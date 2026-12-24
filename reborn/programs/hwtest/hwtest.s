@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; hwtest - the hardware test (os_rom/hwtest, in paged ROM bank 1), from the shell: the system starts again into it
+; hwtest - the hardware test (base/hwtest, in paged ROM bank 1), from the shell: the system starts again into it
 ; (REBOOT_HWTEST), as a T typed during POST does.  Every task ends where it is.  Its keys and its end are its own:
 ; the reset button starts the system again.
 

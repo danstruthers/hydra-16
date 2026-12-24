@@ -2,13 +2,18 @@
 ; the devices brought up to time when they're due (an event) or touched (an I/O access), and the run loop.  With the
 ; spec's vera-setup, a Vera X in slot 0 (vera.dl: $FF20-$FF3F, IRQ line 2).
 ;
+; A 2.0A board's (board-20, before the clock's set): its BIOS ROM pages of 4K at $E000 with page 0 fixed at $F000, the
+; switches at $FFF4, its slow accesses (io-wait) and slow mode (half-one), as machine.js and cpu65c02.js have them; its
+; time chip is mcp.dl's.  cyc counts the VIA's 7.16 MHz clock there.
+;
 ; Memory.  mem, a buffer: a task's $0000-$7FFF at T * 32768 + a; its RAM bank b (installed: below modules * 16) at
 ; BANKS + (T * NB + b) * 8192; shared bank (U, b) at SHARED + (U * 16 + b - #xF0) * 8192.  A task's 32K powers up
 ; junk (machine.js's, from the seed: junk-ram); banks 0.  rom, a buffer: the BIOS ROM's 16 pages of 8K, then the paged
 ; ROM's 256 banks of 16K, each as the CPU sees it at $A000-$DFFF (the board's swap of A13, and of the bank number's bits
 ; 2 and 3, undone here once).  The bases (remap: when T, U, W or a task's $00 or $01 change): tbz, tbs, tbl
 ; (the zero page's, the stack's and the rest's base in mem), bkon and bkb (the bank window: installed, its base), pbase
-; and wbase (the paged ROM's and the BIOS ROM's place in rom, less the window's address).
+; and wbase (the paged ROM's and the BIOS ROM's place in rom, less the window's address; fbase, the BIOS ROM's from $F000:
+; wbase, or a 2.0A's page 0).
 
 (def {INF} 1000000000000000)
 
@@ -17,10 +22,15 @@
 (def {opt-modules opt-sharedu opt-model opt-u7 opt-u7mask opt-u7high opt-ramfault opt-stuckirq opt-acialine opt-seed}
   3 16 "" NIL 0 NIL NIL -1 1 1)
 (def {opt-rfbank opt-rfmask opt-rfhigh} 0 0 NIL)
+(def {v20 opt-j5 opt-switches os-mask} NIL T 0 31)       ; (os-mask: the BIOS ROM's 4K pages less 1: load-roms')
+(fun {board-20} {do
+  (set! {v20 clock-mhz} T 7.15909)
+  (ac-rates 1843200)
+  (if mcp-on 0 (mcp-setup :unset))})
 
 (def {mem rom NB BANKS SHARED PROM} (buffer 0) (buffer 0) 48 524288 0 131072)
 (def {regt regu regv regw tt uu ww} 0 0 0 0 0 0 0)
-(def {tbz tbs tbl bkon bkb pbase wbase rtct} 0 256 0 NIL 0 0 0 NIL)
+(def {tbz tbs tbl bkon bkb pbase wbase fbase} 0 256 0 NIL 0 0 0 0)
 (def {vecs} (hash-create))
 
 ; Junk: the power-up's random numbers, sim/lib/machine.js's (mulberry32, from the seed: pu-s), drawn in its order
@@ -59,9 +69,9 @@
   (if ts-plain (set! {tbz tbs tbl} (* tt 32768) (+ (* tt 32768) 256) (* tt 32768))
     (set! {tbz tbs tbl} (* (tsel 0) 32768) (+ (* (tsel #x100) 32768) 256) (* (tsel #x200) 32768)))
   (remap-banks)
-  (set {w} (- (* ww 8192) #xE000))
-  (set! {rtct} (and rtc-on (== (if ts-plain tt (tsel #x7FF8)) 15)))
-  (set {s} (or rtct model-slow))
+  (set {w} (if v20 (- (* (bit-and ww os-mask) 4096) #xE000) (- (* ww 8192) #xE000)))
+  (set! {fbase} (if v20 (- #xF000) w))
+  (set {s} model-slow)
   (if (and (== w wbase) (== s mslow)) 0 (do
     (set! {wbase mslow ck lim} w s -1 0)
     (if mslow (def {rd wr dcache} rd-slow wr-slow dcache-slow) (def {rd wr dcache} rd-fast wr-fast dcache-fast))))})
@@ -86,18 +96,18 @@
   (if (< ad #xA000)
     (if bkon (if (== bkon :fault) (mem (+ bkb (fault-ofs ad))) (mem (+ bkb ad))) (shr ad 8))
     (if (< ad #xE000) (rom (+ pbase ad))
-      (if (< ad #xFF00) (rom (+ wbase ad)) (rd-io ad))))})
+      (if (< ad #xF000) (rom (+ wbase ad)) (if (< ad #xFF00) (rom (+ fbase ad)) (rd-io ad)))))})
 (fun {wr-fast ad v} {if (< ad #x8000)
   (do (buffer-put mem (+ tbl ad) v) (if (< ad 2) (remap-banks) 0))
   (if (< ad #xA000)
     (if bkon (if (== bkon :fault) (buffer-put mem (+ bkb (fault-ofs ad)) v) (buffer-put mem (+ bkb ad) v)) 0)
     (if (< ad #xFF00) 0 (wr-io ad v)))})
-; With the clock chip in this task's top 8 bytes, or a what-if: each access by its own task's RAM
+; With a what-if: each access by its own task's RAM
 (fun {rd-slow ad} {if (< ad #x8000)
-  (if (and rtct (>= ad #x7FF8)) (rtc-read (- ad #x7FF8)) (mem (+ (* (tsel ad) 32768) ad)))
+  (mem (+ (* (tsel ad) 32768) ad))
   (rd-fast ad)})
 (fun {wr-slow ad v} {if (< ad #x8000)
-  (do (if (and rtct (>= ad #x7FF8)) (rtc-write (- ad #x7FF8) v) (buffer-put mem (+ (* (tsel ad) 32768) ad) v)) (if (< ad 2) (remap-banks) 0))
+  (do (buffer-put mem (+ (* (tsel ad) 32768) ad) v) (if (< ad 2) (remap-banks) 0))
   (wr-fast ad v)})
 (def {rd wr} rd-fast wr-fast)
 
@@ -106,8 +116,15 @@
 ; ends at the next event, which may now be sooner, or at once if an IRQ is to be taken (io-lim).  io-at: a device's
 ; access's cycle (its last), the ACIA brought up to it first if it's due (machine.js's sync, at every access: a key
 ; comes at the access's cycle), and seen moved on to it
+; (A 2.0A's slow access: it takes one more cycle from an odd count, two from an even one, machine.js's ioWait.  In slow
+; mode, hal 0 or 1 as the instruction runs, cyc still counts the CPU's own cycles from h0: cyc-now is the time they come
+; to, two each and hal)
+(def {h0 hal sm7} 0 -1 NIL)
+(fun {cyc-now} {if (< hal 0) cyc (+ h0 hal (* 2 (- cyc h0)))})
+(fun {io-wait ad} {if (or (< ad #xFF10) (>= hal 0) (and opt-j5 (>= ad #xFF20) (< ad #xFF40))) 0
+  (set! {cyc} (+ cyc 2 (- (bit-and (- cyc 1) 1))))})
 (fun {io-at} {do
-  (set {at} (- cyc 1))
+  (set {at} (- (cyc-now) 1))
   (if (>= at nx-ac) (do (ac-sync at) (ac-sched)) 0)
   (set! {seen} at)
   at})
@@ -116,7 +133,8 @@
 (fun {via-sched-after ad} {if (or (== ad #xFF00) (== ad #xFF02)) 0 (via-sched)})
 (fun {rd-io ad} {if (> ad #xFFFF) (rd (bit-and ad #xFFFF))
   (if (< ad #xFFF0)
-    (do (set {at} (io-at))
+    (do (if v20 (io-wait ad) 0)
+        (set {at} (io-at))
         (set {r} (if (< ad #xFF10) (do (set {x} (via-read (- ad #xFF00) at)) (via-sched-after ad) x)
                    (if (< ad #xFF14) (do (if (and (== ad #xFF11) (< at nx-ac)) 0 (ac-sync at))    ; (*)
                                          (set {x} (acia-read (- ad #xFF10) at)) (ac-sched) x)
@@ -128,10 +146,11 @@
         r)
     (if (< ad #xFFF4) (if (== ad #xFFF0) regt (if (== ad #xFFF1) regu (if (== ad #xFFF2) regv regw)))
       (if (>= ad #xFFFE) (do (set {w} (vecs (bit-and regv 15))) (if (== ad #xFFFE) (bit-and w 255) (shr w 8)))
-        (rom (+ wbase ad)))))})
+        (if (and v20 (< ad #xFFFA)) (if (== ad #xFFF4) opt-switches 255) (rom (+ fbase ad))))))})
 (fun {wr-io ad v} {if (> ad #xFFFF) (wr (bit-and ad #xFFFF) v)
   (if (< ad #xFFF0)
-    (do (set {at} (io-at))
+    (do (if v20 (io-wait ad) 0)
+        (set {at} (io-at))
         (if (< ad #xFF10) (do (via-write (- ad #xFF00) v at) (via-sched-after ad))
           (if (< ad #xFF14) (do (ac-sync at) (acia-write (- ad #xFF10) v at) (ac-sched))
             (if (== ad #xFF40) (ym-select v)
@@ -142,9 +161,14 @@
     (if (== ad #xFFF0) (set-t v)
       (if (== ad #xFFF1) (do (set! {regu uu} v (bit-and v 15)) (remap))
         (if (== ad #xFFF2) (set! {regv} v)
-          (if (== ad #xFFF3) (do (set! {regw ww} v (bit-and v 15)) (remap))
+          (if (== ad #xFFF3) (do (set-w v) (remap))
             (if (== ad #xFFFE) (hash-put vecs [(bit-and regv 15) (+ (bit-and (vecs (bit-and regv 15)) #xFF00) v)])
               (if (== ad #xFFFF) (hash-put vecs [(bit-and regv 15) (+ (bit-and (vecs (bit-and regv 15)) 255) (* v 256))]) 0)))))))})
+
+; W written: its page, and a 2.0A's slow mode (W7: a change ends the run loop's inner loop)
+(fun {set-w v} {do
+  (set! {regw ww} v (bit-and v (if v20 127 15)))
+  (if (and v20 (not (== (bit? v 7) sm7))) (set! {sm7 ck lim} (bit? v 7) -1 0) 0)})
 
 ; (*) A read of the ACIA's status before its next event: nothing in it has changed since it was last brought up to
 ; time but its counts down (its tick is the same in one go later), and the status, its IRQ, TDRE and RDRF, is as it was
@@ -201,15 +225,16 @@
 ; ---- the longest stretches with IRQs off (the I flag set), from the first key typed or the boot done (ioff-track):
 ; machine.js's iOffTop, as its iOffNote keeps it: for each place one began (page:PC as page * 65536 + PC) its longest,
 ; the 8 longest of them, the longest first (as long: in the order they came): (cycles from to at) each
-(def {ioff-track ioff-at ioff-from} NIL -1 0)
+(def {ioff-track ioff-at ioff-from ioff-slow} NIL -1 0 NIL)
 (def {ioff-top} {})
 ; (and to find at once that a stretch changes none of them: each place's longest there, ioff-best, and the 8th's,
 ; ioff-floor, -1 till there are 8)
 (def {ioff-best ioff-floor} (hash-create) -1)
 (fun {ioff-on} {ioff-on-at pc})
-(fun {ioff-on-at n} {if ioff-track (set! {ioff-at ioff-from} cyc (+ (* ww 65536) n)) 0})     ; (n: PC, after SEI or PLP)
+(fun {ioff-on-at n} {if ioff-track (do (set! {ioff-at ioff-from} (cyc-now) (+ (* ww 65536) n)) (set! {ioff-slow} sm7)) 0})     ; (n: PC, after SEI or PLP)
 (fun {ioff-off p} {if (and ioff-track (>= ioff-at 0)) (do
-  (ioff-note (- cyc ioff-at) ioff-from (+ (* ww 65536) p) ioff-at)
+  (set {n} (- (cyc-now) ioff-at))
+  (ioff-note (if (or sm7 ioff-slow) (div (+ n 1) 2) n) ioff-from (+ (* ww 65536) p) ioff-at)
   (set! {ioff-at} -1)) 0})
 (fun {ioff-sorted l} {sort l (fn {x y} {> (fst x) (fst y)})})
 (fun {ioff-note n from to at} {do
@@ -238,12 +263,25 @@
 (fun {exec-slow} {if (< pc #xA000)
   (do (set {ph} (if mslow -1 (if (< pc #x8000) (+ tbl pc) (if (and bkon (not (== bkon :fault))) (+ bkb pc) -1))))
       (if (< ph 0) (ramexec) (do (set! {ck} (+ RAMPLACE ph)) (or (dcache ck) (decode)))))
-  (do (set! {ck} (+ pc (if (< pc #xE000) pbase wbase))) (or (dcache ck) (decode)))})
+  (do (set! {ck} (+ pc (rom-base pc))) (or (dcache ck) (decode)))})
+(fun {rom-base p} {if (< p #xE000) pbase (if (< p #xF000) wbase fbase)})
 ; One instruction alone (while a prompt may come: seen is each one's start, as machine.js's devSeen): a ROM one's
 ; handler kept (step), RAM's made each time; a watched place's block (its watch)
 (fun {exec-one} {if (or mslow (< pc #xA000)) (ramexec) (do
-  (set! {ck} (+ pc (if (< pc #xE000) pbase wbase)))
+  (set! {ck} (+ pc (rom-base pc)))
   (if (watched? ck) (or (dcache ck) (decode)) (if (steppable?) (step) (ramexec))))})
+; One in slow mode (a 2.0A's, W7 set as it starts): alone, its cycles the 3.58 MHz clock's: two each, and one more
+; first if it has to wait for that clock's low half
+(fun {half-one} {do
+  (set! {h0 hal} cyc (- 1 (bit-and cyc 1)))
+  (if (or mslow (< pc #xA000)) (ramexec) (do
+    (set! {ck} (+ pc (rom-base pc)))
+    (if (watched? ck) (at-watched) 0)
+    (if (steppable-half?) (step) (ramexec))))
+  (set! {cyc} (cyc-now))
+  (set! {hal} -1)})
+(fun {at-watched} {do NIL})
+(fun {steppable-half?} {== (window pc) (window (+ pc (oplen (rd pc)) -1))})
 (fun {run limit} {do
   (set! {stopat} (if halted 0 limit))
   (while {< cyc stopat}
@@ -253,20 +291,23 @@
       (if waiting
         (if irqp (set! {waiting} NIL) (set! {seen cyc} cyc (max (+ cyc 1) (min devwake stopat))))
         (do (set! {lim} (min devnext stopat))
+            (if sm7 (while {and sm7 (< cyc lim)} (set! {seen} cyc) (half-one))
             (if ac-prompt
               (while {< cyc lim} (set! {seen} cyc) (exec-one))
-              (while {< cyc lim} (if (< ck 0) (exec-slow) (or (dcache ck) (decode)))))))))
+              (while {< cyc lim} (if (< ck 0) (exec-slow) (or (dcache ck) (decode))))))))))
   NIL})
 
 ; ---- power-up
 ; (Bank b's place in the chips: bits 2 and 3 crossed; bits 6 and 7 go straight, as base/sim/lib/machine.js has them)
 (fun {romBank b} {+ (bit-and b #xF3) (shl (bit-and b 4) 1) (shr (bit-and b 8) 1)})
-; rom from the images (strings): the BIOS ROM (128K), then each paged ROM bank as the CPU sees it (halves swapped: A13).
+; rom from the images (strings): the BIOS ROM (128K; a 2.0A's, to 512K), then each paged ROM bank as the CPU sees it (halves swapped: A13).
 ; (pimg, not prom: a name bound in a call is looked for in each scope out, everywhere, and PROM is remap's)
 (fun {load-roms bios pimg} {do
   (set {ff} (str-repeat (code-char 255) 16384))
   (set {plen} (len pimg))
-  (set! {rom} (buffer (+ (substring bios 0 131072)
+  (set {blen} (if v20 (len bios) 131072))
+  (set! {PROM os-mask} blen (- (div blen 4096) 1))
+  (set! {rom} (buffer (+ (substring bios 0 blen)
     (str-join (map (fn {b} {do (set {at} (* (romBank b) 16384))
       (if (< at plen) (+ (substring pimg (+ at 8192) 8192) (substring pimg at 8192)) ff)}) (range 256)) ""))))})
 
@@ -300,11 +341,12 @@
   ; T U V W; a Vera X's VRAM)
   (set! {pu-s} (bit-and opt-seed #xFFFFFFFF))
   (junk-ram)
-  (if (== rtc-junk :unset) (do (set! {rtc-junk} (buffer 8)) (dotimes {i 8} (buffer-put rtc-junk i (pu-byte)))) 0)
+  (if (== mcp-junk :unset) (do (set! {mcp-junk} NIL) (dotimes {i 64} (buffer-put mcp-mem (+ i 32) (pu-byte)))) 0)
   (dotimes {i 16} (hash-put vecs [i (pu-word)]))
   (set! {regt regu regv regw} (pu-byte) (pu-byte) (pu-byte) (pu-byte))
   (if ve-on (pu-fill ve-vram 131072) 0)
-  (set! {tt uu ww} (bit-and regt 15) (bit-and regu 15) (bit-and regw 15))
+  (set! {tt uu} (bit-and regt 15) (bit-and regu 15))
+  (set-w regw)
   (set! {model-slow} (in? opt-model {"zponly" "nostack"}))
   (set! {ts-plain sh-on} (not (or opt-u7 (in? opt-model {"sharedlow" "zponly" "nostack"})))
     (not (== opt-model "noshared")))

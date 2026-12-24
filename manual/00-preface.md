@@ -104,26 +104,28 @@ It was always the same Hydra:
 
 | | This book's Hydra has |
 |---|---|
-| Memory | Three RAM modules, on one or two memory cards (so `free` shows 384 KB for each task) |
+| Memory | Three RAM modules, as on one memory card (so `free` shows 384 KB for each task) |
 | SD card | HydraOS's sample card, in the first reader: `/sd/0` |
-| Clock chip | None. Its clock starts at midnight on January 1, 2000 each time it's switched on |
+| Time chip | Not set yet, so its clock starts at midnight on January 1, 2000 each time it's switched on |
 | Vera X video card | None, except in Chapter 16 and where an example says it has one |
-| Processor speed | 3.58 MHz |
+| Board | Revision 2.0A, at its full speed, 7.16 MHz |
 
 Your Hydra may not be the same, and then a few of its answers won't be either. That's not a mistake. Here's what to
 expect:
 
 | Your Hydra | What's different from the book |
 |---|---|
-| **The web emulator**, as it comes | It has a Vera X and a clock chip. Most of the start-up messages are on the Vera X's screen, so the serial console shows only the first few; `date` shows today's date, and `ps` lists three more tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. |
-| **The terminal emulator**, as it comes | It has two RAM modules, so `free` shows 256 KB for each task. |
-| **A real Hydra** with one RAM module | `free` shows 128 KB for each task. |
+| **The web emulator**, as it comes | It has a Vera X, and its time chip is set to your computer's time. Most of the start-up messages are on the Vera X's screen, so the serial console shows only the first few; `date` shows today's date, and `ps` lists three more tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. |
+| **The terminal emulator**, as it comes | Its time chip is set to your computer's time, so `date` shows today's date. |
+| **A real Hydra** with more memory cards | Each card adds four RAM modules: with two cards, `free` shows 896 KB for each task. |
+| **A real Hydra** whose clock is set | Its time chip keeps the date and time, even while it's switched off, so `date` shows today's date. |
+| **A 1.8D board** | It runs at 3.58 MHz, so the times programs measure are about twice as long. It has no time chip, so its clock starts at midnight on January 1, 2000 each time. The hardware test's lines for the kernel ROM, the clock and the I²C bus are a little different. |
 | **A real Hydra** with no SD card reader | There's no `/sd/0`. Read section 6.7 before you save anything. |
 | Any Hydra | The numbers that count time (the `CPU` column of `ps`, the seconds of `date`) are never quite the same twice. |
 
 To make an emulator into this book's Hydra exactly: in the web emulator, press **Setup…**, clear the boxes for the
-Vera X card and the clock chip, and press **Power cycle with these**; in the terminal emulator, add `--modules 3`
-when you start it (section 2.4). You don't have to. Nothing in this book depends on it.
+Vera X card and the clock chip, and press **Power cycle with these**; start the terminal emulator with `--rtc unset`
+(section 2.4). You don't have to. Nothing in this book depends on it.
 
 If your Hydra's answer is different in some other way, check that you typed exactly what the book shows. Spaces
 matter!
@@ -148,5 +150,6 @@ matter!
 ## About the Hydra-16
 
 The Hydra-16 was designed by Daniel Struthers; his name is on the circuit board, next to the board's revision
-number, **1.8D**. This book describes revision 1.8D of the board and version 1.0 of its operating system,
-**HydraOS**.
+number, **2.0A**. This book describes revision 2.0A of the board and version 1.0 of its operating system,
+**HydraOS**. Where the earlier revision, 1.8D, is different in something you'd do or see, a short note says so; the
+same software runs on both.

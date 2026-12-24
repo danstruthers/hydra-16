@@ -1,0 +1,88 @@
+Name      DECB ;
+PartNo    U9 ;
+Date      2026-12-21 ;
+Revision  2.0A ;
+Designer  Hydra-16 ;
+Company   Hydra-16 ;
+Assembly  Hydra-16 main board ;
+Location  U9 ;
+Device    g22v10 ;
+
+/*
+ * Address decode, second stage (ATF22V10C): the strobes in $FFFx,
+ * the OS ROM's select and the bank registers' writes, from U8 (DECA)
+ * and A3-A0; and the RAMs' /OE, gated with PHI2.  Pins 10, 11 and 13
+ * are not used and are tied to ground.
+ *
+ * The FFF registers (T, U, V, W at $FFF0-$FFF3) are four 74F543s
+ * (U12-U15, FFF_Registers).  A write to one takes its strobe low while
+ * PHI2 is high: the 543's A-to-B latch is open, and it closes as the
+ * strobe rises, PHI2's fall plus this part's delay.  A read of any of
+ * the four takes FFFR low; U26B decodes A1-A0 from it into the 543s'
+ * B-to-A enables, and the one picked drives D0-D7.  On 2.0A FFFR is a
+ * read of $FFF4 too, the switch register: U26A (Memory Slots) splits it
+ * on A2, $FFF0-$FFF3 to U26B (nTUVW_R), $FFF4 to the switch register's
+ * buffer U28 (nFFF4_R).
+ *
+ * The OS ROM's select is for reads only: it is the ROM's /OE (U6 pin
+ * 24), and its /CE is on GND, so its access starts with the address.
+ *
+ * On 2.0A nSYS_S and nROMH_S come from U8 ungated (the clock's U29
+ * needs U8's time for nIOU), so the selects made from them here are
+ * gated with PHI2: OSR, FFFR and VEC (the write strobes were already).
+ * That puts one GAL delay, not two, between PHI2 and the OS ROM's /OE
+ * (the SST39SF0x0-55's /OE access is 35 ns, at 7.16 MHz).
+ */
+
+/* Inputs */
+PIN 1  = !SYS ;    /* nSYS_S, from U8: $FFF0-$FFFF, not gated  */
+PIN 2  = !ROMH ;   /* nROMH_S, from U8: $E000-$FEFF, not gated */
+PIN 3  = !ZPW ;    /* nZPW_S, from U8: a write to $0000-$000F  */
+PIN 4  = A3 ;
+PIN 5  = A2 ;
+PIN 6  = A1 ;
+PIN 7  = A0 ;
+PIN 8  = PHI2 ;
+PIN 9  = RWB ;
+
+/* Outputs, all active low */
+PIN 23 = !OSR ;    /* nOSR_S: U6's /OE (OS ROM), a read of $E000-$FEFF or */
+                   /* $FFFA-$FFFD                                         */
+PIN 22 = !FFF0W ;  /* nFFF0_W: T's write strobe (U12 /LEAB)              */
+PIN 21 = !FFF1W ;  /* nFFF1_W: U's (U13)                                  */
+PIN 20 = !FFF2W ;  /* nFFF2_W: V's (U14)                                  */
+PIN 19 = !FFF3W ;  /* nFFF3_W: W's (U15)                                  */
+PIN 18 = !VEC ;    /* nVEC_S: the vector RAM (U46), $FFFE-$FFFF; A0 picks */
+                   /* the byte (1.8D: nFFFE_S and nFFFF_S, IC5-IC8)     */
+PIN 17 = !FFFR ;   /* nFFFR_S: a read of $FFF0-$FFF4 (U26A's enable)     */
+PIN 16 = !BKW0 ;   /* nZPR0_W: a write to $0000, the RAM bank register's */
+                   /* strobe (U16 /WE, U17's enable)                     */
+PIN 15 = !BKW1 ;   /* nZPR1_W: a write to $0001, the ROM bank register's */
+                   /* strobe (U39 /WE, U40's enable)                     */
+PIN 14 = !RAMOE ;  /* !RWB_M: the task RAM's /OE (U7; the memory slots'  */
+                   /* is U27's nWOE), U46's /OE and the YM2151's /RD;   */
+                   /* low for a read while PHI2 is high (1.8D's U61C)    */
+
+OSR  = PHI2 & RWB & ROMH
+     # PHI2 & RWB & SYS & A3 & !A2 & A1
+     # PHI2 & RWB & SYS & A3 & A2 & !A1 ;
+
+/* PHI2 itself ends a write strobe: the latch closes one GAL delay after
+   PHI2 falls, within the 65C02's 10 ns of data hold. */
+FFF0W = SYS & PHI2 & !RWB & !A3 & !A2 & !A1 & !A0 ;
+FFF1W = SYS & PHI2 & !RWB & !A3 & !A2 & !A1 &  A0 ;
+FFF2W = SYS & PHI2 & !RWB & !A3 & !A2 &  A1 & !A0 ;
+FFF3W = SYS & PHI2 & !RWB & !A3 & !A2 &  A1 &  A0 ;
+
+FFFR  = PHI2 & SYS & RWB & !A3 & !A2
+      # PHI2 & SYS & RWB & !A3 & A2 & !A1 & !A0 ;
+
+VEC  = PHI2 & SYS &  A3 &  A2 &  A1 ;
+
+BKW0 = ZPW & !A3 & !A2 & !A1 & !A0 ;
+BKW1 = ZPW & !A3 & !A2 & !A1 &  A0 ;
+
+/* No RAM drives the bus while PHI2 is low: it lets go of it by PHI2's
+   fall + this output's delay + tOHZ (25 ns), long before the next
+   driver starts, after PHI2 rises again. */
+RAMOE = PHI2 & RWB ;

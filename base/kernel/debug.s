@@ -14,7 +14,7 @@
 ;   A step is out while TK_STEPHIT isn't 0: another waits for it to end (E_BUSY).  A stop meanwhile leaves it out,
 ; and a start lets it end.  With TF_BREAKS (TS_BREAKS: the debugger's breakpoints, BRKs it writes into the
 ; program) any other BRK stops the task too, its PC back on the BRK; else a BRK is the program's own (the note
-; sys: brk).  A task in the kernel can't be stepped (in a call: not ready, or W not 0, or its PC at $E000 or
+; sys: brk).  A task in the kernel can't be stepped (in a call: not ready, or W's page not 1, or its PC at $E000 or
 ; above).  SPAWN_STOPPED starts a program stopped at its entry point (task.s: TF_HOLD).
 
 .include "kdefs.inc"
@@ -50,18 +50,18 @@ SK_RTS          = 7
 SK_RTI          = 8
 SK_NO           = 9             ; BRK, STP: not stepped
 
-.segment "KCODE"
+.segment "KFIX2"
 
-; A BRK in a task with TF_TRAP, from IRQ_STRAY: IRQs off, in the task; .X = TK_SP, its frame's Y, W, X, A, P and PC
+; A BRK in a task with TF_TRAP, from IRQ_STRAY: IRQs off, in the task; .X = TK_SP, its Y, X, A, P and PC
 ; on its stack.  A step's BRK (in TK_STEPBUF: its PC's high byte 0): its PC where the instruction went on to; else,
 ; with TF_BREAKS, a breakpoint: its PC back on the BRK; else it's the program's own BRK.  Stopped, its P's B bit
 ; cleared (P as the program had it), and switched out.  In a BRK's IRQs-off stretch: kept short
 K_TRAP:
             lda         TK_STEPHIT                          ; A step's?
             beq         @other
-            ldy         $0107,X
+            ldy         $0106,X
             bne         @other
-            cmp         $0106,X
+            cmp         $0105,X
             beq         @taken
             lda         TK_STEPNEXT
             ldy         TK_STEPNEXT + 1
@@ -71,9 +71,9 @@ K_TRAP:
             lda         TK_STEPTGT
             ldy         TK_STEPTGT + 1
 @pc:
-            sta         $0106,X
+            sta         $0105,X
             tya
-            sta         $0107,X
+            sta         $0106,X
             stz         TK_STEPHIT                          ; (The step's done)
             lda         #TF_BREAKS                          ; TF_TRAP kept for breakpoints only
             and         TK_FLAGS
@@ -86,16 +86,16 @@ K_TRAP:
             lda         #TF_BREAKS
             and         TK_FLAGS
             beq         @note
-            lda         $0106,X                             ; A breakpoint: its PC back on the BRK
+            lda         $0105,X                             ; A breakpoint: its PC back on the BRK
             sec
             sbc         #2
-            sta         $0106,X
-            bcs         @stop
-            dec         $0107,X
-@stop:
-            lda         $0105,X
-            and         #$FF ^ $10
             sta         $0105,X
+            bcs         @stop
+            dec         $0106,X
+@stop:
+            lda         $0104,X
+            and         #$FF ^ $10
+            sta         $0104,X
             lda         #TF_STOPPED
             tsb         TK_FLAGS
             jmp         IRQ_SWITCH
@@ -103,7 +103,7 @@ K_TRAP:
 @note:
             jmp         IRQ_BRK_NOTE
 
-.segment "KCODE_P4"
+.segment "KCODE_P7"
 
 ; TASKSTEP: step task .A (stopped) one instruction (.X = TS_STEP), or one with a JSR's subroutine run whole
 ; (TS_NEXT), and stop it again; or from now its BRKs stop it (TS_BREAKS: the debugger's breakpoints), or they're
@@ -202,7 +202,9 @@ K_TASKSTEP_K:
             sta         S_FRAME,Y
             dec         S_I
             bne         :-
-            lda         S_FRAME + FR_W                      ; In its own code?  (W 0, its PC below the BIOS ROM)
+            lda         S_FRAME + FR_W                      ; In its own code?  (The resident page, its PC below the ROM)
+            and         #W_PAGE
+            cmp         #W_RES
             bne         @busy
             lda         S_FRAME + FR_PCH
             cmp         #>BIOS_BASE
@@ -534,7 +536,7 @@ s_sput:
             plp
             rts
 
-.segment "KRODATA_P4"
+.segment "KRODATA_P7"
 
 ; JMP (abs)'s code: PHP, PHA, LDA abs, STA TK_STEPTGT, LDA abs + 1, STA TK_STEPTGT + 1, PLA, PLP (abs put in)
 s_jmpicode: .byte       $08, $48, $AD, 0, 0, $85, TK_STEPTGT, $AD, 0, 0, $85, TK_STEPTGT + 1, $68, $28

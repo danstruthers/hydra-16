@@ -160,7 +160,7 @@ heap_alloc:
             lda         (mp),Y
             sbc         ms + 1
             bcs         :+
-            jmp         @next
+            bra         @next
 :
             lda         (mp)                                ; mq: what's left of it (4 bytes at least: a block of
             sec                                             ;   its own)

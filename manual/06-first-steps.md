@@ -34,12 +34,12 @@ Type `date` and press <kbd>RETURN</kbd>:
 
 ```session
 /> date
-2000-01-01 00:00:05
+2000-01-01 00:00:03
 ```
 
 `date` is a **command**: the name of a program. The Hydra found the program, ran it, and the program printed the
-date and the time. (A Hydra without a clock chip starts its clock at midnight on January 1, 2000 each time it's
-switched on. If yours shows today's date, it has a clock chip, as the web emulator's Hydra does.)
+date and the time. (A Hydra whose time chip hasn't been set, or that has none, starts its clock at midnight on
+January 1, 2000. If yours shows today's date, its time chip has been set, or it's the web emulator's Hydra.)
 
 Most commands take more words after their name, which tell them what to work on. They're called **arguments**, and
 there's a space between each. `echo` prints its arguments back to you:

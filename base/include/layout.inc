@@ -284,8 +284,6 @@ PF_RAM          = $08           ;   a RAM module or shared chip with bad lines (
 .assert     K0_STEP + 8 <= K0_FORES && K0_SCHED_END <= PROG_ZP_END, error, "The scheduler's bytes overlap"
 
 TICK_HZ         = 200
-TICK_LATCH      = (CLK_CPS + TICK_HZ / 2) / TICK_HZ - 2     ; Timer 1 free-running: latch + 2 cycles a period
-.assert     TICK_LATCH < $10000, error, "The tick doesn't fit VIA timer 1"
 
 ; ---- The kernel task's tables (task 0's RAM, from $0400)
 K_WAKE_LO       = $0400         ; (16) Each sleeping task's wake time (a tick count): low bytes ...
@@ -385,6 +383,9 @@ R_REMOVE        = 8
 R_FLUSH         = 9
 R_DUP           = 10
 RF_NONBLOCK     = $01           ; RQ_FLAGS: answer E_AGAIN rather than wait
+SPEED_FAST      = 0             ; SPEED: 7.16 MHz ...
+SPEED_SLOW      = 1             ;   slow mode, 3.58 MHz ...
+SPEED_ASK       = 2             ;   or what it is, unchanged
 O_READ          = 0             ; Open modes
 O_WRITE         = 1
 O_RDWR          = 2
@@ -465,7 +466,7 @@ EXIT_MSG_MAX    = 31            ;   (31 characters and the 0)
 EX_NONE         = 0
 EX_HELD         = 1
 
-; ---- Namespaces (kernel/ns.s, BIOS ROM page 3).  A namespace is the mount entries with its number; a task names
+; ---- Namespaces (kernel/ns.s, BIOS ROM page 6).  A namespace is the mount entries with its number; a task names
 ; one (tasks share one till one of them changes it: then it gets a copy).  An entry is one member of the union at
 ; a mount point: a server's device letter and spec, and a path in that server.  The mount points and the paths are
 ; strings in a pool, shared, each counted by the entries using it
@@ -619,8 +620,8 @@ BL_EXPORTS      = 5             ;   the caller's exports' file not there, or not
 BL_IMPORT       = 6             ;   an import the caller hasn't (its name in TA_SCRATCH) ...
 BL_BANK         = 7             ;   no bank, or no room in one
 
-; ---- The hardware test: a standalone program in paged ROM bank 1, entered at $A000 (os_rom/hwtest, unchanged:
-; tools/romimg.js copies it, and fills its table of the ROMs' checksums at $DF00)
+; ---- The hardware test: a standalone program in paged ROM bank 1, entered at $A000 (hwtest/; tools/romimg.js fills
+; its table of the paged ROM's checksums, at $DF00)
 HWT_BANK        = $01
 HWT_ENTRY       = $A000
 

@@ -26,6 +26,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
+const { BOARDS, defaultBoard } = require('../../../base/sim/lib/machine.js');
 
 function ld65() {
   return require('../../../base/build.js').tool('ld65');            // (The build's ld65)
@@ -48,7 +49,7 @@ function profile(o) {
   const bin = (d, n) => fs.readFileSync(path.join(tree, 'obj', d, n + '.bin'));
   const sys = readManifest(path.join(tree, 'modules', 'rom.txt')).modules;
   const built = romimg.build({ modules: [...sys.map(n => ({ file: n, data: bin('modules', n) })), { file: 't_rc', data: bin('tests', 't_rc') }],
-    init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree)), romfs: romfs.manifest(path.join(tree, 'romfs', 'romfs.txt')) });
+    init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree), defaultBoard()), romfs: romfs.manifest(path.join(tree, 'romfs', 'romfs.txt')) });
   const modOfBank = new Map();
   for (const e of built.entries) for (let k = 0; k < e.banks; k++) modOfBank.set(e.bank + k, [e.name, k]);
   const modAt = b => modOfBank.get(b) || modOfBank.get(romBank(b));
@@ -208,7 +209,7 @@ function profile(o) {
 
 function report(r, o) {
   const lines = [];
-  const ms = c => (c / 3579.545).toFixed(0) + ' ms';
+  const ms = c => (c / (1000 * BOARDS[defaultBoard()])).toFixed(0) + ' ms';
   for (const n of r.order) {
     if (o.only && o.only.length && !o.only.includes(n)) continue;
     const s = r.segs.get(n);

@@ -21,7 +21,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE"
+.segment "KFIX"
 
 ; SCALL: task .Y's serve entry, in task .Y.  IN: .Y = the task, .A, .X = its arguments; IRQs on.
 ; OUT: .A, .X and C from the entry; or C = 1, .A = E_SRCH (not a task), E_NODEV (it's free, ended, or serves no
@@ -140,7 +140,7 @@ K_KCALL:
             ldy         #KERNEL_TASK
             jmp         K_SCALL
 
-; The kernel task's serve entry: the routine the caller (.Y) named, on its page (a far call, page 0's too)
+; The kernel task's serve entry: the routine the caller (.Y) named, on its page (a far call, the core's too)
 K_KDISPATCH:
             pha
             phx

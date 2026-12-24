@@ -71,6 +71,7 @@ shell           windows
 | `INPUT$(n)` | Wait for *n* keys |
 | `SLEEP [s]` | Wait *s* seconds (none: until a key) |
 | `BEEP` | Ring the bell |
+| `SPEED$` | The program's speed, `"fast"` or `"slow"`; `SPEED$ = "slow"` sets it (slow mode, section 7.2) |
 | `TIMER`, `TIME$`, `DATE$` | Seconds since midnight; the time; the date |
 
 `PRINT USING` prints numbers in a fixed form: each `#` is a digit, `.` places the decimal point, `,` puts commas in,
@@ -97,7 +98,7 @@ Total:  $1,234.50
 
 ```session
 > PRINT SHELL$("date")
-2000-01-01 00:00:06
+2000-01-01 00:00:04
 > PRINT ENV$("path")
 . /bin
 ```

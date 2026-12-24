@@ -63,6 +63,8 @@ RUN             = $F881       ; r0 = a bank program's path (as SPAWN's); r1 = it
 TASKFORE        = $F884       ; .A = a task: this one, or one it started; .X = 1 to put it in the foreground, 0 to take it out
 ALARM           = $F887       ; .A/.X = ticks (TICK_HZ a second; 1-32767), or 0 for none
                               ; -> .A/.X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none
+SPEED           = $F88A       ; .A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change)
+                              ; -> .A = the speed it was: SPEED_FAST or SPEED_SLOW
 
 ; ---- memory: Memory: the break, pages, banks, shared segments (phase 1.8)
 BREAK           = $F890       ; r0 = the new end of the program's data (the first byte past it), or 0 to ask
@@ -143,7 +145,7 @@ PUTHEX          = $F959       ; .A = a byte
 TIME            = $F980       ; -
                               ; -> r0/r1 = the clock: seconds since 2000-01-01 00:00:00
 TIME_SET        = $F983       ; r0/r1 = seconds since 2000-01-01 00:00:00
-RTC             = $F986       ; .A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD
+RTC             = $F986       ; .A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD
 
 ; ---- server: Servers and drivers
 IRQ_OWN         = $F9B0       ; .A = an IRQ line (0-14), or LINE_VIA_T2 (VIA timer 2), or LINE_VIA_CA1 (VIA CA1)
@@ -214,6 +216,9 @@ E_NSLOOP        = $51         ; too many binds
 ; ---- constants
 ABI_VERSION     = 1           ; The ABI version this include describes
 TICK_HZ         = 200         ; Ticks a second
+SPEED_FAST      = 0           ; SPEED: 7.16 MHz
+SPEED_SLOW      = 1           ; SPEED: slow mode, 3.58 MHz
+SPEED_ASK       = 2           ; SPEED: what it is, unchanged
 INIT_TASK       = 1           ; init's task (and its note group: the console's foreground at first)
 PROG_ZP         = $22         ; A program's own zero page: $22-$7F
 PROG_ZP_END     = $80         

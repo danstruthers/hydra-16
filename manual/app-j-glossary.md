@@ -30,6 +30,9 @@ $8000, a 16K ROM bank at $A000 (7.2).
 **Base string.** The text that names a base in HydraOS's languages: `x` for hex, `b` for binary, `7r` for base 7
 (18.3).
 
+**Battery.** The coin-shaped CR2032 cell in the holder BT1, which keeps the time chip counting while the Hydra is
+switched off (4.5).
+
 **Baud.** A serial line's speed, in bits a second. At 9600 baud, about 960 characters go by each second (5.2, 5.5).
 
 **Binary.** Numbers written in base 2, with only the digits 0 and 1 (1.6).
@@ -75,8 +78,8 @@ $8000, a 16K ROM bank at $A000 (7.2).
 
 **Chrome.** The lines the console draws around its windows: the bar, each window's header and footer (10.7).
 
-**Clock.** The signal whose ticks pace the processor: 3.58 million a second (7.1). Also the clock chip, which keeps
-the date and time (17.5).
+**Clock.** The signal whose ticks pace the processor: 7.16 million a second, or 3.58 million in slow mode (1.2,
+7.2). Also the clock chip, which keeps the date and time: see **Time chip** (17.5).
 
 **Cluster.** The piece of a disk that HydraFS hands out to files: a few blocks together (14.5).
 
@@ -97,7 +100,8 @@ screen and keyboard, which are a second console with a shell of its own (16.2).
 
 **Cooked mode.** The console's usual mode, in which a program gets a whole line at a time (13.2).
 
-**Crystal.** A sliver of quartz that vibrates at an exact rate. The Hydra's, Y1, gives the beat for its clocks (1.4).
+**Crystal.** A sliver of quartz that vibrates at an exact rate. The Hydra's oscillators, Y1 and Y2, each have one
+inside; Y3 is a bare crystal, whose beats the time chip counts (3.4).
 
 **Current directory.** The directory a program is "in": a file name that doesn't start with `/` is found there
 (9.1).
@@ -161,6 +165,12 @@ value (19.7). And an option, like `-l`.
 
 **Function.** A named piece of a program that can be given values (its arguments) and gives one back.
 
+**Fuse.** A part that cuts the power off when too much current flows. The Hydra's three, F1 to F3, are resettable:
+they let the power through again once they cool (3.4).
+
+**GAL.** A chip full of logic gates whose wiring is set by programming it. The Hydra has six: U8, U9, U10, U27,
+U29 and U47 (1.4, 4.4).
+
 **Gateware.** The configuration that makes an FPGA chip, like the Vera X's, into a particular circuit.
 
 **Hash.** In hylang, a table that finds a value by its name (its key) (21.12).
@@ -209,7 +219,11 @@ together (21.6).
 
 **Macro.** A named piece of source that is put in wherever its name is used (27.11).
 
-**Memory card.** The board that holds the Hydra's extra RAM, plugged into J1 and J2 (4.7).
+**Memory card.** A small board with four RAM chips of 2 MB each, which plugs into a memory slot. The card in memory
+slot 0 holds the shared RAM and RAM modules 0 to 2 (4.7).
+
+**Memory slot.** One of the four connectors for memory cards, J1, J2, J6 and J7: memory slot 0 to memory slot 3
+(4.2, 4.7).
 
 **MIDI.** Musical Instrument Digital Interface: the standard that electronic instruments use. The Hydra borrows its
 note numbers (60 is middle C) and its lists of instruments and drums (15.2, 15.4).
@@ -219,8 +233,8 @@ note numbers (60 is middle C) and its lists of instruments and drums (15.2, 15.4
 
 **Mnemonic.** An instruction's short name, like `LDA` (26.1).
 
-**Module.** A program or driver kept in the paged ROM (7.4). Also a **RAM module**: 2 MB of RAM on a memory card
-(4.7).
+**Module.** A program or driver kept in the paged ROM (7.4). Also a **RAM module**: 2 MB of RAM, one chip on a memory
+card, which gives each task 16 banks of its own (4.7).
 
 **Modulus.** A complex number's size: its distance from 0, the square root of its parts squared and added. `abs` gives it: `abs(3-4i)` is 5 (18.1).
 
@@ -246,7 +260,10 @@ get a note together (7.5).
 
 **Option.** A word starting with `-` that changes what a command does: the `-l` in `ls -l` (8.2).
 
-**Page.** 256 bytes of memory, from $xx00 to $xxFF (26.5). Also one 8K page of the kernel's ROM (7.2).
+**Oscillator.** A part that makes a steady beat. The Hydra's two, Y1 and Y2, are each a crystal and its circuit in a
+metal can: Y1 gives the beat for its clocks, and Y2 the serial port's (1.4, 3.4).
+
+**Page.** 256 bytes of memory, from $xx00 to $xxFF (26.5). Also one 4K page of the kernel's ROM (7.2).
 
 **Paged ROM.** The Hydra's ROM of up to 4 MB, seen 16K at a time at $A000 (7.2).
 
@@ -320,7 +337,11 @@ Hydra's own T, U, V and W (7.2).
 
 **Shell.** The program that reads your commands and runs them: HyForth, rc, hylang or HyBASIC (Chapter 8).
 
-**Slot.** One of the six connectors for expansion cards, J12 to J17 (1.4).
+**Slot.** One of the six connectors for expansion cards, J12 to J17: slot 0 to slot 5 (1.4). The memory cards' are
+the memory slots.
+
+**Slow mode.** The processor running at 3.58 MHz, half its speed, while W7, the W register's top bit, is set (7.2). Each
+task has its own speed.
 
 **Socket.** A holder soldered to the board, which a chip plugs into (3.4).
 
@@ -343,8 +364,10 @@ does Forth (19.2).
 
 **Subroutine.** A piece of code that's called with `JSR` and returns with `RTS` (26.10).
 
-**Surface-mount.** A part soldered onto pads on the board's surface, with no holes. The Hydra's shared RAM chips are
-(3.7).
+**Surface-mount.** A part soldered onto pads on the board's surface, with no holes. The memory card's RAM chips are
+(3.4).
+
+**Switch register.** The byte at $FFF4 that reads the eight switches on J8 (4.6).
 
 **System call.** A request from a program to HydraOS: open a file, start a program, wait (27.13).
 
@@ -352,10 +375,13 @@ does Forth (19.2).
 
 **Terminal.** A screen and keyboard for a computer; or a program that acts as one (5.2).
 
-**Through-hole.** A part whose legs go through holes in the board and are soldered on the other side. Nearly all the
-Hydra's parts are (3.5).
+**Through-hole.** A part whose legs go through holes in the board and are soldered on the other side. All the main
+board's parts are (3.5).
 
 **Tick.** One of HydraOS's timer interrupts: 200 a second (7.3).
+
+**Time chip.** U22, an MCP7940N, which keeps the date and time by counting the beats of its crystal, Y3, and runs on
+its battery while the Hydra is off (4.5, 17.5).
 
 **Two's complement.** The way a byte holds a negative number: $FF is -1 (26.2).
 

@@ -424,7 +424,7 @@ For example:
 /> form . .
 80 24
 /> time&date . . . . . .
-2000 1 1 0 0 7
+2000 1 1 0 0 4
 /> : colours ( -- ) red color ." red " green bright color ." bright green " plain cr ;
 /> colours
 red bright green
@@ -547,7 +547,7 @@ For example:
 
 ```session
 /> s" date" sh-out type
-2000-01-01 00:00:06
+2000-01-01 00:00:03
 /> s" colour" s" blue" setenv
 /> s" colour" getenv type cr
 blue
@@ -598,15 +598,16 @@ one two
 invalid argument
 ```
 
-The `sys-` words are: `sys-sysinfo` `sys-errstr` `sys-kmesg` `sys-reboot` `sys-exits` `sys-wait` `sys-spawn`
-`sys-getpid` `sys-yield` `sys-sleep` `sys-sleep-until` `sys-ticks` `sys-preempt-off` `sys-preempt-on` `sys-taskinfo`
-`sys-note` `sys-modinfo` `sys-env-get` `sys-env-put` `sys-env-del` `sys-env-name` `sys-taskread` `sys-getppid`
-`sys-sem-new` `sys-sem-acquire` `sys-sem-try` `sys-sem-release` `sys-sem-free` `sys-exec` `sys-break`
-`sys-pages-alloc` `sys-pages-free` `sys-banks` `sys-banks-alloc` `sys-banks-free` `sys-seg-create` `sys-seg-attach`
-`sys-seg-detach` `sys-seg-map` `sys-seginfo` `sys-banks-alloc-in` `sys-seg-create-in` `sys-open` `sys-create`
+The `sys-` words are: `sys-sysinfo` `sys-errstr` `sys-kmesg` `sys-reboot` `sys-klog` `sys-exits` `sys-wait`
+`sys-spawn` `sys-getpid` `sys-yield` `sys-sleep` `sys-sleep-until` `sys-ticks` `sys-preempt-off` `sys-preempt-on`
+`sys-taskinfo` `sys-note` `sys-modinfo` `sys-env-get` `sys-env-put` `sys-env-del` `sys-env-name` `sys-taskread`
+`sys-getppid` `sys-sem-new` `sys-sem-acquire` `sys-sem-try` `sys-sem-release` `sys-sem-free` `sys-exec`
+`sys-sem-wait` `sys-run` `sys-taskfore` `sys-alarm` `sys-speed` `sys-break` `sys-pages-alloc` `sys-pages-free`
+`sys-banks` `sys-banks-alloc` `sys-banks-free` `sys-seg-create` `sys-seg-attach` `sys-seg-detach` `sys-seg-map`
+`sys-seginfo` `sys-banks-alloc-in` `sys-seg-create-in` `sys-bank-load` `sys-bank-flush` `sys-open` `sys-create`
 `sys-close` `sys-read` `sys-write` `sys-seek` `sys-stat` `sys-fstat` `sys-wstat` `sys-fwstat` `sys-remove` `sys-dup`
-`sys-dup2` `sys-chdir` `sys-getcwd` `sys-pipe` `sys-fd2path` `sys-bind` `sys-mount` `sys-unmount` `sys-nsinfo`
-`sys-putc` `sys-puts` `sys-getc` `sys-puthex` `sys-time` `sys-time-set` and `sys-rtc`.
+`sys-dup2` `sys-chdir` `sys-getcwd` `sys-pipe` `sys-fd2path` `sys-fd-wait` `sys-read-now` `sys-bind` `sys-mount`
+`sys-unmount` `sys-nsinfo` `sys-putc` `sys-puts` `sys-getc` `sys-puthex` `sys-time` `sys-time-set` and `sys-rtc`.
 
 ## A.14 Numbers (`numbers`)
 
@@ -698,9 +699,9 @@ For example:
 8
 /> lib random
 /> 6 random 1+ .
-5
+6
 /> 6 random 1+ .
-3
+1
 ```
 
 ## A.17 The device libraries
@@ -715,7 +716,7 @@ These are Forth source files, in `/lib/forth`. Their words are described in Chap
 | `clock` | `set-date` `rtc` |
 | `disk` | `disk-ctl` `disk-cmd` `disk-start` `disk-stop` `cards` |
 | `cons` | `window` `windows` `new-window` `new-group` `show-window` `window-label` `window-status` `window-ctl` |
-| `proc` | `task-args` `task-cwd` `task-env` `task-ns` `task-regs` `task-mem` `task-ram` |
+| `proc` | `task-args` `task-cwd` `task-env` `task-ns` `task-regs` `task-mem` `task-ram` `slow` `fast` `slow?` |
 | `pc` | `pc?` |
 | `video` | `bitmap` `bitmap-off` `text-off` `text-on` `border` `pen` `plot` `line` `box` `bar` `circle` `disc` `clear` `text` `home` `cs` `pu` `pd` `rt` `lt` `heading` `seth` `fd` `bk` `vpoke` `vpeek` `vram!` `vram@` `palette!` `sprite!` `sprite-at` `sprite-off` `vsync` `mouse` `mouse-wait` |
 

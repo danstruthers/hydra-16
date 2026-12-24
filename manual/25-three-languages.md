@@ -58,13 +58,17 @@ I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too small.
 Your guess? 76
-Too big.
-Your guess? 63
-Too big.
-Your guess? 57
 Too small.
-Your guess? 60
-Right! You took 5 guesses.
+Your guess? 89
+Too big.
+Your guess? 83
+Too big.
+Your guess? 80
+Too small.
+Your guess? 82
+Too big.
+Your guess? 81
+Right! You took 7 guesses.
 ```
 
 HyBASIC's version reads from top to bottom, like a recipe: do this, then this, then go back and do it again
@@ -111,13 +115,15 @@ I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too big.
 Your guess? 25
-Too big.
-Your guess? 13
 Too small.
-Your guess? 19
+Your guess? 38
 Too big.
-Your guess? 16
-Right! You took 5 guesses.
+Your guess? 32
+Too big.
+Your guess? 29
+Too big.
+Your guess? 27
+Right! You took 6 guesses.
 ```
 
 hylang's version is made of **functions**. `ask` prints the question, reads a line, and gives back its value as a
@@ -230,20 +236,20 @@ HyBASIC's `TIMER` is the number of seconds since midnight:
 > 40 NEXT I
 > 50 PRINT C; "in"; TIMER - T; "seconds"
 > RUN
- 10000 in 2.775 seconds
+ 10000 in 0.685 seconds
 ```
 
-hylang's `(clock)` is the number of seconds since hylang started:
+hylang's `(clock)` is the number of seconds since hylang started. `timed` reads it before the count and after, and gives
+the difference:
 
 ```session
 hylang> (fun {count-up n} {do =(c 0) (dotimes {i n} (set! {c} (+ c 1))) c})
 => NIL
-hylang> (def {t0} (clock))
+hylang> (fun {timed n} {do =(t0 (clock)) (print (count-up n)) (- (clock) t0)})
 => NIL
-hylang> (count-up 10000)
-=> 10000
-hylang> (- (clock) t0)
-=> 2.435
+hylang> (timed 10000)
+10000
+=> 0.445
 ```
 
 And HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks**: there are 200 in a second.
@@ -253,18 +259,23 @@ And HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks*
 /> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;
 /> : timed ( -- ) sys-ticks 10000 count-up . sys-ticks swap - . ." ticks" cr ;
 /> timed
-10000 40 ticks
+10000 19 ticks
 ```
 
-HyForth takes about a fifth of a second; the other two take more than ten times as long. That's the price of
+HyForth takes about a tenth of a second, hylang more than four times as long, and HyBASIC some seven times as long.
+(On a 1.8D board, at 3.58 MHz, or in slow mode, every one takes about twice as long.) That's the price of
 their numbers. Each time HyBASIC or hylang adds 1, it's working with a number that could have a hundred digits, or
 be a fraction, and it has to check. HyForth just adds two 16-bit cells, which the 65C02 can do in a few
 instructions.
 
+Counting is also the race that suits HyForth best, because there's so little to do at each step. HydraOS's twenty
+benchmark programs (on the SD card, in `/sd/0/bench`) do more varied work: sorting, text, arrays, calls. Over all of
+them, hylang takes about twice as long as HyForth, on average, and HyBASIC about four times as long.
+
 But don't choose a language by one race. For most programs, all three are fast enough, and the time that matters
 is *yours*: how long the program takes to write, and to get right. And when a program really does need speed,
 there's something faster than all three: the processor's own language, which is the subject of Part Five. A loop
-like this one, in machine code, takes less than a tenth of a second.
+like this one, in machine code, takes a fortieth of a second.
 
 ## 25.7 Choosing
 

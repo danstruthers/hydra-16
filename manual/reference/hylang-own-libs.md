@@ -118,7 +118,7 @@ With nothing on the bus:
 hylang> (use "i2c")
 => NIL
 hylang> (i2c-devices)
-=> NIL
+=> {111}
 hylang> (i2c-read #x50 2)
 => Error: i/o error
 hylang> (i2c-speed 40)
@@ -185,8 +185,8 @@ A library, loaded with `(use "clock")`: setting the clock, and the clock chip.
 
 | Form | What it does |
 |---|---|
-| `(set-date text)` | Sets the date and time, from a string in the form `"2026-10-13 09:41:00"`. With a clock chip fitted, the chip is set too. `NIL` |
-| `(rtc)` | What the system found for a clock chip as it started: a list holding `:running`, `:stopped` (the chip is there and needs setting) or `:none`, and `:battery-low` as well if its battery is running down |
+| `(set-date text)` | Sets the date and time, from a string in the form `"2026-10-13 09:41:00"`. With a time chip, the chip is set too. `NIL` |
+| `(rtc)` | How the time chip is: a list holding `:running`, `:stopped` (it needs setting: once it has been set, it's `:running`) or `:none` |
 
 #### Description
 
@@ -209,7 +209,7 @@ Reading the clock needs no library: `time`, `date` and `date-parts` are always t
 hylang> (use "clock")
 => NIL
 hylang> (rtc)
-=> {:none}
+=> {:stopped}
 hylang> (set-date "2026-10-13 09:41:00")
 => NIL
 hylang> (substring (date) 0 16)
@@ -261,14 +261,14 @@ hylang> (use "disk")
 hylang> (map (fn {d} {d :disk}) (disks))
 => {"0" "r" "s" "x"}
 hylang> (map (fn {d} {list (d :label) (d :size)}) (df))
-=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 751}}
+=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 783}}
 hylang> (cards)
 => {0}
 ```
 
 ## proc library
 
-A library, loaded with `(use "proc")`: a look inside any task.
+A library, loaded with `(use "proc")`: a look inside any task, and this task's own speed.
 
 #### Functions
 
@@ -281,6 +281,8 @@ A library, loaded with `(use "proc")`: a look inside any task.
 | `(task-regs task)` | The processor's registers as they were when the task last stopped running: a hash of numbers, `:pc`, `:a`, `:x`, `:y`, `:s`, `:p`, `:w`, `:u`, `:ram` and `:rom` |
 | `(task-mem task addr n)` | *n* bytes of the task's memory from *addr*, as the task sees its 64K: a list |
 | `(task-ram task bank offset n)` | *n* bytes of one of the task's RAM banks, from *offset*: a list |
+| `(speed)` | hylang's own speed: `:fast` (7.16 MHz) or `:slow` (3.58 MHz, slow mode) |
+| `(speed s)` | Sets it to *s*, `:fast` or `:slow`, for hylang and what it starts, and returns what it was |
 
 #### Arguments
 
@@ -294,12 +296,15 @@ is what a program needs to watch another: the debugger `db` reads the same files
 
 The registers and the memory of the kernel's task and of the drivers can't be read.
 
+A 1.8D board has the one speed, 3.58 MHz: there `speed` always returns `:slow`, and setting it changes nothing.
+
 #### Errors
 
 | Message | Cause |
 |---|---|
 | *path*`: not found` | There is no such task |
 | `not allowed` | `task-regs`, `task-mem` or `task-ram` of the kernel's task, or a driver's |
+| `'speed' expects :fast or :slow` | *s* is something else |
 
 #### See also
 
@@ -319,7 +324,7 @@ hylang> ((task-env (pid)) "prog")
 hylang> (fst (task-ns (pid)))
 => "bind '#/' /"
 hylang> (hex ((task-regs 1) :pc) 4)
-=> "ECCE"
+=> "F687"
 ```
 
 ## pc library
@@ -380,7 +385,7 @@ These are the pieces to use for a device that has no library of its own, and the
 hylang> (use "dev")
 => NIL
 hylang> (dev.read "/dev/rtc")
-=> "none\n"
+=> "stopped\n"
 hylang> (dev.lines "/dev/serctl")
 => {"b9600" "x1" "pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone" "line 0 overruns, 0 framing errors, 0 dropped"}
 hylang> (dev.write "/dev/gpio/ctl" "out 2")

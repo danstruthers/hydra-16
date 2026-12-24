@@ -96,6 +96,10 @@ in small letters, with `-` for `_`:
 
 **`TASKFORE`** ($F884). Put this task, or one it started, in the **foreground**: the scheduler picks it first whenever it can run (a tick at most), leaving the others a turn after FORE_RUN ticks; or take it out. *In:* A = a task: this one, or one it started; X = 1 to put it in the foreground, 0 to take it out. *Errors:* E_PERM, E_SRCH.
 
+**`ALARM`** ($F887). Have this task sent the note NOTE_ALARM after a given time: a limit on work that makes no calls. It ends no wait; another takes its place, and 0 takes it back. With no note handler, the program ends. *In:* A/X = ticks (TICK_HZ a second; 1-32767), or 0 for none. *Out:* A/X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none. *Errors:* E_INVAL, E_PERM.
+
+**`SPEED`** ($F88A). This task's own speed: 7.16 MHz, or slow mode's 3.58; the programs it starts have it too. It gives the speed it was, to put back. *In:* A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change). *Out:* A = the speed it was: SPEED_FAST or SPEED_SLOW. *Errors:* E_INVAL.
+
 
 ## K.3 Memory
 
@@ -166,6 +170,10 @@ in small letters, with `-` for `_`:
 
 **`FD2PATH`** ($F8F0). The name an open file was opened by. *In:* A = an fd; r0 = a buffer (PATH_MAX + 1 bytes). *Out:* the name in the buffer, zero-terminated. *Errors:* E_BADF.
 
+**`FD_WAIT`** ($F8F3). Wait for whichever of several files is ready first, or for a time. Each file has a count, which changes when something may have happened: look first (0 ticks) for the counts, read each file (opened with O_NONBLOCK) until it has no more, then wait. *In:* r0 = a list: how many files (0-16), then for each its fd and a count (a byte each); A/X = the most ticks to wait (0: only look; 1-32767; $FFFF: no limit). *Out:* A = 1: something has happened at one of their servers since those counts, and the list has the new ones (0: the time came). *Errors:* E_BADF, E_INVAL, E_INTR. *It can wait.*
+
+**`READ_NOW`** ($F8F6). Read what's there now, as `READ` does, but never wait: E_AGAIN if there's nothing. *In:* A = an fd; r0 = a buffer; r1 = a count. *Out:* A/X = the count read (0: the end of the file). *Errors:* E_AGAIN, E_BADF.
+
 
 ## K.5 Namespaces
 
@@ -195,7 +203,7 @@ in small letters, with `-` for `_`:
 
 **`TIME_SET`** ($F983). Set the date and time. *In:* r0/r1 = seconds since 2000-01-01 00:00:00.
 
-**`RTC`** ($F986). Read or write the DS1747 clock chip's registers. *In:* A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD. *Errors:* E_INVAL.
+**`RTC`** ($F986). Read or write the time chip's registers, on the I2C bus. *In:* A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD. *Errors:* E_INVAL, E_BUSY, E_NODEV.
 
 
 ## K.8 Drivers

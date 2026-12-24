@@ -45,6 +45,8 @@
 
 6. ✎ Change each race to count to 40,000 instead. Predict the times first. Were you right? (One of the three will
    surprise you with the number it prints. Which, and why? Section 19.3's note has the reason.)
+   hylang's `dotimes` counts to 16,383 at most, so in hylang, count to 10,000 four times and add up the times:
+   `(dotimes {k 4} (print (timed 10000)))`.
 
 <div class="write l3"></div>
 

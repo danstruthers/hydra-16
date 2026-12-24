@@ -74,12 +74,19 @@ op_e:
 op_s:
             jsr         TICKS
             sta         start
-:
+@tick:
             jsr         TICKS
             sec
             sbc         start
             cmp         param
-            bcc         :-
+            bcs         @end
+            inc         kept                                ; (Each turn of another length: so no run of ticks finds it
+            ldx         kept                                ;   at the same place in a call, where no note is taken)
+:
+            dex
+            bne         :-
+            bra         @tick
+@end:
             lda         #0
             bra         end
 

@@ -266,7 +266,7 @@ lex:
             sta         tok_rtype
             jsr         fds
             lda         #T_REDIR
-            jmp         @set
+            bra         @set
 
 ; The next character .A?  Then it's taken (C = 1); else it's left (C = 0).  Keeps .X
 twice:
@@ -467,7 +467,7 @@ word:
             jmp         @char
 :
             jsr         ungetc
-            jmp         @end
+            bra         @end
 
 @unended:
             lda         #<s_quote

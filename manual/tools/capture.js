@@ -6,19 +6,20 @@
 // Usage: node manual/tools/capture.js [options] SCRIPT|-
 //   SCRIPT      a file of lines to type, each after a prompt ("/> ", "% ", "> " ...); "-" reads them from stdin.
 //               A line "#! OPTIONS" sets options (as below); "## comment" is skipped; a line starting "!raw " is
-//               typed at once, without waiting for a prompt; "!wait N" runs N million cycles; "!quiet" waits for
-//               the output to stop; "!line TEXT" types TEXT and Return once the output stops; "!snap NAME" takes a
+//               typed at once, without waiting for a prompt; "!wait N" runs N million cycles of a 1.8D board
+//               (twice as many on a 2.0A: the same time); "!quiet" waits for the output to stop; "!line TEXT" types TEXT and Return once the output stops; "!snap NAME" takes a
 //               picture of the screen ("!png NAME": of the Vera X's screen, figures/NAME.png); "!file PATH [NAME]"
 //               types the book's file PATH (manual/PATH: samples/stars.s) into the Hydra's file NAME (its own name),
 //               with cat.  A prompt is what a program waiting for a line shows: output stopped part-way
 //               along a line, and still a while.  In a line, \e is ESC, \r Return, \t Tab, \xHH a byte, ^X a control
 //               key (^] is Ctrl-]), \\ a backslash, \^ a caret.
+//   --board B   the board: 2.0A (the book's, its time chip not set yet), or 1.8D
 //   --boot      the boot's messages too (otherwise the transcript starts at the first prompt)
-//   --vera      a Vera X card in slot 0; --smc its keyboard and mouse; --rtc the clock chip, set to 2026-10-12
+//   --vera      a Vera X card in slot 0; --smc its keyboard and mouse; --rtc the time chip, set to 2026-10-12
 //               09:41:00 (so dates in the examples don't change)
 //   --modules N RAM modules (3: the book's machine)
 //   --no-sd     no SD card (the default: the system's own card, bin/sdcard.img, its writes kept in memory)
-//   --cycles M  at most M million cycles in all (default 4000)
+//   --cycles M  at most M million cycles in all (default 4000; as !wait's, a 1.8D's)
 //   --raw       the output as it came, escape sequences and all
 //   --figs DIR  where !snap NAME writes NAME.svg: the terminal's screen (80 x 24) at that point, as a picture (the
 //               default: manual/figures).  A script with snapshots runs each part till its keys are typed and the
@@ -34,10 +35,11 @@ const { encodePng } = require(path.join(REBORN, '..', 'base', 'sim', 'lib', 'png
 const RTC_TIME = Date.UTC(2026, 9, 12, 9, 41, 0) / 1000;
 
 function parseArgs(argv) {
-  const o = { boot: false, vera: false, smc: false, rtc: false, modules: 3, sd: true, cycles: 4000, raw: false, figs: path.join(__dirname, '..', 'figures'), file: null };
+  const o = { board: '2.0A', boot: false, vera: false, smc: false, rtc: false, modules: 3, sd: true, cycles: 4000, raw: false, figs: path.join(__dirname, '..', 'figures'), file: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--boot') o.boot = true;
+    else if (a === '--board') o.board = argv[++i];
     else if (a === '--vera') o.vera = true;
     else if (a === '--smc') o.smc = true;
     else if (a === '--rtc') o.rtc = true;
@@ -163,12 +165,13 @@ function screenSvg(vt, { cw = 8.4, ch = 17, pad = 12, cursor = true } = {}) {
 }
 
 // Waiting for the Hydra: a prompt is output that has stopped part-way along a line (its escape sequences aside) and
-// stayed still a while, the keys typed so far taken
+// stayed still a while, the keys typed so far taken.  (A 1.8D board's cycles: capture's MULT makes them the board's)
 const QUIET = 2e6;                                              // Still this many cycles: it's waiting
 const QUIET_SNAP = 10e6;                                        // (Before a picture, or !quiet: programs loading)
 const STUCK = 60e6;                                             // Still this long, and no prompt: on regardless
 const BUSY_SNAP = 40e6;                                         // (A picture's wait at most, the keys typed)
 const STEP = 250000;
+const MULT = { '1.8D': 1, '2.0A': 2 };                          // (The board's cycles for each of a 1.8D's: the same time)
 
 function capture(script, o) {
   const items = [];
@@ -190,13 +193,15 @@ function capture(script, o) {
     items.push(raw);
   }
   while (items.length && !items[items.length - 1].trim()) items.pop();
-  const opt = { input: '', modules: o.modules, seed: 1, log: () => {} };
+  const board = o.board || '2.0A', mult = MULT[board];
+  if (!mult) throw new Error('--board: 1.8D or 2.0A');
+  const opt = { input: '', board, modules: o.modules, seed: 1, log: () => {} };
   if (o.vera) opt.vera = true;
   if (o.smc) opt.smc = true;
   if (o.rtc) opt.rtc = RTC_TIME;
   opt.sd = o.sd ? [cardCopy(0, path.join(REBORN, 'bin', 'sdcard.img'))] : [];
   const m = run.boot(opt);
-  const limit = o.cycles * 1e6;
+  const limit = o.cycles * 1e6 * mult;
   const type = s => { for (const c of s) m.acia.rxQueue.push(c); };
   // Run till the keys are typed and the output has been still QUIET cycles; with prompt, till it waits at one too
   const settle = prompt => {
@@ -205,9 +210,9 @@ function capture(script, o) {
     while (m.cpu.cyc < limit && !m.cpu.halted) {
       m.run(m.cpu.cyc + STEP);
       // (A screen that never stops changing, top's: a picture once the keys are typed and a while has passed)
-      if (!prompt && !m.acia.rxQueue.length && m.cpu.cyc - begun >= BUSY_SNAP) return;
+      if (!prompt && !m.acia.rxQueue.length && m.cpu.cyc - begun >= BUSY_SNAP * mult) return;
       if (m.out.length !== last || m.acia.rxQueue.length) { last = m.out.length; since = m.cpu.cyc; continue; }
-      const still = m.cpu.cyc - since;
+      const still = (m.cpu.cyc - since) / mult;
       if (still < (prompt ? QUIET : QUIET_SNAP)) continue;
       if (!prompt) return;
       const tail = m.out.slice(-200).replace(/(\x1b\[[0-9;?]*[ -\/]*[@-~]|\x1b[()][0-9A-Za-z]|\x1b[=>78])+$/, '');
@@ -219,7 +224,7 @@ function capture(script, o) {
   let fed = 0, snaps = 0;
   for (const it of items) {
     if (it.startsWith('!raw ')) type(keys(it.slice(5)));
-    else if (it.startsWith('!wait ')) { const end = m.cpu.cyc + +it.slice(6) * 1e6; while (m.cpu.cyc < end && m.cpu.cyc < limit) m.run(Math.min(end, m.cpu.cyc + 4e6)); }
+    else if (it.startsWith('!wait ')) { const end = m.cpu.cyc + +it.slice(6) * 1e6 * mult; while (m.cpu.cyc < end && m.cpu.cyc < limit) m.run(Math.min(end, m.cpu.cyc + 4e6)); }
     else if (it === '!quiet') settle(false);
     else if (it.startsWith('!line ')) { settle(false); type(keys(it.slice(6)) + '\r'); }
     else if (it.startsWith('!png ')) {                          // (The Vera X's screen, as the emulator draws it)
@@ -254,7 +259,7 @@ function capture(script, o) {
 
 if (require.main === module) {
   const o = parseArgs(process.argv.slice(2));
-  if (!o.file) { console.error('usage: node manual/tools/capture.js [--boot] [--vera] [--smc] [--rtc] [--modules N] [--no-sd] [--cycles M] [--raw] SCRIPT|-'); process.exit(2); }
+  if (!o.file) { console.error('usage: node manual/tools/capture.js [--board B] [--boot] [--vera] [--smc] [--rtc] [--modules N] [--no-sd] [--cycles M] [--raw] SCRIPT|-'); process.exit(2); }
   const script = o.file === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(o.file, 'utf8');
   process.stdout.write(capture(script, o) + '\n');
 }

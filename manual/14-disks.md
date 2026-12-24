@@ -76,9 +76,11 @@ in it, and `sdwrite.js` writes an image onto a card.
 no program is writing to a card before you take it out. A card can be changed while the Hydra runs: write `init`
 to the card's control file (section 14.4) after you put the new one in.
 
-**Speed.** The Hydra's SPI bus is worked by its processor, one bit at a time, so it isn't fast: under 20 kilobytes a
-second for reading, and about half that for writing. A card in a Vera X is faster, as the Vera X has SPI hardware of its
-own.
+**Speed.** The VIA sends and receives a card's bytes, with its *shift register*, a part that moves the eight bits of a
+byte by itself: nearly 70 kilobytes a second for reading a file, and nearly 40 for writing one. (HydraOS tries each
+card with it as it starts. A card that won't take it, and every card on a 1.8D board, is worked by the processor, one
+bit at a time: under 20 kilobytes a second for reading, and about half that for writing.) A card in a Vera X uses the
+Vera X's own SPI hardware.
 
 ## 14.3 The RAM disks and the ROM disk
 

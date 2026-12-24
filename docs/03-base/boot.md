@@ -20,17 +20,21 @@ POST in `post.s` and the drivers' start in `task.s`.
 
 ## The reset stub
 
-When the reset line goes high, the W65C02S reads the RESET vector at `$FFFC` and jumps there.  But `$FFFC` is in the
-BIOS ROM, whose page is chosen by `W`, and `W` isn't reset: it powers up random and keeps its value through a reset
-([the quirks](../02-hardware/quirks.md#registers-that-power-up-random)).  So the CPU may start on any of the 16 pages.
+When the reset line goes high, the W65C02S reads the RESET vector at `$FFFC` and jumps there.  `$FFFC` is in the
+BIOS ROM's page 0, which is always at `$F000-$FFFF` ([the kernel](kernel.md#the-bios-roms-pages)), and the vector
+points into page 0 too, so the reset code is there whatever `W` holds.  `W` isn't reset: it powers up random and keeps
+its value through a reset ([the quirks](../02-hardware/quirks.md#registers-that-power-up-random)), so `$E000-$EFFF`
+may hold any page, and W7 may have the CPU at 7.16 MHz or at 3.58 (slow mode).  Both speeds are safe for every part.
 
-The kernel deals with it by putting the same thing on every page:
+The reset stub, in page 0:
 
-* Every page's RESET vector points to `$E000`.
-* Every page's first instruction, at `$E000`, is `stz W_REGISTER`: it selects page 0.  The CPU fetches the next
-  instruction from page 0, at `$E003`.
-* Page 0 goes on from `$E003`: interrupts off (`sei`), decimal mode off, `T` = 0 (the kernel task's RAM and stack), the
-  stack pointer at `$FF`, then `BOOT`.
+* interrupts off (`sei`), decimal mode off;
+* `W` = 1: W7 clear, so the CPU runs at 7.16 MHz from here on, and `$E000-$EFFF` shows page 1, the kernel's
+  resident page;
+* `T` = 0 (the kernel task's RAM and stack), the stack pointer at `$FF`, then `BOOT`.
+
+On a 1.8D board, `W` pages all of `$E000-$FFFF`, 8K at a time, so the CPU may start on any of the 16 pages: every
+page has the same bytes at `$F000-$FFFF`, page 0's, so the reset stub is there on all of them.  The CPU runs at 3.58 MHz there, with no slow mode.
 
 From here the boot runs in **task 0, the kernel task**, with interrupts off, in five steps.
 
@@ -65,21 +69,22 @@ It can't use the stack while it does this: changing `T` changes the stack page u
   ([below](#after-the-boot-the-kernels-messages)).
 * **The banner**: `Hydra-16: kernel 0.1, ABI 1`.  The ABI is the system calls' version: a program built for ABI 1 runs on
   any kernel that says 1.
-* **POST** (BIOS page 4, `post.s`): it checks that the tasks' RAM is kept apart (the `T` lines), that the shared RAM
-  is shared, the `W` lines, and every RAM bank chip's lines, and finds the memory cards.  [Building
+* **POST** (`post.s`): it checks that the tasks' RAM is kept apart (the `T` lines), that the shared RAM is shared,
+  the `W` lines, and every RAM bank chip's lines, and finds the modules: the 2 MB chips on the memory cards, up to 15
+  (memory slot 0's card has modules 0-2 and the shared RAM; memory slots 1-3 hold 3-6, 7-10 and 11-14).  [Building
   it](../02-hardware/building.md#post-the-power-on-self-test) explains its report.  Bad RAM is recorded and left
   unused.  A `T` typed during POST starts the hardware test instead of the system.  Any other letter is kept, a capital,
   as the boot's init's argument: HydraOS's init takes an `S` ([below](#hydraoss-boot-script)).
-* **The environments' banks**: each task's environment is a RAM bank of the kernel task's, from the first good memory
-  card; they're emptied.  With no memory card, there are no environments.
-* `RAM modules: NN`: how many memory cards POST found good.
+* **The environments' banks**: each task's environment is a RAM bank of the kernel task's, from the first good module;
+  they're emptied.  With no good module, there are no environments.
+* `RAM modules: NN`: how many modules POST found good (`03` with memory slot 0's card alone).
 
 ---
 
 ## Step 3: the interrupts
 
-`IRQ_INIT` (`irq.s`) writes all 16 entries of the vector RAM: each line's entry points to its stub in the COMMON block,
-on every page the same.  It sets every line's owner to nobody, then gives the **VIA's line, 0, to the kernel**: the VIA's
+`IRQ_INIT` (`irq.s`) writes all 16 entries of the vector RAM: each line's entry points to its stub in page 0
+(`common.s`).  It sets every line's owner to nobody, then gives the **VIA's line, 0, to the kernel**: the VIA's
 timer 1 is the system's tick.  The VIA's line also carries timer 2 and CA1, which the kernel passes on as lines of
 their own (16 and 17) to the drivers that own them ([the kernel](kernel.md#interrupts)).
 
@@ -87,7 +92,7 @@ their own (16 and 17) to the drivers that own them ([the kernel](kernel.md#inter
 
 ## Step 4: the boot drivers
 
-`K_TASK_BOOT` (`task.s`, BIOS page 1) reads the paged ROM's **module directory** and sets up a task for each module
+`K_TASK_BOOT` (`task.s`) reads the paged ROM's **module directory** and sets up a task for each module
 that's a **driver** with the flag **`HF_BOOT`**, in the directory's order: the first in **task F**, the next in **task E**,
 and down.  Each is set up as `SPAWN` would set it up: its bank at `$A000`, its data copied into its RAM, its BSS
 cleared, and its first instruction its `init` entry.  None runs yet: interrupts are still off, and the kernel task
@@ -185,7 +190,7 @@ module      wozmon      ; (task 1: the monitor)
 ```
 
 Bank 0's first 512 bytes hold a signature line and the ROM disk's partition table (HydraOS's `/rom`); bank 1 is the
-hardware test with the checksums of every ROM; the modules start at bank 2.  A module of two banks or more is at
+hardware test with every paged ROM bank's checksum; the modules start at bank 2.  A module of two banks or more is at
 `$A000` of its first, its banks in a row.  A module of one bank is **packed**: the build links it at the page
 where `romimg.js` finds room for it (in bank 0 after the directory, in the free top of another module's last bank,
 or in a bank of its own), so several small ones share a bank.  The kernel reads a module's header at its page, and

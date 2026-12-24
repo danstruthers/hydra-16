@@ -7,4 +7,5 @@ hylang
 (cs)
 (fun {spiral n} {dotimes {i n} (do (pen (+ 1 (mod i 15))) (fd (* i 2)) (rt 91))})
 (spiral 100)
+!wait 100
 !png hylang-spiral

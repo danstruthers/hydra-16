@@ -380,7 +380,7 @@ starts with, so each is also an example of driving its device by hand.  A failur
 | `i2c` | `i2c-read`, `i2c-write ( addr reg c-addr u -- )`, `i2c-speed ( khz -- )`, `i2c-reg-size ( n -- )`, `i2c-devices`, `i2c? ( addr -- flag )` |
 | `spi` | `spi ( dev c-addr u -- )` (a transaction: what came back in the bytes' place), `spi-read ( dev c-addr u -- )`, `spi-mode ( dev mode -- )` |
 | `cons` | `window ( -- n )`, `windows ( -- c-addr u )`, `new-window ( c-addr u -- )`, `new-group`, `show-window ( n -- )`, `window-label`, `window-status`, `window-ctl ( c-addr u -- )` |
-| `proc` | `task-args`, `task-cwd`, `task-env`, `task-ns`, `task-regs ( task -- c-addr u )`, `task-mem ( task addr c-addr u -- )`, `task-ram ( task bank offset c-addr u -- )` |
+| `proc` | `task-args`, `task-cwd`, `task-env`, `task-ns`, `task-regs ( task -- c-addr u )`, `task-mem ( task addr c-addr u -- )`, `task-ram ( task bank offset c-addr u -- )`, `slow`, `fast ( -- )`, `slow? ( -- flag )` (this task's own speed: 3.58 or 7.16 MHz) |
 | `clock` | `set-date ( c-addr u -- )`, `rtc ( -- c-addr u )` (`running`, `stopped`, `none`) |
 | `disk` | `disk-ctl ( disk -- c-addr u )` (a disk by its letter), `disk-start`, `disk-stop ( disk -- )`, `cards ( -- mask )` |
 | `video` | The Vera X: `bitmap`, `pen`, `plot`, `line`, `box`, `bar`, `circle`, `disc`, `text`, `clear`; the turtle (`cs`, `fd`, `rt` ...); `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `border`, `mouse`, `mouse-wait` ([video](../04-drivers/video.md#drawing)) |
@@ -507,7 +507,7 @@ any of hylang's bases by its name: `s" #x"` hexadecimal with its prefix shown, `
 digits of your own ...; `get-base` gives it.
 
 Division by zero is THROW -10, a number past the libraries' limits -11, the number stack empty -45 or full -44.  Each
-word is a call of the library: about 1.7 ms for `1 s>n n+`, more as the numbers grow.
+word is a call of the library: about 1.7 ms for `1 s>n n+` at 3.58 MHz, more as the numbers grow.
 
 ---
 
@@ -531,8 +531,9 @@ or `run` started (which it ends too).
   bytes, so 100 definitions of a couple of hundred bytes take about 1.2K of the dictionary, not 22K.  A call to a word in
   another bank costs about 90 cycles more.
 * **Libraries** load into the dictionary.  `-lib` doesn't free anything; a `marker` does (`marker -work` ... `-work`).
-* **The task's banks** (16 of 8K for each memory card) are at `$8000` through `bank!`: take them with `sys-banks-alloc` so
-  your program and the libraries don't use the same ones.  Forth keeps the index of its words in the task's last bank.
+* **The task's banks** (16 of 8K for each RAM module: 48 with memory slot 0's card alone) are at `$8000` through
+  `bank!`: take them with `sys-banks-alloc` so your program and the libraries don't use the same ones.  Forth keeps the
+  index of its words in the task's last bank.
 * A definition whose code is in a bank can't select another with `bank!` (its code would vanish from under it): it
   THROWs -21.  Compile such a word with code banks off:
 
@@ -557,5 +558,5 @@ true code-banks
   a library is for the core it was built with.
 * **The index**: a hash of every word's name, kept in a RAM bank, so a word is found without reading the whole
   dictionary.
-* **Benchmarks**: HyForth is the Hydra's fastest language: over twenty benchmarks, hylang takes 1.9 times its time and
-  HyBASIC 7.4 times ([how fast](README.md#how-fast)).
+* **Benchmarks**: HyForth is the Hydra's fastest language: over twenty benchmarks, hylang takes 2.2 times its time and
+  HyBASIC 3.9 times ([how fast](README.md#how-fast)).

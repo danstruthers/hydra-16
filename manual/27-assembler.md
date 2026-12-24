@@ -622,9 +622,9 @@ them.
 
 ## 27.15 More memory: RAM banks
 
-A program's 30K isn't much. But each task also has its own **RAM banks**, 8K each: 16 on each RAM module of the
-memory card (48 on the book's Hydra). A program asks HydraOS for banks with `BANKS_ALLOC`, and writes a bank's number
-to address $00 to put it at $8000-$9FFF. `BANKS_FREE` gives banks back (HydraOS takes them back anyway when the
+A program's 30K isn't much. But each task also has its own **RAM banks**, 8K each: 16 on each RAM module of the memory
+cards (48 on the book's Hydra, with one card). A program asks HydraOS for banks with `BANKS_ALLOC`, and writes a bank's
+number to address $00 to put it at $8000-$9FFF. `BANKS_FREE` gives banks back (HydraOS takes them back anyway when the
 program ends).
 
 <!-- listing samples/bank.s -->
@@ -941,11 +941,11 @@ right in the dictionary, a byte at a time, and `disasm` (Chapter 28) shows it:
 Hi48 0 0 105
 /> lib disasm
 /> hi 5 disasm
- 480E  A9 48     lda #$48
- 4810  20 50 F9  jsr $F950
- 4813  A9 69     lda #$69
- 4815  20 50 F9  jsr $F950
- 4818  60        rts
+ 486F  A9 48     lda #$48
+ 4871  20 50 F9  jsr $F950
+ 4874  A9 69     lda #$69
+ 4876  20 50 F9  jsr $F950
+ 4879  60        rts
 ```
 
 The bytes are `lda #'H'`, `jsr PUTC`, `lda #'i'`, `jsr PUTC` and `rts`. After it ran, `.` printed the flags (48), Y,

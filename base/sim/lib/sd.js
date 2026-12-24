@@ -4,7 +4,8 @@
 // the one it got before it; its first after a select is $A0 if SCLK was low when it was selected (mode 0), $A3 if
 // it was high (mode 3).  A card is SDHC (block addresses),
 // or standard capacity (sdsc: byte addresses, CSD v1); its blocks come from a block device: { blocks, read(n) ->
-// 512 bytes, write(n, bytes) } (a file, in hydrasim.js; anything, elsewhere).  createCard(d) is one card alone, a
+// 512 bytes, write(n, bytes) } (a file, in hydrasim.js; anything, elsewhere); one with mode0 set takes SPI mode 0 only
+// (selected with SCLK high, it doesn't answer).  createCard(d) is one card alone, a
 // byte at a time (the VERA's SPI controller's: vera.js): xfer(b) gives the byte the card sends while b goes in (its
 // answer to the byte before), deselect() as its select goes.
 'use strict';
@@ -85,7 +86,7 @@ function createCard(d) {
 function createSpi(devices, echoes = []) {
   const cards = [];                                           // By device: a card, or undefined
   for (const dev of echoes) cards[dev] = { dev, echo: true, bit: 0, inB: 0, cur: 0xFF, miso: 1 };
-  for (const d of devices) cards[d.dev] = { dev: d.dev, store: d, blocks: d.blocks, sdsc: !!d.sdsc, bit: 0, inB: 0, cur: 0xFF, miso: 1,
+  for (const d of devices) cards[d.dev] = { dev: d.dev, store: d, blocks: d.blocks, sdsc: !!d.sdsc, mode0: !!d.mode0, bit: 0, inB: 0, cur: 0xFF, miso: 1,
     q: [], cmd: [], idle: true, app: false, acmd41: 0, writeAt: -1, wr: null };
   let sel = null, clk = 0;                                    // The selected card (null: none), SCLK
   return {
@@ -96,9 +97,10 @@ function createSpi(devices, echoes = []) {
       if (card !== sel) {
         if (sel && !sel.echo) cardReset(sel);
         sel = card;
+        if (card && card.mode0) { card.deaf = !!c; card.miso = 1; }
         if (card && card.echo) { card.bit = 0; card.cur = c ? 0xA3 : 0xA0; card.miso = (card.cur >> 7) & 1; }
       }
-      if (c && !clk && card) {                                  // Rising edge: both sides sample
+      if (c && !clk && card && !card.deaf) {                                  // Rising edge: both sides sample
         card.miso = (card.cur >> (7 - card.bit)) & 1;
         card.inB = ((card.inB << 1) | ((v >> 2) & 1)) & 0xFF;
         if (++card.bit === 8) { card.bit = 0; card.cur = byteIn(card, card.inB); }

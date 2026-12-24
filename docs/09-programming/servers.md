@@ -200,7 +200,7 @@ A driver owns an interrupt line with **`IRQ_OWN`** (`.A` the line) in its `init`
 `HYX2_DRIVER`'s) runs in its own task with the line in `.A`, interrupts off, and returns `.A` = 0, or `IRQ_RESCHED` for a
 task switch.  The rules:
 
-* **About 85 cycles**: no stretch of code may hold interrupts off for more than 200, and the dispatch takes 115.
+* **About 108 cycles**: no stretch of code may hold interrupts off for more than 200, and the dispatch takes about 92.
 * **Never wait**, and never call what waits.
 * **Wake clients by adding 1 to the event count** (`inc TASK_EVENT`), never with `WAKE`.
 * **Send a note** to a note group with `NOTE_QUEUE` (the console's Ctrl-C does).

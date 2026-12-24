@@ -16,7 +16,7 @@ node reborn/sim/run.js [options]
 |---|---|
 | `-i`, `--interactive` | The terminal is the Hydra's serial console, in real time. Without it, the emulator runs for a while, then prints a report (section 2.4) |
 | `--speed N` | With `-i`: run N times faster than real time (0: as fast as it can) |
-| `--cycles N` | Stop at cycle N (without `-i`: 30,000,000, about 8.4 seconds of the Hydra's time) |
+| `--cycles N` | Stop at cycle N (without `-i`: 30,000,000, about 4.2 seconds of the Hydra's time, or 8.4 on a 1.8D board) |
 | `--input TEXT` | Keys to type: `\r` or `\n` is <kbd>RETURN</kbd>, `\w` waits 2 million cycles. One key every 20,000 cycles, from cycle 200,000. Put a `\w` or two before the first key, so that HydraOS's console is running. The emulator's terminal obeys the Hydra's XON and XOFF, so a long input arrives whole. `manual/tools/capture.js` types a script a line at a time, waiting for each prompt |
 | `--paste` | Type `--input`'s keys as fast as the serial line takes them (a key that arrives before the last is read is lost, as on a real Hydra) |
 | `--flow none` | The emulator's terminal ignores the Hydra's XON and XOFF (section 13.6). Without this it obeys them, as a terminal set to XON/XOFF does |
@@ -26,9 +26,11 @@ node reborn/sim/run.js [options]
 
 | Option | What it does |
 |---|---|
-| `--modules N` | RAM modules on the memory cards (2 if it isn't given) |
-| `--clock MHz` | The processor's clock: 3.579545 (the normal one), or 7.15909 (jumper J8, for a board with faster parts than Appendix I's; HydraOS must be built with `--clock 2` too) |
-| `--acia wdc` | A WDC W65C51N chip for the serial port, instead of a Rockwell one, and the kernel ROM for it (`bios_wdc.bin`) |
+| `--modules N` | RAM modules on the memory cards, 1 to 15 (3 if it isn't given: one card) |
+| `--board B` | The board: `2.0A` (7.16 MHz, 3.58 in slow mode; the one you get if it isn't given), or `1.8D`, the older board (3.58 MHz all the time, and no time chip) |
+| `--rtc unset` | The time chip not set yet, as a new board's is. Without this it has your computer's date and time |
+| `--clock MHz` | Another clock than the board's own, to see what a Hydra does at the wrong speed |
+| `--acia wdc` | A WDC W65C51N chip for the serial port, instead of a Rockwell one, and the kernel ROM for it |
 | `--seed N` | The random values that RAM and the registers have at power-up: the same N gives the same values every time |
 | `--bios FILE`, `--prom FILE` | Other ROM images than HydraOS's own (`--prom`: the whole paged ROM, its chips' images one after another) |
 | `--sd FILE` | An SD card image, in SD device 0 (then 1, and so on, for more). The Hydra reads and writes the file itself |
@@ -114,7 +116,7 @@ watch.
 
 The web emulator (section 2.1) has its choices on its page: the buttons **Power cycle**, **Reset**, **Pause** and
 **Sound**; the speed (**Real time**, **2×**, **4×** or **As fast as it goes**); and the **Setup…** panel, which
-chooses a Vera X, its keyboard and mouse, the clock chip, one to three RAM modules, and the SD cards.
+chooses a Vera X, its keyboard and mouse, the clock chip, 1 to 15 RAM modules, and the SD cards.
 
 ## H.5 The PC tools
 

@@ -24,9 +24,9 @@ jobs:
           make -C "$RUNNER_TEMP/cc65" -j4
           echo "CC65_HOME=$RUNNER_TEMP/cc65" >> "$GITHUB_ENV"
       - name: The base (the kernel, ser, kdev, the monitor), build and test
-        run: node base/build.js && node base/sim/test.js
+        run: node base/build.js && node base/sim/test.js --board both
       - name: HydraOS, build and test (its build builds the base first; its tests are the base's and its own)
-        run: node reborn/build.js && node reborn/sim/test.js
+        run: node reborn/build.js && node reborn/sim/test.js --board both
       - name: The emulator in a browser (its page built, its worker booted in Node)
         run: node reborn/sim/web.js --check
       - name: The book's call reference, as the specification has it (docs/build/callref.js)
