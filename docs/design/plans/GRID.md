@@ -67,7 +67,7 @@ program's: no page can draw there.
 | Key | Does |
 | :-- | :-- |
 | Up, Down, Page Up, Page Down, Home, End | Moves through the page |
-| Tab, Shift-Tab | Chooses the next thing to act on, or the last |
+| Tab, Shift-Tab (on the Hydra Tab or Right, and Left) | Chooses the next thing to act on, or the last |
 | Enter | Follows it, presses it, ticks it, or edits it |
 | A number, then Enter | Acts on the thing of that number (`n` shows the numbers, or not) |
 | `b`, `r`, `g` | Back; the page again; go to a SURF |
@@ -300,7 +300,7 @@ acts on; what can be acted on, numbered in its order; and the row where each id 
 | Module | What it does | Calls | Of its 16K |
 | :-- | :-- | :-- | --: |
 | `idml` | Reads a document, and takes in its looks | `INIT FREE READ LOOKS_NEW LOOKS_ADD LOOKS_WANTED` | 8.3K |
-| `layout` | Lays it out, and tells what's in a row | `NEW DO ROW NEXT ID ACT ATTR STYLE COLOUR NEAR` | 13.6K |
+| `layout` | Lays it out, and tells what's in a row, its title, and what's in a form | `NEW DO ROW NEXT ID ACT ATTR STYLE COLOUR NEAR TITLE FORM FIELD` | 14.3K |
 
 * **Nothing crosses from one bank to the other while a page is laid out**: `layout` has its own copy of what both need (the walk
   through a document, a look found by its name), under 1K.  So it takes the times above, as it did in a test's program.
@@ -351,6 +351,35 @@ bigger, but not the other way round.
   demonstration site.  Not yet on a board.
 * Found on the way: **rc took a redirection's file refused with `not allowed` for one opened**, and lost its own output after.
   Fixed (`modules/rc/exec.s`).
+
+**Step 5 as built** (`textsurf`): `/rom/bin/textsurf`, 12.5K of assembler (`programs/textsurf`), with its keys' page
+(`/rom/lib/textsurf/help.idml`).
+
+```
+% textsurf cern.ch/hello.idml                   grid!cern.ch/hello.idml, on the screen
+% textsurf /ram/draft.idml                      a document of the Hydra's own
+% textsurf cern.ch - commands                   its commands a file's lines, its pages plain text
+```
+
+* **What it shows**: IDML with its looks; a directory's `index.idml`, or a list made of it; a text by its name's end (`.txt`,
+  `.md`, `.hl` ...).  A page that's wrong is shown as it was sent, with what's wrong said.
+* **The Hydra's own files are SURFs too**, `file!/ram/draft.idml`, for its reader to go to.  A page from the grid can't link to one.
+* **A form is sent as danlang's hash**, `(hash {:name "Ann"} {:big T})`, as its `freeze` writes it: a server needn't know which
+  browser it is.  What's typed is kept apart from the page, in a RAM bank: 64 inputs, of 124 characters each.
+* **Only the rows that are others are written**: each has a sum of what was written there last.  A key typed in an input writes its
+  row alone.
+* **A page isn't kept once it's left**, which danlang's is.  So `b` fetches it again, and what was typed in it is gone.  A form's
+  answer can't be fetched again without sending the form again: `b` goes from it to the form's page, and never back to it.
+* **Ctrl-C** ends a wait for a page; otherwise, the program.  danlang's Esc does the first.
+* **A SURF whose file's name here would be over 63 characters is said to be too long.**  So would be many real ones: the
+  first thing to mend if the grid is used from the Hydra in earnest.
+* **The library has four more things**, for this: the title, a form and its inputs one by one, and what's typed in an input
+  asked of the program as it's laid out (`IDML_VALUES`), as visited links are.
+* A page's `~code` isn't run, so a form that its code would have sent (danlang's demonstration's first page) does nothing yet.  Step 6.
+* Tests `textsurf` (its commands as lines) `textsurf-keys` (its screens, as a terminal has them, and
+  what was written) and `textsurf-vera` (the Vera X's screen and keyboard, and its colours).  Tried once, by hand, over TCP with
+  danlang's demonstration site.  Not yet on a board.
+* Found on the way: **`ATTR` gave nothing of a hidden input with a name**.  Its record had no element.  Fixed (`idml/layout.inc`).
 
 ---
 
