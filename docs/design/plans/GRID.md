@@ -1,7 +1,7 @@
 ## **The grid's browsers: textsurf and surf**
 
 *A plan* (December 2026); its steps 1 and 2 are built, in danlang's branch `feature/looks`; step 3, the measuring, and
-3a, the library, are done, the library in the branch `reborn-textsurf`.  The grid is documents linked at SURFs
+3a, the library, are done, and 4, `/grid`, both in the branch `reborn-textsurf`.  The grid is documents linked at SURFs
 (`grid!host/path`) and carried by 9P.  Its prototype is in danlang on the PC, with a text browser.  This is how it
 becomes two programs, on the Hydra and on the PC both:
 
@@ -156,8 +156,8 @@ the page's `signal` make one happen.
 
 ### **What the Hydra needs first**
 
-1. **A way to the grid.**  The Hydra serves 9P (`exportfs`) but isn't a client.  The PC tool would fetch for it, as a tree
-   beside `/pc`:
+1. **A way to the grid** (built: [step 4](#the-steps)).  The Hydra serves 9P (`exportfs`) but isn't a client.  The PC tool
+   fetches for it, as a tree beside `/pc`:
 
    ```
    /grid/cern.ch/hello.idml              grid!cern.ch/hello.idml
@@ -165,11 +165,12 @@ the page's `signal` make one happen.
    ```
 
    The verbs are what files have already: read, create, write, remove, and for `submit` a write and then a read of the
-   same open file.  `hydrapc.js` has a 9P client's parts beside it (`hydra9p.js`).  A Hydra with a network of its own would
+   same open file.  A Hydra with a network of its own would
    mount its own client at `/grid`, and the browsers wouldn't know.
 
-2. **An `open` that doesn't hold everything up.**  A page from far away can take seconds.  [EVENTS.md](EVENTS.md)'s step 3
-   (`:ready`) is for the reads; whether `/grid` can open at once and be ready later is this plan's to settle.
+2. **An `open` that doesn't hold everything up.**  A page from far away can take seconds.  Settled in step 4: an open waits,
+   as any file's does, with an error if there's no such page; but only its own program waits.  A browser opens with
+   `O_NONBLOCK`, is told "not yet", and asks again till it's there.
 
 3. **Pages' code** needs `await` and closed scopes: EVENTS.md's steps 6 and 7.  `talk` pages need nothing on the Hydra, as
    their code is the server's.
@@ -317,12 +318,46 @@ acts on; what can be acted on, numbered in its order; and the row where each id 
 `surf` is built on the Hydra before the PC because the Vera X is the tighter of the two: what fits there can be made
 bigger, but not the other way round.
 
+**Step 4 as built** (`/grid`): the PC tool is the grid's client, and other hosts' documents are files.
+
+```
+% cat /grid/cern.ch/hello.idml                  grid!cern.ch/hello.idml
+% ls '/grid/localhost!4800'                     a host's directory, at a port of its own
+% echo hi >/grid/localhost/notes/new.txt        made, or written again
+% ls /grid                                      the hosts reached so far
+```
+
+* **On the Hydra it's one line** of `/rom/lib/namespace`: `mount '#P' /grid grid`.  It's `/pc`'s device with a spec, which every
+  open carries, so the PC tool knows whose it is.  The console driver is as it was.
+* **On the PC** `sim/lib/gridfs.js` is the 9P client and `sim/lib/pcserve.js` shares the line between `/pc` and `/grid`.  The PC tool
+  has `/grid` always (`--no-grid`: not), with a folder for `/pc` or without; the emulator with `-i --grid`.
+* **A slow host holds up only the program that asked.**  `/pc`'s line has one request out at a time, and gives up after 2
+  seconds.  So a request not done in a second (a tenth, when `/pc` or another `/grid` file is in use) is answered
+  `E_AGAIN`: the line is free, and the driver has the program ask again, which it does till the answer's there.  Ctrl-C ends
+  the wait.
+* **The verbs**: SELECT is a read; CREATE and UPDATE a write (which it is, a `stat` says first); DELETE `rm`; SUBMIT an open to
+  read and write, the write, a seek to 0, and the read.
+* **Errors**: `no such device` for a host that isn't there or refuses; `i/o error` for one that doesn't connect in 10 seconds
+  or answer in 30, hangs up, or doesn't speak 9P2000; else the host's own, as the nearest of the Hydra's.
+* A connection is kept for a minute after its last file, and a file is read ahead 8K at a time, so the Hydra's reads of 128
+  bytes don't each cross the network.
+* **A path is 63 characters at most**, `/grid/` and the host with it, as everywhere on the Hydra.  A longer SURF can't be opened
+  yet; `textsurf` must say so.  Names over 31 characters are listed by short names that open them, as `/pc`'s are.
+* **What a page can reach**: any host and port this PC can, itself among them, but only as a 9P client, and only when a program
+  on the Hydra opens it.
+* An old PC tool doesn't know the spec, and shows `/pc`'s folder at `/grid` too.
+* Tests `grid` (each verb; the hosts that aren't there, refuse, hang up, send too much, or have names that aren't ones) and
+  `grid-wait`; the hosts are in the emulator (`tests/gridhost.js`), with no network.  Tried once, by hand, over TCP with danlang's
+  demonstration site.  Not yet on a board.
+* Found on the way: **rc took a redirection's file refused with `not allowed` for one opened**, and lost its own output after.
+  Fixed (`modules/rc/exec.s`).
+
 ---
 
 ### **To decide**
 
 1. **Pictures' format** (IDML's open question): needed by step 7, and by nothing before it.
-2. **`/grid` or another name**, and whether it's there from boot, as `/pc` is.
+2. **`/grid` or another name**, and whether it's there from boot, as `/pc` is.  Built as proposed: `/grid`, from boot.
 3. **Where the visited links and the reader's own looks are kept.**  Proposed: `/sram/grid`, with `looks.idml` an ordinary
    document of `look`s and `palette`s.
 4. **What the PC's window library is built on.**  It's danlang's first part that isn't the same on every system.
