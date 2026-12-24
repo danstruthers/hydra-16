@@ -1,6 +1,8 @@
 // via.js - the 65C22 VIA (port 0, IRQ line 0): timer 1 (one-shot or free-running, IFR/IER: the scheduler's tick),
-// timer 2 (one-shot), the shift register's timing and flag, port B (the SPI bus: env.portB(v) is told its output
-// bits, env.miso() gives PB7), port A's inputs (env.portAIn: their levels, the I2C pull-ups' FF if none given; with
+// timer 2 (one-shot), the shift register (modes 1, 2, 5 and 6: a bit at a time, as its clock rises), port B (the SPI
+// bus: env.portB(v) is told its lines, env.miso() gives PB7; with env.glue, a 2.0A board's, they go through U47
+// (board/gal/spi.pld): SCLK is PB0 and CB1 together, and MOSI is CB2 while ACR bit 4 is set (shifting out), PB2
+// otherwise; CB2 has MISO as it shifts in.  A 1.8D's are PB0 and PB2, its CB1 and CB2 not brought out), port A's inputs (env.portAIn: their levels, the I2C pull-ups' FF if none given; with
 // env.i2c, an I2C bus on PA0 and PA1 (i2c.js): told the lines the port drives low after each write to it or its DDR,
 // and their levels read back),
 // CA1 (env's v.ca1(level): its active edge, PCR bit 0, sets IFR bit 1; reading or writing ORA with the handshake,
@@ -12,12 +14,18 @@ function createVia(env) {
     r: new Uint8Array(16),
     t1: 0xFFFF, t1Latch: 0xFFFF, t1On: false, ifr: 0, ier: 0,
     t2: 0xFFFF, t2LatchL: 0xFF, t2On: false,
-    // The shift register: shifting (cycles until its 8 bits are done: its IFR flag), or -1.  CB1/CB2 aren't
-    // brought out: modes 3 and 7 (CB1's clock) never finish, and shifting in reads 1s
-    srLeft: -1,
+    // The shift register: shifting (cycles until its 8 bits are done: its IFR flag), or -1; the shift's mode, its
+    // length and its bits done.  Mode 4 (free-running) and modes 3 and 7 (CB1's clock) shift nothing and never finish.
+    // srEarly: how often SR or the ACR was touched before a shift had finished, which a driver mustn't
+    srLeft: -1, srMode: 0, srTime: 0, srBit: 0, srEarly: 0,
   };
+  let cb1 = 1, cb2 = 1;                                       // CB1 (high but in a shift's clock), CB2 as the VIA drives it
   const r = v.r;
-  const portB = () => env.portB((r[0] & r[2]) | (~r[2] & 0x7F));
+  const portB = () => {
+    let p = (r[0] & r[2]) | (~r[2] & 0x7F);
+    if (env.glue) { if (!cb1) p &= ~1; if (r[0x0B] & 0x10) p = (p & ~4) | (cb2 << 2); }
+    env.portB(p);
+  };
   const pinsA = () => {
     const p = env.portAIn === undefined ? 0xFF : env.portAIn;
     if (!env.i2c) return p;
@@ -35,12 +43,27 @@ function createVia(env) {
     ca1Level = level;
     if (level === (r[0x0C] & 1)) v.ifr |= 0x02;
   };
-  // A shift register access: it clears the flag, and starts 8 shifts (mode 4, free-running, never sets it)
+  // A shift register access: it clears the flag, and starts 8 shifts.  The W65C22's datasheet (figures 2-7 and 2-11):
+  // under PHI2, CB1 rises 3.5 cycles after the access, shifting in, and 2.5, shifting out, then every 2; the flag's
+  // set 19.5 and 16.5 after it.  So the next access may come 21 cycles after this one, or 18
   function srStart() {
     const m = (r[0x0B] >> 2) & 7;
+    if (v.srLeft >= 0) v.srEarly++;
     v.ifr &= ~0x04;
-    v.srLeft = m === 2 || m === 6 ? 16 : m === 1 || m === 5 ? 16 * (v.t2LatchL + 2) : -1;
-    if (m === 1 || m === 2) r[0x0A] = 0xFF;                   // (Shifted in: CB2 floats high)
+    v.srLeft = v.srTime = m === 2 ? 20 : m === 6 ? 17 : m === 1 || m === 5 ? 16 * (v.t2LatchL + 2) : -1;
+    v.srMode = m; v.srBit = 0;
+  }
+  const srRise = i => v.srMode === 2 ? 4 + 2 * i : v.srMode === 6 ? 3 + 2 * i : 2 * (i + 1) * (v.srTime / 16);
+  // The bits whose clock has risen by now, each: CB1 low (a bit out on CB2, SR's top one, which goes round to its
+  // bottom), CB1 high (the device samples; a bit in, from CB2)
+  function srShift() {
+    const gone = v.srTime - v.srLeft;
+    for (; v.srBit < 8 && srRise(v.srBit) <= gone; v.srBit++) {
+      const out = v.srMode & 4;
+      if (out) cb2 = r[0x0A] >> 7;
+      if (env.glue) { cb1 = 0; portB(); cb1 = 1; portB(); }
+      r[0x0A] = (r[0x0A] << 1) | (out ? cb2 : env.glue ? env.miso() : 1);
+    }
   }
   v.read = n => {
     if (n === 0) { const ddr = r[2], pins = 0x7F | (env.miso() << 7); return (r[0] & ddr) | (pins & ~ddr); }
@@ -70,11 +93,16 @@ function createVia(env) {
     else if (n === 0x0A) { r[0x0A] = b; srStart(); }
     else if (n === 0x0F) { r[1] = b; portA(); }
     else if (n === 1) { r[1] = b; v.ifr &= ~0x03; portA(); }
-    else if (n === 0x0B) { r[0x0B] = b; if (!(b & 0x1C)) v.srLeft = -1; }
+    else if (n === 0x0B) {
+      if (v.srLeft >= 0) v.srEarly++;
+      r[0x0B] = b;
+      if (!(b & 0x1C)) v.srLeft = -1;
+      if (env.glue) portB();                                  // (U47's copy of bit 4)
+    }
     else { r[n] = b; if (n === 0 || n === 2) portB(); if (n === 3) portA(); }
   };
   v.tick = d => {                                            // (d can span several T1 periods: a WAI skipped ahead)
-    if (v.srLeft >= 0 && (v.srLeft -= d) < 0) v.ifr |= 0x04;
+    if (v.srLeft >= 0) { v.srLeft -= d; srShift(); if (v.srLeft < 0) v.ifr |= 0x04; }
     if (v.t2On) { v.t2 -= d; if (v.t2 < 0) { v.ifr |= 0x20; v.t2On = false; v.t2 &= 0xFFFF; } }
     if (!v.t1On) return;
     v.t1 -= d;
@@ -91,7 +119,7 @@ function createVia(env) {
     if (v.srLeft >= 0) n = Math.min(n, v.srLeft + 1);
     return n;
   };
-  v.reset = () => { r.fill(0); v.ifr = 0; v.ier = 0; v.t1On = false; v.t2On = false; v.srLeft = -1; portB(); };   // (Port B: all inputs)
+  v.reset = () => { r.fill(0); v.ifr = 0; v.ier = 0; v.t1On = false; v.t2On = false; v.srLeft = -1; cb1 = cb2 = 1; portB(); };   // (Port B: all inputs)
   return v;
 }
 

@@ -22,6 +22,8 @@ chapters.
 
 ## Plans and design notes
 
+* [BOARD_2.0A.md](plans/BOARD_2.0A.md): HydraOS on the 2.0A board: the BIOS ROM in 4K pages, the clock, the time chip, and
+  the steps to get there.
 * [NEXT_STEPS.md](plans/NEXT_STEPS.md): what's missing to make the Hydra fun and useful for hobbyists and
   programmers, and the milestones to get there.
 * [VIDEO.md](plans/VIDEO.md): the Vera X video card in slot 0 (the VERA: VGA, sprites, PSG and PCM), its carrier card

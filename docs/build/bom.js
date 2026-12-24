@@ -22,8 +22,9 @@ const REPO = path.join(__dirname, '..', '..');
 // The boards: each a KiCad project's root sheet, under board/
 const BOARDS = [
   { key: 'main', name: 'The main board', file: 'hydra-16.kicad_sch' },
-  { key: 'memory', name: 'The memory daughter card (through-hole)', file: 'MemoryDaughterCard/MemDaughterCard.kicad_sch' },
-  { key: 'memory-smd', name: 'The memory daughter card (surface mount)', file: 'MemoryDaughterCard/MemDaughterCard_SurfaceMount.kicad_sch' },
+  { key: 'memory-card', name: 'The memory card', file: 'MemoryModuleCard/MemoryModuleCard.kicad_sch' },
+  { key: 'memory', name: "1.8D's memory daughter card (through-hole)", file: 'MemoryDaughterCard/MemDaughterCard.kicad_sch' },
+  { key: 'memory-smd', name: "1.8D's memory daughter card (surface mount)", file: 'MemoryDaughterCard/MemDaughterCard_SurfaceMount.kicad_sch' },
   { key: 'breakout', name: 'The bus breakout card', file: 'HydraBusBreakoutCard/HydraBusBreakoutCard.kicad_sch' },
   { key: 'vera-x', name: 'The Vera X glue board', file: 'vera-x/vera-x.kicad_sch' },
 ];
@@ -69,6 +70,7 @@ function packageOf(fp) {
   const name = fp.split(':').pop();
   let m;
   if ((m = name.match(/^(DIP|SOIC|TSSOP|SSOP|PLCC|QFN|SOP)-(\d+)/i))) return m[1].toUpperCase() + '-' + m[2];
+  if ((m = name.match(/^TSOP-II-(\d+)/i))) return 'TSOP II-' + m[1];
   if ((m = name.match(/^(C|R|L|D|LED)_(\d{4})_/))) return m[2] + ' SMD';
   if ((m = name.match(/^CP_Radial_D([\d.]+)mm/))) return 'radial ' + m[1] + ' mm';
   if ((m = name.match(/^C_(Disc|Rect)_/))) return 'ceramic, through-hole';
@@ -77,6 +79,11 @@ function packageOf(fp) {
   if ((m = name.match(/^PinHeader_(\d+x\d+)_P([\d.]+)mm/))) return 'header ' + m[1] + ', ' + m[2] + ' mm';
   if ((m = name.match(/^PinSocket_(\d+x\d+)_P([\d.]+)mm/))) return 'socket ' + m[1] + ', ' + m[2] + ' mm';
   if ((m = name.match(/^Crystal_(HC\w+)/))) return 'crystal ' + m[1];
+  if ((m = name.match(/^Crystal_C\d+-LF_D([\d.]+)mm_L([\d.]+)mm/))) return 'crystal, cylinder ' + m[1] + ' x ' + m[2] + ' mm';
+  if ((m = name.match(/^BatteryHolder_Keystone_(\d+)_1x(\d+)mm/))) return 'coin cell holder, ' + m[2] + ' mm (Keystone ' + m[1] + ')';
+  if ((m = name.match(/^Bus_Hydra_Mem(\d+)/))) return 'card edge, ' + m[1] + ' contacts';
+  if ((m = name.match(/^TE_5-5530843-4/))) return 'card slot, 40 contacts (TE 5-5530843-4)';
+  if ((m = name.match(/^TE_7-5530843-0/))) return 'card slot, 62 contacts (TE 7-5530843-0)';
   if ((m = name.match(/^Oscillator_(DIP-\d+)/))) return 'oscillator ' + m[1];
   if ((m = name.match(/^LED_D([\d.]+)mm/))) return 'LED ' + m[1] + ' mm';
   return name.replace(/_/g, ' ');
@@ -115,6 +122,8 @@ const KINDS = [
 function plain(p) {
   const m = /^(\d)(\d)(\d)(\s.*)?$/.exec(p.value), r = /^(R|RN)\d/.test(p.ref), c = /^C\d/.test(p.ref);
   if (p.value === '0' && r) return '0 (a link)';
+  const d = /^(\d+)R(\d*)(\s.*)?$/.exec(p.value);
+  if (d && (r || c)) return p.value + ' (' + d[1] + (d[2] ? '.' + d[2] : '') + (r ? ' Ω' : ' pF') + ')';
   if (!m || !(r || c)) return p.value;
   const n = (+m[1] * 10 + +m[2]) * Math.pow(10, +m[3]);
   const units = r ? [[1e6, 'M'], [1e3, 'K'], [1, ' Ω']] : [[1e6, ' µF'], [1e3, ' nF'], [1, ' pF']];

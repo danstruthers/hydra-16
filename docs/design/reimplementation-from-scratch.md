@@ -1302,11 +1302,11 @@ Changes a V2 board could make that would simplify or speed up this design, rough
 
 | Change | What it would give the software |
 | :----- | :------------------------------ |
-| **RDY wait states** (as [IDEAS.md](plans/IDEAS.md) plans) and a readable clock register | The CPU at 7-14 MHz with the YM2151; timing constants read at boot instead of built in |
-| **A UART with a FIFO** (a 16C550 class part) instead of the 65C51, or a 1.8432 MHz ACIA clock | 115200 without pacing, a sixteenth of the interrupts, exact baud rates; the strictest IRQ budget relaxes |
+| **RDY wait states** (as [IDEAS.md](plans/IDEAS.md) plans) and a readable clock register | The CPU at 7-14 MHz with the YM2151; timing constants read at boot instead of built in.  Board 2.0A (designed December 2026) runs the CPU at 7.16 MHz and gives the YM2151, the ACIA and the slots a 3.58 MHz cycle in each access, by stretching PHI2 (a GAL, U29), with `W7` (which reads back) for 3.58 MHz throughout and the VIA on a steady 7.16 MHz |
+| **A UART with a FIFO** (a 16C550 class part) instead of the 65C51, or a 1.8432 MHz ACIA clock | 115200 without pacing, a sixteenth of the interrupts, exact baud rates; the strictest IRQ budget relaxes.  Board 2.0A has the 1.8432 MHz clock (Y2) |
 | **Bank register bits in order** | No bit swaps in the image builder and the emulator |
 | **A protection bit**: writes to `T U V W` and to `$00/$01` of other tasks allowed only while executing from the BIOS ROM | Real isolation between tasks: a program couldn't switch `T`.  Detectable with `SYNC` and the address decoder |
-| **Hardware SPI** (a shift register on the SPI lines, or a dedicated controller) | Card reads several times faster (the bit-banged loop is about 60% of a block read today) |
+| **Hardware SPI** (a shift register on the SPI lines, or a dedicated controller) | Card reads several times faster (the bit-banged loop is about 60% of a block read today).  Board 2.0A (designed December 2026) does it with the VIA's own shift register (CB1, CB2 and a GAL); the storage driver doesn't use it yet |
 | **A per-task `U`** (in the bank register file, like `$00` and `$01`) | No `U` in task frames; shared banks selected per task like private ones |
 | **An IRQ mask register** | Unowned lines can be masked instead of left counting |
 | **An interrupt "owner task" latch**: on an interrupt, the hardware switches `T` to a task set per line, and restores it on `RTI` | Interrupts in driver tasks at almost no cost |

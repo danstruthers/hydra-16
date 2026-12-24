@@ -96,7 +96,7 @@ as several.
 (SDA), as well as power and ground. Each chip on the bus has an **address**, a number from $08 to $77, so many chips
 can share the two wires. Memory chips, clocks, temperature sensors, small displays and the Vera X's keyboard
 controller all use it. The Hydra's I²C bus is on J27: SCL on pin 3, SDA on pin 4, with the pull-up resistors already
-on the board.
+on the board. The time chip, U22, is on the bus too, at address $6F.
 
 `kdev` serves the bus as `#i`, at `/dev/i2c`. Its directory lists a file for each chip that answers,
 named by its address in hex, and `ctl`:
@@ -108,15 +108,16 @@ named by its address in hex, and `ctl`:
 /> ls /dev/i2c
 ctl
 42
+6f
 ```
 
-(Here, `42` is the Vera X's keyboard controller.) Writing to a chip's file sends it bytes; reading reads bytes from
-it: up to 64 at a time. Many chips have **registers**, numbered places inside them; with `ctl`'s `subaddress`, the
-file's offset is the register to read or write.
+(Here, `42` is the Vera X's keyboard controller, and `6f` the time chip.) Writing to a chip's file sends it bytes;
+reading reads bytes from it: up to 64 at a time. Many chips have **registers**, numbered places inside them; with
+`ctl`'s `subaddress`, the file's offset is the register to read or write.
 
 | `ctl` command | What it does |
 |---|---|
-| `speed` *n* | The bus's speed, in kilohertz (1 to 100; the Hydra can only go about 40) |
+| `speed` *n* | The bus's speed, in kilohertz (1 to 100; the Hydra can only go about 80, or 40 in slow mode) |
 | `subaddress 0` | Just bytes |
 | `subaddress 1` | The file's offset is a one-byte register number, sent first (most chips) |
 | `subaddress 2` | A two-byte register number, high byte first (big memory chips) |
@@ -147,11 +148,11 @@ The kernel counts **ticks**, 200 a second, and keeps the time. Three files, from
 |---|---|
 | `/dev/ticks` | The ticks since the Hydra started (counting up to 65,535, then from 0 again) |
 | `/dev/time` | The date and time, as `2026-10-12 09:41:00`; write one in the same form to set the clock |
-| `/dev/rtc` | Whether there's a DS1747 clock chip: `running`, `stopped` (it needs setting), or `none` (with `battery low` if its battery is running down) |
+| `/dev/rtc` | Whether there's a time chip: `running`, `stopped` (it needs setting), or `none` |
 
-A **DS1747**, fitted in U7's socket in place of the task RAM chip, is task RAM and a clock in one, with a battery that
-keeps the clock running while the Hydra is off. With one, the Hydra sets its clock from the chip as it starts, and
-setting `/dev/time` sets the chip too.
+The **time chip**, U22 (section 4.5), keeps the clock running on its battery while the Hydra is off. The Hydra sets
+its clock from the chip as it starts, and setting `/dev/time` sets the chip too. (A 1.8D board has no time chip: its
+clock starts at 2000-01-01 each time it's switched on.)
 
 ## 17.6 null, zero and kmesg
 
@@ -219,15 +220,15 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 104 1
+forth call - 61 1
 /> cat /proc/1/fd
 /
-0 rw #c 368 #c/cons
-1 rw #c 368 #c/cons
-2 rw #c 368 #c/cons
+0 rw #c 367 #c/cons
+1 rw #c 367 #c/cons
+2 rw #c 367 #c/cons
 3 r #p 0 /proc/1/fd
 /> cat /proc/1/regs
-PC=DBE9 A=EB X=F9 Y=FD S=DA P=9E W=02 U=DB RAM=00 ROM=1F
+PC=CEE2 A=E5 X=C2 Y=FE S=D9 P=3B W=04 U=CE RAM=00 ROM=1F
 ```
 
 | `ctl` command | What it does |
@@ -241,7 +242,7 @@ PC=DBE9 A=EB X=F9 Y=FD S=DA P=9E W=02 U=DB RAM=00 ROM=1F
 
 `cat` ran in task 1, HyForth's own (section 7.5), so it was looking at itself: task 1 was in the `call` state
 because `cat` was asking `/proc`'s driver for the file, fd 3 is the file `cat` had open, and the registers are
-the task's as it stopped to wait for the driver, in the middle of `cat`'s request (in the kernel: `W=02`).
+the task's as it stopped to wait for the driver, in the middle of `cat`'s request (in the kernel: `W=04`).
 
 `ps` and `top` read `/proc`; so does the debugger, which reads and writes a program's memory through `mem`.
 

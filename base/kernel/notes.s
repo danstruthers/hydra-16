@@ -3,8 +3,8 @@
 ;
 ; NOTE marks a note pending in a task (TK_NOTES and TK_NOTED, in its zero page) and wakes it if it waits (WAIT,
 ; SLEEP, BLOCKED); a note to a note group goes to each task in it.  A task takes its notes in its own code, never
-; inside the kernel: when the switch into it finds one pending and its frame in its own code (W = 0, its PC below
-; $E000: sched.s), and when a system call that waits (WAIT, PAUSE, SLEEP, SLEEP_UNTIL, GETC) ends early for one,
+; inside the kernel: when the switch into it finds one pending and its frame in its own code (the resident page, its
+; PC below $E000: sched.s), and when a system call that waits (WAIT, PAUSE, SLEEP, SLEEP_UNTIL, GETC) ends early for one,
 ; with E_INTR (K_NOTE_RETURN).  Either way its state is a frame on its stack (U Y W X A P PC), and K_NOTE_TRAMP
 ; runs in the task: each note to its handler (NOTIFY) with .A = the note, which returns C = 0 to go on (the next
 ; note, then the frame is resumed) or C = 1 for the default.  With no handler, and for NOTE_KILL, the default:
@@ -21,6 +21,8 @@
 K_NOTE:
             jsr         K_NOTE_POST
             jmp         K_NOTE_CHECK
+
+.segment "KFIX2"                                             ; (An irq entry may call these)
 
 ; NOTE_POST: NOTE's work, without taking the caller's own notes: from a task, or an irq entry (quick looks only,
 ; IRQs off for each task; but a note to a group is too long for an irq entry: NOTE_QUEUE).  IN, OUT: as NOTE's.
@@ -94,6 +96,8 @@ K_NOTE_QUEUE:
             lda         #0
             rts
 
+.segment "KCODE"
+
 ; The notes irq entries queued, posted (and the tasks woken): in the kernel task, IRQs on (its idle loop)
 K_NOTE_QUEUED:
             stz         K0_NQ_ANY
@@ -123,6 +127,8 @@ K_NOTE_QUEUED:
             dex
             bpl         @group
             rts
+
+.segment "KFIX2"
 
 ; The note (TQ_MASK in byte TQ_INDEX) to task .X: pending, and the task woken if it waits (or its next PAUSE won't:
 ; between a look for notes and a PAUSE).  OUT: C = 0; or C = 1, .A = E_PERM (the kernel task, a driver), E_SRCH
@@ -216,6 +222,8 @@ q_post:
             plp
 @perm:
             FAIL        E_PERM
+
+.segment "KCODE"
 
 ; PAUSE, as programs call it: a note pending (it wakes the task) is taken on the way out
 K_UPAUSE:
@@ -420,8 +428,10 @@ K_NOTE_TAKE:
             txa                                             ; (Z: 0, a note)
             rts
 
-.segment "KRODATA"
+.segment "KFIXDATA"
 N_BIT8:     .byte       $01, $02, $04, $08, $10, $20, $40, $80
+
+.segment "KRODATA"
 ; By note (0: a program's own, 16-31): its exit code (0: 128 + the note) and name
 N_CODES:    .byte       0, 130, 137, 129, 142, 133
 N_MSG_LO:   .byte       <N_S_NOTE, <N_S_INTR, <N_S_KILL, <N_S_HUP, <N_S_ALRM, <N_S_BRK
@@ -434,7 +444,7 @@ N_S_ALRM:   .byte       "alarm", 0
 N_S_BRK:    .byte       "sys: brk", 0
 
 ; ****************************************************************************
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; NOTIFY: the note handler.  IN: r0 = it, or 0 for none (the defaults).  OUT: C = 0
 K_NOTIFY:

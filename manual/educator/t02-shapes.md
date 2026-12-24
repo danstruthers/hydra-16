@@ -50,7 +50,7 @@ up; allow half as long again for younger students or slow typists. "Reads" is th
 | 8 A Game: Catch the Stars | 2 to 3 | HyBASIC | Any Hydra | 10, 20, 21 |
 
 **The build** (the Companion's Part One) is 15 to 20 hours of bench time for one board, however many hands share
-it, plus the memory card. Topic 6 says how to share it.
+it. The memory card comes ready-made. Topic 6 says how to share it.
 
 ## Shape A: a week (emulator only)
 

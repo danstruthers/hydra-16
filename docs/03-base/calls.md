@@ -24,11 +24,13 @@ A program calls the system with **`jsr` to the call's slot** in the jump table, 
             jsr         OPEN                                ; ($F8C0)
 ```
 
-Each slot is 3 bytes, a `jmp` to the kernel's routine (or, for a call whose routine is on another page, to a stub that
-makes the far call).  The names and addresses are in **`hydra.inc`** for assembly and **`hydracalls.h`** for C, both
+Each slot is 3 bytes, a `jmp` to the kernel's routine (or, for a call whose routine isn't in the kernel's core, to a
+stub that makes the far call).  The names and addresses are in **`hydra.inc`** for assembly and **`hydracalls.h`** for C, both
 made from `base/spec/api.def` by the build.
 
-Programs always run with BIOS page 0 in place (`W = 0`), so the table is always there.
+BIOS page 0 is always at `$F000-$FFFF`, whatever page `W` puts at `$E000`, so the table is always there.  A program
+always runs with the kernel's resident page at `$E000` (`W` = 1), where most of the calls that aren't far have their
+routines.
 
 ---
 
@@ -79,8 +81,8 @@ The table is in groups, each with room to grow:
 
 | Group | Slots | What's there |
 | :---- | :---- | :----------- |
-| **system** | `$F800`, 16 | `SYSINFO` (the ABI, the memory cards, the free tasks), `ERRSTR`, `KMESG` (the kernel's messages), `REBOOT`, `XCALL` (call a library in another bank), `KLOG` (a byte onto the kernel's messages) |
-| **task** | `$F830`, 32 | `SPAWN`, `EXEC`, `RUN`, `EXITS`, `WAIT`, `GETPID`, `GETPPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`/`ON`, `TASKINFO`, `TASKREAD`, `NOTIFY`, `NOTE`, `ALARM`, `MODINFO`, the environment (`ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`), semaphores (`SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `SEM_WAIT`) |
+| **system** | `$F800`, 16 | `SYSINFO` (the ABI, the RAM modules, the free tasks), `ERRSTR`, `KMESG` (the kernel's messages), `REBOOT`, `XCALL` (call a library in another bank), `KLOG` (a byte onto the kernel's messages) |
+| **task** | `$F830`, 32 | `SPAWN`, `EXEC`, `RUN`, `EXITS`, `WAIT`, `GETPID`, `GETPPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`/`ON`, `TASKINFO`, `TASKREAD`, `NOTIFY`, `NOTE`, `ALARM`, `SPEED`, `MODINFO`, the environment (`ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`), semaphores (`SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `SEM_WAIT`) |
 | **memory** | `$F890`, 16 | `BREAK`, `PAGES_ALLOC`/`FREE`, `BANKS`, `BANKS_ALLOC`/`FREE`/`ALLOC_IN`, shared segments (`SEG_CREATE`, `SEG_ATTACH`, `SEG_DETACH`, `SEG_MAP`, `SEGINFO`, `SEG_CREATE_IN`), the code cache (`BANK_LOAD`, `BANK_FLUSH`) |
 | **file** | `$F8C0`, 32 | `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW` |
 | **name** | `$F920`, 16 | `BIND`, `MOUNT`, `UNMOUNT` (of one thing, or of everything: an empty namespace), `NSINFO` |

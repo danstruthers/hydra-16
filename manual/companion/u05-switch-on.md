@@ -10,8 +10,10 @@
 |---|---|
 | ☐ | Every chip is in the right socket, the right way round, with no legs bent. |
 | ☐ | The programmed ROM chips are in U6, U31, U32 and U34. |
-| ☐ | One clock jumper, on J7. The J30 jumper on pins 1 and 2. |
-| ☐ | The memory card is plugged in, with its module jumper set. |
+| ☐ | The programmed GALs are in U8, U9, U10, U27, U29 and U47, each in the place its label says. |
+| ☐ | The J4 jumper on pins 1 and 2, and a jumper on J5. |
+| ☐ | The memory card is in memory slot 0, J1, pushed all the way down. |
+| ☐ | The CR2032 cell is in BT1. |
 | ☐ | The power supply is plugged into J11, and the power switch into J10. |
 | ☐ | The SD card module, if there is one, is wired to J18 (section 14.2), with a card in it. |
 
@@ -67,17 +69,18 @@ changed, in the fault diary on the next page. Section 5.7 has the details of eve
 | | The voltages, as in Unit 3. No +5 V: unplug, and look for a short | ☐ |
 | **Light on, but nothing in the terminal** | The right port, at 9600 baud. Unplug the adapter, plug it in again, and see which port appears | ☐ |
 | | The cable: straight-through, not null-modem; an RS-232 adapter, not a TTL one | ☐ |
-| | U6 programmed with U3's kernel ROM: `bios_rockwell.bin` for an R65C51, `bios_wdc.bin` for a W65C51N (section 4.4) | ☐ |
+| | U6 programmed with U3's kernel ROM: `bios_wdc.bin` for a W65C51N, `bios_rockwell.bin` for an R65C51 (section 4.4) | ☐ |
 | | Press reset. Do the messages come now? | ☐ |
-| | Move the J30 jumper to pins 2 and 3 | ☐ |
-| | Exactly one clock jumper, on J7 | ☐ |
-| | The chips it needs to start: U1, U6, U3, U5, U39, U40, U43. Right socket? Right way round? No bent legs? | ☐ |
-| | The address decoder chips: U4, U8 to U16, U19 to U22. Read each number against the board | ☐ |
+| | Move the J4 jumper to pins 2 and 3 | ☐ |
+| | The chips it needs to start: U1, U6, U27, U29, U3, U5, Y1, Y2, U43. Right socket? Right way round? No bent legs? | ☐ |
+| | The address decoder and the chips around the processor: U8 to U11, U18 to U21, U44, U47. Read each number against the board | ☐ |
+| | Each GAL (U8, U9, U10, U27, U29, U47) programmed with its own file, and in its own place (section 4.4) | ☐ |
 | | The joints around those chips, and around J3 | ☐ |
 | **Letters, but nonsense** | The terminal's speed: 9600 baud, 8N1 | ☐ |
-| | The clock jumper: on J5 or J6, the serial port runs slow too | ☐ |
+| | Y1 and Y2 each in its own place: the serial port's speed comes from Y2, the 1.8432 MHz one | ☐ |
 | **`POST found faults`** | Write down the whole `POST` and `RAM` lines. Each number that isn't 0 points at a chip: the table in section 5.7 says which | ☐ |
-| **`RAM modules: 00`** | The card pushed fully into J1 and J2; a jumper on its J3; its RAM chips the right way round | ☐ |
+| **`RAM modules: 00`** | The card in memory slot 0 (J1), not in another memory slot; pushed fully home; the right way round | ☐ |
+| **The date is lost when it's switched off** | The CR2032 cell in BT1, its + side up. Then set the clock again: the date and time into `/dev/time` (Lab 14) | ☐ |
 | **It starts, but something doesn't work** | The hardware test: hold <kbd>T</kbd> and press reset, or type `hwtest`; then <kbd>A</kbd> for all the tests | ☐ |
 
 ## The fault diary

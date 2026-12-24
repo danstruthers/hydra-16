@@ -62,7 +62,7 @@ Every driver has the same shape ([servers and drivers](../09-programming/servers
 * **`serve`** runs for each request a client makes, in the driver's own task.  Nearly every driver uses srvlib's, with a
   table of its files and a routine for each.  A driver **never waits**: when it can't answer yet it says so
   (`E_AGAIN`), and adds to its event count when things change ([waiting](../03-base/files.md#waiting)).
-* **`irq`** runs for its interrupt lines, in its own task, with interrupts off and about 85 cycles to spend.
+* **`irq`** runs for its interrupt lines, in its own task, with interrupts off and about 108 cycles to spend.
 * Its state is in its own RAM and banks, so one driver can run twice, as `cons` does, its argument saying which device
   to serve; and nothing else touches its hardware.  **One driver owns each piece of hardware**:
   the serial port is the serial console's, the SPI bus and every disk the storage driver's, the YM2151 the sound

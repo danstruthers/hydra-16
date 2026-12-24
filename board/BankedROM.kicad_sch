@@ -6,8 +6,8 @@
 	(paper "USLetter")
 	(title_block
 		(title "Shared ROM Banks")
-		(date "2026-10-09")
-		(rev "1.8D")
+		(date "2026-12-20")
+		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 	)
@@ -10804,28 +10804,6 @@
 			)
 		)
 	)
-	(global_label "!RWB"
-		(shape input)
-		(at 26.67 185.42 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "1a686aa9-5375-4518-8501-72837fc29788")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 19.0886 185.42 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
 	(global_label "D[0..7]"
 		(shape output)
 		(at 223.52 109.22 0)
@@ -10861,50 +10839,6 @@
 		(uuid "2d8cd7fb-89fd-454e-8ab2-86ca819f4c7f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 117.9673 182.88 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "!RWB"
-		(shape input)
-		(at 170.18 91.44 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "2ef5fcf4-92ba-4abf-9775-c5f981e63bde")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 162.5986 91.44 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "!RWB"
-		(shape input)
-		(at 132.08 185.42 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "4d463fa0-6c82-4069-b4ec-94a0c27381e8")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 124.4986 185.42 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10980,28 +10914,6 @@
 			)
 		)
 	)
-	(global_label "!RWB"
-		(shape input)
-		(at 121.92 91.44 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "61a17844-2899-4e02-bff3-da71419b7979")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 114.3386 91.44 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
 	(global_label "nBROMC5_S"
 		(shape input)
 		(at 80.01 182.88 180)
@@ -11042,28 +10954,6 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "!RWB"
-		(shape input)
-		(at 29.21 91.44 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "9ea7e1c6-ed54-4a12-b340-befca23564f6")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 21.6286 91.44 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
 				(hide yes)
 			)
 		)
@@ -11112,50 +11002,6 @@
 			)
 		)
 	)
-	(global_label "!RWB"
-		(shape input)
-		(at 226.06 91.44 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "c94a2194-c31d-4adc-bfd0-44a12786587c")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 218.4786 91.44 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "!RWB"
-		(shape input)
-		(at 80.01 185.42 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "d17bcb1d-f7c4-43b7-bbcf-447c8f283474")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 72.4286 185.42 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
 	(global_label "nBROMC2_S"
 		(shape input)
 		(at 121.92 88.9 180)
@@ -11169,28 +11015,6 @@
 		(uuid "d41d5eae-9deb-4f11-9a97-90e5d43a2ff6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 107.8073 88.9 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "!RWB"
-		(shape input)
-		(at 72.39 91.44 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "e39964a1-1a5a-4a81-befb-9a621e5a2123")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 64.8086 91.44 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13359,6 +13183,182 @@
 					(reference "#PWR022")
 					(unit 1)
 				)
+			)
+		)
+	)
+	(global_label "nBRO_S"
+		(shape input)
+		(at 29.21 91.44 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "8977a200-f7d0-4a6c-85e4-a2a9840fa9f0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 15.0973 91.44 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "nBRO_S"
+		(shape input)
+		(at 72.39 91.44 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2800e211-8194-487d-a47b-9ee2417fedf6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 58.2773 91.44 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "nBRO_S"
+		(shape input)
+		(at 121.92 91.44 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a32f761a-bef2-42a5-8028-1583eea7f1fb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 107.8073 91.44 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "nBRO_S"
+		(shape input)
+		(at 170.18 91.44 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "ef545825-2086-47cc-82db-4c13040bba06")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 156.0673 91.44 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "nBRO_S"
+		(shape input)
+		(at 26.67 185.42 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a8b30593-7565-43b4-8345-409d664617a2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 12.5573 185.42 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "nBRO_S"
+		(shape input)
+		(at 80.01 185.42 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a5aca171-fa8a-48ac-9539-034c561bedcf")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 65.8973 185.42 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "nBRO_S"
+		(shape input)
+		(at 132.08 185.42 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "e897bdb5-28da-4e71-9fa6-2f4ab1b5bb06")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 117.9673 185.42 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "nBRO_S"
+		(shape input)
+		(at 226.06 91.44 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "ba8ead96-f143-4c85-ad4e-cf5716402d5d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 211.9473 91.44 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
 			)
 		)
 	)

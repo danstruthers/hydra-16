@@ -12,7 +12,7 @@
 | Part | Reference | Its job |
 |---|---|---|
 | The processor | | |
-| The crystal | | |
+| The oscillator | | |
 | The task RAM | | |
 | The kernel ROM | | |
 | The VIA | | |

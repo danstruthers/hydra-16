@@ -44,6 +44,7 @@ fds:        .res        3                                   ; (FD_WAIT's list: o
 .macro TICKSET  letter
             MARK        letter
             jsr         busy
+            jsr         busy                                ; (Half the time each on a 2.0A board)
 .endmacro
 
 main:

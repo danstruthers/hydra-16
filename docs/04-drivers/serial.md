@@ -46,7 +46,9 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
   `unanswered` here with a reply `asked for again` there is a reply that was lost or late on its way to the Hydra;
   with a frame `stopped part-way` there, a request cut short on its way to the PC.
 * **Every byte sent is paced** by VIA timer 2: a character's time and a margin (two idle bits at 115200, one at the
-  other rates), so the board's slightly slow clock and the MAX232's edges never lose a character.
+  other rates), so the MAX232's edges never lose a character.  The ACIA's own clock, Y2 (1.8432 MHz), makes every
+  rate exact, and timer 2 counts the VIA's steady 7.16 MHz, so the pacing doesn't change with W7.  (On a 1.8D board the
+  ACIA's clock is OSC/8, 1.78977 MHz, so its rates are 2.9% slow, and the VIA counts the CPU's 3.58 MHz.)
 * **Bytes received** go into a 256-byte ring as they come (the ACIA's interrupt).  A byte that arrives when the ring is
   full is dropped.
 * **Flow control** is XON/XOFF, `cons`'s (the base's `ser` has none).  With `x1`, as the system starts, the driver sends
@@ -58,7 +60,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 * **Not RTS/CTS**, though the board wires both to the DE-9: the 65C51 turns its transmitter off, at once, whenever its
   ~RTS is high (the R65C51's data sheet, its command register), so the Hydra couldn't hold the terminal back without
   going silent itself, its echo too.  The drivers keep ~RTS low, so the terminal's CTS is always on; the terminal's
-  RTS still reaches the ACIA's ~CTS through J30 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)).
+  RTS still reaches the ACIA's ~CTS through J4 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)).
   Set the terminal to XON/XOFF, not to hardware flow control.
 * **Any terminal** works: a VT100 or xterm emulation, PuTTY, Tera Term, `screen`, `minicom`.  The PC tool
   (`reborn/sim/tools/hydrapc.js`) is a terminal that also serves `/pc` ([below](#pc-a-folder-on-the-pc)).

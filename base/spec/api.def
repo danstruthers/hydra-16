@@ -5,7 +5,7 @@
 # The format:
 #   group NAME BASE SLOTS "what it's for"      a block of the jump table: SLOTS entries of 3 bytes from BASE
 #   call NAME GROUP impl=SYMBOL [far]          a call: the next free slot of its group; SYMBOL is the kernel's routine
-#                                              (far: on another BIOS ROM page, reached through a stub on page 0)
+#                                              (far: not in the kernel's core, BIOS ROM pages 0 and 1: reached through a stub in page 0)
 #     in:     the registers it takes            (indented lines, until the next call; "-" for none)
 #     out:    what it gives back
 #     errors: the error codes it can give       (C = 1, .A = the code; see errors.def)
@@ -434,7 +434,20 @@ call ALARM task impl=K_ALARM far
   doc:    the task has it within a tick or so of the time (later, if others are busy too).  EXEC takes it back.  A
   doc:    program that RUN runs has an alarm of its own: its caller's is looked at again once it has ended.
 
-# ---- memory (BIOS ROM page 1)
+call SPEED task impl=K_SPEED
+  in:     .A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change)
+  out:    .A = the speed it was: SPEED_FAST or SPEED_SLOW
+  errors: E_INVAL (.A none of them)
+  blocks: no
+  hl:     .A=n -> .A
+  doc:    This task's speed: the CPU at 7.16 MHz, or in slow mode at 3.58 (W7), while the task runs; the other tasks
+  doc:    keep theirs.  A program it starts (SPAWN, EXEC, RUN) starts at its speed, and a driver serving its call runs
+  doc:    at it meanwhile; a driver itself starts fast.  A program run in place (RUN) leaves its caller's speed as it
+  doc:    was.  The timers, the tick and the serial port don't change with it.  Give the answer to SPEED again to
+  doc:    put the speed back.  A 1.8D board has the one speed, 3.58 MHz: nothing changes there, and it's always
+  doc:    SPEED_SLOW.
+
+# ---- memory (BIOS ROM page 3)
 
 call BREAK memory impl=K_BRK far
   in:     r0 = the new end of the program's data (the first byte past it), or 0 to ask
@@ -443,8 +456,7 @@ call BREAK memory impl=K_BRK far
   blocks: no
   hl:     r0=n? -> r0
   doc:    Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is
-  doc:    BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF ($7EFF
-  doc:    in task F).
+  doc:    BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF.
 
 call PAGES_ALLOC memory impl=K_PAGES_ALLOC far
   in:     .A = pages (256 bytes each)
@@ -575,7 +587,7 @@ call BANK_FLUSH memory impl=K_BANK_FLUSH far
   doc:    Give up every program and child in this task's code cache (but a program running), and free the banks
   doc:    left empty.
 
-# ---- file (BIOS ROM page 2)
+# ---- file (BIOS ROM page 4)
 
 call OPEN file impl=K_OPEN far
   in:     r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK)
@@ -745,7 +757,7 @@ call READ_NOW file impl=K_READ_NOW far
   doc:    the reads and writes of an fd, and of those that share its channel; this is for the one read).  With
   doc:    FD_WAIT, for a program with more to wait for than one file: a pipe's end among them.
 
-# ---- name: the namespace (BIOS ROM page 3).  Its names are found here, Plan 9's way: the longest mount point a
+# ---- name: the namespace (BIOS ROM page 6).  Its names are found here, Plan 9's way: the longest mount point a
 # name starts with (whole elements), then that union's members in order, each with the rest of the name.  A bind
 # binds what new is when it's made (a mount point: all of its members).  A # name is its device's, in no namespace
 
@@ -832,8 +844,8 @@ call TIME time impl=K_TIME far
   errors: -
   blocks: no
   hl:     -> r0/r1
-  doc:    The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds a DS1747
-  doc:    with a date and time as it starts; a write of /dev/time sets it (and the chip).
+  doc:    The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds the time
+  doc:    chip running, with a date and time, as it starts; a write of /dev/time sets it (and the chip).
 
 call TIME_SET time impl=K_TIME_SET far
   in:     r0/r1 = seconds since 2000-01-01 00:00:00
@@ -841,18 +853,22 @@ call TIME_SET time impl=K_TIME_SET far
   errors: -
   blocks: no
   hl:     r0/r1=n ->
-  doc:    Set the clock (from now: the boot's time becomes the clock less the ticks since).  The DS1747 is the
+  doc:    Set the clock (from now: the boot's time becomes the clock less the ticks since).  The time chip is the
   doc:    caller's to set (RTC).
 
 call RTC time impl=K_RTC far
-  in:     .A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD
+  in:     .A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD
   out:    -
-  errors: E_INVAL (.A neither)
+  errors: E_INVAL (.A neither), E_BUSY (the I2C bus is another task's), E_NODEV (nothing answers at $6F)
   blocks: no
   hl:     .A=n r0=io(8) -> buf
-  doc:    The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF): read with its updates halted
-  doc:    (R) for the copy; written with W set, the control (its century) last with W clear, which starts it from
-  doc:    them.  No chip: the RAM there, as it is.  A read must check the fields hold a date and time.
+  doc:    The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F).  They are
+  doc:    the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN,
+  doc:    bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control.  A
+  doc:    write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the
+  doc:    seconds with ST set, which starts it.  Only kdev calls it: HydraOS's kdev runs the same bus as
+  doc:    /dev/i2c, so any other task's call gets E_BUSY (/dev/time and /dev/i2c/6f are a program's way).
+  doc:    A read must check the fields hold a date and time.
 
 call IRQ_OWN server impl=K_IRQ_OWN
   in:     .A = an IRQ line (0-14), or LINE_VIA_T2 (VIA timer 2), or LINE_VIA_CA1 (VIA CA1)
@@ -981,7 +997,7 @@ call TASKSTEP server impl=K_TASKSTEP far
   out:    -
   errors: E_PERM (the caller isn't a driver; the kernel task, a driver), E_SRCH (not a task, or not started),
   errors: E_INVAL (another .X; to step: a BRK or STP), E_BUSY (to step: not stopped, or a step still out)
-  errors: (or in the kernel: in a call, its PC at $E000 or above, or W not 0)
+  errors: (or in the kernel: in a call, its PC at $E000 or above, or its W page not 1)
   blocks: no
   doc:    The debugger's step (/proc's ctl: kdev).  TS_STEP: a stopped task runs its next instruction and stops
   doc:    again (TI_FLAGS: TF_STOPPED once it has).  JMP, JSR, RTS and RTI are done at once, on its frame; others
@@ -1060,6 +1076,9 @@ call DBG_PS dbg impl=K_DBG_PS far
 
 const ABI_VERSION     1        "The ABI version this include describes"
 const TICK_HZ         200      "Ticks a second"
+const SPEED_FAST      0        "SPEED: 7.16 MHz"
+const SPEED_SLOW      1        "SPEED: slow mode, 3.58 MHz"
+const SPEED_ASK       2        "SPEED: what it is, unchanged"
 const INIT_TASK       1        "init's task (and its note group: the console's foreground at first)"
 const PROG_ZP         $22      "A program's own zero page: $22-$7F"
 const PROG_ZP_END     $80

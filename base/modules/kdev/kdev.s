@@ -132,7 +132,7 @@ yr:         .res        2                                   ; (The calendar's ye
 q:          .res        4                                   ; (div8's and muladd's number ...
 mq:         .res        4                                   ;   and muladd's multiplicand)
 t:          .res        2
-regs:       .res        8                                   ; The DS1747's registers (RTC)
+regs:       .res        8                                   ; The time chip's registers (RTC)
 rtc_state:  .res        1                                   ; What was found at init (RTC_*)
 tbuf:       .res        21                                  ; A time written
 
@@ -154,7 +154,7 @@ init:
             dex
             bpl         :-
             jsr         md_init
-            jsr         time_init                           ; (The clock from the DS1747)
+            jsr         time_init                           ; (The clock from the time chip)
             ldx         #0
 @letter:
             lda         SRV_TREES,X
@@ -250,28 +250,33 @@ gen_ticks:
             rts
 
 ; #t's time.  /time reads as the clock (TIME: seconds since 2000-01-01) in the calendar, "2026-10-03 15:04:05"
-; and an LF; a write of that text (and an LF, or not) sets the clock (TIME_SET), and the DS1747 if there's one
-; (RTC).  As kdev starts, the clock is set from the chip, if it holds a date and time (BCD, each field in its
-; range) and its oscillator runs (OSC clear).  /rtc reads as what was found then: "running" (and " battery low":
-; its BF clear), "stopped" (OSC set: set the time), or "none".  The calendar is here, in one place: seconds to
-; fields and back, for 2000-2135 (a leap year every fourth, but 2100).
+; and an LF; a write of that text (and an LF, or not) sets the clock (TIME_SET), and the time chip if there's one
+; (RTC: an MCP7940N on the I2C bus).  As kdev starts, the clock is set from the chip, if it's kept time (its oscillator
+; on, ST, and running, OSCRUN) and holds a date and time (BCD, each field in its range).  /rtc reads as what was found
+; then: "running", "stopped" (it's there, but hasn't kept time: set it), or "none".  The chip's year is two digits: a
+; time from 2100 on is right till the power goes, then comes back 2000-something.  The calendar is here, in one place:
+; seconds to fields and back, for 2000-2135 (a leap year every fourth, but 2100).
 
-RTC_NONE        = 0             ; rtc_state: no DS1747 (no date and time in its registers) ...
-RTC_RUNNING     = 1             ;   one running ...
-RTC_STOPPED     = 2             ;   or one with its oscillator stopped
+RTC_NONE        = 0             ; rtc_state: no time chip ...
+RTC_RUNNING     = 1             ;   one that's kept time ...
+RTC_STOPPED     = 2             ;   or one that hasn't
 
-; Init's: the clock from the chip, if it has a date and time and runs; rtc_state says what was found
+; Init's: the clock from the chip, if it's kept time; rtc_state says what was found
 time_init:
+            stz         rtc_state
             LDR         r0, regs
             lda         #0
             jsr         RTC
-            stz         rtc_state
-            jsr         regs_valid
             bcs         @done
             lda         #RTC_STOPPED
             sta         rtc_state
-            bit         regs + 1                            ; (OSC: stopped)
-            bmi         @done
+            bit         regs                                ; (ST: told to run?)
+            bpl         @done
+            lda         regs + RTC_WKDAY                    ; (OSCRUN: and does it?)
+            and         #RTC_OSCRUN
+            beq         @done
+            jsr         regs_valid
+            bcs         @done
             lda         #RTC_RUNNING
             sta         rtc_state
             jsr         regs_fields
@@ -296,7 +301,7 @@ gen_time:
             rts
 
 ; /time: a read: the clock's text (gen_time), from the offset; a write: "YYYY-MM-DD hh:mm:ss" (and an LF, or not):
-; the clock set, and the chip (its oscillator on)
+; the clock set, and the chip (RTC starts its oscillator, and turns its cell on)
 h_time:
             cmp         #R_READ
             bne         :+
@@ -334,6 +339,7 @@ h_time:
             LDR         r0, regs
             lda         #1
             jsr         RTC
+            bcs         :+                                  ; (It doesn't answer now: the clock's set all the same)
             lda         #RTC_RUNNING
             sta         rtc_state
 :
@@ -390,15 +396,6 @@ gen_rtc:
             tax
             pla
             jsr         srv_tputs
-            lda         rtc_state
-            cmp         #RTC_RUNNING
-            bne         :+
-            bit         regs + 4                            ; (BF: set while its battery's good)
-            bmi         :+
-            lda         #<s_batlow
-            ldx         #>s_batlow
-            jsr         srv_tputs
-:
             lda         #LF
             jsr         srv_tputc
             clc
@@ -803,11 +800,10 @@ digits2:
             sec
             rts
 
-; Do the chip's registers (regs) hold a date and time?  Each field BCD and in its range (the century 20 or 21), and
-; the bits that aren't the fields' 0 (but OSC, BF, W and R).  (The date against its month: fields_secs.)  OUT: C = 0
-; yes; or C = 1
+; Do the chip's registers (regs) hold a date and time?  Each field BCD and in its range, 24-hour time, and the bits
+; the chip doesn't have 0.  (The date against its month: fields_secs.)  OUT: C = 0 yes; or C = 1
 regs_valid:
-            ldx         #7
+            ldx         #6
 @field:
             lda         regs,X
             and         rtc_unused,X
@@ -834,21 +830,13 @@ regs_valid:
 
 ; The chip's registers -> the fields
 regs_fields:
-            lda         regs                                ; The year: the century * 100 + the year
-            and         #$3F
+            lda         regs + 6                            ; The year: 2000 on
             jsr         unbcd
-            sta         q
-            stz         q + 1
-            stz         q + 2
-            stz         q + 3
-            lda         regs + 7
-            jsr         unbcd
-            tax
-            lda         #100
-            jsr         muladd
-            lda         q
+            clc
+            adc         #<2000
             sta         f_year
-            lda         q + 1
+            lda         #0
+            adc         #>2000
             sta         f_year + 1
             ldx         #4                                  ; The rest, from their registers
 @field:
@@ -861,8 +849,8 @@ regs_fields:
             bpl         @field
             rts
 
-; The fields (and days) -> the chip's registers: the day of the week 1-7 from Sunday (2000-01-01 was a Saturday, 7);
-; OSC clear (it runs), BF and FT 0, the control its century (W clear: RTC writes it last)
+; The fields (and days) -> the chip's registers: the day of the week 1-7 from Sunday (2000-01-01 was a Saturday, 7).
+; The control is as it was read (time_init's); ST and VBATEN are RTC's
 fields_regs:
             ldx         #4
 @field:
@@ -872,7 +860,7 @@ fields_regs:
             sta         regs,Y
             dex
             bpl         @field
-            lda         f_year                              ; The century and the year: f_year / 100
+            lda         f_year                              ; The year: f_year / 100's remainder
             sta         q
             lda         f_year + 1
             sta         q + 1
@@ -881,10 +869,7 @@ fields_regs:
             lda         #100
             jsr         div8
             jsr         bcd
-            sta         regs + 7
-            lda         q
-            jsr         bcd
-            sta         regs
+            sta         regs + 6
             lda         days                                ; The day of the week: (days + 6) mod 7 + 1
             sta         q
             lda         days + 1
@@ -900,7 +885,7 @@ fields_regs:
             sbc         #7
 :
             inc         a
-            sta         regs + 4
+            sta         regs + RTC_WKDAY
             rts
 
 ; .A (0-99) in BCD.  Keeps .X
@@ -947,18 +932,17 @@ mdays:      .byte       31, 0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31  ; (Februa
 t_sep:      .byte       "-- ::"                             ; Before the month, date, hour, minute, second
 t_min:      .byte       1, 1, 0, 0, 0
 t_max:      .byte       12, 31, 23, 59, 59
-rtc_reg:    .byte       6, 5, 3, 2, 1                       ; The month's, date's, hour's, minute's, second's register
-;                         ctl  sec  min  hour day  date mon  year
-rtc_field:  .byte       $3F, $7F, $7F, $3F, $07, $3F, $1F, $FF
-rtc_unused: .byte       $00, $00, $80, $C0, $78, $C0, $E0, $00 ; (The day: FT too, never set)
-rtc_min:    .byte       $20, $00, $00, $00, $01, $01, $01, $00
-rtc_max:    .byte       $21, $59, $59, $23, $07, $31, $12, $99
+rtc_reg:    .byte       5, 4, 2, 1, 0                       ; The month's, date's, hour's, minute's, second's register
+;                         sec  min  hour day  date mon  year
+rtc_field:  .byte       $7F, $7F, $3F, $07, $3F, $1F, $FF
+rtc_unused: .byte       $00, $80, $C0, $C0, $C0, $C0, $00   ; (The hour: 12-hour time's bit too, never set)
+rtc_min:    .byte       $00, $00, $00, $01, $01, $01, $00
+rtc_max:    .byte       $59, $59, $23, $07, $31, $12, $99
 rtc_lo:     .lobytes    s_none, s_running, s_stopped
 rtc_hi:     .hibytes    s_none, s_running, s_stopped
 s_none:     .byte       "none", 0
 s_running:  .byte       "running", 0
 s_stopped:  .byte       "stopped", 0
-s_batlow:   .byte       " battery low", 0
 
 .code
 
@@ -2197,7 +2181,7 @@ proc_may:
             rts
 
 ; mem: task srv_id's 64K as it sees it: its task RAM, and its RAM bank and paged ROM bank as it has them selected
-; (TASKMEM); the BIOS ROM's page 0 (its own code's: a program runs with W = 0); zeros for the I/O area.  A read or a
+; (TASKMEM); the BIOS ROM's core (its own code's: a program runs with the resident page); zeros for the I/O area.  A read or a
 ; write takes what's in one of those, MBUF bytes at most (the rest in the next request: the kernel's READ ends at a
 ; short count, and cat and cp read on); a write to a ROM, or the I/O area: E_PERM.  Past $FFFF: the end
 h_mem:
@@ -2257,7 +2241,7 @@ h_mem:
             MOVR        r1, TASK_INBOX + RQ_OFFSET          ; Its RAM, and its bank: TASKMEM
             jmp         mem_rw
 
-@bios:                                                      ; The BIOS ROM's page 0 (this task's, too), then zeros
+@bios:                                                      ; The BIOS ROM's core (this task's, too), then zeros
             MOVR        r0, TASK_INBOX + RQ_OFFSET
             LDR         r1, mbuf
             MOVR        r2, m

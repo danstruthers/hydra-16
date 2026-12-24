@@ -59,3 +59,6 @@ reborn/games/hmchar/hmchar.fs text eol=crlf
 reborn/games/dq0/help.txt text eol=crlf
 # And its own shortcut words (the parser's commands.aliases), on the card as aliases.txt
 reborn/games/dq0/commands.aliases text eol=crlf
+# The board's GAL fuse maps (board/gal/*.jed): CR LF on every checkout, as CUPL wrote them on Windows; the transmission
+# checksum (the last line's) counts every byte from STX to ETX, so a checkout with LF line ends would not match it
+board/gal/*.jed text eol=crlf

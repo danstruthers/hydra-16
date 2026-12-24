@@ -47,6 +47,7 @@
 #define HY_RUN                  0xF881
 #define HY_TASKFORE             0xF884
 #define HY_ALARM                0xF887
+#define HY_SPEED                0xF88A
 
 /* ---- memory: Memory: the break, pages, banks, shared segments (phase 1.8) */
 #define HY_BREAK                0xF890
@@ -166,6 +167,9 @@
 /* ---- constants */
 #define HY_ABI_VERSION          1         /* The ABI version this include describes */
 #define HY_TICK_HZ              200       /* Ticks a second */
+#define HY_SPEED_FAST           0         /* SPEED: 7.16 MHz */
+#define HY_SPEED_SLOW           1         /* SPEED: slow mode, 3.58 MHz */
+#define HY_SPEED_ASK            2         /* SPEED: what it is, unchanged */
 #define HY_INIT_TASK            1         /* init's task (and its note group: the console's foreground at first) */
 #define HY_PROG_ZP              0x22      /* A program's own zero page: $22-$7F */
 #define HY_PROG_ZP_END          0x80

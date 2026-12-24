@@ -55,9 +55,18 @@ RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00
 `#t`, bound at `/dev`:
 
 * **`/dev/ticks`**: the tick count (200 a second), in decimal.
-* **`/dev/time`**: the date and time as text.  Write one to set the clock, and the DS1747 with it if there's one:
+* **`/dev/time`**: the date and time as text.  Write one to set the clock, and the time chip with it:
   `echo 2026-10-11 09:30:00 >/dev/time`.  `date` reads it.
-* **`/dev/rtc`**: the DS1747's registers, as text (`none` without one).
+* **`/dev/rtc`**: the time chip: `running`, `stopped` (it's there, but wasn't keeping time as kdev started, and the clock
+  hasn't been set since) or `none`.
+
+The time chip is an **MCP7940N** on the I2C bus at `$6F`, with its own crystal and a CR2032 cell
+([the devices](../02-hardware/devices.md#the-clock-chip)).  kdev reads it as it starts, through the kernel's `RTC`
+call (its registers `$00-$07`, in BCD; the chip says whether its clock kept running), and writes it when the time is
+set, with the bits that start its oscillator and its battery.  The chip has a year of two digits, 2000-2099.  `RTC` is
+kdev's to call: the chip shares its bus with `/dev/i2c`, so any other task's call gets `E_BUSY`.  `date trim` corrects
+the chip's rate, through `/dev/i2c/6f` ([the tools](../07-tools.md)).  Its 64 bytes of battery-backed RAM are on the I2C bus
+with it (`/dev/i2c/6f`, its registers `$20-$5F`: [I2C](gpio.md#the-i2c-bus-devi2c)).
 
 ```
 /> cat /dev/ticks
@@ -66,7 +75,7 @@ RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00
 2000-01-01 00:00:10
 ```
 
-Without a DS1747 the clock starts at 2000-01-01 each boot.
+With no time chip (a 1.8D board), or one never set, the clock starts at 2000-01-01 each boot.
 
 ---
 

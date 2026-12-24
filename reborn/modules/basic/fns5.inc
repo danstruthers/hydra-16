@@ -69,15 +69,9 @@ f_chr:
             jsr         pop_int16
             lda         t0 + 1
             bne         illegal
-            lda         t0
-            pha
             jsr         push_slot                           ; (Its place: the stack's top again)
-            lda         #1
-            ldx         #0
-            jsr         heap_str
-            pla
-            jsr         cb_sel
-            jsr         cb_wr
+            lda         t0
+            jsr         str_char
             jsr         top_vt
             jmp         str_hres_vt
 
@@ -207,6 +201,52 @@ f_mid:
 ; place; "" for none
 substr:
             stz         ss_case
+            lda         ss_n + 1                            ; (One character: none of the heap's)
+            bne         substr_case
+            lda         ss_n
+            cmp         #1
+            bne         substr_case
+            MOVW        ca, sfa
+            lda         sfa + 2
+            sta         cal
+            lda         ss_off
+            ldx         ss_off + 1
+            jsr         ca_plus5
+            jsr         ca_sel
+            lda         (ca)
+            jsr         str_char
+            jmp         str_hres_vt
+
+; hres = the string of the character .A: its three bytes in the scratch bank, at NS_CH + 3 * it, written as it's asked
+; for.  Not in the heap, so the collector leaves it, and nothing writes in a string where it is
+str_char:
+            tax
+            sta         hres
+            stz         hres + 1
+            asl         a
+            rol         hres + 1
+            clc
+            adc         hres
+            sta         hres
+            sta         ca
+            lda         hres + 1
+            adc         #>NS_CH
+            sta         hres + 1
+            sta         ca + 1
+            lda         #LB_NSB
+            sta         hres + 2
+            lda         nsb
+            sta         RAM_BANK
+            lda         #1
+            sta         (ca)
+            tay
+            lda         #0
+            sta         (ca),y
+            iny
+            txa
+            sta         (ca),y
+            rts
+
 substr_case:
             lda         ss_n
             ora         ss_n + 1

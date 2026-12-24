@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; info.s - what the kernel knows of the tasks (BIOS ROM page 1: far calls).  TASKINFO and TASKREAD for programs
+; info.s - what the kernel knows of the tasks (BIOS ROM page 3: far calls).  TASKINFO and TASKREAD for programs
 ; (ps; /proc's source), and DBG_PS, a table of them all on the console.
 ;
 ; Another task's bytes are read with quick looks, 4 at a time with IRQs off, not with kcopy: kcopy keeps its
@@ -7,7 +7,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE_P1"
+.segment "KCODE_P3"
 
 ; TASKINFO: what the kernel knows of a task.  IN: .A = the task; r0 = a buffer (TI_SIZE bytes).  OUT: the buffer
 ; filled (TI_*: layout.inc); C = 0; or C = 1, .A = E_SRCH (not a task).  Its staging: this task's TA_SCRATCH
@@ -595,7 +595,7 @@ K_DBG_PS:
             jsr         ps_puthex
             lda         #' '
             jsr         ps_putc
-            lda         #<(PS_INFO + TI_NAME)  ; (In RAM: page 0's routine can read it)
+            lda         #<(PS_INFO + TI_NAME)  ; (In RAM: the core's routine can read it)
             sta         r0
             lda         #>(PS_INFO + TI_NAME)
             sta         r0 + 1
@@ -628,7 +628,7 @@ ps_puts:
 :
             rts
 
-; Page 0's console routines, from here
+; The core's console routines, from here
 ps_putc:
             FARCALL     K_PUTC
             rts
@@ -775,7 +775,7 @@ km_copy:
 @done:
             rts
 
-.segment "KRODATA_P1"
+.segment "KRODATA_P3"
 PS_STRINGS:
 PS_S_HEAD:  .byte       "T ST FL PA CPU    NAME"
 PS_S_CRLF:  .byte       CR, LF, 0

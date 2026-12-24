@@ -3,7 +3,7 @@
 <g transform="translate(-103.11 -65.25)">
 <rect x="106.11" y="68.25" width="87" height="67" rx="2" fill="#f7f6f0"/>
 <rect x="106.11" y="68.25" width="87" height="67" fill="none" stroke="#111" stroke-width="0.5"/>
-<text x="112.53" y="84.24" font-size="0.95" fill="#8a7f60" text-anchor="middle" dominant-baseline="middle" font-style="italic">Hydra16 Banked RAM Daughter Card</text>
+<text x="112.53" y="84.24" font-size="0.95" fill="#8a7f60" text-anchor="start" dominant-baseline="middle" font-style="italic">Hydra16 Banked RAM Daughter Card</text>
 <line x1="110.92" y1="126.9" x2="110.92" y2="127.22" stroke="#1a1a1a" stroke-width="0.22"/>
 <line x1="110.92" y1="126.9" x2="116.16" y2="126.9" stroke="#1a1a1a" stroke-width="0.22"/>
 <line x1="110.92" y1="129.33" x2="110.92" y2="129.64" stroke="#1a1a1a" stroke-width="0.22"/>

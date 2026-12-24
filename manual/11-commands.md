@@ -190,15 +190,16 @@ forth/
 
 ```text
 date [-n]
+date trim [N]
 ```
 
 Shows the date and time. With `-n`, it shows the time as the number of seconds since the start of January 1, 2000.
 
 ```session
 /> date
-2000-01-01 00:00:05
+2000-01-01 00:00:03
 /> date -n
-6
+4
 ```
 
 To set the clock, write the date and time to `/dev/time`, in the same form:
@@ -207,9 +208,14 @@ To set the clock, write the date and time to `/dev/time`, in the same form:
 /> echo 2026-10-12 09:41:00 >/dev/time
 ```
 
-With a DS1747 clock chip fitted (section 4.5), this sets the chip's clock too, and the Hydra remembers the time
-when it's switched off. `cat /dev/rtc` says whether there's a clock chip: `running`, `stopped` (its clock needs
-setting), or `none`.
+This sets the time chip's clock too (section 4.5), and the Hydra remembers the time when it's switched off. (A
+1.8D board has no time chip, so it forgets.) `cat /dev/rtc` says whether there's a time chip: `running`,
+`stopped` (its clock needs setting), or `none`.
+
+No crystal is perfect, so after a week the time chip may be a few seconds out. `date trim` followed by a number
+corrects its speed, and the chip remembers the number. Each step is about a tenth of a second a day: more than 0
+makes a slow clock faster, and less than 0 makes a fast one slower, from -127 to 127. If your clock loses one second
+a day, type `date trim 12`; if it gains one, `date trim -12`. `date trim` alone shows the number it has now.
 
 ## db: the debugger
 
@@ -231,7 +237,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    751 KB      3 KB        ROM
+x     rom    783 KB      7 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -262,14 +268,14 @@ the current directory.
 
 ```session
 /> du /rom/lib
-179     /rom/lib/as
+181     /rom/lib/as
 6       /rom/lib/bank
 1       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-114     /rom/lib/forth
-87      /rom/lib/hylang
-401     /rom/lib
+118     /rom/lib/forth
+105     /rom/lib/hylang
+425     /rom/lib
 ```
 
 ## echo: print words
@@ -657,7 +663,7 @@ card before you use it with the Hydra (Chapter 14). The words after the disk's n
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    751 KB      3 KB        ROM
+x     rom    783 KB      7 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -793,12 +799,12 @@ note group, and its program. `ps` itself runs in the shell's task (section 7.5),
 ```session
 /> ps -a
 task  state   parent     cpu group  name
-   0  ready   -          2.1     0  kernel
-   1  ready   -          0.5     1  forth -l
-  12  event   -          0.4    12  cons serial
+   0  ready   -          1.3     0  kernel
+   1  ready   -          0.3     1  forth -l
+  12  event   -          0.2    12  cons serial
   13  idle    -          0.0    13  snd
-  14  idle    -          0.2    14  kdev
-  15  idle    -          2.0    15  storage
+  14  idle    -          0.0    14  kdev
+  15  idle    -          0.9    15  storage
 ```
 
 | State | Means |
@@ -1220,6 +1226,28 @@ Waits for the commands running in the background (`&`) to end, or just for one t
 % echo done
 done
 ```
+
+### speed: full speed or slow mode
+
+```text
+speed
+speed fast|slow [command [arg ...]]
+```
+
+With nothing after it, says how fast this shell runs: `fast`, 7.16 MHz, or `slow`, 3.58 MHz (slow mode). With `fast` or
+`slow`, sets it, for the shell and every command it starts from then on. With a command as well, runs only that command
+at that speed, and leaves the shell's own as it was:
+
+```text
+% speed
+fast
+% speed slow play tune.zsm
+% speed
+fast
+```
+
+The other tasks keep their own speeds. A 1.8D board has only the one speed, 3.58 MHz, so there `speed` always says
+`slow`.
 
 ### whatis: what is this name?
 

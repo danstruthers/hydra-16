@@ -105,6 +105,9 @@ main:
             LDR         r0, notes                           ; A note ends what's running, not rc (-c's and a
             jsr         NOTIFY                              ;   file's: rc then ends, at its next command)
             jsr         var_import
+            lda         #SPEED_ASK
+            jsr         SPEED
+            sta         rc_speed
             jsr         GETPID                              ; $task
             sta         num
             stz         num + 1
@@ -674,6 +677,8 @@ rc_abort:
             stz         in_error
             ldx         abort_sp
             txs
+            lda         rc_speed                            ; (Cut short in speed's command)
+            jsr         SPEED
             jsr         redir_restore_all
             jsr         pipe_reap                           ; (A pipeline cut short: its pipes closed, its stages waited for)
             lda         #0
@@ -690,7 +695,7 @@ rc_abort:
             lda         abort_src
             bmi         :+
             jsr         lex_init
-            jmp         run_file_top_again
+            bra         run_file_top_again
 :
             jmp         rc_exits
 
@@ -714,7 +719,7 @@ rc_say:
 rc_say2:
             jsr         out2s
             lda         #LF
-            jmp         out2
+            bra         out2
 
 ; The error .A's text on fd 2, and a new line
 say_error:
@@ -725,7 +730,7 @@ say_error:
             pla
             jsr         ERRSTR
             LDR         r0, obuf_err
-            jmp         rc_say2
+            bra         rc_say2
 
 ; The string r0 on fd 2
 out2s:

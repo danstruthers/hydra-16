@@ -949,6 +949,21 @@ shift [n]
 Drops the first *n* words of `$*`, the arguments of the script or function it is used in, so that `$2` becomes
 `$1`. *n* is 1 if it is left out. Shifting by more than there are leaves none.
 
+### speed
+
+```text
+speed
+speed fast|slow [command [arg ...]]
+```
+
+The shell's own speed: `fast`, 7.16 MHz, or `slow`, 3.58 MHz, slow mode. With nothing after it, prints it. With `fast`
+or `slow`, sets it, for the shell and what it starts from then on. With a command too (a program, a function or a
+built-in), runs that command at that speed and then puts the shell's back, also after Ctrl-C; the status is the
+command's. The other tasks' speeds don't change.
+
+Any other word prints `rc: speed: invalid argument`, and the status is `invalid argument`. A 1.8D board has the one
+speed, 3.58 MHz: every form works there, and the speed is always `slow`.
+
 ### unmount
 
 ```text

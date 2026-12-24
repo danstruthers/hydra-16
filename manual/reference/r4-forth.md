@@ -691,7 +691,7 @@ and HyForth's dictionary are in the same memory (Appendix F).
 /> v @ .
 42
 /> $FFFC @ u.
-57344
+61440
 ```
 
 ## [, ]
@@ -2825,12 +2825,12 @@ code bank, the token's address holds only the call that leads there.
 /> lib disasm
 /> see dup
 code dup
- A29D  CA        dex
- A29E  B5 23     lda $23,x
- A2A0  95 22     sta $22,x
- A2A2  B5 43     lda $43,x
- A2A4  95 42     sta $42,x
- A2A6  60        rts
+ A2A0  CA        dex
+ A2A1  B5 23     lda $23,x
+ A2A3  95 22     sta $22,x
+ A2A5  B5 43     lda $43,x
+ A2A7  95 42     sta $42,x
+ A2A9  60        rts
 end-code
 ```
 
@@ -2872,7 +2872,7 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1088
-free 3 KB of 751 KB
+free 7 KB of 783 KB
 /> cards .
 1
 ```
@@ -3039,8 +3039,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 /> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 /> msg 9 dump
-3A87: 48 79 64 72 61 00 01 FF  Hydra...
-3A8F: 10                       .
+3A88: 48 79 64 72 61 00 01 FF  Hydra...
+3A90: 10                       .
 ```
 
 ## ?dup
@@ -7513,9 +7513,9 @@ rtc        ( -- c-addr u )
 
 #### Description
 
-`set-date` sets the clock from a string in the form `2026-10-13 09:41:00`; with a clock chip fitted, the
-chip is set too. `rtc` leaves the text that says what the system found for a clock chip as it started:
-`running`, `stopped` (it needs setting) or `none`, with `battery low` added if its battery is running down.
+`set-date` sets the clock from a string in the form `2026-10-13 09:41:00`; with a time chip, the
+chip is set too. `rtc` leaves the text that says how the time chip is: `running`, `stopped` (it needs setting: once
+it has been set, it's `running`) or `none`.
 
 Reading the clock needs no library: `time&date`, in the Facility library, gives it.
 
@@ -7528,7 +7528,7 @@ Reading the clock needs no library: `time&date`, in the Facility library, gives 
 ```session
 /> lib clock
 /> rtc type
-none
+stopped
 /> s" nonsense" set-date
 set-date: invalid argument
 ```
@@ -7648,6 +7648,29 @@ so that the word leaves the copy's address and length when it runs. It is `liter
 /> motto type
 compiled in
 ```
+
+## slow, fast, slow?
+
+The devices; in the `proc` library, a file of Forth in `/lib/forth` (`lib proc`).
+
+#### Stack
+
+```text
+slow    ( -- )
+fast    ( -- )
+slow?   ( -- flag )
+```
+
+#### Description
+
+HyForth's own speed. `slow` puts its task in slow mode, 3.58 MHz; `fast` puts it at 7.16 MHz; and `slow?` is true in slow
+mode. A program HyForth starts has its speed; the other tasks keep theirs. The tick and the clock don't change.
+
+A 1.8D board has the one speed, 3.58 MHz: there `slow?` is always true, and `fast` changes nothing.
+
+#### See also
+
+`sys-speed`; the shell's command `speed`.
 
 ## snd-bend, snd-glide
 

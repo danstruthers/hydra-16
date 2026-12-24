@@ -90,7 +90,7 @@ ls: /nothing: not found
 /> s" /bin/echo hi there" run drop
 hi there
 /> s" date" sh-out type
-2000-01-01 00:00:08
+2000-01-01 00:00:05
 /> : hi ." Hello" cr ." there" cr ;
 /> ' hi | wc -l
       2
@@ -232,7 +232,7 @@ the chips that answer.
 sent back in their place; `spi-read` ( *dev c-addr u* -- ) reads bytes; `spi-mode` ( *dev mode* -- ) sets mode 0 or 3.
 
 **The clock: `lib clock`**: `set-date` ( *c-addr u* -- ) sets the date and time, given as text like `2026-10-12
-09:41:00`, and `rtc` ( -- *c-addr u* ) says whether there's a clock chip. (`time&date`, in `facility`, reads it.)
+09:41:00`, and `rtc` ( -- *c-addr u* ) says whether there's a time chip. (`time&date`, in `facility`, reads it.)
 
 **The disks: `lib disk`**: `disk-ctl` ( *disk* -- *c-addr u* ) is a disk's control file's text, `disk-cmd` ( *c-addr
 u disk* -- ) sends one a command, `disk-start` and `disk-stop` ( *disk* -- ) start a card again or stop a RAM disk,
@@ -246,7 +246,8 @@ its `wctl` a command.
 
 **The tasks: `lib proc`**: `task-args`, `task-cwd`, `task-env`, `task-ns` and `task-regs` ( *task* -- *c-addr u* )
 read a task's `/proc` files; `task-mem` ( *task addr c-addr u* -- ) reads its memory, and `task-ram` ( *task bank
-offset c-addr u* -- ) its RAM banks.
+offset c-addr u* -- ) its RAM banks. `slow` ( -- ) puts HyForth itself in slow mode (section 7.2), `fast` ( -- ) at full
+speed again, and `slow?` ( -- *flag* ) is true in slow mode.
 
 **The PC: `lib pc`**: `pc?` ( -- *flag* ) is true if the PC tool is there to serve `/pc`.
 
