@@ -1,0 +1,39 @@
+; layout-dump.dl - what danlang's layout.dl makes of documents, in t_layout's form: danlang layout-dump.dl PREFIX COUNT OUT
+; (make.js runs it).  Runs that go on in the same style are one, and nothing's past the width
+(use "layout")
+(def {hexes} "0123456789abcdef")
+(fun {hex n} {str-join [(to-str (char-at hexes (div n 16))) (to-str (char-at hexes (mod n 16)))]})
+(fun {esc s} {str-join (map (fn {c} {do =(n (char-code c)) (if (or (< n 32) (> n 126) (eq n 92)) (+ "\\" (hex n)) c)}) (str-chars s))})
+(fun {colour c} {cond {(nil? c) "default"} {(>=0 (index-of looks.ansi c)) (to-str (index-of looks.ansi c))} {(digit? (char-at c 0)) (to-str (val c))} {T c}})
+(fun {style s} {do
+  =(text (str-join [(if (elem? :line (fst s)) "L" (hex (foldl + 0 (map (fn {a} {nth (index-of looks.text a) {1 2 4 8 16 32 64 128}}) (fst s))))) " " (colour (snd s)) " " (colour (thd s))]))
+  (if (eq text "00 ink paper") "" (str-join ["{" text "}"]))})
+(fun {name id} {if (nil? id) "" (+ "#" (if (starts-with? (idml.name-of id) "auto-") "auto" (idml.name-of id)))})
+(fun {row-line row width} {do
+  =({out col text sty id} NIL -1 "" "" NIL)
+  =(end (fn {} {if (neq text "") (set! {out} (cons (str-join [(to-str (- col (len text))) ":" (esc text) sty (name id)]) out))}))
+  (each {r row} (do
+    =(s (if (>= (fst r) width) "" (substring (snd r) 0 (min (len (snd r)) (- width (fst r))))))
+    (if (neq s "") (do
+      =(st (style (thd r)))
+      (if (and (eq (fst r) col) (eq st sty) (eq (nth 3 r) id)) (set! {text} (+ text s)) (do
+        (end) (set! {text} s) (set! {sty} st) (set! {id} (nth 3 r))))
+      (set! {col} (+ (fst r) (len s)))))))
+  (end)
+  (+ (str-join (reverse out) " ") "\n")})
+(fun {view p width numbers} {do
+  =(l (layout.make p width numbers))
+  (str-join (join [(str-join ["- " width "\n"])]
+    (map (fn {r} {row-line r width}) (l :rows))
+    (map (fn {a} {str-join ["a " (idml.name-of (fst a)) " " (name (snd a)) " " (to-str (thd a)) " " (if (< (nth 3 a) width) (to-str (nth 3 a)) "") "\n"]}) (l :actions))
+    (foldl join NIL (map (fn {id} {do =(row (hash-get (l :places) id)) (if (nil? row) NIL [(str-join ["p " (idml.name-of id) " " (to-str row) "\n"])])}) {:a :b :c :d :e :f}))))})
+(fun {dump text} {do
+  =(p (page-open #([[:surf (surf-parse "grid!h/a/x.idml")] [:type "text/idml"] [:text text]])))
+  =(one (str-join [(view p 40 NIL) (view p 70 T) (view p 17 NIL)]))
+  (hash-put p {:chosen :a} {:pressed {:b}} {:plain T} {:visited {"grid!h/v"}})
+  (+ one (view p 40 T))})
+(def {prefix n all} (nth 1 args) (val (nth 2 args)) NIL)
+(dotimes {i n} (do
+  =(id (str-pad-left (to-str i) 3 "0"))
+  (def {all} (cons (str-join ["== " id "\n" (dump (read-file (+ prefix id)))]) all))))
+(write-file (nth 3 args) (str-join (reverse all)))

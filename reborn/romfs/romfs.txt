@@ -21,6 +21,8 @@ lib/as/srvlib.s     ../../base/sdk/asm/srvlib.s
 lib/as/nslib.s      ../sdk/asm/nslib.s
 lib/as/numbers.inc  ../sdk/asm/numbers.inc ;   the number libraries' (numbers.inc, numlib.s)
 lib/as/numlib.s     ../sdk/asm/numlib.s
+lib/as/idmllib.inc  ../sdk/asm/idmllib.inc ;   the IDML libraries' (idmllib.inc, idmllib.s: a document read and laid out)
+lib/as/idmllib.s    ../sdk/asm/idmllib.s
 lib/as/asmlib.inc   ../sdk/asm/asmlib.inc ;   the asm library's (asmlib.inc: its instructions as as writes them); the samples'
                                          ;   sources are on the SD card (sdcard/sdcard.txt: /sd/0/sample/as)
 doc/api.md          ../obj/gen/api.md   ; The system calls' reference (tools/apigen.js makes it at the build)

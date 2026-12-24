@@ -15739,6 +15739,54 @@ module.exports = {
       sdcard: true
     },
     {
+      name: 'idml', what: 'IDML\'s reader (idml/read.inc, in t_idml, tests/ram): tests/idml\'s documents, each the elements, the text or the error that danlang\'s idml-read gives (expect.txt, by make.js); one nested too deep; and one read again and again, by -t',
+      init: 't_rc', cycles: 1500e6,
+      pc: {
+        files: () => {
+          const { cases } = require('./idml/cases.js'), files = { 't_idml.hyx': fs.readFileSync(path.join(__dirname, '..', 'obj', 'tests', 't_idml.hyx')) };
+          [...cases, '~b{'.repeat(200) + '}'.repeat(200), '~b{'.repeat(201)].forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_idml.hyx /pc/c', '/pc/t_idml.hyx -t /pc/c023', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: (() => {
+        const docs = fs.readFileSync(path.join(__dirname, 'idml', 'expect.txt'), 'latin1').replace(/\r/g, '').split(/^(?=== )/m).filter(d => d), n = docs.length;
+        return [docs.join('') + '== ' + n + '\n' + '<p\n' + '<b\n'.repeat(200) + '>\n'.repeat(201) + '== ' + (n + 1) + '\n! line 1: ~b is nested too deep\n%', 'ticks ', ' banks 1 end 8', '% echo done\ndone\n%'];
+      })()
+    },
+    {
+      name: 'looks', what: 'IDML\'s looks (idml/looks.inc, in t_looks, tests/ram): tests/idml/looks-cases.js\'s documents, each the looks, the colours and the ~looks asked for that danlang\'s looks.dl gives (looks-expect.txt, by make.js); and one\'s again and again, by -t',
+      init: 't_rc', cycles: 2500e6,
+      pc: {
+        files: () => {
+          const { cases } = require('./idml/looks-cases.js'), files = { 't_looks.hyx': fs.readFileSync(path.join(__dirname, '..', 'obj', 'tests', 't_looks.hyx')) };
+          cases.forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_looks.hyx /pc/c', '/pc/t_looks.hyx -t /pc/c001', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: (() => {
+        const { whole } = require('./idml/looks-cases.js');
+        return [whole(fs.readFileSync(path.join(__dirname, 'idml', 'looks-expect.txt'), 'latin1')).join('') + '%', 'new ', ' elements 1\n', '% echo done\ndone\n%'];
+      })()
+    },
+    {
+      name: 'idmllib', what: 'the IDML libraries (spec/idml.def: the modules idml and layout), as a program calls them (t_layout, tests/ram; idmllib.s): tests/idml/layout-cases.js\'s documents, each read, its looks found, and laid out four ways: the rows, the styles, what can be acted on and where the ids are that danlang\'s layout.dl gives (layout-expect.txt, by make.js); blocks nested deeper than there\'s room for; the program\'s zero page and RAM bank as they were, in the routine asked if a link\'s been followed too; every RAM bank given back; and one again and again, by -t',
+      init: 't_rc', cycles: 3000e6,
+      pc: {
+        files: () => {
+          const { cases } = require('./idml/layout-cases.js'), files = { 't_layout.hyx': fs.readFileSync(path.join(__dirname, '..', 'obj', 'tests', 't_layout.hyx')) };
+          [...cases, 'on~quote{'.repeat(199) + '}'.repeat(199)].forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_layout.hyx /pc/c', '/pc/t_layout.hyx -t /pc/c001 20', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: (() => {
+        const { whole } = require('./idml/layout-cases.js'), docs = whole(fs.readFileSync(path.join(__dirname, 'idml', 'layout-expect.txt'), 'latin1'));
+        return [docs.join('') + '== ' + docs.length + '\n- 40\n0:on\n\n0:|{L quiet paper} 2:on\n', '\nfree\n', 'look ', ' rows 1 banks 1\n', '% echo done\ndone\n%'];
+      })()
+    },
+    {
       name: 'dis', what: 'dis, the disassembler (/rom/bin/dis: as\'s inverse, the asm library\'s instructions): the SDK\'s tick as as\'s source (its code followed from main, its labels, hydra.inc\'s calls and registers, its data and BSS); sources that as assembles to the same bytes: hi with its labels (as -l), upper in the SDK\'s columns (-w), db (C, 20K) with ld65\'s labels, every opcode (three operands each) raw from an address (-c -o); a bank program (/rom/bin/echo: its text as linked, at $8000); its usage and a file not a program',
       init: 't_rc', cycles: 2500e6,
       pc: {

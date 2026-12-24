@@ -1,0 +1,49 @@
+; looks-dump.dl - what danlang's looks.dl makes of documents' looks, in t_looks's form: danlang looks-dump.dl PREFIX COUNT OUT
+; (make.js runs it)
+(use "looks")
+(def {hexes} "0123456789abcdef")
+(fun {hex n} {str-join [(to-str (char-at hexes (div n 16))) (to-str (char-at hexes (mod n 16)))]})
+(fun {word n} {+ (hex (mod n 256)) (hex (div n 256))})
+(fun {place x l} {hex (index-of l x)})
+(def {names} {:b :h1 :link :list :steps :quote :table :x :y-1 :c :input :code})
+(def {states} {{} {:narrow} {:visited :chosen} {:pressed :plain} {:pressed :chosen :visited :plain :narrow}})
+(def {colours} {"ink" "accent" "alarm" "leaf" "loop" "twice" "x" "red" "bright-white" "default" "nosuch"})
+; A colour's text, a number's and an ANSI name's as the number
+(fun {colour c} {cond {(>=0 (index-of looks.ansi c)) (to-str (index-of looks.ansi c))} {(digit? (char-at c 0)) (to-str (val c))} {T c}})
+(def {props} [
+  [:text (fn {v} {+ (hex (foldl + 0 (map (fn {a} {nth (index-of looks.text a) {1 2 4 8 16 32 64 128}}) (snd v)))) (if (fst v) "01" "00")})]
+  [:ink colour] [:paper colour]
+  [:kind (fn {v} {place v {:block :inline :none}})]
+  [:space (fn {v} {+ (hex (fst v)) (hex (snd v))})]
+  [:pad (fn {v} {+ (hex (fst v)) (hex (snd v))})]
+  [:edge (fn {v} {+ (place (fst v) {:none :line :double :bar}) (if (snd v) (+ " " (colour (snd v))) "")})]
+  [:rule (fn {v} {hex (char-code (char-at v 0))})]
+  [:width (fn {v} {if (num? v) (+ (word v) "0000") (+ (word (fst v)) (word (snd v)))})]
+  [:align (fn {v} {place v {:left :centre :right}})]
+  [:lines (fn {v} {place v {:wrap :kept}})]
+  [:marks (fn {v} {cond {(eq v :none) "000000000000000000"} {(eq v :number) "ff0000000000000000"}
+    {T (str-pad-right (+ (hex (len v)) (str-join (map (fn {c} {hex (char-code c)}) (str-chars v)))) 18 "0")}})]
+  [:flow (fn {v} {place v {:down :across :grid :table}})]
+  [:share (fn {v} {str-join (map (fn {n} {+ (to-str n) ","}) v)})]
+  [:columns word] [:gap word]])
+(fun {colour-line s c} {do
+  =(v (looks-colour s c))
+  =(near (fn {n} {do =(x (colour-near v n)) (if (nil? x) "-" (to-str x))}))
+  (str-join ["c " c " " (cond {(nil? v) "-"} {(num? v) (to-str v)} {T (str-join (map hex v))}) " " (near 16) " " (near 256) "\n"])})
+(fun {dump s d} {do
+  =(out [])
+  (each {name names} (each {st states} (do
+    =(h (looks-of s name st))
+    =(l (foldl (fn {l p} {do =(v (hash-get h (fst p))) (if (nil? v) l (cons (str-join [" " (idml.name-of (fst p)) "=" ((snd p) v)]) l))}) NIL props))
+    (set! {out} (cons (str-join [(idml.name-of name) (str-join (reverse l)) "\n"]) out)))))
+  (each {c colours} (set! {out} (cons (colour-line s c) out)))
+  (each {w (looks-wanted d)} (set! {out} (cons (str-join ["w " w "\n"]) out)))
+  (str-join (reverse out))})
+(def {prefix n all} (nth 1 args) (val (nth 2 args)) NIL)
+(dotimes {i n} (do
+  =(id (str-pad-left (to-str i) 3 "0"))
+  =(d (idml-read (read-file (+ prefix id))))
+  =(s (new-looks))
+  (looks-add s (looks-in d))
+  (def {all} (cons (str-join ["== " id "\n" (dump s d)]) all))))
+(write-file (nth 3 args) (str-join (reverse all)))

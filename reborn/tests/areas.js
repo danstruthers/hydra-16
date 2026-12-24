@@ -35,6 +35,7 @@ const rules = [
   ['reborn/tests/scores/', ['word:PSG_SCORES']],
   ['reborn/tests/dq0/', ['word:LOOKS_REF']],
   ['reborn/tests/speed/', ['none']],                          // (sim/speed.js's, not the suite's)
+  ['reborn/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['reborn/tests/numtest.js', ['word:numtest']],
   ['reborn/tests/', ['*']],
   // The game: its programs, tasks, data and bank programs (the SD card's)
@@ -52,8 +53,12 @@ const rules = [
   ['reborn/modules/numbers/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
   ['reborn/modules/play/', ['sound', 'layout']],
   ['reborn/modules/unpack/', ['dq0', 'layout']],                // (The unpack library: the game's overlays read as it starts)
+  ['reborn/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
+  ['reborn/modules/idml/', ['word:t_layout', 'layout']],
+  ['reborn/modules/layout/', ['word:t_layout', 'layout']],
   ['reborn/modules/', ['*']],                                 // (init, rc, cons, kdev, storage, snd, vid, rom.txt)
   ['reborn/spec/asm.def', ['asm', 'basic', 'forth']],
+  ['reborn/spec/idml.def', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['reborn/spec/numbers.def', ['numbers', 'basic', 'forth', 'hylang', 'c']],
   // The ROM disk's programs: the tests that name them (else every test), and the layout's
   [/^reborn\/programs\/([^/.]+)/, ['word:$1', 'layout']],
