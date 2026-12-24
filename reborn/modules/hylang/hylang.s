@@ -51,6 +51,8 @@ HL_DATA4        = 1             ; (The RAM code in DATA4: hylang.cfg)
 .include "hysys.inc"
 .include "buffers.inc"
 .include "scopes.inc"
+.include "freeze.inc"
+.include "runs.inc"
 .include "vm.inc"
 .include "vmx.inc"
 

@@ -268,19 +268,18 @@ struct den {
 #define GIVE_WAY        30                      /* (Tenths the minds wait for the UI's command in hand, at most: its
                                                 **   answer's first words before anything they do, its parsing a
                                                 **   second or so as the tasks share the CPU; by the clock, not
-                                                **   their rounds, every event waking them) */
+                                                **   their rounds, every event waking them.  The game's tenths:
+                                                **   0.9 of a second at the normal pace) */
 static unsigned char gw;                        /* (Waiting for it: main's, and tend's between actors) */
-static unsigned long gwt;                       /* (Since when) */
-#define KEY_HOLD        600                     /* (Real ticks they wait for a line being typed, at most: the world's and
-                                                **   the senses' own; the game's clock runs ahead of a typist's) */
-static unsigned gkt;                            /* (Since when, by those) */
+static unsigned long gwt;                       /* (Since when: a command's; a line's keys', the hub's ui_kt) */
 static unsigned char gsq, gcm, gks;             /* (Its command line's: the parser's request's seq, each line's own;
                                                 **   the UI's ui_cmd as it began: a command's answer begun, the next
                                                 **   line's keys a hold of their own) */
 #define UI_HOLD         (HUB->ui_cmd | HUB->ui_keys)    /* (A command in hand, or a line being typed from its first key
                                                 **   (dq0hold's, the world's long jobs' too, 2026-11-06: a mind's
-                                                **   deciding no longer under way as its Enter comes), KEY_HOLD at
-                                                **   most while the keys go on, then the command its own GIVE_WAY) */
+                                                **   deciding no longer under way as its Enter comes), KEYS_OUT's
+                                                **   three seconds at most while the keys go on, then the command its
+                                                **   own GIVE_WAY) */
 #define DN_MAGIC        0x4E44                  /* "DN": dens.dat's */
 struct head {
     unsigned        magic;
@@ -4452,10 +4451,11 @@ int main (int argc, char* argv[])
         if (!turns && UI_HOLD && gw != 2) {
             if (!gw) {
                 gw = 1;                         /* (At the real paces, the UI's command in hand answered first: the
-                                                **   minds wait, three seconds at most) */
+                                                **   minds wait, GIVE_WAY at most; or a line being typed, three
+                                                **   seconds at most from its first key) */
                 gwt = hub_now ();
-                gkt = hy_ticks ();
-            } else if (HUB->ui_cmd ? hub_now () - gwt > GIVE_WAY : (unsigned) (hy_ticks () - gkt) >= KEY_HOLD) {
+            }
+            if (HUB->ui_cmd ? hub_now () - gwt > GIVE_WAY : KEYS_OUT) {
                 gw = 2;                         /* (Waited long enough: on, till the command's let go) */
             }
             act = gw == 2;

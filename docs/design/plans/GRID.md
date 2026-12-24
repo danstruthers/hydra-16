@@ -1,7 +1,7 @@
 ## **The grid's browsers: textsurf and surf**
 
 *A plan* (December 2026); its steps 1 and 2 are built, in danlang's branch `feature/looks`; step 3, the measuring, and
-3a, the library, are done, the library in the branch `reborn-textsurf`.  The grid is documents linked at SURFs
+3a, the library, are done, and 4, `/grid`, both in the branch `reborn-textsurf`.  The grid is documents linked at SURFs
 (`grid!host/path`) and carried by 9P.  Its prototype is in danlang on the PC, with a text browser.  This is how it
 becomes two programs, on the Hydra and on the PC both:
 
@@ -67,7 +67,7 @@ program's: no page can draw there.
 | Key | Does |
 | :-- | :-- |
 | Up, Down, Page Up, Page Down, Home, End | Moves through the page |
-| Tab, Shift-Tab | Chooses the next thing to act on, or the last |
+| Tab, Shift-Tab (on the Hydra Tab or Right, and Left) | Chooses the next thing to act on, or the last |
 | Enter | Follows it, presses it, ticks it, or edits it |
 | A number, then Enter | Acts on the thing of that number (`n` shows the numbers, or not) |
 | `b`, `r`, `g` | Back; the page again; go to a SURF |
@@ -156,8 +156,8 @@ the page's `signal` make one happen.
 
 ### **What the Hydra needs first**
 
-1. **A way to the grid.**  The Hydra serves 9P (`exportfs`) but isn't a client.  The PC tool would fetch for it, as a tree
-   beside `/pc`:
+1. **A way to the grid** (built: [step 4](#the-steps)).  The Hydra serves 9P (`exportfs`) but isn't a client.  The PC tool
+   fetches for it, as a tree beside `/pc`:
 
    ```
    /grid/cern.ch/hello.idml              grid!cern.ch/hello.idml
@@ -165,11 +165,12 @@ the page's `signal` make one happen.
    ```
 
    The verbs are what files have already: read, create, write, remove, and for `submit` a write and then a read of the
-   same open file.  `hydrapc.js` has a 9P client's parts beside it (`hydra9p.js`).  A Hydra with a network of its own would
+   same open file.  A Hydra with a network of its own would
    mount its own client at `/grid`, and the browsers wouldn't know.
 
-2. **An `open` that doesn't hold everything up.**  A page from far away can take seconds.  [EVENTS.md](EVENTS.md)'s step 3
-   (`:ready`) is for the reads; whether `/grid` can open at once and be ready later is this plan's to settle.
+2. **An `open` that doesn't hold everything up.**  A page from far away can take seconds.  Settled in step 4: an open waits,
+   as any file's does, with an error if there's no such page; but only its own program waits.  A browser opens with
+   `O_NONBLOCK`, is told "not yet", and asks again till it's there.
 
 3. **Pages' code** needs `await` and closed scopes: EVENTS.md's steps 6 and 7.  `talk` pages need nothing on the Hydra, as
    their code is the server's.
@@ -299,7 +300,7 @@ acts on; what can be acted on, numbered in its order; and the row where each id 
 | Module | What it does | Calls | Of its 16K |
 | :-- | :-- | :-- | --: |
 | `idml` | Reads a document, and takes in its looks | `INIT FREE READ LOOKS_NEW LOOKS_ADD LOOKS_WANTED` | 8.3K |
-| `layout` | Lays it out, and tells what's in a row | `NEW DO ROW NEXT ID ACT ATTR STYLE COLOUR NEAR` | 13.6K |
+| `layout` | Lays it out, and tells what's in a row, its title, and what's in a form | `NEW DO ROW NEXT ID ACT ATTR STYLE COLOUR NEAR TITLE FORM FIELD` | 14.3K |
 
 * **Nothing crosses from one bank to the other while a page is laid out**: `layout` has its own copy of what both need (the walk
   through a document, a look found by its name), under 1K.  So it takes the times above, as it did in a test's program.
@@ -317,12 +318,127 @@ acts on; what can be acted on, numbered in its order; and the row where each id 
 `surf` is built on the Hydra before the PC because the Vera X is the tighter of the two: what fits there can be made
 bigger, but not the other way round.
 
+**Step 4 as built** (`/grid`): the PC tool is the grid's client, and other hosts' documents are files.
+
+```
+% cat /grid/cern.ch/hello.idml                  grid!cern.ch/hello.idml
+% ls '/grid/localhost!4800'                     a host's directory, at a port of its own
+% echo hi >/grid/localhost/notes/new.txt        made, or written again
+% ls /grid                                      the hosts reached so far
+```
+
+* **On the Hydra it's one line** of `/rom/lib/namespace`: `mount '#P' /grid grid`.  It's `/pc`'s device with a spec, which every
+  open carries, so the PC tool knows whose it is.  The console driver is as it was.
+* **On the PC** `sim/lib/gridfs.js` is the 9P client and `sim/lib/pcserve.js` shares the line between `/pc` and `/grid`.  The PC tool
+  has `/grid` always (`--no-grid`: not), with a folder for `/pc` or without; the emulator with `-i --grid`.
+* **A slow host holds up only the program that asked.**  `/pc`'s line has one request out at a time, and gives up after 2
+  seconds.  So a request not done in a second (a tenth, when `/pc` or another `/grid` file is in use) is answered
+  `E_AGAIN`: the line is free, and the driver has the program ask again, which it does till the answer's there.  Ctrl-C ends
+  the wait.
+* **The verbs**: SELECT is a read; CREATE and UPDATE a write (which it is, a `stat` says first); DELETE `rm`; SUBMIT an open to
+  read and write, the write, a seek to 0, and the read.
+* **Errors**: `no such device` for a host that isn't there or refuses; `i/o error` for one that doesn't connect in 10 seconds
+  or answer in 30, hangs up, or doesn't speak 9P2000; else the host's own, as the nearest of the Hydra's.
+* A connection is kept for a minute after its last file, and a file is read ahead 8K at a time, so the Hydra's reads of 128
+  bytes don't each cross the network.
+* **A path is 63 characters at most**, `/grid/` and the host with it, as everywhere on the Hydra.  A longer SURF can't be opened
+  yet; `textsurf` must say so.  Names over 31 characters are listed by short names that open them, as `/pc`'s are.
+* **What a page can reach**: any host and port this PC can, itself among them, but only as a 9P client, and only when a program
+  on the Hydra opens it.
+* An old PC tool doesn't know the spec, and shows `/pc`'s folder at `/grid` too.
+* Tests `grid` (each verb; the hosts that aren't there, refuse, hang up, send too much, or have names that aren't ones) and
+  `grid-wait`; the hosts are in the emulator (`tests/gridhost.js`), with no network.  Tried once, by hand, over TCP with danlang's
+  demonstration site.  Not yet on a board.
+* Found on the way: **rc took a redirection's file refused with `not allowed` for one opened**, and lost its own output after.
+  Fixed (`modules/rc/exec.s`).
+
+**Step 5 as built** (`textsurf`): `/rom/bin/textsurf`, 12.5K of assembler (`programs/textsurf`), with its keys' page
+(`/rom/lib/textsurf/help.idml`).
+
+```
+% textsurf cern.ch/hello.idml                   grid!cern.ch/hello.idml, on the screen
+% textsurf /ram/draft.idml                      a document of the Hydra's own
+% textsurf cern.ch - commands                   its commands a file's lines, its pages plain text
+```
+
+* **What it shows**: IDML with its looks; a directory's `index.idml`, or a list made of it; a text by its name's end (`.txt`,
+  `.md`, `.hl` ...).  A page that's wrong is shown as it was sent, with what's wrong said.
+* **The Hydra's own files are SURFs too**, `file!/ram/draft.idml`, for its reader to go to.  A page from the grid can't link to one.
+* **A form is sent as danlang's hash**, `(hash {:name "Ann"} {:big T})`, as its `freeze` writes it: a server needn't know which
+  browser it is.  What's typed is kept apart from the page, in a RAM bank: 64 inputs, of 124 characters each.
+* **Only the rows that are others are written**: each has a sum of what was written there last.  A key typed in an input writes its
+  row alone.
+* **A page isn't kept once it's left**, which danlang's is.  So `b` fetches it again, and what was typed in it is gone.  A form's
+  answer can't be fetched again without sending the form again: `b` goes from it to the form's page, and never back to it.
+* **Ctrl-C** ends a wait for a page; otherwise, the program.  danlang's Esc does the first.
+* **A SURF whose file's name here would be over 63 characters is said to be too long.**  So would be many real ones: the
+  first thing to mend if the grid is used from the Hydra in earnest.
+* **The library has four more things**, for this: the title, a form and its inputs one by one, and what's typed in an input
+  asked of the program as it's laid out (`IDML_VALUES`), as visited links are.
+* A page's `~code` came with step 6, below.
+* Tests `textsurf` (its commands as lines) `textsurf-keys` (its screens, as a terminal has them, and
+  what was written) and `textsurf-vera` (the Vera X's screen and keyboard, and its colours).  Tried once, by hand, over TCP with
+  danlang's demonstration site.  Not yet on a board.
+* Found on the way: **`ATTR` gave nothing of a hidden input with a name**.  Its record had no element.  Fixed (`idml/layout.inc`).
+
+**Step 6 as built** (pages' code, and `surfer.hl`): `/rom/lib/hylang/page.hl`, 400 lines of hylang over `events` and closed
+scopes, and textsurf's side of it, `programs/textsurf/code.inc`.
+
+* **One task of hylang's**, started for the first page with `~code`, or at once if there's a `/sram/grid/surfer.hl`, and kept from
+  page to page.  A page is shown first and its code run after, so it can be read meanwhile.  With neither, hylang isn't started.
+* **Two pipes.**  textsurf's lines to the task are calls it's to make, a chunk of 252 bytes at a time and only when the task has asked for
+  one, so textsurf never waits to write.  What the task wants comes back with its length and its page's number.  textsurf
+  waits for a key and the task at once (`FD_WAIT`).
+* **The task is stopped** at the end; by Ctrl-C while its code is busy (with nothing busy, Ctrl-C ends textsurf); if it isn't done a
+  second after its page was left; if `surfer.hl` doesn't answer in 25 s; and if 8K of events wait for it.
+* **An element is changed by writing the document again**, with that element's content or attribute another, and reading it.  The
+  library has `FIND`, `CODE` and `SAVE` for that.  What's typed and what's chosen stay.
+* **Nothing a page's code says is taken on trust**: textsurf looks at each length, id and SURF, and what goes to the task from a page goes
+  in quotes.  The page's scope has the names it's given and no file, shell or terminal, and `grid` only its own host.
+
+| Limit | Here | danlang |
+| :-- | --: | --: |
+| A run's time | 10 s | 2 s |
+| Memory | 40 KB | 64 MB |
+| Requests since the reader did anything | 20 | 20 |
+| Handlers and timers | 100 | 1,000 |
+| `~code` in a page | 8, of 8,184 bytes | |
+| An attribute given a new value | 250 characters | |
+
+| Measured, on a 2.0A board (7.16 MHz, the emulator) | |
+| :-- | --: |
+| The first page with code: `page.hl` loaded | 6 s |
+| ... and then its code begun | 1.5 s |
+| A later page's code begun | 1.2-1.5 s |
+| `set-value` | 0.2 s, and 0.6-1 s from one to the next |
+| `grid :select` | 0.5 s |
+
+What a page or `surfer.hl` hasn't got yet:
+
+* `look` (`set-look` is there, but a wrong value isn't an error, and its changes are lost when the looks are turned off and on);
+  `freeze`, `thaw`, `seal` and buffers.
+* `:return`: a page gone back to is fetched again, and its code begins again.  `:over`, `:out`, `:loaded` and a picture's `:failed`
+  never come, as planned, and `:mouse` is `surf`'s.
+* The error's code in `surfer.hl`'s `:failed`: it has the SURF and the text.
+* A key pressed before a page's code has begun isn't given to it.
+
+Two more things of `surfer.hl`'s own: `(surfer-say text)`, in the bottom row, and `(surfer-go surf)`.
+
+Tests `idmlsave`, `textsurf-code` (its commands as lines), `textsurf-live` (keys beside a clock, and beside code that never ends) and
+`textsurf-surfer`.  Not yet on a board.  textsurf has some 400 bytes of its RAM left: what `surf` shares with it goes in a library.
+
+Found on the way:
+
+* **A page could name `..` as its host**, `grid!../rom/README`, and a link so had one of the Hydra's own files, or a form would have
+  written to one.  Since step 5.  A host's name can't begin with a dot now.
+* **A Ctrl-C just before a fetch was forgotten**, also since step 5.
+
 ---
 
 ### **To decide**
 
 1. **Pictures' format** (IDML's open question): needed by step 7, and by nothing before it.
-2. **`/grid` or another name**, and whether it's there from boot, as `/pc` is.
+2. **`/grid` or another name**, and whether it's there from boot, as `/pc` is.  Built as proposed: `/grid`, from boot.
 3. **Where the visited links and the reader's own looks are kept.**  Proposed: `/sram/grid`, with `looks.idml` an ordinary
    document of `look`s and `palette`s.
 4. **What the PC's window library is built on.**  It's danlang's first part that isn't the same on every system.

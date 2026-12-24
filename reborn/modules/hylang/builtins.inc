@@ -16,6 +16,7 @@ B3              = 2
 B4              = 3
 B5              = 4
 B6              = 5
+B8              = 7
 
 BI_N            .set 0
 
@@ -359,6 +360,8 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "sysinfo", 0, 0, B5, bi_sysinfo     ; (The Hydra's: hydrabi.inc)
             BI          "mods", 0, 0, B5, bi_mods
             BI          "ps", 0, 0, B5, bi_ps
+            BI          "freeze", 1, 1, B8, bi_freeze           ; (Values as text, and back: freeze.inc)
+            BI          "thaw", 1, 2, B8, bi_thaw
 
 BI_COUNT        = BI_N
 .repeat 256, I                                              ; (The first table's unused entries: none)
@@ -557,6 +560,39 @@ bi_name:
             pla
             jsr         out_text
             plx
+            rts
+
+; ex, a built-in.  OUT: hv = the symbol of its own name, i_scope's (intern_in's); C = 1 if there's none.  (freeze's)
+bi_symbol:
+            lda         ex + 1
+            lsr
+            lda         ex
+            ror
+            tax
+            lda         ex + 1
+            cmp         #>BUILTIN2
+            bcs         :+
+            lda         bi_names_lo,x
+            ldy         bi_names_hi,x
+            bra         :++
+:
+            lda         bi_names_lo + 256,x
+            ldy         bi_names_hi + 256,x
+:
+            sta         hq
+            sty         hq + 1
+            ldy         #$FF
+:
+            iny
+            lda         (hq),y
+            bne         :-
+            sty         hn
+            stz         hn + 1
+            lda         #1
+            sta         i_look
+            lda         #PK_SYMBOL
+            jsr         intern_in
+            stz         i_look
             rts
 
 ; The second table's built-in .X's name out (the built-in 256 + .X).  Keeps .X

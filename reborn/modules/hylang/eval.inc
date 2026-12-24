@@ -758,13 +758,8 @@ ev_bcall:
             LDAX        s_bufcall
             jmp         ev_error
 
-; (exit n): the status evaluated, then the end (a closed scope's code can't)
+; (exit n): the status evaluated, then the end (a closed scope's code can't, a run's that was sent to it neither)
 ev_exit:
-            lda         cs_cur + 1
-            beq         :+
-            lda         #5
-            jmp         cs_go
-:
             jsr         cr_first
             jsr         is_call
             bcs         @frame
@@ -778,6 +773,11 @@ k_exit:
             jsr         is_err
             bcc         :+
             jmp         ev_return
+:
+            lda         cs_cur + 1
+            beq         :+
+            lda         #5
+            jmp         cs_go
 :
             lda         ex
             lsr

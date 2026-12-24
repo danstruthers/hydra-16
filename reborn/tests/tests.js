@@ -26,6 +26,7 @@ const path = require('path');
 const hydrafs = require('../sim/tools/hydrafs.js');
 const { createXmodemPeer } = require('../sim/lib/xmpeer.js');
 const numtest = require('./numtest.js');
+const hyfuzz = require('./hyfuzz.js');
 const { VT, DEC_ASCII } = require('../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../base/sim/lib/win32in.js');
 const { defaultModules, defaultBoard } = require('../../base/sim/lib/machine.js');
@@ -1922,7 +1923,81 @@ const HYSCOPES_LINES = [
   ['(tl {(+ 1 2)})', '3'],
   ['ps', '<function>(scope)'],
 ];
-// ... and with a collection before every allocation (hylang -g)
+// Values as text and back (docs/design/plans/FREEZE.md), with a collection before every allocation (hylang -g)
+const HYWIRE_G = [
+  ['(def {f} (freeze [1 -3 1/3 123456789012345678901234567890 :atom \\} "a\\n" {1 {:three NIL}} (hash-create {{:a 1} {"b" {2 3}}})]))', 'NIL'],
+  ['f', '"{1 -3 1/3 123456789012345678901234567890 :atom \\\\rcurly \\"a\\\\n\\" {1 {:three NIL}} (hash {:a 1} {\\"b\\" {2 3}})}"'],
+  ['(eq (freeze (thaw f)) f)', 'T'],
+  ['(thaw "(hash {:a 1} {1.5 2} {:b 1})")', 'Error: A hash key must be an atom, a string or an integer, not 1.5'],
+  ['(thaw "{1 (hash {:a (def {x} T)})}")', 'Error: \'thaw\': there\'s code in it, and no scope to put it in: (def {x} T)'],
+  ['(freeze [1 (to-atom "a b")])', 'Error: \'freeze\': it has a name that can\'t be written: :a b'],
+  ['(def {s} (new-scope {+ * list if zero? -}))', 'NIL'],
+  ['(def {f} (freeze (let {{k 2} {l {1 \\b}}} (fn {x} {list (* k x) l x}))))', 'NIL'],
+  ['f', '"(fn {x} {list (* k x) l x} {k 2} {l {1 \\\\b}})"'],
+  ['(def {b} (thaw f s))', 'NIL'],
+  ['(b 4)', '{8 {1 \\b} 4}'],
+  ['(eq (freeze b) f)', 'T'],
+  ['((thaw "(fn {n} {if (zero? n) :done (me (- n 1))} {me})" s) 3)', ':done'],
+  ['((thaw "(fn {} {list a b c d (e 1)} {a 1} {b {2 (hash {:x 3})}} {c 5} {d 6} {e (fn {x} {+ x a} {a 9})})" s))', '{1 {2 <hash>{{:x 3}}} 5 6 10}'],
+  ['(thaw "(fn {x} {x} {a (f 1)})" s)', 'Error: \'thaw\': there\'s code in it that isn\'t a function: (f 1)'],
+];
+// Stopped runs as text and back, with a collection before every allocation (hylang -g)
+// Scripts of more than 64K (hylong's): lines that say which they are, every eighth using the reader's text for its own, so load has
+// to find its place in the file again; .end: what comes after them, near the 75,000th byte
+function hyLong(counter, end) {
+  const lines = ['(def {' + counter + '} 0)', '(def {' + counter + '-out} 0)',
+    '(fun {' + counter + '-line k x} {do (if (eq k (+ ' + counter + ' 1)) NIL (set! {' + counter + '-out} (+ ' + counter + '-out 1))) (set! {' + counter + '} k)})'];
+  for (let k = 1; k <= 1100; k++) lines.push(('(' + counter + '-line ' + k + (k % 8 ? ' 1)' : ' (read "1"))') + ' ; ').padEnd(67, '.'));
+  return [...lines, ...end(lines.length + 1), ''].join('\n');
+}
+const hySaid = counter => '(print "' + counter + '" ' + counter + ' "lines," ' + counter + '-out "out of order")';
+const HYATOMS_G = [
+  ['(def {h} (hash-create {{:a :b :__read-only} {:c {:d}}}))', 'NIL'],
+  ['(def {e} (error "an error" :e))', 'NIL'],
+  ['(fun {f x} {if (eq x :f) :g :h})', 'NIL'],
+  ['(list (f 1) (f 2) (f :f) (f :g))', '{:h :h :g :h}'],
+  ['(len (fst (read "{:x1 :x2 :x3 :x4 :x5 :x6}")))', '6'],
+  ['(list (hash-get h :a) (hash-get h :c) (f :f) (f :a))', '{:b {:d} :g :h}'],
+  ['(try (hash-put h {:a 1}) &err)', '"hash-put error: cannot modify read-only hash entry"'],
+  ['(try (read-file "/rom/none") &code)', ':noent'],
+  ['(eq (fst (read ":x3")) :x3)', 'T'],
+  ['(error-code e)', ':e'],
+];
+const HYRUNS_G = [
+  ['(def {s} (new-scope {+ list cons len each hash-put def fn pause}))', 'NIL'],
+  ['(def {ask} (fn {x} {pause (fn {k} {k})}))', 'NIL'],
+  ['(s {(def {ask} (fn {x} {pause (fn {k} {k})}))})', 'NIL'],
+  ['(def {h} (hash-create {{:n 1 :t} :u}))', 'NIL'],
+  ['(fun {go h} {let {{q {ask ("b" 1)}} {c (cons 1)}} (each {x {1 2}} (hash-put h {:me h}) (list (ask x) c)) (c q)})', 'NIL'],
+  ['(def {k} (prompt (go (hash-create {{:n 1 :t} :u}))))', 'NIL'],
+  ['(def {f} (freeze k))', 'NIL'],
+  ['f', '"(run 1 {{2 3 {c} (the list)} {18 3 x {(hash-put h {:me h}) (list (ask x) c)} NIL {2}} {12 2 {(c q)}}} {(env 0 {h (at 4)}) (env 1 {q (in 2 {ask (\\"b\\" 1)})} {c (bound (the cons) 1)}) (env 2 {x 1}) (hash {:n 1 :t} {:me (at 4)} :u)})"'],
+  ['(def {b} ((thaw f s) 5))', 'NIL'],
+  ['(eq (freeze b) (freeze (k 5)))', 'T'],
+  ['(thaw "(run 1 {{2 0 NIL (the +) x}} {(hash {:a 1} {:a 2})})" s)', 'Error: \'thaw\': it isn\'t a run that was frozen'],
+  ['(thaw "(run 1 {} {(hash {:a 1} {:a 2})})" s)', 'Error: \'thaw\': it isn\'t a run that was frozen'],
+  ['((thaw "(run 1 {{2 0 NIL (bound (the +) 1) 3 2}} {(env 0 {a 1})})" s) 4)', '10'],
+];
+// What a stopped run's text has: the frames' codes and their words (eval.inc's K_*, forms.inc's W_*), as runs.inc last had them
+// (FRAMES_CRC, with RUN_VERSION: another whenever they change, or a text from before would be read wrong); and the words it says
+// each frame has, as many as eval.inc does.  What's wrong, a list
+function hyFrames() {
+  const dir = path.join(__dirname, '../modules/hylang'), src = n => fs.readFileSync(path.join(dir, n), 'latin1'), bad = [];
+  const frames = [...src('eval.inc').matchAll(/^(K_[A-Z0-9]+) += (\d+) +; (\[[^\]]*\])/gm)].map(m => m.slice(1, 4));
+  const walks = [...src('forms.inc').matchAll(/^(W_[A-Z]+) += (\d+)/gm)].map(m => m.slice(1, 3));
+  const text = Buffer.from([...frames, ...walks].map(f => f.join(' ') + '\n').join('')), crc = require('../tools/romimg.js').crc16(i => text[i], text.length);
+  const runs = src('runs.inc'), last = parseInt(/^FRAMES_CRC += \$([0-9A-F]{4})/m.exec(runs)[1], 16);
+  if (crc !== last) bad.push("hylang's frames aren't those runs.inc has: another RUN_VERSION (and its fz_kinds), then FRAMES_CRC = $" + crc.toString(16).toUpperCase().padStart(4, '0'));
+  const words = {}; for (const m of runs.matchAll(/FRAME +"([a-z0-9]+)".*\r?\n +\.byte +(.*)/g)) words['fzo_' + m[1]] = m[2].match(/RW_[A-Z0-9]+/g).length - 1;
+  const at = runs.slice(runs.indexOf('fz_offs:'), runs.indexOf('* - fz_offs')).replace(/;.*/g, '').match(/\$FF|fzo_[a-z0-9]+/g);
+  if (at.length !== frames.length) bad.push('runs.inc has ' + at.length + ' frames, eval.inc ' + frames.length);
+  frames.forEach(([name, , w], i) => {
+    const n = name === 'K_ARG' ? 3 : w.slice(1, -1).split(' ').filter(x => x).length;   // (A call's: ee, cr and cf, its arguments as they come)
+    if (at[i] !== '$FF' && words[at[i]] !== n) bad.push(name + ': ' + words[at[i]] + ' words in runs.inc, not ' + n);
+  });
+  return bad;
+}
+// The closed scopes' lines with a collection before every allocation (hylang -g)
 const HYSCOPES_G = [
   ['(def {page} (new-scope {+ def fn hash-create hash-get {give (fn {x} {def {got} x})} {ask (fn {f x} {f x})}}))', 'NIL'],
   ['(page {(def {add} (fn {x} {+ x 5})) (give (hash-create {{:a {1 2}}})) (ask add 4)})', '9'],
@@ -3705,7 +3780,11 @@ function dq0JobsTest() {
 // the same typing and a job run with the keys on the line: a turns-pace game turns on no one's typing.  The denizens' own
 // work held the same way (2026-11-06): no mind deciding (dq0d), no senses' answer to its ask (dq0p) and no intents of
 // theirs carried out (the world's) in the long line's first HELD cycles of keys nor from inventory's first key to its first
-// letter; some of it run as the long line's keys go on past LIMIT
+// letter; some of it run as the long line's keys go on past LIMIT.  And (2026-12-24) the minds' hold itself, dq0d's gw,
+// whether or not a mind falls due (it ran out in a second, timed in the game's tenths, and the runs above seldom showed
+// it): HELD cycles at least from a line's first key; and as it's typed again all three at work by LIMIT from its first
+// key, their holds one, not one after another (the minds', then the senses' for it: seven seconds); the character made changed
+// as it begins (dq0d's sense_gen), so each mind asks its senses again
 function dq0HoldTest() {
   const LONG = 'look about the room for a while', LINE = 'inventory', WANT = 'You carry', MAX = 720000;
   const pre = ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'echo b115200 >/dev/serctl'];
@@ -3731,7 +3810,7 @@ function dq0HoldTest() {
       // the denizens' intents carried out, by their first addresses in their tasks: dq0d, dq0p, the world)
       const atIn = (p, n) => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(fs.readFileSync(path.join(__dirname, '..', 'obj', 'games', p, p + '.lbl'), 'latin1'))[1], 16);
       const BG = [['decide', 'dq0d', 2, '_decide'], ['sense', 'dq0p', 6, '_sense_actor'], ['intents', 'dq0w', 1, '_den_intents']].map(([k, p, t, n]) => ({ k, t, pc: atIn(p, n) }));
-      const runs = this.runs = { decide: [], sense: [], intents: [] };
+      const runs = this.runs = { decide: [], sense: [], intents: [] }, gw = atIn('dq0d', '_gw'), gen = atIn('dq0d', '_sense_gen'), kfree = at('_kfree');
       let world = -1, game = 0, typed = '';
       const plan = [], wants = { burn: null, trace: null };
       // (A job made due so many cycles from now, and looked for by its first address, every run of it its name's)
@@ -3758,7 +3837,8 @@ function dq0HoldTest() {
       };
       cpu.step = v => {
         const c = cpu.cyc;
-        if (plan.length && c >= plan[0].at && (plan[0].name === 'letgo' || m.dq0.bank(0)[m.dq0.layout().L.uiKeys])) {   // (Its keys seen by the UI, as they may not be yet: a status line being drawn)
+        // (A job made due once the UI has the keys, and the world's free pass, if one's running, is over: what falls due in it runs)
+        if (plan.length && c >= plan[0].at && !m.taskRam[world][kfree] && (plan[0].name === 'letgo' || m.dq0.bank(0)[m.dq0.layout().L.uiKeys])) {   // (Its keys seen by the UI, as they may not be yet: a status line being drawn)
           const p = plan.shift(), r = m.taskRam[world];
           if (p.what === 'burn') r[due] = r[due + 1] = r[due + 2] = r[due + 3] = 0; else r[trn] = 24;
           R[p.name] = { made: c, ran: 0, keys: m.dq0.bank(0)[m.dq0.layout().L.uiKeys] };
@@ -3774,6 +3854,11 @@ function dq0HoldTest() {
         }
         for (const b of BG) if (m.T === b.task && cpu.PC === b.pc) runs[b.k].push(c);
         for (const k of ['l', 'r', 'i']) if (R['key' + k] && !R['seen' + k] && m.dq0.bank(0)[m.dq0.layout().L.uiKeys]) R['seen' + k] = c;   // (The first key as the UI has it)
+        if (R.seenr && !R.gen) { R.gen = 1; const r = m.taskRam[BG[0].task]; r[gen] = r[gen] % 255 + 1; }
+        for (const k of ['l', 'r']) if (R['seen' + k] && !R['free' + k] && !R.enter) {   // (The minds' hold from it: begun, run out)
+          const g = m.taskRam[BG[0].task][gw];
+          if (!R['hold' + k]) R['hold' + k] = g === 1; else if (g === 2) R['free' + k] = c;
+        }
         return step(v);
       };
     },
@@ -3811,6 +3896,17 @@ function dq0HoldTest() {
         if (!R.seenl || slow) f.push(k + ': ' + slow + ' run(s) in the long line\'s first ' + HELD + ' cycles of keys: not held back');
         if (!R.seenr || again) f.push(k + ': ' + again + ' run(s) in the first ' + HELD + ' cycles of the line typed again: not held back');
         if (!R.seeni || r.first === null || fast) f.push(k + ': ' + fast + ' run(s) from inventory\'s first key to its first letter: not held back');
+      }
+      for (const [k, n] of [['l', 'the long line'], ['r', 'the line typed again']]) {
+        const h = R['free' + k] ? R['free' + k] - R['seen' + k] : null;
+        notes.push('the minds\' hold, ' + n + ': run out ' + h + ' cycles after its first key');
+        if (!R['hold' + k]) f.push('the minds\' hold, ' + n + ': never begun');
+        if (!(h !== null && h >= HELD)) f.push('the minds\' hold, ' + n + ': run out ' + h + ' cycles after its first key (at least ' + HELD + ')');
+      }
+      for (const k of Object.keys(runs)) {
+        const c = runs[k].find(c => c >= R.seenr + HELD), l = c ? c - R.seenr : null;
+        notes.push(k + ': at work again ' + l + ' cycles after the first key of the line typed again');
+        if (!(l !== null && l <= LIMIT)) f.push(k + ': at work only ' + l + ' cycles after the first key of the line typed again (at most ' + LIMIT + '): held longer than the three seconds');
       }
       if (!ran) f.push('the denizens\' work: none run as the long line\'s keys went on past ' + LIMIT + ' cycles: starved');
       return f;
@@ -16680,6 +16776,79 @@ module.exports = {
       init: 't_rc', cycles: 1500e6,
       machine: { input: '\u0101hylang -g\r' + HYSCOPES_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
       expect: [...HYSCOPES_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hywire', what: 'hylang\'s values as text and back, with nothing run (docs/design/plans/FREEZE.md): hywire.hl as a script (danlang\'s checks of freeze and thaw, and what it says of the odd ones, word for word: data, code refused, functions into a scope; texts longer than the reader\'s room, strings and lists at their most, a file\'s too; what a text leaves behind)',
+      init: 't_rc', cycles: 500e6,
+      get machine() {
+        return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hywire.hl; echo status $status\r' };
+      },
+      expect: ['hywire.hl; echo status $status\n161 checks, 0 failed\nstatus\n%'],
+    },
+    {
+      name: 'hywireg', what: 'hylang\'s values as text and back with a collection before every allocation (hylang -g): data, a function and its variables, one that calls itself, errors part-way',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: '\u0101hylang -g\r' + HYWIRE_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
+      expect: [...HYWIRE_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hyruns', what: 'hylang\'s stopped runs as text and back (docs/design/plans/FREEZE.md): hyruns.hl as a script: danlang\'s checks; a run stopped in each kind of frame, in memory and through text into a scope each time it stops; values of every kind, what\'s shared, code with values in it; some 170 texts that aren\'t runs; then one hylang\'s run gone on with by another; and the frames as the text\'s version has them',
+      init: 't_rc', cycles: 500e6,
+      get machine() {
+        const files = {
+          'save.hl': '(write-file "run.tmp" (freeze (prompt (let {{a {1 2}} {n 3}} (cons (+ n (pause (fn {k} {k}))) a)))))\n',
+          'more.hl': '(print ((thaw (read-file "run.tmp") (new-scope {+ cons})) 4))\n' };
+        return { sd: hylangCard(this.name, files), input: '\u0101cd /sd/0; hylang hyruns.hl; echo status $status; hylang save.hl; hylang more.hl\r' };
+      },
+      expect: ['hylang more.hl\n277 checks, 0 failed\nstatus\n{7 1 2}\n%'],
+      check: () => hyFrames(),
+    },
+    {
+      name: 'hyrunsg', what: 'hylang\'s stopped runs as text and back with a collection before every allocation (hylang -g): a loop\'s, with a hash that\'s in itself, code, a partially applied built-in; one that isn\'t a run',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: '\u0101hylang -g\r' + HYRUNS_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
+      expect: [...HYRUNS_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hyatoms', what: 'atoms nobody uses are forgotten by hylang\'s collector (docs/design/plans/FREEZE.md): hyatoms.hl as a script: 20,000 read, thawed and given to a closed scope\'s functions, more than the heap holds; those held by a hash, its tags, a list, compiled code, an error, a closed scope, a stopped run and hylang itself as they were',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hyatoms.hl; echo status $status\r' }; },
+      expect: ['hyatoms.hl; echo status $status\n22 checks, 0 failed\nstatus\n%'],
+    },
+    {
+      name: 'hyatomsg', what: 'atoms held and forgotten, with a collection before every allocation (hylang -g): a hash\'s and its tags, an error\'s, compiled code\'s, a system error\'s',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: '\u0101hylang -g\r' + HYATOMS_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
+      expect: [...HYATOMS_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hydamaged', what: 'thaw given 480 damaged texts (tests/hyfuzz.js; docs/design/plans/FREEZE.md): good ones, runs above all, each changed in a place or three; each one thawed into a scope, called if it can be, frozen and thawed again; hylang right after every 60',
+      init: 't_rc', cycles: 900e6,
+      get machine() {
+        const [seed, count] = (process.env.HYDAMAGED || '1 480').split(' ').map(Number);
+        this.files = hyfuzz.scripts(seed, count);
+        return { sd: hylangCard(this.name, this.files), input: '\u0101cd /sd/0; ' + Object.keys(this.files).map(n => 'hylang ' + n).join('; ') + '; echo status $status\r' };
+      },
+      expect: [' wrong\nstatus\n%'],
+      check(m, out) {
+        const s = hyfuzz.said(out), scripts = Object.keys(this.files).length, bad = [];
+        if (s.ended !== scripts) bad.push((scripts - s.ended) + ' of the scripts didn\'t come to their end');
+        if (s.wrong) bad.push(s.wrong + ' wrong');
+        if (s.called < s.refused / 10 || !s.values) bad.push('only ' + s.called + ' texts could be called, ' + s.values + ' were data: are hyfuzz.js\'s good ones good still?');
+        return bad;
+      },
+    },
+    {
+      name: 'hylong', what: 'hylang scripts of more than 64K, each line run once and in its order, though what they run uses the reader too (read, load, use: load goes back to its place in the file then): one that loads another past its own 64K, twice, and goes on; a bracket left open past 64K, on its own line',
+      init: 't_rc', cycles: 900e6,
+      get machine() {
+        return { sd: hylangCard(this.name, { 'long.hl': hyLong('long', () => [hySaid('long')]),
+          'outer.hl': hyLong('outer', () => ['(load "long.hl")', '(use "long")', '(outer-line 1101 1)', '(print (read "{2 3}"))', '(outer-line 1102 1)', hySaid('outer')]),
+          'open.hl': hyLong('open', at => ['(open-line 1101 (read "1"))', '(print (list "line" ' + (at + 1) + ')', '(open-line 1102 1)']) }),
+          input: '\u0101cd /sd/0; hylang outer.hl; echo status $status; hylang open.hl; echo status $status\r' };
+      },
+      expect: ['echo status $status\nlong 1100 lines, 0 out of order\nlong 1100 lines, 0 out of order\n{{2 3}}\nouter 1102 lines, 0 out of order\nstatus\n' +
+        'Error: open.hl:1105: missing )\nstatus 1\n%'],
     },
     {
       name: 'hystop', what: 'Ctrl-C to hylang\'s built-ins whose own work never ends or takes minutes (docs/design/plans/SCOPES.md, step 7a): eq, neq, cmp, <, max, elem?, index-of and sort of values that hold themselves, or of 60 levels each the one below twice; range, a long string not found (index-of, str-split, str-replace), copy-file of a file with no end: each the error interrupted; strings that grow past the most (repr, format, str-repeat, str-join ...) ended by it, with no Ctrl-C; a value with no end printed, stopped; then the session as it was',

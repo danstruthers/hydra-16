@@ -2434,6 +2434,7 @@ load_open:
             sta         ld_fdv
             stz         ld_off
             stz         ld_off + 1
+            stz         ld_off + 2
             lda         #1                                  ; (Its first line)
             sta         rd_line
             stz         rd_line + 1
@@ -2516,50 +2517,40 @@ load_next:
             lda         rd_total + 1
             sbc         ld_off + 1
             sta         ld_off + 1
+            lda         rd_total + 2
+            sbc         #0
+            sta         ld_off + 2
             jsr         frame_check
             PUSHV       cr
             PUSHV       cf
-            lda         ld_fdv
-            ldx         #0
-            jsr         fix_ax
-            jsr         push
+            lda         ld_fdv                              ; (With its place's third byte: to 4 MB)
+            ldx         ld_off + 2
+            jsr         ld_push
             lda         ld_off
-            ldx         #0
-            jsr         fix_ax
-            jsr         push
+            jsr         ld_push0
             lda         ld_off + 1
-            ldx         #0
-            jsr         fix_ax
-            jsr         push
+            jsr         ld_push0
             lda         rd_line
-            ldx         #0
-            jsr         fix_ax
-            jsr         push
+            jsr         ld_push0
             lda         rd_line + 1
-            ldx         #0
-            jsr         fix_ax
-            jsr         push
+            jsr         ld_push0
             PUSHK       K_LOAD
             MOVW        ex, hv                              ; (The item, in the global scope)
             stz         ee
             stz         ee + 1
             jmp         ev_eval
 k_load:
-            jsr         pop                                 ; (Its frame: its line, its next byte, its fd, its path)
-            jsr         unfix
+            jsr         ld_pop                              ; (Its frame: its line, its next byte, its fd, its path)
             sta         ld_line + 1
-            jsr         pop
-            jsr         unfix
+            jsr         ld_pop
             sta         ld_line
-            jsr         pop
-            jsr         unfix
+            jsr         ld_pop
             sta         ld_off + 1
-            jsr         pop
-            jsr         unfix
+            jsr         ld_pop
             sta         ld_off
-            jsr         pop
-            jsr         unfix
+            jsr         ld_pop
             sta         ld_fdv
+            stx         ld_off + 2
             POPV        cf
             POPV        cr
             jsr         is_err
@@ -2597,7 +2588,8 @@ k_load:
             sta         r0
             lda         ld_off + 1
             sta         r0 + 1
-            stz         r1
+            lda         ld_off + 2
+            sta         r1
             stz         r1 + 1
             ldx         #0
             lda         ld_fdv
@@ -2621,9 +2613,22 @@ ld_text:
             sta         text
             stz         rd_eof
             MOVW        rd_total, ld_off
+            lda         ld_off + 2
+            sta         rd_total + 2
             lda         ld_fdv
             sta         rd_owner
             rts
+
+; .A (ld_push0), or .A and .X (6 bits), pushed: a fixnum
+ld_push0:
+            ldx         #0
+ld_push:
+            jsr         fix_ax
+            jmp         push
+; .A, .X = the number popped
+ld_pop:
+            jsr         pop
+            jmp         unfix
 
 ; The file ld_fdv closed (the text no one's)
 ld_close:
@@ -2699,7 +2704,7 @@ out_errstr:
 ld_err:     .res        1                                   ; (load's: the system's error, its text; the file's fd,
 ld_errbuf:  .res        32                                  ;   the offset of its next byte)
 ld_fdv:     .res        1
-ld_off:     .res        2
+ld_off:     .res        3
 ld_line:    .res        2                                   ; (load's frame's: the line it's on)
 wk_op:      .res        1                                   ; (A walk: map, filter ... W_*)
 fo_at:      .res        1                                   ; (file_open's: its name's place in scratch)
