@@ -108,7 +108,7 @@ a control character of a document's to a terminal.
 | `span` | Text with a name for the page's code: `~span(id: total){0}` |
 | `br` | **New**: a new line |
 | `link` | `surf`: where it goes |
-| `img` | `surf`: a picture.  Its content is what to show without it |
+| `img` | `surf`: a picture, a BMX file (the Commander X16's: 1, 2, 4 or 8 bits a pixel, not compressed).  Its content is what to show without it |
 | `input` | `type`: `text` (if it isn't given), `check`, `button` or `hidden`; `name`; `value`.  Its content is its label.  A button with `action: submit` sends its form |
 
 `input` is a block where it's in a form or a document on its own, and inline in a paragraph.
@@ -432,7 +432,5 @@ on where an element is; and a look for one element.
 
 **Open:**
 
-* **Pictures.**  Which formats an `img` may be.  The Vera X's bitmaps suggest 1, 2 and 8 bits a pixel with a palette of
-  their own; a terminal shows the content.
 * **Table cells over several columns.**  Nothing so far.
 * **A document's language and direction.**  `~idml(lang: en)` is read, and nothing's done with it.
