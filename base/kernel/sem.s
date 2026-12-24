@@ -15,7 +15,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 .assert     SEM_MAX = TASKS, error, "The boot sets the semaphores up in its loop over the tasks"
 
@@ -43,11 +43,11 @@ K_SEM_ACQUIRE:
             cmp         #E_AGAIN
             sec
             bne         @done                               ; (E_INVAL, E_BUSY)
-            lda         TK_NOTED
-            bne         @intr
+            bit         TK_NOTED
+            bmi         @intr
             FARCALL     K_PAUSE                             ; Till a release wakes it (or a note)
-            lda         TK_NOTED
-            beq         @take
+            bit         TK_NOTED
+            bpl         @take
 @intr:
             pla                                             ; A note: no longer a waiter
             KCALL_FAR   K_SEM_UNWAIT_K
@@ -105,12 +105,12 @@ K_SEM_WAIT:
             rts
 
 @wait:
-            lda         TK_NOTED
-            bne         @intr
+            bit         TK_NOTED
+            bmi         @intr
             FARCALL     K_TPAUSE                            ; Till a release wakes it, a note, or the time
             bcc         @time
-            lda         TK_NOTED
-            bne         @intr
+            bit         TK_NOTED
+            bmi         @intr
             jmp         @take
 
 @intr:
@@ -370,6 +370,6 @@ s_wake:
 @done:
             rts
 
-.segment "KRODATA_P1"
+.segment "KRODATA_P2"
 
 S_BIT8:     .byte       $01, $02, $04, $08, $10, $20, $40, $80

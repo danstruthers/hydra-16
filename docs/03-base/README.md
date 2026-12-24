@@ -42,7 +42,7 @@ files and more: windows), adds its own drivers, and starts `init` instead of the
 
 | Folder | What's there |
 | :----- | :----------- |
-| `base/kernel/` | The kernel: `bios.cfg` (the BIOS ROM's 16 pages), `reset.s` (the reset stub, the vectors, the boot), `common.s` (the COMMON block: the IRQ entry and exit, the far call), `sched.s`, `irq.s`, `call.s` (SCALL, KCALL, kcopy), `task.s`, `load.s` (SPAWN and the loader), `mem.s`, `sem.s`, `notes.s`, `time.s`, `file.s`, `ns.s`, `env.s`, `info.s`, `debug.s`, `cons.s` (the bring-up console), `sys.s`, `post.s`, `far.s` |
+| `base/kernel/` | The kernel: `bios.cfg` (the BIOS ROM's pages: page 0 fixed at `$F000`, 4K pages at `$E000`, page 1 the resident one), `reset.s` (the reset stub, the vectors, the boot), `common.s` (the IRQ entry and exit, the far call), `sched.s`, `irq.s`, `call.s` (SCALL, KCALL, kcopy), `task.s`, `load.s` (SPAWN and the loader), `mem.s`, `sem.s`, `notes.s`, `time.s`, `file.s`, `ns.s`, `env.s`, `info.s`, `debug.s`, `cons.s` (the bring-up console), `sys.s`, `post.s`, `far.s` |
 | `base/include/` | `hw.inc` (the board as the software sees it: every register's name) and `layout.inc` (where every piece of the kernel's state is) |
 | `base/spec/` | `api.def` (the system calls: the jump table, `hydra.inc` and the [reference](../09-programming/calls-reference.md) are made from it) and `errors.def` (the error codes and their texts) |
 | `base/modules/` | The base's modules, a folder each (`ser`, `kdev`, `wozmon`); `rom.txt`, the paged ROM's list and its init; `module.cfg` ... `module8.cfg`, a module's link (one bank to eight) |

@@ -150,7 +150,7 @@
 (check (sys-unmount NIL "/hy-s") NIL)
 (check (len (sys-nsinfo 255 0)) 140)
 (check (> (sys-time) 0) T)
-(check (len (sys-rtc 0)) 8)
+(check (error-code (sys-rtc 0)) :busy)   ; (Its bus is kdev's)
 (check-error (sys-open) "'sys-open' takes at least 1 argument, not 0")
 (check-error (sys-open "a" 1 2) "'sys-open' takes at most 2 arguments, not 3")
 (check-error (sys-getpid 1) "'sys-getpid' takes 0 arguments, not 1")

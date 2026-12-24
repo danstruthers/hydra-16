@@ -7,26 +7,6 @@
 ; global's address in the RAM.  A code address (a16) is a logical bank's 3 bits and 13.
 
 
-; vt = the second value from the top, vu = the top (two_vals', inline)
-.macro TWO_VT
-            sec
-            lda         vsp
-            sbc         #VAL_SIZE
-            sta         vu
-            tax
-            lda         vsp + 1
-            sbc         #0
-            sta         vu + 1
-            sta         vt + 1
-            txa
-            sec
-            sbc         #VAL_SIZE
-            sta         vt
-            bcs         :+
-            dec         vt + 1
-:
-.endmacro
-
 ; ip on past n bytes, then the next op (nx3's, inline)
 .macro NEXT_N n
             clc
@@ -36,8 +16,106 @@
             bcc         :+
             inc         ip + 1
 :
-            jmp         next
+            lda         (ip)
+            asl         a
+            tax
+            jmp         (op_tab,x)
 .endmacro
+
+; p (a zero page pointer) = the slot of the v16 at ip + n (its low byte): a global's place, or a frame's slot (its own,
+; followed if it holds a reference).  Keeps nothing
+.macro SLOT p, n
+.local frame, have
+            ldy         #(n) + 1
+            lda         (ip),y
+            beq         frame
+            sta         p + 1
+            dey
+            lda         (ip),y
+            sta         p
+            bra         have
+frame:
+            dey
+            lda         (ip),y
+            tax
+            clc
+            lda         frp
+            adc         mul5_lo,x
+            sta         p
+            lda         frp + 1
+            adc         mul5_hi,x
+            sta         p + 1
+            lda         (p)
+            cmp         #VT_REF
+            bne         have
+            ldy         #1
+            lda         (p),y
+            tax
+            iny
+            lda         (p),y
+            sta         p + 1
+            stx         p
+have:
+.endmacro
+
+; p = the value in the code at ip + n (a constant's, 5 bytes as a slot's)
+.macro CONST_AT p, n
+            clc
+            lda         ip
+            adc         #n
+            sta         p
+            lda         ip + 1
+            adc         #0
+            sta         p + 1
+.endmacro
+
+; The value at (from) copied to (to)
+.macro COPY5 to, from
+.repeat 4, I
+            ldy         #4 - I
+            lda         (from),y
+            sta         (to),y
+.endrep
+            lda         (from)
+            sta         (to)
+.endmacro
+
+; vsp on past a value (vsp_up, inline)
+.macro VSP_UP
+            clc
+            lda         vsp
+            adc         #VAL_SIZE
+            sta         vsp
+            bcc         :+
+            inc         vsp + 1
+:
+.endmacro
+
+; ip = the a16 at ip + n (its low byte), Ctrl-C or an event looked for there, then the next op: within the code's bank
+; here, else ip_a16's
+.macro JUMP_AT n
+.local far, there
+            ldy         #(n) + 1
+            lda         (ip),y
+            eor         ipl5
+            cmp         #$20
+            bcs         far
+            ora         #WIN
+            tax
+            dey
+            lda         (ip),y
+            sta         ip
+            stx         ip + 1
+            bit         look
+            bmi         there
+            jmp         next
+far:
+            ldy         #n
+            jmp         jump_y
+there:
+            jmp         ev_here
+.endmacro
+
 
 .bss
 fr_sign:    .res        1                                   ; (FOR's: the step's sign, the variable's slot)
@@ -51,8 +129,7 @@ ar_lo:      .res        2
 ar_cnt:     .res        2
 ar_val:     .res        2
 ar_k:       .res        1                                   ; (AGETF's, APUTF's field)
-rf_val:     .res        5                                   ; (RETF's: the result; RET's: the return)
-rf_ret:     .res        2
+rf_ret:     .res        2                                   ; (RET's: the return)
 sw_v:       .res        2 * VAL_SIZE                        ; (SWAP's: the two values)
 sw_dir:     .res        1
 id_d:       .res        4                                   ; (idiv32's: the divisor's magnitude, the dividend's sign,
@@ -152,6 +229,16 @@ OP_LOOK                                                     ; SLEEP's end: an ev
 OP_EVON                                                     ; k, a16: ON's event k's handler ($FFFF: none)
 OP_EVST                                                     ; k, s: event k OFF, STOP, ON
 OP_SIGNAL                                                   ; n: SIGNAL's name, and its data if n is 2
+; The compiler's joined ops (comp.inc's emit_op): an operator b (BIN_*) with its right value, or both, in the op: a
+; slot (V), or a constant (I: a value's 5 bytes, in the code)
+OP_BSV                                                      ; b v16: the stack's top b v
+OP_BSI                                                      ; b c5
+OP_BVV                                                      ; b v16 w16: v b w
+OP_BVI                                                      ; b v16 c5
+OP_MVV                                                      ; v16 w16: v's value into w
+OP_MVI                                                      ; c5 w16: the constant into w
+OP_FORN1                                                    ; FORN's, for a step of 1
+OP_AGETV                                                    ; a16 v16 n: AGET of the array a, v its one index (n = 1)
 OP_COUNT
 .endenum
 
@@ -171,6 +258,9 @@ run_code:
 ip_set:
             sta         ip
             txa
+            and         #$E0
+            sta         ipl5
+            txa
             lsr         a
             lsr         a
             lsr         a
@@ -187,18 +277,26 @@ ip_set:
             sta         RAM_BANK
             rts
 
+; ip_set while the code's bank is selected: within it, ip alone
+ip_go:
+            tay
+            txa
+            eor         ipl5
+            cmp         #$20
+            bcs         :+
+            ora         #WIN
+            sta         ip + 1
+            sty         ip
+            rts
+:
+            tya
+            bra         ip_set
+
 ; .A/.X = ip's code address (as ip_set takes it)
 ip_get:
-            lda         ipl
-            asl         a
-            asl         a
-            asl         a
-            asl         a
-            asl         a
-            sta         t0
             lda         ip + 1
             and         #$1F
-            ora         t0
+            ora         ipl5
             tax
             lda         ip
             rts
@@ -211,14 +309,23 @@ nx1:
             bne         next
             inc         ip + 1
             bra         next
-nx2:
-            lda         #2
-            bra         nxa
 nx3:
             lda         #3
+            bra         nxa
+nx2:
+            lda         #2
 nxa:
             clc
             adc         ip
+            sta         ip
+            bcc         next
+            inc         ip + 1
+            bra         next
+; Past the op's oplen bytes (an operator's: its form says)
+next_l:
+            clc
+            lda         ip
+            adc         oplen
             sta         ip
             bcc         next
             inc         ip + 1
@@ -240,6 +347,7 @@ op_tab:
             .word       op_not, op_and, op_or, op_xor, op_eqv, op_imp
             .word       op_cat, op_fixlen, op_fn, op_st, op_swap, op_onerr, op_resume, op_pushf
             .word       op_look, op_evon, op_evst, op_signal
+            .word       op_bsv, op_bsi, op_bvv, op_bvi, op_mvv, op_mvi, op_forn1, op_agetv
 .assert     * - op_tab = OP_COUNT * 2, error, "op_tab and the ops' enum differ"
 
 ; ---- The end, STOP, the banks
@@ -286,6 +394,10 @@ op_bnk:
             stz         ip
             lda         #WIN
             sta         ip + 1
+            clc
+            lda         ipl5
+            adc         #$20
+            sta         ipl5
             jmp         next
 
 ; ---- Jumps
@@ -307,25 +419,7 @@ ip_a16:
             tax
             dey
             lda         (ip),y
-            sta         t0
-            txa
-            lsr         a                                   ; (Its bank: the top 3 bits)
-            lsr         a
-            lsr         a
-            lsr         a
-            lsr         a
-            cmp         ipl
-            bne         @far
-            lda         t0
-            sta         ip
-            txa
-            and         #$1F
-            ora         #WIN
-            sta         ip + 1
-            rts
-@far:
-            lda         t0
-            jmp         ip_set
+            jmp         ip_go
 
 op_jmp:
 op_jmpb:
@@ -355,14 +449,16 @@ pop_zero:
             cmp         #VT_FIX                             ; (A VT_FIX: its digits; not an integer: the numbers')
             bcc         @slow
 :
-            ldy         #4
+            ldy         #1
             lda         (vt),y
-            dey
+            bne         @rts
+            iny
             ora         (vt),y
-            dey
+            iny
             ora         (vt),y
-            dey
+            iny
             ora         (vt),y
+@rts:
             rts
 @slow:
             FARN        4, num_is_zero
@@ -546,14 +642,12 @@ push_vu:
 op_pushi8:
             ldy         #1
             lda         (ip),y
-            ldy         #1
             sta         (vsp),y
-            ldx         #0                                  ; (Its sign, in the rest)
-            cmp         #$80
+            asl         a                                   ; (Its sign, in the rest)
+            lda         #0
             bcc         :+
-            dex
+            dec         a
 :
-            txa
             iny
             sta         (vsp),y
             iny
@@ -562,22 +656,19 @@ op_pushi8:
             sta         (vsp),y
             lda         #VT_INT
             sta         (vsp)
-            jsr         vsp_up
-            jmp         nx2
+            VSP_UP
+            NEXT_N      2
 
 op_pushi32:
-            ldy         #4
-:
+.repeat 4, I
+            ldy         #4 - I
             lda         (ip),y
             sta         (vsp),y
-            dey
-            bne         :-
+.endrep
             lda         #VT_INT
             sta         (vsp)
-            jsr         vsp_up
-            lda         #5
-            jsr         ip_plus
-            jmp         next
+            VSP_UP
+            NEXT_N      5
 
 op_pushf:
             ldy         #5
@@ -653,111 +744,53 @@ op_pushsh:
 
 ; ---- Slots
 
-; vt = the slot of the v16 at ip + 1 (a frame's slot followed to its own, if it's a reference)
-slot_vt:
-            ldy         #2
-            lda         (ip),y
-            bne         slot_abs
-            dey
-            lda         (ip),y
-slot_x:
-            tax
-            clc
-            lda         frp
-            adc         mul5_lo,x
-            sta         vt
-            lda         frp + 1
-            adc         mul5_hi,x
-            sta         vt + 1
-            lda         (vt)
-            cmp         #VT_REF
-            bne         :+
-            ldy         #1
-            lda         (vt),y
-            tax
-            iny
-            lda         (vt),y
-            sta         vt + 1
-            stx         vt
-:
-            rts
-slot_abs:
-            sta         vt + 1
-            dey
-            lda         (ip),y
-            sta         vt
-            rts
-
 op_ldv:
-            ldy         #2                                  ; (A global: its place; a frame's slot: slot_x's)
-            lda         (ip),y
-            beq         @frame
-            sta         vt + 1
-            dey
-            lda         (ip),y
-            sta         vt
-@have:
-.repeat 5, I
-            ldy         #4 - I
-            lda         (vt),y
-            sta         (vsp),y
-.endrep
-            clc
-            lda         vsp
-            adc         #VAL_SIZE
-            sta         vsp
-            bcc         :+
-            inc         vsp + 1
-:
+            SLOT        vt, 1
+            COPY5       vsp, vt
+            VSP_UP
             NEXT_N      3
-@frame:
-            dey
-            lda         (ip),y
-            jsr         slot_x
-            bra         @have
 
 op_stv:
-            ldy         #2
-            lda         (ip),y
-            beq         @frame
-            sta         vt + 1
-            dey
-            lda         (ip),y
-            sta         vt
-@have:
-            sec                                             ; (vu: the value, taken off)
+            SLOT        vt, 1
+            sec                                             ; (The value, taken off)
             lda         vsp
             sbc         #VAL_SIZE
             sta         vsp
-            sta         vu
-            lda         vsp + 1
-            sbc         #0
-            sta         vsp + 1
-            sta         vu + 1
-.repeat 5, I
-            ldy         #4 - I
-            lda         (vu),y
-            sta         (vt),y
-.endrep
+            bcs         :+
+            dec         vsp + 1
+:
+            COPY5       vt, vsp
             NEXT_N      3
-@frame:
-            dey
-            lda         (ip),y
-            jsr         slot_x
-            bra         @have
+
+; A slot's value, or a constant, into a slot
+op_mvv:
+            SLOT        vu, 1
+            SLOT        vt, 3
+            COPY5       vt, vu
+            NEXT_N      5
+op_mvi:
+            CONST_AT    vu, 1
+            SLOT        vt, 6
+            COPY5       vt, vu
+            NEXT_N      8
 
 op_refv:
-            jsr         slot_vt
-            lda         #VT_REF
-            sta         (vsp)
+            SLOT        vt, 1
+            jsr         push_ref
+            NEXT_N      3
+
+; A reference to the slot vt pushed
+push_ref:
             ldy         #1
             lda         vt
             sta         (vsp),y
             iny
             lda         vt + 1
             sta         (vsp),y
-            jsr         vsp_up
-            jmp         nx3
+            lda         #VT_REF
+            sta         (vsp)
+            VSP_UP
+            rts
 
 op_dup:
             jsr         top_vt
@@ -819,29 +852,152 @@ num_slow:
             FARN        4, num_op
             jmp         nx1
 
-; ADD, SUB of two values not both integers: VT_FIX's here (fx_addsub), else the numbers'
-add_fix:
-            lda         #0
-            bra         :+
-sub_fix:
-            lda         #1
-:
-            jsr         fx_addsub
-            bcs         num_slow
-; The result (fx_r, fx_pr) a VT_FIX in vt's place, the top dropped
-fx_done:
-            jsr         fx_store
-            lda         vu
+; The operators of two values.  Each comes in five forms: its own op (both on the stack), and the joined ones (BSV,
+; BSI: the right one a slot's or a constant; BVV, BVI: the left one a slot's too).  Each form gives vt and vu, the
+; values' places (vt's on the stack or a slot, vu's anywhere), vsp with those on the stack taken off (they're still
+; there), and oplen, the op's bytes.  Then the operator's own code (b_*), one for all of them; its result goes to
+; res_int, res_fix, or is_true and is_false, which go on to the next op (or do it: an STV, a JF or JT)
+bin_tab:
+BIN_ADD         = * - bin_tab
+            .word       b_add
+BIN_SUB         = * - bin_tab
+            .word       b_sub
+BIN_MUL         = * - bin_tab
+            .word       b_mul
+BIN_IDIV        = * - bin_tab
+            .word       b_idiv
+BIN_MOD         = * - bin_tab
+            .word       b_mod
+BIN_AND         = * - bin_tab
+            .word       b_and
+BIN_OR          = * - bin_tab
+            .word       b_or
+BIN_XOR         = * - bin_tab
+            .word       b_xor
+BIN_EQ          = * - bin_tab
+            .word       b_eq
+BIN_NE          = * - bin_tab
+            .word       b_ne
+BIN_LT          = * - bin_tab
+            .word       b_lt
+BIN_GT          = * - bin_tab
+            .word       b_gt
+BIN_LE          = * - bin_tab
+            .word       b_le
+BIN_GE          = * - bin_tab
+            .word       b_ge
+
+op_bvv:
+            SLOT        vt, 2
+            SLOT        vu, 4
+            lda         #6
+            jmp         bin_go
+op_bvi:
+            SLOT        vt, 2
+            CONST_AT    vu, 4
+            lda         #9
+            bra         bin_go
+op_bsv:
+            SLOT        vu, 2
+            ldx         #4
+            bra         bin_top
+op_bsi:
+            CONST_AT    vu, 2
+            ldx         #7
+bin_top:
+            sec
+            lda         vsp
+            sbc         #VAL_SIZE
             sta         vsp
-            lda         vu + 1
-            sta         vsp + 1
-            jmp         nx1
+            sta         vt
+            bcs         :+
+            dec         vsp + 1
+:
+            lda         vsp + 1
+            sta         vt + 1
+            txa
+bin_go:
+            sta         oplen
+            ldy         #1
+            lda         (ip),y
+            tax
+            jmp         (bin_tab,x)
+
+; Both on the stack
+ss_vals:
+            lda         #1
+            sta         oplen
+            sec
+            lda         vsp
+            sbc         #VAL_SIZE
+            sta         vu
+            lda         vsp + 1
+            sbc         #0
+            sta         vu + 1
+            tax
+            sec
+            lda         vu
+            sbc         #VAL_SIZE
+            sta         vt
+            sta         vsp
+            bcs         :+
+            dex
+:
+            stx         vt + 1
+            stx         vsp + 1
+            rts
 
 op_add:
-            TWO_VT
+            jsr         ss_vals
+            bra         b_add
+op_sub:
+            jsr         ss_vals
+            jmp         b_sub
+op_mul:
+            jsr         ss_vals
+            jmp         b_mul
+op_idiv:
+            jsr         ss_vals
+            jmp         b_idiv
+op_mod:
+            jsr         ss_vals
+            jmp         b_mod
+op_and:
+            jsr         ss_vals
+            jmp         b_and
+op_or:
+            jsr         ss_vals
+            jmp         b_or
+op_xor:
+            jsr         ss_vals
+            jmp         b_xor
+op_eq:
+            jsr         ss_vals
+            jmp         b_eq
+op_ne:
+            jsr         ss_vals
+            jmp         b_ne
+op_lt:
+            jsr         ss_vals
+            jmp         b_lt
+op_gt:
+            jsr         ss_vals
+            jmp         b_gt
+op_le:
+            jsr         ss_vals
+            jmp         b_le
+op_ge:
+            jsr         ss_vals
+            jmp         b_ge
+
+op_div:
+op_pow:
+            jmp         num_slow
+
+b_add:
             lda         (vt)
             ora         (vu)
-            bne         add_fix
+            bne         @fix
             clc
             ldy         #1
             lda         (vt),y
@@ -858,10 +1014,65 @@ op_add:
             iny
             lda         (vt),y
             adc         (vu),y
-            bvs         num_slow
             sta         t0 + 3
-int_t0:
-            ldy         #4                                  ; (vt = t0, the top dropped)
+            bvc         res_int
+@lib:
+            lda         #OP_ADD
+            jmp         b_lib
+@fix:
+            lda         #0
+            jsr         fx_addsub
+            bcs         @lib
+            ; (fall through)
+
+; ---- An operator's result, and on
+
+; fx_r (of fx_pr places): a VT_FIX
+res_fix:
+            ldx         #3
+:
+            lda         fx_r,x
+            sta         t0,x
+            dex
+            bpl         :-
+            lda         fx_pr
+            ora         #VT_FIX
+            bra         res_tag
+
+; t0, an integer.  An STV after the op is done here: the value straight into its slot
+res_int:
+            lda         #VT_INT
+res_tag:
+            sta         res_t
+            clc
+            lda         ip
+            adc         oplen
+            sta         ip
+            bcc         :+
+            inc         ip + 1
+:
+            lda         (ip)
+            cmp         #OP_STV
+            beq         @store
+            ldy         #4
+            lda         t0 + 3
+            sta         (vsp),y
+            dey
+            lda         t0 + 2
+            sta         (vsp),y
+            dey
+            lda         t0 + 1
+            sta         (vsp),y
+            dey
+            lda         t0
+            sta         (vsp),y
+            lda         res_t
+            sta         (vsp)
+            VSP_UP
+            jmp         next
+@store:
+            SLOT        vt, 1
+            ldy         #4
             lda         t0 + 3
             sta         (vt),y
             dey
@@ -873,19 +1084,169 @@ int_t0:
             dey
             lda         t0
             sta         (vt),y
-            lda         vu
-            sta         vsp
-            lda         vu + 1
-            sta         vsp + 1
-            jmp         nx1
+            lda         res_t
+            sta         (vt)
+            NEXT_N      3
 
-op_sub:
-            TWO_VT
+; A comparison's: true (-1) or false (0).  A JF or a JT after the op is done here, no value pushed
+is_true:
+            clc
+            lda         ip
+            adc         oplen
+            sta         ip
+            bcc         :+
+            inc         ip + 1
+:
+            lda         (ip)
+            cmp         #OP_JF
+            beq         res_past
+            cmp         #OP_JT
+            beq         res_jump
+            lda         #$FF
+            bra         res_bool
+is_false:
+            clc
+            lda         ip
+            adc         oplen
+            sta         ip
+            bcc         :+
+            inc         ip + 1
+:
+            lda         (ip)
+            cmp         #OP_JF
+            beq         res_jump
+            cmp         #OP_JT
+            beq         res_past
+            lda         #0
+res_bool:
+            ldy         #4
+            sta         (vsp),y
+            dey
+            sta         (vsp),y
+            dey
+            sta         (vsp),y
+            dey
+            sta         (vsp),y
+            lda         #VT_INT
+            sta         (vsp)
+            VSP_UP
+            jmp         next
+res_past:
+            NEXT_N      3
+res_jump:
+            jmp         jump
+
+; ---- The operators' slow ways: the values put on the stack, as the op's own form has them
+
+; The value at (vt), then (vu), on the stack (either may be there already, in its place); vt, vu their places
+bin_push:
+            lda         vt
+            cmp         vsp
+            bne         @vt
+            lda         vt + 1
+            cmp         vsp + 1
+            beq         :+
+@vt:
+            COPY5       vsp, vt
+:
+            VSP_UP
+            lda         vu
+            cmp         vsp
+            bne         @vu
+            lda         vu + 1
+            cmp         vsp + 1
+            beq         :+
+@vu:
+            COPY5       vsp, vu
+:
+            VSP_UP
+            jmp         two_vals
+
+; The numbers' way for the operator .A (its op): the library's result the stack's top
+b_lib:
+            sta         res_t
+            jsr         bin_push
+            lda         res_t
+            FARN        4, num_op
+            jmp         next_l
+
+; The order of the two values, not both integers (t4: $FF, 0, 1), then the comparison's test (.X, BIN_* - BIN_EQ)
+b_order:
+            stx         res_t
+            jsr         fx_cmp                              ; (VT_FIX's here)
+            bcc         b_test
+            jsr         bin_push
+            FARN        4, num_cmp2
+            sec                                             ; (The two taken off)
+            lda         vsp
+            sbc         #2 * VAL_SIZE
+            sta         vsp
+            bcs         b_test
+            dec         vsp + 1
+b_test:
+            ldx         res_t
+            jmp         (test_tab,x)
+test_tab:
+            .word       t_eq, t_ne, t_lt, t_gt, t_le, t_ge
+t_eq:
+            lda         t4
+            bne         t_no
+t_yes:
+            jmp         is_true
+t_ne:
+            lda         t4
+            bne         t_yes
+t_no:
+            jmp         is_false
+t_lt:
+            lda         t4
+            bmi         t_yes
+            bra         t_no
+t_ge:
+            lda         t4
+            bpl         t_yes
+            bra         t_no
+t_gt:
+            lda         t4
+            cmp         #1
+            beq         t_yes
+            bra         t_no
+t_le:
+            lda         t4
+            cmp         #1
+            bne         t_yes
+            bra         t_no
+
+; The strings' comparisons (heap.inc: t4 the order), then as the numbers'
+.macro STR_CMP n
+            ldx         #n
+            bra         str_cmp
+.endmacro
+op_seq:
+            STR_CMP     0
+op_sne:
+            STR_CMP     2
+op_slt:
+            STR_CMP     4
+op_sgt:
+            STR_CMP     6
+op_sle:
+            STR_CMP     8
+op_sge:
+            ldx         #10
+str_cmp:
+            stx         res_t
+            jsr         two_vals
+            FARN        5, str_order
+            jsr         ss_vals                             ; (The two taken off)
+            bra         b_test
+
+; ---- The operators
+
+b_sub:
             lda         (vt)
             ora         (vu)
-            beq         :+
-            jmp         sub_fix
-:
+            bne         @fix
             sec
             ldy         #1
             lda         (vt),y
@@ -902,89 +1263,239 @@ op_sub:
             iny
             lda         (vt),y
             sbc         (vu),y
-            bvc         :+
-            jmp         num_slow
-:
             sta         t0 + 3
-            bra         int_t0
+            bvs         @lib
+            jmp         res_int
+@lib:
+            lda         #OP_SUB
+            jmp         b_lib
+@fix:
+            lda         #1
+            jsr         fx_addsub
+            bcs         @lib
+            jmp         res_fix
 
-; MUL: two integers each of 16 bits (signed), their product here; else the numbers'
-op_mul:
-            jsr         two_vals
-            bcs         @fix
-            jsr         small2
-            bcc         @lb900
-            jmp         num_slow
-@lb900:
-            FARN        4, mul16
-            jmp         nx1
+; MUL: two integers each of 16 bits past their signs, their product within 31, here; else the numbers'
+b_mul:
+            lda         (vt)
+            ora         (vu)
+            bne         @fix
+            ldy         #3
+            lda         (vt),y
+            ora         (vu),y
+            iny
+            ora         (vt),y
+            ora         (vu),y
+            bne         @signed
+            ldy         #1
+            lda         (vt),y
+            sta         t4
+            lda         (vu),y
+            sta         t4 + 2
+            iny
+            lda         (vt),y
+            sta         t4 + 1
+            lda         (vu),y
+            sta         t4 + 3
+            jsr         umul16
+            lda         t0 + 3
+            bmi         @lib
+            jmp         res_int
+@lib:
+            lda         #OP_MUL
+            jmp         b_lib
 @fix:
             jsr         fx_mul
-            bcs         :+
-            jmp         fx_done
-:
-            jmp         num_slow
-
-; Are vt's and vu's integers both of 16 bits, signed?  C = 0 yes
-small2:
-            ldx         vt
-            ldy         vt + 1
-            jsr         small1
-            bcs         :+
-            ldx         vu
-            ldy         vu + 1
-            jmp         small1
-:
-            rts
-small1:
-            stx         t4
-            sty         t4 + 1
-            ldy         #2
-            lda         (t4),y
-            asl         a                                   ; (Bit 15 into C)
-            ldy         #3
-            lda         (t4),y
-            adc         #0                                  ; (0 + C: 0 or 1; $FF + C: $FF or 0)
-            bne         @no
-            iny
-            lda         (t4),y
-            dey
-            cmp         (t4),y
-            bne         @no
-            clc
-            rts
-@no:
+            bcs         @lib
+            jmp         res_fix
+@signed:
+            ldy         #4                                  ; (Their magnitudes, and the product's sign)
+            lda         (vt),y
+            eor         (vu),y
+            sta         id_sq
+            jsr         mag16
+            bne         @lib
+            lda         t0
+            sta         t4
+            lda         t0 + 1
+            sta         t4 + 1
+            MOVW        id_d, vt
+            MOVW        vt, vu
+            ldy         #4
+            jsr         mag16
+            php
+            MOVW        vt, id_d
+            plp
+            bne         @lib
+            lda         t0
+            sta         t4 + 2
+            lda         t0 + 1
+            sta         t4 + 3
+            jsr         umul16
+            lda         t0 + 3
+            bmi         @lib
+            lda         id_sq
+            bpl         @pos
             sec
+            ldx         #0
+            ldy         #4
+:
+            lda         #0
+            sbc         t0,x
+            sta         t0,x
+            inx
+            dey
+            bne         :-
+@pos:
+            jmp         res_int
+
+; t0/t0+1 = the magnitude of the integer at (vt) (.Y = 4): Z = 1; Z = 0 if it's past 16 bits
+mag16:
+            lda         (vt),y
+            bmi         @neg
+            dey
+            ora         (vt),y
+            pha
+            dey
+            lda         (vt),y
+            sta         t0 + 1
+            dey
+            lda         (vt),y
+            sta         t0
+            pla
+            rts
+@neg:
+            sec
+            ldy         #1
+            lda         #0
+            sbc         (vt),y
+            sta         t0
+            iny
+            lda         #0
+            sbc         (vt),y
+            sta         t0 + 1
+            iny
+            lda         #0
+            sbc         (vt),y
+            sta         t0 + 2
+            iny
+            lda         #0
+            sbc         (vt),y
+            ora         t0 + 2
             rts
 
-op_div:
-op_pow:
-            jmp         num_slow
+; t0 (32 bits) = t4/t4+1 * t4+2/t4+3, unsigned
+umul16:
+            lda         t4
+            ldx         t4 + 2
+            jsr         umul8
+            stx         t0
+            sta         t0 + 1
+            lda         t4 + 1
+            ora         t4 + 3
+            bne         :+
+            stz         t0 + 2
+            stz         t0 + 3
+            rts
+:
+            lda         t4 + 1
+            ldx         t4 + 3
+            jsr         umul8
+            stx         t0 + 2
+            sta         t0 + 3
+            lda         t4 + 1
+            beq         :+
+            ldx         t4 + 2
+            jsr         umul8
+            jsr         @add
+:
+            lda         t4 + 3
+            beq         @rts
+            ldx         t4
+            jsr         umul8
+@add:
+            tay
+            txa
+            clc
+            adc         t0 + 1
+            sta         t0 + 1
+            tya
+            adc         t0 + 2
+            sta         t0 + 2
+            bcc         @rts
+            inc         t0 + 3
+@rts:
+            rts
+
+; .A/.X (high, low) = .A * .X, unsigned: the quarter of (a + b)^2 less the quarter of (a - b)^2
+umul8:
+            sta         ma
+            stx         mb
+            sec
+            sbc         mb
+            bcs         :+
+            eor         #$FF
+            inc         a
+:
+            tay                                             ; (|a - b|)
+            lda         ma
+            clc
+            adc         mb
+            tax
+            bcs         @big
+            sec
+            lda         sq_lo,x
+            sbc         sq_lo,y
+            sta         ma
+            lda         sq_hi,x
+            sbc         sq_hi,y
+            ldx         ma
+            rts
+@big:
+            lda         sq_lo + 256,x                       ; (C = 1)
+            sbc         sq_lo,y
+            sta         ma
+            lda         sq_hi + 256,x
+            sbc         sq_hi,y
+            ldx         ma
+            rts
+sq_lo:
+.repeat 511, I
+            .byte       <((I * I) / 4)
+.endrep
+sq_hi:
+.repeat 511, I
+            .byte       >((I * I) / 4)
+.endrep
 
 ; \ and MOD of two integers here (32 bits: the quotient toward 0, the remainder the dividend's sign); 0 for a
 ; divisor, or -2^31 \ -1 (2^31: past 32 bits), the numbers' way
-op_idiv:
-            jsr         two_vals
-            bcs         @slow
+b_idiv:
+            lda         (vt)
+            ora         (vu)
+            bne         @lib
             jsr         idiv32
-            bcs         @slow
-            jmp         int_t0
-@slow:
-            jmp         num_slow
-op_mod:
-            jsr         two_vals
-            bcs         @slow
+            bcs         @lib
+            jmp         res_int
+@lib:
+            lda         #OP_IDIV
+            jmp         b_lib
+b_mod:
+            lda         (vt)
+            ora         (vu)
+            bne         @lib
             jsr         idiv32
-            bcs         @slow
+            bcs         @lib
             ldx         #3
 :
             lda         t4,x
             sta         t0,x
             dex
             bpl         :-
-            jmp         int_t0
-@slow:
-            jmp         num_slow
+            jmp         res_int
+@lib:
+            lda         #OP_MOD
+            jmp         b_lib
 
 ; t0 = (vt) \ (vu), t4 = (vt) MOD (vu), two integers of 32 bits: C = 0; C = 1 if not here (a divisor of 0, a
 ; quotient of 2^31)
@@ -1055,6 +1566,18 @@ idiv32:
             ora         id_d + 2                            ;   remainder in .A)
             ora         id_d + 3
             bne         @wide
+            lda         id_d                                ; (2: a shift)
+            cmp         #2
+            bne         :+
+            stz         t4
+            lsr         t0 + 3
+            ror         t0 + 2
+            ror         t0 + 1
+            ror         t0
+            rol         t4
+            lda         t4
+            jmp         @rest
+:
             lda         #0
             ldx         #3
 @byte:
@@ -1079,11 +1602,12 @@ idiv32:
 @nextb:
             dex
             bpl         @byte
+@rest:
             sta         t4
             stz         t4 + 1
             stz         t4 + 2
             stz         t4 + 3
-            bra         @signs
+            jmp         @signs
 @wide:
             stz         t4                                  ; (Wider: a bit at a time, 32 of them)
             stz         t4 + 1
@@ -1197,138 +1721,87 @@ op_neg:
 @slow:
             jmp         num_slow
 
-; Comparisons: two integers here (their order: t4 = $FF, 0, 1); else the numbers' CMP
-cmp_ints:
-            TWO_VT
+; Comparisons: two integers here; else fx_cmp's or the numbers' order (b_order), n its test
+.macro CMP_LT p, q, n, below, not_below
+.local slow
             lda         (vt)
             ora         (vu)
-            bne         @slow
-            sec                                             ; (vt - vu, signed)
+            bne         slow
+            ldy         #1                                  ; (p - q, signed)
+            lda         (p),y
+            cmp         (q),y
+            iny
+            lda         (p),y
+            sbc         (q),y
+            iny
+            lda         (p),y
+            sbc         (q),y
+            iny
+            lda         (p),y
+            sbc         (q),y
+            bvc         :+
+            eor         #$80
+:
+            bpl         :+
+            jmp         below
+:
+            jmp         not_below
+slow:
+            ldx         #n
+            jmp         b_order
+.endmacro
+
+b_eq:
+            lda         (vt)
+            ora         (vu)
+            bne         b_eq_slow
+            jsr         same4
+            bne         :+
+            jmp         is_true
+:
+            jmp         is_false
+b_eq_slow:
+            ldx         #0
+            jmp         b_order
+b_ne:
+            lda         (vt)
+            ora         (vu)
+            bne         b_ne_slow
+            jsr         same4
+            beq         :+
+            jmp         is_true
+:
+            jmp         is_false
+b_ne_slow:
+            ldx         #2
+            jmp         b_order
+; Z = 1 if the integers at (vt) and (vu) are the same
+same4:
             ldy         #1
             lda         (vt),y
-            sbc         (vu),y
-            sta         t0
+            cmp         (vu),y
+            bne         :+
             iny
             lda         (vt),y
-            sbc         (vu),y
-            ora         t0
-            sta         t0
+            cmp         (vu),y
+            bne         :+
             iny
             lda         (vt),y
-            sbc         (vu),y
-            ora         t0
-            sta         t0
+            cmp         (vu),y
+            bne         :+
             iny
             lda         (vt),y
-            sbc         (vu),y
-            bvc         :+
-            eor         #$80                                ; (Past 32 bits: its sign the other way, and not 0)
-            ora         #1
-:
-            bmi         @below
-            ora         t0
-            beq         @equal
-            lda         #1
-            bra         @have
-@below:
-            lda         #$FF
-            bra         @have
-@equal:
-            lda         #0
-@have:
-            sta         t4
-            rts
-@slow:
-            jsr         fx_cmp                              ; (VT_FIX's here)
-            bcc         :+
-            FARN        4, num_cmp2                         ; (t4: the order)
+            cmp         (vu),y
 :
             rts
-
-; The comparison's truth (C = 1 true) put in the second value's place (-1 or 0), the top dropped
-cmp_put:
-            lda         #0
-            sbc         #0                                  ; (C = 1: 0; C = 0: $FF)
-            eor         #$FF
-            sta         t0
-            sta         t0 + 1
-            sta         t0 + 2
-            sta         t0 + 3
-            TWO_VT                                          ; (vt, vu again: the slow ways' banks may change them)
-            lda         #VT_INT
-            sta         (vt)
-            jmp         int_t0
-
-; Each comparison: the order (t4: $FF, 0, 1), then its test
-op_eq:
-            jsr         cmp_ints
-is_eq:
-            lda         t4
-            beq         is_true
-is_false:
-            clc
-            jmp         cmp_put
-is_true:
-            sec
-            jmp         cmp_put
-op_ne:
-            jsr         cmp_ints
-is_ne:
-            lda         t4
-            bne         is_true
-            bra         is_false
-op_lt:
-            jsr         cmp_ints
-is_lt:
-            lda         t4
-            cmp         #$FF
-            beq         is_true
-            bra         is_false
-op_gt:
-            jsr         cmp_ints
-is_gt:
-            lda         t4
-            cmp         #1
-            beq         is_true
-            bra         is_false
-op_le:
-            jsr         cmp_ints
-is_le:
-            lda         t4
-            cmp         #1
-            bne         is_true
-            bra         is_false
-op_ge:
-            jsr         cmp_ints
-is_ge:
-            lda         t4
-            cmp         #$FF
-            bne         is_true
-            bra         is_false
-
-; The strings' comparisons (str.inc: t4 the order), then as the numbers'
-str_cmp:
-            jsr         two_vals
-            FARN        5, str_order
-            rts
-op_seq:
-            jsr         str_cmp
-            bra         is_eq
-op_sne:
-            jsr         str_cmp
-            bra         is_ne
-op_slt:
-            jsr         str_cmp
-            bra         is_lt
-op_sgt:
-            jsr         str_cmp
-            bra         is_gt
-op_sle:
-            jsr         str_cmp
-            bra         is_le
-op_sge:
-            jsr         str_cmp
-            bra         is_ge
+b_lt:
+            CMP_LT      vt, vu, 4, is_true, is_false
+b_gt:
+            CMP_LT      vu, vt, 6, is_true, is_false
+b_le:
+            CMP_LT      vu, vt, 8, is_false, is_true
+b_ge:
+            CMP_LT      vt, vu, 10, is_false, is_true
 
 ; The bits' operators: integers here, and the rest the numbers'
 op_not:
@@ -1346,51 +1819,54 @@ op_not:
 :
             jmp         num_slow
 
-op_and:
-            jsr         two_vals
-            bcs         :+
-            ldy         #4
-@l:
+b_and:
+            lda         (vt)
+            ora         (vu)
+            bne         @slow
+.repeat 4, I
+            ldy         #I + 1
             lda         (vt),y
             and         (vu),y
-            sta         t0 - 1,y
-            dey
-            bne         @l
-            jmp         int_t0
-:
-            jmp         num_slow
-
-op_or:
-            jsr         two_vals
-            bcs         :+
-            ldy         #4
-@l:
+            sta         t0 + I
+.endrep
+            jmp         res_int
+@slow:
+            lda         #OP_AND
+            jmp         b_lib
+b_or:
+            lda         (vt)
+            ora         (vu)
+            bne         @slow
+.repeat 4, I
+            ldy         #I + 1
             lda         (vt),y
             ora         (vu),y
-            sta         t0 - 1,y
-            dey
-            bne         @l
-            jmp         int_t0
-:
-            jmp         num_slow
-
-op_xor:
-            jsr         two_vals
-            bcs         :+
-            ldy         #4
-@l:
+            sta         t0 + I
+.endrep
+            jmp         res_int
+@slow:
+            lda         #OP_OR
+            jmp         b_lib
+b_xor:
+            lda         (vt)
+            ora         (vu)
+            bne         @slow
+.repeat 4, I
+            ldy         #I + 1
             lda         (vt),y
             eor         (vu),y
-            sta         t0 - 1,y
-            dey
-            bne         @l
-            jmp         int_t0
-:
-            jmp         num_slow
+            sta         t0 + I
+.endrep
+            jmp         res_int
+@slow:
+            lda         #OP_XOR
+            jmp         b_lib
 
 op_eqv:
-            jsr         two_vals
-            bcs         :+
+            jsr         ss_vals
+            lda         (vt)
+            ora         (vu)
+            bne         :+
             ldy         #4
 @l:
             lda         (vt),y
@@ -1399,13 +1875,16 @@ op_eqv:
             sta         t0 - 1,y
             dey
             bne         @l
-            jmp         int_t0
+            jmp         res_int
 :
-            jmp         num_slow
+            lda         #OP_EQV
+            jmp         b_lib
 
 op_imp:
-            jsr         two_vals
-            bcs         :+
+            jsr         ss_vals
+            lda         (vt)
+            ora         (vu)
+            bne         :+
             ldy         #4
 @l:
             lda         (vt),y
@@ -1414,9 +1893,10 @@ op_imp:
             sta         t0 - 1,y
             dey
             bne         @l
-            jmp         int_t0
+            jmp         res_int
 :
-            jmp         num_slow
+            lda         #OP_IMP
+            jmp         b_lib
 
 ; ---- Strings (str.inc, the fifth bank)
 
@@ -1443,26 +1923,10 @@ op_st:
 
 ; ---- FOR and NEXT: FORT v l s a16 (its first test), FORN v l s a16 (v + s, then the test), each slot a v16
 
-; vt = the slot whose v16 is at ip + .Y (its low byte), a frame's followed if it holds a reference
-slot_at:
-            iny
-            lda         (ip),y
-            bne         @abs
-            dey
-            lda         (ip),y
-            jmp         slot_x
-@abs:
-            sta         vt + 1
-            dey
-            lda         (ip),y
-            sta         vt
-            rts
-
 ; C = 1 if the loop is done: v past l, as the step's sign says (above it for a step of 0 or more, below it for one
 ; below 0)
 for_test:
-            ldy         #5                                  ; (The step's sign: an integer's or a VT_FIX's top byte)
-            jsr         slot_at
+            SLOT        vt, 5                               ; (The step's sign: an integer's or a VT_FIX's top byte)
             lda         (vt)
             beq         :+
             cmp         #VT_FIX
@@ -1475,11 +1939,8 @@ for_test:
             FARN        4, num_sign_vt                      ; (.A: $FF, 0, 1)
 :
             sta         fr_sign
-            ldy         #3                                  ; (vu: the limit, vt: the variable)
-            jsr         slot_at
-            MOVW        vu, vt
-            ldy         #1
-            jsr         slot_at
+            SLOT        vu, 3                               ; (vu: the limit, vt: the variable)
+            SLOT        vt, 1
             lda         (vt)
             ora         (vu)
             bne         @slow
@@ -1513,45 +1974,84 @@ op_fort:
             ldy         #7
             jmp         jump_y
 :
-            lda         #9
-            jsr         ip_plus
-            jmp         next
+            NEXT_N      9
+
+; NEXT.  Ctrl-C is looked for before v's step, so CONT runs the op again whole
+op_forn1:
+            SLOT        vt, 1                               ; (v + 1, in place)
+            lda         (vt)
+            beq         :+
+            jmp         forn_any
+:
+            ldy         #1
+            lda         (vt),y
+            inc         a
+            sta         (vt),y
+            bne         forn1_limit
+            jmp         forn1_carry
+forn1_limit:
+            SLOT        vu, 3
+            lda         (vu)
+            bne         forn1_test
+            ldy         #1                                  ; (Done if l - v is below 0)
+            lda         (vu),y
+            cmp         (vt),y
+            iny
+            lda         (vu),y
+            sbc         (vt),y
+            iny
+            lda         (vu),y
+            sbc         (vt),y
+            iny
+            lda         (vu),y
+            sbc         (vt),y
+            bvc         :+
+            eor         #$80
+:
+            bmi         forn1_done
+            JUMP_AT     7
+forn1_done:
+            NEXT_N      9
+forn1_test:
+            jmp         forn_test
+forn1_back:
+            jmp         forn1_limit
+forn1_carry:
+            iny
+            lda         (vt),y
+            inc         a
+            sta         (vt),y
+            bne         forn1_back
+            iny
+            lda         (vt),y
+            inc         a
+            sta         (vt),y
+            bne         forn1_back
+            iny
+            lda         (vt),y
+            inc         a
+            sta         (vt),y
+            cmp         #$80
+            bne         forn1_back
+            dec         a                                   ; (Past 32 bits: as it was, the numbers' way)
+            sta         (vt),y
+            lda         #$FF
+            dey
+            sta         (vt),y
+            dey
+            sta         (vt),y
+            dey
+            sta         (vt),y
+            jmp         forn_any
 
 op_forn:
-            ldy         #2                                  ; v + s, into v (v: vt; s: vu; a global's place, or a
-            lda         (ip),y                              ;   frame's slot by slot_at)
-            beq         @vframe
-            sta         vt + 1
-            dey
-            lda         (ip),y
-            sta         vt
-            bra         @vhave
-@vframe:
-            ldy         #1
-            jsr         slot_at
-@vhave:
-            lda         vt
-            sta         fr_v
-            lda         vt + 1
-            sta         fr_v + 1
-            ldy         #6
-            lda         (ip),y
-            beq         @sframe
-            sta         vu + 1
-            dey
-            lda         (ip),y
-            sta         vu
-            bra         @shave
-@sframe:
-            ldy         #5
-            jsr         slot_at
-            MOVW        vu, vt
-            MOVW        vt, fr_v
-@shave:
+forn_any:
+            SLOT        vt, 1                               ; v + s, into v (v: vt; s: vu)
+            SLOT        vu, 5
             lda         (vt)
             ora         (vu)
             beq         :+
-            jmp         @slow
+            jmp         forn_slow
 :
             clc                                             ; (In place: past 32 bits, its low bytes taken back)
             ldy         #1
@@ -1570,32 +2070,22 @@ op_forn:
             lda         (vt),y
             adc         (vu),y
             bvc         :+
-            jmp         @undo
+            jmp         forn_undo
 :
             sta         (vt),y
             lda         (vu),y                              ; (Integers: the step's sign, l (vu), the test here)
             sta         fr_sign
-            lda         (ip),y
-            beq         @lframe
-            sta         vu + 1
-            dey
-            lda         (ip),y
-            sta         vu
-            bra         @lhave
-@lframe:
-            ldy         #3
-            jsr         slot_at
-            MOVW        vu, vt
-            MOVW        vt, fr_v
-@lhave:
+            SLOT        vu, 3
             lda         (vu)
             beq         :+
-            jmp         @test
+            jmp         forn_test
 :
-            sec                                             ; (Up: done if l - v is below 0; down: if v - l is)
-            ldy         #1
+            ldy         #1                                  ; (Up: done if l - v is below 0; down: if v - l is)
             bit         fr_sign
-            bmi         @down
+            bmi         forn_down
+            lda         (vu),y
+            cmp         (vt),y
+            iny
             lda         (vu),y
             sbc         (vt),y
             iny
@@ -1604,13 +2094,10 @@ op_forn:
             iny
             lda         (vu),y
             sbc         (vt),y
-            iny
-            lda         (vu),y
-            sbc         (vt),y
-            bra         @sign
-@down:
+            bra         forn_sign
+forn_down:
             lda         (vt),y
-            sbc         (vu),y
+            cmp         (vu),y
             iny
             lda         (vt),y
             sbc         (vu),y
@@ -1620,42 +2107,15 @@ op_forn:
             iny
             lda         (vt),y
             sbc         (vu),y
-@sign:
+forn_sign:
             bvc         :+
             eor         #$80
 :
-            bpl         :+
-            jmp         @done
-:
-            ldy         #8                                  ; (Back to the body: within the code's bank, ip alone)
-            lda         (ip),y
-            tax
-            lsr         a
-            lsr         a
-            lsr         a
-            lsr         a
-            lsr         a
-            cmp         ipl
-            bne         @far
-            dey
-            lda         (ip),y
-            sta         ip
-            txa
-            and         #$1F
-            ora         #WIN
-            sta         ip + 1
-            bit         look                                ; (Ctrl-C, or an event: there)
-            bmi         @look
-            jmp         next
-@far:
-            ldy         #7
-            jsr         ip_a16
-            bit         look
-            bmi         @look
-            jmp         next
-@look:
-            jmp         ev_here
-@undo:
+            bmi         forn_done
+            JUMP_AT     7
+forn_done:
+            NEXT_N      9
+forn_undo:
             sec                                             ; (v's low bytes back: v + s - s)
             ldy         #1
             lda         (vt),y
@@ -1669,12 +2129,13 @@ op_forn:
             lda         (vt),y
             sbc         (vu),y
             sta         (vt),y
-@slow:
+forn_slow:
+            MOVW        fr_v, vt
             lda         #0                                  ; (VT_FIX's: here)
             jsr         fx_addsub
             bcs         @lib
             jsr         fx_store
-            bra         @test
+            bra         forn_test
 @lib:
             jsr         push_vt                             ; (v and s pushed, added, the sum taken back to v)
             MOVW        vt, vu
@@ -1689,11 +2150,11 @@ op_forn:
             sta         (vt),y
             dey
             bpl         :-
-@test:
+forn_test:
             jsr         for_test
             bcs         @done
-@again:
-            jmp         @far
+            ldy         #7
+            jmp         jump_y
 @done:
             NEXT_N      9
 
@@ -1707,10 +2168,14 @@ push_vt:
             bpl         :-
             jmp         vsp_up
 
-; ip = the a16 at ip + .Y (its low byte), then the next op
+; ip = the a16 at ip + .Y (its low byte), then the next op (Ctrl-C, or an event, looked for first)
 jump_y:
             jsr         ip_a16
+            bit         look
+            bmi         :+
             jmp         next
+:
+            jmp         ev_here
 
 ; t4 = the order of the integers at (vt) and (vu): $FF, 0, 1
 cmp_vv:
@@ -2029,27 +2494,15 @@ fx_mul:
             ora         fx_m + 6
             ora         fx_m + 7
             bne         @no
-            stz         fx_r + 2
-            stz         fx_r + 3
-            ldx         #16
-@bit:
-            lsr         fx_m + 1
-            ror         fx_m
-            bcc         :+
-            clc
-            lda         fx_r + 2
-            adc         fx_m + 4
-            sta         fx_r + 2
-            lda         fx_r + 3
-            adc         fx_m + 5
-            sta         fx_r + 3
+            MOVW        t4, fx_m
+            MOVW        t4 + 2, fx_m + 4
+            jsr         umul16
+            ldx         #3
 :
-            ror         fx_r + 3
-            ror         fx_r + 2
-            ror         fx_r + 1
-            ror         fx_r
+            lda         t0,x
+            sta         fx_r,x
             dex
-            bne         @bit
+            bpl         :-
             lda         fx_r + 3                            ; (Past 31 bits: the library's)
             bmi         @no
             lda         fx_s
@@ -2122,7 +2575,11 @@ fx_store:
 ; indices, each from the array's lowest in its dimension (else Subscript out of range); an array not made yet made
 ; now (0 to 10 in each dimension: OPTION BASE's lowest)
 arr_elem:
-            jsr         arr_index
+            ldy         #1
+            lda         (ip),y
+            sta         ar_n
+arr_elem_n:
+            jsr         arr_index_n
             lda         ar_slot                             ; (The array's far address)
             sta         vu
             lda         ar_slot + 1
@@ -2147,6 +2604,8 @@ arr_index:
             ldy         #1
             lda         (ip),y
             sta         ar_n
+arr_index_n:
+            lda         ar_n
             inc         a                                   ; (vt = vsp - 5 (n + 1): the reference)
             tax
             sec
@@ -2343,29 +2802,219 @@ mul_esize:
             sty         t4 + 2
             stz         t4 + 3
 mul16_t4:
-            lda         #0                                  ; (t4 * t4 + 2, the low 16 bits)
-            tax
-            ldy         #16
-@bit:
-            asl         a
-            pha
+            lda         t4                                  ; (t4 * t4 + 2, the low 16 bits)
+            ldx         t4 + 2
+            jsr         umul8
+            stx         t0 + 2
+            sta         t0 + 3
+            lda         t4 + 1
+            beq         :+
+            ldx         t4 + 2
+            jsr         umul8
             txa
-            rol         a
-            tax
-            pla
-            asl         t4
-            rol         t4 + 1
-            bcc         :+
             clc
-            adc         t4 + 2
-            pha
-            txa
-            adc         t4 + 3
-            tax
-            pla
+            adc         t0 + 3
+            sta         t0 + 3
 :
+            lda         t4 + 3
+            beq         :+
+            ldx         t4
+            jsr         umul8
+            txa
+            clc
+            adc         t0 + 3
+            sta         t0 + 3
+:
+            lda         t0 + 2
+            ldx         t0 + 3
+            rts
+
+; The plain element, in one dimension: cursor A at the element of the array of the slot t4 whose index is at (vu), its
+; bank selected: C = 0.  C = 1 (the code's bank selected) if it's not plain: the array not made yet, of records or of
+; more dimensions, an index that isn't an integer in it (arr_elem's way, its error too)
+arr1_no:
+            sec
+            rts
+arr1:
+            lda         (vu)                                ; (An integer, 0 to 65535)
+            bne         arr1_no
+            ldy         #3
+            lda         (vu),y
+            iny
+            ora         (vu),y
+            bne         arr1_no
             dey
-            bne         @bit
+            lda         (t4),y                              ; (Its block)
+            cmp         #NOBANK
+            beq         arr1_no
+            sta         cal
+            tax
+            dey
+            lda         (t4),y
+            cmp         #WIN_END - 1                        ; (Its dimension, all in this bank)
+            bcs         arr1_no
+            sta         ca + 1
+            dey
+            lda         (t4),y
+            sta         ca
+            lda         ltab,x
+            sta         RAM_BANK
+            lda         (ca)                                ; (One dimension, one value each)
+            cmp         #1
+            bne         arr_back
+            cmp         (ca),y
+            bne         arr_back
+            sec                                             ; (t0: the index less the lowest, below the count)
+            lda         (vu),y
+            iny
+            sbc         (ca),y
+            sta         t0
+            lda         (vu),y
+            iny
+            sbc         (ca),y
+            sta         t0 + 1
+            bcc         arr_back
+            iny
+            lda         t0
+            cmp         (ca),y
+            iny
+            lda         t0 + 1
+            sbc         (ca),y
+            bcs         arr_back
+            lda         #6                                  ; (Its header)
+            sta         ma
+; Cursor A on by the header (ma bytes) and element t0 (5 bytes each), its bank selected: C = 0
+arr_at:
+            lda         t0 + 1
+            sta         t0 + 3
+            lda         t0
+            asl         a
+            rol         t0 + 1
+            asl         a
+            rol         t0 + 1
+            adc         t0                                  ; (C = 0: 4 * 13 bits' worth)
+            tay
+            lda         t0 + 1
+            adc         t0 + 3
+            tax
+            tya
+            clc
+            adc         ma
+            bcc         :+
+            inx
+            clc
+:
+            adc         ca
+            sta         ca
+            txa
+            adc         ca + 1
+            cmp         #WIN_END
+            bcs         @wrap
+            sta         ca + 1
+            rts
+@wrap:
+            sbc         #WIN_END - WIN
+            inc         cal
+            cmp         #WIN_END
+            bcs         @wrap
+            sta         ca + 1
+            ldx         cal
+            lda         ltab,x
+            sta         RAM_BANK
+            clc
+            rts
+arr_back:
+            lda         cbank
+            sta         RAM_BANK
+            sec
+            rts
+
+; As arr1, in two dimensions, the indices one after the other from (vu) (the first below 256, the second's count too)
+arr2:
+            lda         (vu)
+            ldy         #3
+            ora         (vu),y
+            iny
+            ora         (vu),y
+            iny
+            ora         (vu),y
+            ldy         #8
+            ora         (vu),y
+            iny
+            ora         (vu),y
+            bne         arr2_no
+            ldy         #3
+            lda         (t4),y
+            cmp         #NOBANK
+            beq         arr2_no
+            sta         cal
+            tax
+            dey
+            lda         (t4),y
+            cmp         #WIN_END - 1
+            bcs         arr2_no
+            sta         ca + 1
+            dey
+            lda         (t4),y
+            sta         ca
+            lda         ltab,x
+            sta         RAM_BANK
+            lda         (ca)
+            cmp         #2
+            bne         arr_back
+            lda         (ca),y
+            cmp         #1
+            bne         arr_back
+            sec                                             ; (t0: the first index less its lowest, below its count)
+            lda         (vu),y
+            iny
+            sbc         (ca),y
+            sta         t0
+            lda         (vu),y
+            iny
+            sbc         (ca),y
+            bne         arr_back                            ; (Past 255, or below the lowest)
+            iny
+            lda         t0
+            cmp         (ca),y
+            iny
+            lda         #0
+            sbc         (ca),y
+            bcs         arr_back
+            iny                                             ; (t0 + 1: the second's)
+            lda         (vu),y
+            sec
+            sbc         (ca),y
+            sta         t0 + 1
+            iny
+            lda         (vu),y
+            sbc         (ca),y
+            bne         arr_back
+            iny
+            lda         t0 + 1
+            cmp         (ca),y
+            bcs         arr_back
+            iny
+            lda         (ca),y
+            bne         arr_back
+            dey
+            lda         (ca),y
+            tax
+            lda         t0
+            jsr         umul8
+            tay
+            txa
+            clc
+            adc         t0 + 1
+            sta         t0
+            tya
+            adc         #0
+            sta         t0 + 1
+            lda         #10
+            sta         ma
+            jmp         arr_at
+arr2_no:
+            sec
             rts
 
 ; Cursor A on by .A/.X bytes (into the banks after, past the window's end)
@@ -2385,8 +3034,55 @@ ca_plus:
             sta         ca + 1
             rts
 
+; AGETV a v n: the element of a that v says
+op_agetv:
+            SLOT        t4, 1
+            SLOT        vu, 3
+            lda         #6
+            sta         oplen
+            jsr         arr1
+            bcs         :+
+            MOVW        vt, vsp
+            bra         aget_copy
+:
+            MOVW        vt, t4                              ; (As AGET has them)
+            jsr         push_ref
+            jsr         push_vu
+            lda         #1
+            sta         ar_n
+            bra         aget_any
 op_aget:
-            jsr         arr_elem
+            lda         #2
+            sta         oplen
+            ldy         #1
+            lda         (ip),y
+            sta         ar_n
+            cmp         #1
+            bne         @two
+            jsr         arr_two
+            jsr         arr1
+            bcc         aget_copy
+            bra         aget_any
+@two:
+            cmp         #2
+            bne         aget_any
+            jsr         arr_two
+            jsr         arr_under
+            jsr         arr2
+            bcc         aget_copy
+aget_any:
+            jsr         arr_elem_n
+aget_copy:
+            lda         ca + 1                              ; (All in this bank?)
+            cmp         #WIN_END - 1
+            bcc         :+
+            lda         ca
+            cmp         #$FC
+            bcs         @bytes
+:
+            COPY5       vt, ca
+            bra         @done
+@bytes:
             ldy         #0
 :
             jsr         ca_rd
@@ -2394,7 +3090,9 @@ op_aget:
             iny
             cpy         #VAL_SIZE
             bne         :-
-            jsr         code_sel
+@done:
+            lda         cbank
+            sta         RAM_BANK
             clc
             lda         vt
             adc         #VAL_SIZE
@@ -2402,13 +3100,90 @@ op_aget:
             lda         vt + 1
             adc         #0
             sta         vsp + 1
-            jmp         nx2
+            jmp         next_l
+
+; vt = the second value from the top (a reference), t4 its slot, vu the top's place
+arr_two:
+            sec
+            lda         vsp
+            sbc         #VAL_SIZE
+            sta         vu
+            lda         vsp + 1
+            sbc         #0
+            sta         vu + 1
+            bra         arr_ref
+; (A value further under)
+arr_under:
+            MOVW        vu, vt
+arr_ref:
+            sec
+            lda         vu
+            sbc         #VAL_SIZE
+            sta         vt
+            lda         vu + 1
+            sbc         #0
+            sta         vt + 1
+            ldy         #1
+            lda         (vt),y
+            sta         t4
+            iny
+            lda         (vt),y
+            sta         t4 + 1
+            rts
 
 op_aput:
+            ldy         #1
+            lda         (ip),y
+            cmp         #1
+            bne         @two
+            sec                                             ; (The index, under the value; the reference, under it)
+            lda         vsp
+            sbc         #2 * VAL_SIZE
+            sta         vu
+            lda         vsp + 1
+            sbc         #0
+            sta         vu + 1
+            jsr         arr_ref
+            jsr         arr1
+            bcs         @any
+            lda         #VAL_SIZE
+@have:
+            clc                                             ; (The value: past the indices)
+            adc         vu
+            sta         vu
+            bcc         :+
+            inc         vu + 1
+:
+            lda         ca + 1
+            cmp         #WIN_END - 1
+            bcc         :+
+            lda         ca
+            cmp         #$FC
+            bcs         @bytes
+:
+            COPY5       ca, vu
+            jmp         @done
+@two:
+            cmp         #2
+            bne         @any
+            sec
+            lda         vsp
+            sbc         #3 * VAL_SIZE
+            sta         vu
+            lda         vsp + 1
+            sbc         #0
+            sta         vu + 1
+            jsr         arr_ref
+            jsr         arr2
+            bcs         @any
+            lda         #2 * VAL_SIZE
+            jmp         @have
+@any:
             jsr         pop_vu
             MOVW        ar_val, vu
             jsr         arr_elem
             MOVW        vu, ar_val
+@bytes:
             ldy         #0
 :
             lda         (vu),y
@@ -2416,9 +3191,11 @@ op_aput:
             iny
             cpy         #VAL_SIZE
             bne         :-
-            jsr         code_sel
+@done:
+            lda         cbank
+            sta         RAM_BANK
             MOVW        vsp, vt
-            jmp         nx2
+            NEXT_N      2
 
 ; AREF n: the element's place, a VT_LOC (its array's slot, its index's values from the block's first: 5 bytes each)
 op_aref:
@@ -2482,21 +3259,16 @@ op_call:
             ldx         #0
             jmp         err_entry
 :
-            jsr         ip_get                              ; (Its return: past the op)
+            ldy         #1                                  ; (Its return: past the op; the caller's frame)
             clc
+            lda         ip
             adc         #2
-            bcc         :+
-            inx
-:
-            sta         t0
-            stx         t0 + 1
-            lda         #VT_FRM
-            sta         (vsp)
-            ldy         #1
-            lda         t0
             sta         (vsp),y
             iny
-            lda         t0 + 1
+            lda         ip + 1
+            adc         #0
+            and         #$1F
+            ora         ipl5
             sta         (vsp),y
             iny
             lda         frp
@@ -2504,6 +3276,8 @@ op_call:
             iny
             lda         frp + 1
             sta         (vsp),y
+            lda         #VT_FRM
+            sta         (vsp)
             ldy         #2                                  ; (frp: its first parameter, np below the mark)
             lda         (pe),y
             tax
@@ -2514,35 +3288,50 @@ op_call:
             lda         vsp + 1
             sbc         mul5_hi,x
             sta         frp + 1
-            jsr         vsp_up
-            ldy         #4                                  ; (Its locals' kinds: in the code, after its RET)
-            lda         (pe),y
-            pha
-            iny
-            lda         (pe),y
-            tax
-            pla
-            jsr         ip_set
+            VSP_UP
             ldy         #3
             lda         (pe),y
-            sta         t4
-            ldy         #0
-@local:
-            cpy         t4
             beq         @code
-            lda         (ip),y
-            jsr         push_default
-            iny
-            bra         @local
-@code:
-            ldy         #0                                  ; (Its code)
+            sta         t4
+            iny                                             ; (Its locals' kinds: in the code, after its RET)
             lda         (pe),y
             pha
             iny
             lda         (pe),y
             tax
             pla
-            jsr         ip_set
+            jsr         ip_go
+            ldy         #0
+@local:
+            lda         (ip),y
+            bne         @other
+            phy                                             ; (A number: 0)
+            sta         (vsp)
+            ldy         #4
+            sta         (vsp),y
+            dey
+            sta         (vsp),y
+            dey
+            sta         (vsp),y
+            dey
+            sta         (vsp),y
+            ply
+            VSP_UP
+            iny
+            cpy         t4
+            bne         @local
+            bra         @code
+@other:
+            jsr         push_default
+            iny
+            cpy         t4
+            bne         @local
+@code:
+            ldy         #1                                  ; (Its code)
+            lda         (pe),y
+            tax
+            lda         (pe)
+            jsr         ip_go
             bit         look                                ; (Ctrl-C, or an event: at its first op)
             bmi         :+
             jmp         next
@@ -2584,9 +3373,10 @@ op_ret:
             jsr         ret_frame
             jmp         ret_go
 
-; RETF np res: as RET, the result (slot res) pushed after the parameters
+; RETF np res: as RET, the result (slot res) pushed after the parameters; straight into the first one's place, if a
+; SLIDE that drops them all is next (a call's, its arguments with no places under them)
 op_retf:
-            ldy         #2
+            ldy         #2                                  ; (vt: the result)
             lda         (ip),y
             tax
             clc
@@ -2596,21 +3386,50 @@ op_retf:
             lda         frp + 1
             adc         mul5_hi,x
             sta         vt + 1
-            ldy         #4
-:
-            lda         (vt),y
-            sta         rf_val,y
+            dey                                             ; (vsp: the mark, past the parameters)
+            lda         (ip),y
+            sta         t4
+            tax
+            clc
+            lda         frp
+            sta         t0
+            adc         mul5_lo,x
+            sta         vsp
+            lda         frp + 1
+            sta         t0 + 1
+            adc         mul5_hi,x
+            sta         vsp + 1
+            ldy         #3
+            lda         (vsp),y
+            sta         frp
+            iny
+            lda         (vsp),y
+            sta         frp + 1
+            ldy         #2
+            lda         (vsp),y
+            tax
             dey
-            bpl         :-
-            jsr         ret_frame
-            ldy         #4
+            lda         (vsp),y
+            jsr         ip_go
+            lda         (ip)
+            cmp         #OP_SLIDE
+            bne         :+
+            ldy         #1
+            lda         (ip),y
+            cmp         t4
+            bne         :+
+            MOVW        vsp, t0
+            lda         #2
+            jsr         ip_plus
 :
-            lda         rf_val,y
-            sta         (vsp),y
-            dey
-            bpl         :-
-            jsr         vsp_up
-            ; (fall through)
+            COPY5       vsp, vt
+            VSP_UP
+            bit         look
+            bmi         :+
+            jmp         next
+:
+            jmp         ev_here
+
 ret_go:
             lda         rf_ret
             ldx         rf_ret + 1

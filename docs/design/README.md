@@ -22,6 +22,8 @@ chapters.
 
 ## Plans and design notes
 
+* [BOARD_2.0A.md](plans/BOARD_2.0A.md): HydraOS on the 2.0A board: the BIOS ROM in 4K pages, the clock, the time chip, and
+  the steps to get there.
 * [NEXT_STEPS.md](plans/NEXT_STEPS.md): what's missing to make the Hydra fun and useful for hobbyists and
   programmers, and the milestones to get there.
 * [VIDEO.md](plans/VIDEO.md): the Vera X video card in slot 0 (the VERA: VGA, sprites, PSG and PCM), its carrier card
@@ -44,7 +46,9 @@ chapters.
 * [EVENTS.md](plans/EVENTS.md): events (keys, notes, timers, files ready, a program's own) the same way in hylang,
   HyForth and the BASIC, and continuations in hylang (`prompt`, `pause`, `freeze`): the events are
   built in all three (hylang's and the BASIC's of files with something to read too), and the kernel's wait for several
-  files at once (`FD_WAIT`); the continuations are a plan.
+  files at once (`FD_WAIT`), and hylang's `prompt`, `pause` and waiting in the middle (`await`, `nap`); `freeze` is a plan.
+* [SCOPES.md](plans/SCOPES.md): closed scopes in hylang, danlang's `new-scope`: code that isn't the program's, with
+  only the names it's given and a limit on its time and memory; and the kernel's `ALARM`.
 * [GRID.md](plans/GRID.md): the grid's browsers for the Hydra and the PC, `textsurf` (a terminal) and `surf` (the Vera X's
   graphics): their libraries, keys and events, in nine steps; the first two are built, in danlang on the PC.
 * [DISKS.md](plans/DISKS.md): RAM and ROM disks as HydraFS volumes, with program caches.

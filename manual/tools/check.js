@@ -2,10 +2,11 @@
 // check.js - the book's examples held against the Hydra: each ```session block run again in the emulator
 // (capture.js) and compared with what the book says; --fix puts what the Hydra printed in the book's place.
 //
-// Usage: node manual/tools/check.js [--fix] [--list] [FILE.md[:LINE] ...]   (no files: book.txt's chapters)
+// Usage: node manual/tools/check.js [--fix] [--list] [-j N] [FILE.md[:LINE] ...]   (no files: book.txt's chapters)
+//   -j N: N blocks at a time, each process a machine of its own (default: the PC's threads but two; 1: here)
 //   A block's lines after a prompt are typed, one by one; the rest is what the Hydra printed.  An HTML comment just
 //   before the block (no blank line in it) can say more:
-//     <!-- session OPTIONS            capture.js's options for it (--boot --modules 1 --rtc ...); and its lines
+//     <!-- session OPTIONS            capture.js's options for it (--board 1.8D --boot --modules 1 --rtc ...); and its lines
 //     setup line ...                  typed first, unseen: their part of the transcript isn't the block's
 //     -->
 //     <!-- session-script OPTIONS     the whole of what's typed (capture.js's script: !raw, !wait ...), the block
@@ -128,8 +129,30 @@ function run(b) {
   return lines.map(l => l.replace(/\s+$/, ''));
 }
 
-function main() {
+// What each block printed, run J at a time in processes of their own: a map, FILE:START -> its lines
+function runAll(jobs, J) {
+  const { fork } = require('child_process');
+  const out = new Map();
+  let next = 0;
+  return Promise.all(Array.from({ length: Math.min(J, jobs.length) }, () => new Promise((done, fail) => {
+    const p = fork(__filename, ['--worker']);
+    const give = () => { if (next < jobs.length) p.send(jobs[next++]); else p.disconnect(); };
+    p.on('message', r => { out.set(r.key, r.got); give(); });
+    p.on('error', fail);
+    p.on('exit', code => code ? fail(new Error('a worker ended: ' + code)) : done());
+    give();
+  }))).then(() => out);
+}
+
+async function main() {
   const argv = process.argv.slice(2);
+  if (argv[0] === '--worker') {
+    process.on('message', b => process.send({ key: b.key, got: run(Object.assign(b, { prompts: b.prompts.map(s => new RegExp(s)) })) }));
+    return;
+  }
+  let J = Math.max(1, require('os').cpus().length - 2);
+  const j = argv.indexOf('-j');
+  if (j >= 0) J = +argv.splice(j, 2)[1] || 1;
   const fix = argv.includes('--fix'), list = argv.includes('--list');
   let files = argv.filter(a => !a.startsWith('--'));
   // A book's files, from its book.txt: the manual's ("."), or another book's folder ("companion", "educator")
@@ -138,11 +161,25 @@ function main() {
   if (!files.length) files = bookOf('.');
   files = [].concat(...files.map(f => (fs.existsSync(path.join(BOOK, f, 'book.txt')) ? bookOf(f) : [f])));
   let bad = 0, n = 0;
+  const fileOf = f => path.isAbsolute(f) ? f : fs.existsSync(f) ? f : path.join(BOOK, f);
+  const split = spec => { const m = /^(.*?)(?::(\d+))?$/.exec(spec); return [m[1], m[2]]; };
+  let ran = new Map();
+  if (!list && J > 1) {
+    const jobs = [];
+    for (const spec of files) {
+      const [f, at] = split(spec), file = fileOf(f);
+      blocks(fs.readFileSync(file, 'utf8')).forEach((b, k) => {
+        if (!at || b.start + 1 <= +at && +at <= b.end + 1) jobs.push(Object.assign({}, b, { key: file + ':' + k, prompts: b.prompts.map(r => r.source) }));
+      });
+    }
+    ran = await runAll(jobs, J);
+  }
   for (const spec of files) {
-    const [f, at] = spec.split(':');
-    const file = path.isAbsolute(f) ? f : fs.existsSync(f) ? f : path.join(BOOK, f);
+    const [f, at] = split(spec);
+    const file = fileOf(f);
     let text = fs.readFileSync(file, 'utf8');
-    const bs = blocks(text).filter(b => !at || b.start + 1 <= +at && +at <= b.end + 1);
+    const all = text => blocks(text).map((b, k) => Object.assign(b, { key: file + ':' + k }));
+    const bs = all(text).filter(b => !at || b.start + 1 <= +at && +at <= b.end + 1);
     const fixes = [];
     // Each listing held against its file (--fix: made it), the last first (so a fix leaves the others' lines where
     // they were)
@@ -157,12 +194,12 @@ function main() {
       console.log(where + '  DIFFERS from ' + g.file);
       if (fix) { L.splice(g.start + 1, g.end - g.start - 1, ...want); text = L.join('\n'); fs.writeFileSync(file, text); console.log('fixed the listing'); }
     }
-    for (const b of (at ? bs : blocks(text))) {
+    for (const b of (at ? bs : all(text))) {
       n++;
       const where = path.basename(file) + ':' + (b.start + 1);
       if (list) { console.log(where + '  ' + (b.opts || '') + '\n  ' + (b.script || b.setup.concat(typed(b))).join('\n  ')); continue; }
       const want = b.lines.filter(l => !l.startsWith('\u00ab')).map(l => l.replace(/^\u00bb /, '').replace(/\s+$/, ''));
-      const got = run(b);
+      const got = ran.get(b.key) || run(b);
       if (want.join('\n') === got.join('\n')) { console.log(where + '  ok'); continue; }
       bad++;
       console.log(where + '  DIFFERS');

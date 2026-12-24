@@ -138,13 +138,14 @@ The samples are on HydraOS's card: `/sd/0/sample/hi Ann Bob`, `echo hi | /sd/0/s
 | `-$7FFF` | Pages given out from the top down (`PAGES_ALLOC`) |
 | `$8000-$9FFF` | The RAM bank `$00` selects: one of its own, or a shared one |
 | `$A000-$DFFF` | The paged ROM bank `$01` selects |
-| `$E000-$FFFF` | The BIOS ROM: the jump table at `$F800`; the I/O at `$FF00` (the drivers') |
+| `$E000-$EFFF` | The BIOS ROM's page `W` selects: the kernel's |
+| `$F000-$FFFF` | The BIOS ROM's page 0, always there: the jump table at `$F800`; the I/O at `$FF00` (the drivers') |
 
 **More memory:**
 
 * `BREAK` moves the end of its data (as Unix's `brk`); `PAGES_ALLOC` gives runs of 256-byte pages from the top.
-* **Banks**: 16 of 8K for each memory card.  `BANKS_ALLOC` gives a run of them; write one's number to `$00`, and it's at
-  `$8000`:
+* **Banks**: 16 of 8K for each RAM module (48 with memory slot 0's card alone, 240 with all four cards).
+  `BANKS_ALLOC` gives a run of them; write one's number to `$00`, and it's at `$8000`:
 
 ```
             lda         #4
@@ -189,6 +190,9 @@ handler:
             rts
 ```
 
+The program can ask for one itself: `ALARM`, with a number of ticks in `.A/.X`, has the kernel send it `NOTE_ALARM` once
+they've passed ([notes](../03-base/kernel.md#notes)).
+
 A call that was waiting when the note came returns `E_INTR`.  A program that runs code in more than one bank keeps its
 handler in RAM: the kernel calls it with whatever bank is at `$A000`.
 
@@ -220,10 +224,10 @@ and `tl_usage`.
 
 Without `-D HYX2_RAM`, `hyx2.inc` makes a **module**: linked by `modules/module.cfg` to run in place in the paged ROM,
 its data copied into its task's RAM (from `$0400`) and its BSS cleared as it starts.  The system's drivers, shells and
-languages are modules: they cost no load (a `SPAWN` of one takes about 14 ms) and leave the task nearly all its RAM.
-A module of one bank is linked first at `$A000`; then the build finds it a place (`romimg.js`'s plan: bank 0 after
-the directory, the free top of another module's bank, or a bank of its own) and links it again at that page, `$A000 +
-256 * page`, so small modules share banks.  Its header's `HX_LOAD` says where (`HYX2_LOAD`, the link's
+languages are modules: they cost no load (a `SPAWN` of one takes about 14 ms at 3.58 MHz) and leave the task nearly
+all its RAM.  A module of one bank is linked first at `$A000`; then the build finds it a place (`romimg.js`'s plan:
+bank 0 after the directory, the free top of another module's bank, or a bank of its own) and links it again at that
+page, `$A000 + 256 * page`, so small modules share banks.  Its header's `HX_LOAD` says where (`HYX2_LOAD`, the link's
 `__ROM_START__`).  A module's code mustn't assume `$A000`: its own labels are where it is.
 
 * **To put one in a ROM**: a folder in `modules/` (`modules/NAME/*.s`), listed in `modules/rom.txt`, and `node build.js`

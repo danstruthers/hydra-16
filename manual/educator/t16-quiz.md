@@ -64,7 +64,7 @@ The answers are models. Any answer that shows the same understanding is right.
 | 7 | In HyBASIC, what does `A = A + 1` mean? | Work out `A + 1`, and put the answer back in `A`: add one to `A`. |
 | 8 | What's the difference between a `FOR` loop and a `DO` loop? | `FOR` counts a known number of times; `DO` goes on while (or until) a test is true. |
 | 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | For example, in HyBASIC: `N = 5`; `FOR I = 1 TO 10 : PRINT I : NEXT`; `IF N > 3 THEN PRINT "big"`. |
-| 10 | HyForth counts to ten thousand more than ten times faster than HyBASIC. Why, and what does it cost? | Its numbers are 16-bit cells, which the processor adds directly; HyBASIC's can be any size, and are handled by a library. The cost: no big numbers or fractions without extra work. |
+| 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | Its numbers are 16-bit cells, which the processor adds directly; HyBASIC's can be any size, and are handled by a library. The cost: no big numbers or fractions without extra work. |
 
 ## Set 5. Machine language (Chapters 26 to 29; Labs 24 to 26)
 
@@ -89,7 +89,7 @@ The answers are models. Any answer that shows the same understanding is right.
 | 2 | What do you do for a burn? | Cool running water, at once, for at least ten minutes; tell an adult. |
 | 3 | A resistor's bands are brown, black, orange. What's its value? | 10 kΩ (1, 0, and three zeros). |
 | 4 | A capacitor is marked 104. What's its value? | 100 nF (10, and four zeros, in picofarads). |
-| 5 | Which parts must go in the right way round? | Electrolytic capacitors, chips and their sockets, resistor networks, the reset chip, LEDs. |
+| 5 | Which parts must go in the right way round? | Electrolytic capacitors, chips and their sockets, resistor networks, the reset chip, the oscillators, the battery and its holder, LEDs. |
 | 6 | What does a good solder joint look like? | A small, shiny cone that has flowed onto both the pad and the lead. |
 | 7 | Why is the power tested before any chip goes in? | A power fault found then harms nothing; with the chips in, it could destroy them. |
 | 8 | What are the terminal's settings for a Hydra? | 9600 baud, 8 data bits, no parity, 1 stop bit, flow control XON/XOFF. |

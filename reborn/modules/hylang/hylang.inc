@@ -12,6 +12,7 @@ CHAR0           = $0200         ; The characters: CHAR0 + 2 * the code
 BUILTIN0        = $0400         ; The built-ins: BUILTIN0 + 2 * the number (512 at most)
 BUILTIN2        = $0600         ; (The second table's first, the 257th: from here, ordinary ones in a bank alone)
 IMM_PAGES       = 8             ; (The pages below this one are the immediates': no memory behind them)
+LIM_FRESH       = 64            ; How much is made, in 256 bytes, before a memory limit asks for a collection (heap.inc's lim_due)
 
 .define FIX(n) (((n) * 2 + 1) & $FFFF)                      ; A fixnum's value
 
@@ -85,11 +86,13 @@ PK_NUMBER       = 7             ; A number past a fixnum, of 8 bytes or more: it
                                 ;   stored format, in its one form: numlib.inc's, the numbers library's)
 PK_SNUM         = 8             ; A number past a fixnum, of 1-7 bytes: in the cell itself (8 bytes, no blob), its
                                 ;   length, then its bytes
-PK_FREE9        = 9
+PK_SCOPE        = 9             ; A closed scope: its flags ..., its symbols' chains (scopes.inc), of 64 bytes
+CS_BUCKETS      = 16            ;   (its chains, from its fifth word)
 PK_FREE10       = 10
 PK_ERROR        = 11            ; An error: its message, its code
 PK_PARTIAL      = 12            ; A partially applied built-in: the built-in, the values given it
-PK_SYMBOL       = 13            ; A symbol: its name (a blob), its global value, the next in its bucket, flags
+PK_SYMBOL       = 13            ; A symbol: its name (a blob), its global value, the next in its bucket, flags (and its number,
+                                ;   if the library defined it: 1-255, scopes.inc's lib_note)
 PK_ATOM         = 14            ; An atom: the same
 PK_FUNC         = 15            ; A function: its formals, its body, its scope, flags (and its formals' count), its
                                 ;   code (the bytecode machine's: vm.inc), its calls (till it's compiled)

@@ -38,10 +38,9 @@ account and no plug-in: any browser of the last few years will run it straight f
 
 ### Making the students' Hydras match the book
 
-As it comes, the web emulator's Hydra has a Vera X video card and a clock chip, and the manual's Hydra has
-neither (the manual's section "This book's Hydra"). The differences are small: fewer start-up lines in the
-serial console (the rest are on the Vera X's screen), today's
-date, and three more tasks in `ps`. For Labs 12 and 13 you want the Vera X; for the rest it doesn't matter. Either
+As it comes, the web emulator's Hydra has a Vera X video card, and its time chip is set to the computer's time. The
+manual's Hydra has no Vera X, and its time chip isn't set (the manual's section "This book's Hydra"). The differences
+are small: fewer start-up lines in the serial console (the rest are on the Vera X's screen), today's date, and three more tasks in `ps`. For Labs 12 and 13 you want the Vera X; for the rest it doesn't matter. Either
 tell the class to expect it, or have them clear the two boxes in **Setup…** once.
 
 ### Giving every student the same starting card
@@ -61,16 +60,16 @@ every task is doing, and is the best single picture of multitasking there is.
 ## The kit
 
 A kit is planned. Until there is one, this is what one Hydra is made of: price it from the manual's Appendix I,
-which lists every part with its value and its package, and section 3.9, which says where the parts come from.
+which lists every part with its value and its package, and section 3.8, which says where the parts come from.
 
 | What | How many | Notes |
 |---|---|---|
-| The main circuit board | 1 | Revision 1.8D |
-| The parts soldered to it | 216 | 64 chip sockets; 27 resistors and networks; 91 capacitors; headers, connectors, a crystal |
-| The four shared RAM chips | (of the 216) | Surface-mount: ask whether they come fitted. If not, an adult fits them (Topic 6) |
-| The chips for the sockets | 59 | Five of the ROM sockets stay empty |
-| A memory card, with its parts | 1 or more | The through-hole card: 13 parts, 4 RAM chips |
-| The four ROM chips, programmed | (of the 59) | Programmed already, or a flash programmer and an hour of your time (section 4.4) |
+| The main circuit board | 1 | Revision 2.0A (for a 1.8D board, the manual's Appendix I.5 lists the parts that differ) |
+| The parts soldered to it | 220 | All through-hole: 48 chip sockets; 36 resistors and networks; 101 capacitors; three fuses; four memory slots; headers, connectors, two oscillators, a crystal, a battery holder |
+| The chips for the sockets | 43 | Five of the ROM sockets stay empty |
+| A memory card | 1 or more | Bought ready-made, its four RAM chips fitted: nothing to solder. The first goes in memory slot 0 |
+| The four ROM chips and the six GALs, programmed | (of the 43) | Programmed already, or a programmer that takes both and an hour of your time (section 4.4) |
+| A CR2032 cell | 1 | For the time chip's battery holder, BT1 |
 | An ATX power supply | 1 | Any desktop PC's; second-hand ones are fine |
 | A power switch, a reset button, an LED | 1 each | The switch must be one that stays on |
 | A USB to RS-232 adapter | 1 | With a 9-pin plug: *not* a "TTL" adapter (section 5.1) |

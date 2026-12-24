@@ -13,7 +13,7 @@
 
 .include "kdefs.inc"
 
-CHAR_CYCLES     = CLK_CPS * 11 / 9600                       ; (A character at 9600, and a margin)
+CHAR_CYCLES     = CPU_CPS * 11 / 9600                       ; (A character at 9600, and a margin)
 
 .segment "KCODE"
 
@@ -276,8 +276,8 @@ K_GETC:
 
 @none:
             plp
-            lda         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
-            bne         @intr
+            bit         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
+            bmi         @intr
             jsr         K_YIELD
             bra         @polled
 

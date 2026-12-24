@@ -19,6 +19,10 @@ bo_write:
             stz         o_sep
             jsr         o_values
 o_nil:
+            bit         intr                                ; (Ctrl-C, which ends a value's printing: the error)
+            bpl         :+
+            jmp         l_stop
+:
             stz         ex
             stz         ex + 1
             clc
@@ -506,7 +510,7 @@ bo_to_sym:
             lda         o_len
             sta         hn
             lda         #PK_SYMBOL
-            jsr         intern
+            jsr         intern_here
             bcs         @rts
             MOVW        ex, hv
 @done:
@@ -617,7 +621,7 @@ o_intern:
             lda         o_len
             sta         hn
             lda         o_kind
-            jsr         intern
+            jsr         intern_here
             bcs         @rts
             MOVW        ex, hv
 @done:

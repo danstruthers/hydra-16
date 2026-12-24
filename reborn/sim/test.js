@@ -47,7 +47,7 @@ function image(t) {
     return fs.readFileSync(path.join(ROOT, '..', 'base', 'obj', b || 'modules', n + '.bin'));
   };
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), ...own.map(n => ({ file: n, data: own_(n) }))];
-  return romimg.build({ modules: mods, init: t.init, hwtest: hwtest(), bios: images.bios(ROOT, images.built(ROOT)),
+  return romimg.build({ modules: mods, init: t.init, hwtest: hwtest(),
     romfs: romfs.manifest(path.join(ROOT, 'romfs', 'romfs.txt')) }).image;
 }
 

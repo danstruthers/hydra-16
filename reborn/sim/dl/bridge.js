@@ -13,9 +13,9 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { spawn, spawnSync } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const { createVera } = require('../../../base/sim/lib/vera.js');
-const { defaultModules } = require('../../../base/sim/lib/machine.js');
+const { defaultModules, defaultBoard, BOARDS } = require('../../../base/sim/lib/machine.js');
 const images = require('../../../base/tools/images.js');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -47,9 +47,10 @@ const keys = input => [...(input || '')].map(c => c.charCodeAt(0));
 function writeSpec(t, m, opt, dir, extra) {
   const out = [];
   const set = (name, value) => out.push('(set! {' + name + '} ' + value + ')');
-  const bios = images.file(ROOT, 'bios', m.acia === 'wdc' ? 'wdc' : 'rockwell');   // (The machine's chip's BIOS)
+  const acia = m.acia === 'wdc' ? 'wdc' : 'rockwell', v20 = (m.board || defaultBoard()) === '2.0A';
+  const bios = m.bios || images.biosFile(ROOT, acia, v20 ? '2.0A' : '1.8D');   // (The machine's chip's and board's BIOS)
   out.push('(def {spec-bios spec-prom} ' + dlPath(bios) + ' ' + dlPath(path.join(dir, 'prom.bin')) + ')');
-  set('spec-cycles', t.cycles);
+  set('spec-cycles', extra.cycles || t.cycles);
   set('spec-init', t.expect ? '""' : dlStr(t.init));
   set('spec-expect', t.expect ? dlList(t.expect.map(e => dlStr(e))) : 'NIL');
   set('spec-marks', dlList(extra.marks.map(dlStr)));
@@ -62,6 +63,12 @@ function writeSpec(t, m, opt, dir, extra) {
   set('spec-flow', m.flow === 'none' ? 'NIL' : 'T');
   if (t.start && keys(m.input).includes(0x400)) set('spec-snap', 'T');   // (Its look at the screen as the keyboard types Ѐ: lookAgain)
   if (m.termSize) set('spec-termsize', dlList(m.termSize));
+  if (v20 || m.rtc !== undefined) out.push('(mcp-setup ' + (m.rtc === undefined ? ':unset' : typeof m.rtc === 'number' ? m.rtc : ':' + m.rtc) + ')');
+  if (v20) {                                                // (A 2.0A board: its clock ...)
+    out.push('(board-20)');
+    if (m.switches) set('opt-switches', m.switches);
+    if (m.j5 === false) set('opt-j5', 'NIL');
+  }
   set('opt-seed', opt.seed === undefined ? 1 : opt.seed);
   set('opt-modules', m.modules !== undefined ? m.modules : defaultModules());   // (A test's own, or HYDRA_MODULES's, or 3)
   if (m.sharedU !== undefined) set('opt-sharedu', m.sharedU);
@@ -77,7 +84,6 @@ function writeSpec(t, m, opt, dir, extra) {
   if (m.gpioIn !== undefined) set('opt-portain', m.gpioIn);
   if (m.ca1) out.push('(ca1-setup ' + dlList([...m.ca1].sort((a, b) => a - b)) + ')');
   for (const [a, size] of Object.entries(m.i2c || {})) out.push('(i2c-device ' + (+a) + ' ' + size + ')');
-  if (m.rtc !== undefined) out.push('(rtc-setup ' + (typeof m.rtc === 'number' ? m.rtc : ':' + m.rtc) + ' ' + (m.rtcBatteryLow ? 'T' : 'NIL') + ')');
   for (const dev of m.spiEcho || []) out.push('(spi-echo ' + dev + ')');
   for (const c of m.sd || []) {
     let file = c.file;
@@ -86,6 +92,7 @@ function writeSpec(t, m, opt, dir, extra) {
       fs.writeFileSync(file, c.data || Buffer.alloc(0));
     }
     out.push('(spi-card ' + c.dev + ' ' + dlPath(file) + ' ' + c.blocks + ' ' + (c.sdsc ? 'T' : 'NIL') + ')');
+    if (c.mode0) out.push('(spi-mode0 ' + c.dev + ')');
   }
   if (m.vera) {                                             // (A Vera X: its version, its configuring's cycles, the PCM
     const vo = m.vera === true ? {} : m.vera;               //   log; a card on its SPI controller, spi.dl's device 16)
@@ -126,7 +133,7 @@ function lookAgain(t, machine, dir, snaps, out) {
   });
 }
 
-// Test t run in danlang.  extra: { image (the paged ROM), marks, bootDone, peer (a PC host or an XMODEM peer: push,
+// Test t run in danlang.  extra: { cycles (its limit), image (the paged ROM), marks, bootDone, peer (a PC host or an XMODEM peer: push,
 // send) }.  OUT: (a promise) { m: the machine as the checks see it, marks: { name: cycle } }
 async function runDl(t, machine, opt, extra) {
   const dir = path.join(ROOT, 'obj', 'dl', t.name);
@@ -137,9 +144,12 @@ async function runDl(t, machine, opt, extra) {
   const args = [HYDRA_DL, path.join(dir, 'spec.dl')];
   let errText = '';
   if (!extra.peer) {
-    const r = spawnSync(danlang(), args, { encoding: 'latin1', maxBuffer: 1 << 26 });
-    if (r.error) throw r.error;
-    errText = (r.stdout || '') + (r.stderr || '');
+    errText = await new Promise((resolve, reject) => {
+      const child = execFile(danlang(), args, { encoding: 'latin1', maxBuffer: 1 << 26 }, (e, stdout, stderr) => {
+        if (e && child.pid === undefined) reject(e);
+        else resolve((stdout || '') + (stderr || ''));
+      });
+    });
   } else {
     // The peer: each byte the Hydra sends is pushed to it; what it gives back (the console's bytes) and what it
     // sends (the PC's) go back to danlang at once
@@ -184,15 +194,17 @@ async function runDl(t, machine, opt, extra) {
   const marks = {};
   for (const [i, at] of Object.entries(r.marks)) marks[extra.marks[+i]] = at;
   const viaR = new Array(16).fill(0);
-  viaR[0x0C] = r.via.pcr;
+  viaR[0x0C] = r.via.pcr; viaR[0x0A] = r.via.sr;
+  const board = machine.board || defaultBoard();
   const m = {
+    board, clock: machine.clock || BOARDS[board],
     cpu: { cyc: r.cycles, halted: r.halted || '' },
     out,
     iOffTop: r.ioff,
     ym: { keyOns: r.keyOns, lost: r.ymLost, regs: Uint8Array.from(r.ymRegs), writes: r.ymWrites },
     i2c: { devices: new Map(Object.entries(r.i2c.devices).map(([a, mem]) => [+a, { mem: Uint8Array.from(mem) }])), stats: r.i2c.stats },
     via: { ier: r.via.ier, r: viaR },
-    rtc: r.rtc ? { regs: () => r.rtc.slice() } : null,
+    rtc: r.rtc ? { regs: () => r.rtc.slice(), trim: () => r.rtcTrim } : null,
     acia: { gapMin: r.acia.gapMin === null ? Infinity : r.acia.gapMin, overruns: r.acia.overruns, wdc: r.acia.wdc, pcLost: r.acia.pcLost,
       rxLat: Object.assign({}, r.acia.rxLat, { min: r.acia.rxLat.min === null ? Infinity : r.acia.rxLat.min }),
       charCycles: () => r.acia.charCycles, rxLost: r.acia.rxLost, xoffs: r.acia.xoffs, xons: r.acia.xons },

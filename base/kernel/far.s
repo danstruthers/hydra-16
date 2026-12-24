@@ -1,16 +1,16 @@
 ; ****************************************************************************
-; far.s - system calls whose routines are on another BIOS ROM page.  Their jump table slots go to stubs on page
-; 0 (made by tools/apigen.js from the calls marked "far" in spec/api.def):
+; far.s - system calls whose routines are not in the kernel's core (BIOS ROM pages 0 and 1).  Their jump table slots
+; go to stubs in page 0 (made by tools/apigen.js from the calls marked "far" in spec/api.def):
 ;       FAR_NAME:   jsr K_FARJMP
 ;                   .byte <.bank(K_NAME)
 ;                   .word K_NAME
 ; K_FARJMP takes the page and address from after the jsr, makes the kernel's far call (common.s: K_FAR), and
-; returns to the program through the notes (notes.s: a call that waited may have been ended by one).  .A, .X, .Y
-; and C pass both ways.  About 100 cycles more than a call on page 0.
+; returns to the program (past the jump table's jsr) through the notes (notes.s: a call that waited may have been
+; ended by one).  .A, .X, .Y and C pass both ways.  About 100 cycles more than a call in the core.
 
 .include "kdefs.inc"
 
-.segment "KCODE"
+.segment "KFIX2"
 
 K_FARJMP:
             sta         KF_A                                ; (.A, a moment)
@@ -33,4 +33,4 @@ K_FARJMP:
             ply
             lda         KF_A
             jsr         K_FAR
-            jmp         K_NOTE_CHECK                        ; (At the program's return address: past the jump table)
+            jmp         K_NOTE_CHECK                        ; (bankcheck: resident)

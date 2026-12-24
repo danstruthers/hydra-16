@@ -20,7 +20,7 @@ function gives.
 
 <!-- calls:begin -->
 
-Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 101 calls in 9 groups.
+Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 103 calls in 9 groups.
 
 **The groups:** [system](#system-f800), [task](#task-f830), [memory](#memory-f890), [file](#file-f8c0), [name](#name-f920), [cons](#cons-f950), [time](#time-f980), [server](#server-f9b0), [dbg](#dbg-fa10); [the error codes](#the-error-codes); [the constants](#the-constants).
 
@@ -131,7 +131,7 @@ A byte onto the kernel's messages (KMESG), and out on the bring-up console while
 
 ## task (`$F830`)
 
-Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F830`, 29 used.
+Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F830`, 31 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -164,6 +164,8 @@ Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F83
 | [`SEM_WAIT`](#sem_wait) | `$F87E` | SEM_ACQUIRE with a time limit. |
 | [`RUN`](#run) | `$F881` | Run a bank program in this task, as a subroutine, and wait for it. |
 | [`TASKFORE`](#taskfore) | `$F884` | Put a task in the foreground, or take it out. |
+| [`ALARM`](#alarm) | `$F887` | Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed. |
+| [`SPEED`](#speed) | `$F88A` | This task's speed. |
 
 ### EXITS
 
@@ -581,7 +583,7 @@ SEM_ACQUIRE with a time limit: take one of a semaphore's count; if there's none,
 | **HyForth** | `sys-run ( r0 r1 .A r2 -- .A r0 ior )` |
 | **hylang** | `sys-run r0=s r1=args? .A=n? r2=map? -> .A` |
 
-Run a bank program in this task, as a subroutine, and wait for it.  A bank program (HF_BANK, not HF_TASK) is kept in this task's code cache: RAM banks of its own (eight at most, BANKS_ALLOC's), several programs to a bank, one above the other, each loaded the first time it's run (its file's o65 module, relocated where it's put) and kept for the next; when there's no room the one run least lately is given up.  The program is known by its file (STAT's), so a changed file is loaded again.  It runs with its bank at $8000 and its zero page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2 (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's closed), note handler, zero page, banks at $8000 and $A000 and break; a note that ended the program (but a kill) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in place can RUN another.
+Run a bank program in this task, as a subroutine, and wait for it.  A bank program (HF_BANK, not HF_TASK) is kept in this task's code cache: RAM banks of its own (eight at most, BANKS_ALLOC's), several programs to a bank, one above the other, each loaded the first time it's run (its file's o65 module, relocated where it's put) and kept for the next; when there's no room the one run least lately is given up.  The program is known by its file (STAT's), so a changed file is loaded again.  It runs with its bank at $8000 and its zero page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2 (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's closed), note handler, alarm, zero page, banks at $8000 and $A000 and break; a note that ended the program (but a kill, or its own alarm) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in place can RUN another.
 
 ### TASKFORE
 
@@ -597,6 +599,36 @@ Run a bank program in this task, as a subroutine, and wait for it.  A bank progr
 | **hylang** | `sys-taskfore .A=n .X=n ->` |
 
 Put a task in the foreground, or take it out.  The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and for FORE_SRV ticks from the call (the work it left the driver: a console's words out at once).  For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while it's in.  It goes with the task: gone when the task ends, or EXECs another program.
+
+### ALARM
+
+`$F887`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | .A/.X = ticks (TICK_HZ a second; 1-32767), or 0 for none |
+| **Out** | .A/.X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none |
+| **Errors** | E_INVAL (over 32767; the alarm there was goes on), E_PERM (a driver) |
+| **Waits** | no |
+| **HyForth** | `sys-alarm ( .A/.X -- .A/.X ior )` |
+| **hylang** | `sys-alarm .A/.X=n -> .A/.X` |
+
+Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed: a limit on the time of work that makes no calls.  A task has one alarm, so another takes its place, and 0 only takes it back. The task's handler (NOTIFY) gets the note as it does any other; with none, the task ends (142, "alarm"). Unlike a note from another task it wakes nobody: a call that waits goes on till what it waits for has come, and the note is taken as it ends (a wait with a limit is FD_WAIT's, SEM_WAIT's, SLEEP's).  In its own code the task has it within a tick or so of the time (later, if others are busy too).  EXEC takes it back.  A program that RUN runs has an alarm of its own: its caller's is looked at again once it has ended.
+
+### SPEED
+
+`$F88A`.
+
+| | |
+| :-- | :-- |
+| **In** | .A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change) |
+| **Out** | .A = the speed it was: SPEED_FAST or SPEED_SLOW |
+| **Errors** | E_INVAL (.A none of them) |
+| **Waits** | no |
+| **HyForth** | `sys-speed ( .A -- .A ior )` |
+| **hylang** | `sys-speed .A=n -> .A` |
+
+This task's speed: the CPU at 7.16 MHz, or in slow mode at 3.58 (W7), while the task runs; the other tasks keep theirs.  A program it starts (SPAWN, EXEC, RUN) starts at its speed, and a driver serving its call runs at it meanwhile; a driver itself starts fast.  A program run in place (RUN) leaves its caller's speed as it was.  The timers, the tick and the serial port don't change with it.  Give the answer to SPEED again to put the speed back.  A 1.8D board has the one speed, 3.58 MHz: nothing changes there, and it's always SPEED_SLOW.
 
 ---
 
@@ -635,7 +667,7 @@ Memory: the break, pages, banks, shared segments (phase 1.8): 16 slots from `$F8
 | **HyForth** | `sys-break ( r0 -- r0 ior )` |
 | **hylang** | `sys-break r0=n? -> r0` |
 
-Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF ($7EFF in task F).
+Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF.
 
 ### PAGES_ALLOC
 
@@ -1316,7 +1348,7 @@ The clock (phase 5): 16 slots from `$F980`, 3 used.
 | :--- | :------ | :----------- |
 | [`TIME`](#time) | `$F980` | The clock. |
 | [`TIME_SET`](#time_set) | `$F983` | Set the clock (from now: the boot's time becomes the clock less the ticks since). |
-| [`RTC`](#rtc) | `$F986` | The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF). |
+| [`RTC`](#rtc) | `$F986` | The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F). |
 
 ### TIME
 
@@ -1331,7 +1363,7 @@ The clock (phase 5): 16 slots from `$F980`, 3 used.
 | **HyForth** | `sys-time ( -- r0/r1 )` |
 | **hylang** | `sys-time -> r0/r1` |
 
-The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds a DS1747 with a date and time as it starts; a write of /dev/time sets it (and the chip).
+The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds the time chip running, with a date and time, as it starts; a write of /dev/time sets it (and the chip).
 
 ### TIME_SET
 
@@ -1346,7 +1378,7 @@ The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unl
 | **HyForth** | `sys-time-set ( r0/r1 -- )` |
 | **hylang** | `sys-time-set r0/r1=n ->` |
 
-Set the clock (from now: the boot's time becomes the clock less the ticks since).  The DS1747 is the caller's to set (RTC).
+Set the clock (from now: the boot's time becomes the clock less the ticks since).  The time chip is the caller's to set (RTC).
 
 ### RTC
 
@@ -1354,14 +1386,14 @@ Set the clock (from now: the boot's time becomes the clock less the ticks since)
 
 | | |
 | :-- | :-- |
-| **In** | .A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD |
+| **In** | .A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD |
 | **Out** | - |
-| **Errors** | E_INVAL (.A neither) |
+| **Errors** | E_INVAL (.A neither), E_BUSY (the I2C bus is another task's), E_NODEV (nothing answers at $6F) |
 | **Waits** | no |
 | **HyForth** | `sys-rtc ( .A r0 -- ior )` |
 | **hylang** | `sys-rtc .A=n r0=io(8) -> buf` |
 
-The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF): read with its updates halted (R) for the copy; written with W set, the control (its century) last with W clear, which starts it from them.  No chip: the RAM there, as it is.  A read must check the fields hold a date and time.
+The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F).  They are the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN, bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control.  A write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the seconds with ST set, which starts it.  Only kdev calls it: HydraOS's kdev runs the same bus as /dev/i2c, so any other task's call gets E_BUSY (/dev/time and /dev/i2c/6f are a program's way). A read must check the fields hold a date and time.
 
 ---
 
@@ -1580,7 +1612,7 @@ Stop a task where it is (the scheduler passes it by: its waits go on, and end, b
 | :-- | :-- |
 | **In** | .A = a task; .X = TS_STEP, TS_NEXT, TS_BREAKS or TS_NOBREAKS |
 | **Out** | - |
-| **Errors** | E_PERM (the caller isn't a driver; the kernel task, a driver), E_SRCH (not a task, or not started), E_INVAL (another .X; to step: a BRK or STP), E_BUSY (to step: not stopped, or a step still out) (or in the kernel: in a call, its PC at $E000 or above, or W not 0) |
+| **Errors** | E_PERM (the caller isn't a driver; the kernel task, a driver), E_SRCH (not a task, or not started), E_INVAL (another .X; to step: a BRK or STP), E_BUSY (to step: not stopped, or a step still out) (or in the kernel: in a call, its PC at $E000 or above, or its W page not 1) |
 | **Waits** | no |
 
 The debugger's step (/proc's ctl: kdev).  TS_STEP: a stopped task runs its next instruction and stops again (TI_FLAGS: TF_STOPPED once it has).  JMP, JSR, RTS and RTI are done at once, on its frame; others run out of line, in its zero page, a BRK after them.  TS_NEXT: the same, but a JSR runs its subroutine whole, as a JSR to the kernel's jump table always does (a subroutine that reads bytes after its JSR can't be stepped over).  TS_BREAKS: from now any BRK stops the task, its PC back on the BRK (the debugger's breakpoints, BRKs it writes into the program); TS_NOBREAKS: a BRK is the program's own again (NOTE_BRK).  SPAWN_STOPPED starts a program stopped at its entry point.
@@ -1727,6 +1759,9 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | :--- | :---- | :--------- |
 | `ABI_VERSION` | `1` | The ABI version this include describes |
 | `TICK_HZ` | `200` | Ticks a second |
+| `SPEED_FAST` | `0` | SPEED: 7.16 MHz |
+| `SPEED_SLOW` | `1` | SPEED: slow mode, 3.58 MHz |
+| `SPEED_ASK` | `2` | SPEED: what it is, unchanged |
 | `INIT_TASK` | `1` | init's task (and its note group: the console's foreground at first) |
 | `PROG_ZP` | `$22` | A program's own zero page: $22-$7F |
 | `PROG_ZP_END` | `$80` |  |

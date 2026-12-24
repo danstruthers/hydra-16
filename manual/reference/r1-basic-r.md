@@ -1150,6 +1150,44 @@ A string of *n* spaces; the empty string if *n* is 0.
 
 Used in `PRINT`: `SPC(n)` writes *n* spaces. See `PRINT`.
 
+## SPEED$
+
+A function, and a statement: this program's speed, as text.
+
+#### Syntax
+
+```text
+SPEED$
+SPEED$ = s$
+```
+
+#### Arguments
+
+*s$*
+: `"fast"` or `"slow"`, in capitals or small letters.
+
+#### Result
+
+`SPEED$` is `"fast"` (7.16 MHz) or `"slow"` (3.58 MHz, slow mode).
+
+#### Description
+
+Setting `SPEED$` changes the speed of HyBASIC's own task, and so of the commands it starts with `SHELL`. The other
+tasks keep theirs. The clock, `TIMER` and `SLEEP` keep the same time at both speeds. The speed stays as it was set after
+the program ends, until it's set again or HyBASIC ends.
+
+A 1.8D board has the one speed, 3.58 MHz: there `SPEED$` is always `"slow"`, and setting it changes nothing.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `illegal function call` | The string is neither `"fast"` nor `"slow"` |
+
+#### See also
+
+`SHELL`, `TIMER`, `SLEEP`; the shell's command `speed`.
+
 ## SPRITE
 
 A statement: shows, moves or hides a sprite.

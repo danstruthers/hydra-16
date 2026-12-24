@@ -1,0 +1,12 @@
+(version 1)
+
+# The fingers reach the card edge (they're bevelled and gold plated there): no edge clearance for J1's pads.
+(rule "Gold fingers reach the card edge"
+	(constraint edge_clearance (min 0mm))
+	(condition "A.memberOfFootprint('J1')"))
+
+# The plane layers (In1 GND, In4 +5V) carry no tracks.  In DRC only (custom rules are not exported to the DSN):
+# untick In1 and In4 in Freerouting.
+(rule "No tracks on the plane layers"
+	(constraint disallow track)
+	(condition "A.Layer == 'In1.Cu' || A.Layer == 'In4.Cu'"))

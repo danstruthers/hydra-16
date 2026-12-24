@@ -36,7 +36,8 @@ first, with its checks, then in hylang.  What only the Hydra has is checked by a
 | **`range`, strings, lists** | As memory allows (danlang caps `range` at 1,000,000) | Memory |
 | **`load` and `use`** | A path as it is, or with `.hl`; then a bare name is `/lib/hylang/name` or `name.hl`, through the namespace (as forth's `/lib/forth`), so a card's or the RAM disk's `/lib/hylang` adds to the ROM's; a directory is passed over (at `/`, `(use "proc")` is the library, not `/proc`) | Plan 9 names |
 | **Streams** | Over the system's fds: `stdin`, `stdout`, `stderr` are fds 0-2; `output-of` points fd 1 at a buffer meanwhile.  `ready` takes 16 streams at most, of 4 servers (danlang: any number), and `:keys` among them | `FD_WAIT`'s limits |
-| **Ctrl-C** | The window's `interrupt` note: the error `interrupted` (`:intr`) at the next call or loop step, made once (it stops what it reaches as any error does, so `try`'s handler runs); `on-note`'s function, if there is one, is given it first, as danlang's | As forth's THROW -28 |
+| **Ctrl-C** | The window's `interrupt` note: the error `interrupted` (`:intr`) at the next call or loop step, made once (it stops what it reaches as any error does, so `try`'s handler runs; in a closed scope's run, again till the run has ended); `on-note`'s function, if there is one, is given it first, as danlang's.  The built-ins that can run long (`eq`, `cmp`, `repr`, `range`, `str-replace` ...) stop for it too | As forth's THROW -28 |
+| **Closed scopes** (`new-scope`) | With `:library`, each of the library's functions is copied the first time it's used there, so one that needs a built-in the scope hasn't got is an error then (danlang: as the scope's made).  A time limit is to the tick (5 ms), and doesn't end a wait: the error comes after it.  `on-note` can't be used in one.  A scope that's given `poke`, `bank-write` or `sys` can reach all of hylang's memory, and one given `sys-alarm` can put its time limit off | The library takes seconds to load; the kernel's `ALARM` wakes nobody |
 | **`random`** | A generator (a 16-bit xorshift) seeded by the tick count as it's first wanted | |
 | **Start-up** | `/lib/hylang/globals.hl` (danlang's `globals.dl`) as it is when loaded, from a snapshot in the ROM (the module `hysnap`, made at the build); a ROM without it, loaded as text.  A login shell (`hylang -l`) then runs `#fx/lib/hylang/login.hl`: its namespace made, then `/lib/hylang/profile.hl` (the shell's, below) | Loaded as text, it takes 8 M cycles (2.3 s); from the snapshot, 286,000 (0.08 s) |
 | **Files** | `.hl` (the suite keeps danlang's `.dl` names, loaded by their whole names) | |
@@ -85,7 +86,7 @@ system's error: its text (`ERRSTR`'s, after the name it's about: `x: not found`)
 | Area | Functions |
 | :--- | :-------- |
 | **Notes** | `(note task n)` (Plan 9's postnote: `n` is `:interrupt`, `:kill`, `:hangup`, `:alarm`, `:brk`, or its number: 16-31 a program's own), `(note-group group n)`; `(on-note f)`: `f` is called with each note (but a kill) at the next call, the note an atom (`:interrupt`, `:hangup`, `:alarm`, `:brk`) or its number, and returns T to go on, NIL for the default (Ctrl-C's: the error `:intr`; another's, hylang's end, as the system's default: 129 for a hangup ...); `(on-note NIL)`: the defaults again; anything but a function or NIL, an error |
-| **Events** | `(on source event f)`, `(off source event [f])`, `(signal source event [data [default]])`, `(after secs f)`, `(every secs f)`, `(cancel timer)`, `(run-events [secs])`, `(stop-events)`, `(clear-events)`, and `(new-events)`'s tables: danlang's (`lib/events.dl`), a library: `(use "events")` (`/lib/hylang/events.hl`: its head says it all; 3.6 s to load).  `:keys` `:press` is a key typed, `:notes` a note (`:interrupt`, Ctrl-C's; 16-31), and a stream's `:ready` something to read there.  It waits with `ready`, using no CPU.  [EVENTS.md](plans/EVENTS.md) has the plan, and what's to come |
+| **Events** | `(on source event f)`, `(off source event [f])`, `(signal source event [data [default]])`, `(after secs f)`, `(every secs f)`, `(cancel timer)`, `(run-events [secs])`, `(stop-events)`, `(clear-events)`, and `(new-events)`'s tables: danlang's (`lib/events.dl`), a library: `(use "events")` (`/lib/hylang/events.hl`: its head says it all; 4.3 s to load).  `:keys` `:press` is a key typed, `:notes` a note (`:interrupt`, Ctrl-C's; 16-31), and a stream's `:ready` something to read there.  It waits with `ready`, using no CPU.  Code begun by `(start code)` can wait in the middle, other events going on meanwhile: `(await source event)`, `(await-any {{source event} ...} [secs])`, `(nap secs)`.  [EVENTS.md](plans/EVENTS.md) has the plan, and what's to come |
 | **Namespaces** | `(bind new old [:before \| :after] [:create])`, `(mount dev old [spec] [:before \| :after] [:create])` (`dev` a string: `"#f"`; `spec` which of its trees: `"x"`, the ROM disk), `(unmount old [new])`, `(ns)` (the binds and mounts, a list of hashes: `:old`, `:new` (the device's path: `"#fx/lib"`), `:create`), `(newns)` (the default namespace built again in hylang's own, as rc's `newns` builds it: `/lib/hylang/newns.hl`, loaded: its area of the RAM disk emptied and made, then `/rom/lib/namespace`'s lines and a card's) |
 | **Tasks** | `(ps)` (a list of hashes: `:task`, `:name`, `:state` (`:ready`, `:wait`, `:call`, `:idle`, `:new`, `:sleep`, `:blocked`, `:event`), `:parent`, `:cpu` (ticks), `:group`, `:args`), `(task-info task)` (one of them), `(yield)`, `(sleep-until tick)` (a count of `(ticks)`'s, at most 16,383 ahead, 81 seconds; `(+ (ticks) n)` may be past where it turns over), `(hold body...)` (no task switch meanwhile: `PREEMPT_OFF`, for a few ticks' timing; a note still comes; preemption back after an error too) |
 | **Memory** | `(peek addr)`, `(poke addr byte)`, `(peek-word addr)`, `(poke-word addr n)`: the task's own 64K, as it is as hylang runs (its fifth bank at `$A000`, a heap bank at `$8000`; the I/O area's chips belong to their drivers: poke them only knowing that); `(banks)` (the task's RAM banks), `(bank-alloc n)`, `(bank-free bank n)`, `(bank-read bank offset n)` (bytes, a list), `(bank-write bank offset bytes)` (what fits, then the error); shared segments: `(seg-create banks)`, `(seg-attach seg)`, `(seg-detach seg)`, `(seg-read seg bank offset n)`, `(seg-write seg bank offset bytes)`; `(free)` (the RAM, as `free` shows it, in K: `:ram` a task's, `:shared`, `:used`, `:free`, `:segments`) |
@@ -107,8 +108,8 @@ an I2C or SPI transaction is one) and closed after, a failure's file closed too.
 | `spi` | `#S` (`/dev/spi`) | `(spi dev bytes)` (a transaction: the bytes that came back), `(spi-read dev n)` (n clocked in), `(spi-mode dev 0 \| 3)` |
 | `snd` | `#a` (`/dev`) | Channels 0-7 the YM2151's, 8-23 the Vera X's PSG's.  `(snd-claim ch...)`, `(snd-release ch...)`, `(snd-wave ch :pulse \| :saw \| :triangle \| :noise [width])` (a PSG channel's waveform; width 0-63, 63 a square), `(snd-patch ch n)` (the X16's 163), `(snd-note ch note)` (MIDI: 60 middle C), `(snd-off ch)`, `(snd-level ch v)` (a channel's volume, 0-127; `snd-vol` its old name), `(snd-pan ch :left \| :right \| :both)`, `(snd-bend ch n)`, `(snd-drum ch n)` (General MIDI's), `(snd-freq ch hz)`, `(snd-glide ch n)` (no new attack), `(snd-lfo rate pmd amd wave)`, `(snd-sens ch pms ams)`, `(snd-noise n)` (channel 7's, 0-31; negative: off), `(snd-volume v)` (the master, 0-200), `(snd-reset)`, `(snd-reg reg value...)` (the chip's registers, pairs), `(snd-regs)` (the 256 as written, a buffer), `(note-of "C#4")` (a note's number), `(tune {{note beats} ...} [ch] [tempo])` (notes played in step with the tick, a rest NIL; 120 a minute), `(play path [times])` (a ZSM song, by `play`), `(snd-mml ch mml)` and `(snd-chord ch notes)` (a line of MML and a chord, by `play -m` and `-c`) |
 | `disk` | `#d` (`/dev/sd`), `#f` | `(disks)` (the disks started, hashes: `:disk`, `:kind`, `:blocks`, `:label`, from each `ctl`), `(disk-start d)`, `(disk-stop d)`, `(df)` (each file system's room, hashes: `:disk`, `:label`, `:free`, `:size`, in KB), `(cards)` (the SD cards there, their SPI devices) |
-| `proc` | `#p` (`/proc`) | `(task-args task)` (a list of strings), `(task-cwd task)`, `(task-env task)` (a hash, its names strings), `(task-ns task)` (a line each), `(task-regs task)` (a hash: `:pc`, `:a` ... `:rom`), `(task-mem task addr n)` (bytes, a list), `(task-ram task bank offset n)` |
-| `clock` | `#t` (`/dev`) | `(set-date "2026-10-04 12:00:00")` (the clock and the DS1747), `(rtc)` (a list: `:running`, `:stopped` or `:none`, and `:battery-low`) |
+| `proc` | `#p` (`/proc`) | `(task-args task)` (a list of strings), `(task-cwd task)`, `(task-env task)` (a hash, its names strings), `(task-ns task)` (a line each), `(task-regs task)` (a hash: `:pc`, `:a` ... `:rom`), `(task-mem task addr n)` (bytes, a list), `(task-ram task bank offset n)`, `(speed)`, `(speed :slow)` (this task's own: `:fast` or `:slow`, what it was) |
+| `clock` | `#t` (`/dev`) | `(set-date "2026-10-04 12:00:00")` (the clock and the time chip), `(rtc)` (a list: `:running`, `:stopped` or `:none`) |
 | `pc` | `#P` (`/pc`) | `(pc?)` (whether the PC tool answers); `/pc`'s files are files, for everything else |
 
 ### 4. Every system call (`sys-`)
@@ -238,8 +239,10 @@ The plan has it whole; in short:
   cell (a 256-byte table gives a value's type); a list is its first cons, its page saying code or data; strings,
   numbers past a fixnum and symbols' names are blobs in banks of their own, each owned by one cell; symbols are interned and
   hold their global value; a scope is a frame, its symbol-value pairs side by side.  Mark and sweep: a
-  mark stack of 255 (a list's spine followed in place, so it costs none), every marked cell scanned again if it
-  fills; a free list per kind; the blobs nothing owns dropped and the rest slid down.  Banks are taken as they're
+  mark stack of 255 (a list's spine followed in place, so only its items cost any; past half full, each item is
+  scanned before the rest of its list, so a list of any length fits), every marked cell scanned again if it
+  fills, as what's nested hundreds deep still can; a free list per kind; the blobs nothing owns dropped and the rest
+  slid down.  Banks are taken as they're
   needed (up to 16 for cells, 16 for blobs, 4 for the stack; after a collection, cell banks more till as many
   pages are free as are used, and after one a blob made, blob banks more till as much of their room is free as is
   used, so a collection's cost, which is what's live, is shared by as many cells and bytes made; each of those
@@ -347,6 +350,25 @@ The plan has it whole; in short:
   many arguments and taking errors are the dispatcher's (till phase 7 made the last, those not made yet answered
   `Not yet: 'name'`).
   Strings are made by capturing output (a bank of its own), as danlang's `StringBuilder`.
+* **`prompt` and `pause`** (`prompt.inc`, in the third bank): danlang's.  `prompt` puts a frame on the evaluation stack, a
+  mark; `pause` takes the stack's words down to it into a list, and the rest of the run is a built-in of no name,
+  `rest`, partially applied to that list, so there's no new kind of cell.  Called, it puts a mark and the words back.  The
+  list never changes, so it can be called again: `map` and `filter`, which add to their list in place, copy it first.
+  The bytecode machine's frames hold places in compiled code, which may be gone by then, so what's under a `prompt` is
+  evaluated (`pr_on`).  A `pause` inside a `sort`, a hash being made, an `output-of`, a `load`, a `hold` or an `on-note`
+  function is an error, and changes nothing.
+* **Closed scopes** (`scopes.inc`, in the third bank; [SCOPES.md](plans/SCOPES.md)): `new-scope`, danlang's.  A global's value
+  is in its symbol, so a scope has symbols of its own, in 16 chains in a cell of its own kind (`PK_SCOPE`), and `cs_cur`
+  says whose names text becomes (`intern_here`): code there is evaluated and compiled as any is, as fast.  What goes in or
+  comes out is walked (`w_walk`): code in it is an error, a hash is a copy, and a function becomes a built-in of no name,
+  `BIN_BRIDGE`, applied to it and its scope, which takes a call across.  `K_SCOPE`'s frame, on the evaluation stack, has what
+  was on before.  The library's functions are copied as they're met (`cs_lib`): each of its symbols has a number, and
+  `lib_vals` the values they had as hylang started.
+* **A scope's limits** (the eighth bank): past one, `intr`'s bit 7 is set, which compiled code tests for Ctrl-C already, and
+  `intr_err` gives the limit's error again at each call and step till the run has ended.  The time is the kernel's `ALARM`,
+  whose note only sets the bit.  The memory is looked at after each collection (`lim_look`), and one is made after each 16K
+  if more's in use than the limit lets (`lim_due`).  The code under `notes` must not use `FARN` (it isn't re-entrant), so it
+  maps the bank itself.
 * **Numbers** (`numlib.inc`, `numbi.inc`, `numbits.inc`, in the third bank, on the numbers library, the module
   `numbers`: [NUMBERS.md](plans/NUMBERS.md)): a number is a fixnum, or a cell: `PK_SNUM` (its bytes in the
   stored format in the cell itself, 7 or fewer: [NUMSPEED.md](plans/NUMSPEED.md)'s step 9) or `PK_NUMBER`
@@ -382,10 +404,11 @@ The plan has it whole; in short:
   the file (`args`: its path and the args), its status 0, 1 after an error (on stderr), or `(exit n)`'s.
 * **The module**: hylang is one program of eight banks (a module's most): the evaluator, its
   special forms, the dispatch and the built-ins that run the machine in the first; the reader, the printer, the
-  list built-ins, equality and order in the second; the numbers (and, as yet, `fn`, the type tests and `error`)
-  in the third; strings, hashes and the errors' messages in the fourth; streams, the system library and the
+  list built-ins, equality and order in the second; the numbers (and `fn`, the type tests, `error`,
+  `prompt` and `pause`, and the closed scopes) in the third; strings, hashes and the errors' messages in the fourth; streams, the system library and the
   Hydra's built-ins (`hydrabi.inc`) in the fifth; the collector and the bytecode machine's compiler in the sixth;
-  the machine in the seventh; its native code's translator and templates in the eighth.  What every bank calls
+  the machine in the seventh; its native code's translator and templates, the built-ins' names, and the scopes' limits, in
+  the eighth.  What every bank calls
   is in the task's RAM (the heap, the
   output, the evaluation stack): the most of that code is kept in the fourth bank and copied to the RAM as hylang
   starts (`hylang.cfg`'s DATA4), so the first bank's room is the evaluator's.  `+`, `-`, `1+`, `1-`, `zero?`,
@@ -476,7 +499,7 @@ Then the Hydra layers (the plan's phases 9 to 12: its section "The Hydra layers"
 11. **The device libraries**.  Done: `/lib/hylang`'s `gpio`, `i2c`, `spi`, `cons`, `proc`, `clock`, `disk`, `pc` and
    `snd` (and `dev`, what they share), the table above's, each hylang over its device's files.
    `tests/hyhydra/devices.hl`'s 67 checks pass against the emulated devices (the `hydev` test: the pins and CA1,
-   two I2C memories, an SPI echo device, a card, the DS1747, `/pc`), and a tune's key-ons on the YM2151 keep time.
+   two I2C memories, an SPI echo device, a card, the time chip, `/pc`), and a tune's key-ons on the YM2151 keep time.
 12. **The prompt**.  Done: `hylang -l`, `login.hl`, `profile.hl` and `shell.hl` (the rule, rc's lines, the shell's own
    commands, the prompt), and the REPL's hooks (`shell-line`, `shell-prompt`).  The `hysh` test runs the rc test's
    lines that stand alone at hylang's prompt, as at rc's, and the shell's own; `hywin` has a card's `/lib/shell`

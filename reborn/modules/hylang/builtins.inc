@@ -4,7 +4,8 @@
 ; built-in is the value BUILTIN0 + 2 * its number; each is bound to its name as hylang starts (bi_bind).  The first
 ; 256 are worked by their number (a byte) as it is; those past them (the second table: BUILTIN2 and up) are ordinary
 ; ones whose code is in another bank, which the evaluator calls its own way (eval.inc's ev_bapply2) and the bytecode
-; machine through it.
+; machine through it.  An error that names its built-in by its number (bi_n: sys.inc's y_fnerr, streams.inc's
+; y_fnerr0, numbits.inc's) has the first table's name for it, so one that uses those stays in the first.
 ;   An ordinary built-in's code gets its values at argp (cn of them, on the stack: roots), ee the caller's scope;
 ; it gives back ex, or C = 1 if there's no room.  A special form's (BF_SPECIAL: forms.inc) and one that runs the
 ; machine (BF_MACHINE) are jumped to.
@@ -28,7 +29,7 @@ BI_N            .set 0
             .ident(.sprintf("bi_fl_%d", BI_N)) = flags
             .ident(.sprintf("bi_cd_%d", BI_N)) = code
             .pushseg
-            .segment "RODATA2"
+            .segment "RODATA8"
             .ident(.sprintf("bi_nm_%d", BI_N)): .byte name, 0
             .popseg
 BI_N        .set BI_N + 1
@@ -223,7 +224,6 @@ BIN_TO_HASH     = BI_N
             BI          "date-parts", 0, 1, B5, bi_date_parts
             BI          "seconds-of", 3, 6, B5, bi_seconds_of
             BI          "ticks", 0, 0, B5, bi_ticks
-            BI          "tick-rate", 0, 0, B5, bi_tick_rate
             BI          "sleep", 1, 1, B5, bi_sleep
 BIN_BITAND      = BI_N
             BI          "bit-and", 1, ANY, B3, bi_bit_and
@@ -246,8 +246,6 @@ BIN_SHR         = BI_N
             BI          "from-bytes", 1, 1, B3, bi_from_bytes
             BI          "read-bytes", 2, 2, B5, bi_read_bytes
             BI          "write-bytes", 2, 4, B5, bi_write_bytes
-            BI          "platform", 0, 0, B5, bi_platform
-            BI          "hydra?", 0, 0, B5, bi_hydra_p
             BI          "not", 1, 1, B3, bi_not
 BIN_EQ          = BI_N
             BI          "==", 2, 2, B2 | BF_FAST, bq_eq
@@ -289,10 +287,16 @@ BIN_MAP         = BI_N          ; (map to product: forms.inc's walks, W_MAP on; 
             BI          "product", 1, 1, BF_MACHINE, bi_product
             BI          "min", 1, ANY, B2, bq_min
             BI          "max", 1, ANY, B2, bq_max
-            BI          "sysinfo", 0, 0, B5, bi_sysinfo     ; (The Hydra's: hydra.inc)
-            BI          "mods", 0, 0, B5, bi_mods
-            BI          "errstr", 1, 1, B5, bi_errstr
-            BI          "ps", 0, 0, B5, bi_ps
+            BI          "prompt", 0, ANY, BF_SPECIAL, sf_prompt     ; (A run stopped, and gone on with: prompt.inc)
+            BI          "pause", 1, 1, BF_MACHINE, bi_pause
+BIN_REST        = BI_N          ; (A run's rest, applied to its words: not bound to its name)
+            BI          "rest", 2, 2, BF_MACHINE | BF_ERRORS, bi_rest
+BIN_BRIDGE      = BI_N          ; (A closed scope, and a function of the other side's: scopes.inc.  Nor are these bound; the second,
+            BI          "scope", 2, ANY, BF_MACHINE, bi_bridge      ;   for a function that takes errors)
+BIN_BRIDGEE     = BI_N
+            BI          "scope", 2, ANY, BF_MACHINE | BF_ERRORS, bi_bridge
+            BI          "new-scope", 1, 2, BF_MACHINE, bi_new_scope
+            BI          "errstr", 1, 1, B5, bi_errstr       ; (The Hydra's: hydrabi.inc)
             BI          "task-info", 1, 1, B5, bi_task_info
             BI          "yield", 0, 0, B5, bi_yield
             BI          "sleep-until", 1, 1, B5, bi_sleep_until
@@ -349,6 +353,12 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "pow", 2, 2, B3, bi_pow
             BI          "ready", 1, 2, B5, bi_ready             ; (Streams': streams.inc's)
             BI          "sh-open", 1, 1, B5, bi_sh_open
+            BI          "tick-rate", 0, 0, B5, bi_tick_rate         ; (The system's: system.inc's)
+            BI          "platform", 0, 0, B5, bi_platform
+            BI          "hydra?", 0, 0, B5, bi_hydra_p
+            BI          "sysinfo", 0, 0, B5, bi_sysinfo     ; (The Hydra's: hydrabi.inc)
+            BI          "mods", 0, 0, B5, bi_mods
+            BI          "ps", 0, 0, B5, bi_ps
 
 BI_COUNT        = BI_N
 .repeat 256, I                                              ; (The first table's unused entries: none)
@@ -415,7 +425,25 @@ bi_xhi:
             .byte       >.ident(.sprintf("bi_cd_%d", 256 + I))
 .endrep
 .endif
-; Their names
+.segment "CODE2"
+; The second table's built-in .X (the built-in 256 + .X): bx_min, bx_max, bx_flags, bx_lo, bx_hi its entry.  Keeps .X
+bi_xinfo:
+.if BI_COUNT > 256
+            lda         bi_xmin,x
+            sta         bx_min
+            lda         bi_xmax,x
+            sta         bx_max
+            lda         bi_xflags,x
+            sta         bx_flags
+            lda         bi_xlo,x
+            sta         bx_lo
+            lda         bi_xhi,x
+            sta         bx_hi
+.endif
+            rts
+
+.segment "RODATA8"
+; Their names (in the eighth bank, with what reads them)
 bi_names_lo:
 .repeat BI_COUNT, I
             .byte       <.ident(.sprintf("bi_nm_%d", I))
@@ -425,7 +453,7 @@ bi_names_hi:
             .byte       >.ident(.sprintf("bi_nm_%d", I))
 .endrep
 
-.segment "CODE2"
+.segment "CODE8"
 ; Each built-in bound to its name (as its global value): the first table's (bi_t2 0), the second's (bi_t2 1).
 ; OUT: C = 1 if there's no room
 bi_bind:
@@ -435,6 +463,11 @@ bi_bind:
             phx
             lda         bi_t2                               ; (Its name: its length)
             bne         :+
+            cpx         #BIN_REST                           ; (A run's rest, a closed scope: no name to call it by)
+            bcc         @named
+            cpx         #BIN_BRIDGEE + 1
+            bcc         @unbound
+@named:
             lda         bi_names_lo,x
             sta         hq
             lda         bi_names_hi,x
@@ -448,6 +481,7 @@ bi_bind:
 :
             lda         hq + 1                              ; (None: an unused entry's)
             bne         :+
+@unbound:
             plx
             bra         @next
 :
@@ -511,22 +545,6 @@ bi_bind:
             bne         @one
             clc
 @rts:
-            rts
-
-; The second table's built-in .X (the built-in 256 + .X): bx_min, bx_max, bx_flags, bx_lo, bx_hi its entry.  Keeps .X
-bi_xinfo:
-.if BI_COUNT > 256
-            lda         bi_xmin,x
-            sta         bx_min
-            lda         bi_xmax,x
-            sta         bx_max
-            lda         bi_xflags,x
-            sta         bx_flags
-            lda         bi_xlo,x
-            sta         bx_lo
-            lda         bi_xhi,x
-            sta         bx_hi
-.endif
             rts
 
 ; Built-in .X's name out.  Keeps .X

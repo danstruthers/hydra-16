@@ -277,7 +277,7 @@ y_fnerr0:
             lda         #$27
             jsr         out_byte
             ldx         bi_n
-            FARN        2, bi_name
+            FARN        8, bi_name
             plx
             pla
             jsr         out_text
@@ -1663,7 +1663,10 @@ bi_ready:
             jsr         y_rleft                             ; (None: what's left of the time)
             bcs         @none
             jsr         y_rwait
-            bcc         @look
+            bcs         @fail
+            lda         intr                                ; (A note, and something to read with it: the note's the news.
+            beq         @look                               ;   Ctrl-C ends a child too, whose pipe's end can come first)
+            lda         #E_INTR
 @fail:
             stz         y_name
             stz         y_name + 1

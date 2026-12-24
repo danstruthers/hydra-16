@@ -169,7 +169,7 @@ port itself, and a third carries your PC's requests for the Hydra's files:
 * `ser9p` carries the requests of a PC using the Hydra's files (section 9.10): `exportfs` reads each one there,
   and writes its answer back. One program at a time can have it open.
 
-| Command | Speed | Really |
+| Command | Speed | On a 1.8D board, really |
 |---|---|---|
 | `b300` | 300 baud | 291 |
 | `b600` | 600 baud | 583 |
@@ -180,8 +180,8 @@ port itself, and a third carries your PC's requests for the Hydra's files:
 | `b19200` | 19200 baud | 18,644 |
 | `b115200` | 115200 baud | 111,861 |
 
-(The serial chip's clock is a little slower than the speeds' names assume, section 5.5.) The port always sends 8
-data bits, no parity and 1 stop bit.
+(On a 2.0A board every speed is exact. On a 1.8D board, the serial chip's clock is a little slower than the speeds'
+names assume, section 5.5.) The port always sends 8 data bits, no parity and 1 stop bit.
 
 **Flow control** keeps a fast sender from getting ahead of the Hydra. The console can hold about 300 keys that no
 program has read yet. With `x1`, which is how it starts, it sends the terminal an **XOFF** (the byte $13) when 96
@@ -213,7 +213,7 @@ Three things to know about it:
   flow control off for a file transfer if it doesn't do so itself: the file's own $11 and $13 bytes are data.
 
 > **HOW IT WORKS:** Many computers use two more wires for this, called RTS and CTS, and the Hydra's serial socket
-> has both. But the Hydra's serial chip, the R65C51, turns its own transmitter off whenever it raises RTS to say
+> has both. But the Hydra's serial chip, the 65C51, turns its own transmitter off whenever it raises RTS to say
 > "wait", so the Hydra could say nothing at all while it held the PC back: not even the echo of your keys. XON
 > and XOFF are ordinary bytes sent on the ordinary wire, and have no such trouble.
 

@@ -48,7 +48,7 @@ of the jump table (captured from the emulator):
 
 ```
 T1 00> 1000: A9 48 20 50 F9 60
-1000: 2E
+1000: 2C
 T1 00> L 1000.1005
 1000: A9 48     lda #$48
 1002: 20 50 F9  jsr $F950
@@ -56,14 +56,14 @@ T1 00> L 1000.1005
 T1 00> 1000R
 1000: A9 48     lda #$48H
 T1 00> K FF00.FF0F
-FF00: FF FF 00 00 04 21 E8 45
-FF08: 0F 03 00 40 00 00 E0 FF
+FF00: FF FF 00 00 C6 76 D1 8B
+FF08: FF 02 00 40 00 00 E0 FF
 T1 00> F800.F80F
-F800: 4C 77 EB 4C B0 EB 4C FD
-F808: ED 4C 2B EB 4C 4C EB 4C
+F800: 4C 85 E5 4C BE E5 4C DB
+F808: FB 4C 39 E5 4C 5A E5 4C
 ```
 
-* The store showed `$1000`'s old byte (`2E`: RAM powers up random).
+* The store showed `$1000`'s old byte (`2C`: RAM powers up random).
 * `$F950` is `PUTC`, so the program prints `H` (`$48`) and returns.  `R` showed the address it ran first, as an
   instruction since `L` was on.
 * `FF00.FF0F` is the VIA, port 0: its timers counting.
@@ -85,8 +85,9 @@ Task 1's view of the machine, as any task's:
 * **The paged ROM's bank** at `$A000-$DFFF`: the one `$01` selects, which is the monitor's own module, since it runs
   from there.  Changing `$01` pulls the monitor out from under itself; a program run with `R` may change it if it puts
   it back before it returns.
-* **The BIOS ROM's page 0** at `$E000-$FFFF`, and the I/O at `$FF00-$FFEF`.  Examining a device's register reads it,
-  with whatever that does (reading the ACIA's data register takes a byte).
+* **The BIOS ROM** at `$E000-$FFFF`: its page 0 at `$F000-$FFFF` always, and at `$E000-$EFFF` the page `W` selects;
+  and the I/O at `$FF00-$FFEF`.  Examining a device's register reads it, with whatever that does (reading the ACIA's
+  data register takes a byte).  The switch register at `$FFF4` reads the eight switches on J8 (a closed switch is 1).
 
 `T`, `V` and `W` belong to the kernel: changing them from the monitor will stop the system.
 
@@ -99,7 +100,8 @@ A program put in RAM with `:` and run with `R` is an ordinary subroutine in task
 and ends with `RTS`.  For anything longer than a few bytes, write it with the assembler and load it as a program
 ([assembly](../09-programming/assembly.md)); on HydraOS, `as` assembles on the Hydra itself.
 
-`L` shows any code as instructions, the kernel's and the ROM modules' too: `E000.E00F` with `L` on is the reset stub.
+`L` shows any code as instructions, the kernel's and the ROM modules' too: `FFFC.FFFD` is the RESET vector, and
+`L` from where it points is the reset stub.
 
 ---
 

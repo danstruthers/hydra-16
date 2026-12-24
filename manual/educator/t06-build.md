@@ -1,6 +1,6 @@
 # Topic 6. Running a Build
 
-A Hydra is 2,234 solder joints on the main board, 240 on a memory card, 59 chips to seat, and a day or two of
+A Hydra is 2,133 solder joints on the main board, 43 chips to seat, a memory card to plug in, and a day or two of
 fault-finding. One determined adult can do it in a week of evenings. A class can do it in a term. This topic is
 about the term.
 
@@ -43,24 +43,15 @@ each. The bench time is about 20 hours for a first build; with a relay, allow tw
 | Session | What gets done (the Companion's Unit 2) | Joints | Watch for |
 |---|---|---|---|
 | 0 | Practice kits; safety; the kit counted (Unit 1) | | The kit's count: find missing parts *now* |
-| 1 | Step 1, by an adult: the four surface-mount RAM chips. Step 2: resistors | 210 | Resistor values: have every one read aloud, and measured if in doubt |
-| 2 | Step 3: the 78 ceramic capacitors | 156 | Tedium. This is the session where joints get careless. Short shifts |
-| 3 to 6 | Step 4: the 64 sockets | 1,282 | Orientation, every single socket. A socket in backwards still works, but the chip then goes in backwards. Unsoldered pins: a 40-pin socket with 39 joints looks finished |
-| 7 | Step 5: the crystal, the reset chip, headers and pin sockets | 148 | J1 and J2 dead straight. U43 the right way round |
-| 8 | Step 6: the electrolytic capacitors. Step 7 begun: J3, J26, J11 | 66 | **Polarity.** Stop the room, and check all eleven polarized capacitors together before any is soldered |
-| 9 | Step 7: the six slots | 372 | Slots sitting flat. Bridges between the slots' close pins |
-| 10 | Step 8: inspect and clean. The first power test (Unit 3) | | Everyone inspects. You do the power test, with glasses on and faces back |
-| 11 | The memory card (Unit 4). Chips in (Unit 3) | 240 | The card's J1 and J2 upside down, soldered in place on the main board. Chip families: 74F is not 74LS |
+| 1 | Step 1: the resistors and resistor networks | 107 | Resistor values: have every one read aloud, and measured if in doubt |
+| 2 | Step 2: the 82 ceramic capacitors | 164 | Tedium. This is the session where joints get careless. Short shifts |
+| 3 to 6 | Step 3: the 48 sockets | 1,136 | Orientation, every single socket. A socket in backwards still works, but the chip then goes in backwards. The 24-pin and 28-pin sockets come in two widths. Unsoldered pins: a 40-pin socket with 39 joints looks finished |
+| 7 | Step 4: the oscillators, the crystal, the reset chip, headers and pin sockets. Step 5: the electrolytic capacitors and the fuses | 152 | U43 and the two oscillators the right way round, and Y1 and Y2 each in its own place: they look alike. **Polarity.** Stop the room, and check all seventeen polarized capacitors together before any is soldered. Each fuse in its own place |
+| 8 | Step 6 begun: the four memory slots, J3 and J26 | 176 | Memory slots sitting flat and square: a memory card must go in straight. Bridges between their close pins |
+| 9 | Step 6 finished: the six slots, J11 and BT1 | 398 | Slots sitting flat. Bridges between the slots' close pins. BT1 matching its outline, with no battery in it yet |
+| 10 | Step 7: inspect and clean. The first power test (Unit 3) | | Everyone inspects. You do the power test, with glasses on and faces back |
+| 11 | Chips and the battery in (Unit 3). The memory card into memory slot 0 (Unit 4) | | Chip families: 74F is not 74LS, or 74ACT. Each GAL in the place its label says. The battery's + side up. The card in memory slot 0, J1, and in no other |
 | 12 | First switch-on (Unit 5) | | See below |
-
-## The surface-mount chips
-
-The four shared RAM chips, U25 and U27 to U29, have 32 legs each at a spacing that needs flux, a clean fine tip,
-magnification, and a steady hand. They're also Step 1, when the class has had the least practice.
-
-Do them yourself, before the first session, or have them done. It isn't cheating. It's the difference between a
-board that starts and a board that teaches despair. A confident older student can do the fourth one, watched,
-once the first three are down.
 
 ## The first switch-on
 
@@ -86,8 +77,8 @@ A board that doesn't start is the best teaching material you'll have all year. T
   *rules out*.
 * **The usual suspects**, roughly in the order they turn out to be the answer: a chip in the wrong socket or the
   wrong way round; a bent leg folded under a chip; a socket pin never soldered; a solder bridge on a slot or a
-  socket; the wrong serial adapter (TTL instead of RS-232) or the wrong baud rate; a clock jumper missing or
-  doubled; a ROM chip not programmed, or in the wrong socket.
+  socket; the wrong serial adapter (TTL instead of RS-232) or the wrong baud rate; the two oscillators, Y1 and Y2,
+  in each other's places; a ROM chip or a GAL not programmed, or in the wrong socket.
 * **When it starts but `POST` reports faults,** the numbers on the `POST` and `RAM` lines point at a chip: the
   manual's section 5.7 has the table, and section 7.4 explains every field. This is where the students who read
   Chapter 7 properly get to be the experts.

@@ -26,7 +26,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE"
+.segment "KFIX"
 
 .assert     TF_STOPPED = $80, error, "The scheduler tests TF_STOPPED with bit"
 
@@ -64,32 +64,36 @@ K_SCHED_SWITCH:
             sty         T_REGISTER                          ; ---- The next task
             ldx         TK_SP
             txs
-            lda         TK_NOTED                            ; A note for it?  (notes.s)
+            lda         TK_NOTED                            ; A note for it, or its alarm on?  (notes.s)
             bne         K_SCHED_NOTED
 
-; Unwind a frame: U and Y here, then W, X, A and RTI in the COMMON block
+; Unwind a frame: U and Y here, then W, X, A and RTI (common.s)
 K_SCHED_RESUME:
             pla
             sta         U_REGISTER
             ply
             jmp         IRQ_EXIT
 
-; A note pending: taken now (the trampoline, in the task) if the task is in its own code, W = 0 and its PC below
-; $E000, and its handler isn't running (but for a kill); else when it is
+; A note pending (or its alarm on: has its time come?): taken now (the trampoline, in the task) if the task is in its own
+; code: the resident page, its PC below $E000, and its handler isn't running (but for a kill); else when it is.  IN: .X =
+; its stack.  (The kernel's code first: a task that waits with an alarm on comes this way each time, IRQs off)
 K_SCHED_NOTED:
+            lda         $0100 + FR_PCH,X
+            cmp         #>BIOS_BASE
+            bcs         K_SCHED_RESUME
+            lda         $0100 + FR_W,X
+            and         #W_PAGE
+            cmp         #W_RES
+            bne         K_SCHED_RESUME
             lda         TK_INNOTE
             beq         :+
             lda         #1 << NOTE_KILL
             and         TK_NOTES
             beq         K_SCHED_RESUME
 :
-            tsx
-            lda         $0100 + FR_W,X
-            bne         K_SCHED_RESUME
-            lda         $0100 + FR_PCH,X
-            cmp         #>BIOS_BASE
-            bcs         K_SCHED_RESUME
-            jmp         K_NOTE_TRAMP
+            lda         $0100 + FR_W,X                      ; (The trampoline is in the resident page)
+            sta         W_REGISTER
+            jmp         K_NOTE_TRAMP                        ; (bankcheck: resident)
 
 ; The next task to run.  The foreground first (TF_FORE: TASKFORE's), while there may be some (K0_FORES), in its turn
 ; (K0_FMODE 0: FORE_RUN ticks at most, from the tick it began, K0_FTICK; a pick with none of it able to run begins
@@ -267,6 +271,9 @@ K_SCHED_PICK:
             jsr         kernel_ok                           ;   notes queued to post (notes.s: K_NOTE_QUEUED, from
             beq         @skip                               ;   its idle loop)
 @found:
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
             txa
             rts
 
@@ -524,8 +531,8 @@ K_EVWAIT:
             sei
             ldy         TK_WOKEN
             bne         @woken
-            ldy         TK_NOTED
-            bne         @woken
+            bit         TK_NOTED
+            bmi         @woken
             sta         TK_EVTASK
             stx         TK_EVV
             lda         #ST_EVENT
@@ -535,6 +542,47 @@ K_EVWAIT:
             stz         TK_WOKEN
             plp
             rts
+
+; ****************************************************************************
+; SPEED: this task's speed (W7).  A task's W is in its frame, so each has its own, with no work at a switch; it's here, in
+; the fixed page, as a far call would put the old W back.  IN: .A = SPEED_FAST, SPEED_SLOW, or SPEED_ASK.  OUT: C = 0,
+; .A = the speed it was; or C = 1, .A = E_INVAL.  Modifies .X.  A 1.8D board has only the slow one
+.if BOARD = BOARD_20
+SPD_SET         = W_SLOW                                    ; (Slow mode's bit ...
+SPD_ONLY        = 0                                         ;   and what's always so)
+.else
+SPD_SET         = 0
+SPD_ONLY        = W_SLOW
+.endif
+
+.segment "KFIX2"
+
+K_SPEED:
+            cmp         #SPEED_ASK + 1
+            bcs         @inval
+            tax
+            lda         W_REGISTER
+            pha
+            cpx         #SPEED_ASK
+            beq         @was
+            and         #W_PAGE
+            dex                                             ; (SPEED_SLOW: 0 now)
+            bne         :+
+            ora         #SPD_SET
+:
+            sta         W_REGISTER
+@was:
+            pla
+            ora         #SPD_ONLY
+            asl                                             ; (Its bit 7 to C, then .A)
+            lda         #0
+            rol
+            rts                                             ; (C = 0)
+
+@inval:
+            FAIL        E_INVAL
+
+.segment "KFIX"
 
 ; ****************************************************************************
 ; Time.  The tick count is the kernel task's (K0_TICKS: 32 bits), counted by its irq entry
@@ -585,15 +633,15 @@ K_SLEEP_UNTIL:
             lda         #ST_SLEEP
             sta         TK_STATE
             jsr         K_YIELD
-            lda         TK_NOTED                            ; Woken early by a note: E_INTR, and the note
-            bne         @intr
+            bit         TK_NOTED                            ; Woken early by a note: E_INTR, and the note
+            bmi         @intr
 @done:
             plp
             clc
-            jmp         K_NOTE_CHECK
+            jmp         K_NOTE_CHECK                        ; (bankcheck: resident)
 
 @intr:
             plp
             lda         #E_INTR
             sec
-            jmp         K_NOTE_RETURN
+            jmp         K_NOTE_RETURN                       ; (bankcheck: resident)

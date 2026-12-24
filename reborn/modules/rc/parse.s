@@ -954,7 +954,7 @@ piece:
             beq         @count
             cmp         #T_BQ
             bne         :+
-            jmp         @bq
+            bra         @bq
 :
             cmp         #T_LPAREN
             bne         :+
@@ -982,7 +982,7 @@ piece:
             PULLW       pl
             lda         #W_VAR
             jsr         node2
-            jmp         @set
+            bra         @set
 
 @count:
             pha                                             ; (T_COUNT or T_FLAT)
@@ -996,7 +996,7 @@ piece:
 :
             txa
             jsr         node1
-            jmp         @set
+            bra         @set
 
 @bq:
             lda         #T_LBRACE

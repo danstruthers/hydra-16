@@ -37,7 +37,17 @@ and each test's reason: `node sim/test.js --changed --list`.
 With RULES=NAME and no tests named, the runner still takes only the meaning checks (`meaning: true`). Combined with
 `--changed` or `--near`, it takes the meaning checks among the tests those select.
 
-After a run, `obj/testtimes.json` has each test's wall time and cycles.
+After a run, `obj/testtimes.json` has each test's wall time and cycles (a 2.0A board's run: `obj/testtimes20.json`).
+
+## The board: `HYDRA_BOARD`
+
+The tests' machine is a 2.0A board. `--board 1.8D` (or `HYDRA_BOARD=1.8D`, which the soaks and `sim/run.js` take too) makes it
+a 1.8D, and `--board both` runs the tests on one and then the other. The paged ROM is the same; the BIOS ROM is the
+board's. A cycle is then 7.16 MHz's: a test's limit (`cycles`) is doubled there, a second in a test's own check is
+`3579545 * clockOf(m)`, and a budget (`max`) can be a function of `{ board, clock, acia }`. The emulator's typist keeps the same time on both
+(its keys and waits are twice as many cycles there); the wait `\u0104` is 2M cycles on either, for a line typed as a
+program is part way through its work. A test marked `skip20` (its reason) isn't run on a 2.0A board, and
+the run says so: `SKIP`.
 
 ## The machine's memory: `HYDRA_MODULES`
 
@@ -73,7 +83,7 @@ This runs, one step after another with one summary at the end:
 
     node sim/test.js --tier lead
 
-This runs the whole suite (dq0answer at DQ0ANS_WAIT=0 in it), RULES=null's meaning tests, the soaks
+This runs the whole suite on each board (dq0answer at DQ0ANS_WAIT=0 in it), RULES=null's meaning tests, the soaks
 (`soak.js -n 200`, `-n 60 -fight 0.8` and `-n 20 -life 3 -same`), dq0answer at DQ0ANS_WAIT=1 and 2, and the parser's checks.
 The plain soak hardly meets a denizen in 60 turns.  `-fight` plays scenes (a hostile theme, foes brought near as none come), tells the
 blows, the foes felled and the deaths, and fails a run with too few (until 2026-11-04 it was the plain soak over again: its first 100

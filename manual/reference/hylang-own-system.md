@@ -562,11 +562,11 @@ bytes to work in, a buffer, or a RAM bank from `bank-alloc`, is the safe choice.
 
 ```session
 hylang> (hex (peek-word #xFFFC) 4)
-=> "E000"
+=> "F000"
 hylang> (hex (peek #xFFFC) 2)
 => "00"
 hylang> (hex (peek #xFFFD) 2)
-=> "E0"
+=> "F0"
 ```
 
 (`$FFFC` holds the address the 65C02 starts from when it is reset.)

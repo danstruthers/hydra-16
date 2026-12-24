@@ -68,7 +68,7 @@ function take({ modules, names, rc, hwtest, bios, files, labels, id }) {
   const bank1 = entries.find(e => e.name === 'hylang').bank;
   const L = name => { const v = labels[name]; if (v === undefined) throw new Error('hylang: no label ' + name); return v; };
   let task = -1, m = null;
-  m = boot({ prom: image, bios, seed: 1, marks: [], input: '\u0101hylang\r', pcWatches: [{ pc: L('lib_done'), page: -1 }],
+  m = boot({ board: '1.8D', prom: image, bios, seed: 1, marks: [], input: '\u0101hylang\r', pcWatches: [{ pc: L('lib_done'), page: -1 }],
     log: s => { if (s.startsWith('pc: ') && m.rd(1) === bank1) { task = m.T; m.cpu.halted = 'snapshot'; } } });
   while (task < 0 && !m.cpu.halted && m.cpu.cyc < CYCLES) m.run(m.cpu.cyc + 1e6);
   if (task < 0) throw new Error('hylang didn\'t load its library in the emulator' + (m.cpu.halted ? ' (' + m.cpu.halted + ')' : '') +

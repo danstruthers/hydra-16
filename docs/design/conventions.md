@@ -15,7 +15,7 @@ the rules as built.
 * **C = 0 is success; C = 1 is failure, with the error code in `.A`.  Always**, for every call, with the codes of
   `base/spec/errors.def` (each with its text, and the C library's `errno` for it).
 * A call may change `.A`, `.X`, `.Y`, `r0`-`r15` and the flags; it never touches `$22`-`$7F`.
-* Everything outside the kernel runs with `W = 0` (BIOS ROM page 0 at `$E000`).
+* Everything outside the kernel runs with `W = 1` (the BIOS ROM's resident page at `$E000`).
 * Never edit what's made from `spec/` (`obj/gen/*`; and the SDK's, in Git: `base/sdk/asm/hydra.inc`, `sdk/asm/numbers.inc` and `asmlib.inc`, `sdk/c/include/hydracalls.h` and
   `oserrmap.inc`): change the specification and build.
 
@@ -31,7 +31,7 @@ Every task has its own `$0000`-`$7FFF` (the `T` register selects it) and its own
 | `$80`-`$FF` | The OS zero page (`TK_*` the task's state, `KC_*` kcopy's, `KF_*` the far call's, `K_*` the call stubs' scratch, `TN_*` and `TQ_*` the notes', `F_*` the file calls', `L_*` SPAWN's and the loader's): full, so what a wait needs goes in the scratch of a call it can't meet (`TW_*`, `FD_WAIT`'s, in the file calls').  One byte of it is a program's to write: its event count, `TASK_EVENT` (`$BD`) |
 | `$0100`-`$01FF` | Its stack; a task that isn't running has its frame on top (`U Y W X A P PCL PCH`) |
 | `$0200`-`$03FF` | The OS area (`TA_*`): a server's request being served (`TASK_INBOX`), its entries, its break, its note handler, its name, its copy of the IRQ lines' owners, its page and bank maps, the request it's making, the name a request names (`TASK_PATH`), its fds, its current directory, its arguments at `$0350` (`TASK_ARGS`) |
-| `$0400`-`$7FFF` | The program's RAM: its data and BSS, then its break (`BREAK`); pages from the top down (`PAGES_ALLOC`).  Task F's top page is the DS1747's |
+| `$0400`-`$7FFF` | The program's RAM: its data and BSS, then its break (`BREAK`); pages from the top down (`PAGES_ALLOC`). |
 
 The kernel task (task 0) keeps the kernel's state: its program zero page (`K0_*`), its RAM from `$0400` (`K_*`
 tables), and its own RAM banks: each task's environment is one of them (8K, the first good RAM module's banks, task t's
@@ -74,16 +74,20 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
 
 ## The kernel's pages
 
-* BIOS ROM page 0 has what runs often (the interrupt path, the scheduler, SCALL, kcopy, a task's side of the
-  calls that wait); page 1 the kernel task's side of the task calls (the KCALLs, setting a task up, the boot),
-  memory, TASKINFO; page 2 files; page 3 namespaces; page 4 POST.  Page 0 is the scarce one.
-* The kernel calls a routine on another page with `FARCALL` (the COMMON block's `K_FAR`: `.A`, `.X`, `.Y` and C
-  both ways).  A system call on another page is marked `far` in `base/spec/api.def`: its jump table slot goes to a
+* The kernel's core is BIOS ROM pages 0 and 1 ([its pages](../03-base/kernel.md#the-bios-roms-pages)).  Page 0, always at
+  `$F000`, has the interrupt path, the scheduler, SCALL, kcopy, and every call an irq entry may make, whole; page 1,
+  the resident page, is at `$E000` whenever no far call is running.  Page 0 is the scarce one: what needn't be there
+  goes in page 1.
+* `W` keeps its bit 7 (the speed) at every page change, and the page is compared without it (`W_PAGE`).
+* Page 0's code uses page 1's only where no far call can be running, and says so (`bankcheck: resident`).
+* The kernel calls a routine on another page with `FARCALL` (`common.s`'s `K_FAR`: `.A`, `.X`, `.Y` and C
+  both ways).  A system call outside the core is marked `far` in `base/spec/api.def`: its jump table slot goes to a
   6-byte stub on page 0.
 * A system call that waits ends through `K_NOTE_CHECK` (or `K_NOTE_RETURN` with `E_INTR`), at the program's
   return address, so a note that came is taken on the way out.  A far call's stub ends through `K_NOTE_CHECK`
   itself, so a far call may wait too: it returns `E_INTR`, and the stub takes the note.
-* Code on page 1 or later reaches page 0's routines by `FARCALL` too (`KPRINT`'s `K_PUTSTR` reads page 0's ROM:
+* Code on page 2 or later reaches the core's routines by `FARCALL` too, but for the few in page 0 that need nothing
+  at `$E000` (`base/tools/bankcheck.js`'s `ANYPAGE`), which it may call directly (`KPRINT`'s `K_PUTSTR` reads page 0's ROM:
   a page's own strings are printed a byte at a time, as `task.s` and `post.s` do).
 
 ## Notes
@@ -92,12 +96,16 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   its own code), or at the end of a system call that waits.  A handler (`NOTIFY`) gets `.A` = the note and returns
   C = 0 to go on, C = 1 for the default; the default ends the task with 128 + the note's Unix number.
 * A program's own notes are 16-31.  A kill is never the handler's.
+* `ALARM`'s note is the kernel's own, and the tick's interrupt does nothing for it (it has no cycles to spare).  A task
+  with an alarm on has a bit in `TK_NOTED` (`NTD_ALARM`), so the scheduler sends it by the notes' way (`K_NOTE_TRAMP`)
+  once a tick, and there, with IRQs on, `K_ALARM_LOOK` compares the time; the way out of a call that waited
+  (`K_NOTE_CHECK`) does too.  So whatever asks "has a note come?" tests that byte's bit 7 (`NTD_NOTE`: `bit`, `bmi`), not
+  the whole byte.
 
 ## Interrupts
 
-* One path for every line: a line's vector points at its stub in the COMMON block (the same on all 16 BIOS ROM
-  pages), which saves `W` and goes on to the dispatcher, whose main path is in the COMMON block too; the line's
-  owner gets the interrupt in its own task, at its irq entry, with the line in `.A`.  The entry answers `.A = 0`,
+* One path for every line: a line's vector points at its stub in page 0 (`common.s`), which goes on to the dispatcher,
+  whose main path is beside it; `W` is left alone, since all of the path is in page 0.  The line's owner gets the interrupt in its own task, at its irq entry, with the line in `.A`.  The entry answers `.A = 0`,
   or `IRQ_RESCHED` for a task switch.  It runs with IRQs off and never waits.
 * The ACIA's interrupt goes ahead of the VIA's: the VIA's vector is `IRQ_VIA`'s, which looks at the ACIA first (at
   115200 a byte can't wait for the tick's and timer 2's).
@@ -105,10 +113,10 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   owning the timer (one-shot, its interrupt on).  CA1 is one too, `LINE_VIA_CA1` (17): owning it turns CA1's
   interrupt on, and the owner clears its flag.  Port A is the GPIO driver's (`#g`, `#i`); port B is the storage
   driver's (the SPI bus); the VIA's other registers stay the kernel's.
-* **An irq entry has about 85 cycles** of the 200 (the dispatch takes about 115): it wakes clients by adding 1 to
+* **An irq entry has about 108 cycles** of the 200 (the dispatch takes about 92): it wakes clients by adding 1 to
   its event count (`inc TASK_EVENT`), never with `WAKE`, and sends a note to a group with `NOTE_QUEUE`.
 * **IRQs off**: no masked stretch of code over 200 cycles anywhere (a character at 115200 is 320 cycles at
-  3.58 MHz).  Long work runs in steps with a moment between: `cli`, `nop`, `sei` (or `php`/`sei` ... `plp`).
+  3.58 MHz).  In slow mode on a 2.0A board a cycle is two of the emulator's counts, and a stretch counts half.  Long work runs in steps with a moment between: `cli`, `nop`, `sei` (or `php`/`sei` ... `plp`).
 * A line must be owned (`IRQ_OWN`) before its device interrupts: a line nobody owns is counted and ignored, and
   a level-triggered one comes straight back.
 
@@ -297,7 +305,7 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   modes, stat records), `F_` (the file calls' scratch), `srv_` (srvlib), `P_` (POST), `m_`/`n_`/`f_`/`t_` (mem.s,
   notes.s, file.s and task.s's own helpers).
 * Text files have CRLF line endings in the working copy (Git stores LF).
-* The ROM images in `bin/` (`bios_rockwell.bin`, `bios_wdc.bin`, `prom0.bin` ...), and HydraOS's web emulator made from them
+* The ROM images in `bin/` (`bios_rockwell.bin`, `bios_wdc.bin`, a 1.8D board's `bios18_*.bin`, `prom0.bin` ...), and HydraOS's web emulator made from them
   (`hydra-16.html`), are in Git, for programming the chips and running the emulator without a toolchain:
   a change to what's in them is committed with them rebuilt (a merge's conflict in one: rebuild).  The rest of
   `bin/`, and `obj/`, are the build's.  `../old/` is the old system, frozen: HydraOS's own copies of its PC tools are

@@ -220,6 +220,7 @@ K_SLEEP
 K_SOUND
 K_SPACE
 K_SPC
+K_SPEED
 K_SPRITE
 K_SQR
 K_STATIC
@@ -1051,6 +1052,7 @@ kw_s:
             KW          "SOUND", K_SOUND
             KW          "SPACE$", K_SPACE
             KW          "SPC", K_SPC
+            KW          "SPEED$", K_SPEED
             KW          "SPRITE", K_SPRITE
             KW          "SQR", K_SQR
             KW          "STATIC", K_STATIC

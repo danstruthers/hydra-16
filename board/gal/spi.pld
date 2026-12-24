@@ -1,0 +1,84 @@
+Name      SPI ;
+PartNo    U47 ;
+Date      2026-12-21 ;
+Revision  2.0A ;
+Designer  Hydra-16 ;
+Company   Hydra-16 ;
+Assembly  Hydra-16 main board ;
+Location  U47 ;
+Device    g22v10 ;
+
+/*
+ * The SPI glue (ATF22V10C): the VIA's shift register (CB1, CB2) and
+ * its bit-banged port lines share the SPI bus.  Which way CB2 goes is
+ * the VIA's ACR bit 4 (1: a shift-out mode, the VIA drives CB2); U47
+ * keeps a copy of it, SR_OUT, latched from the CPU's writes to the ACR
+ * ($FF0B: register $B of the VIA, selected by VIA_EN and nIOU), as the
+ * VIA takes them: D4 while VIA_PHI2 is high.  RESB clears it, as the
+ * VIA's reset clears its ACR.
+ *   SR_OUT 0: MOSI from VIA_MOSI (PB2), MISO driven onto CB2 through
+ *             R14 (shift in, or bit-banged).
+ *   SR_OUT 1: MOSI from CB2 (shift out); MISO_BUF off.
+ * The clock is VIA_SCLK AND CB1: each idles high while the other works.
+ *
+ * U47 also puts the CPU's RWB (P_RWB) onto the bus's RWB, and lets go
+ * of it while DMAB is low (a DMA master has the bus; R18 pulls RWB
+ * up): 1.8D's U61A, a 74F125 with DMA, DMAB inverted, on its /OE.
+ *
+ * On 2.0A the VIA runs on VIA_PHI2, a steady 7.16 MHz from the clock
+ * GAL U29, and so does this copy: U29's VIA_EN (the VIA's CS1) and U8's
+ * nIOU (its CS2B) select it, and a VIA write always ends as the CPU's
+ * PHI2 falls.  U29 makes PHI1 now (1.9A's pin 20), so pin 20 is an
+ * input, nIOU.  SR_OUT is on pin 19, for a probe.
+ */
+
+/* Inputs */
+PIN 1  = VIA_PHI2 ;  /* the VIA's PHI2, from U29 */
+PIN 2  = RWB ;
+PIN 3  = VIA_EN ;    /* the VIA's CS1, from U29: port 0 */
+PIN 4  = A0 ;
+PIN 5  = A1 ;
+PIN 6  = A2 ;
+PIN 7  = A3 ;
+PIN 8  = D4 ;
+PIN 9  = RESB ;
+PIN 10 = VIA_SCLK ;
+PIN 11 = CB1 ;
+PIN 13 = SPI_MISO ;
+PIN 14 = CB2 ;
+PIN 15 = VIA_MOSI ;
+PIN 16 = DMAB ;      /* low: a DMA master has the bus */
+PIN 17 = P_RWB ;     /* the CPU's RWB */
+PIN 20 = !IOU ;      /* nIOU, from U8: $FF00-$FFEF (the VIA's CS2B) */
+
+/* Outputs */
+PIN 23 = SPI_CLK ;
+PIN 22 = SPI_MOSI ;
+PIN 21 = MISO_BUF ;  /* to CB2 through R14 (470 ohms) */
+PIN 19 = SR_OUT ;    /* the copy of ACR bit 4; fed back */
+PIN 18 = RWB_BUF ;   /* drives RWB (pin 2 reads it back) */
+
+/* A CPU write to the ACR, while VIA_PHI2 is high (the VIA takes D4 as it falls) */
+ACRW = VIA_EN & IOU & A3 & !A2 & A1 & A0 & !RWB & VIA_PHI2 ;
+
+/* The latch: open while ACRW, holding otherwise.  The third term (the
+   consensus) holds SR_OUT steady while ACRW ends with D4 equal to it:
+   D4 is held 10 ns after PHI2 falls, as the VIA needs it too. */
+SR_OUT = RESB & ACRW & D4
+       # RESB & !ACRW & SR_OUT
+       # RESB & D4 & SR_OUT ;
+
+SPI_CLK  = VIA_SCLK & CB1 ;
+
+/* The third term (the consensus) holds SPI_MOSI steady while SR_OUT
+   changes with VIA_MOSI and CB2 equal. */
+SPI_MOSI = !SR_OUT & VIA_MOSI
+         # SR_OUT & CB2
+         # VIA_MOSI & CB2 ;
+
+MISO_BUF    = SPI_MISO ;
+MISO_BUF.OE = !SR_OUT ;
+
+/* The CPU's RWB onto the bus, off while a DMA master has it */
+RWB_BUF    = P_RWB ;
+RWB_BUF.OE = DMAB ;

@@ -6,8 +6,8 @@
 	(paper "USLetter")
 	(title_block
 		(title "Card-edge and SPI Device Connectors")
-		(date "2026-10-09")
-		(rev "1.8D")
+		(date "2026-12-20")
+		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 	)
@@ -157,7 +157,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1346,7 +1346,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2535,7 +2535,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3724,7 +3724,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4913,7 +4913,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -6102,7 +6102,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -8651,6 +8651,146 @@
 						)
 					)
 					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:C_Small"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "C"
+				(at 0.254 1.778 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C_Small"
+				(at 0.254 -2.032 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Unpolarized capacitor, small symbol"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "capacitor cap"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "C_Small_0_1"
+				(polyline
+					(pts
+						(xy -1.524 0.508) (xy 1.524 0.508)
+					)
+					(stroke
+						(width 0.3048)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.524 -0.508) (xy 1.524 -0.508)
+					)
+					(stroke
+						(width 0.3302)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_Small_1_1"
+				(pin passive line
+					(at 0 2.54 270)
+					(length 2.032)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -2.54 90)
+					(length 2.032)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -18688,7 +18828,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 26.67 133.35 180)
 		(fields_autoplaced yes)
@@ -19392,7 +19532,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 143.51 33.02 180)
 		(fields_autoplaced yes)
@@ -19612,7 +19752,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 203.2 43.18 180)
 		(fields_autoplaced yes)
@@ -19876,7 +20016,7 @@
 			)
 		)
 	)
-	(global_label "+5V"
+	(global_label "+5VF"
 		(shape input)
 		(at 256.54 118.11 0)
 		(fields_autoplaced yes)
@@ -20338,7 +20478,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 83.82 133.35 180)
 		(fields_autoplaced yes)
@@ -20448,7 +20588,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 83.82 33.02 180)
 		(fields_autoplaced yes)
@@ -21020,7 +21160,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 26.67 123.19 180)
 		(fields_autoplaced yes)
@@ -21108,7 +21248,7 @@
 			)
 		)
 	)
-	(global_label "+5V"
+	(global_label "+5VF"
 		(shape input)
 		(at 152.4 128.27 180)
 		(fields_autoplaced yes)
@@ -21240,7 +21380,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 83.82 123.19 180)
 		(fields_autoplaced yes)
@@ -21548,7 +21688,7 @@
 			)
 		)
 	)
-	(global_label "+5V"
+	(global_label "+5VF"
 		(shape input)
 		(at 152.4 152.4 180)
 		(fields_autoplaced yes)
@@ -21636,7 +21776,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 143.51 43.18 180)
 		(fields_autoplaced yes)
@@ -21856,7 +21996,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 26.67 33.02 180)
 		(fields_autoplaced yes)
@@ -22186,7 +22326,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 83.82 43.18 180)
 		(fields_autoplaced yes)
@@ -23264,7 +23404,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 26.67 43.18 180)
 		(fields_autoplaced yes)
@@ -23528,7 +23668,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 203.2 33.02 180)
 		(fields_autoplaced yes)
@@ -26059,6 +26199,119 @@
 					(reference "J28")
 					(unit 1)
 				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Small")
+		(at 259.08 147.32 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a74bb1d5-9cf0-4b28-98cd-0f83c4ce4731")
+		(property "Reference" "C82"
+			(at 260.985 146.685 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "104"
+			(at 260.985 148.59 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
+			(at 259.08 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 259.08 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Decoupling (1.9A) at J28 (the SP720): V+ to GND, as its datasheet asks (0.01 uF or more)"
+			(at 259.08 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "7e979491-e0e6-43ff-b66b-2411dc6ebcfc")
+		)
+		(pin "2"
+			(uuid "1e096aec-0499-4821-ab29-7be422cc53cb")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9e82ed5b-af5c-4fee-b6ce-87e97255963b"
+					(reference "C82")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+5VF"
+		(shape input)
+		(at 259.08 144.78 90)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "65c29136-d315-4fe0-be4b-1f9f8126df90")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 259.08 144.78 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape input)
+		(at 259.08 149.86 270)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "cfb10373-7a39-4570-ba97-5ae1d652557d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 259.08 149.86 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
 			)
 		)
 	)

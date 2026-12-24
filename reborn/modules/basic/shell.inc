@@ -667,7 +667,7 @@ newns_do:
 :
             pha
             sta         RAM_BANK
-            FARN        1, ns_default
+            FARN        5, ns_default
             sta         sh_err
             php
             pla

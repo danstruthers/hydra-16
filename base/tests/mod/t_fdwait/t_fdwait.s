@@ -305,6 +305,7 @@ parent:
             EXPECT_ERR  E_INVAL, "5 servers: E_INVAL"
 
 ; ---- A server that ends
+            jsr         quiet                               ; (The words out first: they'd take some of its 20 ticks)
             lda         #'N'
             jsr         start_late
             EXPECT_OK   "#N, which ends 20 ticks later"
