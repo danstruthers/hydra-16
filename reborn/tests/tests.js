@@ -1361,6 +1361,51 @@ const TS_SCREENS = [
   TS_KEY_ASK('Ann', '', TS_HINT, ' ', 1), 'grid!home/ask.idml\n~form(id: f, surf: answer, method: submit)', TS_KEY_ASK('Ann', '', TS_HINT, ' ', 1),
   'The page\'s looks are off', 'file!/rom/lib/textsurf/help.idml  Keys\nKeys\n====\n', '\nStopped',
 ];
+// textsurf's forms with values longer than it can type (a server's conversation, kept in a hidden input: danlang's talk.dl), of
+// every kind of character, as the host gets them.  What's sent is danlang's hash, as its freeze writes it: TF_HASH
+const TF_FROZEN = s => '"' + s.replace(/[\x00-\x1f\x7f"\\]/g, c => ({ '\0': '\\0', '\x07': '\\a', '\b': '\\b', '\t': '\\t', '\n': '\\n', '\v': '\\v', '\f': '\\f', '\r': '\\r',
+  '\x1b': '\\e', '"': '\\"', '\\': '\\\\' })[c] || '\\x' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')) + '"';
+const TF_HASH = l => '(hash' + l.map(([n, v]) => ' {:' + n + ' ' + (v === true ? 'T' : TF_FROZEN(v)) + '}').join('') + ')';
+const TF_TEXT = n => { const p = ['say "yes" ', 'C:\\dir\\', 'caf\u00e9 ', '~b{x}, (y) ', '\u2014 \u{1f409} ', 'a\nb\tc ', '\x01\x07\x1b\x7f', '""\\\\', 'plain words here ']; let s = ''; for (let i = 0; s.length < n; i++) s += p[(i * i + (i >> 2)) % p.length]; return Array.from(s).slice(0, n).join(''); };
+const TF_VALUE = s => '"' + s.replace(/["\\]/g, '\\$&') + '"';
+const TF_HIDDEN = [['rest', TF_TEXT(1500)], ['l254', 'x'.repeat(253) + '"'], ['l255', 'x'.repeat(254) + '"'], ['l256', 'x'.repeat(255) + '"'], ['l510', 'y'.repeat(510)], ['l511', 'y'.repeat(510) + '\\'],
+  ['none', ''], ['far', TF_TEXT(9000)]];
+const TF_LONG = 'seen, ' + TF_TEXT(300), TF_LINES = 'one\ntwo \u2014 three';
+const TF_INPUTS = l => l.map(([n, v]) => '~input(type: hidden, name: ' + n + ', value: ' + TF_VALUE(v) + '){}').join('');
+const TF_SEND = '~input(type: button, action: submit){Send}}';
+const TF_HOSTS = got => ({
+  'home:4743': { tree: {
+    '/index.idml': '~form(surf: echo, method: submit){~input(name: who, value: Ann){Who} ' + TF_INPUTS(TF_HIDDEN) + '~input(name: seen, value: ' + TF_VALUE(TF_LONG) + '){Seen} ' + TF_SEND,
+    '/full.idml': '~form(surf: full, method: submit){' + TF_INPUTS([['rest', TF_TEXT(1500)]]) + TF_SEND,
+    '/keys.idml': '~form(surf: echo, method: submit){~input(name: long, value: ' + TF_VALUE('z'.repeat(125)) + '){Long} ~input(name: lines, value: ' + TF_VALUE(TF_LINES) + '){Lines} ~input(name: fits, value: ' + 'w'.repeat(124) + '){Fits} ' + TF_SEND,
+    '/code.idml': TC_PAGE('(tried {len (value :rest)}) (tried {len (attr :rest :value)}) (tried {grid :submit "echo" (value :f)}) (set-value :p "changed")\n(on :f :submit (fn {s d} {do (show (len (hash-get d :rest))) T}))',
+      '~form(id: f, surf: echo, method: submit){' + TF_INPUTS([['rest', TF_TEXT(1500)]]) + TF_SEND + '~p(id: p){-}'),
+    '/up.idml': TC_PAGE('(show "up")', '~p{x}'), '/part.idml': TC_PAGE('(tried {grid :submit "full" (value :f)})', '~form(id: f){' + TF_INPUTS([['rest', TF_TEXT(1500)]]) + '}~p{y}'),
+    '/echo': { ask: t => { got.push(t); return 'Answer ' + got.length; } },
+    '/full': { ask: t => { got.push('(full) ' + t); return 'Answered'; }, most: 1000 },
+  } },
+});
+const TF_GRID = () => { const got = [], dial = gridOf(TF_HOSTS(got)); dial.got = got; return { dial }; };
+const TF_SAID = '* The page says: ' + Buffer.byteLength(TF_TEXT(1500)) + '\n';           // (hylang's len: bytes)
+// (hylang started by a page of its own: a line's answer is waited for 40 s at most, and it takes 12 of them on a 1.8D board)
+const TF_SCRIPT = [
+  ['1 D"q\\\u00e9', ['Who: [D"q\\\u00c3\u00a9][1]']], ['3', ['\nAnswer 1\n']], ['b', ['Who: [Ann][1]']], ['3', ['\nAnswer 2\n']],
+  ['g full.idml', ['<Send>[1]']], ['1', ['* grid!home/full: i/o error\n']],
+  ['g up.idml', ['* The page says: up\n']], ['g part.idml', ['* The page says: grid!home/full: i/o error\n']],
+  ['g code.idml', [TF_SAID + TF_SAID + '* The page says: Answer 3\n', '<Send>[1]\n\nchanged\n']], ['1', [TF_SAID, '\nAnswer 4\n']], ['q', ['\nbin/\nlib/\n%']],
+];
+// (What the host got, and was to: where the first that's another is)
+function tfGot(m, want) {
+  const got = m.pc.grid.dial.got, f = got.length === want.length ? [] : [got.length + ' forms got, not ' + want.length];
+  want.forEach((w, i) => {
+    const g = got[i];
+    if (g === undefined || g === w) return;
+    let k = 0;
+    while (g[k] === w[k]) k++;
+    f.push('form ' + (i + 1) + ': ' + g.length + ' characters, not ' + w.length + '; at ' + k + ' ' + JSON.stringify(g.slice(Math.max(0, k - 20), k + 20)) + ', not ' + JSON.stringify(w.slice(Math.max(0, k - 20), k + 20)));
+  });
+  return f;
+}
 // textsurf's pages with code (step 6: programs/textsurf/code.inc, romfs/lib/hylang/page.hl): danlang's demo site's three
 // (tests/grid/), what a page's code can do and can't, and code that never ends, or hogs memory, or asks and asks
 const TC_SITE = n => fs.readFileSync(path.join(__dirname, 'grid', n + '.idml'), 'utf8').replace(/\r\n/g, '\n');
@@ -16541,6 +16586,33 @@ module.exports = {
       machine: { input: 'āecho b115200 >/dev/serctl\rātextsurf home - /pc/s.txt; echo $status; ls /ram\rāecho after\r' },
       expect: ['% echo after\nafter\n%'],
       check: (m, out) => { const f = []; inTurn(out, TS_WANT, f); return f; },
+    },
+    {
+      name: 'textsurf-form', what: 'textsurf\'s forms with long values, hidden and seen (a server\'s conversation of 1,500 characters, and one of 9,000), of every kind of character: the host gets them whole, as danlang writes them, with what\'s typed; from a page\'s code too; and a host that doesn\'t take all of one isn\'t asked, and it\'s said',
+      init: 't_rc', cycles: 1500e6,
+      pc: { files: { 's.txt': TF_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: TF_GRID },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status; ls /ram\r\u0101echo after\r' },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], sent = who => TF_HASH([['who', who], ...TF_HIDDEN, ['seen', TF_LONG]]), rest = TF_HASH([['rest', TF_TEXT(1500)]]);
+        inTurn(out, TF_SCRIPT.flatMap(l => ['\n> ' + l[0].replace('\u00e9', '\u00c3\u00a9') + '\n', ...l[1]]), f);
+        return f.concat(tfGot(m, [sent('D"q\\\u00e9'), sent('Ann'), rest, rest]));
+      },
+    },
+    {
+      name: 'textsurf-typed', what: 'textsurf\'s keys in inputs whose values it can\'t type whole: one that\'s too long isn\'t typed in, and it\'s said; one typed in and put back, by Esc or by hand, is sent as the page has it; one of 124 characters can be typed in',
+      init: 't_rc', cycles: 600e6,
+      pc: { files: {}, grid: TF_GRID },
+      get machine() {
+        const W = '\u0100', L = W.repeat(8), T = '\t', E = '\x1b';
+        return { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home/keys.idml\r' + L + T + '\r' + L + T + '\r' + W + '\bx' + W + E + L + T + '\r' + W + '\bv' + W + '\r' + L + T + '\r' + L + 'b' + L + '2' + W + '\r' + W + '\be' + W + '\r' + L + '4' + W + '\r' + L + 'q\u0101echo after\r' };
+      },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [];
+        inTurn(drawn(out), ['too long to be typed in here (124 characters at most)', '[one two ? threx]', '[one two - three]', 'wv]', 'Answer 1', 'one two ? three]', 'Answer 2'], f);
+        return f.concat(tfGot(m, ['v', 'w'].map(c => TF_HASH([['long', 'z'.repeat(125)], ['lines', TF_LINES], ['fits', 'w'.repeat(123) + c]]))));
+      },
     },
     {
       name: 'textsurf-keys', what: 'textsurf\'s keys: a thing chosen, a link followed, back; a text found; an input typed in, put back, and Enter in a form\'s last sending it; numbers, the page as it was sent, its looks off, the keys\' page; only the rows that are others written; Ctrl-C ends a wait, then the program',

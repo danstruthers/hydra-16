@@ -154,7 +154,21 @@ qputs:
             bne         :-
 :
             rts
-; ... in quotes: as UTF-8, and Latin-1 made so
+; What's in the input .A/.X now, in quotes
+qval:
+            jsr         val_now
+qval_out:
+            ldx         #<qput
+            ldy         #>qput
+            jmp         val_out
+; The Latin-1 at .X/.Y in quotes
+qlatin:
+            lda         #<qput
+            sta         vput
+            lda         #>qput
+            sta         vput + 1
+            jmp         latin_out
+; ... as it is, UTF-8
 qquote:
             jsr         qmark
             jsr         qtext
@@ -173,28 +187,6 @@ qtext:
             bne         :-
 :
             rts
-qlatin:
-            stx         p
-            sty         p + 1
-            jsr         qmark
-            ldy         #0
-@next:
-            lda         (p),y
-            beq         qmark
-            cmp         #$80
-            bcc         :+
-            pha
-            cmp         #$C0
-            lda         #$C2
-            adc         #0
-            jsr         qput
-            pla
-            and         #$BF
-:
-            jsr         qchar
-            iny
-            bne         @next
-            bra         qmark
 qchar:
             cmp         #' '
             bcc         @control
@@ -1078,36 +1070,20 @@ m_value:
             php
             LDR         r0, cname
             LAYOUTCALL  LAYOUT_ID
-            bcs         @its
-            jsr         val_find
-            bcs         @its
-            jsr         val_copy
-            plp
-            beq         val_check
-            QS          s_ans
-            ldx         #<vbuf
-            ldy         #>vbuf
-            jsr         qlatin
-            jmp         qend
-@its:                                                       ; (The document's)
-            stz         vbuf
-            stz         rec + 1
-            LDR         r0, s_value
-            jsr         attr
-            bcs         :+
-            MOVR        p, r0
-            LDR         q, vbuf
-            jsr         copy
+            bcc         :+
+            ldx         #0                                  ; (The document's: the record 0)
 :
             plp
-            beq         val_check
-ans_vbuf:
+            beq         @check
+            jsr         val_now
+            bcc         :+
+            stz         rec + 1                             ; (FIND's element)
+:
             QS          s_ans
-            ldx         #<vbuf
-            ldy         #>vbuf
-            jsr         qquote
+            jsr         qval_out
             jmp         qend
-val_check:
+@check:
+            jsr         val_get
             jsr         ticked
             bne         :+
 ans_nil:
@@ -1236,10 +1212,11 @@ m_attr:
             LDR         r0, aname
             jsr         attr
             bcs         ans_none
-            MOVR        p, r0
-            LDR         q, vbuf
-            jsr         copy
-            jmp         ans_vbuf
+            QS          s_ans
+            LDR         vput, qput
+            LDR         r0, aname
+            jsr         at_out
+            jmp         qend
 ans_none:
             jmp         ans_nil
 ; b id, name, and - or + and a text: an attribute taken away, or another
@@ -1620,18 +1597,18 @@ tell_value:
             jsr         qputs
             lda         rec
             ldx         rec + 1
-            jsr         val_get
-            lda         rec
-            ldx         rec + 1
             ldy         #IR_KIND
             jsr         rec_at
             cmp         #IK_CHECK
+            php
+            lda         rec
+            ldx         rec + 1
+            plp
             beq         @check
-            ldx         #<vbuf
-            ldy         #>vbuf
-            jsr         qlatin
+            jsr         qval
             jmp         qend
 @check:
+            jsr         val_get
             jsr         ticked
             beq         :+
             QS          s_tee
@@ -1691,7 +1668,7 @@ saw_top:
 @rts:
             rts
 
-; FORM's inputs, one after another, those that count: C = 0: nbuf its name, vbuf its value, Z = 1 a check that's ticked;
+; FORM's inputs, one after another, those that count: C = 0: nbuf its name, and val_out its value, or Z = 1 a check that's ticked;
 ; C = 1: no more
 field_next:
             LAYOUTCALL  LAYOUT_FIELD
@@ -1717,15 +1694,19 @@ field_next:
             beq         field_next
             stz         rec + 1
             ATTR_IS     s_type, s_check
+            php
+            lda         last
+            ldx         last + 1
+            plp
             bne         @text
-            jsr         field_val
+            jsr         val_get
             jsr         ticked
             beq         field_next
             lda         #0
             clc
             rts
 @text:
-            jsr         field_val
+            jsr         val_now
             lda         #1
             clc
             rts
@@ -1742,9 +1723,7 @@ qform:
             jsr         qid
             plp
             beq         @check
-            ldx         #<vbuf
-            ldy         #>vbuf
-            jsr         qlatin
+            jsr         qval_out
             bra         @next
 @check:
             QS          s_tee
