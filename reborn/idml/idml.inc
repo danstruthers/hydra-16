@@ -96,7 +96,7 @@ STYLES      = 64
 
 IR_NEXT     = 0                                             ; (The next with its hash)
 IR_NUMBER   = 3                                             ; From 1; 0: it's no action there
-IR_NAME     = 8                                             ; Where its id's text is, in the tokens (ends with T_END); or its element
+IR_NAME     = 8                                             ; A sum of its id's characters (id_char); or where its element is
 IR_HASH     = 11
 IR_ELEMENT  = 12                                            ; Its T_OPEN's place
 IR_SIZE     = 16

@@ -38,6 +38,12 @@ IDML_LOOKS_NEW  = $A039       ; -
 IDML_LOOKS_ADD  = $A03C       ; -
 IDML_LOOKS_WANTED = $A03F       ; .A = n, from 0
                               ; -> C = 0: r0 = the SURF of the document's nth ~looks, .A its length; C = 1: there are no more
+IDML_FIND       = $A042       ; r0 = an id (zero-terminated)
+                              ; -> C = 0: .A = SV_INPUT, SV_FORM or SV_OTHER, and the element is the record 0 (ATTR's); C = 1: the document has none, and SAVE changes nothing
+IDML_CODE       = $A045       ; .A = n, from 0
+                              ; -> C = 0: the document's nth ~code in a ~metadata is the element FIND would leave; C = 1: there are no more
+IDML_SAVE       = $A048       ; .A = an fd open for writing; .X = SV_CONTENT, SV_ATTR, SV_LIST or SV_TEXT SV_CONTENT: .Y = an fd, whose IDML from there on is to be the content of FIND's element SV_ATTR: r0 = an attribute's name, r1 = its value (both zero-terminated, UTF-8), or 0: it's taken away
+                              ; -> C = 0; or C = 1 and .A an error, a file's
 
 ; ---- layout: IDML: a document laid out in rows, and what's in them
 LAYOUT_NEW      = $A030       ; -
@@ -61,7 +67,7 @@ LAYOUT_NEAR     = $A04B       ; .A = COLOUR's answer, and IDML_RGB as it left it
                               ; -> C = 0: .A = the terminal's nearest; C = 1: LC_NONE
 LAYOUT_TITLE    = $A04E       ; -
                               ; -> C = 0: r0 = the document's title (zero-terminated), .A its length; C = 1: it has none
-LAYOUT_FORM     = $A051       ; .A/.X = the record of what can be acted on
+LAYOUT_FORM     = $A051       ; .A/.X = the record of what can be acted on; .X = 0: FIND's element, which is a ~form, is the one
                               ; -> C = 0: it's in a form; C = 1: it isn't
 LAYOUT_FIELD    = $A054       ; -
                               ; -> C = 0: .A/.X = the record of FORM's next ~input, or 0 if it has none (ATTR of 0 gives its attributes); C = 1: no more
@@ -98,6 +104,13 @@ IK_CHECK        = 3           ;   a check ...
 IK_BUTTON       = 4           ;   a button ...
 IK_PRESS        = 5           ;   or something else that has an on-press:
 CO_DEFAULT      = $0100       ; A colour under this is the terminal's number (0-255); this is its own; $8000 on, a name's address
+SV_CONTENT      = 0           ; SAVE's: the document as IDML, FIND's element with other content ...
+SV_ATTR         = 1           ;   or with another attribute ...
+SV_LIST         = 2           ;   the document as a list, for hylang's read ...
+SV_TEXT         = 3           ;   or the text of FIND's element, or CODE's
+SV_OTHER        = 0           ; FIND's: what the element is: none of these ...
+SV_INPUT        = 1           ;   an ~input ...
+SV_FORM         = 2           ;   a ~form
 LC_NONE         = 0           ; COLOUR's kinds: the terminal's own (or it's no colour) ...
 LC_NUMBER       = 1           ;   the terminal's number IDML_RGB ...
 LC_RGB          = 2           ;   or red, green and blue

@@ -16,6 +16,7 @@
 .include "../../idml/common.inc"
 .include "../../idml/read.inc"
 .include "../../idml/looks.inc"
+.include "../../idml/save.inc"
 
 .code
 ; The state all 0: no banks yet, no document
@@ -31,6 +32,8 @@ ib_init:
             inc         r0 + 1
             dex
             bne         :-
+            stz         sv_auto
+            stz         sv_auto + 1
             rts
 .assert     (<ib_ram) = 0, lderror, "The IDML libraries' RAM isn't at a page's start"
 
@@ -74,6 +77,12 @@ ix_read:
             LDR         r0, id_msg
             pla
             rts
+ix_find:
+            LIBCALL     save_find
+ix_code:
+            LIBCALL     save_code
+ix_save:
+            LIBCALL     save
 ix_new:
             LIBCALL     looks_new
 ix_add:

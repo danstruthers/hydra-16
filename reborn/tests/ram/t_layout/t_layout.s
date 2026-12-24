@@ -10,6 +10,9 @@
 ;   t_layout -f FILE   its title; it laid out 40 columns wide with the program's own values in its inputs (IDML_VALUES): "Ann" and an
 ;                      e acute in a text, and each check the other way about; and for what can be acted on, its form: "1 in /to:
 ;                      name= big=on (hidden) x=7", each input's name and value ((hidden): it has no record), or "1 -", in none
+;   t_layout -w PREFIX as PREFIX alone, but each document is written out (SAVE) to /ram/t_w, and that's the one laid out
+;   t_layout -s FILE N FILE as SAVE writes it: a list; with N's content in the element x; with x's attribute surf another, and with
+;                      none; then x's text, and the document's code
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -39,6 +42,7 @@ o_text:     .res        256
 total:      .res        4
 start:      .res        2
 times:      .res        1
+wfd:        .res        1
 banks:      .res        1                                   ; The RAM banks there were
 ink:        .res        2
 paper:      .res        2
@@ -59,6 +63,11 @@ main:
             jsr         tl_next_first
             lda         tl_flags
             beq         :+
+            bit         #4
+            bne         :+
+            bit         #8
+            beq         * + 5
+            jmp         saves
             and         #2
             beq         * + 5
             jmp         forms
@@ -116,6 +125,8 @@ main:
             pha
             IDMLCALL    IDML_READ
             bcs         @wrong
+            jsr         again
+            bcs         @wrong
             IDMLCALL    IDML_LOOKS_NEW
             bcs         @wrong
             IDMLCALL    IDML_LOOKS_ADD
@@ -148,6 +159,110 @@ main:
             sta         number + 1
             cld
             jmp         @doc
+
+; -w: the document written, and read again
+again:
+            lda         tl_flags
+            and         #4
+            clc
+            bne         :+
+            rts
+:
+            LDR         r0, s_tw
+            lda         #O_RDWR
+            ldx         #0
+            jsr         CREATE
+            bcc         :+
+            LDR         r0, s_tw
+            lda         #O_RDWR | O_TRUNC
+            jsr         OPEN
+            bcs         @rts
+:
+            sta         wfd
+            LDR         r0, s_nosuch                        ; (There's none of that id: nothing's changed)
+            IDMLCALL    IDML_FIND
+            lda         wfd
+            ldx         #SV_CONTENT
+            IDMLCALL    IDML_SAVE
+            bcs         @close
+            stz         r0
+            stz         r0 + 1
+            stz         r1
+            stz         r1 + 1
+            lda         wfd
+            ldx         #0
+            jsr         SEEK
+            lda         wfd
+            IDMLCALL    IDML_READ
+@close:
+            php
+            pha
+            lda         wfd
+            jsr         CLOSE
+            pla
+            plp
+@rts:
+            rts
+
+; -s
+saves:
+            MOVR        r0, tl_arg
+            lda         #O_READ
+            jsr         OPEN
+            bcc         * + 5
+            jmp         @bad
+            IDMLCALL    IDML_READ
+            bcc         * + 5
+            jmp         @bad
+            jsr         tl_flush
+            ldx         #SV_LIST
+            jsr         @save
+            LDR         r0, s_x
+            IDMLCALL    IDML_FIND
+            bcc         * + 5
+            jmp         @bad
+            jsr         number8
+            jsr         tl_nl
+            jsr         tl_flush
+            jsr         tl_next
+            MOVR        r0, tl_arg
+            lda         #O_READ
+            jsr         OPEN
+            bcs         @bad
+            tay
+            ldx         #SV_CONTENT
+            jsr         @save
+            LDR         r0, s_surf
+            LDR         r1, s_new
+            ldx         #SV_ATTR
+            jsr         @save
+            LDR         r0, s_surf
+            stz         r1
+            stz         r1 + 1
+            ldx         #SV_ATTR
+            jsr         @save
+            ldx         #SV_TEXT
+            jsr         @save
+            stz         nth
+@code:
+            lda         nth
+            IDMLCALL    IDML_CODE
+            bcs         @end
+            ldx         #SV_TEXT
+            jsr         @save
+            inc         nth
+            bra         @code
+@end:
+            jmp         tl_end
+@bad:
+            LDR         r0, tl_name
+            jsr         tl_err
+            jmp         tl_end
+@save:
+            lda         #1
+            IDMLCALL    IDML_SAVE
+            jsr         tl_nl
+            jmp         tl_flush
 
 tl_next_first:
             lda         (tl_arg)
@@ -864,6 +979,10 @@ s_auto:     .byte       "auto", 0
 s_free:     .byte       "free", 0
 s_notfree:  .byte       "not free", 0
 s_notown:   .byte       "its zero page or bank changed", LF, 0
+s_tw:       .byte       "/ram/t_w"
+s_nosuch:   .byte       0
+s_x:        .byte       "X", 0
+s_new:      .byte       "a", $22, "b", $5C, 0
 s_in:       .byte       "in ", 0
 s_surf:     .byte       "surf", 0
 s_value:    .byte       "value", 0
@@ -883,7 +1002,7 @@ kinds:      .addr       s_link, s_text, s_check, s_button, s_press
 widths:     .byte       40, 70, 17, 40
 numbers:    .byte       0, 1, 0, 1
 tl_name:    .byte       "t_layout", 0
-tl_flagset: .byte       "tf", 0
+tl_flagset: .byte       "tfws", 0
 tl_usage:   .byte       "t_layout PREFIX | -t FILE [WIDTH] | -f FILE", 0
 .data
 s_place:    .byte       "a", 0

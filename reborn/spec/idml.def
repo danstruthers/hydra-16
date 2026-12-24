@@ -49,6 +49,13 @@ const IK_CHECK      3     "  a check ..."
 const IK_BUTTON     4     "  a button ..."
 const IK_PRESS      5     "  or something else that has an on-press:"
 const CO_DEFAULT    $0100 "A colour under this is the terminal's number (0-255); this is its own; $8000 on, a name's address"
+const SV_CONTENT    0     "SAVE's: the document as IDML, FIND's element with other content ..."
+const SV_ATTR       1     "  or with another attribute ..."
+const SV_LIST       2     "  the document as a list, for hylang's read ..."
+const SV_TEXT       3     "  or the text of FIND's element, or CODE's"
+const SV_OTHER      0     "FIND's: what the element is: none of these ..."
+const SV_INPUT      1     "  an ~input ..."
+const SV_FORM       2     "  a ~form"
 const LC_NONE       0     "COLOUR's kinds: the terminal's own (or it's no colour) ..."
 const LC_NUMBER     1     "  the terminal's number IDML_RGB ..."
 const LC_RGB        2     "  or red, green and blue"
@@ -95,6 +102,31 @@ entry LOOKS_WANTED idml impl=ix_wanted
   errors: -
   names:  hl - | bas - | fs - | c -
   doc:    The looks a document asks for.  The text is there till the next call.
+
+entry FIND idml impl=ix_find
+  in:     r0 = an id (zero-terminated)
+  out:    C = 0: .A = SV_INPUT, SV_FORM or SV_OTHER, and the element is the record 0 (ATTR's); C = 1: the document has none,
+  out:    and SAVE changes nothing
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The element with an id, an ~input's name if it has none, whether or not it's shown.  Small letters and capitals alike.
+
+entry CODE idml impl=ix_code
+  in:     .A = n, from 0
+  out:    C = 0: the document's nth ~code in a ~metadata is the element FIND would leave; C = 1: there are no more
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A page's code: SAVE with SV_TEXT writes it.
+
+entry SAVE idml impl=ix_save
+  in:     .A = an fd open for writing; .X = SV_CONTENT, SV_ATTR, SV_LIST or SV_TEXT
+  in:     SV_CONTENT: .Y = an fd, whose IDML from there on is to be the content of FIND's element
+  in:     SV_ATTR: r0 = an attribute's name, r1 = its value (both zero-terminated, UTF-8), or 0: it's taken away
+  out:    C = 0; or C = 1 and .A an error, a file's
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The document written.  As IDML it's the same once it's read again, but for what was changed, and that a ~link, a
+  doc:    ~form or an ~input that has no id has one, auto-N.  A list is {{:name {{:attribute "value"} ...} "text" ...} ...}.
 
 entry NEW layout impl=ix_page
   in:     -
@@ -181,7 +213,7 @@ entry TITLE layout impl=ix_title
   doc:    The text of the first ~title, 255 bytes at most, as it was sent (UTF-8, and its spaces).  There till the next call.
 
 entry FORM layout impl=ix_form
-  in:     .A/.X = the record of what can be acted on
+  in:     .A/.X = the record of what can be acted on; .X = 0: FIND's element, which is a ~form, is the one
   out:    C = 0: it's in a form; C = 1: it isn't
   errors: -
   names:  hl - | bas - | fs - | c -

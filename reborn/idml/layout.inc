@@ -356,7 +356,7 @@ layout_next:
 layout_id:
             stx         ly_t
             sty         ly_t + 1
-            stz         id_hash
+            jsr         id_none
             ldy         #0
 :
             lda         (ly_t),y
@@ -490,6 +490,16 @@ fm_open:
             sec
             rts
 layout_form:
+            cpx         #0
+            bne         @thing
+            GO          fm_el                               ; (FIND's, a ~form itself)
+            jsr         fm_open
+            PLACE       fm_form, fm_pos
+            PLACE       fm_end, lw_end
+            HERE        fm_at
+            clc
+            rts
+@thing:
             sta         ly_p
             stx         ly_p + 1
             lda         ly_ibank
@@ -1002,7 +1012,7 @@ el_input:
 ; ---- Ids
 ; The value at lw_p into id_buf, id_len, id_hash
 id_read:
-            stz         id_hash
+            jsr         id_none
             ldy         #0
 @next:
             jsr         lw_get
@@ -1017,11 +1027,32 @@ id_read:
             sty         id_len
             cpy         #1
             rts
+id_none:
+            stz         id_hash
+            stz         id_pos
+            stz         id_pos + 1
+            stz         id_pos + 2
+            rts
+; (A name's id_pos is a sum of it: its record's the same one in the document read again, as a page's code has changed it)
 id_char:
             cpy         #IDS_LONG
             bcs         @rts
             jsr         rd_lower                            ; (Capitals are the same)
             sta         id_buf,y
+            pha
+            clc
+            adc         id_pos
+            sta         id_pos
+            adc         id_pos + 1
+            sta         id_pos + 1
+            adc         id_pos + 2
+            sta         id_pos + 2
+            asl         id_pos
+            rol         id_pos + 1
+            bcc         :+
+            inc         id_pos
+:
+            pla
             asl         id_hash
             bcc         :+
             inc         id_hash
@@ -1058,7 +1089,6 @@ el_id:
             AT_FIND     s_name
             bcs         @anon
 @named:
-            HERE        id_pos
             stz         id_anon
             jsr         id_read
             bcc         @no                                 ; (An empty one)
@@ -1092,8 +1122,6 @@ id_find:
             lda         (ly_p),y
             cmp         id_anon
             bne         @no
-            cmp         #0
-            beq         @named
             ldx         #2
             ldy         #IR_NAME + 2
 :
@@ -1109,42 +1137,6 @@ id_find:
 @none:
             sec
             rts
-@named:
-            iny
-            lda         (ly_p),y
-            pha
-            iny
-            lda         (ly_p),y
-            tax
-            iny
-            lda         (ly_p),y
-            tay
-            pla
-            jsr         lw_go
-            ldy         #0
-:
-            jsr         lw_get
-            cmp         #T_END
-            beq         @end
-            cpy         #IDS_LONG
-            bcs         @same
-            cpy         id_len
-            bcs         @differs
-            jsr         rd_lower
-            cmp         id_buf,y
-            bne         @differs
-            iny
-            bra         :-
-@end:
-            cpy         id_len
-            bne         @differs
-@same:
-            lda         ly_ibank
-            sta         $00
-            bra         @have
-@differs:
-            lda         ly_ibank
-            sta         $00
 @no:
             ldy         #1
             lda         (ly_p),y

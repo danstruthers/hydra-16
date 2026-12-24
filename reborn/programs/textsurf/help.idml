@@ -10,6 +10,6 @@
   ~row{~head{/}~cell{Find a text; Enter alone, the same again}}
   ~row{~head{t, l}~cell{The page as it was sent, or as it is; its looks off, or on}}
   ~row{~head{Ctrl-L}~cell{The screen drawn again}}
-  ~row{~head{Ctrl-C}~cell{Stop waiting for a page; else, the end}}
+  ~row{~head{Ctrl-C}~cell{Stop waiting for a page, or the page's code; else, the end}}
   ~row{~head{q}~cell{The end}}
 }}}

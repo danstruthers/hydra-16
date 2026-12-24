@@ -36,6 +36,7 @@ const rules = [
   ['reborn/tests/dq0/', ['word:LOOKS_REF']],
   ['reborn/tests/speed/', ['none']],                          // (sim/speed.js's, not the suite's)
   ['reborn/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
+  ['reborn/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
   ['reborn/tests/numtest.js', ['word:numtest']],
   ['reborn/tests/', ['*']],
   // The game: its programs, tasks, data and bank programs (the SD card's)
@@ -63,6 +64,7 @@ const rules = [
   // The ROM disk's programs: the tests that name them (else every test), and the layout's
   [/^reborn\/programs\/([^/.]+)/, ['word:$1', 'layout']],
   [/^reborn\/romfs\/bin\/([^/.]+)/, ['word:$1', 'layout']],
+  [/^reborn\/romfs\/lib\/hylang\/(?:page|events)\.hl$/, ['hylang', 'word:textsurf', 'layout']],
   ['reborn/romfs/songs/', ['sound', 'layout']],
   ['reborn/romfs/README', ['none']],
   ['reborn/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)

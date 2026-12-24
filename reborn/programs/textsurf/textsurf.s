@@ -8,7 +8,7 @@
 ;   not gone back to: b goes to the page the form's in.
 ;   A document of the Hydra's own is a SURF too, file!/ram/x.idml: for its reader to go to, and a page of the kind, not one from
 ;   the grid (it's refused).
-;   Pages' code isn't run yet (step 6).
+; A page's code, and its reader's own (/sram/grid/surfer.hl), run in a task of hylang's beside it: code.inc.
 ; The file is here: grid!host:port/path is /grid/host!port/path, 63 characters at most.
 ; What isn't IDML is made so, in a file of /ram: a text, as a ~pre; a directory, a list of links.
 
@@ -95,15 +95,16 @@ bypage:     .res        1                                   ; <> 0: a page asked
 how:        .res        1                                   ; 0 a new page, 1 the same again, 2 back
 temp_i:     .res        1                                   ; The files of /ram: the last made ...
 ptemp:      .res        1                                   ;   and the page's own, if it has one
-want:       .res        LOOKS_MAX * (SURF_MAX + 2)          ; The looks a document asks for
+want        = $8300                                         ; (b_seen's: LOOKS_MAX of SURF_MAX + 2) The looks a document asks for
 nwant:      .res        1
 iwant:      .res        1
 statbuf:    .res        SR_SIZE
 
 vis_i:      .res        1                                   ; The SURFs that have been seen, by a sum of each
-vis_a:      .res        256
-vis_b:      .res        256
-vis_c:      .res        256
+b_seen:     .res        1                                   ;   (in a RAM bank)
+vis_a       = $8000
+vis_b       = vis_a + 256
+vis_c       = vis_b + 256
 h0:         .res        1
 h1:         .res        1
 h2:         .res        1
@@ -172,7 +173,13 @@ cbuf:       .res        256
             LDR         q, to
             jsr         copy
 .endmacro
-.macro SAY  label
+; ... for the page's code (code.inc)
+.macro QS label
+            ldx         #<label
+            ldy         #>label
+            jsr         qputs
+.endmacro
+.macro SAY label
             LDR         r0, label
             jsr         say
 .endmacro
@@ -182,6 +189,7 @@ main:
             jsr         tl_start
             LDR         r0, note
             jsr         NOTIFY
+            jsr         code_init
             lda         #$FF
             sta         pfd
             sta         dfd
@@ -197,7 +205,11 @@ main:
             jsr         BANKS_ALLOC
             bcs         @bad
             sta         b_hist
-            lda         (tl_arg)                            ; A SURF, or none?
+            lda         #1
+            jsr         BANKS_ALLOC
+            bcs         @bad
+            sta         b_seen
+            lda         (tl_arg) ; A SURF, or none?
             beq         @screen
             jsr         is_dash
             beq         @script
@@ -238,6 +250,7 @@ note:
 
 ; The program's end: its files gone, the terminal as it was
 quit:
+            jsr         code_end
             lda         script
             bne         @files
             LDR         r0, s_leave
@@ -252,13 +265,7 @@ quit:
             bmi         :+
             jsr         CLOSE
 :
-            lda         #3
-            sta         temp_i
-:
-            jsr         temp_name
-            jsr         REMOVE
-            dec         temp_i
-            bpl         :-
+            jsr         code_files
             jmp         tl_end
 
 ; ---- Small things
@@ -750,6 +757,11 @@ host:
             jsr         is_name
             bcs         @bad
             sta         new,y
+            cpy         #5                                  ; (Not . or .., which aren't hosts but /grid's own and its parent)
+            bne         :+
+            cmp         #'.'
+            beq         @bad
+:
             inx
             iny
             bra         @char
@@ -962,6 +974,8 @@ v_visited:
             bcs         @rts
             LDR         p, new
             jsr         sum
+            lda         b_seen
+            sta         $00
             ldx         #0
 @next:
             cpx         vis_i
@@ -990,6 +1004,8 @@ visit:
             LDR         p, cur
             jsr         sum
 seen_it:
+            lda         b_seen
+            sta         $00
             ldx         vis_i
             cpx         #255                                ; (Then they start again)
             bne         :+
@@ -1029,6 +1045,7 @@ temp_make:
             inc         temp_i
 :
             jsr         temp_name
+temp_new:
             lda         #O_RDWR | O_TRUNC
             jsr         OPEN
             bcc         @open
@@ -1346,6 +1363,8 @@ cant:
 fetch:
             jsr         to_path
             bcs         @rts
+            lda         noted                               ; (Ctrl-C, before there was a wait for it to end)
+            bne         @stop
             LDR         r0, hpath
             LDR         r1, statbuf
             jsr         STAT
@@ -1379,6 +1398,7 @@ fetch:
 @why:
             cmp         #E_INTR
             bne         :+
+@stop:
             jsr         unnote
             SAY         s_stopped
 @rts:
@@ -1436,7 +1456,13 @@ fetch:
 
 ; new gone to, as how says.  C = 1: the page is as it was
 go:
-            LDR         p, new                              ; (A link's seen by what it asks for, a directory's say, and by
+            ldx         #<s_hselect
+            ldy         #>s_hselect
+            jsr         hk_open
+            bcc         :+
+            rts
+:
+            LDR         p, new ; (A link's seen by what it asks for, a directory's say, and by
             jsr         sum                                 ;   what that was)
             ldx         #2
 :
@@ -1446,7 +1472,9 @@ go:
             bpl         :-
             jsr         say_fetching
             jsr         fetch
-            bcs         @rts
+            bcc         :+
+            jmp         hk_failed
+:
             jsr         arrived
             ldx         #2
 :
@@ -1460,6 +1488,7 @@ go:
             rts
 ; ... its document nfd
 arrived:
+            jsr         code_leave
             lda         have
             beq         @take
             lda         how
@@ -1492,7 +1521,8 @@ arrived:
             stz         ch_n
 :
             jsr         visit
-            jmp         load
+            jsr         load
+            jmp         code_page
 
 ; The page's document read, with its looks
 load:
@@ -1536,21 +1566,13 @@ load:
 :
             IDMLCALL    IDML_LOOKS_ADD
 @own:                                                       ; Its reader's, the last
-            LDR         r0, s_looks
-            lda         #O_READ
-            jsr         OPEN
+            lda         #HK_LOOKS
+            ldx         #<s_hlooks
+            ldy         #>s_hlooks
+            jsr         hk_plain
             bcs         @page
-            pha
-            IDMLCALL    IDML_READ
-            bcs         :+
-            IDMLCALL    IDML_LOOKS_ADD
-            bra         :++
-:
-            LDR         r0, s_badlooks
-            jsr         say
-:
-            pla
-            jsr         CLOSE
+            jsr         own_looks
+            bcs         @page
             jsr         read_page
 @page:
             lda         keep                                ; (Its looks on or off: its things are what they were)
@@ -1571,6 +1593,31 @@ load:
             inc
             sta         fresh
             jmp         unnote                              ; (Ctrl-C has done what it does)
+
+; Its reader's looks laid on.  C = 1: there are none, and the document read is what it was
+own_looks:
+            LDR         r0, s_looks
+            lda         #O_READ
+            jsr         OPEN
+            bcs         @rts
+            pha
+            lda         #2
+            sta         toks
+            pla
+            pha
+            IDMLCALL    IDML_READ
+            bcs         :+
+            IDMLCALL    IDML_LOOKS_ADD
+            bra         :++
+:
+            LDR         r0, s_badlooks
+            jsr         say
+:
+            pla
+            jsr         CLOSE
+            clc
+@rts:
+            rts
 
 ; Ctrl-C forgotten: what it was for has stopped.  (A script ends)
 unnote:
@@ -1623,7 +1670,8 @@ say_cur:
 
 ; What's shown, read.  One that's wrong is said, and shown as it was sent
 read_page:
-            jsr         @read
+            stz         toks
+            jsr         read_it
             bcc         @rts
             cmp         #E_INVAL
             beq         :++
@@ -1650,7 +1698,7 @@ read_page:
             lda         #1
             sta         source
             jsr         doc_open
-            jsr         @read
+            jsr         read_it
             bcc         @rts
 @empty:                                                     ; Nothing, then
             jsr         temp_make
@@ -1660,8 +1708,13 @@ read_page:
             lda         sfd
             jsr         CLOSE
 @rts:
+            lda         dfd
+            bmi         :+
+            inc         toks
+:
             rts
-@read:
+; ... as it is: C and READ's answers
+read_it:
             jsr         @fd
             jsr         rewind
             jsr         @fd
@@ -1669,6 +1722,8 @@ read_page:
             rts
 @fd:
             lda         dfd
+            bpl         :+
+            lda         mfd                                 ; (As its code has made it)
             bpl         :+
             lda         pfd
 :
@@ -1703,6 +1758,8 @@ wanted:
             rts
 ; q = the .Ath of want
 want_at:
+            ldx         b_seen
+            stx         $00
             tax
             LDR         q, want
 @next:
@@ -1866,6 +1923,8 @@ show_source:
             stz         top
             stz         top + 1
             stz         ch_n
+            lda         pcode                               ; (Its things are its code's too)
+            sta         keep
             jmp         load
 @rts:
             rts
@@ -1940,7 +1999,8 @@ v_value:
 ; The input .A/.X's text now: vbuf.  C = 1: it's the document's still
 val_get:
             jsr         val_find
-            bcs         @its
+            bcs         val_its
+val_copy:
             ldy         #2
 :
             lda         (p),y
@@ -1951,7 +2011,7 @@ val_get:
 :
             clc
             rts
-@its:
+val_its:
             stz         vbuf
             LDR         r0, s_value
             lda         rec
@@ -2055,6 +2115,10 @@ attr_is:
 
 ; The nth thing (.A) chosen.  C = 1: there isn't one
 pick:
+            pha
+            jsr         tell_edit
+            MOVR        ch_was, IDML_CHOSEN
+            pla
             sta         t0
             ldx         #0
             LAYOUTCALL  LAYOUT_ACT
@@ -2067,6 +2131,7 @@ pick:
             sta         ch_n
             lda         #1
             sta         fresh
+            jsr         tell_choice
             lda         rec
             ldx         rec + 1
             ldy         #IR_ROW + 1
@@ -2079,6 +2144,42 @@ pick:
             sta         row
             jsr         reveal
             clc
+@rts:
+            rts
+; What was chosen isn't, and what is is
+tell_choice:
+            lda         ch_was
+            cmp         rec
+            bne         :+
+            lda         ch_was + 1
+            cmp         rec + 1
+            beq         @rts
+:
+            lda         rec
+            pha
+            lda         rec + 1
+            pha
+            lda         ch_was + 1
+            beq         :+
+            lda         #EV_LEAVE
+            jsr         wants
+            bcs         :+
+            LDR         s, s_unchosen
+            lda         ch_was
+            ldx         ch_was + 1
+            jsr         tell_bare
+:
+            plx
+            pla
+            sta         rec
+            stx         rec + 1
+            lda         #EV_CHOOSE
+            jsr         wants
+            bcs         @rts
+            LDR         s, s_chosen
+            lda         rec
+            ldx         rec + 1
+            jmp         tell_bare
 @rts:
             rts
 ; The row brought to where it's seen
@@ -2182,30 +2283,46 @@ first_seen:
 ; What's chosen acted on
 act:
             lda         ch_n
-            beq         @rts
+            bne         * + 5
+            jmp         act_rts
             lda         IDML_CHOSEN
             sta         rec
             ldx         IDML_CHOSEN + 1
             stx         rec + 1
-            beq         @rts
+            beq         act_rts
             ldy         #IR_KIND
             jsr         rec_at
             cmp         #IK_LINK
-            beq         @link
+            beq         act_link
             cmp         #IK_CHECK
-            beq         @check
+            bne         * + 5
+            jmp         act_check
             cmp         #IK_TEXT
             bne         * + 5
-            jmp         @text
+            jmp         act_text
             cmp         #IK_BUTTON
-            bne         @press
+            bne         act_press
             ATTR_IS     s_action, s_submit
-            bne         @press
+            bne         act_press
             MOVR        button, rec
             jmp         submit
-@press:                                                     ; Its look's pressed, or not
+act_press:                                                     ; Its look's pressed, or not
+            lda         #EV_PRESS
+            jsr         wants
+            bcs         :+
+            jsr         tell_edit
+            jsr         rec_id
+            bcs         :+
+            lda         #DO_TOGGLE
+            ldx         #<s_press
+            ldy         #>s_press
+            jsr         qasked
+            QS          s_nils
+            jmp         qend
+:
             lda         rec
             ldx         rec + 1
+toggle:
             ldy         #IR_PRESSED
             jsr         rec_at
             eor         #1
@@ -2213,18 +2330,53 @@ act:
             lda         #1
             sta         fresh
             sta         changed
-@rts:
+act_rts:
             rts
-@link:
+act_link:
+            lda         #EV_FOLLOW
+            jsr         wants
+            bcs         follow
+            jsr         tell_edit
+            jsr         link_raw
+            bcs         act_rts
+            jsr         parse
+            stz         bypage
+            bcs         act_rts
+            jsr         rec_id
+            bcs         follow
+            lda         #DO_LINK
+            ldx         #<s_follow
+            ldy         #>s_follow
+            jsr         qasked
+            jsr         qmark                               ; (Its part too)
+            ldx         #<new
+            ldy         #>new
+            jsr         qtext
+            lda         npart
+            beq         :+
+            lda         #'#'
+            jsr         qput
+            ldx         #<npart
+            ldy         #>npart
+            jsr         qtext
+:
+            jsr         qmark
+            jmp         qend
+follow:
+            jsr         link_raw
+            bcs         act_rts
+            jmp         visit_raw
+link_raw:
             LDR         r0, s_surf
             jsr         attr
-            bcs         @rts
+            bcs         act_rts
             MOVR        s, r0
             jsr         set_raw
             lda         #1
             sta         bypage
-            jmp         visit_raw
-@check:
+            clc
+            rts
+act_check:
             lda         rec
             ldx         rec + 1
             jsr         val_get
@@ -2237,10 +2389,12 @@ act:
 :
             lda         rec
             ldx         rec + 1
-            jmp         val_set
-@text:
+            jsr         val_set
+            jmp         tell_change
+act_text:
             lda         script
-            bne         @rts
+            beq         * + 5
+            jmp         act_rts
             lda         rec
             sta         ed_rec
             ldx         rec + 1
@@ -2263,6 +2417,36 @@ submit:
             SAY         s_noform
             rts
 :
+            lda         direct                              ; (Its code first)
+            bne         @send
+            lda         #EV_PRESS | EV_SUBMIT
+            jsr         wants
+            bcs         @send
+            jsr         tell_edit
+            lda         button
+            ldx         button + 1
+            LAYOUTCALL  LAYOUT_FORM
+            stz         rec + 1
+            jsr         field_id                            ; (The form's)
+            bcs         @send
+            COPYS       aname, nbuf
+            MOVR        rec, button
+            jsr         rec_id
+            bcs         @send
+            lda         #DO_SUBMIT
+            ldx         #<s_press
+            ldy         #>s_press
+            jsr         qasked
+            ldx         #<aname
+            ldy         #>aname
+            jsr         qquote
+            jsr         qspace
+            jsr         qform
+            jmp         qend
+@send:
+            lda         button
+            ldx         button + 1
+            LAYOUTCALL  LAYOUT_FORM
             stz         rec + 1
             LDR         r0, s_method
             jsr         attr
@@ -2285,11 +2469,17 @@ submit:
             jsr         parse
             stz         bypage
             bcs         @rts
+            ldx         #<s_hsubmit
+            ldy         #>s_hsubmit
+            jsr         hk_open
+            bcs         @rts
             jsr         to_path
             bcs         @rts
             jsr         type_of
             bcs         @rts
             jsr         say_fetching
+            lda         noted
+            bne         @stop
             LDR         r0, hpath
             lda         #O_RDWR
             jsr         OPEN
@@ -2325,6 +2515,7 @@ submit:
 @why:
             cmp         #E_INTR
             bne         :+
+@stop:
             jsr         unnote
             SAY         s_stopped
             rts
@@ -2337,51 +2528,17 @@ form_text:
             ldx         button + 1
             LAYOUTCALL  LAYOUT_FORM
 @field:
-            LAYOUTCALL  LAYOUT_FIELD
+            jsr         field_next
             bcc         :+
             lda         #')'
             jmp         oput
 :
-            sta         last
-            stx         last + 1
-            stz         rec + 1
-            LDR         r0, s_id                            ; Its id, or its name
-            jsr         attr
-            bcc         :+
-            LDR         r0, s_name
-            jsr         attr
-            bcs         @field
-:
-            cmp         #0
-            beq         @field
-            ldy         #0
-:
-            lda         (r0),y
-            jsr         lower
-            sta         nbuf,y
-            beq         :+
-            iny
-            cpy         #78
-            bne         :-
-            lda         #0
-            sta         nbuf,y
-:
-            stz         rec + 1
-            ATTR_IS     s_type, s_button
-            beq         @field
-            stz         rec + 1
-            ATTR_IS     s_type, s_check
             bne         @text
-            jsr         field_val
-            jsr         ticked
-            bne         * + 5
-            jmp         @field
             jsr         @named
             OPUTS       s_true
-            jmp         @field
+            bra         @field
 @text:
             jsr         @named
-            jsr         field_val
             lda         #'"'
             jsr         oput
             ldy         #0
@@ -2966,6 +3123,9 @@ colour:
 
 ; Everything as it should be
 draw:
+            jsr         @it
+            jmp         saw_top
+@it:
             lda         script
             beq         :+
             rts
@@ -3360,6 +3520,11 @@ by_keys:
             beq         @key
             stz         asking
             jsr         draw
+            lda         #HK_START
+            ldx         #<s_hstart
+            ldy         #>s_hstart
+            jsr         hk_plain
+            bcs         @key
             jsr         visit_raw
             bra         @key
 @none:
@@ -3368,22 +3533,48 @@ by_keys:
             jmp         tl_end
 @key:
             lda         going
-            beq         @end
+            bne         * + 5
+            jmp         @end
             lda         noted
-            bne         @end
+            beq         :+
+            jsr         code_break                          ; (Its code's at something: that's stopped)
+            bcc         * + 5
+            jmp         @end
+:
             jsr         draw
 @wait:
+            lda         #0                                  ; (What's there already)
+            tax
+            jsr         code_wait
             LDR         r0, key
             LDR         r1, 1
             lda         kfd
-            jsr         READ
-            bcs         @note
+            jsr         READ_NOW
+            bcs         @nokey
             cmp         #0
             beq         @end
+            bra         @have
+@nokey:
+            cmp         #E_AGAIN
+            bne         @note
+            jsr         code_pump
+            php
+            jsr         do_todo
+            pla
+            bcs         @key
+            lsr
+            bcs         @key
+            lda         noted                               ; (One that came since: there would be nothing to end the wait)
+            bne         @key
+            lda         #$FF
+            tax
+            jsr         code_wait
+            bcs         @note
+            bra         @wait
 @have:
             jsr         on_key
             lda         noted
-            bne         @end
+            bne         @key
             lda         going
             beq         @end
             lda         key                                 ; What's been typed on is done before it's drawn, but after Enter
@@ -3393,15 +3584,18 @@ by_keys:
             LDR         r1, 1
             lda         kfd
             jsr         READ_NOW
-            bcs         @key
+            bcc         * + 5
+            jmp         @key
             cmp         #0
             bne         @have
-            bra         @key
+            jmp         @key
 @note:
             cmp         #E_INTR
             bne         @end
             lda         noted                               ; (Another note than Ctrl-C's: go on)
-            beq         @wait
+            bne         * + 5
+            jmp         @wait
+            jmp         @key
 @end:
             jmp         quit
 
@@ -3493,6 +3687,11 @@ sized:
             lda         #1
             sta         fresh
             jsr         forget
+            lda         #EV_RESIZE
+            jsr         wants_hi
+            bcs         :+
+            inc         pe_resize
+:
             LDR         r0, s_clear
             jmp         tl_puts
 @number:
@@ -3538,6 +3737,10 @@ on_key:
             cmp         #KEY_RESIZE
             bne         :+
             jmp         sized
+:
+            jsr         hk_key                              ; (Its reader's code first)
+            bcc         :+
+            rts
 :
             stz         said_n
             lda         asking
@@ -3586,6 +3789,16 @@ on_key:
             lda         #'#'
             jsr         ask_for
             jmp         key_ask
+:
+            lda         #EV_KEYS                            ; One it has no use for: the page's code's
+            jsr         wants_hi
+            bcs         :+
+            ldx         #<s_key
+            ldy         #>s_key
+            jsr         qbegin
+            lda         key
+            jsr         qnum
+            jmp         qend
 :
             rts
 
@@ -3848,7 +4061,10 @@ numbered:
             jsr         latin
             lda         rec
             ldx         rec + 1
-            jmp         val_set
+            jsr         val_set
+            MOVR        ed_rec, rec
+            inc         pe_edit
+            jmp         tell_change
 @act:
             jmp         act
 @pop:
@@ -3908,6 +4124,7 @@ key_edit:
             beq         @rts
             stz         vbuf - 1,x
 @set:
+            inc         pe_edit
             lda         ed_rec
             ldx         ed_rec + 1
             jmp         val_set
@@ -3916,11 +4133,25 @@ key_edit:
             COPYS       vbuf, ed_old
             bra         @set
 @next:
-            stz         editing
+            jsr         @over
             jmp         choose_next
 @done:
-            stz         editing
+            jsr         @over
             jmp         send_if_last
+@over:                                                      ; (It's another than it was: its :change)
+            stz         editing
+            ldx         #$FF
+:
+            inx
+            lda         vbuf,x
+            cmp         ed_old,x
+            bne         :+
+            cmp         #0
+            bne         :-
+            rts
+:
+            MOVR        rec, ed_rec
+            jmp         tell_change
 @rts:
             rts
 
@@ -3954,10 +4185,16 @@ by_lines:
             jsr         tl_err
             jmp         tl_end
 :
+            lda         #HK_START
+            ldx         #<s_hstart
+            ldy         #>s_hstart
+            jsr         hk_plain
+            bcs         :+
             lda         raw_n
             beq         :+
             jsr         visit_raw
 :
+            jsr         code_settle
             jsr         show
 @line:
             jsr         tl_flush
@@ -3993,6 +4230,7 @@ by_lines:
             LDR         s, raw
             jsr         set_raw
             jsr         command
+            jsr         code_settle
             jsr         show
             bra         @line
 command:
@@ -4100,6 +4338,7 @@ show:
             bra         @row
 
 .bss
+ch_was:     .res        2
 cbuf2:      .res        256
 key_c:      .res        1
 at_hidden:  .res        1
@@ -4197,5 +4436,6 @@ tl_name:    .byte       "textsurf", 0
 tl_flagset: .byte       0
 tl_usage:   .byte       "textsurf [SURF] [- [file]]", 0
 
+.include "code.inc"
 .include "toollib.s"
 .include "idmllib.s"
