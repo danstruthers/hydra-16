@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; code.inc - a page's code, and its reader's own (surfer.hl): textsurf's side (docs/design/plans/GRID.md, step 6)
+; code.inc - a page's code, and its reader's own (surfer.hl): the browser's side (docs/design/plans/GRID.md, step 6)
 ;
 ; They're hylang, and run in a task of its own: hylang /rom/lib/hylang/page.hl, which says what it's told and what it asks.
 ; It's started for a page with ~code, or if there's a /sram/grid/surfer.hl, and kept from page to page.  Two pipes:
@@ -98,7 +98,7 @@ cg_r0:      .res        2
 cg_r1:      .res        2
 num16:      .res        2
 lead:       .res        1
-waits:      .res        5                                   ; FD_WAIT's
+waits:      .res        7                                   ; FD_WAIT's
 kwait:      .res        3
 map:        .res        5
 cname:      .res        80                                  ; An element's id
@@ -109,7 +109,104 @@ xbuf:       .res        256
 kept:       .res        SURF_MAX + 2 + PART_MAX + 1 + 1     ; (new, npart and new_at, while its reader's code is asked)
 kept_rec:   .res        4
 
-.code
+.data
+s_args:     .byte       "/rom/lib/hylang/page.hl", 0
+s_base:     .byte       "/ram/", SURF_NAME, ".a", 0
+s_basend:   .byte       "surfer", 0, 0
+
+letters:    .byte       "0123ABCDEFGHvwxy", 0
+s_hylang:   .byte       "/bin/hylang", 0
+s_null:     .byte       "/dev/null", 0
+s_surferhl: .byte       "/sram/grid/surfer.hl", 0
+s_nothing:  .byte       0
+s_tee:      .byte       "T", 0
+s_auto:     .byte       "auto-"
+s_hidden:   .byte       "hidden", 0
+s_page:     .byte       "(p.page ", 0
+s_leaves:   .byte       "(p.leave ", 0
+s_press:    .byte       "(p.press ", 0
+s_follow:   .byte       "(p.follow ", 0
+s_key:      .byte       "(p.key ", 0
+s_event1:   .byte       "(p.event ", 0
+s_change:   .byte       ":change ", 0
+s_edit:     .byte       ":edit ", 0
+s_chosen:   .byte       ":choose NIL", 0
+s_unchosen: .byte       ":leave NIL", 0
+s_scroll:   .byte       " ", $22, "page", $22, " :scroll {", 0
+s_resize:   .byte       " ", $22, "page", $22, " :resize {", 0
+s_nils:     .byte       "NIL NIL", 0
+s_phash:    .byte       "(p.hash", 0
+s_hook:     .byte       "(p.hook ", 0
+s_hookkey:  .byte       "(p.hook-key ", 0
+s_hstart:   .byte       ":start NIL", 0
+s_hend:     .byte       ":end NIL", 0
+s_hlooks:   .byte       ":looks (p.facts)", 0
+s_hselect:  .byte       ":open (list :select ", 0
+s_hsubmit:  .byte       ":open (list :submit ", 0
+s_hfailed:  .byte       ":failed (list ", 0
+s_ans:      .byte       "(p.ans ", 0
+s_ansnil:   .byte       "(p.ans NIL", 0
+s_anst:     .byte       "(p.ans T", 0
+s_ansfile:  .byte       "(p.ans-file", 0
+s_anslist:  .byte       "(p.ans (list ", 0
+s_ansbad:   .byte       "(p.ans-bad ", 0
+s_inval:    .byte       " :inval", 0
+s_ioerr:    .byte       " :io", 0
+s_noelement: .byte      "(p.ans-bad (+ ", $22, "The page has no element ", $22, " ", 0
+s_noent:    .byte       ") :noent", 0
+s_left:     .byte       "(p.ans-bad ", $22, "The page has been left", $22, " :left", 0
+s_badinput: .byte       "(p.ans-bad ", $22, "An input's value is a text, a number, T or NIL", $22, " :inval", 0
+s_ranged:   .byte       "(p.ans-bad ", $22, "That's too long: an input has 124 characters at most, an attribute 250", $22, " :range", 0
+s_otherhost: .byte      "(p.ans-bad ", $22, "A page may ask only the host it's from", $22, " :perm", 0
+s_notsurf:  .byte       "(p.ans-bad ", $22, "It isn't a SURF, or it's too long for the Hydra", $22, " :inval", 0
+
+s_behind:   .byte       "The page's code doesn't keep up, and has been stopped", 0
+s_died:     .byte       "The page's code has ended: hylang stopped", 0
+s_codestop: .byte       "The page's code has been stopped", 0
+s_nohook:   .byte       "surfer.hl doesn't answer, and has been stopped", 0
+s_nohylang: .byte       "The page's code can't run", 0
+
+.scope code
+.data
+; The first bank's that are called from here (far.inc)
+            SURFERS     say
+            SURFERS     attr_is
+            SURFERS     say_new
+            SURFERS     say_add
+            SURFERS     say_more_why
+            SURFERS     lower
+            SURFERS     toggle
+            SURFERS     latin
+            SURFERS     say_end
+            SURFERS     temp_name
+            SURFERS     temp_new
+            SURFERS     read_it
+            SURFERS     relay
+            SURFERS     val_find
+            SURFERS     val_copy
+            SURFERS     attr
+            SURFERS     copy
+            SURFERS     ticked
+            SURFERS     oput
+            SURFERS     oputc
+            SURFERS     oflush
+            SURFERS     rewind
+            SURFERS     val_set
+            SURFERS     own_looks
+            SURFERS     set_raw
+            SURFERS     parse
+            SURFERS     to_path
+            SURFERS     ready
+            SURFERS     val_get
+            SURFERS     rec_at
+            SURFERS     field_val
+            SURFERS     unnote
+            SURFERS     say_cur
+            SURFERS     visit_raw
+            SURFERS     follow
+            SURFERS     submit
+
+.segment "CODE2"
 ; The whole of an answer
 .macro ANSWER label
             ldx         #<label
@@ -258,10 +355,10 @@ qnum16:
             cpy         #5
             bne         @power
             rts
-.rodata
+.segment "RODATA2"
 tens_lo:    .byte       <10000, <1000, 100, 10, 1
 tens_hi:    .byte       >10000, >1000, 0, 0, 0
-.code
+.segment "CODE2"
 qspace:
             lda         #' '
             bra         qput_it
@@ -556,7 +653,9 @@ code_wait:
             sty         kwait + 1
             ldy         #1
             sty         kwait
+            pha
             LDR         r0, kwait
+            pla
             jmp         FD_WAIT
 @its:
             ldy         rfd
@@ -569,6 +668,13 @@ code_wait:
             bne         :+
             inc         waits
 :
+.if DRAWN
+            ldy         mo_on                               ; (The mouse's moves)
+            beq         :+
+            sty         waits + 5
+            inc         waits
+:
+.endif
             pha
             LDR         r0, waits
             pla
@@ -602,6 +708,10 @@ code_pump:
 @end:
             jsr         shown
             jsr         tell_edit
+.if DRAWN
+            jsr         mouse_pump
+            jsr         pic_tell
+.endif
             jsr         tell_rest
             jsr         qsend
             sec
@@ -617,6 +727,10 @@ code_pump:
             rts
 @none:
             jsr         tell_edit
+.if DRAWN
+            jsr         mouse_pump
+            jsr         pic_tell
+.endif
             jsr         tell_rest
             jsr         qsend
             clc
@@ -700,7 +814,7 @@ code_byte:
             rts
 .bss
 gb:         .res        2
-.code
+.segment "CODE2"
 
 ; ---- What it says
 
@@ -903,6 +1017,10 @@ m_mask:
             bcs         :+
             sty         mask
             stx         mask + 1
+.if DRAWN
+            lda         #1                                  ; (Its pictures may have come before it asked)
+            sta         tl_look
+.endif
 :
             jsr         snum
             sta         hooks
@@ -1301,6 +1419,9 @@ change:
             lda         #2
             sta         fresh
             sta         changed
+.if DRAWN
+            jsr         pics_reread
+.endif
             jmp         ans_nil
 :
             rts
@@ -1939,6 +2060,9 @@ code_page:
             stz         pe_edit
             stz         pe_scroll
             stz         pe_resize
+.if DRAWN
+            stz         ov_id                               ; (What it was over has gone)
+.endif
             MOVR        last_top, top
             lda         source
             ora         istext
@@ -2191,60 +2315,21 @@ code_files:
 .bss
 gb2:        .res        2
 
+.if DRAWN
+; surf's own
 .data
-s_args:     .byte       "/rom/lib/hylang/page.hl", 0
-s_base:     .byte       "/ram/textsurf.a", 0
-s_basend:   .byte       "surfer", 0, 0
-
-.rodata
-letters:    .byte       "0123ABCDEFGHvwxy", 0
-s_hylang:   .byte       "/bin/hylang", 0
-s_null:     .byte       "/dev/null", 0
-s_surferhl: .byte       "/sram/grid/surfer.hl", 0
-s_nothing:  .byte       0
-s_tee:      .byte       "T", 0
-s_auto:     .byte       "auto-"
-s_hidden:   .byte       "hidden", 0
-s_page:     .byte       "(p.page ", 0
-s_leaves:   .byte       "(p.leave ", 0
-s_press:    .byte       "(p.press ", 0
-s_follow:   .byte       "(p.follow ", 0
-s_key:      .byte       "(p.key ", 0
-s_event1:   .byte       "(p.event ", 0
-s_change:   .byte       ":change ", 0
-s_edit:     .byte       ":edit ", 0
-s_chosen:   .byte       ":choose NIL", 0
-s_unchosen: .byte       ":leave NIL", 0
-s_scroll:   .byte       " ", $22, "page", $22, " :scroll {", 0
-s_resize:   .byte       " ", $22, "page", $22, " :resize {", 0
-s_nils:     .byte       "NIL NIL", 0
-s_phash:    .byte       "(p.hash", 0
-s_hook:     .byte       "(p.hook ", 0
-s_hookkey:  .byte       "(p.hook-key ", 0
-s_hstart:   .byte       ":start NIL", 0
-s_hend:     .byte       ":end NIL", 0
-s_hlooks:   .byte       ":looks (p.facts)", 0
-s_hselect:  .byte       ":open (list :select ", 0
-s_hsubmit:  .byte       ":open (list :submit ", 0
-s_hfailed:  .byte       ":failed (list ", 0
-s_ans:      .byte       "(p.ans ", 0
-s_ansnil:   .byte       "(p.ans NIL", 0
-s_anst:     .byte       "(p.ans T", 0
-s_ansfile:  .byte       "(p.ans-file", 0
-s_anslist:  .byte       "(p.ans (list ", 0
-s_ansbad:   .byte       "(p.ans-bad ", 0
-s_inval:    .byte       " :inval", 0
-s_ioerr:    .byte       " :io", 0
-s_noelement: .byte      "(p.ans-bad (+ ", $22, "The page has no element ", $22, " ", 0
-s_noent:    .byte       ") :noent", 0
-s_left:     .byte       "(p.ans-bad ", $22, "The page has been left", $22, " :left", 0
-s_badinput: .byte       "(p.ans-bad ", $22, "An input's value is a text, a number, T or NIL", $22, " :inval", 0
-s_ranged:   .byte       "(p.ans-bad ", $22, "That's too long: an input has 124 characters at most, an attribute 250", $22, " :range", 0
-s_otherhost: .byte      "(p.ans-bad ", $22, "A page may ask only the host it's from", $22, " :perm", 0
-s_notsurf:  .byte       "(p.ans-bad ", $22, "It isn't a SURF, or it's too long for the Hydra", $22, " :inval", 0
-
-s_behind:   .byte       "The page's code doesn't keep up, and has been stopped", 0
-s_died:     .byte       "The page's code has ended: hylang stopped", 0
-s_codestop: .byte       "The page's code has been stopped", 0
-s_nohook:   .byte       "surfer.hl doesn't answer, and has been stopped", 0
-s_nohylang: .byte       "The page's code can't run", 0
+            SURFERS     up
+            SURFERS     down
+            SURFERS     pick
+            SURFERS     act
+            SURFERS     edit_over
+            SURFERS     forget
+            SURFERS     measure
+            SURFERS     tl_warn
+            SURFERS     tl_puts
+            SURFERS     tl_flush
+            SURFERS     clamp
+.include "vera.inc"
+.include "pic.inc"
+.endif
+.endscope

@@ -50,7 +50,7 @@ LAYOUT_NEW      = $A030       ; -
 LAYOUT_DO       = $A033       ; IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED
                               ; -> C = 0: IDML_ROWS, IDML_SHORT, IDML_SEEN; or C = 1, .A = E_NOMEM
 LAYOUT_ROW      = $A036       ; .A/.X = a row, from 0
-                              ; -> C = 0: its first run: IDML_X, IDML_LEN, IDML_STYLE, IDML_ACT, its text at r0 in the RAM bank .A; C = 1: it has none
+                              ; -> C = 0: its first run: IDML_X, IDML_LEN, IDML_STYLE, IDML_ACT, IDML_ID, its text at r0 in the RAM bank .A; C = 1: it has none
 LAYOUT_NEXT     = $A039       ; -
                               ; -> as ROW's: the row's next run
 LAYOUT_ID       = $A03C       ; r0 = an id (zero-terminated)
@@ -60,7 +60,7 @@ LAYOUT_ACT      = $A03F       ; .A/.X = n, from 1
 LAYOUT_ATTR     = $A042       ; .A/.X = a record; r0 = an attribute's name (zero-terminated, in small letters)
                               ; -> C = 0: r0 = its value (zero-terminated), .A its length; C = 1: the element has none
 LAYOUT_STYLE    = $A045       ; .A = a style (IDML_STYLE)
-                              ; -> r0 = its attributes (bit 0 bold, then dim, italic, underline, blink, reverse, hidden, strike), and in its high byte <> 0 if it's an edge's; r1 = its ink, r2 = its paper: colours (COLOUR's)
+                              ; -> r0 = its attributes (bit 0 bold, then dim, italic, underline, blink, reverse, hidden, strike), and in its high byte an edge's 1 (a line), 2 (a double one) or 3 (a bar), else 0; r1 = its ink, r2 = its paper: colours (COLOUR's)
 LAYOUT_COLOUR   = $A048       ; .A/.X = a colour (STYLE's)
                               ; -> .A = LC_NONE, LC_NUMBER or LC_RGB, and IDML_RGB
 LAYOUT_NEAR     = $A04B       ; .A = COLOUR's answer, and IDML_RGB as it left it; .X = 16, or 0 (256): the colours the terminal has
@@ -87,13 +87,16 @@ IDML_IDS        = $6E0D       ; The RAM bank the records are in (0: none yet)
 IDML_X          = $6E11       ; ROW's and NEXT's: a run's column ...
 IDML_LEN        = $6E12       ;   its length ...
 IDML_STYLE      = $6E13       ;   its style ...
-IDML_ACT        = $6E14       ;   and the record of what it acts on, or 0
-IDML_RGB        = $6E16       ; COLOUR's: red, green and blue, or a number
-IDML_LOOKS      = $6E19       ; The RAM bank the looks are in: a colour's name, at its address there, its length first
-IDML_BANKS      = $6E1A       ; The RAM banks the document has ...
-IDML_TEXTS      = $6E1B       ;   and its rows' text
-IDML_VALUES     = $6E1C       ; A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)
+IDML_ACT        = $6E14       ;   the record of what it acts on, or 0 ...
+IDML_ID         = $6E16       ;   and of the innermost element with an id of its own that it's in, or 0
+IDML_RGB        = $6E18       ; COLOUR's: red, green and blue, or a number
+IDML_LOOKS      = $6E1B       ; The RAM bank the looks are in: a colour's name, at its address there, its length first
+IDML_BANKS      = $6E1C       ; The RAM banks the document has ...
+IDML_TEXTS      = $6E1D       ;   and its rows' text
+IDML_VALUES     = $6E1E       ; A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)
+IDML_PICTURES   = $6E21       ; A routine's address, or 0, and (+ 2) its paged ROM bank: is an ~img a picture? (DO's doc)
 IR_KIND         = 2           ; A record's: what it is (IK_), in the last layout
+IR_NUMBER       = 3           ;   its number among what can be acted on, from 1 (two bytes), or 0
 IR_ROW          = 5           ;   its first row, $FFFF: it has none
 IR_ANON         = 7           ;   <> 0: it has no id of its own
 IR_PRESSED      = 15          ;   <> 0: it's pressed (the program's to set)
@@ -102,7 +105,8 @@ IK_LINK         = 1           ;   a ~link ...
 IK_TEXT         = 2           ;   an ~input: text ...
 IK_CHECK        = 3           ;   a check ...
 IK_BUTTON       = 4           ;   a button ...
-IK_PRESS        = 5           ;   or something else that has an on-press:
+IK_PRESS        = 5           ;   or something else that has an on-press ...
+IK_PICTURE      = 6           ;   or an ~img, its content shown (IDML_PICTURES said so):
 CO_DEFAULT      = $0100       ; A colour under this is the terminal's number (0-255); this is its own; $8000 on, a name's address
 SV_CONTENT      = 0           ; SAVE's: the document as IDML, FIND's element with other content ...
 SV_ATTR         = 1           ;   or with another attribute ...

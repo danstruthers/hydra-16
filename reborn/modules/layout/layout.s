@@ -107,6 +107,23 @@ ib_value:
             jsr         ib_swap
             plp
             rts
+; ... and is the ~img of the record .A/.X a picture?  (.Y = 1: it is, and here it is)
+ib_picture:
+            pha
+            phx
+            phy
+            jsr         ib_swap
+            MOVR        r15, ly_pictures
+            lda         ly_pictures + 2
+            sta         r14
+            ply
+            plx
+            pla
+            jsr         XCALL
+            php
+            jsr         ib_swap
+            plp
+            rts
 ib_swap:
             ldx         #IB_ZP - 1
 :

@@ -47,7 +47,7 @@ From the easiest:
 
 | File | Read | Write |
 | :--- | :--- | :---- |
-| `ctl` | The state, a line each: `vera 47.0.2` (the gateware's version), `mode 80x60`, `cursor blink`, `border 0`, `bitmap off`, `text on`, `output vga`, `claimed` (and the claimer's task, and `all`) | `mode 80x60`, `mode 80x30`, `mode 40x30`; `cursor blink`, `cursor on`, `cursor off`; `border N`; `bitmap 320 D`, `bitmap 640 D`, `bitmap off`; `text off`, `text on`; `output vga`, `output ntsc [mono] [240p]`, `output rgb [240p]`; `claim`, `claim all`, `release`; `reset` |
+| `ctl` | The state, a line each: `vera 47.0.2` (the gateware's version), `mode 80x60`, `cursor blink`, `border 0`, `bitmap off`, `text on`, `output vga`, `claimed` (and the claimer's task, and `all`) | `mode 80x60`, `mode 80x30`, `mode 40x30`; `cursor blink`, `cursor on`, `cursor off`; `border N`; `bitmap 320 D [P]`, `bitmap 640 D [P]`, `bitmap off`; `text off`, `text on`; `output vga`, `output ntsc [mono] [240p]`, `output rgb [240p]`; `claim`, `claim all`, `release`; `reset` |
 | `term` | The screen's characters, a line a row | Bytes shown as an ANSI terminal shows them (the console writes here) |
 | `vram` | VRAM: the offset is the address, `$00000-$1FFFF` | VRAM |
 | `pal` | The palette (256 entries of 2 bytes: `$GB`, `$0R`) | The palette |
@@ -83,6 +83,13 @@ shows it on layer 0, under the console's text (layer 1, whose background colour 
 and `reset` show it again).  (`cp`
 won't write a device's file: it makes the file it copies to, and a device's files are there already.  Use `cat` and `>`.)
 A bitmap 640 across is 1 or 2 bits a pixel: at 4 or 8 it would be more VRAM than a program has.
+
+A number after the bits, 0 to 15, is the bitmap's **palette offset**: its colours 1 to 15 are that many 16s further on in
+the palette (`bitmap 640 2 1`: colours 1 to 3 are entries 17 to 19), so a picture of 1, 2 or 4 bits has colours of its own
+and the console's text keeps the first 16.  Colour 0 isn't moved, and the state shows the number when it isn't 0.
+
+The Commander X16's picture format, BMX, is what `surf` shows on the grid's pages; `sim/tools/png2bmx.js` makes one from a
+PNG on the PC ([The PC tools](../08-emulator.md#the-pc-tools)).
 
 ---
 

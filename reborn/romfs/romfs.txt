@@ -11,7 +11,8 @@ lib/shell           lib/shell           ; The shell init becomes in each window:
 lib/boot            lib/boot            ; What init starts at boot: the drivers, the console
 lib/windows         lib/windows         ; The windows' chrome (W4): init writes its lines to #c/wctl
 lib/edit/help       lib/edit/help       ; edit's keys (its ^G)
-lib/textsurf/help.idml ../programs/textsurf/help.idml ; textsurf's keys (its ?)
+lib/textsurf/help.idml ../surfer/textsurf.idml ; textsurf's keys (its ?)
+lib/surf/help.idml  ../surfer/surf.idml   ; ... and surf's
 lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc ; as's include files (/lib/as: .include finds them there): the SDK's ...
 lib/as/hyx2.inc     ../../base/sdk/asm/hyx2.inc
 lib/as/macros.inc   ../../base/sdk/asm/macros.inc
@@ -89,7 +90,6 @@ bin/echo            ../obj/programs/echo.hyx    ; The tools: RAM programs (progr
 bin/cat             ../obj/programs/cat.hyx     ;   each left most of its 16K bank empty)
 bin/ls              ../obj/programs/ls.hyx
 bin/ps              ../obj/programs/ps.hyx
-bin/textsurf        ../obj/programs/textsurf.hyx ; The grid's browser on a terminal (docs/design/plans/GRID.md)
 bin/pwd             ../obj/programs/pwd.hyx
 bin/clear           ../obj/programs/clear.hyx
 bin/bankrun         ../obj/programs/bankrun.hyx ; A bank program run from the shell (bankprog.h), with its exports

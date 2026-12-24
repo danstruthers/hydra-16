@@ -32,13 +32,16 @@ const IDML_IDS      $6E0D "The RAM bank the records are in (0: none yet)"
 const IDML_X        $6E11 "ROW's and NEXT's: a run's column ..."
 const IDML_LEN      $6E12 "  its length ..."
 const IDML_STYLE    $6E13 "  its style ..."
-const IDML_ACT      $6E14 "  and the record of what it acts on, or 0"
-const IDML_RGB      $6E16 "COLOUR's: red, green and blue, or a number"
-const IDML_LOOKS    $6E19 "The RAM bank the looks are in: a colour's name, at its address there, its length first"
-const IDML_BANKS    $6E1A "The RAM banks the document has ..."
-const IDML_TEXTS    $6E1B "  and its rows' text"
-const IDML_VALUES   $6E1C "A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)"
+const IDML_ACT      $6E14 "  the record of what it acts on, or 0 ..."
+const IDML_ID       $6E16 "  and of the innermost element with an id of its own that it's in, or 0"
+const IDML_RGB      $6E18 "COLOUR's: red, green and blue, or a number"
+const IDML_LOOKS    $6E1B "The RAM bank the looks are in: a colour's name, at its address there, its length first"
+const IDML_BANKS    $6E1C "The RAM banks the document has ..."
+const IDML_TEXTS    $6E1D "  and its rows' text"
+const IDML_VALUES   $6E1E "A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)"
+const IDML_PICTURES $6E21 "A routine's address, or 0, and (+ 2) its paged ROM bank: is an ~img a picture? (DO's doc)"
 const IR_KIND       2     "A record's: what it is (IK_), in the last layout"
+const IR_NUMBER     3     "  its number among what can be acted on, from 1 (two bytes), or 0"
 const IR_ROW        5     "  its first row, $FFFF: it has none"
 const IR_ANON       7     "  <> 0: it has no id of its own"
 const IR_PRESSED    15    "  <> 0: it's pressed (the program's to set)"
@@ -47,7 +50,8 @@ const IK_LINK       1     "  a ~link ..."
 const IK_TEXT       2     "  an ~input: text ..."
 const IK_CHECK      3     "  a check ..."
 const IK_BUTTON     4     "  a button ..."
-const IK_PRESS      5     "  or something else that has an on-press:"
+const IK_PRESS      5     "  or something else that has an on-press ..."
+const IK_PICTURE    6     "  or an ~img, its content shown (IDML_PICTURES said so):"
 const CO_DEFAULT    $0100 "A colour under this is the terminal's number (0-255); this is its own; $8000 on, a name's address"
 const SV_CONTENT    0     "SAVE's: the document as IDML, FIND's element with other content ..."
 const SV_ATTR       1     "  or with another attribute ..."
@@ -146,13 +150,17 @@ entry DO layout impl=ix_do
   doc:    caller's zero page and RAM bank, and can't call the libraries.  So is IDML_VALUES's, of each text input and check: in,
   doc:    .A/.X = its record; out, C = 0: r0 = what's in it (zero-terminated; a check's: empty, it isn't ticked), a byte a
   doc:    character, Latin-1's; C = 1: what the document says.
+  doc:    And IDML_PICTURES's, of each ~img: in, .A/.X = its record, .Y = 0, r1 = the columns there are; out, C = 0: r0 =
+  doc:    how many it's to have, and in its high byte its rows; C = 1: its content's shown, and r0 (low) <> 0: it can be acted on.
+  doc:    Then, as it's put in the page, in: .Y = 1, r1 = its column, r2 = its first row, r3 = the record of what it's in that
+  doc:    can be acted on, or 0.  Its rows have no runs.  An ~img's asked about more than once in a table.
 
 entry ROW layout impl=ix_row
   in:     .A/.X = a row, from 0
-  out:    C = 0: its first run: IDML_X, IDML_LEN, IDML_STYLE, IDML_ACT, its text at r0 in the RAM bank .A; C = 1: it has none
+  out:    C = 0: its first run: IDML_X, IDML_LEN, IDML_STYLE, IDML_ACT, IDML_ID, its text at r0 in the RAM bank .A; C = 1: it has none
   errors: -
   names:  hl - | bas - | fs - | c -
-  doc:    What's in a row, a run of one style at a time, from the left.
+  doc:    What's in a row, a run of one style (and one element) at a time, from the left.
 
 entry NEXT layout impl=ix_next
   in:     -
@@ -186,7 +194,7 @@ entry ATTR layout impl=ix_attr
 entry STYLE layout impl=ix_style
   in:     .A = a style (IDML_STYLE)
   out:    r0 = its attributes (bit 0 bold, then dim, italic, underline, blink, reverse, hidden, strike), and in its high byte
-  out:    <> 0 if it's an edge's; r1 = its ink, r2 = its paper: colours (COLOUR's)
+  out:    an edge's 1 (a line), 2 (a double one) or 3 (a bar), else 0; r1 = its ink, r2 = its paper: colours (COLOUR's)
   errors: -
   names:  hl - | bas - | fs - | c -
   doc:    What a run's style is, in the last layout.

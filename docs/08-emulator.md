@@ -294,6 +294,7 @@ In `reborn/sim/tools/`:
 | `hydrafs.js` | **Card images**: make one, list it, put files in and get them out |
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
 | `hysong.js` | The score language into a ZSM song (and a VGM, to hear on the PC) |
+| `png2bmx.js` | A PNG into a BMX picture, for the grid's pages: `node sim/tools/png2bmx.js in.png out.bmx --bpp 2 --width 320` (1, 2, 4 or 8 bits a pixel; `--dither` for photographs) |
 | `pcfs.js` | `/pc`'s file server (the PC tool's, and the emulator's) |
 
 ### hydrapc.js: the terminal and /pc

@@ -8,7 +8,7 @@
 ;                       record, or 0; ly_visited, a routine of the program's, or 0: C = 0 if the link whose surf: is at id_buf
 ;                       (id_len, IDS_LONG at most) has been followed (ib_ask asks it)
 ;   layout_row          .A/.X = a row.  OUT: C = 0: its first run: rr_x its column, rr_len, rr_style, rr_act (what it acts on, a
-;                       record, or 0), its text at (ly_p) with $00 its bank; C = 1: it has none
+;                       record, or 0), rr_id (the innermost element with an id that it's in, a record, or 0), its text at (ly_p) with $00 its bank; C = 1: it has none
 ;   layout_next         ... the row's next
 ;   layout_id           .X/.Y = an id's text (to a 0).  OUT: C = 0: .A/.X its record; C = 1: the page has none laid out
 ;   layout_act          .A/.X = n, from 1.  OUT: C = 0: .A/.X the nth thing's record (ly_seen: how many there are)
@@ -18,7 +18,7 @@
 ;   layout_form         .A/.X = a record.  OUT: C = 0: it's in a form (layout_attr's record 0 now); C = 1: it isn't
 ;   layout_field        OUT: C = 0: the form's next input: .A/.X its record, or 0 (layout_attr's record 0 now); C = 1: no more
 ; An id's record, in the bank ly_ibank, stays the same till layout_new: IR_*.  A style, by its number: ss_at (its attributes,
-; bits as LV_TEXT's), ss_line (<> 0: an edge's), ss_ink and ss_paper (colours, for looks_colour).
+; bits as LV_TEXT's), ss_line (an edge's: 1 a line, 2 a double one, 3 a bar; else 0), ss_ink and ss_paper (colours, for looks_colour).
 ;
 ; How: each block's put straight onto the rows, from the top (ly_y), at its own column: a row's a list of runs, and those a block
 ; has made are after the place its first one was (they're made in one heap, never moved), so its paper and its edge go round
@@ -339,7 +339,7 @@ layout_next:
             ldy         #0
 :
             lda         (ly_p),y
-            sta         rr_at,y                             ; (Its next, column, length, style and act)
+            sta         rr_at,y                             ; (Its next, column, length, style, act and id)
             iny
             cpy         #RN_TEXT
             bne         :-
@@ -1072,6 +1072,8 @@ el_id:
             beq         @anon
             cmp         #TAG_FORM
             beq         @anon
+            jsr         el_pictured
+            bcc         @anon
             cmp         #TAG_INPUT
             beq         @input
             jsr         el_presses
@@ -1233,6 +1235,7 @@ id_mine:
 ; What the element can do: mk_k and mk_rec; what can be acted on has a number, the first time it's met with
 el_mark:
             stz         mk_k
+            stz         pc_on
             lda         el_virtual
             bne         @rts
             lda         el_tag
@@ -1240,6 +1243,8 @@ el_mark:
             beq         @yes
             cmp         #TAG_INPUT
             beq         @yes
+            jsr         el_pictured
+            bcc         @yes
             GO          el_at
             DOCBANK
             lda         (lw_p)
@@ -1255,6 +1260,8 @@ el_mark:
             beq         @link
             cmp         #TAG_INPUT
             beq         @input
+            jsr         el_pictured
+            bcc         @img
             jsr         el_presses
             lda         #IK_PRESS
             bcc         @kind
@@ -1264,12 +1271,45 @@ el_mark:
             jsr         id_mine
             bcs         @rts
             lda         #2
-            bra         @mark
+            jmp         @mark
 @rts:
             rts
 @link:
             lda         #IK_LINK
             bra         @kind
+; An ~img: its program's asked how large it's to be, or if its content's to be shown.  That can be acted on by itself, if it's in
+; nothing else that can be and the program says so (a picture larger than there's room for)
+@img:
+            jsr         id_mine
+            bcs         @rts
+            lda         id_rec
+            ldx         id_rec + 1
+            ldy         wr_w
+            sty         r1
+            ldy         #0
+            jsr         ib_picture
+            php
+            bcs         :+
+            inc         pc_on
+:
+            MOVR        pc_cols, r0
+            jsr         el_presses
+            pla
+            tax
+            lda         #IK_PRESS
+            bcc         @kind
+            txa
+            lsr
+            bcc         @shown
+            lda         wk_act + 1
+            bne         @shown
+            lda         pc_cols
+            beq         @shown
+            lda         #IK_PICTURE
+            bra         @kind
+@shown:
+            lda         #2
+            bra         @mark
 @input:
             jsr         el_input
             tax
@@ -1309,8 +1349,28 @@ el_mark:
 @mark:
             sta         mk_k
             MOVR        mk_rec, id_rec
+            stz         mk_own
+            lda         id_anon
+            bne         :+
+            inc         mk_own
+:
             rts
 @kinds:     .byte       IK_CHECK, IK_BUTTON, IK_TEXT
+
+; C = 0: it's an ~img, and its program shows pictures.  Keeps .A (its tag)
+el_pictured:
+            lda         el_tag
+            cmp         #TAG_IMG
+            bne         @no
+            lda         ly_pictures + 1
+            beq         @no
+            lda         el_tag
+            clc
+            rts
+@no:
+            lda         el_tag
+            sec
+            rts
 
 ; The record .A/.X is in the row ly_y (its first, if that's before the one it has)
 id_row:
@@ -1442,7 +1502,7 @@ run_since:
             sbc         fl_mark
             rts
 
-; A new run of r_len, r_x, r_style, r_act: nw, and at ly_p, $00 its bank; its text to be put.  C = 1: no room, or it's past
+; A new run of r_len, r_x, r_style, r_act, r_id: nw, and at ly_p, $00 its bank; its text to be put.  C = 1: no room, or it's past
 ; the width (it's cut there).  Keeps r_*
 run_new:
             stz         cr_on
@@ -1543,6 +1603,12 @@ run_new:
             lda         #1
             sta         ly_short
             sec
+            rts
+; What the next run is of: nothing that's acted on, and the block's.  Keeps .X, .Y
+r_blank:
+            stz         r_act
+            stz         r_act + 1
+            MOVR        r_id, f_id
             rts
 ; The run at ly_p's text: r_len of .A
 run_filled:
@@ -1698,6 +1764,14 @@ run_put:
             lda         (ly_p),y
             cmp         r_act + 1
             bne         @new
+            iny
+            lda         (ly_p),y
+            cmp         r_id
+            bne         @new
+            iny
+            lda         (ly_p),y
+            cmp         r_id + 1
+            bne         @new
             clc                                             ; (Room for it, in the row and the bank?)
             lda         r_x
             adc         r_len
@@ -1780,6 +1854,10 @@ wr_fresh:
             sta         sg_lo
             lda         wk_act + 1
             sta         sg_hi
+            lda         wk_id
+            sta         sg_ilo
+            lda         wk_id + 1
+            sta         sg_ihi
             rts
 ; The style's another from here (wk_sty, wk_act); or there's a place, mk_rec
 sg_set:
@@ -1805,6 +1883,10 @@ sg_here:
             sta         sg_lo,x
             lda         wk_act + 1
             sta         sg_hi,x
+            lda         wk_id
+            sta         sg_ilo,x
+            lda         wk_id + 1
+            sta         sg_ihi,x
 sg_rts:
             rts
 sg_place:
@@ -1858,10 +1940,12 @@ wr_full:
 ; The word's over: onto the row, after a space, or onto the next
 wr_word:
             lda         wb_n
-            beq         wr_rts
+            bne         * + 5
+            jmp         wr_rts
             stz         wr_size
             lda         wr_at
-            beq         @put
+            bne         * + 5
+            jmp         @put
             sec
             adc         wb_n
             bcs         @next
@@ -1885,6 +1969,12 @@ wr_word:
             lda         sg_hi
             cmp         wr_gact + 1
             bne         @apart
+            lda         sg_ilo
+            cmp         wr_gid
+            bne         @apart
+            lda         sg_ihi
+            cmp         wr_gid + 1
+            bne         @apart
             lda         sg_n
             dec
             beq         @joined
@@ -1900,6 +1990,7 @@ wr_word:
             lda         wr_gsty
             sta         r_style
             MOVR        r_act, wr_gact
+            MOVR        r_id, wr_gid
             jsr         wr_put
             bra         @put
 @one:
@@ -1945,6 +2036,10 @@ wr_segs:
             sta         r_act
             lda         sg_hi,x
             sta         r_act + 1
+            lda         sg_ilo,x
+            sta         r_id
+            lda         sg_ihi,x
+            sta         r_id + 1
             lda         sg_sty,x
             cmp         #$FF
             beq         @place
@@ -2150,6 +2245,7 @@ wk_space:
             lda         wk_sty
             sta         wr_gsty
             MOVR        wr_gact, wk_act
+            MOVR        wr_gid, wk_id
 wk_rts:
             rts
 wk_line:                                                    ; (A new row, whatever's on this)
@@ -2255,6 +2351,7 @@ wk_open:
             lda         wk_sty
             sta         wl_sty
             MOVR        wl_act, wk_act
+            MOVR        wl_id, wk_id
             stz         wl_num
             stz         wl_num + 1
             stz         wl_in
@@ -2266,6 +2363,12 @@ wk_open:
             lda         ly_numbers
             beq         :+
             MOVR        wl_num, mk_rec
+:
+            lda         mk_k
+            beq         :+
+            lda         mk_own
+            beq         :+
+            MOVR        wk_id, mk_rec
 :
             lda         wk_sty
             jsr         st_within
@@ -2282,7 +2385,13 @@ wk_open:
             jsr         in_open
             bcc         :+
             GO          el_end
-            bra         wk_close
+            jmp         wk_close
+:
+            lda         pc_on
+            beq         :+
+            jsr         pc_put
+            GO          el_end
+            jmp         wk_close
 :
             jsr         el_body
             jmp         wk_loop
@@ -2290,6 +2399,66 @@ wk_open:
             GO          el_end
             jsr         wk_between
             jmp         wk_loop
+
+; A picture, mk_rec's: on rows of its own, pc_rows of them, empty, and its program told where they are
+pc_put:
+            stz         pc_on
+            lda         wr_kept
+            beq         :+
+            jsr         wr_segs
+            bra         :++
+:
+            jsr         wr_word
+:
+            lda         wr_at
+            beq         :+
+            jsr         wr_row
+:
+            jsr         wr_fresh
+            lda         ly_meas
+            beq         :+
+            lda         pc_cols
+            sta         wr_at
+            jmp         wr_row
+:
+            sec                                             ; (Its column, by the align)
+            lda         wr_w
+            sbc         pc_cols
+            ldx         wr_align
+            beq         @left
+            cpx         #2
+            beq         :+
+            lsr
+            bra         :+
+@left:
+            lda         #0
+:
+            clc
+            adc         wr_x
+            sta         r1
+            MOVR        r2, ly_y
+            MOVR        r3, wk_act
+            lda         mk_rec
+            ldx         mk_rec + 1
+            ldy         #1
+            jsr         ib_picture
+            lda         mk_rec
+            ldx         mk_rec + 1
+            jsr         id_row
+            ldx         wk_act + 1
+            beq         :+
+            lda         wk_act
+            jsr         id_row
+:
+            stz         cr_on
+            clc
+            lda         ly_y
+            adc         pc_rows
+            sta         ly_y
+            bcc         :+
+            inc         ly_y + 1
+:
+            rts
 
 wk_close:
             HERE        wk_ret
@@ -2317,6 +2486,7 @@ wk_close:
             lda         wl_sty
             sta         wk_sty
             MOVR        wk_act, wl_act
+            MOVR        wk_id, wl_id
             jsr         sg_set
             lda         rd_sbank
             sta         $00
@@ -3235,6 +3405,7 @@ ly_entry:
             lda         f_sty
             sta         wk_sty
             MOVR        wk_act, f_act
+            MOVR        wk_id, f_id
             lda         f_align
             sta         wr_align
             stz         wr_kept
@@ -3515,6 +3686,12 @@ ly_block:
             bne         :+
             MOVR        f_act, mk_rec
 :
+            lda         mk_k
+            beq         :+
+            lda         mk_own
+            beq         :+
+            MOVR        f_id, mk_rec                        ; (Else it's the block's round it)
+:
             lda         n_osty
             jsr         st_within
             sta         f_sty
@@ -3523,7 +3700,7 @@ ly_block:
             lda         f_sty
             jsr         st_get
             stz         st_new
-            lda         #1
+            lda         f_edge
             sta         st_new + 1
             lda         lk_v + LV_EDGE + 2
             cmp         #>CO_NONE
@@ -3551,6 +3728,7 @@ ly_block:
             jmp         bl_rule_all
 :
             stz         wr_kept
+            MOVR        wk_id, f_id
             lda         f_x
             sta         wr_x
             lda         f_w
@@ -3768,8 +3946,7 @@ bl_rule_all:
 ln_put:
             sta         r_len
             sty         r_style
-            stz         r_act
-            stz         r_act + 1
+            jsr         r_blank
             phx
             jsr         run_new
             pla
@@ -3974,6 +4151,7 @@ bl_number:
             lda         f_osty
             sta         r_style
             MOVR        r_act, f_mrec
+            MOVR        r_id, f_id
             stz         cr_on
             lda         ly_y
             bne         :+
@@ -4182,8 +4360,7 @@ ch_before:
             sty         r_style
             lda         #1
             sta         r_len
-            stz         r_act
-            stz         r_act + 1
+            jsr         r_blank
             phx
             jsr         run_new
             pla
@@ -4195,8 +4372,7 @@ ch_before:
             rts
 ; The line across the top, or the bottom, on the row t_y
 bl_across:
-            stz         r_act
-            stz         r_act + 1
+            jsr         r_blank
             lda         f_bx
             sta         r_x
             clc
@@ -4235,8 +4411,7 @@ fill_row:
             jmp         @rts
             jsr         row_head
             stz         pv + 2
-            stz         r_act
-            stz         r_act + 1
+            jsr         r_blank
             lda         fl_style
             sta         r_style
             lda         fl_x
@@ -4416,8 +4591,7 @@ ct_mark:
             sta         r_len
             lda         f_sty
             sta         r_style
-            stz         r_act
-            stz         r_act + 1
+            jsr         r_blank
             jsr         run_new
             bcs         @rts
             clc

@@ -37,6 +37,7 @@ const rules = [
   ['reborn/tests/speed/', ['none']],                          // (sim/speed.js's, not the suite's)
   ['reborn/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['reborn/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
+  ['reborn/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
   ['reborn/tests/numtest.js', ['word:numtest']],
   ['reborn/tests/', ['*']],
   // The game: its programs, tasks, data and bank programs (the SD card's)
@@ -54,17 +55,20 @@ const rules = [
   ['reborn/modules/numbers/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
   ['reborn/modules/play/', ['sound', 'layout']],
   ['reborn/modules/unpack/', ['dq0', 'layout']],                // (The unpack library: the game's overlays read as it starts)
-  ['reborn/idml/', ['word:textsurf', 'word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
-  ['reborn/modules/idml/', ['word:textsurf', 'word:t_layout', 'layout']],
-  ['reborn/modules/layout/', ['word:textsurf', 'word:t_layout', 'layout']],
+  ['reborn/surfer/', ['word:textsurf', 'word:surf', 'layout']],   // (The grid's browsers' sources: modules textsurf, surf)
+  ['reborn/modules/textsurf/', ['word:textsurf', 'layout']],
+  ['reborn/modules/surf/', ['word:surf', 'layout']],
+  ['reborn/idml/', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
+  ['reborn/modules/idml/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
+  ['reborn/modules/layout/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
   ['reborn/modules/', ['*']],                                 // (init, rc, cons, kdev, storage, snd, vid, rom.txt)
   ['reborn/spec/asm.def', ['asm', 'basic', 'forth']],
-  ['reborn/spec/idml.def', ['word:textsurf', 'word:t_idml', 'word:t_looks', 'word:t_layout']],
+  ['reborn/spec/idml.def', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['reborn/spec/numbers.def', ['numbers', 'basic', 'forth', 'hylang', 'c']],
   // The ROM disk's programs: the tests that name them (else every test), and the layout's
   [/^reborn\/programs\/([^/.]+)/, ['word:$1', 'layout']],
   [/^reborn\/romfs\/bin\/([^/.]+)/, ['word:$1', 'layout']],
-  [/^reborn\/romfs\/lib\/hylang\/(?:page|events)\.hl$/, ['hylang', 'word:textsurf', 'layout']],
+  [/^reborn\/romfs\/lib\/hylang\/(?:page|events)\.hl$/, ['hylang', 'word:textsurf', 'word:surf', 'layout']],
   ['reborn/romfs/songs/', ['sound', 'layout']],
   ['reborn/romfs/README', ['none']],
   ['reborn/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)
@@ -89,6 +93,7 @@ const rules = [
   ['reborn/sim/tools/hydrapc.js', ['pc']],
   ['reborn/sim/tools/hydra9p.js', ['word:p9Tool']],         // (9P's client for Windows: its test's steps)
   ['reborn/sim/tools/hysong.js', ['sound', 'word:hysong']],
+  ['reborn/sim/tools/png2bmx.js', ['word:toolChecks']],
   [/^reborn\/sim\/tools\/(numref|numfmt|numxcheck)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
   [/^reborn\/sim\/tools\/(command[\w-]*\.js|cmdmatch\/)/, ['dq0']],   // (the parser's tables: dq0c's, dq0w's make.js)
   [/^reborn\/sim\/tools\/(soak|sdwrite|nprof|boardcheck)\.js$/, ['none']],    // (the soaks: a tier's own; the card writer; the emulator's own check)
@@ -197,6 +202,8 @@ const CASES = [
   ['reborn/tests/ram/t_rules/rules.txt', { has: ['dq0rules'], not: ['boot', 'dq0fight'] }],
   ['reborn/tests/basic/arith.bas', { has: ['bsuite'], not: ['dq0*'] }],
   ['reborn/tests/hylang/x.hl', { has: ['hysuite1'], not: ['dq0*'] }],
+  ['reborn/tests/bmx.js', { has: ['png2bmx', 'surf-pic', 'surf-pic-bad', 'surf-pic-stop', 'surf-pic-more'], not: ['dq0*', 'boot', 'surf-code'] }],
+  ['reborn/sim/tools/png2bmx.js', { has: ['png2bmx'], not: ['dq0*', 'boot', 'surf'] }],
   ['reborn/tests/numtest.js', { has: ['numbers'], not: ['dq0*', 'boot'] }],
   ['reborn/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['dq0fight', 'basic'] }],
   ['reborn/sdk/c/lib/dice.c', { has: ['dq0*', 'race', 'c'], not: ['boot', 'forth'] }],
