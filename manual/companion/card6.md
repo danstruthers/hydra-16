@@ -97,6 +97,14 @@ END FUNCTION
 
 A `SUB`'s or `FUNCTION`'s variables are its own (section 23.12): `SHARED` names the main program's that it uses.
 
+### Waiting for several things at once (section 24.9)
+
+```text
+ON TIMER(1) GOSUB TICK : TIMER ON
+ON KEY(11) GOSUB UP : KEY(11) ON   ' 11 up, 12 left, 13 right, 14 down; 1 to 10: F1 to F10
+DO : SLEEP : LOOP UNTIL DONE       ' TICK: and UP: are subroutines
+```
+
 ### When it goes wrong (section 23.13)
 
 | You see | It means |

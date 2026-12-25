@@ -230,7 +230,7 @@ task  state   parent     cpu group  name
    1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.1    14  kdev
+  14  idle    -          0.0    14  kdev
   15  idle    -          0.9    15  storage
 ```
 
@@ -262,7 +262,7 @@ task  state   parent     cpu group  name
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.1    14  kdev
+  14  idle    -          0.0    14  kdev
   15  idle    -          1.0    15  storage
 /> kill 2
 /> ps
@@ -575,7 +575,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    831 KB      14 KB       ROM
+x     rom    831 KB      7 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

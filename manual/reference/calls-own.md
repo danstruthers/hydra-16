@@ -123,8 +123,8 @@ hylang> (sys-open "/rom/bin/ls" 1)
 => Error: /rom/bin/ls: read-only
 hylang> (sys-open "/ram" 1)
 => Error: /ram: is a directory
-hylang> (sys-open "#q/x" 0)
-=> Error: #q/x: no such device
+hylang> (sys-open "#z/x" 0)
+=> Error: #z/x: no such device
 ```
 
 ## READ

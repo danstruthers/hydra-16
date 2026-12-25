@@ -80,6 +80,18 @@ functions, in HyBASIC: 23.12
 graphics, in HyForth: 20.7
 graphics, in hylang: 22.7
 graphics, in HyBASIC: 24.6
+events, in HyForth: 20.10
+events, in hylang: 22.9, 22.11
+events, in HyBASIC: 24.9
+events, in a page: 26.5
+timers: 20.10, 22.9, 24.9
+waiting for several things at once: 20.10, 22.9, 24.9
+egg timer: 20.10, 22.9, 24.9
+`CTRL`-`C`, catching it: 20.10, 22.9, 24.9
+`/dev/ask`: 17.11, 22.10
+stopping a program in the middle, and going on: 22.12, 22.14
+code you don't trust, running: 22.13
+values in a file, in hylang: 22.14
 loops, in rc: 8.11
 loops, in HyForth: 19.9
 loops, in hylang: 21.9
@@ -109,3 +121,4 @@ colours, in a page: 26.4
 programs in a page: 26.5
 mouse, the: 26.7
 guest book: 26.9
+conversation with a reader: 26.10

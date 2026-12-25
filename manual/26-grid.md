@@ -282,8 +282,8 @@ A page can have a program. It's written in hylang (Chapter 21), and it goes in t
 }
 ```
 
-The hylang you've written so far starts at the top, runs to the end, and stops. A page's program can't do that, because
-it doesn't know when you'll press the button, or if you will. So it says what it would *like* to know, and then ends:
+Most programs start at the top, run to the end, and stop. A page's program can't do that, because it doesn't know when you'll
+press the button, or if you will. So, like the egg timer of section 22.9, it says what it would *like* to know, and then ends:
 
 ```text
 (on :more :press (fn {id data} { ... }))
@@ -293,7 +293,8 @@ Read it as: "**on** the button called `more`, when there's a **press**, call thi
 something that happens, at a time the program didn't choose. The first argument is an `id`, the name of an element, with a
 colon before it to make it an atom. The second is the kind of event. The third is a function, called a **handler**, and
 it's called each time the event comes. It gets two arguments: the `id` of the element it happened to, and whatever there
-is to know about it. For a press, that's nothing (`NIL`).
+is to know about it. For a press, that's nothing (`NIL`). A page has `on` from the start, without `(use "events")`, and it needs no
+`run-events`: `textsurf` does the waiting.
 
 `set-value` puts something new in an element. Here that's `~span(id: total){0}`. A `~span` does nothing by itself: it's
 only a way to give some words a name.
@@ -633,7 +634,7 @@ A **form** is a group of inputs that go together. This page has one, for visitor
 ```
 
 It has to be on a host, because its program uses `grid`, which asks the page's own host for things. (It can't use your own
-files: section 26.11 says why.) Put it in the first Hydra's `/ram/site`, make a directory `/ram/site/guests` there, and then
+files: section 26.12 says why.) Put it in the first Hydra's `/ram/site`, make a directory `/ram/site/guests` there, and then
 on the second Hydra:
 
 ```text
@@ -667,7 +668,140 @@ programs for other people to type into.
 Without a handler for `:submit`, a form is sent to the SURF in its own `surf` attribute, and the answer becomes the next
 page.
 
-## 26.10 Your own looks, and your own code
+## 26.10 A page that asks one thing after another
+
+The guest book is one page, and its host only keeps files. Some things need more than that: the host asks something, you
+answer, and what it asks next depends on your answer. That's a conversation, and each turn of it is a new page.
+
+With the library `talk`, a conversation is one function, written as if the reader were sitting next to you. This is the
+door of the treehouse, `door.hl`. It isn't a page. It's a program that the host runs:
+
+<!-- listing samples/grid/door.hl -->
+
+```text
+; door.hl - the treehouse's door: a page that asks one thing after another
+(use "talk")
+(def {key-file} "/ram/door.key")
+(if (not (exists? key-file)) (write-file key-file (new-key)))
+
+(fun {right? word} {eq (str-lower word) "acorn"})
+
+(def {door} (grid-talk {
+  (fun {ask-for what} {hash-get (ask [
+    [:h1 NIL "The treehouse door"]
+    [:form NIL
+      [:input {{:name "said"}} what]
+      {:input {{:type "button"} {:action "submit"}} "Knock"}]]) :said})
+  (fun {talk} {do
+    =(name (ask-for "Your name"))
+    =(word (ask-for (+ "The password, " name)))
+    (while (not (right? word))
+      =(word (ask-for "Wrong! Try again")))
+    [[:h1 NIL "Come in!"] [:p NIL "Mind your head, " name "."]]})
+  } (read-file key-file) {right?}))
+
+(answer "door.idml" door)
+(run-events)
+```
+
+* `(ask page)` sends a page, a list of elements like the guest book's, and waits. Its value is a hash of what the reader put
+  in the form's inputs. `ask-for` asks for one thing, and takes it out of the hash.
+* `talk` is the conversation: ask for a name, then for the password, and go on asking until it's right. Its own value is the
+  last page.
+* `grid-talk` makes a function out of all that, and `answer` (section 22.10) puts it in the tree, as `/dev/ask/door.idml`.
+
+Let's knock. The file of orders types a name and presses the button, and then does the same with the password:
+
+<!-- session-shown
+cd /ram
+!file samples/grid/door.hl
+echo '1 Ann' >orders
+echo 2 >>orders
+echo '1 Acorn' >>orders
+echo 2 >>orders
+---
+hylang door.hl &
+!wait 30
+textsurf /dev/ask/door.idml - orders
+-->
+
+```text
+/ram> hylang door.hl &
+/ram> textsurf /dev/ask/door.idml - orders
+
+file!/dev/ask/door.idml
+
+The treehouse door
+==================
+
+Your name: [][1]
+<Knock>[2]
+
+
+> 1 Ann
+
+file!/dev/ask/door.idml
+
+The treehouse door
+==================
+
+Your name: [Ann][1]
+<Knock>[2]
+
+
+> 2
+
+file!/dev/ask/door.idml  (b: back)
+
+The treehouse door
+==================
+
+The password, Ann: [][1]
+<Knock>[2]
+
+
+> 1 Acorn
+
+file!/dev/ask/door.idml  (b: back)
+
+The treehouse door
+==================
+
+The password, Ann: [Acorn][1]
+<Knock>[2]
+
+
+> 2
+
+file!/dev/ask/door.idml  (b: back)
+
+Come in!
+========
+
+Mind your head, Ann.
+```
+
+`talk` looks as if it sits there waiting for you. It doesn't. A host may have a hundred readers, and most of them go away in the
+middle without saying so. So the host keeps nothing. When `ask` sends a page, the rest of the run is frozen (section 22.14),
+sealed with the key (section 22.15), and sent along in the page, in a hidden input. When your answer comes back, the rest comes
+with it, and goes on from there. You can look at it with `cat /dev/ask/door.idml`.
+
+That has some pleasant effects. You can press `b` to go back a page and answer differently. You can leave a page open, turn the host
+off and on again, and then answer (if the key is in a file on the card, and not in `/ram` as it is here). And because of the seal, nobody can change the rest of the run so that it starts after the
+password.
+
+But a seal hides nothing. Whoever reads the page's text can read what `talk` has still to do, and the names it knows. That's why
+the password isn't in there. `right?` is a function of the program's own, given to the conversation in the list at the end, and in
+the page there's only its name. The code in the conversation runs in a closed scope (section 22.13), so it can use most of hylang, but
+no files and no devices, except through a function that you give it like this.
+
+To let others knock, share the directory: `exportfs -r /dev/ask &`. Then the door is `localhost/door.idml` for the second Hydra of
+section 26.8.
+
+> **TRY THIS:** Give each friend a password of their own. Then let `right?` count the wrong ones, and after three, let `talk` end with
+> a page that says "Go away!"
+
+## 26.11 Your own looks, and your own code
 
 You don't have to like how a page looks. If there's a file `/sram/grid/looks.idml`, its looks come after the page's own,
 and so they win:
@@ -743,10 +877,10 @@ mkdir -p /sram/grid
 cp /sd/0/grid/* /sram/grid
 ```
 
-## 26.11 What a page can't do
+## 26.12 What a page can't do
 
 A page may come from somebody you've never met, and its program runs on your Hydra. So it's kept in a small room with the
-door closed:
+door closed, a closed scope (section 22.13):
 
 * It can't see your files, start a command, or use a device. Those words of hylang aren't there for it.
 * It can ask for things only from the host it came from. So a page can't look at your files and send them to someone.

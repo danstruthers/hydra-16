@@ -303,17 +303,26 @@ See `ON`.
 
 ## RETURN
 
-A statement: comes back from a subroutine that `GOSUB` called.
+A statement: comes back from a subroutine that `GOSUB` called, or from an event's handler.
 
 #### Syntax
 
 ```text
-RETURN
+RETURN [line]
 ```
+
+#### Arguments
+
+*line*
+: A line number or a label of the main program.
 
 #### Description
 
-Control goes back to the statement after the most recent `GOSUB` that hasn't been returned from.
+Control goes back to the statement after the most recent `GOSUB` that hasn't been returned from, or, at the end of an event's
+handler, to where the program was when it was called.
+
+With *line*, that `GOSUB` is forgotten, and control goes to *line* instead. If a handler interrupted a `SUB` or a `FUNCTION`, that
+is left too.
 
 #### Errors
 
@@ -327,7 +336,21 @@ To leave a `SUB` or a `FUNCTION`, use `EXIT SUB` or `EXIT FUNCTION`, not `RETURN
 
 #### See also
 
-`GOSUB`, `ON`, `EXIT`.
+`GOSUB`, `ON`, `ON TIMER`, `EXIT`.
+
+#### Example
+
+```session
+> 10 GOSUB 100
+> 20 PRINT "back at 20" : GOSUB 200
+> 30 PRINT "not reached"
+> 40 PRINT "at 40" : END
+> 100 RETURN
+> 200 RETURN 40
+> RUN
+back at 20
+at 40
+```
 
 ## RND
 
@@ -948,6 +971,57 @@ A negative *n* shifts the other way: `SHR(1, -2)` is `SHL(1, 2)`.
  16  16  1267650600228229401496703205376 -4  0  4
 ```
 
+## SIGNAL
+
+A statement: makes an event of the program's own happen.
+
+#### Syntax
+
+```text
+SIGNAL name$ [, data$]
+```
+
+#### Arguments
+
+*name$*
+: A string expression: the event's name.
+
+*data$*
+: A string expression: what the handler finds in `EVENT$`. Without it, `EVENT$` is empty.
+
+#### Description
+
+If there is an `ON SIGNAL(name$) GOSUB` for that name, its handler is called at once, before the next statement; or, if another
+handler is running, or the event is at `STOP`, later, in the order the signals were made. If there is none, nothing happens.
+
+It lets a `SUB` say what it has done, or how far it is, without knowing what the main program will make of it.
+
+#### Errors
+
+| `ERR` | Message | Cause |
+|---|---|---|
+| 7 | `out of memory` | 16 signals are waiting to be handled already |
+| 13 | `type mismatch` | *name$* or *data$* is a number (use `STR$`) |
+
+#### See also
+
+`ON SIGNAL`, `EVENT$`, `SUB`; section 24.9.
+
+#### Example
+
+```session
+> 10 ON SIGNAL("part") GOSUB 100
+> 20 WORK 2
+> 30 END
+> 100 PRINT "done"; EVENT$ : RETURN
+> 200 SUB WORK(N)
+> 210   FOR I = 1 TO N : SIGNAL "part", STR$(I) : NEXT
+> 220 END SUB
+> RUN
+done 1
+done 2
+```
+
 ## SIN
 
 A numeric function: the sine.
@@ -1020,6 +1094,10 @@ wait: the program doesn't see it.
 
 `SLEEP 0` returns at once.
 
+While the program looks for events (`ON TIMER` and the others), their handlers are called during a `SLEEP`. When one has run,
+the `SLEEP` ends, whatever was left of its time. A program that only waits for events repeats it:
+`DO : SLEEP : LOOP UNTIL DONE`.
+
 #### Errors
 
 | `ERR` | Message | Cause |
@@ -1028,7 +1106,7 @@ wait: the program doesn't see it.
 
 #### See also
 
-`TIMER`, `INKEY$`, `INPUT$`.
+`ON TIMER`, `TIMER`, `INKEY$`, `INPUT$`.
 
 #### Example
 
@@ -1767,9 +1845,11 @@ starts, so both then tell the time since it was switched on.
 To time something, take `TIMER` before and after and subtract. The answer is wrong, by a day's worth of
 seconds, if midnight comes between.
 
+`TIMER ON`, `TIMER OFF` and `TIMER STOP` are statements, about the event `ON TIMER`.
+
 #### See also
 
-`DATE$`, `SLEEP`, `RANDOMIZE`.
+`DATE$`, `SLEEP`, `ON TIMER`, `RANDOMIZE`.
 
 #### Example
 

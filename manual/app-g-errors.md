@@ -35,7 +35,7 @@ cat: nothing: not found
 | 41 | $29 | `E_ROFS` | read-only | The disk can only be read: the ROM disk |
 | 42 | $2A | `E_IO` | i/o error | The hardware failed: an SD card that didn't answer, a bad read |
 | 43 | $2B | `E_NODEV` | no such device | There's no such device, or its hardware isn't there (a Vera X, a card) |
-| 44 | $2C | `E_PIPE` | broken pipe | Writing to a pipe whose reader has gone |
+| 44 | $2C | `E_PIPE` | broken pipe | Writing to a pipe whose reader has gone; or reading a file in `/dev/ask` whose program has ended |
 | 45 | $2D | `E_NOEXEC` | not a program | The file isn't a program the Hydra can run |
 | 46 | $2E | `E_EOF` | end of file | The end of a file came too soon |
 | 47 | $2F | `E_NOTFS` | no file system | The disk has no HydraFS file system on it: `mkfs` makes one |

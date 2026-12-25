@@ -720,7 +720,41 @@ These are Forth source files, in `/lib/forth`. Their words are described in Chap
 | `pc` | `pc?` |
 | `video` | `bitmap` `bitmap-off` `text-off` `text-on` `border` `pen` `plot` `line` `box` `bar` `circle` `disc` `clear` `text` `home` `cs` `pu` `pd` `rt` `lt` `heading` `seth` `fd` `bk` `vpoke` `vpeek` `vram!` `vram@` `palette!` `sprite!` `sprite-at` `sprite-off` `vsync` `mouse` `mouse-wait` |
 
-## A.18 Errors
+## A.18 Events (`events`)
+
+Waiting for several things at once: section 20.10.
+
+| Word | Stack | Does |
+|---|---|---|
+| `on-event` | ( *xt source event* -- ) | *xt* ( *source data* -- ) is called when that source's event comes (source `true`: any) |
+| `off-event` | ( *source event* -- ) | Its words aren't called any more |
+| `event:` | ( "name" -- ) | Make an event of your own, a constant |
+| `signal` | ( *data source event* -- ) | It has happened |
+| `after`, `every` | ( *xt ms* -- *timer* ) | *xt* ( -- ) is called once, or again and again (65,535 ms at most) |
+| `cancel` | ( *timer* -- ) | Not any more |
+| `run-events` | ( -- ) | Wait, and call the words, until `stop-events`, or until nothing can come |
+| `run-events-for` | ( *ms* -- ) | The same, for so long at most (`true`: no limit) |
+| `await-event` | ( *ms source event* -- *data flag* ) | The same, until that event has come (`true`: it has; `false`: it hasn't in time) |
+| `stop-events`, `clear-events` | ( -- ) | End `run-events`; forget everything |
+| `keys`, `ev-press` | ( -- *source* ), ( -- *event* ) | A key's press: its data is what `key` gives |
+| `ev-note` | ( -- *event* ) | A note's: the source is its number (1: <kbd>CTRL</kbd>-<kbd>C</kbd>) |
+| `ev-error`, `error-event` | ( -- *event* ) | An error in a source's word: its data is the throw code; which event the word was called for |
+| `ev-time` | ( -- *event* ) | What `error-event` gives for a timer's word |
+
+For example:
+
+```session
+/> lib events
+/> event: opened
+/> : creak ( source data -- ) drop ." Door " . ." creaks." cr ;
+/> ' creak true opened on-event
+/> 0 7 opened signal run-events
+Door 7 creaks.
+/> 1000 keys ev-press await-event . .
+0 0
+```
+
+## A.19 Errors
 
 HyForth's errors are the standard's **throw codes**; these are the ones you'll see most:
 

@@ -499,7 +499,7 @@ keep clear of it. (The system's calls are easier to make with the `sys-` words.)
 
 #### See also
 
-`sys-`, `c,`, `disasm`; Chapter 26.
+`sys-`, `c,`, `disasm`; Chapter 27.
 
 #### Example
 

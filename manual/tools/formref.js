@@ -18,7 +18,7 @@ function nameOf(code) {
   let w = code.trim();
   if (w.startsWith('(')) w = w.slice(1);
   w = w.split(/[\s()]/)[0];
-  return w && !/^[{\[]/.test(w) ? w : null;
+  return w && !/^[{\[:]/.test(w) ? w : null;
 }
 const rows = [];
 let sec = '', on = false;

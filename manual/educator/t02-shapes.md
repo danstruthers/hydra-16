@@ -32,11 +32,11 @@ up; allow half as long again for younger students or slow typists. "Reads" is th
 | 19 hylang: Lists and Programs | 2 | 21.6-21.16 | Any Hydra | 18 |
 | 20 HyBASIC: First Programs | 1 to 2 | 23.1-23.8 | Any Hydra | 3 |
 | 21 HyBASIC: Bigger Programs | 2 | 23.8-23.14 | Any Hydra | 20 |
-| 22 Your Language Meets the Hydra | 2 | Ch 20, 22 or 24 | Sound; a Vera X for the last step | 17, 19 or 21; 12 |
+| 22 Your Language Meets the Hydra | 2 | Ch 20, 22 or 24 | Sound; a Vera X for step 8 | 17, 19 or 21; 12 |
 | 23 Three Languages | 1 to 2 | Ch 25 | Any Hydra | 17, 19 or 21 |
-| 24 The 65C02, on Paper | 1 to 2 | Ch 26 | Paper only | 1, 15 |
-| 25 Your First Machine Code | 2 | 27.1-27.9, 27.18 | Any Hydra | 24 |
-| 26 Taking Programs Apart | 2 | 28.1-28.3, 29.1-29.7 | Any Hydra | 25 |
+| 24 The 65C02, on Paper | 1 to 2 | Ch 27 | Paper only | 1, 15 |
+| 25 Your First Machine Code | 2 | 28.1-28.9, 28.18 | Any Hydra | 24 |
+| 26 Taking Programs Apart | 2 | 29.1-29.3, 30.1-30.7 | Any Hydra | 25 |
 
 | Project | Lessons | Language | Needs | After labs |
 |---|---|---|---|---|
@@ -48,6 +48,7 @@ up; allow half as long again for younger students or slow typists. "Reads" is th
 | 6 A Traffic Light | 3 | rc | A real Hydra, LEDs | 14 |
 | 7 Faster, with Machine Code | 3 | HyBASIC and assembly | Any Hydra | 21, 24, 25 |
 | 8 A Game: Catch the Stars | 2 to 3 | HyBASIC | Any Hydra | 10, 20, 21 |
+| 9 A Game for Two: Who's Quickest? | 2 to 3 | hylang | Any Hydra | 18, 19, 22 |
 
 **The build** (the Companion's Part One) is 15 to 20 hours of bench time for one board, however many hands share
 it. The memory card comes ready-made. Topic 6 says how to share it.
@@ -96,7 +97,7 @@ Eighteen weeks, two or three lessons a week. Emulators for everyone, and one or 
 | 3 to 6 | Inside HydraOS | 4, 5, 6, 7, 8, 9 | 4 or 5 |
 | 7 to 9 | Devices | 10, 11, 12, 13, 14 | 3 (or 6, with hardware) |
 | 10 | Numbers | 15 | |
-| 11 to 14 | A language, properly; a second, briefly | Two of 16-17, 18-19, 20-21; then 22, 23 | 1, 2 or 8 |
+| 11 to 14 | A language, properly; a second, briefly | Two of 16-17, 18-19, 20-21; then 22, 23 | 1, 2, 8 or 9 |
 | 15 to 17 | Machine language | 24, 25, 26 | 7 |
 | 18 | Showcase and assessment | | |
 
@@ -136,12 +137,12 @@ after the labs, the kernel's source is the further reading.
 
 | Session | Theme | Read | Do |
 |---|---|---|---|
-| 1 | A small machine, whole | Ch 1, 7, 26 | Labs 4 and 24; trace the reset sequence in section 7.4 against the boot log |
+| 1 | A small machine, whole | Ch 1, 7, 27 | Labs 4 and 24; trace the reset sequence in section 7.4 against the boot log |
 | 2 | Banked memory and protection | Ch 7; Appendix F | Map a task's address space by experiment: `/proc`'s `mem` and `regs` (section 17.8); explain what stops one task reaching another's RAM |
 | 3 | Tasks, scheduling and shared state | Ch 7, 17; Appendix K | The samples `race`, `chorus`, `philo` and `prodcons`; measure the scheduler's time slice; write the race, and its fix, in assembly |
 | 4 | Names: everything is a file | Ch 9, 12, 17 | Labs 7, 10 and 14 Part B; build a private namespace; compare with Unix mount tables and with Plan 9 |
-| 5 | The machine interface | Ch 27; Appendix K | Lab 25; a filter (like the sample `upper`) written against the system calls directly |
-| 6 | Seeing inside | Ch 28, 29 | Lab 26; the bug hunt of section 30.8; then read how `db` is itself only a user of `/proc` (29.11) |
+| 5 | The machine interface | Ch 28; Appendix K | Lab 25; a filter (like the sample `upper`) written against the system calls directly |
+| 6 | Seeing inside | Ch 29, 30 | Lab 26; the bug hunt of section 30.8; then read how `db` is itself only a user of `/proc` (30.11) |
 
 A good assessed exercise to end on: *choose one design decision in HydraOS, find it in the source, and argue for
 or against it.* Sixteen fixed tasks, bank registers on the zero page, text control files, per-task namespaces:

@@ -286,8 +286,9 @@ like this one, in machine code, takes a fortieth of a second.
 | To control the Hydra's devices as you type | HyForth: it's the shell, so it's always there |
 | To understand how a computer really runs a program | HyForth, then Part Five |
 
-All three can read and write files, run other programs, play music and draw on the Vera X's screen: the second
-chapter of each (Chapters 20, 22 and 24) shows how. And you don't have to choose only one. Programmers who know
+All three can read and write files, run other programs, play music, draw on the Vera X's screen, and wait for keys and
+times together: the second chapter of each (Chapters 20, 22 and 24) shows how. (For one more program in all three, read
+the egg timers of sections 20.10, 22.9 and 24.9 side by side.) And you don't have to choose only one. Programmers who know
 several languages write better programs in each of them, because each language teaches a different habit: HyBASIC,
 to say plainly what happens next; hylang, to think in values and functions; HyForth, to build big things from
 small ones.

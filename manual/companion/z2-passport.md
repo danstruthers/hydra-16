@@ -53,6 +53,7 @@ can do something is to show someone else how.
 | ☐ | write and use my own functions in hylang | |
 | ☐ | use a loop, a decision and a variable in at least one language | |
 | ☐ | keep a program in a file, and run it from the shell | |
+| ☐ | write a program that waits for a key and for a time at once | |
 | ☐ | read a program in a language I don't know well, and say what it does | |
 | ☐ | find a mistake in a program by testing its small parts | |
 | ☐ | explain a program of mine to someone else | |
