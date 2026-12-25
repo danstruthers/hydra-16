@@ -311,7 +311,7 @@ ON TIMER(1) GOSUB tick
 ON KEY(1) GOSUB quit
 TIMER ON: KEY(1) ON
 PRINT "F1 stops it"
-DO: SLEEP: LOOP UNTIL done
+DO UNTIL done: SLEEP: LOOP
 PRINT "It ran for"; seconds; "seconds"
 END
 
@@ -337,7 +337,11 @@ names the handler, a routine of the main program's that ends with `RETURN`; then
   `GOSUB`, a `SUB`'s or `FUNCTION`'s call and its end), and at once after `SIGNAL` and `ON`.  Not at the prompt; and
   while `INPUT` waits for its line, nothing runs until it has it.  A program that does nothing but wait should
   `SLEEP`, which takes no time from the other tasks.
-* **`SLEEP` ends when a handler has run**, so it stands in a loop: `DO: SLEEP: LOOP UNTIL done`.
+* **`SLEEP` ends when a handler has run**, so it stands in a loop: `DO UNTIL done: SLEEP: LOOP`.  The test is straight
+  before the `SLEEP`, with no jump between them, as a handler can run at any jump: in `DO: SLEEP: LOOP UNTIL done`, or
+  with a `GOSUB` after the test, `done` may be set when the test is past, and the `SLEEP` waits for a key, or for an event
+  that may never come.  A loop with work in it tests again after it: `IF NOT done THEN SLEEP`, and `LOOP UNTIL done` on
+  the next line.
 * **One at a time.**  What happens while a handler runs waits for its `RETURN`, and so does everything in `ON ERROR`'s
   handler, or in the middle of a `PRINT #` or a `PRINT USING`.  Signals are handled first, in their order, and the
   others in turn.

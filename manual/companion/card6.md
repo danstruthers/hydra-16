@@ -102,7 +102,7 @@ A `SUB`'s or `FUNCTION`'s variables are its own (section 23.12): `SHARED` names 
 ```text
 ON TIMER(1) GOSUB TICK : TIMER ON
 ON KEY(11) GOSUB UP : KEY(11) ON   ' 11 up, 12 left, 13 right, 14 down; 1 to 10: F1 to F10
-DO : SLEEP : LOOP UNTIL DONE       ' TICK: and UP: are subroutines
+DO UNTIL DONE : SLEEP : LOOP       ' TICK: and UP: are subroutines
 ```
 
 ### When it goes wrong (section 23.13)

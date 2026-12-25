@@ -101,7 +101,8 @@ the first three are keywords only after `ON` and at a statement's start.
   interpreter looks for Ctrl-C at those places already (`bit intr`, `bmi`), so with no event on it costs nothing.
   With one on, the same test takes a longer way that looks at the clock, and at the keys once in 4 ticks.  A program
   can't run long without a jump, so it's QuickBASIC's "between statements" in all but name.
-  * `SLEEP` ends when a handler has run, as QuickBASIC's does: `DO: SLEEP: LOOP UNTIL done`.
+  * `SLEEP` ends when a handler has run, as QuickBASIC's does: `DO UNTIL done: SLEEP: LOOP`, the test straight before the
+    `SLEEP` (step 10, as built, says why).
   * An event is held (`STOP`) while its own handler runs, till its `RETURN`.
   * A handler is the main program's code.  If a `SUB` was running, its frame is set aside meanwhile, as `ON ERROR`'s
     handler must have it.
@@ -477,6 +478,14 @@ the others (`hywait.hl`), then a rest kept from one typed line to the next, keys
 * **What the reader needs comes first**: each section stands on what's before it, and `await` comes before `prompt` and `pause`,
   which it's made of.
 * **The conversation of section 26.10 was tried with two emulators**, one serving the page and the other reading it.
+* **HyBASIC's loop is `DO UNTIL done: SLEEP: LOOP`.**  This plan, and the books at first, had `DO: SLEEP: LOOP UNTIL done`.
+  Events are looked for only at a jump taken, and in `SLEEP`, so a handler can set `done` as `LOOP` jumps back, after the
+  test, and the `SLEEP` is left waiting: with the reference's file example it did for files of 0, 2 and 4 lines, and not of
+  1 or 3.  Nothing can come between a test that falls through and the `SLEEP` straight after it.  With work between them it
+  can again, so such a loop says `IF NOT done THEN SLEEP`.
+* **A key that seemed lost wasn't**: after an `ON INPUT(#n)` for an ordinary file, a `SLEEP` took the next key typed.
+  `INPUT(#n) ON` looks for its event at once, so the handler had run before the `SLEEP` began, and nothing was left to
+  end it but a key.
 ### **What the user decided** (22 December 2026)
 
 1. **The BASIC's handlers** run between statements too (QuickBASIC's way), and in `SLEEP`.

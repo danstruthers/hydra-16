@@ -495,6 +495,9 @@ others in turn.
 
 A handler sees the main program's variables, even when it has interrupted a `SUB`.
 
+A program that has nothing to do but wait does it with `SLEEP`, in a loop that asks whether it's over straight before the `SLEEP`:
+`DO UNTIL DONE : SLEEP : LOOP`. `SLEEP`'s entry says why.
+
 #### Errors
 
 | `ERR` | Message | Cause |
@@ -536,14 +539,15 @@ on again: 1
 > 10 OPEN "/ram/a.txt" FOR OUTPUT AS #1 : PRINT #1, "one" : PRINT #1, "two" : CLOSE
 > 20 OPEN "/ram/a.txt" FOR INPUT AS #1
 > 30 ON INPUT(#1) GOSUB 100 : INPUT(#1) ON
-> 40 DO : SLEEP : LOOP UNTIL DONE
-> 50 END
+> 40 DO UNTIL DONE : SLEEP : LOOP
+> 50 PRINT "after the loop" : END
 > 100 IF EOF(1) THEN CLOSE #1 : DONE = -1 : PRINT "the end" : RETURN
 > 110 LINE INPUT #1, A$ : PRINT "read "; A$ : RETURN
 > RUN
 read one
 read two
 the end
+after the loop
 ```
 
 ## OPEN
