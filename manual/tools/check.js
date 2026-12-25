@@ -18,6 +18,9 @@
 //     line ...                        and what's typed that the block shows, from its first line on
 //     -->
 //   A line "!end TEXT" in the comment ends the block at the line with TEXT in it (the rest isn't the book's).
+//   A block must get back to a prompt, though the book leaves its last one out: a program that never ends, or waits for
+//   something, prints all it should and looks right otherwise.  One that doesn't is "NO PROMPT" (--fix can't mend it);
+//   one that's meant to be left so has an "!end".
 //   A block's fence can name more prompts (```session * for ed's), and "indented" (```session indented) makes its
 //   lines that start with 8 spaces output, not HyForth's second prompt; a «...» line is a note, not output; a line
 //   "» text" is typed with no prompt before it (the lines ed is given to add, a program's input).
@@ -32,6 +35,7 @@ const { capture } = require('./capture.js');
 const BOOK = path.join(__dirname, '..');
 const PROMPTS = [/^((?:[0-9a-z]:)?\/[^ ]*> )/, /^(% )/, /^(> )/, /^(hylang> )/, /^(\]\s?)/, /^(\* )/, /^(db> )/, /^( {8})(?=\S)/];   // (0:/work> : HyForth's on an SD card; 8 spaces: the tab, HyForth's and rc's second prompt)
 const BARE = /^((?:[0-9a-z]:)?\/[^ ]*>|%|>|hylang>|\]|\*|db>)\s*$/;           // A prompt alone: the session's end
+const BACK = /(^(%|>|\]|\*|db>)|\/[^ ]*>|hylang>)\s*$/;                       // (or straight after output with no newline: two/>)
 
 // The first line of the comment before the block at i (straight before, or a blank line between), or ''
 function commentOf(L, i) {
@@ -118,6 +122,7 @@ function parts(lines, prompts) {
   return out;
 }
 
+// Run a block.  OUT: { got: its lines, stuck: undefined, or the last line of one that didn't get back to a prompt }
 function run(b) {
   const o = { boot: false, vera: false, smc: false, rtc: false, modules: 3, sd: true, cycles: 4000, raw: false, file: '-' };
   // A block typed at rc's prompt starts rc first (unless its setup does)
@@ -145,12 +150,14 @@ function run(b) {
   if (b.endText) { const e = lines.findIndex(l => l.includes(b.endText)); if (e >= 0) lines = lines.slice(0, e + 1); }
   const hasBare = b.lines.length && BARE.test(b.lines[b.lines.length - 1]);
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-  if (!hasBare && lines.length && BARE.test(lines[lines.length - 1])) lines.pop();
+  const last = lines.length ? lines[lines.length - 1] : '';
+  const stuck = b.endText || BACK.test(last) ? undefined : last.trim();
+  if (!hasBare && lines.length && BARE.test(last)) lines.pop();
   while (b.shown && lines.length && !lines[lines.length - 1].trim()) lines.pop();
-  return lines.map(l => l.replace(/\s+$/, ''));
+  return { got: lines.map(l => l.replace(/\s+$/, '')), stuck };
 }
 
-// What each block printed, run J at a time in processes of their own: a map, FILE:START -> its lines
+// What each block did (run's), J at a time in processes of their own: a map, FILE:START -> it
 function runAll(jobs, J) {
   const { fork } = require('child_process');
   const out = new Map();
@@ -158,7 +165,7 @@ function runAll(jobs, J) {
   return Promise.all(Array.from({ length: Math.min(J, jobs.length) }, () => new Promise((done, fail) => {
     const p = fork(__filename, ['--worker']);
     const give = () => { if (next < jobs.length) p.send(jobs[next++]); else p.disconnect(); };
-    p.on('message', r => { out.set(r.key, r.got); give(); });
+    p.on('message', r => { out.set(r.key, r.res); give(); });
     p.on('error', fail);
     p.on('exit', code => code ? fail(new Error('a worker ended: ' + code)) : done());
     give();
@@ -168,7 +175,7 @@ function runAll(jobs, J) {
 async function main() {
   const argv = process.argv.slice(2);
   if (argv[0] === '--worker') {
-    process.on('message', b => process.send({ key: b.key, got: run(Object.assign(b, { prompts: b.prompts.map(s => new RegExp(s)) })) }));
+    process.on('message', b => process.send({ key: b.key, res: run(Object.assign(b, { prompts: b.prompts.map(s => new RegExp(s)) })) }));
     return;
   }
   let J = Math.max(1, require('os').cpus().length - 2);
@@ -181,7 +188,7 @@ async function main() {
     .map(l => l.trim().replace(/^\+\s+/, '')).filter(l => l && !l.startsWith('#') && l.endsWith('.md')).map(f => (dir === '.' ? f : dir + '/' + f));   // ("+ file": more of the chapter before)
   if (!files.length) files = bookOf('.');
   files = [].concat(...files.map(f => (fs.existsSync(path.join(BOOK, f, 'book.txt')) ? bookOf(f) : [f])));
-  let bad = 0, n = 0;
+  let bad = 0, n = 0, never = 0;
   const fileOf = f => path.isAbsolute(f) ? f : fs.existsSync(f) ? f : path.join(BOOK, f);
   const split = spec => { const m = /^(.*?)(?::(\d+))?$/.exec(spec); return [m[1], m[2]]; };
   let ran = new Map();
@@ -220,8 +227,9 @@ async function main() {
       const where = path.basename(file) + ':' + (b.start + 1);
       if (list) { console.log(where + '  ' + (b.opts || '') + '\n  ' + (b.script || b.setup.concat(typed(b))).join('\n  ')); continue; }
       const want = b.lines.filter(l => !l.startsWith('\u00ab')).map(l => l.replace(/^\u00bb /, '').replace(/\s+$/, ''));
-      const got = ran.get(b.key) || run(b);
-      if (want.join('\n') === got.join('\n')) { console.log(where + '  ok'); continue; }
+      const { got, stuck } = ran.get(b.key) || run(b);
+      if (stuck !== undefined) { never++; console.log(where + '  NO PROMPT at its end: a program still runs, or waits; the last line is "' + stuck + '"'); }
+      if (want.join('\n') === got.join('\n')) { if (stuck === undefined) console.log(where + '  ok'); continue; }
       bad++;
       console.log(where + '  DIFFERS');
       const max = Math.max(want.length, got.length);
@@ -237,8 +245,8 @@ async function main() {
       console.log('fixed ' + fixes.length + ' in ' + path.basename(file));
     }
   }
-  if (!list) console.log(n + ' blocks, ' + bad + ' differ' + (fix && bad ? ' (fixed)' : ''));
-  process.exitCode = bad && !fix ? 1 : 0;
+  if (!list) console.log(n + ' blocks, ' + bad + ' differ' + (fix && bad ? ' (fixed)' : '') + (never ? ', ' + never + " don't get back to a prompt" : ''));
+  process.exitCode = never || bad && !fix ? 1 : 0;
 }
 
 if (require.main === module) main();
