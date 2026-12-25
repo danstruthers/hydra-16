@@ -137,7 +137,8 @@ It moved to a namespace bank of its own:
 * **An entry:** the type (mount, bind, hide), the flags (`-b`, `-a`, `-c`), the device or the target, the prefix.
   The union's members are entries with the same prefix, in order.
 * **Copying** a task's namespace for a new task is a 512-byte copy in the bank (`IO_INHERIT`).
-* The transfer area's freed bytes go to a longer current directory (63 characters now).
+* The transfer area's freed bytes go to a longer current directory (63 characters then; HydraOS's is 127, since December
+  2026).
 
 ---
 

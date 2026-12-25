@@ -370,8 +370,8 @@ The Hydra could then change any file on your PC, so add `--read-only` unless you
 A PC's names can be much longer than the Hydra's, which have 31 letters at most. The PC tool gives each longer
 name a short one of its own: its start, a `~`, six hex digits, and its ending, such as
 `regid.2024-04.co~7B25B7.swidtag`. The short name always stands for the same file, so you can use it with `cat`,
-`cp`, `mv` or `rm` like any other. But a whole path can be at most 63 letters long, so folders deep inside the PC
-are out of reach: copy what you need to a shorter folder on the PC.
+`cp`, `mv` or `rm` like any other. But a whole path can be at most 127 letters long, so folders very deep inside
+the PC are out of reach: copy what you need to a shorter folder on the PC.
 
 The PC tool can be given an SD card's image file in place of a folder (section 5.2). Then `/pc` is the card in the
 image, and everything works the same way, except that a directory's files are listed in the card's own order, as

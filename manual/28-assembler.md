@@ -941,11 +941,11 @@ right in the dictionary, a byte at a time, and `disasm` (Chapter 29) shows it:
 Hi48 0 0 105
 /> lib disasm
 /> hi 5 disasm
- 486F  A9 48     lda #$48
- 4871  20 50 F9  jsr $F950
- 4874  A9 69     lda #$69
- 4876  20 50 F9  jsr $F950
- 4879  60        rts
+ 497A  A9 48     lda #$48
+ 497C  20 50 F9  jsr $F950
+ 497F  A9 69     lda #$69
+ 4981  20 50 F9  jsr $F950
+ 4984  60        rts
 ```
 
 The bytes are `lda #'H'`, `jsr PUTC`, `lda #'i'`, `jsr PUTC` and `rts`. After it ran, `.` printed the flags (48), Y,

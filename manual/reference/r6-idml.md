@@ -557,7 +557,7 @@ text, such as `.txt`, `.md`, `.hl` or `.bas`. `surf` shows a `.bmx` file too.
 | *surf*`: i/o error` | The host stopped answering, or there is no PC tool |
 | *surf*`: it isn't a text, and can't be shown` | Another kind of file |
 | *surf*`: it isn't a SURF: grid!host/path` | |
-| *surf*`: too long for the Hydra, whose files' names have 63 characters at most` | `/grid/`, the host and the path together |
+| *surf*`: too long for the Hydra, whose files' names have 127 characters at most` | `/grid/`, the host and the path together |
 | *surf*`: a page of the grid's can't have the Hydra's own files` | A `file!` SURF in a page from the grid |
 
 #### See also

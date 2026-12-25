@@ -33,6 +33,7 @@ RAM_END         = $8000         ; A RAM program's end, at most
 ZP_START        = $22           ; The program's zero page
 ZP_LEN          = $5E
 CFILES          = 48            ; The cache's files (each name tried, there or not), at most ...
+CNAMES          = CFILES * 64 + FNAME_LEN ;   and their names' bytes (room for all of them, 63 characters each on average)
 CBANKS          = 40            ;   and its banks (320K)
 
 .import     __BSS_RUN__, __BSS_SIZE__
@@ -83,7 +84,10 @@ cfirst:     .res        CFILES                              ;   its first bank (
 cebk:       .res        CFILES                              ;   its end (a 0 there): the bank ...
 cepg:       .res        CFILES                              ;   page ...
 ceofs:      .res        CFILES                              ;   and where in it ...
-cname:      .res        CFILES * FNAME_LEN                  ;   and its name
+cnl:        .res        CFILES                              ;   and its name: where in cname
+cnh:        .res        CFILES
+cname:      .res        CNAMES                              ; The names, one after another, each with its 0 ...
+cnend:      .res        2                                   ;   and where the next goes (from cname)
 ncb:        .res        1                                   ; The cache's banks ...
 cbanks:     .res        CBANKS
 fload:      .res        1                                   ; (find_load's: 1; find_include's: 0 ...
@@ -769,18 +773,11 @@ fname_at:
 
 ; mp = cache entry .X's name.  Keeps .X
 cname_at:
-            stz         mp + 1                              ; (.X * FNAME_LEN: 64)
-            txa
-            ldy         #6
-:
-            asl         a
-            rol         mp + 1
-            dey
-            bne         :-
             clc
+            lda         cnl,X
             adc         #<cname
             sta         mp
-            lda         mp + 1
+            lda         cnh,X
             adc         #>cname
             sta         mp + 1
             rts
@@ -873,7 +870,7 @@ addname:
             beq         :+
             iny
             inx
-            cpx         #FNAME_LEN - 1
+            cpx         #FNAME_LEN
             bne         :-
             sec
             rts
@@ -896,6 +893,13 @@ trypath:
             ldx         cfiles                              ; A new entry: its name ...
             cpx         #CFILES
             bcs         @room
+            lda         cnend                               ;   (room for the longest?)
+            sta         cnl,X
+            cmp         #<(CNAMES - FNAME_LEN + 1)
+            lda         cnend + 1
+            sta         cnh,X
+            sbc         #>(CNAMES - FNAME_LEN + 1)
+            bcs         @room
             jsr         cname_at
             ldy         #0
 :
@@ -904,6 +908,13 @@ trypath:
             beq         :+
             iny
             bra         :-
+:
+            tya                                             ;   (C = 1: and its 0)
+            sec
+            adc         cnend
+            sta         cnend
+            bcc         :+
+            inc         cnend + 1
 :
             inc         cfiles
             lda         #1

@@ -101,7 +101,7 @@ Every task has its own `$0000-$7FFF`, laid out the same way:
 | `$22-$7F` | **The program's own zero page**: no call ever touches it |
 | `$80-$FF` | The OS zero page: the task's state for the kernel (`TK_*`), the far call's and kcopy's pointers, the call stubs' scratch.  One byte is the program's to write: its event count, `TASK_EVENT` (`$BD`), for servers |
 | `$0100-$01FF` | Its stack.  A task that isn't running has its saved frame on top |
-| `$0200-$03FF` | The OS area (`TA_*`): a server's request being served (`TASK_INBOX`), its entries (serve, irq, note handler), its name, its copy of the interrupt lines' owners, its page and bank maps, the request it's making, its fds, its current directory, its arguments (`TASK_ARGS`, `$0350`) |
+| `$0200-$03FF` | The OS area (`TA_*`): a server's request being served (`TASK_INBOX`), its entries (serve, irq, note handler), its name, its copy of the interrupt lines' owners, its page and bank maps, the request it's making and the name it names (128 bytes), its fds, its arguments (`TASK_ARGS`, `$0350`).  Its current directory is the kernel task's to keep |
 | `$0400-$7FFF` | **The program's**: its data and BSS, its break, and pages given out from the top down.  A RAM program loads at `$0800` |
 | `$8000-$9FFF` | The RAM bank `$00` selects: one of the task's own, or a shared one |
 | `$A000-$DFFF` | The paged ROM bank `$01` selects: a module running in place has its bank here (its header at `$A000`, or at its page of a bank it shares) |

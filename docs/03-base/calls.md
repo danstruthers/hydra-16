@@ -185,7 +185,8 @@ guide](../09-programming/c.md) how C reaches them.
 
 The calls are the kernel's promise to programs.  **A slot never moves once it's published**: a new call is only ever
 added at the end of its group, and a withdrawn call keeps its slot and answers `E_NOSYS`.  So a program built against
-`hydra.inc` today runs on later kernels.  The banner and `SYSINFO` give the **ABI version** (1); it changes only if that
-promise has to be broken.
+`hydra.inc` today runs on later kernels.  The banner and `SYSINFO` give the **ABI version** (2); it changes only if that
+promise has to be broken, and then a program built for another version doesn't run: `SPAWN` answers `E_NOEXEC`.  (Version
+2, December 2026: a path went from 63 characters to 127, so a program's buffers for one have to be 128 bytes.)
 
 The `dbg` group is excepted: its calls are for the tests and may change in any version.

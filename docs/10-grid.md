@@ -61,7 +61,7 @@ The grid is a directory, `/grid`: `/grid/HOST/PATH`, or `/grid/HOST!PORT/PATH`. 
 /> cp /grid/mars/club/rules.txt /sd/0/rules.txt
 ```
 
-A host's name needn't be listed to be used: `ls /grid` has the ones used so far.  A path has at most 63 characters, `/grid/` and
+A host's name needn't be listed to be used: `ls /grid` has the ones used so far.  A path has at most 127 characters, `/grid/` and
 the host included, as any path of the Hydra's.
 
 An error says where it went wrong: `no such device`, there's no such host, or it refused; `i/o error`, it stopped answering, or
@@ -347,4 +347,4 @@ A page may come from anyone.  So:
 | An attribute that code sets | 250 characters |
 | `~looks` in a page | 4 |
 | Pictures in a page | 32 |
-| A path, from `/grid/` on | 63 characters |
+| A path, from `/grid/` on | 127 characters |

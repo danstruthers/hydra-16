@@ -11,10 +11,10 @@
 ;   A document of the Hydra's own is a SURF too, file!/ram/x.idml: for its reader to go to, and a page of the kind, not one from
 ;   the grid (it's refused).
 ; A page's code, and its reader's own (/sram/grid/surfer.hl), run in a task of hylang's beside it: code.inc.
-; The file is here: grid!host:port/path is /grid/host!port/path, 63 characters at most.
+; The file is here: grid!host:port/path is /grid/host!port/path, 127 characters at most.
 ; What isn't IDML is made so, in a file of /ram: a text, as a ~pre; a directory, a list of links.
 
-SURF_MAX    = 118                                           ; A SURF's characters (a page's is in 63 + 5: HIST_SIZE)
+SURF_MAX    = 118                                           ; A SURF's characters (its file's name, hpath, is PATH_MAX at most then)
 PART_MAX    = 64
 VAL_MAX     = 124                                           ; What's typed in an input
 VALS        = 64                                            ;   and how many inputs can be typed in
@@ -91,7 +91,7 @@ raw_n:      .res        1
 new:        .res        SURF_MAX + 2                        ;   and whole
 npart:      .res        PART_MAX + 1
 new_at:     .res        1                                   ; Where its path starts
-hpath:      .res        80                                  ; Its file here
+hpath:      .res        PATH_MAX + 2                        ; Its file here (and a / at its end, a moment)
 nfd:        .res        1
 ntext:      .res        1
 onlyidml:   .res        1                                   ; <> 0: a text isn't wanted (fetch: looks)
@@ -960,7 +960,7 @@ to_path:
 :
             inx
             iny
-            cpy         #65
+            cpy         #PATH_MAX + 2
             bne         @char
             bra         @long
 @end:
@@ -973,7 +973,7 @@ to_path:
             lda         #0
             sta         hpath,y
 :
-            cpy         #64
+            cpy         #PATH_MAX + 1
             bcs         @long
             rts
 @long:
@@ -1490,6 +1490,9 @@ fetch:
             stz         new,x
 :
             stx         t0
+            stz         ntext
+            cpx         #SURF_MAX - 10 + 1                  ; (No room in new for index.idml: a list of it)
+            bcs         @list
             ldy         #0
 :
             lda         s_index,y
@@ -1499,7 +1502,6 @@ fetch:
             iny
             bra         :-
 :
-            stz         ntext
             lda         #1                                  ; (Too long a name isn't there)
             sta         quiet
             jsr         to_path
@@ -4787,7 +4789,7 @@ s_list4:    .byte       "}}}", 0
 s_colon:    .byte       ": ", 0
 s_bad:      .byte       "it isn't a SURF: grid!host/path", 0
 s_long:     .byte       "it's too long", 0
-s_toolong:  .byte       "too long for the Hydra, whose files' names have 63 characters at most", 0
+s_toolong:  .byte       "too long for the Hydra, whose files' names have 127 characters at most", 0
 s_refused:  .byte       "a page of the grid's can't have the Hydra's own files", 0
 s_cant:     .byte       ": it isn't a text, and can't be shown", 0
 s_stopped:  .byte       "Stopped", 0

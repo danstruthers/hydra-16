@@ -16,7 +16,7 @@ When it was planned: HydraFS was complete (reading, writing, `check`), with HyFo
 
 A **current directory per task**, kept by the IO layer rather than by HyForth, so every program gets it, and the tasks a shell starts (pipeline stages, programs) inherit it:
 
-* **Where:** in the task's IO transfer area, next to its namespace: the namespace goes from 7 entries to 5, which frees 64 bytes, a path of up to 63 characters.  It's copied to new tasks as the namespace is (`IO_INHERIT`).
+* **Where:** in the task's IO transfer area, next to its namespace: the namespace goes from 7 entries to 5, which frees 64 bytes, a path of up to 63 characters (HydraOS's is 127, since December 2026).  It's copied to new tasks as the namespace is (`IO_INHERIT`).
 * **`IO_OPEN` and friends:** a name that doesn't start with `/` is taken as relative to it (`notes.txt`, `games/star.frt`, `../x`).  The namespace applies after that, as now.
 * **New calls:** `IO_CHDIR` (.A.Y = a path, relative or not: it's checked by opening it as a directory, and stored as a clean absolute path, with `.` and `..` worked out) and `IO_GETCWD` (the path into a buffer).
 * **At startup:** the selected volume's root (below), else `/`.

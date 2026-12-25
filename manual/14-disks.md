@@ -169,7 +169,7 @@ A hole takes no space on the disk, and reads as zeros.
 | HydraFS's limits | |
 |---|---|
 | A name | 31 characters: any but `/`; capital and small letters are different |
-| A path (on any disk) | 63 characters |
+| A path (on any disk) | 127 characters |
 | A file | 4 GB |
 | Files open at once | 32, on all the disks together |
 

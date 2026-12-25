@@ -766,7 +766,7 @@ If something doesn't work:
 | `line 5: ~h1{ isn't closed` | There's a `}` missing. The line is where the element starts |
 | `The page says: Unbound Symbol ...` | The page's program uses a word that pages haven't got, or it's spelt wrong |
 | `A page may ask only the host it's from` | `grid` was used for another host, or in a page that is one of your own files |
-| `too long for the Hydra, whose files' names have 63 characters at most` | The host and the path together are too long |
+| `too long for the Hydra, whose files' names have 127 characters at most` | The host and the path together are too long |
 
 There are more elements, properties and events than fit in this chapter. The *Technical Reference* has them all.
 

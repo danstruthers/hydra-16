@@ -341,8 +341,8 @@ bigger, but not the other way round.
   or answer in 30, hangs up, or doesn't speak 9P2000; else the host's own, as the nearest of the Hydra's.
 * A connection is kept for a minute after its last file, and a file is read ahead 8K at a time, so the Hydra's reads of 128
   bytes don't each cross the network.
-* **A path is 63 characters at most**, `/grid/` and the host with it, as everywhere on the Hydra.  A longer SURF can't be opened
-  yet; `textsurf` must say so.  Names over 31 characters are listed by short names that open them, as `/pc`'s are.
+* **A path is 127 characters at most** (63 before December 2026), `/grid/` and the host with it, as everywhere on the Hydra.
+  Names over 31 characters are listed by short names that open them, as `/pc`'s are.
 * **What a page can reach**: any host and port this PC can, itself among them, but only as a 9P client, and only when a program
   on the Hydra opens it.
 * An old PC tool doesn't know the spec, and shows `/pc`'s folder at `/grid` too.
@@ -377,8 +377,8 @@ bigger, but not the other way round.
 * **A page isn't kept once it's left**, which danlang's is.  So `b` fetches it again, and what was typed in it is gone.  A form's
   answer can't be fetched again without sending the form again: `b` goes from it to the form's page, and never back to it.
 * **Ctrl-C** ends a wait for a page; otherwise, the program.  danlang's Esc does the first.
-* **A SURF whose file's name here would be over 63 characters is said to be too long.**  So would be many real ones: the
-  first thing to mend if the grid is used from the Hydra in earnest.
+* **A SURF is 117 characters at most**, `grid!` and all: 112 of host and path; a longer one is said to be too long.  (Its
+  file's name here is a character longer, well within a path's 127.  Before December 2026 a path had 63, and a SURF 62.)
 * **The library has four more things**, for this: the title, a form and its inputs one by one, and what's typed in an input
   asked of the program as it's laid out (`IDML_VALUES`), as visited links are.
 * A page's `~code` came with step 6, below.
@@ -431,7 +431,7 @@ What a page or `surfer.hl` hasn't got yet:
 Two more things of `surfer.hl`'s own: `(surfer-say text)`, in the bottom row, and `(surfer-go surf)`.
 
 Tests `idmlsave`, `textsurf-code` (its commands as lines), `textsurf-live` (keys beside a clock, and beside code that never ends) and
-`textsurf-surfer`.  Not yet on a board.  textsurf has 114 bytes of its RAM left: what `surf` shares with it goes in a library.
+`textsurf-surfer`.  Not yet on a board.  textsurf has 59 bytes of its RAM left (114 before paths of 127 characters): what `surf` shares with it goes in a library.
 
 Found on the way:
 

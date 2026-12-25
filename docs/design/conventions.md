@@ -30,7 +30,7 @@ Every task has its own `$0000`-`$7FFF` (the `T` register selects it) and its own
 | `$22`-`$7F` | The program's own zero page: never touched by the system |
 | `$80`-`$FF` | The OS zero page (`TK_*` the task's state, `KC_*` kcopy's, `KF_*` the far call's, `K_*` the call stubs' scratch, `TN_*` and `TQ_*` the notes', `F_*` the file calls', `L_*` SPAWN's and the loader's): full, so what a wait needs goes in the scratch of a call it can't meet (`TW_*`, `FD_WAIT`'s, in the file calls').  One byte of it is a program's to write: its event count, `TASK_EVENT` (`$BD`) |
 | `$0100`-`$01FF` | Its stack; a task that isn't running has its frame on top (`U Y W X A P PCL PCH`) |
-| `$0200`-`$03FF` | The OS area (`TA_*`): a server's request being served (`TASK_INBOX`), its entries, its break, its note handler, its name, its copy of the IRQ lines' owners, its page and bank maps, the request it's making, the name a request names (`TASK_PATH`), its fds, its current directory, its arguments at `$0350` (`TASK_ARGS`) |
+| `$0200`-`$03FF` | The OS area (`TA_*`): a server's request being served (`TASK_INBOX`), its entries, its break, its note handler, its name, its copy of the IRQ lines' owners, its page and bank maps, the request it's making, the name a request names (`TASK_PATH`: 128 bytes), its fds, its arguments at `$0350` (`TASK_ARGS`).  Its current directory is in the kernel task's `K_CWD` |
 | `$0400`-`$7FFF` | The program's RAM: its data and BSS, then its break (`BREAK`); pages from the top down (`PAGES_ALLOC`). |
 
 The kernel task (task 0) keeps the kernel's state: its program zero page (`K0_*`), its RAM from `$0400` (`K_*`
@@ -272,7 +272,7 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
 
 ## Names
 
-* A name is made whole and clean before it's looked up: a relative one after the current directory (`TA_CWD`),
+* A name is made whole and clean before it's looked up: a relative one after the current directory (`K_CWD`),
   then `.`, `..` and empty elements gone.  A `#x` name is device `x`'s own, in no namespace; what follows the
   letter, up to the `/`, is its spec, as in Plan 9 (`#c2/cons`: the console's window 2).
 * A namespace is a table of mount entries in the kernel task (`base/kernel/ns.s`); tasks share one till one of them

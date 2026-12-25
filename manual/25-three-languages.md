@@ -117,10 +117,10 @@ Too big.
 Your guess? 25
 Too big.
 Your guess? 12
-Too small.
-Your guess? 18
-Too small.
-Your guess? 21
+Too big.
+Your guess? 6
+Too big.
+Your guess? 3
 Right! You took 5 guesses.
 ```
 
@@ -176,10 +176,10 @@ Too big.
 Your guess? 62
 Too big.
 Your guess? 56
-Too big.
-Your guess? 53
 Too small.
-Your guess? 54
+Your guess? 59
+Too small.
+Your guess? 60
 Right! You took 6 guesses.
 ```
 

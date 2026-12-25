@@ -210,8 +210,8 @@ cp /sd/0/sample/hi .
         .byte $79, $6F, $75, $00, $00, $21, $0A, $00, "window", $00, $2E
         .byte $0A, $00
 .bss
-        .res 64
-B0986:
+        .res 128
+B09C6:
         .res 8
 ```
 

@@ -214,7 +214,7 @@ Sam
 ```session
 /> cat /dev/kmesg | head -6
 
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
@@ -227,10 +227,10 @@ RAM modules: 03
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.3     0  kernel
-   1  ready   -          0.3     1  forth
+   1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 
@@ -257,21 +257,21 @@ ps
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.9     0  kernel
-   1  ready   -          0.3     1  forth
+   0  ready   -          1.8     0  kernel
+   1  ready   -          0.2     1  forth
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          1.0    15  storage
 /> kill 2
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          3.5     0  kernel
+   0  ready   -          3.4     0  kernel
    1  ready   -          0.3     1  forth
-  12  event   -          0.3    12  cons
+  12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          1.0    15  storage
 ```
 

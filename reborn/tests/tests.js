@@ -1297,6 +1297,9 @@ const GRID_LINES = [
   ["cat /pc/hello.txt","Hello from the PC"],
 ];
 // textsurf's hosts and the lines its script test gives it
+// (textsurf's long names: a page's SURF of 113 characters; its directory's, whose index.idml just fits; and one more's,
+// whose index.idml doesn't: listed)
+const TS_DEEP = 'd'.repeat(50) + '/' + 'e'.repeat(45), TS_LONG = 'grid!home/' + TS_DEEP + '/a.idml';
 const TS_HOSTS = () => ({
   'home:4743': { tree: {
     '/index.idml': '~idml{~metadata{~title{Home}~look(name: hot, ink: red)}~document{~h1{Home}~p{See ~link(surf: two.idml){Two}, ~link(surf: notes){notes}, ' +
@@ -1304,6 +1307,8 @@ const TS_HOSTS = () => ({
     '/two.idml': '~p{~link(surf: "grid!home/"){Home} ~link(surf: gone.idml){Gone} ~link(surf: cat.gif){Cat} ~link(surf: ask.idml){Ask}}',
     '/notes': {}, '/notes/1.txt': 'one ~b{not bold}\n  two }\n', '/notes/sub': {}, '/far.txt': 'far away\n', '/cat.gif': 'GIF89a',
     '/bad.idml': 'Good\n~p{never closed', '/' : {},
+    ['/' + TS_DEEP.slice(0, 50)]: {}, ['/' + TS_DEEP]: {}, ['/' + TS_DEEP + '/a.idml']: '~p{far down}~p{~link(surf: b.idml){b} ~link(surf: "' + 'y'.repeat(50) + '"){long} ~link(surf: "./"){here} ~link(surf: "more/"){more}}',
+    ['/' + TS_DEEP + '/b.idml']: '~p{beside it}', ['/' + TS_DEEP + '/more']: {}, ['/' + TS_DEEP + '/more/z']: 'z\n',
     '/ask.idml': '~form(id: f, surf: answer, method: submit){~input(name: who, value: Ann){Who} ~input(name: say){Say} ~input(type: check, name: big){Big} ~input(type: check, name: no, value: T){No} ~input(type: hidden, name: h, value: "a \\" b"){} ~input(type: button, action: submit){Send}}',
     '/answer': { ask: t => 'Got ' + t },
   } },
@@ -1330,7 +1335,15 @@ const TS_SCRIPT = [
   ['b', '\n' + TS_HOME],
   ['4', '* file!/rom/README: a page of the grid\'s can\'t have the Hydra\'s own files\n'],
   ['5', '\ngrid!far/a.idml  (b: back)\n\ntop\n\nthe end\n\nlong[1]\n'],
-  ['1', '* grid!far/' + 'x'.repeat(70) + ': too long for the Hydra, whose files\' names have 63 characters at most\n'],
+  ['1', '* grid!far/' + 'x'.repeat(70) + ': not found\n'],
+  ['g ' + TS_LONG, '\n' + TS_LONG + '  (b: back)\n\nfar down\n\nb[1] long[2] here[3] more[4]\n'],
+  ['2', '* ' + 'y'.repeat(50) + ': it\'s too long\n'],
+  ['1', '\n' + TS_LONG.replace('/a.', '/b.') + '  (b: back)\n\nbeside it\n'],
+  ['b', '\n' + TS_LONG + '  (b: back)\n'],
+  ['3', '\n' + TS_LONG.slice(0, -6) + '  (b: back)\n'],
+  ['b', '\n' + TS_LONG + '  (b: back)\n'],
+  ['4', '\n' + TS_LONG.slice(0, -6) + 'more/  (b: back)\n'],
+  ['1', '\n' + TS_LONG.slice(0, -6) + 'more/z  (b: back)\n\nz\n'],
   ['g grid!home/ask.idml', '\n' + TS_ASK('Ann', '', ' ')],
   ['1 D"q', '\n' + TS_ASK('D"q', '', ' ')],
   ['3', '\n' + TS_ASK('D"q', '', 'x')],
@@ -1585,6 +1598,55 @@ const PC_LONG_LINES = [
   ["mv '/pc/NTUSER.DAT{b3615014-d183~1BBD6C' /pc/renamed; rm '/pc/NTUSER.DAT{b3615014-~E45A99.blf'; cat /pc/renamed","one"],
   ["cat /pc/a-file-whose-name-is~000000.txt","cat: /pc/a-file-whose-name-is~000000.txt: not found"],
   ["ls /pc","NTUSER.DAT{b3615014-d183~4D6C95\na-file-whose-name-is~F9AC06.txt\ncollides-with-a-real~341AD5.txt\ncollides-with-a-real~CC359C.txt\ndirectory-with-a-name-to~50DD3F/\nrenamed\nshort.txt"],
+];
+// The paths test's: a directory of 98 characters on /sram (HydraFS), three deep, so a name of 28 there makes a path of
+// 127 (PATH_MAX: kept), one of 29 one of 128 (refused); the same on the PC and on the grid, of 127 and 128 too (a
+// name's 31 at most); and the languages' files, which name them.  (A line typed is 127 characters at most, so the names
+// are in variables; and a command's arguments 175 in all, so one long path at a time)
+const LP_NAMES = ['a', 'b', 'c'].map(c => c.repeat(30)), LP_DIR = '/sram/' + LP_NAMES.join('/'), LP = (c, n = 28) => LP_DIR + '/' + c.repeat(n);
+const LP_SUB = LP_NAMES.join('/'), LP_PC = '/pc/' + LP_SUB + '/' + 'p'.repeat(30), LP_GRID = '/grid/home/' + LP_SUB + '/' + 'g'.repeat(23);
+const LP_FILES = () => ({
+  [LP_PC.slice(4)]: 'the PC\'s\n', [LP_PC.slice(4) + 'p']: 'one more\n',
+  's.hl': '(print (glob "/sram/*/*/*/h*"))\n(print (glob "/sram/' + LP_NAMES[0].slice(1) + '?/[b]*/c*/' + 'h'.repeat(28) + '"))\n(print (glob "' + LP('h') + '"))\n' +
+    '(print (read-file "' + LP('h') + '"))\n(print (try {read-file "' + LP('i', 29) + '"} (fn {e} {e})))\n',
+  // (HyForth's source lines are 128 characters: a path of 127 in two pieces)
+  's.fs': 'CREATE P 130 ALLOT  VARIABLE N  0 N !\n: +P ( a u -- ) DUP >R P N @ + SWAP MOVE R> N +! ;\nS" ' + LP_DIR + '" +P\nS" /' + 'i'.repeat(28) + '" +P\n' +
+    'N @ . P N @ W/O CREATE-FILE . CLOSE-FILE .\nS" i" +P P N @ R/O OPEN-FILE . DROP\n',
+  'main.bas': 'INCLUDE "' + LP('l') + '"\nPRINT "main"\nhello\n', 'lib.bas': 'SUB hello\nPRINT "from the library"\nEND SUB\n',
+  'main.s': '.org $C000\n.include "' + LP('l') + '"\n.include "' + LP('m') + '"\n', 'l.s': '.byte 1\n', 'm.s': '.byte 2\n',
+  'run': '#!/bin/rc\necho a script: $*\n', 'bang': '#!' + LP('f').slice(0, -2) + '\n',
+});
+const LP_GRID_HOSTS = () => ({ 'home:4743': { tree: Object.assign({}, ...LP_NAMES.map((n, i) => ({ ['/' + LP_NAMES.slice(0, i + 1).join('/')]: {} })),
+  { [LP_GRID.slice(10)]: 'the grid\'s\n', [LP_GRID.slice(10) + 'g']: 'one more\n' }) } });
+const LP_LINES = [
+  ["echo b115200 >/dev/serctl",null],
+  ["d=" + LP_DIR,null],
+  ["mkdir -p $d; echo $status; ls -d $d","\n" + LP_DIR + "/"],
+  ["f=$d/" + 'f'.repeat(28) + "; g=$d/" + 'g'.repeat(29) + "; h=$d/" + 'h'.repeat(28),null],
+  ["echo hello >$f; echo $status; cat $f","\nhello"],
+  ["cat $g; rm $g; mkdir $g; touch $g",['cat', 'rm', 'mkdir', 'touch'].map(c => c + ": " + LP('g', 29) + ": name too long").join('\n')],
+  ["cd $g; echo w $g | ed >/ram/x; ls $d","rc: cd: name too long\n" + 'f'.repeat(28)],
+  ["echo no >$g; echo $status","rc: bad redirection\nbad redirection"],
+  ["cp $f /ram/x; cmp $f /ram/x; echo $status; mv $f $h","\nrc: args too long"],
+  ["cd $d; mv " + 'f'.repeat(28) + " " + 'h'.repeat(28) + "; ls; pwd; cat <$h; cat /proc/$task/cwd; cd ../..; pwd; cd",'h'.repeat(28) + "\n" + LP_DIR + "\nhello\n" + LP_DIR + "\n/sram/" + LP_NAMES[0]],
+  ["cat $d/h*; echo /sram/*/*/*/h*","hello\n" + LP('h')],
+  ["cd $d; touch zz " + 'g'.repeat(28) + " " + 'i'.repeat(28) + " b; cd; for(i in $d/*) echo $i",[LP('b', 1), LP('g'), LP('h'), LP('i'), LP('z', 2)].join('\n')],
+  ["rm $d/[gi]*","rc: args too long"],
+  ["for(i in $d/[gi]* $d/b $d/zz) rm $i; ls $d",'h'.repeat(28)],
+  ["du /sram/a*",[3, 2, 1].map(n => "1\t/sram/" + LP_NAMES.slice(0, n).join('/')).join('\n')],
+  ["cp /rom/bin/echo $f; $f run there; cp /pc/run $f; $f x y; rm $f","run there\na script: x y"],
+  ["cp /rom/bin/cat $d/" + 'f'.repeat(26) + "; /pc/bang; rm $d/f*","#!" + LP('f').slice(0, -2)],
+  ["mkdir /ram/m; bind /sram/" + LP_NAMES[0] + " /ram/m; cat /ram/m/b*/c*/h*; unmount /ram/m; bind /rom $d; echo $status","hello\nrc: bind: name too long\nname too long"],
+  ["hylang /pc/s.hl",'{"' + LP('h') + '"}\n{"' + LP('h') + '"}\n{"' + LP('h') + '"}\nhello\n\n' + LP('i', 29) + ': name too long'],
+  ["forth /pc/s.fs; ls $d","127 0 0 -522 " + 'h'.repeat(28) + "\n" + 'i'.repeat(28)],
+  ["cp /pc/lib.bas $d/" + 'l'.repeat(28) + "; basic /pc/main.bas; basic $d/" + 'l'.repeat(29),"main\nfrom the library\n" + LP('l', 29) + ": name too long"],
+  ["cp /pc/l.s $d/" + 'l'.repeat(28) + "; cp /pc/m.s $d/" + 'm'.repeat(28) + "; as -b /pc/main.s /ram/o; xd /ram/o","0000000  01 02                                            .."],
+  ["rm -r /sram/a*; echo $status; ls -d /sram/a*","\nls: /sram/a*: not found"],
+  ["p=/pc/" + LP_SUB,null],
+  ["cat $p/" + 'p'.repeat(30) + "; cat $p/" + 'p'.repeat(31),"the PC's\ncat: " + LP_PC + "p: name too long"],
+  ["cd $p; cp " + 'p'.repeat(30) + " q; cat /pc/a*/b*/c*/q; cd","the PC's"],
+  ["g=/grid/home/" + LP_SUB,null],
+  ["cat $g/" + 'g'.repeat(23) + "; cat $g/" + 'g'.repeat(24),"the grid's\ncat: " + LP_GRID + "g: name too long"],
 ];
 // The pc-drives test's drives (the PC tool's --drives: each of the PC's drives at /pc by its letter; the test's two
 // folders) and lines: the drives listed, files read and written on each (a letter in capitals too), nothing made,
@@ -2139,7 +2201,7 @@ function hyReadCheck(out, files) {
 // hyhydra's lines with a collection before every allocation (hylang -g): each Hydra built-in that makes values, and
 // sys- functions (bound as they're looked up, their values made); a third item, what's written before the value
 const HYHYDRA_G = [
-  ['(list ((sysinfo) :abi) (errstr :noent))', '{1 "not found"}'],
+  ['(list ((sysinfo) :abi) (errstr :noent))', '{2 "not found"}'],
   ['(list ((task-info (pid)) :name) (any? (fn {x} {== (x :name) "cons"}) (ps)))', '{"hylang" T}'],
   ['(do (def {b} (bank-alloc 1)) (bank-write b 0 {1 2 3}) (bank-read b 0 3))', '{1 2 3}'],
   ['(list ((find (fn {e} {== (e :old) "/rom"}) (ns)) :new) ((free) :ram) (hold (list 1 2)))', '{"#fx/" ' + MODULES * 128 + ' {1 2}}'],
@@ -2548,6 +2610,7 @@ const P9_STEPS = () => [
 ];
 // The 9p-big test's: messages bigger than the Hydra's
 const P9_BIG = () => Buffer.from([...Array(1010)].map((_, i) => 33 + i * 7 % 90));
+const P9_LONG = LP_NAMES.slice(0, 3), P9_SAME = (k, want) => ({ what: k + ' as it was written', run: s => P9_TEXT(s[k]) === want ? '' : JSON.stringify(P9_TEXT(s[k])) });
 const P9_BIG_STEPS = () => [
   ...P9_HELLO,
   p9Walk(0, 1, ['sram']),
@@ -2564,8 +2627,25 @@ const P9_BIG_STEPS = () => [
   { send: { type: 'Tstat', fid: 3 }, check: p9Want('Rstat', r => r.stat.length !== 0 ? 'length ' + r.stat.length : '') },
   p9Clunk(3),
   { what: 'a walk too big for the Hydra (the bridge\'s answer)', send: { type: 'Twalk', fid: 0, newfid: 2, names: ['a'.repeat(80), 'b'.repeat(80), 'c'.repeat(80)] }, check: p9Err('File name too long') },
-  { what: 'a walk past PATH_MAX (exportfs\'s answer)', send: { type: 'Twalk', fid: 0, newfid: 2, names: ['x'.repeat(70)] }, check: p9Err('File name too long') },
-  p9Walk(0, 2, ['sram', 'x'.repeat(70)], 1, 'a walk past PATH_MAX at its second name (stopped there)'),
+  { what: 'a walk past PATH_MAX (exportfs\'s answer)', send: { type: 'Twalk', fid: 0, newfid: 2, names: ['x'.repeat(130)] }, check: p9Err('File name too long') },
+  p9Walk(0, 2, ['sram', 'x'.repeat(130)], 1, 'a walk past PATH_MAX at its second name (stopped there)'),
+  // (A path of 127 characters: /sram, three directories' of 30, a name of 28; and of 128)
+  ...P9_LONG.flatMap((n, i) => [p9Walk(0, 4, ['sram', ...P9_LONG.slice(0, i)]),
+    { what: 'a directory made, ' + (i + 1) + ' deep', send: { type: 'Tcreate', fid: 4, name: n, perm: (N9.DMDIR | 0o777) >>> 0, mode: N9.OREAD }, check: p9Want('Rcreate') }, p9Clunk(4)]),
+  p9Walk(0, 4, ['sram', ...P9_LONG], 4, 'a path of 98'),
+  p9Walk(0, 5, ['sram', ...P9_LONG], 4, 'and again'),
+  { what: 'a file made whose path is 128', send: { type: 'Tcreate', fid: 5, name: 'n'.repeat(29), perm: 0o644, mode: N9.ORDWR }, check: p9Err('File name too long') },
+  { what: 'one of 127', send: { type: 'Tcreate', fid: 4, name: 'n'.repeat(28), perm: 0o644, mode: N9.ORDWR }, check: p9Want('Rcreate') },
+  { send: { type: 'Twrite', fid: 4, offset: 0, data: Buffer.from('long\n') }, check: p9Want('Rwrite', r => r.count !== 5 ? r.count + ' written' : '') },
+  p9Clunk(4), p9Clunk(5),
+  p9Walk(0, 4, ['sram', ...P9_LONG, 'n'.repeat(28)], 5, 'its path walked to'),
+  { what: 'its new name of 29 (a path of 128)', send: { type: 'Twstat', fid: 4, stat: P9_DONT({ name: 'o'.repeat(29) }) }, check: p9Err('File name too long') },
+  { what: 'its new name of 28', send: { type: 'Twstat', fid: 4, stat: P9_DONT({ name: 'o'.repeat(28) }) }, check: p9Want('Rwstat') },
+  { send: { type: 'Tstat', fid: 4 }, check: p9Want('Rstat', r => r.stat.name !== 'o'.repeat(28) || r.stat.length !== 5 ? JSON.stringify(r.stat) : '') },
+  { send: { type: 'Topen', fid: 4, mode: N9.OREAD }, check: p9Want('Ropen') },
+  ...p9ReadAll(4, 'long', 'read'), P9_SAME('long', 'long\n'),
+  { what: 'removed', send: { type: 'Tremove', fid: 4 }, check: p9Want('Rremove') },
+  ...[3, 2, 1].flatMap(n => [p9Walk(0, 4, ['sram', ...P9_LONG.slice(0, n)]), { what: 'its directory removed, ' + n + ' deep', send: { type: 'Tremove', fid: 4 }, check: p9Want('Rremove') }]),
   { what: 'a remove', send: { type: 'Tremove', fid: 1 }, check: p9Want('Rremove') },
 ];
 // The 9p-damage test's: a session whose frames are damaged on the line (t2: the attach reaches the Hydra damaged, its
@@ -4430,7 +4510,7 @@ module.exports = {
     {
       name: 'boot', what: 'the kernel boots, POST finds nothing wrong; init runs hello and waits for it',
       init: 'init', cycles: 20e6,
-      expect: ['Hydra-16: kernel 0.1, ABI 1', 'HydraOS 1.0 for the Hydra-16', 'POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0',
+      expect: ['Hydra-16: kernel 0.1, ABI 2', 'HydraOS 1.0 for the Hydra-16', 'POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0',
         'RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 ' + ['00', '10', '20'].slice(0, MODULES).map(b => b + ':0/00/0000').join(' '),
         'POST ok', 'RAM modules: 0' + MODULES,                // (Each module's first bank tested, and the count: 3, the board's)
         'task F: storage', 'task E: kdev', 'task 1: init', 'init: up in task 01', 'hello, from init', 'init: hello ended: code $07 (bye)'],
@@ -16727,6 +16807,13 @@ module.exports = {
       },
     },
     {
+      name: 'paths', what: 'paths of 127 characters (PATH_MAX), and one of 128 refused: on HydraFS (/sram), files made, read, copied, renamed, removed, listed, found by rc\'s globs and hylang\'s, a program and a script run from one, a current directory of 98 characters and names from it, a bind over a name of 98 refused (63 at most) and the long path through a shorter one; HyForth\'s, BASIC\'s INCLUDE and the assembler\'s .include; on the PC (/pc) and the grid (/grid)',
+      init: 't_rc', cycles: 900e6, pc: { files: LP_FILES, grid: () => ({ dial: gridOf(LP_GRID_HOSTS()) }) },
+      get machine() { return { input: typed(LP_LINES) }; },
+      get expect() { return expected(LP_LINES); },
+      check: m => pcReport(m, 1, 0, 0),
+    },
+    {
       name: 'pc-drives', what: '/pc the PC\'s drives (the PC tool\'s --drives): each at /pc by its letter (the test\'s two folders as c and d); files read and written on each, a capital letter too; nothing made, removed or renamed at the top',
       init: 't_rc', cycles: 200e6, pc: { drives: PC_DRIVES },
       get machine() { return { input: typed(PC_DRIVES_LINES) }; },
@@ -17216,7 +17303,7 @@ module.exports = {
       },
     },
     {
-      name: '9p-big', jsOnly: P9_JS_ONLY, what: '9P: messages bigger than the Hydra\'s (its msize 240): a write of 1000 bytes (the bridge\'s pieces, answered once), reads cut to 229, a write past the end, an open that truncates; a walk too big (the bridge\'s Rerror) and one past PATH_MAX (exportfs\'s)',
+      name: '9p-big', jsOnly: P9_JS_ONLY, what: '9P: messages bigger than the Hydra\'s (its msize 240): a write of 1000 bytes (the bridge\'s pieces, answered once), reads cut to 229, a write past the end, an open that truncates; a walk too big (the bridge\'s Rerror) and one past PATH_MAX (exportfs\'s); a file whose path is 127 characters made, renamed, read and removed, and one of 128 refused',
       init: 't_rc', cycles: 300e6,
       get machine() { this.p9 = p9Host(P9_BIG_STEPS()); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
       expect: ['\n9p-done\n'],
