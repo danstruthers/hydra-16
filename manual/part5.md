@@ -7,7 +7,7 @@ instructions into machine code; the **disassembler**, which turns machine code b
 and the **debugger**, which runs a program one instruction at a time while you watch. Appendix D lists every
 instruction.
 
-* Chapter 26. The 65C02
-* Chapter 27. The Assembler
-* Chapter 28. The Disassembler
-* Chapter 29. The Debugger
+* Chapter 27. The 65C02
+* Chapter 28. The Assembler
+* Chapter 29. The Disassembler
+* Chapter 30. The Debugger

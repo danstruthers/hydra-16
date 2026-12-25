@@ -1,4 +1,4 @@
-## Chapter @26's pictures of textsurf (node manual/tools/capture.js manual/tools/cap-grid.txt)
+## Chapter 26's pictures of textsurf (node manual/tools/capture.js manual/tools/cap-grid.txt)
 #! --rtc
 cd /ram
 !file samples/grid/club.idml

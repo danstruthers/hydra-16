@@ -1,6 +1,6 @@
 # Lab 26. Taking Programs Apart
 
-> **THIS LAB:** Manual: Chapter 28, sections 28.1 to 28.3; and Chapter 29, sections 29.1 to 29.7. About an hour.
+> **THIS LAB:** Manual: Chapter 29, sections 29.1 to 29.3; and Chapter 30, sections 30.1 to 30.7. About an hour.
 > You need a Hydra, and `stars.s` from Lab 25, in `/ram`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
@@ -108,7 +108,7 @@ db> c
 
 <div class="write l2"></div>
 
-4. ✎ What is a breakpoint? How does `db` make the program stop there? (Section 29.11.)
+4. ✎ What is a breakpoint? How does `db` make the program stop there? (Section 30.11.)
 
 <div class="write l2"></div>
 
@@ -126,6 +126,6 @@ db> c
 | ☐ | look at memory, and change it |
 | ☐ | say what each of `s`, `n`, `c`, `b`, `r`, `m`, `d` and `q` does |
 
-> **CHALLENGE:** ★ Section 29.8 hunts a real bug in `show1`. Section 29.12 shows how to make `show1.s` from
-> Chapter 27's `show.s`. Make it, run `./show1 nothing`, and then find the bug yourself with `db` *before* you
+> **CHALLENGE:** ★ Section 30.8 hunts a real bug in `show1`. Section 30.12 shows how to make `show1.s` from
+> Chapter 28's `show.s`. Make it, run `./show1 nothing`, and then find the bug yourself with `db` *before* you
 > read how the manual found it.

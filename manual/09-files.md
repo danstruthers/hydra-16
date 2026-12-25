@@ -103,7 +103,7 @@ isn't round!) Each one is part of the tree:
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    783 KB      7 KB        ROM
+x     rom    831 KB      14 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -192,6 +192,8 @@ hylang/
 namespace
 profile
 shell
+surf/
+textsurf/
 windows
 % exit
 /> ls /mnt
@@ -320,6 +322,7 @@ bind -c '#fr/1/lib' /lib
 bind -a '#fs/lib' /lib
 bind -a '#fx/lib' /lib
 bind '#P' /pc
+mount '#P' /grid grid
 ```
 
 It looks a little different from the namespace file: `ns` shows each part of the tree by its device's own name,

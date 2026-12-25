@@ -343,7 +343,7 @@ A page may come from anyone.  So:
 | Its functions and timers | 100 |
 | Its uses of `grid` and `go` | 20 until its reader does something |
 | `~code` in a page | 8, of 8,184 characters |
-| An input's text | 124 characters, in 64 inputs |
+| What's typed in an input | 124 characters, in 64 inputs.  A longer value the page itself gives is sent whole, but can't be typed in |
 | An attribute that code sets | 250 characters |
 | `~looks` in a page | 4 |
 | Pictures in a page | 32 |

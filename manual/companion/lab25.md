@@ -1,13 +1,13 @@
 # Lab 25. Your First Machine Code
 
-> **THIS LAB:** Manual: Chapter 27, sections 27.1 to 27.9, and 27.18. About an hour. You need a Hydra, and Lab 24
+> **THIS LAB:** Manual: Chapter 28, sections 28.1 to 28.9, and 28.18. About an hour. You need a Hydra, and Lab 24
 > done. Work in `/ram` while you experiment, and copy what you want to keep to `/sd/0/work`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
 ### Do
 
-1. Type in `stars.s` from section 27.1, with `edit`. Assemble it, and run it:
+1. Type in `stars.s` from section 28.1, with `edit`. Assemble it, and run it:
 
 ```text
 /ram> as stars.s

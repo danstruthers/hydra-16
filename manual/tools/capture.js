@@ -18,6 +18,7 @@
 //   --vera      a Vera X card in slot 0; --smc its keyboard and mouse; --rtc the time chip, set to 2026-10-12
 //               09:41:00 (so dates in the examples don't change)
 //   --modules N RAM modules (3: the book's machine)
+//   --grid      the PC's /grid, with one host: localhost, whose files are manual/samples/grid/host's (no network)
 //   --no-sd     no SD card (the default: the system's own card, bin/sdcard.img, its writes kept in memory)
 //   --cycles M  at most M million cycles in all (default 4000; as !wait's, a 1.8D's)
 //   --raw       the output as it came, escape sequences and all
@@ -35,7 +36,7 @@ const { encodePng } = require(path.join(REBORN, '..', 'base', 'sim', 'lib', 'png
 const RTC_TIME = Date.UTC(2026, 9, 12, 9, 41, 0) / 1000;
 
 function parseArgs(argv) {
-  const o = { board: '2.0A', boot: false, vera: false, smc: false, rtc: false, modules: 3, sd: true, cycles: 4000, raw: false, figs: path.join(__dirname, '..', 'figures'), file: null };
+  const o = { board: '2.0A', boot: false, vera: false, smc: false, rtc: false, grid: false, modules: 3, sd: true, cycles: 4000, raw: false, figs: path.join(__dirname, '..', 'figures'), file: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--boot') o.boot = true;
@@ -43,6 +44,7 @@ function parseArgs(argv) {
     else if (a === '--vera') o.vera = true;
     else if (a === '--smc') o.smc = true;
     else if (a === '--rtc') o.rtc = true;
+    else if (a === '--grid') o.grid = true;
     else if (a === '--no-sd') o.sd = false;
     else if (a === '--raw') o.raw = true;
     else if (a === '--modules') o.modules = +argv[++i];
@@ -51,6 +53,22 @@ function parseArgs(argv) {
     else o.file = a;
   }
   return o;
+}
+
+// The PC, with a /grid of one host, localhost: its files are samples/grid/host's, its directories written by whoever visits
+function gridPc(board) {
+  const { gridOf } = require(path.join(REBORN, 'tests', 'gridhost.js'));
+  const { createPcHost } = require(path.join(REBORN, 'sim', 'lib', 'pchost.js'));
+  const tree = { '/': {} }, write = [];
+  const add = (dir, at) => {
+    for (const n of fs.readdirSync(dir)) {
+      const file = path.join(dir, n), p = at + '/' + n;
+      if (fs.statSync(file).isDirectory()) { tree[p] = {}; write.push(p); add(file, p); }
+      else tree[p] = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    }
+  };
+  add(path.join(__dirname, '..', 'samples', 'grid', 'host'), '');
+  return createPcHost({ grid: { dial: gridOf({ 'localhost:4743': { tree, write } }) }, clock: board === '1.8D' ? 3.579545 : 7.15909 });
 }
 
 // The system's SD card in device 0, as run.js has it: the image read, its writes kept in memory
@@ -200,6 +218,7 @@ function capture(script, o) {
   if (o.smc) opt.smc = true;
   if (o.rtc) opt.rtc = RTC_TIME;
   opt.sd = o.sd ? [cardCopy(0, path.join(REBORN, 'bin', 'sdcard.img'))] : [];
+  if (o.grid) opt.pcHost = gridPc(board);
   const m = run.boot(opt);
   const limit = o.cycles * 1e6 * mult;
   const type = s => { for (const c of s) m.acia.rxQueue.push(c); };
@@ -259,7 +278,7 @@ function capture(script, o) {
 
 if (require.main === module) {
   const o = parseArgs(process.argv.slice(2));
-  if (!o.file) { console.error('usage: node manual/tools/capture.js [--board B] [--boot] [--vera] [--smc] [--rtc] [--modules N] [--no-sd] [--cycles M] [--raw] SCRIPT|-'); process.exit(2); }
+  if (!o.file) { console.error('usage: node manual/tools/capture.js [--board B] [--boot] [--vera] [--smc] [--rtc] [--grid] [--modules N] [--no-sd] [--cycles M] [--raw] SCRIPT|-'); process.exit(2); }
   const script = o.file === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(o.file, 'utf8');
   process.stdout.write(capture(script, o) + '\n');
 }

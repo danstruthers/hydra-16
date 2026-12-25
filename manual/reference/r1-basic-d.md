@@ -1099,7 +1099,7 @@ If *path$* is a file and not a directory, nothing is listed.
 > FILES "/rom/lib"
 as/             bank/           basic/          boot            edit/
 font/           forth/          hylang/         namespace       profile
-shell           windows
+shell           surf/           textsurf/       windows
 ```
 
 ## FIX

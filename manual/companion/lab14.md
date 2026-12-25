@@ -91,7 +91,7 @@
 
 <div class="write l2"></div>
 
-4. ✎ `/proc` isn't on any disk. Where do its "files" come from? What reads them, besides you? (Section 29.11 has a
+4. ✎ `/proc` isn't on any disk. Where do its "files" come from? What reads them, besides you? (Section 30.11 has a
    surprise.)
 
 <div class="write l2"></div>

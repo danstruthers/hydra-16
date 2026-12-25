@@ -240,7 +240,7 @@ CALL ASM label [, a [, x [, y]]]
 #### Description
 
 `ASM` alone on a line starts a block and `END ASM` alone on a line ends it. The lines between are not HyBASIC:
-they are in the language of the `as` assembler (Chapter 27), with its labels, directives and expressions. A
+they are in the language of the `as` assembler (Chapter 28), with its labels, directives and expressions. A
 program can have several blocks; they are assembled together, as one source, in the order they appear, so a
 label in one can be used in another.
 

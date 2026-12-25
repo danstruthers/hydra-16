@@ -281,8 +281,10 @@ The page `hello.idml`, on a host:
 }
 ```
 
-<!-- session-grid
+<!-- session-shown --grid
 rc
+---
+textsurf localhost/hello.idml - /dev/null
 -->
 
 ```text
@@ -292,7 +294,6 @@ grid!localhost/hello.idml
 
 Your name: [][1]
 <Send>[2]
-
 ```
 
 ## h1, h2, h3, h4, h5, h6
@@ -433,8 +434,8 @@ system's own message for a file that can't be read.
 #### Notes
 
 A page can have 32 pictures. They come after the page itself, one at a time, and at 115,200 baud one of 320 by 240 in
-256 colours takes a 2.0A board about 16 seconds. `node reborn/sim/tools/png2bmx.js` on the PC makes a BMX file from a
-PNG (Appendix H).
+256 colours takes a 2.0A board about 16 seconds in the emulator. `node reborn/sim/tools/png2bmx.js` on the PC makes a
+BMX file from a PNG (Appendix H).
 
 #### See also
 
@@ -497,7 +498,9 @@ It is a block of its own in a form or in the document, and part of the line in a
 
 #### Notes
 
-What is typed is at most 124 characters, and only ASCII can be typed. It's gone when the page is left.
+What is typed is at most 124 characters, and only ASCII can be typed. It's gone when the page is left. A *value* that
+the page gives can be longer. It is sent whole, but it can't be typed in: `It's too long to be typed in here (124
+characters at most)`.
 
 #### See also
 

@@ -115,17 +115,13 @@ I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too big.
 Your guess? 25
+Too big.
+Your guess? 12
 Too small.
-Your guess? 38
-Too big.
-Your guess? 32
-Too big.
-Your guess? 29
-Too big.
-Your guess? 27
+Your guess? 18
 Too small.
-Your guess? 28
-Right! You took 7 guesses.
+Your guess? 21
+Right! You took 5 guesses.
 ```
 
 hylang's version is made of **functions**. `ask` prints the question, reads a line, and gives back its value as a
@@ -175,18 +171,16 @@ cd /ram
 I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too small.
-Your guess? 76
+Your guess? 75
 Too big.
-Your guess? 63
-Too big.
-Your guess? 57
-Too small.
-Your guess? 60
-Too small.
 Your guess? 62
 Too big.
-Your guess? 61
-Right! You took 7 guesses.
+Your guess? 56
+Too big.
+Your guess? 53
+Too small.
+Your guess? 54
+Right! You took 6 guesses.
 ```
 
 HyForth's version is made of small **words**, each built on the ones before, and each passing its values to the

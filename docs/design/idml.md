@@ -2,9 +2,9 @@
 
 *A specification* (December 2026), built in danlang's prototype of the grid: `lib/idml.dl`, `looks.dl`, `page.dl`,
 `layout.dl` and `ansi.dl`.  What's marked **new** came with the [looks](#3-looks), IDML's own way to say how a page is shown, and is in
-danlang's branch `feature/looks`, and so is a page [on a terminal](#5-on-a-terminal), which `textsurf` shows.  Not built:
-pictures, whose content alone is shown, and `surf`, for a graphical screen.  The two programs have
-[a plan of their own](plans/GRID.md).
+danlang's branch `feature/looks`, and so is a page [on a terminal](#5-on-a-terminal), which `textsurf` shows, and one on a graphical
+screen with its pictures, which `surf` shows.  Both programs are on the Hydra too: [the grid](../10-grid.md) is how to use them, and
+[GRID.md](plans/GRID.md) how they were built, and what the Hydra's leave out.
 
 IDML is text with elements in it.  A plain text file is a document already, and everything else is one form:
 `~name(attribute: value){content}`.

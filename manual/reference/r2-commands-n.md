@@ -556,7 +556,7 @@ There is no `-`: `textsurf` is the one for scripts. A handler for `:mouse` in `s
 
 #### See also
 
-`textsurf`, `play`; Chapter 6 of this book; section @26.7.
+`textsurf`, `play`; Chapter 6 of this book; section 26.7.
 
 #### Example
 

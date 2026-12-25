@@ -354,7 +354,7 @@ The code waits for the host, and its 10 seconds don't run meanwhile. What the ho
 
 #### Example
 
-The page `guests.idml`, on a host that lets visitors write in its `guests` directory (section @26.8):
+The page `guests.idml`, on a host that lets visitors write in its `guests` directory (section 26.8):
 
 <!-- listing samples/grid/guests.idml -->
 
@@ -386,7 +386,8 @@ The page `guests.idml`, on a host that lets visitors write in its `guests` direc
 }
 ```
 
-<!-- session-grid-script
+<!-- session-shown --grid
+---
 echo 1 Hi, I am Sam! >/ram/cmds
 echo 2 >>/ram/cmds
 textsurf localhost/guests.idml - /ram/cmds
@@ -434,7 +435,6 @@ The guest book
 
 Your note: [][1]
 <Sign it>[2]
-
 ```
 
 ## idml-read, idml-write, idml-find, idml-text, idml-attr

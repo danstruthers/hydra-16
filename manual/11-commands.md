@@ -44,7 +44,7 @@ as [-bl] file.s|- [out|-]
 ```
 
 Turns a program written in 65C02 **assembly language** into a program the Hydra can run (`-`: standard input, or
-standard output, for a pipe). Chapter 27 is all about it.
+standard output, for a pipe). Chapter 28 is all about it.
 
 ## basic: HyBASIC
 
@@ -223,7 +223,7 @@ a day, type `date trim 12`; if it gains one, `date trim -12`. `date trim` alone 
 db [-p task | program [arg ...]]
 ```
 
-Runs a program one instruction at a time, so you can watch what it does. Chapter 29 is all about it.
+Runs a program one instruction at a time, so you can watch what it does. Chapter 30 is all about it.
 
 ## df: free disk space
 
@@ -237,7 +237,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    783 KB      7 KB        ROM
+x     rom    831 KB      14 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -251,7 +251,7 @@ disks).
 dis [-cnw] [-l labels] [-o addr] file
 ```
 
-Turns a program back into assembly language, so you can read it. Chapter 28 is all about it.
+Turns a program back into assembly language, so you can read it. Chapter 29 is all about it.
 
 ## du: disk usage
 
@@ -268,14 +268,16 @@ the current directory.
 
 ```session
 /> du /rom/lib
-181     /rom/lib/as
+194     /rom/lib/as
 6       /rom/lib/bank
 1       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
 118     /rom/lib/forth
-105     /rom/lib/hylang
-425     /rom/lib
+127     /rom/lib/hylang
+2       /rom/lib/surf
+1       /rom/lib/textsurf
+464     /rom/lib
 ```
 
 ## echo: print words
@@ -663,7 +665,7 @@ card before you use it with the Hydra (Chapter 14). The words after the disk's n
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    783 KB      7 KB        ROM
+x     rom    831 KB      14 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -685,19 +687,24 @@ bank   type     name
   8+1B program  init
   2- 4 driver   cons
   5- 6 boot     storage
- 32    boot     kdev
+ 37    boot     kdev
   4+0D driver   snd
   0+0A driver   vid
- 29    program  rc
+ 33    program  rc
   7- 8 program  play
- 31    program  forth
+ 35    program  forth
   9-13 program  basic
  14-21 program  hylang
  22-23 library  hysnap
+ 38    library  hywire
  24-25 library  numbers
  26-28 library  math
- 30    library  asm
- 33    library  unpack
+ 34    library  asm
+ 39    library  idml
+ 36    library  layout
+ 29-30 program  textsurf
+ 31-32 program  surf
+ 40    library  unpack
 ```
 
 ## more: a screen at a time
@@ -969,7 +976,7 @@ surf [page]
 ```
 
 Shows the grid's pages on the Vera X's screen, with their pictures, and lets you use the mouse. Otherwise it's the
-same as `textsurf`, below. The `m` key changes to big letters, and back. Chapter @26 is about the grid.
+same as `textsurf`, below. The `m` key changes to big letters, and back. Chapter 26 is about the grid.
 
 It needs a Vera X, and it must be started on the Vera X's own screen. Without one, it says so:
 
@@ -1029,7 +1036,7 @@ textsurf [page] - [file]
 
 Shows a page of the grid on any terminal. The page can be a file on the Hydra, such as `/ram/club.idml`, or one on
 another computer, such as `grid!mars/club.idml` (a name with no `/` in front is another computer's). If you leave it
-out, `textsurf` asks for it. Press `?` for its keys, and `q` to leave. Chapter @26 is about the grid and how to write
+out, `textsurf` asks for it. Press `?` for its keys, and `q` to leave. Chapter 26 is about the grid and how to write
 pages for it.
 
 With a `-`, it prints the page as plain text. Then it takes its orders from the file, or from its standard input, one to a

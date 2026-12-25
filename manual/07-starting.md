@@ -386,7 +386,7 @@ a task. <kbd>CTRL</kbd>-<kbd>C</kbd> is one: it sends the note `interrupt` to ev
 you're typing in, and that's how it stops the program you're running. A program starts in the group of the shell
 that started it, unless it's started in the background (with `&`, Chapter 8): then it has a group of its own, and
 <kbd>CTRL</kbd>-<kbd>C</kbd> leaves it alone. Most notes end the program they're sent to, but a program can catch
-them, and carry on (section 27.16 shows how).
+them, and carry on (section 28.16 shows how).
 
 > **TRY THIS:** Run `ps` again. Has anything changed? Which task do you think did most of the work while the Hydra
 > started?

@@ -196,7 +196,7 @@ Each with its tests first, seen to fail.  danlang's are in its own repository.
 | 6 | hylang's task for pages' code and `surfer.hl`, and the messages (after EVENTS.md's 6 and 7) | The demo site's clock and notes; a page that never ends, stopped, with the keys working all the while |
 | 7 | The Hydra: `surf` | The screen as the emulator has it: text, a picture, the mouse on a link |
 | 8 | The PC: the window library, then `surf` | The same pages, drawn to a picture and compared |
-| 9 | The books | |
+| 9 | The books | Every example run again in the emulator |
 
 **Step 1 as built**: `looks.dl`, `layout.dl` and the events in `page.dl`, with 211 checks of their own.  On the PC a page of
 2K is read in 0.05 s and laid out in 0.05, and one of 19K in 0.2 and 0.3: in proportion to its length.  Two things changed for
@@ -505,6 +505,17 @@ Found on the way:
 
 danlang's 1,549 checks, the grid's 1,598 and 421 programs' output pass.  Tried in a real window on Windows, but its keyboard and mouse only
 with SDL's driver for tests; Linux and macOS not at all.  Windows may stop the program while its window is moved.
+
+**Step 9 as built** (the books): the manual has a Chapter 26, The Grid, and what was 26 to 29 is 27 to 30; the Technical Reference has a
+Chapter 6, IDML; and [docs/10-grid.md](../../10-grid.md) is the documents'.
+
+* **Their examples are run again in the emulator**, as the others are: `capture.js --grid` gives it a `/grid` with one host, whose files are
+  in `manual/samples/grid/host`, and `check.js` has a kind of block for what `textsurf` prints, `session-shown`.
+* **Writing them found two faults**, repaired with a test, `textsurf-first`: on a page with a link, printed first, the code's first use
+  of an element was lost; and `set-look` took away a look's other properties.
+* **What the Hydra's programs leave out of [IDML](../idml.md)**: `:return` never comes, for a page gone back to is begun again;
+  `surf`'s `double` edge is one bright line; no heading's letters are bigger; a page may have 4 `~looks`.
+* Nothing of the grid has been tried on a real board yet.
 
 ---
 

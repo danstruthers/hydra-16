@@ -62,7 +62,7 @@ node reborn/sim/run.js [options]
 | `--pc-damage F,...` | Damage some of `/pc`'s messages on the serial line, to test that they're sent again: `qN` the Nth message from the Hydra, `rN` the Nth reply |
 | `--9p [HOST:]PORT` | With `-i`: a program on your PC (Linux's `mount -t 9p`) can use the emulated Hydra's files through this network port, as with the PC tool (section 9.10); type `exportfs &` at the Hydra first. HOST is the address it listens on (`127.0.0.1` unless you say). `--9p-log` lists the messages |
 
-**The grid** (section @26.8):
+**The grid** (section 26.8):
 
 | Option | What it does |
 |---|---|
@@ -115,7 +115,7 @@ and takes commands:
 | `w` ADDR[:T] | Stop when ADDR is written (by task T) |
 | `x` | Quit the emulator |
 
-The debugger, `db` (Chapter 29), is for debugging a program; the monitor is for when it's HydraOS itself you need to
+The debugger, `db` (Chapter 30), is for debugging a program; the monitor is for when it's HydraOS itself you need to
 watch.
 
 ## H.4 The web emulator
@@ -188,7 +188,7 @@ Don't give the same image to an emulator (`--sd`) while the PC tool has it.
 | `--no-size` | Don't tell the Hydra the window's size |
 | `--win32-input` | As the emulator's (H.1) |
 | `--9p [HOST:]PORT` | Let a 9P program on the PC (Linux's `mount -t 9p`, or `hydra9p.js` below) use the Hydra's files through this network port (section 9.10). With it, the FOLDER can be left out |
-| `--no-grid` | Don't let the Hydra use the grid through this PC (section @26.8). Without this it can, at `/grid`, and the FOLDER can be left out |
+| `--no-grid` | Don't let the Hydra use the grid through this PC (section 26.8). Without this it can, at `/grid`, and the FOLDER can be left out |
 
 Its keys: <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>X</kbd> quits, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>L</kbd> turns the log
 on or off, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd> says `/pc`'s counts so far (requests, and frames that came
@@ -219,7 +219,7 @@ It ends with status 0 if everything worked, 1 if something didn't (it says what,
 command line is wrong. Only one 9P program can use the port at a time. In PowerShell, copy a file that isn't text
 with `get`, not `cat` and `>`, which would make text of it.
 
-**png2bmx.js** makes a picture for the grid's pages (section @26.7): a BMX file, from a PNG:
+**png2bmx.js** makes a picture for the grid's pages (section 26.7): a BMX file, from a PNG:
 
 ```text
 node reborn/sim/tools/png2bmx.js IN.png OUT.bmx [--bpp N] [--width N] [--start N] [--dither]

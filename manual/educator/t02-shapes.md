@@ -141,7 +141,7 @@ after the labs, the kernel's source is the further reading.
 | 3 | Tasks, scheduling and shared state | Ch 7, 17; Appendix K | The samples `race`, `chorus`, `philo` and `prodcons`; measure the scheduler's time slice; write the race, and its fix, in assembly |
 | 4 | Names: everything is a file | Ch 9, 12, 17 | Labs 7, 10 and 14 Part B; build a private namespace; compare with Unix mount tables and with Plan 9 |
 | 5 | The machine interface | Ch 27; Appendix K | Lab 25; a filter (like the sample `upper`) written against the system calls directly |
-| 6 | Seeing inside | Ch 28, 29 | Lab 26; the bug hunt of section 29.8; then read how `db` is itself only a user of `/proc` (29.11) |
+| 6 | Seeing inside | Ch 28, 29 | Lab 26; the bug hunt of section 30.8; then read how `db` is itself only a user of `/proc` (29.11) |
 
 A good assessed exercise to end on: *choose one design decision in HydraOS, find it in the source, and argue for
 or against it.* Sixteen fixed tasks, bank registers on the zero page, text control files, per-task namespaces:

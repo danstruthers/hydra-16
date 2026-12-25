@@ -1,4 +1,4 @@
-## Chapter @26's pictures of surf, on the Vera X's screen (node manual/tools/capture.js manual/tools/cap-grid-surf.txt).
+## Chapter 26's pictures of surf, on the Vera X's screen (node manual/tools/capture.js manual/tools/cap-grid-surf.txt).
 ## What's between Ă and ă is typed on the screen's own keyboard
 #! --vera --smc --rtc
 !quiet

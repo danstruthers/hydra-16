@@ -1,13 +1,13 @@
 # Lab 24. The 65C02, on Paper
 
-> **THIS LAB:** Manual: Chapter 26. About an hour. You need a pencil, the manual, and Appendix D. No Hydra: in this
+> **THIS LAB:** Manual: Chapter 27. About an hour. You need a pencil, the manual, and Appendix D. No Hydra: in this
 > lab, *you* are the processor.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
 ### Do
 
-1. ✎ Fill in the table of the 65C02's registers (section 26.3).
+1. ✎ Fill in the table of the 65C02's registers (section 27.3).
 
 | Register | How many bits | What it's for |
 |---|---|---|
@@ -59,7 +59,7 @@ loop:   clc
 
 <div class="write"></div>
 
-6. Each instruction has an **addressing mode**: its way of saying which byte it means (section 26.6). ✎ Name the
+6. Each instruction has an **addressing mode**: its way of saying which byte it means (section 27.6). ✎ Name the
    mode of each, and say where the byte comes from.
 
 | The instruction | Its addressing mode | The byte it loads is |

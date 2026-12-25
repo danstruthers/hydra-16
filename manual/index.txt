@@ -57,7 +57,7 @@ buying the parts: 3.8
 circuit boards, having them made: 3.8
 OPM2151 (a YM2151 replacement): 3.8
 reference book (the `docs` folder): 2.3
-C, programs in: 27.16
+C, programs in: 28.16
 pasting into the Hydra: 2.1, 6.7
 
 # Programming: the same idea in each language
@@ -99,3 +99,13 @@ variables, in hylang: 21.4
 variables, in HyBASIC: 23.3
 keys read without waiting, in HyBASIC (`INKEY$`): 24.2
 SUBs without `CALL`: 23.12
+
+# The grid
+pages of the grid, looking at: 26.2, 26.8
+pages of the grid, writing: 26.2, 26.4
+pictures from your PC: 26.7
+links: 26.3
+colours, in a page: 26.4
+programs in a page: 26.5
+mouse, the: 26.7
+guest book: 26.9
