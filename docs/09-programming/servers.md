@@ -6,7 +6,8 @@ free: task F down), at boot if it's flagged so.  Every one of the system's drive
 be: a device of your own, a file system, a service other programs talk to through files.
 
 [Files, servers and namespaces](../03-base/files.md#servers-and-requests) explained the model; this page is how to
-write one.
+write one.  A program that only has questions to answer needs none of it: a file at `/dev/ask` will do
+([kdev](../04-drivers/kdev.md#files-whose-questions-a-program-answers)).
 
 ## Contents
 

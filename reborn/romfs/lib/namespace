@@ -1,9 +1,8 @@
-# /rom/lib/namespace: the default namespace (docs/design/reimplementation-from-scratch.md, appendix E).  init runs it as
-# it starts, and a card's /lib/namespace after it.  A line a bind or a mount, as rc's built-ins take them:
+# /rom/lib/namespace: the default namespace.  init runs it as it starts, and a card's /lib/namespace after it.  2,048
+# bytes of each are read, no more.  A line a bind or a mount, as rc's built-ins take them:
 #   bind [-a | -b] [-c] new old         new at old (-a after what's there, -b before it; -c: creates go there)
 #   mount [-a | -b] [-c] dev old [spec] a device's server at old, with a spec
-# $task is the shell's task.  The lines for the devices still to come are kept here, commented out, with the
-# phase that brings them.
+# $task is the shell's task.
 
 # the root and the devices
 bind '#/' /
@@ -13,10 +12,11 @@ bind -a '#t' /dev           # ticks
 bind '#g' /dev/gpio         # 0-7 port ctl ca1: the VIA's port A on J27
 bind '#i' /dev/i2c          # ctl, and a file each I2C device on PA0 and PA1
 bind -a '#a' /dev           # snd sndctl bell psg
-bind '#v' /dev/vid          # ctl term vram pal sprites font frame psg pcm pcmctl: the Vera X (none without a card)
+bind '#v' /dev/vid          # ctl term vram pal sprites font frame psg pcm pcmctl (with a Vera X)
 bind '#d' /dev/sd
 bind '#S' /dev/spi
 bind '#m' /dev/mod
+bind '#q' /dev/ask          # files whose questions a program answers: new, a file a name
 bind '#s' /dev/seg          # shared segments by name: ctl (name NAME N, free NAME), a file a name
 mount '#e' /env            # the environment
 mount '#p' /proc
@@ -31,7 +31,7 @@ mount -c '#f' /ram r/$task  # this shell's own area of the RAM disk
 bind -c /ram/bin /bin
 bind -a /sram/bin /bin
 bind -a /sd/0/bin /bin      # (added only if the card has one)
-bind -a /rom/bin /bin       # programs on the ROM disk (RAM programs: mkfs ...)
+bind -a /rom/bin /bin       # programs on the ROM disk
 bind -a '#m/bin' /bin       # the ROM's program modules
 bind -c /ram/lib /lib
 bind -a /sram/lib /lib
@@ -39,5 +39,5 @@ bind -a /sd/0/lib /lib
 bind -a /rom/lib /lib
 
 # the PC
-mount '#P' /pc              # a folder on the PC, through the serial port (the PC tool)
-mount '#P' /grid grid        # documents of other hosts: /grid/HOST/PATH, and HOST!PORT (the PC tool fetches them)
+mount '#P' /pc              # a folder on the PC, through the serial port
+mount '#P' /grid grid       # other hosts' documents: /grid/HOST/PATH, and HOST!PORT (the PC tool)

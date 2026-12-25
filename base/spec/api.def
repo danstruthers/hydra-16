@@ -339,7 +339,8 @@ call SEM_RELEASE task impl=K_SEM_RELEASE far
   errors: E_INVAL (not a semaphore), E_PERM (a mutex this task doesn't hold), E_RANGE (its count is 255)
   blocks: no
   hl:     .A=n ->
-  doc:    Give one back to a semaphore's count, and wake the tasks waiting for it: the first to run takes it.
+  doc:    Give one back to a semaphore: to the next task waiting for it, or with none waiting, to its count.  The tasks
+  doc:    that wait take turns, so one that gives a semaphore back and asks for it again at once waits behind them.
 
 call SEM_FREE task impl=K_SEM_FREE far
   in:     .A = a semaphore

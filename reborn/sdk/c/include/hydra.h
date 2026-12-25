@@ -96,7 +96,7 @@ int __fastcall__ hy_sem_acquire (unsigned char sem);        /* Take one, waiting
 int __fastcall__ hy_sem_try (unsigned char sem);            /* Take one if there's one (none: -1, EAGAIN) */
 int __fastcall__ hy_sem_wait (unsigned char sem, unsigned char ticks);  /* Take one, waiting ticks at most (the
                                                             **   time come with none: -1, EAGAIN; a note: EINTR) */
-int __fastcall__ hy_sem_release (unsigned char sem);        /* Give one back, and wake its waiters */
+int __fastcall__ hy_sem_release (unsigned char sem);        /* Give one back: to the next that waits, if any */
 int __fastcall__ hy_sem_free (unsigned char sem);           /* Free it (its waiters' waits end: -1) */
 
 /* ---- The namespace, Plan 9's: a bind or mount with no flags replaces what's at old; HY_MBEFORE and HY_MAFTER

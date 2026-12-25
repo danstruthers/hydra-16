@@ -287,7 +287,7 @@ Each with its tests first, seen to fail, and the whole suite green before the ne
 | 6 | **`prompt`, `pause`, and waiting**: `await`, `await-any`, `nap`, `start` | `hyprompt`: `rest.dl`'s first 46 checks (5,000 calls deep made fewer: hylang stops at 2,500 frames), and `events.dl`'s waiting ones |
 | 7 | **Closed scopes** (`new-scope`), to a plan of their own: [SCOPES.md](SCOPES.md) | `hyscopes`: `scopes.dl`'s checks, and the Hydra's own |
 | 8 | **`freeze` and `thaw`**: data and functions, then runs, to a plan of their own: [FREEZE.md](FREEZE.md) | `hywire` (`wire.dl`); `hyruns` (the rest of `rest.dl`, and a run stopped in each frame); `hydamaged`, the nonsense texts |
-| 9 | **`seal`**, and `talk.dl` | `hyseal`: published HMAC-SHA256 examples, and a text sealed by danlang; `hytalk` (`talk.dl`) |
+| 9 | **`seal`**, and `talk.dl`, to a plan of their own: [SEAL.md](SEAL.md) | `hyseal`: published HMAC-SHA256 examples, and a text sealed by danlang; `hytalk` (`talk.dl`); `ask` and `hytalk9p`, readers on the Hydra and on a PC |
 | 10 | The books, as each language's steps are done | |
 
 Steps 1, 4 and 5 don't need each other, nor the kernel's.  A page on the Hydra needs steps 1 to 7; a server

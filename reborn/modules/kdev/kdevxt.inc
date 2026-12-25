@@ -3,3 +3,5 @@
             .word       kx_tree_gpio
             .byte       'i'
             .word       kx_tree_i2c
+            .byte       'q'
+            .word       kx_tree_ask

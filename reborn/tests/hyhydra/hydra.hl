@@ -163,6 +163,18 @@
 (check-error (sys-wstat "x" 5) "'sys-wstat' expects a stat hash")
 (check-error (sys-write 1 {1 300}) "'sys-write' expects a string or a list of bytes")
 
+; str-replace and str-split go from one place a string's first character is at to the next: that character with the rest of the string
+; not after it, at the end, at every place, and pieces longer than 255
+(check (str-replace "aab aaab a" "ab" "x") "ax aax a")
+(check (str-replace "aaaaa" "aa" "b") "bba")
+(check (str-replace "abca" "abcab" "x") "abca")
+(check (str-replace "" "a" "x") "")
+(check (str-split "aab aaab a" "ab") {"a" " aa" " a"})
+(check (str-split "xaxbx" "x") {"" "a" "b" ""})
+(check (map len (str-split (str-replace (str-repeat (+ (str-repeat "." 300) "a!") 3) "a!" "a?") "a?")) {300 300 300 0})
+(check (map len (str-split (+ (str-repeat "-" 7000) "=") "=")) {7000 0})
+(check-error (str-replace (str-repeat "a" 5000) "a" "bb") "Too long: a string of more than 8184 bytes")
+
 ; keys: none waiting (raw till the end: a script reads no line)
 (check (key?) NIL)
 

@@ -54,6 +54,7 @@ const rules = [
   ['reborn/modules/math/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
   ['reborn/modules/numbers/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
   ['reborn/modules/play/', ['sound', 'layout']],
+  ['reborn/modules/sha/', ['word:sha', 'hylang', 'layout']],    // (SHA-256: hylang's seal)
   ['reborn/modules/unpack/', ['dq0', 'layout']],                // (The unpack library: the game's overlays read as it starts)
   ['reborn/surfer/', ['word:textsurf', 'word:surf', 'layout']],   // (The grid's browsers' sources: modules textsurf, surf)
   ['reborn/modules/textsurf/', ['word:textsurf', 'layout']],
@@ -64,6 +65,7 @@ const rules = [
   ['reborn/modules/', ['*']],                                 // (init, rc, cons, kdev, storage, snd, vid, rom.txt)
   ['reborn/spec/asm.def', ['asm', 'basic', 'forth']],
   ['reborn/spec/idml.def', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout']],
+  ['reborn/spec/sha.def', ['word:sha', 'hylang']],
   ['reborn/spec/numbers.def', ['numbers', 'basic', 'forth', 'hylang', 'c']],
   // The ROM disk's programs: the tests that name them (else every test), and the layout's
   [/^reborn\/programs\/([^/.]+)/, ['word:$1', 'layout']],

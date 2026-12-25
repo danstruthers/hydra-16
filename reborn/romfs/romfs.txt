@@ -67,6 +67,7 @@ lib/hylang/hylib.hl lib/hylang/hylib.hl     ;   (hylib.hl loads it, then hylang'
 lib/hylang/dice.hl  lib/hylang/dice.hl      ;   (from its snapshot, the module hysnap) and the others by (load "dice")
 lib/hylang/events.hl lib/hylang/events.hl  ; What happens, and what's to be done then (use "events")
 lib/hylang/page.hl   lib/hylang/page.hl    ; A grid page's code, run beside textsurf (docs/design/plans/GRID.md)
+lib/hylang/talk.hl lib/hylang/talk.hl      ; Conversations with a page's reader (use "talk")
 lib/hylang/screen.hl lib/hylang/screen.hl
 lib/hylang/video.hl lib/hylang/video.hl
 lib/hylang/newns.hl lib/hylang/newns.hl     ; (newns): the default namespace built again, in hylang's own

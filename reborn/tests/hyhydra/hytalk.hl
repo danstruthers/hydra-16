@@ -1,0 +1,126 @@
+; hytalk.hl - conversations of many pages (docs/design/plans/SEAL.md; the events plan's step 9): /lib/hylang/talk.hl.  danlang's checks
+; (tests/grid/talk.dl) that need no network, a page's writing (the pages after "page " are for the test, which has what danlang's
+; idml-read made of them: tests.js, hytalk), a conversation too deep, and the time an answer takes ("answer N ms"), which the test
+; has budgets for.  Run as a script, as hydra.hl is (hylang hytalk.hl, with harness.dl beside it on the card): the count, its status
+; 1 if a check failed
+(def {events-dir} (do
+  =(here (fst args))
+  =(cut (max (last-index-of here "/") (last-index-of here "\\")))
+  (substring here 0 (+ cut 1))))
+(load (+ events-dir "harness.dl"))
+(def {test-file} "talk")
+(use "talk")
+
+(def {key} (new-key))
+(def {arc} (grid-talk {
+  (fun {talk} {do
+    =(said (hash-get (ask {{:form NIL {:input {{:type "text"} {:name "said"}} "Say something"}
+      {:input {{:type "button"} {:action "submit"}} "Say it"}}}) :said))
+    (ask {{:form NIL {:input {{:type "button"} {:action "submit"}} "click here"}}})
+    [[:p NIL "you said: " said]]})} key))
+
+; What a form of the page would send: its hidden input (a line of its own) and what's said
+(def {hidden} "~input(type: \"hidden\", name: \"talk-rest\", value: \"")
+(fun {rest-of page} {do
+  =(s (substring page (+ (index-of page hidden) (len hidden))))
+  =(s (substring s 0 (- (index-of s "\n") 2)))
+  (str-replace (str-replace s "\\\"" "\"") "\\\\" "\\")})
+(fun {sent page said} {freeze (hash-create [[:said said] [:talk-rest (rest-of page)]])})
+(fun {without page} {str-replace page (talk.quote (rest-of page)) "..."})
+(fun {has? page what} {>=0 (index-of page what)})
+
+(def {one} (arc ""))
+(check (has? one "~input(type: \"text\", name: \"said\"){Say something}\n~input(type: \"button\", action: \"submit\"){Say it}") T)
+(def {two} (arc (sent one "foo")))
+(check (list (has? two "click here") (has? two "Say")) {T NIL})
+(check (arc (sent two NIL)) "~p{you said: foo}\n")
+; ... gone back to, and answered otherwise: that one's own, and the first still there
+(def {other} (arc (sent one "bar")))
+(check (arc (sent other NIL)) "~p{you said: bar}\n")
+(check (arc (sent two NIL)) "~p{you said: foo}\n")
+; ... by another program with the same code and key, as this one would be, started again
+(def {again} (grid-talk {(fun {talk} {ask {}})} key))
+(check (again (sent two NIL)) "~p{you said: foo}\n")
+; ... and it goes on as it was sent, or not at all
+(def {no} "'unseal': it isn't as it was sealed")
+(check-error (arc (str-replace (sent one "x") "hash-get" "hash-put")) no)
+(check-error ((grid-talk {(fun {talk} {NIL})} (new-key)) (sent one "x")) no)
+(check-error (arc (freeze #({{:talk-rest "(run 1)"}}))) no)
+(check (try (arc (freeze #({{:talk-rest 7}}))) :refused) :refused)
+(check-error (arc "(a b") "'thaw': missing )")
+(check-error (arc "x y") "'thaw' expects one value's text")
+; ... begun again, by what has none of it
+(check (without (arc (freeze #({{:said "x"}})))) (without one))
+
+; ---- Loops, and what it's given of the program's
+(def {kept} NIL)
+(def {quiz} (grid-talk {
+    (fun {ask-one q} {hash-get (ask [[:h1 NIL q] {:form NIL {:input {{:name "a"}} ""}}]) :said})
+    (fun {talk} {do
+      =(right 0)
+      (each {q {{"2+2" "4"} {"3*3" "9"} {"7-7" "0"}}} (if (eq (ask-one (fst q)) (snd q)) (set! {right} (+ right 1))))
+      (keep right)
+      (format "~h1{{{} right}}" right)})}
+  key [[(fst {keep}) (fn {n} {do (def {kept} (cons n kept)) NIL})]]))
+(fun {answers l} {do =(p (quiz "")) (each {x l} (set! {p} (quiz (sent p x)))) p})
+(check (answers {"4" "9" "1"}) "~h1{2 right}")
+(check (answers {"4" "9" "0"}) "~h1{3 right}")
+(check kept {3 2})
+(check-error ((grid-talk {(fun {talk} {while T})} key) "") "Out of time: more than 5000 ms")
+(check-error (grid-talk {(remove "x")} key) "Unbound Symbol 'remove'")
+
+; ---- Pages written: the texts that need it with ~ before them, or \
+(def {the-page} NIL)
+(def {pages} (grid-talk {(fun {talk} {given})} key [[(fst {given}) (fn {} {the-page})]]))
+(fun {written items} {do (def {the-page} items) (pages "")})
+(check (written {"a ~ tilde {and} braces" {:p NIL "~{}" {:b NIL "x"} "}"}}) "a ~~ tilde ~{and~} braces\n~p{~~~{~}~b{x}~}}\n")
+(check (written {{:hr NIL} {:link {{:surf "/a b"} {:rel ""}} "\"q\" \\"} {:link {{:surf "a \"b\" \\ c"}}}})
+  "~hr()\n~link(surf: \"/a b\", rel){\"q\" \\}\n~link(surf: \"a \\\"b\\\" \\\\ c\")\n")
+(check (written {{:list NIL {:item NIL "one"} "two"}}) "~list{\n~item{one}\ntwo\n}\n")
+(check (written {{:metadata NIL {:code NIL "(def {a} \"}\") ; }"}}}) "~metadata{\n~code{(def {a} \"}\") ; }\n}\n}\n")
+(check (written {7 :a}) "7\n:a\n")
+(check (written "~as{it is") "~as{it is")
+(check (written NIL) "")
+(check-error (written {{:code NIL "(def {a}"}}) "a page's code doesn't balance its brackets")
+(check-error (written {{:p {{:a 1}} "x"}}) "a page's attribute is {:name \"value\"}")
+(check-error (written {{:p {:a} "x"}}) "a page's attribute is {:name \"value\"}")
+(check-error (written {{"p" NIL "x"}}) "\"p\" is no name for an element or an attribute")
+(check-error (written [[(to-atom "a(b") NIL "x"]]) ":a(b is no name for an element or an attribute")
+(check-error (written [(str-repeat "0123456789" 820)]) "Too long: a string of more than 8184 bytes")
+(check-error ((grid-talk {(fun {talk} {ask "a page"})} key) "") "'ask' expects a page: a list of texts and elements")
+(print "page" (repr (without one)))
+(print "page" (repr (without (quiz ""))))
+(print "page" (repr (written {{:h1 NIL "a ~ {b} \\"} "loose" {:form {{:id "f"}} "text }" {:input {{:type "text"} {:name "n"} {:value "\"a\\b, c)"}} "N"}}
+  {:quote NIL {:p NIL "q " {:link {{:surf "/x?a=1"}} "x"} "."}} {:metadata NIL {:code NIL "(fun {f} {\"}\"}) ; {"}}})))
+
+; ---- Too deep to send: said as the page is sent, not once it's come back
+(def {deep} (grid-talk {
+  (fun {down n} {if (zero? n) (hash-get (ask {{:form NIL}}) :said) (+ 1 (down (- n 1)))})
+  (fun {talk} {to-str (down depth)})} key [[(fst {depth}) 40]]))
+(check (deep (sent (deep "") 2)) "42")
+(def {too-deep} (grid-talk {
+  (fun {down n} {if (zero? n) (hash-get (ask {{:form NIL}}) :said) (+ 1 (down (- n 1)))})
+  (fun {talk} {to-str (down 160)})} key))
+(def {said} (try (too-deep "") &err))
+(check (list (substring said 0 37) (substring said (- (len said) 25))) {"'ask': there's too much still to do, " " characters: 4032 at most"})
+
+; ---- The time of an answer: a game's page, asked for again and again
+(def {game} (grid-talk {
+  (fun {number text} {try (val (str-trim text)) NIL})
+  (fun {turn note} {
+    number (hash-get (ask [{:h1 NIL "Guess my number"} [:p NIL note]
+      {:form NIL {:input {{:type "text"} {:name "said"}} "From 1 to 100"} {:input {{:type "button"} {:action "submit"}} "Guess"}}]) :said)})
+  (fun {talk} {do
+    =(secret 37)
+    =({tries n} 1 (turn "I'm thinking of one."))
+    (while (neq n secret)
+      =(n (turn (if (not (num? n)) "That isn't a number." (format "{} is too {}.  That was {}." n (if (< n secret) "low" "high") tries))))
+      =(tries (+ 1 tries)))
+    [{:h1 NIL "Yes!"} [:p NIL (format "It's {}, in {}." secret tries)]]})} key))
+(def {timed} (fn {f} {do =(from (ticks)) =(v (f)) (print "answer" (* 5 (- (ticks) from)) "ms") v}))
+(def {p} (timed (fn {} {game ""})))
+(each {n {"50" "x" "12"}} (do =(s (sent p n)) (def {p} (timed (fn {} {game s})))))
+(check (has? p "~p{12 is too low.  That was 3.}") T)
+(check (game (sent p " 37 ")) "~h1{Yes!}\n~p{It's 37, in 4.}\n")
+(print (format "{} checks, {} failed" test-count test-fails))
+(exit ?((zero? test-fails) 0 1))
