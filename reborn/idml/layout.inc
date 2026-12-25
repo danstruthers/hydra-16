@@ -14,6 +14,7 @@
 ;   layout_act          .A/.X = n, from 1.  OUT: C = 0: .A/.X the nth thing's record (ly_seen: how many there are)
 ;   layout_attr         .A/.X = a record (.X = 0: layout_form's or layout_field's element), r0 = an attribute's name.  OUT: C = 0: its
 ;                       value at r0 (lw_val), .A its length; C = 1: none
+;   layout_more         OUT: C = 0: what's after what layout_attr, or this, gave last, as layout_attr's; C = 1: no more
 ;   layout_title        OUT: C = 0: the first ~title's text, as layout_attr's value; C = 1: there's none
 ;   layout_form         .A/.X = a record.  OUT: C = 0: it's in a form (layout_attr's record 0 now); C = 1: it isn't
 ;   layout_field        OUT: C = 0: the form's next input: .A/.X its record, or 0 (layout_attr's record 0 now); C = 1: no more
@@ -399,6 +400,7 @@ layout_act:
             rts
 ; The attribute r0 names of the record .A/.X's element
 layout_attr:
+            stz         at_more + 2
             cpx         #0
             bne         :+
             lda         fm_el
@@ -427,7 +429,22 @@ layout_attr:
             ldx         r0
             ldy         r0 + 1
             jsr         at_find
-            bcs         @rts
+            bcc         at_value
+            rts
+; The rest of its value, as much as there's room for
+layout_more:
+            lda         at_more + 2
+            beq         @none
+            GO          at_more
+            jsr         at_value
+            tax                                             ; (There was no more)
+            bne         @rts
+@none:
+            sec
+@rts:
+            rts
+at_value:
+            stz         at_more + 2
             ldx         #0
 @char:
             jsr         lw_get
@@ -439,17 +456,16 @@ layout_attr:
             sec
             sbc         #$40
 :
-            cpx         #255
-            bcs         @char
             sta         lw_val,x
             inx
-            bra         @char
+            cpx         #255
+            bne         @char
+            HERE        at_more
 @end:
             stz         lw_val,x
             LDR         r0, lw_val
             txa
             clc
-@rts:
             rts
 
 ; Is the place a before b?  C = 0: yes

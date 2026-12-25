@@ -155,6 +155,7 @@ fm_end:     .res        3                                   ;   and the form's e
 fm_form:    .res        3
 fm_have:    .res        1
 in_val:     .res        2                                   ; What's in an input
+at_more:    .res        3                                   ; Where the rest is of the value layout_attr gave (+ 2: 0, there's none)
 
 ; ---- Room used in turn: the reader's chunk; and, once the document's read, a value, and text being made rows
 rd_chunk:   .res        CHUNK + 2

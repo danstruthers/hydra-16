@@ -6899,7 +6899,6 @@ unsigned char ui_first (void)
 ** stopping each try for good otherwise (the denizens behind it in the ring with it).  Then they hold back again:
 ** late by that, not starved.  1, it waits for the keys (a command's own ui_first's, a quarter second).  The hub's
 ** header in the window */
-#define KEY_HOLD        600
 static unsigned kt0;
 static unsigned char keys_hold (void)
 {
@@ -6923,25 +6922,21 @@ unsigned char ui_long (void)
 }
 
 /* The denizens' intents held for a line being typed too (dq0hold's, 2026-11-06), as the minds and the senses hold:
-** from the first key KEY_HOLD ticks at most, then on till its Enter (its command's hold ui_first's) or the keys let
-** go; not keys_hold's free pass and hold again, the denizens three seconds behind at most, not slowed while the keys
-** go on.  1, held */
-static unsigned char dst;
-static unsigned dt0;
+** three seconds from the first key at most (hub.h's KEYS_OUT), then on till its Enter (its command's hold ui_first's)
+** or the keys let go; not keys_hold's free pass and hold again, the denizens three seconds behind at most, not slowed
+** while the keys go on.  1, held */
+static unsigned char dout;                      /* (The keys' hold run out: their ui_keys, a line's own; 0 none) */
 static unsigned char den_held (void)
 {
     hub_map (0);
     if ((HUB->pace & 3) == 3 || !HUB->ui_keys || HUB->ui_cmd) {
-        dst = 0;
+        dout = 0;
         return ui_first ();
     }
-    if (!dst) {
-        dst = 1;
-        dt0 = hy_ticks ();
-    } else if ((unsigned) (hy_ticks () - dt0) >= KEY_HOLD) {
-        dst = 2;
+    if (KEYS_OUT) {
+        dout = HUB->ui_keys;
     }
-    return dst == 1;
+    return dout != HUB->ui_keys;
 }
 
 int main (int argc, char* argv[])

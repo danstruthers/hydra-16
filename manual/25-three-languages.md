@@ -123,7 +123,9 @@ Too big.
 Your guess? 29
 Too big.
 Your guess? 27
-Right! You took 6 guesses.
+Too small.
+Your guess? 28
+Right! You took 7 guesses.
 ```
 
 hylang's version is made of **functions**. `ask` prints the question, reads a line, and gives back its value as a

@@ -2,7 +2,8 @@
 // time, no network.  gridOf({ 'NAME:PORT': host }) gives dial(host, port, on), as sim/lib/gridfs.js wants one (tcpDial's
 // kind), with dial.tick(now), which does what's due; dial.log, the messages' summaries; dial.calls, the dials made.
 //
-// A host: { tree: { '/path': text | Buffer | {} (a directory) | { ask: fn(text) -> its answer } }, write: ['/dir', ...] (the
+// A host: { tree: { '/path': text | Buffer | {} (a directory) | { ask: fn(text) -> its answer, most: (the bytes
+// it takes, and no more: a write past them is short) } }, write: ['/dir', ...] (the
 // directories a visitor may change), delay: seconds before each answer, slow: { '/path': seconds before each part of that file },
 // lengths: { '/path': what its stat says } (not so), silent: true (it connects, and never
 // answers), dead: true (it never connects), refused: true, hangup: 'Tread' (it's gone at the first such message),
@@ -66,8 +67,10 @@ function fileServer(h) {
           return { type: 'Rread', data: (v.ask ? x.answer : bytes(v)).subarray(m.offset, m.offset + m.count) };
         }
         case 'Twrite': {
-          const x = f(m.fid), v = tree.get(x.p), d = Buffer.from(m.data);
+          const x = f(m.fid), v = tree.get(x.p);
+          let d = Buffer.from(m.data);
           if (!x.open || !x.mode) fail('not open for writing');
+          if (v.ask && v.most) d = d.subarray(0, Math.max(0, v.most - m.offset));
           const put = old => { const b = Buffer.alloc(Math.max(old.length, m.offset + d.length)); old.copy(b); d.copy(b, m.offset); return b; };
           if (v.ask) { x.said = put(x.answer ? Buffer.alloc(0) : x.said); x.answer = null; } else tree.set(x.p, put(bytes(v)));
           return { type: 'Rwrite', count: d.length };

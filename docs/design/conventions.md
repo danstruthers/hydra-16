@@ -93,8 +93,10 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
 ## Notes
 
 * A note is taken in the task's own code, never inside the kernel: at the switch into it (when its frame is in
-  its own code), or at the end of a system call that waits.  A handler (`NOTIFY`) gets `.A` = the note and returns
-  C = 0 to go on, C = 1 for the default; the default ends the task with 128 + the note's Unix number.
+  its own code), or at the end of a system call (a quick one's in the core too: its entry for programs is a `QUICK`
+  in `far.s`, which ends through `K_QUICK_END`; the kernel's own code calls the routine itself).
+  A handler (`NOTIFY`) gets `.A` = the note and returns C = 0 to go on, C = 1 for the default; the default ends the
+  task with 128 + the note's Unix number.
 * A program's own notes are 16-31.  A kill is never the handler's.
 * `ALARM`'s note is the kernel's own, and the tick's interrupt does nothing for it (it has no cycles to spare).  A task
   with an alarm on has a bit in `TK_NOTED` (`NTD_ALARM`), so the scheduler sends it by the notes' way (`K_NOTE_TRAMP`)

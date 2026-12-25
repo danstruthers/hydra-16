@@ -64,7 +64,7 @@ which lists every part with its value and its package, and section 3.8, which sa
 
 | What | How many | Notes |
 |---|---|---|
-| The main circuit board | 1 | Revision 2.0A (for a 1.8D board, the manual's Appendix I.5 lists the parts that differ) |
+| The main circuit board | 1 | Revision 2.0A |
 | The parts soldered to it | 220 | All through-hole: 48 chip sockets; 36 resistors and networks; 101 capacitors; three fuses; four memory slots; headers, connectors, two oscillators, a crystal, a battery holder |
 | The chips for the sockets | 43 | Five of the ROM sockets stay empty |
 | A memory card | 1 or more | Bought ready-made, its four RAM chips fitted: nothing to solder. The first goes in memory slot 0 |

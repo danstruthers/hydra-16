@@ -76,6 +76,8 @@ ix_form:
             LIBCALL     layout_form
 ix_field:
             LIBCALL     layout_field
+ix_more:
+            LIBCALL     layout_more
 
 ; Has the link to the SURF in id_buf been followed?  The program's routine asked, its zero page and RAM bank its own.  C = 0: yes
 ib_ask:

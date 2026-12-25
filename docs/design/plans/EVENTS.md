@@ -1,7 +1,8 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
 *A plan* (December 2026), approved by the user on 22 December 2026 (their decisions are the last section).
-**Steps 1 to 7 are built** (below: "As built"; step 7's is in [SCOPES.md](SCOPES.md)); the rest isn't.
+**Steps 1 to 8 are built** (below: "As built"; step 7's is in [SCOPES.md](SCOPES.md), step 8's in [FREEZE.md](FREEZE.md));
+the rest isn't.
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it
@@ -236,7 +237,7 @@ and stretches timed with `sim/tools/nprof.js`).  The sizes of code not written a
 | rc's bank | 22 | nothing: rc isn't touched |
 | hylang's bank 1, the evaluator | **9** | 30-40: a frame's table entries and a test.  Something must move out first |
 | hylang's bank 8 | 8,387 | `prompt`, `pause` and the rest's call 500-700; the event loop, if it must be assembly, 1.5-2.5K; `seal` 1-1.5K |
-| hylang's banks 1 to 8, for `freeze` and `thaw` | | 5-7K: a ninth bank, most likely |
+| hylang's banks 1 to 8, for `freeze` and `thaw` | | 5-7K: a ninth bank, most likely (9.9K, in a library module of its own, `hywire`: there can't be a ninth) |
 | The snapshot (`hysnap`, 2 banks) | 13,056 | 9,472 for `events.dl` as it is (measured) |
 | The BASIC's bank 1, the interpreter | 6,181 | 500-700 |
 | The BASIC's banks 2 and 3, the compiler | 2,349 and 1,968 | 500-700 in the third |
@@ -285,7 +286,7 @@ Each with its tests first, seen to fail, and the whole suite green before the ne
 | 5 | **The BASIC's `ON` events** | `bevents`: typed keys, `SLEEP`, a handler during a loop and inside a `SUB`, `STOP`; `events.bas` in `bsuite`; the benchmarks unchanged with none on |
 | 6 | **`prompt`, `pause`, and waiting**: `await`, `await-any`, `nap`, `start` | `hyprompt`: `rest.dl`'s first 46 checks (5,000 calls deep made fewer: hylang stops at 2,500 frames), and `events.dl`'s waiting ones |
 | 7 | **Closed scopes** (`new-scope`), to a plan of their own: [SCOPES.md](SCOPES.md) | `hyscopes`: `scopes.dl`'s checks, and the Hydra's own |
-| 8 | **`freeze` and `thaw`**: data and functions, then runs | `hywire` (`wire.dl`); the rest of `hyrest`, the nonsense texts among them |
+| 8 | **`freeze` and `thaw`**: data and functions, then runs, to a plan of their own: [FREEZE.md](FREEZE.md) | `hywire` (`wire.dl`); `hyruns` (the rest of `rest.dl`, and a run stopped in each frame); `hydamaged`, the nonsense texts |
 | 9 | **`seal`**, and `talk.dl` | `hyseal`: published HMAC-SHA256 examples, and a text sealed by danlang; `hytalk` (`talk.dl`) |
 | 10 | The books, as each language's steps are done | |
 

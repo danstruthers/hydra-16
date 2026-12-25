@@ -337,11 +337,18 @@
   {(eq verb :delete) (do (sys-remove path) NIL)}
   {T (do
     =(fd (sys-open path 2))
-    =(r (try (list (do (sys-write fd text) (sys-seek fd 0) (p.read-all fd))) (list NIL &err &code)))
+    =(r (try (list (do (p.put fd text) (sys-seek fd 0) (p.read-all fd))) (list NIL &err &code)))
     (sys-close fd)
     (if (tail r) (error (snd r) (thd r)) (fst r)))}})
+; All of a text written, or it's an error: sys-write takes 1536 bytes at most, and can write fewer than it's given
+(fun {p.put fd text} {do
+  =({i n} 0 1)
+  (while (and (< i (len text)) (> n 0))
+    (set! {n} (sys-write fd (substring text i (min 1024 (- (len text) i)))))
+    (set! {i} (+ i n)))
+  (if (< i (len text)) (error (errstr :io) :io) NIL)})
 (fun {p.write fd text} {do
-  =(r (try (do (sys-write fd text) NIL) (list &err &code)))
+  =(r (try (p.put fd text) (list &err &code)))
   (sys-close fd)
   (if r (error (fst r) (snd r)) NIL)})
 (fun {p.select surf path} {

@@ -188,8 +188,8 @@ entry ATTR layout impl=ix_attr
   out:    C = 0: r0 = its value (zero-terminated), .A its length; C = 1: the element has none
   errors: -
   names:  hl - | bas - | fs - | c -
-  doc:    An attribute of a record's element (.X = 0: FORM's, or FIELD's last): a link's surf, an input's name ...  255 characters at most, and there till the
-  doc:    next call.
+  doc:    An attribute of a record's element (.X = 0: FORM's, or FIELD's last): a link's surf, an input's name ...  Its first 255
+  doc:    characters (MORE gives the rest), and there till the next call.
 
 entry STYLE layout impl=ix_style
   in:     .A = a style (IDML_STYLE)
@@ -233,3 +233,10 @@ entry FIELD layout impl=ix_field
   errors: -
   names:  hl - | bas - | fs - | c -
   doc:    A form's inputs, of every type, in the document's order.
+
+entry MORE layout impl=ix_more
+  in:     -
+  out:    C = 0: r0 = the next of the value ATTR gave the start of (zero-terminated), .A its length; C = 1: there's no more
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A value of more than 255 characters, 255 at a time: after ATTR, till C = 1.  A character of UTF-8 can be in two of them.

@@ -116,6 +116,8 @@ h2:         .res        1
 asked:      .res        3                                   ; (go's)
 
 vbuf:       .res        256                                 ; An input's text, or an attribute's
+its:        .res        1                                   ; <> 0: (val_out's) what the document says, not vbuf
+vput:       .res        2
 abuf:       .res        256
 nbuf:       .res        80
 sfd:        .res        1
@@ -131,6 +133,7 @@ ask:        .res        VAL_MAX + 2
 ask_n:      .res        1
 editing:    .res        1                                   ; <> 0: an input's typed in ...
 ed_rec:     .res        2
+ed_its:     .res        1                                   ;   <> 0: nothing had been typed in it
 ed_old:     .res        VAL_MAX + 2                         ;   and what was in it
 
 find:       .res        VAL_MAX + 2                         ; The text last looked for ...
@@ -1136,12 +1139,23 @@ owrite:
             stx         r1 + 1
             LDR         r0, ob
             lda         ob_bad
-            bne         :+
+            bne         @rts
             lda         sfd
             jsr         WRITE
-            bcc         :+
+            bcs         @bad
+            cmp         ob_n                                ; All of it?  (WRITE keeps an error to itself after some of it)
+            bne         @short
+            txa
+            ora         ob_n                                ; (ob_n = 0: it was 256)
+            bne         @rts
+@short:
+            lda         #E_INTR
+            ldx         noted
+            bne         @bad
+            lda         #E_IO
+@bad:
             sta         ob_bad
-:
+@rts:
             rts
 oputs:                                                      ; The string at .X/.Y
             stx         p
@@ -1173,13 +1187,14 @@ oputc:
             cmp         #'{'
             beq         @tilde
             cmp         #'}'
-            bne         oput
+            bne         @put
 @tilde:
             pha
             lda         #'~'
             jsr         oput
             pla
-            bra         oput
+@put:
+            jmp         oput
 .macro OPUTS label
             ldx         #<label
             ldy         #>label
@@ -2098,7 +2113,14 @@ v_value:
             clc
 @rts:
             rts
-; The input .A/.X's text now: vbuf.  C = 1: it's the document's still
+; What's in the input .A/.X (rec) now, for val_out: what's typed (C = 0), or what the document says
+val_now:
+            stz         its
+            jsr         val_find
+            bcc         val_copy
+            inc         its
+            rts
+; The input .A/.X's text now, to be typed in: vbuf.  C = 1: it's the document's still, and .Y its length; past VAL_MAX, it's cut
 val_get:
             jsr         val_find
             bcs         val_its
@@ -2119,14 +2141,40 @@ val_its:
             lda         rec
             ldx         rec + 1
             LAYOUTCALL  LAYOUT_ATTR
+            ldy         #0
             bcs         @rts
+            pha
             MOVR        s, r0
             LDR         q, vbuf
-            ldx         #VAL_MAX
+            ldx         #VAL_MAX + 1
             jsr         latin
+            pla
+            cmp         #255                                ; (There may be more)
+            bcc         :+
+            tay
+:
             sec
 @rts:
             rts
+; What's typed in the input .A/.X forgotten: it's as the document says
+val_drop:
+            jsr         val_find
+            bcs         val_new
+            dec         nvals                               ; (The last one's in its place)
+            lda         nvals
+            lsr
+            ora         #$80
+            sta         q + 1
+            lda         #0
+            ror
+            sta         q
+            ldy         #127
+:
+            lda         (q),y
+            sta         (p),y
+            dey
+            bpl         :-
+            bra         val_new
 ; vbuf is in it from now on
 val_set:
             jsr         val_find
@@ -2152,6 +2200,7 @@ val_set:
             iny
             bra         :-
 :
+val_new:
             lda         #1
             sta         fresh
             sta         changed
@@ -2513,6 +2562,14 @@ act_text:
             ldx         rec + 1
             stx         ed_rec + 1
             jsr         val_get
+            stz         ed_its
+            bcc         :+
+            inc         ed_its
+            cpy         #VAL_MAX + 1
+            bcc         :+
+            SAY         s_nottyped
+            rts
+:
             COPYS       ed_old, vbuf
             lda         #1
             sta         editing
@@ -2659,64 +2716,17 @@ form_text:
             bra         @field
 @text:
             jsr         @named
-            lda         #'"'
+            ldx         #<code::oput                        ; (Its stub: val_out's in the other bank)
+            ldy         #>code::oput
+            jsr         val_out
+            lda         #'}'
             jsr         oput
-            ldy         #0
-@char:
-            lda         vbuf,y
-            beq         @end
-            cmp         #'"'
-            beq         @esc
-            cmp         #$5C
-            bne         :+
-@esc:
-            pha
-            lda         #$5C
-            jsr         oput
-            pla
-:
-            jsr         oput_latin
-            iny
-            bra         @char
-@end:
-            OPUTS       s_quoted
-            jmp         @field
+            bra         @field
 @named:
             OPUTS       s_pair
             OPUTS       nbuf
             lda         #' '
             jmp         oput
-; FIELD's text now: vbuf
-field_val:
-            lda         last
-            ldx         last + 1
-            beq         :+
-            jmp         val_get
-:
-            stz         rec + 1
-            stz         vbuf
-            LDR         r0, s_value
-            jsr         attr
-            bcs         :+
-            MOVR        s, r0
-            LDR         q, vbuf
-            ldx         #254
-            jmp         latin
-:
-            rts
-oput_latin:
-            cmp         #$80
-            bcc         @one
-            pha
-            cmp         #$C0
-            lda         #$C2
-            adc         #0
-            jsr         oput
-            pla
-            and         #$BF
-@one:
-            jmp         oput
-
 ; Enter in a form's last text sends it, if it has a button that does
 send_if_last:
             lda         ed_rec
@@ -4503,8 +4513,13 @@ key_edit:
             jmp         val_set
 @undo:
             stz         editing
+            lda         ed_its
+            bne         :+
             COPYS       vbuf, ed_old
             bra         @set
+:
+            inc         pe_edit
+            jmp         ed_drop
 @next:
             jsr         edit_over
             jmp         choose_next
@@ -4524,10 +4539,17 @@ edit_over:
             bne         :+
             cmp         #0
             bne         :-
+            lda         ed_its
+            bne         ed_drop
             rts
 :
             MOVR        rec, ed_rec
             jmp         tell_change
+; As the document says it is again
+ed_drop:
+            lda         ed_rec
+            ldx         ed_rec + 1
+            jmp         val_drop
 
 ; ---- As a program of lines (textsurf - [file]), its answers plain text:
 ;   N              link N followed, button N pressed, or box N ticked
@@ -4752,7 +4774,6 @@ s_ink:      .byte       "ink"
 s_hash:     .byte       "(hash", 0
 s_pair:     .byte       " {:", 0
 s_true:     .byte       "T}", 0
-s_quoted:   .byte       $22, "}", 0
 
 s_pre:      .byte       "~pre{", 0
 s_list1:    .byte       "~idml{~metadata{~title{", 0
@@ -4776,6 +4797,7 @@ s_looksoff: .byte       "The page's looks are off", 0
 s_lookson:  .byte       "The page's looks are on", 0
 s_badlooks: .byte       "/sram/grid/looks.idml isn't IDML", 0
 s_toomany:  .byte       "No more inputs can be typed in", 0
+s_nottyped: .byte       "It's too long to be typed in here (124 characters at most)", 0
 s_noform:   .byte       "It isn't in a form", 0
 s_nomethod: .byte       "A form's method can only be submit", 0
 s_notfound: .byte       "Not found: ", 0
@@ -4813,6 +4835,9 @@ s_bold:     .byte       ESC, "[0;1m", 0
 s_quiet:    .byte       ESC, "[0;90m", 0
 sgr_bits:   .byte       AT_BOLD, AT_DIM, AT_UNDER, AT_BLINK, AT_REV, 0
 sgr_codes:  .byte       "12457"
+esc_of:     .byte       0, 7, 8, TAB, LF, 11, 12, CR, ESC
+ESCAPED     = * - esc_of
+esc_as:     .byte       "0abtnvfre"
 
 tl_name:    .byte       SURF_NAME, 0
 tl_flagset: .byte       0

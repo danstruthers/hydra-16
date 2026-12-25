@@ -83,8 +83,9 @@ doesn't wait, `READ_NOW`;
 a program in hylang can also wait in the middle of its code (`start`, `await`, `await-any`, `nap`), over danlang's `prompt` and
 `pause`: a run stopped part-way, and the rest of it a function.  And hylang runs code that isn't the program's in a closed
 scope (`new-scope`): only the names it's given, and a limit on its time, by the kernel's `ALARM`, and on its memory
-([SCOPES.md](plans/SCOPES.md)).  [EVENTS.md](plans/EVENTS.md), whose `freeze`, `thaw` and
-`seal` are to come; not tried on the board yet.
+([SCOPES.md](plans/SCOPES.md)).  It writes data, functions and the rest of a stopped run as text, and reads them back
+(`freeze`, `thaw`: [FREEZE.md](plans/FREEZE.md)), so a program can go on after a restart, or in another hylang.
+[EVENTS.md](plans/EVENTS.md), whose `seal` is to come; not tried on the board yet.
 
 ```
 PASS boot    the kernel boots, POST finds nothing wrong; init runs hello and waits for it  (0 checks, 7.2M cycles)
@@ -97,7 +98,7 @@ PASS post-sh POST: no shared RAM  (0 checks, 1.0M cycles)
 PASS hwtest  a T typed during POST starts the hardware test (paged ROM bank 1)  (0 checks, 1.0M cycles)
 PASS hwtool  hwtest at rc: the system starts again (REBOOT), and POST takes REBOOT_HWTEST's word as a T  (0 checks, 12.6M cycles)
 PASS task    tasks and the scheduler: SPAWN, EXITS, WAIT, SLEEP, preemption, PAUSE and WAKE, orphans  (29 checks, 8.2M cycles)
-PASS note    notes: the defaults, handlers, a note to oneself, WAIT ended by one, note groups  (29 checks, 7.2M cycles)
+PASS note    notes: the defaults, handlers, a note to oneself, WAIT ended by one, one taken as each quick call ends (not with IRQs off, nor while the task holds the CPU), a kill in a handler, note groups  (41 checks, 10.6M cycles)
 PASS file    files and servers: OPEN, READ, WRITE, SEEK, STAT, DUP; text, ctl, data, directories; waiting  (54 checks, 10.0M cycles)
 PASS ns      namespaces: BIND, MOUNT, UNMOUNT, unions and union directories, CHDIR, clean names, inheritance  (45 checks, 21.2M cycles)
 PASS dev     the kernel's devices (kdev): #/, #n, #t, #m, #p; pipes; a union keeping what was there  (42 checks, 8.8M cycles)

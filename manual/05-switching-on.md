@@ -127,7 +127,7 @@ name (like `COM3`) and the speed, and set *Connection → Serial → Flow contro
 > **HOW IT WORKS:** The Hydra's serial chip sends only while its *CTS* ("clear to send") line is on, and that line
 > comes from the PC's *RTS* ("request to send"). The PC tool and most terminal programs turn RTS on as they open the
 > port. If yours doesn't, move the jumper on J4 to pins 2 and 3, which turns CTS on for good. (On a 1.8D board,
-> the jumper is J30.)
+> the jumper is J30. A 1.8C board has none: use a cable that has the wire for pin 7, and a program that turns RTS on.)
 
 ## 5.3 Switching on
 
@@ -149,12 +149,12 @@ task 1: init
 HydraOS 1.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000059 kernel
-1 01 00 FF 000015 init
-C 08 01 FF 00001A cons
+0 01 00 FF 000058 kernel
+1 01 00 FF 000016 init
+C 08 01 FF 000019 cons
 D 04 01 FF 000002 snd
-E 06 01 FF 00000C kdev
-F 04 01 FF 000068 storage
+E 06 01 FF 00000D kdev
+F 04 01 FF 00006C storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -260,11 +260,12 @@ the fun, and you'll learn a lot about how the Hydra works. **Always switch off b
 2. Is the terminal program using the right **port**, at **9600** baud? Unplug the adapter and plug it in again, and
    check which port appears.
 3. Was U6 programmed with the kernel ROM for your serial chip, U3 (section 4.4)? A W65C51N needs `bios_wdc.bin`,
-   an R65C51 `bios_rockwell.bin`.
+   an R65C51 `bios_rockwell.bin`. (A 1.8C or 1.8D board needs `bios18_wdc.bin` or `bios18_rockwell.bin`.)
 4. Is the cable a straight-through one, not a null-modem cable?
 5. Press the **reset button**. The messages should appear again.
-6. Try the jumper on **J4** on pins 2 and 3 (section 5.2).
-7. Is the memory card in memory slot 0, the right way round and pushed fully down? (On a 1.8D board: is there
+6. Try the jumper on **J4** on pins 2 and 3 (section 5.2). (On a 1.8D board, that's J30. On a 1.8C board, check that
+   J4 has its jumper, and that the cable isn't a three-wire one.)
+7. Is the memory card in memory slot 0, the right way round and pushed fully down? (On a 1.8C or 1.8D board: is there
    exactly one **clock jumper**, on J7?)
 8. Check the chips the Hydra needs to start: U1 (the processor), U6 (the kernel ROM) and U27 (its pages), U3, U5
    and Y2 (the serial port), Y1 and U29 (the clock) and U43 (the reset chip). Are they in the right sockets, the

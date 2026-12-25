@@ -813,13 +813,15 @@ believes, the map making's things, and a look about as a body falls: each a tent
 more.  Those that can stop part way do (a denizen's things between sections, the journal, the map making's things, the sconces
 between their passes, the senses' sound pulse for an Enter), and the first of them all look at the keys as they fall due.  *(2026-11-06, new, for review: the denizens held too.)*  The denizens' own work holds back from the first key as
 well, so none of it shares the CPU with an Enter's parse: a denizen's intents (its steps and blows, not only its things),
-the minds deciding (dq0d, 30 tenths at most, GIVE_WAY's), and the senses' answer to a mind's ask (dq0p, 600 ticks, its
-KEY_HOLD; it had copied its part 6 in as an Enter came, 90,000 cycles of an answer's first letter); the Enter's command then
-holds them again, its own three seconds for the minds, half a second for the senses, a quarter second for the intents.
+the minds deciding (dq0d), and the senses' answer to a mind's ask (dq0p; it had copied its part 6 in as an Enter came,
+90,000 cycles of an answer's first letter).  All three from the line's first key (the hub's ui_kt, hub.h's KEYS_OUT), 600
+ticks at most *(2026-12-24: each had its own three seconds from when it next looked, the minds 30 of the game's tenths,
+under a second at the normal pace, so a mind waited for its own and then for the senses': seven seconds)*; the Enter's command then
+holds them again, 30 of the game's tenths for the minds (GIVE_WAY's: 0.9 of a second at the normal pace), half a second for the senses, a quarter second for the intents.
 The character's walk doesn't wait for keys: its next step waits only from an Enter till that line's command is given, a
 quarter second at most (ui_first's), and never for a blow; its own look is the answer.  So typing holds the denizens still
 three seconds at most.  A long line typed slowly or a steady typist can't starve them: three seconds at most (600 ticks,
-dq0w.c's KEY_HOLD, from the first one held back), then a pass of the world's loop goes free and whatever's due runs through, the keys not
+KEY_HOLD, from the first one held back), then a pass of the world's loop goes free and whatever's due runs through, the keys not
 stopping it.  An Enter does, its answer first, but once: the next free pass runs through an Enter too (that one answer behind
 it), or a steady typist's Enters would stop a denizen's things every time, drawn again from the start.  Then they hold back again.  A line emptied (Ctrl-U, Backspace) lets them go at once.  At the turns pace nothing holds back: that
 game turns on its seed and commands alone.  A line that takes longer than the three seconds to type may still meet a job

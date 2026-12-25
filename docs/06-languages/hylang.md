@@ -203,6 +203,7 @@ songs/
 | Waiting in the middle | `(start {do =(name (await :box :typed)) (nap 0.5) (print "hello" name)})`: run till it first waits, the rest of it by `run-events`, as what it waits for comes; `(await source event)` (its data), `(await-any {{:keys :press} {:notes :interrupt}} 20)` (the first of several, or NIL after 20 seconds), `(nap secs)` |
 | A run stopped part-way | `(prompt code...)`, and `(pause f)` in it: the run stops there, and `f` is given the rest of it, a function: called with a value, it goes on from the `pause`, as often as it's called.  Code in a `prompt` is evaluated, not run compiled: up to 15 times slower |
 | Code that isn't yours | `(def {s} (new-scope {+ * print} #({{:ms 2000} {:kb 16}})))`: a closed scope, a function.  `(s {(* 6 7)})` runs code there, with those names and no others (`(s {(remove "x")})` is `Unbound Symbol 'remove'`), for 2 seconds and 16 KB at most.  `{name value}` among the names gives a value under that name: a function of yours, which runs as yours, is how code there reaches anything else.  With `{:library T}`, hylang's library is there too, for the built-ins it's given |
+| Values as text | `(freeze x)`: data, a function, or the rest of a run that `pause` stopped, as text to keep or send (8,184 characters at most); `(thaw text)`: the data in it, with nothing run.  Code in it needs a closed scope to belong to: `((thaw (freeze (fn {x} {+ x 1})) (new-scope {+})) 3)` is 4.  A built-in, a buffer or a stream can't be sent, and a run goes on only in a hylang of the same version |
 | Libraries | `(load "file")` runs a file; `(use "name")` loads a library once, from `/lib/hylang` |
 
 ---
@@ -328,5 +329,6 @@ Name `/bin/hylang -l` in a card's `/lib/shell` to have it in every window.
 * **The snapshot**: the library of functions written in hylang (`globals.hl`) is loaded at the build and kept in the ROM
   as a snapshot of the heap (the module `hysnap`), so hylang starts in 0.08 s instead of 2.3 (at 3.58 MHz).
 * **Eight banks** of the paged ROM: the evaluator, the reader and printer, the built-ins, the collector, the compiler, the
-  bytecode machine; the number system is the shared `numbers` and `math` libraries'.
+  bytecode machine; `freeze` and `thaw` are in a module of their own, `hywire`; the number system is the shared `numbers`
+  and `math` libraries'.
 * The design in full is `docs/design/hylang.md`.

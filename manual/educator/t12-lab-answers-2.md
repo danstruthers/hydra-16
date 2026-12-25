@@ -354,7 +354,7 @@ wired this way round because a VIA pin can take in much more current than it can
 
 ```session
 /> cat /proc/1/status
-forth call - 61 1
+forth call - 63 1
 /> cat /proc/1/fd
 /
 0 rw #c 367 #c/cons
@@ -388,8 +388,7 @@ command goes on to another line.
 
 **8.** `/dev/rtc` says how the time chip is: `stopped` if its clock has never been set, and `running` once it has.
 Setting the time starts the chip, which keeps time on its CR2032 cell while the Hydra is off, so it will know the
-date tomorrow. On a 1.8D board, which has no time chip, `/dev/rtc` says `none`: that one will have forgotten by
-tomorrow, and start again at the year 2000.
+date tomorrow.
 
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time
@@ -422,13 +421,13 @@ Without a real Hydra, the task names:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 408 0
-forth wait - 61 1
-cons event - 61 12
+kernel ready - 407 0
+forth wait - 63 1
+cons event - 58 12
 snd idle - 2 13
-kdev ready - 30 14
-storage idle - 198 15
-rc call 1 20 1
+kdev ready - 31 14
+storage idle - 203 15
+rc call 1 19 1
 ```
 
 ## Lab 15. Numbers and Bases

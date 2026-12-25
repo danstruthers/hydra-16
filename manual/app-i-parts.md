@@ -214,3 +214,25 @@ A surface-mount card is two RAM modules:
 
 Every module needs its own number, from 0 to 14, set by its card's jumper: the design documents' page about the
 cards, `docs/02-hardware/cards.md`, shows how.
+
+## I.6 A 1.8C board
+
+The revision before 1.8D, 1.8C, is almost the same board. Its memory, its chips' addresses and its connections are the
+same, so it runs the same HydraOS as a 1.8D board, from the same ROM files. Wherever this book has a note for a 1.8D
+board, follow it for a 1.8C board too, but for these differences:
+
+| What | On a 1.8C board |
+|---|---|
+| The kernel ROM, U6 | `bios18_wdc.bin` or `bios18_rockwell.bin`, for your serial chip, as on a 1.8D board (section 4.4). |
+| Jumpers | One on **J7** (3.58 MHz), and one on **J4**, which keeps the processor's RDY line on. Without J4's jumper, the processor may never start. |
+| The serial cable | It must have the wire for pin 7. There's no CTS jumper (1.8D's J30), so with a three-wire cable the terminal stays blank. |
+| The sound | The headphones' left and right are the wrong way round. That's how the board is wired: nothing is broken. All six slots' sound reaches the jack, not only slot 0's. |
+| The power light | It's lit by a signal from the power supply, so with some supplies it's dim, or doesn't light at all, though the Hydra works. |
+| Parts it doesn't have | R22 to R33, RN4, C80 to C93 and J30. |
+| Parts of its own | J4, and R8 to R12 and R14 to R18 (10 kΩ, 103), for the other slots' sound. |
+| Chips of another kind | U11 is a 74F08, U22 a 74F240, U59 a 74F245, and IC9 an LF353. |
+| The hardware test | Its `M`, for a RAM module that isn't there, may say that all eight data lines are wrong, not that nothing answers. |
+
+> **TIP:** If a 1.8C board starts only now and then, try 1.8D's chips in the same sockets: a 74ACT08 in U11, a 74ACT240
+> in U22 and a 74ACT245 in U59. They give the processor a stronger clock. An NJM4556A in IC9 makes headphones sound
+> clearer.

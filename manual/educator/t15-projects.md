@@ -228,8 +228,7 @@ for(p in 2 3 4) echo 1 >/dev/gpio/$p
 
 **Understand it first.**
 
-1. On the manual's Hydra, about twenty-seven times: 0.7 seconds against a fortieth of a second. On a 1.8D board
-   both take about twice as long, and the answer is much the same.
+1. On the manual's Hydra, about twenty-seven times: 0.7 seconds against a fortieth of a second.
 2. With two registers together: X is the low byte of a 16-bit count, and Y the high byte.
 3. `inx` adds 1 to X every time round. `iny` happens only when X goes round from $FF to $00: the 256th time.
 4. 10,000 is $2710: the count has reached it when the low byte is $10 and the high byte is $27. X is $10 once in

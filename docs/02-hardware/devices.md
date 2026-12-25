@@ -172,6 +172,7 @@ at either CPU speed.
 * **2-3**: ~CTS is held low: the Hydra always sends.  For a three-wire cable (pins 2, 3 and 5 only).
 * With no jumper, R30 holds ~CTS low, as 2-3 does.  On a 1.8D board ~CTS floats then, and the Hydra may send nothing
   at all.
+* A 1.8C board has no CTS jumper: it's always wired as 1-2, so a three-wire cable won't do.
 
 ---
 

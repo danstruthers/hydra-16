@@ -95,6 +95,7 @@ name:       jsr         far
             CODES       qmark
             CODES       qtext
             CODES       qput
+            CODES       val_out
             CODES       tell_change
             CODES       field_id
             CODES       qquote

@@ -71,6 +71,8 @@ LAYOUT_FORM     = $A051       ; .A/.X = the record of what can be acted on; .X =
                               ; -> C = 0: it's in a form; C = 1: it isn't
 LAYOUT_FIELD    = $A054       ; -
                               ; -> C = 0: .A/.X = the record of FORM's next ~input, or 0 if it has none (ATTR of 0 gives its attributes); C = 1: no more
+LAYOUT_MORE     = $A057       ; -
+                              ; -> C = 0: r0 = the next of the value ATTR gave the start of (zero-terminated), .A its length; C = 1: there's no more
 
 ; ---- constants
 IDML_RAM        = $6E00       ; The libraries' state: the caller's RAM they have, from here ...
