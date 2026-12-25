@@ -675,15 +675,11 @@ K_DRIVER_MAIN:
 ; look at now and then) waits here .A/.X ticks; or, with 0 ticks, till its own event count (TASK_EVENT: its irq
 ; entry's, its calls') isn't .Y, the count it last saw.  Meanwhile it serves its calls, as a driver that's started
 ; does; back, it's busy again (a call to it waits), till its next nap, or its init's end.  OUT: C = 0
+;   A call can come from the moment it's not busy, asleep yet or not, and it has the driver's zero page: so what the
+; wait needs is in registers by then.  (SLEEP was called after it: its K_PTR, a call's meanwhile, made a nap of
+; 3 ticks one of 512, or of minutes.)
 K_SRV_NAP:
-            pha
-            php
-            sei
-            lda         TK_BUSY                             ; (Its calls served: the callers blocked on it can run)
-            and         #BUSY_NOSERVE
-            sta         TK_BUSY
-            plp
-            pla
+            cmp         #0
             bne         @ticks
             cpx         #0
             bne         @ticks
@@ -691,16 +687,31 @@ K_SRV_NAP:
             tax
             lda         T_REGISTER
             and         #TASKS - 1
+            jsr         nap_free
             jsr         K_EVWAIT
             bra         @back
 @ticks:
-            jsr         K_SLEEP
+            jsr         K_SLEEP_AT
+            jsr         nap_free
+            jsr         K_SLEEP_UNTIL
 @back:
             php
             sei
             inc         TK_BUSY                             ; (No call's in it: it runs.  Busy, as it was)
             plp
             clc
+            rts
+
+; This driver not busy: its calls served, the callers blocked on it can run.  Keeps .A, .X, .Y
+nap_free:
+            pha
+            php
+            sei
+            lda         TK_BUSY
+            and         #BUSY_NOSERVE
+            sta         TK_BUSY
+            plp
+            pla
             rts
 
 ; INIT_RUN: init started again in a task of its own, .A (0-31) its argument: asked of the kernel task, which starts

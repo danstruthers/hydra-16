@@ -204,5 +204,14 @@ till the other callers were done.  The longest of eight reads there, in ticks of
 | Beside two of them | 126 | 3 |
 | Beside one in the foreground | 176 | 9 |
 
+Semaphores had the same fault, and were mended after it (`sem.s`; the base's test `semfair`): one given back goes to the next task
+that waits for it, in turn.  They used to wake them all, so a task that took a mutex again at once kept another waiting 182 ticks,
+and of two waiting for a count, one had every one that was given.
+
+Then the suite, its times moved a little, found an older one: a driver that naps between its calls (`SRV_NAP`: `kdev`, `cons`)
+could sleep 512 ticks for the 3 it asked, the keyboard dead for 2.5 seconds.  It was free to be called before `SLEEP` had its wake
+time, and a call that got in just then changed the count of ticks, kept in the driver's zero page.  Its time is worked out first now
+(`task.s`; the base's test `drvstart`: 104 naps, called all the while, a switch at every point of their beginnings).
+
 **Room**, in bytes free: hylang's banks, first to eighth, 9, 2,042, 91, 18, 387, 70, 728, 3,741; `hywire` 5,070; 66 of its main
 RAM.  The ROM has 86 of its 256 banks used.

@@ -385,9 +385,12 @@ The kernel keeps **16 semaphores**, every task's by number.  Each is a count and
 | `SEM_NEW` | Make one: `.A` its count; `.X` 0, or `SEM_MUTEX` for a mutex (a count of 1, given back only by the task that took it) |
 | `SEM_ACQUIRE` | Take one of its count, waiting (using no CPU) until there's one.  A note ends the wait (`E_INTR`) |
 | `SEM_TRY` | The same without the wait: `E_AGAIN` if there's none |
-| `SEM_RELEASE` | Give one back; the waiters wake, and the first to run takes it |
+| `SEM_RELEASE` | Give one back: to the next task waiting for it, which has it from then on; or with none waiting, to the count |
 | `SEM_WAIT` | `SEM_ACQUIRE` with a time limit (`.X` ticks): `E_AGAIN` if the time comes first; a release ends the wait at once |
 | `SEM_FREE` | Free it; its waiters wake with `E_INVAL` |
+
+**The tasks that wait take turns**, in the order of their numbers, going on after the last to have it.  So a task that gives
+one back and asks for it again at once waits behind them, whatever it does, and in the foreground too.
 
 A task's end frees the semaphores it made and gives back the mutexes it holds.  A mutex's holder that asks again gets
 `E_BUSY`, not a wait for ever.

@@ -143,7 +143,7 @@ module.exports = {
       init: 't_exec', modules: ['t_child'], cycles: 30e6,
     },
     {
-      name: 'drvstart', what: 'DRIVER_START: a driver started after the boot, its device there as the call ends, its arguments (a boot driver\'s none); its errors (not there, a program, the arguments, its init\'s, no task) and its task free again; an init that goes on (SRV_NAP), and one that never ends',
+      name: 'drvstart', what: 'DRIVER_START: a driver started after the boot, its device there as the call ends, its arguments (a boot driver\'s none); its errors (not there, a program, the arguments, its init\'s, no task) and its task free again; an init that goes on (SRV_NAP), its naps their length though it\'s called as they begin, and one that never ends',
       init: 't_drvstart', modules: ['t_late'], cycles: 60e6,
     },
     {
@@ -191,7 +191,7 @@ module.exports = {
       machine: { modules: 3 },                                // (BANKS and BANKS_ALLOC's limits: three RAM modules', the board's)
     },
     {
-      name: 'sem', what: 'semaphores: counts and mutexes, waits ended by a release, a free and a note, a task\'s end; a timed wait (SEM_WAIT), its time come and ended by a release; GETPPID',
+      name: 'sem', what: 'semaphores: counts and mutexes, waits ended by a release, a free and a note, a task\'s end; one given to a task that waits, its own before it runs: the giver can\'t take it back, and a note, a kill, a free or its time come just then; a timed wait (SEM_WAIT), its time come and ended by a release; GETPPID',
       init: 't_sem', cycles: 30e6,
     },
     {
@@ -216,6 +216,10 @@ module.exports = {
     {
       name: 'fair', what: 'a server\'s callers take turns: a task that waits for a busy server beside one that calls it again and again, beside two, and beside one in the foreground, has it within a call or so of each (the foreground\'s: its turn), though the server is busy at every tick; and they have their turns',
       init: 't_fair', modules: ['t_srv'], cycles: 40e6,
+    },
+    {
+      name: 'semfair', what: 'the tasks waiting for a semaphore take turns: a mutex beside a task that takes it again as soon as it gives it back, beside two, and beside one in the foreground, though it\'s held at every tick; a count given one by one to two that wait: half each',
+      init: 't_semfair', cycles: 40e6,
     },
     {
       name: 'xcall', what: 'XCALL: a library module\'s routines (t_lib), registers and flags both ways, its bank and back, a system call from it',

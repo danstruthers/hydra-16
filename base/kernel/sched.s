@@ -607,8 +607,8 @@ K_TICKS:
             clc
             rts
 
-; SLEEP: .A/.X = ticks (0-32767).  OUT: C = 0; or C = 1, .A = E_INTR (a note woke it early: taken on the way out)
-K_SLEEP:
+; The tick count .A/.X ticks from now, in .A/.X.  Modifies .Y, K_PTR
+K_SLEEP_AT:
             sta         K_PTR
             stx         K_PTR + 1
             jsr         K_TICKS
@@ -619,6 +619,11 @@ K_SLEEP:
             adc         K_PTR + 1
             tax
             pla
+            rts
+
+; SLEEP: .A/.X = ticks (0-32767).  OUT: C = 0; or C = 1, .A = E_INTR (a note woke it early: taken on the way out)
+K_SLEEP:
+            jsr         K_SLEEP_AT                          ; (And on)
 
 ; SLEEP_UNTIL: .A/.X = the tick count to wake at (at most 32767 ahead; a time that's passed: at once).  Its wake
 ; time goes in the kernel task's table, and the scheduler makes it ready once the time has come

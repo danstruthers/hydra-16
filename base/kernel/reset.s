@@ -90,6 +90,7 @@ BOOT:
             sta         K_PARENT,X
             sta         K_TASK_BANK,X
             sta         K_SEM_MAKER,X                       ; (No semaphores: SEM_MAX = TASKS)
+            sta         K_SEM_GIVEN,X
             stz         K_SEM_WAITLO,X
             stz         K_SEM_WAITHI,X
             stz         K_IRQ_STRAY,X
