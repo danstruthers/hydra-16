@@ -5,7 +5,7 @@
 //   1. the base            ../base/build.js: the jump table, the error codes, hydra.inc (../base/obj), and the kernel,
 //                          ../base/bin/bios.bin, copied to bin/bios.bin (the same BIOS ROM, byte for byte)
 //   2. tools/apigen.js     the languages' bindings to the calls, the reference, the libraries' (spec/numbers.def,
-//                          asm.def, idml.def)
+//                          asm.def, idml.def, sha.def)
 //   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
 //                          the test RAM programs, tests/ram/NAME/*.s -> obj/tests/NAME.hyx (sdk/asm/hyx2.cfg); the
 //                          ROM disk's programs (its bin), programs/NAME/*.s -> obj/programs/NAME.hyx; the SDK's
@@ -24,7 +24,7 @@
 //                          game's main RAM free, its overlays' and swapped parts'): the build failed if one of
 //                          Dingus Quest Zero's tasks has under HEADROOM bytes of main RAM free
 //   6. the SDK             bin/sdk/asm: the assembly SDK whole, to take away (sdk/asm, the generated hydra.inc and
-//                          numbers.inc, asmlib.inc, idmllib.inc, the samples' sources); the C library, obj/sdk/c/hydra.lib (cc65's none.lib
+//                          numbers.inc, asmlib.inc, idmllib.inc, shalib.inc, the samples' sources); the C library, obj/sdk/c/hydra.lib (cc65's none.lib
 //                          with sdk/c/lib's modules), and bin/sdk/c: the C SDK whole (sdk/c, the generated
 //                          hydracalls.h, numdefs.h and asmdefs.h, the library, the samples' sources)
 // A program's folder (programs/, tests/ram/, a sample's) with a .c in it is a C program: its .c and .s files compiled
@@ -526,6 +526,11 @@ function build(opt = {}) {
     const { dir, objdir } = dirOf(n);
     modules[n] = base.relinkModule(dir, objdir, at('obj', 'modules'), page, modules[n].length);
   }
+  // The default namespace, whole: nslib.s reads no more of the file than its buffer's bytes, and nothing would say so
+  // (December 2026: two branches' lines, each within it, put together weren't, and /grid was gone)
+  const nsMax = +/^NS_BUF_MAX\s*=\s*(\d+)/m.exec(fs.readFileSync(at('sdk', 'asm', 'nslib.s'), 'latin1'))[1];
+  const nsSize = fs.statSync(at('romfs', 'lib', 'namespace')).size;
+  if (nsSize > nsMax) throw new Error('romfs/lib/namespace: ' + nsSize + ' bytes, and nslib.s reads ' + nsMax + ' (NS_BUF_MAX)');
   const { image, entries, disk, banks, chips } = romimg.build({ modules: manifest.modules.map(n => ({ file: n, data: modules[n] })), init: manifest.init,
     hwtest: hwt, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
   for (const f of fs.readdirSync(at('bin')).filter(f => /^prom\d*\.bin$/.test(f))) fs.rmSync(at('bin', f));   // (The last build's)

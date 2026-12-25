@@ -23,6 +23,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const hydrafs = require('../sim/tools/hydrafs.js');
 const { createXmodemPeer } = require('../sim/lib/xmpeer.js');
 const numtest = require('./numtest.js');
@@ -301,6 +302,7 @@ const TOOL_LINES = [
     "bind '#d' /dev/sd",
     "bind '#S' /dev/spi",
     "bind '#m' /dev/mod",
+    "bind '#q' /dev/ask",
     "bind '#s' /dev/seg",
     "bind '#e' /env",
     "bind '#p' /proc",
@@ -324,7 +326,7 @@ const TOOL_LINES = [
     "  8+1B program  init",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
-    " 37    boot     kdev",
+    " 34    boot     kdev",
     "  4+0D boot     snd",
     "",
   ].join('\n'), true],
@@ -2325,6 +2327,8 @@ function hyLong(counter, end) {
   return [...lines, ...end(lines.length + 1), ''].join('\n');
 }
 const hySaid = counter => '(print "' + counter + '" ' + counter + ' "lines," ' + counter + '-out "out of order")';
+// hylang's seal of a text with a key (strings of characters 0-255), as danlang's: HMAC-SHA256's of them as UTF-8, in hex
+const sealOf = (text, key) => crypto.createHmac('sha256', Buffer.from(key, 'utf8')).update(text, 'utf8').digest('hex').toUpperCase();
 const HYATOMS_G = [
   ['(def {h} (hash-create {{:a :b :__read-only} {:c {:d}}}))', 'NIL'],
   ['(def {e} (error "an error" :e))', 'NIL'],
@@ -2336,6 +2340,23 @@ const HYATOMS_G = [
   ['(try (read-file "/rom/none") &code)', ':noent'],
   ['(eq (fst (read ":x3")) :x3)', 'T'],
   ['(error-code e)', ':e'],
+];
+// Pages of hytalk.hl's (hytalk), as talk.hl writes them: danlang's idml-read had the documents they were made of from each (24 December
+// 2026), so one written otherwise is to be read by it again
+const HYTALK_PAGES = [
+  '~form{\n~input(type: "hidden", name: "talk-rest", value: "...")\n~input(type: "text", name: "said"){Say something}\n~input(type: "button", action: "submit"){Say it}\n}\n',
+  '~h1{2+2}\n~form{\n~input(type: "hidden", name: "talk-rest", value: "...")\n~input(name: "a"){}\n}\n',
+  '~h1{a ~~ ~{b~} \\}\nloose\n~form(id: "f"){\ntext ~}\n~input(type: "text", name: "n", value: "\\"a\\\\b, c)"){N}\n}\n~quote{\n~p{q ~link(surf: "/x?a=1"){x}.}\n}\n~metadata{\n~code{(fun {f} {"}"}) ; {\n}\n}\n',
+];
+const HYSEAL_G = [
+  ['(def {k} "0123456789abcdef")', 'NIL'],
+  ['(seal "abc" k)', JSON.stringify(sealOf('abc', '0123456789abcdef') + 'abc')],
+  ['(unseal (seal (str-repeat "some text " 3) k) k)', '"some text some text some text "'],
+  ['(def {s} (seal (str-repeat "abcd" 300) (str-repeat k 5)))', 'NIL'],
+  ['(list (len s) (len (unseal s (str-repeat k 5))) (substring s 0 8))', '{1264 1200 "' + sealOf('abcd'.repeat(300), '0123456789abcdef'.repeat(5)).slice(0, 8) + '"}'],
+  ['(try (unseal s k) &code)', ':perm'],
+  ['(try (seal "abc" "short") &err)', '"\'seal\': its key is too short (new-key makes one)"'],
+  ['(map len (list (new-key) (new-key)))', '{64 64}'],
 ];
 const HYRUNS_G = [
   ['(def {s} (new-scope {+ list cons len each hash-put def fn pause}))', 'NIL'],
@@ -2676,6 +2697,41 @@ const P9_WAIT_STEPS = () => [
   { what: 'a read of /dev/wnew (waiting for Ctrl-] c)', send: { type: 'Tread', fid: 1, offset: 0, count: 20 }, sent: s => s.type([0x1D, 0x63], 6 * P9_SEC),
     check: p9Want('Rread', r => /^\d+\n$/.test(P9_TEXT(r.data)) ? '' : JSON.stringify(P9_TEXT(r.data))) },
   p9Clunk(1),
+];
+// The hytalk9p test's: a conversation (hyanswer.hl's arc.idml) from the PC: its first page read, an answer written and the next
+// page read by the same fid; hylang killed, its file gone, and another begun; that page answered then, by the new one
+const TALK_FILE = ['dev', 'ask', 'arc.idml'];
+const talkRest = page => (/name: "talk-rest", value: "((?:[^"\\]|\\.)*)"/.exec(page) || ['', ''])[1];   // (As it's in the page, so as hylang reads it, too)
+const talkAnswer = (said, page) => '(hash {:said ' + JSON.stringify(said) + '} {:talk-rest "' + talkRest(page) + '"})';
+const talkOpen = fid => [p9Walk(0, fid, TALK_FILE), { send: { type: 'Topen', fid, mode: N9.ORDWR }, check: p9Want('Ropen') }];
+const talkWrite = (fid, text) => [   // (text a function of the state, in pieces)
+  { run: s => { s.q = Buffer.from(text(s), 'latin1'); s.off = 0; } },
+  { what: 'a question written', send: s => ({ type: 'Twrite', fid, offset: s.off, data: s.q.subarray(s.off, s.off + 200) }), again: (r, s) => s.off < s.q.length,
+    check: p9Want('Rwrite', (r, s) => { s.off += r.count; return r.count ? '' : 'nothing taken'; }) },
+];
+const talkFile = there => ({ what: 'arc.idml ' + (there ? 'there again' : 'gone'), task: (s, done, client) => {   // (Looked for till it is)
+  const look = () => client.rpc({ type: 'Twalk', fid: 0, newfid: 9, names: TALK_FILE }, r => {
+    if (r.type !== 'Rwalk') done(N9.summary(r));
+    else if (r.qids.length < 3) there ? look() : done();
+    else client.rpc({ type: 'Tclunk', fid: 9 }, () => there ? done() : look());
+  });
+  look();
+} });
+const P9_TALK_STEPS = () => [
+  ...P9_HELLO,
+  ...talkOpen(1), ...p9ReadAll(1, 'one', 'the first page'),
+  { what: 'the first page', run: s => /Say something/.test(s.one) && talkRest(s.one) ? '' : JSON.stringify(P9_TEXT(s.one)) },
+  ...talkWrite(1, s => talkAnswer('over 9P', P9_TEXT(s.one))), ...p9ReadAll(1, 'two', 'the second page'),
+  { what: 'the second page', run: s => /click here/.test(s.two) && talkRest(s.two) ? '' : JSON.stringify(P9_TEXT(s.two)) },
+  p9Clunk(1),
+  { what: 'hylang killed', run: s => { s.type('kill $talk\r', 1000); } }, talkFile(false),
+  { what: 'and another', run: s => { s.type('hylang hyanswer.hl &\r', 1000); } }, talkFile(true),
+  ...talkOpen(2), ...talkWrite(2, s => talkAnswer('no matter', P9_TEXT(s.two))), ...p9ReadAll(2, 'three', 'the third page'),
+  { what: 'the third page', run: s => P9_TEXT(s.three) === '~p{you said: over 9P}\n' ? '' : JSON.stringify(P9_TEXT(s.three)) },
+  p9Clunk(2),
+  ...talkOpen(3), ...talkWrite(3, s => talkAnswer('x', P9_TEXT(s.two)).replace('over 9P', 'under 9P')), ...p9ReadAll(3, 'four', 'a changed one'),
+  { what: 'one that was changed', run: s => P9_TEXT(s.four) === "Error: 'unseal': it isn't as it was sealed\n" ? '' : JSON.stringify(P9_TEXT(s.four)) },
+  p9Clunk(3),
 ];
 // The 9p-two test's: files read through exportfs while a cp of /pc's runs (the /pc frames and 9P's on the line together)
 const P9_TWO_STEPS = () => [
@@ -3967,11 +4023,11 @@ function dq0PortalAt(m, sn, x, y) {
   return null;
 }
 
-function dq0OnWords(m, list, slow) {
+function dq0OnWords(m, list) {
   const a = m.acia, read = a.read, shown = a.shown, norm = s => s.replace(/\s+/g, ' ');
   // (Its keys as many cycles apart on a 2.0A board as on a 1.8D: the game's next step, which they're to come before, is
-  // that much sooner there; slow: the game's in slow mode, as fast as on a 1.8D)
-  const sooner = slow ? 0 : 20000 * (clockOf(m) - 1);
+  // that much sooner there.  In slow mode too: a line that comes 28 ms after the words loses to a step now and then)
+  const sooner = 20000 * (clockOf(m) - 1);
   let typed = '', g = 0, seen = {}, armed = null, story = '', esc = 0, escp = '', own = 0;
   a.read = (r, t) => {
     if (r === 0 && a.rdrf) {
@@ -5112,7 +5168,7 @@ module.exports = {
       name: 'standing', what: 'the tasks kept standing: at the login shell\'s prompt the kernel, the shell in init\'s task (init EXECs it) and the drivers, no init, no window starter, no input program, no gpio driver; the console waiting for its own events (its init\'s loop); a program left behind when its shell ends is nobody\'s; the login shell ended is started again by the kernel, in task 1, window 0\'s; a window made while the shell waits for a program (Ctrl-] c: the console\'s own loop makes it, the kernel starts init there); newns twice, the namespace the same, and a file in /ram still there after it',
       init: 'init', cycles: 520e6,
       machine: { input: 'āps\r' + 'āecho mine >/ram/kept\r' + 'āns | wc -l\r' + 'ānewns\r' + 'āns | wc -l\r' + 'ācat /ram/kept\r' + 'āsleep 200 &\r' + 'ābye\r' + 'āps\r' + 'āecho $window\r' + 'āsleep 8\rĀĀ\x1dc' + 'āecho $window\r' + 'āps\r' + 'āecho all done\r' },
-      expect: ['\nall done\n', '/> ns | wc -l\n     27\n/> newns\n/> ns | wc -l\n     27\n/> cat /ram/kept\nmine\n', '/> bye\nHyForth (Forth 2012), bye to end\n/> ps\n', '/> echo $window\n0\n', '/> echo $window\n1\n'],
+      expect: ['\nall done\n', '/> ns | wc -l\n     28\n/> newns\n/> ns | wc -l\n     28\n/> cat /ram/kept\nmine\n', '/> bye\nHyForth (Forth 2012), bye to end\n/> ps\n', '/> echo $window\n0\n', '/> echo $window\n1\n'],
       check(m, out) {
         const f = [], text = out.replace(/\r/g, ''), lists = text.split('task  state   parent     cpu group  name\n').slice(1).map(t => t.split('\n/> ')[0].split('\n').map(l => l.trim().split(/\s+/)));
         const names = l => l.map(r => r[0] + ':' + r[5] + ':' + r[2]).join(' ');
@@ -5202,7 +5258,7 @@ module.exports = {
     },
     {
       name: 'rom', what: 'the ROM disk: /rom (#f, spec x) walked on the Hydra, every file read back against its source (romfs/romfs.txt)',
-      init: 't_rom', cycles: 360e6,                         // (the walk takes some 300M)
+      init: 't_rom', cycles: 400e6,                         // (the walk takes some 300M, and grows with the disk)
       check(m, out) {
         const romfs = require('../tools/romfs.js'), { crc16 } = require('../tools/romimg.js');
         const files = romfs.manifest(path.join(__dirname, '..', 'romfs', 'romfs.txt')), seen = new Map(), f = [];
@@ -12804,7 +12860,7 @@ module.exports = {
           { g: 6, line: 'take all', n: 1, words: 'Taken.', text: 'turn around\r' },
           { g: 7, line: 'take all', n: 1, words: 'Taken.', text: 'stop\r' },
           { g: 8, line: 'take the tinderbox from the backpack and take the flask from the backpack', n: 1, words: 'You get out the tinderbox', text: 'flee\r' },
-          { g: 9, line: 'light the torch', n: 1, words: 'You strike a spark', text: 'turn left\r' }], true);
+          { g: 9, line: 'light the torch', n: 1, words: 'You strike a spark', text: 'turn left\r' }]);
       },
       expect: ['% echo $status'],
       check(m, out) {
@@ -17467,6 +17523,40 @@ module.exports = {
       },
     },
     {
+      // (Its hashes, in t_sha.s's order: the examples', whose answers are the standards', then each length's three)
+      name: 'sha', what: 'the sha library (modules/sha): SHA-256 and HMAC-SHA256, the standards\' examples (FIPS 180-4, RFC 4231), and every length from 0 to 200, to 131 with a key as long, and as characters (UTF-8), against Node\'s; its caller\'s bank kept; the time 4K takes',
+      init: 't_sha', cycles: 300e6,
+      budgets: [{ what: 'SHA-256, a block of 64 bytes', from: '<sha', to: 'sha>', per: 65, max: 74000 }],
+      check(m, out) {
+        const f = [], got = (out.match(/^h [0-9A-F]{64}\r?$/gm) || []).map(l => l.slice(2, 66).toLowerCase()), aa = Buffer.alloc(131, 0xAA);
+        const hash = (key, msg) => (key ? crypto.createHmac('sha256', key) : crypto.createHash('sha256')).update(msg).digest('hex');
+        const data = Buffer.from(Array.from({ length: 256 }, (x, i) => 73 * i + 41 & 255)), text = b => Buffer.from(b.toString('latin1'), 'utf8');
+        const want = [
+          ['"abc"', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'],
+          ['nothing', 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'],
+          ['56 letters', '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1'],
+          ['112 letters', 'cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1'],
+          ['RFC 4231\'s 1', 'b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7'],
+          ['its 2', '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'],
+          ['its 3', '773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe'],
+          ['its 4', '82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b'],
+          ['its 6', '60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54'],
+          ['its 7', '9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2'],
+        ];
+        for (let n = 0; n <= 200; n++) {
+          const msg = data.subarray(0, n), key = data.subarray(256 - n);
+          want.push([n + ' bytes', hash(null, msg)]);
+          if (n <= 131) want.push([n + ' bytes with a key', hash(key, msg)], [n + ' characters with a key', hash(text(key), text(msg))]);
+        }
+        this.notes = [got.length + ' hashes'];
+        if (got.length !== want.length) f.push(got.length + ' hashes said, not ' + want.length);
+        const bad = want.filter((w, i) => got[i] !== w[1]);
+        for (const [what] of bad.slice(0, 5)) f.push('wrong: ' + what);
+        if (bad.length > 5) f.push('and ' + (bad.length - 5) + ' more');
+        return f;
+      },
+    },
+    {
       name: 'step', what: 'the debugger\'s steps (TASKSTEP, /proc/N/ctl): a program started stopped (SPAWN_STOPPED), each kind of instruction a step at a time (out of line, or on its frame), a JSR stepped over, a breakpoint, a program\'s own BRK; refused steps',
       init: 't_step', modules: ['t_child'], cycles: 60e6,
       get machine() { return { sd: stepCard() }; },
@@ -17670,7 +17760,7 @@ module.exports = {
           '\u0101(on-note (fn {n} {do (print n) T}))\r' + '\u0101(fun {hy-loop n} {if (zero? n) :done (hy-loop (- n 1))})\r' +
           '\u0101(hy-loop 30000)\r\u0100\x03' + '\u0101exit\r' };
       },
-      expect: ['127 checks, 0 failed\nstatus\n%', HYHYDRA_G.map(l => 'hylang> ' + l[0] + '\n' + (l[2] || '') + '=> ' + l[1] + '\n').join('') + 'hylang> exit\n=> exit\n%',
+      expect: ['136 checks, 0 failed\nstatus\n%', HYHYDRA_G.map(l => 'hylang> ' + l[0] + '\n' + (l[2] || '') + '=> ' + l[1] + '\n').join('') + 'hylang> exit\n=> exit\n%',
         'hylang> (key)\n=> \\q\nhylang> (key)\n=> :up\nhylang> (list (key?) (key))\n=> {NIL \\z}\n',
         'hylang> (hy-loop 30000)\n:interrupt\n=> :done\nhylang> exit\n=> exit\n\n%'],          // (rc had the Ctrl-C too: a new line)
     },
@@ -17756,6 +17846,89 @@ module.exports = {
       init: 't_rc', cycles: 1500e6,
       machine: { input: '\u0101hylang -g\r' + HYRUNS_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
       expect: [...HYRUNS_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hyseal', what: 'text sealed with a key in hylang (docs/design/plans/SEAL.md): hyseal.hl as a script: danlang\'s checks, the published HMAC-SHA256 examples, what danlang sealed, a sealed text changed or cut at each of its places, keys too short, the longest string, a time limit in the midst of a seal, new-key\'s keys; then seals of 17 lengths, 0 to 4,032, against Node\'s; run twice, another key each time',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hyseal.hl; hylang hyseal.hl; echo status $status\r' }; },
+      expect: ['\nstatus\n%'],
+      check(m, out) {
+        const f = [], done = out.split('39 checks, 0 failed\n').length - 1, keys = [...out.matchAll(/^key ([0-9A-F]{64})$/gm)].map(k => k[1]), seals = [...out.matchAll(/^seal (\d+) (\d+) (.*)$/gm)];
+        const bytes = n => String.fromCharCode(...Array.from({ length: n }, (x, i) => 73 * i + 41 & 255));
+        if (done !== 2) f.push(done + ' of the two runs had 39 checks, none failed');
+        if (keys.length !== 2 || keys[0] === keys[1]) f.push('the two runs\' keys: ' + keys);
+        if (seals.length !== 34) f.push(seals.length + ' seals said, not 34');
+        for (const [, n, k, seal] of seals) if (seal !== sealOf(bytes(+n), bytes(+k))) f.push('a wrong seal: ' + n + ' characters, a key of ' + k);
+        return f;
+      },
+    },
+    {
+      name: 'hysealg', what: 'seal, unseal and new-key with a collection before every allocation (hylang -g)',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: '\u0101hylang -g\r' + HYSEAL_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
+      expect: [...HYSEAL_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      // (A program starts on a tick, whenever its line was typed: the clocks alone gave the same key again, 24 December 2026)
+      name: 'hynewkey', what: 'new-key\'s keys not to be guessed from the time they\'re made: they\'re of what\'s in RAM nobody has used since the power came on; the same machine again makes the same key, and with one bit of that RAM otherwise, another',
+      init: 't_rc', cycles: 60e6,
+      machine: { seed: 1, input: '\u0101echo \'(print (new-key))(exit 0)\' >/ram/k.hl; hylang /ram/k.hl; echo status $status\r' },
+      expect: ['\nstatus\n%'],
+      check(m, out) {
+        const { boot } = require('../sim/run.js'), { image } = require('../sim/test.js'), acia = require('../../base/tools/images.js').built(path.join(__dirname, '..')).acia;
+        const key = s => (/^[0-9A-F]{64}$/m.exec(s.replace(/\r/g, '')) || ['none'])[0], first = key(out), f = [];
+        let task = 0, bank = 0;                               // (The bank it hashed: a RAM module's first, of a task's that uses nothing so high)
+        for (let b = 0xE0; b && !task; b -= 16) for (let t = 1; t < 16; t++) if (m.taskBankMem(t, b)) { task = t; bank = b; }
+        const again = change => {
+          const n = boot(Object.assign({ root: path.join(__dirname, '..'), acia, prom: image(this), log: () => {}, marks: [], trace: 0 }, this.machine));
+          while (n.cpu.cyc < m.cpu.cyc) {                     // (In steps of one size: where a run stops moves things a little)
+            n.run(n.cpu.cyc + 2000);
+            if (change && n.taskBankMem(task, bank)) { n.taskBankMem(task, bank)[1000] ^= 1; change = false; }   // (Its first bytes read, not yet those)
+          }
+          return key(n.out);
+        };
+        if (first === 'none') f.push('no key');
+        if (!task) return [...f, 'no bank of unused RAM looked at'];
+        const one = again(false), same = again(false), another = again(true);
+        if (same !== one || one === 'none') f.push('the same machine again: another key, ' + same + ', not ' + one);
+        if (another === one || another === 'none') f.push('a bit of bank ' + bank.toString(16) + ' of task ' + task + ' otherwise: ' + another);
+        return f;
+      },
+    },
+    {
+      name: 'hytalk', what: 'conversations of many pages in hylang (docs/design/plans/SEAL.md; /lib/hylang/talk.hl): hytalk.hl as a script: danlang\'s checks that need no network, damaged answers, pages written with every character that needs care, a conversation too deep to send; its pages as danlang\'s idml-read has them, and the time of an answer',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hytalk.hl; echo status $status\r' }; },
+      expect: ['\n36 checks, 0 failed\nstatus\n%'],
+      check(m, out) {
+        const f = [], pages = [...out.matchAll(/^page (".*")$/gm)].map(p => JSON.parse(p[1])), took = [...out.matchAll(/^answer (\d+) ms$/gm)].map(a => +a[1] * clockOf(m));
+        HYTALK_PAGES.forEach((p, i) => { if (pages[i] !== p) f.push('page ' + i + ': ' + JSON.stringify(pages[i]) + ', not ' + JSON.stringify(p)); });
+        // (At 3.58 MHz, 24 December 2026: 565 for the first page, then 1,045, 960 and 930; a second more for one the heap's collected in)
+        const then = took.slice(1);
+        if (then.length !== 3) f.push(then.length + ' answers timed, not 3');
+        if (Math.min(...then) > 1100 || Math.max(...took) > 2300) f.push('the pages took ' + took.join(', ') + ' ms');
+        return f;
+      },
+    },
+    {
+      name: 'ask', what: '/dev/ask, files whose questions a program answers (docs/design/plans/SEAL.md; #q, in kdev): hyask.hl as a script: names, questions and answers in every order, readers who go, long ones, eight at once, the program ended; then talk.hl\'s answer (hyanswer.hl) with readers of their own: one, two at once, an error, Ctrl-C on one that waits, the program killed as one waits',
+      init: 't_rc', cycles: 900e6,
+      get machine() {
+        return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hyask.hl; echo status $status\r' + '\u0101hylang hyanswer.hl &\r' + '\u0101talk=$apid; sleep 12; ls /dev/ask; cat /dev/ask/hi\r' +
+          '\u0101cat /dev/ask/hi & cat /dev/ask/hi; wait $apid; cat /dev/ask/bad\r' + '\u0101cat /dev/ask/slow\r\u0100\x03' + '\u0101cat /dev/ask/hi\r' +
+          '\u0101cat /dev/ask/slow &\r' + '\u0101sleep 1; kill $talk; wait $apid; ls /dev/ask; echo ended\r' };
+      },
+      expect: ['\n69 checks, 0 failed\nstatus\n%', 'answering\nnew\narc.idml\nbad\nslow\nhi\nhi 1: <>\n%', ': <>\nError: no good\n%', 'cat /dev/ask/hi\nhi 4: <>\n%', '\nnew\nended\n'],
+    },
+    {
+      name: 'hytalk9p', jsOnly: P9_JS_ONLY, what: 'a conversation with a page\'s reader on the PC, through exportfs and /dev/ask (docs/design/plans/SEAL.md): its first page, an answer and the next, by hyanswer.hl; that hylang killed, its file gone, another begun, and the conversation gone on with; one that was changed, refused',
+      init: 't_rc', cycles: 900e6,
+      get machine() {
+        this.p9 = p9Host(P9_TALK_STEPS(), { start: t => /answering\n/.test(t.replace(/\r/g, '')) });
+        return { sd: hylangCard(this.name), pcHost: this.p9.make(), input: '\u0101cd /sd/0; exportfs &\r\u0101hylang hyanswer.hl &\r\u0101talk=$apid\r' };
+      },
+      expect: ['\n9p-done\n'],
+      check() { return this.p9.faults(); },
     },
     {
       name: 'hyatoms', what: 'atoms nobody uses are forgotten by hylang\'s collector (docs/design/plans/FREEZE.md): hyatoms.hl as a script: 20,000 read, thawed and given to a closed scope\'s functions, more than the heap holds; those held by a hash, its tags, a list, compiled code, an error, a closed scope, a stopped run and hylang itself as they were',
@@ -18409,12 +18582,12 @@ module.exports = {
           // (The serial port's terminal's own reports first; then the screen's, its text read back here)
           input: P.repeat(12) + '\r' + 'ā' + T + '18 t\r' + W + '\x1b[<0;5;3M\x1b[<0;5;3m' + W +
             '\u0102' + T + '20 t\r' + W + M + P + M + P + M + P + W + '\u0103' + "cat '#k/text'\r" + W + '\u0102' + CRB + 's' + W + W + W + W + '\u0103' + "cat '#k/wctl'\r" + W +
-            '\u0102' + M + P + M + P + '\u0103' + W + "cat '#k/wctl'\r" + W + '\u0102' + M + P + W + ('\u0254' + P).repeat(20) + W + '\r' + W + '\u0103' + "cat '#k/snarf'\r" + W + W };
+            '\u0102' + M + P + M + P + '\u0103' + W + "cat '#k/wctl'\r" + W + '\u0102' + M + P + W + ('\u0254' + P).repeat(20) + W + '\r' + W + '\u0103' + "cat '#k/snarf'\r" + W + W + 'echo copied\r' + W };
       },
       // (The pointer from the screen's middle up 160: its row 10, the window's 9 below the bar and header; its column 41)
       expect: ['18 t\n\x1b[?1000;1006h', '27 91 60 48 59 53 59 51 77 27 91 60 48 59 53 59 51 109 \x1b[?1000l',
         '/> 20 t\n27 91 60 48 59 52 49 59 57 77 27 91 60 48 59 52 49 59 57 109',
-        "cat '#k/wctl'\n0 0 80 29\n1 0 80 28 *\n", "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", "cat '#k/snarf'\nF 04 01 FF", ' storage\n/> '],   // (The last: the line whole, and the prompt after it)
+        "cat '#k/wctl'\n0 0 80 29\n1 0 80 28 *\n", "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", "cat '#k/snarf'\nF 04 01 FF", '/> echo copied\ncopied\n'],   // (The last: that line's all there)
       check(m) {
         const out = m.out.replace(/\r/g, ''), line = (out.match(/^F 04 01 FF [0-9A-F]{6} storage$/m) || [])[0];
         return line && out.includes(line + '\n/> ') ? [] : ['cat /dev/snarf: not the task table\'s storage line' + (line ? ' (' + line + ')' : '')];

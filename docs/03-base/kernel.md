@@ -307,7 +307,9 @@ Tasks are kept apart, but the kernel has to reach across.  It does so in four wa
 
 * **SCALL** runs a task's **serve entry in that task**: its zero page, stack and banks.  It's how a request reaches a
   server: the client is `CALL` meanwhile, and the server `READY`, so the call can be preempted like any code.  A task
-  serves one call at a time; a second caller is `BLOCKED` until it's free.
+  serves one call at a time; a second caller is `BLOCKED` until it's free.  **Callers take turns**: while one is
+  `BLOCKED`, the caller being served gives up the CPU as its call ends, so a program that asks a server again and again
+  keeps nobody waiting for longer than the call in hand, and one or two more if others wait too.
 * **KCALL** is an SCALL into the kernel task, to a kernel routine.  Since the kernel task is never preempted, KCALLs run
   one at a time, to their ends, and the kernel's tables need no locks.
 * **kcopy** copies bytes between this task's memory and another's, each side as its own task sees it (its RAM, its bank
@@ -383,9 +385,12 @@ The kernel keeps **16 semaphores**, every task's by number.  Each is a count and
 | `SEM_NEW` | Make one: `.A` its count; `.X` 0, or `SEM_MUTEX` for a mutex (a count of 1, given back only by the task that took it) |
 | `SEM_ACQUIRE` | Take one of its count, waiting (using no CPU) until there's one.  A note ends the wait (`E_INTR`) |
 | `SEM_TRY` | The same without the wait: `E_AGAIN` if there's none |
-| `SEM_RELEASE` | Give one back; the waiters wake, and the first to run takes it |
+| `SEM_RELEASE` | Give one back: to the next task waiting for it, which has it from then on; or with none waiting, to the count |
 | `SEM_WAIT` | `SEM_ACQUIRE` with a time limit (`.X` ticks): `E_AGAIN` if the time comes first; a release ends the wait at once |
 | `SEM_FREE` | Free it; its waiters wake with `E_INVAL` |
+
+**The tasks that wait take turns**, in the order of their numbers, going on after the last to have it.  So a task that gives
+one back and asks for it again at once waits behind them, whatever it does, and in the foreground too.
 
 A task's end frees the semaphores it made and gives back the mutexes it holds.  A mutex's holder that asks again gets
 `E_BUSY`, not a wait for ever.

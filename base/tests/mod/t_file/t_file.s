@@ -203,6 +203,8 @@ main:
             lda         buf + 4 * SR_SIZE + SR_QTYPE
             EXPECT_A    QT_DIR, "the fifth: sub, a directory"
             READ_       fd2, 512
+            EXPECT_A    SR_SIZE, "READ again: the ninth record"
+            READ_       fd2, 512
             EXPECT_A    0, "READ again: no more"
             lda         fd2
             jsr         CLOSE

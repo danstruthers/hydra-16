@@ -362,6 +362,9 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "ps", 0, 0, B5, bi_ps
             BI          "freeze", 1, 1, B8, bi_freeze           ; (Values as text, and back: freeze.inc)
             BI          "thaw", 1, 2, B8, bi_thaw
+            BI          "seal", 2, 2, B8, bi_seal               ; (Text sealed with a key: seal.inc)
+            BI          "unseal", 2, 2, B8, bi_unseal
+            BI          "new-key", 0, 0, B8, bi_newkey
 
 BI_COUNT        = BI_N
 .repeat 256, I                                              ; (The first table's unused entries: none)

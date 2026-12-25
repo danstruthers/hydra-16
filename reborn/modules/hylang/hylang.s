@@ -20,6 +20,7 @@
 .include "macros.inc"
 .include "hylang.inc"
 .include "numbers.inc"
+.include "shalib.inc"
 
             HYX2_PROGRAM "hylang", main, 8
 
@@ -52,6 +53,7 @@ HL_DATA4        = 1             ; (The RAM code in DATA4: hylang.cfg)
 .include "buffers.inc"
 .include "scopes.inc"
 .include "freeze.inc"
+.include "seal.inc"
 .include "runs.inc"
 .include "vm.inc"
 .include "vmx.inc"

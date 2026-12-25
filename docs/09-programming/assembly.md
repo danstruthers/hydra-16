@@ -37,6 +37,7 @@ copies both, with the samples, to `reborn/bin/sdk/asm`, to take anywhere.
 | `nslib.s` | A task's default namespace from the namespace file (Plan 9's `newns`) |
 | `numbers.inc`, `numlib.s` | The number libraries' calls ([libraries](libraries.md#the-number-libraries)) |
 | `asmlib.inc` | The asm library's calls: the disassembler and the assembler ([libraries](libraries.md#the-asm-library)) |
+| `shalib.inc` | The sha library's calls: SHA-256, and HMAC-SHA256 with a key ([libraries](libraries.md#the-sha-library)) |
 | `samples/` | `hi`, `upper`, `tick`, `counter`, `nsum` |
 
 ---

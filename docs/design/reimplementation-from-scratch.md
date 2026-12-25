@@ -665,6 +665,7 @@ The default namespace file is in [Appendix E](#appendix-e-the-default-namespace)
 | `#t` time | `/dev/time`, `/dev/ticks` | The clock as text (set by writing), the DS1747 |
 | `#n` null and zero | `/dev/null`, `/dev/zero` | |
 | `#m` modules | `/dev/mod` (bound also as `#m/bin` into `/bin`) | §11.2 |
+| `#q` questions | `/dev/ask/NAME` | Files whose questions a program answers ([SEAL.md](plans/SEAL.md), December 2026) |
 | `#s` segments | `/dev/seg/NAME` | Named shared segments (§10.5) |
 | `#g` GPIO | `/dev/gpio/0-7`, `port`, `ctl`, `ca1` | As today; CA1's interrupt is the kernel's (the VIA is) |
 | `#r` raw RAM | `/dev/ram` | Task 0's debugging view, as today, readable only by `init` and the kernel |

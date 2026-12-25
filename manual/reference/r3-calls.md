@@ -2897,7 +2897,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Give one back to a semaphore's count, and wake the tasks waiting for it: the first to run takes it.
+Give one back to a semaphore: to the next task waiting for it, or with none waiting, to its count. The tasks that wait take turns, so one that gives a semaphore back and asks for it again at once waits behind them.
 
 #### Errors
 

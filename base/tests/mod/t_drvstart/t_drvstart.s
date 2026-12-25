@@ -154,6 +154,33 @@ main:
             LDR         r0, s_nargs
             jsr         rdargs
             EXPECT_A    'n', "and it serves"
+            LDR         r0, s_nnaps
+            jsr         rdargs
+            cmp         #1
+            lda         #0
+            rol
+            EXPECT_A    1, "its short naps going on"
+            jsr         TICKS                               ; Their beginnings, with calls to it all the while: a
+            sta         t0                                  ;   call that gets in as one begins has its zero page, and
+            stx         t0 + 1                              ;   must leave it its length
+@naps:
+            lda         #$FF
+            sta         buf + 1
+            LDR         r0, s_nnaps
+            jsr         rdargs
+            beq         @napped
+            jsr         TICKS
+            sec
+            sbc         t0
+            txa
+            sbc         t0 + 1
+            cmp         #8                                  ; (2048 ticks at most)
+            bcc         @naps
+@napped:
+            lda         buf
+            EXPECT_A    0, "called all the while: its naps all over"
+            lda         buf + 1
+            EXPECT_A    0, "and none shorter or longer than it should be"
 
 ; ---- An init that never ends: given up waiting for, 2 seconds on or so
             jsr         TICKS
@@ -239,6 +266,7 @@ s_kargs:    .byte       "#p/14/args", 0
 s_largs:    .byte       "#L/args", 0
 s_margs:    .byte       "#M/args", 0
 s_nargs:    .byte       "#N/args", 0
+s_nnaps:    .byte       "#N/naps", 0
 a_ok:       .byte       "o", 0, "M", 0, "xy", 0, 0
 a_fail:     .byte       "f", 0, "N", 0, 0
 a_zero:     .byte       "z", 0, 0

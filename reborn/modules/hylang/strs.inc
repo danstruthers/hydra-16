@@ -276,6 +276,60 @@ s_at:
             lda         (nd)
             rts
 
+.segment "CODE8"
+; On from slot 0's byte s_i, which slot 1's string isn't at, to the next that's that string's first (s_i there), or the end;
+; s_runout: with each passed out.  (Of a long string few places are: a look at each alone, 40 cycles, not s_match's 700)
+s_runout:
+            sec
+            bra         :+
+s_run:
+            clc
+:
+            php
+            lda         s_bank + 1                          ; (Slot 1's first byte)
+            sta         $00
+            MOVW        nd, s_ptr + 2
+            lda         (nd)
+            sta         s_c2
+            lda         s_bank
+            sta         $00
+            clc
+            lda         s_ptr
+            adc         s_i
+            sta         nd
+            lda         s_ptr + 1
+            adc         s_i + 1
+            sta         nd + 1
+@byte:
+            plp
+            php
+            bcc         :+
+            lda         (nd)
+            jsr         out_byte
+:
+            inc         nd
+            bne         :+
+            inc         nd + 1
+:
+            inc         s_i
+            bne         :+
+            inc         s_i + 1
+:
+            lda         s_i
+            cmp         s_len
+            bne         :+
+            lda         s_i + 1
+            cmp         s_len + 1
+            beq         @end
+:
+            lda         (nd)
+            cmp         s_c2
+            bne         @byte
+@end:
+            plp
+            rts
+.segment "CODE4"
+
 ; Is slot 1's string at slot 0's byte s_i?  OUT: C = 1 if it is
 s_match:
             clc                                             ; (Room for it: s_i + its length, to slot 0's)
@@ -612,12 +666,7 @@ bi_str_replace:
             bcs         @made
             jsr         s_match
             bcs         @new
-            ldx         #0
-            jsr         s_byte
-            jsr         out_byte
-            inc         s_i
-            bne         @at
-            inc         s_i + 1
+            FARN        8, s_runout                         ; (What's before the next place it can be, out)
             bra         @at
 @new:
             lda         s_i                                 ; (new out, then s_i past old)
@@ -1128,6 +1177,12 @@ bi_str_split:
             bcs         @last
             jsr         s_sep                               ; (A separator here: s_m its length)
             bcs         @piece
+            lda         s_mode                              ; (One string: on to the next place it can be)
+            cmp         #S_ONE
+            bne         :+
+            FARN        8, s_run
+            bra         @at
+:
             inc         s_i
             bne         @at
             inc         s_i + 1

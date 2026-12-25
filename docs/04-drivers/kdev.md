@@ -4,7 +4,8 @@
 kernel's messages, the clock, the paged ROM's modules, the tasks (`/proc`), pipes, the environment, shared segments'
 names, and raw RAM.  It's a boot driver like any other (task E), not the kernel: the
 kernel keeps the tables, and kdev turns them into files.  HydraOS's kdev (`reborn/modules/kdev`: the base's source,
-with its own added) also serves [GPIO and I2C](gpio.md) and reads [the Vera X's keyboard and
+with its own added) also serves [GPIO and I2C](gpio.md) and [the files whose questions programs
+answer](#files-whose-questions-a-program-answers), and reads [the Vera X's keyboard and
 mouse](video.md#the-keyboard-and-the-mouse), so that those take no tasks of their own.  [Files, servers and
 namespaces](../03-base/files.md#the-kernels-own-devices) lists its devices; this page is how to use them.
 
@@ -18,6 +19,7 @@ namespaces](../03-base/files.md#the-kernels-own-devices) lists its devices; this
 6. [Pipes](#pipes)
 7. [The environment](#the-environment)
 8. [Shared segments by name](#shared-segments-by-name)
+9. [Files whose questions a program answers](#files-whose-questions-a-program-answers)
 9. [Raw RAM](#raw-ram)
 
 ---
@@ -202,6 +204,41 @@ its own, so a variable set there ends with the line: start `rc` for a session th
 * `echo free scores >/dev/seg/ctl` lets the name go.
 
 `free` shows the shared RAM: what the segments have, what's free.
+
+---
+
+## Files whose questions a program answers
+
+`#q`, bound at `/dev/ask` (HydraOS's: `reborn/modules/kdev/ask.inc`).  Only a driver can serve files, but any program can
+answer the questions written to a file here.
+
+**The reader's side** is a file like any other, `/dev/ask/NAME`:
+
+1. Open it to read and write, and write the question, in as many pieces as you like.
+2. Go back to the start (`SEEK`), and read the answer to its end.  The first read asks the question, and waits for the answer.
+3. Write again for another question, or close it.
+
+Reading without writing asks the empty question, so `cat /dev/ask/NAME` works.
+
+**The program's side** is `/dev/ask/new`:
+
+1. Open it to read and write, and write the file's name: 1 to 15 characters.  The file is there till this is closed, or the
+   program ends.
+2. Read a question, to its end.  With none yet, the read waits; `FD_WAIT` and `READ_NOW` work as they do for a pipe.
+3. Write the answer.  The next read says that was all of it, and gives the next question.
+
+In hylang all that is `(answer name f)` ([hylang](../06-languages/hylang.md#conversations-with-a-pages-reader)).
+
+| | |
+| :-- | :-- |
+| A question or an answer | 8,192 bytes at most (then `E_TOOBIG`) |
+| Names at once | 8 (`E_NOMEM`); one that's there already is `E_EXIST` |
+| Readers at once | 8, each with a RAM bank of kdev's (`E_BUSY`) |
+| The program ends | Its file goes, and a reader waiting has `E_PIPE`.  An answer that was finished can still be read |
+| A reader goes | Its question with it; what the program writes for it is dropped |
+
+Readers are answered in the order they asked.  An answer is kept whole, so a slow reader holds up neither the program nor the
+other readers.
 
 ---
 

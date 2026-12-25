@@ -2,7 +2,7 @@
 ; kdev - the kernel's own devices (docs/design/reimplementation-from-scratch.md, §14.1), served by a driver of their own
 ; on srvlib (a boot driver), not by the kernel task: it keeps only tables.  One tree each:
 ;   #/      the root: an empty directory for each mount point of the default namespace (bin dev env lib mnt pc
-;           proc ram rom sd sram tmp, and in dev: gpio i2c mod sd seg spi vid), so ls / and ls /dev show them
+;           proc ram rom sd sram tmp, and in dev: ask gpio i2c mod sd seg spi vid), so ls / and ls /dev show them
 ;   #n      null (reads as nothing, takes every write), zero (reads as zeros, takes every write), kmesg (the
 ;           kernel's messages: what it printed on the bring-up console, the boot's too, its last KMESG_SIZE: KMESG;
 ;           a write adds to them: KLOG)
@@ -4227,7 +4227,8 @@ tree_root:
             SRV_ENTRY   s_sd,      0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_sram,    0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_tmp,     0,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_gpio,    2,   SK_DIR,  0,         SM_READ,            0     ; (In dev: its mount points)
+            SRV_ENTRY   s_ask,     2,   SK_DIR,  0,         SM_READ,            0     ; (In dev: its mount points)
+            SRV_ENTRY   s_gpio,    2,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_i2c,     2,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_mod,     2,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_seg,     2,   SK_DIR,  0,         SM_READ,            0
@@ -4316,6 +4317,7 @@ s_rom:      .byte       "rom", 0
 s_sd:       .byte       "sd", 0
 s_sram:     .byte       "sram", 0
 s_tmp:      .byte       "tmp", 0
+s_ask:      .byte       "ask", 0
 s_gpio:     .byte       "gpio", 0
 s_i2c:      .byte       "i2c", 0
 s_mod:      .byte       "mod", 0

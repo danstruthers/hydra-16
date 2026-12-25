@@ -14,13 +14,14 @@ paged ROM, with a bytecode machine and native code.
 4. [Lists, strings and hashes](#lists-strings-and-hashes)
 5. [Control](#control)
 6. [Files and programs](#files-and-programs)
-7. [The Hydra's built-ins](#the-hydras-built-ins)
-8. [The device libraries](#the-device-libraries)
-9. [Every system call](#every-system-call)
-10. [Errors and Ctrl-C](#errors-and-ctrl-c)
-11. [hylang as a shell](#hylang-as-a-shell)
-12. [Where hylang differs from danlang](#where-hylang-differs-from-danlang)
-13. [How it's built](#how-its-built)
+7. [Conversations with a page's reader](#conversations-with-a-pages-reader)
+8. [The Hydra's built-ins](#the-hydras-built-ins)
+9. [The device libraries](#the-device-libraries)
+10. [Every system call](#every-system-call)
+11. [Errors and Ctrl-C](#errors-and-ctrl-c)
+12. [hylang as a shell](#hylang-as-a-shell)
+13. [Where hylang differs from danlang](#where-hylang-differs-from-danlang)
+14. [How it's built](#how-its-built)
 
 ---
 
@@ -204,7 +205,52 @@ songs/
 | A run stopped part-way | `(prompt code...)`, and `(pause f)` in it: the run stops there, and `f` is given the rest of it, a function: called with a value, it goes on from the `pause`, as often as it's called.  Code in a `prompt` is evaluated, not run compiled: up to 15 times slower |
 | Code that isn't yours | `(def {s} (new-scope {+ * print} #({{:ms 2000} {:kb 16}})))`: a closed scope, a function.  `(s {(* 6 7)})` runs code there, with those names and no others (`(s {(remove "x")})` is `Unbound Symbol 'remove'`), for 2 seconds and 16 KB at most.  `{name value}` among the names gives a value under that name: a function of yours, which runs as yours, is how code there reaches anything else.  With `{:library T}`, hylang's library is there too, for the built-ins it's given |
 | Values as text | `(freeze x)`: data, a function, or the rest of a run that `pause` stopped, as text to keep or send (8,184 characters at most); `(thaw text)`: the data in it, with nothing run.  Code in it needs a closed scope to belong to: `((thaw (freeze (fn {x} {+ x 1})) (new-scope {+})) 3)` is 4.  A built-in, a buffer or a stream can't be sent, and a run goes on only in a hylang of the same version |
+| Text nobody can change | `(seal text key)`: the text with 64 characters before it that only `key` makes; `(unseal sealed key)`: the text again, or the error `'unseal': it isn't as it was sealed`.  It can be read by anyone, though: a seal hides nothing.  `(new-key)` makes a key, 64 characters; keep it in a file.  Any text of 16 characters or more is a key too |
+| A conversation of many pages | `(use "talk")`, then `(grid-talk code key)`: one function, `talk`, that asks a page's reader for one thing after another (`ask`), and keeps nothing between their answers.  `(answer "hello.idml" f)` puts it at `/dev/ask/hello.idml`, for programs here and, through `exportfs`, on a PC ([below](#conversations-with-a-pages-reader)) |
 | Libraries | `(load "file")` runs a file; `(use "name")` loads a library once, from `/lib/hylang` |
+
+---
+
+## Conversations with a page's reader
+
+A page that asks its reader something, then something else because of the answer, is one function here, `talk`, however many
+pages it takes.  `ask` sends a page, and its value is what the reader put in the page's form:
+
+```
+(use "talk")
+(def {key-file} "/sd/0/talk.key")
+(if (not (exists? key-file)) (write-file key-file (new-key)))
+(def {hello} (grid-talk {
+  (fun {talk} {do
+    =(said (ask {{:form NIL {:input {{:name "who"}} "Your name?"} {:input {{:type "button"} {:action "submit"}} "Say it"}}}))
+    =(name (hash-get said :who))
+    (while (eq name "")
+      =(name (hash-get (ask {{:p NIL "I didn't hear that."} {:form NIL {:input {{:name "who"}} "Your name?"} {:input {{:type "button"} {:action "submit"}} "Say it"}}}) :who)))
+    [[:h1 NIL "Hello, " name]]})} (read-file key-file)))
+(answer "hello.idml" hello)
+(run-events)
+```
+
+Run that (`hylang hello.hl &`), and `/dev/ask/hello.idml` is its first page.  A reader's program writes an answer to it and reads
+the next page ([how](../04-drivers/kdev.md#files-whose-questions-a-program-answers)).  On a PC, `exportfs` serves it with
+the Hydra's other files.
+
+An answer is a hash as `freeze` writes it, `(hash {:who "Ann"} {:talk-rest "..."})`: each input's value by its name, the hidden
+one's (`talk-rest`) as it came.  A hash without that one, or the empty text, begins the conversation again.
+
+* **A page** is a list of texts and elements: `{:h1 NIL "Hello"}` is `~h1{Hello}` in IDML, and the list after the name holds
+  attributes, `{:name "who"}`.  `talk`'s own value is the last page; it may be a string too, a page's text as it is.
+* **The program keeps nothing** for its readers.  What `talk` has still to do goes out in the page, in a hidden input, and comes
+  back with the answer.  So a reader can go back a page and answer otherwise, and can answer after hylang, or the Hydra, was
+  started again.
+* **It's sealed with the key**, so a reader can't change it.  They can read it, though: what they mustn't see doesn't belong in
+  `talk`'s variables.  Whoever has the key can make one, so the key stays in its file.
+* **The code runs in a closed scope**: it has most of the language, but no files and nothing of the machine.  Functions of yours it
+  may call go in a third argument, `[[name function] ...]`.
+* **`answer`** takes any function of a text, not only a conversation: `(answer "time" (fn {q} {date}))`.  An error is the
+  answer `Error: ...`.  Several files can be answered at once, with timers and keys beside them, all in `(run-events)`.
+* **Limits**: 4,032 characters of what's still to do (a hundred calls deep or so), 8,184 of a page, 5 seconds to make one.  At
+  7.16 MHz an answer takes about half a second, at 3.58 a whole one.
 
 ---
 
@@ -330,5 +376,5 @@ Name `/bin/hylang -l` in a card's `/lib/shell` to have it in every window.
   as a snapshot of the heap (the module `hysnap`), so hylang starts in 0.08 s instead of 2.3 (at 3.58 MHz).
 * **Eight banks** of the paged ROM: the evaluator, the reader and printer, the built-ins, the collector, the compiler, the
   bytecode machine; `freeze` and `thaw` are in a module of their own, `hywire`; the number system is the shared `numbers`
-  and `math` libraries'.
+  and `math` libraries', and a seal's hash (SHA-256) the library `sha`'s.
 * The design in full is `docs/design/hylang.md`.

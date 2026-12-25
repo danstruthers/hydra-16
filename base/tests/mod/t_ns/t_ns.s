@@ -117,7 +117,7 @@ main:
             LDR         r0, s_u
             jsr         first
             EXPECT_A    'i', "/u read: its first record is #T/sub's inner"
-            OPEN_       s_u                                 ; Read whole: 1 record, then 8
+            OPEN_       s_u                                 ; Read whole: 1 record, then 9
             sta         fd
             EXPECT_OK   "OPEN /u, a union directory"
             stz         total
@@ -145,9 +145,9 @@ main:
             lda         fd
             jsr         CLOSE
             lda         total + 1
-            EXPECT_A    >(9 * SR_SIZE), "the union directory: 9 records, both members' (high byte)"
+            EXPECT_A    >(10 * SR_SIZE), "the union directory: 10 records, both members' (high byte)"
             lda         total
-            EXPECT_A    <(9 * SR_SIZE), "the union directory: 9 records (576 bytes)"
+            EXPECT_A    <(10 * SR_SIZE), "the union directory: 10 records (640 bytes)"
 
 ; ---- Before, not after: #T first at /v
             BIND_       s_tsub, s_v, MREPL

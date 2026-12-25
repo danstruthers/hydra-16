@@ -1,9 +1,10 @@
 # Libraries
 
 A **library module** is code in the paged ROM that other programs call, in their own tasks, with their own RAM: it has no
-data, BSS or entries of its own.  The system has six: **`numbers`** and **`math`** (the number system every language
-shares), **`asm`** (the W65C02S's instructions: the assembler and the disassembler), **`unpack`** (packed banks read
-from a file and unpacked in place), and **`idml`** and **`layout`** (the grid's pages read, and laid out in rows).  This page is how a library is called, and each of the system's.
+data, BSS or entries of its own.  The system has seven: **`numbers`** and **`math`** (the number system every language
+shares), **`asm`** (the W65C02S's instructions: the assembler and the disassembler), **`sha`** (SHA-256, and a keyed hash
+made with it), **`unpack`** (packed banks read from a file and unpacked in place), and **`idml`** and **`layout`** (the
+grid's pages read, and laid out in rows).  This page is how a library is called, and each of the system's.
 
 ## Contents
 
@@ -11,8 +12,9 @@ from a file and unpacked in place), and **`idml`** and **`layout`** (the grid's 
 2. [Writing a library](#writing-a-library)
 3. [The number libraries](#the-number-libraries): the stored format, calling them, the entries, errors, bases and text
 4. [The asm library](#the-asm-library)
-5. [The unpack library](#the-unpack-library)
-6. [The IDML libraries](#the-idml-libraries)
+5. [The sha library](#the-sha-library)
+6. [The unpack library](#the-unpack-library)
+7. [The IDML libraries](#the-idml-libraries)
 
 ---
 
@@ -47,9 +49,9 @@ kernel calls it with whatever bank is at `$A000`.
   `tests/mod/t_lib/t_lib.s` is one, and `t_xcall` calls it.
 * It has no RAM of its own: it works in what its caller gives it (addresses in registers, a RAM bank named in a register,
   the caller's zero page saved and put back).
-* The system's libraries are made from a specification (`reborn/spec/numbers.def`, `asm.def`): `reborn/tools/apigen.js`
-  makes the library's jump table and each language's binding (assembly's `numbers.inc` and `asmlib.inc`, C's `numdefs.h`
-  and `asmdefs.h`) from it.
+* The system's libraries are made from a specification (`reborn/spec/numbers.def`, `asm.def`, `sha.def`):
+  `reborn/tools/apigen.js` makes the library's jump table and each language's binding (assembly's `numbers.inc`,
+  `asmlib.inc` and `shalib.inc`, C's `numdefs.h` and `asmdefs.h`) from it.
 * A program may also have libraries of its own, assembled with it, each a bank with a header (`HYX2_LIBRARY`), called with
   `FARN` ([modules of several banks](assembly.md#modules-of-several-banks)).
 
@@ -193,6 +195,42 @@ blocks.  It's one bank: the assembler and the disassembler.
 It has no RAM of its own: the assembler's state is in RAM its caller lends it while it runs (`ASM_RAM`, `$5000-$7DFF`),
 and its zero page (`$22` on) is the caller's, put back as each call ends.  In assembly, `asmlib.inc` has the entries and
 the macro `ASMCALL`; in C, `asm.h` has `dis_insn` and the symbol files' `lbl_load`.
+
+---
+
+## The sha library
+
+**`sha`** (`reborn/modules/sha`, `reborn/spec/sha.def`) makes **SHA-256** hashes: 32 bytes that stand for a message of any
+length, which nobody can make another message for.  With a key it makes **HMAC-SHA256**, which only a holder of the key
+can make, or check.  A hash is begun, given its bytes in as many pieces as they come in, and ended:
+
+| Entry | In | What it does |
+| :---- | :- | :----------- |
+| `SHA_INIT` | | A hash begun: SHA-256 |
+| `SHA_KEY` | `r0` the key, `r1` its length, `.A` the flags | A hash begun with a key of any length: HMAC-SHA256 |
+| `SHA_ADD` | `r0` the bytes, `r1` how many, `.A` the flags | More of the message |
+| `SHA_END` | `r0` a place for 32 bytes | The hash |
+
+* **It works in a RAM bank its caller lends it**, named in `r13` at every call: the bank's first 1K, from the beginning of
+  a hash to its end.  The caller's bank is back at `$8000` after each call.  `r0`-`r8`, `.A`, `.X` and `.Y` may change.
+* **What it's given** may be anywhere the caller sees but its paged ROM.  No call fails.
+* **The flag `SF_TEXT`** hashes each byte as a character, the way UTF-8 has it: 128 to 255 are two bytes.  That gives text
+  the hash a PC's program gives it.
+* **A block of 64 bytes takes 61,487 cycles** (9 ms at 7.16 MHz, 17 ms at 3.58), always the same, so the time tells nobody
+  what was hashed.  A hash is at least one block, and one with a key at least four.
+
+In assembly, `shalib.inc` has the entries and the macro `SHACALL`, which takes the library's bank from the program's byte
+`sha_mod` (`MODINFO` finds it) and the RAM bank from `sha_bank`:
+
+```
+            SHACALL     SHA_INIT
+            LDR         r0, text
+            LDR         r1, 3
+            lda         #0                                  ; (Its flags: none)
+            SHACALL     SHA_ADD
+            LDR         r0, hash                            ; 32 bytes of the program's
+            SHACALL     SHA_END
+```
 
 ---
 

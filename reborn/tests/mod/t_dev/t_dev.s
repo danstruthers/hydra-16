@@ -369,9 +369,9 @@ main:
             lda         fd
             jsr         CLOSE
             lda         total
-            EXPECT_A    <(10 * SR_SIZE), "/dev: #/'s 7 mount points, then null, zero and kmesg (10 records)"
+            EXPECT_A    <(11 * SR_SIZE), "/dev: #/'s 8 mount points, then null, zero and kmesg (11 records)"
             lda         buf + SR_NAME
-            EXPECT_A    'g', "/dev: gpio first: #/'s dev"
+            EXPECT_A    'a', "/dev: ask first: #/'s dev"
             OPEN_       s_devzero, O_READ
             EXPECT_OK   "OPEN /dev/zero"
 

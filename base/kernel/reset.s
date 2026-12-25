@@ -49,6 +49,7 @@ BOOT:
             stz         TK_PREEMPT
             stz         TK_DUE
             stz         TK_BUSY
+            stz         TK_INCALLER                         ; (Whose call a busy task's serving: a task's number always)
             stz         TK_NOTED
             stz         TK_INNOTE
             stz         TK_WOKEN
@@ -89,6 +90,7 @@ BOOT:
             sta         K_PARENT,X
             sta         K_TASK_BANK,X
             sta         K_SEM_MAKER,X                       ; (No semaphores: SEM_MAX = TASKS)
+            sta         K_SEM_GIVEN,X
             stz         K_SEM_WAITLO,X
             stz         K_SEM_WAITHI,X
             stz         K_IRQ_STRAY,X

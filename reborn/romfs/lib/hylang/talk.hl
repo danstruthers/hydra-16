@@ -1,0 +1,98 @@
+; talk.hl - a conversation with a page's reader, over as many pages as it takes, written as one function: (use "talk"),
+; danlang's lib/talk.dl for the Hydra (docs/design/plans/SEAL.md)
+;
+;   (grid-talk code key [names])    what answers it, a function: given what a reader sends ("": nothing yet), the page
+; code is a list of expressions, run once in a closed scope: it has most of the language but the machine and its files,
+; names (as new-scope has them: [[name value] ...], the program's functions it may call), and
+;   (ask items)         a page sent, a list of texts and elements, and the function stopped there: the value, once its
+;                       reader has submitted a form in it, is the hash of the form's inputs
+; It must define talk, a function of nothing, begun for each reader who comes, its value the last page: such a list, or a
+; page's text as it is.
+;
+; The program keeps nothing for them.  What talk has still to do goes out in the page itself (a hidden input of its forms),
+; and comes back with the reader's answer, to go on from there: a minute later or a year, after the Hydra's been started
+; again, and as often as they like, so their Back button and a second window just work.  It's sealed with key (new-key's:
+; one kept in a file, for as long as they should be good), so it goes on as it was sent, or not at all; it can be read,
+; though, so what they shouldn't see isn't for its variables.  What's changed in code since, a page out there sees only in
+; the functions it hasn't yet called.  It goes on only in the hylang that sent it, of the same version
+;
+; What's still to do can be 4,032 characters (a hundred calls deep, or so), a page 8,184, and a page has 5 seconds
+(def {talk.names} {fn fun def set set! let do fexpr gensym prompt pause seal unseal new-key freeze thaw list head tail init end join
+  eval len item-at subset reverse range sort + - * / rational.n rational.d random and or while each dotimes try error-message
+  error-code if eq neq > < cmp <=> error index-of last-index-of substring char-at str-split str-upper str-lower str-trim
+  str-replace str-join str-chars str-pad-left str-pad-right str-repeat format char-code code-char alpha? digit? space?
+  upper? lower? read val to-fixed to-rational truncate complex to-str sqrt exp log sin cos tan atan pi pow repr to-sym
+  to-atom fib defined? type-of t? nil? num? fixed? rational? int? complex? atom? symbol? string? char? function? error?
+  expr? qexpr? sexpr? hash-create hash-get hash-put to# from# hash-key? hash-keys hash-values hash-call hash-clone
+  hash-remove time date date-parts seconds-of clock bit-and bit-or bit-xor bit-not shl shr bit? hex bin lo hi word bytes
+  from-bytes buffer buffer? buffer-get buffer-put buffer-fill buffer-copy buffer-cmp not == >= <= neg? pos? zero? one? 1+
+  1- abs cons fst snd thd nth last take drop elem? in? map filter foldl foldr any? all? find count sum product min max})
+(def {talk.limits} #({{:library T} {:ms 5000}}))
+(def {talk.most} 4032)          ; (sealed, 64 more: the longest string thaw takes)
+
+(fun {grid-talk code key} {do
+  =(names ?((defined? &1) &1 NIL))
+  =(scope (new-scope (join talk.names names [[(fst {talk.page}) (fn {items k} {talk.page items k key})]]) talk.limits))
+  (scope {(fun {ask items} {pause (fn {k} {talk.page items k})}) (fun {talk.begin} {prompt (talk)})})
+  (scope code)
+  (fn {text} {do
+    =(said (if (eq text "") NIL (thaw text)))
+    (if (error? said) said (do
+      =(rest (if (eq (type-of said) :hash) (hash-get said :talk-rest) NIL))
+      (if rest (hash-remove said :talk-rest))
+      =(page (if rest ((thaw (unseal rest key) scope) said) (scope {(talk.begin)})))
+      (if (or (string? page) (error? page)) page (talk.write page ""))))})})
+
+; The page (ask items) sends, k what's to do once it's answered
+(fun {talk.page items k key} {do
+  ?((not (qexpr? items)) (error "'ask' expects a page: a list of texts and elements" :inval))
+  =(rest (freeze k))
+  ?((> (len rest) talk.most) (error (format "'ask': there's too much still to do, {} characters: {} at most" (len rest) talk.most) :range))
+  (talk.write items (str-join ["~input(type: \"hidden\", name: \"talk-rest\", value: \"" (talk.quote (seal rest key)) "\")\n"]))})
+
+; ---- Pages written, as danlang's idml-write does (reading either gives the same document): rest goes in each form of
+; theirs, first.  (write shows an error it's given, as print does, so what may be one is a function's argument first)
+(def {talk.holders} #({{:idml T} {:metadata T} {:document T} {:list T} {:quote T} {:form T}}))
+(def {talk.known} #())          ; (the names found good, their texts)
+
+(fun {talk.write items rest} {
+  output-of (each {x items} (do (talk.put (if (or (string? x) (qexpr? x)) x (repr x)) rest) (write "\n")))})
+(fun {talk.put x rest} {if (string? x) (write (talk.escape x)) (talk.element (talk.name (fst x)) (fst x) (snd x) (drop 2 x) rest)})
+(fun {talk.element name tag attrs content rest} {do
+  (write "~" name)
+  =(form (and (eq tag :form) (neq rest "")))
+  (if attrs
+    (do (write "(") (talk.attribute (fst attrs)) (each {a (tail attrs)} (do (write ", ") (talk.attribute a))) (write ")"))
+    (if (not (or content form)) (write "()")))
+  (if (or content form) (if (hash-get talk.holders tag)
+    (do (write "{\n") (if form (write rest)) (each {c content} (do (talk.put c rest) (write "\n"))) (write "}"))
+    (do (write "{") (if (eq tag :code) (talk.code (str-join content)) (each {c content} (talk.put c rest))) (write "}"))))})
+(fun {talk.attribute a} {
+  if (and (qexpr? a) (eq (len a) 2) (string? (snd a))) (talk.pair (talk.name (fst a)) (snd a))
+    (error "a page's attribute is {:name \"value\"}" :inval)})
+(fun {talk.pair name value} {if (eq value "") (write name) (write name ": \"" (talk.quote value) "\"")})
+(fun {talk.name a} {or (hash-get talk.known a) (do
+  =(name (if (atom? a) (substring (to-str a) 1) ""))
+  ?((or (eq name "") (any? (fn {c} {not (or (alpha? c) (digit? c) (eq c \-))}) (str-chars name)))
+    (error (format "{} is no name for an element or an attribute" (repr a)) :inval))
+  (hash-put talk.known [a name])
+  name)})
+(fun {talk.escape s} {str-replace (str-replace (str-replace s "~" "~~") "{" "~{") "}" "~}"})
+(fun {talk.quote s} {str-replace (str-replace s "\\" "\\\\") "\"" "\\\""})
+; hylang code goes as it is, if its brackets balance (the reader says)
+(fun {talk.code s} {do
+  ?((nil? (try (do (read s) T) NIL)) (error "a page's code doesn't balance its brackets" :inval))
+  (write s "\n")})
+
+; ---- Reached as a file, /dev/ask/NAME, there till the program ends: what's written to it is a question, what's read then its
+; answer (and read with nothing written, the empty question's: a conversation's first page)
+;   (answer name f)     each question given to f, a function of its text, and f's value the answer, or "Error: ..."; the stream
+;                       it comes by, to be closed when the file's to go.  They're answered in (run-events), one at a time, with
+;                       whatever else the program has asked for there; several files can be, each with its own
+(fun {answer name f} {do
+  (use "events")
+  (talk.serve (talk.named (open "/dev/ask/new" :update) name) f)})
+(fun {talk.named s name} {do =(e (write-to s name)) (if (error? e) (do (close s) e) s)})
+(fun {talk.serve s f} {do
+  (on s :ready (fn {s data} {do (write-to s (try (f (read-all s)) (+ "Error: " &err "\n"))) NIL}))
+  s})

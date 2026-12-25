@@ -55,6 +55,7 @@ TH_BOUND        = 12            ;   (bound f value ...)
 .bss
 wr_bank:    .res        1                                   ; The module's bank (0: not looked for yet), the entry looked at
 wr_i:       .res        1
+md_name:    .res        1                                   ; (mod_find's: its name's place in md_names)
 wr_start:   .res        2                                   ; (A capture's start)
 fz_deep:    .res        1                                   ; How many brackets are open
 fz_c:       .res        1                                   ; (A tag's high byte)
@@ -100,17 +101,35 @@ wr_none:
 wr_find:
             lda         wr_bank
             bne         @found
+            ldy         #MD_HYWIRE
+            jsr         mod_find
+            bcs         @rts
+            sta         wr_bank
+            FARX        wr_bank, WR_CHECK
+            bcc         @rts
+            stz         wr_bank
+            rts
+@found:
+            clc
+@rts:
+            rts
+
+; A library module of the ROM's found.  IN: .Y = its name's place in md_names (MD_...).  OUT: .A = its bank; C = 1 if there's none
+mod_find:
+            sty         md_name
             stz         wr_i
 @entry:
             LDR         r0, sn_me                           ; (The snapshot's: the start's over)
             lda         wr_i
             jsr         MODINFO
             bcs         @rts
+            ldy         md_name
             ldx         #0
 :
             lda         sn_me + ME_NAME,x
-            cmp         s_hywire,x
+            cmp         md_names,y
             bne         @next
+            iny
             inx
             cmp         #0
             bne         :-
@@ -118,22 +137,20 @@ wr_find:
             cmp         #HT_LIBRARY
             bne         @next
             lda         sn_me + ME_BANK
-            sta         wr_bank
-            FARX        wr_bank, WR_CHECK
-            bcc         @rts
-            stz         wr_bank
+            clc
+@rts:
             rts
 @next:
             inc         wr_i
             bra         @entry
-@found:
-            clc
-@rts:
-            rts
 
 .segment "RODATA8"
-s_hywire:   .byte       "hywire", 0
-s_wrnone:   .byte       "freeze and thaw need the ROM's module hywire, made with this hylang", 0
+md_names:
+MD_HYWIRE       = * - md_names
+            .byte       "hywire", 0
+MD_SHA          = * - md_names
+            .byte       "sha", 0
+s_wrnone:   .byte       "freeze, thaw and seal need the ROM's module hywire, made with this hylang", 0
 
             HYX2_LIBRARY "hywire", "HEADER9", "ROM9"
 
