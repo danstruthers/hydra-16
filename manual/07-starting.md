@@ -289,7 +289,7 @@ init does everything needed to make the Hydra ready for you:
 
 4. It opens window 0 of the console. Its output now goes there.
 5. It sets up the console's **windows** from `/lib/windows` (Chapter 10).
-6. It prints `HydraOS 1.0 for the Hydra-16`, and which task it's in, and lists the tasks:
+6. It prints `HydraOS 2.0 for the Hydra-16`, and which task it's in, and lists the tasks:
 
 ```text
 init: up in task 01

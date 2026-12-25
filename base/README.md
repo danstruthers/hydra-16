@@ -2,7 +2,7 @@
 
 The base is the part of the Hydra-16's software that every system on the board shares: the kernel in the BIOS ROM and
 its system calls, the IRQ handling, a serial console driver, the kernel's device server, and a monitor.  It is the
-base HydraOS 1.0 runs on (`../reborn`, which builds on this folder), and it is enough to write an operating system of
+base HydraOS runs on (`../reborn`, which builds on this folder), and it is enough to write an operating system of
 your own on: [writing an OS on the base](../docs/09-programming/your-own-os.md).
 
 Booted on its own, it is three tasks and a monitor:

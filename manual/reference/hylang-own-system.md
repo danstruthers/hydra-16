@@ -116,6 +116,16 @@ output into a list.
 
 The command gets a copy of hylang's environment, so a variable set with `setenv` is `$name` in the line.
 
+`sh-out` gives the command all of *input* before it reads what the command prints. So a command that prints as it
+reads, such as `cat`, never ends if *input* is longer than about 1,000 characters. Write a longer text to a file, and
+name the file in the line.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `Too long: a string of more than 8184 bytes` | *input* is longer than that: the command isn't run |
+
 #### See also
 
 `run`, `output-of`, `setenv`, `str-split`.
@@ -209,6 +219,7 @@ Environment values are text. A number put in comes back as a string: use `val` t
 | Message | Cause |
 |---|---|
 | `'setenv' expects a path` | *name* is not a string |
+| `Too long: a string of more than 8184 bytes` | The value's text is longer than that |
 
 #### See also
 

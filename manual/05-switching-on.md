@@ -150,7 +150,7 @@ RAM modules: 03
 task F: storage
 task E: kdev
 task 1: init
-HydraOS 1.0 for the Hydra-16
+HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
 0 01 00 FF 000056 kernel
@@ -175,7 +175,7 @@ Congratulations: you've built a computer! Here's what the messages mean (Chapter
 | `RAM modules: 03` | It found three RAM modules, on the memory card in memory slot 0. (Each card in memory slots 1 to 3 adds four more.) |
 | `task F: storage`, `task E: kdev` | The first two **drivers** have started: the programs that look after the Hydra's devices. init starts the others in a moment, and they're in the table below. |
 | `task 1: init` | The first program, **init**, has started. It sets up the system, and starts the other drivers. |
-| `HydraOS 1.0 for the Hydra-16` | HydraOS is running. |
+| `HydraOS 2.0 for the Hydra-16` | HydraOS is running. |
 | The table and `hello, from init` | A little program called **hello** says hello, and shows the tasks running. |
 | `init: hello ended: code $07 (bye)` | hello has finished, as it should. It always ends with the code 7 and the word `bye`, so init can tell that a program ran from start to end. |
 | `HyForth (Forth 2012), bye to end` | **HyForth**, the shell, has started, ready for your commands. |
@@ -217,7 +217,7 @@ modules)`. If the number of modules is less than the number on your cards, see s
 > **NOTE:** The board has 2 MB of shared RAM, but `free` shows 1024 KB. That's the half HydraOS hands out to
 > programs, in pieces called *segments*: a segment is a stretch of the shared RAM that one program, or several
 > together, can use (section 17.9 has more). One segment is in use already: the RAM disk `/sram`, of 512 KB.
-> HydraOS 1.0 keeps the other half of the shared RAM in reserve.
+> HydraOS 2.0 keeps the other half of the shared RAM in reserve.
 
 Your Hydra works. **Chapter 6, First Steps**, is where you learn to use it: turn there now. The rest of this chapter
 is about the serial line's speed, switching off, and what to do when something isn't right.

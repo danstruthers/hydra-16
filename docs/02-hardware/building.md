@@ -55,9 +55,8 @@ their sockets yet.**
    wire does), and RN1-RN5, whose pin 1, the common pin, is marked with a dot on the part and a square pad on the
    board.
 2. **The ceramic capacitors** (82 parts): the 100 nF decoupling capacitors (104) at every chip and slot, C81 (10 nF,
-   at J10), C50 and C52 (3.3 nF), C77 and C78 (470 pF), C49 (4.7 µF), C4 and C7-C10 (1 µF, at the MAX232), and C100
-   and C101 (5.6 pF C0G, beside Y3).  Leave C76 (47 pF) out until a scope has looked at U42 ([the audio
-   path](devices.md#the-ym2151-and-the-audio-path)).
+   at J10), C50 and C52 (3.3 nF), C77 and C78 (470 pF), C76 (47 pF, by U42), C49 (4.7 µF), C4 and C7-C10 (1 µF, at
+   the MAX232), and C100 and C101 (5.6 pF C0G, beside Y3).
 3. **The chip sockets** (48): all the DIP sockets (U1-U42, U44-U47, IC1, and J28 for the SP720), with the PLCC-32
    socket for U6.  Line each socket's notch up with the notch on the silkscreen: the socket is your guide when the
    chips go in.  Solder two opposite corners first, check it sits flat, then the rest.
@@ -207,7 +206,7 @@ RAM modules: 03
 task F: storage
 task E: kdev
 task 1: init
-HydraOS 1.0 for the Hydra-16
+HydraOS 2.0 for the Hydra-16
 init: up in task 01
 ...
 HyForth (Forth 2012), bye to end
