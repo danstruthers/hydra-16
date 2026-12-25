@@ -16,7 +16,7 @@ the rules as built.
   `base/spec/errors.def` (each with its text, and the C library's `errno` for it).
 * A call may change `.A`, `.X`, `.Y`, `r0`-`r15` and the flags; it never touches `$22`-`$7F`.
 * Everything outside the kernel runs with `W = 1` (the BIOS ROM's resident page at `$E000`).
-* Never edit what's made from `spec/` (`obj/gen/*`; and the SDK's, in Git: `base/sdk/asm/hydra.inc`, `sdk/asm/numbers.inc` and `asmlib.inc`, `sdk/c/include/hydracalls.h` and
+* Never edit what's made from `spec/` (`obj/gen/*`; and the SDK's, in Git: `base/sdk/asm/hydra.inc`, `sdk/asm/numbers.inc`, `asmlib.inc` and `shalib.inc`, `sdk/c/include/hydracalls.h` and
   `oserrmap.inc`): change the specification and build.
 
 ## Memory
@@ -64,7 +64,8 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   written only by quick looks, the IRQ path, the scheduler, SCALL and kcopy.
 * **SCALL** runs a task's serve entry in that task (its zero page, stack and banks); **KCALL** runs a kernel
   routine (on any page) in the kernel task, the routine named in the caller's own zero page.  A task serves one
-  call at a time.
+  call at a time; while another caller is `BLOCKED` on it, the one it's serving gives way as its call ends (its
+  `TK_DUE`).
 * **kcopy** copies between this task's memory and another's, each side as its task sees it.  Its pointer is in
   the partner's zero page, so the partner must be one that can't be in a kcopy of its own: the caller of a call
   being served, the task called, the kernel task, a task not started.  Anything else is read with quick looks.

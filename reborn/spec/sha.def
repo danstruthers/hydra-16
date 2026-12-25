@@ -1,0 +1,47 @@
+# ****************************************************************************
+# sha.def - the sha library's calls: SHA-256 (FIPS 180-4), and HMAC-SHA256 (RFC 2104), the same with a key: only who
+# has the key can make a text's, or know that it's right.  hylang's seal is made with it (docs/design/plans/SEAL.md),
+# and any program may use it.  tools/apigen.js reads this, as it reads numbers.def, and makes sdk/asm/shalib.inc (the
+# entries' addresses, SHA_INIT ..., the constants, and the macro SHACALL, for programs in assembly) and the library's
+# jump table (obj/gen/sha_jt.inc).  The format is numbers.def's.
+#
+# A call: XCALL, r15 the entry's address, r14 the library's bank (MODINFO finds it, by the name "sha"), r13 a RAM bank
+# of the caller's: the library's work is in its first SHA_RAM bytes, from INIT (or KEY) to END.  The caller's bank at
+# $8000 is as it was, after each.  What it's given may be anywhere the caller sees but its paged ROM ($A000-$DFFF, the
+# library's while it runs).  So a hash is begun, its bytes given in as many ADDs as they come in, and ended.
+# An entry may change r0-r8 and .A, .X, .Y; none has an error.  A block of 64 bytes takes about 65,000 cycles, always the
+# same whatever's in it, so the time taken tells nobody what was hashed.
+
+library sha "SHA-256, and HMAC-SHA256 with a key: a hash begun, added to, ended"
+
+const SHA_RAM       1024 "The bytes of the RAM bank r13 it works in, from the bank's first"
+const SHA_SIZE      32  "A hash's bytes"
+const SF_TEXT       $01 "ADD's and KEY's flags: each byte is a character, hashed as UTF-8 has it (128-255: two bytes)"
+
+entry INIT sha impl=sha_init
+  in:     r13 = the RAM bank
+  out:    -
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A hash begun: SHA-256's.
+
+entry KEY sha impl=sha_key
+  in:     r13 = the RAM bank; r0 = the key; r1 = its length; .A = the flags (SF_)
+  out:    -
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A hash begun with a key, of any length: HMAC-SHA256's.
+
+entry ADD sha impl=sha_add
+  in:     r13 = the RAM bank; r0 = the bytes; r1 = how many (0: none); .A = the flags (SF_)
+  out:    -
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    More of what's hashed.
+
+entry END sha impl=sha_end
+  in:     r13 = the RAM bank; r0 = where the hash goes, SHA_SIZE bytes
+  out:    -
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The hash, of all that was added.

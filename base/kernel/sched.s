@@ -12,10 +12,11 @@
 ; Waiting is always the same: set ST_WAIT, YIELD, and when woken (WAKE: ST_READY), look again.  A wake for
 ; nothing costs a look.  Three waits the scheduler ends itself, as it looks for the next task: ST_SLEEP, once the
 ; time in the kernel task's table has come (so the tick's interrupt does no more than count); ST_BLOCKED, once
-; the task it's waiting to call is free (so a call's end wakes nobody); and ST_EVENT, once the event count of the
-; server it's waiting on has changed (so an irq entry wakes its clients by adding 1 to a byte: file.s), or of one of
-; several, or a time has come (FD_WAIT).  A task
-; that's stopped (TF_STOPPED: /proc's ctl, TASKSTOP) is passed by whatever its state, till it's started again.
+; the task it's waiting to call is free (so a call's end wakes nobody: but the caller that task's serving gives way
+; as its call ends, for the one that waits); and ST_EVENT, once the event count of the server it's waiting on has
+; changed (so an irq entry wakes its clients by adding 1 to a byte: file.s), or of one of several, or a time has come
+; (FD_WAIT).  A task that's stopped (TF_STOPPED: /proc's ctl, TASKSTOP) is passed by whatever its state, till it's
+; started again.
 ;
 ; The foreground (TF_FORE: TASKFORE, a program's for itself or the tasks it started): a task in it is picked
 ; before the round robin's whenever it can run, at the next switch (a tick at most), and a task serving its call
@@ -200,6 +201,9 @@ K_SCHED_PICK:
 @fskip:
             dec         TK_PICKS
             bne         @fnext
+            cli                                             ; (A moment for interrupts: the last look could be a long
+            nop                                             ;   one)
+            sei
             stz         T_REGISTER                          ; ---- The kernel task's
             lda         K0_FSEEN                            ; None in the foreground at all: none till TASKFORE
             bne         :+
@@ -339,9 +343,11 @@ pick_ok:
             lda         TK_BLOCKEDON
             sta         T_REGISTER
             lda         TK_BUSY
-            sty         T_REGISTER                          ; (Z: from TK_BUSY)
             beq         @ready
-            bra         @no
+            lda         TK_INCALLER                         ; Busy: the caller it's serving gives way as its call ends
+            sta         T_REGISTER                          ;   (call.s; it may not be the one this task found there:
+            sta         TK_DUE                              ;   another got in first).  ---- That caller
+            bra         @not
 
 @event:                                                     ; Has its server's event count changed?  (Or the server
             stx         T_REGISTER                          ;   gone: it asks again, and finds out)

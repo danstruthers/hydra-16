@@ -238,7 +238,7 @@ kernel task: the kernel keeps only tables.
 
 | Letter | Bound at | Files |
 | :----- | :------- | :---- |
-| `#/` | `/` | The root: an empty directory for each mount point the default namespace uses (`bin`, `dev`, `env`, `lib`, `mnt`, `pc`, `proc`, `ram`, `rom`, `sd`, `sram`, `tmp`; and in `dev`: `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi`, `vid`), so `ls /` shows them |
+| `#/` | `/` | The root: an empty directory for each mount point the default namespace uses (`bin`, `dev`, `env`, `lib`, `mnt`, `pc`, `proc`, `ram`, `rom`, `sd`, `sram`, `tmp`; and in `dev`: `ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi`, `vid`), so `ls /` shows them |
 | `#n` | `/dev` | `null` (reads as nothing, takes every write), `zero` (reads as zeros), `kmesg` (the kernel's messages: [the boot](boot.md#after-the-boot-the-kernels-messages)) |
 | `#t` | `/dev` | `ticks` (the tick count, in decimal), `time` (the date and time, as text: write one to set the clock, and the time chip with it), `rtc` (the time chip: `running`, `stopped` or `none`) |
 | `#m` | `/dev/mod`, and `#m/bin` at `/bin` | A file for each module of the paged ROM, its image (`SPAWN` reads its header); `bin`, the programs alone |
@@ -292,5 +292,6 @@ The base's devices are kdev's and the console's.  HydraOS adds the rest ([chapte
 | `#f` | HydraFS, a disk's file system | `storage` | `/sd`, `/rom`, `/ram`, `/sram` |
 | `#S` | The SPI devices | `storage` | `/dev/spi` |
 | `#g`, `#i` | GPIO, I2C | `kdev` (HydraOS's) | `/dev/gpio`, `/dev/i2c` |
+| `#q` | Files whose questions a program answers | `kdev` (HydraOS's) | `/dev/ask` |
 | `#a` | Sound | `snd` | `/dev` |
 | `#v` | The Vera X | `vid` | `/dev/vid` |

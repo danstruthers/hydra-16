@@ -307,7 +307,9 @@ Tasks are kept apart, but the kernel has to reach across.  It does so in four wa
 
 * **SCALL** runs a task's **serve entry in that task**: its zero page, stack and banks.  It's how a request reaches a
   server: the client is `CALL` meanwhile, and the server `READY`, so the call can be preempted like any code.  A task
-  serves one call at a time; a second caller is `BLOCKED` until it's free.
+  serves one call at a time; a second caller is `BLOCKED` until it's free.  **Callers take turns**: while one is
+  `BLOCKED`, the caller being served gives up the CPU as its call ends, so a program that asks a server again and again
+  keeps nobody waiting for longer than the call in hand, and one or two more if others wait too.
 * **KCALL** is an SCALL into the kernel task, to a kernel routine.  Since the kernel task is never preempted, KCALLs run
   one at a time, to their ends, and the kernel's tables need no locks.
 * **kcopy** copies bytes between this task's memory and another's, each side as its own task sees it (its RAM, its bank

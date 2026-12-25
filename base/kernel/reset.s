@@ -49,6 +49,7 @@ BOOT:
             stz         TK_PREEMPT
             stz         TK_DUE
             stz         TK_BUSY
+            stz         TK_INCALLER                         ; (Whose call a busy task's serving: a task's number always)
             stz         TK_NOTED
             stz         TK_INNOTE
             stz         TK_WOKEN

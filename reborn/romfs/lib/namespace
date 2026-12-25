@@ -17,6 +17,7 @@ bind '#v' /dev/vid          # ctl term vram pal sprites font frame psg pcm pcmct
 bind '#d' /dev/sd
 bind '#S' /dev/spi
 bind '#m' /dev/mod
+bind '#q' /dev/ask          # files whose questions a program answers: new (a name written, questions read), a file a name
 bind '#s' /dev/seg          # shared segments by name: ctl (name NAME N, free NAME), a file a name
 mount '#e' /env            # the environment
 mount '#p' /proc

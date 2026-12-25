@@ -270,6 +270,7 @@ runner.setup({ root: ROOT, tests, IRQ_OFF_MAX, image, pcFolder, self: __filename
   areas: require('../tests/areas.js'), ref: 'reborn-game', restrict: meaningOf,
   testFiles: { 'base/tests/tests.js': require('../../base/tests/tests.js').tests, 'reborn/tests/tests.js': tests } });
 
+module.exports = { runTest: runner.runTest, runTestDl: runner.runTestDl, image };   // (First: a test may ask for them as it runs)
 if (require.main === module) {
   const argv = process.argv.slice(2), k = argv.indexOf('--tier'), bad = require('../build.js').lastBuildFailed();
   if (bad && !argv.includes('--build')) {             // (The images the last good build's: none tested, 2026-11-06)
@@ -279,4 +280,3 @@ if (require.main === module) {
   if (k >= 0) require('./tiers.js').main(argv[k + 1], [...argv.slice(0, k), ...argv.slice(k + 2)]);
   else runner.main(argv);
 }
-module.exports = { runTest: runner.runTest, runTestDl: runner.runTestDl, image };

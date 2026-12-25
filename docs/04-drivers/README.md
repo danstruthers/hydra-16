@@ -27,7 +27,7 @@ boot script](../03-base/boot.md#hydraoss-boot-script) starts the rest; these are
 | Task | Base | HydraOS | Devices | Bound at |
 | :--- | :--- | :------ | :------ | :------- |
 | F | | `storage` | `#S` SPI, `#d` disks, `#f` HydraFS | `/dev/spi`, `/dev/sd`, `/sd`, `/rom`, `/ram`, `/sram` |
-| E | `kdev` | `kdev` | `#/`, `#n`, `#t`, `#m`, `#p`, `#\|`, `#e`, `#s`, `#r`; `#g` GPIO, `#i` I2C | `/`, `/dev`, `/proc`, `/env`, `/dev/seg`, `/dev/gpio`, `/dev/i2c` |
+| E | `kdev` | `kdev` | `#/`, `#n`, `#t`, `#m`, `#p`, `#\|`, `#e`, `#s`, `#r`; `#g` GPIO, `#i` I2C, `#q` questions | `/`, `/dev`, `/proc`, `/env`, `/dev/seg`, `/dev/gpio`, `/dev/i2c`, `/dev/ask` |
 | D | | `snd` | `#a` sound | `/dev` |
 | C | | `vid` | `#v` the Vera X (none without a card: it ends) | `/dev/vid` |
 | F, B | `ser` (F) | `cons serial` (B) | `#c` the serial port's console (and `#P`, `/pc`, in HydraOS) | `/dev`, `/pc` |

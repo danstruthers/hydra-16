@@ -214,6 +214,10 @@ module.exports = {
       init: 't_fore', cycles: 80e6,
     },
     {
+      name: 'fair', what: 'a server\'s callers take turns: a task that waits for a busy server beside one that calls it again and again, beside two, and beside one in the foreground, has it within a call or so of each (the foreground\'s: its turn), though the server is busy at every tick; and they have their turns',
+      init: 't_fair', modules: ['t_srv'], cycles: 40e6,
+    },
+    {
       name: 'xcall', what: 'XCALL: a library module\'s routines (t_lib), registers and flags both ways, its bank and back, a system call from it',
       init: 't_xcall', modules: ['t_lib'], cycles: 10e6,
     },

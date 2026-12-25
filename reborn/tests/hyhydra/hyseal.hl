@@ -1,0 +1,90 @@
+; hyseal.hl - text sealed with a key (docs/design/plans/SEAL.md, the events plan's step 9): (seal text key), (unseal sealed key) and
+; (new-key).  danlang's checks (tests/grid/rest.dl), the published examples, what danlang itself sealed, texts changed at every place
+; and cut short, and how long one can be.  The lines "seal ..." and "key ..." are for the test, which works them out for itself
+; (tests.js, hyseal).  Run as a script, as hydra.hl is (hylang hyseal.hl, with harness.dl beside it on the card): the count, its
+; status 1 if a check failed
+(def {events-dir} (do
+  =(here (fst args))
+  =(cut (max (last-index-of here "/") (last-index-of here "\\")))
+  (substring here 0 (+ cut 1))))
+(load (+ events-dir "harness.dl"))
+(def {test-file} "seal")
+
+(def {no} "'unseal': it isn't as it was sealed")
+(def {key} (new-key))
+(def {sealed} (seal "some text" key))
+(check (unseal sealed key) "some text")
+(check-error (unseal (str-replace sealed "some" "same") key) no)
+(check-error (unseal sealed (new-key)) no)
+(check-error (unseal "some text" key) no)
+(check-error (unseal "" key) no)
+(check (try (unseal "" key) &code) :perm)
+
+; ---- HMAC-SHA256's: the published examples whose keys are long enough (RFC 4231's first, RFC 4868's)
+(check (seal "Hi There" (str-repeat (+ "" (code-char 11)) 20)) "B0344C61D8DB38535CA8AFCEAF0BF12B881DC200C9833DA726E9376C2E32CFF7Hi There")
+(check (seal "Hi There" (str-repeat (+ "" (code-char 11)) 32)) "198A607EB44BFBC69903A0F1CF2BBDC5BA0AA3F3D9AE3C1C7A3B1696A0B68CF7Hi There")
+(check (seal "what do ya want for nothing?" (str-repeat "Jefe" 8))
+  "167F928588C5CC2EEF8E3093CAA0E87C9FF566A14794AA61648D81621A2A40C6what do ya want for nothing?")
+
+; ---- What danlang sealed (its branch feature/seal-utf8): the empty text, one that isn't ASCII, a long one, every character, and
+; every character the key
+(def {key2} "0123456789ABCDEF0123456789ABCDEF")
+(def {all} (from-bytes (range 256)))
+(def {cafe} (+ "caf" (code-char 233)))
+(check (unseal "2F555D0DBB6DF5BACE33788F90A2218AF11CDF2CF714CD7755EC120BB856550C" key2) "")
+(check (unseal (+ "8EB0ABAB5E590FA1B03FFF57B898160718AC951606761171C7F64070F647EB50" cafe) key2) cafe)
+(check (len (unseal (+ "2113BC1A604BDFD44F9A9DA09BCE30A1D0CFD9ED623EBFB848802C05037A781B" (str-repeat "0123456789" 60)) key2)) 600)
+(check (unseal (+ "625AE3362EBA3B29F8AE9B6A98E3CC787392F71FF123C19FB2F3DB4B66B21918" all) key2) all)
+(check (unseal "9EFE4564F8AE17A8AC8F72F93F7488782E1D8CB4050F4033F949AE12EE32B958a text" all) "a text")
+
+; ---- One changed at each of its places in turn, and cut short at each
+(def {good} (seal "some text" key2))
+(check good "B09AF26340983C1B5456A0514FA888A25894102E43E7A95E5145A80A1E747697some text")
+(fun {opens? s} {(try (do (unseal s key2) T) NIL)})
+(def {changed} (fn {i} {+ (substring good 0 i) ?((eq (char-at good i) \0) "1" "0") (substring good (+ i 1))}))
+(check (filter (fn {i} {opens? (changed i)}) (range (len good))) NIL)
+(check (filter (fn {i} {opens? (substring good 0 i)}) (range (len good))) NIL)
+(check (opens? good) T)
+(check (list (opens? (+ good " ")) (opens? (+ " " good)) (opens? (str-lower good))) {NIL NIL NIL})
+
+; ---- What can't be
+(def {short} "0123456789abcde")
+(check-error (seal "a" short) "'seal': its key is too short (new-key makes one)")
+(check (try (seal "a" short) &code) :inval)
+(check (len (seal "a" (+ short "f"))) 65)
+(check-error (unseal (seal "a" (+ short "f")) short) no)
+(check-error (seal 1 key) "'seal' expects a text and a key")
+(check-error (seal "a" 1) "'seal' expects a text and a key")
+(check-error (seal "a" :0123456789abcdef) "'seal' expects a text and a key")
+(check-error (unseal {} key) "'unseal' expects a sealed text and a key")
+(check-error (unseal good NIL) "'unseal' expects a sealed text and a key")
+(check ((seal "a") key2) (seal "a" key2))
+(check (error? (try (new-key 1) (error &err))) T)
+
+; ---- As long as a string can be, 8,184 with its seal; the texts themselves aren't touched
+(def {long} (str-repeat "01234567" 1015))
+(check (len long) 8120)
+(def {s} (seal long key))
+(check (list (len s) (eq (unseal s key) long) (eq (substring s 64) long)) {8184 T T})
+(check (error? (try (seal (+ long "x") key) (error &err))) T)
+(check (len long) 8120)
+
+; ---- In a scope: its limits hold in the midst of a seal
+(check-error ((new-scope {seal while long key} #({{:ms 200}})) {(while 1 (seal long key))}) "Out of time: more than 200 ms")
+(check ((new-scope {seal unseal key}) {(unseal (seal "abc" key) key)}) "abc")
+(check-error ((new-scope {}) {(new-key)}))
+
+; ---- A key: 64 characters, 0-9 and A-F, another each time
+(def {keys} (map (fn {i} {new-key}) (range 8)))
+(check (filter (fn {k} {or (neq (len k) 64) (filter (fn {c} {< (index-of "0123456789ABCDEF" c) 0}) (str-chars k))}) keys) NIL)
+(check (len (foldl (fn {l k} {?((elem? k l) l (cons k l))}) {} keys)) 8)
+
+; ---- For the test: seals of texts and keys of many lengths (byte i of either is 73 * i + 41), and a key
+(def {bytes} (from-bytes (map (fn {i} {bit-and (+ (* 73 i) 41) 255}) (range 256))))
+(fun {cut-of n} {substring (str-repeat bytes (+ 1 (shr n 8))) 0 n})
+(each {n {0 1 16 55 56 63 64 65 119 120 300 683 1023 1024 1025 2049 4032}}
+  (print (format "seal {} {} {}" n (max 16 n) (substring (seal (cut-of n) (cut-of (max 16 n))) 0 64))))
+(print (+ "key " (new-key)))
+
+(print (format "{} checks, {} failed" test-count test-fails))
+(exit ?((zero? test-fails) 0 1))

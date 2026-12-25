@@ -5,7 +5,7 @@
 //   1. the base            ../base/build.js: the jump table, the error codes, hydra.inc (../base/obj), and the kernel,
 //                          ../base/bin/bios.bin, copied to bin/bios.bin (the same BIOS ROM, byte for byte)
 //   2. tools/apigen.js     the languages' bindings to the calls, the reference, the libraries' (spec/numbers.def,
-//                          asm.def)
+//                          asm.def, sha.def)
 //   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
 //                          the test RAM programs, tests/ram/NAME/*.s -> obj/tests/NAME.hyx (sdk/asm/hyx2.cfg); the
 //                          ROM disk's programs (its bin), programs/NAME/*.s -> obj/programs/NAME.hyx; the SDK's
@@ -24,7 +24,7 @@
 //                          game's main RAM free, its overlays' and swapped parts'): the build failed if one of
 //                          Dingus Quest Zero's tasks has under HEADROOM bytes of main RAM free
 //   6. the SDK             bin/sdk/asm: the assembly SDK whole, to take away (sdk/asm, the generated hydra.inc and
-//                          numbers.inc, asmlib.inc, the samples' sources); the C library, obj/sdk/c/hydra.lib (cc65's none.lib
+//                          numbers.inc, asmlib.inc, shalib.inc, the samples' sources); the C library, obj/sdk/c/hydra.lib (cc65's none.lib
 //                          with sdk/c/lib's modules), and bin/sdk/c: the C SDK whole (sdk/c, the generated
 //                          hydracalls.h, numdefs.h and asmdefs.h, the library, the samples' sources)
 // A program's folder (programs/, tests/ram/, a sample's) with a .c in it is a C program: its .c and .s files compiled

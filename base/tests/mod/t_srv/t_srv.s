@@ -11,6 +11,8 @@
 ;   /ro         a text file that can't be opened for writing
 ;   /out        what's written goes to the serial port (this task's PUTC: a driver has no fd 1); it reads as nothing.
 ;               A test's fds 0-2, as the console's are init's
+;   /tick       a read of it goes on till past the next tick of the clock (its server busy meanwhile), and reads
+;               nothing
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -33,6 +35,7 @@ chunk:      .res        1                                   ;   and this part of
 data:       .res        DATA_SIZE
 waiters:    .res        2                                   ; (The clients waiting to read wait)
 obuf:       .res        OUT_CHUNK
+tick:       .res        1                                   ; (/tick: the tick count's low byte as a read began)
 
 .code
 init:
@@ -215,6 +218,29 @@ h_out:
             clc
             rts
 
+; ---- /tick: a read goes on till past the next tick
+h_tick:
+            cmp         #R_READ
+            bne         @done
+            stz         TASK_INBOX + RQ_DONE
+            stz         TASK_INBOX + RQ_DONE + 1
+            jsr         TICKS
+            sta         tick
+:
+            jsr         TICKS
+            cmp         tick
+            beq         :-
+            ldx         #8                                  ; (10,000 cycles after it: half a tick; on a 2.0A board, at
+            ldy         #0                                  ;   7.16 MHz, a quarter)
+:
+            dey
+            bne         :-
+            dex
+            bne         :-
+@done:
+            clc
+            rts
+
 ; ---- /ctl's commands
 c_add:
             clc
@@ -265,6 +291,7 @@ srv_tree:
             SRV_ENTRY   s_wait,  0,   SK_DATA, h_wait,    SM_READ,            0     ; 7
             SRV_ENTRY   s_ro,    0,   SK_TEXT, gen_hello, SM_READ,            0     ; 8
             SRV_ENTRY   s_out,   0,   SK_DATA, h_out,     SM_READ | SM_WRITE, 0     ; 9
+            SRV_ENTRY   s_tick,  0,   SK_DATA, h_tick,    SM_READ,            0     ; 10
             .word       0
 ctl_cmds:
             .word       s_add, c_add
@@ -283,6 +310,7 @@ s_inner:    .byte       "inner", 0
 s_wait:     .byte       "wait", 0
 s_ro:       .byte       "ro", 0
 s_out:      .byte       "out", 0
+s_tick:     .byte       "tick", 0
 s_add:      .byte       "add", 0
 s_kick:     .byte       "kick", 0
 s_event:    .byte       "event", 0
