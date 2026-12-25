@@ -160,7 +160,8 @@ y_init:
             clc
             rts
 
-; A script's error (ex) out to stderr: as the REPL shows it, and LF
+; A script's error (ex) out to stderr: as the REPL shows it, and LF.  More than a string's most: cut there (no capture's
+; open here, so it's the bank that's full)
 y_errout:
             jsr         y_enter
             jsr         y_begin
@@ -168,14 +169,14 @@ y_errout:
             ldx         ex + 1
             ldy         #0
             FARN        2, print_val
+            lda         cap_over
+            beq         :+
+            stz         cap_over
+            dec         cap_len                             ; (CAP_MAX: its last byte the LF's)
+:
             lda         #LF
             jsr         out_byte
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
+            jsr         y_text
             jsr         out_flush
             lda         #2
             sta         y_fd
@@ -1070,14 +1071,7 @@ y_outto:
 @capture:
             jsr         y_begin                             ; (Else a string of them, written)
             jsr         y_items
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
             jsr         y_rpush
             jsr         out_flush                           ; (What's out first: stderr's after it)
             lda         y_sfd
@@ -1227,12 +1221,7 @@ bi_write_bytes:
             stx         y_v + 1
             bra         @byte
 @write:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
+            jsr         y_text
             lda         y_sfl
             and         #SM_STDOUT
             beq         :+
@@ -1352,6 +1341,15 @@ bi_save:
             clc
             rts
 :
+            jsr         y_begin                             ; (x as it reads back, and LF: a string, made before the
+            jsr         y_arg0                              ;   file's opened)
+            ldy         #2
+            FARN        2, print_val
+            lda         #LF
+            jsr         out_byte
+            jsr         y_text
+            sta         y_w
+            stx         y_w + 1
             jsr         y_stat                              ; (There: overwritten, or appended to)
             bcs         @new
             lda         y_c
@@ -1373,20 +1371,8 @@ bi_save:
             bcc         :+
             jmp         y_syserr1
 :
-            jsr         y_begin                             ; (x as it reads back, and LF: a string, written)
-            jsr         y_arg0
-            ldy         #2
-            FARN        2, print_val
-            lda         #LF
-            jsr         out_byte
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            lda         y_w                                 ; (Written)
+            ldx         y_w + 1
             jsr         y_spill
             php
             pha

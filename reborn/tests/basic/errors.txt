@@ -62,6 +62,42 @@ PRINT deep(1)
 PRINT p.y
 p.x = "a"
 NEW
+10 TYPE pt
+20     x AS INTEGER
+30 END TYPE
+40 TYPE named
+50     n AS STRING
+60     x AS INTEGER
+70 END TYPE
+80 DIM p AS pt, q AS named, r(2) AS named
+90 p.x = 5: q.n = "six": q.x = 6: r(1).n = "seven": r(1).x = 7
+RUN
+SWAP p, q
+SWAP r(1), p
+SWAP p, r(1)
+SWAP p, x
+SWAP q, r(3)
+PRINT p.x; q.n; q.x; r(1).n; r(1).x
+SWAP q, r(1)
+PRINT p.x; q.n; q.x; r(1).n; r(1).x
+100 PRINT "not run"
+110 SWAP q, p
+RUN
+NEW
+10 TYPE pt
+20     x AS INTEGER
+30 END TYPE
+40 DIM SHARED z(3) AS pt
+50 DIM p AS pt
+60 SUB gone (a AS pt, b AS pt)
+70     ERASE z
+80     SWAP a, b
+90 END SUB
+100 p.x = 5: z(1).x = 6
+110 gone z(1), p
+RUN
+PRINT p.x
+NEW
 10 PRINT "stopped"
 20 STOP
 30 PRINT "on"

@@ -534,14 +534,7 @@ y_putfile:
             inc         y_n
             bra         @item
 @made:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
             jsr         y_rpush
             lda         y_c
             bne         :+
@@ -1207,14 +1200,7 @@ y_prefix:
 
 ; The capture begun made a string, put at the end of the paths after it (cf, cr)
 y_madepath:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
             jmp         y_append
 
 ; y_path = the directory of the path y_v's first: "." for none yet (SNIL), "/" for "" (the root), else it
@@ -1569,6 +1555,10 @@ y_capbuf:
 :
             lda         hv
             ldx         hv + 1
+            jsr         kind_of
+            cmp         #PK_ERROR                           ; (More than a string's most, too)
+            beq         @long
+            lda         hv
             jsr         deref
             lda         (hp)
             sta         y_n
@@ -1808,6 +1798,10 @@ y_sh:
             lda         cn                                  ; (Its input: a pipe, the text written to it)
             cmp         #2
             bcc         @output
+            jsr         y_arg1                              ; (Made now: too long, nothing's begun)
+            jsr         y_textof
+            sta         y_w
+            stx         y_w + 1
             jsr         PIPE
             bcc         :+
             jmp         y_syserr0
@@ -1841,8 +1835,8 @@ y_sh:
             cmp         #$FF
             beq         @read
             sta         y_fd
-            jsr         y_arg1
-            jsr         y_textof
+            lda         y_w
+            ldx         y_w + 1
             jsr         y_spill
             lda         y_pipe + 1
             jsr         y_close
@@ -1908,7 +1902,7 @@ y_closepipes:
             pla
             rts
 
-; .A, .X = the value .A, .X as print shows it, a string
+; .A, .X = the value .A, .X as print shows it, a string (y_text's)
 y_textof:
             pha
             phx
@@ -1924,15 +1918,7 @@ y_textof:
             pla
             ldy         #1
             FARN        2, print_val
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
-            rts
+            jmp         y_text
 
 ; ---- The environment
 
@@ -2063,15 +2049,9 @@ y_envval:
             sec
             rts
 @end:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            MOVW        y_v, hv                             ; (Its words: each up to a 0)
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
+            sta         y_v                                 ; (Its words: each up to a 0)
+            stx         y_v + 1
             jsr         y_rpush
             lda         cf
             ldx         cf + 1
@@ -2111,14 +2091,7 @@ y_envval:
             jsr         out_byte
             bra         @wbyte
 @wend:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
             jsr         y_append
             inc         y_cnt
             bra         @word
@@ -2192,14 +2165,7 @@ bi_setenv:
             lda         #0
             jsr         out_byte
 @made:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv                                  ; (Its bytes, 256 at a time, through y_buf)
-            ldx         hv + 1
+            jsr         y_text                              ; (Its bytes, 256 at a time, through y_buf)
             sta         y_v
             stx         y_v + 1
             jsr         deref

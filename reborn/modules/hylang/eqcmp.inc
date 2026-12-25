@@ -925,20 +925,29 @@ q_printed:
             stx         q_a + 1
             rts
 
-; IN: .A, .X = a value.  OUT: hv = its printed form (repr), a string
+; IN: .A, .X = a value.  OUT: hv = its printed form (repr), a string: as much of it as a capture has room for, if it's
+; longer (so two are in order as far as that)
 q_repr:
+            tay
+            lda         cap_over                            ; (A capture's that's open: as it was, after)
             pha
+            phy
             phx
             jsr         cap_begin
             sta         q_start
             stx         q_start + 1
+            stz         cap_over
             plx
             pla
             ldy         #0
             jsr         print_val
+            stz         cap_over
             lda         q_start
             ldx         q_start + 1
-            jmp         cap_end
+            jsr         cap_end
+            pla
+            sta         cap_over
+            rts
 
 .bss
 q_a:        .res        2                                   ; (The pair being compared ...

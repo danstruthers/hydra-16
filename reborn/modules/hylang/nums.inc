@@ -531,6 +531,11 @@ bi_error:
             beq         @string
             FARN        2, bo_display                       ; (ex: as print shows it)
             bcs         @rts
+            lda         ex                                  ; (Too long: the error it is)
+            ldx         ex + 1
+            jsr         kind_of
+            cmp         #PK_ERROR
+            beq         @done
 @string:
             MOVW        hv, ex
             jsr         error_wrap
