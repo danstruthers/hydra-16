@@ -1096,7 +1096,21 @@ wait: the program doesn't see it.
 
 While the program looks for events (`ON TIMER` and the others), their handlers are called during a `SLEEP`. When one has run,
 the `SLEEP` ends, whatever was left of its time. A program that only waits for events repeats it:
-`DO : SLEEP : LOOP UNTIL DONE`.
+`DO UNTIL DONE : SLEEP : LOOP`.
+
+The test goes straight before the `SLEEP`, with nothing in between. Handlers are called at jumps too, so where the program jumps
+between the two (`DO : SLEEP : LOOP UNTIL DONE` does, and so does a `GOSUB` after the test) a handler can set `DONE` when the test
+is past, and the `SLEEP` then waits for a key, or for an event that may never come. A loop that does some work as well tests again after
+it:
+
+```text
+DO
+  GOSUB WORK
+  IF NOT DONE THEN SLEEP
+LOOP UNTIL DONE
+```
+
+The handler sets `DONE` to -1, not to 1: `NOT 1` is -2, which is true as well.
 
 #### Errors
 

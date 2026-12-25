@@ -263,7 +263,7 @@ its work, or sleep, and whenever the event comes, HyBASIC does the `GOSUB` by it
 basic
 10 ON TIMER(1) GOSUB 100
 20 TIMER ON
-30 DO : SLEEP : LOOP UNTIL N = 3
+30 DO UNTIL N = 3 : SLEEP : LOOP
 40 PRINT "Ding!" : END
 100 N = N + 1 : PRINT "tick "; : RETURN
 RUN
@@ -274,7 +274,7 @@ RUN
 /> basic
 > 10 ON TIMER(1) GOSUB 100
 > 20 TIMER ON
-> 30 DO : SLEEP : LOOP UNTIL N = 3
+> 30 DO UNTIL N = 3 : SLEEP : LOOP
 > 40 PRINT "Ding!" : END
 > 100 N = N + 1 : PRINT "tick "; : RETURN
 > RUN
@@ -283,7 +283,8 @@ tick tick tick Ding!
 
 * Line 10 says what to do: every second, `GOSUB 100`. Line 20 starts looking for it.
 * Line 30 waits. `SLEEP` with no number sleeps until something happens, and it ends when a handler has run. So it goes in a loop,
-  which asks each time whether that was the last.
+  which asks each time whether that was the last. Ask straight before the `SLEEP`, with nothing in between:
+  "Ask, then sleep", below, says why.
 * No line of the program asks "is it time yet?", and while it's asleep it takes no processor time at all, so the Hydra's other
   tasks go at full speed.
 
@@ -299,9 +300,9 @@ ON TIMER(1) GOSUB TICK
 ON KEY(11) GOSUB MORE
 ON KEY(14) GOSUB QUIT
 TIMER ON : KEY(11) ON : KEY(14) ON
-DO
+DO UNTIL DONE
   SLEEP
-LOOP UNTIL DONE
+LOOP
 END
 
 TICK:                           ' A second has gone
@@ -361,6 +362,18 @@ Each is switched by its own name and a word:
 **A program that's busy.** A handler can also run while the program works. HyBASIC looks for events each time the program jumps:
 at a loop's next turn, a `GOTO`, a `GOSUB`, or a call. So a long calculation can have a clock ticking beside it. While a handler
 runs, no other does: what happens then waits for its `RETURN`. Events wait during an `INPUT` as well.
+
+**Ask, then sleep.** That's why the test goes straight before the `SLEEP`. In `DO : SLEEP : LOOP UNTIL DONE` the program asks, and
+then jumps back to the `DO`. A handler can run at that jump and set `DONE`, too late for the question, and the `SLEEP` then waits for
+an event that may never come. Most runs go well, which makes the mistake hard to find. If the loop has work to do as well, ask again
+after the work:
+
+```text
+DO
+  GOSUB WORK
+  IF NOT DONE THEN SLEEP
+LOOP UNTIL DONE
+```
 
 **Events of your own.** `SIGNAL name$, data$` tells the rest of the program that something has happened. In the handler, `EVENT$`
 is the data:
