@@ -36,8 +36,8 @@ as `#i`.  One driver for both, so their changes to port A never meet.  The SPI d
 % cat /dev/gpio/ctl
 ```
 
-The pins are 5 V CMOS, through the SP720 ESD array (J28).  A VIA output can drive an LED through a resistor (1K) but not
-much more; use a transistor for anything bigger.
+The pins are 5 V CMOS, through the SP720 ESD array (J28).  A VIA output sinks more current than it gives, so an LED goes
+from +5 V, through a 2.2K resistor, to the pin, and a 0 lights it; use a transistor for anything bigger.
 
 ---
 
@@ -95,8 +95,8 @@ or sets the time.
 ## SPI devices: /dev/spi
 
 The storage driver serves the SPI bus as `#S`, at `/dev/spi`: `N/data` (a write is a transaction; a read gives the
-bytes the device sent back, or clocks new ones in) and `N/ctl` (`mode 0` or `mode 3`).  Devices 0-7 are headers
-J18-J25; 8-15 are for cards in the slots.  [Storage](storage.md#spi-devices-as-files) has the details.
+bytes the device sent back, or clocks new ones in) and `N/ctl` (`mode 0` or `mode 3`).  Devices `0`-`7` are
+headers J18-J25; `8`-`f` are for cards in the slots.  [Storage](storage.md#spi-devices-as-files) has the details.
 
 ---
 
@@ -122,7 +122,7 @@ driving a device through its files.
 
 ## An example: a button and an LED
 
-An LED (through a 1K resistor) from PA2 to ground, and a push button from CA1 to ground (with `ca1 fall`): each press
+An LED from +5 V, through a 2.2K resistor, to PA2 (a 0 lights it), and a push button from CA1 to ground (with `ca1 fall`): each press
 turns the LED over.  In rc:
 
 ```

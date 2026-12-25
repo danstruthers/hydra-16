@@ -655,8 +655,13 @@ k-alt-mask     ( -- u )
 #### Description
 
 Constants, one bit each: 256, 512 and 1024. When a special key is pressed with <kbd>SHIFT</kbd>,
-<kbd>CTRL</kbd> or <kbd>ALT</kbd> held, and the terminal reports it, `ekey`'s number has the matching bit
-set as well as the key's own value. `and` with a mask tests for the modifier, and `255 and` leaves the key.
+<kbd>CTRL</kbd> or <kbd>ALT</kbd> held, the terminal reports it, and the console has been asked for it, `ekey`'s
+number has the matching bit set as well as the key's own value. `and` with a mask tests for the modifier, and
+`255 and` leaves the key.
+
+The console is asked with `keys mods` (section 13.4): `s" /dev/consctl" s" keys mods" ctl`, with `ctl` from the
+`hydra` library. Do it after a first `key?` or `ekey`, which opens HyForth's own `consctl`: the setting lasts only
+while the file is open somewhere. Without it, <kbd>CTRL</kbd>-<kbd>↑</kbd> is just `k-up`.
 
 #### See also
 
@@ -676,8 +681,8 @@ k-focus    ( -- u )
 #### Description
 
 Constants, 150 and 151: two more numbers that `ekey` can give, which are not keys but news from the console.
-`k-resize` comes when the window's size has changed (ask `form` for the new one), and `k-focus` when the
-window has been given, or has lost, the keyboard.
+`k-resize` comes when the window's size has changed (ask `form` for the new one). `k-focus` comes when another
+window of the group has been chosen, and the next `ekey` is that window's number, not a key.
 
 #### See also
 

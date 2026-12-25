@@ -46,8 +46,9 @@ You can use the Hydra's own **PC tool**, or almost any terminal program.
 
 ### The Hydra PC tool
 
-The PC tool comes with HydraOS. It's a terminal, and it does one more thing: it lets the Hydra use a folder on
-your PC as if it were one of its own disks, called `/pc` (Chapter 9). It needs Node.js, which you installed in
+The PC tool comes with HydraOS. It's a terminal, and it does two more things: it lets the Hydra use a folder on
+your PC as if it were one of its own disks, called `/pc` (Chapter 9), and it fetches pages from other computers for the
+Hydra, at `/grid` (Chapter 26). It needs Node.js, which you installed in
 Chapter 2. The first time, install the part it uses to talk to serial ports:
 
 ```text
@@ -97,7 +98,10 @@ It can also take these options, after the folder:
 | `--log` | Start with the log on (it lists what the Hydra asks for, and any frame that came damaged) |
 | `--no-size` | Don't tell the Hydra the size of the window |
 | `--win32-input` | For Windows Terminal: lets keys like <kbd>CTRL</kbd>-<kbd>TAB</kbd> reach the Hydra |
-| `--9p PORT` | Let your PC use the Hydra's files too, through this network port (section 9.10). With it, you can leave the folder out |
+| `--9p PORT` | Let your PC use the Hydra's files too, through this network port (section 9.10) |
+| `--no-grid` | Don't fetch other computers' pages for the Hydra (section 26.8) |
+
+You can leave the folder out. Then the Hydra has no `/pc`, but it still has the grid (section 26.8).
 
 ### Other terminal programs
 

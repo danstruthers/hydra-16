@@ -67,9 +67,9 @@ function inline(s, ctx) {
   });
   s = s.replace(/\\([\\`*_{}\[\]()#+\-.!|<>~])/g, (m, c) => hold(esc(c)));
   s = s.replace(/<(https?:\/\/[^>\s]+)>/g, (m, url) => hold('<a href="' + esc(url) + '">' + esc(url) + '</a>'));
-  const emph = t => t.replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|[^\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])/g, '$1<em>$2</em>')
-    .replace(/(^|[^\w])_(?=\S)(.+?)(?<=\S)_(?!\w)/g, '$1<em>$2</em>');
+  const emph = t => t.replace(/\*\*(?=\S)([^]+?)(?<=\S)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w*])\*(?=\S)([^]+?)(?<=\S)\*(?![\w*])/g, '$1<em>$2</em>')
+    .replace(/(^|[^\w])_(?=\S)([^]+?)(?<=\S)_(?!\w)/g, '$1<em>$2</em>');
   s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) =>  // A picture (ctx.image gives its data: URL)
     hold('<img alt="' + esc(alt) + '" src="' + esc(ctx.image(url)) + '">'));
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, text, url) =>

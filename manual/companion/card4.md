@@ -83,6 +83,6 @@ run-events                  \ until a word says stop-events.  Once, not every se
 |---|---|
 | *word* `?` | HyForth doesn't know that word. A missing space? |
 | `rc:` *word*`: not found` | The line's first word wasn't Forth, so rc had the line |
-| A prompt of spaces | A `:` with no `;` yet |
+| A tab, and no `/>` | A `:` with no `;` yet |
 | `stack underflow` | A word wanted more numbers than there were |
 | `if: compile only` | That word only works inside a definition |

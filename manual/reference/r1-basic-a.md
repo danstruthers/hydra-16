@@ -17,7 +17,7 @@ ABS(x)
 
 *x* if *x* is zero or more, and −*x* if it is less. The result is the same kind of number as *x*, and exact: an
 integer gives an integer, of whatever length; a rational gives a rational in lowest terms; a decimal gives a
-decimal with the same digits. There is no largest value and no overflow.
+decimal with the same digits.
 
 For a complex number, its modulus: its distance from 0, the square root of its real part squared plus its
 imaginary part squared. `ABS(3+4i)` is 5. It is exact when that root is, and otherwise a decimal of the digits
@@ -74,7 +74,7 @@ Both operands are evaluated, always: there is no short cut when the first is 0. 
 nearest integer, a half going to the even one (1.5 and 2.5 both become 2), and the two integers are combined bit
 by bit.
 
-The integers can be of any length. A negative one is taken in two's complement with as many sign bits as are
+The integers can be as long as a number can (255 bytes). A negative one is taken in two's complement with as many sign bits as are
 needed, so −1 is all ones, and `-1 AND x` is *x* for every integer *x*.
 
 A comparison gives −1 for true and 0 for false. Since −1 is all ones and 0 is none, `AND` of two comparisons is
@@ -272,6 +272,8 @@ A program can name at most 64 different labels in its `CALL ASM` statements.
 
 The code runs as part of HyBASIC's task, with the whole machine open to it. A routine that doesn't return, or
 that writes where it shouldn't, takes HyBASIC down with it.
+<kbd>CTRL</kbd>-<kbd>C</kbd> doesn't stop such a routine: HyBASIC looks for it between statements.
+<kbd>CTRL</kbd>-<kbd>\\</kbd> ends it, with HyBASIC and the shell that started it.
 
 #### See also
 
@@ -422,8 +424,8 @@ BASE b$
 
 From the next statement on, every number that HyBASIC converts to text is written in the base, and every number
 it converts from text is read in it. That covers `PRINT`, `WRITE`, `STR$` and `PRINT #`; `INPUT`, `READ` and
-`VAL`; and the numbers written in the program's own lines that are compiled after the statement has run, which
-at the prompt means the lines typed after it.
+`VAL`; and the numbers written in the lines typed at the prompt after it. In a program, a `BASE` with its base string
+written out, as `BASE "x"`, also changes how the program's own numbers after it in the text are read.
 
 A number with a prefix says its own base whatever the setting: `&HFF` and `&B1010` are 255 and 10 in every
 base.
@@ -784,8 +786,8 @@ CLNG(x)
 The integer nearest to *x*. A value exactly half way between two integers goes to the even one: 2.5 gives 2,
 3.5 gives 4, and −2.5 gives −2. This is the rounding QuickBASIC's `CINT` does.
 
-The two functions are the same. An integer here can be of any length, so there is no range to pass, where
-QuickBASIC's `CINT` overflows beyond 32,767.
+The two functions are the same. An integer here can be as long as a number can (255 bytes), so there is no smaller
+range to pass, where QuickBASIC's `CINT` overflows beyond 32,767.
 
 #### Errors
 
@@ -882,7 +884,8 @@ CLEAR
 
 #### Description
 
-Every variable and array of the program is dropped, so that each is 0, empty or not yet made when it is next
+Every variable and array of the program is dropped, and every open file closed, so that each variable is 0, empty or not
+yet made when it is next
 used. The program's lines stay. A program that was stopped can no longer be continued with `CONT`.
 
 `CLEAR` is one of the commands that work only when typed at the prompt, alone on its line. `RUN` clears the
@@ -932,7 +935,7 @@ held back until `CLOSE`; closing only gives up the file.
 
 #### Notes
 
-`RUN` closes every file as it starts, and files are closed when HyBASIC ends.
+A program's files are closed when it ends, and by `RUN`, `CLEAR`, `LOAD` and `NEW`; a `STOP` or an error leaves them open.
 
 #### See also
 
@@ -951,7 +954,7 @@ CLS
 #### Description
 
 Clears the console's text and puts the cursor at the top left. In a graphics mode (`SCREEN` 1 or more) the
-bitmap is cleared to colour 0 as well, and the last point referenced becomes its middle.
+bitmap is cleared to colour 0 as well. The last point referenced stays where it was.
 
 If output is not a console, the bytes that would clear one (an escape sequence, section 13.7) go where output
 goes.
@@ -1112,7 +1115,7 @@ A constant can't be assigned to, and its name can't be given to anything else.
 
 | `ERR` | Message | Cause |
 |---|---|---|
-| 10 | `duplicate definition` | *name* is already a constant or a variable; or an assignment to a constant |
+| 10 | `duplicate definition` | *name* is already a constant; or an assignment to a constant |
 | 87 | `not a constant` | *value* uses a variable, an array or a `FUNCTION` |
 | 13 | `type mismatch` | A string for a numeric name, or a number for a string name |
 
@@ -1147,9 +1150,10 @@ CONT
 
 #### Description
 
-A program stops, with its state kept, at a `STOP` statement or when <kbd>CTRL</kbd>-<kbd>C</kbd> is pressed.
+A program stops, with its state kept, at a `STOP` statement, when <kbd>CTRL</kbd>-<kbd>C</kbd> is pressed, or at an error.
 `CONT` carries on from the statement after the one it stopped at, with every variable as it is now: variables
-can be looked at, and changed, at the prompt in between.
+can be looked at, and changed, at the prompt in between. After an error it does the statement
+that failed again, so that its cause can be put right first.
 
 A program can no longer be continued once it has ended, once one of its lines has been changed, added or
 removed, or after `NEW`, `LOAD` or `CLEAR`.

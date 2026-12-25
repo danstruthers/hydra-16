@@ -922,7 +922,7 @@ A function of the library, written in hylang: loads a library, once.
 
 *name*
 : The library's name, a string: the name of a file of hylang source, as `load` takes it. A bare name such as
-  `"gpio"` is the file `gpio.hl` in `/lib/hylang`.
+  `"gpio"` is the file `gpio.hl` in `/lib/hylang`, unless the current directory has a file `gpio` or `gpio.hl`.
 
 #### Result
 
@@ -944,6 +944,8 @@ The Hydra's libraries, each with an entry of its own in this chapter:
 | `"clock"`, `"disk"`, `"proc"`, `"pc"`, `"dev"` | Setting the clock; the disks; the tasks; the PC's files; devices' control files |
 | `"cons"`, `"screen"` | The console's windows; the terminal's cursor and colours |
 | `"snd"`, `"video"` | Sound; the Vera X's graphics |
+| `"events"` | Waiting for keys, times and more at once: `on`, `run-events`, `every`, `start` ... |
+| `"talk"` | Files that the program answers, and conversations with a page's reader: `answer`, `grid-talk` |
 | `"dice"` | Dice, for games |
 
 #### Errors

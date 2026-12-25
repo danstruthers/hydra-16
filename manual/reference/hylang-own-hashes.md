@@ -494,7 +494,8 @@ put them on.
 
 | Message | Cause |
 |---|---|
-| `Failed to add tag: invalid parameters "notatom"` | A tag is not an atom, or the list is not a key and one tag |
+| `Failed to add tag: invalid parameters "notatom"` | *tag* is not an atom, or the list is longer than a key and one tag |
+| `A tag must be an atom, not "notatom"` | The tag in `{key tag}` is not an atom, or is missing |
 | `hash-add-tag failed: entry not found` | The key is not in the hash |
 
 #### See also

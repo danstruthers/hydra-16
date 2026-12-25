@@ -26,7 +26,7 @@ Booted on its own, the base is four tasks:
 
 | Task | Module | What it is |
 | :--- | :----- | :--------- |
-| 0 | the kernel | The BIOS ROM (`base/bin/bios_rockwell.bin` or `bios_wdc.bin`, from `base/kernel/`): the boot and POST, the scheduler and the tick, tasks, memory and banks, semaphores, shared segments, notes, the clock, files and the server protocol, namespaces, the loader; 89 system calls in a jump table of 192 slots at `$F800` |
+| 0 | the kernel | The BIOS ROM (`base/bin/bios_rockwell.bin` or `bios_wdc.bin`, from `base/kernel/`): the boot and POST, the scheduler and the tick, tasks, memory and banks, semaphores, shared segments, notes, the clock, files and the server protocol, namespaces, the loader; 103 system calls in a jump table of 192 slots at `$F800` |
 | F | `ser` | The console driver: the serial port as files (`#c`: `cons`, `consctl`, `ser`, `serctl`) |
 | E | `kdev` | The kernel's devices: the modules (`#m`), `null` and the kernel's messages (`#n`), the tasks (`#p`), pipes (`#\|`), the environment (`#e`), shared segments by name (`#s`), the ticks (`#t`), raw RAM (`#r`), the root (`#/`) |
 | 1 | `wozmon` | The monitor, as init: [Woz's Apple 1 monitor](monitor.md), with a disassembler |
@@ -42,16 +42,17 @@ files and more: windows), adds its own drivers, and starts `init` instead of the
 
 | Folder | What's there |
 | :----- | :----------- |
-| `base/kernel/` | The kernel: `bios.cfg` (the BIOS ROM's pages: page 0 fixed at `$F000`, 4K pages at `$E000`, page 1 the resident one), `reset.s` (the reset stub, the vectors, the boot), `common.s` (the IRQ entry and exit, the far call), `sched.s`, `irq.s`, `call.s` (SCALL, KCALL, kcopy), `task.s`, `load.s` (SPAWN and the loader), `mem.s`, `sem.s`, `notes.s`, `time.s`, `file.s`, `ns.s`, `env.s`, `info.s`, `debug.s`, `cons.s` (the bring-up console), `sys.s`, `post.s`, `far.s` |
+| `base/kernel/` | The kernel: `bios.cfg` (the BIOS ROM's pages: page 0 fixed at `$F000`, 4K pages at `$E000`, page 1 the resident one), `reset.s` (the reset stub, the vectors, the boot), `common.s` (the IRQ entry and exit, the far call), `sched.s`, `irq.s`, `call.s` (SCALL, KCALL, kcopy), `task.s`, `load.s` (SPAWN and the loader), `run.s` (bank programs), `mem.s`, `sem.s`, `notes.s`, `time.s`, `rtc.s` (the time chip), `file.s`, `ns.s`, `env.s`, `info.s`, `debug.s`, `cons.s` (the bring-up console), `sys.s`, `post.s`, `far.s` |
 | `base/include/` | `hw.inc` (the board as the software sees it: every register's name) and `layout.inc` (where every piece of the kernel's state is) |
 | `base/spec/` | `api.def` (the system calls: the jump table, `hydra.inc` and the [reference](../09-programming/calls-reference.md) are made from it) and `errors.def` (the error codes and their texts) |
 | `base/modules/` | The base's modules, a folder each (`ser`, `kdev`, `wozmon`); `rom.txt`, the paged ROM's list and its init; `module.cfg` ... `module8.cfg`, a module's link (one bank to eight) |
 | `base/lib/` | Sources shared with HydraOS's modules: `serial.inc` (the serial port's layer: `ser`'s and `cons`'s), `dis.inc` and `w65c02.inc` (the disassembler) |
 | `base/sdk/asm/` | The assembly SDK's core: `hydra.inc` (the calls, the errors, the constants: made from `spec/`, and in Git), `hyx2.inc` and `hyx2.cfg` (a program's header and link), `macros.inc`, `srvlib.inc` and `srvlib.s` (the server library) |
-| `base/tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`), `romimg.js` (a paged ROM image), `check.js`, `budget.js` |
+| `base/tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`), `romimg.js` (a paged ROM image), `bankcheck.js` (no page uses another's labels), `biosimg.js` (the BIOS ROM's images), `images.js`, `check.js`, `budget.js` |
+| `base/hwtest/` | The hardware test ([building it](../02-hardware/building.md)) |
 | `base/sim/` | The emulator, cycle by cycle ([chapter 8](../08-emulator.md)) |
 | `base/tests/` | The base's tests and their modules |
-| `base/bin/` | The images, in Git: `bios_rockwell.bin` and `bios_wdc.bin` (one for each serial chip), `prom0.bin` |
+| `base/bin/` | The images, in Git: `bios_rockwell.bin` and `bios_wdc.bin` (one for each serial chip), `bios18_rockwell.bin` and `bios18_wdc.bin` (the same for a 1.8D board), `prom0.bin` |
 
 **Building it** needs Node.js 18 or later and cc65 (`ca65` and `ld65`), found in `$CC65_BIN`, `$CC65_HOME/bin`, on Windows
 in the repository (`base/tools/cc65/win64_hydra`: cc65 with the project's four fixes; its README says how to build it

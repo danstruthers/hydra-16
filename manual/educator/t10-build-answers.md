@@ -10,7 +10,7 @@ duller even when they're good, and slightly slower wetting. Solder with lead: an
 hygiene: no food or drink, and hands washed without fail. Either answer is right if it matches what's on the
 bench.
 
-**Iron temperature.** About 350 °C for tin-lead solder, about 370 °C for lead-free. A student who doesn't know
+**Iron temperature.** About 330 °C for tin-lead solder, about 370 °C for lead-free (the manual's section 3.5). A student who doesn't know
 hasn't looked.
 
 **A good joint and a bad one.** Good: a small, shiny cone or volcano, rising smoothly from the pad up the lead,
@@ -102,7 +102,7 @@ which chip each one points at.
 **`free`.** `384 KB a task (3 modules)` for one card; 896 KB for two (7 modules), and 1,920 KB with all four (15);
 and `shared  1024 KB, 512 KB in segments (1), 512 KB free`.
 
-**First joint to first prompt, against the plan.** Nearly every build takes longer than planned, mostly in Step 4
+**First joint to first prompt, against the plan.** Nearly every build takes longer than planned, mostly in Step 3
 and in fault-finding. The good answers say *where* the plan was wrong.
 
 **When it finally worked: what was the fault, and how could you have caught it sooner?** The most valuable

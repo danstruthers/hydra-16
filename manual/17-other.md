@@ -79,7 +79,8 @@ Reading `ctl` gives a line for each pin (its number, its direction, and its leve
 has counted, then CA2's setting. An input with nothing connected reads 1.
 
 **Waiting for a button.** CA1 is an input that the VIA watches for you. Connect a push button from CA1 (pin 11) to
-ground (pin 1), and a 10K resistor from CA1 to +5 V (pin 2). Then each press makes CA1 fall, and a read of
+ground (pin 1); on a 1.8D board, add a 10K resistor from CA1 to +5 V (pin 2), which a 2.0A board has on it already
+(RN1). Then each press makes CA1 fall, and a read of
 `/dev/gpio/ca1` waits for the next press:
 
 ```text

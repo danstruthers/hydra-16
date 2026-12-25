@@ -79,7 +79,8 @@ Functions: where a piece of text is in a string, or an item in a list.
 #### Result
 
 The position, from 0, of the first place (`index-of`) or the last place (`last-index-of`) where *sub* is found.
-If it isn't found, the result is -1. An empty *sub* is found at 0.
+If it isn't found, the result is -1. An empty *sub* is found at 0 by `index-of`, and at the string's end by
+`last-index-of`.
 
 #### Description
 
@@ -466,7 +467,7 @@ Functions: tests of a character's kind.
 |---|---|
 | `alpha?` | A letter, A to Z or a to z |
 | `digit?` | A digit, 0 to 9 |
-| `space?` | A space, a tab, a line feed, a carriage return or a form feed |
+| `space?` | A space, a tab, a line feed, a vertical tab, a form feed or a carriage return |
 | `upper?` | A capital letter |
 | `lower?` | A small letter |
 

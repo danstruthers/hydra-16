@@ -132,8 +132,8 @@ mysterious 6).
 | No `.include "hydra.inc"` | `undefined: PUTC`, twice, and two more for names the header needs |
 
 Each message has the file's name and the line's number. The second mistake is the important one. `lda 1` loads
-the byte *at address 1*, which is the ROM bank register, and so the triangle starts with a row as long as
-whatever number happens to be there, and carries on from that. The assembler can only check that a program is
+the byte *at address 1*, which is the ROM bank register. That's 0 here, and `line` takes 1 away before it looks for 0, so
+it counts 0 as 256: the triangle starts with a row of 256 stars, and carries on with rows of 1 to 5. The assembler can only check that a program is
 *written* correctly, never that it does what was meant.
 
 **5.**

@@ -147,7 +147,7 @@ HydraFS. Here are the Hydra's devices:
 | `#e` | kdev | The environment: a file for each variable | `/env` |
 | `#p` | kdev | The tasks: a directory for each | `/proc` |
 | `#f` | storage | HydraFS: the files on the disks | `/sd`, `/rom`, `/ram`, `/sram` |
-| `#P` | cons | A folder on the PC | `/pc` |
+| `#P` | cons | A folder on the PC; and, through the PC, the grid (Chapter 26) | `/pc`, `/grid` |
 | `#|` | kdev | Pipes | |
 
 Part Three describes each device's files.
@@ -251,6 +251,7 @@ bind -a /rom/lib /lib
 
 # the PC
 mount '#P' /pc              # a folder on the PC, through the serial port
+mount '#P' /grid grid       # other computers' pages, through the PC (Chapter 26)
 ```
 
 (It's shortened a little here: the real file has some more comments at its top.) Notice `$task` in the `/ram`
@@ -280,7 +281,8 @@ greet
 ```
 
 `/lib` is built the same way, which is how the files that set up the system, like `/lib/shell` and
-`/lib/namespace`, can be replaced by your own: put your version on the SD card, and it's found first.
+`/lib/boot`, can be replaced by your own: put your version on the SD card, and it's found first. (The namespace
+file is the exception: a card's is read after the ROM's, not in place of it. Section 9.8 shows how.)
 
 The options for `bind` and `mount` are:
 

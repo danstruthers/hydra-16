@@ -20,7 +20,7 @@ namespaces](../03-base/files.md#the-kernels-own-devices) lists its devices; this
 7. [The environment](#the-environment)
 8. [Shared segments by name](#shared-segments-by-name)
 9. [Files whose questions a program answers](#files-whose-questions-a-program-answers)
-9. [Raw RAM](#raw-ram)
+10. [Raw RAM](#raw-ram)
 
 ---
 
@@ -28,7 +28,7 @@ namespaces](../03-base/files.md#the-kernels-own-devices) lists its devices; this
 
 `#/` is the root, bound at `/`: an empty directory for each mount point the default namespace uses, so `ls /` and
 `ls /dev` show them even before anything's mounted there.  `/` holds `bin`, `dev`, `env`, `lib`, `mnt`, `pc`, `proc`,
-`ram`, `rom`, `sd`, `sram` and `tmp`; `/dev` holds `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
+`ram`, `rom`, `sd`, `sram` and `tmp`; `/dev` holds `ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
 
 ---
 
@@ -118,7 +118,7 @@ mem
 ram
 note
 /> cat /proc/1/status
-init wait - 37 1
+forth call - 71 1
 ```
 
 `status` is the task's name, state, parent (`-`: none), CPU time in ticks, and note group.  The other files:
@@ -127,7 +127,7 @@ init wait - 37 1
 | :--- | :--------- |
 | `args` | Its arguments |
 | `cwd` | Its current directory |
-| `fd` | Its open files, a line each: `0 rw #c 291 #c/cons` (the fd, its mode, the device, its qid, its name) |
+| `fd` | Its current directory, then its open files, a line each: `0 rw #c 291 #c/cons` (the fd, its mode, the device, its offset, its name) |
 | `ns` | Its namespace, as the `bind` and `mount` lines that would make it |
 | `env` | Its environment |
 | `regs` | Its saved registers (a stopped or waiting task's) |
@@ -140,8 +140,8 @@ init wait - 37 1
 /> cat /proc/1/ns | head -4
 bind '#/' /
 bind '#/dev' /dev
-bind -a '#c' /dev
 bind -a '#n' /dev
+bind -a '#t' /dev
 ```
 
 ### ctl
@@ -181,9 +181,11 @@ of its parent's, made as it starts), so a variable a program sets is its own and
 hello% echo $greeting
 hello
 % ls /env
-prompt
-path
+console
 task
+path
+prompt
+prog
 greeting
 ```
 

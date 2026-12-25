@@ -349,7 +349,7 @@ source, and puts the segments in order when it writes the program:
 
 A source starts in `CODE`. `.segment "NAME"` is the long way to switch, and `.pushseg` and `.popseg` switch to
 another segment for a while and back. The BSS isn't kept in the program's file: HydraOS clears it to zeros as it
-loads the program, so a program with a big buffer is still a small file. (`hi`'s file is 326 bytes; its BSS, 72
+loads the program, so a program with a big buffer is still a small file. (`hi`'s file is 326 bytes; its BSS, 136
 bytes more, isn't in it.)
 
 `as` also defines the names a linker would, for programs that want to know where their parts went: `__DATA_LOAD__`,
@@ -364,7 +364,7 @@ A program can be 30K at most: from $0800 to $7FFF, its BSS included. It has 94 b
 | Directive | What it puts in the program |
 |---|---|
 | `.byte` *x*, ... (or `.byt`) | Bytes: numbers from -128 to 255, and strings (`"text"`), a byte for each character |
-| `.asciiz "text"`, ... | Strings, each with a 0 after it |
+| `.asciiz "text"`, ... | Strings, one after another, and one 0 after the last |
 | `.word` *x*, ... (or `.addr`) | 16-bit numbers, two bytes each, low byte first |
 | `.dword` *x*, ... | 32-bit numbers, four bytes each, lowest first |
 | `.res` *count* [, *fill*] | *count* bytes, all *fill* (0 if it's not given) |
@@ -396,6 +396,7 @@ software development kit's: the files for writing programs):
 | `toollib.inc`, `toollib.s` | The tools' library: flags, files, output (section 28.16) |
 | `numbers.inc`, `numlib.s` | The numbers and math libraries (section 28.16) |
 | `asmlib.inc` | The assembler library itself, for programs that assemble or disassemble |
+| `idmllib.inc`, `idmllib.s` | The libraries that read a page of the grid and lay it out in rows |
 | `srvlib.inc`, `srvlib.s` | For writing a **server**: a driver with files of its own |
 | `nslib.s` | Building a namespace from a namespace file, as init does |
 
@@ -847,7 +848,7 @@ see most:
 | `too big: past $8000` | The program (with its BSS) is bigger than 30K |
 | `the zero page's $5E bytes overrun` | More zero page variables than fit in $22 to $7F |
 | `a segment's size changed between passes` | A size that depends on a name defined later (section 28.19) |
-| `an assertion failed` | An `.assert` (`HYX2_PROGRAM`'s, say: a name longer than 11 characters) |
+| `an assertion failed` | An `.assert` with no message of its own (`HYX2_PROGRAM`'s has one: `A module's name is 11 characters at most`) |
 
 ## 28.19 How as works
 

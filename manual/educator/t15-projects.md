@@ -14,8 +14,8 @@ has done the equivalent of a lab. The project is what they do to it next.
    4 must become a 5, or the new one is never asked. (A better design, and a good extension: end the data with a
    marker, such as `"end"`, and loop until it's read.)
 2. So that capitals don't matter: `65c02`, `65C02` and `65c02` typed with the shift key stuck all count.
-3. `INPUT` treats a comma as the end of an answer, so "Paris, France" would be cut short. `LINE INPUT` takes the
-   whole line, commas and all.
+3. `INPUT` treats a comma as the end of an answer, so "Paris, France" is two answers where it wants one: it says
+   `?Redo from start`, and asks again. `LINE INPUT` takes the whole line, commas and all.
 
 **Look for** questions the student cares about; messages that have a voice; and input that's been thought
 about (a blank answer, an answer with spaces round it: `LTRIM$` and `RTRIM$`).
@@ -241,7 +241,8 @@ a student who can say what each register is for.
 
 **Expect** crashes. A machine-code routine that never reaches its `rts`, or that writes where it shouldn't, can
 take HyBASIC down with it, and sometimes needs a reset. That's normal at this level, and it's why the work
-should be saved before every run. A loop that never ends is stopped with <kbd>CTRL</kbd>-<kbd>C</kbd> as usual.
+should be saved before every run. <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't stop a routine that never ends, as it does a
+HyBASIC loop: <kbd>CTRL</kbd>-<kbd>\\</kbd> does, and it ends HyBASIC and the shell too (a new shell starts).
 
 **A worked extension**: the number to count to, passed in. The registers arrive already loaded, so the routine
 keeps the target in two bytes of a HyBASIC variable, and counts until it gets there.

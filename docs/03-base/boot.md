@@ -94,8 +94,8 @@ their own (16 and 17) to the drivers that own them ([the kernel](kernel.md#inter
 
 `K_TASK_BOOT` (`task.s`) reads the paged ROM's **module directory** and sets up a task for each module
 that's a **driver** with the flag **`HF_BOOT`**, in the directory's order: the first in **task F**, the next in **task E**,
-and down.  Each is set up as `SPAWN` would set it up: its bank at `$A000`, its data copied into its RAM, its BSS
-cleared, and its first instruction its `init` entry.  None runs yet: interrupts are still off, and the kernel task
+and down.  Each is set up as `SPAWN` would set it up: its bank at `$A000`, and its first instruction the
+kernel's, which copies its data into its RAM, clears its BSS and goes on to its `init` entry.  None runs yet: interrupts are still off, and the kernel task
 holds the CPU.
 
 The base's directory has two boot drivers: `ser` (task F) and `kdev` (task E).  HydraOS's has two as well: `storage` (F)
@@ -195,7 +195,7 @@ hardware test with every paged ROM bank's checksum; the modules start at bank 2.
 where `romimg.js` finds room for it (in bank 0 after the directory, in the free top of another module's last bank,
 or in a bank of its own), so several small ones share a bank.  The kernel reads a module's header at its page, and
 sets its task's ROM bank register to its bank as for any other.  In HydraOS, `vid` shares bank 0 with the
-directory, and `kdev` and `init` share the console driver's last bank.
+directory, `snd` the console driver's last bank, and `init` `play`'s.
 
 ---
 

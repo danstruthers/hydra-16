@@ -431,6 +431,10 @@ A word can use itself, with `recurse`. The **factorial** of a number is it times
 120
 ```
 
+Give such a word a way to stop, as the `if` does here. HyForth has room for about a hundred calls inside one another,
+and doesn't check: a word that calls itself for ever hangs, and even <kbd>CTRL</kbd>-<kbd>C</kbd> won't stop it. If it
+happens, open another window (Chapter 10), look for `forth` in `ps`, and `kill` that task.
+
 ## 19.15 When things go wrong
 
 When HyForth doesn't know a word, it prints the word and a `?`:

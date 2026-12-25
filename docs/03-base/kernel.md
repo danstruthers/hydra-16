@@ -33,7 +33,7 @@ together.  Each section names its source in `base/kernel/`; the design behind al
 * **A server never waits.**  When it can't answer yet, it says so, and the kernel makes the client wait
   ([files](files.md#waiting)).
 * **Interrupts are never off for long**: no stretch of code anywhere holds them off for more than 200 cycles, since a
-  character arrives every 320 cycles at 115200 baud with the CPU at 3.58 MHz (slow mode, and a 1.8D board's speed;
+  character arrives every 311 cycles at 115200 baud with the CPU at 3.58 MHz (slow mode, and a 1.8D board's speed;
   twice that at 7.16 MHz).
 * **Every call answers the same way**: C = 0 success, C = 1 failure with the error in `.A`.
 * **One specification** (`base/spec/api.def`) makes the jump table, the SDK's includes, the languages' bindings and the
@@ -53,12 +53,12 @@ ROM](../02-hardware/architecture.md#the-bios-rom) is the hardware.
 | :--- | :----------- |
 | 0, the **fixed page**, at `$F000-$FFFF` | The reset stub ([the boot](boot.md#the-reset-stub)) and the vectors (`$FFFA`); all that runs in an interrupt, and the notes an interrupt sends; the scheduler, SCALL, KCALL and kcopy; `K_FAR`, the kernel's far call between pages; the **jump table** at `$F800` (192 slots of 3 bytes) and the far calls' stubs.  The I/O space and the FFF registers take its last 256 bytes |
 | 1, the **resident page** | At `$E000-$EFFF` whenever no far call is running: the rest of the core.  The boot, the bring-up console, notes, the small calls, `EXITS`, `WAIT` and `RUN`'s entries, a task's first instructions, the errors' texts |
-| 2 | Tasks (setting one up), semaphores |
+| 2 | Tasks (setting one up), semaphores, notes to other tasks and the alarm |
 | 3 | What the kernel knows of the tasks, memory, the clock |
 | 4 | Files and pipes |
 | 5 | Environments, `SPAWN` and the loader |
 | 6 | Namespaces |
-| 7 | POST, the debugger |
+| 7 | POST, the debugger, the time chip |
 | 8, 9 | Bank programs: `RUN` and the code cache; their loader |
 | 10-127 | Room to grow |
 
@@ -359,7 +359,8 @@ its headers: three on the board in use.)
 * `SEG_CREATE` makes one of `.A` banks, attached to the caller; `SEG_ATTACH` and `SEG_DETACH` count tasks in and out; the
   last out (or the last to end) frees it.
 * `SEG_MAP` says how to reach bank `.X` of it: `.A` for `U` (`$FFF1`) and `.X` for `$00`.
-* Segments use the shared bank IDs `$80-$FF`; `$00-$7F` are HydraOS's shared RAM disk's.
+* Segments use the shared bank IDs `$80-$FF` (1 MB: what `free` shows); `$00-$7F` are kept in reserve.  HydraOS's
+  shared RAM disk is a segment too.
 * To find a segment by name, `kdev` keeps names for them: `name NAME N` written to `/dev/seg/ctl`, and any task reads
   `/dev/seg/NAME` for its number.
 

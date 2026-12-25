@@ -499,7 +499,7 @@ keep clear of it. (The system's calls are easier to make with the `sys-` words.)
 
 #### See also
 
-`sys-`, `c,`, `disasm`; Chapter 27.
+`sys-`, `c,`, `disasm`; section 28.21.
 
 #### Example
 
@@ -535,7 +535,7 @@ The command's exit code is then in `status`. A line that ends in `&` is not wait
 
 #### See also
 
-`sh`, `status`, `wait`; section 8.14.
+`sh`, `status`, `wait`; sections 8.1 and 8.15.
 
 #### Example
 

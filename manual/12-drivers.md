@@ -81,7 +81,7 @@ bound at `/dev`, so its `time` file is `/dev/time`.
 |---|---|---|---|
 | `#c` | cons | `/dev`: `cons`, `consctl`, `wctl` ... (the serial port's console) | 13 |
 | `#k` | cons | `/dev`, for a shell on a Vera X's screen: the same files | 16 |
-| `#P` | cons | `/pc` | 9, 13 |
+| `#P` | cons | `/pc`, `/grid` | 9, 13, 26 |
 | `#S` | storage | `/dev/spi` | 14, 17 |
 | `#d` | storage | `/dev/sd` | 14 |
 | `#f` | storage | `/sd`, `/rom`, `/ram`, `/sram` | 14 |
@@ -98,6 +98,7 @@ bound at `/dev`, so its `time` file is `/dev/time`.
 | `#e` | kdev | `/env` | 17 |
 | `#p` | kdev | `/proc` | 17 |
 | `#|` | kdev | (pipes: made by the shell's `|`) | 17 |
+| `#r` | kdev | (the whole RAM, for init alone) | 17 |
 
 ## 12.4 Control files
 

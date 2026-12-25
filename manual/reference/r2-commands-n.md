@@ -114,8 +114,8 @@ does. It is the program HyBASIC's `PLAY` statement runs. Chapter 15 describes th
 
 #### Exit status
 
-Empty when the song has been played. `1` if the file can't be read or the music has a mistake in it, which is
-reported. `usage` for bad arguments.
+Empty when the song has been played. `1` if the file can't be read. Otherwise the message's own words: `not a song`,
+`no sound`, `channels busy`, or what is wrong with the music (`channel 0: what is h`). `usage` for bad arguments.
 
 #### See also
 
@@ -143,7 +143,7 @@ One line is printed for each task in use, under a heading:
 | Column | Meaning |
 |---|---|
 | `task` | The task's number, 0 to 15 |
-| `state` | `ready` to run; `wait`ing for a child to end; `sleep`ing; waiting for an `event`; or `idle`, a driver with nothing asked of it |
+| `state` | `ready` to run; `wait`ing for something, such as a child to end; `call`ing a driver, and waiting for its answer; `blocked`, waiting for a driver that is busy; `sleep`ing; waiting for an `event`; `idle`, a driver with nothing asked of it; or `stopped`, by a debugger |
 | `parent` | The task that started it; `-` for those the kernel started |
 | `cpu` | The processor time it has had, in seconds to a tenth |
 | `group` | Its note group: the tasks a <kbd>CTRL</kbd>-<kbd>C</kbd> reaches together |
@@ -212,12 +212,13 @@ rc [-l] -c commands
 : A login shell: build the default namespace and run the profile, `/rom/lib/profile`, before anything else.
 
 `-i`
-: Interactive: print the prompt and carry on after errors, even when the commands come from a file.
+: Interactive, as rc is when it reads standard input. With a file it prints no prompt; what changes is that
+  <kbd>CTRL</kbd>-<kbd>C</kbd> ends only the command that is running, and the file goes on with the next one.
 
 #### Description
 
-With no file and no `-c`, rc reads commands from standard input, printing its prompt first if that is a
-console. It ends at the end of its input (<kbd>CTRL</kbd>-<kbd>D</kbd> at the keyboard) or at `exit`.
+With no file and no `-c`, rc reads commands from standard input, printing its prompt before each (from a pipe or a file
+too). It ends at the end of its input (<kbd>CTRL</kbd>-<kbd>D</kbd> at the keyboard) or at `exit`.
 
 rc's language is described in Chapter 8, and its own commands at the end of this chapter.
 
@@ -322,6 +323,37 @@ Empty on success. `1` if any could not be removed: `directory not empty`, `not a
 
 `rm`, `mkdir`.
 
+## scom
+
+A script of rc's: plays a short song.
+
+#### Syntax
+
+```text
+scom [-l | n]
+```
+
+#### Arguments
+
+*n*
+: Play the song's repeating part this many more times.
+
+`-l`
+: Play again and again, until <kbd>CTRL</kbd>-<kbd>C</kbd>.
+
+#### Description
+
+`scom` runs `play` on `/rom/songs/scom.zsm`, with the argument it was given. It is a file of two commands in
+`/rom/bin`, and an example of a script that is run by its name (section 8.13).
+
+#### Exit status
+
+`play`'s.
+
+#### See also
+
+`play`, `rc`.
+
 ## slay
 
 A program: ends tasks, by the name of the program they are running.
@@ -422,16 +454,18 @@ All the lines of all the files (or of standard input) are read into memory, sort
 output. The order is that of the bytes' values, so every capital comes before every small letter, and digits
 before both, unless `-f` is given.
 
-With `-n`, a line's number may have a sign and a decimal point; lines are in the order of their numbers'
-values, so 9 comes before 10, where plain sorting puts `10` first.
+With `-n`, lines are in the order of the whole numbers they start with, which may have a sign, so 9 comes before 10,
+where plain sorting puts `10` first. Lines with the same whole number are in the order of their text, so 2.15 comes
+before 2.5, but -2.1 before -2.5 too. A line that starts with no number counts as 0.
 
 #### Exit status
 
-Empty on success. `1` if a file can't be read; the others are still sorted. `usage` for an unknown option.
+Empty on success. `1` if a file can't be read; the others are still sorted. `too big` if the lines don't fit in memory,
+and then nothing is printed. `write error` if the output can't be written. `usage` for an unknown option.
 
 #### Notes
 
-The text must fit in memory: `sort` is for files of a size a person would edit, not for megabytes.
+The text must fit in memory, about 20K of it: `sort` is for files of a size a person would edit, not for megabytes.
 
 #### See also
 
@@ -535,8 +569,9 @@ It does what `textsurf` does, with its keys and its two files, and more:
 | The mouse's wheel | Moves through the page |
 | `m` | Changes between 80 columns by 60 lines and 40 by 30 |
 
-A page's pictures are shown on it: with 80 columns, those of 2 or 4 colours; with 40, all. `img` in Chapter 6 of this
-book says what becomes of the others. A `.bmx` file can be gone to as a page can, and is shown alone, until a key is
+A page's pictures are shown on it: with 80 columns, those of 2 or 4 colours; with 40, those up to 320
+dots wide. `img` in Chapter 6 of this book says what becomes of the others.
+A `.bmx` file can be gone to as a page can, and is shown alone, until a key is
 pressed.
 
 #### Exit status
@@ -738,7 +773,7 @@ in Chapter 6 of this book have those of their own. The others:
 
 A page is fetched whole before it is shown. What was typed in it is gone once it is left.
 
-A path on the grid, from `/grid/` on, is at most 127 characters.
+A whole SURF, `grid!` or `file!` and all, is at most 117 characters. A longer one is said to be too long.
 
 #### See also
 
@@ -1040,6 +1075,26 @@ namespace, which a separate program could not do: a program is another task, and
 
 A built-in command's failure sets `$status` to the reason, and prints it as `rc: command: reason`.
 
+**rc's own errors.** When rc can't run a command line, it prints `rc: reason`, and the reason is `$status`. The rest of
+what it was reading is dropped: the line at the prompt, or the whole of a script, which ends.
+
+| Reason | Cause |
+|---|---|
+| `syntax error` | The line isn't in rc's language |
+| `bad $` | A `$` with no name after it |
+| `eof in quotes` | The text ended inside `'...'` |
+| `null list` | A word joined with `^` to an empty list |
+| `mismatched lists` | Two lists of different lengths joined with `^` |
+| `bad subscript` | In `$x(n)`, something that isn't a number |
+| `bad [ pattern` | A `[` that isn't quoted, with no `]` |
+| `bad redirection` | The file after `>` or `<` isn't one word, or its name is too long |
+| `too many fds` | More redirections at once than rc has room for |
+| `word too long` | A word of more than 254 characters |
+| `args too long` | A program's arguments longer than 176 bytes in all, counting one more for each, and one at the end |
+| `command too long` | One command, with all in its `{ }`, longer than 2,048 characters |
+| `too deep` | Functions, `.` and `eval` more than 8 deep in one another |
+| `out of memory` | rc's variables, functions and lists have filled its memory |
+
 ### . (dot)
 
 ```text
@@ -1063,7 +1118,8 @@ option *new* replaces what was at *old*; `-a` adds it after what is there, makin
 before. `-c` lets files be created in it through the union. Each of the two paths can be at most 63 characters long; a
 path that goes through *old* can still have 127.
 
-Status: `not found` if either name doesn't exist; `name too long`.
+Status: `not found` if *new* doesn't exist; `name too long`. *old* needn't exist: it can be used from then on, though the
+directory it is in doesn't list it.
 
 ### builtin
 
@@ -1072,7 +1128,7 @@ builtin command [argument ...]
 ```
 
 Runs *command* as rc's built-in of that name, or as a program, passing over any function of the same name. It
-is how a function that wraps a command calls the real one: `fn cd { builtin cd $*; echo now in `{pwd} }`.
+is how a function that wraps a command calls the real one: `` fn cd { builtin cd $*; echo now in `{pwd} } ``.
 
 ### cd
 
@@ -1123,7 +1179,7 @@ Attaches a driver's files, named by its device letter, at *old* in this shell's 
 what the driver has: which disk, for the file system's driver. The options are `bind`'s. The device name is
 quoted because `#` starts a comment in rc.
 
-Status: `no such device` if there is no such driver; `not found` if *old* doesn't exist.
+Status: `no such device` if there is no such driver; `name too long`. As with `bind`, *old* needn't exist.
 
 ### newns
 
@@ -1131,8 +1187,9 @@ Status: `no such device` if there is no such driver; `not found` if *old* doesn'
 newns
 ```
 
-Throws away this shell's namespace and builds the default one again, from `/lib/namespace`, as a login shell
-does when it starts. It undoes every `bind`, `mount` and `unmount` the shell has made.
+Throws away this shell's namespace and builds the default one again, from `/rom/lib/namespace` and then the card's
+`/sd/0/lib/namespace`, if it has one, as a login shell does when it starts.
+It undoes every `bind`, `mount` and `unmount` the shell has made.
 
 The default namespace gives a task its own area of the RAM disk as `/ram`, named for the task's number. A
 shell that the system started, the first shell of a window, has that area as its `/ram` already, and `newns`

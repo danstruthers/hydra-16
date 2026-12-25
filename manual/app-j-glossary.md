@@ -3,6 +3,8 @@
 The words this book uses, and what they mean. The number in brackets after a word is the section where it's
 explained in full.
 
+**9P.** The way Plan 9 computers share files, by which a PC can use the Hydra's (9.10).
+
 **Accumulator.** The 65C02's A register, where its arithmetic and logic are done (27.3).
 
 **ACIA.** Asynchronous Communications Interface Adapter: the 65C51 chip, U3, that runs the serial port (7.2).
@@ -22,8 +24,12 @@ explained in full.
 **Assembly language.** A program written with the processor's instruction names, like `LDA`, instead of numbers
 (27.1).
 
+**Background.** Where a program runs that the shell doesn't wait for: a command with `&` after it (8.3, 7.5).
+
 **Bank.** A piece of a bigger memory that can be shown through a window in the 65C02's 64K: an 8K RAM bank at
 $8000, a 16K ROM bank at $A000 (7.2).
+
+**Bank program.** A program that runs from a RAM bank, inside the shell's own task, as most commands do (29.6).
 
 **Base.** How many digits a way of writing numbers uses: 10 for decimal, 2 for binary, 16 for hex (1.6, 18.3).
 
@@ -79,6 +85,8 @@ switched off (4.5).
 **Chip.** An integrated circuit: a tiny circuit in a plastic package with metal legs (3.4).
 
 **Chrome.** The lines the console draws around its windows: the bar, each window's header and footer (10.7).
+
+**Claim.** To take a device, or part of one, for one program alone (12.6).
 
 **Clock.** The signal whose ticks pace the processor: 7.16 million a second, or 3.58 million in slow mode (1.2,
 7.2). Also the clock chip, which keeps the date and time: see **Time chip** (17.5).
@@ -173,6 +181,8 @@ value (19.7). And an option, like `-l`.
 **FPGA.** Field-programmable gate array: a chip that becomes whatever circuit is loaded into it. The Vera X is one
 (16.1).
 
+**Freeze.** In hylang, to turn a value into text that can be kept in a file, and made the value again (**thaw**) (22.14).
+
 **Function.** A named piece of a program that can be given values (its arguments) and gives one back.
 
 **Fuse.** A part that cuts the power off when too much current flows. The Hydra's three, F1 to F3, are resettable:
@@ -184,6 +194,9 @@ U29 and U47 (1.4, 4.4).
 **Gateware.** The configuration that makes an FPGA chip, like the Vera X's, into a particular circuit.
 
 **Grid.** Pages with links between them, on many computers, which the Hydra shows with `textsurf` and `surf` (26.1).
+
+**Group.** Windows that belong together: a shell's, and those opened from it (10.3). A **note group** is a group of
+tasks: see **Note**.
 
 **Handler.** The word, function or routine that a program gives to be called when an event comes (20.10, 22.9, 24.9).
 
@@ -215,7 +228,7 @@ U29 and U47 (1.4, 4.4).
 
 **Jumper.** A small cap that connects two pins of a header (4.6).
 
-**Kernel.** The heart of HydraOS, which runs the tasks, the files and the namespaces (7.1).
+**Kernel.** The heart of HydraOS, which runs the tasks, the files and the namespaces (7.3).
 
 **Key.** A button of the keyboard. Also the name that finds a value in a hash (21.12), and the secret that a seal is
 made with (22.15).
@@ -304,6 +317,9 @@ metal can: Y1 gives the beat for its clocks, and Y2 the serial port's (1.4, 3.4)
 
 **Path.** A file's name with its directories: `/sd/0/sample/hi` (9.1).
 
+**Pattern.** A word with `*`, `?` or `[` in it, which stands for every name that matches it (8.10). `grep` has patterns of
+its own, for lines (Chapter 11).
+
 **PCM.** Pulse-code modulation: recorded sound, kept as a long row of numbers. The Vera X plays it (15.8).
 
 **Pipe.** A connection that carries one program's output into another's input: `|` (8.7).
@@ -320,6 +336,8 @@ metal can: Y1 gives the beat for its clocks, and Y2 the serial port's (1.4, 3.4)
 
 **Processor.** The chip that runs programs: the W65C02S (Chapter 27).
 
+**Profile.** The file of commands that a login shell runs as it starts (8.16).
+
 **Program.** A list of instructions for a computer (1.1). On the Hydra, a file you can run by typing its name (6.8).
 
 **Prompt.** What a program prints when it's waiting for you to type, like `/>`.
@@ -328,11 +346,13 @@ metal can: Y1 gives the beat for its clocks, and Y2 the serial port's (1.4, 3.4)
 
 **RAM.** Random-access memory: memory that can be read and written, and forgets everything when the power goes off.
 
-**RAM disk.** A disk made of RAM: `/ram` (14.3).
+**RAM disk.** A disk made of RAM: `/ram`, and the shared one, `/sram` (9.3, 14.3).
 
 **Raw mode.** The console's mode in which a program gets each key as it's pressed (13.3).
 
 **Recursion.** A function (or word) that calls itself (19.14).
+
+**Redirection.** Sending a program's output to a file, or taking its input from one: `>` and `<` (8.6).
 
 **Register.** A small memory inside the processor (A, X, Y ...: 27.3), or a chip's control location, or one of the
 Hydra's own T, U, V and W (7.2).
@@ -371,6 +391,8 @@ the memory slots.
 
 **Slow mode.** The processor running at 3.58 MHz, half its speed, while W7, the W register's top bit, is set (7.2). Each
 task has its own speed.
+
+**Snarf buffer.** The console's clipboard, `/dev/snarf`: what was copied in one window, to paste into another (10.5).
 
 **Socket.** A holder soldered to the board, which a chip plugs into (3.4).
 

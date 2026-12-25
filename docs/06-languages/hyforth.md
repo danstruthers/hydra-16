@@ -110,14 +110,15 @@ forth coreext exception file tools shell hydra (random)
 `libs` lists the core, then each library; `(random)` is one `-lib` took out of the search (its code stays, so what was
 compiled with it still runs), and `lib random` puts it back.  `lib name` loads `name.fl`, else `name.fs`, from the
 current directory or `/lib/forth` (the current directory's trouble, a directory of that name or an `i/o error` on
-`/pc` say, is said only if `/lib/forth` has no such file either).  A file that can't be opened or loaded isn't noted as included, so `lib` and
-`require` can try it again.  A `marker` made before a library takes it out with the rest.
+`/pc` say, is said only if `/lib/forth` has no such file either).  A file that can't be opened isn't noted as
+included, so `lib` and `require` can try it again; a `.fs` file that stops at an error stays noted, so once it's
+mended, `include` it.  A `marker` made before a library takes it out with the rest.
 
 | Library | Words |
 | :--- | :--- |
 | `coreext.fl` | Core Extension: `?do`, `case`, `value`, `defer`, `:noname`, `pick`, `roll`, `.(`, `c"`, `s\"` ... (at the start) |
 | `exception.fl` | `catch`, `throw` (at the start) |
-| `file.fl` | File Access: `open-file`, `read-file`, `read-line`, `write-file`, `include`, `require` ... (at the start) |
+| `file.fl` | File Access: `open-file`, `read-file`, `read-line`, `write-file`, `file-status`, `include-file` ... (at the start; `include` and `require` are the core's) |
 | `tools.fl` | Programming-Tools: `.s`, `?`, `dump`, `see`, `words`, `[if]`, `synonym` ...; `libs`, `lib`, `-lib` (at the start) |
 | `shell.fl` | [The shell](#hyforth-as-a-shell) (`forth -l`'s) |
 | `facility.fl` | Facility: `key?`, `ms`, `time&date`, `page`, `at-xy`, structures; [the terminal's words and keys](#the-terminal-and-keys) |
@@ -136,6 +137,7 @@ current directory or `/lib/forth` (the current directory's trouble, a directory 
 | `sound.fl` | [Sound](#sound) |
 | `numbers.fl` | [Numbers](#numbers): exact numbers of any size on a number stack |
 | `gpio.fs` `i2c.fs` `spi.fs` `cons.fs` `proc.fs` `clock.fs` `disk.fs` `pc.fs` `video.fs` | [Devices](#devices), in Forth source |
+| `harn.fs` | HârnMaster characters: made, tested, written and read (the words are listed at the start of the file) |
 
 Your own libraries are `.fs` files: put them where `lib` looks, or in a card's `/lib/forth` (a card's `/lib` is bound
 before the ROM's, so a card's `startup.fs` or `profile.fs` takes the place of the ROM's too).
@@ -175,8 +177,8 @@ is `prompt2`'s.
 
 ```
 /> s" %t:%p%% " prompt
-4:/% cd /rom/lib
-4:/rom/lib% s" %v%d> " prompt
+1:/% cd /rom/lib
+1:/rom/lib% s" %v%d> " prompt
 /rom/lib>
 ```
 
@@ -218,7 +220,7 @@ hello
 /> s" echo hi there" sh-out type
 hi there
 /> ' words | wc -l
-    115
+     86
 ```
 
 The strings `sh-out` and `output-of` give are in the dictionary's free space: use them before anything's added to it
@@ -254,7 +256,8 @@ u1 in one write, as a device's `ctl` wants (`s" /dev/sndctl" s" volume 100" ctl`
 
 ## The Hydra's words
 
-`lib hydra` (`hydra.fl`) has a word for **each system call**, `sys-` and its name in lower case (`sys-getpid`,
+`lib hydra` (`hydra.fl`) has a word for **each system call** a program makes (not the servers', the debugging ones,
+`XCALL` or `NOTIFY`), `sys-` and its name in lower case (`sys-getpid`,
 `sys-sleep`, `sys-banks-alloc` ...; [the call reference](../09-programming/calls-reference.md) gives each one's stack),
 and `require hydra.fs` the system's constants (`o_rdwr`, `e_noent` ..., in their own word list).
 
@@ -327,9 +330,11 @@ What the system signals itself:
 | `n ev-note` | At note n: 1 is Ctrl-C, 16-31 a program's own | 0 |
 | `source ev-error` | When a handler of that source's fails (a timer's source is the timer) | The `throw` code; `error-event` gives the event it was handling |
 
-An event of your own, with a number (1) as its source:
+An event of your own, with a number (1) as its source (`clear-events` first: with the example above's timer still set,
+`run-events` would never end):
 
 ```
+/> clear-events
 /> event: door-open
 /> : greet ( source name -- ) nip count type ."  is at the door" cr ;
 /> ' greet 1 door-open on-event
@@ -371,8 +376,9 @@ an event while the program waits, but it still stops a handler that's running.
 
 ## Devices
 
-The device libraries are Forth source over the devices' files, with hylang's names; each uses only the words forth
-starts with, so each is also an example of driving its device by hand.  A failure THROWs the system's error.
+The device libraries are Forth source over the devices' files, with hylang's names; all but `cons` and `proc` (which
+load `hydra` too) use only the words forth starts with, so each is also an example of driving its device by hand.  A
+failure THROWs the system's error.
 
 | Library | Words |
 | :--- | :--- |
@@ -382,8 +388,8 @@ starts with, so each is also an example of driving its device by hand.  A failur
 | `cons` | `window ( -- n )`, `windows ( -- c-addr u )`, `new-window ( c-addr u -- )`, `new-group`, `show-window ( n -- )`, `window-label`, `window-status`, `window-ctl ( c-addr u -- )` |
 | `proc` | `task-args`, `task-cwd`, `task-env`, `task-ns`, `task-regs ( task -- c-addr u )`, `task-mem ( task addr c-addr u -- )`, `task-ram ( task bank offset c-addr u -- )`, `slow`, `fast ( -- )`, `slow? ( -- flag )` (this task's own speed: 3.58 or 7.16 MHz) |
 | `clock` | `set-date ( c-addr u -- )`, `rtc ( -- c-addr u )` (`running`, `stopped`, `none`) |
-| `disk` | `disk-ctl ( disk -- c-addr u )` (a disk by its letter), `disk-start`, `disk-stop ( disk -- )`, `cards ( -- mask )` |
-| `video` | The Vera X: `bitmap`, `pen`, `plot`, `line`, `box`, `bar`, `circle`, `disc`, `text`, `clear`; the turtle (`cs`, `fd`, `rt` ...); `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `border`, `mouse`, `mouse-wait` ([video](../04-drivers/video.md#drawing)) |
+| `disk` | `disk-ctl ( disk -- c-addr u )` (a disk by its letter), `disk-cmd ( c-addr u disk -- )`, `disk-start`, `disk-stop ( disk -- )`, `cards ( -- mask )` |
+| `video` | The Vera X: `bitmap`, `bitmap-off`, `text-off`, `text-on`, `pen`, `plot`, `line`, `box`, `bar`, `circle`, `disc`, `text`, `clear`; the turtle (`cs`, `fd`, `rt` ...); `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `border`, `mouse`, `mouse-wait` ([video](../04-drivers/video.md#drawing)) |
 | `pc` | `pc? ( -- flag )`: the PC tool answers |
 
 ```
@@ -398,7 +404,7 @@ starts with, so each is also an example of driving its device by hand.  A failur
 hello
 /> lib proc
 /> sys-getpid task-cwd type
-/rom/lib
+/
 ```
 
 (Pin 2 high; a memory chip at I2C address `$50`, its registers a byte's address.)
@@ -415,7 +421,7 @@ its name.  `l` a literal (a constant), `i` immediate, `a` or `f` assembly or For
 /> words
  41EC l-f five            41D5 --f h               409F --a sys-rtc
  ...
- A271 --a swap            A268 --a drop            A256 --a dup
+ A2BB --a swap            A2B2 --a drop            A2A0 --a dup
 ```
 
 `see name` shows a definition; with `lib disasm`, an assembly word's instructions, and `disasm ( addr n -- )` any code's,
@@ -425,9 +431,9 @@ each as `as` writes it.  `dump ( addr u -- )` shows memory, `.s` the stack, `? (
 /> lib disasm
 /> see 2drop
 code 2drop
- A2E3  E8        inx
- A2E4  E8        inx
- A2E5  60        rts
+ A32D  E8        inx
+ A32E  E8        inx
+ A32F  60        rts
 end-code
 ```
 
@@ -441,7 +447,7 @@ free` runs the program.
 
 **`lib locals`**: a definition's named values, Forth 2012's way.  Between `{:` and `:}`: arguments taken from the stack
 (the last is its top), then after `|` values that start undefined, then after `--` a comment.  A local's name pushes its
-value, `to name` sets it.
+value, `to name` sets it.  16 at most in a definition.
 
 ```
 /> lib locals
@@ -525,7 +531,7 @@ or `run` started (which it ends too).
 
 ## Memory
 
-* **The dictionary** is forth's RAM after its own variables, up to `$7F00`: about 18K free at `forth -l`'s prompt
+* **The dictionary** is forth's RAM after its own variables, up to `$7F00`: about 17K free at `forth -l`'s prompt
   (`unused`).
 * **A colon definition's code goes to a RAM bank**, taken as they're wanted: the dictionary keeps only its header and 6
   bytes, so 100 definitions of a couple of hundred bytes take about 1.2K of the dictionary, not 22K.  A call to a word in

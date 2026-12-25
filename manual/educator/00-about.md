@@ -5,11 +5,12 @@ lab section, a club leader, or a parent with one determined child. It doesn't te
 Builder's Manual* does that. This guide is about teaching *with* it: what to cover, in what order, how long it
 takes, what goes wrong, how to keep a room safe, and how to tell whether anyone learned anything.
 
-## The three books
+## The four books
 
 | Book | Who holds it | What it's for |
 |---|---|---|
-| **The User's and Builder's Manual** | Everyone | The tutorial and the reference. Every fact is in here, and only here. |
+| **The User's and Builder's Manual** | Everyone | The tutorial, and enough reference for every lab. |
+| **The Technical Reference** | One for the room | Every command, keyword, word, function and system call in full, with a page or so on each. |
 | **The Student Companion** | Each student | A workbook: the build log, 26 lab sheets, 9 projects, reference cards, a logbook. It has questions, and no answers. |
 | **The Educator's Course Guide** | You | Course plans, notes on each lesson, safety, assessment, and the answers. |
 
@@ -21,7 +22,7 @@ and **Card 5** are the Companion's. This guide's own chapters are called **Topic
 Less than you might fear. The manual was written so that a twelve-year-old can follow it alone, and you can keep
 a chapter ahead of a class. But do these three things before the first lesson:
 
-1. **Do Labs 1 to 3 yourself**, on the same computers the students will use. An hour and a half, and you'll have
+1. **Do Labs 1 to 3 yourself**, on the same computers the students will use. Two hours or so, and you'll have
    met every snag they will.
 2. **Read the manual's Chapter 6** properly. It's the one chapter everything else stands on.
 3. **Decide how the Hydra will be there** in the room: emulated, built already, or built by the class. Topic 3

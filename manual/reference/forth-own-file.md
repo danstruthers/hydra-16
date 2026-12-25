@@ -658,9 +658,9 @@ allocate   ( u -- a-addr ior )
 Asks for *u* bytes of memory from the heap, and leaves their address, with an ior of 0. The bytes are not
 cleared. If there is not that much free, the ior is −59, `allocate failed`, and the address means nothing.
 
-The heap is a different place from data space: what is allocated can be given back, in any order, with
-`free`, where `allot` only grows. It is for memory whose size is known only as the program runs, or which
-is needed for a while.
+The heap is the top of data space, taken as it is wanted, so `unused` goes down as it grows. But what is allocated
+can be given back, in any order, with `free`, where `allot` only grows. It is for memory whose size is known only
+as the program runs, or which is needed for a while.
 
 #### See also
 
@@ -748,7 +748,8 @@ Locals; in the `locals` library (`lib locals`). Immediate. Compile only.
 Gives names to values, for the length of one definition. Between `{:` and `:}` come the names. When the word
 runs, a value is taken from the stack for each name before the `|`, the last name getting the top of the
 stack, so the names read in the order the arguments were pushed. The names after a `|`, if there are any,
-are locals that start with no value set. Anything from `--` to `:}` is a comment, for the results.
+are locals that start with no value set. Anything from `--` to `:}` is a comment, for the results. A definition can
+have 16 locals: a seventeenth is the error −8, `dictionary full`.
 
 In the rest of the definition, a local's name leaves its value, and `to` changes it.
 
@@ -931,7 +932,7 @@ open-blocks   ( c-addr u -- )
 #### Description
 
 Chooses the block file: from now on, `block`, `load` and the rest work on the file named. If the file is not
-there it is made, empty. `flush` first, so that changes to the blocks of the file in use are written to it.
+there it is made, empty. Changes to the blocks of the file in use are written to it first, as `flush` does.
 
 Without `open-blocks` the block file is `blocks.fb` in the current directory.
 

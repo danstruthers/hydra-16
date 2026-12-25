@@ -84,7 +84,7 @@ in small letters, with `-` for `_`:
 
 **`SEM_TRY`** ($F872). Take one from a semaphore, but don't wait if it has none. *In:* A = a semaphore. *Errors:* E_INVAL, E_BUSY, E_AGAIN.
 
-**`SEM_RELEASE`** ($F875). Give one back to a semaphore, waking a task that's waiting for it. *In:* A = a semaphore. *Errors:* E_INVAL, E_PERM, E_RANGE.
+**`SEM_RELEASE`** ($F875). Give one back to a semaphore: the next task waiting for it gets it, if there is one. *In:* A = a semaphore. *Errors:* E_INVAL, E_PERM, E_RANGE.
 
 **`SEM_FREE`** ($F878). Free a semaphore. *In:* A = a semaphore. *Errors:* E_INVAL.
 

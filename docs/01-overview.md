@@ -40,7 +40,7 @@ system.  You don't need a board for any of it: the emulator runs the same ROM im
 | **Power** | A standard ATX PC power supply |
 | **Software** | HydraOS 1.0: a preemptive multitasking kernel, Plan 9's files and namespaces, a windowing console, HydraFS on SD cards, the rc shell, HyForth, hylang and HyBASIC, an assembler, a debugger, a screen editor, a music player |
 
-This is board revision 2.0A, designed and being routed, not yet made (December 2026).  The board in use is an earlier
+This is board revision 2.0A, designed and routed, not yet made (December 2026).  The board in use is an earlier
 one, 1.8D, with the same tasks, banks, interrupts and I/O ports: its CPU runs at 3.58 MHz, its BIOS ROM is paged 8K at
 a time, its memory cards stack on headers with the shared RAM on the board, and it has no time chip.  [Chapter 2](02-hardware/README.md) notes where it differs.
 
@@ -125,8 +125,8 @@ The top 8K, `$E000-$FFFF`, is the **BIOS ROM**, where the kernel lives.  It's pa
 pages.  The top 4K, `$F000-$FFFF`, is always the chip's first page, with the vectors and the kernel's common code;
 the 4K at `$E000-$EFFF` is the page chosen by a fourth register, **`W`** (`$FFF3`).  Changing `W` changes the code
 being run there under the processor's feet, so the kernel moves between pages from the fixed 4K, which never moves.
-(`W`'s top bit sets the processor's speed.)  The kernel's 192 system calls are a **jump table** in the fixed 4K, at
-`$F800`: a program calls the system with `JSR` to a call's slot.
+(`W`'s top bit sets the processor's speed.)  The kernel's 103 system calls are in a **jump table** in the fixed 4K, at
+`$F800`, with room for 192: a program calls the system with `JSR` to a call's slot.
 
 ### Interrupts with priorities
 
@@ -180,7 +180,7 @@ The **base** is what every system on the Hydra-16 shares, and what the kernel ne
 repository's `base/` folder:
 
 * **The kernel**, the whole BIOS ROM: the boot and the power-on self test (POST), the scheduler, the interrupt path,
-  tasks and memory, files and namespaces, and the 192 system calls.  It runs as task 0.
+  tasks and memory, files and namespaces, and the 103 system calls.  It runs as task 0.
 * **`ser`**, the console driver: the serial port as a file.  It runs as task F (15).
 * **`kdev`**, the kernel's devices: the list of modules a program is started from, the tasks (`/proc`), pipes, the
   environment.  It runs as task E (14).
@@ -246,6 +246,7 @@ fractions and decimals, in any base.
 | Folder | What's there |
 | :----- | :----------- |
 | `docs/` | This book; `docs/design/` the design notes and plans |
+| `manual/` | The four books for users, students and teachers: the User's and Builder's Manual, the Student Companion, the Educator's Course Guide and the Technical Reference |
 | `board/` | The KiCad 9 schematics and PCBs: the main board (revision 2.0A), the memory card (and 1.8D's memory daughter card), the bus breakout card, the Vera X glue board |
 | `base/` | The base: the kernel (`kernel/`), the system calls' specification (`spec/`), `ser`, `kdev` and `wozmon` (`modules/`), the emulator (`sim/`), its tests, its ROM images (`bin/`) |
 | `reborn/` | HydraOS: its modules, its ROM disk (`romfs/`) and SD card (`sdcard/`), the SDKs (`sdk/`), its tests, its ROM images (`bin/`) |
@@ -349,13 +350,14 @@ songs/
 | `/ram` | Your own area of the RAM disk (each shell has its own) |
 | `/sram` | The shared RAM disk, the same for every program |
 | `/sd/0` | The SD card in SPI device 0 (`/sd/1` the card in device 1, and so on) |
-| `/bin` | The programs: a union of `/ram/bin`, the cards' `bin`, `/rom/bin` and the ROM's modules |
+| `/bin` | The programs: a union of `/ram/bin`, `/sram/bin`, `/sd/0/bin`, `/rom/bin` and the ROM's modules |
 | `/dev` | The devices: `cons`, `sndctl`, `vid`, `gpio`, `i2c` ... |
 | `/proc` | The tasks, a directory each |
 | `/env` | The environment variables, a file each |
 | `/pc` | A folder on your PC, with the PC tool (or the emulator's `--pc-dir`) |
+| `/grid` | Other computers' pages and files, with the PC tool (or the emulator's `--grid`): [the grid](10-grid.md) |
 
-`cd /rom` goes into a directory and `cd` alone goes back to `/`; `cat /rom/README` prints a file.  Redirection and
+`cd /rom` goes into a directory and `cd /` goes back to the root; `cat /rom/README` prints a file.  Redirection and
 pipes are rc's: `echo hi >/ram/f` writes a file, `cat /ram/f | wc -c` counts its characters.
 
 To make a file, use **edit**, the screen editor: `edit /ram/todo`, type some lines, then **Ctrl-O** and Enter to save
@@ -364,17 +366,19 @@ and **Ctrl-X** to leave.  The bottom two lines of the screen list the other keys
 ### The SD card
 
 The emulator puts HydraOS's **SD card** in SPI device 0, so it's at `/sd/0`.  It holds what isn't part of the system:
-the sample programs, the sample songs and the benchmarks.
+the sample programs, the games, the sample songs and the benchmarks.
 
 ```
 /> ls /sd/0
 bench/
+games/
 sample/
 songs/
 /> ls /sd/0/sample/c
 chorus
 code
 ctest
+harn
 hello
 jukebox
 keys
@@ -411,7 +415,7 @@ task  state   parent     cpu group  name
 
 `ps` isn't in its own list: a tool like it runs in the shell's task (task 1).  Only six of the sixteen tasks are in use with a shell at its
 prompt (eight with a Vera X): the rest are for your programs and more windows.  `sleep 100 &` runs a program in the
-background (`ps` shows its task, say 3); `kill 3` ends it; `/proc/3/status` is its state as a file.
+background (`ps` shows its task, 2 here); `kill 2` ends it; `/proc/2/status` is its state as a file.
 
 The console has **windows**, as Plan 9's rio has: each one a whole console with its own shell, one shown at a time on
 your terminal.  The windows' keys start with **Ctrl-]**: Ctrl-] c starts a new window with a shell, Ctrl-] and a digit
@@ -478,7 +482,7 @@ $ node sim/run.js -i --pc-dir hi
 /> /pc/hi.hyx one two
 Hello, one!
 Hello, two!
-I'm task 5, in /, in window 0.
+I'm task 2, in /.
 ```
 
 The Hydra can assemble it itself, too: `as /sd/0/sample/as/hi.s /ram/hi` makes the same program.
@@ -492,3 +496,4 @@ The Hydra can assemble it itself, too: `as /sd/0/sample/as/hi.s /ram/hi` makes t
 * **Using the system?**  [The shell](05-rc.md), [the languages](06-languages/README.md) and [the tools](07-tools.md).
 * **Writing programs?**  [The programming guide](09-programming/README.md), after [the system calls](03-base/calls.md).
 * **Working on a PC?**  [The emulator](08-emulator.md).
+* **Reading and writing pages?**  [The grid](10-grid.md).

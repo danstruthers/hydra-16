@@ -81,8 +81,8 @@ The RAM disk is made afresh every time HydraOS starts, whatever the reason. The 
 (Students who report that the SD card's file went too have usually pressed **New** or **Samples** in Setup, or
 are on a browser that clears its storage.)
 
-**5.** As it comes: a Vera X card in slot 0, without its keyboard and mouse; a clock chip; three RAM modules; the
-sample SD card in reader 0, and no card in the Vera X's own slot.
+**5.** As it comes: a 2.0A board; a Vera X card in slot 0, without its keyboard and mouse; a clock chip; three RAM modules;
+the sample SD card in reader 0, and no card in the Vera X's own slot.
 
 **6.** With the Vera X, `ps` has three more lines: `vid`, the screen's driver; a second `cons`, the screen's console;
 and a second `forth`, the shell on the screen. (The other drivers' numbers move, to make room.) Without a Vera X, the
@@ -159,7 +159,7 @@ of a line, ends it.
 | `rc` | `%` | `exit` |
 | `basic` | `>` | `SYSTEM` |
 | `hylang` | `hylang>` | `(exit)` |
-| `: test` | Spaces (no prompt at all) | `;` |
+| `: test` | A tab: no `/>`, and the line starts further in | `;` |
 
 **6.** <kbd>CTRL</kbd>-<kbd>O</kbd> and then <kbd>RETURN</kbd> saved it; <kbd>CTRL</kbd>-<kbd>X</kbd> left.
 
@@ -303,7 +303,7 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 6. A timer in the VIA interrupts the processor 200 times a second. On each tick, the kernel can stop the task
    that's running and give another its turn, and it counts the time.
 
-**Challenge.** `mods | wc -l` says 16: a heading, and fifteen modules. `forth` is in 1 bank (bank 31), `basic` in
+**Challenge.** `mods | wc -l` says 23: a heading, and twenty-two modules. `forth` is in 1 bank (bank 36), `basic` in
 5 (banks 9 to 13), and `hylang` in 8 (banks 14 to 21). hylang is by far the biggest language to *implement*, and
 Forth the smallest: one reason Forth was so popular on small machines.
 
@@ -342,7 +342,7 @@ three
       3
 ```
 
-**3.** 47: the programs on the ROM disk. 6: the names in `/sd/0/sample`. And the three words, in alphabetical
+**3.** 49: the programs on the ROM disk. 6: the names in `/sd/0/sample`. And the three words, in alphabetical
 order.
 
 <!-- session
@@ -418,7 +418,7 @@ there
    sent to different places.
 4. It looks in each directory in `$path`, in order: first `.`, the current directory, then `/bin`. `whatis ls`
    says `/bin/ls`.
-5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 4.
+5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 5.
 
 **Challenge.**
 
@@ -557,7 +557,7 @@ echo Lift off!
 
 **2.** `/` at the top; `rom` under it; `lib` and `songs` side by side under `rom`; `forth` under `lib`.
 
-**3.** A directory's line starts with `d`. The only file there is `README`, of 1,955 bytes; the directories show
+**3.** A directory's line starts with `d`. The only file there is `README`, of 2,141 bytes; the directories show
 a length of 0.
 
 ```session
@@ -583,8 +583,8 @@ s     sram   511 KB      510 KB      SRAM
 Disk `0` is the SD card, at `/sd/0`; `x` the ROM disk, at `/rom`; `r` the RAM disk, at `/ram`; `s` the shared RAM
 disk, at `/sram`.
 
-**5.** The date and time; a count of ticks, which is different each time; and 28 names (the manual's Hydra has
-seven directories and twenty-one files in `/dev`).
+**5.** The date and time; a count of ticks, which is different each time; and 31 names (the manual's Hydra has
+eight directories and twenty-three files in `/dev`).
 
 **6.** Nothing; then `scom.zsm`; then nothing again. Nothing was copied: for a while, `/mnt` was another *name*
 for the directory `/rom/songs`.
@@ -601,7 +601,7 @@ scom.zsm
 **7.** Four lines: so `/bin` is four directories seen as one.
 
 ```text
-bind -c '#fr/2/bin' /bin
+bind -c '#fr/1/bin' /bin
 bind -a '#fs/bin' /bin
 bind -a '#fx/bin' /bin
 bind -a '#m/bin' /bin
@@ -722,8 +722,8 @@ be given.
 3. `kill` takes a task's number; `slay` takes a program's name, and stops every task running it.
 4. Any three, with reasons. Expect `ls`, `cat`, `edit`, `cp` and `ps`.
 
-**Challenge.** `d` and `m`, with five each (`date`, `db`, `df`, `dis`, `du`; and `mkdir`, `mkfs`, `mods`, `more`,
-`mv`). One way, trying the likely letters:
+**Challenge.** `c`, `d`, `m` and `s`, with five each (`calc`, `cat`, `clear`, `cmp`, `cp`; `date`, `db`, `df`, `dis`, `du`;
+`mkdir`, `mkfs`, `mods`, `more`, `mv`; and `scom`, `slay`, `sleep`, `sort`, `start`). One way, trying the likely letters:
 
 ```session
 % for(l in c d m s t) echo $l `{ls /rom/bin/$l^* | wc -l}
@@ -734,5 +734,4 @@ s 5
 t 4
 ```
 
-The `^` matters: `$l*` would be read as a variable called `l*`, which is empty (rc says `null list in
-concatenation`). `$l^*` joins the letter to the `*` (section 8.5).
+The `^` matters: `$l*` would be read as a variable called `l*`, which is empty (rc says `null list`). `$l^*` joins the letter to the `*` (section 8.5).

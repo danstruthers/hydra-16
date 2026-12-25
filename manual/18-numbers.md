@@ -1,12 +1,12 @@
 # Chapter 18. Numbers and Bases
 
 Most small computers can only count to 255, or 65,535, and get fractions slightly wrong. The Hydra's numbers are
-different: they can be as big as you like, fractions are exact, and they can be written in any **base**, from binary
-to base 80 and beyond. The same numbers work in hylang, in HyBASIC, in HyForth (with its numbers library), in the
+different: they can have hundreds of digits, fractions are exact, and they can be written in any **base**, from binary
+to base 80. The same numbers work in hylang, in HyBASIC, in HyForth (with its numbers library), in the
 `calc` command, and in assembly language. This chapter explains them, using `calc` for the examples, since it works
 at the shell; each language's own chapter shows how it writes them.
 
-> **IN THIS CHAPTER:** You'll meet the Hydra's four kinds of number (whole numbers of any size, exact fractions,
+> **IN THIS CHAPTER:** You'll meet the Hydra's four kinds of number (whole numbers of hundreds of digits, exact fractions,
 > decimals and complex numbers), and learn to write and print them in any base. **You need:** Chapter 6, and section
 > 1.6. If you're in a hurry to program, read sections 18.1 to 18.3, and come back for the rest when you need it.
 
@@ -87,7 +87,7 @@ ever. For these, the **math library**'s functions (square roots, powers, logarit
 ```
 
 The answers are fixed decimals, rounded at the last place. Each language has its own way to set the precision (up to
-100 digits): Chapters 19, 21 and 23 show how.
+100 digits): Chapters 20, 22 and 24 show how.
 
 The functions take complex numbers too, and give the answers a mathematics book gives (their **principal values**,
 when there's more than one answer: the square root whose real part is above 0, for one). An answer that's exact

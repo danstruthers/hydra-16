@@ -30,9 +30,11 @@ The C SDK is `reborn/sdk/c`; the build makes its library and copies it, with the
 | `include/vera.h` | The Vera X: the bitmap and drawing on it, VRAM, the palette, sprites, frames, the mouse; the chip claimed and its registers; `hydra_tgi`, cc65's TGI's driver |
 | `include/num.h`, `numdefs.h` | The Hydra's numbers ([below](#numbers)) |
 | `include/asm.h`, `asmdefs.h` | The asm library: `dis_insn` (an instruction disassembled), symbol files (`lbl_load` ...) |
+| `include/bankprog.h`, `child.cfg` | Bank programs: functions of a program's own kept in its RAM banks and called as any other (`bank_fn`, `bank_call`), and their link |
+| `include/dice.h`, `harn.h` | For games: dice; HârnMaster's characters and rules |
 | `hydra.cfg` | The link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
 | `lib/` | The library's sources, built with cc65's `none.lib` into `hydra.lib` |
-| `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `ctest`, `ntest`, and the multitasking demos |
+| `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `harn`, `ctest`, `ntest`, and the multitasking demos |
 
 ---
 
@@ -65,7 +67,8 @@ int main (int argc, char* argv[])
   program in this one's place, in its task (Plan 9's `exec`: back only if it fails); `hy_parent` is
   the task that started this one.
 * Semaphores, for tasks that share something: `hy_sem_new` (a count, or `HY_SEM_MUTEX`), `hy_sem_acquire` (it
-  waits), `hy_sem_try`, `hy_sem_release`, `hy_sem_free`.  Every task's, by number; the program's end frees those
+  waits), `hy_sem_wait` (some ticks at most), `hy_sem_try`, `hy_sem_release`, `hy_sem_free`.  Every task's, by number;
+  the program's end frees those
   it made and gives back the mutexes it holds.
 * Shared segments, memory several tasks see: `hy_seg_create` (banks of 8K: its number, this task attached),
   `hy_seg_attach` (another task, given the number), `hy_seg_map` (a bank of it at `HY_BANK_WINDOW`, `$8000`),
@@ -203,8 +206,10 @@ lines whole and in turn, no fork ever in two hands and the deadlock seen, every 
 ```
 #include <hydra.h>
 
+unsigned char info[HY_TI_SIZE];
 struct hy_regs r;
 r.a = 0;                                    /* .A: a task */
+r.r[0] = (unsigned) info;                   /* r0: where what's known of it goes */
 if (hy_call (HY_TASKINFO, &r) != 0) ...     /* 0, or the error code (and errno, _oserror) */
 ```
 
