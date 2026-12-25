@@ -419,6 +419,10 @@ RUN from the prompt.
   holds everything up till its line is typed.
 * **The console's lines can be an event** (`/dev/cons`): `SLEEP` leaves the keys alone then, by the file's name
   (`FD2PATH`), or it would eat the lines' characters.
+* **Keys typed ahead were lost** to `INPUT`, and to the prompt after the program: with a key asked for, the look reads them
+  all, and so did a `SLEEP` with any event on.  Mended 25 December 2026: they go back to the console before a line is
+  read (`consctl`'s `unread`, new), and a `SLEEP` with no key asked for reads the one that ends it.  hylang and HyForth
+  read a key at a time, so theirs stayed there.
 * **Older faults of the BASIC's, put right on the way**, as events lean on each: Ctrl-C at a `NEXT`, then `CONT`, lost a
   turn of the loop; a loop made of `ON n GOTO`, or of `ERROR` and `RESUME label`, couldn't be stopped; an error in a
   `PRINT #` taken by `ON ERROR` left the console's output going to the file; and `LOOP UNTIL done` jumped back to the wrong

@@ -89,6 +89,7 @@ sure it isn't the start of a longer sequence.
 |---|---|
 | `rawon` | Raw mode: each key as it comes (section 13.3) |
 | `rawoff` | Cooked mode: a line at a time |
+| `unread` *n* ... | Put keys back, by their codes, to be read next: up to four |
 | `keys hydra` | Raw mode's special keys as one byte each |
 | `keys vt` | Raw mode's special keys as a VT100 sends them |
 | `keys mods` | As `keys hydra`, and the keys typed with <kbd>SHIFT</kbd>, <kbd>ALT</kbd> or <kbd>CTRL</kbd> marked |

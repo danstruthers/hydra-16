@@ -75,7 +75,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 | File | `ser` | `cons` | What it is |
 | :--- | :---: | :----: | :--------- |
 | `cons` | yes | yes | The console: a read gets a line (or keys, raw), a write goes to the terminal |
-| `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, scrolling, the terminal's size |
+| `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, `unread`, scrolling, the terminal's size |
 | `ser` | yes | yes | The serial port, raw: bytes in and out as they are |
 | `serctl` | yes | yes | The rate: `b300` ... `b115200`; in `cons` the flow control too: `x1`, `x0`.  Reads as its settings, and in `cons` the counts (above) |
 | `ser9p` | | yes | The line's 9P: a read gets the T-message the PC sent, a write sends the R-message back; one opener ([below](#9p-the-pc-mounts-the-hydra)) |
@@ -115,6 +115,11 @@ to the terminal, each LF as CR LF.
 Writing **`rawon`** to `consctl` turns line editing off: a read gets each key as it comes, with no echo.  Raw mode lasts
 until the last fd open on `consctl` closes (Plan 9's way), so a program opens `consctl`, writes `rawon`, and keeps it
 open while it wants raw keys.  `rawoff` turns it off.
+
+In `cons`, **`unread 104 105`** puts keys back: their codes, as a raw read gives them (four at most), the first of them the next key read, ahead
+of any typed since.  It's for a program that reads keys raw to look for some of them, and leaves the rest to the next
+line read or the next program: BASIC does so with its [events](../06-languages/hybasic.md#events).  A window keeps 63 keys; when it's
+full, one put back takes the place of the last one typed.
 
 `cons` can give a raw reader's keys two ways (a `consctl` command):
 

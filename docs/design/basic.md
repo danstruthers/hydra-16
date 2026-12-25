@@ -147,7 +147,8 @@ number, in the bank its group is in (`fn.inc`'s `F_B4` ... and `ST_B4` ...).
   Ctrl-C's note and while any event is on: so with none on it costs nothing.  Set, `ev_here` breaks for Ctrl-C, or
   takes the tick count: at a new tick it looks at the clock, and every 4 ticks at the keys and the files, by `FD_WAIT`
   with no time (nothing is read when nothing has changed) and `READ_NOW` into the file's own read buffer.  Keys nobody
-  asked for wait in a queue of 16 for `INKEY$`.  Notes are counted in the table by the note's handler.
+  asked for wait in a queue of 63 for `INKEY$`, `INPUT$` and `SLEEP`; before a line's read, and at the end, they go back to
+  the console (`con_cooked`, by `consctl`'s `unread`).  Notes are counted in the table by the note's handler.
 * **A handler's start** puts a mark on the value stack (`VT_EVT`: where the program was, the frame that was running)
   and makes the frame the main program's; its `RETURN` finds the mark on top.  `SLEEP` with events on waits by `FD_WAIT`
   for the shortest of its own time, the timer's and a second (a note that came between the look and the wait doesn't
