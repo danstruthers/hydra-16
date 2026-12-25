@@ -12,14 +12,14 @@ y_cur:      .res        2
 y_new:      .res        2
 y_off:      .res        1                                   ; (A directory's records: the one at)
 y_cnt:      .res        1
-y_pat:      .res        PATH_MAX + 1                        ; (glob's: a part of the pattern)
 y_name32:   .res        32                                  ; (A name matched)
 y_pi:       .res        1                                   ; (match's: places in the pattern and the name, and where
 y_si:       .res        1                                   ;   a * was)
 y_star:     .res        1
 y_mark:     .res        1
-y_part:     .res        1                                   ; (glob's: the part, its first byte in the pattern)
-y_pos:      .res        1
+y_part:     .res        1                                   ; (glob's: the part, its first byte in the pattern (y_path2) ...
+y_pos:      .res        1                                   ;   and its end, a 0 there for now, in the place of ...
+y_gend:     .res        1                                   ;   this (a / or the pattern's 0))
 y_any:      .res        1
 y_task:     .res        1                                   ; (A task: spawn's, wait's)
 y_pipe:     .res        4                                   ; (sh-out's pipes: input's read end, write end; output's)
@@ -1013,7 +1013,6 @@ bi_glob:
             jsr         y_patharg                           ; (The pattern: y_path2)
             bcs         y_sdone5
             stz         y_pos                               ; (Its next element's first byte)
-            stz         y_part
             lda         #<SNIL                              ; (The paths so far: one, nothing yet (SNIL: none at
             sta         et                                  ;   all is NIL))
             stz         et + 1
@@ -1025,15 +1024,14 @@ bi_glob:
             ldx         hv + 1
             jsr         y_rpush                             ; (The paths: on the root stack)
 @part:
-            ldx         y_pos                               ; (The element: y_pat; any pattern in it: y_any)
-            ldy         #0
+            ldx         y_pos                               ; (The element: y_part's, a 0 after it for now; any
+            stx         y_part                              ;   pattern in it: y_any)
             stz         y_any
 :
             lda         y_path2,x
             beq         :+
             cmp         #'/'
             beq         :+
-            sta         y_pat,y
             cmp         #'*'
             beq         @wild
             cmp         #'?'
@@ -1044,11 +1042,10 @@ bi_glob:
             inc         y_any
 @plain:
             inx
-            iny
             bra         :-
 :
-            lda         #0
-            sta         y_pat,y
+            sta         y_gend
+            stz         y_path2,x
             stx         y_pos
             stz         cf                                  ; (The paths after it: cf, cr)
             stz         cf + 1
@@ -1064,7 +1061,7 @@ bi_glob:
 :
             lda         y_part                              ; (An absolute path's first element: "")
             bne         @notfirst
-            lda         y_pat
+            lda         y_path2
             bne         @notfirst
             jsr         y_begin
             jsr         y_madepath
@@ -1074,7 +1071,12 @@ bi_glob:
             bne         @match
             jsr         y_begin                             ; (Not a pattern: the path and it)
             jsr         y_prefix
-            LDAX        y_pat
+            LDAX        y_path2
+            clc
+            adc         y_part
+            bcc         :+
+            inx
+:
             jsr         out_text
             jsr         y_madepath
             jmp         @on
@@ -1121,9 +1123,9 @@ bi_glob:
             sta         rs_lo,x
             lda         cf + 1
             sta         rs_hi,x
-            inc         y_part
-            ldx         y_pos
-            lda         y_path2,x
+            ldx         y_pos                               ; (The pattern whole again)
+            lda         y_gend
+            sta         y_path2,x
             beq         @last
             inc         y_pos
             jmp         @part
@@ -1312,9 +1314,10 @@ y_insval:
             stx         hv + 1
             jmp         y_insstr
 
-; Does y_name32 match the pattern y_pat (rc's)?  OUT: C = 1 if it does
+; Does y_name32 match the pattern at y_path2 + y_part (rc's)?  OUT: C = 1 if it does
 y_match:
-            stz         y_pi
+            lda         y_part
+            sta         y_pi
             stz         y_si
             lda         #$FF
             sta         y_star
@@ -1323,7 +1326,7 @@ y_match:
             lda         y_name32,x
             beq         @rest
             ldy         y_pi
-            lda         y_pat,y
+            lda         y_path2,y
             cmp         #'*'
             bne         :+
             sty         y_star
@@ -1348,7 +1351,7 @@ y_match:
 @rest:
             ldy         y_pi                                ; (The name's end: only *s left)
 :
-            lda         y_pat,y
+            lda         y_path2,y
             beq         @yes
             cmp         #'*'
             bne         @no
@@ -1364,7 +1367,7 @@ y_match:
 ; Does the pattern's next (y_pi: moved past it) match the byte y_name32,y_si?  OUT: C = 1 if it does
 y_one:
             ldy         y_pi
-            lda         y_pat,y
+            lda         y_path2,y
             beq         @no
             cmp         #'?'
             beq         @any
@@ -1389,7 +1392,7 @@ y_one:
 @set:
             iny                                             ; (A set: ~ first, none of them)
             stz         y_c
-            lda         y_pat,y
+            lda         y_path2,y
             cmp         #'~'
             bne         :+
             inc         y_c
@@ -1398,21 +1401,21 @@ y_one:
             stz         y_cnt                               ; (Found: y_cnt)
             ldx         y_si
 @item:
-            lda         y_pat,y
+            lda         y_path2,y
             beq         @noclose
             cmp         #']'
             beq         @close
-            lda         y_pat + 1,y                         ; (a-z)
+            lda         y_path2 + 1,y                       ; (a-z)
             cmp         #'-'
             bne         @single
-            lda         y_pat + 2,y
+            lda         y_path2 + 2,y
             beq         @single
             cmp         #']'
             beq         @single
             lda         y_name32,x
-            cmp         y_pat,y
+            cmp         y_path2,y
             bcc         :+
-            cmp         y_pat + 2,y
+            cmp         y_path2 + 2,y
             beq         @in
             bcs         :+
 @in:
@@ -1423,7 +1426,7 @@ y_one:
             iny
             bra         @item
 @single:
-            lda         y_pat,y
+            lda         y_path2,y
             cmp         y_name32,x
             bne         :+
             inc         y_cnt
@@ -1507,7 +1510,7 @@ y_prog:
             beq         @done
             inx
             iny
-            cpy         #PATH_MAX
+            cpy         #PATH_MAX + 1
             bcc         :-
             lda         #E_NAMETOOLONG
             jsr         y_syserr0

@@ -24,7 +24,7 @@ const SEP = '(?:,\\s+and\\s+|,\\s+|\\s+and\\s+|\\s+to\\s+|\\s+or\\s+)';
 const list = item => '(' + item + '(?:' + SEP + item + ')*)';
 // Each kind: the words before the numbers, one number's shape, and whether one word can lead a list
 const KINDS = [
-  { kind: 'chapter', re: new RegExp('\\b([Cc]hapters)\\s+' + list('\\d+(?![\\d.-]|\\s*(?:MHz|K\\b|MB\\b))'), 'g'), item: /\d+/g },
+  { kind: 'chapter', re: new RegExp('\\b([Cc]hapters)\\s+' + list('\\d+(?![\\d-]|\\.\\d|\\s*(?:MHz|K\\b|MB\\b))'), 'g'), item: /\d+/g },
   { kind: 'chapter', re: /\b([Cc]hapter)\s+(\d+)(?![\d-]|\.\d)/g, item: /\d+/g },
   { kind: 'section', re: new RegExp('\\b([Ss]ections)\\s+' + list('(?:\\d+|[A-K])\\.\\d+'), 'g'), item: /(?:\d+|[A-K])\.\d+/g },
   { kind: 'section', re: /\b([Ss]ection)\s+((?:\d+|[A-K])\.\d+)/g, item: /(?:\d+|[A-K])\.\d+/g },

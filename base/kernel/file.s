@@ -871,6 +871,7 @@ f_name:
             stz         F_GONE
             jsr         f_path
             bcs         @done
+            lda         F_ROOT                              ; (Its length)
             KCALL_FAR   K_NS_FIND_K
             bcs         @done
             sta         F_NMEM
@@ -919,7 +920,8 @@ f_pass:
             rts
 
 ; The name at r0 into TA_PATH, whole and clean: a # name as it is; an absolute one; a relative one after the current
-; directory (TA_CWD).  Then cleaned (f_clean).  OUT: C = 0; or C = 1, .A = E_NOENT (empty), E_NAMETOOLONG
+; directory (the kernel's: ns.s).  Then cleaned (f_clean).  OUT: C = 0, F_ROOT = its length; or C = 1, .A = E_NOENT
+; (empty), E_NAMETOOLONG
 f_path:
             ldx         #0
             lda         (r0)
@@ -928,16 +930,10 @@ f_path:
             beq         @name
             cmp         #'#'
             beq         @name
-@cwd:                                                       ; Relative: the directory, a /, then it
-            lda         TA_CWD,X
-            beq         @slash
-            sta         TA_PATH,X
-            inx
-            cpx         #PATH_MAX
-            bcc         @cwd
-            bra         @long
-
-@slash:
+            KCALL_FAR   K_NS_CWDPATH_K                      ; Relative: the directory, a /, then it
+            cmp         #PATH_MAX
+            bcs         @long
+            tax
             lda         #'/'
             sta         TA_PATH,X
             inx
@@ -960,8 +956,8 @@ f_path:
             FAIL        E_NOENT
 
 ; TA_PATH cleaned in place, from its root (/, or #x and its spec, as Plan 9's #I1: #c2 is the console's window 2): no
-; empty elements, no ".", and ".." taking the element before it (never the root).  OUT: C = 0; or C = 1, .A = E_NOENT
-; (a # with no device letter, or a spec longer than 8)
+; empty elements, no ".", and ".." taking the element before it (never the root).  OUT: C = 0, F_ROOT = its length; or
+; C = 1, .A = E_NOENT (a # with no device letter, or a spec longer than 8)
 f_clean:
             ldx         #1                                  ; (.X: where the next byte goes; .Y: the next one read)
             lda         TA_PATH
@@ -1043,6 +1039,7 @@ f_clean:
 
 @end:
             stz         TA_PATH,X
+            stx         F_ROOT
             clc
             rts
 
@@ -1216,17 +1213,7 @@ K_CHDIR:
 
 ; GETCWD: the current directory.  IN: r0 = a buffer (PATH_MAX + 1 bytes).  OUT: .A = its length
 K_GETCWD:
-            ldy         #0
-:
-            lda         TA_CWD,Y
-            sta         (r0),Y
-            beq         :+
-            iny
-            cpy         #PATH_MAX + 1
-            bcc         :-
-:
-            tya
-            clc
+            KCALL_FAR   K_NS_GETCWD_K
             rts
 
 ; BIND's, MOUNT's and UNMOUNT's failures with one, two or three bytes on the stack: dropped, .A and C kept
@@ -1561,18 +1548,13 @@ K_CH_NEW_K:
             sta         K_CH_UFROM,X                        ; (Not a union directory)
             txa                                             ; Its name: the caller's being resolved (K_RES: the
             jsr         f_chname                            ;   name OPEN or CREATE was given, whole and clean)
+            stz         K_PTR2                              ; (<K_RES = 0)
             tya
             lsr
-            lsr
+            ror         K_PTR2
             clc
             adc         #>K_RES
             sta         K_PTR2 + 1
-            tya
-            and         #3
-            lsr
-            ror
-            ror
-            sta         K_PTR2                              ; (<K_RES = 0)
             ldy         #0                                  ; (To its 0: SPAWN makes a channel, and every cycle
 :                                                           ;   counts there)
             lda         (K_PTR2),Y
@@ -1586,20 +1568,14 @@ K_CH_NEW_K:
             clc
             rts
 
-; K_PTR = channel .A's name (K_CH_NAME + 64 * it), in the kernel task.  Keeps .X, .Y
+; K_PTR = channel .A's name (K_CH_NAME + 128 * it), in the kernel task.  Keeps .X, .Y
 f_chname:
-            pha
+            stz         K_PTR                               ; (<K_CH_NAME = 0)
             lsr
-            lsr
+            ror         K_PTR
             clc
             adc         #>K_CH_NAME
             sta         K_PTR + 1
-            pla
-            and         #3
-            lsr
-            ror
-            ror
-            sta         K_PTR                               ; (<K_CH_NAME = 0)
             rts
 
 .assert     <K_RES = 0, error, "K_CH_NEW_K: K_RES is page-aligned"

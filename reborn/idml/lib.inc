@@ -88,8 +88,10 @@ ib_back:
             IB_AT       rr_len, IDML_LEN
             IB_AT       rr_style, IDML_STYLE
             IB_AT       rr_act, IDML_ACT
+            IB_AT       rr_id, IDML_ID
             IB_AT       lc_rgb, IDML_RGB
             IB_AT       lk_bank, IDML_LOOKS
             IB_AT       id_banks, IDML_BANKS
             IB_AT       rn_banks, IDML_TEXTS
             IB_AT       ly_values, IDML_VALUES
+            IB_AT       ly_pictures, IDML_PICTURES

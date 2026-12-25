@@ -114,8 +114,9 @@
   (str-join (reverse l))})
 
 ; ---- What's asked for, so that the browser needn't ask of the rest: M, a page's events and its reader's, a bit each
-(def {p.bits} #({{:press 1} {:follow 2} {:submit 4} {:change 8} {:edit 16} {:choose 32} {:leave 64} {:scroll 128} {:resize 256} {:unload 1024}}))
-(def {p.hooks} #({{:start 1} {:open 2} {:failed 4} {:looks 8} {:key 16} {:end 32} {:shown 64}}))
+(def {p.bits} #({{:press 1} {:follow 2} {:submit 4} {:change 8} {:edit 16} {:choose 32} {:leave 64} {:scroll 128} {:resize 256} {:unload 1024}
+  {:over 2048} {:out 4096} {:loaded 8192} {:failed 16384}}))
+(def {p.hooks} #({{:start 1} {:open 2} {:failed 4} {:looks 8} {:key 16} {:end 32} {:shown 64} {:mouse 128}}))
 (fun {p.wants} {do
   =({m h} 0 0)
   (each {e (hash-keys events.on)} (do
@@ -145,7 +146,7 @@
   (signal (p.src id) :submit data (fn {s d} {p.done seq})))})
 (fun {p.event n id event data} {if (== n p.n) (do
   =(src (p.src id))
-  (if (elem? event {:edit :scroll :resize}) (do     ; (Of these only the last one counts)
+  (if (elem? event {:edit :scroll :resize :over :out}) (do ; (Of these only the last one counts)
     =(others (fn {l} {filter (fn {x} {not (and (eq (fst x) src) (eq (snd x) event))}) l}))
     (set! {events.queue events.now} (others events.queue) (others events.now)))
     (set! {p.asked} 0))
@@ -285,8 +286,8 @@
 (fun {p.set-look name prop v} {do
   (if (and (atom? prop) (or (atom? name) (string? name)) (or (string? v) (num? v))) NIL
     (error "'set-look' expects a look's name, a property and its value" :inval))
-  (p.ask "k" (idml-write (list (list :look (list (list :name (if (atom? name) (p.name-of name) name))
-    (list prop (if (string? v) v (to-str v))))))))
+  =(name (if (atom? name) (p.name-of name) name))         ; (like itself: its other properties stay)
+  (p.ask "k" (idml-write (list (list :look (list (list :name name) (list :like name) (list prop (if (string? v) v (to-str v))))))))
   NIL})
 (fun {p.count} {do
   (if (>= p.asked p.most-asks) (error (format "The page has asked too much ({} times since its reader did anything)" p.most-asks) :range))

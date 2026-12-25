@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; code.inc - a page's code, and its reader's own (surfer.hl): textsurf's side (docs/design/plans/GRID.md, step 6)
+; code.inc - a page's code, and its reader's own (surfer.hl): the browser's side (docs/design/plans/GRID.md, step 6)
 ;
 ; They're hylang, and run in a task of its own: hylang /rom/lib/hylang/page.hl, which says what it's told and what it asks.
 ; It's started for a page with ~code, or if there's a /sram/grid/surfer.hl, and kept from page to page.  Two pipes:
@@ -98,7 +98,7 @@ cg_r0:      .res        2
 cg_r1:      .res        2
 num16:      .res        2
 lead:       .res        1
-waits:      .res        5                                   ; FD_WAIT's
+waits:      .res        7                                   ; FD_WAIT's
 kwait:      .res        3
 map:        .res        5
 cname:      .res        80                                  ; An element's id
@@ -109,7 +109,104 @@ xbuf:       .res        256
 kept:       .res        SURF_MAX + 2 + PART_MAX + 1 + 1     ; (new, npart and new_at, while its reader's code is asked)
 kept_rec:   .res        4
 
-.code
+.data
+s_args:     .byte       "/rom/lib/hylang/page.hl", 0
+s_base:     .byte       "/ram/", SURF_NAME, ".a", 0
+s_basend:   .byte       "surfer", 0, 0
+
+letters:    .byte       "0123ABCDEFGHvwxy", 0
+s_hylang:   .byte       "/bin/hylang", 0
+s_null:     .byte       "/dev/null", 0
+s_surferhl: .byte       "/sram/grid/surfer.hl", 0
+s_nothing:  .byte       0
+s_tee:      .byte       "T", 0
+s_auto:     .byte       "auto-"
+s_hidden:   .byte       "hidden", 0
+s_page:     .byte       "(p.page ", 0
+s_leaves:   .byte       "(p.leave ", 0
+s_press:    .byte       "(p.press ", 0
+s_follow:   .byte       "(p.follow ", 0
+s_key:      .byte       "(p.key ", 0
+s_event1:   .byte       "(p.event ", 0
+s_change:   .byte       ":change ", 0
+s_edit:     .byte       ":edit ", 0
+s_chosen:   .byte       ":choose NIL", 0
+s_unchosen: .byte       ":leave NIL", 0
+s_scroll:   .byte       " ", $22, "page", $22, " :scroll {", 0
+s_resize:   .byte       " ", $22, "page", $22, " :resize {", 0
+s_nils:     .byte       "NIL NIL", 0
+s_phash:    .byte       "(p.hash", 0
+s_hook:     .byte       "(p.hook ", 0
+s_hookkey:  .byte       "(p.hook-key ", 0
+s_hstart:   .byte       ":start NIL", 0
+s_hend:     .byte       ":end NIL", 0
+s_hlooks:   .byte       ":looks (p.facts)", 0
+s_hselect:  .byte       ":open (list :select ", 0
+s_hsubmit:  .byte       ":open (list :submit ", 0
+s_hfailed:  .byte       ":failed (list ", 0
+s_ans:      .byte       "(p.ans ", 0
+s_ansnil:   .byte       "(p.ans NIL", 0
+s_anst:     .byte       "(p.ans T", 0
+s_ansfile:  .byte       "(p.ans-file", 0
+s_anslist:  .byte       "(p.ans (list ", 0
+s_ansbad:   .byte       "(p.ans-bad ", 0
+s_inval:    .byte       " :inval", 0
+s_ioerr:    .byte       " :io", 0
+s_noelement: .byte      "(p.ans-bad (+ ", $22, "The page has no element ", $22, " ", 0
+s_noent:    .byte       ") :noent", 0
+s_left:     .byte       "(p.ans-bad ", $22, "The page has been left", $22, " :left", 0
+s_badinput: .byte       "(p.ans-bad ", $22, "An input's value is a text, a number, T or NIL", $22, " :inval", 0
+s_ranged:   .byte       "(p.ans-bad ", $22, "That's too long: an input has 124 characters at most, an attribute 250", $22, " :range", 0
+s_otherhost: .byte      "(p.ans-bad ", $22, "A page may ask only the host it's from", $22, " :perm", 0
+s_notsurf:  .byte       "(p.ans-bad ", $22, "It isn't a SURF, or it's too long for the Hydra", $22, " :inval", 0
+
+s_behind:   .byte       "The page's code doesn't keep up, and has been stopped", 0
+s_died:     .byte       "The page's code has ended: hylang stopped", 0
+s_codestop: .byte       "The page's code has been stopped", 0
+s_nohook:   .byte       "surfer.hl doesn't answer, and has been stopped", 0
+s_nohylang: .byte       "The page's code can't run", 0
+
+.scope code
+.data
+; The first bank's that are called from here (far.inc)
+            SURFERS     say
+            SURFERS     attr_is
+            SURFERS     say_new
+            SURFERS     say_add
+            SURFERS     say_more_why
+            SURFERS     lower
+            SURFERS     toggle
+            SURFERS     latin
+            SURFERS     say_end
+            SURFERS     temp_name
+            SURFERS     temp_new
+            SURFERS     read_it
+            SURFERS     relay
+            SURFERS     val_find
+            SURFERS     val_copy
+            SURFERS     attr
+            SURFERS     copy
+            SURFERS     ticked
+            SURFERS     oput
+            SURFERS     oputc
+            SURFERS     oflush
+            SURFERS     rewind
+            SURFERS     val_set
+            SURFERS     own_looks
+            SURFERS     set_raw
+            SURFERS     parse
+            SURFERS     to_path
+            SURFERS     ready
+            SURFERS     val_get
+            SURFERS     rec_at
+            SURFERS     val_now
+            SURFERS     unnote
+            SURFERS     say_cur
+            SURFERS     visit_raw
+            SURFERS     follow
+            SURFERS     submit
+
+.segment "CODE2"
 ; The whole of an answer
 .macro ANSWER label
             ldx         #<label
@@ -160,21 +257,123 @@ qval:
 qval_out:
             ldx         #<qput
             ldy         #>qput
-            jmp         val_out
+            bra         val_out
 ; The Latin-1 at .X/.Y in quotes
 qlatin:
             lda         #<qput
             sta         vput
             lda         #>qput
             sta         vput + 1
-            jmp         latin_out
+            bra         latin_out
+; What's in an input (val_now), in quotes, as danlang writes a text, by the routine .X/.Y, a byte (.A) at a time, which keeps .X
+; and .Y.  What's typed is Latin-1 (vbuf).  What the document says is sent as it is, all of it, however long
+val_out:
+            stx         vput
+            sty         vput + 1
+            lda         its
+            bne         vo_its
+            ldx         #<vbuf
+            ldy         #>vbuf
+latin_out:                                                  ; (The Latin-1 at .X/.Y, vput set)
+            stx         p
+            sty         p + 1
+            jsr         vo_quote
+            ldy         #0
+vo_typed:
+            lda         (p),y
+            beq         vo_quote
+            cmp         #$80
+            bcc         :+
+            pha                                             ; (UTF-8's first byte)
+            cmp         #$C0
+            lda         #$C2
+            adc         #0
+            jsr         vo_put
+            pla
+            and         #$BF
+:
+            jsr         vo_char
+            iny
+            bra         vo_typed
+vo_quote:
+            lda         #'"'
+vo_put:
+            jmp         (vput)
+vo_its:
+            LDR         r0, s_value
+at_out:                                                     ; (rec's attribute r0, vput set)
+            MOVR        s, r0
+            jsr         vo_quote
+            MOVR        r0, s
+            jsr         attr
+vo_piece:
+            bcs         vo_quote
+            sta         t1
+            MOVR        p, r0
+            ldy         #0
+:
+            cpy         t1
+            beq         vo_more
+            lda         (p),y
+            jsr         vo_char
+            iny
+            bra         :-
+vo_more:
+            LAYOUTCALL  LAYOUT_MORE
+            bra         vo_piece
+; A character of it: danlang takes none under a space as it is
+vo_char:
+            cmp         #'"'
+            beq         vo_esc
+            cmp         #$5C
+            beq         vo_esc
+            cmp         #127
+            beq         vo_hex
+            cmp         #' '
+            bcs         vo_out
+            ldx         #ESCAPED - 1
+:
+            cmp         esc_of,x
+            beq         vo_letter
+            dex
+            bpl         :-
+vo_hex:
+            pha
+            lda         #$5C
+            jsr         vo_put
+            lda         #'x'
+            jsr         vo_put
+            pla
+            pha
+            lsr
+            lsr
+            lsr
+            lsr
+            jsr         vo_digit
+            pla
+            and         #$0F
+vo_digit:
+            ora         #'0'
+            cmp         #'9' + 1
+            bcc         vo_out
+            adc         #'A' - '9' - 2                      ; (C = 1)
+vo_out:
+            jmp         (vput)
+vo_letter:
+            lda         esc_as,x
+vo_esc:
+            pha
+            lda         #$5C
+            jsr         vo_put
+            pla
+            bra         vo_out
 ; ... as it is, UTF-8
 qquote:
             jsr         qmark
             jsr         qtext
 qmark:
             lda         #'"'
-            bra         qput
+            jmp         qput
 qtext:
             stx         p
             sty         p + 1
@@ -193,7 +392,8 @@ qchar:
             cmp         #'"'
             beq         @esc
             cmp         #$5C
-            bne         qput
+            beq         @esc
+            jmp         qput
 @esc:
             pha
             lda         #$5C
@@ -250,10 +450,10 @@ qnum16:
             cpy         #5
             bne         @power
             rts
-.rodata
+.segment "RODATA2"
 tens_lo:    .byte       <10000, <1000, 100, 10, 1
 tens_hi:    .byte       >10000, >1000, 0, 0, 0
-.code
+.segment "CODE2"
 qspace:
             lda         #' '
             bra         qput_it
@@ -548,7 +748,9 @@ code_wait:
             sty         kwait + 1
             ldy         #1
             sty         kwait
+            pha
             LDR         r0, kwait
+            pla
             jmp         FD_WAIT
 @its:
             ldy         rfd
@@ -561,6 +763,13 @@ code_wait:
             bne         :+
             inc         waits
 :
+.if DRAWN
+            ldy         mo_on                               ; (The mouse's moves)
+            beq         :+
+            sty         waits + 5
+            inc         waits
+:
+.endif
             pha
             LDR         r0, waits
             pla
@@ -594,6 +803,10 @@ code_pump:
 @end:
             jsr         shown
             jsr         tell_edit
+.if DRAWN
+            jsr         mouse_pump
+            jsr         pic_tell
+.endif
             jsr         tell_rest
             jsr         qsend
             sec
@@ -609,6 +822,10 @@ code_pump:
             rts
 @none:
             jsr         tell_edit
+.if DRAWN
+            jsr         mouse_pump
+            jsr         pic_tell
+.endif
             jsr         tell_rest
             jsr         qsend
             clc
@@ -692,7 +909,7 @@ code_byte:
             rts
 .bss
 gb:         .res        2
-.code
+.segment "CODE2"
 
 ; ---- What it says
 
@@ -895,6 +1112,10 @@ m_mask:
             bcs         :+
             sty         mask
             stx         mask + 1
+.if DRAWN
+            lda         #1                                  ; (Its pictures may have come before it asked)
+            sta         tl_look
+.endif
 :
             jsr         snum
             sta         hooks
@@ -1011,15 +1232,23 @@ shown:
             inc         fresh
 @rts:
             rts
-; The element cname: .A = SV_*, and it's the record 0.  C = 1: there's none (answered)
+; The element cname: .A = SV_*, and it's the record 0.  C = 1: there's none (answered).  Keeps s
 named:
+            lda         s
+            pha
+            lda         s + 1
+            pha
             jsr         real
             lda         IDML_IDS                            ; (The records there are, at least once)
             bne         :+
             lda         #2
             sta         fresh
-            jsr         relay
+            jsr         relay                               ; (Its links looked up: s is another's)
 :
+            pla
+            sta         s + 1
+            pla
+            sta         s
             LDR         r0, cname
             IDMLCALL    IDML_FIND
             bcc         @rts
@@ -1278,6 +1507,9 @@ change:
             lda         #2
             sta         fresh
             sta         changed
+.if DRAWN
+            jsr         pics_reread
+.endif
             jmp         ans_nil
 :
             rts
@@ -1918,6 +2150,9 @@ code_page:
             stz         pe_edit
             stz         pe_scroll
             stz         pe_resize
+.if DRAWN
+            stz         ov_id                               ; (What it was over has gone)
+.endif
             MOVR        last_top, top
             lda         source
             ora         istext
@@ -2170,60 +2405,21 @@ code_files:
 .bss
 gb2:        .res        2
 
+.if DRAWN
+; surf's own
 .data
-s_args:     .byte       "/rom/lib/hylang/page.hl", 0
-s_base:     .byte       "/ram/textsurf.a", 0
-s_basend:   .byte       "surfer", 0, 0
-
-.rodata
-letters:    .byte       "0123ABCDEFGHvwxy", 0
-s_hylang:   .byte       "/bin/hylang", 0
-s_null:     .byte       "/dev/null", 0
-s_surferhl: .byte       "/sram/grid/surfer.hl", 0
-s_nothing:  .byte       0
-s_tee:      .byte       "T", 0
-s_auto:     .byte       "auto-"
-s_hidden:   .byte       "hidden", 0
-s_page:     .byte       "(p.page ", 0
-s_leaves:   .byte       "(p.leave ", 0
-s_press:    .byte       "(p.press ", 0
-s_follow:   .byte       "(p.follow ", 0
-s_key:      .byte       "(p.key ", 0
-s_event1:   .byte       "(p.event ", 0
-s_change:   .byte       ":change ", 0
-s_edit:     .byte       ":edit ", 0
-s_chosen:   .byte       ":choose NIL", 0
-s_unchosen: .byte       ":leave NIL", 0
-s_scroll:   .byte       " ", $22, "page", $22, " :scroll {", 0
-s_resize:   .byte       " ", $22, "page", $22, " :resize {", 0
-s_nils:     .byte       "NIL NIL", 0
-s_phash:    .byte       "(p.hash", 0
-s_hook:     .byte       "(p.hook ", 0
-s_hookkey:  .byte       "(p.hook-key ", 0
-s_hstart:   .byte       ":start NIL", 0
-s_hend:     .byte       ":end NIL", 0
-s_hlooks:   .byte       ":looks (p.facts)", 0
-s_hselect:  .byte       ":open (list :select ", 0
-s_hsubmit:  .byte       ":open (list :submit ", 0
-s_hfailed:  .byte       ":failed (list ", 0
-s_ans:      .byte       "(p.ans ", 0
-s_ansnil:   .byte       "(p.ans NIL", 0
-s_anst:     .byte       "(p.ans T", 0
-s_ansfile:  .byte       "(p.ans-file", 0
-s_anslist:  .byte       "(p.ans (list ", 0
-s_ansbad:   .byte       "(p.ans-bad ", 0
-s_inval:    .byte       " :inval", 0
-s_ioerr:    .byte       " :io", 0
-s_noelement: .byte      "(p.ans-bad (+ ", $22, "The page has no element ", $22, " ", 0
-s_noent:    .byte       ") :noent", 0
-s_left:     .byte       "(p.ans-bad ", $22, "The page has been left", $22, " :left", 0
-s_badinput: .byte       "(p.ans-bad ", $22, "An input's value is a text, a number, T or NIL", $22, " :inval", 0
-s_ranged:   .byte       "(p.ans-bad ", $22, "That's too long: an input has 124 characters at most, an attribute 250", $22, " :range", 0
-s_otherhost: .byte      "(p.ans-bad ", $22, "A page may ask only the host it's from", $22, " :perm", 0
-s_notsurf:  .byte       "(p.ans-bad ", $22, "It isn't a SURF, or it's too long for the Hydra", $22, " :inval", 0
-
-s_behind:   .byte       "The page's code doesn't keep up, and has been stopped", 0
-s_died:     .byte       "The page's code has ended: hylang stopped", 0
-s_codestop: .byte       "The page's code has been stopped", 0
-s_nohook:   .byte       "surfer.hl doesn't answer, and has been stopped", 0
-s_nohylang: .byte       "The page's code can't run", 0
+            SURFERS     up
+            SURFERS     down
+            SURFERS     pick
+            SURFERS     act
+            SURFERS     edit_over
+            SURFERS     forget
+            SURFERS     measure
+            SURFERS     tl_warn
+            SURFERS     tl_puts
+            SURFERS     tl_flush
+            SURFERS     clamp
+.include "vera.inc"
+.include "pic.inc"
+.endif
+.endscope

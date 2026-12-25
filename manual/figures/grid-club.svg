@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 432" font-family="Courier New, monospace" font-size="14">
+<rect width="696" height="432" rx="8" fill="#14181c"/>
+<rect x="12.0" y="12" width="672.0" height="17" fill="#d9d9d9"/>
+<text x="12.0" y="25" fill="#14181c" xml:space="preserve">file!/ram/club.idml  The Treehouse Club                                         </text>
+<text x="12.0" y="42" fill="#f2d65c" font-weight="bold" xml:space="preserve">The Treehouse Club</text>
+<text x="12.0" y="59" fill="#f2d65c" font-weight="bold" xml:space="preserve">==================</text>
+<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">We meet every </text>
+<text x="129.6" y="93" fill="#ffffff" font-weight="bold" xml:space="preserve">Saturday</text>
+<text x="196.8" y="93" fill="#d9d9d9" xml:space="preserve">, up the old oak. Bring a snack.                          </text>
+<text x="12.0" y="127" fill="#f2d65c" font-weight="bold" xml:space="preserve">Rules</text>
+<text x="12.0" y="144" fill="#f2d65c" font-weight="bold" xml:space="preserve">-----</text>
+<text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">1. Share your snack.                                                            </text>
+<text x="12.0" y="195" fill="#d9d9d9" xml:space="preserve">2. Pull the ladder up after you.                                                </text>
+<text x="12.0" y="229" fill="#f2d65c" font-weight="bold" xml:space="preserve">Pages</text>
+<text x="12.0" y="246" fill="#f2d65c" font-weight="bold" xml:space="preserve">-----</text>
+<text x="12.0" y="280" fill="#d9d9d9" xml:space="preserve">* </text>
+<text x="28.8" y="280" fill="#64d2e6" xml:space="preserve">Jokes</text>
+<line x1="28.8" y1="282" x2="70.8" y2="282" stroke="#64d2e6"/>
+<text x="12.0" y="297" fill="#d9d9d9" xml:space="preserve">* </text>
+<text x="28.8" y="297" fill="#64d2e6" xml:space="preserve">A guessing game</text>
+<line x1="28.8" y1="299" x2="154.8" y2="299" stroke="#64d2e6"/>
+<text x="12.0" y="416" fill="#6b6b6b" xml:space="preserve">Tab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit</text>
+</svg>

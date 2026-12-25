@@ -28,6 +28,7 @@ const { createXmodemPeer } = require('../sim/lib/xmpeer.js');
 const numtest = require('./numtest.js');
 const hyfuzz = require('./hyfuzz.js');
 const { gridOf } = require('./gridhost.js');               // (/grid's hosts, no network)
+const { bmxOf, toolChecks } = require('./bmx.js');         // (surf's pictures, and the PC tool that makes them)
 const { VT, DEC_ASCII } = require('../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../base/sim/lib/win32in.js');
 const { defaultModules, defaultBoard } = require('../../base/sim/lib/machine.js');
@@ -227,12 +228,12 @@ const RC_LINES = [
   ["bind '#n' /mnt; ls /mnt","null\nzero\nkmesg"],
   ["{mount /mnt}","rc: usage: mount [-abc] '#x' old [spec]"],
   ["{bind /mnt}","rc: usage: bind [-abc] new old"],
-  ["ls /rom/lib","as/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\ntextsurf/\nwindows"],
+  ["ls /rom/lib","as/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nsurf/\ntextsurf/\nwindows"],
   ["cat /bin/echo >/ram/hi; cd /ram; hi from dot; cd","from dot"],
   ["cat /nothing >[2]/ram/e; cat /ram/e","cat: /nothing: not found"],
   ["cat /nothing |[2] cat >/ram/p; echo -n 'p: '; cat /ram/p","p: cat: /nothing: not found"],
   ["echo $task $#path $path # a comment","2 2 . /bin"],
-  ["path=(); ls; path=(. /bin); ls /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\ntextsurf/\nwindows"],
+  ["path=(); ls; path=(. /bin); ls /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nsurf/\ntextsurf/\nwindows"],
   ["! ~ a b && echo not; echo $status","not\n"],
 ];
 
@@ -244,7 +245,7 @@ const HYSH_RC = RC_LINES.filter(([l]) => l[0] !== '{' &&
   !/^(echo \$"x|echo x\^|echo \$x\(2-\)|rc -c 'echo sub|whatis greet|whatis echo x|eval echo evaled|echo \$task)/.test(l));
 const HYSH_LINES = [
   ['(+ 1 2)', '=> 3'], ['(map (fn {x} {* x x}) {1 2 3})', '=> {1 4 9}'], ['cd /rom/lib', null, '/rom/lib'], ['pwd', '/rom/lib'],
-  ['ls | wc -l', '     13'], ['cmp namespace profile >/dev/null', null], ['(+ status 0)', '=> 1'], ['echo $status', '1'],
+  ['ls | wc -l', '     14'], ['cmp namespace profile >/dev/null', null], ['(+ status 0)', '=> 1'], ['echo $status', '1'],
   ['cd /none', '/none: not found'], ['bind -x a b', 'usage: bind [-abc] new old'], ["bind -a '#n' /mnt", null], ['ls /mnt', 'null\nzero\nkmesg'],
   ['unmount /mnt', null], ['ls /mnt', null], ['nosuch', 'rc: nosuch: not found'], ['sleep 1 &', null], ['echo $#apid', '1'],
   ['cd', null, '/'],
@@ -323,7 +324,7 @@ const TOOL_LINES = [
     "  8+1B program  init",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
-    " 32    boot     kdev",
+    " 37    boot     kdev",
     "  4+0D boot     snd",
     "",
   ].join('\n'), true],
@@ -1296,6 +1297,9 @@ const GRID_LINES = [
   ["cat /pc/hello.txt","Hello from the PC"],
 ];
 // textsurf's hosts and the lines its script test gives it
+// (textsurf's long names: a page's SURF of 113 characters; its directory's, whose index.idml just fits; and one more's,
+// whose index.idml doesn't: listed)
+const TS_DEEP = 'd'.repeat(50) + '/' + 'e'.repeat(45), TS_LONG = 'grid!home/' + TS_DEEP + '/a.idml';
 const TS_HOSTS = () => ({
   'home:4743': { tree: {
     '/index.idml': '~idml{~metadata{~title{Home}~look(name: hot, ink: red)}~document{~h1{Home}~p{See ~link(surf: two.idml){Two}, ~link(surf: notes){notes}, ' +
@@ -1303,6 +1307,8 @@ const TS_HOSTS = () => ({
     '/two.idml': '~p{~link(surf: "grid!home/"){Home} ~link(surf: gone.idml){Gone} ~link(surf: cat.gif){Cat} ~link(surf: ask.idml){Ask}}',
     '/notes': {}, '/notes/1.txt': 'one ~b{not bold}\n  two }\n', '/notes/sub': {}, '/far.txt': 'far away\n', '/cat.gif': 'GIF89a',
     '/bad.idml': 'Good\n~p{never closed', '/' : {},
+    ['/' + TS_DEEP.slice(0, 50)]: {}, ['/' + TS_DEEP]: {}, ['/' + TS_DEEP + '/a.idml']: '~p{far down}~p{~link(surf: b.idml){b} ~link(surf: "' + 'y'.repeat(50) + '"){long} ~link(surf: "./"){here} ~link(surf: "more/"){more}}',
+    ['/' + TS_DEEP + '/b.idml']: '~p{beside it}', ['/' + TS_DEEP + '/more']: {}, ['/' + TS_DEEP + '/more/z']: 'z\n',
     '/ask.idml': '~form(id: f, surf: answer, method: submit){~input(name: who, value: Ann){Who} ~input(name: say){Say} ~input(type: check, name: big){Big} ~input(type: check, name: no, value: T){No} ~input(type: hidden, name: h, value: "a \\" b"){} ~input(type: button, action: submit){Send}}',
     '/answer': { ask: t => 'Got ' + t },
   } },
@@ -1329,7 +1335,15 @@ const TS_SCRIPT = [
   ['b', '\n' + TS_HOME],
   ['4', '* file!/rom/README: a page of the grid\'s can\'t have the Hydra\'s own files\n'],
   ['5', '\ngrid!far/a.idml  (b: back)\n\ntop\n\nthe end\n\nlong[1]\n'],
-  ['1', '* grid!far/' + 'x'.repeat(70) + ': too long for the Hydra, whose files\' names have 63 characters at most\n'],
+  ['1', '* grid!far/' + 'x'.repeat(70) + ': not found\n'],
+  ['g ' + TS_LONG, '\n' + TS_LONG + '  (b: back)\n\nfar down\n\nb[1] long[2] here[3] more[4]\n'],
+  ['2', '* ' + 'y'.repeat(50) + ': it\'s too long\n'],
+  ['1', '\n' + TS_LONG.replace('/a.', '/b.') + '  (b: back)\n\nbeside it\n'],
+  ['b', '\n' + TS_LONG + '  (b: back)\n'],
+  ['3', '\n' + TS_LONG.slice(0, -6) + '  (b: back)\n'],
+  ['b', '\n' + TS_LONG + '  (b: back)\n'],
+  ['4', '\n' + TS_LONG.slice(0, -6) + 'more/  (b: back)\n'],
+  ['1', '\n' + TS_LONG.slice(0, -6) + 'more/z  (b: back)\n\nz\n'],
   ['g grid!home/ask.idml', '\n' + TS_ASK('Ann', '', ' ')],
   ['1 D"q', '\n' + TS_ASK('D"q', '', ' ')],
   ['3', '\n' + TS_ASK('D"q', '', 'x')],
@@ -1407,7 +1421,7 @@ function tfGot(m, want) {
   });
   return f;
 }
-// textsurf's pages with code (step 6: programs/textsurf/code.inc, romfs/lib/hylang/page.hl): danlang's demo site's three
+// textsurf's pages with code (step 6: surfer/code.inc, romfs/lib/hylang/page.hl): danlang's demo site's three
 // (tests/grid/), what a page's code can do and can't, and code that never ends, or hogs memory, or asks and asks
 const TC_SITE = n => fs.readFileSync(path.join(__dirname, 'grid', n + '.idml'), 'utf8').replace(/\r\n/g, '\n');
 const TC_PAGE = (code, body) => '~idml{~metadata{~code{(fun {show x} {alert x}) (fun {tried code} {show (try (eval code) &err)})\n' + code + '}}~document{' + body + '}}';
@@ -1456,6 +1470,103 @@ const TC_SCRIPT = [
 ];
 // The screens a program drew (textsurf: the cursor hidden, or shown, ends each), as a terminal has them, one after another
 const drawn = out => { const v = new VT({ onlcr: true }); return out.split(/(?<=\x1b\[\?25[hl])/).map(c => v.write(c).lines().map(l => l.trimEnd()).filter(l => l).join('\n')).join('\n----\n'); };
+// surf's (modules/surf): its hosts' pages; and its screens, taken from the VERA as it goes
+const SF_SAY = '(fun {told what} {set-value :say (list what)})\n';
+const SF_HOSTS = () => ({
+  'home:4743': { tree: {
+    '/index.idml': '~idml{~metadata{~title{Home}~look(name: boxed, kind: block, edge: line red)~look(name: twice, kind: block, edge: double)~look(name: hot, ink: red)}' +
+      '~document{~h1{Home}~boxed{in ~b{a} box}~twice{two}~quote{said}~p{See ~link(surf: two.idml){Two}, ~link(surf: ask.idml){Ask} and ~hot{hot}.}~p{~i{caf\u00e9} - a + b = c | d}}}',
+    '/two.idml': '~h1{Two}' + Array.from({ length: 80 }, (_, i) => '~p{line ' + (i + 1) + '}').join('') + '~p{~link(surf: index.idml){Home}}',
+    '/ask.idml': '~form(id: f, surf: answer, method: submit){~input(name: who, value: Ann){Who} ~input(name: say){Say} ~input(type: check, name: big){Big} ~input(type: button, action: submit){Send}}',
+    '/answer': { ask: t => 'Got ' + t },
+    '/hover.idml': '~idml{~metadata{~code{' + SF_SAY + '(on :tip :over (fn {s d} {told "over tip"})) (on :tip :out (fn {s d} {told "off tip"})) (on :l :over (fn {s d} {told "over link"}))\n' +
+      '(on :b :press (fn {s d} {told "pressed"})) (on :page :resize (fn {s d} {told (repr d)})) (on :c :change (fn {s d} {told (repr d)}))}}' +
+      '~document{~p(id: tip){a ~b{tip} here}~p{~link(id: l, surf: two.idml){link}}~p{~input(type: button, id: b){Press}}~input(id: c, name: c){C}~p(id: say){-}}}',
+  } },
+});
+// (The console's font has a terminal's line drawing as its first 32 characters: these are what they look like)
+const SF_LINES = { 0x0B: '\u2518', 0x0C: '\u2510', 0x0D: '\u250C', 0x0E: '\u2514', 0x12: '\u2500', 0x19: '\u2502' };
+// The screen as the VERA has it: its rows' text (rows), a character's colour (colour: its row, its column), and the pointer
+function sfShot(m, whole) {
+  let c = m.vera.cells();
+  const s = m.vera.sprites, frame = whole && m.vera.frame();    // (As it is now: it changes)
+  if (!c) c = { cols: (m.vera.layers[0][0] & 3) > 1 ? 40 : 80, rows: 0, chars: [], attrs: [] };    // (The text off: a picture alone)
+  const row = r => Array.from(c.chars.subarray(r * c.cols, (r + 1) * c.cols));
+  return { cols: c.cols, lines: c.rows, rows: Array.from({ length: c.rows }, (_, r) => row(r).map(b => SF_LINES[b] || (b < 32 ? '\ufffd' : String.fromCharCode(b))).join('').trimEnd()),
+    big: c.cols === 40 ? 2 : 1, dot: (x, y) => { return frame.rgb[frame.pixels[y * 640 + x]]; }, pal: Buffer.from(m.vera.palette), layers: m.vera.layers.map(l => l.join()), video: m.vera.dcVideo,
+    colour: (r, k) => c.attrs[r * c.cols + k], pointer: (s[14] >> 2) & 3 ? [s[10] | s[11] << 8, s[12] | s[13] << 8] : null };
+}
+// The keyboard's (after \u0102): \u0500 takes a shot of the screen, into t.shots; once its first row and its last are there, if the
+// console's drawing it all (two windows on the screen: it does each second from the clock's next minute on), so with a wait after it
+const sfStart = t => m => {
+  const type = m.smc.type, run = m.run.bind(m);
+  let want = 0;
+  const shoot = () => { const s = sfShot(m); if (s.rows[0] && s.rows[s.rows.length - 1]) { t.shots.push(s); want = 0; } };
+  t.shots = [];
+  m.smc.type = ch => { if (ch !== '\u0500') return type(ch); if (t.tiled) want = 1; else t.shots.push(sfShot(m, true)); };
+  m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { run(Math.min(to, m.cpu.cyc + 20000)); if (want) shoot(); } };
+};
+// The mouse's moves (smc's), from the screen's middle, to the middle of a cell of the screen; and a click there
+const sfMouse = () => {
+  let x = 320, y = 240;
+  const moves = [], to = (col, row, b = 0) => { const nx = col * 8 + 4, ny = row * 8 + 4; moves.push([nx - x, ny - y, b]); x = nx; y = ny; return '\u0400\u0100'; };
+  return { moves, to, at: (px, py) => { x = px; y = py; return ''; }, click: (col, row) => { const s = to(col, row); moves.push([0, 0, 1], [0, 0, 0]); return s + '\u0400\u0100\u0400\u0100'; }, wheel: n => { moves.push([0, 0, 0, n]); return '\u0400\u0100'; } };
+};
+// Pictures (~img), BMX files of tests/bmx.js: SF_PICS, each as [width, height, bits, its colours, at (x, y) which of them]
+const SF_PICS = {
+  one: [160, 48, 1, [0xFF0, 0x00F], (x, y) => (x >> 4) + (y >> 3) & 1],               // (yellow and blue)
+  two: [96, 40, 2, [0x000, 0xFF0, 0xF0F, 0x00F], (x, y) => (x >> 3) + (y >> 2) & 3],
+  eight: [200, 100, 8, Array.from({ length: 200 }, (_, i) => i * 19 & 0xFFF), (x, y) => (x + y) % 200],
+  tall: [320, 240, 8, [0x123, 0x456, 0x789, 0xABC, 0xDEF], (x, y) => (x + 3 * y) % 5],
+  wide: [640, 480, 1, [0x030, 0xF8F], (x, y) => (x ^ y) >> 3 & 1],
+  four: [64, 32, 4, Array.from({ length: 16 }, (_, i) => i * 0x111 ^ 0x0F0), (x, y) => (x >> 2) + y & 15],
+};
+const sfBmx = (n, wrong) => bmxOf(...SF_PICS[n], wrong);
+// What's wrong with the picture n of SF_PICS on the shot s: its left, top (a cell of the screen's, or [x, y]: a dot of the bitmap's,
+// for one alone), from its row of dots from on, to (not this)
+const sfPointed = (s, x, y) => s.pointer && x >= s.pointer[0] && x < s.pointer[0] + 16 && y >= s.pointer[1] && y < s.pointer[1] + 16;    // (Under the pointer)
+function sfPic(f, name, s, n, col, row, from = 0, to = 1e9, left = 0) {
+  const [w, h, , colours, at] = SF_PICS[n], big = s.big, x0 = Array.isArray(col) ? col[0] : col * 8, y0 = Array.isArray(col) ? col[1] : row * 8, bad = [];
+  for (let y = from; y < Math.min(h, to); y++) for (let x = left; x < w; x++) {
+    if (sfPointed(s, (x0 + x), (y0 + y - from))) continue;
+    const c = colours[at(x, y)], want = (c >> 8) * 0x110000 + (c >> 4 & 15) * 0x1100 + (c & 15) * 0x11, got = s.dot((x0 + x) * big, (y0 + y - from) * big);
+    if (got !== want) bad.push(x + ',' + y + ' ' + got.toString(16) + ' not ' + want.toString(16));
+  }
+  if (bad.length) f.push(name + ': ' + bad.length + ' dots of ' + n + ' wrong: ' + bad.slice(0, 3).join('; '));
+}
+// ... and that there's no picture there: only black behind the cells of the rows from row to end
+const sfBlack = (f, name, s, row, end, col = 0) => {
+  let n = 0;
+  for (let y = row * 8 * s.big; y < end * 8 * s.big; y += 2) for (let x = col * 8 * s.big; x < 640; x += 2) if (s.dot(x, y) && !sfPointed(s, x / s.big, y / s.big)) n++;
+  if (n) f.push(name + ': ' + n + ' dots that aren\'t black');
+};
+const SF_PIC_HOSTS = () => {
+  const pic = (n, id = n) => '~img(surf: ' + n + '.bmx' + (id ? ', id: ' + id : '') + '){[' + n + ']}', lines = n => Array.from({ length: n }, (_, i) => '~p{line ' + (i + 1) + '}').join('');
+  const bad = { magic: { magic: 'BMP' }, version: { version: 2 }, bits: { bpp: 3 }, depth: { depth: 0 }, narrow: { w: 0 }, broad: { w: 328 }, high: { h: 241 }, flat: { h: 0 }, colours: { start: 100 },
+    early: { offset: 40 }, far: { offset: 60000 }, packed: { compressed: 1 }, cut: { cut: 9000 }, short: { cut: 9000 } };
+  const tree = {
+    '/pics.idml': '~idml{~metadata{~title{Pictures}}~document{~p{top}~p{' + pic('one') + '}~p{between}~p{~link(surf: other.idml){' + pic('two') + '}}~p{after}~p{see ' + pic('eight') + ' there}~p{end}' + lines(60) + '}}',
+    '/other.idml': '~p{other}',
+    '/tall.idml': '~p{a}~p{' + pic('tall') + '}~p{b}',
+    '/wide.idml': '~p{a}~p{' + pic('wide') + '}~p{b}',
+    '/slow.idml': '~p{a}~p{' + pic('slow') + '}~p{b}~p{' + pic('late') + '}' + lines(60),
+    '/more.idml': '~idml{~metadata{~code{(def {n} 0) (on :two :over (fn {s d} {do (set! {n} (+ n 1)) (set-value :say (+ "over " (to-str n)))}))}}~document{~p(id: say){-}~table{~row{~cell{left}~cell{' + pic('two') + '}~cell{right}}}~p{' + pic('four') +
+      '}~p{~img(surf: "grid!away/one.bmx"){[far]}}~p{' + pic('one', '') + '}' + lines(70) + '}}',
+    '/bad.idml': '~idml{~metadata{~code{(def {said nth} "" 0)\n(fun {told s d} {do (set! {said} (+ said (to-str s) " " (if d d "loaded") ".")) (set! {nth} (+ nth 1)) (if (== nth ' + (Object.keys(bad).length + 3) + ') (set-value :say said))})\n' +
+      [...Object.keys(bad), 'none', 'far-off'].map(n => '(on :' + n + ' :failed told)').join('\n') + '(on :fine :loaded told)' + '}}~document{~p{' + Object.keys(bad).map(n => pic(n)).join(' ') + ' ' + pic('none') +
+      ' ~img(surf: "grid!away/one.bmx", id: far-off){[far-off]}}~p{~img(surf: one.bmx, id: fine){[fine]}}~p(id: say){-}}}',
+  };
+  for (const n in SF_PICS) tree['/' + n + '.bmx'] = sfBmx(n);
+  tree['/four.bmx'] = sfBmx('four', { start: 32 });
+  for (const n in bad) tree['/' + n + '.bmx'] = sfBmx('eight', bad[n]);
+  tree['/bits.bmx'] = Object.assign(sfBmx('one'), {}); tree['/bits.bmx'][4] = 3;
+  tree['/slow.bmx'] = tree['/late.bmx'] = sfBmx('wide');
+  return { 'home:4743': { tree, slow: { '/slow.bmx': 7 }, lengths: { '/short.bmx': 40432 } }, 'away:4743': { tree: { '/one.bmx': sfBmx('one') } } };
+};
+// (A shot's rows below the window's bar and header, those that have something in them)
+const sfRows = s => s ? s.rows.slice(2, -1).filter(l => l) : ['(no shot)'];
+const sfSame = (f, name, got, want) => { if (got.join('\n') !== want.join('\n')) f.push(name + ':\n' + got.join('\n') + '\n  wanted:\n' + want.join('\n')); };
+const SF_HINT = 'Click, or Tab and Enter  g: go to  b: back  ?: keys  q: quit';
 // The grid-wait test's: a host slow to answer, one that never connects, one that connects and never answers
 const GRID_WAIT_HOSTS = () => ({ 'slow:4743': { delay: 1.5, tree: { '/x': 'slow but sure\n' } }, 'dead:4743': { dead: true }, 'silent:4743': { silent: true, tree: {} },
   'home:4743': { tree: { '/x': 'at home\n' } } });
@@ -1487,6 +1598,55 @@ const PC_LONG_LINES = [
   ["mv '/pc/NTUSER.DAT{b3615014-d183~1BBD6C' /pc/renamed; rm '/pc/NTUSER.DAT{b3615014-~E45A99.blf'; cat /pc/renamed","one"],
   ["cat /pc/a-file-whose-name-is~000000.txt","cat: /pc/a-file-whose-name-is~000000.txt: not found"],
   ["ls /pc","NTUSER.DAT{b3615014-d183~4D6C95\na-file-whose-name-is~F9AC06.txt\ncollides-with-a-real~341AD5.txt\ncollides-with-a-real~CC359C.txt\ndirectory-with-a-name-to~50DD3F/\nrenamed\nshort.txt"],
+];
+// The paths test's: a directory of 98 characters on /sram (HydraFS), three deep, so a name of 28 there makes a path of
+// 127 (PATH_MAX: kept), one of 29 one of 128 (refused); the same on the PC and on the grid, of 127 and 128 too (a
+// name's 31 at most); and the languages' files, which name them.  (A line typed is 127 characters at most, so the names
+// are in variables; and a command's arguments 175 in all, so one long path at a time)
+const LP_NAMES = ['a', 'b', 'c'].map(c => c.repeat(30)), LP_DIR = '/sram/' + LP_NAMES.join('/'), LP = (c, n = 28) => LP_DIR + '/' + c.repeat(n);
+const LP_SUB = LP_NAMES.join('/'), LP_PC = '/pc/' + LP_SUB + '/' + 'p'.repeat(30), LP_GRID = '/grid/home/' + LP_SUB + '/' + 'g'.repeat(23);
+const LP_FILES = () => ({
+  [LP_PC.slice(4)]: 'the PC\'s\n', [LP_PC.slice(4) + 'p']: 'one more\n',
+  's.hl': '(print (glob "/sram/*/*/*/h*"))\n(print (glob "/sram/' + LP_NAMES[0].slice(1) + '?/[b]*/c*/' + 'h'.repeat(28) + '"))\n(print (glob "' + LP('h') + '"))\n' +
+    '(print (read-file "' + LP('h') + '"))\n(print (try {read-file "' + LP('i', 29) + '"} (fn {e} {e})))\n',
+  // (HyForth's source lines are 128 characters: a path of 127 in two pieces)
+  's.fs': 'CREATE P 130 ALLOT  VARIABLE N  0 N !\n: +P ( a u -- ) DUP >R P N @ + SWAP MOVE R> N +! ;\nS" ' + LP_DIR + '" +P\nS" /' + 'i'.repeat(28) + '" +P\n' +
+    'N @ . P N @ W/O CREATE-FILE . CLOSE-FILE .\nS" i" +P P N @ R/O OPEN-FILE . DROP\n',
+  'main.bas': 'INCLUDE "' + LP('l') + '"\nPRINT "main"\nhello\n', 'lib.bas': 'SUB hello\nPRINT "from the library"\nEND SUB\n',
+  'main.s': '.org $C000\n.include "' + LP('l') + '"\n.include "' + LP('m') + '"\n', 'l.s': '.byte 1\n', 'm.s': '.byte 2\n',
+  'run': '#!/bin/rc\necho a script: $*\n', 'bang': '#!' + LP('f').slice(0, -2) + '\n',
+});
+const LP_GRID_HOSTS = () => ({ 'home:4743': { tree: Object.assign({}, ...LP_NAMES.map((n, i) => ({ ['/' + LP_NAMES.slice(0, i + 1).join('/')]: {} })),
+  { [LP_GRID.slice(10)]: 'the grid\'s\n', [LP_GRID.slice(10) + 'g']: 'one more\n' }) } });
+const LP_LINES = [
+  ["echo b115200 >/dev/serctl",null],
+  ["d=" + LP_DIR,null],
+  ["mkdir -p $d; echo $status; ls -d $d","\n" + LP_DIR + "/"],
+  ["f=$d/" + 'f'.repeat(28) + "; g=$d/" + 'g'.repeat(29) + "; h=$d/" + 'h'.repeat(28),null],
+  ["echo hello >$f; echo $status; cat $f","\nhello"],
+  ["cat $g; rm $g; mkdir $g; touch $g",['cat', 'rm', 'mkdir', 'touch'].map(c => c + ": " + LP('g', 29) + ": name too long").join('\n')],
+  ["cd $g; echo w $g | ed >/ram/x; ls $d","rc: cd: name too long\n" + 'f'.repeat(28)],
+  ["echo no >$g; echo $status","rc: bad redirection\nbad redirection"],
+  ["cp $f /ram/x; cmp $f /ram/x; echo $status; mv $f $h","\nrc: args too long"],
+  ["cd $d; mv " + 'f'.repeat(28) + " " + 'h'.repeat(28) + "; ls; pwd; cat <$h; cat /proc/$task/cwd; cd ../..; pwd; cd",'h'.repeat(28) + "\n" + LP_DIR + "\nhello\n" + LP_DIR + "\n/sram/" + LP_NAMES[0]],
+  ["cat $d/h*; echo /sram/*/*/*/h*","hello\n" + LP('h')],
+  ["cd $d; touch zz " + 'g'.repeat(28) + " " + 'i'.repeat(28) + " b; cd; for(i in $d/*) echo $i",[LP('b', 1), LP('g'), LP('h'), LP('i'), LP('z', 2)].join('\n')],
+  ["rm $d/[gi]*","rc: args too long"],
+  ["for(i in $d/[gi]* $d/b $d/zz) rm $i; ls $d",'h'.repeat(28)],
+  ["du /sram/a*",[3, 2, 1].map(n => "1\t/sram/" + LP_NAMES.slice(0, n).join('/')).join('\n')],
+  ["cp /rom/bin/echo $f; $f run there; cp /pc/run $f; $f x y; rm $f","run there\na script: x y"],
+  ["cp /rom/bin/cat $d/" + 'f'.repeat(26) + "; /pc/bang; rm $d/f*","#!" + LP('f').slice(0, -2)],
+  ["mkdir /ram/m; bind /sram/" + LP_NAMES[0] + " /ram/m; cat /ram/m/b*/c*/h*; unmount /ram/m; bind /rom $d; echo $status","hello\nrc: bind: name too long\nname too long"],
+  ["hylang /pc/s.hl",'{"' + LP('h') + '"}\n{"' + LP('h') + '"}\n{"' + LP('h') + '"}\nhello\n\n' + LP('i', 29) + ': name too long'],
+  ["forth /pc/s.fs; ls $d","127 0 0 -522 " + 'h'.repeat(28) + "\n" + 'i'.repeat(28)],
+  ["cp /pc/lib.bas $d/" + 'l'.repeat(28) + "; basic /pc/main.bas; basic $d/" + 'l'.repeat(29),"main\nfrom the library\n" + LP('l', 29) + ": name too long"],
+  ["cp /pc/l.s $d/" + 'l'.repeat(28) + "; cp /pc/m.s $d/" + 'm'.repeat(28) + "; as -b /pc/main.s /ram/o; xd /ram/o","0000000  01 02                                            .."],
+  ["rm -r /sram/a*; echo $status; ls -d /sram/a*","\nls: /sram/a*: not found"],
+  ["p=/pc/" + LP_SUB,null],
+  ["cat $p/" + 'p'.repeat(30) + "; cat $p/" + 'p'.repeat(31),"the PC's\ncat: " + LP_PC + "p: name too long"],
+  ["cd $p; cp " + 'p'.repeat(30) + " q; cat /pc/a*/b*/c*/q; cd","the PC's"],
+  ["g=/grid/home/" + LP_SUB,null],
+  ["cat $g/" + 'g'.repeat(23) + "; cat $g/" + 'g'.repeat(24),"the grid's\ncat: " + LP_GRID + "g: name too long"],
 ];
 // The pc-drives test's drives (the PC tool's --drives: each of the PC's drives at /pc by its letter; the test's two
 // folders) and lines: the drives listed, files read and written on each (a letter in capitals too), nothing made,
@@ -2041,7 +2201,7 @@ function hyReadCheck(out, files) {
 // hyhydra's lines with a collection before every allocation (hylang -g): each Hydra built-in that makes values, and
 // sys- functions (bound as they're looked up, their values made); a third item, what's written before the value
 const HYHYDRA_G = [
-  ['(list ((sysinfo) :abi) (errstr :noent))', '{1 "not found"}'],
+  ['(list ((sysinfo) :abi) (errstr :noent))', '{2 "not found"}'],
   ['(list ((task-info (pid)) :name) (any? (fn {x} {== (x :name) "cons"}) (ps)))', '{"hylang" T}'],
   ['(do (def {b} (bank-alloc 1)) (bank-write b 0 {1 2 3}) (bank-read b 0 3))', '{1 2 3}'],
   ['(list ((find (fn {e} {== (e :old) "/rom"}) (ns)) :new) ((free) :ram) (hold (list 1 2)))', '{"#fx/" ' + MODULES * 128 + ' {1 2}}'],
@@ -2450,6 +2610,7 @@ const P9_STEPS = () => [
 ];
 // The 9p-big test's: messages bigger than the Hydra's
 const P9_BIG = () => Buffer.from([...Array(1010)].map((_, i) => 33 + i * 7 % 90));
+const P9_LONG = LP_NAMES.slice(0, 3), P9_SAME = (k, want) => ({ what: k + ' as it was written', run: s => P9_TEXT(s[k]) === want ? '' : JSON.stringify(P9_TEXT(s[k])) });
 const P9_BIG_STEPS = () => [
   ...P9_HELLO,
   p9Walk(0, 1, ['sram']),
@@ -2466,8 +2627,25 @@ const P9_BIG_STEPS = () => [
   { send: { type: 'Tstat', fid: 3 }, check: p9Want('Rstat', r => r.stat.length !== 0 ? 'length ' + r.stat.length : '') },
   p9Clunk(3),
   { what: 'a walk too big for the Hydra (the bridge\'s answer)', send: { type: 'Twalk', fid: 0, newfid: 2, names: ['a'.repeat(80), 'b'.repeat(80), 'c'.repeat(80)] }, check: p9Err('File name too long') },
-  { what: 'a walk past PATH_MAX (exportfs\'s answer)', send: { type: 'Twalk', fid: 0, newfid: 2, names: ['x'.repeat(70)] }, check: p9Err('File name too long') },
-  p9Walk(0, 2, ['sram', 'x'.repeat(70)], 1, 'a walk past PATH_MAX at its second name (stopped there)'),
+  { what: 'a walk past PATH_MAX (exportfs\'s answer)', send: { type: 'Twalk', fid: 0, newfid: 2, names: ['x'.repeat(130)] }, check: p9Err('File name too long') },
+  p9Walk(0, 2, ['sram', 'x'.repeat(130)], 1, 'a walk past PATH_MAX at its second name (stopped there)'),
+  // (A path of 127 characters: /sram, three directories' of 30, a name of 28; and of 128)
+  ...P9_LONG.flatMap((n, i) => [p9Walk(0, 4, ['sram', ...P9_LONG.slice(0, i)]),
+    { what: 'a directory made, ' + (i + 1) + ' deep', send: { type: 'Tcreate', fid: 4, name: n, perm: (N9.DMDIR | 0o777) >>> 0, mode: N9.OREAD }, check: p9Want('Rcreate') }, p9Clunk(4)]),
+  p9Walk(0, 4, ['sram', ...P9_LONG], 4, 'a path of 98'),
+  p9Walk(0, 5, ['sram', ...P9_LONG], 4, 'and again'),
+  { what: 'a file made whose path is 128', send: { type: 'Tcreate', fid: 5, name: 'n'.repeat(29), perm: 0o644, mode: N9.ORDWR }, check: p9Err('File name too long') },
+  { what: 'one of 127', send: { type: 'Tcreate', fid: 4, name: 'n'.repeat(28), perm: 0o644, mode: N9.ORDWR }, check: p9Want('Rcreate') },
+  { send: { type: 'Twrite', fid: 4, offset: 0, data: Buffer.from('long\n') }, check: p9Want('Rwrite', r => r.count !== 5 ? r.count + ' written' : '') },
+  p9Clunk(4), p9Clunk(5),
+  p9Walk(0, 4, ['sram', ...P9_LONG, 'n'.repeat(28)], 5, 'its path walked to'),
+  { what: 'its new name of 29 (a path of 128)', send: { type: 'Twstat', fid: 4, stat: P9_DONT({ name: 'o'.repeat(29) }) }, check: p9Err('File name too long') },
+  { what: 'its new name of 28', send: { type: 'Twstat', fid: 4, stat: P9_DONT({ name: 'o'.repeat(28) }) }, check: p9Want('Rwstat') },
+  { send: { type: 'Tstat', fid: 4 }, check: p9Want('Rstat', r => r.stat.name !== 'o'.repeat(28) || r.stat.length !== 5 ? JSON.stringify(r.stat) : '') },
+  { send: { type: 'Topen', fid: 4, mode: N9.OREAD }, check: p9Want('Ropen') },
+  ...p9ReadAll(4, 'long', 'read'), P9_SAME('long', 'long\n'),
+  { what: 'removed', send: { type: 'Tremove', fid: 4 }, check: p9Want('Rremove') },
+  ...[3, 2, 1].flatMap(n => [p9Walk(0, 4, ['sram', ...P9_LONG.slice(0, n)]), { what: 'its directory removed, ' + n + ' deep', send: { type: 'Tremove', fid: 4 }, check: p9Want('Rremove') }]),
   { what: 'a remove', send: { type: 'Tremove', fid: 1 }, check: p9Want('Rremove') },
 ];
 // The 9p-damage test's: a session whose frames are damaged on the line (t2: the attach reaches the Hydra damaged, its
@@ -4332,7 +4510,7 @@ module.exports = {
     {
       name: 'boot', what: 'the kernel boots, POST finds nothing wrong; init runs hello and waits for it',
       init: 'init', cycles: 20e6,
-      expect: ['Hydra-16: kernel 0.1, ABI 1', 'HydraOS 1.0 for the Hydra-16', 'POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0',
+      expect: ['Hydra-16: kernel 0.1, ABI 2', 'HydraOS 1.0 for the Hydra-16', 'POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0',
         'RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 ' + ['00', '10', '20'].slice(0, MODULES).map(b => b + ':0/00/0000').join(' '),
         'POST ok', 'RAM modules: 0' + MODULES,                // (Each module's first bank tested, and the count: 3, the board's)
         'task F: storage', 'task E: kdev', 'task 1: init', 'init: up in task 01', 'hello, from init', 'init: hello ended: code $07 (bye)'],
@@ -4815,7 +4993,7 @@ module.exports = {
           ': h ." note " . true ;', '\' h on-note sys-getpid 16 note 7 .', ': lp 10 0 do i 5 = if sys-getpid 17 note then loop ." done" ;',
           'lp', ': h2 drop false ;', '\' h2 on-note sys-getpid 18 note 1 .', 'pause 2 .', 'exit'].map(l => 'ā' + l + '\r').join(''),
       },
-      expect: ['/> argc .\n0 \n', '/> s" /rom/lib" ls-dir\nas bank basic boot edit font forth hylang namespace profile shell textsurf windows \n/> s" /ram/newdir" 0 =mkdir . s" /ram" ls-dir\n0 bin lib newdir \n' +
+      expect: ['/> argc .\n0 \n', '/> s" /rom/lib" ls-dir\nas bank basic boot edit font forth hylang namespace profile shell surf textsurf windows \n/> s" /ram/newdir" 0 =mkdir . s" /ram" ls-dir\n0 bin lib newdir \n' +
         '/> s" /rom" set-dir . pad 64 get-dir type\n0 /rom\n/rom> s" /none" set-dir ior>text type\nnot found\n' +
         '/rom> s" foo" s" bar" setenv s" foo" getenv type s" foo" unsetenv s" foo" getenv nip .\nbar0 \n' +
         '/rom> : h ." note " . true ;\n/rom> \' h on-note sys-getpid 16 note 7 .\nnote 16 7 \n' +
@@ -5059,9 +5237,10 @@ module.exports = {
         // 45,000, growing with the ROM's modules, a hundred cycles or more each (October 2026: basic 169, as 106; the
         // PSG's bigger snd, vid and play 27).  With the wait: 50,107 (2026-10-22), so 51,000 then;
         // 50,656 or 52,051 by what else falls in it as the boot's start moves (2026-12-22, the time chip's look at the boot: its own
-        // work a little less), so 53,000)
+        // work a little less), so 53,000.  On a 2.0A board the two levels are 53,542 and 55,162 (2026-12-24, hywire and surf new in
+        // the ROM; with five modules fewer it's 54,320, and with one fewer 53,542: what falls in it, not SPAWN's work), so 56,000)
         { what: 'SPAWN of a module in place (#m/t_child), the caller\'s time', from: '<msp', to: 'msp>', minus: ['<b0', 'b0>'],
-          per: 1, max: o => o.clock === 2 ? 55000 : 53000 },
+          per: 1, max: o => o.clock === 2 ? 56000 : 53000 },
         { what: 'the same by /bin/t_child (the card\'s bin first, then #m/bin)', from: '<sp', to: 'sp>', minus: ['<b0', 'b0>'], per: 1,
           max: 110000 }];
       },
@@ -16628,6 +16807,13 @@ module.exports = {
       },
     },
     {
+      name: 'paths', what: 'paths of 127 characters (PATH_MAX), and one of 128 refused: on HydraFS (/sram), files made, read, copied, renamed, removed, listed, found by rc\'s globs and hylang\'s, a program and a script run from one, a current directory of 98 characters and names from it, a bind over a name of 98 refused (63 at most) and the long path through a shorter one; HyForth\'s, BASIC\'s INCLUDE and the assembler\'s .include; on the PC (/pc) and the grid (/grid)',
+      init: 't_rc', cycles: 900e6, pc: { files: LP_FILES, grid: () => ({ dial: gridOf(LP_GRID_HOSTS()) }) },
+      get machine() { return { input: typed(LP_LINES) }; },
+      get expect() { return expected(LP_LINES); },
+      check: m => pcReport(m, 1, 0, 0),
+    },
+    {
       name: 'pc-drives', what: '/pc the PC\'s drives (the PC tool\'s --drives): each at /pc by its letter (the test\'s two folders as c and d); files read and written on each, a capital letter too; nothing made, removed or renamed at the top',
       init: 't_rc', cycles: 200e6, pc: { drives: PC_DRIVES },
       get machine() { return { input: typed(PC_DRIVES_LINES) }; },
@@ -16676,12 +16862,52 @@ module.exports = {
       },
     },
     {
-      name: 'textsurf', what: 'textsurf, the grid\'s browser (programs/textsurf), its commands a file\'s lines: links to a page, a directory, a text, a part of another host\'s page; a page of the grid\'s kept from the Hydra\'s own files; what can\'t be shown and what isn\'t there said; back; a form filled in and sent; a page that\'s wrong as it was sent',
+      name: 'textsurf', what: 'textsurf, the grid\'s browser (modules/textsurf; reborn/surfer), its commands a file\'s lines: links to a page, a directory, a text, a part of another host\'s page; a page of the grid\'s kept from the Hydra\'s own files; what can\'t be shown and what isn\'t there said; back; a form filled in and sent; a page that\'s wrong as it was sent',
       init: 't_rc', cycles: 900e6,
       pc: { files: { 's.txt': TS_LINES.join('\n') + '\n' }, grid: () => ({ dial: gridOf(TS_HOSTS()) }) },
       machine: { input: 'āecho b115200 >/dev/serctl\rātextsurf home - /pc/s.txt; echo $status; ls /ram\rāecho after\r' },
       expect: ['% echo after\nafter\n%'],
       check: (m, out) => { const f = []; inTurn(out, TS_WANT, f); return f; },
+    },
+    {
+      name: 'textsurf-first', what: 'the first page textsurf shows with its commands a file\'s, a link on it: its code\'s first question of an element answered, and its first change made; set-look changes one property of a look, and leaves its others',
+      init: 't_rc', cycles: 900e6,
+      pc: { files: { 'v.txt': '' }, grid: () => ({ dial: gridOf({ 'home:4743': { tree: {
+        '/set.idml': TC_PAGE('(set-value :s "changed")', '~link(id: a, surf: a.idml){On}~p(id: s){-}'),
+        '/ask.idml': TC_PAGE('(tried {attr :a :surf})', '~link(id: a, surf: a.idml){On}'),
+        '/look.idml': TC_PAGE('(set-look :quote :ink "red")', '~p{before}~quote{said}~p{after}') } } }) }) },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home/set.idml - /pc/v.txt\r\u0101textsurf home/ask.idml - /pc/v.txt\r\u0101textsurf home/look.idml - /pc/v.txt\r\u0101echo after\r' },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], of = n => out.slice(out.indexOf('textsurf home/' + n), out.indexOf('% ', out.indexOf('textsurf home/' + n)));
+        if (!of('set').includes('\nchanged\n')) f.push('the first set-value: ' + of('set'));
+        if (!of('ask').includes('The page says: a.idml\n')) f.push('the first attr: ' + of('ask'));
+        const said = of('look').split('before').slice(1);
+        if (!said.length || said.some(s => !s.includes('\n| said\n'))) f.push('a look\'s others after set-look: ' + of('look'));
+        return f;
+      },
+    },
+    {
+      name: 'textsurf-looks', what: 'the looks a page asks for: its own host\'s taken; another host\'s, or another port\'s, not asked for (idml.md, 5: it would learn who reads the page), nor by a page of the Hydra\'s own',
+      init: 't_rc', cycles: 600e6,
+      get pc() {
+        const looks = ink => '~idml{~metadata{~look(name: hot, ink: ' + ink + ')}~document{}}';
+        return { files: { 's.txt': 'g grid!home/two.idml\ng file!/pc/mine.idml\n', 'mine.idml': '~idml{~metadata{~looks(surf: "grid!away/l.idml")}~document{~p{Mine.}}}' },
+          grid: () => ({ dial: this.dial = gridOf({
+            'home:4743': { tree: { '/own.idml': looks('red'),
+              '/index.idml': '~idml{~metadata{~looks(surf: "grid!away/l.idml")~looks(surf: own.idml)~looks(surf: "grid!homely/l.idml")}~document{~p{~hot{One}.}}}',
+              '/two.idml': '~idml{~metadata{~looks(surf: "grid!home:99/l.idml")~looks(surf: "grid!home/own.idml")}~document{~p{~hot{Two}.}}}' } },
+            'home:99': { tree: { '/l.idml': looks('blue') } }, 'homely:4743': { tree: { '/l.idml': looks('blue') } }, 'away:4743': { tree: { '/l.idml': looks('blue') } } }) }) };
+      },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status\r\u0101echo after\r' },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], others = this.dial.calls.filter(c => c !== 'home:4743');
+        inTurn(out, ['One.', 'Two.', 'Mine.'], f);
+        if (!this.dial.log.some(l => l.includes('own.idml'))) f.push('the page\'s own host\'s looks weren\'t asked for');
+        if (others.length) f.push('asked for looks: ' + others.join(', '));
+        return f;
+      },
     },
     {
       name: 'textsurf-form', what: 'textsurf\'s forms with long values, hidden and seen (a server\'s conversation of 1,500 characters, and one of 9,000), of every kind of character: the host gets them whole, as danlang writes them, with what\'s typed; from a page\'s code too; and a host that doesn\'t take all of one isn\'t asked, and it\'s said',
@@ -16732,7 +16958,7 @@ module.exports = {
       },
     },
     {
-      name: 'textsurf-code', what: 'pages\' code in textsurf (programs/textsurf/code.inc, /rom/lib/hylang/page.hl): danlang\'s demo site\'s form, answered in its page, and its notes, listed, made and deleted by a page; elements\' values and attributes; what a page can\'t have; hostile names, and code that never ends, takes all the memory or asks and asks; the task and its files gone after',
+      name: 'textsurf-code', what: 'pages\' code in textsurf (surfer/code.inc, /rom/lib/hylang/page.hl): danlang\'s demo site\'s form, answered in its page, and its notes, listed, made and deleted by a page; elements\' values and attributes; what a page can\'t have; hostile names, and code that never ends, takes all the memory or asks and asks; the task and its files gone after',
       init: 't_rc', cycles: 2400e6,
       pc: { files: { 's.txt': TC_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf(TC_HOSTS()) }) },
       machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status; ls /ram\r\u0101ps\r\u0101echo after\r' },
@@ -16807,6 +17033,246 @@ module.exports = {
       expect: ['\nit un di bo li\n\nhere\n', '\nTab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit', 'echo th^en\nthen\n%'],
     },
     {
+      name: 'surf', what: 'surf, the grid\'s browser on the Vera X (modules/surf; reborn/surfer): a page in the text layer, its colours, its edges drawn as lines; the mouse: the pointer, a link clicked, an input clicked and typed in, a check, a button that sends a form, the wheel; m, 40 columns and back; the screen\'s mode, its console and the pointer as they were at the end; and at the serial port, said to be only for the Vera X\'s screen',
+      init: 'init', cycles: 1500e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_HOSTS()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), SNAP = '\u0500', M = sfMouse();
+        const input = P.repeat(12) + '\r' + '\u0101echo mode 80x30 >/dev/vid/ctl; echo pointer off >/dev/vid/mousectl; cat /dev/vid/ctl /dev/vid/mousectl\r' + '\u0101surf home; echo $status\r\u0101' +
+          '\u0102' + L + 'surf home\r' + L + L + SNAP +                       // 0 the page
+          M.to(9, 21) + P + SNAP +                                             // 1 the pointer
+          M.click(5, 15) + L + SNAP +                                          // 2 Two clicked
+          M.wheel(1) + M.wheel(1) + P + SNAP +                                 // 3 the wheel down, twice
+          'b' + L + M.click(10, 15) + L + SNAP +                               // 4 Ask
+          M.click(6, 4) + P + 'hi' + P + SNAP +                                // 5 Say clicked, and typed in
+          M.click(7, 5) + P + P + SNAP +                                       // 6 Big ticked
+          M.click(2, 6) + L + SNAP +                                           // 7 Send
+          'b' + L + 'b' + L + 'm' + L + SNAP + 'm' + L + SNAP +                // 8 40 columns; 9 back
+          '?' + L + SNAP +                                                     // 10 the keys
+          'q' + L + 'echo th^en\r' + P + P + SNAP + '\u0103' + '\r\u0101cat /dev/vid/ctl /dev/vid/mousectl\r\u0101echo after\r';
+        return { vera: true, smc: { moves: M.moves }, sd: shellCard('/bin/rc -l', 'surf'), input };
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['% echo after\nafter\n%', '% surf home; echo $status\nsurf: this isn\'t the Vera X\'s screen: run it there, or textsurf here\n1\n%'],
+      check(m, out) {
+        const f = [], s = this.shots, home = ['Home', '====', '\u250C' + '\u2500'.repeat(78) + '\u2510', '\u2502in a box' + ' '.repeat(70) + '\u2502', '\u2514' + '\u2500'.repeat(78) + '\u2518',
+          '\u250C' + '\u2500'.repeat(78) + '\u2510', '\u2502two' + ' '.repeat(75) + '\u2502', '\u2514' + '\u2500'.repeat(78) + '\u2518', '\u2502 said', 'See Two, Ask and hot.', 'caf\u00e9 - a + b = c | d'];
+        const ctl = [...out.matchAll(/(vera [\s\S]*?swap \w+\n)/g)].map(x => x[1]);
+        if (s.length !== 12) return ['the screens: ' + s.length + ' (12 wanted)'];
+        const top = (i, t) => { if (!s[i].rows[2].startsWith(t)) f.push('screen ' + i + '\'s first row: ' + s[i].rows[2] + ' (' + t + ' wanted)'); };
+        if (s[0].cols !== 80 || s[0].lines !== 60) f.push('the screen: ' + s[0].cols + 'x' + s[0].lines);
+        sfSame(f, 'the page', sfRows(s[0]).slice(1), [...home, SF_HINT]);
+        top(0, 'grid!home/index.idml  Home');
+        const at = (i, w) => { const r = s[i].rows.findIndex((l, n) => n > 2 && l.includes(w)); return r < 0 ? -1 : s[i].colour(r, s[i].rows[r].indexOf(w)); };
+        const colours = [['Home', 0x0B], ['in ', 7], ['\u250C', 1], ['two', 7], ['Two', 0x0E], ['hot', 1]].map(([w, c]) => [w, at(0, w), c]).filter(x => x[1] !== x[2]);
+        if (colours.length) f.push('colours: ' + colours.map(x => x[0] + ' ' + x[1].toString(16) + ', not ' + x[2].toString(16)).join('; '));
+        if (s[0].pointer) f.push('the pointer shown before the mouse moved');
+        if (JSON.stringify(s[1].pointer) !== '[76,171]') f.push('the pointer at ' + JSON.stringify(s[1].pointer) + ' ([76,171] wanted)');
+        top(2, 'grid!home/two.idml'); sfSame(f, 'the page of a link clicked', sfRows(s[2]).slice(1, 4), ['Two', '===', 'line 1']);
+        if (!sfRows(s[3])[1].startsWith('line ')) f.push('the wheel didn\'t move the page: ' + sfRows(s[3])[1]);
+        const ask = (say, big, end) => ['Who: [Ann]', 'Say: [' + say + ']', 'Big: [' + big + ']', '<Send>', end];
+        top(4, 'grid!home/ask.idml'); sfSame(f, 'the form', sfRows(s[4]).slice(1), ask('', ' ', SF_HINT));
+        sfSame(f, 'typed in', sfRows(s[5]).slice(1), ask('hi', ' ', TS_EDIT));
+        sfSame(f, 'ticked', sfRows(s[6]).slice(1), ask('hi', 'x', SF_HINT));
+        top(7, 'grid!home/answer'); sfSame(f, 'the answer', sfRows(s[7]).slice(1, 2), ['Got (hash {:who "Ann"} {:say "hi"} {:big T})']);
+        if (s[8].cols !== 40 || s[8].lines !== 30) f.push('m: the screen ' + s[8].cols + 'x' + s[8].lines);
+        sfSame(f, 'in 40 columns', sfRows(s[8]).slice(1, 5), ['Home', '====', '\u250C' + '\u2500'.repeat(38) + '\u2510', '\u2502in a box' + ' '.repeat(30) + '\u2502']);
+        if (s[9].cols !== 80 || s[9].lines !== 60) f.push('m again: the screen ' + s[9].cols + 'x' + s[9].lines);
+        sfSame(f, 'the page again', sfRows(s[9]).slice(1), [...home, SF_HINT]);
+        top(10, 'file!/rom/lib/surf/help.idml  Keys'); if (!s[10].rows.join('\n').includes('40 columns by 30 lines')) f.push('surf\'s help isn\'t its own');
+        if (s[11].cols !== 80 || s[11].lines !== 30 || s[11].pointer) f.push('at the end: ' + s[11].cols + 'x' + s[11].lines + ', the pointer ' + JSON.stringify(s[11].pointer));
+        if (!s[11].rows.join('\n').includes('echo th^en\nthen\n%')) f.push('the screen at the end:\n' + s[11].rows.join('\n').trim());
+        if (ctl.length !== 2 || ctl[0] !== ctl[1]) f.push('/dev/vid\'s state, before and after:\n' + ctl.join('---\n'));
+        return f;
+      },
+    },
+    {
+      name: 'surf-code', what: 'pages\' code in surf: :over and :out as the mouse comes and goes, :press by a click, :change as it\'s clicked elsewhere, :resize by m; surfer.hl\'s :mouse: told of moves, a click it takes for its own (nothing\'s chosen: keys typed then are surf\'s), and one it lets by; a page with code and none left, and the screen as it was, after Ctrl-C',
+      init: 'init', cycles: 2600e6,
+      pc: { files: { 'surfer.hl': '(on :surfer :mouse (fn {s d} {if (eq (snd d) 0) (do (surfer-say (repr d)) NIL) (if (eq (snd d) 2) (do (if (eq (nth 2 d) 1) (surfer-say "not there")) NIL) T)}))\n' }, grid: () => ({ dial: gridOf(SF_HOSTS()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(12), SNAP = '\u0500', M = sfMouse();
+        const input = P.repeat(12) + '\r' + '\u0101mkdir /sram/grid; cat /dev/vid/ctl /dev/vid/mousectl\r' +
+          '\u0102' + L + 'surf home/hover.idml\r' + L.repeat(6) + SNAP +    // 0 the page (its code's start: 30 s at 3.58 MHz)
+          M.to(4, 3) + L + SNAP + M.to(30, 20) + L + SNAP +                    // 1 over the tip; 2 off it
+          M.to(1, 5) + L + SNAP + M.click(2, 7) + L + SNAP +                   // 3 over the link; 4 the button
+          M.click(4, 9) + 'x' + P + M.click(30, 20) + L + SNAP +               // 5 the input typed in, and the mouse pressed elsewhere
+          'm' + L + SNAP + 'm' + L +                                           // 6 40 columns
+          '\x03' + L + SNAP + '\u0103\r\u0101ps; cp /pc/surfer.hl /sram/grid\r\u0101\u0102' + 'surf home/ask.idml\r' + L + L + L + L +
+          M.to(12, 2) + L + SNAP + M.click(7, 4) + L + SNAP + 'nn' + L + M.click(7, 3) + L + SNAP + 'q' + L + SNAP + '\u0103' +   // 8 a move told; 9 a click taken; 10 one let by
+          '\r\u0101rm -r /sram/grid; cat /dev/vid/ctl /dev/vid/mousectl\r\u0101echo after\r';
+        return { vera: true, smc: { moves: M.moves }, sd: shellCard('/bin/rc -l', 'surfcode'), input };
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], s = this.shots, ctl = [...out.matchAll(/(vera [\s\S]*?swap \w+\n)/g)].map(x => x[1]);
+        if (s.length !== 12) return ['the screens: ' + s.length + ' (12 wanted)'];
+        const said = i => sfRows(s[i]).slice(-2)[0];
+        [[0, '-'], [1, 'over tip'], [2, 'off tip'], [3, 'over link'], [4, 'pressed'], [5, '"x"'], [6, '{40 25}']].forEach(([i, w]) => { if (said(i) !== w) f.push('screen ' + i + ': ' + said(i) + ' (' + w + ' wanted)'); });
+        if (!s[7].rows.join('\n').trimEnd().endsWith('\n%')) f.push('after Ctrl-C:\n' + s[7].rows.join('\n').trim());
+        if (/ hylang\n/.test(out)) f.push('hylang\'s task was left');
+        if (!sfRows(s[8]).slice(-1)[0].startsWith('{12 0 0}')) f.push('surfer.hl told of a move: ' + sfRows(s[8]).slice(-1)[0]);
+        if (sfRows(s[9]).slice(-1)[0] !== 'not there') f.push('a click surfer.hl takes: ' + sfRows(s[9]).slice(-1)[0]);
+        if (sfRows(s[10]).slice(-1)[0] !== TS_EDIT || !sfRows(s[10]).includes('Say: []')) f.push('a click surfer.hl lets by: ' + sfRows(s[10]).join(' | '));
+        if (ctl.length !== 2 || ctl[0] !== ctl[1]) f.push('/dev/vid\'s state, before and after:\n' + ctl.join('---\n'));
+        return f;
+      },
+    },
+    {
+      name: 'surf-tile', tiled: true, what: 'surf in the lower of two windows on the screen: where that is found out from a click, then :over at the right cells; in 40 columns, a click and :over too; nothing told while the keys are the other window\'s; and that window closed (Ctrl-] x), the screen as it was',
+      init: 'init', cycles: 1500e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_HOSTS()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(12), SNAP = '\u0500' + P, M = sfMouse(), CRB = '\u033A\u021C\u03BA';
+        const input = P.repeat(12) + '\r' + '\u0101cat /dev/vid/ctl /dev/vid/mousectl\r\u0101' + '\u0102' + CRB + 's' + L + 'surf home/hover.idml\r' + L.repeat(6) + SNAP +
+          M.to(4, 33) + L + SNAP + M.click(40, 50) + L + M.to(4, 33) + L + SNAP + M.to(1, 35) + L + SNAP + M.click(4, 5) + L + M.to(4, 33) + L + SNAP +
+          M.click(40, 50) + L + 'm' + L + SNAP + M.at(319, 239) + M.click(2, 22) + L + SNAP + M.to(1, 20) + L + SNAP + CRB + 'x' + L + '\u0103' + '\r\u0101ps; cat /dev/vid/ctl /dev/vid/mousectl\r\u0101echo after\r';
+        return { vera: true, smc: { moves: M.moves }, sd: shellCard('/bin/rc -l', 'surftile'), input };
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], s = this.shots, said = i => sfRows(s[i]).slice(-1)[0], ctl = [...out.matchAll(/(vera [\s\S]*?swap \w+\n)/g)].map(x => x[1]);
+        if (ctl.length !== 2 || ctl[0] !== ctl[1]) f.push('/dev/vid\'s state, before and after:\n' + ctl.join('---\n'));
+        if (/ (hylang|surf)\n/.test(out)) f.push('surf, or its code\'s task, was left');
+        if (s.length !== 8) return ['the screens: ' + s.length + ' (8 wanted)'];
+        ['-', '-', 'over tip', 'over link', 'over link', '{40 11}', 'pressed', 'over link'].forEach((w, i) => { if (said(i) !== w) f.push('screen ' + i + ': ' + said(i) + ' (' + w + ' wanted)'); });
+        return f;
+      },
+    },
+    {
+      name: 'png2bmx', what: 'sim/tools/png2bmx.js, a PNG as a BMX picture: every kind of PNG, interlaced or not; the colours chosen; its size; what it refuses (tests/bmx.js)',
+      init: 'init', cycles: 3e6, expect: ['POST ok'],
+      check() { return toolChecks(); },
+    },
+    {
+      name: 'surf-pic', what: 'pictures in surf (~img, BMX files): of 1 and 2 bits on the page in 80 columns, one of 8 by its content, all in 40; scrolled, cut by the window\'s top and its bottom; clicked: alone, and back; one in a link; one gone to; the text\'s colours never touched, and the screen, its palette and its layers as they were at the end',
+      init: 'init', cycles: 3000e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_PIC_HOSTS()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(12), SNAP = '\u0500', M = sfMouse();
+        const input = P.repeat(12) + '\r' + '\u0101cat /dev/vid/ctl /dev/vid/mousectl\r\u0101' + '\u0102' + L + SNAP + 'surf home/pics.idml\r' + L.repeat(4) + SNAP +    // 0 before; 1 the page
+          M.wheel(1) + P + P + L + SNAP +                                      // 2 three rows down
+          M.click(6, 19) + L.repeat(4) + SNAP + ' ' + L + SNAP +               // 3 [eight] clicked: alone; 4 back
+          M.wheel(-1) + 'm' + L.repeat(8) + SNAP +                             // 5 40 columns
+          M.wheel(1) + M.wheel(1) + P + P + L + SNAP +                         // 6 six rows down
+          M.wheel(-1) + M.wheel(-1) + 'm' + L.repeat(2) + SNAP +               // 7 80 again
+          'ggrid!home/eight.bmx\r' + L.repeat(4) + SNAP + M.click(3, 3) + L + SNAP + // 8 one gone to: alone; 9 a click: back
+          M.click(4, 15) + L + SNAP + 'b' + L.repeat(3) + SNAP +               // 10 the one in the link clicked: the link's page; 11 back
+          'ggrid!home/wide.bmx\r' + L.repeat(7) + SNAP + ' ' + L + 'q' + L + SNAP +  // 12 one of 640 by 480; 13 the end
+          '\u0103' + '\r\u0101cat /dev/vid/ctl /dev/vid/mousectl\r\u0101echo after\r';
+        return { vera: true, smc: { moves: M.moves }, sd: shellCard('/bin/rc -l', 'surfpic'), input };
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], s = this.shots, ctl = [...out.matchAll(/(vera [\s\S]*?swap \w+\n)/g)].map(x => x[1]);
+        if (ctl.length !== 2 || ctl[0] !== ctl[1]) f.push('/dev/vid\'s state, before and after:\n' + ctl.join('---\n'));
+        if (s.length !== 14) return f.concat('the screens: ' + s.length + ' (14 wanted)');
+        const words = i => s[i].rows.map((r, n) => [n, r]).filter(([n, r]) => n > 2 && r && !r.startsWith('line') && !SF_HINT.startsWith(r)).map(([n, r]) => n + ' ' + r).join(', ');
+        const text = (i, want) => { if (words(i) !== want) f.push('screen ' + i + '\'s text: ' + words(i) + ' (' + want + ' wanted)'); };
+        const p80 = '3 top, 12 between, 20 after, 22 see [eight] there, 24 end', p40 = '3 top, 12 between, 20 after, 22 see';
+        const page = i => { text(i, p80); sfPic(f, 'screen ' + i, s[i], 'one', 0, 5); sfPic(f, 'screen ' + i, s[i], 'two', 0, 14, 0, 1e9, i === 11 ? 8 : 0); sfBlack(f, 'screen ' + i + ', beside one', s[i], 5, 11, 20); sfBlack(f, 'screen ' + i + ', beside two', s[i], 14, 19, 12); };
+        page(1);
+        const down = i => { text(i, '9 between, 17 after, 19 see [eight] there, 21 end'); sfPic(f, 'screen ' + i, s[i], 'one', 0, 3, 8); sfPic(f, 'screen ' + i, s[i], 'two', 0, 11); sfBlack(f, 'screen ' + i + ', under one', s[i], 8, 9); sfBlack(f, 'screen ' + i + ', under two', s[i], 16, 17); };
+        down(2); down(4); page(7); page(9); page(11);
+        for (const i of [3, 8]) { sfPic(f, 'alone, ' + i, Object.assign(s[i], { big: 2 }), 'eight', [60, 70]); if (s[i].video & 0x20) f.push('screen ' + i + ': its text is on'); if (s[i].dot(4, 4)) f.push('screen ' + i + ': its edge isn\'t black'); }
+        if (s[11].dot(1, 14 * 8 + 1) !== 0xAAAAAA || s[9].dot(1, 14 * 8 + 1)) f.push('the chosen picture hasn\'t its bar');
+        text(5, p40); sfPic(f, 'in 40', s[5], 'one', 0, 5); sfPic(f, 'in 40', s[5], 'two', 0, 14); sfPic(f, 'in 40', s[5], 'eight', 0, 23, 0, 40);
+        sfPic(f, 'in 40, down', s[6], 'two', 0, 8); sfPic(f, 'in 40, down', s[6], 'eight', 0, 17, 0, 88);
+        if (!s[10].rows[2].startsWith('grid!home/other.idml')) f.push('the picture in the link: ' + s[10].rows[2]); sfBlack(f, 'the page without', s[10], 5, 50);
+        sfPic(f, 'of 640 by 480', Object.assign(s[12], { big: 1 }), 'wide', [0, 0]);
+        for (const i of [1, 2, 4, 5, 6, 7, 9, 10, 11]) if (!s[i].pal.subarray(0, 32).equals(s[0].pal.subarray(0, 32))) f.push('screen ' + i + ': the text\'s colours changed');
+        if (!s[13].pal.equals(s[0].pal)) f.push('the palette isn\'t as it was');
+        if (s[13].layers[1] !== s[0].layers[1] || s[13].video !== s[0].video) f.push('the layers: ' + s[13].layers + ' ' + s[13].video + ', not ' + s[0].layers + ' ' + s[0].video);
+        return f;
+      },
+    },
+    {
+      name: 'surf-pic-bad', what: 'pictures surf doesn\'t show: headers that lie, one that\'s compressed, one cut short, one whose host says it\'s longer than it is, one that isn\'t there, one on another host (not asked for); their contents shown, and :failed told why; a good one among them, and :loaded',
+      init: 'init', cycles: 3000e6, get pc() { return { files: {}, grid: () => ({ dial: this.dial = gridOf(SF_PIC_HOSTS()) }) }; },
+      get machine() {
+        const P = '\u0100', L = P.repeat(12), SNAP = '\u0500';
+        return { vera: true, smc: {}, sd: shellCard('/bin/rc -l', 'surfpicbad'), input: P.repeat(12) + '\r\u0101\u0102' + L + 'surf home/bad.idml\r' + L.repeat(16) + SNAP + 'm' + L.repeat(6) + SNAP + 'q' + L + '\u0103\r\u0101echo after\r' };
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['% echo after\nafter\n%'],
+      check() {
+        const f = [], s = this.shots;
+        if (s.length !== 2) return ['the screens: ' + s.length + ' (2 wanted)'];
+        const said = s.map(x => x.rows.slice(3, -1).join('\n')), t = said[1].replace(/\n/g, ' '), names = ['magic', 'version', 'bits', 'depth', 'narrow', 'broad', 'high', 'flat', 'colours', 'early', 'far', 'packed', 'cut', 'short', 'none', 'far-off'];
+        for (const n of names) if (!said[0].replace(/\n/g, ' ').includes('[' + n + ']')) f.push(n + '\'s content isn\'t shown');
+        if (said.join().includes('[fine]')) f.push('the good one\'s content is shown');
+        const at = s[0].rows.findIndex(r => r.startsWith('[')); const row = s[0].rows.findIndex((r, i) => i > at && !r) + 1; sfPic(f, 'the good one', s[0], 'one', 0, row);
+        const why = { magic: 'it isn\'t a BMX picture', version: 'it isn\'t a BMX picture of version 1', bits: 'its header is wrong', depth: 'its header is wrong', narrow: 'its header is wrong', broad: 'it\'s bigger than the screen', high: 'it\'s bigger than the screen',
+          flat: 'its header is wrong', colours: 'its header is wrong', early: 'its header is wrong', far: 'it\'s cut short', packed: 'it\'s compressed', cut: 'it\'s cut short', short: 'it\'s cut short', none: 'not found', 'far-off': 'it\'s on another host' };
+        for (const n in why) if (!t.includes(n + ' ' + why[n] + '.')) f.push(n + ': not told ' + why[n]);
+        if (!t.includes('fine loaded.')) f.push('fine: not told it\'s loaded');
+        if (f.length) f.push('told: ' + t);
+        if (!said[1].replace(/\n/g, ' ').includes('[short]')) f.push('in 40 columns, short\'s content isn\'t shown');
+        if (this.dial.calls.some(c => c.startsWith('away'))) f.push('the other host was asked');
+        return f;
+      },
+    },
+    {
+      name: 'surf-pic-more', what: 'surf\'s pictures: one in a table; of 4 bits, in 40 columns and alone (its palette offset); the mouse over one; the page changed by its code, and its pictures not asked for again; another host\'s, only once it\'s chosen; a page come back to, at the row it had',
+      init: 'init', cycles: 3000e6, get pc() { return { files: {}, grid: () => ({ dial: this.dial = gridOf(SF_PIC_HOSTS()) }) }; },
+      get machine() {
+        const P = '\u0100', L = P.repeat(12), SNAP = '\u0500', M = sfMouse();
+        return { vera: true, smc: { moves: M.moves }, sd: shellCard('/bin/rc -l', 'surfpicmore'), input: P.repeat(12) + '\r\u0101\u0102' + L + 'surf home/more.idml\r' + L.repeat(8) + SNAP +    // 0 the page
+          M.to(8, 6) + L.repeat(2) + SNAP + M.to(40, 40) + M.wheel(1) + M.wheel(1) + M.wheel(1) + L + SNAP +       // 1 over two; 2 nine rows down
+          'ggrid!home/other.idml\r' + L.repeat(2) + 'b' + L.repeat(7) + SNAP +                                 // 3 another page, and back
+          M.wheel(-3) + M.wheel(-1) + M.wheel(-1) + L + 'm' + L.repeat(4) + SNAP + 'm' + L.repeat(3) +             // 4 40 columns
+          'ggrid!home/four.bmx\r' + L.repeat(2) + SNAP + ' ' + L + '\t\r' + L.repeat(3) + SNAP + ' ' + L + '\t\r' + L.repeat(3) + SNAP + ' ' + L + 'q' + L + SNAP + '\u0103\r\u0101echo after\r' };    // 5 alone; 6 [four] chosen, 7 [far]; 8 the end
+      },
+      start(m) { sfStart(this)(m); const asked = [], t = this; t.asked = asked; const push = t.shots.push.bind(t.shots); t.shots.push = x => { asked.push([t.dial.calls.slice(), t.dial.log.filter(l => l.includes('two.bmx')).length]); return push(x); }; },
+      expect: ['% echo after\nafter\n%'],
+      check() {
+        const f = [], s = this.shots;
+        if (s.length !== 9) return ['the screens: ' + s.length + ' (9 wanted)'];
+        const text = (i, want) => { const got = s[i].rows.map((r, n) => n + ' ' + r).slice(3, 26).filter(l => / ./.test(l)).slice(0, 5).join(', '); if (got !== want) f.push('screen ' + i + ': ' + got + ' (' + want + ' wanted)'); };
+        const lr = '5 left' + ' '.repeat(16) + 'right';
+        text(0, '3 -, ' + lr + ', 11 [four], 13 [far], 22 line 1'); sfPic(f, 'in a table', s[0], 'two', 6, 5); sfPic(f, 'the page', s[0], 'one', 0, 15); sfBlack(f, 'under it', s[0], 10, 15, 8);
+        text(1, '3 over 1, ' + lr + ', 11 [four], 13 [far], 22 line 1'); sfPic(f, 'changed', s[1], 'two', 6, 5); sfPic(f, 'changed', s[1], 'one', 0, 15);
+        if (!this.asked[0][1] || this.asked[1][1] !== this.asked[0][1]) f.push('two asked for: ' + this.asked[0][1] + ' and ' + this.asked[1][1] + ' messages');
+        for (const i of [2, 3]) { text(i, '4 [far], 13 line 1, 15 line 2, 17 line 3, 19 line 4'); sfPic(f, 'down, ' + i, s[i], 'one', 0, 6); }
+        text(4, '3 -, ' + lr + ', 16 [far], 25 line 1'); sfPic(f, 'in 40', s[4], 'two', 6, 5); sfPic(f, 'in 40', s[4], 'four', 0, 11); sfPic(f, 'in 40', s[4], 'one', 0, 18);
+        for (const i of [5, 6]) { sfPic(f, 'alone, ' + i, s[i], 'four', [128, 104]); if (s[i].video & 0x20) f.push('screen ' + i + ': its text is on'); }
+        sfPic(f, 'another host\'s, alone', s[7], 'one', [240, 216]);
+        if (this.asked[6][0].some(c => c.startsWith('away')) || !this.asked[7][0].some(c => c.startsWith('away'))) f.push('the other host: ' + this.asked[6][0] + '; ' + this.asked[7][0]);
+        if (!s[8].rows.includes('%')) f.push('the end: ' + s[8].rows.join('|'));
+        return f;
+      },
+    },
+    {
+      name: 'surf-pic-stop', what: 'a picture as it comes, slowly: what there is of it shown, the page moved by a key meanwhile; Ctrl-C stops it and those after it, their contents shown, and surf goes on',
+      init: 'init', cycles: 2000e6, get pc() { return { files: {}, grid: () => ({ dial: this.dial = gridOf(SF_PIC_HOSTS()) }) }; },
+      get machine() {
+        const P = '\u0100', L = P.repeat(12), SNAP = '\u0500', M = sfMouse();
+        return { vera: true, smc: { moves: M.moves }, sd: shellCard('/bin/rc -l', 'surfpicstop'), input: P.repeat(12) + '\r\u0101\u0102' + L + SNAP + 'surf home/slow.idml\r' + L.repeat(4) + SNAP + M.wheel(1) + L + SNAP + '\x03' + L + SNAP + M.wheel(-1) + L + SNAP +
+          'gfile!/rom/lib/surf/help.idml\r' + L + SNAP + 'q' + L + SNAP + '\u0103\r\u0101echo after\r' };
+      },
+      start(m) { sfStart(this)(m); const reads = [], t = this; t.reads = reads; const push = t.shots.push.bind(t.shots); t.shots.push = x => { reads.push(t.dial.log.length); return push(x); }; },
+      expect: ['% echo after\nafter\n%'],
+      check() {
+        const f = [], s = this.shots;
+        if (s.length !== 7) return ['the screens: ' + s.length + ' (7 wanted)'];
+        if (s[1].rows[3] !== 'a' || s[1].rows.join().includes('[slow]')) f.push('as it comes: ' + s[1].rows.slice(3, 8).join(' | '));
+        sfPic(f, 'its beginning', s[1], 'wide', 0, 5, 0, 16); if (s[1].rows.join().includes('[late]') || s[1].dot(8, 440)) f.push('it\'s all there at once');
+        sfPic(f, 'its beginning, moved', s[2], 'wide', 0, 3, 8, 24);
+        for (const i of [3, 4]) { if (i === 4 && !s[i].rows.includes('[slow]') || !s[i].rows.includes('[late]')) f.push('stopped, screen ' + i + ': ' + s[i].rows.slice(3, 12).join(' | ')); sfBlack(f, 'stopped', s[i], 10, 50, 20); }
+        if (!s[3].rows[58].startsWith('Stopped')) f.push('it isn\'t said: ' + s[3].rows[58]);
+        if (this.reads[4] !== this.reads[3]) f.push('it was still asked for');
+        if (!s[5].rows[2].startsWith('file!/rom/lib/surf/help.idml')) f.push('a page after it: ' + s[5].rows[2]);
+        if (!s[6].pal.equals(s[0].pal)) f.push('the palette isn\'t as it was');
+        return f;
+      },
+    },
+    {
+      name: 'surf-none', what: 'surf with no Vera X: said, and nothing else done',
+      init: 't_rc', cycles: 100e6,
+      machine: { input: '\u0101surf home; echo $status\r\u0101echo after\r' },
+      expect: ['% surf home; echo $status\nsurf: there\'s no Vera X: textsurf shows the grid on any terminal\n1\n% echo after\nafter\n%'],
+    },
+    {
       name: 'pc-damage', what: '/pc\'s frames damaged on the line: requests (the PC tool asks for them again: its NAK), a reply (the Hydra asks again, and the PC tool answers from its last reply); the answers right, nothing damaged shown; serctl counts them (2 nak, 1 damaged)',
       init: 't_rc', cycles: 140e6, pc: { files: { 'hello.txt': 'Hello from the PC\n' }, damage: ['q3', 'r4', 'q6'] },
       machine: { input: 'āls /pc\rācat /pc/hello.txt\rācat /pc/hello.txt\rācat /dev/serctl\r' },
@@ -16837,7 +17303,7 @@ module.exports = {
       },
     },
     {
-      name: '9p-big', jsOnly: P9_JS_ONLY, what: '9P: messages bigger than the Hydra\'s (its msize 240): a write of 1000 bytes (the bridge\'s pieces, answered once), reads cut to 229, a write past the end, an open that truncates; a walk too big (the bridge\'s Rerror) and one past PATH_MAX (exportfs\'s)',
+      name: '9p-big', jsOnly: P9_JS_ONLY, what: '9P: messages bigger than the Hydra\'s (its msize 240): a write of 1000 bytes (the bridge\'s pieces, answered once), reads cut to 229, a write past the end, an open that truncates; a walk too big (the bridge\'s Rerror) and one past PATH_MAX (exportfs\'s); a file whose path is 127 characters made, renamed, read and removed, and one of 128 refused',
       init: 't_rc', cycles: 300e6,
       get machine() { this.p9 = p9Host(P9_BIG_STEPS()); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
       expect: ['\n9p-done\n'],

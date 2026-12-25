@@ -57,7 +57,7 @@ main:
             EXPECT_ERR  E_NODEV, "SPAWN of a path through a device that isn't there: E_NODEV"
             LDR         r0, s_long
             jsr         SPAWN
-            EXPECT_ERR  E_NAMETOOLONG, "SPAWN of a path over 63 characters: E_NAMETOOLONG"
+            EXPECT_ERR  E_NAMETOOLONG, "SPAWN of a path over 127 characters: E_NAMETOOLONG"
             lda         #$FF
             stz         r0
             stz         r0 + 1
@@ -295,7 +295,8 @@ elapsed:
 s_child:    .byte       "#m/t_child", 0
 s_nope:     .byte       "#m/nope", 0
 s_badpath:  .byte       "#x/t_child", 0
-s_long:     .byte       "#m/t_child_is_a_name_long_enough_to_make_this_path_over_63_characters", 0
+s_long:     .byte       "#m/t_child_is_a_name_long_enough_to_make_this_path_over_127_characters"
+            .byte       "_which_takes_more_of_them_than_one_would_think_it_does_so_too", 0
 s_e7:       .byte       "e7", 0, 0
 s_e1:       .byte       "e1", 0, 0
 s_e2:       .byte       "e2", 0, 0

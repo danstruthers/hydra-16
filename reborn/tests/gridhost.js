@@ -4,7 +4,8 @@
 //
 // A host: { tree: { '/path': text | Buffer | {} (a directory) | { ask: fn(text) -> its answer, most: (the bytes
 // it takes, and no more: a write past them is short) } }, write: ['/dir', ...] (the
-// directories a visitor may change), delay: seconds before each answer, silent: true (it connects, and never
+// directories a visitor may change), delay: seconds before each answer, slow: { '/path': seconds before each part of that file },
+// lengths: { '/path': what its stat says } (not so), silent: true (it connects, and never
 // answers), dead: true (it never connects), refused: true, hangup: 'Tread' (it's gone at the first such message),
 // raw: fn(msg) -> bytes to answer with in place of its own (a hostile host's), msize }.  A name not there: no such host.
 'use strict';
@@ -20,12 +21,13 @@ function fileServer(h) {
   const may = p => (h.write || []).some(w => p === w || p.startsWith(w + '/'));
   const qid = p => ({ type: isDir(tree.get(p)) ? N.QTDIR : 0, vers: 7, path: id(p) });
   const stat = p => { const v = tree.get(p), d = isDir(v); return { qid: qid(p), mode: ((d ? N.DMDIR | 0o111 : 0) | (may(p) || v.ask ? 0o666 : 0o444)) >>> 0,
-    atime: WHEN(), mtime: WHEN(), length: d || v.ask ? 0 : bytes(v).length, name: p === '/' ? '/' : p.slice(p.lastIndexOf('/') + 1), uid: 'g', gid: 'g', muid: '' }; };
+    atime: WHEN(), mtime: WHEN(), length: (h.lengths || {})[p] || (d || v.ask ? 0 : bytes(v).length), name: p === '/' ? '/' : p.slice(p.lastIndexOf('/') + 1), uid: 'g', gid: 'g', muid: '' }; };
   const kids = p => [...tree.keys()].filter(k => k !== '/' && parent(k) === p);
   const fail = t => { throw new Error(t); };
   const f = n => fids.get(n) || fail('unknown fid');
   const remove = p => { if (!may(parent(p))) fail('Permission denied'); if (kids(p).length) fail('Directory not empty'); tree.delete(p); };
-  return m => {
+  const slow = m => m.type === 'Tread' && fids.has(m.fid) && (h.slow || {})[fids.get(m.fid).p] || 0;
+  return Object.assign(m => {
     try {
       switch (m.type) {
         case 'Tversion': fids.clear(); return { type: 'Rversion', msize: Math.min(m.msize, h.msize || 8216), version: '9P2000' };
@@ -87,7 +89,7 @@ function fileServer(h) {
       }
       fail('not a request');
     } catch (e) { return { type: 'Rerror', ename: e.message }; }
-  };
+  }, { slow });
 }
 
 function gridOf(hosts) {
@@ -113,7 +115,7 @@ function gridOf(hosts) {
           dial.log.push(name + ' ' + N.summary(m));
           if (h.silent) continue;
           if (h.hangup === m.type) { later(0, () => end('ECONNRESET')); continue; }
-          later(h.delay || 0, () => { if (open) on.data((h.raw && h.raw(m)) || N.pack(Object.assign({ tag: m.tag }, answer(m)))); });
+          later(h.delay || answer.slow(m), () => { if (open) on.data((h.raw && h.raw(m)) || N.pack(Object.assign({ tag: m.tag }, answer(m)))); });
         }
       },
       close() { open = false; dial.closed.push(name); },

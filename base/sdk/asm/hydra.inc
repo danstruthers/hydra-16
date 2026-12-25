@@ -5,7 +5,7 @@
 
 ; ---- system: System information and services
 SYSINFO         = $F800       ; -
-                              ; -> .A = the ABI version (1); .X = how many RAM modules are installed; r0 = the free tasks (bit = task)
+                              ; -> .A = the ABI version (ABI_VERSION); .X = how many RAM modules are installed; r0 = the free tasks (bit = task)
 ERRSTR          = $F803       ; .A = an error code; r0 = a buffer (32 bytes)
                               ; -> the error's text in the buffer, zero-terminated ("error $xx" for an unknown code)
 KMESG           = $F806       ; r0 = a buffer; r1 = its size, the most it copies; r2 = an offset in the messages held, 0 the oldest
@@ -214,7 +214,7 @@ E_NSFULL        = $50         ; namespace full
 E_NSLOOP        = $51         ; too many binds
 
 ; ---- constants
-ABI_VERSION     = 1           ; The ABI version this include describes
+ABI_VERSION     = 2           ; The ABI version this include describes: a program built for another doesn't run (E_NOEXEC)
 TICK_HZ         = 200         ; Ticks a second
 SPEED_FAST      = 0           ; SPEED: 7.16 MHz
 SPEED_SLOW      = 1           ; SPEED: slow mode, 3.58 MHz
@@ -329,11 +329,11 @@ TR_FRAME        = 3           ; TASKREAD: a task's state and frame (TF_SIZE byte
 TR_ENVAT        = 4           ; TASKREAD: part of a task's environment (r1 bytes at most, from offset r2; .A/.X its bytes in use)
 TR_FD           = 5           ; TASKREAD: a task's fd r2 (FI_SIZE bytes)
 FI_NAME         = 0           ; TR_FD's: the name its file was opened by (PATH_MAX + 1 bytes, zero-terminated) ...
-FI_MODE         = 64          ; TR_FD's: its open mode (O_*) ...
-FI_DEV          = 65          ; TR_FD's: its server's device letter ...
-FI_QTYPE        = 66          ; TR_FD's: its qid type (QT_DIR ...) ...
-FI_OFFSET       = 67          ; TR_FD's: and its offset (4 bytes, low first)
-FI_SIZE         = 71          
+FI_MODE         = 128         ; TR_FD's: its open mode (O_*) ...
+FI_DEV          = 129         ; TR_FD's: its server's device letter ...
+FI_QTYPE        = 130         ; TR_FD's: its qid type (QT_DIR ...) ...
+FI_OFFSET       = 131         ; TR_FD's: and its offset (4 bytes, low first)
+FI_SIZE         = 135         
 TF_STATE        = 0           ; TR_FRAME's: the task's state (0 free, 1 ready, 2 waiting, 3 calling, 4 idle, 5 new, 6 sleeping, 7 blocked, 8 waiting for an event)
 TF_S            = 1           ; TR_FRAME's: its stack pointer, as it was before the frame
 TF_U            = 2           ; TR_FRAME's: the frame: U
@@ -353,8 +353,8 @@ TS_STEP         = 0           ; TASKSTEP: one instruction
 TS_NEXT         = 1           ; TASKSTEP: one instruction, a JSR's subroutine whole
 TS_BREAKS       = 2           ; TASKSTEP: from now, the task's BRKs stop it (the debugger's breakpoints)
 TS_NOBREAKS     = 3           ; TASKSTEP: its BRKs are its own again (NOTE_BRK)
-NI_FROM         = 0           ; NSINFO's answer (NI_SIZE bytes): the mount point (PATH_MAX + 1 bytes, zero-terminated)
-NI_PATH         = 64          ; NSINFO: the path in the device (zero-terminated, no leading /)
+NI_FROM         = 0           ; NSINFO's answer (NI_SIZE bytes): the mount point (MOUNT_MAX + 1 bytes, zero-terminated)
+NI_PATH         = 64          ; NSINFO: the path in the device (MOUNT_MAX + 1 bytes, zero-terminated, no leading /)
 NI_DEV          = 128         ; NSINFO: the device letter
 NI_SPEC         = 129         ; NSINFO: the spec (8 bytes, zero-padded, and a 0)
 NI_FLAGS        = 138         ; NSINFO: the flags (MCREATE)
@@ -392,7 +392,8 @@ O_RW_MASK       = 3
 O_TRUNC         = $10         ; Open modes: empty the file first
 O_NONBLOCK      = $40         ; Open modes: E_AGAIN rather than wait
 FD_MAX          = 16          ; Fds a task has (0 stdin, 1 stdout, 2 stderr)
-PATH_MAX        = 63          ; A path's length at most
+PATH_MAX        = 127         ; A path's length at most
+MOUNT_MAX       = 63          ; A mount point's length at most, and that of the path (in its device) bound there
 IO_UNIT         = 512         ; The most a READ or WRITE asks of a server in one request
 SR_NAME         = 0           ; The stat record (SR_SIZE bytes): its name (32, zero-terminated)
 SR_QTYPE        = 32          ; Stat: the qid's type (QT_*)
@@ -409,7 +410,7 @@ QT_FILE         = $00
 DM_DIR          = $80         ; A mode's high byte: a directory
 DM_APPEND       = $40         ; A mode's high byte: append-only (writes go to the end)
 TASK_INBOX      = $0200       ; A server's copy of the request it's serving (RQ_*)
-TASK_PATH       = $02C0       ; A server's copy of the name a request names (64 bytes)
+TASK_PATH       = $02C0       ; A server's copy of the name a request names (PATH_MAX + 1 bytes)
 RQ_TYPE         = 0           ; The request block (RQ_SIZE bytes): the request (R_*)
 RQ_FID          = 1           ; Request: the fid (out: the new fid, R_OPEN and R_CREATE)
 RQ_MODE         = 2           ; Request: the open mode

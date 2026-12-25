@@ -214,7 +214,7 @@ Sam
 ```session
 /> cat /dev/kmesg | head -6
 
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
@@ -227,10 +227,10 @@ RAM modules: 03
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.3     0  kernel
-   1  ready   -          0.3     1  forth
+   1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 
@@ -258,11 +258,11 @@ ps
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.8     0  kernel
-   1  ready   -          0.3     1  forth
+   1  ready   -          0.2     1  forth
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          1.0    15  storage
 /> kill 2
 /> ps
@@ -271,7 +271,7 @@ task  state   parent     cpu group  name
    1  ready   -          0.3     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          1.0    15  storage
 ```
 
@@ -575,7 +575,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    783 KB      7 KB        ROM
+x     rom    831 KB      14 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

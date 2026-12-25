@@ -220,7 +220,7 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 63 1
+forth call - 53 1
 /> cat /proc/1/fd
 /
 0 rw #c 367 #c/cons
@@ -228,7 +228,7 @@ forth call - 63 1
 2 rw #c 367 #c/cons
 3 r #p 0 /proc/1/fd
 /> cat /proc/1/regs
-PC=CEE2 A=E5 X=C2 Y=FE S=D9 P=3B W=04 U=CE RAM=00 ROM=1F
+PC=CEE2 A=E5 X=C2 Y=FE S=D9 P=3B W=04 U=CE RAM=00 ROM=23
 ```
 
 | `ctl` command | What it does |
@@ -238,7 +238,7 @@ PC=CEE2 A=E5 X=C2 Y=FE S=D9 P=3B W=04 U=CE RAM=00 ROM=1F
 | `note` *n* | Send it note *n* |
 | `stop` | Stop it: it isn't given any more turns until it's started again |
 | `start` | Start it again |
-| `step`, `next`, `break`, `nobreak` | For the debugger, `db` (Chapter 29) |
+| `step`, `next`, `break`, `nobreak` | For the debugger, `db` (Chapter 30) |
 
 `cat` ran in task 1, HyForth's own (section 7.5), so it was looking at itself: task 1 was in the `call` state
 because `cat` was asking `/proc`'s driver for the file, fd 3 is the file `cat` had open, and the registers are

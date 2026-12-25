@@ -285,6 +285,7 @@ match it:
 % ls /rom/lib/[ns]*
 /rom/lib/namespace
 /rom/lib/shell
+help.idml
 ```
 
 If no file matches, the word is left as it was.

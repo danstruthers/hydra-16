@@ -18,7 +18,7 @@ say so.
 other arguments. `-` alone is not an option, and unless an entry says otherwise it is not standard input either:
 it is a file called `-`.
 
-**Paths.** A path in an argument can be at most 63 characters long once it has been made absolute.
+**Paths.** A path in an argument can be at most 127 characters long once it has been made absolute.
 
 **Standard input.** The programs that read files read standard input when they are given none, which is how
 they are used in a pipe.
@@ -59,7 +59,7 @@ as [-bl] {file.s | -} [out | -]
 
 #### Description
 
-The source is in ca65's assembly language (Chapter 27). Without `-b` the output is a program in the form the
+The source is in ca65's assembly language (Chapter 28). Without `-b` the output is a program in the form the
 system loads and runs: `as hi.s` makes `hi`, which `./hi` runs. The assembler is the same code that assembles
 the `ASM` blocks of a HyBASIC program.
 
@@ -70,7 +70,7 @@ message`. `usage` for bad arguments.
 
 #### See also
 
-`dis`, `db`; Chapter 27.
+`dis`, `db`; Chapter 28.
 
 #### Example
 
@@ -367,7 +367,7 @@ Each is printed as `cp: name: reason`, where *name* is the file that could not b
 | `not a directory` | Several *from*s, and the last name isn't a directory |
 | `the same file` | *from* and *to* are one file |
 | `read-only` | The destination's disk can't be written (`/rom`) |
-| `name too long` | The destination's path would pass 63 characters |
+| `name too long` | The destination's path would pass 127 characters |
 
 Any other reason is the system's own error message for what failed (Appendix G): a full disk, for one.
 
@@ -473,7 +473,7 @@ db -p task
 #### Description
 
 `db` shows a program's registers and memory, runs it an instruction or a call at a time, and stops it at
-breakpoints. Its own commands are typed at its `db>` prompt (Chapter 29).
+breakpoints. Its own commands are typed at its `db>` prompt (Chapter 30).
 
 #### Exit status
 
@@ -481,7 +481,7 @@ breakpoints. Its own commands are typed at its `db>` prompt (Chapter 29).
 
 #### See also
 
-`as`, `dis`, `ps`; Chapter 29.
+`as`, `dis`, `ps`; Chapter 30.
 
 ## df
 
@@ -515,7 +515,7 @@ Empty.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    783 KB      7 KB        ROM
+x     rom    831 KB      14 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -554,7 +554,7 @@ dis [-cnw] [-l labels] [-o addr] file
 #### Description
 
 The program is written to standard output as assembly language that `as` accepts: `dis prog | as - copy` makes
-a copy that is byte for byte the same (Chapter 28).
+a copy that is byte for byte the same (Chapter 29).
 
 #### Exit status
 
@@ -562,7 +562,7 @@ Empty on success. `1` if the file can't be read, and for bad arguments, after th
 
 #### See also
 
-`as`, `db`, `xd`; Chapter 28.
+`as`, `db`, `xd`; Chapter 29.
 
 ## du
 

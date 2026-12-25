@@ -12,6 +12,11 @@
 //     <!-- session-script OPTIONS     the whole of what's typed (capture.js's script: !raw, !wait ...), the block
 //     line ...                        being the transcript from its start (or, with --boot, the boot's)
 //     -->
+//     <!-- session-shown OPTIONS      a ```text block, for a program whose output has lines like prompts (textsurf's):
+//     setup line ...                  typed first, unseen
+//     ---
+//     line ...                        and what's typed that the block shows, from its first line on
+//     -->
 //   A line "!end TEXT" in the comment ends the block at the line with TEXT in it (the rest isn't the book's).
 //   A block's fence can name more prompts (```session * for ed's), and "indented" (```session indented) makes its
 //   lines that start with 8 spaces output, not HyForth's second prompt; a «...» line is a note, not output; a line
@@ -28,11 +33,20 @@ const BOOK = path.join(__dirname, '..');
 const PROMPTS = [/^((?:[0-9a-z]:)?\/[^ ]*> )/, /^(% )/, /^(> )/, /^(hylang> )/, /^(\]\s?)/, /^(\* )/, /^(db> )/, /^( {8})(?=\S)/];   // (0:/work> : HyForth's on an SD card; 8 spaces: the tab, HyForth's and rc's second prompt)
 const BARE = /^((?:[0-9a-z]:)?\/[^ ]*>|%|>|hylang>|\]|\*|db>)\s*$/;           // A prompt alone: the session's end
 
+// The first line of the comment before the block at i (straight before, or a blank line between), or ''
+function commentOf(L, i) {
+  let k = i - 1;
+  if (k >= 0 && !L[k].trim()) k--;
+  if (k < 0 || L[k].trim() !== '-->') return '';
+  while (k >= 0 && !L[k].startsWith('<!--')) k--;
+  return L[k] || '';
+}
+
 // The blocks in a chapter: { start, end (the fence lines), lines, prompts, opts, setup, script }
 function blocks(text) {
   const L = text.replace(/\r\n?/g, '\n').split('\n'), out = [];
   for (let i = 0; i < L.length; i++) {
-    const m = /^```session(?:\s+(.*))?$/.exec(L[i]);
+    const m = /^```session(?:\s+(.*))?$/.exec(L[i]) || (L[i] === '```text' && /^<!--\s*session-shown\b/.test(commentOf(L, i)) && [L[i]]);
     if (!m) continue;
     let j = i + 1;
     while (j < L.length && L[j] !== '```') j++;
@@ -46,13 +60,15 @@ function blocks(text) {
     if (k >= 0 && L[k].trim() === '-->') {
       let s = k;
       while (s >= 0 && !L[s].startsWith('<!--')) s--;
-      const head = /^<!--\s*(session-script|session)\b(.*)$/.exec(L[s] || '');
+      const head = /^<!--\s*(session-script|session-shown|session)\b(.*)$/.exec(L[s] || '');
       if (head) {
         b.opts = head[2].trim();
         let body = L.slice(s + 1, k);
         const end = body.find(l => l.startsWith('!end '));
         if (end) { b.endText = end.slice(5); body = body.filter(l => l !== end); }
-        if (head[1] === 'session-script') b.script = body; else b.setup = body;
+        const cut = body.indexOf('---');
+        if (head[1] === 'session-shown') { b.setup = body.slice(0, cut); b.shown = body.slice(cut + 1); }
+        else if (head[1] === 'session-script') b.script = body; else b.setup = body;
       }
     }
     out.push(b);
@@ -81,6 +97,7 @@ function listings(text) {
 
 // What a block types: its lines after a prompt, and its \u00bb lines (typed with no prompt: !line)
 function typed(b) {
+  if (b.shown) return b.shown;
   const t = [];
   for (const l of b.lines) {
     if (l.startsWith('\u00ab')) continue;
@@ -112,7 +129,10 @@ function run(b) {
   const script = ['#! ' + b.opts].concat(b.script || b.setup.concat(typed(b))).join('\n');
   let lines = capture(script, Object.assign({}, o)).split('\n');
   while (lines.length && !lines[0].trim()) lines.shift();
-  if (!b.script && b.setup.length) {
+  if (b.shown) {                                                // From the shell's line with its first command on
+    const at = lines.findIndex(l => l.endsWith(b.shown[0]) && PROMPTS.slice(0, 2).some(p => p.test(l)));
+    lines = at < 0 ? lines : lines.slice(at);
+  } else if (!b.script && b.setup.length) {
     // Drop the setup's parts: one a line typed, from the first prompt's
     const ps = parts(lines, b.prompts);
     const first = typed(b)[0];
@@ -126,6 +146,7 @@ function run(b) {
   const hasBare = b.lines.length && BARE.test(b.lines[b.lines.length - 1]);
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
   if (!hasBare && lines.length && BARE.test(lines[lines.length - 1])) lines.pop();
+  while (b.shown && lines.length && !lines[lines.length - 1].trim()) lines.pop();
   return lines.map(l => l.replace(/\s+$/, ''));
 }
 

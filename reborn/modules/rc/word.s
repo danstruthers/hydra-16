@@ -1092,7 +1092,7 @@ sort:
             lda         gfound
             beq         @end
 @pick:                                                      ; The least of those not taken yet (a taken one's
-            lda         we                                  ;   length: its top bit set)
+            lda         we                                  ;   first byte: 0)
             sta         wb
             lda         we + 1
             sta         wb + 1
@@ -1102,7 +1102,9 @@ sort:
             lda         (wb)
             cmp         #LIST_END
             beq         @take
-            bmi         @skip
+            ldy         #1
+            lda         (wb),Y
+            beq         @skip
             lda         ws + 1
             beq         @less
             jsr         wless                               ; wb before ws?
@@ -1110,8 +1112,7 @@ sort:
 @less:
             MOVR        ws, wb
 @skip:
-            lda         (wb)                                ; (Past it: its length without the top bit)
-            and         #$7F
+            lda         (wb)                                ; (Past it)
             sec
             adc         wb
             sta         wb
@@ -1128,11 +1129,10 @@ sort:
             adc         #0
             sta         p1 + 1
             lda         (ws)
-            pha
             jsr         list_append_word
-            pla
-            ora         #$80
-            sta         (ws)
+            lda         #0
+            ldy         #1
+            sta         (ws),Y
             dec         gfound
             bne         @pick
 @end:
@@ -1140,8 +1140,6 @@ sort:
             plx
             pla
             rts
-
-.assert     PATH_MAX < 128, error, "sort: a name's length has its top bit free"
 
 ; C = 0 if word wb sorts before word ws
 wless:

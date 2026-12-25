@@ -76,7 +76,7 @@ inc_n:      .res        1                                   ; INCLUDE's files: t
 inc_seq:    .res        1                                   ;   lines read in this pass, the text past them, each
 inc_top:    .res        2                                   ;   file's text and path, those being read (each one's
 inc_at:     .res        INC_MAX * 2                         ;   src_pos and cline after its INCLUDE), its name, its
-inc_path:   .res        INC_MAX * 64                        ;   quote
+inc_path:   .res        INC_MAX * (PATH_MAX + 1)            ;   quote
 inc_dep:    .res        1
 inc_stk:    .res        INC_DEPTH * 4
 inc_nm:     .res        PATH_MAX + 1

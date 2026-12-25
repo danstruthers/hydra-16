@@ -21,7 +21,7 @@ cat: nothing: not found
 | 7 | $07 | `E_BUSY` | busy | Something else is using it: a device opened by another program |
 | 8 | $08 | `E_RANGE` | out of range | A number outside the range allowed |
 | 9 | $09 | `E_FAULT` | bad address | An address a call can't use |
-| 10 | $0A | `E_NAMETOOLONG` | name too long | A path longer than 63 characters, or a name longer than 31 |
+| 10 | $0A | `E_NAMETOOLONG` | name too long | A path longer than 127 characters, a name longer than 31, or a place to `bind` or `mount` at longer than 63 |
 | 11 | $0B | `E_TOOBIG` | too big | Too big: a program's arguments longer than 176 bytes in all, or a program too big for its task's memory |
 | 32 | $20 | `E_NOENT` | not found | There's no file (or directory, or program, or variable) of that name: check the spelling, and `ls` |
 | 33 | $21 | `E_EXIST` | already exists | Something of that name is there already |
@@ -53,7 +53,7 @@ Each language shows these errors in its own way:
 | Where | How an error shows |
 |---|---|
 | rc | The program's message; `$status` holds it (section 8.9) |
-| Assembly language | C = 1 after the call, and the code in A; `ERRSTR` gives the message (section 27.13) |
+| Assembly language | C = 1 after the call, and the code in A; `ERRSTR` gives the message (section 28.13) |
 | HyForth | An **ior** of -512 less the code (so `not found`, $20, is -544), which `throw` reports with its message; `ior>text` gives the message |
 | hylang | An error whose message is "*name*: *message*", and whose code (`&code`, `(error-code e)`) is the name in small letters without its `E_`: `:noent` |
 | HyBASIC | Error number 256 plus the code (so `not found` is 288), with its message (`ERR`, `ERR$`, `ERL`) |

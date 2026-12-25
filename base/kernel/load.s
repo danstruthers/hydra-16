@@ -98,18 +98,6 @@ K_SPAWN:
             rts
 :
             sta         L_TASK
-            lda         #<TA_CWD                            ; Its current directory: the caller's
-            sta         K_PTR
-            sta         K_PTR2
-            lda         #>TA_CWD
-            sta         K_PTR + 1
-            sta         K_PTR2 + 1
-            lda         #PATH_MAX + 1
-            sta         K_CNT
-            stz         K_CNT + 1
-            lda         L_TASK
-            clc
-            FARCALL     K_KCOPY
 
 ; Task L_TASK gets its arguments, L_ARGS (none: it has none, as it was set up), and runs.  OUT: C = 0, .A = the task
 l_go:
@@ -550,10 +538,9 @@ l_check:
             bne         @no
             dex
             bpl         :-
-            lda         TA_PATH + HX_ABI                    ; (Not built for a later kernel)
-            beq         @no
-            cmp         #ABI_VERSION + 1
-            bcs         @no
+            lda         TA_PATH + HX_ABI                    ; (Built for this kernel)
+            cmp         #ABI_VERSION
+            bne         @no
             lda         TA_PATH + HX_TYPE
             cmp         #HT_PROGRAM
             bne         @no

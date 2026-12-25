@@ -147,11 +147,11 @@ Next the kernel starts a simple way of printing on the serial port, the **bring-
 greeting:
 
 ```text
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 ```
 
-(*ABI 1* is the version of the way programs call HydraOS, so that a program can check it's talking to a kernel it
-understands.)
+(*ABI 2* is the version of the way programs call HydraOS. The kernel runs only the programs built for its own
+version.)
 
 Then it runs the **power-on self test**, or **POST**, which checks the memory and the registers that everything
 else depends on, and prints what it found:
@@ -210,7 +210,7 @@ The kernel keeps a copy of everything it prints from here on. Any time later, yo
 ```session
 /> cat /dev/kmesg
 
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
@@ -368,10 +368,10 @@ The `ps` command lists the tasks, in a friendlier form than init's table, with t
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.3     0  kernel
-   1  ready   -          0.3     1  forth
+   1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 
@@ -386,7 +386,7 @@ a task. <kbd>CTRL</kbd>-<kbd>C</kbd> is one: it sends the note `interrupt` to ev
 you're typing in, and that's how it stops the program you're running. A program starts in the group of the shell
 that started it, unless it's started in the background (with `&`, Chapter 8): then it has a group of its own, and
 <kbd>CTRL</kbd>-<kbd>C</kbd> leaves it alone. Most notes end the program they're sent to, but a program can catch
-them, and carry on (section 27.16 shows how).
+them, and carry on (section 28.16 shows how).
 
 > **TRY THIS:** Run `ps` again. Has anything changed? Which task do you think did most of the work while the Hydra
 > started?

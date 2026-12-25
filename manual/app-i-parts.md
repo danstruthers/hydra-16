@@ -113,7 +113,7 @@ nothing surface-mount on it.
 
 | Chips | Part | Its job |
 |---|---|---|
-| U1 | W65C02S | The processor (Chapter 26) |
+| U1 | W65C02S | The processor (Chapter 27) |
 | U2 | 65C22 VIA | The tick (its timer), the SPI bus, the I2C bus, and the I/O header J27 |
 | U3 | 65C51 ACIA | The serial port |
 | U4 | 74F138 | Chooses one of the eight SPI devices, on J18 to J25 |

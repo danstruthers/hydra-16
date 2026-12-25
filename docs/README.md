@@ -57,6 +57,8 @@ ends with an hour's tour of the running system, in the emulator, with no hardwar
    4. [Libraries](09-programming/libraries.md): the number and asm libraries, `XCALL`.
    5. [An operating system of your own](09-programming/your-own-os.md): a system of your own on the base.
    6. [The system call reference](09-programming/calls-reference.md): every call, generated from the specification.
+10. **[The grid](10-grid.md)**: pages with links, forms, pictures and programs, on this Hydra or another computer:
+    `textsurf` and `surf`, and writing pages of your own.
 
 The design notes, the plans each part was built from, and the project's status are in [design/](design/README.md):
 they're history, and not needed to use the system.

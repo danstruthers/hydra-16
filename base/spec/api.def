@@ -50,7 +50,7 @@ group dbg      $FA10 16 "Debugging and tests: unstable, may change in any versio
 
 call SYSINFO system impl=K_USYSINFO
   in:     -
-  out:    .A = the ABI version (1); .X = how many RAM modules are installed; r0 = the free tasks (bit = task)
+  out:    .A = the ABI version (ABI_VERSION); .X = how many RAM modules are installed; r0 = the free tasks (bit = task)
   errors: -
   blocks: no
   hl:     -> .A .X r0
@@ -771,6 +771,8 @@ call BIND name impl=K_BIND far
   doc:    (MAFTER); with MCREATE, a CREATE in the union comes to new.  New is what it is now: a mount point
   doc:    itself is all of its union's members, anything else the first of its candidates that's there.  A
   doc:    union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member.
+  doc:    Old, and new's path in its device, are MOUNT_MAX characters at most (E_NAMETOOLONG: nothing's changed); a
+  doc:    name under old can be PATH_MAX.
 
 call MOUNT name impl=K_MOUNT far
   in:     .X = a device letter; r0 = its spec (a string, 8 characters at most), or 0; r1 = old; .A = BIND's flags
@@ -1074,7 +1076,7 @@ call DBG_PS dbg impl=K_DBG_PS far
 
 # ---- constants for programs
 
-const ABI_VERSION     1        "The ABI version this include describes"
+const ABI_VERSION     2        "The ABI version this include describes: a program built for another doesn't run (E_NOEXEC)"
 const TICK_HZ         200      "Ticks a second"
 const SPEED_FAST      0        "SPEED: 7.16 MHz"
 const SPEED_SLOW      1        "SPEED: slow mode, 3.58 MHz"
@@ -1189,11 +1191,11 @@ const TR_FRAME        3        "TASKREAD: a task's state and frame (TF_SIZE byte
 const TR_ENVAT        4        "TASKREAD: part of a task's environment (r1 bytes at most, from offset r2; .A/.X its bytes in use)"
 const TR_FD           5        "TASKREAD: a task's fd r2 (FI_SIZE bytes)"
 const FI_NAME         0        "TR_FD's: the name its file was opened by (PATH_MAX + 1 bytes, zero-terminated) ..."
-const FI_MODE         64       "TR_FD's: its open mode (O_*) ..."
-const FI_DEV          65       "TR_FD's: its server's device letter ..."
-const FI_QTYPE        66       "TR_FD's: its qid type (QT_DIR ...) ..."
-const FI_OFFSET       67       "TR_FD's: and its offset (4 bytes, low first)"
-const FI_SIZE         71
+const FI_MODE         128      "TR_FD's: its open mode (O_*) ..."
+const FI_DEV          129      "TR_FD's: its server's device letter ..."
+const FI_QTYPE        130      "TR_FD's: its qid type (QT_DIR ...) ..."
+const FI_OFFSET       131      "TR_FD's: and its offset (4 bytes, low first)"
+const FI_SIZE         135
 const TF_STATE        0        "TR_FRAME's: the task's state (0 free, 1 ready, 2 waiting, 3 calling, 4 idle, 5 new, 6 sleeping, 7 blocked, 8 waiting for an event)"
 const TF_S            1        "TR_FRAME's: its stack pointer, as it was before the frame"
 const TF_U            2        "TR_FRAME's: the frame: U"
@@ -1213,8 +1215,8 @@ const TS_STEP         0        "TASKSTEP: one instruction"
 const TS_NEXT         1        "TASKSTEP: one instruction, a JSR's subroutine whole"
 const TS_BREAKS       2        "TASKSTEP: from now, the task's BRKs stop it (the debugger's breakpoints)"
 const TS_NOBREAKS     3        "TASKSTEP: its BRKs are its own again (NOTE_BRK)"
-const NI_FROM         0        "NSINFO's answer (NI_SIZE bytes): the mount point (PATH_MAX + 1 bytes, zero-terminated)"
-const NI_PATH         64       "NSINFO: the path in the device (zero-terminated, no leading /)"
+const NI_FROM         0        "NSINFO's answer (NI_SIZE bytes): the mount point (MOUNT_MAX + 1 bytes, zero-terminated)"
+const NI_PATH         64       "NSINFO: the path in the device (MOUNT_MAX + 1 bytes, zero-terminated, no leading /)"
 const NI_DEV          128      "NSINFO: the device letter"
 const NI_SPEC         129      "NSINFO: the spec (8 bytes, zero-padded, and a 0)"
 const NI_FLAGS        138      "NSINFO: the flags (MCREATE)"
@@ -1252,7 +1254,8 @@ const O_RW_MASK       3
 const O_TRUNC         $10      "Open modes: empty the file first"
 const O_NONBLOCK      $40      "Open modes: E_AGAIN rather than wait"
 const FD_MAX          16       "Fds a task has (0 stdin, 1 stdout, 2 stderr)"
-const PATH_MAX        63       "A path's length at most"
+const PATH_MAX        127      "A path's length at most"
+const MOUNT_MAX       63       "A mount point's length at most, and that of the path (in its device) bound there"
 const IO_UNIT         512      "The most a READ or WRITE asks of a server in one request"
 const SR_NAME         0        "The stat record (SR_SIZE bytes): its name (32, zero-terminated)"
 const SR_QTYPE        32       "Stat: the qid's type (QT_*)"
@@ -1269,7 +1272,7 @@ const QT_FILE         $00
 const DM_DIR          $80      "A mode's high byte: a directory"
 const DM_APPEND       $40      "A mode's high byte: append-only (writes go to the end)"
 const TASK_INBOX      $0200    "A server's copy of the request it's serving (RQ_*)"
-const TASK_PATH       $02C0    "A server's copy of the name a request names (64 bytes)"
+const TASK_PATH       $02C0    "A server's copy of the name a request names (PATH_MAX + 1 bytes)"
 const RQ_TYPE         0        "The request block (RQ_SIZE bytes): the request (R_*)"
 const RQ_FID          1        "Request: the fid (out: the new fid, R_OPEN and R_CREATE)"
 const RQ_MODE         2        "Request: the open mode"

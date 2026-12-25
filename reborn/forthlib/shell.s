@@ -22,9 +22,9 @@ PROMPT_MAX  = 31                                            ; A prompt's format,
 pfmt:       .res        PROMPT_MAX + 1                      ; The prompt's format (counted) ...
 pfmt2:      .res        PROMPT_MAX + 1                      ;   and the second's (a definition being compiled)
 status_v:   .res        2                                   ; The last command's code (status)
-pword:      .res        PATH_MAX + 1                        ; A word parsed (zero-terminated) ...
-pword2:     .res        PATH_MAX + 1                        ;   the next ...
-pword3:     .res        PATH_MAX + 1                        ;   and the one after (mount's spec)
+pword:      .res        PATH_SIZE                           ; A word parsed (zero-terminated) ...
+pword2:     .res        PATH_SIZE                           ;   the next ...
+pword3:     .res        PATH_SIZE                           ;   and the one after (mount's spec)
 cwdbuf:     .res        PATH_MAX + 1                        ; The prompt's current directory
 envbuf:     .res        128                                 ; getenv's value, setenv's (and its 0)
 numbuf:     .res        8                                   ; A number's text, for the environment
@@ -1144,7 +1144,7 @@ sh_skip:
 @done:
             rts
 
-; The next word, rc's way, into w2's buffer (PATH_MAX at most), zero-terminated: '...' quoted ('' a '), $name the
+; The next word, rc's way, into w2's buffer (PATH_SIZE - 1 at most), zero-terminated: '...' quoted ('' a '), $name the
 ; environment's variable (its first word).  OUT: C = 0, .A its length; or C = 1, none (the line's end)
 sh_word:
             jsr         sh_skip
@@ -1217,7 +1217,7 @@ sh_word:
             adc         #0
             sta         r1 + 1
             sec
-            lda         #PATH_MAX
+            lda         #PATH_SIZE - 1
             sbc         sw_len
             jsr         env_word_n
             clc
@@ -1226,7 +1226,7 @@ sh_word:
             jmp         @char
 @put:
             ldy         sw_len
-            cpy         #PATH_MAX
+            cpy         #PATH_SIZE - 1
             bcs         :+
             sta         (w2),y
             inc         sw_len
@@ -1513,7 +1513,7 @@ unsetenv:                                                   ; ( c-addr u -- ): t
 :
             rts
 
-; ( c-addr u -- ): pword the name, zero-terminated (PATH_MAX at most)
+; ( c-addr u -- ): pword the name, zero-terminated (PATH_SIZE - 1 at most)
 env_name:
             LDR         w2, pword
             jmp         to_z

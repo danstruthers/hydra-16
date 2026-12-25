@@ -1,0 +1,13 @@
+~idml{
+  ~metadata{
+    ~title{The time}
+    ~code{
+      (fun {show} {set-value :now (date)})
+      (show)
+      (every 1 (fn {} {show}))
+    }
+  }
+  ~document{
+    It's ~b(id: now){...}
+  }
+}

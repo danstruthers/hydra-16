@@ -10,7 +10,7 @@ Don't give them more of the same. Give them something deeper.
 
 * **Every lab's challenge** (the ★ box) is written to be genuinely harder, not just longer. Some of them (primes
   in HyForth, the Hydra guessing *your* number) will hold a strong student for a lesson.
-* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 26, and do Lab 24. The quick student in a
+* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 27, and do Lab 24. The quick student in a
   HyBASIC class who turns up with a working `ASM` block has learned more than six extra BASIC exercises would
   teach.
 * **Send them sideways.** A second language (Lab 23's challenge: do it again in another) is real stretch, and it

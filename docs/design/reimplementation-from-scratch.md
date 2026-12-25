@@ -187,7 +187,7 @@ Each issue gives the evidence (file and line where useful) and why it matters.  
 
 **F3. Two control mechanisms.**  Binary `IO_CTL` codes and text ctl files overlap (`SER_CTL_RATE` and `/dev/ser/ctl`'s `b9600`; `SND_CTL_*`; `SD_CTL_INIT` and `init`).  [§12.5]
 
-**F4. Small fixed limits everywhere.**  A 256-byte IO unit (a 16K program load is 64 requests, 31% of its time per [DISKS.md](plans/DISKS.md#how-the-ram-disks-work)); 12 fds; 16 devices with 8-character names; mount prefixes of 13 characters and targets of 15; a current directory of 63; one union-directory fd per task, with a name of about 50; 8 HydraFS files open in the whole system; 8 pipes; 16 semaphores; 256 bytes of environment a task; `/proc/N/mem` 64 bytes a read.  [§12, §13]
+**F4. Small fixed limits everywhere.**  A 256-byte IO unit (a 16K program load is 64 requests, 31% of its time per [DISKS.md](plans/DISKS.md#how-the-ram-disks-work)); 12 fds; 16 devices with 8-character names; mount prefixes of 13 characters and targets of 15; a current directory of 63 (HydraOS's is 127, since December 2026); one union-directory fd per task, with a name of about 50; 8 HydraFS files open in the whole system; 8 pipes; 16 semaphores; 256 bytes of environment a task; `/proc/N/mem` 64 bytes a read.  [§12, §13]
 
 **F5. Every byte copied two or three times.**  Client buffer to transfer area to server cache, and back: 55% of a program's load time from the RAM disk ([DISKS.md](plans/DISKS.md#how-the-ram-disks-work)).  [§12.4]
 
@@ -427,7 +427,7 @@ One convention for every call: kernel calls, module entry points, library routin
 
 #### **9.3 Strings, buffers and limits**
 
-* **Strings** are zero-terminated.  A path is at most 255 bytes, a file name 31 (HydraFS's).  Every call enforces the same limits and returns `E_NAMETOOLONG` beyond them.
+* **Strings** are zero-terminated.  A path is at most 127 characters (`PATH_MAX`: planned as 255 bytes, built as 63 characters, 127 since December 2026), a file name 31 (HydraFS's).  Every call enforces the same limits and returns `E_NAMETOOLONG` beyond them.
 * **Buffers and names may be anywhere the caller can see**: its task RAM, its selected RAM bank at `$8000` (own or shared), or (for data the kernel only reads) its selected paged ROM bank.  The kernel reads and writes them with the caller's mappings (§10.4), so there's no rule like today's "not in the window" (D5).
 * **Counts** are 16 bits; a read or write may move any count, and returns how much it moved.
 
@@ -639,7 +639,7 @@ The kernel has no stdio buffering (F6).  The libraries buffer (C's stdio, the as
 Plan 9's model, made complete and uniform (G1, G2):
 * **Device names.**  Every server has a `#` name: `#c` the console, `#f` HydraFS, `#p` proc, and so on (§14).  A path starting with `#x` goes to that server directly, bypassing the namespace, as in Plan 9.  Nothing else is built in: there's no `/dev` prefix in the kernel.
 * **The root.**  `#/` serves `/`: a directory of empty mount points (`bin dev env lib mnt pc proc ram rom sd sram tmp`).  The namespace file mounts and binds things onto them.  So `ls /` and `cd /dev` need no special case.
-* **A task's namespace** is its mount table in the kernel task: up to 32 entries of {path, kind (mount, bind, hide), flags (`-b`, `-a`, `-c`), a device and spec, or a target path}.  Paths and targets are strings of up to 63 bytes in a string pool (not 13 and 15).
+* **A task's namespace** is its mount table in the kernel task: up to 32 entries of {path, kind (mount, bind, hide), flags (`-b`, `-a`, `-c`), a device and spec, or a target path}.  Paths and targets are strings of up to 63 bytes in a string pool (not 13 and 15), `MOUNT_MAX`; a name found through one can be `PATH_MAX`, 127.
 * **Resolution:** the longest prefix that matches whole path elements; a bind rewrites and looks again (at most 8 times); a union's members are tried in order for a lookup, the `-c` member for a create.
 * **Union directories:** a channel on a union directory keeps which member it's reading, so `ls /bin` reads every member, on any number of fds at once.
 * **Inheritance:** `SPAWN` copies the namespace (or starts the child with a clean one built from the namespace file: Plan 9's `newns`).  `bind`, `mount` and `unmount` change the calling task's, so in rc they're built-in commands.

@@ -47,8 +47,7 @@ int main (int argc, char* argv[])
 {
     static char* args[] = { "code", "oops", 0 };
     FILE* f;
-    char line[64];
-    char cwd[HY_PATH_MAX + 1];
+    static char line[HY_PATH_MAX + 1], cwd[HY_PATH_MAX + 1];
     char msg[HY_EXIT_MSG_MAX + 1];
     int fd, i;
     char* p;

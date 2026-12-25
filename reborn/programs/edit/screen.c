@@ -524,6 +524,11 @@ void s_msg2 (const char* a, const char* b)
 /* The message line: q, reversed, then t; the cursor after them.  (Its shadow: unknown, for the next render) */
 static void ask (const char* q, const char* t)
 {
+    unsigned char n = strlen (t), w = W - 2 - strlen (q);
+
+    if (n > w) {                                        /* (Longer than the line, a path: its end) */
+        t += n - w;
+    }
     o_at (TH + 1, 0);
     o_rev (1);
     o_str (q);

@@ -95,7 +95,6 @@ SEGS        = 128
 STYLES      = 64
 
 IR_NEXT     = 0                                             ; (The next with its hash)
-IR_NUMBER   = 3                                             ; From 1; 0: it's no action there
 IR_NAME     = 8                                             ; A sum of its id's characters (id_char); or where its element is
 IR_HASH     = 11
 IR_ELEMENT  = 12                                            ; Its T_OPEN's place
@@ -108,7 +107,8 @@ RN_X        = 3
 RN_LEN      = 4
 RN_STYLE    = 5
 RN_ACT      = 6
-RN_TEXT     = 8
+RN_ID       = 8
+RN_TEXT     = 10
 
 EF_INPUTS   = 1                                             ; What a block's content is like: an ~input is a block ...
 EF_PARA     = 2                                             ;   its text's paragraphs, not made by the reader ...
@@ -137,15 +137,17 @@ ly_short:   .res        1
 ly_seen:    .res        2
 ly_ibank:   .res        1
 rr_at:      .res        3
-rr_x:       .res        1                                   ; (These four in a run's order)
+rr_x:       .res        1                                   ; (These five in a run's order)
 rr_len:     .res        1
 rr_style:   .res        1
 rr_act:     .res        2
+rr_id:      .res        2
 lc_rgb:     .res        3
 lk_bank:    .res        1                                   ; (0: none yet)
 id_banks:   .res        1                                   ; The document's banks: how many
 rn_banks:   .res        1                                   ; The rows' text's
 ly_values:  .res        3                                   ; (A routine's address, and its paged ROM bank)
+ly_pictures: .res       3                                   ; (Another)
 fm_el:      .res        3                                   ; The element layout_attr's record 0 is ...
 fm_pos:     .res        3                                   ;   (the one being looked at) ...
 fm_at:      .res        3                                   ;   and where in its form to go on from ...
@@ -162,7 +164,9 @@ sg_at       = rd_chunk + 256
 sg_sty      = sg_at + SEGS + 1
 sg_lo       = sg_sty + SEGS
 sg_hi       = sg_lo + SEGS
-wb0         = sg_hi + SEGS                                  ; (A space)
+sg_ilo      = sg_hi + SEGS
+sg_ihi      = sg_ilo + SEGS
+wb0         = sg_ihi + SEGS                                 ; (A space)
 wb          = wb0 + 1
 .assert     wb + 256 - rd_chunk <= CHUNK, error, "idml.inc: past the chunk"
 
@@ -359,10 +363,11 @@ rw_bank:    .res        LY_ROWS / 1024
 rw_banks:   .res        1
 rw_high:    .res        2                                   ; The rows that are ready
 rw_y:       .res        2
-r_x:        .res        1                                   ; (These five in a run's order)
+r_x:        .res        1                                   ; (These six in a run's order)
 r_len:      .res        1
 r_style:    .res        1
 r_act:      .res        2
+r_id:       .res        2
 cr_on:      .res        1                                   ; <> 0: the last run can go on: ...
 cr_at:      .res        3
 cr_end:     .res        1
@@ -386,6 +391,10 @@ id_rec:     .res        2
 mk_k:       .res        1                                   ; An element's mark: 0 none, 1 it's acted on, 2 a place
 mk_rec:     .res        2
 mk_kind:    .res        1
+mk_own:     .res        1                                   ; <> 0: the id's its own
+pc_on:      .res        1                                   ; <> 0: an ~img, and its program has it: a picture ...
+pc_cols:    .res        1                                   ;   so wide and so high
+pc_rows:    .res        1
 
 el_pos:     .res        3                                   ; An element: its T_OPEN, its end, its attributes, its tag and TG_*
 el_end:     .res        3
@@ -414,6 +423,7 @@ wr_kept:    .res        1
 wr_mark:    .res        3                                   ; Where its runs start
 wr_gsty:    .res        1                                   ; The style of the space before the word
 wr_gact:    .res        2
+wr_gid:     .res        2
 wr_size:    .res        1
 wr_c:       .res        1
 wr_by:      .res        1
@@ -426,6 +436,7 @@ wk_flags:   .res        1
 wk_depth:   .res        1
 wk_sty:     .res        1
 wk_act:     .res        2
+wk_id:      .res        2
 wk_end:     .res        3
 wk_ret:     .res        3
 wk_at:      .res        3
@@ -433,6 +444,7 @@ wk_nl:      .res        1
 wl:                                                         ; The element of the text it's in: what's to come back after it ...
 wl_sty:     .res        1
 wl_act:     .res        2
+wl_id:      .res        2
 wl_num:     .res        2                                   ;   its number to be shown ...
 wl_in:      .res        1                                   ;   and an ~input's kind, and attributes
 wl_at:      .res        3
@@ -457,6 +469,7 @@ f_x:        .res        1                                   ; Its content's colu
 f_w:        .res        1
 f_sty:      .res        1
 f_act:      .res        2
+f_id:       .res        2                                   ; The nearest element with an id that it's in: its record, or 0
 f_align:    .res        1
 f_pos:      .res        3                                   ; Its content's next
 f_flags:    .res        1

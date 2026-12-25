@@ -87,6 +87,7 @@ window changes.
 | `--sd FILE` | A card image in SD device 0 (again for 1, 2 ...), read and written in the file itself.  With none, the system's own card (HydraOS's `bin/sdcard.img`), its writes kept in memory; `--no-sd`: no card |
 | `--pc-dir DIR` | (HydraOS) `/pc` is the folder DIR: the emulator plays the PC tool's part.  `--pc-read-only`, `--pc-log`; `--pc-drives` in its place: all the PC's drives, `/pc/c`, `/pc/d` ... |
 | `--9p [HOST:]PORT` | (HydraOS, with `-i`) 9P: the PC tool's bridge played too, a 9P client (Linux's `mount -t 9p`) mounting the Hydra's files on TCP port PORT (localhost's; HOST another address: WSL 2's) once `exportfs &` is typed at the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)).  `--9p-log` lists the messages |
+| `--grid` | (HydraOS, with `-i`) `/grid`: this PC fetches the grid's pages for the Hydra, as the PC tool does ([the grid](10-grid.md#grid-the-grid-as-files)); `--pc-log` lists its requests too |
 | `--vera [V]` | A Vera X in slot 0 (its gateware version: 47.0.2 by default); `--vera-sd FILE` a card in its SD slot; `--vera-config MS` its start-up time |
 | `--smc` | The Vera X's input controller, with a PS/2 keyboard and mouse; `--kbd TEXT` keys typed on it |
 | `--screen` | After the report, the Vera X's text screen as text; `--frame-png FILE` the screen as a PNG |
@@ -294,6 +295,7 @@ In `reborn/sim/tools/`:
 | `hydrafs.js` | **Card images**: make one, list it, put files in and get them out |
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
 | `hysong.js` | The score language into a ZSM song (and a VGM, to hear on the PC) |
+| `png2bmx.js` | A PNG into a BMX picture, for the grid's pages: `node sim/tools/png2bmx.js in.png out.bmx --bpp 2 --width 320` (1, 2, 4 or 8 bits a pixel; `--dither` for photographs) |
 | `pcfs.js` | `/pc`'s file server (the PC tool's, and the emulator's) |
 
 ### hydrapc.js: the terminal and /pc
@@ -318,6 +320,9 @@ the PC at its default route's address, so that one) and passes its messages to `
 on the line (`sim/lib/p9bridge.js`; [9P.md](design/plans/9P.md)); `--log` lists them too, and Ctrl-A s counts
 them.  It tells the Hydra its window's size, so the Hydra's windows fit it.  In Windows
 Terminal, `--win32-input` lets Ctrl-Tab reach the Hydra.
+
+It also fetches the grid's pages for the Hydra, at `/grid` ([the grid](10-grid.md#grid-the-grid-as-files)), with or without a
+folder; `--no-grid` turns that off.
 
 ### hydra9p.js: the Hydra's files with no Linux
 

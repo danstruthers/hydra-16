@@ -1,6 +1,6 @@
 # Card 7. The 65C02
 
-Chapter 26 teaches it, and Appendix D has every instruction's opcodes and timings.
+Chapter 27 teaches it, and Appendix D has every instruction's opcodes and timings.
 
 ### The registers
 
@@ -50,7 +50,7 @@ Chapter 26 teaches it, and Appendix D has every instruction's opcodes and timing
 | A is *n* or more (unsigned) | `bcs` |
 | A is less than *n* (unsigned) | `bcc` |
 
-### The addressing modes (section 26.6)
+### The addressing modes (section 27.6)
 
 | Written | The byte it means |
 |---|---|
@@ -63,7 +63,7 @@ Chapter 26 teaches it, and Appendix D has every instruction's opcodes and timing
 | `asl a` | A itself |
 | `bne loop` | (A branch: up to 128 bytes back, or 127 on) |
 
-### A program's skeleton, for `as` (Chapter 27)
+### A program's skeleton, for `as` (Chapter 28)
 
 ```text
 .include "hydra.inc"            ; the system calls' names

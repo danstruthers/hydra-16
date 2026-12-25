@@ -1,0 +1,4 @@
+~metadata{
+  ~palette(accent: bright-magenta)
+  ~look(name: h1, like: h1, align: centre, rule: *)
+}

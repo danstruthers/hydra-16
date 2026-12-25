@@ -7,7 +7,7 @@
 
 ### The starting point
 
-HyBASIC can hold assembly language between `ASM` and `END ASM` (section 27.20). This program counts to ten
+HyBASIC can hold assembly language between `ASM` and `END ASM` (section 28.20). This program counts to ten
 thousand twice: once in HyBASIC, and once in machine code. Type it into `/sd/0/work/fast.bas`.
 
 <!-- listing samples/fast.bas -->
@@ -45,7 +45,7 @@ cd /ram
 
 ```session
 /ram> basic fast.bas
-HyBASIC counted to 10000 in 0.69 seconds
+HyBASIC counted to 10000 in 0.685 seconds
 Machine code counted to 10000 in 0.025 seconds
 ```
 
@@ -81,7 +81,7 @@ times faster one is than the other, not the seconds.
 |---|---|
 | ☐ | Count to 50,000 in both. Predict both times first |
 | ☐ | Pass the number to count to *into* the routine: `CALL ASM count, 0, LOW, HIGH` puts values in X and Y |
-| ☐ | Write a routine that prints a row of *X* stars (section 27.20 has one), and use it to draw a triangle |
+| ☐ | Write a routine that prints a row of *X* stars (section 28.20 has one), and use it to draw a triangle |
 | ☐ | Write a routine that adds up the numbers 1 to *X* in A, and check it against HyBASIC for X = 10 |
 | ☐ | Find the biggest X that routine gets right. What goes wrong after that, and which flag would tell you? |
 

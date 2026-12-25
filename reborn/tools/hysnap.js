@@ -25,7 +25,7 @@ const romfs = require('./romfs.js');
 
 const BANK = 0x4000, WINDOW = 0xA000, MAX_BANKS = 8;
 const HX = { TYPE: 5, FLAGS: 6, ABI: 7, LOAD: 8, LENGTH: 10, BANKS: 33, VERSION: 34, NAME: 36, SIZE: 48 };
-const HT_LIBRARY = 3, HF_INPLACE = 0x01, ABI_VERSION = 1;
+const HT_LIBRARY = 3, HF_INPLACE = 0x01;
 const INDEX = 48, DATA = 256, PAGE = 512, PK_SCONS = 3, PAGES = 16;
 const CYCLES = 400e6;                                         // (hylang's start with its library as text: ~10M)
 
@@ -96,6 +96,10 @@ function take({ modules, names, rc, hwtest, bios, files, labels, id }) {
   return { pstate, cells, blobs, cycles: m.cpu.cyc };
 }
 
+// The kernel's ABI version (../../base/spec/api.def's, as apigen.js gives it): the module's
+const abiVersion = () => JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'base', 'obj', 'gen', 'api.json'), 'utf8'))
+  .consts.find(c => c.name === 'ABI_VERSION').value;
+
 // The module's image from a snapshot
 function makeModule({ id, pstate, cells, blobs }) {
   const pad = b => Buffer.concat([b, Buffer.alloc(-b.length & 0xFF, 0xFF)]);
@@ -109,7 +113,7 @@ function makeModule({ id, pstate, cells, blobs }) {
   const head = Buffer.alloc(DATA, 0xFF);
   head.fill(0, 0, HX.SIZE);
   head.write('HYX2', 0, 'latin1');
-  head[4] = HX.SIZE; head[HX.TYPE] = HT_LIBRARY; head[HX.FLAGS] = HF_INPLACE; head[HX.ABI] = ABI_VERSION;
+  head[4] = HX.SIZE; head[HX.TYPE] = HT_LIBRARY; head[HX.FLAGS] = HF_INPLACE; head[HX.ABI] = abiVersion();
   head.writeUInt16LE(WINDOW, HX.LOAD);
   head.writeUInt16LE(1, HX.VERSION);
   head.write('hysnap', HX.NAME, 'latin1');

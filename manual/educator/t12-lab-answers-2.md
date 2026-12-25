@@ -114,8 +114,8 @@ free 14792 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1088
-free 7 KB of 783 KB
+partition at block 1312
+free 14 KB of 831 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -149,7 +149,7 @@ rc: /rom/test: read-only
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    783 KB      7 KB        ROM
+x     rom    831 KB      14 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -158,7 +158,7 @@ s     sram   511 KB      510 KB      SRAM
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14788 KB    HYDRA-16
-x     rom    783 KB      7 KB        ROM
+x     rom    831 KB      14 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -212,7 +212,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    783 KB      7 KB        ROM
+x     rom    831 KB      14 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -354,7 +354,7 @@ wired this way round because a VIA pin can take in much more current than it can
 
 ```session
 /> cat /proc/1/status
-forth call - 63 1
+forth call - 53 1
 /> cat /proc/1/fd
 /
 0 rw #c 367 #c/cons
@@ -421,12 +421,12 @@ Without a real Hydra, the task names:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 407 0
-forth wait - 63 1
-cons event - 58 12
-snd idle - 2 13
-kdev ready - 31 14
-storage idle - 203 15
+kernel ready - 403 0
+forth wait - 52 1
+cons event - 56 12
+snd idle - 4 13
+kdev ready - 35 14
+storage idle - 201 15
 rc call 1 19 1
 ```
 

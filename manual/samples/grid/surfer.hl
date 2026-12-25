@@ -1,0 +1,10 @@
+; surfer.hl - my own code, for textsurf and surf
+
+; Every page I open, in a list
+(on :surfer :open (fn {source what} {do
+  (append-file "/sram/grid/history" (snd what) "\n")
+  T}))
+
+; F2 goes to the club, from anywhere
+(on :surfer :key (fn {source key} {
+  if (eq key :f2) (do (surfer-go "/sram/club.idml") NIL) T}))

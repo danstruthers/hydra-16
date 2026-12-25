@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ****************************************************************************
-// docpdf.js - the book (docs/) as one PDF to print, docs/hydra-16.pdf: its front page and its nine chapters, in
+// docpdf.js - the book (docs/) as one PDF to print, docs/hydra-16.pdf: its front page and its ten chapters, in
 // order.  Their links are links within the book, or to the repository on GitHub for a file that isn't in it; a
 // drawing (![...](layout-main.svg)) is put in the page.  It makes an HTML page of them (with a Markdown converter of
 // its own: what the book uses, read GitHub's way) and has Edge or Chrome print it, headless, over the DevTools
@@ -41,6 +41,7 @@ const BOOK = [
   ['9. The programming guide', ['docs/09-programming/README.md', 'docs/09-programming/assembly.md',
     'docs/09-programming/c.md', 'docs/09-programming/servers.md', 'docs/09-programming/libraries.md',
     'docs/09-programming/your-own-os.md', 'docs/09-programming/calls-reference.md']],
+  ['10. The grid', ['docs/10-grid.md']],
 ];
 
 // ---------------------------------------------------------------------------------------------------------------

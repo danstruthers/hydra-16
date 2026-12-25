@@ -66,7 +66,7 @@ The answers are models. Any answer that shows the same understanding is right.
 | 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | For example, in HyBASIC: `N = 5`; `FOR I = 1 TO 10 : PRINT I : NEXT`; `IF N > 3 THEN PRINT "big"`. |
 | 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | Its numbers are 16-bit cells, which the processor adds directly; HyBASIC's can be any size, and are handled by a library. The cost: no big numbers or fractions without extra work. |
 
-## Set 5. Machine language (Chapters 26 to 29; Labs 24 to 26)
+## Set 5. Machine language (Chapters 27 to 30; Labs 24 to 26)
 
 | | Question | Answer |
 |---|---|---|

@@ -47,7 +47,9 @@ PIPE_N          = 8
 PIPE_SIZE       = 512
 MD_N            = 127                                       ; The module directory's entries, at most (MD_MAX)
 NS_N            = 32                                        ; /proc/N/ns: a namespace's entries shown, at most ...
-NSBUF_MAX       = 2048                                      ;   and its text's bytes
+NSBUF_MAX       = 2560                                      ;   and its text's bytes (whole pages): /proc/N/fd's too, a
+                                                            ;   directory and FD_MAX lines of a PATH_MAX name each
+.assert     <NSBUF_MAX = 0 .and NSBUF_MAX >= PATH_MAX + 1 + FD_MAX * (PATH_MAX + 21), error, "NSBUF_MAX: /proc/N/fd's text"
 E_FIDS          = 16                                        ; #e's fids ...
 EF_DIR          = 1                                         ;   each the directory ...
 EF_VAR          = 2                                         ;   or a variable (0: free)

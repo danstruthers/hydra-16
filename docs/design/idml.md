@@ -2,9 +2,9 @@
 
 *A specification* (December 2026), built in danlang's prototype of the grid: `lib/idml.dl`, `looks.dl`, `page.dl`,
 `layout.dl` and `ansi.dl`.  What's marked **new** came with the [looks](#3-looks), IDML's own way to say how a page is shown, and is in
-danlang's branch `feature/looks`, and so is a page [on a terminal](#5-on-a-terminal), which `textsurf` shows.  Not built:
-pictures, whose content alone is shown, and `surf`, for a graphical screen.  The two programs have
-[a plan of their own](plans/GRID.md).
+danlang's branch `feature/looks`, and so is a page [on a terminal](#5-on-a-terminal), which `textsurf` shows, and one on a graphical
+screen with its pictures, which `surf` shows.  Both programs are on the Hydra too: [the grid](../10-grid.md) is how to use them, and
+[GRID.md](plans/GRID.md) how they were built, and what the Hydra's leave out.
 
 IDML is text with elements in it.  A plain text file is a document already, and everything else is one form:
 `~name(attribute: value){content}`.
@@ -108,7 +108,7 @@ a control character of a document's to a terminal.
 | `span` | Text with a name for the page's code: `~span(id: total){0}` |
 | `br` | **New**: a new line |
 | `link` | `surf`: where it goes |
-| `img` | `surf`: a picture.  Its content is what to show without it |
+| `img` | `surf`: a picture, a BMX file (the Commander X16's: 1, 2, 4 or 8 bits a pixel, not compressed).  Its content is what to show without it |
 | `input` | `type`: `text` (if it isn't given), `check`, `button` or `hidden`; `name`; `value`.  Its content is its label.  A button with `action: submit` sends its form |
 
 `input` is a block where it's in a form or a document on its own, and inline in a paragraph.
@@ -432,7 +432,5 @@ on where an element is; and a look for one element.
 
 **Open:**
 
-* **Pictures.**  Which formats an `img` may be.  The Vera X's bitmaps suggest 1, 2 and 8 bits a pixel with a palette of
-  their own; a terminal shows the content.
 * **Table cells over several columns.**  Nothing so far.
 * **A document's language and direction.**  `~idml(lang: en)` is read, and nothing's done with it.

@@ -427,6 +427,15 @@ main:
             CTL         "text off"
             CTL         "bitmap 320 3"
             EXPECT_ERR  E_INVAL, "bitmap 320 3: E_INVAL"
+            CTL         "bitmap 320 4 16"
+            EXPECT_ERR  E_INVAL, "bitmap 320 4 16: E_INVAL (a palette offset's 0-15)"
+            CTL         "bitmap 320 4 9"
+            EXPECT_OK   "bitmap 320 4 9"
+            lda         VERA_L0_HSCROLL_H
+            EXPECT_A    9, "layer 0's palette offset"
+            AT          ctl, 0, 255
+            SAME        s_state4
+            EXPECT_A    0, "ctl: bitmap 320 4 9"
             CTL         "bitmap off"
             EXPECT_OK   "bitmap off"
             lda         VERA_DC_VIDEO
@@ -632,6 +641,7 @@ s_c:        .byte       "c", 0, 0
 s_state0:   .byte       "vera 47.0.2", LF, "mode 80x60", LF, "cursor blink", LF, "border 0", LF, "bitmap off", LF, "text on", LF, "output vga", LF, "claimed", LF, 0
 s_state1:   .byte       "vera 47.0.2", LF, "mode 80x30", LF, "cursor blink", LF, "border 0", LF, "bitmap off", LF, "text on", LF, "output vga", LF, "claimed", LF, 0
 s_state2:   .byte       "vera 47.0.2", LF, "mode 40x30", LF, "cursor off", LF, "border 6", LF, "bitmap 320 8", LF, "text on", LF, "output vga", LF, "claimed", LF, 0
+s_state4:   .byte       "vera 47.0.2", LF, "mode 40x30", LF, "cursor off", LF, "border 6", LF, "bitmap 320 4 9", LF, "text off", LF, "output vga", LF, "claimed", LF, 0
 s_state3:   .byte       "vera 47.0.2", LF, "mode 80x60", LF, "cursor blink", LF, "border 0", LF, "bitmap off", LF, "text on", LF, "output vga", LF, "claimed 1", LF, 0
 s_hello:    .byte       "hello ", 0
 s_world:    .byte       "world", 0

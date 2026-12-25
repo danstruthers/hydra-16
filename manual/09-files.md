@@ -103,7 +103,7 @@ isn't round!) Each one is part of the tree:
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    783 KB      7 KB        ROM
+x     rom    831 KB      14 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -192,6 +192,8 @@ hylang/
 namespace
 profile
 shell
+surf/
+textsurf/
 windows
 % exit
 /> ls /mnt
@@ -320,6 +322,7 @@ bind -c '#fr/1/lib' /lib
 bind -a '#fs/lib' /lib
 bind -a '#fx/lib' /lib
 bind '#P' /pc
+mount '#P' /grid grid
 ```
 
 It looks a little different from the namespace file: `ns` shows each part of the tree by its device's own name,
@@ -367,8 +370,8 @@ The Hydra could then change any file on your PC, so add `--read-only` unless you
 A PC's names can be much longer than the Hydra's, which have 31 letters at most. The PC tool gives each longer
 name a short one of its own: its start, a `~`, six hex digits, and its ending, such as
 `regid.2024-04.co~7B25B7.swidtag`. The short name always stands for the same file, so you can use it with `cat`,
-`cp`, `mv` or `rm` like any other. But a whole path can be at most 63 letters long, so folders deep inside the PC
-are out of reach: copy what you need to a shorter folder on the PC.
+`cp`, `mv` or `rm` like any other. But a whole path can be at most 127 letters long, so folders very deep inside
+the PC are out of reach: copy what you need to a shorter folder on the PC.
 
 The PC tool can be given an SD card's image file in place of a folder (section 5.2). Then `/pc` is the card in the
 image, and everything works the same way, except that a directory's files are listed in the card's own order, as

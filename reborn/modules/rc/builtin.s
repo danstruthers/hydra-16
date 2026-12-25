@@ -26,8 +26,8 @@ bw:         .res        2                                   ; A word of the argu
 bi:         .res        1                                   ; The built-in found
 bfl:        .res        1                                   ; bind's and mount's flags
 bq:         .res        1                                   ; <> 0: put_word's word quoted
-bbuf:       .res        PATH_MAX + 1                        ; A word, zero-terminated
-bbuf2:      .res        PATH_MAX + 1
+bbuf:       .res        PATH_MAX + 2                        ; A word, zero-terminated
+bbuf2:      .res        PATH_MAX + 2
 rc_speed:   .res        1                                   ; rc's own speed (as an abort puts it back)
 
 .code
@@ -557,7 +557,7 @@ find_path:
             lda         (bw),Y
             sta         pathbuf_b,X
             inx
-            cpx         #PATH_MAX
+            cpx         #PATH_MAX + 1
             bcs         @next
             iny
             tya
@@ -776,8 +776,8 @@ next_word:
             stx         bw + 1
             rts
 
-; Word bw into bbuf (or bbuf2: word_c2), zero-terminated (PATH_MAX at most), and r0 (word_c2: r1) the buffer, for
-; the call it's a name of (the other register kept)
+; Word bw into bbuf (or bbuf2: word_c2), zero-terminated, and r0 (word_c2: r1) the buffer, for the call it's a
+; name of (the other register kept).  PATH_MAX + 1 at most: too long a name's refused, not cut
 word_c:
             LDR         p0, bbuf
             ldx         #0
@@ -792,9 +792,9 @@ wc:
             lda         p0 + 1
             sta         r0 + 1,X
             lda         (bw)
-            cmp         #PATH_MAX + 1
+            cmp         #PATH_MAX + 2
             bcc         :+
-            lda         #PATH_MAX
+            lda         #PATH_MAX + 1
 :
             tax
             tay

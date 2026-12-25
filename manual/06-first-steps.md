@@ -204,7 +204,7 @@ and it's waiting for *its* kind of line:
 | `>` | HyBASIC (Chapter 23) | Type `SYSTEM` |
 | `hylang>` | hylang (Chapter 21) | Type `exit` or `(exit)` |
 | `*` | `ed`, the line editor (Chapter 11) | Type `q` |
-| `db>` | `db`, the debugger (Chapter 29) | Type `q` |
+| `db>` | `db`, the debugger (Chapter 30) | Type `q` |
 
 And three programs take over the whole screen: `edit` (leave it with <kbd>CTRL</kbd>-<kbd>X</kbd>), `more` (leave
 it with <kbd>Q</kbd> and <kbd>RETURN</kbd>) and `top` (stop it with <kbd>CTRL</kbd>-<kbd>C</kbd>).
@@ -397,7 +397,7 @@ Here are the samples that are fun to watch. <kbd>CTRL</kbd>-<kbd>C</kbd> stops a
 | `c/sketch` | A drawing program for the Vera X's mouse (it needs the Vera X's keyboard and mouse) |
 
 The first four were written in assembly language, and their sources are there to read, in `/sd/0/sample/as` (Chapter
-27). The others were written in C, on a PC. The ones with four or five programs at once show off what the Hydra is
+28). The others were written in C, on a PC. The ones with four or five programs at once show off what the Hydra is
 named for: **multitasking** (Chapter 7).
 
 And there's music. `play` plays a song file (in the emulator, press the **Sound** button first):

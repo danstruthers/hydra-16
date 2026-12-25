@@ -34,7 +34,7 @@ prog_rc:
 prog_args:
             jsr         arg_line
             LDR         w2, pathbuf + 5                     ; Its name (room for /bin/ before it)
-            LDR         p2, pathbuf + PATH_SIZE - 1
+            LDR         p2, pathbuf + 5 + PATH_SIZE - 1
             jsr         next_arg
             bcc         :+
             lda         #<-16

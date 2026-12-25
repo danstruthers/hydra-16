@@ -133,7 +133,7 @@ The samples are on HydraOS's card: `/sd/0/sample/hi Ann Bob`, `echo hi | /sd/0/s
 | `$22-$7F` | **Its own zero page** (`.zeropage`): no call touches it |
 | `$80-$FF` | The system's (one byte is the program's: `TASK_EVENT`, a server's event count) |
 | `$0100-$01FF` | Its stack |
-| `$0200-$03FF` | The system's: its fds, name, arguments (`TASK_ARGS`, `$0350`), current directory ... |
+| `$0200-$03FF` | The system's: its fds, name, arguments (`TASK_ARGS`, `$0350`) ... |
 | `$0800-` | **Its program**: its header, code, data, then BSS; then its break |
 | `-$7FFF` | Pages given out from the top down (`PAGES_ALLOC`) |
 | `$8000-$9FFF` | The RAM bank `$00` selects: one of its own, or a shared one |

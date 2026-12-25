@@ -2817,7 +2817,7 @@ code bank, the token's address holds only the call that leads there.
 
 #### See also
 
-`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 28.
+`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 29.
 
 #### Example
 
@@ -2871,8 +2871,8 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 /> char x disk-ctl type
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1088
-free 7 KB of 783 KB
+partition at block 1312
+free 14 KB of 831 KB
 /> cards .
 1
 ```
@@ -3039,8 +3039,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 /> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 /> msg 9 dump
-3A88: 48 79 64 72 61 00 01 FF  Hydra...
-3A90: 10                       .
+3B91: 48 79 64 72 61 00 01 FF  Hydra...
+3B99: 10                       .
 ```
 
 ## ?dup
@@ -8197,7 +8197,7 @@ keep clear of it. (The system's calls are easier to make with the `sys-` words.)
 
 #### See also
 
-`sys-`, `c,`, `disasm`; Chapter 26.
+`sys-`, `c,`, `disasm`; Chapter 27.
 
 #### Example
 
@@ -9245,7 +9245,8 @@ strings are an address and a length. These two convert between them.
 
 `>z` copies a string, puts a zero after it, and leaves the copy's address, ready for a `sys-` word. The copy
 is in one of two buffers, used in turn, so two names can be held at once, for a call that takes two; a
-third `>z` overwrites the first. A string can be 127 characters at most.
+third `>z` overwrites the first. A string can be 128 characters at most: one more than the longest name, so that
+too long a name is refused, not cut short.
 
 `zcount` goes the other way: given the address of a zero-terminated string, it leaves that address and the
 number of characters before the zero.

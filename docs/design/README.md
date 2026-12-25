@@ -52,7 +52,7 @@ chapters.
 * [FREEZE.md](plans/FREEZE.md): `freeze` and `thaw` in hylang: data, functions and the rest of a stopped run as
   text, and back.
 * [GRID.md](plans/GRID.md): the grid's browsers for the Hydra and the PC, `textsurf` (a terminal) and `surf` (the Vera X's
-  graphics): their libraries, keys and events, in nine steps; the first two are built, in danlang on the PC.
+  graphics): their libraries, keys and events, in nine steps, all built.
 * [DISKS.md](plans/DISKS.md): RAM and ROM disks as HydraFS volumes, with program caches.
 * [TASKS.md](plans/TASKS.md): fewer standing tasks: init becomes the shell, the kernel starts init for each window,
   a driver's own work between its calls (`SRV_NAP`), and GPIO, I2C and the input controller in `kdev`.

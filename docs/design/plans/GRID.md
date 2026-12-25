@@ -196,7 +196,7 @@ Each with its tests first, seen to fail.  danlang's are in its own repository.
 | 6 | hylang's task for pages' code and `surfer.hl`, and the messages (after EVENTS.md's 6 and 7) | The demo site's clock and notes; a page that never ends, stopped, with the keys working all the while |
 | 7 | The Hydra: `surf` | The screen as the emulator has it: text, a picture, the mouse on a link |
 | 8 | The PC: the window library, then `surf` | The same pages, drawn to a picture and compared |
-| 9 | The books | |
+| 9 | The books | Every example run again in the emulator |
 
 **Step 1 as built**: `looks.dl`, `layout.dl` and the events in `page.dl`, with 211 checks of their own.  On the PC a page of
 2K is read in 0.05 s and laid out in 0.05, and one of 19K in 0.2 and 0.3: in proportion to its length.  Two things changed for
@@ -341,8 +341,8 @@ bigger, but not the other way round.
   or answer in 30, hangs up, or doesn't speak 9P2000; else the host's own, as the nearest of the Hydra's.
 * A connection is kept for a minute after its last file, and a file is read ahead 8K at a time, so the Hydra's reads of 128
   bytes don't each cross the network.
-* **A path is 63 characters at most**, `/grid/` and the host with it, as everywhere on the Hydra.  A longer SURF can't be opened
-  yet; `textsurf` must say so.  Names over 31 characters are listed by short names that open them, as `/pc`'s are.
+* **A path is 127 characters at most** (63 before December 2026), `/grid/` and the host with it, as everywhere on the Hydra.
+  Names over 31 characters are listed by short names that open them, as `/pc`'s are.
 * **What a page can reach**: any host and port this PC can, itself among them, but only as a 9P client, and only when a program
   on the Hydra opens it.
 * An old PC tool doesn't know the spec, and shows `/pc`'s folder at `/grid` too.
@@ -352,7 +352,7 @@ bigger, but not the other way round.
 * Found on the way: **rc took a redirection's file refused with `not allowed` for one opened**, and lost its own output after.
   Fixed (`modules/rc/exec.s`).
 
-**Step 5 as built** (`textsurf`): `/rom/bin/textsurf`, 12.5K of assembler (`programs/textsurf`), with its keys' page
+**Step 5 as built** (`textsurf`): `/rom/bin/textsurf`, 12.5K of assembler (then `programs/textsurf`), with its keys' page
 (`/rom/lib/textsurf/help.idml`).
 
 ```
@@ -377,8 +377,8 @@ bigger, but not the other way round.
 * **A page isn't kept once it's left**, which danlang's is.  So `b` fetches it again, and what was typed in it is gone.  A form's
   answer can't be fetched again without sending the form again: `b` goes from it to the form's page, and never back to it.
 * **Ctrl-C** ends a wait for a page; otherwise, the program.  danlang's Esc does the first.
-* **A SURF whose file's name here would be over 63 characters is said to be too long.**  So would be many real ones: the
-  first thing to mend if the grid is used from the Hydra in earnest.
+* **A SURF is 117 characters at most**, `grid!` and all: 112 of host and path; a longer one is said to be too long.  (Its
+  file's name here is a character longer, well within a path's 127.  Before December 2026 a path had 63, and a SURF 62.)
 * **The library has four more things**, for this: the title, a form and its inputs one by one, and what's typed in an input
   asked of the program as it's laid out (`IDML_VALUES`), as visited links are.
 * A page's `~code` came with step 6, below.
@@ -388,7 +388,7 @@ bigger, but not the other way round.
 * Found on the way: **`ATTR` gave nothing of a hidden input with a name**.  Its record had no element.  Fixed (`idml/layout.inc`).
 
 **Step 6 as built** (pages' code, and `surfer.hl`): `/rom/lib/hylang/page.hl`, 400 lines of hylang over `events` and closed
-scopes, and textsurf's side of it, `programs/textsurf/code.inc`.
+scopes, and textsurf's side of it, `surfer/code.inc` since step 7.
 
 * **One task of hylang's**, started for the first page with `~code`, or at once if there's a `/sram/grid/surfer.hl`, and kept from
   page to page.  A page is shown first and its code run after, so it can be read meanwhile.  With neither, hylang isn't started.
@@ -431,7 +431,7 @@ What a page or `surfer.hl` hasn't got yet:
 Two more things of `surfer.hl`'s own: `(surfer-say text)`, in the bottom row, and `(surfer-go surf)`.
 
 Tests `idmlsave`, `textsurf-code` (its commands as lines), `textsurf-live` (keys beside a clock, and beside code that never ends) and
-`textsurf-surfer`.  Not yet on a board.  textsurf has 114 bytes of its RAM left: what `surf` shares with it goes in a library.
+`textsurf-surfer`.  Not yet on a board.  textsurf has 59 bytes of its RAM left (114 before paths of 127 characters): what `surf` shares with it goes in a library.
 
 Found on the way:
 
@@ -439,12 +439,90 @@ Found on the way:
   written to one.  Since step 5.  A host's name can't begin with a dot now.
 * **A Ctrl-C just before a fetch was forgotten**, also since step 5.
 
+**Step 7 as built** (`surf`): both programs are now modules in the paged ROM, two banks each, from one set of sources, `reborn/surfer`
+(`modules/textsurf`, `modules/surf`).  What only `surf` has is in `vera.inc` (the screen, the mouse) and `pic.inc` (pictures).
+
+* **`surf [SURF]`** wants the Vera X's screen.  Without it, it says so and its status is 1.  It has no script mode.  `m` goes between
+  80x60 and 40x30, and is a `:resize`.  The mode, bitmap, palette, text and pointer are put back by `q`, Ctrl-C and a hangup.
+* **The mouse**: the left button on a link, a button, a tick or an input; the wheel, three rows.  `:over` and `:out` are of the innermost
+  element with an id.  `surfer.hl`'s `:mouse` may take a press or a turn of the wheel for itself.
+* **Edges are drawn as lines**, with characters; a `double` is one bright line.  Headings aren't bigger.
+* **Pictures are BMX files**, the Commander X16's: a 32-byte header, up to 256 colours, and the rows.  `sim/tools/png2bmx.js` makes one of
+  a PNG.  The format is as Prog8's library has it; the X16 forum's own description couldn't be fetched to compare.  Compressed ones
+  aren't shown.
+* **In 80 columns** a page's pictures are of 1 or 2 bits a pixel, and share black and three more colours.  **In 40**, up to 8 bits, with 240
+  colours for all of them, and the nearest once those are used.  The text's 16 are never changed.
+* **The page is shown first.**  Then every picture's header is read, the page laid out again once, and the pixels come one picture
+  after another, with the keys working.  Ctrl-C stops them.
+* **One that can't be on the page** (its size, its depth) shows its content, and chosen, it's shown alone until a key.  So is one on another
+  host, which isn't asked for until then.
+* **A file isn't trusted**: its header and its real length are looked at before a pixel is read, and `:failed` has why.
+* **The bitmap can't be scrolled** by the VERA, so what's shown of a picture is drawn again when the page moves.
+* `/dev/vid/ctl`'s `bitmap` takes a palette offset after the bits.
+
+| Measured, in the emulator (pictures at 115,200 baud) | 1.8D | 2.0A |
+| :-- | --: | --: |
+| A page shown | 2.1 s | 1.0 s |
+| A link to the next | 1.5 s | 0.8 s |
+| A page down | 0.6 s | 0.5 s |
+| A page with two small pictures, to the last | 4.0 s | 2.0 s |
+| ... with one of 320x240 in 256 colours | 32 s | 16 s |
+| (`cat` of that file alone) | 26 s | 14 s |
+| A row's scroll, with the two small ones | 0.4 s | 0.2 s |
+| ... with the big one | 2.5 s | 1.2 s |
+| A page's code answering, from the command | 30 s | 15 s |
+
+What it doesn't do:
+
+* A page may have 32 pictures, in 64 places, and only its first 255 things can be clicked.
+* Pictures are shown only when its window has the whole screen; another window brought up over it has them behind it.
+* After `b`, the wrong thing may be chosen if a picture before it failed or was too big.
+* A task killed leaves the screen as it was.
+* Both programs take the first four `~looks` of a page; [IDML](../idml.md) allows it eight.
+* On a 1.8D, a `~code` of some 34 `(on ...)` lines is past its 10 seconds, and stopped.
+
+`surf`'s first bank is nearly full: the next thing for it goes in the second, or a third.
+
+Tests `surf`, `surf-code`, `surf-none`, `surf-tile`, `surf-pic`, `surf-pic-bad`, `surf-pic-more`, `surf-pic-stop`, `png2bmx` and
+`textsurf-looks`.  Not yet on a board.
+
+Found on the way:
+
+* **A page's looks were fetched from any host**, which so learnt who read the page.  Since step 5, in both programs; danlang's was
+  right.  Only the page's own host is asked now.
+* **A page without code waited** a tenth of a second for each thing there was to do, which made pictures eight times slower.
+
+**Step 8 as built** (the PC's `surf`): in danlang, `grid/surf.dl` runs `lib/surf.dl`, which shares `textsurf.dl`'s keys, forms and history.
+
+* **danlang can draw and open windows**, for any program: surfaces of pixels, pictures (BMX, and PNG), and windows.  `lib/video.dl` has
+  `video.hl`'s words for them.  The letters are the Hydra's.
+* **Windows are SDL 3's**, by the package `ppy.SDL3-CS`.  It's loaded when a program opens a window, so danlang starts as fast as before
+  (164 ms, and 163 without).  It's behind a small interface, with a second kind that has no window, for tests.
+* **The window's work is on the process's first thread**, as a Mac needs, and danlang's program on another.
+* **Pictures may be of any size** and are made smaller to fit.  32 a page.  One on another host is asked for only when chosen, and then
+  shown in its place, not alone as on the Hydra.
+* **The letters are drawn larger** by a whole number on a screen with small pixels, and `m` doubles them.
+
+danlang's 1,549 checks, the grid's 1,598 and 421 programs' output pass.  Tried in a real window on Windows, but its keyboard and mouse only
+with SDL's driver for tests; Linux and macOS not at all.  Windows may stop the program while its window is moved.
+
+**Step 9 as built** (the books): the manual has a Chapter 26, The Grid, and what was 26 to 29 is 27 to 30; the Technical Reference has a
+Chapter 6, IDML; and [docs/10-grid.md](../../10-grid.md) is the documents'.
+
+* **Their examples are run again in the emulator**, as the others are: `capture.js --grid` gives it a `/grid` with one host, whose files are
+  in `manual/samples/grid/host`, and `check.js` has a kind of block for what `textsurf` prints, `session-shown`.
+* **Writing them found two faults**, repaired with a test, `textsurf-first`: on a page with a link, printed first, the code's first use
+  of an element was lost; and `set-look` took away a look's other properties.
+* **What the Hydra's programs leave out of [IDML](../idml.md)**: `:return` never comes, for a page gone back to is begun again;
+  `surf`'s `double` edge is one bright line; no heading's letters are bigger; a page may have 4 `~looks`.
+* Nothing of the grid has been tried on a real board yet.
+
 ---
 
 ### **To decide**
 
-1. **Pictures' format** (IDML's open question): needed by step 7, and by nothing before it.
+1. **Pictures' format**: decided, the Commander X16's BMX (24 December 2026; step 7).
 2. **`/grid` or another name**, and whether it's there from boot, as `/pc` is.  Built as proposed: `/grid`, from boot.
 3. **Where the visited links and the reader's own looks are kept.**  Proposed: `/sram/grid`, with `looks.idml` an ordinary
    document of `look`s and `palette`s.
-4. **What the PC's window library is built on.**  It's danlang's first part that isn't the same on every system.
+4. **What the PC's window library is built on**: decided, SDL 3 (24 December 2026; step 8).

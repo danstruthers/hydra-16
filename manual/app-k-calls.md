@@ -2,7 +2,7 @@
 
 A **system call** asks HydraOS to do something for a program. This appendix lists all of them, group by group.
 
-**From assembly language** (section 27.13), a call is a `jsr` to its address. Its inputs go in A, X, Y and the call
+**From assembly language** (section 28.13), a call is a `jsr` to its address. Its inputs go in A, X, Y and the call
 registers r0 to r15; its answers come back in the same places, a 16-bit one in A (its low byte) and X (its high
 byte). C = 0 means it worked; C = 1 means it failed, with the error code (Appendix G) in A. A call may change A, X,
 Y, r0 to r15 and the flags, but never the program's zero page, $22 to $7F. `hydra.inc` (in `/lib/as`) names every
@@ -23,7 +23,7 @@ in small letters, with `-` for `_`:
 
 ## K.1 The system
 
-**`SYSINFO`** ($F800). What the Hydra has: the version of the system calls, the RAM modules, and the free tasks. *Out:* A = the ABI version (1); X = how many RAM modules are installed; r0 = the free tasks (bit = task).
+**`SYSINFO`** ($F800). What the Hydra has: the version of the system calls, the RAM modules, and the free tasks. *Out:* A = the ABI version (ABI_VERSION); X = how many RAM modules are installed; r0 = the free tasks (bit = task).
 
 **`ERRSTR`** ($F803). An error code's message, as text (Appendix G). *In:* A = an error code; r0 = a buffer (32 bytes). *Out:* the error's text in the buffer, zero-terminated ("error $xx" for an unknown code).
 
@@ -60,7 +60,7 @@ in small letters, with `-` for `_`:
 
 **`TASKINFO`** ($F84E). What the kernel knows about a task: its state, parent, time used, name (as `ps` shows). *In:* A = a task (0-15); r0 = a buffer (TI_SIZE bytes). *Out:* the buffer: TI_STATE, TI_FLAGS, TI_PARENT, TI_CPU (3 bytes: ticks), TI_BANK, TI_TYPE, TI_NAME (16). *Errors:* E_SRCH.
 
-**`NOTIFY`** ($F851). Set this task's note handler (section 27.16), or take it away. *In:* r0 = the note handler, or 0 for none. *(Not in the languages.)*
+**`NOTIFY`** ($F851). Set this task's note handler (section 28.16), or take it away. *In:* r0 = the note handler, or 0 for none. *(Not in the languages.)*
 
 **`NOTE`** ($F854). Send a note to a task, or to a note group. *In:* A = a task, or NOTE_GROUP | a note group; X = the note (1-31: NOTE_*). *Errors:* E_INVAL, E_SRCH, E_PERM.
 
