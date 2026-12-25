@@ -56,7 +56,9 @@ main:
             sta         banks
             jsr         idml_open
             bcc         :+
+            pha
             LDR         r0, tl_name
+            pla
             jsr         tl_err
             jmp         tl_end
 :
@@ -136,7 +138,9 @@ main:
 @wrong:
             cmp         #E_INVAL
             beq         :+
+            pha
             LDR         r0, path
+            pla
             jsr         tl_err
             bra         @next
 :
@@ -255,7 +259,9 @@ saves:
 @end:
             jmp         tl_end
 @bad:
+            pha
             LDR         r0, tl_name
+            pla
             jsr         tl_err
             jmp         tl_end
 @save:
@@ -823,7 +829,9 @@ forms:
             jsr         tl_nl
             bra         @next
 @bad:
+            pha
             LDR         r0, tl_name
+            pla
             jsr         tl_err
 @end:
             jmp         tl_end
@@ -911,7 +919,9 @@ timed:
 :
             IDMLCALL    IDML_READ
             bcc         :+
+            pha
             LDR         r0, tl_name
+            pla
             jsr         tl_err
             jmp         tl_end
 :

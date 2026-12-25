@@ -91,7 +91,9 @@ main:
 @wrong:
             cmp         #E_INVAL
             beq         :+
+            pha
             LDR         r0, path
+            pla
             jsr         tl_err
             bra         @next
 :

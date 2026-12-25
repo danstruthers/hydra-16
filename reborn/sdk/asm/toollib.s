@@ -613,7 +613,9 @@ tl_walk:
             jsr         tl_readdir
             bcc         :+
 @cant:
+            pha
             MOVR        r0, tl_pp
+            pla
             jmp         tl_err
 
 :

@@ -77,7 +77,9 @@ main:
             bne         :+
             lda         #E_IO
 @wctl:
+            pha
             LDR         r0, s_wctl
+            pla
             jsr         tl_err
             jmp         tl_end
 :
@@ -148,7 +150,9 @@ main:
             lda         #O_RDWR
             jsr         OPEN
             bcc         :+
+            pha
             LDR         r0, name
+            pla
             jsr         tl_err
             jmp         tl_end
 :
