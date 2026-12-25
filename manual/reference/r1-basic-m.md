@@ -405,11 +405,11 @@ the program, with its message, as if there had been no handler.
 
 #### Notes
 
-<kbd>CTRL</kbd>-<kbd>C</kbd> is not an error, and no handler sees it.
+<kbd>CTRL</kbd>-<kbd>C</kbd> is not an error, and no error handler sees it. `ON NOTE(1)` does (the next entry).
 
 #### See also
 
-`RESUME`, `ERR`, `ERROR`, `GOTO`, `GOSUB`, `SELECT`.
+`ON TIMER`, `RESUME`, `ERR`, `ERROR`, `GOTO`, `GOSUB`, `SELECT`.
 
 #### Example
 
@@ -428,6 +428,126 @@ after the error
 handler: 53  30
 line 40
 line 40: illegal function call
+```
+
+## ON TIMER, ON KEY, ON INPUT, ON NOTE, ON SIGNAL
+
+Statements: name the subroutine that is called each time an event comes.
+
+#### Syntax
+
+```text
+ON TIMER(seconds) GOSUB line
+ON KEY(n) GOSUB line
+ON INPUT(#f) GOSUB line
+ON NOTE(n) GOSUB line
+ON SIGNAL(name$) GOSUB line
+ON event GOSUB 0
+TIMER { ON | OFF | STOP }
+KEY(n) { ON | OFF | STOP }
+INPUT(#f) { ON | OFF | STOP }
+NOTE(n) { ON | OFF | STOP }
+SIGNAL(name$) { ON | OFF | STOP }
+```
+
+#### Arguments
+
+*seconds*
+: A numeric expression, 0.005 or more: the time from one event to the next, to the nearest tick (1/200 of a second).
+
+*n*
+: For `KEY`, the key: 1 to 10 are <kbd>F1</kbd> to <kbd>F10</kbd>, 30 and 31 <kbd>F11</kbd> and <kbd>F12</kbd>, 11 the up
+  arrow, 12 left, 13 right and 14 down. For `NOTE`, the note: 1 is <kbd>CTRL</kbd>-<kbd>C</kbd>, 3 a hangup, 4 an alarm, and 16
+  to 31 are for programs' own use.
+
+*f*
+: The number of a file that is open for `INPUT` or `BINARY`.
+
+*name$*
+: A string expression: the name that `SIGNAL` gives. Capitals and small letters differ.
+
+*line*
+: A line number or a label of the main program. 0 takes the handler away.
+
+#### Description
+
+`ON event GOSUB line` makes the subroutine at *line* the event's **handler**, but doesn't yet look for the event (except for a
+signal, which is looked for at once). `ON`, after the event's name, starts looking for it. `OFF` stops looking: what happens then
+is lost. `STOP` puts it off: what happens is remembered, and the handler is called at the next `ON`, once for each key, note or
+signal, but only once for the timer, however many times it came round.
+
+| Event | Comes |
+|---|---|
+| `TIMER` | Every *seconds*, counted from `TIMER ON`. There is one timer |
+| `KEY(n)` | When the key is pressed. `INKEY$`, `INPUT$` and `SLEEP` don't see it then |
+| `INPUT(#f)` | While the file has something to read, and at its end. The handler must read some of it, or it is called again at once; at the end (`EOF`) it should close the file, or turn the event `OFF` |
+| `NOTE(n)` | When the task is sent the note |
+| `SIGNAL(name$)` | At the program's own `SIGNAL` statement |
+
+A handler is called as if by a `GOSUB` between two statements, when the program is running and one of these is true: it's waiting
+in `SLEEP`; it has just jumped (the next turn of a loop, a `GOTO`, a `GOSUB`, a call of a `SUB` or `FUNCTION`, or its end); or it
+has just done a `SIGNAL` or an `ON`. `INPUT` isn't interrupted. The handler ends with `RETURN`, which goes back to where the
+program was, or with `RETURN line`.
+
+Only one handler runs at a time. What happens meanwhile waits for its `RETURN`. Events also wait while an `ON ERROR` handler runs,
+and in the middle of a `PRINT #` or a `PRINT USING`. When several are waiting, signals are handled first, in order, and then the
+others in turn.
+
+A handler sees the main program's variables, even when it has interrupted a `SUB`.
+
+A program that has nothing to do but wait does it with `SLEEP`, in a loop that asks whether it's over straight before the `SLEEP`:
+`DO UNTIL DONE : SLEEP : LOOP`. `SLEEP`'s entry says why.
+
+#### Errors
+
+| `ERR` | Message | Cause |
+|---|---|---|
+| 5 | `illegal function call` | *seconds* is less than 0.005, or very large; there is no such key; *n* isn't one of the notes above |
+| 7 | `out of memory` | More than 24 events are asked for |
+| 8 | `label not defined` | *line* isn't in the program |
+| 13 | `type mismatch` | *name$* is a number, or another argument a string |
+| 52 | `bad file number` | `INPUT(#f) ON`, and file *f* isn't open |
+
+#### Notes
+
+Once a program looks for `NOTE(1)`, <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't stop it. A second one, before the first has been handled, does.
+
+A file on the console, `/dev/cons`, has something to read when a whole line has been typed. While its `INPUT` event is on, a key
+doesn't end a `SLEEP`, and `KEY` and `INKEY$` should be left alone.
+
+The handlers are forgotten when the program ends. `KEY`, `NOTE` and `SIGNAL` aren't reserved words: a variable can have their names.
+
+While any event is on, each jump costs about 150 cycles more.
+
+#### See also
+
+`SIGNAL`, `EVENT$`, `SLEEP`, `RETURN`, `ON`; section 24.9.
+
+#### Example
+
+```session
+> 10 ON TIMER(1) GOSUB 100
+> 20 TIMER ON : TIMER STOP
+> 30 SLEEP 3.5 : PRINT "stopped:"; N
+> 40 TIMER ON : PRINT "on again:"; N
+> 50 END
+> 100 N = N + 1 : RETURN
+> RUN
+stopped: 0
+on again: 1
+> NEW
+> 10 OPEN "/ram/a.txt" FOR OUTPUT AS #1 : PRINT #1, "one" : PRINT #1, "two" : CLOSE
+> 20 OPEN "/ram/a.txt" FOR INPUT AS #1
+> 30 ON INPUT(#1) GOSUB 100 : INPUT(#1) ON
+> 40 DO UNTIL DONE : SLEEP : LOOP
+> 50 PRINT "after the loop" : END
+> 100 IF EOF(1) THEN CLOSE #1 : DONE = -1 : PRINT "the end" : RETURN
+> 110 LINE INPUT #1, A$ : PRINT "read "; A$ : RETURN
+> RUN
+read one
+read two
+the end
+after the loop
 ```
 
 ## OPEN

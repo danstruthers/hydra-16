@@ -14,3 +14,4 @@ a project isn't done until someone else has seen it run.
 * Project 6. A Traffic Light
 * Project 7. Faster, with Machine Code
 * Project 8. A Game: Catch the Stars
+* Project 9. A Game for Two: Who's Quickest?

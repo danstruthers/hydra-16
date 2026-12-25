@@ -58,6 +58,15 @@ create row 10 , 20 , 30 ,             \ row 1 cells + @  is 20
 `?do` for a loop that might go round no times; `leave` to leave one early; `exit` to leave a word; `recurse` for a
 word to call itself.
 
+### Waiting for several things at once (section 20.10)
+
+```text
+lib events
+: tick ( -- ) ." tick " ;              ' tick 1000 every drop    \ every second
+: typed ( source key -- ) nip emit ;   ' typed keys ev-press on-event
+run-events                  \ until a word says stop-events.  Once, not every second: after
+```
+
 ### Files, libraries, and looking around
 
 | Word | What it does |

@@ -50,7 +50,7 @@ For mapping to a curriculum, here's what the Hydra covers under the headings mos
 |---|---|---|
 | **Computing systems** (hardware, and how hardware and software work together) | Its strongest suit: every component named and handled; memory, the bus, the processor; drivers; fault finding | Chapters 1, 3 to 7, 12 to 17, 27 |
 | **Data and its representation** | Binary and hex; character codes; exact and inexact numbers; files as bytes | Sections 1.6, 27.2; Chapter 18; Appendix E; Lab 9's hex dump |
-| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, decomposition, testing and debugging, in three contrasting languages and in machine code | Chapters 19 to 30 |
+| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, events, decomposition, testing and debugging, in three contrasting languages and in machine code | Chapters 19 to 30 |
 | **Operating systems** (often missing below university) | Tasks and scheduling; memory protection; file systems; namespaces; devices as files; shared resources and locks | Chapters 7, 9, 10, 12, 14, 17; the `race`, `chorus` and `philo` samples |
 | **Networks and the Internet** | Almost nothing: the Hydra has a serial line, not a network. Serial communication, baud and protocols (XMODEM) are the nearest it comes | Sections 5.1, 5.2, 13.6, 14.7 |
 | **Impacts and history of computing** | The 1980s home computer, and why its design still matters; open designs; making versus buying | Chapters 1, 19, 21, 23, 27 (their openings) |

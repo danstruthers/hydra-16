@@ -1,0 +1,16 @@
+; egg.hl - an egg timer, in hylang: + adds ten seconds, q stops it
+(use "events")
+(def {left} 10)
+
+(fun {tick} {do                         ; A second has gone
+  (set! {left} (- left 1))
+  (write left " ")
+  (if (== left 0) (do (print "\nDing!") (stop-events)))})
+
+(fun {typed source key} {cond           ; A key has been pressed
+  {(eq key \+) (do (set! {left} (+ left 10)) (write "+10 "))}
+  {(eq key \q) (do (print "\nStopped.") (stop-events))}})
+
+(every 1 tick)
+(on :keys :press typed)
+(run-events)

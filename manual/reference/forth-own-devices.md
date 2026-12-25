@@ -302,8 +302,8 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 /> char x disk-ctl type
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1088
-free 7 KB of 783 KB
+partition at block 1344
+free 7 KB of 831 KB
 /> cards .
 1
 ```
@@ -1217,7 +1217,7 @@ code bank, the token's address holds only the call that leads there.
 
 #### See also
 
-`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 28.
+`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 29.
 
 #### Example
 

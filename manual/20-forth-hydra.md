@@ -40,7 +40,8 @@ forth coreext exception file tools shell hydra
 | `double` | Double-cell (32-bit) numbers: `d+`, `d.`, `2constant` ... |
 | `memory` | `allocate`, `free`, `resize` |
 | `locals` | Local variables: `{: a b -- c :}` |
-| `block` | Forth's blocks (section 20.10) |
+| `events` | Waiting for keys, times and more, all at once (section 20.10) |
+| `block` | Forth's blocks (section 20.11) |
 | `hydra` | The Hydra's own words: system calls, commands, directories, banks, notes (section 20.9) |
 | `numbers` | The Hydra's numbers: any size, fractions, decimals, complex (section 20.8) |
 | `sound` | Sound (section 20.6) |
@@ -405,7 +406,157 @@ registers set, and gives back the registers, and its flags, after it (Chapter 28
 `echo` does (`s" /dev/sd/0/ctl" s" sync" ctl`); `pause` ( -- ) lets the other tasks have a turn; and `ior>text` (
 *ior* -- *c-addr u* ) gives an error's message.
 
-## 20.10 Blocks
+## 20.10 Waiting for several things: events
+
+`key` waits for a key, and `ms` waits for a time. An egg timer has to wait for both at once: for the next second, and for
+your finger on a key, whichever comes first. While it's in `key`, it can't count the seconds; while it's in `ms`, it
+doesn't see the keys.
+
+Something that happens while a program waits is an **event**: a key pressed, a time come. The `events` library turns the
+waiting round. You say which word to call for each event, and that word is the event's **handler**. Then `run-events`
+does all the waiting, and calls each handler as its event comes.
+
+The simplest events are times. `every` ( *xt ms* -- *timer* ) calls a word again and again, every *ms* milliseconds, and
+`after` ( *xt ms* -- *timer* ) calls one once, that long from now:
+
+<!-- session-script
+lib events
+: tick ( -- ) ." tick " ;
+: ding ( -- ) ." ding!" cr stop-events ;
+: wait ( -- ) ['] tick 1000 every drop  ['] ding 3500 after drop  run-events ;
+wait
+!wait 16
+-->
+
+```session
+/> lib events
+/> : tick ( -- ) ." tick " ;
+/> : ding ( -- ) ." ding!" cr stop-events ;
+/> : wait ( -- ) ['] tick 1000 every drop  ['] ding 3500 after drop  run-events ;
+/> wait
+tick tick tick ding!
+```
+
+`stop-events` is what ends `run-events`. Each timer has a number, for `cancel` ( *timer* -- ) to stop it by; this program
+doesn't need them, so it `drop`s them. (`[']` is `'` for use inside a definition.)
+
+Here's the whole egg timer, with keys as well as time. Pressing <kbd>+</kbd> gives the egg ten more seconds, and
+<kbd>q</kbd> gives up:
+
+<!-- listing samples/egg.fs -->
+
+```text
+\ egg.fs - an egg timer, in HyForth: + adds ten seconds, q stops it
+lib events  lib facility
+
+variable left  10 left !
+
+: tick ( -- )                   \ A second has gone
+  -1 left +!  left @ .
+  left @ 0= if cr ." Ding!" beep cr stop-events then ;
+
+: typed ( source key -- )       \ A key has been pressed
+  nip case
+    [char] + of 10 left +! ." +10 " endof
+    [char] q of cr ." Stopped." cr stop-events endof
+  endcase ;
+
+' tick 1000 every drop
+' typed keys ev-press on-event
+run-events
+```
+
+Run it, and press <kbd>+</kbd> after two seconds:
+
+<!-- session-shown
+cd /ram
+!file samples/egg.fs
+---
+forth egg.fs
+!wait 12
+!raw +
+!wait 75
+-->
+
+```text
+/ram> forth egg.fs
+9 8 +10 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0
+Ding!
+```
+
+* `' typed keys ev-press on-event` says: when there's a press at the keys, call `typed`. `on-event` ( *xt source event* -- )
+  wants the event's **source**, which is where it comes from, and its name.
+* A handler finds two cells on the stack: the source, and the event's **data**, which is whatever there is to know about
+  it. For a key, that's the character, just as `key` would give it. `typed` has no use for the source, so `nip` throws it
+  away.
+* A timer's word is given nothing, and leaves nothing.
+* No part of the program asks "is it time yet?" over and over. In `run-events` it takes no processor time at all until
+  something happens, so the Hydra's other tasks go at full speed.
+
+| Word | Stack | What it does |
+|---|---|---|
+| `on-event` | ( *xt source event* -- ) | Call the word when that source's event comes (source `true`: any source's) |
+| `off-event` | ( *source event* -- ) | Don't any more |
+| `after`, `every` | ( *xt ms* -- *timer* ) | Call the word once, or again and again (*ms* is 65,535 at most) |
+| `cancel` | ( *timer* -- ) | Stop that timer |
+| `run-events` | ( -- ) | Wait, and call the handlers, until `stop-events`, or until nothing more can come |
+| `run-events-for` | ( *ms* -- ) | The same, but for that long at most |
+| `stop-events` | ( -- ) | End `run-events`, as soon as this handler has finished |
+| `clear-events` | ( -- ) | Forget every handler and every timer |
+| `await-event` | ( *ms source event* -- *data flag* ) | Wait for one event, in the middle of a word (below) |
+| `event:` | ( "name" -- ) | Make an event of your own |
+| `signal` | ( *data source event* -- ) | Say that it has happened |
+
+Timers and handlers stay when `run-events` ends. If you're trying things at the prompt, `clear-events` gives you a fresh
+start.
+
+**Waiting in one place.** `await-event` waits for a single event, or until the time is up, and says which it was. Its
+handlers and timers go on meanwhile:
+
+<!-- session-script
+lib events
+: ask ( -- flag ) ." Quick! Press a key. " 2000 keys ev-press await-event nip ;
+: quick ( -- ) ask if ." Well done." else ." Too slow!" then cr ;
+quick
+!wait 10
+-->
+
+```session
+/> lib events
+/> : ask ( -- flag ) ." Quick! Press a key. " 2000 keys ev-press await-event nip ;
+/> : quick ( -- ) ask if ." Well done." else ." Too slow!" then cr ;
+/> quick
+Quick! Press a key. Too slow!
+```
+
+**Events of your own.** Parts of a program can tell each other that something has happened, with no need to know who's
+listening. `event:` makes a name for it. The source can be any number you like, such as the number of a door:
+
+```session
+/> lib events
+/> event: opened
+/> : creak ( door x -- ) drop ." Door " . ." creaks." cr ;
+/> : greet ( door x -- ) 2drop ." Who's there?" cr ;
+/> ' creak true opened on-event  ' greet 1 opened on-event
+/> 0 2 opened signal  0 1 opened signal  run-events
+Door 2 creaks.
+Door 1 creaks.
+Who's there?
+```
+
+`signal` doesn't call the handlers itself. It puts the event in a line, and `run-events` takes them from there in order.
+When the line is empty and there's no timer, key or note to wait for, nothing more can come, and `run-events` ends by
+itself.
+
+**When something goes wrong.** An error in a handler ends `run-events`, as it would end any word. If you'd rather deal with
+it, ask for the event `ev-error` of the same source: its data is the error's number. <kbd>CTRL</kbd>-<kbd>C</kbd> stops the
+program as usual, unless you ask for that too. It's a note (section 7.5), and notes are events: the source is the note's
+number, 1 for <kbd>CTRL</kbd>-<kbd>C</kbd>, and the event is `ev-note`.
+
+> **TRY THIS:** Make the egg timer pause when you press the space bar, and go on when you press it again. (Keep the
+> timer's number in a variable. To pause, `cancel` it.)
+
+## 20.11 Blocks
 
 Forth's oldest way of keeping programs is the **block**: a numbered 1K piece of a disk, shown as 16 lines of 64
 characters. `lib block` brings it back: `s" /sd/0/my.blk" open-blocks` chooses a file of blocks, `list` ( *u* -- )

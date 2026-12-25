@@ -1,7 +1,7 @@
 # Chapter 24. Programming the Hydra in HyBASIC
 
 This chapter shows how HyBASIC works the Hydra: its files, the terminal, other programs, sound, graphics, the numbers,
-and machine code. Everything here is built into HyBASIC: there are no libraries to load.
+machine code, and events, for a program that waits for several things at once. Everything here is built into HyBASIC: there are no libraries to load.
 
 > **IN THIS CHAPTER:** You'll use HyBASIC to work the Hydra's files, terminal, programs, sound and graphics, and to
 > call machine code. **You need:** Chapter 23. Each section leans on the chapter about its device (Chapters 13 to 17),
@@ -69,7 +69,7 @@ shell           surf/           textsurf/       windows
 | `WIDTH n` | The screen's width, for `PRINT`'s zones |
 | `INKEY$` | The key pressed, or `""` if none (it doesn't wait) |
 | `INPUT$(n)` | Wait for *n* keys |
-| `SLEEP [s]` | Wait *s* seconds (none: until a key) |
+| `SLEEP [s]` | Wait *s* seconds (none: until a key, or an event: section 24.9) |
 | `BEEP` | Ring the bell |
 | `SPEED$` | The program's speed, `"fast"` or `"slow"`; `SPEED$ = "slow"` sets it (slow mode, section 7.2) |
 | `TIMER`, `TIME$`, `DATE$` | Seconds since midnight; the time; the date |
@@ -250,7 +250,166 @@ HyBASIC's numbers are Chapter 18's. A number in a program can be written in any 
 | `ASM` ... `END ASM` | Assembly language, inside the program (Chapter 28) |
 | `CALL ASM label`, `CALL ABSOLUTE (addr)` | Call an `ASM` block's code, or machine code |
 
-## 24.9 HyBASIC as your shell
+## 24.9 Waiting for several things: events
+
+`INPUT$(1)` waits for a key, and `SLEEP 1` waits for a second. An egg timer has to wait for both at once: for the next
+second, and for your finger on a key, whichever comes first.
+
+Something that happens while a program waits is an **event**: a key pressed, a time come. With `ON` ... `GOSUB` a program says,
+once, what to do about an event. The routine that does it is the event's **handler**. After that, the program can get on with
+its work, or sleep, and whenever the event comes, HyBASIC does the `GOSUB` by itself:
+
+<!-- session-script
+basic
+10 ON TIMER(1) GOSUB 100
+20 TIMER ON
+30 DO UNTIL N = 3 : SLEEP : LOOP
+40 PRINT "Ding!" : END
+100 N = N + 1 : PRINT "tick "; : RETURN
+RUN
+!wait 14
+-->
+
+```session
+/> basic
+> 10 ON TIMER(1) GOSUB 100
+> 20 TIMER ON
+> 30 DO UNTIL N = 3 : SLEEP : LOOP
+> 40 PRINT "Ding!" : END
+> 100 N = N + 1 : PRINT "tick "; : RETURN
+> RUN
+tick tick tick Ding!
+```
+
+* Line 10 says what to do: every second, `GOSUB 100`. Line 20 starts looking for it.
+* Line 30 waits. `SLEEP` with no number sleeps until something happens, and it ends when a handler has run. So it goes in a loop,
+  which asks each time whether that was the last. Ask straight before the `SLEEP`, with nothing in between:
+  "Ask, then sleep", below, says why.
+* No line of the program asks "is it time yet?", and while it's asleep it takes no processor time at all, so the Hydra's other
+  tasks go at full speed.
+
+Here's the whole egg timer, with keys as well as time. The up arrow gives the egg ten more seconds, and the down arrow gives
+up:
+
+<!-- listing samples/egg.bas -->
+
+```text
+' egg.bas - an egg timer, in HyBASIC: the up arrow adds ten seconds, the down one stops
+SECS = 10
+ON TIMER(1) GOSUB TICK
+ON KEY(11) GOSUB MORE
+ON KEY(14) GOSUB QUIT
+TIMER ON : KEY(11) ON : KEY(14) ON
+DO UNTIL DONE
+  SLEEP
+LOOP
+END
+
+TICK:                           ' A second has gone
+  SECS = SECS - 1
+  PRINT SECS;
+  IF SECS = 0 THEN PRINT : PRINT "Ding!" : BEEP : DONE = -1
+  RETURN
+
+MORE:                           ' The up arrow has been pressed
+  SECS = SECS + 10
+  PRINT " +10";
+  RETURN
+
+QUIT:                           ' The down arrow has been pressed
+  PRINT : PRINT "Stopped."
+  DONE = -1
+  RETURN
+```
+
+Run it, press the up arrow after three seconds, and the down arrow when you've had enough:
+
+<!-- session-shown
+cd /ram
+!file samples/egg.bas
+---
+basic egg.bas
+!wait 12
+!raw \e[A
+!wait 8
+!raw \e[B
+-->
+
+```text
+/ram> basic egg.bas
+ 9  8  7  +10 16  15
+Stopped.
+```
+
+These are the events that HyBASIC knows:
+
+| Statement | When the event comes |
+|---|---|
+| `ON TIMER(s) GOSUB label` | Every *s* seconds (`TIMER(0.25)`: four times a second). There's only one timer |
+| `ON KEY(n) GOSUB label` | A key is pressed: 1 to 10 are <kbd>F1</kbd> to <kbd>F10</kbd>, 30 and 31 <kbd>F11</kbd> and <kbd>F12</kbd>, 11 up, 12 left, 13 right, 14 down |
+| `ON INPUT(#n) GOSUB label` | File *n* has something to read, or has come to its end |
+| `ON NOTE(n) GOSUB label` | A note comes (section 7.5): 1 is <kbd>CTRL</kbd>-<kbd>C</kbd>, and 16 to 31 are for programs to send each other |
+| `ON SIGNAL(name$) GOSUB label` | The program itself says `SIGNAL name$` |
+
+Each is switched by its own name and a word:
+
+| Statement | What it does |
+|---|---|
+| `TIMER ON`, `KEY(11) ON`, `INPUT(#1) ON` ... | Look for it (a `SIGNAL` is on from the start) |
+| `TIMER STOP`, `KEY(11) STOP` ... | Don't run its handler for now, but remember it, for the next `ON` |
+| `TIMER OFF`, `KEY(11) OFF` ... | Don't look for it |
+
+**A program that's busy.** A handler can also run while the program works. HyBASIC looks for events each time the program jumps:
+at a loop's next turn, a `GOTO`, a `GOSUB`, or a call. So a long calculation can have a clock ticking beside it. While a handler
+runs, no other does: what happens then waits for its `RETURN`. Events wait during an `INPUT` as well.
+
+**Ask, then sleep.** That's why the test goes straight before the `SLEEP`. In `DO : SLEEP : LOOP UNTIL DONE` the program asks, and
+then jumps back to the `DO`. A handler can run at that jump and set `DONE`, too late for the question, and the `SLEEP` then waits for
+an event that may never come. Most runs go well, which makes the mistake hard to find. If the loop has work to do as well, ask again
+after the work:
+
+```text
+DO
+  GOSUB WORK
+  IF NOT DONE THEN SLEEP
+LOOP UNTIL DONE
+```
+
+**Events of your own.** `SIGNAL name$, data$` tells the rest of the program that something has happened. In the handler, `EVENT$`
+is the data:
+
+<!-- session
+basic
+-->
+
+```session
+> 10 ON SIGNAL("part") GOSUB 100
+> 20 FOR I = 1 TO 3
+> 30   FOR J = 1 TO 1000 : T = T + J : NEXT J
+> 40   SIGNAL "part", STR$(I)
+> 50 NEXT I
+> 60 PRINT "All done." : END
+> 100 PRINT "Part"; EVENT$; " done" : RETURN
+> RUN
+Part 1 done
+Part 2 done
+Part 3 done
+All done.
+```
+
+That's most useful with a `SUB`. A `SUB` that does the work needn't know what the program wants to show, and a program needn't
+know how the `SUB` works. A handler always sees the main program's variables, even when it has interrupted a `SUB`.
+
+**Ctrl-C.** `ON NOTE(1)` lets a program put things in order before it stops. A second <kbd>CTRL</kbd>-<kbd>C</kbd>, before the
+handler has had its turn, stops the program as usual, so you can always get out.
+
+`RETURN label` ends a handler too, but goes on from the label, wherever the program was. `ON TIMER(1) GOSUB 0` takes a handler
+away for good.
+
+> **TRY THIS:** Make the egg timer pause at the left arrow, and go on at the right arrow. (Which is better for that, `TIMER OFF`
+> or `TIMER STOP`? Try both.)
+
+## 24.10 HyBASIC as your shell
 
 `basic -l` makes HyBASIC a login shell (section 8.16). A line is BASIC's if it starts with a line number, `?`, a
 keyword, an assignment, or the name of one of the program's SUBs; any other line is a command for rc, and `%` at the

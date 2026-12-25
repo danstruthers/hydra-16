@@ -2,7 +2,7 @@
 
 This chapter covers the rest of the Hydra's devices: the I/O header and its pins, the I²C bus, the SPI devices, the
 clock, and the kernel's own devices, which show the tasks, the environment, the shared memory and the ROM's modules
-as files.
+as files, and let a program answer questions in one.
 
 > **IN THIS CHAPTER:** You'll read switches and light LEDs on the I/O header, talk to I²C and SPI chips, set the
 > clock, and look at the system through the kernel's own files: the tasks, the environment, shared memory and the
@@ -220,7 +220,7 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 53 1
+forth call - 59 1
 /> cat /proc/1/fd
 /
 0 rw #c 367 #c/cons
@@ -228,7 +228,7 @@ forth call - 53 1
 2 rw #c 367 #c/cons
 3 r #p 0 /proc/1/fd
 /> cat /proc/1/regs
-PC=CEE2 A=E5 X=C2 Y=FE S=D9 P=3B W=04 U=CE RAM=00 ROM=23
+PC=CEE2 A=E5 X=C2 Y=FE S=D9 P=3B W=04 U=CE RAM=00 ROM=24
 ```
 
 | `ctl` command | What it does |
@@ -275,7 +275,30 @@ disk-s
 `#m`, at `/dev/mod`, has a file for each module in the paged ROM, holding its program, and a directory, `bin`, of
 the modules that are programs (which the namespace adds to `/bin`). `mods` lists them in more detail (Chapter 11).
 
-## 17.11 Pipes, and raw memory
+## 17.11 /dev/ask: files that a program answers
+
+The files so far come from drivers, or from a disk. The files of `#q`, at `/dev/ask`, come from ordinary programs. When you read
+one, HydraOS asks the program that made it, waits for the answer, and gives you that. So a program can offer the time in
+words, or the score of a game, to every other program that can read a file.
+
+| File | What it is |
+|---|---|
+| `new` | For the program that answers. It opens this to read and write, writes a name, and the file of that name is there. Then it reads each question from it, and writes the answer |
+| *name* | For everyone else. Reading it asks an empty question, and gives the answer |
+
+To ask a question that isn't empty, open the file to read and write, write the question, go back to the start of the file, and
+read. Until a program makes a file, there's only `new`:
+
+```session
+/> ls /dev/ask
+new
+```
+
+The easy way to make one is in hylang, with `answer`: section 22.10 has an example. There can be 8 such files at once. A name
+can have 15 characters, and a question or an answer 8K. The file goes when its program ends, and whoever was still waiting
+for an answer gets the error `broken pipe`.
+
+## 17.12 Pipes, and raw memory
 
 `#|` makes **pipes**: each time it's opened, a new pipe, 512 bytes long, whose two ends are two files. What's written
 to one end can be read from the other. The shell makes one for each `|` in a command line. There can be 8 at once.

@@ -371,7 +371,7 @@ task  state   parent     cpu group  name
    1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.1    14  kdev
+  14  idle    -          0.0    14  kdev
   15  idle    -          0.9    15  storage
 ```
 
@@ -386,7 +386,7 @@ a task. <kbd>CTRL</kbd>-<kbd>C</kbd> is one: it sends the note `interrupt` to ev
 you're typing in, and that's how it stops the program you're running. A program starts in the group of the shell
 that started it, unless it's started in the background (with `&`, Chapter 8): then it has a group of its own, and
 <kbd>CTRL</kbd>-<kbd>C</kbd> leaves it alone. Most notes end the program they're sent to, but a program can catch
-them, and carry on (section 28.16 shows how).
+them, and carry on (sections 20.10, 22.9, 24.9 and 28.16 show how, each in its own language).
 
 > **TRY THIS:** Run `ps` again. Has anything changed? Which task do you think did most of the work while the Hydra
 > started?

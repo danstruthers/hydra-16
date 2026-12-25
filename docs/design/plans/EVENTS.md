@@ -1,8 +1,8 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
 *A plan* (December 2026), approved by the user on 22 December 2026 (their decisions are the last section).
-**Steps 1 to 8 are built** (below: "As built"; step 7's is in [SCOPES.md](SCOPES.md), step 8's in [FREEZE.md](FREEZE.md));
-the rest isn't.
+**All of it is built** (below: "As built"; step 7's is in [SCOPES.md](SCOPES.md), step 8's in [FREEZE.md](FREEZE.md), and
+step 9's in [SEAL.md](SEAL.md)).
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it
@@ -101,7 +101,8 @@ the first three are keywords only after `ON` and at a statement's start.
   interpreter looks for Ctrl-C at those places already (`bit intr`, `bmi`), so with no event on it costs nothing.
   With one on, the same test takes a longer way that looks at the clock, and at the keys once in 4 ticks.  A program
   can't run long without a jump, so it's QuickBASIC's "between statements" in all but name.
-  * `SLEEP` ends when a handler has run, as QuickBASIC's does: `DO: SLEEP: LOOP UNTIL done`.
+  * `SLEEP` ends when a handler has run, as QuickBASIC's does: `DO UNTIL done: SLEEP: LOOP`, the test straight before the
+    `SLEEP` (step 10, as built, says why).
   * An event is held (`STOP`) while its own handler runs, till its `RETURN`.
   * A handler is the main program's code.  If a `SUB` was running, its frame is set aside meanwhile, as `ON ERROR`'s
     handler must have it.
@@ -288,7 +289,7 @@ Each with its tests first, seen to fail, and the whole suite green before the ne
 | 7 | **Closed scopes** (`new-scope`), to a plan of their own: [SCOPES.md](SCOPES.md) | `hyscopes`: `scopes.dl`'s checks, and the Hydra's own |
 | 8 | **`freeze` and `thaw`**: data and functions, then runs, to a plan of their own: [FREEZE.md](FREEZE.md) | `hywire` (`wire.dl`); `hyruns` (the rest of `rest.dl`, and a run stopped in each frame); `hydamaged`, the nonsense texts |
 | 9 | **`seal`**, and `talk.dl`, to a plan of their own: [SEAL.md](SEAL.md) | `hyseal`: published HMAC-SHA256 examples, and a text sealed by danlang; `hytalk` (`talk.dl`); `ask` and `hytalk9p`, readers on the Hydra and on a PC |
-| 10 | The books, as each language's steps are done | |
+| 10 | The books, when the rest is done | Every example in them replayed; the references, the index and the links checked |
 
 Steps 1, 4 and 5 don't need each other, nor the kernel's.  A page on the Hydra needs steps 1 to 7; a server
 there needs 8 and 9 too.
@@ -461,6 +462,30 @@ the others (`hywait.hl`), then a rest kept from one typed line to the next, keys
 
   The strings' is quicker evaluated because its inner function is made, and compiled, anew each time.
 
+### **As built: step 10, the books**
+
+25 December 2026.  Everything in steps 1 to 9 that a program can use is in the books now, where someone looking for it would look:
+
+| Book | What's new in it |
+| :-- | :-- |
+| The manual | Sections 20.10 (HyForth's events), 22.9 to 22.15 (hylang's events, `answer`, waiting in the middle, `prompt` and `pause`, closed scopes, `freeze` and `thaw`, seals), 24.9 (HyBASIC's events), 17.11 (`/dev/ask`) and 26.10 (a page that's a conversation); rows for all of it in Appendices A, B, C and G, the glossary and the index |
+| The Technical Reference | Entries for `ON TIMER`, `ON KEY`, `ON INPUT`, `ON NOTE`, `ON SIGNAL`, `SIGNAL` and `EVENT$`; for the `events` library's words; and for hylang's built-ins and its libraries `events` and `talk` |
+| The Student Companion | Lab 22's job "two things at once"; Project 9, a reaction game for two in hylang; events on the three languages' cards; a line in the passport |
+| The Course Guide | The answers to those, Project 9 in the course shapes, and a question in the bank |
+| These documents | [hylang](../../06-languages/hylang.md#events) has a section for each of its five parts, in place of six long rows of a table |
+
+* **One program in three languages**: the egg timer (`manual/samples/egg.fs`, `egg.hl`, `egg.bas`), for sections 20.10, 22.9 and 24.9.
+* **What the reader needs comes first**: each section stands on what's before it, and `await` comes before `prompt` and `pause`,
+  which it's made of.
+* **The conversation of section 26.10 was tried with two emulators**, one serving the page and the other reading it.
+* **HyBASIC's loop is `DO UNTIL done: SLEEP: LOOP`.**  This plan, and the books at first, had `DO: SLEEP: LOOP UNTIL done`.
+  Events are looked for only at a jump taken, and in `SLEEP`, so a handler can set `done` as `LOOP` jumps back, after the
+  test, and the `SLEEP` is left waiting: with the reference's file example it did for files of 0, 2 and 4 lines, and not of
+  1 or 3.  Nothing can come between a test that falls through and the `SLEEP` straight after it.  With work between them it
+  can again, so such a loop says `IF NOT done THEN SLEEP`.
+* **A key that seemed lost wasn't**: after an `ON INPUT(#n)` for an ordinary file, a `SLEEP` took the next key typed.
+  `INPUT(#n) ON` looks for its event at once, so the handler had run before the `SLEEP` began, and nothing was left to
+  end it but a key.
 ### **What the user decided** (22 December 2026)
 
 1. **The BASIC's handlers** run between statements too (QuickBASIC's way), and in `SLEEP`.

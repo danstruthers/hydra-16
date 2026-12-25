@@ -59,11 +59,11 @@ The answers are models. Any answer that shows the same understanding is right.
 | 2 | Write 10 in binary and in hex. | 1010; A. |
 | 3 | In HyForth, what does `2 3 + 4 * .` print? | 20. |
 | 4 | What do `dup`, `swap` and `drop` do? | Copy the top of the stack; exchange the top two; throw the top away. |
-| 5 | In hylang, what's the value of `(* 2 (+ 3 4))`? | 14. |
-| 6 | In hylang, what's the difference between `{+ 1 2}` and `(+ 1 2)`? | The first is a list, left as it is; the second is a call, worked out: 3. |
-| 7 | In HyBASIC, what does `A = A + 1` mean? | Work out `A + 1`, and put the answer back in `A`: add one to `A`. |
-| 8 | What's the difference between a `FOR` loop and a `DO` loop? | `FOR` counts a known number of times; `DO` goes on while (or until) a test is true. |
-| 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | For example, in HyBASIC: `N = 5`; `FOR I = 1 TO 10 : PRINT I : NEXT`; `IF N > 3 THEN PRINT "big"`. |
+| 5 | In hylang, what's the value of `(* 2 (+ 3 4))`? What's the difference between `{+ 1 2}` and `(+ 1 2)`? | 14. The first is a list, left as it is; the second is a call, worked out: 3. |
+| 6 | In HyBASIC, what does `A = A + 1` mean? | Work out `A + 1`, and put the answer back in `A`: add one to `A`. |
+| 7 | What's the difference between a `FOR` loop and a `DO` loop? | `FOR` counts a known number of times; `DO` goes on while (or until) a test is true. |
+| 8 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | For example, in HyBASIC: `N = 5`; `FOR I = 1 TO 10 : PRINT I : NEXT`; `IF N > 3 THEN PRINT "big"`. |
+| 9 | An egg timer has to count the seconds and watch the keys. Why can't it just wait for a key? What does it do instead? | While it waits for the key, it can't count. It asks for both as events, waits for whichever comes first, and calls that one's handler. |
 | 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | Its numbers are 16-bit cells, which the processor adds directly; HyBASIC's can be any size, and are handled by a library. The cost: no big numbers or fractions without extra work. |
 
 ## Set 5. Machine language (Chapters 27 to 30; Labs 24 to 26)
