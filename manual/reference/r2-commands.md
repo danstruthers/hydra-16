@@ -515,7 +515,7 @@ Empty.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    831 KB      14 KB       ROM
+x     rom    831 KB      7 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

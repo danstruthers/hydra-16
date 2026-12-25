@@ -374,7 +374,7 @@ lib disasm
  F800  4C C0 E1  jmp $E1C0
  F803  4C C6 E1  jmp $E1C6
  F806  4C 0A FC  jmp $FC0A
- F809  4C CB E5  jmp $E5CB
+ F809  4C D0 E5  jmp $E5D0
 /> hex f950 2 disasm decimal
  F950  4C E4 E1  jmp $E1E4
  F953  4C EA E1  jmp $E1EA

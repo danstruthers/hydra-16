@@ -1,8 +1,8 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
 *A plan* (December 2026), approved by the user on 22 December 2026 (their decisions are the last section).
-**Steps 1 to 8 are built** (below: "As built"; step 7's is in [SCOPES.md](SCOPES.md), step 8's in [FREEZE.md](FREEZE.md));
-the rest isn't.
+**All of it is built** (below: "As built"; step 7's is in [SCOPES.md](SCOPES.md), step 8's in [FREEZE.md](FREEZE.md), and
+step 9's in [SEAL.md](SEAL.md)).
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it
@@ -288,7 +288,7 @@ Each with its tests first, seen to fail, and the whole suite green before the ne
 | 7 | **Closed scopes** (`new-scope`), to a plan of their own: [SCOPES.md](SCOPES.md) | `hyscopes`: `scopes.dl`'s checks, and the Hydra's own |
 | 8 | **`freeze` and `thaw`**: data and functions, then runs, to a plan of their own: [FREEZE.md](FREEZE.md) | `hywire` (`wire.dl`); `hyruns` (the rest of `rest.dl`, and a run stopped in each frame); `hydamaged`, the nonsense texts |
 | 9 | **`seal`**, and `talk.dl`, to a plan of their own: [SEAL.md](SEAL.md) | `hyseal`: published HMAC-SHA256 examples, and a text sealed by danlang; `hytalk` (`talk.dl`); `ask` and `hytalk9p`, readers on the Hydra and on a PC |
-| 10 | The books, as each language's steps are done | |
+| 10 | The books, when the rest is done | Every example in them replayed; the references, the index and the links checked |
 
 Steps 1, 4 and 5 don't need each other, nor the kernel's.  A page on the Hydra needs steps 1 to 7; a server
 there needs 8 and 9 too.
@@ -461,6 +461,22 @@ the others (`hywait.hl`), then a rest kept from one typed line to the next, keys
 
   The strings' is quicker evaluated because its inner function is made, and compiled, anew each time.
 
+### **As built: step 10, the books**
+
+25 December 2026.  Everything in steps 1 to 9 that a program can use is in the books now, where someone looking for it would look:
+
+| Book | What's new in it |
+| :-- | :-- |
+| The manual | Sections 20.10 (HyForth's events), 22.9 to 22.15 (hylang's events, `answer`, waiting in the middle, `prompt` and `pause`, closed scopes, `freeze` and `thaw`, seals), 24.9 (HyBASIC's events), 17.11 (`/dev/ask`) and 26.10 (a page that's a conversation); rows for all of it in Appendices A, B, C and G, the glossary and the index |
+| The Technical Reference | Entries for `ON TIMER`, `ON KEY`, `ON INPUT`, `ON NOTE`, `ON SIGNAL`, `SIGNAL` and `EVENT$`; for the `events` library's words; and for hylang's built-ins and its libraries `events` and `talk` |
+| The Student Companion | Lab 22's job "two things at once"; Project 9, a reaction game for two in hylang; events on the three languages' cards; a line in the passport |
+| The Course Guide | The answers to those, Project 9 in the course shapes, and a question in the bank |
+| These documents | [hylang](../../06-languages/hylang.md#events) has a section for each of its five parts, in place of six long rows of a table |
+
+* **One program in three languages**: the egg timer (`manual/samples/egg.fs`, `egg.hl`, `egg.bas`), for sections 20.10, 22.9 and 24.9.
+* **What the reader needs comes first**: each section stands on what's before it, and `await` comes before `prompt` and `pause`,
+  which it's made of.
+* **The conversation of section 26.10 was tried with two emulators**, one serving the page and the other reading it.
 ### **What the user decided** (22 December 2026)
 
 1. **The BASIC's handlers** run between statements too (QuickBASIC's way), and in `SLEEP`.

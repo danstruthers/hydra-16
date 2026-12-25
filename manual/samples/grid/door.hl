@@ -1,0 +1,23 @@
+; door.hl - the treehouse's door: a page that asks one thing after another
+(use "talk")
+(def {key-file} "/ram/door.key")
+(if (not (exists? key-file)) (write-file key-file (new-key)))
+
+(fun {right? word} {eq (str-lower word) "acorn"})
+
+(def {door} (grid-talk {
+  (fun {ask-for what} {hash-get (ask [
+    [:h1 NIL "The treehouse door"]
+    [:form NIL
+      [:input {{:name "said"}} what]
+      {:input {{:type "button"} {:action "submit"}} "Knock"}]]) :said})
+  (fun {talk} {do
+    =(name (ask-for "Your name"))
+    =(word (ask-for (+ "The password, " name)))
+    (while (not (right? word))
+      =(word (ask-for "Wrong! Try again")))
+    [[:h1 NIL "Come in!"] [:p NIL "Mind your head, " name "."]]})
+  } (read-file key-file) {right?}))
+
+(answer "door.idml" door)
+(run-events)

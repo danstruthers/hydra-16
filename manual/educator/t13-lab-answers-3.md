@@ -677,8 +677,8 @@ END FUNCTION
 
 ## Lab 22. Your Language Meets the Hydra
 
-There are many right answers to each job. These are one for each language, the first three and the sixth as
-the Hydra ran them.
+There are many right answers to each job. These are one for each language, the first three, the sixth and
+the seventh as the Hydra ran them.
 
 **In HyForth.**
 
@@ -701,6 +701,24 @@ the Hydra ran them.
 /> ready
 Ready...
 Go!
+```
+
+<!-- session-shown
+---
+lib events
+: dot ( -- ) ." ." ;
+: pressed ( source key -- ) 2drop  ." a key!" cr  stop-events ;
+' dot 500 every drop  ' pressed keys ev-press on-event  run-events
+!wait 12
+!raw k
+-->
+
+```text
+/> lib events
+/> : dot ( -- ) ." ." ;
+/> : pressed ( source key -- ) 2drop  ." a key!" cr  stop-events ;
+/> ' dot 500 every drop  ' pressed keys ev-press on-event  run-events
+.....a key!
 ```
 
 ```text
@@ -731,6 +749,33 @@ hylang> (each {l (read-lines "/ram/log.txt")} (do (set! {n} (+ n 1)) (print n l)
 hylang> (do (print "Ready...") (sleep 2) (print "Go!"))
 Ready...
 Go!
+=> NIL
+```
+
+<!-- session-shown
+hylang
+---
+(use "events")
+(fun {pressed source key} {do (print "a key!") (stop-events)})
+(on :keys :press pressed)
+(do (every 0.5 (fn {} {write "."})) (run-events))
+!wait 12
+!raw k
+-->
+
+```text
+/> hylang
+hylang (danlang on the Hydra-16)
+Type 'exit' to Exit
+
+hylang> (use "events")
+=> NIL
+hylang> (fun {pressed source key} {do (print "a key!") (stop-events)})
+=> NIL
+hylang> (on :keys :press pressed)
+=> NIL
+hylang> (do (every 0.5 (fn {} {write "."})) (run-events))
+......a key!
 => NIL
 ```
 
@@ -770,6 +815,35 @@ Ready...
 Go!
 ```
 
+<!-- session-shown
+basic
+---
+10 ON TIMER(0.5) GOSUB 100 : TIMER ON
+20 ON KEY(11) GOSUB 200 : KEY(11) ON
+30 DO : SLEEP : LOOP UNTIL DONE
+40 END
+100 PRINT "."; : RETURN
+200 PRINT "a key!" : DONE = -1 : RETURN
+RUN
+!wait 12
+!raw \e[A
+-->
+
+```text
+/> basic
+> 10 ON TIMER(0.5) GOSUB 100 : TIMER ON
+> 20 ON KEY(11) GOSUB 200 : KEY(11) ON
+> 30 DO : SLEEP : LOOP UNTIL DONE
+> 40 END
+> 100 PRINT "."; : RETURN
+> 200 PRINT "a key!" : DONE = -1 : RETURN
+> RUN
+......a key!
+```
+
+HyBASIC's events are for keys that don't type anything: here, the up arrow. For *any* key, a loop does it:
+`DO : PRINT "."; : SLEEP 0.5 : LOOP WHILE INKEY$ = ""`.
+
 ```text
 CLS : LOCATE 12, 34 : COLOR 14 : PRINT "Sam"
 
@@ -782,8 +856,8 @@ SCREEN 13 : LINE (60, 40)-(260, 200), 12, B : CIRCLE (160, 120), 60, 14
 
 1. The student's own view, with a reason. Typically: HyBASIC has a statement for nearly everything; hylang has
    the shortest lines for files and lists; HyForth makes you build the most yourself.
-2. HyForth needs a library for nearly everything here (`facility`, `sound`, `video`, loaded with `lib`); hylang
-   for the screen, the sound and the video (loaded with `use`); HyBASIC for nothing: it's all built in.
+2. HyForth needs a library for nearly everything here (`facility`, `sound`, `events`, `video`, loaded with `lib`); hylang
+   for the screen, the sound, the events and the video (loaded with `use`); HyBASIC for nothing: it's all built in.
 3. Yes: all three can open `/dev/sndctl` or `/dev/vid/draw` and write the same lines of text that `echo` sent.
    The libraries are a convenience. Underneath, they do exactly that.
 4. Each language reports it in its own way, and each lets a program catch it: HyForth's file words leave an

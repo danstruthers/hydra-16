@@ -14,14 +14,19 @@ paged ROM, with a bytecode machine and native code.
 4. [Lists, strings and hashes](#lists-strings-and-hashes)
 5. [Control](#control)
 6. [Files and programs](#files-and-programs)
-7. [Conversations with a page's reader](#conversations-with-a-pages-reader)
-8. [The Hydra's built-ins](#the-hydras-built-ins)
-9. [The device libraries](#the-device-libraries)
-10. [Every system call](#every-system-call)
-11. [Errors and Ctrl-C](#errors-and-ctrl-c)
-12. [hylang as a shell](#hylang-as-a-shell)
-13. [Where hylang differs from danlang](#where-hylang-differs-from-danlang)
-14. [How it's built](#how-its-built)
+7. [Events](#events)
+8. [Waiting in the middle](#waiting-in-the-middle)
+9. [Runs stopped in the middle](#runs-stopped-in-the-middle)
+10. [Closed scopes](#closed-scopes)
+11. [Values as text](#values-as-text)
+12. [Conversations with a page's reader](#conversations-with-a-pages-reader)
+13. [The Hydra's built-ins](#the-hydras-built-ins)
+14. [The device libraries](#the-device-libraries)
+15. [Every system call](#every-system-call)
+16. [Errors and Ctrl-C](#errors-and-ctrl-c)
+17. [hylang as a shell](#hylang-as-a-shell)
+18. [Where hylang differs from danlang](#where-hylang-differs-from-danlang)
+19. [How it's built](#how-its-built)
 
 ---
 
@@ -200,14 +205,206 @@ songs/
 | The environment | `$name`, `(env name)`, `(env)` (all of it), `setenv`, `unsetenv`: rc's variables |
 | The clock | `(time)` (seconds since 2000-01-01), `(date)`, `(ticks)`, `(tick-rate)` (200), `(sleep 1/10)`, `(clock)` |
 | Keys | `(key)` (the next key, raw: a character, or `:up`, `:f1` ...), `(key?)` |
-| Events | `(use "events")`, then `(on :keys :press (fn {source key} {...}))`, `(on :notes :interrupt f)` (Ctrl-C), `(on stream :ready f)` (something to read), `(after 5 f)`, `(every 0.5 f)`, `(cancel timer)`, `(signal :door :open data)`, `(off source event)`; `(run-events)` waits and calls them, till `(stop-events)` or nothing more can come ([/lib/hylang/events.hl](../../reborn/romfs/lib/hylang/events.hl)) |
-| Waiting in the middle | `(start {do =(name (await :box :typed)) (nap 0.5) (print "hello" name)})`: run till it first waits, the rest of it by `run-events`, as what it waits for comes; `(await source event)` (its data), `(await-any {{:keys :press} {:notes :interrupt}} 20)` (the first of several, or NIL after 20 seconds), `(nap secs)` |
-| A run stopped part-way | `(prompt code...)`, and `(pause f)` in it: the run stops there, and `f` is given the rest of it, a function: called with a value, it goes on from the `pause`, as often as it's called.  Code in a `prompt` is evaluated, not run compiled: up to 15 times slower |
-| Code that isn't yours | `(def {s} (new-scope {+ * print} #({{:ms 2000} {:kb 16}})))`: a closed scope, a function.  `(s {(* 6 7)})` runs code there, with those names and no others (`(s {(remove "x")})` is `Unbound Symbol 'remove'`), for 2 seconds and 16 KB at most.  `{name value}` among the names gives a value under that name: a function of yours, which runs as yours, is how code there reaches anything else.  With `{:library T}`, hylang's library is there too, for the built-ins it's given |
-| Values as text | `(freeze x)`: data, a function, or the rest of a run that `pause` stopped, as text to keep or send (8,184 characters at most); `(thaw text)`: the data in it, with nothing run.  Code in it needs a closed scope to belong to: `((thaw (freeze (fn {x} {+ x 1})) (new-scope {+})) 3)` is 4.  A built-in, a buffer or a stream can't be sent, and a run goes on only in a hylang of the same version |
-| Text nobody can change | `(seal text key)`: the text with 64 characters before it that only `key` makes; `(unseal sealed key)`: the text again, or the error `'unseal': it isn't as it was sealed`.  It can be read by anyone, though: a seal hides nothing.  `(new-key)` makes a key, 64 characters; keep it in a file.  Any text of 16 characters or more is a key too |
+| Events | `(use "events")`, then `(on :keys :press f)`, `(every 0.5 f)`, `(run-events)` ...: [below](#events) |
+| Waiting in the middle | `(start {... (nap 0.5) ... (await :keys :press) ...})`: [below](#waiting-in-the-middle) |
+| A run stopped part-way | `(prompt code...)`, and `(pause f)` in it: [below](#runs-stopped-in-the-middle) |
+| Code that isn't yours | `(new-scope names options)`: [below](#closed-scopes) |
+| Values as text | `freeze` and `thaw`: [below](#values-as-text) |
+| Text nobody can change | `seal`, `unseal`, `new-key`: [below](#values-as-text) |
 | A conversation of many pages | `(use "talk")`, then `(grid-talk code key)`: one function, `talk`, that asks a page's reader for one thing after another (`ask`), and keeps nothing between their answers.  `(answer "hello.idml" f)` puts it at `/dev/ask/hello.idml`, for programs here and, through `exportfs`, on a PC ([below](#conversations-with-a-pages-reader)) |
 | Libraries | `(load "file")` runs a file; `(use "name")` loads a library once, from `/lib/hylang` |
+
+---
+
+## Events
+
+`(use "events")` is for a program that waits for several things at once: keys, times, a command's output, notes, and events of
+its own.  You say which function handles what, then `run-events` waits, and calls each function as its event comes.
+
+```
+hylang> (use "events")
+=> NIL
+hylang> (on :keys :press (fn {source key} {if (eq key \q) (stop-events) (write key)}))
+=> NIL
+hylang> (every 1 (fn {} {write "tick "}))
+=> 3
+hylang> (run-events)
+tick htick itick tick => NIL
+```
+
+(`h`, `i` and `q` were typed: `q` stopped it.)  An event has a source (any value), a name (an atom, a string or a whole number) and
+its data.
+
+| Function | Does |
+| :--- | :--- |
+| `(on source event f)` | `f` called, `(f source data)`, when that source's event comes; source `T`: any source's |
+| `(off source event [f])` | `f` no longer; without it, none of that event's handlers |
+| `(signal source event [data [default]])` | It has happened: its handlers are called when `run-events` gets to it.  `default`, a function like a handler, is called after them when there are none, or one's value is `T` |
+| `(after secs f)`, `(every secs f)` | `(f)` called once, that long from now, or again and again (once for the turns a slow one missed); the timer, a number.  To the tick, 5 ms |
+| `(cancel timer)` | That timer, not any more |
+| `(run-events [secs])` | Wait and call them, till `stop-events`, or nothing more can come, or the time's over |
+| `(stop-events)`, `(clear-events)` | The run ended, after this handler; every handler, timer and waiting event gone |
+
+What signals itself, while there's a handler for it:
+
+| Source and event | Comes | Data |
+| :--- | :--- | :--- |
+| `:keys :press` | At a key | The key, as `(key)` gives it: `\a`, `:up` |
+| A stream, `:ready` | While there's something to read, or its end has come | `NIL` |
+| `:notes`, `:interrupt` (Ctrl-C), `:hangup`, `:alarm`, `:brk` or 16-31 | At that note | `NIL` |
+| Any source, `:error` | When a handler of that source's fails | A hash: `:event`, `:message`, `:code` |
+
+A handler runs to its end before the next is called.  Its error ends `run-events`, and is its value, unless you asked for that
+source's `:error`.  A note nobody asked for does what it always does; so does a second Ctrl-C while the first still waits to be
+handled, so a program stuck in a loop can be stopped.
+
+**Streams.**  `(sh-open line)` is a command line's output as a stream, read while the command runs; a device's file is a stream too
+(`/dev/gpio/ca1`: an edge on that pin).  `:ready` comes again till what's there has been read, and at the end till the handler is
+taken off:
+
+```
+hylang> (fun {got s data} {do =(line (read-line s)) (if line (print "It said:" line) (do (off s :ready) (close s)))})
+=> NIL
+hylang> (def {cmd} (sh-open "echo one; sleep 1; echo two"))
+=> NIL
+hylang> (on cmd :ready got)
+=> NIL
+hylang> (run-events)
+It said: one
+It said: two
+=> NIL
+```
+
+`(close s)` of such a stream waits for the command, and gives its exit code.  `(ready streams [secs])`, a built-in, is the wait by
+itself: those of the streams with something to read (`:keys` may be one), or `NIL` after that long.
+
+**Tables of their own.**  `(new-events)` makes a table of events apart from the program's, for a page's or a library's:
+`events-on`, `events-signal`, `events-run` and so on take it first, and all their other arguments.  The library's source,
+[/lib/hylang/events.hl](../../reborn/romfs/lib/hylang/events.hl), lists them.
+
+---
+
+## Waiting in the middle
+
+A handler can't wait.  Code begun by `start` can, on its next line, and what else there is goes on meanwhile:
+
+```
+hylang> (fun {light name secs} {start {dotimes {i 3} (do (print name) (nap secs))}})
+=> NIL
+hylang> (light "red" 1)
+red
+=> NIL
+hylang> (light "green" 0.7)
+green
+=> NIL
+hylang> (run-events)
+red
+green
+green
+red
+=> NIL
+```
+
+| Function | Does |
+| :--- | :--- |
+| `(start {code})` | The code run till it first waits (`NIL`), or ends, or fails (its error).  The rest is run by `run-events`, as what it waits for comes |
+| `(await source event)` | The event's data, once it comes |
+| `(await-any {{source event} ...} [secs])` | The first of several, `{source event data}`; `NIL`: none in that time |
+| `(nap secs)` | `NIL`, after that long |
+
+They wait in code begun by `start` and in all it calls, but not in a function that a built-in (`sort`, say) is calling.  A handler
+that's to wait says `start` itself.  Code in a `start` is evaluated, not run compiled: 2 to 15 times slower, so what's long to work
+out goes before it, or in a handler of its own.
+
+---
+
+## Runs stopped in the middle
+
+`await` is made of two built-ins.  `(prompt code...)` runs its code; `(pause f)`, in it, stops the run there, and calls `f` with the
+rest of it, as far as the `prompt`, as a function.  `f`'s value is `prompt`'s.
+
+```
+hylang> (prompt (+ 1 (pause (fn {rest} {def {later} rest}))))
+=> NIL
+hylang> (later 10)
+=> 11
+hylang> (later 100)
+=> 101
+```
+
+Called with a value, the rest goes on as if that had been the `pause`'s, up to the end of its `prompt`; a `pause` it comes to
+stops it again.  It can be called as often as you like, and starts from the same place each time: variables it changed with
+`set!` stay changed, though.  `(pause f)` outside a `prompt`, or in a function that a built-in is calling, is an error.
+
+---
+
+## Closed scopes
+
+`(new-scope names [options])` makes a place to run code that isn't yours: a function, which runs code with the names it's given and
+no others.
+
+```
+hylang> (def {room} (new-scope {+ * print def fun}))
+=> NIL
+hylang> (room {(* 6 7)})
+=> 42
+hylang> (room {(remove "/sd/0/diary.txt")})
+=> Error: Unbound Symbol 'remove'
+hylang> (room {(fun {double n} {* 2 n}) (double 21)})
+=> 42
+```
+
+* **`names`** is a list: each a name, with the value it has in the program, or `{name value}`.  250 at most.
+* **`(room {x...})`** runs the expressions there in turn, and gives the last one's value.  `(room f x...)` calls the function `f` there.
+  What's defined there stays there, for the next run.
+* **A function runs where it was made**, whoever calls it.  So a function of yours among the names is how code in there reaches
+  anything else, and it does so with your rights, not the scope's.
+* **Data and functions cross, code doesn't.**  A hash crosses as a copy, a buffer or a stream as itself.  A list with a symbol or an
+  S-expression in it is the error `Code can't pass into a scope or out of it`.
+
+| Option | |
+| :--- | :--- |
+| `:library T` | hylang's library is there too, a copy of its own, for the built-ins that were given |
+| `:ms n` | The milliseconds a run there may take; then `Out of time: more than n ms` (`:time`) |
+| `:kb n`, `:mb n` | The memory it may add to what's in use; then `Out of memory: more than n KB` (`:nomem`) |
+
+`(new-scope {map + *} #({{:library T} {:ms 2000} {:kb 16}}))` has all three.  `try` there can catch a limit's error, but the next call is that
+error again, till the run has ended; Ctrl-C is as firm.  A limit doesn't end a wait (a `sleep`, a read), so the error comes after it.
+`exit` and `on-note` are refused there.  Some built-ins are a way out for whoever is given them: the files', of course, and
+`poke`, `poke-word`, `bank-write` and `sys`, which can change hylang's own memory.
+
+Making a scope takes about 1 ms for each name, and a call into it 4 ms, at 3.58 MHz; code there runs as fast as the program's.
+
+---
+
+## Values as text
+
+`(freeze x)` is a value as text, to keep in a file or to send, and `(thaw text [scope])` the value again.  Nothing in the text is run.
+
+```
+hylang> (freeze {1 "two" :three 4/5})
+=> "{1 \"two\" :three 4/5}"
+hylang> (thaw (freeze #({{:name "Ann"} {:age 12}})))
+=> <hash>{{:name "Ann"} {:age 12}}
+hylang> (freeze (let {{n 5}} (fn {x} {+ x n})))
+=> "(fn {x} {+ x n} {n 5})"
+hylang> ((thaw "(fn {x} {+ x n} {n 5})" (new-scope {+})) 3)
+=> 8
+```
+
+* **Data**: numbers, strings, characters, atoms, lists and hashes, in danlang's text, so the Hydra and a PC can send each other
+  either.
+* **A function** goes with the variables it uses, and the functions it calls by their names.  It needs a closed scope to be thawed
+  into: it has that scope's names, and its limits.
+* **The rest of a run** that `pause` stopped goes too, so a program can stop in the middle, end, and go on when it's next started.
+  Only a hylang of the same version can go on with it.  About 220 calls deep is the most.
+* **What can't be sent** is an error: a built-in by itself, a buffer, a stream, a list with code in it.
+* 8,184 characters are the most, and a string in it can have 4,096.
+
+**Seals.**  `(seal text key)` is the text with 64 characters before it that only the key makes (HMAC-SHA-256); `(unseal sealed key)` is
+the text again, or the error `'unseal': it isn't as it was sealed`.  A seal hides nothing: anyone can read the text.  The key is any
+text of 16 characters or more; `(new-key)` makes one of 64, to be kept in a file.  A run that's been out of your hands should
+be unsealed before it's thawed.
 
 ---
 

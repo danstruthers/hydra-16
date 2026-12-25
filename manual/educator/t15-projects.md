@@ -1,9 +1,9 @@
 # Topic 15. The Projects
 
-For each of the Companion's eight projects: the answers to "Understand it first", what a good finished project
+For each of the Companion's nine projects: the answers to "Understand it first", what a good finished project
 looks like, the snags to expect, and a worked solution to one or two of the extensions. Topic 7 has the rubric.
 
-A general rule for all seven: **the starting listing is not the project.** A student who has typed it in and run it
+A general rule for all of them: **the starting listing is not the project.** A student who has typed it in and run it
 has done the equivalent of a lab. The project is what they do to it next.
 
 ## Project 1. A Quiz
@@ -307,3 +307,52 @@ IF SCORE = 1 THEN S$ = "star." ELSE S$ = "stars."
 LOCATE H + 4, 1 : PRINT "Game over! You caught"; SCORE; S$
 ```
 
+## Project 9. A Game for Two: Who's Quickest?
+
+**Understand it first.**
+
+1. `=(dots (every 0.5 ...))` asks for them: a timer, whose function prints one. `run-events` calls it, and it can do that
+   because `await-any`, in `first-key`, only stops the game, not the program. With `(sleep secs)`, nothing else would get a turn:
+   no dots, and no look at the keys until the time was up. Then `(key)` would wait for ever if nobody pressed.
+2. The first time, `NIL` is good: nobody was too early, so it's time for `GO!`. The second time, it means that nobody has pressed in
+   three seconds.
+3. The slower player's key is still waiting to be read. The next round finds it at once, and says "Too soon". The line reads
+   what's left over, and throws it away.
+4. `(clock)` is the time in seconds since hylang started. The program notes it at `GO!`, and takes that from the time when the key
+   came.
+5. `(start {game})` runs the game until it first waits: that's the `nap` before round 1. `(run-events)` does the waiting, and goes
+   on with the game each time. Without it, the program prints its first line, comes to its end, and the prompt is back.
+
+**Look for** a game that's fair (the quicker player always wins the point), and one where the wrong key does no harm. The student should
+be able to say which parts of the program are going on at the same time, and what each is waiting for.
+
+**Expect** `'pause': there's no prompt round it`. It means that `nap` or `await-any` was called outside the `start`: often in a
+handler, or at the prompt, when a function was being tried by itself. `(start {round 1})` and then `(run-events)` tries one round.
+Expect, too, a `sleep` where a `nap` was meant: it works, but the dots stop.
+
+**A worked extension**: the wrong keys. In the starting listing, `await-any` ends at *any* key, so an <kbd>X</kbd> in the middle of the
+dots brings `GO!` at once. This `first-key` goes on waiting, for whatever is left of the time:
+
+```text
+(fun {first-key secs} {do               ; Who presses first?  NIL: nobody, in that time
+  =(end (+ (clock) secs))
+  =(who NIL)
+  (while (and (not who) (< (clock) end)) (do
+    =(event (await-any {{:keys :press}} (max 0 (- end (clock)))))
+    (if event (set! {who} (player (thd event))))))
+  who})
+```
+
+**The challenge.** The points are a hash, and `freeze` writes a hash as text. These two lines are the heart of it; the rest is asking
+`(exists? "/sd/0/work/match")` when the game starts, and removing the file when somebody has won.
+
+```session
+hylang> (def {points} #({{"A" 1} {"L" 2}}))
+=> NIL
+hylang> (write-file "/ram/match" (freeze points))
+=> NIL
+hylang> (def {points} (thaw (read-file "/ram/match")))
+=> NIL
+hylang> (points "L")
+=> 2
+```

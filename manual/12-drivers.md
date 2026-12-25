@@ -94,6 +94,7 @@ bound at `/dev`, so its `time` file is `/dev/time`.
 | `#t` | kdev | `/dev`: `ticks`, `time`, `rtc` | 17 |
 | `#m` | kdev | `/dev/mod` | 17 |
 | `#s` | kdev | `/dev/seg` | 17 |
+| `#q` | kdev | `/dev/ask` | 17 |
 | `#e` | kdev | `/env` | 17 |
 | `#p` | kdev | `/proc` | 17 |
 | `#|` | kdev | (pipes: made by the shell's `|`) | 17 |

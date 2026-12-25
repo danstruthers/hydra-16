@@ -44,7 +44,7 @@ function tables(file, libOf) {
   }
 }
 tables('manual/app-a-forth.md', h => { const m = /\(`([^`]+)`\)/.exec(h); return m ? m[1] : /^The core/.test(h.replace(/^A\.\d+ /, '')) ? '' : null; });
-const CH20 = { 'Running commands': 'hydra', 'Files': 'file', 'The terminal': 'facility', 'The devices': null, 'Sound': 'sound', 'The screen': 'video', 'Numbers': 'numbers' };
+const CH20 = { 'Running commands': 'hydra', 'Waiting for several things': 'events', 'Files': 'file', 'The terminal': 'facility', 'The devices': null, 'Sound': 'sound', 'The screen': 'video', 'Numbers': 'numbers' };
 tables('manual/20-forth-hydra.md', h => { const k = Object.keys(CH20).find(k => h.startsWith(k)); return k ? CH20[k] : null; });
 
 // One entry a first word: Appendix A's row, or Chapter 20's if it says more (a stack picture where the other has none)

@@ -383,10 +383,14 @@ the shell with `basic file.bas`. Make that the class's habit from this lab on.
 
 **It's for** using a manual as a programmer does: the job is set, and the student finds the means.
 
-**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded.
+**Open with** the list of eight jobs, and nothing else. This lab is deliberately unscaffolded.
 
 **Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
 chapter, not at the line.
+
+**The seventh job**, two things at once, is the hardest for most. The chapters answer it with events. A student who writes a loop
+that looks for a key and then sleeps half a second has a right answer too: ask how soon it notices the key, and what they'd do if
+there were three things to wait for.
 
 Mixed-language classes can compare their answers to each job: it becomes Lab 23 by itself.
 

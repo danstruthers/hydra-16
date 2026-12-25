@@ -392,6 +392,7 @@ hylang> (save "a string")
 | `(print-to s x ...)`, `(write-to s x ...)` | Write to it |
 | `(read-bytes s n)`, `(write-bytes s bytes [i [n]])` | Bytes |
 | `(seek s n)`, `(tell s)` | Its place |
+| `(ready streams [secs])` | Those of the streams with something to read, waiting that long at most for the first |
 | `(read-file p)`, `(read-lines p)` | A whole file; its lines |
 | `(write-file p x ...)`, `(append-file p x ...)` | Write a file; add to it |
 | `(ls [p])`, `(dir [p])`, `(stat p)`, `(glob pattern)` | Names; their details; one's; those matching |
@@ -463,7 +464,7 @@ hylang> (buffer? b)
 | Function | What it does |
 |---|---|
 | `(run prog x ...)`, `(spawn prog x ...)`, `(wait task)`, `(kill task)` | Programs |
-| `(sh line [input])`, `(sh-out line [input])` | Command lines (their status; their output) |
+| `(sh line [input])`, `(sh-out line [input])`, `(sh-open line)` | Command lines (their status; their output; a stream of it, to read while it runs) |
 | `(pid)` | This task |
 | `(env [name])`, `(setenv name value)`, `(unsetenv name)` | The environment |
 | `(time)`, `(date [t])`, `(date-parts [t])`, `(seconds-of y m d [h mi s])` | The clock |
@@ -505,7 +506,34 @@ hylang> (sys-getpid)
 => 2
 ```
 
-## B.12 The library
+## B.12 Stopped runs, closed scopes, and values as text
+
+| Function | What it does |
+|---|---|
+| `(prompt code ...)` | Run the code. If it comes to a `pause`, the value is the value of `pause`'s function (section 22.12) |
+| `(pause f)` | Stop, and call `f` with a function: the rest of the run, as far as the `prompt` |
+| `(new-scope names [options])` | A closed scope: a function that runs code with those names and no others (section 22.13). Options: `:library`, `:ms`, `:kb`, `:mb` |
+| `(freeze x)` | *x* as text (section 22.14) |
+| `(thaw text [scope])` | The value again. Code in it needs a closed scope to live in |
+| `(seal text key)`, `(unseal sealed key)` | The text with a seal; the text, if the seal is right (section 22.15) |
+| `(new-key)` | A key, 64 characters by chance |
+
+For example:
+
+```session
+hylang> (prompt (* 2 (pause (fn {rest} {def {double} rest}))))
+=> NIL
+hylang> (double 21)
+=> 42
+hylang> ((new-scope {+ *}) {(* 6 (+ 3 4))})
+=> 42
+hylang> (thaw (freeze {1 "two" :three}))
+=> {1 "two" :three}
+hylang> (unseal (seal "hello" "sixteen letters!") "sixteen letters!")
+=> "hello"
+```
+
+## B.13 The library
 
 hylang's library (`globals`, loaded as it starts) adds:
 
@@ -532,7 +560,7 @@ hylang's library (`globals`, loaded as it starts) adds:
 | `(buffer-cmp ...)` | (B.10) |
 
 The device libraries (`gpio`, `i2c`, `spi`, `clock`, `disk`, `cons`, `proc`, `pc`, `screen`, `snd` and `video`) and `dice`
-are loaded with `(use "name")`; their functions are in sections 22.5 to 22.7.
+are loaded with `(use "name")`; their functions are in sections 22.5 to 22.7. `events` and `talk` are in section B.14.
 
 For example:
 
@@ -564,4 +592,49 @@ hylang> (?? NIL NIL 7)
 ```
 
 And the libraries loaded with `use` (Chapter 22): `gpio`, `i2c`, `spi`, `clock`, `disk`, `cons`, `proc`, `pc`, `snd`,
-`video`, `screen`, `dev`; and `dice` (with `load`): `(d6)`, `(d20)`, `(dice n sides)`, and more for games.
+`video`, `screen`, `events`, `talk`, `dev`; and `dice` (with `load`): `(d6)`, `(d20)`, `(dice n sides)`, and more for games.
+
+## B.14 Events and conversations (`events`, `talk`)
+
+After `(use "events")` (sections 22.9 and 22.11):
+
+| Function | What it does |
+|---|---|
+| `(on source event f)` | Call `f`, `(f source data)`, when that source's event comes (source `T`: any) |
+| `(off source event [f])` | Don't any more |
+| `(signal source event [data])` | It has happened |
+| `(after secs f)`, `(every secs f)` | Call `(f)` once, or again and again; the timer |
+| `(cancel timer)` | Not any more |
+| `(run-events [secs])` | Wait, and call the handlers |
+| `(stop-events)`, `(clear-events)` | End `run-events`; forget everything |
+| `(start {code})` | Run code that can wait in the middle |
+| `(await source event)`, `(await-any {{source event} ...} [secs])`, `(nap secs)` | Wait there, for an event, the first of several, a time |
+
+| Source | Event | Data |
+|---|---|---|
+| `:keys` | `:press` | The key |
+| A stream | `:ready` | `NIL`: there's something to read, or the end has come |
+| `:notes` | `:interrupt`, `:hangup`, `:alarm`, `:brk`, 16 to 31 | `NIL` |
+| Any | `:error`: a handler's error | A hash: `:event`, `:message`, `:code` |
+
+After `(use "talk")` (sections 22.10 and 26.10), these as well:
+
+| Function | What it does |
+|---|---|
+| `(answer name f)` | Make the file `/dev/ask/`*name*, whose questions `f` answers |
+| `(grid-talk code key [names])` | A conversation of many pages, as a function for `answer` |
+| `(ask page)` | In a conversation: send a page, and wait. The value is a hash of what was filled in |
+
+For example:
+
+```session
+hylang> (use "events")
+=> NIL
+hylang> (on :bell :ring (fn {source data} {print "Ding," data}))
+=> NIL
+hylang> (signal :bell :ring "dong!")
+=> NIL
+hylang> (run-events)
+Ding, dong!
+=> NIL
+```

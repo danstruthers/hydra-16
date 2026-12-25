@@ -103,7 +103,7 @@ isn't round!) Each one is part of the tree:
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    831 KB      14 KB       ROM
+x     rom    831 KB      7 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -143,6 +143,7 @@ HydraFS. Here are the Hydra's devices:
 | `#S` | storage | The SPI devices | `/dev/spi` |
 | `#m` | kdev | The modules in the paged ROM | `/dev/mod` |
 | `#s` | kdev | Shared memory segments, by name | `/dev/seg` |
+| `#q` | kdev | Files that a program answers | `/dev/ask` |
 | `#e` | kdev | The environment: a file for each variable | `/env` |
 | `#p` | kdev | The tasks: a directory for each | `/proc` |
 | `#f` | storage | HydraFS: the files on the disks | `/sd`, `/rom`, `/ram`, `/sram` |
@@ -226,6 +227,7 @@ bind '#v' /dev/vid          # ctl term vram pal sprites font frame psg pcm pcmct
 bind '#d' /dev/sd
 bind '#S' /dev/spi
 bind '#m' /dev/mod
+bind '#q' /dev/ask          # files whose questions a program answers
 bind '#s' /dev/seg          # shared segments by name
 mount '#e' /env            # the environment
 mount '#p' /proc
@@ -307,6 +309,7 @@ bind '#i' /dev/i2c
 bind '#d' /dev/sd
 bind '#S' /dev/spi
 bind '#m' /dev/mod
+bind '#q' /dev/ask
 bind '#s' /dev/seg
 bind '#e' /env
 bind '#p' /proc
@@ -328,7 +331,7 @@ mount '#P' /grid grid
 It looks a little different from the namespace file: `ns` shows each part of the tree by its device's own name,
 like `'#fr/1/bin'` (directory `1/bin` of HydraFS disk `r`). The SD card's lines aren't there, because this card
 has no `bin` or `lib` directory. And the `/dev` directory starts with `#/dev`, which gives it its subdirectories:
-`gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
+`ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
 
 `ns 5` shows the namespace of task 5.
 

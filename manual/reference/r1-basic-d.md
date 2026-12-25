@@ -927,6 +927,37 @@ caught 200  20 error 200
 after
 ```
 
+## EVENT$
+
+A function: the data of the signal that is being handled.
+
+#### Syntax
+
+```text
+EVENT$
+```
+
+#### Result
+
+In the handler of an `ON SIGNAL`, the *data$* of the `SIGNAL` that it was called for. Anywhere else, and if the `SIGNAL` had no data,
+the empty string.
+
+#### See also
+
+`SIGNAL`, `ON SIGNAL`.
+
+#### Example
+
+```session
+> 10 ON SIGNAL("door") GOSUB 100
+> 20 SIGNAL "door", "Ann"
+> 30 PRINT "after: ["; EVENT$; "]" : END
+> 100 PRINT "in the handler: ["; EVENT$; "]" : RETURN
+> RUN
+in the handler: [Ann]
+after: []
+```
+
 ## EXIT
 
 A statement: leaves a loop or a procedure early.

@@ -1,7 +1,7 @@
 # Lab 22. Your Language Meets the Hydra
 
 > **THIS LAB:** Manual: the second chapter of your language: Chapter 20 (HyForth), Chapter 22 (hylang) or Chapter 24
-> (HyBASIC). About an hour. You need a Hydra, with sound; the last step needs a Vera X. Choose **one** language for
+> (HyBASIC). An hour or more. You need a Hydra, with sound; step 8 needs a Vera X. Choose **one** language for
 > the whole lab.
 
 <p class="fields">Name <span></span> Date <span class="short"></span> My language <span class="short"></span></p>
@@ -35,12 +35,17 @@ try it, and write down the line (or lines) that worked.
 
 <div class="write l2"></div>
 
-7. **A picture** (with a Vera X). Turn on a bitmap, and draw a box with a circle inside it. (If the screen's own
+7. **Two things at once.** Print a dot every half second, until somebody presses a key. (Look for **events**, near the end
+   of the chapter.)
+
+<div class="write l4"></div>
+
+8. **A picture** (with a Vera X). Turn on a bitmap, and draw a box with a circle inside it. (If the screen's own
    text is in the way, `echo text off >/dev/vid/ctl` hides it.)
 
 <div class="write l4"></div>
 
-8. ✎ Put three of these together into one small program, in a file in `/sd/0/work`. Say what it does.
+9. ✎ Put three of these together into one small program, in a file in `/sd/0/work`. Say what it does.
 
 <div class="write l3"></div>
 
@@ -73,7 +78,7 @@ try it, and write down the line (or lines) that worked.
 | ☐ | write a file, and read one |
 | ☐ | control the screen: clear it, move the cursor, change colour |
 | ☐ | make a sound |
-| ☐ | wait |
+| ☐ | wait for a time, for a key, and for both at once |
 
 > **CHALLENGE:** ★ Do steps 1, 2 and 5 again in one of the *other* two languages. Then fill in a table of your
 > own: for each job, the line in each language. Which language's line would you rather explain to a friend?

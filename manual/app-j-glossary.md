@@ -44,7 +44,7 @@ switched off (4.5).
 **Bitmap.** A picture made of dots, each dot's colour kept in memory (16.4).
 
 **Block.** A piece of a disk: 512 bytes on HydraFS (14.5). In HyForth, a numbered 1K piece of a file of blocks
-(20.10).
+(20.11).
 
 **BMX.** A kind of picture file, the Commander X16's, which `surf` can show (26.7).
 
@@ -83,6 +83,8 @@ switched off (4.5).
 **Clock.** The signal whose ticks pace the processor: 7.16 million a second, or 3.58 million in slow mode (1.2,
 7.2). Also the clock chip, which keeps the date and time: see **Time chip** (17.5).
 
+**Closed scope.** In hylang, a place to run code that has only the names it's given (22.13).
+
 **Cluster.** The piece of a disk that HydraFS hands out to files: a few blocks together (14.5).
 
 **CMOS.** A way of making chips that uses very little power, but that static electricity can damage (3.3).
@@ -95,6 +97,9 @@ switched off (4.5).
 screen and keyboard, which are a second console with a shell of its own (16.2).
 
 **Constant.** A name for a value that doesn't change.
+
+**Continuation.** In hylang, the rest of a run that was stopped in the middle, as a function that goes on with it
+(22.12).
 
 **Control character.** A code from 0 to 31 that tells a terminal to do something, instead of printing (Appendix E).
 
@@ -143,8 +148,8 @@ inside; Y3 is a bare crystal, whose beats the time chip counts (3.4).
 **Escape sequence.** A few characters starting with ESC that tell a terminal to move the cursor, change colour, and
 so on (13.7).
 
-**Event.** Something that happens at a time a program didn't choose, such as a button pressed. The program says what to
-do when it comes (26.5).
+**Event.** Something that happens at a time a program didn't choose, such as a key pressed. The program says what to
+do when it comes (20.10, 22.9, 24.9), and so can a page of the grid (26.5).
 
 **Expression.** A calculation, like `ROWS + 1`.
 
@@ -180,7 +185,7 @@ U29 and U47 (1.4, 4.4).
 
 **Grid.** Pages with links between them, on many computers, which the Hydra shows with `textsurf` and `surf` (26.1).
 
-**Handler.** A function that a program gives to be called when an event comes (26.5).
+**Handler.** The word, function or routine that a program gives to be called when an event comes (20.10, 22.9, 24.9).
 
 **Hash.** In hylang, a table that finds a value by its name (its key) (21.12).
 
@@ -211,6 +216,9 @@ U29 and U47 (1.4, 4.4).
 **Jumper.** A small cap that connects two pins of a header (4.6).
 
 **Kernel.** The heart of HydraOS, which runs the tasks, the files and the namespaces (7.1).
+
+**Key.** A button of the keyboard. Also the name that finds a value in a hash (21.12), and the secret that a seal is
+made with (22.15).
 
 **Label.** A name for a place in an assembly language program (28.5).
 
@@ -326,7 +334,7 @@ metal can: Y1 gives the beat for its clocks, and Y2 the serial port's (1.4, 3.4)
 
 **Recursion.** A function (or word) that calls itself (19.14).
 
-**Register.** A small memory inside the processor (A, X, Y ...: 26.3), or a chip's control location, or one of the
+**Register.** A small memory inside the processor (A, X, Y ...: 27.3), or a chip's control location, or one of the
 Hydra's own T, U, V and W (7.2).
 
 **Reset.** Starting the processor again from the beginning: the RESET button (7.1).
@@ -346,6 +354,8 @@ Hydra's own T, U, V and W (7.2).
 **Script.** A file of commands for a shell or a language to run (8.13).
 
 **SD card.** The small memory card the Hydra uses as a disk (14.2).
+
+**Seal.** In hylang, 64 characters in front of a text, which show whether anybody has changed it (22.15).
 
 **Segment.** A part of an assembly language program: `CODE`, `DATA`, `BSS` ... (28.8). Also a shared memory segment
 (17.9).

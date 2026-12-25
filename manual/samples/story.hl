@@ -1,0 +1,24 @@
+; story.hl - a story that asks you things, and waits as long as you like for the answer
+;   hylang story.hl            begins it, or begins it again
+;   hylang story.hl ANSWER     goes on from where it was
+(def {place} "/ram/story.txt")
+
+; The question shown, and the rest of the story kept in a file
+(fun {keep question rest} {do
+  (print question)
+  (write-file place (freeze rest))})
+
+(def {room} (new-scope {prompt pause fn fun do set if eq + print keep}))
+(room {
+  (fun {ask question} {pause (fn {rest} {keep question rest})})
+  (fun {story} {do
+    =(name (ask "A dragon looks up. Who are you, it asks?"))
+    =(gift (ask (+ "What have you brought me, " name "?")))
+    (if (eq gift "gold")
+      (print "I've got plenty of that, says the dragon, and goes back to sleep.")
+      (print (+ "A " gift "! Nobody ever brought me a " gift
+                " before. You may pass, " name ".")))})})
+
+(if (== (len args) 1)
+  (room {(prompt (story))})
+  ((thaw (read-file place) room) (snd args)))

@@ -77,6 +77,7 @@ choices. *n* and *x* are numbers, *s$* a string, *v* a variable, *f* a file numb
 | `ERASE` | `ERASE` *array*, ... | Drop arrays |
 | `ERL`, `ERR`, `ERR$` | | The last error's line, number and message |
 | `ERROR` | `ERROR n` | Make error *n* |
+| `EVENT$` | `EVENT$` | In the handler of an `ON SIGNAL`: the signal's data |
 | `EXIT` | `EXIT FOR` \| `DO` \| `SUB` \| `FUNCTION` | Leave a loop or procedure at once |
 | `EXP` | `EXP(x)` | *e* to the power *x* |
 | `FIB` | `FIB(n)` | The *n*th Fibonacci number |
@@ -100,9 +101,11 @@ choices. *n* and *x* are numbers, *s$* a string, *v* a variable, *f* a file numb
 | `INKEY$` | `INKEY$` | The key pressed, or `""` |
 | `INPUT` | `INPUT [;] ["prompt" ; \| ,] v, ...`; `INPUT #f, v, ...` | Read values |
 | `INPUT$` | `INPUT$(n [, #f])` | *n* keys, or bytes of a file |
+| `INPUT(#f)` | `INPUT(#f) ON` \| `OFF` \| `STOP` | Look for an `ON INPUT` event, or don't |
 | `INSTR` | `INSTR([i,] s$, t$)` | Where *t$* is in *s$* (0: not there) |
 | `INT` | `INT(x)` | Round down |
 | `IS` | `CASE IS > 5` | In `CASE` |
+| `KEY` | `KEY(n) ON` \| `OFF` \| `STOP` | Look for an `ON KEY` event, or don't |
 | `KILL` | `KILL f$` | Remove a file |
 | `LBOUND`, `UBOUND` | `LBOUND(a [, d])` | An array's lowest and highest index |
 | `LCASE$`, `UCASE$` | `LCASE$(s$)` | Small letters; capitals |
@@ -126,9 +129,11 @@ choices. *n* and *x* are numbers, *s$* a string, *v* a variable, *f* a file numb
 | `NEW` | `NEW` | Throw the program away |
 | `NEXT` | | In `FOR` |
 | `NOT` | `NOT` *a* | The opposite |
+| `NOTE` | `NOTE(n) ON` \| `OFF` \| `STOP` | Look for an `ON NOTE` event, or don't |
 | `NUMERATOR` | `NUMERATOR(x)` | A fraction's top |
 | `OCT$` | `OCT$(x)` | Its digits in octal |
 | `ON` | `ON n GOTO` \| `GOSUB` *lines*; `ON ERROR GOTO` *line* | Jump to the *n*th line; catch errors (`GOTO 0`: stop catching) |
+| `ON` *event* | `ON TIMER(s)` \| `KEY(n)` \| `NOTE(n)` \| `INPUT(#f)` \| `SIGNAL(name$) GOSUB` *line* | Do a `GOSUB` each time that event comes (`GOSUB 0`: don't any more): section 24.9 |
 | `OPEN` | `OPEN path$ FOR INPUT \| OUTPUT \| APPEND \| BINARY AS [#]f [LEN = n]` | Open a file |
 | `OPTION` | `OPTION BASE 0` \| `1` | Arrays' lowest index |
 | `OR` | *a* `OR` *b* | True if either is |
@@ -152,7 +157,7 @@ choices. *n* and *x* are numbers, *s$* a string, *v* a variable, *f* a file numb
 | `REM` | `REM` *text* | A comment |
 | `RESTORE` | `RESTORE [line]` | `READ` from the first `DATA` again |
 | `RESUME` | `RESUME [0 \| NEXT \| line]` | After an error: again; the next statement; a line |
-| `RETURN` | `RETURN [line]`; `RETURN` *value* | Back from `GOSUB`; a FUNCTION's value |
+| `RETURN` | `RETURN [line]`; `RETURN` *value* | Back from `GOSUB`, or from an event's handler; a FUNCTION's value |
 | `RND` | `RND`, `RND(x)` | A random number from 0 to 1 |
 | `RREG` | `RREG [a] [, x] [, y] [, p]` | The registers after the last `SYS` |
 | `RUN` | `RUN` | Run the program |
@@ -165,8 +170,9 @@ choices. *n* and *x* are numbers, *s$* a string, *v* a variable, *f* a file numb
 | `SHELL` | `SHELL [line$]` | Run a command line |
 | `SHELL$` | `SHELL$(line$)` | A command line's output |
 | `SHL`, `SHR` | `SHL(x, n)` | Shift bits left, right |
+| `SIGNAL` | `SIGNAL name$ [, data$]`; `SIGNAL(name$) ON` \| `OFF` \| `STOP` | Make an `ON SIGNAL` event happen; look for it, or don't |
 | `SIN` | `SIN(x)` | The sine |
-| `SLEEP` | `SLEEP [s]` | Wait (none: until a key) |
+| `SLEEP` | `SLEEP [s]` | Wait (none: until a key). It ends when an event's handler has run |
 | `SOUND` | `SOUND ch [, note [, patch [, vol]]]`; `SOUND "text"` | A note; a sound command |
 | `SPACE$` | `SPACE$(n)` | *n* spaces |
 | `SPC` | `PRINT SPC(n)` | *n* spaces, in `PRINT` |
@@ -187,6 +193,7 @@ choices. *n* and *x* are numbers, *s$* a string, *v* a variable, *f* a file numb
 | `TAN` | `TAN(x)` | The tangent |
 | `THEN` | | In `IF` |
 | `TIME$`, `TIMER` | | The time; seconds since midnight |
+| `TIMER ON` | `TIMER ON` \| `OFF` \| `STOP` | Look for the `ON TIMER` event, or don't |
 | `TO` | | In `FOR` and `CASE` |
 | `TYPE` | `TYPE` *name* / *field* `AS` *type* / `END TYPE` | A record type |
 | `UNTIL` | | In `DO` |
@@ -326,6 +333,18 @@ bin/            lib/            pets.txt
 > RUN
 error 11 in line 20 : division by zero
 carried on
+```
+
+### Events
+
+```session
+> 10 ON SIGNAL("door") GOSUB 100
+> 20 SIGNAL "door", "Ann" : SIGNAL "door", "Bob"
+> 30 END
+> 100 PRINT EVENT$; " is at the door" : RETURN
+> RUN
+Ann is at the door
+Bob is at the door
 ```
 
 ### The system, and bits
