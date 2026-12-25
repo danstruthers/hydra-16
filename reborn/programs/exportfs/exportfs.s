@@ -384,7 +384,9 @@ rerr:
             sta         sp + 1
             bra         rerrs
 @own:
+            pha
             LDR         r0, msg
+            pla
             jsr         ERRSTR
             LDR         sp, msg
 rerrs:

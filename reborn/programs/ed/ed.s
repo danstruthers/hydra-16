@@ -65,8 +65,8 @@ main:
             iny
             cpy         #PATH_MAX + 1
             bne         :-
-            lda         #E_NAMETOOLONG
             MOVR        r0, tl_arg
+            lda         #E_NAMETOOLONG
             jsr         tl_err
             jmp         tl_end
 :
@@ -948,7 +948,9 @@ writefile:
 
 ; Error .A about the file: "? name: why"
 file_error:
+            pha
             LDR         r0, why
+            pla
             jsr         ERRSTR
             lda         #'?'
             jsr         tl_putc
