@@ -1468,6 +1468,12 @@ const TC_SCRIPT = [
   ['g asks.idml', ['* The page says: The page has asked too much (20 times since its reader did anything)\n', '\nasks\n']],
   ['g go.idml', ['\ngrid!home/other.idml  (b: back)\n\nother\n']], ['q', ['\nbin/\nlib/\n%']],
 ];
+// The ed-errors test's: a name one character past the longest (made of a variable: the console's lines are of 127)
+const ED_LONG = '/ram/' + 'x'.repeat(123);
+// The textsurf-error test's: a page that asks for what's in it, and textsurf's temporary file for that a directory
+// already, whatever task it is
+const TE_HOSTS = () => ({ 'home:4743': { tree: { '/': {}, '/index.idml': TC_PAGE('(tried {value :words})', '~p(id: words){some}') } } });
+const TE_DIRS = ['a b c d e f g h', 'i j k l m n o p'].map(l => 'mkdir /ram/textsurf.^(' + l + ')^v').join('; ');
 // The screens a program drew (textsurf: the cursor hidden, or shown, ends each), as a terminal has them, one after another
 const drawn = out => { const v = new VT({ onlcr: true }); return out.split(/(?<=\x1b\[\?25[hl])/).map(c => v.write(c).lines().map(l => l.trimEnd()).filter(l => l).join('\n')).join('\n----\n'); };
 // surf's (modules/surf): its hosts' pages; and its screens, taken from the VERA as it goes
@@ -2581,6 +2587,10 @@ const P9_STEPS = () => [
   p9Walk(0, 8, ['dev', 'time']),
   { send: { type: 'Topen', fid: 8, mode: N9.OREAD }, check: p9Want('Ropen') },
   { what: '/dev/time read', send: { type: 'Tread', fid: 8, offset: 0, count: 100 }, check: p9Want('Rread', r => /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\n$/.test(P9_TEXT(r.data)) ? '' : JSON.stringify(P9_TEXT(r.data))) },
+  p9Clunk(8),
+  p9Walk(0, 8, ['proc', '1', 'ram'], 3, 'the first task\'s RAM banks'),
+  { send: { type: 'Topen', fid: 8, mode: N9.OWRITE }, check: p9Want('Ropen') },
+  { what: 'a write past the last bank (an error Unix has no string for: the Hydra\'s own)', send: { type: 'Twrite', fid: 8, offset: 0x1000000, data: Buffer.from('x') }, check: p9Err('out of range') },
   p9Clunk(8),
   p9Walk(0, 9, ['sram']),
   { what: 'a directory made', send: { type: 'Tcreate', fid: 9, name: 'd9p', perm: (N9.DMDIR | 0o777) >>> 0, mode: N9.OREAD }, check: p9Want('Rcreate', r => r.qid.type & N9.QTDIR ? '' : 'not a directory\'s qid') },
@@ -16336,6 +16346,24 @@ module.exports = {
       ],
     },
     {
+      name: 'ed-errors', what: 'ed told no: each error of a file\'s said as the kernel has it, opened to be read (a name too long: past 127 as given, or, of 124, once /ram is looked up), written over (/rom\'s) and made (in no directory, and in /rom); the text still there after',
+      init: 't_rc', cycles: 40e6,
+      machine: { input: '\u0101x=' + 'x'.repeat(41) + '\r\u0101ed /ram/^$x^$x^$x\r\u0101ed ' + ED_LONG.slice(0, 124) + '\rq\r' + '\u0101ed /rom/README\rw\rq\r' + '\u0101ed /ram/none/x\ra\rz\r.\rw\rw /rom/z\rw /ram/z\rq\r' + '\u0101cat /ram/z\r' },
+      expect: [
+        '\ned: ' + ED_LONG + ': name too long\n%', '\n? ' + ED_LONG.slice(0, 124) + ': name too long\n*q\n%',
+        '\n*w\n? /rom/README: read-only\n*q\n%',
+        '\n/ram/none/x: new file\n*a\nz\n.\n*w\n? /ram/none/x: not found\n*w /rom/z\n? /rom/z: read-only\n*w /ram/z\n/ram/z: 2 bytes\n*q\n%', '% cat /ram/z\nz\n%',
+      ],
+    },
+    {
+      name: 'tool-errors', what: 'errors said as the kernel has them: du\'s, a directory in its tree bound to one that\'s gone (toollib\'s walk), new-window\'s and textsurf\'s with no console in /dev',
+      init: 't_rc', cycles: 60e6,
+      machine: { input: '\u0101mkdir /ram/t /ram/t/m /ram/gone; bind /ram/gone /ram/t/m; rm /ram/gone; du /ram/t\r' +
+        '\u0101bind \'#n\' /dev; new-window; textsurf home\r\u0101echo after\r' },
+      expect: ['\ndu: /ram/t/m: not found\n',
+        '\nnew-window: /dev/wctl: not found\ntextsurf: /dev/consctl: not found\n%', '% echo after\nafter\n%'],
+    },
+    {
       name: 'edit', what: 'edit, the screen editor (/rom/bin/edit, its text in RAM banks): a file typed and saved; a line cut and pasted; o replaced with 0, all; a cut undone; a line copied into a second file; a CR LF file kept so; a 20K file (several blocks) cut, pasted and saved',
       init: 't_rc', cycles: 300e6,
       pc: { files: () => ({ 'dos.txt': 'a\r\nb\r\n', 'big.txt': Array.from({ length: 2000 }, (_, i) => 'line ' + String(i + 1).padStart(4, '0') + '\n').join('') }) },
@@ -16969,6 +16997,13 @@ module.exports = {
         if (/ hylang\n/.test(out)) f.push('hylang\'s task was left');
         return f;
       },
+    },
+    {
+      name: 'textsurf-error', what: 'an error of the Hydra\'s own (textsurf\'s temporary file can\'t be made), told to a page\'s code as the kernel says it',
+      init: 't_rc', cycles: 400e6,
+      pc: { files: { 's.txt': 'q\n' }, grid: () => ({ dial: gridOf(TE_HOSTS()) }) },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101' + TE_DIRS + '\r\u0101textsurf home - /pc/s.txt; echo $status\r\u0101echo after\r' },
+      expect: ['* The page says: is a directory\n', '% echo after\nafter\n%'],
     },
     {
       name: 'textsurf-live', what: 'a page\'s code beside textsurf\'s keys: danlang\'s demo clock, its time told each second and a button\'s presses awaited; one that never ends, the page moved through and typed in all the while, and stopped by Ctrl-C; a page told of a key and of its scrolling; Ctrl-C with nothing going on the end',

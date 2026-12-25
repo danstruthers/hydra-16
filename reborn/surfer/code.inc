@@ -1578,7 +1578,9 @@ ans_wrong:
             jmp         qend
 ; The error .A
 ans_error:
+            pha
             LDR         r0, tl_msg
+            pla
             jsr         ERRSTR
             QS          s_ansbad
             ldx         #<tl_msg

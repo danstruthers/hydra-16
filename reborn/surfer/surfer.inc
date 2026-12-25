@@ -243,7 +243,9 @@ main:
 .endif
             jmp         tl_badusage
 @bad:
+            pha
             LDR         r0, tl_name
+            pla
             jsr         tl_err
             jmp         tl_end
 @screen:
@@ -3848,7 +3850,9 @@ by_keys:
             jsr         visit_raw
             bra         @key
 @none:
+            pha
             LDR         r0, s_consctl
+            pla
             jsr         tl_err
             jmp         tl_end
 @key:
