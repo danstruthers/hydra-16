@@ -66,6 +66,16 @@ type mismatch
 line 40: out of stack space
 no such field
 type mismatch
+type mismatch
+type mismatch
+type mismatch
+type mismatch
+subscript out of range
+ 5 six 6 seven 7 
+ 5 seven 7 six 6 
+line 110: type mismatch
+line 80: subscript out of range
+ 5 
 stopped
 Break in line 20
 on

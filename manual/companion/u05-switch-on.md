@@ -41,7 +41,7 @@ Switch on, and copy down what the Hydra says. The lines below are the ones that 
 | `RAM U:` ... | |
 | `POST ok`, or `POST found faults:` ... | |
 | `RAM modules:` ... | |
-| `HydraOS 1.0 for the Hydra-16` | |
+| `HydraOS 2.0 for the Hydra-16` | |
 | The prompt, `/>` | |
 
 Then two commands (section 5.4):

@@ -3557,7 +3557,7 @@ op_wbk:
 :
             jmp         nx3
 
-; SWAP: the values at the two places on top (VT_REF, VT_LOC) exchanged, the places taken off
+; SWAP: the values at the two places on top (VT_REF, VT_LOC) exchanged, the places taken off (records': ST_RSWAP)
 op_swap:
             lda         #2
             jsr         vu_depth

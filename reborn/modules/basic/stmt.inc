@@ -29,6 +29,7 @@ tgt_slot:   .res        2                                   ; (tgt_begin's: the 
 tgt_flags:  .res        1                                   ;   type, indices (0: a variable))
 tgt_fix:    .res        2
 tgt_type:   .res        1
+tgt_rtype:  .res        1                                   ; (A record's, or an array's of them: its type)
 tgt_n:      .res        1
 tgt_fk:     .res        1                                   ; (A record's field's first value + 1: 0 none)
 sel_type:   .res        1
@@ -485,6 +486,8 @@ tgt_begin:
             sta         tgt_fix
             lda         spl + SP_INFO + 1
             sta         tgt_fix + 1
+            lda         spl + SP_TYPE
+            sta         tgt_rtype
             lda         scls
             jsr         class_type
             sta         tgt_type
@@ -497,6 +500,7 @@ tgt_begin:
             sta         tgt_type
             stz         tgt_flags
             lda         spl + SP_TYPE                       ; (An array of records': its type)
+            sta         tgt_rtype
             pha
             lda         #OP_REFV
             jsr         emit_slot
@@ -562,7 +566,7 @@ tgt_end:
             lda         tgt_n
             jmp         emit
 
-; A variable's or an element's place pushed (a VT_REF, a VT_LOC: SWAP's), its type tgt_type
+; A variable's or an element's place pushed (a VT_REF, a VT_LOC: SWAP's), its type tgt_type (a record's tgt_rtype)
 place_emit:
             jsr         tgt_begin
             lda         tgt_fk                              ; (A record's field: not a place, SWAP's)

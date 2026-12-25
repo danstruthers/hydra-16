@@ -100,7 +100,7 @@ like **$FF20**, is hexadecimal. Section 1.6 explains what that means.
 
 ## This book's Hydra
 
-Every example in this book was typed into a Hydra running HydraOS 1.0, and the answers shown are the ones it gave.
+Every example in this book was typed into a Hydra running HydraOS 2.0, and the answers shown are the ones it gave.
 It was always the same Hydra:
 
 | | This book's Hydra has |
@@ -152,6 +152,6 @@ matter!
 ## About the Hydra-16
 
 The Hydra-16 was designed by Daniel Struthers; his name is on the circuit board, next to the board's revision
-number, **2.0A**. This book describes revision 2.0A of the board and version 1.0 of its operating system,
-**HydraOS**. Where the earlier revision, 1.8D, is different in something you'd do or see, a short note says so; the
-same software runs on both.
+number, **2.0A**. This book describes revision 2.0A of the board and version 2.0 of its operating system,
+**HydraOS**. This version is a *preview*: it has been tested in the emulator, but not yet on a real board. Where the
+earlier revision, 1.8D, is different in something you'd do or see, a short note says so; the same software runs on both.

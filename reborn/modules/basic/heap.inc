@@ -789,7 +789,7 @@ st_disp5:
             tax
             jmp         (st_jt5,x)
 st_jt5:
-            .word       st_dim, st_erase, st_mids, st_rcopy
+            .word       st_dim, st_erase, st_mids, st_rcopy, st_rswap
 .assert     * - st_jt5 = (ST_B6 - ST_B5) * 2, error, "st_jt5 and fn.inc's ST_B5 group differ"
 
 ; ST_DIM (DIM, REDIM): an array made in its variable.  The stack: each dimension's lowest (if it's given) and highest,
@@ -1299,6 +1299,71 @@ st_rcopy:
             jsr         pop_vt
             jmp         pop_vt
 
+; ST_RSWAP: two records' values (their count taken off first) exchanged where they are, a byte at a time (one with itself:
+; as it was), the places as ST_RCOPY's.  Each made first if it isn't yet, and both found before a byte's changed
+st_rswap:
+            jsr         pop_int16                           ; (Their values' count)
+            lda         t0
+            sta         rc_n
+            lda         #1
+            jsr         rc_make
+            lda         #2
+            jsr         rc_make
+            lda         #1                                  ; (One's first value: cursor B; the other's: cursor A)
+            jsr         rc_ca
+            MOVW        cb, ca
+            lda         cal
+            sta         cbl
+            lda         #2
+            jsr         rc_ca
+            lda         rc_n
+            jsr         rc_k5
+@byte:
+            lda         cn
+            ora         cn + 1
+            beq         @done
+            jsr         ca_sel
+            lda         (ca)
+            tay
+            jsr         cb_sel
+            lda         (cb)
+            pha
+            tya
+            sta         (cb)
+            jsr         ca_sel
+            pla
+            sta         (ca)
+            inc         ca                                  ; (Both on, into the banks after: selected only for a byte
+            bne         :+                                  ;   that's there)
+            inc         ca + 1
+            lda         ca + 1
+            cmp         #WIN_END
+            bne         :+
+            lda         #WIN
+            sta         ca + 1
+            inc         cal
+:
+            inc         cb
+            bne         :+
+            inc         cb + 1
+            lda         cb + 1
+            cmp         #WIN_END
+            bne         :+
+            lda         #WIN
+            sta         cb + 1
+            inc         cbl
+:
+            lda         cn
+            bne         :+
+            dec         cn + 1
+:
+            dec         cn
+            bra         @byte
+@done:
+            jsr         code_sel
+            jsr         pop_vt
+            jmp         pop_vt
+
 ; Cursor A on by .A values (5 bytes each), into the banks after past the window's end
 rc_adv:
             sta         rc_t
@@ -1375,6 +1440,7 @@ rc_ca:
             cmp         #VT_LOC
             bne         @ref
             MOVW        vu, vt
+@loc:
             FARN        1, loc_ca
             bcc         :+
             lda         #ER_SUBSCRIPT
@@ -1391,10 +1457,7 @@ rc_ca:
             sta         vu + 1
             lda         (vu)
             cmp         #VT_LOC
-            bne         :+
-            FARN        1, loc_ca
-            rts
-:
+            beq         @loc
             ldy         #1
             lda         (vu),y
             sta         ca

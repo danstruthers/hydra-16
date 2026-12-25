@@ -241,6 +241,7 @@ never replaced by accident.
 |---|---|
 | `File exists but neither ':append' nor ':overwrite' were specified` | The file is there, and no mode was given |
 | The system's message, after the path | The file could not be made or written |
+| `Too long: a string of more than 8184 bytes` | The value's text, with its line feed, is longer than that: the file stays as it was |
 
 #### See also
 
@@ -528,6 +529,7 @@ Functions: `print` and `write`, to a stream.
 |---|---|
 | `'print-to' expects a stream first` | *s* is not a stream (and `'write-to'`) |
 | `Cannot write this stream` | The stream was opened with `:read`, or has been closed |
+| `Too long: a string of more than 8184 bytes` | The values' text, with `print-to`'s spaces and line feed, is longer than that: nothing is written |
 
 #### See also
 
@@ -591,6 +593,7 @@ not text is made.
 | `256 isn't a byte` | An item of the list is not a whole number from 0 to 255 |
 | `'write-bytes' takes a part (i n) only of a buffer` | *i* was given with a list |
 | `Cannot write this stream` | The stream is not open for writing |
+| `Too long: a string of more than 8184 bytes` | The list has more bytes than that: nothing is written |
 
 #### See also
 
@@ -773,14 +776,15 @@ empty file.
 The file is opened, written and closed in the one call. Devices are files, so this is also how a command is
 sent to a device's control file (Chapter 12 of the manual).
 
-The values' text can be 8,184 bytes at most in one call, as any string can. **More than that isn't refused, and what's
-written is not the values**: write a long list in parts, with `append-file`, or to an open stream with `print-to`.
+The values' text can be 8,184 bytes at most in one call, as any string can. With more, nothing is written, and a file
+that is there stays as it was. Write a long list in parts, with `append-file`, or to an open stream with `print-to`.
 
 #### Errors
 
 | Message | Cause |
 |---|---|
 | *path*`: not found` | A directory in the path isn't there (and the system's other messages, for its other errors) |
+| `Too long: a string of more than 8184 bytes` | The values' text is longer than that |
 
 #### See also
 

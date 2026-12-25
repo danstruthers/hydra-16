@@ -156,7 +156,7 @@ p.x = 3: path(1) = p: PRINT path(1).x
 ```
 
   A field is a number, a string, a fixed-length string or a record of another `TYPE`; `p = q` copies one, and so do
-  `s.at = p` and `q = path(2).at` (a field that's a record).
+  `s.at = p` and `q = path(2).at` (a field that's a record); `SWAP p, path(1)` exchanges two.
 * **`SHARED`** and **`STATIC`**: [Procedures](#procedures).  `DIM SHARED x` at the main level makes `x` every
   procedure's.
 

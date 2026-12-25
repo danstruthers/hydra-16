@@ -1650,7 +1650,7 @@ Hello, Sam
 
 ## SWAP
 
-A statement: exchanges the values of two variables.
+A statement: exchanges the values of two variables, or of two records.
 
 #### Syntax
 
@@ -1661,13 +1661,13 @@ SWAP a, b
 #### Arguments
 
 *a*, *b*
-: Two variables or array elements, of the same type.
+: Two variables or array elements, of the same type. Either can be a record: every field is exchanged.
 
 #### Errors
 
 | `ERR` | Message | Cause |
 |---|---|---|
-| 13 | `type mismatch` | One is a number's and the other a string's |
+| 13 | `type mismatch` | One is a number's and the other a string's; they are records of two different types; or one is a record's field |
 | 40 | `variable required` | An argument that is not a variable |
 
 #### Example
@@ -1919,7 +1919,7 @@ END TYPE
 array of them, `DIM Pts(10) AS Point`. A field is written with a full stop: `P.X`, `Pts(3).Label`. It is used
 like any variable of its type.
 
-Assigning one record to another of the same type copies every field. `PUT` and `GET` write and read a record's fields
+Assigning one record to another of the same type copies every field, and `SWAP` exchanges them. `PUT` and `GET` write and read a record's fields
 one at a time, not the whole record (a `type mismatch`).
 
 The type is known in the whole program, procedures included, from where it is defined.
