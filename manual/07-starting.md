@@ -367,7 +367,7 @@ The `ps` command lists the tasks, in a friendlier form than init's table, with t
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.3     0  kernel
+   0  ready   -          1.2     0  kernel
    1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd

@@ -350,6 +350,8 @@ names the handler, a routine of the main program's that ends with `RETURN`; then
 * **A file's handler** reads some of it, or it runs again at once; a line that has only begun to come is waited for.
   At the end, `EOF(n)` is true: it should `CLOSE #n`, or turn it `OFF`.  `/dev/cons` gives the lines typed, but then
   `SLEEP` isn't ended by a key, and `KEY` and `INKEY$` should be left alone (one or the other has the keys).
+* **Keys typed ahead** that no event asks for are kept, 63 at most, for `INKEY$`, `INPUT$`, `SLEEP`, `INPUT`, or what
+  comes after the program: the prompt, or the shell.
 * **Ctrl-C**, once it's asked for, doesn't stop the program; a second one, before the first has been handled, does.
 * An error in a handler is like any other: `ON ERROR`'s, or the program stops.  24 events can be asked for at once, and
   16 signals wait (one more is error 7).  A program's end forgets them all.

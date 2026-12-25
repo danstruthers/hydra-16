@@ -226,7 +226,7 @@ RAM modules: 03
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.3     0  kernel
+   0  ready   -          1.2     0  kernel
    1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd

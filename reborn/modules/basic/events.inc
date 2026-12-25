@@ -15,7 +15,7 @@
 
 EV_MAX          = 24            ; Events asked for at once
 SQ_MAX          = 16            ; Signals not handled yet, at most
-KQ_MAX          = 16            ; Keys read and not taken yet (INKEY$'s), at most
+KQ_MAX          = 63            ; Keys read and not taken yet, at most (the console keeps as many)
 KB_MAX          = 8             ; (Keys read at a time)
 EV_LOOK         = 4             ; Ticks from one look at the keys and the files to the next, while the program works
 EV_NOW          = $80           ; ev_soon's bits: look at the next jump; at the keys and the files too
@@ -69,7 +69,9 @@ ev_ls:      .res        FMAX + 1
 ev_cnt:     .res        FMAX + 1                            ; By slot: its server's count; <> 0: read to its end since
 ev_dry:     .res        FMAX + 1
 ev_s:       .res        1
-kq:         .res        KQ_MAX                              ; The keys read and not taken yet
+kq:         .res        KQ_MAX                              ; The keys read and not taken yet: INKEY$'s, INPUT$'s and
+                                                            ;   SLEEP's; a line read takes them from the console, which
+                                                            ;   has them back first (con_cooked)
 kq_n:       .res        1
 ev_kb:      .res        KB_MAX
 sl_end:     .res        1                                   ; SLEEP's: <> 0 no time; till a key too; the tick it's
@@ -456,10 +458,18 @@ ev_fill:
 
 ; ---- The keys
 
-; The keys there are, read: each asked for counted, the rest in kq (full: dropped)
+; The keys there are, read: each asked for counted, the rest in kq (full: dropped).  None asked for: only the one that
+; ends a SLEEP, those after it left with the console
 ev_rdkeys:
             LDR         r0, ev_kb
             LDR         r1, KB_MAX
+            lda         ev_keys
+            bne         :+
+            lda         kq_n
+            bne         @rts
+            inc         a
+            sta         r1
+:
             lda         nbfd
             jsr         READ
             bcs         @dry
@@ -487,6 +497,7 @@ ev_rdkeys:
 @dry:
             lda         #1
             sta         ev_dry + FMAX
+@rts:
             rts
 
 ; Is key .A an event's, not OFF?  OUT: C = 0 yes: counted; C = 1 no, .A kept
@@ -1148,11 +1159,11 @@ ev_count:
 :
             rts
 
-; No events: a run's start and its end.  Its output the console's (an END in the middle of a PRINT #)
+; No events: a run's start and its end (the keys not taken yet are still there, for the prompt after it).  Its output
+; the console's (an END in the middle of a PRINT #)
 ev_reset:
             stz         ev_n
             stz         sq_n
-            stz         kq_n
             stz         ev_soon
             stz         ev_last
             stz         sl_key

@@ -677,7 +677,7 @@ mods
 ```
 
 Lists the **modules** in the paged ROM: for each, the banks it's in, its kind, and its name. A small module shares a
-bank with others: `4+0D` means bank 4, starting $0D pages (256 bytes each) into it. A `boot` module is a driver the
+bank with others: `4+0E` means bank 4, starting $0E pages (256 bytes each) into it. A `boot` module is a driver the
 kernel starts as the Hydra starts; a `driver` is one that the boot script starts (section 7.4); a `library` is code that programs share. (The tools, like `ls`, aren't modules:
 they're programs in files, on the ROM disk in `/rom/bin`.)
 
@@ -688,7 +688,7 @@ bank   type     name
   2- 4 driver   cons
   5- 6 boot     storage
  34    boot     kdev
-  4+0D driver   snd
+  4+0E driver   snd
   0+0A driver   vid
  33    program  rc
   7- 8 program  play
