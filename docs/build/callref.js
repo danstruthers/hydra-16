@@ -33,8 +33,21 @@ function first(doc) {
   return t;
 }
 
+// A group's title, without the phase of the plan that made it, which hydra.inc's comments still have
+const title = t => t.replace(/ \(phase [\d.]+\)$/, '');
+
+// Two calls whose words in api.def are as old as their plan.  They're put right here, not there, since the ROM disk has
+// them too (/rom/doc/api.md): a change to api.def changes prom1.bin.  When the ROMs are next made, move these to it.
+const SAYS = {
+  OPEN: ['Open a file.  Its server may answer other errors.  The path is looked up in the task\'s namespace; one that',
+    'starts with "#x" names a device itself.'],
+  DBG_SCALL: ['Call a driver\'s serve entry directly, in the driver\'s task, as the file calls do.  A driver serves one call',
+    'at a time: a second caller waits.']
+};
+
 function reference() {
   const api = base.readApi(path.join(REPO, 'base', 'spec', 'api.def'));
+  for (const c of api.calls) if (SAYS[c.name]) c.doc = SAYS[c.name];
   const errors = base.readErrors(path.join(REPO, 'base', 'spec', 'errors.def'));
   const fc = reborn.forthCalls(api);
   const out = [];
@@ -43,7 +56,7 @@ function reference() {
   out.push('**The groups:** ' + api.groups.map(g => '[' + g.name + '](#' + g.name + '-' + g.base.toString(16) + ')').join(', ') +
     '; [the error codes](#the-error-codes); [the constants](#the-constants).');
   for (const g of api.groups) {
-    out.push('', '---', '', '## ' + g.name + ' (`' + hx(g.base, 4) + '`)', '', g.doc + ': ' + g.slots + ' slots from `' + hx(g.base, 4) + '`, ' +
+    out.push('', '---', '', '## ' + g.name + ' (`' + hx(g.base, 4) + '`)', '', title(g.doc) + ': ' + g.slots + ' slots from `' + hx(g.base, 4) + '`, ' +
       g.calls.length + ' used.', '');
     if (!g.calls.length) { out.push('No calls yet.'); continue; }
     out.push('| Call | Address | What it does |', '| :--- | :------ | :----------- |');

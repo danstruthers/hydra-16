@@ -17,7 +17,8 @@ GCD(a, b)
 #### Result
 
 The largest integer that divides both *a* and *b* exactly. It is never negative: the signs of *a* and *b* make
-no difference. `GCD(a, 0)` is the size of *a*, and `GCD(0, 0)` is 0. The integers can be of any length.
+no difference. `GCD(a, 0)` is the size of *a*, and `GCD(0, 0)` is 0. The integers can be as
+long as a number can (255 bytes).
 
 #### Errors
 
@@ -262,7 +263,8 @@ capitals A to F.
 
 This is the number itself written in another base, not the contents of a machine word. A negative number has a
 minus sign, so `HEX$(-1)` is `-1`, where QuickBASIC gives `FFFF`. A number that isn't an integer is written as
-what it is: 2.5 is `2.8` (two and eight sixteenths), and 1/3 is `1/3`. An integer can be of any length.
+what it is: 2.5 is `2.8` (two and eight sixteenths), and 1/3 is `1/3`. An integer can be as long as
+a number can (255 bytes).
 
 #### Errors
 
@@ -531,6 +533,8 @@ other tasks are running.
 
 To wait for a set number of keys, use `INPUT$`.
 
+While the program looks for a key with `ON KEY`, `INKEY$` doesn't see that key.
+
 #### See also
 
 `INPUT$`, `INPUT`, `LINE INPUT`, `SLEEP`.
@@ -671,12 +675,14 @@ and moves the file's position past them.
 | `ERR` | Message | Cause |
 |---|---|---|
 | 62 | `input past end of file` | The file, or standard input, ends before *n* bytes |
+| 5 | `illegal function call` | *n* is less than 0 or more than 255 |
 | 52 | `bad file number` | File *f* isn't open |
 | 54 | `bad file mode` | File *f* is open `FOR OUTPUT` or `FOR APPEND` |
 
 #### Notes
 
-To read a whole file into a string, ask for its length: `INPUT$(LOF(1), #1)`.
+To read a whole file into a string, open it `FOR BINARY`, make a string as long as the file, and fill it:
+`A$ = SPACE$(LOF(1)) : GET #1, 1, A$`. `INPUT$` reads 255 bytes at most.
 
 #### See also
 
@@ -942,7 +948,7 @@ RIGHT$(s$, n)
 : A string expression.
 
 *n*
-: A numeric expression, 0 or more: how many bytes. One that isn't an integer is rounded to the nearest, a half
+: A numeric expression, 0 to 32,767: how many bytes. One that isn't an integer is rounded to the nearest, a half
   going to the even one.
 
 #### Result
@@ -1031,7 +1037,7 @@ A statement: gives a variable a value.
 The expression is evaluated, and its value becomes the variable's. The word `LET` is optional and changes
 nothing.
 
-A numeric variable takes any number as it is: an integer of any length, a rational, a decimal or a complex
+A numeric variable takes any number as it is: an integer of up to 255 bytes, a rational, a decimal or a complex
 number. Nothing is rounded or converted on the way in. A string variable takes a string of any length up to
 64K.
 
@@ -1109,6 +1115,7 @@ A line that goes off the bitmap is drawn as far as the edge.
 | `ERR` | Message | Cause |
 |---|---|---|
 | 5 | `illegal function call` | No graphics mode is set; or *c* is not 0 to 255 |
+| 258 | `invalid argument` | The driver refused it: a point far off the bitmap |
 | 13 | `type mismatch` | An argument is a string |
 
 #### See also
@@ -1268,6 +1275,7 @@ The program is not run. `RUN` runs it; `basic file`, typed at the shell, loads a
 | `ERR` | Message | Cause |
 |---|---|---|
 | 288 | `not found` | There is no such file. The message is preceded by the file's name |
+| 83 | `line too long` | A line of the file has more than 254 characters. The lines before it have been read |
 | 89 | `only at the prompt` | `LOAD` in a program's line |
 
 #### Notes

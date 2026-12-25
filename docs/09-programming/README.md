@@ -82,7 +82,7 @@ walks through it, and it's on HydraOS's card:
 /> /sd/0/sample/hi Ann Bob
 Hello, Ann!
 Hello, Bob!
-I'm task 4, in /, in window 0.
+I'm task 2, in /.
 ```
 
 The samples, in `reborn/sdk/asm/samples` and `reborn/sdk/c/samples` (built onto the card at `/sd/0/sample` and
@@ -99,5 +99,6 @@ The samples, in `reborn/sdk/asm/samples` and `reborn/sdk/c/samples` (built onto 
 | `keys` (C) | conio: the screen and raw keys |
 | `tones`, `jukebox` (C) | Sound |
 | `sketch`, `shapes` (C) | The Vera X: drawing and the mouse; cc65's TGI |
+| `harn` (C) | A HârnMaster character made and shown; dice |
 | `race`, `chorus`, `philo`, `prodcons`, `round` (C) | Tasks working together: shared segments and semaphores |
 | `ntest`, `ctest` (C) | The number library's test; the C library's test |

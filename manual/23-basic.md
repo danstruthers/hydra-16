@@ -96,7 +96,7 @@ number between theirs. That's why lines are usually numbered in tens. `RUN` runs
 | `LOAD "`*file*`"` | Bring one back |
 | `DELETE` *from*`-`*to* | Remove lines |
 | `EDIT` | Edit the program in the screen editor (Chapter 11) |
-| `CONT` | Carry on after a `STOP`, or <kbd>CTRL</kbd>-<kbd>C</kbd> |
+| `CONT` | Carry on after a `STOP`, <kbd>CTRL</kbd>-<kbd>C</kbd>, or an error |
 
 To change a line, type it again with the same number. To put a line between two others, give it a number between
 theirs. To remove one, type just its number:
@@ -391,7 +391,8 @@ NEXT without FOR
 
 | What you see | What happened | What to do |
 |---|---|---|
-| `syntax error` | HyBASIC couldn't make sense of the line: a keyword spelled wrong, a missing quote or parenthesis | Read the line again, a word at a time |
+| `syntax error` | HyBASIC couldn't make sense of the line: a keyword spelled wrong, a missing parenthesis | Read the line again, a word at a time |
+| Part of your program, printed | A missing quote: the string goes on to the end of the line | Put the closing `"` in |
 | `type mismatch` | A string where a number should be, or the other way round | A string's name ends in `$`; `VAL` and `STR$` change one into the other |
 | `label not defined` | A `GOTO` or `GOSUB` to a line that isn't there | `LIST` the program, and check the number |
 | `NEXT without FOR` | A `NEXT` with no `FOR` before it, or loops that cross each other | Each `FOR` needs its own `NEXT`, inside any loop it's in |

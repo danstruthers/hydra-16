@@ -72,6 +72,7 @@ changed, in the fault diary on the next page. Section 5.7 has the details of eve
 | | U6 programmed with U3's kernel ROM: `bios_wdc.bin` for a W65C51N, `bios_rockwell.bin` for an R65C51 (section 4.4) | ☐ |
 | | Press reset. Do the messages come now? | ☐ |
 | | Move the J4 jumper to pins 2 and 3 | ☐ |
+| | The memory card: in memory slot 0 (J1), the right way round, pushed fully down | ☐ |
 | | The chips it needs to start: U1, U6, U27, U29, U3, U5, Y1, Y2, U43. Right socket? Right way round? No bent legs? | ☐ |
 | | The address decoder and the chips around the processor: U8 to U11, U18 to U21, U44, U47. Read each number against the board | ☐ |
 | | Each GAL (U8, U9, U10, U27, U29, U47) programmed with its own file, and in its own place (section 4.4) | ☐ |

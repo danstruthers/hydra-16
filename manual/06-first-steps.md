@@ -206,8 +206,9 @@ and it's waiting for *its* kind of line:
 | `*` | `ed`, the line editor (Chapter 11) | Type `q` |
 | `db>` | `db`, the debugger (Chapter 30) | Type `q` |
 
-And three programs take over the whole screen: `edit` (leave it with <kbd>CTRL</kbd>-<kbd>X</kbd>), `more` (leave
-it with <kbd>Q</kbd> and <kbd>RETURN</kbd>) and `top` (stop it with <kbd>CTRL</kbd>-<kbd>C</kbd>).
+And some programs take over the whole screen: `edit` (leave it with <kbd>CTRL</kbd>-<kbd>X</kbd>), `more` (leave
+it with <kbd>Q</kbd> and <kbd>RETURN</kbd>), `top` (stop it with <kbd>CTRL</kbd>-<kbd>C</kbd>), and `textsurf` and
+`surf`, which show the pages of Chapter 26 (leave them with <kbd>Q</kbd>).
 
 > **TIP:** Lost? Try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, then the table above. If
 > nothing brings the prompt back, press the reset button. You'll lose what was in memory, but not what's on the SD

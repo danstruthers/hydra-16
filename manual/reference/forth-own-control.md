@@ -882,8 +882,9 @@ key   ( -- char )
 Waits for a key, and leaves its character's code. The key is not shown on the screen, and no
 <kbd>ENTER</kbd> is needed: the keyboard is read a key at a time.
 
-Only keys that send one character are whole in one `key`: an arrow or a function key sends several, and
-each `key` gives the next. For those, the Facility library has `ekey`.
+An arrow or a function key is one `key` too: its number is 128 or above, the value of one of the Facility
+library's `k-` constants (`k-up`, `k-f1` ...). `ekey`, in the same library, can also tell whether
+<kbd>SHIFT</kbd>, <kbd>CTRL</kbd> or <kbd>ALT</kbd> was held with it.
 
 #### See also
 

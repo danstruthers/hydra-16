@@ -468,7 +468,8 @@ A function: closes a stream.
 
 #### Result
 
-`NIL`. The file is closed, and what was written to it is safely in it.
+`NIL`. The file is closed, and what was written to it is safely in it. For a stream that `sh-open` made, `close` waits for
+the command to end, and gives its exit status.
 
 #### Description
 
@@ -480,6 +481,7 @@ stream is one: `Cannot read from this stream`, `Cannot write this stream`.
 | Message | Cause |
 |---|---|
 | `'close' expects a stream` | *s* is not a stream |
+| `Cannot close the console's streams` | *s* is `stdin`, `stdout` or `stderr` |
 
 #### See also
 
@@ -771,6 +773,9 @@ empty file.
 The file is opened, written and closed in the one call. Devices are files, so this is also how a command is
 sent to a device's control file (Chapter 12 of the manual).
 
+The values' text can be 8,184 bytes at most in one call, as any string can. **More than that isn't refused, and what's
+written is not the values**: write a long list in parts, with `append-file`, or to an open stream with `print-to`.
+
 #### Errors
 
 | Message | Cause |
@@ -954,7 +959,7 @@ file's name, not a directory's.
 
 | Message | Cause |
 |---|---|
-| *path*`: already exists` | `mkdir` of something that is there |
+| *path*`: already exists` | `mkdir` of something that is there; or `rename` to a name that is taken |
 | *path*`: not found` | The file isn't there; or, for `mkdir`, the directory it is to go in |
 | *path*`: directory not empty` | `remove` of a directory that still holds something |
 | *path*`: is a directory` | `copy-file` to a directory |

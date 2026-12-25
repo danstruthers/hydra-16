@@ -109,7 +109,8 @@ DO UNTIL DONE : SLEEP : LOOP       ' TICK: and UP: are subroutines
 
 | You see | It means |
 |---|---|
-| `syntax error` | A word spelled wrong, or a quote or parenthesis missing |
+| `syntax error` | A word spelled wrong, or a parenthesis missing |
+| Part of your program, printed | A closing quote missing |
 | `type mismatch` | A string where a number should be, or the other way |
 | `?Redo from start` | `INPUT` wanted a number |
 | A 0 you didn't expect | A variable's name spelled two ways |

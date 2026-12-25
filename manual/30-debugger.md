@@ -148,7 +148,7 @@ PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 ```
 
 * The first `s` ran `lda #$01`: A is 1. The second ran `sta row`.
-* `m row 2` shows 2 bytes of memory from `row`: `row` is 1, as it should be. `count` is $F6: whatever was left in
+* `m row 2` shows 2 bytes of memory from `row`: `row` is 1, as it should be. `count` is $03: whatever was left in
   that byte, since the program hasn't set it yet.
 * `s 3` ran three instructions, showing each one as it went: `lda row`, the `jsr`, and, inside `line`, `sta count`.
   S went from $FD to $FB: the `jsr` pushed its return address, two bytes, on the stack.
@@ -395,7 +395,8 @@ db> q
 like a file. While it's debugged, a task's `BRK` instructions stop it, instead of ending it, which is how breakpoints
 work. And HydraOS keeps a stopped task's registers where `db` can read them.
 
-So `db` is an ordinary program, with no special powers: it only uses files that any program can. That's the Plan 9
+So `db` is an ordinary program, with no special powers: it only uses files and system calls that any
+program can. That's the Plan 9
 way of doing things, which HydraOS follows (Chapter 9).
 
 ## 30.12 Making show1.s

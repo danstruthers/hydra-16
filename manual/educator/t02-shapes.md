@@ -1,7 +1,7 @@
 # Topic 2. Course Shapes
 
 Nobody teaches all of it. The manual is a year's reading, and the Companion's labs and projects are about sixty
-hours at a keyboard, before any soldering. This topic gives you the pieces and their sizes, and then six ways of
+lessons at a keyboard, before any soldering. This topic gives you the pieces and their sizes, and then six ways of
 putting them together, from a single week to a full year.
 
 ## The pieces
@@ -18,7 +18,7 @@ up; allow half as long again for younger students or slow typists. "Reads" is th
 | 5 Talking to the Shell | 1 to 2 | 8.1-8.10 | Any Hydra | 3 |
 | 6 Scripts | 1 to 2 | 8.11-8.14, 9.7 | Any Hydra | 5 |
 | 7 The Tree of Files | 1 | Ch 9 | Any Hydra | 3 |
-| 8 Windows | 1 | 10.1-10.4, 10.8 | Any Hydra; a wide terminal | 3 |
+| 8 Windows | 1 | 10.1-10.4, 10.7, 10.8 | Any Hydra; a wide terminal | 3 |
 | 9 A Command Hunt | 1 | Ch 11 (to dip into) | Any Hydra | 5 |
 | 10 Devices Are Files | 1 | Ch 12; 13.4, 13.6, 13.7 | Any Hydra | 7 |
 | 11 Disks | 1 | Ch 14 | A Hydra with an SD card | 7 |

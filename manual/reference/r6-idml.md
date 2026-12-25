@@ -25,8 +25,9 @@ into paragraphs, which end at an empty line. In a paragraph, spaces and line end
 **A name IDML doesn't have** is no error. Its content is shown as if the name weren't there, until a look for that
 name says otherwise. That is how a page makes elements of its own.
 
-**Mistakes.** Only two things are wrong in a page: an element that isn't closed, and an attribute whose name isn't
-one. The page is then shown as the text it was sent as, and the message says which line:
+**Mistakes.** Only three things are wrong in a page: an element that isn't closed, an attribute whose name isn't one,
+and elements more than 200 deep, one in another. The page is then shown as the text it was sent as, and the message says
+which line:
 
 <!-- session-script
 cd /ram
@@ -174,7 +175,7 @@ A mistake in the code is said in the bottom row, as `The page says:` and hylang'
 
 #### Notes
 
-A page can have 8, of 8,184 characters each. The code has 10 seconds for each run and 40K of memory; past either, it is
+A page can have 8, of 8,174 characters each. The code has 10 seconds for each run and 40K of memory; past either, it is
 stopped for good and the message is `The page's code has been stopped`.
 
 hylang starts in a task of its own for the first page that has code, so that page's program begins some seconds after
@@ -248,9 +249,10 @@ A block element: inputs that are sent together.
 #### Description
 
 A form is sent when its button with `action: submit` is pressed, or by <kbd>RETURN</kbd> in the last of its text
-inputs. Every `input` in it with a name goes, the hidden ones too, as one hash in hylang's own notation:
-`(hash {:who "Ann"} {:big T})`. The file at `surf` is opened for reading and writing, the hash is written, and what is
-then read is the next page. So the file must be one that answers, which an ordinary file doesn't.
+inputs. Its text inputs go, the hidden ones too, and each `check` that is ticked, as one hash in hylang's own notation:
+`(hash {:who "Ann"} {:big T})`. A button isn't sent, nor a `check` that isn't ticked, nor an input with neither a name
+nor an `id`. The file at `surf` is opened for reading and writing, the hash is written, and what is then read is the
+next page. So the file must be one that answers, which an ordinary file doesn't.
 
 If the page's code has a handler for the form's `:submit`, that runs in place of the sending.
 
@@ -417,9 +419,9 @@ An inline element: a picture.
 #### Description
 
 `textsurf` always shows the text. `surf` shows the picture on the page if it can: with 80 columns, pictures of 1 and 2
-bits (2 or 4 colours); with 40, all of them. If it can't, the text is shown, and choosing that shows the picture alone
-on the screen until a key is pressed. So is a picture on another host than the page's, which isn't asked for until it's
-chosen.
+bits (2 or 4 colours); with 40, all that are at most 320 dots wide. If it can't, the text is shown, and choosing that
+shows the picture alone on the screen until a key is pressed. So is a picture on another host than the page's, which
+isn't asked for until it's chosen.
 
 All the pictures on a page share the screen's colours. With 80 columns those are black and three more; with 40 they are
 240. A colour there's no room for becomes the nearest there is.
@@ -477,7 +479,8 @@ An element: something to type in, tick or press.
 : `text` if it is left out.
 
 `name`
-: Its name in what a form sends. It is its `id` too, if it has no other.
+: Its name in what a form sends, and its `id` if it has no other. An input that has an `id` too is sent by that, not by
+  its name.
 
 `value`
 : What is in it at the start. A `check` with any value but an empty one or `NIL` starts ticked.
@@ -557,7 +560,7 @@ text, such as `.txt`, `.md`, `.hl` or `.bas`. `surf` shows a `.bmx` file too.
 | *surf*`: i/o error` | The host stopped answering, or there is no PC tool |
 | *surf*`: it isn't a text, and can't be shown` | Another kind of file |
 | *surf*`: it isn't a SURF: grid!host/path` | |
-| *surf*`: too long for the Hydra, whose files' names have 127 characters at most` | `/grid/`, the host and the path together |
+| *surf*`: it's too long` | A whole SURF, `grid!` and all, has 117 characters at most |
 | *surf*`: a page of the grid's can't have the Hydra's own files` | A `file!` SURF in a page from the grid |
 
 #### See also

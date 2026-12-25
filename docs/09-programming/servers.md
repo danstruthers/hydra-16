@@ -34,7 +34,8 @@ offset, and parses `ctl` commands.  It answers what it doesn't know with `E_NOSY
 
 ## A server, walked through
 
-`sdk/asm/samples/counter/counter.s` serves `#k`: `count`, a text file (the count), and `ctl` (`add N`, `reset`).
+`sdk/asm/samples/counter/counter.s` serves `#k`: `count`, a text file (the count), and `ctl` (`add N`, `reset`).  (On a
+Hydra with a Vera X, HydraOS's `cons` has `#k` for the screen: there, give a server of your own another letter.)
 
 ```
 .include "hydra.inc"
@@ -218,7 +219,7 @@ owners are in [the kernel](../03-base/kernel.md#interrupts).
 ## Several devices, and raw devices
 
 * **`SRV_TREES`** gives a server several letters, a tree each: `.byte` the letter, `.word` its tree, ending with 0.  A
-  request's `RQ_DEV` chooses the tree.  `kdev` serves nine devices this way.
+  request's `RQ_DEV` chooses the tree.  HydraOS's `kdev` serves twelve devices this way (the base's nine).
 * **A spec**: what follows a device's letter in a `#` name (`#c2`, `#fx`) reaches the server in the open request, so one
   tree can serve several instances (the console's windows).  `SRV_OPENED` reads it and keeps it in the fid's aux byte.
 * **`SK_RAW`**: a tree of one entry, whose handler gets every request and keeps its own fids: for a server whose files
@@ -229,7 +230,8 @@ owners are in [the kernel](../03-base/kernel.md#interrupts).
 ## Putting it in the ROM, and testing it
 
 A driver is a folder in `modules/` (`modules/NAME/*.s`), listed in `modules/rom.txt`; `node build.js` builds it with the
-rest.  `HF_BOOT` starts it at boot, in the next free task down from F; without it, a program starts it with `SPAWN`.
+rest.  `HF_BOOT` starts it at boot, in the next free task down from F; without it, `start NAME` at a shell does, or a
+program with `DRIVER_START`.
 
 A **test** of it is a test module (`tests/mod`) that runs as init, with the driver in the ROM (`tests/tests.js`: a test's
 `modules`), and `node sim/test.js NAME -v` runs it ([the tests](../08-emulator.md#the-tests)).  `/proc` refuses a

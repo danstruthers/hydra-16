@@ -43,7 +43,7 @@ forth coreext exception file tools shell hydra
 | `events` | Waiting for keys, times and more, all at once (section 20.10) |
 | `block` | Forth's blocks (section 20.11) |
 | `hydra` | The Hydra's own words: system calls, commands, directories, banks, notes (section 20.9) |
-| `numbers` | The Hydra's numbers: any size, fractions, decimals, complex (section 20.8) |
+| `numbers` | The Hydra's numbers: hundreds of digits, fractions, decimals, complex (section 20.8) |
 | `sound` | Sound (section 20.6) |
 | `bits` | `tbit`, `sbit`, `cbit`: testing, setting and clearing bits |
 | `random` | Random numbers: `rand`, `random`, `rseed` |
@@ -68,7 +68,7 @@ And the shell library has more: the shell words of section 8.15 that a program u
 | Word | Stack | What it does |
 |---|---|---|
 | `sh-out` | ( *c-addr u* -- *c-addr2 u2* ) | Runs a command line, and gives its output as a string |
-| `spawn` | ( *c-addr u* -- *task* ) | Starts a command line, without waiting: its task |
+| `spawn` | ( *c-addr u* -- *task* ) | Starts a program and its arguments (without rc, as `run`), and doesn't wait: its task |
 | `wait` | ( *task* -- ) | Waits for it to end |
 | `status` | ( -- *n* ) | The status of the last command (0: success) |
 | `exits` | ( *n* -- ) | Leaves HyForth with status *n* |
@@ -294,19 +294,20 @@ With a Vera X, `lib video` draws on the screen (section 16.4):
 
 | Word | Stack | What it does |
 |---|---|---|
-| `bitmap` | ( *width depth* -- ) | A bitmap under the text: 320 or 640 across, 1, 2, 4 or 8 bits a dot |
+| `bitmap` | ( *width depth* -- ) | A bitmap under the text: 320 across, 1, 2, 4 or 8 bits a dot, or 640 across, 1 or 2 |
 | `bitmap-off` | ( -- ) | No bitmap |
 | `text-off`, `text-on` | ( -- ) | The text hidden, so the bitmap is seen alone; shown again |
 | `pen` | ( *colour* -- ) | The colour to draw in |
 | `plot` | ( *x y* -- ) | A dot |
 | `line`, `box`, `bar` | ( *x0 y0 x1 y1* -- ) | A line, a rectangle, a filled rectangle |
 | `circle`, `disc` | ( *x y r* -- ) | A circle, a filled circle |
-| `clear` | ( -- ) | Clear the bitmap (the `clear` program, which clears the text, is then `% clear`: section 11) |
+| `clear` | ( -- ) | Clear the bitmap (the `clear` program, which clears the text, is then `% clear`: Chapter 11) |
 | `text` | ( *x y c-addr u* -- ) | Write text on it |
 | `border` | ( *colour* -- ) | The border's colour |
 
 It has **turtle graphics** too, as the Logo language has: an imaginary turtle, carrying a pen, that walks around the
-screen. `cs` clears the screen and puts the turtle in the middle, facing up; `fd` ( *n* -- ) walks it forward *n*
+screen. `cs` clears the screen and puts the turtle in the middle, facing up, with its pen down, and `home` puts it
+there without clearing; `fd` ( *n* -- ) walks it forward *n*
 dots, drawing a line; `bk` ( *n* -- ) walks backward; `rt` and `lt` ( *degrees* -- ) turn it right and left; `pu` and
 `pd` lift its pen up and put it down; and `heading` ( -- *degrees* ) and `seth` ( *degrees* -- ) read and set the way
 it faces.
@@ -335,7 +336,7 @@ next frame, and `mouse` and `mouse-wait` ( -- *x y buttons* ) read the mouse.
 
 ## 20.8 Big numbers
 
-Forth's own numbers are 16-bit cells. `lib numbers` brings in all of Chapter 18's numbers: integers of any size,
+Forth's own numbers are 16-bit cells. `lib numbers` brings in all of Chapter 18's numbers: integers of hundreds of digits,
 fixed decimals, fractions and complex numbers. They live on a stack of their own, the **number stack**, and the words
 that work on them have an `n` in front of Forth's name: `n+`, `n*`, `n.`, `ndup`. In the stack diagrams, `N:` shows
 the number stack.
@@ -376,8 +377,9 @@ works in binary. Appendix A lists all the library's words.
 
 `lib hydra` has HyForth's words for the Hydra's system.
 
-**System calls.** For each of HydraOS's **system calls** (Appendix K), there's a word named `sys-` and the call's
-name: `sys-getpid`, `sys-ticks`, `sys-open` and so on. Each takes the call's inputs from the stack, in the order
+**System calls.** For each of HydraOS's **system calls** (Appendix K; all but those it marks *Not in the
+languages*), there's a word named `sys-` and the call's name: `sys-getpid`, `sys-ticks`, `sys-open` and so on. Each
+takes the call's inputs from the stack, in the order
 Appendix K lists them (the first deepest), and leaves its outputs; a call that can fail leaves an ior on top too. A
 file name is given as a zero-terminated string: `>z` ( *c-addr u* -- *z-addr* ) makes one.
 
@@ -388,6 +390,9 @@ file name is given as a zero-terminated string: `>z` ( *c-addr u* -- *z-addr* ) 
 ```
 
 (This shell is task 1.)
+
+`require hydra.fs` brings in the system's constants and error codes too, as Forth constants with the names Appendix K
+uses, in small letters: `o_rdwr`, `e_noent` and the rest.
 
 **Arguments.** In a script (section 19.16), `argc` ( -- *n* ) is how many arguments it was given, counting its own
 name, and `arg` ( *n* -- *c-addr u* ) is one of them: `0 arg` is the script's name.

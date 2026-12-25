@@ -7,7 +7,8 @@ holds an error code (Appendix G). A call may change A, X, Y, the flags and r0 to
 doesn't use for a result; it never changes the program's own zero page, $22 to $7F.
 
 A call that *can wait* may suspend the task until something happens elsewhere: a key, a disk, another task. A
-note delivered to the task ends such a wait, and the call returns `E_INTR`.
+note delivered to the task ends such a wait, and the call returns `E_INTR`. (`ALARM`'s own note is the exception:
+it ends no wait, and is taken once the call is done.)
 
 Each call's name is defined in `hydra.inc` (`/lib/as`), with the constants and error codes used here. The
 constants and the error codes are listed at the end of the chapter.
@@ -659,7 +660,7 @@ A, X and C from its serve entry.
 
 #### Description
 
-Call a driver's serve entry directly, in the driver's task (the file layer will make these calls in phase 2). A driver serves one call at a time: a second caller waits.
+Call a driver's serve entry directly, in the driver's task, as the file calls do. A driver serves one call at a time: a second caller waits.
 
 #### Errors
 
@@ -2249,7 +2250,7 @@ A driver adds its own: a disk that fails answers `E_IO` ($2A).
 
 #### See also
 
-`OPEN`, `WRITE`, `SEEK`, `CLOSE`, `PIPE`.
+`OPEN`, `WRITE`, `SEEK`, `CLOSE`, `PIPE`, `READ_NOW`, `FD_WAIT`.
 
 #### Example
 

@@ -49,13 +49,16 @@
 
 <div class="write l8"></div>
 
-6. Typing `echo ... >/dev/vid/draw` every time is slow. Put your house's commands in a file, one to a line,
-   without the `echo`, and send the whole file at once:
+6. Typing `echo ... >/dev/vid/draw` every time is slow. Put your house's commands in a script, one to a line, with a
+   function called `d` to do the `echo` for you. Make the script with `edit /ram/house`. It begins like this:
 
 ```text
-/> edit /ram/house.txt
-/> cat /ram/house.txt >/dev/vid/draw
+fn d { echo $* >/dev/vid/draw }
+d clear 0
+d pen 14
 ```
+
+   Then `rc /ram/house` draws the whole house at once.
 
    ✎ Why does that work?
 

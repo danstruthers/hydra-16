@@ -67,8 +67,8 @@ drop   ( x -- )
 
 #### Description
 
-Removes the top cell of the stack. With nothing on the stack it is the error −4, `stack underflow`, reported
-when the line has been run.
+Removes the top cell of the stack. With nothing on the stack it is the error −4, `stack underflow`, and the rest
+of the line is not run.
 
 #### See also
 
@@ -298,7 +298,7 @@ unsigned numbers.
 A result that does not fit in 16 bits wraps round silently, and nothing reports it: `32767 1 +` is −32768,
 and `300 300 *` is 24464, the low 16 bits of 90,000. Where a product or a total may be too big for a cell,
 use the mixed words (`m*`, `um*`, `*/`), the double-number words, or the numbers library, whose integers
-are of any length.
+can have 255 bytes, or 614 digits.
 
 #### See also
 

@@ -392,4 +392,4 @@ A program can ask the terminal things; the console answers into the program's ke
 `cons` also serves `/pc`, device `#P`, a folder on the PC, or a card's image there (section 9.9). Its requests and
 the PC tool's replies go over the serial port as **frames**, mixed in with the text; each frame starts with the
 byte $1E, and has a check number (a CRC) at its end, so a damaged frame is sent again. The PC tool takes the frames
-out, so you never see them.
+out, so you never see them. `#P` serves the grid too, at `/grid`, whose pages the PC tool fetches (Chapter 26).

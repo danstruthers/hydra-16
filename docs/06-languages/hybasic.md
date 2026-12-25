@@ -45,7 +45,7 @@ This chapter is its reference: every statement and function.
 | `basic <prog.bas` | The file's lines as if typed at the prompt, quietly; its end ends BASIC |
 | `basic -l` | BASIC as a login shell: its namespace made, `/lib/basic/profile.bas` run, then its prompt (`/> `) |
 
-`SYSTEM` (or `BYE`) ends BASIC, at the prompt or in a program (`SYSTEM n`: its status n); at the shell, `exit` too.
+`SYSTEM` (or `BYE`) ends BASIC, at the prompt or in a program (`SYSTEM n` in a program run by its name: its status n); at the shell, `exit` too.
 Ctrl-D at an empty prompt ends it as well; Ctrl-C there only drops what's typed, for a new prompt.
 
 ---
@@ -133,10 +133,11 @@ characters: what's put in it is padded with spaces or cut.
 
 ## Names, arrays and records
 
-* **Names**: letters, digits, `_` and `.`, a letter first, any length, all of it significant; no keyword.  A name
+* **Names**: letters, digits, `_` and `.`, a letter first, 40 at most, all of them significant; no keyword.  A name
   ending in `$` (or declared `AS STRING`, or starting with a letter `DEFSTR` named) is a string's, any other a
-  number's.  A variable needs no declaring: it starts as 0, or `""`.
-* **Arrays**: `DIM a(10)` (0 to 10), `DIM grid(1 TO 8, 1 TO 8)`, `DIM names$(100)`; any number of dimensions, 64K
+  number's.  A variable needs no declaring: it starts as 0, or `""`.  `LET x = 5` is
+  `x = 5`; `SWAP a, b` exchanges two variables' values.
+* **Arrays**: `DIM a(10)` (0 to 10), `DIM grid(1 TO 8, 1 TO 8)`, `DIM names$(100)`; up to 8 dimensions, 64K
   of elements' room each (some 13,000 numbers).  An array used before a `DIM` is 0 to 10 in each dimension it's
   used with.  `REDIM a(n)` makes it anew (`REDIM PRESERVE` keeps what's in it), `ERASE a` drops it;
   `LBOUND(a)`, `UBOUND(a, 2)` give its bounds.  `OPTION BASE 1` makes 1 the lowest index when only the highest is
@@ -246,7 +247,7 @@ as `VAL` reads it); `RESTORE` goes back to the first, `RESTORE label` to the fir
 | `PRINT [items]`, `?` | Items separated by `;` (none between) or `,` (the next zone of 14 columns); a `;` or `,` at the end: no new line.  A number has a space before it (or its `-`) and one after.  `TAB(n)` to column n, `SPC(n)` n spaces |
 | `PRINT USING fmt$; items` | QuickBASIC's pictures: `#` a digit, `.` the point, `,` thousands, `+` `-` a sign, `$$` `**`, `!` `\  \` `&` strings, `_` the next character as it is; and the Hydra's placeholders: `{}` a value in the base, `{x}` `{#b}` `{c}` in a base named (`PRINT USING "{x} is {}"; 255, 255`) |
 | `WRITE items` | Comma-separated, strings quoted |
-| `INPUT [;] ["prompt";] a, b$` | A line typed, its values comma-separated (`?` after the prompt; `,` in its place: none); not enough of them, or a number that isn't: `Redo from start`.  `INPUT ;`: the line goes on after the answer |
+| `INPUT [;] ["prompt";] a, b$` | A line typed, its values comma-separated (`?` after the prompt; `,` in its place: none); not enough of them, or too many, or a number that isn't: `?Redo from start`.  `INPUT ;`: the line goes on after the answer |
 | `LINE INPUT [;] ["prompt";] a$` | A whole line, as it was typed |
 | `INKEY$` | The key typed, or `""` if none (it doesn't wait); the arrow keys and the like as two characters, `CHR$(0)` and a code.  A key with an [event](#events) isn't seen |
 | `INPUT$(n)` | n keys, waited for |
@@ -274,7 +275,7 @@ CLOSE
 | `OPEN path FOR INPUT \| OUTPUT \| APPEND \| BINARY AS #n` | A file (made or emptied for `OUTPUT`), or a device (`/dev/cons`, `/pc/x`); `#n` 1 to 255, `FREEFILE` the next free.  A path goes through the namespace, as rc's do |
 | `CLOSE [#n, ...]` | Those files (one not open: nothing), or all |
 | `PRINT #n, ...`, `PRINT #n, USING ...`, `WRITE #n, ...` | As the console's |
-| `INPUT #n, a, b$`, `LINE INPUT #n, a$`, `INPUT$(k, #n)` | As the console's; past the end, `Input past end of file` |
+| `INPUT #n, a, b$`, `LINE INPUT #n, a$`, `INPUT$(k, #n)` | As the console's; past the end, `input past end of file` |
 | `GET #n, [pos], v`, `PUT #n, [pos], v` | In `BINARY`: a string's bytes (its length's worth read), or a number's (its bytes in the stored format, as `MKN$` makes them), at the byte pos (from 1) or where it is |
 | `SEEK #n, pos`, `SEEK(n)`, `LOC(n)`, `LOF(n)`, `EOF(n)` | Its position (from 1); its length; at its end? |
 | `KILL path`, `NAME old AS new`, `MKDIR`, `RMDIR`, `CHDIR`, `FILES [path]` | Files and directories: removed, renamed, made; the current directory; a directory's names |
@@ -298,7 +299,7 @@ In a file's statements a `#` is the file's: `PRINT #x1, ...` writes to the file 
 * The codes are QuickBASIC's (5 illegal function call, 6 overflow, 9 subscript out of range, 11 division by zero, 13
   type mismatch, 53 file not found, 62 input past end of file ...), and the system's errors are one list with
   them: a few as QuickBASIC's (53 not found, 58 already exists, 61 disk full, 70 permission denied, 76 path not
-  found), the rest 256 and the system's code (`ERR$` its text: `not a directory`).
+  found), the rest 256 and the system's code (`ERR$` its text: `directory not empty`).
 * Ctrl-C stops a program (`Break in primes.bas:12`), unless it's asked for (`ON NOTE(1)`, [Events](#events)); `CONT`
   goes on.  At the prompt it drops the line being typed.
 
@@ -472,7 +473,7 @@ over the drawing.
 | `GPRINT (x, y), text$` | Text on the drawing |
 | `PALETTE n, rgb` | A colour's 12 bits (`&HF00` red) |
 | `POINT(x, y)` | A pixel's colour |
-| `WINDOW (x1, y1)-(x2, y2)`, `VIEW (x1, y1)-(x2, y2)` | Coordinates of one's own; drawing kept to a part of the screen |
+| `WINDOW (x1, y1)-(x2, y2)`, `VIEW (x1, y1)-(x2, y2)` | Coordinates of one's own; the part of the screen they're on (its corner is 0, 0; nothing is clipped to it) |
 | `SPRITE n, x, y [, image$]` | The Vera's sprite n (1-127) at x, y, its image a string of 8-bit pixels (`SPRITE n OFF`) |
 
 ---

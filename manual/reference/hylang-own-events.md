@@ -344,6 +344,7 @@ While it waits, it uses no processor time.
 | Message | Cause |
 |---|---|
 | `'ready' expects a list of open streams to read` | *streams* isn't a list, or something in it isn't an open stream |
+| `'ready' takes 16 streams at most, of 4 servers` | There are more than 16, or they're the files of more than four devices |
 
 #### See also
 
@@ -469,6 +470,12 @@ These make their own events, while they have a handler:
 
 A stream's `:ready` comes again and again until its handler has read what's there. At the end of the stream, the handler must be taken
 `off`.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `'on' expects a function for the event` | *f* is not a function |
 
 #### Notes
 
@@ -675,7 +682,7 @@ A question or an answer can have 8,184 characters.
 | Message | Cause |
 |---|---|
 | `already exists` | There's a file of that name there |
-| `invalid argument` | *name* is empty, too long, or has a `/` in it |
+| `invalid argument` | *name* is too long, or has a `/` in it |
 | `out of memory` | There are 8 such files already |
 
 #### See also

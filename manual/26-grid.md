@@ -7,8 +7,8 @@ chapter you'll read the grid's pages, and then write your own.
 
 > **IN THIS CHAPTER:** You'll make a page and give it links, colours and boxes; write a program that lives in a page;
 > and look at pages that are on another computer. **You need:** Chapter 9 (files) and an editor (`edit`, Chapter 11).
-> Sections 26.5 and 26.6 also need Chapter 21 (hylang). Section 26.7 needs a Vera X. Only sections 26.8 and 26.9 need a
-> second computer.
+> Sections 26.5, 26.6 and 26.9 to 26.11 also need Chapter 21 (hylang), and section 26.10 leans on Chapter 22. Section
+> 26.7 needs a Vera X. Only sections 26.8 and 26.9 need a second computer.
 
 ## 26.1 Pages, hosts and links
 
@@ -538,7 +538,7 @@ node reborn/sim/tools/png2bmx.js cat.png cat.bmx --bpp 2 --width 320
 
 `--bpp` is the bits for each dot: 1 or 2 bits (2 or 4 colours) can be shown in the page with small letters or big ones. With
 4 or 8 bits (16 or 256 colours), it's shown in the page only with big letters. With small ones, choose its words to see it
-by itself.
+by itself. (With big letters, a picture more than 320 dots wide is shown by itself too.)
 
 ## 26.8 Other computers' pages
 
@@ -900,7 +900,7 @@ If something doesn't work:
 | `line 5: ~h1{ isn't closed` | There's a `}` missing. The line is where the element starts |
 | `The page says: Unbound Symbol ...` | The page's program uses a word that pages haven't got, or it's spelt wrong |
 | `A page may ask only the host it's from` | `grid` was used for another host, or in a page that is one of your own files |
-| `too long for the Hydra, whose files' names have 127 characters at most` | The host and the path together are too long |
+| `it's too long` | The page's address is. A whole SURF, `grid!` and all, can have 117 characters |
 
 There are more elements, properties and events than fit in this chapter. The *Technical Reference* has them all.
 

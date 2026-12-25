@@ -7,7 +7,8 @@ holds an error code (Appendix G). A call may change A, X, Y, the flags and r0 to
 doesn't use for a result; it never changes the program's own zero page, $22 to $7F.
 
 A call that *can wait* may suspend the task until something happens elsewhere: a key, a disk, another task. A
-note delivered to the task ends such a wait, and the call returns `E_INTR`.
+note delivered to the task ends such a wait, and the call returns `E_INTR`. (`ALARM`'s own note is the exception:
+it ends no wait, and is taken once the call is done.)
 
 Each call's name is defined in `hydra.inc` (`/lib/as`), with the constants and error codes used here. The
 constants and the error codes are listed at the end of the chapter.
@@ -197,7 +198,7 @@ A driver adds its own: a disk that fails answers `E_IO` ($2A).
 
 #### See also
 
-`OPEN`, `WRITE`, `SEEK`, `CLOSE`, `PIPE`.
+`OPEN`, `WRITE`, `SEEK`, `CLOSE`, `PIPE`, `READ_NOW`, `FD_WAIT`.
 
 #### Example
 
@@ -220,3 +221,38 @@ hylang> (sys-read fd 100)
 hylang> (sys-close fd)
 => NIL
 ```
+
+## DBG_SCALL
+
+System call $FA10, one of those for debugging. It can wait.
+
+#### Arguments
+
+Y
+: A driver task.
+
+A, X
+: What its serve entry gets.
+
+#### Result
+
+A, X and C from its serve entry.
+
+#### Description
+
+Call a driver's serve entry directly, in the driver's task, as the file calls do. A driver serves one call at a time: a second caller waits.
+
+#### Errors
+
+| Code | Name | Message | Cause |
+|---|---|---|---|
+| $41 | `E_SRCH` | no such task | Not a task |
+| $2B | `E_NODEV` | no such device | It's free or ended, or has no serve entry: a program |
+
+#### From the languages
+
+Not in the languages: it is a call for drivers, or for the debugger.
+
+#### See also
+
+The other calls for debugging: `DBG_KCOPY`, `DBG_PS`.

@@ -121,7 +121,7 @@ of any typed since.  It's for a program that reads keys raw to look for some of 
 line read or the next program: BASIC does so with its [events](../06-languages/hybasic.md#events).  A window keeps 63 keys; when it's
 full, one put back takes the place of the last one typed.
 
-`cons` can give a raw reader's keys two ways (a `consctl` command):
+`cons` can give a raw reader's keys three ways (a `consctl` command):
 
 * **`keys hydra`** (as it starts): the cursor and function keys as **one code each** (`KEY_UP`, `KEY_F1` ...: the
   constants are in `hydra.inc`), and `KEY_RESIZE` when the window's size changes.  An Escape alone is a key of its own
@@ -196,7 +196,8 @@ A group's windows are shown one at a time (`layout tabs`), or **tiled** together
 
 ### The scrollback and the cut buffer
 
-Each window keeps rows past its screen: its **scrollback**, 64 by default (`wctl`'s `history N`, up to 128).
+Each window keeps rows past its screen: its **scrollback**, 64 rows less the screen's (40 at 80 x 24), and up to 128
+more with `wctl`'s `history N`.
 **Ctrl-] [** (or Shift-PgUp) shows it, while the program goes on: the arrows, PgUp, PgDn, Home and End move; Space marks
 a line, and the lines from it to the cursor are the selection; Enter copies them to **`/dev/snarf`**, the cut buffer
 (rio's), and leaves; `q`, or Escape twice, leaves.  **Ctrl-] y** pastes the cut buffer into the window shown as its keys,
@@ -213,7 +214,7 @@ A console can show **chrome** around the window: the **bar** (a row for the whol
 groups, the time), and the window's **header** and **footer** (a row each, above and below it).  By default they're on
 the screen (with a Vera X), and off on the serial port.
 
-Each is drawn from a **format**: `%n` the window's number, `%l` its label, `%p` its program, `%s` its status line, `%w`
+Each is drawn from a **format**: `%n` the window's number, `%g` its group's, `%l` its label, `%p` its program, `%s` its status line, `%w`
 the group's windows, `%G` the groups, `%c` `%r` its size, `%m` its modes, `%t` `%d` the time and date, `%L` the keyboard's
 LEDs, `%y` the scrollback's place, `%=` the rest at the right, `%[1;33]` SGR's rendition, `%%` a `%`.  The defaults,
 `/lib/windows`:
@@ -257,7 +258,7 @@ screen isn't held back by the serial line.  Two people can use the one Hydra.
 | Device | `#c` | `#k` |
 | Shows on | The serial terminal | The Vera X's screen (`vid`'s `#v/term`) |
 | Keys | The serial terminal's | The card's keyboard and mouse (`#k/kbin`, written by `kdev`) |
-| Its own | `ser`, `serctl`, `ser9p`, and `#P` (`/pc`) | |
+| Its own | `ser`, `serctl`, `ser9p`, and `#P` (`/pc` and `/grid`) | |
 | `consctl` says | `terminal serial` | `terminal screen`, and `keyboard screen` with a keyboard controller |
 
 [The boot script](../03-base/boot.md#hydraoss-boot-script) starts them, so a card's script can start one alone.  With
@@ -292,10 +293,14 @@ $ node sim/tools/hydrapc.js COM3 work               # the PC: a terminal, and th
   ports, `--baud N` sets the rate, `--read-only` keeps the folder from being changed, `--drives` (in place of the
   folder) serves all the PC's drives, `/pc/c`, `/pc/d` ....  A name over 31 bytes is shown by a short name that opens it
   (`regid.2024-04.co~7B25B7.swidtag`).  Its own keys are Ctrl-A and a key: Ctrl-A x quits.
+* **In place of the folder** the tool takes a HydraFS **image** (a card's, or one `hydrafs.js mkfs` made): `/pc` is the
+  card in it, and what the Hydra writes goes into the image.  With neither there's no `/pc`, only the grid and 9P.
 * The PC tool is the Hydra's terminal too; its requests go in **frames** between the console's bytes, with a CRC, so a
   byte lost on the line means a frame sent again, never a wrong file.
 * One request at a time; with no PC tool on the line, a request fails (`E_IO`) after a moment.
 * The emulator plays the PC tool's part with `--pc-dir DIR` ([the emulator](../08-emulator.md)).
+* **`/grid`** is the same device with the spec `grid`: other hosts' files, which the PC tool fetches over the
+  network, with or without a folder for `/pc` (`--no-grid`: not).  [The grid](../10-grid.md#grid-the-grid-as-files) has it.
 * While a program has `/dev/ser` open for reading (`xmodem`), the line is its: `/pc` and the serial console's output
   wait.
 
@@ -345,7 +350,7 @@ $ node sim/tools/hydra9p.js 5640 ls -l /rom        # or Windows with no Linux: t
 * **The screens**: `vt.s` (the driver's second bank) is the VT100: it writes each window's cells into the driver's RAM
   banks (a pool of 64 rows of 128 cells, three planes: characters, attributes, colours), and the terminal follows the
   window shown as its output is parsed.  Showing another window paints it from its cells.
-* **The irq entry is in RAM**: `cons` is two banks, so its interrupt entry (and what that calls) lives in its RAM, as
+* **The irq entry is in RAM**: `cons` is three banks, so its interrupt entry (and what that calls) lives in its RAM, as
   the rule for a module of several banks says ([assembly](../09-programming/assembly.md)).
 * **`ser`** is the same without windows, screens or `/pc`: a receive ring, a send ring, the line editor, and the four
   files.

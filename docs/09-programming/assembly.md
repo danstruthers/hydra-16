@@ -38,6 +38,7 @@ copies both, with the samples, to `reborn/bin/sdk/asm`, to take anywhere.
 | `numbers.inc`, `numlib.s` | The number libraries' calls ([libraries](libraries.md#the-number-libraries)) |
 | `asmlib.inc` | The asm library's calls: the disassembler and the assembler ([libraries](libraries.md#the-asm-library)) |
 | `shalib.inc` | The sha library's calls: SHA-256, and HMAC-SHA256 with a key ([libraries](libraries.md#the-sha-library)) |
+| `idmllib.inc`, `idmllib.s` | The IDML libraries' calls: a page of the grid read, and laid out in rows ([libraries](libraries.md#the-idml-libraries)) |
 | `samples/` | `hi`, `upper`, `tick`, `counter`, `nsum` |
 
 ---
@@ -263,7 +264,8 @@ A module bigger than a bank (16K) spans two to eight, one after another:
   A comment `bankcheck: far NAME` names a macro of the module's own that only takes an address or calls far, and
   `bankcheck: copied` marks a file whose code is copied to RAM and run with another bank in place.
 
-`play` and the storage driver are two banks each, the console driver three, HyBASIC five and hylang eight (rc was
+`play`, `surf`, `textsurf` and the storage driver are two banks each, the console driver three, HyBASIC five and
+hylang eight (rc was
 two, its lexer and parser the second, till they fit in one).
 
 ---
@@ -276,7 +278,7 @@ two, its lexer and parser the second, till they fit in one).
 /> as -l /sd/0/sample/as/hi.s /ram/hi
 /> /ram/hi Ann
 Hello, Ann!
-I'm task 4, in /, in window 0.
+I'm task 2, in /.
 ```
 
 `.include` finds the SDK's files in `/lib/as`.  `-l` writes the labels too, which `db` reads.  `dis` turns a program

@@ -55,6 +55,7 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 | `basic` [*file*], `hylang` [*file*], `forth` [*file*] | Start a language, or run a program in it |
 | `rc` [*file*] | Start rc, or run a script |
 | `play` *song*, `play -m 0 '`*mml*`'` | Play a song file; play a line of music |
+| `textsurf` *page* | Show a page of the grid (Chapter 26) |
 | `as` *file*`.s`, `dis` *program*, `db` *program* | Assemble; disassemble; debug |
 
 ### Joining commands (Chapter 8)

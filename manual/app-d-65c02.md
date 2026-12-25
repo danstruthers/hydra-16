@@ -123,7 +123,7 @@ In the table, *M* is the byte the instruction works on (its operand: section 27.
 
 Each square is an opcode: its row is the opcode's first hex digit, and its column the second. So `$A9`, row
 `Ax` and column `x9`, is `LDA #`, taking 2 cycles. An empty square is an opcode the W65C02S doesn't use: it does
-nothing, as a `NOP` does.
+nothing, as a `NOP` does, but some of them take the byte or two after them too.
 
 <div class="opmatrix">
 

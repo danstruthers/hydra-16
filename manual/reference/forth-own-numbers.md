@@ -12,12 +12,12 @@ ndepth   ( -- u )
 
 Leaves, on the data stack, how many numbers are on the number stack.
 
-The **number stack** is the numbers library's own: it holds the Hydra's numbers (Chapter 18), which are of
-any length and so can't be cells. With the library loaded, a number typed that a cell can't hold goes there
+The **number stack** is the numbers library's own: it holds the Hydra's numbers (Chapter 18), which can be
+255 bytes long and so can't be cells. With the library loaded, a number typed that a cell can't hold goes there
 by itself: `2/3`, `1.25`, `#xFF`, `2i`, `100000000000000000000`. A number that fits a cell, such as `42`,
 still goes on the data stack, and `s>n` moves it across.
 
-The number stack is in a RAM bank of 8K, so it holds a great many small numbers or a few enormous ones.
+The number stack holds 64 numbers, or fewer if they are enormous: they share a RAM bank of 8K.
 Unlike the data stack, it is not emptied when an error returns HyForth to the prompt: what was on it is
 still there.
 
@@ -322,7 +322,8 @@ n>d   ( -- d ) ( N: x -- )
 
 #### Description
 
-Move a number from the number stack to the data stack, as a signed cell or a signed double. A number with a
+Move a number from the number stack to the data stack, as a cell (−32,768 to 65,535, so signed or not) or a
+double (−2,147,483,648 to 4,294,967,295). A number with a
 fractional part loses it: the whole part, toward zero, is what arrives.
 
 #### Errors
@@ -487,7 +488,8 @@ nseed     ( u -- )
 any integer. With an *n* of 0 it gives a random decimal between 0 and 1.
 
 `nseed` starts the generator from a number of the program's choosing. The same seed gives the same series
-again, which is what testing a game or a simulation needs.
+again, which is what testing a game or a simulation needs. A seed of 0 is the exception: it takes one from the
+clock.
 
 #### See also
 
@@ -549,7 +551,7 @@ ninvert   ( N: x -- y )
 
 #### Description
 
-The bitwise operations `and`, `or`, `xor` and `invert`, on integers of any length. (`nand` is the numbers'
+The bitwise operations `and`, `or`, `xor` and `invert`, on integers as long as a number can be. (`nand` is the numbers'
 "and", not "not and".) A negative integer is taken as two's complement, with its sign bit going on for ever:
 `0 ninvert` is −1.
 

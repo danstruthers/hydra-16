@@ -106,8 +106,9 @@ second.)
 
 **Watch for:**
 
-* The two prompts. This lab is typed at rc's `%`, and a student who forgets to type `rc` first finds that
-  `pets=(cat dog fish)` gives an error from HyForth.
+* The two prompts. This lab is typed at rc's `%`. A student who forgets to type `rc` first gets no error from
+  `pets=(cat dog fish)`, but `echo $pets` then prints an empty line: HyForth starts a new rc for each line, and the
+  variable goes when that rc ends.
 * Spaces around `=`. `pets = (cat dog)` isn't an assignment.
 * The backquote in `` `{date} ``. It's the key at the top left of most keyboards, and half the class will type
   an apostrophe.

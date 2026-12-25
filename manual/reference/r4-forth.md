@@ -28,11 +28,12 @@ These are the facts the standard requires a system to state, as HyForth has them
 | Arithmetic | Two's complement, wrapping silently: `32767 1+` is −32768 |
 | Division | Symmetric: `/`, `mod`, `/mod`, `*/` and `*/mod` round the quotient toward zero, and the remainder has the dividend's sign (`-7 2 /` is −3, remainder −1). `fm/mod` is there for floored division, and `sm/rem` for symmetric |
 | Division by zero | The throw code −10 |
-| Names | Capitals and small letters are the same: `DUP` is `dup`. The system's own names are in small letters |
+| Names | Capitals and small letters are the same: `DUP` is `dup`. The system's own names are in small letters. A name keeps 31 characters: the rest of a longer one is dropped, with no message, so two long names that start with the same 31 are one name |
 | Numbers | Read in `base`, 2 to 36. A number can say its own base: `$FF` hex, `%1010` binary, `#10` decimal, `'A'` a character. One that ends in `.` is a double |
-| `environment?` | Knows no queries: it answers false to every one |
-| A word that isn't found | At the shell's prompt, the line is taken as a command and given to rc, whose message says it isn't found. In a file being loaded, the throw code −13: the word and a `?` |
-| An empty stack | A word that takes more than the stack holds is the throw code −4, `stack underflow`, found when the line has been run |
+| `environment?` | Knows one query, `#LOCALS`, while the `locals` library is loaded: 16, and true. It answers false to every other |
+| A word that isn't found | If it is the first on a line at the shell's prompt, the line is taken as a command and given to rc, whose message says it isn't found. Anywhere else in a line, and in a file being loaded, it is the throw code −13: the word and a `?` |
+| The stacks | The data stack holds 28 cells: one more, once the word that left it has run, is the throw code −3, `stack overflow`. A definition may use up to 32 on the way, and is not checked. The return stack is the processor's own: about a hundred calls deep, not checked |
+| An empty stack | A word that takes more than the stack holds is the throw code −4, `stack underflow`, found as soon as the word typed has run, or, for a word that prints, before it does. The rest of the line is not run |
 | Errors | The standard's throw codes. An error that nothing catches prints its message, empties both stacks and returns to the prompt. A failure of the system is −512 minus its error code (Appendix G), which is what the file words' *ior*s are |
 | Comments | `\` to the end of the line, and `(` to the next `)` |
 | Code | New definitions are compiled into RAM banks of HyForth's own, so a program is not limited to the 32K of ordinary memory |
@@ -60,7 +61,7 @@ The command's exit code is then in `status`. A line that ends in `&` is not wait
 
 #### See also
 
-`sh`, `status`, `wait`; section 8.14.
+`sh`, `status`, `wait`; sections 8.1 and 8.15.
 
 #### Example
 
@@ -208,7 +209,7 @@ unsigned numbers.
 A result that does not fit in 16 bits wraps round silently, and nothing reports it: `32767 1 +` is −32768,
 and `300 300 *` is 24464, the low 16 bits of 90,000. Where a product or a total may be too big for a cell,
 use the mixed words (`m*`, `um*`, `*/`), the double-number words, or the numbers library, whose integers
-are of any length.
+can have 255 bytes, or 614 digits.
 
 #### See also
 
@@ -766,7 +767,8 @@ Locals; in the `locals` library (`lib locals`). Immediate. Compile only.
 Gives names to values, for the length of one definition. Between `{:` and `:}` come the names. When the word
 runs, a value is taken from the stack for each name before the `|`, the last name getting the top of the
 stack, so the names read in the order the arguments were pushed. The names after a `|`, if there are any,
-are locals that start with no value set. Anything from `--` to `:}` is a comment, for the results.
+are locals that start with no value set. Anything from `--` to `:}` is a comment, for the results. A definition can
+have 16 locals: a seventeenth is the error −8, `dictionary full`.
 
 In the rest of the definition, a local's name leaves its value, and `to` changes it.
 
@@ -1107,9 +1109,9 @@ allocate   ( u -- a-addr ior )
 Asks for *u* bytes of memory from the heap, and leaves their address, with an ior of 0. The bytes are not
 cleared. If there is not that much free, the ior is −59, `allocate failed`, and the address means nothing.
 
-The heap is a different place from data space: what is allocated can be given back, in any order, with
-`free`, where `allot` only grows. It is for memory whose size is known only as the program runs, or which
-is needed for a while.
+The heap is the top of data space, taken as it is wanted, so `unused` goes down as it grows. But what is allocated
+can be given back, in any order, with `free`, where `allot` only grows. It is for memory whose size is known only
+as the program runs, or which is needed for a while.
 
 #### See also
 
@@ -2340,7 +2342,7 @@ definition is being compiled.
 
 ## [compile]
 
-Core Extension; in the `coreext` library, which is loaded as HyForth starts. Immediate.
+Core Extension; in the `coreext` library, which is loaded as HyForth starts. Immediate; compile only.
 
 #### Stack
 
@@ -3087,8 +3089,8 @@ drop   ( x -- )
 
 #### Description
 
-Removes the top cell of the stack. With nothing on the stack it is the error −4, `stack underflow`, reported
-when the line has been run.
+Removes the top cell of the stack. With nothing on the stack it is the error −4, `stack underflow`, and the rest
+of the line is not run.
 
 #### See also
 
@@ -3316,8 +3318,9 @@ environment?   ( c-addr u -- false | i*x true )
 #### Description
 
 In the standard, asks the system about itself by name: the size of a counted string, the largest number,
-which word sets are there. HyForth knows no queries: the result is false, whatever the string. The facts
-themselves are in this chapter's introduction.
+which word sets are there. HyForth knows one query, `#LOCALS`, the most locals a definition can have, and only
+while the `locals` library is loaded: 16, and true. For any other string the result is false. The facts themselves
+are in this chapter's introduction.
 
 To find out whether a word is there, use `[defined]`.
 
@@ -4550,8 +4553,8 @@ k-focus    ( -- u )
 #### Description
 
 Constants, 150 and 151: two more numbers that `ekey` can give, which are not keys but news from the console.
-`k-resize` comes when the window's size has changed (ask `form` for the new one), and `k-focus` when the
-window has been given, or has lost, the keyboard.
+`k-resize` comes when the window's size has changed (ask `form` for the new one). `k-focus` comes when another
+window of the group has been chosen, and the next `ekey` is that window's number, not a key.
 
 #### See also
 
@@ -4572,8 +4575,13 @@ k-alt-mask     ( -- u )
 #### Description
 
 Constants, one bit each: 256, 512 and 1024. When a special key is pressed with <kbd>SHIFT</kbd>,
-<kbd>CTRL</kbd> or <kbd>ALT</kbd> held, and the terminal reports it, `ekey`'s number has the matching bit
-set as well as the key's own value. `and` with a mask tests for the modifier, and `255 and` leaves the key.
+<kbd>CTRL</kbd> or <kbd>ALT</kbd> held, the terminal reports it, and the console has been asked for it, `ekey`'s
+number has the matching bit set as well as the key's own value. `and` with a mask tests for the modifier, and
+`255 and` leaves the key.
+
+The console is asked with `keys mods` (section 13.4): `s" /dev/consctl" s" keys mods" ctl`, with `ctl` from the
+`hydra` library. Do it after a first `key?` or `ekey`, which opens HyForth's own `consctl`: the setting lasts only
+while the file is open somewhere. Without it, <kbd>CTRL</kbd>-<kbd>↑</kbd> is just `k-up`.
 
 #### See also
 
@@ -4625,8 +4633,9 @@ key   ( -- char )
 Waits for a key, and leaves its character's code. The key is not shown on the screen, and no
 <kbd>ENTER</kbd> is needed: the keyboard is read a key at a time.
 
-Only keys that send one character are whole in one `key`: an arrow or a function key sends several, and
-each `key` gives the next. For those, the Facility library has `ekey`.
+An arrow or a function key is one `key` too: its number is 128 or above, the value of one of the Facility
+library's `k-` constants (`k-up`, `k-f1` ...). `ekey`, in the same library, can also tell whether
+<kbd>SHIFT</kbd>, <kbd>CTRL</kbd> or <kbd>ALT</kbd> was held with it.
 
 #### See also
 
@@ -4787,9 +4796,10 @@ lib   ( "name" -- )
 
 #### Description
 
-Makes a library's words available. If the library is not loaded, it is loaded: `lib` looks in `/lib/forth`
-for *name*`.fl`, a library compiled in advance, and failing that for *name*`.fs`, a file of Forth source. If
-it is loaded already, nothing is loaded again; and if `-lib` had hidden it, its words are found once more.
+Makes a library's words available. If the library is not loaded, it is loaded: `lib` looks for *name*`.fl`, a
+library compiled in advance, and failing that for *name*`.fs`, a file of Forth source, each of them in the current
+directory and then in `/lib/forth`. If it is loaded already, nothing is loaded again; and if `-lib` had hidden it,
+its words are found once more.
 
 So `lib` can be written at the top of every file that needs a library, at no cost.
 
@@ -5462,7 +5472,8 @@ n>d   ( -- d ) ( N: x -- )
 
 #### Description
 
-Move a number from the number stack to the data stack, as a signed cell or a signed double. A number with a
+Move a number from the number stack to the data stack, as a cell (−32,768 to 65,535, so signed or not) or a
+double (−2,147,483,648 to 4,294,967,295). A number with a
 fractional part loses it: the whole part, toward zero, is what arrives.
 
 #### Errors
@@ -5545,7 +5556,7 @@ ninvert   ( N: x -- y )
 
 #### Description
 
-The bitwise operations `and`, `or`, `xor` and `invert`, on integers of any length. (`nand` is the numbers'
+The bitwise operations `and`, `or`, `xor` and `invert`, on integers as long as a number can be. (`nand` is the numbers'
 "and", not "not and".) A negative integer is taken as two's complement, with its sign bit going on for ever:
 `0 ninvert` is −1.
 
@@ -5669,12 +5680,12 @@ ndepth   ( -- u )
 
 Leaves, on the data stack, how many numbers are on the number stack.
 
-The **number stack** is the numbers library's own: it holds the Hydra's numbers (Chapter 18), which are of
-any length and so can't be cells. With the library loaded, a number typed that a cell can't hold goes there
+The **number stack** is the numbers library's own: it holds the Hydra's numbers (Chapter 18), which can be
+255 bytes long and so can't be cells. With the library loaded, a number typed that a cell can't hold goes there
 by itself: `2/3`, `1.25`, `#xFF`, `2i`, `100000000000000000000`. A number that fits a cell, such as `42`,
 still goes on the data stack, and `s>n` moves it across.
 
-The number stack is in a RAM bank of 8K, so it holds a great many small numbers or a few enormous ones.
+The number stack holds 64 numbers, or fewer if they are enormous: they share a RAM bank of 8K.
 Unlike the data stack, it is not emptied when an error returns HyForth to the prompt: what was on it is
 still there.
 
@@ -5721,7 +5732,7 @@ nrot    N: ( x1 x2 x3 -- x2 x3 x1 )
 #### Description
 
 `drop`, `dup`, `over`, `swap` and `rot` for the number stack. A number there is one item whatever its size: an
-integer of a thousand digits, a fraction, a complex number.
+integer of six hundred digits, a fraction, a complex number.
 
 ## negate, abs
 
@@ -6072,7 +6083,8 @@ nseed     ( u -- )
 any integer. With an *n* of 0 it gives a random decimal between 0 and 1.
 
 `nseed` starts the generator from a number of the program's choosing. The same seed gives the same series
-again, which is what testing a game or a simulation needs.
+again, which is what testing a game or a simulation needs. A seed of 0 is the exception: it takes one from the
+clock.
 
 #### See also
 
@@ -6164,7 +6176,7 @@ with no digits is not an error.
 #### Notes
 
 A value that passes 32 bits wraps: only its low 32 bits are kept, and no error is raised. (The standard calls
-this an ambiguous condition.) To read a number of any length, use the numbers library (`lib numbers`).
+this an ambiguous condition.) To read a longer number (255 bytes at most), use the numbers library (`lib numbers`).
 
 #### Example
 
@@ -6304,11 +6316,11 @@ All ( -- ).
 
 The search order is the list of word lists in which a name is looked up, first to last. `only` makes it the
 smallest that will work: the `forth` word list alone. `also` puts a second copy of its first list on the front,
-ready to be replaced. A word list's name, such as `forth`, replaces the first list with itself. `previous`
-takes the first list off. `order` prints the order, first list first, and then the current word list, the one
-new definitions go into.
+ready to be replaced. `forth` replaces the first list with the system's own. `previous` takes the first list off.
+`order` prints the order, first list first, and then the current word list, the one new definitions go into.
 
-`also name` is therefore the way to add the word list *name* to the front of the order.
+`forth` is the only word of its kind. A word list made with `wordlist` or `library` is known by a constant that
+leaves its identifier, so `also` doesn't add it: `get-order` *wid* `swap 1+ set-order` puts it at the front.
 
 #### Example
 
@@ -6331,7 +6343,7 @@ open-blocks   ( c-addr u -- )
 #### Description
 
 Chooses the block file: from now on, `block`, `load` and the rest work on the file named. If the file is not
-there it is made, empty. `flush` first, so that changes to the blocks of the file in use are written to it.
+there it is made, empty. Changes to the blocks of the file in use are written to it first, as `flush` does.
 
 Without `open-blocks` the block file is `blocks.fb` in the current directory.
 
@@ -6821,16 +6833,16 @@ Core word set; in the ROM core.
 #### Stack
 
 ```text
-quit     ( -- )                R: ( i*x -- )
+quit     ( i*x -- )            R: ( j*x -- )
 abort    ( i*x -- )            R: ( j*x -- )
 abort"   ( i*x flag -- | i*x )    compile only, immediate; "text" follows it
 ```
 
 #### Description
 
-`quit` empties the return stack and goes back to reading lines from the keyboard, without touching the data
-stack and without printing `ok` or anything else. `abort` empties the data stack too: it is `-1 throw`, so a
-`catch` can stop it.
+`quit` empties both stacks and goes back to reading lines from the keyboard, without printing `ok` or anything
+else. (In the standard it leaves the data stack alone.) `abort` does the same, but it is `-1 throw`, so a `catch`
+can stop it.
 
 `abort" text"` is used inside a definition. When it runs, it takes a flag: if the flag is true it prints the
 text and aborts (`-2 throw`), and if false it does nothing. It is the short way to check an argument.
@@ -7086,7 +7098,9 @@ Compiles a call to the definition that is being compiled. A definition's own nam
 since the name is not findable until the `;`: that rule is what lets a new definition of a name use the old
 one.
 
-The depth of recursion is limited by the return stack.
+The depth of recursion is limited by the return stack, which has room for about a hundred calls, and fewer if each
+also has a loop or a `>r` going. HyForth does not check it: a word that goes deeper, or never stops, hangs, and
+<kbd>CTRL</kbd>-<kbd>C</kbd> does not end it. `kill` it from another window.
 
 #### Example
 
@@ -7159,10 +7173,12 @@ require    ( i*x "name" -- j*x )
 `included` and `include`, once only: the file is loaded if it has not been loaded already, and otherwise
 nothing happens. `required` takes the file's name as a string and `require` takes it from the input.
 
-A file is known by its name as it was found. One that could not be opened, or that stopped with an error part
-way, is not counted as loaded, and the next `require` of it tries again.
+A file is known by its name, as it was written. One that could not be opened is not counted as loaded, and the
+next `require` of it tries again. One that stopped with an error part way *is* counted, so `require` does nothing
+the next time: once the file is mended, load it with `include`.
 
-A name that does not start with `/` is looked for in the current directory and then in `/lib/forth`.
+A name with no `/` in it is looked for in the current directory and then in `/lib/forth`. One with a `/` is a path
+like any other, from the current directory if it does not start with the `/`.
 
 ## resize
 
@@ -8033,6 +8049,8 @@ snd-pan      ( ch pan -- )
 `snd-level` sets one channel's volume, 0 to 127. `snd-volume` sets the master volume for all sound, 0 to
 200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both.
 
+`snd-vol` is `snd-level`'s old name, and still works.
+
 #### See also
 
 `snd-note`, `snd-reset`.
@@ -8457,7 +8475,7 @@ keep clear of it. (The system's calls are easier to make with the `sys-` words.)
 
 #### See also
 
-`sys-`, `c,`, `disasm`; Chapter 27.
+`sys-`, `c,`, `disasm`; section 28.21.
 
 #### Example
 
@@ -8651,8 +8669,9 @@ system's:
 |---|---|---|
 | −1 | (none) | `abort` |
 | −2 | The text given | `abort"` |
-| −3 | `stack overflow` | More than 32 cells on the data stack |
+| −3 | `stack overflow` | More than 28 cells on the data stack when a word typed or loaded has run |
 | −4 | `stack underflow` | A word took more than the stack held |
+| −5 | `return stack overflow` | The events library: `run-events` or `await-event` inside too many others |
 | −8 | `dictionary full` | No data space left |
 | −10 | `division by zero` | |
 | −11 | `result out of range` | |
@@ -8661,14 +8680,15 @@ system's:
 | −16 | `no name` | A defining word with no name after it |
 | −17 | `number too long` | Pictured numeric output with too many digits |
 | −21 | `unsupported operation` | |
-| −22 | `control structure mismatch` | |
+| −22 | `control structure mismatch` | A `{:` with no `:}`. (An `if` with no `then` is not noticed: see `;`) |
 | −24 | `invalid numeric argument` | |
 | −28 | `interrupt` | <kbd>CTRL</kbd>-<kbd>C</kbd> |
 | −44, −45 | `number stack overflow`, `underflow` | The numbers library's stack |
 | −46 | `outside the function's domain` | The numbers library: the logarithm of 0, and the like |
 | −49, −50 | `search order full`, `empty` | |
 | −59, −60, −61 | `allocate failed`, `free failed`, `resize failed` | The memory library |
-| −258 | `sources nested too deeply` | Files that include files, too deep |
+| −256 | `error -256` | A `defer` word run before `is` gave it anything to do |
+| −258 | `sources nested too deeply` | Files that include files, or strings that `evaluate` strings, too deep |
 | −259 | `not this forth's library` | A library file made for another HyForth |
 | −512 − *code* | The system's message | A system call failed: *code* is its error code (Appendix G). −544 is `not found` |
 
@@ -9063,8 +9083,8 @@ unused   ( -- u )
 
 Leaves the number of bytes of data space still free: from `here` to the dictionary's end.
 
-That is the room for names and data. The code of colon definitions has its own room, in RAM banks, which
-`code-banks` reports.
+That is the room for names and data, and what `allocate` hands out comes from it too. The code of colon
+definitions has its own room, in RAM banks, unless `code-banks` says otherwise.
 
 #### See also
 
@@ -9076,7 +9096,7 @@ The number depends on what has been loaded:
 
 ```text
 /> unused u.
-17785
+17272
 ```
 
 ## update, save-buffers, flush, empty-buffers
@@ -9445,9 +9465,9 @@ The first lines, after two words were defined:
 ```text
 /> : square dup * ;  : cube dup square * ;
 /> words
- 3974 --f cube            3967 --f square          3756 --a unsetenv
- 36E7 --a setenv          3671 --a getenv          365F --a wait
- 3641 -ia exit            361D --a exits           3609 --a status
+ 3B9E --f cube            3B91 --f square          387D --a unsetenv
+ 380E --a setenv          3798 --a getenv          3786 --a wait
+ 3768 -ia exit            3744 --a exits           3730 --a status
 ...
 ```
 

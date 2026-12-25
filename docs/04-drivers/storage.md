@@ -1,6 +1,6 @@
 # Storage
 
-**storage** (`reborn/modules/storage/`, task E) owns the SPI bus and every disk, and the file system on them, HydraFS.
+**storage** (`reborn/modules/storage/`, task F) owns the SPI bus and every disk, and the file system on them, HydraFS.
 One driver for all of it, so an SD card's transfer never meets another device's on the bus.  It's HydraOS's; the base
 has no storage.
 
@@ -32,9 +32,9 @@ has no storage.
 ```
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15956 KB    HYDRA-16
-x     rom    684 KB      0 KB        ROM
-r     ram    255 KB      252 KB      RAM
+0     sdhc   16380 KB    14792 KB    HYDRA-16
+x     rom    831 KB      7 KB        ROM
+r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
@@ -65,12 +65,14 @@ lib/
 songs/
 /> ls /sd/0
 bench/
+games/
 sample/
 songs/
 ```
 
 HydraOS's own card (`reborn/bin/sdcard.img`) has the SDK's samples (`/sd/0/sample`, the C ones in `/sd/0/sample/c`, the
-assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`) and the benchmarks (`/sd/0/bench`).
+assembler's sources in `/sd/0/sample/as`), the games (`/sd/0/games`), the sample songs (`/sd/0/songs`) and
+the benchmarks (`/sd/0/bench`).
 
 ---
 
@@ -89,11 +91,11 @@ assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`) and 
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 15956 KB of 16380 KB
+free 14792 KB of 16380 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
-free 252 KB of 255 KB
+free 253 KB of 255 KB
 banks $00-$1f
 ```
 
@@ -156,7 +158,7 @@ block kept back: `sync` before taking the card out.
 | `fsck [-f] disk` | The disk's HydraFS checked (`-f`: and its faults fixed): what was lost, unmarked, or used twice |
 | `label disk [text ...]` | The disk's label set, or said |
 
-`mkfs`, `fsck` and `label` are RAM programs on the ROM disk; each writes the disk's `ctl`.
+`mkfs`, `fsck` and `label` are bank programs on the ROM disk, as most tools are; each writes the disk's `ctl`.
 
 ---
 

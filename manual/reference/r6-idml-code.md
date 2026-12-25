@@ -86,7 +86,8 @@ A function: tells the reader something.
 
 #### Description
 
-The bottom row shows `The page says:` and *value*, up to 250 characters. A string is shown without its quotes, and
+The bottom row shows `The page says:` and *value*, as much as fits in it, or with `-` the first 250
+characters of the two. A string is shown without its quotes, and
 anything else as hylang writes it. It stays until the next key.
 
 #### Example
@@ -354,7 +355,7 @@ The code waits for the host, and its 10 seconds don't run meanwhile. What the ho
 
 #### Example
 
-The page `guests.idml`, on a host that lets visitors write in its `guests` directory (section 26.8):
+The page `guests.idml`, on a host that lets visitors write in its `guests` directory (section 26.9):
 
 <!-- listing samples/grid/guests.idml -->
 
@@ -689,7 +690,8 @@ Functions: what is in an element, read and changed.
 : The element's `id`, or an input's `name`, as an atom.
 
 *new*
-: For an input: a string or a number, of 124 characters at most, or `T` or `NIL` for a `check`. For any other element: a
+: For an input: a string or a number, of 124 characters at most (250 for a `hidden` one), or `T` or `NIL`
+  for a `check`. For any other element: a
   string, a number, or a list of strings and elements, as `idml-read` gives them.
 
 #### Result
@@ -700,7 +702,7 @@ Functions: what is in an element, read and changed.
 |---|---|
 | A `check` | `T` or `NIL` |
 | Another `input` | A string |
-| A `form` | A hash of its inputs, by name |
+| A `form` | A hash of its inputs, by `id` or name: not its buttons, nor a `check` that isn't ticked |
 | Any other | Its text, a string |
 
 #### Description
@@ -1314,7 +1316,7 @@ An event: another part of the page is shown.
 
 An event: a form is sent.
 
-**Source:** a `form` with an `id`. **Data:** a hash of its inputs, by name.
+**Source:** a `form` with an `id`. **Data:** a hash of its inputs, as `value` gives a form's.
 
 **Otherwise:** it's sent to its `surf`, and the answer is the next page.
 

@@ -20,7 +20,7 @@ in square brackets can be left out; `...` means as many as you like.
 | `; text` | A comment, to the end of the line |
 | `:(`...`)` `=(`...`)` `?(`...`)` `@(`...`)` `#(`...`)` `.(`...`)` `~(`...`)` | `(def ...)`, `(set ...)`, `(if ...)`, `(fn ...)`, `(hash-create ...)`, `(unpack ...)`, `(format ...)` |
 | `&_` | In a function: its arguments beyond its formals, as a list |
-| `&1`, `&2` ... | In a function made with no formals: its arguments, by position |
+| `&1`, `&2` ... | In a function: the same arguments, one at a time (all of them, if it has no formals) |
 | `&0` | In a method: the hash |
 
 For example:
@@ -542,14 +542,15 @@ hylang's library (`globals`, loaded as it starts) adds:
 | `math.pi` `math.e` `math.phi` `math.gamma` | Constants, to many places |
 | `(square n)`, `(cube n)`, `(recip n)` (`inverse`) | *n*², *n*³, 1/*n* |
 | `(floor a)` `(ceil a)` `(round a)` `(trunc a)` | Whole numbers |
-| `(div a b)`, `(mod a b)`, `(divmod a b)`, `(fdiv a b)` | Division, rounding down |
+| `(div a b)`, `(mod a b)`, `(divmod a b)` | Division, rounding down: the quotient, the remainder, both |
+| `(fdiv a b [places])` | *a* / *b* as a decimal, cut off after *places* places (10) |
 | `(odd? n)` `(even? n)` `(positive? a)` `(negative? a)` | Tests |
 | `(xor a b)`, `(<> a b)` (`!=`) | Logic; not equal |
 | `(=0 n)` `(=1 n)` `(>0 n)` `(<0 n)` `(>=0 n)` `(<=0 n)` `(!=0 n)` `(!=1 n)` | Comparisons with 0 and 1 |
 | `first` ... `tenth` | Items 1 to 10 of a list |
 | `(split n l)`, `(zip a b)`, `(flatten l)`, `(distinct l)`, `(avg l)` | Lists |
-| `(minimum ...)`, `(maximum ...)`, `(sort-desc l)`, `(best-of n l)`, `(worst-of n l)` | Order |
-| `(remove-fst f l)`, `(remove-all f l)`, `(remove-min ...)`, `(remove-max ...)` | Removing items |
+| `(minimum l)`, `(maximum l)`, `(sort-desc l)`, `(best-of n l)`, `(worst-of n l)` | Order |
+| `(remove-fst x l)`, `(remove-all x l)`, `(remove-min l)`, `(remove-max l)` | *l* without the first *x*, or any *x*; without its least item, or its greatest |
 | `(between? lo hi x)` (`><?`), `(not-between? ...)` and others | Is *x* between *lo* and *hi*? |
 | `(starts-with? s sub)`, `(ends-with? s sub)`, `(contains? s sub)` | Strings |
 | `(repeat n d)` (`times`) | A list of *d*'s value *n* times |
@@ -559,8 +560,9 @@ hylang's library (`globals`, loaded as it starts) adds:
 | `(use "name")` | Load a library once |
 | `(buffer-cmp ...)` | (B.10) |
 
-The device libraries (`gpio`, `i2c`, `spi`, `clock`, `disk`, `cons`, `proc`, `pc`, `screen`, `snd` and `video`) and `dice`
-are loaded with `(use "name")`; their functions are in sections 22.5 to 22.7. `events` and `talk` are in section B.14.
+The device libraries (`gpio`, `i2c`, `spi`, `clock`, `disk`, `cons`, `proc`, `pc`, `screen`, `snd` and `video`) are loaded
+with `(use "name")`; their functions are in sections 22.5 to 22.7. So are `dev`, what those share, and `dice`: `(d6)`,
+`(d20)`, `(dice n sides)`, and more for games. `events` and `talk` are in section B.14.
 
 For example:
 
@@ -591,9 +593,6 @@ hylang> (?? NIL NIL 7)
 => 7
 ```
 
-And the libraries loaded with `use` (Chapter 22): `gpio`, `i2c`, `spi`, `clock`, `disk`, `cons`, `proc`, `pc`, `snd`,
-`video`, `screen`, `events`, `talk`, `dev`; and `dice` (with `load`): `(d6)`, `(d20)`, `(dice n sides)`, and more for games.
-
 ## B.14 Events and conversations (`events`, `talk`)
 
 After `(use "events")` (sections 22.9 and 22.11):
@@ -602,7 +601,7 @@ After `(use "events")` (sections 22.9 and 22.11):
 |---|---|
 | `(on source event f)` | Call `f`, `(f source data)`, when that source's event comes (source `T`: any) |
 | `(off source event [f])` | Don't any more |
-| `(signal source event [data])` | It has happened |
+| `(signal source event [data [default]])` | It has happened; `default` is called if nobody handles it |
 | `(after secs f)`, `(every secs f)` | Call `(f)` once, or again and again; the timer |
 | `(cancel timer)` | Not any more |
 | `(run-events [secs])` | Wait, and call the handlers |

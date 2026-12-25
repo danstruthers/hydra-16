@@ -42,7 +42,7 @@ const WHAT = {
   SEM_NEW: 'Make a **semaphore**: a counter that tasks take and give back, to share something without getting in each other\'s way.',
   SEM_ACQUIRE: 'Take one from a semaphore; if it has none, wait until another task gives one back.',
   SEM_TRY: 'Take one from a semaphore, but don\'t wait if it has none.',
-  SEM_RELEASE: 'Give one back to a semaphore, waking a task that\'s waiting for it.',
+  SEM_RELEASE: 'Give one back to a semaphore: the next task waiting for it gets it, if there is one.',
   SEM_FREE: 'Free a semaphore.',
   SEM_WAIT: 'Take one from a semaphore, waiting a given number of ticks at most for it.',
   RUN: 'Run a bank program in this task, as a subroutine, and wait for it: loaded once into banks of the task\'s own and kept for the next time.',

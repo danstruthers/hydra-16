@@ -276,7 +276,8 @@ L1004:
 
 The Hydra's own tools are programs too, on the ROM disk in `/rom/bin`, and `dis` can take any of them apart. Most of
 them are **bank programs**, which run from a RAM bank at $8000 (that's how a shell can run them inside its own task,
-section 7.5), so `dis` shows them as they are there. Here is the start of `echo`:
+section 7.5), so `dis` shows them as they are there: to read, since `as` can't make a bank program of the source again.
+Here is the start of `echo`:
 
 <!-- session
 -->

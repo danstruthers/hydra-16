@@ -309,7 +309,7 @@ The emulator has no 1.8C of its own: `--board 1.8D` stands for one.
 So a 1.8D board and a 2.0A board take their own BIOS ROM images.  2.0A was designed from 1.9A, a revision that was
 designed but never made: `board/CHANGES-1.9A.md` (1.8D to 1.9A) and `board/CHANGES-2.0A.md` (1.9A to 2.0A) are the
 designer's whole account, with the timing, the renumbering and what was checked, and `board/PLAN-2.0A-CLOCK.md` is
-the clock's design.  2.0A is designed, its GALs' fuse maps checked, and being routed (December 2026); none has been made
+the clock's design.  2.0A is designed, its GALs' fuse maps checked, and its board routed (December 2026); none has been made
 yet.
 
 **Chips replaced** (1.8D's numbers on the left):

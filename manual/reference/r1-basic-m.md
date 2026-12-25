@@ -21,7 +21,7 @@ MID$(v$, start [, length]) = new$
 : A numeric expression, 1 or more: the position of the first byte, counting the string's first byte as 1.
 
 *length*
-: A numeric expression, 0 or more: how many bytes. If it is left out, all the rest of the string.
+: A numeric expression, 0 to 32,767: how many bytes. If it is left out, all the rest of the string.
 
 *new$*
 : A string expression.
@@ -171,10 +171,10 @@ a \ b
 #### Result
 
 Both operands are first rounded to the nearest integer, a half going to the even one. Then `a \ b` is the
-quotient with its fraction dropped, which rounds toward zero, and `a MOD b` is what is left over: `a - (a \ b)
-* b`. The remainder has the sign of *a*, or is 0.
+quotient with its fraction dropped, which rounds toward zero, and `a MOD b` is what is left over:
+`a - (a \ b) * b`. The remainder has the sign of *a*, or is 0.
 
-The integers can be of any length.
+The integers can be as long as a number can (255 bytes).
 
 #### Description
 
@@ -507,6 +507,7 @@ A program that has nothing to do but wait does it with `SLEEP`, in a loop that a
 | 8 | `label not defined` | *line* isn't in the program |
 | 13 | `type mismatch` | *name$* is a number, or another argument a string |
 | 52 | `bad file number` | `INPUT(#f) ON`, and file *f* isn't open |
+| 54 | `bad file mode` | `INPUT(#f) ON`, and file *f* is open `FOR OUTPUT` or `FOR APPEND` |
 
 #### Notes
 
@@ -514,6 +515,9 @@ Once a program looks for `NOTE(1)`, <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't stop it
 
 A file on the console, `/dev/cons`, has something to read when a whole line has been typed. While its `INPUT` event is on, a key
 doesn't end a `SLEEP`, and `KEY` and `INKEY$` should be left alone.
+
+Keys that are typed ahead, and that no event asks for, are kept, 63 at most: for `INKEY$`, `INPUT$`, `SLEEP` or `INPUT`, or for what
+comes after the program.
 
 The handlers are forgotten when the program ends. `KEY`, `NOTE` and `SIGNAL` aren't reserved words: a variable can have their names.
 
@@ -584,8 +588,8 @@ The mode decides how the file is opened, and which statements may then use it:
 | `APPEND` | Opened for writing, its contents kept | Made | Its end | `PRINT #`, `WRITE #`, `LOF`, `LOC`, `SEEK` |
 | `BINARY` | Opened for reading and writing | Made | Its first byte | All of the above, and `GET` and `PUT` |
 
-Up to 8 files can be open at once. A file stays open until `CLOSE` names it, `CLOSE` with no number closes them
-all, or a `RUN` starts (which closes every file first). Leaving HyBASIC closes them too.
+Up to 8 files can be open at once. A file stays open until `CLOSE` names it, `CLOSE` with no number closes them all, or
+the program ends (a `STOP` or an error leaves them open). `RUN` closes every file first. Leaving HyBASIC closes them too.
 
 `EOF(f)` is always true (−1) for a file opened `FOR OUTPUT` or `FOR APPEND`.
 
@@ -802,7 +806,8 @@ It does not need a graphics mode, only a Vera X card.
 
 | `ERR` | Message | Cause |
 |---|---|---|
-| 5 | `illegal function call` | *n* is not 0 to 255, or *rgb* is not 0 to 4095 |
+| 5 | `illegal function call` | *n* is not 0 to 255 |
+| 53 | `file not found` | No Vera X card: the screen driver's files are not there |
 | 13 | `type mismatch` | An argument is a string |
 
 #### Notes
@@ -936,6 +941,7 @@ A string is taken as a file's name if it ends in `.zsm` or `.mml`, and as a scor
 | 511 | `play`'s own message | `play` could not play it: a mistake in the score, a file that isn't there. `play` prints its message itself first, with its name before it |
 | 5 | `illegal function call` | A channel number that is not one |
 | 13 | `type mismatch` | The score is a number |
+| 14 | `string too long` | The string is longer than 167 characters |
 
 #### Notes
 
@@ -1070,6 +1076,7 @@ The point becomes the last point referenced. A point off the bitmap sets nothing
 | `ERR` | Message | Cause |
 |---|---|---|
 | 5 | `illegal function call` | No graphics mode is set; or *c* is not 0 to 255 |
+| 258 | `invalid argument` | The driver refused it: a point far off the bitmap |
 | 13 | `type mismatch` | An argument is a string |
 
 #### See also
@@ -1147,6 +1154,7 @@ A number's field is a picture of the number:
 | `.` | The decimal point. The `#`s after it are decimal places, always filled, with zeros if need be |
 | `,` | Before the point: put commas between each three digits |
 | `+` | At the start: write the sign, `+` or `-`, always |
+| `+` or `-` | At the end: write the sign after the number (`-`: a space if it isn't negative) |
 | `$$` | At the start: write a `$` just before the number |
 | `**` | At the start: fill the spaces before the number with `*` |
 

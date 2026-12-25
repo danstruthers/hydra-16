@@ -60,7 +60,7 @@ everything between `(` and `)`. It's for the reader.
 Hello from Sam
 ```
 
-**5.** The prompt becomes a row of spaces: HyForth is still inside the definition, compiling. A `;` ends it.
+**5.** The prompt becomes a tab, so the line starts further in: HyForth is still inside the definition, compiling. A `;` ends it.
 
 **6.**
 
