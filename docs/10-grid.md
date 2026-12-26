@@ -10,7 +10,8 @@ This chapter is how to use them, how to write a page, and what a page can and ca
 [design/idml.md](design/idml.md), and how it was all built, with what was measured, is
 [GRID.md](design/plans/GRID.md).
 
-What's said here has been shown in the emulator, on both boards' timing.  It hasn't yet been tried on a real board.
+What's said here has been shown in the emulator, on both boards' timing.  Both programs, the tour's pages, a host on the PC
+and a sealed conversation have been used on a real board too, a 1.8D with a Vera X card (December 2026).
 
 ## Contents
 
