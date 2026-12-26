@@ -636,6 +636,9 @@ e_name:
 :
             jsr         arr_lookup                          ; An array's element: its reference, its indices
             jsr         arr_etype
+            jsr         spl_fixed                           ; (Its strings' length, if it's fixed)
+            pha
+            phx
             lda         etype
             pha
             lda         spl + SP_TYPE                       ; (An array of records': its type)
@@ -653,6 +656,8 @@ e_name:
             plx
             ply
             FARN        3, e_afield
+            pla                                             ; (A record's: not fixed)
+            pla
             rts
 :
             pla
@@ -665,7 +670,9 @@ e_name:
             jsr         emit
             pla
             sta         etype
-            rts
+            plx                                             ; (Fixed: padded, one not written yet is "")
+            pla
+            jmp         emit_fix
 @scalar:
             jsr         proc_find                           ; (A FUNCTION with no parameters: called)
             bcs         :+

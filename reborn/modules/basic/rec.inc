@@ -635,7 +635,7 @@ fl_fix:
 
 ; A call's argument that's a field alone (rec.field, arr(i).field), a number's or a string's, for a parameter of
 ; that kind (ao_kind; another: Type mismatch): its place compiled (REFV, [its indices, AREF n,] FREF k), the token
-; after it current; C = 0.  C = 1 not one, nothing compiled (a fixed-length string's, a record's: a copy)
+; after it current, ap_fix a fixed-length string's length (else 0); C = 0.  C = 1 not one, nothing compiled (a record's)
 arg_field:
             lda         tk
             cmp         #TK_NAME
@@ -718,6 +718,10 @@ arg_field:
             C2          lex_next
             lda         fl_off
             pha
+            lda         ap_fix                              ; (Kept over a call in its indices)
+            pha
+            lda         ap_fix + 1
+            pha
             C2          emit_indices
             pha
             lda         #OP_AREF
@@ -725,6 +729,10 @@ arg_field:
             C2          emit_op
             pla
             C2          emit
+            pla
+            sta         ap_fix + 1
+            pla
+            sta         ap_fix
             pla
             sta         fl_off
             lda         #OP_FREF
@@ -734,11 +742,19 @@ arg_field:
             clc
             rts
 
-; The field found (fl_kind) a number's or a string's: C = 0 (ao_kind another's: Type mismatch); else C = 1
+; The field found (fl_kind) a number's or a string's: C = 0 (ao_kind another's: Type mismatch), ap_fix its fixed length (0:
+; none); else C = 1
 af_kind:
+            stz         ap_fix
+            stz         ap_fix + 1
             lda         fl_kind
-            cmp         #2
+            cmp         #3
             bcs         @no
+            cmp         #2
+            bne         :+
+            MOVW        ap_fix, fl_info
+            lda         #1
+:
             cmp         ao_kind
             bne         @type
             clc
@@ -1020,9 +1036,18 @@ t_efield:
             C2          lex_next
             rts
 
-; tgt_type, tgt_fk, tgt_flags, tgt_fix from the field found
+; tgt_type, tgt_fk, tgt_flags, tgt_fix from the field found (one that's a record: tgt_rtype its type)
 t_set:
+            lda         fl_kind
+            cmp         #3
+            bne         :+
+            lda         fl_info
+            sta         tgt_rtype
+            lda         #ET_REC
+            bra         :++
+:
             jsr         fl_etype
+:
             sta         tgt_type
             ldx         fl_off
             inx

@@ -90,7 +90,7 @@
 (check (substring said 0 20) "Error: bad.hl: xxxxx")
 (check (substring said 8180 4) "xxx\n")
 
-; ---- Two hashes, or functions, with more text than that, in order: as far as it goes
+; ---- Two hashes, or functions, with more text than that, in order: by the whole of it
 (fun {hash-of k} {do =(h #()) (hash-put h (list k many)) h})
 (def {a} (hash-of :a)) (def {b} (hash-of :b))
 (check (cmp a b) -1)
@@ -99,6 +99,14 @@
 (check-error (repr a) too-long)
 (fun {fn-of n} {eval (list fn {x} (cons n many))})
 (check (list (cmp (fn-of 1) (fn-of 2)) (cmp (fn-of 2) (fn-of 1))) {-1 1})
+(fun {hash-to v} {do =(h #()) (hash-put h (list :k (join many (list v)))) h}) ; (The same for 13,892 characters)
+(check (list (cmp (hash-to 1) (hash-to 2)) (cmp (hash-to 2) (hash-to 1)) (cmp (hash-to 2) (hash-to 2))) {-1 1 0})
+(check (list (cmp (hash-to 1) (hash-to 12)) (cmp (hash-to 12) (hash-to 1))) {1 -1}) ; (")" against "2")
+(fun {fn-to n} {eval (list fn {x} (join many (list n)))})
+(check (list (cmp (fn-to 1) (fn-to 2)) (cmp (fn-to 2) (fn-to 1)) (cmp (fn-to 2) (fn-to 2))) {-1 1 0})
+(fun {hash-n n} {do =(h #()) (hash-put h (list :k (substring most 0 n))) h}) ; (About a window's end)
+(check (map (fn {n} {list (cmp (hash-n n) (hash-n (+ n 1))) (cmp (hash-n (+ n 1)) (hash-n n)) (cmp (hash-n n) (hash-n n))})
+  (range 8172 8184)) (map (fn {n} {{-1 1 0}}) (range 12)))
 
 ; ---- In what's captured already: no room left there, so the same
 (def {inner} NIL)
@@ -113,6 +121,26 @@
 (check (cramped (write-file "/ram/f" "1234")) NIL)
 (check (read-file "/ram/f") "1234")
 (check (< 0 (len (glob "/rom/*"))) T)
+
+; ---- In order there too, whatever room's left; and nothing's lost of what's there
+(check (map (fn {n} {do
+  (def {inner} NIL)
+  =(kept (output-of (do (write (substring most 0 n))
+    (def {inner} (list (cmp (hash-of 1) (hash-of 2)) (cmp #({{:a "xy"}}) #({{:a "xz"}})) (cmp #({{:b 1}}) #({{:a 1}})) (cmp #({{:a 1}}) #({{:a 1}}))))
+    (write "|"))))
+  (list inner (eq kept (+ (substring most 0 n) "|")))}) {0 7900 7928 7929 8055 8180 8183})
+  (map (fn {n} {{{-1 -1 1 0} T}}) (range 7)))
+
+; ---- Too long inside output-of, caught there: its own output's whole; not caught, or its own too long: the error
+(check (output-of (do (print 1) (print (try (+ most "x") &err)) (print 2))) (+ "1\n" too-long "\n2\n"))
+(check (output-of (do (write "a") (try (output-of (do (write most) (write "x"))) 0) (write "b"))) "ab")
+(check (output-of (do (write "a") (try (output-of (try (output-of (do (write most) (write "x"))) 0)) 0) (write "b"))) "ab")
+(check (output-of (do (write "a") (try (write-file "/ram/f" many) 0) (try (save many "/ram/v" :overwrite) 0) (write "b"))) "ab")
+(check-error (output-of (do (write "a") (+ most "x") (write "b"))) too-long)
+(check-error (output-of (do (write most) (try (+ "x" "y") 0) (write "b"))) too-long)
+(check-error (output-of (do (write most) (write "b") (try (+ "x" "y") 0))) too-long)
+(check (len (output-of (do (write (substring most 0 8183)) (try (+ "xy" "z") 0) (write "b")))) 8184)
+(check (output-of (write "after")) "after")
 
 ; ---- Nothing kept: more times than the root stack has places (64), or a task files
 (dotimes {i 70} (do

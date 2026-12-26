@@ -107,6 +107,9 @@ ST_ERASE                                                    ; ERASE: an array dr
 ST_MIDS                                                     ; MID$(v$, start, len) = new$
 ST_RCOPY                                                    ; A record copied: dest's place, src's, its values
 ST_RSWAP                                                    ; Two records exchanged: their places, their values
+ST_FSWAP                                                    ; Two strings: their places, their fixed lengths (0: not)
+ST_FIXP                                                     ; A string at a place made its fixed length: the place kept
+ST_FIXARG                                                   ; An argument's string, after its call: its length, depth
 ST_B6                                                       ; Input and output's (io.inc)
 ST_PRN = ST_B6                                              ; PRINT's value
 ST_PRNL                                                     ; Its new line

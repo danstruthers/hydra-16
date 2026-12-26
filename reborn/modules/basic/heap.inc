@@ -41,6 +41,9 @@ ms_s:       .res        2                                   ; (The MID$ statemen
 ms_n:       .res        2
 ms_l:       .res        2
 ms_b:       .res        2
+fs_a:       .res        2                                   ; (Fixed-length strings': ST_FSWAP's lengths, and where
+fs_b:       .res        2                                   ;   ST_FIXARG's argument is)
+fs_p:       .res        2
 
 .segment "CODE5"
 
@@ -486,6 +489,7 @@ str_fixlen:
             iny
             lda         (ip),y
             sta         slb + 1
+str_fix:                                                    ; (To slb)
             jsr         top_vt
             jsr         str_get_a
             lda         sla                                 ; (Its length already: as it is)
@@ -790,6 +794,7 @@ st_disp5:
             jmp         (st_jt5,x)
 st_jt5:
             .word       st_dim, st_erase, st_mids, st_rcopy, st_rswap
+            .word       st_fswap, st_fixp, st_fixarg
 .assert     * - st_jt5 = (ST_B6 - ST_B5) * 2, error, "st_jt5 and fn.inc's ST_B5 group differ"
 
 ; ST_DIM (DIM, REDIM): an array made in its variable.  The stack: each dimension's lowest (if it's given) and highest,
@@ -1363,6 +1368,131 @@ st_rswap:
             jsr         code_sel
             jsr         pop_vt
             jmp         pop_vt
+
+; ---- Fixed-length strings, where they are
+
+; ST_FSWAP: two strings exchanged, one of them (or each) of a fixed length: their places, their lengths (0: not fixed).
+; Each is made its own length (a field's or an element's is "" till it's written), then the other's, before either's stored
+st_fswap:
+            jsr         pop_int16
+            MOVW        fs_b, t0
+            jsr         pop_int16
+            MOVW        fs_a, t0
+            lda         #2                                  ; (The first's value ...
+            jsr         fs_get
+            jsr         fs_fixa
+            jsr         fs_fixb
+            lda         #2                                  ;   the second's: its place is that deep now too)
+            jsr         fs_get
+            jsr         fs_fixb
+            jsr         fs_fixa
+            lda         #2
+            ldx         #3
+            jsr         fs_put
+            lda         #1
+            ldx         #4
+            jsr         fs_put
+            jsr         pop_vt
+            jsr         pop_vt
+            jsr         pop_vt
+            jmp         pop_vt
+
+; The top string made fs_a's length, or fs_b's (0: as it is)
+fs_fixa:
+            MOVW        slb, fs_a
+            bra         fs_fix
+fs_fixb:
+            MOVW        slb, fs_b
+fs_fix:
+            lda         slb
+            ora         slb + 1
+            beq         :+
+            jmp         str_fix
+:
+            rts
+
+; ST_FIXP: the string at the place under its length (which is taken off) made that long, there
+st_fixp:
+            jsr         pop_int16
+            MOVW        slb, t0
+            lda         #1
+            jsr         fs_get
+            jsr         str_fix
+            lda         #1
+            ldx         #2
+            jsr         fs_put
+            jmp         pop_vt
+
+; ST_FIXARG: a call's argument that's a fixed-length string's, after the call: what it is now made its length.  Its length
+; and its depth are taken off, then it's that deep: its variable's VT_REF, or an element's or a field's value (WBK's next)
+st_fixarg:
+            jsr         pop_int16
+            lda         t0
+            pha
+            jsr         pop_int16
+            MOVW        slb, t0
+            pla
+            jsr         ms_depth
+            lda         (vt)
+            cmp         #VT_REF
+            bne         :+
+            ldy         #1
+            lda         (vt),y
+            tax
+            iny
+            lda         (vt),y
+            sta         vt + 1
+            stx         vt
+:
+            MOVW        fs_p, vt
+            ldy         #VAL_SIZE - 1
+:
+            lda         (vt),y
+            sta         (vsp),y
+            dey
+            bpl         :-
+            jsr         vsp_up
+            jsr         str_fix
+            jsr         top_vt
+            MOVW        vu, fs_p
+            ldy         #VAL_SIZE - 1
+:
+            lda         (vt),y
+            sta         (vu),y
+            dey
+            bpl         :-
+            jmp         pop_vt
+
+; The value at the place .A below the top, pushed
+fs_get:
+            jsr         ms_depth
+            MOVW        vu, vt
+            ldx         #0
+            FARN        1, place_in
+            ldy         #VAL_SIZE - 1
+:
+            lda         sw_v,y
+            sta         (vsp),y
+            dey
+            bpl         :-
+            jmp         vsp_up
+
+; The value .A below the top put at the place .X below it
+fs_put:
+            phx
+            jsr         ms_depth
+            ldy         #VAL_SIZE - 1
+:
+            lda         (vt),y
+            sta         sw_v,y
+            dey
+            bpl         :-
+            pla
+            jsr         ms_depth
+            MOVW        vu, vt
+            ldx         #0
+            FARN        1, place_out
+            rts
 
 ; Cursor A on by .A values (5 bytes each), into the banks after past the window's end
 rc_adv:

@@ -19,6 +19,7 @@ dm_as:      .res        1
 dm_name:    .res        NAME_MAX + 2                        ; (A name kept while expressions are compiled)
 dm_nl:      .res        1
 dm_suf:     .res        1
+sw_fix:     .res        2                                   ; (SWAP's: the first's fixed length)
 c3_t:       .res        1                                   ; (Scratch: DEF*'s letters, a field's length ...)
 c3_lo:      .res        1
 c3_hi:      .res        1
@@ -675,6 +676,13 @@ dim_array:
             lda         spl + SP_TYPE
             sta         dm_type
 @made:
+            lda         as_fix                              ; (AS STRING * n: its elements' length)
+            ora         as_fix + 1
+            beq         :+
+            MOVW        spl + SP_INFO, as_fix
+            lda         #SF_FIXED
+            tsb         spl + SP_FLAGS
+:
             jsr         decl_flags
             lda         #OP_REFV
             C2          emit_slot
@@ -1368,10 +1376,14 @@ cs_restore:
 
 ; ---- SWAP, RANDOMIZE, BASE, DIGITS
 
-; SWAP a, b: two variables' (or elements') values exchanged, of one type.  Two records' (variables, elements, or one of
-; each), of one TYPE: their fields' values (ST_RSWAP), as an element that's a record lies in its array's block
+; SWAP a, b: two variables' (or elements', or fields') values exchanged, of one type.  Two records' (variables, elements,
+; fields, or one of each), of one TYPE: their fields' values (ST_RSWAP), as an element that's a record lies in its array's
+; block.  Two strings', one of a fixed length: each made the length of where it goes (ST_FSWAP)
 cs_swap:
             C2          place_emit
+            jsr         tgt_fixed
+            pha
+            phx
             lda         tgt_rtype
             pha
             lda         tgt_type
@@ -1381,14 +1393,32 @@ cs_swap:
             C2          place_emit
             pla
             plx                                             ; (The first's TYPE)
+            ply                                             ; (Its fixed length)
+            sty         sw_fix + 1
+            ply
+            sty         sw_fix
             cmp         tgt_type
             bne         @type
             cmp         #ET_REC
             beq         @record
+            jsr         tgt_fixed
+            ora         sw_fix
+            ora         sw_fix + 1
+            bne         @fixed
+            txa
+            bne         @fixed
             lda         #OP_SWAP
             ldx         #1
             C2          emit_op
             rts
+@fixed:
+            lda         sw_fix
+            ldx         sw_fix + 1
+            C2          emit_i16
+            jsr         tgt_fixed
+            C2          emit_i16
+            lda         #ST_FSWAP
+            jmp         emit_st3
 @record:
             cpx         tgt_rtype
             bne         @type
@@ -1398,6 +1428,18 @@ cs_swap:
             jmp         emit_st3
 @type:
             jmp         type3
+
+; .A/.X = the target's fixed length, if it's such a string, else 0
+tgt_fixed:
+            lda         tgt_flags
+            and         #SF_FIXED
+            beq         :+
+            lda         tgt_fix
+            ldx         tgt_fix + 1
+            rts
+:
+            tax
+            rts
 
 ; RANDOMIZE [n]: RND seeded with n (none: from the clock)
 cs_randomize:
@@ -1914,6 +1956,14 @@ cs_mids:
             cmp         #ET_STR
             beq         :+
             jmp         type3
+:
+            lda         tgt_flags                           ; (A fixed-length string not written yet: its spaces)
+            and         #SF_FIXED
+            beq         :+
+            jsr         tgt_fixed
+            C2          emit_i16
+            lda         #ST_FIXP
+            jsr         emit_st3
 :
             lda         #','
             jsr         need_op3
