@@ -1,0 +1,71 @@
+~idml{
+  ~metadata{
+    ~title{On a host}
+    ~looks(surf: tour.idml)
+    ~code{
+      (fun {tell text} {set-value :answer text})
+      ; What grid gives, or what went wrong
+      (fun {tried what} {tell (try {repr (eval what)} (+ "Error: " &err))})
+
+      (on :select :press (fn {id data} {tried {grid :select "notes/first.txt"}}))
+      (on :list :press (fn {id data} {tried {map idml-text (idml-find (idml-read (grid :select "notes/")) :link)}}))
+      (on :create :press (fn {id data} {tried {grid :create "notes/mine.txt" "Made by a page"}}))
+      (on :update :press (fn {id data} {tried {grid :update "notes/mine.txt" (+ "Changed at " (date))}}))
+      (on :read :press (fn {id data} {tried {grid :select "notes/mine.txt"}}))
+      (on :delete :press (fn {id data} {tried {grid :delete "notes/mine.txt"}}))
+      (on :submit :press (fn {id data} {tried {grid :submit "echo" [1 "two" :three]}}))
+
+      (on :no-write :press (fn {id data} {tried {grid :update "index.idml" "Mine now"}}))
+      (on :no-host :press (fn {id data} {tried {grid :select "grid!elsewhere/x"}}))
+      (on :no-file :press (fn {id data} {tried {grid :select "file!/rom/README"}}))
+      (on :many :press (fn {id data} {tried {map (fn {i} {grid :submit "echo" i}) (range 30)}}))
+      (tell "Ready.")
+    }
+  }
+  ~document{
+    ~h1{On a host}
+    You're reading this from another computer, by the grid. Only such a page may use ~u{grid}, and only with its own host.
+
+    ~h2{Forms the host answers}
+    ~form(surf: hello.idml){
+      ~input(name: who){Your name}
+      ~input(type: check, name: shout){Shout}
+      ~input(type: hidden, name: from, value: tour){}
+      ~input(type: button, action: submit){Send it}
+    }
+    ~see{The next page greets you, and shows the hash that was sent: the hidden ~i{from} is in it, and ~i{shout} only if it was
+      ticked.}
+
+    ~link(surf: quiz.idml){A quiz}: a conversation, a page for each question.
+
+    ~h2{The five verbs}
+    ~table{
+      ~row{~cell{~input(type: button, id: select){select}}~cell{Reads notes/first.txt}}
+      ~row{~cell{~input(type: button, id: list){select}}~cell{Reads the directory notes/, a page with a link for each name}}
+      ~row{~cell{~input(type: button, id: create){create}}~cell{Makes notes/mine.txt. A second time, it's there already}}
+      ~row{~cell{~input(type: button, id: read){select}}~cell{Reads it}}
+      ~row{~cell{~input(type: button, id: update){update}}~cell{Writes it again}}
+      ~row{~cell{~input(type: button, id: delete){delete}}~cell{Deletes it}}
+      ~row{~cell{~input(type: button, id: submit){submit}}~cell{Sends a list, and gets it back as text}}
+    }
+    ~quote(id: answer){Just a moment: hylang is starting...}
+
+    ~h2{What a page may not do}
+    ~table{
+      ~row{~cell{~input(type: button, id: no-write){Write}}~cell{The host lets nobody change its pages: not allowed}}
+      ~row{~cell{~input(type: button, id: no-host){Elsewhere}}~cell{A page may ask only the host it's from}}
+      ~row{~cell{~input(type: button, id: no-file){Your files}}~cell{Nor may it read the Hydra's own}}
+      ~row{~cell{~input(type: button, id: many){Too much}}~cell{Thirty at once: the page has asked too much}}
+      ~row{~cell{~link(surf: file!/rom/README){A link to file!}}~cell{In the bottom row: a page of the grid's can't have the Hydra's own files}}
+    }
+
+    ~h2{Slow, and far away}
+    ~list{
+      ~item{~link(surf: slow.idml){A page that takes five seconds}. The keys go on working: ~only{Ctrl-C} stops it.}
+      ~item{~link(surf: guests.idml){A guest book}, which keeps what you write in notes/}
+      ~item{~link(surf: notes/){The directory notes/}}
+    }
+
+    ~nav{~link(surf: oxo.idml){Back: noughts and crosses} - ~link(surf: index.idml){Contents}}
+  }
+}

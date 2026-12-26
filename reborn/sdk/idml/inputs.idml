@@ -1,0 +1,58 @@
+~idml{
+  ~metadata{
+    ~title{Inputs}
+    ~looks(surf: tour.idml)
+    ~look(name: ask, kind: block, space: 1, edge: line frame, pad: 0 1)
+    ~code{
+      ; This page's form isn't sent: the page has a handler for it, and shows what would have gone
+      (on :order :submit (fn {id data} {
+        set-value :sent (map (fn {k} {[:item NIL (to-str k) " is " (repr (data k))]}) (hash-keys data))}))
+    }
+  }
+  ~document{
+    ~h1{Inputs}
+    ~only{TAB} to one and press ~only{RETURN}, or click on it in surf. While you type, ~only{RETURN} ends it, ~only{TAB} goes on to the next, and
+    ~only{Esc} puts back what was there.
+
+    ~h2{Texts}
+    ~input(name: empty){Empty}
+    ~input(type: text, name: full, value: Ann){With something in it}
+    ~input(name: accents, value: "café, 5 × 3"){With letters you can't type}
+    ~input(name: odd, value: "~b{no} \"quotes\", (brackets)"){With marks in it}
+    ~input(name: long, value: "This has more than 124 characters, which is the most that can be typed. A page may give more, and it's sent whole, but you can't change it here."){Too long}
+    ~see{The last one can't be typed in, and the bottom row says why. In the others you can type 124 characters.}
+
+    ~h2{Checks}
+    ~input(type: check, name: off){Not ticked}
+    ~input(type: check, name: on, value: T){Ticked}
+    ~input(type: check, name: nil, value: NIL){Not ticked: its value is NIL}
+
+    ~h2{In a line}
+    ~p{I'd like ~input(name: count, value: 2){} cups of ~input(name: what, value: tea){} and ~input(type: check, name: milk){milk}, and then I'll
+    ~input(type: button, id: nothing){press this}, which does nothing.}
+    ~input(name: alone, value: alone){Loose, with no paragraph round it}
+    ~see{In a ~u{~~p} inputs are part of the line, and needn't have a label. Loose in the document or in a form, each has a line of its own.}
+
+    ~h2{A form}
+    ~ask{~form(id: order, surf: nobody.idml){
+      ~input(name: name, value: Bob){Name}
+      ~input(name: cake){Cake}
+      ~input(type: check, name: cream){Cream}
+      ~input(type: check, name: candles, value: T){Candles}
+      ~input(type: hidden, name: secret, value: "a hidden value"){}
+      ~input(type: button, action: submit){Order it}
+    }}
+    ~list(id: sent){~item{Nothing has been sent yet.}}
+    ~see{Press the button, or ~only{RETURN} at the end of ~i{Cake}, the form's last text. You should get the name, the cake, the hidden value, and
+      the checks that are ticked, but neither the button nor a check that isn't. (If it says ~i{not found}, hylang hadn't started yet.)}
+
+    ~h2{Forms that go wrong}
+    ~input(type: button, action: submit){A button in no form}
+    ~form(surf: nobody.idml){~input(name: x){Sent to a file that isn't there}~input(type: button, action: submit){Send}}
+    ~form(surf: nobody.idml, method: get){~input(type: button, action: submit){A method that isn't submit}}
+    ~form(surf: ordinary.txt){~input(type: button, action: submit){Sent to an ordinary file}}
+    ~see{It isn't in a form; not found; a form's method can only be submit; an ordinary file can't answer a form, and is left as it was.}
+
+    ~nav{~link(surf: links.idml){Back: links} - ~link(surf: index.idml){Contents} - ~link(surf: pictures.idml){Next: pictures}}
+  }
+}

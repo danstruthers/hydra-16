@@ -1,0 +1,16 @@
+~idml{
+  ~metadata{
+    ~title{The room}
+    ~looks(surf: ../tour.idml)
+  }
+  ~document{
+    ~h1{The room}
+    This is room/index.idml, though the link said only ~u{room}.
+
+    ~list{
+      ~item{~link(surf: ../links.idml){Up a directory}: ../links.idml}
+      ~item{~link(surf: ../place/){Up, and down again}: ../place/}
+      ~item{~link(surf: door.idml){Beside this one}: door.idml}
+    }
+  }
+}

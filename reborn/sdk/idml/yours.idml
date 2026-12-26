@@ -1,0 +1,36 @@
+~idml{
+  ~metadata{
+    ~title{Your own}
+    ~looks(surf: tour.idml)
+    ~code{(on :speak :press (fn {id data} {alert "Good morning"}))}
+  }
+  ~document{
+    ~h1{Your own looks and code}
+    Two files of yours come before any page. The tour has one of each to try: ~link(surf: yours/looks.idml){yours/looks.idml} and
+    ~link(surf: yours/surfer.hl){yours/surfer.hl}. Leave the program with ~only{q}, and copy them (if the tour isn't in /pc, say where it is):
+
+    ~pre{mkdir /sram/grid
+cp /pc/yours/looks.idml /pc/yours/surfer.hl /sram/grid}
+
+    Then come back to this page.
+
+    ~h2{Your looks}
+    ~see{The headings of every page are in the middle, magenta, with a row of stars under them, whatever the page says. ~only{l} takes your
+      looks off, as well as the page's.}
+
+    ~h2{Your code}
+    ~table{
+      ~row{~head{Do this}~head{and see}}
+      ~row{~cell{Open a page}~cell{The bottom row counts them}}
+      ~row{~cell{Press ~only{F2}}~cell{The tour's contents, from anywhere}}
+      ~row{~cell{Press ~only{F3}}~cell{A list of all the pages you've been to}}
+      ~row{~cell{~link(surf: place/note.idml){A page you won't have}}~cell{It isn't opened: your own code says no}}
+      ~row{~cell{~input(type: button, id: speak){Let the page speak}}~cell{What it says, in your words}}
+    }
+    ~see{surf and textsurf start slower now, for hylang has to load your code before the first page.}
+
+    To be rid of them: ~u{rm /sram/grid/looks.idml /sram/grid/surfer.hl}
+
+    ~nav{~link(surf: colours.idml){Back: colours} - ~link(surf: index.idml){Contents} - ~link(surf: elements.idml){Next: elements}}
+  }
+}

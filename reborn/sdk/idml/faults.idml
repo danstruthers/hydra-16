@@ -1,0 +1,51 @@
+~idml{
+  ~metadata{
+    ~title{Faults}
+    ~looks(surf: tour.idml)
+    ~code{
+      (on :divide :press (fn {id data} {/ 1 0}))
+      (on :files :press (fn {id data} {read-file "/rom/README"}))
+      (on :shell :press (fn {id data} {sh "ls"}))
+      (on :grid :press (fn {id data} {grid :select "text.idml"}))
+      (on :nobody :press (fn {id data} {set-value :nobody-here "x"}))
+      (on :too-long :press (fn {id data} {set-value :box (str-repeat "x" 125)}))
+      (on :own :press (fn {id data} {error "An error of the page's own"}))
+      (on :caught :press (fn {id data} {set-value :said (try {/ 1 0} (+ "Caught: " &err))}))
+      (set-value :said "Ready.")
+    }
+  }
+  ~document{
+    ~h1{Faults}
+    A page can be wrong in many ways. None of them should do more than put a message in the bottom row.
+
+    ~h2{Pages with a mistake}
+    ~table{
+      ~row{~cell{~link(surf: faults/unclosed.idml){Not closed}}~cell{line 3: ~~h1~{ isn't closed, and the page as it was written}}
+      ~row{~cell{~link(surf: faults/attribute.idml){A bad attribute}}~cell{line 3: ~~p's attribute '2 b' isn't a name}}
+      ~row{~cell{~link(surf: faults/deep.idml){Too deep}}~cell{line 3: ~~b is nested too deep. There may be 200}}
+      ~row{~cell{~link(surf: faults/empty.idml){Nothing at all}}~cell{An empty page, which is no mistake}}
+      ~row{~cell{~link(surf: faults/code.idml){Bad code}}~cell{The page is shown, and the bottom row has hylang's message}}
+    }
+
+    ~h2{Code that does what it can't}
+    ~table{
+      ~row{~cell{~input(type: button, id: divide){Divide by nought}}~cell{Division by zero}}
+      ~row{~cell{~input(type: button, id: files){Read a file}}~cell{Unbound Symbol: a page has no such function}}
+      ~row{~cell{~input(type: button, id: shell){Run a command}}~cell{The same}}
+      ~row{~cell{~input(type: button, id: grid){Ask a host}}~cell{A page may ask only the host it's from, and this one's a file}}
+      ~row{~cell{~input(type: button, id: nobody){Change what isn't there}}~cell{The page has no element nobody-here}}
+      ~row{~cell{~input(type: button, id: too-long){Fill the box too full}}~cell{That's too long. ~input(name: box){Box}}}
+      ~row{~cell{~input(type: button, id: own){An error of its own}}~cell{What the page says}}
+      ~row{~cell{~input(type: button, id: caught){One that's caught}}~cell{~b(id: said){Not ready yet}}}
+    }
+    ~see{After each, the others still work.}
+
+    ~h2{Code that has to be stopped}
+    ~table{
+      ~row{~cell{~link(surf: faults/forever.idml){For ever}}~cell{A loop with no end: stopped after 10 seconds}}
+      ~row{~cell{~link(surf: faults/greedy.idml){Greedy}}~cell{More and more memory: stopped at 40K}}
+    }
+
+    ~nav{~link(surf: waits.idml){Back: waiting} - ~link(surf: index.idml){Contents} - ~link(surf: oxo.idml){Next: noughts and crosses}}
+  }
+}

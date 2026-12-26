@@ -309,7 +309,8 @@ A look with `when` changes some properties of the look of its name, for as long 
 
 * If several are so, they're laid on in the table's order.
 * A `when` look has no `like`.  Giving the name a new look ends the `when`s it had.
-* **An element whose look has a `when: pressed` can be chosen and pressed**, as a button can, and has the event `:press`.
+* **An element whose look has a `when: pressed` can be chosen and pressed**, as a button can, and has the event `:press`.  With a
+  mouse, a block with an edge or a paper is pressed anywhere in it.
 * A page's code can see that something was pressed, but not that a link was visited: `look` gives the plain property.
 
 ### Looks from another document

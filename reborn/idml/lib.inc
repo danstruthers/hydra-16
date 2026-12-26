@@ -95,3 +95,4 @@ ib_back:
             IB_AT       rn_banks, IDML_TEXTS
             IB_AT       ly_values, IDML_VALUES
             IB_AT       ly_pictures, IDML_PICTURES
+            IB_AT       ly_room, IDML_ROOM

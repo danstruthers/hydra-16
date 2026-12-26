@@ -1,0 +1,71 @@
+~idml{
+  ~metadata{
+    ~title{Waiting}
+    ~looks(surf: tour.idml)
+    ~code{
+      ; ---- every, and cancel
+      (fun {tick} {set-value :clock (date)})
+      (tick)
+      (def {timer} (every 1 tick))
+      (on :stop :press (fn {id data} {do
+        (if timer (cancel timer))
+        (set! {timer} (if timer NIL (every 1 tick)))
+        (set-value :clock-is (if timer "going" "stopped"))}))
+
+      ; ---- after
+      (after 0 (fn {} {do
+        (on :later :press (fn {id data} {do
+          (set-value :egg "Three seconds from now...")
+          (after 3 (fn {} {set-value :egg "Now!"}))}))
+
+      ; ---- nap: a function that stops in the middle, while the clock goes on
+      (on :count :press (fn {id data} {do
+        (each {n {5 4 3 2 1}} (do (set-value :rocket n) (nap 1)))
+        (set-value :rocket {{:b NIL "Lift-off!"}})}))}))
+
+      ; ---- start, and await: one thing after another, whenever they come
+      (start {while T
+        (set-value :door "It's locked. Turn the key.")
+        (await :key :press)
+        (set-value :door "It's unlocked. Now push.")
+        (await :push :press)
+        (set-value :door "It's open! It shuts in 5 seconds.")
+        (nap 5)})
+
+      ; ---- await-any: whichever comes first, and not for ever
+      (after 0 (fn {} {do
+        (on :play :press (fn {id data} {do
+          (set-value :game "Wait for it...")
+          (nap (+ 1 (random 3)))
+          (set-value :game "NOW: left or right?")
+          =(got (await-any {{:left :press} {:right :press}} 4))
+          (set-value :game (if got (format "You pressed {}." (fst got)) "Too slow: 4 seconds have gone."))}))
+        (set-value :ready "They're all ready.")}))
+    }
+  }
+  ~document{
+    ~h1{Waiting}
+    ~p(id: ready){hylang is starting, which takes some seconds...}
+    Do these all at once if you like: none of them holds up another, nor the keys.
+
+    ~h2{every, cancel}
+    ~p{It's ~b(id: clock){...}, and the clock is ~span(id: clock-is){going}. ~input(type: button, id: stop){Stop it, or start it}}
+
+    ~h2{after}
+    ~p{~input(type: button, id: later){In three seconds} ~span(id: egg){...}}
+
+    ~h2{nap}
+    ~p{~input(type: button, id: count){Count down} ~span(id: rocket){5}}
+
+    ~h2{start, await}
+    ~p{~input(type: button, id: key){Turn the key} ~input(type: button, id: push){Push the door}}
+    ~quote(id: door){...}
+    ~see{Push first, and nothing happens: the program isn't waiting for that yet.}
+
+    ~h2{await-any}
+    ~p{~input(type: button, id: play){Play} ~input(type: button, id: left){Left} ~input(type: button, id: right){Right}}
+    ~quote(id: game){Press Play, and wait for the word.}
+
+    ~nav{~link(surf: events.idml){Back: events} - ~link(surf: index.idml){Contents} - ~link(surf: faults.idml){Next: faults}}
+  }
+}

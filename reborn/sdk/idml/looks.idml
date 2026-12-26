@@ -1,0 +1,131 @@
+~idml{
+  ~metadata{
+    ~title{Looks}
+    ~looks(surf: tour.idml)
+
+    ~look(name: ex, kind: block, space: 1, ink: source)
+
+    ~look(name: e-line, kind: block, space: 1, edge: line)
+    ~look(name: e-double, kind: block, space: 1, edge: double)
+    ~look(name: e-bar, kind: block, space: 1, edge: bar)
+    ~look(name: e-red, kind: block, space: 1, edge: line bright-red)
+    ~look(name: e-none, like: e-line, edge: none)
+
+    ~look(name: pad, kind: block, space: 1, edge: line, pad: 1 6, width: 30)
+    ~look(name: far, kind: block, space: 2 10, edge: line)
+    ~look(name: sign, kind: block, space: 1, pad: 1 3, ink: black, paper: bright-yellow, width: 40)
+
+    ~look(name: w-20, kind: block, edge: line, width: 20)
+    ~look(name: w-half, kind: block, edge: line, width: 1/2)
+    ~look(name: w-all, kind: block, edge: line)
+
+    ~look(name: left, kind: block, align: left)
+    ~look(name: middle, kind: block, align: centre)
+    ~look(name: right, kind: block, align: right)
+
+    ~look(name: arrows, like: list, marks: "-> ")
+    ~look(name: count, like: list, marks: number)
+    ~look(name: bare, like: list, marks: none)
+    ~look(name: waves, kind: block, space: 1, rule: ~)
+    ~look(name: stars, kind: block, space: 1, rule: *)
+    ~look(name: poem, kind: block, space: 1, lines: kept)
+    ~look(name: prose, kind: block, space: 1, lines: wrap)
+
+    ~look(name: loud, text: bold underline, ink: bright-magenta)
+    ~look(name: calm, text: plain)
+    ~look(name: aside, kind: block, space: 0 4, text: dim)
+    ~look(name: secret, kind: none)
+
+    ~look(name: answer, text: hidden)
+    ~look(name: answer, when: pressed, text: plain)
+    ~look(name: answer, when: chosen, paper: blue)
+    ~look(name: lamp, kind: block, edge: line, width: 24, align: centre)
+    ~look(name: lamp, when: pressed, ink: black, paper: bright-yellow, edge: double)
+    ~look(name: lamp, when: chosen, text: bold)
+    ~look(name: wide, kind: block, space: 1)
+    ~look(name: wide, when: narrow, kind: none)
+    ~look(name: slim, kind: none)
+    ~look(name: slim, when: narrow, kind: block, space: 1)
+    ~look(name: mono, kind: none)
+    ~look(name: mono, when: plain, kind: block, space: 1)
+
+    ~look(name: twice, ink: bright-red, text: bold)
+    ~look(name: twice, ink: bright-green)
+    ~look(name: wrong, ink: bright-green, text: loud, colour: red, edge: thick)
+  }
+  ~document{
+    ~h1{Looks}
+    None of these elements are IDML's own. This page made them up, and its looks say how they're shown. Press ~only{l}, and the
+    looks are gone: every word is still here, but plain. Press it again, and they're back.
+
+    ~h2{edge}
+    ~e-line{edge: line}
+    ~e-double{edge: double}
+    ~e-bar{edge: bar}
+    ~e-red{edge: line bright-red}
+    ~e-none{edge: none}
+    ~see{A line all round, a double line, a bar at the left, a red line, and nothing. surf draws them; its double is one bright
+      line.}
+
+    ~h2{pad, space, paper}
+    ~pad{pad: 1 6}
+    ~far{space: 2 10}
+    ~sign{ink: black, paper: bright-yellow}
+    ~see{Room inside the edge: a line above and below, six columns at each side. Room outside it: two lines, and ten columns. The
+      paper fills the block, its pad too.}
+
+    ~h2{width}
+    ~w-20{width: 20}
+    ~w-half{width: 1/2}
+    ~w-all{no width}
+    ~see{Twenty columns, half the page, and all of it, with no lines between them, for they have no space.}
+
+    ~h2{align}
+    ~left{align: left}
+    ~middle{align: centre}
+    ~right{align: right}
+
+    ~h2{marks}
+    ~arrows{~item{marks: "-> "}~item{and another}}
+    ~count{~item{marks: number}~item{and another}}
+    ~bare{~item{marks: none}~item{and another}}
+
+    ~h2{rule and lines}
+    ~waves{rule: ~~}
+    ~stars{rule: *}
+    ~poem{lines: kept
+   these stay
+      where they are}
+    ~prose{lines: wrap
+   these are
+      put together}
+    ~see{The rule is as long as the words over it.}
+
+    ~h2{text, ink and kind}
+    Here is ~loud{loud text, with ~calm{calm text} in it}, and here is ~secret{a secret, which you should never see, but for t} the end
+    of the line. ~aside{kind: block, in the middle of a paragraph} And the paragraph goes on.
+    ~see{~i{Loud} is bold, underlined and magenta. ~i{Calm} is still magenta, but plain. Nothing is between ~i{here is} and ~i{the end}.}
+
+    ~h2{when: pressed and chosen}
+    What goes up when rain comes down? ~answer{An umbrella}
+
+    ~lamp{Press me}
+    ~lamp{And me}
+    ~see{~only{TAB} to the answer's place, which turns blue, and press ~only{RETURN}: now you can read it. Press again, and it's hidden. The lamps go
+      on and off the same way, each by itself. In surf, click on them.}
+
+    ~h2{when: narrow and plain}
+    ~wide{This page has 60 columns or more.}
+    ~slim{This page has fewer than 60 columns.}
+    ~mono{This screen has no colours.}
+    ~see{Make the terminal's window narrower, or press ~only{m} in surf, and the first line becomes the second. A third line
+      is for screens that have no colours. The Hydra's all have them, so you should never see it.}
+
+    ~h2{Two looks, and a wrong one}
+    ~twice{twice}, and ~wrong{wrong}
+    ~see{Both are green, and neither is bold: a second look takes the whole place of the first, and what's misspelt is passed
+      over without a word.}
+
+    ~nav{~link(surf: long.idml){Back: a long page} - ~link(surf: index.idml){Contents} - ~link(surf: layout.idml){Next: layout}}
+  }
+}

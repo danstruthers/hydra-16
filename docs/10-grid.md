@@ -126,7 +126,8 @@ surf [SURF]
 
 It's `textsurf` on the Vera X's screen, with the same keys, and:
 
-* **The mouse**: the left button acts on what's under it, and the wheel goes through the page.
+* **The mouse**: the left button acts on what's under it, and the wheel goes through the page.  A block with an edge or a
+  paper that can be pressed can be clicked anywhere in it.
 * **Pictures** in the page ([below](#pictures)).
 * **`m`** changes between 80 columns by 60 lines and 40 by 30.
 
@@ -135,6 +136,9 @@ It has to be started on the Vera X's own console.  Elsewhere it says why not, an
 ---
 
 ## Writing a page
+
+[The IDML tour](../reborn/sdk/idml/README.md) is a set of pages with every element, look, event and mistake in them, to
+try both programs with and to learn from.
 
 ```
 ~idml{
@@ -182,8 +186,9 @@ A name that isn't in IDML is no error.  Its content is shown as if it weren't th
 or `hidden`.  The content is its label.  A button with `action: submit` sends its form.
 
 **Forms.** What's in a form is sent as one hash in hylang's own notation, `(hash {:who "Ann"} {:big T})`, to the file its
-`surf` names, and what that file answers is the next page.  An ordinary file can't answer.  It takes a server at the host, or
-the page's own code, which can have the form instead (`:submit`).
+`surf` names, and what that file answers is the next page.  It takes a server at the host, or the page's own code, which can have the form
+instead (`:submit`).  An ordinary file can't answer, and isn't written to: a file that answers says its length is 0, and
+one with a length is refused.
 
 ---
 

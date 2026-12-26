@@ -1,0 +1,6 @@
+~metadata{
+  ~palette(accent: bright-magenta)
+  ~look(name: h1, like: h1, align: centre, rule: *)
+  ~look(name: h2, like: h2, align: centre, rule: *)
+}
+This is a file of looks to be the reader's own, in /sram/grid: ~link(surf: ../yours.idml){how to use it}. There's nothing else in it: press ~b{t}.

@@ -1,0 +1,3 @@
+~h1{A bad attribute}
+
+~p(2 b: x){An attribute's name is letters, digits and -.}
