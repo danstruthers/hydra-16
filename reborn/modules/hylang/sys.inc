@@ -81,7 +81,7 @@ y_leave:
             lda         y_rsp
             sta         rsp
             lda         y_cap
-            sta         cap_on
+            jsr         cap_set
             lda         y_clen
             sta         cap_len
             lda         y_clen + 1
@@ -520,7 +520,6 @@ y_patharg:
 y_slurp:
             jsr         y_begin
 y_slurp1:                                                   ; (Into the capture begun: y_begin's)
-@chunk:
             LDR         r0, y_buf
             LDR         r1, 256
             lda         y_fd
@@ -537,8 +536,9 @@ y_slurp1:                                                   ; (Into the capture 
             inx
             cpx         y_n
             bne         :-
-            bra         @chunk
+            bra         y_slurp1
 @fail:
+y_slurpx:                                                   ; (Given up, for the error .A)
             pha
             lda         y_start
             ldx         y_start + 1
@@ -561,6 +561,19 @@ y_slurp2:                                                   ; (Its end)
 ; The bytes of the string .A, .X written to fd y_fd (a chunk at a time, through y_buf).  OUT: C = 1 and .A = the
 ; system's error if a write fails
 y_spill:
+            jsr         y_spill0
+y_spillrest:                                                ; (What's left of them)
+            lda         y_n
+            ora         y_n + 1
+            clc
+            beq         :+
+            jsr         y_spill1
+            bcc         y_spillrest
+:
+            rts
+
+; The string .A, .X the one to write, from its start
+y_spill0:
             sta         y_v
             stx         y_v + 1
             jsr         deref
@@ -571,10 +584,11 @@ y_spill:
             sta         y_n + 1
             stz         y_i                                 ; (Its byte y_i)
             stz         y_i + 1
-@chunk:
-            lda         y_n
-            ora         y_n + 1
-            beq         @done
+            rts
+
+; Its next chunk written: SPILL_MAX bytes, or what's left (some).  OUT: as y_spill's
+SPILL_MAX   = 256
+y_spill1:
             lda         y_v                                 ; (Its bytes: found again each time, as WRITE may
             ldx         y_v + 1                             ;   have changed the window)
             ldy         #1
@@ -622,12 +636,7 @@ y_spill:
             sta         y_i + 1
             LDR         r0, y_buf
             lda         y_fd
-            jsr         WRITE
-            bcc         @chunk
-            rts
-@done:
-            clc
-            rts
+            jmp         WRITE
 
 ; The file y_path opened, .A = the mode (O_*).  OUT: C = 0, y_fd its fd; C = 1, .A = the system's error
 y_open:

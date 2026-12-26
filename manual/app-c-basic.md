@@ -191,7 +191,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `STR$` | `STR$(x [, base$])` | A number's text |
 | `STRING`, `STRING$` | `AS STRING [* n]`; `STRING$(n, c)` | A string type; a string of *n* copies of a character |
 | `SUB` | `SUB` *name*`(`*params*`)` ... `END SUB` | A procedure |
-| `SWAP` | `SWAP a, b` | Exchange two variables' values |
+| `SWAP` | `SWAP a, b` | Exchange the values of two variables, elements, fields or records |
 | `SYS` | `SYS addr \| "NAME" [, a [, x [, y]]]` | Call machine code, or a system call |
 | `SYSTEM` | `SYSTEM [n]` | Leave HyBASIC |
 | `TAB` | `PRINT TAB(n)` | Move to column *n* |

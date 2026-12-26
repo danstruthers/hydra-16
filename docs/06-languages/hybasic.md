@@ -129,7 +129,7 @@ the same as hylang's, HyForth's and C's.
 by their bytes.  The functions: `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `INSTR`, `UCASE$`, `LCASE$`, `LTRIM$`, `RTRIM$`,
 `SPACE$`, `STRING$`, `CHR$`, `ASC`, `STR$`, `VAL`, `HEX$`, `OCT$` ([below](#functions-all-of-them)).
 `MID$(a$, 2, 3) = "xyz"` changes part of one.  A fixed-length string, `DIM s AS STRING * 10`, is always 10
-characters: what's put in it is padded with spaces or cut.
+characters: what's put in it is padded with spaces or cut.  So is each element of `DIM names(5) AS STRING * 10`.
 
 ---
 
@@ -138,7 +138,7 @@ characters: what's put in it is padded with spaces or cut.
 * **Names**: letters, digits, `_` and `.`, a letter first, 40 at most, all of them significant; no keyword.  A name
   ending in `$` (or declared `AS STRING`, or starting with a letter `DEFSTR` named) is a string's, any other a
   number's.  A variable needs no declaring: it starts as 0, or `""`.  `LET x = 5` is
-  `x = 5`; `SWAP a, b` exchanges two variables' values.
+  `x = 5`; `SWAP a, b` exchanges two variables' values, or two elements'.
 * **Arrays**: `DIM a(10)` (0 to 10), `DIM grid(1 TO 8, 1 TO 8)`, `DIM names$(100)`; up to 8 dimensions, 64K
   of elements' room each (some 13,000 numbers).  An array used before a `DIM` is 0 to 10 in each dimension it's
   used with.  `REDIM a(n)` makes it anew (`REDIM PRESERVE` keeps what's in it), `ERASE a` drops it;
@@ -158,7 +158,8 @@ p.x = 3: path(1) = p: PRINT path(1).x
 ```
 
   A field is a number, a string, a fixed-length string or a record of another `TYPE`; `p = q` copies one, and so do
-  `s.at = p` and `q = path(2).at` (a field that's a record); `SWAP p, path(1)` exchanges two.
+  `s.at = p` and `q = path(2).at` (a field that's a record); `SWAP p, path(1)` exchanges two, and
+  `SWAP p.x, p.y` two fields.
 * **`SHARED`** and **`STATIC`**: [Procedures](#procedures).  `DIM SHARED x` at the main level makes `x` every
   procedure's.
 
@@ -227,7 +228,7 @@ x = 1: y = 2: swap2 x, y: PRINT x; y; area(1)
 * **Parameters**: `a`, `b$`, `c()` (an array), `d AS INTEGER`, `p AS point`.  **By reference**: a variable, an
   array's element, a record's field or a whole array given is the procedure's to change (`swap2 x, y` above); an
   expression, a constant or a variable in parentheses (`(x)`) is a copy.  A variable given must be of the
-  parameter's kind.
+  parameter's kind.  A fixed-length string is padded or cut to its length again as the call ends.
 * **Its variables are its own**: a name in a procedure is new each call, but its parameters, `SHARED x, y()` (the
   main program's), the main program's `DIM SHARED` names and `CONST`s.  `STATIC x` keeps one between calls
   (`SUB name (...) STATIC`: all of them).

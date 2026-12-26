@@ -1063,7 +1063,8 @@ module.exports = {
           held.push({ line, names });
         };
         dq0Scene(m, [{ g: 1, line: 'throw the dagger at the closest rat', n: 1, call: put(2, 1) }, { g: 1, line: 'wait', n: 1, call: look('g1') },
-          { g: 2, line: 'look', n: 1, call: unbelt }, { g: 2, line: 'throw the dagger at the closest rat', n: 1, call: put(1, 0), name: 'giant rat', senseless: 3000,
+          { g: 2, line: 'look', n: 1, call: (h, L, ...a) => { unbelt(h, L); put(3, 0)(h, L, ...a); } },   // (The rats held from the first line: free till the throw, they closed and bit the character into shock before it, 2026-12-26)
+          { g: 2, line: 'throw the dagger at the closest rat', n: 1, call: put(1, 0), name: 'giant rat', senseless: 3000,
             rig: [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99] }, { kind: 'WORLD', a: 'WD_SHOT', faces: [100, 4] }, ...RATS_MISS] },   // (Its first throw a miss too, the second's way, rt2's: as keyed it killed the rat at one lag, none left for the second)
           { g: 2, line: 'i', n: 1, call: look('g2') }, { g: 2, line: 'look', n: 2, call: near },
           { g: 2, line: 'throw the dagger at the closest rat', n: 2, rig: [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99] },

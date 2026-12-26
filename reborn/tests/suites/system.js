@@ -183,7 +183,7 @@ const TOOL_LINES = [
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
     " 34    boot     kdev",
-    "  4+0E boot     snd",
+    "  4+0F boot     snd",
     "",
   ].join('\n'), true],
   ["free","ram     " + MODULES * 128 + " KB a task (" + MODULES + " modules)\nshared  1024 KB, 256 KB in segments (1), 768 KB free"],

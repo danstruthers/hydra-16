@@ -1,0 +1,63 @@
+; hypipes.hl - sh-out given text to read: both the text and the output longer than the pipes they go through hold (512
+; bytes), a command that reads none of it or part of it, or ends first; and a pipe's length (fstat's).  Run as a script, as
+; hyevents.hl is (tests.js: the hypipes test)
+(def {events-dir} (do
+  =(here (fst args))
+  =(cut (max (last-index-of here "/") (last-index-of here "\\")))
+  (substring here 0 (+ cut 1))))
+
+(load (+ events-dir "harness.dl"))
+(def {test-file} "pipes")
+
+(def {most} (str-repeat "abcdefgh" 1023))
+(def {too-long} "Too long: a string of more than 8184 bytes")
+(def {running} (len (ps)))
+
+; ---- What comes back is what went in, about each size a pipe or a chunk ends at
+(check (all? (fn {n} {eq (sh-out "cat" (substring most 0 n)) (substring most 0 n)}) {0 1 255 256 257 511 512 513 768 1024 1025 2000}) T)
+(check (eq (sh-out "cat" most) most) T)
+(check (eq (sh-out "cat | cat" most) most) T)
+(check (sh-out "cat" (range 5)) "{0 1 2 3 4}")
+
+; ---- Read, but not said back; more said than read
+(check (sh-out "wc -c" most) "   8184\n")
+(check (sh-out "cat >/ram/c" most) "")
+(check (eq (read-file "/ram/c") most) T)
+(check (sh-out "cat >/ram/c; echo after" (substring most 0 3000)) "after\n")
+(check (hash-get (stat "/ram/c") :length) 3000)
+(check-error (sh-out "cat; echo x" most) too-long)
+(check (eq (sh-out "cat /ram/c; cat" (substring most 0 3000)) (substring most 0 6000)) T)
+
+; ---- None of it read, or only its start: what's said all the same
+(check (sh-out "echo none" most) "none\n")
+(check (eq (sh-out "cat /ram/c" most) (substring most 0 3000)) T)
+(check (sh-out "head -1" (+ "first\n" (substring most 0 8000))) "first\n")
+(check (sh-out "sleep 1; echo slept" most) "slept\n")
+
+; ---- In an output-of, and with the input made there
+(check (len (output-of (do (write "<") (write (sh-out "cat" (substring most 0 2000))) (write ">")))) 2002)
+
+; ---- sh's, whose output isn't kept, as before; no task or fd left over
+(check (sh "cat >/ram/c" most) 0)
+(check (eq (read-file "/ram/c") most) T)
+(dotimes {i 12} (sh-out "echo" (substring most 0 700)))
+(check (len (ps)) running)
+
+; ---- A pipe's length: the bytes in it, from either end
+(def {p} (sys-pipe))
+(def {in} (fst p)) (def {out} (snd p))
+(def {size} (fn {fd} {(sys-fstat fd) :length}))
+(check (list (size in) (size out)) {0 0})
+(sys-write out "hello")
+(check (list (size in) (size out)) {5 5})
+(sys-read in 2)
+(check (list (size in) (size out)) {3 3})
+(sys-write out (substring most 0 509))
+(check (list (size in) (size out)) {512 512})
+(sys-read in 512)
+(sys-close out)
+(check (> (size in) -1) T)
+(sys-close in)
+
+(print (format "{} checks, {} failed" test-count test-fails))
+(exit ?((zero? test-fails) 0 1))

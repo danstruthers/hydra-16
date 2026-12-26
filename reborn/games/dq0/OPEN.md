@@ -387,6 +387,18 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     their blows need (about 1.2M cycles a blow; 7.2M a round), so they fall behind the clock and then catch up in
     bursts. Seen while measuring fightpace: one rat struck 9 blows in 16 rounds as others joined in. Cheaper blows
     or a turn shared more evenly would mend it.
+  - **A look one way at the menacing pace on a 1.8D, over D17 at some phases**: dq0lookwhole's menacing look north
+    pauses 1,825,840 cycles (102% of 1,790,000) since reborn's second merge, 2026-12-26, and **the test fails**. Not
+    the merge's cost: over the lag sweep's eight lags the menacing pause's mean is 1,540,506 (1,532,439 before the
+    merge) and its median 1,490,813 (1,511,343); one lag in eight is slow in each build (1,735,603, 97%, at lag 23,000
+    before; 1,825,840 at lag 0, the test's own, now). In the slow one the world, the referee and the minds take their
+    turns inside the look, and three parts are copied in (dq0w's 25 and 35, 26,040 and 22,436; dq0p's 1, 40,799).
+    s_zones_seen into dq0prom (W19's finding 5) would save the last at most: 1,785,000, too near. The background
+    held off till the look's words are out would mend it.
+  - **"There's no door that way." of a door in sight** (seen in dq0answer's menacing game, seed 3): the walk to the
+    door stopped by a rat ("A giant rat is in the way."), then "open the door", "close the door" and "bar the door"
+    each "You head for the door. There's no door that way.", though the look still tells the door ahead. Not traced:
+    the walk seems taken as done, and the door then not found in reach (dq0w.c's s_door_work, door_ahead).
   - **The kernel's room**: the BIOS ROM's resident page has 65 bytes free, and hylang's first bank 9: whatever adds to
     either must first make room.
 

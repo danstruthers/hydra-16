@@ -256,8 +256,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13312 KB    HYDRA-16
+x     rom    831 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -294,10 +294,10 @@ the current directory.
 2       /rom/lib/edit
 4       /rom/lib/font
 120     /rom/lib/forth
-135     /rom/lib/hylang
+137     /rom/lib/hylang
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-473     /rom/lib
+475     /rom/lib
 ```
 
 ## echo: print words
@@ -689,8 +689,8 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13312 KB    HYDRA-16
+x     rom    831 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -702,7 +702,7 @@ mods
 ```
 
 Lists the **modules** in the paged ROM, with the banks each one is in, its kind, and its name. A small module shares
-a bank with others. `4+0E` means bank 4, starting $0E pages into it, where a page is 256 bytes. A `boot` module is a
+a bank with others. `4+0F` means bank 4, starting $0F pages into it, where a page is 256 bytes. A `boot` module is a
 driver that the kernel starts as the Hydra starts. A `driver` is one that the boot script starts (section 7.4). A
 `library` is code that programs share. The tools, like `ls`, aren't modules. They're programs in files, on the ROM
 disk in `/rom/bin`.
@@ -714,7 +714,7 @@ bank   type     name
   2- 4 driver   cons
   5- 6 boot     storage
  34    boot     kdev
-  4+0E driver   snd
+  4+0F driver   snd
   0+0A driver   vid
  33    program  rc
   7- 8 program  play
@@ -841,8 +841,8 @@ list.
 ```session
 /> ps -a
 task  state   parent     cpu group  name
-   0  ready   -          1.2     0  kernel
-   1  ready   -          0.3     1  forth -l
+   0  ready   -          1.3     0  kernel
+   1  ready   -          0.2     1  forth -l
   12  event   -          0.2    12  cons serial
   13  idle    -          0.0    13  snd
   14  idle    -          0.0    14  kdev
@@ -1014,6 +1014,7 @@ surf [page]
 
 Shows the grid's pages on the Vera X's screen, with their pictures, and lets you use the mouse. Otherwise it's the
 same as `textsurf`, below. The `m` key changes to big letters, and back. Chapter 26 is about the grid.
+`surf /sd/0/pages/gallery` shows a gallery of pictures.
 
 It needs a Vera X, and it must be started on the Vera X's own screen. Without one, it says so:
 

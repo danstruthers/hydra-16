@@ -1145,7 +1145,7 @@ The current directory.
 | **HyForth** | `sys-pipe ( -- .A .X ior )` |
 | **hylang** | `sys-pipe -> .A .X` |
 
-A pipe (#|): what's written to one end is read from the other, 512 bytes held between them.  A read waits for something to read, and is the end (0) once no writer is left; a write waits for room, and is E_PIPE once no reader is left.
+A pipe (#|): what's written to one end is read from the other, 512 bytes held between them.  A read waits for something to read, and is the end (0) once no writer is left; a write waits for room, and is E_PIPE once no reader is left.  FSTAT gives the bytes waiting in it as its length, from either end.
 
 ### FD2PATH
 

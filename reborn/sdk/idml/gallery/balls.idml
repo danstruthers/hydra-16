@@ -1,0 +1,27 @@
+~idml{
+  ~metadata{
+    ~title{Six balls like mirrors}
+    ~looks(surf: gallery.idml)
+  }
+  ~document{
+    ~h1{Six balls like mirrors}
+    ~beside{
+      ~part{
+        ~four{~img(surf: balls-4.bmx){[six shining balls on a chessboard, each with the others in it]}}
+        ~many{~img(surf: balls.bmx){[six shining balls on a chessboard, each with the others in it]}}
+      }
+      ~part{
+        Rays, followed back from your eye to what they last touched, then on to what's mirrored there: up to five times each. The oldest trick there is for a picture made of sums.
+
+        ~four{Here it has four colours. Press ~only{m} for 40 columns, and 240 colours.}
+        ~many{Press ~only{m} for 80 columns, and four colours.}
+
+        ~list{
+          ~item{~link(surf: balls.bmx){Alone on the screen}, in 240 colours}
+        }
+        Any key brings the page back.
+      }
+    }
+    ~nav{~link(surf: city.idml){Back} - ~link(surf: index.idml){The gallery} - ~link(surf: nebula.idml){Next}}
+  }
+}

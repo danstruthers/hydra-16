@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14524 KB of 16380 KB
+free 13312 KB of 16380 KB
 /> cat /dev/time
 2000-01-01 00:00:05
 ```
@@ -114,12 +114,12 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14524 KB of 16380 KB
+free 13312 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1344
-free 3 KB of 831 KB
+free 1 KB of 831 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -153,8 +153,8 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13312 KB    HYDRA-16
+x     rom    831 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -162,8 +162,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14520 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13308 KB    HYDRA-16
+x     rom    831 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -216,8 +216,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> echo start 16 >/dev/sd/s/ctl
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13312 KB    HYDRA-16
+x     rom    831 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -391,7 +391,7 @@ can give out.
 
 ```session
 /> cat /proc/1/status
-forth call - 63 1
+forth call - 55 1
 /> cat /proc/1/fd
 /
 0 rw #c 367 #c/cons
@@ -459,13 +459,13 @@ Without a real Hydra, do the task names instead:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 399 0
-forth wait - 65 1
-cons event - 61 12
+kernel ready - 400 0
+forth wait - 55 1
+cons event - 60 12
 snd idle - 2 13
-kdev ready - 26 14
-storage idle - 190 15
-rc call 1 16 1
+kdev ready - 31 14
+storage idle - 194 15
+rc call 1 19 1
 ```
 
 ## Lab 15. Numbers and Bases

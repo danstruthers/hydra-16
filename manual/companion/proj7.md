@@ -130,7 +130,7 @@ cd /sd/0/work
 0:/work> as -b count.s
 0:/work> forth fast.fs
 HyForth counted to 10000 in 19 ticks
-Machine code counted to 10000 in 4 ticks
+Machine code counted to 10000 in 5 ticks
 ```
 
 All these times were measured at the Hydra's full speed, 7.16 MHz. Yours may be a little different. So compare how

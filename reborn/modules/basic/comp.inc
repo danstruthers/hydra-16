@@ -112,6 +112,7 @@ cconst:     .res        1                                   ; <> 0: a CONST's va
 em_op:      .res        1                                   ; (emit_op's: the op, its size, .Y)
 em_size:    .res        1
 em_y:       .res        1
+em_fix:     .res        2                                   ; (emit_fix's length)
 em_n:       .res        1                                   ; (The ops just emitted, 0-2 known: each its op, its place)
 em_1:       .res        3
 em_2:       .res        3
@@ -262,6 +263,47 @@ emit_w:
             jsr         emit
             txa
             jmp         emit
+
+; A number (.A/.X, 0-65535) pushed: PUSHI32
+emit_i16:
+            pha
+            phx
+            lda         #OP_PUSHI32
+            ldx         #5
+            jsr         emit_op
+            plx
+            pla
+            jsr         emit_w
+            lda         #0
+            tax
+            bra         emit_w
+
+; .A/.X = the length of spl's strings, if they're of a fixed one (a variable's, an array's elements'), else 0
+spl_fixed:
+            lda         spl + SP_FLAGS
+            and         #SF_FIXED
+            beq         :+
+            lda         spl + SP_INFO
+            ldx         spl + SP_INFO + 1
+            rts
+:
+            tax
+            rts
+
+; The top string made .A/.X long (FIXLEN), if that's not 0
+emit_fix:
+            sta         em_fix
+            stx         em_fix + 1
+            ora         em_fix + 1
+            beq         :+
+            lda         #OP_FIXLEN
+            ldx         #3
+            jsr         emit_op
+            lda         em_fix
+            ldx         em_fix + 1
+            bra         emit_w
+:
+            rts
 
 ; An op of .A, its room asked for .X bytes in all.  An operator, STV or AGET right after the ops that push its values
 ; (LDV, a constant, an array's REFV) is joined with them: theirs taken back, one op written for them all.  Every place

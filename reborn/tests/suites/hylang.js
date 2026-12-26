@@ -203,7 +203,7 @@ const HYBUDGET_LINES = [['(list :t0 (tl 100))', '{:t0 :done}'], ['(list :t1 (tl 
   ['(def {nms} (join nms {fst snd last map filter min max sum eq cmp not zero? abs sort try error 1+ 1- in? nth repr}))', 'NIL'],
   ['(list :n0 (nil? (last      nms)))', '{:n0 NIL}'], ['(list :n1 (nil? (new-scope nms)))', '{:n1 NIL}'], ['(def {sc} (new-scope nms))', 'NIL'],
   ['(list :wr (dotimes {i 9} (sc {(+ 1 2)})))', '{:wr NIL}'],   // (Untimed, for the same as :w2: the collection these come to, here)
-  ['(list :r0 (dotimes {i 1} (sc {(+ 1 2)})))', '{:r0 NIL}'], ['(list :r1 (dotimes {i 21} (sc {(+ 1 2)})))', '{:r1 NIL}']];
+  ['(list :r0 (dotimes {i 1} (sc {(+ 1 2)})))', '{:r0 NIL}'], ['(list :r1 (dotimes {i 201} (sc {(+ 1 2)})))', '{:r1 NIL}']];
 const hyBudget = (what, k0, k1, per, max) => ({ what, from: HYBUDGET_LINES[k1][0], to: '=> ' + HYBUDGET_LINES[k1][1],
   minus: [HYBUDGET_LINES[k0][0], '=> ' + HYBUDGET_LINES[k0][1]], per, max });
 // The hyread test's card files: big9.txt (CR LF lines, over 8K, its last line with no end), big20.txt (LF lines, over
@@ -565,7 +565,7 @@ module.exports = {
       budgets: [hyBudget('hylang, a parameter looked up', 5, 6, 5000, 300), hyBudget('hylang, a call of a function of two arguments', 3, 4, 500, 4000),
         hyBudget('hylang, a tail loop\'s step', 0, 1, 1000, 6500), hyBudget('hylang, map with a function of one argument, an item', 8, 9, 990, 4000),
         hyBudget('hylang, an event signalled', 14, 15, 50, 19500), hyBudget('hylang, an event signalled and given to its handler', 17, 18, 50, 47000), hyBudget('hylang, (clock)', 20, 21, 20, 16000),
-        hyBudget('hylang, a closed scope made, a name', 24, 25, 47, 4500), hyBudget('hylang, a run in a closed scope', 28, 29, 20, 14000)],
+        hyBudget('hylang, a closed scope made, a name', 24, 25, 47, 4500), hyBudget('hylang, a run in a closed scope', 28, 29, 200, 15000)],   // (200: over 20, what the system does now and then, 50,000 cycles of it, told more than the run)
     },
     {
       name: 'hyread', what: 'hylang reading files and source: read-lines on a file past 8K (CR LF lines, its last with no end) and one past 16K (LF lines, empty ones, a CR inside, its last ended by a CR alone), every line as the file has it (it read a file past 8K as heap memory); a line past a string\'s 8,184 bytes an error, the file closed (twenty times, then another read), read-file\'s past 8K an error, an empty file NIL, a directory and a file not there errors; a large source loaded (32K: comments, long names, long strings, the reader\'s text refilled in each), its definitions right, and 16K of comments, each timed a byte',
@@ -580,10 +580,22 @@ module.exports = {
         { what: 'hylang, 16K of comments loaded from a card, a byte', from: '<comm', to: 'comm>', per: hyReadFiles()['comm.hl'].length, max: 330 }],
     },
     {
-      name: 'hytoolong', what: 'text longer than a string can be (8,184 bytes) in hylang, given to what writes it or passes it on: hytoolong.hl as a script (write-file, append-file, print-to, write-to, write-bytes, save, setenv, a program\'s arguments, a command line\'s input, an error\'s message, a script\'s error on stderr, two long hashes or functions in order, and the same with little room left in what\'s captured): each the error, nothing written, changed, made or kept; exactly 8,184 bytes written whole',
-      init: 't_rc', cycles: 1500e6,
+      name: 'hytoolong', what: 'text longer than a string can be (8,184 bytes) in hylang, given to what writes it or passes it on: hytoolong.hl as a script (write-file, append-file, print-to, write-to, write-bytes, save, setenv, a program\'s arguments, a command line\'s input, an error\'s message, a script\'s error on stderr, two long hashes or functions in order, by the whole of them and in little room; too long inside output-of, caught there; and the same with little room left in what\'s captured): each the error, nothing written, changed, made or kept; exactly 8,184 bytes written whole',
+      init: 't_rc', cycles: 2400e6,
       get machine() { return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hytoolong.hl; echo status $status\r' }; },
-      expect: ['hytoolong.hl; echo status $status\n75 checks, 0 failed\nstatus\n%'],
+      expect: ['hytoolong.hl; echo status $status\n89 checks, 0 failed\nstatus\n%'],
+    },
+    {
+      name: 'hypipes', what: 'hylang\'s sh-out given text to read, longer than the pipes it goes through hold (512 bytes): hypipes.hl as a script (through cat and back, about each size a chunk or a pipe ends at, up to 8,184 bytes; a command that says more, or nothing, or reads none of it, or its start; none left over; a pipe\'s length, fstat\'s, the bytes in it); then at the prompt Ctrl-C, with the text half written and nothing said',
+      init: 't_rc', cycles: 1500e6,
+      get machine() {
+        return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hypipes.hl; echo status $status\r' +
+          '\u0101hylang\r' + '\u0101(sh-out "sleep 60" (str-repeat "x" 3000))\r\u0100\u0100\x03' +
+          '\u0101(try (sh-out "sleep 60") &code)\r\u0100\u0100\x03' + '\u0101(len (ps))\r' + '\u0101(sh-out "echo on" "x")\r' + '\u0101exit\r' };
+      },
+      expect: ['hypipes.hl; echo status $status\n24 checks, 0 failed\nstatus\n%',
+        'hylang> (sh-out "sleep 60" (str-repeat "x" 3000))\n=> Error: sleep 60: interrupted\nhylang> (try (sh-out "sleep 60") &code)\n=> :intr\n' +
+        'hylang> (len (ps))\n=> 8\nhylang> (sh-out "echo on" "x")\n=> "on\\n"\nhylang> exit'],
     },
     {
       name: 'hyhydra', what: 'hylang\'s Hydra built-ins and system calls (the plan\'s phases 9 and 10): hydra.hl as a script (sysinfo, mods, errstr; ps, task-info, yield, sleep-until; peek and poke, the task\'s banks, a shared segment, free; bind, mount, unmount, ns, newns; note, on-note; hold; key?; sys- functions of each group of calls, and their errors), and again with a collection before every allocation (sys- names bound, the calls\' values made, puts and putc); at the prompt, raw keys (key: a character, the terminal\'s up key; key?) and Ctrl-C given to on-note\'s function',

@@ -43,27 +43,6 @@ main:
             MOVW        argp, r0
             LDR         r0, notes
             jsr         NOTIFY
-            lda         argp                                ; (-l: a login shell)
-            ora         argp + 1
-            beq         @opts
-            lda         (argp)
-            cmp         #'-'
-            bne         @opts
-            ldy         #2
-            lda         (argp),y
-            bne         @opts
-            dey
-            lda         (argp),y
-            cmp         #'l'
-            bne         @opts
-            inc         login
-            lda         argp
-            clc
-            adc         #3
-            sta         argp
-            bcc         @opts
-            inc         argp + 1
-@opts:
             FARN        4, num_init                         ; The libraries
             bcc         :+
             LDR         r0, s_nolib
@@ -88,28 +67,16 @@ main:
             stz         cbase + 1
             FARN        5, heap_init
             FARN        2, prog_init
-            FARN        5, text_init
-            LDR         r0, sr_buf                          ; (stdin the console?)
-            lda         #0
-            jsr         FSTAT
-            bcs         :+
-            lda         sr_buf + SR_DEV
-            cmp         #'k'                                ; (The screen's)
-            beq         @tty
-            cmp         #'c'
-            bne         :+
-@tty:
-            inc         interactive
-:
+            FARN        5, start_up                         ; (The text; -l; stdin the console?; the banner)
             lda         login                               ; (basic -l: the login, the profile opened)
             beq         :+
             FARN        4, sh_login
 :
             lda         argp                                ; A script: basic file args
             ora         argp + 1
-            beq         greet
+            beq         prompt
             lda         (argp)
-            beq         greet
+            beq         prompt
             inc         script
             tsx
             stx         top_s
@@ -122,20 +89,6 @@ main:
             lda         end_status
             jmp         EXITS
 s_nolib:    .byte       "no numbers library", 0
-
-; ---- The banner (the console's, not a script's: as forth's and hylang's), then the prompt
-
-greet:
-            lda         interactive
-            beq         prompt
-            ldx         #0
-:
-            lda         s_banner,x
-            beq         prompt
-            jsr         out_byte
-            inx
-            bra         :-
-s_banner:   .byte       "HyBASIC (QuickBASIC's kind), BYE to end", LF, 0
 
 ; ---- The prompt: a line read, run at once
 

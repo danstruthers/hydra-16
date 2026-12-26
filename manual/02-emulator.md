@@ -130,7 +130,7 @@ The **Setup…** button opens the setup panel, where you choose the Hydra's hard
   speaker. The Hydra's board crosses them (section 15.1). With this box ticked, turn the sound driver's `fmswap` off.
 * **SD cards**: **SD card 0** appears to the Hydra as `/sd/0`. Each button does one job:
   * **New** puts in a new, empty card, of the size you pick.
-  * **Samples** puts back HydraOS's sample card, with its programs, songs and examples.
+  * **Samples** puts back HydraOS's sample card, with its programs, songs, pages and examples.
   * **Load…** loads a card image file from your PC.
   * **Save card** saves the card as an image file.
   * **Remove** takes the card out.
@@ -157,7 +157,8 @@ A few things are different from a real board:
 * The time chip has your computer's date and time each time the emulator starts, whatever you set it to before.
 * The web emulator's `/pc` is always empty, because there's no PC tool behind it to share your PC's files. The
   terminal emulator has one (section 2.5), and so does a real Hydra (Chapter 5). For the same reason, the web
-  emulator can't fetch the grid's pages from other computers (section 26.8).
+  emulator can't fetch the grid's pages from other computers (section 26.8). The Hydra still asks for a PC tool now and
+  then. The page leaves those requests out of the serial console, where they'd look like stray characters.
 
 ## 2.3 Getting the Hydra's files
 

@@ -103,8 +103,8 @@ isn't round! Each disk is part of the tree:
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13312 KB    HYDRA-16
+x     rom    831 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

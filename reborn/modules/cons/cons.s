@@ -328,6 +328,9 @@ kw_st:      .res        1                                   ; The terminal's seq
 kw_n:       .res        1                                   ;   which number ...
 kw_p:       .res        3                                   ;   and them ...
 kw_lt:      .res        1                                   ;   <> 0: CSI <, a mouse report's (W8)
+kw_new:     .res        1                                   ;   the window whose queue has the ESC just taken ...
+kw_w:       .res        1                                   ;   and the sequence's so far, or $FF: none has it (key_put) ...
+kw_sq:      .res        1                                   ;   and how many of its bytes that is
 ms_w:       .res        1                                   ; (k_mouse's: the window under it, M or m, the wheel's
 ms_m:       .res        1                                   ;   lines)
 ms_n:       .res        1
@@ -535,6 +538,7 @@ init:
             sta         pc_owner
             lda         #$FF
             sta         lw
+            sta         kw_new
             lda         #80                                 ; The windows' size: the serial port's terminal's (the
             sta         ser_cols                            ;   screen's counted once it's opened, its size known)
             sta         lay_cols
@@ -1003,7 +1007,7 @@ distribute:
             bcs         @held
             pla                                             ; (The key again)
             pha
-            jsr         iq_put
+            FARN        3, key_put
 @watch:
             pla
             jsr         kw_watch
@@ -2260,6 +2264,101 @@ lbl_at:
             sta         m + 1
             rts
 
+; Key .A, before kw_watch has looked at it, for window .X's queue.  A sequence (ESC [ ...) goes in whole or not at all: if
+; there's no room for the rest of one, what's there of it is taken out again, since the rest without its start, or the next
+; key after a start alone, would be keys to the window's decoder that nobody typed.  And a mouse report (CSI <) isn't left
+; there: the window's decoder would only drop it (k_mouse gives it to a window that asks), and a wheel turned while a program
+; is busy would fill the queue.  Modifies .A, .Y, n, qp
+key_put:
+            cmp         #ESC
+            beq         @key
+            ldy         kw_st
+            beq         @key
+            cpx         kw_w
+            beq         :+
+            dey                                             ; (Its start isn't there, so nor is this.  But after an ESC alone, the
+            bne         @rts                                ;   list's or a popup's say, only a [ is more of it)
+            cmp         #'['
+            bne         @key
+            rts
+:
+            cmp         #'<'
+            bne         @in
+            ldy         kw_sq
+            cpy         #2
+            bne         @in
+            jsr         sq_here                             ; (Its ESC read already: the decoder has the rest too)
+            bcs         sq_back
+            lda         #'<'
+@in:
+            jsr         sq_put
+            bcs         @full
+            inc         kw_sq
+@rts:
+            rts
+@full:
+            jsr         sq_here
+            bra         sq_back
+@key:
+            pha
+            jsr         sq_put
+            pla
+            bcs         @rts
+            cmp         #ESC
+            bne         @rts
+            stx         kw_new
+            lda         #1
+            sta         kw_sq
+            rts
+; The last .A keys of window .X's queue taken out, and no more of the sequence they're of put there
+sq_back:
+            sta         n
+            sec
+            lda         w_iqh,X
+            sbc         n
+            and         #INQ_SIZE - 1
+            sta         w_iqh,X
+            lda         #$FF
+            sta         kw_w
+            rts
+; .A = how many of the sequence's kw_sq bytes are in window .X's queue still.  C = 1: all of them
+sq_here:
+            sec
+            lda         w_iqh,X
+            sbc         w_iqt,X
+            and         #INQ_SIZE - 1
+            cmp         kw_sq
+            bcc         :+
+            lda         kw_sq
+:
+            rts
+; Key .A into window .X's queue, its wake's semaphore to be rung (wake's).  C = 1: there's no room.  Keeps .X
+sq_put:
+            pha
+            lda         w_iqh,X
+            inc         a
+            and         #INQ_SIZE - 1
+            cmp         w_iqt,X
+            beq         @full
+            pha
+            FARN        1, iq_at
+            ldy         w_iqh,X
+            pla
+            sta         w_iqh,X
+            pla
+            sta         (qp),Y
+            lda         w_wake,X                            ; (Its wake, as iq_put's: rung at the pass's end, pump's wk_ring)
+            beq         :+
+            sta         w_wk,X
+            sta         wk_any
+:
+            clc
+            rts
+@full:
+            pla
+            sec
+            rts
+
 ; A mouse report (kw_watch's: CSI < B ; X ; Y M or m, kw_p, .A the M or m) from terminal d_src (the serial port's; the
 ; keyboard's, the screen's: the input program's): a button pressed over a window that isn't focused focuses it (its tile,
 ; a popup, the window under one); the window under it gets it at its own cell if it asks (?1000: vt_mouse); else the
@@ -3248,6 +3347,10 @@ kw_watch:
             bne         :+
             lda         #1
             sta         kw_st
+            lda         kw_new                              ; (key_put's: where it went)
+            sta         kw_w
+            lda         #$FF
+            sta         kw_new
             rts
 :
             cpx         #0
@@ -4627,7 +4730,9 @@ key_raw:
             bne         @seq
             cmp         #ESC
             bne         @key
-            inc         esc_st                              ; (1: ESC; when, for one alone)
+@esc:
+            lda         #1                                  ; (1: ESC; when, for one alone)
+            sta         esc_st
             jsr         TICKS
             sta         esc_at
             stx         esc_at + 1
@@ -4667,6 +4772,8 @@ key_raw:
             bra         @byte
 
 @csi:
+            cmp         #ESC                                ; (Another begun: that one was cut short)
+            beq         @esc
             dex
             beq         :+
             jmp         @o
@@ -4689,11 +4796,12 @@ key_raw:
             cmp         #';'
             bne         @final
             inc         esc_semi
+@again:
             bra         @byte
 
 @final:
             cmp         #$40                                ; (A byte before its letter: not ours)
-            bcc         @byte
+            bcc         @again
             stz         esc_st
             ldx         #CSI_N - 1                          ; A letter: its key
 :

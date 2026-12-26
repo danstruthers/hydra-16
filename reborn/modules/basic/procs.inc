@@ -20,7 +20,11 @@ pr_num:     .res        1                                   ; (The procedure cal
 pr_func:    .res        1                                   ;   (SPR_FUNC: 0 a SUB))
 pr_paren:   .res        1                                   ; (A call's arguments in parentheses: 1; none, a
                                                             ;   FUNCTION's name alone: 2)
-pr_elem:    .res        ARG_MAX                             ; (Each argument: 0, or 1 + its place's number (an element's))
+pr_elem:    .res        ARG_MAX                             ; (Each argument: 0, or 1 + its place's number (an element's); |
+                                                            ;   $80: a fixed-length string's, by reference: pr_fix)
+pr_fixl:    .res        ARG_MAX                             ; (Such an argument's length)
+pr_fixh:    .res        ARG_MAX
+ap_fix:     .res        2                                   ; (A place's fixed length, 0 none: elem_place's, arg_field's)
 pr_nloc:    .res        1                                   ; (The places pushed)
 pr_argi:    .res        1                                   ; (The argument being compiled)
 pr_res:     .res        1                                   ; (A FUNCTION's result's slot, as it's compiled; 0: a SUB)
@@ -712,6 +716,13 @@ call_save:
             lda         pk_buf,x
             jsr         cv_put
             lda         pr_elem,x
+            bpl         :+
+            lda         pr_fixl,x
+            jsr         cv_put
+            lda         pr_fixh,x
+            jsr         cv_put
+            lda         pr_elem,x
+:
             jsr         cv_put
             inx
             bra         @each
@@ -769,6 +780,12 @@ call_load:
             bmi         @done
             jsr         cv_get
             sta         pr_elem,x
+            bpl         :+
+            jsr         cv_get
+            sta         pr_fixh,x
+            jsr         cv_get
+            sta         pr_fixl,x
+:
             jsr         cv_get
             sta         pk_buf,x
             bra         @each
@@ -832,6 +849,7 @@ call_args:
             ldx         pr_argi
             lda         pr_nloc
             sta         pr_elem,x
+            jsr         arg_fix
             bra         @next1
 @skip1:
             jsr         arg_skip
@@ -854,6 +872,7 @@ call_args:
             jmp         count_err
 :
             lda         pr_elem,x                           ; (An element: its value, from its place)
+            and         #$7F
             beq         :+
             jsr         elem_value
             jsr         arg_skip
@@ -888,14 +907,46 @@ count_err:
             lda         pr_num
             jmp         emit
 
-; After CALL: each element's value written back (WBK), the arguments and places dropped (a FUNCTION's value slid
-; down over them)
+; Argument .X has the fixed length ap_fix, if that's not 0
+arg_fix:
+            lda         ap_fix
+            sta         pr_fixl,x
+            lda         ap_fix + 1
+            sta         pr_fixh,x
+            ora         ap_fix
+            beq         :+
+            lda         pr_elem,x
+            ora         #$80
+            sta         pr_elem,x
+:
+            rts
+
+; After CALL: each fixed-length string made its length again (ST_FIXARG), each element's value written back (WBK), the
+; arguments and places dropped (a FUNCTION's value slid down over them)
 call_after:
             ldx         #0
 @each:
             cpx         pk_n
             bcs         @drop
             lda         pr_elem,x
+            bpl         :+
+            phx
+            lda         pr_fixh,x                           ; (Its length, its depth as WBK's)
+            pha
+            lda         pr_fixl,x
+            plx
+            jsr         emit_i16
+            plx
+            phx
+            jsr         arg_depth
+            ldx         #0
+            jsr         emit_i16
+            lda         #ST_FIXARG
+            jsr         emit_st
+            plx
+:
+            lda         pr_elem,x
+            and         #$7F
             beq         @next
             phx
             sta         t4                                  ; (Its place's number: 1 on)
@@ -904,14 +955,7 @@ call_after:
             ldx         #3
             jsr         emit_op
             plx
-            stx         t4 + 1                              ; (Its value: depth n - i (+ 1 a FUNCTION's))
-            lda         pk_n
-            sec
-            sbc         t4 + 1
-            ldy         pr_func
-            beq         :+
-            inc         a
-:
+            jsr         arg_depth
             jsr         emit
             lda         pk_n                                ; (Its place: depth n + m - (k - 1) (+ 1))
             clc
@@ -944,6 +988,18 @@ call_after:
             pla
             jmp         emit
 @none:
+            rts
+
+; .A = argument .X's depth, after its CALL: n - i (+ 1 a FUNCTION's)
+arg_depth:
+            stx         t4 + 1
+            lda         pk_n
+            sec
+            sbc         t4 + 1
+            ldy         pr_func
+            beq         :+
+            inc         a
+:
             rts
 
 ; Is the current token the arguments' end (Z = 1)?  ) in parentheses, else the statement's end (:, ELSE, its end)
@@ -1145,14 +1201,21 @@ arg_skip:
             jsr         lp_plus_y
             jmp         lex_next
 
-; Pass 1's place of an element (its name current): REFV, its indices, AREF n
+; Pass 1's place of an element (its name current): REFV, its indices, AREF n; ap_fix its fixed length (0: none)
 elem_place:
             jsr         arr_lookup
+            jsr         spl_fixed
+            pha
+            phx
             lda         #OP_REFV
             jsr         emit_slot
             jsr         lex_next
             jsr         lex_next
             jsr         emit_indices
+            plx
+            stx         ap_fix + 1
+            plx
+            stx         ap_fix
             pha
             lda         #OP_AREF
             ldx         #2
@@ -1165,6 +1228,7 @@ elem_place:
 elem_value:
             ldx         pr_argi
             lda         pr_elem,x
+            and         #$7F
             sta         t4
             lda         pr_nloc
             sec
@@ -1177,7 +1241,17 @@ elem_value:
             ldx         #2
             jsr         emit_op
             pla
-            jmp         emit
+            jsr         emit
+            ldx         pr_argi                             ; (A fixed-length string: one not written yet is "")
+            lda         pr_elem,x
+            bpl         :+
+            lda         pr_fixh,x
+            pha
+            lda         pr_fixl,x
+            plx
+            jmp         emit_fix
+:
+            rts
 
 ; One argument, its parameter's kind's way: a variable alone by reference, an array (a()) or a record by its
 ; variable's, else a copy (its type checked)
@@ -1206,6 +1280,11 @@ arg_one:
             jsr         class_type
             sta         etype
             jsr         arg_type
+            jsr         spl_fixed                           ; (A fixed-length string: its length again, after)
+            sta         ap_fix
+            stx         ap_fix + 1
+            ldx         pr_argi
+            jsr         arg_fix
             lda         #OP_REFV
             jsr         emit_slot
             jmp         lex_next

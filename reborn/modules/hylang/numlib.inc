@@ -204,7 +204,7 @@ n_nomem:
             lda         n_rsa,x
             sta         rsp
             lda         n_cpa,x
-            sta         cap_on
+            jsr         cap_set
             lda         n_cla,x
             sta         cap_len
             lda         n_cha,x

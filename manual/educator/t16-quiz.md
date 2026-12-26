@@ -173,7 +173,7 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.8     0  kernel
-   1  ready   -          0.3     1  forth
+   1  ready   -          0.2     1  forth
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
@@ -205,12 +205,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000051 kernel
-1 01 00 FF 000016 init
-C 08 01 FF 000014 cons
+0 01 00 FF 000052 kernel
+1 01 00 FF 00000E init
+C 08 01 FF 00001C cons
 D 04 01 FF 000002 snd
-E 06 01 FF 00000C kdev
-F 04 01 FF 00006C storage
+E 06 01 FF 00000D kdev
+F 04 01 FF 000069 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -274,8 +274,8 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13312 KB    HYDRA-16
+x     rom    831 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -283,8 +283,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14520 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13308 KB    HYDRA-16
+x     rom    831 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

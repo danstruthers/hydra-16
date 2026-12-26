@@ -3482,9 +3482,21 @@ op_aput:
             MOVW        vsp, vt
             NEXT_N      2
 
-; AREF n: the element's place, a VT_LOC (its array's slot, its index's values from the block's first: 5 bytes each)
+; AREF n: the element's place, a VT_LOC (its array's slot, its first value's index: which of the block's values it is)
 op_aref:
             jsr         arr_index
+            lda         ar_idx                              ; (An array of records: its values an element, times)
+            ldx         ar_idx + 1
+            ldy         ar_esize
+            cpy         #1
+            beq         :+
+            jsr         mul_esize
+:
+            ldy         #3
+            sta         (vt),y
+            iny
+            txa
+            sta         (vt),y
             lda         #VT_LOC
             sta         (vt)
             ldy         #1
@@ -3492,12 +3504,6 @@ op_aref:
             sta         (vt),y
             iny
             lda         ar_slot + 1
-            sta         (vt),y
-            iny
-            lda         ar_off                              ; (Its offset: in values, past the dimensions')
-            sta         (vt),y
-            iny
-            lda         ar_off + 1
             sta         (vt),y
             clc
             lda         vt
@@ -3753,8 +3759,12 @@ ret_frame:
             sta         frp + 1
             rts
 
-; Cursor A at the place (a VT_LOC) at (vu): its variable's array or record, the offset in it.  C = 1 none (the variable
-; holds none now)
+; Cursor A at the place (a VT_LOC) at (vu): the value its index says of its variable's array or record, as they are now (an
+; array made again since, REDIM's, may have another size, or more dimensions before its values).  C = 1 there's none (the
+; variable holds none now, or not so many)
+loc_none:
+            sec
+            rts
 loc_ca:
             ldy         #1
             lda         (vu),y
@@ -3765,7 +3775,7 @@ loc_ca:
             ldy         #3
             lda         (t0),y
             cmp         #NOBANK
-            beq         @none
+            beq         loc_none
             sta         cal
             dey
             lda         (t0),y
@@ -3773,16 +3783,74 @@ loc_ca:
             dey
             lda         (t0),y
             sta         ca
-            ldy         #4
+            jsr         ca_sel
+            ldy         #3                                  ; (t4: where it is in the contents, 5 * its index ...
             lda         (vu),y
+            sta         t4
+            iny
+            lda         (vu),y
+            sta         t4 + 1
             tax
-            dey
-            lda         (vu),y
+            lda         t4
+            asl         t4
+            rol         t4 + 1
+            asl         t4
+            rol         t4 + 1
+            clc
+            adc         t4
+            sta         t4
+            txa
+            adc         t4 + 1
+            sta         t4 + 1
+            lda         (ca)                                ;   past the dimensions: 2 + 4n)
+            asl         a
+            asl         a
+            adc         #2                                  ; (C = 0: 8 dimensions at most)
+            adc         t4
+            sta         t4
+            bcc         :+
+            inc         t4 + 1
+            beq         @past
+:
+            sec                                             ; (The block's size: 5 bytes before its contents)
+            lda         ca
+            sbc         #HDR - 1
+            sta         ca
+            lda         ca + 1
+            sbc         #0
+            cmp         #WIN
+            bcs         :+
+            adc         #WIN_END - WIN                      ; (In the bank before)
+            dec         cal
+:
+            sta         ca + 1
+            jsr         ca_sel
+            jsr         ca_rd
+            sta         t0
+            jsr         ca_rd
+            sta         t0 + 1
+            clc                                             ; (It's in the block?)
+            lda         t4
+            adc         #HDR
+            tax
+            lda         t4 + 1
+            adc         #0
+            bcs         @past
+            cpx         t0
+            sbc         t0 + 1
+            bcs         @past
+            lda         t4                                  ; (There: from the size's end, the header's last 3 bytes on)
+            ldx         t4 + 1
+            adc         #HDR - 3
+            bcc         :+
+            inx
+:
             jsr         ca_plus
             jsr         ca_sel
             clc
             rts
-@none:
+@past:
+            jsr         code_sel
             sec
             rts
 
@@ -3842,7 +3910,8 @@ op_wbk:
 :
             jmp         nx3
 
-; SWAP: the values at the two places on top (VT_REF, VT_LOC) exchanged, the places taken off (records': ST_RSWAP)
+; SWAP: the values at the two places on top (VT_REF, VT_LOC) exchanged, the places taken off (records': ST_RSWAP; fixed-
+; length strings': ST_FSWAP)
 op_swap:
             lda         #2
             jsr         vu_depth
@@ -4246,7 +4315,7 @@ rec_ca:
             jmp         ca_sel
 
 ; FREF k: the record on top (its variable's VT_REF; an element's place, VT_LOC) made its field k's place: VT_LOC (the
-; record's slot, 2 + 5k: past its block's header), or the element's on by 5k
+; record's slot, k: a record's values are its fields'), or the element's on by k
 op_fref:
             ldy         #1
             lda         (ip),y
@@ -4289,28 +4358,21 @@ op_fref:
             lda         #VT_LOC
             sta         (vt)
             lda         ar_k
-            jsr         k5
-            clc
-            adc         #2
-            bcc         :+
-            inx
-:
             ldy         #3
             sta         (vt),y
             iny
-            txa
+            lda         #0
             sta         (vt),y
             jsr         code_sel
             jmp         nx2
 @loc:
-            lda         ar_k                                ; (On by 5k)
-            jsr         k5
+            lda         ar_k                                ; (On by k)
             clc
             ldy         #3
             adc         (vt),y
             sta         (vt),y
             iny
-            txa
+            lda         #0
             adc         (vt),y
             sta         (vt),y
             jsr         code_sel

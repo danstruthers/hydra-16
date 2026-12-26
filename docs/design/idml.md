@@ -389,14 +389,17 @@ These are ANSI's, and there are no others:
 | `dim` | `dim` | 2 | Yes | No | In `quiet`'s colour |
 | `italic` | `i` | 3 | No | No | Underlined; or, where that can't be, in `accent`'s colour |
 | `underline` | `u` | 4 | Yes | No | In `accent`'s colour (a link: in `link`'s) |
-| `blink` | `blink` | 5 | Yes | No | Reversed |
+| `blink` | `blink` | 5 | Yes | In `surf` | Reversed |
 | `reverse` | `rev` | 7 | Yes | Yes | |
 | `hidden` | `hide` | 8 | Yes | No | Spaces: always, see below |
-| `strike` | `s` | 9 | No | No | As `dim` is |
+| `strike` | `s` | 9 | No | In `surf` | As `dim` is |
 
 *Yes* under the serial console is that the Hydra's console keeps it and sends it on; the terminal at the other end has to
 show it.  The Vera X's screen has 16 colours for a character and 16 behind it, and nothing else, so its driver takes bold,
-reverse and the colours and drops the others ([The Vera X's drivers](../04-drivers/video.md)).
+reverse and the colours and drops the others ([The Vera X's drivers](../04-drivers/video.md)).  `surf` has blinking and
+struck-out letters all the same: it draws them in the font, in the 32 characters no Latin text uses (`$80-$9F`), the blinking ones
+blank every other half second.  So they keep their colours, and the page isn't drawn again.  32 different ones fit on the screen
+at once (a struck-out `a` and a blinking `a` are two); the rest of the page after those is as in `textsurf`.
 
 * **Hidden text is written as spaces**, never as SGR 8: some terminals show it, and most copy it.  It's in the document all
   the same, so it's for a riddle's answer and never for a secret.

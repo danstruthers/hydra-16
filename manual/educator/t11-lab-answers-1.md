@@ -133,6 +133,7 @@ Hello, Hydra!
 /> ls /sd/0
 bench/
 games/
+pages/
 sample/
 songs/
 /> 2 3 + .
@@ -250,7 +251,7 @@ with other cards.
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.2     0  kernel
-   1  ready   -          0.3     1  forth
+   1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
   14  idle    -          0.0    14  kdev
@@ -280,7 +281,7 @@ ps
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.8     0  kernel
-   1  ready   -          0.3     1  forth
+   1  ready   -          0.2     1  forth
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
@@ -291,9 +292,9 @@ task  state   parent     cpu group  name
 task  state   parent     cpu group  name
    0  ready   -          3.4     0  kernel
    1  ready   -          0.3     1  forth
-  12  event   -          0.3    12  cons
+  12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          1.0    15  storage
 ```
 
@@ -528,6 +529,7 @@ tour
 In /sd/0 there are:
 bench/
 games/
+pages/
 sample/
 songs/
 ```
@@ -607,8 +609,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13312 KB    HYDRA-16
+x     rom    831 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

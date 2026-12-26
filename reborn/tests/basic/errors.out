@@ -76,6 +76,12 @@ subscript out of range
 line 110: type mismatch
 line 80: subscript out of range
  5 
+line 90: type mismatch
+line 90: type mismatch
+line 90: type mismatch
+line 90: type mismatch
+line 90: subscript out of range
+line 90: no such field
 stopped
 Break in line 20
 on

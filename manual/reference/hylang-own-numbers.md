@@ -905,6 +905,7 @@ buffers, streams and errors. Within a kind:
 | Strings | Character by character, by character code: capitals come before small letters |
 | Atoms, symbols | By name |
 | Lists | Item by item. A list that is the start of another comes first |
+| Functions, hashes | By their text, as `repr` gives it, however long |
 
 This is the order `sort`, `min` and `max` use.
 

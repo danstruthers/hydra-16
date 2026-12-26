@@ -21,4 +21,8 @@ ls -l /ram
 !wait 40
 !quiet
 !png grid-flag
+!raw Ăg/sd/0/pages/gallery\ră
+!wait 60
+!quiet
+!png grid-gallery
 !raw Ăqă

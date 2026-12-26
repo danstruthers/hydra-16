@@ -16,6 +16,8 @@ reborn/bin/hydra-16.html binary
 reborn/romfs/** -text
 # The SD card's files (reborn/sdcard): bytes too, as the card has them
 reborn/sdcard/** -text
+# The IDML tour and its gallery (reborn/sdk/idml): on the card too, byte for byte
+reborn/sdk/idml/** -text
 # The assembly SDK (reborn/sdk/asm): CR LF on every checkout, as on Windows, where reborn/bin's images are made.  The
 # ROM disk copies its sources into /lib/as byte for byte, so a checkout with LF line ends (Linux's) made other images
 reborn/sdk/asm/** text eol=crlf

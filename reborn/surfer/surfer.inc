@@ -79,6 +79,9 @@ title:      .res        128
 ch_n:       .res        1                                   ;   what's chosen, by its number (0: nothing)
 fresh:      .res        1                                   ;   1: something's changed since it was laid out; 2: it's not been
                                                             ;   laid out, or its rows are others
+.if DRAWN
+owed:       .res        1                                   ;   <> 0: keys have been done since it was drawn that may show
+.endif
 changed:    .res        1                                   ;   <> 0: (a script's) to be shown
 nolooks:    .res        1                                   ; <> 0: a page's looks aren't used
 keep:       .res        1                                   ;   (looks: the page's things keep their records)
@@ -3226,65 +3229,9 @@ style:
             jsr         colour
             ADD         'm'
             rts
-; The attributes a terminal hasn't got: something in their place (IDML's specification, part 5).  The serial port's console
-; has bold, dim, underline, blink and reverse; the Vera X's screen bold and reverse, and a colour of another's place if the
-; text has none of its own
-instead:
-            lda         at
-            and         #AT_STRIKE
-            beq         :+
-            lda         #AT_DIM
-            tsb         at
-:
-            lda         at
-            and         #AT_ITALIC
-            beq         :+
-            lda         #AT_UNDER
-            tsb         at
-:
-            lda         vera
-            beq         @rts
-            lda         at
-            and         #AT_BLINK
-            beq         :+
-            lda         #AT_REV
-            tsb         at
-:
-            lda         ink + 1                             ; (Its own colour?  The name ink's, or none)
-            beq         @drop
-            bpl         :+
-            lda         IDML_LOOKS
-            sta         $00
-            MOVR        p, ink
-            ldy         #3
-@ink:
-            lda         (p),y
-            cmp         s_ink - 1,y
-            bne         @drop
-            dey
-            bne         @ink
-            lda         (p)
-            cmp         #3
-            bne         @drop
-:
-            lda         at
-            and         #AT_UNDER
-            beq         :+
-            lda         #11                                 ; (accent)
-            bra         @set
-:
-            lda         at
-            and         #AT_DIM
-            beq         @drop
-            lda         #8                                  ; (quiet)
-@set:
-            sta         ink
-            stz         ink + 1
-@drop:
-            lda         #AT_UNDER | AT_DIM | AT_BLINK
-            trb         at
-@rts:
-            rts
+.if !DRAWN
+.include "instead.inc"                                      ; (surf's is in its second bank: vera.inc)
+.endif
 ; The colour .A/.X, as the text's (.Y 0) or its paper
 colour:
             sty         t1
@@ -3324,6 +3271,10 @@ colour:
 
 ; Everything as it should be
 draw:
+            stz         heard
+.if DRAWN
+            stz         owed
+.endif
             jsr         @it
 .if DRAWN
             inc         ov_look
@@ -3623,15 +3574,21 @@ page_line:
             lda         at_hidden
             beq         :+
             lda         #' '
-            bra         :++
+            bra         @put
 :
             lda         key_c
 .if DRAWN
             ldx         at_edge
             beq         :+
             jsr         edge_char
-.endif
+            bra         @put
 :
+            ldx         at_own
+            beq         @put
+            jsr         glyph
+            bcs         @styled                             ; (No room for it: another style)
+.endif
+@put:
             jsr         lput_latin
             inc         n
             bra         @char
@@ -3922,7 +3879,12 @@ by_keys:
             pla
             bcs         @key
             lsr
-            bcs         @key
+            bcc         :+
+            lda         heard                               ; (What it said shows, or may: else there may be more)
+            ora         fresh
+            bne         @key
+            jmp         @wait
+:
             lda         noted                               ; (One that came since: there would be nothing to end the wait)
             bne         @key
 .if DRAWN
@@ -3933,12 +3895,22 @@ by_keys:
             jmp         @wait
 :
 .endif
+.if DRAWN
+            jsr         blink_wait
+.else
             lda         #$FF
             tax
             jsr         code_wait
+.endif
             bcs         @note
             bra         @wait
 @have:
+.if DRAWN
+            inc         owed                                ; (A draw; those that change nothing take it back)
+            bne         :+
+            dec         owed
+:
+.endif
             jsr         on_key
             lda         noted
             bne         @key
@@ -3948,10 +3920,17 @@ by_keys:
             cmp         #CR
             beq         @key
             jsr         key_now
-            bcc         * + 5
-            jmp         @key
+            bcs         :+
             cmp         #0
             bne         @have
+:
+.if DRAWN
+            lda         owed                                ; (Nothing's changed: the mouse's button let go, a turn of its
+            ora         heard                               ;   wheel at the page's end)
+            ora         fresh
+            bne         * + 5
+            jmp         @wait
+.endif
             jmp         @key
 @note:
             cmp         #E_INTR
@@ -4789,6 +4768,9 @@ ch_was:     .res        2
 cbuf2:      .res        256
 key_c:      .res        1
 at_hidden:  .res        1
+.if DRAWN
+at_own:     .res        1                                   ; AT_BLINK and AT_STRIKE, those that letters of the font's own have
+.endif
 
 .data
 s_temp:     .byte       "/ram/", SURF_NAME, "."

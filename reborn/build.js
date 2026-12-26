@@ -973,7 +973,7 @@ function build(opt = {}) {
     say('ROM disk: ' + disk.files.length + ' files, ' + bytes + ' bytes; its volume uses ' + used + ' of ' + disk.blocks + ' blocks (paged ROM banks ' +
       first + '-' + (first + disk.blocks / 32 - 1) + ', in socket order); every file read back as its source');
   }
-  say('SD card: ' + card.files.length + ' files, ' + card.bytes + ' bytes (the samples, the songs, the benchmarks): bin/sdcard.img, ' + card.size / 1048576 + ' MB');
+  say('SD card: ' + card.files.length + ' files, ' + card.bytes + ' bytes (the samples, the songs, the pages, the benchmarks): bin/sdcard.img, ' + card.size / 1048576 + ' MB');
   say('Paged ROM: ' + romSaid(rom));
   return { modules, tests, progs, programs, samples, games, manifest, report };
 }

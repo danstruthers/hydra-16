@@ -32,8 +32,8 @@ has no storage.
 ```
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    831 KB      7 KB        ROM
+0     sdhc   16380 KB    13580 KB    HYDRA-16
+x     rom    831 KB      5 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -72,8 +72,8 @@ songs/
 
 HydraOS's own card (`reborn/bin/sdcard.img`) has the SDK's samples (`/sd/0/sample`, the C ones in `/sd/0/sample/c`, the
 assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among them
-the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers) and the
-games, programs that aren't the system's (`/sd/0/games`: with them `hmchar`, a HarnMaster character made, in C,
+the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers), the IDML
+tour (`/sd/0/pages`) and the games, programs that aren't the system's (`/sd/0/games`: with them `hmchar`, a HarnMaster character made, in C,
 HyForth and hylang, its files in `/sd/0/games/lib`).
 
 ---
@@ -93,7 +93,7 @@ HyForth and hylang, its files in `/sd/0/games/lib`).
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14792 KB of 16380 KB
+free 13580 KB of 16380 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM

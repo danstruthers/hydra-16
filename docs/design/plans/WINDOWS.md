@@ -556,6 +556,7 @@ October 2026, on `reborn-text-windows` (reborn's `docs/status.md`, "The text win
 * **A click focuses**: a button pressed over a window that isn't focused shows it with the keys: its tile, a popup, or the window under a popup.  Borders between tiles are no window's.
 * **Programs that ask get the reports**: `?1000` (`?1002`, `?1003` taken as it) turns them on, `?1006` makes them SGR's; the report goes into the window's raw reader's keys at its own cell (the chrome and the tile taken off), as the VT's answers do.
 * **The wheel** over the focused window, if it doesn't ask for the mouse, scrolls its scrollback's view (up opens it), as tmux's does.
+* **A report is no key** (December 2026): its bytes went into the focused window's queue of keys too, to be dropped when they were decoded; but a queue of 64 bytes that was full (seven turns of the wheel while a program was busy) lost some of them, and what was left of a report was typed: `Number: 64;10;55M` in `surf`, or a command nobody gave in `rc`.  Now the queue takes a sequence whole or not at all (`key_put`), a mouse's report is taken out of it again at its `<`, and the decoder starts afresh at an `ESC` inside a sequence.
 
 ### **Decisions**
 

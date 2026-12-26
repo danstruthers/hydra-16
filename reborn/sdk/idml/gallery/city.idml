@@ -1,0 +1,28 @@
+~idml{
+  ~metadata{
+    ~title{A city at night}
+    ~looks(surf: gallery.idml)
+  }
+  ~document{
+    ~h1{A city at night}
+    ~beside{
+      ~part{
+        ~four{~img(surf: city-4.bmx){[towers with lit windows under a crescent moon, and their lights in a river]}}
+        ~many{~img(surf: city.bmx){[towers with lit windows under a crescent moon, and their lights in a river]}}
+      }
+      ~part{
+        Three rows of towers, their widths, heights and windows left to chance: the same chance each time. The river has them all again, and the bridge's lamps.
+
+        ~four{Here it has four colours. Press ~only{m} for 40 columns, and 240 colours.}
+        ~many{Press ~only{m} for 80 columns, and four colours.}
+
+        ~list{
+          ~item{~link(surf: city.bmx){Alone on the screen}, in 240 colours}
+          ~item{~link(surf: big-city.bmx){As big as the screen}, in two}
+        }
+        Any key brings the page back.
+      }
+    }
+    ~nav{~link(surf: sunset.idml){Back} - ~link(surf: index.idml){The gallery} - ~link(surf: balls.idml){Next}}
+  }
+}

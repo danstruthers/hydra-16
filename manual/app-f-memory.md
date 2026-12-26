@@ -172,4 +172,4 @@ holds its own number, which the power-on test reads to check the W lines.
 
 In the paged ROM, the header of a module or a library is its first 48 bytes. It's at $A000 in the module's first
 bank. A small module that shares a bank has its header at $A000 plus 256 times its **page**. For example, `mods`
-shows bank 4, page $0E, as `4+0E`, and that module's header is at $AE00.
+shows bank 4, page $0F, as `4+0F`, and that module's header is at $AF00.
