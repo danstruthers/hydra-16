@@ -837,6 +837,7 @@ void __fastcall__ s_den_enter (const struct msg* m)
     bd.x = I_ENTER_X (*m);
     bd.y = I_ENTER_Y (*m);
     bd.ready = I_ENTER_READY (*m);
+    den_came ();
     bd.step = I_ENTER_STEP (*m);
     bd.pos = bd.doing == DO_DOWN ? POS_PRONE : POS_STANDING;   /* (Senseless still, as it was left: lying there) */
     bd.gait = GA_WALK;
