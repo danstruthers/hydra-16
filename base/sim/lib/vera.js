@@ -41,7 +41,7 @@
 // palette's colours), so a test that doesn't look costs nothing; with live set, each line is drawn as its time
 // comes (raster effects shown), and lastFrame is the last whole frame.  text() reads the text layer's characters.
 // Interface: read(reg, t) (-1: no answer), write(reg, v, t), tick(t), irqActive(), nextEvent(devCyc), reset(t);
-// sound(fn), soundTo(t); load(state), the chip as another emulator left it (the danlang one's: sim/dl/bridge.js).
+// scale(): the screen's, across and down (128: a dot a dot), and its left and top edges; sound(fn), soundTo(t); load(state), the chip as another emulator left it (the danlang one's: sim/dl/bridge.js).
 'use strict';
 const { createCard } = require('./sd.js');
 
@@ -791,7 +791,8 @@ function createVera(env) {
   }
   // The sound on: each sample given to fn(left, right) (16 bits each), from cycle 0
   function sound(fn) { sink = fn; made = 0; }
-  Object.assign(v, { read, write, tick, idleTo, irqActive, nextEvent,reset: t => reconfigure(t), frame, cells, text, peek, rgbPalette, sound, soundTo, load });
+  Object.assign(v, { read, write, tick, idleTo, irqActive, nextEvent,reset: t => reconfigure(t), frame, cells, text, peek, rgbPalette, sound, soundTo, load,
+    scale: () => [dc[1], dc[2], dc[4] << 2, dc[6] << 1] });
   return v;
 }
 

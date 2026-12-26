@@ -16,7 +16,9 @@
 //     keyboard ($ED W: its LEDs, W's bit 0 Scroll Lock, 1 Num Lock, 2 Caps Lock); $05 V its activity light (the
 //     LED on its ACT_LED pin: on if V's bit 7 is set, as the firmware takes it), act, each write in acts ([the cycle,
 //     act]: env.now's); the rest ($01, $02, $03: power, reset, NMI) logged.
-// The keyboard's buffer holds KBD_SIZE - 1 codes, the mouse's MSE_SIZE - 1 bytes; more are lost (counted).
+// The keyboard's buffer holds KBD_SIZE - 1 codes, the mouse's MSE_SIZE - 1 bytes; more are lost (counted).  feed(quiet),
+// if set (pointer.js), is asked for a move as a packet's wanted and there's none (quiet: the last read had nothing
+// either); fresh() is told that the mouse's mode has been asked for: the host has just started.
 // The host's side: key(n, down), type(ch) (a character as the keys a US keyboard types it with; \u0200 + n key n
 // pressed and let go, \u0300 + n pressed, \u0380 + n let go; \u0400 the next of env.moves, a move's arguments),
 // move(dx, dy, buttons, wheel) (the screen's way: y down; the wheel's down positive), and env.log(text) for the
@@ -45,6 +47,7 @@ function createSmc(env = {}) {
     mouseId: env.mouse === false ? -1 : 0, leds: 0, lost: 0, mouseLost: 0, reads: 0, nacks: 0,
     commands: [],                                             // (The keyboard's: [V, W] each, as $1A took them)
     act: 0, acts: [],                                         // (The activity light, and each $05: [cycle, act])
+    feed: null, fresh: null, quiet: false,
     moves: (env.moves || []).slice(),                         // (type's \u0400: the next, move's arguments)
   };
   const msize = () => (s.mouseId === 3 || s.mouseId === 4 ? 4 : 3);
@@ -56,6 +59,7 @@ function createSmc(env = {}) {
     s.at = 0;
     s.reg = s.dflt;
     s.reads++;
+    s.quiet = !s.buf.length;
     if (!s.buf.length) { s.nacks++; return false; }
     return true;
   };
@@ -70,7 +74,7 @@ function createSmc(env = {}) {
     if (d.length < 2) return;                                 // (A register alone: the next read's)
     switch (d[0]) {
       case 0x40: s.dflt = d[1]; break;
-      case 0x20: s.mouseId = s.mouseId < 0 ? -1 : (d[1] === 3 || d[1] === 4 ? d[1] : 0); s.mouse = []; break;
+      case 0x20: s.mouseId = s.mouseId < 0 ? -1 : (d[1] === 3 || d[1] === 4 ? d[1] : 0); s.mouse = []; if (s.fresh) s.fresh(); break;
       case 0x1A: if (d.length >= 3) { s.commands.push([d[1], d[2]]); if (d[1] === 0xED) s.leds = d[2] & 7; } break;
       case 0x19: s.commands.push([d[1]]); break;             // (A one-byte command to the keyboard)
       case 0x05: s.act = d[1] & 0x80 ? 1 : 0; s.acts.push([env.now ? env.now() : 0, s.act]); break;
@@ -85,6 +89,7 @@ function createSmc(env = {}) {
   }
   function packet(out) {
     const n = msize();
+    if (s.feed && s.mouseId >= 0 && s.mouse.length < n) s.feed(s.quiet);
     if (s.mouseId >= 0 && s.mouse.length >= n) { for (let i = 0; i < n; i++) out.push(s.mouse.shift()); return true; }
     out.push(0);
     return false;

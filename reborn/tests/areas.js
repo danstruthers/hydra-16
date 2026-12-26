@@ -85,6 +85,7 @@ const rules = [
   // The emulator and its tools: the dq0 tests' watchers, the PC tool's, the danlang emulator (--dl's)
   ['reborn/sim/lib/dq0meaning.js', ['dq0']],
   ['reborn/sim/lib/hubown.js', ['dq0']],
+  ['base/sim/lib/pointer.js', ['word:createPointer']],
   ['reborn/sim/lib/pchost.js', ['pc', 'word:pcHost']],
   ['reborn/tests/gridhost.js', ['word:gridOf']],
   ['reborn/sim/lib/gridfs.js', ['word:gridOf']],
