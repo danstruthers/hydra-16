@@ -689,7 +689,7 @@ IDML_SAVE       = $A048       ; .A = an fd open for writing; .X = SV_CONTENT, SV
 
 ; ---- layout: IDML: a document laid out in rows, and what's in them
 LAYOUT_NEW      = $A030       ; -
-LAYOUT_DO       = $A033       ; IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED
+LAYOUT_DO       = $A033       ; IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED, IDML_ROOM
                               ; -> C = 0: IDML_ROWS, IDML_SHORT, IDML_SEEN; or C = 1, .A = E_NOMEM
 LAYOUT_ROW      = $A036       ; .A/.X = a row, from 0
                               ; -> C = 0: its first run: IDML_X, IDML_LEN, IDML_STYLE, IDML_ACT, IDML_ID, its text at r0 in the RAM bank .A; C = 1: it has none
@@ -739,6 +739,7 @@ IDML_BANKS      = $6E1C       ; The RAM banks the document has ...
 IDML_TEXTS      = $6E1D       ;   and its rows' text
 IDML_VALUES     = $6E1E       ; A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)
 IDML_PICTURES   = $6E21       ; A routine's address, or 0, and (+ 2) its paged ROM bank: is an ~img a picture? (DO's doc)
+IDML_ROOM       = $6E24       ; DO's: <> 0: the room in a block that can be acted on, its edge and its paper, act too (DO's doc)
 IR_KIND         = 2           ; A record's: what it is (IK_), in the last layout
 IR_NUMBER       = 3           ;   its number among what can be acted on, from 1 (two bytes), or 0
 IR_ROW          = 5           ;   its first row, $FFFF: it has none
@@ -762,7 +763,7 @@ SV_FORM         = 2           ;   a ~form
 LC_NONE         = 0           ; COLOUR's kinds: the terminal's own (or it's no colour) ...
 LC_NUMBER       = 1           ;   the terminal's number IDML_RGB ...
 LC_RGB          = 2           ;   or red, green and blue
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          stop, 0, banks
+                                                                                                                                                                                                                                                                                                                                                             stop, 0, banks
 .endmacro
 
 ; A library module's header: its code and read-only data in the memory area mem (its last bank's, at $A000), linked
@@ -6485,14 +6486,13 @@ create spi-buf 32 allot   variable spi-n          \ A name or a line being made
   {(and (not (elem? code {:time :nomem})) (events.asked? {:page} :error))
     (signal {:page} :error (list message code) (fn {s d} {p.fault message code}))}
   {T (p.fault message code)}})
-(fun {p.fault message code} {do
-  (p.alert message)
-  (if (and (elem? code {:time :nomem}) (not p.stopped)) (do
+; (One that stops it is said once, with that it has: each thing said takes the last one's place)
+(fun {p.fault message code} {if (and (elem? code {:time :nomem}) (not p.stopped))
+  (do
+    (signal :surfer :alert message (fn {s d} {NIL}))
     (set! {p.stopped} T)
     (p.clear)
-    (signal :surfer :stopped (list (p.facts) code) (fn {s d} {p.tell "A" "The page's code has been stopped"}))))
-  NIL})
-(fun {p.alert text} {do (signal :surfer :alert text (fn {s d} {surfer-say (+ "The; login.hl - what hylang -l (a login shell: init's or wstart's, as /lib/shell names it) runs before its first prompt,
+    (signal :surfer :stopped (list (p.facts) code) (fn {s d} {surfer-say (+ ; login.hl - what hylang -l (a login shell: init's or wstart's, as /lib/shell names it) runs before its first prompt,
 ; read from the ROM disk by its device's name (#fx), as a window's shell starts in an empty namespace: the namespace
 ; made (newns's), then /lib/hylang/profile.hl, through the /lib union (a card's or the RAM disk's in the ROM's place).
 
@@ -6593,7 +6593,11 @@ create spi-buf 32 allot   variable spi-n          \ A name or a line being made
   (fun {page.got r} {if (eq (fst r) :bad) (error (snd r) (thd r)) (snd r)})
   (fun {grid verb surf} {do =(x (if &_ (fst &_) "")) (page.got (pause (fn {k} {page.grid verb surf x k})))})
   (fun {alert x} {page.alert (if (string? x) x (repr x))})
-  (fun {await-any wanted} {do =(secs (if &_ (fst &_) NIL)) (pause (fn {k} {page. (if a (snd a) NIL)})
+  (fun {await-any wanted} {do =(secs (if &_ (fst &_) NIL)) (pause (fn {k} {page.e x) " ") "]"))}
+  {T (repr x)}})
+
+; ---- IDML in lists, as danlang's idml-read has it
+(fun {idml-attr x name} {do =(a (find (fn {a} {eq (fst a) name}) (snd x))) (if a (snd a) NIL)})
 (fun {idml-text x} {if (string? x) x (str-join (map idml-text (drop 2 x)))})
 (fun {idml-find items name} {
   foldl join NIL (map (fn {x} {
@@ -6636,7 +6640,7 @@ create spi-buf 32 allot   variable spi-n          \ A name or a line being made
 (if (tail (tail args)) (try (load "/sram/grid/surfer.hl") (p.tell "A" (+ "surfer.hl: " &err))))
 (p.next)
 (while 1 (try (run-events) (p.tell "A" &err)))
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ; pc.hl - /pc, a folder on the PC, through the serial port (#P: the PC tool, sim/tools/hydrapc.js): (use "pc").
+                                                                                                                                                                                                                                                                                                                ; pc.hl - /pc, a folder on the PC, through the serial port (#P: the PC tool, sim/tools/hydrapc.js): (use "pc").
 ; /pc's files are files, for everything else (read-file, ls, open ...).
 
 ; Whether the PC tool answers (none: a second, then NIL)
@@ -6700,7 +6704,10 @@ create spi-buf 32 allot   variable spi-n          \ A name or a line being made
       (do (unmount "/dev" "#c") (bind (+ "#c" w) "/dev" :after))
       NIL)))
 (dev.write "/dev/consctl" "group")
-                                                                                                                                                                                                         page says: " text)})) NIL})
+                                                                                                                                                                                                        message ". The page's code has been stopped")}))
+    NIL)
+  (p.alert message)})
+(fun {p.alert text} {do (signal :surfer :alert text (fn {s d} {surfer-say (+ "The page says: " text)})) NIL})
 ; ... and its reader's own code's: something said, and a page gone to
 (fun {surfer-say text} {p.tell "A" (if (> (len text) 250) (substring text 0 250) text)})
 (fun {surfer-go surf} {p.tell "G" surf})
@@ -6856,11 +6863,7 @@ create spi-buf 32 allot   variable spi-n          \ A name or a line being made
 (fun {p.freeze x} {cond
   {(eq (type-of x) :hash) (str-join (list "(hash" (str-join (map (fn {k} {str-join (list " {" (repr k) " " (p.freeze (hash-get x k)) "}")}) (hash-keys x))) ")"))}
   {(nil? x) "NIL"}
-  {(qexpr? x) (str-join (list "[" (str-join (map p.freeze x) " ") "]"))}
-  {T (repr x)}})
-
-; ---- IDML in lists, as danlang's idml-read has it
-(fun {idml-attr x name} {do =(a (find (fn {a} {eq (fst a) name}) (snd x))); snd.hl - the YM2151, and the Vera X's PSG, through the sound driver's files (#a, /dev): (use "snd").  /dev/snd takes
+  {(qexpr? x) (str-join (list "[" (str-join (map p.freez; snd.hl - the YM2151, and the Vera X's PSG, through the sound driver's files (#a, /dev): (use "snd").  /dev/snd takes
 ; register/value pairs (the registers the chip doesn't have, below $20, are the driver's commands for a channel:
 ; SND_R_CH, then a patch, a note, key off, volume, speakers, bend, a drum, a frequency, a glide, a waveform);
 ; /dev/sndctl takes claim N P and release N P (masks of channels: the YM2151's, the PSG's), volume N (the master,

@@ -1,0 +1,8 @@
+This page has a mistake, so you see it as it was written.
+
+~h1{This heading has no end.
+
+~link(surf: ../faults.idml){A link, which can't be followed now: press b}
+
+The line that's said is where the element starts. If all this were in an ~idml{...}, that's the one that would
+have no end, and it would say line 1.

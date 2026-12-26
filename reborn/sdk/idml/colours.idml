@@ -1,0 +1,84 @@
+~idml{
+  ~metadata{
+    ~title{Colours}
+    ~looks(surf: tour.idml)
+    ~look(name: chart, kind: block, space: 1, flow: table, gap: 1)
+    ~look(name: r, kind: block)
+    ~look(name: i-black, ink: black, paper: white)~look(name: ib-black, ink: bright-black)
+    ~look(name: p-black, ink: white, paper: black)~look(name: pb-black, ink: black, paper: bright-black)
+    ~look(name: i-red, ink: red)~look(name: ib-red, ink: bright-red)
+    ~look(name: p-red, ink: black, paper: red)~look(name: pb-red, ink: black, paper: bright-red)
+    ~look(name: i-green, ink: green)~look(name: ib-green, ink: bright-green)
+    ~look(name: p-green, ink: black, paper: green)~look(name: pb-green, ink: black, paper: bright-green)
+    ~look(name: i-yellow, ink: yellow)~look(name: ib-yellow, ink: bright-yellow)
+    ~look(name: p-yellow, ink: black, paper: yellow)~look(name: pb-yellow, ink: black, paper: bright-yellow)
+    ~look(name: i-blue, ink: blue)~look(name: ib-blue, ink: bright-blue)
+    ~look(name: p-blue, ink: white, paper: blue)~look(name: pb-blue, ink: black, paper: bright-blue)
+    ~look(name: i-magenta, ink: magenta)~look(name: ib-magenta, ink: bright-magenta)
+    ~look(name: p-magenta, ink: black, paper: magenta)~look(name: pb-magenta, ink: black, paper: bright-magenta)
+    ~look(name: i-cyan, ink: cyan)~look(name: ib-cyan, ink: bright-cyan)
+    ~look(name: p-cyan, ink: black, paper: cyan)~look(name: pb-cyan, ink: black, paper: bright-cyan)
+    ~look(name: i-white, ink: white)~look(name: ib-white, ink: bright-white)
+    ~look(name: p-white, ink: black, paper: white)~look(name: pb-white, ink: black, paper: bright-white)
+
+    ~look(name: n, kind: block, space: 1)
+    ~look(name: n-16, ink: bright-white, paper: 16)
+    ~look(name: n-21, ink: bright-white, paper: 21)
+    ~look(name: n-46, ink: black, paper: 46)
+    ~look(name: n-51, ink: black, paper: 51)
+    ~look(name: n-88, ink: bright-white, paper: 88)
+    ~look(name: n-129, ink: black, paper: 129)
+    ~look(name: n-196, ink: black, paper: 196)
+    ~look(name: n-208, ink: black, paper: 208)
+    ~look(name: n-226, ink: black, paper: 226)
+    ~look(name: n-240, ink: bright-white, paper: 240)
+    ~look(name: n-255, ink: black, paper: 255)
+    ~look(name: x-102030, ink: bright-white, paper: "#102030")
+    ~look(name: x-2e8b57, ink: black, paper: "#2e8b57")
+    ~look(name: x-8b4513, ink: bright-white, paper: "#8b4513")
+    ~look(name: x-ff69b4, ink: black, paper: "#ff69b4")
+    ~look(name: x-87ceeb, ink: black, paper: "#87ceeb")
+    ~look(name: x-fffff0, ink: black, paper: "#fffff0")
+
+    ~palette(leaf: "#2e8b57", mood: leaf)
+    ~look(name: s-ink, ink: ink)~look(name: s-link, ink: link)~look(name: s-accent, ink: accent)
+    ~look(name: s-quiet, ink: quiet)~look(name: s-alarm, ink: alarm)~look(name: s-leaf, ink: leaf)~look(name: s-mood, ink: mood)
+    ~look(name: s-none, ink: nosuch)
+    ~look(name: outer, kind: block, space: 1, pad: 1 2, ink: bright-white, paper: blue)
+    ~look(name: inner, paper: red)
+    ~look(name: hot, ink: bright-yellow)
+  }
+  ~document{
+    ~h1{Colours}
+
+    ~h2{The sixteen}
+    ~chart{
+      ~r{~cell{~i-black{black}}~cell{~ib-black{bright-black}}~cell{~p-black{ black }}~cell{~pb-black{ bright-black }}}
+      ~r{~cell{~i-red{red}}~cell{~ib-red{bright-red}}~cell{~p-red{ red }}~cell{~pb-red{ bright-red }}}
+      ~r{~cell{~i-green{green}}~cell{~ib-green{bright-green}}~cell{~p-green{ green }}~cell{~pb-green{ bright-green }}}
+      ~r{~cell{~i-yellow{yellow}}~cell{~ib-yellow{bright-yellow}}~cell{~p-yellow{ yellow }}~cell{~pb-yellow{ bright-yellow }}}
+      ~r{~cell{~i-blue{blue}}~cell{~ib-blue{bright-blue}}~cell{~p-blue{ blue }}~cell{~pb-blue{ bright-blue }}}
+      ~r{~cell{~i-magenta{magenta}}~cell{~ib-magenta{bright-magenta}}~cell{~p-magenta{ magenta }}~cell{~pb-magenta{ bright-magenta }}}
+      ~r{~cell{~i-cyan{cyan}}~cell{~ib-cyan{bright-cyan}}~cell{~p-cyan{ cyan }}~cell{~pb-cyan{ bright-cyan }}}
+      ~r{~cell{~i-white{white}}~cell{~ib-white{bright-white}}~cell{~p-white{ white }}~cell{~pb-white{ bright-white }}}
+    }
+    ~see{Each as an ink, and then as a paper, which should be the same colour. What your terminal shows for each is up to the terminal.}
+
+    ~h2{The names for a purpose}
+    ~s-ink{ink} ~s-link{link} ~s-accent{accent} ~s-quiet{quiet} ~s-alarm{alarm}, and two of this page's own: ~s-leaf{leaf}, ~s-mood{mood}.
+    ~see{~i{Mood} is said to be ~i{leaf}, so the two are the same.}
+
+    ~h2{Any of 256, and any at all}
+    ~n{~n-16{ 16 } ~n-21{ 21 } ~n-46{ 46 } ~n-51{ 51 } ~n-88{ 88 } ~n-129{ 129 } ~n-196{ 196 } ~n-208{ 208 } ~n-226{ 226 } ~n-240{ 240 } ~n-255{ 255 }}
+    ~n{~x-102030{ #102030 } ~x-2e8b57{ #2e8b57 } ~x-8b4513{ #8b4513 } ~x-ff69b4{ #ff69b4 } ~x-87ceeb{ #87ceeb } ~x-fffff0{ #fffff0 }}
+    ~see{The Hydra shows the nearest of its sixteen for each, so ~i{208}, an orange, is another's colour here.}
+
+    ~h2{What's passed inwards}
+    ~outer{White on blue, ~inner{on red}, ~hot{yellow}, ~inner{red with ~hot{yellow} in it}, and ~s-none{a colour that isn't one}.}
+    ~see{Ink goes inwards until something else is said. A paper is seen behind whatever has none of its own.}
+
+    ~list{~item{~link(surf: night.idml){A page in colours of its own}}}
+
+    ~nav{~link(surf: layout.idml){Back: layout} - ~link(surf: index.idml){Contents} - ~link(surf: yours.idml){Next: your own}}
+  }
+}

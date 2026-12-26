@@ -136,7 +136,7 @@ with all that hylang has.  Its events' source is `:surfer`:
 | `:closed` | It has been left | The page | |
 | `:ask` | A page's code uses `grid` | `{verb surf}` | It's asked |
 | `:alert` | A page says something to its reader | The text | It's shown in the bottom row |
-| `:stopped` | A page's code was stopped, for its time or its memory | `{page code}` | It's said to the reader |
+| `:stopped` | A page's code was stopped, for its time or its memory | `{page code}` | It's said to the reader, in one line with why |
 | `:looks` | The looks are about to be worked out | The page | The reader's own are laid on last |
 | `:key` | A key, before the program or the page has it | The key | The program does what it's for, or gives it to the page |
 | `:mouse` | In `surf`: the mouse moved, or a button did | `{x y buttons}` | The program does what it's for |

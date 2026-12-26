@@ -296,6 +296,8 @@ characters, for a program to draw.  `textsurf` and `surf` are their users.  `idm
   ...), its number, its first row, and whether it's pressed.
 * **Three routines of the program's**, if it gives them, are asked as `DO` runs: `IDML_VISITED` (has this link been followed?),
   `IDML_VALUES` (what's in this input now?) and `IDML_PICTURES` (how much room has this picture?).
+* **For a mouse**, set `IDML_ROOM`: a block with an edge or a paper that can be acted on is then that all over, its gaps and its
+  edge too, and not in its words alone.  `surf` does; `textsurf`, which has no mouse, doesn't.
 * A program's **note handler** can't count on its own zero page from `$22` while a call runs.
 
 ```

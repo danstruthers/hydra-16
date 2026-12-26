@@ -1,0 +1,220 @@
+~idml{
+  ~metadata{
+    ~title{A long page}
+    ~looks(surf: tour.idml)
+  }
+  ~document{
+    ~h1(id: top){A long page}
+    Two hundred paragraphs, to move through and to look for things in.
+
+    ~list{
+      ~item{~only{Down}, ~only{Up}, ~only{Page Down}, ~only{Page Up}, ~only{Home}, ~only{End} and the space bar move through it. So does the mouse's wheel, in surf.}
+      ~item{~only{/} ~u{needle} ~only{RETURN} finds the first needle; then ~only{/} and ~only{RETURN} alone the next. There are four.}
+      ~item{The top row says how far down you are.}
+      ~item{Choose a link at the end, and come back with ~only{b}: you should be where you were.}
+    }
+    ~p{Go to ~link(surf: #p50){50}, ~link(surf: #p100){100}, ~link(surf: #p150){150} or ~link(surf: #end){the end}.}
+    ~p{1. More hay.}
+    ~p{2. Hay again.}
+    ~p{3. Nothing but hay.}
+    ~p{4. Hay, and hay.}
+    ~p{5. Hay.}
+    ~p{6. More hay.}
+    ~p{7. Hay again.}
+    ~p{8. Nothing but hay.}
+    ~p{9. Hay, and hay.}
+    ~p(id: p10){10. Hay.}
+    ~p{11. More hay.}
+    ~p{12. Hay again.}
+    ~p{13. Nothing but hay.}
+    ~p{14. Hay, and hay.}
+    ~p{15. Hay.}
+    ~p{16. More hay.}
+    ~p{17. Hay again.}
+    ~p{18. Nothing but hay.}
+    ~p{19. Hay, and hay.}
+    ~p(id: p20){20. Hay.}
+    ~p{21. More hay.}
+    ~p{22. Hay again.}
+    ~p{23. Here is a needle.}
+    ~p{24. Hay, and hay.}
+    ~p{25. Hay.}
+    ~p{26. More hay.}
+    ~p{27. Hay again.}
+    ~p{28. Nothing but hay.}
+    ~p{29. Hay, and hay.}
+    ~p(id: p30){30. Hay.}
+    ~p{31. More hay.}
+    ~p{32. Hay again.}
+    ~p{33. Nothing but hay.}
+    ~p{34. Hay, and hay.}
+    ~p{35. Hay.}
+    ~p{36. More hay.}
+    ~p{37. Hay again.}
+    ~p{38. Nothing but hay.}
+    ~p{39. Hay, and hay.}
+    ~p(id: p40){40. Hay.}
+    ~p{41. More hay.}
+    ~p{42. Hay again.}
+    ~p{43. Nothing but hay.}
+    ~p{44. Hay, and hay.}
+    ~p{45. Hay.}
+    ~p{46. More hay.}
+    ~p{47. Hay again.}
+    ~p{48. Nothing but hay.}
+    ~p{49. Hay, and hay.}
+    ~p(id: p50){50. Hay.}
+    ~p{51. More hay.}
+    ~p{52. Hay again.}
+    ~p{53. Nothing but hay.}
+    ~p{54. Hay, and hay.}
+    ~p{55. Hay.}
+    ~p{56. More hay.}
+    ~p{57. Hay again.}
+    ~p{58. Nothing but hay.}
+    ~p{59. Hay, and hay.}
+    ~p(id: p60){60. Hay.}
+    ~p{61. More hay.}
+    ~p{62. Hay again.}
+    ~p{63. Nothing but hay.}
+    ~p{64. Hay, and hay.}
+    ~p{65. Hay.}
+    ~p{66. More hay.}
+    ~p{67. Hay again.}
+    ~p{68. Nothing but hay.}
+    ~p{69. Hay, and hay.}
+    ~p(id: p70){70. Hay.}
+    ~p{71. More hay.}
+    ~p{72. Hay again.}
+    ~p{73. Nothing but hay.}
+    ~p{74. Hay, and hay.}
+    ~p{75. Hay.}
+    ~p{76. More hay.}
+    ~p{77. A second needle is in this one.}
+    ~p{78. Nothing but hay.}
+    ~p{79. Hay, and hay.}
+    ~p(id: p80){80. Hay.}
+    ~p{81. More hay.}
+    ~p{82. Hay again.}
+    ~p{83. Nothing but hay.}
+    ~p{84. Hay, and hay.}
+    ~p{85. Hay.}
+    ~p{86. More hay.}
+    ~p{87. Hay again.}
+    ~p{88. Nothing but hay.}
+    ~p{89. Hay, and hay.}
+    ~p(id: p90){90. Hay.}
+    ~p{91. More hay.}
+    ~p{92. Hay again.}
+    ~p{93. Nothing but hay.}
+    ~p{94. Hay, and hay.}
+    ~p{95. Hay.}
+    ~p{96. More hay.}
+    ~p{97. Hay again.}
+    ~p{98. Nothing but hay.}
+    ~p{99. Hay, and hay.}
+    ~p(id: p100){100. Hay.}
+    ~p{101. More hay.}
+    ~p{102. Hay again.}
+    ~p{103. Nothing but hay.}
+    ~p{104. Hay, and hay.}
+    ~p{105. Hay.}
+    ~p{106. More hay.}
+    ~p{107. Hay again.}
+    ~p{108. Nothing but hay.}
+    ~p{109. Hay, and hay.}
+    ~p(id: p110){110. Hay.}
+    ~p{111. More hay.}
+    ~p{112. Hay again.}
+    ~p{113. Nothing but hay.}
+    ~p{114. Hay, and hay.}
+    ~p{115. Hay.}
+    ~p{116. More hay.}
+    ~p{117. Hay again.}
+    ~p{118. Nothing but hay.}
+    ~p{119. Hay, and hay.}
+    ~p(id: p120){120. And this has the third needle.}
+    ~p{121. More hay.}
+    ~p{122. Hay again.}
+    ~p{123. Nothing but hay.}
+    ~p{124. Hay, and hay.}
+    ~p{125. Hay.}
+    ~p{126. More hay.}
+    ~p{127. Hay again.}
+    ~p{128. Nothing but hay.}
+    ~p{129. Hay, and hay.}
+    ~p(id: p130){130. Hay.}
+    ~p{131. More hay.}
+    ~p{132. Hay again.}
+    ~p{133. Nothing but hay.}
+    ~p{134. Hay, and hay.}
+    ~p{135. Hay.}
+    ~p{136. More hay.}
+    ~p{137. Hay again.}
+    ~p{138. Nothing but hay.}
+    ~p{139. Hay, and hay.}
+    ~p(id: p140){140. Hay.}
+    ~p{141. More hay.}
+    ~p{142. Hay again.}
+    ~p{143. Nothing but hay.}
+    ~p{144. Hay, and hay.}
+    ~p{145. Hay.}
+    ~p{146. More hay.}
+    ~p{147. Hay again.}
+    ~p{148. Nothing but hay.}
+    ~p{149. Hay, and hay.}
+    ~p(id: p150){150. Hay.}
+    ~p{151. More hay.}
+    ~p{152. Hay again.}
+    ~p{153. Nothing but hay.}
+    ~p{154. Hay, and hay.}
+    ~p{155. Hay.}
+    ~p{156. More hay.}
+    ~p{157. Hay again.}
+    ~p{158. Nothing but hay.}
+    ~p{159. Hay, and hay.}
+    ~p(id: p160){160. Hay.}
+    ~p{161. More hay.}
+    ~p{162. Hay again.}
+    ~p{163. Nothing but hay.}
+    ~p{164. Hay, and hay.}
+    ~p{165. Hay.}
+    ~p{166. More hay.}
+    ~p{167. Hay again.}
+    ~p{168. Nothing but hay.}
+    ~p{169. Hay, and hay.}
+    ~p(id: p170){170. Hay.}
+    ~p{171. More hay.}
+    ~p{172. Hay again.}
+    ~p{173. Nothing but hay.}
+    ~p{174. Hay, and hay.}
+    ~p{175. Hay.}
+    ~p{176. More hay.}
+    ~p{177. Hay again.}
+    ~p{178. Nothing but hay.}
+    ~p{179. Hay, and hay.}
+    ~p(id: p180){180. Hay.}
+    ~p{181. More hay.}
+    ~p{182. Hay again.}
+    ~p{183. Nothing but hay.}
+    ~p{184. Hay, and hay.}
+    ~p{185. Hay.}
+    ~p{186. More hay.}
+    ~p{187. Hay again.}
+    ~p{188. The last needle is here.}
+    ~p{189. Hay, and hay.}
+    ~p(id: p190){190. Hay.}
+    ~p{191. More hay.}
+    ~p{192. Hay again.}
+    ~p{193. Nothing but hay.}
+    ~p{194. Hay, and hay.}
+    ~p{195. Hay.}
+    ~p{196. More hay.}
+    ~p{197. Hay again.}
+    ~p{198. Nothing but hay.}
+    ~p{199. Hay, and hay.}
+    ~p(id: p200){200. Hay.}
+
+    ~nav(id: end){~link(surf: pictures.idml){Back: pictures} - ~link(surf: index.idml){Contents} - ~link(surf: #top){The top} - ~link(surf: looks.idml){Next: looks}}
+  }
+}

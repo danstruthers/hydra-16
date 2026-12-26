@@ -6,7 +6,8 @@
 ;                       OUT: C = 0: ly_rows, its rows (ly_short <> 0: not all of it, for want of room); or C = 1, .A = E_NOMEM.
 ;                       First: ly_numbers <> 0: numbers after what can be acted on; ly_plain <> 0: no colours; ly_chosen, an id's
 ;                       record, or 0; ly_visited, a routine of the program's, or 0: C = 0 if the link whose surf: is at id_buf
-;                       (id_len, IDS_LONG at most) has been followed (ib_ask asks it)
+;                       (id_len, IDS_LONG at most) has been followed (ib_ask asks it); ly_room <> 0: the room in a block that can
+;                       be acted on (its edge, its paper, what's inside its edge) is runs that act too
 ;   layout_row          .A/.X = a row.  OUT: C = 0: its first run: rr_x its column, rr_len, rr_style, rr_act (what it acts on, a
 ;                       record, or 0), rr_id (the innermost element with an id that it's in, a record, or 0), its text at (ly_p) with $00 its bank; C = 1: it has none
 ;   layout_next         ... the row's next
@@ -1620,10 +1621,14 @@ run_new:
             sta         ly_short
             sec
             rts
-; What the next run is of: nothing that's acted on, and the block's.  Keeps .X, .Y
+; What the next run is of: nothing that's acted on (ly_room: what the block does), and the block's.  Keeps .X, .Y
 r_blank:
             stz         r_act
             stz         r_act + 1
+            lda         ly_room
+            beq         :+
+            MOVR        r_act, f_act
+:
             MOVR        r_id, f_id
             rts
 ; The run at ly_p's text: r_len of .A
@@ -4284,9 +4289,15 @@ bl_dress:
             adc         t_sum
             SAT
             sta         fl_to
-            lda         f_has
-            lsr
-            bcc         :+
+            lda         f_has                               ; Its gaps filled: it has a paper, or they act
+            and         #1
+            bne         :+
+            lda         ly_room
+            beq         :+
+            lda         f_act + 1
+:
+            sta         fl_fill
+            beq         :+
             lda         f_sty
             jsr         st_get
             stz         st_new
@@ -4314,18 +4325,16 @@ bl_dress:
             MOVR        rw_y, t_y
             cmp         #>LY_ROWS
             bcs         @end
-            lda         f_has
-            lsr
-            bcc         :+
+            lda         fl_fill
+            beq         :+
             jsr         fill_row
 :
             ldx         f_edge
             beq         @next
             cpx         #3
             bne         @sides
-            lda         f_has
-            lsr
-            bcc         :+
+            lda         fl_fill
+            beq         :+
             clc
             lda         f_bx
             adc         #1

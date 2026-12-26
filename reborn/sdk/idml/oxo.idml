@@ -1,0 +1,80 @@
+~idml{
+  ~metadata{
+    ~title{Noughts and crosses}
+    ~looks(surf: tour.idml)
+    ~look(name: board, kind: block, space: 1, flow: table, gap: 0)
+    ~look(name: line, kind: block)
+    ~look(name: sq, kind: block, edge: line, lines: kept)
+    ~look(name: sq, when: chosen, paper: blue)
+    ~look(name: sq, when: pressed, text: bold)
+    ~look(name: you, ink: bright-green, text: bold)
+    ~look(name: me, ink: bright-red, text: bold)
+    ~code{
+      ; The squares are 0 to 8, and board has a number for each: 1 yours, 10 the page's, 0 nobody's.  So the sum of a
+      ; line's three says all there is to say of it: 3 you've won, 20 the page can win, 2 you could
+      (def {ids} {:s0 :s1 :s2 :s3 :s4 :s5 :s6 :s7 :s8})
+      (def {lines} {{0 1 2} {3 4 5} {6 7 8} {0 3 6} {1 4 7} {2 5 8} {0 4 8} {2 4 6}})
+      (def {board over won lost drawn} NIL T 0 0 0)
+
+      (fun {free n} {== 0 (nth n board)})
+      (fun {sums} {map (fn {l} {+ (nth (fst l) board) (nth (snd l) board) (nth (thd l) board)}) lines})
+      (fun {best yours mine} {find free (cond
+        {(>= mine 0) (nth mine lines)}
+        {(>= yours 0) (nth yours lines)}
+        {T {4 0 2 6 8 1 3 5 7}})})
+
+      ; A square's three lines, of characters all over: surf's mouse is on a square only where it has some
+      (fun {face x} {join {"         \n    "} (list x) {"    \n         "}})
+      (fun {mark n who x} {do
+        (set! {board} (join (take n board) (list who) (drop (+ n 1) board)))
+        (set-value (nth n ids) (face x))})
+      (fun {done text} {do
+        (set! {over} T)
+        (set-value :say text)
+        (set-value :score (format "You {}, me {}, drawn {}" won lost drawn))})
+
+      ; The page's turn, or the end
+      (fun {reply} {do
+        =(all (sums))
+        =({mine yours} (index-of all 20) (index-of all 2))
+        (cond
+          {(>= (index-of all 3) 0) (do (set! {won} (+ won 1)) (done "You've won! Well played."))}
+          {(not (elem? 0 board)) (do (set! {drawn} (+ drawn 1)) (done "A draw."))}
+          {T (do
+            (mark (best yours mine) 10 [:me NIL "O"])
+            (cond
+              {(>= mine 0) (do (set! {lost} (+ lost 1)) (done "I've won."))}
+              {T (do (set! {over} NIL) (set-value :say "Your turn."))}))})})
+
+      ; Yours.  Its value is NIL, or the look of a pressed thing would come and go.  The reply is a run of its own (after
+      ; 0), so that your X is seen at once, and neither is near the ten seconds that a run may take
+      (fun {press n} {do
+        (cond
+          {over (alert "Not now: press New game, or wait for me.")}
+          {(not (free n)) (alert "That square is taken.")}
+          {T (do (set! {over} T) (mark n 1 [:you NIL "X"]) (after 0 reply))})
+        NIL})
+
+      (fun {new} {do
+        (set! {board} (map (fn {n} {0}) (range 9)))
+        (set-value :board (map (fn {l} {join {:line NIL} (map (fn {n} {join (list :sq [[:id (format "s{}" n)]]) (face ".")}) l)}) (take 3 lines)))
+        (set! {over} NIL)
+        (set-value :say "You're X. Your turn.")})
+
+      (after 0 (fn {} {do
+        (each {n (range 9)} (on (nth n ids) :press (fn {id data} {press n})))
+        (on :new :press (fn {id data} {new}))}))
+      (after 0 new)
+    }
+  }
+  ~document{
+    ~h1{Noughts and crosses}
+    ~p(id: say){Just a moment: hylang is starting...}
+    ~board(id: board){}
+    ~p{~input(type: button, id: new){New game} ~span(id: score){}}
+    ~see{~only{TAB} to a square and press ~only{RETURN}, or click on it. The squares are elements this page made up, which can be pressed
+      since their look has a ~u{when: pressed}. The page thinks for some seconds.}
+
+    ~nav{~link(surf: faults.idml){Back: faults} - ~link(surf: index.idml){Contents} - ~link(surf: "grid!localhost/host.idml"){Next: on a host}}
+  }
+}

@@ -3294,7 +3294,7 @@ sgr1:
             bcc         @done
             cmp         #108
             bcs         @done
-            sbc         #100 - 8                            ; (C = 1)
+            sbc         #100 - 8 - 1                        ; (C = 0: 100-107 as 8-15)
             bra         @setbg
 
 ; 38 or 48's colour: 5;n (xterm's 256) or 2;r;g;b, as the nearest of the 16.  OUT: C = 0, .A = it; or C = 1

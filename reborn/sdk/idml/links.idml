@@ -1,0 +1,48 @@
+~idml{
+  ~metadata{
+    ~title{Links}
+    ~looks(surf: tour.idml)
+  }
+  ~document{
+    ~h1{Links}
+    A link is underlined, in the link's colour. Follow one, come back with ~only{b}, and it has gone quiet: you've been there.
+
+    ~h2(id: good){Links that go somewhere}
+    ~table{
+      ~row{~head{The link}~head{Its SURF}~head{What you should get}}
+      ~row{~cell{~link(surf: text.idml){A page}}~cell{text.idml}~cell{It's beside this one}}
+      ~row{~cell{~link(surf: #end){A part}}~cell{#end}~cell{The end of this page, and nothing fetched}}
+      ~row{~cell{~link(surf: blocks.idml#tables){A part of a page}}~cell{blocks.idml#tables}~cell{The tables, at the top of the screen}}
+      ~row{~cell{~link(surf: room){A directory}}~cell{room}~cell{Its index.idml}}
+      ~row{~cell{~link(surf: place){Another}}~cell{place}~cell{A list of what's in it: it has no index}}
+      ~row{~cell{~link(surf: place/tyger.txt){A text}}~cell{place/tyger.txt}~cell{Its lines, as they are}}
+      ~row{~cell{~link(surf: yours/surfer.hl){A program}}~cell{yours/surfer.hl}~cell{It's text too}}
+      ~row{~cell{~link(surf: two.bmx){A picture}}~cell{two.bmx}~cell{Alone on the screen in surf; textsurf can't show it, and says so}}
+    }
+
+    ~h2(id: bad){Links that don't}
+    Each of these leaves you here, with a message in the bottom row.
+    ~table{
+      ~row{~head{The link}~head{What it should say}}
+      ~row{~cell{~link(surf: nothing.idml){No such page}}~cell{not found}}
+      ~row{~cell{~link(surf: "grid!nobody.invalid/x"){No such host}}~cell{no such device (or i/o error, if /grid isn't there at all)}}
+      ~row{~cell{~link(surf: "gopher!mars/x"){No such grid}}~cell{it isn't a SURF: grid!host/path}}
+      ~row{~cell{~link(surf: place/noise.bin){Not a text}}~cell{it isn't a text, and can't be shown}}
+      ~row{~cell{~link(surf: a-very-long-name-that-goes-on-and-on/and-on-and-on-and-on/until-it-is-more-than-a-surf-can-be-on-the-hydra/which-is-117.idml){Too long}}~cell{it's too long}}
+      ~row{~cell{~link{No SURF}}~cell{This one can't be chosen, or it comes back here}}
+    }
+
+    ~h2{Links in odd places}
+    ~list{
+      ~item{A link ~link(surf: #odd, id: odd){whose words are so many that they go on past the end of the line and into the
+        one after it, which is still the same link} and then words that aren't in it.}
+      ~item{One ~b{in bold: ~link(surf: #odd){bold}}, and one with ~link(surf: #odd){~i{styles} ~rev{in} it}.}
+      ~item{Two with nothing between: ~link(surf: #odd){one}~link(surf: #odd){two}.}
+    }
+    ~h3{~link(surf: #odd){In a heading}}
+    ~quote{~link(surf: #odd){In a quote}}
+
+    ~nav{~link(surf: blocks.idml){Back: blocks} - ~link(surf: index.idml){Contents} - ~link(surf: inputs.idml){Next: inputs}}
+    ~p(id: end){This is the end of the page.}
+  }
+}

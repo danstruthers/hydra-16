@@ -1,0 +1,15 @@
+~metadata{
+  ~title{The tour's looks}
+  ~palette(source: cyan, frame: blue)
+  ~look(name: try, kind: block, space: 1, flow: across, share: 1 1, gap: 2)
+  ~look(name: try, when: narrow, flow: down)
+  ~look(name: code, like: code, ink: source)
+  ~look(name: out, kind: block, edge: line frame)
+  ~look(name: see, kind: block, space: 1, edge: bar accent)
+  ~look(name: only, kind: inline, text: bold, ink: accent)
+  ~look(name: nav, kind: block, space: 1, align: centre, ink: quiet)
+}
+~document{
+  ~h1{The tour's looks}
+  Every page of the tour takes its looks from this file, with ~u{~~looks(surf: tour.idml)}. Press ~b{t} to read it.
+}
