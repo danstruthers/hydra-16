@@ -1,0 +1,106 @@
+~idml{
+  ~metadata{
+    ~title{Elements}
+    ~looks(surf: tour.idml)
+    ~look(name: patch, kind: block, space: 1, edge: line, pad: 1 2, width: 40)
+    ~code{
+      ; The page asks for its events a few at a time, each lot in a run of its own (after 0), for a run may take ten
+      ; seconds and no more
+
+      ; ---- set-value
+      (on :words :press (fn {id data} {set-value :target "New words. A ~b{mark} in them is only text"}))
+      (on :number :press (fn {id data} {set-value :target (* 6 7)}))
+      (on :marks :press (fn {id data} {set-value :target
+        {"Words, " {:b NIL "bold ones"} ", and " {:link {{:surf "text.idml"}} "a link"}}}))
+      (on :read :press (fn {id data} {set-value :target
+        (idml-read "From a string: ~i{one}, ~rev{two}, ~u{three}")}))
+
+      ; ---- A list that grows
+      (def {things} {})
+      (after 0 (fn {} {do
+        (on :add :press (fn {id data} {do
+          (set! {things} (join things [[:item NIL (value :thing)]]))
+          (set-value :things things)
+          (set-value :thing "")}))
+        (on :clear :press (fn {id data} {do (set! {things} {}) (set-value :things {{:item NIL "Empty"}})}))
+
+        ; ---- value
+        (on :values :press (fn {id data} {set-value :said
+          (map (fn {i} {[:item NIL (to-str i) ": " (repr (value i))]}) {:thing :tick :both :target})}))
+        (on :fill :press (fn {id data} {do (set-value :thing "Filled in") (set-value :tick T)}))}))
+
+      ; ---- attr, set-attr
+      (after 0 (fn {} {do
+        (on :turn :press (fn {id data} {do
+          (set-attr :way :surf (if (eq (attr :way :surf) "text.idml") "blocks.idml" "text.idml"))
+          (set-value :where (attr :way :surf))}))}))
+
+      ; ---- set-look
+      (def {inks} {"bright-red" "bright-green" "bright-yellow" "bright-cyan"})
+      (def {turn} 0)
+      (after 0 (fn {} {do
+        (on :ink :press (fn {id data} {do
+          (set-look :patch :ink (nth turn inks))
+          (set! {turn} (% (+ turn 1) (len inks)))}))
+        (on :edge :press (fn {id data} {set-look :patch :edge "double alarm"}))
+        (on :width :press (fn {id data} {set-look :patch :width "1/2"}))
+        (on :paper :press (fn {id data} {do (set-look :patch :paper "blue") (set-look :patch :ink "bright-white")}))}))
+
+      ; ---- IDML as lists
+      (after 0 (fn {} {do
+        (def {doc} (idml-read "~p{See ~link(surf: a.idml){Ants} and ~link(surf: b.idml){Bees}.}"))
+        (def {links} (idml-find doc :link))
+        (after 0 (fn {} {set-value :lists [
+          [:row NIL [:cell NIL "idml-read"] [:cell NIL (repr doc)]]
+          [:row NIL [:cell NIL "idml-find"] [:cell NIL (format "{} links" (len links))]]
+          [:row NIL [:cell NIL "idml-text"] [:cell NIL (idml-text (snd links))]]
+          [:row NIL [:cell NIL "idml-attr"] [:cell NIL (idml-attr (snd links) :surf)]]
+          [:row NIL [:cell NIL "idml-write"] [:cell NIL (idml-write (list (snd links)))]]]}))}))
+
+      ; ---- The rest
+      (after 0 (fn {} {do
+        (set-value :here (surf))
+        (on :go :press (fn {id data} {go "blocks.idml#lists"}))
+        (on :alert :press (fn {id data} {alert "This is the page's code speaking"}))
+        (on :alert-list :press (fn {id data} {alert (list 1 "two" :three 4.5)}))
+        (after 0 (fn {} {set-value :ready "ready"}))}))
+    }
+  }
+  ~document{
+    ~h1{Elements}
+    The program of this page is ~b(id: ready){not here yet: hylang takes some seconds to start}.
+
+    ~h2{New words in an element: set-value}
+    ~p{~input(type: button, id: words){A string} ~input(type: button, id: number){A number} ~input(type: button, id: marks){A list with elements}
+      ~input(type: button, id: read){IDML that's been read}}
+    ~quote(id: target){These words change.}
+
+    ~h2{A list that grows, and what's in things: value}
+    ~form(id: both){
+      ~input(name: thing){A thing}
+      ~input(type: check, name: tick){Tick}
+    }
+    ~p{~input(type: button, id: add){Add it to the list} ~input(type: button, id: clear){Empty the list} ~input(type: button, id: fill){Fill the inputs in}
+      ~input(type: button, id: values){Say what's in them}}
+    ~steps(id: things){~item{Empty}}
+    ~list(id: said){~item{Nothing asked yet}}
+    ~see{A text gives a string, a check T or NIL, a form a hash, and anything else its words.}
+
+    ~h2{Attributes: attr and set-attr}
+    ~p{~link(id: way, surf: text.idml){This link} goes to ~b(id: where){text.idml}. ~input(type: button, id: turn){Send it elsewhere}}
+
+    ~h2{Looks: set-look}
+    ~p{~input(type: button, id: ink){Its ink} ~input(type: button, id: paper){Its paper} ~input(type: button, id: edge){Its edge} ~input(type: button, id: width){Its width}}
+    ~patch{A patch, with a look of its own}
+    ~see{Only what you changed is changed. Press ~only{l} twice, and it's as it was.}
+
+    ~h2{IDML as lists}
+    ~table(id: lists){~row{~cell{...}}}
+
+    ~h2{Where, and away}
+    ~p{This page is ~b(id: here){...}. ~input(type: button, id: go){Go to the lists} ~input(type: button, id: alert){Say something}
+      ~input(type: button, id: alert-list){Say a list}}
+
+    ~nav{~link(surf: yours.idml){Back: your own} - ~link(surf: index.idml){Contents} - ~link(surf: events.idml){Next: events}}
+  }
+}

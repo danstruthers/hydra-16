@@ -1,0 +1,19 @@
+~idml{
+  ~metadata{
+    ~title{For ever}
+    ~looks(surf: ../tour.idml)
+    ~code{
+      (on :press-me :press (fn {id data} {set-value :said "Still here"}))
+      (set-value :said "The loop has begun.")
+      (while T (+ 1 1))
+    }
+  }
+  ~document{
+    ~h1{For ever}
+    ~p(id: said){Wait for it...}
+    ~p{~input(type: button, id: press-me){Press me}}
+    ~see{Out of time: more than 10000 ms. The page's code has been stopped. While it runs, the keys work; ~only{Ctrl-C} stops it sooner. After that,
+      the button does nothing.}
+    ~link(surf: ../faults.idml){Back}
+  }
+}

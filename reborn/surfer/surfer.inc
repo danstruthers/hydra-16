@@ -2661,11 +2661,8 @@ submit:
             jsr         say_fetching
             lda         noted
             bne         @stop
-            LDR         r0, hpath
-            lda         #O_RDWR
-            jsr         OPEN
+            jsr         form_open
             bcs         @why
-            sta         sfd
             stz         ob_n
             stz         ob_bad
             jsr         form_text
@@ -2694,6 +2691,8 @@ submit:
             jsr         CLOSE
             pla
 @why:
+            tax
+            beq         @rts                                ; (Said)
             cmp         #E_INTR
             bne         :+
 @stop:
@@ -2702,6 +2701,40 @@ submit:
             rts
 :
             jmp         say_why
+
+; hpath opened, to send it the form and read its answer: sfd.  C = 1: .A, the error; or 0: it's an ordinary file, and that's said.
+; What answers has no length.  What has one keeps what's written: it would be written over, the page itself if its form has no surf
+form_open:
+            LDR         r0, hpath
+            lda         #O_RDWR
+            jsr         OPEN
+            bcs         @rts
+            sta         sfd
+            LDR         r0, statbuf
+            lda         sfd
+            jsr         FSTAT
+            bcs         @close
+            lda         statbuf + SR_LENGTH
+            ora         statbuf + SR_LENGTH + 1
+            ora         statbuf + SR_LENGTH + 2
+            ora         statbuf + SR_LENGTH + 3
+            clc
+            beq         @rts
+            jsr         say_new
+            LDR         r0, new
+            jsr         say_add
+            LDR         r0, s_ordinary
+            jsr         say_add
+            jsr         say_end
+            lda         #0
+@close:
+            pha
+            lda         sfd
+            jsr         CLOSE
+            pla
+            sec
+@rts:
+            rts
 
 form_text:
             OPUTS       s_hash
@@ -2799,6 +2832,7 @@ relay:
             LDR         IDML_PICTURES, code::pic_ask
             lda         bank1 + 1
             sta         IDML_PICTURES + 2
+            sta         IDML_ROOM                           ; (<> 0: a box is pressed wherever it's clicked)
             jsr         pics_before
 :
             jsr         @do
@@ -4403,7 +4437,8 @@ numbered:
             sta         t0
             lda         n
             cmp         #26
-            bcs         @none
+            bcc         * + 5
+            jmp         @none
             asl
             asl
             adc         n
@@ -4422,7 +4457,17 @@ numbered:
             phy
             lda         n
             beq         @pop
+            tax
+            lda         s                                   ; (pick tells the page's code of it, by way of s)
+            pha
+            lda         s + 1
+            pha
+            txa
             jsr         pick
+            pla
+            sta         s + 1
+            pla
+            sta         s
             ply
             bcs         @none
 :
@@ -4806,6 +4851,7 @@ s_toomany:  .byte       "No more inputs can be typed in", 0
 s_nottyped: .byte       "It's too long to be typed in here (124 characters at most)", 0
 s_noform:   .byte       "It isn't in a form", 0
 s_nomethod: .byte       "A form's method can only be submit", 0
+s_ordinary: .byte       ": an ordinary file can't answer a form", 0
 s_notfound: .byte       "Not found: ", 0
 s_theres:   .byte       "There's no ", 0
 s_onpage:   .byte       " on the page", 0

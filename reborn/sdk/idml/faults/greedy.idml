@@ -1,0 +1,15 @@
+~idml{
+  ~metadata{
+    ~title{Greedy}
+    ~looks(surf: ../tour.idml)
+    ~code{
+      (def {hoard} NIL)
+      (while T (set! {hoard} (cons (str-repeat "x" 2000) hoard)))
+    }
+  }
+  ~document{
+    ~h1{Greedy}
+    ~see{Out of memory: more than 40 KB. The page's code has been stopped.}
+    ~link(surf: ../faults.idml){Back}
+  }
+}

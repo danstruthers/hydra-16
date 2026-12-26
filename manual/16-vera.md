@@ -25,8 +25,9 @@ card, as I/O ports 2 and 3 ($FF20 to $FF3F), with interrupt line 2. A PS/2 keybo
 Commander X16's **SMC**, a little microcontroller that reads them, which talks to the Hydra on the I²C bus, at
 address $42. (The wiring is in the Vera X's schematic, in the `board/vera-x` folder.)
 
-The emulator has a Vera X too (Chapter 2). In the web emulator it's there unless you turn it off in Setup; in the
-terminal emulator, add `--vera`.
+The emulator has a Vera X too (Chapter 2). In the web emulator it's there, with its keyboard
+and mouse, unless you turn it off in Setup; in the terminal emulator, add `--vera`, and `--smc` for its keyboard and
+mouse.
 
 > **NOTE:** The Vera X isn't part of the Hydra-16 kit, and this book doesn't show how to build one or wire it up: the
 > design documents do (`docs/02-hardware/cards.md` has the breakout card's wiring, pin by pin, and how to bring the

@@ -1,0 +1,67 @@
+~idml{
+  ~metadata{
+    ~title{Layout}
+    ~looks(surf: tour.idml)
+    ~look(name: box, kind: block, edge: line, pad: 0 1)
+    ~look(name: small, kind: block, edge: line, pad: 0 1)
+
+    ~look(name: two, kind: block, space: 1, flow: across)
+    ~look(name: three, kind: block, space: 1, flow: across, share: 1 2 1, gap: 2)
+    ~look(name: five, kind: block, space: 1, flow: across)
+    ~look(name: grid-2, kind: block, space: 1, flow: grid, gap: 2)
+    ~look(name: grid-3, kind: block, space: 1, flow: grid, columns: 3, gap: 1)
+    ~look(name: tabled, kind: block, space: 1, flow: table, gap: 4)
+    ~look(name: line, kind: block)
+
+    ~look(name: news, kind: block, space: 1, flow: across, share: 2 1, gap: 2)
+    ~look(name: news, when: narrow, flow: down)
+    ~look(name: main, kind: block)
+    ~look(name: side, kind: block, edge: double accent, pad: 0 1)
+    ~look(name: facts, kind: block, space: 1, flow: grid, columns: 2, gap: 1)
+  }
+  ~document{
+    ~h1{Layout}
+
+    ~h2{flow: across}
+    ~two{~box{One}~box{Two: they share the width, half each, for nothing says otherwise}}
+    ~three{~box{share: 1}~box{share: 2. This one is twice as wide as those at its sides, and has two columns of gap before
+      it and after it}~box{share: 1}}
+
+    ~h2{Too many for the width}
+    ~five{~box{1}~box{2}~box{3}~box{4}~box{5}}
+    ~see{Side by side, five would have fewer than 16 columns each if the page has 76 columns, and no more than 16 if it has 80. So textsurf
+      with - puts them one under another; on a screen of 80 columns they're just wide enough.}
+
+    ~h2{flow: grid}
+    ~grid-2{~box{One}~box{Two}~box{Three}~box{Four}~box{Five}}
+    ~grid-3{~box{a}~box{b, which has more to say than the others, and so makes its row taller}~box{c}~box{d}~box{e}~box{f}~box{g}}
+    ~see{Rows of two, for that's what a grid has if it isn't told; then rows of three. The last row of each isn't full.}
+
+    ~h2{flow: table}
+    ~tabled{
+      ~line{~small{Any block}~small{can be}~small{a table}}
+      ~line{~small{whose blocks}~small{are rows,}~small{and theirs cells}}
+    }
+
+    ~h2{One in another}
+    ~news{
+      ~main{
+        ~h3{The Hydra Gazette}
+        This is the main column, twice as wide as the one beside it. It holds paragraphs, a list and a grid of its own.
+
+        ~list{~item{It has a list.}~item{The list keeps to its column, so long items go on to a second line under their first words.}}
+        ~facts{~box{Tasks: 16}~box{Heads: 16}}
+      }
+      ~side{
+        ~h3{Beside it}
+        A column with a double edge.
+
+        ~hr{}
+        ~link(surf: index.idml){Even a link}
+      }
+    }
+    ~see{In 40 columns, the second column goes under the first: that's a ~u{when: narrow} of this page's own.}
+
+    ~nav{~link(surf: looks.idml){Back: looks} - ~link(surf: index.idml){Contents} - ~link(surf: colours.idml){Next: colours}}
+  }
+}

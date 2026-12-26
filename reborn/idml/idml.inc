@@ -148,6 +148,7 @@ id_banks:   .res        1                                   ; The document's ban
 rn_banks:   .res        1                                   ; The rows' text's
 ly_values:  .res        3                                   ; (A routine's address, and its paged ROM bank)
 ly_pictures: .res       3                                   ; (Another)
+ly_room:    .res        1
 fm_el:      .res        3                                   ; The element layout_attr's record 0 is ...
 fm_pos:     .res        3                                   ;   (the one being looked at) ...
 fm_at:      .res        3                                   ;   and where in its form to go on from ...
@@ -379,6 +380,7 @@ fl_x:       .res        1
 fl_to:      .res        1
 fl_at:      .res        1
 fl_style:   .res        1
+fl_fill:    .res        1
 fl_mark:    .res        3
 
 id_n:       .res        2

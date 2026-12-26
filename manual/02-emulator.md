@@ -27,14 +27,15 @@ open `reborn/bin/hydra-16.html` and use the *Download raw file* button.) Nothing
 all work. Double-clicking the file is usually enough.
 
 The Hydra switches on at once. Within a few seconds the **serial console** fills with the Hydra's start-up
-messages, and then the prompt `/>` appears, which means HydraOS is ready for you to type.
+messages. The last of them is `press Enter for a shell`. Click in the console and press <kbd>RETURN</kbd>, and the
+prompt `/>` appears, which means HydraOS is ready for you to type.
 
 <figure>
 <img src="figures/web-emulator.png" alt="The web emulator after typing two commands">
 <figcaption>Figure 2-1. The web emulator. The serial console is at the top; the Vera X card's screen is below it.</figcaption>
 </figure>
 
-Click in the console and try your first two commands. Type `2 3 + .` and press <kbd>RETURN</kbd>, then type `ls /`
+Try your first two commands. Type `2 3 + .` and press <kbd>RETURN</kbd>, then type `ls /`
 and press <kbd>RETURN</kbd>:
 
 ```session
@@ -94,12 +95,14 @@ You can also scroll back through old lines with the mouse wheel, and drag across
 ### The Vera X screen
 
 Below the console is the screen of the **Vera X**, the Hydra's optional video card. When the Vera X is plugged in
-(it is, in the emulator, unless you turn it off), this screen is a second console, with a shell of its own: what you
-type in the serial console doesn't show there. Programs can also draw pictures, move sprites and play sounds through the Vera X; Chapter 16 shows you how.
-If you turn on the Vera X's keyboard and mouse in Setup, click on the screen and you can type and use the mouse
-there, just as on a real Hydra with a keyboard and mouse plugged in. The screen is then the Hydra's main console: it
-shows the start-up messages, and the serial console says `press Enter for a shell`. Click there and press
-<kbd>RETURN</kbd> to have a shell in it too.
+(it is, in the emulator, unless you turn it off), this screen is the Hydra's main console, and its shell starts by
+itself. Click on it, and you can type and use the mouse there, just as on a real Hydra with a keyboard and mouse
+plugged in. Click somewhere else on the page to give them back to your PC. Programs can also draw pictures, move
+sprites and play sounds through the Vera X; Chapter 16 shows you how.
+
+So you have two consoles, each with a shell of its own, and what you type in one doesn't show in the other. That's why
+the serial console waits for you to press <kbd>RETURN</kbd>: you may not want a second shell. If you turn off the Vera X
+in Setup, or only its keyboard and mouse, the serial console's shell starts by itself.
 
 ### Setup
 

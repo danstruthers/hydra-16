@@ -8,7 +8,8 @@
 //                                       rtc, seed), cards { sd0, verasd } (ArrayBuffers: card images, or none)
 //     keys { s }          bytes typed at the serial console (a string, a byte a character)
 //     key { n, down }     a key (its IBM number: lib/keynum.js) pressed or let go at the Vera X's keyboard (--smc's)
-//     mouse { dx, dy, b, w }   the Vera X's mouse moved, its buttons and wheel
+//     mouse { x, y, b, w }   where the mouse is on the Vera X's screen (its 640 x 480), its buttons and wheel: the Hydra's
+//                         pointer goes there (lib/pointer.js)
 //     reset               the reset button
 //     pause { on }, speed { x }   stopped or going; x times real time (0: as fast as it goes)
 //     sound { on }        the sound given out (as 'audio' messages) or not
@@ -20,9 +21,11 @@
 //   written { slot } (a card was written: its image has changed since it was last asked for), halted { why }.
 'use strict';
 const { createMachine, DEFAULT_MODULES, BOARDS } = require('../../../base/sim/lib/machine.js');
+const { createPointer } = require('../../../base/sim/lib/pointer.js');
 
 const now = () => performance.now() / 1000;
 let m = null, cps = BOARDS['2.0A'] * 1e6, timer = null, paused = false, speed = 1, baseT = 0, baseC = 0, sent = 0;
+let pointer = null;                                          // (The Vera X's mouse, if there's one)
 let soundOn = false, lastFrame = null, rateT = 0, rateC = 0, statusAt = 0;
 const cards = {};                                            // By slot: { bytes, written }
 
@@ -54,6 +57,7 @@ function boot(msg) {
     vera, smc: !!(opt.vera && opt.smc), sound: true, sd,
     osrom: new Uint8Array(msg.bios), pagedrom: new Uint8Array(msg.prom) });
   if (m.vera) m.vera.live = true;                            // (Each line drawn as its time comes: raster effects)
+  pointer = m.smc ? createPointer(m.smc, m.vera) : null;
   if (soundOn) m.audio.on(sendAudio);
   sent = 0; lastFrame = null;
   baseT = rateT = now(); baseC = rateC = 0;
@@ -105,7 +109,7 @@ self.onmessage = e => {
     case 'boot': boot(msg); break;
     case 'keys': if (m) for (const c of msg.s) if (c.charCodeAt(0) < 0x100) m.acia.type(c); break;   // (A key each: bytes)
     case 'key': if (m && m.smc) m.smc.key(msg.n, !!msg.down); break;
-    case 'mouse': if (m && m.smc) m.smc.move(msg.dx | 0, msg.dy | 0, msg.b | 0, msg.w | 0); break;
+    case 'mouse': if (pointer) pointer.at(+msg.x, +msg.y, msg.b | 0, msg.w | 0); break;
     case 'reset': if (m) { m.hwReset(); go(); } break;
     case 'pause': paused = !!msg.on; if (!paused) { baseT = now(); baseC = m ? m.cpu.cyc : 0; } go(); break;
     case 'speed': speed = +msg.x || 0; baseT = now(); baseC = m ? m.cpu.cyc : 0; break;

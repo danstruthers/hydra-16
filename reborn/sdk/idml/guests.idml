@@ -1,0 +1,39 @@
+~idml{
+  ~metadata{
+    ~title{The guest book}
+    ~looks(surf: tour.idml)
+    ~code{
+      ; Every note there is, each with a button that deletes it
+      (fun {names} {map idml-text (idml-find (idml-read (grid :select "notes/")) :link)})
+      (fun {one name} {[:p NIL (str-trim (grid :select (+ "notes/" name))) " "
+        [:input [{:type "button"} [:id name]] "delete"]]})
+      (fun {show} {do
+        =(all (names))
+        (set-value :book (if all (map one all) {"Nobody has written anything yet."}))
+        (each {n all} (on (to-atom n) :press (fn {id data} {do
+          (grid :delete (+ "notes/" n))
+          (off id :press)
+          (show)})))})
+
+      (on :sign :submit (fn {id data} {do
+        =(text (str-trim (data :note)))
+        (if (eq text "") (alert "Write something first.") (do
+          (grid :create (format "notes/{}.txt" (time)) text)
+          (set-value :note "")
+          (show)))}))
+      (show)
+    }
+  }
+  ~document{
+    ~h1{The guest book}
+    ~quote(id: book){Just a moment...}
+    ~form(id: sign){
+      ~input(name: note){Your note}
+      ~input(type: button, action: submit){Sign it}
+    }
+    ~see{A new note comes to the book by itself. Write one with a link in it, such as ~u{~~link(surf: x)~{y~}}: it's only words, for
+      this page puts it in as a text and not as IDML.}
+
+    ~link(surf: host.idml){Back}
+  }
+}

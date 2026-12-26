@@ -1,0 +1,78 @@
+~idml{
+  ~metadata{
+    ~title{Events}
+    ~looks(surf: tour.idml)
+    ~look(name: spot, kind: block, space: 1, edge: line, pad: 0 1, width: 40)
+    ~look(name: spot, when: pressed, paper: green, ink: black)
+    ~look(name: spot, when: chosen, edge: double)
+    ~look(name: ev, kind: block)
+    ~look(name: log, kind: block, space: 1, edge: line accent, pad: 0 1)
+    ~code{
+      ; The last eight, the newest first.  They're shown a moment after, all that have come by then at once
+      (def {log nth-one due} {} 0 NIL)
+      (fun {show} {do (set! {due} NIL) (set-value :log (map (fn {l} {[:ev NIL l]}) log))})
+      (fun {note what data} {do
+        (set! {nth-one} (+ nth-one 1))
+        (set! {log} (take 8 (cons (format "{}. {} {}" nth-one what (if (nil? data) "" (repr data))) log)))
+        (if (not due) (do (set! {due} T) (after 0.2 show)))})
+      (fun {watch id events} {each {e events} (on id e (fn {i data} {do (note (format "{} {}" i e) data) T}))})
+
+      ; Asking for an event takes half a second on a Hydra-16 of 3.6 MHz, and a run may take ten.  So the asking is
+      ; done a few at a time: each function given to after has a run of its own
+      (watch :page {:load :scroll :resize})
+      (after 0 (fn {} {do
+        (watch :button {:press :choose :leave :over :out})
+        (watch :check {:change})}))
+      (after 0 (fn {} {do
+        (watch :text {:change :edit :choose :leave})
+        (watch :spot {:press :over :out})}))
+      (after 0 (fn {} {do
+        ; These aren't done: their functions don't give T
+        (on :form :submit (fn {id data} {do (note ":form :submit" data) NIL}))
+        (on :link :follow (fn {id where} {do (note ":link :follow" where) (value :let-go)}))
+        (on :page :unload (fn {id where} {alert (format "Goodbye: off to {}" where)}))
+        (on :keys :press (fn {id key} {note ":keys :press" key}))}))
+      (after 0 (fn {} {do
+        ; An event of the page's own, and an error
+        (on :bell :rung (fn {id times} {note ":bell :rung" times}))
+        (on :ring :press (fn {id data} {signal :bell :rung 3}))
+        (on :page :error (fn {id what} {note ":page :error" what}))
+        (on :wrong :press (fn {id data} {/ 1 0}))
+        (set-value :ready "It has asked for them all: go on.")}))
+    }
+  }
+  ~document{
+    ~h1{Events}
+    ~log(id: log){Nothing yet. The first should be :page :load, when hylang has started.}
+    ~p(id: ready){The page is still asking for its events...}
+
+    ~p{~input(type: button, id: button){A button} ~input(type: button, id: ring){Ring the bell} ~input(type: button, id: wrong){Divide by nought}}
+    ~form(id: form, surf: nobody.idml){
+      ~input(id: text, name: text){A text}
+      ~input(type: check, id: check, name: check){A check}
+      ~input(type: button, action: submit){Send the form}
+    }
+    ~spot(id: spot){A spot that can be pressed, for its look has a ~u{when: pressed}}
+    ~p{~link(id: link, surf: text.idml){A link}, which you may follow only if this is ticked: ~input(type: check, id: let-go){}}
+
+    ~h2{What each should give}
+    ~table{
+      ~row{~head{Do this}~head{and see}}
+      ~row{~cell{Choose the button or the text, and go on}~cell{:choose, then :leave}}
+      ~row{~cell{Press the button or the spot}~cell{:press}}
+      ~row{~cell{Type in the text}~cell{:edit for the letters (the newest only, if you're quick), then :change}}
+      ~row{~cell{Tick the check}~cell{:change, with T or NIL}}
+      ~row{~cell{Send the form}~cell{:submit, with a hash. It goes nowhere}}
+      ~row{~cell{Follow the link}~cell{:follow, and its whole SURF. You stay here, unless the check is ticked}}
+      ~row{~cell{Leave the page}~cell{Goodbye, in the bottom row}}
+      ~row{~cell{Press a key such as ~only{w} or ~only{x}}~cell{:keys :press. Keys that the program has a use for never come}}
+      ~row{~cell{Move through the page}~cell{:scroll: the first line shown, and how many there are}}
+      ~row{~cell{Make the window another size, or ~only{m} in surf}~cell{:resize: columns and lines}}
+      ~row{~cell{Move the mouse, in surf}~cell{:over and :out, of the button and the spot}}
+      ~row{~cell{Ring the bell}~cell{:rung, an event of this page's own}}
+      ~row{~cell{Divide by nought}~cell{:error, and its message}}
+    }
+
+    ~nav{~link(surf: elements.idml){Back: elements} - ~link(surf: index.idml){Contents} - ~link(surf: waits.idml){Next: waiting}}
+  }
+}

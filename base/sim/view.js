@@ -7,8 +7,8 @@
 // gateware's version).
 //   The keyboard and mouse (with --smc: what.input): the canvas, clicked, takes the keys and the mouse, for the
 // input controller (smc.js): each key's code (KeyboardEvent.code) as the IBM key number the SMC gives, pressed and let
-// go (a key held repeats, as a PS/2 keyboard's does), to /key; the mouse's moves (in the screen's 640 x 480), its
-// buttons and wheel, gathered and sent to /mouse 60 times a second.  Escape is the keyboard's too: click outside the
+// go (a key held repeats, as a PS/2 keyboard's does), to /key; where the mouse is (on the screen's 640 x 480), its
+// buttons and wheel, to /mouse, 60 times a second at most: the Hydra's pointer goes there (lib/pointer.js).  Escape is the keyboard's too: click outside the
 // screen to give the keys back to the page.
 //   The sound: /audio is a stream of the machine's (audio.js's: 48,000 stereo 16-bit samples a second, as they're
 // made), from when it's asked for.  The page's Sound button plays it through an AudioWorklet that keeps some 0.15 s
@@ -18,12 +18,13 @@
 const http = require('http');
 const { WORKLET } = require('./lib/worklet.js');         // (The page's sound: the worklet)
 const { KEYNUM } = require('./lib/keynum.js');           // (KeyboardEvent.code: the IBM PC/AT's key numbers)
+const { createPointer } = require('./lib/pointer.js');   // (The Hydra's pointer, sent to where the mouse is)
 
 // The page's keyboard and mouse, for the input controller
 const INPUT = `
   const KEYNUM = ${JSON.stringify(KEYNUM)};
   cv.tabIndex = 0;
-  let mdx = 0, mdy = 0, mb = 0, mw = 0, moved = false, lastX = null, lastY = null;
+  let mx = 0, my = 0, mb = 0, moved = false, sent = Promise.resolve();
   const key = (e, down) => {
     const n = KEYNUM[e.code];
     if (n === undefined) return;
@@ -32,22 +33,20 @@ const INPUT = `
   };
   cv.addEventListener('keydown', e => key(e, true));
   cv.addEventListener('keyup', e => key(e, false));
-  cv.addEventListener('mousedown', e => { cv.focus(); mb = e.buttons & 7; moved = true; e.preventDefault(); });
-  cv.addEventListener('mouseup', e => { mb = e.buttons & 7; moved = true; });
+  const point = (e, w = 0) => {
+    mx = e.offsetX * 640 / cv.clientWidth; my = e.offsetY * 480 / cv.clientHeight; moved = true;
+    if (w || (e.buttons & 7) !== mb) { mb = e.buttons & 7; tell(w); }
+  };
+  const tell = w => {                                           // (One after another, in order)
+    const q = '/mouse?x=' + mx.toFixed(1) + '&y=' + my.toFixed(1) + '&b=' + mb + '&w=' + w;
+    moved = false;
+    sent = sent.then(() => fetch(q, { method: 'POST' })).catch(() => {});
+  };
+  cv.addEventListener('mousedown', e => { cv.focus(); point(e); e.preventDefault(); });
+  for (const t of ['mouseup', 'mousemove', 'mouseenter']) cv.addEventListener(t, e => point(e));
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('mousemove', e => {
-    const x = e.offsetX * 640 / cv.clientWidth, y = e.offsetY * 480 / cv.clientHeight;
-    if (lastX !== null) { mdx += x - lastX; mdy += y - lastY; moved = true; }
-    lastX = x; lastY = y; mb = e.buttons & 7;
-  });
-  cv.addEventListener('mouseleave', () => { lastX = lastY = null; });
-  cv.addEventListener('wheel', e => { mw += Math.sign(e.deltaY); moved = true; e.preventDefault(); }, { passive: false });
-  setInterval(() => {
-    if (!moved) return;
-    const dx = Math.trunc(mdx), dy = Math.trunc(mdy), w = Math.max(-8, Math.min(7, mw));
-    mdx -= dx; mdy -= dy; mw = 0; moved = false;
-    fetch('/mouse?dx=' + dx + '&dy=' + dy + '&b=' + mb + '&w=' + w, { method: 'POST' }).catch(() => {});
-  }, 16);`;
+  cv.addEventListener('wheel', e => { point(e, Math.sign(e.deltaY)); e.preventDefault(); }, { passive: false });
+  setInterval(() => { if (moved) tell(0); }, 16);`;
 
 const page = (screen, sound, input) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -124,6 +123,7 @@ ${sound ? `
 // Serve machine m's screen (what.screen) and sound (what.sound: m.audio's) on port; OUT: the server
 function startView(m, port, what = { screen: true }) {
   const vera = what.screen ? m.vera : null, audio = what.sound ? m.audio : null, smc = vera && what.input ? m.smc : null;
+  const pointer = smc ? createPointer(smc, vera) : null;
   if (vera) vera.live = true;
   const html = page(!!vera, !!audio, !!smc);
   const server = http.createServer((req, res) => {
@@ -139,7 +139,7 @@ function startView(m, port, what = { screen: true }) {
     } else if (smc && req.method === 'POST' && (req.url.startsWith('/key?') || req.url.startsWith('/mouse?'))) {
       const q = new URL(req.url, 'http://localhost').searchParams, n = k => parseInt(q.get(k), 10) || 0;
       if (req.url.startsWith('/key?')) smc.key(n('n'), n('d') === 1);
-      else smc.move(n('dx'), n('dy'), n('b'), n('w'));
+      else pointer.at(parseFloat(q.get('x')) || 0, parseFloat(q.get('y')) || 0, n('b'), n('w'));
       res.writeHead(204);
       res.end();
     } else if (audio && req.url === '/audio') {                 // (The sound from now on, as it's made)

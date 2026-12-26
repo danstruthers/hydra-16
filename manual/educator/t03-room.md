@@ -40,7 +40,8 @@ account and no plug-in: any browser of the last few years will run it straight f
 
 As it comes, the web emulator's Hydra has a Vera X video card, and its time chip is set to the computer's time. The
 manual's Hydra has no Vera X, and its time chip isn't set (the manual's section "This book's Hydra"). The differences
-are small: fewer start-up lines in the serial console (the rest are on the Vera X's screen), today's date, and three more tasks in `ps`. For Labs 12 and 13 you want the Vera X; for the rest it doesn't matter. Either
+are small: fewer start-up lines in the serial console (the rest are on the Vera X's screen), <kbd>RETURN</kbd> to press
+there before its prompt comes, today's date, and three more tasks in `ps`. For Labs 12 and 13 you want the Vera X; for the rest it doesn't matter. Either
 tell the class to expect it, or have them clear the two boxes in **Setup…** once.
 
 ### Giving every student the same starting card

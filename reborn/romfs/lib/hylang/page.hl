@@ -201,13 +201,15 @@
   {(and (not (elem? code {:time :nomem})) (events.asked? {:page} :error))
     (signal {:page} :error (list message code) (fn {s d} {p.fault message code}))}
   {T (p.fault message code)}})
-(fun {p.fault message code} {do
-  (p.alert message)
-  (if (and (elem? code {:time :nomem}) (not p.stopped)) (do
+; (One that stops it is said once, with that it has: each thing said takes the last one's place)
+(fun {p.fault message code} {if (and (elem? code {:time :nomem}) (not p.stopped))
+  (do
+    (signal :surfer :alert message (fn {s d} {NIL}))
     (set! {p.stopped} T)
     (p.clear)
-    (signal :surfer :stopped (list (p.facts) code) (fn {s d} {p.tell "A" "The page's code has been stopped"}))))
-  NIL})
+    (signal :surfer :stopped (list (p.facts) code) (fn {s d} {surfer-say (+ message ". The page's code has been stopped")}))
+    NIL)
+  (p.alert message)})
 (fun {p.alert text} {do (signal :surfer :alert text (fn {s d} {surfer-say (+ "The page says: " text)})) NIL})
 ; ... and its reader's own code's: something said, and a page gone to
 (fun {surfer-say text} {p.tell "A" (if (> (len text) 250) (substring text 0 250) text)})

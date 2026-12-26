@@ -1,0 +1,66 @@
+~idml{
+  ~metadata{
+    ~title{Pictures}
+    ~looks(surf: tour.idml)
+    ~look(name: framed, kind: block, space: 1, edge: double, pad: 1 2, width: 26)
+    ~code{
+      ; What became of each picture, as it comes to be known: a row of the table each
+      (def {seen due} {} NIL)
+      (fun {show} {do (set! {due} NIL) (set-value :seen seen)})
+      (fun {note id what} {do
+        (set! {seen} (join seen [[:row NIL [:cell NIL (to-str id)] [:cell NIL what]]]))
+        (if (not due) (do (set! {due} T) (after 1 show)))})
+      ; (Each in a run of its own, for together they'd take more than the ten seconds that a run has)
+      (each {p {:two :eight :cool :wide :none :fake :cut :packed :huge :away}} (after 0 (fn {} {do
+        (on p :loaded (fn {id data} {note id "loaded"}))
+        (on p :failed (fn {id why} {note id why}))})))
+      (on :two :over (fn {id data} {set-value :under "the sun going down"}))
+      (on :two :out (fn {id data} {set-value :under "nothing"}))
+    }
+  }
+  ~document{
+    ~h1{Pictures}
+    textsurf shows a picture's words, always. surf shows the picture if it can be on the page, or else its words, and a click on those
+    shows the picture alone, till you press a key. Look at this page in 80 columns, and again after ~only{m}, in 40.
+
+    ~h2{1 and 2 bits a dot}
+    ~p{~img(surf: one.bmx, id: one){[a ball, in black and yellow]}}
+    ~p{~img(surf: two.bmx, id: two){[the sun over the sea]}}
+    ~p{Under the mouse: ~b(id: under){nothing}.}
+    ~see{Both are on the page, whatever its columns. Put the mouse on the sea.}
+
+    ~h2{4 and 8 bits}
+    ~p{~img(surf: four.bmx, id: four){[sixteen colours]}}
+    ~p{~img(surf: eight.bmx, id: eight){[the Mandelbrot set, in 240 colours]}}
+    ~see{In 80 columns, their words: click on them. In 40, they're on the page.}
+
+    ~h2{In a table, a frame, a link and a line}
+    ~table{~row{~cell{~img(surf: one.bmx){[the ball again]}}~cell{~img(surf: cool.bmx, id: cool){[green and blue rings]}}}~row{~cell{The ball}~cell{The rings}}}
+    ~framed{~img(surf: one.bmx){[the ball, framed]}}
+    ~p{~link(surf: links.idml){~img(surf: cool.bmx){[rings that are a link]}} is a link to the page of links.}
+    ~p{Words before ~img(surf: cool.bmx){[rings in a line]} and after.}
+    ~see{All the pictures on a page share the screen's colours: black and three more in 80 columns. The rings come after those are taken, so there
+      they're in yellow, orange and blue. In 40 columns they're green and blue, as they should be.}
+
+    ~h2{Wide}
+    ~p{~img(surf: wide.bmx, id: wide){[five waves, 640 dots wide]}}
+    ~see{As wide as the screen in 80 columns, and too wide for 40: words there.}
+
+    ~h2{What can't be shown}
+    ~list{
+      ~item{~img(surf: nothing.bmx, id: none){[a file that isn't there]}}
+      ~item{~img(surf: fake.bmx, id: fake){[a text that says it's a picture]}}
+      ~item{~img(surf: cut.bmx, id: cut){[a file cut short]}}
+      ~item{~img(surf: packed.bmx, id: packed){[one that's compressed]}}
+      ~item{~img(surf: huge.bmx, id: huge){[one of 800 by 600]}}
+      ~item{~img(surf: "grid!localhost/one.bmx", id: away){[one on another host]}: not asked for, till you choose it}
+    }
+
+    ~h2{What the page was told}
+    ~table(id: seen){~row{~cell{Nothing yet. In textsurf, nothing ever is.}}}
+
+    ~p{~link(surf: full.bmx){One of 320 by 240, in 240 colours}: 77 kilobytes, so give it some seconds.}
+
+    ~nav{~link(surf: inputs.idml){Back: inputs} - ~link(surf: index.idml){Contents} - ~link(surf: long.idml){Next: a long page}}
+  }
+}

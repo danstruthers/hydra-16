@@ -1,0 +1,55 @@
+~idml{
+  ~metadata{
+    ~title{Text}
+    ~looks(surf: tour.idml)
+  }
+  ~document{
+    ~h1{Text}
+    On the left is what the page says, and on the right what it looks like.
+
+    ~h2{Styles}
+    ~try{~code{~b{bold}}~out{~b{bold}}}
+    ~try{~code{~i{italic}}~out{~i{italic}}}
+    ~try{~code{~u{underlined}}~out{~u{underlined}}}
+    ~try{~code{~dim{faint}}~out{~dim{faint}}}
+    ~try{~code{~rev{reversed}}~out{~rev{reversed}}}
+    ~try{~code{~blink{blinking}}~out{~blink{blinking}}}
+    ~try{~code{~s{struck out}}~out{~s{struck out}}}
+    ~try{~code{[~hide{hidden}]}~out{[~hide{hidden}]}}
+    ~see{Most terminals show all of these but two: ~i{italic} is underlined, and ~s{struck out} is faint. Hidden words are
+      spaces: press ~only{t} to read them. The Vera X has no such letters, so there bold is brighter, blinking is reversed, and
+      the others are in a colour.}
+
+    ~h2{Styles in styles}
+    ~try{~code{~b{one ~u{two ~rev{three}}}}~out{~b{one ~u{two ~rev{three}}}}}
+    ~see{They add up: ~i{three} is bold, underlined and reversed.}
+
+    ~h2{Lines and spaces}
+    ~try{~code{many     spaces
+and a line end}~out{many     spaces
+and a line end}}
+    ~try{~code{one~br{}two}~out{one~br{}two}}
+    ~see{Spaces and line ends are one space, wherever they are. Only ~u{~~br{}} starts a new line.}
+
+    ~h2{Characters}
+    ~try{~pre{~~~~ ~~{ ~~}}~out{~~ ~{ ~}}}
+    ~try{~code{about ~20 {or so}}~out{about ~20 {or so}}}
+    ~try{~pre{&amp; &lt; <b>}~out{&amp; &lt; <b>}}
+    ~try{~code{café, 5 × 3, ½, £9}~out{café, 5 × 3, ½, £9}}
+    ~try{~code{snow ☃, π, 日本}~out{snow ☃, π, 日本}}
+    ~see{Three characters need a ~~ before them, and only where they'd be taken for a mark. HTML's marks are only text
+      here. The Hydra has the letters of western Europe: ~u{café} is right, and the last line is full of question marks.}
+
+    ~h2{Names that aren't in IDML}
+    ~try{~code{a ~wibble{made-up} name}~out{a ~wibble{made-up} name}}
+    ~try{~code{~B{capitals}, ~b(id=x){=}}~out{~B{capitals}, ~b(id=x){=}}}
+    ~see{A name nobody knows is no mistake: its words are shown. Capitals are the same as small letters, and an attribute
+      can have ~b{=} in place of ~b{:}.}
+
+    ~h2{A long word}
+    ~try{~code{see the picture}~out{Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft}}
+    ~see{A word that's longer than its line is broken at the edge.}
+
+    ~nav{~link(surf: index.idml){Contents} - ~link(surf: blocks.idml){Next: blocks}}
+  }
+}

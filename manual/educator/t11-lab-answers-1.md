@@ -60,7 +60,8 @@ C8
 
 ## Lab 2. A Hydra on Your PC
 
-**1.** `HyForth (Forth 2012), bye to end`, and then the prompt, `/>`.
+**1.** `press Enter for a shell`. (Once they do, HyForth says `HyForth (Forth 2012), bye to end`, and the prompt, `/>`,
+comes. On the Vera X's screen, that has happened already.)
 
 **2.** `5`, and then the twelve names at the top of the file tree, from `bin/` to `tmp/`, each with a `/`.
 
@@ -81,7 +82,7 @@ The RAM disk is made afresh every time HydraOS starts, whatever the reason. The 
 (Students who report that the SD card's file went too have usually pressed **New** or **Samples** in Setup, or
 are on a browser that clears its storage.)
 
-**5.** As it comes: a 2.0A board; a Vera X card in slot 0, without its keyboard and mouse; a clock chip; three RAM modules;
+**5.** As it comes: a 2.0A board; a Vera X card in slot 0, with its keyboard and mouse; a clock chip; three RAM modules;
 the sample SD card in reader 0, and no card in the Vera X's own slot.
 
 **6.** With the Vera X, `ps` has three more lines: `vid`, the screen's driver; a second `cons`, the screen's console;

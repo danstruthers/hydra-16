@@ -185,7 +185,9 @@ the disk.  `build.js` makes it too, after the images, and it's in Git with them 
 it names them by their checksum, not the commit), so it's there ready made, with no Node.js.  `--serve` serves it
 at http://localhost:8017.
 
-* The serial console is a terminal in the page, with the Vera X's screen, a console of its own, beside it.
+* The serial console is a terminal in the page, with the Vera X's screen, a console of its own, beside it.  Click either to
+  type there.  The screen's shell starts by itself, and the serial console's when you press Enter in it.
+* Once you've clicked the screen, the Hydra's pointer goes to where your mouse is on it.  (`--view`'s page does the same.)
 * **Setup** has the board (2.0A or 1.8D), the Vera X card, its keyboard and mouse, the clock chip, the memory cards, and SD cards: HydraOS's card
   as it starts, a new blank one, or an image loaded from the PC.  Cards are kept in the browser, and saved as image
   files.
