@@ -3526,6 +3526,10 @@ ly_block:
             bne         :+
             inc         n_spl
 :
+            jsr         el_list
+            bcs         :+
+            stz         n_spl
+:
             lda         lk_set
             and         #1 << LP_PAD
             beq         :+
@@ -3639,6 +3643,10 @@ ly_block:
             sta         f_type
             lda         n_spl
             sta         f_space
+            jsr         lk_marked
+            beq         :+
+            sta         f_marked
+:
             lda         el_tag
             sta         f_tag
             lda         n_has
@@ -3870,6 +3878,25 @@ ly_block:
             jmp         ct_marked
 :
             jmp         ct_down
+; C = 0: the element whose look is lk_* is a list in a list (or in what's in one): no lines are left above and below it
+el_list:
+            lda         f_marked
+            beq         @no
+            jsr         lk_marked
+            beq         @no
+            clc
+            rts
+@no:
+            sec
+            rts
+; <> 0 (.A, Z): the look lk_* has marks
+lk_marked:
+            lda         lk_set + 1
+            and         #1 << (LP_MARKS - 8)
+            beq         :+
+            lda         lk_v + LV_MARKS
+:
+            rts
 ; What an element's content is like, for f_flags: .A
 el_inside:
             ldx         #0
@@ -4959,6 +4986,10 @@ ent_space:
             and         #1 << LP_SPACE
             beq         :+
             ldx         lk_v + LV_SPACE
+:
+            jsr         el_list
+            bcs         :+
+            ldx         #0
 :
             txa
             ldx         e_type

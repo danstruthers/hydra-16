@@ -11,7 +11,9 @@ const cases = ['', 'one two three four', 'a\n\nb', 'a~b{b}c d', 'a  ~b{ b }  c',
   // The first looks' blocks
   '~h1{Head}text~h3{Three}', '~h1{}~h2{Two ~i{it}}~h4{4}~h5{5}~h6{6}', '~pre{ a  b\n  c}', '~pre{}', '~pre{\n}', '~pre{' + long + '\n\n' + long + '}', '~code{(fn {x} {x})\n  y}', '~quote{one two}', '~quote{a\n\nb}',
   '~quote{' + long + '}', '~list{~item{a b c}~item{d}}', '~list{~item{' + long + '}~item{d}}', '~steps{' + '~item{x}'.repeat(10) + '}', '~steps{' + '~item{x}'.repeat(9) + '~item{}~item{y}}',
-  '~list{~item{a ~list{~item{b}}}}', 'a~hr()b', '~hr()~hr()', '~metadata{a}b', '~form{a}',
+  '~list{~item{a ~list{~item{b}}}}', '~list{~item{a~list{~item{b}~item{c}}d}~item{e}}', '~steps{~item{~p{a}~steps{~item{b}}}~item{~quote{c~list{~item{d}}}~list{~item{e}}~h3{f}}}', 'a~list{~item{b}~list{~item{c}}}d',
+  '~list{~item{a~table{~row{~cell{b~list{~item{c}}}}}}}', as('~look(name: list, kind: block, space: 3 1, marks: "* ")~look(name: o, kind: block, flow: across, space: 1)', '~list{~item{a~list{~item{b}}~o{~list{~item{c}}~p{d}}~o{~list{~item{e}}}}}f'),
+  as('~look(name: list, kind: block, space: 1, marks: none)', '~list{~item{a~list{~item{b}}}}'), as('~look(name: x, kind: block, space: 2, marks: "- ")', '~x{a~x{b}~hr()~list{~item{c}}}'), 'a~hr()b', '~hr()~hr()', '~metadata{a}b', '~form{a}',
   // Tables
   '~table{~row{~head{Name}~head{N}}~row{~cell{a}~cell{10}}}', '~table{~row{~cell{aaa bbb}~cell{c}}}', '~table{~row{~cell{a}}~row{~cell{b}~cell{c}}}', '~table{~row{~cell{' + long + '}~cell{' + long + '}~cell{x}}~row{~cell{1}}}',
   '~table{}', '~table{~row{}}', '~table{text ~row{~cell{a}}}', '~table{~row{text}~hr()~row{~cell{a}}}', '~table{' + '~row{' + '~cell{ab}'.repeat(30) + '}' + '}',

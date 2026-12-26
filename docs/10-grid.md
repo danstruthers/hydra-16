@@ -211,7 +211,7 @@ A look says how the elements of one name are shown.  It goes in the metadata:
 | `text` | `bold`, `dim`, `italic`, `underline`, `blink`, `reverse`, `hidden`, `strike`; `plain`: none of the outside's |
 | `align` | `left`, `centre`, `right` |
 | `edge` | `none`, `line`, `double`, `bar`, and a colour |
-| `pad`, `space` | Lines and columns, inside the edge and outside it: `1 2` |
+| `pad`, `space` | Lines and columns, inside the edge and outside it: `1 2`.  A list in a list has no lines outside it |
 | `width` | Columns, or a part: `1/2` |
 | `flow`, `columns`, `gap`, `share` | How the blocks in it go: `down`, `across`, `grid`, `table`; how many to a row; the room between; how the width's divided |
 | `marks` | What's before each block in it: `number`, or a text |
