@@ -1608,8 +1608,8 @@ END SUB
 #### Description
 
 A `SUB` is run by calling it: its name, then an argument for each parameter, with or without the word `CALL`
-and with or without parentheses. See `CALL`, which describes how arguments are passed: a variable by reference,
-anything else by value.
+and with or without parentheses. See `CALL`, which describes how arguments are passed: a variable, an array's
+element or a record's field by reference, anything else by value.
 
 Inside the `SUB`, the names of variables are its own. Each is made anew at every call, 0 or empty, and is gone
 when the `SUB` returns, and it has nothing to do with a variable of the same name anywhere else. The exceptions
@@ -1650,7 +1650,7 @@ Hello, Sam
 
 ## SWAP
 
-A statement: exchanges the values of two variables, or of two records.
+A statement: exchanges the values of two variables, array elements or records' fields, or of two records.
 
 #### Syntax
 
@@ -1661,13 +1661,19 @@ SWAP a, b
 #### Arguments
 
 *a*, *b*
-: Two variables or array elements, of the same type. Either can be a record: every field is exchanged.
+: Two variables, array elements or records' fields, of the same type. Each can be a whole record, or a field that is one:
+  every field is exchanged.
+
+#### Description
+
+A `STRING *` *n* stays *n* characters long, whatever it is exchanged with: the string it is given is padded with spaces,
+or cut.
 
 #### Errors
 
 | `ERR` | Message | Cause |
 |---|---|---|
-| 13 | `type mismatch` | One is a number's and the other a string's; they are records of two different types; or one is a record's field |
+| 13 | `type mismatch` | One is a number's and the other a string's; or they are records of two different types |
 | 40 | `variable required` | An argument that is not a variable |
 
 #### Example
@@ -1676,6 +1682,8 @@ SWAP a, b
 > A = 1 : B = 2 : SWAP A, B : PRINT A; B : DIM V(1) : V(0) = 7 : V(1) = 8 : SWAP V(0), V(1) : PRINT V(0); V(1)
  2  1
  8  7
+> DIM S AS STRING * 3 : T$ = "longer" : SWAP S, T$ : PRINT S; LEN(S)
+lon 3
 ```
 
 ## SYS

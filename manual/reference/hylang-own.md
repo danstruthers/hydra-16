@@ -596,6 +596,15 @@ The expressions are evaluated in order, with standard output going into a string
 string is the result; the expressions' own values are discarded. Line ends are in the string as they were
 printed.
 
+An error that `try` catches inside `output-of` does no harm to the string: what was printed before it and after it
+is all there.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `Too long: a string of more than 8184 bytes` | The expressions print more than that |
+
 #### Example
 
 ```session
