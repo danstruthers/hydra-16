@@ -8808,8 +8808,8 @@ CRC_N       = * - cr_codes
 cr_vec:     .word       cr_num, cr_grp, cr_lbl, cr_prog, cr_stat, cr_wins, cr_groups, cr_cols, cr_rows, cr_modes
             .word       cr_time, cr_date, cr_leds, cr_right, cr_sgr, cr_pct, cr_y
 cr_tens:    .byte       1, 10, 100
-sgr_on:     .byte       0, F_BOLD, F_DIM, 0, F_UL, F_BLINK, F_BLINK, F_REV, F_INVIS, 0      ; (SGR 0-9's)
-sgr_off:    .byte       $FF, $FF, <~(F_BOLD | F_DIM), $FF, <~F_UL, <~F_BLINK, $FF, <~F_REV, <~F_INVIS, $FF ; (20-29's)
+sgr_on:     .byte       0, F_BOLD, F_DIM, 0, F_UL, F_BLINK, F_BLINK, F_REV, F_INVIS, F_STRIKE ; (SGR 0-9's)
+sgr_off:    .byte       $FF, $FF, <~(F_BOLD | F_DIM), $FF, <~F_UL, <~F_BLINK, $FF, <~F_REV, <~F_INVIS, <~F_STRIKE ; (20-29's)
 .rodata
 s_rawon_w:  .byte       "rawon", 0
 s_rawoff_w: .byte       "rawoff", 0

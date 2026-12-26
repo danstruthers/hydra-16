@@ -151,6 +151,24 @@ function checkMkfs() {
   return a.equals(b);
 }
 
+// The serial console's terminal (web/term.js) on a canvas that notes what's drawn: text's styles.  What's wrong, or ''
+function checkTerm() {
+  const { Term } = require('./web/term.js'), did = [];
+  const cx = new Proxy({ measureText: () => ({ width: 10 }) }, { get: (o, k) => o[k] !== undefined ? o[k] : k === 'fillText' ? (s, x, y) => { if (s !== ' ') did.push([s, x / 10, y]); }
+    : k === 'fillRect' ? (x, y, w, h) => { if (h === 1) did.push(['line', x / 10, y]); } : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+  const cv = { style: {}, getContext: () => cx, ownerDocument: { activeElement: null, defaultView: {} } }, t = new Term(cv);
+  t.size(80, 24);
+  const drawn = (s, blink) => { t.reset(); t.write('\x1b[?25l' + s); t.blink = blink; did.length = 0; t.dirty = true; t.draw(); return did.map(d => d.join(' ')).join(', '); };
+  const f = [], is = (name, s, blink, want) => { const got = drawn(s, blink); if (got !== want) f.push(name + ': ' + JSON.stringify(got) + ', not ' + JSON.stringify(want)); };
+  is('plain', 'a b', true, 'a 0 10.5, b 2 10.5');
+  is('underlined', '\x1b[4ma b', true, 'a 0 10.5, line 0 17, line 1 17, b 2 10.5, line 2 17');
+  is('struck out', '\x1b[9ma \x1b[29mb', true, 'a 0 10.5, line 0 10, line 1 10, b 2 10.5');
+  is('blinking, on', '\x1b[5;9ma\x1b[mb', true, 'a 0 10.5, line 0 10, b 1 10.5');
+  is('blinking, off', '\x1b[5;9ma\x1b[mb', false, 'b 1 10.5');
+  is('invisible', '\x1b[8;9ma\x1b[mb', true, 'b 1 10.5');
+  return f.join('; ');
+}
+
 function serve(out, port) {
   const http = require('http');
   http.createServer((req, res) => {
@@ -174,7 +192,9 @@ async function main(argv) {
   if (doCheck) {
     const mk = checkMkfs();
     console.log('web/mkfs.js: ' + (mk ? 'the same card as hydrafs.js makes' : 'NOT the card hydrafs.js makes'));
-    let ok = mk;
+    const tm = checkTerm();
+    console.log('web/term.js: ' + (tm || 'draws underlined, struck-out and blinking text as such'));
+    let ok = mk && !tm;
     for (const board of ['1.8D', '2.0A']) {
       const c = await check(out, board);
       ok = ok && c.ok;

@@ -1,25 +1,35 @@
 ; ****************************************************************************
-; instead.inc - the attributes a terminal hasn't got: something in their place (IDML's specification, part 5).  In textsurf's first
-; bank, in surf's second
+; instead.inc - the attributes a terminal hasn't got: something in their place (IDML's specification, part 5).  In glyphs.inc's bank
 ;
-; The serial port's console has bold, dim, underline, blink and reverse; the Vera X's screen bold and reverse, and a colour of
-; another's place if the text has none of its own.  surf has blinking and struck-out letters there too, in the font (vera.inc:
-; glyph), while there's room for them; an edge has neither
+; The serial port's console has bold, dim, underline, blink, reverse and struck out (which not every PC's terminal shows: it's dim
+; as well).  The Vera X's screen has bold and reverse, and a colour of another's place if the text has none of its own; and blinking,
+; struck-out and underlined letters, in the font (glyphs.inc: glyph), while there's room for them.  An edge has none of those; and what
+; can be chosen, a link, isn't underlined: its colour says it's one, and the letters last longer
 instead:
-.if DRAWN
             stz         at_own
+            lda         vera
+            beq         @for
+.if DRAWN
             lda         at_edge
-            bne         :+
+            bne         @edge
+.endif
             lda         gl_full
-            bne         :++
+            bne         @for
             lda         at
-            and         #AT_BLINK | AT_STRIKE
-            sta         at_own
+            and         #AT_BLINK | AT_STRIKE | AT_UNDER
+            ldx         IDML_ACT + 1
+            beq         :+
+            and         #<~AT_UNDER
 :
+            sta         at_own
+            trb         at
+.if DRAWN
+            bra         @for
+@edge:
             lda         #AT_BLINK | AT_STRIKE
             trb         at
-:
 .endif
+@for:
             lda         at
             and         #AT_STRIKE
             beq         :+
@@ -71,7 +81,7 @@ instead:
             sta         ink
             stz         ink + 1
 @drop:
-            lda         #AT_UNDER | AT_DIM | AT_BLINK
+            lda         #AT_UNDER | AT_DIM | AT_BLINK | AT_STRIKE
             trb         at
 @rts:
             rts

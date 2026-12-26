@@ -3,7 +3,8 @@
 // a CR LF too, as the console makes it).  Written apart from the console's engine (modules/cons/vt.s), from the
 // VT100's and VT102's user guides, so a test can hold one against the other; xterm.js's headless terminal, when
 // it's installed, holds both against a terminal written by others (tests/vt).
-//   A screen of rows of cells (a character, the colours: background << 4 | foreground, the rendition), the
+//   A screen of rows of cells (a character, the colours: background << 4 | foreground, the rendition:
+// 1 bold, 2 faint, 4 underlined, 8 blinking, 16 reversed, 32 invisible, 128 struck out), the
 // scrollback (the rows that went off the top of the screen, or of a region at its top, by a line feed, IND or SU;
 // the newest last; SU's not, and RIS clears it, as xterm's), the alternate screen (?47, ?1047, ?1049: no scrollback),
 // VT52 mode (DECANM reset), the cursor and its last-column flag, the margins, the modes (DECAWM, DECOM, IRM, LNM, DECTCEM),
@@ -232,9 +233,9 @@ class VT {
     for (let i = 0; i < p.length; i++) {
       const v = p[i];
       if (v === 0) { this.col = COL_DEF; this.fl = 0; }
-      else if (v >= 1 && v <= 9) this.fl |= [0, 1, 2, 0, 4, 8, 8, 16, 32, 0][v];
+      else if (v >= 1 && v <= 9) this.fl |= [0, 1, 2, 0, 4, 8, 8, 16, 32, 128][v];
       else if (v === 21) this.fl |= 4;
-      else if (v >= 22 && v <= 29) this.fl &= [~3, -1, ~4, ~8, -1, ~16, ~32, -1][v - 22];
+      else if (v >= 22 && v <= 29) this.fl &= [~3, -1, ~4, ~8, -1, ~16, ~32, ~128][v - 22];
       else if (v >= 30 && v <= 37) this.col = this.col & 0xF0 | v - 30;
       else if (v === 39) this.col = this.col & 0xF0 | COL_DEF & 0x0F;
       else if (v >= 40 && v <= 47) this.col = this.col & 0x0F | v - 40 << 4;

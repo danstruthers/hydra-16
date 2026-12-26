@@ -112,14 +112,14 @@ name:       jsr         far
             CODES       qbegin
             CODES       qnum
             CODES       code_settle
+            CODES       instead
+            CODES       glyph
+            CODES       blink_wait
 .if DRAWN
             CODES       vera_open
             CODES       vera_start
             CODES       vera_end
             CODES       vera_sized
-            CODES       instead
-            CODES       glyph
-            CODES       blink_wait
             CODES       mouse_key
             CODES       mode_key
             CODES       pics_before
@@ -137,4 +137,12 @@ name:       jsr         far
             CODES       pic_break
             CODES       pic_alone
             CODES       pic_chosen
+.else
+            CODES       glyphs_begin                        ; (surf's are vera.inc's and pic.inc's to call)
+            CODES       glyphs_end
+            CODES       glyphs_draw
+            CODES       glyphs_drawn
+            CODES       glyphs_out
+            CODES       blink_step
+            CODES       blink_show
 .endif
