@@ -440,7 +440,8 @@ Found on the way:
 * **A Ctrl-C just before a fetch was forgotten**, also since step 5.
 
 **Step 7 as built** (`surf`): both programs are now modules in the paged ROM, two banks each, from one set of sources, `reborn/surfer`
-(`modules/textsurf`, `modules/surf`).  What only `surf` has is in `vera.inc` (the screen, the mouse) and `pic.inc` (pictures).
+(`modules/textsurf`, `modules/surf`).  What only `surf` has is in `vera.inc` (the screen, the mouse) and `pic.inc` (pictures);
+`glyphs.inc` (blinking, struck-out and underlined letters, in the font) is both's, for the Vera X's screen.
 
 * **`surf [SURF]`** wants the Vera X's screen.  Without it, it says so and its status is 1.  It has no script mode.  `m` goes between
   80x60 and 40x30, and is a `:resize`.  The mode, bitmap, palette, text and pointer are put back by `q`, Ctrl-C and a hangup.
@@ -475,8 +476,10 @@ Found on the way:
 What it doesn't do:
 
 * A page may have 32 pictures, in 64 places, and only its first 255 things can be clicked.
-* 32 different letters on the screen may blink or be struck out: they're the font's `$80-$9F`, so another window's text that has
-  those characters shows them too while `surf` runs, and a program that claims all of the chip (`claim all`) takes them away till Ctrl-L.
+* 31 different letters on the Vera X's screen may blink, be struck out or be underlined, in `surf` and in `textsurf`: they're the font's
+  `$80-$9F` (`reborn/surfer/glyphs.inc`), so another window's text that has those characters shows them too while one of them runs,
+  and a program that claims all of the chip (`claim all`) takes them away till Ctrl-L.  They're one browser's at a time (`$80` has its
+  mark): a second one, in another window, does without till the first has quit.
 * Pictures are shown only when its window has the whole screen; another window brought up over it has them behind it.
 * After `b`, the wrong thing may be chosen if a picture before it failed or was too big.
 * A task killed leaves the screen as it was.
@@ -485,7 +488,7 @@ What it doesn't do:
 
 `surf`'s first bank is nearly full: the next thing for it goes in the second, or a third.
 
-Tests `surf`, `surf-code`, `surf-styles`, `surf-wheel`, `surf-still`, `surf-events`, `surf-none`, `surf-tile`, `surf-pic`, `surf-pic-bad`, `surf-pic-more`, `surf-pic-stop`, `png2bmx` and
+Tests `surf`, `surf-code`, `surf-styles`, `surf-two`, `textsurf-letters`, `textsurf-styles`, `surf-wheel`, `surf-still`, `surf-events`, `surf-none`, `surf-tile`, `surf-pic`, `surf-pic-bad`, `surf-pic-more`, `surf-pic-stop`, `png2bmx` and
 `textsurf-looks`.  Not yet on a board.
 
 **Its events are quicker** (December 2026).  The tour's `events.idml` asks for 17 events and lists what comes.  In the emulator, for

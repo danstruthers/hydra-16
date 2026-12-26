@@ -129,7 +129,6 @@ It's `textsurf` on the Vera X's screen, with the same keys, and:
 * **The mouse**: the left button acts on what's under it, and the wheel goes through the page.  A block with an edge or a
   paper that can be pressed can be clicked anywhere in it.
 * **Pictures** in the page ([below](#pictures)).
-* **Text that blinks or is struck out** does, or is.  `textsurf` shows it reversed, or in the colour `quiet`, on that screen.
 * **`m`** changes between 80 columns by 60 lines and 40 by 30.
 
 It has to be started on the Vera X's own console.  Elsewhere it says why not, and its status is 1.  It has no `-`.

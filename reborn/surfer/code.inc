@@ -2414,6 +2414,8 @@ code_files:
 .bss
 gb2:        .res        2
 
+.include "glyphs.inc"
+
 .if DRAWN
 ; surf's own
 .data

@@ -552,7 +552,7 @@ const VT_FIXTURES = [
   ['vt52', 'a\x1b[?2lb\x1bAc\x1bBd\x1bY(#xy\x1bFlqk\x1bG\x1bH\x1bIrv\x1b<\x1b[3;1Hansi', false],
   ['colm', 'text\x1b[?3hafter', false],
 ];
-const VT_PAINT = '\x1b[1;31mRed bold\x1b[0m plain \x1b[7mrev\x1b[27m\r\n\x1b(0lqqqk\x1b(B box\r\n' + 'W'.repeat(100) +
+const VT_PAINT = '\x1b[1;31mRed bold\x1b[0m plain \x1b[7mrev\x1b[27m \x1b[9mstruck \x1b[1;2;4;5;7;97;107mall\x1b[29m not\x1b[0m\r\n\x1b(0lqqqk\x1b(B box\r\n' + 'W'.repeat(100) +
   '\r\n\x1b[44;33m blue bg \x1b[0m \x1b[30;100mgrey\x1b[103mlight\x1b[107mwhite\x1b[0m\r\n\x1b[10;5Hmiddle\x1b[12;1H\x1b#6wide\x1b[3;20r\x1b[15;7Hend';
 // (vtpaint's steps: window 1 made, written, shown (a read of its /text a request at a time paints the serial port,
 // as a reader waiting for keys would), the screen read; then window 0 shown, and the screen's rows printed)
@@ -1656,19 +1656,53 @@ const SF_PIC_HOSTS = () => {
 // (A shot's rows below the window's bar and header, those that have something in them)
 const sfRows = s => s ? s.rows.slice(2, -1).filter(l => l) : ['(no shot)'];
 const sfSame = (f, name, got, want) => { if (got.join('\n') !== want.join('\n')) f.push(name + ':\n' + got.join('\n') + '\n  wanted:\n' + want.join('\n')); };
-// The surf-styles test's pages: text that blinks and that's struck out
+// The styles tests' pages: text that blinks, that's struck out and that's underlined
 const SF_STYLES = () => ({ 'home:4743': { tree: {
-  '/index.idml': '~p{~blink{blinking}, ~s{struck out}, ~s{~blink{both}}: ~s{~hide{hid}}.}~p{~link(surf: many.idml){~s{gone}} ~b{~s{bold}}}' + Array.from({ length: 80 }, (_, i) => '~p{line ' + (i + 1) + '}').join('') + '~p{~s{end}}',
-  '/many.idml': '~p{~s{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij}}~p{~blink{kl} m}',
+  '/index.idml': '~idml{~metadata{~look(name: hot, text: underline, ink: red)}~document{~p{~blink{blinking}, ~s{struck out}, ~s{~blink{both}}: ~s{~hide{hid}}.}~p{~link(surf: many.idml){~s{gone}} ~b{~s{bold}}}~p{~u{under} ~i{slope} ~link(surf: many.idml){link} ~u{~s{all}} ~hot{red} caf\u00e9}' + Array.from({ length: 80 }, (_, i) => '~p{line ' + (i + 1) + '}').join('') + '~p{~s{end}}}}',
+  '/many.idml': '~p{~s{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij}}~p{~blink{kl} m}~p{~u{no}}',
   '/big.idml': '~p{~blink{wait}}~p{~img(surf: big.bmx){[big]}}', '/big.bmx': sfBmx('wide'),
 } } });
 // How the character at the row r, the column k of the shot s is drawn, beside c's in the font font: plain, struck (its fourth row of dots all on),
-// blank, or neither
+// under (its last), both, blank, or none of them
 const sfDrawn = (s, r, k, c, font) => {
-  const of = n => font.subarray(n * 8, n * 8 + 8), g = s.font.subarray(s.char(r, k) * 8, s.char(r, k) * 8 + 8), a = of(c.charCodeAt(0)), line = Buffer.from(a);
-  line[3] = 255;
-  return g.equals(a) ? 'plain' : g.equals(line) ? 'struck' : g.every(b => !b) ? 'blank' : 'another\'s';
+  const of = n => font.subarray(n * 8, n * 8 + 8), g = s.font.subarray(s.char(r, k) * 8, s.char(r, k) * 8 + 8), a = of(c.charCodeAt(0));
+  const lined = (...rows) => { const b = Buffer.from(a); for (const y of rows) b[y] = 255; return g.equals(b); };
+  return g.equals(a) ? 'plain' : lined(3) ? 'struck' : lined(7) ? 'under' : lined(3, 7) ? 'both' : g.every(b => !b) ? 'blank' : 'another\'s';
 };
+// The styles tests on the Vera X's screen (t: shots, each with its time, sec): turns, when the font's $80-$9F changed, in seconds (a write seen
+// half way is one); those letters lost before the shot lost (as another program's claim of all the chip leaves them); and what's asked of the shots
+const sfTurns = (t, lost) => m => {
+  sfStart(t)(m);
+  const run = m.run, sec = () => m.cpu.cyc / 3579545 / clockOf(m), push = t.shots.push.bind(t.shots);
+  let was = null;
+  t.turns = []; t.shots.push = s => { if (t.shots.length === lost) m.vera.vram.fill(0, 0x1F400, 0x1F500); return push(Object.assign(s, { sec: sec() })); };
+  m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { run(Math.min(to, m.cpu.cyc + 20000)); const g = Buffer.from(m.vera.vram.slice(0x1F400, 0x1F500)); if ((!was || !g.equals(was)) && !(sec() - t.turns.at(-1) < 0.05)) t.turns.push(sec()); was = g; } };
+};
+function sfStyled(t, f) {
+  const s = t.shots, font = s[0].font;
+  // The words w at the row r, the column k: how they're drawn (one of how), and their colour
+  const is = (i, r, k, w, how, colour) => {
+    const got = [...w].map((c, n) => sfDrawn(s[i], r, k + n, c, font)), col = [...w].map((c, n) => s[i].colour(r, k + n));
+    if (new Set(got).size !== 1 || !how.includes(got[0])) f.push('screen ' + i + ', ' + w + ': ' + got.join(' ') + ' (' + how.join(' or ') + ' wanted)');
+    if (col.some(c => c !== colour)) f.push('screen ' + i + ', ' + w + '\'s colours: ' + col.map(c => c.toString(16)).join(' ') + ' (' + colour.toString(16) + ' wanted)');
+    return got[0];
+  };
+  const page = (i, found, followed) => {
+    const on = is(i, 3, 0, 'blinking', ['plain', 'blank'], 7) === 'plain';
+    is(i, 3, 10, 'struck ', ['struck'], 7); is(i, 3, 17, 'out', ['struck'], found ? 0x70 : 7);
+    is(i, 3, 22, 'both', [on ? 'struck' : 'blank'], 7);
+    if (s[i].rows[3].slice(26) !== ':    .') f.push('screen ' + i + ', after them: ' + s[i].rows[3].slice(26));
+    is(i, 5, 5, 'bold', ['struck'], 0x0F);
+    is(i, 7, 0, 'under', ['under'], 7); is(i, 7, 6, 'slope', ['plain'], 0x0B); is(i, 7, 12, 'link', ['plain'], followed ? 8 : 0x0E); is(i, 7, 17, 'all', ['both'], 7); is(i, 7, 21, 'red', ['under'], 1);
+    if (!s[i].rows[7].endsWith(' caf\u00e9')) f.push('screen ' + i + ', caf\u00e9: ' + s[i].rows[7].slice(24));
+  };
+  // Half a second each way, from the shot a to the shot b
+  const blinks = (a, b, what) => {
+    const at = t.turns.filter(x => x > s[a].sec && x < s[b].sec), gaps = at.slice(1).map((x, i) => x - at[i]);
+    if (at.length < 9 || gaps.some(x => x < 0.45 || x > 0.75)) f.push(what + ', the blinking: ' + at.length + ' turns in ' + (s[b].sec - s[a].sec).toFixed(1) + ' s: ' + gaps.map(x => x.toFixed(2)).join(' '));
+  };
+  return { is, page, blinks, same: i => { if (!s[i].font.equals(font)) f.push('the font isn\'t as it was at the end'); } };
+}
 const SF_HINT = 'Click, or Tab and Enter  g: go to  b: back  ?: keys  q: quit';
 // The grid-wait test's: a host slow to answer, one that never connects, one that connects and never answers
 const GRID_WAIT_HOSTS = () => ({ 'slow:4743': { delay: 1.5, tree: { '/x': 'slow but sure\n' } }, 'dead:4743': { dead: true }, 'silent:4743': { silent: true, tree: {} },
@@ -17262,7 +17296,7 @@ module.exports = {
       },
     },
     {
-      name: 'textsurf-vera', what: 'textsurf on the Vera X\'s screen, from its keyboard: a page of the Hydra\'s own as wide as the screen, a text found, a thing chosen, and the end; what the screen hasn\'t got (italic, underlined, faint) in its colours',
+      name: 'textsurf-vera', what: 'textsurf on the Vera X\'s screen, from its keyboard: a page of the Hydra\'s own as wide as the screen, a text found, a thing chosen, and the end; what the screen hasn\'t got (italic, faint, a link\'s line) in its colours',
       init: 'init', cycles: 400e6, pc: { files: { 'x.idml': '~p{~i{it} ~u{un} ~dim{di} ~b{bo} ~link(surf: "#a"){li}}~p(id: a){here}' } },
       get machine() {
         const P = '\u0100', L = P.repeat(8);
@@ -17278,10 +17312,11 @@ module.exports = {
       },
       check() {
         const v = this.vram || Buffer.alloc(0), at = w => { for (let i = 0; i + 4 < v.length; i += 2) if (v[i] === w.charCodeAt(0) && v[i + 2] === w.charCodeAt(1) && v[i + 4] === 32 && v[i + 1] === v[i + 3]) return v[i + 1].toString(16); return 'none'; };
-        const got = ['it', 'un', 'di', 'bo', 'li'].map(w => w + ' ' + at(w)).join(', ');
-        return got === 'it b, un b, di 8, bo f, li 80' ? [] : ['colours: ' + got];
+        const got = ['it', 'di', 'bo', 'li'].map(w => w + ' ' + at(w)).join(', ');
+        return got === 'it b, di 8, bo f, li 80' ? [] : ['colours: ' + got];
       },
-      expect: ['\nit un di bo li\n\nhere\n', '\nTab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit', 'echo th^en\nthen\n%'],
+      expect: ['\nit \x9f\x9e di bo li\n\nhere\n',                 // (un: letters of the font's own, underlined)
+        '\nTab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit', 'echo th^en\nthen\n%'],
     },
     {
       name: 'surf', what: 'surf, the grid\'s browser on the Vera X (modules/surf; reborn/surfer): a page in the text layer, its colours, its edges drawn as lines; the mouse: the pointer, a link clicked, an input clicked and typed in, a check, a button that sends a form, the wheel; m, 40 columns and back; the screen\'s mode, its console and the pointer as they were at the end; and at the serial port, said to be only for the Vera X\'s screen',
@@ -17337,7 +17372,7 @@ module.exports = {
       },
     },
     {
-      name: 'surf-styles', what: 'surf\'s blinking text blinks and its struck-out text is struck out, in their own colours, with letters of its own in the font (the VERA has neither): both at once; hidden text; a text found in it; scrolled off and back; in 40 columns; more letters than there\'s room for, the rest as they were always shown; blinking while a picture comes; Ctrl-L after another program has taken them away; and the font as it was at the end',
+      name: 'surf-styles', what: 'surf\'s blinking text blinks, its struck-out text is struck out and its underlined text underlined (a link isn\'t: it\'s its colour), in their own colours, with letters of its own in the font (the VERA has neither): both at once; hidden text; a text found in it; scrolled off and back; in 40 columns; more letters than there\'s room for, the rest as they were always shown; blinking while a picture comes; Ctrl-L after another program has taken them away; and the font as it was at the end',
       init: 'init', cycles: 2000e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_STYLES()) }) },
       get machine() {
         const P = '\u0100', L = P.repeat(10), SNAP = '\u0500', M = sfMouse();
@@ -17349,45 +17384,90 @@ module.exports = {
           'gmany.idml\r' + L + SNAP + 'b' + L + SNAP +                                                // 7 more letters than there's room for; 8 back
           'gbig.idml\r' + L + SNAP + L + SNAP + 'gmany.idml\r' + L + SNAP + '\x0c' + L + SNAP + 'q' + L + SNAP + '\u0103\r\u0101echo after\r' };      // 9, 10 a picture coming; 11 the letters again, lost then; 12 Ctrl-L; 13 the end
       },
-      // (turns: when the font's $80-$9F changed, in seconds; a write seen half way is one)
-      start(m) {
-        sfStart(this)(m);
-        const t = this, run = m.run, sec = () => m.cpu.cyc / 3579545 / clockOf(m), push = t.shots.push.bind(t.shots);
-        let was = null;
-        t.turns = []; t.shots.push = s => { if (t.shots.length === 11) m.vera.vram.fill(0, 0x1F400, 0x1F500); return push(Object.assign(s, { sec: sec() })); };    // (11: as another program's claim of all the chip leaves it)
-        m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { run(Math.min(to, m.cpu.cyc + 20000)); const g = Buffer.from(m.vera.vram.slice(0x1F400, 0x1F500)); if ((!was || !g.equals(was)) && !(sec() - t.turns.at(-1) < 0.05)) t.turns.push(sec()); was = g; } };
-      },
+      start(m) { sfTurns(this, 11)(m); },
       expect: ['% echo after\nafter\n%'],
       check() {
-        const f = [], s = this.shots, font = s[0] && s[0].font;
+        const f = [], s = this.shots;
         if (s.length !== 14) return ['the screens: ' + s.length + ' (14 wanted)'];
-        // The words w at the row r, the column k: how they're drawn (one of how), and their colour
-        const is = (i, r, k, w, how, colour) => {
-          const got = [...w].map((c, n) => sfDrawn(s[i], r, k + n, c, font)), col = [...w].map((c, n) => s[i].colour(r, k + n));
-          if (new Set(got).size !== 1 || !how.includes(got[0])) f.push('screen ' + i + ', ' + w + ': ' + got.join(' ') + ' (' + how.join(' or ') + ' wanted)');
-          if (col.some(c => c !== colour)) f.push('screen ' + i + ', ' + w + '\'s colours: ' + col.map(c => c.toString(16)).join(' ') + ' (' + colour.toString(16) + ' wanted)');
-          return got[0];
-        };
-        const page = (i, found) => {
-          const on = is(i, 3, 0, 'blinking', ['plain', 'blank'], 7) === 'plain';
-          is(i, 3, 10, 'struck ', ['struck'], 7); is(i, 3, 17, 'out', ['struck'], found ? 0x70 : 7);
-          is(i, 3, 22, 'both', [on ? 'struck' : 'blank'], 7);
-          if (s[i].rows[3].slice(26) !== ':    .') f.push('screen ' + i + ', after them: ' + s[i].rows[3].slice(26));
-          is(i, 5, 5, 'bold', ['struck'], 0x0F);
-        };
-        for (const i of [1, 2, 8]) page(i);
+        const { is, page, blinks, same } = sfStyled(this, f);
+        for (const i of [1, 2, 8]) page(i, false, i === 8);
         for (const i of [3, 5, 6]) page(i, true);
         is(4, s[4].rows.findIndex(l => /^line 80/.test(l)) + 2, 0, 'end', ['struck'], 7);
-        for (const i of [7, 11, 12]) is(i, 3, 0, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef', ['struck'], 7);
-        is(7, 3, 32, 'ghij', ['plain'], 8); is(7, 5, 0, 'kl', ['plain'], 0x70); is(7, 5, 2, ' m', ['plain'], 7);
+        for (const i of [7, 11, 12]) is(i, 3, 0, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcde', ['struck'], 7);
+        is(7, 3, 31, 'fghij', ['plain'], 8); is(7, 5, 0, 'kl', ['plain'], 0x70); is(7, 5, 2, ' m', ['plain'], 7); is(7, 7, 0, 'no', ['plain'], 0x0B);
         is(9, 3, 0, 'wait', ['plain', 'blank'], 7);
         if (s[10].dot(8, 440)) f.push('the picture was all there too soon');
-        // Half a second each way, with nothing typed, and while a picture comes
-        for (const [a, b, what] of [[1, 2, 'the page'], [9, 10, 'as a picture comes']]) {
-          const at = this.turns.filter(x => x > s[a].sec && x < s[b].sec), gaps = at.slice(1).map((x, i) => x - at[i]);
-          if (at.length < 9 || gaps.some(x => x < 0.45 || x > 0.75)) f.push(what + ', the blinking: ' + at.length + ' turns in ' + (s[b].sec - s[a].sec).toFixed(1) + ' s: ' + gaps.map(x => x.toFixed(2)).join(' '));
+        blinks(1, 2, 'the page'); blinks(9, 10, 'as a picture comes');
+        same(13);
+        return f;
+      },
+    },
+    {
+      name: 'textsurf-letters', what: 'textsurf\'s blinking, struck-out and underlined text on the Vera X\'s screen: surf\'s letters of the font; a text found in it; scrolled off and back; more letters than there\'s room for; Ctrl-L after another program has taken them away; the font as it was at the end, and when its window\'s closed',
+      init: 'init', cycles: 2000e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_STYLES()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), SNAP = '\u0500', CRB = '\u033A\u021C\u03BA';
+        return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'tsletters'), input: P.repeat(12) + '\r\u0101\u0102' + L + SNAP +       // 0 before it
+          'textsurf home\r' + L.repeat(2) + SNAP + L + SNAP +                                         // 1, 2 the page, 5.6 s apart
+          '/out\r' + L + SNAP + '\x1b[F' + L + SNAP + '\x1b[H' + L + SNAP +                           // 3 found; 4 the page's end; 5 its beginning again
+          'gmany.idml\r' + L + SNAP + SNAP + '\x0c' + L + SNAP + 'b' + L + SNAP +                     // 6 more letters than there's room for; 7 lost; 8 Ctrl-L; 9 back
+          'q' + L + SNAP +                                                                          // 10 the end
+          CRB + 'c' + L + 'textsurf home\r' + L + SNAP + CRB + 'x' + L + SNAP + '\u0103\r\u0101echo after\r' };    // 11 in a window of its own, 12 which is closed
+      },
+      start(m) { sfTurns(this, 7)(m); },
+      expect: ['% echo after\nafter\n%'],
+      check() {
+        const f = [], s = this.shots;
+        if (s.length !== 13) return ['the screens: ' + s.length + ' (13 wanted)'];
+        const { is, page, blinks, same } = sfStyled(this, f);
+        for (const i of [1, 2, 9, 11]) page(i, false, i === 9);
+        for (const i of [3, 5]) page(i, true);
+        is(4, s[4].rows.findIndex(l => /^line 80/.test(l)) + 2, 0, 'end', ['struck'], 7);
+        for (const i of [6, 8]) is(i, 3, 0, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcde', ['struck'], 7);
+        is(6, 3, 31, 'fghij', ['plain'], 8); is(6, 5, 0, 'kl', ['plain'], 0x70); is(6, 7, 0, 'no', ['plain'], 0x0B);
+        blinks(1, 2, 'the page');
+        same(10); same(12);
+        return f;
+      },
+    },
+    {
+      name: 'surf-two', what: 'two browsers in two windows on the Vera X\'s screen: the letters of the font are the first\'s, and the second does without; the first\'s page as it was, its window shown again; and once that one\'s gone, they\'re the second\'s; then the font as it was',
+      init: 'init', cycles: 1500e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_STYLES()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), SNAP = '\u0500', CRB = '\u033A\u021C\u03BA';
+        return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'surftwo'), input: P.repeat(12) + '\r\u0101\u0102' + L + SNAP + 'textsurf home\r' + L +       // 0 before them
+          CRB + 'c' + L + 'surf home/many.idml\r' + L.repeat(2) + SNAP + CRB + 'p' + L + SNAP +                  // 1 the second; 2 the first again
+          'q' + L + CRB + 'n' + L + '\x0c' + L + SNAP + 'q' + L + SNAP + '\u0103\r\u0101echo after\r' };    // 3 the second, alone; 4 the end
+      },
+      start(m) { sfTurns(this)(m); },
+      expect: ['% echo after\nafter\n%'],
+      check() {
+        const f = [], s = this.shots;
+        if (s.length !== 5) return ['the screens: ' + s.length + ' (5 wanted)'];
+        const { is, page, same } = sfStyled(this, f);
+        is(1, 3, 0, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij', ['plain'], 8); is(1, 5, 0, 'kl', ['plain'], 0x70); is(1, 7, 0, 'no', ['plain'], 0x0B);
+        page(2); is(3, 3, 0, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcde', ['struck'], 7); same(4);
+        return f;
+      },
+    },
+    {
+      name: 'textsurf-styles', what: 'text\'s styles as textsurf sends them to a terminal on the serial port: blinking, struck out (and faint, for a terminal that has no line through it), underlined; and as the console has kept them, the window painted again',
+      init: 't_rc', cycles: 900e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_STYLES()) }) },
+      get machine() {
+        const L = '\u0100'.repeat(8);
+        return { input: '\u0101echo b115200 >/dev/serctl\r\u0101echo new >/dev/wctl; textsurf home\r' + L + '\x1d1' + L + '\x1d0' + L + 'q\u0101echo after\r' };
+      },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], v = new VT({ onlcr: true }), seen = [];
+        for (const c of m.out.split(/(?<=\x1b\[\?25[hl])/)) {
+          const r = v.write(c).screen.find(r => VT.rowText(r).startsWith('blinking, struck'));
+          if (r) seen.push(r.slice(0, 26).map(k => k.f));
+          else seen.push(null);
         }
-        if (!s[13].font.equals(font)) f.push('the font isn\'t as it was at the end');
+        const want = [...Array(8).fill(8), 0, 0, ...Array(10).fill(130), 0, 0, ...Array(4).fill(138)].join();
+        const shown = seen.map(x => x ? x.join() : '').filter((x, i, a) => x !== a[i - 1]);
+        if (shown.filter(x => x === want).length < 2) f.push('the first row\'s styles, as they were shown:\n' + shown.join('\n') + '\n  wanted, twice:\n' + want);
         return f;
       },
     },

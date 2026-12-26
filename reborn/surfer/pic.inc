@@ -37,7 +37,7 @@ PW_VERSION      = $81
 PW_HEADER       = $82
 PW_BIG          = $83
 PW_PACKED       = $84
-PW_CUT          = $85
+; ($85: PW_CUT, glyphs.inc's)
 PW_ROOM         = $86
 PW_HOST         = $87
 PW_SURF         = $88
@@ -46,10 +46,6 @@ PW_MANY         = $8A
 
 NOWHERE         = $FF                                       ; pl_src: it isn't known yet; or there are too many
 TOOMANY         = $FE
-
-.zeropage
-pz:         .res        2
-pw:         .res        2
 
 .bss
 vs_bm:      .res        1                                   ; <> 0: the page's bitmap is on
@@ -103,7 +99,6 @@ pl_ahi:     .res        PLACES
 pl_any:     .res        1                                   ; How many are shown
 
 hd:         .res        32                                  ; A header, and what's in it
-hd_fd:      .res        1
 hd_row:     .res        2
 hd_of:      .res        1                                   ; Whose colours hd_pal has ($FF: no source's)
 hd_pal:     .res        512
@@ -135,7 +130,6 @@ pf_max:     .res        1
 pf_n:       .res        1
 pf_best:    .res        1
 pf_at:      .res        1
-ma:         .res        2                                   ; mul's
 mb:         .res        2
 mr:         .res        3
 map_of:     .res        1                                   ; Whose m16 is (its number + 1)
@@ -877,43 +871,6 @@ pic_head:
 @wides:     .word       640, 320
 @highs:     .word       480, 240
 .segment "CODE2"
-; r1 bytes of hd_fd's to r0.  C = 1: .A, an error, or PW_CUT
-read_all:
-            MOVR        pz, r0
-            MOVR        pw, r1
-@next:
-            MOVR        r0, pz
-            MOVR        r1, pw
-            lda         hd_fd
-            jsr         READ
-            bcs         @rts
-            sta         ma
-            stx         ma + 1
-            ora         ma + 1
-            beq         @cut
-            clc
-            lda         pz
-            adc         ma
-            sta         pz
-            lda         pz + 1
-            adc         ma + 1
-            sta         pz + 1
-            sec
-            lda         pw
-            sbc         ma
-            sta         pw
-            lda         pw + 1
-            sbc         ma + 1
-            sta         pw + 1
-            ora         pw
-            bne         @next
-            clc
-@rts:
-            rts
-@cut:
-            lda         #PW_CUT
-            sec
-            rts
 ; mr = ma * mb
 mul:
             stz         mr

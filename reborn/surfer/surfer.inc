@@ -275,15 +275,17 @@ note:
             clc
             rts
 :
-.if DRAWN
-            cmp         #NOTE_HANGUP                        ; (The end, but with the screen as it was)
+            cmp         #NOTE_HANGUP                        ; (The end, but with the screen, or its font, as it was)
             bne         :+
+.if .not DRAWN
+            ldy         code::gl_fd
+            beq         :+
+.endif
             sta         noted
             stz         going
             clc
             rts
 :
-.endif
             sec
             rts
 .code
@@ -297,6 +299,9 @@ quit:
             jsr         tl_puts
 .if DRAWN
             jsr         vera_end
+.else
+            jsr         tl_flush
+            jsr         glyphs_end
 .endif
 @files:
             jsr         tl_flush
@@ -3057,6 +3062,13 @@ lput_latin:
             cmp         #$80
             bcc         lput
             pha
+            lda         vera                                ; (Its font has them as they are, and the console there no UTF-8)
+            beq         :+
+            pla
+            bra         lput
+:
+            pla
+            pha
             cmp         #$C0
             lda         #$C2
             adc         #0
@@ -3229,9 +3241,6 @@ style:
             jsr         colour
             ADD         'm'
             rts
-.if !DRAWN
-.include "instead.inc"                                      ; (surf's is in its second bank: vera.inc)
-.endif
 ; The colour .A/.X, as the text's (.Y 0) or its paper
 colour:
             sty         t1
@@ -3288,6 +3297,8 @@ draw:
             jsr         relay
 .if DRAWN
             jsr         pics_ready
+.else
+            jsr         glyphs_draw
 .endif
             stz         curs_x
             stz         line
@@ -3335,11 +3346,11 @@ draw:
             LDR         r0, s_hide
 :
             jsr         tl_puts
-.if DRAWN
             jsr         tl_flush
+.if DRAWN
             jmp         pics_draw
 .else
-            jmp         tl_flush
+            jmp         glyphs_drawn
 .endif
 
 ; The first: the page's SURF and title, and how far through it this is
@@ -3583,11 +3594,11 @@ page_line:
             jsr         edge_char
             bra         @put
 :
+.endif
             ldx         at_own
             beq         @put
             jsr         glyph
             bcs         @styled                             ; (No room for it: another style)
-.endif
 @put:
             jsr         lput_latin
             inc         n
@@ -3825,6 +3836,8 @@ by_keys:
             jsr         WRITE
 .if DRAWN
             jsr         vera_start
+.else
+            jsr         glyphs_begin
 .endif
             jsr         sized
             lda         #'g'                                ; (No SURF: it's asked for)
@@ -3894,14 +3907,10 @@ by_keys:
             bne         @key
             jmp         @wait
 :
-.endif
-.if DRAWN
-            jsr         blink_wait
 .else
-            lda         #$FF
-            tax
-            jsr         code_wait
+            jsr         blink_step
 .endif
+            jsr         blink_wait
             bcs         @note
             bra         @wait
 @have:
@@ -4132,6 +4141,8 @@ on_key:
             bcc         :+
             rts
 :
+.else
+            jsr         blink_show
 .endif
             jsr         hk_key                              ; (Its reader's code first)
             bcc         :+
@@ -4266,6 +4277,8 @@ k_help:
 k_redraw:
 .if DRAWN
             jsr         pics_again
+.else
+            jsr         glyphs_out
 .endif
             jsr         forget
             LDR         r0, s_clear
@@ -4768,9 +4781,7 @@ ch_was:     .res        2
 cbuf2:      .res        256
 key_c:      .res        1
 at_hidden:  .res        1
-.if DRAWN
-at_own:     .res        1                                   ; AT_BLINK and AT_STRIKE, those that letters of the font's own have
-.endif
+at_own:     .res        1                                   ; AT_BLINK, AT_STRIKE and AT_UNDER, those that letters of the font's own have
 
 .data
 s_temp:     .byte       "/ram/", SURF_NAME, "."
@@ -4867,8 +4878,8 @@ s_leave:    .byte       ESC, "[0m", ESC, "[2J", ESC, "[H", ESC, "[?25h", 0
 s_bar:      .byte       ESC, "[0;7m", 0
 s_bold:     .byte       ESC, "[0;1m", 0
 s_quiet:    .byte       ESC, "[0;90m", 0
-sgr_bits:   .byte       AT_BOLD, AT_DIM, AT_UNDER, AT_BLINK, AT_REV, 0
-sgr_codes:  .byte       "12457"
+sgr_bits:   .byte       AT_BOLD, AT_DIM, AT_UNDER, AT_BLINK, AT_REV, AT_STRIKE, 0
+sgr_codes:  .byte       "124579"
 esc_of:     .byte       0, 7, 8, TAB, LF, 11, 12, CR, ESC
 ESCAPED     = * - esc_of
 esc_as:     .byte       "0abtnvfre"

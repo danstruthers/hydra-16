@@ -317,8 +317,9 @@ Each *n* is one of these:
 | 2 | Dim | 25 | Not blinking |
 | 4 | Underlined | 27 | Not reversed |
 | 5 | Blinking | 28 | Not hidden |
-| 7 | Reversed: the colours swapped | 30-37 | The text's colour (below) |
-| 8 | Hidden | 39 | The text's normal colour |
+| 7 | Reversed: the colours swapped | 29 | Not struck out |
+| 8 | Hidden | 30-37 | The text's colour (below) |
+| 9 | Struck out | 39 | The text's normal colour |
 | 90-97 | A bright text colour | 40-47 | The background colour |
 | 100-107 | A bright background colour | 49 | The normal background |
 | 38;5;*n*, 48;5;*n* | One of 256 colours | 38;2;*r*;*g*;*b*, 48;2;... | Any colour, by its red, green and blue |
