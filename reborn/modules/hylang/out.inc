@@ -16,7 +16,8 @@ olen:       .res        1
 cap_bank:   .res        1                                   ; The capture bank ...
 cap_on:     .res        1                                   ;   the captures open ...
 cap_len:    .res        2                                   ;   its bytes so far ...
-cap_over:   .res        1                                   ;   and <> 0 if one ran out of room
+cap_over:   .res        1                                   ;   and <> 0 if one ran out of room: which (the innermost
+                                                            ;   then: cap_on; those inside it since are too)
 ce_start:   .res        2                                   ; (cap_end's: where the capture began, the string's
 ce_blob:    .res        1                                   ;   blob's bank, bytes on their way to it, and how many)
 ce_buf:     .res        32
@@ -69,8 +70,15 @@ out_byte:
             inc         cap_len + 1
             bra         @done
 @full:
-            ldx         #1
-            stx         cap_over
+            sta         q_byte                              ; (No room: what's to be done with it, eqcmp.inc's)
+            lda         $01
+            pha
+            lda         hyx2_bank2
+            sta         $01
+            jsr         cap_full
+            pla
+            sta         $01
+            lda         q_byte
 @done:
             plx
             ply
@@ -194,14 +202,8 @@ cap_end:
             lda         cap_over
             beq         @string
             jsr         @drop
-            lda         #<s_caplong
-            ldx         #>s_caplong
-            sta         hq
-            stx         hq + 1
-            lda         #s_caplong_n
-            sta         hn
-            stz         hn + 1
-            jmp         error_make
+            FARN        2, cap_long
+            rts
 @string:
             lda         cap_len                             ; (Its bytes, then the string)
             sec
@@ -286,7 +288,16 @@ cap_end:
 cap_drop:
             sta         cap_len
             stx         cap_len + 1
-            dec         cap_on
+            lda         cap_on
+            dec         a
+; The captures open: .A of them, from now on (those inside given up; one of them that ran out of room, no matter now).
+; Keeps .X, .Y
+cap_set:
+            sta         cap_on
+            cmp         cap_over
+            bcs         :+
+            stz         cap_over
+:
             rts
 
 ; The captures all closed (the machine stopped)
@@ -295,6 +306,7 @@ cap_reset:
             stz         cap_len
             stz         cap_len + 1
             stz         cap_over
+            stz         q_on                                ; (Nor any compared: eqcmp.inc's)
             rts
 
 ; The messages (errors' texts) are in the fourth bank (RODATA4): read with it at $A000 for a while, from here
@@ -335,5 +347,18 @@ msg_err:
             plp
             rts
 
+q_on:       .byte       0                                   ; (eqcmp.inc's q_printed's: 1 a byte out is kept, $80 compared,
+                                                            ;   0 neither: no printed forms are being compared)
+
+.segment "RODATA2"
 s_caplong:  .byte       "Too long: a string of more than 8184 bytes"
 s_caplong_n = * - s_caplong
+
+.segment "CODE2"
+; hv = the error of a capture that ran out of room (cap_end's).  OUT: as error_make's
+cap_long:
+            LDR         hq, s_caplong
+            lda         #s_caplong_n
+            sta         hn
+            stz         hn + 1
+            jmp         error_make

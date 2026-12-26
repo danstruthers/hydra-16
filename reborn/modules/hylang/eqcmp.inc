@@ -858,8 +858,7 @@ q_compare:
 @stop:
             rts
 :
-            jsr         q_printed                           ; (Else as they print)
-            bra         @string
+            jmp         q_printed                           ; (Else as they print)
 
 ; IN: .A, .X = a list.  OUT: C = 1 if it's empty (NIL, ())
 q_empty:
@@ -907,45 +906,192 @@ q_same_fn:
             sta         q_n
             rts
 
-; q_a, q_b, functions: made strings of their printed forms, to compare (the first on the stack while the second's
-; made; they're reached from the arguments meanwhile)
-q_printed:
-            lda         q_a
-            ldx         q_a + 1
-            jsr         q_repr
-            lda         hv
-            ldx         hv + 1
-            jsr         push
-            lda         q_b
-            ldx         q_b + 1
-            jsr         q_repr
-            MOVW        q_b, hv
-            jsr         pop
-            sta         q_a
-            stx         q_a + 1
-            rts
+; ---- Two compared as they print
 
-; IN: .A, .X = a value.  OUT: hv = its printed form (repr), a string: as much of it as a capture has room for, if it's
-; longer (so two are in order as far as that)
-q_repr:
-            tay
+; q_a, q_b, functions or hashes: q_r = the order of their printed forms (repr's), however long they are: no strings are made
+; of them.  A window of the first's form is kept in the capture bank's room (the whole of it: most forms are in one), and
+; the second's compared with it as it's printed; the same as far as that, each is printed again for the window after
+qf_left     = q_la                                          ; (The bytes of the window still to come ...
+qf_from     = q_lb                                          ;   those before the window: 3 bytes, q_lb and q_bka ...
+qf_size     = q_len                                         ;   the window's most, and the first's bytes in it: q_strcmp's
+qf_n        = q_items                                       ;   and in's, that neither's done meanwhile ...
+q_skip      = q_a2                                          ;   the bytes still to come before it: 3 bytes, q_a2 and q_b2)
+.assert     q_bka = q_lb + 2 && q_b2 = q_a2 + 2, error, "qf_from is q_lb and q_bka, q_skip q_a2 and q_b2"
+QF_LEAST    = 256                                           ; (A window smaller than this isn't worth it)
+
+q_printed:
             lda         cap_over                            ; (A capture's that's open: as it was, after)
             pha
-            phy
-            phx
             jsr         cap_begin
             sta         q_start
             stx         q_start + 1
-            stz         cap_over
-            plx
-            pla
-            ldy         #0
-            jsr         print_val
-            stz         cap_over
+            stz         qf_from
+            stz         qf_from + 1
+            stz         qf_from + 2
+            sec                                             ; (The window: all the room there is)
+            lda         #<CAP_MAX
+            sbc         q_start
+            sta         qf_size
+            lda         #>CAP_MAX
+            sbc         q_start + 1
+            sta         qf_size + 1
+            cmp         #>QF_LEAST
+            bcs         :+
+            jsr         out_flush                           ; (Next to none: the output's buffer, what's in it written)
+            lda         #<OBUF_SIZE
+            sta         qf_size
+            stz         qf_size + 1
+:
+            LDR         cap_len, CAP_MAX                    ; (Each byte out: cap_full's)
+@window:
+            lda         #1                                  ; (The first's bytes kept)
+            sta         q_on
+            MOVW        qf_left, qf_size
+            lda         q_a
+            ldx         q_a + 1
+            jsr         q_print
+            sec                                             ; (How many there are)
+            lda         qf_size
+            sbc         qf_left
+            sta         qf_n
+            tax
+            lda         qf_size + 1
+            sbc         qf_left + 1
+            sta         qf_n + 1
+            stx         qf_left
+            sta         qf_left + 1
+            lda         #$80                                ; (The second's compared with them)
+            sta         q_on
+            lda         q_b
+            ldx         q_b + 1
+            jsr         q_print
+            bit         intr
+            bmi         @done
+            lda         q_r                                 ; (They differ)
+            bne         @done
+            lda         qf_left
+            ora         qf_left + 1
+            bne         @more                               ; (The second's ended sooner: it's before)
+            lda         qf_n
+            cmp         qf_size
+            bne         @ended
+            lda         qf_n + 1
+            cmp         qf_size + 1
+            bne         @ended
+            clc                                             ; (The same so far: the window after)
+            lda         qf_from
+            adc         qf_size
+            sta         qf_from
+            lda         qf_from + 1
+            adc         qf_size + 1
+            sta         qf_from + 1
+            bcc         @window
+            inc         qf_from + 2
+            bne         @window
+            bra         @done                               ; (16 MB of them: the same)
+@ended:
+            lda         cap_over                            ; (The first's ended: the second's too, or it's after)
+            beq         @done
+            lda         #$FF
+            bra         @order
+@more:
+            lda         #1
+@order:
+            sta         q_r
+@done:
+            stz         q_on
             lda         q_start
             ldx         q_start + 1
-            jsr         cap_end
+            jsr         cap_drop
             pla
+            sta         cap_over
+            rts
+
+; .A, .X printed (its repr), its bytes from qf_from on q_tap's, till it says it needs no more (cap_over)
+q_print:
+            pha
+            MOVW        q_skip, qf_from
+            lda         qf_from + 2
+            sta         q_skip + 2
+            LDR         q_pa, obuf
+            lda         qf_size + 1
+            beq         :+
+            lda         q_start
+            sta         q_pa
+            lda         q_start + 1
+            ora         #$80
+            sta         q_pa + 1
+:
+            stz         cap_over
+            pla
+            ldy         #0
+            jmp         print_val
+
+; A byte out (q_byte: out_byte's) that the capture bank has no room for: q_printed's, or lost: the capture that's open, the
+; innermost, has run out.  Modifies: .A, .X
+cap_full:
+            lda         q_on
+            bne         q_tap
+            lda         cap_over
+            bne         :+                                  ; (One did already)
+            lda         cap_on
+            sta         cap_over
+:
+            rts
+q_tap:
+            lda         cap_over                            ; (No more needed)
+            bne         @rts
+            bit         intr
+            bmi         @enough
+            lda         q_skip                              ; (Before the window?)
+            bne         @skip
+            lda         q_skip + 1
+            bne         @skip1
+            lda         q_skip + 2
+            beq         @in
+            dec         q_skip + 2
+@skip1:
+            dec         q_skip + 1
+@skip:
+            dec         q_skip
+@rts:
+            rts
+@in:
+            lda         qf_left
+            ora         qf_left + 1
+            beq         @enough
+            ldx         $00
+            lda         cap_bank
+            sta         $00
+            lda         q_byte
+            bit         q_on
+            bmi         @compare
+            sta         (q_pa)
+            bra         @next
+@compare:
+            cmp         (q_pa)
+            bne         @differ
+@next:
+            stx         $00
+            inc         q_pa
+            bne         :+
+            inc         q_pa + 1
+:
+            lda         qf_left
+            bne         :+
+            dec         qf_left + 1
+:
+            dec         qf_left
+            rts
+@differ:
+            stx         $00
+            lda         #$FF                                ; (The second's byte the higher: the first's before it)
+            bcs         :+
+            lda         #1
+:
+            sta         q_r
+@enough:
+            lda         #1
             sta         cap_over
             rts
 
@@ -967,7 +1113,7 @@ q_bkb:      .res        1
 q_byte:     .res        1
 q_len:      .res        2
 q_isname:   .res        1
-q_start:    .res        2
+q_start:    .res        2                                   ; (q_printed's: where its capture began)
 
 .segment "RODATA2"
 s_qelem:    .byte       "'elem?' expects a list", 0

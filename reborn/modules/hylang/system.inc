@@ -1831,15 +1831,32 @@ y_sh:
             jsr         y_close
             lda         y_pipe + 3
             jsr         y_close
+            lda         y_c
+            cmp         #1
+            bne         :+
+            jsr         y_begin                             ; (sh-out's output: a capture)
+:
             lda         y_pipe + 1                          ; (Its input written, then its end)
             cmp         #$FF
             beq         @read
             sta         y_fd
             lda         y_w
             ldx         y_w + 1
-            jsr         y_spill
+            jsr         y_feed
+            php
+            pha
             lda         y_pipe + 1
             jsr         y_close
+            pla
+            plp
+            bcc         @read                               ; (It wants no more input: no matter, its output's read)
+            cmp         #E_INTR
+            bne         @read
+            lda         y_c
+            beq         @wait
+            lda         #E_INTR                             ; (A note: as one that ends the read)
+            jsr         y_slurpx
+            bra         @outend
 @read:
             lda         y_c
             beq         @wait
@@ -1862,7 +1879,9 @@ y_sh:
 @out:
             lda         y_pipe + 2                          ; (sh-out: its output, to its end)
             sta         y_fd
-            jsr         y_slurp
+            jsr         y_slurp1
+@outend:                                                    ; (.A: 0, or the error that ended it, a note's: its value then,
+            pha                                             ;   as sh's)
             lda         y_pipe + 2
             jsr         y_close
             lda         ex
@@ -1875,10 +1894,86 @@ y_sh:
             jsr         root_pop
             sta         ex
             stx         ex + 1
+            pla
+            bne         :+
+            bit         intr                                ; (Ctrl-C ends the command too: its output's end can come first)
+            bpl         @whole
+            lda         #E_INTR
+:
+            jmp         y_syserr0
+@whole:
             clc
             rts
 @wait:
             jmp         y_wait
+
+; The string .A, .X written to fd y_fd, a command's input.  sh-out's: its output's read meanwhile, into the capture begun
+; (a command that can't write till its output's read takes no more input either, and a pipe holds PIPE_SIZE bytes): a
+; chunk's written when the pipe has room for it, so that never waits.  OUT: as y_spill's
+PIPE_SIZE   = 512                                           ; (kdev's)
+.assert     SPILL_MAX = 256 && PIPE_SIZE - SPILL_MAX = 256, error, "y_feed: there's room for a chunk while a pipe has 256"
+y_feed:
+            ldy         y_c
+            bne         :+
+            jmp         y_spill
+:
+            jsr         y_spill0
+            lda         #1                                  ; (FD_WAIT's list: its output; both pipes are one server's)
+            sta         y_rlist
+            lda         y_pipe + 2
+            sta         y_rlist + 1
+            stz         y_rlist + 2
+@more:
+            lda         y_n
+            ora         y_n + 1
+            beq         @done
+            LDR         r0, y_buf                           ; (What's in its input's pipe: 256 at most?)
+            lda         y_fd
+            jsr         FSTAT
+            bcs         @rts
+            lda         y_buf + SR_LENGTH + 1
+            beq         @write
+            dec         a
+            ora         y_buf + SR_LENGTH
+            beq         @write
+            LDR         r0, y_buf                           ; (No: some of its output)
+            LDR         r1, 256
+            lda         y_pipe + 2
+            jsr         READ_NOW
+            bcs         @none
+            sta         r1                                  ; (How many: 0 for 256)
+            txa
+            ora         r1
+            beq         @ended
+            ldx         #0
+:
+            lda         y_buf,x
+            jsr         out_byte
+            inx
+            cpx         r1
+            bne         :-
+            bra         @more
+@none:
+            cmp         #E_AGAIN
+            bne         @fail
+            LDR         r0, y_rlist                         ; (Neither: till one of them changes, however long)
+            lda         #$FF
+            tax
+            jsr         FD_WAIT
+            bcc         @more
+@fail:
+            sec
+@rts:
+            rts
+@write:
+            jsr         y_spill1
+            bcc         @more
+            rts
+@ended:
+            jmp         y_spillrest                         ; (Its output's end: its input alone)
+@done:
+            clc
+            rts
 
 ; The fd .A closed, unless it's $FF
 y_close:

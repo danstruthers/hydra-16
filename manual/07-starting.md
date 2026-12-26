@@ -371,7 +371,7 @@ task  state   parent     cpu group  name
    1  ready   -          0.3     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 

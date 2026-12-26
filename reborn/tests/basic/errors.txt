@@ -98,6 +98,28 @@ NEW
 RUN
 PRINT p.x
 NEW
+10 TYPE pt
+20     x AS INTEGER
+25     n AS STRING * 2
+30 END TYPE
+40 TYPE two
+50     a AS pt
+60     b AS INTEGER
+70 END TYPE
+80 DIM p AS pt, t AS two, z(9) AS two
+90 SWAP p.x, p.n
+RUN
+90 SWAP t.a, t
+RUN
+90 SWAP t.a, z(1).b
+RUN
+90 MID$(t.a, 1) = "x"
+RUN
+90 SWAP t.a, z(10).a
+RUN
+90 SWAP t.a.c, z(1).b
+RUN
+NEW
 10 PRINT "stopped"
 20 STOP
 30 PRINT "on"

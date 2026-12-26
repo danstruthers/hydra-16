@@ -356,7 +356,7 @@ wired this way round because a VIA pin can take in much more current than it can
 
 ```session
 /> cat /proc/1/status
-forth call - 59 1
+forth call - 64 1
 /> cat /proc/1/fd
 /
 0 rw #c 367 #c/cons
@@ -423,12 +423,12 @@ Without a real Hydra, the task names:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 398 0
-forth wait - 58 1
-cons event - 56 12
-snd idle - 2 13
-kdev ready - 31 14
-storage idle - 205 15
+kernel ready - 395 0
+forth wait - 63 1
+cons event - 54 12
+snd idle - 3 13
+kdev ready - 38 14
+storage idle - 201 15
 rc call 1 20 1
 ```
 

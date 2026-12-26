@@ -28,6 +28,7 @@ fr_one:     .res        1                                   ;   and 1 if it has 
 tgt_slot:   .res        2                                   ; (tgt_begin's: the target's slot, flags, fixed length,
 tgt_flags:  .res        1                                   ;   type, indices (0: a variable))
 tgt_fix:    .res        2
+asg_fix:    .res        2                                   ; (An assignment's element's: spl_fixed's)
 tgt_type:   .res        1
 tgt_rtype:  .res        1                                   ; (A record's, or an array's of them: its type)
 tgt_n:      .res        1
@@ -384,6 +385,9 @@ st_assign:
             jmp         emit_slot
 @elem:
             jsr         arr_lookup                          ; name(indices) = ...: its reference, indices, value
+            jsr         spl_fixed
+            sta         asg_fix
+            stx         asg_fix + 1
             lda         scls
             pha
             lda         spl + SP_TYPE                       ; (An array of records': its type)
@@ -431,10 +435,14 @@ st_assign:
             beq         :+
             jmp         type_err
 :
+            phy
+            lda         asg_fix                             ; (A fixed-length string: padded or cut)
+            ldx         asg_fix + 1
+            jsr         emit_fix
             lda         #OP_APUT
             ldx         #2
             jsr         emit_op
-            tya
+            pla
             jmp         emit
 
 ; ---- A value's target (READ's, INPUT's ...): tgt_begin reads it (a variable, or an array's element) and emits what
@@ -498,7 +506,9 @@ tgt_begin:
             jsr         arr_etype
             lda         etype
             sta         tgt_type
-            stz         tgt_flags
+            lda         spl + SP_FLAGS
+            sta         tgt_flags
+            MOVW        tgt_fix, spl + SP_INFO
             lda         spl + SP_TYPE                       ; (An array of records': its type)
             sta         tgt_rtype
             pha
@@ -566,21 +576,31 @@ tgt_end:
             lda         tgt_n
             jmp         emit
 
-; A variable's or an element's place pushed (a VT_REF, a VT_LOC: SWAP's), its type tgt_type (a record's tgt_rtype)
+; A variable's, an element's or a field's place pushed (a VT_REF, a VT_LOC: SWAP's, MID$'s), its type tgt_type (a record's
+; tgt_rtype)
 place_emit:
             jsr         tgt_begin
-            lda         tgt_fk                              ; (A record's field: not a place, SWAP's)
-            beq         :+
-            jmp         type_err
-:
             lda         tgt_n
             beq         :+
             lda         #OP_AREF
             ldx         #2
             jsr         emit_op
             lda         tgt_n
-            jmp         emit
+            jsr         emit
+            lda         tgt_fk
+            bne         @field
+            rts
 :
+            lda         tgt_fk                              ; (A record's field: its record's REFV is there already)
+            beq         @var
+@field:
+            lda         #OP_FREF
+            ldx         #2
+            jsr         emit_op
+            lda         tgt_fk
+            dec         a
+            jmp         emit
+@var:
             lda         #OP_REFV
             ldx         #3
             jsr         emit_op

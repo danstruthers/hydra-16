@@ -36,13 +36,17 @@ function first(doc) {
 // A group's title, without the phase of the plan that made it, which hydra.inc's comments still have
 const title = t => t.replace(/ \(phase [\d.]+\)$/, '');
 
-// Two calls whose words in api.def are as old as their plan.  They're put right here, not there, since the ROM disk has
-// them too (/rom/doc/api.md): a change to api.def changes prom1.bin.  When the ROMs are next made, move these to it.
+// Three calls whose words in api.def are as old as their plan, or lack something (PIPE's: a pipe's length).  They're put
+// right here, not there, since the ROM disk has them too (/rom/doc/api.md): a change to api.def changes prom1.bin.  When
+// the ROMs are next made, move these to it.
 const SAYS = {
   OPEN: ['Open a file.  Its server may answer other errors.  The path is looked up in the task\'s namespace; one that',
     'starts with "#x" names a device itself.'],
   DBG_SCALL: ['Call a driver\'s serve entry directly, in the driver\'s task, as the file calls do.  A driver serves one call',
-    'at a time: a second caller waits.']
+    'at a time: a second caller waits.'],
+  PIPE: ['A pipe (#|): what\'s written to one end is read from the other, 512 bytes held between them.  A read waits for',
+    'something to read, and is the end (0) once no writer is left; a write waits for room, and is E_PIPE once no reader',
+    'is left.  FSTAT gives the bytes waiting in it as its length, from either end.']
 };
 
 function reference() {

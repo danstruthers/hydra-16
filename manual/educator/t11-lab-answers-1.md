@@ -232,7 +232,7 @@ task  state   parent     cpu group  name
    1  ready   -          0.3     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 
@@ -264,7 +264,7 @@ task  state   parent     cpu group  name
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          1.0    15  storage
 /> kill 2
 /> ps
@@ -273,8 +273,8 @@ task  state   parent     cpu group  name
    1  ready   -          0.3     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
-  15  idle    -          1.1    15  storage
+  14  idle    -          0.1    14  kdev
+  15  idle    -          1.0    15  storage
 ```
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. After `kill`, it's gone from the list.

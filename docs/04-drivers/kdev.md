@@ -165,7 +165,8 @@ the kernel's and a driver's: their tasks are the system's.
 
 `#|`: opening its `pipe` file makes a new pipe; the `PIPE` call makes both ends at once (`.A` the read end, `.X` the
 write end).  A pipe holds 512 bytes; a reader waits for bytes, a writer for room, and the reader sees the end of the
-file when every write end is closed.  Eight pipes can be open at once.  rc's `|` uses them.
+file when every write end is closed.  `FSTAT` gives the bytes waiting in it as its length, from either end.  Eight
+pipes can be open at once.  rc's `|` uses them.
 
 ---
 
