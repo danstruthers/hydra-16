@@ -1596,12 +1596,14 @@ y_capbuf:
 y_spawn:
             ldx         #0
 y_spawnmap:
-            jsr         out_flush                           ; (What's out first: its output after it)
+            jsr         out_flush                           ; (What's out first: its output after it; and key's raw mode
+            phx                                             ;   off: the console's lines are its to read)
+            FARN        1, raw_off
             LDR         r0, y_path
             LDR         r1, y_buf
             LDR         r2, y_map
             lda         #0
-            cpx         #0
+            plx
             beq         :+
             lda         #SPAWN_FDMAP
 :

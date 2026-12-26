@@ -345,17 +345,17 @@ HyForth's own words are) as its instructions:
 /> lib disasm
 /> see dup
 code dup
- A2A0  CA        dex
- A2A1  B5 23     lda $23,x
- A2A3  95 22     sta $22,x
- A2A5  B5 43     lda $43,x
- A2A7  95 42     sta $42,x
- A2A9  60        rts
+ A29D  CA        dex
+ A29E  B5 23     lda $23,x
+ A2A0  95 22     sta $22,x
+ A2A2  B5 43     lda $43,x
+ A2A4  95 42     sta $42,x
+ A2A6  60        rts
 end-code
 /> see 2dup
 code 2dup
- A31F  20 D4 A2  jsr $A2D4  \ over
- A322  4C D4 A2  jmp $A2D4  \ over
+ A31C  20 D1 A2  jsr $A2D1  \ over
+ A31F  4C D1 A2  jmp $A2D1  \ over
 end-code
 ```
 
