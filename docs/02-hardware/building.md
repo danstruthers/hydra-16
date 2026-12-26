@@ -4,7 +4,7 @@ How to go from a bare board to a Hydra-16 at a shell prompt: the tools, the orde
 power, programming the ROMs, the first boot, what POST tells you, the hardware test, and what to do when something's
 wrong.
 
-No 2.0A board has been made yet (December 2026: it's designed, and being routed): these steps are the ones a 1.8D
+No 2.0A board has been made yet (December 2026: it's designed and routed): these steps are the ones a 1.8D
 board was built and brought up by, with 2.0A's parts and numbers, and the notes say where a 1.8D board differs.
 `board/CHANGES-1.9A.md` (*On the bench*) lists what to check on a scope when the first board is up, for the design
 2.0A grew from; 2.0A's clock is U29's, and `board/PLAN-2.0A-CLOCK.md` has its timing.
@@ -28,7 +28,7 @@ board was built and brought up by, with 2.0A's parts and numbers, and the notes 
 * **The parts**: [the parts list](parts.md), and the board (`board/hydra-16.kicad_pcb`; it's a six-layer board,
   304.8 x 243.8 mm, with +5 V and ground planes and the ±12 V, +3.3 V and fused +5 V strips inside, set up for
   JLCPCB's six-layer process, 0.09 mm track and space).  Its manufacturing files (the Gerbers) are plotted from it in
-  KiCad once it's routed; they aren't made yet.
+  KiCad; they aren't made yet.
 * **A soldering iron** with a fine tip, solder, flux, and desoldering braid.  Everything on the main board is
   through-hole.
 * **A multimeter.**  A logic probe or an oscilloscope helps a lot if something doesn't work.
@@ -55,9 +55,8 @@ their sockets yet.**
    wire does), and RN1-RN5, whose pin 1, the common pin, is marked with a dot on the part and a square pad on the
    board.
 2. **The ceramic capacitors** (82 parts): the 100 nF decoupling capacitors (104) at every chip and slot, C81 (10 nF,
-   at J10), C50 and C52 (3.3 nF), C77 and C78 (470 pF), C49 (4.7 µF), C4 and C7-C10 (1 µF, at the MAX232), and C100
-   and C101 (5.6 pF C0G, beside Y3).  Leave C76 (47 pF) out until a scope has looked at U42 ([the audio
-   path](devices.md#the-ym2151-and-the-audio-path)).
+   at J10), C50 and C52 (3.3 nF), C77 and C78 (470 pF), C76 (47 pF, by U42), C49 (4.7 µF), C4 and C7-C10 (1 µF, at
+   the MAX232), and C100 and C101 (5.6 pF C0G, beside Y3).
 3. **The chip sockets** (48): all the DIP sockets (U1-U42, U44-U47, IC1, and J28 for the SP720), with the PLCC-32
    socket for U6.  Line each socket's notch up with the notch on the silkscreen: the socket is your guide when the
    chips go in.  Solder two opposite corners first, check it sits flat, then the rest.
@@ -122,7 +121,7 @@ ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chi
   fills U6 from its first page; an SST39SF010A or '020A in U6 takes the same image cut short, as much of it as the chip
   holds.
 * The other paged ROM sockets stay empty.
-* Mark each chip with its file and socket before it leaves the programmer: the four paged ROMs look alike.
+* Mark each chip with its file and socket before it leaves the programmer: the three paged ROMs look alike.
 * The images run the CPU at **7.16 MHz**: the BIOS sets `W7` as it starts, and a program can switch to slow mode,
   3.58 MHz, and back (`speed` at rc, the `SPEED` call).  The VIA's timers count 7.16 MHz either way.
 * **A 1.8D board takes the BIOS ROM built for it**: `bios18_wdc.bin` or `bios18_rockwell.bin`, 128K, for its
@@ -137,6 +136,10 @@ ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chi
 * So must **all the paged ROM chips**: after a new build, burn every `prom` file again, not just the one whose code
   changed.  The checksums of all of them are in `prom0.bin`, and the system's modules and ROM disk run across the
   chips.  An older chip shows in the hardware test as `U32: 31 of 32 banks wrong`.
+* **HydraOS's SD card goes with its ROMs**: write `sdcard.img`, from the same `bin/`, to the card when you burn a
+  new build ([sdwrite.js](../08-emulator.md#sdwritejs-an-image-onto-a-card)).  It replaces all that's on the card, so
+  copy your own files off first.  The kernel runs only programs built for its own ABI: an older card's give
+  `not a program`.
 
 **The PLCC socket.**  U6's chip has one bevelled corner and a dot over pin 1; the socket has the same bevelled corner.
 Press the chip in evenly.  To take it out, use a PLCC extractor (or two thin hooks in the socket's corner slots), never
@@ -203,7 +206,7 @@ RAM modules: 03
 task F: storage
 task E: kdev
 task 1: init
-HydraOS 1.0 for the Hydra-16
+HydraOS 2.0 for the Hydra-16
 init: up in task 01
 ...
 HyForth (Forth 2012), bye to end

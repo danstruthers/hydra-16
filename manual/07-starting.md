@@ -289,7 +289,7 @@ init does everything needed to make the Hydra ready for you:
 
 4. It opens window 0 of the console. Its output now goes there.
 5. It sets up the console's **windows** from `/lib/windows` (Chapter 10).
-6. It prints `HydraOS 1.0 for the Hydra-16`, and which task it's in, and lists the tasks:
+6. It prints `HydraOS 2.0 for the Hydra-16`, and which task it's in, and lists the tasks:
 
 ```text
 init: up in task 01
@@ -367,7 +367,7 @@ The `ps` command lists the tasks, in a friendlier form than init's table, with t
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.3     0  kernel
+   0  ready   -          1.2     0  kernel
    1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd

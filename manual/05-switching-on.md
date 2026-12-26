@@ -46,8 +46,9 @@ You can use the Hydra's own **PC tool**, or almost any terminal program.
 
 ### The Hydra PC tool
 
-The PC tool comes with HydraOS. It's a terminal, and it does one more thing: it lets the Hydra use a folder on
-your PC as if it were one of its own disks, called `/pc` (Chapter 9). It needs Node.js, which you installed in
+The PC tool comes with HydraOS. It's a terminal, and it does two more things: it lets the Hydra use a folder on
+your PC as if it were one of its own disks, called `/pc` (Chapter 9), and it fetches pages from other computers for the
+Hydra, at `/grid` (Chapter 26). It needs Node.js, which you installed in
 Chapter 2. The first time, install the part it uses to talk to serial ports:
 
 ```text
@@ -97,7 +98,10 @@ It can also take these options, after the folder:
 | `--log` | Start with the log on (it lists what the Hydra asks for, and any frame that came damaged) |
 | `--no-size` | Don't tell the Hydra the size of the window |
 | `--win32-input` | For Windows Terminal: lets keys like <kbd>CTRL</kbd>-<kbd>TAB</kbd> reach the Hydra |
-| `--9p PORT` | Let your PC use the Hydra's files too, through this network port (section 9.10). With it, you can leave the folder out |
+| `--9p PORT` | Let your PC use the Hydra's files too, through this network port (section 9.10) |
+| `--no-grid` | Don't fetch other computers' pages for the Hydra (section 26.8) |
+
+You can leave the folder out. Then the Hydra has no `/pc`, but it still has the grid (section 26.8).
 
 ### Other terminal programs
 
@@ -146,14 +150,14 @@ RAM modules: 03
 task F: storage
 task E: kdev
 task 1: init
-HydraOS 1.0 for the Hydra-16
+HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
 0 01 00 FF 000056 kernel
-1 01 00 FF 000012 init
-C 08 01 FF 000019 cons
-D 04 01 FF 000003 snd
-E 06 01 FF 000010 kdev
+1 01 00 FF 00000F init
+C 08 01 FF 000018 cons
+D 04 01 FF 000004 snd
+E 06 01 FF 000011 kdev
 F 04 01 FF 00006F storage
 hello, from init
 init: hello ended: code $07 (bye)
@@ -171,7 +175,7 @@ Congratulations: you've built a computer! Here's what the messages mean (Chapter
 | `RAM modules: 03` | It found three RAM modules, on the memory card in memory slot 0. (Each card in memory slots 1 to 3 adds four more.) |
 | `task F: storage`, `task E: kdev` | The first two **drivers** have started: the programs that look after the Hydra's devices. init starts the others in a moment, and they're in the table below. |
 | `task 1: init` | The first program, **init**, has started. It sets up the system, and starts the other drivers. |
-| `HydraOS 1.0 for the Hydra-16` | HydraOS is running. |
+| `HydraOS 2.0 for the Hydra-16` | HydraOS is running. |
 | The table and `hello, from init` | A little program called **hello** says hello, and shows the tasks running. |
 | `init: hello ended: code $07 (bye)` | hello has finished, as it should. It always ends with the code 7 and the word `bye`, so init can tell that a program ran from start to end. |
 | `HyForth (Forth 2012), bye to end` | **HyForth**, the shell, has started, ready for your commands. |
@@ -213,7 +217,7 @@ modules)`. If the number of modules is less than the number on your cards, see s
 > **NOTE:** The board has 2 MB of shared RAM, but `free` shows 1024 KB. That's the half HydraOS hands out to
 > programs, in pieces called *segments*: a segment is a stretch of the shared RAM that one program, or several
 > together, can use (section 17.9 has more). One segment is in use already: the RAM disk `/sram`, of 512 KB.
-> HydraOS 1.0 keeps the other half of the shared RAM in reserve.
+> HydraOS 2.0 keeps the other half of the shared RAM in reserve.
 
 Your Hydra works. **Chapter 6, First Steps**, is where you learn to use it: turn there now. The rest of this chapter
 is about the serial line's speed, switching off, and what to do when something isn't right.

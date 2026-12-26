@@ -531,6 +531,8 @@ snd-pan      ( ch pan -- )
 `snd-level` sets one channel's volume, 0 to 127. `snd-volume` sets the master volume for all sound, 0 to
 200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both.
 
+`snd-vol` is `snd-level`'s old name, and still works.
+
 #### See also
 
 `snd-note`, `snd-reset`.

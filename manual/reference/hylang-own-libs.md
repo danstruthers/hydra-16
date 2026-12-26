@@ -41,7 +41,8 @@ its level, or `:in`.
 | Message | Cause |
 |---|---|
 | `/dev/gpio/8: not found` | A pin that is not 0 to 7, given to `gpio` or `gpio!` |
-| `invalid argument` | A pin that is not 0 to 7, given to `gpio-in` or `gpio-out`; a byte that is not 0 to 255 |
+| `invalid argument` | A pin that is not 0 to 7, given to `gpio-in` or `gpio-out`; `gpio-ddr!` of a number that is not 0 to 255 |
+| `'sys-write' expects a string or a list of bytes` | `gpio-port!` of a number that is not 0 to 255 |
 | `'gpio-ca1!' expects :rise or :fall` | Another value for the edge |
 
 #### See also

@@ -287,8 +287,14 @@ For each chip:
 > **NOTE:** The other five paged ROM sockets, U30, U33, U35, U36 and U37, stay empty. They are there for HydraOS to
 > grow into: the board can hold up to 4 MB of ROM.
 
-> **TIP:** A smaller chip works in U6 too, as long as the kernel's file is no bigger than the chip: an SST39SF010A
-> (128K) or an SST39SF020A (256K), in the same PLCC package. Program the file into it the same way.
+> **CAUTION:** If you're putting a newer HydraOS into a Hydra that already works, program all four ROM chips again, and
+> write the new sample card, `sdcard.img` from the same folder, to the SD card too (section 2.6). HydraOS may refuse
+> to run the programs on an older card, and say `not a program`. Writing the card erases it, so copy your own files off it
+> first.
+
+> **TIP:** A smaller chip works in U6 too: an SST39SF010A (128K) or an SST39SF020A (256K), in the same PLCC package. The
+> kernel fills only the start of its 512K file, so program as much of the file as the chip holds, from its beginning.
+> (Your programmer's software may warn that the file is bigger than the chip.)
 
 ### The GALs
 

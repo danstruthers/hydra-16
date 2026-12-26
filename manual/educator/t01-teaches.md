@@ -11,7 +11,7 @@ whole computer that one person can hold in their head.
 
 ## The big ideas
 
-Everything in the three books serves one of these seven ideas. They're the answer to "what will my students
+Everything in the books serves one of these seven ideas. They're the answer to "what will my students
 actually know?"
 
 | The idea | Where the manual teaches it | The labs that make it real |
@@ -52,13 +52,14 @@ For mapping to a curriculum, here's what the Hydra covers under the headings mos
 | **Data and its representation** | Binary and hex; character codes; exact and inexact numbers; files as bytes | Sections 1.6, 27.2; Chapter 18; Appendix E; Lab 9's hex dump |
 | **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, events, decomposition, testing and debugging, in three contrasting languages and in machine code | Chapters 19 to 30 |
 | **Operating systems** (often missing below university) | Tasks and scheduling; memory protection; file systems; namespaces; devices as files; shared resources and locks | Chapters 7, 9, 10, 12, 14, 17; the `race`, `chorus` and `philo` samples |
-| **Networks and the Internet** | Almost nothing: the Hydra has a serial line, not a network. Serial communication, baud and protocols (XMODEM) are the nearest it comes | Sections 5.1, 5.2, 13.6, 14.7 |
+| **Networks and the Internet** | A little: the Hydra has no network of its own, but its PC can fetch for it. Hosts, addresses, pages and links on the grid; one computer using another's files (9P); serial communication, baud and protocols (XMODEM). No lab uses the grid yet | Chapter 26; sections 5.1, 5.2, 9.10, 13.6, 14.7 |
 | **Impacts and history of computing** | The 1980s home computer, and why its design still matters; open designs; making versus buying | Chapters 1, 19, 21, 23, 27 (their openings) |
 | **Electronics and making** (design and technology) | Soldering; reading parts; power; measuring; working safely and to a standard | Chapters 3 to 5; the Companion's Part One |
 | **Music, art and mathematics** | Notes as numbers; music as text; coordinates; turtle geometry; exact fractions; bases | Chapters 15, 16, 18; Labs 12, 13, 15; Projects 2, 3 |
 
-Be honest with yourself about the gap: **networks, the web, data science and security are not here.** The Hydra
-complements a mainstream course. It doesn't replace one.
+Be honest with yourself about the gap: **how the Internet works, the web, data science and most of security are not here.**
+(Chapter 26's grid shows pages and links without the Internet underneath, and sections 22.13 and 22.15 touch on code you
+don't trust, and on seals.) The Hydra complements a mainstream course. It doesn't replace one.
 
 ## Who it's for
 

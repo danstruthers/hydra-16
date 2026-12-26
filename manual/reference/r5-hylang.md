@@ -25,8 +25,8 @@ that code has finished: a closure.
 
 **Functions and their arguments.** A function called with fewer arguments than it has formals is not an error.
 The result is another function, which takes the rest: `((add 1) 5)` is `(add 1 5)`. Called with more than it
-has, it is an error, unless the function uses `&_`, which is the list of the extra ones. A function made with
-no formals refers to its arguments as `&1`, `&2` and so on.
+has, it is an error, unless the function uses the extra ones: `&_` is the list of them, and `&1`, `&2` and so on are
+the first, the second ... In a function made with no formals, those are all its arguments.
 
 The built-in functions follow the same rule. `(cons 1)` is not an error but a function, waiting for its
 list, and so is a built-in function called with no arguments at all: `(join)` is `join` itself. One given
@@ -38,7 +38,7 @@ Function.` The entries do not repeat these for every function.
 argument does not run: the error is its result. So an error travels outward through every expression that
 contains it until `try` catches it or it reaches the prompt. `(error "text")` makes one.
 
-**Numbers** are those of Chapter 18: integers of any length, exact fractions, decimals, complex numbers.
+**Numbers** are those of Chapter 18: integers of up to 255 bytes (614 digits), exact fractions, decimals, complex numbers.
 
 Each entry says what kind of thing it describes: a special form, a function, a function of the library,
 which is written in hylang itself and loaded as hylang starts, or one of the Hydra's libraries, which a
@@ -493,7 +493,7 @@ Functions: tests of a character's kind.
 |---|---|
 | `alpha?` | A letter, A to Z or a to z |
 | `digit?` | A digit, 0 to 9 |
-| `space?` | A space, a tab, a line feed, a carriage return or a form feed |
+| `space?` | A space, a tab, a line feed, a vertical tab, a form feed or a carriage return |
 | `upper?` | A capital letter |
 | `lower?` | A small letter |
 
@@ -591,7 +591,7 @@ A question or an answer can have 8,184 characters.
 | Message | Cause |
 |---|---|
 | `already exists` | There's a file of that name there |
-| `invalid argument` | *name* is empty, too long, or has a `/` in it |
+| `invalid argument` | *name* is too long, or has a `/` in it |
 | `out of memory` | There are 8 such files already |
 
 #### See also
@@ -866,7 +866,8 @@ Functions: change, and list, the task's namespace.
 : The directory, or file, to make appear at *old*.
 
 *old*
-: The place in the tree that is changed. It must be there already.
+: The place in the tree that is changed. It needn't be there already: a path that names nothing can be used once
+  something is bound at it, but a listing of the directory above doesn't show it.
 
 *dev*
 : A device's name, such as `"#f"`, with *spec* choosing which of the device's trees: `"x"` is the ROM disk.
@@ -904,7 +905,7 @@ In a union with no member that takes creates, a new file is made in the director
 
 | Message | Cause |
 |---|---|
-| *path*`: not found` | *new* or *old* isn't there; or `unmount` of a place where nothing is bound |
+| *path*`: not found` | *new* isn't there; or `unmount` of a place where nothing is bound |
 | `'bind' expects :before, :after or :create` | Another atom was given |
 | *dev*`: no such device` | `mount` of a device that isn't there |
 
@@ -1502,7 +1503,8 @@ A function: closes a stream.
 
 #### Result
 
-`NIL`. The file is closed, and what was written to it is safely in it.
+`NIL`. The file is closed, and what was written to it is safely in it. For a stream that `sh-open` made, `close` waits for
+the command to end, and gives its exit status.
 
 #### Description
 
@@ -1514,6 +1516,7 @@ stream is one: `Cannot read from this stream`, `Cannot write this stream`.
 | Message | Cause |
 |---|---|
 | `'close' expects a stream` | *s* is not a stream |
+| `Cannot close the console's streams` | *s* is `stdin`, `stdout` or `stderr` |
 
 #### See also
 
@@ -1805,8 +1808,8 @@ Special forms: tests on a name and on an expression.
 #### Description
 
 `defined?` returns `T` if the name is bound, in the current scope or any that encloses it, and `NIL` if it is
-not. The name is written in braces, so that it is not looked up, which would be an error for exactly the names
-the test is for.
+not. The name can be written with braces or without: it is not looked up, which would be an error for exactly the
+names the test is for. With several names in the braces, it returns `T` if all of them are bound.
 
 `expr?` returns `T` if its argument is something that can be evaluated.
 
@@ -2101,7 +2104,7 @@ A special form: repeats a body a number of times.
 
 In the first form, *n* is evaluated once, and the body is evaluated *n* times with the symbol *i* bound to 0,
 then 1, up to *n* − 1. In the second form, the function *f* is called *n* times with those numbers as its
-argument.
+argument. *n* can be 16,383 at most: for more, use `while`.
 
 The result is `NIL`.
 
@@ -2248,6 +2251,7 @@ Environment values are text. A number put in comes back as a string: use `val` t
 | Message | Cause |
 |---|---|
 | `'setenv' expects a path` | *name* is not a string |
+| `Too long: a string of more than 8184 bytes` | The value's text is longer than that |
 
 #### See also
 
@@ -2839,8 +2843,9 @@ evaluated there. Its value is the call's.
 The body is one expression. For several, wrap them in `do`.
 
 Called with fewer arguments than formals, the function returns a function of the remaining formals, with the
-ones given already bound. Called with more, it is an error, unless the body refers to `&_`, which is bound to
-the list of the arguments beyond the formals. With no formals at all, the arguments are `&1`, `&2` and so on.
+ones given already bound. Called with more, it is an error, unless the body refers to the arguments beyond the
+formals: `&_` is bound to the list of them, and `&1`, `&2` and so on to each. With no formals at all, those are
+all the arguments.
 
 A function prints as `<function>` and its definition.
 
@@ -2853,7 +2858,7 @@ function is an ordinary value: `(list f)` is a list holding the function.
 
 | Message | Cause |
 |---|---|
-| `The function takes` *n* `arguments, not` *m* | Too many arguments, in a function that doesn't use `&_` |
+| `The function takes` *n* `arguments, not` *m* | Too many arguments, in a function that doesn't use `&_`, `&1` ... |
 
 #### See also
 
@@ -3304,7 +3309,8 @@ its level, or `:in`.
 | Message | Cause |
 |---|---|
 | `/dev/gpio/8: not found` | A pin that is not 0 to 7, given to `gpio` or `gpio!` |
-| `invalid argument` | A pin that is not 0 to 7, given to `gpio-in` or `gpio-out`; a byte that is not 0 to 255 |
+| `invalid argument` | A pin that is not 0 to 7, given to `gpio-in` or `gpio-out`; `gpio-ddr!` of a number that is not 0 to 255 |
+| `'sys-write' expects a string or a list of bytes` | `gpio-port!` of a number that is not 0 to 255 |
 | `'gpio-ca1!' expects :rise or :fall` | Another value for the edge |
 
 #### See also
@@ -3450,7 +3456,8 @@ put them on.
 
 | Message | Cause |
 |---|---|
-| `Failed to add tag: invalid parameters "notatom"` | A tag is not an atom, or the list is not a key and one tag |
+| `Failed to add tag: invalid parameters "notatom"` | *tag* is not an atom, or the list is longer than a key and one tag |
+| `A tag must be an atom, not "notatom"` | The tag in `{key tag}` is not an atom, or is missing |
 | `hash-add-tag failed: entry not found` | The key is not in the hash |
 
 #### See also
@@ -4253,7 +4260,8 @@ Functions: where a piece of text is in a string, or an item in a list.
 #### Result
 
 The position, from 0, of the first place (`index-of`) or the last place (`last-index-of`) where *sub* is found.
-If it isn't found, the result is -1. An empty *sub* is found at 0.
+If it isn't found, the result is -1. An empty *sub* is found at 0 by `index-of`, and at the string's end by
+`last-index-of`.
 
 #### Description
 
@@ -4699,7 +4707,11 @@ A special form: evaluates the expressions in files.
 Each file is read and its expressions are evaluated in order. It is how a program is split across files, and
 how a library is brought in.
 
-A file that can't be read is an error, with the system's message and the file's name.
+The result is the value of the last expression. A name with no `/` in it is looked for in the current directory, then in
+`/lib/hylang`; and `.hl` can be left off.
+
+An error ends the `load`, and has the file's name before its message; and the line's number too, if the file's text can't be
+read as expressions: `prog.hl:2: missing )`.
 
 #### Example
 
@@ -5035,7 +5047,7 @@ file's name, not a directory's.
 
 | Message | Cause |
 |---|---|
-| *path*`: already exists` | `mkdir` of something that is there |
+| *path*`: already exists` | `mkdir` of something that is there; or `rename` to a name that is taken |
 | *path*`: not found` | The file isn't there; or, for `mkdir`, the directory it is to go in |
 | *path*`: directory not empty` | `remove` of a directory that still holds something |
 | *path*`: is a directory` | `copy-file` to a directory |
@@ -5229,8 +5241,9 @@ A special form: rebuilds the namespace.
 
 #### Description
 
-hylang's namespace is thrown away and the default one built again from `/lib/namespace`, as a login shell
-does when it starts and as rc's `newns` does. Every `bind` and `mount` the program has made is undone.
+hylang's namespace is thrown away and the default one built again from `/rom/lib/namespace` and then the card's
+`/sd/0/lib/namespace`, if it has one, as a login shell does when it starts and as
+rc's `newns` does. Every `bind` and `mount` the program has made is undone.
 
 The default namespace gives the task a `/ram` of its own, an area of the RAM disk named for its task number.
 A hylang started from a shell had been using the shell's `/ram`: after its first `(newns)` it has its own,
@@ -5548,6 +5561,12 @@ These make their own events, while they have a handler:
 
 A stream's `:ready` comes again and again until its handler has read what's there. At the end of the stream, the handler must be taken
 `off`.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `'on' expects a function for the event` | *f* is not a function |
 
 #### Notes
 
@@ -5899,6 +5918,7 @@ Functions: `print` and `write`, to a stream.
 |---|---|
 | `'print-to' expects a stream first` | *s* is not a stream (and `'write-to'`) |
 | `Cannot write this stream` | The stream was opened with `:read`, or has been closed |
+| `Too long: a string of more than 8184 bytes` | The values' text, with `print-to`'s spaces and line feed, is longer than that: nothing is written |
 
 #### See also
 
@@ -6408,6 +6428,7 @@ not text is made.
 | `256 isn't a byte` | An item of the list is not a whole number from 0 to 255 |
 | `'write-bytes' takes a part (i n) only of a buffer` | *i* was given with a list |
 | `Cannot write this stream` | The stream is not open for writing |
+| `Too long: a string of more than 8184 bytes` | The list has more bytes than that: nothing is written |
 
 #### See also
 
@@ -6593,6 +6614,7 @@ While it waits, it uses no processor time.
 | Message | Cause |
 |---|---|
 | `'ready' expects a list of open streams to read` | *streams* isn't a list, or something in it isn't an open stream |
+| `'ready' takes 16 streams at most, of 4 servers` | There are more than 16, or they're the files of more than four devices |
 
 #### See also
 
@@ -6799,6 +6821,7 @@ when the program could not be started.
 | *prog*`: not found` | There is no such program |
 | `'run' expects a path` | *prog* is not a string |
 | `A task must be an integer` | *task* is not a whole number |
+| `too big` | The program's name and its arguments are too long: 176 bytes in all, counting one after each and one more at the end |
 | *task*`: no such child` | `wait` for a task that this program did not start, or has already waited for |
 | *task*`: no such task` | `kill` of a task that isn't there |
 
@@ -6899,6 +6922,7 @@ never replaced by accident.
 |---|---|
 | `File exists but neither ':append' nor ':overwrite' were specified` | The file is there, and no mode was given |
 | The system's message, after the path | The file could not be made or written |
+| `Too long: a string of more than 8184 bytes` | The value's text, with its line feed, is longer than that: the file stays as it was |
 
 #### See also
 
@@ -7288,6 +7312,16 @@ output into a list.
 
 The command gets a copy of hylang's environment, so a variable set with `setenv` is `$name` in the line.
 
+`sh-out` gives the command all of *input* before it reads what the command prints. So a command that prints as it
+reads, such as `cat`, never ends if *input* is longer than about 1,000 characters. Write a longer text to a file, and
+name the file in the line.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `Too long: a string of more than 8184 bytes` | *input* is longer than that: the command isn't run |
+
 #### See also
 
 `run`, `output-of`, `setenv`, `str-split`.
@@ -7430,7 +7464,8 @@ Functions: wait for a time; wait until a tick; and give other tasks a turn.
 : A number of seconds, 0 or more. It may be a fraction or a decimal: `(sleep 1/10)`.
 
 *tick*
-: A value of the tick count, as `ticks` gives it, at most 32,767 ticks ahead.
+: A value of the tick count, as `ticks` gives it, at most 16,383 ticks ahead (some 82 seconds). Any further is taken as a
+  time that has passed, and there's no wait.
 
 #### Result
 
@@ -8502,7 +8537,7 @@ memory.
 : A task's number, 0 to 15.
 
 *code*
-: A system error code, as a number, 0 to 255.
+: A system error code: a number, 0 to 255, or the atom that `error-code` gives, such as `:noent`.
 
 #### Result
 
@@ -8529,7 +8564,7 @@ hashes, they are searched and sorted with the list functions.
 |---|---|
 | *task*`: no such task` | `task-info` of a task number that isn't in use |
 | `'task-info' was given a number out of its range` | *task* is not 0 to 15 |
-| `'errstr' expects an error's code` | *code* is not 0 to 255 |
+| `'errstr' expects an error's code` | *code* is not 0 to 255, or no error's atom |
 
 #### See also
 
@@ -9081,7 +9116,7 @@ A function of the library, written in hylang: loads a library, once.
 
 *name*
 : The library's name, a string: the name of a file of hylang source, as `load` takes it. A bare name such as
-  `"gpio"` is the file `gpio.hl` in `/lib/hylang`.
+  `"gpio"` is the file `gpio.hl` in `/lib/hylang`, unless the current directory has a file `gpio` or `gpio.hl`.
 
 #### Result
 
@@ -9103,6 +9138,8 @@ The Hydra's libraries, each with an entry of its own in this chapter:
 | `"clock"`, `"disk"`, `"proc"`, `"pc"`, `"dev"` | Setting the clock; the disks; the tasks; the PC's files; devices' control files |
 | `"cons"`, `"screen"` | The console's windows; the terminal's cursor and colours |
 | `"snd"`, `"video"` | Sound; the Vera X's graphics |
+| `"events"` | Waiting for keys, times and more at once: `on`, `run-events`, `every`, `start` ... |
+| `"talk"` | Files that the program answers, and conversations with a page's reader: `answer`, `grid-talk` |
 | `"dice"` | Dice, for games |
 
 #### Errors
@@ -9294,8 +9331,8 @@ A special form: repeats a body while a test holds.
 order, and the test is evaluated again. The test is made before each pass, the first included, so the body may
 not run at all.
 
-The result is `NIL`. The body runs in the scope the `while` is in, which is how it changes the names its test
-looks at.
+The result is the value of the body's last expression, the last time round; or `NIL`, if the body never ran. The
+body runs in the scope the `while` is in, which is how it changes the names its test looks at.
 
 #### Example
 
@@ -9376,11 +9413,15 @@ empty file.
 The file is opened, written and closed in the one call. Devices are files, so this is also how a command is
 sent to a device's control file (Chapter 12 of the manual).
 
+The values' text can be 8,184 bytes at most in one call, as any string can. With more, nothing is written, and a file
+that is there stays as it was. Write a long list in parts, with `append-file`, or to an open stream with `print-to`.
+
 #### Errors
 
 | Message | Cause |
 |---|---|
 | *path*`: not found` | A directory in the path isn't there (and the system's other messages, for its other errors) |
+| `Too long: a string of more than 8184 bytes` | The values' text is longer than that |
 
 #### See also
 

@@ -25,9 +25,9 @@ they are used in a pipe.
 
 **Where a program runs.** Most of the programs here are bank programs. A plain command that a shell waits for,
 at rc's prompt or HyForth's, runs one in the shell's own task, from a RAM bank where it stays loaded for the next
-time; in a pipeline or in the background it has a task of its own. `as`, `newwin` and `tail` always have a task
-of their own, and the larger programs (`calc`, `db`, `dis`, `ed`, `edit`, `grep`, `sort`) are read into a task
-of their own as they start. None of the programs that run in a shell's task changes its environment, namespace or
+time; in a pipeline or in the background it has a task of its own. `as`, `new-window` and `tail` always have a task
+of their own. So do the programs that aren't bank programs, which are read into it as they start: `bankrun`, `calc`,
+`db`, `dis`, `ed`, `edit`, `exportfs`, `grep`, `sort` and `start`. None of the programs that run in a shell's task changes its environment, namespace or
 current directory.
 
 ## as
@@ -86,6 +86,47 @@ as: bad.s:1: a bad expression
 status 1
 ```
 
+## bankrun
+
+A program: runs a child bank program, to try it.
+
+#### Syntax
+
+```text
+bankrun [-n N] file [argument ...]
+```
+
+#### Arguments
+
+*file*
+: A child: a bank program that other programs load and call (a `.bp` file). `/rom/lib/bank/hello.bp` is one.
+
+*argument*
+: Arguments for the child, whose first is always *file* itself.
+
+`-n` *N*
+: Call it *N* times, and print how many ticks the calls took.
+
+#### Description
+
+The child is loaded into a RAM bank and its function `run` is called. It uses `bankrun`'s own C library, so it can print.
+
+#### Exit status
+
+The value `run` gave (the last call's, with `-n`). `1` for bad arguments, after the usage line, or if *file* can't be
+loaded or has no `run`, after a message.
+
+#### See also
+
+Section 29.6.
+
+#### Example
+
+```session
+/> bankrun /rom/lib/bank/hello.bp
+hello from a bank program (/rom/lib/bank/hello.bp)
+```
+
 ## basic
 
 A program: HyBASIC.
@@ -112,8 +153,8 @@ program. `SYSTEM` or `BYE` leaves it.
 
 #### Exit status
 
-At the prompt: the status given to `SYSTEM` or `BYE`, empty if none. Running a file: empty if the program ran
-to its end; the status given to `SYSTEM`; `1` if the file can't be read or the program stopped with an error,
+At the prompt: always `0`, whatever number `SYSTEM` or `BYE` is given. Running a file: empty if the program ran
+to its end; the status given to `SYSTEM` or `END`; `1` if the file can't be read or the program stopped with an error,
 which is printed as `file:line: message`.
 
 #### See also
@@ -144,7 +185,7 @@ calc [-b base] [-d digits] [expression ...]
 
 #### Description
 
-The numbers are those of Chapter 18: integers of any length, exact fractions, decimals and complex numbers. The
+The numbers are those of Chapter 18: integers of up to 255 bytes, exact fractions, decimals and complex numbers. The
 operators are `+`, `-`, `*`, `/`, `%` (the remainder of dividing integers) and `^` (a power), with parentheses.
 The functions, each applied to what follows it, are `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `atan`, `abs`,
 `floor`, `round`, `truncate`, `fib`, `numerator`, `denominator`, `re`, `im`, `rational` and `random`; and with
@@ -477,7 +518,8 @@ breakpoints. Its own commands are typed at its `db>` prompt (Chapter 30).
 
 #### Exit status
 
-`usage` with no arguments.
+Empty when it was left with `q`. `usage` for bad arguments, `not started` if the program can't be started, `no task` if
+there is no task of that number, and `not stopped` if it can't be stopped.
 
 #### See also
 
@@ -533,7 +575,7 @@ dis [-cnw] [-l labels] [-o addr] file
 #### Arguments
 
 *file*
-: A program, as `as` makes one, or with `-o` a file of raw bytes.
+: A program: one that `as` made, or any of those in `/rom/bin`; or with `-o` a file of raw bytes.
 
 `-l` *labels*
 : Use the names in a labels file (`as -l`'s) for the addresses they belong to.
@@ -554,7 +596,8 @@ dis [-cnw] [-l labels] [-o addr] file
 #### Description
 
 The program is written to standard output as assembly language that `as` accepts: `dis prog | as - copy` makes
-a copy that is byte for byte the same (Chapter 29).
+a copy that is byte for byte the same (Chapter 29). That isn't so of a bank program, as most of those in `/bin` are:
+`dis` shows it as it is at $8000, to be read and not assembled again (section 29.6).
 
 #### Exit status
 

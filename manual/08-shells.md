@@ -144,7 +144,7 @@ special jobs:
 | `$status` | How the last command ended: empty or `0` for success; anything else is a failure |
 | `$task` | This shell's task number |
 | `$apid` | The task number of the last command run in the background |
-| `$window` | The number of this shell's window (Chapter 10) |
+| `$window` | The number of this shell's window (Chapter 10). In the first shell the Hydra starts, window 0's on the serial port, it isn't set |
 | `$console` | The console the window is on: `#c`, the serial port's, or `#k`, a Vera X's screen (Chapter 16) |
 | `$home` | Where `cd` goes with no directory |
 | `$*` | A script's or function's arguments; `$1`, `$2` ... are each one, and `$0` is the script's name |
@@ -246,7 +246,8 @@ today is 2000-01-01 00:00:04
 
 ## 8.9 Success and failure
 
-Every program ends with a **status**: success, or a number that says what went wrong. rc keeps it in `$status`:
+Every program ends with a **status**: nothing at all for success, or a short text for a failure, often just `1`. rc keeps
+it in `$status`:
 
 ```session
 % ls /nothing
@@ -287,6 +288,8 @@ match it:
 /rom/lib/shell
 help.idml
 ```
+
+(`surf` matched too. It's a directory, so `ls` listed what's in it: `help.idml`.)
 
 If no file matches, the word is left as it was.
 
@@ -422,7 +425,7 @@ rc itself can be started with options:
 | `rc file args` | Runs the file's commands, then ends |
 | `rc -c 'commands'` | Runs the commands, then ends |
 | `rc -l` | A **login shell**: builds the namespace and runs `/rom/lib/profile` first |
-| `rc -i` | Reads commands with a prompt, even from a file |
+| `rc -i file` | Runs the file's commands, and <kbd>CTRL</kbd>-<kbd>C</kbd> stops only the one that's running: the file goes on |
 
 ## 8.15 HyForth's shell words
 
@@ -432,7 +435,7 @@ HyForth has its own words for those jobs, and a few more. You type them as you'd
 | Typed | What it does |
 |---|---|
 | `% command` | The rest of the line is rc's |
-| `cd dir` | Go to a directory (with none: `$home`) |
+| `cd dir` | Go to a directory (with none: `$home`, if it's set) |
 | `bind`, `mount`, `unmount`, `newns` | The same as rc's (section 8.14) |
 | `status .` | Print the status of the last command (0: success) |
 | `exit`, or `bye` | Leave HyForth |
@@ -499,6 +502,6 @@ The shell init becomes in each window is named in the file `/lib/shell`. On the 
 ```
 
 To choose another, put a file called `shell` in the `lib` directory of your SD card (`/sd/0/lib/shell`), with one
-line: `/bin/hylang -l`, say, or `rc -l`. `/lib` is a **union**: several directories seen as one, the card's
+line: `/bin/hylang -l`, say, or `/bin/rc -l`. `/lib` is a **union**: several directories seen as one, the card's
 before the ROM disk's (Chapter 9 shows how it's made). So the card's file is found first. init reads the file again each time it starts a shell, so the simplest way to make the change is to
 reset the Hydra.

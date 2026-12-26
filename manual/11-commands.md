@@ -16,8 +16,8 @@ ls [-ld] [name ...]
 Words in `this type` are typed as they are. Words in *italics*, like *name*, stand for something you choose. Square
 brackets, `[ ]`, mark something you can leave out, and `...` means "as many as you like". So `ls`, `ls /rom`,
 `ls -l /rom /ram` and `ls -ld /rom` are all ways to use `ls`. Options can be joined: `-ld` is the same as `-l -d`.
-A program typed with no arguments, or with ones it doesn't understand, prints its usage line, so you never need to
-remember one.
+A program that needs arguments and gets none, or gets an option it doesn't know, usually prints its usage line, so you
+don't need to remember one.
 
 **When things go wrong.** A program that can't do what you asked says why, with its own name first:
 
@@ -46,10 +46,25 @@ as [-bl] file.s|- [out|-]
 Turns a program written in 65C02 **assembly language** into a program the Hydra can run (`-`: standard input, or
 standard output, for a pipe). Chapter 28 is all about it.
 
+## bankrun: try a bank program
+
+```text
+bankrun [-n N] file [arg ...]
+```
+
+Runs a **bank program** of the kind that a program loads for its own use (a `.bp` file, made in C on a PC), so that you
+can try it alone. `-n` runs it *N* times, and says how long that took, in ticks (200 a second). There's one on the ROM
+disk to try:
+
+```session
+/> bankrun /rom/lib/bank/hello.bp Sam
+hello from a bank program (/rom/lib/bank/hello.bp) Sam
+```
+
 ## basic: HyBASIC
 
 ```text
-basic [-l] [file]
+basic [-l] [file [arg ...]]
 ```
 
 Starts HyBASIC, the Hydra's BASIC. Chapters 23 and 24, and Appendix C, are all about it.
@@ -68,8 +83,8 @@ Works out an **expression**, exactly, and prints the answer. The expression is t
 | `-b` *base* | Print the answer in another base: `x` for hex, `b` binary, `o` octal, and more (Chapter 18) |
 | `-d` *digits* | How many digits to work out for answers like square roots, which never end (12 unless you say) |
 
-`calc` knows the Hydra's whole number system, which Chapter 18 explains: fractions stay exact, whole numbers can be
-as big as you like, numbers can be written in any base, and the functions take complex numbers too. It has:
+`calc` knows the Hydra's whole number system, which Chapter 18 explains: fractions stay exact, whole numbers can have
+hundreds of digits, numbers can be written in any base, and the functions take complex numbers too. It has:
 
 * the operators `+` `-` `*` `/`, `%` (the remainder after dividing whole numbers), `^` (a power), and parentheses;
 * the functions `sqrt` `exp` `log` `sin` `cos` `tan` `atan` `abs` `floor` `round` `truncate` `fib` `numerator`
@@ -405,7 +420,7 @@ Press <kbd>Y</kbd>, then <kbd>RETURN</kbd> to keep the file's name (or type anot
 ## exportfs: share the Hydra's files
 
 ```text
-exportfs [-r dir] [file]
+exportfs [-r root] [file]
 ```
 
 Shares the Hydra's files with your PC, so that a program there can use them as its own (section 9.10). It
@@ -414,7 +429,7 @@ the background, with `&`: it keeps going until you kill it.
 
 | Option | What it does |
 |---|---|
-| `-r` *dir* | Share only *dir* and what's in it (normally the whole tree, from `/`) |
+| `-r` *root* | Share only the directory *root* and what's in it (normally the whole tree, from `/`) |
 | *file* | Where the messages come from (normally `/dev/ser9p`, the serial port's) |
 
 It shares the tree that its shell sees, so a `bind` or a `mount` typed first is shared too. Only one `exportfs` at
@@ -562,10 +577,10 @@ hwtest
 
 Starts the Hydra again, into the hardware test (section 5.7). Everything running stops.
 
-## hylang
+## hylang: hylang
 
 ```text
-hylang [-l] [file]
+hylang [-l] [file [arg ...]]
 ```
 
 Starts hylang, the Hydra's Lisp-like language. Chapters 21 and 22, and Appendix B, are all about it.
@@ -576,7 +591,8 @@ Starts hylang, the Hydra's Lisp-like language. Chapters 21 and 22, and Appendix 
 kill [-i] task ...
 ```
 
-Stops each task, by its number (`ps` shows them). The task can't refuse.
+Stops each task, by its number (`ps` shows them). The task can't refuse, but the kernel and the drivers can't be stopped
+this way (`not allowed`).
 
 | Option | What it does |
 |---|---|
@@ -677,7 +693,7 @@ mods
 ```
 
 Lists the **modules** in the paged ROM: for each, the banks it's in, its kind, and its name. A small module shares a
-bank with others: `4+0D` means bank 4, starting $0D pages (256 bytes each) into it. A `boot` module is a driver the
+bank with others: `4+0E` means bank 4, starting $0E pages (256 bytes each) into it. A `boot` module is a driver the
 kernel starts as the Hydra starts; a `driver` is one that the boot script starts (section 7.4); a `library` is code that programs share. (The tools, like `ls`, aren't modules:
 they're programs in files, on the ROM disk in `/rom/bin`.)
 
@@ -688,7 +704,7 @@ bank   type     name
   2- 4 driver   cons
   5- 6 boot     storage
  34    boot     kdev
-  4+0D driver   snd
+  4+0E driver   snd
   0+0A driver   vid
  33    program  rc
   7- 8 program  play
@@ -729,8 +745,8 @@ mv from to
 mv from ... dir
 ```
 
-Moves a file or directory to *to*, or, if the last name is a directory, into it. Moved within the same directory,
-a file is just **renamed**. A directory can only be renamed, not moved to another disk.
+Moves a file to *to*, or gives a directory that new name; or, if the last name is a directory, moves the files into it. Moved within the same directory,
+a file is just **renamed**. A directory can only be renamed where it is, not moved into another directory.
 
 ```session
 /> echo hello >/ram/old
@@ -824,6 +840,7 @@ task  state   parent     cpu group  name
 | `sleep` | Asleep until a time |
 | `blocked` | Waiting for a busy driver |
 | `event` | Waiting for news from a driver |
+| `stopped` | Stopped by a debugger (Chapter 30), or by `stop` in its `ctl` file (section 17.8) |
 
 A **note group** is the tasks that get a note together (section 7.5): <kbd>CTRL</kbd>-<kbd>C</kbd> interrupts every
 task in the window's group. A command run in the background (`&`) gets a group of its own, so <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't
@@ -1254,7 +1271,7 @@ replaced
 exit [status]
 ```
 
-Ends the shell, with a status (success if there's none).
+Ends the shell, with a status (if you don't give one, the last command's).
 
 ### shift: drop arguments
 

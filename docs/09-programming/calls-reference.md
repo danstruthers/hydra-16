@@ -158,7 +158,7 @@ Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F83
 | [`SEM_NEW`](#sem_new) | `$F86C` | Make a semaphore, for tasks that share something (a shared segment, a device) or wait for each other. |
 | [`SEM_ACQUIRE`](#sem_acquire) | `$F86F` | Take one of a semaphore's count; if there's none, wait (using no CPU) till SEM_RELEASE gives one back. |
 | [`SEM_TRY`](#sem_try) | `$F872` | SEM_ACQUIRE without the wait. |
-| [`SEM_RELEASE`](#sem_release) | `$F875` | Give one back to a semaphore's count, and wake the tasks waiting for it. |
+| [`SEM_RELEASE`](#sem_release) | `$F875` | Give one back to a semaphore. |
 | [`SEM_FREE`](#sem_free) | `$F878` | Free a semaphore (any task may). |
 | [`EXEC`](#exec) | `$F87B` | Run a program in this task, in place of the one that calls it (Plan 9's exec). |
 | [`SEM_WAIT`](#sem_wait) | `$F87E` | SEM_ACQUIRE with a time limit. |
@@ -523,8 +523,7 @@ SEM_ACQUIRE without the wait.
 | **HyForth** | `sys-sem-release ( .A -- ior )` |
 | **hylang** | `sys-sem-release .A=n ->` |
 
-Give one back to a semaphore: to the next task waiting for it, or with none waiting, to its count.  The tasks that wait
-take turns, so one that gives a semaphore back and asks for it again at once waits behind them.
+Give one back to a semaphore: to the next task waiting for it, or with none waiting, to its count.  The tasks that wait take turns, so one that gives a semaphore back and asks for it again at once waits behind them.
 
 ### SEM_FREE
 
@@ -635,7 +634,7 @@ This task's speed: the CPU at 7.16 MHz, or in slow mode at 3.58 (W7), while the 
 
 ## memory (`$F890`)
 
-Memory: the break, pages, banks, shared segments (phase 1.8): 16 slots from `$F890`, 15 used.
+Memory: the break, pages, banks, shared segments: 16 slots from `$F890`, 15 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -884,7 +883,7 @@ Give up every program and child in this task's code cache (but a program running
 
 ## file (`$F8C0`)
 
-Files (phase 2): 32 slots from `$F8C0`, 19 used.
+Files: 32 slots from `$F8C0`, 19 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -921,7 +920,7 @@ Files (phase 2): 32 slots from `$F8C0`, 19 used.
 | **HyForth** | `sys-open ( r0 .A -- .A ior )` |
 | **hylang** | `sys-open r0=s .A=n? -> .A` |
 
-Open a file.  Its server may answer other errors.  (Until namespaces, a path names a device: "#x", then "/" and the path in it.)
+Open a file.  Its server may answer other errors.  The path is looked up in the task's namespace; one that starts with "#x" names a device itself.
 
 ### CREATE
 
@@ -1197,7 +1196,7 @@ READ, of what's there now: E_AGAIN rather than a wait, however the file was open
 
 ## name (`$F920`)
 
-Namespaces (phase 2): 16 slots from `$F920`, 4 used.
+Namespaces: 16 slots from `$F920`, 4 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -1343,7 +1342,7 @@ Write a byte to stdout as two hex digits (for debugging).
 
 ## time (`$F980`)
 
-The clock (phase 5): 16 slots from `$F980`, 3 used.
+The clock: 16 slots from `$F980`, 3 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -1665,7 +1664,7 @@ Debugging and tests: unstable, may change in any version: 16 slots from `$FA10`,
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
-| [`DBG_SCALL`](#dbg_scall) | `$FA10` | Call a driver's serve entry directly, in the driver's task (the file layer will make these calls in phase 2). |
+| [`DBG_SCALL`](#dbg_scall) | `$FA10` | Call a driver's serve entry directly, in the driver's task, as the file calls do. |
 | [`DBG_KCOPY`](#dbg_kcopy) | `$FA13` | Copy bytes between this task's memory and another's (the kernel's kcopy). |
 | [`DBG_PS`](#dbg_ps) | `$FA16` | Print a line for each task in use. |
 
@@ -1680,7 +1679,7 @@ Debugging and tests: unstable, may change in any version: 16 slots from `$FA10`,
 | **Errors** | E_SRCH (not a task), E_NODEV (it's free or ended, or has no serve entry: a program) |
 | **Waits** | yes |
 
-Call a driver's serve entry directly, in the driver's task (the file layer will make these calls in phase 2).  A driver serves one call at a time: a second caller waits.
+Call a driver's serve entry directly, in the driver's task, as the file calls do.  A driver serves one call at a time: a second caller waits.
 
 ### DBG_KCOPY
 

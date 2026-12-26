@@ -25,8 +25,8 @@ that code has finished: a closure.
 
 **Functions and their arguments.** A function called with fewer arguments than it has formals is not an error.
 The result is another function, which takes the rest: `((add 1) 5)` is `(add 1 5)`. Called with more than it
-has, it is an error, unless the function uses `&_`, which is the list of the extra ones. A function made with
-no formals refers to its arguments as `&1`, `&2` and so on.
+has, it is an error, unless the function uses the extra ones: `&_` is the list of them, and `&1`, `&2` and so on are
+the first, the second ... In a function made with no formals, those are all its arguments.
 
 The built-in functions follow the same rule. `(cons 1)` is not an error but a function, waiting for its
 list, and so is a built-in function called with no arguments at all: `(join)` is `join` itself. One given
@@ -38,7 +38,7 @@ Function.` The entries do not repeat these for every function.
 argument does not run: the error is its result. So an error travels outward through every expression that
 contains it until `try` catches it or it reaches the prompt. `(error "text")` makes one.
 
-**Numbers** are those of Chapter 18: integers of any length, exact fractions, decimals, complex numbers.
+**Numbers** are those of Chapter 18: integers of up to 255 bytes (614 digits), exact fractions, decimals, complex numbers.
 
 Each entry says what kind of thing it describes: a special form, a function, a function of the library,
 which is written in hylang itself and loaded as hylang starts, or one of the Hydra's libraries, which a
@@ -147,8 +147,8 @@ Special forms: tests on a name and on an expression.
 #### Description
 
 `defined?` returns `T` if the name is bound, in the current scope or any that encloses it, and `NIL` if it is
-not. The name is written in braces, so that it is not looked up, which would be an error for exactly the names
-the test is for.
+not. The name can be written with braces or without: it is not looked up, which would be an error for exactly the
+names the test is for. With several names in the braces, it returns `T` if all of them are bound.
 
 `expr?` returns `T` if its argument is something that can be evaluated.
 
@@ -183,7 +183,7 @@ A special form: repeats a body a number of times.
 
 In the first form, *n* is evaluated once, and the body is evaluated *n* times with the symbol *i* bound to 0,
 then 1, up to *n* − 1. In the second form, the function *f* is called *n* times with those numbers as its
-argument.
+argument. *n* can be 16,383 at most: for more, use `while`.
 
 The result is `NIL`.
 
@@ -336,8 +336,9 @@ evaluated there. Its value is the call's.
 The body is one expression. For several, wrap them in `do`.
 
 Called with fewer arguments than formals, the function returns a function of the remaining formals, with the
-ones given already bound. Called with more, it is an error, unless the body refers to `&_`, which is bound to
-the list of the arguments beyond the formals. With no formals at all, the arguments are `&1`, `&2` and so on.
+ones given already bound. Called with more, it is an error, unless the body refers to the arguments beyond the
+formals: `&_` is bound to the list of them, and `&1`, `&2` and so on to each. With no formals at all, those are
+all the arguments.
 
 A function prints as `<function>` and its definition.
 
@@ -350,7 +351,7 @@ function is an ordinary value: `(list f)` is a list holding the function.
 
 | Message | Cause |
 |---|---|
-| `The function takes` *n* `arguments, not` *m* | Too many arguments, in a function that doesn't use `&_` |
+| `The function takes` *n* `arguments, not` *m* | Too many arguments, in a function that doesn't use `&_`, `&1` ... |
 
 #### See also
 
@@ -544,7 +545,11 @@ A special form: evaluates the expressions in files.
 Each file is read and its expressions are evaluated in order. It is how a program is split across files, and
 how a library is brought in.
 
-A file that can't be read is an error, with the system's message and the file's name.
+The result is the value of the last expression. A name with no `/` in it is looked for in the current directory, then in
+`/lib/hylang`; and `.hl` can be left off.
+
+An error ends the `load`, and has the file's name before its message; and the line's number too, if the file's text can't be
+read as expressions: `prog.hl:2: missing )`.
 
 #### Example
 
@@ -565,8 +570,9 @@ A special form: rebuilds the namespace.
 
 #### Description
 
-hylang's namespace is thrown away and the default one built again from `/lib/namespace`, as a login shell
-does when it starts and as rc's `newns` does. Every `bind` and `mount` the program has made is undone.
+hylang's namespace is thrown away and the default one built again from `/rom/lib/namespace` and then the card's
+`/sd/0/lib/namespace`, if it has one, as a login shell does when it starts and as
+rc's `newns` does. Every `bind` and `mount` the program has made is undone.
 
 The default namespace gives the task a `/ram` of its own, an area of the RAM disk named for its task number.
 A hylang started from a shell had been using the shell's `/ram`: after its first `(newns)` it has its own,
@@ -712,8 +718,8 @@ A special form: repeats a body while a test holds.
 order, and the test is evaluated again. The test is made before each pass, the first included, so the body may
 not run at all.
 
-The result is `NIL`. The body runs in the scope the `while` is in, which is how it changes the names its test
-looks at.
+The result is the value of the body's last expression, the last time round; or `NIL`, if the body never ran. The
+body runs in the scope the `while` is in, which is how it changes the names its test looks at.
 
 #### Example
 

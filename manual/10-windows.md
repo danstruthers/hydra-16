@@ -177,7 +177,7 @@ The codes in a format are:
 | `%[...]` | A change of colour or style, as in a terminal's SGR sequence (Chapter 13): `%[7]` is reverse, `%[1;33;44]` bold yellow on blue, `%[0]` normal |
 | `%%` | A `%` |
 
-To use your own, put a file called `windows` in the `lib` directory of your SD card: it's read before the ROM
+To use your own, put a file called `windows` in the `lib` directory of your SD card: it's read in place of the ROM
 disk's.
 
 ## 10.8 A window's files

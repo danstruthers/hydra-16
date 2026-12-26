@@ -204,7 +204,7 @@ a 3.58 MHz cycle, which it's fast enough for: it couldn't keep up with a 7.16 MH
 
 * The **YM3012** (U41) turns the YM2151's serial output into two analog channels, centred on its COM pin (about
   2.5 V); C75 (10 µF) is on its RB pin, as in Yamaha's circuit.  A **TL074** (U42) buffers and filters them (C76, 47 pF,
-  compensates U42A: fit it if a scope shows U42's pin 1 ringing).  C21 and C22 (10 µF) keep that 2.5 V out of the
+  is U42A's phase compensation, as the YM3012's pin 14 note asks).  C21 and C22 (10 µF) keep that 2.5 V out of the
   mixer.
 * The **mixer** (IC1, an NJM4556A on ±12 V) is two inverting summers, one for each channel, each at unity gain (10K in,
   10K feedback, with C77 and C78, 470 pF, across the feedback: it rolls off above some 34 kHz).  Each adds two inputs:

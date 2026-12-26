@@ -303,18 +303,23 @@ See `ON`.
 
 ## RETURN
 
-A statement: comes back from a subroutine that `GOSUB` called, or from an event's handler.
+A statement: comes back from a subroutine that `GOSUB` called, or from an event's handler; or ends a `FUNCTION` with
+a value.
 
 #### Syntax
 
 ```text
 RETURN [line]
+RETURN value
 ```
 
 #### Arguments
 
 *line*
 : A line number or a label of the main program.
+
+*value*
+: In a `FUNCTION`: the value it returns, an expression of its type.
 
 #### Description
 
@@ -332,7 +337,8 @@ is left too.
 
 #### Notes
 
-To leave a `SUB` or a `FUNCTION`, use `EXIT SUB` or `EXIT FUNCTION`, not `RETURN`.
+In a `FUNCTION`, `RETURN` *value* gives the function's value and leaves it at once. To leave a `SUB`, use `EXIT SUB`,
+not `RETURN`.
 
 #### See also
 
@@ -472,7 +478,7 @@ RUN ["file"]
 if that finds an error it is reported with its line and nothing runs. Otherwise the program runs from its
 first line.
 
-The program's numbers are always read in decimal as it is compiled, whatever `BASE` was left at.
+The program's numbers are read in decimal as it is compiled, whatever `BASE` was left at, until a `BASE "x"` of its own.
 
 `RUN` must be alone on its line.
 
@@ -534,6 +540,7 @@ With no name, the program is saved to the file it was last loaded from or saved 
 | 70 | `permission denied` | The file, or its disk, can't be written |
 | 53 | `file not found` | A directory in the name isn't there |
 | 61 | `disk full` | No room left |
+| 64 | `bad file name` | No name, and the program has come from no file |
 | 89 | `only at the prompt` | `SAVE` in a program's line |
 
 #### Notes
@@ -861,6 +868,7 @@ task. Files it makes and removes are, of course, made and removed.
 | `ERR` | Message | Cause |
 |---|---|---|
 | 13 | `type mismatch` | *line$* is a number |
+| 267 | `too big` | *line$* is longer than 169 characters |
 
 A command that fails is not an error in the program. Its message is printed by rc or by the command, and
 `STATUS` is not 0.
@@ -897,8 +905,8 @@ SHELL$(line$)
 
 #### Result
 
-Everything the line's commands wrote to standard output, as one string, 8K at most. The line end after the
-last line is not included; the ones between lines are, as `CHR$(10)`.
+Everything the line's commands wrote to standard output, as one string, 8K at most. The line ends at its very end are
+dropped, however many there are; the ones between lines are there, as `CHR$(10)`.
 
 What the commands write to standard error is not captured. It goes to the screen, as their messages should.
 
@@ -909,6 +917,7 @@ What the commands write to standard error is not captured. It goes to the screen
 | `ERR` | Message | Cause |
 |---|---|---|
 | 13 | `type mismatch` | *line$* is a number |
+| 267 | `too big` | *line$* is longer than 169 characters |
 
 #### See also
 
@@ -946,7 +955,7 @@ SHR(x, n)
 #### Result
 
 `SHL(x, n)` is *x* multiplied by 2 to the power *n*. There is no word size, so nothing is ever shifted out at
-the top: `SHL(1, 100)` is 2 to the power 100.
+the top: `SHL(1, 100)` is 2 to the power 100. Past 255 bytes, from `SHL(1, 2040)` on, it is error 6, `overflow`.
 
 `SHR(x, n)` is *x* divided by 2 to the power *n* and rounded down. For a negative *x* this is the arithmetic
 shift, which keeps the sign: `SHR(-8, 1)` is −4.
@@ -1210,7 +1219,7 @@ SPACE$(n)
 #### Arguments
 
 *n*
-: A numeric expression, 0 or more, rounded to the nearest integer.
+: A numeric expression, 0 to 32,767, rounded to the nearest integer.
 
 #### Result
 
@@ -1272,9 +1281,9 @@ A 1.8D board has the one speed, 3.58 MHz: there `SPEED$` is always `"slow"`, and
 
 #### Errors
 
-| Message | Cause |
-|---|---|
-| `illegal function call` | The string is neither `"fast"` nor `"slow"` |
+| `ERR` | Message | Cause |
+|---|---|---|
+| 5 | `illegal function call` | The string is neither `"fast"` nor `"slow"` |
 
 #### See also
 
@@ -1319,6 +1328,7 @@ Sprites need a Vera X card but no graphics mode: they show over text too.
 | `ERR` | Message | Cause |
 |---|---|---|
 | 5 | `illegal function call` | *n* is not 1 to 127; or *image$* is not 64 or 256 bytes long |
+| 53 | `file not found` | No Vera X card: the screen driver's files are not there |
 | 13 | `type mismatch` | A number where the picture should be, or a string where a number should be |
 
 #### Notes
@@ -1371,8 +1381,8 @@ so `SQR(3+4i)` is `2+1i`, and otherwise each part correctly rounded.
 #### Notes
 
 A program brought from another BASIC that relies on `SQR` of a negative number being an error will go on with
-an imaginary number instead, and fail later, at the first thing that won't take one: `INT`, `FIX`, or a comparison
-with `<`. Test the sign first.
+an imaginary number instead, and fail later, at the first thing that won't take one: `INT`, `FIX` or `AND`, say. (`<` and
+`>` do take one: they compare the real parts, then the imaginary ones.) Test the sign first.
 
 #### See also
 
@@ -1543,7 +1553,7 @@ STRING$(n, code)
 #### Arguments
 
 *n*
-: A numeric expression, 0 or more, rounded to the nearest integer: how many.
+: A numeric expression, 0 to 32,767, rounded to the nearest integer: how many.
 
 *s$*
 : A string expression of one byte or more. Its first byte is the one repeated; the rest are not used.
@@ -1640,7 +1650,7 @@ Hello, Sam
 
 ## SWAP
 
-A statement: exchanges the values of two variables.
+A statement: exchanges the values of two variables, or of two records.
 
 #### Syntax
 
@@ -1651,13 +1661,13 @@ SWAP a, b
 #### Arguments
 
 *a*, *b*
-: Two variables, array elements or record fields, of the same type.
+: Two variables or array elements, of the same type. Either can be a record: every field is exchanged.
 
 #### Errors
 
 | `ERR` | Message | Cause |
 |---|---|---|
-| 13 | `type mismatch` | One is a number's and the other a string's |
+| 13 | `type mismatch` | One is a number's and the other a string's; they are records of two different types; or one is a record's field |
 | 40 | `variable required` | An argument that is not a variable |
 
 #### Example
@@ -1757,7 +1767,8 @@ HyBASIC ends, from a program or from the prompt, and control returns to whatever
 Open files are closed. The program in memory is lost unless it has been saved; there is no question first.
 
 The exit code is what the shell sees as the command's status (section 8.9): 0 is success, and anything else a
-failure of the program's own choosing.
+failure of the program's own choosing. That's for a program run by its name, as `basic prog.bas`: leaving HyBASIC's
+prompt always gives 0, whatever *n* is.
 
 `BYE` is the same statement.
 
@@ -1899,7 +1910,8 @@ END TYPE
 : A field's name.
 
 *type*
-: `INTEGER`, `LONG`, `SINGLE`, `DOUBLE` or `NUMBER`, for a number; `STRING`, for a string of any length.
+: `INTEGER`, `LONG`, `SINGLE`, `DOUBLE` or `NUMBER`, for a number; `STRING`, for a string of any length; `STRING *` *n*,
+  for one of exactly *n* characters; or a `TYPE` defined above this one, for a record in the record.
 
 #### Description
 
@@ -1907,8 +1919,8 @@ END TYPE
 array of them, `DIM Pts(10) AS Point`. A field is written with a full stop: `P.X`, `Pts(3).Label`. It is used
 like any variable of its type.
 
-Assigning one record to another of the same type copies every field. A record can be written to and read from
-a `BINARY` file with `PUT` and `GET`.
+Assigning one record to another of the same type copies every field, and `SWAP` exchanges them. `PUT` and `GET` write and read a record's fields
+one at a time, not the whole record (a `type mismatch`).
 
 The type is known in the whole program, procedures included, from where it is defined.
 
@@ -1921,8 +1933,8 @@ The type is known in the whole program, procedures included, from where it is de
 
 #### Notes
 
-QuickBASIC's fixed-length strings, `STRING * 10`, are not here. A `STRING` field holds a string of whatever
-length it is given.
+A `STRING` field holds a string of whatever length it is given. A `STRING * 10` field is always 10 characters: what is
+put in it is padded with spaces, or cut.
 
 A full stop is also a legal character in an ordinary name. `P.X` is the field X of P only if `P` has been
 declared as a record; otherwise it is a variable called `P.X`.
@@ -1990,6 +2002,8 @@ is never an error for the text to be wrong.
 
 `VAL` reads a number. It doesn't work anything out: `VAL("2^3")` is 2.
 
+Only the first 255 characters of *s$* are read.
+
 Since a wrong text gives 0, `VAL` can't tell "0" from nonsense. A program that must know checks the text
 itself.
 
@@ -2039,7 +2053,6 @@ the usual reason for a viewport: a graph in one corner of the screen.
 
 | `ERR` | Message | Cause |
 |---|---|---|
-| 5 | `illegal function call` | No graphics mode is set |
 | 13 | `type mismatch` | An argument is a string |
 
 #### Notes
@@ -2181,7 +2194,7 @@ takes a point follows it, `POINT` included; a `CIRCLE`'s radius is in the window
 
 | `ERR` | Message | Cause |
 |---|---|---|
-| 5 | `illegal function call` | No graphics mode is set |
+| 11 | `division by zero` | *x1* and *x2* are the same, or *y1* and *y2* |
 | 13 | `type mismatch` | An argument is a string |
 
 #### See also

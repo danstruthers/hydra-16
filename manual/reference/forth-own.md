@@ -28,11 +28,12 @@ These are the facts the standard requires a system to state, as HyForth has them
 | Arithmetic | Two's complement, wrapping silently: `32767 1+` is −32768 |
 | Division | Symmetric: `/`, `mod`, `/mod`, `*/` and `*/mod` round the quotient toward zero, and the remainder has the dividend's sign (`-7 2 /` is −3, remainder −1). `fm/mod` is there for floored division, and `sm/rem` for symmetric |
 | Division by zero | The throw code −10 |
-| Names | Capitals and small letters are the same: `DUP` is `dup`. The system's own names are in small letters |
+| Names | Capitals and small letters are the same: `DUP` is `dup`. The system's own names are in small letters. A name keeps 31 characters: the rest of a longer one is dropped, with no message, so two long names that start with the same 31 are one name |
 | Numbers | Read in `base`, 2 to 36. A number can say its own base: `$FF` hex, `%1010` binary, `#10` decimal, `'A'` a character. One that ends in `.` is a double |
-| `environment?` | Knows no queries: it answers false to every one |
-| A word that isn't found | At the shell's prompt, the line is taken as a command and given to rc, whose message says it isn't found. In a file being loaded, the throw code −13: the word and a `?` |
-| An empty stack | A word that takes more than the stack holds is the throw code −4, `stack underflow`, found when the line has been run |
+| `environment?` | Knows one query, `#LOCALS`, while the `locals` library is loaded: 16, and true. It answers false to every other |
+| A word that isn't found | If it is the first on a line at the shell's prompt, the line is taken as a command and given to rc, whose message says it isn't found. Anywhere else in a line, and in a file being loaded, it is the throw code −13: the word and a `?` |
+| The stacks | The data stack holds 28 cells: one more, once the word that left it has run, is the throw code −3, `stack overflow`. A definition may use up to 32 on the way, and is not checked. The return stack is the processor's own: about a hundred calls deep, not checked |
+| An empty stack | A word that takes more than the stack holds is the throw code −4, `stack underflow`, found as soon as the word typed has run, or, for a word that prints, before it does. The rest of the line is not run |
 | Errors | The standard's throw codes. An error that nothing catches prints its message, empties both stacks and returns to the prompt. A failure of the system is −512 minus its error code (Appendix G), which is what the file words' *ior*s are |
 | Comments | `\` to the end of the line, and `(` to the next `)` |
 | Code | New definitions are compiled into RAM banks of HyForth's own, so a program is not limited to the 32K of ordinary memory |
@@ -390,7 +391,7 @@ nrot    N: ( x1 x2 x3 -- x2 x3 x1 )
 #### Description
 
 `drop`, `dup`, `over`, `swap` and `rot` for the number stack. A number there is one item whatever its size: an
-integer of a thousand digits, a fraction, a complex number.
+integer of six hundred digits, a fraction, a complex number.
 
 ## nliteral, nconstant, nvariable, nvalue, n@, n!
 
@@ -436,11 +437,11 @@ All ( -- ).
 
 The search order is the list of word lists in which a name is looked up, first to last. `only` makes it the
 smallest that will work: the `forth` word list alone. `also` puts a second copy of its first list on the front,
-ready to be replaced. A word list's name, such as `forth`, replaces the first list with itself. `previous`
-takes the first list off. `order` prints the order, first list first, and then the current word list, the one
-new definitions go into.
+ready to be replaced. `forth` replaces the first list with the system's own. `previous` takes the first list off.
+`order` prints the order, first list first, and then the current word list, the one new definitions go into.
 
-`also name` is therefore the way to add the word list *name* to the front of the order.
+`forth` is the only word of its kind. A word list made with `wordlist` or `library` is known by a constant that
+leaves its identifier, so `also` doesn't add it: `get-order` *wid* `swap 1+ set-order` puts it at the front.
 
 #### Example
 
@@ -491,16 +492,16 @@ Core word set; in the ROM core.
 #### Stack
 
 ```text
-quit     ( -- )                R: ( i*x -- )
+quit     ( i*x -- )            R: ( j*x -- )
 abort    ( i*x -- )            R: ( j*x -- )
 abort"   ( i*x flag -- | i*x )    compile only, immediate; "text" follows it
 ```
 
 #### Description
 
-`quit` empties the return stack and goes back to reading lines from the keyboard, without touching the data
-stack and without printing `ok` or anything else. `abort` empties the data stack too: it is `-1 throw`, so a
-`catch` can stop it.
+`quit` empties both stacks and goes back to reading lines from the keyboard, without printing `ok` or anything
+else. (In the standard it leaves the data stack alone.) `abort` does the same, but it is `-1 throw`, so a `catch`
+can stop it.
 
 `abort" text"` is used inside a definition. When it runs, it takes a flag: if the flag is true it prints the
 text and aborts (`-2 throw`), and if false it does nothing. It is the short way to check an argument.
@@ -527,7 +528,9 @@ Compiles a call to the definition that is being compiled. A definition's own nam
 since the name is not findable until the `;`: that rule is what lets a new definition of a name use the old
 one.
 
-The depth of recursion is limited by the return stack.
+The depth of recursion is limited by the return stack, which has room for about a hundred calls, and fewer if each
+also has a loop or a `>r` going. HyForth does not check it: a word that goes deeper, or never stops, hangs, and
+<kbd>CTRL</kbd>-<kbd>C</kbd> does not end it. `kill` it from another window.
 
 #### Example
 
@@ -600,10 +603,12 @@ require    ( i*x "name" -- j*x )
 `included` and `include`, once only: the file is loaded if it has not been loaded already, and otherwise
 nothing happens. `required` takes the file's name as a string and `require` takes it from the input.
 
-A file is known by its name as it was found. One that could not be opened, or that stopped with an error part
-way, is not counted as loaded, and the next `require` of it tries again.
+A file is known by its name, as it was written. One that could not be opened is not counted as loaded, and the
+next `require` of it tries again. One that stopped with an error part way *is* counted, so `require` does nothing
+the next time: once the file is mended, load it with `include`.
 
-A name that does not start with `/` is looked for in the current directory and then in `/lib/forth`.
+A name with no `/` in it is looked for in the current directory and then in `/lib/forth`. One with a `/` is a path
+like any other, from the current directory if it does not start with the `/`.
 
 ## snd-sens, snd-lfo, snd-noise, snd-reg
 
@@ -708,7 +713,7 @@ with no digits is not an error.
 #### Notes
 
 A value that passes 32 bits wraps: only its low 32 bits are kept, and no error is raised. (The standard calls
-this an ambiguous condition.) To read a number of any length, use the numbers library (`lib numbers`).
+this an ambiguous condition.) To read a longer number (255 bytes at most), use the numbers library (`lib numbers`).
 
 #### Example
 

@@ -24,8 +24,8 @@ Three more books go with this one. The **Student Companion** is a workbook: a bu
 every part, lab sheets and exercises for each chapter, projects, and quick-reference cards. The **Educator's Course
 Guide** is for whoever is running a class or a club: course plans, lesson by lesson, a safety policy, how to equip
 a room, how to mark the work, and the answers. The **Technical Reference** is for looking things up in full: every
-HyBASIC keyword, every command, every system call, and every word and function of HyForth and hylang, with a page
-or so on each. You don't need any of them to use this book. It's complete on its own.
+HyBASIC keyword, every command, every system call, every word and function of HyForth and hylang, and everything a
+page of the grid can have, with a page or so on each. You don't need any of them to use this book. It's complete on its own.
 
 ## How this book is organised
 
@@ -41,7 +41,8 @@ moment it is switched on, and teaches you to use it: its shells, its files, its 
 and the connectors on the board, and the *control files* that let you command each one.
 
 **Part Four, Programming Languages**, teaches you to program in HyForth, hylang and HyBASIC, starting with the way
-the Hydra handles numbers.
+the Hydra handles numbers. It ends with **the grid**: pages with links, forms and pictures, and programs of hylang in
+them, on your Hydra or on another computer.
 
 **Part Five, Machine Language**, goes all the way down to the 65C02 chip at the heart of the Hydra, with the
 assembler, disassembler and debugger that let you program it directly.
@@ -99,7 +100,7 @@ like **$FF20**, is hexadecimal. Section 1.6 explains what that means.
 
 ## This book's Hydra
 
-Every example in this book was typed into a Hydra running HydraOS 1.0, and the answers shown are the ones it gave.
+Every example in this book was typed into a Hydra running HydraOS 2.0, and the answers shown are the ones it gave.
 It was always the same Hydra:
 
 | | This book's Hydra has |
@@ -151,6 +152,6 @@ matter!
 ## About the Hydra-16
 
 The Hydra-16 was designed by Daniel Struthers; his name is on the circuit board, next to the board's revision
-number, **2.0A**. This book describes revision 2.0A of the board and version 1.0 of its operating system,
-**HydraOS**. Where the earlier revision, 1.8D, is different in something you'd do or see, a short note says so; the
-same software runs on both.
+number, **2.0A**. This book describes revision 2.0A of the board and version 2.0 of its operating system,
+**HydraOS**. This version is a *preview*: it has been tested in the emulator, but not yet on a real board. Where the
+earlier revision, 1.8D, is different in something you'd do or see, a short note says so; the same software runs on both.

@@ -215,7 +215,7 @@ And here's what the differences come to:
 | A program is | A list of **statements**, done in order | **Expressions**, each with a value | **Words**, each made from other words |
 | Values are kept | In variables | In names, and passed to functions | On the stack |
 | It's written | Like a sentence: `PRINT A + B` | Function first: `(print (+ a b))` | Function last: `a b + .` |
-| Its numbers | The Hydra's: any size, exact fractions | The Hydra's: any size, exact fractions | 16 bits; the Hydra's with a library |
+| Its numbers | The Hydra's: hundreds of digits, exact fractions | The Hydra's: hundreds of digits, exact fractions | 16 bits; the Hydra's with a library |
 | It's best at | Getting something working quickly, and being read by someone else | Lists, text and anything that's built up from pieces | Speed, small size, and getting close to the machine |
 | The hard part | Big programs get tangled, unless you use `SUB`s | Counting the parentheses | Keeping track of the stack |
 

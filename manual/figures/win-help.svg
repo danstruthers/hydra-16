@@ -38,7 +38,7 @@
 <path d="M482.4 20.5H486.6M486.6 20.5H490.8" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M490.8 20.5H495.0M495.0 20.5H499.2" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M499.2 20.5H503.4M503.4 20.5V29" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="25" fill="#d9d9d9" xml:space="preserve">HydraOS 1.0 for the H                                                           </text>
+<text x="12.0" y="25" fill="#d9d9d9" xml:space="preserve">HydraOS 2.0 for the H                                                           </text>
 <path d="M192.6 29V37.5M192.6 37.5V46" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 29V37.5M503.4 37.5V46" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <text x="12.0" y="42" fill="#d9d9d9" xml:space="preserve">init: up in task 01   ^] then                                                   </text>
@@ -47,22 +47,22 @@
 <text x="12.0" y="59" fill="#d9d9d9" xml:space="preserve">T ST FL PA CPU    NAM  Tab    next window                                       </text>
 <path d="M192.6 63V71.5M192.6 71.5V80" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 63V71.5M503.4 71.5V80" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">0 01 00 FF 000062 ker  S-Tab  previous window                                   </text>
+<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">0 01 00 FF 00004E ker  S-Tab  previous window                                   </text>
 <path d="M192.6 80V88.5M192.6 88.5V97" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 80V88.5M503.4 88.5V97" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">1 01 00 FF 00001C ini  ?      these keys                                        </text>
+<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">1 01 00 FF 000016 ini  ?      these keys                                        </text>
 <path d="M192.6 97V105.5M192.6 105.5V114" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 97V105.5M503.4 105.5V114" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">C 08 01 FF 00001B con  [      scrollback                                        </text>
+<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">C 08 01 FF 000019 con  [      scrollback                                        </text>
 <path d="M192.6 114V122.5M192.6 122.5V131" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 114V122.5M503.4 122.5V131" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">D 04 01 FF 000002 snd  c      new group, a shell                                </text>
+<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">D 04 01 FF 000003 snd  c      new group, a shell                                </text>
 <path d="M192.6 131V139.5M192.6 139.5V148" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 131V139.5M503.4 139.5V148" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">E 06 01 FF 000008 kde  h      hold                                              </text>
+<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">E 06 01 FF 000013 kde  h      hold                                              </text>
 <path d="M192.6 148V156.5M192.6 156.5V165" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 148V156.5M503.4 156.5V165" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">F 04 01 FF 000066 sto  n      next group                                        </text>
+<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">F 04 01 FF 00006E sto  n      next group                                        </text>
 <path d="M192.6 165V173.5M192.6 173.5V182" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 165V173.5M503.4 173.5V182" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">hello, from init       p      previous group                                    </text>

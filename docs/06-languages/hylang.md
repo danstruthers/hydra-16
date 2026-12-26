@@ -187,7 +187,7 @@ hylang> (read-file "/ram/x.txt")
 hylang> ((stat "/ram/x.txt") :length)
 => 10
 hylang> (sh-out "ls /rom/bin | wc -l")
-=> "     43\n"
+=> "     49\n"
 hylang> (run "ls" "/rom")
 README
 bin/
@@ -443,7 +443,7 @@ one's (`talk-rest`) as it came.  A hash without that one, or the empty text, beg
 * **It's sealed with the key**, so a reader can't change it.  They can read it, though: what they mustn't see doesn't belong in
   `talk`'s variables.  Whoever has the key can make one, so the key stays in its file.
 * **The code runs in a closed scope**: it has most of the language, but no files and nothing of the machine.  Functions of yours it
-  may call go in a third argument, `[[name function] ...]`.
+  may call go in a third argument, as `new-scope` has them: `{name ...}`, or `{{name function} ...}`.
 * **`answer`** takes any function of a text, not only a conversation: `(answer "time" (fn {q} {date}))`.  An error is the
   answer `Error: ...`.  Several files can be answered at once, with timers and keys beside them, all in `(run-events)`.
 * **Limits**: 4,032 characters of what's still to do (a hundred calls deep or so), 8,184 of a page, 5 seconds to make one.  At
@@ -474,8 +474,8 @@ example of driving the device by hand:
 
 | `(use ...)` | For |
 | :---------- | :-- |
-| `"cons"` | The windows: `(window)`, `(windows)`, `(new-window [cmd])`, `(new-group [cmd])`, `(show-window n)`, `(window-size)`, `(window-label s)`, `(window-status s)`, `(window-ctl s)`, `(snarf)`, `(snarf! s)`, `(raw-on)`, `(raw-off)`, `(beep)` |
-| `"gpio"` | `(gpio pin)`, `(gpio! pin level)`, `(gpio-in pin)`, `(gpio-out pin)`, `(gpio-port)`, `(gpio-port! byte)`, `(gpio-ddr! byte)`, `(gpio-ca1! :rise)`, `(gpio-wait)`, `(gpio-state)` |
+| `"cons"` | The windows: `(window)`, `(windows)`, `(new-window [cmd])`, `(new-group [cmd])`, `(show-window n)`, `(shown-window)`, `(window-size)`, `(window-label s)`, `(window-status s)`, `(window-ctl s)`, `(snarf)`, `(snarf! s)`, `(raw-on)`, `(raw-off)`, `(beep)` |
+| `"gpio"` | `(gpio pin)`, `(gpio! pin level)`, `(gpio-in pin)`, `(gpio-out pin)`, `(gpio-port)`, `(gpio-port! byte)`, `(gpio-ddr! byte)`, `(gpio-ca1! :rise)`, `(gpio-ca2! 1)`, `(gpio-wait)`, `(gpio-state)` |
 | `"i2c"` | `(i2c-devices)`, `(i2c-read addr n [reg])`, `(i2c-write addr bytes [reg])`, `(i2c-speed khz)`, `(i2c-reg-size n)` |
 | `"spi"` | `(spi dev bytes)`, `(spi-read dev n)`, `(spi-mode dev 3)` |
 | `"snd"` | `(snd-claim ch...)`, `(snd-patch ch n)`, `(snd-note ch 60)`, `(snd-off ch)`, `(snd-level ch v)`, `(snd-wave 8 :saw)`, `(tune {{60 1} {64 1} {67 2}})`, `(note-of "C4")`, `(snd-mml 0 "t180 o4 l8 c d e")`, `(snd-chord 0 "o4 c e g")`, `(play path)` ... ([sound](../04-drivers/sound.md#from-each-language)) |
@@ -532,7 +532,7 @@ of its own (`rc -c`).  So `ls -l | wc` works as in rc, and `(map print (ls "/bin
 * `cd`, `bind`, `mount`, `unmount` and `newns`, as a line's one command, are done by hylang itself (with rc's quoting), so
   they change the shell's own directory and namespace; `exit` ends it.
 * A line ending in `&` isn't waited for: its task is `$apid`.
-* The prompt is the directory and `> ` (`/rom/lib> `); a function of yours bound to `shell-prompt` replaces it.
+* The prompt is the directory and `> ` (`/rom/lib> `; on a card, its number and the path there, `0:/games> `); a function of yours bound to `shell-prompt` replaces it.
 * `hylang -l` runs `/lib/hylang/login.hl` first (its namespace made), then `/lib/hylang/profile.hl` (a card's in the ROM's
   place).
 
@@ -549,12 +549,12 @@ Name `/bin/hylang -l` in a card's `/lib/shell` to have it in every window.
 | Reading | 255 brackets open at once; a name or number of 255 bytes; an expression at the REPL of 4,096 bytes | |
 | Strings made | 8,184 bytes at most for one string made by `+`, `format`, `repr` ... | |
 | Buffers | 8,184 bytes at most | |
-| `load` and `use` | A bare name is `/lib/hylang/name` or `name.hl`, through the namespace | Its own folder |
+| `load` and `use` | A bare name is the current directory's file or, if it has none, `/lib/hylang`'s; `.hl` can be left off | Its own folder |
 | Streams | Over the system's fds | The PC's |
 | `random` | A 16-bit xorshift, seeded by the tick count | |
 | `clock` | To the tick (5 ms) | To the millisecond |
 | A file read | Run an item at a time as it's read | Read whole first |
-| Errors | No trace of where an error was made | The file, the line and the calls |
+| Errors | In a file, its name; and the line, if it can't be read (a bracket left open) | The file, the line and the calls |
 | Files | `.hl` | `.dl` |
 
 ---

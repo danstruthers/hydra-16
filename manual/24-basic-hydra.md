@@ -40,7 +40,7 @@ read: banana
 |---|---|
 | `PRINT #n, items`, `WRITE #n, items` | Write to a file (`WRITE` puts strings in quotes, and commas between) |
 | `INPUT #n, v, ...`, `LINE INPUT #n, v$` | Read items, or a whole line |
-| `INPUT$(k, #n)` | Read *k* bytes |
+| `INPUT$(k, #n)` | Read *k* bytes (255 at most) |
 | `GET #n, [pos], v`, `PUT #n, [pos], v` | Read or write a value at a place in a binary file |
 | `SEEK #n, pos`, `SEEK(n)` | Move to a place; where it is |
 | `EOF(n)`, `LOF(n)`, `LOC(n)` | At the end? Its length; the bytes before the place |
@@ -132,8 +132,8 @@ shared between programs.
 Sam      42
 ```
 
-`STRING * 8` is a string of exactly 8 characters. Records are useful for files of fixed-size entries, with `GET` and
-`PUT`, and arrays of them: `DIM TEAM(10) AS PLAYER`.
+`STRING * 8` is a string of exactly 8 characters. Records are useful in arrays, too: `DIM TEAM(10) AS PLAYER`. (To keep
+one in a file, write its fields one at a time: `PUT` and `GET` don't take a whole record.)
 
 ## 24.5 Sound
 
@@ -178,7 +178,7 @@ mode first:
 | `PALETTE n, rgb` | Change colour *n* |
 | `POINT(x, y)` | A dot's colour |
 | `WINDOW (x1, y1)-(x2, y2)` | Use your own coordinates |
-| `VIEW (x1, y1)-(x2, y2)` | Draw in only part of the bitmap |
+| `VIEW (x1, y1)-(x2, y2)` | Count from the corner (*x1*, *y1*); a `WINDOW` after it fills the rectangle |
 | `SPRITE n, x, y [, image$]`, `SPRITE n OFF` | Show, move or hide a sprite |
 | `COLOR c`, `CLS` | With a bitmap: the pen's colour; clear the bitmap too |
 
@@ -211,6 +211,7 @@ GPRINT (96, 216), "HyBASIC graphics"
 
 HyBASIC's numbers are Chapter 18's. A number in a program can be written in any of its forms (`2/3`, `1.5`, `2i`,
 `1_000`, `#xFF`), and also QuickBASIC's way: `&HFF` (hex), `&O17` (octal) and `&B101` (binary), and `1E3` (1000).
+(Straight after `PRINT`, a `#` means a file's number, so write `PRINT &HFF`, or `PRINT (#xFF)`.)
 
 | Statement or function | What it does |
 |---|---|

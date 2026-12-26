@@ -39,11 +39,12 @@ as the PC can) and **reports**: the console's output, each task's state, the lon
 the stacks' depths, and the last instructions run.
 
 ```
-$ node sim/run.js --cycles 20000000 --input 'ls /rom\r'
+$ node sim/run.js --cycles 30000000 --input '\w\w\wls /rom\r'
 ```
 
-runs for 20 million cycles, typing `ls /rom` and Enter once the system's up, then reports.  `--input`'s text takes `\r`
-(Enter) and `\w` (a pause of 2 million cycles), so a whole session can be scripted; the examples in this book were
+runs for 30 million cycles, typing `ls /rom` and Enter once the system's up, then reports.  `--input`'s text takes `\r`
+(Enter) and `\w` (a pause of 4 million cycles, 2 million on a 1.8D board): three of them first let the console start,
+which loses what's typed before it (a 1.8D board wants five).  So a whole session can be scripted; the examples in this book were
 captured this way.
 
 `reborn/sim/run.js` is the base's (`base/sim/run.js`) run with HydraOS's folder, plus `/pc`.
@@ -76,7 +77,7 @@ window changes.
 | `-i`, `--interactive` | The terminal is the serial console, in real time |
 | `--speed N` | With `-i`: N times real time (0: as fast as it goes) |
 | `--cycles N` | Stop at cycle N (default 30,000,000; with `-i`, never) |
-| `--input TEXT` | Keys to type (`\r` Enter, `\w` a wait), one every 20,000 cycles from cycle 200,000; `--paste` as fast as the line goes |
+| `--input TEXT` | Keys to type (`\r` Enter, `\w` a wait), one every 40,000 cycles from cycle 400,000 (half that on a 1.8D board); `--paste` as fast as the line goes |
 | `--board B` | The board: `2.0A` (the default; `HYDRA_BOARD=B` in the environment sets it) or `1.8D`, [below](#the-two-boards) |
 | `--rtc unset` | 2.0A: the time chip not set yet, as a new board's is (without it, it has the PC's time) |
 | `--switches BB`, `--no-j5` | 2.0A: the switch register's byte, in hex (00: none closed); jumper J5 not fitted, so slot 0's ports are slow |
@@ -90,6 +91,9 @@ window changes.
 | `--grid` | (HydraOS, with `-i`) `/grid`: this PC fetches the grid's pages for the Hydra, as the PC tool does ([the grid](10-grid.md#grid-the-grid-as-files)); `--pc-log` lists its requests too |
 | `--vera [V]` | A Vera X in slot 0 (its gateware version: 47.0.2 by default); `--vera-sd FILE` a card in its SD slot; `--vera-config MS` its start-up time |
 | `--smc` | The Vera X's input controller, with a PS/2 keyboard and mouse; `--kbd TEXT` keys typed on it |
+| `--flow none` | The emulator's terminal ignores the Hydra's XON and XOFF |
+| `--win32-input` | With `-i` in Windows Terminal: Ctrl-Tab and Ctrl-Shift-Tab reach the Hydra |
+| `--pc-damage F,...` | (HydraOS) Damage frames of `/pc`'s, to test that they're sent again: `qN` the Nth from the Hydra, `rN` the Nth reply |
 | `--screen` | After the report, the Vera X's text screen as text; `--frame-png FILE` the screen as a PNG |
 | `--view [PORT]` | With `-i`: the Vera X's screen live in a browser (http://localhost:8016), its keys and mouse the controller's |
 | `--sound [PORT]` | With `-i`: the sound in a browser (its Sound button); `--wav FILE` into a WAV file |
@@ -124,7 +128,7 @@ ROM (`bios_rockwell.bin` a 2.0A's, `bios18_rockwell.bin` a 1.8D's), and the same
 | Command | What it does |
 | :------ | :----------- |
 | `c` | Continue |
-| `n [N]` | The next N instructions, each shown |
+| `n [N]` | The next N instructions, each shown (of more than 32, the last 4) |
 | `r` | The registers |
 | `t` | The tasks |
 | `m ADDR [N] [T]` | N bytes (64) at ADDR, in task T's view (the running task's) |
@@ -182,7 +186,7 @@ it names them by their checksum, not the commit), so it's there ready made, with
 at http://localhost:8017.
 
 * The serial console is a terminal in the page, with the Vera X's screen, a console of its own, beside it.
-* **Setup** has the Vera X card, its keyboard and mouse, the clock chip, the memory cards, and SD cards: HydraOS's card
+* **Setup** has the board (2.0A or 1.8D), the Vera X card, its keyboard and mouse, the clock chip, the memory cards, and SD cards: HydraOS's card
   as it starts, a new blank one, or an image loaded from the PC.  Cards are kept in the browser, and saved as image
   files.
 * The page is one file: copy it anywhere, or put it on a web server.
@@ -290,7 +294,7 @@ In `reborn/sim/tools/`:
 
 | Tool | What it does |
 | :--- | :----------- |
-| `hydrapc.js` | **The PC tool**: a terminal on the Hydra's serial port that also serves a folder of the PC as `/pc` ([/pc](04-drivers/serial.md#pc-a-folder-on-the-pc)), and with `--9p` lets a 9P client on the PC mount the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)) |
+| `hydrapc.js` | **The PC tool**: a terminal on the Hydra's serial port that also serves a folder of the PC as `/pc` ([/pc](04-drivers/serial.md#pc-a-folder-on-the-pc)), fetches the grid's pages for it ([/grid](10-grid.md#grid-the-grid-as-files)), and with `--9p` lets a 9P client on the PC mount the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)) |
 | `hydra9p.js` | **A 9P client for the command line**, Windows' with no Linux: the Hydra's files listed, read, copied each way, made, renamed and removed through the PC tool's `--9p` port (or the emulator's) |
 | `hydrafs.js` | **Card images**: make one, list it, put files in and get them out |
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
@@ -305,7 +309,8 @@ $ cd reborn/sim; npm install; cd ..                    # once: the serialport pa
 $ node sim/tools/hydrapc.js --list                    # the PC's serial ports
 $ node sim/tools/hydrapc.js COM3 work                 # a terminal on COM3, and the folder work as /pc
 $ node sim/tools/hydrapc.js COM3 work --9p 5640       # and the Hydra's files for a 9P client on port 5640
-$ node sim/tools/hydrapc.js COM3 --9p 5640            # 9P alone, no /pc
+$ node sim/tools/hydrapc.js COM3                      # no /pc: a terminal, and the grid at /grid
+$ node sim/tools/hydrapc.js COM3 --9p 5640            # the same, and 9P
 $ node sim/tools/hydrapc.js COM3 --drives --read-only  # all the PC's drives: /pc/c, /pc/d ...
 ```
 

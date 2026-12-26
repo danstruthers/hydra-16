@@ -78,8 +78,8 @@ script of your own (section 7.4).
 | `mode 40x30` | 40 columns and 30 rows: big letters |
 | `cursor blink` \| `on` \| `off` | The cursor blinking, steady, or hidden |
 | `border` *n* | The border's colour, 0 to 255 |
-| `bitmap 320` *d* | A bitmap under the text: 320 by 240 dots, *d* bits a dot (1, 2, 4 or 8: 2, 4, 16 or 256 colours); the text becomes 40 by 30 |
-| `bitmap 640` *d* | A bitmap of 640 by 480 dots (*d*: 1 or 2); the text 80 by 60 |
+| `bitmap 320` *d* [*p*] | A bitmap under the text: 320 by 240 dots, *d* bits a dot (1, 2, 4 or 8: 2, 4, 16 or 256 colours); the text becomes 40 by 30. With *p* (1 to 15), its colours, but 0, are *p* × 16 further on in the palette |
+| `bitmap 640` *d* [*p*] | A bitmap of 640 by 480 dots (*d*: 1 or 2); the text 80 by 60 |
 | `bitmap off` | No bitmap |
 | `text off`, `text on` | The text hidden, so the bitmap is seen alone, and shown again (the console works on under it; `bitmap off`, `mode` and `reset` show it too) |
 | `output vga` | The picture for a VGA monitor (as it starts) |
@@ -107,13 +107,13 @@ output vga
 claimed
 ```
 
-The first line is the version of the VERA's FPGA program (its **gateware**). The last line, `claimed`, names the
-program that has the chip, if one has (section 16.6).
+The first line is the version of the VERA's FPGA program (its **gateware**). The last line, `claimed`, gives the
+number of the task that has the chip, if one has (section 16.6).
 
 ## 16.4 Drawing
 
 `/dev/vid/draw` draws on the bitmap, under the text. Turn a bitmap on with `ctl`'s `bitmap` command, then write
-commands to `draw`:
+commands to `draw`, one at a time (each write is one command):
 
 | Command | What it does |
 |---|---|

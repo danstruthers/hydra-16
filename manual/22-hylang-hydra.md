@@ -177,8 +177,9 @@ hylang> (cards)
 ```
 
 **And the rest.** `(use "clock")`: `(set-date text)` sets the clock, and `(rtc)` says whether there's a time chip.
-`(use "cons")`: `(window)`, `(windows)`, `(new-window)`, `(show-window n)`, `(window-label)`, `(window-status s)`,
-`(raw-on)`, `(raw-off)`, `(snarf)` and `(snarf! s)` work the console's windows. `(use "proc")`: `(task-args task)`,
+`(use "cons")`: `(window)`, `(windows)`, `(window-size)`, `(new-window)`, `(new-group)`, `(show-window n)`,
+`(shown-window)`, `(window-label)`, `(window-status s)`, `(window-ctl s)`, `(raw-on)`, `(raw-off)`, `(snarf)`, `(snarf! s)`
+and `(beep)` work the console's windows. `(use "proc")`: `(task-args task)`,
 `(task-cwd task)`, `(task-regs task)`, `(task-mem task addr n)` ... read a task's `/proc` files, and `(speed)` is
 hylang's own speed, `:fast` or `:slow` (`(speed :slow)` sets slow mode, section 7.2). `(use "pc")`: `(pc?)`
 is `T` if the PC tool is there.
@@ -192,7 +193,7 @@ do what they say.
 
 `(use "snd")` has the same words as HyForth's sound library (section 20.6): `snd-patch`, `snd-note`, `snd-off`,
 `snd-level`, `snd-pan`, `snd-bend`, `snd-drum`, `snd-freq`, `snd-glide`, `snd-wave`, `snd-lfo`, `snd-sens`,
-`snd-noise`, `snd-reg`, `snd-volume`, `snd-claim`, `snd-release`, `snd-reset`, `note-of`, `snd-mml`, `snd-chord` and
+`snd-noise`, `snd-reg`, `snd-regs`, `snd-volume`, `snd-claim`, `snd-release`, `snd-reset`, `note-of`, `snd-mml`, `snd-chord` and
 `play` (a song file). `tune` plays a list of notes, each a name (or a number, or `NIL` for a rest) and its beats,
 with the channel and the tempo after it if you like:
 
@@ -391,7 +392,7 @@ It said: two
 
 At the end of the stream `read-line` gives `NIL`, and then the handler has to be taken `off`, or the event would come for ever.
 Without the library, `(ready streams secs)` waits for the first of several streams, and gives a list of those that have
-something to read. Any device's file can be one: `/dev/gpio/ca1` (section 17.1), for example, is ready when its pin has
+something to read. Any device's file can be one: `/dev/gpio/ca1` (section 17.2), for example, is ready when its pin has
 changed.
 
 **When something goes wrong.** An error in a handler ends `run-events`, and is its value. If you'd rather deal with it, ask for

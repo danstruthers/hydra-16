@@ -98,8 +98,9 @@ raw line, `/dev/ser`, is not served: its bytes are the 9P messages' own.
 
 #### Exit status
 
-It runs until it is killed. `1` after a message: `exportfs: /dev/ser9p: busy` (another program has it open),
-`exportfs: /nothing: not found` (no such *root*), or a failed read or write of *file*. `usage` for bad arguments.
+It runs until it is killed. The error's text, after a message that ends with it: `exportfs: /dev/ser9p: busy` (another
+program has it open), `exportfs: /nothing: not found` (no such *root*), or a failed read or write of *file*. `usage` for
+bad arguments.
 
 #### See also
 
@@ -283,6 +284,10 @@ message saying what is wrong, for a pattern that isn't one. `usage` for bad argu
 
 A script can therefore test for a match directly: `if(grep -s pattern file >/dev/null) ...`.
 
+#### Notes
+
+A line longer than 254 bytes is matched, and printed, in pieces.
+
 #### See also
 
 `sort`, `uniq`, `wc`.
@@ -337,12 +342,12 @@ Empty on success. `1` if a file can't be read. `usage` for an option that isn't 
 
 ## hello
 
-A program: a test program, which greets its arguments.
+A program: a test program, which greets its first argument.
 
 #### Syntax
 
 ```text
-hello [word ...]
+hello [word]
 ```
 
 #### Description
@@ -380,13 +385,14 @@ A program: hylang.
 #### Syntax
 
 ```text
-hylang [-l] [file]
+hylang [-l] [file [argument ...]]
 ```
 
 #### Arguments
 
 *file*
-: A file of hylang to run. When it has been read to its end, hylang ends.
+: A file of hylang to run. When it has been read to its end, hylang ends. The arguments after it are the program's own:
+  in it, `args` is a list of the file's name and them (section 21.14).
 
 `-l`
 : Start as a login shell: build the namespace and run the profile, `/lib/hylang/profile.hl`, first (section
@@ -431,8 +437,8 @@ ends at once, its files are closed and its memory is freed. With `-i` it is the 
 
 #### Exit status
 
-Empty if every task was sent its note. `1` if any is not a task: `no such task`, or `invalid argument` for
-something that is not a number. `usage` with no task.
+Empty if every task was sent its note. `1` if any wasn't: `no such task`, `not allowed` for the kernel's task and the
+drivers', or `invalid argument` for something that is not a number. `usage` with no task.
 
 #### See also
 

@@ -115,7 +115,7 @@ flow: table
 |---|---|
 | `down` | One under another, as they do without it |
 | `across` | Side by side, all in one row |
-| `grid` | Side by side, in rows of `columns` |
+| `grid` | Side by side, in rows of `columns` (2, if it isn't given) |
 | `table` | As a table's: the blocks are rows, and the blocks in them cells |
 
 `share` divides the width, and `gap` is the space between. If one of the blocks would have fewer than 16 columns,
@@ -277,8 +277,8 @@ marks: "text"
 
 #### Description
 
-`number` counts them: `1. `, `2. ` and so on. Any other text is put before each. Their other lines are moved in as far
-as the mark is wide.
+`number` counts them: `1. `, `2. ` and so on. Any other text, of 8 characters at most, is put before each. Their other
+lines are moved in as far as the mark is wide.
 
 #### Example
 
@@ -312,7 +312,8 @@ pad: lines columns
 
 #### Description
 
-*lines* above and below, and *columns* at the left and the right, 20 of each at most. It has the block's own `paper`.
+*lines* above and below, and *columns* at the left and the right, 20 of each at most. One number alone is both: `pad: 1`
+is a line and a column. It has the block's own `paper`.
 
 #### See also
 

@@ -1368,23 +1368,36 @@ cs_restore:
 
 ; ---- SWAP, RANDOMIZE, BASE, DIGITS
 
-; SWAP a, b: two variables' (or elements') values exchanged, of one type
+; SWAP a, b: two variables' (or elements') values exchanged, of one type.  Two records' (variables, elements, or one of
+; each), of one TYPE: their fields' values (ST_RSWAP), as an element that's a record lies in its array's block
 cs_swap:
             C2          place_emit
+            lda         tgt_rtype
+            pha
             lda         tgt_type
             pha
             lda         #','
             jsr         need_op3
             C2          place_emit
             pla
+            plx                                             ; (The first's TYPE)
             cmp         tgt_type
-            beq         :+
-            jmp         type3
-:
+            bne         @type
+            cmp         #ET_REC
+            beq         @record
             lda         #OP_SWAP
             ldx         #1
             C2          emit_op
             rts
+@record:
+            cpx         tgt_rtype
+            bne         @type
+            lda         ty_n,x
+            jsr         emit_i8
+            lda         #ST_RSWAP
+            jmp         emit_st3
+@type:
+            jmp         type3
 
 ; RANDOMIZE [n]: RND seeded with n (none: from the clock)
 cs_randomize:

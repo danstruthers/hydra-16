@@ -156,14 +156,14 @@ For example:
 | `s"` *text*`"` (I) | ( -- *c-addr u* ) | A string |
 | `key` | ( -- *char* ) | Wait for a key |
 | `accept` | ( *c-addr n1* -- *n2* ) | Read a line into a buffer |
-| `char`, `[char]` (I) | ( "name" -- *char* ) | The first character of the next word |
+| `char`, `[char]` (I C) | ( "name" -- *char* ) | The first character of the next word |
 | `bl` | ( -- *char* ) | A space's code (32) |
 | `<#`, `#`, `#s`, `hold`, `sign`, `#>` | | Pictured numbers: build a number's text, digit by digit |
 | `>number` | ( *ud1 c-addr1 u1* -- *ud2 c-addr2 u2* ) | Read digits into a double |
 | `base` | ( -- *addr* ) | The variable holding the base |
 | `decimal` | ( -- ) | Base 10 |
-| `(` | ( "text)" -- ) | A comment, to `)` |
-| `\` | ( "text" -- ) | A comment, to the end of the line |
+| `(` (I) | ( "text)" -- ) | A comment, to `)` |
+| `\` (I) | ( "text" -- ) | A comment, to the end of the line |
 | `word`, `source`, `>in` | | The input: a word of it; the line; the place in it |
 
 For example:
@@ -188,12 +188,12 @@ $12.34
 | Word | Stack | Does |
 |---|---|---|
 | `:` | ( "name" -- ) | Begin a definition |
-| `;` (I) | ( -- ) | End it |
+| `;` (I C) | ( -- ) | End it |
 | `immediate` | ( -- ) | Make the last definition immediate |
 | `recurse` (I C) | | Call the definition being made |
 | `[`, `]` | ( -- ) | Stop compiling; start again |
 | `literal` (I C) | ( *x* -- ) | Compile a number |
-| `'`, `[']` (I) | ( "name" -- *xt* ) | A word's execution token |
+| `'`, `[']` (I C) | ( "name" -- *xt* ) | A word's execution token |
 | `execute` | ( *xt* -- ) | Run a word |
 | `postpone` (I C) | ( "name" -- ) | Compile a word's compiling behaviour |
 | `if` ... `else` ... `then` (I C) | ( *flag* -- ) | Decisions |
@@ -201,7 +201,7 @@ $12.34
 | `begin` ... `while` ... `repeat` (I C) | ( *flag* -- ) | Loop while true |
 | `do` ... `loop`, `+loop` (I C) | ( *limit start* -- ), ( *n* -- ) | Counted loops |
 | `i`, `j` (C) | ( -- *n* ) | The loop's count; the outer loop's |
-| `leave`, `unloop` (C) | ( -- ) | Leave the loop; drop its count (before `exit`) |
+| `leave` (I C), `unloop` (C) | ( -- ) | Leave the loop; drop its count (before `exit`) |
 | `exit` (C) | ( -- ) | Return from the definition |
 | `create` | ( "name" -- ) | A word that gives the address of what follows |
 | `does>` (I C) | | What a `create`d word does |
@@ -257,13 +257,13 @@ zero
 | `hex` | ( -- ) | Base 16 |
 | `:noname` | ( -- *xt* ) | A definition without a name |
 | `compile,` | ( *xt* -- ) | Compile a word |
-| `[compile]` (I) | ( "name" -- ) | Compile an immediate word |
+| `[compile]` (I C) | ( "name" -- ) | Compile an immediate word |
 | `again` (I C) | | `begin` ... `again`: loop for ever |
 | `?do` (I C) | ( *limit start* -- ) | `do`, but skipped if they're equal |
 | `case`, `of`, `endof`, `endcase` (I C) | | Choose by value |
-| `value`, `to` | ( *x* "name" -- ), ( *x* "name" -- ) | A value; change it |
+| `value`, `to` (I) | ( *x* "name" -- ), ( *x* "name" -- ) | A value; change it |
 | `buffer:` | ( *u* "name" -- ) | A named buffer of *u* bytes |
-| `defer`, `is`, `defer!`, `defer@`, `action-of` | | A word whose action is set later |
+| `defer`, `is` (I), `defer!`, `defer@`, `action-of` (I) | | A word whose action is set later |
 | `marker` | ( "name" -- ) | *name* forgets everything defined after it |
 | `parse`, `parse-name` | ( *char* "text" -- *c-addr u* ), ( "name" -- *c-addr u* ) | Take text from the input |
 | `refill`, `source-id`, `save-input`, `restore-input` | | The input source |
@@ -366,7 +366,7 @@ An ior from HyForth's file words is 0, or -512 less the system's error code (App
 | `-lib` | ( "name" -- ) | Hide a library's words |
 | `[if]`, `[else]`, `[then]` (I) | ( *flag* -- ) | Choose which lines to compile |
 | `[defined]`, `[undefined]` (I) | ( "name" -- *flag* ) | Is a word there? |
-| `ahead`, `cs-pick`, `cs-roll` (I C) | | For building control words |
+| `ahead` (I C), `cs-pick`, `cs-roll` | | For building control words |
 | `n>r`, `nr>` | ( *i*x n* -- ) R: ( -- *i*x n* ) | Several cells to and from the return stack |
 | `synonym` | ( "new" "old" -- ) | Another name for a word |
 | `traverse-wordlist` | ( *i*x xt wid* -- *j*x* ) | Run *xt* for each word of a word list |
@@ -398,7 +398,7 @@ forth coreext exception file tools shell
 | `ekey>char`, `ekey>fkey` | ( *u* -- *u* false \| *char* true ), ( *u* -- *u* false \| *x* true ) | Is it a character? A special key? |
 | `k-up` `k-down` `k-left` `k-right` `k-home` `k-end` `k-prior` `k-next` `k-insert` `k-delete` `k-f1` ... `k-f12` | ( -- *x* ) | The special keys, as `ekey>fkey` gives them |
 | `k-resize`, `k-focus` | ( -- *x* ) | (Not keys: the window was resized; another window of the group was chosen) |
-| `k-shift-mask`, `k-ctrl-mask`, `k-alt-mask` | ( -- *x* ) | Added to a key typed with them held |
+| `k-shift-mask`, `k-ctrl-mask`, `k-alt-mask` | ( -- *x* ) | Added to a special key typed with them held, once the console is told `keys mods` (section 13.4) |
 | `emit?` | ( -- *flag* ) | Can `emit` go on? (always) |
 | `ms` | ( *u* -- ) | Wait *u* milliseconds |
 | `time&date` | ( -- *sec min hour day month year* ) | The date and time |
@@ -478,7 +478,7 @@ world
 
 ## A.10 Double-Number (`double`)
 
-`2constant`, `2variable`, `2value`, `2literal` (I), `d+`, `d-`, `m+`, `dnegate`, `dabs`, `d0=`, `d0<`, `d2*`,
+`2constant`, `2variable`, `2value`, `2literal` (I C), `d+`, `d-`, `m+`, `dnegate`, `dabs`, `d0=`, `d0<`, `d2*`,
 `d2/`, `d=`, `d<`, `du<`, `dmax`, `dmin`, `d>s`, `d.`, `d.r`, `m*/` and `2rot`, as the standard has them: the
 double-cell (32-bit) versions of the cell words.
 
@@ -529,14 +529,15 @@ For example:
 |---|---|---|
 | `%` | ( "line" -- ) | The rest of the line is rc's |
 | `cd` | ( "dir" -- ) | Change directory |
-| `bind`, `mount`, `unmount`, `newns` | ( "args" -- ) | The namespace, as rc's (section 8.14) |
+| `bind`, `mount`, `unmount` | ( "args" -- ) | The namespace, as rc's (section 8.14) |
+| `newns` | ( -- ) | The namespace as it was when the shell started |
 | `prompt`, `prompt2` | ( *c-addr u* -- ) | The prompt's format; the second prompt's |
 | `status` | ( -- *n* ) | The last command's status |
 | `exit` (I) | | At the prompt: leave HyForth; in a definition, the standard's `exit` |
 | `exits` | ( *n* -- ) | Leave HyForth with status *n* |
 | `wait` | ( *task* -- ) | Wait for a background task |
 | `getenv`, `setenv`, `unsetenv` | ( *c-addr u* -- *c-addr2 u2* ), ( *c-addr1 u1 c-addr2 u2* -- ), ( *c-addr u* -- ) | Environment variables |
-| `spawn` | ( *c-addr u* -- *task* ) | Start a command, not waiting |
+| `spawn` | ( *c-addr u* -- *task* ) | Start a program and its arguments (as `run`), not waiting |
 | `sh-out` | ( *c-addr u* -- *c-addr2 u2* ) | A command's output |
 | `output-of` | ( *xt* -- *c-addr u* ) | What a word prints |
 | `|` | ( *xt* "line" -- ) | What a word prints, into a command |
@@ -580,7 +581,7 @@ blue
 | `pause` | ( -- ) | Let the other tasks have a turn |
 | `ior>text` | ( *ior* -- *c-addr u* ) | An error's message |
 | `sys` | ( *addr a x y* -- *a x y p* ) | Call machine code, with registers |
-| `sys-`*name* | | Each system call (Appendix K): its inputs, in order, the first deepest; its outputs, and an ior if it can fail |
+| `sys-`*name* | | Each system call (Appendix K, but those *not in the languages*): its inputs, in order, the first deepest; its outputs, and an ior if it can fail |
 
 For example:
 
@@ -761,7 +762,7 @@ HyForth's errors are the standard's **throw codes**; these are the ones you'll s
 | Code | Message |
 |---|---|
 | -3, -4 | Stack overflow, stack underflow |
-| -9 | Invalid memory address |
+| -8 | Dictionary full |
 | -10 | Division by zero |
 | -11 | Result out of range |
 | -13 | Undefined word (shown as the word and a `?`) |

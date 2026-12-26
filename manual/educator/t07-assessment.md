@@ -40,7 +40,7 @@ memory, and memory is wiped when the Hydra starts, so anything only there is gon
 
 ## The Skills Passport
 
-The Companion's last pages list 44 skills, each with a place for a signature. Use it as a practical assessment
+The Companion's last pages list 45 skills, each with a place for a signature. Use it as a practical assessment
 that runs all course long:
 
 * A skill is signed when the student **does it in front of someone**, without notes: you, or a student who

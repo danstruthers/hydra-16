@@ -951,19 +951,48 @@ con_raw:
             sec
             rts
 
-; The console's lines cooked again (rawoff), if they were raw
+; The console's lines cooked again (rawoff), if they were raw; first the keys read and not taken (kq) back to it, the
+; last first, for the next line read
 con_cooked:
             lda         kraw
-            beq         :+
+            beq         @done
             stz         kraw
+@key:
+            ldx         kq_n
+            beq         @off
+            dec         kq_n
+            LDW         t0, s_unread
+            jsr         k_copy
+            lda         kq - 1,x                            ; (Its code, in hex)
+            pha
+            lsr
+            lsr
+            lsr
+            lsr
+            jsr         @digit
+            sta         kpath - 2,y
+            pla
+            and         #$0F
+            jsr         @digit
+            sta         kpath - 1,y
+            jsr         k_write
+            bra         @key
+@off:
             LDW         t0, s_rawoff
             jmp         k_ctl
+@digit:
+            cmp         #10
+            bcc         :+
+            adc         #'A' - '9' - 2                      ; (C = 1)
 :
+            adc         #'0'                                ; (C = 0: neither sum's past 255)
+@done:
             rts
 
 ; consctl's line at (t0) written
 k_ctl:
             jsr         k_copy
+k_write:                                                    ; (Copied already: its length .Y)
             sty         r1
             stz         r1 + 1
             LDR         r0, kpath
@@ -985,6 +1014,7 @@ s_cons:     .byte       "/dev/cons", 0
 s_consctl:  .byte       "/dev/consctl", 0
 s_rawon:    .byte       "rawon", 0
 s_rawoff:   .byte       "rawoff", 0
+s_unread:   .byte       "unread $00", 0
 
 ; A key waited for (raw): .A; one an event asks for counted, not given.  Ctrl-C: Break
 key_wait:

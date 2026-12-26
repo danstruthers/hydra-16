@@ -20,7 +20,8 @@
 ;               A write goes to the window's screen, and out to the
 ;               terminals if the window is shown (each LF as CR LF; a BEL rings the sound driver's bell too,
 ;               #a/bell: one of the calls from a driver to another, the screen's #v/term another)
-;   /consctl    rawon, rawoff (raw lasts till the window's last consctl closes, as Plan 9's does); keys vt, keys
+;   /consctl    rawon, rawoff (raw lasts till the window's last consctl closes, as Plan 9's does); unread N ... (keys,
+;               by their codes, back at the head of the window's: read raw, and not used); keys vt, keys
 ;               hydra (raw's keys: as a VT100 sends them, following the window's DECCKM, DECKPAM and VT52 mode, or
 ;               as one code each, KEY_*: as it starts, and again with its last consctl), keys mods (hydra's, and a
 ;               key the terminal sent modified, xterm's way, CSI 1 ; m A or CSI n ; m ~, as KEY_MOD, its modifiers
@@ -393,6 +394,7 @@ kp_i:       .res        WIN_MAX
 kp_buf:     .res        WIN_MAX * KP_SIZE                   ;   and them
 w_iqh:      .res        WIN_MAX                             ;   and its keys: the next in, the next out
 w_iqt:      .res        WIN_MAX
+w_unr:      .res        WIN_MAX                             ;   and how many of the first are keys put back (un_read)
 eg_c:       .res        1                                   ; ed_goto's: the column it goes to ...
 eg_x:       .res        1                                   ;   <> 0: the character before written again
 esc_wait:   .res        1                                   ; <> 0: an Escape alone awaited (key_next), timer 2's
@@ -1870,7 +1872,7 @@ sn_put:
             rts
 
 ; ****************************************************************************
-; The third bank's (CODE3): the windows' list, the keys' popup, and the chrome's renderer.  Each is called from the
+; The third bank's (CODE3): the windows' list, the keys' popup, unread, and the chrome's renderer.  Each is called from the
 ; others with FARN 3 (cons_far3's), and calls theirs with FARN 1 and FARN 2
 .segment "CODE3"
 
@@ -2299,6 +2301,68 @@ k_mouse:
 @done:
             rts
 
+; unread N ...: the keys N (their codes, 1-255; SRV_ARGS of them at most) put back at the head of the window's queue, the
+; first of them the next key read: a program's that read them raw and didn't use them.  One that isn't a key: none are
+un_read:
+            lda         z:srv_argn
+            beq         @inval
+            asl
+            tay
+:
+            lda         srv_arg - 1,Y
+            bne         @inval
+            lda         srv_arg - 2,Y
+            beq         @inval
+            dey
+            dey
+            bne         :-
+            lda         z:srv_argn                          ; (The last first)
+            asl
+            tay
+            ldx         z:srv_id
+:
+            lda         srv_arg - 2,Y
+            phy
+            jsr         iq_unget
+            ply
+            dey
+            dey
+            bne         :-
+            inc         TASK_EVENT                          ; (Its reader looks again)
+            clc
+            rts
+@inval:
+            lda         #E_INVAL
+            sec
+            rts
+
+; Key .A back at the head of window .X's queue: the next one read (it's full: in the place of the last one typed), as it is
+; (w_unr): a key already, so no part of a sequence, nor the end of one part-way in, whose bytes came after it.  Keeps .X
+iq_unget:
+            pha
+            lda         w_iqt,X
+            dec         a
+            and         #INQ_SIZE - 1
+            cmp         w_iqh,X
+            bne         :+
+            pha
+            dec         a
+            and         #INQ_SIZE - 1
+            sta         w_iqh,X
+            pla
+:
+            sta         w_iqt,X
+            lda         w_unr,X
+            cmp         #INQ_SIZE - 1                       ; (All of them put back: the last of those dropped)
+            bcs         :+
+            inc         w_unr,X
+:
+            FARN        1, iq_at
+            ldy         w_iqt,X
+            pla
+            sta         (qp),Y
+            rts
+
 .code
 
 ; The list's and the keys' popup's key actions (ka_vec's), in the third bank
@@ -2509,6 +2573,7 @@ w_init:
             sta         w_used,X
             stz         w_iqh,X
             stz         w_iqt,X
+            stz         w_unr,X
             stz         w_cons,X
             stz         w_ctl,X
             stz         kvt,X
@@ -2688,7 +2753,7 @@ iq_put:
             pla
             rts
 
-; A key from the loaded window's queue.  OUT: C = 0, .A = it; or C = 1: none.  Modifies .X, .Y
+; A key from the loaded window's queue.  OUT: C = 0, .A = it; or C = 1: none.  .X = the window.  Modifies .Y
 iq_get:
             ldx         lw
             lda         w_iqt,X
@@ -4505,6 +4570,11 @@ key_raw:
             jsr         iq_get
             bcc         :+
             jmp         @none
+:
+            ldy         w_unr,X                             ; (Put back by unread: a key as it is.  .X, C: iq_get's)
+            beq         :+
+            dec         w_unr,X
+            rts
 :
             ldx         esc_st
             bne         @seq
@@ -6934,6 +7004,10 @@ raw_mark:
             clc
             rts
 
+; unread N ...: un_read's, the third bank's
+c_unread:
+            FARN        3, un_read
+            rts
 
 ; keys vt, keys hydra, keys mods: a raw read's keys as a VT100 sends them, or one code each (KEY_*), or one code each
 ; and KEY_MOD and its modifiers before a modified one
@@ -8483,6 +8557,7 @@ srv_tree:
 cons_cmds:
             .word       s_rawon_w, c_rawon
             .word       s_rawoff_w, c_rawoff
+            .word       s_unread_w, c_unread
             .word       s_keys_w, c_keys
             .word       s_scroll_w, c_scroll
             .word       s_group_w, c_group
@@ -8635,6 +8710,7 @@ sgr_off:    .byte       $FF, $FF, <~(F_BOLD | F_DIM), $FF, <~F_UL, <~F_BLINK, $F
 .rodata
 s_rawon_w:  .byte       "rawon", 0
 s_rawoff_w: .byte       "rawoff", 0
+s_unread_w: .byte       "unread", 0
 s_group_w:  .byte       "group", 0
 s_screen_w: .byte       "screen", 0
 s_serial_w: .byte       "serial", 0

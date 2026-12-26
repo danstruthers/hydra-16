@@ -49,9 +49,9 @@ kernel calls it with whatever bank is at `$A000`.
   `tests/mod/t_lib/t_lib.s` is one, and `t_xcall` calls it.
 * It has no RAM of its own: it works in what its caller gives it (addresses in registers, a RAM bank named in a register,
   the caller's zero page saved and put back).
-* The system's libraries are made from a specification (`reborn/spec/numbers.def`, `asm.def`, `sha.def`):
+* The system's libraries are made from a specification (`reborn/spec/numbers.def`, `asm.def`, `sha.def`, `idml.def`):
   `reborn/tools/apigen.js` makes the library's jump table and each language's binding (assembly's `numbers.inc`,
-  `asmlib.inc` and `shalib.inc`, C's `numdefs.h` and `asmdefs.h`) from it.
+  `asmlib.inc`, `shalib.inc` and `idmllib.inc`, C's `numdefs.h` and `asmdefs.h`) from it.
 * A program may also have libraries of its own, assembled with it, each a bank with a header (`HYX2_LIBRARY`), called with
   `FARN` ([modules of several banks](assembly.md#modules-of-several-banks)).
 
@@ -129,7 +129,7 @@ entry ([C](c.md#numbers)).
 
 | | `numbers`'s |
 | :- | :- |
-| Its bank | `INIT`; `SET_BASE`, `GET_BASE` (the base, a string) |
+| Its bank | `INIT`; `SET_BASE`, `GET_BASE` (the base, a string); `OPTIONS` (bit 0: `$70-$7F` needn't be kept over a call, some 350 cycles saved) |
 | Text | `PARSE` (the longest start of a text that's a number, or with `NPARSE_WHOLE` the whole text), `DISPLAY` (a number written exactly), `FORMAT` (a format string's `{}` placeholders filled) |
 | Arithmetic | `ADD`, `SUB`, `MUL`, `DIV` (exact: `10/4` is `5/2`), `NEG`, `ABS` (a real number's: `math`'s takes complex ones too), `CMP` (by value, whatever the kinds), `KIND` (an integer, a fixed decimal, a rational, a complex number; its sign), `IDIV` (an integer quotient toward 0, and the remainder), `GCD`, `POW` (a whole power) |
 | Conversions | `TRUNCATE`, `FLOOR`, `ROUND` (a half to the even one), `TO_FIXED`, `TO_RATIONAL`, `NUMERATOR`, `DENOMINATOR`, `COMPLEX`, `PART`, `FROM_INT` and `TO_INT` (16 or 32 bits), `BYTES` (bytes checked as a number) |
@@ -280,8 +280,8 @@ characters, for a program to draw.  `textsurf` and `surf` are their users.  `idm
 | `DO` | The document laid out, `IDML_WIDTH` columns wide.  Out: `IDML_ROWS` rows, and `IDML_SEEN` things that can be acted on |
 | `ROW`, `NEXT` | The first run of the row `.A`/`.X`, and the ones after it: characters of one style, their column, length and style in `IDML_X`, `IDML_LEN` and `IDML_STYLE`, the text at `r0` in the RAM bank `.A` |
 | `STYLE`, `COLOUR`, `NEAR` | What a run's style is; a colour by the palettes; the terminal's nearest to it |
-| `ID`, `ACT` | The record of the element with an id; of the *n*th thing that can be acted on |
-| `ATTR` | An attribute of a record's element |
+| `ID`, `ACT` | The record of the element with an id; of thing number *n* that can be acted on |
+| `ATTR`, `MORE` | An attribute of a record's element: its first 255 characters; the next ones, 255 at a time |
 | `FORM`, `FIELD` | The form that a thing is in; its inputs, one after another |
 | `TITLE` | The page's title |
 

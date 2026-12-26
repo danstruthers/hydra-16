@@ -327,7 +327,7 @@ const TOOL_LINES = [
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
     " 34    boot     kdev",
-    "  4+0D boot     snd",
+    "  4+0E boot     snd",
     "",
   ].join('\n'), true],
   ["free","ram     " + MODULES * 128 + " KB a task (" + MODULES + " modules)\nshared  1024 KB, 256 KB in segments (1), 768 KB free"],
@@ -1879,12 +1879,13 @@ function hylangCard(test, files = {}) {
 // reads rc's $greet (hi) and its arguments (one two); files.bas and errors.bas write their files on the card;
 // procs.bas INCLUDEs inc.bas, prompt.txt LOADs lab.bas; asm.bas's ASM blocks .include /lib/as's hydra.inc
 const BASIC_DIR = path.join(__dirname, 'basic');
-const BSUITE_PROGS = { arith: 66, funcs: 82, logic: 64, strings: 55, arrays: 37, flow: 34, procs: 28, records: 23, data: 27,
+const BSUITE_PROGS = { arith: 66, funcs: 82, logic: 64, strings: 55, arrays: 37, flow: 34, procs: 28, records: 46, data: 27,
   errors: 30, files: 24, hydra: 32, asm: 23, events: 88, joined: 55 };
 const BSUITE_SCRIPTS = ['errors', 'print', 'prompt', 'input', 'asm'];
 const bsuiteLine = n => (n === 'hydra' ? 'greet=hi; ' : '') + 'basic ' + n + '.bas' + (n === 'hydra' ? ' one two' : '');
 // The bevents test's programs, typed at BASIC's prompt: each its lines, then what's typed at RUN, and what comes after it
 // ('\u0100': 2M cycles, 0.56 s, before the next key; \x1bOP is F1, \x1bOQ F2, \x1bOR F3, \x1b[A the up arrow)
+const AHEAD = 'Ann and all of this typed ahead of the ?';
 const BEVENTS = [
   // Keys in a loop: those asked for to their handlers, the rest INKEY$'s, one STOPped kept
   { p: ['10 ON KEY(1) GOSUB 100: ON KEY(11) GOSUB 200: ON KEY(2) GOSUB 300: KEY(1) ON: KEY(11) ON: KEY(2) STOP',
@@ -1924,6 +1925,17 @@ const BEVENTS = [
   { p: ['10 ON ERROR GOTO 30', '20 ERROR 5', '30 RESUME 20'], runs: [['\u0100\x03', null]] },
   { p: ['10 OPEN "o.txt" FOR OUTPUT AS #1: ON ERROR GOTO 30', '20 PRINT #1, "in it"; 1 / 0', '25 PRINT "after": CLOSE #1: SHELL "cat o.txt; echo; rm o.txt": END', '30 PRINT "the handler": RESUME NEXT'],
   runs: [['', 'the handler\nafter\nin it\n']] },
+  // Keys typed ahead while there's an event on aren't lost: SLEEP takes one, INPUT the line after it, as with none on; with
+  // a key asked for among them, INPUT its line and INPUT$ what's after it; an INPUT that begins part-way through a key's
+  // sequence (F1's, six of them: each turn as it falls) has neither its letters nor an arrow's; and the prompt has what the
+  // program didn't take, a character rubbed out in it too
+  { p: ['10 ON TIMER(60) GOSUB 100: TIMER ON: FOR i = 1 TO 20000: NEXT', '20 SLEEP: INPUT "Name"; n$: PRINT "hi "; n$: END', '100 RETURN'],
+  runs: [['\u0104x' + AHEAD + '\r', 'Name? ' + AHEAD + '\nhi ' + AHEAD + '\n']] },
+  { p: ['10 ON KEY(1) GOSUB 100: KEY(1) ON: FOR i = 1 TO 20000: NEXT', '20 INPUT "Name"; n$: PRINT "hi "; n$: PRINT INPUT$(2): END', '100 PRINT "F1": RETURN'],
+  runs: [['\u0104' + AHEAD + '\x1bOP!\rxy', 'F1\nName? ' + AHEAD + '!\nhi ' + AHEAD + '!\nxy\n']] },
+  { p: ['10 ON KEY(1) GOSUB 100: KEY(1) ON: FOR j = 1 TO 4: c = 0', '20 DO: LOOP UNTIL c >= j: INPUT "Name"; n$: PRINT "hi "; n$: NEXT: END', '100 c = c + 1: RETURN'],
+  runs: [[('\u0104A' + '\x1bOP'.repeat(6) + 'n\r').repeat(4), 'Name? An\nhi An\n'.repeat(4)]] },
+  { p: ['10 ON KEY(1) GOSUB 100: KEY(1) ON: FOR i = 1 TO 20000: NEXT: END', '100 RETURN'], runs: [['\u0104PRINT 6 * 8\b7\r', '> PRINT 6 * 8\b\x1b[K7\n 42 \n']] },
 ];
 const BEVENTS_RUNS = BEVENTS.flatMap(t => t.runs.map(([keys, out, line], i) => ({ keys, out, line: line === undefined ? 'RUN' : line, before: i ? [] : ['NEW', ...t.p] })));
 
@@ -4576,7 +4588,7 @@ module.exports = {
     {
       name: 'boot', what: 'the kernel boots, POST finds nothing wrong; init runs hello and waits for it',
       init: 'init', cycles: 20e6,
-      expect: ['Hydra-16: kernel 0.1, ABI 2', 'HydraOS 1.0 for the Hydra-16', 'POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0',
+      expect: ['Hydra-16: kernel 0.1, ABI 2', 'HydraOS 2.0 for the Hydra-16', 'POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0',
         'RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 ' + ['00', '10', '20'].slice(0, MODULES).map(b => b + ':0/00/0000').join(' '),
         'POST ok', 'RAM modules: 0' + MODULES,                // (Each module's first bank tested, and the count: 3, the board's)
         'task F: storage', 'task E: kdev', 'task 1: init', 'init: up in task 01', 'hello, from init', 'init: hello ended: code $07 (bye)'],
@@ -4609,7 +4621,7 @@ module.exports = {
       init: 'init', cycles: 120e6,
       get machine() { return { sd: bootCard('echo one two\nstart cons\necho three\n', 'boot1'),
         input: 'ācat /dev/sndctl\r' + 'āecho a note >/dev/kmesg; tail -1 /dev/kmesg\r' }; },
-      expect: ['task F: storage\ntask E: kdev\n', 'task 1: init\none two\n\x1b[18tone two\nthree\nHydraOS 1.0 for the Hydra-16\n',
+      expect: ['task F: storage\ntask E: kdev\n', 'task 1: init\none two\n\x1b[18tone two\nthree\nHydraOS 2.0 for the Hydra-16\n',
         'cat: /dev/sndctl: not found\n', 'tail -1 /dev/kmesg\na note\n% '],
       check: (m, out) => [...(/task .: (cons|snd|vid)/.test(out) ? ['the kernel started a driver of the script\'s'] : []),
         ...(/^D .* cons$/m.test(out) ? [] : ['cons isn\'t in task D'])],
@@ -4618,7 +4630,7 @@ module.exports = {
       name: 'bootnone', what: 'a card\'s /lib/boot that starts no console: init runs the ROM\'s, and says so',
       init: 'init', cycles: 120e6,
       get machine() { return { sd: bootCard('# nothing\n', 'boot2'), input: 'āecho still here\r' }; },
-      expect: ['init: no console from /lib/boot: /rom/lib/boot\n', 'HydraOS 1.0', '\nstill here\n%'],
+      expect: ['init: no console from /lib/boot: /rom/lib/boot\n', 'HydraOS 2.0', '\nstill here\n%'],
     },
     {
       name: 'bootbad', what: 'a card\'s /lib/boot rc can\'t read (a quote not closed): its error said, and a console started all the same',
@@ -4657,7 +4669,7 @@ module.exports = {
         const f = [], first = out.slice(0, out.indexOf('serial #c')), text = m.vera.text().join('\n');
         if (/zz/.test(first)) f.push('keys typed before Enter reached the serial shell');
         if (/on the screen/.test(first)) f.push('the screen\'s shell wrote to the serial port');
-        if (!/HydraOS 1.0/.test(out.slice(out.indexOf("cat '#k/text'")))) f.push('the screen lacks HydraOS\'s first line');
+        if (!/HydraOS 2.0/.test(out.slice(out.indexOf("cat '#k/text'")))) f.push('the screen lacks HydraOS\'s first line');
         if (!/POST ok/.test(out.slice(out.indexOf("cat '#k/text'")))) f.push('the screen lacks the boot\'s lines');
         if (/quiet|all done/.test(text)) f.push('the serial shell wrote to the screen');
         const cons = (out.slice(out.lastIndexOf('% ps\n')).match(/ cons$/gm) || []).length;
@@ -4699,7 +4711,7 @@ module.exports = {
       name: 'nokeyb', what: 'a Vera X with no keyboard (no input controller): the screen\'s console starts, and the serial port\'s shell by itself, with no Enter',
       init: 'init', cycles: 200e6,
       get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellnokb'), input: "āecho $console\r" + "ācat '#k/text'\r" + 'āecho d^one\r' }; },
-      expect: ['% echo $console\n#c\n', 'HydraOS 1.0', '\ndone\n'],
+      expect: ['% echo $console\n#c\n', 'HydraOS 2.0', '\ndone\n'],
       check: (m, out) => /press Enter/.test(out) ? ['Enter asked for'] : [],
     },
     {
@@ -4752,7 +4764,7 @@ module.exports = {
     {
       name: 'hwtool', what: 'hwtest at rc: the system starts again (REBOOT), and POST takes REBOOT_HWTEST\'s word as a T',
       init: 'init', cycles: 60e6, get machine() { return { sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' }; },
-      expect: ['% hwtest\nhwtest: the system starts again, into the hardware test\n', 'HydraOS 1.0', 'Hydra-16 hardware test'],
+      expect: ['% hwtest\nhwtest: the system starts again, into the hardware test\n', 'HydraOS 2.0', 'Hydra-16 hardware test'],
     },
     {
       name: 'hwtreset', what: "the hardware test with a VERA, started from rc (vid's VSYNC interrupt still on): its interrupt test passes (the test quiets the VERA as it starts, as it does the VIA, the ACIA and the YM2151: 'an IRQ line is held active' before, 2026-12-10); its R: a restart in software (a jump to the reset vector, the chips as vid left them) comes up again, the boot turning the VERA's VSYNC interrupt off before IRQs go on (its line has no owner till vid starts)",
@@ -4908,7 +4920,7 @@ module.exports = {
       },
     },
     {
-      name: 'bsuite', what: 'BASIC\'s suite (tests/basic, docs/06-languages/hybasic.md), from a card: programs that check themselves, each its checks and none failed (arithmetic: the operators and their order, exact numbers, complex numbers, literals: E notation, &H, the # forms, .5; suffixes; a base; the number functions: exact when they can be, else DIGITS digits, RND, fractions\' and complex numbers\' parts, GCD, FIB, shifts, VAL, STR$ in a base, MKN$; comparisons, the bitwise operators on big integers, IF\'s forms, SELECT CASE; strings: their functions, MID$ =, fixed lengths, past 255, the garbage collector; arrays: TO, dimensions, used before DIM, REDIM PRESERVE, ERASE, LBOUND, SWAP; FOR\'s exact steps, DO, WHILE, EXIT, GOTO, GOSUB, RETURN label, ON, line numbers, _; the statements joined into one op, against the same worked out another way; SUBs and FUNCTIONs: by reference and by value, recursion, STATIC, SHARED, CONST, a call among a call\'s arguments, one calling another, INCLUDE; TYPE: nested records, arrays of them, copies, a field by reference; DATA, READ, RESTORE, CONST, OPTION BASE, DEFSTR; ON ERROR, RESUME\'s forms, ERR, ERL, ERR$, the system\'s errors; files: OPEN\'s modes, PRINT #, WRITE #, INPUT #, LINE INPUT #, INPUT$, LOF, LOC, SEEK, GET, PUT, FREEFILE, directories; the Hydra\'s: SYS and RREG, a bank of its own, machine code, FRE, SLEEP, TIMER, DATE$, TIME$, ENV$, ARG$, COMMAND$, SHELL, SHELL$, STATUS; inline assembly: ASM blocks, CALL ASM\'s labels and registers, the program\'s variables and CONSTs by name, data, a block in a SUB, a later block\'s label, a macro, .if, cheap and unnamed labels, .include and a system call, the blocks\' own bank and .bss); scripts piped into basic, their output tests/basic\'s: the errors\' messages (at the prompt, a typed program\'s by its line numbers; ASM\'s: the assembler\'s at its line, a label not there, a block not ended, past 8K, ASM at the prompt; CALL ASM at the prompt), PRINT\'s layout (zones, TAB, SPC, POS, numbers\' forms, PRINT USING\'s pictures and {} fields, WRITE, a base), the prompt (lines typed, replaced, taken out; LIST\'s ranges, labels; DELETE, CLEAR, SAVE, LOAD, RUN "f", STOP, CONT, SYSTEM), INPUT\'s answers (Redo from start, quotes, an empty line, LINE INPUT, INPUT ;)',
+      name: 'bsuite', what: 'BASIC\'s suite (tests/basic, docs/06-languages/hybasic.md), from a card: programs that check themselves, each its checks and none failed (arithmetic: the operators and their order, exact numbers, complex numbers, literals: E notation, &H, the # forms, .5; suffixes; a base; the number functions: exact when they can be, else DIGITS digits, RND, fractions\' and complex numbers\' parts, GCD, FIB, shifts, VAL, STR$ in a base, MKN$; comparisons, the bitwise operators on big integers, IF\'s forms, SELECT CASE; strings: their functions, MID$ =, fixed lengths, past 255, the garbage collector; arrays: TO, dimensions, used before DIM, REDIM PRESERVE, ERASE, LBOUND, SWAP; FOR\'s exact steps, DO, WHILE, EXIT, GOTO, GOSUB, RETURN label, ON, line numbers, _; the statements joined into one op, against the same worked out another way; SUBs and FUNCTIONs: by reference and by value, recursion, STATIC, SHARED, CONST, a call among a call\'s arguments, one calling another, INCLUDE; TYPE: nested records, arrays of them, copies, a field by reference, SWAP of records and elements; DATA, READ, RESTORE, CONST, OPTION BASE, DEFSTR; ON ERROR, RESUME\'s forms, ERR, ERL, ERR$, the system\'s errors; files: OPEN\'s modes, PRINT #, WRITE #, INPUT #, LINE INPUT #, INPUT$, LOF, LOC, SEEK, GET, PUT, FREEFILE, directories; the Hydra\'s: SYS and RREG, a bank of its own, machine code, FRE, SLEEP, TIMER, DATE$, TIME$, ENV$, ARG$, COMMAND$, SHELL, SHELL$, STATUS; inline assembly: ASM blocks, CALL ASM\'s labels and registers, the program\'s variables and CONSTs by name, data, a block in a SUB, a later block\'s label, a macro, .if, cheap and unnamed labels, .include and a system call, the blocks\' own bank and .bss); scripts piped into basic, their output tests/basic\'s: the errors\' messages (at the prompt, a typed program\'s by its line numbers; ASM\'s: the assembler\'s at its line, a label not there, a block not ended, past 8K, ASM at the prompt; CALL ASM at the prompt), PRINT\'s layout (zones, TAB, SPC, POS, numbers\' forms, PRINT USING\'s pictures and {} fields, WRITE, a base), the prompt (lines typed, replaced, taken out; LIST\'s ranges, labels; DELETE, CLEAR, SAVE, LOAD, RUN "f", STOP, CONT, SYSTEM), INPUT\'s answers (Redo from start, quotes, an empty line, LINE INPUT, INPUT ;)',
       init: 't_rc', cycles: 780e6,
       get machine() {
         return { sd: basicCard(), input: 'ācd /sd/0\r' + Object.keys(BSUITE_PROGS).map(n => 'ā' + bsuiteLine(n) + '\r').join('') +
@@ -4920,7 +4932,7 @@ module.exports = {
       },
     },
     {
-      name: 'bevents', what: 'BASIC\'s ON events (docs/design/plans/EVENTS.md, step 5) with keys typed: programs typed at its prompt and RUN: ON KEY\'s function keys and arrows in a loop, SLEEP and INPUT$, the rest INKEY$\'s; ON NOTE\'s Ctrl-C, a second one while the first waits (Break); INPUT with a timer and a note meanwhile; ON INPUT\'s edges of CA1 and the console\'s lines; STOP in a handler and CONT, an error in one; Ctrl-C at NEXT and CONT (no turn lost), in ON GOTO\'s loop, in ON ERROR\'s; an error in PRINT #, its handler\'s output the console\'s (tests/basic/events.bas, the bsuite test\'s, has what needs no typing)',
+      name: 'bevents', what: 'BASIC\'s ON events (docs/design/plans/EVENTS.md, step 5) with keys typed: programs typed at its prompt and RUN: ON KEY\'s function keys and arrows in a loop, SLEEP and INPUT$, the rest INKEY$\'s; ON NOTE\'s Ctrl-C, a second one while the first waits (Break); INPUT with a timer and a note meanwhile; ON INPUT\'s edges of CA1 and the console\'s lines; STOP in a handler and CONT, an error in one; Ctrl-C at NEXT and CONT (no turn lost), in ON GOTO\'s loop, in ON ERROR\'s; an error in PRINT #, its handler\'s output the console\'s; keys typed ahead with an event on, SLEEP\'s, INPUT\'s, INPUT$\'s and the prompt\'s after (tests/basic/events.bas, the bsuite test\'s, has what needs no typing)',
       init: 't_rc', cycles: 900e6,
       machine: { ca1: Array.from({ length: 170 }, (_, i) => 50e6 + i * 5e6),
         input: '\u0101cd /ram; basic\r' + BEVENTS_RUNS.map(t => t.before.map(l => '\u0101' + l + '\r').join('') + (t.line ? '\u0101' + t.line + '\r' : '\u0101') + t.keys).join('') + '\u0101BYE\r' },
@@ -4931,6 +4943,17 @@ module.exports = {
         const loop = m.out.slice(m.out.indexOf('IF i <> p + 1'), m.out.indexOf('> 10 ON 1 GOTO 10')), n = loop.split('Break in line ').length - 1;
         return [...(/\nlost/.test(loop) ? ['a turn of FOR lost at Ctrl-C and CONT: ' + /\nlost.*/.exec(loop)[0].slice(1)] : []), ...(n === 10 ? [] : ['Ctrl-C ten times in FOR: ' + n + ' Breaks'])];
       },
+    },
+    {
+      name: 'unread', what: 'consctl\'s unread: keys (their codes, four at most) put back at the head of the window\'s keys, the next line read having them, the first one first, ahead of those typed since (a program that read them raw and didn\'t use them: BASIC\'s, bevents); its queue full, the last one typed makes room; none, a code over 255, one that isn\'t a number: refused, and none of them put back',
+      init: 't_rc', cycles: 120e6,
+      // (\u0104: 2M cycles, for a key or two put back to come to the prompt, or for sleep to have begun)
+      machine: { input: 'āecho unread 101 \'$63\' 104 111 >/dev/consctl\r' + '\u0104\u0104 back\r' + 'āsleep 1; echo unread 101 99 104 >/dev/consctl\r' + '\u0104o ahead\r' +
+        'āecho unread >/dev/consctl; echo unread 65 256 >/dev/consctl; echo unread 65 x >/dev/consctl\r' + 'āecho none\r' +
+        'āsleep 2; echo unread 101 99 104 111 >/dev/consctl\r' + '\u0104 ' + '0123456789'.repeat(6) + 'zz' + '\u0100\u0100\u0100\r' + 'āecho last\r' },
+      expect: ['>/dev/consctl\n% echo back\nback\n% ', '>/dev/consctl\n% echo ahead\nahead\n% ',
+        'x >/dev/consctl\n' + 'echo: write error: invalid argument\n'.repeat(3) + '% echo none\nnone\n% ',
+        '111 >/dev/consctl\n% echo ' + '0123456789'.repeat(5) + '01234567\n' + '0123456789'.repeat(5) + '01234567\n% echo last\nlast\n% '],
     },
     {
       name: 'bintr', what: 'Ctrl-C at BASIC\'s prompt: a new one, with nothing typed and with part of a line (dropped: not run), the program and its variables kept; three at once; one that comes before the prompt\'s read (the line before sends it to itself) doesn\'t stop the next program; in INPUT Break as ever; basic -l\'s the same; Ctrl-D still its end, and Ctrl-C the end of one that reads a pipe',
@@ -5161,7 +5184,7 @@ module.exports = {
       name: 'bootsize', what: 'the boot with a terminal that answers the size asked at once (ESC [ 18 t: the PC tool does), not 80 x 24: the console\'s repaint for it waits till init has the console (the kernel\'s own "task 1: init" is still going out when the answer comes), so no byte is written over another on the serial chip, the kernel\'s line is whole, and the screen is cleared before HydraOS\'s first line',
       init: 'init', cycles: 60e6,
       machine: { termSize: [30, 100], input: 'āecho booted\r' },
-      expect: ['task 1: init\n\x1b[18t', '\x1b[H\x1b[2JHydraOS 1.0 for the Hydra-16\n', '\nbooted\n'],
+      expect: ['task 1: init\n\x1b[18t', '\x1b[H\x1b[2JHydraOS 2.0 for the Hydra-16\n', '\nbooted\n'],
       check(m) { return m.acia.overruns || m.acia.txLost ? [m.acia.overruns + ' bytes written while another was still being sent (' + m.acia.txLost + ' lost on a WDC chip)'] : []; },
     },
     {
@@ -17749,6 +17772,12 @@ module.exports = {
       // (At 31021b54, before the reader's scans and the heap's growth, the script without its read-lines: 727 and 383)
       budgets: [{ what: 'hylang, a large source loaded from a card (32K), a byte', from: '<big', to: 'big>', per: hyReadFiles()['big.hl'].length, max: 560 },
         { what: 'hylang, 16K of comments loaded from a card, a byte', from: '<comm', to: 'comm>', per: hyReadFiles()['comm.hl'].length, max: 330 }],
+    },
+    {
+      name: 'hytoolong', what: 'text longer than a string can be (8,184 bytes) in hylang, given to what writes it or passes it on: hytoolong.hl as a script (write-file, append-file, print-to, write-to, write-bytes, save, setenv, a program\'s arguments, a command line\'s input, an error\'s message, a script\'s error on stderr, two long hashes or functions in order, and the same with little room left in what\'s captured): each the error, nothing written, changed, made or kept; exactly 8,184 bytes written whole',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hytoolong.hl; echo status $status\r' }; },
+      expect: ['hytoolong.hl; echo status $status\n75 checks, 0 failed\nstatus\n%'],
     },
     {
       name: 'hyhydra', what: 'hylang\'s Hydra built-ins and system calls (the plan\'s phases 9 and 10): hydra.hl as a script (sysinfo, mods, errstr; ps, task-info, yield, sleep-until; peek and poke, the task\'s banks, a shared segment, free; bind, mount, unmount, ns, newns; note, on-note; hold; key?; sys- functions of each group of calls, and their errors), and again with a collection before every allocation (sys- names bound, the calls\' values made, puts and putc); at the prompt, raw keys (key: a character, the terminal\'s up key; key?) and Ctrl-C given to on-note\'s function',

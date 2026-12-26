@@ -52,6 +52,7 @@ when the program could not be started.
 | *prog*`: not found` | There is no such program |
 | `'run' expects a path` | *prog* is not a string |
 | `A task must be an integer` | *task* is not a whole number |
+| `too big` | The program's name and its arguments are too long: 176 bytes in all, counting one after each and one more at the end |
 | *task*`: no such child` | `wait` for a task that this program did not start, or has already waited for |
 | *task*`: no such task` | `kill` of a task that isn't there |
 
@@ -114,6 +115,16 @@ a hylang program's work. `str-split` with `"\n"`, or `read-lines` on a file the 
 output into a list.
 
 The command gets a copy of hylang's environment, so a variable set with `setenv` is `$name` in the line.
+
+`sh-out` gives the command all of *input* before it reads what the command prints. So a command that prints as it
+reads, such as `cat`, never ends if *input* is longer than about 1,000 characters. Write a longer text to a file, and
+name the file in the line.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `Too long: a string of more than 8184 bytes` | *input* is longer than that: the command isn't run |
 
 #### See also
 
@@ -208,6 +219,7 @@ Environment values are text. A number put in comes back as a string: use `val` t
 | Message | Cause |
 |---|---|
 | `'setenv' expects a path` | *name* is not a string |
+| `Too long: a string of more than 8184 bytes` | The value's text is longer than that |
 
 #### See also
 
@@ -367,7 +379,8 @@ Functions: wait for a time; wait until a tick; and give other tasks a turn.
 : A number of seconds, 0 or more. It may be a fraction or a decimal: `(sleep 1/10)`.
 
 *tick*
-: A value of the tick count, as `ticks` gives it, at most 32,767 ticks ahead.
+: A value of the tick count, as `ticks` gives it, at most 16,383 ticks ahead (some 82 seconds). Any further is taken as a
+  time that has passed, and there's no wait.
 
 #### Result
 
@@ -456,7 +469,7 @@ memory.
 : A task's number, 0 to 15.
 
 *code*
-: A system error code, as a number, 0 to 255.
+: A system error code: a number, 0 to 255, or the atom that `error-code` gives, such as `:noent`.
 
 #### Result
 
@@ -483,7 +496,7 @@ hashes, they are searched and sorted with the list functions.
 |---|---|
 | *task*`: no such task` | `task-info` of a task number that isn't in use |
 | `'task-info' was given a number out of its range` | *task* is not 0 to 15 |
-| `'errstr' expects an error's code` | *code* is not 0 to 255 |
+| `'errstr' expects an error's code` | *code* is not 0 to 255, or no error's atom |
 
 #### See also
 
@@ -757,7 +770,8 @@ Functions: change, and list, the task's namespace.
 : The directory, or file, to make appear at *old*.
 
 *old*
-: The place in the tree that is changed. It must be there already.
+: The place in the tree that is changed. It needn't be there already: a path that names nothing can be used once
+  something is bound at it, but a listing of the directory above doesn't show it.
 
 *dev*
 : A device's name, such as `"#f"`, with *spec* choosing which of the device's trees: `"x"` is the ROM disk.
@@ -795,7 +809,7 @@ In a union with no member that takes creates, a new file is made in the director
 
 | Message | Cause |
 |---|---|
-| *path*`: not found` | *new* or *old* isn't there; or `unmount` of a place where nothing is bound |
+| *path*`: not found` | *new* isn't there; or `unmount` of a place where nothing is bound |
 | `'bind' expects :before, :after or :create` | Another atom was given |
 | *dev*`: no such device` | `mount` of a device that isn't there |
 

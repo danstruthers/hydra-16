@@ -120,7 +120,7 @@ The **Setup…** button opens the setup panel, where you choose the Hydra's hard
 * **SD cards**: **SD card 0** appears to the Hydra as `/sd/0`. **New** puts in a new, empty card (of the size you
   pick), **Samples** puts back HydraOS's sample card (programs, songs and examples), **Load…** loads a card image
   file from your PC, **Save card** saves the card as an image file, and **Remove** takes the card out. The Vera X's
-  own card slot works the same way, and appears as `/sd/v`.
+  own card slot has the same buttons, but for **Samples**, and appears as `/sd/v`.
 
 Changes take effect when the Hydra is switched on again: press **Power cycle with these**.
 
@@ -140,7 +140,8 @@ A few things are different from a real board:
   play too fast. Use **Real time** for sound.
 * The time chip has your computer's date and time each time the emulator starts, whatever you set it to before.
 * The web emulator's `/pc` is always empty: there's no PC tool behind it, to share files with your PC. The
-  terminal emulator has one (section 2.5), and so does a real Hydra (Chapter 5).
+  terminal emulator has one (section 2.5), and so does a real Hydra (Chapter 5). For the same reason, the web emulator
+  can't fetch the grid's pages from other computers (section 26.8).
 
 ## 2.3 Getting the Hydra's files
 
@@ -236,6 +237,7 @@ The most useful options are:
 | `--rtc unset` | The time chip isn't set yet, as this book's Hydra's isn't |
 | `--sd FILE` | Puts an SD card image file in the next SD reader |
 | `--pc-dir FOLDER` | Lets the Hydra see a folder on your PC (or an SD card image file) as `/pc` (section 2.5) |
+| `--grid` | Lets the Hydra fetch the grid's pages from other computers, through your PC (section 26.8) |
 | `--speed N` | Runs N times faster than real time (0: as fast as possible) |
 
 Appendix H lists every option the emulator has.
@@ -249,7 +251,7 @@ a time. Its commands are:
 | Command | What it does |
 |---|---|
 | `c` | Continue: start the processor again |
-| `n` *N* | Run the next *N* instructions (one, if you leave out *N*), showing each one |
+| `n` *N* | Run the next *N* instructions (one, if you leave out *N*), showing each one (of more than 32, only the last four) |
 | `r` | Show the processor's registers |
 | `t` | Show the tasks |
 | `m` *ADDR* *N* *T* | Show *N* bytes of memory at address *ADDR* (64, if you leave out *N*), as task *T* sees it |
@@ -268,11 +270,11 @@ The emulator can also run by itself, type a few things, and print what happened.
 keys to type with `--input`:
 
 ```text
-node reborn/sim/run.js --input "\w\w2 3 + .\r" --cycles 40000000
+node reborn/sim/run.js --input "\w\w\w2 3 + .\r" --cycles 40000000
 ```
 
-`\w` waits two million clock beats, and two of them first give HydraOS time to start: keys that arrive before its
-console is running are lost. `\r` stands for the <kbd>RETURN</kbd> key, and `--cycles` says how long to run (40
+`\w` waits four million clock beats, a little over half a second, and three of them first give HydraOS time to start:
+keys that arrive before its console is running are lost. `\r` stands for the <kbd>RETURN</kbd> key, and `--cycles` says how long to run (40
 million clock beats is between 5 and 6 seconds of the Hydra's time).
 At the end the emulator prints everything the Hydra printed, followed by a report on its tasks. This is how
 HydraOS's own tests check that everything works.
@@ -349,8 +351,9 @@ node reborn/build.js
 
 In about twenty seconds, it builds the kernel, every driver, shell, language and tool, and writes new ROM images to
 `reborn/bin`: `bios_rockwell.bin` and `bios_wdc.bin` for the kernel ROM (one for each kind of serial chip a Hydra
-can have: section 4.4; the two `bios18` files are for the older boards, 1.8C and 1.8D), and `prom0.bin`, `prom1.bin` and `prom2.bin` for the paged ROM chips. The emulator uses the new images the next time you start it, and Chapter 4 shows you how to put them into a
-real Hydra's ROM chips.
+can have: section 4.4; the two `bios18` files are for the older boards, 1.8C and 1.8D), and `prom0.bin`, `prom1.bin` and `prom2.bin` for the paged ROM chips. It makes the sample SD card again too, `sdcard.img`.
+The emulator uses the new images the next time you start it, and Chapter 4 shows you how to put them into a real
+Hydra's ROM chips. The card goes with the ROMs: write the new one to a real Hydra's SD card as well (section 2.6).
 
 Now that you can run a Hydra, you can try everything in Parts Two to Five of this book. If you're building a real
 Hydra, read on: Chapter 3 gets you ready to solder.

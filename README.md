@@ -45,6 +45,7 @@ emulator, and the programming guide.  It's also [one PDF](docs/hydra-16.pdf), to
 | [7. The tools](docs/07-tools.md) | The core tools, the editors, the debugger, the assembler and disassembler |
 | [8. The emulator](docs/08-emulator.md) | The emulator, the build, the tests, the PC tools |
 | [9. The programming guide](docs/09-programming/README.md) | Assembly, C, servers and drivers, libraries, your own OS, every system call |
+| [10. The grid](docs/10-grid.md) | Pages with links, forms, pictures and programs: `textsurf`, `surf`, and writing your own |
 
 How it was designed, and where it stands: [the plan and the design notes](docs/design/README.md).
 

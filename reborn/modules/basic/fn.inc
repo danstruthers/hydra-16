@@ -106,6 +106,7 @@ ST_DIM = ST_B5                                              ; DIM, REDIM: an arr
 ST_ERASE                                                    ; ERASE: an array dropped
 ST_MIDS                                                     ; MID$(v$, start, len) = new$
 ST_RCOPY                                                    ; A record copied: dest's place, src's, its values
+ST_RSWAP                                                    ; Two records exchanged: their places, their values
 ST_B6                                                       ; Input and output's (io.inc)
 ST_PRN = ST_B6                                              ; PRINT's value
 ST_PRNL                                                     ; Its new line

@@ -866,7 +866,7 @@ s_none:     .byte       0, 0
 s_driver:   .byte       "cons", 0
 s_safe:     .byte       "init: /rom/lib/boot (S typed)", LF, 0
 s_nocons:   .byte       "init: no console from /lib/boot: /rom/lib/boot", LF, 0
-s_up:       .byte       "HydraOS 1.0 for the Hydra-16", CR, LF, "init: up in task ", 0   ; (The kernel's banner is the base's)
+s_up:       .byte       "HydraOS 2.0 for the Hydra-16", CR, LF, "init: up in task ", 0   ; (The kernel's banner is the base's)
 s_hello:    .byte       "#fx/bin/hello", 0
 s_args:     .byte       "from init", 0, 0
 s_ended:    .byte       "init: hello ended: code $", 0

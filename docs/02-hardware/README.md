@@ -6,7 +6,7 @@ parts you need to build one, how to build it and bring it up, where everything i
 wouldn't expect, and the cards that plug into it.
 
 It describes **board revision 2.0A**, the schematic in `board/` (`board/hydra-16.kicad_sch` and its sheets; KiCad 9),
-with 2.0A's part numbers.  2.0A is designed and being routed, but not yet made (December 2026); the board in use is a
+with 2.0A's part numbers.  2.0A is designed and routed, but not yet made (December 2026); the board in use is a
 1.8D.  The two have the same bank registers, pseudo-registers, I/O ports and interrupts.  2.0A puts the glue logic in
 six programmable chips, swaps the hard-to-find 74LS219s for static RAMs, runs the CPU at 7.16 MHz with the slow parts
 given slow cycles, pages its BIOS ROM in 4K pages under a fixed 4K, takes its memory on cards in four memory slots,

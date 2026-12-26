@@ -131,7 +131,7 @@ segment 15
 | Disk | What kind | Its size | Seen at |
 |---|---|---|---|
 | `0` | An SD card (`sdhc`) | 17 MB, on the manual's Hydra | `/sd/0` |
-| `x` | The ROM disk | 671 KB of files, in the 4 MB of paged ROM | `/rom` |
+| `x` | The ROM disk | 831 KB of files, in the 4 MB of paged ROM | `/rom` |
 | `r` | A RAM disk, in RAM banks | 256 KB | `/ram` |
 | `s` | A RAM disk, in a shared segment | 512 KB | `/sram` |
 
@@ -272,6 +272,7 @@ border 0
 bitmap off
 text on
 output vga
+claimed
 ```
 
 For example, `mode 80x60` is the size of the text, and `bitmap off` says there's no picture under it yet.
@@ -292,8 +293,9 @@ pen 11
 disc 190 145 10
 ```
 
-**6.** `draw` takes one command on each line it's sent, and doesn't care who sends it. `cat` just copies the
-file's lines to the device, exactly as `echo` sent them one at a time.
+**6.** `d` is a function, and `$*` is all the words after it, so each line of the script sends its own command to `draw`,
+exactly as the `echo`s did when they were typed one at a time. (`draw` takes one command each time it's written to, so
+sending it a whole file with `cat` doesn't work: it says `too big`, or does only the first line.)
 
 **Questions.**
 
@@ -354,7 +356,7 @@ wired this way round because a VIA pin can take in much more current than it can
 
 ```session
 /> cat /proc/1/status
-forth call - 59 1
+forth call - 55 1
 /> cat /proc/1/fd
 /
 0 rw #c 367 #c/cons
@@ -422,11 +424,11 @@ Without a real Hydra, the task names:
 ```session
 % for(t in /proc/*) cat $t/status
 kernel ready - 401 0
-forth wait - 57 1
-cons event - 58 12
-snd idle - 3 13
+forth wait - 53 1
+cons event - 57 12
+snd idle - 5 13
 kdev ready - 31 14
-storage idle - 201 15
+storage idle - 203 15
 rc call 1 28 1
 ```
 
@@ -505,7 +507,7 @@ LFLS
 
 **Questions.**
 
-1. Whole numbers of any size (`2^64`); fractions (`1/3`); decimals (`0.1`); and complex numbers (`2i`).
+1. Whole numbers of hundreds of digits (`2^64`); fractions (`1/3`); decimals (`0.1`); and complex numbers (`2i`).
 2. The Hydra keeps the third as the fraction 1/3, and three of those are exactly 1. A calculator keeps
    0.33333333, which is a little less than a third, and three of those are 0.99999999.
 3. Eight digits, 0 to 7. The biggest is 7.

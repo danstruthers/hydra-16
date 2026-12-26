@@ -162,7 +162,8 @@ Loose text is made into paragraphs, and an empty line ends one.  Spaces and line
 `~code`.  `~~`, `~{` and `~}` are the characters themselves, but a `~` that starts no element, and braces in pairs, need no help.
 
 `~idml`, `~metadata` and `~document` can be left out, so a file of plain words is a page already.  A page is wrong only if an
-element isn't closed or an attribute's name isn't one.  Then it's shown as it was sent, and the bottom row says where:
+element isn't closed, an attribute's name isn't one, or elements are more than 200 deep.  Then it's shown as it was sent,
+and the bottom row says where:
 `line 5: ~h1{ isn't closed`.
 
 | Elements | What they are |
@@ -228,8 +229,8 @@ A look says how the elements of one name are shown.  It goes in the metadata:
 `~img(surf: flag.bmx){A flag: red, gold and blue}` is a **BMX** file, the Commander X16's: a 32-byte header, the colours, and the
 rows, with 1, 2, 4 or 8 bits a dot.  `surf` shows those that aren't compressed.
 
-* With 80 columns, those of 1 and 2 bits are shown in the page, black and three more colours for all of them.  With 40, all are,
-  with 240 colours.
+* With 80 columns, those of 1 and 2 bits are shown in the page, black and three more colours for all of them.  With 40, those
+  up to 320 dots wide are, with 240 colours.
 * One that can't be in the page shows its text, and that opens it, alone on the screen until a key.  `textsurf` always shows the text.
 * At most 640 by 480 dots at 1 and 2 bits, 320 by 240 at 4 and 8; 32 to a page.
 
@@ -342,9 +343,9 @@ A page may come from anyone.  So:
 | A page's code's memory | 40 KB |
 | Its functions and timers | 100 |
 | Its uses of `grid` and `go` | 20 until its reader does something |
-| `~code` in a page | 8, of 8,184 characters |
+| `~code` in a page | 8, of 8,174 characters |
 | What's typed in an input | 124 characters, in 64 inputs.  A longer value the page itself gives is sent whole, but can't be typed in |
 | An attribute that code sets | 250 characters |
 | `~looks` in a page | 4 |
 | Pictures in a page | 32 |
-| A path, from `/grid/` on | 127 characters |
+| A SURF, `grid!` and all | 117 characters |

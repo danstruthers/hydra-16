@@ -6,7 +6,7 @@ bitmaps, 128 sprites, a 256-colour palette, a 16-voice PSG and PCM audio, and th
 keyboard and mouse.  With J5 (*slot 0 fast*) fitted, slot 0's ports, the VERA's, run at the CPU's 7.16 MHz; without
 it they take a 3.58 MHz cycle, as the other slots' do.  Two drivers have it:
 
-* **vid** (`reborn/modules/vid/`, task A), the driver: it owns the chip, finds the card as the system starts, sets it up
+* **vid** (`reborn/modules/vid/`, task C), the driver: it owns the chip, finds the card as the system starts, sets it up
   for the console, and serves it as files, `#v` at `/dev/vid`.  With no card it ends, and `/dev/vid` is empty.
 * **kdev** (`reborn/modules/kdev/input.inc`) reads the keyboard and mouse, on the I2C bus it serves, and passes them
   on.  (It was a program, `input`, which init started and which took a task.)

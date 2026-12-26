@@ -1,6 +1,6 @@
 # Sound
 
-**snd** (`reborn/modules/snd/`, task C) makes the Hydra's sound chips one synthesizer of 24 channels: the YM2151's 8 FM
+**snd** (`reborn/modules/snd/`, task D) makes the Hydra's sound chips one synthesizer of 24 channels: the YM2151's 8 FM
 channels on the board, and, with a Vera X, its PSG's 16 voices.  Every language makes sound the same way, by writing
 text commands to `/dev/sndctl`.  The Vera X's PCM (sampled sound) is the video driver's ([video](video.md#pcm)), and
 `play` plays songs, scores and WAV files on all of it.
@@ -110,7 +110,7 @@ then).  Claiming a channel another task has gives `E_BUSY`, and claims nothing. 
 | `play [-l] -c ch NOTES ...` | A chord: each note on the next channel from ch: `play -c 0 o4 l2 I0 c e g` |
 | `play -x ...` | With `-m` or `-c`: the X16's own MML (FMPLAY's and PSGPLAY's): `play -x -m 0 T120 O4 L8 CDEFG` |
 
-`/rom/songs` has a few songs; HydraOS's SD card has more in `/sd/0/songs`.  `scom` plays one.
+`/rom/songs` has one song, `scom.zsm`; HydraOS's SD card has more in `/sd/0/songs`.  `scom` plays one.
 
 ---
 
