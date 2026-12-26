@@ -1960,6 +1960,31 @@ const FEVENTS_LINES = [
 const feBudget = (what, k0, k1, max) => { const l = k => FEVENTS_LINES.find(l => l[0].endsWith('burst ' + k + ' .'));
   return { what, from: l(k1)[0], to: '\n' + k1, minus: [l(k0)[0], '\n' + k0], per: 1000, max }; };
 
+// The shellkeys test's lines, for each shell (HyForth, the login shell; BASIC and hylang started from it): each its line, the
+// keys typed at it once it runs ('\u0100': a wait), and what it prints ('': not looked at)
+const SK_PAGE = ['textsurf /rom/lib/textsurf/help.idml', '\u0100\u0100\u0100\u0100q', ''];
+const SHELL_KEYS = [
+  ['lib hydra lib events', '', ''],
+  ['key .', '\u0100x', '120 '], SK_PAGE, ['echo after a key', '', 'after a key'],
+  [': typed nip emit stop-events ;', '', ''],
+  ["' typed keys ev-press on-event run-events", '\u0100z', 'z'], SK_PAGE, ['echo after an event', '', 'after an event'],
+  [': reads key drop s" cat" sh . key . ;', '', ''],
+  ['reads', '\u0100a\u0100\u0100one line\r\u0100\x04\u0100\u0100b', 'one line\none line\n0 98 '],
+  ["echo 'k$ = INPUT$(1): ? \"basic \"; k$' >/ram/k.bas", '', ''],
+  [': cooks key drop s" basic /ram/k.bas" sh . key . ;', '', ''],
+  ['cooks', '\u0100a\u0100\u0100\u0100\u0100b\u0100\u0100c', 'basic b\n0 99 '],
+  ['basic -l', '', ''],
+  ['? INPUT$(1)', '\u0100x', 'x'], SK_PAGE, ['echo after BASIC', '', 'after BASIC'],
+  ['10 k$ = INPUT$(1): SHELL "cat": k$ = INPUT$(1): ? "then "; k$', '', ''],
+  ['RUN', '\u0100a\u0100\u0100two lines\r\u0100\x04\u0100\u0100b', 'two lines\ntwo lines\nthen b'],
+  ['exit', '', ''],
+  ['hylang -l', '', ''],
+  ['(key)', '\u0100x', '=> \\x'], SK_PAGE, ['echo after hylang', '', 'after hylang'],
+  ['(list (key) (run "cat") (key))', '\u0100a\u0100\u0100three\r\u0100\x04\u0100\u0100b', 'three\nthree\n=> {\\a 0 \\b}'],
+  ['exit', '', ''],
+  ['echo all done', '', 'all done'],
+];
+
 // The lshell test's card: /lib/shell, HyForth as the shell (or the shell given: the hywin test's, hylang)
 // A card with a boot script of its own (/lib/boot: text), and rc the shell
 function bootCard(text, name) {
@@ -5308,6 +5333,12 @@ module.exports = {
       expect: ['\n0 errors in the events tests\nstatus\n%',
         ...FEVENTS_LINES.map(l => '0:/> ' + l[0] + '\n' + (l[1] && l[1] + '\n') + '0:/> '), '0:/> exit\n'],
       budgets: [feBudget('HyForth, an event signalled and taken, nobody asking for it', 11, 13, 1000), feBudget('HyForth, an event signalled and given to its handler', 10, 12, 1850)],
+    },
+    {
+      name: 'shellkeys', what: 'a shell that has read a key (KEY, an event; INPUT$; key) reads its lines after a program of keys has run (textsurf: raw while its consctl is open, and no longer): HyForth, BASIC and hylang; and a program run between two keys has the console\'s lines, whatever it leaves the keys\' next reader finds them raw',
+      init: 'init', cycles: 900e6,
+      machine: { input: SHELL_KEYS.map(l => '\u0101' + l[0] + '\r' + l[1]).join('') },
+      expect: SHELL_KEYS.filter(l => l[2]).map(l => '> ' + l[0] + '\n' + l[2]),
     },
     {
       name: 'bootsize', what: 'the boot with a terminal that answers the size asked at once (ESC [ 18 t: the PC tool does), not 80 x 24: the console\'s repaint for it waits till init has the console (the kernel\'s own "task 1: init" is still going out when the answer comes), so no byte is written over another on the serial chip, the kernel\'s line is whole, and the screen is cleared before HydraOS\'s first line',

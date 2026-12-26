@@ -402,42 +402,57 @@ keyq:                                                       ; ( -- flag ): a key
 
 s_cons:     .byte       "/dev/cons", 0
 
-; The console in raw mode (KEY's, KEY?'s), till a line's wanted (raw_off).  Keeps .X, .Y
+; The console in raw mode (KEY's, KEY?'s), till a line's wanted or a program starts (raw_off).  Keeps .X, .Y
 raw_on:
-            lda         raw
-            bne         @done
+            lda         ctlfd
+            bpl         @done
             phx
             phy
-            lda         ctlfd
-            bpl         :+
             LDR         r0, s_consctl
             lda         #O_WRITE
             jsr         OPEN
             bcs         @fail
             sta         ctlfd
-:
             LDR         r0, s_rawon
             LDR         r1, 5
             lda         ctlfd
             jsr         WRITE
-            inc         raw
 @fail:
             ply
             plx
 @done:
             rts
 
-; The console cooked again, for a line.  Keeps .X, .Y
+; What's out written, and the console's lines, for a program that starts: its own to read, and KEY's raw mode asked for again
+; after it, whatever it leaves.  Keeps r0, .X
+settle:
+            lda         r0
+            pha
+            lda         r0 + 1
+            pha
+            jsr         flush
+            jsr         raw_off
+            pla
+            sta         r0 + 1
+            pla
+            sta         r0
+            rts
+
+; The console cooked again, for a line, and consctl closed: raw mode lasts till the last of its fds closes, so one kept
+; here would keep it on after a program that had it (textsurf) had ended.  Keeps .X, .Y
 raw_off:
-            lda         raw
-            beq         @done
-            stz         raw
+            lda         ctlfd
+            bmi         @done
             phx
             phy
             LDR         r0, s_rawoff
             LDR         r1, 6
             lda         ctlfd
             jsr         WRITE
+            lda         ctlfd
+            jsr         CLOSE
+            lda         #$FF
+            sta         ctlfd
             ply
             plx
 @done:
