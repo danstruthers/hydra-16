@@ -621,7 +621,7 @@ Block elements: a list, and a thing in it.
 #### Description
 
 Each `item` is shown after a `* `, and its other lines start under its first word. An item can hold a list of its
-own.
+own, which goes on from the line above it, with no empty line between.
 
 #### See also
 
@@ -643,7 +643,6 @@ textsurf /ram/l.idml - /dev/null
 file!/ram/l.idml
 
 * Fruit
-
   * apples
   * pears
 * Bread

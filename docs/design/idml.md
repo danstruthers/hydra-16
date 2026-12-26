@@ -243,6 +243,9 @@ name, which its reader, or another page, can then change in one place.
   There are no fonts and no sizes: a program that can draw `h1` bigger may do so, but a page can't ask.
 * **Between two blocks** is the larger of their `space`s, not both.
 * **Room at the start and the end of what holds a block isn't kept**: a `space` is between blocks.
+* **A list in a list has no lines of room**, whatever its `space` says: a block with `marks`, anywhere in another that has
+  them.  So an item's own list goes on from the line above it.  Its columns are kept, and so is the room of anything else in
+  an item: a paragraph's, a table's.
 * **A block with fewer than 2 columns left to it** goes without its edge, its pad and its room at the sides.
 * **`flow: down` is what happens to `across` and `grid`** when a block in them would have fewer than 16 columns.
 
