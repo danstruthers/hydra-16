@@ -509,7 +509,7 @@ function dq0LookStirTest(V = {}) {
       this.timer = dq0Timer(m);
       const H = require('../../../games/dq0/hubgen.js').load(), a = m.acia;
       const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
-      const STIR = lab('stir_held'), TASK = H.off('struct hub', 'task'), S = this.S = { looks: [], k: [] };
+      const STIR = lab('stir_held'), TASK = H.off('struct hub', 'task'), UICMD = H.off('hub', 'ui_cmd'), S = this.S = { looks: [], k: [] };
       const ui = () => { const h = m.dq0 && m.dq0.bank(0), t = h ? h[TASK] : 0; return t && m.taskRam[t]; };
       const D = n => H.off('den', n), LR = n => H.off('lair', n), LAIR = H.off('pop', 'lair'), LSIZE = H.size('lair');
       const dlbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), OWE = parseInt(/^al ([0-9A-F]+) \._owe$/m.exec(dlbl)[1], 16);
@@ -536,8 +536,25 @@ function dq0LookStirTest(V = {}) {
         };
         const s = { g: i + 1, line: 'wait', n: 1, beside: 6, set: { attitude: 3, doing: 0 } };
         s.call = (h, L, K, at) => { s.k = [...Array(L.nactors).keys()].find(k => h[at(k) + L.aState] && h[at(k) + L.aName]); S.k[i] = s.k; if (s.k !== undefined) dq0Alone(m, h, L, K, at, s.k); };
-        return [near, s];
+        // (The door's dart trap, slowlook's: thrown clear of (at one lag it felled the character, no kitchen to look into); a
+        //   whole look's hits it lightly: hurt, its body's time is told each minute, once in the look's way, a pause past D17)
+        const grade = V.whole ? 'fail' : 'pass', rig = [{ kind: 'TEST', a: 'P_DODGE_HAZARD', actor: -1, grade }];
+        if (V.whole) rig.push({ kind: 'HARM', a: 'HC_STRIKE', uses: 1, faces: [1, 55, 1] });   // (Its harm the least, no black-out, not a leg: no fall)
+        return [{ g: i + 1, line: 'open the door behind me', n: 1, rig }, near, s];
       }));
+      if (V.whole) {                            // (The bodies' time, the world's minute's, begun: part tend's stub entered, none
+        const bled = parseInt(/^al ([0-9A-F]+) \._bled$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);
+        const cpu = m.cpu, step = cpu.step.bind(cpu), W = TASK + H.tasks.indexOf('world');   //   from the look's Enter to its parts posted)
+        cpu.step = v => {
+          if (cpu.PC === bled && m.dq0 && m.dq0.bank(0) && m.T === m.dq0.bank(0)[W]) {
+            S.bled = (S.bled || 0) + 1;
+            // (From the line's being the UI's, its ui_cmd set: on the wire yet, the world can't know; and a task's turn on, the
+            //   world perhaps put off the CPU between its look at ui_cmd and the call)
+            if (cur && cur.enter && !cur.parts && cur.took && cpu.cyc - cur.took > 20000 * clockOf(m)) cur.bled = cpu.cyc - cur.enter;
+          }
+          return step(v);
+        };
+      }
       const read = a.read;                      // (dq0Scene's, the timer's under it)
       let typed = '', g = 0, n = 0, cur = null;
       a.read = (r, t) => {
@@ -555,7 +572,7 @@ function dq0LookStirTest(V = {}) {
               if (k !== undefined) {
                 a.rxDelay = LS_HOLD;
                 dq0SceneNow(m, (h, L, K, at) => { h[at(k) + L.aDoing] = K.DO_WATCH; h[L.denSeq] = h[L.denSeq] + 1 & 255; }, null, 'dq0lookstir\'s stir', false);
-                if (V.whole) dq0SceneNow(m, (h, L, K, at, named, sc) => { sc.event(K.E_LIGHT, { a: h[L.pcSn], w1: 1, w2: 1 }); }, null, 'dq0lookwhole\'s light', false);   // (A whole look:
+                if (V.whole) dq0SceneNow(m, (h, L, K, at, named, sc) => { sc.event(K.E_LIGHT, { a: h[L.pcSn], w1: 1, w2: 1 }); sc.due('burn'); }, null, 'dq0lookwhole\'s light', false);   // (A whole look:
               }                                         //   the last look gone)
             }
             typed += String.fromCharCode(c);
@@ -565,6 +582,7 @@ function dq0LookStirTest(V = {}) {
       };
       m.dq0Watch = (k, off, v) => {             // (The world's ring: its stir posted, the bodies' look's E_VIEW V_STIR, the keys let go;
         const h = m.dq0 && m.dq0.bank(0), { L } = m.dq0.layout();   //   the look's two parts posted, E_VIEW V_LOOKED)
+        if (cur && cur.enter && !cur.took && v && off === UICMD && h && m.sharedBanks()[k] === h) cur.took = m.cpu.cyc;
         if (!cur || !h || m.sharedBanks()[k] !== h || off !== L.eqHead) return;
         const q = L.eq + ((v - 1) & (L.eqSize - 1)) * L.msg;
         if (cur.enter && h[q] === H.C.E_VIEW && !h[q + 1] && h[q + L.mW1] === H.C.V_LOOKED && (cur.parts = cur.parts || []).length < 2) cur.parts.push(m.cpu.cyc - cur.enter);
@@ -575,6 +593,7 @@ function dq0LookStirTest(V = {}) {
     check(m) {
       const f = [], notes = this.notes = [], S = this.S;
       if (S.looks.length !== KF_PACES.length) f.push(S.looks.length + ' looks typed, not ' + KF_PACES.length);
+      if (V.whole && !S.bled) f.push('the bodies\' time never told: its hold tests nothing');
       if (S.k.length !== KF_PACES.length || S.k.some(k => k === undefined)) f.push('no denizen to keep beside the character in each game: ' + JSON.stringify(S.k));
       S.looks.forEach((c, i) => {
         const id = KF_PACES_NAME[c.g - 1], next = S.looks[i + 1], p = dq0Prose(m.out.slice(c.pos, next ? next.pos : undefined));
@@ -584,6 +603,7 @@ function dq0LookStirTest(V = {}) {
         notes.push(id + ': stir posted ' + (c.stirAt ? c.stirAt - c.key : 'never') + ' after the first key, held ' + c.held + ' at the Enter; the look\'s two parts posted ' + JSON.stringify(c.parts || []) + ' after it; table ' + t + ', stir ' + st + ', kitchen ' + k);
         if (!c.stirAt) f.push(id + ': no stir posted with the line\'s keys held (' + LS_HOLD + ' cycles)');
         if (c.held < 1) f.push(id + ': the stir not held as the look was entered (stir_held ' + c.held + '): the scene tests nothing');
+        if (c.bled !== undefined) f.push(id + ': the bodies\' time begun ' + c.bled + ' cycles after the look\'s Enter, before its words (burn_run\'s BA_BODIES: it waits for them)');
         if (V.whole) {                          // (A whole look's order, as the base's: the kitchen, the table, what lies ahead)
           if (k < 0 || t < 0 || o < 0 || !(k < t && t < o)) f.push(id + ': not the kitchen through the door, then the table, then what lies ahead: ' + p.slice(0, 500));
           if (st >= 0 && o >= 0 && st < o) f.push(id + ': the stir told in the look: ' + p.slice(0, 500));

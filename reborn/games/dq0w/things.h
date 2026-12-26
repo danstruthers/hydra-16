@@ -297,7 +297,8 @@ void chart_now (void);                          /* (Part item_store) */
 extern unsigned char chart_late;                /* (things.c's: the map making's state to make again: the main loop's) */
 extern unsigned char burn_ask;                  /*   (or at once: a light's change; | TS_ASK, the time's */
 #define TS_ASK          2                       /*   alone: a wait begun or ended, a black-out ..., part time_believed's; */
-#define BA_SCONCES      4                       /*   BA_SCONCES, a minute's second pass, part burning's) */
+#define BA_SCONCES      4                       /*   BA_SCONCES, a minute's second pass, part burning's; */
+#define BA_BODIES       8                       /*   BA_BODIES, the bodies' time's, the real paces') */
 #define CLOCK_256       (*(unsigned*) ((unsigned char*) &HUB->now + 1))   /* (The clock in 25.6 seconds, 16 bits: its
                                                 **   tenths' middle bytes, no long division: ipage.c's stamps) */
 /* ---- A thing handled, one handler a verb for every actor (part handle's: things.c, one9's, the one-path rewrite's step

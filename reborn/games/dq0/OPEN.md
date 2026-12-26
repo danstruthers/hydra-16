@@ -387,14 +387,17 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     their blows need (about 1.2M cycles a blow; 7.2M a round), so they fall behind the clock and then catch up in
     bursts. Seen while measuring fightpace: one rat struck 9 blows in 16 rounds as others joined in. Cheaper blows
     or a turn shared more evenly would mend it.
-  - **A look one way at the menacing pace on a 1.8D, over D17 at some phases**: dq0lookwhole's menacing look north
-    pauses 1,825,840 cycles (102% of 1,790,000) since reborn's second merge, 2026-12-26, and **the test fails**. Not
-    the merge's cost: over the lag sweep's eight lags the menacing pause's mean is 1,540,506 (1,532,439 before the
-    merge) and its median 1,490,813 (1,511,343); one lag in eight is slow in each build (1,735,603, 97%, at lag 23,000
-    before; 1,825,840 at lag 0, the test's own, now). In the slow one the world, the referee and the minds take their
-    turns inside the look, and three parts are copied in (dq0w's 25 and 35, 26,040 and 22,436; dq0p's 1, 40,799).
-    s_zones_seen into dq0prom (W19's finding 5) would save the last at most: 1,785,000, too near. The background
-    held off till the look's words are out would mend it.
+  - **A look one way on a 1.8D, over D17 at some phases**: **done** 2026-12-26 (branch slowlook,
+    built/2026-12-26-slowlook.md). The look began 310,000 cycles late: a hurt character's body, and every denizen's,
+    had its minute told in the look's way. Now a pass of its own at the real paces, after the line in hand:
+    dq0lookwhole's worst pause 1,825,840 to 1,691,495 (94%) over the lag sweep, some 1,500,000 as a rule. The 94%:
+    keys held past three seconds, the Enter just after the referee's asked; some one look in a hundred.
+  - **Two rings, one order** (found by slowlook, on a 2.0A): the world's news for the character (eq) and the denizens'
+    (dq: blows, falls, a thing dropped) are read by the UI one ring after the other, so two sentences posted one to
+    each, close together, can come out in either order by when the UI looks: against Ti4 at the turns pace. A fight's
+    stop and its last blow are mended (events: heard () first, as for E_READY and TE_BODY). Left: "You drop your
+    torch." before or after "The bite burns: there's venom in it." (dq0lockquiet's -R 13, 2 of 35 lags on a 2.0A).
+    A mark in each of eq's events of how far dq had come as it was posted would settle every case.
   - **"There's no door that way." of a door in sight** (seen in dq0answer's menacing game, seed 3): the walk to the
     door stopped by a rat ("A giant rat is in the way."), then "open the door", "close the door" and "bar the door"
     each "You head for the door. There's no door that way.", though the look still tells the door ahead. Not traced:

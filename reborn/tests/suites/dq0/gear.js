@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { typed, FAST } = require('../../lib/common.js');
+const { typed, FAST, clockOf } = require('../../lib/common.js');
 const {
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Here, dq0Thing,
   dq0Holder, DQ0_I, dq0Typed, dq0Rec, dq0Scene, dq0SceneNow, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, WORN, dq0Paces, dq0Own, dq0Asks, dq0PlayLetters,
@@ -2529,17 +2529,19 @@ module.exports = {
         ...STOPS.flatMap(() => ['take the flask from the backpack', 'inventory', 'put the flask in the backpack', 'put on the pack']), 'quit', 'echo $status'] })) },
       start(m) {                                // (Each try's stop typed its cycles after its Enter; a later line typed first, none)
         const a = m.acia, read = a.read, shown = a.shown, cpu = m.cpu, step = cpu.step.bind(cpu);
-        let typed = '', k = 0, due = 0, story = '', esc = 0, pend = 0, last = 0, escp = '', row = 0, rev = false;
+        let typed = '', k = 0, due = 0, story = '', esc = 0, pend = 0, last = 0, escp = '', row = 0, rev = false, lead = null, keyAt = 0, nl = false;
         this.atKey = [];                        // (Each try's screen since its Enter as its stop's first key came, the acia's; and
         this.quiet = [];                        //  the cycles since the last byte of the words sent then: not an escape's, the
                                                 //  status line's (reverse video) nor the typing row's (24), none of them words:
                                                 //  13.5M at layout 0, as stephold's last fix moved the timing, came 1 cycle after
                                                 //  an escape's byte, 3.27M after the get-out's words, the take given at the end of
                                                 //  their quiet before it, and was held to the quiet's one outcome)
+        this.lead = [];                         // (And the words whose line's newline alone was out as it came: their first letters,
+                                                //  and the cycles from the key to the first)
         a.read = (r, t) => {
           if (r === 0 && a.rdrf) {
             const c = a.rx;
-            if (pend && c === 0x73 && typed === '') { this.atKey[pend - 1] = story; this.quiet[pend - 1] = a.rxAt - last; pend = 0; }
+            if (pend && c === 0x73 && typed === '') { this.atKey[pend - 1] = story; this.quiet[pend - 1] = a.rxAt - last; lead = this.lead[pend - 1] = /\S $/.test(story) && nl ? { cyc: 0, text: '' } : null; keyAt = a.rxAt; pend = 0; }
             if (c === 13) {
               if (typed !== 'stop') due = 0;
               if (typed === 'take the flask from the backpack' && k < STOPS.length) { due = cpu.cyc + STOPS[k++]; story = ''; pend = 0; }
@@ -2560,6 +2562,8 @@ module.exports = {
           } else if (!rev && row !== 1 && row !== 24) {   // (The words alone: the status line's and the typing row's not)
             story = (story + (v < 0x20 ? ' ' : String.fromCharCode(v))).replace(/\s+/g, ' ').slice(-4000);
             last = t;
+            nl = v < 0x20;
+            if (lead && !nl && lead.text.length < 20) { if (!lead.text) lead.cyc = t - keyAt; lead.text += String.fromCharCode(v); }
           }
         };
         // (Not into a line being typed: the inventory's typed as the reach is over, its stop then none, as its Enter comes;
@@ -2610,7 +2614,12 @@ module.exports = {
             const begun = t => { let n = STEPS.filter(w => t.includes(w)).length; const e = t.trimEnd();
               if (n < STEPS.length) for (let j = STEPS[n].length; j > 0; j--) if (e.endsWith(STEPS[n].slice(0, j)) && /[.!?] $/.test(e.slice(0, e.length - j))) { ++n; break; }
               return n; };
-            const n = begun(key), told = begun(seg.slice(0, ans));
+            // (Or its line's newline alone out, its first letter on its way, three bytes behind at most (CR, CR, LF): "You put
+            //  on the backpack.", its "Y" 1,698 cycles after the key at slowlook's 13.5M, 2026-12-26; the build before it the
+            //  same with its stops 40,000 and 48,000 cycles earlier)
+            let n = begun(key);
+            const told = begun(seg.slice(0, ans)), lead = this.lead[STOPS.indexOf(d)];
+            if (n < STEPS.length && lead && lead.cyc < 3.5 * 4176 * clockOf(m) && lead.text.startsWith(STEPS[n])) ++n;
             this.notes[this.notes.length - 1] += ' || its first key ' + q + ' cycles after the last byte sent, ' + n + ' step(s) on the screen, landed after ' + told;
             if (q < 143184 + 4224 ? told !== n : told !== n && told !== n + 1) f.push(d + ': the stop begun ' + q + ' cycles after the last byte sent, ' + n + ' step(s) on the screen (' + (STEPS[n - 1] || 'none') + '), landed after ' + told);
           }
