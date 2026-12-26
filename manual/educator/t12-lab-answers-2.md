@@ -27,7 +27,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14792 KB of 16380 KB
+free 13580 KB of 16380 KB
 /> cat /dev/time
 2000-01-01 00:00:05
 ```
@@ -110,12 +110,12 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14792 KB of 16380 KB
+free 13580 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1344
-free 7 KB of 831 KB
+free 5 KB of 831 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -148,8 +148,8 @@ rc: /rom/test: read-only
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    831 KB      7 KB        ROM
+0     sdhc   16380 KB    13580 KB    HYDRA-16
+x     rom    831 KB      5 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -157,8 +157,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14788 KB    HYDRA-16
-x     rom    831 KB      7 KB        ROM
+0     sdhc   16380 KB    13576 KB    HYDRA-16
+x     rom    831 KB      5 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -211,8 +211,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> echo start 16 >/dev/sd/s/ctl
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    831 KB      7 KB        ROM
+0     sdhc   16380 KB    13580 KB    HYDRA-16
+x     rom    831 KB      5 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -356,7 +356,7 @@ wired this way round because a VIA pin can take in much more current than it can
 
 ```session
 /> cat /proc/1/status
-forth call - 55 1
+forth call - 59 1
 /> cat /proc/1/fd
 /
 0 rw #c 367 #c/cons
@@ -423,13 +423,13 @@ Without a real Hydra, the task names:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 401 0
-forth wait - 53 1
-cons event - 57 12
-snd idle - 5 13
+kernel ready - 398 0
+forth wait - 58 1
+cons event - 56 12
+snd idle - 2 13
 kdev ready - 31 14
-storage idle - 203 15
-rc call 1 28 1
+storage idle - 205 15
+rc call 1 20 1
 ```
 
 ## Lab 15. Numbers and Bases

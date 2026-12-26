@@ -251,8 +251,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    831 KB      7 KB        ROM
+0     sdhc   16380 KB    13580 KB    HYDRA-16
+x     rom    831 KB      5 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -289,10 +289,10 @@ the current directory.
 2       /rom/lib/edit
 4       /rom/lib/font
 118     /rom/lib/forth
-135     /rom/lib/hylang
+137     /rom/lib/hylang
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-471     /rom/lib
+473     /rom/lib
 ```
 
 ## echo: print words
@@ -680,8 +680,8 @@ card before you use it with the Hydra (Chapter 14). The words after the disk's n
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    831 KB      7 KB        ROM
+0     sdhc   16380 KB    13580 KB    HYDRA-16
+x     rom    831 KB      5 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -693,7 +693,7 @@ mods
 ```
 
 Lists the **modules** in the paged ROM: for each, the banks it's in, its kind, and its name. A small module shares a
-bank with others: `4+0E` means bank 4, starting $0E pages (256 bytes each) into it. A `boot` module is a driver the
+bank with others: `4+0F` means bank 4, starting $0F pages (256 bytes each) into it. A `boot` module is a driver the
 kernel starts as the Hydra starts; a `driver` is one that the boot script starts (section 7.4); a `library` is code that programs share. (The tools, like `ls`, aren't modules:
 they're programs in files, on the ROM disk in `/rom/bin`.)
 
@@ -704,7 +704,7 @@ bank   type     name
   2- 4 driver   cons
   5- 6 boot     storage
  34    boot     kdev
-  4+0E driver   snd
+  4+0F driver   snd
   0+0A driver   vid
  33    program  rc
   7- 8 program  play
@@ -995,6 +995,7 @@ surf [page]
 
 Shows the grid's pages on the Vera X's screen, with their pictures, and lets you use the mouse. Otherwise it's the
 same as `textsurf`, below. The `m` key changes to big letters, and back. Chapter 26 is about the grid.
+`surf /sd/0/pages/gallery` shows a gallery of pictures.
 
 It needs a Vera X, and it must be started on the Vera X's own screen. Without one, it says so:
 

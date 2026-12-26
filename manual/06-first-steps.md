@@ -74,6 +74,7 @@ and it lists what's in there. The SD card is the directory `/sd/0`:
 /> ls /sd/0
 bench/
 games/
+pages/
 sample/
 songs/
 ```
@@ -405,6 +406,13 @@ And there's music. `play` plays a song file (in the emulator, press the **Sound*
 
 ```text
 /> play /rom/songs/scom.zsm
+```
+
+With a Vera X there are pictures too. On its own screen, `surf` shows a gallery of them. Click on one to see it bigger,
+and press <kbd>Q</kbd> to leave (Chapter 26 has the rest):
+
+```text
+/> surf /sd/0/pages/gallery
 ```
 
 > **TRY THIS:** Run `/sd/0/sample/c/chorus` and watch what happens to the song when four programs print at once with
