@@ -1,0 +1,19 @@
+~idml{
+  ~metadata{
+    ~title{As big as the screen}
+    ~looks(surf: gallery.idml)
+  }
+  ~document{
+    ~h1{As big as the screen}
+    These have 640 by 480 dots, all that the Vera X's screen has. Choose one, and it's shown alone, till you press a key.
+
+    ~list{
+      ~item{~link(surf: big-planet.bmx){The planet}, in four colours: 77 kilobytes}
+      ~item{~link(surf: big-hydra.bmx){The Hydra}, in four colours}
+      ~item{~link(surf: big-city.bmx){The city}, in two: half as many bytes}
+    }
+    Those of 240 colours can be only 320 by 240: a quarter as many dots, four times the bits.
+
+    ~nav{~link(surf: patterns.idml){Back} - ~link(surf: index.idml){The gallery}}
+  }
+}

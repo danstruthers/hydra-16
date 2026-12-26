@@ -19,6 +19,7 @@
       ~row{~cell{~link(surf: links.idml){Links}}~cell{Pages, parts, directories, texts; links that fail}}
       ~row{~cell{~link(surf: inputs.idml){Inputs}}~cell{Things to type in, tick and press; a form}}
       ~row{~cell{~link(surf: pictures.idml){Pictures}}~cell{BMX files of every kind (surf shows them)}}
+      ~row{~cell{~link(surf: gallery/){The gallery}}~cell{Six scenes, patterns, whole screens}}
       ~row{~cell{~link(surf: long.idml){A long page}}~cell{Moving through it, finding a word}}
     }
 

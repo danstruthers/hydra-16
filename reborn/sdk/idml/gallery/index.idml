@@ -1,0 +1,31 @@
+~idml{
+  ~metadata{
+    ~title{The gallery}
+    ~looks(surf: gallery.idml)
+    ~look(name: h1, like: h1, align: centre)
+  }
+  ~document{
+    ~h1{The gallery}
+
+    Pictures for surf, on the Vera X's screen. Click on one, or press ~only{TAB} and ~only{RETURN}.
+
+    ~small{
+      ~tile{~link(surf: planet.idml){~img(surf: planet-s.bmx){[a planet with rings round it, and its moon]}}}
+      ~tile{~link(surf: sunset.idml){~img(surf: sunset-s.bmx){[the sun going down behind mountains, a lake with a sailing boat, and reeds]}}}
+      ~tile{~link(surf: city.idml){~img(surf: city-s.bmx){[towers with lit windows under a crescent moon, and their lights in a river]}}}
+      ~tile{~link(surf: balls.idml){~img(surf: balls-s.bmx){[six shining balls on a chessboard, each with the others in it]}}}
+      ~tile{~link(surf: nebula.idml){~img(surf: nebula-s.bmx){[a glowing cloud of pink and orange gas, with dust and stars]}}}
+      ~tile{~link(surf: hydra.idml){~img(surf: hydra-s.bmx){[a green monster of sixteen heads rising out of the water]}}}
+    }
+
+    ~list{
+      ~item{~link(surf: depths.idml){One picture, four ways}: 1, 2, 4 and 8 bits a dot}
+      ~item{~link(surf: patterns.idml){Patterns}: eight on a page}
+      ~item{~link(surf: big.idml){As big as the screen}: 640 by 480}
+    }
+
+    ~only{m} goes from 80 columns to 40 and back. In 80 a page's pictures have black and three more colours between them; in 40 they have 240.
+
+    ~nav{~link(surf: ../index.idml){The IDML tour}}
+  }
+}

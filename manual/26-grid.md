@@ -540,6 +540,23 @@ node reborn/sim/tools/png2bmx.js cat.png cat.bmx --bpp 2 --width 320
 4 or 8 bits (16 or 256 colours), it's shown in the page only with big letters. With small ones, choose its words to see it
 by itself. (With big letters, a picture more than 320 dots wide is shown by itself too.)
 
+### The gallery
+
+The sample card has pages of pictures to look at:
+
+```text
+/> surf /sd/0/pages/gallery
+```
+
+<figure><img src="figures/grid-gallery.png" alt="The gallery in surf: six small pictures, of a planet, a sunset, a city, six balls, a cloud among the stars and a hydra"><figcaption>Figure 26-6. The gallery. Six pictures, one set of four colours.</figcaption></figure>
+
+Click on a picture for its page. In small letters that shows it in four colours. Press `m`, and the same page shows it in
+240. Another page has one picture four times, with 1, 2, 4 and 8 bits a dot, and a third has some that fill the screen.
+All of them were drawn by a program, with nothing but arithmetic.
+
+The pages of the card's IDML tour, in `/sd/0/pages`, show everything else that a page can do. `textsurf /sd/0/pages` opens
+them on any terminal, and `t` shows how each was written.
+
 ## 26.8 Other computers' pages
 
 So far, every page has come from your own files. To get one from another computer, the Hydra needs help, because it has no

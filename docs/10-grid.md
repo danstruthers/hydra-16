@@ -129,6 +129,7 @@ It's `textsurf` on the Vera X's screen, with the same keys, and:
 * **The mouse**: the left button acts on what's under it, and the wheel goes through the page.  A block with an edge or a
   paper that can be pressed can be clicked anywhere in it.
 * **Pictures** in the page ([below](#pictures)).
+* **Text that blinks or is struck out** does, or is.  `textsurf` shows it reversed, or in the colour `quiet`, on that screen.
 * **`m`** changes between 80 columns by 60 lines and 40 by 30.
 
 It has to be started on the Vera X's own console.  Elsewhere it says why not, and its status is 1.  It has no `-`.
@@ -138,7 +139,8 @@ It has to be started on the Vera X's own console.  Elsewhere it says why not, an
 ## Writing a page
 
 [The IDML tour](../reborn/sdk/idml/README.md) is a set of pages with every element, look, event and mistake in them, to
-try both programs with and to learn from.
+try both programs with and to learn from.  It's on the SD card, all but the pages that need its host: `textsurf /sd/0/pages`,
+or on the Vera X's screen `surf /sd/0/pages`.  `surf /sd/0/pages/gallery` is its pictures.
 
 ```
 ~idml{
@@ -240,7 +242,8 @@ rows, with 1, 2, 4 or 8 bits a dot.  `surf` shows those that aren't compressed.
 * At most 640 by 480 dots at 1 and 2 bits, 320 by 240 at 4 and 8; 32 to a page.
 
 [`png2bmx.js`](08-emulator.md#the-pc-tools) makes one from a PNG on the PC.  In the emulator, at 115,200 baud, a 2.0A board takes
-16 seconds for one of 320 by 240 in 256 colours, and a 1.8D twice that.  A picture of 160 by 96 in 4 colours is 4K.
+16 seconds for one of 320 by 240 in 256 colours, and a 1.8D twice that.  From the SD card it's 3 seconds, and 8 on a 1.8D.
+A picture of 160 by 96 in 4 colours is 4K.
 
 ---
 

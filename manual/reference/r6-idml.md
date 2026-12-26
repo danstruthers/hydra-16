@@ -81,11 +81,14 @@ underlined. A screen that can't show a style shows something else in its place:
 | `u` | underlined | underlined | the colour `accent` |
 | `dim` | faint | faint | the colour `quiet` |
 | `rev` | reversed | reversed | reversed |
-| `blink` | blinking | blinking | reversed |
+| `blink` | blinking | blinking | blinking in `surf`; reversed in `textsurf` |
 | `hide` | hidden | spaces | spaces |
-| `s` | struck out | faint | the colour `quiet` |
+| `s` | struck out | faint | struck out in `surf`; the colour `quiet` in `textsurf` |
 
 What the terminal really shows for bold, faint and blinking text is up to the terminal.
+
+`surf` makes its blinking and struck-out letters itself, and has room for 32 different ones on the screen at once. After
+those, the page has what `textsurf` shows.
 
 #### Notes
 

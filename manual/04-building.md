@@ -524,6 +524,6 @@ Before you switch on for the first time, check:
 
 **The SD card reader.** If you have an SD card module, this is the time to connect it: six wires, to the SPI header
 J18. Section 14.2 has the wiring, and shows how to get a new card ready. To start with HydraOS's sample card (its
-example programs and songs), write its image, `reborn/bin/sdcard.img`, onto a card with your PC first (section 2.6).
+example programs, songs and pages), write its image, `reborn/bin/sdcard.img`, onto a card with your PC first (section 2.6).
 
 Now turn to Chapter 5, connect the Hydra to your PC, and switch it on!

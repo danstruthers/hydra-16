@@ -366,12 +366,14 @@ and **Ctrl-X** to leave.  The bottom two lines of the screen list the other keys
 ### The SD card
 
 The emulator puts HydraOS's **SD card** in SPI device 0, so it's at `/sd/0`.  It holds what isn't part of the system:
-the sample programs, the games, the sample songs and the benchmarks.
+the sample programs, the games, the sample songs, the benchmarks, and pages for `surf` and `textsurf`
+([the IDML tour](../reborn/sdk/idml/README.md), whose gallery has pictures: `surf /sd/0/pages/gallery`).
 
 ```
 /> ls /sd/0
 bench/
 games/
+pages/
 sample/
 songs/
 /> ls /sd/0/sample/c

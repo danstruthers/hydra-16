@@ -1,0 +1,40 @@
+~idml{
+  ~metadata{
+    ~title{Patterns}
+    ~looks(surf: gallery.idml)
+  }
+  ~document{
+    ~h1{Patterns}
+    Eight pictures of 128 by 96 dots. They all have the same four colours, so they can be on a page together in 80 columns.
+
+    ~tiles{
+      ~tile{~img(surf: pat-mandel.bmx){[a black heart with a bud, and bands round it]}
+
+        The Mandelbrot set}
+      ~tile{~img(surf: pat-julia.bmx){[a dragon of spirals]}
+
+        A Julia set}
+      ~tile{~img(surf: pat-plasma.bmx){[blots of light and dark]}
+
+        Four waves added}
+      ~tile{~img(surf: pat-rings.bmx){[rings that cross]}
+
+        Two sets of rings}
+      ~tile{~img(surf: pat-spiral.bmx){[a spiral]}
+
+        Five arms}
+      ~tile{~img(surf: pat-weave.bmx){[strips woven over and under]}
+
+        A basket}
+      ~tile{~img(surf: pat-pascal.bmx){[triangles in triangles]}
+
+        Pascal's triangle}
+      ~tile{~img(surf: pat-hills.bmx){[rows of hills]}
+
+        Noise, in lines}
+    }
+    Pascal's triangle has its numbers' remainders after a division by 4, a colour for each. A page can have 32 pictures.
+
+    ~nav{~link(surf: depths.idml){Back} - ~link(surf: index.idml){The gallery} - ~link(surf: big.idml){Next}}
+  }
+}

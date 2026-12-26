@@ -1,6 +1,6 @@
 ; sdcard.txt - the files of HydraOS's SD card (bin/sdcard.img, tools/sdcard.js makes it at the build): the samples,
-; the sample songs and the benchmarks, which aren't the system's, so they're not in the ROM.  Each line: a path on the card, then
-; its source (from this folder).  In SD device 0 the card is /sd/0: /sd/0/sample/c/race.  sim/tools/sdwrite.js writes
+; the sample songs, the benchmarks and the IDML tour, which aren't the system's, so they're not in the ROM.  Each line: a path on
+; the card, then its source (from this folder).  In SD device 0 the card is /sd/0: /sd/0/sample/c/race.  sim/tools/sdwrite.js writes
 ; the image to a card on the PC; the tests that run a sample have the image as their card.
 sample/hi           ../obj/samples/hi.hyx       ; The assembly SDK's samples, built (sdk/asm/samples/)
 sample/upper        ../obj/samples/upper.hyx
@@ -116,3 +116,91 @@ games/lib/acct/dq0schol ../obj/games/dq0schol.hyx ; dq0schol, the scholar's hous
 games/lib/acct/dq0schol.ovl ../obj/games/dq0schol.hyx.ovl ; (its overlay)
 games/lib/acct/scholar.txt ../games/dq0schol/scholar.txt ; (its words)
 games/lib/acct/dq0end ../obj/games/dq0end.hyx ; dq0end, the life's account as it dies
+pages/blocks.idml           ../sdk/idml/blocks.idml ; The IDML tour (sdk/idml), but for what needs its host: surf /sd/0/pages
+pages/colours.idml          ../sdk/idml/colours.idml
+pages/cool.bmx              ../sdk/idml/cool.bmx
+pages/cut.bmx               ../sdk/idml/cut.bmx
+pages/eight.bmx             ../sdk/idml/eight.bmx
+pages/elements.idml         ../sdk/idml/elements.idml
+pages/events.idml           ../sdk/idml/events.idml
+pages/fake.bmx              ../sdk/idml/fake.bmx
+pages/faults/attribute.idml ../sdk/idml/faults/attribute.idml
+pages/faults/code.idml      ../sdk/idml/faults/code.idml
+pages/faults/deep.idml      ../sdk/idml/faults/deep.idml
+pages/faults/empty.idml     ../sdk/idml/faults/empty.idml
+pages/faults/forever.idml   ../sdk/idml/faults/forever.idml
+pages/faults/greedy.idml    ../sdk/idml/faults/greedy.idml
+pages/faults/unclosed.idml  ../sdk/idml/faults/unclosed.idml
+pages/faults.idml           ../sdk/idml/faults.idml
+pages/four.bmx              ../sdk/idml/four.bmx
+pages/full.bmx              ../sdk/idml/full.bmx
+pages/huge.bmx              ../sdk/idml/huge.bmx
+pages/index.idml            ../sdk/idml/index.idml
+pages/inputs.idml           ../sdk/idml/inputs.idml
+pages/layout.idml           ../sdk/idml/layout.idml
+pages/links.idml            ../sdk/idml/links.idml
+pages/long.idml             ../sdk/idml/long.idml
+pages/looks.idml            ../sdk/idml/looks.idml
+pages/night.idml            ../sdk/idml/night.idml
+pages/one.bmx               ../sdk/idml/one.bmx
+pages/ordinary.txt          ../sdk/idml/ordinary.txt
+pages/oxo.idml              ../sdk/idml/oxo.idml
+pages/packed.bmx            ../sdk/idml/packed.bmx
+pages/pictures.idml         ../sdk/idml/pictures.idml
+pages/place/noise.bin       ../sdk/idml/place/noise.bin
+pages/place/note.idml       ../sdk/idml/place/note.idml
+pages/place/tyger.txt       ../sdk/idml/place/tyger.txt
+pages/room/door.idml        ../sdk/idml/room/door.idml
+pages/room/index.idml       ../sdk/idml/room/index.idml
+pages/text.idml             ../sdk/idml/text.idml
+pages/tour.idml             ../sdk/idml/tour.idml
+pages/two.bmx               ../sdk/idml/two.bmx
+pages/waits.idml            ../sdk/idml/waits.idml
+pages/wide.bmx              ../sdk/idml/wide.bmx
+pages/yours/looks.idml      ../sdk/idml/yours/looks.idml
+pages/yours/surfer.hl       ../sdk/idml/yours/surfer.hl
+pages/yours.idml            ../sdk/idml/yours.idml
+pages/gallery/balls-4.bmx   ../sdk/idml/gallery/balls-4.bmx ; Its gallery: surf /sd/0/pages/gallery
+pages/gallery/balls-s.bmx   ../sdk/idml/gallery/balls-s.bmx
+pages/gallery/balls.bmx     ../sdk/idml/gallery/balls.bmx
+pages/gallery/balls.idml    ../sdk/idml/gallery/balls.idml
+pages/gallery/big-city.bmx  ../sdk/idml/gallery/big-city.bmx
+pages/gallery/big-hydra.bmx ../sdk/idml/gallery/big-hydra.bmx
+pages/gallery/big-planet.bmx ../sdk/idml/gallery/big-planet.bmx
+pages/gallery/big.idml      ../sdk/idml/gallery/big.idml
+pages/gallery/city-4.bmx    ../sdk/idml/gallery/city-4.bmx
+pages/gallery/city-s.bmx    ../sdk/idml/gallery/city-s.bmx
+pages/gallery/city.bmx      ../sdk/idml/gallery/city.bmx
+pages/gallery/city.idml     ../sdk/idml/gallery/city.idml
+pages/gallery/depth-1.bmx   ../sdk/idml/gallery/depth-1.bmx
+pages/gallery/depth-2.bmx   ../sdk/idml/gallery/depth-2.bmx
+pages/gallery/depth-4.bmx   ../sdk/idml/gallery/depth-4.bmx
+pages/gallery/depth-8.bmx   ../sdk/idml/gallery/depth-8.bmx
+pages/gallery/depths.idml   ../sdk/idml/gallery/depths.idml
+pages/gallery/gallery.idml  ../sdk/idml/gallery/gallery.idml
+pages/gallery/hydra-4.bmx   ../sdk/idml/gallery/hydra-4.bmx
+pages/gallery/hydra-s.bmx   ../sdk/idml/gallery/hydra-s.bmx
+pages/gallery/hydra.bmx     ../sdk/idml/gallery/hydra.bmx
+pages/gallery/hydra.idml    ../sdk/idml/gallery/hydra.idml
+pages/gallery/index.idml    ../sdk/idml/gallery/index.idml
+pages/gallery/nebula-4.bmx  ../sdk/idml/gallery/nebula-4.bmx
+pages/gallery/nebula-s.bmx  ../sdk/idml/gallery/nebula-s.bmx
+pages/gallery/nebula.bmx    ../sdk/idml/gallery/nebula.bmx
+pages/gallery/nebula.idml   ../sdk/idml/gallery/nebula.idml
+pages/gallery/pat-hills.bmx ../sdk/idml/gallery/pat-hills.bmx
+pages/gallery/pat-julia.bmx ../sdk/idml/gallery/pat-julia.bmx
+pages/gallery/pat-mandel.bmx ../sdk/idml/gallery/pat-mandel.bmx
+pages/gallery/pat-pascal.bmx ../sdk/idml/gallery/pat-pascal.bmx
+pages/gallery/pat-plasma.bmx ../sdk/idml/gallery/pat-plasma.bmx
+pages/gallery/pat-rings.bmx ../sdk/idml/gallery/pat-rings.bmx
+pages/gallery/pat-spiral.bmx ../sdk/idml/gallery/pat-spiral.bmx
+pages/gallery/pat-weave.bmx ../sdk/idml/gallery/pat-weave.bmx
+pages/gallery/patterns.idml ../sdk/idml/gallery/patterns.idml
+pages/gallery/planet-4.bmx  ../sdk/idml/gallery/planet-4.bmx
+pages/gallery/planet-s.bmx  ../sdk/idml/gallery/planet-s.bmx
+pages/gallery/planet.bmx    ../sdk/idml/gallery/planet.bmx
+pages/gallery/planet.idml   ../sdk/idml/gallery/planet.idml
+pages/gallery/sunset-4.bmx  ../sdk/idml/gallery/sunset-4.bmx
+pages/gallery/sunset-s.bmx  ../sdk/idml/gallery/sunset-s.bmx
+pages/gallery/sunset.bmx    ../sdk/idml/gallery/sunset.bmx
+pages/gallery/sunset.idml   ../sdk/idml/gallery/sunset.idml

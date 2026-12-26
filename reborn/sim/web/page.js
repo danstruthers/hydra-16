@@ -67,7 +67,7 @@ const wantCard = {};                                          // (Each slot's ca
 let saveTimer = null;
 const written = new Set();
 
-// HydraOS's SD card (bin/sdcard.img: the samples, the games, the songs, the benchmarks), gzipped in the page; kept in
+// HydraOS's SD card (bin/sdcard.img: the samples, the games, the songs, the pages, the benchmarks), gzipped in the page; kept in
 // the browser with its sum (the page's data-sum), so that one kept from an older page is known for what it is
 const SAMPLES = 'HydraOS\'s samples card';
 async function samplesCard() {
@@ -511,7 +511,7 @@ $('build').textContent = $('roms').dataset.build || '';
   }
   const old = cards.sd0 && cards.sd0.name === SAMPLES && $('sdcard') && cards.sd0.sum !== $('sdcard').dataset.sum;
   if (old && (cards.sd0.sum && !cards.sd0.changed ||          // (HydraOS's card from an older page: this page's, newer;
-    confirm('This page has a newer HydraOS card (the samples, the games, the songs). Use it in place of the one kept ' +
+    confirm('This page has a newer HydraOS card (the samples, the games, the songs, the pages). Use it in place of the one kept ' +
       'in this browser? What was written on that one would be lost (Setup\'s Save card keeps it first).'))) {
     delete cards.sd0;                                       //   asked first if it may have been written on)
   }
