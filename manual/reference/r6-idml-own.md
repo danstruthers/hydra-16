@@ -19,7 +19,7 @@ message is `surfer.hl doesn't answer, and has been stopped`.
 Events: a page's code has something to say; it has been stopped.
 
 **Data:** for `:alert`, what is said, as the code gave it to `alert`, or an error's message. For `:stopped`, a list of
-the page and the reason's code, `:time` or `:nomem`.
+the page and the reason's code, `:time` or `:nomem`. Its `:alert`, with the reason in words, comes first.
 
 **Otherwise:** it's shown in the bottom row.
 

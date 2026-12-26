@@ -116,7 +116,7 @@ expect:
 
 | Your Hydra | What's different from the book |
 |---|---|
-| **The web emulator**, as it comes | It has a Vera X, and its time chip is set to your computer's time. Most of the start-up messages are on the Vera X's screen, so the serial console shows only the first few; `date` shows today's date, and `ps` lists three more tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. |
+| **The web emulator**, as it comes | It has a Vera X with a keyboard and mouse, and its time chip is set to your computer's time. Most of the start-up messages are on the Vera X's screen, so the serial console shows only the first few, and then `press Enter for a shell`: press <kbd>RETURN</kbd> there for its prompt; `date` shows today's date, and `ps` lists three more tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. |
 | **The terminal emulator**, as it comes | Its time chip is set to your computer's time, so `date` shows today's date. |
 | **A real Hydra** with more memory cards | Each card adds four RAM modules: with two cards, `free` shows 896 KB for each task. |
 | **A real Hydra** whose clock is set | Its time chip keeps the date and time, even while it's switched off, so `date` shows today's date. |

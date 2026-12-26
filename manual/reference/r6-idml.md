@@ -176,7 +176,8 @@ A mistake in the code is said in the bottom row, as `The page says:` and hylang'
 #### Notes
 
 A page can have 8, of 8,174 characters each. The code has 10 seconds for each run and 40K of memory; past either, it is
-stopped for good and the message is `The page's code has been stopped`.
+stopped for good, and the bottom row says why: `Out of time: more than 10000 ms. The page's code has been stopped`, or
+`Out of memory: more than 40 KB. The page's code has been stopped`.
 
 hylang starts in a task of its own for the first page that has code, so that page's program begins some seconds after
 the page is shown: 8 or so in `textsurf` and 15 in `surf`, and about twice that on a 1.8D board. Later pages' begin in a
@@ -252,7 +253,8 @@ A form is sent when its button with `action: submit` is pressed, or by <kbd>RETU
 inputs. Its text inputs go, the hidden ones too, and each `check` that is ticked, as one hash in hylang's own notation:
 `(hash {:who "Ann"} {:big T})`. A button isn't sent, nor a `check` that isn't ticked, nor an input with neither a name
 nor an `id`. The file at `surf` is opened for reading and writing, the hash is written, and what is then read is the
-next page. So the file must be one that answers, which an ordinary file doesn't.
+next page. So the file must be one that answers. Such a file's length is 0, and one that has a length, as an ordinary
+file has, isn't written to.
 
 If the page's code has a handler for the form's `:submit`, that runs in place of the sending.
 
@@ -262,6 +264,7 @@ If the page's code has a handler for the form's `:submit`, that runs in place of
 |---|---|
 | `It isn't in a form` | A button with `action: submit` outside one |
 | `A form's method can only be submit` | Another `method` |
+| *surf*`: an ordinary file can't answer a form` | The file at `surf`, or the page itself if there's no `surf`, has a length |
 | `This is a form's answer: b, and send it again` | `r` on the answer: it can't be fetched without sending the form again |
 
 #### Notes

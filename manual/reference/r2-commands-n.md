@@ -565,7 +565,7 @@ It does what `textsurf` does, with its keys and its two files, and more:
 
 | | What it does |
 |---|---|
-| The mouse's left button | Follows, presses, ticks or starts typing in what is under the pointer |
+| The mouse's left button | Follows, presses, ticks or starts typing in what is under the pointer: in a block that can be pressed and has an edge or a paper, anywhere in it |
 | The mouse's wheel | Moves through the page |
 | `m` | Changes between 80 columns by 60 lines and 40 by 30 |
 
@@ -764,7 +764,7 @@ in Chapter 6 of this book have those of their own. The others:
 | `There's no` *N* `on the page` | |
 | `/sram/grid/looks.idml isn't IDML` | It has a mistake, and isn't used |
 | `The page's looks are off`, `on` | After `l` |
-| `The page's code has been stopped` | By <kbd>CTRL</kbd>-<kbd>C</kbd>, or for its time or memory |
+| `The page's code has been stopped` | By <kbd>CTRL</kbd>-<kbd>C</kbd>; or, with `Out of time` or `Out of memory` before it, for that |
 | `The page's code doesn't keep up, and has been stopped` | 8K of events were waiting for it |
 | `The page's code has ended: hylang stopped` | |
 | `The page's code can't run` | There was no free task or no memory for it |

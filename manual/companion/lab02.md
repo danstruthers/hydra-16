@@ -11,7 +11,7 @@
 
 <div class="write"></div>
 
-2. Click in the serial console, and type these two lines. ✎ What does each print?
+2. Click in the serial console and press <kbd>RETURN</kbd>. Then type these two lines. ✎ What does each print?
 
 ```text
 /> 2 3 + .
@@ -38,7 +38,7 @@
 ```
 
    Then do each thing in the table, and look with `ls /ram` and `ls /sd/0`. Write **kept** or **gone**. (After each
-   one, make the files again if they've gone.)
+   one, press <kbd>RETURN</kbd> for a new shell, and make the files again if they've gone.)
 
 | After | `/ram/a.txt` | `/sd/0/a.txt` |
 |---|---|---|
