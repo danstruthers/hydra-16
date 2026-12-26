@@ -124,6 +124,7 @@ unsigned char __fastcall__ s_den_flight (const struct msg* m)
         bd.ready = HUB->now;
     }
     bd.ready += t;
+    den_came ();
     bd.sn = to;
     bd.x = x;
     bd.y = y;

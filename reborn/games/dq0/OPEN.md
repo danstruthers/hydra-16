@@ -377,13 +377,16 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     console's size. The user left it out of that work (docs/design/plans/CONSOLES.md, its end), and its three tests of
     the mirrored terminals (dq0vera, dq0veraplain, dq0veraserial) are skipped, and say so, till it's taken up: the
     unreachable code taken out or put to use, the three tests made the new consoles'.
-  - **The character's blows come less often than its foe's** (found by dq0fightmid on a 2.0A; the same before the
-    merge): at the normal and menacing paces, the character fighting a rat with nothing typed, whole spells of a
-    fight go at one blow of its own to six to twelve bites on a 1.8D, some sixteen on a 2.0A, and others at one to
-    one, in the same game. One path for every actor (WORLD-MODEL.md): a round is as long for the character as for its
-    foe. To find: what holds the character's next round back (its fight goes by the UI's long task, the rat's by the
-    minds and the world); a test that counts both sides' blows over a fight with no line typed, at each pace, on both
-    boards.
+  - **The character's blows and its foe's, at the real paces**: **done** 2026-12-26 (branch fightpace,
+    built/2026-12-26-fightpace.md). The character's round was right; its foe struck too often, up to 46 bites in 16
+    rounds, paying off time from before the fight. The clock had leapt by the Hydra's time since power-up as a game
+    began; a blow was struck for a moment before its target had come there; and the character's next round was counted
+    from when the world came to it, not from its last one's end. Now a blow a round each, at each pace on both boards
+    (dq0fightpace).
+  - **A crowd at the menacing pace on a 1.8D**: with three or more rats fighting at once, the CPU has less time than
+    their blows need (about 1.2M cycles a blow; 7.2M a round), so they fall behind the clock and then catch up in
+    bursts. Seen while measuring fightpace: one rat struck 9 blows in 16 rounds as others joined in. Cheaper blows
+    or a turn shared more evenly would mend it.
   - **The kernel's room**: the BIOS ROM's resident page has 65 bytes free, and hylang's first bank 9: whatever adds to
     either must first make room.
 

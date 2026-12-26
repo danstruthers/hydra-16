@@ -267,6 +267,7 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
     den_trod (d);
     bd.x = sx;
     bd.y = sy;
+    den_came ();
     if (den_wet ()) {
         return 1;
     }
@@ -403,6 +404,7 @@ void s_den_intents (void)
         case I_ATTACK:                          /* (A round's blow, struck at its moment, its ready as it's taken (part
                                                 **   15's blow_t): not the clock's as the world gets to it, so a fight's
                                                 **   the same whatever the passes' timing; the user's, 2026-11-13) */
+            blow_due (I_ATTACK_FOE (m), &bd.ready);   /* (But not before its foe came to where it is) */
             bd.ready += HUB->round;
             if (was != DO_FIGHT) {
                 den_close (I_ATTACK_FOE (m), I_ATTACK_AIM (m));   /* (Its attack begun: closed with, told first, part

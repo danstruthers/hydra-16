@@ -123,6 +123,9 @@ void __fastcall__ t_cut (unsigned char k);     /* (dq0w.c's: actor k's (its entr
 unsigned char __fastcall__ t_cut_k (unsigned char kind);  /* (dq0w.c's: body bd's long task broken off by an intent of
                                                 **   kind kind, not a door's) */
 void den_tasks (void);                          /* (Part den_limbs: wlimbs.c) The actors' long tasks come to their end done */
+void den_came (void);                           /* (dq0w.c's: body bd come to the square it's on as its ready says) */
+void __fastcall__ blow_due (unsigned char def, unsigned long* r);   /* (dq0w.c's: a blow at def due at *r, no sooner than
+                                                **   def came there: every actor's) */
 void pc_blow (void);                            /* (wfight.c's, the main RAM's: parts fight_blows, blow_go, one16d's) The
                                                 **   character's blow at the actor it's posted (ffoe) */
 extern unsigned char ffoe, faim, fstrike, fshand, fstance;   /* (dq0w.c's: the character's fight's choices, its intent's,

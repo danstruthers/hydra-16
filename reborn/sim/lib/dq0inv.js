@@ -221,7 +221,9 @@ function unseen(r, rs) {
     at = j + 1;
     const line = j + 1;                                      // (Its CR the line-th: the recorder's enters then)
     if (!a.game || !a.text) return;
-    const seen = new Set([...(seenAt[line - 1] || []), ...(seenAt[line] || [])]);
+    const seen = new Set([...(seenAt[line - 1] || []), ...(seenAt[line] || []),
+      ...(a.cmd === 'quit' ? seenAt[line + 1] || [] : [])]);   // (Its answer runs on through the next game's start, to its first line: what's
+                                                             //   seen there is the shell's line's, one after)
     for (const n of names) {
       if (seen.has(n)) continue;
       const re = new RegExp('(?:^|[.!?:] )(?:The ' + esc(n) + (n[0] < 'a' ? '|' + esc(n) : '') + ')\\b');

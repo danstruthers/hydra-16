@@ -15,6 +15,7 @@ const MID_MARK = '\u0104', NO_ROUND = 60e6 * FAST, MID_GAP = 3e6;   // (dq0fight
 const RATS_MISS = [{ kind: 'ATTACK', actor: -1, faces: [] }, { kind: 'ATTACK', faces: [99, 99] }];   // (A scene's rig: the character's blows as keyed, every other's a marginal failure against the defender's, blocked or missed: a real-time fight's foe that can't fell the character, rt2's)
 const NO_ROUND_MID = 400e6 * FAST;   // (dq0fightmid's own wait for a round, 2026-11-21, the coordinator's: its rat fights on, so a round comes; 60M let a line go with none met as the tasks' timing moved)
 const FIGHTMID = ['d', 'wait', 'go right', 'inventory', MID_MARK + 'look', MID_MARK + 'wait', MID_MARK + 'inventory', MID_MARK + 'go left'];   // (dq0fightmid's lines: dq0fightcmd's way to the rats, a rat engaged as inventory's typed, then lines typed mid-round: a look and what's carried told at once, the fight going on; a wait and a step held till its round's out, the fight stopped for them, and taken up again as the rat bites)
+const ROUNDS = 16, FIGHTPACE = ['d', 'wait', 'go right', 'inventory'];   // (dq0fightpace's: dq0fightmid's way to the rats, a rat engaged as inventory's typed, then nothing for so many rounds)
 const FELLED = ['d', 'wait', 'go right', 'inventory', MID_MARK + 'look', MID_MARK + 'look', MID_MARK + 'look', MID_MARK + 'wait', MID_MARK + 'go left'];   // (dq0felled's: dq0fightmid's way to the rats, a rat engaged and hurt as inventory's typed, then lines typed mid-round, a blow felling it as one waits)
 const PCFELLED = ['d', 'wait', 'go right', 'inventory', 'wait 1 minute'];   // (dq0pcfelled's: dq0fightcmd's way to the rats, a rat engaged as inventory's typed, then a line typed at the prompt as it fights on, meeting the bite that fells the character; the game quit as that's told)
 const FIGHTCMD = ['d', 'wait', 'go right', 'attack the rat', 'inventory', 'wait', 'look', 'wait', 'inventory', 'wait', 'look'];   // (dq0fightcmd's lines: dq0fight's way to the rats, the fight begun, a rat engaged as the first command after's typed, then commands typed as it fights, waits between for its blows: every one timed, gw3's)
@@ -2188,6 +2189,59 @@ module.exports = {
       sdcard: true
     },
     {
+      name: 'dq0fightpace', near: ['fight', 'denizens'], what: "Dingus Quest Zero's fight with nothing typed, at each real pace: the character and the rat before it strike a blow a round each, one path for every actor (WORLD-MODEL.md's P2; OPEN.md's W21, 2026-12-26: the rat struck up to 46 in 16 rounds, working off time from before the character came there), and the game's clock starts with the game (it began at the Hydra's time since power-up, minutes on, and the first denizens as far behind it)",
+      init: 't_rc', cycles: 4000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm', 'echo b115200 >/dev/serctl',
+        ...['m', 'n', 'r'].flatMap(p => ['dq0 -p ' + p + ' -s 5 -c /ram/c.hm -k sword -T', ...FIGHTPACE, 'quit']), 'echo $status'] })).split('\u0101quit\r').join(MID_MARK + 'quit\r') },   // (Each game's quit held till its rounds are fought)
+      start(m) {
+        dq0Scene(m, [1, 2, 3].flatMap(g => [{ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0) },   // (dq0fightmid's rat, no blow of either's a wound)
+          { g, line: 'inventory', n: 1, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] }]));
+        const H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
+        const o = p => H.off('hub', p), ST = o('slot.state'), KD = o('slot.kind'), AC = o('slot.actor'), NOW = o('now'), RD = o('round'), SG = o('starting');
+        const RDY = o('bodies[2].ready'), NEXT = RDY - o('bodies[1].ready');   // (The second denizen's, and from one to the next)
+        const w = (h, i, n) => { let v = 0; while (n--) v = v * 256 + h[i + n]; return v; };
+        this.fights = [];
+        this.began = [];                        // (Each game's clock as its start ends)
+        let was = false, fight = null, asked = -1, starting = 0;
+        a.tick = (d, t) => {
+          const h = m.dq0 && m.dq0.bank(0);
+          if (h && starting && !h[SG]) self.began.push(w(h, NOW, 4));
+          starting = h ? h[SG] : 0;
+          if (!h || a.rxQueue[0] !== MID_MARK) { fight = null; asked = -1; return tick(d, t); }
+          if (asked < 0) asked = m.cpu.cyc;
+          const on = h[ST] === H.C.REQ_POSTED && h[KD] === H.C.RS_ATTACK, now = w(h, NOW, 4), round = w(h, RD, 2);
+          for (let k = 0; k < 7; k++) {         // (The others kept waiting, the fight's noise rousing them or not: five rats at a 1.8D at
+            const i = RDY + k * NEXT;           //   the menacing pace are more than its CPU has time for, and the pace is one fight's here)
+            if (w(h, i, 4) < now + 500) for (let b = 0, v = now + 3000; b < 4; b++) h[i + b] = v >>> 8 * b & 255;
+          }
+          if (on && !was && h[AC] < 2) {        // (The character's, or the rat's before it: entry 0)
+            if (!fight) self.fights.push(fight = { round, from: now, to: now, pc: 0, foe: 0 });
+            ++fight[h[AC] ? 'foe' : 'pc'];
+          }
+          was = on;
+          if (fight) fight.to = now;
+          if ((fight && now - fight.from >= ROUNDS * round) || m.cpu.cyc - asked > ROUNDS * 5 * 3579545 * 1.5 * FAST) { a.rxQueue.shift(); return tick(d, t); }
+          const q = a.rxQueue.splice(0);
+          try { return tick(d, t); } finally { a.rxQueue.push(...q); }
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], notes = this.notes = [], names = ['menacing', 'normal', 'relaxed'];
+        if (this.fights.length !== 3) f.push(this.fights.length + ' fights, not 3');
+        if (this.began.length !== 3) f.push(this.began.length + ' games\' starts seen, not 3');
+        this.began.forEach((n, i) => { if (n > 10) f.push(names[i] + ': the clock at ' + n + ' tenths as the game starts'); });
+        this.fights.forEach((x, i) => {
+          const n = Math.floor((x.to - x.from) / x.round);
+          notes.push(names[i] + ': ' + n + ' rounds, the character ' + x.pc + ' blows, the rat ' + x.foe);
+          if (n < ROUNDS) f.push(names[i] + ': only ' + n + ' rounds fought');
+          for (const [who, b] of [['character', x.pc], ['rat', x.foe]]) if (Math.abs(b - n) > 2) f.push(names[i] + ': the ' + who + ' struck ' + b + ' blows in ' + n + ' rounds');
+        });
+        return f;
+      },
+      sdcard: true
+    },
+    {
       name: 'dq0fightmid', near: ['fight', 'denizens'], what: "Dingus Quest Zero's commands typed in the middle of the character's own round (the coordinator's, start2, 2026-11-20: a line typed as the character fights on is held till the round's blow is struck, the blow's referee test then worked in the background, 830,000 cycles in start1's trace, a D17 risk the suite didn't reach): dq0fightcmd's rats at seed 5, one put before the character, hostile and fighting it (dq0Poke's engage, as inventory's typed); then look, wait, inventory and go left (the fight taken up again after the wait as the rat bites), each typed (3M cycles after the line before at least, no prompt waited for: the fight goes on) as the world's referee slot holds the character's own blow (RS_ATTACK, the character striking, not yet answered), each one's first letter within the user's 720,000 cycles (D17), at the normal pace, the menacing pace and as played (dq0Paces)",
       init: 't_rc', cycles: 3000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm', 'echo b115200 >/dev/serctl',
@@ -2243,7 +2297,7 @@ module.exports = {
       name: 'dq0felled', near: ['fight', 'denizens'], what: "Dingus Quest Zero's foe felled while a line waits (reach1's find, 2026-11-20: dq0fightmid's \"go left\" once 6,506,445 cycles, the blow knocking the rat senseless as the line waited, the referee's own work 4.52M of it: its rounds out worked by the book's shock rolls, a round each, up to an hour's, each a die a point of its universal penalty), by the words and dq0Timer's times: dq0fightmid's rats at seed 5, one put before the character hostile and fighting it, and hurt (a minor wound of level 8: its every shock roll failed, the most rounds out the referee works: an hour's); then lines typed as the character's own blow is being worked (dq0fightmid's way): looks, a wait and a step; a blow felling the rat as one waits, and every first letter held to D17, at the normal pace, the menacing and as played",
       init: 't_rc', cycles: 3200e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm', 'echo ml swd 90 >> /ram/c.hm', 'echo b115200 >/dev/serctl',
-        'dq0 -p n -s 5 -c /ram/c.hm -k sword -T', ...FELLED, 'quit', ...dq0Paces('dq0 -p n -s 5 -c /ram/c.hm -k sword -T', FELLED), 'echo $status'] })).split('ā' + MID_MARK).join(MID_MARK) },
+        'dq0 -p n -s 5 -c /ram/c.hm -k sword -T', ...FELLED, 'quit', ...dq0Paces('dq0 -p n -s 5 -c /ram/c.hm -k sword -T', FELLED), 'echo $status'] })).split('ā' + MID_MARK).join(MID_MARK).split('\u0101quit\r').join(MID_MARK + 'quit\r') },   // (Each game's quit typed mid-round too, dq0fightmid's: another rat taking up the fight, every blow a miss, no prompt came for a billion cycles, a 1.8D's, 2026-12-26)
       // (No -R since dice2's keyed dice, 2026-11-24: the character's first blow rigged (start's), the rat felled, not
       // killed, as the first look waits, in every game; its -R pins, scene1's and speed11's, the dice searched for it)
       start(m) {
@@ -2262,7 +2316,7 @@ module.exports = {
         // any wound fells it: in the 37-byte layout the normal game's rat fell so before a line was typed (even1's, 2026-11-25))
         const H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
         const ST = H.off('hub', 'slot.state'), KD = H.off('hub', 'slot.kind'), AC = H.off('hub', 'slot.actor');
-        const MIDS = FELLED.filter(l => l[0] === MID_MARK).length;
+        const MIDS = FELLED.filter(l => l[0] === MID_MARK).length + 1;   // (And each game's quit)
         let since = -1, arm = 0;                 // (arm: each game's first marked line's FELL, 1 posted, 2 in place, 3 no blow under way since: the next is its)
         const P = dq0FightPause(m);             // (A player's pause between lines mid-fight, the user's T3, 2026-11-22: a line
         this.mids = [];                         //   typed mid-round once the one before is answered and a second on, PLAYER_PAUSE)
@@ -2434,9 +2488,10 @@ module.exports = {
       name: 'dq0zones', initiative: true, near: ['fight', 'denizens'], what: "Dingus Quest Zero's engagement by mover, a fight heard and a creature's hold (one16b's step 8, stage (b): wbody.c's zones and zone.s, every mover's square; dq0w.c's s_engaged any pair's; wfight.c's den_close, the holds per holder; dq0d.c's aim_of, the user's 2026-12-01 rules): a theme's brigands and vermin hostile to one another (seed 1); game 1, a bandit (steady, its heart for it) and a giant rat put two squares apart before the character, at the turns pace with the engage test on: one comes up to the other, its attack begun told seen (E_DEN DE_FIGHTS, its foe the other: \"The bandit closes with the giant rat.\" or the rat's), and they fight; game 2, the same two put behind the character, out of its sight: the fight heard at its bout's start alone, by the hearing rule (\"You hear fighting ...\" once, never named); game 3, a lindworm (kinds.txt's arms crush) hostile beside the character: it seizes it (E_FIGHT O_HOLD, the lindworm at the character: \"The lindworm seizes you and holds you fast.\"), and the character's walk, held, its try to break free (E_FIGHT GM_BREAK's O_STRUGGLES or O_FREE, the character at the lindworm), not a step",
       init: 't_rc', cycles: 4000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | Vermin h' > /ram/g/theme.txt",
-        "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g',
+        "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt", 'mkdir /ram/h', 'cp /ram/g/theme.txt /ram/h/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g',
         'look', 'wait', 'wait', 'look', 'wait', 'wait', 'quit',
-        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g', 'look', 'wait', 'wait', 'wait', 'quit',
+        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/h', 'look',   // (A dungeon of its own: game 1's carried on, its rat lay senseless as its fight's dice fell, 2026-12-26)
+        'wait', 'wait', 'wait', 'quit',
         'mkdir /ram/w', "echo 'faction | Worms | lindwrm | 0-0 | 30 | - | 0 | h | -' > /ram/w/theme.txt",
         'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/w', 'look', 'wait', 'go south', 'go south', 'wait', 'quit', 'echo $status'] })) },
       start(m) {

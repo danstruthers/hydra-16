@@ -968,6 +968,31 @@ static void waiting (void)
     }
 }
 
+/* When each actor came to the square it's on (0 the character, else its entry plus 1): the character as it's looked for
+** there (looked), a denizen as its step's done */
+static unsigned long came[NACTORS + 1];
+
+void den_came (void)
+{
+    came[bk + 1] = bd.ready;
+}
+
+/* A blow at def due at *r (the striker's ready, before the round it adds): no sooner than def came to the square it's struck
+** on.  One behind the clock catches up in full (WORLD-MODEL.md's Ti1), but with what it did then, not with blows at one not
+** there yet: a rat met as the Hydra had fallen behind bit five times in a second (OPEN.md's W21).  The character's and
+** every denizen's (P2); the hub's header in the window */
+void __fastcall__ blow_due (unsigned char def, unsigned long* r)
+{
+    unsigned long t = came[def];
+
+    if (t > HUB->now) {
+        t = HUB->now;                           /* (Its step still under way) */
+    }
+    if (*r < t) {
+        *r = t;
+    }
+}
+
 /* The senses asked to look about (the denizens it sees with it), and waited for, the things it saw made their own;
 ** the first time there, the reply's (LF_ARRIVE: by the senses' memory of the room) */
 static unsigned npx, npy;
@@ -979,6 +1004,7 @@ static unsigned char __fastcall__ looked (unsigned char first)
         npx = HUB->pc.x;
         npy = HUB->pc.y;
         nps = HUB->pc.sn;
+        came[0] = HUB->now;
         it_near ();
     }
     HUB->look.first = first;
@@ -6660,12 +6686,20 @@ static unsigned char fdef;                      /* (Its blow left to main, struc
 
 static void __fastcall__ fight_blow (unsigned char k)
 {
+    unsigned long r;
+
     if (!pshoot && swatted (k)) {               /* (Its target changed as it fought, struck with a soft thing: one
                                                 **   attempt, the fight over) */
         act.cut = 1;
         return;
     }
+    r = HUB->pc.ready;
     busy (HUB->round);
+    if (HUB->tpr && HUB->pc_task.done) {        /* (Fighting on at the real paces: its next round from the last one's end,
+                                                **   as a denizen's, not from when the world came to it) */
+        blow_due (k, &r);
+        free_at = HUB->pc.ready -= HUB->now - r;
+    }
     exert (GA_WORK, HUB->round);                /* (A round of fighting strenuous work: the user's, 2026-10-21, the
                                                 **   book's second variant, a level each five minutes of it) */
     ftired |= wres;
@@ -8375,9 +8409,12 @@ static void clock_run (void)
     unsigned t = hy_ticks (), d = t - last;
 
     last = t;
-    if (HUB->paused || HUB->hold || !HUB->tpr || ((HUB->scene & SCENE_LINE) && HUB->scene != HUB->scene_d)) {
+    if (HUB->paused || HUB->hold || !HUB->tpr || HUB->starting || ((HUB->scene & SCENE_LINE) && HUB->scene != HUB->scene_d)) {
         return;                                 /* (And a test's scene a line waits for: no time for it, as it's put in
-                                                **   place) */
+                                                **   place.  And none as the game starts, what waits on it served meanwhile
+                                                **   (waiting's): the first look here counted every tick since the Hydra
+                                                **   was switched on, up to 27 game minutes at the menacing pace, and the
+                                                **   first denizens began that far behind the clock, OPEN.md's W21) */
     }
     while (d) {                                 /* (64 ticks at a time: in 16 bits, cc65's longs slow, and this
                                                 **   each time round) */
