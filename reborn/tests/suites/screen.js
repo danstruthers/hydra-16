@@ -77,7 +77,7 @@ const VT_FIXTURES = [
   ['colm', 'text\x1b[?3hafter', false],
 ];
 const VT_PAINT = '\x1b[1;31mRed bold\x1b[0m plain \x1b[7mrev\x1b[27m\r\n\x1b(0lqqqk\x1b(B box\r\n' + 'W'.repeat(100) +
-  '\r\n\x1b[44;33m blue bg \x1b[0m\r\n\x1b[10;5Hmiddle\x1b[12;1H\x1b#6wide\x1b[3;20r\x1b[15;7Hend';
+  '\r\n\x1b[44;33m blue bg \x1b[0m \x1b[30;100mgrey\x1b[103mlight\x1b[107mwhite\x1b[0m\r\n\x1b[10;5Hmiddle\x1b[12;1H\x1b#6wide\x1b[3;20r\x1b[15;7Hend';
 // (vtpaint's steps: window 1 made, written, shown (a read of its /text a request at a time paints the serial port,
 // as a reader waiting for keys would), the screen read; then window 0 shown, and the screen's rows printed)
 const VT_PAINT_RC = [
@@ -327,6 +327,18 @@ const VSD_LINES = [
   ['cat /sd/v/hello.txt', 'hello from the vera'],
   ['echo written >/sd/v/new.txt; cat /sd/v/new.txt', 'written'],
   ['ls /sd', 'v/'],
+];
+
+// The pointer test's: [what, what's done (p: pointer.js's, smc), where the pointer is then], the last two with 40 columns and 80
+const POINTED = [
+  ['the first move', p => p.at(115.5, 362.5), '115 362'],
+  ['a click somewhere else', p => { p.at(200, 100, 1); p.at(200, 100, 0); }, '200 100'],
+  ['forty moves at once', p => { for (let i = 1; i <= 40; i++) p.at(i * 15, i * 11); }, '600 440'],
+  ['off by the left, and back at the top', p => { p.at(0, 200); p.at(500, 60); }, '500 60'],
+  ['past the corner', p => p.at(-5, 9999), '0 479'],
+  ['a move of another\'s, then one', (p, smc) => { smc.move(37, -120, 0); p.at(250, 200); }, '250 200'],
+  ['40 columns', p => p.at(300, 201), '150 100'],
+  ['80 again', p => p.at(301, 201), '301 201'],
 ];
 
 module.exports = {
@@ -872,6 +884,38 @@ module.exports = {
         if (s.mouseId !== 3) f.push('the SMC\'s mouse in mode ' + s.mouseId + ' (3, a wheel\'s, asked for)');
         if (s.mouseLost) f.push(s.mouseLost + ' packets lost on the SMC');
         this.notes = ['the SMC: ' + s.reads + ' reads, ' + s.nacks + ' with nothing (unanswered); the I2C bus: ' + m.i2c.stats.starts + ' starts'];
+        return f;
+      },
+    },
+    {
+      name: 'pointer', jsOnly: 'the danlang emulator has no page to point in',
+      what: 'the mouse in the emulator\'s page (sim/lib/pointer.js: the browser page\'s and --view\'s): the Hydra\'s pointer goes to where the PC\'s mouse is, from the middle, where vid begins it; a click\'s buttons there, not on the way; many moves at once; off the screen by one side and back somewhere else; past its edges; after a move of another\'s; and with 40 columns, whose dots are twice as big',
+      init: 'init', cycles: 200e6,
+      // (POINTED's steps, one a \u0400: where the last left the pointer looked at first)
+      start(m) {
+        const { createPointer } = require('../../../base/sim/lib/pointer.js');
+        const p = createPointer(m.smc, m.vera), type = m.smc.type, steps = POINTED.slice(), seen = this.seen = [];
+        let last = null;
+        m.smc.type = ch => {
+          if (ch !== '\u0400') return type(ch);
+          const s = m.vera.sprites;
+          if (last) seen.push([last[0], last[2], [s[10] | s[11] << 8, s[12] | s[13] << 8, (s[14] >> 2) & 3].join(' ')]);
+          last = steps.shift();
+          if (last) last[1](p, m.smc);
+        };
+      },
+      get machine() {
+        const W = '\u0101', M = '\u0100\u0100\u0400\u0100\u0100', pt = n => '\u0102' + M.repeat(n) + '\u0103', n = POINTED.length;
+        return { vera: true, smc: true, input: '\u0100'.repeat(12) + '\r' + W + 'rc\r' + W + 'cat /dev/vid/mouse >/ram/m &\r' + pt(n - 2) +
+          'echo mode 40x30 >/dev/vid/ctl\r' + pt(1) + 'echo mode 80x60 >/dev/vid/ctl\r' + pt(2) + 'cat /ram/m; echo; echo pointed\r' + W };
+      },
+      expect: ['\npointed\n% '],
+      check(m, out) {
+        const f = this.seen.filter(([, want, got]) => got !== want + ' 3').map(([what, want, got]) => what + ': the pointer at ' + got + ' (' + want + ' 3 wanted: x, y, shown)');
+        if (this.seen.length !== POINTED.length) f.push(this.seen.length + ' steps looked at (' + POINTED.length + ' wanted)');
+        const clicks = [...out.matchAll(/m +(\d+) +(\d+) +(\d+) +\d+ /g)].map(r => r.slice(1).join(' ')).filter((r, i) => i).join(', ');
+        if (!clicks.includes('200 100 1') || !clicks.includes('200 100 0')) f.push('the click at 200 100: /dev/vid/mouse had ' + clicks);
+        if (m.smc.mouseLost) f.push(m.smc.mouseLost + ' packets lost on the SMC');
         return f;
       },
     },

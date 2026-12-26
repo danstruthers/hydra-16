@@ -1,0 +1,26 @@
+; surfer.hl - a reader's own code, for textsurf and surf: copy it to /sram/grid
+
+(def {pages} 0)
+(def {home} NIL)
+(def {history} "/sram/grid/history.txt")
+
+; Every page that's opened goes in a list, but for one, which isn't opened at all.
+; The first one's directory is the tour's
+(on :surfer :open (fn {source what} {do
+  =(surf (snd what))
+  (if (nil? home) (set! {home} (substring surf 0 (+ 1 (last-index-of surf "/")))))
+  (if (ends-with? surf "note.idml")
+    (do (surfer-say "My own code won't open that one.") NIL)
+    (do (append-file history surf "\n") T))}))
+
+(on :surfer :shown (fn {source page} {do
+  (set! {pages} (+ pages 1))
+  (surfer-say (format "Page {} of today: {}" pages (page :surf)))}))
+
+; F2 is the tour's contents, F3 the list
+(on :surfer :key (fn {source key} {cond
+  {(eq key :f2) (do (surfer-go (+ home "index.idml")) NIL)}
+  {(eq key :f3) (do (surfer-go history) NIL)}
+  {T T}}))
+
+(on :surfer :alert (fn {source what} {surfer-say (format "A page wants you to know: {}" what)}))

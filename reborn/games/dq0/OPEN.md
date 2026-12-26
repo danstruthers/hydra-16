@@ -389,7 +389,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 
   reborn **merged** 2026-12-26. The game's own code is as it was but for a line's hold, reborn's fix brought over: held
   from the line's first key (the hub's ui_kt), so the minds, the senses and the world are at work again together, not
-  three seconds each after the last. The suites on the merged build, on both boards: the base's 34, the system's 225,
+  three seconds each after the last. The suites on the merged build, on both boards: the base's 34, the system's 231,
   the game's 457 (the three above skipped). Tests that had only run on a 1.8D made true at both speeds: the held
   lines, the pauses and D17's targets are times, not cycles. The words of the games at the turns pace the same, "ABI
   2" apart. The scheduler checked pick by pick against its model (base/tools/schedcheck.js, FD_WAIT's waits in it

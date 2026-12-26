@@ -10,6 +10,8 @@ faults in a board you've built are in the manual's section 5.7 and in Topic 6. T
 | The page opens, but nothing appears in the console | The browser blocked the page's scripts, or it's a very old browser | Try another browser. Some school set-ups block a page opened from a network drive. Copy it to the computer's own disk, and try again |
 | A student's files have gone since last lesson | Another computer, another login, or the browser's storage was cleared (Topic 3) | Nothing brings them back. **Save card** at the end of every lesson, from now on |
 | Typing does nothing | The console doesn't have the keyboard | Click in the console |
+| The serial console has no prompt | It says `press Enter for a shell`, because the Vera X's screen has the first shell | Click in the console, and press <kbd>RETURN</kbd> |
+| Typing at the Vera X's screen does nothing | The screen doesn't have the keyboard, or the Vera X's keyboard and mouse are off in **Setup…** | Click on the screen. If that doesn't help, turn them on in Setup, and press **Power cycle with these** |
 | <kbd>CTRL</kbd>-<kbd>W</kbd> closed the page, or <kbd>CTRL</kbd>-<kbd>N</kbd> opened a window | The browser took the key before the page saw it | There's no cure inside a browser tab. Find out beforehand which keys your browser takes, and warn the class. Or use the terminal emulator, which doesn't have the problem |
 | No sound | The **Sound** button hasn't been pressed, the speed isn't **Real time**, or the computer is muted | In that order |
 | Music plays too fast | The speed is 2×, 4× or **As fast as it goes** | Set it to **Real time** |

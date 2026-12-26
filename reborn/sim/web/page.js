@@ -23,9 +23,15 @@ const CLOCKS = { '1.8D': 3.579545e6, '2.0A': 7.15909e6 };     // (Each board's: 
 
 // ---- The setup, kept
 
-const DEFAULTS = { board: '2.0A', vera: true, smc: false, rtc: true, modules: 3, fmStraight: false, size: '80x24', speed: '1' };   // (modules: sim/lib/machine.js's DEFAULT_MODULES, the board's)
+const DEFAULTS = { v: 2, board: '2.0A', vera: true, smc: true, rtc: true, modules: 3, fmStraight: false, size: '80x24', speed: '1' };   // (modules: sim/lib/machine.js's DEFAULT_MODULES, the board's)
 const store = {
-  get: () => { try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hydra16.setup') || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } },
+  get: () => {
+    try {
+      const s = JSON.parse(localStorage.getItem('hydra16.setup') || '{}');
+      if (!s.v) delete s.smc;                                 // (Kept by a page whose keyboard was off to begin with: it wasn't chosen)
+      return Object.assign({}, DEFAULTS, s, { v: DEFAULTS.v });
+    } catch (e) { return Object.assign({}, DEFAULTS); }
+  },
   set: s => { try { localStorage.setItem('hydra16.setup', JSON.stringify(s)); } catch (e) { /* (Not kept: a private window) */ } },
 };
 let setup = store.get();
@@ -347,8 +353,8 @@ function drawFrame(f) {
   for (let i = 0, o = 0; i < 640 * 480; i++, o += 4) { const c = rgb[p[i]]; d[o] = c >> 16; d[o + 1] = (c >> 8) & 255; d[o + 2] = c & 255; d[o + 3] = 255; }
   scx.putImageData(img, 0, 0);
 }
-// Its keyboard and mouse (the input controller's), while the screen has the focus
-let mdx = 0, mdy = 0, mb = 0, mw = 0, moved = false, lastX = null, lastY = null;
+// Its keyboard and mouse (the input controller's), while the screen has the focus.  The mouse is sent as where it is, on
+// the screen's 640 x 480, and the worker has the Hydra's pointer go there
 const vkey = (e, down) => {
   if (!setup.smc) return;
   const n = KEYNUM[e.code];
@@ -360,22 +366,14 @@ scv.addEventListener('keydown', e => vkey(e, true));
 scv.addEventListener('keyup', e => vkey(e, false));
 scv.addEventListener('blur', () => { $('kstate').textContent = setup.vera && setup.smc ? 'click the screen for its keyboard and mouse' : ''; });
 scv.addEventListener('focus', () => { if (setup.smc) $('kstate').textContent = 'the keyboard and mouse are the Hydra\'s: click elsewhere to give them back'; });
-scv.addEventListener('mousedown', e => { scv.focus(); mb = e.buttons & 7; moved = true; e.preventDefault(); });
-scv.addEventListener('mouseup', e => { mb = e.buttons & 7; moved = true; });
+const point = (e, w = 0) => {
+  if (!setup.smc || document.activeElement !== scv) return;
+  worker.postMessage({ type: 'mouse', x: e.offsetX * 640 / scv.clientWidth, y: e.offsetY * 480 / scv.clientHeight, b: e.buttons & 7, w });
+};
+scv.addEventListener('mousedown', e => { scv.focus(); point(e); e.preventDefault(); });
+for (const t of ['mouseup', 'mousemove', 'mouseenter']) scv.addEventListener(t, e => point(e));
 scv.addEventListener('contextmenu', e => e.preventDefault());
-scv.addEventListener('mousemove', e => {
-  const x = e.offsetX * 640 / scv.clientWidth, y = e.offsetY * 480 / scv.clientHeight;
-  if (lastX !== null) { mdx += x - lastX; mdy += y - lastY; moved = true; }
-  lastX = x; lastY = y; mb = e.buttons & 7;
-});
-scv.addEventListener('mouseleave', () => { lastX = lastY = null; });
-scv.addEventListener('wheel', e => { if (document.activeElement !== scv) return; mw += Math.sign(e.deltaY); moved = true; e.preventDefault(); }, { passive: false });
-setInterval(() => {
-  if (!moved || !setup.smc || document.activeElement !== scv) { moved = false; return; }
-  const dx = Math.trunc(mdx), dy = Math.trunc(mdy), w = Math.max(-8, Math.min(7, mw));
-  mdx -= dx; mdy -= dy; mw = 0; moved = false;
-  worker.postMessage({ type: 'mouse', dx, dy, b: mb, w });
-}, 16);
+scv.addEventListener('wheel', e => { if (document.activeElement !== scv) return; point(e, Math.sign(e.deltaY)); e.preventDefault(); }, { passive: false });
 
 // ---- The sound
 

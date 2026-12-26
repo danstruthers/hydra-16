@@ -93,27 +93,41 @@ function build(out) {
   return { size: html.length, worker, page };
 }
 
-// The worker's bundle in Node, as a page would run it on a board: boot, then a line typed and its answer
+// The worker's bundle in Node, as a page would run it on a board, set up as it starts (page.js's DEFAULTS): boot, then a line
+// typed at the serial console and its answer; then one at the Vera X's keyboard, a directory made, seen from the serial console;
+// then the mouse, put somewhere on the Vera X's screen: the Hydra's pointer drawn there
 function check(out, board) {
   const vm = require('vm');
   const html = fs.readFileSync(out, 'utf8');
   const code = html.match(/<script id="worker-src" type="text\/plain">\n([\s\S]*?)<\/script>/)[1].replace(/<\\\/(script)/gi, '</$1').replace(/<\\!--/g, '<!--');
   const b64 = html.match(/<script id="roms"[^>]*data-bios="(\d+)" data-bios20="(\d+)"[^>]*>\n([^<]*)\n<\/script>/);
   const all = zlib.gunzipSync(Buffer.from(b64[3], 'base64')), n = +b64[1], k = n + +b64[2];
-  let text = '', fail = '';
-  const self = { postMessage: msg => { if (msg.type === 'out') text += msg.s; if (msg.type === 'halted') fail = 'halted: ' + msg.why; } };
+  const { KEYNUM } = require('../../base/sim/lib/keynum.js'), setup = vm.runInNewContext('(' + html.match(/\nconst DEFAULTS = (\{.*?\});/)[1] + ')');
+  let text = '', fail = '', frame = null;
+  // The first dot drawn in the screen's lower half, where there's no text: the pointer's tip, x and y
+  const tip = () => { const i = frame ? frame.findIndex((p, i) => i >= 640 * 240 && p) : -1; return i < 0 ? 'nowhere' : i % 640 + ', ' + Math.floor(i / 640); };
+  const self = { postMessage: msg => { if (msg.type === 'out') text += msg.s; if (msg.type === 'halted') fail = 'halted: ' + msg.why; if (msg.type === 'frame' && msg.pixels) frame = msg.pixels; } };
   const ctx = vm.createContext({ self, performance, setTimeout, clearTimeout, console, Math, Date });
   vm.runInContext(code, ctx);
   const ab = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
-  self.onmessage({ data: { type: 'boot', bios: ab(board === '2.0A' ? all.subarray(n, k) : all.subarray(0, n)), prom: ab(all.subarray(k)), opt: { board, vera: true, smc: true, rtc: true, modules: 3 }, cards: {} } });
+  self.onmessage({ data: { type: 'boot', bios: ab(board === '2.0A' ? all.subarray(n, k) : all.subarray(0, n)), prom: ab(all.subarray(k)), opt: { board, vera: setup.vera, smc: setup.smc, rtc: setup.rtc, modules: setup.modules }, cards: {} } });
   self.onmessage({ data: { type: 'speed', x: 0 } });
   const t0 = Date.now();
   return new Promise(done => {
-    let typed = false, entered = false;
+    let typed = false, entered = false, looked = 0, pointed = 0;
+    const keys = ['KeyM', 'KeyK', 'KeyD', 'KeyI', 'KeyR', 'Space', 'Slash', 'KeyS', 'KeyR', 'KeyA', 'KeyM', 'Slash', 'KeyS', 'KeyE', 'KeyE', 'KeyN', 'Enter'];   // (mkdir /sram/seen: each console's shell has a /ram of its own)
     const poll = () => {
       if (!entered && text.includes('press Enter for a shell')) { entered = true; self.onmessage({ data: { type: 'keys', s: '\r' } }); }   // (The serial port's shell: CONSOLES.md)
       if (!typed && /> ?$|% ?$/.test(text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').trimEnd() + ' ')) { typed = true; self.onmessage({ data: { type: 'keys', s: '1 2 + .\r' } }); }
-      const ok = typed && /\b3 +ok|\b3\s/.test(text.split('1 2 + .').slice(1).join(''));
+      const sum = typed && /\b3 +ok|\b3\s/.test(text.split('1 2 + .').slice(1).join(''));
+      if (sum && keys.length) { const n = KEYNUM[keys.shift()]; for (const down of [true, false]) self.onmessage({ data: { type: 'key', n, down } }); }   // (Let go at once: one held repeats)
+      else if (sum && ++looked % 10 === 0) self.onmessage({ data: { type: 'keys', s: 'ls /sram\r' } });
+      const seen = sum && /\bseen\//.test(text);
+      if (seen && !pointed++) self.onmessage({ data: { type: 'mouse', x: 431, y: 353, b: 0, w: 0 } });
+      if (seen) self.onmessage({ data: { type: 'frame' } });
+      const ok = seen && tip() === '431, 353';
+      if (pointed > 30) fail = 'the mouse is at 431, 353, and the Hydra\'s pointer ' + tip();
+      if (!seen && looked > 60) fail = 'what was typed at the Vera X\'s keyboard isn\'t there';
       if (ok || fail || Date.now() - t0 > 60000) {
         self.onmessage({ data: { type: 'pause', on: true } });
         done({ ok: ok && !fail, text, fail });
@@ -216,7 +230,7 @@ async function main(argv) {
     for (const board of ['1.8D', '2.0A']) {
       const c = await check(out, board);
       ok = ok && c.ok;
-      console.log('the worker, a ' + board + ' board: ' + (c.ok ? 'booted HydraOS, and 1 2 + . gave 3' : 'FAILED' + (c.fail ? ' (' + c.fail + ')' : '') + '; its console:\n' + c.text));
+      console.log('the worker, a ' + board + ' board: ' + (c.ok ? 'booted HydraOS, 1 2 + . gave 3, the Vera X\'s keyboard types, and its pointer is where the mouse is' : 'FAILED' + (c.fail ? ' (' + c.fail + ')' : '') + '; its console:\n' + c.text));
     }
     if (!ok) process.exit(1);
   }

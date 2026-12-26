@@ -462,7 +462,7 @@ With a Vera X, use `surf` on its screen:
 
 <figure><img src="figures/grid-surf.png" alt="The jokes page in surf on the Vera X's screen, with one answer shown"><figcaption>Figure 26-4. The same jokes in surf, with one answer pressed.</figcaption></figure>
 
-It has `textsurf`'s keys. You can also click on links, buttons and inputs, and turn the mouse's wheel to move through the
+It has `textsurf`'s keys. You can also click on links, buttons, inputs and anywhere in a box that can be pressed, and turn the mouse's wheel to move through the
 page. `m` changes to big letters (40 columns by 30 lines), and back.
 
 And it shows pictures. They're **BMX** files, the kind that the Commander X16 uses. The first bytes of one say how big it
@@ -666,7 +666,7 @@ real link, and a visitor could change your page. In a list, a string is only eve
 programs for other people to type into.
 
 Without a handler for `:submit`, a form is sent to the SURF in its own `surf` attribute, and the answer becomes the next
-page.
+page. That needs a program there to answer it. An ordinary file can't, and `textsurf` says so and leaves it alone.
 
 ## 26.10 A page that asks one thing after another
 

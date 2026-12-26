@@ -1,0 +1,55 @@
+~idml{
+  ~metadata{
+    ~title{The IDML tour}
+    ~looks(surf: tour.idml)
+    ~look(name: h1, like: h1, align: centre)
+    ~look(name: keys, kind: block, space: 1, flow: grid, columns: 2, gap: 2)
+    ~look(name: keys, when: narrow, flow: down)
+  }
+  ~document{
+    ~h1{The IDML tour}
+
+    Test pages for everything that textsurf and surf can show. Each says what you ought to see, so you can tell when it
+    isn't so. Go through them in textsurf first, then again in surf on the Vera X's screen.
+
+    ~h2{How a page is written}
+    ~table{
+      ~row{~cell{~link(surf: text.idml){Text}}~cell{Bold and the other styles, characters, new lines}}
+      ~row{~cell{~link(surf: blocks.idml){Blocks}}~cell{Headings, paragraphs, quotes, lists, tables}}
+      ~row{~cell{~link(surf: links.idml){Links}}~cell{Pages, parts, directories, texts; links that fail}}
+      ~row{~cell{~link(surf: inputs.idml){Inputs}}~cell{Things to type in, tick and press; a form}}
+      ~row{~cell{~link(surf: pictures.idml){Pictures}}~cell{BMX files of every kind (surf shows them)}}
+      ~row{~cell{~link(surf: long.idml){A long page}}~cell{Moving through it, finding a word}}
+    }
+
+    ~h2{How it looks}
+    ~table{
+      ~row{~cell{~link(surf: looks.idml){Looks}}~cell{Edges, room, widths, marks, and when they count}}
+      ~row{~cell{~link(surf: layout.idml){Layout}}~cell{Blocks side by side, in grids and in tables}}
+      ~row{~cell{~link(surf: colours.idml){Colours}}~cell{The sixteen, the 256, palettes}}
+      ~row{~cell{~link(surf: yours.idml){Your own}}~cell{Your looks and your code, over every page}}
+    }
+
+    ~h2{Pages with programs}
+    ~table{
+      ~row{~cell{~link(surf: elements.idml){Elements}}~cell{A program that reads and changes its page}}
+      ~row{~cell{~link(surf: events.idml){Events}}~cell{Every event, written down as it comes}}
+      ~row{~cell{~link(surf: waits.idml){Waiting}}~cell{Timers, and code that stops and goes on}}
+      ~row{~cell{~link(surf: faults.idml){Faults}}~cell{Mistakes, and code that has to be stopped}}
+      ~row{~cell{~link(surf: oxo.idml){Noughts and crosses}}~cell{A game, against the page}}
+      ~row{~cell{~link(surf: "grid!localhost/host.idml"){On a host}}~cell{The grid's five verbs, and forms that are answered. It needs host.js on the PC: see README.md}}
+    }
+
+    ~h2{Keys to try on every page}
+    ~keys{
+      ~p{~only{TAB}, ~only{RETURN}: choose, and act}
+      ~p{~only{n}: numbers, then ~only{2} ~only{RETURN}}
+      ~p{~only{t}: the page as it was written}
+      ~p{~only{l}: its looks off, and on}
+      ~p{~only{b}: back. ~only{r}: read it again}
+      ~p{~only{/}: find a word}
+      ~p{~only{m}: 40 columns (surf alone)}
+      ~p{~only{?}: all the keys}
+    }
+  }
+}

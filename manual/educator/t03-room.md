@@ -17,7 +17,7 @@ class sees thirty emulators. They stop being a web page, and become *copies of t
 
 ### Getting it onto every computer
 
-The web emulator is one file, `hydra-16.html`, of about 2.5 megabytes. It needs no installation, no network, no
+The web emulator is one file, `hydra-16.html`, of about 2.9 megabytes. It needs no installation, no network, no
 account and no plug-in. Any browser of the last few years will run it straight from a disk.
 
 1. Take it from the project's `reborn/bin` folder. On the project's GitHub page, open `reborn/bin/hydra-16.html`,
@@ -41,9 +41,10 @@ account and no plug-in. Any browser of the last few years will run it straight f
 
 As it comes, the web emulator's Hydra has a Vera X video card, and its time chip is set to the computer's time. The
 manual's Hydra has no Vera X, and its time chip isn't set, as the manual's section "This book's Hydra" says. The
-differences are small. The serial console shows fewer start-up lines, because the rest are on the Vera X's screen.
-The date is today's, and `ps` lists three more tasks. For Labs 12 and 13 you want the Vera X. For the rest it doesn't matter. Either tell the
-class to expect the differences, or have them clear the two boxes in **Setup…** once.
+differences are small. The serial console shows fewer start-up lines, because the rest are on the Vera X's screen, and
+its prompt comes only when you press <kbd>RETURN</kbd> there. The date is today's, and `ps` lists three more tasks.
+For Labs 12 and 13 you want the Vera X. For the rest it doesn't matter. Either tell the class to expect the
+differences, or have them clear the two boxes in **Setup…** once.
 
 ### Giving every student the same starting card
 

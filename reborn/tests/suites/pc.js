@@ -296,6 +296,7 @@ const TC_HOSTS = () => ({
     '/asks.idml': TC_PAGE('(dotimes {i 30} (grid :select "x.txt"))', '~p{asks}'), '/go.idml': TC_PAGE('(go "other.idml")', '~p{goes}'),
     '/stuck.idml': TC_PAGE('(set-value :s "begun") (while 1 1)', '~p(id: s){-}~input(name: i){In} ~link(surf: two.idml){Two}' + '~p{line}'.repeat(30)),
     '/two.idml': TC_PAGE('(on :keys :press (fn {s k} {set-value :s (list "key " (repr k))})) (on :page :scroll (fn {s d} {set-value :t (repr d)}))', '~p(id: s){two}~p(id: t){-}' + '~p{line}'.repeat(30)),
+    '/pick.idml': TC_PAGE('(on :a :choose (fn {s d} {show s})) (on :a :leave (fn {s d} {show "a left"})) (on :c :change (fn {s d} {show d}))', '~p{~input(id: a){A}}~p{~input(id: b){B}}~p{~input(id: c){C}}'),
     '/ask.idml': TC_PAGE('(tried {grid :select "x.txt"})', '~p{asks}~link(surf: other.idml){O} ~link(surf: two.idml){T}'),
   } },
 });
@@ -313,11 +314,44 @@ const TC_SCRIPT = [
   ['4', ['* The page says: grid!home/other.idml#p\n']], ['g other.idml', ['bye grid!home/other.idml']],
   ['g dots.idml', ['grid!home/rom/README: /grid/home/rom/README: not found', 'x', 'It isn\'t a SURF, or it\'s too long for the Hydra', 'It isn\'t a SURF, or it\'s too long for the Hydra'].map(s => '* The page says: ' + s + '\n')],
   ['1', ['* grid!home/rom/README: not found\n']], ['2', ['* grid!../rom/README: it isn\'t a SURF']], ['3', ['* grid!./home/x.txt: it isn\'t a SURF']], ['4', ['* grid!../ram/x: it isn\'t a SURF']],
-  ['g loop.idml', ['* The page says: Out of time: more than 10000 ms\n* The page\'s code has been stopped\n', '\nloops\n']],
-  ['g hog.idml', ['* The page says: Out of memory: more than 40 KB\n* The page\'s code has been stopped\n', '\nhogs\n']],
+  ['g pick.idml', ['\nA: [][1]\n']], ['1 tea for two', ['* The page says: :a\n', '\nA: [tea for two][1]\n']], ['2 x y', ['* The page says: a left\n', '\nA: [tea for two][1]\n', '\nB: [x y][2]\n']], ['3 z', ['* The page says: z\n', '\nC: [z][3]\n']],
+  ['g loop.idml', ['* Out of time: more than 10000 ms. The page\'s code has been stopped\n', '\nloops\n']],
+  ['g hog.idml', ['* Out of memory: more than 40 KB. The page\'s code has been stopped\n', '\nhogs\n']],
   ['g asks.idml', ['* The page says: The page has asked too much (20 times since its reader did anything)\n', '\nasks\n']],
   ['g go.idml', ['\ngrid!home/other.idml  (b: back)\n\nother\n']], ['q', ['\nbin/\nlib/\n%']],
 ];
+// The IDML tour (sdk/idml), for the PC's folder: its files, and what a page's textsurf is given ('' nothing); and each of its
+// pages' part of what was said
+const TOUR_DIR = path.join(__dirname, '..', '..', 'sdk', 'idml');
+const TOUR_KEYS = { 'none.k': '', 'elements.k': '1\n2\n4\n1\n2\n3\n', 'events.k': '1\n1\n1\n6\n8\n1\n1\n1\n1\n1\n1\n', 'waits.k': '1\n4\n5\n6\n', 'oxo.k': '1\n1\n1\n1\n1\n1\n',
+  'faults.k': '6\n7\n9\n10\n11\n14\n', 'inputs.k': '15 tea\n18\n19\n21\n23\n' };
+const TOUR = () => {
+  const files = Object.assign({}, TOUR_KEYS), add = d => fs.readdirSync(path.join(TOUR_DIR, d), { withFileTypes: true }).forEach(e => {
+    const n = d + e.name; if (e.isDirectory()) add(n + '/'); else files[n] = fs.readFileSync(path.join(TOUR_DIR, n)); });
+  add(''); return files;
+};
+const tourInput = pages => '\u0101echo b115200 >/dev/serctl\r' + pages.map(([n, , k]) => '\u0101textsurf ' + (n.includes('/host') ? n : '/pc/' + n) + '.idml - /pc/' + (k || 'none') + '.k\r').join('') + '\u0101echo after\r';
+// OUT: what's wrong: of each page its words (want), and nothing said to be wrong but what's wanted
+const tourSaid = (out, pages) => pages.flatMap(([n, want]) => {
+  const at = out.indexOf('textsurf ' + (n.includes('/host') ? n : '/pc/' + n) + '.idml - '), part = at < 0 ? '' : out.slice(at, (out.indexOf('\n% ', at) + 1 || out.length + 1) - 1);
+  const said = part.split('\n').filter(l => /^\* (?:The page|file!|grid!|It isn)/.test(l)).filter(l => !want.some(w => l.includes(w)));
+  return [...want.filter(w => !part.includes(w)).map(w => n + ': not ' + JSON.stringify(w)), ...said.map(l => n + ': ' + l)];
+});
+const TOUR_PLAIN = [['index', ['The IDML tour']], ['text', ['Names that aren\'t in IDML', 'a made-up name']], ['blocks', ['Twelve columns']], ['links', ['the end of the page']],
+  ['looks', ['Two looks, and a wrong one']], ['layout', ['The Hydra Gazette']], ['colours', ['What\'s passed inwards']], ['night', ['Back to the colours']], ['long', ['\n200. ']],
+  ['yours', ['Then come back to this page']], ['yours/looks', ['the reader\'s own']], ['room/index', ['The room']], ['room/door', []], ['place/note', []],
+  ['faults/unclosed', ['line 3: ~h1{ isn\'t closed']], ['faults/attribute', ['line 3: ~p\'s attribute \'2 b\' isn\'t a name']], ['faults/deep', ['line 3: ~b is nested too deep']], ['faults/empty', []]];
+const TOUR_CODE = [['inputs', [':cake is "tea"', 'secret is "a hidden value"', 'It isn\'t in a form', 'nobody.idml: not found', 'ordinary.txt: an ordinary file can\'t answer a form'], 'inputs'], ['pictures', ['What the page was told']],
+  ['elements', ['is ready.', 'Words, bold ones, and a link', 'From a string: one, two, three', '2 links', '~link(surf: "b.idml"){Bees}'], 'elements'], ['events', ['1. :page :load', ':button :press'], 'events'],
+  ['localhost/host', ['The five verbs']]];
+const TOUR_WAITS = [['waits', ['the clock is stopped', 'It\'s unlocked. Now push.', 'It\'s open!'], 'waits'], ['oxo', ['You\'re X.', 'Your turn.', '    O    ', 'That square is taken.'], 'oxo'],
+  ['faults', ['Division by zero', 'Unbound Symbol \'read-file\'', 'only the host it\'s from', 'no element nobody-here', 'That\'s too long', 'Caught: Division by zero.'], 'faults'],
+  ['faults/code', ['This was run.', 'Unbound Symbol \'nonsense\'']], ['faults/greedy', ['Out of memory: more than 40 KB. The page\'s code has been stopped']], ['faults/forever', ['Out of time: more than 10000 ms. The page\'s code has been stopped']]];
+// The textsurf-ordinary test's: pages whose form goes to an ordinary file, their own or another, here and on a host that would let it
+// be written; and one whose form goes to itself and is answered (hyanswer.hl's); the keys for them
+const TO_FORM = to => '~form' + (to ? '(surf: ' + to + ')' : '') + '{~input(name: who, value: Ann){Who} ~input(type: button, action: submit){Send}}\n';
+const TO_HOSTS = () => ({ 'home:4743': { write: ['/own.idml'], tree: { '/': {}, '/own.idml': TO_FORM() } } });
+const TO_FILES = { 'own.idml': TO_FORM(), 'to.idml': TO_FORM('note.txt'), 'note.txt': 'A note that is to stay as it is, whatever is sent\n', 'send.k': '2\n', 'talk.k': '1 hello\n2\n1\n' };
 // The textsurf-error test's: a page that asks for what's in it, and textsurf's temporary file for that a directory
 // already, whatever task it is
 const TE_HOSTS = () => ({ 'home:4743': { tree: { '/': {}, '/index.idml': TC_PAGE('(tried {value :words})', '~p(id: words){some}') } } });
@@ -333,11 +367,16 @@ const SF_HOSTS = () => ({
     '/two.idml': '~h1{Two}' + Array.from({ length: 80 }, (_, i) => '~p{line ' + (i + 1) + '}').join('') + '~p{~link(surf: index.idml){Home}}',
     '/ask.idml': '~form(id: f, surf: answer, method: submit){~input(name: who, value: Ann){Who} ~input(name: say){Say} ~input(type: check, name: big){Big} ~input(type: button, action: submit){Send}}',
     '/answer': { ask: t => 'Got ' + t },
+    '/boxes.idml': '~idml{~metadata{' + ['framed, edge: line, pad: 1 2', 'painted, paper: blue, pad: 1 2', 'barred, edge: bar'].map(l => '~look(name: ' + l + ', kind: block, width: 30)~look(name: ' + l.split(',')[0] + ', when: pressed, ink: red)').join('') +
+      '~look(name: calm, kind: block, edge: line, width: 20, ink: green)}~document{~framed{one}~painted{two}~barred{three}~framed{four ~calm{five}}~calm{six}}}',
     '/hover.idml': '~idml{~metadata{~code{' + SF_SAY + '(on :tip :over (fn {s d} {told "over tip"})) (on :tip :out (fn {s d} {told "off tip"})) (on :l :over (fn {s d} {told "over link"}))\n' +
       '(on :b :press (fn {s d} {told "pressed"})) (on :page :resize (fn {s d} {told (repr d)})) (on :c :change (fn {s d} {told (repr d)}))}}' +
       '~document{~p(id: tip){a ~b{tip} here}~p{~link(id: l, surf: two.idml){link}}~p{~input(type: button, id: b){Press}}~input(id: c, name: c){C}~p(id: say){-}}}',
   } },
 });
+// (The surf-box test's clicks on boxes.idml: a column, a row, where that is, and what's pressed then)
+const SF_BOXES = [[4, 5, 'on a word', 'one'], [20, 4, 'inside an edge', ''], [0, 3, 'on its corner', 'one'], [29, 6, 'on its side', ''], [2, 5, 'before its words', 'one'], [40, 5, 'beside it', 'one'], [25, 8, 'on a paper', 'one two'], [25, 9, 'on it after its words', 'one'],
+  [35, 9, 'beside a paper', 'one'], [20, 11, 'after a bar\'s words', 'one three'], [27, 17, 'round a block inside', 'one three four'], [15, 17, 'in a block inside', 'one three'], [15, 22, 'in one that isn\'t pressed', 'one three']];
 // (The console's font has a terminal's line drawing as its first 32 characters: these are what they look like)
 const SF_LINES = { 0x0B: '\u2518', 0x0C: '\u2510', 0x0D: '\u250C', 0x0E: '\u2514', 0x12: '\u2500', 0x19: '\u2502' };
 // The screen as the VERA has it: its rows' text (rows), a character's colour (colour: its row, its column), and the pointer
@@ -1023,6 +1062,32 @@ module.exports = {
       },
     },
     {
+      name: 'textsurf-tour', what: 'the IDML tour (sdk/idml), its pages without code: each laid out, with nothing said to be wrong but in the pages that are; and all that they lead to is there, but for what a page says isn\'t',
+      init: 't_rc', cycles: 900e6, pc: { files: TOUR }, machine: { input: tourInput(TOUR_PLAIN) }, expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = tourSaid(out, TOUR_PLAIN), files = TOUR(), none = /^(?:nothing\.(?:idml|bmx)|nobody\.idml|x|[ab]\.idml|a-very-long.*)$/, host = /^(?:quiz|hello|slow)\.idml$|^notes\//;
+        for (const [n, b] of Object.entries(files)) {
+          if (!n.endsWith('.idml')) continue;
+          for (const [, tag, surf] of String(b).replace(/~pre\{[^}]*\}/g, '').matchAll(/~(link|img|looks|form)\([^)]*?surf: "?([^,")#]+)/g)) {
+            if (/!/.test(surf) || none.test(surf) || (/^(?:host|guests)/.test(n) && host.test(surf))) continue;
+            const to = path.posix.join(path.posix.dirname(n), surf).replace(/\/$/, '');
+            if (!(to in files) && !Object.keys(files).some(k => k.startsWith(to + '/'))) f.push(n + ': ~' + tag + ' to ' + surf + ', which isn\'t there');
+          }
+        }
+        return f;
+      },
+    },
+    {
+      name: 'textsurf-tour-code', what: 'the IDML tour\'s pages with code (inputs to events): what they do when their buttons are pressed; and a page of its host\'s (sdk/idml/host.js)',
+      init: 't_rc', cycles: 1800e6, pc: { files: TOUR, grid: () => ({ dial: require(path.join(TOUR_DIR, 'host.js')).gridDial() }) }, machine: { input: tourInput(TOUR_CODE) },
+      expect: ['% echo after\nafter\n%'], check: (m, out) => tourSaid(out, TOUR_CODE),
+    },
+    {
+      name: 'textsurf-tour-waits', what: 'the IDML tour\'s pages with code (waits to oxo): timers and waiting, a game, errors said, and code that has to be stopped',
+      init: 't_rc', cycles: 1800e6, pc: { files: TOUR }, machine: { input: tourInput(TOUR_WAITS) },
+      expect: ['% echo after\nafter\n%'], check: (m, out) => tourSaid(out, TOUR_WAITS),
+    },
+    {
       name: 'textsurf-looks', what: 'the looks a page asks for: its own host\'s taken; another host\'s, or another port\'s, not asked for (idml.md, 5: it would learn who reads the page), nor by a page of the Hydra\'s own',
       init: 't_rc', cycles: 600e6,
       get pc() {
@@ -1101,7 +1166,23 @@ module.exports = {
       check(m, out) {
         const f = [];
         inTurn(out, TC_SCRIPT.flatMap(l => ['\n> ' + l[0] + '\n', ...l[1]]), f);
+        if (/The page says: Out of/.test(out)) f.push('why a page was stopped, said before that it was: the bottom row has only what\'s said last');
         if (/ hylang\n/.test(out)) f.push('hylang\'s task was left');
+        return f;
+      },
+    },
+    {
+      name: 'textsurf-ordinary', what: 'a form sent to an ordinary file, which can\'t answer: the page\'s own (a form with no surf), another, one on a host that lets it be written: it\'s said, and the file\'s as it was; and a page of /dev/ask\'s, whose form goes to itself, answered',
+      init: 't_rc', cycles: 900e6, pc: { files: TO_FILES, grid: () => ({ dial: gridOf(TO_HOSTS()) }) },
+      get machine() {
+        return { sd: hylangCard(this.name), input: '\u0101echo b115200 >/dev/serctl\r\u0101cp /pc/own.idml /pc/to.idml /pc/note.txt /ram\r' +
+          '\u0101textsurf /ram/own.idml - /pc/send.k; cat /ram/own.idml\r\u0101textsurf /pc/own.idml - /pc/send.k; cat /pc/own.idml\r\u0101textsurf /ram/to.idml - /pc/send.k; cat /ram/note.txt\r' +
+          '\u0101textsurf home/own.idml - /pc/send.k; cat /grid/home/own.idml\r\u0101cd /sd/0; hylang hyanswer.hl &\r\u0101talk=$apid; sleep 12; textsurf /dev/ask/arc.idml - /pc/talk.k\r\u0101kill $talk; echo after\r' };
+      },
+      expect: ['after\n%'],
+      check(m, out) {
+        const f = [], no = (surf, was) => ['* ' + surf + ': an ordinary file can\'t answer a form\n' + was];
+        inTurn(out, [...no('file!/ram/own.idml', TO_FORM()), ...no('file!/pc/own.idml', TO_FORM()), ...no('file!/ram/note.txt', TO_FILES['note.txt']), ...no('grid!home/own.idml', TO_FORM()), '\n<click here>[1]\n', '\nyou said: hello\n'], f);
         return f;
       },
     },
@@ -1224,6 +1305,26 @@ module.exports = {
         if (s[11].cols !== 80 || s[11].lines !== 30 || s[11].pointer) f.push('at the end: ' + s[11].cols + 'x' + s[11].lines + ', the pointer ' + JSON.stringify(s[11].pointer));
         if (!s[11].rows.join('\n').includes('echo th^en\nthen\n%')) f.push('the screen at the end:\n' + s[11].rows.join('\n').trim());
         if (ctl.length !== 2 || ctl[0] !== ctl[1]) f.push('/dev/vid\'s state, before and after:\n' + ctl.join('---\n'));
+        return f;
+      },
+    },
+    {
+      name: 'surf-box', what: 'surf\'s mouse in what can be pressed: a click in its room (its edge, inside its edge, its paper, a bar\'s, in a block inside it) presses it, as one on its words does; one beside it, or in a block that can\'t be pressed, does nothing',
+      init: 'init', cycles: 900e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_HOSTS()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), M = sfMouse();
+        return { vera: true, smc: { moves: M.moves }, sd: shellCard('/bin/rc -l', 'surfbox'), input: P.repeat(12) + '\r' + '\u0102' + L + 'surf home/boxes.idml\r' + L + L + '\u0500' + SF_BOXES.map(c => M.click(c[0], c[1]) + L + '\u0500').join('') +
+          'q' + L + '\u0103\r\u0101echo after\r' };
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['% echo after\nafter\n%'],
+      check() {
+        const f = [], s = this.shots;
+        if (s.length !== SF_BOXES.length + 1) return ['the screens: ' + s.length + ' (' + (SF_BOXES.length + 1) + ' wanted)'];
+        const pressed = i => ['one', 'two', 'three', 'four'].filter(w => { const r = s[i].rows.findIndex((l, n) => n > 2 && l.includes(w)), a = r < 0 ? 0 : s[i].colour(r, s[i].rows[r].indexOf(w)); return (a & 15) === 1 || a >> 4 === 1; }).join(' ');
+        if (pressed(0)) f.push('pressed at first: ' + pressed(0));
+        SF_BOXES.forEach(([col, row, where, want], i) => { if (pressed(i + 1) !== want) f.push('a click ' + where + ' (' + col + ', ' + row + '): pressed: ' + (pressed(i + 1) || 'none') + ', not ' + (want || 'none')); });
+        if (f.length) f.push('the page:\n' + s[0].rows.slice(0, 26).join('\n'));
         return f;
       },
     },

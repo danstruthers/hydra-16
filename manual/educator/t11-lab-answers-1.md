@@ -64,7 +64,8 @@ address would be $FFFFF, or 1,048,575. That's one less than a megabyte.
 
 ## Lab 2. A Hydra on Your PC
 
-**1.** `HyForth (Forth 2012), bye to end`, and then the prompt, `/>`.
+**1.** `press Enter for a shell`. (Once they do, HyForth says `HyForth (Forth 2012), bye to end`, and the prompt, `/>`,
+comes. On the Vera X's screen, that has happened already.)
 
 **2.** `5`, and then the twelve names at the top of the file tree, from `bin/` to `tmp/`, each with a `/`.
 
@@ -91,7 +92,7 @@ are on a browser that clears its storage.
 As for the guesses, many students expect a reset to keep both files, and closing the page to lose both. The useful
 surprise is that a reset empties `/ram`, just as switching off does.
 
-**5.** As it comes, the emulator is a 2.0A board, with a Vera X card in slot 0, without its keyboard and mouse. It has
+**5.** As it comes, the emulator is a 2.0A board, with a Vera X card in slot 0, with its keyboard and mouse. It has
 a clock chip and three RAM modules. The sample SD card is in reader 0, and there's no card in the Vera X's own slot.
 
 **6.** With the Vera X, `ps` has three more lines: `vid`, the screen's driver; a second `cons`, the screen's console;

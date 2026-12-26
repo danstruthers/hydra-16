@@ -1,0 +1,7 @@
+Tyger Tyger, burning bright,
+In the forests of the night;
+What immortal hand or eye,
+Could frame thy fearful symmetry?
+
+  ~b{This isn't bold}, for the file is a text and not a page.
+	A tab began this line.

@@ -1,0 +1,114 @@
+~idml{
+  ~metadata{
+    ~title{Blocks}
+    ~looks(surf: tour.idml)
+  }
+  ~document{
+    ~h1{Blocks}
+    ~list{
+      ~item{~link(surf: #headings){Headings}}
+      ~item{~link(surf: #paragraphs){Paragraphs and lines}}
+      ~item{~link(surf: #quotes){Quotes and rules}}
+      ~item{~link(surf: #lists){Lists}}
+      ~item{~link(surf: #tables){Tables}}
+    }
+
+    ~h2(id: headings){Headings}
+    ~h1{h1: the largest}
+    ~h2{h2}
+    ~h3{h3}
+    ~h4{h4}
+    ~h5{h5}
+    ~h6{h6: the smallest}
+    ~see{The first three are bold and in a colour, the first with = under it and the second with -. Then bold, underlined, and
+      faint. Their letters are all one size, in surf too.}
+
+    ~h2(id: paragraphs){Paragraphs and lines}
+    ~try{~code{One,
+still one.
+
+Two.
+~p{Three.}~p{Four.}}~out{One,
+still one.
+
+Two.
+~p{Three.}~p{Four.}}}
+    ~see{Four paragraphs. An empty line ends one, and so does ~u{~~p}.}
+
+    ~try{~code{~pre{
+  /\_/\
+ ( o.o )
+  > ^ <
+}}~out{~pre{
+  /\_/\
+ ( o.o )
+  > ^ <
+}}}
+    ~see{The cat has its shape: ~u{~~pre} keeps spaces and lines, the empty ones at the start and the end too.}
+
+    ~pre{0---------1---------2---------3---------4---------5---------6---------7---------8---------9---------10}
+    ~see{A kept line that's too long goes on in the next, broken just where the edge falls.}
+
+    ~h2(id: quotes){Quotes and rules}
+    ~try{~code{~quote{Outside.
+~quote{Inside.}
+~hr{}
+Under the rule.}}~out{~quote{Outside.
+~quote{Inside.}
+~hr{}
+Under the rule.}}}
+    ~see{Each quote has a bar at its left, and the rule is as wide as the quote it's in.}
+    ~hr{}
+    ~see{This one is as wide as the page.}
+
+    ~h2(id: lists){Lists}
+    ~try{~code{~list{
+  ~item{Fruit
+    ~list{
+      ~item{apples}
+      ~item{pears}}}
+  ~item{Bread}}}~out{~list{
+  ~item{Fruit
+    ~list{
+      ~item{apples}
+      ~item{pears}}}
+  ~item{Bread}}}}
+    ~try{~code{~steps{
+  ~item{Boil the water.}
+  ~item{Warm the pot, and then
+    empty it again, unless it
+    is made of glass.}
+  ~item{~steps{~item{One each}
+    ~item{One for the pot}}}}}~out{~steps{
+  ~item{Boil the water.}
+  ~item{Warm the pot, and then
+    empty it again, unless it
+    is made of glass.}
+  ~item{~steps{~item{One each}
+    ~item{One for the pot}}}}}}
+    ~see{The second item's other lines start under its first word, not under its number. Each list inside another counts from 1.}
+
+    ~steps{~item{a}~item{b}~item{c}~item{d}~item{e}~item{f}~item{g}~item{h}~item{i}~item{j: the numbers are wider now}~item{k}}
+
+    ~h2(id: tables){Tables}
+    ~table{
+      ~row{~head{Planet}~head{Moons}~head{About it}}
+      ~row{~cell{Mercury}~cell{0}~cell{The smallest, and the fastest: its year is 88 of our days, and its day is longer than that}}
+      ~row{~cell{Earth}~cell{1}~cell{You are ~b{here}}}
+      ~row{~cell{Mars}~cell{2}~cell{~link(surf: index.idml){A link} in a cell}}
+      ~row{~cell{Saturn}~cell{274}~cell{~list{~item{rings}~item{more rings}}}}
+      ~row{~cell{Pluto}}
+    }
+    ~see{The first two columns are as wide as their widest cell, and the last has what's left: its text goes on to more lines.
+      Pluto's row has only one cell, which is no mistake.}
+
+    ~table{
+      ~row{~cell{1}~cell{2}~cell{3}~cell{4}~cell{5}~cell{6}~cell{7}~cell{8}~cell{9}~cell{10}~cell{11}~cell{12}}
+      ~row{~cell{2}~cell{4}~cell{6}~cell{8}~cell{10}~cell{12}~cell{14}~cell{16}~cell{18}~cell{20}~cell{22}~cell{24}}
+      ~row{~cell{3}~cell{6}~cell{9}~cell{12}~cell{15}~cell{18}~cell{21}~cell{24}~cell{27}~cell{30}~cell{33}~cell{36}}
+    }
+    ~see{Twelve columns.}
+
+    ~nav{~link(surf: text.idml){Back: text} - ~link(surf: index.idml){Contents} - ~link(surf: links.idml){Next: links}}
+  }
+}

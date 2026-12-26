@@ -1,0 +1,20 @@
+~idml{
+  ~metadata{
+    ~title{Night}
+    ~palette(ink: bright-white, paper: blue, link: bright-yellow, accent: bright-green, quiet: cyan, alarm: bright-magenta)
+    ~look(name: document, kind: block, ink: ink, paper: paper)
+    ~look(name: note, like: quote, ink: alarm)
+  }
+  ~document{
+    ~h1{Night}
+    This page has no look for its headings or its links. It has a palette that changes the six names, and all the looks that
+    use them change with it.
+
+    ~note{ink, paper, link, accent, quiet and alarm}
+    ~quote{This bar is quiet.}
+    It should be blue from edge to edge as far as its words go, with white words, a green heading and yellow links. The blue comes
+    from a look for the document itself: a palette's paper alone is seen only behind the words.
+
+    ~link(surf: colours.idml){Back to the colours}
+  }
+}

@@ -47,7 +47,7 @@ IDML_SAVE       = $A048       ; .A = an fd open for writing; .X = SV_CONTENT, SV
 
 ; ---- layout: IDML: a document laid out in rows, and what's in them
 LAYOUT_NEW      = $A030       ; -
-LAYOUT_DO       = $A033       ; IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED
+LAYOUT_DO       = $A033       ; IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED, IDML_ROOM
                               ; -> C = 0: IDML_ROWS, IDML_SHORT, IDML_SEEN; or C = 1, .A = E_NOMEM
 LAYOUT_ROW      = $A036       ; .A/.X = a row, from 0
                               ; -> C = 0: its first run: IDML_X, IDML_LEN, IDML_STYLE, IDML_ACT, IDML_ID, its text at r0 in the RAM bank .A; C = 1: it has none
@@ -97,6 +97,7 @@ IDML_BANKS      = $6E1C       ; The RAM banks the document has ...
 IDML_TEXTS      = $6E1D       ;   and its rows' text
 IDML_VALUES     = $6E1E       ; A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)
 IDML_PICTURES   = $6E21       ; A routine's address, or 0, and (+ 2) its paged ROM bank: is an ~img a picture? (DO's doc)
+IDML_ROOM       = $6E24       ; DO's: <> 0: the room in a block that can be acted on, its edge and its paper, act too (DO's doc)
 IR_KIND         = 2           ; A record's: what it is (IK_), in the last layout
 IR_NUMBER       = 3           ;   its number among what can be acted on, from 1 (two bytes), or 0
 IR_ROW          = 5           ;   its first row, $FFFF: it has none

@@ -20,7 +20,7 @@
 
 <div class="write"></div>
 
-2. Click in the serial console, and type these two lines. ✎ What does each print?
+2. Click in the serial console and press <kbd>RETURN</kbd>. Then type these two lines. ✎ What does each print?
 
 ```text
 /> 2 3 + .
@@ -47,8 +47,8 @@
 ```
 
    First, guess. After each thing in the table, will each file be kept, or gone? Write your guesses. Then do each
-   thing, and look with `ls /ram` and `ls /sd/0`. Write "kept" or "gone". If a file has gone, make it again before
-   you try the next thing.
+   thing, press <kbd>RETURN</kbd> for a new shell, and look with `ls /ram` and `ls /sd/0`. Write "kept" or "gone". If a
+   file has gone, make it again before you try the next thing.
 
 | After | `/ram/a.txt`: my guess | `/ram/a.txt` | `/sd/0/a.txt`: my guess | `/sd/0/a.txt` |
 |---|---|---|---|---|

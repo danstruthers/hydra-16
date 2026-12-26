@@ -1,0 +1,13 @@
+~idml{
+  ~metadata{
+    ~title{Bad code}
+    ~looks(surf: ../tour.idml)
+    ~code{(set-value :said "This was run.") (set-value :said (nonsense 1 2))}
+  }
+  ~document{
+    ~h1{Bad code}
+    ~p(id: said){Not run yet.}
+    ~see{The first half was run, and then: Unbound Symbol 'nonsense'.}
+    ~link(surf: ../faults.idml){Back}
+  }
+}

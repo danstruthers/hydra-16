@@ -696,7 +696,7 @@ IDML_SAVE       = $A048       ; .A = an fd open for writing; .X = SV_CONTENT, SV
 
 ; ---- layout: IDML: a document laid out in rows, and what's in them
 LAYOUT_NEW      = $A030       ; -
-LAYOUT_DO       = $A033       ; IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED
+LAYOUT_DO       = $A033       ; IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED, IDML_ROOM
                               ; -> C = 0: IDML_ROWS, IDML_SHORT, IDML_SEEN; or C = 1, .A = E_NOMEM
 LAYOUT_ROW      = $A036       ; .A/.X = a row, from 0
                               ; -> C = 0: its first run: IDML_X, IDML_LEN, IDML_STYLE, IDML_ACT, IDML_ID, its text at r0 in the RAM bank .A; C = 1: it has none
@@ -746,8 +746,7 @@ IDML_BANKS      = $6E1C       ; The RAM banks the document has ...
 IDML_TEXTS      = $6E1D       ;   and its rows' text
 IDML_VALUES     = $6E1E       ; A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)
 IDML_PICTURES   = $6E21       ; A routine's address, or 0, and (+ 2) its paged ROM bank: is an ~img a picture? (DO's doc)
-IR_KIND         = 2           ; A record's: what it is (IK_), in the last layout
-IR_NUMBER       = 3           ;   its numbe        .word       0, 0, 0, 0, 0, 0                    ; (Its data, BSS and top: the o65 module's)
+IDML_ROOM       = $6E24       ; DO's: <> 0: the room in a block that can be acted on, its edge and its paper, act         .word       0, 0, 0, 0, 0, 0                    ; (Its data, BSS and top: the o65 module's)
 .elseif .defined(HYX2_RAM)
             .word       __DATA_LOAD__ + __DATA_SIZE__ - HYX2_LOAD ; HX_LENGTH (to its data's end)
 .elseif HYX2_BANKS = 1
@@ -3129,7 +3128,9 @@ ns_words:
             sta         ns_wptr,X
             lda         ns_w + 1
             sta         ns_wptr + 1,X
-            inc         nr among what can be acted on, from 1 (two bytes), or 0
+            inc         ntoo (DO's doc)
+IR_KIND         = 2           ; A record's: what it is (IK_), in the last layout
+IR_NUMBER       = 3           ;   its number among what can be acted on, from 1 (two bytes), or 0
 IR_ROW          = 5           ;   its first row, $FFFF: it has none
 IR_ANON         = 7           ;   <> 0: it has no id of its own
 IR_PRESSED      = 15          ;   <> 0: it's pressed (the program's to set)
@@ -3151,7 +3152,7 @@ SV_FORM         = 2           ;   a ~form
 LC_NONE         = 0           ; COLOUR's kinds: the terminal's own (or it's no colour) ...
 LC_NUMBER       = 1           ;   the terminal's number IDML_RGB ...
 LC_RGB          = 2           ;   or red, green and blue
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          ; ****************************************************************************
+                                                                                                                                                                                                                                                                                                                                                             ; ****************************************************************************
 ; idmllib.s - the IDML libraries, for a program in assembly: included at the end of its source (as toollib.s is), with idmllib.inc
 ; at its top.  The libraries (spec/idml.def; the plan docs/design/plans/GRID.md) are modules of the paged ROM, idml (a document
 ; read, and its looks) and layout (it laid out in rows); a call is an XCALL, which idmllib.inc's macros make.
@@ -6626,7 +6627,9 @@ woo  Woodcraft          DDW a2b1l1   2041
 ; (Its own area already: /ram, as it is before the namespace is emptied, and the area are the same file, by their
 ; stat records: nslib's test)
 (let {{tn (to-str (pid))} {mine (try (== (stat "/ram") (stat (+ "#fr/" (to-str (pid))))) NIL)}}
-  (try (sys-unmount NIL NIL  (p.ask "k" (idml-write (list (list :look (list (list :name name) (list :like name) (list prop (if (string? v) v (to-str v))))))))
+  (try (sys-unmount NIL NIL' expects a look's name, a property and its value" :inval))
+  =(name (if (atom? name) (p.name-of name) name))         ; (like itself: its other properties stay)
+  (p.ask "k" (idml-write (list (list :look (list (list :name name) (list :like name) (list prop (if (string? v) v (to-str v))))))))
   NIL})
 (fun {p.count} {do
   (if (>= p.asked p.most-asks) (error (format "The page has asked too much ({} times since its reader did anything)" p.most-asks) :range))
@@ -6750,7 +6753,7 @@ woo  Woodcraft          DDW a2b1l1   2041
 (if (tail (tail args)) (try (load "/sram/grid/surfer.hl") (p.tell "A" (+ "surfer.hl: " &err))))
 (p.next)
 (while 1 (try (run-events) (p.tell "A" &err)))
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ; pc.hl - /pc, a folder on the PC, through the serial port (#P: the PC tool, sim/tools/hydrapc.js): (use "pc").
+                                                                                                                                                                                                                                                                                                                ; pc.hl - /pc, a folder on the PC, through the serial port (#P: the PC tool, sim/tools/hydrapc.js): (use "pc").
 ; /pc's files are files, for everything else (read-file, ls, open ...).
 
 ; Whether the PC tool answers (none: a second, then NIL)
@@ -6833,13 +6836,15 @@ woo  Woodcraft          DDW a2b1l1   2041
   {(and (not (elem? code {:time :nomem})) (events.asked? {:page} :error))
     (signal {:page} :error (list message code) (fn {s d} {p.fault message code}))}
   {T (p.fault message code)}})
-(fun {p.fault message code} {do
-  (p.alert message)
-  (if (and (elem? code {:time :nomem}) (not p.stopped)) (do
+; (One that stops it is said once, with that it has: each thing said takes the last one's place)
+(fun {p.fault message code} {if (and (elem? code {:time :nomem}) (not p.stopped))
+  (do
+    (signal :surfer :alert message (fn {s d} {NIL}))
     (set! {p.stopped} T)
     (p.clear)
-    (signal :surfer :stopped (list (p.facts) code) (fn {s d} {p.tell "A" "The page's code has been stopped"}))))
-  NIL})
+    (signal :surfer :stopped (list (p.facts) code) (fn {s d} {surfer-say (+ message ". The page's code has been stopped")}))
+    NIL)
+  (p.alert message)})
 (fun {p.alert text} {do (signal :surfer :alert text (fn {s d} {surfer-say (+ "The page says: " text)})) NIL})
 ; ... and its reader's own code's: something said, and a page gone to
 (fun {surfer-say text} {p.tell "A" (if (> (len text) 250) (substring text 0 250) text)})
@@ -6917,9 +6922,7 @@ woo  Woodcraft          DDW a2b1l1   2041
   NIL})
 (fun {p.set-look name prop v} {do
   (if (and (atom? prop) (or (atom? name) (string? name)) (or (string? v) (num? v))) NIL
-    (error "'set-look' expects a look's name, a property and its value" :inval))
-  =(name (if (atom? name) (p.name-of name) name))         ; (like itself: its other properties stay)
- line))
+    (error "'set-look line))
     (shell.builtin (shell.words line))
     (if (== (substring line (- (len line) 1) 1) "&")
       (shell.bg (str-trim (substring line 0 (- (len line) 1))))

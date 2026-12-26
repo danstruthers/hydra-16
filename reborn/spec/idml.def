@@ -40,6 +40,7 @@ const IDML_BANKS    $6E1C "The RAM banks the document has ..."
 const IDML_TEXTS    $6E1D "  and its rows' text"
 const IDML_VALUES   $6E1E "A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)"
 const IDML_PICTURES $6E21 "A routine's address, or 0, and (+ 2) its paged ROM bank: is an ~img a picture? (DO's doc)"
+const IDML_ROOM     $6E24 "DO's: <> 0: the room in a block that can be acted on, its edge and its paper, act too (DO's doc)"
 const IR_KIND       2     "A record's: what it is (IK_), in the last layout"
 const IR_NUMBER     3     "  its number among what can be acted on, from 1 (two bytes), or 0"
 const IR_ROW        5     "  its first row, $FFFF: it has none"
@@ -140,7 +141,7 @@ entry NEW layout impl=ix_page
   doc:    After READ, before its first DO: the last document's ids forgotten, and nothing chosen.
 
 entry DO layout impl=ix_do
-  in:     IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED
+  in:     IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED, IDML_ROOM
   out:    C = 0: IDML_ROWS, IDML_SHORT, IDML_SEEN; or C = 1, .A = E_NOMEM
   errors: -
   names:  hl - | bas - | fs - | c -
@@ -154,6 +155,8 @@ entry DO layout impl=ix_do
   doc:    how many it's to have, and in its high byte its rows; C = 1: its content's shown, and r0 (low) <> 0: it can be acted on.
   doc:    Then, as it's put in the page, in: .Y = 1, r1 = its column, r2 = its first row, r3 = the record of what it's in that
   doc:    can be acted on, or 0.  Its rows have no runs.  An ~img's asked about more than once in a table.
+  doc:    With IDML_ROOM, for a program with a mouse, a block with an edge or a paper that can be acted on is that all over: its
+  doc:    runs of nothing but spaces, and its edge's, have its record in IDML_ACT too, and there's one in each gap inside its edge.
 
 entry ROW layout impl=ix_row
   in:     .A/.X = a row, from 0
