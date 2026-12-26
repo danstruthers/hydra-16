@@ -8846,6 +8846,21 @@ void burn_job (void);                           /* (Its stub, bank.s's) */
 static void burn_run (void)
 {
     burn_held = 0;
+    if (HUB->tpr && HUB->iq_head != HUB->iq_tail) {
+        burn_held = 1;                          /* (An intent in the ring at the real paces: taken first, the next pass,
+                                                **   uf_held's rule: a look's first words told let ui_cmd go before
+                                                **   the world has its intent, slowlook's, 2026-12-26) */
+        return;
+    }
+    if (burn_ask & BA_BODIES) {                 /* (The bodies' time, a minute's: s_burns_now's; its part's copy broken
+                                                **   off by an Enter, the pass due still) */
+        if (sw_pre ((const void*) bled) && !ui_long ()) {   /* (Looked at again after the copy, as den_run does) */
+            burn_ask &= ~BA_BODIES;
+            bled ();
+            hub_map (0);
+        }
+        return;
+    }
     if (burn_ask == TS_ASK && HUB->now < burn_due) {
         if (gw_held (&gburn, GW_LOOK | GW_ALL) || !sw_pre ((const void*) tsense)) {
             burn_held = 1;
@@ -10118,8 +10133,15 @@ void s_burns_now (void)
                                                 **   ticks, 2026-10-28; the clock's slices end there, slice's) */
     if (bleeds || poisoned || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || (mine & BM_AIR) ||
         HUB->now >= body_due) {
-        bled ();                                /* (The bodies' time with it: the bleeding, the character's wounds,
+        if (HUB->tpr) {
+            burn_ask |= BA_BODIES;              /* (A pass of its own at the real paces, burn_run's, as the sconces': a
+                                                **   line entered since the minute began goes before it; else the
+                                                **   referee's reply and this part copied back, 300,000 cycles, came
+                                                **   between a look's first words and the rest: slowlook's, 2026-12-26) */
+        } else {
+            bled ();                            /* (The bodies' time with it: the bleeding, the character's wounds,
                                                 **   part tend's, slice 4.3's; nothing to tell, no part swapped in) */
+        }
     }
     hub_map (0);
     if (asked || HUB->now >= HUB->tb.due) {

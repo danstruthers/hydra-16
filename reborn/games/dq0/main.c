@@ -1621,8 +1621,11 @@ static unsigned char events (void)          /* (How many there were) */
             break;
         case E_TASK:                            /* (The long task's: stopped, asked, refused; slice 4.0's) */
             if (m.who == 0) {
-                if (E_TASK_TE (m) == TE_BODY) {
-                    heard ();                   /* (The blow that brought it told first: a venomous bite's) */
+                if (E_TASK_TE (m) == TE_BODY || m.w1 == E_TASK_W1 (TE_STOPPED, LT_FIGHT)) {
+                    heard ();                   /* (The blow that brought it told first: a venomous bite's; or its
+                                                **   round's own, struck before its fight stopped (dq0w.c's s_task_word),
+                                                **   in the denizens' ring, read after this one: told after the stop as
+                                                **   the UI happened to look, dq0lockquiet's -R 10, slowlook's) */
                 }
                 task_seen = m.x[2];             /* (Its actor's seen mark, the world's as it was posted: the forms'
                                                 **   that name one, task.c's) */
