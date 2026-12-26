@@ -50,8 +50,8 @@
 (def {events.at events.on events.queue events.now events.timers events.tick events.sec events.sources events.asked events.stopped}
   NIL #() NIL NIL NIL 0 0 NIL NIL NIL)
 ; Every table's: the last number given (a handler's, a timer's, a table's), how often one's come into use, and how often
-; a handler's been taken away
-(def {events.last events.uses events.gone} 0 0 0)
+; a handler's been taken away, and put on
+(def {events.last events.uses events.gone events.added} 0 0 0 0)
 ; The notes': the table that asks for them, those it asks for, those that have come (the last first), and whether a
 ; Ctrl-C waits, there or in the queue
 (def {events.noter events.wanted events.noted events.broke} NIL NIL NIL NIL)
@@ -85,6 +85,7 @@
   =(n (events.number))
   =(l (hash-get events.on event))
   (hash-put events.on [event (join (if l l NIL) [[source f n]])])
+  (set! {events.added} (1+ events.added))
   (events.asks source)
   n})
 

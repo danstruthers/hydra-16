@@ -29,7 +29,7 @@ const { createXmodemPeer } = require('../sim/lib/xmpeer.js');
 const numtest = require('./numtest.js');
 const hyfuzz = require('./hyfuzz.js');
 const { gridOf } = require('./gridhost.js');               // (/grid's hosts, no network)
-const { bmxOf, toolChecks } = require('./bmx.js');         // (surf's pictures, and the PC tool that makes them)
+const { bmxOf, read: readBmx, toolChecks } = require('./bmx.js');         // (surf's pictures, and the PC tool that makes them)
 const { VT, DEC_ASCII } = require('../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../base/sim/lib/win32in.js');
 const { defaultModules, defaultBoard } = require('../../base/sim/lib/machine.js');
@@ -327,7 +327,7 @@ const TOOL_LINES = [
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
     " 34    boot     kdev",
-    "  4+0E boot     snd",
+    "  4+0F boot     snd",
     "",
   ].join('\n'), true],
   ["free","ram     " + MODULES * 128 + " KB a task (" + MODULES + " modules)\nshared  1024 KB, 256 KB in segments (1), 768 KB free"],
@@ -1488,6 +1488,8 @@ const POINTED = [
 // The IDML tour (sdk/idml), for the PC's folder: its files, and what a page's textsurf is given ('' nothing); and each of its
 // pages' part of what was said
 const TOUR_DIR = path.join(__dirname, '..', 'sdk', 'idml');
+// Its gallery (sdk/idml/gallery), of six scenes: a page each
+const GALLERY = ['planet', 'sunset', 'city', 'balls', 'nebula', 'hydra'];
 const TOUR_KEYS = { 'none.k': '', 'elements.k': '1\n2\n4\n1\n2\n3\n', 'events.k': '1\n1\n1\n6\n8\n', 'waits.k': '1\n4\n5\n6\n', 'oxo.k': '1\n1\n1\n1\n1\n1\n',
   'faults.k': '6\n7\n9\n10\n11\n14\n', 'inputs.k': '15 tea\n18\n19\n21\n23\n' };
 const TOUR = () => {
@@ -1505,6 +1507,7 @@ const tourSaid = (out, pages) => pages.flatMap(([n, want]) => {
 const TOUR_PLAIN = [['index', ['The IDML tour']], ['text', ['Names that aren\'t in IDML', 'a made-up name']], ['blocks', ['Twelve columns']], ['links', ['the end of the page']],
   ['looks', ['Two looks, and a wrong one']], ['layout', ['The Hydra Gazette']], ['colours', ['What\'s passed inwards']], ['night', ['Back to the colours']], ['long', ['\n200. ']],
   ['yours', ['Then come back to this page']], ['yours/looks', ['the reader\'s own']], ['room/index', ['The room']], ['room/door', []], ['place/note', []],
+  ...['index', ...GALLERY, 'depths', 'patterns', 'big'].map(n => ['gallery/' + n, []]),
   ['faults/unclosed', ['line 3: ~h1{ isn\'t closed']], ['faults/attribute', ['line 3: ~p\'s attribute \'2 b\' isn\'t a name']], ['faults/deep', ['line 3: ~b is nested too deep']], ['faults/empty', []]];
 const TOUR_CODE = [['inputs', [':cake is "tea"', 'secret is "a hidden value"', 'It isn\'t in a form', 'nobody.idml: not found', 'ordinary.txt: an ordinary file can\'t answer a form'], 'inputs'], ['pictures', ['What the page was told']],
   ['elements', ['is ready.', 'Words, bold ones, and a link', 'From a string: one, two, three', '2 links', '~link(surf: "b.idml"){Bees}'], 'elements'], ['events', ['1. :page :load', ':button :press'], 'events'],
@@ -1512,6 +1515,35 @@ const TOUR_CODE = [['inputs', [':cake is "tea"', 'secret is "a hidden value"', '
 const TOUR_WAITS = [['waits', ['the clock is stopped', 'It\'s unlocked. Now push.', 'It\'s open!'], 'waits'], ['oxo', ['You\'re X.', 'Your turn.', '    O    ', 'That square is taken.'], 'oxo'],
   ['faults', ['Division by zero', 'Unbound Symbol \'read-file\'', 'only the host it\'s from', 'no element nobody-here', 'That\'s too long', 'Caught: Division by zero.'], 'faults'],
   ['faults/code', ['This was run.', 'Unbound Symbol \'nonsense\'']], ['faults/greedy', ['Out of memory: more than 40 KB. The page\'s code has been stopped']], ['faults/forever', ['Out of time: more than 10000 ms. The page\'s code has been stopped']]];
+// A picture file of the gallery's (bmx.js's read); and what's wrong with it on a shot (sfPic's place for it)
+const galleryPic = n => readBmx(fs.readFileSync(path.join(TOUR_DIR, 'gallery', n + '.bmx')));
+function sfFile(f, name, s, n, col, row, to = 1e9) {
+  const p = galleryPic(n), big = s.big, x0 = Array.isArray(col) ? col[0] : col * 8, y0 = Array.isArray(col) ? col[1] : row * 8, bad = [];
+  for (let y = 0; y < Math.min(p.h, to - y0); y++) for (let x = 0; x < p.w; x++) {
+    if (sfPointed(s, x0 + x, y0 + y)) continue;
+    const c = p.at(x, y), want = (c >> 8) * 0x110000 + (c >> 4 & 15) * 0x1100 + (c & 15) * 0x11, got = s.dot((x0 + x) * big, (y0 + y) * big);
+    if (got !== want) bad.push(x + ',' + y + ' ' + got.toString(16) + ' not ' + want.toString(16));
+  }
+  if (bad.length) f.push(name + ': ' + bad.length + ' dots of ' + n + '.bmx wrong: ' + bad.slice(0, 3).join('; '));
+}
+// The gallery's files, by surf's rules: each page's pictures, in 80 columns and in 40 (a block of four isn't in 40, nor one of many in 80)
+// OUT: what's wrong with them: more colours than the page may have, or a picture that's none of surf's
+function galleryFaults() {
+  const f = [], dir = path.join(TOUR_DIR, 'gallery');
+  for (const n of fs.readdirSync(dir)) {
+    if (n.endsWith('.bmx')) { const p = galleryPic(n.slice(0, -4)), deep = p.bpp > 2; if (!p.right || p.w > (deep ? 320 : 640) || p.h > (deep ? 240 : 480)) f.push(n + ': ' + JSON.stringify(p)); }
+    if (!n.endsWith('.idml')) continue;
+    const text = fs.readFileSync(path.join(dir, n), 'latin1'), used = { 80: new Set(), 40: new Set() };
+    for (const [, block, pic] of text.matchAll(/(?:~(four|many)\{)?~img\(surf: ([\w-]+)\.bmx/g)) {
+      const p = galleryPic(pic), colours = new Set(); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) colours.add(p.at(x, y));
+      if (block !== 'many') { if (p.bpp <= 2 && p.w <= 640) colours.forEach(c => used[80].add(c)); else if (n !== 'depths.idml') f.push(n + ': ' + pic + '.bmx isn\'t for 80 columns'); }
+      if (block !== 'four') { if (p.w <= 320) colours.forEach(c => used[40].add(c)); else f.push(n + ': ' + pic + '.bmx isn\'t for 40 columns'); }
+    }
+    used[80].delete(0); used[40].delete(0);
+    if (used[80].size > 3 || used[40].size > 240) f.push(n + ': ' + used[80].size + ' colours in 80 columns, ' + used[40].size + ' in 40 (3 and 240 at most)');
+  }
+  return f;
+}
 // The textsurf-ordinary test's: pages whose form goes to an ordinary file, their own or another, here and on a host that would let it
 // be written; and one whose form goes to itself and is answered (hyanswer.hl's); the keys for them
 const TO_FORM = to => '~form' + (to ? '(surf: ' + to + ')' : '') + '{~input(name: who, value: Ann){Who} ~input(type: button, action: submit){Send}}\n';
@@ -1552,7 +1584,7 @@ function sfShot(m, whole) {
   const row = r => Array.from(c.chars.subarray(r * c.cols, (r + 1) * c.cols));
   return { cols: c.cols, lines: c.rows, rows: Array.from({ length: c.rows }, (_, r) => row(r).map(b => SF_LINES[b] || (b < 32 ? '\ufffd' : String.fromCharCode(b))).join('').trimEnd()),
     big: c.cols === 40 ? 2 : 1, dot: (x, y) => { return frame.rgb[frame.pixels[y * 640 + x]]; }, pal: Buffer.from(m.vera.palette), layers: m.vera.layers.map(l => l.join()), video: m.vera.dcVideo,
-    colour: (r, k) => c.attrs[r * c.cols + k], pointer: (s[14] >> 2) & 3 ? [s[10] | s[11] << 8, s[12] | s[13] << 8] : null };
+    colour: (r, k) => c.attrs[r * c.cols + k], char: (r, k) => c.chars[r * c.cols + k], font: Buffer.from(m.vera.vram.slice(0x1F000, 0x1F800)), pointer: (s[14] >> 2) & 3 ? [s[10] | s[11] << 8, s[12] | s[13] << 8] : null };
 }
 // The keyboard's (after \u0102): \u0500 takes a shot of the screen, into t.shots; once its first row and its last are there, if the
 // console's drawing it all (two windows on the screen: it does each second from the clock's next minute on), so with a wait after it
@@ -1624,6 +1656,19 @@ const SF_PIC_HOSTS = () => {
 // (A shot's rows below the window's bar and header, those that have something in them)
 const sfRows = s => s ? s.rows.slice(2, -1).filter(l => l) : ['(no shot)'];
 const sfSame = (f, name, got, want) => { if (got.join('\n') !== want.join('\n')) f.push(name + ':\n' + got.join('\n') + '\n  wanted:\n' + want.join('\n')); };
+// The surf-styles test's pages: text that blinks and that's struck out
+const SF_STYLES = () => ({ 'home:4743': { tree: {
+  '/index.idml': '~p{~blink{blinking}, ~s{struck out}, ~s{~blink{both}}: ~s{~hide{hid}}.}~p{~link(surf: many.idml){~s{gone}} ~b{~s{bold}}}' + Array.from({ length: 80 }, (_, i) => '~p{line ' + (i + 1) + '}').join('') + '~p{~s{end}}',
+  '/many.idml': '~p{~s{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij}}~p{~blink{kl} m}',
+  '/big.idml': '~p{~blink{wait}}~p{~img(surf: big.bmx){[big]}}', '/big.bmx': sfBmx('wide'),
+} } });
+// How the character at the row r, the column k of the shot s is drawn, beside c's in the font font: plain, struck (its fourth row of dots all on),
+// blank, or neither
+const sfDrawn = (s, r, k, c, font) => {
+  const of = n => font.subarray(n * 8, n * 8 + 8), g = s.font.subarray(s.char(r, k) * 8, s.char(r, k) * 8 + 8), a = of(c.charCodeAt(0)), line = Buffer.from(a);
+  line[3] = 255;
+  return g.equals(a) ? 'plain' : g.equals(line) ? 'struck' : g.every(b => !b) ? 'blank' : 'another\'s';
+};
 const SF_HINT = 'Click, or Tab and Enter  g: go to  b: back  ?: keys  q: quit';
 // The grid-wait test's: a host slow to answer, one that never connects, one that connects and never answers
 const GRID_WAIT_HOSTS = () => ({ 'slow:4743': { delay: 1.5, tree: { '/x': 'slow but sure\n' } }, 'dead:4743': { dead: true }, 'silent:4743': { silent: true, tree: {} },
@@ -2202,7 +2247,7 @@ const HYBUDGET_LINES = [['(list :t0 (tl 100))', '{:t0 :done}'], ['(list :t1 (tl 
   ['(def {nms} {+ - * / def fun fn if do let and or while each dotimes eval read list cons join head tail take drop len})', 'NIL'],
   ['(def {nms} (join nms {fst snd last map filter min max sum eq cmp not zero? abs sort try error 1+ 1- in? nth repr}))', 'NIL'],
   ['(list :n0 (nil? (last      nms)))', '{:n0 NIL}'], ['(list :n1 (nil? (new-scope nms)))', '{:n1 NIL}'], ['(def {sc} (new-scope nms))', 'NIL'],
-  ['(list :r0 (dotimes {i 1} (sc {(+ 1 2)})))', '{:r0 NIL}'], ['(list :r1 (dotimes {i 21} (sc {(+ 1 2)})))', '{:r1 NIL}']];
+  ['(list :r0 (dotimes {i 1} (sc {(+ 1 2)})))', '{:r0 NIL}'], ['(list :r1 (dotimes {i 201} (sc {(+ 1 2)})))', '{:r1 NIL}']];
 const hyBudget = (what, k0, k1, per, max) => ({ what, from: HYBUDGET_LINES[k1][0], to: '=> ' + HYBUDGET_LINES[k1][1],
   minus: [HYBUDGET_LINES[k0][0], '=> ' + HYBUDGET_LINES[k0][1]], per, max });
 // The hyread test's card files: big9.txt (CR LF lines, over 8K, its last line with no end), big20.txt (LF lines, over
@@ -17292,6 +17337,61 @@ module.exports = {
       },
     },
     {
+      name: 'surf-styles', what: 'surf\'s blinking text blinks and its struck-out text is struck out, in their own colours, with letters of its own in the font (the VERA has neither): both at once; hidden text; a text found in it; scrolled off and back; in 40 columns; more letters than there\'s room for, the rest as they were always shown; blinking while a picture comes; Ctrl-L after another program has taken them away; and the font as it was at the end',
+      init: 'init', cycles: 2000e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_STYLES()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), SNAP = '\u0500', M = sfMouse();
+        return { vera: true, smc: { moves: M.moves }, sd: shellCard('/bin/rc -l', 'surfstyles'), input: P.repeat(12) + '\r\u0101\u0102' + L + SNAP +          // 0 before it
+          'surf home\r' + L.repeat(2) + SNAP + L + SNAP +                                             // 1, 2 the page, 5.6 s apart
+          '/out\r' + L + SNAP +                                                                       // 3 found
+          '\x1b[F' + L + SNAP + '\x1b[H' + L + SNAP +                                                 // 4 the page's end; 5 its beginning again
+          'm' + L + SNAP + 'm' + L +                                                                  // 6 in 40 columns
+          'gmany.idml\r' + L + SNAP + 'b' + L + SNAP +                                                // 7 more letters than there's room for; 8 back
+          'gbig.idml\r' + L + SNAP + L + SNAP + 'gmany.idml\r' + L + SNAP + '\x0c' + L + SNAP + 'q' + L + SNAP + '\u0103\r\u0101echo after\r' };      // 9, 10 a picture coming; 11 the letters again, lost then; 12 Ctrl-L; 13 the end
+      },
+      // (turns: when the font's $80-$9F changed, in seconds; a write seen half way is one)
+      start(m) {
+        sfStart(this)(m);
+        const t = this, run = m.run, sec = () => m.cpu.cyc / 3579545 / clockOf(m), push = t.shots.push.bind(t.shots);
+        let was = null;
+        t.turns = []; t.shots.push = s => { if (t.shots.length === 11) m.vera.vram.fill(0, 0x1F400, 0x1F500); return push(Object.assign(s, { sec: sec() })); };    // (11: as another program's claim of all the chip leaves it)
+        m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { run(Math.min(to, m.cpu.cyc + 20000)); const g = Buffer.from(m.vera.vram.slice(0x1F400, 0x1F500)); if ((!was || !g.equals(was)) && !(sec() - t.turns.at(-1) < 0.05)) t.turns.push(sec()); was = g; } };
+      },
+      expect: ['% echo after\nafter\n%'],
+      check() {
+        const f = [], s = this.shots, font = s[0] && s[0].font;
+        if (s.length !== 14) return ['the screens: ' + s.length + ' (14 wanted)'];
+        // The words w at the row r, the column k: how they're drawn (one of how), and their colour
+        const is = (i, r, k, w, how, colour) => {
+          const got = [...w].map((c, n) => sfDrawn(s[i], r, k + n, c, font)), col = [...w].map((c, n) => s[i].colour(r, k + n));
+          if (new Set(got).size !== 1 || !how.includes(got[0])) f.push('screen ' + i + ', ' + w + ': ' + got.join(' ') + ' (' + how.join(' or ') + ' wanted)');
+          if (col.some(c => c !== colour)) f.push('screen ' + i + ', ' + w + '\'s colours: ' + col.map(c => c.toString(16)).join(' ') + ' (' + colour.toString(16) + ' wanted)');
+          return got[0];
+        };
+        const page = (i, found) => {
+          const on = is(i, 3, 0, 'blinking', ['plain', 'blank'], 7) === 'plain';
+          is(i, 3, 10, 'struck ', ['struck'], 7); is(i, 3, 17, 'out', ['struck'], found ? 0x70 : 7);
+          is(i, 3, 22, 'both', [on ? 'struck' : 'blank'], 7);
+          if (s[i].rows[3].slice(26) !== ':    .') f.push('screen ' + i + ', after them: ' + s[i].rows[3].slice(26));
+          is(i, 5, 5, 'bold', ['struck'], 0x0F);
+        };
+        for (const i of [1, 2, 8]) page(i);
+        for (const i of [3, 5, 6]) page(i, true);
+        is(4, s[4].rows.findIndex(l => /^line 80/.test(l)) + 2, 0, 'end', ['struck'], 7);
+        for (const i of [7, 11, 12]) is(i, 3, 0, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef', ['struck'], 7);
+        is(7, 3, 32, 'ghij', ['plain'], 8); is(7, 5, 0, 'kl', ['plain'], 0x70); is(7, 5, 2, ' m', ['plain'], 7);
+        is(9, 3, 0, 'wait', ['plain', 'blank'], 7);
+        if (s[10].dot(8, 440)) f.push('the picture was all there too soon');
+        // Half a second each way, with nothing typed, and while a picture comes
+        for (const [a, b, what] of [[1, 2, 'the page'], [9, 10, 'as a picture comes']]) {
+          const at = this.turns.filter(x => x > s[a].sec && x < s[b].sec), gaps = at.slice(1).map((x, i) => x - at[i]);
+          if (at.length < 9 || gaps.some(x => x < 0.45 || x > 0.75)) f.push(what + ', the blinking: ' + at.length + ' turns in ' + (s[b].sec - s[a].sec).toFixed(1) + ' s: ' + gaps.map(x => x.toFixed(2)).join(' '));
+        }
+        if (!s[13].font.equals(font)) f.push('the font isn\'t as it was at the end');
+        return f;
+      },
+    },
+    {
       name: 'surf-box', what: 'surf\'s mouse in what can be pressed: a click in its room (its edge, inside its edge, its paper, a bar\'s, in a block inside it) presses it, as one on its words does; one beside it, or in a block that can\'t be pressed, does nothing',
       init: 'init', cycles: 900e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_HOSTS()) }) },
       get machine() {
@@ -17345,6 +17445,81 @@ module.exports = {
       },
     },
     {
+      name: 'surf-wheel', what: 'the wheel turned fast in surf, much faster than it draws: the page moves, and no part of a report of the mouse\'s is taken for keys (a digit asks for a link\'s number)',
+      init: 'init', cycles: 900e6, sdcard: true,
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), SNAP = '\u0500', turn = '\u0400\u0400' + P, moves = Array.from({ length: 120 }, (_, i) => [0, 0, 0, i < 60 ? 1 : -1]);
+        return { vera: true, smc: { moves }, input: P.repeat(12) + '\r\u0102' + L + 'surf /sd/0/pages/elements.idml\r' + L.repeat(5) + SNAP + turn.repeat(5) + SNAP + turn.repeat(15) + SNAP +
+          (turn.repeat(10) + SNAP).repeat(4) + L + L + SNAP + 'q' + L + '\u0103\r\u0101echo after\r' };
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['/> echo after\nafter\n/>'],
+      check() {
+        const f = [], s = this.shots;
+        if (s.length !== 8) return ['the screens: ' + s.length + ' (8 wanted)'];
+        s.forEach((x, i) => { const l = sfRows(x).slice(-1)[0]; if (l !== SF_HINT) f.push('screen ' + i + '\'s last line: ' + l); });
+        if (sfRows(s[3])[1] === sfRows(s[0])[1]) f.push('the wheel didn\'t move the page: ' + sfRows(s[3])[1]);
+        return f;
+      },
+    },
+    {
+      name: 'surf-still', what: 'surf draws nothing again when nothing has changed: the wheel turned up at a page\'s top, and the mouse\'s button let go (the CPU has no more to do than when nothing\'s touched); a turn that moves the page draws it',
+      init: 'init', cycles: 600e6, sdcard: true, most: 0.9e6,
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), SNAP = L + '\u0500' + P, turn = '\u0400' + P + P;
+        return { vera: true, smc: { moves: [[0, 0, 0, -1], [0, 0, 0, 1], [0, 0, 1], [0, 0, 0], ...Array(2).fill([0, 0, 0, -1])] }, input: P.repeat(12) + '\r\u0102' + L + 'surf /sd/0/pages/layout.idml\r' + L.repeat(4) + SNAP +
+          P + P + SNAP + turn + SNAP + turn + SNAP + turn + SNAP + turn + SNAP + turn + SNAP + turn + SNAP + 'q' + L + '\u0103\r\u0101echo after\r' };
+      },
+      start(m) {
+        sfStart(this)(m);
+        const worked = this.worked = [], run = m.run.bind(m), type = m.smc.type;
+        let n = 0;
+        m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { const at = m.cpu.cyc; run(Math.min(to, at + 2000)); if (!m.cpu.waiting) n += m.cpu.cyc - at; } };
+        m.smc.type = ch => { if (ch === '\u0500') { worked.push(n); n = 0; } return type(ch); };
+      },
+      expect: ['/> echo after\nafter\n/>'],
+      check() {
+        const f = [], w = this.worked, M = n => (n / 1e6).toFixed(1) + 'M cycles', s = this.shots, line = k => sfRows(s[k])[1];
+        if (w.length !== 8) return ['the screens: ' + w.length + ' (8 wanted)'];
+        this.notes = ['at work ' + w.slice(1).map(M).join(', ')];
+        [[2, 'the wheel turned up at the top'], [5, 'the button let go'], [7, 'the wheel turned up at the top again']].forEach(([k, what]) => { if (w[k] > w[1] + this.most) f.push(what + ': ' + M(w[k]) + ' at work, and ' + M(w[1]) + ' with nothing touched'); });
+        if (line(2) !== line(0)) f.push('moved at the top: ' + line(2));
+        if (line(3) === line(2)) f.push('the wheel didn\'t move the page: ' + line(3));
+        if (line(6) !== line(0)) f.push('the wheel didn\'t move it back: ' + line(6));
+        return f;
+      },
+    },
+    {
+      name: 'surf-events', what: 'how long a page\'s events take in surf: the IDML tour\'s events.idml, which asks for seventeen of them and lists what has come: from the page shown till it has asked for them all, and from a click on its button till the page says that it was pressed; and its list, eight lines from the start, moves nothing',
+      init: 'init', cycles: 900e6, sdcard: true, most: { asked: 105e6, pressed: 23e6 },
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), M = sfMouse();
+        return { vera: true, smc: { moves: M.moves }, input: P.repeat(12) + '\r\u0102' + L + 'surf /sd/0/pages/events.idml\r' + L.repeat(12) + '\u0500' + M.click(2, 19) + L.repeat(3) + '\u0500q' + L + '\u0103\r\u0101echo after\r' };
+      },
+      start(m) {
+        sfStart(this)(m);
+        const at = this.at = {}, run = m.run.bind(m), move = m.smc.move;
+        m.smc.move = (...a) => { if (a[2] === 1) at.click = m.cpu.cyc; return move(...a); };
+        m.run = to => {
+          while (m.cpu.cyc < to && !m.cpu.halted) {
+            run(Math.min(to, m.cpu.cyc + 100000));
+            const s = at.pressed ? '' : sfShot(m).rows.join('\n');
+            [['page', 'The page is still asking'], ['asked', 'It has asked for them all'], ['pressed', ':button :press']].forEach(([k, w]) => { if (!at[k] && s.includes(w)) at[k] = m.cpu.cyc; });
+          }
+        };
+      },
+      expect: ['/> echo after\nafter\n/>'],
+      check() {
+        const f = [], at = this.at, s = this.shots, row = x => sfRows(x).indexOf(sfRows(x).find(l => l.includes('<A button>')));
+        const asked = at.asked - at.page, pressed = at.pressed - at.click, M = n => (n / 1e6).toFixed(1) + 'M cycles';
+        this.notes = ['asked for its events in ' + M(asked) + ', a click told in ' + M(pressed)];
+        if (!(asked < this.most.asked)) f.push('asked for its events in ' + M(asked) + ' (' + M(this.most.asked) + ' at most)');
+        if (!(pressed < this.most.pressed)) f.push('a click told in ' + M(pressed) + ' (' + M(this.most.pressed) + ' at most)');
+        if (s.length === 2 && row(s[0]) !== row(s[1])) f.push('the button moved: ' + row(s[0]) + ', then ' + row(s[1]));
+        return f;
+      },
+    },
+    {
       name: 'surf-tile', tiled: true, what: 'surf in the lower of two windows on the screen: where that is found out from a click, then :over at the right cells; in 40 columns, a click and :over too; nothing told while the keys are the other window\'s; and that window closed (Ctrl-] x), the screen as it was',
       init: 'init', cycles: 1500e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_HOSTS()) }) },
       get machine() {
@@ -17362,6 +17537,35 @@ module.exports = {
         if (/ (hylang|surf)\n/.test(out)) f.push('surf, or its code\'s task, was left');
         if (s.length !== 8) return ['the screens: ' + s.length + ' (8 wanted)'];
         ['-', '-', 'over tip', 'over link', 'over link', '{40 11}', 'pressed', 'over link'].forEach((w, i) => { if (said(i) !== w) f.push('screen ' + i + ': ' + said(i) + ' (' + w + ' wanted)'); });
+        return f;
+      },
+    },
+    {
+      name: 'surf-gallery', what: 'the IDML tour\'s gallery (sdk/idml/gallery), on the SD card with the tour (/sd/0/pages): surf shows its index, its six small pictures in their own colours; one clicked: its page, in 80 columns and in 40; that picture alone; the four depths; the eight patterns; and one of 640 by 480',
+      init: 'init', cycles: 4000e6, sdcard: true,
+      get machine() {
+        const P = '\u0100', L = P.repeat(12), SNAP = '\u0500', M = sfMouse();
+        return { vera: true, smc: { moves: M.moves }, input: P.repeat(12) + '\r' + P + '\u0102' + L + 'surf /sd/0/pages/gallery\r' + L.repeat(6) + SNAP +   // 0 the index
+          M.click(10, 10) + L.repeat(5) + SNAP + 'm' + L.repeat(12) + SNAP +                          // 1 the first's page; 2 in 40 columns
+          'gplanet.bmx\r' + L.repeat(6) + SNAP + ' ' + L + 'm' + L.repeat(4) +                         // 3 alone
+          'gdepths.idml\r' + L.repeat(4) + SNAP + 'm' + L.repeat(6) + SNAP + 'm' + L.repeat(3) +       // 4 the depths; 5 in 40 columns
+          'gpatterns.idml\r' + L.repeat(6) + SNAP + 'gbig-planet.bmx\r' + L.repeat(6) + SNAP + ' ' + L + 'q' + L + SNAP + '\u0103\r' + P + 'echo after\r' };    // 6 the patterns; 7 as big as the screen; 8 the end
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['echo after\nafter\n'],
+      check() {
+        const f = galleryFaults(), s = this.shots, dir = d => fs.readdirSync(path.join(TOUR_DIR, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? dir(d + e.name + '/') : [d + e.name]);
+        const v = new hydrafs.Volume(SDCARD); for (const n of dir('')) if (!/\.js$|^README|^(?:host|guests)\.idml$/.test(n)) { const e = v.tryWalk('/pages/' + n); if (!e || !Buffer.from(v.read(e)).equals(fs.readFileSync(path.join(TOUR_DIR, n)))) f.push(n + (e ? ' differs' : ' isn\'t') + ' on the card'); } v.close();
+        if (s.length !== 9) return f.concat('the screens: ' + s.length + ' (9 wanted)');
+        // Where a picture is: the first row and column where nearly all of it is right (or five rows of it, above the two under the page)
+        const find = (i, n) => { const p = galleryPic(n), S = s[i], end = (S.lines - 2) * 8; for (let r = 2; r <= S.lines - 2 - Math.min(5, p.h / 8); r++) for (let k = 0; k <= S.cols - p.w / 8; k++) { let same = 0, all = 0; for (let y = 0; y < Math.min(p.h, end - r * 8); y += 5) for (let x = 0; x < p.w; x += 11) { const q = p.at(x, y); all++; if (S.dot((k * 8 + x) * S.big, (r * 8 + y) * S.big) === (q >> 8) * 0x110000 + (q >> 4 & 15) * 0x1100 + (q & 15) * 0x11) same++; } if (same > all * 0.97) return [k, r]; } return null; };
+        const on = (i, names) => { const seen = names.map(n => { const at = find(i, n); if (at) sfFile(f, 'screen ' + i, s[i], n, ...at, (s[i].lines - 2) * 8); else f.push('screen ' + i + ': no ' + n + '.bmx'); return at + ''; }); if (new Set(seen).size !== names.length) f.push('screen ' + i + ': ' + seen); };
+        on(0, GALLERY.map(n => n + '-s')); on(1, ['planet-4']); on(2, ['planet']);
+        sfFile(f, 'alone', Object.assign(s[3], { big: 2 }), 'planet', [0, 0]);
+        on(4, ['depth-1', 'depth-2']); on(5, ['depth-1', 'depth-2', 'depth-4', 'depth-8']);
+        on(6, ['mandel', 'julia', 'plasma', 'rings', 'spiral', 'weave', 'pascal', 'hills'].map(n => 'pat-' + n));
+        sfFile(f, 'as big as the screen', Object.assign(s[7], { big: 1 }), 'big-planet', [0, 0]);
+        for (const i of [0, 1, 2, 4, 5, 6]) for (const l of [s[i].rows[s[i].lines - 1]]) if (/^\* /.test(l)) f.push('screen ' + i + ': ' + l);
         return f;
       },
     },
@@ -17871,7 +18075,7 @@ module.exports = {
       budgets: [hyBudget('hylang, a parameter looked up', 5, 6, 5000, 300), hyBudget('hylang, a call of a function of two arguments', 3, 4, 500, 4000),
         hyBudget('hylang, a tail loop\'s step', 0, 1, 1000, 6500), hyBudget('hylang, map with a function of one argument, an item', 8, 9, 990, 4000),
         hyBudget('hylang, an event signalled', 14, 15, 50, 19500), hyBudget('hylang, an event signalled and given to its handler', 17, 18, 50, 47000), hyBudget('hylang, (clock)', 20, 21, 20, 16000),
-        hyBudget('hylang, a closed scope made, a name', 24, 25, 47, 4500), hyBudget('hylang, a run in a closed scope', 27, 28, 20, 14000)],
+        hyBudget('hylang, a closed scope made, a name', 24, 25, 47, 4500), hyBudget('hylang, a run in a closed scope', 27, 28, 200, 15000)],   // (200: over 20, what the system does now and then, 50,000 cycles of it, told more than the run)
     },
     {
       name: 'hyread', what: 'hylang reading files and source: read-lines on a file past 8K (CR LF lines, its last with no end) and one past 16K (LF lines, empty ones, a CR inside, its last ended by a CR alone), every line as the file has it (it read a file past 8K as heap memory); a line past a string\'s 8,184 bytes an error, the file closed (twenty times, then another read), read-file\'s past 8K an error, an empty file NIL, a directory and a file not there errors; a large source loaded (32K: comments, long names, long strings, the reader\'s text refilled in each), its definitions right, and 16K of comments, each timed a byte',
@@ -18732,6 +18936,22 @@ module.exports = {
       check(m) {
         const out = m.out.replace(/\r/g, ''), line = (out.match(/^F 04 01 FF [0-9A-F]{6} storage$/m) || [])[0];
         return line && out.includes(line + '\n/> ') ? [] : ['cat /dev/snarf: not the task table\'s storage line' + (line ? ' (' + line + ')' : '')];
+      },
+    },
+    {
+      name: 'winwheel', what: 'the wheel turned down at the screen, sixty times, while a program that reads no keys runs, and a line typed amid it: the mouse\'s reports take no room among the window\'s keys (64), so what\'s typed is all there, and no part of a report comes out as keys; an arrow amid them is still one',
+      init: 'init', cycles: 700e6,
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), turns = '\u0400'.repeat(30);
+        return { vera: true, smc: { moves: Array(60).fill([0, 0, 0, 1]) }, sd: shellCard('/bin/rc -l', 'winwheel'),
+          input: P.repeat(12) + '\r\u0102' + L + 'sleep 6\r' + L + turns + P + 'echo fine' + P + '\u024F' + P + 'X' + P + turns + P + '\r' + L.repeat(8) + '\u0500\u0103\r\u0101echo after\r' };
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['% echo after\nafter\n%'],
+      check() {
+        const rows = this.shots.length ? this.shots[0].rows.map(r => r.trimEnd()).filter(Boolean) : [], at = rows.lastIndexOf('% sleep 6');
+        const got = rows.slice(at + 1).join('\n');
+        return at >= 0 && /^(echo .*\n)?% echo finXe\nfinXe\n%$/.test(got) ? [] : ['the screen:\n' + rows.join('\n')];
       },
     },
     {

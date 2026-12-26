@@ -110,4 +110,4 @@ function toolChecks() {
   return f;
 }
 
-module.exports = { bmxOf, pngOf, toolChecks };
+module.exports = { bmxOf, pngOf, read, toolChecks };

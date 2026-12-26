@@ -117,6 +117,9 @@ name:       jsr         far
             CODES       vera_start
             CODES       vera_end
             CODES       vera_sized
+            CODES       instead
+            CODES       glyph
+            CODES       blink_wait
             CODES       mouse_key
             CODES       mode_key
             CODES       pics_before

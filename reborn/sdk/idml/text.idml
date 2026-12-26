@@ -17,8 +17,9 @@
     ~try{~code{~s{struck out}}~out{~s{struck out}}}
     ~try{~code{[~hide{hidden}]}~out{[~hide{hidden}]}}
     ~see{Most terminals show all of these but two: ~i{italic} is underlined, and ~s{struck out} is faint. Hidden words are
-      spaces: press ~only{t} to read them. The Vera X has no such letters, so there bold is brighter, blinking is reversed, and
-      the others are in a colour.}
+      spaces: press ~only{t} to read them. On the Vera X's screen bold is brighter, and faint, italic
+      and underlined are colours. ~i{surf} has blinking and struck-out letters there; ~i{textsurf} has one reversed and the
+      other faint.}
 
     ~h2{Styles in styles}
     ~try{~code{~b{one ~u{two ~rev{three}}}}~out{~b{one ~u{two ~rev{three}}}}}

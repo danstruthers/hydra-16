@@ -15,13 +15,15 @@
 //     sound { on }        the sound given out (as 'audio' messages) or not
 //     frame               the Vera X's last whole frame, please (the page asks again once it has drawn one)
 //     card { slot }       a copy of a card's image as it is now (slot: sd0 or verasd)
-//   Its messages: out { s } (the serial port's output since the last), frame { pixels, rgb, ready, frames, dcVideo,
+//   Its messages: out { s } (the serial port's output since the last, but what the Hydra asks of a PC tool: /pc's frames and
+//   /grid's, which nothing answers here), frame { pixels, rgb, ready, frames, dcVideo,
 //   version } (or { same: true }: no new one yet), audio { s } (an Int16Array: 48,000 stereo samples a second),
 //   status { cyc, rate, clock } (twice a second: the cycle, and the cycles a second lately), card { slot, bytes },
 //   written { slot } (a card was written: its image has changed since it was last asked for), halted { why }.
 'use strict';
 const { createMachine, DEFAULT_MODULES, BOARDS } = require('../../../base/sim/lib/machine.js');
 const { createPointer } = require('../../../base/sim/lib/pointer.js');
+const P = require('../lib/pcproto.js');
 
 const now = () => performance.now() / 1000;
 let m = null, cps = BOARDS['2.0A'] * 1e6, timer = null, paused = false, speed = 1, baseT = 0, baseC = 0, sent = 0;
@@ -59,7 +61,7 @@ function boot(msg) {
   if (m.vera) m.vera.live = true;                            // (Each line drawn as its time comes: raster effects)
   pointer = m.smc ? createPointer(m.smc, m.vera) : null;
   if (soundOn) m.audio.on(sendAudio);
-  sent = 0; lastFrame = null;
+  sent = 0; lastFrame = null; frames = frameReader();
   baseT = rateT = now(); baseC = rateC = 0;
   go();
 }
@@ -70,8 +72,22 @@ function go() {
   if (m && !paused && !m.cpu.halted) timer = setTimeout(tick, 0);
 }
 
+// The serial port's output without the frames: a terminal would show them as characters
+let frames = null, heldAt = 0;
+const NINE = [0x39, 0x4E, 0x57];                             // (9P's: lib/p9bridge.js's T_9P, T_9NAK, T_9WAIT)
+const frameReader = () => P.createReader({ types: [P.T_ATTACH, P.T_REQ, ...NINE], flowTypes: NINE, max: Math.max(P.MAX_PAYLOAD, 255), onFlow: () => {},
+  onFrame: f => { if (f.type === P.T_ATTACH) frames.flowIn(f.payload[1] & P.STUFFS); } });
+function terminals(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) for (const b of frames.push(s.charCodeAt(i))) out += String.fromCharCode(b);
+  if (s.length || !frames.inFrame()) heldAt = m.cpu.cyc;
+  else if (m.cpu.cyc - heldAt > cps / 2) for (const b of frames.flush()) out += String.fromCharCode(b);   // (Not one after all: it would have ended)
+  return out;
+}
 function flush() {
-  if (sent < m.out.length) { post({ type: 'out', s: m.out.slice(sent) }); sent = m.out.length; }
+  const s = terminals(m.out.slice(sent));
+  sent = m.out.length;
+  if (s) post({ type: 'out', s });
   if (m.out.length > 1 << 16) { m.out = ''; sent = 0; }
 }
 

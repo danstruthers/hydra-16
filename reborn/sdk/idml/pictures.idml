@@ -59,7 +59,7 @@
     ~h2{What the page was told}
     ~table(id: seen){~row{~cell{Nothing yet. In textsurf, nothing ever is.}}}
 
-    ~p{~link(surf: full.bmx){One of 320 by 240, in 240 colours}: 77 kilobytes, so give it some seconds.}
+    ~p{~link(surf: full.bmx){One of 320 by 240, in 240 colours}: 77 kilobytes, so give it some seconds. There are more in ~link(surf: gallery/){the gallery}.}
 
     ~nav{~link(surf: inputs.idml){Back: inputs} - ~link(surf: index.idml){Contents} - ~link(surf: long.idml){Next: a long page}}
   }

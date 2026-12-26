@@ -501,6 +501,7 @@ pics_top:
             rts
 ; They're to be drawn again, and what they don't cover cleared (^L)
 pics_again:
+            jsr         glyphs_out
             ldx         #63
             lda         #2
 :
@@ -944,6 +945,7 @@ mul:
 
 ; The next thing there's to do for a picture.  C = 0: there's nothing
 pic_step:
+            jsr         blink_step
             lda         pi_on
             beq         :+
             jmp         pic_more
@@ -1840,8 +1842,9 @@ pics_end:
 :
             jmp         pal_back
 
-; Before the page is drawn: the bitmap, if there's a picture on it (the console's text is all to be drawn again then)
+; Before the page is drawn (glyphs_draw, first): the bitmap, if there's a picture on it (the console's text is all to be drawn again then)
 pics_ready:
+            jsr         glyphs_draw
             lda         org_all
             bne         :+
             lda         vs_bm                               ; (Not behind another window's)
@@ -1916,6 +1919,7 @@ word_to:
 
 ; The page has been drawn: its pictures, if they aren't where they were
 pics_draw:
+            jsr         glyphs_drawn
             lda         vs_bm
             beq         @rts
             lda         pic_dirty
