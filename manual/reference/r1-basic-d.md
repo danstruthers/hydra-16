@@ -335,7 +335,8 @@ lower TO upper
 #### Description
 
 **An array** is made when the statement runs, so its bounds can be worked out by the program. Every element
-starts as 0, or as the empty string. `DIM A(3)` has the four elements `A(0)` to `A(3)`.
+starts as 0, or as the empty string (a `STRING *` *n*, as *n* spaces). `DIM A(3)` has the four elements `A(0)` to
+`A(3)`.
 
 An array that is used without having been made is made on the spot, with indexes 0 to 10 in each dimension it
 is used with (from 1 after `OPTION BASE 1`). `DIM` is needed only for other sizes.
@@ -1418,8 +1419,8 @@ The value returned is whatever was last assigned to the function's name when the
 FUNCTION` or at an `EXIT FUNCTION`. If nothing was assigned, it is 0, or the empty string. `RETURN` *value* does both
 at once: it gives the value, and ends the function.
 
-Arguments are passed as a `SUB`'s are (see `CALL`): a variable or an array's element by reference, so that
-assigning to the parameter changes it; any other expression by value. To protect a variable, pass it in
+Arguments are passed as a `SUB`'s are (see `CALL`): a variable, an array's element or a record's field by
+reference, so that assigning to the parameter changes it; any other expression by value. To protect a variable, pass it in
 parentheses of its own.
 
 The variables used inside the function are its own. A name there is a new variable, 0 or empty at each call,

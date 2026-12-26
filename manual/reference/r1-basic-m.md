@@ -15,7 +15,7 @@ MID$(v$, start [, length]) = new$
 : A string expression.
 
 *v$*
-: A string variable, or an array's element.
+: A string variable, an array's element, or a record's field.
 
 *start*
 : A numeric expression, 1 or more: the position of the first byte, counting the string's first byte as 1.

@@ -590,9 +590,9 @@ CALL ASM label [, a [, x [, y]]]
 Show("x", 2)` and `CALL Show "x", 2` are the same call. The `SUB` runs, and the program goes on with the
 statement after the call.
 
-An argument that is a variable, or an array's element, is passed **by reference**: the parameter is another
-name for it, and an assignment to the parameter changes it. Any other expression is passed by value. To pass a
-variable by value, put it in parentheses of its own, which makes it an expression: `Inc (X)`.
+An argument that is a variable, an array's element or a record's field is passed **by reference**: the parameter
+is another name for it, and an assignment to the parameter changes it. Any other expression is passed by value. To
+pass a variable by value, put it in parentheses of its own, which makes it an expression: `Inc (X)`.
 
 **`CALL ABSOLUTE`** calls the machine code at *address* as a subroutine, with the A, X and Y registers 0. It is
 `SYS address` by QuickBASIC's name. `RREG` gives the registers afterwards. See `SYS`.
@@ -612,6 +612,12 @@ variable by value, put it in parentheses of its own, which makes it an expressio
 A `SUB` can be called before the line that defines it: the whole program is compiled before any of it runs.
 
 A `FUNCTION` is not called with `CALL`. It is used in an expression.
+
+A `STRING *` *n* passed by reference is *n* characters long again when the `SUB` ends: what the `SUB` gave it is padded
+with spaces, or cut.
+
+If the `SUB` uses `REDIM` on an array it was passed an element of, and that element is no longer there, an assignment to
+the parameter does not change the array. If the element is a record, it is the error `subscript out of range`.
 
 #### See also
 

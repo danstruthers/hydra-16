@@ -222,6 +222,47 @@ hylang> (sys-close fd)
 => NIL
 ```
 
+## PIPE
+
+System call $F8ED, one of those for files. It can wait.
+
+#### Arguments
+
+None.
+
+#### Result
+
+A
+: An fd to read from.
+
+X
+: An fd to write to.
+
+#### Description
+
+A pipe (`#|`): what's written to one end is read from the other, 512 bytes held between them. A read waits for something to read, and is the end (0) once no writer is left; a write waits for room, and is `E_PIPE` once no reader is left.
+
+`FSTAT` gives the number of bytes waiting in the pipe as its length, from either end.
+
+#### Errors
+
+| Code | Name | Message | Cause |
+|---|---|---|---|
+| $2B | `E_NODEV` | no such device | No pipe server |
+| $26 | `E_MFILE` | no free file descriptor |  |
+| $27 | `E_NFILE` | too many open files |  |
+| $06 | `E_NOMEM` | out of memory | No pipe free |
+
+#### From the languages
+
+hylang: `(sys-pipe)`. It returns a list: A, X.
+
+HyForth: `sys-pipe`. HyBASIC: `SYS "PIPE"`.
+
+#### See also
+
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+
 ## DBG_SCALL
 
 System call $FA10, one of those for debugging. It can wait.
