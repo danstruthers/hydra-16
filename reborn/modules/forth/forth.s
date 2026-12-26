@@ -129,7 +129,7 @@ hld:        .res        2                                   ; Pictured numeric o
 throw_name: .res        2                                   ; The undefined word (its address and length)
 throw_nlen: .res        1
 abort_msg:  .res        2                                   ; ABORT"'s message (a counted string)
-ctlfd:      .res        1                                   ; /dev/consctl's fd (KEY's raw mode), $FF: not open
+ctlfd:      .res        1                                   ; /dev/consctl's fd: the console in raw mode (KEY, KEY?); $FF: it's not
 kq_fd:      .res        1                                   ; KEY?'s (/dev/cons, non-blocking), $FF: not open
 sbuf_n:     .res        1                                   ; S" while interpreting: the buffer last used
 ilen:       .res        2                                   ; stdin's bytes read ahead: how many ...
@@ -148,7 +148,6 @@ cond_else:  .res        1
 incn_len:   .res        2                                   ; The files INCLUDED (REQUIRED's): their bytes in incn ...
 inc_mark:   .res        2                                   ;   and before INCLUDED's last (un-noted if it can't be opened or loaded)
 inc_ior:    .res        2                                   ; INCLUDED's: the current directory's error for a bare name (said if /lib/forth has none either)
-raw:        .res        1                                   ; <> 0: the console in raw mode (KEY, KEY?)
 key_pend:   .res        1                                   ; <> 0: KEY? has a key (key_char) for KEY
 key_char:   .res        1
 ibuf:       .res        IBUF_SIZE
@@ -327,7 +326,6 @@ main:
             stz         note_xt
             stz         note_xt + 1
             stz         note_pend
-            stz         raw
             stz         key_pend
             stz         intr
             lda         #10

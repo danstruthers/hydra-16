@@ -116,6 +116,10 @@ Writing **`rawon`** to `consctl` turns line editing off: a read gets each key as
 until the last fd open on `consctl` closes (Plan 9's way), so a program opens `consctl`, writes `rawon`, and keeps it
 open while it wants raw keys.  `rawoff` turns it off.
 
+A program that starts others closes `consctl` when it goes back to lines, and before it starts one, as the shells do.  An
+fd it kept would leave the console raw after a program that had asked for `rawon` (`textsurf`) had ended, and the
+program that kept it would wait for a line that never comes.
+
 In `cons`, **`unread 104 105`** puts keys back: their codes, as a raw read gives them (four at most), the first of them the next key read, ahead
 of any typed since.  It's for a program that reads keys raw to look for some of them, and leaves the rest to the next
 line read or the next program: BASIC does so with its [events](../06-languages/hybasic.md#events).  A window keeps 63 keys; when it's

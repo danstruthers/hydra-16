@@ -2915,12 +2915,12 @@ code bank, the token's address holds only the call that leads there.
 /> lib disasm
 /> see dup
 code dup
- A2A0  CA        dex
- A2A1  B5 23     lda $23,x
- A2A3  95 22     sta $22,x
- A2A5  B5 43     lda $43,x
- A2A7  95 42     sta $42,x
- A2A9  60        rts
+ A29D  CA        dex
+ A29E  B5 23     lda $23,x
+ A2A0  95 22     sta $22,x
+ A2A2  B5 43     lda $43,x
+ A2A4  95 42     sta $42,x
+ A2A6  60        rts
 end-code
 ```
 
@@ -3129,8 +3129,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 /> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 /> msg 9 dump
-3B91: 48 79 64 72 61 00 01 FF  Hydra...
-3B99: 10                       .
+3B90: 48 79 64 72 61 00 01 FF  Hydra...
+3B98: 10                       .
 ```
 
 ## ?dup

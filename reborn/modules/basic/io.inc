@@ -21,7 +21,7 @@ kstate:     .res        1                                   ; The console's keys
 kraw:       .res        1                                   ; <> 0: raw now (consctl's rawon)
 kfd:        .res        1                                   ; /dev/cons, read waiting ...
 nbfd:       .res        1                                   ;   and not
-kctl:       .res        1                                   ; /dev/consctl
+kctl:       .res        1                                   ; /dev/consctl, open while kraw
 kpath:      .res        16                                  ; (A path or a control line, for a call: in the RAM)
 kbuf:       .res        4                                   ; (A key read)
 sl_t:       .res        4                                   ; (SLEEP's ticks)
@@ -906,8 +906,8 @@ st_wrcom:
 
 ; ---- The console's keys
 
-; The console's keys raw (consctl's rawon; its fds opened the first time), the output written first.  OUT: C = 1 no
-; console
+; The console's keys raw (consctl's rawon; the reads' fds opened the first time), the output written first.  OUT: C = 1
+; no console
 con_raw:
             jsr         out_flush
             lda         kraw
@@ -915,13 +915,6 @@ con_raw:
             lda         kstate
             bmi         @no
             bne         @on
-            LDW         t0, s_consctl
-            jsr         k_copy
-            LDR         r0, kpath
-            lda         #O_WRITE
-            jsr         OPEN
-            bcs         @none
-            sta         kctl
             LDW         t0, s_cons
             jsr         k_copy
             LDR         r0, kpath
@@ -937,6 +930,13 @@ con_raw:
             lda         #1
             sta         kstate
 @on:
+            LDW         t0, s_consctl
+            jsr         k_copy
+            LDR         r0, kpath
+            lda         #O_WRITE
+            jsr         OPEN
+            bcs         @none
+            sta         kctl
             LDW         t0, s_rawon
             jsr         k_ctl
             lda         #1
@@ -952,7 +952,8 @@ con_raw:
             rts
 
 ; The console's lines cooked again (rawoff), if they were raw; first the keys read and not taken (kq) back to it, the
-; last first, for the next line read
+; last first, for the next line read.  And consctl closed: raw lasts till the last of its fds closes, so one kept here
+; would keep it on after a program that had it (textsurf, SHELL's or the shell's) had ended
 con_cooked:
             lda         kraw
             beq         @done
@@ -979,7 +980,9 @@ con_cooked:
             bra         @key
 @off:
             LDW         t0, s_rawoff
-            jmp         k_ctl
+            jsr         k_ctl
+            lda         kctl
+            jmp         CLOSE
 @digit:
             cmp         #10
             bcc         :+

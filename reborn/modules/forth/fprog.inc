@@ -104,18 +104,10 @@ rc_spawn:
             rts
 
 ; SPAWN r0's program with argbuf's arguments, .A its flags (SPAWN_NEWGROUP; SPAWN_FDMAP: prog_map's fds), the output
-; waiting out first (r0 kept over its WRITE).  OUT: C = 0, .A the task; or C = 1, .A the error
+; waiting out first and the console cooked (settle).  OUT: C = 0, .A the task; or C = 1, .A the error
 prog_spawn:
             pha
-            lda         r0
-            pha
-            lda         r0 + 1
-            pha
-            jsr         flush
-            pla
-            sta         r0 + 1
-            pla
-            sta         r0
+            jsr         settle
             LDR         r1, argbuf
             LDR         r2, prog_map
             pla
@@ -144,10 +136,10 @@ prog_wait:
 
 ; prog_args's program (pathbuf, argbuf) run in forth's own task, if it's a bank program that runs in place (RUN: kept
 ; in a bank of forth's own for the next time), its name without a / looked for as rc's $path has it (. then /bin), the
-; output waiting out first.  OUT: C = 0, tmp2 its status (as prog_wait's); C = 1 if it's not one (rc's, then: none
-; there, or not a bank program)
+; output waiting out first and the console cooked.  OUT: C = 0, tmp2 its status (as prog_wait's); C = 1 if it's not one
+; (rc's, then: none there, or not a bank program)
 prog_run:
-            jsr         flush
+            jsr         settle
             lda         r0                                  ; (r0 kept round the BREAK)
             pha
             lda         r0 + 1
