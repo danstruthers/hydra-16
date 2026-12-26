@@ -41,7 +41,7 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 | `STAT`, `FSTAT` | A file's **stat record**: 64 bytes (`SR_*`): its name, qid, mode, length, time, device |
 | `WSTAT`, `FWSTAT` | Change a file from a stat record: rename it, change its mode or length (fields left all `$FF` stay) |
 | `REMOVE` | A file, or an empty directory |
-| `PIPE` | Two fds, a pipe's ends: `.A` to read, `.X` to write (512 bytes held between them) |
+| `PIPE` | Two fds, a pipe's ends: `.A` to read, `.X` to write (512 bytes held between them; `FSTAT`'s length, for either: how many are waiting) |
 | `FD2PATH` | The name an fd was opened by, whole and clean |
 | `FD_WAIT` | Wait for whichever of several files is ready first, a time, or a note ([below](#waiting-for-several-files)) |
 | `CHDIR`, `GETCWD` | The current directory |

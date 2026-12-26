@@ -116,19 +116,20 @@ output into a list.
 
 The command gets a copy of hylang's environment, so a variable set with `setenv` is `$name` in the line.
 
-`sh-out` gives the command all of *input* before it reads what the command prints. So a command that prints as it
-reads, such as `cat`, never ends if *input* is longer than about 1,000 characters. Write a longer text to a file, and
-name the file in the line.
+`sh-out` reads what the command prints while it gives it *input*, so any string can be the input, even of a command that
+prints as it reads, such as `cat`. What the command prints must fit in a string too. For more than that, use `sh-open`,
+which gives it as a stream, or send it to a file.
 
 #### Errors
 
 | Message | Cause |
 |---|---|
-| `Too long: a string of more than 8184 bytes` | *input* is longer than that: the command isn't run |
+| `Too long: a string of more than 8184 bytes` | *input* is longer than that: the command isn't run. Or, from `sh-out`, what the command prints is |
+| `sleep 60: interrupted` | <kbd>CTRL</kbd>-<kbd>C</kbd> was pressed while the line, here `sleep 60`, was running: it is stopped. The error's code is `:intr` |
 
 #### See also
 
-`run`, `output-of`, `setenv`, `str-split`.
+`run`, `sh-open`, `output-of`, `setenv`, `str-split`.
 
 #### Example
 

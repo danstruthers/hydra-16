@@ -824,10 +824,10 @@ note group, and its program. `ps` itself runs in the shell's task (section 7.5),
 /> ps -a
 task  state   parent     cpu group  name
    0  ready   -          1.3     0  kernel
-   1  ready   -          0.2     1  forth -l
-  12  event   -          0.2    12  cons serial
+   1  ready   -          0.3     1  forth -l
+  12  event   -          0.1    12  cons serial
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 

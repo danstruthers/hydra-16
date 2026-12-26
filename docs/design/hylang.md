@@ -409,8 +409,9 @@ The plan has it whole; in short:
   write to a file open both ways puts its place back first.  Each built-in is the system's calls; its failure is the
   system's error, `name: text` (`ERRSTR`'s) and its code an atom (the names `tools/apigen.js` makes from
   `base/spec/errors.def`: `obj/gen/errnames.inc`).  `sh` and `sh-out` run `rc -c`, their input and output through
-  pipes; `date`, `date-parts` and `seconds-of` work the calendar on 32-bit seconds.  `hylang file args...` runs
-  the file (`args`: its path and the args), its status 0, 1 after an error (on stderr), or `(exit n)`'s.
+  pipes (`sh-out` writes the input as its pipe has room, by `FSTAT`, and reads the output meanwhile); `date`,
+  `date-parts` and `seconds-of` work the calendar on 32-bit seconds.  `hylang file args...` runs the file (`args`:
+  its path and the args), its status 0, 1 after an error (on stderr), or `(exit n)`'s.
 * **The module**: hylang is one program of eight banks (a module's most): the evaluator, its
   special forms, the dispatch and the built-ins that run the machine in the first; the reader, the printer, the
   list built-ins, equality and order in the second; the numbers (and `fn`, the type tests, `error`,

@@ -133,7 +133,7 @@ h_nomem:
             lda         h_rsp
             sta         rsp
             lda         h_cap
-            sta         cap_on
+            jsr         cap_set
             lda         h_clen
             sta         cap_len
             lda         h_clen + 1
