@@ -515,6 +515,7 @@ f_tag:      .res        1
 f_type:     .res        1                                   ; (e_type)
 f_tab:      .res        1                                   ; <> 0: a table: what's in it are rows
 f_space:    .res        1
+f_marked:   .res        1                                   ; <> 0: it's a list, or in one: its look, or that of a block round it, has marks
 f_omax:     .res        1
 f_mark:     .res        3
             .res        (4 - (* - fr) .mod 4) .mod 4        ; (Copied by fours)

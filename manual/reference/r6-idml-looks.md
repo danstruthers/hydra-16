@@ -447,7 +447,8 @@ space: lines columns
 #### Description
 
 *lines* above and below, and *columns* at the left and the right, 20 of each at most. Between two blocks there is the
-larger of their spaces, not both. The lines at the start and the end of what a block is in are left out.
+larger of their spaces, not both. The lines at the start and the end of what a block is in are left out, and so are those of
+a list in another list: of a block with `marks` in one that has them.
 
 #### See also
 
