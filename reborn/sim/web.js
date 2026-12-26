@@ -12,7 +12,7 @@
 //   --out FILE      the page (default bin/hydra-16.html, as build.js makes it)
 //   --serve [PORT]  then serve it at http://localhost:PORT (8017), till Ctrl-C
 //   --check         then run the page's worker (the bundle, as the page starts it) in Node: boot HydraOS in it, type at
-//                   its console, and see the answer; and hold web/mkfs.js's new card against sim/tools/hydrafs.js's
+//                   its console, and see the answer, and nothing of its requests to a PC tool; and hold web/mkfs.js's new card against sim/tools/hydrafs.js's
 // Build first (node build.js): the images are bin/'s.
 //   The scripts are bundled as CommonJS modules (each require('./x.js') a path relative to its file, named by its
 // path from the repository's root): the board's emulator, base/sim/lib/machine.js and what it needs, and
@@ -94,7 +94,8 @@ function build(out) {
 
 // The worker's bundle in Node, as a page would run it on a board, set up as it starts (page.js's DEFAULTS): boot, then a line
 // typed at the serial console and its answer; then one at the Vera X's keyboard, a directory made, seen from the serial console;
-// then the mouse, put somewhere on the Vera X's screen: the Hydra's pointer drawn there
+// then the mouse, put somewhere on the Vera X's screen: the Hydra's pointer drawn there; and a file of the PC's asked for, which
+// there's no PC tool to give: what the Hydra asks it isn't shown at the serial console
 function check(out, board) {
   const vm = require('vm');
   const html = fs.readFileSync(out, 'utf8');
@@ -113,7 +114,7 @@ function check(out, board) {
   self.onmessage({ data: { type: 'speed', x: 0 } });
   const t0 = Date.now();
   return new Promise(done => {
-    let typed = false, entered = false, looked = 0, pointed = 0;
+    let typed = false, entered = false, looked = 0, pointed = 0, asked = false;
     const keys = ['KeyM', 'KeyK', 'KeyD', 'KeyI', 'KeyR', 'Space', 'Slash', 'KeyS', 'KeyR', 'KeyA', 'KeyM', 'Slash', 'KeyS', 'KeyE', 'KeyE', 'KeyN', 'Enter'];   // (mkdir /sram/seen: each console's shell has a /ram of its own)
     const poll = () => {
       if (!entered && text.includes('press Enter for a shell')) { entered = true; self.onmessage({ data: { type: 'keys', s: '\r' } }); }   // (The serial port's shell: CONSOLES.md)
@@ -124,7 +125,10 @@ function check(out, board) {
       const seen = sum && /\bseen\//.test(text);
       if (seen && !pointed++) self.onmessage({ data: { type: 'mouse', x: 431, y: 353, b: 0, w: 0 } });
       if (seen) self.onmessage({ data: { type: 'frame' } });
-      const ok = seen && tip() === '431, 353';
+      const there = seen && tip() === '431, 353';
+      if (there && !asked) { asked = true; self.onmessage({ data: { type: 'keys', s: 'cat /pc/none\r' } }); }
+      const ok = there && asked && /cat \/pc\/none[\s\S]*error[\s\S]*\n/.test(text);
+      if (text.includes('\x1e')) fail = 'a frame for the PC tool is shown at the serial console';
       if (pointed > 30) fail = 'the mouse is at 431, 353, and the Hydra\'s pointer ' + tip();
       if (!seen && looked > 60) fail = 'what was typed at the Vera X\'s keyboard isn\'t there';
       if (ok || fail || Date.now() - t0 > 60000) {
@@ -145,6 +149,24 @@ function checkMkfs() {
   const a = fs.readFileSync(f), b = Buffer.from(mkfs(4, 'LABEL', 123456789));
   fs.unlinkSync(f);
   return a.equals(b);
+}
+
+// The serial console's terminal (web/term.js) on a canvas that notes what's drawn: text's styles.  What's wrong, or ''
+function checkTerm() {
+  const { Term } = require('./web/term.js'), did = [];
+  const cx = new Proxy({ measureText: () => ({ width: 10 }) }, { get: (o, k) => o[k] !== undefined ? o[k] : k === 'fillText' ? (s, x, y) => { if (s !== ' ') did.push([s, x / 10, y]); }
+    : k === 'fillRect' ? (x, y, w, h) => { if (h === 1) did.push(['line', x / 10, y]); } : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+  const cv = { style: {}, getContext: () => cx, ownerDocument: { activeElement: null, defaultView: {} } }, t = new Term(cv);
+  t.size(80, 24);
+  const drawn = (s, blink) => { t.reset(); t.write('\x1b[?25l' + s); t.blink = blink; did.length = 0; t.dirty = true; t.draw(); return did.map(d => d.join(' ')).join(', '); };
+  const f = [], is = (name, s, blink, want) => { const got = drawn(s, blink); if (got !== want) f.push(name + ': ' + JSON.stringify(got) + ', not ' + JSON.stringify(want)); };
+  is('plain', 'a b', true, 'a 0 10.5, b 2 10.5');
+  is('underlined', '\x1b[4ma b', true, 'a 0 10.5, line 0 17, line 1 17, b 2 10.5, line 2 17');
+  is('struck out', '\x1b[9ma \x1b[29mb', true, 'a 0 10.5, line 0 10, line 1 10, b 2 10.5');
+  is('blinking, on', '\x1b[5;9ma\x1b[mb', true, 'a 0 10.5, line 0 10, b 1 10.5');
+  is('blinking, off', '\x1b[5;9ma\x1b[mb', false, 'b 1 10.5');
+  is('invisible', '\x1b[8;9ma\x1b[mb', true, 'b 1 10.5');
+  return f.join('; ');
 }
 
 function serve(out, port) {
@@ -170,11 +192,13 @@ async function main(argv) {
   if (doCheck) {
     const mk = checkMkfs();
     console.log('web/mkfs.js: ' + (mk ? 'the same card as hydrafs.js makes' : 'NOT the card hydrafs.js makes'));
-    let ok = mk;
+    const tm = checkTerm();
+    console.log('web/term.js: ' + (tm || 'draws underlined, struck-out and blinking text as such'));
+    let ok = mk && !tm;
     for (const board of ['1.8D', '2.0A']) {
       const c = await check(out, board);
       ok = ok && c.ok;
-      console.log('the worker, a ' + board + ' board: ' + (c.ok ? 'booted HydraOS, 1 2 + . gave 3, the Vera X\'s keyboard types, and its pointer is where the mouse is' : 'FAILED' + (c.fail ? ' (' + c.fail + ')' : '') + '; its console:\n' + c.text));
+      console.log('the worker, a ' + board + ' board: ' + (c.ok ? 'booted HydraOS, 1 2 + . gave 3, the Vera X\'s keyboard types, its pointer is where the mouse is, and what it asks of a PC tool isn\'t shown' : 'FAILED' + (c.fail ? ' (' + c.fail + ')' : '') + '; its console:\n' + c.text));
     }
     if (!ok) process.exit(1);
   }

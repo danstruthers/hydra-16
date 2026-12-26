@@ -78,14 +78,19 @@ underlined. A screen that can't show a style shows something else in its place:
 |---|---|---|---|
 | `b` | bold | bold | a brighter colour |
 | `i` | italic | underlined | the colour `accent` |
-| `u` | underlined | underlined | the colour `accent` |
+| `u` | underlined | underlined | underlined |
 | `dim` | faint | faint | the colour `quiet` |
 | `rev` | reversed | reversed | reversed |
-| `blink` | blinking | blinking | reversed |
+| `blink` | blinking | blinking | blinking |
 | `hide` | hidden | spaces | spaces |
-| `s` | struck out | faint | the colour `quiet` |
+| `s` | struck out | faint and struck out | struck out |
 
-What the terminal really shows for bold, faint and blinking text is up to the terminal.
+What the terminal really shows for bold, faint, blinking and struck-out text is up to the terminal.
+
+On the Vera X's screen, `surf` and `textsurf` make the underlined, blinking and struck-out letters themselves. There is room
+for 31 different ones on the screen at once. After those, the rest of the page's underlined text is in the colour
+`accent`, its blinking text is reversed, and its struck-out text is in the colour `quiet`. If two of these programs are
+running in different windows, the second one's pages have only the colours.
 
 #### Notes
 

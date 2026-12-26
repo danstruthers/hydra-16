@@ -1,0 +1,27 @@
+~idml{
+  ~metadata{
+    ~title{A cloud among the stars}
+    ~looks(surf: gallery.idml)
+  }
+  ~document{
+    ~h1{A cloud among the stars}
+    ~beside{
+      ~part{
+        ~four{~img(surf: nebula-4.bmx){[a glowing cloud of pink and orange gas, with dust and stars]}}
+        ~many{~img(surf: nebula.bmx){[a glowing cloud of pink and orange gas, with dust and stars]}}
+      }
+      ~part{
+        Noise, added to itself at half the size and half the strength, six times over. Then the same noise says where to look in it.
+
+        ~four{Here it has four colours. Press ~only{m} for 40 columns, and 240 colours.}
+        ~many{Press ~only{m} for 80 columns, and four colours.}
+
+        ~list{
+          ~item{~link(surf: nebula.bmx){Alone on the screen}, in 240 colours}
+        }
+        Any key brings the page back.
+      }
+    }
+    ~nav{~link(surf: balls.idml){Back} - ~link(surf: index.idml){The gallery} - ~link(surf: hydra.idml){Next}}
+  }
+}

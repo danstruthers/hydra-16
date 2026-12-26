@@ -1,0 +1,30 @@
+~idml{
+  ~metadata{
+    ~title{A planet and its moon}
+    ~looks(surf: gallery.idml)
+  }
+  ~document{
+    ~h1{A planet and its moon}
+    ~beside{
+      ~part{
+        ~four{~img(surf: planet-4.bmx){[a planet with rings round it, and its moon]}}
+        ~many{~img(surf: planet.bmx){[a planet with rings round it, and its moon]}}
+      }
+      ~part{
+        Two balls and a flat ring, lit from the top left. The bands are noise, stretched sideways.
+
+        The ring's shadow falls on the planet, and the planet's on the ring behind it.
+
+        ~four{Here it has four colours. Press ~only{m} for 40 columns, and 240 colours.}
+        ~many{Press ~only{m} for 80 columns, and four colours.}
+
+        ~list{
+          ~item{~link(surf: planet.bmx){Alone on the screen}, in 240 colours}
+          ~item{~link(surf: big-planet.bmx){As big as the screen}, in four}
+        }
+        Any key brings the page back.
+      }
+    }
+    ~nav{~link(surf: index.idml){The gallery} - ~link(surf: sunset.idml){Next}}
+  }
+}

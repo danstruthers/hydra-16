@@ -121,7 +121,7 @@ The **Setup…** button opens the setup panel, where you choose the Hydra's hard
 * **RAM modules** chooses how many RAM modules are plugged in, from 1 to 15. A real Hydra's memory card in memory
   slot 0 has three, and each card in the other memory slots four more.
 * **SD cards**: **SD card 0** appears to the Hydra as `/sd/0`. **New** puts in a new, empty card (of the size you
-  pick), **Samples** puts back HydraOS's sample card (programs, songs and examples), **Load…** loads a card image
+  pick), **Samples** puts back HydraOS's sample card (programs, songs, pages and examples), **Load…** loads a card image
   file from your PC, **Save card** saves the card as an image file, and **Remove** takes the card out. The Vera X's
   own card slot has the same buttons, but for **Samples**, and appears as `/sd/v`.
 
@@ -144,7 +144,8 @@ A few things are different from a real board:
 * The time chip has your computer's date and time each time the emulator starts, whatever you set it to before.
 * The web emulator's `/pc` is always empty: there's no PC tool behind it, to share files with your PC. The
   terminal emulator has one (section 2.5), and so does a real Hydra (Chapter 5). For the same reason, the web emulator
-  can't fetch the grid's pages from other computers (section 26.8).
+  can't fetch the grid's pages from other computers (section 26.8). The Hydra still asks for a PC tool now and then;
+  the page leaves those requests out of the serial console, where they'd look like stray characters.
 
 ## 2.3 Getting the Hydra's files
 

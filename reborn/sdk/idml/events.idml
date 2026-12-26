@@ -8,17 +8,19 @@
     ~look(name: ev, kind: block)
     ~look(name: log, kind: block, space: 1, edge: line accent, pad: 0 1)
     ~code{
-      ; The last eight, the newest first.  They're shown a moment after, all that have come by then at once
-      (def {log nth-one due} {} 0 NIL)
+      ; The last eight, the newest first.  They're shown a moment after, all that have come by then at once; and they're eight
+      ; from the start, so that nothing below them moves from under the mouse as they come
+      (def {log nth-one due} {" " " " " " " " " " " " " " " "} 0 NIL)
       (fun {show} {do (set! {due} NIL) (set-value :log (map (fn {l} {[:ev NIL l]}) log))})
       (fun {note what data} {do
         (set! {nth-one} (+ nth-one 1))
         (set! {log} (take 8 (cons (format "{}. {} {}" nth-one what (if (nil? data) "" (repr data))) log)))
         (if (not due) (do (set! {due} T) (after 0.2 show)))})
-      (fun {watch id events} {each {e events} (on id e (fn {i data} {do (note (format "{} {}" i e) data) T}))})
+      ; (T: and what's done without the code.  But not for the button: that would send the form it's in, and it's in none)
+      (fun {watch id events} {each {e events} (on id e (fn {i data} {do (note (format "{} {}" i e) data) (neq i :button)}))})
 
-      ; Asking for an event takes half a second on a Hydra-16 of 3.6 MHz, and a run may take ten.  So the asking is
-      ; done a few at a time: each function given to after has a run of its own
+      ; A line that asks for an event takes a tenth of a second on a Hydra-16 of 3.6 MHz, and a run may take ten.  So a page
+      ; that asks for many does it a few at a time: each function given to after has a run of its own
       (watch :page {:load :scroll :resize})
       (after 0 (fn {} {do
         (watch :button {:press :choose :leave :over :out})
@@ -43,7 +45,7 @@
   }
   ~document{
     ~h1{Events}
-    ~log(id: log){Nothing yet. The first should be :page :load, when hylang has started.}
+    ~log(id: log){~ev{Nothing yet. The first should be :page :load, when hylang has started.}~ev{ }~ev{ }~ev{ }~ev{ }~ev{ }~ev{ }~ev{ }}
     ~p(id: ready){The page is still asking for its events...}
 
     ~p{~input(type: button, id: button){A button} ~input(type: button, id: ring){Ring the bell} ~input(type: button, id: wrong){Divide by nought}}

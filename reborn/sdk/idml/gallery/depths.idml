@@ -1,0 +1,30 @@
+~idml{
+  ~metadata{
+    ~title{One picture, four ways}
+    ~looks(surf: gallery.idml)
+    ~look(name: pairs, kind: block, space: 1, flow: grid, columns: 2, gap: 2, width: 68)
+    ~look(name: pairs, when: narrow, width: 40)
+  }
+  ~document{
+    ~h1{One picture, four ways}
+    ~pairs{
+      ~part{~img(surf: depth-1.bmx){[1 bit a dot]}
+
+        ~b{1 bit}: 2 colours, 2 kilobytes}
+      ~part{~img(surf: depth-2.bmx){[2 bits a dot]}
+
+        ~b{2 bits}: 4 colours, 4 kilobytes}
+      ~part{~img(surf: depth-4.bmx){[4 bits a dot: click here, or press m]}
+
+        ~b{4 bits}: 16 colours, 8 kilobytes}
+      ~part{~img(surf: depth-8.bmx){[8 bits a dot: click here, or press m]}
+
+        ~b{8 bits}: 224 colours, 15 kilobytes}
+    }
+    A picture that hasn't a colour puts dots of two others side by side, and your eye does the rest.
+
+    In 80 columns a page can show only the first two; the others have their words there, and a click on those shows the picture alone.
+
+    ~nav{~link(surf: hydra.idml){Back} - ~link(surf: index.idml){The gallery} - ~link(surf: patterns.idml){Next}}
+  }
+}

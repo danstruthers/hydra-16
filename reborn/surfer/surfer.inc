@@ -79,6 +79,9 @@ title:      .res        128
 ch_n:       .res        1                                   ;   what's chosen, by its number (0: nothing)
 fresh:      .res        1                                   ;   1: something's changed since it was laid out; 2: it's not been
                                                             ;   laid out, or its rows are others
+.if DRAWN
+owed:       .res        1                                   ;   <> 0: keys have been done since it was drawn that may show
+.endif
 changed:    .res        1                                   ;   <> 0: (a script's) to be shown
 nolooks:    .res        1                                   ; <> 0: a page's looks aren't used
 keep:       .res        1                                   ;   (looks: the page's things keep their records)
@@ -272,15 +275,17 @@ note:
             clc
             rts
 :
-.if DRAWN
-            cmp         #NOTE_HANGUP                        ; (The end, but with the screen as it was)
+            cmp         #NOTE_HANGUP                        ; (The end, but with the screen, or its font, as it was)
             bne         :+
+.if .not DRAWN
+            ldy         code::gl_fd
+            beq         :+
+.endif
             sta         noted
             stz         going
             clc
             rts
 :
-.endif
             sec
             rts
 .code
@@ -294,6 +299,9 @@ quit:
             jsr         tl_puts
 .if DRAWN
             jsr         vera_end
+.else
+            jsr         tl_flush
+            jsr         glyphs_end
 .endif
 @files:
             jsr         tl_flush
@@ -3054,6 +3062,13 @@ lput_latin:
             cmp         #$80
             bcc         lput
             pha
+            lda         vera                                ; (Its font has them as they are, and the console there no UTF-8)
+            beq         :+
+            pla
+            bra         lput
+:
+            pla
+            pha
             cmp         #$C0
             lda         #$C2
             adc         #0
@@ -3226,65 +3241,6 @@ style:
             jsr         colour
             ADD         'm'
             rts
-; The attributes a terminal hasn't got: something in their place (IDML's specification, part 5).  The serial port's console
-; has bold, dim, underline, blink and reverse; the Vera X's screen bold and reverse, and a colour of another's place if the
-; text has none of its own
-instead:
-            lda         at
-            and         #AT_STRIKE
-            beq         :+
-            lda         #AT_DIM
-            tsb         at
-:
-            lda         at
-            and         #AT_ITALIC
-            beq         :+
-            lda         #AT_UNDER
-            tsb         at
-:
-            lda         vera
-            beq         @rts
-            lda         at
-            and         #AT_BLINK
-            beq         :+
-            lda         #AT_REV
-            tsb         at
-:
-            lda         ink + 1                             ; (Its own colour?  The name ink's, or none)
-            beq         @drop
-            bpl         :+
-            lda         IDML_LOOKS
-            sta         $00
-            MOVR        p, ink
-            ldy         #3
-@ink:
-            lda         (p),y
-            cmp         s_ink - 1,y
-            bne         @drop
-            dey
-            bne         @ink
-            lda         (p)
-            cmp         #3
-            bne         @drop
-:
-            lda         at
-            and         #AT_UNDER
-            beq         :+
-            lda         #11                                 ; (accent)
-            bra         @set
-:
-            lda         at
-            and         #AT_DIM
-            beq         @drop
-            lda         #8                                  ; (quiet)
-@set:
-            sta         ink
-            stz         ink + 1
-@drop:
-            lda         #AT_UNDER | AT_DIM | AT_BLINK
-            trb         at
-@rts:
-            rts
 ; The colour .A/.X, as the text's (.Y 0) or its paper
 colour:
             sty         t1
@@ -3324,6 +3280,10 @@ colour:
 
 ; Everything as it should be
 draw:
+            stz         heard
+.if DRAWN
+            stz         owed
+.endif
             jsr         @it
 .if DRAWN
             inc         ov_look
@@ -3337,6 +3297,8 @@ draw:
             jsr         relay
 .if DRAWN
             jsr         pics_ready
+.else
+            jsr         glyphs_draw
 .endif
             stz         curs_x
             stz         line
@@ -3384,11 +3346,11 @@ draw:
             LDR         r0, s_hide
 :
             jsr         tl_puts
-.if DRAWN
             jsr         tl_flush
+.if DRAWN
             jmp         pics_draw
 .else
-            jmp         tl_flush
+            jmp         glyphs_drawn
 .endif
 
 ; The first: the page's SURF and title, and how far through it this is
@@ -3623,15 +3585,21 @@ page_line:
             lda         at_hidden
             beq         :+
             lda         #' '
-            bra         :++
+            bra         @put
 :
             lda         key_c
 .if DRAWN
             ldx         at_edge
             beq         :+
             jsr         edge_char
-.endif
+            bra         @put
 :
+.endif
+            ldx         at_own
+            beq         @put
+            jsr         glyph
+            bcs         @styled                             ; (No room for it: another style)
+@put:
             jsr         lput_latin
             inc         n
             bra         @char
@@ -3868,6 +3836,8 @@ by_keys:
             jsr         WRITE
 .if DRAWN
             jsr         vera_start
+.else
+            jsr         glyphs_begin
 .endif
             jsr         sized
             lda         #'g'                                ; (No SURF: it's asked for)
@@ -3922,7 +3892,12 @@ by_keys:
             pla
             bcs         @key
             lsr
-            bcs         @key
+            bcc         :+
+            lda         heard                               ; (What it said shows, or may: else there may be more)
+            ora         fresh
+            bne         @key
+            jmp         @wait
+:
             lda         noted                               ; (One that came since: there would be nothing to end the wait)
             bne         @key
 .if DRAWN
@@ -3932,13 +3907,19 @@ by_keys:
             bne         @key
             jmp         @wait
 :
+.else
+            jsr         blink_step
 .endif
-            lda         #$FF
-            tax
-            jsr         code_wait
+            jsr         blink_wait
             bcs         @note
             bra         @wait
 @have:
+.if DRAWN
+            inc         owed                                ; (A draw; those that change nothing take it back)
+            bne         :+
+            dec         owed
+:
+.endif
             jsr         on_key
             lda         noted
             bne         @key
@@ -3948,10 +3929,17 @@ by_keys:
             cmp         #CR
             beq         @key
             jsr         key_now
-            bcc         * + 5
-            jmp         @key
+            bcs         :+
             cmp         #0
             bne         @have
+:
+.if DRAWN
+            lda         owed                                ; (Nothing's changed: the mouse's button let go, a turn of its
+            ora         heard                               ;   wheel at the page's end)
+            ora         fresh
+            bne         * + 5
+            jmp         @wait
+.endif
             jmp         @key
 @note:
             cmp         #E_INTR
@@ -4153,6 +4141,8 @@ on_key:
             bcc         :+
             rts
 :
+.else
+            jsr         blink_show
 .endif
             jsr         hk_key                              ; (Its reader's code first)
             bcc         :+
@@ -4287,6 +4277,8 @@ k_help:
 k_redraw:
 .if DRAWN
             jsr         pics_again
+.else
+            jsr         glyphs_out
 .endif
             jsr         forget
             LDR         r0, s_clear
@@ -4789,6 +4781,7 @@ ch_was:     .res        2
 cbuf2:      .res        256
 key_c:      .res        1
 at_hidden:  .res        1
+at_own:     .res        1                                   ; AT_BLINK, AT_STRIKE and AT_UNDER, those that letters of the font's own have
 
 .data
 s_temp:     .byte       "/ram/", SURF_NAME, "."
@@ -4885,8 +4878,8 @@ s_leave:    .byte       ESC, "[0m", ESC, "[2J", ESC, "[H", ESC, "[?25h", 0
 s_bar:      .byte       ESC, "[0;7m", 0
 s_bold:     .byte       ESC, "[0;1m", 0
 s_quiet:    .byte       ESC, "[0;90m", 0
-sgr_bits:   .byte       AT_BOLD, AT_DIM, AT_UNDER, AT_BLINK, AT_REV, 0
-sgr_codes:  .byte       "12457"
+sgr_bits:   .byte       AT_BOLD, AT_DIM, AT_UNDER, AT_BLINK, AT_REV, AT_STRIKE, 0
+sgr_codes:  .byte       "124579"
 esc_of:     .byte       0, 7, 8, TAB, LF, 11, 12, CR, ESC
 ESCAPED     = * - esc_of
 esc_as:     .byte       "0abtnvfre"

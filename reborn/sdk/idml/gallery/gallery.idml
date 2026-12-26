@@ -1,0 +1,23 @@
+~metadata{
+  ~title{The gallery's looks}
+  ~palette(source: cyan)
+  ~look(name: small, kind: block, pad: 0 10, flow: grid, columns: 3, gap: 3)
+  ~look(name: small, when: narrow, pad: 0, columns: 2, gap: 2)
+  ~look(name: tiles, kind: block, space: 1, flow: grid, columns: 4, gap: 2)
+  ~look(name: tiles, when: narrow, columns: 2)
+  ~look(name: tile, kind: block, space: 1)
+  ~look(name: beside, kind: block, space: 1, flow: across, share: 41 37, gap: 2)
+  ~look(name: beside, when: narrow, flow: down)
+  ~look(name: part, kind: block)
+  ~look(name: four, kind: block)
+  ~look(name: four, when: narrow, kind: none)
+  ~look(name: many, kind: none)
+  ~look(name: many, when: narrow, kind: block)
+  ~look(name: only, kind: inline, text: bold, ink: accent)
+  ~look(name: nav, kind: block, space: 1, align: centre, ink: quiet)
+}
+~document{
+  ~h1{The gallery's looks}
+  Every page of the gallery takes its looks from this file. What's in a ~b{four} is shown in 80 columns alone, and what's in a ~b{many} in 40 alone.
+  So a page has its picture twice: in four colours for the one, and in 240 for the other.
+}

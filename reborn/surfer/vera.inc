@@ -102,6 +102,7 @@ vera_open:
 vera_start:
             inc         vs_on
             stz         vs_40
+            jsr         glyphs_begin
             jsr         pics_begin
             jsr         state_80
             LDR         st_want, s_ptron
@@ -120,6 +121,7 @@ vera_end:
             LDR         r0, s_msoff
             jsr         tl_puts
             jsr         tl_flush
+            jsr         glyphs_end
             LDR         st_want, ptr_was
             jsr         ptr_put
             LDR         st_want, ctl_was
@@ -333,6 +335,7 @@ cell_at:
 ; A key: is it the first of a report of the mouse's?  C = 1: it was, and that's done; C = 0: it's a key (what was read after it
 ; comes next: pend)
 mouse_key:
+            jsr         blink_show
             lda         key
             cmp         #ESC
             bne         @no
@@ -448,6 +451,7 @@ reported:
             beq         :+
             trb         mbtn
             inc         pe_mouse                            ; (Let go: only told)
+            dec         owed
             rts
 :
             tsb         mbtn
@@ -456,19 +460,30 @@ reported:
             jsr         hk_mouse
             bcs         @rts
             lda         mpress
+            cmp         #1
+            beq         clicked
+            and         #8 | 16
+            beq         @rts
+            ldx         top                                 ; (Three rows; none: there's nothing to draw)
+            phx
+            ldx         top + 1
+            phx
             cmp         #8
             beq         @up
-            cmp         #16
-            beq         @down
-            cmp         #1
-            bne         @rts
-            bra         clicked
+            lda         #3
+            jsr         down
+            bra         :+
 @up:
             lda         #3
-            jmp         up
-@down:
-            lda         #3
-            jmp         down
+            jsr         up
+:
+            plx
+            pla
+            cpx         top + 1
+            bne         @rts
+            cmp         top
+            bne         @rts
+            dec         owed
 @rts:
             rts
 

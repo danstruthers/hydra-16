@@ -1,0 +1,28 @@
+~idml{
+  ~metadata{
+    ~title{The Hydra}
+    ~looks(surf: gallery.idml)
+  }
+  ~document{
+    ~h1{The Hydra}
+    ~beside{
+      ~part{
+        ~four{~img(surf: hydra-4.bmx){[a green monster of sixteen heads rising out of the water]}}
+        ~many{~img(surf: hydra.bmx){[a green monster of sixteen heads rising out of the water]}}
+      }
+      ~part{
+        Sixteen heads, a head for each task. Every neck is a curve through four points, and the heads are all one head, turned.
+
+        ~four{Here it has four colours. Press ~only{m} for 40 columns, and 240 colours.}
+        ~many{Press ~only{m} for 80 columns, and four colours.}
+
+        ~list{
+          ~item{~link(surf: hydra.bmx){Alone on the screen}, in 240 colours}
+          ~item{~link(surf: big-hydra.bmx){As big as the screen}, in four}
+        }
+        Any key brings the page back.
+      }
+    }
+    ~nav{~link(surf: nebula.idml){Back} - ~link(surf: index.idml){The gallery} - ~link(surf: depths.idml){Next}}
+  }
+}

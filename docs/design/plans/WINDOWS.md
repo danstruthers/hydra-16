@@ -88,7 +88,7 @@ The top row is the bar: the groups, by the label of each one's focused window (`
 **A plane is a bank: 64 rows of 128 cells** (the shape of the VERA's text map, 128 x 64).  A window has three planes:
 * characters;
 * colours: the foreground in the low nibble, the background in the high;
-* rendition flags: bold, dim, underline, blink, reverse, invisible, protected (DECSCA).
+* rendition flags: bold, dim, underline, blink, reverse, invisible, protected (DECSCA), struck out.
 
 A cell's three bytes are at the same offset in the three banks: row *r*, column *c* is `$8000 + 128r + c`.
 
@@ -133,7 +133,7 @@ In practice, that last point is most of what handling "all escape commands" mean
 | Editing | ED, EL; the VT102's IL, DL, DCH and IRM (insert mode); the VT220's ICH, ECH, DECSED, DECSEL and DECSCA; xterm's REP | |
 | Margins and scrolling | DECSTBM, DECOM, DECAWM (with the VT100's last-column flag), SU, SD, DECSCLM | DECSCLM chooses smooth scroll (the writer waits for the terminal) or jump scroll (it doesn't) |
 | Tabs | HTS, TBC (0 and 3), CHT, CBT | A stop every 8 columns to start with |
-| Rendition | SGR 0, 1, 2, 4, 5, 7, 8, 22, 24, 25, 27, 28, 30-37, 39, 40-47, 49, 90-97, 100-107 | 38 and 48 (`;5;n`, `;2;r;g;b`) mapped to the 16 colours |
+| Rendition | SGR 0, 1, 2, 4, 5, 7, 8, 9, 22, 24, 25, 27, 28, 29, 30-37, 39, 40-47, 49, 90-97, 100-107 | 38 and 48 (`;5;n`, `;2;r;g;b`) mapped to the 16 colours |
 | Character sets | SCS for G0 and G1 (G2 and G3 too): `B` ASCII, `A` UK (`#` as £), `0` DEC Special Graphics, `1` and `2` (the alternate ROM, taken as `B` and `0`); SO, SI; the VT220's SS2, SS3, LS2, LS3 | |
 | Lines | DECDHL (top, bottom), DECDWL, DECSWL, DECALN (the screen filled with E) | The serial port shows double lines as they are.  The screen (one 8 x 8 font, no scaling for a single row) shows them single width, with a space after each character so the columns still line up |
 | Modes | DECCKM, DECANM (VT52), DECCOLM, DECSCLM, DECSCNM (reverse screen), DECOM, DECAWM, DECARM, DECINLM, LNM, IRM, KAM, DECTCEM (`?25`); DECKPAM, DECKPNM; RIS, DECSTR (soft reset) | DECCOLM: no 132 columns, so it does what xterm does without them: the screen cleared and the margins reset.  DECARM and DECINLM are kept and reported, with nothing to act on.  xterm's `?1049`, `?1047` and `?47` (the alternate screen) and `?2004` (bracketed paste, for snarf).  `?1000` (`?1002`, `?1003` taken as it) and `?1006`: the mouse's reports (W8) |
@@ -556,6 +556,7 @@ October 2026, on `reborn-text-windows` (reborn's `docs/status.md`, "The text win
 * **A click focuses**: a button pressed over a window that isn't focused shows it with the keys: its tile, a popup, or the window under a popup.  Borders between tiles are no window's.
 * **Programs that ask get the reports**: `?1000` (`?1002`, `?1003` taken as it) turns them on, `?1006` makes them SGR's; the report goes into the window's raw reader's keys at its own cell (the chrome and the tile taken off), as the VT's answers do.
 * **The wheel** over the focused window, if it doesn't ask for the mouse, scrolls its scrollback's view (up opens it), as tmux's does.
+* **A report is no key** (December 2026): its bytes went into the focused window's queue of keys too, to be dropped when they were decoded; but a queue of 64 bytes that was full (seven turns of the wheel while a program was busy) lost some of them, and what was left of a report was typed: `Number: 64;10;55M` in `surf`, or a command nobody gave in `rc`.  Now the queue takes a sequence whole or not at all (`key_put`), a mouse's report is taken out of it again at its `<`, and the decoder starts afresh at an `ESC` inside a sequence.
 
 ### **Decisions**
 

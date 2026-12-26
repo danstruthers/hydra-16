@@ -23,8 +23,8 @@
 ; SOS, PM, APC) end at ST (OSC also at BEL).  Done here, W1: the C0 controls; ESC 7, 8, D, E, H, M, Z, c, = and >,
 ; # 8, the character sets (( ) * + with B, A, 0, 1, 2); CSI @ A B C D E F G H I J K L M P S T X Z ` a b c d e f g h
 ; l m n r s u, and ! p (DECSTR); the modes 4 (IRM) and 20 (LNM), ?1 (DECCKM), ?3 (DECCOLM: no 132 columns, the
-; screen cleared), ?4 (DECSCLM, kept), ?5 (DECSCNM, kept), ?6 (DECOM), ?7 (DECAWM) and ?25 (DECTCEM); SGR 0-8,
-; 21-28, 30-39, 40-49 (38 and 48's 256 colours and RGB as the nearest of the 16), 90-97, 100-107; DA, DECID and DSR
+; screen cleared), ?4 (DECSCLM, kept), ?5 (DECSCNM, kept), ?6 (DECOM), ?7 (DECAWM) and ?25 (DECTCEM); SGR 0-9,
+; 21-29, 30-39, 40-49 (38 and 48's 256 colours and RGB as the nearest of the 16), 90-97, 100-107; DA, DECID and DSR
 ; 5 and 6, answered into the window's keys.  An LF is CR LF (the tty's onlcr), as the console's always was.
 ;
 ; The console's terminal (the serial port, or the screen: vid's #v/term) shows the window shown (w_in).  It follows it
@@ -8390,11 +8390,11 @@ DECM_N      = 9
 decm_n:     .byte       1, 3, 4, 5, 6, 7, 25, 2, 47
 decm_vec:   .word       d_ckm, d_colm, d_sclm, d_scnm, d_om, d_awm, d_tcem, d_anm, d_alt
 .assert     * - decm_vec = DECM_N * 2, error, "decm_n and decm_vec don't match"
-sgr_on:     .byte       0, F_BOLD, F_DIM, 0, F_UL, F_BLINK, F_BLINK, F_REV, F_INVIS, 0     ; (SGR 0-9: 6 as 5)
-sgr_off:    .byte       <~(F_BOLD | F_DIM), $FF, <~F_UL, <~F_BLINK, $FF, <~F_REV, <~F_INVIS, $FF  ; (22-29)
-SGR_N       = 6
-sgr_bit:    .byte       F_BOLD, F_DIM, F_UL, F_BLINK, F_REV, F_INVIS
-sgr_num:    .byte       "124578"
+sgr_on:     .byte       0, F_BOLD, F_DIM, 0, F_UL, F_BLINK, F_BLINK, F_REV, F_INVIS, F_STRIKE ; (SGR 0-9: 6 as 5)
+sgr_off:    .byte       <~(F_BOLD | F_DIM), $FF, <~F_UL, <~F_BLINK, $FF, <~F_REV, <~F_INVIS, <~F_STRIKE ; (22-29)
+SGR_N       = 7
+sgr_bit:    .byte       F_BOLD, F_DIM, F_UL, F_BLINK, F_REV, F_INVIS, F_STRIKE
+sgr_num:    .byte       "1245789"
 greys:      .byte       0, 0, 8, 8, 7, 15                   ; (232-255, by 4s)
 bits:       .byte       1, 2, 4, 8, 16, 32, 64, 128
 p10l:       .byte       <10000, <1000, <100, <10            ; (key_dec16's)

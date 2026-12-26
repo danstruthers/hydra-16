@@ -440,7 +440,8 @@ Found on the way:
 * **A Ctrl-C just before a fetch was forgotten**, also since step 5.
 
 **Step 7 as built** (`surf`): both programs are now modules in the paged ROM, two banks each, from one set of sources, `reborn/surfer`
-(`modules/textsurf`, `modules/surf`).  What only `surf` has is in `vera.inc` (the screen, the mouse) and `pic.inc` (pictures).
+(`modules/textsurf`, `modules/surf`).  What only `surf` has is in `vera.inc` (the screen, the mouse) and `pic.inc` (pictures);
+`glyphs.inc` (blinking, struck-out and underlined letters, in the font) is both's, for the Vera X's screen.
 
 * **`surf [SURF]`** wants the Vera X's screen.  Without it, it says so and its status is 1.  It has no script mode.  `m` goes between
   80x60 and 40x30, and is a `:resize`.  The mode, bitmap, palette, text and pointer are put back by `q`, Ctrl-C and a hangup.
@@ -475,16 +476,39 @@ Found on the way:
 What it doesn't do:
 
 * A page may have 32 pictures, in 64 places, and only its first 255 things can be clicked.
+* 31 different letters on the Vera X's screen may blink, be struck out or be underlined, in `surf` and in `textsurf`: they're the font's
+  `$80-$9F` (`reborn/surfer/glyphs.inc`), so another window's text that has those characters shows them too while one of them runs,
+  and a program that claims all of the chip (`claim all`) takes them away till Ctrl-L.  They're one browser's at a time (`$80` has its
+  mark): a second one, in another window, does without till the first has quit.
 * Pictures are shown only when its window has the whole screen; another window brought up over it has them behind it.
 * After `b`, the wrong thing may be chosen if a picture before it failed or was too big.
 * A task killed leaves the screen as it was.
 * Both programs take the first four `~looks` of a page; [IDML](../idml.md) allows it eight.
-* On a 1.8D, a `~code` of some 34 `(on ...)` lines is past its 10 seconds, and stopped.
+* On a 1.8D, a `~code` of some 55 `(on ...)` lines is past its 10 seconds, and stopped (34, before the events were quicker: below).
 
 `surf`'s first bank is nearly full: the next thing for it goes in the second, or a third.
 
-Tests `surf`, `surf-code`, `surf-none`, `surf-tile`, `surf-pic`, `surf-pic-bad`, `surf-pic-more`, `surf-pic-stop`, `png2bmx` and
+Tests `surf`, `surf-code`, `surf-styles`, `surf-two`, `textsurf-letters`, `textsurf-styles`, `surf-wheel`, `surf-still`, `surf-events`, `surf-none`, `surf-tile`, `surf-pic`, `surf-pic-bad`, `surf-pic-more`, `surf-pic-stop`, `png2bmx` and
 `textsurf-looks`.  Not yet on a board.
+
+**Its events are quicker** (December 2026).  The tour's `events.idml` asks for 17 events and lists what comes.  In the emulator, for
+`surf` (`surf-events` measures it):
+
+| | 2.0A, 7.16 MHz | 1.8D, 3.58 MHz |
+| :-- | --: | --: |
+| From the page shown till it has asked for them all | 12.8 s, and was 21.7 | 27.7 s, and was 48.2 |
+| From a click on its button till it says so | 2.9 s, and was 6.4 | 6.2 s, and was 12.7 |
+
+* **The page was drawn again at each thing its code said**, most of which don't show: 17 times for nothing as it began, and three in a click.
+  Now what doesn't show (`SAYS_SEEN`) draws nothing.  Nor do the mouse's button let go, and a turn of the wheel at the page's end (`owed`).
+* **`page.hl` looked through every handler at each `on`**.  Now it does so once, before it next waits.  A page that has asked for nothing yet is
+  taken to want everything, so that a button pressed as its code begins isn't lost.
+* **What runs at every event has `if`s, not `cond`s**, which hylang compiles where they are: a list of eight lines is written as IDML in 0.14 s
+  at 3.58 MHz, and took 0.65.
+* **The list moved the page**: it grew a line at an event, so the button went from under the mouse, which was an event too.  It has
+  eight lines from the start.
+* What's left is mostly `set-value`, which writes the whole page again, reads it, lays it out and draws it: 1.2 s of this page at 7.16 MHz, twice in
+  a click.  Changing the element where it is would save most of that, and isn't done.
 
 Found on the way:
 

@@ -1,0 +1,27 @@
+~idml{
+  ~metadata{
+    ~title{Sunset over a lake}
+    ~looks(surf: gallery.idml)
+  }
+  ~document{
+    ~h1{Sunset over a lake}
+    ~beside{
+      ~part{
+        ~four{~img(surf: sunset-4.bmx){[the sun going down behind mountains, a lake with a sailing boat, and reeds]}}
+        ~many{~img(surf: sunset.bmx){[the sun going down behind mountains, a lake with a sailing boat, and reeds]}}
+      }
+      ~part{
+        Four ridges, each nearer than the last and darker. The lake has the same sky and mountains upside down, moved a little by the waves.
+
+        ~four{Here it has four colours. Press ~only{m} for 40 columns, and 240 colours.}
+        ~many{Press ~only{m} for 80 columns, and four colours.}
+
+        ~list{
+          ~item{~link(surf: sunset.bmx){Alone on the screen}, in 240 colours}
+        }
+        Any key brings the page back.
+      }
+    }
+    ~nav{~link(surf: planet.idml){Back} - ~link(surf: index.idml){The gallery} - ~link(surf: city.idml){Next}}
+  }
+}

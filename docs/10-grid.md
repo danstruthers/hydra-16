@@ -138,7 +138,8 @@ It has to be started on the Vera X's own console.  Elsewhere it says why not, an
 ## Writing a page
 
 [The IDML tour](../reborn/sdk/idml/README.md) is a set of pages with every element, look, event and mistake in them, to
-try both programs with and to learn from.
+try both programs with and to learn from.  It's on the SD card, all but the pages that need its host: `textsurf /sd/0/pages`,
+or on the Vera X's screen `surf /sd/0/pages`.  `surf /sd/0/pages/gallery` is its pictures.
 
 ```
 ~idml{
@@ -240,7 +241,8 @@ rows, with 1, 2, 4 or 8 bits a dot.  `surf` shows those that aren't compressed.
 * At most 640 by 480 dots at 1 and 2 bits, 320 by 240 at 4 and 8; 32 to a page.
 
 [`png2bmx.js`](08-emulator.md#the-pc-tools) makes one from a PNG on the PC.  In the emulator, at 115,200 baud, a 2.0A board takes
-16 seconds for one of 320 by 240 in 256 colours, and a 1.8D twice that.  A picture of 160 by 96 in 4 colours is 4K.
+16 seconds for one of 320 by 240 in 256 colours, and a 1.8D twice that.  From the SD card it's 3 seconds, and 8 on a 1.8D.
+A picture of 160 by 96 in 4 colours is 4K.
 
 ---
 

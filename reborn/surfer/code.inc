@@ -55,6 +55,7 @@ efd:        .res        1
 rfd:        .res        1
 surfer:     .res        1                                   ; <> 0: there's a surfer.hl
 begun:      .res        1                                   ; <> 0: it has asked for something (it's started)
+heard:      .res        1                                   ; <> 0: it has said something that may show, since the page was drawn
 credit:     .res        1                                   ; <> 0: it has room for a chunk
 asks:       .res        1                                   ; How many answers of the grid's it waits for
 told:       .res        1                                   ; <> 0: it has been told of the page, by the number ...
@@ -705,6 +706,8 @@ code_died:
 code_stop:
             SAY         s_codestop
 code_kill:
+            lda         #1
+            sta         heard
             lda         tsk
             beq         @rts
             ldx         #NOTE_KILL
@@ -775,7 +778,7 @@ code_wait:
             pla
             jmp         FD_WAIT
 
-; A buffer of what it's said taken, and what can be sent to it sent.  C = 1: there was something
+; A buffer of what it's said taken, and what can be sent to it sent.  C = 1: there was something (if it may show: heard, or fresh)
 code_pump:
             lda         tsk
             bne         :+
@@ -1031,6 +1034,9 @@ code_said:
             sta         p
             lda         says + 2,x
             sta         p + 1
+            cpx         #SAYS_SEEN                          ; (Most of what it says doesn't show: that it has room, its
+            bcc         @go                                 ;   events.  The page isn't drawn again for those)
+            sta         heard
             cpx         #SAYS_ANY
             bcc         @go
             jsr         current                             ; (For the page it's of, still here)
@@ -1069,6 +1075,7 @@ says:
             .addr       m_done
             .byte       'E'
             .addr       m_hooked
+SAYS_SEEN   = * - says
             .byte       'A'
             .addr       m_alert
             .byte       'G'
@@ -2406,6 +2413,8 @@ code_files:
             rts
 .bss
 gb2:        .res        2
+
+.include "glyphs.inc"
 
 .if DRAWN
 ; surf's own

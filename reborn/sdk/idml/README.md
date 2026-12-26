@@ -7,6 +7,14 @@ isn't so. They're written to be read as well: press `t` on any of them, or open 
 
 ## To open them
 
+**From the SD card**: HydraOS's card has them, and so does the emulator in a browser (`reborn/bin/hydra-16.html`):
+
+    textsurf /sd/0/pages
+    surf /sd/0/pages
+    surf /sd/0/pages/gallery
+
+The rest of this is for the folder itself, to change the pages or to try those of a host, which aren't on the card.
+
 **In the emulator**, from the repository's top:
 
     node reborn/sim/run.js -i --vera --smc --view --grid --pc-dir reborn/sdk/idml
@@ -30,8 +38,7 @@ Either way the folder is `/pc` on the Hydra. On the terminal, and then on the Ve
     textsurf /pc/index.idml
     surf /pc/index.idml
 
-`?` has the keys, and `q` ends it. The pages may be on the card as well: copy the folder there, and give its path
-in place of `/pc`.
+`?` has the keys, and `q` ends it.
 
 **The page on a host** and the guest book need one, on the PC, while the PC carries the grid (both commands above do):
 
@@ -48,6 +55,7 @@ Then they're at `localhost/host.idml`, and all the others are at `localhost` too
 | `links` | Every kind of link, and every way for one to fail (`room/` and `place/` are what they lead to) |
 | `inputs` | Texts, checks, buttons, forms |
 | `pictures` | BMX files of 1, 2, 4 and 8 bits, and five that can't be shown |
+| `gallery/` | Six scenes, each in four colours and in 240; one picture in the four depths; eight patterns; three as big as the screen |
 | `long` | 200 paragraphs, with four needles to find |
 | `looks`, `layout`, `colours`, `night` | Every property of a look, blocks side by side, palettes |
 | `yours` | A reader's own looks and code, for `/sram/grid` (`yours/`) |
@@ -56,11 +64,12 @@ Then they're at `localhost/host.idml`, and all the others are at `localhost` too
 | `oxo` | A game |
 | `host`, `guests` | The grid's five verbs, and forms that a program answers |
 
-`tour.idml` has the looks they share. `pics.js` made the pictures, and `host.js` is the host: a program of 9P on port 4743,
+`tour.idml` has the looks they share. `pics.js` made the pictures, `gallery/pics.js` the gallery's (`gallery/scenes.js` has the scenes), and `host.js` is the host: a program of 9P on port 4743,
 for this PC alone. Its pages are the files as they are now, so you can change one and press `r`.
 
 ## Writing pages for a real board
 
 A page's code has ten seconds for each run, and a Hydra-16 of 3.6 MHz does half as much in them as one of 7.2. There,
-`on` takes about half a second, `set-value` one or more, and `idml-read` two or three. So a page that asks for many
-events does it a few at a time, each lot in an `(after 0 ...)`, which has a run of its own: `events.idml` shows how. A page that does too much is stopped, and says `Out of time`.
+a line of `~code` with an `on` takes about a tenth of a second, `set-value` two or three (the whole page is laid out and drawn again), and
+`idml-read` two or three. So a page that asks for many events does it a few at a time, each lot in an `(after 0 ...)`, which has a run of its own,
+and one that shows what's happening gathers it for a moment and sets it once: `events.idml` shows both. A page that does too much is stopped, and says `Out of time`.
