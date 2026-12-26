@@ -2,7 +2,8 @@
 
 *A plan* (December 2026), approved by the user on 22 December 2026 (their decisions are the last section).
 **All of it is built** (below: "As built"; step 7's is in [SCOPES.md](SCOPES.md), step 8's in [FREEZE.md](FREEZE.md), and
-step 9's in [SEAL.md](SEAL.md)).
+step 9's in [SEAL.md](SEAL.md)).  On 26 December 2026 the books' egg timers, an event loop in each language, and a sealed
+conversation were tried on the user's board, a 1.8D, and worked.
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it

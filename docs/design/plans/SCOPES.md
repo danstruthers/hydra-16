@@ -255,7 +255,8 @@ Each with its tests first, seen to fail, and the whole suite green before the ne
 
 ### **As built**
 
-23 December 2026, all six steps, in the emulator; not tried on the board.  `new-scope` is `modules/hylang/scopes.inc`, most of
+23 December 2026, all six steps, in the emulator.  On the board since 26 December, for pages' code and a sealed conversation,
+but its tests haven't been run there.  `new-scope` is `modules/hylang/scopes.inc`, most of
 it in hylang's third bank.  Its tests are `hyscopes` (`hyscopes.hl`, 214 checks, then lines and Ctrl-C typed at it),
 `hyscopesg` (a part of it with a collection at every allocation), `hystop` (Ctrl-C in long built-ins), the base's
 `alarm` and HydraOS's `runalarm`.

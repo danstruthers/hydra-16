@@ -1,8 +1,9 @@
 ## **`seal` and `talk` in hylang**
 
-*Built* (24 December 2026), step 9 of the events plan ([EVENTS.md](EVENTS.md)); not tried on a board.  This is the plan as it was
-approved, then [what was built](#as-built), which differs from it in places.  Times are the emulator's with a 2.0A board (7.16 MHz)
-unless they say otherwise; a 1.8D board takes about twice as long.
+*Built* (24 December 2026), step 9 of the events plan ([EVENTS.md](EVENTS.md)); tried on a board, a 1.8D, on 26 December
+(the manual's `door.hl`, read with `textsurf`).  This is the plan as it was approved, then [what was built](#as-built), which
+differs from it in places.  Times are the emulator's with a 2.0A board (7.16 MHz) unless they say otherwise; a 1.8D board
+takes about twice as long.
 
 `talk.dl` is danlang's way to write a conversation of many pages as one function.  The server keeps nothing: the rest of the
 function goes out in the page, as text (`freeze`), and comes back with the reader's answer.  `seal` is what makes that safe, since

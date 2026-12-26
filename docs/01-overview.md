@@ -38,7 +38,7 @@ system.  You don't need a board for any of it: the emulator runs the same ROM im
 | **Expansion** | Six card slots on an 8-bit bus, eight SPI headers (SD cards), a GPIO and I2C header, a header for eight switches, four memory slots |
 | **Video** | The Vera X card in slot 0: the Commander X16's VERA chip (VGA at 640x480, two layers, 128 sprites, 256 colours, a 16-voice synthesizer, PCM audio, an SD card slot) |
 | **Power** | A standard ATX PC power supply |
-| **Software** | HydraOS 2.0 (a preview): a preemptive multitasking kernel, Plan 9's files and namespaces, a windowing console, HydraFS on SD cards, the rc shell, HyForth, hylang and HyBASIC, an assembler, a debugger, a screen editor, a music player |
+| **Software** | HydraOS 2.0: a preemptive multitasking kernel, Plan 9's files and namespaces, a windowing console, HydraFS on SD cards, the rc shell, HyForth, hylang and HyBASIC, an assembler, a debugger, a screen editor, a music player |
 
 This is board revision 2.0A, designed and routed, not yet made (December 2026).  The board in use is an earlier
 one, 1.8D, with the same tasks, banks, interrupts and I/O ports: its CPU runs at 3.58 MHz, its BIOS ROM is paged 8K at

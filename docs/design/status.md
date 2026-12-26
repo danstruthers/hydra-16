@@ -11,9 +11,9 @@ BASIC's design: [basic.md](basic.md).
 
 ## In short
 
-HydraOS 2.0 is the next release, a preview until it has run on a board: a major version, since programs, ROMs and SD cards made for 1.0 (ABI 1) don't work with its ABI 2.
+HydraOS 2.0 is the version now (December 2026): a major one, since programs, ROMs and SD cards made for 1.0 (ABI 1) don't work with its ABI 2.  It was a preview until it had run on a board, and now it has: the user's 1.8D ([below](#the-board)).
 
-HydraOS 1.0 is the parity release (October 2026: the user's word, on the emulator's evidence; the board's day of use is to come), the old system frozen in `old/` beside it.  Phases 0 to 2 and 4 to 7 are done, and phase 9's three tools; phase 3 (storage) is done but for the progress a long format or check shows, and phase 8 (the Vera X) but for its rest (8.8); phase 10 (the X16 migration utility) waits for the end.  Phase 4 (programs) is its loader, rc, the core tools, the assembly SDK, the C target and `ed`;
+HydraOS 1.0 is the parity release (October 2026: the user's word, on the emulator's evidence), the old system frozen in `old/` beside it.  Phases 0 to 2 and 4 to 7 are done, and phase 9's three tools; phase 3 (storage) is done but for the progress a long format or check shows, and phase 8 (the Vera X) but for its rest (8.8); phase 10 (the X16 migration utility) waits for the end.  Phase 4 (programs) is its loader, rc, the core tools, the assembly SDK, the C target and `ed`;
 phase 5 (the remaining devices) is sound, the song player, GPIO and I2C, the clock, `/pc`, `xmodem`, and `/proc`'s files for a task's memory and state; phase 6 (HyForth) is `forth`, a Forth 2012 system (Core, Core Extension, Exception, Facility, File Access, Programming-Tools, Search-Order and String) that passes the Forth 2012 test suite's tests of them, with a `sys-` word for each system call a program makes (made from the specification), `SH`, `RUN`, banks and segments, Ctrl-C, libraries from `/lib/forth` and scripts (`forth file.fs`, `#!/bin/forth`); its ROM core is the Core word set, and the other word sets are pre-compiled libraries it loads into its dictionary (`/lib/forth/startup.fs` names those it starts with), and the login shell (`forth -l`: the ROM's `/lib/shell`).  Phase 7 (hylang) was done twice: the first hylang (7.1 to 7.4a, its library modules and its built-ins partially applied, to commit `a0973eb`) was deleted after a review of danlang and of it.  danlang, the reference, was fixed first (its 22 bugs, its quirks, one rule for each inconsistency, its shorthand made seven prefixes and `[...]`, callable hashes, text as bytes, one argument convention for its built-ins, and `reference.md`, its specification), and hylang was written again from scratch to the plan the review led to (`docs/hylang.md`): danlang's suite passes, the Hydra's layers are there (its built-ins, a `sys-` function for every call, the device libraries, hylang as a shell), and a bytecode machine and native code make it 1.9 times HyForth's time over twenty benchmarks.  Beyond the plan, BASIC: first EhyBASIC (Microsoft BASIC 2A) as a program, now a structured BASIC of the system's own in its place, in QuickBASIC's way on the Hydra's exact numbers (compiled whole into a stack machine's code; procedures, records, files, sound, graphics, system calls, a prompt that keeps a program, and a shell mode, `basic -l`).  The kernel boots in the emulator, runs POST (with the old
 hardware test a key away), starts its modules from the paged ROM in tasks of their own, schedules them
 preemptively, runs calls between tasks and copies between them, takes every interrupt through one path, manages
@@ -88,8 +88,8 @@ scope (`new-scope`): only the names it's given, and a limit on its time, by the 
 ([SCOPES.md](plans/SCOPES.md)).  It writes data, functions and the rest of a stopped run as text, and reads them back
 (`freeze`, `thaw`: [FREEZE.md](plans/FREEZE.md)), so a program can go on after a restart, or in another hylang.  With `seal` and
 the library `talk`, a conversation with a page's reader is one function, and `/dev/ask` (kdev's `#q`) lets readers reach it, on
-the Hydra and, by 9P, on a PC ([SEAL.md](plans/SEAL.md)).  [EVENTS.md](plans/EVENTS.md) has the whole plan, all built but the
-books' part; not tried on the board yet.
+the Hydra and, by 9P, on a PC ([SEAL.md](plans/SEAL.md)).  [EVENTS.md](plans/EVENTS.md) has the whole plan, all built, the
+books' part too; events in the three languages and a sealed conversation tried on the board, December 2026.
 
 ```
 PASS boot    the kernel boots, POST finds nothing wrong; init runs hello and waits for it  (0 checks, 7.2M cycles)
@@ -253,7 +253,20 @@ made (`board/CHANGES-1.9A.md`, 1.8D to 1.9A; `board/CHANGES-2.0A.md`, 1.9A to 2.
   chip on the I2C bus, with its crystal and a CR2032.  The main board has no surface-mount parts; the memory card is
   ordered assembled.
 
-Its GALs' fuse maps are checked over every input (`board/gal/verify.js`: the decode, the encoder and the SPI's glue
+**HydraOS 2.0 runs on the 1.8D** (26 December 2026, with `main`'s images; three RAM modules, and a Vera X card in slot 0).
+The user went through a list of things to try, and all of it worked:
+
+* the boot and POST, and every test of the hardware test (`hwtest`, then `A`);
+* an SD card written on the PC (`sdwrite.js`), and a C program run from it;
+* the PC tool, with `/pc`, and the serial port at 115200;
+* events: an egg timer each in HyForth, hylang and HyBASIC;
+* the grid: `textsurf` on the terminal and `surf` on the Vera X's screen, with pictures and the mouse, on the tour's pages
+  (`reborn/sdk/idml`); a page from a host on the PC, through `/grid`; and a sealed conversation at `/dev/ask`.
+
+Not on that list, so shown in the emulator alone: a stopped hylang program gone on with after a restart, paths longer than
+63 characters, and Dingus Quest Zero on 2.0.
+
+The 2.0A's GALs' fuse maps are checked over every input (`board/gal/verify.js`: the decode, the encoder and the SPI's glue
 against the 1.8D logic, U27 against the ROM's pages and the strobes, U29 tick by tick), and its schematic's ERC and
 netlist are checked; its PCB and the memory card's (`board/MemoryModuleCard`) are routed (2026-12-22).  None has been
 made.  The book describes 2.0A, with 1.8D's differences noted
@@ -1125,8 +1138,8 @@ footers and a bar.  W1-W7 merged into reborn (October 2026), then the Vera X's k
    come after it.  HydraOS 1.0 (in `reborn/` still): the old tree moved to `old/`, frozen; `reborn/bin`'s images in
    Git; reborn merged into `main`, tagged `hydraos-1.0` and released on GitHub with the ROM images.
 4. Then, the user's order (2026-10-07): the keyboard and mouse (8.6) and the languages' graphics words (8.7), both
-   done, then the rest of the Vera X (8.8).  Some of it wants the board: the carrier card, so the driver meets the user's VERA X (its
-   detection, the write timing on the bus, the console at power-up) and its SMC.  On the board too: the boot, POST, the tick, the console at 115200, a real card read and written.
+   done, then the rest of the Vera X (8.8).  What wanted the board has been tried there (December 2026: [the board](#the-board)): the
+   user's VERA X and its SMC, the boot, POST, the console at 115200, a real card read.
 5. Small things left: the progress a long full format or check shows (3.4: HydraFS's `HFS_PG_*` are empty);
    hylang's `screen.hl` with HyForth's terminal words; the two budgets the WDC and 7.16 MHz builds miss (above).
    Full banks, where more means a second bank: hylang's first (98%), `as` (93%); `play`'s first (full: its

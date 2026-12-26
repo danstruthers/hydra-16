@@ -128,9 +128,10 @@ Each ends with the whole test suite green, and is committed on V2.0A.
    *all 18 of the base's tests and HydraOS's 442 pass.*
 2. **The new layout, on 1.8D.** The kernel in 4K pages with the resident page, the 1.8D image made from it, the new
    interrupt path, `bankcheck` on the kernel. The emulator is unchanged, so every test compares like with like.
-   *Then it's tried on your board: the first real proof.*  *Done 2026-12-22, but for the*
-   *board: all 18 of the base's tests and HydraOS's 442 pass, two of them changed to expect `W` = 1 and a kernel routine*
+   *Then it's tried on your board: the first real proof.*  *Done 2026-12-22:*
+   *all 18 of the base's tests and HydraOS's 442 pass, two of them changed to expect `W` = 1 and a kernel routine*
    *now at `$F000`. No budget is missed. The longest time with interrupts off in the suite is 190 cycles, from 199.*
+   *Tried on the board 2026-12-26, with the steps after it: it starts, and passes the hardware test.*
 3. **The emulator's 2.0A.** `--board 2.0A`: the fixed page, `W0-W7`, the clocks and slow ports, `$FFF4`, 15 modules, the
    MCP7940N. In all three cores.  *Done 2026-12-22: the cycles agree with U29's fuse map, tick for tick; random programs*
    *give the same registers, memory and cycles in the JavaScript and WebAssembly cores, and the same cycles and devices*

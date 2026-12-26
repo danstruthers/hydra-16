@@ -155,7 +155,8 @@ Each with its tests first, seen to fail, and the whole suite green before the ne
 
 ### **As built**
 
-24 December 2026, all five steps, in the emulator; not tried on the board.  Its tests are `hywire` (data and functions, 161
+24 December 2026, all five steps, in the emulator.  On the board since 26 December, in a sealed conversation
+([SEAL.md](SEAL.md)), but its tests haven't been run there.  They are `hywire` (data and functions, 161
 checks), `hyruns` (runs, 277 checks, then one hylang's run gone on with by another), a part of each with a collection at every
 allocation (`hywireg`, `hyrunsg`), and `hydamaged` (480 damaged texts).
 

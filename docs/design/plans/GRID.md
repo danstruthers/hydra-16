@@ -313,7 +313,7 @@ acts on; what can be acted on, numbered in its order; and the row where each id 
 * The test (`idmllib`) is a program that calls them as `textsurf` will, with danlang's rows for the same documents.
 * For assembly alone so far.  hylang's own binding, if a page's code wants one, comes with step 6.
 
-**Step 3a is done**, but for a try on the board.
+**Step 3a is done.**
 
 `surf` is built on the Hydra before the PC because the Vera X is the tighter of the two: what fits there can be made
 bigger, but not the other way round.
@@ -348,7 +348,7 @@ bigger, but not the other way round.
 * An old PC tool doesn't know the spec, and shows `/pc`'s folder at `/grid` too.
 * Tests `grid` (each verb; the hosts that aren't there, refuse, hang up, send too much, or have names that aren't ones) and
   `grid-wait`; the hosts are in the emulator (`tests/gridhost.js`), with no network.  Tried once, by hand, over TCP with danlang's
-  demonstration site.  Not yet on a board.
+  demonstration site, and on a board on 26 December 2026, with a host on the PC.
 * Found on the way: **rc took a redirection's file refused with `not allowed` for one opened**, and lost its own output after.
   Fixed (`modules/rc/exec.s`).
 
@@ -384,7 +384,7 @@ bigger, but not the other way round.
 * A page's `~code` came with step 6, below.
 * Tests `textsurf` (its commands as lines) `textsurf-keys` (its screens, as a terminal has them, and
   what was written) and `textsurf-vera` (the Vera X's screen and keyboard, and its colours).  Tried once, by hand, over TCP with
-  danlang's demonstration site.  Not yet on a board.
+  danlang's demonstration site, and on a board on 26 December 2026.
 * Found on the way: **`ATTR` gave nothing of a hidden input with a name**.  Its record had no element.  Fixed (`idml/layout.inc`).
 
 **Step 6 as built** (pages' code, and `surfer.hl`): `/rom/lib/hylang/page.hl`, 400 lines of hylang over `events` and closed
@@ -431,7 +431,7 @@ What a page or `surfer.hl` hasn't got yet:
 Two more things of `surfer.hl`'s own: `(surfer-say text)`, in the bottom row, and `(surfer-go surf)`.
 
 Tests `idmlsave`, `textsurf-code` (its commands as lines), `textsurf-live` (keys beside a clock, and beside code that never ends) and
-`textsurf-surfer`.  Not yet on a board.  textsurf has 59 bytes of its RAM left (114 before paths of 127 characters): what `surf` shares with it goes in a library.
+`textsurf-surfer`.  Pages' code was tried on a board on 26 December 2026, but not a `surfer.hl`.  textsurf has 59 bytes of its RAM left (114 before paths of 127 characters): what `surf` shares with it goes in a library.
 
 Found on the way:
 
@@ -489,7 +489,7 @@ What it doesn't do:
 `surf`'s first bank is nearly full: the next thing for it goes in the second, or a third.
 
 Tests `surf`, `surf-code`, `surf-styles`, `surf-two`, `textsurf-letters`, `textsurf-styles`, `surf-wheel`, `surf-still`, `surf-events`, `surf-none`, `surf-tile`, `surf-pic`, `surf-pic-bad`, `surf-pic-more`, `surf-pic-stop`, `png2bmx` and
-`textsurf-looks`.  Not yet on a board.
+`textsurf-looks`.  Tried on a board on 26 December 2026, with the Vera X's screen and mouse.
 
 **Its events are quicker** (December 2026).  The tour's `events.idml` asks for 17 events and lists what comes.  In the emulator, for
 `surf` (`surf-events` measures it):
@@ -539,7 +539,9 @@ Chapter 6, IDML; and [docs/10-grid.md](../../10-grid.md) is the documents'.
   of an element was lost; and `set-look` took away a look's other properties.
 * **What the Hydra's programs leave out of [IDML](../idml.md)**: `:return` never comes, for a page gone back to is begun again;
   `surf`'s `double` edge is one bright line; no heading's letters are bigger; a page may have 4 `~looks`.
-* Nothing of the grid has been tried on a real board yet.
+* **It has been tried on a real board**, the user's 1.8D with a Vera X card, at 115200 baud (26 December 2026), and it worked:
+  `textsurf` and `surf` on the tour's pages (`reborn/sdk/idml`), a page from a host on the PC, and a sealed conversation
+  ([SEAL.md](SEAL.md)).  No 2.0A board has been made to try it on.
 
 ---
 
