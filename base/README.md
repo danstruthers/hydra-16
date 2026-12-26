@@ -2,7 +2,7 @@
 
 The base is the part of the Hydra-16's software that every system on the board shares: the kernel in the BIOS ROM and
 its system calls, the IRQ handling, a serial console driver, the kernel's device server, and a monitor.  It is the
-base HydraOS 1.0 runs on (`../reborn`, which builds on this folder), and it is enough to write an operating system of
+base HydraOS runs on (`../reborn`, which builds on this folder), and it is enough to write an operating system of
 your own on: [writing an OS on the base](../docs/09-programming/your-own-os.md).
 
 Booted on its own, it is three tasks and a monitor:
@@ -17,7 +17,7 @@ Booted on its own, it is three tasks and a monitor:
 The rest of the tasks, 2 to D, are free for whatever runs on it.
 
 ```
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
@@ -44,12 +44,13 @@ node sim/run.js -i       the base in the emulator, its serial console in your te
 node sim/test.js         the base's tests (the boot, the monitor, the kernel's own tests)
 ```
 
-The images are in Git (`bin/`), so `node sim/run.js -i` works without cc65.  On the board, `bin/bios_rockwell.bin`
-(or `bios_wdc.bin`, for a WDC W65C51N in U3: the build makes the kernel for both, the rest once, and the paged ROM is
-the same for either; `--both` builds it all for each, and names an image that differs) goes into
-the BIOS ROM's socket and `bin/prom0.bin` into the first paged ROM socket (U31), as for HydraOS (its BIOS ROM is this
-one, byte for byte); a terminal at 9600 baud on the serial port is the console.  `node ../reborn/build.js` builds this
-first, then HydraOS on it.
+The images are in Git (`bin/`), so `node sim/run.js -i` works without cc65.  On the board, `bin/bios_wdc.bin` (for
+the WDC W65C51N in U3, as the board's parts list has it; `bios_rockwell.bin` for a Rockwell R65C51: the build makes
+the kernel for both, the rest once, and the paged ROM is the same for either; `--both` builds it all for each, and
+names an image that differs; a 1.8D board's are `bios18_wdc.bin` and `bios18_rockwell.bin`) goes into the BIOS ROM's
+socket and `bin/prom0.bin` into the first paged ROM socket (U31), as for HydraOS (its BIOS ROM is this one, byte for
+byte); a terminal at 9600 baud on the serial port is the console.  `node ../reborn/build.js` builds this first, then
+HydraOS on it.
 
 ### **The tree**
 
@@ -59,15 +60,16 @@ first, then HydraOS on it.
 | `include/` | `hw.inc`, the board as the software sees it; `layout.inc`, where every piece of the kernel's state is |
 | `spec/` | `api.def` (the system calls: the jump table, `hydra.inc` and the reference are made from it) and `errors.def` (the error codes and their texts) |
 | `modules/` | The base's modules, a folder each: `ser`, `kdev`, `wozmon`; `rom.txt`, the paged ROM's list and its init; `module.cfg` ... `module8.cfg`, a module's link (one bank to eight) |
+| `hwtest/` | The hardware test, paged ROM bank 1: a program of its own, with no system under it, for either board (`hwtest.s`, which includes the others; `hwtest.cfg`, its link) |
 | `lib/` | Sources shared with HydraOS's modules: `serial.inc` (the serial port's layer: `ser`'s and `cons`'s), `dis.inc` and `w65c02.inc` (the disassembler and the W65C02S's instructions: `wozmon`'s and HydraOS's asm library's) |
 | `sdk/asm/` | The assembly SDK's core: `hyx2.inc` and `hyx2.cfg` (a module's or a RAM program's header and link), `macros.inc`, `srvlib.inc` and `srvlib.s` (the server library a driver is built on), and `hydra.inc` (the calls, the error codes and the constants: made from `spec/` by the build, and in Git, so a program can be built against it without one) |
-| `tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`, `api.json`), `romimg.js` (a paged ROM image: the module directory, the hardware test, the modules), `check.js` (only the kernel writes `T`, `V`, `W`), `budget.js`, `images.js` (the images for each serial chip: the build's, the emulators' and tests'), `objcache.js` (the build's cache of cc65's, ca65's and od65's runs, by a hash of everything each read: obj/cache; `objjobs.js` runs those it hasn't side by side), `bankcheck.js` (a module of several banks: no direct use of another bank's labels), `schedcheck.js` (the scheduler's check: each pick against a model, on any run) |
-| `sim/` | The board's emulator, cycle by cycle (`lib/`: the W65C02S, `T`/`U`/`V`/`W`, the ACIA, the VIA, the YM2151, the DS1747, a Vera X card, SD cards), `run.js` (any system's images, live or for a while; the monitor, breaks, the call trace), `view.js` (the screen and sound in a browser), `test.js` (the tests' runner, HydraOS's too), `select.js` (the tests a change can affect: `test.js --changed`, `--near`, `--list`), `core65/` and `lib/core.js`, `lib/core65.js` (the WebAssembly core: the CPU and the memory map in Rust, its bytes in `core65.js`, in Git, so no Rust is needed to run it; `HYDRA_CORE=js` runs the JavaScript CPU instead) |
+| `tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`, `api.json`), `romimg.js` (a paged ROM image: the module directory, the hardware test, the modules), `check.js` (only the kernel writes `T`, `V`, `W`), `budget.js`, `biosimg.js` (each board's BIOS ROM image, from the kernel's link), `images.js` (the images for each serial chip and board: the build's, the emulators' and tests'), `objcache.js` (the build's cache of cc65's, ca65's and od65's runs, by a hash of everything each read: obj/cache; `objjobs.js` runs those it hasn't side by side), `bankcheck.js` (a module of several banks: no direct use of another bank's labels), `schedcheck.js` (the scheduler's check: each pick against a model, on any run) |
+| `sim/` | The board's emulator, cycle by cycle (`lib/`: the W65C02S, `T`/`U`/`V`/`W`, the ACIA, the VIA, the YM2151, the time chip, a Vera X card, SD cards), `run.js` (any system's images, live or for a while; the monitor, breaks, the call trace), `view.js` (the screen and sound in a browser), `test.js` (the tests' runner, HydraOS's too), `select.js` (the tests a change can affect: `test.js --changed`, `--near`, `--list`), `core65/` and `lib/core.js`, `lib/core65.js` (the WebAssembly core: the CPU and the memory map in Rust, its bytes in `core65.js`, in Git, so no Rust is needed to run it; `HYDRA_CORE=js` runs the JavaScript CPU instead) |
 | `tests/` | `tests.js`, the base's tests; `mod/`, their modules (and `testlib.inc`, HydraOS's test modules' too) |
-| `bin/` | The images (in Git): `bios_rockwell.bin`, `bios_wdc.bin`, `prom0.bin` |
+| `bin/` | The images (in Git): `bios_rockwell.bin`, `bios_wdc.bin` (a 2.0A board's), `bios18_rockwell.bin`, `bios18_wdc.bin` (a 1.8D's), `prom0.bin` |
 
-The bank-1 hardware test is the old system's, unchanged (`../old/os_rom/bin/paged_rom_C02.bin`'s bank 1); POST starts
-it if T is typed during the boot.
+POST starts the hardware test if T is typed during the boot ([building the board](../docs/02-hardware/building.md#the-hardware-test)
+says what it tests).
 
 **The documentation** is the book's ([docs/README.md](../docs/README.md)): [chapter 3, the base](../docs/03-base/README.md)
 (the boot, the kernel, files, the system calls, [the monitor](../docs/03-base/monitor.md)), [the call

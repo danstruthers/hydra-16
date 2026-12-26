@@ -2,13 +2,11 @@
 ; facility.s - HyForth's Facility library (/lib/forth/facility.fl): key?, ms, time&date, at-xy and page (the
 ; terminal's ANSI sequences), the structures (begin-structure ... +field), and the Facility Extension's keys (ekey,
 ; k-up ...); and the terminal's other sequences, as docs/design/hyforth.md has them (clear-line, the cursor's, form, colours
-; and attributes, beep).  key? reads the console's cons non-blocking, in raw mode (till a line's read: the core's
-; raw_off), and leaves its key for key (key_pend).
+; and attributes, beep).  key? is the core's (keyq: ftext.inc).
 
 .include "forthlib.inc"
 
 .bss
-kq_fd:      .res        1                                   ; KEY?'s fd (/dev/cons, non-blocking), $FF: not open
 en_buf:     .res        4                                   ; FORM: $LINES's or $COLUMNS's value ...
 FS_BUF      = 96
 fs_buf:     .res        FS_BUF                              ;   consctl's text ...
@@ -16,48 +14,8 @@ fs_cols:    .res        1                                   ;   and its size lin
 fs_rows:    .res        1
 .code
 
-; Its start: KEY?'s fd not open yet
-lib_init:
-            lda         #$FF
-            sta         kq_fd
-            rts
-
             HEADER      "key?", 0
-keyq:                                                       ; ( -- flag ): a key waiting (the console in raw mode,
-            lda         key_pend                            ;   till a line's read); not the console: true
-            bne         @yes
-            lda         interactive
-            beq         @yes
-            jsr         flush
-            jsr         raw_on
-            stx         xsave
-            lda         kq_fd
-            bpl         :+
-            LDR         r0, s_cons
-            lda         #O_READ | O_NONBLOCK
-            jsr         OPEN
-            bcs         @no_x
-            sta         kq_fd
-:
-            LDR         r0, key_char
-            LDR         r1, 1
-            lda         kq_fd
-            jsr         READ
-            ldx         xsave
-            bcs         @no
-            cmp         #0
-            beq         @no
-            inc         key_pend
-@yes:
-            dex
-            jmp         true_tos
-@no_x:
-            ldx         xsave
-@no:
-            dex
-            jmp         zero_tos
-
-s_cons:     .byte       "/dev/cons", 0
+            jmp         keyq                                ; (The core's: events.fl's too)
 
             HEADER      "ms", 0
 ms:                                                         ; ( u -- ): u milliseconds (in ticks: 5 ms each, at least

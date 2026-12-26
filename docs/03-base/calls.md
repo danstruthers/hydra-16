@@ -24,11 +24,13 @@ A program calls the system with **`jsr` to the call's slot** in the jump table, 
             jsr         OPEN                                ; ($F8C0)
 ```
 
-Each slot is 3 bytes, a `jmp` to the kernel's routine (or, for a call whose routine is on another page, to a stub that
-makes the far call).  The names and addresses are in **`hydra.inc`** for assembly and **`hydracalls.h`** for C, both
+Each slot is 3 bytes, a `jmp` to the kernel's routine (or, for a call whose routine isn't in the kernel's core, to a
+stub that makes the far call).  The names and addresses are in **`hydra.inc`** for assembly and **`hydracalls.h`** for C, both
 made from `base/spec/api.def` by the build.
 
-Programs always run with BIOS page 0 in place (`W = 0`), so the table is always there.
+BIOS page 0 is always at `$F000-$FFFF`, whatever page `W` puts at `$E000`, so the table is always there.  A program
+always runs with the kernel's resident page at `$E000` (`W` = 1), where most of the calls that aren't far have their
+routines.
 
 ---
 
@@ -79,14 +81,14 @@ The table is in groups, each with room to grow:
 
 | Group | Slots | What's there |
 | :---- | :---- | :----------- |
-| **system** | `$F800`, 16 | `SYSINFO` (the ABI, the memory cards, the free tasks), `ERRSTR`, `KMESG` (the kernel's messages), `REBOOT`, `XCALL` (call a library in another bank) |
-| **task** | `$F830`, 32 | `SPAWN`, `EXEC`, `RUN`, `EXITS`, `WAIT`, `GETPID`, `GETPPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`/`ON`, `TASKFORE` (the foreground), `TASKINFO`, `TASKREAD`, `NOTIFY`, `NOTE`, `MODINFO`, the environment (`ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`), semaphores (`SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `SEM_WAIT`) |
+| **system** | `$F800`, 16 | `SYSINFO` (the ABI, the RAM modules, the free tasks), `ERRSTR`, `KMESG` (the kernel's messages), `REBOOT`, `XCALL` (call a library in another bank), `KLOG` (a byte onto the kernel's messages) |
+| **task** | `$F830`, 32 | `SPAWN`, `EXEC`, `RUN`, `EXITS`, `WAIT`, `GETPID`, `GETPPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`/`ON`, `TASKINFO`, `TASKREAD`, `NOTIFY`, `NOTE`, `ALARM`, `TASKFORE` (the foreground), `SPEED`, `MODINFO`, the environment (`ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`), semaphores (`SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `SEM_WAIT`) |
 | **memory** | `$F890`, 16 | `BREAK`, `PAGES_ALLOC`/`FREE`, `BANKS`, `BANKS_ALLOC`/`FREE`/`ALLOC_IN`, shared segments (`SEG_CREATE`, `SEG_ATTACH`, `SEG_DETACH`, `SEG_MAP`, `SEGINFO`, `SEG_CREATE_IN`), the code cache (`BANK_LOAD`, `BANK_FLUSH`) |
-| **file** | `$F8C0`, 32 | `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH` |
+| **file** | `$F8C0`, 32 | `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW` |
 | **name** | `$F920`, 16 | `BIND`, `MOUNT`, `UNMOUNT` (of one thing, or of everything: an empty namespace), `NSINFO` |
 | **cons** | `$F950`, 16 | `PUTC`, `PUTS`, `GETC`, `PUTHEX`: a byte or a string to fd 1, a byte from fd 0 |
 | **time** | `$F980`, 16 | `TIME`, `TIME_SET`, `RTC` |
-| **server** | `$F9B0`, 32 | For drivers: `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP` (a driver's wait between turns of its own work), `INIT_RUN` (init started again) |
+| **server** | `$F9B0`, 32 | For drivers: `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP` (a driver's wait between turns of its own work), `INIT_RUN` (init started again), `DRIVER_START` (a driver started after the boot) |
 | **dbg** | `$FA10`, 16 | Debugging and tests: unstable, may change in any version |
 
 The [kernel](kernel.md) and [files](files.md) pages explain what the calls do; the reference has each one's registers.
@@ -183,7 +185,8 @@ guide](../09-programming/c.md) how C reaches them.
 
 The calls are the kernel's promise to programs.  **A slot never moves once it's published**: a new call is only ever
 added at the end of its group, and a withdrawn call keeps its slot and answers `E_NOSYS`.  So a program built against
-`hydra.inc` today runs on later kernels.  The banner and `SYSINFO` give the **ABI version** (1); it changes only if that
-promise has to be broken.
+`hydra.inc` today runs on later kernels.  The banner and `SYSINFO` give the **ABI version** (2); it changes only if that
+promise has to be broken, and then a program built for another version doesn't run: `SPAWN` answers `E_NOEXEC`.  (Version
+2, December 2026: a path went from 63 characters to 127, so a program's buffers for one have to be 128 bytes.)
 
 The `dbg` group is excepted: its calls are for the tests and may change in any version.

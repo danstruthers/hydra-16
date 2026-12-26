@@ -12,7 +12,7 @@ school workshops every day. But it has to be managed on purpose.
 
 | Hazard | How it hurts | What to do |
 |---|---|---|
-| **The iron's tip**, 330 °C with leaded solder and 370 °C with lead-free | Burns, in an instant | Put a stand at every station, and use it every time. Irons stay at the bench, and are never passed hand to hand. Route cables away from elbows. Switch off, and allow five minutes to cool, before anyone packs up |
+| **The iron's tip**, about 330 °C with leaded solder and 370 °C with lead-free | Burns, in an instant | Put a stand at every station, and use it every time. Irons stay at the bench, and are never passed hand to hand. Route cables away from elbows. Switch off, and allow five minutes to cool, before anyone packs up |
 | **Molten solder** | Flicks and splashes, which burn skin and hurt eyes | Safety glasses on everyone at a bench, and on anyone watching. Never shake or flick an iron. Keep wet sponges damp, not dripping, because water on a hot tip spits |
 | **Clipped leads** | They fly | Glasses again. Hold the lead while cutting it, or cut into a cupped hand or a box |
 | **Flux fumes** | They irritate eyes and lungs. They can sensitise, and are a known trigger for asthma | Extraction at each bench, or strong cross-ventilation. Keep heads to the side of the work, not over it. Ask about asthma before the first session |
@@ -61,8 +61,8 @@ eight students at benches**, and no student at a bench out of an adult's sight. 
 that means a rotation. Eight students are at the benches and the rest are at keyboards doing a lab, and they change
 over at half time. Shape D, the year plan in Topic 2, is built on that rotation, and Topic 6 has the details.
 
-Younger students, aged 12 and 13, can solder well, and do. Give them the through-hole resistors, capacitors and
-sockets. An adult does the surface-mount RAM chips, the first power test, and anything involving the alcohol.
+Younger students, aged 12 and 13, can solder well, and do. Every part on the board is through-hole, so give
+them the resistors, capacitors and sockets. An adult does the first power test, and anything involving the alcohol.
 
 ## When something happens
 

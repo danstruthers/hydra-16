@@ -42,6 +42,18 @@ info:       .res        TI_SIZE
             jsr         WAIT
 .endmacro
 
+; Quick call what (its .A: val), with a note that came just before it: taken by the time it's back?
+.macro QUICKLY  name, what, val
+            jsr         post
+.ifnblank val
+            lda         val
+.endif
+            cli
+            jsr         what
+            lda         got
+            EXPECT_A    26, .concat (name, " ends: the note's taken")
+.endmacro
+
 main:
             stz         T_FAILS
 
@@ -207,6 +219,49 @@ main:
             txa
             EXPECT_A    137, "(and the child killed)"
 
+; ---- The quick calls: a note that has come is taken as each ends
+            QUICKLY     "TICKS", TICKS
+            QUICKLY     "GETPID", GETPID
+            QUICKLY     "GETPPID", GETPPID
+            QUICKLY     "SYSINFO", SYSINFO
+            LDR         r0, msg
+            QUICKLY     "ERRSTR", ERRSTR, #E_INVAL
+            QUICKLY     "SPEED", SPEED, #SPEED_ASK
+            QUICKLY     "WAKE", WAKE, #1                    ; (This task)
+            jsr         PAUSE                               ; (That wake: over with)
+
+            jsr         PREEMPT_OFF                         ; (Posted while it holds the CPU: IRQs off no longer
+            jsr         post                                ;   than for the one call)
+            cli
+            sei
+            jsr         PREEMPT_ON
+            lda         got
+            cli
+            EXPECT_A    0, "not with IRQs off"
+            jsr         TICKS
+            lda         got
+            EXPECT_A    26, "but at the next, with them on"
+            jsr         PREEMPT_OFF
+            jsr         post
+            cli
+            jsr         TICKS
+            lda         got
+            sta         child2
+            jsr         PREEMPT_ON
+            lda         got
+            sta         child
+            lda         child2
+            EXPECT_A    0, "nor while the task holds the CPU"
+            lda         child
+            EXPECT_A    26, "but at its PREEMPT_ON"
+
+            lda         #0
+            CHILD       s_l
+            sta         child
+            WAITMSG     child
+            txa
+            EXPECT_A    137, "a kill that comes in its handler, as a TICKS there ends: 137"
+
 ; ---- Note groups
             stz         got
             lda         #0
@@ -263,6 +318,14 @@ handler:
             clc
             rts
 
+; Note 26 posted to this task, none got yet, and IRQs left off: so no switch gives it the note
+post:
+            jsr         GETPID
+            ldx         #26
+            sei
+            stz         got
+            jmp         NOTE_POST
+
 ; A moment for a child to start (and pause)
 ; A kill to child, and its WAIT: .A its code; was the ticks from NOTE to WAIT's end
 kill:
@@ -294,3 +357,4 @@ s_b:        .byte       "b", 0, 0
 s_n:        .byte       "n", 0, 0
 s_d:        .byte       "d", 0, 0
 s_t:        .byte       "t", 0, 0
+s_l:        .byte       "l", 0, 0

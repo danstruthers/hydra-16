@@ -1924,6 +1924,11 @@ n_range:
             stz         cr
             stz         cr + 1
 @next:
+            bit         intr                                ; (Ctrl-C: the error interrupted)
+            bpl         :+
+            FARN        1, intr_err
+            jmp         @rts
+:
             LDR         r0, NL_A                            ; (x before to, going up; after it, going down)
             LDR         r1, NL_B
             NLCALL      NUM_CMP
@@ -2254,10 +2259,12 @@ n_x:        .res        2
 n_t:        .res        2                                   ; (A count, a part)
 n_c:        .res        1                                   ; (A byte; range's direction)
 n_xl:       .res        2                                   ; (range's x: its bytes' count)
-nq_mode:    .res        1                                   ; (quot's 0, rem's 1, div's 2, mod's 3: NQ_*)
-nq_sa:      .res        1                                   ; (Bit 7: a below 0; b below 0; not 0, one isn't an integer)
-nq_sb:      .res        1
-nq_int:     .res        1
+; (quot, rem, div and mod: in the bytes a math function and range keep, neither run inside one; nq_int nq_sa's, the first
+;   read once the second's done with)
+nq_mode     = n_mf                                      ; (quot's 0, rem's 1, div's 2, mod's 3: NQ_*)
+nq_sa       = n_xl                                      ; (Bit 7: a below 0; b below 0; not 0, one isn't an integer)
+nq_sb       = n_xl + 1
+nq_int      = n_xl
 
 .segment "RODATA3"
 mf_lo:      .lobytes    MATH_SQRT, MATH_EXP, MATH_LOG, MATH_ATAN, MATH_TRIG, MATH_TRIG, MATH_TRIG, MATH_PI, MATH_RPOW, MATH_DIGITS, MATH_ABS

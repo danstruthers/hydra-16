@@ -83,6 +83,12 @@ function createI2c(env) {
       else b.out = 1;                                            // (Eight sent: SDA let go for the master's ack)
     }
   }
+  // Its state, and put back (machine.js's snapshot): the lines, the shift, the device being talked to (its address);
+  // the devices' own are theirs
+  const F = ['scl', 'sda', 'out', 'state', 'bit', 'shift', 'ack', 'rw', 'byte'];
+  const addrOf = d => { for (const [a, x] of devs) if (x === d) return a; return -1; };
+  b.save = () => { const s = { dev: addrOf(b.dev), cur: addrOf(b.cur), stats: Object.assign({}, b.stats) }; for (const k of F) s[k] = b[k]; return s; };
+  b.restore = s => { for (const k of F) b[k] = s[k]; b.dev = devs.get(s.dev) || null; b.cur = devs.get(s.cur) || null; Object.assign(b.stats, s.stats); };
   function send() {                                              // A byte to send: its first bit out
     b.byte = b.dev.get() & 0xFF;
     b.stats.given++;

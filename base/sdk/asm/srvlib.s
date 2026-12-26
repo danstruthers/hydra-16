@@ -1330,8 +1330,10 @@ srv_wait_add:
             sta         (srv_q),Y
             rts
 
-; Every client in the mask at .A/.X woken, and the mask cleared.  (From an irq entry too)
+; Every client in the mask at .A/.X woken, and the mask cleared; and an event counted, for those in an FD_WAIT.  (From
+; an irq entry too)
 srv_wake_all:
+            inc         TASK_EVENT
             sta         srv_q
             stx         srv_q + 1
             ldx         #0

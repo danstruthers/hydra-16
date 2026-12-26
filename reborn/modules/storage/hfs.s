@@ -95,7 +95,7 @@ HFS_HOLE            = $FF       ; A hole's extent: its first cluster is $FFFFFFF
 HFS_MAX_OPEN        = 32        ; Files open at once, all disks together (a fid is the slot: 0-31)
 HFS_FID_DISKS       = $FE       ; The fid of the cards' directory (#f with no spec, its root)
 HFS_DEPTH_MAX       = 16        ; Directories a walk goes down (HFS_STK, for REMOVE's directory)
-HFS_PATH_MAX        = 80        ; A name with its spec before it (HFS_NAME)
+HFS_PATH_MAX        = 1 + 8 + 1 + PATH_MAX + 2 ; A name with its spec before it, "/spec/name", its 0, and one more (HFS_NAME)
 HFS_IN_HOLE         = $FE       ; HFS_FILE_BLOCK's C = 1 .A for a block in a hole (not an error)
 HFS_EOF             = E_EOF     ;   and for one past the file's clusters
 HFS_MS_VALID        = $01       ; HFS_MSTATE: the metadata buffer holds HFS_MBLK ...

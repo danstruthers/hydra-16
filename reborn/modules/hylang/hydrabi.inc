@@ -526,26 +526,44 @@ bi_yield:
             jsr         YIELD
             jmp         y_nil
 
-; (sleep-until tick): asleep till the tick count is tick (32767 ticks ahead at most); NIL (a note ends it early:
-; the error :intr)
+; (sleep-until tick): asleep till (ticks) is tick, or tick - 32768, as (+ (ticks) n) may be past where it turns over
+; (16383 ticks ahead at most: any more is a time that's passed, NIL at once); NIL (a note ends it early: the error
+; :intr).  The system's count has a bit more than (ticks)
 bi_sleep_until:
             jsr         y_enter
+            jsr         out_flush                           ; (What's out first: it's seen meanwhile)
             ldy         #0
             jsr         hd_addr
             bcs         @rts
-            cpx         #$80
-            bcc         :+
-            LDAX        s_hrange
-            jsr         y_fnerr
+            jsr         TICKS                               ; (hq from now, in the 15 bits (ticks) has: half of them
+            sta         hd_i                                ;   ahead, half passed)
+            stx         hd_x
+            lda         hq
+            sec
+            sbc         hd_i
+            tay
+            lda         hq + 1
+            sbc         hd_x
+            and         #$7F
+            cmp         #$40
+            bcs         @passed
+            tax
+            tya                                             ; (Now and that: the count's own 16 bits)
+            clc
+            adc         hd_i
+            pha
+            txa
+            adc         hd_x
+            tax
+            pla
+            jsr         SLEEP_UNTIL
+            bcc         @passed
+            jmp         y_syserr0
+@passed:
+            jmp         y_nil
 @rts:
             clc
             rts
-:
-            jsr         SLEEP_UNTIL
-            bcc         :+
-            jmp         y_syserr0
-:
-            jmp         y_nil
 
 ; ---- Memory
 
@@ -1337,6 +1355,11 @@ hd_noteno:
 ; (Ctrl-C's: the error :intr; another's, hylang's end, as the system's default ends it); (on-note NIL): the
 ; defaults.  NIL; f anything but a function or NIL, an error
 bi_on_note:
+            lda         cs_cur + 1                          ; (Not in a closed scope: it's called whatever runs)
+            beq         :+
+            FARN        3, cs_nonote
+            rts
+:
             jsr         y_arg0
             pha                                             ; (A function: a built-in, a function's cell, one
             lsr                                             ;   partially applied; or NIL)
@@ -1402,13 +1425,23 @@ kd_val:
             clc
             rts
 
-; (key?): T if a key is waiting (raw, as key's)
+; (key?): T if a key is waiting (raw, as key's).  What's out is written first: a program that looks till one comes is
+; seen to have said what it said
 bi_keyp:
             jsr         y_enter
+            jsr         out_flush
+            jsr         kd_rawon
+            jsr         kd_look
+            bcc         :+
+            jmp         y_t
+:
+            jmp         y_nil
+
+; A look for a key (the console raw: kd_rawon's).  OUT: C = 1 if there's one (in stdin's buffer), else 0
+kd_look:
             ldx         ipos
             cpx         ilen
             bcc         @yes
-            jsr         kd_rawon
             lda         kd_nb
             beq         @no
             LDR         r0, ibuf
@@ -1422,9 +1455,11 @@ bi_keyp:
             sta         ilen
             stz         ipos
 @yes:
-            jmp         y_t
+            sec
+            rts
 @no:
-            jmp         y_nil
+            clc
+            rts
 
 ; The console raw (consctl's rawon, kept open: kd_ctl), and a read of it that doesn't wait (kd_nb): fds + 1, 0 if
 ; they're not (stdin isn't the console's)

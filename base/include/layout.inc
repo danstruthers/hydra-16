@@ -9,7 +9,9 @@
 
 .include "hw.inc"
 
-ABI_VERSION     = 1             ; The jump table's version (SYSINFO): appended to, never changed
+ABI_VERSION     = 2             ; The jump table's version (SYSINFO): appended to, never changed; and what programs and
+                                ;   the kernel share (hydra.inc's records and sizes): a program of another version
+                                ;   doesn't run (2: paths of 127 characters, December 2026)
 KERNEL_TASK     = 0
 INIT_TASK       = 1
 TASKS           = 16
@@ -49,6 +51,7 @@ TK_DUE          = $84           ; A task switch came due while preemption was of
 TK_BUSY         = $85           ; Serving a call (SCALL), or a driver still starting: calls to it wait; or
                                 ;   BUSY_NOSERVE: it serves no calls (no serve entry)
 TK_BLOCKEDON    = $86           ; ST_BLOCKED: the busy task it's waiting to call
+TK_ALARMH       = $87           ; TK_ALARM's high byte
 TK_INCALLER     = $88           ; SCALL: the calling task, put here by the caller (a quick look)
 TK_INA          = $89           ; SCALL: registers crossing the switch
 TK_INX          = $8A
@@ -63,13 +66,16 @@ KC_PARTNER      = $92           ;   the other task
 K_A             = $94           ; The call stubs' scratch (in the calling task).  K_A and K_X are SCALL's
 K_X             = $95           ;   own: an SCALL or KCALL changes them
 K_Y             = $96
+TK_ALARM        = $97           ; (2) ALARM's: the tick count it comes at, its low 24 bits (the third: TK_ALARMH)
 K_TMP           = $99
 K_TMP2          = $9A
 K_PTR           = $9B           ; (2)
 K_PTR2          = $9D           ; (2)
 K_CNT           = $9F           ; (2)
 K_TASK          = $A1           ; A task being worked on
-TK_NOTED        = $A2           ; <> 0: a note is pending (TK_NOTES)
+TK_NOTED        = $A2           ; <> 0: something for the notes' way (K_SCHED_NOTED) to look at:
+NTD_NOTE        = $80           ;   a note is pending (TK_NOTES; bit 7: bit and bmi) ...
+NTD_ALARM       = $40           ;   an alarm is on (TK_ALARM; bit 6): has its time come?
 TK_NOTES        = $A3           ; (4) The notes pending (bit n = note n, 1-31)
 TK_INNOTE       = $A7           ; <> 0: its note handler is running (more notes wait for it)
 TN_A            = $A8           ; A system call's results, a moment, on its way out through the notes
@@ -85,17 +91,22 @@ F_FD            = $B2           ;   its fd ...
 F_LEFT          = $B3           ; (2)   the count still to move ...
 F_TOTAL         = $B5           ; (2)   and the count moved
 F_CHUNK         = $B7           ; (2) The count asked for in one request
+TW_SRV          = $B0           ; FD_WAIT's, in the same scratch (no file call goes on in a task that's in one): (4) the
+TW_CNT          = $B4           ;   servers it waits on, and (4) the event count of each as it looked
+TW_MAX          = 4             ;   (So many at most)
+.assert     TW_CNT = TW_SRV + TW_MAX && TW_CNT + TW_MAX <= F_CHUNK + 2, error, "FD_WAIT's scratch isn't the file calls'"
 TQ_WHO          = $B9           ; NOTE_POST's scratch (its caller's: a task's, or an irq entry's): the task or
 TQ_MASK         = $BA           ;   group, the note's bit in its byte ...
 TQ_INDEX        = $BB           ;   its byte in TK_NOTES ...
 TQ_POSTED       = $BC           ;   and the tasks it went to
 TK_EVENT        = $BD           ; Its event count (TASK_EVENT): a server adds 1 when something its clients may be
                                 ;   waiting for has happened (a byte in, room to send), even in its irq entry
-TK_EVTASK       = $BE           ; ST_EVENT: the server whose event count it waits on ...
+TK_EVTASK       = $BE           ; ST_EVENT: the server whose event count it waits on ($80 + n: FD_WAIT's, TW_SRV's
+                                ;   first n, and a time, K_WAKE_LO/HI) ...
 TK_EVV          = $BF           ;   and the count it waits to see change
 F_NMEM          = $C0           ; The file calls' name: its mount point's members (1: a # name) ...
 F_EXACT         = $C1           ;   <> 0: the name is the mount point itself (a union directory, if it has more) ...
-F_ROOT          = $C2           ;   and its root's length, as it's cleaned (1: /, 2: #x)
+F_ROOT          = $C2           ;   and its root's length, as it's cleaned (1: /, 2: #x); then the clean name's
 L_FD            = $C3           ; SPAWN's scratch (load.s), in the caller: the program's fd ...
 L_FLAGS         = $C4           ;   its flags ...
 L_ARGS          = $C5           ; (2)   the arguments ...
@@ -141,7 +152,8 @@ ST_IDLE         = 4             ; A driver between requests: runs only for its c
 ST_NEW          = 5             ; Being set up
 ST_SLEEP        = 6             ; Sleeping till a tick count (K_WAKE_LO/HI, the kernel task's)
 ST_BLOCKED      = 7             ; Waiting to SCALL a busy task (TK_BLOCKEDON)
-ST_EVENT        = 8             ; Waiting for its server's event count to change (TK_EVTASK, TK_EVV), or a wake
+ST_EVENT        = 8             ; Waiting for its server's event count to change (TK_EVTASK, TK_EVV), or a wake;
+                                ;   or for one of several servers', or a time (FD_WAIT)
 TF_DRIVER       = $01           ; TK_FLAGS: a driver ...
 TF_FORE         = $02           ;   in the foreground (TASKFORE): the scheduler picks it first (sched.s) ...
 TF_TIMED       = $08           ;   sleeping in a timed wait (SEM_WAIT's: K_TPAUSE): a WAKE ends the sleep too ...
@@ -185,9 +197,6 @@ TA_NOTIFY       = $022C         ; (2) Its note handler (NOTIFY), or 0
 TA_SERVEVEC     = $022E         ; (2) Its serve entry (SCALL)
 TA_NAME         = $0230         ; (16) Its name, zero-terminated
 OP_JMP          = $4C           ; (TA_IRQJMP's: JMP absolute)
-OP_RTS          = $60           ; (The scheduler's look at a call's last instructions: sched.s, K_SCHED_NOTED)
-OP_CLC          = $18
-OP_SEC          = $38
 .assert     TA_IRQVEC = TA_IRQJMP + 1, error, "TA_IRQJMP: a JMP to TA_IRQVEC"
 TA_OWNERS       = $0240         ; (18: IRQ_LINES) Each IRQ line's owner task ($FF: none): a copy in every task, so
                                 ;   the IRQ dispatcher reads it where it is (IRQ_OWN writes them all)
@@ -195,13 +204,15 @@ TA_PAGEMAP      = $0252         ; (16) Its pages given out by PAGES_ALLOC (bit =
 TA_BANKMAP      = $0262         ; (30) Its banks given out by BANKS_ALLOC (bit = bank, $00-$EF)
 TA_SCRATCH      = $0280         ; (32) The call stubs' scratch: what a call copies in or out
 TA_REQ          = $02A0         ; (32) A request it's making (RQ_*: the server takes it with SRV_TAKE)
-TA_PATH         = $02C0         ; (64) The path a request names: the rest after its device (a server's copy too)
-TA_FD           = $0300         ; (16) Its fds: a channel number each ($FF: closed)
-TA_CWD          = $0310         ; (64) Its current directory (CHDIR), zero-terminated
+TA_PATH         = $02C0         ; (128) The path a request names: the rest after its device (a server's copy too)
+TA_FD           = $0340         ; (16) Its fds: a channel number each ($FF: closed)
 TA_ARGS         = $0350         ; (176) Its arguments: zero-terminated strings, an empty one after the last (SPAWN
                                 ;   copies them here; r0 at the start)
 TA_ARGS_MAX     = 175
-PATH_MAX        = 63            ; (A path: 63 characters and the 0)
+PATH_MAX        = 127           ; (A path: 127 characters and the 0; 127 is as long as the kernel's one-byte sums and a
+                                ;   frame on the serial line allow)
+MOUNT_MAX       = 63            ; (A mount point, and the path bound there: 63, and the 0: the namespaces' strings, K_SP)
+.assert     TA_PATH + PATH_MAX + 1 <= TA_FD .and TA_FD + FD_MAX <= TA_ARGS, error, "The task's OS area: TA_PATH, TA_FD, TA_ARGS"
 FD_MAX          = 16
 
 ; ---- The kernel task's program zero page (task 0's $22-$7F)
@@ -209,7 +220,8 @@ K0_TICKS        = $22           ; (4) The tick count (TICK_HZ a second; TICKS gi
 K0_SPAWNF       = $27           ; SPAWN's flags (SPAWN_*), in its KCALL
 K0_BOOT         = $28           ; (4) The clock at tick 0: seconds since 2000-01-01 (time.s: TIME is it + the ticks
                                 ;   since, in seconds)
-K0_NPC          = $2C           ; (2) The scheduler's, a moment: a noted task's PC, its instruction looked at
+K0_BOOTKEY      = $2C           ; A letter typed as POST ran (A-Z; 0: none): the boot's init's argument
+K0_PTHIS        = $2D           ; The scheduler's: this task, while a look at an FD_WAIT has both registers
 K0_MODMASK      = $2F           ; (2) The RAM modules installed (bit = module)
 K0_MODCOUNT     = $31           ;   and how many
 K0_PTR          = $32           ; (2) KCALL routines' pointers and scratch
@@ -229,7 +241,7 @@ K0_NQ           = $42           ; (16)  post (notes.s; the scheduler runs it whi
                                 ;   (bit n - 1: note n, 1-8)
 K0_SA           = $52           ; (2) Namespaces' KCALLs (ns.s): a string ...
 K0_SB           = $54           ; (2)   another (a name) ...
-K0_SC           = $56           ; (2)   a task's 64 bytes in K_RES or K_CAND ...
+K0_SC           = $56           ; (2)   a task's 128 bytes in K_RES, K_CAND or K_CWD ...
 K0_NC           = $58           ;   the calling task ...
 K0_NN           = $59           ;   its namespace ...
 K0_NF           = $5A           ;   a mount point (a string) ...
@@ -280,8 +292,6 @@ PF_RAM          = $08           ;   a RAM module or shared chip with bad lines (
 .assert     K0_STEP + 8 <= K0_FORES && K0_SCHED_END <= PROG_ZP_END, error, "The scheduler's bytes overlap"
 
 TICK_HZ         = 200
-TICK_LATCH      = (CLK_CPS + TICK_HZ / 2) / TICK_HZ - 2     ; Timer 1 free-running: latch + 2 cycles a period
-.assert     TICK_LATCH < $10000, error, "The tick doesn't fit VIA timer 1"
 
 ; ---- The kernel task's tables (task 0's RAM, from $0400)
 K_WAKE_LO       = $0400         ; (16) Each sleeping task's wake time (a tick count): low bytes ...
@@ -326,11 +336,11 @@ TR_ENVAT        = 4             ;   or part of its environment (r1 bytes at most
 TR_FD           = 5             ;   or its fd r2 (FI_SIZE bytes: FI_*; FD2PATH's, TR_FD | TR_NAME, its name alone).
 TR_NAME         = $80
 FI_NAME         = 0             ;   TR_FD's record: the name its file was opened by (PATH_MAX + 1) ...
-FI_MODE         = 64            ;   its open mode ...
-FI_DEV          = 65            ;   its server's device letter ...
-FI_QTYPE        = 66            ;   its qid type ...
-FI_OFFSET       = 67            ;   and its offset (4)
-FI_SIZE         = 71
+FI_MODE         = 128           ;   its open mode ...
+FI_DEV          = 129           ;   its server's device letter ...
+FI_QTYPE        = 130           ;   its qid type ...
+FI_OFFSET       = 131           ;   and its offset (4)
+FI_SIZE         = 135
                                 ;   TR_FRAME's record:
 TF_STATE        = 0             ;   its state (ST_*) ...
 TF_S            = 1             ;   its stack pointer, as it was before the frame ...
@@ -391,6 +401,9 @@ R_REMOVE        = 8
 R_FLUSH         = 9
 R_DUP           = 10
 RF_NONBLOCK     = $01           ; RQ_FLAGS: answer E_AGAIN rather than wait
+SPEED_FAST      = 0             ; SPEED: 7.16 MHz ...
+SPEED_SLOW      = 1             ;   slow mode, 3.58 MHz ...
+SPEED_ASK       = 2             ;   or what it is, unchanged
 O_READ          = 0             ; Open modes
 O_WRITE         = 1
 O_RDWR          = 2
@@ -462,7 +475,10 @@ K_SEM_COUNT     = $0B60         ; (16)   its count ...
 K_SEM_FLAGS     = $0B70         ; (16)   SEM_MUTEX ...
 K_SEM_HOLDER    = $0B80         ; (16)   a mutex's holder ($FF: none) ...
 K_SEM_WAITLO    = $0B90         ; (16)   and the tasks waiting for it (bit = task): 0-7 ...
-K_SEM_WAITHI    = $0BA0         ; (16)   8-15
+K_SEM_WAITHI    = $0BA0         ; (16)   8-15 ...
+K_SEM_LAST      = $0BC0         ; (16)   and the last of them it was given to (the next after it is next)
+K_SEM_GIVEN     = $0BD0         ; (16) Each task's: the semaphore it was given one of as it waited, till it runs
+                                ;   and finds it ($FF: none)
 SEM_MUTEX       = $01           ; SEM_NEW's flag: a mutex
 K_HWT_WORD      = $0BB0         ; (4) REBOOT_HWTEST's word, "HWT!", for POST after the restart (task RAM: it stays)
 REBOOT_HWTEST   = $01           ; REBOOT's flag: into the hardware test
@@ -471,7 +487,7 @@ EXIT_MSG_MAX    = 31            ;   (31 characters and the 0)
 EX_NONE         = 0
 EX_HELD         = 1
 
-; ---- Namespaces (kernel/ns.s, BIOS ROM page 3).  A namespace is the mount entries with its number; a task names
+; ---- Namespaces (kernel/ns.s, BIOS ROM page 6).  A namespace is the mount entries with its number; a task names
 ; one (tasks share one till one of them changes it: then it gets a copy).  An entry is one member of the union at
 ; a mount point: a server's device letter and spec, and a path in that server.  The mount points and the paths are
 ; strings in a pool, shared, each counted by the entries using it
@@ -486,8 +502,8 @@ K_RES_NS        = $0A98         ; (16)   and the namespace
 K_CH_UFROM      = $0AC0         ; (48) A channel on a union directory: the mount point ($FF: not a union) ...
 K_CH_UNS        = $0AF0         ; (48)   its namespace ...
 K_CH_USEQ       = $0B20         ; (48)   and the member it's reading
-K_CH_NAME       = $4200         ; (48 x 64) Each channel's name, as it was opened (FD2PATH, /proc/N/fd)
-.assert     <K_CH_NAME = 0 .and K_CH_NAME + 64 * CH_MAX <= K_KMESG_BUF, error, "K_CH_NAME: page-aligned, below the kernel's messages"
+K_CH_NAME       = $4200         ; (48 x 128) Each channel's name, as it was opened (FD2PATH, /proc/N/fd)
+.assert     <K_CH_NAME = 0 .and K_CH_NAME + (PATH_MAX + 1) * CH_MAX <= K_RES, error, "K_CH_NAME: page-aligned, below K_RES"
 MT_MAX          = 255           ; The mount entries (a shell's namespace has about 25; an entry is a byte, $FF none) ...
 K_MT_NS         = $3300         ; (255)  the namespace ($FF: a free entry) ...
 K_MT_FROM       = $3400         ; (255)  the mount point (a string) ...
@@ -497,12 +513,15 @@ K_MT_PATH       = $3700         ; (255)  the path in the device (a string, with 
 K_MT_FLAGS      = $3800         ; (255)  MCREATE ...
 K_MT_SPEC       = $3900         ; (8 x 255) and the spec, zero-padded: byte n of entry e at K_MT_SPEC + MT_MAX * n + e
 .assert     K_MT_SPEC + 8 * MT_MAX <= $4100, error, "The mount entries run past their room ($3300-$40FF)"
-SP_MAX          = 64            ; The strings (PATH_MAX characters and the 0, 64 bytes each) ...
+SP_MAX          = 64            ; The strings (MOUNT_MAX characters and the 0, 64 bytes each) ...
 K_SP_REFS       = $1280         ; (64)   the entries using it (0: free) ...
 K_SP            = $1400         ; (64 x 64) the strings
-K_RES           = $2400         ; (16 x 64) Each task's name being resolved: absolute and clean, or a # name
-K_CAND          = $2800         ; (16 x 64) Each task's last candidate (BIND's new): its path in its server ...
+K_CWD           = $2400         ; (16 x 128) Each task's current directory (CHDIR), zero-terminated
+K_RES           = $5A00         ; (16 x 128) Each task's name being resolved: absolute and clean, or a # name
+K_CAND          = $6200         ; (16 x 128) Each task's last candidate (BIND's new): its path in its server ...
 K_CAND_DS       = $2C00         ; (16 x 16)  its device letter and spec (9 bytes: as RQ_DEV and RQ_SPEC are)
+.assert     PATH_MAX + 1 = 128 .and K_CWD + 128 * TASKS <= K_CAND_DS .and K_RES + 128 * TASKS <= K_CAND .and K_CAND + 128 * TASKS <= K_KMESG_BUF, error, "The names' tables: 128 bytes a task ($6A00-$6FFF is free)"
+.assert     K_SP + (MOUNT_MAX + 1) * SP_MAX <= K_CWD .and K_NS_PATH + MOUNT_MAX + 1 <= K_ENVNAME, error, "The mount points' strings"
 K_NS_PATH       = $2D00         ; (64) A path, a moment (BIND's old)
 K_ENVNAME       = $2D40         ; (32) An environment variable's name (env.s) ...
 K_ENV_EB        = $2D60         ; (2)   the environment it's in ...
@@ -512,10 +531,10 @@ K_ENV_N         = $2D66         ; (2)   a count ...
 K_ENV_U         = $2D68         ; (2)   the environment's bytes in use (with its end) ...
 K_ENV_MN        = $2D6A         ; (2)   and a move's count (e_move)
 K_ENV_SRC       = $2D6C         ; (2) The caller's bytes (ENV_PUT) or buffer (ENV_GET)
-K_INIT_WANT     = $2D70         ; (16) <> 0: init is to be started again with n as its argument (INIT_RUN; 0's, when
-                                ;   the task it was started in last ends: K_INIT_TASK) ...
-K_INIT_TASK     = $2D80         ;   the task init's 0 was last started in, or the boot's ($FF: none) ...
-K_INIT_EXEC     = $2D81         ;   <> 0: that task has EXECed (it's init's shell now: when it ends, init again)
+K_INIT_WANT     = $2D70         ; (16) Init is to be started again with n as its argument (bit 0), n + 16 (bit 1)
+                                ;   (INIT_RUN; 0's and 16's, when the task it was started in last ends: K_INIT_TASK) ...
+K_INIT_TASK     = $2D80         ; (2) the task init's 0 was last started in, or the boot's ($FF: none), and 16's ...
+K_INIT_EXEC     = $2D82         ; (2) <> 0: that task has EXECed (it's init's shell now: when it ends, init again)
 K_XBUF          = $2E00         ; (176) TASKREAD's bytes, or NSINFO's answer, on their way to the caller
 ; Each task's environment is a RAM bank of the kernel task's own, at $8000 as env.s works on it (task t's: bank
 ; K_ENV_BASE + t, the first good RAM module's 16): its variables, each its name's length (1-ENV_NAME_MAX), its name,
@@ -615,8 +634,9 @@ RFR_FLAGS       = 22            ;   RUN's flags ...
 RFR_ENT         = 23            ;   the module's entry ...
 RFR_NIL         = 24            ;   a 0 (the arguments, if there are none) ...
 RFR_FD          = 25            ; (16)   the caller's fds ...
-RFR_ZP          = 41            ;   and its zero page where the program's goes (RE_ZP bytes)
-RFR_SIZE        = 41
+RFR_ALARM       = 41            ; (4)   its alarm (NTD_ALARM if it's on, then its time) ...
+RFR_ZP          = 45            ;   and its zero page where the program's goes (RE_ZP bytes)
+RFR_SIZE        = 45
 BL_FILE         = 2             ; BANK_LOAD's why (.X), bankprog.h's BE_*: its file not there, or not read ...
 BL_FORMAT       = 3             ;   not a child (o65, linked at $8000, in a bank) ...
 BL_ZP           = 4             ;   its zero page more than the caller gives ...
@@ -624,8 +644,8 @@ BL_EXPORTS      = 5             ;   the caller's exports' file not there, or not
 BL_IMPORT       = 6             ;   an import the caller hasn't (its name in TA_SCRATCH) ...
 BL_BANK         = 7             ;   no bank, or no room in one
 
-; ---- The hardware test: a standalone program in paged ROM bank 1, entered at $A000 (os_rom/hwtest, unchanged:
-; tools/romimg.js copies it, and fills its table of the ROMs' checksums at $DF00)
+; ---- The hardware test: a standalone program in paged ROM bank 1, entered at $A000 (hwtest/; tools/romimg.js fills
+; its table of the paged ROM's checksums, at $DF00)
 HWT_BANK        = $01
 HWT_ENTRY       = $A000
 

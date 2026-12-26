@@ -2,7 +2,7 @@
 
 A **system call** asks HydraOS to do something for a program. This appendix lists all of them, group by group.
 
-**From assembly language** (section 27.13), you make a call with a `jsr` to its address. Its inputs go in A, X, Y
+**From assembly language** (section 28.13), you make a call with a `jsr` to its address. Its inputs go in A, X, Y
 and the call registers r0 to r15, and its answers come back in the same places. A 16-bit answer comes back with its
 low byte in A and its high byte in X. C = 0 means the call worked. C = 1 means it failed, and A holds the error code
 (Appendix G). A call may change A, X, Y, r0 to r15 and the flags, but never the program's zero page, $22 to $7F.
@@ -23,7 +23,7 @@ except those marked *Not in the languages*:
 
 ## K.1 The system
 
-**`SYSINFO`** ($F800). What the Hydra has: the version of the system calls, the RAM modules, and the free tasks. *Out:* A = the ABI version (1); X = how many RAM modules are installed; r0 = the free tasks (bit = task).
+**`SYSINFO`** ($F800). What the Hydra has: the version of the system calls, the RAM modules, and the free tasks. *Out:* A = the ABI version (ABI_VERSION); X = how many RAM modules are installed; r0 = the free tasks (bit = task).
 
 **`ERRSTR`** ($F803). An error code's message, as text (Appendix G). *In:* A = an error code; r0 = a buffer (32 bytes). *Out:* the error's text in the buffer, zero-terminated ("error $xx" for an unknown code).
 
@@ -32,6 +32,8 @@ except those marked *Not in the languages*:
 **`REBOOT`** ($F809). Start the Hydra again, as the reset button does, or start the hardware test. *In:* A = 0, or REBOOT_HWTEST. *Out:* (doesn't return).
 
 **`XCALL`** ($F80C). Call a routine in another bank of the paged ROM: a library's. Every register goes to it and comes back. *In:* r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; A, X, Y, the flags and r0-r13 go to the routine. *Out:* A, X, Y, the flags and r0-r15 as the routine leaves them. *(Not in the languages.)*
+
+**`KLOG`** ($F80F). Add a byte to the kernel's messages, `/dev/kmesg`. It is printed too, until a driver has the serial port. *In:* A = a byte. *Out:* C = 0; A, X, Y as they were.
 
 
 ## K.2 Tasks
@@ -58,7 +60,7 @@ except those marked *Not in the languages*:
 
 **`TASKINFO`** ($F84E). What the kernel knows about a task: its state, parent, time used, name (as `ps` shows). *In:* A = a task (0-15); r0 = a buffer (TI_SIZE bytes). *Out:* the buffer: TI_STATE, TI_FLAGS, TI_PARENT, TI_CPU (3 bytes: ticks), TI_BANK, TI_TYPE, TI_NAME (16). *Errors:* E_SRCH.
 
-**`NOTIFY`** ($F851). Set this task's note handler (section 27.16), or take it away. *In:* r0 = the note handler, or 0 for none. *(Not in the languages.)*
+**`NOTIFY`** ($F851). Set this task's note handler (section 28.16), or take it away. *In:* r0 = the note handler, or 0 for none. *(Not in the languages.)*
 
 **`NOTE`** ($F854). Send a note to a task, or to a note group. *In:* A = a task, or NOTE_GROUP | a note group; X = the note (1-31: NOTE_*). *Errors:* E_INVAL, E_SRCH, E_PERM.
 
@@ -82,7 +84,7 @@ except those marked *Not in the languages*:
 
 **`SEM_TRY`** ($F872). Take one from a semaphore, but don't wait if it has none. *In:* A = a semaphore. *Errors:* E_INVAL, E_BUSY, E_AGAIN.
 
-**`SEM_RELEASE`** ($F875). Give one back to a semaphore, waking a task that's waiting for it. *In:* A = a semaphore. *Errors:* E_INVAL, E_PERM, E_RANGE.
+**`SEM_RELEASE`** ($F875). Give one back to a semaphore: the next task waiting for it gets it, if there is one. *In:* A = a semaphore. *Errors:* E_INVAL, E_PERM, E_RANGE.
 
 **`SEM_FREE`** ($F878). Free a semaphore. *In:* A = a semaphore. *Errors:* E_INVAL.
 
@@ -93,6 +95,10 @@ except those marked *Not in the languages*:
 **`RUN`** ($F881). Run a bank program in this task, as a subroutine, and wait for it. The program is loaded into the task's own banks the first time it runs, and kept there for the next time. *In:* r0 = a bank program's path (as SPAWN's); r1 = its arguments (as SPAWN's), or 0; A = flags (SPAWN_FDMAP, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP, as SPAWN's).  None of them in the window ($8000-$9FFF). *Out:* A = its exit code; r0 = its exit message (31 characters at most: TA_SCRATCH, "" for none). *Errors:* E_NOEXEC, E_NOENT, E_BUSY, E_NOMEM, E_TOOBIG, E_FAULT, E_INTR. *It can wait.*
 
 **`TASKFORE`** ($F884). Put this task, or one it started, in the **foreground**, or take it out. The scheduler picks a task in the foreground first whenever it can run, within a tick. After FORE_RUN ticks, the others get a turn. *In:* A = a task: this one, or one it started; X = 1 to put it in the foreground, 0 to take it out. *Errors:* E_PERM, E_SRCH.
+
+**`ALARM`** ($F887). Have this task sent the note NOTE_ALARM after a given time: a limit on work that makes no calls. It ends no wait; another takes its place, and 0 takes it back. With no note handler, the program ends. *In:* A/X = ticks (TICK_HZ a second; 1-32767), or 0 for none. *Out:* A/X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none. *Errors:* E_INVAL, E_PERM.
+
+**`SPEED`** ($F88A). This task's own speed: 7.16 MHz, or slow mode's 3.58; the programs it starts have it too. It gives the speed it was, to put back. *In:* A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change). *Out:* A = the speed it was: SPEED_FAST or SPEED_SLOW. *Errors:* E_INVAL.
 
 
 ## K.3 Memory
@@ -164,6 +170,10 @@ except those marked *Not in the languages*:
 
 **`FD2PATH`** ($F8F0). The name an open file was opened by. *In:* A = an fd; r0 = a buffer (PATH_MAX + 1 bytes). *Out:* the name in the buffer, zero-terminated. *Errors:* E_BADF.
 
+**`FD_WAIT`** ($F8F3). Wait for whichever of several files is ready first, or for a time. Each file has a count, which changes when something may have happened: look first (0 ticks) for the counts, read each file (opened with O_NONBLOCK) until it has no more, then wait. *In:* r0 = a list: how many files (0-16), then for each its fd and a count (a byte each); A/X = the most ticks to wait (0: only look; 1-32767; $FFFF: no limit). *Out:* A = 1: something has happened at one of their servers since those counts, and the list has the new ones (0: the time came). *Errors:* E_BADF, E_INVAL, E_INTR. *It can wait.*
+
+**`READ_NOW`** ($F8F6). Read what's there now, as `READ` does, but never wait: E_AGAIN if there's nothing. *In:* A = an fd; r0 = a buffer; r1 = a count. *Out:* A/X = the count read (0: the end of the file). *Errors:* E_AGAIN, E_BADF.
+
 
 ## K.5 Namespaces
 
@@ -193,7 +203,7 @@ except those marked *Not in the languages*:
 
 **`TIME_SET`** ($F983). Set the date and time. *In:* r0/r1 = seconds since 2000-01-01 00:00:00.
 
-**`RTC`** ($F986). Read or write the DS1747 clock chip's registers. *In:* A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD. *Errors:* E_INVAL.
+**`RTC`** ($F986). Read or write the time chip's registers, on the I2C bus. *In:* A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD. *Errors:* E_INVAL, E_BUSY, E_NODEV.
 
 
 ## K.8 Drivers
@@ -230,7 +240,9 @@ except those marked *Not in the languages*:
 
 **`SRV_NAP`** ($F9DD). A driver with work of its own between its requests: wait a while (its requests are served meanwhile), then go on. *In:* A/X = ticks (1-32767); or 0, and Y = the driver's event count (TASK_EVENT) as it last saw it. *It can wait.* *(Not in the languages.)*
 
-**`INIT_RUN`** ($F9E0). Start init again in a task of its own, with a number as its argument (the console: a new window's shell). *In:* A = a number, 0-15. *(Not in the languages.)*
+**`INIT_RUN`** ($F9E0). Start init again in a task of its own, with a number as its argument (a console: a new window's shell). *In:* A = a number, 0-31. *(Not in the languages.)*
+
+**`DRIVER_START`** ($F9E3). Start one of the paged ROM's drivers, in a task of its own, and wait until it is ready (as `start` does). *In:* r0 = the driver's name: a module of the paged ROM's (NAME, or #m/NAME); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0. *Out:* A = its task. *Errors:* E_NOENT, E_NOEXEC, E_NOTASK, E_TOOBIG, E_NODEV. *It can wait.* *(Not in the languages.)*
 
 
 ## K.9 Debugging HydraOS

@@ -116,7 +116,7 @@ P9_MAX          = 240           ; A 9P message at most (the Hydra's msize: a fra
 .globalzp   p                                               ; (Scratch)
 
 ; ---- p9.s's, for cons.s (FARN 3)
-.global     p9_rx, p9_pump, p9_serve
+.global     p9_rx, p9_pump, p9_serve, pc_aged
 
 ; ---- vt.s's, for cons.s (FAR2)
 .global     vt_init, vt_keymodes, vt_new, vt_free, vt_write, vt_put, vt_pump, vt_text, vt_resize, vt_size, vt_cursor

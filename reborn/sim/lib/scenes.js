@@ -11,7 +11,7 @@
 // While the input waits for a prompt nothing that comes after the wait reaches the machine (acia.js: the wait is
 // all the serial port looks at), so the machine there is the same for every test whose input is the same up to it.
 // A scene's key: its input up to the point, and everything else the machine's run to there depends on: the ROM's
-// image, the BIOS, the SD card's image (sha1 of each), the power-up's seed, the serial chip, the RAM modules, the
+// image, the BIOS and the board, the SD card's image (sha1 of each), the power-up's seed, the serial chip, the RAM modules, the
 // core, the hub writers' check (HUBOWN), the guards (GUARDS), the prompts' lag (SIM_PROMPT_LAG, acia.js's), the banks'
 // power-up fill (HYDRA_BANKFILL, machine.js's: winbyte's), and the code that runs it (the emulator, the runner,
 // the recorders and the guards: sha1 of their sources).  A rebuilt image is a new key; obj/scenes keeps the newest
@@ -94,9 +94,9 @@ function read(file) {
 }
 
 // A test's scenes, or null (none for it).  t the test, tm its machine's options (t.machine, once), prom its ROM's
-// image, opt the runner's ({ seed }), bios the BIOS's image, acia the chip.  OUT: { watch(m), restore(m, ins),
+// image, opt the runner's ({ seed }), bios the BIOS's image, acia the chip, board the board.  OUT: { watch(m), restore(m, ins),
 // after(m, ins), end(m, r) }: sim/test.js's runTest calls them (base/sim/test.js)
-function of(t, tm, prom, opt, bios, acia) {
+function of(t, tm, prom, opt, bios, acia, board) {
   const mode = process.env.SCENES === undefined ? '1' : process.env.SCENES, trace = process.env.SCENES_TRACE;
   const end = trace && /^dq0/.test(t.name) ? (m, r) => {
     fs.mkdirSync(trace, { recursive: true });
@@ -111,7 +111,7 @@ function of(t, tm, prom, opt, bios, acia) {
   const at = points(input);
   if (!at.length) return none;
   const own = typeof t.start === 'function';
-  const base = { f: FORMAT, code: codeHash(), tests: null, image: sha1(prom), bios: sha1(bios), acia, seed: opt.seed,
+  const base = { f: FORMAT, code: codeHash(), tests: null, image: sha1(prom), bios: sha1(bios), acia, board, seed: opt.seed,
     cards: (tm.sd || []).map(c => [c.dev, c.blocks, fileHash(c.file)]), modules: process.env.HYDRA_MODULES || '', core: process.env.HYDRA_CORE || '',
     hubown: process.env.HUBOWN || '', guards: process.env.GUARDS || '', lag: process.env.SIM_PROMPT_LAG || '',
     fill: process.env.HYDRA_BANKFILL || '' };
@@ -131,7 +131,7 @@ function of(t, tm, prom, opt, bios, acia) {
     if (mode === 'fresh') return false;
     for (let k = at.length - 1; k >= 0; k--) for (const mine of own ? [true, false] : [false]) {   // (Its own first, then one any test's start makes)
       const file = fileOf(at[k], mine), s = read(file);
-      if (!s || s.at !== at[k] || s.cyc > t.cycles) continue;
+      if (!s || s.at !== at[k] || s.cyc > t.cycles * (board === '2.0A' ? 2 : 1)) continue;
       const out = s.machine.out.replace(/\r/g, '');                  // (Its result, or what it expects, before the point: not taken up)
       if (t.expect ? t.expect.every(e => out.includes(e)) : new RegExp('^' + t.init + ': (PASS|FAIL)', 'm').test(out)) continue;
       try { const now = new Date(); fs.utimesSync(file, now, now); } catch (e) { /* (Kept by its age: the newest wanted) */ }

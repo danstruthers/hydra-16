@@ -5,7 +5,7 @@
 //   1. the base            ../base/build.js: the jump table, the error codes, hydra.inc (../base/obj), and the kernel,
 //                          ../base/bin/bios.bin, copied to bin/bios.bin (the same BIOS ROM, byte for byte)
 //   2. tools/apigen.js     the languages' bindings to the calls, the reference, the libraries' (spec/numbers.def,
-//                          asm.def)
+//                          asm.def, idml.def, sha.def)
 //   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
 //                          the test RAM programs, tests/ram/NAME/*.s -> obj/tests/NAME.hyx (sdk/asm/hyx2.cfg); the
 //                          ROM disk's programs (its bin), programs/NAME/*.s -> obj/programs/NAME.hyx; the SDK's
@@ -27,26 +27,25 @@
 //                          Dingus Quest Zero's tasks, or the theme compiler or generator, has less main RAM free
 //                          than its floor (FLOORS)
 //   6. the SDK             bin/sdk/asm: the assembly SDK whole, to take away (sdk/asm, the generated hydra.inc and
-//                          numbers.inc, asmlib.inc, the samples' sources); the C library, obj/sdk/c/hydra.lib (cc65's none.lib
+//                          numbers.inc, asmlib.inc, idmllib.inc, shalib.inc, the samples' sources); the C library, obj/sdk/c/hydra.lib (cc65's none.lib
 //                          with sdk/c/lib's modules), and bin/sdk/c: the C SDK whole (sdk/c, the generated
 //                          hydracalls.h, numdefs.h and asmdefs.h, the library, the samples' sources)
 // A program's folder (programs/, tests/ram/, a sample's) with a .c in it is a C program: its .c and .s files compiled
 // (cc65 -t none) and linked with the C library and sdk/c/hydra.cfg (sdk/c/README.md); the C samples are
 // sdk/c/samples/NAME -> obj/samples/c/NAME.hyx.
-// and obj/build.json: the options it was built with ({ clock, acia }: sim/test.js's budgets can depend on them).
+// and obj/build.json: the options it was built with ({ acia }: sim/test.js's budgets can depend on them).
 // The kernel for each serial chip U3 can be (Rockwell's R65C51, WDC's W65C51N: the kernel's ACIA_CHIP, its alone), the
 // rest once (GAME-CRITIQUE.md's 7.2, 2026-11-17: before, all of it twice, the rest coming out the same), and the images
-// named for the chip where they differ (../base/tools/images.js): the BIOS ROM's, bin/bios_rockwell.bin and
-// bios_wdc.bin, and the base's the same way in ../base/bin; the rest one file each (prom0.bin, prom1.bin, prom2.bin,
+// named for the chip where they differ (../base/tools/images.js): the BIOS ROM's,
+// bin/bios_rockwell.bin and bios_wdc.bin (and a 1.8D board's, bios18_rockwell.bin and bios18_wdc.bin), and the base's the same way in ../base/bin; the rest one file each (prom0.bin, prom1.bin, prom2.bin,
 // gamerom.bin, sdcard.img).  obj/ is the last build's: the Rockwell one's, unless --acia wdc.
 // cc65's, ca65's and od65's runs are kept in obj/cache (../base/tools/objcache.js: each by a hash of everything it
 // read, the tool's own file, its flags and the environment it reads), and a run whose inputs are all as they were
 // isn't run again; cc65 and ca65 are given the repository's files by their names from here (../base's, from there),
 // so what they make, and the cache, are the same wherever the tree is.
 //
-// Usage: node build.js [--clock 1|2] [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]
-//   --clock 2: for a 7.16 MHz board (jumper J8); --acia: the chip whose build is the last, its objects left in obj/
-//   for the tests (rockwell unless it's wdc: a WDC W65C51N, with its TDRE bug's workaround); --both: the whole build
+// Usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]
+//   --acia: the chip whose build is the last, its objects left in obj/ for the tests (rockwell unless it's wdc: a WDC W65C51N, with its TDRE bug's workaround); --both: the whole build
 //   for each chip, as before (the check that nothing but the BIOS ROM depends on the chip); --no-cache: every tool
 //   run, nothing kept; --clean: the cache emptied first (every tool run, and kept)
 //        node build.js games [--no-cache | --clean] [--quiet]
@@ -60,7 +59,7 @@
 // Windows, ../base/tools/cc65/win64_hydra/bin in the repository, else the PATH); cc65's own folders (include, asminc,
 // lib): $CC65_HOME, else the folder above its tools'.  The assembler's CPU is the W65C02 (WAI, STP), the compiler's the 65C02.
 // From Node: require('./build.js').buildBoth(opts) does the same, and gives what the last build made; build(opts)
-// builds for opts.acia alone, its images bin/bios.bin, prom0.bin ... (buildBoth names them); buildGames(opts) the
+// builds for opts.acia alone, its images bin/bios.bin, bios18.bin, prom0.bin ... (buildBoth names them); buildGames(opts) the
 // games' build.
 'use strict';
 const fs = require('fs');
@@ -720,8 +719,8 @@ function prog(dir) {
   return bin;
 }
 
-// The hardware test (bank 1 of the old system's paged ROM image) and a rom.txt's list: the base's
-const { hwtest, readManifest, HWTEST_IMAGE } = base;
+// The hardware test (paged ROM bank 1) and a rom.txt's list: the base's
+const { hwtest, readManifest } = base;
 
 // A RAM program's folder built into objdir: a C program, a bank program (its folder's file bank says so), or one in
 // assembly.  OUT: its image
@@ -738,8 +737,8 @@ function testPrograms(defines) {
   return progs;
 }
 // The games (games/NAME: on the SD card), each a C program, and its make.js's data files, if it has one; then each
-// make.js's after, if it has one: what wants another game built (dq0's themes, themec's).  bios: the BIOS ROM the
-// make.js files run themec on.  OUT: { NAME: its image }
+// make.js's after, if it has one: what wants another game built (dq0's themes, themec's).  bios: the 1.8D board's
+// BIOS ROM, which the make.js files run themec on.  OUT: { NAME: its image }
 function gamesMade(say, bios, defines) {
   const games = {}, dirs = fs.existsSync(at('games')) ? fs.readdirSync(at('games'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name) : [];
   for (const n of dirs) {
@@ -803,23 +802,22 @@ function moduleChanged(defines) {
 // Only what the games are made of, on the last whole build (for a change in games/, or bank/'s programs): the
 // generated headers, the C library, the test RAM programs (t_rules reads hub.h), the games and their make.js files,
 // the bank programs, the games' room, the SD card's image and the browser's page; the BIOS ROM and the paged ROM as
-// that build left them, and its chip and clock (obj/build.json).  It's the whole build instead if there's none to
+// that build left them, and its chip (obj/build.json).  It's the whole build instead if there's none to
 // build on (or it failed), or if a module of the paged ROM is no longer what it was made of (moduleChanged: dq0lib's
 // sources are partly games/'s).  OUT: { games } (or buildBoth's)
 function buildGames(opt = {}) {
   const say = opt.quiet ? () => {} : s => console.log(s);
   let was = null;
   try { was = JSON.parse(fs.readFileSync(at('obj', 'build.json'), 'utf8')); } catch (e) { /* (None) */ }
-  const clock = was && was.clock > 1 ? { clock: was.clock } : {};   // (build.json's clock 1: none given, the default)
   const whole = why => {
     say('(The whole build: ' + why + ')');
-    try { return buildBoth(Object.assign({}, opt, clock, was ? { acia: was.acia } : {})); } catch (e) { e.whole = true; throw e; }
+    try { return buildBoth(Object.assign({}, opt, was ? { acia: was.acia } : {})); } catch (e) { e.whole = true; throw e; }
   };
   const images = require('../base/tools/images.js'), bad = lastBuildFailed();
   if (!was || (bad && !bad.startsWith(GAMES_FAILED)) || !images.file(ROOT, 'bios', was.acia) || !images.file(ROOT, 'prom0', was.acia) ||
     !fs.existsSync(at('obj', 'tests', 't_rc.bin')))
     return whole('no whole build to build the games on' + (bad && !bad.startsWith(GAMES_FAILED) ? ': the last one failed' : ''));
-  const c = base.useCache(at('obj', 'cache'), opt), defines = base.definesOf(clock);
+  const c = base.useCache(at('obj', 'cache'), opt), defines = [];   // (The modules' and programs': none)
   apigen.generate(ROOT);
   hubNumbers(say);
   const moved = moduleChanged(defines);
@@ -829,14 +827,14 @@ function buildGames(opt = {}) {
   for (const dir of ['programs', 'games', 'tests'].map(d => at('obj', d)))   // (The callers the bank programs name:
     for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.exp')) : [])   //   the whole
       if (!exportsOf.has(f.slice(0, -4))) exportsOf.set(f.slice(0, -4), readExports(path.join(dir, f)));   //   build's)
-  const games = gamesMade(say, images.bios(ROOT, was.acia), defines);
+  const games = gamesMade(say, images.bios(ROOT, was.acia, '1.8D'), defines);
   childrenMade();
   roomChecked(games, say);
   const roms = gameRoms();
   if (Object.keys(roms).length) {                       // (A game's code in the paged ROM: the image made again with
     const manifest = readManifest(at('modules', 'rom.txt')), modules = {};   //   it, the rest the whole build's)
     for (const n of manifest.modules) if (fs.existsSync(at('obj', 'modules', n + '.bin'))) modules[n] = fs.readFileSync(at('obj', 'modules', n + '.bin'));
-    const r = promWritten(Object.assign(modules, roms), manifest, hwtest(), images.bios(ROOT, was.acia));
+    const r = promWritten(Object.assign(modules, roms), manifest, hwtest());
     say('Paged ROM: made again with the games\' code (' + Object.keys(roms).join(', ') + '): ' + romSaid(r));
   }
   const card = sdcard.build(ROOT);
@@ -868,10 +866,10 @@ function gameRoms() {
 // chips, U31, U32, U34) and bin/gamerom.bin (the game ROM chip, U36: rom.txt's game modules; images.js's chipFile):
 // the whole build's, and the games' (a game's code in the paged ROM, gameRoms: made again with it).  An empty socket
 // between them has no file.  OUT: romimg.build's
-function promWritten(modules, manifest, hwt, bios) {
+function promWritten(modules, manifest, hwt) {
   for (const n of manifest.modules) if (!modules[n]) throw new Error('modules/rom.txt: no module ' + n);
   const r = romimg.build({ modules: manifest.modules.map(n => ({ file: n, data: modules[n] })), init: manifest.init,
-    hwtest: hwt, bios, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
+    hwtest: hwt, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
   const { retry, chipFile } = require('../base/tools/images.js');   // (An image held a moment, by a reader or a scanner: again)
   for (const f of fs.readdirSync(at('bin')).filter(f => /^(prom\d*|gamerom)\.bin$/.test(f))) retry(() => fs.rmSync(at('bin', f)));   // (The last build's)
   for (let k = 0; k < r.chips; k++) if (k < r.sysChips || k === romimg.GAME_CHIP)
@@ -893,14 +891,14 @@ function romSaid(r) {
 
 function build(opt = {}) {
   const say = opt.quiet ? () => {} : s => console.log(s);
-  const defines = base.definesOf(opt);
+  const defines = [];                                         // (The modules' and programs': none)
 
-  // The base: the kernel (../base/bin/bios.bin), its BIOS ROM ours too
+  // The base: the kernel, its BIOS ROM's images (../base/bin/bios.bin, bios18.bin) ours too
   const baseBuilt = base.build(Object.assign({}, opt, { noReport: true }));
   apigen.generate(ROOT);
   if (fs.existsSync(at('games', 'dq0', 'hubgen.js'))) hubNumbers(say);   // (The hub's numbers, before the test RAM
   mkdir(at('bin'));                                                       //   programs (t_rules reads hub.h) and the games)
-  fs.copyFileSync(atBase('bin', 'bios.bin'), at('bin', 'bios.bin'));
+  for (const f of ['bios.bin', 'bios18.bin']) fs.copyFileSync(atBase('bin', f), at('bin', f));
 
   // The C library (the C programs need it), the modules, the test modules and the test RAM programs
   clib();
@@ -934,7 +932,7 @@ function build(opt = {}) {
   // clean tree's build failed there, 2026-11-19)
   forthlib.build({ root: ROOT, modules, assemble: (files, od, inc) => assemble(files, od, inc, defines), ld65: args => run(LD65, args) });
   childrenMade(true);
-  const games = gamesMade(say, fs.readFileSync(at('bin', 'bios.bin')), defines);
+  const games = gamesMade(say, baseBuilt.bios, defines);
   childrenMade();
   roomChecked(games, say);
   Object.assign(modules, gameRoms());                       // (A game's code in the paged ROM: rom.txt names its module)
@@ -943,7 +941,7 @@ function build(opt = {}) {
 
   // hylang's snapshot (the module hysnap: its heap with its library loaded, taken in the emulator), then the paged ROM
   const manifest = readManifest(at('modules', 'rom.txt'));
-  const hwt = hwtest(), bios = fs.readFileSync(at('bin', 'bios.bin'));
+  const hwt = hwtest(), bios = baseBuilt.bios;                // (The 1.8D's BIOS: the snapshot's machine is one)
   if (manifest.modules.includes('hysnap')) {
     const s = hysnap.build({ root: ROOT, modules, names: manifest.modules, rc: tests.t_rc, hwtest: hwt, bios });
     say('hylang\'s snapshot (hysnap): ' + s.bytes + ' bytes, ' + s.pages + ' pages of cells and ' + s.blobBytes + ' bytes of blobs; hylang\'s id $' +
@@ -960,9 +958,13 @@ function build(opt = {}) {
     const { dir, objdir } = dirOf(n);
     modules[n] = base.relinkModule(dir, objdir, at('obj', 'modules'), page, modules[n].length);
   }
-  if (!hwt) say('(no ' + path.relative(ROOT, HWTEST_IMAGE) + ': the paged ROM has no hardware test)');
-  const rom = promWritten(modules, manifest, hwt, bios), { entries, disk } = rom;
-  fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ clock: opt.clock || 1, acia: opt.acia || 'rockwell' }) + '\n');
+  // The default namespace, whole: nslib.s reads no more of the file than its buffer's bytes, and nothing would say so
+  // (December 2026: two branches' lines, each within it, put together weren't, and /grid was gone)
+  const nsMax = +/^NS_BUF_MAX\s*=\s*(\d+)/m.exec(fs.readFileSync(at('sdk', 'asm', 'nslib.s'), 'latin1'))[1];
+  const nsSize = fs.statSync(at('romfs', 'lib', 'namespace')).size;
+  if (nsSize > nsMax) throw new Error('romfs/lib/namespace: ' + nsSize + ' bytes, and nslib.s reads ' + nsMax + ' (NS_BUF_MAX)');
+  const rom = promWritten(modules, manifest, hwt), { entries, disk } = rom;
+  fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ acia: opt.acia || 'rockwell' }) + '\n');
 
   const report = budget.report(base.ROOT, { modules, tests, progs, programs, samples, games, entries });
   say(report.text);
@@ -977,7 +979,7 @@ function build(opt = {}) {
 }
 
 // Both chips' builds, and their images (the base's buildBoth): HydraOS's bin (its card's image too) and the base's
-const IMAGE_NAMES = /^(bios|prom\d+|gamerom)(_(rockwell|wdc))?\.bin$|^sdcard(_(rockwell|wdc))?\.img$/;
+const IMAGE_NAMES = /^(bios(18)?|prom\d+|gamerom)(_(rockwell|wdc))?\.bin$|^sdcard(_(rockwell|wdc))?\.img$/;
 function buildBoth(opt = {}) {
   const c = base.useCache(at('obj', 'cache'), opt);
   const r = base.buildBoth(opt, build, [[at('bin'), IMAGE_NAMES], [atBase('bin'), base.IMAGE_NAMES]]);
@@ -1012,11 +1014,10 @@ if (require.main === module) {
     process.exit(0);
   }
   const games = a[0] === 'games';
-  const usage = 'usage: node build.js [--clock 1|2] [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]\n' +
+  const usage = 'usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]\n' +
     '       node build.js games [--no-cache | --clean] [--quiet]\n       node build.js prog DIR';
   for (let i = games ? 1 : 0; i < a.length; i++) {
-    if (a[i] === '--clock' && !games) opt.clock = +a[++i];
-    else if (a[i] === '--acia' && !games) opt.acia = a[++i];
+    if (a[i] === '--acia' && !games) opt.acia = a[++i];
     else if (a[i] === '--both' && !games) opt.both = true;
     else if (a[i] === '--quiet') opt.quiet = true;
     else if (a[i] === '--no-cache') opt.cache = false;

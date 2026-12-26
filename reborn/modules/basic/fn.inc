@@ -73,6 +73,7 @@ F_INPUTS
 F_ERL
 F_ERR
 F_ERRS
+F_EVENT
 F_B7                                                        ; The system's (sys.inc)
 F_COMMAND = F_B7
 F_DATE
@@ -81,6 +82,7 @@ F_ENV
 F_PEEK
 F_POINT
 F_SHELLS
+F_SPEED
 F_STATUS
 F_TIME
 F_TIMER
@@ -104,6 +106,7 @@ ST_DIM = ST_B5                                              ; DIM, REDIM: an arr
 ST_ERASE                                                    ; ERASE: an array dropped
 ST_MIDS                                                     ; MID$(v$, start, len) = new$
 ST_RCOPY                                                    ; A record copied: dest's place, src's, its values
+ST_RSWAP                                                    ; Two records exchanged: their places, their values
 ST_B6                                                       ; Input and output's (io.inc)
 ST_PRN = ST_B6                                              ; PRINT's value
 ST_PRNL                                                     ; Its new line
@@ -151,6 +154,7 @@ ST_ENVIRON                                                  ; ENVIRON "name=valu
 ST_POKE                                                     ; POKE addr, b
 ST_BANK                                                     ; BANK n
 ST_SYSTEM                                                   ; SYSTEM n (BYE): BASIC's end, its status n
+ST_SPEED                                                    ; SPEED$ = "fast" or "slow"
 ST_B8                                                       ; The Hydra's (machine.inc)
 ST_SOUND = ST_B8                                            ; SOUND ch, note, patch, vol (each -1: not given)
 ST_SOUNDS                                                   ; SOUND "text"

@@ -1,8 +1,8 @@
 # Part Three. Projects
 
 A project is bigger than a lab. It's a program to type in and get going, and then to make your own. Projects 1 to
-9 each start with a listing that works. What you turn it into is up to you. Project 10 starts with an idea of your
-own.
+10 each start with a listing that works. What you turn it into is up to you. Project 11 starts with an idea of
+your own.
 
 Take a project when you've done the labs it names. Every project sheet has the same parts, in the same places:
 
@@ -24,4 +24,5 @@ The projects, and their languages:
 * Project 7. Faster, with Machine Code: HyBASIC or HyForth, with assembly language
 * Project 8. A Game: Catch the Stars: HyBASIC
 * Project 9. Secret Codes: hylang
-* Project 10. Your Own: any language you like
+* Project 10. A Game for Two: Who's Quickest?: hylang
+* Project 11. Your Own: any language you like

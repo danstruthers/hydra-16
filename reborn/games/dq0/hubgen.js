@@ -93,7 +93,7 @@ const ASM = {
     HUBO_UIEQ: 'hub.ui_eq', HUBO_UIDQ: 'hub.ui_dq', HUBO_EQHEAD: 'hub.eq_head', HUBO_DQHEAD: 'hub.dq_head',   // games/dq0/hush.s:
     TURN_QUIET: 'TURN_QUIET', PACE_TURNS: 'PACE_TURNS' },                                                           //   Ti4's hold, hold's
   gw: {                                                         // modules/dq0lib/gw.s: the one give-way
-    HUB_WINDOW: 'HUB_WINDOW', HUBO_PACE: 'hub.pace', HUBO_TPR: 'hub.tpr', HUBO_CMD: 'hub.ui_cmd', HUBO_KEYS: 'hub.ui_keys',
+    HUB_WINDOW: 'HUB_WINDOW', HUBO_PACE: 'hub.pace', HUBO_TPR: 'hub.tpr', HUBO_CMD: 'hub.ui_cmd', HUBO_KEYS: 'hub.ui_keys', HUBO_KT: 'hub.ui_kt',
     HUBO_CQ: 'hub.cq', RQ_SEQ: 'rqh.seq', GW_CMD: 'GW_CMD', GW_KEYS: 'GW_KEYS', GW_PACE: 'GW_PACE', GW_NOKEYS: 'GW_NOKEYS',
     GW_LOOK: 'GW_LOOK', GW_ALL: 'GW_ALL', GW_REST: 'GW_REST', HUBO_WWST: 'hub.way_want.st', HUBO_ENTER: 'hub.ui_enter',
     HUBO_SEM: 'hub.sem', T_DENIZENS: 'T_DENIZENS', T_MAKER: 'T_MAKER',   //   (and the doorbells: SW_SLICE's, rt1's)

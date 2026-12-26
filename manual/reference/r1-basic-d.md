@@ -328,7 +328,8 @@ lower TO upper
   If *lower* is left out it is 0, or 1 after `OPTION BASE 1`. An array can have from 1 to 8 dimensions.
 
 *type*
-: `INTEGER`, `LONG`, `SINGLE`, `DOUBLE` or `NUMBER`, which all mean a number; `STRING`; or the name of a `TYPE`,
+: `INTEGER`, `LONG`, `SINGLE`, `DOUBLE` or `NUMBER`, which all mean a number; `STRING`, or `STRING *` *n* for a string of
+  exactly *n* characters, padded with spaces or cut; or the name of a `TYPE`,
   for a record. Without `AS`, the type is the name's own: a string if it ends in `$`.
 
 #### Description
@@ -608,15 +609,16 @@ A statement: ends the program. Also the first word of the lines that close a blo
 #### Syntax
 
 ```text
-END
+END [n]
 END {IF | SELECT | SUB | FUNCTION | TYPE | ASM}
 ```
 
 #### Description
 
 `END` alone stops the program and returns to the prompt, or, when HyBASIC was started with a program to run,
-ends HyBASIC. Nothing is printed. A program also ends when control runs off its last line, so `END` is needed
-only to stop sooner, typically before the lines of a subroutine that `GOSUB` reaches.
+ends HyBASIC, with the exit status *n* (0 if it is left out). Nothing is printed. A program also ends when
+control runs off its last line, so `END` is needed only to stop sooner, typically before the lines of a
+subroutine that `GOSUB` reaches.
 
 A program that has ended can't be continued with `CONT`. To stop in a way that can be, use `STOP`.
 
@@ -927,6 +929,37 @@ caught 200  20 error 200
 after
 ```
 
+## EVENT$
+
+A function: the data of the signal that is being handled.
+
+#### Syntax
+
+```text
+EVENT$
+```
+
+#### Result
+
+In the handler of an `ON SIGNAL`, the *data$* of the `SIGNAL` that it was called for. Anywhere else, and if the `SIGNAL` had no data,
+the empty string.
+
+#### See also
+
+`SIGNAL`, `ON SIGNAL`.
+
+#### Example
+
+```session
+> 10 ON SIGNAL("door") GOSUB 100
+> 20 SIGNAL "door", "Ann"
+> 30 PRINT "after: ["; EVENT$; "]" : END
+> 100 PRINT "in the handler: ["; EVENT$; "]" : RETURN
+> RUN
+in the handler: [Ann]
+after: []
+```
+
 ## EXIT
 
 A statement: leaves a loop or a procedure early.
@@ -944,7 +977,7 @@ goes on with the statement after the loop's `NEXT` or `LOOP`. A `FOR` loop's var
 An `EXIT DO` inside a `FOR` loop that is itself inside a `DO` loop leaves both.
 
 `EXIT SUB` and `EXIT FUNCTION` return from the procedure at once. A function returns the value last assigned to
-its name, or 0 or the empty string if none has been.
+its name, or 0 or the empty string if none has been. (`RETURN` *value* leaves a function with a value.)
 
 #### Errors
 
@@ -991,8 +1024,8 @@ EXP(x)
 e to the power *x*, where e is 2.71828... `EXP(0)` is the integer 1. Any other result is a decimal, rounded to
 the number of significant digits that `DIGITS` has set (12 unless it has been changed).
 
-There is no overflow. A large result is a decimal of that many significant digits followed by zeros, and is
-printed in full.
+A large result is a decimal of that many significant digits followed by zeros, and is printed in full. One past 255
+bytes (*x* above about 1,413) is error 6, `overflow`.
 
 For a complex *x*, the principal value, as mathematics defines it (Chapter 18 of the manual): `EXP(a + bi)` is e^*a* (cos *b* + i sin *b*), each part correctly rounded; `EXP(1i)` is cos 1 + i sin 1.
 
@@ -1035,7 +1068,8 @@ FIB(n)
 #### Result
 
 The *n*th Fibonacci number, an exact integer of whatever length: `FIB(0)` is 0, `FIB(1)` is 1, and each one
-after is the sum of the two before it.
+after is the sum of the two before it. From `FIB(2940)` on it is too big: error 6,
+`overflow`.
 
 #### Errors
 
@@ -1097,9 +1131,9 @@ If *path$* is a file and not a directory, nothing is listed.
 
 ```session
 > FILES "/rom/lib"
-as/             bank/           basic/          edit/           font/
-forth/          hylang/         namespace       profile         shell
-windows
+as/             bank/           basic/          boot            edit/
+font/           forth/          hylang/         namespace       profile
+shell           surf/           textsurf/       windows
 ```
 
 ## FIX
@@ -1381,7 +1415,8 @@ The function is called by using its name in an expression, with an argument for 
 4)`. A function with no parameters is used as a bare name.
 
 The value returned is whatever was last assigned to the function's name when the function ends, at `END
-FUNCTION` or at an `EXIT FUNCTION`. If nothing was assigned, it is 0, or the empty string.
+FUNCTION` or at an `EXIT FUNCTION`. If nothing was assigned, it is 0, or the empty string. `RETURN` *value* does both
+at once: it gives the value, and ends the function.
 
 Arguments are passed as a `SUB`'s are (see `CALL`): a variable or an array's element by reference, so that
 assigning to the parameter changes it; any other expression by value. To protect a variable, pass it in

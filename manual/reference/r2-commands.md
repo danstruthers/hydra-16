@@ -22,7 +22,7 @@ be a word of its own; an option that takes a value has the value as the next wor
 `-` alone is not an option, and unless an entry says otherwise it is not standard input either: it is a file
 called `-`.
 
-**Paths.** A path in an argument can be at most 63 characters long once it has been made absolute.
+**Paths.** A path in an argument can be at most 127 characters long once it has been made absolute.
 
 **Standard input.** The programs that read files read standard input when they are given none, which is how
 they are used in a pipe.
@@ -30,9 +30,9 @@ they are used in a pipe.
 **Where a program runs.** Most of the programs here are bank programs. A plain command that a shell waits for,
 at rc's prompt or HyForth's, runs one in the shell's own task, from a RAM bank where it stays loaded for the next
 time; in a pipeline or in the background it has a task of its own. `as`, `new-window` and `tail` always have a
-task of their own, and the larger programs (`bankrun`, `calc`, `db`, `dis`, `ed`, `edit`, `grep`, `sort`) are read
-into a task of their own as they start. None of the programs that run in a shell's task changes its environment,
-namespace or current directory.
+task of their own. So do the programs that aren't bank programs, which are read into their task as they start:
+`bankrun`, `calc`, `db`, `dis`, `ed`, `edit`, `exportfs`, `grep`, `sort` and `start`. None of the programs that run in
+a shell's task changes its environment, namespace or current directory.
 
 ## as
 
@@ -65,7 +65,7 @@ as [-bl] {file.s | -} [out | -]
 
 #### Description
 
-The source is in ca65's assembly language (Chapter 27). Without `-b` the output is a program in the form the
+The source is in ca65's assembly language (Chapter 28). Without `-b` the output is a program in the form the
 system loads and runs: `as hi.s` makes `hi`, which `./hi` runs. The assembler is the same code that assembles
 the `ASM` blocks of a HyBASIC program.
 
@@ -76,7 +76,7 @@ message`, or if its name doesn't end `.s` and there is no *out*. `usage` for bad
 
 #### See also
 
-`dis`, `db`; Chapter 27.
+`dis`, `db`; Chapter 28.
 
 #### Example
 
@@ -131,7 +131,14 @@ usage line, and the status is `1`.
 
 #### See also
 
-`BANK_LOAD` and `RUN` (Chapter 3 of this book).
+`BANK_LOAD` and `RUN` (Chapter 3 of this book); section 29.6.
+
+#### Example
+
+```session
+/> bankrun /rom/lib/bank/hello.bp
+hello from a bank program (/rom/lib/bank/hello.bp)
+```
 
 ## basic
 
@@ -160,8 +167,8 @@ prints the line `HyBASIC (QuickBASIC's kind), BYE to end`; running a file, or re
 
 #### Exit status
 
-At the prompt: the status given to `SYSTEM` or `BYE`, empty if none. Running a file: empty if the program ran
-to its end; the status given to `SYSTEM`; `1` if the file can't be read or the program stopped with an error,
+At the prompt: always `0`, whatever number `SYSTEM` or `BYE` is given. Running a file: empty if the program ran
+to its end; the status given to `SYSTEM` or `END`; `1` if the file can't be read or the program stopped with an error,
 which is printed as `file:line: message`.
 
 #### See also
@@ -192,7 +199,7 @@ calc [-b base] [-d digits] [expression ...]
 
 #### Description
 
-The numbers are those of Chapter 18: integers of any length, exact fractions, decimals and complex numbers. The
+The numbers are those of Chapter 18: integers of up to 255 bytes, exact fractions, decimals and complex numbers. The
 operators are `+`, `-`, `*`, `/`, `%` (the remainder of dividing integers) and `^` (a power), with parentheses.
 The functions, each applied to what follows it, are `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `atan`, `abs`,
 `floor`, `round`, `truncate`, `fib`, `numerator`, `denominator`, `re`, `im`, `rational` and `random`; and with
@@ -415,7 +422,7 @@ Each is printed as `cp: name: reason`, where *name* is the file that could not b
 | `not a directory` | Several *from*s, and the last name isn't a directory |
 | `the same file` | *from* and *to* are one file |
 | `read-only` | The destination's disk can't be written (`/rom`) |
-| `name too long` | The destination's path would pass 63 characters |
+| `name too long` | The destination's path would pass 127 characters |
 
 Any other reason is the system's own error message for what failed (Appendix G): a full disk, for one.
 
@@ -466,12 +473,20 @@ A program: prints the date and the time.
 
 ```text
 date [-n]
+date trim [N]
 ```
 
 #### Arguments
 
 `-n`
 : Print the time as one number: the seconds since the start of 1 January 2000.
+
+`trim`
+: Print the time chip's rate correction, or with a number after it, set it.
+
+`N`
+: The correction, from -127 to 127: about one part in a million a step, or 0.09 seconds a day. More than 0 makes the
+  chip's clock run faster, less than 0 slower.
 
 #### Description
 
@@ -480,9 +495,12 @@ clock is the system's; on a Hydra with no clock chip it starts at 2000-01-01 00:
 
 `date` doesn't set the clock. Write the time to it: `echo 2026-10-03 15:04:05 >/dev/time`.
 
+`date trim` works on the time chip itself, through `/dev/i2c`: its battery keeps the correction. Setting the time
+leaves it as it is. With no time chip it's an error.
+
 #### Exit status
 
-Empty on success. `usage` for any argument but `-n`.
+Empty on success. `usage` for any other arguments. Not empty if there's no time chip to trim.
 
 #### See also
 
@@ -512,17 +530,17 @@ db -p task
 #### Description
 
 `db` shows a program's registers and memory, runs it an instruction or a call at a time, and stops it at
-breakpoints. Its own commands are typed at its `db>` prompt (Chapter 29).
+breakpoints. Its own commands are typed at its `db>` prompt (Chapter 30).
 
 #### Exit status
 
 Empty when `db` is left with its `q`. `usage` with no arguments, or an option other than `-p` *task*. `not
-started` if the program couldn't be started (`db: /bin/hi: not found`); `no task` if the task isn't there; `not
-stopped` if a running task couldn't be stopped.
+started` if the program couldn't be started (`db: /bin/hi: not found`); `no task` if there is no task of that
+number; `not stopped` if a running task couldn't be stopped.
 
 #### See also
 
-`as`, `dis`, `ps`; Chapter 29.
+`as`, `dis`, `ps`; Chapter 30.
 
 ## df
 
@@ -557,7 +575,7 @@ Empty. `usage` for an option.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -576,7 +594,7 @@ dis [-cnw] [-l labels] [-o addr] file
 
 *file*
 : A program, as `as` makes one; a bank program, like most of those in `/rom/bin`, which is shown as it runs, at
-  $8000 (section 28.6); or with `-o` a file of raw bytes. Any other file is refused, as `not a HYX2 RAM program
+  $8000 (section 29.6); or with `-o` a file of raw bytes. Any other file is refused, as `not a HYX2 RAM program
   nor a bank program`.
 
 `-l` *labels*
@@ -598,7 +616,8 @@ dis [-cnw] [-l labels] [-o addr] file
 #### Description
 
 The program is written to standard output as assembly language that `as` accepts: `dis prog | as - copy` makes
-a copy that is byte for byte the same (Chapter 28).
+a copy that is byte for byte the same (Chapter 29). That isn't so of a bank program, as most of those in `/bin` are:
+`dis` shows it as it is at $8000, to be read and not assembled again (section 29.6).
 
 #### Exit status
 
@@ -606,7 +625,7 @@ Empty on success. `1` if the file can't be read, and for bad arguments, after th
 
 #### See also
 
-`as`, `db`, `xd`; Chapter 28.
+`as`, `db`, `xd`; Chapter 29.
 
 ## du
 

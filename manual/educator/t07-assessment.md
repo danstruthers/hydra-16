@@ -174,7 +174,7 @@ model an answer can be and still earn each mark.
 
 ## The Skills Passport
 
-The Companion's last pages list 44 skills, each with a place for a signature. Use it as a practical assessment
+The Companion's last pages list 45 skills, each with a place for a signature. Use it as a practical assessment
 that runs all course long:
 
 * A skill is signed when the student **does it in front of someone**, without notes. That someone is you, or a
@@ -235,7 +235,7 @@ group's board didn't start. Mark what they did about it.
 
 ## A written test
 
-If you must have one, Topic 16 has seventy questions, in seven sets of ten, with answers and marks. Set 7's
+If you must have one, Topic 16 has seventy-one questions, in seven sets of about ten, with answers and marks. Set 7's
 questions each show what the Hydra printed, and ask what it means. Topic 2 has a paper for each course shape, chosen
 from them. They're short-answer questions, not multiple choice. A student who can write "the kernel gives each
 task a turn, two hundred times a second" has shown something that choosing (c) doesn't.

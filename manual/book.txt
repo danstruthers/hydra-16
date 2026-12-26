@@ -29,11 +29,12 @@ part4.md
 23-basic.md
 24-basic-hydra.md
 25-three-languages.md
+26-grid.md
 part5.md
-26-65c02.md
-27-assembler.md
-28-disassembler.md
-29-debugger.md
+27-65c02.md
+28-assembler.md
+29-disassembler.md
+30-debugger.md
 appendices.md
 app-a-forth.md
 app-b-hylang.md

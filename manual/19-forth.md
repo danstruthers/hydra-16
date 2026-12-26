@@ -438,6 +438,10 @@ A word can use itself, with `recurse`. The **factorial** of a number is that num
 120
 ```
 
+Give such a word a way to stop, as the `if` does here. HyForth has room for about a hundred calls inside one another,
+and doesn't check: a word that calls itself for ever hangs, and even <kbd>CTRL</kbd>-<kbd>C</kbd> won't stop it. If it
+happens, open another window (Chapter 10), look for `forth` in `ps`, and `kill` that task.
+
 ## 19.15 When things go wrong
 
 When HyForth doesn't know a word, it prints the word and a `?`:
@@ -551,9 +555,9 @@ has six faces, numbered from 1:
 /> : die ( -- n ) 6 random 1+ ;
 /> : roll ( -- ) die die 2dup . . + ." makes " . cr ;
 /> roll
-2 3 makes 5
+1 5 makes 6
 /> roll
-5 3 makes 8
+3 2 makes 5
 ```
 
 Yours will fall differently, because the library shakes its dice with the clock as it loads. `roll` throws two dice,

@@ -34,14 +34,14 @@ Type `date` and press <kbd>RETURN</kbd>:
 
 ```session
 /> date
-2000-01-01 00:00:04
+2000-01-01 00:00:03
 ```
 
 `date` is a **command**, which is the name of a program. The Hydra found the program and ran it, and the program
 printed the date and the time.
 
-A Hydra without a clock chip starts its clock at midnight on January 1, 2000 each time it's switched on. If yours
-shows today's date, it has a clock chip. The web emulator's Hydra has one.
+A Hydra whose time chip hasn't been set, or that has none, starts its clock at midnight on January 1, 2000. If yours
+shows today's date, its time chip has been set, or it's the web emulator's Hydra.
 
 Most commands take more words after their name, to tell them what to work on. These words are called
 **arguments**, and there's a space between each one. `echo` prints its arguments back to you:
@@ -206,10 +206,11 @@ and it's waiting for *its* kind of line:
 | `>` | HyBASIC (Chapter 23) | Type `SYSTEM` |
 | `hylang>` | hylang (Chapter 21) | Type `exit` or `(exit)` |
 | `*` | `ed`, the line editor (Chapter 11) | Type `q` |
-| `db>` | `db`, the debugger (Chapter 29) | Type `q` |
+| `db>` | `db`, the debugger (Chapter 30) | Type `q` |
 
-Three programs take over the whole screen. Leave `edit` with <kbd>CTRL</kbd>-<kbd>X</kbd>, leave `more` with
-<kbd>Q</kbd> and <kbd>RETURN</kbd>, and stop `top` with <kbd>CTRL</kbd>-<kbd>C</kbd>.
+Some programs take over the whole screen. Leave `edit` with <kbd>CTRL</kbd>-<kbd>X</kbd>, leave `more` with
+<kbd>Q</kbd> and <kbd>RETURN</kbd>, and stop `top` with <kbd>CTRL</kbd>-<kbd>C</kbd>. Two more, `textsurf` and
+`surf`, show the pages of Chapter 26. Leave them with <kbd>Q</kbd>.
 
 > **TIP:** Lost? Try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, then the table above. If
 > nothing brings the prompt back, press the reset button. You'll lose what was in memory, but not what's on the SD
@@ -401,7 +402,7 @@ Here are the samples that are fun to watch. <kbd>CTRL</kbd>-<kbd>C</kbd> stops a
 | `c/sketch` | A drawing program for the Vera X's mouse. It needs the Vera X's keyboard and mouse. |
 
 The first four were written in assembly language. Their sources are there to read, in `/sd/0/sample/as` (Chapter
-27). The others were written in C, on a PC. The ones with four or five programs at once show off what the Hydra is
+28). The others were written in C, on a PC. The ones with four or five programs at once show off what the Hydra is
 named for, **multitasking** (Chapter 7).
 
 And there's music. `play` plays a song file. In the emulator, press the **Sound** button first:
@@ -463,7 +464,7 @@ many seconds it took:
 ```
 
 `bench.bas`, `bench.fs` and `bench.hl` each time twenty smaller jobs. `benchasm.bas` times the same twenty, written
-in assembly language inside HyBASIC (section 26.12).
+in assembly language inside HyBASIC (section 27.12).
 
 ## 6.9 A taste of three languages
 

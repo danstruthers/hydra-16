@@ -370,6 +370,32 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   changed (f1e9cf64); prom0-2 and the BIOS the same. Room: dq0w 2,449 -> 2,453 free, the senses' 2,151 -> 2,155,
   dq0prom 66 -> 99, the UI and dq0rom as before. D17: the suite's worst first letter 606,450 (84%), its worst pause
   1,508,207 (84%); the sweep's worsts 560,580 / 557,964 / 562,661 (77-78%).
+- **W21. After HydraOS 2.0** (reborn merged in, 2026-12-26: the 2.0A board beside the 1.8D, ABI 2, two consoles):
+  - **The game on the new consoles**: a Vera X's screen and keyboard are a console of their own now, and the serial
+    port's another; no console mirrors the other, so `consctl` never says `terminal both`, and what the game does then
+    (the screen alone taken, the serial terminal left be) is never reached. The game plays at its own console, at that
+    console's size. The user left it out of that work (docs/design/plans/CONSOLES.md, its end), and its three tests of
+    the mirrored terminals (dq0vera, dq0veraplain, dq0veraserial) are skipped, and say so, till it's taken up: the
+    unreachable code taken out or put to use, the three tests made the new consoles'.
+  - **The character's blows come less often than its foe's** (found by dq0fightmid on a 2.0A; the same before the
+    merge): at the normal and menacing paces, the character fighting a rat with nothing typed, whole spells of a
+    fight go at one blow of its own to six to twelve bites on a 1.8D, some sixteen on a 2.0A, and others at one to
+    one, in the same game. One path for every actor (WORLD-MODEL.md): a round is as long for the character as for its
+    foe. To find: what holds the character's next round back (its fight goes by the UI's long task, the rat's by the
+    minds and the world); a test that counts both sides' blows over a fight with no line typed, at each pace, on both
+    boards.
+  - **The kernel's room**: the BIOS ROM's resident page has 65 bytes free, and hylang's first bank 9: whatever adds to
+    either must first make room.
+
+  reborn **merged** 2026-12-26. The game's own code is as it was but for a line's hold, reborn's fix brought over: held
+  from the line's first key (the hub's ui_kt), so the minds, the senses and the world are at work again together, not
+  three seconds each after the last. The suites on the merged build, on both boards: the base's 34, the system's 225,
+  the game's 457 (the three above skipped). Tests that had only run on a 1.8D made true at both speeds: the held
+  lines, the pauses and D17's targets are times, not cycles. The words of the games at the turns pace the same, "ABI
+  2" apart. The scheduler checked pick by pick against its model (base/tools/schedcheck.js, FD_WAIT's waits in it
+  now): no mismatch. D17 on a 1.8D: the worst first letter 601,710 (84%), the worst pause 1,499,979 (84%), both
+  dq0lookwhole's; on a 2.0A, 1,057,990 (73% of its 1,440,000) and 1,356,606 (38%). Room: the UI 3,168, dq0w 2,453,
+  the minds (dq0d) 2,161, the senses (dq0p) 2,155, dq0prom 99.
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no

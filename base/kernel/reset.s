@@ -1,13 +1,13 @@
 ; ****************************************************************************
-; reset.s - the reset entry on every BIOS ROM page, the CPU's vectors on every page, and the boot.
+; reset.s - the reset entry, the CPU's vectors, and the boot.
 ;
-; W isn't reset by the hardware, so a reset can start on any page: every page has the same 3 bytes at $E000,
-; which set W = 0; the next instruction comes from page 0, at $E003, where the boot goes on.  T, U, V, the
-; bank registers and all RAM power up random: the boot sets every one before it's used.
+; W isn't reset by the hardware, so a reset can start with any page at $E000, and at either speed: the reset entry is
+; in the fixed page, and sets W first, to the resident page and full speed.  T, U, V, the bank registers and all RAM
+; power up random: the boot sets every one before it's used.
 ;
 ; The boot, in task 0 (the kernel task), with IRQs off:
 ;   1. every task's OS zero page and bank registers, and the kernel task's tables
-;   2. the bring-up console, the banner, POST (page 4: post.s), which finds the RAM modules
+;   2. the bring-up console, the banner, POST (page 7: post.s), which finds the RAM modules
 ;   3. the devices' interrupts off (the VIA's, the VERA's), the IRQ vectors and the lines' owners (the VIA's line
 ;      is the kernel's: the tick)
 ;   4. the boot drivers (tasks F, E ...: task.s, K_TASK_BOOT)
@@ -15,91 +15,24 @@
 
 .include "kdefs.inc"
 
-; ---- The reset stubs: $E000 on every page
-.segment "RESET_P0"
+; ---- The reset entry
+.segment "RESET"
 RESET_ENTRY:
-            stz         W_REGISTER                          ; (On page 0 from the next instruction, wherever we were)
             sei
             cld
+            lda         #W_RES
+            sta         W_REGISTER                          ; (The resident page at $E000, full speed)
             stz         T_REGISTER                          ; The kernel task's RAM and stack
             ldx         #$FF
             txs
-            jmp         BOOT
+            jmp         BOOT                                ; (bankcheck: resident)
 
-.macro RESET_STUB
-            stz         W_REGISTER                          ; (Then page 0's $E003)
-.endmacro
-.segment "RESET_P1"
-            RESET_STUB
-.segment "RESET_P2"
-            RESET_STUB
-.segment "RESET_P3"
-            RESET_STUB
-.segment "RESET_P4"
-            RESET_STUB
-.segment "RESET_P5"
-            RESET_STUB
-.segment "RESET_P6"
-            RESET_STUB
-.segment "RESET_P7"
-            RESET_STUB
-.segment "RESET_P8"
-            RESET_STUB
-.segment "RESET_P9"
-            RESET_STUB
-.segment "RESET_PA"
-            RESET_STUB
-.segment "RESET_PB"
-            RESET_STUB
-.segment "RESET_PC"
-            RESET_STUB
-.segment "RESET_PD"
-            RESET_STUB
-.segment "RESET_PE"
-            RESET_STUB
-.segment "RESET_PF"
-            RESET_STUB
-
-; ---- The vectors: NMI, RESET, and IRQ (unused: the vector RAM answers $FFFE/$FFFF)
-.macro VECTORS
+; ---- The vectors: NMI and RESET.  $FFFE and $FFFF are the vector RAM's, whose bytes here are never read there: the
+; second is the fixed page's number, at $EFFF while W picks page 0 (biosimg.js)
+.segment "VECTORS"
             .word       NMI_ENTRY
             .word       RESET_ENTRY
-            .word       IRQ_STUB_F
-.endmacro
-.segment "VEC_P0"
-            VECTORS
-.segment "VEC_P1"
-            VECTORS
-.segment "VEC_P2"
-            VECTORS
-.segment "VEC_P3"
-            VECTORS
-.segment "VEC_P4"
-            VECTORS
-.segment "VEC_P5"
-            VECTORS
-.segment "VEC_P6"
-            VECTORS
-.segment "VEC_P7"
-            VECTORS
-.segment "VEC_P8"
-            VECTORS
-.segment "VEC_P9"
-            VECTORS
-.segment "VEC_PA"
-            VECTORS
-.segment "VEC_PB"
-            VECTORS
-.segment "VEC_PC"
-            VECTORS
-.segment "VEC_PD"
-            VECTORS
-.segment "VEC_PE"
-            VECTORS
-.segment "VEC_PF"
-            VECTORS
-
-.assert     RESET_ENTRY = BIOS_BASE, lderror, "The reset entry must be at $E000"
+            .word       0
 
 ; ---- The boot
 .segment "KCODE"
@@ -116,6 +49,7 @@ BOOT:
             stz         TK_PREEMPT
             stz         TK_DUE
             stz         TK_BUSY
+            stz         TK_INCALLER                         ; (Whose call a busy task's serving: a task's number always)
             stz         TK_NOTED
             stz         TK_INNOTE
             stz         TK_WOKEN
@@ -156,6 +90,7 @@ BOOT:
             sta         K_PARENT,X
             sta         K_TASK_BANK,X
             sta         K_SEM_MAKER,X                       ; (No semaphores: SEM_MAX = TASKS)
+            sta         K_SEM_GIVEN,X
             stz         K_SEM_WAITLO,X
             stz         K_SEM_WAITHI,X
             stz         K_IRQ_STRAY,X
@@ -183,7 +118,7 @@ BOOT:
             stz         K_DEV_LETTER,X
             dex
             bpl         :-
-            FARCALL     K_NS_INIT                           ; No namespaces (page 3)
+            FARCALL     K_NS_INIT                           ; No namespaces (page 6)
             lda         #<K_KDISPATCH                       ; KCALLs run here: the kernel task's serve entry
             sta         TA_SERVEVEC
             lda         #>K_KDISPATCH
@@ -200,7 +135,7 @@ BOOT:
             bpl         @name
             stz         TA_ARGS                             ; (No arguments)
 
-; 2. The console, the banner, POST (page 4: it finds the RAM modules, and the RAM to leave unused); what's printed
+; 2. The console, the banner, POST (page 7: it finds the RAM modules, and the RAM to leave unused); what's printed
 ; kept in the kernel's messages, from here on
             stz         K_KMESG_HEAD
             stz         K_KMESG_HEAD + 1
@@ -209,7 +144,7 @@ BOOT:
             jsr         K_CONS_INIT
             KPRINT      K_STR_BANNER
             FARCALL     K_POST
-            FARCALL     K_ENV_INIT                          ; (The environments' banks: page 2)
+            FARCALL     K_ENV_INIT                          ; (The environments' banks: page 5)
             KPRINT      K_STR_MODULES
             lda         K0_MODCOUNT
             jsr         K_PUTHEX
@@ -228,13 +163,11 @@ BOOT:
             sta         VERA_ISR
             jsr         IRQ_INIT
 
-; 4. The boot drivers (they run when IRQs go on: page 1)
+; 4. The boot drivers (they run when IRQs go on: page 2)
             FARCALL     K_TASK_BOOT
 
 ; 5. The tick (VIA timer 1, free-running: TICK_HZ a second); the drivers started; init; then the idle loop
-            lda         VIA_ACR
-            and         #$3F
-            ora         #VIA_ACR_T1_FREE
+            lda         #VIA_ACR_T1_FREE                    ; (Timer 2 one-shot, the shift register off)
             sta         VIA_ACR
             lda         #<TICK_LATCH
             sta         VIA_T1CL
@@ -264,5 +197,5 @@ BOOT_DONE:                                                  ; (The tests' IRQs-o
 .segment "KRODATA"
 K_STR_KERNEL:   .byte   "kernel", 0
 K_STR_KERNEL_END:
-K_STR_BANNER:   .byte   CR, LF, "Hydra-16: kernel 0.1, ABI 1", 0
+K_STR_BANNER:   .byte   CR, LF, "Hydra-16: kernel 0.1, ABI 2", 0
 K_STR_MODULES:  .byte   "RAM modules: ", 0

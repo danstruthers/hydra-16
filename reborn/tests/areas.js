@@ -36,6 +36,9 @@ const rules = [
   ['reborn/tests/scores/', ['word:PSG_SCORES']],
   ['reborn/tests/dq0/', ['word:LOOKS_REF']],
   ['reborn/tests/speed/', ['none']],                          // (sim/speed.js's, not the suite's)
+  ['reborn/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
+  ['reborn/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
+  ['reborn/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
   ['reborn/tests/numtest.js', ['word:numtest']],
   ['reborn/tests/noise.txt', ['none']],                       // (The transcripts' known noise: sim/tools/sentdiff.js's, no test's)
   ['reborn/tests/trends.json', ['dq0']],                      // (The trends kept: the dq0 tests' measures, tests/lib/trends.js)
@@ -54,14 +57,24 @@ const rules = [
   ['reborn/modules/math/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
   ['reborn/modules/numbers/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
   ['reborn/modules/play/', ['sound', 'layout']],
+  ['reborn/modules/sha/', ['word:sha', 'hylang', 'layout']],    // (SHA-256: hylang's seal)
   ['reborn/modules/unpack/', ['dq0', 'layout']],                // (The unpack library: the game's overlays read as it starts)
   ['reborn/modules/dq0lib/', ['dq0', 'layout']],                // (The game's own library: its overlays read, its numbers)
+  ['reborn/surfer/', ['word:textsurf', 'word:surf', 'layout']],   // (The grid's browsers' sources: modules textsurf, surf)
+  ['reborn/modules/textsurf/', ['word:textsurf', 'layout']],
+  ['reborn/modules/surf/', ['word:surf', 'layout']],
+  ['reborn/idml/', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
+  ['reborn/modules/idml/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
+  ['reborn/modules/layout/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
   ['reborn/modules/', ['*']],                                 // (init, rc, cons, kdev, storage, snd, vid, rom.txt)
   ['reborn/spec/asm.def', ['asm', 'basic', 'forth']],
+  ['reborn/spec/idml.def', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout']],
+  ['reborn/spec/sha.def', ['word:sha', 'hylang']],
   ['reborn/spec/numbers.def', ['numbers', 'basic', 'forth', 'hylang', 'c']],
   // The ROM disk's programs: the tests that name them (else every test), and the layout's
   [/^reborn\/programs\/([^/.]+)/, ['word:$1', 'layout']],
   [/^reborn\/romfs\/bin\/([^/.]+)/, ['word:$1', 'layout']],
+  [/^reborn\/romfs\/lib\/hylang\/(?:page|events)\.hl$/, ['hylang', 'word:textsurf', 'word:surf', 'layout']],
   ['reborn/romfs/songs/', ['sound', 'layout']],
   ['reborn/romfs/README', ['none']],
   ['reborn/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)
@@ -77,6 +90,9 @@ const rules = [
   ['reborn/sim/lib/hubown.js', ['dq0']],
   ['reborn/sim/lib/scenes.js', ['dq0']],                     // (The dq0 tests' scenes: theirs alone)
   ['reborn/sim/lib/pchost.js', ['pc', 'word:pcHost']],
+  ['reborn/tests/gridhost.js', ['word:gridOf']],
+  ['reborn/sim/lib/gridfs.js', ['word:gridOf']],
+  ['reborn/sim/lib/pcserve.js', ['pc', 'word:pcHost']],
   ['reborn/sim/lib/pcproto.js', ['pc', 'word:pcHost']],
   ['reborn/sim/lib/xmpeer.js', ['word:createXmodemPeer']],
   [/^reborn\/sim\/lib\/(ninep|p9bridge)\.js$/, ['word:p9Host']],         // (9P: the tests' client, the bridge)
@@ -84,9 +100,10 @@ const rules = [
   ['reborn/sim/tools/hydrapc.js', ['pc']],
   ['reborn/sim/tools/hydra9p.js', ['word:p9Tool']],         // (9P's client for Windows: its test's steps)
   ['reborn/sim/tools/hysong.js', ['sound', 'word:hysong']],
+  ['reborn/sim/tools/png2bmx.js', ['word:toolChecks']],
   [/^reborn\/sim\/tools\/(numref|numfmt|numxcheck)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
   [/^reborn\/sim\/tools\/(command[\w-]*\.js|cmdmatch\/)/, ['dq0']],   // (the parser's tables: dq0c's, dq0w's make.js)
-  [/^reborn\/sim\/tools\/(soak|sdwrite|nprof|sentdiff|trends)\.js$/, ['none']],   // (the soaks: a tier's own; the card writer; the transcripts' and the trends' tools)
+  [/^reborn\/sim\/tools\/(soak|sdwrite|nprof|sentdiff|trends|boardcheck)\.js$/, ['none']],   // (the soaks: a tier's own; the card writer; the transcripts' and the trends' tools; the emulator's own check)
   ['reborn/sim/tiers.js', ['none']],                         // (The tiers' steps: --tier's, no test's)
   ['reborn/sim/dl/', ['dl']],                                 // (--dl's: every test then)
   [/^reborn\/sim\/(web\.js|web\/|bench\.js|speed\.js|consbench\.js|run\.js)/, ['none']],   // (Not the tests')
@@ -192,6 +209,8 @@ const CASES = [
   ['reborn/tests/ram/t_rules/rules.txt', { has: ['dq0rules'], not: ['boot', 'dq0fight'] }],
   ['reborn/tests/basic/arith.bas', { has: ['bsuite'], not: ['dq0*'] }],
   ['reborn/tests/hylang/x.hl', { has: ['hysuite1'], not: ['dq0*'] }],
+  ['reborn/tests/bmx.js', { has: ['png2bmx', 'surf-pic', 'surf-pic-bad', 'surf-pic-stop', 'surf-pic-more'], not: ['dq0*', 'boot', 'surf-code'] }],
+  ['reborn/sim/tools/png2bmx.js', { has: ['png2bmx'], not: ['dq0*', 'boot', 'surf'] }],
   ['reborn/tests/numtest.js', { has: ['numbers'], not: ['dq0*', 'boot'] }],
   ['reborn/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['dq0fight', 'basic'] }],
   ['reborn/sdk/c/lib/dice.c', { has: ['dq0*', 'race', 'c'], not: ['boot', 'forth'] }],

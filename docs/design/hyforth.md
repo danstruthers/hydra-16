@@ -244,6 +244,25 @@ A note for a handler is taken where Ctrl-C is: the core's note handler marks it,
 loop's step, runs the handler (a wait it ends, KEY or a line's read, waits again first; MS ends early).  Preemption's
 words aren't added: `hold` is Forth's (pictured output), and `sys-preempt-off` and `sys-preempt-on` say it.
 
+## Events
+
+`events.fl` (`forthlib/events.s`; [the plan](plans/EVENTS.md), step 4): hylang's events with Forth's names.  Its words
+are in [the guide](../06-languages/hyforth.md#events).  How it works:
+
+* **One page of table**: 24 handlers (event, source, xt, a number never the same twice), then a record for each run
+  under way (`run-events`' or `await-event`'s: what it waits for, the ticks it has left, the 6502's stack pointer as it
+  began).  A run whose stack pointer isn't above the new one's was left by QUIT, and is dropped.
+* **The queue** is a ring of 32 records.  An event's handlers are found as it's given, and their numbers kept on the
+  6502's stack: one that another takes away meanwhile isn't called.
+* **Timers** are kept in order, each by the ticks it has left.  At each look the ticks gone since the last are taken off
+  them all.
+* **Each handler is called through CATCH**, with the data stack's depth put back after it.
+* **Notes**: while one is asked for, `on-note`'s word is the library's, which passes on those that aren't.  Ctrl-C is taken
+  from `intr` by the loop itself, before the core's check would THROW it.
+* **Asleep between**: till the next timer or the run's limit, a second at most.  A note ends the sleep, and so, while keys
+  are asked for, does anything that happens at the console (`FD_WAIT` on `key?`'s fd): a key, or not, which `key?` then
+  says.
+
 ## The devices (hylang's layer 3)
 
 hylang's device libraries, as Forth source (6.13): `/lib/forth/NAME.fs`, `lib NAME` (`lib` finds a `.fs` when
@@ -259,8 +278,8 @@ is in the library's buffer till its next.  Where hylang gives a list or a hash, 
 | `gpio` | `#g` (`/dev/gpio`) | `gpio ( pin -- level )`, `gpio! ( pin level -- )` (an output, set), `gpio-in`, `gpio-out ( pin -- )`, `gpio-port ( -- byte )`, `gpio-port! ( byte -- )`, `gpio-ddr! ( byte -- )`, `gpio-ca1! ( rise? -- )`, `gpio-ca2! ( n -- )` (0, 1, -1 an input), `gpio-wait ( -- count )` (CA1's next edge), `gpio-state ( -- c-addr u )` (`ctl`'s lines) | |
 | `i2c` | `#i` (`/dev/i2c`) | `i2c-read`, `i2c-write ( addr reg c-addr u -- )` (at the device's register, `i2c-reg-size` bytes of it: 0, none), `i2c-speed ( khz -- )`, `i2c-reg-size ( n -- )`, `i2c-devices ( -- )` (the addresses that answer, typed), `i2c? ( addr -- flag )` | |
 | `spi` | `#S` (`/dev/spi`) | `spi ( dev c-addr u -- )` (a transaction: the bytes that came back in the bytes' place), `spi-read ( dev c-addr u -- )` (u clocked in), `spi-mode ( dev mode -- )` (0 or 3) | |
-| `proc` | `#p` (`/proc`) | `task-args`, `task-cwd`, `task-env`, `task-ns`, `task-regs ( task -- c-addr u )`, `task-mem ( task addr c-addr u -- )`, `task-ram ( task bank offset c-addr u -- )` | |
-| `clock` | `#t` (`/dev`) | `set-date ( c-addr u -- )` (`2026-10-04 12:00:00`: the clock and the DS1747), `rtc ( -- c-addr u )` (`running`, `stopped` or `none`, and `battery low`) | |
+| `proc` | `#p` (`/proc`) | `task-args`, `task-cwd`, `task-env`, `task-ns`, `task-regs ( task -- c-addr u )`, `task-mem ( task addr c-addr u -- )`, `task-ram ( task bank offset c-addr u -- )`, `slow`, `fast ( -- )`, `slow? ( -- flag )` (this task's own speed: 3.58 or 7.16 MHz) | |
+| `clock` | `#t` (`/dev`) | `set-date ( c-addr u -- )` (`2026-10-04 12:00:00`: the clock and the time chip), `rtc ( -- c-addr u )` (`running`, `stopped` or `none`) | |
 | `disk` | `#d` (`/dev/sd`) | `disk-ctl ( disk -- c-addr u )` (its ctl's text; a disk by its letter: `[char] x`), `disk-start`, `disk-stop ( disk -- )`, `cards ( -- mask )` (bit n: a card on SPI device n) | `disks` (`disk-ctl` of each), `df` (the program) |
 | `pc` | `#P` (`/pc`) | `pc? ( -- flag )` (the PC tool answers; none: a second, then false) | |
 | `video` | `#v` (`/dev/vid`) | The bitmap (`bitmap`, `bitmap-off`), the text over it (`text-off`, `text-on`) and drawing on it, by vid's `draw` (`pen`, `plot`, `line`, `box`, `bar`, `circle`, `disc`, `text`, `clear`); the turtle (`cs`, `home`, `fd`, `bk`, `rt`, `lt`, `pu`, `pd`, `heading`, `seth`: Logo's, in 16ths of a pixel); VRAM (`vpoke ( addr bank c -- )`, `vpeek`, `vram!`, `vram@`), `palette!`, sprites (`sprite!`, `sprite-at`, `sprite-off`), `vsync`, `border`; the mouse (`mouse`, `mouse-wait ( -- x y buttons )`) | |
@@ -337,9 +356,10 @@ shell, and `-lib shell` (or a `marker` that takes it out) a plain Forth again.
 
 6.6 to 6.10 done (October 2026), then 6.11 to 6.13, from comparing the shell with hylang's, then 6.14 to 6.23;
 [forth-status.md](forth-status.md) has each one's notes, the sizes and what's next, and
-[using/hyforth.md](../06-languages/hyforth.md) is the guide for using it.  The tests: `forth` (the Forth 2012 suite, still
+[using/hyforth.md](../06-languages/hyforth.md) is the guide for using it.  Then the numbers and events, by plans of
+their own.  The tests: `forth` (the Forth 2012 suite, still
 passing, its files for 6.16-6.19's word sets, and 6.22's and 6.23's scripts), `hyforth` (6.6-6.8 and 6.14), `fshell`
-(6.9 and 6.11), `lshell` (6.10), `fhydra` (6.12), `fdev` (6.13), `findex` (6.15), `fload` (6.20) and the storage
+(6.9 and 6.11), `lshell` (6.10), `fhydra` (6.12), `fevents` (events), `fdev` (6.13), `findex` (6.15), `fload` (6.20) and the storage
 driver's `wcache` (6.21).
 
 | Step | | Tested |

@@ -1,7 +1,7 @@
 ; ****************************************************************************
-; cat [files] - each file to fd 1 (none: fd 0's bytes), 512 bytes at a time.  A file that can't be read is said on
-; fd 2 ("cat: name: why"), and cat ends with code 1.  A write that fails is said ("cat: write error: why"), and
-; cat ends with "write error" (code 1).
+; cat [files] - each file to fd 1 (none: fd 0's bytes), 512 bytes at a time.  A file that can't be opened, or
+; read to its end, is said on fd 2 ("cat: name: why"; fd 0's name: fd 0), and cat goes on, to end with code 1.
+; A write that fails is said ("cat: write error: why"), and cat ends with "write error" (code 1).
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -72,7 +72,7 @@ copy:
             LDR         r1, 512
             lda         fd
             jsr         READ
-            bcs         @done
+            bcs         @lost
             sta         r1
             stx         r1 + 1
             ora         r1 + 1
@@ -89,6 +89,16 @@ copy:
             lda         #1
             jmp         EXITS
 
+@lost:                                                      ; A failed read: said, and the file's done with
+            pha
+            lda         (arg)
+            bne         :+
+            LDR         arg, s_fd0
+:
+            pla
+            jsr         say
+            lda         #1
+            sta         code
 @done:
             rts
 
@@ -126,3 +136,4 @@ s_cat:      .byte       "cat: ", 0
 s_colon:    .byte       ": ", 0
 s_nl:       .byte       LF, 0
 s_werr:     .byte       "write error", 0
+s_fd0:      .byte       "fd 0", 0

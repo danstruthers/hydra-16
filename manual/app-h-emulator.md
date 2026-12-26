@@ -16,8 +16,8 @@ node reborn/sim/run.js [options]
 |---|---|
 | `-i`, `--interactive` | The terminal is the Hydra's serial console, in real time. Without it, the emulator runs for a while, then prints a report (section 2.4) |
 | `--speed N` | With `-i`, run N times faster than real time. 0 runs as fast as it can |
-| `--cycles N` | Stop at cycle N. Without `-i`, the emulator stops at cycle 30,000,000 (about 8.4 seconds of the Hydra's time) if you don't give N |
-| `--input TEXT` | Keys to type: `\r` or `\n` is <kbd>RETURN</kbd>, `\t` is <kbd>TAB</kbd>, `\w` waits 2 million cycles. It types one key every 20,000 cycles, from cycle 200,000. Put a `\w` or two before the first key, so that HydraOS's console is running. The emulator's terminal obeys the Hydra's XON and XOFF, so a long input arrives whole. `manual/tools/capture.js` types a script a line at a time, waiting for each prompt |
+| `--cycles N` | Stop at cycle N. Without `-i`, the emulator stops at cycle 30,000,000 if you don't give N. That's about 4.2 seconds of the Hydra's time, or 8.4 on a 1.8D board |
+| `--input TEXT` | Keys to type: `\r` or `\n` is <kbd>RETURN</kbd>, `\t` is <kbd>TAB</kbd>, `\w` waits 4 million cycles. It types one key every 40,000 cycles, from cycle 400,000. On a 1.8D board, all three numbers are half as many. Put three `\w` before the first key, or five on a 1.8D board, so that HydraOS's console is running. The emulator's terminal obeys the Hydra's XON and XOFF, so a long input arrives whole. `manual/tools/capture.js` types a script a line at a time, waiting for each prompt |
 | `--paste` | Type `--input`'s keys as fast as the serial line takes them. A key that arrives before the last one is read is lost, as on a real Hydra |
 | `--flow none` | The emulator's terminal ignores the Hydra's XON and XOFF (section 13.6). Without this it obeys them, as a terminal set to XON/XOFF does |
 | `--win32-input` | With `-i` in Windows Terminal, let <kbd>CTRL</kbd>-<kbd>TAB</kbd> and <kbd>CTRL</kbd>-<kbd>SHIFT</kbd>-<kbd>TAB</kbd> reach the Hydra. First remove Windows Terminal's own use of those keys from its settings |
@@ -26,9 +26,13 @@ node reborn/sim/run.js [options]
 
 | Option | What it does |
 |---|---|
-| `--modules N` | How many RAM modules are on the memory cards, 1 to 3. If you don't give N, it's the number in the environment variable `HYDRA_MODULES`, or 3 if that isn't set, as on this book's Hydra |
-| `--clock MHz` | The processor's clock: 3.579545, the normal one, or 7.15909. The faster one is jumper J8's, for a board with faster parts than Appendix I's, and HydraOS must be built with `--clock 2` too |
-| `--acia wdc` | A WDC W65C51N chip for the serial port, instead of a Rockwell one, and the kernel ROM for it (`bios_wdc.bin`) |
+| `--modules N` | How many RAM modules are on the memory cards, 1 to 15. If you don't give N, it's the number in the environment variable `HYDRA_MODULES`, or 3 if that isn't set. Three is one card, as on this book's Hydra |
+| `--board B` | The board: `2.0A` or `1.8D`. You get a 2.0A if you don't say. It runs at 7.16 MHz, or 3.58 in slow mode. The older 1.8D runs at 3.58 MHz all the time, and has no time chip |
+| `--rtc unset` | The time chip isn't set yet, as a new board's isn't. Without this option, it has your computer's date and time |
+| `--clock MHz` | Another clock than the board's own, to see what a Hydra does at the wrong speed |
+| `--switches BB` | On a 2.0A board, what the switches on J8 make at $FFF4, as a byte in hex. It's `00`, all off, if you don't give it |
+| `--no-j5` | On a 2.0A board, no jumper on J5, so slot 0 works at 3.58 MHz |
+| `--acia wdc` | A WDC W65C51N chip for the serial port, instead of a Rockwell one, and the kernel ROM for it |
 | `--seed N` | The random values that RAM and the registers have at power-up: the same N gives the same values every time |
 | `--bios FILE`, `--prom FILE` | Use other ROM images than HydraOS's own. `--prom`'s FILE is the whole paged ROM, its chips' images one after another |
 | `--sd FILE` | An SD card image, in SD device 0 (then 1, and so on, for more). The Hydra reads and writes the file itself |
@@ -60,6 +64,12 @@ node reborn/sim/run.js [options]
 | `--pc-log` | List what the Hydra does with `/pc` as it happens |
 | `--pc-damage F,...` | Damage some of `/pc`'s messages on the serial line, to test that they're sent again: `qN` the Nth message from the Hydra, `rN` the Nth reply |
 | `--9p [HOST:]PORT` | With `-i`: a program on your PC (Linux's `mount -t 9p`) can use the emulated Hydra's files through this network port, as with the PC tool (section 9.10); type `exportfs &` at the Hydra first. HOST is the address it listens on (`127.0.0.1` unless you say). `--9p-log` lists the messages |
+
+**The grid** (section 26.8):
+
+| Option | What it does |
+|---|---|
+| `--grid` | With `-i`: the Hydra can use the grid, at `/grid`. Your PC fetches the pages for it, so any host that your PC can reach will do. `--pc-log` lists what it asks for |
 
 **Looking inside** (for finding bugs in HydraOS itself):
 
@@ -103,7 +113,7 @@ and takes commands:
 | Command | What it does |
 |---|---|
 | `c` | Continue |
-| `n` [N] | Run the next N instructions (1), showing each |
+| `n` [N] | Run the next N instructions (1), showing each. If N is more than 32, it shows only the last four |
 | `r` | Show the registers |
 | `t` | Show the tasks |
 | `m` ADDR [N] [T] | Show N bytes (64) at ADDR, as task T sees memory, or as the running task does without T |
@@ -112,14 +122,15 @@ and takes commands:
 | `w` ADDR[:T] | Stop when ADDR is written (by task T) |
 | `x` | Quit the emulator |
 
-The debugger, `db` (Chapter 29), is for debugging a program. The monitor is for when you need to watch HydraOS
+The debugger, `db` (Chapter 30), is for debugging a program. The monitor is for when you need to watch HydraOS
 itself.
 
 ## H.4 The web emulator
 
 The web emulator (section 2.1) has its choices on its page. It has the buttons **Power cycle**, **Reset**, **Pause**
 and **Sound**, and a choice of speed: **Real time**, **2×**, **4×** or **As fast as it goes**. Its **Setup…** panel
-chooses a Vera X, its keyboard and mouse, the clock chip, one to three RAM modules, and the SD cards.
+chooses the board (2.0A or 1.8D), a Vera X, its keyboard and mouse, the clock chip, 1 to 15 RAM modules, and the SD
+cards.
 
 ## H.5 The PC tools
 
@@ -166,7 +177,7 @@ and any disk smaller than the image.
 as `/pc` (Chapter 5):
 
 ```text
-node reborn/sim/tools/hydrapc.js PORT FOLDER [options]
+node reborn/sim/tools/hydrapc.js PORT [FOLDER] [options]
 node reborn/sim/tools/hydrapc.js PORT IMAGE [options]
 ```
 
@@ -181,10 +192,11 @@ Don't give the same image to an emulator (`--sd`) while the PC tool has it.
 | `--read-only` | The Hydra can read the folder (or the image), but not change it |
 | `--drives` | Instead of a folder: all the PC's drives, each at `/pc` by its letter (`/pc/c`, `/pc/d`, and so on) |
 | `--baud N` | The serial line's speed (9600, the Hydra's when it starts) |
-| `--log` | List the Hydra's requests for `/pc` as they're served |
+| `--log` | List the Hydra's requests for `/pc` and `/grid` as they're served, and 9P's messages |
 | `--no-size` | Don't tell the Hydra the window's size |
 | `--win32-input` | As the emulator's (H.1) |
-| `--9p [HOST:]PORT` | Let a 9P program on the PC (Linux's `mount -t 9p`, or `hydra9p.js` below) use the Hydra's files through this network port (section 9.10). With it, the FOLDER can be left out |
+| `--9p [HOST:]PORT` | Let a 9P program on the PC (Linux's `mount -t 9p`, or `hydra9p.js` below) use the Hydra's files through this network port (section 9.10) |
+| `--no-grid` | Don't let the Hydra use the grid through this PC (section 26.8). Without this it can, at `/grid`. With it, there must be a FOLDER or `--9p` |
 
 In the PC tool, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>X</kbd> quits, and <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>L</kbd> turns
 the log on or off. <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd> shows `/pc`'s counts so far: the requests, the frames
@@ -214,6 +226,21 @@ HOST is the PC tool's address. It's `127.0.0.1` unless you say. `-a ANAME` start
 hydra9p.js ends with status 0 if everything worked, 1 if something didn't (it says what, and does the rest), and 2 if
 the command line is wrong. Only one 9P program can use the port at a time. In PowerShell, copy a file that isn't
 text with `get`, not with `cat` and `>`, which would turn it into text.
+
+**png2bmx.js** makes a picture for the grid's pages (section 26.7). It turns a PNG into a BMX file:
+
+```text
+node reborn/sim/tools/png2bmx.js IN.png OUT.bmx [--bpp N] [--width N] [--start N] [--dither]
+```
+
+| Option | What it does |
+|---|---|
+| `--bpp N` | How many bits for each dot: 1, 2, 4 or 8, for 2, 4, 16 or 256 colours |
+| `--width N` | Make the picture N dots wide, and as high as fits |
+| `--start N` | The first of the Vera X's colours that it uses |
+| `--dither` | Mix dots of the colours there are to look like more colours. It's good for photographs, but not for drawings |
+
+A picture can be 640 by 480 dots with 2 or 4 colours, and 320 by 240 with more.
 
 **hysong.js** turns a score (section 15.6) into a ZSM song on the PC, as `play -o` does on the Hydra. It can make a
 VGM file too, so that you can hear the song on the PC:

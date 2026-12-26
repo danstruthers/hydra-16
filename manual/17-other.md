@@ -2,7 +2,7 @@
 
 This chapter covers the rest of the Hydra's devices. They're the I/O header and its pins, the I²C bus, the SPI
 devices and the clock. Then come the kernel's own devices, which show the tasks, the environment, the shared memory
-and the ROM's modules as files.
+and the ROM's modules as files. One of them lets a program answer questions in a file.
 
 > **IN THIS CHAPTER:** You'll read switches and light LEDs on the I/O header, talk to I²C and SPI chips, set the
 > clock, and look at the system through the kernel's own files: the tasks, the environment, shared memory and the
@@ -79,7 +79,8 @@ Reading `ctl` gives a line for each pin, with its number, its direction and its 
 many it has counted, and then CA2's setting. An input with nothing connected reads 1.
 
 **Waiting for a button.** CA1 is an input that the VIA watches for you. Connect a push button from CA1 (pin 11) to
-ground (pin 1), and a 10K resistor from CA1 to +5 V (pin 2). Then each press makes CA1 fall, and a read of
+ground (pin 1); on a 1.8D board, add a 10K resistor from CA1 to +5 V (pin 2), which a 2.0A board has on it already
+(RN1). Then each press makes CA1 fall, and a read of
 `/dev/gpio/ca1` waits for the next press:
 
 ```text
@@ -96,7 +97,7 @@ as several.
 ground. One wire is a clock, SCL, and the other is data, SDA. Each chip on the bus has an **address**, a number from
 $08 to $77, so many chips can share the two wires. Memory chips, clocks, temperature sensors, small displays and the
 Vera X's keyboard controller all use it. The Hydra's I²C bus is on J27, with SCL on pin 3 and SDA on pin 4. The
-pull-up resistors are already on the board.
+pull-up resistors are already on the board. The time chip, U22, is on the bus too, at address $6F.
 
 `kdev` serves the bus as `#i`, at `/dev/i2c`. Its directory has `ctl`, and a file for each chip that answers, named
 by its address in hex:
@@ -108,15 +109,16 @@ by its address in hex:
 /> ls /dev/i2c
 ctl
 42
+6f
 ```
 
-Here, `42` is the Vera X's keyboard controller. Writing to a chip's file sends it bytes, and reading the file reads
+Here, `42` is the Vera X's keyboard controller, and `6f` is the time chip. Writing to a chip's file sends it bytes, and reading the file reads
 bytes from the chip, up to 64 at a time. Many chips have **registers**, which are numbered places inside them. With
 `ctl`'s `subaddress` command, the file's offset is the register to read or write.
 
 | `ctl` command | What it does |
 |---|---|
-| `speed` *n* | The bus's speed, in kilohertz, from 1 to 100. The Hydra can only go about 40 |
+| `speed` *n* | The bus's speed, in kilohertz, from 1 to 100. The Hydra can only go about 80, or 40 in slow mode |
 | `subaddress 0` | Just bytes |
 | `subaddress 1` | The file's offset is a one-byte register number, sent first (most chips) |
 | `subaddress 2` | A two-byte register number, high byte first (big memory chips) |
@@ -149,11 +151,11 @@ The kernel counts **ticks**, 200 a second, and keeps the time. Three files, from
 |---|---|
 | `/dev/ticks` | The ticks since the Hydra started (counting up to 65,535, then from 0 again) |
 | `/dev/time` | The date and time, as `2026-10-12 09:41:00`. Write one in the same form to set the clock |
-| `/dev/rtc` | Whether there's a DS1747 clock chip: `running`, `stopped` or `none`. `stopped` means it needs setting. `running` has `battery low` after it if the chip's battery is running down |
+| `/dev/rtc` | Whether there's a time chip: `running`, `stopped` or `none`. `stopped` means it needs setting |
 
-A **DS1747** is task RAM and a clock in one, with a battery that keeps the clock running while the Hydra is off. It
-fits in U7's socket, in place of the task RAM chip. With one fitted, the Hydra sets its clock from the chip as it
-starts, and setting `/dev/time` sets the chip too.
+The **time chip**, U22 (section 4.5), keeps the clock running on its battery while the Hydra is off. The Hydra sets
+its clock from the chip as it starts, and setting `/dev/time` sets the chip too. A 1.8D board has no time chip, so its
+clock starts at 2000-01-01 each time it's switched on.
 
 ## 17.6 null, zero and kmesg
 
@@ -171,6 +173,7 @@ shows the environment of the task that's looking, with a file for each variable:
 
 ```session
 /> ls /env
+console
 task
 path
 prompt
@@ -220,15 +223,15 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 103 1
+forth call - 63 1
 /> cat /proc/1/fd
 /
-0 rw #c 368 #c/cons
-1 rw #c 368 #c/cons
-2 rw #c 368 #c/cons
+0 rw #c 367 #c/cons
+1 rw #c 367 #c/cons
+2 rw #c 367 #c/cons
 3 r #p 0 /proc/1/fd
 /> cat /proc/1/regs
-PC=DBE9 A=EB X=F9 Y=FD S=DA P=9E W=02 U=DB RAM=00 ROM=1F
+PC=CEE2 A=E5 X=C2 Y=FE S=D9 P=3B W=04 U=CE RAM=00 ROM=24
 ```
 
 | `ctl` command | What it does |
@@ -238,12 +241,12 @@ PC=DBE9 A=EB X=F9 Y=FD S=DA P=9E W=02 U=DB RAM=00 ROM=1F
 | `note` *n* | Send it note *n* |
 | `stop` | Stop it: it isn't given any more turns until it's started again |
 | `start` | Start it again |
-| `step`, `next`, `break`, `nobreak` | For the debugger, `db` (Chapter 29) |
+| `step`, `next`, `break`, `nobreak` | For the debugger, `db` (Chapter 30) |
 
 `cat` ran in task 1, HyForth's own (section 7.5), so it was looking at itself. Task 1 was in the `call` state,
 because `cat` was asking `/proc`'s driver for the file. The file on fd 3 is the one `cat` had open. The registers
 are the task's as it stopped to wait for the driver, in the middle of `cat`'s request. That's in the kernel, as
-`W=02` shows.
+`W=04` shows.
 
 `ps` and `top` read `/proc`. So does the debugger, which reads and writes a program's memory through `mem`.
 
@@ -277,7 +280,30 @@ Segment 15 is the shared RAM disk, 64 banks or 512K.
 directory, `bin`, of the modules that are programs, and the namespace adds that to `/bin`. `mods` lists the modules
 in more detail (Chapter 11).
 
-## 17.11 Pipes, and raw memory
+## 17.11 /dev/ask: files that a program answers
+
+The files so far come from drivers, or from a disk. The files of `#q`, at `/dev/ask`, come from ordinary programs. When you read
+one, HydraOS asks the program that made it, waits for the answer, and gives you that. So a program can offer the time in
+words, or the score of a game, to every other program that can read a file.
+
+| File | What it is |
+|---|---|
+| `new` | For the program that answers. It opens this to read and write, writes a name, and the file of that name is there. Then it reads each question from it, and writes the answer |
+| *name* | For everyone else. Reading it asks an empty question, and gives the answer |
+
+To ask a question that isn't empty, open the file to read and write, write the question, go back to the start of the file, and
+read. Until a program makes a file, there's only `new`:
+
+```session
+/> ls /dev/ask
+new
+```
+
+The easy way to make one is in hylang, with `answer`: section 22.10 has an example. There can be 8 such files at once. A name
+can have 15 characters, and a question or an answer 8K. The file goes when its program ends, and whoever was still waiting
+for an answer gets the error `broken pipe`.
+
+## 17.12 Pipes, and raw memory
 
 `#|` makes **pipes**. Each time it's opened, it makes a new pipe, 512 bytes long, whose two ends are two files.
 What's written to one end can be read from the other. The shell makes one for each `|` in a command line. There can

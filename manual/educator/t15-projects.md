@@ -1,6 +1,6 @@
 # Topic 15. The Projects
 
-This topic covers the Companion's ten projects. For each one, it gives:
+This topic covers the Companion's eleven projects. For each one, it gives:
 
 - the answers to "Understand it first";
 - what to look for under each row of the rubric;
@@ -12,8 +12,8 @@ The rubric is Topic 7's. Every project sheet ends with the students' version of 
 **It's the student's own**, **It can be read** and **It can be explained**. The last row is assessed by talking,
 as Topic 7 says. The sheet's "hardest bug" question is the second question you'll ask.
 
-A general rule for Projects 1 to 9 is that **the starting listing is not the project.** A student who has typed it
-in and run it has done the equivalent of a lab. The project is what they do to it next. Project 10 has no listing,
+A general rule for Projects 1 to 10 is that **the starting listing is not the project.** A student who has typed it
+in and run it has done the equivalent of a lab. The project is what they do to it next. Project 11 has no listing,
 so the first thing to agree is the student's starting point.
 
 Each sheet's box gives one figure of lessons, the same as Topic 2's table. Where Topic 2 gives a range, the sheet
@@ -28,8 +28,8 @@ lower figure.
    4 must become a 5, or the new one is never asked. A better design, and a good extension, is to end the data
    with a marker, such as `"end"`, and loop until it's read.
 2. So that capitals don't matter. `65c02` and `65C02` both count.
-3. `INPUT` treats a comma as the end of an answer, so "Paris, France" would be cut short. `LINE INPUT` takes the
-   whole line, commas and all.
+3. `INPUT` treats a comma as the end of an answer, so "Paris, France" is two answers where it wants one. It says
+   `?Redo from start`, and asks again. `LINE INPUT` takes the whole line, commas and all.
 
 **Against the rubric.**
 
@@ -309,7 +309,7 @@ rc jot2 Buy solder
 /ram> rc jot2 -n
       2
 /ram> rc jot2 -f solder
-2000-01-01 00:01:12 Buy solder
+2000-01-01 00:01:10 Buy solder
 /ram> rc jot2 -z
 usage: jot [-n] [-l] [-f word] [words ...]
 ```
@@ -464,9 +464,9 @@ The sheet has two routes in, HyBASIC and HyForth. Both race the same routine, so
 
 **Understand it first.**
 
-1. On the manual's Hydra, the HyBASIC route shows about fifty times, with 2.7 seconds against a twentieth of a
-   second. The HyForth route shows about five times, with 39 ticks against 8. HyForth's own loop is ten times
-   faster than HyBASIC's to begin with.
+1. On the manual's Hydra, the HyBASIC route shows about twenty-seven times, with 0.7 seconds against a fortieth of a
+   second. The HyForth route shows about five times, with 19 ticks against 4. HyForth's own loop is about seven
+   times faster than HyBASIC's to begin with.
 2. By using two registers together. X is the low byte of a 16-bit count, and Y the high byte.
 3. `inx` adds 1 to X every time round. `iny` happens only when X goes round from $FF to $00. That's first on the
    256th time round.
@@ -487,8 +487,9 @@ The sheet has two routes in, HyBASIC and HyForth. Both race the same routine, so
 
 **Expect** crashes. A machine-code routine that never reaches its `rts`, or that writes where it shouldn't, can
 take HyBASIC or HyForth down with it, and sometimes needs a reset. That's normal at this level, and it's why the
-work should be saved before every run. A loop that never ends is stopped with <kbd>CTRL</kbd>-<kbd>C</kbd> as
-usual. On the HyForth route, a routine that jumps to its own labels fails when it's loaded. That's because
+work should be saved before every run. <kbd>CTRL</kbd>-<kbd>C</kbd> stops a HyBASIC loop, but it doesn't stop a
+machine-code routine that never ends. <kbd>CTRL</kbd>-<kbd>\\</kbd> does. It ends HyBASIC and the shell too, and a new
+shell starts. On the HyForth route, a routine that jumps to its own labels fails when it's loaded. That's because
 `as -b` assembles it for $0800, and it runs wherever `code` is. Routines made of relative branches, like
 `count.s`, are safe.
 
@@ -549,9 +550,9 @@ cd /sd/0/work
 0:/work> fd close-file throw
 0:/work> : timed ( n -- ) sys-ticks swap  code 0 rot 256 /mod sys  2drop 2drop  sys-ticks swap - . ." ticks" cr ;
 0:/work> 10000 timed
-6 ticks
+3 ticks
 0:/work> 30000 timed
-18 ticks
+8 ticks
 ```
 
 `256 /mod` splits the number into its low byte, for X, and its high byte, for Y.
@@ -784,10 +785,68 @@ hylang> (encode secret (- 0 (guess-key secret)))
 
 The sheet's last question has no single answer. A sentence or two is usually enough, but a short message can have
 another letter as its commonest, and then the guess is wrong. That's why real code breakers want long messages. A
-student who tries the breaker on a whole file will find it slow. hylang takes about half a minute over the 2,624
-bytes of `/rom/README`.
+student who tries the breaker on a whole file will find it slow. hylang takes many seconds over a file as long as
+`/rom/README`.
 
-## Project 10. Your Own
+## Project 10. A Game for Two: Who's Quickest?
+
+**Understand it first.**
+
+1. `=(dots (every 0.5 ...))` asks for them. It makes a timer, whose function prints one dot. `run-events` calls that
+   function. It can, because `await-any`, in `first-key`, stops only the game, not the program. With `(sleep secs)`,
+   nothing else would get a turn. There'd be no dots, and no look at the keys until the time was up. Then `(key)` would
+   wait for ever if nobody pressed.
+2. The first time, `NIL` is good. Nobody was too early, so it's time for `GO!`. The second time, it means that nobody
+   has pressed in three seconds.
+3. The slower player's key is still waiting to be read. The next round finds it at once, and says "Too soon". The line
+   reads what's left over, and throws it away.
+4. `(clock)` is the time in seconds since hylang started. The program notes it at `GO!`, and takes that from the time
+   when the key came.
+5. `(start {game})` runs the game until it first waits, which is the `nap` before round 1. `(run-events)` does the
+   waiting, and goes on with the game each time. Without it, the program prints its first line and comes to its end,
+   and the prompt is back.
+
+**Against the rubric.**
+
+* *It works:* the game is fair, so the quicker player always wins the point, and the wrong key does no harm.
+* *It's the student's own:* the student added names, a sound, a `STOP!`, a third player or a best time.
+* *It can be read:* every function has a comment that says what it's for.
+* *It can be explained:* the student can say which parts of the program are going on at the same time, and what each
+  one is waiting for.
+
+**Expect** `'pause': there's no prompt round it`. It means that `nap` or `await-any` was called outside the `start`.
+Often that's in a handler, or at the prompt, when a function was being tried by itself. `(start {round 1})` and then
+`(run-events)` tries one round. Expect a `sleep` where a `nap` was meant, too. It works, but the dots stop.
+
+**A worked change** mends the wrong keys. In the starting listing, `await-any` ends at *any* key, so an <kbd>X</kbd> in
+the middle of the dots brings `GO!` at once. This `first-key` goes on waiting, for whatever is left of the time:
+
+```text
+(fun {first-key secs} {do               ; Who presses first?  NIL: nobody, in that time
+  =(end (+ (clock) secs))
+  =(who NIL)
+  (while (and (not who) (< (clock) end)) (do
+    =(event (await-any {{:keys :press}} (max 0 (- end (clock)))))
+    (if event (set! {who} (player (thd event))))))
+  who})
+```
+
+**The challenge.** The points are a hash, and `freeze` writes a hash as text. The two lines below that use `freeze` and
+`thaw` are the heart of it. The rest is asking `(exists? "/sd/0/work/match")` when the game starts, and removing the
+file when somebody has won.
+
+```session
+hylang> (def {points} #({{"A" 1} {"L" 2}}))
+=> NIL
+hylang> (write-file "/ram/match" (freeze points))
+=> NIL
+hylang> (def {points} (thaw (read-file "/ram/match")))
+=> NIL
+hylang> (points "L")
+=> 2
+```
+
+## Project 11. Your Own
 
 This sheet is for Shape D's term 3, a club's project wall, or any student who has finished a project and wants
 their own. It has the same parts as the others, with the student writing what the others print.

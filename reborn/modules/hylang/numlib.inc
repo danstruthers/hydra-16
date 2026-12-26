@@ -748,17 +748,20 @@ nl_emit:
             rts
 
 ; The number .A, .X out, as print and repr show it (print.inc's): in the base; save's form (pm 2), with the base's
-; prefix if it isn't decimal (as danlang's save writes it, so it reads back in any base)
+; prefix if it isn't decimal (as danlang's save writes it, so it reads back in any base); freeze's (pm 3), in decimal
 num_print:
             sta         nl_v
             stx         nl_v + 1
             stz         nl_spc
             lda         pm
+            cmp         #3                                  ; (freeze's: decimal, whatever the base)
+            beq         @decimal
             cmp         #2
             bne         @out
             lda         nl_flags                            ; (save's: decimal, as print has it, without its prefix:
             lsr                                             ;   d; else # and the base's string)
             bcc         @prefix
+@decimal:
             LDAX        s_decimal
             jsr         nl_spec_ax
             bra         @spec
@@ -808,7 +811,8 @@ num_parse:
             stz         n_abt
             lda         #NP_NOT
             sta         n_res
-            lda         nl_dec
+            lda         nl_dec                              ; (Or a decimal text, whatever the base: rd_dec, thaw's)
+            ora         rd_dec
             beq         @lib
             jsr         nl_fixword
             bcs         @lib
@@ -819,6 +823,12 @@ num_parse:
             MOVR        r0, hq
             MOVR        r1, hn
             LDR         r4, 0
+            lda         rd_dec
+            beq         :+
+            LDAX        s_decimal
+            jsr         nl_spec_ax
+            LDR         r4, NL_S
+:
             LDR         r2, NL_R
             LDR         r3, NL_ROOM
             LDR         r15, NUM_PARSE

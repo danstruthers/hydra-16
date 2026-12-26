@@ -1,0 +1,30 @@
+~idml{
+  ~metadata{
+    ~title{Guess the number}
+    ~code{
+      (def {secret} (+ 1 (random 100)))
+      (def {tries} 0)
+
+      (fun {say text} {set-value :answer text})
+
+      (fun {judge guess} {cond
+        {(not (num? guess)) (say "That isn't a number.")}
+        {(< guess secret) (say "Too small.")}
+        {(> guess secret) (say "Too big.")}
+        {T (say (format "Right! You took {} guesses." tries))}})
+
+      (on :guess :change (fn {id text} {do
+        (set! {tries} (+ tries 1))
+        (judge (try (val text) NIL))
+        (set-value :guess "")}))
+    }
+  }
+  ~document{
+    ~h1{Guess the number}
+    I'm thinking of a number from 1 to 100.
+
+    ~input(name: guess){Your guess}
+
+    ~b(id: answer){Type it, and press RETURN.}
+  }
+}

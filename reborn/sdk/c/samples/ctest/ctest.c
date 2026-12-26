@@ -47,8 +47,7 @@ int main (int argc, char* argv[])
 {
     static char* args[] = { "code", "oops", 0 };
     FILE* f;
-    char line[64];
-    char cwd[HY_PATH_MAX + 1];
+    static char line[HY_PATH_MAX + 1], cwd[HY_PATH_MAX + 1];
     char msg[HY_EXIT_MSG_MAX + 1];
     int fd, i;
     char* p;
@@ -128,6 +127,9 @@ int main (int argc, char* argv[])
     check ((unsigned) (hy_ticks () - start) >= 20, "hy_sleep_ticks");
     start = hy_ticks () + 10;
     check (hy_sleep_until (start) == 0 && (int) (hy_ticks () - start) >= 0, "hy_sleep_until");
+    i = hy_speed (HY_SPEED_ASK);
+    check (hy_speed (HY_SPEED_SLOW) == i && hy_speed (i) == HY_SPEED_SLOW && hy_speed (HY_SPEED_ASK) == i,
+           "hy_speed: asked, slow, and put back");
     c = clock ();
     sleep (1);
     check (clock () - c >= CLOCKS_PER_SEC, "sleep, clock");
@@ -167,7 +169,8 @@ int main (int argc, char* argv[])
     check (system (0) == 1, "system (NULL): there's a shell");
     check (system (CODE " 3") == 3, "system: an exit code");
     check (system (CODE) == 0, "system: success");
-    check (system ("echo piped | " CODE " 4 && echo no") == 4, "system: a pipeline");
+    /* (Neither end reads or writes: one that wrote could find the other gone) */
+    check (system (CODE " | " CODE " 4 && echo no") == 4, "system: a pipeline");
     i = hy_spawn (CODE, args, 0);
     check (i > 0 && hy_wait (i, msg) == 1 && strcmp (msg, "oops") == 0, "hy_spawn, hy_wait: a message");
     check (hy_spawn ("/nosuch", args, 0) < 0 && errno == ENOENT, "hy_spawn: no such program");
@@ -277,7 +280,7 @@ int main (int argc, char* argv[])
             sprintf (p, "\n%d %c ", w, i ? '1' : '0');
             check (w > 0 && strstr (b, p) != 0, i ? "hy_wnew (HY_WGROUP): a window in a group of its own" :
                 "hy_wnew: a window in this one's group");
-            sprintf (p, "#c%d/cons", w);
+            sprintf (p, "%s%d/cons", getenv ("console") ? getenv ("console") : "#c", w);
             fd = open (p, O_RDWR);
             check (fd >= 0 && write (fd, "x", 1) == 1 && close (fd) == 0, "hy_wnew: its cons written, closed");
         }

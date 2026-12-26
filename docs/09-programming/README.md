@@ -13,7 +13,7 @@ servers that make devices of their own, and with the system's libraries.  It bui
 3. [Servers and drivers](servers.md): serving files with srvlib, requests and waiting, interrupts, putting a driver in
    the ROM.
 4. [Libraries](libraries.md): library modules and `XCALL`, the number libraries and their stored format, the asm
-   library.
+   and sha libraries.
 5. [An operating system of your own](your-own-os.md): what boots, init, and a system of your own on the base.
 6. [The system call reference](calls-reference.md): every call, generated from the specification.
 
@@ -59,8 +59,12 @@ You'll start with programs in files: build on the PC, copy to a card or `/pc`, r
   a server's).
 * **Your RAM is `$0400` up** (a RAM program's from `$0800`), to `$7FFF`; your banks are at `$8000` when you select them.
 * **Never write `T`, `V` or `W`**, and leave the I/O area to the drivers: use the devices' files.  (`U` and `$00` are
-  yours, for your shared segments and banks.)
+  yours, for your shared segments and banks.  W7, the CPU's speed, is set by `SPEED`.)
 * **Never hold interrupts off** for more than 200 cycles.
+* **Don't time things by counting cycles**: the CPU runs at 7.16 MHz, or at 3.58 MHz with W7 set, and an access to
+  `$FF10-$FFEF` (the ACIA, the YM2151, the slots' ports) takes one 3.58 MHz cycle at either speed.  The tick and the
+  VIA's timers keep the same time at both speeds.  A delay loop that must last at least so long is counted for
+  7.16 MHz.  Code that must run at 3.58 MHz calls `SPEED` (`SPEED_SLOW`), and puts back what it answered after.
 * **A long job is fine**: the scheduler preempts you.  But a busy loop waiting for something wastes the CPU: wait in a
   call (`READ`, `SLEEP`, `SEM_ACQUIRE`, `PAUSE`) instead.
 * **Take your notes**: Ctrl-C ends a program unless it has a handler (`NOTIFY`), and a handler should end it soon.
@@ -78,7 +82,7 @@ walks through it, and it's on HydraOS's card:
 /> /sd/0/sample/hi Ann Bob
 Hello, Ann!
 Hello, Bob!
-I'm task 4, in /, in window 0.
+I'm task 2, in /.
 ```
 
 The samples, in `reborn/sdk/asm/samples` and `reborn/sdk/c/samples` (built onto the card at `/sd/0/sample` and
@@ -95,6 +99,6 @@ The samples, in `reborn/sdk/asm/samples` and `reborn/sdk/c/samples` (built onto 
 | `keys` (C) | conio: the screen and raw keys |
 | `tones`, `jukebox` (C) | Sound |
 | `sketch`, `shapes` (C) | The Vera X: drawing and the mouse; cc65's TGI |
-| `harn` (C) | `harn.h` and `dice.h`: a HarnMaster character made, a blow struck at it, some dice |
+| `harn` (C) | `harn.h` and `dice.h`: a HârnMaster character made, a blow struck at it, some dice |
 | `race`, `chorus`, `philo`, `prodcons`, `round` (C) | Tasks working together: shared segments and semaphores |
 | `ntest`, `ctest` (C) | The number library's test; the C library's test |

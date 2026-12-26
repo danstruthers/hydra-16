@@ -8,10 +8,10 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 
 * **Lines.** A line holds one statement, or several separated by `:`. A line with a number first is part of the
   program. A line without one is done at once. A label, which is a name and a `:`, can mark a line instead of a
-  number, for `GOTO` and `GOSUB`.
-* **Names.** A name is made of letters, digits, `_` and `.`, and starts with a letter. Capitals and small letters
-  are the same. A name ending in `$` holds a string, and any other name holds a number. The endings `%`, `&`, `!`
-  and `#` are allowed, and mean a number.
+  number, for `GOTO` and `GOSUB`. A line of a program's file has 254 characters at most.
+* **Names.** A name is made of letters, digits, `_` and `.`, and starts with a letter. It has 40 characters at most.
+  Capitals and small letters are the same. A name ending in `$` holds a string, and any other name holds a number. The
+  endings `%`, `&`, `!` and `#` are allowed, and mean a number.
 * **Numbers.** You can write a number in any of Chapter 18's forms, and in `&H`, `&O`, `&B` and `E` notation.
   Every number variable can hold any kind of number, so `INTEGER`, `LONG`, `SINGLE`, `DOUBLE` and `NUMBER` all
   mean "a number".
@@ -32,7 +32,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `ARG$` | `ARG$(n)` | A program's argument *n*. Argument 0 is its file's name |
 | `AS` | | In `DIM`, `OPEN`, `NAME` and `TYPE` |
 | `ASC` | `ASC(s$)` | The code of the first character |
-| `ASM` | `ASM` ... `END ASM` | Assembly language in the program (Chapter 27); `CALL ASM` *label* calls it |
+| `ASM` | `ASM` ... `END ASM` | Assembly language in the program (Chapter 28); `CALL ASM` *label* calls it |
 | `ATN` | `ATN(x)` | The arctangent |
 | `BANK` | `BANK n`, `BANK()` | Which RAM bank `PEEK` and `POKE` see at $8000 |
 | `BASE` | `BASE b$`; `OPTION BASE 0` \| `1` | The base numbers are read and shown in; arrays' lowest index |
@@ -55,7 +55,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `COMMAND$` | `COMMAND$` | A program's arguments |
 | `COMPLEX` | `COMPLEX(re, im)` | A complex number |
 | `CONST` | `CONST` *name* `=` *value*, ... | Constants |
-| `CONT` | `CONT` | Carry on after `STOP` or <kbd>CTRL</kbd>-<kbd>C</kbd> |
+| `CONT` | `CONT` | Carry on after `STOP`, <kbd>CTRL</kbd>-<kbd>C</kbd> or an error (its statement again) |
 | `COS` | `COS(x)` | The cosine |
 | `CSRLIN` | `CSRLIN` | The cursor's row |
 | `CVN` | `CVN(s$)` | The number whose bytes *s$* is (`MKN$`'s opposite) |
@@ -63,7 +63,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `DATE$` | `DATE$` | The date: `yyyy-mm-dd` |
 | `DECLARE` | `DECLARE SUB` \| `FUNCTION` *name*`(`*params*`)` | Allowed, but not needed |
 | `DEFINT` ... `DEFSTR` | `DEFSTR` *a*`-`*z*, ... | Names starting with these letters hold strings (`DEFSTR`) or numbers (the rest) |
-| `DELETE` | `DELETE` *from*`-`*to* | Remove program lines |
+| `DELETE` | `DELETE` *from*[`-`*to*] | Remove program lines |
 | `DENOMINATOR` | `DENOMINATOR(x)` | A fraction's bottom |
 | `DIGITS` | `DIGITS n`, `DIGITS()` | The math functions' precision |
 | `DIM` | `DIM [SHARED]` *name*[`(`*bounds*`)`] [`AS` *type*], ... | Arrays, and variables of a type |
@@ -72,7 +72,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `DRAW` | `DRAW s$` | Draw with moves (section 24.6) |
 | `EDIT` | `EDIT [label]` | Edit the program in the screen editor |
 | `ELSE`, `ELSEIF` | | In `IF` |
-| `END` | `END`; `END IF` \| `SELECT` \| `SUB` \| `FUNCTION` \| `TYPE` | End the program; end a block |
+| `END` | `END [n]`; `END IF` \| `SELECT` \| `SUB` \| `FUNCTION` \| `TYPE` \| `ASM` | End the program (status *n*); end a block |
 | `ENV$`, `ENVIRON$` | `ENV$(name$)` | An environment variable |
 | `ENVIRON` | `ENVIRON "name=value"` | Set one; with no value, remove it |
 | `EOF` | `EOF(f)` | -1 at the file's end |
@@ -80,6 +80,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `ERASE` | `ERASE` *array*, ... | Drop arrays |
 | `ERL`, `ERR`, `ERR$` | | The last error's line, number and message |
 | `ERROR` | `ERROR n` | Make error *n* |
+| `EVENT$` | `EVENT$` | In the handler of an `ON SIGNAL`: the signal's data |
 | `EXIT` | `EXIT FOR` \| `DO` \| `SUB` \| `FUNCTION` | Leave a loop or procedure at once |
 | `EXP` | `EXP(x)` | *e* to the power *x* |
 | `FIB` | `FIB(n)` | The *n*th Fibonacci number |
@@ -102,10 +103,13 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `INCLUDE` | `INCLUDE "file"` | Put another file's lines here |
 | `INKEY$` | `INKEY$` | The key pressed, or `""` |
 | `INPUT` | `INPUT [;] ["prompt" ; \| ,] v, ...`; `INPUT #f, v, ...` | Read values |
-| `INPUT$` | `INPUT$(n [, #f])` | *n* keys, or bytes of a file |
+| `INPUT$` | `INPUT$(n [, #f])` | *n* keys, or bytes of a file (255 at most) |
+| `INPUT(#f)` | `INPUT(#f) ON` \| `OFF` \| `STOP` | Look for an `ON INPUT` event, or don't |
 | `INSTR` | `INSTR([i,] s$, t$)` | Where *t$* is in *s$* (0: not there) |
 | `INT` | `INT(x)` | Round down |
+| `INTEGER`, `LONG`, `SINGLE`, `DOUBLE`, `NUMBER` | `AS INTEGER` ... | Types: each means any number |
 | `IS` | `CASE IS > 5` | In `CASE` |
+| `KEY` | `KEY(n) ON` \| `OFF` \| `STOP` | Look for an `ON KEY` event, or don't |
 | `KILL` | `KILL f$` | Remove a file |
 | `LBOUND`, `UBOUND` | `LBOUND(a [, d])` | An array's lowest and highest index |
 | `LCASE$`, `UCASE$` | `LCASE$(s$)` | Small letters; capitals |
@@ -121,7 +125,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `LOG` | `LOG(x)` | The natural logarithm |
 | `LOOP` | | In `DO` |
 | `LTRIM$`, `RTRIM$` | `LTRIM$(s$)` | Without spaces at the start; at the end |
-| `MID$` | `MID$(s$, i [, n])` | *n* characters from the *i*th |
+| `MID$` | `MID$(s$, i [, n])`; `MID$(v$, i [, n]) = s$` | *n* characters from the *i*th; put others in their place |
 | `MKDIR`, `RMDIR` | `MKDIR d$` | Make, remove a directory |
 | `MKN$` | `MKN$(x)` | A number's bytes, as a string |
 | `MOD` | *a* `MOD` *b* | The remainder |
@@ -129,9 +133,12 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `NEW` | `NEW` | Throw the program away |
 | `NEXT` | | In `FOR` |
 | `NOT` | `NOT` *a* | The opposite |
+| `NOTE` | `NOTE(n) ON` \| `OFF` \| `STOP` | Look for an `ON NOTE` event, or don't |
 | `NUMERATOR` | `NUMERATOR(x)` | A fraction's top |
 | `OCT$` | `OCT$(x)` | Its digits in octal |
+| `OFF` | | After an event, and in `SPRITE n OFF` |
 | `ON` | `ON n GOTO` \| `GOSUB` *lines*; `ON ERROR GOTO` *line* | Jump to the *n*th line; catch errors (`GOTO 0`: stop catching) |
+| `ON` *event* | `ON TIMER(s)` \| `KEY(n)` \| `NOTE(n)` \| `INPUT(#f)` \| `SIGNAL(name$) GOSUB` *line* | Do a `GOSUB` each time that event comes (`GOSUB 0`: don't any more): section 24.9 |
 | `OPEN` | `OPEN path$ FOR INPUT \| OUTPUT \| APPEND \| BINARY AS [#]f [LEN = n]` | Open a file |
 | `OPTION` | `OPTION BASE 0` \| `1` | Arrays' lowest index |
 | `OR` | *a* `OR` *b* | True if either is |
@@ -155,11 +162,11 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `REM` | `REM` *text* | A comment |
 | `RESTORE` | `RESTORE [line]` | `READ` from the first `DATA` again |
 | `RESUME` | `RESUME [0 \| NEXT \| line]` | After an error, go on: at the same statement again; at the next one; at a line |
-| `RETURN` | `RETURN [line]`; `RETURN` *value* | Back from `GOSUB`; a FUNCTION's value |
+| `RETURN` | `RETURN [line]`; `RETURN` *value* | Back from `GOSUB`, or from an event's handler; a FUNCTION's value |
 | `RND` | `RND`, `RND(x)` | A random number from 0 to 1 |
 | `RREG` | `RREG [a] [, x] [, y] [, p]` | The registers after the last `SYS` |
-| `RUN` | `RUN` | Run the program |
-| `SAVE` | `SAVE "file"` | Keep the program |
+| `RUN` | `RUN ["file"]` | Run the program (or load one, and run it) |
+| `SAVE` | `SAVE ["file"]` | Keep the program (with no name, in its own file) |
 | `SCREEN` | `SCREEN n` | A graphics mode: 0, 1, 2, 7, 12 or 13 (section 24.6) |
 | `SEEK` | `SEEK [#]f, pos`; `SEEK(f)` | The place in a file |
 | `SELECT` | `SELECT CASE` *x* | See `CASE` |
@@ -168,11 +175,13 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `SHELL` | `SHELL [line$]` | Run a command line |
 | `SHELL$` | `SHELL$(line$)` | A command line's output |
 | `SHL`, `SHR` | `SHL(x, n)` | Shift bits left, right |
+| `SIGNAL` | `SIGNAL name$ [, data$]`; `SIGNAL(name$) ON` \| `OFF` \| `STOP` | Make an `ON SIGNAL` event happen; look for it, or don't |
 | `SIN` | `SIN(x)` | The sine |
-| `SLEEP` | `SLEEP [s]` | Wait *s* seconds; with none, until a key |
+| `SLEEP` | `SLEEP [s]` | Wait *s* seconds; with none, until a key. It ends when an event's handler has run |
 | `SOUND` | `SOUND ch [, note [, patch [, vol]]]`; `SOUND "text"` | A note; a sound command |
 | `SPACE$` | `SPACE$(n)` | *n* spaces |
 | `SPC` | `PRINT SPC(n)` | *n* spaces, in `PRINT` |
+| `SPEED$` | `SPEED$`; `SPEED$ = "slow"` | The program's speed, `"fast"` or `"slow"`, read or set |
 | `SPRITE` | `SPRITE n, x, y [, image$]`; `SPRITE n OFF` | Sprites |
 | `SQR` | `SQR(x)` | The square root |
 | `STATIC` | `STATIC` *names* | In a procedure: variables kept between calls |
@@ -189,12 +198,13 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `TAN` | `TAN(x)` | The tangent |
 | `THEN` | | In `IF` |
 | `TIME$`, `TIMER` | | The time; seconds since midnight |
+| `TIMER ON` | `TIMER ON` \| `OFF` \| `STOP` | Look for the `ON TIMER` event, or don't |
 | `TO` | | In `FOR` and `CASE` |
 | `TYPE` | `TYPE` *name* / *field* `AS` *type* / `END TYPE` | A record type |
 | `UNTIL` | | In `DO` |
 | `USING` | `PRINT USING fmt$;` | A number's form |
 | `VAL` | `VAL(s$)` | The number at the start of *s$* (0 if none) |
-| `VIEW` | `VIEW [[SCREEN] (x1, y1)-(x2, y2)]` | Draw in only part of the bitmap |
+| `VIEW` | `VIEW [[SCREEN] (x1, y1)-(x2, y2)]` | Measure the drawing's coordinates from a corner of your own |
 | `WHILE`, `WEND` | `WHILE c` ... `WEND` | A loop |
 | `WIDTH` | `WIDTH n` | The screen's width |
 | `WINDOW` | `WINDOW [[SCREEN] (x1, y1)-(x2, y2)]` | Coordinates of your own |
@@ -330,11 +340,23 @@ error 11 in line 20 : division by zero
 carried on
 ```
 
+### Events
+
+```session
+> 10 ON SIGNAL("door") GOSUB 100
+> 20 SIGNAL "door", "Ann" : SIGNAL "door", "Bob"
+> 30 END
+> 100 PRINT EVENT$; " is at the door" : RETURN
+> RUN
+Ann is at the door
+Bob is at the door
+```
+
 ### The system, and bits
 
 ```session
 > PRINT DATE$; " "; TIME$
-2000-01-01 00:00:05
+2000-01-01 00:00:04
 > SHELL "echo hello from the shell"
 hello from the shell
 > PRINT STATUS
@@ -344,7 +366,7 @@ hello from the shell
 > ENVIRON "colour=blue" : PRINT ENV$("colour")
 blue
 > PRINT HEX$(PEEK(65533)); FRE(0) > 0
-E0-1
+F0-1
 > PRINT BIT(5, 0); SHL(1, 4); 12 AND 10; 12 OR 10; 12 XOR 10
  1  16  8  14  6
 ```
@@ -352,4 +374,5 @@ E0-1
 ## C.4 Errors
 
 HyBASIC's error messages name what went wrong. After an error, `ERR` gives its number, `ERR$` its message and `ERL`
-its line. A system error's number is 256 plus its code from Appendix G.
+its line. A system error has QuickBASIC's number if there's one that fits. For example, a file not found is
+53. If not, its number is 256 plus its code from Appendix G.

@@ -49,8 +49,8 @@ cd /sd/0/work
 0:/work> rc jot Feed the cat
 0:/work> rc jot Solder step 4
 0:/work> rc jot
-2000-01-01 00:00:35 Feed the cat
-2000-01-01 00:00:37 Solder step 4
+2000-01-01 00:00:34 Feed the cat
+2000-01-01 00:00:35 Solder step 4
 ```
 
 Then make it a command, by copying it into `/bin`. Now it runs by its name, from any directory:

@@ -5,12 +5,13 @@ lab section, a club leader, or a parent with one determined child. It doesn't te
 Builder's Manual* does that. This guide is about teaching *with* it: what to cover, in what order, how long it
 takes, what goes wrong, how to keep a room safe, and how to tell whether anyone learned anything.
 
-## The three books
+## The four books
 
 | Book | Who holds it | What it's for |
 |---|---|---|
-| **The User's and Builder's Manual** | Everyone | The tutorial and the reference. Every fact is in here, and only here. |
-| **The Student Companion** | Each student | A workbook, with the build log, 26 lab sheets, 10 projects, reference cards and a logbook. It has the questions, but not the answers. |
+| **The User's and Builder's Manual** | Everyone | The tutorial, and enough reference for every lab. |
+| **The Technical Reference** | One for the room | Every command, keyword, word, function and system call in full, with a page or so on each. |
+| **The Student Companion** | Each student | A workbook, with the build log, 26 lab sheets, 11 projects, reference cards and a logbook. It has the questions, but not the answers. |
 | **The Educator's Course Guide** | You | Course plans, notes on each lesson, safety, assessment, and the answers. |
 
 When this guide says "Chapter 6" or "section 6.4", it means the manual's. Labs, projects, units and cards, such as
@@ -45,9 +46,9 @@ teaches, grouped the way most computing curricula group things.
 ## How the answers were made
 
 Every transcript in this guide's answers was typed into a Hydra, and what's printed is what it said. It was the
-same Hydra the manual used: three RAM modules and the sample SD card, with no Vera X and no clock chip. If your
-students' Hydras differ from it, their answers will differ in the small ways that the manual's section "This
-book's Hydra" lists. A different answer isn't always a wrong one, so check the *reasoning*.
+same Hydra the manual used: a 2.0A board with three RAM modules and the sample SD card, with no Vera X, and with its
+time chip not set yet. If your students' Hydras differ from it, their answers will differ in the small ways that the
+manual's section "This book's Hydra" lists. A different answer isn't always a wrong one, so check the *reasoning*.
 
 > **NOTE:** Keep this guide out of the students' hands, and not only because of the answers. Half of what a lab
 > teaches is the frustration that comes just before the answer.

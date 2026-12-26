@@ -1,0 +1,23 @@
+## Chapter 26's pictures of textsurf (node manual/tools/capture.js manual/tools/cap-grid.txt)
+#! --rtc
+cd /ram
+!file samples/grid/club.idml
+!file samples/grid/jokes.idml
+!file samples/grid/guess.idml
+textsurf /ram/club.idml
+!snap grid-club
+!raw \t
+!raw \r
+!quiet
+!raw \t
+!raw \r
+!quiet
+!snap grid-jokes
+!raw g
+!raw guess.idml\r
+!wait 60
+!raw \t\r
+!raw 50\r
+!wait 10
+!snap grid-guess
+!raw q

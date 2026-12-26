@@ -10,7 +10,7 @@
 (def {test-file} "hydra")
 
 ; the system
-(check ((sysinfo) :abi) 1)
+(check ((sysinfo) :abi) 2)
 (check (> ((sysinfo) :ram-modules) 0) T)
 (check (qexpr? ((sysinfo) :free-tasks)) T)
 (check ((fst (mods)) :name) "init")
@@ -91,7 +91,7 @@
 
 ; system calls: sys- and a call's name, its arguments and its value as spec/api.def's hl: line has them, bound as
 ; it's first looked up (sys partially applied to the name); (sys :name arg...) the same
-(check (fst (sys-sysinfo)) 1)
+(check (fst (sys-sysinfo)) 2)
 (check (sys-errstr 32) "not found")
 (check (sys-getpid) (pid))
 (check (sys :getpid) (pid))
@@ -150,7 +150,7 @@
 (check (sys-unmount NIL "/hy-s") NIL)
 (check (len (sys-nsinfo 255 0)) 140)
 (check (> (sys-time) 0) T)
-(check (len (sys-rtc 0)) 8)
+(check (error-code (sys-rtc 0)) :busy)   ; (Its bus is kdev's)
 (check-error (sys-open) "'sys-open' takes at least 1 argument, not 0")
 (check-error (sys-open "a" 1 2) "'sys-open' takes at most 2 arguments, not 3")
 (check-error (sys-getpid 1) "'sys-getpid' takes 0 arguments, not 1")
@@ -162,6 +162,18 @@
 (check-error (sys-spawn "/bin/rc" {1}) "'sys-spawn' expects a list of strings")
 (check-error (sys-wstat "x" 5) "'sys-wstat' expects a stat hash")
 (check-error (sys-write 1 {1 300}) "'sys-write' expects a string or a list of bytes")
+
+; str-replace and str-split go from one place a string's first character is at to the next: that character with the rest of the string
+; not after it, at the end, at every place, and pieces longer than 255
+(check (str-replace "aab aaab a" "ab" "x") "ax aax a")
+(check (str-replace "aaaaa" "aa" "b") "bba")
+(check (str-replace "abca" "abcab" "x") "abca")
+(check (str-replace "" "a" "x") "")
+(check (str-split "aab aaab a" "ab") {"a" " aa" " a"})
+(check (str-split "xaxbx" "x") {"" "a" "b" ""})
+(check (map len (str-split (str-replace (str-repeat (+ (str-repeat "." 300) "a!") 3) "a!" "a?") "a?")) {300 300 300 0})
+(check (map len (str-split (+ (str-repeat "-" 7000) "=") "=")) {7000 0})
+(check-error (str-replace (str-repeat "a" 5000) "a" "bb") "Too long: a string of more than 8184 bytes")
 
 ; keys: none waiting (raw till the end: a script reads no line)
 (check (key?) NIL)

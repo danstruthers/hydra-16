@@ -1,7 +1,7 @@
 // ****************************************************************************
 // schedcheck.js - a check of the scheduler (kernel/sched.s), as a preload: NODE_OPTIONS="--require THIS" on any run
 // that makes machines (sim/test.js, a tool of the emulator's).  At every pick (K_SCHED_PICK, found by the switch's
-// call of it in BIOS ROM page 0) it notes the tick, the task switched out and the task picked; runs a model of the
+// call of it in the BIOS ROM's fixed page) it notes the tick, the task switched out and the task picked; runs a model of the
 // pick as it was before the candidates (7dfff75a: every task looked at, pick_ok's look) on the machine's memory as
 // the pick began, and compares: the task picked, the scheduler's bytes (K0_FORES, FTICK, FMODE, FPICK, RR) and
 // every task's state after it (a pick with an interrupt in one of its moments for them may differ: counted apart);
@@ -23,7 +23,7 @@ fs.mkdirSync(DIR, { recursive: true });
 
 const ST = { FREE: 0, READY: 1, WAIT: 2, CALL: 3, IDLE: 4, NEW: 5, SLEEP: 6, BLOCKED: 7, EVENT: 8 };
 const TK_STATE = 0x81, TK_FLAGS = 0x82, TK_BUSY = 0x85, TK_BLOCKEDON = 0x86, TK_INCALLER = 0x88;
-const TK_EVENT = 0xBD, TK_EVTASK = 0xBE, TK_EVV = 0xBF;
+const TK_EVENT = 0xBD, TK_EVTASK = 0xBE, TK_EVV = 0xBF, TW_SRV = 0xB0, TW_CNT = 0xB4;
 const TF_FORE = 0x02, TF_STOPPED = 0x80;
 const K0 = { TICKS: 0x22, NQ_ANY: 0x41, FORES: 0x78, FTICK: 0x79, FMODE: 0x7A, FPICK: 0x7B, RR: 0x7C, FSEEN: 0x7D, FSRV: 0x7E };
 const K_WAKE_LO = 0x400, K_WAKE_HI = 0x480, FORE_RUN = 8;
@@ -38,9 +38,13 @@ function oldPick(R, Y) {
     const s = r[TK_STATE];
     if (s === ST.READY) return true;
     let go = false;
-    if (s === ST.SLEEP) go = ((ticks16() - (k0[K_WAKE_LO + x] | k0[K_WAKE_HI + x] << 8)) & 0x8000) === 0;
+    const come = () => ((ticks16() - (k0[K_WAKE_LO + x] | k0[K_WAKE_HI + x] << 8)) & 0x8000) === 0;
+    if (s === ST.SLEEP) go = come();
     else if (s === ST.BLOCKED) go = R[r[TK_BLOCKEDON] & 15][TK_BUSY] === 0;
-    else if (s === ST.EVENT) { const sv = R[r[TK_EVTASK] & 15]; go = sv[TK_STATE] === 0 || sv[TK_EVENT] !== r[TK_EVV]; }
+    else if (s === ST.EVENT && r[TK_EVTASK] & 0x80) {   // (FD_WAIT's: its time, or any of its servers)
+      go = come();
+      for (let i = 0; i < (r[TK_EVTASK] & 0x7F) && !go; i++) { const sv = R[r[TW_SRV + i] & 15]; go = sv[TK_STATE] === 0 || sv[TK_EVENT] !== r[TW_CNT + i]; }
+    } else if (s === ST.EVENT) { const sv = R[r[TK_EVTASK] & 15]; go = sv[TK_STATE] === 0 || sv[TK_EVENT] !== r[TK_EVV]; }
     if (go) r[TK_STATE] = ST.READY;
     return go;
   };
@@ -98,13 +102,15 @@ function oldPick(R, Y) {
   }
 }
 
-// The switch's call of the pick in page 0 of the BIOS image: inc TK_PREEMPT; cli; nop; sei; jsr K_SCHED_PICK; dec
+// The switch's call of the pick, in the BIOS ROM's fixed page ($F000-$FFFF, each 32K bank's last 4K): inc TK_PREEMPT;
+// cli; nop; sei; W_REGISTER's page the resident one (lda, and, ora, sta: 10 bytes); jsr K_SCHED_PICK; dec TK_PREEMPT.
+// The JSR's address, and the one after it
 function findPick(osrom) {
-  const pat = [0xE6, 0x83, 0x58, 0xEA, 0x78, 0x20];
-  let at = -1;
-  for (let i = 0; i < 0x2000 - 10; i++) if (pat.every((b, k) => osrom[i + k] === b) && (osrom[i + 8] === 0xC6 || osrom[i + 8] === 0x58)) { if (at >= 0) throw new Error('two'); at = i; }
-  if (at < 0) throw new Error('tracer: no K_SCHED_SWITCH');
-  return { pick: osrom[at + 6] | osrom[at + 7] << 8, after: 0xE000 + at + 8 };
+  const pat = [0xE6, 0x83, 0x58, 0xEA, 0x78, 0xAD], at = new Set();
+  for (let i = 0; i < osrom.length - 20; i++) if (pat.every((b, k) => osrom[i + k] === b) && osrom[i + 15] === 0x20 && osrom[i + 18] === 0xC6 && osrom[i + 19] === 0x83) at.add(0xF000 | (i + 15) & 0xFFF);
+  if (at.size !== 1) throw new Error('schedcheck: K_SCHED_SWITCH found ' + at.size + ' times');
+  const pick = [...at][0];
+  return { pick, after: pick + 3 };
 }
 
 let serial = 0;
@@ -112,7 +118,7 @@ const orig = mach.createMachine;
 mach.createMachine = function (opt) {
   if (process.env.SCHEDBIOS) opt = Object.assign({}, opt, { osrom: fs.readFileSync(process.env.SCHEDBIOS) });
   const where = findPick(opt.osrom);
-  opt = Object.assign({}, opt, { breaks: [...(opt.breaks || []), { pc: where.pick, page: 0, bank: -1, spec: 'pick' }, { pc: where.after, page: 0, bank: -1, spec: 'picked' }] });
+  opt = Object.assign({}, opt, { breaks: [...(opt.breaks || []), { pc: where.pick, page: -1, bank: -1, spec: 'pick' }, { pc: where.after, page: -1, bank: -1, spec: 'picked' }] });
   const m = orig(opt);
   const name = (process.env.SCHEDNAME || (process.argv.find((a, i) => i > 1 && /^[a-z]\w+$/.test(a) && a !== 'sim') || 'pid' + process.pid)) + (serial++ ? '-' + serial : '');
   const out = fs.openSync(path.join(DIR, name + '.trace'), 'w');

@@ -5,7 +5,7 @@
 # The format:
 #   group NAME BASE SLOTS "what it's for"      a block of the jump table: SLOTS entries of 3 bytes from BASE
 #   call NAME GROUP impl=SYMBOL [far]          a call: the next free slot of its group; SYMBOL is the kernel's routine
-#                                              (far: on another BIOS ROM page, reached through a stub on page 0)
+#                                              (far: not in the kernel's core, BIOS ROM pages 0 and 1: reached through a stub in page 0)
 #     in:     the registers it takes            (indented lines, until the next call; "-" for none)
 #     out:    what it gives back
 #     errors: the error codes it can give       (C = 1, .A = the code; see errors.def)
@@ -48,15 +48,15 @@ group dbg      $FA10 16 "Debugging and tests: unstable, may change in any versio
 
 # ---- system
 
-call SYSINFO system impl=K_SYSINFO
+call SYSINFO system impl=K_USYSINFO
   in:     -
-  out:    .A = the ABI version (1); .X = how many RAM modules are installed; r0 = the free tasks (bit = task)
+  out:    .A = the ABI version (ABI_VERSION); .X = how many RAM modules are installed; r0 = the free tasks (bit = task)
   errors: -
   blocks: no
   hl:     -> .A .X r0
   doc:    What the system has.
 
-call ERRSTR system impl=K_ERRSTR far
+call ERRSTR system impl=K_UERRSTR
   in:     .A = an error code; r0 = a buffer (32 bytes)
   out:    the error's text in the buffer, zero-terminated ("error $xx" for an unknown code)
   errors: -
@@ -94,6 +94,15 @@ call XCALL system impl=K_XCALL
   doc:    after it, and everything else passes through both ways.  The routine runs in the caller's task, with its
   doc:    RAM and zero page.  A note may come while it runs: a program that makes far calls keeps its note handler
   doc:    in RAM, as a module of several banks does.
+
+call KLOG system impl=K_UKLOG
+  in:     .A = a byte
+  out:    C = 0; .A, .X, .Y as they were
+  errors: -
+  blocks: no
+  hl:     .A=n ->
+  doc:    A byte onto the kernel's messages (KMESG), and out on the bring-up console while no driver has the serial
+  doc:    port; once one has, it's only kept.  /dev/kmesg (kdev's #n/kmesg), written, is this.
 
 # ---- task
 
@@ -142,7 +151,7 @@ call SPAWN task impl=K_SPAWN0
   doc:    other program, or with SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_NOENV or SPAWN_STOPPED, starts in a task of its
   doc:    own as ever.  rc runs a simple command this way.
 
-call GETPID task impl=K_GETPID
+call GETPID task impl=K_UGETPID
   in:     -
   out:    .A = this task's number
   errors: -
@@ -190,7 +199,7 @@ call PREEMPT_OFF task impl=K_PREEMPT_OFF
   hl:     ->
   doc:    Hold the CPU: no task switch until the matching PREEMPT_ON (they nest).  Interrupts keep running.
 
-call PREEMPT_ON task impl=K_PREEMPT_ON
+call PREEMPT_ON task impl=K_UPREEMPT_ON
   in:     -
   out:    -
   errors: -
@@ -287,7 +296,7 @@ call TASKREAD task impl=K_TASKREAD far
   doc:    /proc's args, cwd, env, regs and fd, ps.  The kernel task copies them a byte at a time, with IRQs off for each.  An
   doc:    environment may be ENV_MAX bytes: TR_ENVAT reads one whole, a part at a time.
 
-call GETPPID task impl=K_GETPPID
+call GETPPID task impl=K_UGETPPID
   in:     -
   out:    .A = this task's parent ($FF: none)
   errors: -
@@ -330,7 +339,8 @@ call SEM_RELEASE task impl=K_SEM_RELEASE far
   errors: E_INVAL (not a semaphore), E_PERM (a mutex this task doesn't hold), E_RANGE (its count is 255)
   blocks: no
   hl:     .A=n ->
-  doc:    Give one back to a semaphore's count, and wake the tasks waiting for it: the first to run takes it.
+  doc:    Give one back to a semaphore: to the next task waiting for it, or with none waiting, to its count.  The tasks
+  doc:    that wait take turns, so one that gives a semaphore back and asks for it again at once waits behind them.
 
 call SEM_FREE task impl=K_SEM_FREE far
   in:     .A = a semaphore
@@ -389,8 +399,8 @@ call RUN task impl=K_RUN
   doc:    page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2
   doc:    (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from
   doc:    main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's
-  doc:    closed), note handler, zero page, banks at $8000 and $A000 and break; a note that ended the program
-  doc:    (but a kill) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past
+  doc:    closed), note handler, alarm, zero page, banks at $8000 and $A000 and break; a note that ended the program
+  doc:    (but a kill, or its own alarm) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past
   doc:    the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The
   doc:    banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in
   doc:    place can RUN another.
@@ -412,7 +422,34 @@ call TASKFORE task impl=K_TASKFORE far
   doc:    foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while
   doc:    it's in.  It goes with the task: gone when the task ends, or EXECs another program.
 
-# ---- memory (BIOS ROM page 1)
+call ALARM task impl=K_ALARM far
+  in:     .A/.X = ticks (TICK_HZ a second; 1-32767), or 0 for none
+  out:    .A/.X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none
+  errors: E_INVAL (over 32767; the alarm there was goes on), E_PERM (a driver)
+  blocks: no
+  hl:     .A/.X=n -> .A/.X
+  doc:    Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed: a limit on the time
+  doc:    of work that makes no calls.  A task has one alarm, so another takes its place, and 0 only takes it back.
+  doc:    The task's handler (NOTIFY) gets the note as it does any other; with none, the task ends (142, "alarm").
+  doc:    Unlike a note from another task it wakes nobody: a call that waits goes on till what it waits for has come,
+  doc:    and the note is taken as it ends (a wait with a limit is FD_WAIT's, SEM_WAIT's, SLEEP's).  In its own code
+  doc:    the task has it within a tick or so of the time (later, if others are busy too).  EXEC takes it back.  A
+  doc:    program that RUN runs has an alarm of its own: its caller's is looked at again once it has ended.
+
+call SPEED task impl=K_USPEED
+  in:     .A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change)
+  out:    .A = the speed it was: SPEED_FAST or SPEED_SLOW
+  errors: E_INVAL (.A none of them)
+  blocks: no
+  hl:     .A=n -> .A
+  doc:    This task's speed: the CPU at 7.16 MHz, or in slow mode at 3.58 (W7), while the task runs; the other tasks
+  doc:    keep theirs.  A program it starts (SPAWN, EXEC, RUN) starts at its speed, and a driver serving its call runs
+  doc:    at it meanwhile; a driver itself starts fast.  A program run in place (RUN) leaves its caller's speed as it
+  doc:    was.  The timers, the tick and the serial port don't change with it.  Give the answer to SPEED again to
+  doc:    put the speed back.  A 1.8D board has the one speed, 3.58 MHz: nothing changes there, and it's always
+  doc:    SPEED_SLOW.
+
+# ---- memory (BIOS ROM page 3)
 
 call BREAK memory impl=K_BRK far
   in:     r0 = the new end of the program's data (the first byte past it), or 0 to ask
@@ -421,8 +458,7 @@ call BREAK memory impl=K_BRK far
   blocks: no
   hl:     r0=n? -> r0
   doc:    Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is
-  doc:    BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF ($7EFF
-  doc:    in task F).
+  doc:    BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF.
 
 call PAGES_ALLOC memory impl=K_PAGES_ALLOC far
   in:     .A = pages (256 bytes each)
@@ -553,7 +589,7 @@ call BANK_FLUSH memory impl=K_BANK_FLUSH far
   doc:    Give up every program and child in this task's code cache (but a program running), and free the banks
   doc:    left empty.
 
-# ---- file (BIOS ROM page 2)
+# ---- file (BIOS ROM page 4)
 
 call OPEN file impl=K_OPEN far
   in:     r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK)
@@ -698,7 +734,32 @@ call FD2PATH file impl=K_FD2PATH far
   doc:    The name an fd's file was opened by (Plan 9's fd2path), whole and clean, as OPEN or CREATE made it (an
   doc:    fd SPAWN or DUP gave shares its channel, and its name): the namespace's, or a # name; a pipe's #|/pipe.
 
-# ---- name: the namespace (BIOS ROM page 3).  Its names are found here, Plan 9's way: the longest mount point a
+call FD_WAIT file impl=K_FD_WAIT far
+  in:     r0 = a list: how many files (0-16), then for each its fd and a count (a byte each);
+  in:     .A/.X = the most ticks to wait (0: only look; 1-32767; $FFFF: no limit)
+  out:    .A = 1: something has happened at one of their servers since those counts, and the list has the new
+  out:    ones (0: the time came)
+  errors: E_BADF (not an open fd), E_INVAL (over 16 files, or over 4 servers among them), E_INTR (a note came)
+  blocks: yes
+  hl:     r0=io(33) .A/.X=n -> buf .A
+  doc:    Wait for whichever of several files is ready first, or a time, or a note.  A count is the file's server's
+  doc:    event count (TASK_EVENT: one more whenever something its clients may be waiting for has happened), as the
+  doc:    list last had it.  So: a look first (0 ticks), for the counts; then each file read, opened with O_NONBLOCK,
+  doc:    till it's E_AGAIN; then the wait, and round again.  What comes between the look and the wait ends the wait
+  doc:    at once.  A count that's changed may be for another client, or another file of that server's: the read says
+  doc:    (E_AGAIN: wait again).  A file whose server has ended is always ready: its read is E_NODEV.
+
+call READ_NOW file impl=K_READ_NOW far
+  in:     .A = an fd; r0 = a buffer; r1 = a count
+  out:    .A/.X = the count read (0: the end of the file)
+  errors: E_AGAIN (nothing there now), E_BADF (not open for reading) (and what else READ gives)
+  blocks: no
+  hl:     .A=n r0=buf r1=count -> buf=.A/.X
+  doc:    READ, of what's there now: E_AGAIN rather than a wait, however the file was opened (O_NONBLOCK is for all
+  doc:    the reads and writes of an fd, and of those that share its channel; this is for the one read).  With
+  doc:    FD_WAIT, for a program with more to wait for than one file: a pipe's end among them.
+
+# ---- name: the namespace (BIOS ROM page 6).  Its names are found here, Plan 9's way: the longest mount point a
 # name starts with (whole elements), then that union's members in order, each with the rest of the name.  A bind
 # binds what new is when it's made (a mount point: all of its members).  A # name is its device's, in no namespace
 
@@ -712,6 +773,8 @@ call BIND name impl=K_BIND far
   doc:    (MAFTER); with MCREATE, a CREATE in the union comes to new.  New is what it is now: a mount point
   doc:    itself is all of its union's members, anything else the first of its candidates that's there.  A
   doc:    union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member.
+  doc:    Old, and new's path in its device, are MOUNT_MAX characters at most (E_NAMETOOLONG: nothing's changed); a
+  doc:    name under old can be PATH_MAX.
 
 call MOUNT name impl=K_MOUNT far
   in:     .X = a device letter; r0 = its spec (a string, 8 characters at most), or 0; r1 = old; .A = BIND's flags
@@ -745,7 +808,7 @@ call NSINFO name impl=K_NSINFO far
 # ---- cons: helpers for stdin and stdout (fds 0 and 1: init's #c/cons), or the serial port, polled, for a task
 # without them (the boot's messages, a driver's)
 
-call PUTC cons impl=K_PUTC
+call PUTC cons impl=K_UPUTC
   in:     .A = a byte
   out:    -
   errors: -
@@ -753,7 +816,7 @@ call PUTC cons impl=K_PUTC
   hl:     .A=n ->
   doc:    Write a byte to stdout (the X16's CHROUT).
 
-call PUTS cons impl=K_PUTS
+call PUTS cons impl=K_UPUTS
   in:     r0 = a string, zero-terminated
   out:    -
   errors: E_INTR (a note came while it waited: taken on the way out)
@@ -769,7 +832,7 @@ call GETC cons impl=K_GETC
   hl:     -> .A
   doc:    Read a byte from stdin, waiting for one (the X16's CHRIN, unechoed).
 
-call PUTHEX cons impl=K_PUTHEX
+call PUTHEX cons impl=K_UPUTHEX
   in:     .A = a byte
   out:    -
   errors: -
@@ -785,8 +848,8 @@ call TIME time impl=K_TIME far
   errors: -
   blocks: no
   hl:     -> r0/r1
-  doc:    The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds a DS1747
-  doc:    with a date and time as it starts; a write of /dev/time sets it (and the chip).
+  doc:    The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds the time
+  doc:    chip running, with a date and time, as it starts; a write of /dev/time sets it (and the chip).
 
 call TIME_SET time impl=K_TIME_SET far
   in:     r0/r1 = seconds since 2000-01-01 00:00:00
@@ -794,18 +857,22 @@ call TIME_SET time impl=K_TIME_SET far
   errors: -
   blocks: no
   hl:     r0/r1=n ->
-  doc:    Set the clock (from now: the boot's time becomes the clock less the ticks since).  The DS1747 is the
+  doc:    Set the clock (from now: the boot's time becomes the clock less the ticks since).  The time chip is the
   doc:    caller's to set (RTC).
 
 call RTC time impl=K_RTC far
-  in:     .A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD
+  in:     .A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD
   out:    -
-  errors: E_INVAL (.A neither)
+  errors: E_INVAL (.A neither), E_BUSY (the I2C bus is another task's), E_NODEV (nothing answers at $6F)
   blocks: no
   hl:     .A=n r0=io(8) -> buf
-  doc:    The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF): read with its updates halted
-  doc:    (R) for the copy; written with W set, the control (its century) last with W clear, which starts it from
-  doc:    them.  No chip: the RAM there, as it is.  A read must check the fields hold a date and time.
+  doc:    The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F).  They are
+  doc:    the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN,
+  doc:    bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control.  A
+  doc:    write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the
+  doc:    seconds with ST set, which starts it.  Only kdev calls it: HydraOS's kdev runs the same bus as
+  doc:    /dev/i2c, so any other task's call gets E_BUSY (/dev/time and /dev/i2c/6f are a program's way).
+  doc:    A read must check the fields hold a date and time.
 
 call IRQ_OWN server impl=K_IRQ_OWN
   in:     .A = an IRQ line (0-14), or LINE_VIA_T2 (VIA timer 2), or LINE_VIA_CA1 (VIA CA1)
@@ -828,7 +895,7 @@ call IRQ_RELEASE server impl=K_IRQ_RELEASE
   blocks: no
   doc:    Give an IRQ line back.
 
-call WAKE server impl=K_WAKE
+call WAKE server impl=K_UWAKE
   in:     .A = a task
   out:    -
   errors: -
@@ -899,7 +966,7 @@ call NOTE_QUEUE server impl=K_NOTE_QUEUE
   doc:    as soon as it runs.  Short enough for an irq entry: nothing is checked.  Its .A = 0 is an irq entry's
   doc:    answer (no task switch), so an entry may end with jmp NOTE_QUEUE.
 
-call ROMREAD server impl=K_ROMREAD
+call ROMREAD server impl=K_UROMREAD
   in:     .A = a paged ROM bank; r0 = where in it ($A000-$DFFF); r1 = a buffer (not at $A000-$DFFF); r2 = a count
   out:    the bytes in the buffer
   errors: E_PERM (the task owns an IRQ line: its irq entry would find the wrong bank at $A000)
@@ -934,7 +1001,7 @@ call TASKSTEP server impl=K_TASKSTEP far
   out:    -
   errors: E_PERM (the caller isn't a driver; the kernel task, a driver), E_SRCH (not a task, or not started),
   errors: E_INVAL (another .X; to step: a BRK or STP), E_BUSY (to step: not stopped, or a step still out)
-  errors: (or in the kernel: in a call, its PC at $E000 or above, or W not 0)
+  errors: (or in the kernel: in a call, its PC at $E000 or above, or its W page not 1)
   blocks: no
   doc:    The debugger's step (/proc's ctl: kdev).  TS_STEP: a stopped task runs its next instruction and stops
   doc:    again (TI_FLAGS: TF_STOPPED once it has).  JMP, JSR, RTS and RTI are done at once, on its frame; others
@@ -957,17 +1024,32 @@ call SRV_NAP server impl=K_SRV_NAP
   doc:    follows what happens, not the clock.  ps shows it asleep, or waiting for an event.
 
 call INIT_RUN server impl=K_INIT_RUN
-  in:     .A = a number, 0-15
+  in:     .A = a number, 0-31
   out:    -
   errors: -
   blocks: no
   doc:    Start init (the module the directory names) again, in a task of its own, with the number in decimal as
   doc:    its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group
   doc:    of its own), but the boot's has no argument.  The kernel task starts it as it next runs; with no task
-  doc:    free it isn't started (but 0's, which waits for one).  The kernel itself asks for 0's when the task init
-  doc:    was last started in for 0 (or by the boot) has EXECed and then ends: so an init that EXECs the login shell
-  doc:    is started again when that shell ends (an init that ends itself is left ended).  HydraOS's console asks
-  doc:    for n's when the user makes window n.  From a task or an irq entry.
+  doc:    free it isn't started (but 0's and 16's, which wait for one).  The kernel itself asks for 0's when the task
+  doc:    init was last started in for 0 (or by the boot) has EXECed and then ends, and for 16's the same way: so an
+  doc:    init that EXECs the login shell is started again when that shell ends (an init that ends itself is left
+  doc:    ended).  HydraOS's consoles ask for n's when the user makes window n: the serial port's for 0-15, the
+  doc:    screen's for its window n - 16.  From a task or an irq entry.
+
+call DRIVER_START server impl=K_DRIVER_START far
+  in:     r0 = the driver's name: a module of the paged ROM's (NAME, or #m/NAME);
+  in:     r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0
+  out:    .A = its task
+  errors: E_NOENT (no such module), E_NOEXEC (it isn't a driver), E_NOTASK (no free task), E_TOOBIG
+  errors: (the arguments), E_NODEV (its init failed; or the error it gave)
+  blocks: yes
+  doc:    Start a driver after the boot, as the boot starts the ones with HF_BOOT: in the highest free task, with no
+  doc:    parent, no fds, a note group of its own and an empty environment.  Its init is entered with r0 pointing to
+  doc:    its arguments (at TASK_ARGS: the list; the boot's have none).  The call waits till it has started (its
+  doc:    init has returned, or naps in SRV_NAP), so its device letters are there as the call ends; one whose init
+  doc:    fails (C = 1) has ended, and its error is this call's.  An init that goes on for 2 seconds or so is no
+  doc:    longer waited for: C = 0, as the boot goes on without it.  A driver has no way to be ended.
 
 # ---- dbg (for the tests and the debugger: unstable)
 
@@ -996,8 +1078,11 @@ call DBG_PS dbg impl=K_DBG_PS far
 
 # ---- constants for programs
 
-const ABI_VERSION     1        "The ABI version this include describes"
+const ABI_VERSION     2        "The ABI version this include describes: a program built for another doesn't run (E_NOEXEC)"
 const TICK_HZ         200      "Ticks a second"
+const SPEED_FAST      0        "SPEED: 7.16 MHz"
+const SPEED_SLOW      1        "SPEED: slow mode, 3.58 MHz"
+const SPEED_ASK       2        "SPEED: what it is, unchanged"
 const INIT_TASK       1        "init's task (and its note group: the console's foreground at first)"
 const PROG_ZP         $22      "A program's own zero page: $22-$7F"
 const PROG_ZP_END     $80
@@ -1107,11 +1192,11 @@ const TR_FRAME        3        "TASKREAD: a task's state and frame (TF_SIZE byte
 const TR_ENVAT        4        "TASKREAD: part of a task's environment (r1 bytes at most, from offset r2; .A/.X its bytes in use)"
 const TR_FD           5        "TASKREAD: a task's fd r2 (FI_SIZE bytes)"
 const FI_NAME         0        "TR_FD's: the name its file was opened by (PATH_MAX + 1 bytes, zero-terminated) ..."
-const FI_MODE         64       "TR_FD's: its open mode (O_*) ..."
-const FI_DEV          65       "TR_FD's: its server's device letter ..."
-const FI_QTYPE        66       "TR_FD's: its qid type (QT_DIR ...) ..."
-const FI_OFFSET       67       "TR_FD's: and its offset (4 bytes, low first)"
-const FI_SIZE         71
+const FI_MODE         128      "TR_FD's: its open mode (O_*) ..."
+const FI_DEV          129      "TR_FD's: its server's device letter ..."
+const FI_QTYPE        130      "TR_FD's: its qid type (QT_DIR ...) ..."
+const FI_OFFSET       131      "TR_FD's: and its offset (4 bytes, low first)"
+const FI_SIZE         135
 const TF_STATE        0        "TR_FRAME's: the task's state (0 free, 1 ready, 2 waiting, 3 calling, 4 idle, 5 new, 6 sleeping, 7 blocked, 8 waiting for an event)"
 const TF_S            1        "TR_FRAME's: its stack pointer, as it was before the frame"
 const TF_U            2        "TR_FRAME's: the frame: U"
@@ -1131,8 +1216,8 @@ const TS_STEP         0        "TASKSTEP: one instruction"
 const TS_NEXT         1        "TASKSTEP: one instruction, a JSR's subroutine whole"
 const TS_BREAKS       2        "TASKSTEP: from now, the task's BRKs stop it (the debugger's breakpoints)"
 const TS_NOBREAKS     3        "TASKSTEP: its BRKs are its own again (NOTE_BRK)"
-const NI_FROM         0        "NSINFO's answer (NI_SIZE bytes): the mount point (PATH_MAX + 1 bytes, zero-terminated)"
-const NI_PATH         64       "NSINFO: the path in the device (zero-terminated, no leading /)"
+const NI_FROM         0        "NSINFO's answer (NI_SIZE bytes): the mount point (MOUNT_MAX + 1 bytes, zero-terminated)"
+const NI_PATH         64       "NSINFO: the path in the device (MOUNT_MAX + 1 bytes, zero-terminated, no leading /)"
 const NI_DEV          128      "NSINFO: the device letter"
 const NI_SPEC         129      "NSINFO: the spec (8 bytes, zero-padded, and a 0)"
 const NI_FLAGS        138      "NSINFO: the flags (MCREATE)"
@@ -1170,7 +1255,8 @@ const O_RW_MASK       3
 const O_TRUNC         $10      "Open modes: empty the file first"
 const O_NONBLOCK      $40      "Open modes: E_AGAIN rather than wait"
 const FD_MAX          16       "Fds a task has (0 stdin, 1 stdout, 2 stderr)"
-const PATH_MAX        63       "A path's length at most"
+const PATH_MAX        127      "A path's length at most"
+const MOUNT_MAX       63       "A mount point's length at most, and that of the path (in its device) bound there"
 const IO_UNIT         512      "The most a READ or WRITE asks of a server in one request"
 const SR_NAME         0        "The stat record (SR_SIZE bytes): its name (32, zero-terminated)"
 const SR_QTYPE        32       "Stat: the qid's type (QT_*)"
@@ -1187,7 +1273,7 @@ const QT_FILE         $00
 const DM_DIR          $80      "A mode's high byte: a directory"
 const DM_APPEND       $40      "A mode's high byte: append-only (writes go to the end)"
 const TASK_INBOX      $0200    "A server's copy of the request it's serving (RQ_*)"
-const TASK_PATH       $02C0    "A server's copy of the name a request names (64 bytes)"
+const TASK_PATH       $02C0    "A server's copy of the name a request names (PATH_MAX + 1 bytes)"
 const RQ_TYPE         0        "The request block (RQ_SIZE bytes): the request (R_*)"
 const RQ_FID          1        "Request: the fid (out: the new fid, R_OPEN and R_CREATE)"
 const RQ_MODE         2        "Request: the open mode"

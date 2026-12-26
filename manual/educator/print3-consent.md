@@ -17,7 +17,7 @@ manage it on purpose. This is how we will:
 | The power supply works from the mains | Its case is never opened, and it's unplugged whenever hands are on the board |
 
 One adult who can solder watches over every eight students at the benches. With students of 12 and 13, an adult
-does the hardest parts. Those are the tiny surface-mount chips, and the first time the power goes on.
+does the riskiest part, which is the first time the power goes on.
 
 A student who doesn't solder still has a real part in the build. They can read out the steps and check them, inspect
 the joints, look after the parts, test with the meter, or keep the record of faults.

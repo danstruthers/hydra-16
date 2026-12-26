@@ -1,0 +1,19 @@
+~idml{
+  ~metadata{
+    ~title{Jokes}
+    ~palette(joke: bright-green)
+    ~look(name: joke, like: quote, space: 1 2, pad: 0 1,
+      ink: joke, edge: line joke)
+    ~look(name: answer, kind: block, text: hidden)
+    ~look(name: answer, when: pressed, text: plain)
+    ~look(name: answer, when: chosen, text: reverse)
+  }
+  ~document{
+    ~h1{Jokes}
+    ~joke{Why did the Hydra never get lonely?
+      ~answer{It had fifteen friends in its head.}}
+    ~joke{What do you call a snake on a circuit board?
+      ~answer{A bus.}}
+    ~link(surf: club.idml){Back to the club}
+  }
+}

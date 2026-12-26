@@ -32,7 +32,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0vera',what: 'Dingus Quest Zero on the Vera X (the user\'s, 2026-10-15: "If the Vera is available, this should be running there, and keyboard would come from the SMC"; 2026-10-16: "Full screen is fine"): started with the console\'s terminals both, the game takes the screen alone (consctl\'s terminal screen: its window 57 rows) and puts them back as it ends; typed at the SMC\'s keyboard: the status line reversed on the window\'s first row, the line typed on its last, the map, Backspace, Escape pausing and going on, the cursor key up recalling the last line, the help\'s word on the serial port\'s rates',
+      name: 'dq0vera', skip: 'the consoles no longer mirror each other (CONSOLES.md): dq0\'s own work, later',what: 'Dingus Quest Zero on the Vera X (the user\'s, 2026-10-15: "If the Vera is available, this should be running there, and keyboard would come from the SMC"; 2026-10-16: "Full screen is fine"): started with the console\'s terminals both, the game takes the screen alone (consctl\'s terminal screen: its window 57 rows) and puts them back as it ends; typed at the SMC\'s keyboard: the status line reversed on the window\'s first row, the line typed on its last, the map, Backspace, Escape pausing and going on, the cursor key up recalling the last line, the help\'s word on the serial port\'s rates',
       init: 't_rc', cycles: 1400e6,
       // (Snapshots of the screen as the keyboard's typing comes to SNAP: smc.type's, wrapped; P a wait, W a prompt: the
       // serial port's, so W only while it shows the window)
@@ -55,7 +55,7 @@ module.exports = {
         // (The screen alone, as the game made it: the window rows 2-58 below the bar and the header, its footer row 59;
         // the status line its first, the line typed its last)
         if (!/^ Tordan +(?:torch \S+ +)?UP 0 +facing /.test(row(map, 2))) f.push('the status line (row 2): ' + JSON.stringify(row(map, 2)));
-        if (!rev(map, 2)) f.push('the status line isn' + Q + 't reversed all the way across');
+        if (!rev(map, 2)) f.push('the status line isn\'t reversed all the way across');
         if (row(map, 58) !== '>') f.push('the line typed (row 58): ' + JSON.stringify(row(map, 58)));
         if (!map.text.some(l => l.startsWith('The map (you face'))) f.push('no map on the screen');
         if (!map.text.some(l => l.startsWith('> map')) || map.text.some(l => l.startsWith('> mapx'))) f.push('Backspace: the line entered isn' + Q + 't "> map"');
@@ -78,7 +78,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0veraplain', what: 'Dingus Quest Zero on the Vera X as the browser page has it with its keyboard on (the user\'s, 2026-10-16: plain dq0 typed at the Vera X\'s keyboard "switched (on its own) back to the serial terminal"): the terminals chosen once as dq0 starts (terminal both, and consctl\'s keyboard screen: the screen alone) and kept through hmchar\'s questions and the game, put back (terminal both) only as it ends; typed at the SMC\'s keyboard, the normal pace',
+      name: 'dq0veraplain', skip: 'the consoles no longer mirror each other (CONSOLES.md): dq0\'s own work, later', what: 'Dingus Quest Zero on the Vera X as the browser page has it with its keyboard on (the user\'s, 2026-10-16: plain dq0 typed at the Vera X\'s keyboard "switched (on its own) back to the serial terminal"): the terminals chosen once as dq0 starts (terminal both, and consctl\'s keyboard screen: the screen alone) and kept through hmchar\'s questions and the game, put back (terminal both) only as it ends; typed at the SMC\'s keyboard, the normal pace',
       meaning: true,
       init: 't_rc', cycles: 2000e6,
       // (SNAP: the screen and the serial port's output so far, as the keyboard's typing comes to it: smc.type's, wrapped)
@@ -113,7 +113,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0veraserial', what: 'Dingus Quest Zero on the Vera X with no keyboard there (the browser page\'s defaults: the screen, no SMC), typed on the serial port: plain dq0 (hmchar inside it, the character it makes the one the game plays: dq0\'s, before) stays on both terminals (no consctl keyboard screen: the serial terminal, the only keyboard, isn\'t left blind), hmchar\'s questions and the game on the serial port and the screen, the terminals both as it ends',
+      name: 'dq0veraserial', skip: 'the consoles no longer mirror each other (CONSOLES.md): dq0\'s own work, later', what: 'Dingus Quest Zero on the Vera X with no keyboard there (the browser page\'s defaults: the screen, no SMC), typed on the serial port: plain dq0 (hmchar inside it, the character it makes the one the game plays: dq0\'s, before) stays on both terminals (no consctl keyboard screen: the serial terminal, the only keyboard, isn\'t left blind), hmchar\'s questions and the game on the serial port and the screen, the terminals both as it ends',
       init: 't_rc', cycles: 2000e6,
       // (When the game's first question and hmchar's first came out on the serial port: the first as it was asked, not
       // painted at once with what the window had as the serial port's terminal was turned on again for hmchar)

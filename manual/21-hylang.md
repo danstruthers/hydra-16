@@ -339,8 +339,8 @@ hylang> (let {{a 1} {b 2}} (+ a b))
 => 3
 ```
 
-Loops make a new scope each time round. So to change a name from inside a loop, use `set!`, which changes the name
-where it was made:
+`each` and `dotimes` run their body in a scope of its own, though a `while` doesn't. So to change a name from inside
+a loop, use `set!`, which changes the name where it was made:
 
 ```session
 hylang> (fun {counter} {do =(c 0) (dotimes {i 5} (set! {c} (+ c i))) c})
@@ -510,10 +510,10 @@ hylang> (fun {die} {+ 1 (random 6)})
 hylang> (fun {roll} {do =(a (die)) =(b (die)) (print a b "makes" (+ a b))})
 => NIL
 hylang> (roll)
-2 5 makes 7
+3 1 makes 4
 => NIL
 hylang> (roll)
-1 1 makes 2
+1 3 makes 4
 => NIL
 ```
 

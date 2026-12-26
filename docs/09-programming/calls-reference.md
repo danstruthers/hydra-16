@@ -20,7 +20,7 @@ function gives.
 
 <!-- calls:begin -->
 
-Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 97 calls in 9 groups.
+Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 103 calls in 9 groups.
 
 **The groups:** [system](#system-f800), [task](#task-f830), [memory](#memory-f890), [file](#file-f8c0), [name](#name-f920), [cons](#cons-f950), [time](#time-f980), [server](#server-f9b0), [dbg](#dbg-fa10); [the error codes](#the-error-codes); [the constants](#the-constants).
 
@@ -28,7 +28,7 @@ Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/cal
 
 ## system (`$F800`)
 
-System information and services: 16 slots from `$F800`, 5 used.
+System information and services: 16 slots from `$F800`, 6 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -37,6 +37,7 @@ System information and services: 16 slots from `$F800`, 5 used.
 | [`KMESG`](#kmesg) | `$F806` | The kernel's messages. |
 | [`REBOOT`](#reboot) | `$F809` | Start the system again, as the reset button does (the VIA's and ACIA's interrupts quieted first: only the button resets the chips); with REBOOT_HWTEST, into the hardware test, as a T typed during POST does. |
 | [`XCALL`](#xcall) | `$F80C` | Call a routine in another bank of the paged ROM (a library module's: HT_LIBRARY, its bank from MODINFO), as the X16's jsrfar. |
+| [`KLOG`](#klog) | `$F80F` | A byte onto the kernel's messages (KMESG), and out on the bring-up console while no driver has the serial port; once one has, it's only kept. |
 
 ### SYSINFO
 
@@ -45,7 +46,7 @@ System information and services: 16 slots from `$F800`, 5 used.
 | | |
 | :-- | :-- |
 | **In** | - |
-| **Out** | .A = the ABI version (1); .X = how many RAM modules are installed; r0 = the free tasks (bit = task) |
+| **Out** | .A = the ABI version (ABI_VERSION); .X = how many RAM modules are installed; r0 = the free tasks (bit = task) |
 | **Errors** | - |
 | **Waits** | no |
 | **HyForth** | `sys-sysinfo ( -- .A .X r0 )` |
@@ -55,7 +56,7 @@ What the system has.
 
 ### ERRSTR
 
-`$F803`, a far call (its routine on another BIOS page).
+`$F803`.
 
 | | |
 | :-- | :-- |
@@ -111,11 +112,26 @@ Start the system again, as the reset button does (the VIA's and ACIA's interrupt
 
 Call a routine in another bank of the paged ROM (a library module's: HT_LIBRARY, its bank from MODINFO), as the X16's jsrfar: the caller's bank register ($01) is set to the routine's for the call and back after it, and everything else passes through both ways.  The routine runs in the caller's task, with its RAM and zero page.  A note may come while it runs: a program that makes far calls keeps its note handler in RAM, as a module of several banks does.
 
+### KLOG
+
+`$F80F`.
+
+| | |
+| :-- | :-- |
+| **In** | .A = a byte |
+| **Out** | C = 0; .A, .X, .Y as they were |
+| **Errors** | - |
+| **Waits** | no |
+| **HyForth** | `sys-klog ( .A -- )` |
+| **hylang** | `sys-klog .A=n ->` |
+
+A byte onto the kernel's messages (KMESG), and out on the bring-up console while no driver has the serial port; once one has, it's only kept.  /dev/kmesg (kdev's #n/kmesg), written, is this.
+
 ---
 
 ## task (`$F830`)
 
-Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F830`, 29 used.
+Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F830`, 31 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -142,12 +158,14 @@ Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F83
 | [`SEM_NEW`](#sem_new) | `$F86C` | Make a semaphore, for tasks that share something (a shared segment, a device) or wait for each other. |
 | [`SEM_ACQUIRE`](#sem_acquire) | `$F86F` | Take one of a semaphore's count; if there's none, wait (using no CPU) till SEM_RELEASE gives one back. |
 | [`SEM_TRY`](#sem_try) | `$F872` | SEM_ACQUIRE without the wait. |
-| [`SEM_RELEASE`](#sem_release) | `$F875` | Give one back to a semaphore's count, and wake the tasks waiting for it. |
+| [`SEM_RELEASE`](#sem_release) | `$F875` | Give one back to a semaphore. |
 | [`SEM_FREE`](#sem_free) | `$F878` | Free a semaphore (any task may). |
 | [`EXEC`](#exec) | `$F87B` | Run a program in this task, in place of the one that calls it (Plan 9's exec). |
 | [`SEM_WAIT`](#sem_wait) | `$F87E` | SEM_ACQUIRE with a time limit. |
 | [`RUN`](#run) | `$F881` | Run a bank program in this task, as a subroutine, and wait for it. |
 | [`TASKFORE`](#taskfore) | `$F884` | Put a task in the foreground, or take it out. |
+| [`ALARM`](#alarm) | `$F887` | Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed. |
+| [`SPEED`](#speed) | `$F88A` | This task's speed. |
 
 ### EXITS
 
@@ -505,7 +523,7 @@ SEM_ACQUIRE without the wait.
 | **HyForth** | `sys-sem-release ( .A -- ior )` |
 | **hylang** | `sys-sem-release .A=n ->` |
 
-Give one back to a semaphore's count, and wake the tasks waiting for it: the first to run takes it.
+Give one back to a semaphore: to the next task waiting for it, or with none waiting, to its count.  The tasks that wait take turns, so one that gives a semaphore back and asks for it again at once waits behind them.
 
 ### SEM_FREE
 
@@ -565,7 +583,7 @@ SEM_ACQUIRE with a time limit: take one of a semaphore's count; if there's none,
 | **HyForth** | `sys-run ( r0 r1 .A r2 -- .A r0 ior )` |
 | **hylang** | `sys-run r0=s r1=args? .A=n? r2=map? -> .A` |
 
-Run a bank program in this task, as a subroutine, and wait for it.  A bank program (HF_BANK, not HF_TASK) is kept in this task's code cache: RAM banks of its own (eight at most, BANKS_ALLOC's), several programs to a bank, one above the other, each loaded the first time it's run (its file's o65 module, relocated where it's put) and kept for the next; when there's no room the one run least lately is given up.  The program is known by its file (STAT's), so a changed file is loaded again.  It runs with its bank at $8000 and its zero page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2 (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's closed), note handler, zero page, banks at $8000 and $A000 and break; a note that ended the program (but a kill) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in place can RUN another.
+Run a bank program in this task, as a subroutine, and wait for it.  A bank program (HF_BANK, not HF_TASK) is kept in this task's code cache: RAM banks of its own (eight at most, BANKS_ALLOC's), several programs to a bank, one above the other, each loaded the first time it's run (its file's o65 module, relocated where it's put) and kept for the next; when there's no room the one run least lately is given up.  The program is known by its file (STAT's), so a changed file is loaded again.  It runs with its bank at $8000 and its zero page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2 (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's closed), note handler, alarm, zero page, banks at $8000 and $A000 and break; a note that ended the program (but a kill, or its own alarm) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in place can RUN another.
 
 ### TASKFORE
 
@@ -582,11 +600,41 @@ Run a bank program in this task, as a subroutine, and wait for it.  A bank progr
 
 Put a task in the foreground, or take it out.  The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and after it, whenever it can run, till a foreground task calls another (the work it left the driver: a console's words out as they're written, not behind the background's).  For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while it's in.  It goes with the task: gone when the task ends, or EXECs another program.
 
+### ALARM
+
+`$F887`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | .A/.X = ticks (TICK_HZ a second; 1-32767), or 0 for none |
+| **Out** | .A/.X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none |
+| **Errors** | E_INVAL (over 32767; the alarm there was goes on), E_PERM (a driver) |
+| **Waits** | no |
+| **HyForth** | `sys-alarm ( .A/.X -- .A/.X ior )` |
+| **hylang** | `sys-alarm .A/.X=n -> .A/.X` |
+
+Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed: a limit on the time of work that makes no calls.  A task has one alarm, so another takes its place, and 0 only takes it back. The task's handler (NOTIFY) gets the note as it does any other; with none, the task ends (142, "alarm"). Unlike a note from another task it wakes nobody: a call that waits goes on till what it waits for has come, and the note is taken as it ends (a wait with a limit is FD_WAIT's, SEM_WAIT's, SLEEP's).  In its own code the task has it within a tick or so of the time (later, if others are busy too).  EXEC takes it back.  A program that RUN runs has an alarm of its own: its caller's is looked at again once it has ended.
+
+### SPEED
+
+`$F88A`.
+
+| | |
+| :-- | :-- |
+| **In** | .A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change) |
+| **Out** | .A = the speed it was: SPEED_FAST or SPEED_SLOW |
+| **Errors** | E_INVAL (.A none of them) |
+| **Waits** | no |
+| **HyForth** | `sys-speed ( .A -- .A ior )` |
+| **hylang** | `sys-speed .A=n -> .A` |
+
+This task's speed: the CPU at 7.16 MHz, or in slow mode at 3.58 (W7), while the task runs; the other tasks keep theirs.  A program it starts (SPAWN, EXEC, RUN) starts at its speed, and a driver serving its call runs at it meanwhile; a driver itself starts fast.  A program run in place (RUN) leaves its caller's speed as it was.  The timers, the tick and the serial port don't change with it.  Give the answer to SPEED again to put the speed back.  A 1.8D board has the one speed, 3.58 MHz: nothing changes there, and it's always SPEED_SLOW.
+
 ---
 
 ## memory (`$F890`)
 
-Memory: the break, pages, banks, shared segments (phase 1.8): 16 slots from `$F890`, 15 used.
+Memory: the break, pages, banks, shared segments: 16 slots from `$F890`, 15 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -619,7 +667,7 @@ Memory: the break, pages, banks, shared segments (phase 1.8): 16 slots from `$F8
 | **HyForth** | `sys-break ( r0 -- r0 ior )` |
 | **hylang** | `sys-break r0=n? -> r0` |
 
-Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF ($7EFF in task F).
+Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF.
 
 ### PAGES_ALLOC
 
@@ -835,7 +883,7 @@ Give up every program and child in this task's code cache (but a program running
 
 ## file (`$F8C0`)
 
-Files (phase 2): 32 slots from `$F8C0`, 17 used.
+Files: 32 slots from `$F8C0`, 19 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -856,6 +904,8 @@ Files (phase 2): 32 slots from `$F8C0`, 17 used.
 | [`GETCWD`](#getcwd) | `$F8EA` | The current directory. |
 | [`PIPE`](#pipe) | `$F8ED` | A pipe (#\|). |
 | [`FD2PATH`](#fd2path) | `$F8F0` | The name an fd's file was opened by (Plan 9's fd2path), whole and clean, as OPEN or CREATE made it (an fd SPAWN or DUP gave shares its channel, and its name). |
+| [`FD_WAIT`](#fd_wait) | `$F8F3` | Wait for whichever of several files is ready first, or a time, or a note. |
+| [`READ_NOW`](#read_now) | `$F8F6` | READ, of what's there now. |
 
 ### OPEN
 
@@ -870,7 +920,7 @@ Files (phase 2): 32 slots from `$F8C0`, 17 used.
 | **HyForth** | `sys-open ( r0 .A -- .A ior )` |
 | **hylang** | `sys-open r0=s .A=n? -> .A` |
 
-Open a file.  Its server may answer other errors.  (Until namespaces, a path names a device: "#x", then "/" and the path in it.)
+Open a file.  Its server may answer other errors.  The path is looked up in the task's namespace; one that starts with "#x" names a device itself.
 
 ### CREATE
 
@@ -1112,11 +1162,41 @@ A pipe (#|): what's written to one end is read from the other, 512 bytes held be
 
 The name an fd's file was opened by (Plan 9's fd2path), whole and clean, as OPEN or CREATE made it (an fd SPAWN or DUP gave shares its channel, and its name): the namespace's, or a # name; a pipe's #|/pipe.
 
+### FD_WAIT
+
+`$F8F3`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | r0 = a list: how many files (0-16), then for each its fd and a count (a byte each); .A/.X = the most ticks to wait (0: only look; 1-32767; $FFFF: no limit) |
+| **Out** | .A = 1: something has happened at one of their servers since those counts, and the list has the new ones (0: the time came) |
+| **Errors** | E_BADF (not an open fd), E_INVAL (over 16 files, or over 4 servers among them), E_INTR (a note came) |
+| **Waits** | yes |
+| **HyForth** | `sys-fd-wait ( r0 .A/.X -- .A ior )` |
+| **hylang** | `sys-fd-wait r0=io(33) .A/.X=n -> buf .A` |
+
+Wait for whichever of several files is ready first, or a time, or a note.  A count is the file's server's event count (TASK_EVENT: one more whenever something its clients may be waiting for has happened), as the list last had it.  So: a look first (0 ticks), for the counts; then each file read, opened with O_NONBLOCK, till it's E_AGAIN; then the wait, and round again.  What comes between the look and the wait ends the wait at once.  A count that's changed may be for another client, or another file of that server's: the read says (E_AGAIN: wait again).  A file whose server has ended is always ready: its read is E_NODEV.
+
+### READ_NOW
+
+`$F8F6`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | .A = an fd; r0 = a buffer; r1 = a count |
+| **Out** | .A/.X = the count read (0: the end of the file) |
+| **Errors** | E_AGAIN (nothing there now), E_BADF (not open for reading) (and what else READ gives) |
+| **Waits** | no |
+| **HyForth** | `sys-read-now ( .A r0 r1 -- .A/.X ior )` |
+| **hylang** | `sys-read-now .A=n r0=buf r1=count -> buf=.A/.X` |
+
+READ, of what's there now: E_AGAIN rather than a wait, however the file was opened (O_NONBLOCK is for all the reads and writes of an fd, and of those that share its channel; this is for the one read).  With FD_WAIT, for a program with more to wait for than one file: a pipe's end among them.
+
 ---
 
 ## name (`$F920`)
 
-Namespaces (phase 2): 16 slots from `$F920`, 4 used.
+Namespaces: 16 slots from `$F920`, 4 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -1138,7 +1218,7 @@ Namespaces (phase 2): 16 slots from `$F920`, 4 used.
 | **HyForth** | `sys-bind ( r0 r1 .A -- ior )` |
 | **hylang** | `sys-bind r0=s r1=s .A=n? ->` |
 
-Bind new at old: in old's place (MREPL), or a union with what's there, new first (MBEFORE) or last (MAFTER); with MCREATE, a CREATE in the union comes to new.  New is what it is now: a mount point itself is all of its union's members, anything else the first of its candidates that's there.  A union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member.
+Bind new at old: in old's place (MREPL), or a union with what's there, new first (MBEFORE) or last (MAFTER); with MCREATE, a CREATE in the union comes to new.  New is what it is now: a mount point itself is all of its union's members, anything else the first of its candidates that's there.  A union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member. Old, and new's path in its device, are MOUNT_MAX characters at most (E_NAMETOOLONG: nothing's changed); a name under old can be PATH_MAX.
 
 ### MOUNT
 
@@ -1262,13 +1342,13 @@ Write a byte to stdout as two hex digits (for debugging).
 
 ## time (`$F980`)
 
-The clock (phase 5): 16 slots from `$F980`, 3 used.
+The clock: 16 slots from `$F980`, 3 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
 | [`TIME`](#time) | `$F980` | The clock. |
 | [`TIME_SET`](#time_set) | `$F983` | Set the clock (from now: the boot's time becomes the clock less the ticks since). |
-| [`RTC`](#rtc) | `$F986` | The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF). |
+| [`RTC`](#rtc) | `$F986` | The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F). |
 
 ### TIME
 
@@ -1283,7 +1363,7 @@ The clock (phase 5): 16 slots from `$F980`, 3 used.
 | **HyForth** | `sys-time ( -- r0/r1 )` |
 | **hylang** | `sys-time -> r0/r1` |
 
-The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds a DS1747 with a date and time as it starts; a write of /dev/time sets it (and the chip).
+The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds the time chip running, with a date and time, as it starts; a write of /dev/time sets it (and the chip).
 
 ### TIME_SET
 
@@ -1298,7 +1378,7 @@ The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unl
 | **HyForth** | `sys-time-set ( r0/r1 -- )` |
 | **hylang** | `sys-time-set r0/r1=n ->` |
 
-Set the clock (from now: the boot's time becomes the clock less the ticks since).  The DS1747 is the caller's to set (RTC).
+Set the clock (from now: the boot's time becomes the clock less the ticks since).  The time chip is the caller's to set (RTC).
 
 ### RTC
 
@@ -1306,20 +1386,20 @@ Set the clock (from now: the boot's time becomes the clock less the ticks since)
 
 | | |
 | :-- | :-- |
-| **In** | .A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD |
+| **In** | .A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD |
 | **Out** | - |
-| **Errors** | E_INVAL (.A neither) |
+| **Errors** | E_INVAL (.A neither), E_BUSY (the I2C bus is another task's), E_NODEV (nothing answers at $6F) |
 | **Waits** | no |
 | **HyForth** | `sys-rtc ( .A r0 -- ior )` |
 | **hylang** | `sys-rtc .A=n r0=io(8) -> buf` |
 
-The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF): read with its updates halted (R) for the copy; written with W set, the control (its century) last with W clear, which starts it from them.  No chip: the RAM there, as it is.  A read must check the fields hold a date and time.
+The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F).  They are the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN, bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control.  A write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the seconds with ST set, which starts it.  Only kdev calls it: HydraOS's kdev runs the same bus as /dev/i2c, so any other task's call gets E_BUSY (/dev/time and /dev/i2c/6f are a program's way). A read must check the fields hold a date and time.
 
 ---
 
 ## server (`$F9B0`)
 
-Servers and drivers: 32 slots from `$F9B0`, 17 used.
+Servers and drivers: 32 slots from `$F9B0`, 18 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -1340,6 +1420,7 @@ Servers and drivers: 32 slots from `$F9B0`, 17 used.
 | [`TASKSTEP`](#taskstep) | `$F9DA` | The debugger's step (/proc's ctl: kdev). |
 | [`SRV_NAP`](#srv_nap) | `$F9DD` | For a driver with work of its own between its calls (a device to look at now and then). |
 | [`INIT_RUN`](#init_run) | `$F9E0` | Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument. |
+| [`DRIVER_START`](#driver_start) | `$F9E3` | Start a driver after the boot, as the boot starts the ones with HF_BOOT. |
 
 ### IRQ_OWN
 
@@ -1531,7 +1612,7 @@ Stop a task where it is (the scheduler passes it by: its waits go on, and end, b
 | :-- | :-- |
 | **In** | .A = a task; .X = TS_STEP, TS_NEXT, TS_BREAKS or TS_NOBREAKS |
 | **Out** | - |
-| **Errors** | E_PERM (the caller isn't a driver; the kernel task, a driver), E_SRCH (not a task, or not started), E_INVAL (another .X; to step: a BRK or STP), E_BUSY (to step: not stopped, or a step still out) (or in the kernel: in a call, its PC at $E000 or above, or W not 0) |
+| **Errors** | E_PERM (the caller isn't a driver; the kernel task, a driver), E_SRCH (not a task, or not started), E_INVAL (another .X; to step: a BRK or STP), E_BUSY (to step: not stopped, or a step still out) (or in the kernel: in a call, its PC at $E000 or above, or its W page not 1) |
 | **Waits** | no |
 
 The debugger's step (/proc's ctl: kdev).  TS_STEP: a stopped task runs its next instruction and stops again (TI_FLAGS: TF_STOPPED once it has).  JMP, JSR, RTS and RTI are done at once, on its frame; others run out of line, in its zero page, a BRK after them.  TS_NEXT: the same, but a JSR runs its subroutine whole, as a JSR to the kernel's jump table always does (a subroutine that reads bytes after its JSR can't be stepped over).  TS_BREAKS: from now any BRK stops the task, its PC back on the BRK (the debugger's breakpoints, BRKs it writes into the program); TS_NOBREAKS: a BRK is the program's own again (NOTE_BRK).  SPAWN_STOPPED starts a program stopped at its entry point.
@@ -1555,12 +1636,25 @@ For a driver with work of its own between its calls (a device to look at now and
 
 | | |
 | :-- | :-- |
-| **In** | .A = a number, 0-15 |
+| **In** | .A = a number, 0-31 |
 | **Out** | - |
 | **Errors** | - |
 | **Waits** | no |
 
-Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group of its own), but the boot's has no argument.  The kernel task starts it as it next runs; with no task free it isn't started (but 0's, which waits for one).  The kernel itself asks for 0's when the task init was last started in for 0 (or by the boot) has EXECed and then ends: so an init that EXECs the login shell is started again when that shell ends (an init that ends itself is left ended).  HydraOS's console asks for n's when the user makes window n.  From a task or an irq entry.
+Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group of its own), but the boot's has no argument.  The kernel task starts it as it next runs; with no task free it isn't started (but 0's and 16's, which wait for one).  The kernel itself asks for 0's when the task init was last started in for 0 (or by the boot) has EXECed and then ends, and for 16's the same way: so an init that EXECs the login shell is started again when that shell ends (an init that ends itself is left ended).  HydraOS's consoles ask for n's when the user makes window n: the serial port's for 0-15, the screen's for its window n - 16.  From a task or an irq entry.
+
+### DRIVER_START
+
+`$F9E3`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | r0 = the driver's name: a module of the paged ROM's (NAME, or #m/NAME); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0 |
+| **Out** | .A = its task |
+| **Errors** | E_NOENT (no such module), E_NOEXEC (it isn't a driver), E_NOTASK (no free task), E_TOOBIG (the arguments), E_NODEV (its init failed; or the error it gave) |
+| **Waits** | yes |
+
+Start a driver after the boot, as the boot starts the ones with HF_BOOT: in the highest free task, with no parent, no fds, a note group of its own and an empty environment.  Its init is entered with r0 pointing to its arguments (at TASK_ARGS: the list; the boot's have none).  The call waits till it has started (its init has returned, or naps in SRV_NAP), so its device letters are there as the call ends; one whose init fails (C = 1) has ended, and its error is this call's.  An init that goes on for 2 seconds or so is no longer waited for: C = 0, as the boot goes on without it.  A driver has no way to be ended.
 
 ---
 
@@ -1570,7 +1664,7 @@ Debugging and tests: unstable, may change in any version: 16 slots from `$FA10`,
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
-| [`DBG_SCALL`](#dbg_scall) | `$FA10` | Call a driver's serve entry directly, in the driver's task (the file layer will make these calls in phase 2). |
+| [`DBG_SCALL`](#dbg_scall) | `$FA10` | Call a driver's serve entry directly, in the driver's task, as the file calls do. |
 | [`DBG_KCOPY`](#dbg_kcopy) | `$FA13` | Copy bytes between this task's memory and another's (the kernel's kcopy). |
 | [`DBG_PS`](#dbg_ps) | `$FA16` | Print a line for each task in use. |
 
@@ -1585,7 +1679,7 @@ Debugging and tests: unstable, may change in any version: 16 slots from `$FA10`,
 | **Errors** | E_SRCH (not a task), E_NODEV (it's free or ended, or has no serve entry: a program) |
 | **Waits** | yes |
 
-Call a driver's serve entry directly, in the driver's task (the file layer will make these calls in phase 2).  A driver serves one call at a time: a second caller waits.
+Call a driver's serve entry directly, in the driver's task, as the file calls do.  A driver serves one call at a time: a second caller waits.
 
 ### DBG_KCOPY
 
@@ -1663,8 +1757,11 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 
 | Name | Value | What it is |
 | :--- | :---- | :--------- |
-| `ABI_VERSION` | `1` | The ABI version this include describes |
+| `ABI_VERSION` | `2` | The ABI version this include describes: a program built for another doesn't run (E_NOEXEC) |
 | `TICK_HZ` | `200` | Ticks a second |
+| `SPEED_FAST` | `0` | SPEED: 7.16 MHz |
+| `SPEED_SLOW` | `1` | SPEED: slow mode, 3.58 MHz |
+| `SPEED_ASK` | `2` | SPEED: what it is, unchanged |
 | `INIT_TASK` | `1` | init's task (and its note group: the console's foreground at first) |
 | `PROG_ZP` | `$22` | A program's own zero page: $22-$7F |
 | `PROG_ZP_END` | `$80` |  |
@@ -1774,11 +1871,11 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `TR_ENVAT` | `4` | TASKREAD: part of a task's environment (r1 bytes at most, from offset r2; .A/.X its bytes in use) |
 | `TR_FD` | `5` | TASKREAD: a task's fd r2 (FI_SIZE bytes) |
 | `FI_NAME` | `0` | TR_FD's: the name its file was opened by (PATH_MAX + 1 bytes, zero-terminated) ... |
-| `FI_MODE` | `64` | TR_FD's: its open mode (O_*) ... |
-| `FI_DEV` | `65` | TR_FD's: its server's device letter ... |
-| `FI_QTYPE` | `66` | TR_FD's: its qid type (QT_DIR ...) ... |
-| `FI_OFFSET` | `67` | TR_FD's: and its offset (4 bytes, low first) |
-| `FI_SIZE` | `71` |  |
+| `FI_MODE` | `128` | TR_FD's: its open mode (O_*) ... |
+| `FI_DEV` | `129` | TR_FD's: its server's device letter ... |
+| `FI_QTYPE` | `130` | TR_FD's: its qid type (QT_DIR ...) ... |
+| `FI_OFFSET` | `131` | TR_FD's: and its offset (4 bytes, low first) |
+| `FI_SIZE` | `135` |  |
 | `TF_STATE` | `0` | TR_FRAME's: the task's state (0 free, 1 ready, 2 waiting, 3 calling, 4 idle, 5 new, 6 sleeping, 7 blocked, 8 waiting for an event) |
 | `TF_S` | `1` | TR_FRAME's: its stack pointer, as it was before the frame |
 | `TF_U` | `2` | TR_FRAME's: the frame: U |
@@ -1798,8 +1895,8 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `TS_NEXT` | `1` | TASKSTEP: one instruction, a JSR's subroutine whole |
 | `TS_BREAKS` | `2` | TASKSTEP: from now, the task's BRKs stop it (the debugger's breakpoints) |
 | `TS_NOBREAKS` | `3` | TASKSTEP: its BRKs are its own again (NOTE_BRK) |
-| `NI_FROM` | `0` | NSINFO's answer (NI_SIZE bytes): the mount point (PATH_MAX + 1 bytes, zero-terminated) |
-| `NI_PATH` | `64` | NSINFO: the path in the device (zero-terminated, no leading /) |
+| `NI_FROM` | `0` | NSINFO's answer (NI_SIZE bytes): the mount point (MOUNT_MAX + 1 bytes, zero-terminated) |
+| `NI_PATH` | `64` | NSINFO: the path in the device (MOUNT_MAX + 1 bytes, zero-terminated, no leading /) |
 | `NI_DEV` | `128` | NSINFO: the device letter |
 | `NI_SPEC` | `129` | NSINFO: the spec (8 bytes, zero-padded, and a 0) |
 | `NI_FLAGS` | `138` | NSINFO: the flags (MCREATE) |
@@ -1837,7 +1934,8 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `O_TRUNC` | `$10` | Open modes: empty the file first |
 | `O_NONBLOCK` | `$40` | Open modes: E_AGAIN rather than wait |
 | `FD_MAX` | `16` | Fds a task has (0 stdin, 1 stdout, 2 stderr) |
-| `PATH_MAX` | `63` | A path's length at most |
+| `PATH_MAX` | `127` | A path's length at most |
+| `MOUNT_MAX` | `63` | A mount point's length at most, and that of the path (in its device) bound there |
 | `IO_UNIT` | `512` | The most a READ or WRITE asks of a server in one request |
 | `SR_NAME` | `0` | The stat record (SR_SIZE bytes): its name (32, zero-terminated) |
 | `SR_QTYPE` | `32` | Stat: the qid's type (QT_*) |
@@ -1854,7 +1952,7 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `DM_DIR` | `$80` | A mode's high byte: a directory |
 | `DM_APPEND` | `$40` | A mode's high byte: append-only (writes go to the end) |
 | `TASK_INBOX` | `$0200` | A server's copy of the request it's serving (RQ_*) |
-| `TASK_PATH` | `$02C0` | A server's copy of the name a request names (64 bytes) |
+| `TASK_PATH` | `$02C0` | A server's copy of the name a request names (PATH_MAX + 1 bytes) |
 | `RQ_TYPE` | `0` | The request block (RQ_SIZE bytes): the request (R_*) |
 | `RQ_FID` | `1` | Request: the fid (out: the new fid, R_OPEN and R_CREATE) |
 | `RQ_MODE` | `2` | Request: the open mode |

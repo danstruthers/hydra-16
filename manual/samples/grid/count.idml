@@ -1,0 +1,17 @@
+~idml{
+  ~metadata{
+    ~title{A counter}
+    ~code{
+      (def {count} 0)
+      (on :more :press (fn {id data} {do
+        (set! {count} (+ count 1))
+        (set-value :total count)}))
+    }
+  }
+  ~document{
+    ~h1{A counter}
+    ~input(type: button, id: more){Count!}
+
+    You've pressed it ~span(id: total){0} times.
+  }
+}

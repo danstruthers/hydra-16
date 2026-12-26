@@ -4,21 +4,25 @@
 // and the parts every system on it shares:
 //   1. tools/apigen.js     spec/api.def, errors.def -> the jump table, the error codes and texts, api.json (obj/gen),
 //                          and the assembly SDK's hydra.inc (sdk/asm: in Git)
-//   2. the kernel          kernel/*.s and the generated sources -> bin/bios.bin (the 128K BIOS ROM), with its map,
-//                          labels and debug information in obj/kernel/
+//   2. the kernel          kernel/*.s and the generated sources, built for each board (BOARD: the two differ in a few
+//                          values, not in any address) -> the BIOS ROM's images (tools/biosimg.js), bin/bios.bin (a 2.0A
+//                          board's, 512K) and bios18.bin (a 1.8D's, 128K), with the map, labels and debug information in
+//                          obj/kernel/ (the same for both, but for those values; the 2.0A's own in obj/kernel20/)
 //   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin: ser (the console's driver, task F), kdev (the
 //                          kernel's devices, task E), wozmon (the monitor, init: task 1); and the test modules,
 //                          tests/mod/NAME/*.s -> obj/tests/NAME.bin
 //   4. the paged ROM       modules/rom.txt -> bin/prom0.bin (tools/romimg.js): the module directory, the hardware
 //                          test in bank 1, the modules (one 512K chip, as few banks as it needs; the rest $FF)
 //   5. the budgets         the BIOS ROM's pages, the modules: used, and room left (tools/budget.js)
+// Only the kernel is built for a board: the modules ask the BIOS (BIOS_BOARD: hw.inc), so the paged ROM is one for both.
 // And first, once, the emulator's WebAssembly core (sim/core65/make.js: sim/lib/core65.js, in Git), built again only
 // when its source has changed and Rust is here (cargo, with the wasm32-unknown-unknown target); else the committed one.
 // The kernel for each serial chip U3 can be (ACIA_CHIP, the kernel's alone: Rockwell's R65C51, WDC's W65C51N), the
 // rest once (since 2026-11-17, GAME-CRITIQUE.md's 7.2: the modules, the tests' and the paged ROM aren't told the
 // chip, and the paged ROM came out the same for both: its drivers ask the BIOS, and the BIOS's checksums are fixed
-// at 0, fixSums), and the images named for the chip where they differ (tools/images.js): the BIOS ROM's,
-// bin/bios_rockwell.bin and bios_wdc.bin; the paged ROM one file, bin/prom0.bin.  --both builds everything for each
+// at 0, tools/biosimg.js), and the images named for the chip where they differ (tools/images.js): the BIOS ROM's,
+// bin/bios_rockwell.bin and bios_wdc.bin (a 1.8D board's bios18_rockwell.bin and bios18_wdc.bin); the paged ROM one
+// file, bin/prom0.bin.  --both builds everything for each
 // chip, as before, and names any other image that differs.  obj/ is the last build's: the Rockwell one's, unless
 // --acia wdc.
 // The assembler's runs are kept in obj/cache (tools/objcache.js: by a hash of everything each read), and a run whose
@@ -36,12 +40,12 @@
 // W65C02), not the 65C02's (Rockwell's) as 2.19's did.  reborn/build.js, old/build.js and the tools (sim/lib/hubown.js,
 // sim/tools/nprof.js) find the tools by tool () here, or the same way.
 //
-// Usage: node build.js [--clock 1|2] [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]
-//   --clock 2: for a 7.16 MHz board (jumper J8); --acia: the chip whose build is the last, its objects left in obj/
-//   for the tests (rockwell unless it's wdc: a WDC W65C51N, with its TDRE bug's workaround)
+// Usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]
+//   --acia: the chip whose build is the last, its objects left in obj/ for the tests (rockwell unless it's wdc: a WDC
+//   W65C51N, with its TDRE bug's workaround)
 // From Node: require('./build.js').buildBoth(opts) does the same, and gives what the last build made; build(opts)
-// builds for opts.acia alone, its images bin/bios.bin, prom0.bin ... (buildBoth names them); kernel(opts) the BIOS
-// ROM alone.
+// builds for opts.acia alone, its images bin/bios.bin, bios18.bin, prom0.bin ... (buildBoth names them); kernels(opts)
+// the BIOS ROMs alone.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -52,6 +56,7 @@ const check = require('./tools/check.js');
 const bankcheck = require('./tools/bankcheck.js');
 const romimg = require('./tools/romimg.js');
 const images = require('./tools/images.js');
+const biosimg = require('./tools/biosimg.js');
 const objcache = require('./tools/objcache.js');
 
 const ROOT = __dirname;
@@ -162,11 +167,15 @@ function relinkModule(dir, objdir, outdir, page, length) {
   return data;
 }
 
-// The hardware test: bank 1 of the old system's paged ROM image (old/os_rom/bin, in Git), or null without it
-const HWTEST_IMAGE = path.join(ROOT, '..', 'old', 'os_rom', 'bin', 'paged_rom_C02.bin');
-function hwtest() {
-  return fs.existsSync(HWTEST_IMAGE) ? fs.readFileSync(HWTEST_IMAGE) : null;
+// The hardware test (hwtest/: hwtest.s, which includes the others), paged ROM bank 1 whole: built, into obj/hwtest; and
+// as the last build left it
+const HWTEST_IMAGE = at('obj', 'hwtest', 'hwtest.bin');
+function buildHwtest() {
+  const od = at('obj', 'hwtest'), objs = assemble([at('hwtest', 'hwtest.s')], od, [at('include'), at('hwtest')], []);
+  run(LD65, ['-C', at('hwtest', 'hwtest.cfg'), '-o', HWTEST_IMAGE, '-m', path.join(od, 'hwtest.map'), '-Ln', path.join(od, 'hwtest.lbl'),
+    '--dbgfile', path.join(od, 'hwtest.dbg'), ...objs]);
 }
+const hwtest = () => fs.readFileSync(HWTEST_IMAGE);
 
 // A rom.txt: { init, modules: [names], game: [names] } ("game NAME": a game's module, in modules too, in its own
 // chip, U36: romimg.js's game)
@@ -184,80 +193,70 @@ function readManifest(file) {
   return m;
 }
 
-// The build's defines, from its options (the modules' and programs': the serial chip is the kernel's alone,
-// kernelDefines, so the paged ROM is the same for both)
-function definesOf(opt) {
-  const defines = [];
-  if (opt.clock) defines.push('CPU_CLOCK_MULT=' + opt.clock);
-  return defines;
-}
-function kernelDefines(opt) {
-  return [...definesOf(opt), 'ACIA_CHIP=' + (opt.acia === 'wdc' ? 1 : 0)];
-}
-
-// Each BIOS page's checksum (romimg's CRC of $E000-$FEFF, the hardware test's) made 0: its last two bytes
-// (BIOS_SUMFIX, $FEFE) the CRC of the rest, high first.  So the paged ROM's table of them is the same for every BIOS
-const SUMFIX = 0x1EFE;
-function fixSums(bios) {
-  for (let p = 0; p * romimg.PAGE < bios.length; p++) {
-    const at = p * romimg.PAGE;
-    if (bios.readUInt16LE(at + SUMFIX) !== 0) throw new Error('BIOS page ' + p + ': $FEFE is not the checksum fix (bios.cfg)');
-    bios.writeUInt16BE(romimg.crc16(i => bios[at + i], SUMFIX), at + SUMFIX);
-    if (romimg.crc16(i => bios[at + i], SUMFIX + 2) !== 0) throw new Error('BIOS page ' + p + ': its checksum is not 0');
-  }
-  return bios;
+// The kernel, for a board (BOARD: hw.inc's BOARD_18 or BOARD_20) and opt.acia's chip, in obj/NAME.  OUT: its link (4K
+// pages: kernel/bios.cfg), and its labels' file's text
+function kernel(opt, board, name) {
+  const kobj = at('obj', name);
+  const kfiles = [...sources(at('kernel')), at('obj', 'gen', 'jumptable.s'), at('obj', 'gen', 'errtext.s')];
+  const objs = assemble(kfiles, kobj, [at('include'), at('obj', 'gen'), at('kernel')], ['ACIA_CHIP=' + (opt.acia === 'wdc' ? 1 : 0), 'BOARD=' + board]);
+  const link = path.join(kobj, 'pages.bin'), kdbg = path.join(kobj, 'bios.dbg'), lbl = path.join(kobj, 'bios.lbl');
+  run(LD65, ['-C', at('kernel', 'bios.cfg'), '-o', link, '-m', path.join(kobj, 'bios.map'), '-Ln', lbl, '--dbgfile', kdbg, ...objs]);
+  const bad = bankcheck.kernelCheck(fs.readFileSync(kdbg, 'latin1'), { root: ROOT });   // (No page uses another's directly)
+  if (bad.length) throw new Error('the kernel: an instruction on one BIOS ROM page uses a label on another (tools/bankcheck.js; 100: the fixed page):\n' +
+    bad.map(b => '  ' + path.relative(ROOT, path.resolve(ROOT, b.file)) + ':' + b.line + ': page ' + b.from + ', ' + b.label + ' page ' + b.to + ': ' + b.text).join('\n'));
+  return { link: fs.readFileSync(link), labels: fs.readFileSync(lbl, 'latin1') };
 }
 
-// The kernel for opt.acia's chip (and opt.clock's): bin/bios.bin, its map, labels and debug information in
-// obj/kernel.  OUT: the BIOS ROM's image
-function kernel(opt = {}) {
+// A label file's addresses in the ROM (its constants, a board's values, left out)
+const romLabels = text => text.split(/\r?\n/).filter(l => /^al 00[EF]/.test(l) && !/ \.(TICK_LATCH|CHAR_CYCLES)$/.test(l)).sort().join('\n');
+
+// The kernel for opt.acia's chip, for each board: the same addresses, so the tests and the tools read either's labels
+// (obj/kernel's).  OUT: the BIOS ROMs' images, by their files' names in bin/, written there too
+function kernels(opt = {}) {
   apigen.generate(ROOT);
   mkdir(at('bin'));
-  const kobj = at('obj', 'kernel');
-  const kfiles = [...sources(at('kernel')), at('obj', 'gen', 'jumptable.s'), at('obj', 'gen', 'errtext.s')];
-  const objs = assemble(kfiles, kobj, [at('include'), at('obj', 'gen'), at('kernel')], kernelDefines(opt));
-  run(LD65, ['-C', at('kernel', 'bios.cfg'), '-o', at('bin', 'bios.bin'), '-m', path.join(kobj, 'bios.map'), '-Ln', path.join(kobj, 'bios.lbl'),
-    '--dbgfile', path.join(kobj, 'bios.dbg'), ...objs]);
-  const bios = fixSums(fs.readFileSync(at('bin', 'bios.bin')));
-  fs.writeFileSync(at('bin', 'bios.bin'), bios);
-  return bios;
+  const k20 = kernel(opt, 0x80, 'kernel20'), k18 = kernel(opt, 0, 'kernel');
+  if (romLabels(k20.labels) !== romLabels(k18.labels)) throw new Error('the kernel: its addresses are not the same for the two boards (BOARD: values may depend on it, no routine\'s length)');
+  const out = { 'bios.bin': biosimg.image20(k20.link), 'bios18.bin': biosimg.image18(k18.link) };
+  for (const f of Object.keys(out)) fs.writeFileSync(at('bin', f), out[f]);
+  return out;
 }
 
 function build(opt = {}) {
   const say = opt.quiet ? () => {} : s => console.log(s);
-  const defines = definesOf(opt);
 
-  // The kernel
-  kernel(opt);
-  fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ clock: opt.clock || 1, acia: opt.acia || 'rockwell' }) + '\n');
+  // The kernel, for each board (the 1.8D's: the checksums' table is its, the same for every BIOS)
+  const bios = kernels(opt)['bios18.bin'];
+  fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ acia: opt.acia || 'rockwell' }) + '\n');
+
+  buildHwtest();
 
   // The base's modules (modules/NAME/*.s: obj/modules/NAME.bin)
   const modules = {};
   for (const d of fs.readdirSync(at('modules'), { withFileTypes: true }).filter(d => d.isDirectory()))
-    modules[d.name] = buildModule(at('modules', d.name), at('obj', 'modules'), defines, false, modules);
+    modules[d.name] = buildModule(at('modules', d.name), at('obj', 'modules'), [], false, modules);
   // Its test modules (tests/mod/NAME: obj/tests/NAME.bin; testlib.inc theirs, and HydraOS's test modules')
   const tests = {};
   for (const d of fs.readdirSync(at('tests', 'mod'), { withFileTypes: true }).filter(d => d.isDirectory()))
-    tests[d.name] = buildModule(at('tests', 'mod', d.name), at('obj', 'tests'), defines);
-  if (opt.modulesOnly) return { bios: fs.readFileSync(at('bin', 'bios.bin')), defines, modules, tests };
+    tests[d.name] = buildModule(at('tests', 'mod', d.name), at('obj', 'tests'), []);
+  if (opt.modulesOnly) return { bios, modules, tests };
 
   // The base's paged ROM: its rom.txt's modules, its init
   const manifest = readManifest(at('modules', 'rom.txt'));
   for (const n of manifest.modules) if (!modules[n]) throw new Error('modules/rom.txt: no module ' + n);
-  const bios = fs.readFileSync(at('bin', 'bios.bin'));
   const { image, chips } = romimg.build({ modules: manifest.modules.map(n => ({ file: n, data: modules[n] })), init: manifest.init,
-    hwtest: hwtest(), bios });
+    hwtest: hwtest() });
   for (const f of fs.readdirSync(at('bin')).filter(f => /^prom\d*\.bin$/.test(f))) fs.rmSync(at('bin', f));   // (The last build's)
   for (let k = 0; k < chips; k++) fs.writeFileSync(at('bin', 'prom' + k + '.bin'), image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP));
   if (!opt.noReport) {
     say(budget.report(ROOT, { modules, tests }).text);
     say('Paged ROM: ' + manifest.modules.join(', ') + ' (init ' + manifest.init + '): bin/prom0.bin');
   }
-  return { bios, defines, modules, tests, manifest };
+  return { bios, modules, tests, manifest };
 }
 
 // A build's images in dir (names: a RegExp), its plain ones (NAME.bin, not NAME_rockwell.bin ...), read and removed
-const IMAGE_NAMES = /^(bios|prom\d+)(_(rockwell|wdc))?\.bin$/;
+const IMAGE_NAMES = /^(bios(18)?|prom\d+)(_(rockwell|wdc))?\.bin$/;
 function takeImages(dir, names) {
   const out = {};
   for (const f of fs.readdirSync(dir).filter(f => names.test(f) && !/_(rockwell|wdc)\./.test(f))) {
@@ -268,10 +267,10 @@ function takeImages(dir, names) {
 }
 
 // The builds for both serial chips, the other's first and opts.acia's (rockwell's) last, and the images written for
-// both (images.js).  The other's is its BIOS ROM alone (kernel: the kernel's alone is told the chip), its other
+// both (images.js).  The other's is its BIOS ROMs alone (kernels: the kernel's alone is told the chip), its other
 // images the last's; with opt.both, a whole build for each, as before 2026-11-17 (each image the chip's own: the
 // check that the rest doesn't depend on the chip, any that differs named).  dirs: each folder of images (the base's
-// bin; HydraOS's adds its own) and its names; each one's bios.bin is the BIOS ROM's.  OUT: the last build's result
+// bin; HydraOS's adds its own) and its names; each one's bios.bin and bios18.bin are the BIOS ROMs'.  OUT: the last build's result
 function buildBoth(opt = {}, buildOne = build, dirs = [[at('bin'), IMAGE_NAMES]]) {
   const core = require('./sim/core65/make.js').make();         // (The emulator's core: said when it was built, or couldn't be)
   if (core) console.log(core);
@@ -286,16 +285,16 @@ function buildBoth(opt = {}, buildOne = build, dirs = [[at('bin'), IMAGE_NAMES]]
       result = buildOne(Object.assign({}, opt, { acia, quiet: opt.quiet || acia !== last }));
       dirs.forEach(([dir, names], i) => { made[i][acia] = takeImages(dir, names); });
     }
-    const differ = dirs.flatMap(([dir], i) => Object.keys(made[i][last]).filter(f => f !== 'bios.bin' && made[i][other][f] &&
+    const differ = dirs.flatMap(([dir], i) => Object.keys(made[i][last]).filter(f => !/^bios(18)?\.bin$/.test(f) && made[i][other][f] &&
       !made[i][other][f].equals(made[i][last][f])).map(f => (path.relative(process.cwd(), dir) || '.').split(path.sep).join('/') + '/' + f));
     if (!opt.quiet) console.log(differ.length ? 'The chips\' builds differ past the BIOS ROM: ' + differ.join(', ') : 'The chips\' builds the same but the BIOS ROM');
   } else {
     if (!opt.quiet) console.log('(The kernel built for the ' + chip(other) + ' first: its BIOS ROM; the rest once, the same for both)');
-    const bios = kernel(Object.assign({}, opt, { acia: other }));
+    const bios = kernels(Object.assign({}, opt, { acia: other }));
     result = buildOne(Object.assign({}, opt, { acia: last }));
     dirs.forEach(([dir, names], i) => {
       made[i][last] = takeImages(dir, names);
-      made[i][other] = Object.assign({}, made[i][last], made[i][last]['bios.bin'] ? { 'bios.bin': bios } : {});
+      made[i][other] = Object.assign({}, made[i][last], made[i][last]['bios.bin'] ? bios : {});
     });
   }
   const files = dirs.map(([dir, names], i) => images.write(dir, made[i], names).map(f => (path.relative(process.cwd(), dir) || '.').split(path.sep).join('/') + '/' + f));
@@ -325,17 +324,16 @@ function cacheDone(c) {
 if (require.main === module) {
   const a = process.argv.slice(2), opt = {};
   for (let i = 0; i < a.length; i++) {
-    if (a[i] === '--clock') opt.clock = +a[++i];
-    else if (a[i] === '--acia') opt.acia = a[++i];
+    if (a[i] === '--acia') opt.acia = a[++i];
     else if (a[i] === '--quiet') opt.quiet = true;
     else if (a[i] === '--both') opt.both = true;
     else if (a[i] === '--no-cache') opt.cache = false;
     else if (a[i] === '--clean') opt.clean = true;
-    else { console.error('usage: node build.js [--clock 1|2] [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]'); process.exit(2); }
+    else { console.error('usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]'); process.exit(2); }
   }
   const c = useCache(at('obj', 'cache'), opt);
   try { buildBoth(opt); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
   const said = cacheDone(c);
   if (said && !opt.quiet) console.log(said);
 }
-module.exports = { build, buildBoth, kernel, fixSums, kernelDefines, takeImages, IMAGE_NAMES, buildModule, packable, relinkModule, assemble, run, tool, sources, readManifest, hwtest, definesOf, moduleCfg, useCache, cacheDone, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };
+module.exports = { build, buildBoth, kernels, takeImages, IMAGE_NAMES, buildModule, packable, relinkModule, assemble, run, tool, sources, readManifest, hwtest, moduleCfg, useCache, cacheDone, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };

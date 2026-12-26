@@ -13,12 +13,14 @@ use to move the cursor, clear the screen and change colours.
 ## 13.1 The console's files
 
 `cons` is device `#c`. Each window has its own set of files, and window *n*'s files are `#c`*n*. A shell finds its
-own window's files at `/dev`. A few files belong to the whole console, and are the same in every window.
+own window's files at `/dev`. A few files belong to the whole console, and are the same in every window. With a Vera
+X, a second `cons` looks after its screen, as device `#k`. It has the same files, except `ser`, `serctl` and `ser9p`
+(section 16.2).
 
 | File | Whose | What it is |
 |---|---|---|
 | `cons` | The window's | Read: your typing. Write: text for the window's screen |
-| `consctl` | The window's | The window's settings: raw mode, keys, where it's shown (section 13.4) |
+| `consctl` | The window's | The window's settings: raw mode, keys, size (section 13.4) |
 | `wctl` | The window's | Commands for the windows: new ones, layouts, the chrome and the keys (section 13.5) |
 | `label` | The window's | The window's name |
 | `text` | The window's | The window's scrollback and screen, as text |
@@ -28,7 +30,7 @@ own window's files at `/dev`. A few files belong to the whole console, and are t
 | `ser` | The console's | The serial port itself, byte by byte (section 13.6) |
 | `serctl` | The console's | The serial port's speed |
 | `ser9p` | The console's | Your PC's requests for the Hydra's files, for `exportfs` (section 9.10) |
-| `kbin` | The console's | The Vera X keyboard's keys, from the `kdev` driver (Chapter 16) |
+| `kbin` | The console's | On the screen's console: the Vera X keyboard's keys, from the `kdev` driver (Chapter 16) |
 
 ## 13.2 Reading lines
 
@@ -42,8 +44,8 @@ nothing, which tells it there's no more. For example, `cat` typed on its own cop
 until you press <kbd>CTRL</kbd>-<kbd>D</kbd>.
 
 You don't have to wait for a prompt before you type. The console keeps the keys that come while a program is busy,
-and hands them over when the program next reads. It can keep about 300 keys from a terminal, or 60 from the Vera
-X's keyboard. So you can type the next command while one is still running, or paste a whole program from your PC.
+and hands them over when the program next reads. It can keep about 300 keys from a terminal. The screen's console
+keeps 60 from the Vera X's keyboard. So you can type the next command while one is still running, or paste a whole program from your PC.
 When 96 keys from the terminal are waiting, well before it's full, the console asks the terminal to wait (section
 13.6). So a paste of any length arrives whole, as long as your terminal's flow control is set to XON/XOFF (section
 5.2).
@@ -90,16 +92,13 @@ to be sure it isn't the start of a longer sequence.
 |---|---|
 | `rawon` | Raw mode: the program gets each key as it comes (section 13.3) |
 | `rawoff` | Cooked mode: a line at a time |
+| `unread` *n* ... | Put keys back, by their codes, to be read next. It takes up to four |
 | `keys hydra` | In raw mode, send each special key as one byte |
 | `keys vt` | In raw mode, send the special keys as a VT100 does |
 | `keys mods` | As `keys hydra`, but also mark the keys typed with <kbd>SHIFT</kbd>, <kbd>ALT</kbd> or <kbd>CTRL</kbd> held down |
 | `scroll smooth` | On the serial port, send every byte the window's programs write. The programs wait for it to be sent |
 | `scroll jump` | On the serial port, don't make the programs wait. The terminal shows the screen as it is now, and skips what it missed |
 | `group` | Send this window's <kbd>CTRL</kbd>-<kbd>C</kbd> to the note group of the program that writes `group`. The shell's profile does this |
-| `serial` | Show the windows on the serial terminal |
-| `screen` | Show the windows on the Vera X's screen |
-| `both` | Show the windows on both |
-| `seats` | Use both terminals, each as a **seat** of its own, with its own window and its own keys (Chapter 16) |
 | `terminal size` *c r* | Tell the console the serial terminal's size: *c* columns, *r* rows |
 | `terminal size` | Ask the serial terminal its size, with the sequence <kbd>ESC</kbd> `[18t` |
 | `wake` *n* | Release semaphore *n* when keys come. A program asleep on it with `SEM_WAIT` wakes when a key comes, so it needn't keep looking for keys |
@@ -117,6 +116,9 @@ window 0
 size 80 24
 terminal serial
 ```
+
+The `terminal` line says which console it is: `terminal serial`, or `terminal screen` for a Vera X's. When a Vera X
+has a keyboard, its console shows one more line, `keyboard screen`.
 
 The console starts by assuming an 80 by 24 terminal, and asks the terminal for its real size. Terminals that
 answer, like xterm, Windows Terminal and the PC tool, get windows that fit. The PC tool also tells the Hydra each
@@ -171,7 +173,7 @@ use the port itself, and a third carries your PC's requests for the Hydra's file
 * `ser9p` carries the requests of a PC that's using the Hydra's files (section 9.10). `exportfs` reads each one
   there, and writes its answer back. Only one program at a time can have it open.
 
-| Command | Speed | Really |
+| Command | Speed | On a 1.8D board, really |
 |---|---|---|
 | `b300` | 300 baud | 291 |
 | `b600` | 600 baud | 583 |
@@ -182,8 +184,9 @@ use the port itself, and a third carries your PC's requests for the Hydra's file
 | `b19200` | 19200 baud | 18,644 |
 | `b115200` | 115200 baud | 111,861 |
 
-The real speeds are a little slower than their names, because the serial chip's clock is a little slower than the
-names assume (section 5.5). The port always sends 8 data bits, no parity and 1 stop bit.
+On a 2.0A board every speed is exact. On a 1.8D board, the real speeds are a little slower than their names, because
+the serial chip's clock is a little slower than the names assume (section 5.5). The port always sends 8 data bits, no
+parity and 1 stop bit.
 
 **Flow control** keeps a fast sender from getting ahead of the Hydra. The console can hold about 300 keys that no
 program has read yet. Its receive buffer holds 255 of them, and each window keeps 64 more of its own. With `x1`,
@@ -225,7 +228,7 @@ Three things to know about flow control:
   your terminal's flow control off if it doesn't do so itself. The file's own $11 and $13 bytes are data.
 
 > **HOW IT WORKS:** Many computers use two more wires for this, called RTS and CTS, and the Hydra's serial socket
-> has both. But the Hydra's serial chip, the R65C51, turns its own transmitter off whenever it raises RTS to say
+> has both. But the Hydra's serial chip, the 65C51, turns its own transmitter off whenever it raises RTS to say
 > "wait". So while it held the PC back, the Hydra could say nothing at all, not even the echo of your keys. XON and
 > XOFF are ordinary bytes sent on the ordinary wire, so they have no such trouble.
 
@@ -405,4 +408,5 @@ typed.
 `cons` also serves `/pc`, which is device `#P`. It's a folder on the PC, or a card's image there (section 9.9). The
 console's requests and the PC tool's replies go over the serial port as **frames**, mixed in with the text. Each
 frame starts with the byte $1E, and has a check number, a CRC, at its end. So if a frame is damaged, it's sent
-again. The PC tool takes the frames out, so you never see them.
+again. The PC tool takes the frames out, so you never see them. `#P` serves the grid too, at `/grid`. The PC tool
+fetches its pages (Chapter 26).

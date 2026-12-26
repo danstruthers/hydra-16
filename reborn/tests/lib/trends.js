@@ -2,7 +2,8 @@
 // trends.js - the tests' cycle measures as trends, not budgets (the user's, 2026-11-17: DECISIONS.md's "Budgets",
 // GAME-CRITIQUE.md's 6.3 and E9): only the user's targets (D17), the RAM floors and a silent start fail the suite.
 // The targets (D17, rethought 2026-11-17 at the user's asking: games/dq0/built/2026-11-17-d17.md), at 115,200 baud
-// and 3.58 MHz:
+// and 3.58 MHz (a 2.0A board's are the same times, twice as many of its cycles; its measures aren't held to the trends,
+// which are a 1.8D's):
 //   D17.first   a command's first letter within a fifth of a second of its Enter, 720,000 cycles: every command, a
 //               look and the map as any other
 //   D17.pause   a reading's words flowing: no pause between two of its letters longer than half a second, 1,790,000
@@ -24,11 +25,13 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { defaultBoard } = require('../../../base/sim/lib/machine.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FILE = path.join(ROOT, 'tests', 'trends.json'), DIR = path.join(ROOT, 'obj', 'trends');
 const RISE = 0.05, HEADROOM = 0.9;
-const D17 = { first: 720000, pause: 1790000 };                // (The user's targets: a command's first letter, a reading's longest pause)
+const FAST = defaultBoard() === '2.0A' ? 2 : 1;               // (The tests' board's clock against a 1.8D's)
+const D17 = { first: 720000 * FAST, pause: 1790000 * FAST };                // (The user's targets: a command's first letter, a reading's longest pause)
 
 let kept = null;
 const trends = () => { if (!kept) { try { kept = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { kept = {}; } } return kept; };
@@ -48,7 +51,7 @@ function save(t, r) {
 
 function trend(t, name, value) {
   const r = record(t);
-  if (value === null || value === undefined || !isFinite(value)) return null;
+  if (value === null || value === undefined || !isFinite(value) || FAST !== 1) return null;
   r.trends[name] = Math.round(value);
   save(t, r);
   const was = (trends()[t.name] || {})[name];

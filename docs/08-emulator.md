@@ -33,17 +33,18 @@ From `reborn/` (HydraOS) or `base/` (the base alone):
 $ node sim/run.js -i
 ```
 
-boots the system's images (`bin/bios_rockwell.bin`, or `bios_wdc.bin` with `--acia wdc`, and `bin/prom*.bin`, `bin/gamerom.bin`) in **real time**, with your terminal as the Hydra's serial
-console.  Without `-i`, it runs for a while (30 million cycles: 8.4 s of the Hydra's time, as fast as the PC can) and
-**reports**: the console's output, each task's state, the longest stretches with interrupts off, the stacks' depths,
-and the last instructions run.
+boots the system's images (`bin/bios_rockwell.bin`, or `bios_wdc.bin` with `--acia wdc`: [a 2.0A board's](#the-two-boards), `bin/prom*.bin` and `bin/gamerom.bin`) in **real time**, with your terminal as the Hydra's serial
+console.  Without `-i`, it runs for a while (30 million cycles: some 4.2 s of the Hydra's time at 7.16 MHz, as fast
+as the PC can) and **reports**: the console's output, each task's state, the longest stretches with interrupts off,
+the stacks' depths, and the last instructions run.
 
 ```
-$ node sim/run.js --cycles 20000000 --input 'ls /rom\r'
+$ node sim/run.js --cycles 30000000 --input '\w\w\wls /rom\r'
 ```
 
-runs for 20 million cycles, typing `ls /rom` and Enter once the system's up, then reports.  `--input`'s text takes `\r`
-(Enter), `\t` (Tab) and `\w` (a pause of 2 million cycles), so a whole session can be scripted; the examples in this book were
+runs for 30 million cycles, typing `ls /rom` and Enter once the system's up, then reports.  `--input`'s text takes `\r`
+(Enter), `\t` (Tab) and `\w` (a pause of 4 million cycles, 2 million on a 1.8D board): three of them first let the console start,
+which loses what's typed before it (a 1.8D board wants five).  So a whole session can be scripted; the examples in this book were
 captured this way.
 
 `reborn/sim/run.js` is the base's (`base/sim/run.js`) run with HydraOS's folder, plus `/pc`.
@@ -77,22 +78,26 @@ window changes.
 | `--win32-input` | With `-i`: Windows Terminal's win32-input-mode, as the PC tool's, so Ctrl-Tab and Ctrl-Shift-Tab reach the Hydra (once Windows Terminal's own binding for them is gone) |
 | `--speed N` | With `-i`: N times real time (0: as fast as it goes) |
 | `--cycles N` | Stop at cycle N (default 30,000,000; with `-i`, never) |
-| `--input TEXT` | Keys to type (`\r` Enter, `\t` Tab, `\w` a wait), one every 20,000 cycles from cycle 200,000; `--paste` as fast as the line goes |
+| `--input TEXT` | Keys to type (`\r` Enter, `\t` Tab, `\w` a wait), one every 40,000 cycles from cycle 400,000 (half that on a 1.8D board); `--paste` as fast as the line goes |
 | `--flow none` | A terminal with no flow control: the Hydra's XOFF and XON come out with its other bytes, and the keys go on (by default they're honoured, as a terminal set to XON/XOFF) |
-| `--clock MHz` | The CPU's clock (3.579545; `7.15909` for a J8 board with faster parts than the stated ones, with a `build.js --clock 2` build: the stated parts run at 3.58 MHz or lower) |
-| `--acia wdc` | A WDC W65C51N in the serial port, and its BIOS ROM (`bin/bios_wdc.bin`) |
-| `--modules N` | Memory cards installed, 1 to 3 (default 3, as the board has: 48 banks, 384K a task; `HYDRA_MODULES=N` in the environment sets the default) |
+| `--board B` | The board: `2.0A` (the default; `HYDRA_BOARD=B` in the environment sets it) or `1.8D`, [below](#the-two-boards) |
+| `--rtc unset` | 2.0A: the time chip not set yet, as a new board's is (without it, it has the PC's time) |
+| `--switches BB`, `--no-j5` | 2.0A: the switch register's byte, in hex (00: none closed); jumper J5 not fitted, so slot 0's ports are slow |
+| `--clock MHz` | Another clock than the board's own, for a kernel at the wrong one: a 1.8D's is 3.579545, a 2.0A's 7.15909 (3.58 MHz while W7 is set) |
+| `--acia wdc` | A WDC W65C51N in the serial port, and its BIOS ROM (`bin/bios_wdc.bin`; a 1.8D board's `bios18_wdc.bin`) |
+| `--modules N` | RAM modules installed, 1 to 15 (default 3, memory slot 0's card alone, as on the board in use: 48 banks, 384K a task; `HYDRA_MODULES=N` in the environment sets the default) |
 | `--seed N` | The power-up's random RAM and registers, repeatable |
 | `--sd FILE` | A card image in SD device 0 (again for 1, 2 ...), read and written in the file itself.  With none, the system's own card (HydraOS's `bin/sdcard.img`), its writes kept in memory; `--no-sd`: no card |
 | `--pc-dir DIR` | (HydraOS) `/pc` is the folder DIR: the emulator plays the PC tool's part.  `--pc-read-only`, `--pc-log`; `--pc-drives` in its place: all the PC's drives, `/pc/c`, `/pc/d` ... |
-| `--pc-damage F,...` | `/pc`'s frames damaged on the line, to try the resends: `qN` the Nth frame the Hydra sends, `rN` the Nth reply (a byte of its body with bit 6 flipped) |
+| `--pc-damage F,...` | (HydraOS) `/pc`'s frames damaged on the line, to try the resends: `qN` the Nth frame the Hydra sends, `rN` the Nth reply (a byte of its body with bit 6 flipped) |
 | `--9p [HOST:]PORT` | (HydraOS, with `-i`) 9P: the PC tool's bridge played too, a 9P client (Linux's `mount -t 9p`) mounting the Hydra's files on TCP port PORT (localhost's; HOST another address: WSL 2's) once `exportfs &` is typed at the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)).  `--9p-log` lists the messages |
+| `--grid` | (HydraOS, with `-i`) `/grid`: this PC fetches the grid's pages for the Hydra, as the PC tool does ([the grid](10-grid.md#grid-the-grid-as-files)); `--pc-log` lists its requests too |
 | `--vera [V]` | A Vera X in slot 0 (its gateware version: 47.0.2 by default); `--vera-sd FILE` a card in its SD slot; `--vera-config MS` its start-up time |
 | `--smc` | The Vera X's input controller, with a PS/2 keyboard and mouse; `--kbd TEXT` keys typed on it |
 | `--screen` | After the report, the Vera X's text screen as text; `--frame-png FILE` the screen as a PNG |
 | `--view [PORT]` | With `-i`: the Vera X's screen live in a browser (http://localhost:8016), its keys and mouse the controller's |
 | `--sound [PORT]` | With `-i`: the sound in a browser (its Sound button); `--wav FILE` into a WAV file |
-| `--fm-straight` | A board with the YM2151's left and right straight, not V1.8D's crossed ([the quirks](02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)) |
+| `--fm-straight` | A board with the YM2151's left and right straight, not crossed as on a 2.0A and a 1.8D ([the quirks](02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)) |
 | `--bios FILE`, `--prom FILE` | Other images |
 | `--trace N` | The last N instructions in the report (25) |
 | `--trace-calls [L]` | Log each system call a program makes, by name, with its registers and what it gives back (L: only these calls or tasks) |
@@ -101,6 +106,19 @@ window changes.
 | `--log FILE` | The log's lines into a file |
 
 The top of `base/sim/run.js` describes every option.
+
+### The two boards
+
+The emulator's Hydra is a 2.0A board: the BIOS ROM's 4K pages with page 0 fixed, the 7.16 MHz clock with its slow ports and
+W7's slow mode, the serial chip's own crystal, the switch register, and the time chip on the I2C bus, set to the PC's
+time.  The cycles it counts are the VIA's, 7.15909 million a second in either speed.
+
+```
+$ node sim/run.js -i --board 1.8D
+```
+
+runs a 1.8D board: 3.58 MHz, 8K BIOS pages, and no time chip or slow mode.  Each board boots its own BIOS
+ROM (`bios_rockwell.bin` a 2.0A's, `bios18_rockwell.bin` a 1.8D's), and the same paged ROM.
 
 ---
 
@@ -111,7 +129,7 @@ The top of `base/sim/run.js` describes every option.
 | Command | What it does |
 | :------ | :----------- |
 | `c` | Continue |
-| `n [N]` | The next N instructions, each shown |
+| `n [N]` | The next N instructions, each shown (of more than 32, the last 4) |
 | `r` | The registers |
 | `t` | The tasks |
 | `m ADDR [N] [T]` | N bytes (64) at ADDR, in task T's view (the running task's) |
@@ -140,7 +158,10 @@ The emulator sees everything, so it's the easiest place to find a bug:
 
 * **`--vera`** puts a Vera X in slot 0, and **`--smc`** its keyboard and mouse controller.
 * **`-i --view`** shows the screen live at http://localhost:8016, its keys and mouse the controller's, while the
-  terminal stays the serial console.
+  terminal stays the serial console.  They're [two
+  consoles](04-drivers/serial.md#two-consoles-the-serial-port-and-the-screen), each with its own shell: with `--smc` the
+  screen's starts at once, and the serial port's when you press Enter; without it, both start at once, and only the
+  serial port's can be typed at.
 * **`-i --sound`** plays the sound in a browser (the same page as `--view`'s; press its Sound button), some 0.15 s
   behind: the YM2151 (a sample-exact port of ymfm, its left and right swapped as the board swaps them:
   [the quirks](02-hardware/quirks.md#the-ym2151s-left-and-right-swapped), the sound driver's `fmswap` swapping them
@@ -152,7 +173,7 @@ The emulator sees everything, so it's the easiest place to find a bug:
 $ node sim/run.js -i --vera --smc --view --sound
 ```
 
-is the whole machine: open http://localhost:8016 for the screen and sound, and type in either window.
+is the whole machine: open http://localhost:8016 for the screen and sound, and type in either window: each is a console of its own.
 
 ---
 
@@ -168,10 +189,10 @@ the disk.  `build.js` makes it too, after the images, and it's in Git with them 
 it names them by their checksum, not the commit), so it's there ready made, with no Node.js.  `--serve` serves it
 at http://localhost:8017.
 
-* The serial console is a terminal in the page, with the Vera X's screen beside it.  It takes a keyboard layout's dead
-  keys and an IME's text; a letter the Hydra's character set lacks is sent as its accent then the letter (an e with a
-  tilde as `~e`), as a terminal without the letter shows it.
-* **Setup** has the Vera X card, its keyboard and mouse, the clock chip, the memory cards, and SD cards: HydraOS's card
+* The serial console is a terminal in the page, with the Vera X's screen, a console of its own, beside it.  It
+  takes a keyboard layout's dead keys and an IME's text; a letter the Hydra's character set lacks is sent as its accent
+  then the letter (an e with a tilde as `~e`), as a terminal without the letter shows it.
+* **Setup** has the board (2.0A or 1.8D), the Vera X card, its keyboard and mouse, the clock chip, the memory cards, and SD cards: HydraOS's card
   as it starts, a new blank one, or an image loaded from the PC.  Cards are kept in the browser, and saved as image
   files.
 * The page is one file, about 2.5 MB: copy it anywhere, or put it on a web server.
@@ -184,17 +205,23 @@ The emulator (`base/sim/lib/machine.js` and its parts) is the board, cycle by cy
 
 * the W65C02S, every instruction and its cycles;
 * `T`, `U`, `V` and `W`, random at power-up as the latches are; each task's `$00`, `$01` and RAM;
-* the RAM window's task banks (only the memory cards installed: `--modules N`; the rest float) and the shared banks;
-* the paged ROM with its halves swapped and the board's crossed bank bits; the BIOS ROM's pages;
+* the clocks (2.0A's; a 1.8D's is one steady 3.58 MHz): the CPU and the memory at 7.16 MHz, or at 3.58 MHz with W7 set (slow mode); an access to `$FF10-$FFEF`
+  taking one 3.58 MHz cycle (4 or 6 ticks of Y1's 14.32 MHz), but slot 0's ports, fast as with J5 fitted; the VIA
+  counting a steady 7.16 MHz;
+* the RAM window's task banks (only the modules installed, up to 15: `--modules N`; the rest float) and the shared
+  banks;
+* the paged ROM with its halves swapped and the board's crossed bank bits; the BIOS ROM's 4K pages (page 0 fixed at
+  `$F000`, `W` picking `$E000`'s; a 1.8D's 8K ones); the switch register at `$FFF4`;
 * the I/O ports and the system port; the interrupt lines, their priority and the vector RAM (`n ^ 7`);
-* the VIA: its timers, port A's pins and CA1, I2C devices on PA0/PA1, SD cards and other devices on its SPI port;
+* the VIA: its timers, port A's pins and CA1, I2C devices on PA0/PA1, SD cards and other devices on the SPI bus,
+  bit-banged or, on a 2.0A, by its shift register through U47 (its modes 1, 2, 5 and 6: under timer 2 or the VIA's clock);
 * the ACIA (Rockwell's, or `--acia wdc`), the YM2151 (its timers, its busy time, and with `--sound` its sound);
-* a DS1747 in U7; the reset button (Ctrl-A r);
+* the time chip, an MCP7940N on the I2C bus at `$6F` (its time, its RAM and its battery's bits; not its alarms or
+  12-hour time); the reset button (Ctrl-A r);
 * the Vera X: its registers, VRAM, the layers, sprites and collisions, the scan's timing and interrupts, FX, the PCM FIFO,
   the PSG, its SD card, and the input controller.
 
-Not modelled: the analog side (the audio path's filters, the serial line's levels), wait states (the board has none),
-and DMA.
+Not modelled: an indexed access's dummy cycles and the wait one would have at a slow port, the analog side (the audio path's filters, the serial line's levels), and DMA.
 
 **The WebAssembly core.**  The CPU and the memory map run in WebAssembly (`base/sim/core65`, in Rust, the same cycle for
 cycle as `cpu65c02.js`; built into `base/sim/lib/core65.js`, which is in Git), the devices in JavaScript.  The JavaScript
@@ -211,8 +238,8 @@ $ cd reborn
 $ node build.js
 ```
 
-builds the base first, then HydraOS: the BIOS ROM, one for each serial chip (`bin/bios_rockwell.bin` and
-`bin/bios_wdc.bin`: the kernel is built twice), the paged ROM's chips (`bin/prom0.bin` ..., and the game's `bin/gamerom.bin`: the same for both), the ROM
+builds the base first, then HydraOS: the BIOS ROM, one for each board and serial chip (`bin/bios_rockwell.bin` and
+`bin/bios_wdc.bin` for a 2.0A board, `bin/bios18_rockwell.bin` and `bin/bios18_wdc.bin` for a 1.8D), the paged ROM's chips (`bin/prom0.bin` ..., and the game's `bin/gamerom.bin`: the same for all), the ROM
 disk, the SD card's image (`bin/sdcard.img`), the SDKs (`bin/sdk`), and a report of each part's size and room left.  It
 needs cc65's `ca65`, `ld65`, `cc65`, `ar65` and `od65`, found in `$CC65_BIN`, `$CC65_HOME/bin`, on Windows in the
 repository (`base/tools/cc65/win64_hydra`: cc65 with the project's four fixes; its README says how to build it
@@ -222,8 +249,7 @@ it uses the one in Git.
 
 | Command | What it builds |
 | :------ | :------------- |
-| `node build.js` | Everything, for a 3.58 MHz board (a BIOS ROM for each ACIA, Rockwell's and WDC's) |
-| `node build.js --clock 2` | For a 7.16 MHz board (jumper J8): one with faster parts than the stated ones, which run at 3.58 MHz or lower |
+| `node build.js` | Everything, for either board (a BIOS ROM for each ACIA, Rockwell's and WDC's, on each) |
 | `node build.js --acia wdc` | The same images, with `obj/` (the labels, the objects the tests use) the WDC build's, not the Rockwell's: `sim/test.js` then runs the tests on a W65C51N |
 | `node build.js --both` | The whole build once for each chip, not the kernel alone: the check that nothing but the BIOS ROM depends on it |
 | `node build.js --no-cache`, `--clean` | Every tool run, nothing kept; or the cache emptied first (every tool run, and kept) |
@@ -232,6 +258,10 @@ it uses the one in Git.
 | `node build.js prog DIR` | A program of your own: `DIR/*.s` (or `*.c`) into `DIR/NAME.hyx` ([programming](09-programming/README.md)) |
 | `node ../base/build.js` | The base alone (from `reborn/`), or `node build.js` in `base/` |
 
+The two boards' BIOS ROMs hold the same kernel, laid out in pages as each board has them, with the counts of its clock
+(`BOARD`: `base/include/hw.inc`).  The drivers and programs are the same for both: what depends on the board asks the
+BIOS (`BIOS_BOARD`, `$FDFF`).
+
 **The cache.**  `ca65`'s, `cc65`'s and `od65`'s runs are kept in `obj/cache`, each by a hash of all it read, its flags
 and the tool, so a run whose inputs are as they were isn't run again, and the runs a build is about to ask for are made
 side by side, `HYDRA_BUILD_JOBS` at a time (the PC's cores).  What comes out is the same, byte for byte, as with every
@@ -239,8 +269,10 @@ tool run.  `HYDRA_BUILD_CACHE=0` turns it off; `HYDRA_BUILD_CACHE_MB` is its siz
 first as a build ends); `HYDRA_BUILD_CACHE_DEBUG=1` says each run that wasn't kept, and why.
 
 A build that fails is noted in `obj/build.failed`, and `sim/test.js` then refuses to test the images it left (unless
-`--build`) until a build succeeds.  The images in `bin/` are in Git, so the emulator and the chips need no toolchain.  A
-change to what's in them is committed with them rebuilt.
+`--build`) until a build succeeds.
+
+The images in `bin/` are in Git, so the emulator and the chips need no toolchain.  A change to what's in them is
+committed with them rebuilt.
 
 ---
 
@@ -261,12 +293,14 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | `node sim/test.js --changed [REF]` | Only the tests what's changed since REF can affect (the files changed since REF's merge base with HEAD, committed or not, and the new ones, each mapped to its areas; a path no rule knows runs every test).  REF: `main`, else `HEAD~1` |
 | `node sim/test.js --near AREA,...` | The tests of these areas, or of these names, as well as any named |
 | `node sim/test.js --list` | What would run, and why, without running it |
-| `node sim/test.js --tier report`, `--tier lead` | The checks in tiers, a step after another and one summary: `report` the tests a change can affect and their checks, before it's reported; `lead` the whole suite and the longer runs |
+| `node sim/test.js --tier report`, `--tier lead` | The checks in tiers, a step after another and one summary: `report` the tests a change can affect and their checks, before it's reported; `lead` the whole suite on both boards and the longer runs |
+| `node sim/test.js --board 1.8D` | On a 1.8D board (2.0A if it isn't given; `HYDRA_BOARD=1.8D` does the same); `--board both`, on one and then the other |
 | `node sim/test.js --build` | Build first |
 | `node sim/test.js -j 1` | One at a time |
 | `node sim/test.js --seed N` | The power-up's random RAM (1: the same each run) |
 | `node sim/test.js --dl` | In the danlang emulator ([below](#the-emulator-in-danlang)) |
-| `node sim/test.js --modules 2` | Every test's machine with two memory cards, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
+| `node sim/tools/boardcheck.js` | Not a test of the Hydra's software but of the emulator's 2.0A board: its cycles against U29's fuse map (`board/gal`), its ROM pages, the time chip, and random programs run in its two cores, on both boards, with the same result.  `--dl`: in danlang's too |
+| `node sim/test.js --modules 2` | Every test's machine with two RAM modules, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
 
 The tests are in suites: `base/tests/tests.js`'s, and HydraOS's `reborn/tests/suites/*.js`, with their helpers in
 `reborn/tests/lib`; `reborn/tests/tests.js` is their index, and `reborn/tests/areas.js` the table `--changed` and
@@ -321,11 +355,12 @@ In `reborn/sim/tools/`:
 
 | Tool | What it does |
 | :--- | :----------- |
-| `hydrapc.js` | **The PC tool**: a terminal on the Hydra's serial port that also serves a folder of the PC as `/pc` ([/pc](04-drivers/serial.md#pc-a-folder-on-the-pc)), and with `--9p` lets a 9P client on the PC mount the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)) |
+| `hydrapc.js` | **The PC tool**: a terminal on the Hydra's serial port that also serves a folder of the PC as `/pc` ([/pc](04-drivers/serial.md#pc-a-folder-on-the-pc)), fetches the grid's pages for it ([/grid](10-grid.md#grid-the-grid-as-files)), and with `--9p` lets a 9P client on the PC mount the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)) |
 | `hydra9p.js` | **A 9P client for the command line**, Windows' with no Linux: the Hydra's files listed, read, copied each way, made, renamed and removed through the PC tool's `--9p` port (or the emulator's) |
 | `hydrafs.js` | **Card images**: make one, list it, put files in and get them out |
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
 | `hysong.js` | The score language into a ZSM song (and a VGM, to hear on the PC) |
+| `png2bmx.js` | A PNG into a BMX picture, for the grid's pages: `node sim/tools/png2bmx.js in.png out.bmx --bpp 2 --width 320` (1, 2, 4 or 8 bits a pixel; `--dither` for photographs) |
 | `pcfs.js` | `/pc`'s file server (the PC tool's, and the emulator's) |
 
 ### hydrapc.js: the terminal and /pc
@@ -335,7 +370,8 @@ $ cd reborn/sim; npm install; cd ..                    # once: the serialport pa
 $ node sim/tools/hydrapc.js --list                    # the PC's serial ports
 $ node sim/tools/hydrapc.js COM3 work                 # a terminal on COM3, and the folder work as /pc
 $ node sim/tools/hydrapc.js COM3 work --9p 5640       # and the Hydra's files for a 9P client on port 5640
-$ node sim/tools/hydrapc.js COM3 --9p 5640            # 9P alone, no /pc
+$ node sim/tools/hydrapc.js COM3                      # no /pc: a terminal, and the grid at /grid
+$ node sim/tools/hydrapc.js COM3 --9p 5640            # the same, and 9P
 $ node sim/tools/hydrapc.js COM3 --drives --read-only  # all the PC's drives: /pc/c, /pc/d ...
 ```
 
@@ -350,6 +386,9 @@ the PC at its default route's address, so that one) and passes its messages to `
 on the line (`sim/lib/p9bridge.js`; [9P.md](design/plans/9P.md)); `--log` lists them too, and Ctrl-A s counts
 them.  It tells the Hydra its window's size, so the Hydra's windows fit it.  In Windows
 Terminal, `--win32-input` lets Ctrl-Tab reach the Hydra.
+
+It also fetches the grid's pages for the Hydra, at `/grid` ([the grid](10-grid.md#grid-the-grid-as-files)), with or without a
+folder; `--no-grid` turns that off.
 
 ### hydra9p.js: the Hydra's files with no Linux
 
@@ -403,7 +442,7 @@ unmounted), an administrator on macOS (`/dev/disk4`).  `--dry-run` shows what it
 ## The emulator in danlang
 
 `reborn/sim/dl/` is the whole emulator written again in **danlang** (the language hylang is), run by danlang's C#
-interpreter: the CPU, the memory map, the ACIA, the VIA, the YM2151, the SD cards, the I2C bus, the DS1747, the Vera X and
+interpreter: the CPU, the memory map, the ACIA, the VIA, the YM2151, the SD cards, the I2C bus and the time chip, the Vera X and
 its input controller.  It runs every
 test (`node sim/test.js --dl`) and the serial console (`danlang sim/dl/run.dl -i`), about seven times slower than the
 JavaScript one on its JavaScript CPU (without the WebAssembly core).  It's a test of danlang, and of the emulator, by

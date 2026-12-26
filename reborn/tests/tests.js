@@ -9,7 +9,7 @@
 //   modules          more modules for the image (the system's are always there, but those in without)
 //   without          system modules left out (a test that owns the serial port itself, or needs its driver as
 //                    task F)
-//   cycles           at most this many (3.58 MHz: 3579545 a second)
+//   cycles           at most this many (3.58 MHz: 3579545 a second; twice as many on a 2.0A board, at 7.16)
 //   expect           lines the output must have (for a test without "PASS")
 //   machine          the emulator's options for it (sim/lib/machine.js): faults, keys typed (input), modules
 //   send             { after: a mark, bytes: [...] }: the PC sends them, back to back, when the mark is out
@@ -17,7 +17,7 @@
 //                    check(m) has it as m.pc ({ dir, host })
 //   budgets          [{ what, from, to, minus, per, max }]: the cycles between two marks (less those between the
 //                    two marks in minus, a baseline), divided by per, at most max (a number, or a function of the
-//                    build's options: { clock, acia }, obj/build.json)
+//                    build's and the machine's options: { acia, board, clock: 1, or 2 on a 2.0A board })
 //   check(m, out)    more checks on the machine afterwards: gives a list of failures
 //   start(m)         the machine as it's made, before it runs (to listen to its sound, say)
 //   guards           [kinds]: a test of the emulator's guards (sim/lib/guards.js): the kinds it makes fire on

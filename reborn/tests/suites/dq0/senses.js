@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { typed } = require('../../lib/common.js');
+const { typed, clockOf } = require('../../lib/common.js');
 const {
   CHUNK_SIZE, CK_TILE, CK_ROOM, caveReport, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec,
   dq0StatusRows, dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried,
@@ -66,8 +66,11 @@ function YM_KEYPANS(m) {
 // The senses' looks (dq0looks's): at each reply the senses give (dq0p's hub_reply: a look's, a denizen's senses'), the
 // request (its first 16 bytes), the senses' record (SIGHT_BANK's first 2K) and each live chunk's seen and visible marks
 // (its squares' T_SEEN, T_VIS, its rooms' R_VISITED; a chunk with none left out), hashed: a line each, "game request
-// its-hash sight-hash sn:cx,cy=hash ...", game the games' count of "> quit" told before it
+// its-hash sight-hash sn:cx,cy=hash ...", game the games' count of "> quit" told before it.  looks.ref is a 1.8D board's:
+// on a 2.0A, twice as fast, a look may be asked for once more or less, the requests' numbers with it, so there what's
+// seen is compared (looksSeen): each line less its request, one the same as the last left out
 const LOOKS_REF = path.join(TESTS, 'dq0', 'looks.ref');
+const looksSeen = lines => lines.map(l => l.split(' ').filter((_, i) => i !== 1 && i !== 2).join(' ')).filter((l, i, a) => l !== a[i - 1]);
 const lookHash = b => require('crypto').createHash('sha1').update(b).digest('hex').slice(0, 8);
 function lookSnap(m, ptr, game) {
   const banks = m.sharedBanks(), keys = Object.keys(banks).map(Number).sort((a, b) => a - b);
@@ -576,7 +579,8 @@ function dq0LookStirTest(V = {}) {
       S.looks.forEach((c, i) => {
         const id = KF_PACES_NAME[c.g - 1], next = S.looks[i + 1], p = dq0Prose(m.out.slice(c.pos, next ? next.pos : undefined));
         const st = p.search(/Something stirs/), t = p.search(/lies \([A-Z]\) a table\./), k = p.indexOf('Through the open door ahead you see');
-        const o = p.search(/On the floor ahead lies \([A-Z]\) /);
+        const o = Math.max(...[...p.slice(0, (p.indexOf('> quit') + 1 || p.length + 1) - 1).matchAll(/On the floor ahead lies \([A-Z]\) /g)].map(x => x.index), -1);   // (The answer's last: a thing a denizen dropped
+                                                //   nearer than the table is told before it)
         notes.push(id + ': stir posted ' + (c.stirAt ? c.stirAt - c.key : 'never') + ' after the first key, held ' + c.held + ' at the Enter; the look\'s two parts posted ' + JSON.stringify(c.parts || []) + ' after it; table ' + t + ', stir ' + st + ', kitchen ' + k);
         if (!c.stirAt) f.push(id + ': no stir posted with the line\'s keys held (' + LS_HOLD + ' cycles)');
         if (c.held < 1) f.push(id + ': the stir not held as the look was entered (stir_held ' + c.held + '): the scene tests nothing');
@@ -1228,9 +1232,13 @@ module.exports = {
       // held to what it must say instead: asked by a live denizen, of the character or another live one, its answer of
       // the SN_* kinds alone; and every request posted answered, each game)
       check(m, out) {
-        const now = this.lines || [], senses = this.senses || [], posts = this.posts || [], f = [];
-        if (process.env.DQ0LOOKS === 'write') { fs.writeFileSync(LOOKS_REF, now.join('\n') + '\n'); return []; }
-        const ref = fs.readFileSync(LOOKS_REF, 'utf8').split(/\r?\n/).filter(l => l);
+        const its = this.lines || [], same = clockOf(m) === 1 ? l => l : looksSeen, senses = this.senses || [], posts = this.posts || [], f = [];
+        if (process.env.DQ0LOOKS === 'write') {
+          if (clockOf(m) !== 1) return ['looks.ref is written on a 1.8D board'];
+          fs.writeFileSync(LOOKS_REF, its.join('\n') + '\n');
+          return [];
+        }
+        const now = same(its), ref = same(fs.readFileSync(LOOKS_REF, 'utf8').split(/\r?\n/).filter(l => l));
         if (now.length !== ref.length) f.push(now.length + ' looks, ' + ref.length + ' in tests/dq0/looks.ref');
         for (let i = 0; i < Math.min(now.length, ref.length) && f.length < 4; i++) {
           if (now[i] !== ref[i]) f.push('look ' + i + ': ' + now[i].slice(0, 120) + ' (looks.ref: ' + ref[i].slice(0, 120) + ')');
@@ -1326,7 +1334,7 @@ module.exports = {
         let kn = 0;
         for (const r of S.lines) {
           const id = pace[r.g] + ' inventory ' + (r.n + 1);
-          const k = S.kept.find(x => x.g === r.g && x.at >= (r.key || r.at) && (!r.enter || x.at < r.enter + 720000));
+          const k = S.kept.find(x => x.g === r.g && x.at >= (r.key || r.at) && (!r.enter || x.at < r.enter + D17.first));
           const t = T[r.g].filter(x => x.line === 'inventory')[r.n];
           notes.push(id + ': a rat ' + (r.sound ? 'heard ' + (r.sound - r.at) + ' cycles after the prompt' : 'not heard in 40M') + (k ? ', kept ' + (k.at - (r.key || r.at)) + ' after its first key, told ' + (k.told ? k.told - r.enter + ' after its Enter' : 'never') : ', none kept') + '; first letter ' + (t && t.first));
           if (!r.key) { f.push(id + ': never typed'); continue; }
@@ -1401,7 +1409,7 @@ module.exports = {
           sc.rig([{ kind: 'ATTACK', faces: [99, 99] }]);   // (Every blow a marginal failure: missed or blocked)
           sc.well(b); sc.well(r);               // (Each well: a cell before's fall undone)
           c.b = b; c.r = r; c.foe = c.cell === 'you' ? 0 : c.cell === 'search' || c.cell === 'dig' ? b + 1 : r + 1;
-          if (c.cell === 'melee') { c.striker = b; dq0Intent(h, L, K.I_ATTACK, b, { a: r + 1, b: K.Z_MID }); }
+          if (c.cell === 'melee') { c.striker = b; c.attack = (h, L, K) => dq0Intent(h, L, K.I_ATTACK, b, { a: r + 1, b: K.Z_MID }); }   // (Its attack a scene of its own, once its stir's posted: the watch's)
           else if (c.cell === 'shot') {         // (The sling in its hand, the stones on it, its own things laid down)
             const did = h[at(b) + L.aDid] | h[at(b) + L.aDid + 1] << 8;
             let sling = null, stones = null;
@@ -1464,7 +1472,10 @@ module.exports = {
           if (!cur || cur.enter || !h || m.sharedBanks()[k] !== h) return;
           if (off === L.eqHead) {
             const q = L.eq + ((v - 1) & (L.eqSize - 1)) * L.msg;
-            if (h[q] === H.C.E_VIEW && !h[q + 1] && h[q + L.mW1] === H.C.V_STIR && !cur.stirAt) cur.stirAt = m.cpu.cyc;
+            if (h[q] === H.C.E_VIEW && !h[q + 1] && h[q + L.mW1] === H.C.V_STIR && !cur.stirAt) {
+              cur.stirAt = m.cpu.cyc;
+              if (cur.attack) { dq0SceneNow(m, cur.attack, null, 'dq0keptfirst melee\'s attack', false); cur.attack = null; }   // (The minds, the senses and the world at work again at once: else its blow could be first)
+            }
             return;
           }
           if (off !== L.dqHead) return;

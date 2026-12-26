@@ -11,25 +11,30 @@ POST in `post.s` and the drivers' start in `task.s`.
 4. [Step 3: the interrupts](#step-3-the-interrupts)
 5. [Step 4: the boot drivers](#step-4-the-boot-drivers)
 6. [Step 5: the tick, init, and the idle loop](#step-5-the-tick-init-and-the-idle-loop)
-7. [The module directory](#the-module-directory)
-8. [After the boot: the kernel's messages](#after-the-boot-the-kernels-messages)
-9. [Rebooting, and the hardware test](#rebooting-and-the-hardware-test)
+7. [HydraOS's boot script](#hydraoss-boot-script)
+8. [The module directory](#the-module-directory)
+9. [After the boot: the kernel's messages](#after-the-boot-the-kernels-messages)
+10. [Rebooting, and the hardware test](#rebooting-and-the-hardware-test)
 
 ---
 
 ## The reset stub
 
-When the reset line goes high, the W65C02S reads the RESET vector at `$FFFC` and jumps there.  But `$FFFC` is in the
-BIOS ROM, whose page is chosen by `W`, and `W` isn't reset: it powers up random and keeps its value through a reset
-([the quirks](../02-hardware/quirks.md#registers-that-power-up-random)).  So the CPU may start on any of the 16 pages.
+When the reset line goes high, the W65C02S reads the RESET vector at `$FFFC` and jumps there.  `$FFFC` is in the
+BIOS ROM's page 0, which is always at `$F000-$FFFF` ([the kernel](kernel.md#the-bios-roms-pages)), and the vector
+points into page 0 too, so the reset code is there whatever `W` holds.  `W` isn't reset: it powers up random and keeps
+its value through a reset ([the quirks](../02-hardware/quirks.md#registers-that-power-up-random)), so `$E000-$EFFF`
+may hold any page, and W7 may have the CPU at 7.16 MHz or at 3.58 (slow mode).  Both speeds are safe for every part.
 
-The kernel deals with it by putting the same thing on every page:
+The reset stub, in page 0:
 
-* Every page's RESET vector points to `$E000`.
-* Every page's first instruction, at `$E000`, is `stz W_REGISTER`: it selects page 0.  The CPU fetches the next
-  instruction from page 0, at `$E003`.
-* Page 0 goes on from `$E003`: interrupts off (`sei`), decimal mode off, `T` = 0 (the kernel task's RAM and stack), the
-  stack pointer at `$FF`, then `BOOT`.
+* interrupts off (`sei`), decimal mode off;
+* `W` = 1: W7 clear, so the CPU runs at 7.16 MHz from here on, and `$E000-$EFFF` shows page 1, the kernel's
+  resident page;
+* `T` = 0 (the kernel task's RAM and stack), the stack pointer at `$FF`, then `BOOT`.
+
+On a 1.8D board, `W` pages all of `$E000-$FFFF`, 8K at a time, so the CPU may start on any of the 16 pages: every
+page has the same bytes at `$F000-$FFFF`, page 0's, so the reset stub is there on all of them.  The CPU runs at 3.58 MHz there, with no slow mode.
 
 From here the boot runs in **task 0, the kernel task**, with interrupts off, in five steps.
 
@@ -65,22 +70,24 @@ It can't use the stack while it does this: changing `T` changes the stack page u
   W65C51N's, whose status always says its transmitter is empty, is timed instead: a character's time after each byte).
   Once a driver has the ACIA's receive interrupt on, a Rockwell build times its bytes too and leaves the status register
   alone: reading it clears the interrupt, and one that had come but not yet been taken would be lost.
-* **The banner**: `Hydra-16: kernel 0.1, ABI 1`.  The ABI is the system calls' version: a program built for ABI 1 runs on
-  any kernel that says 1.
-* **POST** (BIOS page 4, `post.s`): it checks that the tasks' RAM is kept apart (the `T` lines), that the shared RAM
-  is shared, the `W` lines, and every RAM bank chip's lines, and finds the memory cards.  [Building
+* **The banner**: `Hydra-16: kernel 0.1, ABI 2`.  The ABI is the version of the system calls and of what programs share
+  with the kernel: a program or a module built for ABI 2 runs on any kernel that says 2, and on no other (`E_NOEXEC`).
+* **POST** (`post.s`): it checks that the tasks' RAM is kept apart (the `T` lines), that the shared RAM is shared,
+  the `W` lines, and every RAM bank chip's lines, and finds the modules: the 2 MB chips on the memory cards, up to 15
+  (memory slot 0's card has modules 0-2 and the shared RAM; memory slots 1-3 hold 3-6, 7-10 and 11-14).  [Building
   it](../02-hardware/building.md#post-the-power-on-self-test) explains its report.  Bad RAM is recorded and left
-  unused.  A `T` typed during POST starts the hardware test instead of the system.
-* **The environments' banks**: each task's environment is a RAM bank of the kernel task's, from the first good memory
-  card; they're emptied.  With no memory card, there are no environments.
-* `RAM modules: NN`: how many memory cards POST found good.
+  unused.  A `T` typed during POST starts the hardware test instead of the system.  Any other letter is kept, a capital,
+  as the boot's init's argument: HydraOS's init takes an `S` ([below](#hydraoss-boot-script)).
+* **The environments' banks**: each task's environment is a RAM bank of the kernel task's, from the first good module;
+  they're emptied.  With no good module, there are no environments.
+* `RAM modules: NN`: how many modules POST found good (`03` with memory slot 0's card alone).
 
 ---
 
 ## Step 3: the interrupts
 
-`IRQ_INIT` (`irq.s`) writes all 16 entries of the vector RAM: each line's entry points to its stub in the COMMON block,
-on every page the same.  It sets every line's owner to nobody, then gives the **VIA's line, 0, to the kernel**: the VIA's
+`IRQ_INIT` (`irq.s`) writes all 16 entries of the vector RAM: each line's entry points to its stub in page 0
+(`common.s`).  It sets every line's owner to nobody, then gives the **VIA's line, 0, to the kernel**: the VIA's
 timer 1 is the system's tick.  The VIA's line also carries timer 2 and CA1, which the kernel passes on as lines of
 their own (16 and 17) to the drivers that own them ([the kernel](kernel.md#interrupts)).
 
@@ -88,14 +95,15 @@ their own (16 and 17) to the drivers that own them ([the kernel](kernel.md#inter
 
 ## Step 4: the boot drivers
 
-`K_TASK_BOOT` (`task.s`, BIOS page 1) reads the paged ROM's **module directory** and sets up a task for each module
+`K_TASK_BOOT` (`task.s`) reads the paged ROM's **module directory** and sets up a task for each module
 that's a **driver** with the flag **`HF_BOOT`**, in the directory's order: the first in **task F**, the next in **task E**,
-and down.  Each is set up as `SPAWN` would set it up: its bank at `$A000`, its data copied into its RAM, its BSS
-cleared, and its first instruction its `init` entry.  None runs yet: interrupts are still off, and the kernel task
+and down.  Each is set up as `SPAWN` would set it up: its bank at `$A000`, and its first instruction the
+kernel's, which copies its data into its RAM, clears its BSS and goes on to its `init` entry.  None runs yet: interrupts are still off, and the kernel task
 holds the CPU.
 
-The base's directory has two boot drivers: `ser` (task F) and `kdev` (task E).  HydraOS's has five: `cons` (F),
-`storage` (E), `kdev` (D), `snd` (C), `vid` (B).  Each prints a line as it's set up: `task F: ser`.
+The base's directory has two boot drivers: `ser` (task F) and `kdev` (task E).  HydraOS's has two as well: `storage` (F)
+and `kdev` (E), what its boot script can't be read without; the script starts the rest
+([below](#hydraoss-boot-script)).  Each prints a line as it's set up: `task F: ser`.
 
 ---
 
@@ -111,16 +119,53 @@ The base's directory has two boot drivers: `ser` (task F) and `kdev` (task E).  
 * **Init**: the module the directory names as init starts in **task 1**, as a program, with an empty namespace of its
   own and no fds.  It builds both: it opens the console (fds 0, 1 and 2) and binds what the system's namespace needs.
   **Init is the system**: in the base it's `wozmon`, the monitor; in HydraOS it's `init`, which reads the namespace file,
-  sets the windows up and becomes the login shell (`EXEC`).
+  runs the boot script, sets the windows up and becomes the login shell (`EXEC`).
 * **Init again**: the kernel starts init again, in a task of its own with a number as its argument, when it's asked
-  to (`INIT_RUN`: HydraOS's console asks for window n's when the user makes one), and by itself with `0` when the
-  task the boot's init was in has `EXEC`ed and then ends: a login shell that ends is started again, with no task
-  kept waiting for that.  An init that ends without an `EXEC` (the base's monitor, a test) is left ended.
+  to (`INIT_RUN`: HydraOS's consoles ask for window n's when the user makes one: 0 to 15 are the serial port's
+  windows, 16 to 31 the screen's), and by itself, with `0` or `16`, when the task that console's login shell was
+  `EXEC`ed in ends: a login shell that ends is started again, with no task kept waiting for that.  An init that ends
+  without an `EXEC` (the base's monitor, a test) is left ended.
 * **The idle loop**: task 0 becomes the idle task.  It runs only when no other task can, and then waits for an interrupt
   with `WAI`, which stops the CPU's clock until one comes.  It also takes a turn when an interrupt handler has queued
   notes to a note group for it to send.
 
 The base reaches the monitor's prompt in under a second, most of it spent printing at 9600 baud.
+
+---
+
+## HydraOS's boot script
+
+What HydraOS starts is decided by a script, **`/lib/boot`**, which its init runs with `rc` and waits for.  The ROM's
+is:
+
+```
+start snd
+start vid >[2]/dev/null         # (no Vera X: it can't start, and that's all right)
+start cons serial               # the serial port's console (#c, and #P: /pc)
+start cons screen >[2]/dev/null # the Vera X's: its screen, and the keyboard and mouse on the card (#k)
+```
+
+`start NAME [argument ...]` starts one of the ROM's drivers, in the highest free task, and waits till it's ready
+([`start`](../07-tools.md)).  With a Vera X, `snd` is in task D, `vid` in C, the serial port's `cons` in B and the
+screen's in A.  Without one, `vid` and the screen's `cons` can't start, and the serial port's is in C.
+
+**[The two consoles](../04-drivers/serial.md#two-consoles-the-serial-port-and-the-screen) have a shell each.**  The
+screen is the primary one: its shell starts at once, and the serial port says `press Enter for a shell` and waits for
+Enter.  With no screen, or no keyboard controller on it, the serial port's shell starts at once too.
+
+* **To change it**, put a `lib/boot` on the card in slot 0: it runs **in place of** the ROM's (`/lib` is a union, a
+  card's files first).  Copy the ROM's to start from: `cp /rom/lib/boot /sd/0/lib/boot`.
+* **It must end.**  Init waits for it, so what keeps running goes in the background (`&`).
+* **There's no console** till it starts one.  What's said before that goes to the serial port and `/dev/kmesg`, and
+  init shows it again on the console once it's there: all the kernel's messages, on the screen.
+* **To have one console alone**, leave the other's line out.  With no `start cons serial` the serial port is free for
+  a driver of your own (and there's no `/pc`).
+* **The devices of a driver it starts** are at their letters (`#c/consctl`) for the rest of the script, and in `/dev`
+  after it: init builds its namespace again then.
+* **If it starts no console**, or can't be run at all, init says so and runs the ROM's; if that starts none either,
+  it starts the serial port's `cons`.
+* **An `S` held down** on the serial terminal through the reset makes init run the ROM's (`/rom/lib/boot`), for a card's
+  script that never ends or starts the wrong things.  Taking the card out does the same.
 
 ---
 
@@ -148,12 +193,12 @@ module      wozmon      ; (task 1: the monitor)
 ```
 
 Bank 0's first 512 bytes hold a signature line and the ROM disk's partition table (HydraOS's `/rom`); bank 1 is the
-hardware test with the checksums of every ROM; the modules start at bank 2.  A module of two banks or more is at
+hardware test with every paged ROM bank's checksum; the modules start at bank 2.  A module of two banks or more is at
 `$A000` of its first, its banks in a row.  A module of one bank is **packed**: the build links it at the page
 where `romimg.js` finds room for it (in bank 0 after the directory, in the free top of another module's last bank,
 or in a bank of its own), so several small ones share a bank.  The kernel reads a module's header at its page, and
 sets its task's ROM bank register to its bank as for any other.  In HydraOS, `vid` shares bank 0 with the
-directory, and `kdev` and `init` share the console driver's last bank.
+directory, `snd` the console driver's last bank, and `init` `play`'s.
 
 ---
 
@@ -162,7 +207,8 @@ directory, and `kdev` and `init` share the console driver's last bank.
 Everything the kernel prints on the bring-up console, from the banner on, is also kept: its last 4K, in the kernel
 task's RAM.  The `KMESG` call reads them, and kdev serves them as `#n/kmesg`, bound at **`/dev/kmesg`** (Plan 9's name):
 `cat /dev/kmesg` shows the boot's lines long after they've scrolled away.  A driver's own messages from its init go
-there too.
+there too.  What's written to `/dev/kmesg` is added (the `KLOG` call), and goes out of the serial port as well while no
+driver has it.
 
 ---
 

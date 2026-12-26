@@ -19,6 +19,10 @@ bo_write:
             stz         o_sep
             jsr         o_values
 o_nil:
+            bit         intr                                ; (Ctrl-C, which ends a value's printing: the error)
+            bpl         :+
+            jmp         l_stop
+:
             stz         ex
             stz         ex + 1
             clc
@@ -506,7 +510,7 @@ bo_to_sym:
             lda         o_len
             sta         hn
             lda         #PK_SYMBOL
-            jsr         intern
+            jsr         intern_here
             bcs         @rts
             MOVW        ex, hv
 @done:
@@ -617,7 +621,7 @@ o_intern:
             lda         o_len
             sta         hn
             lda         o_kind
-            jsr         intern
+            jsr         intern_here
             bcs         @rts
             MOVW        ex, hv
 @done:
@@ -721,6 +725,6 @@ s_osubneg:  .byte       "'substring': a count can't be negative", 0
 s_osubout:  .byte       "'substring': index ", 0
 s_osubout2: .byte       " is outside the string", 0
 s_otosym:   .byte       "Only atoms and strings can be converted into symbols", 0
-s_otoolong: .byte       "Too long: a name of more than 255 bytes", 0
+s_otoolong  = m_long                                        ; (The reader's: read.inc)
 s_otoatom:  .byte       "Only symbols, strings and numbers can be converted to atoms", 0
 s_ogensym:  .byte       "'gensym' expects a String", 0

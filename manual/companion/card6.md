@@ -118,7 +118,15 @@ that it uses.
 | `K$ = INKEY$` | The key being pressed, or `""` if none. It doesn't wait |
 | `TIMER`, `SLEEP 2`, `BEEP` | Seconds since midnight, wait 2 seconds, and ring the bell |
 
-### Files, programs and machine code (sections 24.1, 24.3 and 27.20)
+### Waiting for several things at once (section 24.9)
+
+```text
+ON TIMER(1) GOSUB TICK : TIMER ON
+ON KEY(11) GOSUB UP : KEY(11) ON   ' 11 up, 12 left, 13 right, 14 down; 1 to 10: F1 to F10
+DO UNTIL DONE : SLEEP : LOOP       ' TICK: and UP: are subroutines
+```
+
+### Files, programs and machine code (sections 24.1, 24.3 and 28.20)
 
 ```text
 OPEN "/sd/0/work/a.txt" FOR OUTPUT AS #1   ' or FOR INPUT, or FOR APPEND
@@ -138,5 +146,6 @@ SHELL "ls /rom"                            ' run a command line with rc
 
 | You see | It means | You see | It means |
 |---|---|---|---|
-| `syntax error` | A word spelled wrong, or a quote or parenthesis missing | `?Redo from start` | `INPUT` wanted a number |
+| `syntax error` | A word spelled wrong, or a parenthesis missing | `?Redo from start` | `INPUT` wanted a number |
 | `type mismatch` | A string where a number should be, or the other way | A 0 you didn't expect | A variable's name spelled two ways |
+| Part of your program, printed | A closing quote missing | | |

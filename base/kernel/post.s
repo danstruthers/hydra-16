@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; post.s - the power-on self test (BIOS ROM page 4: FARCALL K_POST), from the boot (reset.s): in the kernel task,
+; post.s - the power-on self test (BIOS ROM page 7: FARCALL K_POST), from the boot (reset.s): in the kernel task,
 ; IRQs off, the bring-up console ready, every task's OS zero page set.  It checks what the task system depends
 ; on, then the paged RAM's lines (os_rom/tests/post.s and post_ram.s, ported), and prints:
 ;       POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
@@ -8,7 +8,9 @@
 ;   ZP ST OS HI   the T lines (bit n = Tn; 0 when good) that don't keep the tasks' byte apart at $00FF, $0100,
 ;                 $03FF and $7FF0: tasks 8, 4, 2, 1 and 0 each write their number, then read it back
 ;   SH            shared bank $F0 Shared between tasks 0 and 1 (S), or not (X)
-;   W             the W lines that don't select their BIOS ROM page (each page has its number at $FDFF)
+;   W             the W lines that don't select their BIOS ROM page (each page has its number at $EFFF): W0-W3, and on
+;                 a 2.0A board W0-W6 (two digits if one of W4-W6 is bad).  There a chip smaller than 512K reads as
+;                 its top lines bad, W6 (256K) or W6 and W5 (128K): that's no fault, and isn't shown
 ;   U             the U lines, tested on shared bank $F0
 ;   bb:x/dd/aaaa  bank bb at $8000-$9FFF: its bank register lines (x), data lines (dd: D0-D7) and address lines
 ;                 (aaaa: A0-A12) that are bad.  Tested: the first bank of each shared RAM chip ($F0, $F4, $F8,
@@ -30,7 +32,7 @@ P_BASE          = K0_POST + 9   ; The register's value under test
 P_LINES         = K0_POST + 10  ; The lines that count against this bank, then its bad lines
 P_MODS          = K0_POST + 11  ; (2) The installed modules, shifted out one by one
 
-PAGE_ID         = $FDFF         ; Each BIOS ROM page's number (common.s)
+PAGE_ID         = $EFFF         ; Each BIOS ROM page's number, its last byte (tools/biosimg.js)
 
 ; Print a POST string.  Modifies .A, .X
 .macro KPUTS    label
@@ -73,7 +75,7 @@ PAGE_ID         = $FDFF         ; Each BIOS ROM page's number (common.s)
             lda         P_BAD
 .endmacro
 
-.segment "KCODE_P4"
+.segment "KCODE_P7"
 
 ; ****************************************************************************
 K_POST:
@@ -113,15 +115,15 @@ K_POST:
             txa
             jsr         P_PUTC
 
-            KPUTS       P_S_W                               ; The W lines: pages 8, 4, 2, 1 and 0's numbers
+            KPUTS       P_S_W                               ; The W lines: pages (64, 32, 16,) 8, 4, 2, 1 and 0's numbers
             lda         #<PAGE_ID
             sta         KF_VEC
             lda         #>PAGE_ID
             sta         KF_VEC + 1
             stz         P_BAD
-            ldx         #8
+            ldx         #W_LINE_TOP
 @page:
-            jsr         K_PEEK_PAGE                         ; (In the COMMON block: the same on every page)
+            jsr         K_PEEK_PAGE                         ; (In the fixed page)
             stx         P_TMP
             eor         P_TMP                               ; (The lines whose page answered instead)
             tsb         P_BAD
@@ -131,13 +133,25 @@ K_POST:
             bne         @page
             jsr         K_PEEK_PAGE                         ; (Page 0's: 0)
             tsb         P_BAD
+            lda         P_BAD                               ; (W6, or W6 and W5: a smaller chip)
+            and         #$60
+            cmp         #$40
+            bcc         :+
+            trb         P_BAD
+:
             lda         P_BAD
-            beq         :+
+            beq         @wshow
             lda         #PF_W
             tsb         K0_POSTFAULT
             lda         P_BAD
-:
+            cmp         #$10
+            bcc         @wshow
+            jsr         P_PUTBYTE
+            bra         @wdone
+
+@wshow:
             jsr         P_PUTNIB
+@wdone:
 
             jsr         P_RAM_TEST                          ; The paged RAM's lines
             KPUTS       P_S_RESULT
@@ -191,13 +205,21 @@ K_POST:
             bra         @start
 
 @key:
+            stz         K0_BOOTKEY
             lda         ACIA_STATUS
             and         #ACIA_ST_RDRF
             beq         @done
             lda         ACIA_DATA
             and         #$DF                                ; (Either case)
             cmp         #'T'
-            bne         @done
+            beq         @start
+            cmp         #'A'                                ; (Another letter: init's to know, its argument)
+            bcc         @done
+            cmp         #'Z' + 1
+            bcs         @done
+            sta         K0_BOOTKEY
+            rts
+
 @start:
             FARCALL     K_MD_VALID
             bcs         @nohwt
@@ -456,7 +478,7 @@ P_LINE_TEST:
             rts
 
 ; ****************************************************************************
-; Printing, on the bring-up console (page 0's routines, by far calls)
+; Printing, on the bring-up console (the resident page's routines, by far calls)
 
 ; The POST string at offset .X in P_STRINGS.  Modifies .A, .X
 P_PUTS:
@@ -481,7 +503,7 @@ P_PUTC:
             FARCALL     K_PUTC
             rts
 
-.segment "KRODATA_P4"
+.segment "KRODATA_P7"
 P_HWT_WORD:     .byte   "HWT!"                              ; (REBOOT_HWTEST's: sys.s)
 P_STRINGS:
 P_S_POST:   .byte       CR, LF, "POST ZP:", 0

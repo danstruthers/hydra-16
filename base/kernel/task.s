@@ -7,15 +7,15 @@
 ; = its arguments; EXITS 0 if it returns); a RAM program (load.s) at K_TASK_LOAD, which loads it first.
 ; A driver starts at K_DRIVER_MAIN: its init, then it's ST_IDLE, running only for calls and interrupts; while
 ; its init runs it's busy (TK_BUSY), and calls to it wait.  Programs take the lowest free task (init is first:
-; task 1); drivers the highest (task F first: the DS1747's registers are task F's top bytes, and a driver's
-; RAM stops below them).
+; task 1); drivers the highest (task F first).
 ;
 ; An ended task's exit record (its code and message) waits in the kernel task for its parent's WAIT, and the
 ; task isn't used again till then (a parent that ends first leaves its children, and their records, to init).
 ; The task table, the parents and the exit records are the kernel task's (K_*: layout.inc): changed in KCALLs.
 ;
-; What runs in the kernel task (the KCALLs, setting a task up, the boot) is on BIOS ROM page 1; what runs in the
-; calling task (EXITS, WAIT) and the tasks' first instructions, on page 0; SPAWN's side and the loader, on page 3
+; What runs in the kernel task (the KCALLs, setting a task up, the boot) is on BIOS ROM page 2; what runs in the
+; calling task (EXITS, WAIT) and the tasks' first instructions, in the resident page; SPAWN's side and the
+; loader, on page 5
 ; (load.s).
 
 .include "kdefs.inc"
@@ -31,7 +31,7 @@
             jsr         t_putstr
 .endmacro
 
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; ****************************************************************************
 ; The module directory (paged ROM bank 0: the kernel task's ROM bank is always 0)
@@ -202,6 +202,12 @@ K_START_TASK:
             stz         K_CPU_HI,X
             txa
             sta         K_NGROUP,X                          ; (A note group of its own: SPAWN may change it)
+            ldy         T_REGISTER                          ; (No arguments, till it's given some)
+            php
+            sei
+            lda         #0
+            QL_PUT      TA_ARGS
+            plp
             txa
             clc
 @done:
@@ -309,9 +315,8 @@ K_TASK_SETUP:
             bpl         :-
             ldy         #HX_ABI
             lda         (r0),Y
-            beq         @bad
-            cmp         #ABI_VERSION + 1
-            bcc         @header                             ; (Not built for a later kernel)
+            cmp         #ABI_VERSION
+            beq         @header                             ; (Built for this kernel)
 @bad:
             stz         T_REGISTER
             plp
@@ -339,7 +344,7 @@ K_TASK_SETUP:
             stz         T_REGISTER                          ; ---- Back (a moment)
             plp
             lda         #$FF                                ; Its fds: closed (SPAWN gives a program those its map
-            php                                             ;   names); its directory: /
+            php                                             ;   names)
             sei
             stx         T_REGISTER                          ; ---- The new task
             .repeat     FD_MAX / 2, I
@@ -353,12 +358,21 @@ K_TASK_SETUP:
             .repeat     FD_MAX / 2, I
             sta         TA_FD + FD_MAX / 2 + I
             .endrepeat
-            lda         #'/'
-            sta         TA_CWD
-            stz         TA_CWD + 1
             stz         TA_ARGS                             ; (No arguments: SPAWN's come after)
             stz         T_REGISTER                          ; ---- Back (a moment)
             plp
+            stz         K_PTR                               ; Its directory: / (K_CWD + 128 * it; a program's is then
+            txa                                             ;   its parent's: ns.s, K_NS_INHERIT)
+            lsr
+            ror         K_PTR
+            clc
+            adc         #>K_CWD
+            sta         K_PTR + 1
+            lda         #'/'
+            sta         (K_PTR)
+            ldy         #1
+            lda         #0
+            sta         (K_PTR),Y
             lda         K0_NEWBANK
             cmp         #$FF
             bne         :+
@@ -445,10 +459,13 @@ K_TASK_SETUP:
             lda         #>K_TASK_LOAD
             QL_PUT      $0100 + FRAME_SP + FR_PCH
 @frame:
-            stx         T_REGISTER                          ; ---- The rest of the frame: U, Y, W, X, A 0; P 0 (IRQs on)
+            stx         T_REGISTER                          ; ---- The rest of the frame: U, Y, X, A 0; P 0 (IRQs on)
             stz         $0100 + FRAME_SP + FR_U
             stz         $0100 + FRAME_SP + FR_Y
-            stz         $0100 + FRAME_SP + FR_W
+            lda         W_REGISTER                          ; (W: the resident page, at the starter's speed)
+            and         #W_SLOW
+            ora         #W_RES
+            sta         $0100 + FRAME_SP + FR_W
             stz         $0100 + FRAME_SP + FR_X
             stz         $0100 + FRAME_SP + FR_A
             stz         $0100 + FRAME_SP + FR_P
@@ -578,7 +595,7 @@ K_TASK_GO:
             txa
             rts
 
-; Every module program's first instructions (its first frame's PC): on page 0, IRQs on.  Its data and BSS
+; Every module program's first instructions (its first frame's PC): in the resident page, IRQs on.  Its data and BSS
 ; (K_TASK_DATA); then (K_TASK_START: a RAM program's, once it's loaded) its entry point with r0 = its arguments; if
 ; it returns, EXITS with code 0
 K_TASK_MAIN:
@@ -631,11 +648,18 @@ K_TASK_LOAD:
             stz         r0 + 1
             jmp         K_EXITS
 
-; Every driver's: its data and BSS (K_TASK_DATA), its init (C = 0, or C = 1 and .A = an error), then idle: it
+; Every driver's: its data and BSS (K_TASK_DATA), its init (r0 = its arguments, DRIVER_START's; the boot's have
+; none.  C = 0, or C = 1 and .A = an error), then idle: it
 ; runs for calls and interrupts only
 K_DRIVER_MAIN:
+            lda         #W_RES                              ; (Fast, whoever started it)
+            sta         W_REGISTER
             FARCALL     K_TASK_DATA
             FARCALL     K_MEM_START                         ; (Its break, its maps: mem.s)
+            lda         #<TA_ARGS
+            sta         r0
+            lda         #>TA_ARGS
+            sta         r0 + 1
             jsr         @entry
             bcs         @failed
             sei
@@ -661,15 +685,11 @@ K_DRIVER_MAIN:
 ; look at now and then) waits here .A/.X ticks; or, with 0 ticks, till its own event count (TASK_EVENT: its irq
 ; entry's, its calls') isn't .Y, the count it last saw.  Meanwhile it serves its calls, as a driver that's started
 ; does; back, it's busy again (a call to it waits), till its next nap, or its init's end.  OUT: C = 0
+;   A call can come from the moment it's not busy, asleep yet or not, and it has the driver's zero page: so what the
+; wait needs is in registers by then.  (SLEEP was called after it: its K_PTR, a call's meanwhile, made a nap of
+; 3 ticks one of 512, or of minutes.)
 K_SRV_NAP:
-            pha
-            php
-            sei
-            lda         TK_BUSY                             ; (Its calls served: the callers blocked on it can run)
-            and         #BUSY_NOSERVE
-            sta         TK_BUSY
-            plp
-            pla
+            cmp         #0
             bne         @ticks
             cpx         #0
             bne         @ticks
@@ -677,10 +697,13 @@ K_SRV_NAP:
             tax
             lda         T_REGISTER
             and         #TASKS - 1
+            jsr         nap_free
             jsr         K_EVWAIT
             bra         @back
 @ticks:
-            jsr         K_SLEEP
+            jsr         K_SLEEP_AT
+            jsr         nap_free
+            jsr         K_SLEEP_UNTIL
 @back:
             php
             sei
@@ -689,16 +712,34 @@ K_SRV_NAP:
             clc
             rts
 
-; INIT_RUN: init started again in a task of its own, .A (0-15) its argument: asked of the kernel task, which starts
+; This driver not busy: its calls served, the callers blocked on it can run.  Keeps .A, .X, .Y
+nap_free:
+            pha
+            php
+            sei
+            lda         TK_BUSY
+            and         #BUSY_NOSERVE
+            sta         TK_BUSY
+            plp
+            pla
+            rts
+
+; INIT_RUN: init started again in a task of its own, .A (0-31) its argument: asked of the kernel task, which starts
 ; it as it next runs (K_INIT_AGAIN).  From a task or an irq entry.  OUT: C = 0
 K_INIT_RUN:
+            and         #TASKS * 2 - 1
+            cmp         #TASKS                              ; (Its bit: 1, or 2 from 16 on)
             and         #TASKS - 1
             tax
+            lda         #1
+            bcc         :+
+            asl
+:
             php
             sei
             ldy         T_REGISTER
             stz         T_REGISTER                          ; ---- The kernel task's
-            lda         #1
+            ora         K_INIT_WANT,X
             sta         K_INIT_WANT,X
             sta         K0_NQ_ANY                           ; (The scheduler runs it: its idle loop looks)
             sty         T_REGISTER                          ; ---- Back
@@ -707,7 +748,7 @@ K_INIT_RUN:
             rts
 
 ; ****************************************************************************
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; At boot, in the kernel task (FARCALL): the boot drivers (each with HF_BOOT: K_TASK_BOOT, IRQs off), then, once
 ; they've started (K_BOOT_STARTED), init (the directory's MD_INIT: K_TASK_BOOT_INIT).  Each said on the console:
@@ -800,7 +841,7 @@ K_BOOT_STARTED:
             rts
 
 ; Init: the directory's MD_INIT, started, with an empty namespace of its own (it builds it) and no arguments.  It's
-; the task init's 0 is in (K_INIT_TASK): if it EXECs (a shell in its place) and that ends, init is started again
+; the task init's 0 is in (K_INIT_TASK; 16's beside it): if it EXECs (a shell in its place) and that ends, init is started again
 ; (K_EXEC_K, K_EXIT_K, K_INIT_AGAIN); an init that ends itself isn't
 K_TASK_BOOT_INIT:
             ldx         #TASKS - 1                          ; (None wanted again yet)
@@ -810,20 +851,28 @@ K_TASK_BOOT_INIT:
             bpl         :-
             lda         #$FF
             sta         K_INIT_TASK
+            sta         K_INIT_TASK + 1
             stz         K_INIT_EXEC
+            stz         K_INIT_EXEC + 1
             jsr         init_entry
             bcs         @noinit
             ldx         #INIT_TASK                          ; (Before it can run: the kernel task isn't preempted)
             stx         K_INIT_TASK
             FARCALL     K_NS_FRESH
-            ldy         T_REGISTER                          ; Its arguments: none
+            jsr         boot_start
+            lda         K0_BOOTKEY                          ; A letter typed as POST ran: its argument (it hasn't
+            beq         :+                                  ;   run yet, as above)
+            ldx         #INIT_TASK
+            ldy         T_REGISTER
             php
             sei
-            lda         #0
             QL_PUT      TA_ARGS
+            lda         #0
             QL_PUT      TA_ARGS + 1
+            QL_PUT      TA_ARGS + 2
             plp
-            jmp         boot_start
+:
+            rts
 
 @noinit:
             TPRINT      T_S_NOINIT
@@ -854,13 +903,24 @@ init_entry:
 ; Init again (FARCALL from the kernel task's idle loop, IRQs on): for each n wanted (K_INIT_WANT: INIT_RUN's, or 0's
 ; as the task it was in ends), init started in a task of its own, as the boot starts it (no parent, no fds, an
 ; empty namespace and environment of its own, a note group of its own), its argument n in decimal.  With no task
-; free, 0's stays wanted (tried again as a task ends); another's is dropped
+; free, 0's and 16's (each console's window 0's) stay wanted (tried again as a task ends); another's is dropped
 K_INIT_AGAIN:
             ldx         #TASKS - 1
 @want:
             lda         K_INIT_WANT,X
+            lsr
+            bcc         :+
+            phx
+            jsr         init_one
+            plx
+:
+            lda         K_INIT_WANT,X
+            and         #2
             beq         @next
             phx
+            txa
+            ora         #TASKS
+            tax
             jsr         init_one
             plx
 @next:
@@ -876,30 +936,47 @@ init_one:
             jsr         K_START_MODULE
             bcc         @started
 @none:
-            plx
-            beq         :+                                  ; (0's: still wanted)
-            stz         K_INIT_WANT,X
+            pla
+            bit         #TASKS - 1
+            beq         :+                                  ; (0's, 16's: still wanted)
+            jsr         init_got
 :
             rts
 
 @started:
-            plx
-            stz         K_INIT_WANT,X
-            cpx         #0
+            tax                                             ; (Its task)
+            pla
+            jsr         init_got
+            bit         #TASKS - 1
             bne         :+
-            sta         K_INIT_TASK
-            stz         K_INIT_EXEC
-:
-            txa                                             ; Its argument: n, a digit or two, and the empty one after
+            pha                                             ; (0's, 16's: its task, K_INIT_TASK)
+            cmp         #TASKS
+            lda         #0
+            rol
+            tay
+            txa
+            sta         K_INIT_TASK,Y
+            lda         #0
+            sta         K_INIT_EXEC,Y
+            pla
+:                                                           ; Its argument: n, a digit or two, and the empty one after
             ldx         K0_NEW
             ldy         T_REGISTER
             php
             sei
             cmp         #10
             bcc         @one
+            phx                                             ; (Its tens)
+            ldx         #'0'
+:
+            inx
             sbc         #10
+            cmp         #10
+            bcs         :-
+            stx         K0_TMP3
+            plx
             pha
-            lda         #'1'
+            lda         K0_TMP3
             QL_PUT      TA_ARGS
             pla
             ora         #'0'
@@ -919,6 +996,24 @@ init_one:
             FARCALL     K_NS_FRESH                          ; (Keeps .X)
             txa
             FARCALL     K_TASK_GO
+            rts
+
+; Init's .A no longer wanted.  Keeps .A, .X
+init_got:
+            pha
+            cmp         #TASKS
+            and         #TASKS - 1
+            tay
+            lda         #<~1
+            bcc         :+
+            lda         #<~2
+:
+            php
+            sei
+            and         K_INIT_WANT,Y
+            sta         K_INIT_WANT,Y
+            plp
+            pla
             rts
 
 ; Start the module at K0_PTR, and say so
@@ -971,7 +1066,7 @@ t_putstr:
             rts
 
 ; ****************************************************************************
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; In the kernel task (KCALL from SPAWN, load.s): the program, started; the caller its parent.  IN: .Y = the caller;
 ; .A = SPAWN's flags (SPAWN_LOAD: a RAM program); the caller's TA_SCRATCH: the program's name (SP_NAME: a module's
@@ -979,20 +1074,7 @@ t_putstr:
 K_SPAWN_K:
             sta         K0_SPAWNF
             sty         K0_TMP3
-            lda         #<K_NAMEBUF                         ; Its name, from the caller
-            sta         K_PTR
-            lda         #>K_NAMEBUF
-            sta         K_PTR + 1
-            lda         #<TA_SCRATCH
-            sta         K_PTR2
-            lda         #>TA_SCRATCH
-            sta         K_PTR2 + 1
-            lda         #HX_NAME_MAX + 1
-            sta         K_CNT
-            stz         K_CNT + 1
-            tya
-            sec
-            FARCALL     K_KCOPY
+            jsr         k_name                              ; Its name, from the caller
             lda         K0_SPAWNF
             bmi         @ram
             jsr         K_MD_FIND                           ; In place: the directory's module of its name
@@ -1043,17 +1125,9 @@ K_SPAWN_K:
 @noexec:
             FAIL        E_NOEXEC
 
-; In the kernel task (KCALL from EXEC, load.s: K_EXEC_PREP).  IN: .Y = the caller.  .A = 0: find the module its
-; TA_SCRATCH + SP_NAME names, a program (OUT: C = 0, .A = its bank; or C = 1, .A = E_NOENT, E_NOEXEC); SPAWN_LOAD: a
-; RAM program (OUT: C = 0, .A = $FF).  .A = 1: the caller's old program gone, as at a task's end (K_EXIT_K) but
-; for what's still the task's: its IRQ lines, shared segments, semaphores and device letters; its bank .X and
-; its type, a program, the kernel's (OUT: C = 0)
-K_EXEC_K:
-            cmp         #1
-            beq         @release
-            tax
-            bmi         @ram
-            lda         #<K_NAMEBUF                         ; Its name, from the caller
+; K_NAMEBUF = the name in task .Y's (the caller's) TA_SCRATCH + SP_NAME
+k_name:
+            lda         #<K_NAMEBUF
             sta         K_PTR
             lda         #>K_NAMEBUF
             sta         K_PTR + 1
@@ -1067,6 +1141,82 @@ K_EXEC_K:
             tya
             sec
             FARCALL     K_KCOPY
+            rts
+
+; In the kernel task (KCALL from DRIVER_START, load.s): the driver named in the caller's TA_SCRATCH + SP_NAME, set
+; up as the boot's are, the caller its parent till it has started (K_DRIVER_UP).  IN: .Y = the caller.  OUT: C = 0,
+; .A = the task (not running yet: K_TASK_GO); or C = 1, .A = E_NOENT, E_NOEXEC (not a driver), E_NOTASK
+K_DRIVER_K:
+            sty         K0_TMP3
+            jsr         k_name
+            jsr         K_MD_FIND
+            bcs         @done
+            ldy         #ME_TYPE
+            lda         (K0_PTR),Y
+            cmp         #HT_DRIVER
+            bne         @noexec
+            jsr         K_START_MODULE
+            bcs         @done
+            tax
+            lda         K0_TMP3
+            sta         K_PARENT,X
+            txa
+            clc
+@done:
+            rts
+
+@noexec:
+            FAIL        E_NOEXEC
+
+; In the kernel task (KCALL from DRIVER_START): has task .A (K_DRIVER_K's) started?  OUT: C = 0, .X <> 0: it has (or,
+; with .A's bit 7 set, whether or not), and it's nobody's child now; C = 0, .X = 0: not yet; or C = 1: it has ended,
+; .A = its init's error (E_NODEV: it gave none), its exit record released
+K_DRIVER_UP:
+            sta         K0_TMP
+            and         #TASKS - 1
+            tax
+            lda         K_EXIT_STATE,X                      ; (Its record can only be the caller's: its parent's)
+            bne         @ended
+            ldy         T_REGISTER
+            php
+            sei
+            QL_GET      TK_BUSY
+            plp
+            and         #<~BUSY_NOSERVE                     ; (0: idle, or its init napping)
+            beq         @up
+            bit         K0_TMP
+            bmi         @up
+            ldx         #0
+            clc
+            rts
+
+@up:
+            lda         #$FF
+            sta         K_PARENT,X
+            tax
+            clc
+            rts
+
+@ended:
+            stz         K_EXIT_STATE,X
+            lda         K_EXIT_CODE,X
+            bne         :+
+            lda         #E_NODEV
+:
+            sec
+            rts
+
+; In the kernel task (KCALL from EXEC, load.s: K_EXEC_PREP).  IN: .Y = the caller.  .A = 0: find the module its
+; TA_SCRATCH + SP_NAME names, a program (OUT: C = 0, .A = its bank; or C = 1, .A = E_NOENT, E_NOEXEC); SPAWN_LOAD: a
+; RAM program (OUT: C = 0, .A = $FF).  .A = 1: the caller's old program gone, as at a task's end (K_EXIT_K) but
+; for what's still the task's: its IRQ lines, shared segments, semaphores and device letters; its bank .X and
+; its type, a program, the kernel's (OUT: C = 0)
+K_EXEC_K:
+            cmp         #1
+            beq         @release
+            tax
+            bmi         @ram
+            jsr         k_name                              ; Its name, from the caller
             jsr         K_MD_FIND                           ; The directory's module of its name: a program
             bcs         @done
             ldy         #ME_TYPE
@@ -1098,10 +1248,14 @@ K_EXEC_K:
             ldy         K0_TMP
             FARCALL     K_FILE_EXIT                         ; Its device letters; the channels it served (file.s)
             ldy         K0_TMP
-            cpy         K_INIT_TASK                         ; (Init's 0, a shell in its place now: K_EXIT_K)
-            bne         :+
             lda         #1
+            cpy         K_INIT_TASK                         ; (Init's 0 or 16, a shell in its place now: K_EXIT_K)
+            bne         :+
             sta         K_INIT_EXEC
+:
+            cpy         K_INIT_TASK + 1
+            bne         :+
+            sta         K_INIT_EXEC + 1
 :
             lda         K0_NEWBANK
             sta         K_TASK_BANK,Y
@@ -1115,9 +1269,9 @@ K_EXEC_K:
 
 ; EXEC: run the program at r0 in this task, in place of this one, with the arguments at r1 (or none: 0).  OUT:
 ; doesn't return; or C = 1, .A = the error (E_NOENT, E_NOEXEC, E_TOOBIG, E_PERM, OPEN's and READ's), and the
-; caller goes on.  Its half on page 3 (load.s: K_EXEC_PREP) finds the program and lets the old one go; this one, on
-; page 0, starts the new one: a fresh stack, its bank at $A000, what the task kept from the old one cleared, and
-; then the program's first instructions, as SPAWN's are (K_TASK_MAIN, or K_TASK_LOAD for a RAM program)
+; caller goes on.  Its half on page 5 (load.s: K_EXEC_PREP) finds the program and lets the old one go; this one, on
+; the resident page, starts the new one: a fresh stack, its bank at $A000, what the task kept from the old one
+; cleared, and then the program's first instructions, as SPAWN's are (K_TASK_MAIN, or K_TASK_LOAD for a RAM program)
 K_EXEC:
             lda         TK_FLAGS                            ; (A driver serves calls: it can't be replaced)
             and         #TF_DRIVER
@@ -1150,6 +1304,8 @@ K_EXEC:
             stz         TK_DUE
             stz         TK_INNOTE
             stz         TK_STEPHIT
+            lda         #NTD_ALARM                          ; (Its alarm)
+            trb         TK_NOTED
             stz         TK_RFRAME + 1                       ; (Its runs in place gone: run.s)
             stz         TA_NOTIFY
             stz         TA_NOTIFY + 1
@@ -1222,7 +1378,7 @@ K_EXITS:
 @gone:
             bra         @gone
 
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; In the kernel task (KCALL): task .Y has ended with code .A, its message in its TA_SCRATCH.  Its IRQ lines,
 ; nobody's; its record, for its parent (none if it has none); its children nobody's, and their records gone
@@ -1297,15 +1453,23 @@ K_EXIT_K:
             sta         K_TASK_BANK,Y
             lda         #0
             sta         K_TASK_TYPE,Y
-            cpy         K_INIT_TASK                         ; The task init's 0 was in: if it had EXECed (the login
-            bne         :+                                  ;   shell, in init's place), init is started again
-            lda         #$FF                                ;   (K_INIT_AGAIN); an init that ends itself is left ended
-            sta         K_INIT_TASK
-            lda         K_INIT_EXEC
-            beq         :+
-            lda         #1
-            sta         K_INIT_WANT
-:
+            phx                                             ; The task init's 0, or 16, was in: if it had EXECed (the
+            ldx         #1                                  ;   login shell, in init's place), init is started again
+@init:                                                      ;   (K_INIT_AGAIN); an init that ends itself is left ended
+            tya
+            cmp         K_INIT_TASK,X
+            bne         @other
+            lda         #$FF
+            sta         K_INIT_TASK,X
+            lda         K_INIT_EXEC,X
+            beq         @other
+            txa
+            inc         a                                   ; (Its bit: 1 or 2)
+            tsb         K_INIT_WANT                         ; (One instruction: INIT_RUN may be an irq entry's)
+@other:
+            dex
+            bpl         @init
+            plx
             lda         K_INIT_WANT                         ; (Wanted: the kernel task looks, now a task is free)
             beq         :+
             sta         K0_NQ_ANY
@@ -1345,8 +1509,8 @@ K_WAIT:
             bcc         @got
             cmp         #E_AGAIN
             bne         @fail
-            lda         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
-            bne         @intr
+            bit         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
+            bmi         @intr
             jsr         K_PAUSE                             ; Till a child ends (it wakes its parent), or a note
             bra         @look
 
@@ -1385,7 +1549,7 @@ K_WAIT:
             jsr         K_PREEMPT_ON                        ; (Keeps .A and C)
             jmp         K_NOTE_CHECK
 
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; In the kernel task (KCALL): a held exit record of the caller's (task .Y's) child .A ($FF: any).  OUT: C = 0,
 ; .A = the child, .X = its code (the record released); or C = 1, .A = E_AGAIN (a child is still running) or E_CHILD
@@ -1458,7 +1622,7 @@ K_GETPPID:
 .segment "KRODATA"
 K_STR_CRLF:     .byte   CR, LF, 0
 
-.segment "KRODATA_P1"
+.segment "KRODATA_P2"
 K_STR_HYMD:     .byte   "HYMD"
 K_STR_HYX2:     .byte   "HYX2"
 T_S_NOMODS:     .byte   "no modules (no directory in paged ROM bank 0)", CR, LF, 0

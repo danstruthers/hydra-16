@@ -208,7 +208,7 @@ The shell works well, and its use of the OS (pipes, redirection, programs by nam
 
 Good: it covers stdio, files, directories, the environment, processes, sound and the console.  It's checked against the ROM by the tests, and documented in a guide of its own.  Suggestions:
 * **One build** with the ROM's (above), finding cc65 the same way.
-* **`FILENAME_MAX` is 17** in cc65's headers for this target, while HydraFS names are up to 31 characters and paths 64.  `hydra.h` notes it, but a program that sizes buffers with `FILENAME_MAX` will truncate.  Provide a `stdio.h` wrapper, or at least say so prominently in `c.md`.
+* **`FILENAME_MAX` is 17** in cc65's headers for this target, while HydraFS names are up to 31 characters and paths 64 (HydraOS's paths are 127 characters, `HY_PATH_MAX`, since December 2026).  `hydra.h` notes it, but a program that sizes buffers with `FILENAME_MAX` will truncate.  Provide a `stdio.h` wrapper, or at least say so prominently in `c.md`.
 * **`MM_ALLOC` from C** (paged memory beyond the 32K a task has) is still to do.  Larger programs (games, editors) will want it.
 * **Next headers:** `vera.h` and a TGI driver ([VIDEO.md](VIDEO.md)), `i2c.h` and `spi.h` when those devices exist.
 

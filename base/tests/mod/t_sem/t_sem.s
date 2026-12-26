@@ -10,7 +10,10 @@
 ;   "r" hh      SEM_RELEASE hh: end with 0 ($E0 + the error, if one)
 ;   "m"         SEM_NEW 1: end with the semaphore (it's freed as this task ends)
 ;   "h" hh      SEM_ACQUIRE mutex hh and end holding it (its end gives it back)
+;   "b" hh      SEM_ACQUIRE hh + 1 (the mutex), then hh (the count): as "a"
 ;   "p"         end with GETPPID's answer
+; And one given to a task that waits is that task's at once, before it runs (the parent holds the CPU, PREEMPT_OFF, to
+; see it): nobody else takes it; a note, a kill or a free just then gives it back, or on to the next.
 
 .include "hydra.inc"
 .include "hw.inc"
@@ -221,6 +224,171 @@ parent:
             jsr         SEM_TRY
             EXPECT_OK   "and a release after it isn't taken by the task that gave up"
 
+; ---- One given to a task that waits is its own at once: nobody else takes it, though it hasn't run yet
+            lda         #'a'
+            ldx         sem
+            jsr         spawn
+            jsr         settle
+            jsr         PREEMPT_OFF
+            lda         sem
+            jsr         SEM_RELEASE
+            lda         sem
+            jsr         SEM_TRY
+            jsr         PREEMPT_ON
+            EXPECT_ERR  E_AGAIN, "one given to a task that waits: the giver can't take it back"
+            jsr         wait_kid
+            EXPECT_A    'a', "that task has it"
+            lda         sem                                 ; (Nothing over)
+            ldx         #0
+            jsr         SEM_WAIT
+            EXPECT_ERR  E_AGAIN, "and the count is 0 again"
+
+; ---- A note just then: E_INTR, and it's given back
+            lda         #'i'
+            ldx         sem
+            jsr         spawn
+            sta         kid
+            jsr         settle
+            jsr         PREEMPT_OFF
+            lda         sem
+            jsr         SEM_RELEASE
+            lda         kid
+            ldx         #NOTE_INTERRUPT
+            jsr         NOTE
+            jsr         PREEMPT_ON
+            jsr         wait_kid
+            EXPECT_A    $E0 + E_INTR, "one given, and a note before the task runs: E_INTR"
+            lda         sem
+            jsr         SEM_TRY
+            EXPECT_OK   "and it's given back: SEM_TRY takes it"
+
+; ---- A kill just then: it goes to the next that waits
+            lda         #'a'
+            ldx         sem
+            jsr         spawn
+            sta         kid
+            lda         #'a'
+            ldx         sem
+            jsr         spawn
+            sta         kid2
+            jsr         settle
+            jsr         PREEMPT_OFF
+            lda         sem
+            jsr         SEM_RELEASE
+            jsr         kid_state                           ; (The one it's given to is ready; the other waits)
+            cmp         #ST_WAIT
+            bne         :+
+            lda         kid                                 ; (kid: the one that has it)
+            ldx         kid2
+            sta         kid2
+            stx         kid
+:
+            lda         kid
+            ldx         #NOTE_KILL
+            jsr         NOTE
+            jsr         PREEMPT_ON
+            jsr         wait_kid
+            sta         n
+            jsr         wait_kid
+            cmp         #'a'
+            beq         :+
+            lda         n
+:
+            EXPECT_A    'a', "one given to a task that's killed before it runs: the next that waits has it"
+            lda         sem
+            jsr         SEM_TRY
+            EXPECT_ERR  E_AGAIN, "once only"
+
+; ---- The same with a mutex: the next is its holder
+            lda         mutex
+            jsr         SEM_ACQUIRE
+            lda         #'a'
+            ldx         mutex
+            jsr         spawn
+            sta         kid
+            jsr         settle
+            jsr         PREEMPT_OFF
+            lda         mutex
+            jsr         SEM_RELEASE
+            lda         mutex
+            jsr         SEM_RELEASE
+            EXPECT_ERR  E_PERM, "a mutex given to a task that waits: the giver doesn't hold it"
+            lda         kid
+            ldx         #NOTE_KILL
+            jsr         NOTE
+            jsr         PREEMPT_ON
+            jsr         wait_kid
+            lda         mutex
+            jsr         SEM_TRY
+            EXPECT_OK   "that task killed before it runs: the mutex is given back"
+            lda         mutex
+            jsr         SEM_RELEASE
+
+; ---- A kill of a task that holds the mutex, and is given one of the count just then: both given back
+            lda         #'b'
+            ldx         sem
+            jsr         spawn
+            sta         kid
+            jsr         settle
+            jsr         PREEMPT_OFF
+            lda         sem
+            jsr         SEM_RELEASE
+            lda         kid
+            ldx         #NOTE_KILL
+            jsr         NOTE
+            jsr         PREEMPT_ON
+            jsr         wait_kid
+            lda         mutex
+            jsr         SEM_TRY
+            EXPECT_OK   "a task killed with a mutex, and one of a count given just then: the mutex given back"
+            lda         mutex
+            jsr         SEM_RELEASE
+            lda         sem
+            jsr         SEM_TRY
+            EXPECT_OK   "and the count's one"
+
+; ---- A SEM_WAIT whose time has come, and one given before it runs: it has it
+            lda         #'w'
+            ldx         sem
+            jsr         spawn
+            jsr         settle
+            jsr         PREEMPT_OFF
+            jsr         since
+:
+            jsr         TICKS                               ; (110 ticks: past its 100)
+            sec
+            sbc         t0
+            cmp         #110
+            bcc         :-
+            lda         sem
+            jsr         SEM_RELEASE
+            jsr         PREEMPT_ON
+            jsr         wait_kid
+            EXPECT_A    'a', "one given as a SEM_WAIT's time has come, before it runs: it has it"
+            lda         sem
+            jsr         SEM_TRY
+            EXPECT_ERR  E_AGAIN, "and it's not there still"
+
+; ---- Freed just then: E_INVAL, and a new one of the same number has none of it
+            lda         #'a'
+            ldx         sem
+            jsr         spawn
+            jsr         settle
+            jsr         PREEMPT_OFF
+            lda         sem
+            jsr         SEM_RELEASE
+            lda         sem
+            jsr         SEM_FREE
+            jsr         PREEMPT_ON
+            jsr         wait_kid
+            EXPECT_A    $E0 + E_INVAL, "one given, and the semaphore freed before the task runs: E_INVAL"
+            lda         #0
+            ldx         #0
+            jsr         SEM_NEW
+            sta         sem
+            jsr         SEM_TRY
+            EXPECT_ERR  E_AGAIN, "a new one in its place: none to take"
+
 ; ---- SEM_FREE wakes the waiters, to E_INVAL
             lda         #'a'
             ldx         sem
@@ -413,8 +581,16 @@ child:
             beq         c_make
             cmp         #'p'
             beq         c_parent
+            cmp         #'b'
+            beq         c_both
             lda         #$EE
             bra         end
+
+c_both:
+            lda         param
+            inc         a
+            jsr         SEM_ACQUIRE
+            bra         c_acquire
 
 c_note:
             LDR         r0, keep

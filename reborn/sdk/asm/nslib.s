@@ -19,12 +19,12 @@
 ; It uses: its zero page (ns_*), r0-r3, and the file calls.  A program short of room can give it its own: with NS_ZP
 ; defined, the program defines the zero page's names (ns_p ... ns_len, scratch of its own that ns_default may
 ; change); with NS_BSS defined, the address of NS_BSS_SIZE bytes for its buffers (forth's: the dictionary's top,
-; free as it starts).
+; free as it starts); with NS_BANK5 defined, its code and strings go in a module's fifth bank (basic's).
 
 NS_BUF_MAX      = 2048          ; A namespace file's bytes, at most (the rest aren't read)
 NS_WORDS        = 6             ; A line's words, at most
 NS_DEPTH        = 4             ; Directories deep an old area is emptied
-NS_BSS_SIZE     = NS_BUF_MAX + 1 + 128 + NS_WORDS * 2 + 64 + SR_SIZE + 32
+NS_BSS_SIZE     = NS_BUF_MAX + 1 + 128 + NS_WORDS * 2 + PATH_MAX + 1 + SR_SIZE + 32
 
 .pushseg
 
@@ -47,7 +47,7 @@ ns_len:     .res        1               ;   and its path's length
 ns_buf:     .res        NS_BUF_MAX + 1
 ns_wbuf:    .res        128             ; The line's words, zero-terminated
 ns_wptr:    .res        NS_WORDS * 2    ;   and where each one is
-ns_path:    .res        64              ; An area's name, and the names under it
+ns_path:    .res        PATH_MAX + 1    ; An area's name, and the names under it
 ns_rec:     .res        SR_SIZE
 ns_msg:     .res        32
 .else
@@ -55,11 +55,15 @@ ns_buf      = NS_BSS                    ; (The program's NS_BSS_SIZE bytes, in t
 ns_wbuf     = ns_buf + NS_BUF_MAX + 1
 ns_wptr     = ns_wbuf + 128
 ns_path     = ns_wptr + NS_WORDS * 2
-ns_rec      = ns_path + 64
+ns_rec      = ns_path + PATH_MAX + 1
 ns_msg      = ns_rec + SR_SIZE
 .endif
 
+.ifdef NS_BANK5
+.segment "CODE5"
+.else
 .code
+.endif
 
 ; ****************************************************************************
 ; This task's default namespace: its RAM disk area, then the ROM's namespace file and a card's.  OUT: C = 0; or
@@ -587,7 +591,7 @@ ns_empty:
             beq         :+
             inx
             iny
-            cpx         #63
+            cpx         #PATH_MAX
             bcc         :-
             bra         @back                               ; (Too long a name)
 :
@@ -620,7 +624,11 @@ ns_empty:
 @done:
             rts
 
+.ifdef NS_BANK5
+.segment "RODATA5"
+.else
 .rodata
+.endif
 ns_s_rom:   .byte       "#fx/lib/namespace", 0
 ns_s_card:  .byte       "/sd/0/lib/namespace", 0
 ns_s_area:  .byte       "#fr/", 0

@@ -33,7 +33,7 @@ hydrafs label=HYDRA-16
 partition at block 2048
 free 14524 KB of 16380 KB
 /> cat /dev/time
-2000-01-01 00:00:06
+2000-01-01 00:00:05
 ```
 
 **3.** `echo` said it, because it was `echo` whose write failed. But the *reason*, `invalid argument`, came back
@@ -118,8 +118,8 @@ free 14524 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1088
-free 8 KB of 751 KB
+partition at block 1344
+free 3 KB of 831 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -135,7 +135,7 @@ segment 15
 | Disk | What kind | Its size | Seen at |
 |---|---|---|---|
 | `0` | An SD card (`sdhc`) | 17 MB, on the manual's Hydra | `/sd/0` |
-| `x` | The ROM disk | 751 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
+| `x` | The ROM disk | 831 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
 | `r` | A RAM disk, in RAM banks | 256 KB | `/ram` |
 | `s` | A RAM disk, in a shared segment | 512 KB | `/sram` |
 
@@ -154,7 +154,7 @@ file takes one, and a file of 4,097 bytes takes two.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -163,7 +163,7 @@ s     sram   511 KB      510 KB      SRAM
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14520 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -186,7 +186,7 @@ segment 15
 201     /sd/0/sample/c
 221     /sd/0/sample
 /> du /rom/bin
-274     /rom/bin
+278     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
@@ -217,7 +217,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -283,9 +283,9 @@ The ZSM file is the bigger of the two. It spells out every register write that t
 
 ## Lab 13. Pictures
 
-**1.** It shows the console, with the same text as the serial terminal, in 80 columns and 60 rows. At the top are
-a bar, with the groups and the time, and the window's heading. The difference is that it's a screen of the Hydra's
-own, with colours and a font the Hydra chooses.
+**1.** It shows a second console, with the start-up messages and a shell of its own, in 80 columns and 60 rows. At the
+top are a bar, with the groups and the time, and the window's heading. The difference is that it's a screen of the
+Hydra's own, with colours and a font the Hydra chooses. What's typed at the serial console doesn't show on it.
 
 **2.** On a Hydra with a Vera X:
 
@@ -297,6 +297,7 @@ border 0
 bitmap off
 text on
 output vga
+claimed
 ```
 
 For example, `mode 80x60` is the size of the text, and `bitmap off` says there's no picture under it yet.
@@ -325,8 +326,9 @@ pen 11
 disc 190 145 10
 ```
 
-**6.** `draw` takes one command on each line it's sent, and doesn't care who sends it. `cat` just copies the
-file's lines to the device, exactly as `echo` sent them one at a time.
+**6.** `d` is a function, and `$*` is all the words after it. So each line of the script sends its own command to `draw`,
+exactly as the `echo`s did when they were typed one at a time. `draw` takes one command each time it's written to. So
+sending it a whole file with `cat` doesn't work. It says `too big`, or does only the first line.
 
 **Questions.**
 
@@ -389,12 +391,12 @@ can give out.
 
 ```session
 /> cat /proc/1/status
-forth call - 103 1
+forth call - 63 1
 /> cat /proc/1/fd
 /
-0 rw #c 368 #c/cons
-1 rw #c 368 #c/cons
-2 rw #c 368 #c/cons
+0 rw #c 367 #c/cons
+1 rw #c 367 #c/cons
+2 rw #c 367 #c/cons
 3 r #p 0 /proc/1/fd
 ```
 
@@ -408,6 +410,7 @@ because `cat` is asking a driver for that file at that moment.
 
 ```session
 /> ls /env
+console
 task
 path
 prompt
@@ -420,15 +423,16 @@ prog
 own, and `cat /env/path; echo` adds one. `/env/prompt` holds the two prompts. One is the usual prompt, and the
 other is shown when a command goes on to another line.
 
-**8.** On a Hydra with no clock chip, it says `none`. The Hydra will have forgotten the date by tomorrow, and
-start again at the year 2000.
+**8.** `/dev/rtc` says how the time chip is. It's `stopped` if its clock has never been set, and `running` once it has.
+Setting the time starts the chip. It keeps time on its CR2032 cell while the Hydra is off, so it will know the date
+tomorrow.
 
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time
 /> date
 2026-10-12 09:41:01
 /> cat /dev/rtc
-none
+running
 ```
 
 **Questions.**
@@ -455,13 +459,13 @@ Without a real Hydra, do the task names instead:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 465 0
-forth wait - 104 1
-snd idle - 6 12
-kdev ready - 48 13
-storage idle - 297 14
-cons event - 109 15
-rc call 1 26 1
+kernel ready - 399 0
+forth wait - 65 1
+cons event - 61 12
+snd idle - 2 13
+kdev ready - 26 14
+storage idle - 190 15
+rc call 1 16 1
 ```
 
 ## Lab 15. Numbers and Bases
@@ -540,7 +544,7 @@ LFLS
 
 **Questions.**
 
-1. Whole numbers of any size, such as `2^64`, fractions such as `1/3`, decimals such as `0.1`, and complex numbers
+1. Whole numbers of hundreds of digits, such as `2^64`, fractions such as `1/3`, decimals such as `0.1`, and complex numbers
    such as `2i`.
 2. The Hydra keeps the third as the fraction 1/3, and three of those are exactly 1. A calculator keeps
    0.33333333, which is a little less than a third, and three of those are 0.99999999.

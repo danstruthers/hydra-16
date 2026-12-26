@@ -12,14 +12,14 @@ y_cur:      .res        2
 y_new:      .res        2
 y_off:      .res        1                                   ; (A directory's records: the one at)
 y_cnt:      .res        1
-y_pat:      .res        PATH_MAX + 1                        ; (glob's: a part of the pattern)
 y_name32:   .res        32                                  ; (A name matched)
 y_pi:       .res        1                                   ; (match's: places in the pattern and the name, and where
 y_si:       .res        1                                   ;   a * was)
 y_star:     .res        1
 y_mark:     .res        1
-y_part:     .res        1                                   ; (glob's: the part, its first byte in the pattern)
-y_pos:      .res        1
+y_part:     .res        1                                   ; (glob's: the part, its first byte in the pattern (y_path2) ...
+y_pos:      .res        1                                   ;   and its end, a 0 there for now, in the place of ...
+y_gend:     .res        1                                   ;   this (a / or the pattern's 0))
 y_any:      .res        1
 y_task:     .res        1                                   ; (A task: spawn's, wait's)
 y_pipe:     .res        4                                   ; (sh-out's pipes: input's read end, write end; output's)
@@ -534,14 +534,7 @@ y_putfile:
             inc         y_n
             bra         @item
 @made:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
             jsr         y_rpush
             lda         y_c
             bne         :+
@@ -870,7 +863,7 @@ y_sdone4:
             clc
             rts
 
-; (copy-file p q): q made (or emptied) with p's bytes; NIL
+; (copy-file p q): q made (or emptied) with p's bytes; NIL (at Ctrl-C, the error interrupted, q what was copied)
 bi_copy_file:
             jsr         y_enter
             ldy         #0
@@ -882,15 +875,16 @@ bi_copy_file:
             jsr         y_patharg
             bcs         y_sdone4
             jsr         y_stat
-            bcs         @fail
+            bcs         @nofile
             jsr         y_isdir
             beq         :+
             lda         #E_ISDIR
-            bra         @fail
+@nofile:
+            jmp         @fail
 :
             lda         #O_READ
             jsr         y_open
-            bcs         @fail
+            bcs         @nofile
             lda         y_fd
             sta         y_task                              ; (p's fd: y_task)
             ldx         #PATH_MAX
@@ -914,7 +908,15 @@ bi_copy_file:
             LDR         r0, y_buf
             lda         y_fd
             jsr         WRITE
-            bcc         @chunk
+            bcs         @both
+            bit         intr
+            bpl         @chunk
+            jsr         @close
+            FARN        1, intr_err
+            bcs         @nomem
+            rts
+@nomem:
+            jmp         y_nomem
 @both:
             pha
             lda         y_fd
@@ -928,11 +930,13 @@ bi_copy_file:
 @fail:
             jmp         y_syserr0
 @end:
+            jsr         @close
+            jmp         y_nil
+@close:
             lda         y_fd
             jsr         CLOSE
             lda         y_task
-            jsr         CLOSE
-            jmp         y_nil
+            jmp         CLOSE
 
 ; (cd [p]): the current directory p (/ if there's none); NIL
 bi_cd:
@@ -1002,7 +1006,6 @@ bi_glob:
             jsr         y_patharg                           ; (The pattern: y_path2)
             bcs         y_sdone5
             stz         y_pos                               ; (Its next element's first byte)
-            stz         y_part
             lda         #<SNIL                              ; (The paths so far: one, nothing yet (SNIL: none at
             sta         et                                  ;   all is NIL))
             stz         et + 1
@@ -1014,15 +1017,14 @@ bi_glob:
             ldx         hv + 1
             jsr         y_rpush                             ; (The paths: on the root stack)
 @part:
-            ldx         y_pos                               ; (The element: y_pat; any pattern in it: y_any)
-            ldy         #0
+            ldx         y_pos                               ; (The element: y_part's, a 0 after it for now; any
+            stx         y_part                              ;   pattern in it: y_any)
             stz         y_any
 :
             lda         y_path2,x
             beq         :+
             cmp         #'/'
             beq         :+
-            sta         y_pat,y
             cmp         #'*'
             beq         @wild
             cmp         #'?'
@@ -1033,11 +1035,10 @@ bi_glob:
             inc         y_any
 @plain:
             inx
-            iny
             bra         :-
 :
-            lda         #0
-            sta         y_pat,y
+            sta         y_gend
+            stz         y_path2,x
             stx         y_pos
             stz         cf                                  ; (The paths after it: cf, cr)
             stz         cf + 1
@@ -1053,7 +1054,7 @@ bi_glob:
 :
             lda         y_part                              ; (An absolute path's first element: "")
             bne         @notfirst
-            lda         y_pat
+            lda         y_path2
             bne         @notfirst
             jsr         y_begin
             jsr         y_madepath
@@ -1063,7 +1064,12 @@ bi_glob:
             bne         @match
             jsr         y_begin                             ; (Not a pattern: the path and it)
             jsr         y_prefix
-            LDAX        y_pat
+            LDAX        y_path2
+            clc
+            adc         y_part
+            bcc         :+
+            inx
+:
             jsr         out_text
             jsr         y_madepath
             jmp         @on
@@ -1110,9 +1116,9 @@ bi_glob:
             sta         rs_lo,x
             lda         cf + 1
             sta         rs_hi,x
-            inc         y_part
-            ldx         y_pos
-            lda         y_path2,x
+            ldx         y_pos                               ; (The pattern whole again)
+            lda         y_gend
+            sta         y_path2,x
             beq         @last
             inc         y_pos
             jmp         @part
@@ -1194,14 +1200,7 @@ y_prefix:
 
 ; The capture begun made a string, put at the end of the paths after it (cf, cr)
 y_madepath:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
             jmp         y_append
 
 ; y_path = the directory of the path y_v's first: "." for none yet (SNIL), "/" for "" (the root), else it
@@ -1301,9 +1300,10 @@ y_insval:
             stx         hv + 1
             jmp         y_insstr
 
-; Does y_name32 match the pattern y_pat (rc's)?  OUT: C = 1 if it does
+; Does y_name32 match the pattern at y_path2 + y_part (rc's)?  OUT: C = 1 if it does
 y_match:
-            stz         y_pi
+            lda         y_part
+            sta         y_pi
             stz         y_si
             lda         #$FF
             sta         y_star
@@ -1312,7 +1312,7 @@ y_match:
             lda         y_name32,x
             beq         @rest
             ldy         y_pi
-            lda         y_pat,y
+            lda         y_path2,y
             cmp         #'*'
             bne         :+
             sty         y_star
@@ -1337,7 +1337,7 @@ y_match:
 @rest:
             ldy         y_pi                                ; (The name's end: only *s left)
 :
-            lda         y_pat,y
+            lda         y_path2,y
             beq         @yes
             cmp         #'*'
             bne         @no
@@ -1353,7 +1353,7 @@ y_match:
 ; Does the pattern's next (y_pi: moved past it) match the byte y_name32,y_si?  OUT: C = 1 if it does
 y_one:
             ldy         y_pi
-            lda         y_pat,y
+            lda         y_path2,y
             beq         @no
             cmp         #'?'
             beq         @any
@@ -1378,7 +1378,7 @@ y_one:
 @set:
             iny                                             ; (A set: ~ first, none of them)
             stz         y_c
-            lda         y_pat,y
+            lda         y_path2,y
             cmp         #'~'
             bne         :+
             inc         y_c
@@ -1387,21 +1387,21 @@ y_one:
             stz         y_cnt                               ; (Found: y_cnt)
             ldx         y_si
 @item:
-            lda         y_pat,y
+            lda         y_path2,y
             beq         @noclose
             cmp         #']'
             beq         @close
-            lda         y_pat + 1,y                         ; (a-z)
+            lda         y_path2 + 1,y                       ; (a-z)
             cmp         #'-'
             bne         @single
-            lda         y_pat + 2,y
+            lda         y_path2 + 2,y
             beq         @single
             cmp         #']'
             beq         @single
             lda         y_name32,x
-            cmp         y_pat,y
+            cmp         y_path2,y
             bcc         :+
-            cmp         y_pat + 2,y
+            cmp         y_path2 + 2,y
             beq         @in
             bcs         :+
 @in:
@@ -1412,7 +1412,7 @@ y_one:
             iny
             bra         @item
 @single:
-            lda         y_pat,y
+            lda         y_path2,y
             cmp         y_name32,x
             bne         :+
             inc         y_cnt
@@ -1496,7 +1496,7 @@ y_prog:
             beq         @done
             inx
             iny
-            cpy         #PATH_MAX
+            cpy         #PATH_MAX + 1
             bcc         :-
             lda         #E_NAMETOOLONG
             jsr         y_syserr0
@@ -1555,6 +1555,10 @@ y_capbuf:
 :
             lda         hv
             ldx         hv + 1
+            jsr         kind_of
+            cmp         #PK_ERROR                           ; (More than a string's most, too)
+            beq         @long
+            lda         hv
             jsr         deref
             lda         (hp)
             sta         y_n
@@ -1616,6 +1620,7 @@ y_wait:
             bcc         :+
             jmp         y_syserr0
 :
+y_waited:                                                   ; (WAIT's answer: .X the code, y_buf the message)
             stx         y_c
             stz         y_n                                 ; (Its message's digits: y_n)
             stz         y_n + 1
@@ -1743,9 +1748,13 @@ bi_pid:
             jmp         y_fix
 
 ; (sh line [input]), (sh-out line [input]): the line run by rc (rc -c), its input the text (or this one's); its exit
-; code, or (sh-out) its output, a string
+; code, or (sh-out) its output, a string.  (sh-open line): the line's output, a stream, read while it runs (streams.inc:
+; closed, it's waited for)
 bi_sh:
             lda         #0
+            bra         y_sh
+bi_sh_open:
+            lda         #2
             bra         y_sh
 bi_sh_out:
             lda         #1
@@ -1789,6 +1798,10 @@ y_sh:
             lda         cn                                  ; (Its input: a pipe, the text written to it)
             cmp         #2
             bcc         @output
+            jsr         y_arg1                              ; (Made now: too long, nothing's begun)
+            jsr         y_textof
+            sta         y_w
+            stx         y_w + 1
             jsr         PIPE
             bcc         :+
             jmp         y_syserr0
@@ -1797,7 +1810,7 @@ y_sh:
             stx         y_pipe + 1
             sta         y_map + 1
 @output:
-            lda         y_c                                 ; (Its output, sh-out's: a pipe)
+            lda         y_c                                 ; (Its output, sh-out's or sh-open's: a pipe)
             beq         @start
             jsr         PIPE
             bcc         :+
@@ -1822,14 +1835,31 @@ y_sh:
             cmp         #$FF
             beq         @read
             sta         y_fd
-            jsr         y_arg1
-            jsr         y_textof
+            lda         y_w
+            ldx         y_w + 1
             jsr         y_spill
             lda         y_pipe + 1
             jsr         y_close
 @read:
             lda         y_c
             beq         @wait
+            cmp         #2
+            bne         @out
+            lda         y_pipe + 2                          ; (sh-open: its output's stream, and its task)
+            sta         y_fd
+            jsr         y_hold
+            ldx         y_fd
+            lda         #SM_IN | SM_PROG
+            jsr         y_stream
+            stz         y_held
+            lda         y_task
+            ldx         #0
+            ldy         #3
+            jsr         cell_set
+            MOVW        ex, hv
+            clc
+            rts
+@out:
             lda         y_pipe + 2                          ; (sh-out: its output, to its end)
             sta         y_fd
             jsr         y_slurp
@@ -1872,7 +1902,7 @@ y_closepipes:
             pla
             rts
 
-; .A, .X = the value .A, .X as print shows it, a string
+; .A, .X = the value .A, .X as print shows it, a string (y_text's)
 y_textof:
             pha
             phx
@@ -1888,15 +1918,7 @@ y_textof:
             pla
             ldy         #1
             FARN        2, print_val
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
-            rts
+            jmp         y_text
 
 ; ---- The environment
 
@@ -2027,15 +2049,9 @@ y_envval:
             sec
             rts
 @end:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            MOVW        y_v, hv                             ; (Its words: each up to a 0)
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
+            sta         y_v                                 ; (Its words: each up to a 0)
+            stx         y_v + 1
             jsr         y_rpush
             lda         cf
             ldx         cf + 1
@@ -2075,14 +2091,7 @@ y_envval:
             jsr         out_byte
             bra         @wbyte
 @wend:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
             jsr         y_append
             inc         y_cnt
             bra         @word
@@ -2156,14 +2165,7 @@ bi_setenv:
             lda         #0
             jsr         out_byte
 @made:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv                                  ; (Its bytes, 256 at a time, through y_buf)
-            ldx         hv + 1
+            jsr         y_text                              ; (Its bytes, 256 at a time, through y_buf)
             sta         y_v
             stx         y_v + 1
             jsr         deref
@@ -2268,6 +2270,7 @@ bi_tick_rate:
 ; (sleep s): seconds slept (a fraction too: (sleep 1/10)); NIL (a note ends it early: the error :intr)
 bi_sleep:
             jsr         y_enter
+            jsr         out_flush                           ; (What's out first: it's seen meanwhile)
             jsr         y_arg0
             FARN        3, n_ticks
             bcc         :+
@@ -2334,7 +2337,7 @@ bi_date:
             jsr         y_enter
             jsr         y_timearg
             bcs         y_cdone
-            jsr         y_parts
+            FARN        8, y_parts
             jsr         y_begin
             lda         y_date                              ; (Its year, 4 digits)
             ldx         y_date + 1
@@ -2393,7 +2396,7 @@ bi_date_parts:
             jsr         y_enter
             jsr         y_timearg
             bcs         y_cdone
-            jsr         y_parts
+            FARN        8, y_parts
             stz         cf
             stz         cf + 1
             lda         y_date                              ; (Its year)
@@ -2454,6 +2457,10 @@ y_timearg:
             sec
 :
             rts
+
+; ---- The calendar's sums (in the eighth bank, which has the room)
+
+.segment "CODE8"
 
 ; y_date = the parts of the time n_w32: year (2 bytes), month, day, hour, minute, second, weekday
 y_parts:
@@ -2611,6 +2618,9 @@ y_monlen:
             inc         y_n
 :
             rts
+mon_days:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+
+.segment "CODE5"
 
 ; (seconds-of year month day [hour minute second]): the seconds since 2000 of that time
 bi_seconds_of:
@@ -2681,7 +2691,7 @@ bi_seconds_of:
             beq         @inval
             cmp         #13
             bcs         @inval
-            jsr         y_monlen
+            FARN        8, y_monlen
             lda         y_date + 3
             beq         @inval
             cmp         y_n
@@ -2697,6 +2707,18 @@ bi_seconds_of:
             lda         y_date + 6
             cmp         #60
             bcs         @inval
+            FARN        8, y_secsof
+            jmp         y_u32
+@bad:
+            plx
+@inval:
+            lda         #E_INVAL
+            jmp         y_syserr0
+
+.segment "CODE8"
+
+; n_w32 = the seconds from 2000-01-01 to y_date
+y_secsof:
             jsr         y_daysof                            ; (Its days, then seconds)
             lda         y_days
             sta         n_w32
@@ -2713,12 +2735,7 @@ bi_seconds_of:
             lda         #60
             ldx         y_date + 6
             jsr         y_muladd
-            jmp         y_u32
-@bad:
-            plx
-@inval:
-            lda         #E_INVAL
-            jmp         y_syserr0
+            rts
 
 ; y_days = the days from 2000-01-01 to y_date's year, month and day
 y_daysof:
@@ -2867,7 +2884,6 @@ s_khour:    .byte       "hour", 0
 s_kminute:  .byte       "minute", 0
 s_ksecond:  .byte       "second", 0
 s_kweekday: .byte       "weekday", 0
-mon_days:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 s_bin:      .byte       "/bin/"
 s_rc:       .byte       "/bin/rc", 0
 s_dashc:    .byte       "-c", 0

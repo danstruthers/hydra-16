@@ -31,7 +31,7 @@ and HyForth's dictionary are in the same memory (Appendix F).
 /> v @ .
 42
 /> $FFFC @ u.
-57344
+61440
 ```
 
 ## c@, c!
@@ -422,8 +422,8 @@ unused   ( -- u )
 
 Leaves the number of bytes of data space still free: from `here` to the dictionary's end.
 
-That is the room for names and data. The code of colon definitions has its own room, in RAM banks, which
-`code-banks` reports.
+That is the room for names and data, and what `allocate` hands out comes from it too. The code of colon
+definitions has its own room, in RAM banks, unless `code-banks` says otherwise.
 
 #### See also
 
@@ -435,7 +435,7 @@ The number depends on what has been loaded:
 
 ```text
 /> unused u.
-17785
+17272
 ```
 
 ## pad
@@ -945,7 +945,7 @@ word into whatever definition is then being compiled.
 
 ## [compile]
 
-Core Extension; in the `coreext` library, which is loaded as HyForth starts. Immediate.
+Core Extension; in the `coreext` library, which is loaded as HyForth starts. Immediate; compile only.
 
 #### Stack
 

@@ -7,7 +7,7 @@
 | Part | Reference | Its job |
 |---|---|---|
 | The processor | U1 | Follows the instructions. Everything else serves it |
-| The crystal | Y1 | The steady beat that the Hydra's clocks are made from |
+| The oscillator | Y1 | The steady beat that the Hydra's clocks are made from. Y2, the other one, is the serial port's own |
 | The task RAM | U7 | 32K of memory for each of the sixteen tasks |
 | The kernel ROM | U6 | Holds the kernel, the heart of HydraOS |
 | The VIA | U2 | The timers, one of which makes the tick; the SPI bus; and the I/O header's pins |
@@ -91,11 +91,12 @@ are on a browser that clears its storage.
 As for the guesses, many students expect a reset to keep both files, and closing the page to lose both. The useful
 surprise is that a reset empties `/ram`, just as switching off does.
 
-**5.** As it comes, the emulator has a Vera X card in slot 0, without its keyboard and mouse. It has a clock chip
-and three RAM modules. The sample SD card is in reader 0, and there's no card in the Vera X's own slot.
+**5.** As it comes, the emulator is a 2.0A board, with a Vera X card in slot 0, without its keyboard and mouse. It has
+a clock chip and three RAM modules. The sample SD card is in reader 0, and there's no card in the Vera X's own slot.
 
-**6.** With the Vera X, `ps` has one more line: task 11, `vid`, the screen's driver. Without a Vera X, `vid` starts,
-finds nothing to drive, and ends.
+**6.** With the Vera X, `ps` has three more lines: `vid`, the screen's driver; a second `cons`, the screen's console;
+and a second `forth`, the shell on the screen. The other drivers' numbers move, to make room. Without a Vera X, the
+two drivers start, find nothing to look after, and end.
 
 **7.** As it comes, the file is `hydra-sd0.img`, in the browser's downloads. A card that was loaded from a file
 keeps that file's name. After the load and the power cycle, `/sd/0/a.txt` is still there, because the file holds
@@ -120,12 +121,12 @@ registers at that instant, and `c` lets it carry on.
 ## Lab 3. First Steps
 
 **1.** Many students guess `echo` and `2 3 + .` right, and have no idea about `free`. That's fine. The guess is
-there to make them look hard at what comes back. The date is the Hydra's own. On a Hydra with no clock chip, it
-starts at 2000-01-01 when the Hydra does.
+there to make them look hard at what comes back. The date is the Hydra's own. On a Hydra whose clock has never been
+set, it starts at 2000-01-01 when the Hydra does.
 
 ```session
 /> date
-2000-01-01 00:00:04
+2000-01-01 00:00:03
 /> echo Hello, Hydra!
 Hello, Hydra!
 /> ls /sd/0
@@ -178,7 +179,7 @@ of a line ends it.
 | `rc` | `%` | `exit` |
 | `basic` | `>` | `SYSTEM` |
 | `hylang` | `hylang>` | `(exit)` |
-| `: test` | Spaces (no prompt at all) | `;` |
+| `: test` | A tab: no `/>`, and the line starts further in | `;` |
 
 **6.** <kbd>CTRL</kbd>-<kbd>O</kbd> and then <kbd>RETURN</kbd> saved it. <kbd>CTRL</kbd>-<kbd>X</kbd> left.
 
@@ -233,33 +234,33 @@ Sam
 ```session
 /> cat /dev/kmesg | head -6
 
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
 RAM modules: 03
 ```
 
-**2.** Students often guess one, or sixteen. On the manual's Hydra it's six. The web emulator as it comes has a
-seventh, `vid`, for its Vera X (Lab 2, step 6). The cpu times may differ. So may the drivers' numbers, on a Hydra
+**2.** Students often guess one, or sixteen. On the manual's Hydra it's six. The web emulator as it comes has three
+more, for its Vera X's screen (Lab 2, step 6). The cpu times may differ. So may the drivers' numbers, on a Hydra
 with other cards.
 
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.5     0  kernel
-   1  ready   -          0.5     1  forth
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.4    14  storage
-  15  event   -          0.4    15  cons
+   0  ready   -          1.2     0  kernel
+   1  ready   -          0.3     1  forth
+  12  event   -          0.2    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.0    14  kdev
+  15  idle    -          0.9    15  storage
 ```
 
 | Task | Name | State | What it's for |
 |---|---|---|---|
 | 0 | `kernel` | `ready` | The kernel's own task. It also runs when nothing else can |
 | 1 | `forth` | `ready` | The shell you're typing at. `init` set the system up in this task, then became the shell, so no task is kept only to wait |
-| 12 to 15 | `snd`, `kdev`, `storage`, `cons` | `idle`, and `event` for `cons` | The drivers. They look after the sound, the kernel's devices and the pins, the disks, and the console |
+| 12 to 15 | `cons`, `snd`, `kdev`, `storage` | `idle`, and `event` for `cons` | The drivers. They look after the console, the sound, the kernel's devices and the pins, and the disks |
 
 **3.** `ps` didn't need a task of its own. Like most commands, it runs inside the shell's task, task 1. That's
 why `forth` is `ready`. It was running `ps` (the manual's section 7.5).
@@ -277,22 +278,22 @@ ps
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.0     0  kernel
-   1  ready   -          0.5     1  forth
+   0  ready   -          1.8     0  kernel
+   1  ready   -          0.3     1  forth
    2  sleep    1         0.0     2  sleep
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.5    14  storage
-  15  event   -          0.5    15  cons
+  12  event   -          0.2    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.0    14  kdev
+  15  idle    -          1.0    15  storage
 /> kill 2
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          3.6     0  kernel
-   1  ready   -          0.6     1  forth
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.6    14  storage
-  15  event   -          0.6    15  cons
+   0  ready   -          3.4     0  kernel
+   1  ready   -          0.3     1  forth
+  12  event   -          0.3    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.0    14  kdev
+  15  idle    -          1.0    15  storage
 ```
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. After `kill`, it's gone from the list.
@@ -327,7 +328,7 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 6. A timer in the VIA interrupts the processor 200 times a second. On each tick, the kernel can stop the task
    that's running and give another its turn. It also counts the time.
 
-**Challenge.** `mods | wc -l` says 18, which is a heading and seventeen modules. `forth` is in 1 bank (bank 31),
+**Challenge.** `mods | wc -l` says 23, which is a heading and twenty-two modules. `forth` is in 1 bank (bank 36),
 `basic` in 5 (banks 9 to 13), and `hylang` in 8 (banks 14 to 21). hylang is by far the biggest language to
 *implement*, and Forth the smallest. That's one reason Forth was so popular on small machines.
 
@@ -367,7 +368,7 @@ three
       3
 ```
 
-**3.** The first line says 46, the number of programs on the ROM disk. The second says 6, the number of names in
+**3.** The first line says 49, the number of programs on the ROM disk. The second says 6, the number of names in
 `/sd/0/sample`. The third prints the three words in alphabetical order.
 
 <!-- session
@@ -378,7 +379,7 @@ echo three >>/ram/n.txt
 
 ```session
 % ls /rom/bin | wc -l
-     48
+     49
 % ls /sd/0/sample | wc -l
       6
 % cat /ram/n.txt | sort
@@ -391,7 +392,7 @@ two
 
 ```session
 % echo today is `{date}
-today is 2000-01-01 00:00:05
+today is 2000-01-01 00:00:04
 % now=`{date}
 % echo $#now
 2
@@ -422,6 +423,7 @@ there
 /rom/bin/slay
 /rom/bin/sleep
 /rom/bin/sort
+/rom/bin/start
 % ls /rom/bin/[x-z]*
 /rom/bin/xd
 /rom/bin/xmodem
@@ -442,7 +444,7 @@ there
    sent to different places.
 4. It looks in each directory in `$path`, in order. First comes `.`, the current directory, and then `/bin`.
    `whatis ls` says `/bin/ls`.
-5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 4.
+5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 5.
 
 **Challenge.**
 
@@ -605,7 +607,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -618,7 +620,7 @@ s     sram   511 KB      510 KB      SRAM
 | `s` | The shared RAM disk | `/sram` |
 
 **5.** The first shows the date and time. The second is a count of ticks, which is different each time. The third
-gives 28 names, because the manual's Hydra has seven directories and twenty-one files in `/dev`.
+gives 31 names, because the manual's Hydra has eight directories and twenty-three files in `/dev`.
 
 **6.** Nothing, then `scom.zsm`, then nothing again. Nothing was copied. For a while, `/mnt` was another *name*
 for the directory `/rom/songs`.
@@ -635,7 +637,7 @@ scom.zsm
 **7.** Four lines, so `/bin` is four directories seen as one.
 
 ```text
-bind -c '#fr/2/bin' /bin
+bind -c '#fr/1/bin' /bin
 bind -a '#fs/bin' /bin
 bind -a '#fx/bin' /bin
 bind -a '#m/bin' /bin
@@ -776,17 +778,25 @@ be given.
 3. `kill` takes a task's number. `slay` takes a program's name, and stops every task running it.
 4. Any three, with reasons. Expect `ls`, `cat`, `edit`, `cp` and `ps`.
 
-**Challenge.** `d` and `m` tie, with five each. The `d` programs are `date`, `db`, `df`, `dis` and `du`. The `m`
-programs are `mkdir`, `mkfs`, `mods`, `more` and `mv`. Here is one way to find out, trying the likely letters:
+**Challenge.** `c`, `d`, `m` and `s` tie, with five each:
+
+| Letter | Its programs |
+|---|---|
+| `c` | `calc`, `cat`, `clear`, `cmp`, `cp` |
+| `d` | `date`, `db`, `df`, `dis`, `du` |
+| `m` | `mkdir`, `mkfs`, `mods`, `more`, `mv` |
+| `s` | `scom`, `slay`, `sleep`, `sort`, `start` |
+
+Here is one way to find out, trying the likely letters:
 
 ```session
 % for(l in c d m s t) echo $l `{ls /rom/bin/$l^* | wc -l}
 c 5
 d 5
 m 5
-s 4
+s 5
 t 4
 ```
 
-The `^` matters. Without it, rc reads `$l*` as a variable called `l*`, which is empty, and says `null list in
-concatenation`. `$l^*` joins the letter to the `*` (section 8.5).
+The `^` matters. Without it, rc reads `$l*` as a variable called `l*`, which is empty, and says `null list`. `$l^*` joins
+the letter to the `*` (section 8.5).

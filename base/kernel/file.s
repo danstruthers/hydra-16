@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; file.s - files (BIOS ROM page 2: far calls; docs/design/reimplementation-from-scratch.md, §12).
+; file.s - files (BIOS ROM page 4: far calls; docs/design/reimplementation-from-scratch.md, §12).
 ;
 ; An fd (TA_FD, in the task's OS area) names a channel, in the kernel task: its server's task and device letter,
 ; the server's fid, its mode and qid type, its offset, and how many fds name it (K_CH_*).  A request is a block in
@@ -18,13 +18,13 @@
 ; with an inc or a dec, IRQs off); a channel is taken, and a device found, in KCALLs.
 ;
 ; A name is made whole and clean here (the current directory before a relative one; ".", "..", "//"), then found in
-; the namespace (ns.s, page 3): its candidates, tried in turn till one is there (a member whose device is gone,
+; the namespace (ns.s, page 6): its candidates, tried in turn till one is there (a member whose device is gone,
 ; E_NODEV, is passed over as one without the name: a RAM disk stopped leaves /bin's union working).  A channel
 ; opened on a mount point with more members than one is a union directory: a READ reads the members in turn.
 
 .include "kdefs.inc"
 
-.segment "KCODE_P2"
+.segment "KCODE_P4"
 
 ; ****************************************************************************
 ; Opening and closing
@@ -255,9 +255,16 @@ K_READ:
             ldx         #R_READ
             bra         f_rw
 
+; READ_NOW: READ, of what's there now: E_AGAIN rather than a wait, whatever the fd's mode
+K_READ_NOW:
+            ldx         #R_READ | FR_NOW
+            bra         f_rw
+
 ; WRITE: .A = an fd; r0 = the data; r1 = its count.  OUT: .A/.X = the count written; or C = 1, as READ's
 K_WRITE:
             ldx         #R_WRITE
+FR_NOW          = $80                                       ; f_rw's .X: the request, and this: not to wait
+
 f_rw:
             stx         F_CHUNK                             ; (The request, a moment)
             jsr         f_fd
@@ -265,6 +272,13 @@ f_rw:
             rts
 :
             jsr         f_chload
+            lda         F_CHUNK
+            bpl         :+
+            and         #<~FR_NOW                           ; (READ_NOW's: non-blocking, this once)
+            sta         F_CHUNK
+            lda         #RF_NONBLOCK
+            sta         TA_REQ + RQ_FLAGS
+:
             lda         TA_REQ + RQ_MODE                    ; Open for it?  (Reads: O_READ or O_RDWR; writes:
             and         #O_RW_MASK                          ;   O_WRITE or O_RDWR)
             ldx         F_CHUNK
@@ -518,6 +532,180 @@ K_SEEK:
             FAIL        E_INVAL
 
 ; ****************************************************************************
+; Waiting for several files at once
+
+; FD_WAIT: wait till something has happened at one of several files' servers, or a time.  IN: r0 = a list: how many
+; files (0-FD_MAX), then for each its fd and a count, its server's event count as the caller last had it; .A/.X = the
+; most ticks to wait (0: only look; bit 15 set: no limit).  OUT: C = 0 and .A = 1, a count wasn't its server's (the list
+; has the new ones), or a server has gone; .A = 0, the time came; or C = 1, .A = E_BADF, E_INVAL (more files, or more
+; servers than TW_MAX), E_INTR (a note: taken on the way out).
+; The counts are looked at here, then the servers and their counts now go where the scheduler can look at them
+; (TW_SRV, TW_CNT: sched.s), the time in the kernel task's table, and the task waits as a read does (K_EVWAIT); once
+; it's woken, whatever by, the look here says what for.  So nothing between the caller's count and the wait is missed
+FW_TICKS        = TA_REQ                                    ; (2) The ticks to wait (its scratch: no request is made)
+FW_ALWAYS       = TA_REQ + 2                                ; Bit 7: no limit
+FW_NEW          = TA_REQ + 3                                ; 1: a count wasn't its server's
+FW_N            = TA_REQ + 4                                ; The servers in TW_SRV
+FW_LEFT         = TA_REQ + 5                                ; The files still to look at
+FW_CNT          = TA_REQ + 6                                ; A server's count
+
+K_FD_WAIT:
+            sta         FW_TICKS
+            stx         FW_TICKS + 1
+            stx         FW_ALWAYS
+            jsr         fw_look
+            bcs         @looked
+            bne         @looked                             ; (.A = 1)
+            lda         FW_TICKS
+            ora         FW_TICKS + 1
+            bne         @timed
+@looked:                                                    ; (Only a look: .A = 0, C = 0)
+            rts
+
+@timed:
+            bit         FW_ALWAYS
+            bpl         @until
+            lda         #$FF                                ; (No limit: the longest time there can be, over and over)
+            sta         FW_TICKS
+            lda         #$7F
+            sta         FW_TICKS + 1
+@until:                                                     ; Its time: now and the ticks
+            FARCALL     K_TICKS
+            clc
+            adc         FW_TICKS
+            pha
+            txa
+            adc         FW_TICKS + 1
+            tax
+            pla
+            ldy         T_REGISTER
+            php
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's
+            sta         K_WAKE_LO,Y
+            txa
+            sta         K_WAKE_HI,Y
+            sty         T_REGISTER                          ; ---- Back
+            plp
+@wait:
+            lda         FW_N
+            ora         #$80
+            FARCALL     K_EVWAIT                            ; (.X, one server's count: not looked at)
+            jsr         fw_look
+            bcs         @done
+            bne         @done                               ; (.A = 1)
+            bit         TK_NOTED
+            bmi         @intr
+            ldy         T_REGISTER                          ; Its time?  (Now - it >= 0)
+            php
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         K0_TICKS
+            cmp         K_WAKE_LO,Y
+            lda         K0_TICKS + 1
+            sbc         K_WAKE_HI,Y
+            sty         T_REGISTER                          ; ---- Back
+            plp
+            asl
+            bcs         @wait                               ; (Not yet: woken for something else)
+            bit         FW_ALWAYS
+            bmi         @until
+            lda         #0
+            clc
+@done:
+            rts
+
+@intr:
+            FAIL        E_INTR
+
+; A look at list r0's files: each one's count, if it isn't its server's now, made so; and their servers and counts
+; into TW_SRV and TW_CNT, FW_N of them.  OUT: C = 0, .A (and Z) = FW_NEW: 1 if a count wasn't its server's, or a server
+; has gone; or C = 1, .A = E_BADF, E_INVAL
+fw_look:
+            stz         FW_NEW
+            stz         FW_N
+            lda         (r0)
+            cmp         #FD_MAX + 1
+            bcs         @inval
+            sta         FW_LEFT
+            ldy         #1
+@file:
+            lda         FW_LEFT
+            beq         @end
+            dec         FW_LEFT
+            lda         (r0),Y                              ; Its channel, in .X
+            iny
+            cmp         #FD_MAX
+            bcs         @badf
+            tax
+            lda         TA_FD,X
+            cmp         #CH_MAX
+            bcs         @badf
+            tax
+            phy
+            ldy         T_REGISTER
+            php
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's: its server, in .X ...
+            lda         K_CH_SRV,X
+            cmp         #TASKS
+            bcs         @gone
+            tax
+            stx         T_REGISTER                          ; ---- ... and the server's: its count, in .A
+            lda         TK_EVENT
+            sty         T_REGISTER                          ; ---- Back
+            plp
+            ply
+            cmp         (r0),Y
+            beq         :+
+            sta         (r0),Y
+            pha
+            lda         #1
+            sta         FW_NEW
+            pla
+:
+            iny
+            sta         FW_CNT
+            txa                                             ; The server into TW_SRV, if it isn't there
+            ldx         #0
+@have:
+            cpx         FW_N
+            beq         @add
+            cmp         TW_SRV,X
+            beq         @file
+            inx
+            bra         @have
+
+@add:
+            cpx         #TW_MAX
+            bcs         @inval
+            sta         TW_SRV,X
+            lda         FW_CNT
+            sta         TW_CNT,X
+            inc         FW_N
+            bra         @file
+
+@gone:                                                      ; (Its server has ended: a read of it says so)
+            sty         T_REGISTER                          ; ---- Back
+            plp
+            ply
+            iny
+            lda         #1
+            sta         FW_NEW
+            bra         @file
+
+@end:
+            lda         FW_NEW
+            clc
+            rts
+
+@badf:
+            FAIL        E_BADF
+
+@inval:
+            FAIL        E_INVAL
+
+; ****************************************************************************
 ; Stat
 
 ; FSTAT: an fd's stat record.  IN: .A = the fd; r0 = a buffer (SR_SIZE bytes).  OUT: C = 0; or C = 1, .A = E_BADF,
@@ -636,13 +824,13 @@ f_send:
             lda         TA_REQ + RQ_FLAGS
             and         #RF_NONBLOCK
             bne         @again
-            lda         TK_NOTED
-            bne         @intr
+            bit         TK_NOTED
+            bmi         @intr
             lda         F_SRV
             ldx         TA_REQ + RQ_EVENT
             FARCALL     K_EVWAIT
-            lda         TK_NOTED
-            beq         @ask
+            bit         TK_NOTED
+            bpl         @ask
 @intr:
             lda         #R_FLUSH                            ; A note: the server forgets this client
             sta         TA_REQ + RQ_TYPE
@@ -683,6 +871,7 @@ f_name:
             stz         F_GONE
             jsr         f_path
             bcs         @done
+            lda         F_ROOT                              ; (Its length)
             KCALL_FAR   K_NS_FIND_K
             bcs         @done
             sta         F_NMEM
@@ -731,7 +920,8 @@ f_pass:
             rts
 
 ; The name at r0 into TA_PATH, whole and clean: a # name as it is; an absolute one; a relative one after the current
-; directory (TA_CWD).  Then cleaned (f_clean).  OUT: C = 0; or C = 1, .A = E_NOENT (empty), E_NAMETOOLONG
+; directory (the kernel's: ns.s).  Then cleaned (f_clean).  OUT: C = 0, F_ROOT = its length; or C = 1, .A = E_NOENT
+; (empty), E_NAMETOOLONG
 f_path:
             ldx         #0
             lda         (r0)
@@ -740,16 +930,10 @@ f_path:
             beq         @name
             cmp         #'#'
             beq         @name
-@cwd:                                                       ; Relative: the directory, a /, then it
-            lda         TA_CWD,X
-            beq         @slash
-            sta         TA_PATH,X
-            inx
-            cpx         #PATH_MAX
-            bcc         @cwd
-            bra         @long
-
-@slash:
+            KCALL_FAR   K_NS_CWDPATH_K                      ; Relative: the directory, a /, then it
+            cmp         #PATH_MAX
+            bcs         @long
+            tax
             lda         #'/'
             sta         TA_PATH,X
             inx
@@ -772,8 +956,8 @@ f_path:
             FAIL        E_NOENT
 
 ; TA_PATH cleaned in place, from its root (/, or #x and its spec, as Plan 9's #I1: #c2 is the console's window 2): no
-; empty elements, no ".", and ".." taking the element before it (never the root).  OUT: C = 0; or C = 1, .A = E_NOENT
-; (a # with no device letter, or a spec longer than 8)
+; empty elements, no ".", and ".." taking the element before it (never the root).  OUT: C = 0, F_ROOT = its length; or
+; C = 1, .A = E_NOENT (a # with no device letter, or a spec longer than 8)
 f_clean:
             ldx         #1                                  ; (.X: where the next byte goes; .Y: the next one read)
             lda         TA_PATH
@@ -855,6 +1039,7 @@ f_clean:
 
 @end:
             stz         TA_PATH,X
+            stx         F_ROOT
             clc
             rts
 
@@ -1009,7 +1194,7 @@ f_chset:
             jmp         f_setoff
 
 ; ****************************************************************************
-; Names: the current directory, and the namespace (its tables: ns.s, page 3)
+; Names: the current directory, and the namespace (its tables: ns.s, page 6)
 
 ; CHDIR: change the current directory.  IN: r0 = its path.  OUT: C = 0; or C = 1, .A = E_NOTDIR, or as OPEN's
 K_CHDIR:
@@ -1028,17 +1213,7 @@ K_CHDIR:
 
 ; GETCWD: the current directory.  IN: r0 = a buffer (PATH_MAX + 1 bytes).  OUT: .A = its length
 K_GETCWD:
-            ldy         #0
-:
-            lda         TA_CWD,Y
-            sta         (r0),Y
-            beq         :+
-            iny
-            cpy         #PATH_MAX + 1
-            bcc         :-
-:
-            tya
-            clc
+            KCALL_FAR   K_NS_GETCWD_K
             rts
 
 ; BIND's, MOUNT's and UNMOUNT's failures with one, two or three bytes on the stack: dropped, .A and C kept
@@ -1373,18 +1548,13 @@ K_CH_NEW_K:
             sta         K_CH_UFROM,X                        ; (Not a union directory)
             txa                                             ; Its name: the caller's being resolved (K_RES: the
             jsr         f_chname                            ;   name OPEN or CREATE was given, whole and clean)
+            stz         K_PTR2                              ; (<K_RES = 0)
             tya
             lsr
-            lsr
+            ror         K_PTR2
             clc
             adc         #>K_RES
             sta         K_PTR2 + 1
-            tya
-            and         #3
-            lsr
-            ror
-            ror
-            sta         K_PTR2                              ; (<K_RES = 0)
             ldy         #0                                  ; (To its 0: SPAWN makes a channel, and every cycle
 :                                                           ;   counts there)
             lda         (K_PTR2),Y
@@ -1398,20 +1568,14 @@ K_CH_NEW_K:
             clc
             rts
 
-; K_PTR = channel .A's name (K_CH_NAME + 64 * it), in the kernel task.  Keeps .X, .Y
+; K_PTR = channel .A's name (K_CH_NAME + 128 * it), in the kernel task.  Keeps .X, .Y
 f_chname:
-            pha
+            stz         K_PTR                               ; (<K_CH_NAME = 0)
             lsr
-            lsr
+            ror         K_PTR
             clc
             adc         #>K_CH_NAME
             sta         K_PTR + 1
-            pla
-            and         #3
-            lsr
-            ror
-            ror
-            sta         K_PTR                               ; (<K_CH_NAME = 0)
             rts
 
 .assert     <K_RES = 0, error, "K_CH_NEW_K: K_RES is page-aligned"
@@ -1538,5 +1702,5 @@ K_FD_INHERIT:
             ldx         K0_TMP
             rts
 
-.segment "KRODATA_P2"
+.segment "KRODATA_P4"
 f_s_pipe:   .byte       "#|/pipe", 0

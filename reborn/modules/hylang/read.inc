@@ -16,6 +16,8 @@ TEXT_SIZE       = 4096          ; The text read at most: an expression's lines
 SCRATCH_SIZE    = TEXT_SIZE     ; A string's bytes (no more than its text's), a name's, a message's
 LEVELS          = 255           ; The brackets open at once, at most
 
+RD_TEXT         = $FF           ; rd_fd's: the text as it is ...
+RD_STR          = $FE           ;   or refilled from a string, rd_str (else the file it is)
 RD_DONE         = 0             ; read_text's: the text read (read_item's: an item) ...
 RD_MORE         = 1             ;   more wanted ...
 RD_ERROR        = 2             ;   an error ...
@@ -35,6 +37,8 @@ rc:         .res        1                                   ;   and a byte (an i
 text:       .res        TEXT_SIZE + 1                       ; The text (and a 0 after it)
 t_len:      .res        2
 scratch:    .res        SCRATCH_SIZE
+closers:    .res        256                                 ; The closers wanted (RD_MORE's, an error's): innermost last
+                                                            ;   (after scratch: a string too long runs into it, no further)
 sc_len:     .res        1                                   ; (A message's length, in scratch: 255 at most)
 lv_close:   .res        LEVELS + 1                          ; Each level open: its closer (the text's own: 0) ...
 lv_head_lo: .res        LEVELS + 1                          ;   its list so far ...
@@ -45,20 +49,21 @@ lv_line_lo: .res        LEVELS + 1                          ;   and the line it'
 lv_line_hi: .res        LEVELS + 1
 rd_line:    .res        2                                   ; The line rp is on (a file's: load starts it at 1)
 rd_on:      .res        1                                   ; <> 0: a text being read (its levels marked)
-closers:    .res        256                                 ; The closers wanted (RD_MORE's, an error's): innermost last
 cl_len:     .res        1
 rd_sp:      .res        1                                   ; (The stack as read_text began)
 rd_d:       .res        1                                   ; (A name's length: char_named's; a word's so far)
 rd_t:       .res        2
-rd_fd:      .res        1                                   ; The source: $FF the text as it is; else a file to refill
-rd_eof:     .res        1                                   ;   it from, at its end?, its bytes read so far ...
-rd_total:   .res        2
+rd_fd:      .res        1                                   ; The source: RD_TEXT the text as it is; else RD_STR or a file to
+rd_eof:     .res        1                                   ;   refill it from, at its end?, its bytes read so far ...
+rd_total:   .res        3
 rd_one:     .res        1                                   ;   <> 0: an item at a time (read_item's) ...
 rd_inword:  .res        1                                   ;   <> 0: a word being read (from rw: kept as it refills)
 rd_owner:   .res        1                                   ; Whose text it is: a load's fd ($FF: the REPL's, or none)
 rd_lim:     .res        2                                   ;   and where rp wants it refilled (re less 1; $FFFF: never)
 rf_keep:    .res        2                                   ; (rd_fill's: where what's kept begins, the bytes dropped)
 rf_drop:    .res        2
+rd_str:     .res        2                                   ; The string read (RD_STR's: kept by who asked for it)
+rd_dec:     .res        1                                   ; <> 0: its numbers decimal, whatever the base (thaw's)
 
 .segment "DATA4"
 ; The levels' lists marked, while a text is read (gc_hook's: hylang.s's)
@@ -88,7 +93,7 @@ rd_roots:
 ; and closers = what it wants (cl_len bytes: the open brackets' closers, outermost first, and a here string's quotes);
 ; or RD_ERROR and hv = the error.  C = 1 and .A = E_NOMEM if there's no room
 read_text:
-            lda         #$FF                                ; (The text as it is: no file)
+            lda         #RD_TEXT                            ; (The text as it is: no file)
             sta         rd_fd
             sta         rd_owner
             sta         rd_lim
@@ -103,6 +108,29 @@ read_text:
             sta         rp + 1
             adc         t_len + 1
             sta         re + 1
+            bra         rd_start
+
+; The string .A, .X read (the caller keeps it), as read_text reads the text: text refilled from it, so it may be longer
+read_string:
+            sta         rd_str
+            stx         rd_str + 1
+            lda         #RD_STR
+            sta         rd_fd
+            lda         #$FF
+            sta         rd_owner
+            lda         #<text
+            sta         rp
+            sta         re
+            lda         #>text
+            sta         rp + 1
+            sta         re + 1
+            stz         rd_eof
+            stz         rd_total
+            stz         rd_total + 1
+            stz         rd_total + 2
+            stz         rd_one
+            stz         rd_inword
+            jsr         rd_fill
             bra         rd_start
 
 ; A file's next item read (load's: rd_fd the file, rp and re where the last one left them, text refilled from it).
@@ -357,7 +385,13 @@ rd_fill:
             sbc         re + 1
             sta         r1 + 1
             lda         rd_fd
+            cmp         #RD_STR
+            bne         :+
+            jsr         rd_strfill
+            bra         :++
+:
             jsr         READ
+:
             bcs         @end
             sta         rf_drop
             stx         rf_drop + 1
@@ -377,6 +411,8 @@ rd_fill:
             lda         rd_total + 1
             adc         rf_drop + 1
             sta         rd_total + 1
+            bcc         @zero
+            inc         rd_total + 2
             bra         @zero
 @end:
             lda         #1                                  ; (Its end, or an error: no more)
@@ -403,6 +439,71 @@ rd_fill:
             ply
             plx
             pla
+            rts
+
+; READ's, from the string rd_str: its next bytes, past its first rd_total, r1 at most, to r0.  OUT: C = 0, .A, .X = how many
+rd_strfill:
+            lda         rd_str
+            ldx         rd_str + 1
+            jsr         deref
+            ldy         #1
+            sec                                             ; (Those left ...
+            lda         (hp)
+            sbc         rd_total
+            tax
+            lda         (hp),y
+            sbc         rd_total + 1
+            cpx         r1                                  ;   or r1, if that's less)
+            pha
+            sbc         r1 + 1
+            pla
+            bcs         :+
+            stx         r1
+            sta         r1 + 1
+:
+            lda         r1 + 1
+            pha
+            lda         r1
+            pha
+            iny
+            lda         (hp),y
+            pha
+            iny
+            lda         (hp),y
+            tax
+            pla
+            jsr         blob_deref                          ; (Its bytes: after the blob's 4)
+            clc
+            lda         hp
+            adc         rd_total
+            sta         hp
+            lda         hp + 1
+            adc         rd_total + 1
+            sta         hp + 1
+            ldy         #4
+            ldx         #0
+@byte:
+            cpx         r1
+            bne         :+
+            lda         r1 + 1
+            beq         @done
+            dec         r1 + 1
+:
+            lda         (hp),y
+            sta         (r0)
+            inc         r0
+            bne         :+
+            inc         r0 + 1
+:
+            inx
+            iny
+            bne         @byte
+            inc         hp + 1
+            bra         @byte
+@done:
+            pla
+            plx
+            clc
             rts
 
 ; OUT: C = 1 if rp is at the text's end (a file's: rd_fill has refilled it, if there was more)
@@ -482,7 +583,7 @@ rd_append_sym:
             lda         #PK_SYMBOL
 ; The symbol (.A = PK_SYMBOL) or atom (PK_ATOM) named hq, hn bytes put at the end of the level's list
 rd_append_name:
-            jsr         intern
+            jsr         intern_here
             bcs         rd_nomem
 ; hv put at the end of the level's list
 rd_append_hv:
@@ -703,7 +804,7 @@ rd_string:
             sta         (rs)
             inc         rs
             bne         @byte
-            inc         rs + 1
+            jsr         rd_strnext
             bra         @byte
 @low:
             cmp         #LF
@@ -811,7 +912,7 @@ rd_string:
             sta         (rs)
             inc         rs
             bne         :+
-            inc         rs + 1
+            jsr         rd_strnext
 :
             dex
             bne         @q
@@ -828,11 +929,29 @@ rd_string:
             lda         rs + 1
             sbc         #>scratch
             sta         hn + 1
+            cmp         #>SCRATCH_SIZE                      ; (No more than scratch has)
+            bcc         :+
+            bne         rd_e_strlong
+            lda         hn
+            bne         rd_e_strlong
+:
             jsr         string_make
             bcc         :+
             jmp         rd_nomem
 :
             jmp         rd_append_hv
+
+; rs to scratch's next page: past the one its end is in, the string's too long (what ran past it is in closers, not wanted yet).
+; Keeps .A, .X
+rd_strnext:
+            inc         rs + 1
+            ldy         rs + 1
+            cpy         #>(scratch + SCRATCH_SIZE) + 1
+            bcs         rd_e_strlong
+            rts
+rd_e_strlong:
+            ldx         #M_STRLONG
+            jmp         rd_fail_m
 
 ; A hex digit at rp.  OUT: C = 0, .A = its value, rp past it; or C = 1: none
 rd_hex:
@@ -1687,12 +1806,13 @@ M_QUOTES        = 18
 M_TOOBIG        = 19
 M_WORDLONG      = 20
 M_DIVZERO       = 21
+M_STRLONG       = 22
 m_lo:       .lobytes    m_control, m_ascii, m_newline, m_incomplete, m_escape, m_hex, m_noname, m_charname
             .lobytes    m_quote, m_touches, m_space, m_dollar, m_env, m_list, m_sexpr, m_qexpr, m_deep, m_long
-            .lobytes    m_quotes, m_toobig, m_wordlong, m_divzero
+            .lobytes    m_quotes, m_toobig, m_wordlong, m_divzero, m_strlong
 m_hi:       .hibytes    m_control, m_ascii, m_newline, m_incomplete, m_escape, m_hex, m_noname, m_charname
             .hibytes    m_quote, m_touches, m_space, m_dollar, m_env, m_list, m_sexpr, m_qexpr, m_deep, m_long
-            .hibytes    m_quotes, m_toobig, m_wordlong, m_divzero
+            .hibytes    m_quotes, m_toobig, m_wordlong, m_divzero, m_strlong
 m_control:  .byte       "Control sequences not allowed", 0
 m_ascii:    .byte       "Non-ASCII character outside of string literal", 0
 m_newline:  .byte       "Newlines are not allowed in regular strings", 0
@@ -1715,3 +1835,4 @@ m_quotes:   .byte       "Too long: a here string", $27, "s quotes, more than 255
 m_toobig:   .byte       "Too big: an integer past 255 bytes", 0
 m_wordlong: .byte       "Too long: a word of more than 4096 bytes", 0
 m_divzero:  .byte       "Division by zero: ", 0
+m_strlong:  .byte       "Too long: a string of more than 4096 bytes", 0

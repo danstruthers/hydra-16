@@ -39,9 +39,10 @@ account and no plug-in. Any browser of the last few years will run it straight f
 
 ### Making the students' Hydras match the book
 
-As it comes, the web emulator's Hydra has a Vera X video card and a clock chip. The manual's Hydra has neither, as
-the manual's section "This book's Hydra" says. The differences are small: a few more start-up lines, today's date,
-and one more task in `ps`. For Labs 12 and 13 you want the Vera X. For the rest it doesn't matter. Either tell the
+As it comes, the web emulator's Hydra has a Vera X video card, and its time chip is set to the computer's time. The
+manual's Hydra has no Vera X, and its time chip isn't set, as the manual's section "This book's Hydra" says. The
+differences are small. The serial console shows fewer start-up lines, because the rest are on the Vera X's screen.
+The date is today's, and `ps` lists three more tasks. For Labs 12 and 13 you want the Vera X. For the rest it doesn't matter. Either tell the
 class to expect the differences, or have them clear the two boxes in **Setup…** once.
 
 ### Giving every student the same starting card
@@ -61,17 +62,17 @@ your own editor and have them appear on the Hydra as `/pc`. The second is <kbd>C
 ## The kit
 
 A kit is planned. Until there is one, this table shows what one Hydra is made of. To price it, use the manual's
-Appendix I, which lists every part with its value and its package, and section 3.9, which says where the parts come
+Appendix I, which lists every part with its value and its package, and section 3.8, which says where the parts come
 from.
 
 | What | How many | Notes |
 |---|---|---|
-| The main circuit board | 1 | Revision 1.8D |
-| The parts soldered to it | 216 | 64 chip sockets, 27 resistors and networks, 91 capacitors, and headers, connectors and a crystal |
-| The four shared RAM chips | (of the 216) | Surface-mount. Ask whether they come fitted. If not, an adult fits them (Topic 6) |
-| The chips for the sockets | 60 | Four of the ROM sockets stay empty |
-| A memory card, with its parts | 1 or more | The through-hole card: 13 parts, 4 RAM chips |
-| The five ROM chips, programmed | (of the 60) | Programmed already, or a flash programmer and an hour of your time (section 4.4) |
+| The main circuit board | 1 | Revision 2.0A |
+| The parts soldered to it | 220 | All of them are through-hole: 48 chip sockets, 36 resistors and networks, 101 capacitors, three fuses, four memory slots, two oscillators, a crystal and a battery holder, and headers and connectors |
+| The chips for the sockets | 44 | Four of the ROM sockets stay empty |
+| A memory card | 1 or more | Bought ready-made, with its four RAM chips fitted, so there's nothing to solder. The first goes in memory slot 0 |
+| The five ROM chips and the six GALs, programmed | (of the 44) | Programmed already, or a programmer that takes both and an hour of your time (section 4.4) |
+| A CR2032 cell | 1 | For the time chip's battery holder, BT1 |
 | An ATX power supply | 1 | Any desktop PC's; second-hand ones are fine |
 | A power switch, a reset button, an LED | 1 each | The switch must be one that stays on |
 | A USB to RS-232 adapter | 1 | With a 9-pin plug. It must *not* be a "TTL" adapter (section 5.1) |
@@ -135,6 +136,6 @@ Topic 2 lists them for a class of 24.
 | Project 2 | The Vera X | |
 | Project 6 | A real Hydra; three LEDs (red, amber and green), three 2.2K resistors, and wire | |
 
-**Printing.** The whole Companion is 227 pages: the build log 24, the labs 109 at four or five pages each, the
-projects 42, the cards 18, and the logbook and Passport the rest. If you can't print a copy each, print each sheet
+**Printing.** The whole Companion is 235 pages: the build log 25, the labs 109 at four or five pages each, the
+projects 48, the cards 18, and the logbook and Passport the rest. If you can't print a copy each, print each sheet
 the lesson before it's needed, and keep a box of spares.

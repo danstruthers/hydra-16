@@ -1,0 +1,16 @@
+; hyanswer.hl - what answers the files of the tests ask and hytalk9p (tests.js), till it's killed: /dev/ask/hi, slow, bad and arc.idml, a
+; conversation whose key is kept in /sram, so another hylang goes on with it
+(use "talk")
+(def {key} (if (exists? "/sram/talk.key") (read-file "/sram/talk.key") (do =(k (new-key)) (write-file "/sram/talk.key" k) k)))
+(def {asked} 0)
+(answer "hi" (fn {q} {do (def {asked} (+ 1 asked)) (format "hi {}: <{}>\n" asked q)}))
+(answer "slow" (fn {q} {do (sleep 3) "slowly\n"}))
+(answer "bad" (fn {q} {error "no good"}))
+(answer "arc.idml" (grid-talk {
+  (fun {talk} {do
+    =(said (hash-get (ask {{:form NIL {:input {{:type "text"} {:name "said"}} "Say something"}
+      {:input {{:type "button"} {:action "submit"}} "Say it"}}}) :said))
+    (ask {{:form NIL {:input {{:type "button"} {:action "submit"}} "click here"}}})
+    [[:p NIL "you said: " said]]})} key))
+(print "answering")
+(run-events)

@@ -352,6 +352,11 @@ sy_find:
 ; partially applied to the atom :x).  OUT: C = 0, ex its value; C = 1 if it isn't one (ex as it was; .A = 0), or
 ; there's no room (.A = E_NOMEM)
 sys_lazy:
+            lda         cs_cur + 1                          ; (Not in a closed scope: it has what it's given, and the
+            beq         :+                                  ;   library's, copied now)
+            FARN        3, cs_lib
+            rts
+:
             lda         ex                                  ; (Its name: sys- and a call's)
             ldx         ex + 1
             ldy         #0

@@ -1,0 +1,13 @@
+# /lib/boot: what the system starts, run by init (with rc) as it boots.  A card's /lib/boot (slot 0) runs in place of
+# this one (/lib's union).  The kernel has started the disks (storage) and the kernel's devices (kdev) already.
+#   start NAME [argument ...]   a driver of the ROM's, waited for till it's ready
+# There's no console till one's started here: what's said before goes to the serial port and /dev/kmesg, and the
+# console shows it as it starts (the screen, if there is one: it gets a shell at once, and the serial port's when
+# Enter's typed there, or at once too if the card has no keyboard).  The namespace is built again after this: a driver started here is at its #letter
+# meanwhile (#c/consctl), not yet in /dev.  Boot goes on when this ends: put what keeps running in the background (&).
+# If it starts no console, init runs the ROM's; and an S held down on the serial terminal through the reset runs the
+# ROM's (/rom/lib/boot) in place of a card's.
+start snd
+start vid >[2]/dev/null         # (no Vera X: it can't start, and that's all right)
+start cons serial               # the serial port's console (#c, and #P: /pc)
+start cons screen >[2]/dev/null # the Vera X's: its screen, and the keyboard and mouse on the card (#k)

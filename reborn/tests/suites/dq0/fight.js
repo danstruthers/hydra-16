@@ -4,16 +4,16 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { typed } = require('../../lib/common.js');
+const { typed, FAST } = require('../../lib/common.js');
 const {
   liveChunks, stratumRec, dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never,
   dq0Carried, dq0Named, dq0Thing, DQ0_I, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0Body, dq0PcShock, dq0Grow,
   dq0Aware, dq0OnWords, WORN, dq0Ad, dq0Timer, dq0Asks, dq0Paces, dq0HeldPaces, dq0FightPause, dq0Root
 } = require('../../lib/dq0.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
-const MID_MARK = '\u0104', NO_ROUND = 60e6, MID_GAP = 3e6;   // (dq0fightmid's: a line typed as the character's own blow is being worked, 3M cycles after the line before at least; none in 60M cycles, typed anyway)
+const MID_MARK = '\u0104', NO_ROUND = 60e6 * FAST, MID_GAP = 3e6;   // (dq0fightmid's: a line typed as the character's own blow is being worked, 3M cycles after the line before at least; none in 60M cycles, typed anyway)
 const RATS_MISS = [{ kind: 'ATTACK', actor: -1, faces: [] }, { kind: 'ATTACK', faces: [99, 99] }];   // (A scene's rig: the character's blows as keyed, every other's a marginal failure against the defender's, blocked or missed: a real-time fight's foe that can't fell the character, rt2's)
-const NO_ROUND_MID = 400e6;   // (dq0fightmid's own wait for a round, 2026-11-21, the coordinator's: its rat fights on, so a round comes; 60M let a line go with none met as the tasks' timing moved)
+const NO_ROUND_MID = 400e6 * FAST;   // (dq0fightmid's own wait for a round, 2026-11-21, the coordinator's: its rat fights on, so a round comes; 60M let a line go with none met as the tasks' timing moved)
 const FIGHTMID = ['d', 'wait', 'go right', 'inventory', MID_MARK + 'look', MID_MARK + 'wait', MID_MARK + 'inventory', MID_MARK + 'go left'];   // (dq0fightmid's lines: dq0fightcmd's way to the rats, a rat engaged as inventory's typed, then lines typed mid-round: a look and what's carried told at once, the fight going on; a wait and a step held till its round's out, the fight stopped for them, and taken up again as the rat bites)
 const FELLED = ['d', 'wait', 'go right', 'inventory', MID_MARK + 'look', MID_MARK + 'look', MID_MARK + 'look', MID_MARK + 'wait', MID_MARK + 'go left'];   // (dq0felled's: dq0fightmid's way to the rats, a rat engaged and hurt as inventory's typed, then lines typed mid-round, a blow felling it as one waits)
 const PCFELLED = ['d', 'wait', 'go right', 'inventory', 'wait 1 minute'];   // (dq0pcfelled's: dq0fightcmd's way to the rats, a rat engaged as inventory's typed, then a line typed at the prompt as it fights on, meeting the bite that fells the character; the game quit as that's told)
@@ -2195,7 +2195,8 @@ module.exports = {
       start(m) {
         this.timer = dq0Timer(m);
         dq0Asks(m, [3]);
-        dq0Scene(m, [...[1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true })),   // (A rat put before the character, hostile and fighting it)
+        dq0Scene(m, [...[1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true,   // (A rat put before the character, hostile and fighting it,
+            call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0) })),   //   the others far off: one closing in fell to the sword, and its fight over, no round came: a 2.0A's, 2026-12-26)
           ...[1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] }))]);   // (Each game's blows rigged,
                                                 //   dice2: each a marginal failure, no wound, the rat fighting on through the
                                                 //   lines.  The menacing game's first felled it, a gash; the normal game's too as
@@ -2251,23 +2252,31 @@ module.exports = {
         const D_DODGE = require('../../../sim/lib/dq0meaning.js').constants().names.D_DODGE;
         const fstance = parseInt(/^al ([0-9A-F]+) ._fstance$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);   // (The character's stance, the world's own: step 12's)
         dq0Scene(m, [1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, hurt: 8,   // (A rat before it, fighting it, its every shock roll failed)
-          call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99, 1] }, { kind: 'ATTACK', faces: [99, 99] }] })));
-        // (The character's first blow a light hit, AH(1) and a 1: the rat felled, not killed, dice2's keyed dice had its counterstrike
+          call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] })));
+        const FELL = [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99, 1] }, { kind: 'ATTACK', faces: [99, 99] }];
+        // (The character's blows a miss till the first look's ready to be typed, a player's pause after the line before; then its next, the
+        // look's, FELL's (a.tick's): its first as the rat's put before it came before the look on a 2.0A, the pause twice the cycles there)
+        // (FELL's blow a light hit, AH(1) and a 1: the rat felled, not killed, dice2's keyed dice had its counterstrike
         // kill it.  And the rat's bites before it nothing: a marginal failure dodged by a marginal failure, a miss (the character's
         // stance a dodge, the rat untouched by its defence).  As keyed, a bite the sword fended off struck the rat back, hurt so that
         // any wound fells it: in the 37-byte layout the normal game's rat fell so before a line was typed (even1's, 2026-11-25))
         const H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
         const ST = H.off('hub', 'slot.state'), KD = H.off('hub', 'slot.kind'), AC = H.off('hub', 'slot.actor');
-        let since = -1;
+        const MIDS = FELLED.filter(l => l[0] === MID_MARK).length;
+        let since = -1, arm = 0;                 // (arm: each game's first marked line's FELL, 1 posted, 2 in place, 3 no blow under way since: the next is its)
         const P = dq0FightPause(m);             // (A player's pause between lines mid-fight, the user's T3, 2026-11-22: a line
         this.mids = [];                         //   typed mid-round once the one before is answered and a second on, PLAYER_PAUSE)
         const blow = () => { const h = m.dq0 && m.dq0.bank(0); return !!h && h[ST] === H.C.REQ_POSTED && h[KD] === H.C.RS_ATTACK && h[AC] === 0; };
         a.tick = (d, t) => {   // (dq0fightmid's: each line marked MID_MARK typed as the character's own blow is being worked)
           if (a.rxQueue[0] !== MID_MARK) { since = -1; return tick(d, t); }
           if (since < 0) since = m.cpu.cyc;
-          const hit = blow();
-          if ((hit && m.cpu.cyc - since >= MID_GAP && P.ready(m.cpu.cyc)) || m.cpu.cyc - since > NO_ROUND) {
+          const first = self.mids.length % MIDS === 0, ready = m.cpu.cyc - since >= MID_GAP && P.ready(m.cpu.cyc);
+          if (first && ready && !arm) { arm = 1; dq0SceneNow(m, (h, L, K, at, named, sc) => sc.rig(FELL), () => { arm = 2; }, 'dq0felled\'s blow'); }
+          if (arm === 2 && !blow()) arm = 3;
+          const hit = blow() && (!first || arm === 3);
+          if ((hit && ready) || m.cpu.cyc - since > NO_ROUND) {
             a.rxQueue.shift();
+            arm = 0;
             self.mids.push({ at: m.cpu.cyc, round: hit, line: a.rxQueue.slice(0, a.rxQueue.indexOf('\r')).join('') });
             return tick(d, t);
           }

@@ -1,0 +1,20 @@
+; flag.hl - the club's flag, a picture: a BMX file, 160 dots by 96
+
+(fun {same n byte} {map (fn {i} {byte}) (range n)})
+
+(def {file} (open "/ram/flag.bmx" :write))
+
+; The header, 32 bytes: "BMX", then what kind of picture it is
+(write-bytes file {66 77 88 1 2 1 160 0 96 0 4 0 40 0 0 0})
+(write-bytes file (same 16 0))
+
+; The four colours, 2 bytes each: black, red, gold, blue
+(write-bytes file {0 0 0 15 192 15 78 2})
+
+; The rows: 4 dots to a byte, so 40 bytes each
+(dotimes {y 96} (do
+  =(n (truncate (/ (min y (- 95 y)) 2)))
+  =(stripe (if (< y 48) 170 255))
+  (write-bytes file (join (same n 85) (same (- 40 n) stripe)))))
+
+(close file)

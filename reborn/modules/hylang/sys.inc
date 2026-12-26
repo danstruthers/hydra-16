@@ -51,10 +51,32 @@ y_enter:
             stz         y_held
             rts
 
+; The capture begun (y_begin's) ended: hv and .A, .X = the string.  If it ran out of room: back from the entry, ex the
+; error "Too long ..." and C = 0, the rest as y_nomem has it (so what's to be written is made before anything's opened)
+y_text:
+            lda         y_start
+            ldx         y_start + 1
+            jsr         cap_end
+            bcs         y_nomem
+            lda         hv
+            ldx         hv + 1
+            jsr         kind_of
+            cmp         #PK_ERROR
+            beq         :+
+            lda         hv
+            rts
+:
+            MOVW        ex, hv
+            clc
+            bra         y_leave
+
 ; No room: back from the entry, C = 1, the root stack and the captures as they were, a file held closed
 y_nomem:
+            sec
+y_leave:
             ldx         y_sp
             txs
+            php
             jsr         y_unhold
             lda         y_rsp
             sta         rsp
@@ -64,7 +86,7 @@ y_nomem:
             sta         cap_len
             lda         y_clen + 1
             sta         cap_len + 1
-            sec
+            plp
             rts
 
 ; The file y_fd held (y_hold) till it's closed (y_unhold), so that no room closes it too
@@ -497,6 +519,7 @@ y_patharg:
 ; .A = the system's error (C = 0, ex not set) if a read fails, else 0
 y_slurp:
             jsr         y_begin
+y_slurp1:                                                   ; (Into the capture begun: y_begin's)
 @chunk:
             LDR         r0, y_buf
             LDR         r1, 256
@@ -506,7 +529,7 @@ y_slurp:
             sta         y_n
             stx         y_n + 1
             ora         y_n + 1
-            beq         @end
+            beq         y_slurp2
             ldx         #0
 :
             lda         y_buf,x
@@ -515,7 +538,15 @@ y_slurp:
             cpx         y_n
             bne         :-
             bra         @chunk
-@end:
+@fail:
+            pha
+            lda         y_start
+            ldx         y_start + 1
+            jsr         cap_drop
+            pla
+            clc
+            rts
+y_slurp2:                                                   ; (Its end)
             lda         y_start
             ldx         y_start + 1
             jsr         cap_end
@@ -524,14 +555,6 @@ y_slurp:
 :
             MOVW        ex, hv
             lda         #0
-            clc
-            rts
-@fail:
-            pha
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_drop
-            pla
             clc
             rts
 

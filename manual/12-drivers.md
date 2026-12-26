@@ -32,13 +32,13 @@ any language. You can even use a device from the shell, with nothing but `cat` a
 
 ```session
 /> cat /dev/time
-2000-01-01 00:00:04
+2000-01-01 00:00:03
 ```
 
 ## 12.2 Drivers are servers
 
-Each driver runs in a task of its own. The drivers that start with the Hydra are in tasks F, E, D and C, and with a
-Vera X, in task B too. A driver is a **file server**. It waits for **requests**, and answers them.
+Each driver runs in a task of its own. They're in tasks F, E, D and C, and with a Vera X, in B and A too. A driver
+is a **file server**. It waits for **requests**, and answers them.
 
 Say a program calls `READ` on a device's file. The kernel turns the call into a request, such as "read 100 bytes of
 file 3, from offset 0", and hands it to the driver's task. The driver does the work, perhaps waiting for the device,
@@ -48,6 +48,9 @@ and gives back the bytes. The kernel copies them into the program's memory, and 
 <img src="figures/server.svg" alt="A program calls READ; the kernel passes a request to the driver's task; the driver talks to the chip and replies">
 <figcaption>Figure 12-1. A program reads a device's file.</figcaption>
 </figure>
+
+A driver can even run twice. With a Vera X there are two `cons` drivers, one for the serial port and one for the
+screen. Each is in its own task, with its own memory, so nothing you type at one can turn up at the other.
 
 A driver is just a program that serves files. So it doesn't have to be in the ROM, or start when the Hydra starts.
 The PC tool, which serves `/pc`, is a program on your PC.
@@ -82,8 +85,9 @@ example, `#t` is bound at `/dev`, so its `time` file is `/dev/time`.
 
 | Device | Driver | Usually at | Chapter |
 |---|---|---|---|
-| `#c` | cons | `/dev`: `cons`, `consctl`, `wctl` ... | 13 |
-| `#P` | cons | `/pc` | 9, 13 |
+| `#c` | cons | `/dev`: `cons`, `consctl`, `wctl` ... (the serial port's console) | 13 |
+| `#k` | cons | `/dev`, for a shell on a Vera X's screen: the same files | 16 |
+| `#P` | cons | `/pc`, `/grid` | 9, 13, 26 |
 | `#S` | storage | `/dev/spi` | 14, 17 |
 | `#d` | storage | `/dev/sd` | 14 |
 | `#f` | storage | `/sd`, `/rom`, `/ram`, `/sram` | 14 |
@@ -96,9 +100,11 @@ example, `#t` is bound at `/dev`, so its `time` file is `/dev/time`.
 | `#t` | kdev | `/dev`: `ticks`, `time`, `rtc` | 17 |
 | `#m` | kdev | `/dev/mod` | 17 |
 | `#s` | kdev | `/dev/seg` | 17 |
+| `#q` | kdev | `/dev/ask` | 17 |
 | `#e` | kdev | `/env` | 17 |
 | `#p` | kdev | `/proc` | 17 |
 | `#|` | kdev | (pipes: made by the shell's `|`) | 17 |
+| `#r` | kdev | (the whole RAM, for init alone) | 17 |
 
 ## 12.4 Control files
 

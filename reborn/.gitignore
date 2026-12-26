@@ -4,6 +4,8 @@
 /bin/*
 !/bin/bios_rockwell.bin
 !/bin/bios_wdc.bin
+!/bin/bios18_rockwell.bin
+!/bin/bios18_wdc.bin
 !/bin/prom*.bin
 !/bin/gamerom*.bin
 !/bin/sdcard.img

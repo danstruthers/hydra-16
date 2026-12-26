@@ -4,7 +4,9 @@
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../sim/tools/hydrafs.js');
-const { defaultModules } = require('../../../base/sim/lib/machine.js');
+const { defaultModules, defaultBoard } = require('../../../base/sim/lib/machine.js');
+const FAST = defaultBoard() === '2.0A' ? 2 : 1;                // (The tests' board's, before there's a machine: 1, or 2)
+const clockOf = m => Math.round(m.clock / 3.579545);           // (A machine's clock against a 1.8D board's: 1, or 2 on a 2.0A)
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 const MODULES = defaultModules();                              // (The tests' RAM modules: 3, the board's, or HYDRA_MODULES's)
@@ -42,6 +44,34 @@ function imageCard(dev, file, blocks) {
     restore(s) { written.clear(); for (const [n, b] of s) written.set(n, Buffer.from(b)); } };
 }
 
+// The runalarm test's: t_alprog (tests/ram), a bank program
+function alarmCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'runal0.img');
+  hydrafs.mkfs(f, 8, 'ALARM', undefined, true);
+  const v = new hydrafs.Volume(f);
+  v.put('t_alprog', fs.readFileSync(path.join(TESTS, '..', 'obj', 'tests', 't_alprog.hyx')));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+
+// The tick count (the kernel task's: K0_TICKS) set as a line's Enter is read, { line: ticks }, each once
+function ticksAt(m, at) {
+  const a = m.acia, read = a.read, K0_TICKS = 0x22, left = new Map(at);
+  let typed = '';
+  a.read = (r, t) => {
+    if (r === 0 && a.rdrf) {
+      const c = a.rx;
+      if (c === 13) {
+        if (left.has(typed)) { for (let i = 0; i < 4; i++) m.taskRam[0][K0_TICKS + i] = left.get(typed) >>> 8 * i & 255; left.delete(typed); }
+        typed = '';
+      } else typed += String.fromCharCode(c);
+    }
+    return read(r, t);
+  };
+}
+
 // The rc test's lines, and what each says
 const RC_LINES = [
   ["echo hello","hello"],
@@ -71,7 +101,7 @@ const RC_LINES = [
   ["~ a a && echo and; ~ a b || echo or","and\nor"],
   ["cat /nothing; echo status $status","cat: /nothing: not found\nstatus 1"],
   ["echo /rom/lib/n*","/rom/lib/namespace"],
-  ["echo /rom/lib/*","/rom/lib/as /rom/lib/bank /rom/lib/basic /rom/lib/edit /rom/lib/font /rom/lib/forth /rom/lib/hylang /rom/lib/namespace /rom/lib/profile /rom/lib/shell /rom/lib/windows"],
+  ["echo /rom/lib/b*","/rom/lib/bank /rom/lib/basic /rom/lib/boot"],
   ["echo 'no*match'*","no*match*"],
   ["cd /rom/lib; pwd; cd","/rom/lib"],
   ["rc -c 'echo sub $x'","sub a b c"],
@@ -89,16 +119,77 @@ const RC_LINES = [
   ["bind '#n' /mnt; ls /mnt","null\nzero\nkmesg"],
   ["{mount /mnt}","rc: usage: mount [-abc] '#x' old [spec]"],
   ["{bind /mnt}","rc: usage: bind [-abc] new old"],
-  ["ls /rom/lib","as/\nbank/\nbasic/\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nwindows"],
+  ["ls /rom/lib","as/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nsurf/\ntextsurf/\nwindows"],
   ["cat /bin/echo >/ram/hi; cd /ram; hi from dot; cd","from dot"],
   ["cat /nothing >[2]/ram/e; cat /ram/e","cat: /nothing: not found"],
   ["cat /nothing |[2] cat >/ram/p; echo -n 'p: '; cat /ram/p","p: cat: /nothing: not found"],
   ["echo $task $#path $path # a comment","2 2 . /bin"],
-  ["path=(); ls; path=(. /bin); ls /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nwindows"],
+  ["path=(); ls; path=(. /bin); ls /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nsurf/\ntextsurf/\nwindows"],
   ["! ~ a b && echo not; echo $status","not\n"],
 ];
 
+// The fevents test's card: tester.fr and eventstest.fth (tests/forth), and ev.fs, which REQUIREs hydra.fl (NOTE,
+// SYS-TICKS), facility.fl (MS) and events.fl, then INCLUDEs them
+function feventsCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'fevents0.img');
+  hydrafs.mkfs(f, 8, 'FEVENTS', undefined, true);
+  const v = new hydrafs.Volume(f);
+  for (const n of ['tester.fr', 'eventstest.fth']) v.put(n, fs.readFileSync(path.join(TESTS, 'forth', n)));
+  v.put('ev.fs', Buffer.from('REQUIRE hydra.fl\nREQUIRE facility.fl\nREQUIRE events.fl\nS" tester.fr" INCLUDED\n' +
+    'S" eventstest.fth" INCLUDED\n'));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+// Its lines, typed at forth -l's prompt (facility.fl not loaded: events.fl needs no other library): each its line, what
+// it types, the keys typed at it, and the tick count as its Enter's read (ticksAt)
+const FEVENTS_LINES = [
+  ['lib hydra lib events', ''],
+  ['event: go : pressed dup . [char] q = if stop-events then keys = . ;', ''],
+  ["' pressed keys ev-press on-event", ''],
+  ['run-events', '97 -1 128 -1 113 -1 ', '\u0100a\u0100\x1b[A\u0100q'],
+  ['run-events', 'interrupt', '\u0100\x03'],
+  ['100 run-events-for 1 .', '1 '],
+  ['keys ev-press off-event run-events 2 .', '2 '],
+  ['5000 keys ev-press await-event . .', '-1 122 ', '\u0100z'],
+  ['50 keys ev-press await-event . .', '0 0 '],
+  [': broke . . stop-events ;', ''],
+  ["' broke 1 ev-note on-event run-events", '0 1 ', '\u0100\x03'],
+  [': busy 2drop begin again ;', ''],
+  ["' busy 5 go on-event 0 5 go signal run-events", 'interrupt', '\u0100\x03'],
+  ['begin again', 'begin: compile only'],
+  [': lp begin again ; lp', 'interrupt', '\u0100\x03'],
+  ["clear-events ' broke 16 ev-note on-event sys-getpid 16 note run-events", '0 16 '],
+  ['run-events', 'interrupt', '\u0100\x03'],
+  ['clear-events run-events 3 .', '3 '],
+  [': soon ." soon " ; : late ." late " ;', ''],
+  [": two sys-ticks ['] late 300 after ['] soon 100 after 2drop run-events sys-ticks swap - 60 80 within . ;", ''],
+  ['two', 'soon late -1 '],
+  ['two ', 'soon late -1 ', '', 32750],
+  ['two  ', 'soon late -1 ', '', 65510],
+  ["' late 60000 after ' soon 50000 after 2drop 100 run-events-for 4 .", '4 '],
+  ['5 .', '5 ', '', 76500],
+  ['100 run-events-for 6 .', 'soon 6 '],
+  ['7 .', '7 ', '', 120000],
+  ['100 run-events-for 8 .', 'late 8 '],
+  [': took 2drop ; \' took 6 go on-event', ''],
+  [': burst 0 ?do 20 0 do i over go signal loop run-events loop drop ;', ''],
+  ['6 1 burst 10 .', '10 '], ['7 1 burst 11 .', '11 '], ['6 51 burst 12 .', '12 '], ['7 51 burst 13 .', '13 '],
+];
+const feBudget = (what, k0, k1, max) => { const l = k => FEVENTS_LINES.find(l => l[0].endsWith('burst ' + k + ' .'));
+  return { what, from: l(k1)[0], to: '\n' + k1, minus: [l(k0)[0], '\n' + k0], per: 1000, max }; };
+
 // The lshell test's card: /lib/shell, HyForth as the shell (or the shell given: the hywin test's, hylang)
+// A card with a boot script of its own (/lib/boot: text), and rc the shell
+function bootCard(text, name) {
+  shellCard('/bin/rc -l', name);
+  const file = path.join(CARD_DIR, name + '.img'), v = new hydrafs.Volume(file);
+  v.put('lib/boot', Buffer.from(text));
+  v.close();
+  return [imageCard(0, file, 16384)];
+}
+
 function shellCard(line = '/bin/forth -l', name = 'shell0') {
   fs.mkdirSync(CARD_DIR, { recursive: true });
   hydrafs.setNow(0x1000);
@@ -150,6 +241,7 @@ function ROM_BIN() {
 }
 
 module.exports = {
-  MODULES, IRQ_OFF_MAX, card, CARD_DIR, OLD_CARDS, SDCARD, sdcardOf, imageCard, RC_LINES, shellCard, hylangCard,
+  MODULES, IRQ_OFF_MAX, card, CARD_DIR, OLD_CARDS, SDCARD, sdcardOf, imageCard, RC_LINES, shellCard, hylangCard, alarmCard, clockOf, FAST, defaultBoard,
+  bootCard, feventsCard, FEVENTS_LINES, feBudget, ticksAt,
   typed, expected, pcReport, ROM_BIN,
 };

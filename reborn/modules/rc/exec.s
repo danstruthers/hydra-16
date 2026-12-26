@@ -492,13 +492,7 @@ any_match:
             lda         (p0)
             cmp         #LIST_END
             beq         @nextsub
-            clc
-            lda         p0
-            adc         #1
-            sta         p1
-            lda         p0 + 1
-            adc         #0
-            sta         p1 + 1
+            jsr         p0_name
             clc
             lda         p3
             adc         #1
@@ -557,13 +551,7 @@ c_fn:
             lda         (xw)
             cmp         #LIST_END
             beq         @done
-            clc
-            lda         xw
-            adc         #1
-            sta         p1
-            lda         xw + 1
-            adc         #0
-            sta         p1 + 1
+            jsr         xw_name
             PUSHW       p2
             lda         (xw)
             ldx         xs
@@ -591,13 +579,7 @@ c_fndel:
             lda         (xw)
             cmp         #LIST_END
             beq         @done
-            clc
-            lda         xw
-            adc         #1
-            sta         p1
-            lda         xw + 1
-            adc         #0
-            sta         p1 + 1
+            jsr         xw_name
             lda         (xw)
             jsr         fn_del
             lda         xw
@@ -720,15 +702,30 @@ c_simple:
             pla
             jmp         arena_release
 
-; The words xw run: a function, a built-in, or a program (waited for)
-run_words:
-            lda         xw                                  ; A function?
+; p1 = the text of the word at xw, or at p0 (past its length)
+xw_name:
             clc
+            lda         xw
             adc         #1
             sta         p1
             lda         xw + 1
             adc         #0
             sta         p1 + 1
+            rts
+
+p0_name:
+            clc
+            lda         p0
+            adc         #1
+            sta         p1
+            lda         p0 + 1
+            adc         #0
+            sta         p1 + 1
+            rts
+
+; The words xw run: a function, a built-in, or a program (waited for)
+run_words:
+            jsr         xw_name                             ; A function?
             lda         (xw)
             jsr         var_fn
             bcs         :+
@@ -779,13 +776,7 @@ assign:
             sta         p0
             stx         p0 + 1
             PULLW       p2
-            clc
-            lda         p0
-            adc         #1
-            sta         p1
-            lda         p0 + 1
-            adc         #0
-            sta         p1 + 1
+            jsr         p0_name
             lda         (p0)
             jsr         var_set
             PULLW       xn
@@ -845,13 +836,7 @@ local_set:
             jsr         expand_one
             sta         p0
             stx         p0 + 1
-            clc
-            lda         p0
-            adc         #1
-            sta         p1
-            lda         p0 + 1
-            adc         #0
-            sta         p1 + 1
+            jsr         p0_name
             lda         (p0)
             jsr         var_local_save
             PULLW       p2
@@ -932,7 +917,7 @@ spawn_path:
             jsr         name_put
             bcs         @noent
             jsr         prog_set
-            jmp         spawn_it
+            bra         spawn_it
 
 @noent:
             lda         #E_NOENT
@@ -967,7 +952,7 @@ name_put:
             cmp         (xw)
             bne         :-
 :
-            cpx         #PATH_MAX
+            cpx         #PATH_MAX + 1
             bcs         @long
             stz         pathbuf,X
             clc
@@ -977,9 +962,9 @@ name_put:
             sec
             rts
 
-; .A into pathbuf at .X (past PATH_MAX: dropped; name_put says so).  Keeps .Y
+; .A into pathbuf at .X (past its PATH_MAX + 1 bytes: dropped; name_put says so).  Keeps .Y
 pput:
-            cpx         #PATH_MAX
+            cpx         #PATH_MAX + 1
             bcs         :+
             sta         pathbuf,X
             inx
@@ -1117,7 +1102,7 @@ script_args:
             bne         @byte
 @end:
             lda         #0
-            jmp         aput
+            bra         aput
 
 ; p2: the words of xw after the first, as SPAWN's arguments (each with its 0; a 0 after them), in the arena
 args_block:
@@ -1187,14 +1172,14 @@ aput:
 wait_child:
             jsr         wait_task
             bcc         :+
-            jmp         status_error
+            bra         status_error
 :
             lda         msgbuf                              ; Its message, or its code
             beq         @code
             LDR         p0, msgbuf
             LDR         p1, msgbuf
             jsr         str_len                             ; (After the LDRs: they'd lose .A)
-            jmp         status_word
+            bra         status_word
 
 @code:
             txa
@@ -1203,7 +1188,7 @@ wait_child:
             stz         num + 1
             LDR         p1, msgbuf
             jsr         rc_number
-            jmp         status_word
+            bra         status_word
 
 ; Task .A waited for (again, if a note cut the wait short).  OUT: WAIT's (msgbuf its message; C = 1: an error)
 wait_task:
@@ -1246,7 +1231,7 @@ status_error:
             LDR         p0, msgbuf
             LDR         p1, msgbuf
             jsr         str_len
-            jmp         status_word
+            bra         status_word
 
 ; "rc: " and xw's first word and ": ", on fd 2
 say_name:
@@ -1297,13 +1282,7 @@ spawn_stage:
             lda         (xw)                                ; (No words: rc does it)
             cmp         #LIST_END
             beq         @undo
-            clc                                             ; A function or a built-in: rc does it
-            lda         xw
-            adc         #1
-            sta         p1
-            lda         xw + 1
-            adc         #0
-            sta         p1 + 1
+            jsr         xw_name                             ; A function or a built-in: rc does it
             lda         (xw)
             jsr         var_fn
             bcc         @undo
@@ -1841,7 +1820,7 @@ redir_apply:
             jsr         OPEN
             bcc         @append
             cmp         #E_NOENT
-            bne         @opened
+            bne         @failed                             ; (C is the compare's now, not OPEN's)
             LDR         r0, pathbuf
             lda         #O_WRITE
             ldx         #0
@@ -1990,7 +1969,7 @@ redir_restore:
 ; Every redirection undone (rc_abort's)
 redir_restore_all:
             lda         #0
-            jmp         redir_restore
+            bra         redir_restore
 
 ; Fd .A moved above the children's fds (RC_FD_HIGH on).  OUT: .A = where it is now
 high_fd:
@@ -2002,7 +1981,7 @@ high_fd:
             inx
             cpx         #FD_MAX
             bne         :-
-            jmp         fds_error
+            bra         fds_error
 :
             inc         high_used,X
             phx

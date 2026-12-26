@@ -58,7 +58,7 @@
 .include "macros.inc"
 .include "srvlib.inc"
 
-            HYX2_DRIVER "snd", init, srv_serve, 0, 0, HF_BOOT
+            HYX2_DRIVER "snd", init, srv_serve, 0, 0, 0
 
             .import     patches, drum_patch, drum_kc, volume_atten
 
@@ -66,8 +66,9 @@ SRV_OPENED      = opened                                    ; (srvlib: a fid mad
 SRV_CLUNKED     = clunked                                   ;   and forgotten: its task's last, its channels back)
 SRV_STAT        = stat                                      ;   (/snd's length: 256)
 
-; The chip's busy time waited at most (ym_write's loops, 128 at most: .Y counts down to < 0)
-YM_TIMEOUT      = 64 * CPU_CLOCK_MULT
+; The chip's busy time waited at most (ym_write's loops, 128 at most: .Y counts down to < 0): some 200 us or more on
+; either board, ten times what it needs
+YM_TIMEOUT      = 128
 IOBUF           = 64            ; A write's bytes, a part at a time
 PATCH_SIZE      = 26            ; patches.s: a patch's registers
 BELL_CH         = 7             ; The bell's channel

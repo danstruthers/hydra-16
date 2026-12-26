@@ -12,6 +12,11 @@
 // A table (.word label, .byte <label) in one bank of a label in another is listed with --tables: right for a table of
 // far calls (hylang's builtins), wrong for a jump table (jmp (table,x) jumps in its own bank).
 //
+// The kernel's link too (kernelCheck): its BIOS ROM pages (kernel/bios.cfg), of which page 0 is fixed and page 1, the
+// resident one, is at $E000 whenever no far call is running.  Page 1 uses page 0's labels directly, and page 0 page 1's
+// on a line that says why it may ("bankcheck: resident": what runs there runs with no far call on); the others use only
+// page 0's in ANYPAGE directly (routines that need nothing at $E000, and data).
+//
 // Each source's lines are read by the name the debug information gives it: a name not absolute is the assembler's
 // folder's (the base's: build.js runs ca65 there, its files named from there, since 2026-11-17), or --root's.  A
 // source that isn't there fails the check (its lines unread, its uses would go unseen).
@@ -36,7 +41,7 @@ const OPS = new Set(('adc and asl bbr0 bbr1 bbr2 bbr3 bbr4 bbr5 bbr6 bbr7 bbs0 b
 // A segment's bank: 1 for CODE, RODATA and HEADER, n for CODEn and RODATAn; 0 for RAM's (DATA, BSS, ZEROPAGE ...)
 function bankOf(seg) {
   if (/^(CODE|RODATA|HEADER)$/.test(seg)) return 1;
-  const m = /^(CODE|RODATA)([2-8])$/.exec(seg);
+  const m = /^(CODE|RODATA)([2-9])$/.exec(seg);                               // (9: hylang's library module's)
   return m ? +m[2] : 0;
 }
 
@@ -67,6 +72,7 @@ function use(text, far) {
 }
 
 function check(text, opt = {}) {
+  const bankOfSeg = opt.bankOf || bankOf;
   const far = [...FAR, ...(opt.far || [])], d = parse(text), lines = {}, copied = new Set(), out = [];
   const src = id => {
     const f = d.file[id];
@@ -85,19 +91,38 @@ function check(text, opt = {}) {
   for (const sym of Object.values(d.sym)) {
     const target = sym.type === 'imp' ? d.sym[sym.exp] : sym;
     if (!target || target.seg === undefined || target.type !== 'lab' || !sym.ref) continue;
-    const to = bankOf(d.seg[target.seg].name);
+    const to = bankOfSeg(d.seg[target.seg].name);
     if (!to) continue;                                                       // (A label in RAM: every bank's)
     for (const id of new Set(sym.ref.split('+'))) {
       const l = d.line[id], seg = l && segOfLine(l);
       if (!seg || copied.has(l.file)) continue;
-      const from = bankOf(seg);
+      const from = bankOfSeg(seg);
       if (!from || from === to) continue;
       const text = src(l.file)[+l.line - 1] || '';
+      if (opt.allow && opt.allow(from, to, target.name, text)) continue;
       const u = use(text, far);
       if (u !== 'address' && (u !== 'table' || opt.tables)) out.push({ file: d.file[l.file].name, line: +l.line, text: text.trim(), label: target.name, from, to, use: u });
     }
   }
   return out.sort((a, b) => (a.file + a.line).localeCompare(b.file + b.line));
+}
+
+// The kernel's pages: FIXED page 0, 1 the resident one, n the others.  Its routines there that may be called with any
+// page at $E000: they call nothing in page 1 (the kernel's own calls in other tasks included: SCALL runs drivers' code,
+// which makes system calls, so it isn't one)
+const FIXED = 100, JUMPS = 101;                                                 // (JUMPS: the jump table, in page 0, for programs)
+const ANYPAGE = new Set(['K_KCOPY', 'K_KCALL', 'K_YIELD', 'K_PAUSE', 'K_TPAUSE', 'K_EVWAIT', 'K_WAKE', 'K_TICKS', 'K_PREEMPT_OFF', 'K_PREEMPT_ON',
+  'IRQ_RELEASE_ALL', 'K_NOTE_POST', 'K_NOTE_QUEUE', 'K_FAR', 'K_FAR_GO', 'K_PEEK_PAGE', 'N_BIT8', 'cand_lo', 'cand_hi']);
+function kernelPage(seg) {
+  if (/^(RESET|KFIX|KFIX2|KFIXDATA|COMMON|IDS|SUMFIX|VECTORS)$/.test(seg)) return FIXED;
+  if (seg === 'JUMPTABLE') return JUMPS;
+  if (/^(KCODE|KRODATA)$/.test(seg)) return 1;
+  const m = /^(KCODE|KRODATA)_P(\d+)$/.exec(seg);
+  return m ? +m[2] : 0;
+}
+function kernelCheck(text, opt = {}) {
+  return check(text, { root: opt.root, far: ['FARCALL', 'KCALL', 'KCALL_FAR', 'KCALL_NAME', 'KPRINT', 'KLOG'], bankOf: kernelPage, allow: (from, to, label, line) =>
+    (from === 1 || from === JUMPS) && to === FIXED || from === JUMPS && to === 1 || from === FIXED && to === 1 && /bankcheck: resident/.test(line) || to === FIXED && ANYPAGE.has(label) });
 }
 
 if (require.main === module) {
@@ -109,4 +134,4 @@ if (require.main === module) {
   for (const b of all) console.log(b.file + ':' + b.line + ': bank ' + b.from + ' uses ' + b.label + ' (bank ' + b.to + ') ' + (b.use === 'direct' ? 'directly' : b.use === 'table' ? 'in a table (a jump table\'s entries must be its bank\'s)' : 'in ' + b.use) + ': ' + b.text);
   process.exit(bad.length ? 1 : 0);
 }
-module.exports = { check, bankOf };
+module.exports = { check, bankOf, kernelCheck };

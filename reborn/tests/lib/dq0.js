@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { VT, DEC_ASCII } = require('../../../base/sim/lib/vt.js');
-const { typed } = require('./common.js');
+const { typed, clockOf, FAST } = require('./common.js');
 const { trend, target, D17 } = require('./trends.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
@@ -1079,11 +1079,15 @@ function dq0PortalAt(m, sn, x, y) {
 // after the first (typed slowly; else as dq0Typed's, 20,000), Ti4's (stephold's, 2026-12-15)
 function dq0OnWords(m, list) {
   const a = m.acia, read = a.read, shown = a.shown, norm = s => s.replace(/\s+/g, ' ');
-  let typed = '', g = 0, seen = {}, armed = null, story = '', esc = 0, escp = '', slow = 0, gap = 0;
+  // (Its keys as many cycles apart on a 2.0A board as on a 1.8D: the game's next step, which they're to come before, is
+  // that much sooner there.  In slow mode too: a line that comes 28 ms after the words loses to a step now and then)
+  const sooner = 20000 * (clockOf(m) - 1);
+  let typed = '', g = 0, seen = {}, armed = null, story = '', esc = 0, escp = '', slow = 0, gap = 0, own = 0;
   a.read = (r, t) => {
     const k = r === 0 && a.rdrf;
     if (k) {
       const c = a.rx;
+      if (own && --own) a.rxDelay = Math.max(1, a.rxDelay - sooner);
       if (c === 13) {
         if (/^dq0 /.test(typed)) { ++g; seen = {}; armed = null; }
         seen[typed] = (seen[typed] || 0) + 1;
@@ -1126,6 +1130,8 @@ function dq0OnWords(m, list) {
         a.rxQueue.unshift(...(armed.drop && a.rxQueue[0] === '\x15' ? [a.rxQueue.shift(), ...armed.text] : armed.text));
         a.promptFrom = -1;
         if (armed.gap) { slow = armed.text.length - 1; gap = armed.gap; }
+        a.rxDelay = Math.max(1, a.rxDelay - sooner);
+        own = armed.text.length;
       }
       armed = null;
     }
@@ -1318,7 +1324,7 @@ function dq0Asks(m, gs) {
 // lines typed mid-round with no prompt waited for (dq0fightmid's MID_MARK): true once the line before has been answered
 // (the prompt drawn on its row again after its Enter) and PLAYER_PAUSE has passed since.  Installed in the D17 tests
 // that type lines mid-fight: dq0fightcmd, dq0fightmid, dq0felled, dq0letdens
-const PLAYER_PAUSE = 3579545;
+const PLAYER_PAUSE = 3579545 * FAST;
 function dq0FightPause(m) {
   const a = m.acia, read = a.read, shown = a.shown;
   let enter = -1, prompt = -1;

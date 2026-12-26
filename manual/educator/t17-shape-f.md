@@ -43,7 +43,7 @@ The best reports notice which steps print nothing, and say how they know the ste
 explain what keeps one task out of another's RAM, and what doesn't.
 
 **Notes.** The reading is sections 7.2, 7.3 and 17.8, and Appendix F. `xd` has no offset. So a student who wants
-one address reads the whole of `mem` into a file and looks there, or uses `db` (Chapter 29). Expect the second
+one address reads the whole of `mem` into a file and looks there, or uses `db` (Chapter 30). Expect the second
 half of the question to divide the class. It's the most important thing this session teaches.
 
 **The answer.** For example:
@@ -51,9 +51,9 @@ half of the question to divide the class. It's the most important thing this ses
 ```session
 /> sleep 60 &
 /> cat /proc/2/status
-sleep sleep 1 9 2
+sleep sleep 1 2 2
 /> cat /proc/2/regs
-PC=EF76 A=06 X=32 Y=02 S=F9 P=34 W=00 U=00 RAM=00 ROM=00
+PC=F670 A=06 X=31 Y=02 S=F9 P=34 W=01 U=00 RAM=00 ROM=00
 /> xd /proc/2/mem | head -3
 0000000  00 00 00 3c e0 2e 00 00 00 00 8d 2d 46 82 b4 a3  ...<.......-F...
 0000010  f0 20 f4 fe 04 31 cf 88 23 6e 4f e7 9e c4 a8 c9  . ...1..#nO.....
@@ -70,7 +70,7 @@ lines. The map the report should reach is Appendix F's:
 | $0000 to $7FFF | The task's own 32K, chosen by T |
 | $8000 to $9FFF | A RAM bank |
 | $A000 to $DFFF | A paged ROM bank |
-| $E000 to $FEFF | A kernel ROM page |
+| $E000 to $FEFF | The BIOS ROM: a page of it at $E000 to $EFFF, and a page that never changes above it |
 | The top | The I/O ports, and the registers T, U, V and W |
 
 What keeps tasks apart is the T register. It chooses which 32K of U7 appears at $0000, so no ordinary address in
@@ -109,18 +109,18 @@ busy programs beside it.
 /> : look  sys-ticks dup last @ - 1 > if 1 gaps +! then last ! ;
 /> : probe  0 gaps ! sys-ticks last ! sys-ticks  5000 0 do look loop  sys-ticks swap - . gaps @ . ;
 /> probe
-227 0
+109 0
 /> echo 'DO : LOOP' >/ram/spin.bas
 /> basic /ram/spin.bas &
 /> probe
-458 229
+218 109
 /> basic /ram/spin.bas &
 /> probe
-687 229
+327 109
 ```
 
-Alone, the probe takes 227 ticks and is never interrupted. With one busy program, it takes twice as long, and loses
-the processor 229 times, which is once a tick. With two, it takes three times as long. It still loses the
+Alone, the probe takes 109 ticks and is never interrupted. With one busy program, it takes twice as long, and loses
+the processor 109 times, which is once a tick. With two, it takes three times as long. It still loses the
 processor once a tick, but for two ticks each time. So a task runs for one tick, 5 milliseconds, and then the next
 ready task runs. That's a round robin with a slice of one tick.
 
@@ -180,11 +180,11 @@ nsum
 tick
 upper
 /> ns | tail -2
-bind '#P' /pc
+mount '#P' /grid grid
 bind '#f/0/sample' /mnt
 /> ns 2 | tail -2
-bind -a '#fx/lib' /lib
 bind '#P' /pc
+mount '#P' /grid grid
 /> unmount /mnt
 ```
 
@@ -203,10 +203,10 @@ that disagree about what a name means.
 ## Session 5: a filter, by the system calls alone
 
 **The task.** Write a filter in assembly. A filter is a program that reads its standard input, changes it, and
-writes its standard output. Use the system calls directly (section 27.13), not the SDK's `toollib` that the sample
+writes its standard output. Use the system calls directly (section 28.13), not the SDK's `toollib` that the sample
 `upper` uses.
 
-**Notes.** `show.s` (section 27.14) is nearly there. It reads a file in pieces of 256 bytes. A filter reads fd 0
+**Notes.** `show.s` (section 28.14) is nearly there. It reads a file in pieces of 256 bytes. A filter reads fd 0
 instead of a file it opened. Watch for the piece of exactly 256 bytes. Its count's low byte is 0, and a loop that
 counts with Y must allow for that.
 
@@ -287,13 +287,13 @@ The top band also says what happens on an error. Here the program ends with code
 
 ## Session 6: seeing inside
 
-**The task.** Do Lab 26, and the bug hunt of section 29.8. Then explain how `db` stops, steps and changes another
+**The task.** Do Lab 26, and the bug hunt of section 30.8. Then explain how `db` stops, steps and changes another
 program, using only files.
 
-**Notes.** Lab 26's answers are in Topic 14. The bug hunt's answer is in section 29.8 itself, so mark the method.
+**Notes.** Lab 26's answers are in Topic 14. The bug hunt's answer is in section 30.8 itself, so mark the method.
 Look at where the student looked, and why.
 
-**The answer.** Section 29.11 has it. `db` writes `stop`, `start`, `step`, `next`, `break` and `nobreak` to the
+**The answer.** Section 30.11 has it. `db` writes `stop`, `start`, `step`, `next`, `break` and `nobreak` to the
 task's `/proc/N/ctl`, and reads and writes its memory through `/proc/N/mem`. A task being debugged stops at a `BRK`
 instead of ending, which is how breakpoints work. So `db` has no special powers, and any program could do what it
 does. A good report notices what that means for safety, after session 2. The same files would let any program
@@ -312,7 +312,7 @@ call for call. The calls are in Appendix K:
 - `SPAWN` and `WAIT` for the workers.
 
 The hardest part is telling each worker the segment's and the lock's numbers. The simplest way is as arguments, as
-`race.c` does. Section 27.15 shows how to reach a RAM bank at $8000.
+`race.c` does. Section 28.15 shows how to reach a RAM bank at $8000.
 
 **The answer.** There's no single listing to compare with, so mark it against `race.c`. A working answer has:
 

@@ -6,7 +6,8 @@ free: task F down), at boot if it's flagged so.  Every one of the system's drive
 be: a device of your own, a file system, a service other programs talk to through files.
 
 [Files, servers and namespaces](../03-base/files.md#servers-and-requests) explained the model; this page is how to
-write one.
+write one.  A program that only has questions to answer needs none of it: a file at `/dev/ask` will do
+([kdev](../04-drivers/kdev.md#files-whose-questions-a-program-answers)).
 
 ## Contents
 
@@ -33,7 +34,8 @@ offset, and parses `ctl` commands.  It answers what it doesn't know with `E_NOSY
 
 ## A server, walked through
 
-`sdk/asm/samples/counter/counter.s` serves `#k`: `count`, a text file (the count), and `ctl` (`add N`, `reset`).
+`sdk/asm/samples/counter/counter.s` serves `#k`: `count`, a text file (the count), and `ctl` (`add N`, `reset`).  (On a
+Hydra with a Vera X, HydraOS's `cons` has `#k` for the screen: there, give a server of your own another letter.)
 
 ```
 .include "hydra.inc"
@@ -46,7 +48,8 @@ offset, and parses `ctl` commands.  It answers what it doesn't know with `E_NOSY
 
 `HYX2_DRIVER`'s entries: `init` (run once as it starts), the serve entry (srvlib's `srv_serve`, which takes each request
 and does the rest), the irq entry and the stop entry (none here), and its flags (`HF_BOOT`: started at boot, which waits
-for its init).  `init` registers the letter:
+for its init; without it, the driver waits in the ROM for `start NAME`, or a program's `DRIVER_START`, and its arguments
+are at `r0` as `init` starts).  `init` registers the letter:
 
 ```
 init:
@@ -167,7 +170,10 @@ clients may be waiting for has happened: a byte in, room to send.
 * A note ends a client's wait: the server gets `R_FLUSH` (`SRV_FLUSH`, if it keeps anything for a client), the client
   `E_INTR`.
 * A client whose fd is `O_NONBLOCK` gets `E_AGAIN` instead of waiting.
-* **A server that must give up on something that doesn't come times it itself**: the kernel has no timed wait.  It makes
+* **The same count ends a client's [`FD_WAIT`](../03-base/files.md#waiting-for-several-files)**, its wait for several files
+  at once.  So count everything a client may wait for, even in a server whose waiting reads are woken with a wait mask
+  (srvlib's `srv_wake_all` counts too).
+* **A server that must give up on something that doesn't come times it itself**: a client's read has no time limit.  It makes
   its event count change now and then (from an interrupt it owns), and the client, asking again, looks at the time.
 * A server serves one request at a time; a second client waits until it's free.
 
@@ -196,8 +202,7 @@ A driver owns an interrupt line with **`IRQ_OWN`** (`.A` the line) in its `init`
 `HYX2_DRIVER`'s) runs in its own task with the line in `.A`, interrupts off, and returns `.A` = 0, or `IRQ_RESCHED` for a
 task switch.  The rules:
 
-* **About 89 cycles**: no stretch of code may hold interrupts off for more than 200, and the path to the entry and back
-  takes about 111.
+* **About 108 cycles**: no stretch of code may hold interrupts off for more than 200, and the path to the entry and back takes about 92.
 * **Never wait**, and never call what waits.
 * **Wake clients by adding 1 to the event count** (`inc TASK_EVENT`), never with `WAKE`.
 * **Send a note** to a note group with `NOTE_QUEUE` (the console's Ctrl-C does).  It returns `.A` = 0, an entry's
@@ -215,7 +220,7 @@ owners are in [the kernel](../03-base/kernel.md#interrupts).
 ## Several devices, and raw devices
 
 * **`SRV_TREES`** gives a server several letters, a tree each: `.byte` the letter, `.word` its tree, ending with 0.  A
-  request's `RQ_DEV` chooses the tree.  `kdev` serves nine devices this way.
+  request's `RQ_DEV` chooses the tree.  HydraOS's `kdev` serves twelve devices this way (the base's nine).
 * **A spec**: what follows a device's letter in a `#` name (`#c2`, `#fx`) reaches the server in the open request, so one
   tree can serve several instances (the console's windows).  `SRV_OPENED` reads it and keeps it in the fid's aux byte.
 * **`SK_RAW`**: a tree of one entry, whose handler gets every request and keeps its own fids: for a server whose files
@@ -226,7 +231,8 @@ owners are in [the kernel](../03-base/kernel.md#interrupts).
 ## Putting it in the ROM, and testing it
 
 A driver is a folder in `modules/` (`modules/NAME/*.s`), listed in `modules/rom.txt`; `node build.js` builds it with the
-rest.  `HF_BOOT` starts it at boot, in the next free task down from F; without it, a program starts it with `SPAWN`.
+rest.  `HF_BOOT` starts it at boot, in the next free task down from F; without it, `start NAME` at a shell does, or a
+program with `DRIVER_START`.
 
 A **test** of it is a test module (`tests/mod`) that runs as init, with the driver in the ROM (`tests/tests.js`: a test's
 `modules`), and `node sim/test.js NAME -v` runs it ([the tests](../08-emulator.md#the-tests)).  `/proc` refuses a

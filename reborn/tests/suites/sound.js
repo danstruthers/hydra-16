@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../sim/tools/hydrafs.js');
-const { card, CARD_DIR, OLD_CARDS, imageCard, typed, expected } = require('../lib/common.js');
+const { card, CARD_DIR, OLD_CARDS, imageCard, typed, expected, clockOf } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 // The C test's lines (as the tools test's): the C SDK's samples, the library's test (ctest: its "ok" lines), and the
@@ -319,6 +319,27 @@ function mmlCard() {
   return [imageCard(0, f, 16384)];
 }
 
+// The shift register test's cards (spisr): 0, high capacity; 1, standard; 2, one that takes SPI mode 0 only (the
+// emulator's mode0); each a HydraFS with a big file, byte i (i * 7 + i / 256) & 255
+const SR_BIG = Buffer.from(Array.from({ length: 5000 }, (_, i) => (i * 7 + (i >> 8)) & 255));
+function srCards() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  return [{}, { sdsc: true }, { mode0: true }].map((o, dev) => {
+    const img = path.join(CARD_DIR, 'spisr' + dev + '.img');
+    hydrafs.setNow(0x1000);
+    hydrafs.mkfs(img, 8, 'CARD' + dev, undefined, true);
+    const v = new hydrafs.Volume(img);
+    v.put('hello.txt', Buffer.from('hello from card ' + dev + '\n'));
+    v.put('big.bin', SR_BIG);
+    v.close();
+    return Object.assign(imageCard(dev, img, Math.floor(fs.statSync(img).size / 512)), o);
+  });
+}
+const SR_LINES = [0, 1, 2].flatMap(d => [
+  ['cat /sd/' + d + '/hello.txt', 'hello from card ' + d],
+  ['cp /sd/' + d + '/big.bin /sd/' + d + '/new.bin; cmp /sd/' + d + '/big.bin /sd/' + d + '/new.bin && echo the same', 'the same'],
+  ['cat /dev/sd/' + d + '/ctl', (d === 1 ? 'sdsc' : 'sdhc') + ' 8 MB 16384 blocks\nhydrafs label=CARD' + d]]).concat([['echo done', 'done']]);
+
 // A ZSM song's key-ons (a file, or its bytes): { rate, ticks: [the song tick of each] }
 function ZSM_KEYONS(song) {
   const b = Buffer.isBuffer(song) ? song : fs.readFileSync(song), ticks = [];
@@ -368,7 +389,7 @@ function TONES(m, heard, tones) {
     if (h.near(hz) < 3) f.push(what + ' not heard: ' + h.pitches.map(p => p.toFixed(1)).join(', '));
     else if (h.on(hz) !== side) f.push(what + ' heard on ' + h.on(hz) + ', not the ' + (side === 'l' ? 'left' : 'right') + ' only');
   }
-  const want = m.cpu.cyc / 3.579545e6 * 48000;
+        const want = m.cpu.cyc / 3.579545e6 / clockOf(m) * 48000;
   if (Math.abs(m.audio.made - want) > 16) f.push('the stream: ' + m.audio.made + ' samples for ' + Math.round(want) + ' of the Hydra\'s time');
   return { f, note: h.n + ' samples heard; 0.1 s pitches ' + tones.map(([hz]) => 'near ' + hz + ' ' + h.near(hz) + ' (' + h.on(hz) + ')').join(', ') };
 }
@@ -400,7 +421,7 @@ module.exports = {
       check(m, out) {
         // (Each channel's key-ons against the tune's: its note lengths, an eighth 12 ticks, from voice 0's first,
         // voice v's 2 bars (12 eighths) on: each within 5 ticks, a task woken waiting its turn for the CPU)
-        const f = [], tick = 3579545 / 200, lens = ROUND_LENS, on = [];
+        const f = [], tick = 3579545 * clockOf(m) / 200, lens = ROUND_LENS, on = [];
         for (let v = 0; v < 4; v++) on.push(m.ym.keyOns.filter(k => k.startsWith('ch ' + v + ' ')).map(k => +k.match(/at cycle (\d+)/)[1]));
         if (on.some(o => o.length !== lens.length)) return ['key-ons on channels 0-3: ' + on.map(o => o.length).join(', ') + ', not ' + lens.length + ' each'];
         let worst = 0;
@@ -421,12 +442,12 @@ module.exports = {
     },
     {
       name: 'sound', what: 'the simulator\'s sound (sim/lib/audio.js: run.js --sound, --wav), at rc, on the V1.8D board (its YM3012\'s CH1, the YM2151\'s L, crossed to the right speaker: sim/lib/ym2151.js): the YM2151\'s (opm.js, ymfm\'s) A4 on channel 4 panned left, heard on the left only (the driver\'s fmswap on, as it starts, makes up for the board); with fmswap off, its E5 heard on the right only (the board\'s crossing); then, fmswap on again, the Vera X\'s PSG\'s A5 on a sawtooth (channel 8) panned left, heard on the left only; each at its pitch; the stream 48,000 samples a second of the Hydra\'s time',
-      init: 't_rc', cycles: 90e6, jsOnly: 'the danlang emulator has no sound',
+      init: 't_rc', cycles: 100e6, jsOnly: 'the danlang emulator has no sound',
       machine: {
         vera: true, sound: true,
         input: ['echo patch 4 0 >/dev/sndctl; echo pan 4 left >/dev/sndctl; echo note 4 69 >/dev/sndctl',
-          'sleep 1; echo off 4 >/dev/sndctl; echo fmswap off >/dev/sndctl; echo note 4 76 >/dev/sndctl',
-          'sleep 1; echo off 4 >/dev/sndctl; echo fmswap on >/dev/sndctl; echo wave 8 saw >/dev/sndctl', 'echo pan 8 left >/dev/sndctl; echo note 8 81 >/dev/sndctl',
+          'sleep 1; echo off 4 >/dev/sndctl; sleep 1; echo fmswap off >/dev/sndctl; echo note 4 76 >/dev/sndctl',   // (Its last let die away: a 2.0A is quick to swap it)
+          'sleep 1; echo off 4 >/dev/sndctl; sleep 1; echo fmswap on >/dev/sndctl; echo wave 8 saw >/dev/sndctl', 'echo pan 8 left >/dev/sndctl; echo note 8 81 >/dev/sndctl',
           'sleep 1; echo off 8 >/dev/sndctl'].map(l => 'ā' + l + '\r').join(''),
       },
       start(m) { this.heard = []; m.audio.on(s => this.heard.push(s)); },
@@ -507,7 +528,7 @@ module.exports = {
         for (let i = 0; i < w.length; i++) if (w[i][1] === 0x14 && w[i][2] === 0x30 && w[i + 1] && w[i + 1][1] === 0x01) starts.push(i);
         if (starts.length < 2) return ['the resets before the two plays: ' + starts.length + ' found'];
         const RESET = 256 + 8, s0 = starts[starts.length - 2], s1 = starts[starts.length - 1];
-        const a = w.slice(s0 + RESET, s1), b = w.slice(s1 + RESET, s1 + RESET + a.length), tick = 3579545 * (JSON.parse(fs.readFileSync(path.join(TESTS, '..', 'obj', 'build.json'), 'utf8')).clock || 1) / 200;
+        const a = w.slice(s0 + RESET, s1), b = w.slice(s1 + RESET, s1 + RESET + a.length), tick = 3579545 * clockOf(m) / 200;
         if (!a.length || a.length !== b.length) return ['the ZSM played ' + a.length + ' writes, the score ' + b.length];
         let worst = 0;
         for (let i = 0; i < a.length; i++) {
@@ -538,7 +559,7 @@ module.exports = {
       // time to within two system ticks, so the tempo neither drifts nor jitters more.  The first ticks are left out:
       // tick 0 sets six voices up, hundreds of writes, and its key-ons go out late)
       check(m) {
-        const f = [], mult = JSON.parse(fs.readFileSync(path.join(TESTS, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
+        const f = [], mult = clockOf(m);
         const song = ZSM_KEYONS(PLAY_SONG());
         const cyc = m.ym.keyOns.map(k => +k.match(/at cycle (\d+)/)[1]), N = 60, K0 = song.ticks.findIndex(t => t >= 20);
         const perTick = 3579545 * mult / song.rate, slack = 2 * 3579545 * mult / 200;
@@ -584,6 +605,27 @@ module.exports = {
       },
     },
     {
+      name: 'spisr', what: 'the SD cards by the VIA\'s shift register (a 2.0A board\'s; a 1.8D bit-bangs them all), at the login shell: an SDHC card and an SDSC one read and written by it; one that takes SPI mode 0 only, left bit-banged, its ctl saying so; the shift register never touched before a byte was done',
+      init: 'init', cycles: 240e6,
+      get machine() { this.cards = srCards(); return { sd: this.cards, input: SR_LINES.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101' }; },
+      get expect() { return SR_LINES.map(l => '/> ' + l[0] + '\n' + l[1] + '\n'); },
+      check(m, out) {
+        const f = [], v20 = m.board === '2.0A';
+        this.cards.forEach((c, dev) => {
+          c.save();
+          const v = new hydrafs.Volume(c.file), e = v.tryWalk('new.bin');
+          if (!e || !v.read(e).equals(SR_BIG)) f.push('card ' + dev + ': new.bin isn\'t big.bin');
+          for (const p of v.check()) f.push('card ' + dev + ': ' + p);
+          v.close();
+          const ctl = (out.split('cat /dev/sd/' + dev + '/ctl\n')[1] || '').split('/>')[0];
+          if (/^bit-banged$/m.test(ctl) !== (v20 && dev === 2)) f.push('card ' + dev + '\'s ctl: ' + JSON.stringify(ctl));
+          if (/^errors/m.test(ctl)) f.push('card ' + dev + ': errors counted: ' + JSON.stringify(ctl));
+        });
+        if (m.via.srEarly) f.push('the shift register touched too soon ' + m.via.srEarly + ' times');
+        return f;
+      },
+    },
+    {
       name: 'psg', what: 'the Vera X\'s PSG as sound channels 8-23 (snd, through vid\'s /psg), at rc: sndctl\'s state (24 channels); a note (its frequency word), a waveform by name, by number and as a patch, speakers, a level, a frequency, a bend, a note off; claims of the PSG\'s channels (sndctl\'s second mask); the master volume on their volumes; errors; /psg and /dev/vid/psg; /zsm (a write of both chips\' commands, some cut by snd\'s 64-byte parts, an extension skipped, delays and the end nothing, a command cut off by the write\'s end dropped); a note while the VERA\'s claimed, on the chip as the claim ends; hylang\'s and HyForth\'s snd-wave and claims of the PSG\'s channels; a ZSM of PSG writes played (play: its PSG channels claimed, its voices in time)',
       init: 't_rc', cycles: 180e6,
       get machine() { return { input: typed(PSG_LINES), vera: true, ymLog: true, sd: psgCard() }; },
@@ -617,7 +659,7 @@ module.exports = {
         const r3f = m.ym.writes.filter(([, r]) => r === 0x3F).map(([, , v]) => v).join(' ');
         if (r3f !== Array.from({ length: 55 }, (_, k) => k).join(' ')) f.push('/zsm: the YM2151\'s $3F written ' + r3f + ' (0, then 1 to 54, wanted)');
         // (The song's voices on: its voice 1 30 ticks after its voice 0, within two system ticks)
-        const mult = JSON.parse(fs.readFileSync(path.join(TESTS, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
+        const mult = clockOf(m);
         const at = v => { const o = m.vera.psgOns.filter(k => k.startsWith('voice ' + v + ' ')).pop(); return o ? +o.match(/at cycle (\d+)/)[1] : NaN; };
         const gap = (at(1) - at(0)) / (3579545 * mult / 60);
         if (!(Math.abs(gap - 30) <= 2 * 60 / 200)) f.push('the song: its voice 1 on ' + gap.toFixed(2) + ' ticks after its voice 0 (30 wanted)');
@@ -655,7 +697,7 @@ module.exports = {
         for (const o of m.vera.psgOns) { const [, v, c] = o.match(/voice (\d+) at cycle (\d+)/).map(Number); ons[v]++; if (at[v] < 0) at[v] = c; }
         const lines = [3, 1, 0, 0, 0, 1, 1, 1];
         for (let v = 0; v < 16; v++) if (ons[v] !== z.n[v] + (lines[v] || 0)) f.push('voice ' + v + ': ' + ons[v] + ' starts, not ' + (z.n[v] + (lines[v] || 0)));
-        const mult = JSON.parse(fs.readFileSync(path.join(TESTS, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
+        const mult = clockOf(m);
         const gap = (at[0] - at[2]) / (3579545 * mult / 200);
         if (!(Math.abs(gap - (z.first[0] - z.first[2])) <= 2 * 200 / 200)) f.push('the song: its lead on ' + gap.toFixed(2) + ' ticks after its hats (' + (z.first[0] - z.first[2]) + ' wanted)');
         this.notes = ['the song: ' + z.n.slice(0, 5).join(', ') + ' starts on voices 0-4; its lead on ' + gap.toFixed(2) + ' song ticks after its hats (' + (z.first[0] - z.first[2]) + ')'];

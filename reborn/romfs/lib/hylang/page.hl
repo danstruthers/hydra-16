@@ -1,0 +1,413 @@
+; page.hl - a grid page's code, and its reader's own (surfer.hl), run beside a browser (docs/design/plans/GRID.md, step 6).
+; textsurf starts it as a task, hylang /rom/lib/hylang/page.hl BASE [surfer], and talks to it over two pipes:
+;   fd 0    lines, a call of one of the functions here each: (p.page 3 "grid!home/x.idml" 1).  At most one chunk of them is
+;           sent for each "N" asked, so a write to a task that's stuck never waits
+;   fd 3    what's wanted: a length, a new line, and so many bytes: a letter, the page's number (a stale page's are passed
+;           over), and the rest (p.ask's and p.tell's calls below)
+; The document's in the browser: value, set-value and the others ask it.  A long text comes as a file of /ram, BASEv.
+;
+; What a page's code has, and what it does, is danlang's lib/page.dl's: a closed scope with a time and a memory to do it in,
+; and on, off, signal, value, set-value, attr, set-attr, set-look, alert, grid, surf, go, idml-read, idml-write, idml-find, idml-text,
+; idml-attr, await, await-any, nap, start, after, every, cancel.  Its events' sources are lists here, (:el :its-id), its reader's
+; own (surfer.hl's: on, off, ... are events.hl's) atoms: neither can ask for the other's.
+(use "events")
+
+(def {p.names} {fn fun def set set! let do fexpr gensym prompt pause list head tail init end join eval
+  len item-at subset reverse range sort + - * / random and or while each dotimes try error-message
+  error-code if eq neq > < cmp <=> error index-of last-index-of substring char-at str-split str-upper str-lower str-trim
+  str-replace str-join str-chars str-pad-left str-pad-right str-repeat format char-code code-char alpha? digit? space?
+  upper? lower? read val to-fixed truncate to-str sqrt exp log sin cos tan atan pi pow repr to-sym
+  to-atom defined? type-of t? nil? num? fixed? rational? int? complex? atom? symbol? string? char? function? error?
+  expr? qexpr? sexpr? hash-create hash-get hash-put to# from# hash-key? hash-keys hash-values hash-call hash-clone
+  hash-remove time date date-parts seconds-of clock bit-and bit-or bit-xor bit-not shl shr bit? hex bin lo hi word bytes
+  from-bytes not == >= <= neg? pos? zero? one? 1+
+  1- abs cons fst snd thd nth last take drop elem? in? map filter foldl foldr any? all? find count sum product min max})
+(def {p.limits} #({{:library T} {:ms 10000} {:kb 40}}))
+(def {p.most p.most-asks} 100 20)       ; (handlers and timers; requests since its reader did anything)
+
+; Its own names that are code, in each page's scope
+(def {p.own} {
+  (fun {on id event f} {page.on id event (fn {id data} {prompt (f id data)})})
+  (fun {after secs f} {page.timer secs NIL (fn {} {prompt (f)})})
+  (fun {every secs f} {page.timer secs T (fn {} {prompt (f)})})
+  (fun {page.got r} {if (eq (fst r) :bad) (error (snd r) (thd r)) (snd r)})
+  (fun {grid verb surf} {do =(x (if &_ (fst &_) "")) (page.got (pause (fn {k} {page.grid verb surf x k})))})
+  (fun {alert x} {page.alert (if (string? x) x (repr x))})
+  (fun {await-any wanted} {do =(secs (if &_ (fst &_) NIL)) (pause (fn {k} {page.await wanted secs k}))})
+  (fun {await id event} {thd (await-any (list (list id event)))})
+  (fun {nap secs} {pause (fn {k} {do (page.timer secs NIL (fn {} {k NIL})) NIL})})
+  (fun {start code} {do (prompt (eval code)) NIL})
+})
+
+; The page: its number, its SURF, its scope, its timers, and how much it has asked for; and the wire's
+(def {p.n p.surf p.scope p.timers p.asked p.stopped} 0 "" NIL NIL 0 NIL)
+(def {p.got} NIL)
+(def {p.base p.buf p.answer p.credit p.asks p.said} "" "" NIL NIL 0 "")
+
+; ---- The wire
+
+(fun {p.send s} {do (sys-write 3 (format "{}\n{}" (len s) s)) NIL})
+(fun {p.tell letter s} {p.send (format "{}{}\n{}" letter p.n s)})
+(fun {p.next} {if p.credit NIL (do (set! {p.credit} T) (p.wants) (p.send (format "N{}" p.asks)))})
+; A chunk, its calls into p.got: lines till an empty one, each after a . (or, if it isn't all of a call, a +).  Its end: the
+; browser's gone
+(fun {p.take} {do
+  (set! {p.credit} NIL)
+  =({l new} (p.read) NIL)
+  (while (neq l "")
+    (set! {p.buf} (+ p.buf (substring l 1)))
+    (if (eq (char-at l 0) \.) (do (set! {new} (cons p.buf new)) (set! {p.buf} "")))
+    =(l (p.read)))
+  (set! {p.got} (join p.got (reverse new)))
+  NIL})
+(fun {p.read} {do =(l (read-line stdin)) (if l l (sys-exits 0))})
+(fun {p.line} {if p.got (do =(l (fst p.got)) (set! {p.got} (tail p.got)) l) NIL})
+(fun {p.lines} {do
+  =(l (p.line))
+  (while l
+    (p.do l)
+    =(l (p.line)))
+  NIL})
+(fun {p.do l} {try (eval (fst (read l))) (p.said-of &err)})
+(fun {p.said-of text} {p.alert text})
+(fun {p.feed s data} {do (p.take) (p.lines) (p.later)})
+; More asked for once what there is has been done, all that came of it too: so that the browser knows when that is
+(def {p.due} NIL)
+(fun {p.later} {if p.due NIL (do (set! {p.due} T) (signal :wire :next) NIL)})
+(fun {p.end} {do (set! {p.due} NIL) 
+  (cond {(or events.queue events.now) (p.later)} {p.credit (p.tell "n" (to-str p.asks))} {T (p.next)})})
+
+; Something asked of the browser, and its answer: its value, or its error.  What comes before that waits (p.kept).  The time it
+; takes isn't its code's: a limit's alarm is put off
+(def {p.kept} NIL)
+(fun {p.ask letter s} {do
+  =(alarm (sys-alarm 0))
+  (set! {p.answer p.asks} NIL (1+ p.asks))
+  (p.tell letter s)
+  (while (nil? p.answer)
+    =(l (p.line))
+    (cond
+      {(nil? l) (do (p.next) (p.take))}
+      {(starts-with? l "(p.ans") (p.do l)}
+      {T (set! {p.kept} (cons l p.kept))}))
+  (if p.kept (do (set! {p.got p.kept} (join (reverse p.kept) p.got) NIL) (signal :wire :lines)))
+  (set! {p.asks} (1- p.asks))
+  (p.later)
+  (if (> alarm 0) (sys-alarm alarm))
+  =(r p.answer)
+  (if (eq (fst r) :bad) (error (snd r) (thd r)) (snd r))})
+(fun {p.ans x} {set! {p.answer} (list :good x)})
+(fun {p.ans-bad text code} {set! {p.answer} (list :bad text code)})
+(fun {p.ans-file} {set! {p.answer} (list :good (p.file (+ p.base "v")))})
+; (A form's values: each input's name, and what's in it)
+(fun {p.hash} {do =({h l} #() &_) (while l (hash-put h (list (to-atom (fst l)) (snd l))) =(l (drop 2 l))) h})
+(fun {p.file path} {do
+  =(fd (sys-open path 0))
+  =(r (try (list (p.read-all fd)) (list NIL &err &code)))
+  (sys-close fd)
+  (if (tail r) (error (snd r) (thd r)) (fst r))})
+(fun {p.read-all fd} {do
+  =({l s} NIL (sys-read fd 2048))
+  (while (neq s "")
+    (set! {l} (cons s l))
+    =(s (sys-read fd 2048)))
+  (str-join (reverse l))})
+
+; ---- What's asked for, so that the browser needn't ask of the rest: M, a page's events and its reader's, a bit each
+(def {p.bits} #({{:press 1} {:follow 2} {:submit 4} {:change 8} {:edit 16} {:choose 32} {:leave 64} {:scroll 128} {:resize 256} {:unload 1024}
+  {:over 2048} {:out 4096} {:loaded 8192} {:failed 16384}}))
+(def {p.hooks} #({{:start 1} {:open 2} {:failed 4} {:looks 8} {:key 16} {:end 32} {:shown 64} {:mouse 128}}))
+(fun {p.wants} {do
+  =({m h} 0 0)
+  (each {e (hash-keys events.on)} (do
+    =({b c mine theirs} (hash-get p.bits e) (hash-get p.hooks e) NIL NIL)
+    (each {x (hash-get events.on e)} (cond
+      {(qexpr? (fst x)) (if (and (eq e :press) (eq (snd (fst x)) :keys)) (set! {m} (bit-or m 512)) (set! {mine} T))}
+      {(eq (fst x) :surfer) (set! {theirs} T)}
+      {T NIL}))
+    (if (and b mine) (set! {m} (bit-or m b)))
+    (if (and c theirs) (set! {h} (bit-or h c)))))
+  =(s (format "{}\n{}\n" m h))
+  (if (eq s p.said) NIL (do (set! {p.said} s) (p.tell "M" s)))
+  NIL})
+
+; ---- What its reader does (events with a number want an answer: D, do what's done without it)
+
+(fun {p.src id} {list :el (to-atom id)})
+(fun {p.done seq} {p.tell "D" (to-str seq)})
+(fun {p.press n seq id form data} {if (== n p.n) (do
+  (set! {p.asked} 0)
+  (signal (p.src id) :press NIL (fn {s d} {if form (p.submit n seq form data) (p.done seq)})))})
+(fun {p.follow n seq id surf} {if (== n p.n) (do
+  (set! {p.asked} 0)
+  (signal (p.src id) :follow surf (fn {s d} {p.done seq})))})
+(fun {p.submit n seq id data} {if (== n p.n) (do
+  (set! {p.asked} 0)
+  (signal (p.src id) :submit data (fn {s d} {p.done seq})))})
+(fun {p.event n id event data} {if (== n p.n) (do
+  =(src (p.src id))
+  (if (elem? event {:edit :scroll :resize :over :out}) (do ; (Of these only the last one counts)
+    =(others (fn {l} {filter (fn {x} {not (and (eq (fst x) src) (eq (snd x) event))}) l}))
+    (set! {events.queue events.now} (others events.queue) (others events.now)))
+    (set! {p.asked} 0))
+  (signal src event data))})
+(fun {p.key n code} {p.event n "keys" :press (p.key-of code)})
+(def {p.keys} {:up :down :right :left :home :end :ins :del :pgup :pgdn :f1 :f2 :f3 :f4 :f5 :f6 :f7 :f8 :f9 :f10 :f11 :f12})
+(fun {p.key-of code} {if (and (>= code 128) (< code 150)) (nth (- code 128) p.keys) (code-char code)})
+; Its reader's own: the browser waits for these, for an E (after a D, if it's to do what it does)
+(fun {p.hook seq event data} {do
+  (signal :surfer event data (fn {s d} {p.done seq}))
+  (signal :wire :hooked seq)})
+(fun {p.hook-key seq code} {p.hook seq :key (p.key-of code)})
+
+; ---- The page
+
+(fun {p.page n surf codes} {do
+  (p.clear)
+  (set! {p.n p.surf p.scope p.asked p.stopped p.said} n surf NIL 0 NIL "")
+  (signal :surfer :opened (p.facts) (fn {s d} {if (and (> codes 0) (== n p.n)) (p.begin codes)}))
+  (signal :surfer :shown (p.facts))
+  NIL})
+(fun {p.facts} {#([[:surf p.surf] [:number p.n]])})
+(fun {p.begin codes} {do
+  =(texts (map (fn {i} {p.file (+ p.base (code-char (+ 65 i)))}) (range 0 codes)))
+  (set! {p.scope} (new-scope (join p.names p.given) p.limits))
+  (p.scope p.own)
+  (each {c texts} (if p.stopped NIL (try (p.scope (read (str-join (list "(prompt " c "\n)")))) (p.failed &err &code))))
+  (if p.stopped NIL (signal {:el :page} :load NIL))
+  NIL})
+; It's left: its :unload handlers are run now, as far as they go without waiting
+(fun {p.leave surf} {do
+  =(src {:el :page})
+  (each {h (hash-get events.on :unload)} (if (eq (fst h) src) (try ((snd h) src surf) NIL)))
+  (p.clear)
+  (if (> p.n 0) (signal :surfer :closed (p.facts)))
+  (set! {p.n p.scope} 0 NIL)
+  NIL})
+; Nothing of the page's is asked for, or waits, any more
+(fun {p.clear} {do
+  (each {tm p.timers} (events-cancel events.own tm))
+  (set! {p.timers} NIL)
+  =(ours (fn {l} {filter (fn {x} {not (qexpr? (fst x))}) l}))
+  (each {e (hash-keys events.on)} (do
+    =(l (ours (hash-get events.on e)))
+    (if l (hash-put events.on (list e l)) (hash-remove events.on e))))
+  (set! {events.queue events.now events.gone} (ours events.queue) (ours events.now) (1+ events.gone))
+  NIL})
+
+; An error of its code's: its :error handler's, if it has one and can go on, or said
+(fun {p.failed message code} {cond
+  {(eq code :left) NIL}                                     ; (Something asked after its page was left)
+  {(and (not (elem? code {:time :nomem})) (events.asked? {:page} :error))
+    (signal {:page} :error (list message code) (fn {s d} {p.fault message code}))}
+  {T (p.fault message code)}})
+(fun {p.fault message code} {do
+  (p.alert message)
+  (if (and (elem? code {:time :nomem}) (not p.stopped)) (do
+    (set! {p.stopped} T)
+    (p.clear)
+    (signal :surfer :stopped (list (p.facts) code) (fn {s d} {p.tell "A" "The page's code has been stopped"}))))
+  NIL})
+(fun {p.alert text} {do (signal :surfer :alert text (fn {s d} {surfer-say (+ "The page says: " text)})) NIL})
+; ... and its reader's own code's: something said, and a page gone to
+(fun {surfer-say text} {p.tell "A" (if (> (len text) 250) (substring text 0 250) text)})
+(fun {surfer-go surf} {p.tell "G" surf})
+; (events.hl's, for an error in a handler or a timer: whose it is)
+(hash-put events.own (list :failed (fn {source e} {
+  if (or (qexpr? source) (int? source))
+    (p.failed (hash-get e :message) (hash-get e :code))
+    (p.tell "A" (+ "surfer.hl: " (hash-get e :message)))})))
+
+; ---- What its code is given of the program's
+
+(fun {p.id id} {if (atom? id) (list :el id) (error "'on' expects an element's id, an atom" :inval)})
+(fun {p.source id event} {if (and (eq id :page) (eq event :error)) {:page} (p.id id)})
+(fun {p.room} {do
+  =(n (len p.timers))
+  (each {e (hash-keys events.on)} (set! {n} (+ n (len (hash-get events.on e)))))
+  (if (or p.stopped (> n p.most)) (error "The page waits for too much" :range) NIL)})
+(fun {p.text-of id} {if (atom? id) (p.name-of id) (error "An element's id is an atom" :inval)})
+(fun {p.name-of a} {do
+  =(s (substring (to-str a) 1))
+  (if (>= (index-of s "\n") 0) (error "That can't be a name" :inval) s)})
+(fun {p.on id event f} {do
+  (p.room)
+  (events-on events.own (p.source id event) event (if (eq event :error)
+    (fn {s data} {do =(v (f id data)) (if (error? v) (do (p.fault (error-message v) (error-code v)) NIL) v)})
+    (fn {s data} {f id data})))
+  (p.wants)})
+(fun {p.off id event} {do (events-off events.own (p.source id event) event NIL) (p.wants)})
+(fun {p.signal id event} {do
+  (if (atom? event) NIL (error "An event's name is an atom" :inval))
+  (signal (p.source id event) event (if &_ (fst &_) NIL))})
+(fun {p.timer secs again f} {do
+  (p.room)
+  =(tm NIL)
+  =(least (if (num? secs) (max secs (if again 0.05 0)) secs))
+  (set! {tm} (events.timer events.own least again (fn {} {do (if again NIL (p.forget tm)) (f)})))
+  (set! {p.timers} (cons tm p.timers))
+  tm})
+(fun {p.forget id} {set! {p.timers} (filter (fn {x} {not (eq x id)}) p.timers)})
+(fun {p.cancel tm} {if (elem? tm p.timers) (do (p.forget tm) (events-cancel events.own tm)) NIL})
+(fun {p.await wanted secs k} {do
+  (p.room)
+  =(timer NIL)
+  =(l NIL)
+  =(done (fn {answer} {do
+    (each {x l} (events.drop events.own (fst x) (snd x) (thd x)))
+    (if timer (p.cancel timer))
+    (k answer)}))
+  (each {w wanted} (do
+    =({id event} (fst w) (snd w))
+    =(src (p.source id event))
+    (set! {l} (cons (list src event (events.add events.own src event (fn {s d} {done (list id event d)}))) l))))
+  (if secs (set! {timer} (p.timer secs NIL (fn {} {done NIL}))))
+  (p.wants)})
+
+; What a value's to be, as the browser takes it: s and a text, or l and IDML
+(fun {p.item? x} {or (string? x) (num? x)
+  (and (qexpr? x) (>= (len x) 2) (atom? (fst x)) (qexpr? (snd x))
+    (all? (fn {a} {and (qexpr? a) (== (len a) 2) (atom? (fst a)) (string? (snd a))}) (snd x)) (all? p.item? (drop 2 x)))})
+(fun {p.set id v} {do
+  =(name (p.text-of id))
+  (cond
+    {(string? v) (p.ask "=" (format "{}\ns{}" name v))}
+    {(num? v) (p.ask "=" (format "{}\ns{}" name (to-str v)))}
+    {(t? v) (p.ask "=" (format "{}\nt" name))}
+    {(nil? v) (p.ask "=" (format "{}\nn" name))}
+    {(and (qexpr? v) (all? p.item? v)) (p.ask "=" (format "{}\nl{}" name (idml-write v)))}
+    {T (error "An element's value is a text, a number or a list of them and elements" :inval)})
+  NIL})
+(fun {p.attr id name} {p.ask "a" (format "{}\n{}\n" (p.text-of id) (p.text-of name))})
+(fun {p.set-attr id name v} {do
+  (if (or (not (atom? name)) (elem? name {:id :name}) (not (p.plain? (p.name-of name)))) (error "'set-attr' can't set that" :inval))
+  (p.ask "b" (format "{}\n{}\n{}" (p.text-of id) (p.name-of name) (cond {(nil? v) "-"} {(string? v) (+ "+" v)} {T (+ "+" (to-str v))})))
+  NIL})
+(fun {p.set-look name prop v} {do
+  (if (and (atom? prop) (or (atom? name) (string? name)) (or (string? v) (num? v))) NIL
+    (error "'set-look' expects a look's name, a property and its value" :inval))
+  =(name (if (atom? name) (p.name-of name) name))         ; (like itself: its other properties stay)
+  (p.ask "k" (idml-write (list (list :look (list (list :name name) (list :like name) (list prop (if (string? v) v (to-str v))))))))
+  NIL})
+(fun {p.count} {do
+  (if (>= p.asked p.most-asks) (error (format "The page has asked too much ({} times since its reader did anything)" p.most-asks) :range))
+  (set! {p.asked} (1+ p.asked))
+  NIL})
+(fun {p.go surf} {do
+  (if (string? surf) NIL (error "A SURF is a text" :inval))
+  (p.count)
+  (p.tell "g" surf)})
+(fun {p.idml-read text} {do
+  (if (string? text) NIL (error "'idml-read' expects a string" :inval))
+  (fst (read (p.ask "r" text)))})
+
+; ---- The grid: the file the browser says a SURF is, if it's of the page's own host.  It's waited for in a timer of its own, so
+; not in the page's time
+(fun {p.grid verb surf x k} {do                            ; (An error is the code's, there where it asked)
+  =(r (try (p.where verb surf x) (list :bad &err &code)))
+  (if (eq (fst r) :bad) (k r) (p.request verb (fst r) (snd r) k))})
+(fun {p.where verb surf x} {do
+  (if (elem? verb {:select :create :update :delete :submit}) NIL (error (format "The grid has no verb {}" (repr verb)) :inval))
+  (if (string? surf) NIL (error "A SURF is a text" :inval))
+  (p.count)
+  =(text (if (string? x) x (p.freeze x)))
+  (list (p.ask "p" surf) text)})                            ; (Its SURF, whole, and its path)
+(fun {p.request verb at text k} {do
+  =(asked NIL)
+  (set! {p.asks} (1+ p.asks))
+  =(page p.n)
+  =(over (fn {r} {do                                        ; (The code goes on, then it's no longer waited for)
+    =(e (if (== page p.n) (try (do (k r) NIL) (list &err &code)) NIL))
+    (set! {p.asks} (1- p.asks))
+    (p.later)
+    (if e (error (fst e) (snd e)) NIL)}))
+  (signal :surfer :ask (list verb (fst at)) (fn {s d} {do
+    (set! {asked} T)
+    (p.timer 0 NIL (fn {} {do
+      =(r (try (list :good (p.verb verb (fst at) (snd at) text)) (list :bad (format "{}: {}" (fst at) &err) &code)))
+      (over r)}))}))
+  (signal :wire :then (fn {} {if asked NIL (over (list :bad (format "{}: refused by its reader" (fst at)) :perm))}))
+  NIL})
+(fun {p.verb verb surf path text} {cond
+  {(eq verb :select) (p.select surf path)}
+  {(eq verb :create) (do
+    (if (try (do (stat path) T) NIL) (error (errstr :exist) :exist))
+    (p.write (sys-create path 1 0) text))}
+  {(eq verb :update) (p.write (sys-open path 17) text)}
+  {(eq verb :delete) (do (sys-remove path) NIL)}
+  {T (do
+    =(fd (sys-open path 2))
+    =(r (try (list (do (p.put fd text) (sys-seek fd 0) (p.read-all fd))) (list NIL &err &code)))
+    (sys-close fd)
+    (if (tail r) (error (snd r) (thd r)) (fst r)))}})
+; All of a text written, or it's an error: sys-write takes 1536 bytes at most, and can write fewer than it's given
+(fun {p.put fd text} {do
+  =({i n} 0 1)
+  (while (and (< i (len text)) (> n 0))
+    (set! {n} (sys-write fd (substring text i (min 1024 (- (len text) i)))))
+    (set! {i} (+ i n)))
+  (if (< i (len text)) (error (errstr :io) :io) NIL)})
+(fun {p.write fd text} {do
+  =(r (try (p.put fd text) (list &err &code)))
+  (sys-close fd)
+  (if r (error (fst r) (snd r)) NIL)})
+(fun {p.select surf path} {
+  if (hash-get (stat path) :dir)
+    (try (p.file (+ path "/index.idml")) (if (eq &code :noent) (p.listing surf path) (error &err &code)))
+    (p.file path)})
+(fun {p.listing surf path} {do
+  =(dir (if (ends-with? surf "/") surf (+ surf "/")))
+  =(items (map (fn {n} {list :item NIL (list :link (list (list :surf (+ dir n))) n)}) (ls path)))
+  (idml-write (list (list :idml NIL (list :metadata NIL (list :title NIL dir)) (list :document NIL (list :h1 NIL dir) (join {:list {}} items)))))})
+
+; A value as danlang's freeze writes it, for a host's thaw
+(fun {p.freeze x} {cond
+  {(eq (type-of x) :hash) (str-join (list "(hash" (str-join (map (fn {k} {str-join (list " {" (repr k) " " (p.freeze (hash-get x k)) "}")}) (hash-keys x))) ")"))}
+  {(nil? x) "NIL"}
+  {(qexpr? x) (str-join (list "[" (str-join (map p.freeze x) " ") "]"))}
+  {T (repr x)}})
+
+; ---- IDML in lists, as danlang's idml-read has it
+(fun {idml-attr x name} {do =(a (find (fn {a} {eq (fst a) name}) (snd x))) (if a (snd a) NIL)})
+(fun {idml-text x} {if (string? x) x (str-join (map idml-text (drop 2 x)))})
+(fun {idml-find items name} {
+  foldl join NIL (map (fn {x} {
+    if (string? x) NIL (join (if (eq (fst x) name) (list x) NIL) (idml-find (drop 2 x) name))}) items)})
+(fun {p.plain? s} {and (neq s "") (all? (fn {c} {or (alpha? c) (digit? c) (eq c \-)}) (str-chars s))})
+(fun {p.escape s} {str-replace (str-replace (str-replace s "~" "~~") "{" "~{") "}" "~}"})
+(fun {p.write-attr a} {do
+  =({name v} (p.name-of (fst a)) (snd a))
+  (if (p.plain? name) NIL (error "'idml-write': an attribute is {:name \"value\"}" :inval))
+  (if (eq v "") name (str-join (list name ": \"" (str-replace (str-replace v "\\" "\\\\") "\"" "\\\"") "\"")))})
+(fun {p.write-item x} {cond
+  {(string? x) (p.escape x)}
+  {(num? x) (to-str x)}
+  {T (do
+    =(name (p.name-of (fst x)))
+    (if (p.plain? name) NIL (error "'idml-write': an element's name is an atom, letters and digits" :inval))
+    (str-join (list "~" name (if (snd x) (+ "(" (str-join (map p.write-attr (snd x)) ", ") ")") "") "{"
+      (if (eq (fst x) :code) (p.write-code (str-join (drop 2 x))) (str-join (map p.write-item (drop 2 x)))) "}")))}})
+(fun {p.write-code c} {
+  if (== (count (fn {x} {eq x \{}) (str-chars c)) (count (fn {x} {eq x \}}) (str-chars c))) c
+    (error "'idml-write': code whose braces don't balance" :inval)})
+(fun {idml-write items} {if (qexpr? items) (str-join (map p.write-item items)) (error "'idml-write' expects a document, a list" :inval)})
+
+(def {p.given} (list
+  (list (fst {page.on}) p.on) (list (fst {off}) p.off) (list (fst {signal}) p.signal) (list (fst {page.timer}) p.timer)
+  (list (fst {cancel}) p.cancel) (list (fst {page.await}) p.await) (list (fst {page.grid}) p.grid) (list (fst {page.alert}) p.alert)
+  (list (fst {value}) (fn {id} {p.ask "V" (p.text-of id)})) (list (fst {set-value}) p.set)
+  (list (fst {attr}) p.attr) (list (fst {set-attr}) p.set-attr) (list (fst {set-look}) p.set-look)
+  (list (fst {surf}) (fn {} {p.surf})) (list (fst {go}) p.go)
+  (list (fst {idml-read}) p.idml-read) (list (fst {idml-write}) idml-write) (list (fst {idml-find}) idml-find)
+  (list (fst {idml-text}) idml-text) (list (fst {idml-attr}) idml-attr)))
+
+; ---- Started
+(set! {p.base} (snd args))
+(on stdin :ready p.feed)
+(on :wire :next (fn {s d} {p.end}))
+(on :wire :lines (fn {s d} {p.lines}))
+(on :wire :hooked (fn {s seq} {p.tell "E" (to-str seq)}))
+(on :wire :then (fn {s f} {f}))
+(if (tail (tail args)) (try (load "/sram/grid/surfer.hl") (p.tell "A" (+ "surfer.hl: " &err))))
+(p.next)
+(while 1 (try (run-events) (p.tell "A" &err)))

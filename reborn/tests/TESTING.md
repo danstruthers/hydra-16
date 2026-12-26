@@ -47,7 +47,7 @@ With RULES=NAME and no tests named, the runner still takes only the meaning chec
 `--changed` or `--near`, it takes the meaning checks among the tests those select.
 
 After a run, `obj/testtimes.json` has each test's wall time, CPU time (its process's own: the measure to trust when
-other runs share the machine) and cycles, and in `all` every test's last; the parallel runner starts the longest
+other runs share the machine) and cycles, and in `all` every test's last (a 2.0A board's run: `obj/testtimes20.json`); the parallel runner starts the longest
 first by them. Each test runs in a process of its own, `-j` (the cores) at a time. A test's ROM image is kept in
 `obj/imgcache` by its inputs' sha1 (the modules, the init, the BIOS, the ROM disk's files, the image tools): made
 once a build, not once a test.
@@ -68,6 +68,16 @@ budgets, `send`, a `/pc`, a machine of its own but the input and the SD card, or
 - `SCENES_TRACE=DIR`: each dq0 test's cycles, output hash, failures and notes in `DIR/NAME.json`, to hold a run with
   scenes to one without (a test taken up must end exactly as it does from its start: the same cycles, the same
   output; one that doesn't is `scene: false`).
+
+## The board: `HYDRA_BOARD`
+
+The tests' machine is a 2.0A board. `--board 1.8D` (or `HYDRA_BOARD=1.8D`, which the soaks and `sim/run.js` take too) makes it
+a 1.8D, and `--board both` runs the tests on one and then the other. The paged ROM is the same; the BIOS ROM is the
+board's. A cycle is then 7.16 MHz's: a test's limit (`cycles`) is doubled there, a second in a test's own check is
+`3579545 * clockOf(m)`, and a budget (`max`) can be a function of `{ board, clock, acia }`. The emulator's typist keeps the same time on both
+(its keys and waits are twice as many cycles there); the wait `\u0104` is 2M cycles on either, for a line typed as a
+program is part way through its work. A test marked `skip20` (its reason) isn't run on a 2.0A board, and
+the run says so: `SKIP`.
 
 ## The machine's memory: `HYDRA_MODULES`
 
@@ -221,7 +231,7 @@ HEAD~1). `--tier report --list` shows each step and what it would run.
 
     node sim/test.js --tier lead
 
-This runs the whole suite (dq0answer at DQ0ANS_WAIT=0 in it), RULES=null's meaning tests, the soaks
+This runs the whole suite on each board (dq0answer at DQ0ANS_WAIT=0 in it), RULES=null's meaning tests, the soaks
 (`soak.js -n 200`, `-n 60 -fight 0.8` and `-n 20 -life 3 -same`), dq0answer at DQ0ANS_WAIT=1 and 2, and the parser's checks.
 The plain soak hardly meets a denizen in 60 turns.  `-fight` plays scenes (a hostile theme, foes brought near as none come), tells the
 blows, the foes felled and the deaths, and fails a run with too few (until 2026-11-04 it was the plain soak over again: its first 100

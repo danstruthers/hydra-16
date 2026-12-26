@@ -16,7 +16,7 @@ Here is every page in the two books that's meant to be copied, and how to print 
 | The exit-ticket page | Students | Topic 18 | At the end of a lesson |
 | The build log, Units 1 to 5 | The builders, with one copy for each board | The Companion's Part One | As the build starts |
 | The lab sheets, Labs 1 to 26 | Each student | The Companion's Part Two | The lesson before each lab |
-| The projects, Projects 1 to 10 | Each student | The Companion's Part Three. Project 10 is a blank sheet for a project of the student's own | When a project starts |
+| The projects, Projects 1 to 11 | Each student | The Companion's Part Three. Project 11 is a blank sheet for a project of the student's own | When a project starts |
 | The reference cards, Cards 1 to 9 | Each student, to keep | The Companion's Part Four | With the first lab that needs each one |
 | What I Know Now | Each student | The Companion's Part Five | In the first lesson, and again at the showcase |
 | The Logbook, the Skills Passport | Each student | The Companion's Part Five | At the start, and kept all course |
@@ -39,5 +39,5 @@ The first writes a PDF for each unit, lab, project, card and record page of the 
 only some of them, name them after `--split`, as in `node manual/build.js companion --split lab05 card2`.
 
 **How much paper.** A lab sheet is four pages, which is two sheets of paper printed on both sides.
-Labs 19, 21, 23, 24 and 26 are five pages, or three sheets. A project is four or five pages, and a card is one sheet.
-The whole Companion is 227 pages, or 114 sheets.
+Labs 19, 21, 23, 24 and 26 are five pages, or three sheets. A project is four to six pages, and a card is one sheet.
+The whole Companion is 235 pages, or 118 sheets.

@@ -21,7 +21,8 @@ new-window [-g] [command [argument ...]]
 
 A new window is made and shown, and the command is started in it with the window as its standard input, output
 and error. The command is run by a login shell (`rc -l -c`), so it has the default namespace and the profile's
-settings, and `$window` in its environment is the new window's number.
+settings, and `$window` in its environment is the new window's number. The window is on the console the command
+was typed at, `$console`: `#c`, the serial port's, or `#k`, a Vera X's screen.
 
 `new-window` does not wait: it ends as soon as the command has been started, and the prompt returns in the old
 window. The new window closes by itself when the command ends.
@@ -116,8 +117,8 @@ does. It is the program HyBASIC's `PLAY` statement runs. Chapter 15 describes th
 
 #### Exit status
 
-Empty when the song has been played. `1` if the file can't be read or the music has a mistake in it, which is
-reported. `usage` for bad arguments.
+Empty when the song has been played. `1` if the file can't be read. Otherwise the message's own words: `not a song`,
+`no sound`, `channels busy`, or what is wrong with the music (`channel 0: what is h`). `usage` for bad arguments.
 
 #### See also
 
@@ -145,7 +146,7 @@ One line is printed for each task in use, under a heading:
 | Column | Meaning |
 |---|---|
 | `task` | The task's number, 0 to 15 |
-| `state` | `ready` to run; `wait`ing for a child to end; `sleep`ing; waiting for an `event`; in a `call` to a driver, waiting for its answer; `blocked`, waiting to call a driver that is busy; `new`, being set up; `idle`, a driver with nothing asked of it; or `stopped`, by the debugger or its `/proc` file, whatever it was doing |
+| `state` | `ready` to run; `wait`ing for something, such as a child to end; `sleep`ing; waiting for an `event`; in a `call` to a driver, waiting for its answer; `blocked`, waiting to call a driver that is busy; `new`, being set up; `idle`, a driver with nothing asked of it; or `stopped`, by the debugger or its `/proc` file, whatever it was doing |
 | `parent` | The task that started it; `-` for those the kernel started |
 | `cpu` | The processor time it has had, in seconds to a tenth |
 | `group` | Its note group: the tasks a <kbd>CTRL</kbd>-<kbd>C</kbd> reaches together |
@@ -214,12 +215,13 @@ rc [-l] -c commands
 : A login shell: build the default namespace and run the profile, `/rom/lib/profile`, before anything else.
 
 `-i`
-: Interactive: print the prompt and carry on after errors, even when the commands come from a file.
+: Interactive, as rc is when it reads standard input. With a file it prints no prompt; what changes is that
+  <kbd>CTRL</kbd>-<kbd>C</kbd> ends only the command that is running, and the file goes on with the next one.
 
 #### Description
 
-With no file and no `-c`, rc reads commands from standard input, printing its prompt first if that is a
-console. It ends at the end of its input (<kbd>CTRL</kbd>-<kbd>D</kbd> at the keyboard) or at `exit`.
+With no file and no `-c`, rc reads commands from standard input, printing its prompt before each (from a pipe or a file
+too). It ends at the end of its input (<kbd>CTRL</kbd>-<kbd>D</kbd> at the keyboard) or at `exit`.
 
 rc's language is described in Chapter 8, and its own commands at the end of this chapter.
 
@@ -345,7 +347,8 @@ scom [-l | n]
 #### Description
 
 `scom` is an rc script (`cat /bin/scom` shows it), which runs `play` on the ROM's song, `/rom/songs/scom.zsm`: the
-first tune the Hydra ever played. With no argument it plays the song once.
+first tune the Hydra ever played. With no argument it plays the song once. The script is two commands long, and an
+example of a script that is run by its name (section 8.13).
 
 #### Exit status
 
@@ -353,7 +356,7 @@ first tune the Hydra ever played. With no argument it plays the song once.
 
 #### See also
 
-`play`; Chapter 15.
+`play`, `rc`; Chapter 15.
 
 ## slay
 
@@ -458,16 +461,18 @@ before both, unless `-f` is given.
 With `-n`, lines are in the order of the whole numbers they start with, so 9 comes before 10, where plain
 sorting puts `10` first. The number is an integer, perhaps with spaces before it and a sign; its digits stop
 at anything else, a decimal point too, so `2.5` counts as 2. A line that doesn't start with a number counts as
-0. Lines whose numbers are the same are put in the order of their bytes.
+0. Lines whose numbers are the same are put in the order of their bytes, so 2.15 comes before 2.5, but -2.1 comes
+before -2.5 too.
 
 #### Exit status
 
 Empty on success. `1` if a file can't be read; the others are still sorted. `too big` if the lines don't fit in
-memory (`sort: too big: out of memory`). `usage` for an unknown option.
+memory (`sort: too big: out of memory`), and then nothing is printed. `write error` if the output can't be written.
+`usage` for an unknown option.
 
 #### Notes
 
-The text must fit in memory: `sort` is for files of a size a person would edit, not for megabytes.
+The text must fit in memory, about 20K of it: `sort` is for files of a size a person would edit, not for megabytes.
 
 #### See also
 
@@ -487,6 +492,118 @@ cd /ram
 9
 9
 10
+```
+
+## start
+
+A program: starts a driver of the paged ROM.
+
+#### Syntax
+
+```text
+start driver [argument ...]
+```
+
+#### Arguments
+
+*driver*
+: The driver's name, as `mods` lists it. Its kind there is `driver`, or `boot` for one that the kernel starts itself.
+
+*argument*
+: Arguments for the driver. `cons` takes one: `serial` (the serial port's console, `#c`; also what it is with none) or
+  `screen` (a Vera X's, `#k`).
+
+#### Description
+
+The driver is started in the highest free task, with no parent and a note group of its own, and `start` waits until it
+is ready: its device names can be used at once. They appear in `/dev` when a namespace is next built (a new shell's),
+or by a `bind`.
+
+The boot script, `/lib/boot`, starts the system's drivers this way (section 7.4). A card's `/lib/boot` is run in
+place of the ROM disk's.
+
+#### Exit status
+
+Empty when the driver has started. `1` otherwise, after a message that ends with the reason:
+
+| Message | Cause |
+|---|---|
+| `not found` | There is no module of that name in the paged ROM |
+| `not a driver` | The module is a program or a library |
+| `no such device` | The driver's hardware isn't there: `vid`, or `cons screen`, with no Vera X |
+| `already exists`, `busy` | The driver is running already |
+| `invalid argument` | An argument the driver doesn't know |
+
+`usage` with no arguments.
+
+#### See also
+
+`mods`; section 7.4.
+
+#### Example
+
+```session
+/> start snd
+start: snd: already exists
+/> start cons screen
+start: cons: no such device
+/> start rc
+start: rc: not a driver
+```
+
+## surf
+
+A program: shows the grid's pages on the Vera X's screen, with their pictures and the mouse.
+
+#### Syntax
+
+```text
+surf [surf]
+```
+
+#### Arguments
+
+*surf*
+: The page, as for `textsurf`.
+
+#### Description
+
+It does what `textsurf` does, with its keys and its two files, and more:
+
+| | What it does |
+|---|---|
+| The mouse's left button | Follows, presses, ticks or starts typing in what is under the pointer |
+| The mouse's wheel | Moves through the page |
+| `m` | Changes between 80 columns by 60 lines and 40 by 30 |
+
+A page's pictures are shown on it: with 80 columns, those of 2 or 4 colours; with 40, those up to 320
+dots wide. `img` in Chapter 6 of this book says what becomes of the others.
+A `.bmx` file can be gone to as a page can, and is shown alone, until a key is
+pressed.
+
+#### Exit status
+
+Empty, or `1` with one of these messages:
+
+| Message | Cause |
+|---|---|
+| `surf: there's no Vera X: textsurf shows the grid on any terminal` | |
+| `surf: this isn't the Vera X's screen: run it there, or textsurf here` | It was started from another console |
+
+`usage` for more than one argument.
+
+#### Notes
+
+There is no `-`: `textsurf` is the one for scripts. A handler for `:mouse` in `surfer.hl` hears of what the mouse does.
+
+#### See also
+
+`textsurf`, `play`; Chapter 6 of this book; section 26.7.
+
+#### Example
+
+```text
+surf /ram/flag.idml
 ```
 
 ## tail
@@ -568,6 +685,152 @@ tee: /rom/no: read-only
 x
 status 1
 x
+```
+
+## textsurf
+
+A program: shows the grid's pages on any terminal, or as plain text for a script.
+
+#### Syntax
+
+```text
+textsurf [surf]
+textsurf [surf] - [file]
+```
+
+#### Arguments
+
+*surf*
+: The page: `grid!host/path`; `file!/path` or a path that starts with `/`, for one of the Hydra's own files; or
+  `host/path`, which is on the grid. A name without a `/` in front is always a host's: `/ram/club.idml` is the file, and
+  `club.idml` isn't. Without *surf*, `textsurf` asks for it.
+
+`-`
+: Print the pages on standard output, as text without colours, 76 columns wide, and take commands in place of keys.
+
+*file*
+: Where the commands are. Standard input if it is left out; `/dev/null` for no commands, to print a page and end.
+
+#### Description
+
+A page is a file in IDML (Chapter 6 of this book). A file of text is shown too, and so is a directory: its `index.idml`,
+or a list of what is in it.
+
+`file!` pages come from the Hydra's own files. The grid's come through the PC, as files under `/grid`, which needs the
+PC tool or the emulator's `--grid` (Appendix H).
+
+The page fills the screen, with its SURF and title in the top row and the keys in the bottom one:
+
+| Key | What it does |
+|---|---|
+| Up, Down, Page Up, Page Down, Home, End | Moves through the page. The space bar is Page Down |
+| <kbd>TAB</kbd> or Right; Left | Chooses the next thing that can be acted on; the last one |
+| <kbd>RETURN</kbd> | Follows, presses or ticks it, or starts typing in it. Then <kbd>RETURN</kbd> again ends the typing, <kbd>TAB</kbd> goes on to the next, and <kbd>ESC</kbd> puts back what was there |
+| Digits, <kbd>RETURN</kbd> | Acts on the thing with that number. A text after the number is put in it |
+| `n` | Shows the numbers, or hides them |
+| `b` | Back to the page before, up to 64 pages |
+| `r` | Fetches the page again |
+| `g` | Goes to a SURF. Here a name is beside the page shown, as in a link |
+| `/` | Finds a text. With none, the same one again |
+| `t` | Shows the page as it was sent, or as a page again |
+| `l` | Leaves out the page's own looks, or puts them back |
+| <kbd>CTRL</kbd>-<kbd>L</kbd> | Draws the screen again |
+| <kbd>CTRL</kbd>-<kbd>C</kbd> | Stops waiting for a page, or stops the page's code; with neither, ends the program |
+| `?` | Shows the keys |
+| `q` | Ends the program |
+
+With `-`, the page is printed, and then each line of commands with a `> ` before it and what it changed. After each
+thing that can be acted on there is its number in brackets:
+
+| Command | What it does |
+|---|---|
+| *N* | Follows, presses or ticks thing *N* |
+| *N* *text* | Puts *text* in input *N* |
+| `g` *surf* | As the key |
+| `b`, `r`, `t`, `l`, `q` | As the keys |
+
+The program ends after the last line. A line it doesn't know gets a line that starts with `? ` and lists them.
+
+Two files of the reader's own are used if they are there: `/sram/grid/looks.idml`, whose looks are laid over every
+page's, and `/sram/grid/surfer.hl`, a program (the last part of Chapter 6 of this book).
+
+#### Exit status
+
+Empty, also when a page couldn't be shown: with `-`, look for a line that starts with `* `. `1` if *file* can't be
+read. `usage` for other arguments.
+
+#### Errors
+
+What goes wrong with a page is in the bottom row, or, with `-`, in a line after `* `. `link`, `form`, `look` and `alert`
+in Chapter 6 of this book have those of their own. The others:
+
+| Message | Cause |
+|---|---|
+| `Stopped` | <kbd>CTRL</kbd>-<kbd>C</kbd>, while waiting |
+| `This is the first page` | `b`, with no page to go back to |
+| `Not found: ` *text* | `/` found nothing |
+| `There's no` *N* `on the page` | |
+| `/sram/grid/looks.idml isn't IDML` | It has a mistake, and isn't used |
+| `The page's looks are off`, `on` | After `l` |
+| `The page's code has been stopped` | By <kbd>CTRL</kbd>-<kbd>C</kbd>, or for its time or memory |
+| `The page's code doesn't keep up, and has been stopped` | 8K of events were waiting for it |
+| `The page's code has ended: hylang stopped` | |
+| `The page's code can't run` | There was no free task or no memory for it |
+
+#### Notes
+
+A page is fetched whole before it is shown. What was typed in it is gone once it is left.
+
+A whole SURF, `grid!` or `file!` and all, is at most 117 characters. A longer one is said to be too long.
+
+#### See also
+
+`surf`, `edit`; Chapter 6 of this book.
+
+#### Example
+
+<!-- session-script
+cd /ram
+echo '~h1{Tea}~p{How to ~link(surf: make.idml){make it}.}' >tea.idml
+echo 'Boil the water first.' >make.txt
+echo g make.txt >cmds
+echo b >>cmds
+textsurf /ram/tea.idml - cmds
+-->
+
+```session
+/> cd /ram
+/ram> echo '~h1{Tea}~p{How to ~link(surf: make.idml){make it}.}' >tea.idml
+/ram> echo 'Boil the water first.' >make.txt
+/ram> echo g make.txt >cmds
+/ram> echo b >>cmds
+/ram> textsurf /ram/tea.idml - cmds
+
+file!/ram/tea.idml
+
+Tea
+===
+
+How to make it[1].
+
+
+> g make.txt
+
+file!/ram/make.txt  (b: back)
+
+Boil the water first.
+
+
+
+> b
+
+file!/ram/tea.idml
+
+Tea
+===
+
+How to make it[1].
+
 ```
 
 ## top
@@ -800,12 +1063,14 @@ One program is started by the system itself, and is not meant to be typed.
 `init`
 : The first program, and the first program of every window. The kernel starts it as the system comes up; again
   for each window the user opens (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>), with the window's number as its
-  argument; and again whenever the first window's shell ends. It puts its standard input, output and error on
+  argument (and 16 added for a window of a Vera X's screen); and again whenever the shell of a console's first
+  window ends. It puts its standard input, output and error on
   its window's console, builds its namespace, and then becomes the shell: it runs the shell in its own task, in
   its own place, as `exec` does, so that no task is left behind only to wait for the shell. The shell is the one
   `/lib/shell` names (`/bin/forth -l` in the ROM's), or `rc -l` with no such file. The first time, as the system
-  starts, it also starts the RAM disks, sets the windows up from `/lib/windows`, lists the tasks and runs `hello`
-  (section 7.4).
+  starts, it also starts the RAM disks, runs the boot script `/lib/boot`, which starts the drivers that the kernel
+  hasn't, sets the windows up from `/lib/windows`, lists the tasks and runs `hello` (section 7.4). With a Vera X and
+  its keyboard controller, the shell it becomes is the screen's; the serial port's waits for <kbd>RETURN</kbd>.
 
 Because no task waits for a shell, a task whose parent has ended is simply let go by the kernel when it ends
 itself: there is nothing for it to be handed to.
@@ -819,6 +1084,26 @@ These are built into rc. Each changes something about the shell itself, its dire
 namespace, which a separate program could not do: a program is another task, and changes only its own.
 
 A built-in command's failure sets `$status` to the reason, and prints it as `rc: command: reason`.
+
+**rc's own errors.** When rc can't run a command line, it prints `rc: reason`, and the reason is `$status`. The rest of
+what it was reading is dropped: the line at the prompt, or the whole of a script, which ends.
+
+| Reason | Cause |
+|---|---|
+| `syntax error` | The line isn't in rc's language |
+| `bad $` | A `$` with no name after it |
+| `eof in quotes` | The text ended inside `'...'` |
+| `null list` | A word joined with `^` to an empty list |
+| `mismatched lists` | Two lists of different lengths joined with `^` |
+| `bad subscript` | In `$x(n)`, something that isn't a number |
+| `bad [ pattern` | A `[` that isn't quoted, with no `]` |
+| `bad redirection` | The file after `>` or `<` isn't one word, or its name is too long |
+| `too many fds` | More redirections at once than rc has room for |
+| `word too long` | A word of more than 254 characters |
+| `args too long` | A program's arguments longer than 176 bytes in all, counting one more for each, and one at the end |
+| `command too long` | One command, with all in its `{ }`, longer than 2,048 characters |
+| `too deep` | Functions, `.` and `eval` more than 8 deep in one another |
+| `out of memory` | rc's variables, functions and lists have filled its memory |
 
 ### . (dot)
 
@@ -840,9 +1125,11 @@ bind [-a | -b] [-c] new old
 
 Makes the directory or file *new* appear at the name *old* in this shell's namespace (Chapter 9). With no
 option *new* replaces what was at *old*; `-a` adds it after what is there, making a union directory, and `-b`
-before. `-c` lets files be created in it through the union.
+before. `-c` lets files be created in it through the union. Each of the two paths can be at most 63 characters long; a
+path that goes through *old* can still have 127.
 
-Status: `not found` if either name doesn't exist.
+Status: `not found` if *new* doesn't exist; `name too long`. *old* needn't exist: it can be used from then on, though the
+directory it is in doesn't list it.
 
 ### builtin
 
@@ -851,7 +1138,7 @@ builtin command [argument ...]
 ```
 
 Runs *command* as rc's built-in of that name, or as a program, passing over any function of the same name. It
-is how a function that wraps a command calls the real one: `fn cd { builtin cd $*; echo now in `{pwd} }`.
+is how a function that wraps a command calls the real one: `` fn cd { builtin cd $*; echo now in `{pwd} } ``.
 
 ### cd
 
@@ -902,7 +1189,7 @@ Attaches a driver's files, named by its device letter, at *old* in this shell's 
 what the driver has: which disk, for the file system's driver. The options are `bind`'s. The device name is
 quoted because `#` starts a comment in rc.
 
-Status: `no such device` if there is no such driver; `not found` if *old* doesn't exist.
+Status: `no such device` if there is no such driver; `name too long`. As with `bind`, *old* needn't exist.
 
 ### newns
 
@@ -910,8 +1197,9 @@ Status: `no such device` if there is no such driver; `not found` if *old* doesn'
 newns
 ```
 
-Throws away this shell's namespace and builds the default one again, from `/lib/namespace`, as a login shell
-does when it starts. It undoes every `bind`, `mount` and `unmount` the shell has made.
+Throws away this shell's namespace and builds the default one again, from `/rom/lib/namespace` and then the card's
+`/sd/0/lib/namespace`, if it has one, as a login shell does when it starts.
+It undoes every `bind`, `mount` and `unmount` the shell has made.
 
 The default namespace gives a task its own area of the RAM disk as `/ram`, named for the task's number. A
 shell that the system started, the first shell of a window, has that area as its `/ram` already, and `newns`
@@ -928,6 +1216,21 @@ shift [n]
 
 Drops the first *n* words of `$*`, the arguments of the script or function it is used in, so that `$2` becomes
 `$1`. *n* is 1 if it is left out. Shifting by more than there are leaves none.
+
+### speed
+
+```text
+speed
+speed fast|slow [command [arg ...]]
+```
+
+The shell's own speed: `fast`, 7.16 MHz, or `slow`, 3.58 MHz, slow mode. With nothing after it, prints it. With `fast`
+or `slow`, sets it, for the shell and what it starts from then on. With a command too (a program, a function or a
+built-in), runs that command at that speed and then puts the shell's back, also after Ctrl-C; the status is the
+command's. The other tasks' speeds don't change.
+
+Any other word prints `rc: speed: invalid argument`, and the status is `invalid argument`. A 1.8D board has the one
+speed, 3.58 MHz: every form works there, and the speed is always `slow`.
 
 ### unmount
 

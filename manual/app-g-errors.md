@@ -21,7 +21,7 @@ cat: nothing: not found
 | 7 | $07 | `E_BUSY` | busy | Something else is using it: a device opened by another program |
 | 8 | $08 | `E_RANGE` | out of range | A number outside the range allowed |
 | 9 | $09 | `E_FAULT` | bad address | An address a call can't use |
-| 10 | $0A | `E_NAMETOOLONG` | name too long | A path longer than 63 characters, or a name longer than 31 |
+| 10 | $0A | `E_NAMETOOLONG` | name too long | A path longer than 127 characters, a name longer than 31, or a place to `bind` or `mount` at longer than 63 |
 | 11 | $0B | `E_TOOBIG` | too big | Too big: a program's arguments longer than 176 bytes in all, or a program too big for its task's memory |
 | 32 | $20 | `E_NOENT` | not found | There's no file, directory, program or variable of that name. Check the spelling, and use `ls` |
 | 33 | $21 | `E_EXIST` | already exists | Something of that name is there already |
@@ -35,8 +35,8 @@ cat: nothing: not found
 | 41 | $29 | `E_ROFS` | read-only | The disk can only be read, like the ROM disk |
 | 42 | $2A | `E_IO` | i/o error | The hardware failed: an SD card that didn't answer, a bad read |
 | 43 | $2B | `E_NODEV` | no such device | There's no such device, or its hardware isn't there (a Vera X, a card) |
-| 44 | $2C | `E_PIPE` | broken pipe | Writing to a pipe whose reader has gone |
-| 45 | $2D | `E_NOEXEC` | not a program | The file isn't a program the Hydra can run |
+| 44 | $2C | `E_PIPE` | broken pipe | Writing to a pipe whose reader has gone; or reading a file in `/dev/ask` whose program has ended |
+| 45 | $2D | `E_NOEXEC` | not a program | The file isn't a program the Hydra can run, or it was made for another version of HydraOS |
 | 46 | $2E | `E_EOF` | end of file | The end of a file came too soon |
 | 47 | $2F | `E_NOTFS` | no file system | The disk has no HydraFS file system on it: `mkfs` makes one |
 | 48 | $30 | `E_MEDIA` | medium error | The disk (the card) has a fault, or was changed |
@@ -52,11 +52,11 @@ Each language shows these errors in its own way:
 
 | Where | How an error shows |
 |---|---|
-| rc | The program prints the message, and `$status` holds its status (section 8.9) |
-| Assembly language | C = 1 after the call, with the code in A. `ERRSTR` gives the message (section 27.13) |
+| rc | The program prints the message, and `$status` is usually just `1`. When one of rc's own commands failed, `$status` is the message itself (section 8.9) |
+| Assembly language | C = 1 after the call, with the code in A. `ERRSTR` gives the message (section 28.13) |
 | HyForth | An **ior** of -512 minus the code, so `not found` ($20) is -544. `throw` reports it with its message, and `ior>text` gives the message |
 | hylang | An error with the message "*name*: *message*". Its code, which `&code` and `(error-code e)` give, is the name in small letters without its `E_`, such as `:noent` |
-| HyBASIC | Error number 256 plus the code, so `not found` is 288. `ERR`, `ERR$` and `ERL` give the number, the message and the line |
+| HyBASIC | QuickBASIC's number, if it has one: a file not found is 53, already there 58, disk full 61, not allowed or read-only 70, and not a directory 76. Any other error's number is 256 plus the code, so `directory not empty` is 292. `ERR`, `ERR$` and `ERL` give the number, the message and the line |
 | C | `errno` set to the nearest C error, and `_oserror` to the code |
 
 The languages have errors of their own too: HyForth's `throw` codes (Appendix A), HyBASIC's errors (Appendix C), and
@@ -72,7 +72,7 @@ The numbers library (Chapter 18) has its own codes, which the languages show as 
 | 2 | Division by zero |
 | 3 | Not a number |
 | 4 | No room for the result |
-| 5 | Outside the function's domain (like the square root of a negative number, for a real result) |
+| 5 | Outside the function's domain (like the logarithm of 0) |
 | 6 | Not a base: a base string that doesn't name one (section 18.3) |
 | 7 | An integer is needed |
 | 8 | A real number is needed, not a complex one |

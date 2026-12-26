@@ -25,8 +25,8 @@ that code has finished: a closure.
 
 **Functions and their arguments.** A function called with fewer arguments than it has formals is not an error.
 The result is another function, which takes the rest: `((add 1) 5)` is `(add 1 5)`. Called with more than it
-has, it is an error, unless the function uses `&_`, which is the list of the extra ones. A function made with
-no formals refers to its arguments as `&1`, `&2` and so on.
+has, it is an error, unless the function uses the extra ones: `&_` is the list of them, and `&1`, `&2` and so on are
+the first, the second ... In a function made with no formals, those are all its arguments.
 
 The built-in functions follow the same rule. `(cons 1)` is not an error but a function, waiting for its
 list, and so is a built-in function called with no arguments at all: `(join)` is `join` itself. One given
@@ -38,7 +38,7 @@ Function.` The entries do not repeat these for every function.
 argument does not run: the error is its result. So an error travels outward through every expression that
 contains it until `try` catches it or it reaches the prompt. `(error "text")` makes one.
 
-**Numbers** are those of Chapter 18: integers of any length, exact fractions, decimals, complex numbers.
+**Numbers** are those of Chapter 18: integers of up to 255 bytes (614 digits), exact fractions, decimals, complex numbers.
 
 Each entry says what kind of thing it describes: a special form, a function, a function of the library,
 which is written in hylang itself and loaded as hylang starts, or one of the Hydra's libraries, which a
@@ -424,6 +424,48 @@ hylang> (abs 3-4i)
 => 5
 ```
 
+## after, every, cancel
+
+Functions of the `events` library, loaded with `(use "events")`: timers.
+
+#### Syntax
+
+```text
+(after seconds f)
+(every seconds f)
+(cancel timer)
+```
+
+#### Arguments
+
+*seconds*
+: A number, 0 or more. It need not be whole.
+
+*f*
+: A function of no arguments.
+
+#### Result
+
+`after` and `every` give the timer, a whole number that no other has had. `cancel` gives `NIL`.
+
+#### Description
+
+`after` has `run-events` call *f* once, that long from now; `every`, again and again, that far apart. Times are kept to the system's
+ticks, 1/200 of a second. They count from when the timer is made, whether `run-events` is running or not. If a slow handler makes several of
+an `every`'s turns go by, *f* is called once for them.
+
+`cancel` stops a timer. One that has finished does no harm.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `A timer is a number of seconds and a function` | An argument isn't, or *seconds* is less than 0 |
+
+#### See also
+
+`run-events`, `nap`, `sleep`.
+
 ## alpha?, digit?, space?, upper?, lower?
 
 Functions: tests of a character's kind.
@@ -451,7 +493,7 @@ Functions: tests of a character's kind.
 |---|---|
 | `alpha?` | A letter, A to Z or a to z |
 | `digit?` | A digit, 0 to 9 |
-| `space?` | A space, a tab, a line feed, a carriage return or a form feed |
+| `space?` | A space, a tab, a line feed, a vertical tab, a form feed or a carriage return |
 | `upper?` | A capital letter |
 | `lower?` | A small letter |
 
@@ -511,6 +553,50 @@ hylang> (or NIL 2 (print "not reached"))
 hylang> (list (and) (or))
 => {T NIL}
 ```
+
+## answer
+
+A function of the `talk` library, loaded with `(use "talk")`: makes a file whose contents a function gives.
+
+#### Syntax
+
+```text
+(answer name f)
+```
+
+#### Arguments
+
+*name*
+: A string of 1 to 15 characters, with no `/` in it.
+
+*f*
+: A function of one argument, the question, a string.
+
+#### Result
+
+The stream that the questions come from.
+
+#### Description
+
+Makes the file `/dev/ask/`*name*. When a program has written a question to it and reads the answer, `run-events` calls *f* with the question, and
+the program reads the text of *f*'s value. A program that only reads asks the question `""`. If *f* fails, the answer is `Error: ` and the
+error's message.
+
+The program must be in `run-events` to answer. The file goes when the program ends.
+
+A question or an answer can have 8,184 characters.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `already exists` | There's a file of that name there |
+| `invalid argument` | *name* is too long, or has a `/` in it |
+| `out of memory` | There are 8 such files already |
+
+#### See also
+
+`on`, `grid-talk`; sections 17.11 and 22.10.
 
 ## any?, all?
 
@@ -780,7 +866,8 @@ Functions: change, and list, the task's namespace.
 : The directory, or file, to make appear at *old*.
 
 *old*
-: The place in the tree that is changed. It must be there already.
+: The place in the tree that is changed. It needn't be there already: a path that names nothing can be used once
+  something is bound at it, but a listing of the directory above doesn't show it.
 
 *dev*
 : A device's name, such as `"#f"`, with *spec* choosing which of the device's trees: `"x"` is the ROM disk.
@@ -818,7 +905,7 @@ In a union with no member that takes creates, a new file is made in the director
 
 | Message | Cause |
 |---|---|
-| *path*`: not found` | *new* or *old* isn't there; or `unmount` of a place where nothing is bound |
+| *path*`: not found` | *new* isn't there; or `unmount` of a place where nothing is bound |
 | `'bind' expects :before, :after or :create` | Another atom was given |
 | *dev*`: no such device` | `mount` of a device that isn't there |
 
@@ -1366,8 +1453,8 @@ A library, loaded with `(use "clock")`: setting the clock, and the clock chip.
 
 | Form | What it does |
 |---|---|
-| `(set-date text)` | Sets the date and time, from a string in the form `"2026-10-13 09:41:00"`. With a clock chip fitted, the chip is set too. `NIL` |
-| `(rtc)` | What the system found for a clock chip as it started: a list holding `:running`, `:stopped` (the chip is there and needs setting) or `:none`, and `:battery-low` as well if its battery is running down |
+| `(set-date text)` | Sets the date and time, from a string in the form `"2026-10-13 09:41:00"`. With a time chip, the chip is set too. `NIL` |
+| `(rtc)` | How the time chip is: a list holding `:running`, `:stopped` (it needs setting: once it has been set, it's `:running`) or `:none` |
 
 #### Description
 
@@ -1390,7 +1477,7 @@ Reading the clock needs no library: `time`, `date` and `date-parts` are always t
 hylang> (use "clock")
 => NIL
 hylang> (rtc)
-=> {:none}
+=> {:stopped}
 hylang> (set-date "2026-10-13 09:41:00")
 => NIL
 hylang> (substring (date) 0 16)
@@ -1416,7 +1503,8 @@ A function: closes a stream.
 
 #### Result
 
-`NIL`. The file is closed, and what was written to it is safely in it.
+`NIL`. The file is closed, and what was written to it is safely in it. For a stream that `sh-open` made, `close` waits for
+the command to end, and gives its exit status.
 
 #### Description
 
@@ -1428,6 +1516,7 @@ stream is one: `Cannot read from this stream`, `Cannot write this stream`.
 | Message | Cause |
 |---|---|
 | `'close' expects a stream` | *s* is not a stream |
+| `Cannot close the console's streams` | *s* is `stdin`, `stdout` or `stderr` |
 
 #### See also
 
@@ -1719,8 +1808,8 @@ Special forms: tests on a name and on an expression.
 #### Description
 
 `defined?` returns `T` if the name is bound, in the current scope or any that encloses it, and `NIL` if it is
-not. The name is written in braces, so that it is not looked up, which would be an error for exactly the names
-the test is for.
+not. The name can be written with braces or without: it is not looked up, which would be an error for exactly the
+names the test is for. With several names in the braces, it returns `T` if all of them are bound.
 
 `expr?` returns `T` if its argument is something that can be evaluated.
 
@@ -1762,7 +1851,7 @@ These are the pieces to use for a device that has no library of its own, and the
 hylang> (use "dev")
 => NIL
 hylang> (dev.read "/dev/rtc")
-=> "none\n"
+=> "stopped\n"
 hylang> (dev.lines "/dev/serctl")
 => {"b9600" "x1" "pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone" "line 0 overruns, 0 framing errors, 0 dropped"}
 hylang> (dev.write "/dev/gpio/ctl" "out 2")
@@ -1910,7 +1999,7 @@ hylang> (use "disk")
 hylang> (map (fn {d} {d :disk}) (disks))
 => {"0" "r" "s" "x"}
 hylang> (map (fn {d} {list (d :label) (d :size)}) (df))
-=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 751}}
+=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 831}}
 hylang> (cards)
 => {0}
 ```
@@ -2059,7 +2148,7 @@ A special form: repeats a body a number of times.
 
 In the first form, *n* is evaluated once, and the body is evaluated *n* times with the symbol *i* bound to 0,
 then 1, up to *n* − 1. In the second form, the function *f* is called *n* times with those numbers as its
-argument.
+argument. *n* can be 16,383 at most: for more, use `while`.
 
 The result is `NIL`.
 
@@ -2206,6 +2295,7 @@ Environment values are text. A number put in comes back as a string: use `val` t
 | Message | Cause |
 |---|---|
 | `'setenv' expects a path` | *name* is not a string |
+| `Too long: a string of more than 8184 bytes` | The value's text is longer than that |
 
 #### See also
 
@@ -2797,8 +2887,9 @@ evaluated there. Its value is the call's.
 The body is one expression. For several, wrap them in `do`.
 
 Called with fewer arguments than formals, the function returns a function of the remaining formals, with the
-ones given already bound. Called with more, it is an error, unless the body refers to `&_`, which is bound to
-the list of the arguments beyond the formals. With no formals at all, the arguments are `&1`, `&2` and so on.
+ones given already bound. Called with more, it is an error, unless the body refers to the arguments beyond the
+formals: `&_` is bound to the list of them, and `&1`, `&2` and so on to each. With no formals at all, those are
+all the arguments.
 
 A function prints as `<function>` and its definition.
 
@@ -2811,7 +2902,7 @@ function is an ordinary value: `(list f)` is a list holding the function.
 
 | Message | Cause |
 |---|---|
-| `The function takes` *n* `arguments, not` *m* | Too many arguments, in a function that doesn't use `&_` |
+| `The function takes` *n* `arguments, not` *m* | Too many arguments, in a function that doesn't use `&_`, `&1` ... |
 
 #### See also
 
@@ -2954,6 +3045,93 @@ hylang> (format "{} is {x} in hex" 255 255)
 => "255 is FF in hex"
 hylang> (format "{} and {}" 1)
 => Error: 'format' has too few arguments for its {}s
+```
+
+## freeze, thaw
+
+Functions: a value as text, and the value again.
+
+#### Syntax
+
+```text
+(freeze x)
+(thaw text [scope])
+```
+
+#### Arguments
+
+*x*
+: A number, a string, a character, an atom, `NIL`, `T`, a list or a hash of such values, a function, or the rest of a run that `pause`
+  gave.
+
+*text*
+: A string that `freeze` made.
+
+*scope*
+: A closed scope that `new-scope` made. It's needed if there's code in the text.
+
+#### Result
+
+`freeze` gives a string; `thaw` gives a value like the one that was frozen.
+
+#### Description
+
+`freeze` writes *x* as text that `thaw` can read, whatever the base is set to. A list or a hash is written with all that's in it.
+`thaw` makes the value. It runs nothing: an expression in the text is an error, or a part of a function.
+
+**A function** is written with the values of the variables it uses from where it was made. The global functions it calls are written as
+their names, and mean whatever has that name in *scope* when it's thawed. It belongs to *scope*, as if it had been made there: it
+has those names and those limits, and no others.
+
+**The rest of a run** is written in the same way, with all that it has still to do. Variables and hashes that two parts of it share are
+still shared when it's thawed. A program can end, and another can go on with its run.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `'freeze': a built-in can't be sent: `*x*, `... a buffer ...`, `... a stream ...`, `... an fexpr ...` | A value of a kind that has no text. (In a run or a function, a built-in is written as its name) |
+| `'freeze': code isn't data: `*x* | A list with a symbol or an S-expression in it |
+| `'freeze': it's too big to send` | The text would be more than 8,184 characters |
+| `'freeze': a string of more than 4096 bytes can't be sent` | There's a longer string in it |
+| `'thaw': there's code in it, and no scope to put it in: `*x* | A function, a run or an expression, and no *scope* |
+| `'thaw' expects one value's text` | An empty text, or one with more than one value |
+| `'thaw': missing }` | The text was cut short |
+
+#### Notes
+
+A run can be thawed only by the same version of hylang. Any other gives an error.
+
+A run that is about 220 calls deep is the most that fits.
+
+A text from someone else can do no more than its scope allows. If it matters that it is unchanged, `seal` it.
+
+`(thaw text)` is the safe way to read data from a file. `repr` and `eval` are not: `eval` runs whatever is there.
+
+#### See also
+
+`seal`, `new-scope`, `pause`, `read`, `repr`; section 22.14.
+
+#### Example
+
+```session
+hylang> (freeze #({{:name "Ann"} {:scores {3 4/5}}}))
+=> "(hash {:name \"Ann\"} {:scores {3 4/5}})"
+hylang> ((thaw "(hash {:name \"Ann\"} {:scores {3 4/5}})") :scores)
+=> {3 4/5}
+hylang> (def {text} (freeze (let {{n 5}} (fn {x} {+ x n}))))
+=> NIL
+hylang> text
+=> "(fn {x} {+ x n} {n 5})"
+hylang> ((thaw text (new-scope {+})) 3)
+=> 8
+hylang> (prompt (print "Hello," (pause (fn {rest} {def {more} rest}))))
+=> NIL
+hylang> (freeze more)
+=> "(run 1 {{2 0 NIL (the print) \"Hello,\"}} {})"
+hylang> ((thaw (freeze more) (new-scope {print})) "Ann")
+Hello, Ann
+=> NIL
 ```
 
 ## from#
@@ -3175,7 +3353,8 @@ its level, or `:in`.
 | Message | Cause |
 |---|---|
 | `/dev/gpio/8: not found` | A pin that is not 0 to 7, given to `gpio` or `gpio!` |
-| `invalid argument` | A pin that is not 0 to 7, given to `gpio-in` or `gpio-out`; a byte that is not 0 to 255 |
+| `invalid argument` | A pin that is not 0 to 7, given to `gpio-in` or `gpio-out`; `gpio-ddr!` of a number that is not 0 to 255 |
+| `'sys-write' expects a string or a list of bytes` | `gpio-port!` of a number that is not 0 to 255 |
 | `'gpio-ca1!' expects :rise or :fall` | Another value for the edge |
 
 #### See also
@@ -3201,6 +3380,81 @@ hylang> (dotimes {i 3} (do (gpio! 3 0) (sleep 0.1) (gpio! 3 1) (sleep 0.1)))
 => NIL
 hylang> (gpio-in 3)
 => NIL
+```
+
+## grid-talk, ask
+
+Functions of the `talk` library, loaded with `(use "talk")`: a conversation with the reader of a page of the grid.
+
+#### Syntax
+
+```text
+(grid-talk {code ...} key [names])
+(ask page)
+```
+
+#### Arguments
+
+*code*
+: Expressions, which must define a function of no arguments called `talk`.
+
+*key*
+: A key, as for `seal`.
+
+*names*
+: More names for the code, as for `new-scope`.
+
+*page*
+: A list of texts and elements. An element is a list of its name, an atom; its attributes, a list of pairs, or `NIL`; and what's in it.
+
+#### Result
+
+`grid-talk` gives a function for `answer`: given what a reader sent, it gives the next page. `ask` gives a hash of what the reader put in the
+page's form, with a key for each input's name.
+
+#### Description
+
+The code is run once, in a closed scope that has most of hylang, but no files, no devices and no commands. `talk` is called for each reader who
+comes. Each `ask` in it sends a page and stops; `talk` goes on from there when the reader has sent the page's form. `talk`'s own value is the
+last page: a list like *page*, or a string, a page's text as it is.
+
+The program keeps nothing between two pages. What `talk` has still to do is frozen, sealed with *key*, and put in each form of the page,
+in a hidden input called `talk-rest`. So a reader can go back to an earlier page and answer it again, and can answer after the program has
+been started anew, as long as the key is the same.
+
+`ask` works only in the code of a `grid-talk`.
+
+#### Errors
+
+A function that `grid-talk` made gives these; `answer` sends them to the reader.
+
+| Message | Cause |
+|---|---|
+| `'ask' expects a page: a list of texts and elements` | *page* isn't a list |
+| `'ask': there's too much still to do, `*n*` characters: 4032 at most` | `talk` has too much in its variables, or is too many calls deep |
+| `'unseal': it isn't as it was sealed` | The hidden input was changed, or the key has been |
+| `Out of time: more than 5000 ms` | A page took more than 5 seconds to make |
+
+#### Notes
+
+A reader can read the hidden input, though not change it. A secret must be kept in a function of the program's, given in *names*: only
+its name is in the page.
+
+A page with no form in it can't be answered.
+
+#### See also
+
+`answer`, `seal`, `freeze`, `new-scope`; section 26.10.
+
+#### Example
+
+```session
+hylang> (use "talk")
+=> NIL
+hylang> (def {hello} (grid-talk {(fun {talk} {[[:h1 NIL "Hello!"]]})} (new-key)))
+=> NIL
+hylang> (hello "")
+=> "~h1{Hello!}\n"
 ```
 
 ## hash-add-tag, hash-tag?
@@ -3246,7 +3500,8 @@ put them on.
 
 | Message | Cause |
 |---|---|
-| `Failed to add tag: invalid parameters "notatom"` | A tag is not an atom, or the list is not a key and one tag |
+| `Failed to add tag: invalid parameters "notatom"` | *tag* is not an atom, or the list is longer than a key and one tag |
+| `A tag must be an atom, not "notatom"` | The tag in `{key tag}` is not an atom, or is missing |
 | `hash-add-tag failed: entry not found` | The key is not in the hash |
 
 #### See also
@@ -3988,7 +4243,7 @@ With nothing on the bus:
 hylang> (use "i2c")
 => NIL
 hylang> (i2c-devices)
-=> NIL
+=> {111}
 hylang> (i2c-read #x50 2)
 => Error: i/o error
 hylang> (i2c-speed 40)
@@ -4049,7 +4304,8 @@ Functions: where a piece of text is in a string, or an item in a list.
 #### Result
 
 The position, from 0, of the first place (`index-of`) or the last place (`last-index-of`) where *sub* is found.
-If it isn't found, the result is -1. An empty *sub* is found at 0.
+If it isn't found, the result is -1. An empty *sub* is found at 0 by `index-of`, and at the string's end by
+`last-index-of`.
 
 #### Description
 
@@ -4495,7 +4751,11 @@ A special form: evaluates the expressions in files.
 Each file is read and its expressions are evaluated in order. It is how a program is split across files, and
 how a library is brought in.
 
-A file that can't be read is an error, with the system's message and the file's name.
+The result is the value of the last expression. A name with no `/` in it is looked for in the current directory, then in
+`/lib/hylang`; and `.hl` can be left off.
+
+An error ends the `load`, and has the file's name before its message; and the line's number too, if the file's text can't be
+read as expressions: `prog.hl:2: missing )`.
 
 #### Example
 
@@ -4831,7 +5091,7 @@ file's name, not a directory's.
 
 | Message | Cause |
 |---|---|
-| *path*`: already exists` | `mkdir` of something that is there |
+| *path*`: already exists` | `mkdir` of something that is there; or `rename` to a name that is taken |
 | *path*`: not found` | The file isn't there; or, for `mkdir`, the directory it is to go in |
 | *path*`: directory not empty` | `remove` of a directory that still holds something |
 | *path*`: is a directory` | `copy-file` to a directory |
@@ -4922,6 +5182,97 @@ hylang> (not 0)
 => NIL
 ```
 
+## new-scope
+
+A function: makes a closed scope, where code has only the names it's given.
+
+#### Syntax
+
+```text
+(new-scope names [options])
+(scope {x ...})
+(scope f x ...)
+```
+
+#### Arguments
+
+*names*
+: A list of at most 250 items: each is a symbol, which will have the value it has now, or `{name value}`.
+
+*options*
+: A hash with any of these keys:
+
+| Key | Value |
+|---|---|
+| `:library` | Not `NIL`: hylang's own library is in the scope too, a copy of its own |
+| `:ms` | How many milliseconds one run there may take |
+| `:kb`, `:mb` | How many kilobytes, or megabytes, one run there may add to the memory in use |
+
+#### Result
+
+The scope, which is a function.
+
+#### Description
+
+**`(scope {x ...})`** evaluates the expressions in the scope, in turn, and gives the last one's value. A name there means what the
+scope says it means: a name that it wasn't given and hasn't defined is unbound, whatever it is outside. What `def` and `fun`
+define there stays there for the next run, and never touches the program's names.
+
+**`(scope f x ...)`** calls the function *f* in the scope, with the scope's limits.
+
+**What crosses.** Values pass in and out: numbers, strings, characters, atoms, errors, lists, buffers, streams, and functions. A hash
+passes as a copy. Code does not: a list with a symbol or an S-expression in it, or an `fexpr`, is an error.
+
+**A function runs where it was made**, whoever calls it. A function of the program's that the scope was given runs with all of the program's names and
+rights. That is how code in a scope is allowed exactly as much as the program chooses. A function made in the scope and handed out
+still has only the scope's names, and its limits.
+
+**Limits.** A run that goes past one ends with an error. `try` in the scope can catch that error, but it comes again at the next call,
+until the run has ended. <kbd>CTRL</kbd>-<kbd>C</kbd> is as firm there.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `Unbound Symbol '`*name*`'` | A name in the list has no value; or the code uses a name that the scope hasn't got |
+| `Code can't pass into a scope or out of it: `*x* | *x* is a symbol or an S-expression, or a list with one in it |
+| `Out of time: more than `*n*` ms` | The run went past `:ms`. The error's code is `:time` |
+| `Out of memory: more than `*n*` KB` | It went past `:kb` or `:mb`. The error's code is `:nomem` |
+| `'new-scope': there's no option `*key* | Another key in the hash |
+| `'new-scope' expects a list of names`, `... names, or {name value}`, `... a hash of options after the names` | An argument of the wrong kind |
+
+#### Notes
+
+A limit doesn't end a wait: a `sleep`, or a read from the keyboard, is finished first, and then the error comes.
+
+With `:library`, a function of the library works only if the built-ins that it uses were given as well: `square` needs `*`.
+
+`exit` and `on-note` aren't allowed in a scope. `poke`, `poke-word`, `bank-write` and `sys` can change hylang's own memory: given to a
+scope, they are a way out of it.
+
+#### See also
+
+`thaw`, `prompt`, `load`, `read`; section 22.13.
+
+#### Example
+
+```session
+hylang> (def {room} (new-scope {+ * def {limit 10}} #({{:ms 1000}})))
+=> NIL
+hylang> (room {(def {x} (* limit 2)) (+ x 1)})
+=> 21
+hylang> (room {x})
+=> 20
+hylang> x
+=> Error: Unbound Symbol 'x'
+hylang> (room {(remove "/ram/x")})
+=> Error: Unbound Symbol 'remove'
+hylang> (room {{a b}})
+=> Error: Code can't pass into a scope or out of it: a
+hylang> ((new-scope {while} #({{:ms 200}})) {(while T 1)})
+=> Error: Out of time: more than 200 ms
+```
+
 ## newns
 
 A special form: rebuilds the namespace.
@@ -4934,8 +5285,9 @@ A special form: rebuilds the namespace.
 
 #### Description
 
-hylang's namespace is thrown away and the default one built again from `/lib/namespace`, as a login shell
-does when it starts and as rc's `newns` does. Every `bind` and `mount` the program has made is undone.
+hylang's namespace is thrown away and the default one built again from `/rom/lib/namespace` and then the card's
+`/sd/0/lib/namespace`, if it has one, as a login shell does when it starts and as
+rc's `newns` does. Every `bind` and `mount` the program has made is undone.
 
 The default namespace gives the task a `/ram` of its own, an area of the RAM disk named for its task number.
 A hylang started from a shell had been using the shell's `/ram`: after its first `(newns)` it has its own,
@@ -5199,6 +5551,98 @@ hylang> (positive? 0)
 => NIL
 ```
 
+## on, off, signal
+
+Functions of the `events` library, loaded with `(use "events")`: say what is to be done when something happens.
+
+#### Syntax
+
+```text
+(on source event f)
+(off source event [f])
+(signal source event [data [default]])
+```
+
+#### Arguments
+
+*source*
+: Any value: where the event comes from. For `on`, `T` stands for every source.
+
+*event*
+: An atom, a string or a whole number: what it is.
+
+*f*
+: A function of two arguments, the source and the event's data.
+
+*data*
+: Any value. `NIL` if it isn't given.
+
+*default*
+: A function like *f*.
+
+#### Result
+
+`NIL`.
+
+#### Description
+
+`on` makes *f* one of the event's **handlers**. `run-events` calls it, `(f source data)`, when it comes to the event. An event can have
+several, which are called in the order they were given.
+
+`off` takes away *f*, or all of that event's handlers.
+
+`signal` puts an event at the end of the queue; it calls nothing itself. If *default* is given, it's called after the handlers when there are
+none, or when one of them gave `T`. That lets a library do something by itself unless the program says no.
+
+These make their own events, while they have a handler:
+
+| Source and event | Comes | Data |
+|---|---|---|
+| `:keys`, `:press` | At a key | The key, as `key` gives it |
+| A stream, `:ready` | While it has something to read, and at its end | `NIL` |
+| `:notes`, and the note: `:interrupt`, `:hangup`, `:alarm`, `:brk`, or 16 to 31 | When the task gets it | `NIL` |
+| Any source, `:error` | When a handler of that source's has failed | A hash: `:event`, `:message` and `:code` |
+
+A stream's `:ready` comes again and again until its handler has read what's there. At the end of the stream, the handler must be taken
+`off`.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `'on' expects a function for the event` | *f* is not a function |
+
+#### Notes
+
+In a page of the grid, the same functions are there without the library, and work on the page's elements (Chapter 6 of this book).
+
+A second <kbd>CTRL</kbd>-<kbd>C</kbd>, while the first still waits to be handled, stops the program.
+
+#### See also
+
+`run-events`, `every`, `start`, `on-note`; section 22.9.
+
+#### Example
+
+```session
+hylang> (use "events")
+=> NIL
+hylang> (on :door :open (fn {source who} {/ 1 0}))
+=> NIL
+hylang> (on :door :error (fn {source e} {print (e :event) "failed:" (e :message)}))
+=> NIL
+hylang> (signal :door :open "Ann")
+=> NIL
+hylang> (run-events)
+:open failed: Division by zero.
+=> NIL
+hylang> (signal :tea :made NIL (fn {source data} {print "Nobody minds."}))
+=> NIL
+hylang> (run-events)
+Nobody minds.
+=> NIL
+```
+
 ## open
 
 A function: opens a file, giving a stream.
@@ -5373,11 +5817,11 @@ bytes to work in, a buffer, or a RAM bank from `bank-alloc`, is the safe choice.
 
 ```session
 hylang> (hex (peek-word #xFFFC) 4)
-=> "E000"
+=> "F000"
 hylang> (hex (peek #xFFFC) 2)
 => "00"
 hylang> (hex (peek #xFFFD) 2)
-=> "E0"
+=> "F0"
 ```
 
 (`$FFFC` holds the address the 65C02 starts from when it is reset.)
@@ -5518,6 +5962,7 @@ Functions: `print` and `write`, to a stream.
 |---|---|
 | `'print-to' expects a stream first` | *s* is not a stream (and `'write-to'`) |
 | `Cannot write this stream` | The stream was opened with `:read`, or has been closed |
+| `Too long: a string of more than 8184 bytes` | The values' text, with `print-to`'s spaces and line feed, is longer than that: nothing is written |
 
 #### See also
 
@@ -5540,7 +5985,7 @@ hylang> (read-file "/ram/d.txt")
 
 ## proc library
 
-A library, loaded with `(use "proc")`: a look inside any task.
+A library, loaded with `(use "proc")`: a look inside any task, and this task's own speed.
 
 #### Functions
 
@@ -5553,6 +5998,8 @@ A library, loaded with `(use "proc")`: a look inside any task.
 | `(task-regs task)` | The processor's registers as they were when the task last stopped running: a hash of numbers, `:pc`, `:a`, `:x`, `:y`, `:s`, `:p`, `:w`, `:u`, `:ram` and `:rom` |
 | `(task-mem task addr n)` | *n* bytes of the task's memory from *addr*, as the task sees its 64K: a list |
 | `(task-ram task bank offset n)` | *n* bytes of one of the task's RAM banks, from *offset*: a list |
+| `(speed)` | hylang's own speed: `:fast` (7.16 MHz) or `:slow` (3.58 MHz, slow mode) |
+| `(speed s)` | Sets it to *s*, `:fast` or `:slow`, for hylang and what it starts, and returns what it was |
 
 #### Arguments
 
@@ -5566,12 +6013,15 @@ is what a program needs to watch another: the debugger `db` reads the same files
 
 The registers and the memory of the kernel's task and of the drivers can't be read.
 
+A 1.8D board has the one speed, 3.58 MHz: there `speed` always returns `:slow`, and setting it changes nothing.
+
 #### Errors
 
 | Message | Cause |
 |---|---|
 | *path*`: not found` | There is no such task |
 | `not allowed` | `task-regs`, `task-mem` or `task-ram` of the kernel's task, or a driver's |
+| `'speed' expects :fast or :slow` | *s* is something else |
 
 #### See also
 
@@ -5591,7 +6041,75 @@ hylang> ((task-env (pid)) "prog")
 hylang> (fst (task-ns (pid)))
 => "bind '#/' /"
 hylang> (hex ((task-regs 1) :pc) 4)
-=> "EEC2"
+=> "F5BE"
+```
+
+## prompt, pause
+
+A special form and a function: stop a run in the middle, and keep the rest of it.
+
+#### Syntax
+
+```text
+(prompt code ...)
+(pause f)
+```
+
+#### Arguments
+
+*code*
+: Expressions.
+
+*f*
+: A function of one argument.
+
+#### Result
+
+`prompt` gives the value of its last expression; or, if a `pause` stopped it, the value of that `pause`'s *f*.
+
+#### Description
+
+`prompt` evaluates its expressions in turn. When a `pause` is come to in any of them, or in anything they call, the run stops there.
+Everything that was still to be done, from the `pause` to the end of the innermost `prompt`, is made into a function, the
+**rest**, and *f* is called with it, outside the `prompt`.
+
+Calling the rest with a value goes on from there, as if that had been the value of the `pause`, and gives what the `prompt` would have
+given. It runs in a `prompt` of its own, so another `pause` in it stops it in the same way. It can be called once, many times, or never, now or
+later, and it starts from the same place each time. The names bound inside the run have the values they had when it stopped, but what has
+been changed since with `set!`, or put in a hash, stays changed.
+
+If *f* never keeps the rest, the run is abandoned.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `'pause': there's no prompt round it, or a built-in is calling the function it's in` | There's no `prompt`; or the `pause` is in a function that a built-in such as `sort` is calling, or is on the other side of a closed scope's wall |
+
+#### Notes
+
+Code in a `prompt` is evaluated as it's written, not compiled: 2 to 15 times slower than usual. Functions defined outside that don't pause
+are no quicker for it: they are called from evaluated code, and evaluated too.
+
+`(pause)` with no argument is a function waiting for one, as for any function.
+
+#### See also
+
+`start`, `await`, `freeze`, `new-scope`; section 22.12.
+
+#### Example
+
+```session
+hylang> (prompt (* 2 (pause (fn {rest} {def {double} rest}))))
+=> NIL
+hylang> (list (double 1) (double 21))
+=> {2 42}
+hylang> (prompt 1 2 3)
+=> 3
+hylang> (+ 100 (prompt (+ 1 (pause (fn {rest} {rest (rest 5)})))))
+=> 107
+hylang> (pause print)
+=> Error: 'pause': there's no prompt round it, or a built-in is calling the function it's in
 ```
 
 ## qexpr?, sexpr?, function?, error?
@@ -6016,6 +6534,7 @@ not text is made.
 | `256 isn't a byte` | An item of the list is not a whole number from 0 to 255 |
 | `'write-bytes' takes a part (i n) only of a buffer` | *i* was given with a list |
 | `Cannot write this stream` | The stream is not open for writing |
+| `Too long: a string of more than 8184 bytes` | The list has more bytes than that: nothing is written |
 
 #### See also
 
@@ -6165,6 +6684,61 @@ hylang> (read-line s)
 => NIL
 hylang> (close s)
 => NIL
+```
+
+## ready
+
+A function: waits until one of several streams has something to read.
+
+#### Syntax
+
+```text
+(ready streams [seconds])
+```
+
+#### Arguments
+
+*streams*
+: A list of streams open for reading. The atom `:keys` can be one, and stands for the keyboard.
+
+*seconds*
+: How long to wait at most. 0 doesn't wait. Without it, there's no limit.
+
+#### Result
+
+A list of those that have something to read now, or have come to their end; `NIL` if the time went by first.
+
+#### Description
+
+A read waits until there's something to read, so a program that reads two streams in turn can be stuck at the one while the other is full.
+`ready` says which can be read without waiting. A stream at its end counts: the read that follows gives `NIL` at once.
+
+While it waits, it uses no processor time.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `'ready' expects a list of open streams to read` | *streams* isn't a list, or something in it isn't an open stream |
+| `'ready' takes 16 streams at most, of 4 servers` | There are more than 16, or they're the files of more than four devices |
+
+#### See also
+
+`sh-open`, `open`, `key?`, `on` (a stream's `:ready`).
+
+#### Example
+
+```session
+hylang> (def {slow} (sh-open "sleep 5; echo slow"))
+=> NIL
+hylang> (def {quick} (sh-open "echo quick"))
+=> NIL
+hylang> (read-line (fst (ready [slow quick])))
+=> "quick"
+hylang> (read-line slow)
+=> "slow"
+hylang> (close slow)
+=> 0
 ```
 
 ## remove-fst, remove-all, remove-min, remove-max
@@ -6353,6 +6927,7 @@ when the program could not be started.
 | *prog*`: not found` | There is no such program |
 | `'run' expects a path` | *prog* is not a string |
 | `A task must be an integer` | *task* is not a whole number |
+| `too big` | The program's name and its arguments are too long: 176 bytes in all, counting one after each and one more at the end |
 | *task*`: no such child` | `wait` for a task that this program did not start, or has already waited for |
 | *task*`: no such task` | `kill` of a task that isn't there |
 
@@ -6378,6 +6953,38 @@ hylang> (kill tk)
 hylang> (wait tk)
 => 137
 ```
+
+## run-events, stop-events, clear-events
+
+Functions of the `events` library, loaded with `(use "events")`: wait for events, and call their handlers.
+
+#### Syntax
+
+```text
+(run-events [seconds])
+(stop-events)
+(clear-events)
+```
+
+#### Result
+
+`NIL`; or, from `run-events`, the error of a handler that failed.
+
+#### Description
+
+`run-events` takes the events from the queue in order, and calls each one's handlers. When the queue is empty, it waits, using no processor
+time. It ends when a handler has said `(stop-events)`; or after *seconds*, if that's given; or by itself, when nothing more can come: nothing
+is in the queue, there's no timer, and no handler for a key, a note or a stream.
+
+A handler that fails ends it, and the error is its value, unless there's a handler for that source's `:error`.
+
+`stop-events` lets the handler that says it finish. What is still in the queue waits for the next `run-events`.
+
+`clear-events` forgets the handlers, the timers and the queue. They don't go by themselves when `run-events` ends.
+
+#### See also
+
+`on`, `every`, `start`; section 22.9.
 
 ## save
 
@@ -6421,6 +7028,7 @@ never replaced by accident.
 |---|---|
 | `File exists but neither ':append' nor ':overwrite' were specified` | The file is there, and no mode was given |
 | The system's message, after the path | The file could not be made or written |
+| `Too long: a string of more than 8184 bytes` | The value's text, with its line feed, is longer than that: the file stays as it was |
 
 #### See also
 
@@ -6485,6 +7093,72 @@ A title in the middle of a cleared screen:
 (write " The Hydra-16 ")
 (plain)
 (at 1 24)
+```
+
+## seal, unseal, new-key
+
+Functions: put a seal on a text, which shows if it has been changed.
+
+#### Syntax
+
+```text
+(seal text key)
+(unseal sealed key)
+(new-key)
+```
+
+#### Arguments
+
+*text*
+: A string.
+
+*key*
+: A string of 16 characters or more.
+
+*sealed*
+: A string that `seal` made.
+
+#### Result
+
+`seal` gives the text with 64 hex digits in front of it. `unseal` gives the text without them. `new-key` gives a string of 64 hex
+digits.
+
+#### Description
+
+The 64 digits are the HMAC-SHA-256 of the text and the key, a number that can't be worked out without the key. `unseal` works them out again, and
+gives the text only if they agree.
+
+A seal hides nothing: the text is there for anyone to read. It shows only that the text was sealed by someone who has the key, and hasn't
+been changed since. It doesn't show when.
+
+`new-key` makes a key from the board's timing and its random numbers. A key that is to open what was sealed yesterday has to be kept, in a
+file.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `'unseal': it isn't as it was sealed` | The text or its seal has been changed, or the key is another one |
+| `'seal': its key is too short (new-key makes one)` | *key* has fewer than 16 characters |
+| `'unseal' expects a sealed text and a key` | An argument isn't a string |
+
+#### See also
+
+`freeze`, `thaw`, `grid-talk`; section 22.15.
+
+#### Example
+
+```session
+hylang> (def {note} (seal "Pay Ann 5" "sixteen letters!"))
+=> NIL
+hylang> (len note)
+=> 73
+hylang> (unseal note "sixteen letters!")
+=> "Pay Ann 5"
+hylang> (unseal (str-replace note "5" "500") "sixteen letters!")
+=> Error: 'unseal': it isn't as it was sealed
+hylang> (len (new-key))
+=> 64
 ```
 
 ## seek, tell
@@ -6744,6 +7418,16 @@ output into a list.
 
 The command gets a copy of hylang's environment, so a variable set with `setenv` is `$name` in the line.
 
+`sh-out` gives the command all of *input* before it reads what the command prints. So a command that prints as it
+reads, such as `cat`, never ends if *input* is longer than about 1,000 characters. Write a longer text to a file, and
+name the file in the line.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `Too long: a string of more than 8184 bytes` | *input* is longer than that: the command isn't run |
+
 #### See also
 
 `run`, `output-of`, `setenv`, `str-split`.
@@ -6763,6 +7447,57 @@ hylang> (sh-out "cat" "from input")
 => "from input"
 hylang> (str-split (str-trim (sh-out "ls /rom/lib | head -3")) "\n")
 => {"as/" "bank/" "basic/"}
+```
+
+## sh-open
+
+A function: runs a command line with the shell, and gives its output as a stream.
+
+#### Syntax
+
+```text
+(sh-open line)
+```
+
+#### Arguments
+
+*line*
+: A command line, as for `sh`.
+
+#### Result
+
+A stream, open for reading.
+
+#### Description
+
+The line is run by rc, in a task of its own, while hylang goes on. What it writes to its standard output can be read from the stream
+as it comes; a read waits for more until the command has ended, and then gives `NIL`. `close` waits for the command to end, and gives its exit
+status.
+
+`sh-out` is simpler when the output is short and the program has nothing else to do.
+
+#### Notes
+
+The command's output goes through a pipe of 512 bytes. A command that has filled it waits until some has been read. If the stream is closed
+before the end, the command's next write fails, with `broken pipe`; most programs end there.
+
+#### See also
+
+`sh`, `sh-out`, `ready`, `read-line`, `close`.
+
+#### Example
+
+```session
+hylang> (def {s} (sh-open "ls /rom; exit 3"))
+=> NIL
+hylang> (read-line s)
+=> "README"
+hylang> (read-line s)
+=> "bin/"
+hylang> (len (read-all s))
+=> 17
+hylang> (close s)
+=> 3
 ```
 
 ## shl, shr, bit?
@@ -6835,7 +7570,8 @@ Functions: wait for a time; wait until a tick; and give other tasks a turn.
 : A number of seconds, 0 or more. It may be a fraction or a decimal: `(sleep 1/10)`.
 
 *tick*
-: A value of the tick count, as `ticks` gives it, at most 32,767 ticks ahead.
+: A value of the tick count, as `ticks` gives it, at most 16,383 ticks ahead (some 82 seconds). Any further is taken as a
+  time that has passed, and there's no wait.
 
 #### Result
 
@@ -7270,6 +8006,69 @@ hylang> (cube 3)
 => 27
 hylang> (recip 4)
 => 1/4
+```
+
+## start, await, await-any, nap
+
+Functions of the `events` library, loaded with `(use "events")`: code that waits in the middle.
+
+#### Syntax
+
+```text
+(start {code})
+(await source event)
+(await-any {{source event} ...} [seconds])
+(nap seconds)
+```
+
+#### Result
+
+`start` gives `NIL`, or the error of code that failed before it first waited.
+
+`await` gives the event's data. `await-any` gives the first event that came, `{source event data}`, or `NIL` if none did in *seconds*. `nap`
+gives `NIL`.
+
+#### Description
+
+`start` runs *code* until it first waits, or until its end. The rest is run by `run-events`, a piece at a time, as what it waits for
+comes. Several can be going on at once, and none holds up the others, or the handlers.
+
+`await`, `await-any` and `nap` are the ways to wait. They work in *code* and in every function it calls. `await` needs no handler for its
+event: the event is asked for while it's waited for.
+
+An error in the code after a wait is that event's: it ends `run-events`, or goes to that source's `:error`.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `'pause': there's no prompt round it, or a built-in is calling the function it's in` | A wait outside a `start`; or in a function that a built-in such as `sort` is calling |
+
+#### Notes
+
+They are made of `prompt` and `pause`, so what is said there of speed holds: code in a `start` runs 2 to 15 times slower.
+
+A handler can't wait, but it can hold a `start` that does.
+
+#### See also
+
+`on`, `run-events`, `pause`, `sleep`; section 22.11.
+
+#### Example
+
+```session
+hylang> (use "events")
+=> NIL
+hylang> (start {do =(who (await :door :open)) (nap 0.5) (print "Welcome," who)})
+=> NIL
+hylang> (start {print "first:" (await-any {{:door :shut} {:door :open}} 2)})
+=> NIL
+hylang> (signal :door :open "Ann")
+=> NIL
+hylang> (run-events)
+first: {:door :open "Ann"}
+Welcome, Ann
+=> NIL
 ```
 
 ## starts-with?, ends-with?, contains?
@@ -7844,7 +8643,7 @@ memory.
 : A task's number, 0 to 15.
 
 *code*
-: A system error code, as a number, 0 to 255.
+: A system error code: a number, 0 to 255, or the atom that `error-code` gives, such as `:noent`.
 
 #### Result
 
@@ -7871,7 +8670,7 @@ hashes, they are searched and sorted with the list functions.
 |---|---|
 | *task*`: no such task` | `task-info` of a task number that isn't in use |
 | `'task-info' was given a number out of its range` | *task* is not 0 to 15 |
-| `'errstr' expects an error's code` | *code* is not 0 to 255 |
+| `'errstr' expects an error's code` | *code* is not 0 to 255, or no error's atom |
 
 #### See also
 
@@ -7887,7 +8686,7 @@ hylang> (errstr 32)
 hylang> ((task-info 0) :name)
 => "kernel"
 hylang> (map (fn {p} {p :name}) (ps))
-=> {"kernel" "forth" "hylang" "snd" "kdev" "storage" "cons"}
+=> {"kernel" "forth" "hylang" "cons" "snd" "kdev" "storage"}
 hylang> (map (fn {m} {m :name}) (filter (fn {m} {== (m :type) :driver}) (mods)))
 => {"cons" "storage" "kdev" "snd" "vid"}
 hylang> (free)
@@ -8423,7 +9222,7 @@ A function of the library, written in hylang: loads a library, once.
 
 *name*
 : The library's name, a string: the name of a file of hylang source, as `load` takes it. A bare name such as
-  `"gpio"` is the file `gpio.hl` in `/lib/hylang`.
+  `"gpio"` is the file `gpio.hl` in `/lib/hylang`, unless the current directory has a file `gpio` or `gpio.hl`.
 
 #### Result
 
@@ -8445,6 +9244,8 @@ The Hydra's libraries, each with an entry of its own in this chapter:
 | `"clock"`, `"disk"`, `"proc"`, `"pc"`, `"dev"` | Setting the clock; the disks; the tasks; the PC's files; devices' control files |
 | `"cons"`, `"screen"` | The console's windows; the terminal's cursor and colours |
 | `"snd"`, `"video"` | Sound; the Vera X's graphics |
+| `"events"` | Waiting for keys, times and more at once: `on`, `run-events`, `every`, `start` ... |
+| `"talk"` | Files that the program answers, and conversations with a page's reader: `answer`, `grid-talk` |
 | `"dice"` | Dice, for games |
 
 #### Errors
@@ -8636,8 +9437,8 @@ A special form: repeats a body while a test holds.
 order, and the test is evaluated again. The test is made before each pass, the first included, so the body may
 not run at all.
 
-The result is `NIL`. The body runs in the scope the `while` is in, which is how it changes the names its test
-looks at.
+The result is the value of the body's last expression, the last time round; or `NIL`, if the body never ran. The
+body runs in the scope the `while` is in, which is how it changes the names its test looks at.
 
 #### Example
 
@@ -8718,11 +9519,15 @@ empty file.
 The file is opened, written and closed in the one call. Devices are files, so this is also how a command is
 sent to a device's control file (Chapter 12 of the manual).
 
+The values' text can be 8,184 bytes at most in one call, as any string can. With more, nothing is written, and a file
+that is there stays as it was. Write a long list in parts, with `append-file`, or to an open stream with `print-to`.
+
 #### Errors
 
 | Message | Cause |
 |---|---|
 | *path*`: not found` | A directory in the path isn't there (and the system's other messages, for its other errors) |
+| `Too long: a string of more than 8184 bytes` | The values' text is longer than that |
 
 #### See also
 

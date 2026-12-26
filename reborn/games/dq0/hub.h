@@ -1786,6 +1786,10 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   time and so no answer's first letter behind one (2026-11-04); the
                                                 **   denizens' intents, the minds' deciding and the senses' answers to
                                                 **   them too, three seconds at most while the keys go on (2026-11-06) */
+    volatile unsigned ui_kt;                    /* The UI's: since when ui_keys is what it is, in ticks (said before
+                                                **   it): the work held from there whichever task it's come to (the
+                                                **   one give-way, gw.s: GW_KEYS), not each task its own three seconds from when it
+                                                **   looks, a mind's and then the senses' for it (2026-12-24) */
     unsigned char   starting;                   /* The game's still starting (the UI's, till the world's first look):
                                                 **   nothing yet to hear, the sound's naps the longer: the start's
                                                 **   time, 2026-11-03 */
@@ -2511,6 +2515,7 @@ struct wsave {
 **   own hub.dsense senses +denizens                            (An actor's senses: the denizens' request)
 **   own hub.ui_cmd ui                                          (A command in hand: the look and the minds give way)
 **   own hub.ui_keys ui                                         (A line being typed: the world's long jobs hold back)
+**   own hub.ui_kt ui                                           (Since when)
 **   own hub.starting ui +world                                 (The game's start: the sound naps)
 **   own hub.ui_giving ui                                       (A command being given: the turns pace waits)
 **   own hub.ui_eq ui                                           (The events it's seen to: the turns pace waits)

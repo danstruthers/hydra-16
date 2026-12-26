@@ -181,7 +181,8 @@ module.exports = {
         if (c.length !== 1 || c[0] - c0 <= 0) f.push('Climbing: ' + c0 + ', then ' + c.join(', ') + ': not improved by its SB once');
         if (!/occupation Gladiator\n/.test(d.file) || !['ml dag ', 'ml shd ', 'ml swd '].every(k => d.file.includes(k))) f.push('Dorn.hm: not a Gladiator with Dagger, Shield and Sword');
         if (!/^att dty 6$/m.test(d.file) || !/^ml rpeo \d+$/m.test(d.file) || !/, Piety \d+ \(Peoni\);/.test(play)) f.push('Dorn.hm: Peoni not the deity, or Ritual: Peoni not open');
-        const eml = out.match(/=> \{\{"name Dorn" "occupation Gladiator" "wealth \d+"\} (\d+)\}/);
+        // (One character in a hundred has absolute timesense, a line more: hylang's dice aren't seeded)
+        const eml = out.match(/=> \{\{"name Dorn" "occupation Gladiator" "wealth \d+"(?: "timesense")?\} (\d+)\}/);
         if (!eml || +eml[1] !== c[0]) f.push('harntest.hl\'s eml of Climbing: ' + (eml && eml[1]) + ', not ' + c[0]);
         const e = hmRun(out, 'cd /ram; hmchar.hl -q -p elf -o e.hm; ' + HM_FILE('e.hm'));
         if (!e) return [...f, '-p elf: its output or its file not found'];

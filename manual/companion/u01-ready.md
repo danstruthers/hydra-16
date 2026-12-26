@@ -74,7 +74,7 @@ Section 3.4 shows how each kind of part is marked. Prove you can read them befor
 
 <div class="write"></div>
 
-✎ A small capacitor is marked 104. What's its value? And one marked 330?
+✎ A small capacitor is marked 104. What's its value? And one marked 470?
 
 <div class="write"></div>
 
@@ -93,17 +93,19 @@ extra *before* you start.
 
 | ☐ | Group | The kit should have | I counted | Counted by |
 |---|---|---|---|---|
-| ☐ | Surface-mount RAM chips, which may be on the board already | 4 | | |
-| ☐ | Resistors | 23 | | |
-| ☐ | Resistor networks | 4 | | |
-| ☐ | Ceramic capacitors | 78 | | |
-| ☐ | Electrolytic capacitors | 13 | | |
-| ☐ | Chip sockets, of all sizes | 64 | | |
-| ☐ | Chips for the sockets. Four ROM sockets stay empty. | 60 | | |
-| ☐ | The crystal and the reset chip | 2 | | |
-| ☐ | Pin headers and pin sockets | 19 | | |
+| ☐ | Resistors | 31 | | |
+| ☐ | Resistor networks | 5 | | |
+| ☐ | Ceramic capacitors | 82 | | |
+| ☐ | Electrolytic capacitors | 19 | | |
+| ☐ | Chip sockets, of all sizes | 48 | | |
+| ☐ | Chips for the sockets. Four ROM sockets stay empty. | 44 | | |
+| ☐ | The two oscillators, the crystal and the reset chip | 4 | | |
+| ☐ | Fuses | 3 | | |
+| ☐ | Pin headers and pin sockets | 14 | | |
 | ☐ | Connectors: serial, audio, power and six slots | 9 | | |
-| ☐ | Memory card: its board and its 13 parts | 1 | | |
+| ☐ | Memory slots | 4 | | |
+| ☐ | The battery holder, and a CR2032 cell for it | 1 | | |
+| ☐ | The memory card, ready-made, with its four RAM chips on it | 1 | | |
 
 ✎ Missing, extra or damaged:
 
@@ -113,9 +115,9 @@ extra *before* you start.
 
 ## The plan
 
-The main board has 2,234 joints, and a memory card has 240 more. Plan your sessions before you begin, and give each
-one a clear place to stop. Most builds take about twelve sessions of an hour and a half, from the first joint to the
-first switch-on. Keep two more free for finding faults.
+The main board has 2,133 joints. The memory card comes ready-made, so it has none for you to solder. Plan your
+sessions before you begin, and give each one a clear place to stop. Most builds take about twelve sessions of an
+hour and a half, from the first joint to the first switch-on. Keep two more free for finding faults.
 
 | Session | Date | What I plan to do | Hours planned | Hours it took |
 |---|---|---|---|---|

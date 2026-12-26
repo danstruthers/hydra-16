@@ -62,7 +62,7 @@ function readApi(file) {
     const g = groups[i], end = g.base + 3 * g.slots;
     if (i === 0 && g.base !== 0xF800) fail(file, 0, 'the first group must start at $F800');
     if (i + 1 < groups.length && end > groups[i + 1].base) fail(file, 0, 'group ' + g.name + ' runs into ' + groups[i + 1].name);
-    if (end > 0xFD00) fail(file, 0, 'group ' + g.name + ' runs into the COMMON block ($FD00)');
+    if (end > 0xFD00) fail(file, 0, 'group ' + g.name + ' runs past $FD00');
   }
   return { groups, calls, consts };
 }
@@ -92,9 +92,9 @@ const pad = (s, n) => (s.length >= n ? s + ' ' : s + ' '.repeat(n - s.length));
 
 function jumptable(api) {
   const impls = [...new Set(api.calls.map(c => c.impl))];
-  let s = header(';', 'jumptable.s - the system calls\' jump table, on BIOS ROM page 0');
+  let s = header(';', 'jumptable.s - the system calls\' jump table, in the BIOS ROM\'s fixed page');
   s += '; Each slot is a jmp to the kernel\'s routine; a spare slot is a jmp to K_NOSYS (E_NOSYS).  A call whose' + CRLF;
-  s += '; routine is on another BIOS ROM page ("far" in the specification) jumps to a stub here, on page 0, which' + CRLF;
+  s += '; routine isn\'t in the kernel\'s core ("far" in the specification) jumps to a stub here, which' + CRLF;
   s += '; gives K_FARJMP the routine\'s page and address (kernel/far.s): .A, .X, .Y and C pass both ways.' + CRLF + CRLF;
   s += '.import     K_NOSYS' + (api.calls.some(c => c.far) ? ', K_FARJMP' : '') + CRLF;
   for (let i = 0; i < impls.length; i += 6) s += '.import     ' + impls.slice(i, i + 6).join(', ') + CRLF;
@@ -113,7 +113,7 @@ function jumptable(api) {
   s += CRLF + '.export     API_END' + CRLF + 'API_END:' + CRLF;
   const far = api.calls.filter(c => c.far);
   if (far.length) {
-    s += CRLF + '; ---- The far calls\' stubs (6 bytes each, on page 0)' + CRLF + '.segment "KCODE"' + CRLF;
+    s += CRLF + '; ---- The far calls\' stubs (6 bytes each)' + CRLF + '.segment "KFIX2"' + CRLF;
     for (const c of far)
       s += 'FAR_' + c.name + ':' + CRLF + '            jsr         K_FARJMP' + CRLF +
         '            .byte       <.bank(' + c.impl + ')' + CRLF + '            .word       ' + c.impl + CRLF;
@@ -129,9 +129,8 @@ function errorsInc(errors) {
 
 function errText(errors) {
   let s = header(';', 'errtext.s - the error codes\' texts, for ERRSTR');
-  s += '; Entries: the code, then the text, zero-terminated; a code of 0 ends the table.  On BIOS ROM page 2, with ERRSTR' + CRLF +
-    '; (sys.s): page 0\'s room, 2026-11-21.' + CRLF + CRLF;
-  s += '.export     ERR_TEXTS' + CRLF + '.segment "KRODATA_P2"' + CRLF + 'ERR_TEXTS:' + CRLF;
+  s += '; Entries: the code, then the text, zero-terminated; a code of 0 ends the table.' + CRLF + CRLF;
+  s += '.export     ERR_TEXTS' + CRLF + '.segment "KRODATA"' + CRLF + 'ERR_TEXTS:' + CRLF;
   for (const e of errors) s += '            .byte       ' + hx(e.code, 2) + ', "' + e.text + '", 0' + CRLF;
   s += '            .byte       0' + CRLF;
   return s;

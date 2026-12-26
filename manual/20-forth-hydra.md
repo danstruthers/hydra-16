@@ -40,13 +40,14 @@ forth coreext exception file tools shell hydra
 | `double` | Double-cell (32-bit) numbers: `d+`, `d.`, `2constant` ... |
 | `memory` | `allocate`, `free`, `resize` |
 | `locals` | Local variables: `{: a b -- c :}` |
-| `block` | Forth's blocks (section 20.10) |
+| `events` | Waiting for keys, times and more, all at once (section 20.10) |
+| `block` | Forth's blocks (section 20.11) |
 | `hydra` | The Hydra's own words: system calls, commands, directories, banks, notes (section 20.9) |
-| `numbers` | The Hydra's numbers: any size, fractions, decimals, complex (section 20.8) |
+| `numbers` | The Hydra's numbers: hundreds of digits, fractions, decimals, complex (section 20.8) |
 | `sound` | Sound (section 20.6) |
 | `bits` | `tbit`, `sbit`, `cbit`: testing, setting and clearing bits |
 | `random` | Random numbers: `rand`, `random`, `rseed` |
-| `disasm` | The disassembler: `disasm` (Chapter 28) |
+| `disasm` | The disassembler: `disasm` (Chapter 29) |
 | `gpio`, `i2c`, `spi`, `clock`, `disk`, `cons`, `proc`, `pc`, `video` | The devices, in Forth (sections 20.5 to 20.7) |
 
 `-lib` *name* hides a library's words again. Its code stays, for the words that use it. `require` *file* loads any
@@ -68,7 +69,7 @@ diagrams:
 | Word | Stack | What it does |
 |---|---|---|
 | `sh-out` | ( *c-addr u* -- *c-addr2 u2* ) | Runs a command line, and gives its output as a string |
-| `spawn` | ( *c-addr u* -- *task* ) | Starts a command line without waiting, and leaves its task |
+| `spawn` | ( *c-addr u* -- *task* ) | Starts a program and its arguments (without rc, as `run` does), and doesn't wait. Leaves its task |
 | `wait` | ( *task* -- ) | Waits for it to end |
 | `status` | ( -- *n* ) | The status of the last command (0 for success) |
 | `exits` | ( *n* -- ) | Leaves HyForth with status *n* |
@@ -91,7 +92,7 @@ ls: /nothing: not found
 /> s" /bin/echo hi there" run drop
 hi there
 /> s" date" sh-out type
-2000-01-01 00:00:06
+2000-01-01 00:00:05
 /> : hi ." Hello" cr ." there" cr ;
 /> ' hi | wc -l
       2
@@ -236,7 +237,7 @@ the device sent back in their place. `spi-read` ( *dev c-addr u* -- ) reads byte
 sets mode 0 or 3.
 
 **The clock: `lib clock`**. `set-date` ( *c-addr u* -- ) sets the date and time, given as text like `2026-10-12
-09:41:00`. `rtc` ( -- *c-addr u* ) says whether there's a clock chip. To read the clock, use `time&date`, in
+09:41:00`. `rtc` ( -- *c-addr u* ) says whether there's a time chip. To read the clock, use `time&date`, in
 `facility`.
 
 **The disks: `lib disk`**. `disk-ctl` ( *disk* -- *c-addr u* ) gives the text of a disk's control file, and
@@ -251,7 +252,8 @@ status line, or send its `wctl` a command.
 
 **The tasks: `lib proc`**. `task-args`, `task-cwd`, `task-env`, `task-ns` and `task-regs` ( *task* -- *c-addr u* )
 read a task's `/proc` files. `task-mem` ( *task addr c-addr u* -- ) reads its memory, and `task-ram` ( *task bank
-offset c-addr u* -- ) reads its RAM banks.
+offset c-addr u* -- ) reads its RAM banks. `slow` ( -- ) puts HyForth itself in slow mode (section 7.2), and `fast`
+( -- ) brings it back to full speed. `slow?` ( -- *flag* ) is true in slow mode.
 
 **The PC: `lib pc`**. `pc?` ( -- *flag* ) is true if the PC tool is there to serve `/pc`.
 
@@ -297,26 +299,29 @@ With a Vera X, `lib video` draws on the screen (section 16.4):
 
 | Word | Stack | What it does |
 |---|---|---|
-| `bitmap` | ( *width depth* -- ) | A bitmap under the text, 320 or 640 dots across, with 1, 2, 4 or 8 bits a dot |
+| `bitmap` | ( *width depth* -- ) | A bitmap under the text. It's 320 dots across with 1, 2, 4 or 8 bits a dot, or 640 across with 1 or 2 |
 | `bitmap-off` | ( -- ) | No bitmap |
 | `text-off`, `text-on` | ( -- ) | The text hidden, so the bitmap is seen alone; shown again |
 | `pen` | ( *colour* -- ) | The colour to draw in |
 | `plot` | ( *x y* -- ) | A dot |
 | `line`, `box`, `bar` | ( *x0 y0 x1 y1* -- ) | A line, a rectangle, a filled rectangle |
 | `circle`, `disc` | ( *x y r* -- ) | A circle, a filled circle |
-| `clear` | ( -- ) | Clear the bitmap (the `clear` program, which clears the text, is then `% clear`: section 11) |
+| `clear` | ( -- ) | Clear the bitmap (the `clear` program, which clears the text, is then `% clear`: Chapter 11) |
 | `text` | ( *x y c-addr u* -- ) | Write text on it |
 | `border` | ( *colour* -- ) | The border's colour |
 
 It has **turtle graphics** too, like the Logo language. An imaginary turtle, carrying a pen, walks around the screen.
-`cs` clears the screen, and puts the turtle in the middle, facing up. `fd` ( *n* -- ) walks it forward *n* dots,
-drawing a line, and `bk` ( *n* -- ) walks it backward. `rt` and `lt` ( *degrees* -- ) turn it right and left. `pu`
-lifts its pen up, and `pd` puts it down. `heading` ( -- *degrees* ) reads the way it faces, and `seth` ( *degrees*
--- ) sets it.
+`cs` clears the screen, and puts the turtle in the middle, facing up, with its pen down. `home` puts it there without
+clearing the screen. `fd` ( *n* -- ) walks it forward *n* dots, drawing a line, and `bk` ( *n* -- ) walks it backward.
+`rt` and `lt` ( *degrees* -- ) turn it right and left. `pu` lifts its pen up, and `pd` puts it down. `heading` ( --
+*degrees* ) reads the way it faces, and `seth` ( *degrees* -- ) sets it.
+
+The console's text stays on top of the picture. At the serial terminal, `text-off` hides the screen's, so the picture
+is seen alone:
 
 ```text
 lib video
-320 8 bitmap
+320 8 bitmap  text-off
 : square ( n -- ) 4 0 do dup fd 90 rt loop drop ;
 : flower 36 0 do i 16 mod 1+ pen 60 square 10 rt loop ;
 cs flower
@@ -337,9 +342,9 @@ For programs that need more, `lib video` reaches the VERA itself:
 
 ## 20.8 Big numbers
 
-Forth's own numbers are 16-bit cells. `lib numbers` brings in all of Chapter 18's numbers: integers of any size,
-fixed decimals, fractions and complex numbers. They live on a stack of their own, called the **number stack**. The
-words that work on them have an `n` in front of Forth's name, such as `n+`, `n*`, `n.` and `ndup`. In the stack
+Forth's own numbers are 16-bit cells. `lib numbers` brings in all of Chapter 18's numbers: integers of hundreds of
+digits, fixed decimals, fractions and complex numbers. They live on a stack of their own, called the **number stack**.
+The words that work on them have an `n` in front of Forth's name, such as `n+`, `n*`, `n.` and `ndup`. In the stack
 diagrams, `N:` shows the number stack.
 
 With the library loaded, any number that Forth can't fit in a cell goes on the number stack. That includes `2/3`,
@@ -379,10 +384,11 @@ They take complex numbers too, as Chapter 18 shows. `3-4i nabs n.` prints 5, and
 
 `lib hydra` has HyForth's words for the Hydra's system.
 
-**System calls.** Each of HydraOS's **system calls** (Appendix K) has a word named `sys-` and the call's name, such
-as `sys-getpid`, `sys-ticks` and `sys-open`. Each word takes the call's inputs from the stack, in the order that
-Appendix K lists them, with the first deepest. It leaves the call's outputs. A call that can fail leaves an ior on
-top too. You give a file name as a zero-terminated string, which `>z` ( *c-addr u* -- *z-addr* ) makes.
+**System calls.** Each of HydraOS's **system calls** (Appendix K) has a word named `sys-` and the call's name, such as
+`sys-getpid`, `sys-ticks` and `sys-open`. Only the calls that Appendix K marks *Not in the languages* have none. Each
+word takes the call's inputs from the stack, in the order that Appendix K lists them, with the first deepest. It
+leaves the call's outputs. A call that can fail leaves an ior on top too. You give a file name as a zero-terminated
+string, which `>z` ( *c-addr u* -- *z-addr* ) makes.
 
 ```session
 /> lib hydra
@@ -391,6 +397,9 @@ top too. You give a file name as a zero-terminated string, which `>z` ( *c-addr 
 ```
 
 This shell is task 1.
+
+`require hydra.fs` brings in the system's constants and error codes too, as Forth constants with the names Appendix K
+uses, in small letters: `o_rdwr`, `e_noent` and the rest.
 
 **Arguments.** In a script (section 19.16), `argc` ( -- *n* ) is how many arguments it was given, counting its own
 name. `arg` ( *n* -- *c-addr u* ) is one of them, and `0 arg` is the script's name.
@@ -403,13 +412,163 @@ words in RAM banks of its own. So a word that changes the bank must be compiled 
 note group. `on-note` ( *xt* -- ) gives a word to handle the notes that come to HyForth.
 
 **Machine code.** `sys` ( *addr a x y* -- *a x y p* ) calls machine code at *addr*, with the processor's A, X and Y
-registers set. It gives back the registers, and the processor's flags, as they are afterwards (Chapter 27).
+registers set. It gives back the registers, and the processor's flags, as they are afterwards (Chapter 28).
 
 **Odds and ends.** `ctl` ( *c-addr1 u1 c-addr2 u2* -- ) writes the text *c-addr2 u2* to the file *c-addr1 u1*, as
 `echo` does. For example, `s" /dev/sd/0/ctl" s" sync" ctl`. `pause` ( -- ) lets the other tasks have a turn, and
 `ior>text` ( *ior* -- *c-addr u* ) gives an error's message.
 
-## 20.10 Blocks
+## 20.10 Waiting for several things: events
+
+`key` waits for a key, and `ms` waits for a time. An egg timer has to wait for both at once: for the next second, and for
+your finger on a key, whichever comes first. While it's in `key`, it can't count the seconds; while it's in `ms`, it
+doesn't see the keys.
+
+Something that happens while a program waits is an **event**: a key pressed, a time come. The `events` library turns the
+waiting round. You say which word to call for each event, and that word is the event's **handler**. Then `run-events`
+does all the waiting, and calls each handler as its event comes.
+
+The simplest events are times. `every` ( *xt ms* -- *timer* ) calls a word again and again, every *ms* milliseconds, and
+`after` ( *xt ms* -- *timer* ) calls one once, that long from now:
+
+<!-- session-script
+lib events
+: tick ( -- ) ." tick " ;
+: ding ( -- ) ." ding!" cr stop-events ;
+: wait ( -- ) ['] tick 1000 every drop  ['] ding 3500 after drop  run-events ;
+wait
+!wait 16
+-->
+
+```session
+/> lib events
+/> : tick ( -- ) ." tick " ;
+/> : ding ( -- ) ." ding!" cr stop-events ;
+/> : wait ( -- ) ['] tick 1000 every drop  ['] ding 3500 after drop  run-events ;
+/> wait
+tick tick tick ding!
+```
+
+`stop-events` is what ends `run-events`. Each timer has a number, for `cancel` ( *timer* -- ) to stop it by; this program
+doesn't need them, so it `drop`s them. (`[']` is `'` for use inside a definition.)
+
+Here's the whole egg timer, with keys as well as time. Pressing <kbd>+</kbd> gives the egg ten more seconds, and
+<kbd>q</kbd> gives up:
+
+<!-- listing samples/egg.fs -->
+
+```text
+\ egg.fs - an egg timer, in HyForth: + adds ten seconds, q stops it
+lib events  lib facility
+
+variable left  10 left !
+
+: tick ( -- )                   \ A second has gone
+  -1 left +!  left @ .
+  left @ 0= if cr ." Ding!" beep cr stop-events then ;
+
+: typed ( source key -- )       \ A key has been pressed
+  nip case
+    [char] + of 10 left +! ." +10 " endof
+    [char] q of cr ." Stopped." cr stop-events endof
+  endcase ;
+
+' tick 1000 every drop
+' typed keys ev-press on-event
+run-events
+```
+
+Run it, and press <kbd>+</kbd> after two seconds:
+
+<!-- session-shown
+cd /ram
+!file samples/egg.fs
+---
+forth egg.fs
+!wait 12
+!raw +
+!wait 75
+-->
+
+```text
+/ram> forth egg.fs
+9 8 +10 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0
+Ding!
+```
+
+* `' typed keys ev-press on-event` says: when there's a press at the keys, call `typed`. `on-event` ( *xt source event* -- )
+  wants the event's **source**, which is where it comes from, and its name.
+* A handler finds two cells on the stack: the source, and the event's **data**, which is whatever there is to know about
+  it. For a key, that's the character, just as `key` would give it. `typed` has no use for the source, so `nip` throws it
+  away.
+* A timer's word is given nothing, and leaves nothing.
+* No part of the program asks "is it time yet?" over and over. In `run-events` it takes no processor time at all until
+  something happens, so the Hydra's other tasks go at full speed.
+
+| Word | Stack | What it does |
+|---|---|---|
+| `on-event` | ( *xt source event* -- ) | Call the word when that source's event comes (source `true`: any source's) |
+| `off-event` | ( *source event* -- ) | Don't any more |
+| `after`, `every` | ( *xt ms* -- *timer* ) | Call the word once, or again and again (*ms* is 65,535 at most) |
+| `cancel` | ( *timer* -- ) | Stop that timer |
+| `run-events` | ( -- ) | Wait, and call the handlers, until `stop-events`, or until nothing more can come |
+| `run-events-for` | ( *ms* -- ) | The same, but for that long at most |
+| `stop-events` | ( -- ) | End `run-events`, as soon as this handler has finished |
+| `clear-events` | ( -- ) | Forget every handler and every timer |
+| `await-event` | ( *ms source event* -- *data flag* ) | Wait for one event, in the middle of a word (below) |
+| `event:` | ( "name" -- ) | Make an event of your own |
+| `signal` | ( *data source event* -- ) | Say that it has happened |
+
+Timers and handlers stay when `run-events` ends. If you're trying things at the prompt, `clear-events` gives you a fresh
+start.
+
+**Waiting in one place.** `await-event` waits for a single event, or until the time is up, and says which it was. Its
+handlers and timers go on meanwhile:
+
+<!-- session-script
+lib events
+: ask ( -- flag ) ." Quick! Press a key. " 2000 keys ev-press await-event nip ;
+: quick ( -- ) ask if ." Well done." else ." Too slow!" then cr ;
+quick
+!wait 10
+-->
+
+```session
+/> lib events
+/> : ask ( -- flag ) ." Quick! Press a key. " 2000 keys ev-press await-event nip ;
+/> : quick ( -- ) ask if ." Well done." else ." Too slow!" then cr ;
+/> quick
+Quick! Press a key. Too slow!
+```
+
+**Events of your own.** Parts of a program can tell each other that something has happened, with no need to know who's
+listening. `event:` makes a name for it. The source can be any number you like, such as the number of a door:
+
+```session
+/> lib events
+/> event: opened
+/> : creak ( door x -- ) drop ." Door " . ." creaks." cr ;
+/> : greet ( door x -- ) 2drop ." Who's there?" cr ;
+/> ' creak true opened on-event  ' greet 1 opened on-event
+/> 0 2 opened signal  0 1 opened signal  run-events
+Door 2 creaks.
+Door 1 creaks.
+Who's there?
+```
+
+`signal` doesn't call the handlers itself. It puts the event in a line, and `run-events` takes them from there in order.
+When the line is empty and there's no timer, key or note to wait for, nothing more can come, and `run-events` ends by
+itself.
+
+**When something goes wrong.** An error in a handler ends `run-events`, as it would end any word. If you'd rather deal with
+it, ask for the event `ev-error` of the same source: its data is the error's number. <kbd>CTRL</kbd>-<kbd>C</kbd> stops the
+program as usual, unless you ask for that too. It's a note (section 7.5), and notes are events: the source is the note's
+number, 1 for <kbd>CTRL</kbd>-<kbd>C</kbd>, and the event is `ev-note`.
+
+> **TRY THIS:** Make the egg timer pause when you press the space bar, and go on when you press it again. (Keep the
+> timer's number in a variable. To pause, `cancel` it.)
+
+## 20.11 Blocks
 
 Forth's oldest way of keeping programs is the **block**, a numbered 1K piece of a disk, shown as 16 lines of 64
 characters. `lib block` brings blocks back. `s" /sd/0/my.blk" open-blocks` chooses a file of blocks. `list` ( *u*

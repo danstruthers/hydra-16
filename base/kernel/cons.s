@@ -13,7 +13,7 @@
 
 .include "kdefs.inc"
 
-CHAR_CYCLES     = CLK_CPS * 11 / 9600                       ; (A character at 9600, and a margin)
+CHAR_CYCLES     = CPU_CPS * 11 / 9600                       ; (A character at 9600, and a margin)
 
 .segment "KCODE"
 
@@ -33,7 +33,8 @@ K_PUTC:
             lda         TA_FD + 1                           ; Fd 1 open?
             cmp         #CH_MAX
             pla
-            bcc         @fd
+            bcc         k_putc_fd
+k_putc_polled:
             jsr         K_KMESG_PUT                         ; (The kernel's messages keep it)
             php                                             ; ---- The serial port, polled
             pha
@@ -80,7 +81,7 @@ K_PUTC:
             clc
             rts
 
-@fd:                                                        ; ---- A write to fd 1
+k_putc_fd:                                                  ; ---- A write to fd 1
             sta         TA_PUTC
             pha
             phx
@@ -112,6 +113,22 @@ K_PUTC:
             ply
             plx
             pla
+            clc
+            rts
+
+; KLOG: .A onto the kernel's messages; and on the serial port, polled, while no driver has it (its receive interrupt
+; off): once one has, its bytes aren't to be written over.  Keeps .A, .X, .Y.  OUT: C = 0
+K_KLOG:
+            pha
+            lda         ACIA_CMD
+            and         #ACIA_CMD_DTR | ACIA_CMD_NO_RXIRQ
+            cmp         #ACIA_CMD_DTR
+            beq         :+
+            pla
+            jmp         k_putc_polled
+:
+            pla
+            jsr         K_KMESG_PUT
             clc
             rts
 
@@ -259,8 +276,8 @@ K_GETC:
 
 @none:
             plp
-            lda         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
-            bne         @intr
+            bit         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
+            bmi         @intr
             jsr         K_YIELD
             bra         @polled
 

@@ -220,6 +220,7 @@ K_SLEEP
 K_SOUND
 K_SPACE
 K_SPC
+K_SPEED
 K_SPRITE
 K_SQR
 K_STATIC
@@ -253,6 +254,7 @@ K_WINDOW
 K_WRITE
 K_XOR
 K_ASM
+K_EVENTS
 K_COUNT
 .endenum
 
@@ -917,6 +919,7 @@ kw_e:
             KW          "ERR", K_ERR
             KW          "ERR$", K_ERRS
             KW          "ERROR", K_ERROR
+            KW          "EVENT$", K_EVENTS
             KW          "EXIT", K_EXIT
             KW          "EXP", K_EXP
             .byte       0
@@ -1049,6 +1052,7 @@ kw_s:
             KW          "SOUND", K_SOUND
             KW          "SPACE$", K_SPACE
             KW          "SPC", K_SPC
+            KW          "SPEED$", K_SPEED
             KW          "SPRITE", K_SPRITE
             KW          "SQR", K_SQR
             KW          "STATIC", K_STATIC

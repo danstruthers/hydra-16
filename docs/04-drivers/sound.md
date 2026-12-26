@@ -1,6 +1,6 @@
 # Sound
 
-**snd** (`reborn/modules/snd/`, task C) makes the Hydra's sound chips one synthesizer of 24 channels: the YM2151's 8 FM
+**snd** (`reborn/modules/snd/`, task D) makes the Hydra's sound chips one synthesizer of 24 channels: the YM2151's 8 FM
 channels on the board, and, with a Vera X, its PSG's 16 voices.  Every language makes sound the same way, by writing
 text commands to `/dev/sndctl`.  The Vera X's PCM (sampled sound) is the video driver's ([video](video.md#pcm)), and
 `play` plays songs, scores and WAV files on all of it.
@@ -79,7 +79,7 @@ Write them to `/dev/sndctl`.  A channel `CH` is 0-23; notes are MIDI's (60 is mi
 | `sens CH PMS AMS` | The YM2151 channel's sensitivity to the LFO (pitch, amplitude) |
 | `lfo RATE PMD AMD WAVE` | The YM2151's LFO |
 | `noise N\|off` | The YM2151's noise generator (on channel 7) |
-| `fmswap on\|off` | The YM2151's L and R bits swapped on their way to the chip, undoing the board's crossing (on, as it starts: V1.8D's), or not (off: a board with them straight) ([below](#the-speakers)) |
+| `fmswap on\|off` | The YM2151's L and R bits swapped on their way to the chip, undoing the board's crossing (on, as it starts: V1.8D's and V2.0A's), or not (off: a board with them straight) ([below](#the-speakers)) |
 | `reg R V [R V ...]` | Registers written directly |
 | `volume N` | The master volume, 0-200 (100 as written; more is louder, to 23 dB) |
 | `claim N [P]`, `release N [P]` | Claim channels ([below](#claiming-channels)) |
@@ -90,7 +90,7 @@ to what reaches the chip and keeps what was written.
 
 ### The speakers
 
-The V1.8D board wires the YM2151's left output to the right speaker and its right to the left
+The V1.8D and V2.0A boards wire the YM2151's left output to the right speaker and its right to the left
 ([the quirks](../02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)).  The driver makes up for it: with
 `fmswap` on, as it starts, it swaps the L and R bits (6 and 7) of every channel's register `$20`-`$27` it writes to
 the chip, whatever wrote it: `pan`, a patch, a drum, a score's `p`, a song's or a program's register writes to
@@ -122,12 +122,12 @@ then).  Claiming a channel another task has gives `E_BUSY`, and claims nothing. 
 | `play [-l] song.zsm [n]` | A **ZSM song** (the X16's format; Furnace exports it) on the YM2151, and with a Vera X its PSG and PCM parts: once, its loop n more times, or `-l` until Ctrl-C |
 | `play [-l] score.mml` | A **score** ([below](#scores)), compiled as it plays, ahead of it ([how far](#scores)) |
 | `play -o score.mml song.zsm` | The score compiled into a ZSM file instead |
-| `play file.wav` | A **WAV file** on the Vera X's PCM: 8 or 16 bits, mono or stereo, up to 48,828 Hz (from a card, 8 bits mono to about 11 kHz) |
+| `play file.wav` | A **WAV file** on the Vera X's PCM: 8 or 16 bits, mono or stereo, up to 48,828 Hz (from a card at 3.58 MHz, 8 bits mono to about 11 kHz) |
 | `play [-l] -m ch MML ...` | A line of MML on channel ch: `play -m 0 t180 o4 l8 c d e f g` |
 | `play [-l] -c ch NOTES ...` | A chord: each note on the next channel from ch: `play -c 0 o4 l2 I0 c e g` |
 | `play -x ...` | With `-m` or `-c`: the X16's own MML (FMPLAY's and PSGPLAY's): `play -x -m 0 T120 O4 L8 CDEFG` |
 
-`/rom/songs` has a few songs; HydraOS's SD card has more in `/sd/0/songs`.  `scom` plays one.
+`/rom/songs` has one song, `scom.zsm`; HydraOS's SD card has more in `/sd/0/songs`.  `scom` plays one.
 
 ---
 
@@ -176,10 +176,10 @@ play -o /sd/0/songs/stress.mml /ram/stress.zsm
 play /ram/stress.zsm
 ```
 
-The first takes about 2 minutes on the Hydra (`hysong.js` makes the same file on the PC at once: copy it to the card).
+The first takes about 2 minutes on the Hydra at 3.58 MHz (`hysong.js` makes the same file on the PC at once: copy it to the card).
 From the RAM disk, `stress.zsm` keeps its time to a frame or two, and from the Vera X's card (`/sd/v`: the VERA's SPI
-controller) nearly as well.  From a card on the board's SPI (`/sd/0`) it runs late in its busiest parts (by up to
-0.7 s near its end): reading that card takes some 9% of the CPU, and those parts need all of it.
+controller) nearly as well.  From a card on the board's SPI (`/sd/0`), bit-banged at 3.58 MHz as on a 1.8D board, it runs late in its busiest
+parts (by up to 0.7 s near its end): reading that card takes some 9% of the CPU, and those parts need all of it.
 
 ---
 

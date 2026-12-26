@@ -13,7 +13,8 @@ ends with an hour's tour of the running system, in the emulator, with no hardwar
 
 1. **[The Hydra-16 at a glance](01-overview.md)**: what it is, the ideas behind it (sixteen tasks in hardware, banked
    memory, paged ROM, prioritised interrupts), the software in layers, and a first hour with the system.
-2. **[The hardware](02-hardware/README.md)**: the board, from the outside in.
+2. **[The hardware](02-hardware/README.md)**: the board (revision 2.0A, with a 1.8D board's differences noted), from
+   the outside in.
    1. [The architecture](02-hardware/architecture.md): the buses, the memory map, the pseudo-registers, banking, the
       ROMs, I/O, interrupts, clocks, reset.
    2. [The devices](02-hardware/devices.md): the VIA (GPIO, I2C, SPI, the tick), the ACIA (the serial port), the YM2151
@@ -24,8 +25,9 @@ ends with an hour's tour of the running system, in the emulator, with no hardwar
       the hardware test, and what to do when something's wrong.
    5. [The board layout](02-hardware/layout.md): where everything is, the connectors and headers and their pins.
    6. [The quirks](02-hardware/quirks.md): what the board does that you wouldn't expect, and what changed from 1.8C to
-      1.8D.
-   7. [The cards](02-hardware/cards.md): the memory daughter card, the bus breakout card, and the Vera X video card.
+      1.8D and from 1.8D to 2.0A, the board revision the book describes.
+   7. [The cards](02-hardware/cards.md): the memory card (and a 1.8D board's daughter cards), the bus breakout card,
+      and the Vera X video card.
 3. **[The base: the kernel and the system calls](03-base/README.md)**: what every system on the Hydra shares.
    1. [The boot](03-base/boot.md): reset, POST, the drivers, init.
    2. [The kernel](03-base/kernel.md): tasks and the scheduler, interrupts, memory and banks, shared segments,
@@ -34,7 +36,8 @@ ends with an hour's tour of the running system, in the emulator, with no hardwar
    4. [The system calls](03-base/calls.md): how a program calls the kernel, and what it can ask for.
    5. [The monitor](03-base/monitor.md): Woz's monitor, the base's own init.
 4. **[The drivers](04-drivers/README.md)**: the devices as files.
-   1. [The serial console](04-drivers/serial.md): `ser` and `cons`, the windows, the PC tool's `/pc`.
+   1. [The consoles](04-drivers/serial.md): `ser` and `cons`, the serial port's console and the screen's, the windows,
+      the PC tool's `/pc`.
    2. [The kernel's devices](04-drivers/kdev.md): `kdev`: the modules, `/proc`, pipes, the environment, the clock.
    3. [Storage](04-drivers/storage.md): SD cards, the RAM disks, the ROM disk, HydraFS.
    4. [Sound](04-drivers/sound.md): the YM2151, the Vera X's PSG and PCM, `/dev/snd`.
@@ -54,6 +57,8 @@ ends with an hour's tour of the running system, in the emulator, with no hardwar
    4. [Libraries](09-programming/libraries.md): the number and asm libraries, `XCALL`.
    5. [An operating system of your own](09-programming/your-own-os.md): a system of your own on the base.
    6. [The system call reference](09-programming/calls-reference.md): every call, generated from the specification.
+10. **[The grid](10-grid.md)**: pages with links, forms, pictures and programs, on this Hydra or another computer:
+    `textsurf` and `surf`, and writing pages of your own.
 
 The design notes, the plans each part was built from, and the project's status are in [design/](design/README.md):
 they're history, and not needed to use the system.

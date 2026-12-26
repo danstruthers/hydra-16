@@ -1,0 +1,225 @@
+; hyruns.hl - a stopped run as text in hylang (docs/design/plans/FREEZE.md, the events plan's step 8): (freeze k), k what pause gives
+; the rest of a run as, and (thaw text scope).  danlang's checks (tests/grid/rest.dl, those of runs as text), then the Hydra's own: a
+; run stopped in each kind of frame, frozen and thawed, against the same left in memory; what's shared; and texts that aren't runs.
+; Run as a script, as hydra.hl is (hylang hyruns.hl, with harness.dl beside it on the card): the count, its status 1 if a check failed
+(def {events-dir} (do
+  =(here (fst args))
+  =(cut (max (last-index-of here "/") (last-index-of here "\\")))
+  (substring here 0 (+ cut 1))))
+(load (+ events-dir "harness.dl"))
+(def {test-file} "runs")
+
+(fun {ask what} {pause (fn {k} {[what k]})})
+(def {away} (new-scope {+ * - < list if fst snd cons reverse zero? while set set! each let do eval pause fun fn def map}
+  #({{:ms 5000}})))
+(away {(fun {ask what} {pause (fn {k} {[what k]})})})
+(fun {over k v} {(thaw (freeze k) away) v})
+(def {plus-ten} (snd (prompt (+ 10 (ask 1)))))
+(check (over (snd (prompt (+ 1 (* 2 (ask 1))))) 10) 21)
+(check (over plus-ten 5) 15)
+(check (freeze plus-ten) "(run 1 {{2 0 NIL (the +) 10}} {})")
+; ... with its variables, those its functions share still shared
+(fun {story} {let {do
+  =(name (ask :name))
+  =({n seen} 0 NIL)
+  =(add (fn {x} {do (set! {n} (+ n x)) (set! {seen} (cons x seen))}))
+  (add (ask :one))
+  (each {q {:two :three}} (add (ask q)))
+  [name n (reverse seen)]}})
+(fun {sent-each-time r replies} {if (function? (snd r)) (sent-each-time (over (snd r) (fst replies)) (tail replies)) r})
+(check (sent-each-time (prompt (story)) {"Dan" 1 2 3}) {"Dan" 6 {1 2 3}})
+; ... as they were when it was sent: gone back to, it starts there again
+(def {first} (freeze (snd (over (snd (prompt (story))) "Dan"))))
+(fun {rest-of text replies} {sent-each-time ((thaw text away) (fst replies)) (tail replies)})
+(check (rest-of first {1 2 3}) {"Dan" 6 {1 2 3}})
+(check (rest-of first {5 5 5}) {"Dan" 15 {5 5 5}})
+(check (rest-of first {1 2 3}) {"Dan" 6 {1 2 3}})
+; ... in a function of the list's, a hash that's shared, and code that's a value
+(check (sent-each-time (prompt (map (fn {x} {+ x (ask x)}) {1 2 3})) {10 20 30}) {11 22 33})
+(def {away2} (new-scope {hash-put hash-get do pause list} #({{:ms 5000}})))
+(def {k} (snd (prompt (let {do =(h #({{:a 1}})) =(same h) (ask 1) (hash-put same {:a 2}) (hash-get h :a)}))))
+(check ((thaw (freeze k) away2) 0) 2)
+(def {k} (snd (prompt (let {do =(code {+ 1 2}) (ask 1) (eval code)}))))
+(check (over k 0) 3)
+; ... only into a scope, and with only what the scope has
+(check-error (thaw (freeze plus-ten)) "'thaw': there's code in it, and no scope to put it in: (run 1 {{2 0 NIL (the +) 10}} NIL)")
+(check-error ((thaw (freeze plus-ten) (new-scope {*})) 1) "Unbound Symbol '+'")
+(check-error (freeze (snd (prompt (let {do =(b (buffer 2)) (ask 1) (len b)})))) "'freeze': a buffer can't be sent")
+(check-error ((thaw (freeze (snd (prompt (do (ask 1) (while T))))) (new-scope {while} #({{:ms 500}}))) 1) "Out of time: more than 500 ms")
+; ... what the scope was given is there by name: the one it's thawed into has its own
+(def {greeter} (new-scope {prompt pause fn list + {hello (fn {x} {+ "Hello, " x})}} #({{:ms 5000}})))
+(def {texan} (new-scope {pause fn list + {hello (fn {x} {+ "Howdy, " x})}} #({{:ms 5000}})))
+(def {k} (greeter {(prompt (hello (pause (fn {k} {k}))))}))
+(check (k "Dan") "Hello, Dan")
+(check ((thaw (freeze k) greeter) "Dan") "Hello, Dan")
+(check ((thaw (freeze k) texan) "Dan") "Howdy, Dan")
+(check (freeze k) "(run 1 {{2 0 NIL (the hello)}} {})")
+
+; ---- Each kind of frame: the run gone on with in memory, then the same through text into a scope with the library, each time it stops,
+; and both ends are the same.  (The answers: what each pause is given in turn; NIL after them)
+(def {names} {+ - * / < > def set set! fun fn if do let and or while each dotimes <=> eval list cons len nth fst snd last map filter foldl foldr
+  any? all? find count min max eq neq zero? one? reverse try error error? error-message error-code hash-create hash-put hash-get hash-locked?
+  pause prompt str-upper to-str str-chars from-bytes nil? join map 1+})
+(def {lib} (new-scope names #({{:library T}})))
+(fun {ended? r} {not (and (qexpr? r) (eq (len r) 2) (eq (fst r) :asks) (function? (snd r)))})
+(fun {answer k v} {if (eq v :lost) (k (error "lost" :c)) (k v)})
+(fun {go-on r replies how} {do
+  (while (not (ended? r)) (set {r replies} (try (answer (how (snd r)) (fst replies)) [:failed &err]) (tail replies)))
+  r})
+(def {asks} (fn {x} {pause (fn {k} {[:asks k]})}))
+(lib {(do (def {asks} (fn {x} {pause (fn {k} {list :asks k})})) (def {two-of} (fn {a b} {list a b})) (def {ch} (fn {n} {fst (str-chars (from-bytes (list n)))}))
+  (def {n-calls} (fn {n} {if (zero? n) (asks 0) (+ 1 (n-calls (- n 1)))})))})
+(def {sent} 0)
+(fun {by-text k} {do (def {sent} (+ sent 1)) (thaw (freeze k) lib)})
+(fun {same-both what body replies} {do
+  =(here (go-on (try (prompt (body)) [:failed &err]) replies (fn {k} {k})))
+  =(there (go-on (try (prompt (body)) [:failed &err]) replies by-text))
+  (check [what there] [what here])})
+(def {two-of} (fn {a b} {list a b}))
+(def {n-calls} (fn {n} {if (zero? n) (asks 0) (+ 1 (n-calls (- n 1)))}))
+(same-both :head (fn {} {((asks 1) 2 (asks 3))}) [+ 5])
+(same-both :head-call (fn {} {((fst (list (asks 1))) 2 3)}) [*])
+(same-both :arg (fn {} {list 1 (asks 1) "two" (asks 2) {3 4} (asks 3)}) {5 1/2 {}})
+(same-both :arg-mine (fn {} {two-of (asks 1) (two-of 2 (asks 2))}) {7 8})
+(same-both :arg-made (fn {} {let {{m 3}} ((fn {a b} {list a b m}) (asks 1) (asks 2))}) {7 8})
+(same-both :arg-partial (fn {} {((+ 1 2) (asks 1) 4)}) {3})
+(same-both :arg-errors (fn {} {error? (asks 1) }) {:lost})
+(same-both :arg-error (fn {} {list 1 (asks 1) }) {:lost})
+(same-both :arg-deep (fn {} {n-calls 40}) {2})
+(same-both :if (fn {} {if (asks 1) (asks 2) (asks 3)}) {1 2})
+(same-both :if-else (fn {} {if (asks 1) (asks 2) (asks 3)}) {NIL 2})
+(same-both :if-none (fn {} {if (asks 1) (asks 2)}) {NIL})
+(same-both :do (fn {} {do (asks 1) (asks 2) 3}) {1 2})
+(same-both :and (fn {} {and (asks 1) (asks 2) 4}) {1 2})
+(same-both :or (fn {} {or (asks 1) (asks 2) 4}) {NIL NIL})
+(same-both :eval (fn {} {let {{z 9}} (eval (do (asks 1) {+ z 1}))}) {5})
+(same-both :defn (fn {} {let {{z 9}} (set (do (asks 1) {p q}) 1 2) (list p q z)}) {5})
+(same-both :defv (fn {} {let {{z 9}} (set {p q z} (asks 1) (asks 2) (+ z (asks 3))) (list p q z)}) {4 5 6})
+(same-both :defv-def (fn {} {do (def {hyr-g hyr-h} (asks 1) (asks 2)) (list hyr-g hyr-h)}) {4 5})
+(same-both :defv-setb (fn {} {let {{z 9}} (let {{y 1}} (set! {z} (+ y (asks 1)))) z}) {4})
+(same-both :defv-error (fn {} {let {{z 9}} (set {z} (asks 1)) (error-message z)}) {:lost})
+(same-both :letb (fn {} {let {{a (asks 1)} {b (+ a (asks 2))} {c a}} (list a b c)}) {4 5})
+(same-both :letx (fn {} {let {{a 1}} (asks a) (set {a} (asks 2)) (list a a)}) {4 5})
+(same-both :try (fn {} {try (asks 1) (list &err &code)}) {:lost})
+(same-both :try-none (fn {} {list (try (asks 1))}) {:lost})
+(same-both :try-fine (fn {} {try (asks 1) 5}) {6})
+(same-both :tryh (fn {} {try (error "lost") (asks 1)}) [error-message])
+(same-both :tryh-fn (fn {} {try (error "lost") (asks 1)}) [str-upper])
+(same-both :while (fn {} {let {{n 0}} (while (asks n) (asks 2) (set {n} (+ n 1))) n}) {1 2 1 2 NIL})
+(same-both :while-value (fn {} {let {{n 0}} (while (< n 2) (set {n} (+ n 1)) (asks 2))}) {1 {5 6}})
+(same-both :each (fn {} {let {{s 0}} (each (fn {x} {set! {s} (+ s (* x (asks x)))}) {1 2 3}) s}) {10 100 1000})
+(same-both :each-body (fn {} {let {{s NIL}} (each {x {1 {2 3} "c"}} (set! {s} (cons x s)) (asks x) (set! {s} (cons (asks 2) s))) s}) {1 2 3 4 5 6})
+(same-both :each-list (fn {} {let {{s NIL}} (each {x (asks 1)} (set! {s} (cons x s))) s}) {"abc"})
+(same-both :each-fn (fn {} {let {{s NIL}} (each (asks 1) {1 2}) s}) [zero?])
+(same-both :each-items (fn {} {let {{s NIL}} (each (fn {x} {set! {s} (cons x s)}) (asks 1)) s}) {{1 {2}}})
+(same-both :dotimes (fn {} {let {{s 0}} (dotimes 3 (fn {i} {set! {s} (+ s (* i (asks i)))})) s}) {1 10 100})
+(same-both :dotimes-body (fn {} {let {{s NIL}} (dotimes {i 2} (asks 0) (set! {s} (cons (+ i (asks 1)) s))) s}) {1 2 3 4})
+(same-both :dotimes-count (fn {} {let {{s NIL}} (dotimes {i (asks 1)} (set! {s} (cons i s))) s}) {3})
+(same-both :dotimes-n (fn {} {dotimes (asks 1) (asks 2)}) [2 zero?])
+(same-both :space (fn {} {<=> (asks 1) {< :less} {= (asks 2)} {(asks 3)}}) {5 6})
+(same-both :map (fn {} {map (fn {x} {asks x}) {1 (a b) {c {d}} "e"}}) {1 2 {3 :y} NIL})
+(same-both :map-twice (fn {} {map (fn {y} {map (fn {x} {* y (asks x)}) {1 2}}) {3 4}}) {1 2 3 4})
+(same-both :filter (fn {} {filter (fn {x} {asks x}) {1 :a {5 6} {7}}}) {1 NIL 1 1})
+(same-both :filter-none (fn {} {filter (fn {x} {asks x}) {1 a}}) {NIL NIL})
+(same-both :foldl (fn {} {foldl (fn {a x} {+ a (asks x)}) 0 {1 2 3}}) {1 2 3})
+(same-both :foldr (fn {} {foldr (fn {x a} {+ a (asks x)}) "" {1 2}}) {"a" "b"})
+(same-both :any (fn {} {any? (fn {x} {asks x}) {1 2}}) {NIL 5})
+(same-both :all (fn {} {all? (fn {x} {asks x}) {1 2}}) {5 5})
+(same-both :find (fn {} {find (fn {x} {asks x}) {1 2 3}}) {NIL 5})
+(same-both :count (fn {} {count (fn {x} {asks x}) {1 2 3}}) {1 NIL 5})
+(same-both :hash-key (fn {} {#({{:a 1} {:b (two-of 2 3)}}) (asks 1)}) {:b})
+(same-both :hash-method (fn {} {let {{h (hash-create {{:n 1} {:up (fn {by} {do (hash-put &0 {:n (+ by (&0 :n))}) (&0 :n)})}})}} (list (h :up (asks 1)) (h (asks 2) (asks 3)) (h :n))}) {5 :up 7})
+(check (> sent 90) T)
+
+; ---- Values of every kind, there and back
+(def {kinds} (new-scope names))
+(fun {both-ways v} {(thaw (freeze (snd (prompt (let {{v v}} (pause (fn {k} {[1 k]})) v)))) kinds) 0})
+(each {v [NIL T 5 -3 2.5 1/3 (complex 1 -2) 123456789012345678901234567890 :atom "a \"b\"\n" {1 {2 {}} "x"} #({{:a 1} {"b" {2 3}}})]} (check (both-ways v) v))
+(def {all} (from-bytes (range 256)))
+(check (both-ways all) all)
+(check (filter (fn {c} {neq (both-ways c) c}) (str-chars all)) NIL)
+(fun {told body} {do =(r (prompt (body))) =(f (freeze (snd r))) (try ((thaw f lib) 5) &err)})
+; ... code that's a value: with the variables it was written among, and without; in it, characters without a name, a scope's own values
+(check (told (fn {} {let {{n 4} {q {+ n 1}}} (asks 1) (list (eval q) (len q))})) {5 3})
+(check (told (fn {} {let {{n 4} {q {1 2 {3}}}} (asks 1) q})) {1 2 {3}})
+(check (told (fn {} {let {{q (map (fn {x} {x}) {a (b 1) {c}})}} (asks 1) (map to-str q)})) {"a" "(b 1)" "{c}"})
+(fun {ch n} {fst (str-chars (from-bytes (list n)))})
+(check (told (fn {} {let {{q (list + 1 (ch 200) (list (ch 7)))}} (asks 1) (len (list q (eval (list list (ch 200) + {1 2})))) })) 2)
+(check (told (fn {} {let {{h #({{:a 1}})}} (do =(r (eval (join {list (asks 1)} (list h + (ch 7) (fn {x} {* x 2}) 6))))
+  (list (fst r) ((nth 1 r) :a) ((nth 2 r) 1 2) (eq (nth 3 r) (ch 7)) ((nth 4 r) 4) (nth 5 r)))})) {5 1 3 T 8 6})
+(check (told (fn {} {let {{e 1}} (set {e} (error "kept" :why)) (asks 1) (list (error-message e) (error-code e))})) {"kept" :why})
+; ... a hash in itself, its tags, its methods' view of it; functions that share, one with some of its values
+(check (told (fn {} {let {{h (hash-create {{:n 1}})}} (hash-put h {:me h}) (asks 1) (hash-put h {:n 2}) (((h :me) :me) :n)})) 2)
+(def {tagged} (hash-create {{:n 1 :__read-only} {:m 2} :__locked}))
+(check (told (fn {} {let {{h tagged}} (asks 1) (list (try (hash-put h {:n 5}) &err) (hash-put h {:m 3}) (h :n) (h :m) (hash-locked? h))}))
+  {"hash-put error: cannot modify read-only hash entry" 2 1 3 T})
+(def {counter} (fn {} {let {{n 0}} (list (fn {} {set! {n} (+ n 1)}) (fn {} {n}))}))
+(check (told (fn {} {let {{c (counter)}} ((fst c)) (asks 1) ((fst c)) ((snd c))})) 2)
+(check (told (fn {} {let {{f (cons 1)} {g (map 1+)}} (asks 1) (list (f {2}) (g {1 2})) })) {{1 2} {2 3}})
+(check (told (fn {} {let {{f (fn {x} {list x &_ &2})}} (asks 1) (f 1 2 3 4)})) {1 {2 3 4} 3})
+; ... a rest in a run, and in data; a run in a function that's data
+(check (told (fn {} {let {{r plus-ten}} (list 1 (r (asks 1)))})) {1 15})
+(check (told (fn {} {let {{k (snd (prompt (+ 1 (asks 0))))}} (list (asks 1) (k 10))})) {5 11})
+(check ((snd (thaw (freeze [1 plus-ten {2}]) away)) 7) 17)
+(check ((hash-get (thaw (freeze #([[:k plus-ten]])) away) :k) 7) 17)
+(check ((thaw (freeze (let {{k plus-ten}} (fn {x} {k (+ x 1)}))) away) 7) 18)
+; ... what can't be
+(def {there} (new-scope names))
+(def {no} "'freeze': it has a function from outside the scope")
+(check-error (freeze (snd (prompt (let {{s (new-scope {})}} (asks 1) s)))) "'freeze': a scope can't be sent")
+(check-error (freeze (snd (prompt (let {{f (there {str-upper})}} (asks 1) f)))) no)
+(check-error (freeze (snd (prompt (let {{f (fexpr {x} {x})}} (asks 1) f)))) "'freeze': an fexpr can't be sent")
+(check-error (freeze (snd (prompt (let {{f (to-atom "a b")}} (asks 1) f)))) "'freeze': it has a name that can't be written: :a b")
+(check (try (freeze (snd (prompt (let {{f (str-repeat "x" 4000)}} (list (+ f "1") (+ f "2") (+ f "3") (asks 1)))))) &code) :range)
+(check-error (freeze (snd (prompt (list {("value" 1)} (list 1 {a ("value" 1)} (asks 1)))))) "'freeze': it can't be sent: (\"value\" 1)")
+
+; ---- Texts that aren't runs
+(def {no-run} "'thaw': it isn't a run that was frozen")
+(fun {bad texts} {each {text texts} (check [text (try (do (thaw text away) :thawed) [&err &code])] [text [no-run :inval]])})
+(bad {
+  "(run)" "(run 1)" "(run 1 {})" "(run 1 {} {} {})" "(run 1 2 {})" "(run 1 {} 2)" "(run {} {})" "(run x {} {})" "(run 1 {5} {})" "(run 1 {{}} {})"
+  "(run 1 (a) {})" "(run 1 {} (a))"
+  "(run 1 {{x}} {})" "(run 1 {{-1}} {})" "(run 1 {{40}} {})" "(run 1 {{300}} {})" "(run 1 {{2.5}} {})"
+  "(run 1 {{0}} {})" "(run 1 {{24 0 {}}} {})" "(run 1 {{26}} {})" "(run 1 {{31}} {})" "(run 1 {{33}} {})" "(run 1 {{34}} {})" "(run 1 {{35}} {})"
+  "(run 1 {{36 1}} {})" "(run 1 {{37 1}} {})" "(run 1 {{38 NIL}} {})" "(run 1 {{39 1 2 3}} {})"
+  "(run 1 {{1}} {})" "(run 1 {{1 0}} {})" "(run 1 {{1 0 5}} {})" "(run 1 {{1 0 x}} {})" "(run 1 {{1 0 (a)}} {})" "(run 1 {{1 0 {} {}}} {})" "(run 1 {{1 {} {}}} {})"
+  "(run 1 {{1 1 {}}} {})" "(run 1 {{1 -1 {}}} {})" "(run 1 {{1 1 {}}} {(hash)})" "(run 1 {{1 2 {}}} {(env 0)})"
+  "(run 1 {{2 0 NIL}} {})" "(run 1 {{2 0 NIL 5}} {})" "(run 1 {{2 0 NIL {1}}} {})" "(run 1 {{2 0 NIL (the if)}} {})" "(run 1 {{2 0 NIL (at 1)}} {(hash)})"
+  "(run 1 {{2 0 NIL (the +) x}} {})" "(run 1 {{2 0 5 (the +)}} {})" "(run 1 {{2 0 NIL (the +) (the)}} {})"
+  "(run 1 {{3 0 NIL}} {})" "(run 1 {{4 0 {}}} {})" "(run 1 {{5 0 NIL}} {})" "(run 1 {{6 0 NIL}} {})" "(run 1 {{7}} {})" "(run 1 {{7 0 0}} {})" "(run 1 {{8 0}} {})"
+  "(run 1 {{9 3 0 {}}} {})" "(run 1 {{9 -1 0 {}}} {})" "(run 1 {{9 \"load\" 0 {}}} {})"
+  "(run 1 {{10 0 0 {} {}}} {})" "(run 1 {{10 0 0 {1} {x}}} {})" "(run 1 {{10 0 0 {1} {x y z}}} {})" "(run 1 {{10 0 0 {} {5}}} {})" "(run 1 {{10 0 0 {} {(x)}}} {})" "(run 1 {{10 3 0 {} {x}}} {})"
+  "(run 1 {{11 a 0 {1} {}}} {})" "(run 1 {{11 5 1 {1} {}}} {(env 0)})" "(run 1 {{11 a 1 {} {}}} {(env 0)})" "(run 1 {{12 0 {}}} {})"
+  "(run 1 {{13 0 5}} {})" "(run 1 {{13 0 {1 2}}} {})" "(run 1 {{14}} {})" "(run 1 {{15 0 1 {}}} {})" "(run 1 {{16 0 {} {}}} {})"
+  "(run 1 {{17 5 1}} {})" "(run 1 {{17 (in 0 {a}) 1}} {})" "(run 1 {{17 \"ab\" 1}} {})"
+  "(run 1 {{18 0 x {} {} {}}} {})" "(run 1 {{18 1 5 {} {} {}}} {(env 0)})" "(run 1 {{18 1 x {} {} 5}} {(env 0)})"
+  "(run 1 {{19 0 5 {}}} {})" "(run 1 {{20 1 a 1}} {})" "(run 1 {{20 1.5 1 1}} {})" "(run 1 {{21 0 x {} {} 1 1}} {})" "(run 1 {{21 1 x {} {} 1 NIL}} {(env 0)})" "(run 1 {{22 0 5 {}}} {})"
+  "(run 1 {{23 0 {5}}} {})" "(run 1 {{23 0 {{= 1} 5}}} {})"
+  "(run 1 {{25 8 1 NIL NIL {} 1}} {})" "(run 1 {{25 -1 1 NIL NIL {} 1}} {})" "(run 1 {{25 0 1 NIL {1} {} 1}} {})" "(run 1 {{25 0 1 T {} {} 1}} {})" "(run 1 {{25 0 1 T 5 {} 1}} {})"
+  "(run 1 {{25 0 1 T (in 0 {a}) {} 1}} {})" "(run 1 {{25 1 1 5 {1} {} 1}} {})" "(run 1 {{25 7 1 NIL NIL {} 1}} {})" "(run 1 {{25 2 1 NIL 0 5 1}} {})"
+  "(run 1 {{27 0 {}}} {})" "(run 1 {{28}} {})" "(run 1 {{29 0 {}}} {})" "(run 1 {{30}} {})" "(run 1 {{32 0 {} 5}} {})" "(run 1 {{32 0 {} (the +)}} {})"
+  "(run 1 {} {5})" "(run 1 {} {(+ 1)})" "(run 1 {} {(env)})" "(run 1 {} {(env 1)})" "(run 1 {} {(env 2) (env 0)})" "(run 1 {} {(env -1)})" "(run 1 {} {(env x)})" "(run 1 {} {(hash) (env 1)})"
+  "(run 1 {} {(env 0 5)})" "(run 1 {} {(env 0 {a})})" "(run 1 {} {(env 0 {5 5})})" "(run 1 {} {(env 0 {a b})})" "(run 1 {} {(env 0 {a 1 2})})" "(run 1 {} {(env 0 {a (list 1)})})"
+  "(run 1 {} {(hash {1})})" "(run 1 {} {(hash 1)})" "(run 1 {} {(hash {T 1})})" "(run 1 {} {(hash {{1} 1})})" "(run 1 {} {(hash {:a 1 2})})" "(run 1 {} {(hash :t {:a 1})})"
+  "(run 1 {} {(env 0 {a (at 1)})})" "(run 1 {} {(env 0 {a (at 2)})})" "(run 1 {} {(env 0 {a (at)})})" "(run 1 {} {(hash {:a (at 1 1)})})" "(run 1 {} {(env 0 {a (self 1)})})"
+  "(run 1 {} {(env 0 {a (in 1 5)})})" "(run 1 {} {(env 0 {a (in 5 {x})})})" "(run 1 {} {(env 0 {a (in 1)})})" "(run 1 {} {(env 0 {a (in x {x})})})"
+  "(run 1 {} {(env 0 {a (code)})})" "(run 1 {} {(env 0 {a (code x y)})})" "(run 1 {} {(env 0 {a (code (\"value\"))})})" "(run 1 {} {(env 0 {a (code (\"value\" x))})})" "(run 1 {} {(env 0 {a (code (\"value\" 1 2))})})"
+  "(run 1 {} {(env 0 {a (fun)})})" "(run 1 {} {(env 0 {a (fun 0 {x})})})" "(run 1 {} {(env 0 {a (fun 0 {5} {x})})})" "(run 1 {} {(env 0 {a (fun 0 x {x})})})" "(run 1 {} {(env 0 {a (fun 0 {x} x)})})"
+  "(run 1 {} {(env 0 {a (fun 2 {x} {x})})})" "(run 1 {} {(env 0 {a (fun 0 {x} {x} 1)})})" "(run 1 {} {(env 0 {a (fun 0 {x} {(\"value\" y)})})})"
+  "(run 1 {} {(env 0 {a (bound)})})" "(run 1 {} {(env 0 {a (bound 5 1)})})" "(run 1 {} {(env 0 {a (bound (the if) 1)})})" "(run 1 {} {(env 0 {a (bound (fun 0 {x} {x}) 1)})})"
+  "(run 1 {} {(env 0 {a (error)})})" "(run 1 {} {(env 0 {a (error 5 NIL)})})" "(run 1 {} {(env 0 {a (error \"x\" 5)})})" "(run 1 {} {(env 0 {a (error \"x\" NIL 1)})})"
+  "(run 1 {} {(env 0 {a (rest)})})" "(run 1 {} {(env 0 {a (rest 5)})})" "(run 1 {} {(env 0 {a (rest {5})})})" "(run 1 {} {(env 0 {a (run 1 {} {})})})" "(run 1 {} {(env 0 {a (the 5)})})" "(run 1 {} {(env 0 {a (fn {x} {x})})})"
+  "(run 1 {} {(env 0 {a (hash {:a 1})})})" "(run 1 {} {(env 0 {a (char 256)})})" "(run 1 {} {(env 0 {a (char)})})" "(run 1 {} {(env 0 {a x})})"})
+(check (try (thaw "(run 2 {} {})" away) [&err &code]) {"'thaw': another version of hylang froze it" :inval})
+(check-error (thaw "(run 1 {} {(env 0 {a (the print)})})" away) "Unbound Symbol 'print'")
+(check ((thaw "(run 1 {} {})" away) 5) 5)
+(check ((thaw "(run 1 {{8}} {})" away) (error "x")) (error "x"))
+; ... a run too big; one of exit's, and names only the evaluator binds: no more allowed in a scope than its code would be
+(check (try (freeze (snd (prompt (n-calls 300)))) &code) :range)
+(check (freeze (snd (prompt (exit (asks 1))))) "(run 1 {{8}} {})")
+(check (try ((thaw "(run 1 {{8}} {})" away) 5) [&err &code]) {"'exit': not allowed here" :perm})
+(check-error ((thaw "(run 1 {{10 0 0 NIL {&1}}} {})" away) 5) "'&1' can't be defined in a scope")
+(check-error ((thaw "(run 1 {{10 1 0 NIL {&err}}} {})" away) 5) "'&err' can't be defined in a scope")
+
+(print (format "{} checks, {} failed" test-count test-fails))
+(exit ?((zero? test-fails) 0 1))

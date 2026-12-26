@@ -3,9 +3,10 @@
 The Hydra's screen, keyboard and mouse come from the **Vera X** card in slot 0 ([the
 card](../02-hardware/cards.md#the-vera-x)): the Commander X16's VERA, with VGA at 640 x 480, two layers of text, tiles or
 bitmaps, 128 sprites, a 256-colour palette, a 16-voice PSG and PCM audio, and the X16's input controller for a PS/2
-keyboard and mouse.  Two drivers have it:
+keyboard and mouse.  With J5 (*slot 0 fast*) fitted, slot 0's ports, the VERA's, run at the CPU's 7.16 MHz; without
+it they take a 3.58 MHz cycle, as the other slots' do.  Two drivers have it:
 
-* **vid** (`reborn/modules/vid/`, task A), the driver: it owns the chip, finds the card as the system starts, sets it up
+* **vid** (`reborn/modules/vid/`, task C), the driver: it owns the chip, finds the card as the system starts, sets it up
   for the console, and serves it as files, `#v` at `/dev/vid`.  With no card it ends, and `/dev/vid` is empty.
 * **kdev** (`reborn/modules/kdev/input.inc`) reads the keyboard and mouse, on the I2C bus it serves, and passes them
   on.  (It was a program, `input`, which init started and which took a task.)
@@ -32,7 +33,7 @@ layers, sprites, the PSG and PCM) and chapter 10 (FX).
 
 From the easiest:
 
-1. **As the console.**  The console's windows show on the screen as well as the serial terminal, so anything a program
+1. **As a console.**  The screen is a console of its own, with its own windows and shell, so anything a program run there
    prints, colours and cursor moves included (ANSI sequences: conio, HyForth's terminal words, hylang's `screen`),
    shows there.  Nothing to do.
 2. **Through `/dev/vid`'s files**: VRAM, the palette, the sprites and the font read and written as files; the screen's
@@ -46,7 +47,7 @@ From the easiest:
 
 | File | Read | Write |
 | :--- | :--- | :---- |
-| `ctl` | The state, a line each: `vera 47.0.2` (the gateware's version), `mode 80x60`, `cursor blink`, `border 0`, `bitmap off`, `text on`, `output vga`, `claimed` (and the claimer's task, and `all`) | `mode 80x60`, `mode 80x30`, `mode 40x30`; `cursor blink`, `cursor on`, `cursor off`; `border N`; `bitmap 320 D`, `bitmap 640 D`, `bitmap off`; `text off`, `text on`; `output vga`, `output ntsc [mono] [240p]`, `output rgb [240p]`; `claim`, `claim all`, `release`; `reset` |
+| `ctl` | The state, a line each: `vera 47.0.2` (the gateware's version), `mode 80x60`, `cursor blink`, `border 0`, `bitmap off`, `text on`, `output vga`, `claimed` (and the claimer's task, and `all`) | `mode 80x60`, `mode 80x30`, `mode 40x30`; `cursor blink`, `cursor on`, `cursor off`; `border N`; `bitmap 320 D [P]`, `bitmap 640 D [P]`, `bitmap off`; `text off`, `text on`; `output vga`, `output ntsc [mono] [240p]`, `output rgb [240p]`; `claim`, `claim all`, `release`; `reset` |
 | `term` | The screen's characters, a line a row | Bytes shown as an ANSI terminal shows them (the console writes here) |
 | `vram` | VRAM: the offset is the address, `$00000-$1FFFF` | VRAM |
 | `pal` | The palette (256 entries of 2 bytes: `$GB`, `$0R`) | The palette |
@@ -83,12 +84,19 @@ and `reset` show it again).  (`cp`
 won't write a device's file: it makes the file it copies to, and a device's files are there already.  Use `cat` and `>`.)
 A bitmap 640 across is 1 or 2 bits a pixel: at 4 or 8 it would be more VRAM than a program has.
 
+A number after the bits, 0 to 15, is the bitmap's **palette offset**: its colours 1 to 15 are that many 16s further on in
+the palette (`bitmap 640 2 1`: colours 1 to 3 are entries 17 to 19), so a picture of 1, 2 or 4 bits has colours of its own
+and the console's text keeps the first 16.  Colour 0 isn't moved, and the state shows the number when it isn't 0.
+
+The Commander X16's picture format, BMX, is what `surf` shows on the grid's pages; `sim/tools/png2bmx.js` makes one from a
+PNG on the PC ([The PC tools](../08-emulator.md#the-pc-tools)).
+
 ---
 
 ## Drawing
 
 `/dev/vid/draw` draws on the bitmap, the driver doing the work in its own code, so it's quick (a line of 300 pixels is
-some 160,000 cycles, 45 ms) and the console stays on the screen over it:
+some 160,000 cycles, 45 ms at 3.58 MHz) and the console stays on the screen over it:
 
 | Command | What it draws |
 | :------ | :------------ |
@@ -142,12 +150,12 @@ palette's entries are `$RGB`, 4 bits each.
 
 ## The console's terminal
 
-The screen shows the console's windows as the serial terminal does ([two
-terminals](serial.md#two-terminals-the-serial-port-and-the-screen)).  The console writes the window shown into
+The screen is a console of its own, apart from the serial port's ([two
+consoles](serial.md#two-consoles-the-serial-port-and-the-screen)).  Its `cons` writes the window shown into
 `/dev/vid/term`, an ANSI terminal:
 
 * **80 x 60** characters (`mode 80x30` and `mode 40x30` make them bigger), in the ANSI terminal's **16 colours**, 0-15
-  as conio numbers them.  On the screen the chrome takes three rows, so a window on the screen alone is 80 x 57.
+  as conio numbers them.  The chrome takes three rows, so a window is 80 x 57.
 * It takes CR, LF, BS, TAB, FF; `ESC 7` and `ESC 8`, `ESC D`, `ESC E`, `ESC M`, `ESC c`; the character sets (`ESC ( 0`
   the DEC Special Graphics, the VT100's line drawing; `ESC ( B` ASCII; SO and SI); CSI `A` `B` `C` `D` `E` `F` `G` `d`
   `H` `f` (moves), `J` and `K`, `m` (bold, reverse, the colours 30-37, 40-47, 90-97, 100-107), `r` (a scrolling
@@ -167,11 +175,11 @@ mouse on it, on the I2C bus at `$42`), the screen is a computer of its own.  **`
 times a second after 2 s of nothing (a look that finds nothing is one byte on the bus).  The controller is looked for
 as the system starts, three times a second apart; with none, `kdev` is an ordinary driver, `idle` in `ps`.
 
-* **The keys go to the console**, as the serial terminal's do: `kdev` writes them to `#c/kbin` as a PC terminal (xterm)
-  sends them, so a program can't tell which keyboard they came from.  Ctrl-C is the window's interrupt; Ctrl-] and a
+* **The keys go to the screen's console**, `#k`, and never to the serial port's: `kdev` writes them to `#k/kbin` as a PC
+  terminal (xterm) sends them, so a program works the same at either console.  Ctrl-C is the window's interrupt; Ctrl-] and a
   digit shows a window.  The layout is the US one: Shift, Ctrl, Alt, Caps Lock; the keypad's digits with Num Lock on,
   its cursor keys with it off; Scroll Lock the console's hold.  The locks light their LEDs.
-* **The mouse in the console's windows**: `kdev` sends each press, release and turn of the wheel to `#c/kbin` too, as
+* **The mouse in the console's windows**: `kdev` sends each press, release and turn of the wheel to `#k/kbin` too, as
   xterm's reports.  A click focuses the window under it; a program that turns on `?1000` (and `?1006`) gets the reports
   in its raw keys; the wheel over a window scrolls its scrollback.
 * **`/dev/vid/mouse`** is the mouse, as Plan 9's `/dev/mouse`: a read waits for a change, then gives 49 bytes: `m` and
@@ -217,7 +225,7 @@ cat drums.raw >/dev/vid/pcm; echo drain >/dev/vid/pcmctl
 * **A write** fills the FIFO when it's below a quarter full, and the rest waits for the next frame, so the FIFO holds 3K
   to 4K while a program keeps it fed.
 * **`pcm` is one task's at a time**: another's open is `E_BUSY`.
-* **How fast**: from a card, 8 bits mono to about 11 kHz; from the RAM disk to about 22 kHz.  16-bit stereo at 44.1 kHz
+* **How fast**, at 3.58 MHz: from a card, 8 bits mono to about 11 kHz; from the RAM disk to about 22 kHz.  16-bit stereo at 44.1 kHz
   is past a 3.58 MHz 65C02.
 
 `play` plays WAV files and a ZSM song's PCM instruments ([sound](sound.md#play-songs-scores-and-wav-files)).
@@ -281,4 +289,4 @@ X16 code ports to the Hydra with the registers' base changed: `VERA_BASE` is `$F
 their collisions, the scan's timing and interrupts, FX, the PCM FIFO, the PSG), and `--smc` its input controller.
 `--screen` prints the text layer after a run, `--frame-png FILE` saves the screen, and with `-i`, `--view` shows it live
 in a browser (http://localhost:8016), its keys and mouse the controller's, while the terminal stays the serial
-console.  `--sound` adds the PSG's and the PCM's sound.  [The emulator](../08-emulator.md) has the rest.
+port's console (with `--smc`, press Enter there for its shell).  `--sound` adds the PSG's and the PCM's sound.  [The emulator](../08-emulator.md) has the rest.

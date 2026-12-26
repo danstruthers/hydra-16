@@ -7,7 +7,8 @@
 ;   /ctl      mode 80x60, mode 80x30, mode 40x30 (the text's columns and rows; the screen cleared); cursor blink,
 ;             cursor on, cursor off; border N (its colour, 0-255); bitmap 320 D, bitmap 640 D, bitmap off (layer 0,
 ;             under the text, a bitmap from VRAM 0 of D bits a pixel: 1, 2, 4 or 8, 640 across 1 or 2; 320 across
-;             shows the text 40x30, 640 80x60); output vga, output ntsc [mono] [240p], output rgb [240p] (DC_VIDEO's
+;             shows the text 40x30, 640 80x60; and, after D, a palette offset, 1-15: a dot's colour is that many 16s
+;             on, but 0's); output vga, output ntsc [mono] [240p], output rgb [240p] (DC_VIDEO's
 ;             output: the card brings out what it has; mono, NTSC without colour; 240p, progressive); claim, claim all,
 ;             release (the chip, for direct access: below); reset (the chip set up again for the console, the screen
 ;             cleared); text off, text on (layer 1, the console's text, hidden or shown: the console runs on under it,
@@ -89,7 +90,7 @@
 .include "macros.inc"
 .include "srvlib.inc"
 
-            HYX2_DRIVER "vid", init, srv_serve, irq, 0, HF_BOOT
+            HYX2_DRIVER "vid", init, srv_serve, irq, 0, 0
 
 SRV_OPENED      = opened                                    ; (srvlib: a fid made: its task's, counted ...
 SRV_CLUNKED     = clunked                                   ;   and forgotten: the claim ends with its last)
@@ -183,7 +184,8 @@ outv:       .res        1                                   ; ctl's output: DC_V
 border:     .res        1
 mode:       .res        1                                   ; 0 80x60, 1 80x30, 2 40x30
 bitmap:     .res        1                                   ; Layer 0's bitmap: 0 off, 1 320 across, 2 640 ...
-bmdepth:    .res        1                                   ;   its depth (0-3: 1, 2, 4, 8 bits)
+bmdepth:    .res        1                                   ;   its depth (0-3: 1, 2, 4, 8 bits) ...
+bmpal:      .res        1                                   ;   and its palette offset
 textoff:    .res        1                                   ; ctl's text: 1 off (layer 1 hidden), 0 on
 claimer:    .res        1                                   ; The task + 1 that has the chip (0: nobody) ...
 claim_all:  .res        1                                   ;   <> 0: all of VRAM
@@ -618,7 +620,8 @@ layer0_set:
             lda         #0
             rol
             sta         VERA_L0_TILEBASE
-            stz         VERA_L0_HSCROLL_H                   ; (Its palette offset: 0)
+            lda         bmpal                               ; (A bitmap's palette offset is here)
+            sta         VERA_L0_HSCROLL_H
 @done:
             rts
 
@@ -2926,6 +2929,13 @@ gen_ctl:
             lda         depth_bits,X
             ldx         #0
             jsr         srv_tputdec
+            lda         bmpal
+            beq         @claimed
+            lda         #' '
+            jsr         srv_tputc
+            lda         bmpal
+            ldx         #0
+            jsr         srv_tputdec
 @claimed:
             lda         #<s_nl_text                         ; text on (off)
             ldx         #>s_nl_text
@@ -3186,14 +3196,15 @@ inval:
             sec
             rts
 
-; bitmap off | 320 D | 640 D
+; bitmap off | 320 D [P] | 640 D [P]
 c_bitmap:
             jsr         console_has
             bcc         :+
             rts
 :
             lda         z:srv_argn
-            beq         @inval
+            bne         * + 5
+            jmp         @inval
             ldy         #0
             lda         #<s_off
             ldx         #>s_off
@@ -3242,6 +3253,17 @@ c_bitmap:
             cpy         #2
             bcs         @inval
 :
+            lda         z:srv_argn                          ; Its palette offset, if it's given
+            cmp         #3
+            lda         #0
+            bcc         :+
+            lda         srv_arg + 5
+            bne         @inval
+            lda         srv_arg + 4
+            cmp         #16
+            bcs         @inval
+:
+            sta         bmpal
             sty         bmdepth
             stx         bitmap
             lda         #1                                  ; (The console's next write refused: it paints again)

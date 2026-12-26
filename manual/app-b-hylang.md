@@ -20,7 +20,7 @@ leave out an argument in square brackets, and `...` means as many as you like.
 | `; text` | A comment, to the end of the line |
 | `:(`...`)` `=(`...`)` `?(`...`)` `@(`...`)` `#(`...`)` `.(`...`)` `~(`...`)` | `(def ...)`, `(set ...)`, `(if ...)`, `(fn ...)`, `(hash-create ...)`, `(unpack ...)`, `(format ...)` |
 | `&_` | In a function: its arguments beyond its formals, as a list |
-| `&1`, `&2` ... | In a function made with no formals: its arguments, by position |
+| `&1`, `&2` ... | In a function: the same arguments, one at a time (all of them, if it has no formals) |
 | `&0` | In a method: the hash |
 
 For example:
@@ -400,6 +400,7 @@ hylang> (save "a string")
 | `(print-to s x ...)`, `(write-to s x ...)` | Write to it |
 | `(read-bytes s n)`, `(write-bytes s bytes [i [n]])` | Read bytes; write bytes |
 | `(seek s n)`, `(tell s)` | Move to a place in the stream; where it is now |
+| `(ready streams [secs])` | Those of the streams that have something to read. If none has, wait up to *secs* seconds for the first that does |
 | `(read-file p)`, `(read-lines p)` | A whole file; its lines |
 | `(write-file p x ...)`, `(append-file p x ...)` | Write a file; add to it |
 | `(ls [p])`, `(dir [p])`, `(stat p)`, `(glob pattern)` | A directory's names; their details; one file's details; the paths that match a pattern |
@@ -472,6 +473,7 @@ hylang> (buffer? b)
 |---|---|
 | `(run prog x ...)`, `(spawn prog x ...)`, `(wait task)`, `(kill task)` | Programs |
 | `(sh line [input])`, `(sh-out line [input])` | Run a command line, giving its status; giving its output |
+| `(sh-open line)` | Start a command line, and give its output as a stream, to read while it runs |
 | `(pid)` | This task's number |
 | `(env [name])`, `(setenv name value)`, `(unsetenv name)` | The environment |
 | `(time)`, `(date [t])`, `(date-parts [t])`, `(seconds-of y m d [h mi s])` | The clock |
@@ -502,18 +504,45 @@ hylang> (setenv "colour" "blue")
 hylang> (env "colour")
 => "blue"
 hylang> (date)
-=> "2000-01-01 00:00:09"
+=> "2000-01-01 00:00:07"
 hylang> (tick-rate)
 => 200
 hylang> (platform)
 => :hydra
 hylang> (hex (peek-word 65532) 4)
-=> "E000"
+=> "F000"
 hylang> (sys-getpid)
 => 2
 ```
 
-## B.12 The library
+## B.12 Stopped runs, closed scopes, and values as text
+
+| Function | What it does |
+|---|---|
+| `(prompt code ...)` | Run the code. If it comes to a `pause`, the value is the value of `pause`'s function (section 22.12) |
+| `(pause f)` | Stop, and call `f` with a function: the rest of the run, as far as the `prompt` |
+| `(new-scope names [options])` | A closed scope: a function that runs code with those names and no others (section 22.13). Options: `:library`, `:ms`, `:kb`, `:mb` |
+| `(freeze x)` | *x* as text (section 22.14) |
+| `(thaw text [scope])` | The value again. Code in it needs a closed scope to live in |
+| `(seal text key)`, `(unseal sealed key)` | The text with a seal; the text, if the seal is right (section 22.15) |
+| `(new-key)` | A key, 64 characters by chance |
+
+For example:
+
+```session
+hylang> (prompt (* 2 (pause (fn {rest} {def {double} rest}))))
+=> NIL
+hylang> (double 21)
+=> 42
+hylang> ((new-scope {+ *}) {(* 6 (+ 3 4))})
+=> 42
+hylang> (thaw (freeze {1 "two" :three}))
+=> {1 "two" :three}
+hylang> (unseal (seal "hello" "sixteen letters!") "sixteen letters!")
+=> "hello"
+```
+
+## B.13 The library
 
 hylang's library (`globals`, loaded as it starts) adds:
 
@@ -522,14 +551,15 @@ hylang's library (`globals`, loaded as it starts) adds:
 | `math.pi` `math.e` `math.phi` `math.gamma` | Constants, to many places |
 | `(square n)`, `(cube n)`, `(recip n)` (`inverse`) | *n*², *n*³, 1/*n* |
 | `(floor a)` `(ceil a)` `(round a)` `(trunc a)` | Whole numbers |
-| `(divmod a b)`, `(fdiv a b)` | Division, rounding down, as a list of `div` and `mod` (B.4); division as a fixed decimal |
+| `(divmod a b)` | Division, rounding down, as a list of `div` and `mod` (B.4) |
+| `(fdiv a b [places])` | *a* / *b* as a decimal, cut off after *places* places (10 if you don't say) |
 | `(odd? n)` `(even? n)` `(positive? a)` `(negative? a)` | Tests |
 | `(xor a b)`, `(<> a b)` (`!=`) | Logic; not equal |
 | `(=0 n)` `(=1 n)` `(>0 n)` `(<0 n)` `(>=0 n)` `(<=0 n)` `(!=0 n)` `(!=1 n)` | Comparisons with 0 and 1 |
 | `first` ... `tenth` | Items 1 to 10 of a list |
 | `(split n l)`, `(zip a b)`, `(flatten l)`, `(distinct l)`, `(avg l)` | Lists |
-| `(minimum ...)`, `(maximum ...)`, `(sort-desc l)`, `(best-of n l)`, `(worst-of n l)` | Order |
-| `(remove-fst f l)`, `(remove-all f l)`, `(remove-min ...)`, `(remove-max ...)` | Removing items |
+| `(minimum l)`, `(maximum l)`, `(sort-desc l)`, `(best-of n l)`, `(worst-of n l)` | Order |
+| `(remove-fst x l)`, `(remove-all x l)`, `(remove-min l)`, `(remove-max l)` | *l* without the first *x*, or any *x*; without its least item, or its greatest |
 | `(between? lo hi x)` (`><?`), `(not-between? ...)` and others | Is *x* between *lo* and *hi*? |
 | `(starts-with? s sub)`, `(ends-with? s sub)`, `(contains? s sub)` | Strings |
 | `(repeat n d)` (`times`) | A list of *d*'s value *n* times |
@@ -570,5 +600,50 @@ hylang> (?? NIL NIL 7)
 
 The other libraries are loaded with `(use "name")` (Chapter 22). The device libraries are `gpio`, `i2c`, `spi`,
 `clock`, `disk`, `cons`, `proc`, `pc`, `screen`, `snd` and `video`, and `dev` has what they share. Their functions
-are in sections 22.5 to 22.7. `dice` has dice for games: `(d6)`, `(d20)`, `(dice n sides)` and more. It can be
-loaded with `use` or with `load`.
+are in sections 22.5 to 22.7. `dice` has dice for games: `(d6)`, `(d20)`, `(dice n sides)` and more. The functions of
+`events` and `talk` are in section B.14.
+
+## B.14 Events and conversations (`events`, `talk`)
+
+After `(use "events")` (sections 22.9 and 22.11):
+
+| Function | What it does |
+|---|---|
+| `(on source event f)` | Call `f`, as `(f source data)`, when that source's event comes. Source `T` means any |
+| `(off source event [f])` | Stop calling it |
+| `(signal source event [data [default]])` | Say that the event has happened. `default` is called if nobody handles it |
+| `(after secs f)`, `(every secs f)` | Call `(f)` once; again and again. Both give the timer |
+| `(cancel timer)` | Stop the timer |
+| `(run-events [secs])` | Wait, and call the handlers |
+| `(stop-events)`, `(clear-events)` | End `run-events`; forget everything |
+| `(start {code})` | Run code that can wait in the middle |
+| `(await source event)`, `(await-any {{source event} ...} [secs])`, `(nap secs)` | Wait there: for an event; for the first of several; for a time |
+
+| Source | Event | Data |
+|---|---|---|
+| `:keys` | `:press` | The key |
+| A stream | `:ready` | `NIL`: there's something to read, or the end has come |
+| `:notes` | `:interrupt`, `:hangup`, `:alarm`, `:brk`, 16 to 31 | `NIL` |
+| Any | `:error`: a handler's error | A hash: `:event`, `:message`, `:code` |
+
+After `(use "talk")` (sections 22.10 and 26.10), these as well:
+
+| Function | What it does |
+|---|---|
+| `(answer name f)` | Make the file `/dev/ask/`*name*, whose questions `f` answers |
+| `(grid-talk code key [names])` | A conversation of many pages, as a function for `answer` |
+| `(ask page)` | In a conversation, send a page, and wait. The value is a hash of what was filled in |
+
+For example:
+
+```session
+hylang> (use "events")
+=> NIL
+hylang> (on :bell :ring (fn {source data} {print "Ding," data}))
+=> NIL
+hylang> (signal :bell :ring "dong!")
+=> NIL
+hylang> (run-events)
+Ding, dong!
+=> NIL
+```

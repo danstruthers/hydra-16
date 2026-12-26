@@ -46,9 +46,11 @@ a little of it at once, but you can slide the scroll to see any part.
 | $0000-$7FFF | **Task RAM**: 32K of U7, the running task's own | T |
 | $8000-$9FFF | A **RAM bank**: 8K of the memory cards or the shared RAM | The RAM bank register ($00), and U |
 | $A000-$DFFF | A **paged ROM bank**: 16K of the paged ROM chips | The ROM bank register ($01) |
-| $E000-$FEFF | A **kernel ROM page**: 8K of U6 | W |
+| $E000-$EFFF | A **kernel ROM page**: 4K of U6 | W |
+| $F000-$FEFF | The kernel ROM's **page 0**: the first 4K of U6, always there | (fixed) |
 | $FF00-$FFEF | The **I/O ports**: the chips that talk to the world | (fixed) |
 | $FFF0-$FFF3 | The registers **T, U, V, W** | (fixed) |
+| $FFF4 | The **switch register**: the switches on J8 (section 4.6) | (fixed) |
 | $FFFE-$FFFF | The **vector RAM**: where interrupts go | V, or the interrupt |
 
 The four registers at $FFF0 to $FFF3 are the Hydra's own:
@@ -58,12 +60,19 @@ The four registers at $FFF0 to $FFF3 are the Hydra's own:
 | T | $FFF0 | The **task**: which 32K of U7 is at $0000-$7FFF |
 | U | $FFF1 | Which 16 of the shared RAM's 256 banks are banks $F0-$FF |
 | V | $FFF2 | Which interrupt address the 65C02 reads when no interrupt is waiting |
-| W | $FFF3 | The **kernel ROM page** at $E000-$FEFF |
+| W | $FFF3 | The **kernel ROM page** at $E000-$EFFF, and the processor's speed |
+
+W's lower seven bits, W0 to W6, choose one of the kernel ROM's 127 other pages, 1 to 127, for $E000-$EFFF. Its top
+bit, **W7**, chooses the processor's speed: 0 for 7.16 MHz, and 1 for 3.58 MHz, called **slow mode**. (On a 1.8D
+board, W chooses one of 16 pages of 8K, which fill all of $E000-$FEFF, and the speed is set by a jumper.)
+
+Each task has a speed of its own, so one program can run in slow mode while the others run at full speed. In rc,
+`speed slow` and a command run that command in slow mode (Chapter 11).
 
 Two more registers belong to each task. They are the **RAM bank register**, written at address $00, and the **ROM
 bank register**, written at $01. Each task has its own pair, so each task can look at a different bank. On the
-board, four 74LS219 chips, IC1 to IC4, are tiny memories that keep every task's bank registers. The other four,
-IC5 to IC8, are the vector RAM.
+board, two memory chips keep every task's bank registers. U16 has the RAM bank registers, and U39 the ROM bank
+registers. A third chip, U46, is the vector RAM. On a 1.8D board, eight 74LS219 chips, IC1 to IC8, do these jobs.
 
 > **HOW IT WORKS:** Addresses $00 and $01 are also the first two bytes of each task's zero page. Writing them sets
 > both the bank register and the RAM behind it. So a program can read back the bank it chose from the same address.
@@ -118,10 +127,12 @@ Here is everything the Hydra does, from the reset to the prompt.
 
 ### Step 1: The reset
 
-The reset vector points to address $E000, in the kernel ROM. But which kernel ROM page is there? A reset doesn't
-clear the W register, so it could be any of the sixteen. That's why every page has the same instruction at $E000:
-`STZ W_REGISTER`, which stores zero in W. The very next instruction comes from page 0, wherever the processor
-started, and page 0 goes on with the start.
+The reset vector points into page 0 of the kernel ROM, at $F000-$FFFF, which is always there, whatever W holds. But
+a reset doesn't clear the W register, so it could hold anything. Any page could be at $E000, and the processor could
+be at either speed. So the kernel sets W first, to choose its speed and its page.
+
+> **NOTE:** On a 1.8D board, W chooses the page for all of $E000-$FFFF, reset vector and all. So every page has a
+> copy of page 0 in its top half, at $F000-$FFFF. Whatever W holds, the start is the same.
 
 The kernel turns off interrupts, chooses task 0 by storing 0 in T, and sets up its stack.
 
@@ -137,18 +148,17 @@ Next the kernel starts a simple way of printing on the serial port, called the *
 greeting:
 
 ```text
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 ```
 
-*ABI 1* is the version of the way programs call HydraOS. A program can check it, to be sure it's talking to a
-kernel it understands.
+*ABI 2* is the version of the way programs call HydraOS. The kernel runs only the programs built for its own version.
 
 Then it runs the **power-on self test**, or **POST**. POST checks the memory and the registers that everything else
 depends on, and prints what it found:
 
 ```text
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
-RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
 ```
 
@@ -161,11 +171,11 @@ The first line tests the task registers and the kernel ROM pages:
 | `OS` | The same, at $03FF, in HydraOS's area | The same |
 | `HI` | The same, at $7FF0, near the top of the task's 32K | The same |
 | `SH` | Task 0 wrote shared bank $F0, and task 1 read it | `S` if it's shared, as it should be, or `X` if not |
-| `W` | Each kernel ROM page has its own number at $FDFF. POST chose each page with W and read it. | The W lines that didn't choose their page. 0 is good. |
+| `W` | Each kernel ROM page has its own number in it. POST chose each page with W and read it. | The W lines that didn't choose their page. 0 is good. |
 
 The second line tests the RAM banks. `U:` is the U register's lines. Then comes one item for each RAM chip and
-module that POST tested. It tests the first bank of each shared RAM chip (banks $F0, $F4, $F8 and $FC) and the first
-bank of each RAM module it found ($00 for module 0, $10 for module 1, and so on). Each item looks like
+module that POST tested. It tests the first bank of each quarter of the shared RAM (banks $F0, $F4, $F8 and $FC) and
+the first bank of each RAM module it found ($00 for module 0, $10 for module 1, and so on). Each item looks like
 `bb:x/dd/aaaa`:
 
 | Part | What it shows |
@@ -188,7 +198,7 @@ POST also counts the RAM modules on the memory cards, by trying each of the 15 p
 how many it found, in hex:
 
 ```text
-RAM modules: 01
+RAM modules: 03
 ```
 
 If you typed a <kbd>T</kbd> while POST ran, the Hydra now starts the **hardware test** instead of HydraOS (section
@@ -196,22 +206,19 @@ If you typed a <kbd>T</kbd> while POST ran, the Hydra now starts the **hardware 
 
 From here on, the kernel keeps a copy of everything it prints. You can read it again at any time:
 
-<!-- session --modules 1
+<!-- session --modules 3
 -->
 
 ```session
 /> cat /dev/kmesg
 
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
-RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
-RAM modules: 01
-task F: cons
-task E: storage
-task D: kdev
-task C: snd
-task B: vid
+RAM modules: 03
+task F: storage
+task E: kdev
 task 1: init
 ```
 
@@ -221,8 +228,8 @@ An **interrupt** is a signal from a chip that says "I need attention now". A key
 say, or a timer has run out, or the sound chip has finished a note. The Hydra has sixteen interrupt lines, numbered
 0 to 15. Nothing is wired to line 15, so the kernel uses its entry for `BRK`.
 
-When a line is active, two chips on the board, U17 and U18, find the most urgent one. Then the 65C02 reads that
-line's own address from the vector RAM, so each line goes straight to its own code. The lower the number, the more
+When a line is active, a chip on the board, the GAL U10, finds the most urgent one. Then the 65C02 reads that line's
+own address from the vector RAM, so each line goes straight to its own code. The lower the number, the more
 urgent the line:
 
 | Line | Comes from |
@@ -240,16 +247,15 @@ The kernel sets up the vector RAM, and gives itself line 0, for the tick.
 ### Step 5: The drivers
 
 A **driver** is a program that looks after a device, such as the serial port, the SD cards or the sound chip.
-Programs don't touch the devices themselves. They ask the drivers. The kernel starts the **boot drivers**, each in
-its own task, from the highest task down, and prints the name of each one:
+Programs don't touch the devices themselves. They ask the drivers. The kernel starts the two **boot drivers** that
+everything else needs, each in its own task, from the highest task down, and prints the name of each one:
 
 | Task | Driver | What it looks after |
 |---|---|---|
-| F | `cons` | The console: the serial port, its windows, and `/pc` |
-| E | `storage` | The SPI bus, the SD cards, the RAM disks and the ROM disk, and their files |
-| D | `kdev` | The kernel's own devices, such as the top of the file tree, the tasks (`/proc`) and pipes. Also the I/O header J27, the I²C bus on it, and a Vera X's keyboard and mouse. |
-| C | `snd` | The sound chips: the YM2151, and the Vera X's |
-| B | `vid` | The Vera X's screen. With no Vera X, it finds nothing to do, and ends. |
+| F | `storage` | The SPI bus, the SD cards, the RAM disks and the ROM disk, and their files |
+| E | `kdev` | The kernel's own devices, such as the top of the file tree, the tasks (`/proc`) and pipes. Also the I/O header J27, the I²C bus on it, and a Vera X's keyboard and mouse. |
+
+The other drivers are started in step 7, by a list that you can change.
 
 There are only sixteen tasks, so HydraOS uses as few of them as it can. Small jobs share a driver's task. For
 example, the I/O header's pins belong to `kdev`. And a program that would only wait gets out of the way, as init
@@ -273,23 +279,33 @@ instruction.
 
 init does everything needed to make the Hydra ready for you:
 
-1. It opens the **console**, which is window 0 of the `cons` driver. Its output now goes there.
-2. It starts the two **RAM disks**: `r`, 256K of RAM banks on the memory cards, and `s`, 512K of the shared RAM.
+1. It starts the two **RAM disks**: `r`, 256K of RAM banks on the memory cards, and `s`, 512K of the shared RAM.
    With less memory, it makes them smaller.
-3. It builds its **namespace**, its tree of files, from the file `/rom/lib/namespace`. If there's an SD card, it
+2. It builds its **namespace**, its tree of files, from the file `/rom/lib/namespace`. If there's an SD card, it
    reads `/lib/namespace` on the card too. Chapter 9 explains namespaces.
-4. It sets up the console's **windows** from `/lib/windows` (Chapter 10).
-5. It prints `HydraOS 1.0 for the Hydra-16`, and which task it's in, and lists the tasks:
+3. It runs the **boot script**, `/lib/boot`. This is a file of commands, which starts the rest of the drivers:
+
+| Task | Driver | What it looks after |
+|---|---|---|
+| D | `snd` | The sound chips: the YM2151, and the Vera X's |
+| C | `cons` | The serial port's **console**: the serial port, its windows, and `/pc` |
+
+   With a Vera X there are two more. `vid`, the screen's driver, takes task C. A second `cons`, for the screen, is in
+   task A, and the serial port's is then in B. With no Vera X, those two find nothing to look after, and end.
+
+4. It opens window 0 of the console. Its output now goes there.
+5. It sets up the console's **windows** from `/lib/windows` (Chapter 10).
+6. It prints `HydraOS 2.0 for the Hydra-16`, and which task it's in, and lists the tasks:
 
 ```text
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000052 kernel
-1 01 00 FF 000017 init
-C 04 01 FF 000003 snd
-D 06 01 FF 000011 kdev
-E 04 01 FF 000075 storage
-F 08 01 FF 00003F cons
+0 01 00 FF 0000BC kernel
+1 01 00 FF 00001C init
+C 08 01 FF 000030 cons
+D 04 01 FF 000005 snd
+E 04 01 FF 000023 kdev
+F 04 01 FF 0000EF storage
 ```
 
 The columns are all in hex:
@@ -303,11 +319,9 @@ The columns are all in hex:
 | `CPU` | How much of the processor's time it has had, in ticks (200 a second) |
 | `NAME` | The program running in it |
 
-Task B isn't there, because without a Vera X, `vid` has already ended. `kdev` is asleep for a moment. It's looking
-for a Vera X's keyboard, three times in its first three seconds. And `cons` is waiting for its own news, which is a
-key from you.
+`cons` is waiting for news of its own, which is a key from you. The other drivers are waiting for work.
 
-6. It runs a small program, **hello**, and waits for it to end. hello greets its arguments, `from init`, and ends
+7. It runs a small program, **hello**, and waits for it to end. hello greets its arguments, `from init`, and ends
    with the code 7 and the message `bye`. It's a quick check that programs can start, run and end:
 
 ```text
@@ -315,7 +329,7 @@ hello, from init
 init: hello ended: code $07 (bye)
 ```
 
-7. It **becomes the shell** in window 0. Which shell? The one named in `/lib/shell`. On the ROM disk, that file
+8. It **becomes the shell** in window 0. Which shell? The one named in `/lib/shell`. On the ROM disk, that file
    says `/bin/forth -l`, which is HyForth, as a login shell. init doesn't start the shell in another task and wait
    for it. Instead it asks the kernel to put the shell *in its own place*, with the `EXEC` call. From then on, task
    1, with its console and its files, belongs to the shell, and init is gone.
@@ -323,9 +337,18 @@ init: hello ended: code $07 (bye)
 So no task is used up just waiting. The kernel does the two jobs that a waiting init would do:
 
 * **If the shell in window 0 ends**, the kernel starts init again in a free task, and init becomes a new shell
-  there. This time it skips steps 2, 4, 5 and 6. There's always a shell to type at.
+  there. This time it skips steps 1, 3, 5, 6 and 7. There's always a shell to type at.
 * **When you ask for a new window** (Chapter 10), the console's driver makes the window and asks the kernel to start
   init for it. init opens that window's console, and becomes its shell.
+
+> **HOW IT WORKS:** With a Vera X, the Hydra has two consoles, the screen and the serial port, and each has a window
+> 0 and a shell of its own. The screen's shell starts first. If the Vera X has a keyboard, the serial port's waits
+> for you to press <kbd>RETURN</kbd> at the terminal; if it hasn't, both start (section 16.2).
+
+> **CHANGING WHAT STARTS:** To change what the Hydra starts, put a `boot` file of your own in your SD card's `lib`
+> directory: init runs it *in place of* the ROM disk's. Begin with a copy: `cp /rom/lib/boot /sd/0/lib/boot`, and
+> change that. `start` (Chapter 11) starts a driver. If your script goes wrong, take the card out, or hold
+> <kbd>S</kbd> down on the terminal's keyboard while the Hydra starts, and the ROM disk's is used.
 
 ### Step 8: The shell starts
 
@@ -351,12 +374,12 @@ The `ps` command lists the tasks. It's friendlier than init's table, and shows t
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.5     0  kernel
-   1  ready   -          0.5     1  forth
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.4    14  storage
-  15  event   -          0.4    15  cons
+   0  ready   -          1.2     0  kernel
+   1  ready   -          0.3     1  forth
+  12  event   -          0.2    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.0    14  kdev
+  15  idle    -          0.9    15  storage
 ```
 
 You can see the kernel (task 0), the shell, and the four drivers in tasks 12 to 15 (C to F). The shell is `forth`,
@@ -371,7 +394,7 @@ sends to a task. <kbd>CTRL</kbd>-<kbd>C</kbd> is one. It sends the note `interru
 the window you're typing in, and that's how it stops the program you're running. A program starts in the group of
 the shell that started it. But a program started in the background, with `&` (Chapter 8), has a group of its own,
 and <kbd>CTRL</kbd>-<kbd>C</kbd> leaves it alone. Most notes end the program they're sent to, but a program can
-catch them and carry on. Section 27.16 shows how.
+catch them and carry on. Sections 20.10, 22.9, 24.9 and 28.16 show how, each in its own language.
 
 > **TRY THIS:** Run `ps` again. Has anything changed? Which task do you think did most of the work while the Hydra
 > started?

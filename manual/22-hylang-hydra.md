@@ -1,10 +1,12 @@
 # Chapter 22. Programming the Hydra in hylang
 
 hylang was made for the Hydra. Files, programs, the clock, memory and the system are built into the language, and
-libraries add the devices, sound and the screen. This chapter shows you all of them.
+libraries add the devices, sound and the screen. This chapter shows you all of them. Then it shows some things that
+hylang is unusually good at: waiting for several things at once, stopping a program in the middle, and running code
+you don't trust.
 
 > **IN THIS CHAPTER:** You'll use hylang to work the Hydra's files, programs, clock, memory, devices, sound and
-> screen. **You need:** Chapter 21. Each section leans on the chapter about its device (Chapters 13 to 17), which you
+> screen, and write programs that wait for keys and times together. **You need:** Chapter 21. Each section leans on the chapter about its device (Chapters 13 to 17), which you
 > can read alongside.
 
 ## 22.1 Libraries
@@ -16,11 +18,13 @@ ask.
 | Library | What it has |
 |---|---|
 | `gpio`, `i2c`, `spi` | The I/O header's pins, the I²C bus, the SPI devices (section 22.5) |
-| `clock`, `disk`, `cons`, `proc`, `pc` | The clock chip, the disks, the windows, the tasks, `/pc` |
+| `clock`, `disk`, `cons`, `proc`, `pc` | The time chip, the disks, the windows, the tasks, `/pc` |
 | `snd` | Sound (section 22.6) |
 | `video` | The Vera X's screen: drawing and turtle graphics (section 22.7) |
 | `screen` | The terminal's screen: clearing, the cursor, colours |
 | `dice` | Dice for games: `(d6)`, `(dice 3 6)` ... |
+| `events` | Waiting for keys, times and more, all at once (section 22.9) |
+| `talk` | Files that a program answers (section 22.10), and pages that ask questions (section 26.10) |
 | `dev` | What the device libraries share |
 
 ## 22.2 Files and directories
@@ -76,7 +80,9 @@ hylang> (read-line r)
 => NIL
 ```
 
-With no stream, `read-line`, `read-byte` and `read-all` read the standard input, which is your typing.
+With no stream, `read-line`, `read-byte` and `read-all` read the standard input, which is your typing. `(ready
+streams [secs])` says which of several streams have something to read. If none has, it waits up to *secs* seconds for
+one that does (section 22.9).
 
 ## 22.3 Programs
 
@@ -85,6 +91,7 @@ With no stream, `read-line`, `read-byte` and `read-all` read the standard input,
 | `(run prog x ...)` | Run a program, with the values as its arguments. Wait, and give its exit code |
 | `(sh line [input])` | Run a command line with rc, and give its exit code |
 | `(sh-out line [input])` | The same, but give its output, as a string |
+| `(sh-open line)` | Start a command line, and give its output as a stream, to read while it runs (section 22.9) |
 | `(spawn prog x ...)` | Start a program without waiting, and give its task |
 | `(wait task)` | Wait for it to end, and give its exit code |
 | `(kill task)` | Stop a task |
@@ -93,7 +100,7 @@ With no stream, `read-line`, `read-byte` and `read-all` read the standard input,
 
 ```session
 hylang> (sh-out "date")
-=> "2000-01-01 00:00:05\n"
+=> "2000-01-01 00:00:04\n"
 hylang> (run "echo" "hi" "there")
 hi there
 => 0
@@ -124,7 +131,7 @@ hylang> (env "path")
 
 ```session
 hylang> (date-parts)
-=> <hash>{{:year 2000} {:month 1} {:day 1} {:hour 0} {:minute 0} {:second 5} {:weekday 6}}
+=> <hash>{{:year 2000} {:month 1} {:day 1} {:hour 0} {:minute 0} {:second 4} {:weekday 6}}
 hylang> (free)
 => <hash>{{:ram 384} {:shared 1024} {:used 512} {:free 512} {:segments 1}}
 ```
@@ -137,7 +144,7 @@ list. `(sys :name ...)` does the same.
 hylang> (sys-getpid)
 => 2
 hylang> (sys :ticks)
-=> 1158
+=> 959
 ```
 
 ## 22.5 The devices
@@ -181,11 +188,13 @@ hylang> (cards)
 
 **And the rest.**
 
-* `(use "clock")`: `(set-date text)` sets the clock, and `(rtc)` says whether there's a clock chip.
-* `(use "cons")`: `(window)`, `(windows)`, `(new-window)`, `(show-window n)`, `(window-label)`, `(window-status s)`,
-  `(raw-on)`, `(raw-off)`, `(snarf)` and `(snarf! s)` work the console's windows.
+* `(use "clock")`: `(set-date text)` sets the clock, and `(rtc)` says whether there's a time chip.
+* `(use "cons")`: `(window)`, `(windows)`, `(window-size)`, `(new-window)`, `(new-group)`, `(show-window n)`,
+  `(shown-window)`, `(window-label)`, `(window-status s)`, `(window-ctl s)`, `(raw-on)`, `(raw-off)`, `(snarf)`,
+  `(snarf! s)` and `(beep)` work the console's windows.
 * `(use "proc")`: `(task-args task)`, `(task-cwd task)`, `(task-regs task)`, `(task-mem task addr n)` ... read a
-  task's `/proc` files.
+  task's `/proc` files. `(speed)` is hylang's own speed, `:fast` or `:slow`, and `(speed :slow)` sets slow mode
+  (section 7.2).
 * `(use "pc")`: `(pc?)` is `T` if the PC tool is there.
 
 **The terminal: `(use "screen")`**. `(cls)` clears the screen, and `(at col row)` moves the cursor. `(color fg)`
@@ -197,8 +206,8 @@ sets the text's colour by its name: `:black`, `:red`, `:green`, `:yellow`, `:blu
 
 `(use "snd")` has the same words as HyForth's sound library (section 20.6): `snd-patch`, `snd-note`, `snd-off`,
 `snd-level`, `snd-pan`, `snd-bend`, `snd-drum`, `snd-freq`, `snd-glide`, `snd-wave`, `snd-lfo`, `snd-sens`,
-`snd-noise`, `snd-reg`, `snd-volume`, `snd-claim`, `snd-release`, `snd-reset`, `note-of`, `snd-mml`, `snd-chord`, and
-`play` for a song file.
+`snd-noise`, `snd-reg`, `snd-regs`, `snd-volume`, `snd-claim`, `snd-release`, `snd-reset`, `note-of`, `snd-mml`,
+`snd-chord`, and `play` for a song file.
 
 `tune` plays a list of notes. Each note is a name and its beats. Instead of a name, you can give a number, or `NIL`
 for a rest. If you like, give the channel and the tempo after the list:
@@ -222,14 +231,15 @@ hylang> (tune {{"C4" 1} {"E4" 1} {"G4" 2}})
 * and `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `mouse` and
   `mouse-wait`.
 
+If you type at the serial terminal, `(text-off)` hides the screen's own text, so you see the picture alone:
+
 ```text
 (use "video")
-(use "screen")
 (bitmap 320 8)
+(text-off)
 (cs)
 (fun {spiral n} {dotimes {i n} (do (pen (+ 1 (mod i 15))) (fd (* i 2)) (rt 91))})
 (spiral 100)
-(cls)
 ```
 
 <figure>
@@ -254,7 +264,540 @@ Setting the precision gives back the one before. For bits, there are `bit-and`, 
 `shl`, `shr` and `bit?`. `(hex n)` and `(bin n [width])` write a number's digits. `lo`, `hi`, `word`, `bytes` and
 `from-bytes` work with bytes.
 
-## 22.9 hylang as your shell
+## 22.9 Waiting for several things: events
+
+`(key)` waits for a key, and `(sleep 1)` waits for a second. An egg timer has to wait for both at once: for the next
+second, and for your finger on a key, whichever comes first. While it's in `key`, it can't count the seconds; while it's in
+`sleep`, it doesn't see the keys.
+
+Something that happens while a program waits is an **event**: a key pressed, a time come. The library `events` turns the
+waiting round. You say which function to call for each event, and that function is the event's **handler**. Then
+`(run-events)` does all the waiting, and calls each handler as its event comes.
+
+The simplest events are times. `(every 1 f)` calls the function `f` again and again, once a second, and `(after 3.5 f)` calls
+it once, three and a half seconds from now:
+
+<!-- session-script
+hylang
+(use "events")
+(fun {ding} {do (print "ding!") (stop-events)})
+(fun {boil} {do (every 1 (fn {} {write "tick "})) (after 3.5 ding) (run-events)})
+(boil)
+!wait 16
+-->
+
+```session
+/> hylang
+hylang (danlang on the Hydra-16)
+Type 'exit' to Exit
+
+hylang> (use "events")
+=> NIL
+hylang> (fun {ding} {do (print "ding!") (stop-events)})
+=> NIL
+hylang> (fun {boil} {do (every 1 (fn {} {write "tick "})) (after 3.5 ding) (run-events)})
+=> NIL
+hylang> (boil)
+tick tick tick ding!
+=> NIL
+```
+
+`(stop-events)` is what ends `run-events`. Here's the whole egg timer, with keys as well as time. Pressing <kbd>+</kbd> gives
+the egg ten more seconds, and <kbd>q</kbd> gives up:
+
+<!-- listing samples/egg.hl -->
+
+```text
+; egg.hl - an egg timer, in hylang: + adds ten seconds, q stops it
+(use "events")
+(def {left} 10)
+
+(fun {tick} {do                         ; A second has gone
+  (set! {left} (- left 1))
+  (write left " ")
+  (if (== left 0) (do (print "\nDing!") (stop-events)))})
+
+(fun {typed source key} {cond           ; A key has been pressed
+  {(eq key \+) (do (set! {left} (+ left 10)) (write "+10 "))}
+  {(eq key \q) (do (print "\nStopped.") (stop-events))}})
+
+(every 1 tick)
+(on :keys :press typed)
+(run-events)
+```
+
+Run it, and press <kbd>+</kbd> after three seconds:
+
+<!-- session-shown
+cd /ram
+!file samples/egg.hl
+---
+hylang egg.hl
+!wait 22
+!raw +
+!wait 75
+-->
+
+```text
+/ram> hylang egg.hl
+9 8 7 +10 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0
+Ding!
+```
+
+* `(on :keys :press typed)` says: when there's a press at the keys, call `typed`. The first argument is the event's
+  **source**, which is where it comes from, and the second is its name.
+* A handler is called with two arguments: the source, and the event's **data**, which is whatever there is to know about it.
+  For a key, that's the key, just as `(key)` would give it: `\q`, or `:up`.
+* A timer's function is called with nothing.
+* No part of the program asks "is it time yet?" over and over. In `run-events` it takes no processor time at all until
+  something happens, so the Hydra's other tasks go at full speed.
+
+| Function | What it does |
+|---|---|
+| `(on source event f)` | Call `f` when that source's event comes (source `T`: any source's) |
+| `(off source event [f])` | Don't any more (without `f`: call none of that event's handlers) |
+| `(after secs f)`, `(every secs f)` | Call `f` once, or again and again. The value is the timer's number |
+| `(cancel timer)` | Stop that timer |
+| `(run-events [secs])` | Wait, and call the handlers, until `stop-events`, or until nothing more can come, or for that long at most |
+| `(stop-events)` | End `run-events`, as soon as this handler has finished |
+| `(clear-events)` | Forget every handler and every timer |
+| `(signal source event [data])` | Say that an event of your own has happened |
+
+Timers and handlers stay when `run-events` ends. If you're trying things at the prompt, `(clear-events)` gives you a fresh
+start.
+
+**Events of your own.** Parts of a program can tell each other that something has happened, with no need to know who's
+listening. The source and the event can be any atoms you like:
+
+```session
+hylang> (use "events")
+=> NIL
+hylang> (on :door :open (fn {source who} {print who "is at the door"}))
+=> NIL
+hylang> (on :door :open (fn {source who} {print "Woof!"}))
+=> NIL
+hylang> (signal :door :open "Ann")
+=> NIL
+hylang> (run-events)
+Ann is at the door
+Woof!
+=> NIL
+```
+
+`signal` doesn't call the handlers itself. It puts the event in a line, and `run-events` takes them from there in order. When
+the line is empty and there's no timer, key, note or stream to wait for, nothing more can come, and `run-events` ends by
+itself.
+
+**Streams.** A stream (section 22.2) is a source too: its event `:ready` says that there's something to read, or that the end
+has come. It goes well with `(sh-open line)`, which starts a command line and gives its output as a stream, to read while the
+command is still running. (`sh-out` makes you wait until it's all there.)
+
+<!-- session
+hylang
+(use "events")
+-->
+
+```session
+hylang> (fun {got s data} {do =(line (read-line s)) (if line (print "It said:" line) (do (off s :ready) (close s)))})
+=> NIL
+hylang> (def {cmd} (sh-open "echo one; sleep 1; echo two"))
+=> NIL
+hylang> (on cmd :ready got)
+=> NIL
+hylang> (run-events)
+It said: one
+It said: two
+=> NIL
+```
+
+At the end of the stream `read-line` gives `NIL`, and then the handler has to be taken `off`, or the event would come for ever.
+Without the library, `(ready streams secs)` waits for the first of several streams, and gives a list of those that have
+something to read. Any device's file can be one: `/dev/gpio/ca1` (section 17.2), for example, is ready when its pin has
+changed.
+
+**When something goes wrong.** An error in a handler ends `run-events`, and is its value. If you'd rather deal with it, ask for
+the event `:error` of the same source: its data is a hash with the error's `:message`. <kbd>CTRL</kbd>-<kbd>C</kbd> stops the
+program as usual, unless you ask for that too. It's a note (section 7.5), and notes are events: `(on :notes :interrupt f)`.
+
+> **TRY THIS:** Make the egg timer pause when you press the space bar (`\space`), and go on when you press it again.
+> (`every` gives the timer's number. To pause, `cancel` it.)
+
+## 22.10 A file that your program answers
+
+A program can put a file in the tree that isn't kept anywhere. When another program reads it, your function is asked what
+should be in it, there and then. Put this in `/ram/time.hl`:
+
+```text
+(use "talk")
+(answer "time" (fn {question} {+ "It is " (date) "\n"}))
+(run-events)
+```
+
+`(answer name f)`, from the library `talk`, makes the file `/dev/ask/`*name*. Start the program with `&`, so that it goes on by
+itself, and read the file:
+
+<!-- session-shown
+cd /ram
+echo '(use "talk")' >time.hl
+echo '(answer "time" (fn {question} {+ "It is " (date) "\n"}))' >>time.hl
+echo '(run-events)' >>time.hl
+---
+hylang time.hl &
+!wait 30
+ls /dev/ask
+cat /dev/ask/time
+!wait 20
+cat /dev/ask/time
+-->
+
+```text
+/ram> hylang time.hl &
+/ram> ls /dev/ask
+new
+time
+/ram> cat /dev/ask/time
+It is 2000-01-01 00:00:16
+/ram> cat /dev/ask/time
+It is 2000-01-01 00:00:22
+```
+
+(Give hylang a few seconds to start before you look.) Your function gets a string, the question. `cat` only reads, so its
+question is `""`. A program that opens the file to read and write can write a question first, and then go back to the start
+and read the answer:
+
+<!-- session
+cd /ram
+echo '(use "talk")' >up.hl
+echo '(answer "up" (fn {question} {+ (str-upper question) "!"}))' >>up.hl
+echo '(run-events)' >>up.hl
+hylang up.hl &
+sleep 8
+hylang
+-->
+
+```session
+hylang> (def {f} (open "/dev/ask/up" :update))
+=> NIL
+hylang> (write-to f "hello")
+=> NIL
+hylang> (seek f 0)
+=> 0
+hylang> (read-all f)
+=> "HELLO!"
+hylang> (close f)
+=> NIL
+```
+
+(Here the function was `(fn {question} {+ (str-upper question) "!"})`, and the file's name was `up`.)
+
+The file is there for as long as your program is. One program can answer several files, and have timers and keys beside them:
+they're all events. Questions and answers can be 8,184 characters long. Since it's a file like any other, a PC can read it too, if
+you share the Hydra's files with it (section 9.10).
+
+## 22.11 Waiting in the middle
+
+A handler is called, does its work, and is finished. That's fine for "when this happens, do that". It's awkward for "do this,
+*then* wait, *then* do that": each piece needs a handler of its own, and it's hard to see the order they'll run in.
+
+`(start {...})` runs code that can wait in the middle of a line. When it waits, `start` is finished, and everything else gets
+a turn. When what it waited for has come, `run-events` goes on with it from there. `(nap secs)` is the simplest way to wait.
+Here are two lights, each going on and off at its own pace:
+
+<!-- session
+hylang
+(use "events")
+-->
+
+```session
+hylang> (fun {light name secs} {start {dotimes {i 3} (do (print name) (nap secs))}})
+=> NIL
+hylang> (light "red" 1)
+red
+=> NIL
+hylang> (light "green" 0.7)
+green
+=> NIL
+hylang> (run-events)
+red
+green
+green
+red
+=> NIL
+```
+
+Each light is an ordinary loop, and neither knows about the other. With `sleep` in place of `nap`, the green one couldn't
+begin until the red one had finished.
+
+| Function | What it does |
+|---|---|
+| `(start {code})` | Run the code until it first waits. `run-events` runs the rest |
+| `(nap secs)` | Wait that long |
+| `(await source event)` | Wait for one event. Its value is the event's data |
+| `(await-any {{source event} ...} [secs])` | Wait for the first of several: its value is `{source event data}`, or `NIL` if none came in that time |
+
+<!-- session
+hylang
+(use "events")
+-->
+
+```session
+hylang> (start {do (print "What's your name?") =(name (await :box :typed)) (nap 1) (print "Hello," name)})
+What's your name?
+=> NIL
+hylang> (signal :box :typed "Ann")
+=> NIL
+hylang> (run-events)
+Hello, Ann
+=> NIL
+```
+
+The names that the code has given with `=(` are still there after a wait, as you'd expect. All the functions that it calls can
+wait too, but only inside a `start`. (A handler that wants to wait has a `start` in it.)
+
+> **NOTE:** Code in a `start` runs several times slower than usual. For waiting, that makes no difference. If there's something
+> long to work out, put it in a function that's called before the `start`, or in a handler.
+
+## 22.12 Stopping in the middle, and going on later
+
+How can `nap` stop a loop half-way round, and go on with it later? With two functions that are built into hylang, and you can use
+them too. `(prompt code)` runs some code. If there's a `(pause f)` in it, everything stops there. All that was still to be
+done, as far as the end of the `prompt`, is packed up into a function, and `f` is called with it:
+
+```session
+hylang> (prompt (+ 1 (pause (fn {rest} {def {later} rest}))))
+=> NIL
+hylang> (later 10)
+=> 11
+hylang> (later 100)
+=> 101
+```
+
+Take it slowly. hylang wanted to add 1 to something, but where the something should have been, it found a `pause`. What was
+still to be done was "take a value, and add 1 to it". That's a function, and here it was given the name `later`. Calling it with
+10 goes on *as if the `pause` had been 10*. You can call it as often as you like: it always goes on from the same place.
+
+The rest of a run, packed up like that, is called a **continuation**. This one is in the middle of a loop:
+
+```session
+hylang> (fun {next rest} {do (def {go} rest) "waiting"})
+=> NIL
+hylang> (prompt (each {name {"Ann" "Bob"}} (print name "says" (pause next))))
+=> "waiting"
+hylang> (def {start-again} go)
+=> NIL
+hylang> (go "hello")
+Ann says hello
+=> "waiting"
+hylang> (go "goodbye")
+Bob says goodbye
+=> NIL
+hylang> (start-again "never mind")
+Ann says never mind
+=> "waiting"
+```
+
+The value of `prompt` is the value of `f`, or, if there was no `pause`, of the code. `(go "hello")` finished the first turn of
+the loop, and ran on to the next `pause`. And because `start-again` was still the rest of the loop from Ann on, the loop could
+go back in time.
+
+A `pause` with no `prompt` round it is an error, and so is one inside a function that a built-in like `sort` is calling.
+
+## 22.13 Code you don't trust
+
+A friend sends you a program. If you `load` it, it can do whatever you can: `(remove "/sd/0/work/diary.txt")`, for
+example. You could read all of it first. Or you could run it in a **closed scope**, a room with the door shut, where it has the
+names you give it and no others.
+
+`(new-scope names)` makes one. It's a function: give it some code in braces, and the code runs in there.
+
+```session
+hylang> (def {room} (new-scope {+ - * print def fun}))
+=> NIL
+hylang> (room {(* 6 7)})
+=> 42
+hylang> (room {(remove "/sd/0/work/diary.txt")})
+=> Error: Unbound Symbol 'remove'
+```
+
+It isn't that `remove` is forbidden. In that room, there's no such thing. What the code defines there stays there, too:
+
+<!-- session
+hylang
+(def {room} (new-scope {+ - * print def fun}))
+-->
+
+```session
+hylang> (room {(fun {double n} {* 2 n}) (double 21)})
+=> 42
+hylang> (room {(double 4)})
+=> 8
+hylang> (double 4)
+=> Error: Unbound Symbol 'double'
+```
+
+**A window in the wall.** If you give the room a function of your own, code in there can call it. It runs as your code, outside,
+with everything you have, and only its value goes in:
+
+```session
+hylang> (def {guests} {"Ann" "Bob"})
+=> NIL
+hylang> (fun {sign-in name} {do (set! {guests} (cons name guests)) (len guests)})
+=> NIL
+hylang> (def {porch} (new-scope {sign-in}))
+=> NIL
+hylang> (porch {(sign-in "Cat")})
+=> 3
+hylang> guests
+=> {"Cat" "Ann" "Bob"}
+hylang> (porch {guests})
+=> Error: Unbound Symbol 'guests'
+```
+
+So choose with care what you give it. A name in a list of its own, `{limit 10}`, gives a value under that name.
+
+**Limits.** Code can do harm with nothing but `while`: it can go on for ever. A second argument, a hash, says how much it may
+take. `:ms` is milliseconds, and `:kb` is K of memory:
+
+```session
+hylang> (def {small} (new-scope {while def set! join} #({{:ms 2000} {:kb 8}})))
+=> NIL
+hylang> (small {(while T 1)})
+=> Error: Out of time: more than 2000 ms
+hylang> (small {(def {l} {1}) (while T (set! {l} (join l l)))})
+=> Error: Out of memory: more than 8 KB
+```
+
+With `{:library T}` in that hash, hylang's own library is there as well (`map`, `sum`, and the rest of section B.13), for the
+built-ins that you've given.
+
+A web page's program runs in a closed scope, for all of these reasons (Chapter 26).
+
+> **TRY THIS:** Write a function `safe-load` that runs a file of hylang in a closed scope. (`(read (read-file name))` gives you
+> all of a file's code, in braces, without running any of it.) Which names would you let a stranger's program have?
+
+## 22.14 Values as text: freeze and thaw
+
+`(freeze x)` writes a value as text, and `(thaw text)` makes the value again. In between, the text can go anywhere that text
+goes: into a file, or to another Hydra.
+
+```session
+hylang> (freeze {1 "two" :three 4/5})
+=> "{1 \"two\" :three 4/5}"
+hylang> (def {ann} #({{:name "Ann"} {:age 12}}))
+=> NIL
+hylang> (write-file "/ram/ann.txt" (freeze ann))
+=> NIL
+hylang> ((thaw (read-file "/ram/ann.txt")) :age)
+=> 12
+```
+
+You could do nearly the same with `repr` and `eval`, but `eval` *runs* what it reads. `thaw` never does. If somebody has written
+`(remove "/sd/0/work")` in the file, `eval` would do it, and `thaw` says this:
+
+```session
+hylang> (thaw "(remove \"/sd/0/work\")")
+=> Error: 'thaw': there's code in it, and no scope to put it in: (remove "/sd/0/work")
+```
+
+Functions can be frozen too, with the names they use. A function is code, so to thaw it you have to say which closed scope it
+should live in (section 22.13):
+
+```session
+hylang> (def {add-five} (let {{n 5}} (fn {x} {+ x n})))
+=> NIL
+hylang> (freeze add-five)
+=> "(fn {x} {+ x n} {n 5})"
+hylang> ((thaw (freeze add-five) (new-scope {+})) 3)
+=> 8
+```
+
+And so can a continuation (section 22.12). Think what that means: a program can stop in the middle, be written to a card, and go
+on next week. This story does it:
+
+<!-- listing samples/story.hl -->
+
+```text
+; story.hl - a story that asks you things, and waits as long as you like for the answer
+;   hylang story.hl            begins it, or begins it again
+;   hylang story.hl ANSWER     goes on from where it was
+(def {place} "/ram/story.txt")
+
+; The question shown, and the rest of the story kept in a file
+(fun {keep question rest} {do
+  (print question)
+  (write-file place (freeze rest))})
+
+(def {room} (new-scope {prompt pause fn fun do set if eq + print keep}))
+(room {
+  (fun {ask question} {pause (fn {rest} {keep question rest})})
+  (fun {story} {do
+    =(name (ask "A dragon looks up. Who are you, it asks?"))
+    =(gift (ask (+ "What have you brought me, " name "?")))
+    (if (eq gift "gold")
+      (print "I've got plenty of that, says the dragon, and goes back to sleep.")
+      (print (+ "A " gift "! Nobody ever brought me a " gift
+                " before. You may pass, " name ".")))})})
+
+(if (== (len args) 1)
+  (room {(prompt (story))})
+  ((thaw (read-file place) room) (snd args)))
+```
+
+<!-- session
+cd /ram
+!file samples/story.hl
+-->
+
+```session
+/ram> hylang story.hl
+A dragon looks up. Who are you, it asks?
+/ram> hylang story.hl Ann
+What have you brought me, Ann?
+/ram> hylang story.hl teapot
+A teapot! Nobody ever brought me a teapot before. You may pass, Ann.
+/ram> hylang story.hl gold
+I've got plenty of that, says the dragon, and goes back to sleep.
+```
+
+* Between two of those commands, hylang isn't running at all. Everything the story knows, Ann's name and what comes next, is in
+  `story.txt`. (Have a look at it with `cat`.)
+* `story` itself is written as if you were sitting there: ask, ask, decide. `ask` does the stopping.
+* The code has to be in a closed scope, because `thaw` needs one. Its names are `prompt`, `pause`, what the story uses, and one
+  window to the outside: `keep`, which writes the file.
+* The last command went back to the second question and answered it differently.
+
+What's frozen can be 8,184 characters long at most, and a frozen run can go on only in the same version of hylang. A built-in
+function, a buffer or a stream can't be frozen by itself.
+
+## 22.15 Seals: has anybody changed it?
+
+If you give a text to someone and they give it back, is it still the same? `(seal text key)` puts 64 characters in front of it,
+worked out from the text and a **key**, a string that only you know. `(unseal sealed key)` works them out again. If they agree, it
+gives you the text. If a single letter has been changed, they don't:
+
+```session
+hylang> (def {key} "the old oak at midnight")
+=> NIL
+hylang> (def {note} (seal "Meet at six. Bring a snack." key))
+=> NIL
+hylang> note
+=> "81D90FBECE42DC2AA95FE568C82FBE830BD5AAB7066870EFD3D6045A0A44B4F0Meet at six. Bring a snack."
+hylang> (unseal note key)
+=> "Meet at six. Bring a snack."
+hylang> (unseal (str-replace note "six" "ten") key)
+=> Error: 'unseal': it isn't as it was sealed
+```
+
+Someone who doesn't know the key can't work out the right 64 characters for a text of their own. But look at the sealed note:
+anybody can still *read* it. A seal hides nothing.
+
+A key must have 16 characters or more, and it should be hard to guess. `(new-key)` makes one of 64 characters by chance. Write
+it to a file, because without it you can't open what you've sealed.
+
+> **TRY THIS:** Ann could change `story.txt` with `edit`, and make the dragon give her a gold crown. Seal it in `keep`, and
+> unseal it before `thaw`. Where will you keep the key?
+
+## 22.16 hylang as your shell
 
 `hylang -l` makes hylang a login shell (section 8.16). Any line that doesn't start with `(`, `{`, `[` or a prefix is
 a command for rc. The prompt shows where you are, like HyForth's. To make hylang your shell, put `/bin/hylang -l` in

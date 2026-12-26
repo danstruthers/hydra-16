@@ -60,8 +60,8 @@ skips everything between `(` and `)`, so the diagram is only for the reader.
 Hello from Sam
 ```
 
-**5.** The prompt becomes a row of spaces, because HyForth is still inside the definition, compiling. A `;` ends
-it.
+**5.** The prompt becomes a tab, so the line starts further in. HyForth is still inside the definition, compiling. A
+`;` ends it.
 
 **6.**
 
@@ -683,9 +683,10 @@ END FUNCTION
 ## Lab 22. Your Language Meets the Hydra
 
 There are many right answers to each job. Here's one for each language. The table gives the words each step
-needs, and the blocks after it show them at work. Steps 1, 2, 3 and 6 are shown as the Hydra ran them.
+needs, and the blocks after it show them at work. Steps 1, 2, 3, 6 and 7 are shown as the Hydra ran
+them.
 
-**1 to 7.**
+**1 to 8.**
 
 | Step | HyForth | hylang | HyBASIC |
 |---|---|---|---|
@@ -695,7 +696,8 @@ needs, and the blocks after it show them at work. Steps 1, 2, 3 and 6 are shown 
 | 4. The screen | `page`, `at-xy`, `color` (`lib facility`) | `cls`, `at`, `color` (`(use "screen")`) | `CLS`, `LOCATE`, `COLOR` |
 | 5. Sound | `snd-patch`, `snd-note`, `snd-off` (`lib sound`) | `tune` (`(use "snd")`) | `PLAY` |
 | 6. Time | `ms` (`lib facility`) | `sleep` | `SLEEP` |
-| 7. A picture | `bitmap`, `pen`, `box`, `circle` (`lib video`) | the same names (`(use "video")`) | `SCREEN 13`, `LINE ... B`, `CIRCLE` |
+| 7. Two things at once | `every`, `on-event`, `run-events` (`lib events`) | `every`, `on`, `run-events` (`(use "events")`) | `ON TIMER`, `ON KEY`, `SLEEP` |
+| 8. A picture | `bitmap`, `pen`, `box`, `circle` (`lib video`) | the same names (`(use "video")`) | `SCREEN 13`, `LINE ... B`, `CIRCLE` |
 
 **The guess in step 4.** HyForth needs a library for the screen, `lib facility`, and so does hylang,
 `(use "screen")`. HyBASIC has the words built in. Topic 5's hand-out for this lab sends a HyForth student to
@@ -705,7 +707,7 @@ section 20.4, a hylang student to section 22.5, and a HyBASIC student to section
 
 ```session
 /> s" date" sh-out type
-2000-01-01 00:00:04
+2000-01-01 00:00:03
 /> s" /ram/log.txt" w/o create-file throw constant f
 /> s" one" f write-line throw s" two" f write-line throw s" three" f write-line throw
 /> f close-file throw
@@ -724,6 +726,24 @@ Ready...
 Go!
 ```
 
+<!-- session-shown
+---
+lib events
+: dot ( -- ) ." ." ;
+: pressed ( source key -- ) 2drop  ." a key!" cr  stop-events ;
+' dot 500 every drop  ' pressed keys ev-press on-event  run-events
+!wait 12
+!raw k
+-->
+
+```text
+/> lib events
+/> : dot ( -- ) ." ." ;
+/> : pressed ( source key -- ) 2drop  ." a key!" cr  stop-events ;
+/> ' dot 500 every drop  ' pressed keys ev-press on-event  run-events
+.....a key!
+```
+
 ```text
 lib facility
 : name ( -- ) page 34 12 at-xy yellow color ." Sam" plain cr ;
@@ -739,7 +759,7 @@ lib video
 
 ```session
 hylang> (sh-out "date")
-=> "2000-01-01 00:00:05\n"
+=> "2000-01-01 00:00:04\n"
 hylang> (write-file "/ram/log.txt" "one\ntwo\nthree")
 => NIL
 hylang> (def {n} 0)
@@ -752,6 +772,33 @@ hylang> (each {l (read-lines "/ram/log.txt")} (do (set! {n} (+ n 1)) (print n l)
 hylang> (do (print "Ready...") (sleep 2) (print "Go!"))
 Ready...
 Go!
+=> NIL
+```
+
+<!-- session-shown
+hylang
+---
+(use "events")
+(fun {pressed source key} {do (print "a key!") (stop-events)})
+(on :keys :press pressed)
+(do (every 0.5 (fn {} {write "."})) (run-events))
+!wait 12
+!raw k
+-->
+
+```text
+/> hylang
+hylang (danlang on the Hydra-16)
+Type 'exit' to Exit
+
+hylang> (use "events")
+=> NIL
+hylang> (fun {pressed source key} {do (print "a key!") (stop-events)})
+=> NIL
+hylang> (on :keys :press pressed)
+=> NIL
+hylang> (do (every 0.5 (fn {} {write "."})) (run-events))
+......a key!
 => NIL
 ```
 
@@ -770,7 +817,7 @@ Go!
 
 ```session
 > SHELL "date"
-2000-01-01 00:00:05
+2000-01-01 00:00:04
 > OPEN "/ram/log.txt" FOR OUTPUT AS #1
 > PRINT #1, "one" : PRINT #1, "two" : PRINT #1, "three"
 > CLOSE #1
@@ -791,6 +838,36 @@ Ready...
 Go!
 ```
 
+<!-- session-shown
+basic
+---
+10 ON TIMER(0.5) GOSUB 100 : TIMER ON
+20 ON KEY(11) GOSUB 200 : KEY(11) ON
+30 DO UNTIL DONE : SLEEP : LOOP
+40 END
+100 PRINT "."; : RETURN
+200 PRINT "a key!" : DONE = -1 : RETURN
+RUN
+!wait 12
+!raw \e[A
+-->
+
+```text
+/> basic
+HyBASIC (QuickBASIC's kind), BYE to end
+> 10 ON TIMER(0.5) GOSUB 100 : TIMER ON
+> 20 ON KEY(11) GOSUB 200 : KEY(11) ON
+> 30 DO UNTIL DONE : SLEEP : LOOP
+> 40 END
+> 100 PRINT "."; : RETURN
+> 200 PRINT "a key!" : DONE = -1 : RETURN
+> RUN
+......a key!
+```
+
+HyBASIC's events are for keys that don't type anything. Here it's the up arrow. For *any* key, a loop does it:
+`DO : PRINT "."; : SLEEP 0.5 : LOOP WHILE INKEY$ = ""`.
+
 ```text
 CLS : LOCATE 12, 34 : COLOR 14 : PRINT "Sam"
 
@@ -799,7 +876,7 @@ PLAY "o4 l4 c e g"
 SCREEN 13 : LINE (60, 40)-(260, 200), 12, B : CIRCLE (160, 120), 60, 14
 ```
 
-**8.** Any small program will do if it joins three of the jobs and runs from a file in `/sd/0/work`. Ask the
+**9.** Any small program will do if it joins three of the jobs and runs from a file in `/sd/0/work`. Ask the
 student to run it for you, and to say what it does. This one, in HyBASIC, uses time, sound and a file. It counts
 down to a start, plays three notes, and writes a line in a log:
 
@@ -834,8 +911,8 @@ We started.
 
 1. The student's own view, with a reason. A typical answer is that HyBASIC has a statement for nearly
    everything, hylang has the shortest lines for files and lists, and HyForth makes you build the most yourself.
-2. HyForth needs a library for nearly everything here: `facility`, `sound` and `video`, loaded with `lib`. hylang
-   needs one for the screen, the sound and the video, loaded with `use`. HyBASIC needs none, because it's all
+2. HyForth needs a library for nearly everything here: `facility`, `sound`, `events` and `video`, loaded with
+   `lib`. hylang needs one for the screen, the sound, the events and the video, loaded with `use`. HyBASIC needs none, because it's all
    built in.
 3. Yes. All three can open `/dev/sndctl` or `/dev/vid/draw` and write the same lines of text that `echo` sent.
    The libraries are a convenience. Underneath, they do exactly that.
@@ -844,7 +921,7 @@ We started.
    - hylang gives an error value, and `try` catches it.
    - HyBASIC stops with a message, unless `ON ERROR GOTO` is set.
 
-**Challenge.** The table under "1 to 7" is the challenge's table. Steps 1, 2 and 5 are its first, second and
+**Challenge.** The table under "1 to 8" is the challenge's table. Steps 1, 2 and 5 are its first, second and
 fifth rows. The student should have tried each line, not only copied it. Which line they would rather explain
 is their own view, but it needs a reason.
 
@@ -873,10 +950,10 @@ END IF
 ```
 
 
-**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 39 ticks, which is a fifth of a second.
-hylang takes about 2.3 seconds, and HyBASIC about 2.7 (the manual's section 25.6). So hylang is about 12 times
-slower than HyForth, and HyBASIC about 14 times. A student's own times may differ a little. Counting to 40,000
-takes each language about four times as long. The surprise is HyForth's answer:
+**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks, which is a tenth of a second. hylang
+takes about 0.4 seconds, and HyBASIC about 0.7 (the manual's section 25.6). So hylang is about 4 times slower than
+HyForth, and HyBASIC about 7 times. A student's own times may differ a little. Counting to 40,000 takes each language
+about four times as long. hylang does it as four counts of 10,000, as the sheet says. The surprise is HyForth's answer:
 
 ```session
 /> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;

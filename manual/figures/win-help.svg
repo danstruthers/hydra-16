@@ -38,7 +38,7 @@
 <path d="M482.4 20.5H486.6M486.6 20.5H490.8" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M490.8 20.5H495.0M495.0 20.5H499.2" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M499.2 20.5H503.4M503.4 20.5V29" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="25" fill="#d9d9d9" xml:space="preserve">HydraOS 1.0 for the H                                                           </text>
+<text x="12.0" y="25" fill="#d9d9d9" xml:space="preserve">HydraOS 2.0 for the H                                                           </text>
 <path d="M192.6 29V37.5M192.6 37.5V46" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 29V37.5M503.4 37.5V46" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <text x="12.0" y="42" fill="#d9d9d9" xml:space="preserve">init: up in task 01   ^] then                                                   </text>
@@ -47,55 +47,55 @@
 <text x="12.0" y="59" fill="#d9d9d9" xml:space="preserve">T ST FL PA CPU    NAM  Tab    next window                                       </text>
 <path d="M192.6 63V71.5M192.6 71.5V80" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 63V71.5M503.4 71.5V80" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">0 01 00 FF 00004A ker  S-Tab  previous window                                   </text>
+<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">0 01 00 FF 00004E ker  S-Tab  previous window                                   </text>
 <path d="M192.6 80V88.5M192.6 88.5V97" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 80V88.5M503.4 88.5V97" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">1 01 00 FF 000016 ini  ?      these keys                                        </text>
 <path d="M192.6 97V105.5M192.6 105.5V114" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 97V105.5M503.4 105.5V114" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">B 04 01 FF 000003 gpi  [      scrollback                                        </text>
+<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">C 08 01 FF 000019 con  [      scrollback                                        </text>
 <path d="M192.6 114V122.5M192.6 122.5V131" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 114V122.5M503.4 122.5V131" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">C 04 01 FF 000003 snd  c      new group, a shell                                </text>
+<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">D 04 01 FF 000003 snd  c      new group, a shell                                </text>
 <path d="M192.6 131V139.5M192.6 139.5V148" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 131V139.5M503.4 139.5V148" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">D 04 01 FF 000010 kde  h      hold                                              </text>
+<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">E 06 01 FF 000013 kde  h      hold                                              </text>
 <path d="M192.6 148V156.5M192.6 156.5V165" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 148V156.5M503.4 156.5V165" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">E 04 01 FF 000078 sto  n      next group                                        </text>
+<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">F 04 01 FF 00006E sto  n      next group                                        </text>
 <path d="M192.6 165V173.5M192.6 173.5V182" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 165V173.5M503.4 173.5V182" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">F 04 01 FF 00004E con  p      previous group                                    </text>
+<text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">hello, from init       p      previous group                                    </text>
 <path d="M192.6 182V190.5M192.6 190.5V199" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 182V190.5M503.4 190.5V199" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="195" fill="#d9d9d9" xml:space="preserve">hello, from init       s      split, below                                      </text>
+<text x="12.0" y="195" fill="#d9d9d9" xml:space="preserve">init: hello ended: co  s      split, below                                      </text>
 <path d="M192.6 199V207.5M192.6 207.5V216" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 199V207.5M503.4 207.5V216" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="212" fill="#d9d9d9" xml:space="preserve">init: hello ended: co  v      split, beside                                     </text>
+<text x="12.0" y="212" fill="#d9d9d9" xml:space="preserve">HyForth (Forth 2012),  v      split, beside                                     </text>
 <path d="M192.6 216V224.5M192.6 224.5V233" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 216V224.5M503.4 224.5V233" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="229" fill="#d9d9d9" xml:space="preserve">HyForth (Forth 2012),  w      the windows                                       </text>
+<text x="12.0" y="229" fill="#d9d9d9" xml:space="preserve">/&gt; ls /rom             w      the windows                                       </text>
 <path d="M192.6 233V241.5M192.6 241.5V250" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 233V241.5M503.4 241.5V250" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="246" fill="#d9d9d9" xml:space="preserve">/&gt; ls /rom             x      close: hang up                                    </text>
+<text x="12.0" y="246" fill="#d9d9d9" xml:space="preserve">README                 x      close: hang up                                    </text>
 <path d="M192.6 250V258.5M192.6 258.5V267" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 250V258.5M503.4 258.5V267" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="263" fill="#d9d9d9" xml:space="preserve">README                 y      paste /dev/snarf                                  </text>
+<text x="12.0" y="263" fill="#d9d9d9" xml:space="preserve">bin/                   y      paste /dev/snarf                                  </text>
 <path d="M192.6 267V275.5M192.6 275.5V284" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 267V275.5M503.4 275.5V284" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="280" fill="#d9d9d9" xml:space="preserve">bin/                   z      zoom                                              </text>
+<text x="12.0" y="280" fill="#d9d9d9" xml:space="preserve">doc/                   z      zoom                                              </text>
 <path d="M192.6 284V292.5M192.6 292.5V301" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 284V292.5M503.4 292.5V301" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="297" fill="#d9d9d9" xml:space="preserve">doc/                   0-9    that window                                       </text>
+<text x="12.0" y="297" fill="#d9d9d9" xml:space="preserve">lib/                   0-9    that window                                       </text>
 <path d="M192.6 301V309.5M192.6 309.5V318" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 301V309.5M503.4 309.5V318" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="314" fill="#d9d9d9" xml:space="preserve">lib/                   arrows next, previous                                    </text>
+<text x="12.0" y="314" fill="#d9d9d9" xml:space="preserve">songs/                 arrows next, previous                                    </text>
 <path d="M192.6 318V326.5M192.6 326.5V335" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 318V326.5M503.4 326.5V335" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="331" fill="#d9d9d9" xml:space="preserve">songs/                 C-Tab  next window                                       </text>
+<text x="12.0" y="331" fill="#d9d9d9" xml:space="preserve">/&gt;                     C-Tab  next window                                       </text>
 <path d="M192.6 335V343.5M192.6 343.5V352" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 335V343.5M503.4 343.5V352" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="348" fill="#d9d9d9" xml:space="preserve">/&gt;                     CS-Tab previous window                                   </text>
+<text x="12.0" y="348" fill="#d9d9d9" xml:space="preserve">                       CS-Tab previous window                                   </text>
 <path d="M192.6 352V360.5M192.6 360.5V369" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 352V360.5M503.4 360.5V369" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <text x="12.0" y="365" fill="#d9d9d9" xml:space="preserve">                       S-PgUp scrollback                                        </text>

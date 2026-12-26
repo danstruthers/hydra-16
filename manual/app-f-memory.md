@@ -10,10 +10,12 @@ registers of each chip. Chapter 7 explains how it all fits together.
 | $0000-$7FFF | 32K | The running task's own RAM (U7) | T ($FFF0) |
 | $8000-$9FFF | 8K | A RAM bank: the task's own, or a shared one | The RAM bank register ($00), and U |
 | $A000-$DFFF | 16K | A paged ROM bank | The ROM bank register ($01) |
-| $E000-$FEFF | 8K (less 256 bytes) | A kernel ROM page (U6) | W ($FFF3) |
+| $E000-$EFFF | 4K | A kernel ROM page (U6): page 1 to 127 | W ($FFF3) |
+| $F000-$FEFF | 4K (less 256 bytes) | The kernel ROM's page 0 (U6), always there | (fixed) |
 | $FF00-$FFEF | 240 | The I/O ports: 15 ports of 16 bytes (F.5) | (fixed) |
 | $FFF0-$FFF3 | 4 | The registers T, U, V and W | (fixed) |
-| $FFFA-$FFFD | 4 | The NMI and reset vectors, from the kernel ROM page | W |
+| $FFF4 | 1 | The switch register (J8) | (fixed) |
+| $FFFA-$FFFD | 4 | The NMI and reset vectors, from the kernel ROM's page 0 | (fixed) |
 | $FFFE-$FFFF | 2 | The interrupt vector: the vector RAM (F.6) | The interrupt line, or V |
 
 ## F.2 A task's 32K
@@ -28,7 +30,6 @@ registers of each chip. Chapter 7 explains how it all fits together.
 | $0100-$01FF | The stack (a program starts with S = $FD) |
 | $0200-$03FF | HydraOS's area for the task: its open files, its name, its arguments ... |
 | $0400-$7FFF | The program's memory. A program from a file is loaded at $0800: its header (48 bytes), code, data, BSS, then free memory up to its break. A program in the paged ROM runs there, in place, and has its data and BSS here from $0400 |
-| $7FF8-$7FFF | In task F (15) only, with a DS1747 for U7: the clock's registers |
 
 ## F.3 The RAM banks
 
@@ -39,9 +40,12 @@ A task's RAM bank register takes a bank number from $00 to $FF:
 | $m0-$mF | The task's own 16 banks on RAM module *m* (0 to 14) of the memory cards: 128K for each task on each module |
 | $F0-$FF | 16 of the shared RAM's 256 banks (2 MB), chosen by U: bank $Fn is shared bank U × 16 + *n* |
 
-So with three RAM modules (modules 0, 1 and 2), a task has banks $00-$2F, which is 48 banks or 384K. A program
-doesn't just take banks. It asks HydraOS for them with `BANKS_ALLOC`. For shared banks it asks for a **segment**,
-with `SEG_CREATE`.
+The card in memory slot 0 holds the shared RAM and modules 0 to 2. Memory slot 1's card holds modules 3 to 6, memory
+slot 2's holds 7 to 10, and memory slot 3's holds 11 to 14. So with one card (modules 0, 1 and 2), a task has banks
+$00-$2F, which is 48 banks or 384K. With four cards it has banks $00-$EF, which is 240 banks or 1,920K.
+
+A program doesn't just take banks. It asks HydraOS for them with `BANKS_ALLOC`. For shared banks it asks for a
+**segment**, with `SEG_CREATE`.
 
 ## F.4 The paged ROM
 
@@ -90,7 +94,8 @@ them, so `mods` doesn't show them. A new version of the game changes that chip a
 | $FF12 | Command |
 | $FF13 | Control: the speed, and the bits of each byte |
 
-The ACIA's clock on this board is 1.790 MHz, so every speed is 2.9% slow (section 13.6).
+The ACIA's speeds come from its own oscillator, Y2, at 1.8432 MHz, so every speed is exact. (On a 1.8D board, its
+clock is 1.790 MHz, and every speed is 2.9% slow: section 13.6.)
 
 **The YM2151** (port 4):
 
@@ -120,15 +125,20 @@ The Vera X's keyboard and mouse controller isn't on these ports. It's on the I²
 | $FFF0 | T | The task: which 32K of U7 is at $0000-$7FFF, and whose bank registers $00 and $01 are |
 | $FFF1 | U | Which 16 of the shared RAM's 256 banks are banks $F0-$FF |
 | $FFF2 | V | The vector RAM's entry when no interrupt line is active (the `BRK`'s) |
-| $FFF3 | W | The kernel ROM page at $E000-$FEFF |
+| $FFF3 | W | W0-W6: the kernel ROM page at $E000-$EFFF (1 to 127). W7: slow mode (1: the processor at 3.58 MHz) |
+| $FFF4 | The switch register | J8's eight switches (read only): a switch that's on reads as 1 |
 
-They can be written and read back. Only HydraOS writes them.
+T, U, V and W can be written and read back. Only HydraOS writes them. (On a 1.8D board, W chooses one of 16 pages of
+8K, for all of $E000-$FEFF, and there's no switch register.)
 
 ## F.6 The interrupt lines
 
-The lines go to the priority encoder (U17, U18). When several are active, the lowest number wins. The vector RAM
-(IC5 to IC8) holds the address of a handler for each line, and the 65C02 reads it at $FFFE. Each slot has two interrupt
-lines of its own, IRQ A (its pin 55) and IRQ B (its pin 53), which a card pulls low to ask for attention.
+The lines go to the priority encoder (U10). When several are active, the lowest number wins. The vector RAM (U46)
+holds the address of a handler for each line, and the 65C02 reads it at $FFFE. On a 1.8D board, the priority encoder is
+U17 and U18, and the vector RAM is IC5 to IC8.
+
+Each slot has two interrupt lines of its own, IRQ A (its pin 55) and IRQ B (its pin 53), which a card pulls low to ask
+for attention.
 
 | Line | Its interrupt | Line | Its interrupt |
 |---|---|---|---|
@@ -143,21 +153,23 @@ lines of its own, IRQ A (its pin 55) and IRQ B (its pin 53), which a card pulls 
 
 ## F.7 HydraOS's addresses
 
-The kernel's ROM, U6, is 16 pages of 8K, and W chooses which is at $E000. Every page has the same few things in the
-same places, so the kernel can switch pages and carry on:
+The kernel's ROM, U6, is 128 pages of 4K. Page 0 is always at $F000-$FFFF, and W chooses which of the others is at
+$E000-$EFFF. Page 0 holds what must always be there:
 
 | Address | What's there |
 |---|---|
-| $E000 | The reset stub, on every page: it switches to page 0 (W isn't cleared by a reset) |
-| $F800-$FA18 | On page 0: the system calls' jump table (Appendix K), 3 bytes each, a `jmp` to the call's code |
-| $FD00-$FDFE | The COMMON block, the same on every page: the interrupts' entry and exit, and the kernel's calls between pages |
-| $FDFF | The page's number (the power-on test reads it to check the W lines) |
-| $FFFA-$FFFD | The NMI and reset vectors, on every page |
+| $F800-$FA18 | The system calls' jump table (Appendix K), 3 bytes each, a `jmp` to the call's code |
+| $FFFA-$FFFD | The NMI and reset vectors |
 
-Page 0 has the kernel's core, page 1 its tasks and memory, page 2 its files, and page 3 its namespaces. Page 2 also
-has `ERRSTR`, with the texts of the error messages. Page 4 has the power-on test. Page 5 has the loader for bank
-programs, which `RUN` and `BANK_LOAD` use to read one into a task's RAM banks.
+Page 0 has the kernel's common code too: the interrupts' entry and exit, and its calls between pages. The other pages
+hold the rest of the kernel, which is its tasks and memory, its files, its namespaces and the power-on test. One of
+them has the loader for bank programs, which `RUN` and `BANK_LOAD` use to read one into a task's RAM banks. Each page
+holds its own number, which the power-on test reads to check the W lines.
+
+> **NOTE:** On a 1.8D board, U6 is 16 pages of 8K, and W chooses which one is at $E000-$FFFF. The lower half of each is
+> one of these pages. Its upper half, at $F000-$FFFF, is a copy of page 0. A program sees the same addresses on both
+> boards.
 
 In the paged ROM, the header of a module or a library is its first 48 bytes. It's at $A000 in the module's first
 bank. A small module that shares a bank has its header at $A000 plus 256 times its **page**. For example, `mods`
-shows bank 6, page $34, as `6+34`, and that module's header is at $D400.
+shows bank 4, page $0E, as `4+0E`, and that module's header is at $AE00.

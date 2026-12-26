@@ -130,6 +130,7 @@ throw_name: .res        2                                   ; The undefined word
 throw_nlen: .res        1
 abort_msg:  .res        2                                   ; ABORT"'s message (a counted string)
 ctlfd:      .res        1                                   ; /dev/consctl's fd (KEY's raw mode), $FF: not open
+kq_fd:      .res        1                                   ; KEY?'s (/dev/cons, non-blocking), $FF: not open
 sbuf_n:     .res        1                                   ; S" while interpreting: the buffer last used
 ilen:       .res        2                                   ; stdin's bytes read ahead: how many ...
 ipos:       .res        2                                   ;   and the next
@@ -163,7 +164,8 @@ numtmp:     .res        4                                   ;   and another)
 lbufs:      .res        LINE_BUF * INC_MAX                  ; The files being included: each one's line ...
 lnames:     .res        LNAME_SIZE * INC_MAX                ;   and name (counted: INCLUDED's)
 incn:       .res        INCN_SIZE                           ; The files INCLUDED: counted names
-pathbuf:    .res        PATH_SIZE                           ; A file's name, zero-terminated (for the system)
+pathbuf:    .res        PATH_SIZE + 5                       ; A file's name, zero-terminated (for the system; a
+                                                            ;   program's, prog_args's, with room before it for /bin/)
 statbuf:    .res        SR_SIZE                             ; A stat record
 argp:       .res        2                                   ; forth's arguments (main's r0): a script's name first
 script:     .res        1                                   ; <> 0: forth file.fs (the file run, then the end)
@@ -341,6 +343,7 @@ main:
             stz         sbuf_n
             lda         #$FF
             sta         ctlfd
+            sta         kq_fd
             stz         interactive                         ; The console on stdin: prompts
             stx         xsave
             LDR         r0, pad                             ; (Its stat record, in pad: unused yet)
@@ -349,8 +352,11 @@ main:
             ldx         xsave
             bcs         :+
             lda         pad + SR_DEV
+            cmp         #'k'                                ; (The screen's)
+            beq         @tty
             cmp         #'c'
             bne         :+
+@tty:
             inc         interactive
             lda         script                              ; (The banner: not a script's)
             bne         :+

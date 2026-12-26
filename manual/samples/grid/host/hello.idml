@@ -1,0 +1,4 @@
+~form(surf: greeting){
+  ~input(name: name){Your name}
+  ~input(type: button, action: submit){Send}
+}

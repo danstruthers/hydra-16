@@ -7,7 +7,7 @@
 // base's (system: 'base') boots the base's image: modules/rom.txt's modules (ser, wozmon), less its without, and its
 // own (tests/mod's: obj/tests), its init.
 //
-// Usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N]
+// Usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N] [--board B]
 //   NAME      only these tests (default: all)
 //   --changed [REF]  of those, only the ones what's changed since REF can affect (sim/select.js: the files changed
 //             since REF's merge base with HEAD, committed or not, and the new ones, each mapped to areas by the
@@ -21,11 +21,16 @@
 //   --seed N  the power-up's random RAM (default 1: the same each run)
 //   -j N      N tests at a time, each in a process of its own (default: the CPU's cores; -j 1, one after another
 //             here).  The reports come in the list's order either way
-//   --modules N  the RAM modules installed in each test's machine, 1 to 3 (default 3, the board's: sim/lib/machine.js's
+//   --modules N  the RAM modules installed in each test's machine, 1 to 15 (default 3: sim/lib/machine.js's
 //             DEFAULT_MODULES), as HYDRA_MODULES=N does (the environment's, which the tests' processes and the soaks
 //             inherit); a test's own machine.modules still wins
+//   --board B  the board each test's machine is: 2.0A (the default, or HYDRA_BOARD's), 1.8D, or both, the whole run on 1.8D,
+//             then on 2.0A.  A test's cycles are the board's clock's, twice as many a second on a 2.0A: its limit
+//             is twice as many there; its budgets, the CPU's work, are the same but where a test says otherwise
 //   --dl      in the danlang emulator (HydraOS's: reborn/sim/dl), not sim/lib's; judged the same way.  A test marked
 //             jsOnly (its reason: the sound, which sim/dl doesn't make) is skipped there, and said so (SKIP)
+// A test marked skip (its reason: not to be run for now) is skipped everywhere, and said so (SKIP); one marked skip20
+// (its reason) on a 2.0A board
 // From Node: setup(env) gives the runner a system: { root (its folder: obj/build.json's options), tests, IRQ_OFF_MAX,
 // image(t) (its own; the base's tests still the base's), build(), pcFolder(t, opt), runDl(t, machine, opt, extra),
 // self (the file a test's process runs: its --one), instrument(t, opt) (or none: a test's own watch on the machine,
@@ -44,6 +49,7 @@
 const fs = require('fs');
 const path = require('path');
 const { boot, labels } = require('./run.js');
+const { BOARDS, defaultBoard } = require('./lib/machine.js');
 const romimg = require('../tools/romimg.js');
 const images = require('../tools/images.js');
 const { readManifest, hwtest } = require('../build.js');
@@ -56,11 +62,14 @@ function setup(e) { Object.assign(env, e); }
 const baseTests = () => require('../tests/tests.js').tests.map(t => Object.assign(t, { system: 'base' }));
 
 // The options the image was built with (build.js: obj/build.json).  Its acia is the chip the tests' machines have,
-// and their BIOS's (bin/bios_rockwell.bin or bios_wdc.bin: obj/kernel's labels are its)
+// and their BIOS's (images.js's bios: obj/kernel's labels are its, on either board)
 function built() {
   try { return JSON.parse(fs.readFileSync(path.join(env.root, 'obj', 'build.json'), 'utf8')); }
-  catch (e) { return { clock: 1, acia: 'rockwell' }; }
+  catch (e) { return { acia: 'rockwell' }; }
 }
+
+// A board's clock against a 1.8D's: 1, or 2 on a 2.0A
+const multOf = board => Math.round(BOARDS[board] / BOARDS['1.8D']);
 
 const bin = (dir, n) => fs.readFileSync(path.join(BASE, 'obj', dir, n + '.bin'));
 
@@ -72,7 +81,7 @@ function baseImage(t) {
   if (!sys.includes(t.init) && !own.includes(t.init)) own.unshift(t.init);
   const own_ = n => bin(fs.existsSync(path.join(BASE, 'obj', 'tests', n + '.bin')) ? 'tests' : 'modules', n);
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), ...own.map(n => ({ file: n, data: own_(n) }))];
-  return romimg.build({ modules: mods, init: t.init, hwtest: hwtest(), bios: images.bios(BASE, built().acia) }).image;
+  return romimg.build({ modules: mods, init: t.init, hwtest: hwtest() }).image;
 }
 const image = t => t.system === 'base' || !env.image ? baseImage(t) : env.image(t);
 
@@ -86,7 +95,7 @@ function runTest(t, opt) {
   let m = null;
   const log = s => {
     const p = s.match(/^pc: .* at cycle (\d+)$/);
-    if (p) { if (m.acia.typedAt < 0) m.acia.typedAt = +p[1]; return; }
+    if (p) { if (!(m.acia.typedAt >= 0)) m.acia.typedAt = +p[1]; return; }
     const k = s.match(/^mark: (".*") at cycle (\d+)$/);
     if (!k) { if (opt.verbose) console.log('  [sim] ' + s); return; }
     const name = JSON.parse(k[1]), at = +k[2];
@@ -97,18 +106,20 @@ function runTest(t, opt) {
   const prom = image(t), tm = t.machine || {};                // (A getter's, once)
   const sc = env.scenes ? env.scenes(t, tm, prom, opt) : null;   // (The system's scenes: the test taken up where one like it was left)
   const o = Object.assign({ root: env.root, acia: built().acia, prom, seed: opt.seed, marks: markNames, log, trace: 0,
-    pcWatches: bootDone === undefined ? [] : [{ pc: bootDone, page: 0 }] }, tm, pc ? { pcHost: pc.host } : {}), ib = ins ? ins.boot || {} : {};
+    pcWatches: bootDone === undefined ? [] : [{ pc: bootDone, page: 1 }] }, tm, pc ? { pcHost: pc.host } : {}), ib = ins ? ins.boot || {} : {};
   m = boot(Object.assign(o, ib, ib.pcWatches ? { pcWatches: [...(o.pcWatches || []), ...ib.pcWatches] } : {},   // (An instrument's PC
     ib.log ? { log: (f => s => { f(s); ib.log(s); })(o.log) } : {}));                                            //   watches beside the run's, its log after)
+  if (bootDone !== undefined) m.acia.typedAt = NaN;           // (Not from a key typed as POST runs: from the boot's end)
   m.pc = pc;
   if (sc) sc.watch(m);
   if (ins) ins.attach(m);
   if (!(sc && sc.restore(m, ins)) && t.start) t.start(m);     // (Put back: its start(m) the scene's, given what came before)
   const done = new RegExp('^' + t.init + ': (PASS|FAIL)', 'm');
   const target = t.expect ? null : done;
+  const limit = t.cycles * multOf(m.board);
   let status = '';
-  while (m.cpu.cyc < t.cycles && !m.cpu.halted) {
-    m.run(Math.min(t.cycles, m.cpu.cyc + 200000));
+  while (m.cpu.cyc < limit && !m.cpu.halted) {
+    m.run(Math.min(limit, m.cpu.cyc + 200000));
     if (sc) sc.after(m, ins);
     const out = m.out.replace(/\r/g, '');
     if (target) { const r = out.match(target); if (r) { status = r[1]; break; } }
@@ -126,7 +137,7 @@ async function runTestDl(t, opt) {
   const machine = Object.assign({ acia: built().acia }, t.machine || {});   // (A getter's, once: its cards, its peer)
   if (!env.runDl) throw new Error('--dl: the danlang emulator is HydraOS\'s (reborn/sim/test.js)');
   const { m, marks } = await env.runDl(t, machine, opt,
-    { image: image(t), marks: markNamesOf(t), bootDone, peer: pc ? pc.host : machine.pcHost || null });
+    { cycles: t.cycles * multOf(machine.board || defaultBoard()), image: image(t), marks: markNamesOf(t), bootDone, peer: pc ? pc.host : machine.pcHost || null });
   m.pc = pc;
   const out = m.out.replace(/\r/g, ''), r = out.match(new RegExp('^' + t.init + ': (PASS|FAIL)', 'm'));
   const status = t.expect ? (t.expect.every(e => out.includes(e)) ? 'PASS' : '') : r ? r[1] : '';
@@ -143,9 +154,9 @@ function judge(t, m, marks, pc, status, ins) {
   for (const l of lines) if (l.startsWith('not ok')) failures.push(l);
   if (m.cpu.halted) failures.push('the CPU halted: ' + m.cpu.halted);
   if (!status) failures.push(t.expect ? 'missing: ' + t.expect.filter(e => !out.includes(e)).map(e => JSON.stringify(e)).join(', ')
-    : 'no result in ' + t.cycles + ' cycles');
+    : 'no result in ' + t.cycles * multOf(m.board) + ' cycles');
   else if (status === 'FAIL' && !failures.length) failures.push(t.init + ': FAIL');
-  const budgets = [], options = built(), trends = [];
+  const budgets = [], trends = [], options = Object.assign(built(), { board: m.board, clock: multOf(m.board) });   // (A budget's max may ask them)
   for (const b of t.budgets || []) {
     if (![b.from, b.to, ...(b.minus || [])].every(k => k in marks)) { failures.push('budget ' + b.what + ': no marks'); continue; }
     const v = (marks[b.to] - marks[b.from] - (b.minus ? marks[b.minus[1]] - marks[b.minus[0]] : 0)) / b.per;
@@ -200,8 +211,9 @@ function times(opt, t, text, ms, cpu) {
 }
 
 // The tests, opt.jobs at a time, each in a process of its own (this file, with --one NAME), the longest started first
-// (by its wall time the last time it ran, obj/testtimes.json's; else by its cycles, at some 50M a second); each report
-// shown in the list's order once it and those before it are in.  OUT: (a promise) how many failed
+// (by its wall time the last time it ran, obj/testtimes.json's, or testtimes20.json's; else by its cycles, at some 50M a second); each report
+// shown in the list's order once it and those before it are in.  OUT: (a promise) how many failed.
+// (The board's is HYDRA_BOARD's, which they inherit)
 function parallel(list, opt) {
   const { spawn } = require('child_process');
   const last = lastTimes(), weight = t => last[t.name] && last[t.name].ms > 0 ? last[t.name].ms : t.cycles / 50e3;
@@ -242,13 +254,15 @@ function parallel(list, opt) {
   });
 }
 
-// Each test's wall time the last time it ran (obj/testtimes.json's all: { name: { ms, mcycles, ok } }), or none
+// The tests' times' file: a board's own (the 2.0A's testtimes20.json)
+const timesFile = board => path.join(env.root, 'obj', board === '2.0A' ? 'testtimes20.json' : 'testtimes.json');
+// Each test's wall time the last time it ran on this board (the file's all: { name: { ms, mcycles, ok } }), or none
 function lastTimes() {
-  try { const j = JSON.parse(fs.readFileSync(path.join(env.root, 'obj', 'testtimes.json'), 'utf8')); return Object.assign({}, j.tests, j.all); }
+  try { const j = JSON.parse(fs.readFileSync(timesFile(defaultBoard()), 'utf8')); return Object.assign({}, j.tests, j.all); }
   catch (e) { return {}; }
 }
 
-const USAGE = 'usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N]';
+const USAGE = 'usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N] [--board 1.8D|2.0A|both]';
 
 // The selector's view of the system (sim/select.js): its top, its tests, its tests files, its areas
 function selectorOf(tests, opt) {
@@ -307,6 +321,11 @@ async function main(argv) {
     else if (argv[i] === '--one') opt.one = argv[++i];        // (parallel's: one test, its report, its status)
     else if (argv[i] === '--dl') opt.dl = true;
     else if (argv[i] === '--modules') process.env.HYDRA_MODULES = String(+argv[++i]);   // (The tests' processes inherit it)
+    else if (argv[i] === '--board') {
+      const b = (argv[++i] || '').toLowerCase() === 'both' ? Object.keys(BOARDS) : [(argv[i] || '').toUpperCase()];
+      if (!b.every(x => BOARDS[x])) { console.error('--board: ' + Object.keys(BOARDS).join(', ') + ' or both'); process.exit(2); }
+      opt.boards = b;
+    }
     else if (argv[i] === '--list') opt.list = true;
     else if (argv[i] === '--near') opt.near.push(...String(argv[++i] || '').split(',').filter(Boolean));
     else if (argv[i].startsWith('--changed=')) opt.changed = argv[i].slice(10);
@@ -327,8 +346,22 @@ async function main(argv) {
   const c = choose(tests, opt), named = c.list;
   if (opt.list) { listing(tests, c, opt); process.exit(0); }
   if (!named.length) { console.log('no test to run: ' + (opt.changed !== undefined ? 'none depends on what\'s changed' : 'none of these')); process.exit(0); }
-  const list = named.filter(t => !(opt.dl && t.jsOnly));
-  for (const t of named) if (!list.includes(t)) console.log('SKIP ' + (t.name + ' ').padEnd(8) + t.what + '  (' + t.jsOnly + ')');
+  const list = named.filter(t => !t.skip && !(opt.dl && t.jsOnly));
+  const skipped = (t, why) => console.log('SKIP ' + (t.name + ' ').padEnd(8) + t.what + '  (' + why + ')');
+  for (const t of named) if (!list.includes(t)) skipped(t, t.skip || t.jsOnly);
+  let bad = 0;
+  for (const board of opt.boards || [defaultBoard()]) {
+    process.env.HYDRA_BOARD = board;
+    if (opt.boards && opt.boards.length > 1) console.log('---- the ' + board + ' board');
+    const its = list.filter(t => !(board === '2.0A' && t.skip20));
+    for (const t of list) if (!its.includes(t)) skipped(t, t.skip20);
+    if (await runAll(its, opt, board)) bad++;
+  }
+  process.exit(bad ? 1 : 0);
+}
+
+// The tests run on a board, reported, their times noted.  OUT: (a promise) how many failed
+async function runAll(list, opt, board) {
   let failed = 0;
   opt.times = {};
   const t0 = Date.now();
@@ -342,15 +375,15 @@ async function main(argv) {
       if (!r.ok) failed++;
     }
   }
-  try {                                                         // (The times: obj/testtimes.json, the last run's; and in
+  try {                                                         // (The times: obj/testtimes.json, the last run's; a 2.0A's testtimes20.json; and in
     fs.mkdirSync(path.join(env.root, 'obj'), { recursive: true });   //   all, each test's last, parallel's order)
-    fs.writeFileSync(path.join(env.root, 'obj', 'testtimes.json'), JSON.stringify({ at: new Date().toISOString(), jobs: opt.jobs,
+    fs.writeFileSync(timesFile(board), JSON.stringify({ at: new Date().toISOString(), board, jobs: opt.jobs,
       wall: Date.now() - t0, rules: process.env.RULES || '', tests: opt.times, all: Object.assign(lastTimes(), opt.times) }, null, 1));
   } catch (e) { /* (No record) */ }
   if (env.summary) env.summary(list, opt);
   console.log((failed ? failed + ' of ' + list.length + ' tests failed' : 'all ' + list.length + ' tests passed') +
-    (process.env.HYDRA_MODULES ? ' (HYDRA_MODULES=' + process.env.HYDRA_MODULES + ')' : ''));
-  process.exit(failed ? 1 : 0);
+    ' (a ' + board + ' board)' + (process.env.HYDRA_MODULES ? ' (HYDRA_MODULES=' + process.env.HYDRA_MODULES + ')' : ''));
+  return failed;
 }
 
 // A git ref the repository knows (--changed's REF)

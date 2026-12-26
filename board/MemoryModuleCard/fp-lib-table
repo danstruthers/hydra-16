@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "MemoryModuleCard")(type "KiCad")(uri "${KIPRJMOD}/MemoryModuleCard.pretty")(options "")(descr "Hydra-16 2.0A memory card footprints"))
+)

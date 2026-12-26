@@ -113,7 +113,7 @@ main:
             lda         frame + TF_STATE
             EXPECT_A    1, "ready (not in a call)"
             lda         frame + TF_W
-            EXPECT_A    0, "W 0"
+            EXPECT_A    1, "W 1 (the resident page)"
             LDR         ptr, s_ctl
             jsr         ppath
             LDR         r0, pbuf

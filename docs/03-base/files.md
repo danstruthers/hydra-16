@@ -36,6 +36,7 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 | `OPEN` | `r0` a path, `.A` a mode (`O_READ`, `O_WRITE`, `O_RDWR`, with `O_TRUNC`, `O_NONBLOCK`): `.A` an fd |
 | `CREATE` | A file made (or emptied) and opened; `.X` = `DM_DIR` makes a directory |
 | `READ`, `WRITE` | `.A` an fd, `r0` a buffer, `r1` a count: `.A/.X` the count done.  `READ` gives 0 at the end of the file |
+| `READ_NOW` | `READ`, but it doesn't wait, however the file was opened: `E_AGAIN` when there's nothing to read yet |
 | `SEEK` | An fd's offset (`r0/r1`: 32 bits), from the start, the offset, or the end |
 | `CLOSE`, `DUP`, `DUP2` | As Unix's |
 | `STAT`, `FSTAT` | A file's **stat record**: 64 bytes (`SR_*`): its name, qid, mode, length, time, device |
@@ -43,6 +44,7 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 | `REMOVE` | A file, or an empty directory |
 | `PIPE` | Two fds, a pipe's ends: `.A` to read, `.X` to write (512 bytes held between them) |
 | `FD2PATH` | The name an fd was opened by, whole and clean |
+| `FD_WAIT` | Wait for whichever of several files is ready first, a time, or a note ([below](#waiting-for-several-files)) |
 | `CHDIR`, `GETCWD` | The current directory |
 
 **A directory reads as stat records**, one after another (`SR_SIZE` each): there's no text to take apart.  `ls` reads
@@ -98,12 +100,62 @@ with `O_NONBLOCK` gets `E_AGAIN` instead of waiting.
 So a server stays simple (one request at a time, never blocked), a slow device never holds up the system, and Ctrl-C
 always works.
 
+### Waiting for several files
+
+A read waits for one file.  **`FD_WAIT`** waits for whichever of several is ready first, or a time, or a note: a key or
+the next tick of a clock, a pipe or the mouse.  It's given a list: how many files, then for each its fd and a **count**,
+the event count of the file's server as the program last knew it.  `.A/.X` is the most ticks to wait: 0 only looks,
+`$FFFF` sets no limit.
+
+| It gives | When |
+| :------- | :--- |
+| `.A` = 1 | One of the counts isn't its server's any more: something has happened there.  The list has the new counts |
+| `.A` = 0 | The time came |
+| `E_INTR` | A note came |
+
+Use it in this order, and nothing is missed:
+
+1. **Look** (0 ticks), once, for the counts.
+2. **Read** each file with `READ_NOW` till it answers `E_AGAIN`.
+3. **Wait.**  What came since the last look or wait, during step 2 too, ends the wait at once.  Then step 2 again.
+
+```
+            LDR         r0, list
+            lda         #0
+            tax
+            jsr         FD_WAIT                             ; 1. The counts
+@read:      ...                                             ; 2. The keys, the mouse: READ_NOW till E_AGAIN
+            LDR         r0, list
+            lda         #<(10 * TICK_HZ)                    ; 3. Ten seconds at most
+            ldx         #>(10 * TICK_HZ)
+            jsr         FD_WAIT
+            bcs         note                                ; (E_INTR)
+            cmp         #0
+            bne         @read
+            ...                                             ; (The ten seconds are over)
+
+list:       .byte       2, 0, 0, 0, 0                       ; Two files: an fd and a count each (the fds put in as
+                                                            ;   they're opened)
+```
+
+* **1 means "look again"**, not "there's something for you".  A server counts what happens for all its clients, so it may
+  be for another program, or another file of the same server.  The read says: `E_AGAIN`, and it's step 3 again.
+* **16 files at most, of 4 servers at most** (`E_INVAL`).  With no files at all it waits for the time, or a note.
+* **A file whose server has ended** is always ready: the read gives `E_NODEV`.
+* **`READ_NOW` rather than `O_NONBLOCK`**: a pipe has no mode to open it with, and the mode belongs to the channel, so a
+  child that shares the fd would find its own reads no longer wait.  With `READ_NOW` only this read doesn't.
+* **An ordinary file is always ready.**  One of `/pc`'s isn't: `READ_NOW` asks the PC for it and answers `E_AGAIN` till
+  what was asked for has come.  Ask again for the same bytes, or the PC is asked afresh.
+* It takes 450 cycles (63 µs) to look at one file and about 180 more for each other, and no CPU while it waits.
+
 ---
 
 ## Names
 
 A name is made **whole and clean** before it's looked up: a relative name is put after the current directory, then
-`.`, `..` and empty elements are taken out.  `cd /sd/0/src; cat ../readme` reads `/sd/0/readme`.
+`.`, `..` and empty elements are taken out.  `cd /sd/0/src; cat ../readme` reads `/sd/0/readme`.  The name is **127
+characters at most** (`PATH_MAX`), both as it's put together (the current directory, a `/` and the relative name) and
+as the device sees it; a longer one is `E_NAMETOOLONG`.
 
 A name that starts with **`#`** is a device's own: `#c/cons` is the console server's `cons`, found in no namespace.
 What follows the letter, up to the `/`, is its **spec**, which picks one of the device's trees: `#c2/cons` is the
@@ -116,7 +168,8 @@ Any other name is found in the task's **namespace**.
 ## Namespaces
 
 A namespace is a table of **mount entries** (`ns.s`): each says that a device's tree (a letter, a spec and a path in
-it) appears at a name, a **mount point**.  Several entries at one mount point make a **union**, in order.
+it) appears at a name, a **mount point**.  Several entries at one mount point make a **union**, in order.  A mount point
+is 63 characters at most, and so is the path bound there (`MOUNT_MAX`); a name found through them can have all 127.
 
 **Looking a name up:** its mount point is the longest one it starts with, in whole elements.  The union's members are
 its **candidates**, each with the rest of the name: `OPEN`, `STAT` and `REMOVE` try them in turn until one has the name.
@@ -160,6 +213,8 @@ bind -a '#m/bin' /bin       # the ROM's program modules
 ...
 ```
 
+A card's `/lib/namespace` is run after it.  2,048 bytes of each are read, no more (`nslib.s`).
+
 ---
 
 ## The environment
@@ -178,20 +233,20 @@ the kernel task's.  `SPAWN` gives a child a copy of its parent's (`SPAWN_NOENV`:
 Each takes a task's number (`$FF`: this task's), so a program can read another's.  kdev serves the caller's environment
 as files, `#e`, mounted at **`/env`** (Plan 9's): `cat /env/home`, `echo hi >/env/greeting`.  rc keeps its variables
 there (a list's words each ending with a zero byte) and its functions as `fn#NAME`; C's `getenv`, HyForth's `getenv`
-and hylang's `$name` read them.  With no memory card, there are no environments.
+and hylang's `$name` read them.  With no good RAM module, there are no environments.
 
 ---
 
 ## The kernel's own devices
 
-The kernel's devices are served by **kdev**, a boot driver like any other (task E in the base, D in HydraOS), not by the
+The kernel's devices are served by **kdev**, a boot driver like any other (task E), not by the
 kernel task: the kernel keeps only tables.
 
 | Letter | Bound at | Files |
 | :----- | :------- | :---- |
-| `#/` | `/` | The root: an empty directory for each mount point the default namespace uses (`bin`, `dev`, `env`, `lib`, `mnt`, `pc`, `proc`, `ram`, `rom`, `sd`, `sram`, `tmp`; and in `dev`: `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi`, `vid`), so `ls /` shows them |
+| `#/` | `/` | The root: an empty directory for each mount point the default namespace uses but `/grid` (`bin`, `dev`, `env`, `lib`, `mnt`, `pc`, `proc`, `ram`, `rom`, `sd`, `sram`, `tmp`; and in `dev`: `ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi`, `vid`), so `ls /` shows them |
 | `#n` | `/dev` | `null` (reads as nothing, takes every write), `zero` (reads as zeros), `kmesg` (the kernel's messages: [the boot](boot.md#after-the-boot-the-kernels-messages)) |
-| `#t` | `/dev` | `ticks` (the tick count, in decimal), `time` (the date and time, as text: write one to set the clock, and the DS1747 if there's one), `rtc` (the DS1747's registers) |
+| `#t` | `/dev` | `ticks` (the tick count, in decimal), `time` (the date and time, as text: write one to set the clock, and the time chip with it), `rtc` (the time chip: `running`, `stopped` or `none`) |
 | `#m` | `/dev/mod`, and `#m/bin` at `/bin` | A file for each module of the paged ROM, its image (`SPAWN` reads its header); `bin`, the programs alone |
 | `#p` | `/proc` | A directory for each task ([below](#proc)) |
 | `#\|` | | Pipes: opening `pipe` makes one; `PIPE` makes both ends.  512 bytes each, 8 at once |
@@ -229,8 +284,9 @@ The base's devices are kdev's and the console's.  HydraOS adds the rest ([chapte
 | Letter | Device | Server | Bound at |
 | :----- | :----- | :----- | :------- |
 | `#/` | The root | kdev | `/` |
-| `#c` | The console (`#cN`: window N) | `ser` (base), `cons` (HydraOS) | `/dev` |
-| `#P` | `/pc`: a folder on the PC | `cons` | `/pc` |
+| `#c` | The serial port's console (`#cN`: window N) | `ser` (base), `cons` (HydraOS) | `/dev` |
+| `#k` | The Vera X's console, its screen and keyboard (`#kN`: window N) | `cons` (HydraOS) | `/dev`, for a shell on the screen |
+| `#P` | A folder on the PC; with the spec `grid`, [other hosts' files](../10-grid.md#grid-the-grid-as-files) | `cons` | `/pc`, `/grid` |
 | `#n`, `#t` | null, zero, kmesg; ticks, time, rtc | kdev | `/dev` |
 | `#m` | The paged ROM's modules | kdev | `/dev/mod`, `/bin` |
 | `#p` | The tasks | kdev | `/proc` |
@@ -242,5 +298,6 @@ The base's devices are kdev's and the console's.  HydraOS adds the rest ([chapte
 | `#f` | HydraFS, a disk's file system | `storage` | `/sd`, `/rom`, `/ram`, `/sram` |
 | `#S` | The SPI devices | `storage` | `/dev/spi` |
 | `#g`, `#i` | GPIO, I2C | `kdev` (HydraOS's) | `/dev/gpio`, `/dev/i2c` |
+| `#q` | Files whose questions a program answers | `kdev` (HydraOS's) | `/dev/ask` |
 | `#a` | Sound | `snd` | `/dev` |
 | `#v` | The Vera X | `vid` | `/dev/vid` |

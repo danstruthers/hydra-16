@@ -26,6 +26,9 @@
 ;   "X"         EXEC t_child "w": the new program writes "W" to fd 1, this one's
 ;   "q"         a note handler (keep), then EXEC t_child "p": the new program pauses with no handler (a note's
 ;               default ends it)
+;   "l"         a note handler, in which a kill comes, then a TICKS: it's to end there (else: code 1)
+;   "a" hh      ALARM hh ticks, with no handler; then spin, for ever
+;   "A" hh      ALARM hh ticks, then EXEC t_child "s14": the new program ends with code 0, if the alarm's gone
 ;   anything else: end with code $EE
 
 .include "hydra.inc"
@@ -376,6 +379,39 @@ op_q:
             LDR         r0, keep
             jsr         NOTIFY
             LDR         r1, s_ponly
+            bra         exec_child
+
+op_l:
+            LDR         r0, killed
+            jsr         NOTIFY
+            jsr         GETPID
+            ldx         #17
+            jsr         NOTE
+            lda         #$EE
+            jmp         end
+
+killed:
+            jsr         GETPID
+            ldx         #NOTE_KILL
+            sei                                             ; (No switch: TICKS alone can take it)
+            jsr         NOTE_POST
+            cli
+            jsr         TICKS
+            lda         #1
+            jmp         end
+
+op_a:
+            lda         param
+            ldx         #0
+            jsr         ALARM
+:
+            bra         :-
+
+op_aa:
+            lda         param
+            ldx         #0
+            jsr         ALARM
+            LDR         r1, s_s14
 ; EXEC t_child, its arguments r1 (doesn't come back; if it does, end with $E0 + the error)
 exec_child:
             LDR         r0, s_child
@@ -384,10 +420,10 @@ exec_child:
             jmp         end
 
 .rodata
-ops:        .byte       "esykpocgndtbrwihmjfvxXqS"
+ops:        .byte       "esykpocgndtbrwihmjfvxXqaAlS"
 OPS         = * - ops
 op_vec:     .word       op_e, op_s, op_y, op_k, op_p, op_o, op_c, op_g, op_n, op_d, op_t, op_b, op_r, op_w, op_i
-            .word       op_h, op_m, op_j, op_f, op_v, op_x, op_xx, op_q, op_ss
+            .word       op_h, op_m, op_j, op_f, op_v, op_x, op_xx, op_q, op_a, op_aa, op_l, op_ss
 s_x:        .byte       "x", 0
 s_cc:       .byte       "C"
 s_c1ctl:    .byte       "#c1/consctl", 0
@@ -405,3 +441,4 @@ s_nosuch:   .byte       "#m/nosuch", 0
 s_ez:       .byte       "eZ", 0, 0
 s_wonly:    .byte       "w", 0, 0
 s_ponly:    .byte       "p", 0, 0
+s_s14:      .byte       "s14", 0, 0

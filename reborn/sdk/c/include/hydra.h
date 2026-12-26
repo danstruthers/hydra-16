@@ -57,6 +57,10 @@ int __fastcall__ hy_sleep_ticks (unsigned ticks);           /* Up to 32767 ticks
 int __fastcall__ hy_sleep_until (unsigned tick);            /* Till the tick count is tick (at most 32767 ahead;
                                                             **   one passed: at once), for steady timing */
 void hy_yield (void);                                       /* Let the other tasks run */
+unsigned char __fastcall__ hy_speed (unsigned char speed);  /* This task's speed, HY_SPEED_FAST or HY_SPEED_SLOW (or
+                                                            **   HY_SPEED_ASK: unchanged): what it was, to put back.
+                                                            **   What it starts has its speed.  A 1.8D board's is
+                                                            **   always slow (3.58 MHz) */
 
 /* ---- Tasks and exit statuses (Plan 9's: a code, 0 for success, and a message) */
 
@@ -92,7 +96,7 @@ int __fastcall__ hy_sem_acquire (unsigned char sem);        /* Take one, waiting
 int __fastcall__ hy_sem_try (unsigned char sem);            /* Take one if there's one (none: -1, EAGAIN) */
 int __fastcall__ hy_sem_wait (unsigned char sem, unsigned char ticks);  /* Take one, waiting ticks at most (the
                                                             **   time come with none: -1, EAGAIN; a note: EINTR) */
-int __fastcall__ hy_sem_release (unsigned char sem);        /* Give one back, and wake its waiters */
+int __fastcall__ hy_sem_release (unsigned char sem);        /* Give one back: to the next that waits, if any */
 int __fastcall__ hy_sem_free (unsigned char sem);           /* Free it (its waiters' waits end: -1) */
 
 /* ---- The namespace, Plan 9's: a bind or mount with no flags replaces what's at old; HY_MBEFORE and HY_MAFTER
@@ -135,7 +139,7 @@ int __fastcall__ hy_wctl (const char* s);                   /* A line to its wct
 #define HY_WGROUP           1                               /* hy_wnew's: the window in a group of its own */
 int __fastcall__ hy_wnew (unsigned char flags);             /* A window made (not shown), in this one's group (wctl's
                                                             **   new; HY_WGROUP: new group): its number, its files
-                                                            **   #cN (#cN/cons ...), or -1.  It goes with its last
+                                                            **   #cN (#cN/cons ...; $console's, #kN, on the screen), or -1.  It goes with its last
                                                             **   cons closed (the new-window command's: a program in
                                                             **   one) */
 

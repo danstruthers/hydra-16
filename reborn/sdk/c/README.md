@@ -76,6 +76,8 @@ int main (int argc, char* argv[])
 * `time` is the system's clock (`/dev/time`; `hy_time`, in seconds since 2000), `clock` the ticks since the
   program's start; `sleep` and `hy_sleep_ticks` let the other tasks run, and `hy_sleep_until` sleeps till a tick
   count (for steady timing: a time already passed returns at once).
+* `hy_speed (HY_SPEED_SLOW)` puts the program in slow mode, 3.58 MHz, and answers what its speed was, to put back;
+  `HY_SPEED_ASK` only asks.  What it starts has its speed.  A 1.8D board's is always slow.
 * Its RAM: `$0800` to `$7F00`, for the program, its BSS, the heap (`malloc`) and the C stack (2K); its own RAM
   banks at `$8000`-`$9FFF` (`hy_banks_alloc`, `hy_bank`).  The 6502's stack is 256 bytes: deep recursion runs
   out of it.  cc65's runtime has the zero page from `$22` (26 bytes); the program's own goes after it, to `$7F`.

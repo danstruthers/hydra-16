@@ -153,8 +153,9 @@ second (step 6). And `ps` listed only a few tasks, not sixteen, most of them idl
 
 **Watch for:**
 
-* The two prompts. This lab is typed at rc's `%`, and a student who forgets to type `rc` first finds that
-  `pets=(cat dog fish)` gives an error from HyForth.
+* The two prompts. This lab is typed at rc's `%`. A student who forgets to type `rc` first gets no error from
+  `pets=(cat dog fish)`, but `echo $pets` then prints an empty line: HyForth starts a new rc for each line, and the
+  variable goes when that rc ends.
 * Spaces around `=`. `pets = (cat dog)` isn't an assignment.
 * The backquote in `` `{date} ``. It's the key at the top left of most keyboards, and half the class will type
   an apostrophe.
@@ -237,13 +238,13 @@ new-window
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.6     0  kernel
-   1  event   -          0.5     1  forth
-   3  ready   -          0.3     3  forth
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.2    13  kdev
-  14  idle    -          2.2    14  storage
-  15  event   -          0.6    15  cons
+   0  ready   -          2.1     0  kernel
+   1  event   -          0.3     1  forth
+   3  ready   -          0.1     3  forth
+  12  event   -          0.2    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.1    14  kdev
+  15  idle    -          1.3    15  storage
 ```
 
 ### Lab 9. A Command Hunt
@@ -344,7 +345,7 @@ screen it's the top left, and *y* grows downwards.
 type and hope. Hand out squared paper.
 
 When the bitmap goes on, the console's text becomes 40 columns wide. It isn't broken, and `bitmap off` puts it
-back.
+back. A second lesson that starts with the bitmap gone turns it on again first, with the first two lines of step 3.
 
 **Close with** "why keep the drawing as a file of commands, when you could save the picture?"
 
@@ -545,11 +546,11 @@ functions and the `FUNCTION` are extra. Students who type slowly can be given th
 
 ### Lab 22. Your Language Meets the Hydra
 
-**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 8 are extra, for a second lesson.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 9 are extra, for a second lesson.
 
 **It's for** using a manual as a programmer does: the job is set, and the student finds the means.
 
-**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded. The sheet gives no
+**Open with** the list of eight jobs, and nothing else. This lab is deliberately unscaffolded. The sheet gives no
 help beyond "start with the chapter's headings".
 
 **Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
@@ -564,7 +565,12 @@ only the column for their own language.
 | 4. The screen | 20.4 | 22.5 | 24.2 |
 | 5. Sound | 20.6 | 22.6 | 24.5 |
 | 6. Time | 20.4 | 22.4 | 24.2 |
-| 7. A picture | 20.7 | 22.7 | 24.6 |
+| 7. Two things at once | 20.10 | 22.9 | 24.9 |
+| 8. A picture | 20.7 | 22.7 | 24.6 |
+
+**The seventh job**, two things at once, is the hardest for most. The chapters answer it with events. A student who
+writes a loop that looks for a key, and then sleeps half a second, has a right answer too. Ask how soon it notices the
+key, and what they'd do if there were three things to wait for.
 
 Mixed-language classes can compare their answers to each job. The lesson then becomes Lab 23 by itself.
 

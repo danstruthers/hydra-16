@@ -38,6 +38,7 @@ const { createPcHost } = require('./lib/pchost.js');
 const hydrafs = require('./tools/hydrafs.js');
 const romimg = require('../tools/romimg.js');
 const images = require('../../base/tools/images.js');
+const { defaultBoard } = require('../../base/sim/lib/machine.js');
 const romfs = require('../tools/romfs.js');
 const { readManifest, hwtest } = require('../build.js');
 const { tests, files: testFiles, helpers: testHelpers, IRQ_OFF_MAX, dq0Check } = require('../tests/tests.js');
@@ -69,12 +70,12 @@ function imageOf(t) {
     return fs.readFileSync(path.join(ROOT, '..', 'base', 'obj', b || 'modules', n + '.bin'));
   };
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), ...own.map(n => ({ file: n, data: own_(n) }))];
-  const hw = hwtest(), bios = images.bios(ROOT, images.built(ROOT)), rf = romfs.manifest(path.join(ROOT, 'romfs', 'romfs.txt'));
+  const hw = hwtest(), rf = romfs.manifest(path.join(ROOT, 'romfs', 'romfs.txt'));
   const h = crypto.createHash('sha1').update(imageTools()).update(JSON.stringify([t.init, mods.map(x => [x.file, x.data.length]), rf.map(f => [f.path, f.data.length]), hw ? hw.length : -1]));
-  for (const x of [...mods.map(x => x.data), ...(hw ? [hw] : []), bios, ...rf.map(f => f.data)]) h.update(x);
+  for (const x of [...mods.map(x => x.data), ...(hw ? [hw] : []), ...rf.map(f => f.data)]) h.update(x);
   const file = path.join(ROOT, 'obj', 'imgcache', h.digest('hex') + '.bin');
   if (fs.existsSync(file)) { hydrafs.setNow(0); return fs.readFileSync(file); }   // (As the ROM disk's making leaves hydrafs: its stamps 0)
-  const img = romimg.build({ modules: mods, init: t.init, hwtest: hw, bios, romfs: rf }).image;
+  const img = romimg.build({ modules: mods, init: t.init, hwtest: hw, romfs: rf }).image;
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file + '.' + process.pid, img); fs.renameSync(file + '.' + process.pid, file);
@@ -94,7 +95,8 @@ function imageTools() {
 
 // A test's PC folder (t.pc: { files: { name: text or bytes (or a function giving them), 'dir/': '' } (or a function
 // giving that), readOnly, damage, ninep: the 9P bridge's options, if the test has one, drives: { letter: files }
-// in place of files: a folder for each, served as the PC tool's --drives serves the PC's drives }), made afresh in
+// in place of files: a folder for each, served as the PC tool's --drives serves the PC's drives, grid: a function giving
+// /grid's options ({ dial }: tests/gridhost.js's hosts) }), made afresh in
 // obj/pc/NAME, its files stamped 2026-10-03 15:04:05; and the PC tool for it (sim/lib/pchost.js).  OUT: { dir, host }
 // With t.pc.image ({ mb, label }): the files in a HydraFS image instead, obj/pc/NAME.img, which the PC tool serves
 // as it does a folder (sim/tools/pcfs.js); what's written to it in the test is stamped the same.  OUT: { dir: the
@@ -129,9 +131,10 @@ function pcFolder(t, opt) {
   const stamp = d => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) stamp(f); fs.utimesSync(f, when, when); } };
   stamp(dir);
   const drives = t.pc.drives && Object.fromEntries(Object.keys(t.pc.drives).map(l => [l, path.join(dir, l)]));
-  const host = createPcHost({ dir: drives ? undefined : dir, drives, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [], ninep: t.pc.ninep,
+  const grid = t.pc.grid && t.pc.grid();
+  const host = createPcHost({ dir: drives ? undefined : dir, drives, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [], ninep: t.pc.ninep, grid,
     log: opt.verbose ? s => console.log('  [pc] ' + s) : undefined });
-  return { dir, host };
+  return { dir, host, grid };
 }
 
 // A test's instrument: the guards' (guardInstrument), a dq0 test's own (dq0Instrument), its window copies'
@@ -396,12 +399,13 @@ function meaningOf(list) {
 if (!process.env.TRENDS_RUN) process.env.TRENDS_RUN = String(Date.now());   // (This run's measures, its tests' processes'
                                                                              //   too: tests/lib/trends.js)
 runner.setup({ root: ROOT, tests, IRQ_OFF_MAX, image, pcFolder, self: __filename, instrument, summary, trend: (t, what, v) => trends.trend(t, what, v),
-  scenes: (t, tm, prom, opt) => scenes.of(t, tm, prom, opt, images.bios(ROOT, images.built(ROOT)), images.built(ROOT)),
+  scenes: (t, tm, prom, opt) => scenes.of(t, tm, prom, opt, images.bios(ROOT, images.built(ROOT), defaultBoard()), images.built(ROOT), defaultBoard()),
   build: () => require('../build.js').buildBoth({ quiet: true }),
   runDl: (...a) => require('./dl/bridge.js').runDl(...a),
   areas: require('../tests/areas.js'), restrict: meaningOf,   // (--changed's REF: select.js's defaultRef)
   testFiles: Object.assign({ 'base/tests/tests.js': require('../../base/tests/tests.js').tests }, testFiles), testHelpers });
 
+module.exports = { runTest: runner.runTest, runTestDl: runner.runTestDl, image, tests, addInstrument: f => extra.push(f) };   // (First: a test may ask for them as it runs)
 if (require.main === module) {
   const argv = process.argv.slice(2), k = argv.indexOf('--tier'), bad = require('../build.js').lastBuildFailed();
   if (bad && !argv.includes('--build')) {             // (The images the last good build's: none tested, 2026-11-06)
@@ -411,4 +415,3 @@ if (require.main === module) {
   if (k >= 0) require('./tiers.js').main(argv[k + 1], [...argv.slice(0, k), ...argv.slice(k + 2)]);
   else runner.main(argv);
 }
-module.exports = { runTest: runner.runTest, runTestDl: runner.runTestDl, image, tests, addInstrument: f => extra.push(f) };

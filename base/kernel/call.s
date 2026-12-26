@@ -4,7 +4,9 @@
 ; SCALL runs a task's serve entry (TA_SERVEVEC) in that task: its zero page, its stack (below its frame), its
 ; banks (its module at $A000).  The caller is ST_CALL meanwhile; the called task is ST_READY, so the call can be
 ; switched out like any code.  A task serves one call at a time (TK_BUSY): a caller that finds it busy (serving
-; another, or a driver still starting) is ST_BLOCKED on it, and looks again once the scheduler sees it free.
+; another, or a driver still starting) is ST_BLOCKED on it, and looks again once the scheduler sees it free.  The
+; caller being served gives way as its call ends (TK_DUE: a switch), or it could call again before the scheduler
+; looks, and again: one that waits is let in after the call it found, or one or two more if others wait too.
 ; Registers cross the switch: .A and .X in (.Y = the caller in the entry), .A, .X and C out (C rides in P:
 ; nothing on the way back changes it).
 ;
@@ -21,7 +23,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE"
+.segment "KFIX"
 
 ; SCALL: task .Y's serve entry, in task .Y.  IN: .Y = the task, .A, .X = its arguments; IRQs on.
 ; OUT: .A, .X and C from the entry; or C = 1, .A = E_SRCH (not a task), E_NODEV (it's free, ended, or serves no
@@ -59,6 +61,11 @@ K_SCALL:
             sta         T_REGISTER                          ;   next look.  ---- This task
             stx         K_X
             sty         TK_BLOCKEDON
+            sty         T_REGISTER                          ; ---- The task called: whose call it's serving (0, the
+            ldx         TK_INCALLER                         ;   kernel task's number: nobody's yet)
+            stx         T_REGISTER                          ; ---- That caller: it gives way as its call ends (not 0:
+            stx         TK_DUE                              ;   a switch is due)
+            sta         T_REGISTER                          ; ---- This task
             lda         #ST_BLOCKED
             sta         TK_STATE
             jsr         K_YIELD                             ; (Comes back with IRQs off: a moment on, after the
@@ -140,7 +147,7 @@ K_KCALL:
             ldy         #KERNEL_TASK
             jmp         K_SCALL
 
-; The kernel task's serve entry: the routine the caller (.Y) named, on its page (a far call, page 0's too)
+; The kernel task's serve entry: the routine the caller (.Y) named, on its page (a far call, the core's too)
 K_KDISPATCH:
             pha
             phx

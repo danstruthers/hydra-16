@@ -1,7 +1,7 @@
 # Project 7. Faster, with Machine Code
 
 > **THIS PROJECT:** Three lessons, after Labs 24 and 25, and Lab 21 (HyBASIC) or Lab 17 (HyForth). Manual: sections
-> 25.6, 27.17, 27.20 and 27.21. You need a Hydra. You'll write the slow part of a program in the processor's own
+> 25.6, 28.17, 28.20 and 28.21. You need a Hydra. You'll write the slow part of a program in the processor's own
 > language, and measure what that buys.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
@@ -23,7 +23,7 @@ on from the first milestone you haven't ticked.
 There are two ways in. Take the HyBASIC route if you've done Lab 21, or the HyForth route if you've done Lab 17.
 Both race the same routine, and the questions after them fit both.
 
-**The HyBASIC route.** A HyBASIC program can hold assembly language between `ASM` and `END ASM`, as section 27.20
+**The HyBASIC route.** A HyBASIC program can hold assembly language between `ASM` and `END ASM`, as section 28.20
 shows. This program counts to ten thousand twice, once in HyBASIC and once in machine code. Type it into
 `/sd/0/work/fast.bas`.
 
@@ -62,12 +62,12 @@ cd /ram
 
 ```session
 /ram> basic fast.bas
-HyBASIC counted to 10000 in 2.67 seconds
-Machine code counted to 10000 in 0.055 seconds
+HyBASIC counted to 10000 in 0.675 seconds
+Machine code counted to 10000 in 0.025 seconds
 ```
 
 **The HyForth route.** HyForth can't hold assembly language. But it can load machine code from a file, and call it
-with `sys`, as section 27.21 shows. So the routine goes in a file of its own. Type it into `/sd/0/work/count.s`:
+with `sys`, as section 28.21 shows. So the routine goes in a file of its own. Type it into `/sd/0/work/count.s`:
 
 <!-- listing samples/count.s -->
 
@@ -116,7 +116,7 @@ load-code  forth-race  code-race
 ```
 
 Go to `/sd/0/work`, because `fast.fs` looks for `count` in the directory you're in. `as -b` makes `count`. It
-holds only the routine's bytes, with no header, as section 27.17 explains. HyForth measures time in **ticks**, and
+holds only the routine's bytes, with no header, as section 28.17 explains. HyForth measures time in **ticks**, and
 there are 200 in a second.
 
 <!-- session
@@ -129,9 +129,12 @@ cd /sd/0/work
 ```session
 0:/work> as -b count.s
 0:/work> forth fast.fs
-HyForth counted to 10000 in 39 ticks
-Machine code counted to 10000 in 8 ticks
+HyForth counted to 10000 in 19 ticks
+Machine code counted to 10000 in 4 ticks
 ```
+
+All these times were measured at the Hydra's full speed, 7.16 MHz. Yours may be a little different. So compare how
+many times faster one is than the other, not the times themselves.
 
 ### Understand it first
 
@@ -166,7 +169,7 @@ an idea of your own. Write it in the last row.
 |---|---|
 | ☐ | Count to 30,000 in both. Predict both times first. Why not 50,000 in HyForth? Section 19.3 has a clue |
 | ☐ | Pass the number to count to *into* the routine. `CALL ASM count, 0, LOW, HIGH` puts values in X and Y, and so does `code 0 low high sys`. In HyForth the routine has nowhere to keep the number, so count *down* from it to 0 instead |
-| ☐ | Write a routine that prints a row of *X* stars, and use it to draw a triangle. Section 27.20 has one |
+| ☐ | Write a routine that prints a row of *X* stars, and use it to draw a triangle. Section 28.20 has one |
 | ☐ | Write a routine that adds up the numbers 1 to *X* in A, and check it against HyBASIC or HyForth for X = 10 |
 | ☐ | Find the biggest X that routine gets right. What goes wrong after that, and which flag would tell you? |
 | ☐ | My own idea: |
@@ -175,7 +178,7 @@ an idea of your own. Write it in the last row.
 
 <div class="write l8"></div>
 
-> **CHALLENGE:** ★ In the race in section 25.6, HyForth took about a fifth of a second for this job, and machine
+> **CHALLENGE:** ★ In the race in section 25.6, HyForth took about a tenth of a second for this job, and machine
 > code is faster still. But the HyBASIC loop took seconds to *write*, and the routine took much longer. For each of
 > these, say which you'd use, and why:
 >

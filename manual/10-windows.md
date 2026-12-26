@@ -132,8 +132,8 @@ The console can show extra lines around the windows, which it calls the **chrome
 * each window's **header**, a line above it, with its number and name, and the group's windows;
 * each window's **footer**, a line below it, with its **status**, which is a message its program can set.
 
-On the Vera X's screen they're all shown. On the serial terminal they're off, to leave you as many lines as
-possible, but you can turn them on for a window:
+On the Vera X's screen, which is a console of its own with its own windows (section 16.2), they're all shown. On the
+serial terminal they're off, to leave you as many lines as possible, but you can turn them on for a window:
 
 ```text
 /> echo chrome serial on >/dev/wctl
@@ -177,8 +177,8 @@ The codes in a format are:
 | `%[...]` | A change of colour or style, as in a terminal's SGR sequence (Chapter 13). `%[7]` is reverse, `%[1;33;44]` is bold yellow on blue, and `%[0]` is normal. |
 | `%%` | A `%` |
 
-To use your own formats, put a file called `windows` in the `lib` directory of your SD card. It's read before the
-ROM disk's.
+To use your own formats, put a file called `windows` in the `lib` directory of your SD card. It's read in place of
+the ROM disk's.
 
 ## 10.8 A window's files
 
@@ -187,7 +187,7 @@ Each window has its own console files. A program running in a window finds them 
 | File | What it is |
 |---|---|
 | `cons` | The window's console. Read your typing from it, and write to its screen. |
-| `consctl` | Control: raw mode, the keys' codes, where it's shown, and more (Chapter 13) |
+| `consctl` | Control: raw mode, the keys' codes, the terminal's size, and more (Chapter 13) |
 | `wctl` | The windows' control: new windows, layouts, the chrome, the keys (Chapter 13) |
 | `label` | The window's name. Read it, or write a new one. |
 | `text` | Everything in the window's scrollback and screen, as text |
@@ -195,7 +195,8 @@ Each window has its own console files. A program running in a window finds them 
 | `kbdin` | What's written here is typed into the window, as if from the keyboard |
 
 These are the same in every window: `snarf` (the snarf buffer), `ser` and `serctl` (the serial port itself), `ser9p`
-(your PC's requests for the Hydra's files: section 9.10), and `kbin` (the keys of the Vera X keyboard).
+(your PC's requests for the Hydra's files: section 9.10), and `kbin` (the keys of a Vera X's keyboard, on its own
+console).
 
 ```session
 /> echo my window >/dev/label
@@ -214,7 +215,8 @@ with your keys:
 ```
 
 Each window's files are also in the console device, `#c`, under the window's number. So window 2's console is
-`#c2/cons`. HyForth's `send` word uses `#cN/kbdin` to type a line into another window's shell:
+`#c2/cons`. On a Vera X's screen the device is `#k`, so there it's `#k2/cons`. HyForth's `send` word uses
+`#cN/kbdin` to type a line into the shell of another of the console's windows:
 
 ```text
 /> send 1 ls /rom

@@ -39,7 +39,7 @@ ls_state:   .res        1
 sp_k:       .res        1                                   ; (ls_spec's)
 sp_n:       .res        2
 ed_path:    .res        24                                  ; (EDIT's file: /ram/basicNN.bas)
-ed_args:    .res        80
+ed_args:    .res        PATH_MAX + 17                       ; (edit's arguments: +N, a file, and an empty one)
 tl_at:      .res        2                                   ; (tl_read's: past the text written)
 erl_v:      .res        2                                   ; (erl_num's: the last line number, if any)
 erl_has:    .res        1
@@ -86,7 +86,7 @@ script_load:
             sta         pname,y
             beq         :+
             iny
-            cpy         #PATH_MAX
+            cpy         #PATH_MAX + 1                       ; (One too many: refused, not cut)
             bne         :-
             lda         #0
             sta         pname,y
@@ -118,7 +118,7 @@ text_load:
 ; INCLUDE's file (inc_nm: a path from /, else in the program's directory, else /lib/basic) loaded into the text at
 ; inc_top (tl_read): inc_at and inc_path its, inc_top past it, inc_n on.  OUT: C = 1, .A/.X the error
 inc_load:
-            lda         inc_n                               ; (Its path: inc_path + 64n)
+            lda         inc_n                               ; (Its path: inc_path + 128n)
             jsr         inc_pathat
             ldy         #0
             lda         inc_nm
@@ -196,7 +196,7 @@ inc_load:
             beq         :+
             inx
             iny
-            cpy         #64
+            cpy         #PATH_MAX + 1
             bcc         :-
             rts
 :
@@ -208,10 +208,11 @@ inc_load:
             jmp         OPEN
 s_libbas:   .byte       "/lib/basic/", 0
 
-; t0 = inc_path + 64 * .A (INCLUDE's file .A's path)
+; t0 = inc_path + 128 * .A (INCLUDE's file .A's path)
 inc_pathat:
+.assert     PATH_MAX + 1 = 128, error, "inc_pathat: a path is 128 bytes"
             stz         t0 + 1
-            ldx         #6
+            ldx         #7
 :
             asl         a
             rol         t0 + 1
@@ -476,13 +477,13 @@ load_name:
             LDW         sv_ptr, pname
             jmp         text_load
 
-; pname = the string token (tsp, tsl: PATH_MAX at most)
+; pname = the string token (tsp, tsl: PATH_MAX + 1 at most, too long a name refused, not cut)
 tsp_pname:
             ldy         #0
 :
             cpy         tsl
             beq         :+
-            cpy         #PATH_MAX
+            cpy         #PATH_MAX + 1
             bcs         :+
             lda         (tsp),y
             sta         pname,y

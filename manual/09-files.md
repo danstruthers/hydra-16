@@ -104,7 +104,7 @@ isn't round! Each disk is part of the tree:
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -123,7 +123,7 @@ tasks each have a directory of files. You use the device by reading and writing 
 
 ```session
 /> cat /dev/time
-2000-01-01 00:00:04
+2000-01-01 00:00:03
 ```
 
 Every driver gives its files a **device name** that starts with `#`, such as `#c` for the console and `#f` for
@@ -132,7 +132,8 @@ HydraFS. Here are the Hydra's devices:
 | Device | Driver | Its files | Usually at |
 |---|---|---|---|
 | `#/` | kdev | The root: an empty directory for each top-level name | `/` |
-| `#c` | cons | The console: `cons`, `consctl`, `ser`, `serctl`, `wctl` ... | `/dev` |
+| `#c` | cons | The serial port's console: `cons`, `consctl`, `ser`, `serctl`, `wctl` ... | `/dev` |
+| `#k` | cons | The Vera X's console: the same files, for its screen and keyboard | `/dev`, for a shell on the screen |
 | `#n` | kdev | `null`, `zero` and `kmesg` | `/dev` |
 | `#t` | kdev | `ticks`, `time` and `rtc`: the clock | `/dev` |
 | `#a` | snd | The sound chips: `snd`, `sndctl`, `bell`, `psg`, `zsm` | `/dev` |
@@ -143,10 +144,11 @@ HydraFS. Here are the Hydra's devices:
 | `#S` | storage | The SPI devices | `/dev/spi` |
 | `#m` | kdev | The modules in the paged ROM | `/dev/mod` |
 | `#s` | kdev | Shared memory segments, by name | `/dev/seg` |
+| `#q` | kdev | Files that a program answers | `/dev/ask` |
 | `#e` | kdev | The environment: a file for each variable | `/env` |
 | `#p` | kdev | The tasks: a directory for each | `/proc` |
 | `#f` | storage | HydraFS: the files on the disks | `/sd`, `/rom`, `/ram`, `/sram` |
-| `#P` | cons | A folder on the PC | `/pc` |
+| `#P` | cons | A folder on the PC; and, through the PC, the grid (Chapter 26) | `/pc`, `/grid` |
 | `#|` | kdev | Pipes | |
 
 Part Three describes each device's files.
@@ -183,6 +185,7 @@ copy changes. rc runs as a task of its own, so a `bind` typed in rc doesn't chan
 as/
 bank/
 basic/
+boot
 edit/
 font/
 forth/
@@ -190,6 +193,8 @@ hylang/
 namespace
 profile
 shell
+surf/
+textsurf/
 windows
 % exit
 /> ls /mnt
@@ -222,6 +227,7 @@ bind '#v' /dev/vid          # ctl term vram pal sprites font frame psg pcm pcmct
 bind '#d' /dev/sd
 bind '#S' /dev/spi
 bind '#m' /dev/mod
+bind '#q' /dev/ask          # files whose questions a program answers
 bind '#s' /dev/seg          # shared segments by name
 mount '#e' /env            # the environment
 mount '#p' /proc
@@ -245,6 +251,7 @@ bind -a /rom/lib /lib
 
 # the PC
 mount '#P' /pc              # a folder on the PC, through the serial port
+mount '#P' /grid grid       # other computers' pages, through the PC (Chapter 26)
 ```
 
 It's shortened a little here. The real file has some more comments at its top. Notice `$task` in the `/ram` line.
@@ -274,7 +281,8 @@ greet
 ```
 
 `/lib` is built the same way. That's how you can replace the files that set up the system, like `/lib/shell` and
-`/lib/namespace`, with your own. Put your version on the SD card, and it's found first.
+`/lib/boot`, with your own. Put your version on the SD card, and it's found first. The namespace file is the
+exception. A card's is read after the ROM's, not in place of it. Section 9.8 shows how.
 
 The options for `bind` and `mount` are:
 
@@ -303,6 +311,7 @@ bind '#i' /dev/i2c
 bind '#d' /dev/sd
 bind '#S' /dev/spi
 bind '#m' /dev/mod
+bind '#q' /dev/ask
 bind '#s' /dev/seg
 bind '#e' /env
 bind '#p' /proc
@@ -318,12 +327,13 @@ bind -c '#fr/1/lib' /lib
 bind -a '#fs/lib' /lib
 bind -a '#fx/lib' /lib
 bind '#P' /pc
+mount '#P' /grid grid
 ```
 
 It looks a little different from the namespace file, because `ns` shows each part of the tree by its device's own
 name. For example, `'#fr/1/bin'` is directory `1/bin` of HydraFS disk `r`. The SD card's lines aren't there,
 because this card has no `bin` or `lib` directory. And the `/dev` directory starts with `#/dev`, which gives it its
-subdirectories: `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
+subdirectories: `ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
 
 `ns 5` shows the namespace of task 5.
 
@@ -366,7 +376,7 @@ The Hydra could then change any file on your PC, so add `--read-only` unless you
 A PC's names can be much longer than the Hydra's, which have 31 letters at most. The PC tool gives each longer name
 a short one of its own: its start, a `~`, six hex digits, and its ending, such as `regid.2024-04.co~7B25B7.swidtag`.
 The short name always stands for the same file, so you can use it with `cat`, `cp`, `mv` or `rm` like any other. But
-a whole path can be at most 63 letters long, so folders deep inside the PC are out of reach. Copy what you need to a
+a whole path can be at most 127 letters long, so folders very deep inside the PC are out of reach. Copy what you need to a
 shorter folder on the PC.
 
 You can give the PC tool an SD card's image file instead of a folder (section 5.2). Then `/pc` is the card in the

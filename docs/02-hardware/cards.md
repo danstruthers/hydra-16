@@ -1,14 +1,16 @@
 # The cards
 
-The boards that plug into the main board: the memory daughter card (task banks), the bus breakout card (every bus
-signal on a header), and the Vera X (video, a second sound chip, a keyboard and a mouse).  Their parts are in [the
-parts list](parts.md), and the drawings of the first two in [the board layout](layout.md).
+The boards that plug into the main board: the memory card (task banks and the shared RAM), the bus breakout card
+(every bus signal on a header), and the Vera X (video, a second sound chip, a keyboard and a mouse).  A 1.8D board
+takes the older memory daughter cards instead.  Their parts are in [the parts list](parts.md), and the drawings of
+the daughter cards and the breakout card in [the board layout](layout.md).
 
 ## Contents
 
-1. [The memory daughter card](#the-memory-daughter-card)
-2. [The bus breakout card](#the-bus-breakout-card)
-3. [The Vera X](#the-vera-x)
+1. [The memory card](#the-memory-card)
+2. [The memory daughter card (1.8D)](#the-memory-daughter-card)
+3. [The bus breakout card](#the-bus-breakout-card)
+4. [The Vera X](#the-vera-x)
    1. [What it is](#what-it-is), [on the Hydra](#on-the-hydra)
    2. [The glue board](#the-glue-board): [the plan](#the-plan), [the breakout card's headers](#the-breakout-cards-headers-as-slot-0-drives-them),
       [the glue logic](#the-glue-logic), [the Vera X's header](#the-vera-xs-header-pin-by-pin), [the data path](#the-data-path),
@@ -18,12 +20,64 @@ parts list](parts.md), and the drawings of the first two in [the board layout](l
 
 ---
 
-## The memory daughter card
-*`board/MemoryDaughterCard`: a through-hole version and a surface-mount one.*
+## The memory card
+*`board/MemoryModuleCard`: designed, placed and routed (December 2026), not yet made.*
 
-A **module** of task RAM is 2 MB: four HM628512, which give each of the 16 tasks 16 banks of 8K of its own
-([the architecture](architecture.md#the-ram-window)).  The main board takes up to 15 modules, numbered 0-14, as bank
-IDs `$00-$EF`: module m is banks `$m0-$mF`.
+A memory card goes in one of the main board's four **memory slots** (J1, J2, J6 and J7: memory slots 0 to 3), and
+holds four memory chips, one for each of the slot's four selects.  In memory slot 0 the first chip is the shared RAM
+and the other three are modules 0-2; in memory slots 1-3 all four are modules (3-6, 7-10 and 11-14): [the
+architecture](architecture.md#the-ram-window) has the table.  A **module** of task RAM is one chip, 2 MB, which gives
+each of the 16 tasks 16 banks of 8K of its own; module m is bank IDs `$m0-$mF`.
+
+* **One card is enough.**  It goes in memory slot 0, which must have one: the system needs the shared RAM.  It gives
+  the shared RAM and three modules, 48 banks a task.  Each card in memory slots 1-3 adds four modules, 64 banks a task,
+  up to 15 modules (240 banks a task) with all four.
+* **The cards are all alike**, with no jumpers: the slot decides which modules a card is.
+* **It's ordered assembled.**  Its parts are all surface mount, the memory chips in TSOP II-54 (0.8 mm pitch), so the
+  card is ordered with them fitted by the board's maker (JLCPCB, say).  Nothing on it is soldered by hand.
+
+**The card:**
+
+| Part | What |
+| :--- | :--- |
+| U1-U4 | CY7C1069G-10ZSXI: 2 MB static RAMs, 10 ns, 5 V, TSOP II-54.  U1 is chip 0 (the shared RAM in memory slot 0), U2 chip 1, U3 chip 2, U4 chip 3 |
+| R1-R8 | 22 ohms in series on D0-D7, between the fingers and the chips |
+| C1-C20 | 100 nF, one at each of the chips' VCC pins (five a chip) |
+| C21, C22 | 10 µF, bulk on +5 V |
+| J1 | 40 gold fingers: odd contacts on the back, even on the front |
+
+It's a six-layer board (a ground plane and a +5 V plane inside), 52.98 x 32.0 mm.
+
+**How a card works:**
+
+* Each chip's ~CE is one of the slot's four selects (contacts 32, 34, 36 and 38), and its second chip enable is tied
+  high.  The selects are static, from the RAM bank register, so the chip is chosen as soon as the bank is.
+* `nWOE` and `nWWE` (contacts 22 and 37), the RAM window's strobes from the main board's U27, are every chip's ~OE and
+  ~WE: low only while PHI2 is high in a read or a write of `$8000-$9FFF`, so the card needs no timing of its own.
+* A0-A12 and D0-D7 are the system's buses; `TU_M0-3` are the chips' A13-A16 (`T0-T3`, or `U0-U3` for the shared
+  RAM, which the main board's U25 chooses), so each task has its own banks; and `RAMB_M0-3`, the bank's low nibble,
+  are A17-A20.  16 tasks x 16 banks x 8K is a chip's 2 MB.
+* The chips' address pins, and their data pins, are wired in whatever order routed best (it's a RAM: each line only
+  has to reach a pin of its own kind), so a line is traced by the slot's contact, not the chip's pin.
+* **Power:** a chip in standby draws up to 40 mA, and every chip but the selected one is in standby: up to some
+  160 mA a card.
+
+**The contacts** are in [the architecture](architecture.md#the-ram-window).  +5 V is at both ends (contacts 1 and 40)
+and so is GND (2 and 39), so a card put in backwards gets its power the right way round; but its contact 20, GND,
+then meets A9, and its chips meet the wrong lines: it won't work, and it holds A9 low.  Mind which way it goes.
+
+**Still to decide** (`board/CHANGES-2.0A.md`, *Not done yet*): the card's size (JLCPCB bevels no gold-finger board
+under 50 x 50 mm, so it grows to 50 mm or is ordered as a panel of two), its fingers' bevel and width, and a key (TE's
+key plug in the slot, and a matching cut in the card) or a clear mark, so it can't go in backwards.
+
+---
+
+## The memory daughter card
+*`board/MemoryDaughterCard`: a through-hole version and a surface-mount one, for a 1.8D board.*
+
+On a 1.8D board the modules are on daughter cards stacked on the main board's memory card headers, J1 (1 x 32) and J2
+(1 x 24), and the shared RAM is on the board itself.  A module is four HM628512, which give each of the 16 tasks 16
+banks of 8K of its own, the same bank IDs as on 2.0A: up to 15 modules, numbered 0-14, module m is banks `$m0-$mF`.
 
 **The cards:**
 
@@ -33,11 +87,12 @@ IDs `$00-$EF`: module m is banks `$m0-$mF`.
 
 **How a card works:**
 
-* It plugs into the main board's memory connectors, J1 (1 x 32) and J2 (1 x 24): every module sees the same signals,
-  and its number decides which bank IDs it answers.
+* It plugs into the main board's memory connectors, J1 and J2: every module sees the same signals, and its number
+  decides which bank IDs it answers.
 * A 74F139 (U1) picks one of the four chips by `RAMB_M2-3` (each half of it for one module on the surface-mount card).
 * `RAMB_M0-1` go to the chips' A17-A18, `T_M0-3` to A13-A16 (so each task has its own banks), and A0-A12 and the
   data lines come from J2.
+* `RWB_M` and `!RWB_M` are the chips' ~WE and ~OE: on a 1.8D board, R/W and its inverse.
 
 **Setting the module number.**  J3 is a 2 x 15 header.  Its odd pins (1, 3, ... 29) are the module selects
 `nBRC0`-`nBRC14`; its even pins are all the card's select.  **A shunt across pins 2m+1 and 2m+2 makes the card module
@@ -50,7 +105,7 @@ select, beside J3's odd row: a shunt from J4's pin m+1 to J3's pin 2m+1 makes th
 * POST finds the modules that are there and tests each one: `RAM modules: 03` is three found.  A module with a bad line
   is left unused.
 
-**The main board's J1** (the cards' J1 carries the same signals, under their own labels: below):
+**A 1.8D board's J1** (the cards' J1 carries the same signals, under their own labels: below):
 
 | Pins | Signals |
 | :--- | :------ |
@@ -62,7 +117,8 @@ select, beside J3's odd row: a shunt from J4's pin m+1 to J3's pin 2m+1 makes th
 | 15-17 | GND |
 | 18-32 | `nBRC0_S-nBRC14_S`: the module selects |
 
-**J2:** D0-D7 (pins 1-8), +5 V (9-11), A0-A12 (12-24).
+**J2:** D0-D7 (pins 1-8), +5 V (9-11), A0-A12 (12-24).  On a 1.8D board its pin 1 is 10.16 mm across and 61.73 mm down
+from J1's, some 0.23 mm off the card's own J2 (10.12 by 61.50 mm).
 
 **The cards' own labels** for J1.  The through-hole card's schematic calls pins 1-4 `T0-T3` (they go nowhere on the
 card) and pins 5-8 `T4-T7`: those are the main board's `T_M0-3`, to the chips' A13-A16.  The surface-mount card's
@@ -95,7 +151,7 @@ what the main board's says:
 
 | Header | Its label | What the slot really carries | So |
 | :----- | :-------- | :--------------------------- | :- |
-| **J11 pin 3** | `+5VA` | **-5 V** (slot pin 9, and only with an old ATX supply) | **Never use it as a 5 V supply** |
+| **J11 pin 3** | `+5VA` | Slot pin 9: **+3.3 V** (through F1); on a 1.8D board **-5 V** (only with an old ATX supply) | **Never use it as a 5 V supply** |
 | **J7 pin 5** | `!RWB` | **`DMAB`** (slot pin 23) | It's not an inverted R/W: pulling it low stops the CPU |
 
 ---
@@ -123,6 +179,7 @@ The VERA's own documentation is the X16's: *The Commander X16 Programmer's Refer
 | :-- | :-- |
 | **Slot** | Slot 0, always: its port selects, interrupt and audio pair are the ones the software expects |
 | **Registers** | The VERA's 32, at slot 0's ports 2 and 3, `$FF20-$FF3F`: `VERA_*` in `base/include/hw.inc` |
+| **Speed** | Fast, 7.16 MHz cycles, with the main board's J5 fitted (slot 0 fast); slow ones, a 3.58 MHz cycle each, without ([timing](#timing)) |
 | **Interrupt** | Its `IRQ#` on slot 0's IRQ A, **line 2**: the highest priority after the VIA and the ACIA |
 | **Audio** | Its line output into slot 0's audio pair, mixed with the YM2151's |
 | **Reset** | `RESB` to its `RES#`: a reset makes the FPGA load itself again from its flash, and it doesn't answer until that's done (the driver looks for it for 0.3 s) |
@@ -170,7 +227,7 @@ Only the pins this wiring uses:
 | | 6 | D2 | | | 14 | A2 |
 | | 7 | D1 | | | 15 | A1 |
 | | 8 | D0 | | | 16 | A0 |
-| J5 (interrupts & I/O) | 2 | `nIO_S`: the `$FFxx` page, low only while PHI2 is high | | J6 (clocks) | 4 | PHI2 |
+| J5 (interrupts & I/O) | 2 | `nIO_S`: ports 1-14, `$FF10-$FFEF`, low only while PHI2 is high | | J6 (clocks) | 4 | PHI2 |
 | | 3 | `nIOB_S`: port 3, `$FF30-$FF3F` | | J7 (bus control) | 4 | RWB (high: a read) |
 | | 4 | `nIOA_S`: port 2, `$FF20-$FF2F` | | J8 (reset) | 1 | RESB (low: reset) |
 | | 6 | IRQA: IRQ line 2 (a 3.3K pull-up on the board) | | J9 (audio) | 2 | SND_CR: the mixer's right |
@@ -215,8 +272,8 @@ AND NOT RWB): low while PHI2 is high in a write.  Gate 2 is the inverter.
 | 12, 13 | 4A, 4B | GND (an unused CMOS input must never float) |
 | 14 | VCC | +5 V, 100 nF to GND |
 
-Use the ACT and AHCT families as listed: their inputs take the TTL-level signals of the board's LS and F parts, and
-they're fast, which the write strobe needs ([timing](#timing)).
+Use the ACT and AHCT families as listed: their inputs take the TTL-level signals of the board's LS and F parts and
+GALs, and they're fast, which the write strobe needs ([timing](#timing)).
 
 #### The Vera X's header, pin by pin
 
@@ -277,7 +334,7 @@ so a 3.3 V high is 0.2 V short of the data sheet.  The X16 runs this way, since 
 * **Power**: J11 pin 4 (+5 V) to VERA pin 3 and the chips; J11 pin 5 (GND) to VERA pins 4, 23 and 24 (all three) and
   the chips.  Use a heavier wire for the ground: the whole data bus returns through it.  10 µF (C1) and 100 nF (C2)
   across the VERA's pins 3 and 4, at the socket; 100 nF at each chip (C3-C6).
-* **Never J11 pin 3** (-5 V, whatever the breakout card says).
+* **Never J11 pin 3** (+3.3 V, or -5 V on a 1.8D board, whatever the breakout card says).
 * Keep the bus wires short (15 cm or less) and together; run a ground wire beside PHI2.  Plug and unplug with the power
   off.
 * The VERA X's VGA output goes to the monitor.  Its SD card slot is its own (at 3.3 V, as the VERA X's notes say).
@@ -346,12 +403,17 @@ The PS/2 sockets' pin 3 is GND and pin 4 +5 V; pins 2 and 6 aren't used.
   falls.  So `WR#` must end the write promptly: it's PHI2 through one 74ACT00 gate, rising 3-9 ns after PHI2 falls.
   (`CS#` comes through the board's decoding and ends later: as the write's end, it would miss the data.)
 * **Reads**: the 65C02S needs data 10 ns before PHI2 falls.  `CS#` falls some 15-20 ns after PHI2 rises, and the VERA's
-  data follows within tens of ns.  PHI2 is high about 140 ns at 3.58 MHz and 70 ns at 7.16 MHz: room at both.
+  data follows within tens of ns.  With the main board's J5 fitted (slot 0 fast), slot 0's accesses are 7.16 MHz
+  cycles, PHI2 high about 70 ns: the VERA has some 10-15 ns to spare at the worst, with every delay at its datasheet
+  maximum (`board/PLAN-2.0A-CLOCK.md`), and typical delays are about half those.  Without J5 they're slow accesses,
+  PHI2 high about 140 ns, as on a 1.8D board at 3.58 MHz: room to spare.
+* **The VERA samples its strobes** with its own 25 MHz clock: a fast cycle's `RD#` or `WR#`, some 50 ns long, is
+  more than the 40 ns it needs (the X16 at 8 MHz gives it 62.5).
 * **No glitches**: `nIO_S` is low only while PHI2 is high, when the address is steady, so `CS#` can't pulse while it
   changes.
-* **The slot's own port selects** (`CS#` = J5 pin 4 AND J5 pin 3, one gate of a 74AHCT08, in place of U1) also work at
-  3.58 MHz, but they come through the board's 74LS154, 25-35 ns more, which leaves too little of a 7.16 MHz cycle.  U1
-  works at both speeds.
+* **The slot's own port selects** (`CS#` = the breakout card's J5 pin 4 AND J5 pin 3, one gate of a 74AHCT08, in place
+  of U1) also work in slow accesses, but they come through the board's 74LS154, 25-35 ns more, which leaves too little
+  of a 7.16 MHz cycle: with them, take the main board's J5 off.  U1 works at both speeds.
 
 ### Bringing it up
 
@@ -360,7 +422,7 @@ The PS/2 sockets' pin 3 is GND and pin 4 +5 V; pins 2 and 6 aren't used.
    pin 8) while something touches `$FF20-$FF3F`: in HyBASIC, `10 POKE 65313,85: X=PEEK(65313): GOTO 10`, `RUN`
    (Ctrl-C stops it).  `CS#` should pulse on every access, `WR#` on the POKE, `RD#` on the PEEK, each only while PHI2
    is high.
-2. **The VERA X**, power off, then on: the console comes up on the monitor too (`vid` found the card).  `cat
+2. **The VERA X**, power off, then on: a console of its own comes up on the monitor, with the boot's messages (`vid` found the card).  `cat
    /dev/vid/ctl` starts with `vera 47.0.2` (the gateware's version).
 3. **Try it**: `echo border 4 >/dev/vid/ctl` (the border's colour), `echo note 8 69 >/dev/sndctl` (an A from the PSG,
    through the mixer; `echo off 8 >/dev/sndctl`), `play` a WAV file (the PCM).
@@ -368,8 +430,9 @@ The PS/2 sockets' pin 3 is GND and pin 4 +5 V; pins 2 and 6 aren't used.
    `WR#` (each active low), and `RES#` (high once the reset is over).  Then try U3 for the 3.3 V highs.
 5. **The keyboard and mouse**: `ls /dev/i2c` lists `42`; press SW1; then keys typed on the PS/2 keyboard reach the shell,
    and `cat /dev/vid/mouse` prints a line each time the mouse moves, the pointer following it on the screen.
-6. (7.16 MHz, J8 and a build with `--clock 2`, is for a board with faster parts than the stated ones: with these,
-   3.58 MHz is the fastest valid speed.)
+6. **Slot 0's speed**: with the main board's J5 fitted, the VERA has fast cycles.  If the card is found only now and
+   then, or the screen shows wrong characters, take J5 off (power off first): slot 0's accesses are then slow ones,
+   as the other slots' are.  (On a 1.8D board the card runs at the CPU's 3.58 MHz, J7, with no jumper of its own.)
 
 ### The carrier card to come
 

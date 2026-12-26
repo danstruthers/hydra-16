@@ -89,8 +89,8 @@ fs.writeFileSync(listFile, fs.readFileSync(listFile, 'utf8').replace(/^(\d\d)(-.
 const indexFile = path.join(x.MANUAL, 'index.txt');
 if (fs.existsSync(indexFile)) {
   fs.writeFileSync(indexFile, fs.readFileSync(indexFile, 'utf8').split('\n').map(line => {
-    const m = /^([^#:][^:]*:)(.*)$/.exec(line);
-    return m ? m[1] + m[2].replace(/\d+(\.\d+)?/g, moved) : line;
+    const m = /^([^#:][^:]*:)(.*?)(\r?)$/.exec(line);
+    return m ? m[1] + m[2].replace(/\d+(\.\d+)?/g, moved) + m[3] : line;
   }).join('\n'));
 }
 // The tools' comments and strings

@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { card, typed } = require('../../lib/common.js');
+const { card, typed, clockOf } = require('../../lib/common.js');
 const {
   CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec, chunkDiff, dq0Story, dq0Prose, inTurn, dq0Turns,
   dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Thing, DQ0_I, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0Timer, DQ0_PLAYED,
@@ -102,7 +102,7 @@ function dq0JobsTest() {
           qlen = a.rxQueue.length;
           if (a.rxQueue.length && a.rxQueue.slice(0, LINE.length).join('') === LINE && k + 1 < each.length && a.rxDelay >= 1000000) {
             job = each[++k];                    // (The wait before the line begun: its Enter a character's time a letter after it)
-            fire = cpu.cyc + a.rxDelay + (LINE.length + 1) * 20000 - job.d;
+            fire = cpu.cyc + a.rxDelay + (LINE.length + 1) * 20000 * clockOf(m) - job.d;
             if (world < 0) world = m.dq0.bank(0)[12 + 1];
           }
         }
@@ -152,9 +152,12 @@ function dq0JobsTest() {
 // work held the same way (2026-11-06): no mind deciding (dq0d), no senses' answer to its ask (dq0p) and no intents of
 // theirs carried out (the world's: one taken from their ring to be carried out, a kit too, hold's round 6) in the long
 // line's first HELD cycles of keys nor from inventory's first key to its first letter; some of it run as the long line's
-// keys go on past LIMIT
+// keys go on past LIMIT.  And (2026-12-24) the minds' hold itself, dq0d's gmind (the one give-way's state, gw.s), whether or
+// not a mind falls due: HELD cycles at least from a line's first key; and as it's typed again all three at work by LIMIT
+// from its first key, their holds one, not one after another (the minds', then the senses' for it: seven seconds); the
+// character made changed as it begins (dq0d's sense_gen), so each mind asks its senses again
 function dq0HoldTest() {
-  const LONG = 'look about the room for a while', LINE = 'inventory', WANT = 'You carry', MAX = D17.first, HELD = 8000000, LIMIT = 16000000, FREE = 1200000;
+  const LONG = 'look about the room for a while', LINE = 'inventory', WANT = 'You carry', MAX = D17.first;
   const pre = ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'echo b115200 >/dev/serctl'];
   const slow = [...LONG].join('Ā');
   // (At the normal pace the long line let go part way, as the denizens are about (seed 3's: a mind deciding, the senses and
@@ -176,7 +179,7 @@ function dq0HoldTest() {
       const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
       const at = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16);
       const burn = at('_burn_job'), flush = at('_tr_flush');
-      const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, R = this.R = {};
+      const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, R = this.R = {}, mult = this.mult = clockOf(m);
       // (The background's own work, each run's cycle at the normal pace: a mind deciding, the senses answering a mind's ask,
       // by their first addresses in their tasks (dq0d, dq0p); and the denizens' intents carried out, the world's: each one
       // taken from their ring, copied out of it to be carried out (the world's memcpy, its source an entry of HUB->di:
@@ -189,13 +192,13 @@ function dq0HoldTest() {
       // stub's entries are kept as a note)
       const atIn = (p, n) => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', p, p + '.lbl'), 'latin1'))[1], 16);
       const BG = [['decide', 'dq0d', 2, '_decide'], ['sense', 'dq0p', 6, '_sense_actor'], ['intents', 'dq0w', 1, null]].map(([k, p, t, n]) => ({ k, t, pc: n ? atIn(p, n) : -1 }));
-      const runs = this.runs = { decide: [], sense: [], intents: [] }, stub = this.stub = [], IB = BG[2];
+      const runs = this.runs = { decide: [], sense: [], intents: [] }, stub = this.stub = [], IB = BG[2], gw = atIn('dq0d', '_gmind'), gen = atIn('dq0d', '_sense_gen'), kfree = at('_kfree');
       const stubAt = at('_den_intents'), copy = at('_memcpy'), csp = at('sp');   // (cc65's memcpy, and its C stack's pointer)
       let ring = -1;                            // (HUB->di as the world sees it: the hub's first bank at 0x8000)
       let world = -1, game = 0, typed = '';
       const plan = [], wants = { burn: null, trace: null };
       // (A job made due so many cycles from now, and looked for by its first address, every run of it its name's)
-      const go = (name, what, delay) => { world = m.dq0.bank(0)[12 + 1]; BG.forEach(b => { b.task = game === 1 ? m.dq0.bank(0)[12 + b.t] : -1; }); plan.push({ name, what, at: cpu.cyc + delay }); };
+      const go = (name, what, delay) => { world = m.dq0.bank(0)[12 + 1]; BG.forEach(b => { b.task = game === 1 ? m.dq0.bank(0)[12 + b.t] : -1; }); plan.push({ name, what, at: cpu.cyc + delay * mult }); };
       a.read = (r, t) => {
         if (r === 0 && a.rdrf) {
           const c = a.rx;
@@ -218,7 +221,8 @@ function dq0HoldTest() {
       };
       cpu.step = v => {
         const c = cpu.cyc;
-        if (plan.length && c >= plan[0].at && (plan[0].name === 'letgo' || m.dq0.bank(0)[m.dq0.layout().L.uiKeys])) {   // (Its keys seen by the UI, as they may not be yet: a status line being drawn)
+        // (A job made due once the UI has the keys, and the world's free pass, if one's running, is over: what falls due in it runs)
+        if (plan.length && c >= plan[0].at && !m.taskRam[world][kfree] && (plan[0].name === 'letgo' || m.dq0.bank(0)[m.dq0.layout().L.uiKeys])) {   // (Its keys seen by the UI, as they may not be yet: a status line being drawn)
           const p = plan.shift();               // (Made due by a scene, the world's own: SO_DUE, OPEN.md's X1)
           dq0SceneNow(m, (h, L, K, at, named, sc) => sc.due(p.what), null, 'dq0hold\'s ' + p.name);
           R[p.name] = { made: c, ran: 0, keys: m.dq0.bank(0)[m.dq0.layout().L.uiKeys] };
@@ -243,11 +247,16 @@ function dq0HoldTest() {
           }
         }
         for (const k of ['l', 'r', 'i']) if (R['key' + k] && !R['seen' + k] && m.dq0.bank(0)[m.dq0.layout().L.uiKeys]) R['seen' + k] = c;   // (The first key as the UI has it)
+        if (R.seenr && !R.gen) { R.gen = 1; const r = m.taskRam[BG[0].task]; r[gen] = r[gen] % 255 + 1; }
+        for (const k of ['l', 'r']) if (R['seen' + k] && !R['free' + k] && !R.enter) {   // (The minds' hold from it: begun, run out)
+          const g = m.taskRam[BG[0].task][gw];
+          if (!R['hold' + k]) R['hold' + k] = g === 1; else if (g === 2) R['free' + k] = c;
+        }
         return step(v);
       };
     },
     check() {
-      const f = [], notes = this.notes = [], R = this.R, late = n => R[n] && R[n].ran ? R[n].ran - R[n].made : null;
+      const f = [], notes = this.notes = [], R = this.R, HELD = 8000000 * this.mult, LIMIT = 16000000 * this.mult, FREE = 1200000 * this.mult, late = n => R[n] && R[n].ran ? R[n].ran - R[n].made : null;
       for (const n of ['held1', 'held2']) {
         const l = late(n);
         notes.push(n + ': made due with ' + (R[n] && R[n].keys) + ' keys on the line, run ' + l + ' cycles later');
@@ -285,6 +294,17 @@ function dq0HoldTest() {
         if (!R.seenl || slow) f.push(k + ': ' + slow + ' run(s) in the long line\'s first ' + HELD + ' cycles of keys: not held back');
         if (!R.seenr || again) f.push(k + ': ' + again + ' run(s) in the first ' + HELD + ' cycles of the line typed again: not held back');
         if (!R.seeni || r.first === null || fast) f.push(k + ': ' + fast + ' run(s) from inventory\'s first key to its first letter: not held back');
+      }
+      for (const [k, n] of [['l', 'the long line'], ['r', 'the line typed again']]) {
+        const h = R['free' + k] ? R['free' + k] - R['seen' + k] : null;
+        notes.push('the minds\' hold, ' + n + ': run out ' + h + ' cycles after its first key');
+        if (!R['hold' + k]) f.push('the minds\' hold, ' + n + ': never begun');
+        if (!(h !== null && h >= HELD)) f.push('the minds\' hold, ' + n + ': run out ' + h + ' cycles after its first key (at least ' + HELD + ')');
+      }
+      for (const k of Object.keys(runs)) {
+        const c = runs[k].find(c => c >= R.seenr + HELD), l = c ? c - R.seenr : null;
+        notes.push(k + ': at work again ' + l + ' cycles after the first key of the line typed again');
+        if (!(l !== null && l <= LIMIT)) f.push(k + ': at work only ' + l + ' cycles after the first key of the line typed again (at most ' + LIMIT + '): held longer than the three seconds');
       }
       const sin = (a, b) => this.stub.filter(c => c >= a && c < b).length;   // (The intents' stub entered: a note, not a check; an entry whose own look holds carries nothing out)
       notes.push('the intents\' stub entered ' + this.stub.length + ' times; the long line\'s first ' + HELD + ' cycles ' + sin(R.seenl, R.seenl + HELD) + '; the line typed again\'s first ' + HELD + ' cycles ' + sin(R.seenr, R.seenr + HELD) + '; inventory\'s first key to its first letter ' + sin(R.seeni, end) + ' (a note: the intents\' count is of those taken from their ring)');

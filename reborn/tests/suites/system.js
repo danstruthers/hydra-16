@@ -4,8 +4,10 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const hydrafs = require('../../sim/tools/hydrafs.js');
-const { MODULES, card, CARD_DIR, OLD_CARDS, imageCard, RC_LINES, shellCard, typed, ROM_BIN } = require('../lib/common.js');
+const { MODULES, card, CARD_DIR, OLD_CARDS, imageCard, RC_LINES, shellCard, typed, ROM_BIN, defaultBoard, alarmCard, bootCard, feventsCard, FEVENTS_LINES, feBudget, ticksAt } = require('../lib/common.js');
+const { inTurn } = require('../lib/dq0.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 const S1_BYTES = 2000;
@@ -106,6 +108,15 @@ function BIN_COUNT() {
   return mods.length + disk.length + 1;
 }
 
+const START_LINES = [
+  ["cat '#K/args'; start t_late o K one two; echo $status; cat '#K/args'", "cat: #K/args: no such device\n\no K one two "],
+  ["if(start t_late n J) cat '#J/args'", 'n J '],
+  ['if(start vid) echo yes; echo $status', 'start: vid: no such device\n1'],
+  ['start snd; echo $status', 'start: snd: already exists\n1'],
+  ['start rc; echo $status', 'start: rc: not a driver\n1'],
+  ['start nosuch; echo $status', 'start: nosuch: not found\n1'],
+  ['start; echo $status', 'usage: start driver [argument ...]\nusage'],
+];
 const TOOL_LINES = [
   ["mkdir /ram/t /ram/t/a; ls /ram/t","a/"],
   ["mkdir /ram/t; echo $status","mkdir: /ram/t: already exists\n1"],
@@ -147,6 +158,7 @@ const TOOL_LINES = [
     "bind '#d' /dev/sd",
     "bind '#S' /dev/spi",
     "bind '#m' /dev/mod",
+    "bind '#q' /dev/ask",
     "bind '#s' /dev/seg",
     "bind '#e' /env",
     "bind '#p' /proc",
@@ -162,14 +174,15 @@ const TOOL_LINES = [
     "bind -a '#fs/lib' /lib",
     "bind -a '#fx/lib' /lib",
     "bind '#P' /pc",
+    "mount '#P' /grid grid",
   ].join('\n')],
   ["ps -a","task  state   parent     cpu group  name\n   0  ready   -",true],
   ["mods", [
     "bank   type     name",
-    "  6+34 program  init",
+    "  8+1B program  init",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
-    " 32    boot     kdev",
+    " 34    boot     kdev",
     "  4+0E boot     snd",
     "",
   ].join('\n'), true],
@@ -308,7 +321,7 @@ const C_LINES = [
 // 16-byte one at $68): its devices listed, a write and a read through a register address, a device that isn't there
 const GPIO_LINES = [
   ["head -1 /dev/gpio/ca1; head -1 /dev/gpio/ca1","1\n2"],
-  ["ls /dev/gpio; ls /dev/i2c","0\n1\n2\n3\n4\n5\n6\n7\nport\nctl\nca1\nctl\n50\n68"],
+  ["ls /dev/gpio; ls /dev/i2c","0\n1\n2\n3\n4\n5\n6\n7\nport\nctl\nca1\nctl\n50\n68"],   // (And a 2.0A board's own time chip, at $6F: the gpio test's)
   ["cat /dev/gpio/2 /dev/gpio/3; xd /dev/gpio/port","1\n0\n0000000  a7                                               ."],
   ["echo 1 >/dev/gpio/4; echo out 6 >/dev/gpio/ctl; echo ca2 1 >/dev/gpio/ctl; echo ca1 rise >/dev/gpio/ctl; cat /dev/gpio/ctl", [
     "0 in 1",
@@ -336,7 +349,7 @@ const GPIO_LINES = [
   ["echo act >/dev/i2c/ctl","echo: write error: no such device"],
 ];
 
-// The clock test's lines (as the tools test's; a third element true: how its output starts): a DS1747 set to
+// The clock test's lines (as the tools test's; a third element true: how its output starts): a time chip set to
 // 2026-10-03 15:04:05 (the machine's), the clock from it; the time set across the end of a month (2030: no leap
 // year), of February in 2100 (no leap year either) and a leap day; the time's errors; a file's stamp
 const CLOCK_LINES = [
@@ -346,20 +359,47 @@ const CLOCK_LINES = [
   ["echo 2023-02-29 12:00:00 >/dev/time; echo junk >/dev/time; date x", [
     "echo: write error: invalid argument",
     "echo: write error: invalid argument",
-    "usage: date [-n]",
+    "usage: date [-n | trim [N]]",
   ].join('\n')],
   ["echo 2024-02-29 12:00:00 >/dev/time; date -n; touch /ram/f; ls -l /ram/f","76252320",true],
 ];
+
+// The slowmode test's lines at rc (as the tools test's; F: "fast", or a 1.8D board's "slow"): rc's own speed, a command's at
+// another, a function's, a shell's that rc runs; its error; Ctrl-C in one (below: \x03); then the languages'
+const SPEED_LINES = [
+  ["speed; speed slow; speed; speed fast; speed","F\nslow\nF"],
+  ["speed slow speed; speed; speed slow rc -c speed; speed slow rc -c 'speed fast speed; speed'","slow\nF\nslow\nF\nslow"],
+  ["fn f {speed; speed fast speed; ~ a b}; speed slow f; echo $status; speed; whatis speed","slow\nF\n1\nF\nbuiltin speed"],
+  ["speed quick; echo $status; speed slower; speed slow nosuch; speed","rc: speed: invalid argument\ninvalid argument\nrc: speed: invalid argument\nrc: nosuch: not found\nF"],
+  ["speed slow sleep 30","",false,"\x03"],
+  ["echo $status; speed; fn g {speed; sleep 30}","interrupt\nF"],
+  ["speed slow g","slow\n",false,"\x03"],
+  ["echo $status","interrupt"],
+  ["speed; speed slow /sd/0/sample/c/ctest | grep speed","F\nok - hy_speed: asked, slow, and put back"],
+];
+
+// The time chip's test's lines (as the clock test's): one never set (its oscillator and its cell off), set by the first
+// write of /dev/time; then its trim (date trim), the bus's subaddress as it was after it
+const CHIP_LINES = [
+  ["cat /dev/rtc; date","stopped\n2000-01-01 00:0",true],
+  ["date trim; date trim -5; date trim; date trim +127; date trim; date trim 0; date trim; date trim 23","0\n-5\n127\n0"],
+  ["echo subaddress 2 >/dev/i2c/ctl; date trim; cat /dev/i2c/ctl; echo subaddress 0 >/dev/i2c/ctl","23\nspeed 40\nsubaddress 2"],
+  ["date trim 128; date trim -; date trim 5 6; date -n trim; date trims", Array(5).fill("usage: date [-n | trim [N]]").join('\n')],
+  ["echo 2026-12-22 23:59:58 >/dev/time; cat /dev/rtc; sleep 3; date","running\n2026-12-23 00:00:0",true],
+];
+
+// The ed-errors test's: a name one character past the longest (made of a variable: the console's lines are of 127)
+const ED_LONG = '/ram/' + 'x'.repeat(123);
 
 module.exports = {
   tests: [
     {
       name: 'boot', what: 'the kernel boots, POST finds nothing wrong; init runs hello and waits for it',
       init: 'init', cycles: 20e6,
-      expect: ['Hydra-16: kernel 0.1, ABI 1', 'HydraOS 1.0 for the Hydra-16', 'POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0',
+      expect: ['Hydra-16: kernel 0.1, ABI 2', 'HydraOS 2.0 for the Hydra-16', 'POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0',
         'RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 ' + ['00', '10', '20'].slice(0, MODULES).map(b => b + ':0/00/0000').join(' '),
         'POST ok', 'RAM modules: 0' + MODULES,                // (Each module's first bank tested, and the count: 3, the board's)
-        'task F: cons', 'task 1: init', 'init: up in task 01', 'hello, from init', 'init: hello ended: code $07 (bye)'],
+        'task F: storage', 'task E: kdev', 'task 1: init', 'init: up in task 01', 'hello, from init', 'init: hello ended: code $07 (bye)'],
     },
     {
       name: 'ser', what: 'the base\'s console driver (../base/modules/ser) in cons\'s place: init\'s console; rc\'s lines on it, cooked (Backspace, Enter; Ctrl-D the end of cat\'s input); Ctrl-C a note to the console\'s group; consctl\'s and serctl\'s states; /ser written: what a program written for the base sees is a part of cons\'s',
@@ -383,6 +423,110 @@ module.exports = {
         'prompt=(', '% cat /dev/sd/s/ctl\nsram 512 KB 1024 blocks\nhydrafs label=SRAM\n', '% echo $window\n0\n%',
         '% echo $window\n1\n%', '% ls \'#fr\'\n1/\n2/\n%', '% ls /ram\nbin/\nlib/\n%', '\ncons\nconsctl\nwctl\nwnew\nser\nserctl\nkbdin\ntext\nlabel\nsnarf\nkbin\nser9p\n%',
         '% echo stop >>\'#d/s/ctl\'; echo still; cat /sram/x\nstill\ncat: /sram/x: no such device\n%'],
+    },
+    {
+      name: 'bootscript', what: 'a card\'s /lib/boot in place of the ROM\'s: what it starts (no sound driver), its words on the serial port as they come and on the console once it\'s there, before HydraOS\'s first line; the kernel\'s drivers storage and kdev alone; /dev/kmesg written',
+      init: 'init', cycles: 120e6,
+      get machine() { return { sd: bootCard('echo one two\nstart cons\necho three\n', 'boot1'),
+        input: 'ācat /dev/sndctl\r' + 'āecho a note >/dev/kmesg; tail -1 /dev/kmesg\r' }; },
+      expect: ['task F: storage\ntask E: kdev\n', 'task 1: init\none two\n\x1b[18tone two\nthree\nHydraOS 2.0 for the Hydra-16\n',
+        'cat: /dev/sndctl: not found\n', 'tail -1 /dev/kmesg\na note\n% '],
+      check: (m, out) => [...(/task .: (cons|snd|vid)/.test(out) ? ['the kernel started a driver of the script\'s'] : []),
+        ...(/^D .* cons$/m.test(out) ? [] : ['cons isn\'t in task D'])],
+    },
+    {
+      name: 'bootnone', what: 'a card\'s /lib/boot that starts no console: init runs the ROM\'s, and says so',
+      init: 'init', cycles: 120e6,
+      get machine() { return { sd: bootCard('# nothing\n', 'boot2'), input: 'āecho still here\r' }; },
+      expect: ['init: no console from /lib/boot: /rom/lib/boot\n', 'HydraOS 2.0', '\nstill here\n%'],
+    },
+    {
+      name: 'bootbad', what: 'a card\'s /lib/boot rc can\'t read (a quote not closed): its error said, and a console started all the same',
+      init: 'init', cycles: 120e6,
+      get machine() { return { sd: bootCard("start 'cons\n", 'boot3'), input: 'āecho still here\r' }; },
+      expect: ['rc: ', 'init: no console from /lib/boot: /rom/lib/boot\n', '\nstill here\n%'],
+    },
+    {
+      name: 'bootsafe', what: 'an S typed during POST (held down through the reset): the ROM\'s boot script, not the card\'s, which would never end',
+      init: 'init', cycles: 120e6,
+      get machine() { return { sd: bootCard('echo the card; while() sleep 1\n', 'boot4'), input: 'S' + 'āps\r' + 'āecho still here\r' }; },
+      expect: ['init: /rom/lib/boot (S typed)\n', ' snd\n', '\nstill here\n%'],
+      check: (m, out) => /the card/.test(out) ? ['the card\'s script ran'] : [],
+    },
+    {
+      name: 'bootlate', what: 'a console started late (the script waits 4 seconds first) with a Vera X and its keyboard: kdev waits for it, and the keyboard types into it',
+      init: 'init', cycles: 160e6,
+      get machine() { return { vera: true, smc: true, sd: bootCard('sleep 4\nstart vid\nstart cons screen\nstart cons serial\n', 'boot5'),
+        input: '\u0100'.repeat(30) + '\u0100\u0100\u0100\u0102echo typed\r\u0103' + '\u0100\u0100\r' + "\u0101cat '#k/text'\r" + '\u0101' }; },
+      expect: ['press Enter for a shell', '\n% echo typed\ntyped\n'],
+    },
+    {
+      name: 'twocons', what: 'two consoles, a task each (CONSOLES.md): with a Vera X and its keyboard, the screen\'s has the boot\'s lines and the shell, and the serial port\'s waits for Enter; keys typed at each go to its own shell alone, a Ctrl-C to its own; $console, /dev\'s cons its own and ser the serial port\'s; each one\'s login shell ended is started again',
+      init: 'init', cycles: 400e6,
+      get machine() {
+        const P = '\u0100', W = P + P;
+        return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'shelltwo'),
+          input: P.repeat(12) + 'zz' + W + '\u0102echo key^board $console >/ram/k; echo on the scr^een\r' + P + '\u0103' + W + '\r' +
+            'āecho ser^ial $console\r' + "ācat '#k/text'\r" + 'ācat /dev/consctl\r' + 'āsleep 60\r' + '\u0102\x03' + P + '\u0103' + W + '\x03' +
+            'āecho aft^er\r' + '\u0102cat /dev/consctl; ls /dev/ser; sleep 60\r' + P + '\u0103' + P + 'echo qui^et\r' + "ācat '#k/text'\r" +
+            '\u0102\x03' + P + 'exit\r' + W + 'echo ag^ain\r' + P + '\u0103' + 'exit\r' + "ācat '#k/text'\r" + 'āps\r' + 'āecho all d^one\r' };
+      },
+      expect: ['press Enter for a shell', '% echo ser^ial $console\nserial #c\n', 'on the screen\n', 'terminal serial\n', '% sleep 60\n', '% echo aft^er\nafter\n',
+        '\nquiet\n', 'terminal screen\nkeyboard screen\n', '/dev/ser\n', '\nagain\n', '\nall done\n'],
+      check(m, out) {
+        const f = [], first = out.slice(0, out.indexOf('serial #c')), text = m.vera.text().join('\n');
+        if (/zz/.test(first)) f.push('keys typed before Enter reached the serial shell');
+        if (/on the screen/.test(first)) f.push('the screen\'s shell wrote to the serial port');
+        if (!/HydraOS 2.0/.test(out.slice(out.indexOf("cat '#k/text'")))) f.push('the screen lacks HydraOS\'s first line');
+        if (!/POST ok/.test(out.slice(out.indexOf("cat '#k/text'")))) f.push('the screen lacks the boot\'s lines');
+        if (/quiet|all done/.test(text)) f.push('the serial shell wrote to the screen');
+        const cons = (out.slice(out.lastIndexOf('% ps\n')).match(/ cons$/gm) || []).length;
+        if (cons !== 2) f.push(cons + ' console tasks (2 wanted)');
+        return f;
+      },
+    },
+    {
+      name: 'pcnoshell', what: 'the PC\'s folder (/pc) read from the screen\'s shell, its frames on the serial line, with the serial port\'s shell not started: Enter still asked for, and nothing taken for it',
+      init: 'init', cycles: 300e6, pc: { files: { a: 'hello from the PC\n' } },
+      get machine() {
+        const P = '\u0100';
+        return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'shellpcn'),
+          input: P.repeat(12) + '\u0102cat /pc/a\r' + P.repeat(8) + '\u0103' + '\r' + "\u0101cat '#k/text'\r" + '\u0101' };
+      },
+      expect: ['press Enter for a shell', '% cat /pc/a\nhello from the PC\n%'],
+    },
+    {
+      name: 'scrhylang', what: 'hylang as the login shell on the screen (its -l and profile): /dev the screen\'s console\'s, the serial port\'s files after it',
+      init: 'init', cycles: 300e6,
+      get machine() {
+        const P = '\u0100';
+        return { vera: true, smc: true, sd: shellCard('/bin/hylang -l', 'scrhylang'),
+          input: P.repeat(14) + '\u0102cat /dev/consctl\r' + P.repeat(5) + 'ls /dev/ser\r' + P.repeat(5) + '\u0103' + '\r' + P.repeat(8) + "cat '#k/text'\r" + P.repeat(6) + 'cat /dev/consctl\r' + P.repeat(5) };
+      },
+      expect: ['terminal screen\nkeyboard screen\n', '\n/dev/ser\n', 'terminal serial\n'],
+    },
+    {
+      name: 'scrbasic', what: 'BASIC as the login shell on the screen (its -l and profile): /dev the screen\'s console\'s, the serial port\'s files after it',
+      init: 'init', cycles: 300e6,
+      get machine() {
+        const P = '\u0100';
+        return { vera: true, smc: true, sd: shellCard('/bin/basic -l', 'scrbasic'),
+          input: P.repeat(14) + '\u0102cat /dev/consctl\r' + P.repeat(5) + 'ls /dev/ser\r' + P.repeat(5) + '\u0103' + '\r' + P.repeat(8) + "cat '#k/text'\r" + P.repeat(6) + 'cat /dev/consctl\r' + P.repeat(5) };
+      },
+      expect: ['terminal screen\nkeyboard screen\n', '\n/dev/ser\n', 'terminal serial\n'],
+    },
+    {
+      name: 'nokeyb', what: 'a Vera X with no keyboard (no input controller): the screen\'s console starts, and the serial port\'s shell by itself, with no Enter',
+      init: 'init', cycles: 200e6,
+      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellnokb'), input: "āecho $console\r" + "ācat '#k/text'\r" + 'āecho d^one\r' }; },
+      expect: ['% echo $console\n#c\n', 'HydraOS 2.0', '\ndone\n'],
+      check: (m, out) => /press Enter/.test(out) ? ['Enter asked for'] : [],
+    },
+    {
+      name: 'consargs', what: 'the console driver\'s argument: serial and screen, each once (its devices are taken); anything else refused; a screen console with no Vera X: no such device',
+      init: 't_rc', cycles: 80e6,
+      machine: { input: typed([['start cons serial; echo $status'], ['start cons bogus; echo $status'], ['start cons screen; echo $status']]) },
+      expect: ['start: cons: already exists\n1\n', 'start: cons: invalid argument\n1\n', 'start: cons: no such device\n1\n'],
     },
     {
       name: 'newns', what: 'the default namespace\'s library (nslib): an old area emptied, a namespace file run (quotes, comments, $task, flags, bad lines); the whole namespace built twice: the area emptied while it isn\'t /ram, kept once it is (a shell\'s newns lost its /ram\'s files)',
@@ -510,19 +654,19 @@ module.exports = {
     {
       name: 'hwtool', what: 'hwtest at rc: the system starts again (REBOOT), and POST takes REBOOT_HWTEST\'s word as a T',
       init: 'init', cycles: 60e6, get machine() { return { sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' }; },
-      expect: ['% hwtest\nhwtest: the system starts again, into the hardware test\n', 'HydraOS 1.0', 'Hydra-16 hardware test'],
+      expect: ['% hwtest\nhwtest: the system starts again, into the hardware test\n', 'HydraOS 2.0', 'Hydra-16 hardware test'],
     },
     {
       name: 'hwtreset', what: "the hardware test with a VERA, started from rc (vid's VSYNC interrupt still on): its interrupt test passes (the test quiets the VERA as it starts, as it does the VIA, the ACIA and the YM2151: 'an IRQ line is held active' before, 2026-12-10); its R: a restart in software (a jump to the reset vector, the chips as vid left them) comes up again, the boot turning the VERA's VSYNC interrupt off before IRQs go on (its line has no owner till vid starts)",
       init: 'init', cycles: 150e6,
-      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' + 'Ā'.repeat(10) + 'I' + 'Ā'.repeat(10) + 'R' + 'āecho again\r' }; },
+      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellhwt'), input: 'āhwtest\r' + 'Ā'.repeat(10) + 'I' + 'Ā'.repeat(10) + 'R' + 'āecho again\r' }; },
       expect: ['Hydra-16 hardware test', '> I\ninterrupts .........   ok\n', '> R\nResetting\n', 'echo again', '\nagain\n'],
       start(m) {                                                // (The hardware test and the second boot run with IRQs off,
         const run = m.run;                                      //   from REBOOT to BOOT_DONE: a boot's stretch, not a
         m.run = (...a) => {                                     //   driver's; the shorter ones are still judged.  Its I
           const r = run.apply(m, a);                            //   lets interrupts in a moment at a time: the stretches
-          const hwt = e => e[4] >> 16 === 4 && (e[4] & 0xFFFF) >= 0xA000 && (e[4] & 0xFFFF) < 0xE000;   // between, from
-          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6 || hwt(m.iOffTop[i])) m.iOffTop.splice(i, 1);   //   its bank with POST's W page (4), are its own
+          const hwt = e => (e[4] >> 16 & 0x7F) === 0 && (e[4] & 0xFFFF) >= 0xA000 && (e[4] & 0xFFFF) < 0xE000;   // between, from
+          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6 || hwt(m.iOffTop[i])) m.iOffTop.splice(i, 1);   //   its bank with W 0 (no program's: theirs is 1), are its own
           return r;
         };
       },
@@ -536,24 +680,36 @@ module.exports = {
       init: 't_dev', modules: ['t_child'], cycles: 40e6,
     },
     {
+      name: 'fevents', what: 'HyForth\'s events (docs/design/plans/EVENTS.md, step 4: /lib/forth/events.fl): eventstest.fth, checked as the test suite checks (handlers, any source\'s, taken away and put on while they run, a handler\'s error and ev-error, after, every, cancel, run-events-for, one run inside another, await-event, notes by their numbers, Ctrl-C twice, the tables full, a MARKER); and at the prompt, with no other library: typed keys, a key waited for, Ctrl-C asked for (while it waits, in a handler, in a loop) and not, a program\'s note, timers over the tick count\'s turns and long past due',
+      init: 't_rc', cycles: 600e6,
+      get machine() {
+        return { sd: feventsCard(), input: '\u0101cd /sd/0; forth <ev.fs; echo status $status\r' +
+          '\u0101forth -l\r' + FEVENTS_LINES.map(l => '\u0101' + l[0] + '\r' + (l[2] || '')).join('') + '\u0101exit\r' };
+      },
+      start(m) { ticksAt(m, FEVENTS_LINES.filter(l => l[3]).map(l => [l[0], l[3]])); },
+      expect: ['\n0 errors in the events tests\nstatus\n%',
+        ...FEVENTS_LINES.map(l => '0:/> ' + l[0] + '\n' + (l[1] && l[1] + '\n') + '0:/> '), '0:/> exit\n'],
+      budgets: [feBudget('HyForth, an event signalled and taken, nobody asking for it', 11, 13, 1000), feBudget('HyForth, an event signalled and given to its handler', 10, 12, 1850)],
+    },
+    {
       name: 'bootsize', what: 'the boot with a terminal that answers the size asked at once (ESC [ 18 t: the PC tool does), not 80 x 24: the console\'s repaint for it waits till init has the console (the kernel\'s own "task 1: init" is still going out when the answer comes), so no byte is written over another on the serial chip, the kernel\'s line is whole, and the screen is cleared before HydraOS\'s first line',
       init: 'init', cycles: 60e6,
       machine: { termSize: [30, 100], input: 'āecho booted\r' },
-      expect: ['\x1b[18ttask 1: init\n', '\x1b[H\x1b[2JHydraOS 1.0 for the Hydra-16\n', '\nbooted\n'],
+      expect: ['task 1: init\n\x1b[18t', '\x1b[H\x1b[2JHydraOS 2.0 for the Hydra-16\n', '\nbooted\n'],
       check(m) { return m.acia.overruns || m.acia.txLost ? [m.acia.overruns + ' bytes written while another was still being sent (' + m.acia.txLost + ' lost on a WDC chip)'] : []; },
     },
     {
       name: 'standing', what: 'the tasks kept standing: at the login shell\'s prompt the kernel, the shell in init\'s task (init EXECs it) and the drivers, no init, no window starter, no input program, no gpio driver; the console waiting for its own events (its init\'s loop); a program left behind when its shell ends is nobody\'s; the login shell ended is started again by the kernel, in task 1, window 0\'s; a window made while the shell waits for a program (Ctrl-] c: the console\'s own loop makes it, the kernel starts init there); newns twice, the namespace the same, and a file in /ram still there after it',
       init: 'init', cycles: 520e6,
       machine: { input: 'āps\r' + 'āecho mine >/ram/kept\r' + 'āns | wc -l\r' + 'ānewns\r' + 'āns | wc -l\r' + 'ācat /ram/kept\r' + 'āsleep 200 &\r' + 'ābye\r' + 'āps\r' + 'āecho $window\r' + 'āsleep 8\rĀĀ\x1dc' + 'āecho $window\r' + 'āps\r' + 'āecho all done\r' },
-      expect: ['\nall done\n', '/> ns | wc -l\n     26\n/> newns\n/> ns | wc -l\n     26\n/> cat /ram/kept\nmine\n', '/> bye\nHyForth (Forth 2012), bye to end\n/> ps\n', '/> echo $window\n0\n', '/> echo $window\n1\n'],
+      expect: ['\nall done\n', '/> ns | wc -l\n     28\n/> newns\n/> ns | wc -l\n     28\n/> cat /ram/kept\nmine\n', '/> bye\nHyForth (Forth 2012), bye to end\n/> ps\n', '/> echo $window\n0\n', '/> echo $window\n1\n'],
       check(m, out) {
         const f = [], text = out.replace(/\r/g, ''), lists = text.split('task  state   parent     cpu group  name\n').slice(1).map(t => t.split('\n/> ')[0].split('\n').map(l => l.trim().split(/\s+/)));
         const names = l => l.map(r => r[0] + ':' + r[5] + ':' + r[2]).join(' ');
         if (lists.length !== 3) return ['ps listed the tasks ' + lists.length + ' times, not 3'];
-        if (names(lists[0]) !== '0:kernel:- 1:forth:- 12:snd:- 13:kdev:- 14:storage:- 15:cons:-') f.push('at the first prompt: ' + names(lists[0]));   // (ps run in the shell's task: RUN)
+        if (names(lists[0]) !== '0:kernel:- 1:forth:- 12:cons:- 13:snd:- 14:kdev:- 15:storage:-') f.push('at the first prompt: ' + names(lists[0]));   // (ps run in the shell's task: RUN)
         if (lists[0].find(r => r[5] === 'cons')[1] !== 'event') f.push('cons isn\'t waiting for its events: ' + lists[0].find(r => r[5] === 'cons')[1]);
-        if (names(lists[1]) !== '0:kernel:- 1:forth:- 2:sleep:- 12:snd:- 13:kdev:- 14:storage:- 15:cons:-') f.push('after the login shell ended: ' + names(lists[1]));
+        if (names(lists[1]) !== '0:kernel:- 1:forth:- 2:sleep:- 12:cons:- 13:snd:- 14:kdev:- 15:storage:-') f.push('after the login shell ended: ' + names(lists[1]));
         if (!/ 1:forth:- 2:sleep:- 3:forth:- 12:/.test(' ' + names(lists[2]) + ' ')) f.push('in the window made: ' + names(lists[2]));   // (sleep 8 in task 1's, ps in 3's)
         return f;
       },
@@ -561,19 +717,20 @@ module.exports = {
     {
       name: 'spi', what: 'SPI and #S (storage): transactions, kept bytes, modes 0 and 3, one open at a time, the time a byte takes',
       init: 't_spi', cycles: 30e6, machine: { spiEcho: [3, 9] },
-      // (The bit loops: 18 cycles a bit in, 33 out; the rest is the request and the copy to or from the client.  At
+      // (The bit loops, on either board: 18 cycles a bit in, 33 out; the rest is the request and the copy to or from the client.  At
       // 7.16 MHz the receive loop is padded, 8 cycles a bit, to keep SCLK under an SD card's 400 kHz)
       budgets: [{ what: 'SPI, 256 bytes clocked in (READ), a byte', from: '<rx', to: 'rx>', minus: ['<b0', 'b0>'], per: 256,
         max: o => o.clock === 2 ? 280 + 64 : 280 },
         { what: 'SPI, 256 bytes sent (WRITE), a byte', from: '<tx', to: 'tx>', minus: ['<b0', 'b0>'], per: 256, max: 430 }],
     },
     {
-      // (A card: the bit loops, 144 cycles a byte in; the old system's was 298 cycles a byte, in 256-byte reads)
+      // (A card: the bit loops, 144 cycles a byte in; the old system's was 298 cycles a byte, in 256-byte reads.  A 2.0A's
+      // shift register, 24)
       name: 'disk', what: 'the disks (storage): #d, the ROM disk, SD cards (SDHC and SDSC), RAM disks, their ctl files, the time a byte takes',
       init: 't_disk', cycles: 60e6, machine: { sd: DISK_CARDS, spiEcho: [3] },
       // (A card's block read is kept in the storage driver's cache too: about 16 cycles a byte more)
       budgets: [{ what: 'a card, 4096 bytes read (8 blocks), a byte', from: '<card', to: 'card>', minus: ['<b0', 'b0>'], per: 4096,
-        max: o => o.clock === 2 ? 300 + 64 : 300 },
+        max: o => o.clock === 2 ? 115 : 300 },
         { what: 'the same again, from the cache, a byte', from: '<hit', to: 'hit>', minus: ['<b0', 'b0>'], per: 4096, max: 80 },
         { what: 'a RAM disk, 4096 bytes read, a byte', from: '<ram', to: 'ram>', minus: ['<b0', 'b0>'], per: 4096, max: 70 }],
       check() {
@@ -592,7 +749,7 @@ module.exports = {
       init: 't_fs', cycles: 600e6,
       get machine() { this.cards = fsCards(); return { sd: this.cards }; },
       budgets: [{ what: 'a HydraFS file, 8192 bytes read from a card (512 a READ), a byte', from: '<file', to: 'file>', minus: ['<b0', 'b0>'],
-        per: 8192, max: o => o.clock === 2 ? 290 + 64 : 290 }],
+        per: 8192, max: o => o.clock === 2 ? 110 : 290 }],
       check() {
         const f = [];
         for (const c of this.cards) c.save();
@@ -620,7 +777,7 @@ module.exports = {
     },
     {
       name: 'rom', what: 'the ROM disk: /rom (#f, spec x) walked on the Hydra, every file read back against its source (romfs/romfs.txt)',
-      init: 't_rom', cycles: 410e6,                         // (the walk takes some 240M)
+      init: 't_rom', cycles: 410e6,                         // (the walk takes some 300M, and grows with the disk)
       check(m, out) {
         const romfs = require('../../tools/romfs.js'), { crc16 } = require('../../tools/romimg.js');
         const files = romfs.manifest(path.join(TESTS, '..', 'romfs', 'romfs.txt')), seen = new Map(), f = [];
@@ -641,6 +798,11 @@ module.exports = {
       },
     },
     {
+      name: 'runalarm', what: 'ALARM and RUN (docs/design/plans/SCOPES.md, step 7b): the caller\'s alarm waits while a program runs in its task and comes once it has ended; a program\'s own ends it (142), and is not its caller\'s; one it leaves on is gone with it',
+      init: 't_runal', cycles: 100e6,
+      get machine() { return { sd: alarmCard() }; },
+    },
+    {
       name: 'load', what: 'SPAWN by path and the loader: modules in place (#m/bin), RAM programs from a card (arguments, fd maps), errors',
       init: 't_load', modules: ['t_child'], cycles: 200e6,
       get machine() { return { sd: loadCard() }; },
@@ -655,11 +817,15 @@ module.exports = {
         // receive interrupt on (as the W65C51N's build always did: kernel/cons.s), so a time here is the work's own,
         // and one such wait more for each character its end mark has past the baseline's (msp> four, b0> three).  Till
         // 2026-10-22 the Rockwell's waited on the line itself, and a time moved in steps of a character's, some 3,700
-        // cycles, as the work before it shifted (the W65C51N's build measured 50,028 here then).  SPAWN's own: about
+        // cycles, as the work before it shifted (the W65C51N's build measured 50,028 here then).  On a 2.0A board that
+        // wait is 8,960 cycles (its clock twice as fast), so 3,840 more: 54,234 (2026-12-22), so 55,000.  SPAWN's own: about
         // 45,000, growing with the ROM's modules, a hundred cycles or more each (October 2026: basic 169, as 106; the
-        // PSG's bigger snd, vid and play 27).  With the wait: 50,107 (2026-10-22), so 51,000)
+        // PSG's bigger snd, vid and play 27).  With the wait: 50,107 (2026-10-22), so 51,000 then;
+        // 50,656 or 52,051 by what else falls in it as the boot's start moves (2026-12-22, the time chip's look at the boot: its own
+        // work a little less), so 53,000.  On a 2.0A board the two levels are 53,542 and 55,162 (2026-12-24, hywire and surf new in
+        // the ROM; with five modules fewer it's 54,320, and with one fewer 53,542: what falls in it, not SPAWN's work), so 56,000)
         { what: 'SPAWN of a module in place (#m/t_child), the caller\'s time', from: '<msp', to: 'msp>', minus: ['<b0', 'b0>'],
-          per: 1, max: 51000 },
+          per: 1, max: o => o.clock === 2 ? 56000 : 53000 },
         { what: 'the same by /bin/t_child (the card\'s bin first, then #m/bin)', from: '<sp', to: 'sp>', minus: ['<b0', 'b0>'], per: 1,
           max: 110000 }];
       },
@@ -683,8 +849,15 @@ module.exports = {
         const n = BIN_COUNT();
         return [{ what: 'rc -c \'x=1\': SPAWN to its end', from: '<rc', to: 'rc>', minus: ['<b0', 'b0>'], per: 1, max: 145000 },
           { what: 'ls /bin (the caches, /rom/bin, #m/bin: ' + n + ' programs): SPAWN to its end, a program', from: '<ls', to: 'ls>',
-            minus: ['<b0', 'b0>'], per: n, max: 27000 }];   // (Most from the ROM disk's bin: a little more each)
+            minus: ['<b0', 'b0>'], per: n, max: 29000 }];   // (Most from the ROM disk's bin: a little more each.  27000 till start, /rom/bin's 49th: a seventh
+                                                            //   block of the directory, 8 programs each, some 145,000 cycles to read)
       },
+    },
+    {
+      name: 'start', what: 'start at rc: a driver started with its arguments, its device there; what can\'t be started said, and its status rc\'s if\'s (vid with no Vera X, snd twice, a program, no such driver); its usage',
+      init: 't_rc', modules: ['t_late'], cycles: 120e6,
+      get machine() { return { input: START_LINES.map(l => 'ā' + l[0] + '\r').join('') + 'ā' }; },
+      get expect() { return START_LINES.map(l => '% ' + l[0] + '\n' + l[1] + '\n%'); },
     },
     {
       name: 'tools', what: 'the core tools at rc: files, text, tasks, the disks\' (/rom/bin); /proc\'s args, cwd, ns; the SDK\'s samples',
@@ -697,7 +870,7 @@ module.exports = {
           'āecho $status\r' + 'ācat /ram/n /ram/n /ram/n | more\rĀĀ\r' + 'ā/sd/0/sample/tick\rĀĀĀĀĀ\x03' + 'āecho $status\r' };
       },
       get expect() {
-        return [...TOOL_LINES.map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')),
+        return [...TOOL_LINES.map(l => defaultBoard() === '2.0A' && l[0].startsWith('cat /dev/rtc') ? [l[0], l[1].replace('none', 'stopped'), true] : l).map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')),
           '\x1b[H\x1b[2Jtask  state    cpu  name\n', '% echo $status\ninterrupt\n%',
           '\n9\n10\n--more--\n11\n12\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n%', '% /sd/0/sample/tick\n.', ' seconds\n\n% echo $status\n\n%'];
       },
@@ -801,6 +974,24 @@ module.exports = {
       ],
     },
     {
+      name: 'ed-errors', what: 'ed told no: each error of a file\'s said as the kernel has it, opened to be read (a name too long: past 127 as given, or, of 124, once /ram is looked up), written over (/rom\'s) and made (in no directory, and in /rom); the text still there after',
+      init: 't_rc', cycles: 40e6,
+      machine: { input: '\u0101x=' + 'x'.repeat(41) + '\r\u0101ed /ram/^$x^$x^$x\r\u0101ed ' + ED_LONG.slice(0, 124) + '\rq\r' + '\u0101ed /rom/README\rw\rq\r' + '\u0101ed /ram/none/x\ra\rz\r.\rw\rw /rom/z\rw /ram/z\rq\r' + '\u0101cat /ram/z\r' },
+      expect: [
+        '\ned: ' + ED_LONG + ': name too long\n%', '\n? ' + ED_LONG.slice(0, 124) + ': name too long\n*q\n%',
+        '\n*w\n? /rom/README: read-only\n*q\n%',
+        '\n/ram/none/x: new file\n*a\nz\n.\n*w\n? /ram/none/x: not found\n*w /rom/z\n? /rom/z: read-only\n*w /ram/z\n/ram/z: 2 bytes\n*q\n%', '% cat /ram/z\nz\n%',
+      ],
+    },
+    {
+      name: 'tool-errors', what: 'errors said as the kernel has them: du\'s, a directory in its tree bound to one that\'s gone (toollib\'s walk), new-window\'s and textsurf\'s with no console in /dev',
+      init: 't_rc', cycles: 60e6,
+      machine: { input: '\u0101mkdir /ram/t /ram/t/m /ram/gone; bind /ram/gone /ram/t/m; rm /ram/gone; du /ram/t\r' +
+        '\u0101bind \'#n\' /dev; new-window; textsurf home\r\u0101echo after\r' },
+      expect: ['\ndu: /ram/t/m: not found\n',
+        '\nnew-window: /dev/wctl: not found\ntextsurf: /dev/consctl: not found\n%', '% echo after\nafter\n%'],
+    },
+    {
       name: 'edit', what: 'edit, the screen editor (/rom/bin/edit, its text in RAM banks): a file typed and saved; a line cut and pasted; o replaced with 0, all; a cut undone; a line copied into a second file; a CR LF file kept so; a 20K file (several blocks) cut, pasted and saved',
       init: 't_rc', cycles: 300e6,
       pc: { files: () => ({ 'dos.txt': 'a\r\nb\r\n', 'big.txt': Array.from({ length: 2000 }, (_, i) => 'line ' + String(i + 1).padStart(4, '0') + '\n').join('') }) },
@@ -861,6 +1052,85 @@ module.exports = {
       sdcard: true
     },
     {
+      name: 'idml', what: 'IDML\'s reader (idml/read.inc, in t_idml, tests/ram): tests/idml\'s documents, each the elements, the text or the error that danlang\'s idml-read gives (expect.txt, by make.js); one nested too deep; and one read again and again, by -t',
+      init: 't_rc', cycles: 1500e6,
+      pc: {
+        files: () => {
+          const { cases } = require('../idml/cases.js'), files = { 't_idml.hyx': fs.readFileSync(path.join(TESTS, '..', 'obj', 'tests', 't_idml.hyx')) };
+          [...cases, '~b{'.repeat(200) + '}'.repeat(200), '~b{'.repeat(201)].forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_idml.hyx /pc/c', '/pc/t_idml.hyx -t /pc/c023', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: (() => {
+        const docs = fs.readFileSync(path.join(TESTS, 'idml', 'expect.txt'), 'latin1').replace(/\r/g, '').split(/^(?=== )/m).filter(d => d), n = docs.length;
+        return [docs.join('') + '== ' + n + '\n' + '<p\n' + '<b\n'.repeat(200) + '>\n'.repeat(201) + '== ' + (n + 1) + '\n! line 1: ~b is nested too deep\n%', 'ticks ', ' banks 1 end 8', '% echo done\ndone\n%'];
+      })()
+    },
+    {
+      name: 'looks', what: 'IDML\'s looks (idml/looks.inc, in t_looks, tests/ram): tests/idml/looks-cases.js\'s documents, each the looks, the colours and the ~looks asked for that danlang\'s looks.dl gives (looks-expect.txt, by make.js); and one\'s again and again, by -t',
+      init: 't_rc', cycles: 2500e6,
+      pc: {
+        files: () => {
+          const { cases } = require('../idml/looks-cases.js'), files = { 't_looks.hyx': fs.readFileSync(path.join(TESTS, '..', 'obj', 'tests', 't_looks.hyx')) };
+          cases.forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_looks.hyx /pc/c', '/pc/t_looks.hyx -t /pc/c001', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: (() => {
+        const { whole } = require('../idml/looks-cases.js');
+        return [whole(fs.readFileSync(path.join(TESTS, 'idml', 'looks-expect.txt'), 'latin1')).join('') + '%', 'new ', ' elements 1\n', '% echo done\ndone\n%'];
+      })()
+    },
+    {
+      name: 'idmllib', what: 'the IDML libraries (spec/idml.def: the modules idml and layout), as a program calls them (t_layout, tests/ram; idmllib.s): tests/idml/layout-cases.js\'s documents, each read, its looks found, and laid out four ways: the rows, the styles, what can be acted on and where the ids are that danlang\'s layout.dl gives (layout-expect.txt, by make.js); blocks nested deeper than there\'s room for; the program\'s zero page and RAM bank as they were, in the routine asked if a link\'s been followed too; every RAM bank given back; and one again and again, by -t; the program\'s own values in the inputs, the title, and each form\'s inputs, by -f',
+      init: 't_rc', cycles: 3000e6,
+      pc: {
+        files: () => {
+          const { cases } = require('../idml/layout-cases.js'), files = { 't_layout.hyx': fs.readFileSync(path.join(TESTS, '..', 'obj', 'tests', 't_layout.hyx')) };
+          [...cases, 'on~quote{'.repeat(199) + '}'.repeat(199)].forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          files.f = Buffer.from('~idml{~metadata{~title{Two ~b{forms} \u00e9}}~document{~link(surf: a){L}~form(surf: /to){~input(name: one){Name}~input(type: check, name: big, value: on){Big}~input(type: check, name: no){No}~input(type: hidden, value: 7){}~input(type: hidden, name: key, value: k){}~input(type: button, action: submit){Go}}~p{~input(name: two, value: was){Two}}}}');
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_layout.hyx /pc/c', '/pc/t_layout.hyx -t /pc/c001 20', '/pc/t_layout.hyx -f /pc/f', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: (() => {
+        const { whole } = require('../idml/layout-cases.js'), docs = whole(fs.readFileSync(path.join(TESTS, 'idml', 'layout-expect.txt'), 'latin1'));
+        return [docs.join('') + '== ' + docs.length + '\n- 40\n0:on\n\n0:|{L quiet paper} 2:on\n', '\nfree\n', 'look ', ' rows 1 banks 1\n',
+          // (The title as it was sent, UTF-8; what the program has in the inputs; each thing's form, a button's with them all)
+          'Two forms \u00c3\u00a9\n', 'Name: [Ann \\e9]', 'Big: [ ]', 'No: [x]', 'Two: [Ann \\e9]',
+          '1 -\n2 in /to one= big=on no= (hidden) =7 key=k =\n3 in /to one= big=on no= (hidden) =7 key=k =\n4 in /to one= big=on no= (hidden) =7 key=k =\n5 in /to one= big=on no= (hidden) =7 key=k =\n6 -\n',
+          '% echo done\ndone\n%'];
+      })()
+    },
+    {
+      name: 'idmlsave', what: 'the IDML libraries\' SAVE (reborn/idml/save.inc), by t_layout: tests/idml/layout-cases.js\'s documents, each written out and that read, laid out as the first was (what can be acted on has an id then, auto-N, if it had none); one as hylang\'s list, with an element\'s content another, and an attribute\'s value, or none; an element\'s text and the document\'s code',
+      init: 't_rc', cycles: 4500e6,
+      pc: {
+        files: () => {
+          const { cases } = require('../idml/layout-cases.js'), files = { 't_layout.hyx': fs.readFileSync(path.join(TESTS, '..', 'obj', 'tests', 't_layout.hyx')), n: '~p{new ~b{z}}' };
+          cases.forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          files.s = Buffer.from('~idml{~metadata{~title{T}~code{(a {b "}~"} "x\\\\y")}~code{two}}~document{~p{See ~link(surf: "q r"){it~~ ~{here}}\u00e9 "q" \\}\n~form{~input(name: x, surf: old, value: ""){In ~b{it}}~input(id: y, type: check){Y}}~mine(id: X2){tw~i{o}}}}', 'latin1');
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_layout.hyx -s /pc/s /pc/n', '/pc/t_layout.hyx -w /pc/c', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: ['% echo done\ndone\n%'],
+      check(m, out) {
+        const { whole } = require('../idml/layout-cases.js'), f = [], docs = whole(fs.readFileSync(path.join(TESTS, 'idml', 'layout-expect.txt'), 'latin1'));
+        const page = (a, b, x) => '~idml{~metadata{~title{T}~code{(a {b "}~"} "x\\\\y")}~code{two}}~document{~p{See ~link(surf: "q r", id: auto-' + a + '){it~~ ~{here}}~p{\u00e9 "q" \\}}~form(id: auto-' + b + '){~input(' + x +
+          '}~input(id: "y", type: "check"){Y}}~p{~mine(id: "X2"){tw~i{o}}}}~p{~}}\n';
+        inTurn(out, ['{ {:idml {} {:metadata {} {:title {} "T"} {:code {} "(a {b \\"}~\\"} \\"x\\\\\\\\y\\")"} {:code {} "two"}}', '{:input {{:name "x"}{:surf "old"}{:value ""}} "In " {:b {} "it"}}', '\n1\n' +
+          page('0001', '0002', 'name: "x", surf: "old", value){~p{new ~b{z}}}'.slice(0, -1)) + page('0003', '0004', 'name: "x", value, surf: "a\\"b\\\\"){In ~b{it}') + page('0005', '0006', 'name: "x", value){In ~b{it}') +
+          'In it\n(a {b "}~"} "x\\\\y")\ntwo\n'], f);
+        const same = s => s.replace(/ #auto(-[0-9a-f]+)?/g, ' -').replace(/#auto-[0-9a-f]+/g, '#auto'), got = out.split(/^(?=== )/m).slice(1).map(same);
+        const bad = docs.flatMap((d, i) => (got[i] || '').startsWith(same(d)) ? [] : [i]);
+        if (bad.length) f.push(bad.length + ' of ' + docs.length + ' documents aren\'t what they were, the first ' + bad[0]);
+        return f;
+      },
+    },
+    {
       name: 'dis', what: 'dis, the disassembler (/rom/bin/dis: as\'s inverse, the asm library\'s instructions): the SDK\'s tick as as\'s source (its code followed from main, its labels, hydra.inc\'s calls and registers, its data and BSS); sources that as assembles to the same bytes: hi with its labels (as -l), upper in the SDK\'s columns (-w), db (C, 20K) with ld65\'s labels, every opcode (three operands each) raw from an address (-c -o); a bank program (/rom/bin/echo: its text as linked, at $8000); its usage and a file not a program',
       init: 't_rc', cycles: 2500e6,
       pc: {
@@ -902,7 +1172,7 @@ module.exports = {
       get machine() {
         return { input: GPIO_LINES.map(l => '\u0101' + l[0] + '\r').join(''), gpioIn: 0xA5, ca1: [30e6, 40e6], i2c: { 0x50: 256, 0x68: 16 } };
       },
-      get expect() { return GPIO_LINES.map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')); },
+      get expect() { return GPIO_LINES.map(l => defaultBoard() === '2.0A' && l[0].endsWith('ls /dev/i2c') ? [l[0], l[1] + '\n6f'] : l).map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')); },
       check(m) {
         const f = [], mem = Buffer.from(m.i2c.devices.get(0x50).mem.subarray(0, 6)).toString('latin1');
         if (mem !== 'hello\n') f.push('the I2C memory at $50: ' + JSON.stringify(mem) + ', not "hello\\n"');
@@ -913,7 +1183,7 @@ module.exports = {
       },
     },
     {
-      name: 'clock', what: 'the clock: from a DS1747 at its start, /dev/time and date, the calendar (month ends, leap years), the chip set, stamps',
+      name: 'clock', what: 'the clock: from the time chip at its start, /dev/time and date, the calendar (month ends, leap years), the chip set, stamps',
       init: 't_rc', cycles: 80e6,
       get machine() {
         return { input: CLOCK_LINES.map(l => '\u0101' + l[0] + '\r').join(''), rtc: Date.UTC(2026, 9, 3, 15, 4, 5) / 1000 };
@@ -925,8 +1195,36 @@ module.exports = {
       // (The chip as the last time set it: 2024-02-29 12:00, a Thursday: day 5 from Sunday)
       check(m) {
         const r = m.rtc.regs(), f = [], hex = a => a.map(b => b.toString(16).padStart(2, '0')).join(' ');
-        if ((r[0] & 0x3F) !== 0x20 || r[7] !== 0x24 || (r[6] & 0x1F) !== 0x02 || (r[5] & 0x3F) !== 0x29 || (r[3] & 0x3F) !== 0x12 ||
-          (r[4] & 7) !== 5 || (r[1] & 0x80)) f.push('the DS1747: ' + hex(r) + ' (2024-02-29 12:00, day 5, running wanted)');
+        if (r[0] < 0x80 || r[2] !== 0x12 || (r[3] & 0x2F) !== 0x2D || r[4] !== 0x29 || (r[5] & 0x1F) !== 0x02 || r[6] !== 0x24)
+          f.push('the time chip: ' + hex(r) + ' (2024-02-29 12:00, day 5, running, its cell on wanted)');
+        return f;
+      },
+    },
+    {
+      name: 'slowmode', what: 'slow mode at the shells and in the languages: rc\'s speed (its own; a command\'s, a function\'s, a shell\'s it runs; an error; put back after Ctrl-C), C\'s hy_speed (ctest), hylang\'s speed and HyForth\'s slow, fast and slow? (lib proc), BASIC\'s SPEED$ (on a 1.8D board: always slow)',
+      init: 't_rc', cycles: 400e6,
+      get machine() {
+        return { input: SPEED_LINES.map(l => '\u0101' + l[0] + '\r' + (l[3] ? '\u0100' + l[3] : '')).join('') + ['speed slow hylang', '(use "proc")', '(list (speed) (speed :fast) (speed))', '(speed :quick)', '(speed :slow)', '(exit)',
+          'speed slow forth -l', 'lib proc', 'slow? . fast slow? . slow slow? .', 'speed', 'fast', 'speed', 'exit',
+          'speed slow basic', 'PRINT SPEED$: SPEED$ = "Fast": PRINT SPEED$: SHELL "speed"', 'SPEED$ = "slow": PRINT SPEED$', 'SPEED$ = "quick"', 'BYE', 'speed'].map(l => '\u0101' + l + '\r').join('') };
+      },
+      get expect() { const F = defaultBoard() === '2.0A' ? 'fast' : 'slow'; return SPEED_LINES.map(l => '% ' + l[0] + '\n' + l[1].replace(/F/g, F) + '\n%').concat(
+        'hylang> (list (speed) (speed :fast) (speed))\n=> {:slow :slow :' + F + '}\nhylang> (speed :quick)\n=> Error: \'speed\' expects :fast or :slow\nhylang> (speed :slow)\n=> :' + F + '\n',
+        '> slow? . fast slow? . slow slow? .\n-1 ' + (F === 'fast' ? '0' : '-1') + ' -1 \n/> speed\nslow\n/> fast\n/> speed\n' + F + '\n',
+        '> PRINT SPEED$: SPEED$ = "Fast": PRINT SPEED$: SHELL "speed"\nslow\n' + F + '\n' + F + '\n> SPEED$ = "slow": PRINT SPEED$\nslow\n> SPEED$ = "quick"\nillegal function call\n> BYE\n% speed\n' + F + '\n%'); },
+      sdcard: true,
+    },
+    {
+      name: 'timechip', what: 'the time chip never set (an MCP7940N on the I2C bus: a new one\'s oscillator and cell are off): stopped, the clock at 2000-01-01; setting the time starts it, its cell on; date trim (its OSCTRIM) read and set, the bus\'s subaddress put back',
+      init: 't_rc', cycles: 80e6,
+      get machine() { return { input: CHIP_LINES.map(l => '\u0101' + l[0] + '\r').join(''), rtc: 'unset' }; },
+      get expect() { return CHIP_LINES.map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : l[1] + '\n%')); },
+      // (2026-12-23, a Wednesday: day 4; the trim 23 the last set: $97)
+      check(m) {
+        const r = m.rtc.regs(), f = [], hex = a => a.map(b => b.toString(16).padStart(2, '0')).join(' ');
+        if (r[0] < 0x80 || r[1] !== 0 || r[2] !== 0 || r[3] !== 0x2C || r[4] !== 0x23 || (r[5] & 0x1F) !== 0x12 || r[6] !== 0x26)
+          f.push('the time chip: ' + hex(r) + ' (2026-12-23 00:00, day 4, running, its cell on wanted)');
+        if (m.rtc.trim() !== 0x97) f.push('its trim: ' + hex([m.rtc.trim()]) + ' (97 wanted)');
         return f;
       },
     },
@@ -946,6 +1244,40 @@ module.exports = {
         if (!(a.gapMin >= want - 0.05)) f.push('at 115200, characters ' + a.gapMin.toFixed(2) + ' bits apart: less than ' + want);
         if (a.overruns) f.push(a.overruns + ' bytes written to the ACIA while it was still sending');
         if (!m.ym.keyOns.some(k => k.startsWith('ch 7 '))) f.push('a BEL printed: no bell (no key-on on channel 7)');
+        return f;
+      },
+    },
+    {
+      // (Its hashes, in t_sha.s's order: the examples', whose answers are the standards', then each length's three)
+      name: 'sha', what: 'the sha library (modules/sha): SHA-256 and HMAC-SHA256, the standards\' examples (FIPS 180-4, RFC 4231), and every length from 0 to 200, to 131 with a key as long, and as characters (UTF-8), against Node\'s; its caller\'s bank kept; the time 4K takes',
+      init: 't_sha', cycles: 300e6,
+      budgets: [{ what: 'SHA-256, a block of 64 bytes', from: '<sha', to: 'sha>', per: 65, max: 74000 }],
+      check(m, out) {
+        const f = [], got = (out.match(/^h [0-9A-F]{64}\r?$/gm) || []).map(l => l.slice(2, 66).toLowerCase()), aa = Buffer.alloc(131, 0xAA);
+        const hash = (key, msg) => (key ? crypto.createHmac('sha256', key) : crypto.createHash('sha256')).update(msg).digest('hex');
+        const data = Buffer.from(Array.from({ length: 256 }, (x, i) => 73 * i + 41 & 255)), text = b => Buffer.from(b.toString('latin1'), 'utf8');
+        const want = [
+          ['"abc"', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'],
+          ['nothing', 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'],
+          ['56 letters', '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1'],
+          ['112 letters', 'cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1'],
+          ['RFC 4231\'s 1', 'b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7'],
+          ['its 2', '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'],
+          ['its 3', '773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe'],
+          ['its 4', '82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b'],
+          ['its 6', '60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54'],
+          ['its 7', '9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2'],
+        ];
+        for (let n = 0; n <= 200; n++) {
+          const msg = data.subarray(0, n), key = data.subarray(256 - n);
+          want.push([n + ' bytes', hash(null, msg)]);
+          if (n <= 131) want.push([n + ' bytes with a key', hash(key, msg)], [n + ' characters with a key', hash(text(key), text(msg))]);
+        }
+        this.notes = [got.length + ' hashes'];
+        if (got.length !== want.length) f.push(got.length + ' hashes said, not ' + want.length);
+        const bad = want.filter((w, i) => got[i] !== w[1]);
+        for (const [what] of bad.slice(0, 5)) f.push('wrong: ' + what);
+        if (bad.length > 5) f.push('and ' + (bad.length - 5) + ' more');
         return f;
       },
     },
@@ -1065,7 +1397,7 @@ module.exports = {
       },
       expect: ['db> n 2\n0832  20 48 08  jsr $0848\n3breakpoint 1\nPC=084E A=33 ', 'db> s\nPC=084F A=03 ', 'db> c\n2breakpoint 1\nPC=084E A=32 ',
         'db> u 0852\nPC=0852 A=01 ', 'db> n\n1PC=0855 A=00 ', 'db> u 0835\nPC=0835 A=00 ', 'db> u 083E\n!PC=083E A=90 X=01 ',
-        'db> n\nPC=E', 'db> c\n.PC=E', 'db> s\nit can\'t be stepped here: in a call, or a step over still running (c runs it on)\n',
+        'db> n\nPC=F', 'db> c\n.PC=F', 'db> s\nit can\'t be stepped here: in a call, or a step over still running (c runs it on)\n',
         'db> q\n\n% echo $status\n\n% '],
     },
     {
@@ -1075,10 +1407,12 @@ module.exports = {
         minus: ['<base', 'base>'], per: 1000, max: 200 }],
     },
     {
-      name: 'heap', what: 'hylang\'s runtime (modules/hylang/heap.inc, phase 1): values and fixnums, cells, symbols and atoms, strings; the collector (a list kept while garbage is taken back, a structure deeper than the mark stack, blobs dropped and the rest moved down); the heap growing, a million cells made and dropped with none lost, and its end (E_NOMEM)',
+      name: 'heap', what: 'hylang\'s runtime (modules/hylang/heap.inc, phase 1): values and fixnums, cells, symbols and atoms, strings; the collector (a list kept while garbage is taken back, a structure nested deep, a list of more lists than the mark stack holds, one that fills it, blobs dropped and the rest moved down); the heap growing, a million cells made and dropped with none lost, and its end (E_NOMEM)',
       init: 't_heap', cycles: 2000e6,
       budgets: [{ what: 'a cons made and put on a list (the fixnum made, cell_alloc, its words set)', from: '<cons', to: 'cons>', per: 1000, max: 550 },
         { what: 'a collection, 1000 cells live, a cell', from: '<gc1k', to: 'gc1k>', per: 1000, max: 310 },
+        // (The list once filled the mark stack, and every marked cell was scanned again: 581 a cell)
+        { what: 'a collection, 1900 cells live, 900 of them a list of 300 lists, a cell', from: '<gc300', to: 'gc300>', per: 1900, max: 310 },
         { what: 'a collection, 9000 cells live, a cell', from: '<gc9k', to: 'gc9k>', per: 9000, max: 255 }],
     },
     {

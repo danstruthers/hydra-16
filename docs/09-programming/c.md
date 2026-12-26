@@ -31,10 +31,10 @@ The C SDK is `reborn/sdk/c`; the build makes its library and copies it, with the
 | `include/num.h`, `numdefs.h` | The Hydra's numbers ([below](#numbers)) |
 | `include/asm.h`, `asmdefs.h` | The asm library: `dis_insn` (an instruction disassembled), symbol files (`lbl_load` ...) |
 | `include/dice.h` | Dice for games: a die and dice summed, with a modifier, open-ended dice, the best (or worst) of several rolls, and the random numbers they're rolled with (xorshift32, as hylang's and HyForth's; `rseed` seeds them): danlang's `lib/dice.dl` in C |
-| `include/harn.h` | HarnMaster's rules for a character, on `dice.h`'s dice: a character made at random (or from a template), its skills and their tests, the combat tables, falling, healing: danlang's `lib/harn.dl` in C.  The card's `hmchar` is written on it |
+| `include/harn.h` | HârnMaster's rules for a character, on `dice.h`'s dice: a character made at random (or from a template), its skills and their tests, the combat tables, falling, healing: danlang's `lib/harn.dl` in C.  The card's `hmchar` is written on it |
 | `include/bankprog.h`, `child.cfg` | A program's own bank programs, its **children** ([the kernel](../03-base/kernel.md#bank-programs)): `bank_fn` has one loaded and gives a handle to an entry, `bank_call` calls it; `child.cfg` is a child's link (an o65 module at `$8000`) |
 | `hydra.cfg` | The link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
-| `lib/` | The library's sources, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c` and `hyspawn.c` the rest, and `hyregs.c` the registers they share |
+| `lib/` | The library's sources, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c`, `hyspawn.c` and `hyspeed.c` the rest, and `hyregs.c` the registers they share |
 | `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `ctest`, `ntest`, `harn` (a character made and a blow struck at it: `harn.h`), and the multitasking demos |
 
 ---
@@ -84,12 +84,15 @@ int main (int argc, char* argv[])
   the key.
 * The window's chrome (`hydra.h`): `hy_wlabel` its title, `hy_wstatus` its status line (the footer's `%s`),
   `hy_wctl` any line of its `wctl` (`chrome screen off` ...); `hy_wnew (flags)` a window made, not shown (`HY_WGROUP`:
-  in a group of its own), its number: its files `#cN` (`#cN/cons` ...), the window gone with its last cons closed.
+  in a group of its own), its number: its files `#cN` (`#cN/cons` ...), or `#kN` for a program on the Vera X's screen
+  (`getenv ("console")` says which), the window gone with its last cons closed.
 * Sound (`snd.h`): claim the channels it uses (`snd_claim`), then patches, notes, volumes, bends and drums on
   them; they're given back as it ends.  `snd_play` plays a song in the background (`play`, in a task of its own).
 * `time` is the system's clock (`/dev/time`; `hy_time`, in seconds since 2000), `clock` the ticks since the
   program's start; `sleep` and `hy_sleep_ticks` let the other tasks run, and `hy_sleep_until` sleeps till a tick
   count (for steady timing: a time already passed returns at once).
+* `hy_speed (HY_SPEED_SLOW)` puts the program in slow mode, 3.58 MHz, and answers what its speed was, to put back;
+  `HY_SPEED_ASK` only asks.  What it starts has its speed.  A 1.8D board's is always slow.
 * Its RAM: `$0800` to `$7F00`, for the program, its BSS, the heap (`malloc`) and the C stack (2K); its own RAM
   banks at `$8000`-`$9FFF` (`hy_banks_alloc`, `hy_bank`).  The 6502's stack is 256 bytes: deep recursion runs
   out of it.  cc65's runtime has the zero page from `$22` (26 bytes); the program's own goes after it, to `$7F`.
@@ -204,8 +207,10 @@ lines whole and in turn, no fork ever in two hands and the deadlock seen, every 
 ```
 #include <hydra.h>
 
+unsigned char info[HY_TI_SIZE];
 struct hy_regs r;
 r.a = 0;                                    /* .A: a task */
+r.r[0] = (unsigned) info;                   /* r0: where what's known of it goes */
 if (hy_call (HY_TASKINFO, &r) != 0) ...     /* 0, or the error code (and errno, _oserror) */
 ```
 

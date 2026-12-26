@@ -11,8 +11,10 @@
 ;   too), or nothing in hand (ui_cmd, and ui_keys unless GW_NOKEYS): 0, the hold over.
 ;   A line its own (the parser's request's seq, the UI's ui_cmd, its keys' number ui_keys, GW_NOKEYS too, and its Enter,
 ;   ui_enter, gw2's: a line
-;   typed again, its command's answer begun, a new line's first key before its seq's posted, each its own hold): held from the first time it's asked, GW_CMD ticks
-;   while a command's in hand, GW_KEYS while its keys go on; then 0 till the next line.  GW_LOOK: a look one way's
+;   typed again, its command's answer begun, a new line's first key before its seq's posted, each its own hold): held
+;   GW_CMD ticks from the first time it's asked while a command's in hand; while its keys go on, GW_KEYS from its first
+;   key (the hub's ui_kt), whichever task asks and when: the minds, then the senses for them, then the world with their
+;   intents, all at work again at once, not three seconds each after the last (2026-12-24); then 0 till the next line.  GW_LOOK: a look one way's
 ;   rest awaited (the hub's way_want) in hand as a command is; GW_ALL: held as long as anything's in hand, no limit
 ;   (the world's time believed: speed6's, 2026-11-19, its pass run at the next that's free).
 ;   GW_REST: at the real paces (tpr not 0), a look one way's rest awaited (the maker's chunk: speed7's, the
@@ -180,14 +182,18 @@ gw_held:
             iny
             pla
             sta         (r0),Y
-            bra         @held
+            lda         r3                              ; (A line's keys alone: their hold since its first key, so perhaps
+            bne         @held                           ;   run out already)
+            lda         #1
 @running:
             cmp         #1
             bne         @over                           ; (Run out: on, till the next line)
             lda         r1                              ; (No limit: held while anything's in hand)
             and         #GW_ALL
             bne         @held
-            jsr         TICKS                           ; Run out yet: the ticks since t0 against GW_CMD or GW_KEYS
+            jsr         TICKS                           ; Run out yet: a command's, the ticks since t0 against GW_CMD;
+            ldy         r3                              ;   a line's keys', those since its first key (the hub's ui_kt)
+            beq         @keys                           ;   against GW_KEYS
             phx
             sec
             ldy         #GS_T0
@@ -197,8 +203,6 @@ gw_held:
             iny
             sbc         (r0),Y
             sta         r2 + 1
-            lda         r3
-            beq         @keys
             lda         r2
             cmp         #<GW_CMD
             lda         r2 + 1
@@ -206,6 +210,12 @@ gw_held:
             bcc         @held
             bra         @out
 @keys:
+            sec
+            sbc         HUB_WINDOW + HUBO_KT
+            sta         r2
+            txa
+            sbc         HUB_WINDOW + HUBO_KT + 1
+            sta         r2 + 1
             lda         r2
             cmp         #<GW_KEYS
             lda         r2 + 1

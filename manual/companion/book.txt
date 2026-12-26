@@ -51,6 +51,7 @@ proj7.md
 proj8.md
 proj9.md
 proj10.md
+proj11.md
 part4.md
 card1.md
 card2.md

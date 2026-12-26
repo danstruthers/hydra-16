@@ -3,8 +3,8 @@
 ;
 ; NOTE marks a note pending in a task (TK_NOTES and TK_NOTED, in its zero page) and wakes it if it waits (WAIT,
 ; SLEEP, BLOCKED); a note to a note group goes to each task in it.  A task takes its notes in its own code, never
-; inside the kernel: when the switch into it finds one pending and its frame in its own code (W = 0, its PC below
-; $E000: sched.s), and when a system call that waits (WAIT, PAUSE, SLEEP, SLEEP_UNTIL, GETC) ends early for one,
+; inside the kernel: when the switch into it finds one pending and its frame in its own code (the resident page, its
+; PC below $E000: sched.s), and when a system call that waits (WAIT, PAUSE, SLEEP, SLEEP_UNTIL, GETC) ends early for one,
 ; with E_INTR (K_NOTE_RETURN).  Either way its state is a frame on its stack (U Y W X A P PC), and K_NOTE_TRAMP
 ; runs in the task: each note to its handler (NOTIFY) with .A = the note, which returns C = 0 to go on (the next
 ; note, then the frame is resumed) or C = 1 for the default.  With no handler, and for NOTE_KILL, the default:
@@ -21,6 +21,8 @@
 K_NOTE:
             jsr         K_NOTE_POST
             jmp         K_NOTE_CHECK
+
+.segment "KFIX2"                                             ; (An irq entry may call these)
 
 ; NOTE_POST: NOTE's work, without taking the caller's own notes: from a task, or an irq entry (quick looks only,
 ; IRQs off for each task; but a note to a group is too long for an irq entry: NOTE_QUEUE).  IN, OUT: as NOTE's.
@@ -94,6 +96,8 @@ K_NOTE_QUEUE:
             lda         #0
             rts
 
+.segment "KCODE"
+
 ; The notes irq entries queued, posted (and the tasks woken): in the kernel task, IRQs on (its idle loop)
 K_NOTE_QUEUED:
             stz         K0_NQ_ANY
@@ -123,6 +127,8 @@ K_NOTE_QUEUED:
             dex
             bpl         @group
             rts
+
+.segment "KFIX2"
 
 q_srch:                                                     ; (q_post's: free, or not started; here, in its branches'
             sty         T_REGISTER                          ;   reach, CAND_SET the longer since even3's)
@@ -180,8 +186,8 @@ q_post:
             ora         TK_NOTES + 2
             sta         TK_NOTES + 2
 @noted:
-            lda         #1
-            sta         TK_NOTED
+            lda         #NTD_NOTE
+            tsb         TK_NOTED
             lda         TK_NOTES                            ; A kill: a stopped task goes on, to take it
             and         #1 << NOTE_KILL
             beq         :+
@@ -219,24 +225,40 @@ q_post:
             sta         TK_WOKEN
             bra         @done
 
+.segment "KCODE"
+
 ; PAUSE, as programs call it: a note pending (it wakes the task) is taken on the way out
 K_UPAUSE:
             jsr         K_PAUSE
             jmp         K_NOTE_CHECK
 
 ; The end of a system call, at the program's return address (the stack's top): through the notes pending, if
-; any (and its handler isn't running), else back.  Keeps .A, .X, .Y and the flags
+; any (and its handler isn't running, but for a kill), else back.  With an alarm on, its time's looked at (a task
+; that only waits is never switched back to in its own code).  Keeps .A, .X, .Y and the flags
 K_NOTE_CHECK:
             php
             pha
             lda         TK_INNOTE
-            bne         @back
+            bne         @handler
             lda         TK_NOTED
             beq         @back
+            bmi         @note
+            phx                                             ; (NTD_ALARM alone)
+            phy
+            jsr         K_ALARM_LOOK
+            ply
+            plx
+            bit         TK_NOTED
+            bpl         @back
+@note:
             pla
             plp
             bra         K_NOTE_RETURN
 
+@handler:                                                   ; (Its handler's call: a kill alone)
+            lda         TK_NOTES
+            and         #1 << NOTE_KILL
+            bne         @note
 @back:
             pla
             plp
@@ -273,9 +295,13 @@ K_NOTE_RETURN:
             lda         U_REGISTER
             pha                                             ; U
 
-; The trampoline: in the noted task, its frame on its stack's top.  Its notes, then the frame
+; The trampoline: in the noted task, its frame on its stack's top.  Its notes (its alarm's, if its time has come),
+; then the frame
 K_NOTE_TRAMP:
             cli
+            jsr         K_ALARM_LOOK
+            bit         TK_NOTED                            ; (The alarm alone, and not come: once a tick)
+            bpl         @resume
 @next:
             jsr         K_NOTE_TAKE
             beq         @resume
@@ -318,7 +344,40 @@ K_NOTE_TRAMP:
 @handler:
             jmp         (TA_NOTIFY)
 
-; The note to take: the kill first, then the lowest; its bit cleared, and TK_NOTED with the last.  OUT: .A = it,
+; This task's alarm (ALARM), if it's on: has its time come?  Then it's off, and the note NOTE_ALARM is pending.  With
+; the task's own code about to go on, never as it waits: so an alarm ends no wait.  Modifies .A, .X
+K_ALARM_LOOK:
+            bit         TK_NOTED
+            bvc         @rts
+            ldx         T_REGISTER
+            php
+            sei
+            clc                                             ; Its time less now less 1, 24 bits: < 0?
+            lda         TK_ALARM
+            stz         T_REGISTER                          ; ---- The kernel task's
+            sbc         K0_TICKS
+            stx         T_REGISTER                          ; ---- This task
+            lda         TK_ALARM + 1
+            stz         T_REGISTER                          ; ---- The kernel task's
+            sbc         K0_TICKS + 1
+            stx         T_REGISTER                          ; ---- This task
+            lda         TK_ALARMH
+            stz         T_REGISTER                          ; ---- The kernel task's
+            sbc         K0_TICKS + 2
+            stx         T_REGISTER                          ; ---- This task
+            bpl         @back
+            lda         #NTD_ALARM
+            trb         TK_NOTED
+            lda         #1 << NOTE_ALARM
+            tsb         TK_NOTES
+            lda         #NTD_NOTE
+            tsb         TK_NOTED
+@back:
+            plp
+@rts:
+            rts
+
+; The note to take: the kill first, then the lowest; its bit cleared, and TK_NOTED's with the last.  OUT: .A = it,
 ; Z = 1 if there's none.  Modifies .X, .Y
 K_NOTE_TAKE:
             php
@@ -337,7 +396,8 @@ K_NOTE_TAKE:
             iny
             cpy         #4
             bne         @byte
-            stz         TK_NOTED                            ; (None)
+            lda         #NTD_NOTE                           ; (None)
+            trb         TK_NOTED
             plp
             lda         #0
             rts
@@ -367,14 +427,17 @@ K_NOTE_TAKE:
             ora         TK_NOTES + 2
             ora         TK_NOTES + 3
             bne         :+
-            stz         TK_NOTED
+            lda         #NTD_NOTE
+            trb         TK_NOTED
 :
             plp
             txa                                             ; (Z: 0, a note)
             rts
 
-.segment "KRODATA"
+.segment "KFIXDATA"
 N_BIT8:     .byte       $01, $02, $04, $08, $10, $20, $40, $80
+
+.segment "KRODATA"
 ; By note (0: a program's own, 16-31): its exit code (0: 128 + the note) and name
 N_CODES:    .byte       0, 130, 137, 129, 142, 133
 N_MSG_LO:   .byte       <N_S_NOTE, <N_S_INTR, <N_S_KILL, <N_S_HUP, <N_S_ALRM, <N_S_BRK
@@ -387,7 +450,7 @@ N_S_ALRM:   .byte       "alarm", 0
 N_S_BRK:    .byte       "sys: brk", 0
 
 ; ****************************************************************************
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; NOTIFY: the note handler.  IN: r0 = it, or 0 for none (the defaults).  OUT: C = 0
 K_NOTIFY:
@@ -398,3 +461,79 @@ K_NOTIFY:
             clc
             rts
 
+; ALARM: the note NOTE_ALARM for this task once .A/.X ticks have passed (1-32767; 0: none), in place of the one there
+; was.  OUT: C = 0, .A/.X = the ticks that were left of that one (1 at least), or 0 (none); or C = 1, .A = E_INVAL,
+; E_PERM (a driver takes no notes).  Its time is the task's own (TK_ALARM), and nothing counts it: the notes' way looks
+; at it (K_ALARM_LOOK) when the switch comes back to the task in its own code, a tick apart at most, and as a system
+; call ends.  Modifies .Y, K_PTR, K_PTR2, K_CNT, K_TMP
+K_ALARM:
+            sta         K_PTR
+            stx         K_PTR + 1
+            lda         TK_FLAGS
+            and         #TF_DRIVER
+            bne         @perm
+            txa
+            bmi         @inval
+            ldy         T_REGISTER                          ; K_CNT, K_TMP: now, 24 bits
+            php
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         K0_TICKS
+            ldx         K0_TICKS + 1
+            sty         T_REGISTER                          ; ---- Back
+            sta         K_CNT
+            stx         K_CNT + 1
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         K0_TICKS + 2
+            sty         T_REGISTER                          ; ---- Back
+            plp
+            sta         K_TMP
+            stz         K_PTR2                              ; K_PTR2: what was left
+            stz         K_PTR2 + 1
+            bit         TK_NOTED
+            bvc         @new
+            sec
+            lda         TK_ALARM
+            sbc         K_CNT
+            sta         K_PTR2
+            lda         TK_ALARM + 1
+            sbc         K_CNT + 1
+            sta         K_PTR2 + 1
+            lda         TK_ALARMH
+            sbc         K_TMP
+            bmi         :+
+            lda         K_PTR2
+            ora         K_PTR2 + 1
+            bne         @new
+:
+            lda         #1                                  ; (Its time has come, and it's not been looked at)
+            sta         K_PTR2
+            stz         K_PTR2 + 1
+@new:
+            lda         #NTD_ALARM
+            trb         TK_NOTED
+            lda         K_PTR
+            ora         K_PTR + 1
+            beq         @done
+            clc
+            lda         K_PTR
+            adc         K_CNT
+            sta         TK_ALARM
+            lda         K_PTR + 1
+            adc         K_CNT + 1
+            sta         TK_ALARM + 1
+            lda         K_TMP
+            adc         #0
+            sta         TK_ALARMH
+            lda         #NTD_ALARM
+            tsb         TK_NOTED
+@done:
+            lda         K_PTR2
+            ldx         K_PTR2 + 1
+            clc
+            rts
+
+@inval:
+            FAIL        E_INVAL
+@perm:
+            FAIL        E_PERM

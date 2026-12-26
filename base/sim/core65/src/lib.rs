@@ -1,11 +1,12 @@
 // core65 - the Hydra-16's W65C02S and its memory map as WebAssembly (base/sim/lib/core.js loads it; machine.js runs
 // it): the instructions, cycles and bus accesses of base/sim/lib/cpu65c02.js, in the same order, and machine.js's
-// task RAM, bank window, paged ROM, BIOS ROM, T/U/V/W and IRQ vector RAM; the I/O page, the RTC's registers, the
+// task RAM, bank window, paged ROM, BIOS ROM, T/U/V/W and IRQ vector RAM; the I/O page, the
 // hub writers' hook and the rest go back to JavaScript (the imports), the devices with them.  The run loop's
 // per-instruction work is machine.js's runQuick's, and its trace ring's: the core runs until the devices want a
 // tick (devNext), an interrupt is to be taken, the CPU waits (WAI) or stops (STP), or the cycle limit, and
 // machine.js does the rest.  Built by build.js with Rust's wasm32-unknown-unknown target (cargo build --release),
 // when Rust is there and this file has changed; else the committed base/sim/lib/core65.js (the bytes) is used.
+// A 2.0A board's map, waits and slow mode (S_BOARD20) are machine.js's and cpu65c02.js's too.
 // Also run_flat: the CPU alone on a flat 64K (a benchmark: STP stops it).
 // The guards (machine.js's opt.guard, S_GUARD's bits): an instruction fetched from the bank window ($8000-$9FFF)
 // whose page the code table (GCODE: a task's bank, its 32 pages a bit each) doesn't mark (1); a write into the
@@ -25,8 +26,6 @@ extern "C" {
   fn io_rd(a: u32, io_at: f64, c0: f64) -> u32;
   fn io_wr(a: u32, v: u32, io_at: f64, c0: f64);
   fn shared_write(k: u32, off: u32, v: u32);
-  fn rtc_rd(r: u32) -> u32;
-  fn rtc_wr(r: u32, v: u32);
   fn reached(kind: u32, k: u32);
   fn stack_low(t: u32, s: u32);
   fn brk_vector() -> u32;
@@ -53,11 +52,12 @@ const S_A: usize = 0; const S_X: usize = 1; const S_Y: usize = 2; const S_S: usi
 const S_LASTPC: usize = 6; const S_WAITING: usize = 7; const S_HALTED: usize = 8; const S_REGT: usize = 9; const S_REGU: usize = 10;
 const S_V: usize = 11; const S_REGW: usize = 12; const S_IRQN: usize = 13; const S_TYPED: usize = 14; const S_IOFFFROM: usize = 15;
 const S_TRACELEN: usize = 16; const S_RINGAT: usize = 17; const S_RINGN: usize = 18; const S_NWATCH: usize = 19; const S_WATCH: usize = 20;
-const S_SKIP: usize = 29; const S_HOOK: usize = 30; const S_RTC: usize = 31; const S_SHAREDU: usize = 32; const S_NOSHARED: usize = 33;
+const S_SKIP: usize = 29; const S_HOOK: usize = 30; const S_SHAREDU: usize = 32; const S_NOSHARED: usize = 33;
 const S_BANKS: usize = 34; const S_PROMLEN: usize = 35; const S_TR: usize = 36; const S_TB: usize = 37; const S_SB: usize = 38;
 const S_PROM: usize = 39; const S_OSROM: usize = 40; const S_VEC: usize = 41; const S_RING: usize = 42; const S_FLAGS: usize = 43;
+const S_BOARD20: usize = 44; const S_OSMASK: usize = 45; const S_J5: usize = 46; const S_SWITCHES: usize = 47;   // (2.0A's: its ROM's pages less 1)
 const S_STACKLOW: usize = 48;
-const S_GWATCH: usize = 28; const S_GUARD: usize = 44; const S_GCODE: usize = 45; const S_GSTORE: usize = 46; const S_GHUBK: usize = 47;
+const S_GWATCH: usize = 28; const S_GUARD: usize = 66; const S_GCODE: usize = 67; const S_GSTORE: usize = 68; const S_GHUBK: usize = 69;
 const S_GLOAD: usize = 64; const S_GROM: usize = 65;
 const G_SLOTS: usize = 513;                                   // (A task's code table: its banks, 256 shared, none)
 const G_WATCHES: u32 = 2 | 4 | 8;                             // (The watched bytes: the stacks' (4), the tables' part (2, 8))
@@ -77,6 +77,8 @@ trait Bus {
   fn pushed(&mut self, _s: u32) {}
   fn vector(&mut self) -> u32 { 0 }
   fn set_regs(&mut self, _c: &Regs) {}
+  fn slow(&self) -> bool { false }                            // (Slow mode; the slow accesses' waits since last asked)
+  fn waits(&mut self) -> u64 { 0 }
 }
 struct Regs { a: u32, x: u32, y: u32, s: u32, p: u32, pc: u32, cyc: u64, extra: u32, crossed: u32, last_pc: u32, io_at: u64 }
 
@@ -122,7 +124,7 @@ impl<'b, M: Bus> Cpu<'b, M> {
     let a = self.r.a as i32; let vi = v as i32; let b = 1 - (self.r.p & C) as i32; let r = a - vi - b;
     let mut lo = (a & 15) - (vi & 15) - b; let mut hi = (a >> 4) - (vi >> 4);
     if lo < 0 { lo -= 6; hi -= 1; } if hi < 0 { hi -= 6; }
-    self.r.p = (self.r.p & !C) | (if r >= 0 { C } else { 0 });
+    self.r.p = (self.r.p & !(C | V)) | (if r >= 0 { C } else { 0 }) | (if (a ^ vi) & (a ^ r) & 0x80 != 0 { V } else { 0 });
     self.r.a = self.nz((((hi << 4) | (lo & 15)) & 0xFF) as u32);
   }
   #[inline(always)] fn cmp(&mut self, r: u32, v: u32) { let t = r as i32 - v as i32; self.r.p = (self.r.p & !C) | (if t >= 0 { C } else { 0 }); self.nz((t & 0xFF) as u32); }
@@ -146,7 +148,8 @@ impl<'b, M: Bus> Cpu<'b, M> {
     c.r.last_pc = c.r.pc;
     let op = c.fetch();
     c.r.crossed = 0; c.r.extra = 0;
-    c.r.io_at = c.r.cyc + CYC[op as usize] as u64 - 1;
+    let slow = c.m.slow(); let from = if slow { c.r.cyc + 1 - (c.r.cyc & 1) } else { c.r.cyc };
+    c.r.io_at = from + (if slow { 2 * CYC[op as usize] as u64 } else { CYC[op as usize] as u64 }) - 1;
     let mut why = 0;
     macro_rules! rmw { ($mode:ident, $f:ident) => {{ let a = c.$mode(); let v = c.rd(a); let r = c.$f(v); c.wr(a, r); }} }
     macro_rules! ld { ($reg:ident, $mode:ident) => {{ let a = c.$mode(); let v = c.rd(a); c.r.$reg = c.nz(v); }} }
@@ -234,7 +237,9 @@ impl<'b, M: Bus> Cpu<'b, M> {
         else { c.wr(z, if op & 0x80 != 0 { v | (1 << n) } else { v & !(1 << n) }); }
       }
     }
-    c.r.cyc += CYC[op as usize] as u64 + c.r.extra as u64 + (if c.r.crossed != 0 && PAGE_X[op as usize] != 0 { 1 } else { 0 });
+    let n = CYC[op as usize] as u64 + c.r.extra as u64 + (if c.r.crossed != 0 && PAGE_X[op as usize] != 0 { 1 } else { 0 });
+    let w = c.m.waits(); c.r.io_at += w;
+    c.r.cyc = from + (if slow { 2 * n } else { n + w });
     why
   }
 }
@@ -243,11 +248,14 @@ impl<'b, M: Bus> Cpu<'b, M> {
 struct Mach {
   t: u32, u: u32, w: u32, vreg: u32, reg_t: u32, reg_u: u32, reg_w: u32,
   tr: usize, tb: usize, sb: usize, prom: usize, osrom: usize, vec: usize, flags: usize,
-  banks: u32, prom_len: u32, shared_on: bool, shared_u: u32, noshared: bool, hook: bool, rtc: bool,
+  banks: u32, prom_len: u32, shared_on: bool, shared_u: u32, noshared: bool, hook: bool,
   c0: u64,                                                    // (The instruction's first cycle)
   cur: *const Regs,
   gflags: u32, gcode: usize, gstore: usize, gload: usize, gwatch: usize, ghubk: i32, grom: usize,   // (The guards: S_GUARD's ...)
   gw: [u32; 4], gwk: [u32; 4],                                // (The task's watched bytes, kind << 8 | limit)
+  v20: bool, os_mask: u32, j5: bool, switches: u32,           // (A 2.0A board's)
+  ebase: usize, fbase: usize,                                 // (The BIOS ROM's page at $E000, and at $F000: where, less the address)
+  half: bool, wait: u64,                                      // (Slow mode; this instruction's waits)
 }
 impl Mach {
   #[inline(always)] fn b(&self, o: usize) -> u32 { unsafe { *(o as *const u8) as u32 } }
@@ -260,7 +268,7 @@ impl Mach {
       let r = &*self.cur;
       SI[S_A] = r.a as i32; SI[S_X] = r.x as i32; SI[S_Y] = r.y as i32; SI[S_S] = r.s as i32; SI[S_P] = r.p as i32; SI[S_PC] = r.pc as i32;
       SI[S_LASTPC] = r.last_pc as i32; SI[S_REGT] = self.reg_t as i32; SI[S_REGU] = self.reg_u as i32; SI[S_V] = self.vreg as i32; SI[S_REGW] = self.reg_w as i32;
-      SF[F_CYC] = self.c0 as f64; SF[F_IOAT] = r.io_at as f64;
+      SF[F_CYC] = self.c0 as f64; SF[F_IOAT] = (r.io_at + self.wait) as f64;
     }
   }
   #[inline(always)]
@@ -270,10 +278,15 @@ impl Mach {
   }
   // (The rare ways, out of the quick ones' way)
   #[inline(never)] fn first_reach(&mut self, kind: u32, k: u32) { self.out(); unsafe { reached(kind, k); } }
-  #[inline(never)] fn io_read(&mut self, a: u32) -> u32 { self.out(); let io_at = unsafe { (*self.cur).io_at } as f64; unsafe { io_rd(a, io_at, self.c0 as f64) } }
-  #[inline(never)] fn io_write(&mut self, a: u32, v: u32) { self.out(); let io_at = unsafe { (*self.cur).io_at } as f64; unsafe { io_wr(a, v, io_at, self.c0 as f64); } }
-  #[inline(never)] fn rtc_read(&mut self, a: u32) -> u32 { self.out(); unsafe { rtc_rd(a - 0x7FF8) } }
-  #[inline(never)] fn rtc_write(&mut self, a: u32, v: u32) { self.out(); unsafe { rtc_wr(a - 0x7FF8, v); } }
+  // (machine.js's ioWait; OUT: the access's cycle)
+  fn io_wait(&mut self, a: u32) -> f64 {
+    let at = unsafe { (*self.cur).io_at } + self.wait;
+    if !self.v20 || a < 0xFF10 || self.half || self.j5 && a >= 0xFF20 && a < 0xFF40 { return at as f64; }
+    let n = 2 - (at & 1);
+    self.wait += n; (at + n) as f64
+  }
+  #[inline(never)] fn io_read(&mut self, a: u32) -> u32 { let io_at = self.io_wait(a); self.out(); unsafe { io_rd(a, io_at, self.c0 as f64) } }
+  #[inline(never)] fn io_write(&mut self, a: u32, v: u32) { let io_at = self.io_wait(a); self.out(); unsafe { io_wr(a, v, io_at, self.c0 as f64); } }
   #[inline(never)] fn hook_write(&mut self, k: u32, off: u32, v: u32) { self.out(); unsafe { shared_write(k, off, v); } }
   #[inline(never)] fn rd_high(&mut self, a: u32) -> u32 {
     if a < 0xFFF0 { return self.io_read(a); }
@@ -282,18 +295,26 @@ impl Mach {
       let o = self.vec + ((self.vreg & 15) as usize) * 2;
       return if a == 0xFFFE { self.b(o) } else { self.b(o + 1) };
     }
-    self.b(self.osrom + (self.w as usize) * 0x2000 + (a - 0xE000) as usize)
+    if self.v20 && a < 0xFFFA { return if a == 0xFFF4 { self.switches } else { 0xFF }; }
+    self.b(self.fbase.wrapping_add(a as usize))
   }
   #[inline(never)] fn wr_high(&mut self, a: u32, v: u32) {
     if a < 0xFFF0 { self.io_write(a, v); return; }
     if a == 0xFFF0 { self.reg_t = v; self.t = v & 15; if self.gflags & G_WATCHES != 0 { self.load_watch(); } return; }
     if a == 0xFFF1 { self.set_u(v); return; }
     if a == 0xFFF2 { self.vreg = v; return; }
-    if a == 0xFFF3 { self.reg_w = v; self.w = v & 15; return; }
+    if a == 0xFFF3 { self.set_w(v); return; }
     if a == 0xFFFE || a == 0xFFFF {
       let o = self.vec + ((self.vreg & 15) as usize) * 2;
       self.setb(if a == 0xFFFE { o } else { o + 1 }, v);
     }
+  }
+  fn set_w(&mut self, v: u32) {
+    self.reg_w = v;
+    if self.v20 {
+      self.w = v & 0x7F; self.half = v >= 0x80;
+      self.ebase = (self.osrom + ((self.w & self.os_mask) as usize) * 0x1000).wrapping_sub(0xE000); self.fbase = self.osrom.wrapping_sub(0xF000);
+    } else { self.w = v & 15; self.ebase = (self.osrom + (self.w as usize) * 0x2000).wrapping_sub(0xE000); self.fbase = self.ebase; }
   }
   fn set_u(&mut self, v: u32) { self.reg_u = v; self.u = v & 15; self.shared_on = !self.noshared && self.u < self.shared_u; }
   // The guards' ways.  The task's watched bytes (GWATCH: 4 a task, 4 bytes each: the address, kind, limit; kind 0
@@ -361,10 +382,11 @@ impl Mach {
 }
 impl Bus for Mach {
   #[inline(always)] fn set_regs(&mut self, c: &Regs) { self.cur = c as *const Regs; }
+  #[inline(always)] fn slow(&self) -> bool { self.half }
+  #[inline(always)] fn waits(&mut self) -> u64 { let w = self.wait; self.wait = 0; w }
   #[inline(always)]
   fn rd(&mut self, a: u32) -> u32 {
     if a < 0x8000 {
-      if self.rtc && a >= 0x7FF8 && self.t == 15 { return self.rtc_read(a); }
       return self.b(self.tr + (self.t as usize) * 0x8000 + a as usize);
     }
     if a < 0xA000 {
@@ -386,14 +408,13 @@ impl Bus for Mach {
       let off = ((r & 0xF3) | ((r & 0x04) << 1) | ((r & 0x08) >> 1)) * 0x4000 + ((a - 0xA000) ^ 0x2000);
       return if off < self.prom_len { self.b(self.prom + off as usize) } else { 0xFF };
     }
-    if a < 0xFF00 { return self.b(self.osrom + (self.w as usize) * 0x2000 + (a - 0xE000) as usize); }
+    if a < 0xFF00 { return self.b((if a < 0xF000 { self.ebase } else { self.fbase }).wrapping_add(a as usize)); }
     self.rd_high(a)
   }
   #[inline(always)]
   fn wr(&mut self, a: u32, v: u32) {
     let v = v & 0xFF;
     if a < 0x8000 {
-      if self.rtc && a >= 0x7FF8 && self.t == 15 { self.rtc_write(a, v); return; }
       if self.gflags & G_WATCHES != 0 && (a == self.gw[0] || a == self.gw[1] || a == self.gw[2] || a == self.gw[3]) { self.watch_write(a, v); }
       self.setb(self.tr + (self.t as usize) * 0x8000 + a as usize, v); return;
     }
@@ -431,14 +452,16 @@ impl Bus for Mach {
 pub extern "C" fn run(skip: u32) -> u32 {
   unsafe {
     let mut m = Mach {
-      t: (SI[S_REGT] & 15) as u32, u: 0, w: (SI[S_REGW] & 15) as u32, vreg: SI[S_V] as u32, reg_t: SI[S_REGT] as u32, reg_u: 0, reg_w: SI[S_REGW] as u32,
+      t: (SI[S_REGT] & 15) as u32, u: 0, w: 0, vreg: SI[S_V] as u32, reg_t: SI[S_REGT] as u32, reg_u: 0, reg_w: 0,
       tr: SI[S_TR] as usize, tb: SI[S_TB] as usize, sb: SI[S_SB] as usize, prom: SI[S_PROM] as usize, osrom: SI[S_OSROM] as usize,
       vec: SI[S_VEC] as usize, flags: SI[S_FLAGS] as usize, banks: SI[S_BANKS] as u32, prom_len: SI[S_PROMLEN] as u32,
-      shared_on: false, shared_u: SI[S_SHAREDU] as u32, noshared: SI[S_NOSHARED] != 0, hook: SI[S_HOOK] != 0, rtc: SI[S_RTC] != 0,
+      shared_on: false, shared_u: SI[S_SHAREDU] as u32, noshared: SI[S_NOSHARED] != 0, hook: SI[S_HOOK] != 0,
       c0: 0, cur: core::ptr::null(),
       gflags: SI[S_GUARD] as u32, gcode: SI[S_GCODE] as usize, gstore: SI[S_GSTORE] as usize, gload: SI[S_GLOAD] as usize, gwatch: SI[S_GWATCH] as usize,
       ghubk: SI[S_GHUBK], grom: SI[S_GROM] as usize, gw: [0xFFFF_FFFF; 4], gwk: [0; 4],
+      v20: SI[S_BOARD20] != 0, os_mask: SI[S_OSMASK] as u32, j5: SI[S_J5] != 0, switches: SI[S_SWITCHES] as u32, ebase: 0, fbase: 0, half: false, wait: 0,
     };
+    m.set_w(SI[S_REGW] as u32);
     m.set_u(SI[S_REGU] as u32);
     if m.gflags & G_WATCHES != 0 { m.load_watch(); }
     let gfetch = m.gflags & 1 != 0;
@@ -464,7 +487,7 @@ pub extern "C" fn run(skip: u32) -> u32 {
       last_start = cyc as f64;
       c.m.c0 = cyc;
       if SI[S_TYPED] != 0 {                                    // IRQs-off stretches, from the first key typed
-        if c.r.p & I != 0 { if ioff_at < 0.0 { ioff_at = cyc as f64; ioff_from = c.m.w << 16 | c.r.pc; } }
+        if c.r.p & I != 0 { if ioff_at < 0.0 { ioff_at = cyc as f64; ioff_from = (if c.m.slow() { 1 << 30 } else { 0 }) | c.m.w << 16 | c.r.pc; } }
         else if ioff_at >= 0.0 {
           let n = cyc as f64 - ioff_at; let (f, at) = (ioff_from, ioff_at); ioff_at = -1.0;
           c.m.cur = &c.r as *const Regs; c.m.out(); ioff_note(n, f, c.m.w << 16 | c.r.last_pc, at);

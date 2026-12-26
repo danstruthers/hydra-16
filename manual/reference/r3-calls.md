@@ -7,7 +7,8 @@ holds an error code (Appendix G). A call may change A, X, Y, the flags and r0 to
 doesn't use for a result; it never changes the program's own zero page, $22 to $7F.
 
 A call that *can wait* may suspend the task until something happens elsewhere: a key, a disk, another task. A
-note delivered to the task ends such a wait, and the call returns `E_INTR`.
+note delivered to the task ends such a wait, and the call returns `E_INTR`. (`ALARM`'s own note is the exception:
+it ends no wait, and is taken once the call is done.)
 
 Each call's name is defined in `hydra.inc` (`/lib/as`), with the constants and error codes used here. The
 constants and the error codes are listed at the end of the chapter.
@@ -34,15 +35,50 @@ can be made from each language:
 
 | Group | From | Calls |
 |---|---|---|
-| The system | $F800 | `SYSINFO` `ERRSTR` `KMESG` `REBOOT` `XCALL` |
-| Tasks | $F830 | `EXITS` `WAIT` `SPAWN` `GETPID` `YIELD` `SLEEP` `SLEEP_UNTIL` `TICKS` `PREEMPT_OFF` `PREEMPT_ON` `TASKINFO` `NOTIFY` `NOTE` `MODINFO` `ENV_GET` `ENV_PUT` `ENV_DEL` `ENV_NAME` `TASKREAD` `GETPPID` `SEM_NEW` `SEM_ACQUIRE` `SEM_TRY` `SEM_RELEASE` `SEM_FREE` `EXEC` `SEM_WAIT` `RUN` `TASKFORE` |
+| The system | $F800 | `SYSINFO` `ERRSTR` `KMESG` `REBOOT` `XCALL` `KLOG` |
+| Tasks | $F830 | `EXITS` `WAIT` `SPAWN` `GETPID` `YIELD` `SLEEP` `SLEEP_UNTIL` `TICKS` `PREEMPT_OFF` `PREEMPT_ON` `TASKINFO` `NOTIFY` `NOTE` `MODINFO` `ENV_GET` `ENV_PUT` `ENV_DEL` `ENV_NAME` `TASKREAD` `GETPPID` `SEM_NEW` `SEM_ACQUIRE` `SEM_TRY` `SEM_RELEASE` `SEM_FREE` `EXEC` `SEM_WAIT` `RUN` `TASKFORE` `ALARM` `SPEED` |
 | Memory | $F890 | `BREAK` `PAGES_ALLOC` `PAGES_FREE` `BANKS` `BANKS_ALLOC` `BANKS_FREE` `SEG_CREATE` `SEG_ATTACH` `SEG_DETACH` `SEG_MAP` `SEGINFO` `BANKS_ALLOC_IN` `SEG_CREATE_IN` `BANK_LOAD` `BANK_FLUSH` |
-| Files | $F8C0 | `OPEN` `CREATE` `CLOSE` `READ` `WRITE` `SEEK` `STAT` `FSTAT` `WSTAT` `FWSTAT` `REMOVE` `DUP` `DUP2` `CHDIR` `GETCWD` `PIPE` `FD2PATH` |
+| Files | $F8C0 | `OPEN` `CREATE` `CLOSE` `READ` `WRITE` `SEEK` `STAT` `FSTAT` `WSTAT` `FWSTAT` `REMOVE` `DUP` `DUP2` `CHDIR` `GETCWD` `PIPE` `FD2PATH` `FD_WAIT` `READ_NOW` |
 | Namespaces | $F920 | `BIND` `MOUNT` `UNMOUNT` `NSINFO` |
 | The console | $F950 | `PUTC` `PUTS` `GETC` `PUTHEX` |
 | The clock | $F980 | `TIME` `TIME_SET` `RTC` |
-| Drivers | $F9B0 | `IRQ_OWN` `IRQ_RELEASE` `WAKE` `PAUSE` `NOTE_POST` `SRV_REGISTER` `SRV_TAKE` `SRV_REPLY` `CLIENT_READ` `CLIENT_WRITE` `NOTE_QUEUE` `ROMREAD` `TASKMEM` `TASKSTOP` `TASKSTEP` `SRV_NAP` `INIT_RUN` |
+| Drivers | $F9B0 | `IRQ_OWN` `IRQ_RELEASE` `WAKE` `PAUSE` `NOTE_POST` `SRV_REGISTER` `SRV_TAKE` `SRV_REPLY` `CLIENT_READ` `CLIENT_WRITE` `NOTE_QUEUE` `ROMREAD` `TASKMEM` `TASKSTOP` `TASKSTEP` `SRV_NAP` `INIT_RUN` `DRIVER_START` |
 | Debugging | $FA10 | `DBG_SCALL` `DBG_KCOPY` `DBG_PS` |
+
+## ALARM
+
+System call $F887, one of those for tasks. It never waits.
+
+#### Arguments
+
+A/X
+: Ticks (`TICK_HZ` a second; 1-32767), or 0 for none.
+
+#### Result
+
+A/X
+: The ticks that were left of the alarm there was (1 at least), or 0 if there was none.
+
+#### Description
+
+Have this task sent the note `NOTE_ALARM` (Plan 9's alarm) once so many ticks have passed: a limit on the time of work that makes no calls. A task has one alarm, so another takes its place, and 0 only takes it back. The task's handler (`NOTIFY`) gets the note as it does any other; with none, the task ends (142, "alarm"). Unlike a note from another task it wakes nobody: a call that waits goes on till what it waits for has come, and the note is taken as it ends (a wait with a limit is `FD_WAIT`'s, `SEM_WAIT`'s, `SLEEP`'s). In its own code the task has it within a tick or so of the time (later, if others are busy too). `EXEC` takes it back. A program that `RUN` runs has an alarm of its own: its caller's is looked at again once it has ended.
+
+#### Errors
+
+| Code | Name | Message | Cause |
+|---|---|---|---|
+| $02 | `E_INVAL` | invalid argument | Over 32767; the alarm there was goes on |
+| $01 | `E_PERM` | not allowed | A driver |
+
+#### From the languages
+
+hylang: `(sys-alarm A/X)`, where *A/X* is a number. It returns A/X.
+
+HyForth: `sys-alarm`. HyBASIC: `SYS "ALARM"`.
+
+#### See also
+
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `SPEED`.
 
 ## BANKS
 
@@ -294,7 +330,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Bind new at old: in old's place (`MREPL`), or a union with what's there, new first (`MBEFORE`) or last (`MAFTER`); with `MCREATE`, a `CREATE` in the union comes to new. New is what it is now: a mount point itself is all of its union's members, anything else the first of its candidates that's there. A union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member.
+Bind new at old: in old's place (`MREPL`), or a union with what's there, new first (`MBEFORE`) or last (`MAFTER`); with `MCREATE`, a `CREATE` in the union comes to new. New is what it is now: a mount point itself is all of its union's members, anything else the first of its candidates that's there. A union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member. Old, and new's path in its device, are `MOUNT_MAX` characters at most (`E_NAMETOOLONG`: nothing's changed); a name under old can be `PATH_MAX`.
 
 #### Errors
 
@@ -332,7 +368,7 @@ r0
 
 #### Description
 
-Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is `BREAK`). It starts at the top of the module's data and BSS. The top of a task's RAM is $7FFF ($7EFF in task F).
+Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is `BREAK`). It starts at the top of the module's data and BSS. The top of a task's RAM is $7FFF.
 
 #### Errors
 
@@ -385,7 +421,7 @@ HyForth: `sys-chdir`. HyBASIC: `SYS "CHDIR"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## CLIENT_READ
 
@@ -420,7 +456,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## CLIENT_WRITE
 
@@ -455,7 +491,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## CLOSE
 
@@ -488,7 +524,7 @@ HyForth: `sys-close`. HyBASIC: `SYS "CLOSE"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## CREATE
 
@@ -533,7 +569,7 @@ HyForth: `sys-create`. HyBASIC: `SYS "CREATE"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## DBG_KCOPY
 
@@ -624,7 +660,7 @@ A, X and C from its serve entry.
 
 #### Description
 
-Call a driver's serve entry directly, in the driver's task (the file layer will make these calls in phase 2). A driver serves one call at a time: a second caller waits.
+Call a driver's serve entry directly, in the driver's task, as the file calls do. A driver serves one call at a time: a second caller waits.
 
 #### Errors
 
@@ -640,6 +676,45 @@ Not in the languages: it is a call for drivers, or for the debugger.
 #### See also
 
 The other calls for debugging: `DBG_KCOPY`, `DBG_PS`.
+
+## DRIVER_START
+
+System call $F9E3, one of those for drivers. It can wait.
+
+#### Arguments
+
+r0
+: The driver's name: a module of the paged ROM's (NAME, or `#m/NAME`)
+
+r1
+: Its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0.
+
+#### Result
+
+A
+: Its task.
+
+#### Description
+
+Start a driver after the boot, as the boot starts the ones with `HF_BOOT`: in the highest free task, with no parent, no fds, a note group of its own and an empty environment. Its init is entered with r0 pointing to its arguments (at `TASK_ARGS`: the list; the boot's have none). The call waits till it has started (its init has returned, or naps in `SRV_NAP`), so its device letters are there as the call ends; one whose init fails (C = 1) has ended, and its error is this call's. An init that goes on for 2 seconds or so is no longer waited for: C = 0, as the boot goes on without it. A driver has no way to be ended.
+
+#### Errors
+
+| Code | Name | Message | Cause |
+|---|---|---|---|
+| $20 | `E_NOENT` | not found | No such module |
+| $2D | `E_NOEXEC` | not a program | It isn't a driver |
+| $40 | `E_NOTASK` | no free task | No free task |
+| $0B | `E_TOOBIG` | too big | The arguments |
+| $2B | `E_NODEV` | no such device | Its init failed; or the error it gave |
+
+#### From the languages
+
+Not in the languages: it is a call for drivers, or for the debugger.
+
+#### See also
+
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
 
 ## DUP
 
@@ -674,7 +749,7 @@ HyForth: `sys-dup`. HyBASIC: `SYS "DUP"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## DUP2
 
@@ -710,7 +785,7 @@ HyForth: `sys-dup2`. HyBASIC: `SYS "DUP2"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## ENV_DEL
 
@@ -749,7 +824,7 @@ HyForth: `sys-env-del`. HyBASIC: `SYS "ENV_DEL"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## ENV_GET
 
@@ -800,7 +875,7 @@ HyForth: `sys-env-get`. HyBASIC: `SYS "ENV_GET"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## ENV_NAME
 
@@ -843,7 +918,7 @@ HyForth: `sys-env-name`. HyBASIC: `SYS "ENV_NAME"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## ENV_PUT
 
@@ -892,7 +967,7 @@ HyForth: `sys-env-put`. HyBASIC: `SYS "ENV_PUT"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## ERRSTR
 
@@ -926,7 +1001,7 @@ HyForth: `sys-errstr`. HyBASIC: `SYS "ERRSTR"`.
 
 #### See also
 
-The other calls for the system: `SYSINFO`, `KMESG`, `REBOOT`, `XCALL`.
+The other calls for the system: `SYSINFO`, `KMESG`, `REBOOT`, `XCALL`, `KLOG`.
 
 ## EXEC
 
@@ -968,7 +1043,7 @@ HyForth: `sys-exec`. HyBASIC: `SYS "EXEC"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## EXITS
 
@@ -1002,7 +1077,7 @@ HyForth: `sys-exits`. HyBASIC: `SYS "EXITS"`.
 
 #### See also
 
-The other calls for tasks: `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## FD2PATH
 
@@ -1038,7 +1113,46 @@ HyForth: `sys-fd2path`. HyBASIC: `SYS "FD2PATH"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD_WAIT`, `READ_NOW`.
+
+## FD_WAIT
+
+System call $F8F3, one of those for files. It can wait.
+
+#### Arguments
+
+r0
+: A list: how many files (0-16), then for each its fd and a count (a byte each)
+
+A/X
+: The most ticks to wait (0: only look; 1-32767; $FFFF: no limit)
+
+#### Result
+
+A
+: 1: something has happened at one of their servers since those counts, and the list has the new ones (0: the time came)
+
+#### Description
+
+Wait for whichever of several files is ready first, or a time, or a note. A count is the file's server's event count (`TASK_EVENT`: one more whenever something its clients may be waiting for has happened), as the list last had it. So: a look first (0 ticks), for the counts; then each file read, opened with `O_NONBLOCK`, till it's `E_AGAIN`; then the wait, and round again. What comes between the look and the wait ends the wait at once. A count that's changed may be for another client, or another file of that server's: the read says (`E_AGAIN`: wait again). A file whose server has ended is always ready: its read is `E_NODEV`.
+
+#### Errors
+
+| Code | Name | Message | Cause |
+|---|---|---|---|
+| $25 | `E_BADF` | bad file descriptor | Not an open fd |
+| $02 | `E_INVAL` | invalid argument | Over 16 files, or over 4 servers among them |
+| $05 | `E_INTR` | interrupted | A note came |
+
+#### From the languages
+
+hylang: `(sys-fd-wait r0 A/X)`, where *r0* is a string of 33 bytes, or `NIL` for zeros; *A/X* is a number. It returns a list: the buffer, as a string, A.
+
+HyForth: `sys-fd-wait`. HyBASIC: `SYS "FD_WAIT"`.
+
+#### See also
+
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `READ_NOW`.
 
 ## FSTAT
 
@@ -1074,7 +1188,7 @@ HyForth: `sys-fstat`. HyBASIC: `SYS "FSTAT"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## FWSTAT
 
@@ -1111,7 +1225,7 @@ HyForth: `sys-fwstat`. HyBASIC: `SYS "FWSTAT"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## GETC
 
@@ -1179,7 +1293,7 @@ HyForth: `sys-getcwd`. HyBASIC: `SYS "GETCWD"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## GETPID
 
@@ -1210,7 +1324,7 @@ HyForth: `sys-getpid`. HyBASIC: `SYS "GETPID"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## GETPPID
 
@@ -1241,7 +1355,7 @@ HyForth: `sys-getppid`. HyBASIC: `SYS "GETPPID"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## INIT_RUN
 
@@ -1250,7 +1364,7 @@ System call $F9E0, one of those for drivers. It never waits.
 #### Arguments
 
 A
-: A number, 0-15.
+: A number, 0-31.
 
 #### Result
 
@@ -1258,7 +1372,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group of its own), but the boot's has no argument. The kernel task starts it as it next runs; with no task free it isn't started (but 0's, which waits for one). The kernel itself asks for 0's when the task init was last started in for 0 (or by the boot) has EXECed and then ends: so an init that EXECs the login shell is started again when that shell ends (an init that ends itself is left ended). HydraOS's console asks for n's when the user makes window n. From a task or an irq entry.
+Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group of its own), but the boot's has no argument. The kernel task starts it as it next runs; with no task free it isn't started (but 0's and 16's, which wait for one). The kernel itself asks for 0's when the task init was last started in for 0 (or by the boot) has EXECed and then ends, and for 16's the same way: so an init that EXECs the login shell is started again when that shell ends (an init that ends itself is left ended). HydraOS's consoles ask for n's when the user makes window n: the serial port's for 0-15, the screen's for its window n - 16. From a task or an irq entry.
 
 #### Errors
 
@@ -1270,7 +1384,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `DRIVER_START`.
 
 ## IRQ_OWN
 
@@ -1303,7 +1417,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## IRQ_RELEASE
 
@@ -1335,7 +1449,41 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
+
+## KLOG
+
+System call $F80F, one of those for the system. It never waits.
+
+#### Arguments
+
+A
+: A byte.
+
+#### Result
+
+C
+: 0.
+
+A, X, Y as they were.
+
+#### Description
+
+A byte onto the kernel's messages (`KMESG`), and out on the bring-up console while no driver has the serial port; once one has, it's only kept. `/dev/kmesg` (kdev's `#n/kmesg`), written, is this.
+
+#### Errors
+
+None: the call always succeeds.
+
+#### From the languages
+
+hylang: `(sys-klog A)`, where *A* is a number. It returns `NIL`.
+
+HyForth: `sys-klog`. HyBASIC: `SYS "KLOG"`.
+
+#### See also
+
+The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `REBOOT`, `XCALL`.
 
 ## KMESG
 
@@ -1375,7 +1523,7 @@ HyForth: `sys-kmesg`. HyBASIC: `SYS "KMESG"`.
 
 #### See also
 
-The other calls for the system: `SYSINFO`, `ERRSTR`, `REBOOT`, `XCALL`.
+The other calls for the system: `SYSINFO`, `ERRSTR`, `REBOOT`, `XCALL`, `KLOG`.
 
 ## MODINFO
 
@@ -1411,7 +1559,7 @@ HyForth: `sys-modinfo`. HyBASIC: `SYS "MODINFO"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## MOUNT
 
@@ -1495,7 +1643,7 @@ HyForth: `sys-note`. HyBASIC: `SYS "NOTE"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## NOTE_POST
 
@@ -1531,7 +1679,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## NOTE_QUEUE
 
@@ -1568,7 +1716,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## NOTIFY
 
@@ -1597,7 +1745,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## NSINFO
 
@@ -1671,7 +1819,7 @@ C = 0, and A = the file descriptor: a number from 0 to 15, the lowest one the ta
 
 1. The path is made absolute and clean. One that doesn't start with `/` (or with `#`, a device's own name) has
    the task's current directory put before it; then `.` elements and doubled slashes are removed, and each `..`
-   removes the element before it. The result may be at most 63 bytes (`PATH_MAX`).
+   removes the element before it. The result may be at most 127 bytes (`PATH_MAX`).
 2. The path is looked up in the task's namespace (section 9.5). Where a directory is a union of several (section 9.7), each
    member is tried in turn, and the first that has the name is the one opened. A member whose device has gone is
    passed over as if it didn't have the name.
@@ -1692,7 +1840,7 @@ it. When the directory is a union, the records of all its members follow one ano
 |---|---|---|
 | $20 | `E_NOENT` | No such file, in any member of a union |
 | $2B | `E_NODEV` | The path names a device that isn't there |
-| $0A | `E_NAMETOOLONG` | The path, made absolute, is longer than 63 bytes |
+| $0A | `E_NAMETOOLONG` | The path, made absolute, is longer than 127 bytes |
 | $26 | `E_MFILE` | The task has all 16 of its descriptors in use |
 | $27 | `E_NFILE` | All 48 of the system's channels are in use (every open file in every task takes one; `DUP`s share) |
 | $05 | `E_INTR` | A note arrived while the call was waiting for the driver |
@@ -1732,8 +1880,8 @@ hylang> (sys-open "/rom/bin/ls" 1)
 => Error: /rom/bin/ls: read-only
 hylang> (sys-open "/ram" 1)
 => Error: /ram: is a directory
-hylang> (sys-open "#q/x" 0)
-=> Error: #q/x: no such device
+hylang> (sys-open "#z/x" 0)
+=> Error: #z/x: no such device
 ```
 
 ## PAGES_ALLOC
@@ -1836,7 +1984,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## PIPE
 
@@ -1875,7 +2023,7 @@ HyForth: `sys-pipe`. HyBASIC: `SYS "PIPE"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## PREEMPT_OFF
 
@@ -1905,7 +2053,7 @@ HyForth: `sys-preempt-off`. HyBASIC: `SYS "PREEMPT_OFF"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## PREEMPT_ON
 
@@ -1935,7 +2083,7 @@ HyForth: `sys-preempt-on`. HyBASIC: `SYS "PREEMPT_ON"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## PUTC
 
@@ -2102,7 +2250,7 @@ A driver adds its own: a disk that fails answers `E_IO` ($2A).
 
 #### See also
 
-`OPEN`, `WRITE`, `SEEK`, `CLOSE`, `PIPE`.
+`OPEN`, `WRITE`, `SEEK`, `CLOSE`, `PIPE`, `READ_NOW`, `FD_WAIT`.
 
 #### Example
 
@@ -2125,6 +2273,49 @@ hylang> (sys-read fd 100)
 hylang> (sys-close fd)
 => NIL
 ```
+
+## READ_NOW
+
+System call $F8F6, one of those for files. It never waits.
+
+#### Arguments
+
+A
+: An fd.
+
+r0
+: A buffer.
+
+r1
+: A count.
+
+#### Result
+
+A/X
+: The count read (0: the end of the file)
+
+#### Description
+
+`READ`, of what's there now: `E_AGAIN` rather than a wait, however the file was opened (`O_NONBLOCK` is for all the reads and writes of an fd, and of those that share its channel; this is for the one read). With `FD_WAIT`, for a program with more to wait for than one file: a pipe's end among them.
+
+#### Errors
+
+| Code | Name | Message | Cause |
+|---|---|---|---|
+| $04 | `E_AGAIN` | not yet: try again | Nothing there now |
+| $25 | `E_BADF` | bad file descriptor | Not open for reading |
+
+Also what else `READ` gives.
+
+#### From the languages
+
+hylang: `(sys-read-now A count)`, where *A* is a number; *count* is the most to take: r1. It returns the first A/X bytes of the buffer, as a string. (Here r0 is a buffer the function makes itself.)
+
+HyForth: `sys-read-now`. HyBASIC: `SYS "READ_NOW"`.
+
+#### See also
+
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`.
 
 ## REBOOT
 
@@ -2155,7 +2346,7 @@ HyForth: `sys-reboot`. HyBASIC: `SYS "REBOOT"`.
 
 #### See also
 
-The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `XCALL`.
+The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `XCALL`, `KLOG`.
 
 ## REMOVE
 
@@ -2192,7 +2383,7 @@ HyForth: `sys-remove`. HyBASIC: `SYS "REMOVE"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## ROMREAD
 
@@ -2232,7 +2423,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## RTC
 
@@ -2244,7 +2435,7 @@ A
 : 0, read, or 1, write.
 
 r0
-: 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD.
+: 8 bytes: the time chip's registers $00-$07, BCD.
 
 #### Result
 
@@ -2252,13 +2443,15 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF): read with its updates halted (R) for the copy; written with W set, the control (its century) last with W clear, which starts it from them. No chip: the RAM there, as it is. A read must check the fields hold a date and time.
+The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F). They are the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN, bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control. A write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the seconds with ST set, which starts it. Only kdev calls it: HydraOS's kdev runs the same bus as `/dev/i2c`, so any other task's call gets `E_BUSY` (`/dev/time` and `/dev/i2c/6f` are a program's way). A read must check the fields hold a date and time.
 
 #### Errors
 
 | Code | Name | Message | Cause |
 |---|---|---|---|
 | $02 | `E_INVAL` | invalid argument | A neither |
+| $07 | `E_BUSY` | busy | The I2C bus is another task's |
+| $2B | `E_NODEV` | no such device | Nothing answers at $6F |
 
 #### From the languages
 
@@ -2298,7 +2491,7 @@ r0
 
 #### Description
 
-Run a bank program in this task, as a subroutine, and wait for it. A bank program (`HF_BANK`, not `HF_TASK`) is kept in this task's code cache: RAM banks of its own (eight at most, `BANKS_ALLOC`'s), several programs to a bank, one above the other, each loaded the first time it's run (its file's o65 module, relocated where it's put) and kept for the next; when there's no room the one run least lately is given up. The program is known by its file (`STAT`'s), so a changed file is loaded again. It runs with its bank at $8000 and its zero page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2 (`SPAWN_FDMAP`: the map's), no note handler (the task keeps its name). It ends as a program does (returning from main, `EXITS`, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's closed), note handler, zero page, banks at $8000 and $A000 and break; a note that ended the program (but a kill) is posted again, for the caller's own handler. `RUN_LEND` lets the program move the break past the caller's (`BREAK`: memory the caller doesn't use; it's put back after); without it, `BREAK` fails. The banks and pages the program takes (and not gives back) are the task's till it ends. A program running in place can `RUN` another.
+Run a bank program in this task, as a subroutine, and wait for it. A bank program (`HF_BANK`, not `HF_TASK`) is kept in this task's code cache: RAM banks of its own (eight at most, `BANKS_ALLOC`'s), several programs to a bank, one above the other, each loaded the first time it's run (its file's o65 module, relocated where it's put) and kept for the next; when there's no room the one run least lately is given up. The program is known by its file (`STAT`'s), so a changed file is loaded again. It runs with its bank at $8000 and its zero page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2 (`SPAWN_FDMAP`: the map's), no note handler (the task keeps its name). It ends as a program does (returning from main, `EXITS`, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's closed), note handler, alarm, zero page, banks at $8000 and $A000 and break; a note that ended the program (but a kill, or its own alarm) is posted again, for the caller's own handler. `RUN_LEND` lets the program move the break past the caller's (`BREAK`: memory the caller doesn't use; it's put back after); without it, `BREAK` fails. The banks and pages the program takes (and not gives back) are the task's till it ends. A program running in place can `RUN` another.
 
 #### Errors
 
@@ -2322,7 +2515,7 @@ HyForth: `sys-run`. HyBASIC: `SYS "RUN"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## SEEK
 
@@ -2363,7 +2556,7 @@ HyForth: `sys-seek`. HyBASIC: `SYS "SEEK"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## SEGINFO
 
@@ -2618,7 +2811,7 @@ HyForth: `sys-sem-acquire`. HyBASIC: `SYS "SEM_ACQUIRE"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## SEM_FREE
 
@@ -2651,7 +2844,7 @@ HyForth: `sys-sem-free`. HyBASIC: `SYS "SEM_FREE"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## SEM_NEW
 
@@ -2688,7 +2881,7 @@ HyForth: `sys-sem-new`. HyBASIC: `SYS "SEM_NEW"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## SEM_RELEASE
 
@@ -2705,7 +2898,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Give one back to a semaphore's count, and wake the tasks waiting for it: the first to run takes it.
+Give one back to a semaphore: to the next task waiting for it, or with none waiting, to its count. The tasks that wait take turns, so one that gives a semaphore back and asks for it again at once waits behind them.
 
 #### Errors
 
@@ -2723,7 +2916,7 @@ HyForth: `sys-sem-release`. HyBASIC: `SYS "SEM_RELEASE"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## SEM_TRY
 
@@ -2758,7 +2951,7 @@ HyForth: `sys-sem-try`. HyBASIC: `SYS "SEM_TRY"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## SEM_WAIT
 
@@ -2797,7 +2990,7 @@ HyForth: `sys-sem-wait`. HyBASIC: `SYS "SEM_WAIT"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## SLEEP
 
@@ -2830,7 +3023,7 @@ HyForth: `sys-sleep`. HyBASIC: `SYS "SLEEP"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## SLEEP_UNTIL
 
@@ -2863,7 +3056,7 @@ HyForth: `sys-sleep-until`. HyBASIC: `SYS "SLEEP_UNTIL"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## SPAWN
 
@@ -2914,7 +3107,41 @@ HyForth: `sys-spawn`. HyBASIC: `SYS "SPAWN"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
+
+## SPEED
+
+System call $F88A, one of those for tasks. It never waits.
+
+#### Arguments
+
+A
+: `SPEED_FAST` (0), `SPEED_SLOW` (1), or `SPEED_ASK` (2: no change)
+
+#### Result
+
+A
+: The speed it was: `SPEED_FAST` or `SPEED_SLOW`.
+
+#### Description
+
+This task's speed: the CPU at 7.16 MHz, or in slow mode at 3.58 (W7), while the task runs; the other tasks keep theirs. A program it starts (`SPAWN`, `EXEC`, `RUN`) starts at its speed, and a driver serving its call runs at it meanwhile; a driver itself starts fast. A program run in place (`RUN`) leaves its caller's speed as it was. The timers, the tick and the serial port don't change with it. Give the answer to `SPEED` again to put the speed back. A 1.8D board has the one speed, 3.58 MHz: nothing changes there, and it's always `SPEED_SLOW`.
+
+#### Errors
+
+| Code | Name | Message | Cause |
+|---|---|---|---|
+| $02 | `E_INVAL` | invalid argument | A none of them |
+
+#### From the languages
+
+hylang: `(sys-speed A)`, where *A* is a number. It returns A.
+
+HyForth: `sys-speed`. HyBASIC: `SYS "SPEED"`.
+
+#### See also
+
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`.
 
 ## SRV_NAP
 
@@ -2945,7 +3172,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `INIT_RUN`, `DRIVER_START`.
 
 ## SRV_REGISTER
 
@@ -2978,7 +3205,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## SRV_REPLY
 
@@ -3006,7 +3233,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## SRV_TAKE
 
@@ -3040,7 +3267,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## STAT
 
@@ -3080,7 +3307,7 @@ HyForth: `sys-stat`. HyBASIC: `SYS "STAT"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## SYSINFO
 
@@ -3093,7 +3320,7 @@ None.
 #### Result
 
 A
-: The ABI version (1)
+: The ABI version (`ABI_VERSION`)
 
 X
 : How many RAM modules are installed.
@@ -3117,7 +3344,7 @@ HyForth: `sys-sysinfo`. HyBASIC: `SYS "SYSINFO"`.
 
 #### See also
 
-The other calls for the system: `ERRSTR`, `KMESG`, `REBOOT`, `XCALL`.
+The other calls for the system: `ERRSTR`, `KMESG`, `REBOOT`, `XCALL`, `KLOG`.
 
 ## TASKFORE
 
@@ -3154,7 +3381,7 @@ HyForth: `sys-taskfore`. HyBASIC: `SYS "TASKFORE"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `ALARM`, `SPEED`.
 
 ## TASKINFO
 
@@ -3190,7 +3417,7 @@ HyForth: `sys-taskinfo`. HyBASIC: `SYS "TASKINFO"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## TASKMEM
 
@@ -3235,7 +3462,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## TASKREAD
 
@@ -3285,7 +3512,7 @@ HyForth: `sys-taskread`. HyBASIC: `SYS "TASKREAD"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## TASKSTEP
 
@@ -3316,7 +3543,7 @@ The debugger's step (`/proc`'s ctl: kdev). `TS_STEP`: a stopped task runs its ne
 | $02 | `E_INVAL` | invalid argument | Another X; to step: a BRK or STP |
 | $07 | `E_BUSY` | busy | To step: not stopped, or a step still out |
 
-Or in the kernel: in a call, its PC at $E000 or above, or W not 0.
+Or in the kernel: in a call, its PC at $E000 or above, or its W page not 1.
 
 #### From the languages
 
@@ -3324,7 +3551,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## TASKSTOP
 
@@ -3359,7 +3586,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## TICKS
 
@@ -3390,7 +3617,7 @@ HyForth: `sys-ticks`. HyBASIC: `SYS "TICKS"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## TIME
 
@@ -3407,7 +3634,7 @@ r0/r1
 
 #### Description
 
-The clock: the boot's time and the ticks since. It starts at 0 (2000-01-01) unless kdev finds a DS1747 with a date and time as it starts; a write of `/dev/time` sets it (and the chip).
+The clock: the boot's time and the ticks since. It starts at 0 (2000-01-01) unless kdev finds the time chip running, with a date and time, as it starts; a write of `/dev/time` sets it (and the chip).
 
 #### Errors
 
@@ -3438,7 +3665,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Set the clock (from now: the boot's time becomes the clock less the ticks since). The DS1747 is the caller's to set (`RTC`).
+Set the clock (from now: the boot's time becomes the clock less the ticks since). The time chip is the caller's to set (`RTC`).
 
 #### Errors
 
@@ -3534,7 +3761,7 @@ HyForth: `sys-wait`. HyBASIC: `SYS "WAIT"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `SPAWN`, `GETPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## WAKE
 
@@ -3563,7 +3790,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## WRITE
 
@@ -3605,7 +3832,7 @@ HyForth: `sys-write`. HyBASIC: `SYS "WRITE"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## WSTAT
 
@@ -3646,7 +3873,7 @@ HyForth: `sys-wstat`. HyBASIC: `SYS "WSTAT"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
 
 ## XCALL
 
@@ -3680,7 +3907,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `REBOOT`.
+The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `REBOOT`, `KLOG`.
 
 ## YIELD
 
@@ -3710,7 +3937,7 @@ HyForth: `sys-yield`. HyBASIC: `SYS "YIELD"`.
 
 #### See also
 
-The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`.
+The other calls for tasks: `EXITS`, `WAIT`, `SPAWN`, `GETPID`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`, `PREEMPT_ON`, `TASKINFO`, `NOTIFY`, `NOTE`, `MODINFO`, `ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`, `TASKREAD`, `GETPPID`, `SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `EXEC`, `SEM_WAIT`, `RUN`, `TASKFORE`, `ALARM`, `SPEED`.
 
 ## Constants
 
@@ -3718,8 +3945,11 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 
 | Name | Value | Meaning |
 |---|---|---|
-| `ABI_VERSION` | 1 | The ABI version this include describes |
+| `ABI_VERSION` | 2 | The ABI version this include describes: a program built for another doesn't run (`E_NOEXEC`) |
 | `TICK_HZ` | 200 | Ticks a second |
+| `SPEED_FAST` | 0 | `SPEED`: 7.16 MHz |
+| `SPEED_SLOW` | 1 | `SPEED`: slow mode, 3.58 MHz |
+| `SPEED_ASK` | 2 | `SPEED`: what it is, unchanged |
 | `INIT_TASK` | 1 | init's task (and its note group: the console's foreground at first) |
 | `PROG_ZP` | $22 | A program's own zero page: $22-$7F |
 | `PROG_ZP_END` | $80 |  |
@@ -3743,7 +3973,7 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `TASK_NAME` | $0230 | A task's name, zero-terminated |
 | `TASK_EVENT` | $BD | A task's event count: a server adds 1 (inc `TASK_EVENT`) when what its clients wait for has happened |
 | `TASK_INBOX` | $0200 | A server's copy of the request it's serving (`RQ_*`) |
-| `TASK_PATH` | $02C0 | A server's copy of the name a request names (64 bytes) |
+| `TASK_PATH` | $02C0 | A server's copy of the name a request names (`PATH_MAX` + 1 bytes) |
 | `ARGS_MAX` | 176 | `SPAWN`'s arguments: their bytes at most (each string's 0, and the empty one that ends them) |
 | `IRQ_RESCHED` | $80 | An irq entry's answer: a task switch, please |
 | `LINE_VIA_T2` | 16 | `IRQ_OWN`'s line for VIA timer 2 (the hardware's lines: hw.inc) |
@@ -3843,11 +4073,11 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `TR_ENVAT` | 4 | `TASKREAD`: part of a task's environment (r1 bytes at most, from offset r2; A/X its bytes in use) |
 | `TR_FD` | 5 | `TASKREAD`: a task's fd r2 (`FI_SIZE` bytes) |
 | `FI_NAME` | 0 | `TR_FD`'s: the name its file was opened by (`PATH_MAX` + 1 bytes, zero-terminated) ... |
-| `FI_MODE` | 64 | `TR_FD`'s: its open mode (`O_*`) ... |
-| `FI_DEV` | 65 | `TR_FD`'s: its server's device letter ... |
-| `FI_QTYPE` | 66 | `TR_FD`'s: its qid type (`QT_DIR` ...) ... |
-| `FI_OFFSET` | 67 | `TR_FD`'s: and its offset (4 bytes, low first) |
-| `FI_SIZE` | 71 |  |
+| `FI_MODE` | 128 | `TR_FD`'s: its open mode (`O_*`) ... |
+| `FI_DEV` | 129 | `TR_FD`'s: its server's device letter ... |
+| `FI_QTYPE` | 130 | `TR_FD`'s: its qid type (`QT_DIR` ...) ... |
+| `FI_OFFSET` | 131 | `TR_FD`'s: and its offset (4 bytes, low first) |
+| `FI_SIZE` | 135 |  |
 | `TM_READ` | 0 | `TASKMEM`: from the task's memory |
 | `TM_WRITE` | $01 | `TASKMEM`: to the task's memory |
 | `TM_BANK` | $80 | `TASKMEM`'s flag: its RAM bank r3, at $8000-$9FFF |
@@ -3855,8 +4085,8 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `TS_NEXT` | 1 | `TASKSTEP`: one instruction, a JSR's subroutine whole |
 | `TS_BREAKS` | 2 | `TASKSTEP`: from now, the task's BRKs stop it (the debugger's breakpoints) |
 | `TS_NOBREAKS` | 3 | `TASKSTEP`: its BRKs are its own again (`NOTE_BRK`) |
-| `NI_FROM` | 0 | `NSINFO`'s answer (`NI_SIZE` bytes): the mount point (`PATH_MAX` + 1 bytes, zero-terminated) |
-| `NI_PATH` | 64 | `NSINFO`: the path in the device (zero-terminated, no leading /) |
+| `NI_FROM` | 0 | `NSINFO`'s answer (`NI_SIZE` bytes): the mount point (`MOUNT_MAX` + 1 bytes, zero-terminated) |
+| `NI_PATH` | 64 | `NSINFO`: the path in the device (`MOUNT_MAX` + 1 bytes, zero-terminated, no leading /) |
 | `NI_DEV` | 128 | `NSINFO`: the device letter |
 | `NI_SPEC` | 129 | `NSINFO`: the spec (8 bytes, zero-padded, and a 0) |
 | `NI_FLAGS` | 138 | `NSINFO`: the flags (`MCREATE`) |
@@ -3894,7 +4124,8 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `O_TRUNC` | $10 | Open modes: empty the file first |
 | `O_NONBLOCK` | $40 | Open modes: `E_AGAIN` rather than wait |
 | `FD_MAX` | 16 | Fds a task has (0 stdin, 1 stdout, 2 stderr) |
-| `PATH_MAX` | 63 | A path's length at most |
+| `PATH_MAX` | 127 | A path's length at most |
+| `MOUNT_MAX` | 63 | A mount point's length at most, and that of the path (in its device) bound there |
 | `IO_UNIT` | 512 | The most a `READ` or `WRITE` asks of a server in one request |
 | `SR_NAME` | 0 | The stat record (`SR_SIZE` bytes): its name (32, zero-terminated) |
 | `SR_QTYPE` | 32 | Stat: the qid's type (`QT_*`) |

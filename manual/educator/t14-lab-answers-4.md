@@ -136,9 +136,9 @@ were written wherever it's needed, changing it would mean finding every one. And
 Most students expect an error for every mistake, so the second row is the surprise the step is built round.
 
 Each message has the file's name and the line's number. The second mistake is the important one. `lda 1` loads
-the byte *at address 1*, which is the ROM bank register. So the triangle starts with a row as long as whatever
-number happens to be there, and carries on from that. The assembler can only check that a program is *written*
-correctly, never that it does what was meant.
+the byte *at address 1*, which is the ROM bank register. That's 0 here, and `line` takes 1 away before it looks for 0,
+so it counts 0 as 256. The triangle starts with a row of 256 stars, and carries on with rows of 1 to 5. The assembler
+can only check that a program is *written* correctly, never that it does what was meant.
 
 **5.**
 
@@ -301,10 +301,10 @@ as -l stars.s
 ```session
 /ram> db ./stars
 task 3
-PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A9 01     lda #$01
 db> l /lib/as/hydra.inc
-113 symbols
+119 symbols
 db> l stars.lbl
 4 symbols
 db> d main 9
@@ -332,19 +332,19 @@ l stars.lbl
 
 ```session
 db> s
-PC=0832 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0832 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0832  85 22     sta row                  ; main+2
 db> s
-PC=0834 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0834 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0834  A5 22     lda row                  ; main+4
 db> s
-PC=0836 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0836 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0836  20 42 08  jsr line                 ; main+6
 db> s
-PC=0842 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0842 A=01 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0842  85 23     sta count                ; line
 db> s
-PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0844  A9 2A     lda #$2A                 ; line+2
 ```
 
@@ -374,15 +374,15 @@ s
 
 ```session
 db> m row 2
-0022  01 F6                    ..
+0022  01 03                    ..
 db> s
-PC=0836 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0836 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0836  20 42 08  jsr line                 ; main+6
 db> s
-PC=0842 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0842 A=01 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0842  85 23     sta count                ; line
 db> s
-PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0844  A9 2A     lda #$2A                 ; line+2
 db> m row 2
 0022  01 01                    ..
@@ -405,15 +405,15 @@ l stars.lbl
 db> b line+B
 db> c
 *breakpoint 1
-PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=0 U=0 RAM=00 ROM=00
+PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=1 U=0 RAM=00 ROM=00
 084D  A9 0A     lda #$0A                 ; line+B
 db> r
-PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=0 U=0 RAM=00 ROM=00
+PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=1 U=0 RAM=00 ROM=00
 084D  A9 0A     lda #$0A                 ; line+B
 db> c
 
 **breakpoint 1
-PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=0 U=0 RAM=00 ROM=00
+PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=1 U=0 RAM=00 ROM=00
 084D  A9 0A     lda #$0A                 ; line+B
 ```
 
@@ -461,7 +461,7 @@ task 3 ended: code 0
 5. Make the same change in the source, and assemble it again. The fix in memory is gone as soon as the program
    ends.
 
-**Challenge.** The manual's section 29.8 is the answer. `LDR r0, msg` loads a register pair, and on the way it
+**Challenge.** The manual's section 30.8 is the answer. `LDR r0, msg` loads a register pair, and on the way it
 changes A. A held the error code that the next call needed. The fix is to save A on the stack round the `LDR`,
 with `pha` before and `pla` after. A student who finds that A changes across a line that "shouldn't" change it
 has found the bug.

@@ -23,18 +23,18 @@ calls the second's with `C2`, which passes `.A`, `.X`, `.Y` and C).
 
 | Bank | Files | What | Used |
 | :--- | :--- | :--- | :--- |
-| 1 | `run.inc`, `main.inc`, `fn.inc`, nslib | The interpreter: its ops, calls and frames, errors' way to a handler; the top (the prompt's loop, a script, `RUN`, `CONT`); the statements' and functions' groups and their banks; the SDK's `newns` for `basic -l`; the integers' `*`, `/`, `\`, `MOD` (the quarter squares' table) | 71% |
-| 2 | `lex.inc`, `comp.inc`, `expr.inc`, `stmt.inc`, `procs.inc` | The compiler: tokens, symbols, labels and their fixups, the line table, `INCLUDE`; expressions; statements; `SUB` and `FUNCTION`, calls and their arguments | 85% |
-| 3 | `stmt3.inc`, `rec.inc`, `asm.inc`, `io.inc` | The compiler's other statements (`DIM`, `DATA`, `INPUT`, files, the console, `SYSTEM` ...); `TYPE`, fields and records' copies; `ASM`'s blocks (the asm library's assembler) and `CALL ASM`; `PRINT` (zones, `TAB`, `PRINT USING`), `INPUT`, `READ`, the console's sequences and keys, files | 88% |
-| 4 | `num.inc`, `fns4.inc`, `shell.inc`, `machine.inc`, `gfx.inc` | The numbers: the libraries' calls, the operators, the number functions, `VAL` (E notation), `STR$`; `basic -l`'s rule and its own commands; `SOUND`, `PLAY`, `SYS`, `RREG`; the graphics, as `/dev/vid/draw`'s commands | 88% |
-| 5 | `heap.inc`, `gc.inc`, `fns5.inc`, `sys.inc`, `prog.inc` | The heap: strings, numbers past 32 bits, arrays and records; the collector; the string functions; `DIM`, `REDIM`, `ERASE`, `MID$ =`; the errors' messages; the system's functions (`TIMER`, `ENV$`, `SHELL`, `PEEK` ...); the program's text: `LOAD`, `SAVE`, `LIST`, `EDIT`, `DELETE`, numbered lines typed | 78% |
+| 1 | `run.inc`, `main.inc`, `fn.inc`, `events.inc` | The interpreter: its ops, calls and frames, errors' way to a handler; the top (the prompt's loop, a script, `RUN`, `CONT`); the statements' and functions' groups and their banks; the events' looks and handlers; the integers' `*`, `/`, `\`, `MOD` (the quarter squares' table) | 100% |
+| 2 | `lex.inc`, `comp.inc`, `expr.inc`, `stmt.inc`, `procs.inc` | The compiler: tokens, symbols, labels and their fixups, the line table, `INCLUDE`; expressions; statements; `SUB` and `FUNCTION`, calls and their arguments | 90% |
+| 3 | `stmt3.inc`, `rec.inc`, `asm.inc`, `io.inc` | The compiler's other statements (`DIM`, `DATA`, `INPUT`, files, the console, `SYSTEM` ...); `TYPE`, fields and records' copies; `ASM`'s blocks (the asm library's assembler) and `CALL ASM`; `PRINT` (zones, `TAB`, `PRINT USING`), `INPUT`, `READ`, the console's sequences and keys, files | 94% |
+| 4 | `num.inc`, `fns4.inc`, `shell.inc`, `machine.inc`, `gfx.inc` | The numbers: the libraries' calls, the operators, the number functions, `VAL` (E notation), `STR$`; `basic -l`'s rule and its own commands; `SOUND`, `PLAY`, `SYS`, `RREG`; the graphics, as `/dev/vid/draw`'s commands | 90% |
+| 5 | `heap.inc`, `gc.inc`, `fns5.inc`, `sys.inc`, `prog.inc`, nslib | The heap: strings, numbers past 32 bits, arrays and records; the collector; the string functions; `DIM`, `REDIM`, `ERASE`, `MID$ =`; the errors' messages; the system's functions (`TIMER`, `ENV$`, `SHELL`, `PEEK` ...); the program's text: `LOAD`, `SAVE`, `LIST`, `EDIT`, `DELETE`, numbered lines typed; the SDK's `newns` for `basic -l` | 86% |
 
 What every bank calls is in the task's RAM (`ram.inc`, the `DATA` segment): the far memory's cursors, the output's
 buffer, `b_error` (an error from any bank to the first's `err_entry`), `run_exit`.
 
 ## Memory
 
-The task's RAM (`$0400` on) holds the interpreter's state (`BSS`, 8.0K), the globals (5 bytes each) and the value
+The task's RAM (`$0400` on) holds the interpreter's state (`BSS`, 9.3K), the globals (5 bytes each) and the value
 stack (`stk_base` on: frames, `GOSUB`'s returns, `FOR`'s state and the expressions' values, 5 bytes each).
 Everything else is in the task's RAM banks, seen at `$8000`-`$9FFF` one at a time through a table of logical banks
 (`ltab`: a logical bank's physical one, taken from the system when it's first used) in regions:
@@ -66,7 +66,7 @@ A value is 5 bytes: a tag and 4 more (`basic.inc`).
 | `VT_ARR`, `VT_REC` | An array or a record: its heap block (bank `$FF`: not made yet) |
 | `VT_REF` | A slot given by reference (a parameter's) |
 | `VT_LOC` | An element or a field given by reference: its array's or record's slot and the value's offset in its block |
-| `VT_FRM`, `VT_GOS`, `VT_ERR` | A procedure's frame (its return, the caller's frame), `GOSUB`'s return, an error handler's mark |
+| `VT_FRM`, `VT_GOS`, `VT_ERR`, `VT_EVT` | A procedure's frame (its return, the caller's frame), `GOSUB`'s return, an error handler's mark, an event's handler's (where the program was, the frame that was running) |
 
 ## Compiling
 
@@ -105,24 +105,54 @@ so a procedure is known wherever it's written.  Pass 2 (`c_line`) compiles each 
   into `asm_tab`; `ST_ASMCALL` calls it as `SYS` calls an address.  The library's state is in `$5000`-`$7DFF` while
   it runs (the value stack's top, which nothing holds while a program's compiled), its zero page BASIC's, kept and
   put back by each call; its messages come back as `ER_ASM`'s text (`asm_msg`).
+* **Joined ops** (`comp.inc`'s `emit_op`): the last few pushes compiled are kept in mind (`em_n` of them: a slot's, a
+  constant's), and an operator, a store or an element's load that comes straight after them takes their place with one
+  op that has them in it: `x + 1` is `BVI` (the operator, x's slot, the constant's 5 bytes), `y = x` `MVV`.  Nothing is
+  joined across a label, a statement a jump reaches, or a bank's end, so an address is always an op's start.  A program's
+  code is 4 to 12% longer for it.
 * **Errors** at compile time go to `err_entry` with the line (`file:line: message`; a typed program's by its line's
   number, `line 20: ...`).
 
 ## Running
 
 The interpreter (`run.inc`) runs the code from `ip`, an op a byte and its operands after it, by a table of ops:
-jumps (`JMP`, `JF`, `JT`; Ctrl-C looked for after each jump taken, so `CONT` goes on at its target), `GOSUB` and
+jumps (`JMP`, `JF`, `JT`; Ctrl-C and the events looked for after each jump taken, so `CONT` goes on at its target), `GOSUB` and
 `RETURN`, `CALL` and `RET`/`RETF`, `FORT` and `FORN` (`FOR`'s test and `NEXT`, its variable, limit and step in
 slots), loads and stores (`LDV`, `STV`, `REFV`), arrays' and records' elements and fields (`AGET`, `APUT`, `AREF`,
 `FGET`, `FPUT`, `AGETF`, `APUTF`, `FREF`), the operators, and `OP_FN` and `OP_ST`: a function or a statement by its
 number, in the bank its group is in (`fn.inc`'s `F_B4` ... and `ST_B4` ...).
 
+* **The joined ops**, an operator with its right value or both in the op: `BSV` and `BSI` (the left on the stack, the right
+  a variable's slot or a constant), `BVV` and `BVI` (the left a variable's too); `MVV` and `MVI` (a variable's value or a
+  constant to a variable), `AGETV` (an element, its index a variable), `FORN1` (`NEXT` of a `FOR` with no `STEP`).  Each
+  operator has one core for all its forms (`b_add` ..., by `bin_tab`), working on its two values where they are.
+* **What follows is done at once**: an operator's result goes straight to its place if a `STV` is next, and a
+  comparison's jumps if a `JF` or `JT` is, with no value pushed and taken off (`res_int`, `res_fix`, `is_true`,
+  `is_false`).  A `RETF` does the `SLIDE` after it.
+* **Short ways**, each leaving anything else to the general one: 16-bit products by a table of quarter squares (1K);
+  `\ 2` and `MOD 2` by a shift; elements by one index or two (`arr1`, `arr2`); a jump within the code's bank; an integer
+  of 16 bits or less to decimal text without the library (`int_text`); a string of one character (`MID$`, `LEFT$`,
+  `RIGHT$`, `CHR$`) in the scratch bank, not the heap (`str_char`); copies within a bank (`far_copy`).
+* **A jump taken** (`NEXT`'s too, and a call's and its return's) tests `look` at its target: Ctrl-C, or an event.  So
+  `CONT` goes on there, and no turn is lost or done twice.
 * **A procedure's frame** (`CALL p`): its arguments (its parameters, first), the frame's mark (`VT_FRM`: the
   return, the caller's frame), then its locals, each its kind's default (`""`, 0, an array or record not made yet).
 * **Errors** (`err_entry`): its code and line (the line table's, from the statement's code address, while code
   runs); to the program's `ON ERROR` handler if it has one (the value stack as the failing statement began, `RESUME`'s
   three ways from there), else said and back to the prompt (CONT's state kept), or a script's end (status 1).
   QuickBASIC's codes, and the system's errors (256 + its code, those QuickBASIC has a code for as QuickBASIC's).
+* **Events** (`events.inc`; the language's side is [the reference's](../06-languages/hybasic.md#events), the plan
+  [EVENTS.md](plans/EVENTS.md)): each `ON ... GOSUB` has a place in a table of 24 (its kind, number, state, times it has
+  happened, handler), a signal one of 16 in a queue with its data.  Every jump taken tests one byte, `look`, set by
+  Ctrl-C's note and while any event is on: so with none on it costs nothing.  Set, `ev_here` breaks for Ctrl-C, or
+  takes the tick count: at a new tick it looks at the clock, and every 4 ticks at the keys and the files, by `FD_WAIT`
+  with no time (nothing is read when nothing has changed) and `READ_NOW` into the file's own read buffer.  Keys nobody
+  asked for wait in a queue of 63 for `INKEY$`, `INPUT$` and `SLEEP`; before a line's read, and at the end, they go back to
+  the console (`con_cooked`, by `consctl`'s `unread`).  Notes are counted in the table by the note's handler.
+* **A handler's start** puts a mark on the value stack (`VT_EVT`: where the program was, the frame that was running)
+  and makes the frame the main program's; its `RETURN` finds the mark on top.  `SLEEP` with events on waits by `FD_WAIT`
+  for the shortest of its own time, the timer's and a second (a note that came between the look and the wait doesn't
+  end it), then `LOOK`, the op after it, runs the handler.  The events' names and data are the collector's roots too.
 
 ## Numbers
 
@@ -142,7 +172,7 @@ exact when the answer is, else `DIGITS` significant digits.  `BASE` sets the lib
 Strings, numbers past 32 bits, arrays and records are blocks in the heap (logical banks 26 on): a kind, a size, a
 forwarding address, then its contents.  An array's block holds its dimensions (each its lowest index and count),
 each element's values (a record's fields), then the values; a record's is an array's with no dimensions.  The
-collector (`gc.inc`) marks and slides (Lisp 2's way): what the globals and the value stack reach is live, each live
+collector (`gc.inc`) marks and slides (Lisp 2's way): what the globals, the value stack and the events reach is live, each live
 block is given its new place, every value pointing at one is made to point there, and the blocks slide down.
 
 ## Input and output
@@ -155,13 +185,14 @@ VT100's, keys come raw for `INKEY$` and `INPUT$`.  Files are fds of the system's
 
 ## The prompt and the shell
 
-The prompt keeps the program's text (the text region): a line typed with a number first goes in at its number,
-any other is compiled and run at once, with the program's procedures and variables there after a `RUN`.  `LIST`,
-`SAVE`, `LOAD`, `DELETE` and `RUN "f"` work on the text; `EDIT` writes it to `/ram/basicNN.bas`, runs `edit +N`
-on it, and reads it again.  `basic -l` (`shell.inc`) is a login shell: its namespace made (`newns`),
-`/lib/basic/profile.bas` run, then a line is BASIC's if it's a program line, `?`, a statement's keyword first, an
-assignment or a call of the program's `SUB`, else rc's (`rc -c`, waited for); `cd`, `bind`, `mount`, `unmount`
-and `newns` are its own.
+The prompt keeps the program's text (the text region): a line typed with a number first goes in at its number, any
+other is compiled and run at once, with the program's procedures and variables there after a `RUN`.  `LIST`, `SAVE`,
+`LOAD`, `DELETE` and `RUN "f"` work on the text; `EDIT` writes it to `/ram/basicNN.bas`, runs `edit +N` on it, and
+reads it again.  Ctrl-C while a line is typed gives a new prompt (BASIC's end, if stdin is a pipe); one from before
+the line came is forgotten, so it doesn't stop what the line runs.  `basic -l` (`shell.inc`) is a login shell: its
+namespace made (`newns`), `/lib/basic/profile.bas` run, then a line is BASIC's if it's a program line, `?`, a
+statement's keyword first, an assignment or a call of the program's `SUB`, else rc's (`rc -c`, waited for); `cd`,
+`bind`, `mount`, `unmount` and `newns` are its own.
 
 ## The Hydra's
 
@@ -176,10 +207,11 @@ and `newns` are its own.
 
 ## The tests
 
-`tests/basic` is BASIC's suite (the bsuite test): thirteen programs that check themselves (518 checks: arithmetic,
+`tests/basic` is BASIC's suite (the bsuite test): fifteen programs that check themselves (668 checks: arithmetic,
 the number functions, logic, strings, arrays, control, procedures, records, data, errors, files, the Hydra's, inline
-assembly) and five scripts piped into it, checked against their output (the errors' messages, `PRINT`'s layout, the
-prompt, `INPUT`, `ASM`'s errors).  The basic test is BASIC at the console and as a shell; bplay `PLAY`; bawin `basic -l`
+assembly, events, the joined ops) and five scripts piped into it, checked against their output (the errors' messages,
+`PRINT`'s layout, the prompt, `INPUT`, `ASM`'s errors).  The basic test is BASIC at the console and as a shell; bevents
+the events with keys typed; bintr Ctrl-C at the prompt; bplay `PLAY`; bawin `basic -l`
 in the windows; bench `sdcard/bench/bench.bas` against hylang's and HyForth's.  Writing the suite found bugs of BASIC's,
 among them: `GOTO` a label never defined ran on (`ca_rd`'s flags), a `SUB` that called another `SUB` took its entry, a
 `FUNCTION`'s call among a call's arguments, an exit's status always 0, an array's lowest index below 0.
@@ -191,45 +223,46 @@ hylang's (`bench.hl`) and HyForth's (`bench.fs`), each in BASIC's own way: a `FU
 reference) and locals its own, recursion where they recurse, arrays where hylang has lists and HyForth memory, a
 `FUNCTION`'s call where they call a function given (`map`, `filter`, `foldl`; `EXECUTE`).  `basic bench.bas
 [reps [q|f [name...]]]` runs them (q: the bench test's quick sizes).  At 3.58 MHz, one run of each (`node
-sim/bench.js`, October 2026: hylang 1 rep each in a hylang of its own, HyForth 5, BASIC 1):
+sim/bench.js`, December 2026: hylang 1 rep each in a hylang of its own, HyForth 5, BASIC 1):
 
 | Kind | Benchmark | Result | HyForth ms | hylang ms | BASIC ms | BASIC/HyForth | BASIC/hylang |
 | :--- | :-------- | -----: | ---------: | --------: | -------: | ------------: | -----------: |
-| calls | `calls` | 2000 | 65 | 540 | 1,755 | 27.0x | 3.3x |
-| calls | `fib` | 987 | 182 | 520 | 2,690 | 14.8x | 5.2x |
-| calls | `tak` | 36 | 201 | 310 | 1,565 | 7.8x | 5.0x |
-| calls | `ack` | 168 | 116 | 260 | 1,855 | 16.0x | 7.1x |
-| loops | `loop` | 4000 | 77 | 395 | 1,450 | 18.8x | 3.7x |
-| loops | `while` | 6000 | 423 | 730 | 3,135 | 7.4x | 4.3x |
-| loops | `dotimes` | 6000 | 214 | 750 | 1,935 | 9.0x | 2.6x |
-| loops | `nested` | 1800 | 312 | 825 | 2,560 | 8.2x | 3.1x |
-| arith | `gcd` | 880 | 353 | 480 | 2,070 | 5.9x | 4.3x |
-| arith | `collatz` | 1457 | 291 | 425 | 1,595 | 5.5x | 3.8x |
-| arith | `hash` | 4072 | 673 | 715 | 1,960 | 2.9x | 2.7x |
-| bytes | `sieve` | 172 | 334 | 1,110 | 2,700 | 8.1x | 2.4x |
-| bytes | `sort` | 407 | 484 | 1,825 | 4,870 | 10.1x | 2.7x |
-| bytes | `matrix` | 1375 | 1,088 | 970 | 2,410 | 2.2x | 2.5x |
-| bytes | `queens` | 40 | 1,308 | 2,515 | 10,715 | 8.2x | 4.3x |
-| lists | `mapf` | 9880 | 208 | 1,025 | 1,210 | 5.8x | 1.2x |
-| lists | `fold` | 964 | 716 | 1,270 | 2,790 | 3.9x | 2.2x |
-| lists | `each` | 700 | 210 | 450 | 1,830 | 8.7x | 4.1x |
-| text | `chars` | 7 | 204 | 780 | 3,625 | 17.8x | 4.6x |
-| text | `digits` | 2890 | 2,143 | 1,800 | 2,375 | 1.1x | 1.3x |
-| All | | | 9,602 | 17,695 | 55,095 | 7.4x | 3.2x |
+| calls | `calls` | 2000 | 66 | 550 | 1,050 | 15.9x | 1.9x |
+| calls | `fib` | 987 | 186 | 530 | 1,485 | 8.0x | 2.8x |
+| calls | `tak` | 36 | 205 | 310 | 900 | 4.4x | 2.9x |
+| calls | `ack` | 168 | 118 | 265 | 980 | 8.3x | 3.7x |
+| loops | `loop` | 4000 | 78 | 405 | 700 | 9.0x | 1.7x |
+| loops | `while` | 6000 | 432 | 745 | 1,720 | 4.0x | 2.3x |
+| loops | `dotimes` | 6000 | 219 | 765 | 1,195 | 5.5x | 1.6x |
+| loops | `nested` | 1800 | 317 | 845 | 1,315 | 4.1x | 1.6x |
+| arith | `gcd` | 880 | 360 | 485 | 885 | 2.5x | 1.8x |
+| arith | `collatz` | 1457 | 296 | 435 | 780 | 2.6x | 1.8x |
+| arith | `hash` | 4072 | 686 | 730 | 900 | 1.3x | 1.2x |
+| bytes | `sieve` | 172 | 341 | 1,135 | 1,485 | 4.4x | 1.3x |
+| bytes | `sort` | 407 | 493 | 1,860 | 2,080 | 4.2x | 1.1x |
+| bytes | `matrix` | 1375 | 1,110 | 990 | 1,190 | 1.1x | 1.2x |
+| bytes | `queens` | 40 | 1,334 | 2,565 | 5,950 | 4.5x | 2.3x |
+| lists | `mapf` | 9880 | 212 | 715 | 700 | 3.3x | 1.0x |
+| lists | `fold` | 964 | 730 | 1,285 | 1,555 | 2.1x | 1.2x |
+| lists | `each` | 700 | 214 | 460 | 975 | 4.6x | 2.1x |
+| text | `chars` | 7 | 208 | 795 | 2,090 | 10.0x | 2.6x |
+| text | `digits` | 2890 | 2,214 | 1,535 | 1,375 | 0.6x | 0.9x |
+| All | | | 9,819 | 17,405 | 29,310 | 3.9x | 1.7x |
 
-The last row's ratios are the geometric means; by kind, BASIC/HyForth: calls 14.9x, loops 10.1x, arithmetic 4.5x,
-arrays (bytes) 6.2x, lists 5.8x, text 4.4x; BASIC/hylang 5.0x, 3.4x, 3.5x, 2.9x, 2.2x and 2.5x.  Over the six
-benchmarks the first BASIC had (calls, fib, loop, gcd, sieve, sort), 12.4 times HyForth's time and 3.5 times hylang's,
-where the first BASIC (EhyBASIC, Microsoft's 2A, retired for this one) was 44 and 12.3 times.  (Before the numbers'
-speed work, [NUMSPEED.md](plans/NUMSPEED.md), all twenty took 69,345 ms: 9.2 and 4.0 times.)
+The last row's ratios are the geometric means; by kind, BASIC/HyForth: calls 8.2x, loops 5.3x, arithmetic 2.0x,
+arrays (bytes) 3.1x, lists 3.2x, text 2.5x; BASIC/hylang 2.8x, 1.8x, 1.6x, 1.4x, 1.4x and 1.5x.  Over the six
+benchmarks the first BASIC had (calls, fib, loop, gcd, sieve, sort), 6.1 times HyForth's time and 1.7 times hylang's,
+where the first BASIC (EhyBASIC, Microsoft's 2A, retired for this one) was 44 and 12.3 times.  All twenty took 69,345 ms
+at first (9.2 and 4.0 times), 55,095 after the numbers' speed work ([NUMSPEED.md](plans/NUMSPEED.md): 7.4 and 3.2
+times), and 29,310 since the joined ops and the short ways ([Running](#running)).  On a 2.0A board, at 7.16 MHz, they
+take 14,020 ms (HyForth 4,703, hylang 8,335), the ratios the same.
 
-BASIC is nearest where a statement does much or a call is hylang's own cost too: `mapf` (1.2 times hylang's: its
-`map` and `filter` make lists, BASIC calls a `FUNCTION` on integers), `fold` (2.2), and next to HyForth `digits`
-(1.1: a number's text is the library's in both), `matrix` (2.2) and `hash` (2.9).  It's farthest where a step is
-small: an empty `FOR` loop's pass is some 360 cycles (`loop`, 19 times HyForth's `DO LOOP`), a `FUNCTION`'s call
-(`calls`, 27 times a `JSR`), a recursion's call deeper (`ack` 7.1 times hylang's), and `MID$`'s new string for
-each character (`chars`, 18 times `C@`).  A call's frame (its arguments by reference, its mark, its locals' defaults)
-is the most of the interpreter's own time now.
+BASIC is nearest where a statement does much: `mapf` (hylang's own time: its `map` and `filter` make lists, BASIC calls a
+`FUNCTION` on integers), `digits` (0.6 of HyForth's), `matrix` (1.1) and `hash` (1.3), whose products are a table's.
+It's farthest where a step is small: a `FUNCTION`'s call (`calls`, 16 times a `JSR`; some 1,200 cycles with an argument
+and its value stored), a character by `MID$` (`chars`, 10 times `C@`), and `loop` (9 times HyForth's `DO LOOP`: an empty
+`FOR`'s pass is some 200 cycles).  A call's frame (its arguments by reference, its mark, its locals' defaults) and
+finding each op's code are most of the interpreter's own time now; less than that wants a compiler to machine code.
 
 ### And in its inline assembly
 
@@ -239,43 +272,43 @@ routine in an `ASM` block that `CALL ASM` calls, in 16 bits (every value of thes
 others recurse (on the 6502's stack), a subroutine called where they call a function, a multiplication by shifts and
 adds, and the arrays bytes in the blocks' `.bss`.  Each benchmark's reps are a loop of their own around its `CALL ASM`.
 `sim/bench.js` runs it with the others, 50 reps each (`--asm-reps N`; `--no-asm` leaves it out), and the bench test
-checks its results at the quick sizes.  One run of each (October 2026, the same run's HyForth and BASIC):
+checks its results at the quick sizes.  One run of each (December 2026, the same run's HyForth and BASIC):
 
 | Kind | Benchmark | Result | HyForth ms | BASIC ms | ASM ms | ASM/HyForth | BASIC/ASM |
 | :--- | :-------- | -----: | ---------: | -------: | -----: | ----------: | --------: |
-| calls | `calls` | 2000 | 65 | 1,755 | 35.9 | 0.55x | 49x |
-| calls | `fib` | 987 | 182 | 2,690 | 41.6 | 0.23x | 65x |
-| calls | `tak` | 36 | 201 | 1,570 | 25.1 | 0.12x | 63x |
-| calls | `ack` | 168 | 116 | 1,855 | 13.1 | 0.11x | 142x |
-| loops | `loop` | 4000 | 77 | 1,450 | 36.5 | 0.47x | 40x |
-| loops | `while` | 6000 | 423 | 3,135 | 46.2 | 0.11x | 68x |
-| loops | `dotimes` | 6000 | 214 | 1,935 | 55.7 | 0.26x | 35x |
-| loops | `nested` | 1800 | 312 | 2,560 | 27.2 | 0.09x | 94x |
-| arith | `gcd` | 880 | 353 | 2,070 | 22.1 | 0.06x | 94x |
-| arith | `collatz` | 1457 | 291 | 1,595 | 21.0 | 0.07x | 76x |
-| arith | `hash` | 4072 | 673 | 1,960 | 127.2 | 0.19x | 15x |
-| bytes | `sieve` | 172 | 334 | 2,695 | 66.4 | 0.20x | 41x |
-| bytes | `sort` | 407 | 484 | 4,865 | 25.1 | 0.05x | 194x |
-| bytes | `matrix` | 1375 | 1,088 | 2,410 | 75.0 | 0.07x | 32x |
-| bytes | `queens` | 40 | 1,308 | 10,730 | 54.1 | 0.04x | 198x |
-| lists | `mapf` | 9880 | 208 | 1,205 | 31.0 | 0.15x | 39x |
-| lists | `fold` | 964 | 716 | 2,775 | 61.1 | 0.09x | 45x |
-| lists | `each` | 700 | 210 | 1,825 | 16.4 | 0.08x | 111x |
-| text | `chars` | 7 | 204 | 3,625 | 13.6 | 0.07x | 267x |
-| text | `digits` | 2890 | 2,143 | 2,375 | 355.6 | 0.17x | 7x |
-| All | | | 9,602 | 55,080 | 1,150 | 0.12x | 61x |
+| calls | `calls` | 2000 | 66 | 1,050 | 36.5 | 0.55x | 29x |
+| calls | `fib` | 987 | 186 | 1,485 | 42.4 | 0.23x | 35x |
+| calls | `tak` | 36 | 205 | 900 | 25.6 | 0.13x | 35x |
+| calls | `ack` | 168 | 118 | 980 | 13.4 | 0.11x | 73x |
+| loops | `loop` | 4000 | 78 | 700 | 37.2 | 0.48x | 19x |
+| loops | `while` | 6000 | 432 | 1,720 | 47.0 | 0.11x | 37x |
+| loops | `dotimes` | 6000 | 219 | 1,195 | 56.7 | 0.26x | 21x |
+| loops | `nested` | 1800 | 317 | 1,315 | 27.6 | 0.09x | 48x |
+| arith | `gcd` | 880 | 360 | 885 | 22.5 | 0.06x | 39x |
+| arith | `collatz` | 1457 | 296 | 780 | 21.4 | 0.07x | 36x |
+| arith | `hash` | 4072 | 686 | 900 | 129.7 | 0.19x | 7x |
+| bytes | `sieve` | 172 | 341 | 1,485 | 67.6 | 0.20x | 22x |
+| bytes | `sort` | 407 | 493 | 2,080 | 25.5 | 0.05x | 82x |
+| bytes | `matrix` | 1375 | 1,110 | 1,190 | 76.3 | 0.07x | 16x |
+| bytes | `queens` | 40 | 1,334 | 5,950 | 55.1 | 0.04x | 108x |
+| lists | `mapf` | 9880 | 212 | 700 | 31.4 | 0.15x | 22x |
+| lists | `fold` | 964 | 730 | 1,555 | 62.2 | 0.09x | 25x |
+| lists | `each` | 700 | 214 | 975 | 16.6 | 0.08x | 59x |
+| text | `chars` | 7 | 208 | 2,090 | 13.7 | 0.07x | 153x |
+| text | `digits` | 2890 | 2,214 | 1,375 | 362.6 | 0.16x | 4x |
+| All | | | 9,819 | 29,310 | 1,171 | 0.12x | 32x |
 
-The last row's ratios are the geometric means: the assembly takes 0.12 of HyForth's time (8.2 times as fast), 0.053 of
-hylang's (19 times) and a 61st of BASIC's.  By kind, ASM/HyForth: calls 0.21x, loops 0.19x, arithmetic 0.095x, arrays
-0.074x, lists 0.10x, text 0.11x; BASIC/ASM 73x, 55x, 48x, 84x, 58x and 42x.
+The last row's ratios are the geometric means: the assembly takes 0.12 of HyForth's time (8.2 times as fast), 0.054 of
+hylang's (18 times) and a 32nd of BASIC's.  By kind, ASM/HyForth: calls 0.21x, loops 0.19x, arithmetic 0.095x, arrays
+0.073x, lists 0.10x, text 0.10x; BASIC/ASM 40x, 29x, 22x, 42x, 32x and 24x.
 
 It's nearest HyForth where HyForth's own code is nearly the machine's, a `JSR` for each word and some words inline:
 `calls` (0.55: a call is a `JSR` in both), `loop` (0.47: a `DO LOOP`'s step against a 16-bit count), `dotimes` (0.26)
 and `fib` (0.23).  It's farthest where a step is many words: `queens` (0.04), `sort` (0.05), `gcd` and `collatz` (0.06,
-0.07).  Against BASIC it gains least where BASIC's time was the numbers library's, native already: `digits` (7 times:
-`STR$`) and `hash` (15: its multiplication BASIC's own, the assembly's a loop of shifts and adds); most where BASIC does
-much for each small step: `chars` (267 times: `MID$`'s string for each character), `queens` (198: three arrays' elements
-found for each square, a call for each queen placed) and `sort` (194: an element found for each read and write).  A
+0.07).  Against BASIC it gains least where BASIC's time was native already: `digits` (4 times: `STR$`) and `hash` (7: its
+multiplication by BASIC's table, the assembly's a loop of shifts and adds); most where BASIC does much for each small
+step: `chars` (153 times: `MID$`'s string for each character), `queens` (108: three arrays' elements found for each
+square, a call for each queen placed) and `sort` (82: an element found for each read and write).  A
 `CALL ASM` itself takes some 1,500 cycles (0.41 ms: its arguments pushed and taken off the value stack, the statement's
 way to the eighth bank), about 1% of the shortest of these, so a routine called often should do a few thousand cycles'
 work for each call.

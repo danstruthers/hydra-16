@@ -3678,6 +3678,16 @@ void s_finish (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
+/* The hub's ui_keys k (kseq, a line being typed; 1, one entered and held; 0, none), and since when, said first: another
+** task may look between them.  The hub's header in the window */
+static void __fastcall__ keys_now (unsigned char k)
+{
+    if (HUB->ui_keys != k) {
+        HUB->ui_kt = hy_ticks ();
+        HUB->ui_keys = k;
+    }
+}
+
 /* A command carried out (part commands's), and its last step if it left one (a thing gone up to: go_after, part missiles's go_up_to),
 ** called from here after the command's part has returned, so its part isn't copied back over the step's for nothing */
 static void act (char* l)
@@ -3732,7 +3742,7 @@ static unsigned char kgate (void)
         kseq += 2;                              /* (Its line's own, as its first key's drawing would make it) */
         kw_at = hy_ticks ();
     }
-    HUB->ui_keys = kseq;
+    keys_now (kseq);
     return 1;
 }
 
@@ -3766,7 +3776,7 @@ int main (int argc, char* argv[])
                                                 **   question's answer too, its hold the question's till then) */
                 }
                 key_at = hy_ticks ();           /* (Held news's quiet from it: news_wait's) */
-                HUB->ui_keys = kseq;            /* (A key: the world's long jobs hold back, ui_first's, its echo and
+                keys_now (kseq);                /* (A key: the world's long jobs hold back, ui_first's, its echo and
                                                 **   an Enter's words already behind none) */
                 t_key (k);
                 quick = 25;                     /* (A line being typed: its Enter looked for twice as often, the
@@ -3798,7 +3808,7 @@ int main (int argc, char* argv[])
                                                 **   senses and the maker free as with nothing in hand, the answer's
                                                 **   first key a hold of its own) */
         }
-        HUB->ui_keys = inn | kw ? kseq : t_next () ? (held | go_held ? 4 : 2) : (signed char) which_on < 0 ? kseq : 0;   /* (Keys
+        keys_now (inn | kw ? kseq : t_next () ? (held | go_held ? 4 : 2) : (signed char) which_on < 0 ? kseq : 0);   /* (Keys
                                                 **   still on the line typed (odd), or a line entered not taken up yet (2: the
                                                 **   turns pace's turn held for it, dq0w.c's turn_held, one21f's) or held
                                                 **   for the character (4), its first word still to come, or a list's

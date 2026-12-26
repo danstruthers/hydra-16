@@ -2,9 +2,10 @@
 ; kdev - the kernel's own devices (docs/design/reimplementation-from-scratch.md, §14.1), served by a driver of their own
 ; on srvlib (a boot driver), not by the kernel task: it keeps only tables.  One tree each:
 ;   #/      the root: an empty directory for each mount point of the default namespace (bin dev env lib mnt pc
-;           proc ram rom sd sram tmp, and in dev: gpio i2c mod sd seg spi vid), so ls / and ls /dev show them
+;           proc ram rom sd sram tmp, and in dev: ask gpio i2c mod sd seg spi vid), so ls / and ls /dev show them
 ;   #n      null (reads as nothing, takes every write), zero (reads as zeros, takes every write), kmesg (the
-;           kernel's messages: what it printed on the bring-up console, the boot's too, its last KMESG_SIZE: KMESG)
+;           kernel's messages: what it printed on the bring-up console, the boot's too, its last KMESG_SIZE: KMESG;
+;           a write adds to them: KLOG)
 ;   #t      ticks: the tick count (its low 16 bits, TICK_HZ a second), in decimal
 ;   #m      the modules in the paged ROM, a file each: its image (its header first: SPAWN reads it); bin, the
 ;           programs alone (bound at /bin)
@@ -46,7 +47,9 @@ PIPE_N          = 8
 PIPE_SIZE       = 512
 MD_N            = 127                                       ; The module directory's entries, at most (MD_MAX)
 NS_N            = 32                                        ; /proc/N/ns: a namespace's entries shown, at most ...
-NSBUF_MAX       = 2048                                      ;   and its text's bytes
+NSBUF_MAX       = 2560                                      ;   and its text's bytes (whole pages): /proc/N/fd's too, a
+                                                            ;   directory and FD_MAX lines of a PATH_MAX name each
+.assert     <NSBUF_MAX = 0 .and NSBUF_MAX >= PATH_MAX + 1 + FD_MAX * (PATH_MAX + 21), error, "NSBUF_MAX: /proc/N/fd's text"
 E_FIDS          = 16                                        ; #e's fids ...
 EF_DIR          = 1                                         ;   each the directory ...
 EF_VAR          = 2                                         ;   or a variable (0: free)
@@ -100,6 +103,7 @@ eb_at:      .res        2                                   ;   where in it the 
 eb_n:       .res        2                                   ;   the part's bytes ...
 eb_pos:     .res        2                                   ;   the next byte wanted ...
 eb_used:    .res        2                                   ;   and the environment's bytes in use
+kmesg_last: .res        1                                   ; /dev/kmesg: the last byte written
 etext:      .res        IO_UNIT                             ; The text's part a read asks for ...
 et_want:    .res        2                                   ;   where it starts ...
 et_pos:     .res        2                                   ;   the text made so far ...
@@ -130,7 +134,7 @@ yr:         .res        2                                   ; (The calendar's ye
 q:          .res        4                                   ; (div8's and muladd's number ...
 mq:         .res        4                                   ;   and muladd's multiplicand)
 t:          .res        2
-regs:       .res        8                                   ; The DS1747's registers (RTC)
+regs:       .res        8                                   ; The time chip's registers (RTC)
 rtc_state:  .res        1                                   ; What was found at init (RTC_*)
 tbuf:       .res        21                                  ; A time written
 
@@ -145,13 +149,14 @@ init:
             bpl         :-
             lda         #$FF
             sta         last_want
+            stz         kmesg_last
             ldx         #SG_N - 1                           ; (#s: no names)
 :
             sta         sg_seg,X
             dex
             bpl         :-
             jsr         md_init
-            jsr         time_init                           ; (The clock from the DS1747)
+            jsr         time_init                           ; (The clock from the time chip)
             ldx         #0
 @letter:
             lda         SRV_TREES,X
@@ -247,28 +252,33 @@ gen_ticks:
             rts
 
 ; #t's time.  /time reads as the clock (TIME: seconds since 2000-01-01) in the calendar, "2026-10-03 15:04:05"
-; and an LF; a write of that text (and an LF, or not) sets the clock (TIME_SET), and the DS1747 if there's one
-; (RTC).  As kdev starts, the clock is set from the chip, if it holds a date and time (BCD, each field in its
-; range) and its oscillator runs (OSC clear).  /rtc reads as what was found then: "running" (and " battery low":
-; its BF clear), "stopped" (OSC set: set the time), or "none".  The calendar is here, in one place: seconds to
-; fields and back, for 2000-2135 (a leap year every fourth, but 2100).
+; and an LF; a write of that text (and an LF, or not) sets the clock (TIME_SET), and the time chip if there's one
+; (RTC: an MCP7940N on the I2C bus).  As kdev starts, the clock is set from the chip, if it's kept time (its oscillator
+; on, ST, and running, OSCRUN) and holds a date and time (BCD, each field in its range).  /rtc reads as what was found
+; then: "running", "stopped" (it's there, but hasn't kept time: set it), or "none".  The chip's year is two digits: a
+; time from 2100 on is right till the power goes, then comes back 2000-something.  The calendar is here, in one place:
+; seconds to fields and back, for 2000-2135 (a leap year every fourth, but 2100).
 
-RTC_NONE        = 0             ; rtc_state: no DS1747 (no date and time in its registers) ...
-RTC_RUNNING     = 1             ;   one running ...
-RTC_STOPPED     = 2             ;   or one with its oscillator stopped
+RTC_NONE        = 0             ; rtc_state: no time chip ...
+RTC_RUNNING     = 1             ;   one that's kept time ...
+RTC_STOPPED     = 2             ;   or one that hasn't
 
-; Init's: the clock from the chip, if it has a date and time and runs; rtc_state says what was found
+; Init's: the clock from the chip, if it's kept time; rtc_state says what was found
 time_init:
+            stz         rtc_state
             LDR         r0, regs
             lda         #0
             jsr         RTC
-            stz         rtc_state
-            jsr         regs_valid
             bcs         @done
             lda         #RTC_STOPPED
             sta         rtc_state
-            bit         regs + 1                            ; (OSC: stopped)
-            bmi         @done
+            bit         regs                                ; (ST: told to run?)
+            bpl         @done
+            lda         regs + RTC_WKDAY                    ; (OSCRUN: and does it?)
+            and         #RTC_OSCRUN
+            beq         @done
+            jsr         regs_valid
+            bcs         @done
             lda         #RTC_RUNNING
             sta         rtc_state
             jsr         regs_fields
@@ -293,7 +303,7 @@ gen_time:
             rts
 
 ; /time: a read: the clock's text (gen_time), from the offset; a write: "YYYY-MM-DD hh:mm:ss" (and an LF, or not):
-; the clock set, and the chip (its oscillator on)
+; the clock set, and the chip (RTC starts its oscillator, and turns its cell on)
 h_time:
             cmp         #R_READ
             bne         :+
@@ -331,6 +341,7 @@ h_time:
             LDR         r0, regs
             lda         #1
             jsr         RTC
+            bcs         :+                                  ; (It doesn't answer now: the clock's set all the same)
             lda         #RTC_RUNNING
             sta         rtc_state
 :
@@ -387,15 +398,6 @@ gen_rtc:
             tax
             pla
             jsr         srv_tputs
-            lda         rtc_state
-            cmp         #RTC_RUNNING
-            bne         :+
-            bit         regs + 4                            ; (BF: set while its battery's good)
-            bmi         :+
-            lda         #<s_batlow
-            ldx         #>s_batlow
-            jsr         srv_tputs
-:
             lda         #LF
             jsr         srv_tputc
             clc
@@ -800,11 +802,10 @@ digits2:
             sec
             rts
 
-; Do the chip's registers (regs) hold a date and time?  Each field BCD and in its range (the century 20 or 21), and
-; the bits that aren't the fields' 0 (but OSC, BF, W and R).  (The date against its month: fields_secs.)  OUT: C = 0
-; yes; or C = 1
+; Do the chip's registers (regs) hold a date and time?  Each field BCD and in its range, 24-hour time, and the bits
+; the chip doesn't have 0.  (The date against its month: fields_secs.)  OUT: C = 0 yes; or C = 1
 regs_valid:
-            ldx         #7
+            ldx         #6
 @field:
             lda         regs,X
             and         rtc_unused,X
@@ -831,21 +832,13 @@ regs_valid:
 
 ; The chip's registers -> the fields
 regs_fields:
-            lda         regs                                ; The year: the century * 100 + the year
-            and         #$3F
+            lda         regs + 6                            ; The year: 2000 on
             jsr         unbcd
-            sta         q
-            stz         q + 1
-            stz         q + 2
-            stz         q + 3
-            lda         regs + 7
-            jsr         unbcd
-            tax
-            lda         #100
-            jsr         muladd
-            lda         q
+            clc
+            adc         #<2000
             sta         f_year
-            lda         q + 1
+            lda         #0
+            adc         #>2000
             sta         f_year + 1
             ldx         #4                                  ; The rest, from their registers
 @field:
@@ -858,8 +851,8 @@ regs_fields:
             bpl         @field
             rts
 
-; The fields (and days) -> the chip's registers: the day of the week 1-7 from Sunday (2000-01-01 was a Saturday, 7);
-; OSC clear (it runs), BF and FT 0, the control its century (W clear: RTC writes it last)
+; The fields (and days) -> the chip's registers: the day of the week 1-7 from Sunday (2000-01-01 was a Saturday, 7).
+; The control is as it was read (time_init's); ST and VBATEN are RTC's
 fields_regs:
             ldx         #4
 @field:
@@ -869,7 +862,7 @@ fields_regs:
             sta         regs,Y
             dex
             bpl         @field
-            lda         f_year                              ; The century and the year: f_year / 100
+            lda         f_year                              ; The year: f_year / 100's remainder
             sta         q
             lda         f_year + 1
             sta         q + 1
@@ -878,10 +871,7 @@ fields_regs:
             lda         #100
             jsr         div8
             jsr         bcd
-            sta         regs + 7
-            lda         q
-            jsr         bcd
-            sta         regs
+            sta         regs + 6
             lda         days                                ; The day of the week: (days + 6) mod 7 + 1
             sta         q
             lda         days + 1
@@ -897,7 +887,7 @@ fields_regs:
             sbc         #7
 :
             inc         a
-            sta         regs + 4
+            sta         regs + RTC_WKDAY
             rts
 
 ; .A (0-99) in BCD.  Keeps .X
@@ -944,18 +934,17 @@ mdays:      .byte       31, 0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31  ; (Februa
 t_sep:      .byte       "-- ::"                             ; Before the month, date, hour, minute, second
 t_min:      .byte       1, 1, 0, 0, 0
 t_max:      .byte       12, 31, 23, 59, 59
-rtc_reg:    .byte       6, 5, 3, 2, 1                       ; The month's, date's, hour's, minute's, second's register
-;                         ctl  sec  min  hour day  date mon  year
-rtc_field:  .byte       $3F, $7F, $7F, $3F, $07, $3F, $1F, $FF
-rtc_unused: .byte       $00, $00, $80, $C0, $78, $C0, $E0, $00 ; (The day: FT too, never set)
-rtc_min:    .byte       $20, $00, $00, $00, $01, $01, $01, $00
-rtc_max:    .byte       $21, $59, $59, $23, $07, $31, $12, $99
+rtc_reg:    .byte       5, 4, 2, 1, 0                       ; The month's, date's, hour's, minute's, second's register
+;                         sec  min  hour day  date mon  year
+rtc_field:  .byte       $7F, $7F, $3F, $07, $3F, $1F, $FF
+rtc_unused: .byte       $00, $80, $C0, $C0, $C0, $C0, $00   ; (The hour: 12-hour time's bit too, never set)
+rtc_min:    .byte       $00, $00, $00, $01, $01, $01, $00
+rtc_max:    .byte       $59, $59, $23, $07, $31, $12, $99
 rtc_lo:     .lobytes    s_none, s_running, s_stopped
 rtc_hi:     .hibytes    s_none, s_running, s_stopped
 s_none:     .byte       "none", 0
 s_running:  .byte       "running", 0
 s_stopped:  .byte       "stopped", 0
-s_batlow:   .byte       " battery low", 0
 
 .code
 
@@ -2194,7 +2183,7 @@ proc_may:
             rts
 
 ; mem: task srv_id's 64K as it sees it: its task RAM, and its RAM bank and paged ROM bank as it has them selected
-; (TASKMEM); the BIOS ROM's page 0 (its own code's: a program runs with W = 0); zeros for the I/O area.  A read or a
+; (TASKMEM); the BIOS ROM's core (its own code's: a program runs with the resident page); zeros for the I/O area.  A read or a
 ; write takes what's in one of those, MBUF bytes at most (the rest in the next request: the kernel's READ ends at a
 ; short count, and cat and cp read on); a write to a ROM, or the I/O area: E_PERM.  Past $FFFF: the end
 h_mem:
@@ -2254,7 +2243,7 @@ h_mem:
             MOVR        r1, TASK_INBOX + RQ_OFFSET          ; Its RAM, and its bank: TASKMEM
             jmp         mem_rw
 
-@bios:                                                      ; The BIOS ROM's page 0 (this task's, too), then zeros
+@bios:                                                      ; The BIOS ROM's core (this task's, too), then zeros
             MOVR        r0, TASK_INBOX + RQ_OFFSET
             LDR         r1, mbuf
             MOVR        r2, m
@@ -2545,12 +2534,60 @@ hex2:
             adc         #'0'
             jmp         srv_tputc
 
-; kmesg: the kernel's messages (KMESG), the read's part at its offset, through etext
+; kmesg: the kernel's messages (KMESG), the read's part at its offset, through etext; a write's bytes onto them
+; (KLOG: on the serial port too, till a driver has it), an LF with no CR before it as CR LF, as the kernel's lines end
 h_kmesg:
             cmp         #R_READ
-            beq         :+
+            beq         @read
+            cmp         #R_WRITE
+            beq         @write
             clc
             rts
+
+@write:
+            MOVR        m, TASK_INBOX + RQ_COUNT            ; m: its bytes (IO_UNIT at most: the rest asked again)
+            lda         m + 1
+            cmp         #>IO_UNIT
+            bcc         :+
+            LDR         m, IO_UNIT
+:
+            LDR         r0, etext
+            MOVR        r1, TASK_INBOX + RQ_BUF
+            MOVR        r2, m
+            jsr         CLIENT_READ
+            MOVR        TASK_INBOX + RQ_DONE, m
+            LDR         n, etext
+@byte:
+            lda         m
+            ora         m + 1
+            beq         @written
+            lda         (n)
+            cmp         #LF
+            bne         :+
+            ldx         kmesg_last
+            cpx         #CR
+            beq         :+
+            lda         #CR
+            jsr         KLOG
+            lda         #LF
+:
+            sta         kmesg_last
+            jsr         KLOG
+            inc         n
+            bne         :+
+            inc         n + 1
+:
+            lda         m
+            bne         :+
+            dec         m + 1
+:
+            dec         m
+            bra         @byte
+@written:
+            clc
+            rts
+
+@read:
 
 :
             stz         TASK_INBOX + RQ_DONE
@@ -4190,7 +4227,8 @@ tree_root:
             SRV_ENTRY   s_sd,      0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_sram,    0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_tmp,     0,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_gpio,    2,   SK_DIR,  0,         SM_READ,            0     ; (In dev: its mount points)
+            SRV_ENTRY   s_ask,     2,   SK_DIR,  0,         SM_READ,            0     ; (In dev: its mount points)
+            SRV_ENTRY   s_gpio,    2,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_i2c,     2,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_mod,     2,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_seg,     2,   SK_DIR,  0,         SM_READ,            0
@@ -4202,7 +4240,7 @@ tree_null:
             SRV_ENTRY   s_slash,   $FF, SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_null,    0,   SK_DATA, h_null,    SM_READ | SM_WRITE, 0
             SRV_ENTRY   s_zero,    0,   SK_DATA, h_zero,    SM_READ | SM_WRITE, 0
-            SRV_ENTRY   s_kmesg,   0,   SK_DATA, h_kmesg,   SM_READ,            0
+            SRV_ENTRY   s_kmesg,   0,   SK_DATA, h_kmesg,   SM_READ | SM_WRITE,           0
             .word       0
 tree_time:
             SRV_ENTRY   s_slash,   $FF, SK_DIR,  0,         SM_READ,            0
@@ -4279,6 +4317,7 @@ s_rom:      .byte       "rom", 0
 s_sd:       .byte       "sd", 0
 s_sram:     .byte       "sram", 0
 s_tmp:      .byte       "tmp", 0
+s_ask:      .byte       "ask", 0
 s_gpio:     .byte       "gpio", 0
 s_i2c:      .byte       "i2c", 0
 s_mod:      .byte       "mod", 0

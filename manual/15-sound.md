@@ -18,8 +18,8 @@ these settings is called a **patch**, or an instrument.
 
 The YM2151 doesn't make sound directly. It sends numbers to the **YM3012** (U41), which turns them into a voltage
 for the left and right speakers. The **TL074** (U42) smooths and boosts that voltage. The **mixer** adds the Vera
-X's sound from slot 0, and the sound from the **Audio In** header (J29). The **NJM4556A** (IC9) is the headphone
-amplifier. The sound comes out of J26, a 3.5 mm stereo jack, for headphones or powered speakers.
+X's sound from slot 0. The **NJM4556A** (IC1) is the headphone amplifier. The sound comes out of J26, a 3.5 mm
+stereo jack, for headphones or powered speakers.
 
 > **NOTE:** On the Hydra-16, the YM2151's left and right are **crossed**. The board wires the YM3012's first
 > output, which the chip calls its left, to the right speaker. Its second output goes to the left speaker.
@@ -30,14 +30,14 @@ amplifier. The sound comes out of J26, a 3.5 mm stereo jack, for headphones or p
 > This swap is the driver's **fmswap** setting, and it's on when the Hydra starts. A board with the channels wired
 > straight would need it off (section 15.3).
 >
-> Only the YM2151 is crossed. The Vera X's PSG and PCM, and Audio In, come out on their own sides. The emulator
+> Only the YM2151 is crossed. The Vera X's PSG and PCM come out on their own sides. The emulator
 > crosses the YM2151 the same way, so a program sounds the same in both.
 
 The Vera X's **PSG**, or programmable sound generator, has 16 voices. Each makes a simple wave: a pulse, a
 sawtooth, a triangle or noise. It can play at any pitch and volume, in the left or right speaker or both. The Vera
 X's **PCM** plays sampled sounds, which are recordings, like a WAV file.
 
-The sound driver, `snd`, runs as task C. It calls all these voices channels, and numbers them like this:
+The sound driver, `snd`, runs as task D. It calls all these voices channels, and numbers them like this:
 
 | Channels | Chip |
 |---|---|
@@ -376,9 +376,10 @@ A Vera X can play **samples**: recorded sound, as numbers. `play` plays a WAV fi
 stereo, at up to 48,828 samples a second. Programs can play samples themselves, through the Vera X's `pcm` and
 `pcmctl` files (Chapter 16).
 
-## 15.9 Audio In
+## 15.9 Audio In, on a 1.8D board
 
-The **Audio In** header, J29, mixes sound from another device in with the Hydra's own. Pin 1 takes one channel, and
-pin 2 the other. Each goes into the mixer through a 10K resistor, as the YM2151's and slot 0's sound do. You must
-also connect the other device's ground to the Hydra's ground. Pin 1 of the I/O header, J27, is one place to do it.
-Keep the sound at line level, like a PC's line output. Never connect a speaker output.
+Revision 2.0A of the board has no Audio In, but the 1.8D board has. The **Audio In** header, J29, mixes sound from
+another device in with the Hydra's own. Pin 1 takes one channel, and pin 2 the other. Each goes into the mixer
+through a 10K resistor, as the YM2151's and slot 0's sound do. You must also connect the other device's ground to
+the Hydra's ground. Pin 1 of the I/O header, J27, is one place to do it. Keep the sound at line level, like a PC's
+line output. Never connect a speaker output.

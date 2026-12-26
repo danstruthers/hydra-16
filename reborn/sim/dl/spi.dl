@@ -19,6 +19,9 @@
   (hash-put cards [dev (to# [{:kind :card} [:file file] [:stream (if (> flen 0) (open file) NIL)] [:flen flen]
     [:blocks blocks] [:sdsc sdsc] {:idle T} {:app NIL} {:acmd41 0}])])
   (hash-put card-written [dev (hash-create)])})
+; A card that takes SPI mode 0 only: selected with SCLK high, it doesn't answer (sel-deaf)
+(def {sel-deaf} NIL)
+(fun {spi-mode0 dev} {hash-put (hash-get cards dev) [:mode0 T]})
 (fun {spi-echo dev} {hash-put cards [dev (to# {{:kind :echo}})]})
 
 ; A block written (device dev, block n, its buffer): kept above; a runner may write it through to the file too
@@ -116,12 +119,12 @@
   (set {clk} (bit-and v 1))
   (if (== dev sel) 0 (do
     (if (>= sel 0) (card-reset) 0)
-    (set! {sel} dev)
+    (set! {sel sel-deaf} dev NIL)
     (if (>= dev 0)
       (if (== (c :kind) :echo) (set! {sel-bit sel-cur sel-miso} 0 (if (zero? clk) #xA0 #xA3) 1)
-        (do (card-reset) (set! {sel-miso} 1)))
+        (do (card-reset) (set! {sel-miso sel-deaf} 1 (and (c :mode0) (== clk 1)))))
       0)))
-  (if (and (== clk 1) (zero? spi-clk) (>= dev 0))
+  (if (and (== clk 1) (zero? spi-clk) (>= dev 0) (not sel-deaf))
     (do (set! {sel-miso} (bit-and (shr sel-cur (- 7 sel-bit)) 1))
         (set! {sel-inb} (bit-and (+ (shl sel-inb 1) (bit-and (shr v 2) 1)) 255))
         (set! {sel-bit} (+ sel-bit 1))

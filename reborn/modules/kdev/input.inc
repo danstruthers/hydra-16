@@ -17,7 +17,7 @@
 ;   Every POLL ticks (67 times a second) it's read till it has nothing (DRAIN reads at most); after QUIET looks with
 ; nothing (2 s), every POLL_IDLE (10 times a second), till something comes, so the first key after a quiet spell
 ; waits a tenth of a second at most.  A look that finds nothing costs an address byte on the bus.  Then:
-;   * The keys go to the console's keyboard, #c/kbin, as a PC terminal (xterm) sends them: the characters (the US
+;   * The keys go to the console's keyboard, #k/kbin, as a PC terminal (xterm) sends them: the characters (the US
 ;     layout: km_plain, km_shift), with Shift and Caps Lock; Ctrl (a letter's control character; Ctrl-Space and
 ;     Ctrl-2 NUL, Ctrl-3 to Ctrl-7 ESC to US, Ctrl-8 and Ctrl-? DEL, Ctrl-/ US); Alt, either, an ESC first; Enter CR,
 ;     Backspace DEL (Ctrl-Backspace BS), Tab, Shift-Tab CSI Z, Ctrl-Tab CSI 9;5u and Ctrl-Shift-Tab CSI 9;6u; the
@@ -31,7 +31,7 @@
 ;     mouse, or no /dev/vid, the keys alone.
 ;   * The mouse's buttons to the console's windows too (W8), as xterm reports them: after a change sent, vid's records
 ;     of it read (#v/mouse, a fid of its own: each change queued with where the pointer was), each press and release
-;     to #c/kbin as CSI < B ; X ; Y M (pressed) or m (let go): B 0 left, 1 middle, 2 right, 64 and 65 the wheel up and
+;     to #k/kbin as CSI < B ; X ; Y M (pressed) or m (let go): B 0 left, 1 middle, 2 right, 64 and 65 the wheel up and
 ;     down (pressed alone), + 4 Shift, 8 Alt, 16 Ctrl; X and Y its cell (the pixels / 8, from 1).  The console
 ;     focuses the window clicked, and gives the reports to a program that asks for them (?1000).
 ;   * Its activity light (the SMC's LED, register 5: #i/ctl's act lights it, gpio.inc's) off as it's found, and after
@@ -43,9 +43,10 @@ LOOKS           = 3             ; Times the controller is looked for as kdev sta
 POLL            = 3             ; Ticks between looks (67 a second) ...
 POLL_IDLE       = 20            ;   and after QUIET of them with nothing (10 a second)
 QUIET           = 134           ; (2 s of looks)
+KBD_WAIT        = 50            ; Ticks between looks for the console's keyboard, till there is one
 DRAIN           = 16            ; Reads at most a look (a key code and a packet each)
 MOUSE_POLLS     = 34            ; Looks before the mouse's mode is read (half a second: it resets itself)
-KOUT_MAX        = 64            ; The keys' bytes, a write to #c/kbin at most
+KOUT_MAX        = 64            ; The keys' bytes, a write to #k/kbin at most
 R_MOUSE_MODE    = $20           ; The controller's registers: the mouse's mode asked for (0, 3 a wheel, 4 five
 R_MOUSE_ID      = $22           ;   buttons) ... and given ...
 R_VERSION       = $30           ;   its version (major) ...
@@ -69,7 +70,7 @@ DEL             = $7F
 CTRL_RB         = $1D           ; Ctrl-]: the console's windows' key
 
 .zeropage
-fd_kbd:     .res        1                                   ; #c/kbin ...
+fd_kbd:     .res        1                                   ; #k/kbin ...
 fd_mouse:   .res        1                                   ;   /dev/vid/mousein ($FF: none)
 msize:      .res        1                                   ; The mouse's packet: 3 or 4 bytes (0: no mouse)
 mid:        .res        1                                   ;   its mode (0, 3, 4)
@@ -90,10 +91,11 @@ ln:         .res        1                                   ; line's bytes
 .bss
 ibuf:       .res        8                                   ; A read's answer
 cmd:        .res        4                                   ; A command to the controller
-kout:       .res        KOUT_MAX                            ; The keys' bytes, for #c/kbin
+kout:       .res        KOUT_MAX                            ; The keys' bytes, for #k/kbin
 line:       .res        32                                  ; A line for /dev/vid/mousein
 fd_mrd:     .res        1                                   ; #v/mouse, read (its records: the buttons' changes; $FF none)
 rbtn:       .res        1                                   ; The buttons as the reports have them (Plan 9's) ...
+kwait:      .res        1                                   ; Ticks till the console's keyboard is looked for again
 mlast:      .res        1                                   ;   and as the last line to mousein had them
 mrec:       .res        49                                  ; A record of #v/mouse's: m, x, y, the buttons, the time
 mx:         .res        1                                   ; (Its cell, from 1)
@@ -130,13 +132,10 @@ main:
 :
             rts
 @found:
-            LDR         r0, s_kbin                          ; The console's keyboard
-            lda         #O_WRITE
-            jsr         OPEN
-            bcs         @nocons
+            lda         #$FF                                ; (No console's keyboard yet: kbd_open's, in the looks)
             sta         fd_kbd
-            lda         #$FF
             sta         fd_mouse
+            stz         kwait
             lda         #R_KEYS                             ; Keys alone, till the mouse answers
             jsr         default
             lda         #R_MOUSE_MODE                       ; The mouse: a wheel's asked for
@@ -154,6 +153,7 @@ main:
             jsr         leds
             jsr         gpio::act_found                     ; (Its activity light: off, and act's now)
 @loop:
+            jsr         kbd_open
             jsr         look
             jsr         gpio::act_check                     ; (Off, if it's been on long enough)
             lda         #POLL                               ; (Every POLL ticks, or POLL_IDLE when it's been quiet)
@@ -161,14 +161,41 @@ main:
             bne         :+
             lda         #POLL_IDLE
 :
+            sta         t                                   ; (kbd_open's wait, less as many)
+            pha
+            sec
+            lda         kwait
+            sbc         t
+            bcs         :+
+            lda         #0
+:
+            sta         kwait
+            pla
             ldx         #0
             jsr         SRV_NAP
             bra         @loop
 
-@none:                                                      ; No controller, or no console's keyboard (#c/kbin): kdev's
-@nocons:                                                    ;   init ends (act: E_NODEV from now on)
-            jsr         gpio::act_none
+@none:                                                      ; No controller: kdev's init ends (act: E_NODEV from now
+            jsr         gpio::act_none                      ;   on)
             clc
+            rts
+
+; The screen's console's keyboard, #k/kbin, opened once there is one, looked for every KBD_WAIT ticks: /lib/boot
+; starts that console when it likes, or never (the mouse and the activity light are for any program all the same).
+; The keys typed till then go nowhere
+kbd_open:
+            lda         fd_kbd
+            bpl         @done
+            lda         kwait
+            bne         @done
+            lda         #KBD_WAIT
+            sta         kwait
+            LDR         r0, s_kbin
+            lda         #O_WRITE
+            jsr         OPEN
+            bcs         @done
+            sta         fd_kbd
+@done:
             rts
 
 ; ****************************************************************************
@@ -299,7 +326,7 @@ mouse_mode:
             lda         #O_WRITE
             jsr         OPEN
             plx
-            bcs         @none
+            bcs         @later
             sta         fd_mouse
             stx         msize
             lda         #$FF                                ; (Its records, for the console's reports: the first, as
@@ -317,6 +344,9 @@ mouse_mode:
             lda         #R_PS2
             jmp         default
 
+@later:                                                     ; (No screen's driver yet: /lib/boot starts it when it
+            lda         #MOUSE_POLLS                        ;   likes, or never)
+            sta         mwait
 @none:
             rts
 
@@ -607,7 +637,7 @@ k_put:
             plx
             rts
 
-; kout's bytes to the console's keyboard (#c/kbin)
+; kout's bytes to the console's keyboard (#k/kbin)
 k_flush:
             lda         kn
             beq         @done
@@ -616,6 +646,7 @@ k_flush:
             stz         kn
             LDR         r0, kout
             lda         fd_kbd
+            bmi         @done                               ; (No console: dropped)
             jmp         WRITE
 @done:
             rts
@@ -989,7 +1020,7 @@ l_dec:
             rts
 
 .rodata
-s_kbin:     .byte       "#c/kbin", 0
+s_kbin:     .byte       "#k/kbin", 0
 s_mousein:  .byte       "#v/mousein", 0
 s_mouse:    .byte       "#v/mouse", 0
 m_bit:      .byte       1, 2, 4, 8, 16                      ; The buttons: Plan 9's bits, xterm's numbers

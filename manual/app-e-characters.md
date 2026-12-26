@@ -45,8 +45,8 @@ each one (Chapter 13). Where it says "Typed", it's what the console does when yo
 | 25 | $19 | EM | <kbd>CTRL</kbd>-<kbd>Y</kbd> | |
 | 26 | $1A | SUB | <kbd>CTRL</kbd>-<kbd>Z</kbd> | Cancels an escape sequence |
 | 27 | $1B | ESC | <kbd>CTRL</kbd>-<kbd>[</kbd>, <kbd>ESC</kbd> | Starts an escape sequence (section 13.7) |
-| 28 | $1C | FS | <kbd>CTRL</kbd>-<kbd>\\</kbd> | |
-| 29 | $1D | GS | <kbd>CTRL</kbd>-<kbd>]</kbd> | |
+| 28 | $1C | FS | <kbd>CTRL</kbd>-<kbd>\\</kbd> | Typed: the `kill` note, to the programs in the window |
+| 29 | $1D | GS | <kbd>CTRL</kbd>-<kbd>]</kbd> | Typed: the windows' key (Chapter 10) |
 | 30 | $1E | RS | <kbd>CTRL</kbd>-<kbd>^</kbd> | |
 | 31 | $1F | US | <kbd>CTRL</kbd>-<kbd>_</kbd> | |
 | 127 | $7F | DEL | <kbd>BACKSPACE</kbd> (on some keyboards) | Typed: rubs out the character before the cursor |

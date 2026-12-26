@@ -1,10 +1,11 @@
 # Libraries
 
 A **library module** is code in the paged ROM that other programs call, in their own tasks, with their own RAM: it has no
-data, BSS or entries of its own.  The system has four: **`numbers`** and **`math`** (the number system every language
-shares), **`asm`** (the W65C02S's instructions: the assembler and the disassembler) and **`unpack`** (packed banks read
-from a file and unpacked in place).  (The paged ROM has `dq0lib` too, a game's own library, which this book doesn't
-cover.)  This page is how a library is called, and each of them.
+data, BSS or entries of its own.  The system has seven: **`numbers`** and **`math`** (the number system every language
+shares), **`asm`** (the W65C02S's instructions: the assembler and the disassembler), **`sha`** (SHA-256, and a keyed hash
+made with it), **`unpack`** (packed banks read from a file and unpacked in place), and **`idml`** and **`layout`** (the
+grid's pages read, and laid out in rows).  (The game ROM chip has `dq0lib` too, a game's own library, which this book doesn't cover.)
+This page is how a library is called, and each of them.
 
 ## Contents
 
@@ -12,7 +13,9 @@ cover.)  This page is how a library is called, and each of them.
 2. [Writing a library](#writing-a-library)
 3. [The number libraries](#the-number-libraries): the stored format, calling them, the entries, errors, bases and text
 4. [The asm library](#the-asm-library)
-5. [The unpack library](#the-unpack-library)
+5. [The sha library](#the-sha-library)
+6. [The unpack library](#the-unpack-library)
+7. [The IDML libraries](#the-idml-libraries)
 
 ---
 
@@ -47,9 +50,9 @@ kernel calls it with whatever bank is at `$A000`.
   `tests/mod/t_lib/t_lib.s` is one, and `t_xcall` calls it.
 * It has no RAM of its own: it works in what its caller gives it (addresses in registers, a RAM bank named in a register,
   the caller's zero page saved and put back).
-* The system's libraries are made from a specification (`reborn/spec/numbers.def`, `asm.def`): `reborn/tools/apigen.js`
-  makes the library's jump table and each language's binding (assembly's `numbers.inc` and `asmlib.inc`, C's `numdefs.h`
-  and `asmdefs.h`) from it.
+* The system's libraries are made from a specification (`reborn/spec/numbers.def`, `asm.def`, `sha.def`, `idml.def`):
+  `reborn/tools/apigen.js` makes the library's jump table and each language's binding (assembly's `numbers.inc`,
+  `asmlib.inc`, `shalib.inc` and `idmllib.inc`, C's `numdefs.h` and `asmdefs.h`) from it.
 * A program may also have libraries of its own, assembled with it, each a bank with a header (`HYX2_LIBRARY`), called with
   `FARN` ([modules of several banks](assembly.md#modules-of-several-banks)).
 
@@ -127,14 +130,13 @@ entry ([C](c.md#numbers)).
 
 | | `numbers`'s |
 | :- | :- |
-| Its bank | `INIT`; `SET_BASE`, `GET_BASE` (the base, a string) |
+| Its bank | `INIT`; `SET_BASE`, `GET_BASE` (the base, a string); `OPTIONS` (`.A`'s bit 0 set: a call needn't keep `$70-$7F`, some 350 cycles saved, for a program that doesn't use them; kept till `INIT`) |
 | Text | `PARSE` (the longest start of a text that's a number, or with `NPARSE_WHOLE` the whole text), `DISPLAY` (a number written exactly), `FORMAT` (a format string's `{}` placeholders filled) |
 | Arithmetic | `ADD`, `SUB`, `MUL`, `DIV` (exact: `10/4` is `5/2`), `NEG`, `ABS` (a real number's: `math`'s takes complex ones too), `CMP` (by value, whatever the kinds), `KIND` (an integer, a fixed decimal, a rational, a complex number; its sign), `IDIV` (an integer quotient toward 0, and the remainder), `GCD`, `POW` (a whole power) |
 | Conversions | `TRUNCATE`, `FLOOR`, `ROUND` (a half to the even one), `TO_FIXED`, `TO_RATIONAL`, `NUMERATOR`, `DENOMINATOR`, `COMPLEX`, `PART`, `FROM_INT` and `TO_INT` (16 or 32 bits), `BYTES` (bytes checked as a number) |
 | Bits | `BITS`: and, or, xor, not, shifts, a bit's test, on integers of any size in two's complement |
 | Others | `RANDOM` (an integer below n, or a fixed decimal from 0 to 1) and `SEED`; `FIB` |
 | Operands in banks | `ARITH` (`$A096`): `ADD`, `SUB`, `MUL`, `DIV` or `CMP` (`.Y` 0 to 4) with its operands read where they are: an operand at `$8000-$9FFF` is read in the RAM bank `r4`'s low byte names (`x`, at `r0`) or its high byte (`y`, at `r1`), 0 meaning the caller's own, and must be there whole, 255 bytes at most (else `NE_NOTNUM`); the result at `r2`, its length back (`CMP`: `.A` `$FF`, 0 or 1).  For numbers kept in banks of a program's own (HyBASIC's heap), with no copy first |
-| The program's | `OPTIONS` (`$A093`): `.A`'s bit 0 set, a call needn't keep the zero page's `$70-$7F` (some 350 cycles a call saved, for a program that doesn't use them); kept till `INIT` |
 
 | | `math`'s |
 | :- | :- |
@@ -198,6 +200,42 @@ the macro `ASMCALL`; in C, `asm.h` has `dis_insn` and the symbol files' `lbl_loa
 
 ---
 
+## The sha library
+
+**`sha`** (`reborn/modules/sha`, `reborn/spec/sha.def`) makes **SHA-256** hashes: 32 bytes that stand for a message of any
+length, which nobody can make another message for.  With a key it makes **HMAC-SHA256**, which only a holder of the key
+can make, or check.  A hash is begun, given its bytes in as many pieces as they come in, and ended:
+
+| Entry | In | What it does |
+| :---- | :- | :----------- |
+| `SHA_INIT` | | A hash begun: SHA-256 |
+| `SHA_KEY` | `r0` the key, `r1` its length, `.A` the flags | A hash begun with a key of any length: HMAC-SHA256 |
+| `SHA_ADD` | `r0` the bytes, `r1` how many, `.A` the flags | More of the message |
+| `SHA_END` | `r0` a place for 32 bytes | The hash |
+
+* **It works in a RAM bank its caller lends it**, named in `r13` at every call: the bank's first 1K, from the beginning of
+  a hash to its end.  The caller's bank is back at `$8000` after each call.  `r0`-`r8`, `.A`, `.X` and `.Y` may change.
+* **What it's given** may be anywhere the caller sees but its paged ROM.  No call fails.
+* **The flag `SF_TEXT`** hashes each byte as a character, the way UTF-8 has it: 128 to 255 are two bytes.  That gives text
+  the hash a PC's program gives it.
+* **A block of 64 bytes takes 61,487 cycles** (9 ms at 7.16 MHz, 17 ms at 3.58), always the same, so the time tells nobody
+  what was hashed.  A hash is at least one block, and one with a key at least four.
+
+In assembly, `shalib.inc` has the entries and the macro `SHACALL`, which takes the library's bank from the program's byte
+`sha_mod` (`MODINFO` finds it) and the RAM bank from `sha_bank`:
+
+```
+            SHACALL     SHA_INIT
+            LDR         r0, text
+            LDR         r1, 3
+            lda         #0                                  ; (Its flags: none)
+            SHACALL     SHA_ADD
+            LDR         r0, hash                            ; 32 bytes of the program's
+            SHACALL     SHA_END
+```
+
+---
+
 ## The unpack library
 
 **`unpack`** (`reborn/modules/unpack`) reads a file of RAM banks, each packed on its own, into a program's banks, and
@@ -220,3 +258,66 @@ a library module of the paged ROM, maybe in a bank it shares with other modules,
   rest of each bank, from `L` on, is filled with `$FF`, ld65's fill: the banks are as the linker made them.
 * It has no RAM of its own: its pointers are the call registers (`r2`-`r12`), and each bank its buffer.  It leaves the
   last bank read at `$8000`.
+
+---
+
+## The IDML libraries
+
+**`idml`** and **`layout`** (`reborn/spec/idml.def`) read a page of [the grid](../10-grid.md) and lay it out in rows of
+characters, for a program to draw.  `textsurf` and `surf` are their users.  `idml` has the document and its looks:
+
+| Entry | What it does |
+| :---- | :----------- |
+| `INIT`, `FREE` | The libraries' RAM made ready, first of all; the RAM banks they took given back |
+| `READ` | A document read from an fd (`.A`), in place of the last.  `C` = 1: `.A` the error, and for `E_INVAL`, `r0` the reason (`line 2: ~p{ isn't closed`) |
+| `LOOKS_NEW`, `LOOKS_ADD` | The first looks alone; the looks of the document read last, added |
+| `LOOKS_WANTED` | The SURF of the document's `.A`th `~looks`, from 0: the program fetches it |
+| `FIND` | The element with the id at `r0`: `.A` is `SV_INPUT`, `SV_FORM` or `SV_OTHER` |
+| `CODE` | The `.A`th `~code` of the metadata, as `FIND` would leave it |
+| `SAVE` | The document written to an fd, with that element's content (`.X` = `SV_CONTENT`) or attribute (`SV_ATTR`) another; as a list for hylang (`SV_LIST`); or the element's text (`SV_TEXT`) |
+
+`layout` has it laid out:
+
+| Entry | What it does |
+| :---- | :----------- |
+| `NEW` | After a `READ`: what the last document had is forgotten |
+| `DO` | The document laid out, `IDML_WIDTH` columns wide.  Out: `IDML_ROWS` rows, and `IDML_SEEN` things that can be acted on |
+| `ROW`, `NEXT` | The first run of the row `.A`/`.X`, and the ones after it: characters of one style, their column, length and style in `IDML_X`, `IDML_LEN` and `IDML_STYLE`, the text at `r0` in the RAM bank `.A` |
+| `STYLE`, `COLOUR`, `NEAR` | What a run's style is; a colour by the palettes; the terminal's nearest to it |
+| `ID`, `ACT` | The record of the element with an id; of thing number *n* that can be acted on |
+| `ATTR`, `MORE` | An attribute of a record's element: its first 255 characters; the next ones, 255 at a time |
+| `FORM`, `FIELD` | The form that a thing is in; its inputs, one after another |
+| `TITLE` | The page's title |
+
+* **The calls**: in assembly, `idmllib.inc` at the source's top and `idmllib.s` at its end.  `idml_open` finds both libraries and
+  calls `INIT`; then `IDMLCALL IDML_READ` and `LAYOUTCALL LAYOUT_DO`.  There's no binding for C or the languages.
+* **Their RAM** is lent by the caller from `idml_open` on: `IDML_RAM` to `IDML_RAM_END`, `$6E00-$7DFF`.  The program's own must end
+  under it, which is checked as it's linked.  They take RAM banks of the task's for the document, and keep them for the next one.
+* **The order** for a page: `READ`, `LOOKS_NEW`, `LOOKS_ADD` for each document of looks (each `READ` in its turn, and the page last,
+  again), `NEW`, `DO`, then `ROW` and `NEXT` for the rows on the screen.  `DO` again when the width changes, or what's chosen
+  (`IDML_CHOSEN`).
+* **A record** is an element's place in the last layout, in the RAM bank `IDML_IDS`: what it is (`IR_KIND`: `IK_LINK`, `IK_BUTTON`
+  ...), its number, its first row, and whether it's pressed.
+* **Three routines of the program's**, if it gives them, are asked as `DO` runs: `IDML_VISITED` (has this link been followed?),
+  `IDML_VALUES` (what's in this input now?) and `IDML_PICTURES` (how much room has this picture?).
+* A program's **note handler** can't count on its own zero page from `$22` while a call runs.
+
+```
+            .include    "idmllib.inc"
+            ...
+            jsr         idml_open                           ; C = 1: the libraries aren't there
+            lda         fd                                  ; (An open file, at its start)
+            IDMLCALL    IDML_READ
+            bcs         wrong
+            IDMLCALL    IDML_LOOKS_NEW
+            IDMLCALL    IDML_LOOKS_ADD                      ; The page's own looks
+            LAYOUTCALL  LAYOUT_NEW
+            lda         #80
+            sta         IDML_WIDTH
+            LAYOUTCALL  LAYOUT_DO                           ; IDML_ROWS: how many rows
+            lda         #0
+            ldx         #0
+            LAYOUTCALL  LAYOUT_ROW                          ; The first run of the first row
+            ...
+            .include    "idmllib.s"
+```

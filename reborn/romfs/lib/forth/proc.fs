@@ -2,8 +2,9 @@
 \ order (the task first).  A task's files: args, cwd, env (its variables, name=value lines), ns (the binds and mounts
 \ that made its namespace), regs (its registers as it was switched out), mem (its 64K as it sees it) and ram (its
 \ banks: bank b's byte o at b * 8192 + o); mem, ram and regs aren't the kernel task's or a driver's (E_PERM).  The
-\ texts are in a buffer of the library's (512 bytes), till the next.  A failure THROWs.  Only the words forth starts
-\ with.
+\ texts are in a buffer of the library's (512 bytes), till the next.  A failure THROWs.  And this task's speed.
+
+require hydra.fl       \ sys-speed
 
 create proc-buf 32 allot   variable proc-n        \ A name being made
 create proc-out 512 allot                         \ A text read
@@ -27,3 +28,8 @@ variable proc-fid
   2>r >r s" mem" r> 0 proc-open 2r> proc-get ;
 : task-ram ( task bank offset c-addr u -- )              \ u bytes of its bank from offset
   2>r >r 8192 um* swap r> + swap 2>r s" ram" 2r> proc-open 2r> proc-get ;
+
+\ This task's own speed (SPEED), and what it starts then: 7.16 MHz, or slow mode's 3.58 (a 1.8D board's, always)
+: slow ( -- ) 1 sys-speed throw drop ;
+: fast ( -- ) 0 sys-speed throw drop ;
+: slow? ( -- flag ) 2 sys-speed throw 0<> ;

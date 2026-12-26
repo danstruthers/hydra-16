@@ -1,8 +1,8 @@
 # Topic 16. A Bank of Questions
 
-This topic has seventy short-answer questions, in seven sets of ten, with answers and marks. Each of the first six
-sets goes with a stretch of the course. Its first few questions test recall, and its last few ask for an
-explanation. Set 7 runs through the whole course. Each of its questions shows what the Hydra printed, and asks what
+This topic has seventy-one short-answer questions, in seven sets, with answers and marks. Set 4 has eleven
+questions, and the others have ten. Each of the first six sets goes with a stretch of the course. Its first few
+questions test recall, and its last few ask for an explanation. Set 7 runs through the whole course. Each of its questions shows what the Hydra printed, and asks what
 it means. Use the questions as a starter, an exit ticket, a homework or a test. Topic 7 says how they fit, and
 Topic 2 gives each course shape its own paper, by question number. "2.4" means Set 2, question 4.
 
@@ -91,11 +91,12 @@ pairs, and each pair has 4 marks.
 | 7 | In HyBASIC, what does `A = A + 1` mean? | 2 | Work out `A + 1` (1), and put the answer back in `A` (1). "Add one to `A`" gets both. "A equals A plus one", read as algebra, gets nothing. That's the point of the question. |
 | 8 | What's the difference between a `FOR` loop and a `DO` loop? | 2 | `FOR` counts a known number of times (1). `DO` goes on while, or until, a test is true (1). |
 | 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | 3 | One mark for each line that would really run. For example, in HyBASIC, `N = 5`, then `FOR I = 1 TO 10 : PRINT I : NEXT`, then `IF N > 3 THEN PRINT "big"`. |
-| 10 | HyForth counts to ten thousand more than ten times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. HyBASIC's numbers can be any size, or fractions, so every sum has to check what it has (section 25.6). The cost is that HyForth has no big numbers or fractions without extra work. A 3 needs both the reason and the cost. |
+| 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. HyBASIC's numbers can be any size, or fractions, so every sum has to check what it has (section 25.6). The cost is that HyForth has no big numbers or fractions without extra work. A 3 needs both the reason and the cost. |
+| 11 | An egg timer has to count the seconds and watch the keys. Why can't it just wait for a key? What does it do instead? | 3 | While it waits for the key, it can't count (1). It asks for both as events, and waits for whichever comes first (1). Then it calls that one's handler (1). |
 
-The set has 22 marks.
+The set has 25 marks.
 
-## Set 5. Machine language (Chapters 26 to 29; Labs 24 to 26)
+## Set 5. Machine language (Chapters 27 to 30; Labs 24 to 26)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -120,7 +121,7 @@ The set has 21 marks.
 | 2 | What do you do for a burn? | 2 | Cool running water, at once, for at least ten minutes (1). Tell an adult (1). |
 | 3 | A resistor's bands are brown, black, orange. What's its value? | 1 | 10 kΩ, from 1, 0, and three zeros. 10,000 ohms gets the mark. |
 | 4 | A capacitor is marked 104. What's its value? | 1 | 100 nF, from 10 and four zeros, in picofarads. 0.1 µF or 100,000 pF gets the mark. |
-| 5 | Which parts must go in the right way round? | 3 | Electrolytic capacitors (1). Chips and their sockets (1). One more of resistor networks, the reset chip and LEDs (1). |
+| 5 | Which parts must go in the right way round? | 3 | Electrolytic capacitors (1). Chips and their sockets (1). One more of resistor networks, the reset chip, the oscillators, the battery and its holder, and LEDs (1). |
 | 6 | What does a good solder joint look like? | 2 | A small, shiny cone (1) that has flowed onto both the pad and the lead (1). |
 | 7 | Why is the power tested before any chip goes in? | 2 | A power fault found then harms nothing (1). With the chips in, it could destroy them (1). |
 | 8 | What are the terminal's settings for a Hydra? | 3 | 9600 baud (1). 8 data bits, no parity, 1 stop bit (1). Flow control XON/XOFF (1). |
@@ -171,13 +172,13 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.0     0  kernel
-   1  ready   -          0.5     1  forth
+   0  ready   -          1.8     0  kernel
+   1  ready   -          0.3     1  forth
    2  sleep    1         0.0     2  sleep
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.5    14  storage
-  15  event   -          0.5    15  cons
+  12  event   -          0.2    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.0    14  kdev
+  15  idle    -          1.0    15  storage
 ```
 
 *Answer.* `ps`, which lists the tasks (1). Task 2, and `kill 2` stops it (1). Both halves are needed for the mark.
@@ -185,7 +186,7 @@ task  state   parent     cpu group  name
 task 1, `forth`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 2 (1). "Because it's
 in the background" gets the mark. Section 7.5 explains groups.
 
-**3.** A group has just built its Hydra, with three RAM modules on its memory cards. When they switched it on, it
+**3.** A group has just built its Hydra. Its one memory card has three RAM modules. When they switched it on, it
 printed this, and then they typed `free`. Did the power-on self test find a fault? How many RAM modules did the
 Hydra find? What should the group check? *(3 marks)*
 
@@ -193,26 +194,23 @@ Hydra find? What should the group check? *(3 marks)*
 -->
 
 ```session
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000
 POST ok
 RAM modules: 02
-task F: cons
-task E: storage
-task D: kdev
-task C: snd
-task B: vid
+task F: storage
+task E: kdev
 task 1: init
-HydraOS 1.0 for the Hydra-16
+HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 00004C kernel
-1 01 00 FF 000015 init
-C 04 01 FF 000005 snd
-D 06 01 FF 00000F kdev
-E 04 01 FF 000073 storage
-F 08 01 FF 000049 cons
+0 01 00 FF 000051 kernel
+1 01 00 FF 000016 init
+C 08 01 FF 000014 cons
+D 04 01 FF 000002 snd
+E 06 01 FF 00000C kdev
+F 04 01 FF 00006C storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -222,10 +220,10 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
 
 *Answer.* There's no fault. It says `POST ok`, and every number on the `POST` and `RAM` lines is 0 (1). It found
-two modules, as `RAM modules: 02` and `free` both show (1). So one module isn't being found. Check that every
-module has its own number on its card's jumpers, and that every card is pushed fully home (section 4.7). Any one
-check gets the mark (1). A student who hasn't built a Hydra gets it for saying that one module isn't working or
-isn't plugged in.
+two modules, as `RAM modules: 02` and `free` both show (1). So one module isn't being found. Take the
+card out, check that its gold contacts are clean, and push it in again, fully down (section 5.7). Any one of those
+checks gets the mark (1). A student who hasn't built a Hydra gets it for saying that one module isn't working, or
+that the card isn't fully in.
 
 **4.** A student wanted a file with two lines in it, `one` and `two`, but the file held only `two`. What did they
 type at the blank, and why was `one` lost? What should they have typed? *(2 marks)*
@@ -277,7 +275,7 @@ file? How much less free space is there on the card? Why aren't the two the same
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -286,7 +284,7 @@ s     sram   511 KB      510 KB      SRAM
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14520 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -382,7 +380,7 @@ db> d main 9
 ```
 
 *Answer.* `d main 9`, which disassembles nine instructions from `main`. `d 0830 9` gets the mark too. `d main` alone
-doesn't: it lists twelve, as section 29.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
+doesn't: it lists twelve, as section 30.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
 when `row` is 6, from `cmp #$06`. `row` starts at 1, so `line` is called five times, for rows 1 to 5 (1). `jsr line`
 is three bytes, `20 42 08`, because the next instruction starts three bytes on, at 0839 (1).
 
@@ -440,6 +438,7 @@ The table's columns are these.
 | 4.8 | Lab 21 | Programming 2 | Recall | 2 | A B, and C D by language | B C2 D2 |
 | 4.9 | Lab 17, 19 or 21 | Programming 5 | Writing | 3 | A B C D | C2 D2 |
 | 4.10 | Lab 23's extras; 25.6 | Understanding 5 | Explaining | 3 | C D | C2 D2 |
+| 4.11 | Lab 22's extras, or Project 10; 20.10, 22.9 or 24.9 | Programming 7 | Explaining | 3 | D, and C with Project 10 | |
 | 5.1 | Lab 24 | Machine language 1 | Recall | 1 | C D F | C2 D3 F |
 | 5.2 | Lab 24 | Machine language 1 | Recall | 1 | C D F | F |
 | 5.3 | Lab 24 | Machine language 2 | Recall | 2 | C D F | C2 D3 F |
@@ -471,8 +470,8 @@ The table's columns are these.
 | 7.9 | Lab 20 | Programming 2 | Reading a transcript | 3 | A B, and C D by language | A B C2 D2 |
 | 7.10 | Lab 26 | Machine language 4 | Reading a transcript | 4 | C D F | C2 D3 |
 
-Sets 1 to 6 lean on recall. Of the bank's 70 questions, 39 are recall. Twelve ask what something the Hydra printed
+Sets 1 to 6 lean on recall. Of the bank's 71 questions, 39 are recall. Twelve ask what something the Hydra printed
 means: Set 7's ten, and 2.1 and 3.3. Four of Set 7's, 7.2, 7.4, 7.9 and 7.10, show the output alone, and also ask
-what was typed. Twelve more ask for an explanation, 6 for a prediction and 1 for code. Each shape's paper in Topic 2
+what was typed. Thirteen more ask for an explanation, 6 for a prediction and 1 for code. Each shape's paper in Topic 2
 takes a few of Set 7's questions in place of recall ones. The lab questions that Topic 7 samples, and the exit
 tickets, ask for more explaining. 

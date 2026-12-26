@@ -62,7 +62,7 @@ function run(themes, opt, { ROOT, at, themec, beasts, styles, mods }) {
   const romimg = require('./romimg.js'), romfs = require('./romfs.js'), hydrafs = require('../sim/tools/hydrafs.js');
   const { hwtest } = require('../../base/build.js'), images = require('../../base/tools/images.js');
   const { boot } = require('../sim/run.js');
-  const bios = opt.bios || images.bios(ROOT, images.built(ROOT));
+  const bios = opt.bios || images.bios(ROOT, images.built(ROOT), '1.8D');
   const { image } = romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
   const img = path.join(os.tmpdir(), 'themec-' + process.pid + '-' + Date.now() + '.img');
   hydrafs.mkfs(img, 1, 'THEMEC', undefined, true);
@@ -79,7 +79,7 @@ function run(themes, opt, { ROOT, at, themec, beasts, styles, mods }) {
       write: (n, b) => { fs.writeSync(fd, Buffer.from(b), 0, 512, n * 512); } };
     const lines = ['bind -a /sd/0 /bin', ...themes.flatMap((t, i) => ['themec -l /sd/0 ' + (opt.out === false ? '' : '-o /sd/0/t' + i + '.dat ') +
       '/sd/0/t' + i + '.txt', 'echo =' + i + ' $status']), 'echo =END'];
-    const m = boot({ prom: image, bios, sd: [card], seed: 1, marks: [], log: () => {}, input: lines.map(l => 'ā' + l + '\r').join('') });
+    const m = boot({ board: '1.8D', prom: image, bios, sd: [card], seed: 1, marks: [], log: () => {}, input: lines.map(l => 'ā' + l + '\r').join('') });
     while (!/\n=END\r?\n/.test(m.out) && !m.cpu.halted && m.cpu.cyc < CYCLES) m.run(m.cpu.cyc + 2e6);
     const said = m.out.replace(/\r/g, '');
     if (!/\n=END\n/.test(said)) throw new Error('themec in the emulator: no end' + (m.cpu.halted ? ' (' + m.cpu.halted + ')' : '') + ': ' + JSON.stringify(said.slice(-400)));

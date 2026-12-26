@@ -1,22 +1,18 @@
-# Project 10. Your Own
+# Project 10. A Game for Two: Who's Quickest?
 
-> **THIS PROJECT:** Four lessons, after at least one other project, and the labs for the language you choose.
-> Manual: the chapters for your language. You need a Hydra, and an idea of your own. You'll plan a program, build it
-> in small pieces, and show it to someone.
+> **THIS PROJECT:** Two lessons, after Labs 18, 19 and 22, and one more for the challenge. Manual: sections 22.9 and
+> 22.11. You need a Hydra, and a friend to play against. Any terminal will do, and you don't need a Vera X. In
+> hylang, you'll use **events**, so that a program can wait for a key and for a time at once. You'll use `nap` and
+> `await-any`, which wait in the middle of a game.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
 ### Your plan
 
-Fill in this table once your idea is agreed. Each row is what will work by the end of that lesson. Lesson 1 is done
-for you.
-
 | Lesson | By the end of it | ☐ |
 |---|---|---|
-| 1 | My idea is agreed, and the smallest version of it is typed in and works | ☐ |
-| 2 | | ☐ |
-| 3 | | ☐ |
-| 4 | | ☐ |
+| 1 | `quick.hl` is typed in and plays. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
+| 2 | Four of your changes work, and two other people have played it without your help | ☐ |
 
 Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
 at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
@@ -24,58 +20,115 @@ on from the first milestone you haven't ticked.
 
 ### The starting point
 
-Every project in this book starts with a small program that works, and grows from there. Yours does too. Choose
-something you'd like to exist, and that you could finish in your lessons. If you're stuck for an idea, here are
-some, with the languages that suit them:
+Two players share the keyboard. One has the <kbd>A</kbd>, and the other has the <kbd>L</kbd>. The Hydra prints dots,
+and nobody knows for how long. Then it prints `GO!`, and whoever presses first gets a point. If you press before
+`GO!`, the point goes to the other player. Three points win. Type this into `/sd/0/work/quick.hl` with `edit`, and
+play it with `hylang /sd/0/work/quick.hl`.
 
-* a times-table tester that remembers which tables you get wrong, in HyBASIC or hylang;
-* a dice game for two players, with the score kept on the screen, in any language;
-* a drawing made from words you define, like the flower in Project 2, in HyForth or hylang, with a Vera X;
-* a little keyboard that plays a note for each key you press, in any language, with sound;
-* a command that tidies a directory, or makes a report of what's in it, in rc;
-* a light show on the I/O header, in any language, with a real Hydra.
+<!-- listing samples/quick.hl -->
 
-1. ✎ What will your program do? Write it in two or three sentences, as you'd tell a friend.
+```text
+; quick.hl - who's quickest? A against L, at one keyboard: three points win
+(use "events")
 
-<div class="write l3"></div>
+(def {points} #({{"A" 0} {"L" 0}}))
+(def {goal} 3)
 
-2. ✎ Which language will you use, and why? Which labs and which sections of the manual will you need?
+(fun {player key} {cond                 ; Whose key is it?  NIL: neither player's
+  {(elem? key {\a \A}) "A"}
+  {(elem? key {\l \L}) "L"}
+  {T NIL}})
+(fun {other who} {if (eq who "A") "L" "A"})
 
-<div class="write l2"></div>
+(fun {first-key secs} {do               ; Who presses first?  NIL: nobody, in that time
+  =(event (await-any {{:keys :press}} secs))
+  (if event (player (thd event)))})
 
-3. ✎ What's the smallest version that would already do something? That's your starting point. Describe it here,
-   and keep it small. Ten or twenty lines is plenty.
+(fun {score who} {do                    ; A point for that player
+  (hash-put points [who (+ 1 (points who))])
+  (print "  A:" (points "A") "  L:" (points "L"))})
 
-<div class="write l3"></div>
+(fun {round n} {do
+  (while (key?) (key))                  ; (Keys pressed too late don't count)
+  (write "Round " n ": wait for it ")
+  =(dots (every 0.5 (fn {} {write "."})))
+  =(early (first-key (+ 1 (random 4))))
+  (cancel dots)
+  (if early
+    (do (print " Too soon," early) (score (other early)))
+    (do
+      (print " GO!")
+      =(from (clock))
+      =(who (first-key 3))
+      =(secs (to-fixed (- (clock) from) 2))
+      (if who
+        (do (print who "in" secs "seconds") (score who))
+        (print "Is anybody there?"))))})
 
-<p class="fields">Idea agreed by <span></span> Date <span class="short"></span></p>
+(fun {game} {do
+  (print "When you see GO!, press your key: A or L.")
+  =(n 1)
+  (while (and (< (points "A") goal) (< (points "L") goal))
+    (do (nap 2) (round n) (set! {n} (+ n 1))))
+  (print (if (== (points "A") goal) "A" "L") "wins!")})
+
+(start {game})
+(run-events)
+```
+
+Part of a game looks like this:
+
+```text
+When you see GO!, press your key: A or L.
+Round 1: wait for it ...... GO!
+L in 0.31 seconds
+  A: 0   L: 1
+Round 2: wait for it .. Too soon, L
+  A: 1   L: 1
+```
 
 ### Understand it first
 
-Before you build, find out what you don't know yet.
-
-1. ✎ Which words, functions or commands will you need that you haven't used before? Where is each one in the
-   manual? Try each one at the prompt before you put it in your program.
+1. ✎ While `round` waits to see who presses first, the dots go on being printed. Which line asks for the dots? What
+   would go wrong if `first-key` used `(sleep secs)`, and then `(key)`?
 
 <div class="write l3"></div>
 
-2. ✎ What could go wrong when someone else uses your program? Think of a silly answer, a key nobody expected, or a
-   file that isn't there.
+2. ✎ `first-key` gives `NIL` when nobody has pressed in time. `round` calls it twice. What does `NIL` mean the first
+   time? What does it mean the second time?
 
 <div class="write l2"></div>
 
+3. ✎ Put a `;` in front of the line `(while (key?) (key))`. Then play a round where you both press at almost the same
+   moment. What goes wrong in the next round? Why?
+
+<div class="write l3"></div>
+
+4. ✎ How does the program know how many seconds the winner took?
+
+<div class="write l2"></div>
+
+5. ✎ The last two lines are `(start {game})` and `(run-events)`. What does each one do? What happens if you leave out
+   the last one? Try it.
+
+<div class="write l3"></div>
+
 ### Make it yours
 
-List at least four things you'll add to your starting point, in the order you'll add them. Tick each one when it
-works. Add one at a time, and test it before you start the next.
+Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
+an idea of your own. Write it in the last row.
 
 | ☐ | Change |
 |---|---|
-| ☐ | |
-| ☐ | |
-| ☐ | |
-| ☐ | |
-| ☐ | |
+| ☐ | Ask for the players' names when the game begins, and use them instead of `A` and `L`. Use `read-line` |
+| ☐ | Remember the quickest time of the game, and say at the end whose it was |
+| ☐ | Now and then, print `STOP!` instead of `GO!`. Whoever presses then loses a point |
+| ☐ | Make a sound at `GO!`, and a different one for "too soon". Section 22.6 shows how |
+| ☐ | Use colours for the two players, and clear the screen between rounds, with the library `screen` from section 22.5 |
+| ☐ | Add a third player, with a key in the middle of the keyboard |
+| ☐ | Keep the best time ever in a file, and say when it's been beaten. Section 22.2 shows how |
+| ☐ | Press <kbd>X</kbd> while the dots are being printed. What goes wrong? Find out why, and mend it |
+| ☐ | My own idea: |
 
 <div class="pagebreak"></div>
 
@@ -83,9 +136,9 @@ works. Add one at a time, and test it before you start the next.
 
 | ☐ | Before you call it finished |
 |---|---|
-| ☐ | Someone else has used it without your help, and found out how from the screen |
-| ☐ | It copes with the things you said could go wrong |
-| ☐ | The program has comments, and its parts are laid out so a classmate can follow them |
+| ☐ | Two other people have played it, without your help |
+| ☐ | Pressing the wrong keys doesn't spoil it |
+| ☐ | Every function has a comment that says what it's for |
 | ☐ | It's saved in `/sd/0/work` |
 
 ✎ What was the hardest bug, and how did you find it?
@@ -105,6 +158,6 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
-> **CHALLENGE:** ★ Turn your program into a project for someone else. Write a sheet like the ones in this book,
-> with your starting point to type in, three questions to answer, and four changes to try. Then watch a classmate
-> use it, without helping.
+> **CHALLENGE:** ★ Let a match be stopped, and finished tomorrow. When <kbd>Q</kbd> is pressed, turn the points into
+> text with `freeze`, and write it to a file. When the game starts, look for that file, and `thaw` what's in it.
+> Section 22.14 explains both.

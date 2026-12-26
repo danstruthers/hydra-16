@@ -2,16 +2,25 @@
 // check.js - the book's examples held against the Hydra: each ```session block run again in the emulator
 // (capture.js) and compared with what the book says; --fix puts what the Hydra printed in the book's place.
 //
-// Usage: node manual/tools/check.js [--fix] [--list] [FILE.md[:LINE] ...]   (no files: book.txt's chapters)
+// Usage: node manual/tools/check.js [--fix] [--list] [-j N] [FILE.md[:LINE] ...]   (no files: book.txt's chapters)
+//   -j N: N blocks at a time, each process a machine of its own (default: the PC's threads but two; 1: here)
 //   A block's lines after a prompt are typed, one by one; the rest is what the Hydra printed.  An HTML comment just
 //   before the block (no blank line in it) can say more:
-//     <!-- session OPTIONS            capture.js's options for it (--boot --modules 1 --rtc ...); and its lines
+//     <!-- session OPTIONS            capture.js's options for it (--board 1.8D --boot --modules 1 --rtc ...); and its lines
 //     setup line ...                  typed first, unseen: their part of the transcript isn't the block's
 //     -->
 //     <!-- session-script OPTIONS     the whole of what's typed (capture.js's script: !raw, !wait ...), the block
 //     line ...                        being the transcript from its start (or, with --boot, the boot's)
 //     -->
+//     <!-- session-shown OPTIONS      a ```text block, for a program whose output has lines like prompts (textsurf's):
+//     setup line ...                  typed first, unseen
+//     ---
+//     line ...                        and what's typed that the block shows, from its first line on
+//     -->
 //   A line "!end TEXT" in the comment ends the block at the line with TEXT in it (the rest isn't the book's).
+//   A block must get back to a prompt, though the book leaves its last one out: a program that never ends, or waits for
+//   something, prints all it should and looks right otherwise.  One that doesn't is "NO PROMPT" (--fix can't mend it);
+//   one that's meant to be left so has an "!end".
 //   A block's fence can name more prompts (```session * for ed's), and "indented" (```session indented) makes its
 //   lines that start with 8 spaces output, not HyForth's second prompt; a «...» line is a note, not output; a line
 //   "» text" is typed with no prompt before it (the lines ed is given to add, a program's input).
@@ -26,12 +35,22 @@ const { capture } = require('./capture.js');
 const BOOK = path.join(__dirname, '..');
 const PROMPTS = [/^((?:[0-9a-z]:)?\/[^ ]*> )/, /^(% )/, /^(> )/, /^(hylang> )/, /^(\]\s?)/, /^(\* )/, /^(db> )/, /^( {8})(?=\S)/];   // (0:/work> : HyForth's on an SD card; 8 spaces: the tab, HyForth's and rc's second prompt)
 const BARE = /^((?:[0-9a-z]:)?\/[^ ]*>|%|>|hylang>|\]|\*|db>)\s*$/;           // A prompt alone: the session's end
+const BACK = /(^(%|>|\]|\*|db>)|\/[^ ]*>|hylang>)\s*$/;                       // (or straight after output with no newline: two/>)
+
+// The first line of the comment before the block at i (straight before, or a blank line between), or ''
+function commentOf(L, i) {
+  let k = i - 1;
+  if (k >= 0 && !L[k].trim()) k--;
+  if (k < 0 || L[k].trim() !== '-->') return '';
+  while (k >= 0 && !L[k].startsWith('<!--')) k--;
+  return L[k] || '';
+}
 
 // The blocks in a chapter: { start, end (the fence lines), lines, prompts, opts, setup, script }
 function blocks(text) {
   const L = text.replace(/\r\n?/g, '\n').split('\n'), out = [];
   for (let i = 0; i < L.length; i++) {
-    const m = /^```session(?:\s+(.*))?$/.exec(L[i]);
+    const m = /^```session(?:\s+(.*))?$/.exec(L[i]) || (L[i] === '```text' && /^<!--\s*session-shown\b/.test(commentOf(L, i)) && [L[i]]);
     if (!m) continue;
     let j = i + 1;
     while (j < L.length && L[j] !== '```') j++;
@@ -45,13 +64,15 @@ function blocks(text) {
     if (k >= 0 && L[k].trim() === '-->') {
       let s = k;
       while (s >= 0 && !L[s].startsWith('<!--')) s--;
-      const head = /^<!--\s*(session-script|session)\b(.*)$/.exec(L[s] || '');
+      const head = /^<!--\s*(session-script|session-shown|session)\b(.*)$/.exec(L[s] || '');
       if (head) {
         b.opts = head[2].trim();
         let body = L.slice(s + 1, k);
         const end = body.find(l => l.startsWith('!end '));
         if (end) { b.endText = end.slice(5); body = body.filter(l => l !== end); }
-        if (head[1] === 'session-script') b.script = body; else b.setup = body;
+        const cut = body.indexOf('---');
+        if (head[1] === 'session-shown') { b.setup = body.slice(0, cut); b.shown = body.slice(cut + 1); }
+        else if (head[1] === 'session-script') b.script = body; else b.setup = body;
       }
     }
     out.push(b);
@@ -80,6 +101,7 @@ function listings(text) {
 
 // What a block types: its lines after a prompt, and its \u00bb lines (typed with no prompt: !line)
 function typed(b) {
+  if (b.shown) return b.shown;
   const t = [];
   for (const l of b.lines) {
     if (l.startsWith('\u00ab')) continue;
@@ -100,6 +122,7 @@ function parts(lines, prompts) {
   return out;
 }
 
+// Run a block.  OUT: { got: its lines, stuck: undefined, or the last line of one that didn't get back to a prompt }
 function run(b) {
   const o = { boot: false, vera: false, smc: false, rtc: false, modules: 3, sd: true, cycles: 4000, raw: false, file: '-' };
   // A block typed at rc's prompt starts rc first (unless its setup does)
@@ -111,7 +134,10 @@ function run(b) {
   const script = ['#! ' + b.opts].concat(b.script || b.setup.concat(typed(b))).join('\n');
   let lines = capture(script, Object.assign({}, o)).split('\n');
   while (lines.length && !lines[0].trim()) lines.shift();
-  if (!b.script && b.setup.length) {
+  if (b.shown) {                                                // From the shell's line with its first command on
+    const at = lines.findIndex(l => l.endsWith(b.shown[0]) && PROMPTS.slice(0, 2).some(p => p.test(l)));
+    lines = at < 0 ? lines : lines.slice(at);
+  } else if (!b.script && b.setup.length) {
     // Drop the setup's parts: one a line typed, from the first prompt's
     const ps = parts(lines, b.prompts);
     const first = typed(b)[0];
@@ -124,12 +150,37 @@ function run(b) {
   if (b.endText) { const e = lines.findIndex(l => l.includes(b.endText)); if (e >= 0) lines = lines.slice(0, e + 1); }
   const hasBare = b.lines.length && BARE.test(b.lines[b.lines.length - 1]);
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-  if (!hasBare && lines.length && BARE.test(lines[lines.length - 1])) lines.pop();
-  return lines.map(l => l.replace(/\s+$/, ''));
+  const last = lines.length ? lines[lines.length - 1] : '';
+  const stuck = b.endText || BACK.test(last) ? undefined : last.trim();
+  if (!hasBare && lines.length && BARE.test(last)) lines.pop();
+  while (b.shown && lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return { got: lines.map(l => l.replace(/\s+$/, '')), stuck };
 }
 
-function main() {
+// What each block did (run's), J at a time in processes of their own: a map, FILE:START -> it
+function runAll(jobs, J) {
+  const { fork } = require('child_process');
+  const out = new Map();
+  let next = 0;
+  return Promise.all(Array.from({ length: Math.min(J, jobs.length) }, () => new Promise((done, fail) => {
+    const p = fork(__filename, ['--worker']);
+    const give = () => { if (next < jobs.length) p.send(jobs[next++]); else p.disconnect(); };
+    p.on('message', r => { out.set(r.key, r.res); give(); });
+    p.on('error', fail);
+    p.on('exit', code => code ? fail(new Error('a worker ended: ' + code)) : done());
+    give();
+  }))).then(() => out);
+}
+
+async function main() {
   const argv = process.argv.slice(2);
+  if (argv[0] === '--worker') {
+    process.on('message', b => process.send({ key: b.key, res: run(Object.assign(b, { prompts: b.prompts.map(s => new RegExp(s)) })) }));
+    return;
+  }
+  let J = Math.max(1, require('os').cpus().length - 2);
+  const j = argv.indexOf('-j');
+  if (j >= 0) J = +argv.splice(j, 2)[1] || 1;
   const fix = argv.includes('--fix'), list = argv.includes('--list');
   let files = argv.filter(a => !a.startsWith('--'));
   // A book's files, from its book.txt: the manual's ("."), or another book's folder ("companion", "educator")
@@ -137,12 +188,26 @@ function main() {
     .map(l => l.trim().replace(/^\+\s+/, '')).filter(l => l && !l.startsWith('#') && l.endsWith('.md')).map(f => (dir === '.' ? f : dir + '/' + f));   // ("+ file": more of the chapter before)
   if (!files.length) files = bookOf('.');
   files = [].concat(...files.map(f => (fs.existsSync(path.join(BOOK, f, 'book.txt')) ? bookOf(f) : [f])));
-  let bad = 0, n = 0;
+  let bad = 0, n = 0, never = 0;
+  const fileOf = f => path.isAbsolute(f) ? f : fs.existsSync(f) ? f : path.join(BOOK, f);
+  const split = spec => { const m = /^(.*?)(?::(\d+))?$/.exec(spec); return [m[1], m[2]]; };
+  let ran = new Map();
+  if (!list && J > 1) {
+    const jobs = [];
+    for (const spec of files) {
+      const [f, at] = split(spec), file = fileOf(f);
+      blocks(fs.readFileSync(file, 'utf8')).forEach((b, k) => {
+        if (!at || b.start + 1 <= +at && +at <= b.end + 1) jobs.push(Object.assign({}, b, { key: file + ':' + k, prompts: b.prompts.map(r => r.source) }));
+      });
+    }
+    ran = await runAll(jobs, J);
+  }
   for (const spec of files) {
-    const [f, at] = spec.split(':');
-    const file = path.isAbsolute(f) ? f : fs.existsSync(f) ? f : path.join(BOOK, f);
+    const [f, at] = split(spec);
+    const file = fileOf(f);
     let text = fs.readFileSync(file, 'utf8');
-    const bs = blocks(text).filter(b => !at || b.start + 1 <= +at && +at <= b.end + 1);
+    const all = text => blocks(text).map((b, k) => Object.assign(b, { key: file + ':' + k }));
+    const bs = all(text).filter(b => !at || b.start + 1 <= +at && +at <= b.end + 1);
     const fixes = [];
     // Each listing held against its file (--fix: made it), the last first (so a fix leaves the others' lines where
     // they were)
@@ -157,13 +222,14 @@ function main() {
       console.log(where + '  DIFFERS from ' + g.file);
       if (fix) { L.splice(g.start + 1, g.end - g.start - 1, ...want); text = L.join('\n'); fs.writeFileSync(file, text); console.log('fixed the listing'); }
     }
-    for (const b of (at ? bs : blocks(text))) {
+    for (const b of (at ? bs : all(text))) {
       n++;
       const where = path.basename(file) + ':' + (b.start + 1);
       if (list) { console.log(where + '  ' + (b.opts || '') + '\n  ' + (b.script || b.setup.concat(typed(b))).join('\n  ')); continue; }
       const want = b.lines.filter(l => !l.startsWith('\u00ab')).map(l => l.replace(/^\u00bb /, '').replace(/\s+$/, ''));
-      const got = run(b);
-      if (want.join('\n') === got.join('\n')) { console.log(where + '  ok'); continue; }
+      const { got, stuck } = ran.get(b.key) || run(b);
+      if (stuck !== undefined) { never++; console.log(where + '  NO PROMPT at its end: a program still runs, or waits; the last line is "' + stuck + '"'); }
+      if (want.join('\n') === got.join('\n')) { if (stuck === undefined) console.log(where + '  ok'); continue; }
       bad++;
       console.log(where + '  DIFFERS');
       const max = Math.max(want.length, got.length);
@@ -179,8 +245,8 @@ function main() {
       console.log('fixed ' + fixes.length + ' in ' + path.basename(file));
     }
   }
-  if (!list) console.log(n + ' blocks, ' + bad + ' differ' + (fix && bad ? ' (fixed)' : ''));
-  process.exitCode = bad && !fix ? 1 : 0;
+  if (!list) console.log(n + ' blocks, ' + bad + ' differ' + (fix && bad ? ' (fixed)' : '') + (never ? ', ' + never + " don't get back to a prompt" : ''));
+  process.exitCode = never || bad && !fix ? 1 : 0;
 }
 
 if (require.main === module) main();

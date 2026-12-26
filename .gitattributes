@@ -63,3 +63,7 @@ reborn/games/dq0/commands.aliases text eol=crlf
 # build's): a merge keeps both sides' lines (git's union driver), so a part added on two branches merges with none
 # renumbered and no conflict; a part's line changed on both sides is kept twice, and the build names it (parts.js's read)
 reborn/games/*/parts.txt merge=union
+
+# The board's GAL fuse maps (board/gal/*.jed): CR LF on every checkout, as CUPL wrote them on Windows; the transmission
+# checksum (the last line's) counts every byte from STX to ETX, so a checkout with LF line ends would not match it
+board/gal/*.jed text eol=crlf

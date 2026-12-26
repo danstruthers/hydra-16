@@ -11,18 +11,18 @@ whole computer that one person can hold in their head.
 
 ## The big ideas
 
-Everything in the three books serves one of these seven ideas. They're the answer to "what will my students
+Everything in the books serves one of these seven ideas. They're the answer to "what will my students
 actually know?"
 
 | The idea | Where the manual teaches it | The labs that make it real |
 |---|---|---|
-| **A computer is a machine that follows instructions**, made of a few kinds of part: a processor, memory, and ways in and out | Chapters 1, 26 | 1, 24 |
-| **Everything is numbers**, and the same number can be written in many ways | Sections 1.6, 26.2; Chapter 18 | 1, 15, 24 |
+| **A computer is a machine that follows instructions**, made of a few kinds of part: a processor, memory, and ways in and out | Chapters 1, 27 | 1, 24 |
+| **Everything is numbers**, and the same number can be written in many ways | Sections 1.6, 27.2; Chapter 18 | 1, 15, 24 |
 | **An operating system shares one machine among many programs** | Chapters 7, 10 | 4, 8; Project 5 |
 | **Naming things, and one tree for everything**: files, devices, even running programs | Chapters 9, 12, 17 | 7, 10, 14 |
 | **Small tools join up.** A program does one thing, and pipes and scripts combine them | Chapters 8, 11 | 5, 6, 9; Project 4 |
 | **A language is a way of thinking.** The same problem looks different in each | Chapters 19 to 25 | 16 to 23 |
-| **Layers.** Each level of a computer is built from the one below, and you can open any of them | Chapters 26 to 29 | 24 to 26; Project 7 |
+| **Layers.** Each level of a computer is built from the one below, and you can open any of them | Chapters 27 to 30 | 24 to 26; Project 7 |
 
 Under all seven runs an eighth, which is not about computers: **when it doesn't work, there's a reason, and you
 can find it.** Watch carefully, change one thing at a time, and write down what happened. The build log and the
@@ -32,7 +32,7 @@ fault diary exist to teach that. It may be the most valuable thing a student tak
 
 By the end of the whole course, students can do all of this. Few courses do it all (Topic 2).
 
-* **Build**: solder a board of 2,200 joints to a working standard, read component values, test for power faults,
+* **Build**: solder a board of 2,100 joints to a working standard, read component values, test for power faults,
   and find and fix a fault methodically.
 * **Operate**: use a command line fluently, manage files, run several programs at once, and automate a job with a
   script.
@@ -48,25 +48,26 @@ For mapping to a curriculum, here's what the Hydra covers under the headings mos
 
 | Strand | What the Hydra offers | Where |
 |---|---|---|
-| **Computing systems**: hardware, and how hardware and software work together | Its strongest suit: every component named and handled, from memory, the bus and the processor to drivers and fault finding | Chapters 1, 3 to 7, 12 to 17, 26 |
-| **Data and its representation** | Binary and hex, character codes, exact and inexact numbers, and files as bytes | Sections 1.6, 26.2; Chapter 18; Appendix E; Lab 9's hex dump |
-| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, decomposition, testing and debugging, in three contrasting languages and in machine code | Chapters 19 to 29 |
+| **Computing systems**: hardware, and how hardware and software work together | Its strongest suit: every component named and handled, from memory, the bus and the processor to drivers and fault finding | Chapters 1, 3 to 7, 12 to 17, 27 |
+| **Data and its representation** | Binary and hex, character codes, exact and inexact numbers, and files as bytes | Sections 1.6, 27.2; Chapter 18; Appendix E; Lab 9's hex dump |
+| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, events, decomposition, testing and debugging, in three contrasting languages and in machine code | Chapters 19 to 30 |
 | **Operating systems**, which are often missing below university | Tasks and scheduling, memory protection, file systems, namespaces, devices as files, and shared resources and locks | Chapters 7, 9, 10, 12, 14, 17; the `race`, `chorus` and `philo` samples |
-| **Networks and the Internet** | Almost nothing. The Hydra has a serial line, not a network. The nearest it comes is serial communication, baud rates and a protocol, XMODEM | Sections 5.1, 5.2, 13.6, 14.7 |
-| **Impacts and history of computing** | The 1980s home computer, and why its design still matters. Open designs, and making versus buying | Chapters 1, 19, 21, 23, 26 (their openings) |
+| **Networks and the Internet** | A little. The Hydra has no network of its own, but its PC can fetch for it. The grid has hosts, addresses, pages and links. One computer can use another's files, with 9P. There's also serial communication, baud rates and a protocol, XMODEM. No lab uses the grid yet | Chapter 26; sections 5.1, 5.2, 9.10, 13.6, 14.7 |
+| **Impacts and history of computing** | The 1980s home computer, and why its design still matters. Open designs, and making versus buying | Chapters 1, 19, 21, 23, 27 (their openings) |
 | **Electronics and making**, or design and technology | Soldering, reading parts, power, measuring, and working safely and to a standard | Chapters 3 to 5; the Companion's Part One |
 | **Music, art and mathematics** | Notes as numbers, music as text, coordinates, turtle geometry, exact fractions, and bases | Chapters 15, 16, 18; Labs 12, 13, 15; Projects 2, 3 |
 
-Be honest with yourself about the gap: **networks, the web, data science and security are not here.** The Hydra
-complements a mainstream course. It doesn't replace one.
+Be honest with yourself about the gap: **how the Internet works, the web, data science and most of security are not
+here.** Chapter 26's grid shows pages and links, without the Internet underneath. Sections 22.13 and 22.15 touch on code
+you don't trust, and on seals. The Hydra complements a mainstream course. It doesn't replace one.
 
 ## Who it's for
 
 | Students | What works |
 |---|---|
-| **Ages 12 to 14** | The emulator, with HyBASIC as the language. Labs 1 to 9, 12, 13, 15, 20 and 21, and Projects 1, 3, 4 and 8. A group build, with the adults doing the surface-mount chips. |
+| **Ages 12 to 14** | The emulator, with HyBASIC as the language. Labs 1 to 9, 12, 13, 15, 20 and 21, and Projects 1, 3, 4 and 8. A group build, with the adults doing the first power test. |
 | **Ages 14 to 18** | Everything. A build in pairs or threes. Two languages, and Part Five for those who want it. |
-| **University, first or second year** | A lab companion to a course in computer organisation or operating systems. It uses Chapters 7, 9, 12, 17 and 26 to 29, with the system's source code as the further reading. Topic 2 has an outline. |
+| **University, first or second year** | A lab companion to a course in computer organisation or operating systems. It uses Chapters 7, 9, 12, 17 and 27 to 30, with the system's source code as the further reading. Topic 2 has an outline. |
 | **Adults and hobbyists** | The manual on its own. The Companion's build log is worth having. |
 
 ## What students need first

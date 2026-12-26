@@ -58,6 +58,17 @@ create row 10 , 20 , 30 ,             \ row 1 cells + @  is 20
 Use `?do` for a loop that might go round no times, and `leave` to leave a loop early. `exit` leaves a word, and
 `recurse` lets a word call itself. `begin` ... `again` loops for ever.
 
+### Waiting for several things at once (section 20.10)
+
+```text
+lib events
+: tick ( -- ) ." tick " ;              ' tick 1000 every drop    \ every second
+: typed ( source key -- ) nip emit ;   ' typed keys ev-press on-event
+run-events                             \ until a word says stop-events
+```
+
+Use `after` in place of `every` to do something once.
+
 ### Libraries, and looking around
 
 | Word | What it does |
@@ -89,7 +100,7 @@ Use `?do` for a loop that might go round no times, and `leave` to leave a loop e
 | `read-file`, `write-file` | ( *addr u fileid* -- *u2 ior* ), ( *addr u fileid* -- *ior* ) Read up to *u* bytes, or write *u* bytes |
 | `close-file` | ( *fileid* -- *ior* ) Close it. Section 20.3 has the rest |
 | `sys-ticks` | ( -- *ticks* ) The ticks since the Hydra started, 200 a second. Needs `lib hydra` |
-| `sys` | ( *addr a x y* -- *a x y p* ) Call machine code at *addr*, with A, X and Y. Needs `lib hydra` (section 27.21) |
+| `sys` | ( *addr a x y* -- *a x y p* ) Call machine code at *addr*, with A, X and Y. Needs `lib hydra` (section 28.21) |
 
 ### When it goes wrong (section 19.15)
 

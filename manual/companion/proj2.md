@@ -49,7 +49,8 @@ flower
 </figure>
 
 To try words one at a time, start `forth` by itself, and type `include /sd/0/work/shapes.fs`. Then type things
-like `cs 80 triangle` at its prompt. `cs` clears the screen, and puts the turtle back in the middle.
+like `cs 80 triangle` at its prompt. `cs` clears the picture, and puts the turtle back in the middle. At the serial
+terminal, type `text-off` too. It hides the screen's own text, which is in front of the picture.
 
 ### Understand it first
 

@@ -14,7 +14,7 @@ faults in a board you've built are in the manual's section 5.7 and in Topic 6. T
 | No sound | The **Sound** button hasn't been pressed, the speed isn't **Real time**, or the computer is muted | In that order |
 | Music plays too fast | The speed is 2×, 4× or **As fast as it goes** | Set it to **Real time** |
 | It's very slow | An old computer running at **Real time** can't keep up. The page shows how close to real time it's running | Close other tabs. Turn off the Vera X in Setup if the lab doesn't need it |
-| The start-up messages don't match the book | The Vera X and the clock chip (the manual's "This book's Hydra") | Nothing. Tell them it's expected |
+| The start-up messages don't match the book | The Vera X and the time chip's clock (the manual's "This book's Hydra") | Nothing. Tell them it's expected |
 | A student pressed **New** on their SD card | It's empty now | **Samples** brings the sample card back, and loses what was there. **Load…** brings back a saved card |
 
 ## At the prompt
@@ -31,7 +31,7 @@ faults in a board you've built are in the manual's section 5.7 and in Topic 6. T
 | "It says `no free task`" | All sixteen tasks are in use, by a pipeline of ten programs (section 8.7) or by programs left running in other windows | `ps` shows them. Use fewer programs in the line, or end what's still running with `kill` |
 | "It says `duplicate definition`" | A HyBASIC program with two `SUB`s or `FUNCTION`s of one name (section 23.13) | `LIST`, find the two, and rename one |
 | "I pasted my program and bits of it are missing" | The terminal program's flow control isn't XON/XOFF, so it didn't wait when the Hydra asked (sections 5.2 and 13.6) | Set it to XON/XOFF. Or paste a screenful at a time, or bring the file over with `/pc` |
-| "The date is wrong" | There's no clock chip, so it's the year 2000 | `echo` the date into `/dev/time` (Lab 14), or ignore it |
+| "The date is wrong" | The Hydra's clock was never set, so it's the year 2000 | `echo` the date into `/dev/time` (Lab 14), or ignore it |
 | "It's stuck for ever" | A loop that doesn't end | <kbd>CTRL</kbd>-<kbd>C</kbd>. Then ask them which line was supposed to stop it |
 
 ## A real Hydra
@@ -40,6 +40,7 @@ faults in a board you've built are in the manual's section 5.7 and in Topic 6. T
 |---|---|
 | Nothing on the terminal after the power goes on | Check the port, and 9600 baud. Then press reset. Then follow the manual's section 5.7 from the top |
 | Nonsense on the terminal | The baud rate. Someone changed `/dev/serctl` last lesson, and the terminal program remembers the old speed. The Hydra always starts at 9600 |
+| The date goes back to 2000 at every switch-on | The CR2032 cell in BT1 is missing, flat, or upside down. Its + side goes up. Then set the clock again (Lab 14) |
 | It was working, and now it resets by itself | Something on the I/O header is shorting the supply, or a chip has worked loose. Unplug whatever was added last |
 | `/sd/0` isn't there | The card isn't pushed in, or the module's wires have come off J18. Or it's a new card with no HydraFS (section 14.2) |
 | The SD card "lost" a file | The power went off while a program was writing. Run `fsck 0` to check, and `fsck -f 0` to repair (section 14.6). Teach the class to leave the editor before switching off |

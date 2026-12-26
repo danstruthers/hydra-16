@@ -241,7 +241,7 @@ The labs are in the year's order. "Main" and "Second" are the student's two lang
 
 <table class="markbook">
 <thead>
-<tr class="groups"><th class="name" rowspan="2">Student</th><th colspan="5">The build, 0 to 3</th><th colspan="4">rc project</th><th colspan="4">Project 3</th><th colspan="4">Language project</th><th colspan="4">Project 6</th><th colspan="4">Project 7</th><th colspan="4">Project 10</th><th class="v" rowspan="2"><span>Passport skills</span></th></tr>
+<tr class="groups"><th class="name" rowspan="2">Student</th><th colspan="5">The build, 0 to 3</th><th colspan="4">rc project</th><th colspan="4">Project 3</th><th colspan="4">Language project</th><th colspan="4">Project 6</th><th colspan="4">Project 7</th><th colspan="4">Project 11</th><th class="v" rowspan="2"><span>Passport skills</span></th></tr>
 <tr class="cols"><th class="v"><span>Care and safety</span></th><th class="v"><span>Following the manual</span></th><th class="v"><span>Checking with the meter</span></th><th class="v"><span>Finding and fixing faults</span></th><th class="v"><span>Keeping the log</span></th><th>W</th><th>O</th><th>R</th><th>E</th><th>W</th><th>O</th><th>R</th><th>E</th><th>W</th><th>O</th><th>R</th><th>E</th><th>W</th><th>O</th><th>R</th><th>E</th><th>W</th><th>O</th><th>R</th><th>E</th><th>W</th><th>O</th><th>R</th><th>E</th></tr>
 </thead>
 <tbody>

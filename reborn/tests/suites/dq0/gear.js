@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { typed } = require('../../lib/common.js');
+const { typed, FAST } = require('../../lib/common.js');
 const {
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Here, dq0Thing,
   dq0Holder, DQ0_I, dq0Typed, dq0Rec, dq0Scene, dq0SceneNow, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, WORN, dq0Paces, dq0Own, dq0Asks, dq0PlayLetters,
@@ -637,7 +637,7 @@ module.exports = {
         'face north', 'go to the near side', 'face north', 'walk forward to the other side', 'quit', 'echo ml swd 80 >> /ram/c.hm',
         'dq0 -p t -s 7 -c /ram/c.hm -k \'sword,gambeson,mail hauberk\' -T', 'wear the gambeson', 'wear the mail hauberk', 'd', 'attack the ghoul', 'quit',
         'dq0 -p t -s 7 -c /ram/c.hm -k \'gambeson,mail hauberk\' -T', 'wear the gambeson', 'wear the mail hauberk', 'd', 'go to the far side'] })) +
-        '\u0100go to the far side\r' + dq0Typed(['quit', 'echo $status']) },
+        '\u0104go to the far side\r' + dq0Typed(['quit', 'echo $status']) },
       start(m) { dq0Aware(m, 'go to the far side', 'ghoul', 'attack the ghoul'); },   // (Its ghoul aware of the character as the walk past it begins: slice 4.5's, an unaware one engages no one)
       expect: ['% echo $status'],
       check(m) {
@@ -1210,7 +1210,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const f = [], notes = this.notes = [], HOLD = 3 * 3579545;   // (gw.s's GW_KEYS, 600 ticks: three seconds' cycles)
+        const f = [], notes = this.notes = [], HOLD = 3 * 3579545 * FAST;   // (gw.s's GW_KEYS, 600 ticks: three seconds' cycles)
         const o = dq0Story(out).replace(/\s+/g, ' ');
         for (const q of ASKED) {
           const n = (o.match(q.said) || []).length;
@@ -1223,7 +1223,7 @@ module.exports = {
           if (!r.key) { f.push(id + ': never typed'); continue; }
           if (r.g === 0) {
             if (r.odd) f.push(id + ': the turns pace held for the question (the keys odd as it was put): its denizens wait on no question');
-          } else if (r.pause < HOLD) {
+          } else if (r.pause * FAST < HOLD) {   // (Its pause a 1.8D's cycles, the same time on a 2.0A: acia.js's)
             if (r.taken.length) f.push(id + ': a denizen\'s intent carried out in the question\'s quiet, ' + r.taken[0] + ' cycles after its prompt: not held for its answer');
             if (r.even) f.push(id + ': the keys not held odd while the question was put (' + r.even + ' steps even)');
           } else if (!r.taken.some(c => c > HOLD)) f.push(id + ': no denizen\'s intent carried out past the hold\'s three seconds: held too long (' + r.taken.join(', ') + ')');
@@ -1840,7 +1840,7 @@ module.exports = {
         'quit', 'dq0 -p t -s 3 -c /ram/c.hm -T', 'drop the torch', 'd', 'inventory', 'quit', 'echo $status'] })) },
       expect: ['% echo $status'],
       check(m, out) {
-        const f = [], s = dq0Story(out).replace(/\([A-Z]{1,2}\) /g, '').replace(/\[?[#.]{2,}\]? ?/g, ' ').replace(/\s+/g, ' ');
+        const f = [], s = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, '').replace(/\[?[#.]{2,}\]? ?/g, ' ').replace(/\s+/g, ' ');
         const games = s.split('% dq0 -p t -s 3').slice(1);
         if (games.length !== 3) return ['not three games: ' + games.length];
         const seg = (g, l) => { let i = g.indexOf('> ' + l + ' '); if (i < 0) return ''; if (g.startsWith('> ' + l + ' ', i + l.length + 3)) i += l.length + 3; const e = g.indexOf('> ', i + l.length + 3); return g.slice(i, e < 0 ? undefined : e); };

@@ -81,8 +81,9 @@ environment?   ( c-addr u -- false | i*x true )
 #### Description
 
 In the standard, asks the system about itself by name: the size of a counted string, the largest number,
-which word sets are there. HyForth knows no queries: the result is false, whatever the string. The facts
-themselves are in this chapter's introduction.
+which word sets are there. HyForth knows one query, `#LOCALS`, the most locals a definition can have, and only
+while the `locals` library is loaded: 16, and true. For any other string the result is false. The facts themselves
+are in this chapter's introduction.
 
 To find out whether a word is there, use `[defined]`.
 
@@ -289,8 +290,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 /> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 /> msg 9 dump
-3A62: 48 79 64 72 61 00 01 FF  Hydra...
-3A6A: 10                       .
+3B91: 48 79 64 72 61 00 01 FF  Hydra...
+3B99: 10                       .
 ```
 
 ## see
@@ -376,9 +377,9 @@ The first lines, after two words were defined:
 ```text
 /> : square dup * ;  : cube dup square * ;
 /> words
- 3974 --f cube            3967 --f square          3756 --a unsetenv
- 36E7 --a setenv          3671 --a getenv          365F --a wait
- 3641 -ia exit            361D --a exits           3609 --a status
+ 3B9E --f cube            3B91 --f square          387D --a unsetenv
+ 380E --a setenv          3798 --a getenv          3786 --a wait
+ 3768 -ia exit            3744 --a exits           3730 --a status
 ...
 ```
 
@@ -423,9 +424,10 @@ lib   ( "name" -- )
 
 #### Description
 
-Makes a library's words available. If the library is not loaded, it is loaded: `lib` looks in `/lib/forth`
-for *name*`.fl`, a library compiled in advance, and failing that for *name*`.fs`, a file of Forth source. If
-it is loaded already, nothing is loaded again; and if `-lib` had hidden it, its words are found once more.
+Makes a library's words available. If the library is not loaded, it is loaded: `lib` looks for *name*`.fl`, a
+library compiled in advance, and failing that for *name*`.fs`, a file of Forth source, each of them in the current
+directory and then in `/lib/forth`. If it is loaded already, nothing is loaded again; and if `-lib` had hidden it,
+its words are found once more.
 
 So `lib` can be written at the top of every file that needs a library, at no cost.
 
@@ -761,8 +763,9 @@ system's:
 |---|---|---|
 | −1 | (none) | `abort` |
 | −2 | The text given | `abort"` |
-| −3 | `stack overflow` | More than 32 cells on the data stack |
+| −3 | `stack overflow` | More than 28 cells on the data stack when a word typed or loaded has run |
 | −4 | `stack underflow` | A word took more than the stack held |
+| −5 | `return stack overflow` | The events library: `run-events` or `await-event` inside too many others |
 | −8 | `dictionary full` | No data space left |
 | −10 | `division by zero` | |
 | −11 | `result out of range` | |
@@ -771,14 +774,15 @@ system's:
 | −16 | `no name` | A defining word with no name after it |
 | −17 | `number too long` | Pictured numeric output with too many digits |
 | −21 | `unsupported operation` | |
-| −22 | `control structure mismatch` | |
+| −22 | `control structure mismatch` | A `{:` with no `:}`. (An `if` with no `then` is not noticed: see `;`) |
 | −24 | `invalid numeric argument` | |
 | −28 | `interrupt` | <kbd>CTRL</kbd>-<kbd>C</kbd> |
 | −44, −45 | `number stack overflow`, `underflow` | The numbers library's stack |
 | −46 | `outside the function's domain` | The numbers library: the logarithm of 0, and the like |
 | −49, −50 | `search order full`, `empty` | |
 | −59, −60, −61 | `allocate failed`, `free failed`, `resize failed` | The memory library |
-| −258 | `sources nested too deeply` | Files that include files, too deep |
+| −256 | `error -256` | A `defer` word run before `is` gave it anything to do |
+| −258 | `sources nested too deeply` | Files that include files, or strings that `evaluate` strings, too deep |
 | −259 | `not this forth's library` | A library file made for another HyForth |
 | −512 − *code* | The system's message | A system call failed: *code* is its error code (Appendix G). −544 is `not found` |
 

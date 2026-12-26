@@ -1,0 +1,46 @@
+; quick.hl - who's quickest? A against L, at one keyboard: three points win
+(use "events")
+
+(def {points} #({{"A" 0} {"L" 0}}))
+(def {goal} 3)
+
+(fun {player key} {cond                 ; Whose key is it?  NIL: neither player's
+  {(elem? key {\a \A}) "A"}
+  {(elem? key {\l \L}) "L"}
+  {T NIL}})
+(fun {other who} {if (eq who "A") "L" "A"})
+
+(fun {first-key secs} {do               ; Who presses first?  NIL: nobody, in that time
+  =(event (await-any {{:keys :press}} secs))
+  (if event (player (thd event)))})
+
+(fun {score who} {do                    ; A point for that player
+  (hash-put points [who (+ 1 (points who))])
+  (print "  A:" (points "A") "  L:" (points "L"))})
+
+(fun {round n} {do
+  (while (key?) (key))                  ; (Keys pressed too late don't count)
+  (write "Round " n ": wait for it ")
+  =(dots (every 0.5 (fn {} {write "."})))
+  =(early (first-key (+ 1 (random 4))))
+  (cancel dots)
+  (if early
+    (do (print " Too soon," early) (score (other early)))
+    (do
+      (print " GO!")
+      =(from (clock))
+      =(who (first-key 3))
+      =(secs (to-fixed (- (clock) from) 2))
+      (if who
+        (do (print who "in" secs "seconds") (score who))
+        (print "Is anybody there?"))))})
+
+(fun {game} {do
+  (print "When you see GO!, press your key: A or L.")
+  =(n 1)
+  (while (and (< (points "A") goal) (< (points "L") goal))
+    (do (nap 2) (round n) (set! {n} (+ n 1))))
+  (print (if (== (points "A") goal) "A" "L") "wins!")})
+
+(start {game})
+(run-events)

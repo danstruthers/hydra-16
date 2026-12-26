@@ -14,6 +14,8 @@
 ;   unmount [new] old           UNMOUNT
 ;   newns                       the default namespace (nslib.s: Plan 9's newns)
 ;   exec [cmd args]             cmd's program run in rc's place (EXEC: Plan 9's exec); rc goes on only if it can't be
+;   speed [fast|slow [cmd args]] rc's speed (SPEED), said, or set; or cmd run at it, then rc's as it was.  What rc runs
+;                               has rc's.  A 1.8D board's is always slow
 
 .include "rc.inc"
 
@@ -24,8 +26,9 @@ bw:         .res        2                                   ; A word of the argu
 bi:         .res        1                                   ; The built-in found
 bfl:        .res        1                                   ; bind's and mount's flags
 bq:         .res        1                                   ; <> 0: put_word's word quoted
-bbuf:       .res        PATH_MAX + 1                        ; A word, zero-terminated
-bbuf2:      .res        PATH_MAX + 1
+bbuf:       .res        PATH_MAX + 2                        ; A word, zero-terminated
+bbuf2:      .res        PATH_MAX + 2
+rc_speed:   .res        1                                   ; rc's own speed (as an abort puts it back)
 
 .code
 
@@ -87,7 +90,7 @@ b_exec:
             lda         (bw)
             cmp         #LIST_END
             bne         :+
-            jmp         ok
+            bra         ok
 :
             lda         #1
             sta         xexec
@@ -127,6 +130,67 @@ ok:
             lda         #0
             jmp         status_word
 
+; ---- speed [fast|slow [cmd args]]
+b_speed:
+            lda         (bw)
+            cmp         #LIST_END
+            bne         @set
+            LDR         r0, s_speeds
+            lda         #SPEED_ASK
+            jsr         SPEED
+            tax                                             ; (SPEED_FAST: the first)
+            beq         :+
+            LDR         r0, s_speeds + 5
+:
+            jsr         PUTS
+            jsr         put_nl
+@ok:
+            bra         ok
+
+@set:
+            jsr         word_c                              ; Which: .X = SPEED_FAST's name's end, or SPEED_SLOW's
+            ldx         #4
+@name:
+            ldy         #4
+:
+            lda         s_speeds,X
+            cmp         bbuf,Y
+            bne         @other
+            dex
+            dey
+            bpl         :-
+            inx                                             ; (0, or 5)
+            beq         :+
+            ldx         #SPEED_SLOW
+:
+            phx
+            jsr         next_word
+            pla
+            tax
+            lda         (bw)
+            cmp         #LIST_END
+            beq         @own
+            txa
+            jsr         SPEED                               ; The command at it, then rc's again
+            pha
+            MOVR        xw, bw
+            jsr         run_words
+            pla
+            jmp         SPEED
+
+@own:
+            stx         rc_speed
+            txa
+            jsr         SPEED
+            bra         @ok
+
+@other:
+            cpx         #5                                  ; (Not fast: slow?)
+            ldx         #9
+            bcc         @name
+            lda         #E_INVAL
+            jmp         status_error
+
 ; ---- exit [status]
 b_exit:
             lda         (bw)
@@ -159,13 +223,7 @@ b_eval:
             jsr         list_flat
             sta         p0
             stx         p0 + 1
-            clc
-            lda         p0
-            adc         #1
-            sta         p1
-            lda         p0 + 1
-            adc         #0
-            sta         p1 + 1
+            jsr         p0_name
             lda         (p0)
             ldx         #0
             jmp         run_text
@@ -211,13 +269,7 @@ b_builtin:
             cmp         #LIST_END
             beq         @done
             MOVR        xw, bw
-            clc
-            lda         xw
-            adc         #1
-            sta         p1
-            lda         xw + 1
-            adc         #0
-            sta         p1 + 1
+            jsr         xw_name
             lda         (xw)
             jsr         builtin_find
             bcs         :+
@@ -505,7 +557,7 @@ find_path:
             lda         (bw),Y
             sta         pathbuf_b,X
             inx
-            cpx         #PATH_MAX
+            cpx         #PATH_MAX + 1
             bcs         @next
             iny
             tya
@@ -724,8 +776,8 @@ next_word:
             stx         bw + 1
             rts
 
-; Word bw into bbuf (or bbuf2: word_c2), zero-terminated (PATH_MAX at most), and r0 (word_c2: r1) the buffer, for
-; the call it's a name of (the other register kept)
+; Word bw into bbuf (or bbuf2: word_c2), zero-terminated, and r0 (word_c2: r1) the buffer, for the call it's a
+; name of (the other register kept).  PATH_MAX + 1 at most: too long a name's refused, not cut
 word_c:
             LDR         p0, bbuf
             ldx         #0
@@ -740,9 +792,9 @@ wc:
             lda         p0 + 1
             sta         r0 + 1,X
             lda         (bw)
-            cmp         #PATH_MAX + 1
+            cmp         #PATH_MAX + 2
             bcc         :+
-            lda         #PATH_MAX
+            lda         #PATH_MAX + 1
 :
             tax
             tay
@@ -789,9 +841,10 @@ word_num:
 
 .rodata
 b_names:    .byte       "cd", 0, "exit", 0, "wait", 0, "eval", 0, ".", 0, "builtin", 0, "whatis", 0, "shift", 0
-            .byte       "bind", 0, "mount", 0, "unmount", 0, "newns", 0, "exec", 0, 0
+            .byte       "bind", 0, "mount", 0, "unmount", 0, "newns", 0, "exec", 0, "speed", 0, 0
 b_vec:      .word       b_cd, b_exit, b_wait, b_eval, b_dot, b_builtin, b_whatis, b_shift, b_bind, b_mount
-            .word       b_unmount, b_newns, b_exec
+            .word       b_unmount, b_newns, b_exec, b_speed
+s_speeds:   .byte       "fast", 0, "slow", 0
 s_home:     .byte       "home"
 s_root:     .byte       "/", 0
 ; (put_word's: a word with one of these is quoted)

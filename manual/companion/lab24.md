@@ -1,6 +1,6 @@
 # Lab 24. The 65C02, on Paper
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Labs 1 and 15. Manual: Chapter 26. You need a
+> **THIS LAB:** One lesson, and a second for the extra steps, after Labs 1 and 15. Manual: Chapter 27. You need a
 > pencil, the manual, and Appendix D. You don't need a Hydra. In this lab, *you* are the processor.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
@@ -17,7 +17,7 @@
 
 ### Do
 
-1. ✎ Fill in the table of the 65C02's registers. Section 26.3 describes them.
+1. ✎ Fill in the table of the 65C02's registers. Section 27.3 describes them.
 
 | Register | How many bits | What it's for |
 |---|---|---|
@@ -73,7 +73,7 @@ loop:   clc
 
 <div class="write"></div>
 
-6. Each instruction has an **addressing mode**. That's its way of saying which byte it means, and section 26.6
+6. Each instruction has an **addressing mode**. That's its way of saying which byte it means, and section 27.6
    explains them. ✎ Name the mode of each instruction, and say where the byte comes from.
 
 | The instruction | Its addressing mode | The byte it loads is |

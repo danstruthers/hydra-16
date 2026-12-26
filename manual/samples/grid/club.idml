@@ -1,0 +1,19 @@
+~idml{
+  ~metadata{~title{The Treehouse Club}}
+  ~document{
+    ~h1{The Treehouse Club}
+    We meet every ~b{Saturday}, up the old oak.
+    Bring a snack.
+
+    ~h2{Rules}
+    ~steps{
+      ~item{Share your snack.}
+      ~item{Pull the ladder up after you.}
+    }
+    ~h2{Pages}
+    ~list{
+      ~item{~link(surf: jokes.idml){Jokes}}
+      ~item{~link(surf: guess.idml){A guessing game}}
+    }
+  }
+}

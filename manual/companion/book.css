@@ -70,6 +70,14 @@ section.card th { padding: 2.5pt 5pt; }
 section.card td { padding: 1.6pt 5pt; }
 section.card td:empty { height: auto; }                /* (Not a space to write in, on a card) */
 section.card pre { margin: 3pt 0 6pt; padding: 4pt 8pt; line-height: 1.18; }
+/* Cards 5 and 6 have the most on them (events, and machine code), so they're set tighter again, to stay on one sheet */
+section.card:has(h1#card-5-hylang), section.card:has(h1#card-6-hybasic) { line-height: 1.22; }
+section.card:has(h1#card-5-hylang) table, section.card:has(h1#card-6-hybasic) table { line-height: 1.08; margin: 2pt 0 4pt; }
+section.card:has(h1#card-5-hylang) td, section.card:has(h1#card-6-hybasic) td { padding: 1pt 5pt; }
+section.card:has(h1#card-5-hylang) th, section.card:has(h1#card-6-hybasic) th { padding: 1.6pt 5pt; }
+section.card:has(h1#card-5-hylang) h3, section.card:has(h1#card-6-hybasic) h3 { margin: 5pt 0 2pt; }
+section.card:has(h1#card-5-hylang) p, section.card:has(h1#card-6-hybasic) p { margin-bottom: 3pt; }
+section.card:has(h1#card-5-hylang) pre, section.card:has(h1#card-6-hybasic) pre { margin: 2pt 0 4pt; padding: 3pt 8pt; line-height: 1.12; }
 /* A card's pages have narrower margins, so that each card fits its one sheet with its type at full size.  A page
    of its own for each card (build.js names a chapter's pages by its place in book.txt, so the card is found by its
    title), with the running head that build.js would give it */

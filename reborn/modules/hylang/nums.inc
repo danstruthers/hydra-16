@@ -244,6 +244,8 @@ bi_fun:
             bcs         @rts
             lda         lk_s                                ; (Defined globally)
             ldx         lk_s + 1
+            jsr         cs_guard
+            bcs         @ok
             jsr         deref
             jsr         vm_rebind                           ; (A built-in's name: the machine's code compiled again)
             ldy         #2
@@ -263,6 +265,7 @@ bi_fun:
             FARN        6, vm_compile
             stz         ex
             stz         ex + 1
+@ok:
             clc
 @rts:
             rts
@@ -528,6 +531,11 @@ bi_error:
             beq         @string
             FARN        2, bo_display                       ; (ex: as print shows it)
             bcs         @rts
+            lda         ex                                  ; (Too long: the error it is)
+            ldx         ex + 1
+            jsr         kind_of
+            cmp         #PK_ERROR
+            beq         @done
 @string:
             MOVW        hv, ex
             jsr         error_wrap

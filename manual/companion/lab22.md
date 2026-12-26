@@ -2,7 +2,7 @@
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 12, and Lab 17, 19 or 21 for your language.
 > Manual: the second chapter of your language: Chapter 20 (HyForth), Chapter 22 (hylang) or Chapter 24 (HyBASIC). You
-> need a Hydra, with sound and a Vera X for the extra steps. Choose **one** language for the whole lab.
+> need a Hydra, with sound for the extra steps, and a Vera X for step 8. Choose **one** language for the whole lab.
 
 <p class="fields">Name <span></span> Date <span class="short"></span> My language <span class="short"></span></p>
 
@@ -49,11 +49,17 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 
 <div class="write l2"></div>
 
-7. **A picture.** You need a Vera X for this one. Turn on a bitmap, and draw a box with a circle inside it.
+7. **Two things at once.** Print a dot every half second, until somebody presses a key. Look for the section about
+   **events** in the chapter.
+
+<div class="write l3"></div>
+
+8. **A picture.** You need a Vera X for this one. Turn on a bitmap, and draw a box with a circle inside it. If the
+   screen's own text is in the way, `echo text off >/dev/vid/ctl` hides it.
 
 <div class="write l4"></div>
 
-8. ✎ Put three of these together into one small program, in a file in `/sd/0/work`. Say what it does.
+9. ✎ Put three of these together into one small program, in a file in `/sd/0/work`. Say what it does.
 
 <div class="write l3"></div>
 
@@ -93,9 +99,10 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 | ☐ | control the screen: clear it, move the cursor, change colour | 4 |
 | | **Extra steps** | |
 | ☐ | make a sound | 5 |
-| ☐ | wait | 6 |
-| ☐ | draw a picture | 7 |
-| ☐ | put three jobs together in a program, in a file | 8 |
+| ☐ | wait for a time | 6 |
+| ☐ | wait for a key and for a time at once | 7 |
+| ☐ | draw a picture | 8 |
+| ☐ | put three jobs together in a program, in a file | 9 |
 
 > **CHALLENGE:** ★ Do steps 1, 2 and 5 again in one of the *other* two languages. Then make a table of your own,
 > with a row for each job and a column for each language. Which language's line would you rather explain to a

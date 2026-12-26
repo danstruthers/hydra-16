@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; load.s - SPAWN and the loader (BIOS ROM page 3: far calls; docs/design/reimplementation-from-scratch.md, Â§10.6, Â§11).
+; load.s - SPAWN and the loader (BIOS ROM page 5: far calls; docs/design/reimplementation-from-scratch.md, Â§10.6, Â§11).
 ;
 ; SPAWN runs in the calling task: it opens the program's file through the caller's namespace, reads its HYX2 header
 ; (into TA_PATH) and checks it, then has the kernel task set a task up for it (task.s: K_SPAWN_K), its fds the
@@ -11,7 +11,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE_P3"
+.segment "KCODE_P5"
 
 ; SPAWN: start a program.  IN: r0 = its path; r1 = its arguments (zero-terminated strings, ended by an empty one:
 ; 176 bytes at most), or 0; .A = flags (SPAWN_*); with SPAWN_FDMAP, r2 = an fd map (a count, SPAWN_FDS at most,
@@ -98,20 +98,11 @@ K_SPAWN:
             rts
 :
             sta         L_TASK
-            lda         #<TA_CWD                            ; Its current directory: the caller's
-            sta         K_PTR
-            sta         K_PTR2
-            lda         #>TA_CWD
-            sta         K_PTR + 1
-            sta         K_PTR2 + 1
-            lda         #PATH_MAX + 1
-            sta         K_CNT
-            stz         K_CNT + 1
-            lda         L_TASK
-            clc
-            FARCALL     K_KCOPY
-            lda         L_ARGLEN                            ; Its arguments, into its TA_ARGS
-            beq         @noargs
+
+; Task L_TASK gets its arguments, L_ARGS (none: it has none, as it was set up), and runs.  OUT: C = 0, .A = the task
+l_go:
+            lda         L_ARGLEN
+            beq         @go
             sta         K_CNT
             stz         K_CNT + 1
             lda         L_ARGS
@@ -125,20 +116,66 @@ K_SPAWN:
             lda         L_TASK
             clc
             FARCALL     K_KCOPY
-            bra         @go
-
-@noargs:
-            ldx         L_TASK
-            ldy         T_REGISTER
-            php
-            sei
-            lda         #0
-            QL_PUT      TA_ARGS
-            plp
 @go:
             lda         L_TASK
             FARCALL     K_TASK_GO
             clc
+            rts
+
+; DRIVER_START: the paged ROM's driver named at r0 (a path: its last part), started with the arguments at r1 (or none:
+; 0), and waited for till it has: its init done, or napping (SRV_NAP), or 2 seconds gone (as the boot waits:
+; K_BOOT_STARTED).  Meanwhile it's this task's child, so an init's error is in its exit record; then nobody's.  OUT:
+; C = 0, .A = the task; or C = 1, .A = the error (K_DRIVER_K's, E_TOOBIG, the init's)
+K_DRIVER_START:
+            jsr         l_args
+            bcc         :+
+            rts
+
+@noent:
+            FAIL        E_NOENT
+
+:
+            lda         r0
+            sta         L_PATH
+            lda         r0 + 1
+            sta         L_PATH + 1
+            ldx         #HX_NAME_MAX                        ; Its name, zero-padded
+:
+            stz         TA_SCRATCH + SP_NAME,X
+            dex
+            bpl         :-
+            jsr         l_name
+            lda         (L_PATH),Y                          ; (More of it: no module has a name so long)
+            bne         @noent
+            KCALL_FAR   K_DRIVER_K                          ; .A = the task, set up (task.s)
+            bcc         :+
+            rts
+:
+            sta         L_TASK
+            jsr         l_go
+            FARCALL     K_TICKS                             ; (The tick count's high byte: 256 ticks a step)
+            stx         L_AT
+@look:
+            lda         L_TASK
+            KCALL_FAR   K_DRIVER_UP                         ; Started, ended, or neither yet (.X = 0)?
+            bcs         @done
+            txa
+            bne         @started
+            FARCALL     K_YIELD                             ; (It runs meanwhile)
+            FARCALL     K_TICKS                             ; 2 seconds gone?  (256-511 ticks)
+            txa
+            sec
+            sbc         L_AT
+            cmp         #2
+            bcc         @look
+            lda         L_TASK                              ; Not waited for any longer
+            ora         #$80
+            KCALL_FAR   K_DRIVER_UP
+            bcs         @done
+@started:
+            lda         L_TASK
+            clc
+@done:
             rts
 
 ; The arguments at r1 (or none: 0): L_ARGS, and their length, L_ARGLEN (each string and its 0, and the empty one
@@ -491,7 +528,7 @@ l_bss:
 ; The HYX2 header at TA_PATH: a program this kernel runs?  One in place (the kernel task finds it by its name), or a
 ; RAM program all of whose RAM is this task's program RAM: its image from PROG_LOAD up, its data where it loads
 ; (the image is read, not copied), its BSS from PROG_RAM up, each no higher than its top, and its top no higher than
-; this task's RAM's (task F's stops below the DS1747's registers).  OUT: C = 0; or C = 1, .A = E_NOEXEC.
+; this task's RAM's.  OUT: C = 0; or C = 1, .A = E_NOEXEC.
 ; Modifies .A, .X, .Y, L_AT
 l_check:
             ldx         #3
@@ -501,10 +538,9 @@ l_check:
             bne         @no
             dex
             bpl         :-
-            lda         TA_PATH + HX_ABI                    ; (Not built for a later kernel)
-            beq         @no
-            cmp         #ABI_VERSION + 1
-            bcs         @no
+            lda         TA_PATH + HX_ABI                    ; (Built for this kernel)
+            cmp         #ABI_VERSION
+            bne         @no
             lda         TA_PATH + HX_TYPE
             cmp         #HT_PROGRAM
             bne         @no
@@ -541,13 +577,7 @@ l_check:
             ldy         #HX_BSS_LEN
             jsr         l_below
             bcc         @no
-            lda         T_REGISTER                          ; Its top, at this task's RAM's at most
-            and         #TASKS - 1
-            cmp         #RTC_TASK
-            lda         #>$8000
-            bcc         :+
-            lda         #>RTC_REGS
-:
+            lda         #>$8000                             ; Its top, at this task's RAM's at most
             cmp         TA_PATH + HX_TOP + 1
             bcc         @no
             bne         @yes
@@ -580,5 +610,5 @@ l_below:
             clc
             rts
 
-.segment "KRODATA_P3"
+.segment "KRODATA_P5"
 l_s_hyx2:   .byte       "HYX2"

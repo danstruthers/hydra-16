@@ -64,16 +64,17 @@ up to 4 bytes) and hands them to the libraries past that.
 
 Twenty benchmarks are written in each language (`/sd/0/bench` on HydraOS's card: `bench.fs`, `bench.hl`, `bench.bas`),
 the same algorithms, sizes and results, each in the language's own way.  `node sim/bench.js` runs them in the emulator.
-At 3.58 MHz, in November 2026, the time for all twenty, and the geometric means of the ratios:
+At 7.16 MHz, in December 2026, the time for all twenty, and the geometric means of the ratios:
 
 | | HyForth | hylang | HyBASIC |
 | :- | ---: | ---: | ---: |
-| All twenty | 9.4 s | 16.8 s | 52.6 s |
-| Against HyForth | 1x | 2.2x | 7.2x |
-| Against hylang | | 1x | 3.2x |
+| All twenty | 4.7 s | 8.3 s | 14.0 s |
+| All twenty, on a 1.8D board (3.58 MHz) | 9.8 s | 17.4 s | 29.3 s |
+| Against HyForth | 1x | 2.2x | 3.9x |
+| Against hylang | | 1x | 1.7x |
 
-By kind, HyBASIC's time against HyForth's: calls 15.0x, loops 10.1x, arithmetic 4.1x, arrays 5.8x, lists 5.4x, text
-4.4x.  HyBASIC comes nearest where a statement does much (a number's text, a matrix), and is farthest where a step is
+By kind, HyBASIC's time against HyForth's: calls 8.2x, loops 5.3x, arithmetic 2.0x, arrays 3.1x, lists 3.2x, text
+2.5x.  HyBASIC comes nearest where a statement does much (a number's text, a matrix), and is farthest where a step is
 small (an empty `FOR` loop, a `FUNCTION`'s call).  For comparison, the Hydra's first BASIC (Microsoft's, by way of
 EhyBASIC) took some 44 times HyForth's time.
 
@@ -81,4 +82,4 @@ The card's `bench` has a Mandelbrot too, after BBC BASIC's "FP + Strings" benchm
 each printing its time: `mandel.bas`, `mandel.fs` and `mandel.hl` in the language's integers (BASIC's 32-bit `\` and
 `MOD`, HyForth's 16-bit cells, hylang's `quot` and `rem`), and `mandel-ex.bas`, `mandel-ex.fs` and `mandel-ex.hl` in
 its exact numbers (a `/` that gives a fraction, then made whole, or HyForth's `n/trunc`, both in one word: the numbers
-library's arithmetic, as the BBC's floats' was).  They took 62 s, 63 s and 60 s, and 63 s, 105 s and 294 s.
+library's arithmetic, as the BBC's floats' was).  At 3.58 MHz they took 62 s, 63 s and 60 s, and 63 s, 105 s and 294 s.

@@ -33,6 +33,11 @@
 (fun {task-mem task addr n} {proc.bytes (proc.file task "mem") addr n})
 (fun {task-ram task bank offset n} {proc.bytes (proc.file task "ram") (+ (* bank 8192) offset) n})
 
+; This task's own speed (SPEED), and what it starts then: :fast, 7.16 MHz, or :slow, 3.58 (a 1.8D board's, always).
+; (speed): what it is; (speed :slow): set, and what it was
+(fun {speed} {if (zero? (sys-speed (if &_ (proc.speed (fst &_)) 2))) :fast :slow})
+(fun {proc.speed s} {if (== s :fast) 0 (if (== s :slow) 1 (error "'speed' expects :fast or :slow" :inval))})
+
 ; n bytes of the file from offset, read till there are n (a read gives a part at a time), or its end
 (fun {proc.bytes path offset n} {dev.with path 0 (fn {fd} {do (sys-seek fd offset) (proc.more fd n {})})})
 (fun {proc.more fd n got} {do

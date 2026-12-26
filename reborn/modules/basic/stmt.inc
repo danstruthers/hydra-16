@@ -24,10 +24,12 @@ st_vec:     .res        2                                   ;   and its routine)
 pr_last:    .res        1                                   ; (PRINT's last item: 0, or ; or ,)
 ch_head:    .res        2                                   ; (chain_add's and chain_fix's)
 fr_slots:   .res        6                                   ; (FOR's)
+fr_one:     .res        1                                   ;   and 1 if it has no STEP
 tgt_slot:   .res        2                                   ; (tgt_begin's: the target's slot, flags, fixed length,
 tgt_flags:  .res        1                                   ;   type, indices (0: a variable))
 tgt_fix:    .res        2
 tgt_type:   .res        1
+tgt_rtype:  .res        1                                   ; (A record's, or an array's of them: its type)
 tgt_n:      .res        1
 tgt_fk:     .res        1                                   ; (A record's field's first value + 1: 0 none)
 sel_type:   .res        1
@@ -284,6 +286,18 @@ st_let:
 
 ; A name first: an assignment if = follows it (or its indices or fields), else a SUB's call
 st_assign_or_call:
+            lda         tname                               ; (KEY, NOTE, SIGNAL: an event's, if that's how it goes on)
+            cmp         #'K'
+            beq         @event
+            cmp         #'N'
+            beq         @event
+            cmp         #'S'
+            bne         @name
+@event:
+            FARN        3, ev_stmt
+            bcs         @name
+            rts
+@name:
             jsr         proc_find
             bcs         st_assign
             lda         spl + SPR_FUNC                      ; (A FUNCTION's name: its value set, in it)
@@ -472,6 +486,8 @@ tgt_begin:
             sta         tgt_fix
             lda         spl + SP_INFO + 1
             sta         tgt_fix + 1
+            lda         spl + SP_TYPE
+            sta         tgt_rtype
             lda         scls
             jsr         class_type
             sta         tgt_type
@@ -484,6 +500,7 @@ tgt_begin:
             sta         tgt_type
             stz         tgt_flags
             lda         spl + SP_TYPE                       ; (An array of records': its type)
+            sta         tgt_rtype
             pha
             lda         #OP_REFV
             jsr         emit_slot
@@ -549,7 +566,7 @@ tgt_end:
             lda         tgt_n
             jmp         emit
 
-; A variable's or an element's place pushed (a VT_REF, a VT_LOC: SWAP's), its type tgt_type
+; A variable's or an element's place pushed (a VT_REF, a VT_LOC: SWAP's), its type tgt_type (a record's tgt_rtype)
 place_emit:
             jsr         tgt_begin
             lda         tgt_fk                              ; (A record's field: not a place, SWAP's)
@@ -966,8 +983,11 @@ st_for:
             bne         :+
             jsr         lex_next
             jsr         expr_num
+            stz         fr_one
             bra         :++
 :
+            lda         #1
+            sta         fr_one
             lda         #OP_PUSHI8
             ldx         #2
             jsr         emit_op
@@ -989,6 +1009,9 @@ st_for:
             iny
             cpy         #7
             bne         :-
+            ldy         #BE_ONE
+            lda         fr_one
+            sta         (t4),y
             lda         #OP_FORT                            ; FORT v l s exit
             ldx         #9
             jsr         emit_op
@@ -1068,7 +1091,14 @@ st_next:
             jsr         lex_next
 @close:
             jsr         blk_top
-            lda         #OP_FORN                            ; FORN v l s body
+            ldy         #BE_ONE
+            lda         (t4),y
+            tax
+            lda         #OP_FORN                            ; FORN v l s body (no STEP: FORN1)
+            cpx         #0
+            beq         :+
+            lda         #OP_FORN1
+:
             ldx         #9
             jsr         emit_op
             jsr         for_slots
@@ -1139,12 +1169,6 @@ st_loop:
             ldx         #0
             jmp         c_error
 :
-            ldy         #1                                  ; (Its top)
-            lda         (t4),y
-            sta         t4 + 2
-            iny
-            lda         (t4),y
-            sta         t4 + 3
             lda         #K_WHILE
             jsr         is_kw
             bne         :+
@@ -1164,7 +1188,14 @@ st_loop:
             lda         #OP_JMP
 @back:
             pha
-            MOVW        t4, t4 + 2
+            jsr         blk_top                             ; (Its top: after the condition, whose new names use t4)
+            ldy         #2
+            lda         (t4),y
+            tax
+            dey
+            lda         (t4),y
+            sta         t4
+            stx         t4 + 1
             pla
             jsr         emit_jmp
             lda         #3
@@ -1340,12 +1371,10 @@ fn_return_check:
             sec
             rts
 
-; ON n GOTO a, b, c (ON ERROR: the third bank's)
+; ON n GOTO a, b, c (ON ERROR, and the events: the third bank's)
 st_on:
-            lda         #K_ERROR
-            jsr         is_kw
-            bne         :+
-            FARN        3, on_error
+            FARN        3, on_event
+            bcs         :+
             rts
 :
             jsr         expr_num

@@ -19,16 +19,17 @@ const { mkfs } = require('./mkfs.js');
 const { LATIN9, latin9, KeyInput } = require('./keys.js');
 
 const $ = id => document.getElementById(id);
-const CLOCK = 3.579545e6;
+const CLOCKS = { '1.8D': 3.579545e6, '2.0A': 7.15909e6 };     // (Each board's: sim/lib/machine.js's BOARDS)
 
 // ---- The setup, kept
 
-const DEFAULTS = { vera: true, smc: false, rtc: true, modules: 3, fmStraight: false, size: '80x24', speed: '1' };   // (modules: sim/lib/machine.js's DEFAULT_MODULES, the board's)
+const DEFAULTS = { board: '2.0A', vera: true, smc: false, rtc: true, modules: 3, fmStraight: false, size: '80x24', speed: '1' };   // (modules: sim/lib/machine.js's DEFAULT_MODULES, the board's)
 const store = {
   get: () => { try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hydra16.setup') || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } },
   set: s => { try { localStorage.setItem('hydra16.setup', JSON.stringify(s)); } catch (e) { /* (Not kept: a private window) */ } },
 };
 let setup = store.get();
+if (!CLOCKS[setup.board]) setup.board = DEFAULTS.board;
 
 // ---- The cards: { slot: { name, bytes (ArrayBuffer) } }, kept in IndexedDB
 
@@ -74,8 +75,8 @@ const samples = async () => ({ name: SAMPLES, sum: $('sdcard').dataset.sum, byte
 async function roms() {
   const el = $('roms'), raw = Uint8Array.from(atob(el.textContent.trim()), c => c.charCodeAt(0));
   const all = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const n = +el.dataset.bios;
-  return { bios: all.slice(0, n), prom: all.slice(n) };
+  const n = +el.dataset.bios, k = n + +el.dataset.bios20;   // (Each board's BIOS ROM, then the paged ROM)
+  return { bios: { '1.8D': all.slice(0, n), '2.0A': all.slice(n, k) }, prom: all.slice(k) };
 }
 let images = null;
 
@@ -96,15 +97,16 @@ async function power() {
   for (const slot of Object.keys(cards)) if (slot !== 'verasd' || setup.vera) c[slot] = cards[slot].bytes.slice(0);
   term.reset();
   halted = '';
-  worker.postMessage({ type: 'boot', bios: images.bios.slice(0), prom: images.prom.slice(0), cards: c,
-    opt: { vera: setup.vera, smc: setup.smc, rtc: setup.rtc, modules: +setup.modules, fmStraight: setup.fmStraight } }, Object.values(c));
+  running = setup.board;                                      // (Its clock: the status line's)
+  worker.postMessage({ type: 'boot', bios: images.bios[setup.board].slice(0), prom: images.prom.slice(0), cards: c,
+    opt: { board: setup.board, vera: setup.vera, smc: setup.smc, rtc: setup.rtc, modules: +setup.modules, fmStraight: setup.fmStraight } }, Object.values(c));
   worker.postMessage({ type: 'speed', x: +setup.speed });
   $('screenbox').hidden = !setup.vera;
   $('kstate').textContent = setup.vera && setup.smc ? 'click the screen for its keyboard and mouse' : '';
   if (setup.vera) askFrame();
 }
 
-let halted = '', frameAsked = false, status = { cyc: 0, rate: 0 };
+let halted = '', running = setup.board, frameAsked = false, status = { cyc: 0, rate: 0 };
 worker.onmessage = e => {
   const msg = e.data;
   switch (msg.type) {
@@ -125,7 +127,7 @@ worker.onerror = e => { console.error('the emulator: ' + e.message + ' (' + e.fi
 window.addEventListener('pagehide', () => { if (written.size) syncCards(); });
 
 function showStatus() {
-  const s = status.cyc / CLOCK, pct = Math.round(status.rate / CLOCK * 100);
+  const clock = CLOCKS[running], s = status.cyc / clock, pct = Math.round(status.rate / clock * 100);
   const time = s < 60 ? s.toFixed(1) + ' s' : Math.floor(s / 60) + ' min ' + Math.floor(s % 60) + ' s';
   const el = $('status');
   el.textContent = halted ? 'halted: ' + halted : paused ? 'paused · ' + time
@@ -419,7 +421,7 @@ function showCards() {
   }
 }
 $('setup').addEventListener('click', async () => {
-  $('o-vera').checked = setup.vera; $('o-smc').checked = setup.smc; $('o-rtc').checked = setup.rtc; $('o-modules').value = String(setup.modules);
+  $('o-board').value = setup.board; $('o-vera').checked = setup.vera; $('o-smc').checked = setup.smc; $('o-rtc').checked = setup.rtc; $('o-modules').value = String(setup.modules);
   $('o-fmstraight').checked = setup.fmStraight;
   await syncCards();
   showCards();
@@ -462,7 +464,7 @@ $('cardfile').addEventListener('change', async e => {
 });
 dlg.addEventListener('close', () => {
   if (dlg.returnValue !== 'apply') return;
-  Object.assign(setup, { vera: $('o-vera').checked, smc: $('o-smc').checked, rtc: $('o-rtc').checked, modules: +$('o-modules').value,
+  Object.assign(setup, { board: $('o-board').value, vera: $('o-vera').checked, smc: $('o-smc').checked, rtc: $('o-rtc').checked, modules: +$('o-modules').value,
     fmStraight: $('o-fmstraight').checked });
   store.set(setup);
   power();

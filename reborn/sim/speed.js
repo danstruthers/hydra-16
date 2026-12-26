@@ -16,6 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { profile } = require('./tools/nprof.js');
+const { BOARDS, defaultBoard } = require('../../base/sim/lib/machine.js');
 
 const ROOT = path.join(__dirname, '..');
 const SPEED = path.join(ROOT, 'tests', 'speed');
@@ -46,7 +47,7 @@ function measure(tree, only) {
       segs: p.segs.map(s => s[0]), labels: false });
     for (const [n, how] of p.segs) {
       const s = r.segs.get(n);
-      res[p.name + ': ' + n] = !s ? null : how === 'ms' ? Math.round(s.total / 3579.545) : Math.round(s.total / how);
+      res[p.name + ': ' + n] = !s ? null : how === 'ms' ? Math.round(s.total / (1000 * BOARDS[defaultBoard()])) : Math.round(s.total / how);
     }
     res[p.name + ': (output)'] = r.out.trim().split('\n').slice(-2).join(' | ');
   }

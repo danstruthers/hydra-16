@@ -9,9 +9,8 @@
 //                         init's entry, whether bank 1 has the hardware test, then 16 bytes a module: its bank,
 //                         banks, type, flags, name (10 characters at most) and page.  The system's modules alone: a
 //                         game's are in U36's own list (below), never here
-//   bank 1                the hardware test (os_rom/hwtest, unchanged: its $A000-$DEFF copied from the old
-//                         system's paged ROM image), with the ROMs' checksums at $DF00 (as os_rom/tools/romsum.js
-//                         makes them: a CRC-16 of each BIOS ROM page and paged ROM bank, here of reborn's images)
+//   bank 1                the hardware test (hwtest/, built by build.js: 16K), with the paged ROM's checksums at $DF00 (sums:
+//                         a CRC-16 of each bank; the BIOS ROM's pages have their own, 0: biosimg.js)
 //   banks 2 ...           the modules (place): one of two banks or more at $A000 of its first, its banks in a row;
 //                         one of a bank at $A000 + 256 * its page (where it's linked: its header's load address),
 //                         in bank 0 after the directory, the free top of another's bank, or a bank of its own
@@ -42,9 +41,9 @@
 // is its 512K from k * 512K (build.js writes each to bin/promK.bin, the game's chip to bin/gamerom.bin: images.js's
 // chipFile).
 //
-// Usage: node tools/romimg.js OUT.bin --init NAME [--hwtest OLD_PAGED_ROM.bin --bios BIOS.bin] [--romfs MANIFEST
+// Usage: node tools/romimg.js OUT.bin --init NAME [--hwtest HWTEST.bin] [--romfs MANIFEST
 //        --romfs-lib ROMFS.js] [--game NAME ...] MODULE.bin ...  (--list: what's where)
-// From Node: build({ modules: [Buffer, ...], init: 'name', hwtest, bios, romfs: romfs.js's files, romfsLib: romfs.js,
+// From Node: build({ modules: [Buffer, ...], init: 'name', hwtest, romfs: romfs.js's files, romfsLib: romfs.js,
 // game: [the game's modules' names] }) gives { image, entries, disk, banks, chips, sysChips } (disk: the ROM disk,
 // its files read back from the image: romfs.js's readBack, or null; banks: the system's banks used, in socket order;
 // chips: the image's 512K chips, U36's with a game; sysChips: the system's, from chip 0).
@@ -75,6 +74,8 @@ function crc16(get, n) {
   }
   return c;
 }
+
+const HF_BOOT = 0x02;                                         // (hyx2.inc's)
 
 // A module's header, checked.  OUT: { name, type, flags, banks, length (its last bank's), page, data }
 function readHeader(data, what) {
@@ -166,9 +167,10 @@ function put(image, bank, addr, bytes) {
   }
 }
 
-// hwtest: the old system's paged ROM image (its bank 1 is the hardware test), or none; bios: the BIOS ROM image,
-// for the checksums (with hwtest)
-function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs, game = [] }) {
+// boot: names of drivers the kernel is to start at boot, as if their headers had HF_BOOT (a test's image, whose init
+// isn't the one that would start them), or none.
+// hwtest: the hardware test (build.js's hwtest()), or none
+function build({ modules, init, boot = [], hwtest, romfs: files, romfsLib: romfs, game = [] }) {
   if (files && !romfs) throw new Error('a ROM disk needs its builder (romfsLib: HydraOS\'s tools/romfs.js)');
   const entries = modules.map((m, i) => readHeader(m.data || m, m.file || 'module ' + i));
   for (const e of entries) e.game = game.includes(e.name);
@@ -176,6 +178,7 @@ function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs, gam
   const sys = entries.filter(e => !e.game), gms = entries.filter(e => e.game);  // (The directory's, U36's list's)
   if (sys.length > MD_MAX) throw new Error(sys.length + ' modules: ' + MD_MAX + ' at most');
   if (gms.length > GD_MAX) throw new Error(gms.length + ' game modules: U36\'s list has room for ' + GD_MAX);
+  for (const e of entries) if (boot.includes(e.name)) e.flags |= HF_BOOT;
   const names = new Set();
   for (const e of entries) { if (names.has(e.name)) throw new Error('two modules named ' + e.name); names.add(e.name); }
   let initIndex = 0xFF;
@@ -222,12 +225,9 @@ function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs, gam
     for (let i = 0; i * BANK < disk.volume.length; i++)
       put(image, socketBank(disk.start / BLOCKS_PER_BANK + i), WINDOW, disk.volume.subarray(i * BANK, (i + 1) * BANK));
   if (hwtest) {
-    const code = Buffer.alloc(HWT_SUMS - WINDOW);
-    for (let a = WINDOW; a < HWT_SUMS; a++) code[a - WINDOW] = read(hwtest, HWT_BANK, a);
-    if (code[0] !== 0x78) throw new Error('the old paged ROM\'s bank 1 isn\'t the hardware test (no sei at $A000)');
-    put(image, HWT_BANK, WINDOW, code);
-    if (!bios) throw new Error('the hardware test\'s checksums need the BIOS ROM image');
-    put(image, HWT_BANK, HWT_SUMS, sums(bios, image, bank));
+    if (hwtest.length !== BANK || hwtest[0] !== 0x78) throw new Error('not the hardware test (16K, a sei at $A000)');
+    put(image, HWT_BANK, WINDOW, hwtest.subarray(0, HWT_SUMS - WINDOW));
+    put(image, HWT_BANK, HWT_SUMS, sums(image, bank));
   }
   if (disk) {                                                 // Every file read back, as the CPU sees the disk
     const block = n => { const b = Buffer.alloc(512); for (let i = 0; i < 512; i++) b[i] = read(image, socketBank(Math.floor(n / BLOCKS_PER_BANK)), WINDOW + (n % BLOCKS_PER_BANK) * 512 + i); return b; };
@@ -236,21 +236,15 @@ function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs, gam
   return { image, entries, disk, banks: bank, chips, sysChips };
 }
 
-// The hardware test's table of the ROMs' checksums (os_rom/tools/romsum.js): the BIOS pages (1 byte), the paged
-// banks (1), then a CRC of each page ($E000-$FEFF) and of each bank as the CPU sees it ($A000-$DEFF), low first.
-// The banks are 0 to banks - 1, as the CPU selects them: every bank of the system's used, in every socket (the old
-// test counts banks in a row, and the sockets' banks are in a row, bits 6 and 7 going straight; till 2026-12-18 it was
-// the first two sockets' alone, 64 banks); never a game's chip's (U36, from bank $60), so the table, and prom0, are
-// the same for any game
-function sums(bios, image, banks) {
-  const pages = bios.length / PAGE;
-  if (2 + 2 * (pages + banks) > HWT_SUMS_SIZE) throw new Error('too many pages and banks for the hardware test\'s table');
+// The hardware test's table of the paged ROM's checksums (hwtest/hwt_rom.s): the banks (1 byte), a 0, then a CRC of
+// each bank as the CPU sees it ($A000-$DEFF), low first.  The banks are 0 to banks - 1, as the CPU selects them: every
+// bank of the system's used, in every socket (the sockets' banks are in a row, bits 6 and 7 going straight); never a
+// game's chip's (U36, from bank $60), so the table, and prom0, are the same for any game
+function sums(image, banks) {
+  if (2 + 2 * banks > HWT_SUMS_SIZE) throw new Error('too many banks for the hardware test\'s table');
   const table = Buffer.alloc(HWT_SUMS_SIZE);
-  table[0] = pages;
-  table[1] = banks;
-  let at = 2;
-  for (let p = 0; p < pages; p++, at += 2) table.writeUInt16LE(crc16(i => bios[p * PAGE + i], 0x1F00), at);
-  for (let b = 0; b < banks; b++, at += 2) table.writeUInt16LE(crc16(i => read(image, b, WINDOW + i), HWT_SUMS - WINDOW), at);
+  table[0] = banks;
+  for (let b = 0, at = 2; b < banks; b++, at += 2) table.writeUInt16LE(crc16(i => read(image, b, WINDOW + i), HWT_SUMS - WINDOW), at);
   return table;
 }
 
@@ -278,21 +272,20 @@ function gameList(image) {
 
 function main(argv) {
   const out = argv[0], mods = [];
-  let init = null, list = false, hwtest = null, bios = null, files = null, romfs = null;
+  let init = null, list = false, hwtest = null, files = null, romfs = null;
   const game = [];
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--init') init = argv[++i];
     else if (argv[i] === '--list') list = true;
     else if (argv[i] === '--hwtest') hwtest = fs.readFileSync(argv[++i]);
-    else if (argv[i] === '--bios') bios = fs.readFileSync(argv[++i]);
     else if (argv[i] === '--romfs') files = argv[++i];
     else if (argv[i] === '--romfs-lib') romfs = require(path.resolve(argv[++i]));
     else if (argv[i] === '--game') game.push(argv[++i]);
     else mods.push(argv[i]);
   }
-  if (!out || !mods.length) { console.error('usage: romimg.js OUT.bin [--init NAME] [--hwtest OLD.bin --bios BIOS.bin] [--romfs MANIFEST --romfs-lib ROMFS.js] [--game NAME ...] [--list] MODULE.bin ...'); process.exit(2); }
+  if (!out || !mods.length) { console.error('usage: romimg.js OUT.bin [--init NAME] [--hwtest HWTEST.bin] [--romfs MANIFEST --romfs-lib ROMFS.js] [--game NAME ...] [--list] MODULE.bin ...'); process.exit(2); }
   if (files && !romfs) throw new Error('--romfs: with --romfs-lib (HydraOS\'s tools/romfs.js)');
-  const { image, entries, disk } = build({ modules: mods.map(f => ({ file: f, data: fs.readFileSync(f) })), init, hwtest, bios,
+  const { image, entries, disk } = build({ modules: mods.map(f => ({ file: f, data: fs.readFileSync(f) })), init, hwtest,
     romfs: files && romfs.manifest(files), romfsLib: romfs, game });
   fs.writeFileSync(out, image);
   if (list) for (const e of entries)

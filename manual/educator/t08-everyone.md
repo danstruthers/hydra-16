@@ -10,7 +10,7 @@ Don't give them more of the same. Give them something deeper.
 
 * **Every lab's challenge**, in its ★ box, is written to be genuinely harder, not just longer. Some, such as primes
   in HyForth or the Hydra guessing *your* number, will hold a strong student for a lesson.
-* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 26, and do Lab 24. The quick student in a
+* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 27, and do Lab 24. The quick student in a
   HyBASIC class who turns up with a working `ASM` block has learned more than six extra BASIC exercises would
   teach.
 * **Send them sideways.** A second language is real stretch, and it can't be done by typing faster. Lab 22's
@@ -45,8 +45,8 @@ a complete and honourable course on their own.
 * **Less at the keyboard in each lesson.** Do a lab's core, and leave its extra steps for those who finish early.
   If the core runs over, start the next lesson with its questions.
 * **The emulator**, with the Vera X on: sound and pictures (Labs 12 and 13) are the hooks at this age.
-* **In a build**, give them through-hole parts only, and work in threes, with an adult for every six. The adult
-  does Step 1, the alcohol, and the first power-up. Younger students solder as well as sixteen-year-olds after the
+* **In a build**, work in threes, with an adult for every six. Every part is through-hole, so they can solder them all.
+  The adult does the alcohol and the first power-up. Younger students solder as well as sixteen-year-olds after the
   first evening. They need more help *reading* the parts.
 * **Leave out** Chapter 7's detail, the namespaces in the second half of Chapter 9, and Part Five, unless a
   student asks for them. Some will.

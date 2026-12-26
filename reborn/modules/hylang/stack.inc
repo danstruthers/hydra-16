@@ -23,6 +23,7 @@ stk_t:      .res        2                                   ; (Scratch)
 
 PSTATE_SEG
 nomem_err:  .res        2                                   ; The error "out of memory", made as hylang starts
+lib_vals:   .res        2                                   ; The library's values, as it defined them (scopes.inc's lib_note)
 
 .bss
 
@@ -37,6 +38,7 @@ stk_init:
             adc         #>STACK_SIZE
             sta         stk_endp
             stz         spilled
+            FARN        8, lim_off                          ; (No closed scope's code runs: scopes.inc)
             ldx         #SPILLS / 4 - 1
 :
             stz         spill_bank,x
@@ -367,7 +369,7 @@ make2:
 @rts:
             rts
 
-; hylang's roots (gc_hook's): the machine's registers (ex to eu), the error kept, the stack (in RAM and spilled),
+; hylang's roots (gc_hook's; its others are gc_more's): the machine's registers (ex to eu), the stack (in RAM and spilled),
 ; and the reader's levels.  (The collector keeps hp to ht as they were: hq walks the stack)
 hl_roots:
             jsr         vm_epnext                           ; (The machine's caches dropped: a function may be taken)
@@ -385,18 +387,6 @@ hl_roots:
             inx
             cpx         #EV_ROOTS
             bcc         @reg
-            lda         nomem_err
-            sta         mv
-            lda         nomem_err + 1
-            sta         mv + 1
-            jsr         mark_val
-            jsr         gc_drain
-            lda         nt_f                                ; (on-note's function)
-            sta         mv
-            lda         nt_f + 1
-            sta         mv + 1
-            jsr         mark_val
-            jsr         gc_drain
             stz         hq                                  ; (The stack in RAM: its first page to sp)
             lda         stk_basep
             sta         hq + 1

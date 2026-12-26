@@ -5,12 +5,16 @@
 (load "globals")
 
 ; clock: the seconds since hylang started, a fixed decimal, to the tick (5 ms).  clock.start is bound as it starts:
-; (ticks) and (time) then.  The ticks (0-32767) wrap every 164 seconds, so the time's seconds say how many times
-; they have (a clock set meanwhile, set-date's, throws that off)
-(fun {clock} {do
-  =(d (mod (- (ticks) (fst clock.start)) 32768))
-  =(s (* (tick-rate) (- (time) (snd clock.start))))
-  (to-fixed (/ (+ d (* 32768 (round (/ (- s d) 32768)))) (tick-rate)) 3)})
+; (ticks) and (time) then
+(fun {clock} {* 0.005 (clock.span (fst clock.start) (snd clock.start) (ticks))})
+
+; The ticks since the tick count was tick and the time sec, now being (ticks).  The count (0-32767) turns over every 164
+; seconds, so past 160 the time's seconds say how many times it has (a clock set meanwhile, set-date's, throws that off)
+(fun {clock.span tick sec now} {do
+  =(d (- now tick))
+  =(d (if (< d 0) (+ d 32768) d))
+  =(s (- (time) sec))
+  (if (< s 160) d (+ d (* 32768 (shr (+ (- (* s (tick-rate)) d) 16384) 15))))})
 
 ; (buffer-cmp b at x [i [n]]): -1, 0 or 1, as cmp orders strings: b's bytes from at on (as many as there are, at most
 ; as many as x's) against x's, a buffer's or a string's, from i (0) on, n of them (to its end).  Each argument checked

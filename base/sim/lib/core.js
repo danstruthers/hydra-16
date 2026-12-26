@@ -6,7 +6,7 @@
 // ROM; GWATCH: a task's four watched bytes, 4 bytes each; GROM: a task's _romb's address, 2 bytes: machine.js's
 // opt.guard), VEC (IRQ vector RAM, 16 x 2), RING (the trace, ringLen entries of 8 x 2
 // bytes), FLAGS (a bank reached: 16 x 256, then 256) }.  env: the imports (lib.rs's: io_rd, io_wr, shared_write,
-// rtc_rd, rtc_wr, reached, stack_low, brk_vector, ioff_note, pc_watch, guard_hit).
+// reached, stack_low, brk_vector, ioff_note, pc_watch, guard_hit).
 // sizes: { banks, promLen, osromLen, ringLen }.  available(): WebAssembly is here.  No Node.js: it runs in a browser
 // too (the web page's worker).
 'use strict';
@@ -47,7 +47,7 @@ function createCore(env, sizes) {
   const si = new Int32Array(buf, x.state_i(), 72), sf = new Float64Array(buf, x.state_f(), 8);
   si[34] = sizes.banks; si[35] = sizes.promLen;
   si[36] = L.TR; si[37] = L.TB; si[38] = L.SB; si[39] = L.PROM; si[40] = L.OSROM; si[41] = L.VEC; si[42] = L.RING; si[43] = L.FLAGS;
-  si[28] = L.GWATCH; si[44] = 0; si[45] = L.GCODE; si[46] = L.GSTORE; si[47] = -1; si[64] = L.GLOAD; si[65] = L.GROM;
+  si[28] = L.GWATCH; si[66] = 0; si[67] = L.GCODE; si[68] = L.GSTORE; si[69] = -1; si[64] = L.GLOAD; si[65] = L.GROM;
   return Object.assign({ x, buf, si, sf }, L);
 }
 

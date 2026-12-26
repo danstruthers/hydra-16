@@ -39,6 +39,9 @@ n = 10: DO: n = n + 1: LOOP WHILE n < 5
 ck n, 11, "LOOP WHILE: once"
 n = 0: DO: n = n + 2: LOOP UNTIL n >= 9
 ck n, 10, "LOOP UNTIL"
+n = 0: DO: n = n + 1: IF n = 3 THEN EXIT DO
+LOOP UNTIL neverSet
+ck n, 3, "LOOP UNTIL a name first met there"
 n = 0
 DO
     n = n + 1

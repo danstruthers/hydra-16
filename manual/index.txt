@@ -14,7 +14,7 @@ Technical Reference, the: 11
 date and time, setting: 17.5
 flow control (XON/XOFF): 5.2, 13.6
 image file as `/pc`: 2.5, 5.2
-pasting text into the Hydra: 2.1, 13.2, 13.6
+pasting text into the Hydra: 2.1, 6.7, 13.2, 13.6
 deleting a file: 6.6
 directories, making: 6.6
 editing a file: 6.6
@@ -29,6 +29,8 @@ moving a file: 6.6
 programs, running: 6.8
 prompt: 6.1, 6.4
 renaming a file: 6.6
+the Hydra's files, from a PC: 9.10
+rc's own commands: 8.14, 11
 reset button: 5.6, 6.4
 sample programs: 6.8
 saving a file: 6.6, 6.7
@@ -53,12 +55,11 @@ SD card reader, connecting: 14.2
 serial cable: 5.1
 troubleshooting: 5.7
 
-buying the parts: 3.9
-circuit boards, having them made: 3.9
-OPM2151 (a YM2151 replacement): 3.9
+buying the parts: 3.8
+circuit boards, having them made: 3.8
+OPM2151 (a YM2151 replacement): 3.8
 reference book (the `docs` folder): 2.3
-C, programs in: 27.16
-pasting into the Hydra: 2.1, 6.7
+C, programs in: 28.16
 
 # Programming: the same idea in each language
 arithmetic, in HyForth: 19.3
@@ -80,6 +81,18 @@ functions, in HyBASIC: 23.12
 graphics, in HyForth: 20.7
 graphics, in hylang: 22.7
 graphics, in HyBASIC: 24.6
+events, in HyForth: 20.10
+events, in hylang: 22.9, 22.11
+events, in HyBASIC: 24.9
+events, in a page: 26.5
+timers: 20.10, 22.9, 24.9
+waiting for several things at once: 20.10, 22.9, 24.9
+egg timer: 20.10, 22.9, 24.9
+`CTRL`-`C`, catching it: 20.10, 22.9, 24.9
+`/dev/ask`: 17.11, 22.10
+stopping a program in the middle, and going on: 22.12, 22.14
+code you don't trust, running: 22.13
+values in a file, in hylang: 22.14
 loops, in rc: 8.11
 loops, in HyForth: 19.9
 loops, in hylang: 21.9
@@ -99,3 +112,14 @@ variables, in hylang: 21.4
 variables, in HyBASIC: 23.3
 keys read without waiting, in HyBASIC (`INKEY$`): 24.2
 SUBs without `CALL`: 23.12
+
+# The grid
+pages of the grid, looking at: 26.2, 26.8
+pages of the grid, writing: 26.2, 26.4
+pictures from your PC: 26.7
+links: 26.3
+colours, in a page: 26.4
+programs in a page: 26.5
+mouse, the: 16.8, 26.7
+guest book: 26.9
+conversation with a reader: 26.10

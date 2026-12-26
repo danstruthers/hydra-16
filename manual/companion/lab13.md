@@ -28,7 +28,11 @@
 3. Turn on a bitmap under the text, and draw on it. Each line is a command to the
    screen's `draw` file.
 
+   The screen has a shell of its own, and its text would be in front of your picture, so the first line hides it.
+   (If you're typing at the screen's own keyboard, leave that line out, and type `clear` first.)
+
 ```text
+/> echo text off >/dev/vid/ctl
 /> echo bitmap 320 8 >/dev/vid/ctl
 /> echo clear 0 >/dev/vid/draw
 /> echo pen 12 >/dev/vid/draw
@@ -54,8 +58,8 @@
 <div class="write l2"></div>
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
-> The steps below are for a second lesson, if you have one. In it, turn the bitmap on again if it's gone, with
-> `echo bitmap 320 8 >/dev/vid/ctl`, and start at step 5.
+> The steps below are for a second lesson, if you have one. In it, start at step 5. If the bitmap has gone, turn it
+> on again first, with the first two lines of step 3.
 
 5. ✎ On paper, work out the commands to draw a house. It needs a square for the walls and a triangle of three
    lines for the roof. Give it a filled door with `bar`, and a round window with `disc`. Write the commands here,
@@ -63,19 +67,24 @@
 
 <div class="write l8"></div>
 
-6. Typing `echo ... >/dev/vid/draw` every time is slow. Put the commands for your house in a file instead, one to
-   a line, without the `echo`. Then send the whole file at once:
+6. Typing `echo ... >/dev/vid/draw` every time is slow. Put the commands for your house in a script instead, one to
+   a line. A function called `d` does the `echo` for you. Make the script with `edit /ram/house`. It begins like
+   this:
 
 ```text
-/> edit /ram/house.txt
-/> cat /ram/house.txt >/dev/vid/draw
+fn d { echo $* >/dev/vid/draw }
+d clear 0
+d pen 14
 ```
+
+   Then `rc /ram/house` draws the whole house at once.
 
    ✎ Why does that work?
 
 <div class="write l2"></div>
 
-7. Write your name on the picture with `text`, and then turn the bitmap off with `echo bitmap off >/dev/vid/ctl`.
+7. Write your name on the picture with `text`, and then turn the bitmap off with `echo bitmap off >/dev/vid/ctl`. (That
+   brings the text back too.)
 
 ### Questions
 

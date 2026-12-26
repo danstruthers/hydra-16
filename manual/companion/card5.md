@@ -99,6 +99,16 @@ file with `hylang file.hl`.
 
 Chapter 22 has the rest of the Hydra: the time, the screen, sound and drawing.
 
+### Waiting for several things at once (sections 22.9 and 22.11)
+
+```text
+(use "events")
+(every 1 (fn {} {write "tick "}))                 ; every second (once: after)
+(on :keys :press (fn {source key} {print key}))
+(start {do (print "one") (nap 2) (print "two")})  ; code that waits in the middle
+(run-events)                                      ; until one says (stop-events)
+```
+
 ### When it goes wrong (section 21.13)
 
 | You see | It means |

@@ -9,6 +9,7 @@
 NS_A            = $8000         ; The scratch bank: an operand ...
 NS_B            = $8410         ;   another ...
 NS_R            = $8820         ;   the result (NUM_MAX each)
+NS_CH           = $9C00         ;   and the strings of one character: each its length, 1, and it (str_char; heap.inc)
 TX_NUM          = $9BE0         ; The text bank: a number to be written (NUM_MAX + 2: to $9FF2) ...
 TX_ROOM         = TX_NUM - $8000 ;   and its text, from $8000
 NB_ROOM         = 64            ; An operand's bytes below $8000 (nba, nbb), if it's this long or less
@@ -870,6 +871,13 @@ num_text:
             sta         t0 - 1,y
             dey
             bne         :-
+            lda         nt_base + 1                         ; (In decimal, the commonest: 16 bits or less here)
+            ora         rb_ndec
+            bne         :+
+            jsr         int_text
+            bcs         :+
+            rts
+:
             LDW         np, nia
             jsr         int_sf
             LDW         r0, nia
@@ -909,6 +917,88 @@ num_text:
             jmp         n_fail
 :
             jmp         code_sel
+
+; The integer t0 (32 bits; nsign its sign) in decimal at $8000 in the text bank, as DISPLAY has it: C = 0, .A/.X its
+; length, the code's bank selected; C = 1, t0 kept, if it's past 16 bits
+int_text:
+            lda         t0 + 2
+            ldx         nsign
+            beq         @pos
+            and         t0 + 3                              ; (Below 0: 1 to 65535 below)
+            cmp         #$FF
+            bne         @no
+            lda         t0
+            ora         t0 + 1
+            beq         @no
+            sec                                             ; (Its magnitude)
+            lda         #0
+            sbc         t0
+            sta         t0
+            lda         #0
+            sbc         t0 + 1
+            sta         t0 + 1
+            bra         @here
+@pos:
+            ora         t0 + 3
+            beq         @here
+@no:
+            sec
+            rts
+@here:
+            lda         txb
+            sta         RAM_BANK
+            ldy         #0
+            lda         nsign
+            beq         :+
+            lda         #'-'
+            sta         $8000
+            iny
+:
+            stz         t0 + 2                              ; (<> 0: a digit written)
+            ldx         #3
+@digit:
+            lda         #'0'
+            sta         t0 + 3
+@sub:
+            sec
+            lda         t0
+            sbc         it_lo,x
+            pha
+            lda         t0 + 1
+            sbc         it_hi,x
+            bcc         @put
+            sta         t0 + 1
+            pla
+            sta         t0
+            inc         t0 + 3
+            bra         @sub
+@put:
+            pla
+            lda         t0 + 3
+            cmp         #'0'
+            bne         :+
+            bit         t0 + 2                              ; (No 0 before the first)
+            bpl         @next
+:
+            sta         $8000,y
+            iny
+            lda         #$80
+            sta         t0 + 2
+@next:
+            dex
+            bpl         @digit
+            lda         t0
+            ora         #'0'
+            sta         $8000,y
+            iny
+            lda         cbank
+            sta         RAM_BANK
+            tya
+            ldx         #0
+            clc
+            rts
+it_lo:      .byte       <10, <100, <1000, <10000
+it_hi:      .byte       >10, >100, >1000, >10000
 
 ; .A = the sign of the number at vt ($FF, 0, 1: a complex number's real part's)
 num_sign_vt:

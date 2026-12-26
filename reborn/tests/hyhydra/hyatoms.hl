@@ -1,0 +1,64 @@
+; hyatoms.hl - atoms nobody uses are forgotten (docs/design/plans/FREEZE.md, its first question): more of them read than the heap has
+; room for, fifty at a time; and those something still holds, whatever holds them, the same as they were.  Run as a script, as
+; hydra.hl is (hylang hyatoms.hl, with harness.dl beside it on the card): the count, its status 1 if a check failed
+(def {events-dir} (do
+  =(here (fst args))
+  =(cut (max (last-index-of here "/") (last-index-of here "\\")))
+  (substring here 0 (+ cut 1))))
+(load (+ events-dir "harness.dl"))
+(def {test-file} "atoms")
+
+; ---- Held: by a hash (its keys, its values, its tags), a list, a function run compiled and one not, an error, a closed scope's
+; values and its functions, a stopped run, a variable of a function's
+(def {h} (hash-create {{:kept-1 1} {:kept-2 {:kept-3 :kept-4}} {:kept-5 5 :__read-only} {:kept-6 6 :__private :kept-7}}))
+(def {l} {:kept-8 {:kept-9 "x"}})
+(fun {compiled x} {if (eq x :kept-10) :kept-11 :kept-12})
+(def {plain} (fn {x} {if (eq x :kept-13) :kept-14 :kept-15}))
+(compiled 1) (compiled 2) (compiled 3)
+(def {e} (error "an error" :kept-16))
+(def {s} (new-scope {list eq if def fn fun pause len}))
+(s {(def {x} {:kept-17 :kept-18})})
+(s {(fun {inside y} {if (eq y :kept-19) :kept-20 :kept-21})})
+(def {k} (snd (prompt (list :kept-22 (pause (fn {k} {[1 k]})) (eq :kept-23 (fst {:kept-23}))))))
+(def {counter} (let {{at :kept-24}} (fn {} {at})))
+(def {as-text} [(freeze h) (freeze l) (freeze k) (freeze plain)])
+
+; ---- 16,000 more, each named once, fifty to a text
+(def {fifty} (+ "{" (foldl (fn {text i} {+ text " :new-#-" (to-str i)}) "" (range 0 50)) "}"))
+(fun {named i} {fst (read (str-replace fifty "#" (to-str i)))})
+(def {read-so-far} 0)
+(dotimes 320 (fn {i} {set! {read-so-far} (+ read-so-far (len (named i)))}))
+(check read-so-far 16000)
+; ... thawed and sent to a closed scope, too, and given to its functions
+(dotimes 40 (fn {i} {thaw (freeze (named (+ i 400))) s}))
+(s {(fun {count-of l} {len l})})
+(def {sent} (s {count-of}))
+(check (foldl (fn {n i} {+ n (sent (named (+ i 500)))}) 0 (range 0 40)) 2000)
+
+; ---- What was held
+(check [(freeze h) (freeze l) (freeze k) (freeze plain)] as-text)
+(check (hash-get h :kept-1) 1)
+(check (hash-get h :kept-2) {:kept-3 :kept-4})
+(check-error (hash-put h {:kept-5 6}) "hash-put error: cannot modify read-only hash entry")
+(check (hash-get h :kept-5) 5)
+(check (eq (fst l) :kept-8) T)
+(check (eq (fst (snd l)) :kept-9) T)
+(check [(compiled :kept-10) (compiled :kept-11)] {:kept-11 :kept-12})
+(check [(plain :kept-13) (plain :kept-14)] {:kept-14 :kept-15})
+(check (error-code e) :kept-16)
+(check (s {x}) {:kept-17 :kept-18})
+(check (s {(list (inside :kept-19) (inside 1))}) {:kept-20 :kept-21})
+(check (k 7) {:kept-22 7 T})
+(check (counter) :kept-24)
+; ... hylang's own: a system error's code, a reserved tag's name
+(check (try (read-file "/sd/0/none") &code) :noent)
+(check (try (thaw "(run 1)" s) &code) :inval)
+(def {h2} (hash-create {{:a 1 :__read-only}}))
+(check-error (hash-put h2 {:a 2}) "hash-put error: cannot modify read-only hash entry")
+; ... one forgotten, and read again: an atom like any other
+(check (eq (fst (read "{:new-5-1}")) (list (thaw ":new-5-1"))) T)
+(check (hash-get (thaw "(hash {:new-6 1} {:new-7 2})") :new-7) 2)
+(check (to-str (thaw ":new-8")) ":new-8")
+
+(print (format "{} checks, {} failed" test-count test-fails))
+(exit ?((zero? test-fails) 0 1))

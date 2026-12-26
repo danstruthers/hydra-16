@@ -5,7 +5,7 @@ the questions the log does ask, and says what to look for in the rest.
 
 **The initials.** Each row of parts has a "Fitted by" and a "Checked by" column. The builders write their initials
 there, not ticks. The kit count, the fault diary and the first switch-on's checklist have columns for initials too.
-Each stage ends with a line for an adult's initials. The stages are the kit count, each of Unit 2's eight steps,
+Each stage ends with a line for an adult's initials. The stages are the kit count, each of Unit 2's seven steps,
 the power test, the end of Unit 3, the memory card and the first switch-on. Initial a stage only after you've
 looked at the work. Topic 7 assesses each student's part from these columns. If one student's initials are on
 every row, you know who did the soldering, and who didn't. The logbook's "Seen" column is for your initials when
@@ -33,9 +33,9 @@ Look for a side view, and for an answer that mentions *both* the pad and the lea
 
 **Brown, black, orange, gold.** That's 1, 0, then three zeros: 10,000 ohms, or 10 kΩ. Gold is the tolerance, 5%.
 
-**104, and 330.** The code is two digits, then a count of zeros, in picofarads. 104 is 10 and four zeros. That's
-100,000 pF, which is 100 nF. 330 is 33 and no zeros, so 33 pF. The commonest mistake is 330 pF, from reading the
-code as a plain number.
+**104, and 470.** The code is two digits, then a count of zeros, in picofarads. 104 is 10 and four zeros. That's
+100,000 pF, which is 100 nF. 470 is 47 and no zeros, so 47 pF. The commonest mistake is 470 pF, from reading the
+code as a plain number. The kit has both kinds. C76 is marked 470, and C77 and C78, which are 470 pF, are marked 471.
 
 **Pin 1.** On a chip, pin 1 is beside the notch at one end, or marked by a dot. The pins are counted anticlockwise
 from there, seen from above. On a socket, pin 1 is at the notched end. On a header, it's the square pad on the
@@ -47,24 +47,26 @@ board.
 - every chip and its socket;
 - the resistor networks;
 - the reset chip, U43;
+- the two oscillators, Y1 and Y2;
+- the battery holder, BT1, and its cell;
 - the LEDs;
 - the keyed connectors, such as the power connector, which goes by its latch.
 
-Resistors, ceramic capacitors and the crystal go either way.
+Resistors, ceramic capacitors, the fuses and the crystal, Y3, go either way.
 
 **The kit count** has no right answer except the kit's own. What matters is that it's done before the iron is on,
 and that anything missing is written down.
 
 **The plan.** The table has twelve sessions, which follow Topic 6's order of work, and two more for faults. Look
 for sessions short enough to be real, of one or two hours each. The total should be somewhere near twenty hours,
-with Step 4 spread over several sessions. Come back to this table at the end. Comparing "planned" with "took" is
+with Step 3 spread over several sessions. Come back to this table at the end. Comparing "planned" with "took" is
 one of the more useful things the build teaches.
 
 ## Unit 2. Soldering the Main Board
 
 The ticks are the record. These are the questions.
 
-**Where I stopped (Step 4).** Any note is right if someone else could carry on from it: "sockets done to U24; U26
+**Where I stopped (Step 3).** Any note is right if someone else could carry on from it: "sockets done to U24; U26
 has one corner tacked".
 
 **What did the inspection find?** It always finds something. An empty answer means the inspection wasn't done. On
@@ -93,50 +95,53 @@ hides, because the Hydra still starts without those rails. They feed only the so
 **Which programmer, and when were the images built?** This is a record, for the day the ROMs are programmed again.
 What matters is that it's filled in.
 
-**DS1747 or HM628512? R65C51 or W65C51N?** The answer is whatever is fitted. It matters later. Without a DS1747,
-the date starts at 2000 every time. A WDC W65C51N needs its own kernel ROM, `bios_wdc.bin` (the manual's section
-4.4).
+**Who made the VIA, and why does it matter?** U2 must be WDC's W65C22N. The VIA runs at 7.16 MHz all the time, and
+Rockwell's R65C22 is too slow for that (the manual's section 4.5).
+
+**W65C51N or R65C51?** The answer is whatever is fitted in U3. It matters, because a WDC W65C51N needs its own kernel
+ROM, `bios_wdc.bin` (section 4.4).
 
 **The drawing of J10.** It shows two rows of six pins, with pin 1 at the square pad. The switch goes across pins 11
 and 9, and the reset button across 7 and 5. The LED goes from 12, its longer leg, to 10.
 
 ## Unit 4. The Memory Card
 
-**How J1 and J2 were kept straight.** The manual's method is to push the headers' long pins into the main board's
-own J1 and J2 sockets. Then lower the card over their short ends, and solder from the top. Any method works if the
-pins end up square to the card, but only this one guarantees they fit the sockets.
+**Which memory slot, and why.** Memory slot 0, which is J1. The card there holds the shared RAM as well as the first
+three RAM modules, and the Hydra must have the shared RAM. Cards in memory slots 1 to 3 hold only RAM modules, four
+each. A student who says "because the board says it's required" has read the board, which is a start. Ask what the card
+in that slot does that the others don't.
 
-**The module numbers.** A first card is module 0. With more than one module, the numbers must all be different.
-
-**What `RAM modules:` will print.** It prints `01` for one module. The count is in hex, so eleven would be `0B`.
+**What `RAM modules:` will print.** It prints `03` for one card, which has three modules. With a second card, in memory
+slot 1, it prints `07`. The count is in hex, so all four cards, with fifteen modules, would be `0F`.
 
 ## Unit 5. First Switch-On
 
-**The start-up lines.** A board that works, with one module, prints these:
+**The start-up lines.** A board that works, with one memory card, prints these:
 
 ```text
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
-RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
-RAM modules: 01
+RAM modules: 03
 ```
 
 Zeros everywhere, and `SH:S`, mean there are no faults. The manual's section 7.4 explains every field, and section
 5.7 says which chip each one points at.
 
-**`date`.** Without a clock chip, it prints `2000-01-01` and a few seconds.
+**`date`.** On a new board, it prints `2000-01-01` and a few seconds, because the time chip, U22, hasn't been set yet.
+Once it has been set (Lab 14), it prints the date and time. The CR2032 keeps the clock going while the Hydra is off.
 
-**`free`.** It prints `128 KB a task (1 module)` for one module, 256 KB for two, and 384 KB for three. The shared
-line is `shared  1024 KB, 512 KB in segments (1), 512 KB free`.
+**`free`.** It prints `384 KB a task (3 modules)` for one card. Two cards, with 7 modules, give 896 KB, and all four,
+with 15, give 1,920 KB. The shared line is `shared  1024 KB, 512 KB in segments (1), 512 KB free`.
 
-**First joint to first prompt, against the plan.** Nearly every build takes longer than planned, mostly in Step 4
+**First joint to first prompt, against the plan.** Nearly every build takes longer than planned, mostly in Step 3
 and in fault-finding. The good answers say *where* the plan was wrong.
 
 **When it finally worked: what was the fault, and how could you have caught it sooner?** This is the most
 valuable answer in the build log. Hope for something like "A chip in backwards; I'd have caught it if I'd checked
 every notch before the power went on". Read these answers aloud to next year's class.
 
-**The hardware test.** Every line should say `ok`, with the CPU clock near 3.58 MHz. The SD card is listed if
-there is one. On a bare Hydra, the I²C bus says "no devices" and the slots say "all empty". The manual's section
-5.7 shows a whole passing run.
+**The hardware test.** Every line should say `ok`, with the CPU clock near 7.16 MHz. The SD card is listed if there is
+one, and the I²C bus lists the time chip, at $6F. On a bare Hydra, the slots say "all empty". The manual's section 5.7
+shows a whole passing run.

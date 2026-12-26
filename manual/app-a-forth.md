@@ -159,14 +159,14 @@ For example:
 | `s"` *text*`"` (I) | ( -- *c-addr u* ) | A string |
 | `key` | ( -- *char* ) | Wait for a key |
 | `accept` | ( *c-addr n1* -- *n2* ) | Read a line into a buffer |
-| `char`, `[char]` (I) | ( "name" -- *char* ) | The first character of the next word |
+| `char`, `[char]` (I C) | ( "name" -- *char* ) | The first character of the next word |
 | `bl` | ( -- *char* ) | A space's code (32) |
 | `<#`, `#`, `#s`, `hold`, `sign`, `#>` | | Pictured numbers: build a number's text, digit by digit |
 | `>number` | ( *ud1 c-addr1 u1* -- *ud2 c-addr2 u2* ) | Read digits into a double |
 | `base` | ( -- *addr* ) | The variable holding the base |
 | `decimal` | ( -- ) | Base 10 |
-| `(` | ( "text)" -- ) | A comment, to `)` |
-| `\` | ( "text" -- ) | A comment, to the end of the line |
+| `(` (I) | ( "text)" -- ) | A comment, to `)` |
+| `\` (I) | ( "text" -- ) | A comment, to the end of the line |
 | `word`, `source`, `>in` | | Take a word from the input; the input line; how far along it Forth has read |
 
 For example:
@@ -191,12 +191,12 @@ $12.34
 | Word | Stack | Does |
 |---|---|---|
 | `:` | ( "name" -- ) | Begin a definition |
-| `;` (I) | ( -- ) | End it |
+| `;` (I C) | ( -- ) | End it |
 | `immediate` | ( -- ) | Make the last definition immediate |
 | `recurse` (I C) | | Call the definition being made |
 | `[`, `]` | ( -- ) | Stop compiling; start again |
 | `literal` (I C) | ( *x* -- ) | Compile a number |
-| `'`, `[']` (I) | ( "name" -- *xt* ) | A word's execution token |
+| `'`, `[']` (I C) | ( "name" -- *xt* ) | A word's execution token |
 | `execute` | ( *xt* -- ) | Run a word |
 | `postpone` (I C) | ( "name" -- ) | Compile a word's compiling behaviour |
 | `if` ... `else` ... `then` (I C) | ( *flag* -- ) | Decisions |
@@ -204,7 +204,7 @@ $12.34
 | `begin` ... `while` ... `repeat` (I C) | ( *flag* -- ) | Loop while true |
 | `do` ... `loop`, `+loop` (I C) | ( *limit start* -- ), ( *n* -- ) | Counted loops |
 | `i`, `j` (C) | ( -- *n* ) | The loop's count; the outer loop's |
-| `leave`, `unloop` (C) | ( -- ) | Leave the loop; drop its count (before `exit`) |
+| `leave` (I C), `unloop` (C) | ( -- ) | Leave the loop; drop its count (before `exit`) |
 | `exit` (C) | ( -- ) | Return from the definition |
 | `create` | ( "name" -- ) | A word that gives the address of what follows |
 | `does>` (I C) | | What a `create`d word does |
@@ -260,13 +260,13 @@ zero
 | `hex` | ( -- ) | Base 16 |
 | `:noname` | ( -- *xt* ) | A definition without a name |
 | `compile,` | ( *xt* -- ) | Compile a word |
-| `[compile]` (I) | ( "name" -- ) | Compile an immediate word |
+| `[compile]` (I C) | ( "name" -- ) | Compile an immediate word |
 | `again` (I C) | | `begin` ... `again`: loop for ever |
 | `?do` (I C) | ( *limit start* -- ) | `do`, but skipped if they're equal |
 | `case`, `of`, `endof`, `endcase` (I C) | | Choose by value |
-| `value`, `to` | ( *x* "name" -- ), ( *x* "name" -- ) | A value; change it |
+| `value`, `to` (I) | ( *x* "name" -- ), ( *x* "name" -- ) | A value; change it |
 | `buffer:` | ( *u* "name" -- ) | A named buffer of *u* bytes |
-| `defer`, `is`, `defer!`, `defer@`, `action-of` | | A word whose action is set later |
+| `defer`, `is` (I), `defer!`, `defer@`, `action-of` (I) | | A word whose action is set later |
 | `marker` | ( "name" -- ) | *name* forgets everything defined after it |
 | `parse`, `parse-name` | ( *char* "text" -- *c-addr u* ), ( "name" -- *c-addr u* ) | Take text from the input |
 | `refill`, `source-id`, `save-input`, `restore-input` | | The input source |
@@ -370,7 +370,7 @@ A file word's ior is 0 if it worked. If it failed, the ior is -512 minus the sys
 | `-lib` | ( "name" -- ) | Hide a library's words |
 | `[if]`, `[else]`, `[then]` (I) | ( *flag* -- ) | Choose which lines to compile |
 | `[defined]`, `[undefined]` (I) | ( "name" -- *flag* ) | Is a word there? |
-| `ahead`, `cs-pick`, `cs-roll` (I C) | | For building control words |
+| `ahead` (I C), `cs-pick`, `cs-roll` | | For building control words |
 | `n>r`, `nr>` | ( *i*x n* -- ) R: ( -- *i*x n* ) | Several cells to and from the return stack |
 | `synonym` | ( "new" "old" -- ) | Another name for a word |
 | `traverse-wordlist` | ( *i*x xt wid* -- *j*x* ) | Run *xt* for each word of a word list |
@@ -402,7 +402,7 @@ forth coreext exception file tools shell
 | `ekey>char`, `ekey>fkey` | ( *u* -- *u* false \| *char* true ), ( *u* -- *u* false \| *x* true ) | Is it a character? A special key? |
 | `k-up` `k-down` `k-left` `k-right` `k-home` `k-end` `k-prior` `k-next` `k-insert` `k-delete` `k-f1` ... `k-f12` | ( -- *x* ) | The special keys, as `ekey>fkey` gives them |
 | `k-resize`, `k-focus` | ( -- *x* ) | Not keys. They say the window was resized, or another window of its group was chosen |
-| `k-shift-mask`, `k-ctrl-mask`, `k-alt-mask` | ( -- *x* ) | Added to a key's code when Shift, Ctrl or Alt is held |
+| `k-shift-mask`, `k-ctrl-mask`, `k-alt-mask` | ( -- *x* ) | Added to a special key's code when Shift, Ctrl or Alt is held, once the console is told `keys mods` (section 13.4) |
 | `emit?` | ( -- *flag* ) | Can `emit` go on? Always true |
 | `ms` | ( *u* -- ) | Wait *u* milliseconds |
 | `time&date` | ( -- *sec min hour day month year* ) | The date and time |
@@ -428,7 +428,7 @@ For example:
 /> form . .
 80 24
 /> time&date . . . . . .
-2000 1 1 0 0 5
+2000 1 1 0 0 4
 /> : colours ( -- ) red color ." red " green bright color ." bright green " plain cr ;
 /> colours
 red bright green
@@ -482,8 +482,9 @@ world
 
 ## A.10 Double-Number (`double`)
 
-These are the double-cell (32-bit) versions of the cell words, as the standard has them: `2constant`, `2variable`, `2value`, `2literal` (I), `d+`, `d-`, `m+`, `dnegate`, `dabs`, `d0=`, `d0<`, `d2*`,
-`d2/`, `d=`, `d<`, `du<`, `dmax`, `dmin`, `d>s`, `d.`, `d.r`, `m*/` and `2rot`.
+These are the double-cell (32-bit) versions of the cell words, as the standard has them: `2constant`, `2variable`,
+`2value`, `2literal` (I C), `d+`, `d-`, `m+`, `dnegate`, `dabs`, `d0=`, `d0<`, `d2*`, `d2/`, `d=`, `d<`, `du<`,
+`dmax`, `dmin`, `d>s`, `d.`, `d.r`, `m*/` and `2rot`.
 
 For example:
 
@@ -532,14 +533,15 @@ For example:
 |---|---|---|
 | `%` | ( "line" -- ) | Run the rest of the line with rc |
 | `cd` | ( "dir" -- ) | Change directory |
-| `bind`, `mount`, `unmount`, `newns` | ( "args" -- ) | Change the namespace, as rc's commands do (section 8.14) |
+| `bind`, `mount`, `unmount` | ( "args" -- ) | Change the namespace, as rc's commands do (section 8.14) |
+| `newns` | ( -- ) | Put the namespace back as it was when the shell started |
 | `prompt`, `prompt2` | ( *c-addr u* -- ) | The prompt's format; the second prompt's |
 | `status` | ( -- *n* ) | The last command's status |
 | `exit` (I) | | At the prompt: leave HyForth; in a definition, the standard's `exit` |
 | `exits` | ( *n* -- ) | Leave HyForth with status *n* |
 | `wait` | ( *task* -- ) | Wait for a background task |
 | `getenv`, `setenv`, `unsetenv` | ( *c-addr u* -- *c-addr2 u2* ), ( *c-addr1 u1 c-addr2 u2* -- ), ( *c-addr u* -- ) | Environment variables |
-| `spawn` | ( *c-addr u* -- *task* ) | Start a command, not waiting |
+| `spawn` | ( *c-addr u* -- *task* ) | Start a program and its arguments (as `run`), not waiting |
 | `sh-out` | ( *c-addr u* -- *c-addr2 u2* ) | A command's output |
 | `output-of` | ( *xt* -- *c-addr u* ) | What a word prints |
 | `|` | ( *xt* "line" -- ) | Send what a word prints into a command |
@@ -550,7 +552,7 @@ For example:
 
 ```session
 /> s" date" sh-out type
-2000-01-01 00:00:04
+2000-01-01 00:00:03
 /> s" colour" s" blue" setenv
 /> s" colour" getenv type cr
 blue
@@ -583,7 +585,7 @@ blue
 | `pause` | ( -- ) | Let the other tasks have a turn |
 | `ior>text` | ( *ior* -- *c-addr u* ) | An error's message |
 | `sys` | ( *addr a x y* -- *a x y p* ) | Call machine code, with registers |
-| `sys-`*name* | | Each system call (Appendix K). It takes the call's inputs in order, the first deepest, and leaves its outputs, then an ior if the call can fail |
+| `sys-`*name* | | Each system call, apart from those that Appendix K marks *Not in the languages*. It takes the call's inputs in order, the first deepest, and leaves its outputs, then an ior if the call can fail |
 
 For example:
 
@@ -601,15 +603,16 @@ one two
 invalid argument
 ```
 
-The `sys-` words are: `sys-sysinfo` `sys-errstr` `sys-kmesg` `sys-reboot` `sys-exits` `sys-wait` `sys-spawn`
-`sys-getpid` `sys-yield` `sys-sleep` `sys-sleep-until` `sys-ticks` `sys-preempt-off` `sys-preempt-on` `sys-taskinfo`
-`sys-note` `sys-modinfo` `sys-env-get` `sys-env-put` `sys-env-del` `sys-env-name` `sys-taskread` `sys-getppid`
-`sys-sem-new` `sys-sem-acquire` `sys-sem-try` `sys-sem-release` `sys-sem-free` `sys-exec` `sys-break`
-`sys-pages-alloc` `sys-pages-free` `sys-banks` `sys-banks-alloc` `sys-banks-free` `sys-seg-create` `sys-seg-attach`
-`sys-seg-detach` `sys-seg-map` `sys-seginfo` `sys-banks-alloc-in` `sys-seg-create-in` `sys-open` `sys-create`
+The `sys-` words are: `sys-sysinfo` `sys-errstr` `sys-kmesg` `sys-reboot` `sys-klog` `sys-exits` `sys-wait`
+`sys-spawn` `sys-getpid` `sys-yield` `sys-sleep` `sys-sleep-until` `sys-ticks` `sys-preempt-off` `sys-preempt-on`
+`sys-taskinfo` `sys-note` `sys-modinfo` `sys-env-get` `sys-env-put` `sys-env-del` `sys-env-name` `sys-taskread`
+`sys-getppid` `sys-sem-new` `sys-sem-acquire` `sys-sem-try` `sys-sem-release` `sys-sem-free` `sys-exec`
+`sys-sem-wait` `sys-run` `sys-taskfore` `sys-alarm` `sys-speed` `sys-break` `sys-pages-alloc` `sys-pages-free`
+`sys-banks` `sys-banks-alloc` `sys-banks-free` `sys-seg-create` `sys-seg-attach` `sys-seg-detach` `sys-seg-map`
+`sys-seginfo` `sys-banks-alloc-in` `sys-seg-create-in` `sys-bank-load` `sys-bank-flush` `sys-open` `sys-create`
 `sys-close` `sys-read` `sys-write` `sys-seek` `sys-stat` `sys-fstat` `sys-wstat` `sys-fwstat` `sys-remove` `sys-dup`
-`sys-dup2` `sys-chdir` `sys-getcwd` `sys-pipe` `sys-fd2path` `sys-bind` `sys-mount` `sys-unmount` `sys-nsinfo`
-`sys-putc` `sys-puts` `sys-getc` `sys-puthex` `sys-time` `sys-time-set` and `sys-rtc`.
+`sys-dup2` `sys-chdir` `sys-getcwd` `sys-pipe` `sys-fd2path` `sys-fd-wait` `sys-read-now` `sys-bind` `sys-mount`
+`sys-unmount` `sys-nsinfo` `sys-putc` `sys-puts` `sys-getc` `sys-puthex` `sys-time` `sys-time-set` and `sys-rtc`.
 
 ## A.14 Numbers (`numbers`)
 
@@ -692,7 +695,7 @@ These words are described in section 20.6:
 | `rand`, `rand32` | ( -- *u* ), ( -- *ud* ) | A random number (`random`) |
 | `random` | ( *u1* -- *u2* ) | One from 0 to *u1* - 1 |
 | `rseed` | ( *ud* -- ) | Start the random numbers |
-| `disasm` | ( *addr u* -- ) | Disassemble *u* instructions from *addr* (`disasm`: Chapter 28) |
+| `disasm` | ( *addr u* -- ) | Disassemble *u* instructions from *addr* (`disasm`: Chapter 29) |
 
 For example:
 
@@ -704,9 +707,9 @@ For example:
 8
 /> lib random
 /> 6 random 1+ .
-2
+6
 /> 6 random 1+ .
-4
+6
 ```
 
 ## A.17 The device libraries
@@ -721,18 +724,52 @@ These are Forth source files, in `/lib/forth`. Their words are described in Chap
 | `clock` | `set-date` `rtc` |
 | `disk` | `disk-ctl` `disk-cmd` `disk-start` `disk-stop` `cards` |
 | `cons` | `window` `windows` `new-window` `new-group` `show-window` `window-label` `window-status` `window-ctl` |
-| `proc` | `task-args` `task-cwd` `task-env` `task-ns` `task-regs` `task-mem` `task-ram` |
+| `proc` | `task-args` `task-cwd` `task-env` `task-ns` `task-regs` `task-mem` `task-ram` `slow` `fast` `slow?` |
 | `pc` | `pc?` |
 | `video` | `bitmap` `bitmap-off` `text-off` `text-on` `border` `pen` `plot` `line` `box` `bar` `circle` `disc` `clear` `text` `home` `cs` `pu` `pd` `rt` `lt` `heading` `seth` `fd` `bk` `vpoke` `vpeek` `vram!` `vram@` `palette!` `sprite!` `sprite-at` `sprite-off` `vsync` `mouse` `mouse-wait` |
 
-## A.18 Errors
+## A.18 Events (`events`)
+
+Waiting for several things at once: section 20.10.
+
+| Word | Stack | Does |
+|---|---|---|
+| `on-event` | ( *xt source event* -- ) | *xt* ( *source data* -- ) is called when that source's event comes (source `true`: any) |
+| `off-event` | ( *source event* -- ) | Its words aren't called any more |
+| `event:` | ( "name" -- ) | Make an event of your own, a constant |
+| `signal` | ( *data source event* -- ) | It has happened |
+| `after`, `every` | ( *xt ms* -- *timer* ) | *xt* ( -- ) is called once, or again and again (65,535 ms at most) |
+| `cancel` | ( *timer* -- ) | Not any more |
+| `run-events` | ( -- ) | Wait, and call the words, until `stop-events`, or until nothing can come |
+| `run-events-for` | ( *ms* -- ) | The same, for so long at most (`true`: no limit) |
+| `await-event` | ( *ms source event* -- *data flag* ) | The same, until that event has come (`true`: it has; `false`: it hasn't in time) |
+| `stop-events`, `clear-events` | ( -- ) | End `run-events`; forget everything |
+| `keys`, `ev-press` | ( -- *source* ), ( -- *event* ) | A key's press: its data is what `key` gives |
+| `ev-note` | ( -- *event* ) | A note's: the source is its number (1: <kbd>CTRL</kbd>-<kbd>C</kbd>) |
+| `ev-error`, `error-event` | ( -- *event* ) | An error in a source's word: its data is the throw code; which event the word was called for |
+| `ev-time` | ( -- *event* ) | What `error-event` gives for a timer's word |
+
+For example:
+
+```session
+/> lib events
+/> event: opened
+/> : creak ( source data -- ) drop ." Door " . ." creaks." cr ;
+/> ' creak true opened on-event
+/> 0 7 opened signal run-events
+Door 7 creaks.
+/> 1000 keys ev-press await-event . .
+0 0
+```
+
+## A.19 Errors
 
 HyForth's errors are the standard's **throw codes**; these are the ones you'll see most:
 
 | Code | Message |
 |---|---|
 | -3, -4 | Stack overflow, stack underflow |
-| -9 | Invalid memory address |
+| -8 | Dictionary full |
 | -10 | Division by zero |
 | -11 | Result out of range |
 | -13 | Undefined word (shown as the word and a `?`) |

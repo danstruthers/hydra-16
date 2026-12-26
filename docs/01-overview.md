@@ -29,16 +29,20 @@ system.  You don't need a board for any of it: the emulator runs the same ROM im
 
 | | |
 | :-- | :-- |
-| **CPU** | WDC W65C02S at 3.58 MHz (jumpers for 1.79 and 0.89 MHz too; with the stated parts, 3.58 MHz is the fastest valid speed) |
+| **CPU** | WDC W65C02S at 7.16 MHz, or 3.58 MHz in slow mode; the serial port, the sound chip and the card slots get a 3.58 MHz cycle in each access |
 | **Tasks** | 16, each with its own 32K of RAM (zero page and stack included) and its own bank selections, kept apart by the hardware |
-| **RAM** | 512K of task RAM (32K for each task); 2 MB of shared RAM on the board; up to 15 memory cards of 2 MB each, all seen through an 8K window |
-| **ROM** | 4 MB of paged ROM in 16K banks (the operating system's modules and its ROM disk); a 128K BIOS ROM in 8K pages (the kernel) |
+| **RAM** | 512K of task RAM (32K for each task); up to four memory cards in memory slots, the first holding 2 MB of shared RAM and three 2 MB modules, the others four modules each (up to 15), all seen through an 8K window |
+| **ROM** | 4 MB of paged ROM in 16K banks (the operating system's modules and its ROM disk); a 512K BIOS ROM, a fixed 4K and 4K pages (the kernel) |
 | **Interrupts** | 16 interrupt lines in priority order, each with its own handler address |
-| **On the board** | A 65C22 VIA (timers, GPIO, an I2C bus, an SPI bus with eight device headers), a 65C51 ACIA (an RS-232 serial port), a YM2151 FM sound chip with a stereo mixer, a socket for a DS1747 clock |
-| **Expansion** | Six card slots on an 8-bit bus, eight SPI headers (SD cards), a GPIO and I2C header, two memory card connectors |
+| **On the board** | A 65C22 VIA (timers, GPIO, an I2C bus, an SPI bus with eight device headers), a 65C51 ACIA (an RS-232 serial port), a YM2151 FM sound chip with a stereo mixer, a clock chip with its own cell |
+| **Expansion** | Six card slots on an 8-bit bus, eight SPI headers (SD cards), a GPIO and I2C header, a header for eight switches, four memory slots |
 | **Video** | The Vera X card in slot 0: the Commander X16's VERA chip (VGA at 640x480, two layers, 128 sprites, 256 colours, a 16-voice synthesizer, PCM audio, an SD card slot) |
 | **Power** | A standard ATX PC power supply |
-| **Software** | HydraOS 1.0: a preemptive multitasking kernel, Plan 9's files and namespaces, a windowing console, HydraFS on SD cards, the rc shell, HyForth, hylang and HyBASIC, an assembler, a debugger, a screen editor, a music player |
+| **Software** | HydraOS 2.0 (a preview): a preemptive multitasking kernel, Plan 9's files and namespaces, a windowing console, HydraFS on SD cards, the rc shell, HyForth, hylang and HyBASIC, an assembler, a debugger, a screen editor, a music player |
+
+This is board revision 2.0A, designed and routed, not yet made (December 2026).  The board in use is an earlier
+one, 1.8D, with the same tasks, banks, interrupts and I/O ports: its CPU runs at 3.58 MHz, its BIOS ROM is paged 8K at
+a time, its memory cards stack on headers with the shared RAM on the board, and it has no time chip.  [Chapter 2](02-hardware/README.md) notes where it differs.
 
 ---
 
@@ -94,11 +98,12 @@ number to `T`, and restores that task's registers from its stack, which is now i
 much larger memory at a time.  The first is the **bank window** at `$8000-$9FFF`: 8K that shows one **bank** of
 memory, chosen by the task's **RAM bank register**, a byte written at address `$0000`.
 
-* Bank numbers `$00-$EF` are **task banks**, on memory cards.  Each task has its own: task 3's bank `$05` and task 4's
-  bank `$05` are different memory, so tasks stay apart here too.  Each memory card gives each task 16 banks (128K);
-  the board takes up to 15 cards.
-* Bank numbers `$F0-$FF` are **shared banks**, on the board itself: the same memory for every task, so tasks can share
-  data.  There are 256 of them (2 MB), shown 16 at a time; which 16 is chosen by another register, **`U`** (`$FFF1`).
+* Bank numbers `$00-$EF` are **task banks**, in modules on memory cards.  Each task has its own: task 3's bank `$05`
+  and task 4's bank `$05` are different memory, so tasks stay apart here too.  Each module (one chip) gives each task
+  16 banks (128K); the board takes up to 15 modules, on four cards.
+* Bank numbers `$F0-$FF` are **shared banks**, on the first memory card: the same memory for every task, so tasks can
+  share data.  There are 256 of them (2 MB), shown 16 at a time; which 16 is chosen by another register, **`U`**
+  (`$FFF1`).
 
 Each task's RAM bank register is its own: when `T` changes, so does which bank is in the window, with no further
 writes.  The operating system hands out banks so programs don't have to agree among themselves.
@@ -116,17 +121,18 @@ small read-only disk, `/rom`, with the tools (programs read into RAM to run) and
 
 ### The BIOS ROM and its pages
 
-The top 8K, `$E000-$FFFF`, is the **BIOS ROM**, where the kernel lives.  It's paged too: a 128K flash chip, 16 pages of
-8K, the page chosen by a fourth register, **`W`** (`$FFF3`).  Changing `W` changes the code being run under the
-processor's feet, so the kernel keeps the same small block of code at the same address on every page, and moves
-between pages only through it.  The kernel's 97 system calls are in a **jump table** of 192 slots on page 0, at
-`$F800`: a program calls the system with `JSR` to a call's slot.
+The top 8K, `$E000-$FFFF`, is the **BIOS ROM**, where the kernel lives.  It's paged too: a 512K flash chip in 4K
+pages.  The top 4K, `$F000-$FFFF`, is always the chip's first page, with the vectors and the kernel's common code;
+the 4K at `$E000-$EFFF` is the page chosen by a fourth register, **`W`** (`$FFF3`).  Changing `W` changes the code
+being run there under the processor's feet, so the kernel moves between pages from the fixed 4K, which never moves.
+(`W`'s top bit sets the processor's speed.)  The kernel's 103 system calls are in a **jump table** in the fixed 4K, at
+`$F800`, with room for 192: a program calls the system with `JSR` to a call's slot.
 
 ### Interrupts with priorities
 
 A 6502 has a single interrupt input, so a normal machine's interrupt handler has to ask each device in turn which one
 interrupted.  The Hydra-16 has **sixteen interrupt lines** in priority order (the VIA first, then the serial port, then
-the card slots and the sound chip), a pair of priority encoders that find the highest one waiting, and a small RAM of
+the card slots and the sound chip), a priority encoder that finds the highest one waiting, and a small RAM of
 sixteen handler addresses that the processor reads instead of the ROM's IRQ vector.  So each line goes straight to its
 own handler.  The kernel gives each line to the driver that owns it.
 
@@ -135,17 +141,19 @@ own handler.  The kernel gives each line to the driver that owns it.
 The I/O chips' registers are at `$FF00-$FFEF`: fifteen **ports** of 16 bytes each.  Port 0 is the VIA, port 1 the
 serial port, port 4 the sound chip, and the rest belong to the six card slots, two ports and two interrupt lines each.
 `$FFF0-$FFF3` are the four registers `T`, `U`, `V` and `W` (`V` chooses which handler address a software interrupt
-uses).
+uses), and `$FFF4` reads eight switches on a header.
 
 ### The whole map
 
 ```
 $FFFF +-------------------------------+
       | $FFFE-$FFFF: the IRQ vector   |  from the vector RAM: the active line's handler
-      | $FFFA-$FFFD: NMI, RESET       |  from the BIOS ROM
+      | $FFFA-$FFFD: NMI, RESET       |  from the BIOS ROM's fixed 4K
+      | $FFF4: the switches           |
       | $FFF0-$FFF3: T U V W          |  the pseudo-registers
       | $FF00-$FFEF: I/O ports 0-14   |  the VIA, the ACIA, the YM2151, the slots
-$E000 | BIOS ROM, 8K page (W)         |  the kernel
+$F000 | BIOS ROM, the fixed 4K        |  the kernel: its common code
+$E000 | BIOS ROM, 4K page (W)         |  the kernel
       +-------------------------------+
 $DFFF |                               |
       | paged ROM, 16K bank ($01)     |  the system's modules, the ROM disk
@@ -172,7 +180,7 @@ The **base** is what every system on the Hydra-16 shares, and what the kernel ne
 repository's `base/` folder:
 
 * **The kernel**, the whole BIOS ROM: the boot and the power-on self test (POST), the scheduler, the interrupt path,
-  tasks and memory, files and namespaces, and the 97 system calls (a jump table of 192 slots).  It runs as task 0.
+  tasks and memory, files and namespaces, and the 103 system calls (a jump table with room for 192).  It runs as task 0.
 * **`ser`**, the console driver: the serial port as a file.  It runs as task F (15).
 * **`kdev`**, the kernel's devices: the list of modules a program is started from, the tasks (`/proc`), pipes, the
   environment.  It runs as task E (14).
@@ -192,11 +200,15 @@ scratch in 2026, hence the name).  It uses the same BIOS ROM, byte for byte, and
 | 0 | the kernel | The scheduler, interrupts, system calls, memory, files and namespaces |
 | 1 | `init`, then the shell | `init` sets up the RAM disks and the namespace, then becomes window 0's shell (`EXEC`): no task is kept just to wait.  The kernel starts `init` again when that shell ends, and once for each window made |
 | 2 and up | programs | The other windows' shells, the tools, the languages, your programs |
-| B (11) | `vid` | The Vera X video card (it ends at once if there's no card) |
-| C (12) | `snd` | Sound: the YM2151, and the Vera X's synthesizer and PCM |
-| D (13) | `kdev` | The kernel's devices (the base's), and with them the GPIO header, the I2C bus and the Vera X's keyboard and mouse |
-| E (14) | `storage` | SD cards, the RAM disks, the ROM disk, and the HydraFS file system |
-| F (15) | `cons` | The console: the serial port, windows, the PC tool's `/pc` folder |
+| A (10) | `cons screen` | The Vera X's console: its screen, keyboard and mouse, and windows of its own (it ends at once if there's no card) |
+| B (11) | `cons serial` | The serial port's console: the serial port, windows, the PC tool's `/pc` folder |
+| C (12) | `vid` | The Vera X video card (it ends at once if there's no card) |
+| D (13) | `snd` | Sound: the YM2151, and the Vera X's synthesizer and PCM |
+| E (14) | `kdev` | The kernel's devices (the base's), and with them the GPIO header, the I2C bus and the Vera X's keyboard and mouse |
+| F (15) | `storage` | SD cards, the RAM disks, the ROM disk, and the HydraFS file system |
+
+Those are a Hydra's with a Vera X.  Without one, `cons serial` is in task C and nothing is in A or B.  The kernel starts
+`storage` and `kdev`; [a script](03-base/boot.md#hydraoss-boot-script) starts the others, and you can change it.
 
 `cons` is the base's `ser` with a windowing system on top: they share the same serial-port code.
 
@@ -234,7 +246,8 @@ fractions and decimals, in any base.
 | Folder | What's there |
 | :----- | :----------- |
 | `docs/` | This book; `docs/design/` the design notes and plans |
-| `board/` | The KiCad 9 schematics and PCBs: the main board, the memory daughter card, the bus breakout card, the Vera X glue board |
+| `manual/` | The four books for users, students and teachers: the User's and Builder's Manual, the Student Companion, the Educator's Course Guide and the Technical Reference |
+| `board/` | The KiCad 9 schematics and PCBs: the main board (revision 2.0A), the memory card (and 1.8D's memory daughter card), the bus breakout card, the Vera X glue board |
 | `base/` | The base: the kernel (`kernel/`), the system calls' specification (`spec/`), `ser`, `kdev` and `wozmon` (`modules/`), the emulator (`sim/`), its tests, its ROM images (`bin/`) |
 | `reborn/` | HydraOS: its modules, its ROM disk (`romfs/`) and SD card (`sdcard/`), the SDKs (`sdk/`), its tests, its ROM images (`bin/`) |
 | `old/` | The Hydra's first operating system (the 1.8C software), kept as it was |
@@ -262,14 +275,14 @@ console.  (To build the images yourself first, `node build.js`, which needs cc65
 banner, POST's results, each driver starting, and then the shell's prompt:
 
 ```
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
 RAM modules: 03
-task F: cons
+task F: storage
 ...
-HydraOS 1.0 for the Hydra-16
+HydraOS 2.0 for the Hydra-16
 init: up in task 01
 ...
 HyForth (Forth 2012), bye to end
@@ -280,7 +293,7 @@ The emulator takes keys after **Ctrl-A**: Ctrl-A x quits, Ctrl-A r presses the r
 
 If you'd rather not use a terminal, open `reborn/bin/hydra-16.html` (in Git, made by every build; `node sim/web.js`
 makes it alone): the whole emulator as one web page, which needs nothing installed.  Open it in a browser, and the serial console is a terminal in the page, with the Vera X's
-screen beside it and a Sound button.
+screen, a console of its own, beside it and a Sound button.
 
 ### The shell
 
@@ -337,13 +350,14 @@ songs/
 | `/ram` | Your own area of the RAM disk (each shell has its own) |
 | `/sram` | The shared RAM disk, the same for every program |
 | `/sd/0` | The SD card in SPI device 0 (`/sd/1` the card in device 1, and so on) |
-| `/bin` | The programs: a union of `/ram/bin`, the cards' `bin`, `/rom/bin` and the ROM's modules |
+| `/bin` | The programs: a union of `/ram/bin`, `/sram/bin`, `/sd/0/bin`, `/rom/bin` and the ROM's modules |
 | `/dev` | The devices: `cons`, `sndctl`, `vid`, `gpio`, `i2c` ... |
 | `/proc` | The tasks, a directory each |
 | `/env` | The environment variables, a file each |
 | `/pc` | A folder on your PC, with the PC tool (or the emulator's `--pc-dir`) |
+| `/grid` | Other computers' pages and files, with the PC tool (or the emulator's `--grid`): [the grid](10-grid.md) |
 
-`cd /rom` goes into a directory and `cd` alone goes back to `/`; `cat /rom/README` prints a file.  Redirection and
+`cd /rom` goes into a directory and `cd /` goes back to the root; `cat /rom/README` prints a file.  Redirection and
 pipes are rc's: `echo hi >/ram/f` writes a file, `cat /ram/f | wc -c` counts its characters.
 
 To make a file, use **edit**, the screen editor: `edit /ram/todo`, type some lines, then **Ctrl-O** and Enter to save
@@ -352,17 +366,19 @@ and **Ctrl-X** to leave.  The bottom two lines of the screen list the other keys
 ### The SD card
 
 The emulator puts HydraOS's **SD card** in SPI device 0, so it's at `/sd/0`.  It holds what isn't part of the system:
-the sample programs, the sample songs and the benchmarks.
+the sample programs, the games, the sample songs and the benchmarks.
 
 ```
 /> ls /sd/0
 bench/
+games/
 sample/
 songs/
 /> ls /sd/0/sample/c
 chorus
 code
 ctest
+harn
 hello
 jukebox
 keys
@@ -389,18 +405,17 @@ Every program runs in a task of its own.  `ps` lists them:
 ```
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.0     0  kernel
-   1  wait    -          0.4     1  forth
-   2  ready    1         0.0     1  ps
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.5    14  storage
-  15  event   -          0.5    15  cons
+   0  ready   -          2.0     0  kernel
+   1  ready   -          0.5     1  forth
+  12  event   -          0.4    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.2    14  kdev
+  15  idle    -          2.0    15  storage
 ```
 
-`ps` itself is task 2, started by the shell (task 1).  Only six of the sixteen tasks are in use with a shell at its
-prompt (seven with a Vera X): the rest are for your programs and more windows.  `sleep 100 &` runs a program in the
-background (`ps` shows its task, say 3); `kill 3` ends it; `/proc/3/status` is its state as a file.
+`ps` isn't in its own list: a tool like it runs in the shell's task (task 1).  Only six of the sixteen tasks are in use with a shell at its
+prompt (eight with a Vera X): the rest are for your programs and more windows.  `sleep 100 &` runs a program in the
+background (`ps` shows its task, 2 here); `kill 2` ends it; `/proc/2/status` is its state as a file.
 
 The console has **windows**, as Plan 9's rio has: each one a whole console with its own shell, one shown at a time on
 your terminal.  The windows' keys start with **Ctrl-]**: Ctrl-] c starts a new window with a shell, Ctrl-] and a digit
@@ -468,7 +483,7 @@ $ node sim/run.js -i --pc-dir hi
 /> /pc/hi.hyx one two
 Hello, one!
 Hello, two!
-I'm task 5, in /, in window 0.
+I'm task 2, in /.
 ```
 
 The Hydra can assemble it itself, too: `as /sd/0/sample/as/hi.s /ram/hi` makes the same program.
@@ -482,3 +497,4 @@ The Hydra can assemble it itself, too: `as /sd/0/sample/as/hi.s /ram/hi` makes t
 * **Using the system?**  [The shell](05-rc.md), [the languages](06-languages/README.md) and [the tools](07-tools.md).
 * **Writing programs?**  [The programming guide](09-programming/README.md), after [the system calls](03-base/calls.md).
 * **Working on a PC?**  [The emulator](08-emulator.md).
+* **Reading and writing pages?**  [The grid](10-grid.md).

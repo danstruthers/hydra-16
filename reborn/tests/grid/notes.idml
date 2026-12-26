@@ -1,0 +1,35 @@
+~idml{
+  ~metadata{
+    ~title{Visitors' notes}
+    ~code{
+      ; The notes there are, each with a button to delete it
+      (fun {names} {filter (fn {n} {ends-with? n ".txt"})
+        (map idml-text (idml-find (idml-read (grid :select "/notes/")) :link))})
+      (fun {one name} {[:p NIL (str-trim (grid :select (+ "/notes/" name))) " "
+        [:input [{:type "button"} [:id name]] "delete"]]})
+      (fun {show} {do
+        =(all (names))
+        (set-value :notes (if all (map one all) {"There are none yet."}))
+        (each {n all} (on (to-atom n) :press (fn {id data} {do
+          (grid :delete (+ "/notes/" n))
+          (off id :press)
+          (show)})))})
+      (on :new :submit (fn {form data} {do
+        =(text (str-trim (data :text)))
+        (if (eq text "") (alert "It's empty") (do
+          (grid :create (format "/notes/{}-{}.txt" (time) (random 1000)) text)
+          (set-value :text "")
+          (show)))}))
+      (show)
+    }
+  }
+  ~document{
+    ~h1{Visitors' notes}
+    ~quote(id: notes){Just a moment ...}
+    ~form(id: new){
+      ~input(type: text, name: text){Your note}
+      ~input(type: button, action: submit){Leave it}
+    }
+    ~link(surf: /){Home}
+  }
+}

@@ -1,13 +1,13 @@
 # 7. The tools
 
 The programs in `/bin`: the core tools in Plan 9's way, the editors, the task tools, the debugger, the assembler and
-disassembler, and the system's.  They're on the ROM disk (`/rom/bin`), most near 2K, which keeps them in 1K clusters,
+disassembler, and the system's.  They're on the ROM disk (`/rom/bin`), most 3K to 4K, which keeps them in 1K clusters,
 where a module of the paged ROM took a bank.  Most are **bank programs** ([the kernel](03-base/kernel.md#bank-programs)):
 a command at rc's or HyForth's prompt runs one in the shell's own task, from a RAM bank of the shell's where it stays
 loaded, so it starts at once the next time and takes no task; in a pipeline or the background it gets a task of its
 own, as any program does.  `as`, `new-window` and `tail` are bank programs that always get a task of their own (`as`'s
 library and `tail` use the task's RAM, `new-window` changes the environment); `ed`, `edit`, `dis`, `db`, `calc`, `grep`,
-`sort` and `bankrun` are RAM programs, read into their task's RAM as they start (about 50 ms for one of 2.4K).  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
+`sort`, `start`, `exportfs` and `bankrun` are RAM programs, read into their task's RAM as they start (about 50 ms for one of 2.4K, at 3.58 MHz).  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
 `/dev/mod/NAME`, bound into `/bin` by `#m/bin`).  `/bin` is a union, so a program of your own in `/ram/bin`,
 `/sram/bin` or a card's `/bin` comes before the ROM's of the same name.
 
@@ -18,7 +18,8 @@ They behave as Plan 9's do:
 * Flags come first (`ls -l`, `-abc` together), then names.  A tool that reads files reads fd 0 when it's given none, so
   each works in a pipeline (`cat f | wc`).
 * A name that fails is said on fd 2 as `tool: name: why` (`ls: /none: not found`), the rest go on, and the tool ends
-  with code 1.  A bad flag or too few names is `usage: ...`, and the status `usage`.
+  with code 1.  A bad flag or too few names is `usage: ...`, and the status `usage` (but `rm`, `mkdir`, `rmdir` and `touch`
+  with no names do nothing, and say nothing).
 * `$status` after a tool is its exit message, or its code; empty or `0` is success.
 
 Every tool runs the same way at rc's prompt and at HyForth's.  At HyForth's prompt, a tool whose name is also a Forth
@@ -100,8 +101,8 @@ wc
 it): what you type goes in at the cursor, and the Ctrl keys and the Meta keys (Esc then a key, or Alt with it:
 `M-`) are commands.  The two lines at the bottom name the commonest, and
 `^G` shows them all.  Up to 6 files are open at once, each in a buffer of its own; their text is in your task's RAM
-banks, so a file can be as big as they are (a few hundred K: `kdev.s`'s 140K reads in some 6 seconds).  A file
-whose lines end CR LF is written with CR LF again.
+banks, so a file can be as big as they are (a few hundred K: `kdev.s`'s 140K reads in some 6 seconds at 3.58 MHz).
+A file whose lines end CR LF is written with CR LF again.
 
 | Keys | What they do |
 | :--- | :----------- |
@@ -118,7 +119,7 @@ whose lines end CR LF is written with CR LF again.
 | `M-I`, `M-X`, `^L` | Auto-indent on and off; the help lines off and on; the screen drawn again |
 
 Ctrl-C does nothing in `edit` (it's the console's interrupt), and `^\` and `^]` never reach a program, so nano's keys
-there are Meta keys here.  The screen is the window's size (`consctl`'s: the smaller of the terminals it's shown on; with no console `$COLUMNS` and `$LINES`, else 80 by 24), and `edit` draws itself again as it changes.  `ed` is
+there are Meta keys here.  The screen is the window's size (`consctl`'s; with no console `$COLUMNS` and `$LINES`, else 80 by 24), and `edit` draws itself again as it changes.  `ed` is
 the line editor ([text](#text)), for scripts and a terminal without a screen.
 
 ---
@@ -131,6 +132,7 @@ the line editor ([text](#text)), for scripts and a terminal without a screen.
 | `top` | The same each second, with the CPU each took in it, the screen drawn again; Ctrl-C ends it |
 | `kill [-i] task ...` | Each task (its number) ended with the kill note, which nothing catches; `-i`: interrupted instead (Ctrl-C's note), which a program may catch |
 | `slay [-i] name ...` | Each task running a program of that name, as `kill` |
+| `start driver [argument ...]` | A driver of the paged ROM started in a task of its own (`mods` lists them), its devices there as `start` ends.  What can't be started is said (`start: vid: no such device`: no Vera X), and its status is 1, for `if(start vid) ...` |
 | `sleep seconds` | Nothing for that long; Ctrl-C ends it |
 | `ns [task]` | A task's namespace (none: this one's) as the binds and mounts that make it |
 | `new-window [-g] [command ...]` | A window made and shown, in this one's group (`-g`: a group of its own, another shell session), running the command (rc's: `new-window 'ls -l; sleep 5'`), or with none the shell (`/lib/shell`'s, as Ctrl-] c starts); `$window` is its number.  It isn't waited for, and the window goes when its program ends |
@@ -145,11 +147,11 @@ again; `step`, `next`, `break` and `nobreak`: the debugger's: [db](#db-the-debug
 /> ps
 task  state   parent     cpu group  name
 ...
-   5  sleep    4         0.0     4  sleep
+   2  sleep    1         0.0     2  sleep
 ...
-/> echo stop >/proc/5/ctl; cat /proc/5/status
-sleep stopped 4 0 4
-/> echo kill >/proc/5/ctl
+/> echo stop >/proc/2/ctl; cat /proc/2/status
+sleep stopped 1 4 2
+/> echo kill >/proc/2/ctl
 ```
 
 ---
@@ -178,30 +180,30 @@ offset (`main+14`); a count is decimal.
 
 ```
 /> db /sd/0/sample/hi Ann Bob
-task 4
-PC=0830 A=30 X=FF Y=48 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+task 3
+PC=0830 A=30 X=FF Y=88 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A5 02     lda $02
 db> l /pc/hi.lbl
 8 symbols
 db> l /lib/as/hydra.inc
-105 symbols
+119 symbols
 db> b main+14
 db> c
 breakpoint 1
-PC=0844 A=41 X=FF Y=48 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0844 A=41 X=FF Y=88 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0844  A9 52     lda #$52                 ; main+14
 db> n 4
 0846  85 02     sta r0                   ; main+16
 0848  A9 08     lda #$08                 ; main+18
 084A  85 03     sta r0+1                 ; main+1A
-PC=084C A=08 X=FF Y=48 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=084C A=08 X=FF Y=88 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 084C  20 53 F9  jsr PUTS                 ; main+1C
 db> x
 db> c
 Hello, Ann!
 Hello, Bob!
-I'm task 4, in /, in window 0.
-task 4 ended: code 0
+I'm task 3, in /.
+task 3 ended: code 0
 ```
 
 A step can't be taken in the kernel: a task stopped in a call (`(in a call: its state 6)`, as Ctrl-C finds a
@@ -223,9 +225,9 @@ pipe, or `< file`), and then the output is `-` too unless it's named; an output 
 as - copy` makes a program from its own disassembly in one line.  `-l` needs a named output.
 
 The SDK's files are in `/lib/as`: `hydra.inc`, `hyx2.inc`, `macros.inc`, `toollib.inc` and `toollib.s`,
-`srvlib.inc` and `srvlib.s`, `nslib.s`, the number libraries' `numbers.inc` and `numlib.s`, and the asm library's
-`asmlib.inc`.  Its samples' sources, `hi.s`, `tick.s`, `upper.s` and `nsum.s`, are on the card, in `/sd/0/sample/as`.
-`.include` and `.incbin` find a file as it's named, then beside the file that names it, then in `/lib/as`.  A program made
+`srvlib.inc` and `srvlib.s`, `nslib.s`, `numbers.inc` and `numlib.s`, `idmllib.inc` and `idmllib.s`, and `asmlib.inc`.
+Its samples' sources are on the card, in `/sd/0/sample/as`: `hi.s`, `tick.s`, `upper.s` and `nsum.s`.  `.include`
+and `.incbin` find a file as it's named, then beside the file that names it, then in `/lib/as`.  A program made
 from the same source by ca65 and ld65 (`sdk/asm/hyx2.cfg`) is the same, byte for byte.
 
 What it takes is ca65's, as the SDK's sources use it:
@@ -255,14 +257,14 @@ The assembler is the **asm library**'s (`modules/asm`, `spec/asm.def`: [dis](#di
 An error is said as `as: file:line: what`, and `as` ends with status 1; a warning is said, and the program made.  It
 reads its source three times (the segments' sizes, then each symbol's value, then the bytes), each file read from
 the disk once and kept in the task's RAM banks; a pass that finds errors is the last, so another pass's errors show
-once they're mended.  `hi.s`, with `hydra.inc` (some 47K of source), takes about 4 seconds; `upper.s`, with
-`toollib.s` too (83K), about 9.
+once they're mended.  `hi.s`, with the files it includes (some 54K of source), takes about 6 seconds at 3.58 MHz;
+`upper.s`, with `toollib.s` too (89K), about 11.
 
 ```
 /> as -l /sd/0/sample/as/hi.s /ram/hi
 /> /ram/hi Ann
 Hello, Ann!
-I'm task 4, in /, in window 0.
+I'm task 2, in /.
 /> db /ram/hi Ann
 ...
 db> l /ram/hi.lbl
@@ -275,7 +277,8 @@ db> l /ram/hi.lbl
 
 `dis [-cnw] [-l labels] [-o addr] file` is `as`'s inverse: a program written out as a source in `as`'s language, on
 stdout, which `as` assembles to the same bytes (`dis prog | as - copy`, in one line).  `file` is a RAM program (HYX2,
-as `as` and the build make them), or with `-o addr` raw bytes from addr (as `as -b` makes them).
+as `as` and the build make them), or with `-o addr` raw bytes from addr (as `as -b` makes them); or a bank program, as
+most of `/rom/bin` is, shown as it's linked at `$8000`: to read, not to assemble again.
 
 * **Its code** is found by following it from where it starts (a program's `main`, or addr): each instruction to the
   next, and to where it jumps, branches or calls, till one that goes no further (`rts`, `jmp` ...).  What isn't
@@ -329,12 +332,12 @@ and its zero page (`$22` on) is the caller's, put back as each call ends.
 
 | Tool | What it does |
 | :--- | :----------- |
-| `date [-n]` | The clock (`2026-10-03 15:04:05`), or `-n` seconds since 2000-01-01.  Set it with `echo 2026-10-03 15:04:05 >/dev/time`, which sets the DS1747 too if there's one |
+| `date [-n \| trim [N]]` | The clock (`2026-10-03 15:04:05`), or `-n` seconds since 2000-01-01.  Set it with `echo 2026-10-03 15:04:05 >/dev/time`, which sets the time chip too.  `date trim` shows the time chip's rate correction, about 1 ppm a step (0.09 seconds a day); `date trim N` sets it, -127 to 127: more than 0 for a clock that loses time |
 | `free` | RAM: each task's own banks (16 for each RAM module, 8K each), and the shared RAM: what segments have, what's free |
-| `mods` | The paged ROM's modules: bank(s) (`4+36`: a small module sharing bank 4, its header at `$A000 + $3600`), type (program, driver, library; `boot` a driver started at boot), name |
+| `mods` | The paged ROM's modules: bank(s) (`4+0E`: a small module sharing bank 4, its header at `$A000 + $0E00`), type (program, driver, library; `boot` a driver started at boot), name |
 | `hwtest` | The system starts again into the hardware test (as a T typed during POST does); the reset button ends it |
 
-The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its last 4K.
+The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its last 4K; a write adds to them.
 
 ---
 
@@ -343,9 +346,12 @@ The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its las
 | Tool | What it does |
 | :--- | :----------- |
 | `exportfs [-r root] [file]` | The task's namespace served as 9P2000 (from `root`, `/` unless given) on `file` (`/dev/ser9p`, the serial line's 9P, unless given), for a 9P client on the PC to mount through the PC tool's `--9p` ([9P.md](design/plans/9P.md)): runs till it's killed, so `exportfs &`.  Owners `hydra`; errors as Unix's strings; one request at a time |
+| `textsurf [surf]`, `textsurf [surf] - [file]` | A page of the grid, on any terminal: from another computer (`grid!host/path`) or a file here (`/ram/x.idml`); `?` has its keys.  With `-`, printed as text, 76 columns wide, and commands taken from `file` or fd 0, a line each ([the grid](10-grid.md#textsurf)) |
+| `surf [surf]` | The same on the Vera X's screen, with pictures and the mouse ([the grid](10-grid.md#surf)) |
 | `xmodem -r file`, `xmodem -s [-k] file` | A file received or sent with XMODEM over the serial line, with any terminal program on the PC: `-r` receives, `-s` sends (`-k`: 1K blocks) |
 | `calc [-b base] [-d digits] [expression ...]` | An expression worked out exactly, with the Hydra's numbers (the number libraries', hylang's), its value in decimal or in the base `-b` names (hylang's base strings: `x`, `#x`, `b`, `c`, `16r` ...): `calc 2/3 + 0.5` is `7/6`, `calc sqrt 2` `1.41421356237`, `calc -b x 255` `FF`.  Numbers are read in decimal (`0.5`, `2i`), or in a base by their own prefix (`#xFF`); `+ - * /` (exactly), `%` (an integer's remainder), `^`, parentheses; `sqrt exp log sin cos tan atan` (`-d` digits: 12), `abs floor round truncate fib numerator denominator re im rational random`, `gcd(a, b)`, `pow(a, b)`, `complex(a, b)`, `fixed(a, places)`; `pi`, `e`, `i`.  rc's `^ * ( ) #` need quotes: `calc '2^100'`.  With no expression, each line of its input |
-| `bankrun [-n N] child [arg ...]` | A child, a bank program of a C program's own ([the kernel](03-base/kernel.md#bank-programs)), tried from the shell: its `.bp` file loaded and its `run (argc, argv)` called, its value the status.  `-n N`: called N times, and how long they took said (`N calls: T ticks`).  With no child, its usage and status 1.  `bankrun /rom/lib/bank/hello.bp one two` says its arguments back and returns their count |
+| `bankrun [-n N] file [arg ...]` | A child bank program (a `.bp` file, `/rom/lib/bank/hello.bp` say) loaded and its `run (argc, argv)` called, to try it ([the kernel](03-base/kernel.md#bank-programs)); its value is the status.  `-n N`: called N times, and the ticks they took (`N calls: T ticks`).  With no file, its usage and status 1.  `bankrun /rom/lib/bank/hello.bp one two` says its arguments back and returns their count |
+| `hello [word]` | `hello, word`, and its end with code 7 and the status `bye`: what init runs at the boot to show that programs run |
 | `scom [-l \| n]` | A song, the old system's first sound test (`/rom/songs/scom.zsm`, an rc script over `play`): once; with `n`, its loop n more times; `-l`, till it's stopped |
 | `forth`, `hylang`, `basic`, `rc` | The languages and the shell: [HyForth](06-languages/hyforth.md), [hylang](06-languages/hylang.md), [HyBASIC](06-languages/hybasic.md), [rc](05-rc.md) |
 

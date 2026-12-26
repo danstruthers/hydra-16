@@ -17,8 +17,8 @@ Words in `this type` are typed as they are. Words in *italics*, like *name*, sta
 brackets, `[ ]`, mark something you can leave out, and `...` means "as many as you like". So `ls`, `ls /rom`,
 `ls -l /rom /ram` and `ls -ld /rom` are all ways to use `ls`. Options can be joined, so `-ld` is the same as `-l -d`.
 
-You never need to remember a usage line. A program prints its own if it needs arguments and you give it none, or if
-you give it an option it doesn't take. Try `cp`, or `ls -z`.
+You don't need to remember a usage line. A program usually prints its own if it needs arguments and you give it none,
+or if you give it an option it doesn't take. Try `cp`, or `ls -z`.
 
 **When things go wrong.** A program that can't do what you asked says why, with its own name first. It also ends
 with a **status** that isn't success, so that a shell can tell (section 8.9):
@@ -44,7 +44,7 @@ as [-bl] file.s|- [out|-]
 ```
 
 Turns a program written in 65C02 **assembly language** into a program the Hydra can run. A `-` in place of a file's
-name means standard input, or standard output, for a pipe. Chapter 27 is all about it.
+name means standard input, or standard output, for a pipe. Chapter 28 is all about it.
 
 ## bankrun: try a program's child
 
@@ -52,13 +52,18 @@ name means standard input, or standard output, for a pipe. Chapter 27 is all abo
 bankrun [-n N] child [argument ...]
 ```
 
-Some programs keep pieces of themselves in files of their own, called **children**, whose names end `.bp`. A
-program loads a child into a RAM bank only when it needs it. `bankrun` loads a child and calls it, with the
-arguments after it, so you can try the child by itself. Its status is the number the child gives back. With `-n`
-it calls the child *N* times, and then says how long that took in ticks, two hundred to a second.
+Some programs keep pieces of themselves in files of their own, called **children** or **bank programs**, whose names
+end `.bp`. They're made in C, on a PC. A program loads a child into a RAM bank only when it needs it. `bankrun`
+loads a child and calls it, with the arguments after it, so you can try the child by itself. Its status is the
+number the child gives back. With `-n` it calls the child *N* times, and then says how long that took in ticks, two
+hundred to a second.
 
-`/rom/lib/bank/hello.bp` is a child to try. `bankrun /rom/lib/bank/hello.bp one two` prints its arguments, and its
-status is 2, the number of them.
+`/rom/lib/bank/hello.bp` is a child to try. It prints its arguments, and gives back the number of them:
+
+```session
+/> bankrun /rom/lib/bank/hello.bp Sam
+hello from a bank program (/rom/lib/bank/hello.bp) Sam
+```
 
 ## basic: HyBASIC
 
@@ -83,8 +88,8 @@ Works out an **expression**, exactly, and prints the answer. The expression is t
 | `-b` *base* | Print the answer in another base: `x` for hex, `b` binary, `o` octal, and more (Chapter 18) |
 | `-d` *digits* | How many digits to work out for answers that never end, like square roots. It's 12 unless you say. |
 
-`calc` knows the Hydra's whole number system, which Chapter 18 explains. Fractions stay exact, whole numbers can be
-as big as you like, numbers can be written in any base, and the functions take complex numbers too. It has:
+`calc` knows the Hydra's whole number system, which Chapter 18 explains. Fractions stay exact, whole numbers can
+have hundreds of digits, numbers can be written in any base, and the functions take complex numbers too. It has:
 
 * the operators `+` `-` `*` `/`, `%` (the remainder after dividing whole numbers), `^` (a power), and parentheses;
 * the functions `sqrt` `exp` `log` `sin` `cos` `tan` `atan` `abs` `floor` `round` `truncate` `fib` `numerator`
@@ -205,15 +210,16 @@ forth/
 
 ```text
 date [-n]
+date trim [N]
 ```
 
 Shows the date and time. With `-n`, it shows the time as the number of seconds since the start of January 1, 2000.
 
 ```session
 /> date
-2000-01-01 00:00:04
+2000-01-01 00:00:03
 /> date -n
-4
+3
 ```
 
 To set the clock, write the date and time to `/dev/time`, in the same form:
@@ -222,9 +228,14 @@ To set the clock, write the date and time to `/dev/time`, in the same form:
 /> echo 2026-10-12 09:41:00 >/dev/time
 ```
 
-With a DS1747 clock chip fitted (section 4.5), this sets the chip's clock too, and the Hydra remembers the time
-when it's switched off. `cat /dev/rtc` says whether there's a clock chip: `running`, `stopped` (its clock needs
-setting), or `none`.
+This sets the time chip's clock too (section 4.5), and the Hydra remembers the time when it's switched off. (A
+1.8D board has no time chip, so it forgets.) `cat /dev/rtc` says whether there's a time chip: `running`,
+`stopped` (its clock needs setting), or `none`.
+
+No crystal is perfect, so after a week the time chip may be a few seconds out. `date trim` followed by a number
+corrects its speed, and the chip remembers the number. Each step is about a tenth of a second a day: more than 0
+makes a slow clock faster, and less than 0 makes a fast one slower, from -127 to 127. If your clock loses one second
+a day, type `date trim 12`; if it gains one, `date trim -12`. `date trim` alone shows the number it has now.
 
 ## db: the debugger
 
@@ -232,7 +243,7 @@ setting), or `none`.
 db [-p task | program [arg ...]]
 ```
 
-Runs a program one instruction at a time, so you can watch what it does. Chapter 29 is all about it.
+Runs a program one instruction at a time, so you can watch what it does. Chapter 30 is all about it.
 
 ## df: free disk space
 
@@ -246,7 +257,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -260,7 +271,7 @@ disks).
 dis [-cnw] [-l labels] [-o addr] file
 ```
 
-Turns a program back into assembly language, so you can read it. Chapter 28 is all about it.
+Turns a program back into assembly language, so you can read it. Chapter 29 is all about it.
 
 ## du: disk usage
 
@@ -277,14 +288,16 @@ the current directory.
 
 ```session
 /> du /rom/lib
-179     /rom/lib/as
+194     /rom/lib/as
 6       /rom/lib/bank
 1       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-116     /rom/lib/forth
-87      /rom/lib/hylang
-401     /rom/lib
+120     /rom/lib/forth
+135     /rom/lib/hylang
+2       /rom/lib/surf
+1       /rom/lib/textsurf
+473     /rom/lib
 ```
 
 ## echo: print words
@@ -415,7 +428,7 @@ Press <kbd>Y</kbd>, then <kbd>RETURN</kbd> to keep the file's name, or type anot
 ## exportfs: share the Hydra's files
 
 ```text
-exportfs [-r dir] [file]
+exportfs [-r root] [file]
 ```
 
 Shares the Hydra's files with your PC, so that a program there can use them as its own (section 9.10). It
@@ -424,7 +437,7 @@ the background, with `&`: it keeps going until you kill it.
 
 | Option | What it does |
 |---|---|
-| `-r` *dir* | Share only *dir* and what's in it (normally the whole tree, from `/`) |
+| `-r` *root* | Share only the directory *root* and what's in it (normally the whole tree, from `/`) |
 | *file* | Where the messages come from (normally `/dev/ser9p`, the serial port's) |
 
 It shares the tree that its shell sees, so a `bind` or a `mount` typed first is shared too. Only one `exportfs` at
@@ -573,7 +586,7 @@ hwtest
 
 Starts the Hydra again, into the hardware test (section 5.7). Everything running stops.
 
-## hylang
+## hylang: hylang
 
 ```text
 hylang [-l] [file [argument ...]]
@@ -587,7 +600,8 @@ Starts hylang, the Hydra's Lisp-like language. Chapters 21 and 22, and Appendix 
 kill [-i] task ...
 ```
 
-Stops each task, by its number (`ps` shows them). The task can't refuse.
+Stops each task, by its number (`ps` shows them). The task can't refuse, but the kernel and the drivers can't be stopped
+this way (`not allowed`).
 
 | Option | What it does |
 |---|---|
@@ -676,7 +690,7 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14524 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -688,29 +702,36 @@ mods
 ```
 
 Lists the **modules** in the paged ROM, with the banks each one is in, its kind, and its name. A small module shares
-a bank with others. `6+34` means bank 6, starting $34 pages into it, where a page is 256 bytes. A `boot` module is a
-driver that the kernel starts as the Hydra starts. A `library` is code that programs share. The tools, like `ls`,
-aren't modules. They're programs in files, on the ROM disk in `/rom/bin`.
+a bank with others. `4+0E` means bank 4, starting $0E pages into it, where a page is 256 bytes. A `boot` module is a
+driver that the kernel starts as the Hydra starts. A `driver` is one that the boot script starts (section 7.4). A
+`library` is code that programs share. The tools, like `ls`, aren't modules. They're programs in files, on the ROM
+disk in `/rom/bin`.
 
 ```session
 /> mods
 bank   type     name
-  6+34 program  init
-  2- 4 boot     cons
+  8+1B program  init
+  2- 4 driver   cons
   5- 6 boot     storage
- 32    boot     kdev
-  4+0E boot     snd
-  0+0A boot     vid
- 29    program  rc
+ 34    boot     kdev
+  4+0E driver   snd
+  0+0A driver   vid
+ 33    program  rc
   7- 8 program  play
- 31    program  forth
+ 36    program  forth
   9-13 program  basic
  14-21 program  hylang
  22-23 library  hysnap
+ 38    library  hywire
  24-25 library  numbers
  26-28 library  math
- 30    library  asm
- 33    library  unpack
+ 35    library  asm
+ 39    library  idml
+ 37    library  layout
+ 29-30 program  textsurf
+ 31-32 program  surf
+ 40    library  sha
+ 41    library  unpack
 ```
 
 The last one is a library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
@@ -738,9 +759,9 @@ mv from to
 mv from ... dir
 ```
 
-Moves a file or directory to *to*. If the last name is a directory, it moves the others into it. A file moved
-within the same directory is just **renamed**. A directory can only be renamed, in the directory it's in. It can't
-be moved into another directory at all, and if you try, `mv` says `is a directory`.
+Moves a file to *to*, or gives a directory that new name. If the last name is a directory, it moves the files into
+it. A file moved within the same directory is just **renamed**. A directory can only be renamed, in the directory
+it's in. It can't be moved into another directory at all, and if you try, `mv` says `is a directory`.
 
 ```session
 /> echo hello >/ram/old
@@ -820,12 +841,12 @@ list.
 ```session
 /> ps -a
 task  state   parent     cpu group  name
-   0  ready   -          1.5     0  kernel
-   1  ready   -          0.5     1  forth -l
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.4    14  storage
-  15  event   -          0.4    15  cons
+   0  ready   -          1.2     0  kernel
+   1  ready   -          0.3     1  forth -l
+  12  event   -          0.2    12  cons serial
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.0    14  kdev
+  15  idle    -          0.9    15  storage
 ```
 
 | State | Means |
@@ -838,7 +859,7 @@ task  state   parent     cpu group  name
 | `blocked` | Waiting for a busy driver |
 | `event` | Waiting for news from a driver |
 | `new` | Being set up, as it starts |
-| `stopped` | Stopped by the debugger (Chapter 29), whatever it was doing |
+| `stopped` | Stopped by a debugger (Chapter 30), or by `stop` in its `ctl` file (section 17.8), whatever it was doing |
 
 A **note group** is the tasks that get a note together (section 7.5). <kbd>CTRL</kbd>-<kbd>C</kbd> interrupts every
 task in the window's group. A command run in the background, with `&`, gets a group of its own, so
@@ -964,6 +985,43 @@ Prints the lines of the files, or of its standard input, in order.
 Without `-n`, `sort` compares the lines letter by letter. So `100` comes before `9`, just as "ab" comes before "b"
 in a dictionary.
 
+## start: start a driver
+
+```text
+start driver [argument ...]
+```
+
+Starts one of the drivers in the paged ROM (`mods` lists them), in a task of its own, and waits until it's ready.
+The Hydra's boot script, `/lib/boot`, is mostly `start` lines (section 7.4). `cons` needs an argument to say which
+console it is: `serial` or `screen`.
+
+If the driver can't be started, `start` says why:
+
+```session
+/> start snd
+start: snd: already exists
+/> start vid
+start: vid: no such device
+```
+
+The sound driver is running already, and this Hydra has no Vera X for `vid` to look after.
+
+## surf: the grid's pages, with pictures
+
+```text
+surf [page]
+```
+
+Shows the grid's pages on the Vera X's screen, with their pictures, and lets you use the mouse. Otherwise it's the
+same as `textsurf`, below. The `m` key changes to big letters, and back. Chapter 26 is about the grid.
+
+It needs a Vera X, and it must be started on the Vera X's own screen. Without one, it says so:
+
+```session
+/> surf
+surf: there's no Vera X: textsurf shows the grid on any terminal
+```
+
 ## tail: the last lines
 
 ```text
@@ -1000,10 +1058,45 @@ the middle of a pipeline, to keep a copy of what's passing through.
 
 ```session
 /> ls /rom/bin | tee /ram/progs | wc -l
-     48
+     49
 /> head -2 /ram/progs
 as
 bankrun
+```
+
+## textsurf: the grid's pages
+
+```text
+textsurf [page]
+textsurf [page] - [file]
+```
+
+Shows a page of the grid on any terminal. The page can be a file on the Hydra, such as `/ram/club.idml`, or one on
+another computer, such as `grid!mars/club.idml` (a name with no `/` in front is another computer's). If you leave it
+out, `textsurf` asks for it. Press `?` for its keys, and `q` to leave. Chapter 26 is about the grid and how to write
+pages for it.
+
+With a `-`, it prints the page as plain text. Then it takes its orders from the file, or from its standard input, one to a
+line: a number to follow that link or press that button, `b` to go back, `g` and a page to go to it. Use `/dev/null` for no
+orders:
+
+<!-- session
+cd /ram
+echo '~h1{Snacks}~p{Bring an ~b{apple}.}' >snack.idml
+-->
+
+```session
+/ram> cat snack.idml
+~h1{Snacks}~p{Bring an ~b{apple}.}
+/ram> textsurf /ram/snack.idml - /dev/null
+
+file!/ram/snack.idml
+
+Snacks
+======
+
+Bring an apple.
+
 ```
 
 ## top: the busiest tasks
@@ -1198,7 +1291,7 @@ replaced
 exit [status]
 ```
 
-Ends the shell, with a status. With no status, it ends with success.
+Ends the shell, with a status. If you don't give one, it ends with the last command's.
 
 ### shift: drop arguments
 
@@ -1229,6 +1322,28 @@ Waits for the commands running in the background (`&`) to end, or for just one t
 % echo done
 done
 ```
+
+### speed: full speed or slow mode
+
+```text
+speed
+speed fast|slow [command [arg ...]]
+```
+
+With nothing after it, says how fast this shell runs: `fast`, 7.16 MHz, or `slow`, 3.58 MHz (slow mode). With `fast` or
+`slow`, sets it, for the shell and every command it starts from then on. With a command as well, runs only that command
+at that speed, and leaves the shell's own as it was:
+
+```text
+% speed
+fast
+% speed slow play tune.zsm
+% speed
+fast
+```
+
+The other tasks keep their own speeds. A 1.8D board has only the one speed, 3.58 MHz, so there `speed` always says
+`slow`.
 
 ### whatis: what is this name?
 

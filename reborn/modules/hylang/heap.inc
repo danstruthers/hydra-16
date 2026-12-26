@@ -15,16 +15,22 @@
 ; number of words.  A blob reference is its bank (bits 15-12) and its place in words (bits 11-0).
 ;   The collector (gc_collect) marks (a bit for each 4 bytes of the cell heap, in marks) from the roots: the value
 ; registers (VR0-VR7 and hv), the root stack (root_push, root_pop), the symbols (sym_lo/hi) and what gc_hook marks
-; (the evaluator's, from phase 3).  Each cell marked is pushed on the mark stack and scanned: its values marked, its
-; spine (kd_spine: a cons's cdr, a frame's parent ...) followed in place, so a list costs no stack.  A full stack is
-; noted (movf), and every marked cell scanned again till nothing new is marked.  The sweep makes a page with nothing
-; marked free and lists the others' unmarked cells; then the blobs whose owners aren't marked are dropped, and the
-; rest slid down in their banks, each owner's reference with it.
+; (the evaluator's, from phase 3; gc_more's with them).  An atom is no root: the symbols' chains are followed past the atoms in
+; them (gc_skip), and those nothing marked are taken out of the chains (gc_atoms) before the sweep has their cells.  So a word that
+; keeps an atom must be a root, as any other's value must.  Each cell marked is pushed on the mark stack and scanned: its values marked, its
+; spine (kd_spine: a cons's cdr, a frame's parent ...) followed in place, so a list costs no stack but its items'.
+; With the stack half full (128: msp's bit 7), the spine is pushed and the item scanned first, so that a list of any
+; length adds one, and only what's nested deep adds more.  A full stack is noted (movf), and every marked cell scanned again
+; till nothing new is marked.  The sweep makes a page with nothing marked free and lists the others' unmarked cells;
+; then the blobs whose owners aren't marked are dropped, and the rest slid down in their banks, each owner's
+; reference with it.
 ;   Anything that allocates may collect, so a value kept across it is in a root.  The collector keeps the heap's
 ; scratch registers (hp to ht) as they were.
 
 ROOTS           = 64            ; The root stack's size
 SPARE           = 8             ; The banks the heap's growth ahead of its need leaves free (bank_spare's)
+MS_HIGH         = 224           ; The mark stack nearly full: gc_scan goes back to spines first, which take none for what's
+                                ;   nested in its first items (31 left: the most a cell's values take, a frame's)
 
 .zeropage
 vr:         .res        16                                  ; VR0-VR7: values kept (roots)
@@ -68,6 +74,7 @@ blob_banks: .res        1
 free_pages: .res        1                                   ; The cell heap's free pages
 fp_next:    .res        1                                   ; (Where find_page looks first)
 gc_count:   .res        2                                   ; The collections so far
+bl_fresh:   .res        1                                   ; The blobs' 256 bytes begun since the last collection
 gc_fresh:   .res        1                                   ; Pages made a kind's since the last (the REPL's: collect
                                                             ;   while the prompt waits)
 
@@ -102,6 +109,8 @@ i_kind:     .res        1                                   ; (intern's: the kin
 i_len:      .res        1                                   ;   the next in it)
 i_hash:     .res        1
 i_next:     .res        2
+i_scope:    .res        2                                   ;   the scope whose symbol it is: NIL, the program's; <> 0:
+i_look:     .res        1                                   ;   not made, if there's none)
 
 .ifdef HL_DATA4
 .segment "DATA4"                                            ; (hylang's: from its fourth bank, hylang.cfg)
@@ -135,6 +144,7 @@ heap_init:
             stz         gc_count
             stz         gc_count + 1
             stz         gc_fresh
+            stz         bl_fresh
             jsr         take_cell_bank
             bcs         @rts
             jsr         take_cell_bank
@@ -438,6 +448,12 @@ maybe_grow:
 
 ; A free page made hk's: its cells its free list.  OUT: C = 1 if there's no free page
 find_page:
+            lda         gc_fresh                            ; (16K since the last collection: one first, if a memory limit
+            cmp         #LIM_FRESH / 2                      ;   is on and more's in use than it lets)
+            bcc         :+
+            jsr         lim_due
+            bcs         @rts
+:
             ldx         fp_next
             ldy         #0
 @look:
@@ -448,6 +464,7 @@ find_page:
             dey
             bne         @look
             sec
+@rts:
             rts
 @found:
             stx         fp_next
@@ -489,6 +506,19 @@ find_page:
             adc         fp_step
             sta         ht
             bne         @cell                               ; (To the page's end, where it wraps)
+            clc
+            rts
+
+; OUT: C = 1 if a collection's due: a memory limit's on (a closed scope's :kb, scopes.inc), and more's in use, with what's to be
+; collected, than it lets.  Without it one comes when the heap's full, and all of it could be a scope's by then.  Keeps hp to ht
+lim_due:
+.ifdef HL_DATA4
+            lda         lim_msc + 1
+            beq         @no
+            FARN        6, lim_full
+            rts
+@no:
+.endif
             clc
             rts
 
@@ -582,7 +612,13 @@ blob_alloc:
             bcs         @nomem                              ; (Bigger than a bank)
             stz         b_tried
             lda         gc_stress
-            beq         @try
+            bne         @first
+            lda         bl_fresh                            ; (find_page's way, for the blobs)
+            cmp         #LIM_FRESH
+            bcc         @try
+            jsr         lim_due
+            bcc         @try
+@first:
             GC_CALL
 @try:
             ldx         #0
@@ -652,9 +688,14 @@ blob_alloc:
             clc
             adc         ht
             sta         blob_tlo,x
+            php
             lda         blob_thi,x
             adc         ht + 1
             sta         blob_thi,x
+            plp
+            lda         bl_fresh                            ; (The 256 bytes begun: past 255 it wraps, which only puts
+            adc         ht + 1                              ;   lim_due off, for a limit of more than 48K)
+            sta         bl_fresh
             clc
             rts
 
@@ -843,6 +884,11 @@ copy_in:
 ; atom) of that name, the one there is or a new one (its value UNBOUND); C = 1 and .A = E_NOMEM if there's no room.
 ; It may collect
 intern:
+            stz         i_scope
+            stz         i_scope + 1
+            stz         i_look
+; The same, a symbol of i_scope's: a closed scope's cell (scopes.inc), whose chains end in it as the program's do in NIL
+intern_in:
             sta         i_kind
             lda         hn
             sta         i_len
@@ -859,16 +905,28 @@ intern:
 @hashed:
             sta         i_hash
             tax
+            lda         i_scope + 1
+            beq         @program
+            jsr         @bucket                             ; (A scope's: its cell's)
+            lda         (hp),y
+            sta         hv
+            iny
+            lda         (hp),y
+            sta         hv + 1
+            bra         @chain
+@program:
             lda         sym_lo,x
             sta         hv
             lda         sym_hi,x
             sta         hv + 1
 @chain:
             lda         hv
-            ora         hv + 1
-            beq         @new
-            lda         hv
             ldx         hv + 1
+            cpx         i_scope + 1
+            bne         :+
+            cmp         i_scope
+            beq         @new
+:
             jsr         deref
             ldy         #4                                  ; (The next in the bucket)
             lda         (hp),y
@@ -909,6 +967,9 @@ intern:
             lda         i_len
             sta         hn
             stz         hn + 1
+            sec
+            lda         i_look                              ; (Only looked for: there's none)
+            bne         @rts
             lda         i_kind
             jsr         cell_alloc
             bcs         @rts
@@ -929,6 +990,8 @@ intern:
             lda         #>UNBOUND
             sta         (hp),y
             iny
+            lda         i_scope + 1
+            bne         @scope
             ldx         i_hash
             lda         sym_lo,x
             sta         (hp),y
@@ -939,12 +1002,41 @@ intern:
             sta         sym_lo,x
             lda         hv + 1
             sta         sym_hi,x
+@named:
             lda         hb                                  ; (Its name's bytes)
             ldx         hb + 1
             jsr         blob_data
             jsr         copy_in
             clc
 @rts:
+            rts
+@scope:
+            jsr         @bucket                             ; (First in the scope's chain; the one that was, its next)
+            lda         (hp),y
+            tax
+            lda         hv
+            sta         (hp),y
+            iny
+            lda         (hp),y
+            pha
+            lda         hv + 1
+            sta         (hp),y
+            pla
+            stx         ht
+            tax
+            lda         ht
+            ldy         #2
+            jsr         cell_set
+            bra         @named
+@bucket:
+            lda         i_scope                             ; (Its cell, .Y the chain's place in it)
+            ldx         i_scope + 1
+            jsr         deref
+            lda         i_hash
+            and         #CS_BUCKETS - 1
+            asl
+            adc         #8
+            tay
             rts
 
 ; A name's bytes in a blob (hp) against the name looked for (hq), i_len of each.  OUT: C = 0 if they're the same
@@ -983,6 +1075,7 @@ gc_collect:
             inc         gc_count + 1
 :
             stz         gc_fresh
+            stz         bl_fresh
             lda         marks                               ; (The marks cleared: 256 bytes a bank taken)
             sta         mp
             lda         marks + 1
@@ -1032,10 +1125,15 @@ gc_collect:
 @bucket:
             lda         sym_hi,x
             beq         @nextbucket                         ; (NIL: none)
-            sta         mv + 1
+            sta         ms + 1
             lda         sym_lo,x
-            sta         mv
+            sta         ms
             phx
+            jsr         gc_skip                             ; (The first that's a symbol: its spine has the rest)
+            lda         ms
+            sta         mv
+            lda         ms + 1
+            sta         mv + 1
             jsr         mark_val
             jsr         gc_drain
             plx
@@ -1044,6 +1142,27 @@ gc_collect:
             bne         @bucket
             jsr         gc_roots                            ; (The evaluator's)
             jsr         gc_drain
+.ifdef HL_DATA4
+            ldx         #0                                  ; (Its words of values)
+@more:
+            lda         gc_more,x
+            sta         hq
+            lda         gc_more + 1,x
+            sta         hq + 1
+            lda         (hq)
+            sta         mv
+            ldy         #1
+            lda         (hq),y
+            sta         mv + 1
+            phx
+            jsr         mark_val
+            jsr         gc_drain
+            plx
+            inx
+            inx
+            cpx         #GC_MORE
+            bcc         @more
+.endif
 @rescan:
             lda         movf                                ; (The mark stack was full: every marked cell again)
             beq         @marked
@@ -1051,8 +1170,12 @@ gc_collect:
             jsr         gc_rescan
             bra         @rescan
 @marked:
+            jsr         gc_atoms
             jsr         gc_sweep
             jsr         gc_blobs
+.ifdef HL_DATA4
+            jsr         lim_look                            ; (A closed scope's memory limit: scopes.inc)
+.endif
             ldx         #10
 @back:
             lda         gc_save,x
@@ -1061,7 +1184,90 @@ gc_collect:
             bpl         @back
             rts
 
-; IN: mv = a value: marked, if it's a cell not marked yet, and pushed on the mark stack (or the stack noted full)
+.ifdef HL_DATA4
+; hylang's words of values that the machine's registers and stack don't have: the error kept, the library's values, on-note's
+; function; and the atoms kept, the reserved tags, Ctrl-C's code and a system error's
+gc_more:    .word       nomem_err, lib_vals, nt_f, h_tags, h_tags + 2, h_tags + 4, h_tags + 6, atom_intr, y_code
+GC_MORE         = * - gc_more
+.endif
+
+; IN: ms = a chain of symbols and atoms.  OUT: ms = it from its first that isn't an atom
+gc_skip:
+            ldx         ms + 1
+            lda         pk,x
+            cmp         #PK_ATOM
+            bne         @rts
+            jsr         gc_next
+            bra         gc_skip
+@rts:
+            rts
+
+; ms = the next in ms's chain
+gc_next:
+            lda         ms
+            ldx         ms + 1
+            jsr         deref
+            ldy         #4
+            lda         (hp),y
+            sta         ms
+            iny
+            lda         (hp),y
+            sta         ms + 1
+            rts
+
+; The atoms not marked taken out of their chains (the symbols in them are all marked): mc the one before (its high byte 0: none, the
+; bucket), ms the one looked at
+gc_atoms:
+            ldx         #0
+@bucket:
+            lda         sym_hi,x
+            beq         @nextbucket
+            sta         ms + 1
+            lda         sym_lo,x
+            sta         ms
+            stz         mc + 1
+            phx
+@cell:
+            ldy         ms
+            ldx         ms + 1
+            jsr         mark_addr
+            and         (mp)
+            beq         @drop
+            sty         mc
+            stx         mc + 1
+            jsr         gc_next
+            bra         @on
+@drop:
+            jsr         gc_next
+            ldx         mc + 1
+            beq         @first
+            lda         mc                                  ; (The one before's next: its)
+            jsr         deref
+            ldy         #4
+            lda         ms
+            sta         (hp),y
+            iny
+            lda         ms + 1
+            sta         (hp),y
+            bra         @on
+@first:
+            plx
+            phx
+            lda         ms
+            sta         sym_lo,x
+            lda         ms + 1
+            sta         sym_hi,x
+@on:
+            lda         ms + 1
+            bne         @cell
+            plx
+@nextbucket:
+            inx
+            bne         @bucket
+            rts
+
+; IN: mv = a value: marked, if it's a cell not marked yet, and pushed on the mark stack (or the stack noted full).
+; OUT: N = 1 if it was pushed with the stack half full (or for no reason: a caller looks at msp then)
 mark_val:
             lda         mv
             lsr
@@ -1140,7 +1346,8 @@ gc_drain:
             rts
 
 ; IN: mc = a marked cell.  Its values marked, and its spine's cell (marked now, if it wasn't) scanned in its turn.
-; A cell of two values (4 bytes: a cons, a rational ...) has a way of its own, the quickest
+; A cell of two values (4 bytes: a cons, a rational ...) has a way of its own, the quickest; and with the mark stack
+; half full, the value it pushed is scanned before its spine (only these have spines that go on: lists)
 gc_scan:
             ldx         mc + 1                              ; (Its address: deref's, here)
             ldy         pk,x
@@ -1177,8 +1384,10 @@ gc_scan:
             lda         mv + 1
             cmp         #IMM_PAGES
             bcc         @spine
+@item:
             jsr         mark_val
-            bra         @spine
+            bpl         @spine
+            jmp         @half
 @first:
             lda         ms
             ldx         mv
@@ -1188,8 +1397,7 @@ gc_scan:
             ldx         mv + 1
             sta         mv + 1
             stx         ms + 1
-            jsr         mark_val
-            bra         @spine
+            bra         @item
 @both:
             jsr         mark_val
             lda         ms
@@ -1237,6 +1445,9 @@ gc_scan:
             lda         mi
             cmp         mw
             bcc         @word
+            ldx         mk
+            cpx         #PK_SYMBOL
+            beq         @chain
 @spine:
             lda         ms                                  ; (The spine: a cell, marked now, scanned in its turn)
             lsr
@@ -1264,6 +1475,26 @@ gc_scan:
             jmp         gc_scan
 @done:
             rts
+@chain:
+            jsr         gc_skip                             ; (A symbol's spine: past the atoms in its chain)
+            bra         @spine
+@half:
+            ldy         msp                                 ; (The mark stack half full, but not nearly full: its last
+            bpl         @spine                              ;   value taken off, the spine pushed, the value scanned)
+            cpy         #MS_HIGH
+            bcs         @spine
+            dey
+            sty         msp
+            lda         ms_lo,y
+            sta         mc
+            lda         ms_hi,y
+            sta         mc + 1
+            lda         ms
+            sta         mv
+            lda         ms + 1
+            sta         mv + 1
+            jsr         mark_val
+            jmp         gc_scan
 
 ; Every marked cell scanned again (after the mark stack was full)
 gc_rescan:
@@ -1713,13 +1944,13 @@ heap_free:
 ; ---- The kinds of cell: each one's size, its words that aren't values (a bit each, words 0-3: a frame's past the
 ; fourth are all values), the word that's its blob ($FF: none), and its spine ($FF: none)
 kd_size:    .byte       0, 0, 0                             ; (PK_NONE, PK_IMM, PK_FREE)
-            .byte       4, 4, 4, 4, 4, 8, 4, 4, 4           ; (PK_SCONS to PK_ERROR)
+            .byte       4, 4, 4, 4, 4, 8, 64, 4, 4          ; (PK_SCONS to PK_ERROR)
             .byte       4, 8, 8, 16, 8, 8                   ; (PK_PARTIAL to PK_STREAM)
             .byte       8, 16, 32, 64                       ; (The frames)
             .byte       4                                   ; (PK_BUFFER)
 kd_raw:     .byte       0, 0, 0
-            .byte       %0000, %0000, %0000, %0011, %0011, %1111, %0000, %0000, %0000
-            .byte       %0000, %1001, %1001, %1000, %1000, %1111
+            .byte       %0000, %0000, %0000, %0011, %0011, %1111, %1111, %0000, %0000
+            .byte       %0000, %1001, %1101, %1000, %1000, %1101          ; (An atom's next isn't followed: gc_skip)
             .byte       %0000, %0000, %0000, %0000
             .byte       %0011
 kd_blob:    .byte       $FF, $FF, $FF
@@ -1729,13 +1960,13 @@ kd_blob:    .byte       $FF, $FF, $FF
             .byte       1
 kd_spine:   .byte       $FF, $FF, $FF
             .byte       1, 1, 0, $FF, $FF, $FF, $FF, $FF, $FF
-            .byte       1, 2, 2, 1, $FF, $FF
+            .byte       1, 2, $FF, 1, $FF, $FF
             .byte       0, 0, 0, 0
             .byte       $FF
 ; ... and, for a cell of two values (4 bytes), the collector's quickest way (0: the general): 1, the second the spine
 ; (a cons); 2, the first (a scoped list); 3, no spine
 kd_two:     .byte       0, 0, 0
-            .byte       1, 1, 2, 0, 0, 0, 3, 3, 3
+            .byte       1, 1, 2, 0, 0, 0, 0, 3, 3
             .byte       1, 0, 0, 0, 0, 0
             .byte       0, 0, 0, 0
             .byte       0

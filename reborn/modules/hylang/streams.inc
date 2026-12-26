@@ -1,22 +1,32 @@
 ; ****************************************************************************
 ; streams.inc - hylang's streams (phase 7), in its fifth bank, as danlang's (LStream.cs, Builtins.cs): open, close,
 ; read-line, read-byte, read-all, seek, tell, print-to, write-to, read-bytes, write-bytes; stdin, stdout and stderr;
-; save and read.  A stream (PK_STREAM) is its fd and its flags, a word: a file's (open's), read or written, or the
-; console's.  stdin is read through the REPL's own buffer (hylang.s: getc_in), so a program's reads and the REPL's
-; share it; stdout is the output (out.inc), so output-of has what's printed to it; stderr is fd 2.  A line ends at
-; LF (a CR before it dropped); a file's line is read a chunk at a time, what's past it given back (SEEK).
+; save and read; ready.  A stream (PK_STREAM) is its fd and its flags, a word: a file's (open's), read or written, a
+; command's output (sh-open's), or the console's.  stdin is read through the REPL's own buffer (hylang.s: getc_in), so
+; a program's reads and the REPL's share it; stdout is the output (out.inc), so output-of has what's printed to it;
+; stderr is fd 2.  A line ends at LF (a CR before it dropped); it's read a chunk at a time, and what's past it is kept,
+; a string in the stream (its word 1, from the byte its word 2 says), which the next read has first: a pipe can't be
+; given it back.  So is what a look for something to read (ready's: READ_NOW) has found.  A file read and written has
+; its place put back before a write.  A command's task is the stream's word 3: close waits for it.
 
 SM_IN           = $01           ; (A stream's flags, its word's high byte: it's read ...
 SM_OUT          = $02           ;   written ...
 SM_CON          = $04           ;   the console's (not closed) ...
 SM_SHUT         = $08           ;   closed
-SM_STDOUT       = $10           ;   stdout: the output itself)
+SM_STDOUT       = $10           ;   stdout: the output itself ...
+SM_PROG         = $20           ;   a command's output ...
+SM_END          = $40           ;   its end has been read, by a look: the next read's)
+SM_KEYS         = $80           ; (:keys, in ready's list: y_rnext's)
+READY_MAX       = 16            ; (ready's streams, at most: FD_WAIT's)
 CHUNK           = 64            ; (A line's bytes read at a time)
 
 .bss
 y_sfd:      .res        1                                   ; (The stream argument: its fd, its flags, its cell)
 y_sfl:      .res        1
 y_scell:    .res        2
+y_ks:       .res        2                                   ; (What it keeps: the string, and where in it: y_kept's)
+y_ko:       .res        1
+y_from:     .res        1                                   ; (y_buf's bytes: 0 read now, else those kept)
 
 .segment "CODE5"
 
@@ -150,7 +160,8 @@ y_init:
             clc
             rts
 
-; A script's error (ex) out to stderr: as the REPL shows it, and LF
+; A script's error (ex) out to stderr: as the REPL shows it, and LF.  More than a string's most: cut there (no capture's
+; open here, so it's the bank that's full)
 y_errout:
             jsr         y_enter
             jsr         y_begin
@@ -158,14 +169,14 @@ y_errout:
             ldx         ex + 1
             ldy         #0
             FARN        2, print_val
+            lda         cap_over
+            beq         :+
+            stz         cap_over
+            dec         cap_len                             ; (CAP_MAX: its last byte the LF's)
+:
             lda         #LF
             jsr         out_byte
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
+            jsr         y_text
             jsr         out_flush
             lda         #2
             sta         y_fd
@@ -284,6 +295,12 @@ y_canwrite:
             lda         #SM_OUT
             ldx         #<s_nowrite
             ldy         #>s_nowrite
+            jsr         y_can
+            bcs         :+
+            jsr         y_back
+            clc
+:
+            rts
 y_can:
             and         y_sfl
             beq         @no
@@ -300,6 +317,213 @@ y_can:
             sec
             rts
 
+; ---- What a stream keeps
+
+; .A (and Z) = how many bytes the stream y_scell keeps: y_ks from y_ko on (stdin: 0, its are the REPL's)
+y_kept:
+            lda         y_sfl
+            and         #SM_CON
+            bne         @none
+            ldy         #2
+            jsr         y_sword
+            sta         y_ko
+            ldy         #1
+            jsr         y_sword
+            sta         y_ks
+            stx         y_ks + 1
+            ora         y_ks + 1
+            beq         @none
+            lda         y_ks
+            jsr         deref                               ; (Its length: a chunk's at most)
+            lda         (hp)
+            sec
+            sbc         y_ko
+            rts
+@none:
+            lda         #0
+            rts
+
+; .A, .X = the stream's word .Y; its word .Y = .A, .X (y_setword)
+y_sword:
+            lda         y_scell
+            ldx         y_scell + 1
+            jmp         cell_get
+y_setword:
+            pha
+            MOVW        hv, y_scell
+            pla
+            jmp         cell_set
+
+; hp = the first byte kept (y_kept's)
+y_kptr:
+            lda         y_ks
+            ldx         y_ks + 1
+            ldy         #1
+            jsr         cell_get
+            jsr         blob_data
+            lda         hp
+            clc
+            adc         y_ko
+            sta         hp
+            bcc         :+
+            inc         hp + 1
+:
+            rts
+
+; .A more of the bytes kept given: the rest kept, or none
+y_adv:
+            clc
+            adc         y_ko
+            pha
+            lda         y_ks
+            ldx         y_ks + 1
+            jsr         deref
+            pla
+            cmp         (hp)
+            beq         y_drop
+            ldx         #0
+            ldy         #2
+            bra         y_setword
+
+; Nothing kept (y_fresh: nor an end)
+y_fresh:
+            lda         y_sfl
+            and         #SM_END
+            beq         y_drop
+            jsr         y_unend
+y_drop:
+            lda         #0
+            tax
+            ldy         #1
+            bra         y_setword
+y_unend:
+            lda         y_sfl
+            and         #<~SM_END
+; The stream's flags: .A
+y_setfl:
+            sta         y_sfl
+            tax
+            lda         y_sfd
+            ldy         #0
+            bra         y_setword
+
+; y_buf's bytes from .X to y_i kept (none, if there are none)
+y_keep:
+            stx         y_w
+            lda         y_i
+            sec
+            sbc         y_w
+            beq         y_drop
+            sta         hn
+            stz         hn + 1
+            txa
+            clc
+            adc         #<y_buf
+            sta         hq
+            lda         #>y_buf
+            adc         #0
+            sta         hq + 1
+            jsr         string_make
+            bcc         :+
+            jmp         y_nomem
+:
+            lda         hv
+            ldx         hv + 1
+            ldy         #1
+            jsr         y_setword
+            lda         #0
+            tax
+            ldy         #2
+            jmp         y_setword
+
+; y_buf = the bytes the stream keeps, y_i of them.  OUT: .A = y_i (and Z)
+y_take:
+            jsr         y_kept
+            sta         y_i
+            beq         @rts
+            jsr         y_kptr
+            ldy         #0
+:
+            lda         (hp),y
+            sta         y_buf,y
+            iny
+            cpy         y_i
+            bne         :-
+            tya
+@rts:
+            rts
+
+; y_buf = the stream's next bytes, y_i of them: those it keeps, or a chunk read (waited for).  OUT: C = 1: .A = 0 at its
+; end, else the system's error.  y_used: the first .X of them given, the rest kept
+y_fill:
+            jsr         y_take
+            sta         y_from
+            bne         @some
+            lda         y_sfl
+            and         #SM_END
+            bne         @end
+            LDR         r0, y_buf
+            LDR         r1, CHUNK
+            lda         y_sfd
+            jsr         READ
+            bcs         @rts
+            sta         y_i
+            cmp         #0
+            beq         @over
+@some:
+            clc
+@rts:
+            rts
+@end:
+            jsr         y_unend
+            lda         #0
+@over:
+            sec
+            rts
+y_used:
+            lda         y_from
+            bne         :+
+            cpx         y_i                                 ; (A chunk read now: nothing's kept yet)
+            beq         @rts
+            jmp         y_keep
+@rts:
+            rts
+:
+            txa
+            jmp         y_adv
+
+; Before a write to a stream that's read too: its place back to where its reads have come to.  (A device's has no
+; place: its length is 0, and what it's given is kept)
+y_back:
+            jsr         y_kept
+            beq         @rts
+            pha
+            LDR         r0, y_buf
+            lda         y_sfd
+            jsr         FSTAT
+            pla
+            bcs         @rts
+            tax
+            lda         y_buf + SR_LENGTH
+            ora         y_buf + SR_LENGTH + 1
+            ora         y_buf + SR_LENGTH + 2
+            ora         y_buf + SR_LENGTH + 3
+            beq         @rts
+            txa
+            eor         #$FF
+            inc         a
+            sta         r0
+            lda         #$FF
+            sta         r0 + 1
+            sta         r1
+            sta         r1 + 1
+            ldx         #1
+            lda         y_sfd
+            jsr         SEEK
+            jsr         y_fresh
+@rts:
+            rts
+
 ; The stream's next byte.  OUT: C = 0, .A = it; C = 1: .A = 0 at its end, else the system's error
 y_getb:
             lda         y_sfl
@@ -308,6 +532,23 @@ y_getb:
             FARN        1, getc_in                          ; (stdin: the REPL's buffer)
             rts
 @file:
+            jsr         y_kept                              ; (One it keeps)
+            beq         :+
+            jsr         y_kptr
+            lda         (hp)
+            pha
+            lda         #1
+            jsr         y_adv
+            pla
+            clc
+            rts
+:
+            lda         y_sfl                               ; (Or its end)
+            and         #SM_END
+            beq         :+
+            jsr         y_unend
+            bra         @end
+:
             LDR         r0, y_buf
             LDR         r1, 1
             lda         y_sfd
@@ -441,7 +682,8 @@ bi_open:
             clc
             rts
 
-; (close s): the stream closed (closing it again does nothing); NIL
+; (close s): the stream closed (closing it again does nothing); NIL, or a command's (sh-open's), its exit code, waited
+; for (one still writing has the error of a pipe no one reads, and most end)
 bi_close:
             jsr         y_enter
             ldy         #0
@@ -455,19 +697,42 @@ bi_close:
 :
             lda         y_sfl
             and         #SM_SHUT
-            bne         @done
+            bne         :+
             lda         y_sfd
             jsr         CLOSE
+            jsr         y_drop
             lda         y_sfl
             ora         #SM_SHUT
-            ldx         y_scell
-            stx         hv
-            ldx         y_scell + 1
-            stx         hv + 1
-            tax
-            lda         y_sfd
-            ldy         #0
-            jsr         cell_set
+            jsr         y_setfl
+:
+            lda         y_sfl
+            and         #SM_PROG
+            beq         @done
+            ldy         #3                                  ; (Its task)
+            jsr         y_sword
+            sta         y_task
+            LDR         r0, y_buf
+            lda         y_task
+            jsr         WAIT
+            bcc         :+
+            cmp         #E_INTR                             ; (A note: to be waited for still)
+            beq         @fail
+            pha
+            jsr         @ended
+            pla
+@fail:
+            stz         y_name
+            stz         y_name + 1
+            jmp         y_syserr
+:
+            phx
+            jsr         @ended
+            plx
+            jmp         y_waited
+@ended:
+            lda         y_sfl
+            and         #<~SM_PROG
+            jmp         y_setfl
 @done:
             jmp         y_nil
 y_done:
@@ -507,14 +772,8 @@ bi_read_line:
             FARN        1, raw_off                          ; (stdin's: key's raw mode off, a line read)
             bra         @byte
 @chunk:
-            LDR         r0, y_buf                           ; (A file's: a chunk, what's past the line given back)
-            LDR         r1, CHUNK
-            lda         y_sfd
-            jsr         READ
-            bcs         @fail
-            cmp         #0
-            beq         @end
-            sta         y_i
+            jsr         y_fill                              ; (A file's: a chunk, what's past the line kept)
+            bcs         @stop
             ldx         #0
 @scan:
             lda         y_buf,x
@@ -524,20 +783,10 @@ bi_read_line:
             jsr         @add
             cpx         y_i
             bne         @scan
+            jsr         y_used
             bra         @chunk
 @back:
-            txa                                             ; (The rest of the chunk: back)
-            sec
-            sbc         y_i
-            beq         @line
-            sta         r0
-            lda         #$FF
-            sta         r0 + 1
-            sta         r1
-            sta         r1 + 1
-            ldx         #1
-            lda         y_sfd
-            jsr         SEEK
+            jsr         y_used
             bra         @line
 @byte:
             jsr         y_getb                              ; (stdin's: a byte at a time)
@@ -549,7 +798,6 @@ bi_read_line:
 @stop:
             cmp         #0
             beq         @end
-@fail:
             pha
             lda         y_start
             ldx         y_start + 1
@@ -624,7 +872,27 @@ bi_read_all:
             bne         @con
             lda         y_sfd
             sta         y_fd
-            jsr         y_slurp
+            jsr         y_begin
+            jsr         y_take                              ; (What it keeps, then the rest)
+            beq         @rest
+            ldx         #0
+:
+            lda         y_buf,x
+            jsr         out_byte
+            inx
+            cpx         y_i
+            bne         :-
+            jsr         y_drop
+@rest:
+            lda         y_sfl
+            and         #SM_END
+            beq         :+
+            jsr         y_unend
+            jsr         y_slurp2
+            bra         @read
+:
+            jsr         y_slurp1
+@read:
             cmp         #0
             beq         y_done2
             jmp         y_endor
@@ -657,7 +925,9 @@ bi_tell:
             bcs         y_done2
             LDAX        s_nopos
             jsr         y_seekable
-            bcs         y_done2
+            bcc         :+
+            jmp         y_done2
+:
             stz         r0
             stz         r0 + 1
             stz         r1
@@ -665,8 +935,24 @@ bi_tell:
             ldx         #1
             lda         y_sfd
             jsr         SEEK
-            bcc         y_place
+            bcc         :+
             jmp         y_syserr0
+:
+            jsr         y_kept                              ; (Less what's read and not given)
+            sta         y_i
+            sec
+            lda         r0
+            sbc         y_i
+            sta         r0
+            ldx         #0
+            ldy         #3
+:
+            lda         r0 + 1,x
+            sbc         #0
+            sta         r0 + 1,x
+            inx
+            dey
+            bne         :-
 ; ex = the place SEEK gave (r0, r1)
 y_place:
             ldx         #3
@@ -682,7 +968,7 @@ y_place:
 y_seekable:
             pha
             lda         y_sfl
-            and         #SM_CON | SM_SHUT
+            and         #SM_CON | SM_SHUT | SM_PROG
             bne         :+
             pla
             clc
@@ -755,6 +1041,7 @@ bi_seek:
             bcc         :+
             jmp         y_syserr0
 :
+            jsr         y_fresh
             jmp         y_place
 @past:
             LDAX        s_seekpast
@@ -784,14 +1071,7 @@ y_outto:
 @capture:
             jsr         y_begin                             ; (Else a string of them, written)
             jsr         y_items
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            jsr         y_text
             jsr         y_rpush
             jsr         out_flush                           ; (What's out first: stderr's after it)
             lda         y_sfd
@@ -941,12 +1221,7 @@ bi_write_bytes:
             stx         y_v + 1
             bra         @byte
 @write:
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
+            jsr         y_text
             lda         y_sfl
             and         #SM_STDOUT
             beq         :+
@@ -1066,6 +1341,15 @@ bi_save:
             clc
             rts
 :
+            jsr         y_begin                             ; (x as it reads back, and LF: a string, made before the
+            jsr         y_arg0                              ;   file's opened)
+            ldy         #2
+            FARN        2, print_val
+            lda         #LF
+            jsr         out_byte
+            jsr         y_text
+            sta         y_w
+            stx         y_w + 1
             jsr         y_stat                              ; (There: overwritten, or appended to)
             bcs         @new
             lda         y_c
@@ -1087,20 +1371,8 @@ bi_save:
             bcc         :+
             jmp         y_syserr1
 :
-            jsr         y_begin                             ; (x as it reads back, and LF: a string, written)
-            jsr         y_arg0
-            ldy         #2
-            FARN        2, print_val
-            lda         #LF
-            jsr         out_byte
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_end
-            bcc         :+
-            jmp         y_nomem
-:
-            lda         hv
-            ldx         hv + 1
+            lda         y_w                                 ; (Written)
+            ldx         y_w + 1
             jsr         y_spill
             php
             pha
@@ -1132,54 +1404,8 @@ bi_read:
             LDAX        s_yexpects
             jmp         y_fnerr0
 :
-            jsr         y_arg0                              ; (Its bytes: the reader's text)
-            jsr         deref
-            lda         (hp)
-            sta         t_len
-            ldy         #1
-            lda         (hp),y
-            sta         t_len + 1
-            cmp         #>TEXT_SIZE
-            bcc         :+
-            LDAX        s_readlong
-            jmp         y_error
-:
-            ldy         #2
-            lda         (hp),y
-            pha
-            iny
-            lda         (hp),y
-            tax
-            pla
-            jsr         blob_data
-            MOVW        y_i, t_len
-            LDAX        text
-            sta         nb
-            stx         nb + 1
-@copy:
-            lda         y_i
-            ora         y_i + 1
-            beq         @copied
-            lda         (hp)
-            sta         (nb)
-            inc         hp
-            bne         :+
-            inc         hp + 1
-:
-            inc         nb
-            bne         :+
-            inc         nb + 1
-:
-            lda         y_i
-            bne         :+
-            dec         y_i + 1
-:
-            dec         y_i
-            bra         @copy
-@copied:
-            lda         #0
-            sta         (nb)
-            FARN        2, read_text
+            jsr         y_arg0
+            FARN        2, read_string
             bcc         :+
             jmp         y_nomem
 :
@@ -1243,6 +1469,341 @@ bi_read:
             clc
             rts
 
+; ---- Those that have something to read
+
+y_rlist     = y_path2                                       ; (FD_WAIT's list: its scratch)
+y_rgot      = y_name32                                      ; (Each stream's: 1, it has something)
+.assert     PATH_MAX + 1 >= 1 + 2 * READY_MAX, error, "ready: FD_WAIT's list in y_path2"
+
+.bss
+y_rkey:     .res        2                                   ; (The atom :keys)
+y_rtick:    .res        2                                   ; (The tick count at the last look)
+.segment "CODE5"
+
+; (ready streams [secs]): those of a list of streams that have something to read, or their end, once one has; NIL if
+; none has in secs (0) seconds.  :keys among them: a key (key's).  Each is looked at with READ_NOW, and keeps what that
+; reads; between looks it waits for something to happen at one of their servers (FD_WAIT).  A note ends the wait (the
+; error :intr), as sleep's
+bi_ready:
+            jsr         y_enter
+            jsr         out_flush                           ; (What's out first: it's seen meanwhile)
+            stz         n_w32                               ; (n_w32: the ticks left)
+            stz         n_w32 + 1
+            stz         n_w32 + 2
+            stz         n_w32 + 3
+            LDAX        s_rkeys
+            jsr         y_atom
+            MOVW        y_rkey, hv
+            jsr         y_rfirst                            ; (Each of them a stream to read, or :keys; y_c: 1, stdin's
+            bcs         @bad                                ;   among them, 2, the keys)
+            stz         y_c
+            stz         y_n
+@check:
+            jsr         y_rnext
+            bcs         @checked
+            lda         y_sfl
+            bmi         @keys
+            and         #SM_IN | SM_SHUT
+            cmp         #SM_IN
+            bne         @bad
+            lda         y_sfl
+            and         #SM_CON
+            beq         @count
+            lda         #1
+            bra         :+
+@keys:
+            lda         #2
+:
+            tsb         y_c
+@count:
+            inc         y_n
+            lda         y_n
+            cmp         #READY_MAX + 1
+            bcc         @check
+@many:
+            LDAX        s_readymax
+            jmp         y_inval
+@bad:
+            LDAX        s_ready
+            jmp         y_error
+@checked:
+            lda         cn                                  ; (The time)
+            cmp         #2
+            bcc         :+
+            jsr         y_arg1
+            FARN        3, n_ticks
+            bcc         :+
+            LDAX        s_readysec
+            jmp         y_error
+:
+            lda         y_n
+            bne         :+
+            jmp         y_nil
+:
+            lda         y_c                                 ; (The console: raw for the keys, else for lines)
+            and         #2
+            beq         :+
+            jsr         kd_rawon
+            bra         @fds
+:
+            lda         y_c
+            beq         @fds
+            FARN        1, raw_off
+@fds:
+            jsr         y_rfirst                            ; (FD_WAIT's list: their fds)
+            stz         y_rlist
+@fd:
+            jsr         y_rnext
+            bcs         @first
+            lda         y_sfl
+            bpl         :+
+            lda         kd_nb                               ; (No console: nothing to wait for)
+            beq         @fd
+            dec         a
+            sta         y_sfd
+:
+            lda         y_rlist
+            inc         y_rlist
+            asl
+            tax
+            lda         y_sfd
+            sta         y_rlist + 1,x
+            stz         y_rlist + 2,x
+            bra         @fd
+@first:
+            lda         #0                                  ; (Their servers' counts, before the first look: what comes
+            tax                                             ;   after it ends the wait)
+            jsr         y_rwait
+            bcc         :+
+            cmp         #E_INVAL
+            bne         @fail
+            jmp         @many
+:
+            jsr         TICKS
+            sta         y_rtick
+            stx         y_rtick + 1
+@look:
+            jsr         y_rfirst
+            stz         y_n
+            stz         y_c
+@each:
+            jsr         y_rnext
+            bcs         @looked
+            jsr         y_look
+            lda         #0
+            rol
+            ldx         y_n
+            sta         y_rgot,x
+            tsb         y_c
+            inc         y_n
+            bra         @each
+@looked:
+            lda         y_c
+            bne         @give
+            jsr         y_rleft                             ; (None: what's left of the time)
+            bcs         @none
+            jsr         y_rwait
+            bcs         @fail
+            lda         intr                                ; (A note, and something to read with it: the note's the news.
+            beq         @look                               ;   Ctrl-C ends a child too, whose pipe's end can come first)
+            lda         #E_INTR
+@fail:
+            stz         y_name
+            stz         y_name + 1
+            jmp         y_syserr
+@none:
+            jmp         y_nil
+@give:
+            jsr         y_rfirst                            ; (A list of those that have)
+            stz         y_n
+            stz         cf
+            stz         cf + 1
+@next:
+            jsr         y_rnext
+            bcs         @given
+            ldx         y_n
+            inc         y_n
+            lda         y_rgot,x
+            beq         @next
+            lda         y_scell
+            ldx         y_scell + 1
+            jsr         y_append
+            bra         @next
+@given:
+            MOVW        ex, cf
+            clc
+            rts
+
+; FD_WAIT on y_rlist, .A, .X ticks.  OUT: its
+y_rwait:
+            pha
+            LDR         r0, y_rlist
+            pla
+            jmp         FD_WAIT
+
+; What's left of ready's time: n_w32 less the ticks since the last look.  OUT: C = 1: nothing; else .A, .X = the ticks to
+; wait now
+y_rleft:
+            jsr         TICKS
+            pha
+            sec
+            sbc         y_rtick
+            tay                                             ; (.Y, r0: the ticks gone)
+            txa
+            sbc         y_rtick + 1
+            sta         r0
+            pla
+            sta         y_rtick
+            stx         y_rtick + 1
+            sty         r1
+            sec
+            lda         n_w32
+            sbc         r1
+            sta         n_w32
+            lda         n_w32 + 1
+            sbc         r0
+            sta         n_w32 + 1
+            lda         n_w32 + 2
+            sbc         #0
+            sta         n_w32 + 2
+            lda         n_w32 + 3
+            sbc         #0
+            sta         n_w32 + 3
+            bcc         @over
+            lda         n_w32
+            ora         n_w32 + 1
+            ora         n_w32 + 2
+            ora         n_w32 + 3
+            beq         @over
+            lda         n_w32 + 1                           ; (32767 at most)
+            and         #$80
+            ora         n_w32 + 2
+            ora         n_w32 + 3
+            bne         :+
+            lda         n_w32
+            ldx         n_w32 + 1
+            clc
+            rts
+:
+            lda         #$FF
+            ldx         #$7F
+            clc
+            rts
+@over:
+            stz         n_w32
+            stz         n_w32 + 1
+            stz         n_w32 + 2
+            stz         n_w32 + 3
+            sec
+            rts
+
+; ready's list walked: from its start (OUT: C = 1 if it isn't one); its next: C = 1, no more, or y_scell it, and y_sfl
+; its flags (SM_KEYS: :keys; 0: not a stream), y_sfd its fd
+y_rfirst:
+            jsr         y_arg0
+            jsr         q_conses
+            sta         y_v
+            stx         y_v + 1
+            rts
+y_rnext:
+            lda         y_v
+            ora         y_v + 1
+            beq         @none
+            lda         y_v
+            ldx         y_v + 1
+            ldy         #0
+            jsr         cell_get
+            sta         y_scell
+            stx         y_scell + 1
+            lda         y_v
+            ldx         y_v + 1
+            ldy         #1
+            jsr         cell_get
+            sta         y_v
+            stx         y_v + 1
+            stz         y_sfl
+            lda         y_scell
+            ldx         y_scell + 1
+            jsr         kind_of
+            cmp         #PK_STREAM
+            bne         :+
+            ldy         #0
+            jsr         y_sword
+            sta         y_sfd
+            stx         y_sfl
+            clc
+            rts
+:
+            lda         y_scell
+            cmp         y_rkey
+            bne         :+
+            lda         y_scell + 1
+            cmp         y_rkey + 1
+            bne         :+
+            lda         #SM_KEYS
+            sta         y_sfl
+:
+            clc
+            rts
+@none:
+            sec
+            rts
+
+; A look at y_rnext's: has it something to read?  OUT: C = 1 if it has: what's read kept.  (An error: the read says
+; which)
+y_look:
+            lda         y_sfl
+            bpl         :+
+            jmp         kd_look
+:
+            and         #SM_CON
+            bne         @stdin
+            jsr         y_kept
+            bne         @yes
+            lda         y_sfl
+            and         #SM_END
+            bne         @yes
+            LDR         r0, y_buf
+            LDR         r1, CHUNK
+            lda         y_sfd
+            jsr         READ_NOW
+            bcs         @error
+            sta         y_i
+            ldx         #0
+            cmp         #0
+            beq         :+
+            jsr         y_keep
+            bra         @yes
+:
+            lda         y_sfl
+            ora         #SM_END
+            jsr         y_setfl
+@yes:
+            sec
+            rts
+@error:
+            cmp         #E_AGAIN
+            bne         @yes
+            clc
+            rts
+@stdin:
+            ldx         ipos
+            cpx         ilen
+            bcc         @yes
+            lda         iend
+            bne         @yes
+            LDR         r0, ibuf
+            LDR         r1, IBUF_SIZE
+            lda         #0
+            jsr         READ_NOW
+            bcs         @error
+            sta         ilen
+            stz         ipos
+            cmp         #0
+            bne         @yes
+            inc         iend
+            bra         @yes
+
 .segment "RODATA5"
 con_fd:     .byte       0, 1, 2
 con_fl:     .byte       SM_IN | SM_CON, SM_OUT | SM_CON | SM_STDOUT, SM_OUT | SM_CON
@@ -1270,6 +1831,10 @@ s_ynot:      .byte       ", not ", 0
 s_closecon: .byte       "Cannot close the console's streams", 0
 s_noread:   .byte       "Cannot read from this stream", 0
 s_nowrite:  .byte       "Cannot write this stream", 0
+s_ready:    .byte       "'ready' expects a list of open streams to read", 0
+s_readymax: .byte       "'ready' takes 16 streams at most, of 4 servers", 0
+s_readysec: .byte       "A time to wait is a number of seconds", 0
+s_rkeys:    .byte       "keys", 0
 s_noseek:   .byte       "Cannot seek on a non-seekable stream", 0
 s_nopos:    .byte       "Cannot get the position of a non-seekable stream", 0
 s_seeknum:  .byte       "Invalid parameter 'byteOffset': is not a number", 0
@@ -1282,7 +1847,6 @@ s_yabyte:    .byte       "a byte must be an integer", 0
 s_save2:    .byte       "Second parameter to 'save' must be a string", 0
 s_save3:    .byte       "Parameters 3+ for function 'save' must be atoms", 0
 s_saveboth: .byte       "File exists but neither ':append' nor ':overwrite' were specified", 0
-s_readlong: .byte       "'read': Too long: a text of more than 4095 bytes", 0
 s_readerr:  .byte       "'read': ", 0
 s_readmiss: .byte       "'read': missing ", 0
 

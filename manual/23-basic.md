@@ -98,7 +98,7 @@ giving it a number between theirs, which is why lines are usually numbered in te
 | `LOAD "`*file*`"` | Bring one back |
 | `DELETE` *from*`-`*to* | Remove lines |
 | `EDIT` | Edit the program in the screen editor (Chapter 11) |
-| `CONT` | Carry on after a `STOP`, or <kbd>CTRL</kbd>-<kbd>C</kbd> |
+| `CONT` | Carry on after a `STOP`, <kbd>CTRL</kbd>-<kbd>C</kbd>, or an error |
 
 To change a line, type it again with the same number. To put a line between two others, give it a number between
 theirs. To remove one, type just its number:
@@ -163,7 +163,7 @@ cd /ram
 
 ```session
 /ram> basic dice.bas
- 5  6 makes 11
+ 1  5 makes 6
 ```
 
 A line that starts with `'` or `REM` is a **comment**, a note for people, which HyBASIC skips. `RND` gives a number
@@ -394,7 +394,8 @@ NEXT without FOR
 
 | What you see | What happened | What to do |
 |---|---|---|
-| `syntax error` | HyBASIC couldn't make sense of the line. Perhaps a keyword is spelled wrong, or a quote or parenthesis is missing | Read the line again, a word at a time |
+| `syntax error` | HyBASIC couldn't make sense of the line. Perhaps a keyword is spelled wrong, or a parenthesis is missing | Read the line again, a word at a time |
+| Part of your program, printed | A quote is missing, so the string goes on to the end of the line | Put the closing `"` in |
 | `type mismatch` | A string where a number should be, or the other way round | A string's name ends in `$`. `VAL` and `STR$` change one into the other |
 | `label not defined` | A `GOTO` or `GOSUB` to a line that isn't there | `LIST` the program, and check the number |
 | `NEXT without FOR` | A `NEXT` with no `FOR` before it, or loops that cross each other | Each `FOR` needs its own `NEXT`, inside any loop it's in |
@@ -453,13 +454,28 @@ number in a column four characters wide, so the columns line up. The `;` at the 
 > 70 LOOP UNTIL A = B
 > 80 PRINT "A double, after"; THROWS; "throws."
 > RUN
- 2  4
- 4  3
- 4  1
+ 5  1
+ 2  3
+ 2  5
+ 1  4
  6  1
- 1  5
+ 3  4
+ 6  2
+ 2  6
+ 4  1
+ 5  4
+ 6  3
+ 3  4
+ 2  6
+ 4  2
+ 3  1
+ 4  1
+ 6  3
+ 6  3
+ 5  4
+ 6  4
  2  2
-A double, after 6 throws.
+A double, after 21 throws.
 ```
 
 Yours will fall differently.

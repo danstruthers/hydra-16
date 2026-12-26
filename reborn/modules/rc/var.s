@@ -203,7 +203,7 @@ var_set_word:
             stx         p2 + 1
             MOVR        p1, p0
             pla
-            jmp         var_set
+            bra         var_set
 
 ; Record vr's value freed (none now)
 free_value:
@@ -441,7 +441,7 @@ var_export:
             lda         (vr),Y
             sta         vr + 1
             stx         vr
-            jmp         @record
+            bra         @record
 
 ; vname: record vr's name in the environment (a function's: fn#name), zero-terminated
 env_name:

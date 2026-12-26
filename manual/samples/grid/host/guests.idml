@@ -1,0 +1,25 @@
+~idml{
+  ~metadata{
+    ~title{The guest book}
+    ~code{
+      (fun {names} {map idml-text
+        (idml-find (idml-read (grid :select "guests/")) :link)})
+      (fun {note name} {[:p NIL (grid :select (+ "guests/" name))]})
+      (fun {show} {set-value :book (map note (names))})
+
+      (on :sign :submit (fn {id data} {do
+        (grid :create (format "guests/{}.txt" (time)) (data :note))
+        (set-value :note "")
+        (show)}))
+      (show)
+    }
+  }
+  ~document{
+    ~h1{The guest book}
+    ~quote(id: book){Just a moment...}
+    ~form(id: sign){
+      ~input(name: note){Your note}
+      ~input(type: button, action: submit){Sign it}
+    }
+  }
+}

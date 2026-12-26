@@ -203,6 +203,8 @@ st3_tab:
             .word       cs_shell - 1
             .byte       K_ENVIRON
             .word       cs_environ - 1
+            .byte       K_SPEED
+            .word       cs_speed - 1
             .byte       K_POKE
             .word       cs_poke - 1
             .byte       K_BANK
@@ -237,6 +239,8 @@ st3_tab:
             .word       cs_play - 1
             .byte       K_INCLUDE
             .word       cs_include - 1
+            .byte       K_TIMER
+            .word       cs_timer - 1
             .byte       K_SYSTEM
             .word       cs_system - 1
             .byte       K_BYE
@@ -842,6 +846,7 @@ cs_const:
             LDW         t0, CONST_CODE
             lda         #LB_IMM
             C2          cb_reg
+            stz         em_n
             lda         #1
             sta         cconst
             C2          expr
@@ -953,6 +958,7 @@ cs_const:
             sta         cb + 1
             lda         c3_cb + 2
             sta         cbl
+            stz         em_n
             jsr         code_sel
             lda         #','
             jsr         is_op3
@@ -1362,23 +1368,36 @@ cs_restore:
 
 ; ---- SWAP, RANDOMIZE, BASE, DIGITS
 
-; SWAP a, b: two variables' (or elements') values exchanged, of one type
+; SWAP a, b: two variables' (or elements') values exchanged, of one type.  Two records' (variables, elements, or one of
+; each), of one TYPE: their fields' values (ST_RSWAP), as an element that's a record lies in its array's block
 cs_swap:
             C2          place_emit
+            lda         tgt_rtype
+            pha
             lda         tgt_type
             pha
             lda         #','
             jsr         need_op3
             C2          place_emit
             pla
+            plx                                             ; (The first's TYPE)
             cmp         tgt_type
-            beq         :+
-            jmp         type3
-:
+            bne         @type
+            cmp         #ET_REC
+            beq         @record
             lda         #OP_SWAP
             ldx         #1
             C2          emit_op
             rts
+@record:
+            cpx         tgt_rtype
+            bne         @type
+            lda         ty_n,x
+            jsr         emit_i8
+            lda         #ST_RSWAP
+            jmp         emit_st3
+@type:
+            jmp         type3
 
 ; RANDOMIZE [n]: RND seeded with n (none: from the clock)
 cs_randomize:
@@ -1439,6 +1458,11 @@ cs_digits:
 
 ; INPUT [;] ["prompt" ; | ,] v, ...: a line typed, its fields to each v; typed again till they fit (Redo from start)
 cs_input:
+            lda         #'('                                ; (INPUT(#n) ON ...: an event's)
+            jsr         is_op3
+            bne         :+
+            jmp         cs_evinput
+:
             jsr         is_hash3
             bne         :+
             C2          cpc_get                             ; (A file's: its line, then its fields)
@@ -1678,21 +1702,14 @@ cs_sleep:
             bra         @st
 :
             C2          expr_num
-            lda         #OP_PUSHI32
-            ldx         #5
-            C2          emit_op
-            lda         #<TICK_HZ
-            ldx         #>TICK_HZ
-            C2          emit_w
-            lda         #0
-            tax
-            C2          emit_w
-            lda         #OP_MUL
-            ldx         #1
-            C2          emit_op
+            jsr         ticks3
 @st:
             lda         #ST_SLEEP
-            jmp         emit_st3
+            jsr         emit_st3
+            lda         #OP_LOOK                            ; (The event that ended it, or Ctrl-C)
+            ldx         #1
+            C2          emit_op
+            rts
 
 ; WRITE [items]: each written (a string in quotes), commas between, then a new line
 cs_write:
@@ -2396,6 +2413,14 @@ cs_shell:
 cs_environ:
             C2          expr_str
             lda         #ST_ENVIRON
+            jmp         emit_st3
+
+; SPEED$ = "fast" or "slow"
+cs_speed:
+            lda         #'='
+            jsr         need_op3
+            C2          expr_str
+            lda         #ST_SPEED
             jmp         emit_st3
 
 ; POKE addr, b

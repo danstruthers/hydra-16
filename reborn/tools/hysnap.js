@@ -3,9 +3,10 @@
 // heap as it is with its library (/lib/hylang/globals.hl, the ROM disk's) loaded, so it starts without reading and
 // evaluating that text (modules/hylang/hylang.s: snap_find, snap_restore).  build.js runs it after the modules.
 //   hylang's id first: a CRC-16 of its image (obj/modules/hylang.bin) with the id's own two bytes (snap_id) 0, patched
-// into it (1 for a CRC of 0); a snapshot carries the id of the hylang it's of, and hylang refuses another's (it loads
-// its library as text then).  Then the snapshot: a paged ROM of the modules (rom.txt's but hysnap) with t_rc for init,
-// booted in the emulator, hylang typed; when it's loaded its library (at lib_done, in its first bank) the machine
+// into it (1 for a CRC of 0) and into its library module, hywire (wire_id), linked with it; a snapshot carries the id
+// of the hylang it's of, and hylang refuses another's (it loads its library as text then), and another's hywire.
+//   Then the snapshot: a paged ROM of the modules (rom.txt's but hysnap) with t_rc for init, booted in the emulator,
+// hylang typed; when it's loaded its library (at lib_done, in its first bank) the machine
 // stops, and what hylang keeps (its PSTATE segment: the heap's tables, the symbols, the evaluator's own) and its
 // heap's banks are read from its task's RAM.
 //   The module (a HYX2 header: a library, in place, named hysnap), from $A000 of its first bank:
@@ -24,7 +25,7 @@ const romfs = require('./romfs.js');
 
 const BANK = 0x4000, WINDOW = 0xA000, MAX_BANKS = 8;
 const HX = { TYPE: 5, FLAGS: 6, ABI: 7, LOAD: 8, LENGTH: 10, BANKS: 33, VERSION: 34, NAME: 36, SIZE: 48 };
-const HT_LIBRARY = 3, HF_INPLACE = 0x01, ABI_VERSION = 1;
+const HT_LIBRARY = 3, HF_INPLACE = 0x01;
 const INDEX = 48, DATA = 256, PAGE = 512, PK_SCONS = 3, PAGES = 16;
 const CYCLES = 400e6;                                         // (hylang's start with its library as text: ~10M)
 
@@ -68,7 +69,7 @@ function take({ modules, names, rc, hwtest, bios, files, labels, id }) {
   const bank1 = entries.find(e => e.name === 'hylang').bank;
   const L = name => { const v = labels[name]; if (v === undefined) throw new Error('hylang: no label ' + name); return v; };
   let task = -1, m = null;
-  m = boot({ prom: image, bios, seed: 1, marks: [], input: '\u0101hylang\r', pcWatches: [{ pc: L('lib_done'), page: -1 }],
+  m = boot({ board: '1.8D', prom: image, bios, seed: 1, marks: [], input: '\u0101hylang\r', pcWatches: [{ pc: L('lib_done'), page: -1 }],
     log: s => { if (s.startsWith('pc: ') && m.rd(1) === bank1) { task = m.T; m.cpu.halted = 'snapshot'; } } });
   while (task < 0 && !m.cpu.halted && m.cpu.cyc < CYCLES) m.run(m.cpu.cyc + 1e6);
   if (task < 0) throw new Error('hylang didn\'t load its library in the emulator' + (m.cpu.halted ? ' (' + m.cpu.halted + ')' : '') +
@@ -95,6 +96,10 @@ function take({ modules, names, rc, hwtest, bios, files, labels, id }) {
   return { pstate, cells, blobs, cycles: m.cpu.cyc };
 }
 
+// The kernel's ABI version (../../base/spec/api.def's, as apigen.js gives it): the module's
+const abiVersion = () => JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'base', 'obj', 'gen', 'api.json'), 'utf8'))
+  .consts.find(c => c.name === 'ABI_VERSION').value;
+
 // The module's image from a snapshot
 function makeModule({ id, pstate, cells, blobs }) {
   const pad = b => Buffer.concat([b, Buffer.alloc(-b.length & 0xFF, 0xFF)]);
@@ -108,7 +113,7 @@ function makeModule({ id, pstate, cells, blobs }) {
   const head = Buffer.alloc(DATA, 0xFF);
   head.fill(0, 0, HX.SIZE);
   head.write('HYX2', 0, 'latin1');
-  head[4] = HX.SIZE; head[HX.TYPE] = HT_LIBRARY; head[HX.FLAGS] = HF_INPLACE; head[HX.ABI] = ABI_VERSION;
+  head[4] = HX.SIZE; head[HX.TYPE] = HT_LIBRARY; head[HX.FLAGS] = HF_INPLACE; head[HX.ABI] = abiVersion();
   head.writeUInt16LE(WINDOW, HX.LOAD);
   head.writeUInt16LE(1, HX.VERSION);
   head.write('hysnap', HX.NAME, 'latin1');
@@ -129,6 +134,8 @@ function build({ root, modules, names, rc, hwtest, bios }) {
   const labels = readLabels(at('obj', 'modules', 'hylang', 'hylang.lbl'));
   const id = patchId(modules.hylang, labels);
   fs.writeFileSync(at('obj', 'modules', 'hylang.bin'), modules.hylang);
+  modules.hywire.writeUInt16LE(id, labels.wire_id - WINDOW);
+  fs.writeFileSync(at('obj', 'modules', 'hywire.bin'), modules.hywire);
   const snap = take({ modules, names, rc, hwtest, bios, files: romfs.manifest(at('romfs', 'romfs.txt')), labels, id });
   const data = makeModule({ id, ...snap });
   modules.hysnap = data;
