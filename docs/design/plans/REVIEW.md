@@ -84,6 +84,9 @@ The reviewers' own reports have more detail, the smaller findings, and what each
 <a id="faults"></a>
 ### **1. Faults, worst first**
 
+**These were mended the same day**, but for one that `reborn-commands` already has, and [9.1](#t1) with them: [Part
+15](#mended) says how each now behaves, and what was left.  What follows is as it was found.
+
 <a id="f1"></a>
 #### **1.1 A file's last part can be lost with no message, and `mv` then deletes the original**
 
@@ -920,7 +923,7 @@ Asked and answered on 26 December 2026.
 | 12 | One C library in the ROM | A design to be written now, after the merge's plan; nothing built yet |
 | 13 | The emulator in danlang | To danlang's repository; new hardware isn't added to it here |
 
-The faults are fixed on a branch of their own from `reborn`, a commit for each group.
+The faults were fixed on a branch of their own from `reborn`, a commit for each group ([Part 15](#mended)).
 
 <a id="reports"></a>
 #### **The reviewers' reports**
@@ -930,3 +933,50 @@ sound), CONSVID (console, video, start-up), RC, FORTH, HYL (hylang), BASNUM (HyB
 SIM (emulator, tests), BUILD, NAMES, DUP (duplicates), MOVE (the rename).  Beside them are the trial changes:
 `kern-proto.diff`, `R-FORTH.patch`, `DUP\trim.diff` and `DUP\toollib-ifref.s`, the console's in its report, the build's
 in `BUILD\patch.js`, and the rename's script, `MOVE-rename.js`.
+
+---
+
+<a id="mended"></a>
+### **15. What was mended**
+
+Done on 26 December 2026.  Each fault has a test that was seen to fail on the code as it was, unless the table says
+otherwise.  Nothing here has been tried on a board.
+
+| Fault | How it is now | Tests |
+| :-- | :-- | :-- |
+| [1.1](#f1) A file's last part lost | CLOSE gives the error, and the fd is free whatever it says.  `cp`, `mv` (which keeps the source), `tee`, `ed`, `touch`, `xmodem`, `as`, `play`, rc's `>`, C, HyForth, hylang, HyBASIC and `exportfs` all say it.  A full disk that cuts a write short is said too | `closelost`, `closelost9p`, `closelostc`, `lostwrites` |
+| The error went to the wrong program | It's kept with its file, for that file's next write or its close | `keptback` |
+| Slow cards given up on | The waits are in ticks (a read 250 ms, a write 500 ms), with one more try unless the card no longer answers | `slowcard` |
+| [1.2](#f2) `sort *` stopped at 30 files | `argv` is built on the C stack, as long as it has to be | `cargs` |
+| [1.3](#f3) `open`, `rename`, append | `O_EXCL` leaves the file alone; `rename` to another folder fails, with `EINVAL`; every appended write goes to the end | `cfiles` |
+| [1.4](#f4) `exit` lost blocks | `exit` and `exits` write them, as `bye` did | `fthblocks` |
+| [1.5](#f5) `to`, `is` | "invalid name argument", and nothing is changed; `defer!`, `defer@` and `action-of` too | `fthfaults` |
+| [1.6](#f6) A note wiped the line typed | Only the line its own task was reading | `noteline`, `notelineser` |
+| [1.7](#f7) A word taken for 0 | `E_INVAL`, and nothing is changed.  `0x40` is taken as well as `$40`.  A write of several lines does each, up to the first that fails | `ctlnums` |
+| [1.8](#f8) rc's five | All five.  An empty argument to a program is refused with a message, not carried: carrying one needs SPAWN's argument block changed | `rcfaults`, `intoitself` |
+| [1.9](#f9) 255 names | As many as the memory holds (some 900 short ones), then "out of memory" and no command; read 512 bytes at a time | `rcglob` |
+| [1.10](#f10) C's five | All five; and a signal no longer ends standard output, `system` or `snd_play` | `csignal`, `cfiles`, `bankprog` |
+| `on-note`; `quit` in `output-of` | Both | `fthfaults` |
+| `/proc/N/ns` and `fd` | Two readers each get their own | `nsfd` |
+| A stopped RAM disk | `disk-start` says "invalid argument".  It still can't start one | `ramstopped` |
+| `exportfs -r` | Done at the same time in another session: `reborn`'s cfcf6405 | `9p-root` |
+| Dates from March 2100 | Right in `ls -l` and in HyBASIC | `date2100` |
+| `run.js -i` and the terminal's size | The whole message is sent | `simsize` |
+| `--changed` | Left: `reborn-commands` has it | |
+| A test run of one's own ([8.2](#b2)) | `base/sim/test.js` runs the file it was started as | (tried by hand) |
+| [9.1](#t1) GitHub's checks | `old/`'s four tests brought up to date, line-end rules for the five files, and an image that differs from Git's is a failure.  Not yet seen on GitHub: nothing has been pushed | |
+
+`bind`, `mount`, `unmount` and `newns` are programs now (decision 9), which left rc's bank 1,042 bytes free.
+
+**Found on the way, and not mended:**
+
+* `exec nosuch` in a script loses the rest of the script: rc's own files are closed before EXEC fails.
+* An error as `>` is closed in a pipeline's stage, or in a background command, goes unsaid.
+* `exit`, `exits` and `bye` don't say so if writing HyForth's blocks fails.
+* hylang's stream writes don't look at a write cut short, so a full disk goes unsaid there.
+* After a card's `init`, the close of a file that was open before it can upset a new file's count.
+* `cp file /dev/sndctl` says "no such call"; `cat file >/dev/sndctl` works.
+* Some of HyForth's libraries close files they've written without a look at the answer.
+* C: `O_EXCL` and append are two steps each, so two tasks can still come between them.
+
+`round` (decision 10) isn't a fault, and waits till after the merge, as do Parts 2 to 10.
