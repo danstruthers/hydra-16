@@ -341,6 +341,23 @@ const POINTED = [
   ['80 again', p => p.at(301, 201), '301 201'],
 ];
 
+// vidregion's: screens scrolled in part, the bytes for vid's /term and the rows a model of the screen has after them:
+// each row its own words and colour; k LFs at the region's bottom, each a new row, then j RIs at its top
+function regionOf(rows, cols, top, bottom, k, j, mode) {
+  const S = Array.from({ length: rows }, (_, y) => ({ t: 'row ' + (y + 1), c: 1 + y % 7 }));
+  const sgr = c => '\x1b[' + (30 + c) + 'm', line = w => sgr(w.c) + w.t;
+  let b = '\x1b[m\x1b[r\x1b[2J' + S.map((w, y) => '\x1b[' + (y + 1) + ';1H' + line(w)).join('') + '\x1b[m\x1b[' + top + ';' + bottom + 'r\x1b[' + bottom + ';1H';
+  for (let i = 0; i < k; i++) { const w = { t: 'up ' + i, c: 1 + i % 7 }; S.splice(top - 1, 1); S.splice(bottom - 1, 0, w); b += '\r\n' + line(w); }
+  b += '\x1b[' + top + ';1H';
+  for (let i = 0; i < j; i++) { const w = { t: 'down ' + i, c: 1 + i % 7 }; S.splice(bottom - 1, 1); S.splice(top - 1, 0, w); b += '\x1bM\r' + line(w); }
+  return { what: cols + 'x' + rows + ', rows ' + top + ' to ' + bottom + ', ' + k + ' up, ' + j + ' down', mode, cols, rows: S, bytes: b + '\x1b[m\x1b[r' };
+}
+const REGIONS = [
+  ...[[4, 58], [1, 59], [2, 60], [1, 58], [2, 59], [20, 50], [15, 45], [16, 45], [10, 12], [1, 3], [58, 60], [1, 60]].map(([t, b]) => regionOf(60, 80, t, b, 70, 67)),
+  ...[[4, 28], [1, 29], [2, 30], [8, 22], [8, 23]].map(([t, b], i) => regionOf(30, 40, t, b, 70, 67, i ? '' : '40x30')),
+  Object.assign(regionOf(60, 80, 4, 58, 0, 0, '80x60'), { bytes: '\x1b[m\x1b[r\x1b[2J\x1b[4;58r\x1b[58;1H' + '\n'.repeat(200) + '\x1b[r', rows: Array.from({ length: 60 }, () => ({ t: '', c: 0 })), time: 200 }),
+  Object.assign(regionOf(60, 80, 4, 58, 0, 0), { bytes: '\x1b[m\x1b[r\x1b[2J\x1b[4;58r\x1b[4;1H' + '\r'.repeat(200) + '\x1b[r', rows: Array.from({ length: 60 }, () => ({ t: '', c: 0 })) }),
+];
 module.exports = {
   tests: [
     {
@@ -378,6 +395,41 @@ module.exports = {
     {
       name: 'vid', what: 'the Vera X\'s driver (vid: #v), through its files: ctl\'s state; the terminal (/term): text written and read back, a CSI move, a line erased, wrapping, BS and TAB, 70 lines scrolled, SGR\'s colours (in the map\'s cells), the cursor\'s sprite; /frame (a frame a read, 59.5 a second); /vram, /pal, /font, the files\' lengths; ctl\'s commands (mode, cursor, border, bitmap, bad ones); claims: a write to the terminal E_BUSY meanwhile, shown after the release; claim all (the font back); another task\'s (E_BUSY), ended by its end',
       init: 't_vid', cycles: 80e6, machine: { vera: true },
+    },
+    {
+      name: 'vidregion', what: 'vid\'s scrolling regions (CSI t;b r), written to /term by cat: LF at the bottom and RI at the top of regions of every kind (all but a row or three, half, a few rows, the top\'s, the bottom\'s), at 80x60 and 40x30, more times than the map has rows (64: its ring gone round): each screen the characters and the colours a model of it has; and a region of most of the screen, a console window\'s, a row up in under 25,000 cycles (its map turned, the few rows outside it copied; its 55 rows copied, some 110,000: Dingus Quest Zero\'s answers late for it, 2026-12-26)',
+      init: 't_rc', cycles: 400e6,
+      get pc() { return { files: Object.fromEntries(REGIONS.map((r, i) => ['r' + i, r.bytes])) }; },
+      get machine() { return { vera: true, input: typed(REGIONS.flatMap((r, i) => [...(r.mode ? ['echo mode ' + r.mode + ' > /dev/vid/ctl', 'echo > /dev/vid/term'] : []), 'cat /pc/r' + i + ' > /dev/vid/term', 'echo region ' + i]).map(l => [l])) }; },
+      expect: ['\nregion ' + (REGIONS.length - 1) + '\n'],   // (A mode's change: the next write refused, the echo's: the console's to paint again)
+      start(m) {
+        const a = m.acia, shown = a.shown, read = a.read;
+        let l = '', k = '', t = 0;
+        this.seen = []; this.took = [];
+        a.read = (r, c) => { if (r === 0 && a.rdrf) { if (a.rx === 13) { if (/^cat/.test(k)) t = m.cpu.cyc; k = ''; } else k += String.fromCharCode(a.rx); } return read(r, c); };
+        a.shown = (v, c) => {                   // (Each screen as its "region N" comes)
+          shown(v, c);
+          if (v === 10 || v === 13) { const q = /^region (\d+)$/.exec(l); if (q && !this.seen[q[1]]) { const s = m.vera.cells(); this.seen[q[1]] = s && { cols: s.cols, chars: [...s.chars], attrs: [...s.attrs] }; } l = ''; }
+          else { if (l === '' && v === 0x25 && t) { this.took.push(m.cpu.cyc - t); t = 0; } l += String.fromCharCode(v); }
+        };
+      },
+      check(m) {
+        const f = [];
+        REGIONS.forEach((r, i) => {
+          const s = this.seen[i], bad = [];
+          if (!s || s.cols !== r.cols) { f.push(r.what + ': no screen of ' + r.cols + ' columns'); return; }
+          r.rows.forEach((w, y) => {
+            const at = y * s.cols, t = String.fromCharCode(...s.chars.slice(at, at + s.cols)).trimEnd();
+            if (t !== w.t || (w.t && s.attrs[at] !== w.c)) bad.push((y + 1) + ' ' + JSON.stringify(t) + ' ' + s.attrs[at] + ', not ' + JSON.stringify(w.t) + ' ' + w.c);
+          });
+          if (bad.length) f.push(r.what + ': ' + bad.length + ' rows wrong: ' + bad.slice(0, 3).join('; '));
+        });
+        const n = REGIONS.findIndex(r => r.time), each = Math.round((this.took[n] - this.took[n + 1]) / REGIONS[n].time);
+        this.notes = ['a console window\'s region up a row: ' + each + ' cycles'];
+        if (!(each < 25000)) f.push('a console window\'s region up a row: ' + each + ' cycles, not under 25,000');
+        return f;
+      },
+      sdcard: false
     },
     {
       name: 'vid-none', what: 'vid with no card: its init looks for DETECT_TICKS, then ends; no #v (E_NODEV)',

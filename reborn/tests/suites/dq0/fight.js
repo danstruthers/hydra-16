@@ -1426,7 +1426,12 @@ module.exports = {
           if (+pen[6] !== up) f.push('the universal penalty not every level told (' + up + '): ' + pen[6]);
         }
         if (down < 0) return [...f, 'the character never knocked senseless'];
-        if (!/Everything goes black\..*UP \d+ OUT/.test(s)) f.push('OUT not on the status line as it lay senseless');
+        // (At each fall: the status line that stands as it's told, drawn from the character as it is and so perhaps a word before the news, or the next drawn)
+        for (const b of s.matchAll(/Everything goes black\./g)) {
+          const was = [...s.slice(0, b.index).matchAll(/UP \d+(?: ([A-Z]+))?/g)].pop(), next = s.slice(b.index).match(/UP \d+(?: ([A-Z]+))?/);
+          if (!(was && was[1] === 'OUT') && !(next && next[1] === 'OUT')) f.push('OUT not on the status line as it lay senseless');
+        }
+        if (!/Everything goes black\./.test(s)) f.push('its fall not told');
         const after = all.slice(down + 1).filter(e => e.def === 0);
         if (after.length) f.push('struck at after it fell: ' + after.map(e => e.out).join(', '));
         const ko = all[down], kt = T.find(t => t.dens.includes(ko) || t.events.includes(ko)), pc = kt && kt.after && kt.after.pc;   // (Unseen as it lay senseless, the user's, 2026-11-14: their going off by their moves)
