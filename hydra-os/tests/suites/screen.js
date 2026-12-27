@@ -358,6 +358,46 @@ const REGIONS = [
   Object.assign(regionOf(60, 80, 4, 58, 0, 0, '80x60'), { bytes: '\x1b[m\x1b[r\x1b[2J\x1b[4;58r\x1b[58;1H' + '\n'.repeat(200) + '\x1b[r', rows: Array.from({ length: 60 }, () => ({ t: '', c: 0 })), time: 200 }),
   Object.assign(regionOf(60, 80, 4, 58, 0, 0), { bytes: '\x1b[m\x1b[r\x1b[2J\x1b[4;58r\x1b[4;1H' + '\r'.repeat(200) + '\x1b[r', rows: Array.from({ length: 60 }, () => ({ t: '', c: 0 })) }),
 ];
+// (And scrolls together, as the console sends a few lines' (ESC D each, words between): vid's done as one, pend: 1 to 7
+// at a time, then a write's end in the middle of some; then 200 of them, timed)
+function scrollsOf(rows, cols, top, bottom) {
+  const r = regionOf(rows, cols, top, bottom, 0, 0), S = r.rows, up = (n, c) => { for (let i = 0; i < n; i++) { S.splice(top - 1, 1); S.splice(bottom - 1, 0, { t: '', c }); } };
+  let b = r.bytes.slice(0, -'\x1b[m\x1b[r'.length) + '\x1b[' + bottom + ';1H';
+  for (let i = 0; i < 60; i++) {
+    const n = 1 + i % 7, c = 1 + i % 6, w = { t: 'by ' + n + ', ' + i, c };
+    b += '\x1bD'.repeat(n) + '\r\x1b[' + (30 + c) + 'm' + w.t;
+    up(n, c);
+    S[bottom - 1] = w;
+    if (i % 5 === 4) { b += '\x1bD\x1bD\x1b[A\rover'; up(2, c); S[bottom - 2] = { t: 'over', c }; b += '\x1b[B'; }   // (Words above the bottom row, after two)
+  }
+  return Object.assign(r, { what: cols + 'x' + rows + ', rows ' + top + ' to ' + bottom + ', up 1 to 7 at a time', bytes: b + '\x1b[m\x1b[r' });
+}
+REGIONS.splice(-2, 0, ...[[4, 58], [1, 59], [2, 60], [20, 50]].map(([t, b]) => scrollsOf(60, 80, t, b)));
+REGIONS[REGIONS.length - 6].mode = '80x60';
+delete REGIONS[REGIONS.length - 2].mode;
+REGIONS.push(Object.assign(regionOf(60, 80, 4, 58, 0, 0), { bytes: '\x1b[m\x1b[r\x1b[2J\x1b[4;58r\x1b[58;1H' + '\x1bD'.repeat(200) + '\x1b[r', rows: Array.from({ length: 60 }, () => ({ t: '', c: 0 })), together: 200 }),
+  Object.assign(regionOf(60, 80, 4, 58, 0, 0), { bytes: '\x1b[m\x1b[r\x1b[2J\x1b[4;58r\x1b[58;1H' + '\x1b7'.repeat(200) + '\x1b[r', rows: Array.from({ length: 60 }, () => ({ t: '', c: 0 })) }));   // (As many bytes, none scrolled)
+
+// A run of plain letters put in the window at once (vt.s's vt_run: vtrun's): what it may do and what it leaves to the
+// letters' own way.  [what, bytes], the rows 1 to 22 written; the same bytes with a NUL after each letter (it does
+// nothing, and ends a run) are the letters one at a time
+const VT_RUNS = [
+  ['plain, in colours', 'a plain line of words\r\n\x1b[31mred words\x1b[1;44m bold on blue\x1b[m and plain'],
+  ['a row full, and past it', 'X'.repeat(80) + '\r\n' + 'Y'.repeat(200) + '\r\nZ'],
+  ['to the last columns', '\x1b[2;70H0123456789\x1b[3;71H0123456789\x1b[4;72H0123456789\x1b[5;80Hab'],
+  ['over what was there', 'the old words of a row\x1b[1;5H\x1b[32mNEW\x1b[m\x1b[2;30Hfar on\x1b[2;3Hnear\x1b[2;50Hfarther\x1b[1;8H\x1b[K'],
+  ['a letter over again', 'abcdef\x1b[4bg\r\n' + 'h'.repeat(79) + 'i\x1b[2bj'],
+  ['inserted, and not', 'abcdef\x1b[1;3H\x1b[4hXYZ\x1b[4lQR'],
+  ['graphics, and not', 'ab\x1b(0qqxx\x1b(Bqqxx\x0eqq\x0fqq'],
+  ['no wrap', '\x1b[?7l' + 'W'.repeat(90) + 'v\x1b[?7h\r\nafter'],
+  ['tabs, back spaces, reversed', 'one\ttwo\x08\x08W\r\n\x1b[7mreversed words\x1b[27m not\x1b[?5l'],
+  ['a double row', '\x1b#6double words\r\nsingle words'],
+  ['a long write', Array.from({ length: 20 }, (_, i) => 'row ' + (i + 1) + ' ' + String.fromCharCode(97 + i).repeat(20 + 3 * i)).join('\r\n')],
+].map(([what, b]) => { const all = '\x1b[m\x1b[2J\x1b[H' + b;
+  return { what, run: all, single: all.replace(/\x1b(?:\[[0-9;?]*[A-Za-z]|[()#].)|[\x20-\x7e]/g, s => s + '\0') }; });
+
+// kdev's bus and its looks at the keyboard's controller (kdevbus's)
+const KEYS_BUS = 'echo typed at the keyboard\r';
 module.exports = {
   tests: [
     {
@@ -397,8 +437,8 @@ module.exports = {
       init: 't_vid', cycles: 80e6, machine: { vera: true },
     },
     {
-      name: 'vidregion', what: 'vid\'s scrolling regions (CSI t;b r), written to /term by cat: LF at the bottom and RI at the top of regions of every kind (all but a row or three, half, a few rows, the top\'s, the bottom\'s), at 80x60 and 40x30, more times than the map has rows (64: its ring gone round): each screen the characters and the colours a model of it has; and a region of most of the screen, a console window\'s, a row up in under 25,000 cycles (its map turned, the few rows outside it copied; its 55 rows copied, some 110,000: Dingus Quest Zero\'s answers late for it, 2026-12-26)',
-      init: 't_rc', cycles: 400e6,
+      name: 'vidregion', what: 'vid\'s scrolling regions (CSI t;b r), written to /term by cat: LF at the bottom and RI at the top of regions of every kind (all but a row or three, half, a few rows, the top\'s, the bottom\'s), at 80x60 and 40x30, more times than the map has rows (64: its ring gone round): each screen the characters and the colours a model of it has; and a region of most of the screen, a console window\'s, a row up in under 25,000 cycles (its map turned, the few rows outside it copied; its 55 rows copied, some 110,000: Dingus Quest Zero\'s answers late for it, 2026-12-26), and scrolls together in one write done as one, under 0.6 of that each (2026-12-27)',
+      init: 't_rc', cycles: 700e6,
       get pc() { return { files: Object.fromEntries(REGIONS.map((r, i) => ['r' + i, r.bytes])) }; },
       get machine() { return { vera: true, input: typed(REGIONS.flatMap((r, i) => [...(r.mode ? ['echo mode ' + r.mode + ' > /dev/vid/ctl', 'echo > /dev/vid/term'] : []), 'cat /pc/r' + i + ' > /dev/vid/term', 'echo region ' + i]).map(l => [l])) }; },
       expect: ['\nregion ' + (REGIONS.length - 1) + '\n'],   // (A mode's change: the next write refused, the echo's: the console's to paint again)
@@ -424,12 +464,85 @@ module.exports = {
           });
           if (bad.length) f.push(r.what + ': ' + bad.length + ' rows wrong: ' + bad.slice(0, 3).join('; '));
         });
+        const g = REGIONS.findIndex(r => r.together), all = Math.round((this.took[g] - this.took[g + 1]) / REGIONS[g].together);
         const n = REGIONS.findIndex(r => r.time), each = Math.round((this.took[n] - this.took[n + 1]) / REGIONS[n].time);
-        this.notes = ['a console window\'s region up a row: ' + each + ' cycles'];
+        this.notes = ['a console window\'s region up a row: ' + each + ' cycles; with others, in one write: ' + all];
+        if (!(all < 0.6 * each)) f.push('200 rows up in one write: ' + all + ' cycles a row, not under 0.6 of one alone\'s ' + each + ' (vid\'s pend)');
         if (!(each < 25000)) f.push('a console window\'s region up a row: ' + each + ' cycles, not under 25,000');
         return f;
       },
       sdcard: false
+    },
+    {
+      name: 'vtrun', what: 'a run of plain letters put in the console\'s window at once (vt.s\'s vt_run, the screen alone following): in colours, to a row\'s end and past it, over what was there, repeated (REP), inserted, in DEC graphics, with autowrap off, on a double row, a long write: the screen (its characters, its colours) and the window\'s /text the same as with the letters one at a time (a NUL after each, which ends a run), the characters a VT100\'s (sim/lib/vt.js)',
+      init: 't_rc', cycles: 400e6,
+      get pc() { return { files: Object.fromEntries(VT_RUNS.flatMap((r, i) => [['run' + i, vtFile(r.run)], ['one' + i, vtFile(r.single)]])) }; },
+      get machine() { return { vera: true, input: typed([['start cons screen'], ...VT_RUNS.flatMap((r, i) => ['run', 'one'].map(k => ['cat /pc/' + k + i + " >'#k/cons'; sleep 1; echo shown " + k + i]))]) }; },
+      expect: ['\nshown one' + (VT_RUNS.length - 1) + '\n'],
+      start(m) {
+        const shown = m.acia.shown, seen = this.seen = {};
+        let l = '';
+        m.acia.shown = (v, c) => {
+          shown(v, c);
+          if (v !== 10 && v !== 13) { l += String.fromCharCode(v); return; }
+          const q = /^shown (\w+)$/.exec(l), s = q && m.vera.cells();
+          if (s) seen[q[1]] = { cols: s.cols, chars: [...s.chars], attrs: [...s.attrs] };
+          l = '';
+        };
+      },
+      check() {
+        const f = [];
+        VT_RUNS.forEach((r, i) => {
+          const a = this.seen['run' + i], b = this.seen['one' + i], want = vtModel(r.run);
+          if (!a || !b) { f.push(r.what + ': no screen'); return; }
+          for (let y = 2; y < 25; y++) {        // (The window's rows, below the bar and its header)
+            const row = s => String.fromCharCode(...s.chars.slice(y * s.cols, (y + 1) * s.cols)), n = 'row ' + (y - 1);
+            if (row(a) !== row(b)) { f.push(r.what + ', ' + n + ': ' + JSON.stringify(row(a).trimEnd()) + ', one at a time ' + JSON.stringify(row(b).trimEnd())); break; }
+            if (a.attrs.slice(y * a.cols, (y + 1) * a.cols).join() !== b.attrs.slice(y * b.cols, (y + 1) * b.cols).join()) { f.push(r.what + ', ' + n + ': its colours not as one at a time'); break; }
+            const w = want.screen[y - 2];
+            if (y < 24 && !w.dw && !/graphics/.test(r.what) && row(a).trimEnd() !== VT.rowText(w).trimEnd()) { f.push(r.what + ', ' + n + ': ' + JSON.stringify(row(a).trimEnd()) + ', a VT100\'s ' + JSON.stringify(VT.rowText(w))); break; }
+          }
+        });
+        return f;
+      },
+    },
+    {
+      name: 'forescreen', what: 'the foreground two calls down (sched.s\'s fore_ok): a foreground program that writes to the screen\'s console again and again, the console calling the screen\'s driver (vid), beside a background task counting: vid, a tick come in its call, still in the foreground with them, so the counter takes 5 times its CPU time at least (some 3, vid waiting for the background\'s turn, till 2026-12-27: an answer\'s first letter on the Vera X 100,000 cycles late and more), and at most FORE_RUN + 3 times (it isn\'t starved)',
+      init: 't_rc', modules: ['t_fore'], cycles: 300e6,
+      get machine() { return { vera: true, input: typed([['start cons screen'], ["'#m/t_fore' f >'#k/cons' &"], ["'#m/t_fore' c; echo ratio $status"]]) }; },
+      expect: ['\nratio '],
+      check(m, out) {
+        const n = +(/\nratio (\d+)/.exec(out.replace(/\r/g, '')) || [])[1];
+        this.notes = ['the counter: ' + n + ' times its CPU time'];
+        return n >= 5 && n <= 11 ? [] : ['the counter took ' + n + ' times its CPU time, not 5 to 11'];
+      },
+    },
+    {
+      name: 'kdevbus', what: 'kdev and the keyboard\'s controller: its bus at 40 kHz, near enough, on either board (gpio.inc\'s half bits: 18 kHz on a 1.8D till 2026-12-27); its looks: some 20 a second with no one at the keyboard, some 100 as someone types, 20 again at once after an Enter (an answer\'s first letter on the screen the sooner)',
+      init: 'init', cycles: 400e6,
+      get machine() { return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'shellbus'), input: '\u0100'.repeat(16) + '\u0102' + KEYS_BUS + '\u0100'.repeat(8) + '\u0103\r\u0101echo do^ne\r' }; },
+      expect: ['\ndone\n'],
+      start(m) {
+        const bus = m.i2c.bus, s = m.smc, addr = s.addr, key = s.key;
+        this.bits = []; this.looks = []; this.keys = [];
+        let was = 1, last = 0;
+        m.i2c.bus = (c, d) => { if (c && !was) { const g = m.cpu.cyc - last; last = m.cpu.cyc; if (g < 2000) this.bits.push(g); } was = c; return bus(c, d); };
+        s.addr = rw => { if (rw) this.looks.push(m.cpu.cyc); return addr(rw); };
+        s.key = (n, down) => { if (down) this.keys.push(m.cpu.cyc); return key(n, down); };
+      },
+      check(m) {
+        const f = [], mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1], khz = m.clock * 1000 / mid(this.bits), tick = m.clock * 1e6 / 200;
+        const gaps = (a, b) => { const l = this.looks.filter(t => t >= a && t < b); return l.slice(1).map((t, i) => (t - l[i]) / tick).filter(g => g > 0.5); };
+        const k = this.keys, enter = k[k.length - 1], first = k[0];
+        if (k.length !== KEYS_BUS.length) return [k.length + ' keys typed, not ' + KEYS_BUS.length];
+        const busy = mid(gaps(first + 2 * tick, enter)), after = mid(gaps(enter + 12 * tick, enter + 150 * tick)), idle = mid(gaps(first - 100 * tick, first));
+        this.notes = ['the bus at ' + khz.toFixed(1) + ' kHz; a look every ' + busy.toFixed(1) + ' ticks as someone types, ' + after.toFixed(1) + ' after the Enter, ' + idle.toFixed(1) + ' before'];
+        if (!(khz >= 36 && khz <= 46)) f.push('the bus at ' + khz.toFixed(1) + ' kHz, not 40, near enough');
+        if (!(busy <= 3)) f.push('a look every ' + busy.toFixed(1) + ' ticks as someone types, not 2');
+        if (!(after >= 8 && after <= 12)) f.push('a look every ' + after.toFixed(1) + ' ticks after an Enter, not 10');
+        if (!(idle >= 8 && idle <= 12)) f.push('a look every ' + idle.toFixed(1) + ' ticks with no one at the keyboard, not 10');
+        return f;
+      },
     },
     {
       name: 'vid-none', what: 'vid with no card: its init looks for DETECT_TICKS, then ends; no #v (E_NODEV)',

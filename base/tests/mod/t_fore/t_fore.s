@@ -9,6 +9,7 @@
 ;               time meanwhile (TASKINFO's, in ticks)
 ;   "p"         TASKFORE its parent: end with 0, or $E0 + the error
 ;   "w"         a server called for good: a space written to the console (ser's) again and again
+;   "f"         itself in the foreground, then as "w" (run by hydra-os's forescreen, on a console with a driver of its own)
 
 .include "hydra.inc"
 .include "hw.inc"
@@ -239,6 +240,13 @@ child:
 :
             cmp         #'w'
             bne         :+
+            jmp         c_write
+:
+            cmp         #'f'
+            bne         :+
+            jsr         GETPID
+            ldx         #1
+            jsr         TASKFORE
             jmp         c_write
 :
             lda         #$EE

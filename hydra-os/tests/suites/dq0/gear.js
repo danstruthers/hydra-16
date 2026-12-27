@@ -131,6 +131,8 @@ function gearKnown(tests) {
   return tests;
 }
 
+const DARKTAKE = ['drop the torch', 'go down the stairs', 'take the torch', 'take the sword', 'drop the backpack', 'take the backpack'];   // (dq0darktake's lines)
+
 module.exports = {
   tests: [
     {
@@ -973,6 +975,23 @@ module.exports = {
         // (Each inventory's first letter held, D17's: the first game's, and its lines typed again at the menacing pace and as
         // the game is played, dq0Paces', its fourth and fifth games)
         dq0HeldPaces(this, f, this.notes, this.timer, [0, 3, 4], LETTERX[0].filter(l => l === 'inventory').map(l => ({ line: l, want: 'You carry' })));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0darktake', reach: true, near: ['gear', 'parser'], what: "Dingus Quest Zero's takes in the dark (2026-12-27): the torch put down, the stairs down into the dark; a thing not there, and one at its feet, taken: \"You feel for the torch.\" at once, as every other verb with a thing says it there (its answer alone, 1.0-1.9M cycles after the Enter, before), then the world's word (\"You see no torch here.\", \"Taken.\"); each first letter within the user's 720,000 cycles, at the turns pace, the menacing and as played",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: dq0Typed(dq0Game({ char: 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', lines: ['echo b115200 >/dev/serctl', 'dq0 -p t -s 3 -c /ram/c.hm -T', ...DARKTAKE, 'quit',
+        ...dq0Paces('dq0 -p t -s 3 -c /ram/c.hm -T', DARKTAKE), 'echo $status'] })) },
+      start(m) { this.timer = dq0Timer(m); dq0Asks(m, [3]); },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], o = dq0Story(dq0Own(out)).replace(/\[?[#.]{2,}\]? ?/g, ' ').replace(/\s+/g, ' ');
+        this.notes = [];
+        for (const [l, w] of [['take the torch', 'You feel for the torch. You see no torch here.'], ['take the sword', 'You feel for the sword. You see no sword here.'], ['take the backpack', 'You feel for the backpack. Taken.']])
+          if (!o.includes('> ' + l + ' ' + w)) f.push(l + ': not ' + JSON.stringify(w) + ': ' + JSON.stringify((o.split('> ' + l + ' ')[1] || '').slice(0, 120)));
+        dq0HeldPaces(this, f, this.notes, this.timer, [0, 1, 2], DARKTAKE.filter(l => /^take/.test(l)).map(l => ({ line: l, want: 'You feel for' })));
         return f;
       },
       sdcard: true
