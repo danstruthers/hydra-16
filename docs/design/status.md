@@ -234,8 +234,8 @@ WDC W65C51N build and with a 7.16 MHz build pass but for a budget each, missed s
 the WDC build the load test's `SPAWN` of a module in place, 53,964 cycles (its budget 50,000), and on the 7.16 MHz
 build the console test's longest IRQs-off stretch, 201 cycles (200).  The hardware test, entered from POST in the
 emulator, passes its whole quick run, its BIOS and paged ROM checksums included.  In the danlang emulator
-(`sim/test.js --dl`) the sound test is skipped (it makes no sound: `jsOnly`), and the other 114 pass, the Vera X's
-among them (`sim/dl/vera.dl`), the text windows' screen tests too.
+(`sim/test.js --dl` then; in danlang's repository since December 2026) the sound test is skipped (it makes no sound:
+`jsOnly`), and the other 114 pass, the Vera X's among them (`vera.dl`), the text windows' screen tests too.
 
 ## The board
 

@@ -7,7 +7,7 @@
 // base's (system: 'base') boots the base's image: modules/rom.txt's modules (ser, kdev, wozmon), less its without, and
 // its own (tests/mod's: obj/tests), its init.  A test with an image() of its own boots that (samples/tinyos/test.js's).
 //
-// Usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N] [--board B]
+// Usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--emulator FILE] [--modules N] [--board B]
 //   NAME      only these tests (default: all)
 //   --changed [REF]  of those, only the ones what's changed since REF can affect (sim/select.js: the files changed
 //             since REF's merge base with HEAD, committed or not, and the new ones, each mapped to areas by the
@@ -27,12 +27,18 @@
 //   --board B  the board each test's machine is: 2.0A (the default, or HYDRA_BOARD's), 1.8D, or both, the whole run on 1.8D,
 //             then on 2.0A.  A test's cycles are the board's clock's, twice as many a second on a 2.0A: its limit
 //             is twice as many there; its budgets, the CPU's work, are the same but where a test says otherwise
-//   --dl      in the danlang emulator (HydraOS's: hydra-os/sim/dl), not sim/lib's; judged the same way.  A test marked
-//             jsOnly (its reason: the sound, which sim/dl doesn't make) is skipped there, and said so (SKIP)
+//   --emulator FILE  in another emulator, not sim/lib's, judged the same way: danlang's, say, in danlang's repository
+//             (hydra/bridge.js).  FILE, a Node module, plugs it in: module.exports = ({ base, root }) => run, given the
+//             base's folder and the system's; run(t, machine, opt, extra) runs test t on a machine with those options
+//             (sim/lib/machine.js's), extra: { cycles (its limit), image (the paged ROM), marks (the strings whose cycles
+//             are wanted), bootDone (BOOT_DONE's address), peer (the PC's end of the serial line: push(byte, cycle), send) },
+//             and gives (a promise) { m (the machine as judge and the test's check look at it), marks: { string: cycle } };
+//             run.skips(t), if there is one: why it can't run test t, or null.
+//             A test marked jsOnly (its reason: the sound, which danlang's doesn't make) is skipped there, and said so (SKIP)
 // A test marked skip (its reason: not to be run for now) is skipped everywhere, and said so (SKIP); one marked skip20
 // (its reason) on a 2.0A board
 // From Node: setup(env) gives the runner a system: { root (its folder: obj/build.json's options), tests, IRQ_OFF_MAX,
-// image(t) (its own; the base's tests still the base's), build(), pcFolder(t, opt), runDl(t, machine, opt, extra),
+// image(t) (its own; the base's tests still the base's), build(), pcFolder(t, opt),
 // prompts (its prompts, for a test's input that waits for one: sim/lib/acia.js), base (false: its own tests alone, not
 // the base's first), self (the file a test's process runs: its --one; if not given, the program started), instrument(t, opt) (or none: a test's own watch on the machine,
 // { boot: its boot's options (its pcWatches added to the run's, its log called after the run's), attach(m) as it's
@@ -57,7 +63,7 @@ const { readManifest, hwtest } = require('../build.js');
 
 const BASE = path.join(__dirname, '..');
 // The system the tests are run for (setup): the base's own, unless a system on it says otherwise
-const env = { root: BASE, tests: null, IRQ_OFF_MAX: 200, image: null, build: null, pcFolder: null, runDl: null,
+const env = { root: BASE, tests: null, IRQ_OFF_MAX: 200, image: null, build: null, pcFolder: null,
   self: require.main ? require.main.filename : __filename, prompts: null, base: true,
   instrument: null, summary: null, areas: null, testFiles: null, testHelpers: null, scenes: null, ref: null, restrict: null, trend: null };
 function setup(e) { Object.assign(env, e); }
@@ -132,13 +138,14 @@ function runTest(t, opt) {
   return r;
 }
 
-// Test t run in the danlang emulator (sim/dl: bridge.js runs it), judged as runTest's is.  OUT: (a promise) runTest's
-async function runTestDl(t, opt) {
+// Test t run in another emulator (opt.emulator: --emulator's FILE), judged as runTest's is.  OUT: (a promise) runTest's
+let other = null;
+const emulatorOf = opt => other || (other = require(opt.emulator)({ base: BASE, root: env.root }));
+async function runTestOther(t, opt) {
   const bootDone = labels().byName.get('BOOT_DONE');
   const pc = t.pc ? env.pcFolder(t, opt) : null;
   const machine = Object.assign({ acia: built().acia }, t.machine || {});   // (A getter's, once: its cards, its peer)
-  if (!env.runDl) throw new Error('--dl: the danlang emulator is HydraOS\'s (hydra-os/sim/test.js)');
-  const { m, marks } = await env.runDl(t, machine, opt,
+  const { m, marks } = await emulatorOf(opt)(t, machine, opt,
     { cycles: t.cycles * multOf(machine.board || defaultBoard()), image: image(t), marks: markNamesOf(t), bootDone, peer: pc ? pc.host : machine.pcHost || null });
   m.pc = pc;
   const out = m.out.replace(/\r/g, ''), r = out.match(new RegExp('^' + t.init + ': (PASS|FAIL)', 'm'));
@@ -231,7 +238,7 @@ function parallel(list, opt) {
       for (; running < opt.jobs && next < order.length; next++) {
         const i = order[next], t = list[i], args = [env.self, '--one', t.name, '--seed', String(opt.seed)];
         if (opt.verbose) args.push('-v');
-        if (opt.dl) args.push('--dl');
+        if (opt.emulator) args.push('--emulator', opt.emulator);
         const p = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'inherit'] }), t0 = Date.now();
         let text = '';
         running++;
@@ -266,13 +273,13 @@ function lastTimes() {
   catch (e) { return {}; }
 }
 
-const USAGE = 'usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N] [--board 1.8D|2.0A|both]';
+const USAGE = 'usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--emulator FILE] [--modules N] [--board 1.8D|2.0A|both]';
 
 // The selector's view of the system (sim/select.js): its top, its tests, its tests files, its areas
 function selectorOf(tests, opt) {
   const sel = require('./select.js'), top = sel.topOf(env.root);
   const files = env.testFiles || { [path.relative(top, path.join(BASE, 'tests', 'tests.js')).split(path.sep).join('/')]: tests };
-  return { sel, o: { top, tests, files, helpers: env.testHelpers || [path.relative(top, path.join(BASE, 'tests', 'lib', 'cards.js')).split(path.sep).join('/')], areas: env.areas || require('../tests/areas.js'), dl: !!opt.dl } };
+  return { sel, o: { top, tests, files, helpers: env.testHelpers || [path.relative(top, path.join(BASE, 'tests', 'lib', 'cards.js')).split(path.sep).join('/')], areas: env.areas || require('../tests/areas.js') } };
 }
 
 // The tests to run: the NAMEs and --near's (or all), the system's narrowing (restrict) when no NAME's given, then of
@@ -311,7 +318,7 @@ function listing(tests, c, opt) {
     const w = c.why ? c.why.get(t.name) || ['all'] : ['all'];
     console.log('RUN  ' + (t.name + ' ').padEnd(16) + w.slice(0, 2).join('; ') + (w.length > 2 ? '; and ' + (w.length - 2) + ' more' : ''));
   }
-  console.log(c.list.length + ' of ' + tests.length + ' tests would run' + (opt.dl ? ' (with --dl)' : '') + (process.env.RULES ? ' (RULES=' + process.env.RULES + ')' : ''));
+  console.log(c.list.length + ' of ' + tests.length + ' tests would run' + (process.env.RULES ? ' (RULES=' + process.env.RULES + ')' : ''));
 }
 
 async function main(argv) {
@@ -323,7 +330,10 @@ async function main(argv) {
     else if (argv[i] === '--build') opt.build = true;
     else if (argv[i] === '-j') opt.jobs = Math.max(1, Math.floor(+argv[++i]) || 1);
     else if (argv[i] === '--one') opt.one = argv[++i];        // (parallel's: one test, its report, its status)
-    else if (argv[i] === '--dl') opt.dl = true;
+    else if (argv[i] === '--emulator') {
+      opt.emulator = path.resolve(argv[++i] || '');
+      if (!fs.existsSync(opt.emulator) || !fs.statSync(opt.emulator).isFile()) { console.error('--emulator: no file ' + (argv[i] || 'given')); process.exit(2); }
+    }
     else if (argv[i] === '--modules') process.env.HYDRA_MODULES = String(+argv[++i]);   // (The tests' processes inherit it)
     else if (argv[i] === '--board') {
       const b = (argv[++i] || '').toLowerCase() === 'both' ? Object.keys(BOARDS) : [(argv[i] || '').toUpperCase()];
@@ -342,7 +352,7 @@ async function main(argv) {
     else opt.names.push(argv[i]);
   }
   if (opt.one) {
-    const t = tests.find(x => x.name === opt.one), r = report(t, await (opt.dl ? runTestDl : runTest)(t, opt), opt, labels());
+    const t = tests.find(x => x.name === opt.one), r = report(t, await (opt.emulator ? runTestOther : runTest)(t, opt), opt, labels());
     console.log(r.text + '\n' + CPU_MARK + cpuMs());           // (Its CPU time: parallel's, taken off)
     process.exit(r.ok ? 0 : 1);
   }
@@ -350,9 +360,11 @@ async function main(argv) {
   const c = choose(tests, opt), named = c.list;
   if (opt.list) { listing(tests, c, opt); process.exit(0); }
   if (!named.length) { console.log('no test to run: ' + (opt.changed !== undefined ? 'none depends on what\'s changed' : 'none of these')); process.exit(0); }
-  const list = named.filter(t => !t.skip && !(opt.dl && t.jsOnly));
+  const cant = opt.emulator && emulatorOf(opt).skips || (() => null);
+  const whyNot = new Map(named.map(t => [t, t.skip || (opt.emulator ? t.jsOnly || cant(t) : null)]));
+  const list = named.filter(t => !whyNot.get(t));
   const skipped = (t, why) => console.log('SKIP ' + (t.name + ' ').padEnd(8) + t.what + '  (' + why + ')');
-  for (const t of named) if (!list.includes(t)) skipped(t, t.skip || t.jsOnly);
+  for (const t of named) if (whyNot.get(t)) skipped(t, whyNot.get(t));
   let bad = 0;
   for (const board of opt.boards || [defaultBoard()]) {
     process.env.HYDRA_BOARD = board;
@@ -373,7 +385,7 @@ async function runAll(list, opt, board) {
   else {
     const lbl = labels();
     for (const t of list) {
-      const s = Date.now(), c0 = cpuMs(), r = report(t, await (opt.dl ? runTestDl : runTest)(t, opt), opt, lbl);
+      const s = Date.now(), c0 = cpuMs(), r = report(t, await (opt.emulator ? runTestOther : runTest)(t, opt), opt, lbl);
       console.log(r.text);
       times(opt, t, r.text, Date.now() - s, cpuMs() - c0);
       if (!r.ok) failed++;
@@ -397,4 +409,4 @@ function isRef(r) {
 }
 
 if (require.main === module) main(process.argv.slice(2));
-module.exports = { setup, main, runTest, runTestDl, image, baseImage, choose, selectorOf };
+module.exports = { setup, main, runTest, image, baseImage, choose, selectorOf };

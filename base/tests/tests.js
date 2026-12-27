@@ -285,7 +285,7 @@ module.exports = {
       init: 't_sem', cycles: 30e6,
     },
     {
-      name: 'speed', what: 'SPEED: this task\'s speed asked, set and put back, kept through far calls and switches; twice the work in the same ticks fast as slow; a slow task\'s children slow (SPAWN, EXEC), a child\'s own speed no other task\'s, a driver fast whoever started it (a 1.8D board: always slow)',
+      name: 'speed', jsOnly: 'its check reads the tasks\' RAM, which the danlang emulator doesn\'t give', what: 'SPEED: this task\'s speed asked, set and put back, kept through far calls and switches; twice the work in the same ticks fast as slow; a slow task\'s children slow (SPAWN, EXEC), a child\'s own speed no other task\'s, a driver fast whoever started it (a 1.8D board: always slow)',
       init: 't_speed', modules: ['t_late'], cycles: 30e6,
       // (Each task's W in its frame, FR_W past its stack pointer (TK_SP): layout.inc.  Init has ended)
       check(m) {

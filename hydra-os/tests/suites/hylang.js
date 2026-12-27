@@ -731,7 +731,7 @@ module.exports = {
     },
     {
       // (A program starts on a tick, whenever its line was typed: the clocks alone gave the same key again, 24 December 2026)
-      name: 'hynewkey', what: 'new-key\'s keys not to be guessed from the time they\'re made: they\'re of what\'s in RAM nobody has used since the power came on; the same machine again makes the same key, and with one bit of that RAM otherwise, another',
+      name: 'hynewkey', jsOnly: 'its check reads the machine\'s RAM, which the danlang emulator doesn\'t give', what: 'new-key\'s keys not to be guessed from the time they\'re made: they\'re of what\'s in RAM nobody has used since the power came on; the same machine again makes the same key, and with one bit of that RAM otherwise, another',
       init: 't_rc', cycles: 60e6,
       machine: { seed: 1, input: '\u0101echo \'(print (new-key))(exit 0)\' >/ram/k.hl; hylang /ram/k.hl; echo status $status\r' },
       expect: ['\nstatus\n%'],

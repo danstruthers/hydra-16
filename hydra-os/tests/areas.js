@@ -91,7 +91,7 @@ const rules = [
   // (the tests' ROM is made from obj/, their card is bin/sdcard.img, as the build made them)
   ['hydra-os/sdcard/', ['sdcard']],
   ['hydra-os/bin/', ['none']],
-  // The emulator and its tools: the PC tool's, the danlang emulator (--dl's)
+  // The emulator and its tools: the PC tool's
   ['base/sim/lib/pointer.js', ['word:createPointer']],
   ['hydra-os/sim/lib/pchost.js', ['pc', 'word:pcHost']],
   ['hydra-os/pc/lib/gridfs.js', ['word:gridOf']],
@@ -110,7 +110,6 @@ const rules = [
   ['hydra-os/sim/tools/', ['none']],                          // (Short files at the PC tools' old names)
   ['hydra-os/sim/measure/', ['none']],                        // (The benchmarks and the profilers)
   ['hydra-os/sim/tiers.js', ['none']],                         // (The tiers' steps: --tier's, no test's)
-  ['hydra-os/sim/dl/', ['dl']],                                 // (--dl's: every test then)
   [/^hydra-os\/sim\/(web\.js|web\/|run\.js)/, ['none']],   // (Not the tests')
   ['hydra-os/sim/', ['*']],
   ['hydra-os/tools/', ['*']],
@@ -197,7 +196,7 @@ const CASES = [
   ['hydra-os/programs/exportfs/exportfs.s', { has: ['9p', '9p-damage'], not: ['pc'] }],
   ['hydra-os/pc/hydra9p.js', { has: ['9p-tool'], not: ['9p', '9p-two', 'pc', 'boot'] }],
   ['hydra-os/pc/lib/ninep.js', { has: ['9p', '9p-tool', '9p-none'], not: ['pc', 'boot'] }],
-  ['hydra-os/sim/dl/cpu.dl', 'none'], ['hydra-os/sim/tiers.js', 'none'], ['base/sim/boardcheck.js', 'none'], ['hydra-os/sim/measure/nprof.js', 'none'], ['hydra-os/tests/ref/hyxcheck.js', 'none'],
+  ['hydra-os/sim/tiers.js', 'none'], ['base/sim/boardcheck.js', 'none'], ['hydra-os/sim/measure/nprof.js', 'none'], ['hydra-os/tests/ref/hyxcheck.js', 'none'],
   ['hydra-os/tests/ref/numref.js', { has: ['numbers', 'cnum'], not: ['boot'] }],
   ['hydra-os/tests/ref/fnumxcheck.js', { has: ['fnumquick'], not: ['boot', 'numbers'] }],
   ['hydra-os/tests/gridhost.js', { has: ['gridhost'], not: ['boot', 'pc'] }],
@@ -248,7 +247,7 @@ function selfCheck() {
   one(/^      name: 'tiers'/, g => /\btiers\b/.test(g), 'tiers entry');
   if (its) its.lines(one);
   // Every area a rule names, some test's; NEAR's names, tests
-  const sets = tests.map(of), special = a => ['*', 'none', 'entries', 'dl'].includes(a) || /^word:|\$/.test(a);
+  const sets = tests.map(of), special = a => ['*', 'none', 'entries'].includes(a) || /^word:|\$/.test(a);
   for (const r of rules) for (const a of r[1]) if (!special(a) && !sets.some(s => s.has(a))) failures.push('rule ' + r[0] + ': no test of area ' + a);
   for (const [a, ns] of Object.entries(NEAR)) for (const n of ns) if (!tests.some(t => t.name === n)) failures.push('NEAR ' + a + ': no test ' + n);
   if (its) notes.push(...its.notes(rt, of));

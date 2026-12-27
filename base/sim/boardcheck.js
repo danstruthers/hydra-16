@@ -9,9 +9,10 @@
 //                 bus's lines against U47's fuse map (SPI.jed), a 1.8D board's bus left alone
 //   the cores     random programs (every opcode, the ports, T, U, V, W and W7, the I2C and SPI buses and the time chip) run by
 //                 the JS core and the WebAssembly one, on both boards: the same registers, RAM, cycles and devices
-//   --dl          and by danlang's (hydra-os/sim/dl: $DANLANG, or ../danlang's build): the same cycles, output and devices
+//   --emulator FILE   and by another emulator (danlang's: sim/test.js's --emulator says what FILE is): the same cycles, output
+//                 and devices
 //
-// Usage: node ../base/sim/boardcheck.js [--dl] [--runs N] [--seed N]      (from hydra-os; N random programs, 60, 12 of them in danlang)
+// Usage: node ../base/sim/boardcheck.js [--emulator FILE] [--runs N] [--seed N]      (from hydra-os; N random programs, 60, 12 of them in the other emulator)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -23,7 +24,7 @@ const { createVia } = require(path.join(BASE, 'sim', 'lib', 'via.js')), { create
 const { createMcp7940n } = require(path.join(BASE, 'sim', 'lib', 'mcp7940n.js'));
 
 const args = process.argv.slice(2), num = (n, d) => { const i = args.indexOf(n); return i >= 0 ? +args[i + 1] : d; };
-const RUNS = num('--runs', 60), SEED = num('--seed', 1), DL = args.includes('--dl');
+const RUNS = num('--runs', 60), SEED = num('--seed', 1), OTHER = args.includes('--emulator') ? path.resolve(args[args.indexOf('--emulator') + 1] || '') : '';
 let checks = 0, bad = 0;
 const ok = (what, got, want) => { checks++; if (JSON.stringify(got) !== JSON.stringify(want)) { if (bad++ < 20) console.log('not ok - ' + what + ': ' + JSON.stringify(got) + ', not ' + JSON.stringify(want)); } };
 const rng = s => { let x = s >>> 0; return n => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % n; }; };
@@ -266,7 +267,7 @@ function cores() {
   console.log('the cores: ' + 2 * RUNS + ' random programs, ' + (cyc / 1e6).toFixed(1) + 'M cycles, seen in slow mode ' + slow + ' times');
 }
 
-// ---- danlang's
+// ---- another emulator's
 function firstIo(m, limit) {
   const io = a => (a & 0xFFFF) >= 0xFEFD && (a & 0xFFFF) < 0xFFF0, step = m.cpu.step;
   let at = 0;
@@ -278,37 +279,35 @@ function firstIo(m, limit) {
   while (!at && m.cpu.cyc < limit && !m.cpu.halted) m.run(Math.min(limit, m.cpu.cyc + 2000));
   return at || limit + 100;
 }
-async function danlang() {
-  const its = path.join(BASE, '..', 'hydra-os', 'sim', 'dl', 'bridge.js');   // (The danlang emulator is HydraOS's)
-  if (!fs.existsSync(its)) { console.error('boardcheck: --dl needs HydraOS beside the base (hydra-os/sim/dl)'); process.exit(1); }
-  const bridge = require(its), jobs = [], dir = path.join(BASE, '..', 'hydra-os', 'obj', 'dl', 'boardcheck');
+async function other() {
+  const run = require(OTHER)({ base: BASE, root: BASE }), jobs = [], dir = path.join(BASE, 'obj', 'boardcheck');
   fs.mkdirSync(dir, { recursive: true });
   for (const board of ['2.0A', '1.8D']) for (let k = 0; k < Math.min(RUNS, 12); k++) jobs.push([board, SEED + k]);
   const one = async ([board, seed]) => {
     const osrom = randomRom(rng(seed), board), opt = machineOf(board, seed, osrom, 'js'), bios = path.join(dir, board + '-' + seed + '.bin');
     fs.writeFileSync(bios, osrom);
-    // (To 40,000 cycles, or before it runs code in the I/O page, or jumps through it: danlang reads that at other times)
+    // (To 40,000 cycles, or before it runs code in the I/O page, or jumps through it: danlang's reads that at other times)
     const j = createMachine(Object.assign({}, opt)), at = firstIo(createMachine(Object.assign({}, opt)), 40000), cycles = Math.max(500, at - 100);
     while (j.cpu.cyc < cycles && !j.cpu.halted) j.run(Math.min(cycles, j.cpu.cyc + 200000));
     const machine = Object.assign({}, opt, { bios });
     delete machine.osrom; delete machine.pagedrom;
-    const { m } = await bridge.runDl({ name: 'boardcheck-' + board + '-' + seed, cycles, expect: ['\x01never\x01'] }, machine, { seed },
+    const { m } = await run({ name: 'boardcheck-' + board + '-' + seed, cycles, expect: ['\x01never\x01'] }, machine, { seed },
       { image: Buffer.from(randomProm), marks: [], bootDone: undefined, peer: null });
     const a = devices(j), b = devices(m);
     a.halted = !!a.halted; b.halted = !!b.halted;
     a.rtc = j.rtc ? j.rtc.regs() : 0; b.rtc = m.rtc ? m.rtc.regs() : 0;
-    ok('danlang: ' + board + ', seed ' + seed + ': the same', same(a, b).map(x => x + ' ' + JSON.stringify(a[x]).slice(0, 90) + ' / ' + JSON.stringify(b[x]).slice(0, 90)), []);
+    ok('the other: ' + board + ', seed ' + seed + ': the same', same(a, b).map(x => x + ' ' + JSON.stringify(a[x]).slice(0, 90) + ' / ' + JSON.stringify(b[x]).slice(0, 90)), []);
   };
   const next = async () => { while (jobs.length) await one(jobs.shift()); };
   const n = jobs.length;
   await Promise.all(Array.from({ length: Math.min(8, os.cpus().length) }, next));
-  console.log('danlang: ' + n + ' random programs');
+  console.log('the other emulator: ' + n + ' random programs');
 }
 
 if (require.main !== module) module.exports = { randomRom, machineOf, rng, devices };
 else (async () => {
   clock(); map(); timeChip(); spiBus(); cores();
-  if (DL) await danlang();
+  if (OTHER) await other();
   console.log(bad ? bad + ' of ' + checks + ' checks failed' : 'all ' + checks + ' checks passed');
   process.exit(bad ? 1 : 0);
 })();

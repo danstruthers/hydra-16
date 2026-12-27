@@ -743,7 +743,7 @@ can't catch a fault in them.  With the disk there, HydraOS's tests of them can m
 | The two processor cores are never compared by a machine | `reborn/sim/tools/boardcheck.js`, 48 s; they agree today | Not done.  Add it to the checks on GitHub |
 | hylang's speed budgets are 6 to 26 times too loose: they'd pass with no compiled code at all | `reborn/tests/tests.js:18180` | Not done |
 | Two number checkers look for danlang's old build, and report false differences | `numxcheck.js:16`, `hyxcheck.js:32` | Not done |
-| The emulator in danlang is run by nobody | `reborn/sim/dl`, 2,590 lines | Yours to decide: keep it here, or move it to danlang as an example |
+| The emulator in danlang is run by nobody | `reborn/sim/dl`, 2,590 lines | Yours to decide: keep it here, or move it to danlang as an example.  **Moved** (27 December 2026): danlang's `hydra/` |
 
 HydraOS's own tests, without the game's, would take about 80 seconds.
 
@@ -819,7 +819,7 @@ board/               the boards
 | `reborn/tools` | `hydra-os/tools`; `romfs.js` to `base/tools` | |
 | `reborn/sim/tools` | split: `pc/`, `sim/measure/`, `tests/ref/`, `base/tools` (`hydrafs`, `sdwrite`), `base/sim` (`boardcheck`), the game's own | Short files at the old names for `hydrapc`, `hydra9p` and `hydrafs`, which the books name |
 | `reborn/sim/lib` | the PC's half to `pc/lib`; `dq0meaning.js`, `hubown.js` to the game | |
-| `reborn/sim/dl` | `hydra-os/sim/dl`, or danlang's repository | Yours |
+| `reborn/sim/dl` | `hydra-os/sim/dl`, or danlang's repository | Yours: danlang's (done, 27 December 2026) |
 | `reborn/tests` | `hydra-os/tests`; the game's to `games/dq0/tests` | |
 | `docs`, `manual` | stay | Links in books already given out lead there.  `manual/REWORK.md` is finished and can go |
 | `docs/design/plans` | stays; the old system's five (`SHELL`, `IO_PLAN`, `MMU_PLAN`, `REORG_PLAN`, `CODE_REVIEW`) to `docs/design/old`.  HydraFS's format becomes a chapter in `docs/04-drivers` | `status.md` is 264K: keep what's open in it, move the history to a file of its own |
@@ -1005,7 +1005,7 @@ Asked and answered on 26 December 2026.
 | 10 | `round` | **Halves away from zero everywhere**: the numbers library takes danlang's rule, and HyBASIC's `CINT` with it, though QuickBASIC's differs |
 | 11 | Utilities | All eight of [7.2](#u2), after the faults and the merge.  (Built, 27 December 2026) |
 | 12 | One C library in the ROM | A design to be written now, after the merge's plan; nothing built yet |
-| 13 | The emulator in danlang | To danlang's repository; new hardware isn't added to it here |
+| 13 | The emulator in danlang | To danlang's repository; new hardware isn't added to it here.  (Done, 27 December 2026: its folder `hydra/`; the Hydra's tests still run in it, by `sim/test.js --emulator`) |
 
 The faults were fixed on a branch of their own from `reborn`, a commit for each group ([Part 15](#mended)).
 
