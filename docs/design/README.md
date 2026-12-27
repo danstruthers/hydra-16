@@ -2,7 +2,8 @@
 
 How HydraOS came to be as it is: the plan it was built to, the design notes written along the way, and where each part
 stands.  These are the reasoning and the history, kept as they were written; what the system is now is [the
-book](../README.md).  Many notes were written for the old system (frozen in [old/](../../old/docs/README.md)), and parts
+book](../README.md).  Many notes were written for the old system (its files and documents as they were at
+[HydraOS 1.0](https://github.com/danstruthers/hydra-16/blob/hydraos-1.0/old/docs/README.md)), and parts
 of them are history, marked so.  Their links to documents that have since become the book's chapters lead to those
 chapters.
 
@@ -65,12 +66,11 @@ chapters.
 * [PROC.md](plans/PROC.md): `/proc`, the tasks as files.
 * [HYDRAFS.md](plans/HYDRAFS.md): HydraFS, the file system on the cards, the RAM disks and the ROM disk: its format
   (HydraOS's storage driver keeps it, unchanged).
-* [SHELL.md](plans/SHELL.md), [IO_PLAN.md](plans/IO_PLAN.md), [MMU_PLAN.md](plans/MMU_PLAN.md),
-  [REORG_PLAN.md](plans/REORG_PLAN.md): the old system's shell, IO, memory manager and ROM reorganisation.
+* The old system's plans, in `old/`: [SHELL.md](old/SHELL.md), [IO_PLAN.md](old/IO_PLAN.md), [MMU_PLAN.md](old/MMU_PLAN.md) and
+  [REORG_PLAN.md](old/REORG_PLAN.md), its shell, IO, memory manager and ROM reorganisation, and
+  [CODE_REVIEW.md](old/CODE_REVIEW.md), a review of its software, with bugs, budgets and recommendations.
 * [REVIEW.md](plans/REVIEW.md): the review of December 2026: faults, speed, the C interface, the utilities, and the folders
   (`reborn/` became `hydra-os/`), with what was decided and how far it's got.
 * [MERGE.md](plans/MERGE.md): (done) the game's branch, `reborn-commands`, merged into `reborn`, and that into `main`.
 * [CLIB.md](plans/CLIB.md): (a plan) one copy of the C library in the paged ROM, for every C program.
-* [CODE_REVIEW.md](plans/CODE_REVIEW.md): a review of the old system's software, with bugs, budgets and
-  recommendations.
 * [IDEAS.md](plans/IDEAS.md): ideas for later (wait states for board V2, ...).

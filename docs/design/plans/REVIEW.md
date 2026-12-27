@@ -501,7 +501,7 @@ other languages' names, would mend that.
   the way and a file in the way all print "Permission denied".
 * **Change:** the SDK's own `limits.h`, `stdio.h`, `time.h`, `dirent.h`, `errno.h`, `unistd.h` and `sys/stat.h`.
   They're found first, travel with the SDK, and cc65 needn't change.  An earlier review asked for this
-  (`CODE_REVIEW.md:211`), and it was lost.
+  (`docs/design/old/CODE_REVIEW.md:211`), and it was lost.
 * **Risk:** `errno`'s numbers are in cc65's assembly too: add new ones, renumber none.
 
 #### **6.3 The build throws every warning away**

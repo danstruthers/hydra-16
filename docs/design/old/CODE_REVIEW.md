@@ -100,9 +100,9 @@ Free space per BIOS ROM page, from the link map (`$E000-$FEFF`; `$FF00-$FFF9` is
 * **Every page but 0 has 256 bytes it doesn't use**, at `$FE00-$FEFF`, between COMMON and the I/O space.  Page 0 has WOZMON there, and on the others no segment claims it.  For page 1 that's ten times its free space: give pages 1-F a `HIGH_Pn` segment at `$FE00` in `os_rom_C02.cfg` (HyForth's `FORTH_HIGH` could spill into it).  `rom-layout.md`'s "page 1 has about 40 bytes left" undercounts for this reason.
 * **Page 0 and COMMON are the hard limits.**
   * **Move WOZMON off page 0.**  It's 248 bytes at `$FE00`, used only after `bye` or a crash.  It could run from page 4 (diagnostics) behind a gate.  The NMI and reset vectors stay where they are.
-  * **Merge the peek routines in COMMON.**  `PEEK_D_XAM` and `FP_PEEK_PAGE` are the same routine (switch `W`, read `(zp),Y`, switch back) with different zero page pointers.  One `PEEK_PAGE` (`.X` = page, a shared pointer) saves about 15 bytes of COMMON on every page.  That's enough for another fast interrupt stub (the VERA's: [VIDEO.md](VIDEO.md)).
+  * **Merge the peek routines in COMMON.**  `PEEK_D_XAM` and `FP_PEEK_PAGE` are the same routine (switch `W`, read `(zp),Y`, switch back) with different zero page pointers.  One `PEEK_PAGE` (`.X` = page, a shared pointer) saves about 15 bytes of COMMON on every page.  That's enough for another fast interrupt stub (the VERA's: [VIDEO.md](../plans/VIDEO.md)).
 * **Make the budget visible.**  Have the build print this table (it's a few lines of JavaScript over the map, like `check_pages.js`).  Fail, or warn loudly, when page 0 or COMMON drops below a threshold.  The free-space numbers written in the docs go stale; one printed by every build doesn't.
-* **The paged ROM** (4 MB, 192K used) is the place for everything that isn't code: fonts, help text, more `/rom` programs and libraries, song banks.  The [`/rom` work](../../../old/docs/programming/io.md#the-roms-files-rom) makes that easy now.
+* **The paged ROM** (4 MB, 192K used) is the place for everything that isn't code: fonts, help text, more `/rom` programs and libraries, song banks.  The [`/rom` work](https://github.com/danstruthers/hydra-16/blob/hydraos-1.0/old/docs/programming/io.md#the-roms-files-rom) makes that easy now.
 
 ---
 
@@ -122,7 +122,7 @@ Free space per BIOS ROM page, from the link map (`$E000-$FEFF`; `$FF00-$FFF9` is
 
 * **The scheduler and `TASK_CALL` are well reasoned:** preemptible servers (`TASK_GUEST_OUT_FLAG`), IRQ calls into a busy server, `NO_PREEMPT` around the waiting-flag race in `IO_SERVE`.  The comments explain the why, which is what matters most in code like this.  Keep it that way.
 * **IRQ handlers run through `TASK_CALL_IRQ`** in their driver's task.  That's clean, but slow for anything at a high rate.  The VIA, ACIA and YM2151 have fast handlers in COMMON for this reason.  Write down a rule for drivers: up to a few hundred interrupts a second through the dispatcher; above that, a fast stub (and COMMON room: see above).
-* **IO copies every byte twice** (caller ↔ transfer area ↔ server), 256 bytes a request, each request a `TASK_CALL`.  That's fine for files and the console.  Bulk transfers to devices (graphics, PCM) should let the client own the device directly after a claim, as `/dev/snd` already does for channels and as [VIDEO.md](VIDEO.md) plans for the VERA.
+* **IO copies every byte twice** (caller ↔ transfer area ↔ server), 256 bytes a request, each request a `TASK_CALL`.  That's fine for files and the console.  Bulk transfers to devices (graphics, PCM) should let the client own the device directly after a claim, as `/dev/snd` already does for channels and as [VIDEO.md](../plans/VIDEO.md) plans for the VERA.
 * **`IO_OPEN`'s special prefixes** (`/dev/`, `/env`, `/rom`) are now a small table in `io/io.s` (`S_OWN_PREFIXES`).  If more come, make it a list of (prefix, device) pairs in one place, documented in `io.md`, rather than more special cases.
 * **Errors:** the codes are consistent (`kernel.inc`), but the user sees `!IO ERR!` and has to type `ioerr`.  A table of short messages (`not found`, `no space`, `busy` ...) in the paged ROM would let HyForth and C's `strerror` say what happened.
 
@@ -171,7 +171,7 @@ Free space per BIOS ROM page, from the link map (`$E000-$FEFF`; `$FF00-$FFF9` is
 
 `sim/hydrasim.js` is one file of 829 lines.  It holds the CPU, the memory system, every device (ACIA, VIA, SPI and SD, YM2151, DS1747), the command line, the report and the interactive terminal.  It's dense but readable, and it's the most valuable tool in the project.  For what comes next:
 * **Split it into modules:** `cpu65c02.js`, `memory.js` (tasks, banks, the paged ROM's bit swaps), one file per device, `cli.js`.  Give each device the same small interface: `read`, `write`, `tick` (cycles), `irq`, `reset`.  Then cards plug into slots by number (`--card 0:vera`) as they do on the board.
-* **Keep the core free of Node.**  No `fs`, `process` or `readline` below the CLI layer, so the same core runs in a browser: a web page with a terminal (xterm.js), later the VERA's canvas.  That's the easiest way to let people try the Hydra ([NEXT_STEPS.md](NEXT_STEPS.md)).
+* **Keep the core free of Node.**  No `fs`, `process` or `readline` below the CLI layer, so the same core runs in a browser: a web page with a terminal (xterm.js), later the VERA's canvas.  That's the easiest way to let people try the Hydra ([NEXT_STEPS.md](../plans/NEXT_STEPS.md)).
 * **The 6502 core**'s cycle counts are tested (`cpu-cycles`); its instructions could also be checked against Klaus Dormann's 65C02 functional tests, the standard, which run in seconds.
 * **A debugger:**
   * the emulator already has the build's debug info (`--profile` reads `os_rom_C02.dbg`), and `--pc`/`--watch`;
@@ -210,7 +210,7 @@ Good: it covers stdio, files, directories, the environment, processes, sound and
 * **One build** with the ROM's (above), finding cc65 the same way.
 * **`FILENAME_MAX` is 17** in cc65's headers for this target, while HydraFS names are up to 31 characters and paths 64 (HydraOS's paths are 127 characters, `HY_PATH_MAX`, since December 2026).  `hydra.h` notes it, but a program that sizes buffers with `FILENAME_MAX` will truncate.  Provide a `stdio.h` wrapper, or at least say so prominently in `c.md`.
 * **`MM_ALLOC` from C** (paged memory beyond the 32K a task has) is still to do.  Larger programs (games, editors) will want it.
-* **Next headers:** `vera.h` and a TGI driver ([VIDEO.md](VIDEO.md)), `i2c.h` and `spi.h` when those devices exist.
+* **Next headers:** `vera.h` and a TGI driver ([VIDEO.md](../plans/VIDEO.md)), `i2c.h` and `spi.h` when those devices exist.
 
 ---
 
@@ -266,15 +266,15 @@ Thorough and accurate on the whole.  Small fixes:
 | 3 | `tools/rom_space.js` prints the free space on every page at each build, and warns for page 0 and COMMON; `check_pages.js` fails the build | |
 | 4 | Pages 0 and 2-F have a `HIGH_Pn` segment at `$FE00` (`kernel/high.s`), page 1 `FORTH_TOP`; WOZMON is on page 4 (`R` runs on page 0, reads go through `PEEK_D_XAM`); COMMON's two peeks are one, `PEEK_PAGE`; `FAR_JMP_GATE` is a 6-byte far call.  Page 0: 274 bytes free (from 40), COMMON 21 (from 1) | |
 | 5 | `build.js` (any OS; cc65 by `CC65_HOME`, the `PATH` or the Windows snapshot); the `.bat` files run it; `.github/workflows/build.yml` builds cc65 and runs `node build.js test` | Pushing it to GitHub turns the workflow on |
-| 6 | `sim/lib/`: `machine.js`, `cpu65c02.js`, a module per device, no Node.js in them; `hydrasim.js` is the command line.  Its output is byte for byte the old emulator's (reports and profiles compared) | The web page itself ([NEXT_STEPS.md](NEXT_STEPS.md)) |
+| 6 | `sim/lib/`: `machine.js`, `cpu65c02.js`, a module per device, no Node.js in them; `hydrasim.js` is the command line.  Its output is byte for byte the old emulator's (reports and profiles compared) | The web page itself ([NEXT_STEPS.md](../plans/NEXT_STEPS.md)) |
 | 7 | The tests are in `sim/tests/` by area; `\p` in the input waits for a (settled) prompt, and a run ends 3M cycles after its last command's prompt (`--stop-after-input`; `fullRun` to opt out).  The suite takes 36 s (from 52).  The two ROM build options are tested too (`build.js variants`: the CPU at 7.16 MHz, the WDC ACIA), which found that the WDC build no longer linked (page 0 was full: fixed) | 14 tests still wait by cycles where a prompt can't be waited for (inside a program, or where time has to pass) |
 | 8 | Decimal output (`decimal`, `hex`, `u.`); a line editor at the prompt (arrows, Home/End, Delete, history, Ctrl-U); `!IO ERR!` says why (`not found`); C's `_stroserror` too.  Tests: `line-edit`, `rom` | |
 | 9 | `ZP_CS`: the client-task servers' 13 bytes, declared once; `CS_FITS` checks each server's names for them | |
 | 10 | `io/` (the layer), `servers/`, `fs/` (HydraFS), `drivers/rtc.s`; `programs/asm/` beside `programs/c/` | |
 | 11 | `os_rom/VERSION` (shown at boot: no date or commit, so a build's images stay the same); the generated `test_rom.s` is in `obj/` | Taking the ROM images out of Git, and branch naming: your call (both work as they are) |
-| 12 | [docs/tutorial.md](../../../old/docs/tutorial.md): the first hour, in the emulator | More (a first driver; the VERA, once it's there) |
+| 12 | [docs/tutorial.md](https://github.com/danstruthers/hydra-16/blob/hydraos-1.0/old/docs/tutorial.md): the first hour, in the emulator | More (a first driver; the VERA, once it's there) |
 
-Also: the IO self test needs 2 free namespace entries (not 4); `/rom` takes none (as `/env`); the README lists `programs/` and `build.js`; a root `.gitignore` for KiCad's backups and locks; `FILENAME_MAX`, the IRQ-rate rule for drivers and the names that need no mount are in the docs.  Not done: `MM_ALLOC` from C, and a note when a background task ends ([IDEAS.md](IDEAS.md)).
+Also: the IO self test needs 2 free namespace entries (not 4); `/rom` takes none (as `/env`); the README lists `programs/` and `build.js`; a root `.gitignore` for KiCad's backups and locks; `FILENAME_MAX`, the IRQ-rate rule for drivers and the names that need no mount are in the docs.  Not done: `MM_ALLOC` from C, and a note when a background task ends ([IDEAS.md](../plans/IDEAS.md)).
 
 Found on the way, not fixed:
 * A key typed while the Hydra boots (before the first prompt) is lost.  Piped input to `hydrasim.js -i` loses its first character for it.

@@ -1,6 +1,6 @@
 ; ****************************************************************************
-; The Hydra-16's test song (sndtest): a short piece in A minor that uses the whole YM2151.  Compiled by
-; sim/tools/hysong.js (makeC02.bat) into test.zsm and test_rom.s (paged ROM bank 2).
+; The Hydra-16's test song (the old system's sndtest): a short piece in A minor that uses the whole YM2151.
+; sdcard/songs/test.zsm is made from it, by hydra-os/pc/hysong.js; the mml test compiles it on the Hydra too.
 ;
 ;   All 8 channels, and all 8 algorithms: lead 4, bells 5, pads 6, organ 7, bass 0, synth bass 1, brass 2,
 ;   pluck 3.  Feedback (bass 6-7, lead 5), detune (DT1 across the pads for a chorus, DT2's inharmonic ratios in
