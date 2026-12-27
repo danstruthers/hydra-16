@@ -1,8 +1,8 @@
 // ****************************************************************************
 // tests.js - the base's regression tests (sim/test.js runs them; HydraOS's runner too, before its own): each boots
-// the base's paged ROM image (modules/rom.txt: ser, kdev, wozmon; less its without, with its own modules: tests/mod's, or one the base has and
-// rom.txt doesn't name, storage; and a ROM disk of its romfs files, if it has any), its
-// init, and is judged on its output (expect: every one of these in it; or its init's "PASS"/"FAIL" line, and its "ok"
+// the base's paged ROM image (modules/rom.txt: ser, kdev, wozmon; less its without, with its own modules: tests/mod's, or
+// one the base has and rom.txt doesn't name, storage; and a ROM disk of its romfs files, if it has any), or its own
+// (image(): samples/tinyos's), its init, and is judged on its output (expect: every one of these in it; or its init's "PASS"/"FAIL" line, and its "ok"
 // and "not ok" lines), its budgets, and its own checks (check).  Input: machine.input, as run.js --input's: ā waits
 // for a prompt (the output ending with "> "), Ā for 2M cycles.
 'use strict';
@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 
 const BIOS_JS_ONLY = 'its BIOS ROM is bytes made here, and the danlang emulator reads a file';
+const TINYOS_JS_ONLY = 'its prompt is its own, and the danlang emulator waits for HydraOS\'s';
 const hydrafs = require('../tools/hydrafs.js');
 const { card, imageCard } = require('./lib/cards.js');
 const images = require('../tools/images.js'), ROOT = require('path').join(__dirname, '..');
@@ -88,6 +89,38 @@ function fsCards() {
   fs.writeFileSync(f6, Buffer.alloc(512));
   return [imageCard(0, f0, 16384), imageCard(1, f1, 8192), imageCard(2, f2, 131072), imageCard(3, f3, 131072),
     imageCard(4, f4, 16384), imageCard(5, f5, 131072), imageCard(6, f6, 2097152)];
+}
+
+// The load test's card: hello.txt, and in bin the test RAM programs as built (tests/ram: obj/tests/NAME.hyx): t_ram,
+// t_big, t_short (t_ram cut short: its header whole) and t_low (t_ram, its header saying it loads at $0400)
+function loadCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'load0.img'), prog = n => fs.readFileSync(path.join(ROOT, 'obj', 'tests', n + '.hyx'));
+  const ram = prog('t_ram'), low = Buffer.from(ram);
+  low.writeUInt16LE(0x0400, 8);
+  hydrafs.mkfs(f, 8, 'LOAD', undefined, true);
+  const v = new hydrafs.Volume(f);
+  v.put('hello.txt', Buffer.from('hello, hydrafs\n'));
+  v.mkdir('bin');
+  v.put('bin/t_ram', ram);
+  v.put('bin/t_big', prog('t_big'));
+  v.put('bin/t_short', ram.subarray(0, 300));
+  v.put('bin/t_low', low);
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+const BIG_LENGTH = () => fs.statSync(path.join(ROOT, 'obj', 'tests', 't_big.hyx')).size;
+// The runalarm test's: t_alprog (tests/ram), a bank program
+function alarmCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'runal0.img');
+  hydrafs.mkfs(f, 8, 'ALARM', undefined, true);
+  const v = new hydrafs.Volume(f);
+  v.put('t_alprog', fs.readFileSync(path.join(ROOT, 'obj', 'tests', 't_alprog.hyx')));
+  v.close();
+  return [imageCard(0, f, 16384)];
 }
 
 module.exports = {
@@ -356,5 +389,33 @@ module.exports = {
         return f;
       },
     },
+    {
+      name: 'runalarm', what: 'ALARM and RUN (docs/design/plans/SCOPES.md, step 7b): the caller\'s alarm waits while a program runs in its task and comes once it has ended; a program\'s own ends it (142), and is not its caller\'s; one it leaves on is gone with it',
+      init: 't_runal', modules: ['storage'], cycles: 100e6,
+      get machine() { return { sd: alarmCard() }; },
+    },
+    {
+      name: 'load', what: 'SPAWN by path and the loader: modules in place (#m/bin), RAM programs from a card (arguments, fd maps), errors',
+      init: 't_load', modules: ['storage', 't_child'], cycles: 200e6,
+      get machine() { return { sd: loadCard() }; },
+      // (A name through /bin looks in the card's bin first: its directories come from the storage driver's cache)
+      get budgets() {
+        const n = BIG_LENGTH();
+        return [{ what: 'a RAM program loaded from a card (t_big, ' + n + ' bytes: SPAWN to its first instruction), a byte', from: '<big', to: 'big>',
+          per: n, max: o => o.clock === 2 ? 320 + 64 : 320 },
+        { what: 'the same from the RAM disk, a byte', from: '<rbig', to: 'rbig>', per: n, max: 90 },
+        // (A mark is seen as its text goes out on the line, at the boot's 9600, from the kernel's console (t_load has no
+        // fds).  That waits a character's time after each byte (5,120 cycles; on a 2.0A board 8,960, its clock twice as
+        // fast) once the console driver has the ACIA's receive interrupt on, so a time here is the work's own, and one such
+        // wait more for each character its end mark has past the baseline's (msp> four, b0> three).  SPAWN's own grows with
+        // the ROM's modules, a hundred cycles or more each: with the base's it's 42,601 with the wait, 45,574 on a 2.0A
+        // (2026-12-27; in HydraOS's ROM, where this test was, 50,656 and 53,542, or some 1,500 more by what else fell in it))
+        { what: 'SPAWN of a module in place (#m/t_child), the caller\'s time', from: '<msp', to: 'msp>', minus: ['<b0', 'b0>'],
+          per: 1, max: o => o.clock === 2 ? 48000 : 45000 },
+        { what: 'the same by /bin/t_child (the card\'s bin first, then #m/bin)', from: '<sp', to: 'sp>', minus: ['<b0', 'b0>'], per: 1,
+          max: 80000 }];
+      },
+    },
+    ...require('../samples/tinyos/test.js').tests.map(t => Object.assign(t, { jsOnly: TINYOS_JS_ONLY })),   // (The sample system: its own ROM, its test)
   ],
 };

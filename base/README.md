@@ -3,20 +3,20 @@
 The base is the part of the Hydra-16's software that every system on the board shares: the kernel in the BIOS ROM and
 its system calls, the IRQ handling, a serial console driver, the kernel's device server, and a monitor.  It is the
 base HydraOS runs on (`../hydra-os`, which builds on this folder), and it is enough to write an operating system of
-your own on: [writing an OS on the base](../docs/09-programming/your-own-os.md).
+your own on: [writing an OS on the base](../docs/09-programming/your-own-os.md) walks through a small one, `samples/tinyos`.
 
 Booted on its own, it is three tasks and a monitor:
 
 | Task | Module | What it is |
 | :--- | :----- | :--------- |
-| 0 | the kernel | The BIOS ROM (`bin/bios_rockwell.bin` or `bios_wdc.bin`, `kernel/`): the boot and POST, the scheduler and the tick, tasks, memory and banks, semaphores, shared segments, notes, the clock, files and the server protocol, namespaces, the loader; 97 system calls in a jump table of 192 slots at `$F800` |
+| 0 | the kernel | The BIOS ROM (`bin/bios_rockwell.bin` or `bios_wdc.bin`, `kernel/`): the boot and POST, the scheduler and the tick, tasks, memory and banks, semaphores, shared segments, notes, the clock, files and the server protocol, namespaces, the loader; 103 system calls in a jump table of 192 slots at `$F800` |
 | F | `ser` | The console driver: the serial port (`#c`: `cons`, `consctl`, `ser`, `serctl`), on the serial layer HydraOS's console shares (`lib/serial.inc`) |
 | E | `kdev` | The kernel's devices: the modules (`#m`, which `SPAWN` reads), null and the kernel's messages (`#n`), the tasks (`#p`), pipes (`#|`), the environment (`#e`), named shared segments (`#s`), the ticks (`#t`), raw RAM (`#r`) |
 | 1 | `wozmon` | The monitor, as init: [Woz's Apple 1 monitor](../docs/03-base/monitor.md), with a disassembler |
 
 The rest of the tasks, 2 to D, are free for whatever runs on it.  A fourth module, `storage` (SD cards, RAM disks, a ROM
 disk, and HydraFS on them: `#S`, `#d`, `#f`), is built with these and left out of the base's own ROM: a system that
-wants disks names it in its `rom.txt`, as HydraOS does.
+wants disks names it in its `rom.txt`, as HydraOS and `samples/tinyos` do.
 
 ```
 Hydra-16: kernel 0.1, ABI 2
@@ -41,9 +41,11 @@ whose README says how to build it elsewhere):
 
 ```
 node build.js            the kernel (bin/bios_*.bin), the modules (ser, kdev, wozmon, storage), the paged ROM (bin/prom0.bin),
-                         the assembly SDK's hydra.inc (sdk/asm), the budgets
+                         the assembly SDK's hydra.inc (sdk/asm), the samples, the budgets
 node sim/run.js -i       the base in the emulator, its serial console in your terminal (Ctrl-A x quits, Ctrl-A h helps)
-node sim/test.js         the base's tests (the boot, the monitor, the kernel's own tests, the disks')
+node sim/test.js         the base's tests (the boot, the monitor, the kernel's own tests, the disks', tinyos)
+node build.js prog DIR   a program of your own, from DIR/*.s, into DIR/NAME.hyx (NAME the folder's): a RAM program, or a
+                         bank program if DIR has a file bank
 ```
 
 The images are in Git (`bin/`), so `node sim/run.js -i` works without cc65.  On the board, `bin/bios_wdc.bin` (for
@@ -67,7 +69,8 @@ HydraOS on it.
 | `sdk/asm/` | The assembly SDK's core: `hyx2.inc` and `hyx2.cfg` (a module's or a RAM program's header and link), `macros.inc`, `srvlib.inc` and `srvlib.s` (the server library a driver is built on), `toollib.inc` and `toollib.s` (what a system's tools share: flags, errors, buffered output, directories), and `hydra.inc` (the calls, the error codes and the constants: made from `spec/` by the build, and in Git, so a program can be built against it without one) |
 | `tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`, `api.json`), `romimg.js` (a paged ROM image: the module directory, the hardware test, the modules, and a ROM disk), `romfs.js` (that disk: its HydraFS volume, from a manifest, and its files read back from the image), `hydrafs.js` (card images on the PC), `sdwrite.js` (an image onto a card in the PC's reader), `check.js` (only the kernel writes `T`, `V`, `W`), `budget.js`, `biosimg.js` (each board's BIOS ROM image, from the kernel's link), `images.js` (the images for each serial chip and board: the build's, the emulators' and tests'), `objcache.js` (the build's cache of cc65's, ca65's and od65's runs, by a hash of everything each read: obj/cache; `objjobs.js` runs those it hasn't side by side), `bankcheck.js` (a module of several banks: no direct use of another bank's labels), `schedcheck.js` (the scheduler's check: each pick against a model, on any run) |
 | `sim/` | The board's emulator, cycle by cycle (`lib/`: the W65C02S, `T`/`U`/`V`/`W`, the ACIA, the VIA, the YM2151, the time chip, a Vera X card, SD cards), `run.js` (any system's images, live or for a while; the monitor, breaks, the call trace), `view.js` (the screen and sound in a browser), `test.js` (the tests' runner, HydraOS's too), `select.js` (the tests a change can affect: `test.js --changed`, `--near`, `--list`), `core65/` and `lib/core.js`, `lib/core65.js` (the WebAssembly core: the CPU and the memory map in Rust, its bytes in `core65.js`, in Git, so no Rust is needed to run it; `HYDRA_CORE=js` runs the JavaScript CPU instead) |
-| `tests/` | `tests.js`, the base's tests; `mod/`, their modules (and `testlib.inc`, HydraOS's test modules' too); `lib/cards.js`, SD cards for them; `cards/`, two card images made by the Hydra's first system, which must stay readable |
+| `samples/` | `counter`, a sample driver (`#k`: a count, and its `ctl`), and `tinyos`, a whole small system: init and a shell, three programs, its build, its run in the emulator and its test, to copy |
+| `tests/` | `tests.js`, the base's tests; `mod/`, their modules (and `testlib.inc`, HydraOS's test modules' too); `ram/`, their programs that are files (`load`'s and `runalarm`'s); `lib/cards.js`, SD cards for them; `cards/`, two card images made by the Hydra's first system, which must stay readable |
 | `bin/` | The images (in Git): `bios_rockwell.bin`, `bios_wdc.bin` (a 2.0A board's), `bios18_rockwell.bin`, `bios18_wdc.bin` (a 1.8D's), `prom0.bin` |
 
 POST starts the hardware test if T is typed during the boot ([building the board](../docs/02-hardware/building.md#the-hardware-test)

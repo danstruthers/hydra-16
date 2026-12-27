@@ -6,31 +6,12 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const hydrafs = require('../../../base/tools/hydrafs.js');
-const { MODULES, SHELL_KEYS, CARD_DIR, imageCard, RC_LINES, shellCard, typed, ROM_BIN, defaultBoard, alarmCard, bootCard, feventsCard, FEVENTS_LINES, feBudget, ticksAt } = require('../lib/common.js');
+const { MODULES, SHELL_KEYS, CARD_DIR, imageCard, RC_LINES, shellCard, typed, ROM_BIN, defaultBoard, bootCard, feventsCard, FEVENTS_LINES, feBudget, ticksAt } = require('../lib/common.js');
 const { inTurn } = require('../lib/dq0.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 const S1_BYTES = 2000;
 
-// The load test's card: hello.txt, and in bin the test RAM programs as built (tests/ram: obj/tests/NAME.hyx): t_ram,
-// t_big, t_short (t_ram cut short: its header whole) and t_low (t_ram, its header saying it loads at $0400)
-function loadCard() {
-  fs.mkdirSync(CARD_DIR, { recursive: true });
-  hydrafs.setNow(0x1000);
-  const f = path.join(CARD_DIR, 'load0.img'), prog = n => fs.readFileSync(path.join(TESTS, '..', 'obj', 'tests', n + '.hyx'));
-  const ram = prog('t_ram'), low = Buffer.from(ram);
-  low.writeUInt16LE(0x0400, 8);
-  hydrafs.mkfs(f, 8, 'LOAD', undefined, true);
-  const v = new hydrafs.Volume(f);
-  v.put('hello.txt', Buffer.from('hello, hydrafs\n'));
-  v.mkdir('bin');
-  v.put('bin/t_ram', ram);
-  v.put('bin/t_big', prog('t_big'));
-  v.put('bin/t_short', ram.subarray(0, 300));
-  v.put('bin/t_low', low);
-  v.close();
-  return [imageCard(0, f, 16384)];
-}
 // The debugger's step-over test's program (dbover): a subroutine that calls itself, then a call of the kernel's
 // that takes two seconds, for ever
 const DBOVER_S = ['.include "hydra.inc"', '.include "hyx2.inc"', '', '            HYX2_PROGRAM "over", main', '', '.code',
@@ -58,7 +39,6 @@ function stepCard() {
   return [imageCard(0, f, 16384)];
 }
 
-const BIG_LENGTH = () => fs.statSync(path.join(TESTS, '..', 'obj', 'tests', 't_big.hyx')).size;
 
 // /bin's programs in the rc and tools tests: the ROM's program modules (their headers' type, HT_PROGRAM), the ROM
 // disk's bin, and t_rc (init)
@@ -702,39 +682,6 @@ module.exports = {
         for (const p of seen.keys()) f.push(p + ': on the Hydra, but not in the manifest');
         this.notes = ['the ROM disk: ' + files.length + ' files read back on the Hydra, each as its source'];
         return f;
-      },
-    },
-    {
-      name: 'runalarm', what: 'ALARM and RUN (docs/design/plans/SCOPES.md, step 7b): the caller\'s alarm waits while a program runs in its task and comes once it has ended; a program\'s own ends it (142), and is not its caller\'s; one it leaves on is gone with it',
-      init: 't_runal', cycles: 100e6,
-      get machine() { return { sd: alarmCard() }; },
-    },
-    {
-      name: 'load', what: 'SPAWN by path and the loader: modules in place (#m/bin), RAM programs from a card (arguments, fd maps), errors',
-      init: 't_load', modules: ['t_child'], cycles: 200e6,
-      get machine() { return { sd: loadCard() }; },
-      // (A name through /bin looks in the card's bin first: its directories come from the storage driver's cache)
-      get budgets() {
-        const n = BIG_LENGTH();
-        return [{ what: 'a RAM program loaded from a card (t_big, ' + n + ' bytes: SPAWN to its first instruction), a byte', from: '<big', to: 'big>',
-          per: n, max: o => o.clock === 2 ? 320 + 64 : 320 },
-        { what: 'the same from the RAM disk, a byte', from: '<rbig', to: 'rbig>', per: n, max: 90 },
-        // (A mark is seen as its text goes out on the line, at the boot's 9600, from the kernel's console (t_load has no
-        // fds).  That waits a character's time after each byte, 5,120 cycles, once the console driver has the ACIA's
-        // receive interrupt on (as the W65C51N's build always did: kernel/cons.s), so a time here is the work's own,
-        // and one such wait more for each character its end mark has past the baseline's (msp> four, b0> three).  Till
-        // 2026-10-22 the Rockwell's waited on the line itself, and a time moved in steps of a character's, some 3,700
-        // cycles, as the work before it shifted (the W65C51N's build measured 50,028 here then).  On a 2.0A board that
-        // wait is 8,960 cycles (its clock twice as fast), so 3,840 more: 54,234 (2026-12-22), so 55,000.  SPAWN's own: about
-        // 45,000, growing with the ROM's modules, a hundred cycles or more each (October 2026: basic 169, as 106; the
-        // PSG's bigger snd, vid and play 27).  With the wait: 50,107 (2026-10-22), so 51,000 then;
-        // 50,656 or 52,051 by what else falls in it as the boot's start moves (2026-12-22, the time chip's look at the boot: its own
-        // work a little less), so 53,000.  On a 2.0A board the two levels are 53,542 and 55,162 (2026-12-24, hywire and surf new in
-        // the ROM; with five modules fewer it's 54,320, and with one fewer 53,542: what falls in it, not SPAWN's work), so 56,000)
-        { what: 'SPAWN of a module in place (#m/t_child), the caller\'s time', from: '<msp', to: 'msp>', minus: ['<b0', 'b0>'],
-          per: 1, max: o => o.clock === 2 ? 56000 : 53000 },
-        { what: 'the same by /bin/t_child (the card\'s bin first, then #m/bin)', from: '<sp', to: 'sp>', minus: ['<b0', 'b0>'], per: 1,
-          max: 110000 }];
       },
     },
     {

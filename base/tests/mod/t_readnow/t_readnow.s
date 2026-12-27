@@ -118,6 +118,16 @@ parent:
             lda         res + 1
             EXPECT_A    >512, "(and the high)"
             WRITE_      wfd, s_abc, 3
+            LDR         r0, buf                             ; (Its length, by either end: what's in it)
+            lda         rfd
+            jsr         FSTAT
+            lda         buf + SR_LENGTH
+            EXPECT_A    3, "a pipe's length: the 3 bytes in it"
+            LDR         r0, buf
+            lda         wfd
+            jsr         FSTAT
+            lda         buf + SR_LENGTH
+            EXPECT_A    3, "and by its other end"
             READ_       READ_NOW, rfd, 8
             EXPECT_OK   "3 bytes in it, 8 asked for"
             lda         res

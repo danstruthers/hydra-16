@@ -192,6 +192,9 @@ const GRAMMAR = [/^hydra-os\/games\/dq0\/commands\./, /^hydra-os\/games\/dq0c\//
 // helper modules to their tests; every area a rule names some test's; NEAR's names tests.  OUT: { failures, notes }
 const CASES = [
   ['base/kernel/sched.s', '*'], ['base/sim/lib/cpu65c02.js', '*'], ['base/tests/tests.js', { has: ['tiers'], not: ['dq0'] }],
+  ['base/samples/tinyos/init/init.s', { has: ['tinyos'], not: ['boot', 'base', 'dq0*'] }],
+  ['base/samples/counter/counter.s', { has: ['tinyos', 'tools'], not: ['boot', 'base'] }],
+  ['base/tests/ram/t_big/t_big.s', { has: ['load'], not: ['boot', 'runalarm'] }],
   ['hydra-os/modules/rc/rc.s', '*'], ['hydra-os/modules/cons/cons.s', '*'], ['hydra-os/sim/test.js', '*'], ['hydra-os/tools/romimg.js', '*'],
   ['hydra-os/build.js', '*'], ['hydra-os/sdk/asm/include/hydra.inc', '*'], ['hydra-os/tests/areas.js', '*'], ['base/sim/select.js', '*'],
   ['a/path/no/rule/names.txt', '*'], ['hydra-os/tests/newfile.js', '*'], ['hydra-os/tests/tests.js', '*'],

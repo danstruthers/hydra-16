@@ -4,8 +4,8 @@
 // hydra-os/sim/test.js runs this with its own, the base's first).  Each test boots its own paged ROM image (the
 // system's modules and its own, its init), runs, and is judged on its output ("ok"/"not ok" lines and "PASS"), its
 // time budgets (cycles between marks), the longest IRQs-off stretch after the boot, and its own checks.  A test of the
-// base's (system: 'base') boots the base's image: modules/rom.txt's modules (ser, wozmon), less its without, and its
-// own (tests/mod's: obj/tests), its init.
+// base's (system: 'base') boots the base's image: modules/rom.txt's modules (ser, kdev, wozmon), less its without, and
+// its own (tests/mod's: obj/tests), its init.  A test with an image() of its own boots that (samples/tinyos/test.js's).
 //
 // Usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N] [--board B]
 //   NAME      only these tests (default: all)
@@ -33,7 +33,8 @@
 // (its reason) on a 2.0A board
 // From Node: setup(env) gives the runner a system: { root (its folder: obj/build.json's options), tests, IRQ_OFF_MAX,
 // image(t) (its own; the base's tests still the base's), build(), pcFolder(t, opt), runDl(t, machine, opt, extra),
-// self (the file a test's process runs: its --one; if not given, the program started), instrument(t, opt) (or none: a test's own watch on the machine,
+// prompts (its prompts, for a test's input that waits for one: sim/lib/acia.js), base (false: its own tests alone, not
+// the base's first), self (the file a test's process runs: its --one; if not given, the program started), instrument(t, opt) (or none: a test's own watch on the machine,
 // { boot: its boot's options (its pcWatches added to the run's, its log called after the run's), attach(m) as it's
 // booted, judge(m) -> { failures, notes } }, sim/lib's emulator's alone), summary(list, opt) (after the tests,
 // before the count), areas (its tests/areas.js: { rules, areasOf }),
@@ -57,7 +58,7 @@ const { readManifest, hwtest } = require('../build.js');
 const BASE = path.join(__dirname, '..');
 // The system the tests are run for (setup): the base's own, unless a system on it says otherwise
 const env = { root: BASE, tests: null, IRQ_OFF_MAX: 200, image: null, build: null, pcFolder: null, runDl: null,
-  self: require.main ? require.main.filename : __filename,
+  self: require.main ? require.main.filename : __filename, prompts: null, base: true,
   instrument: null, summary: null, areas: null, testFiles: null, testHelpers: null, scenes: null, ref: null, restrict: null, trend: null };
 function setup(e) { Object.assign(env, e); }
 const baseTests = () => require('../tests/tests.js').tests.map(t => Object.assign(t, { system: 'base' }));
@@ -84,7 +85,7 @@ function baseImage(t) {
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), ...own.map(n => ({ file: n, data: own_(n) }))];
   return romimg.build({ modules: mods, init: t.init, hwtest: hwtest(), romfs: t.romfs }).image;
 }
-const image = t => t.system === 'base' || !env.image ? baseImage(t) : env.image(t);
+const image = t => t.image ? t.image() : t.system === 'base' || !env.image ? baseImage(t) : env.image(t);
 
 // A test's marks: its budgets' and its send's
 const markNamesOf = t => [...new Set([...(t.budgets || []).flatMap(b => [b.from, b.to, ...(b.minus || [])]), ...(t.send ? [t.send.after] : [])])];
@@ -106,7 +107,7 @@ function runTest(t, opt) {
   const pc = t.pc ? env.pcFolder(t, opt) : null, ins = env.instrument ? env.instrument(t, opt) : null;
   const prom = image(t), tm = t.machine || {};                // (A getter's, once)
   const sc = env.scenes ? env.scenes(t, tm, prom, opt) : null;   // (The system's scenes: the test taken up where one like it was left)
-  const o = Object.assign({ root: env.root, acia: built().acia, prom, seed: opt.seed, marks: markNames, log, trace: 0,
+  const o = Object.assign({ root: env.root, acia: built().acia, prom, prompts: t.system === 'base' ? null : env.prompts, seed: opt.seed, marks: markNames, log, trace: 0,
     pcWatches: bootDone === undefined ? [] : [{ pc: bootDone, page: 1 }] }, tm, pc ? { pcHost: pc.host } : {}), ib = ins ? ins.boot || {} : {};
   m = boot(Object.assign(o, ib, ib.pcWatches ? { pcWatches: [...(o.pcWatches || []), ...ib.pcWatches] } : {},   // (An instrument's PC
     ib.log ? { log: (f => s => { f(s); ib.log(s); })(o.log) } : {}));                                            //   watches beside the run's, its log after)
@@ -314,7 +315,7 @@ function listing(tests, c, opt) {
 }
 
 async function main(argv) {
-  const tests = [...baseTests(), ...(env.tests || [])];
+  const tests = [...(env.base ? baseTests() : []), ...(env.tests || [])];
   const opt = { seed: 1, verbose: false, names: [], jobs: require('os').cpus().length, one: null, near: [], changed: undefined };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '-v') opt.verbose = true;

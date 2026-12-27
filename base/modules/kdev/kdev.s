@@ -1,8 +1,8 @@
 ; ****************************************************************************
 ; kdev - the kernel's own devices (docs/design/reimplementation-from-scratch.md, §14.1), served by a driver of their own
 ; on srvlib (a boot driver), not by the kernel task: it keeps only tables.  One tree each:
-;   #/      the root: an empty directory for each mount point of the default namespace (bin dev env lib mnt pc
-;           proc ram rom sd sram tmp, and in dev: ask gpio i2c mod sd seg spi vid), so ls / and ls /dev show them
+;   #/      the root: an empty directory for each place the base's devices are mounted at (bin dev env proc ram rom sd,
+;           and in dev: mod seg), so a listing of / and of /dev shows them; or a system's own list (KDEV_ROOT, below)
 ;   #n      null (reads as nothing, takes every write), zero (reads as zeros, takes every write), kmesg (the
 ;           kernel's messages: what it printed on the bring-up console, the boot's too, its last KMESG_SIZE: KMESG;
 ;           a write adds to them: KLOG)
@@ -23,7 +23,10 @@
 ; KDEV_X defined (the system's own modules/kdev/kdev.s defines it, and includes this file), kdevxt.inc is its devices'
 ; letters and trees (SRV_TREES's lines) and kdevx.inc their code, with kx_init (run at the end of init: it may go on,
 ; SRV_NAP), kx_irq (the irq entry), kx_opened, kx_clunked and kx_stat (srvlib's, for every device here: kx_stat calls
-; mod_stat).  HydraOS's are GPIO, I2C and the input controller.
+; kd_stat).  HydraOS's are GPIO, I2C and the input controller.
+; And a system names the directories of its own root: with KDEV_ROOT defined (in the same kdev.s), kdevroot.inc is #/'s
+; tree, tree_root, in place of the one here (SRV_ENTRY lines, a directory each, in their order in a listing; a .word 0),
+; then the names it has that aren't below (s_NAME).  HydraOS's kdevroot.inc has 12, and 8 in dev.
 
 .include "hydra.inc"
 .include "hw.inc"
@@ -34,13 +37,13 @@
 .ifdef KDEV_X
             HYX2_DRIVER "kdev", init, srv_serve, kx_irq, 0, HF_BOOT
 
-SRV_STAT        = kx_stat                                   ; (srvlib: a module's file's length: mod_stat; and the
-SRV_OPENED      = kx_opened                                 ;   system's own devices' hooks, kdevx.inc)
+SRV_STAT        = kx_stat                                   ; (srvlib: a file's length: kd_stat; and the system's own
+SRV_OPENED      = kx_opened                                 ;   devices' hooks, kdevx.inc)
 SRV_CLUNKED     = kx_clunked
 .else
             HYX2_DRIVER "kdev", init, srv_serve, 0, 0, HF_BOOT
 
-SRV_STAT        = mod_stat                                  ; (srvlib: a module's file's length)
+SRV_STAT        = kd_stat                                   ; (srvlib: a file's length)
 .endif
 
 PIPE_N          = 8
@@ -1318,7 +1321,37 @@ img_part:
 @done:
             rts
 
-; srvlib's SRV_STAT: a module's file's length, its image's; /time's, 20
+; srvlib's SRV_STAT: the lengths of kdev's files that have one: a module's file's, its image's; /time's, 20; /proc/N/mem's
+; and ram's; and a pipe's
+kd_stat:
+            jsr         mod_stat
+            ; (On to a pipe's)
+
+; An open pipe's length, at either end: the bytes in it, not read yet (as Plan 9's).  By name (a directory's listing)
+; it's 0: no pipe
+pipe_stat:
+            lda         TASK_INBOX + RQ_TYPE
+            cmp         #R_STAT
+            bne         @done
+            ldy         #SE_HANDLER
+            lda         (srv_ent),Y
+            cmp         #<h_pipe
+            bne         @done
+            iny
+            lda         (srv_ent),Y
+            cmp         #>h_pipe
+            bne         @done
+            ldx         srv_fid
+            lda         srv_fid_aux,X
+            and         #$7F
+            tay
+            lda         p_cntl,Y
+            sta         srv_stat + SR_LENGTH
+            lda         p_cnth,Y
+            sta         srv_stat + SR_LENGTH + 1
+@done:
+            rts
+
 mod_stat:
             ldy         #SE_HANDLER                         ; (/time: h_time's)
             lda         (srv_ent),Y
@@ -4228,29 +4261,22 @@ SRV_TREES:
 .endif
             .byte       0
 
+.ifdef KDEV_ROOT
+.include "kdevroot.inc"                                     ; (The system's own: tree_root, and the names only it has)
+.else
 tree_root:
             SRV_ENTRY   s_slash,   $FF, SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_bin,     0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_dev,     0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_env,     0,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_lib,     0,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_mnt,     0,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_pc,      0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_proc,    0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_ram,     0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_rom,     0,   SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_sd,      0,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_sram,    0,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_tmp,     0,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_ask,     2,   SK_DIR,  0,         SM_READ,            0     ; (In dev: its mount points)
-            SRV_ENTRY   s_gpio,    2,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_i2c,     2,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_mod,     2,   SK_DIR,  0,         SM_READ,            0
+            SRV_ENTRY   s_mod,     2,   SK_DIR,  0,         SM_READ,            0     ; (In dev: its mount points)
             SRV_ENTRY   s_seg,     2,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_sd,      2,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_spi,     2,   SK_DIR,  0,         SM_READ,            0
-            SRV_ENTRY   s_vid,     2,   SK_DIR,  0,         SM_READ,            0
             .word       0
+.endif
 tree_null:
             SRV_ENTRY   s_slash,   $FF, SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_null,    0,   SK_DATA, h_null,    SM_READ | SM_WRITE, 0
@@ -4323,21 +4349,11 @@ s_slash:    .byte       "/", 0
 s_bin:      .byte       "bin", 0
 s_dev:      .byte       "dev", 0
 s_env:      .byte       "env", 0
-s_lib:      .byte       "lib", 0
-s_mnt:      .byte       "mnt", 0
-s_pc:       .byte       "pc", 0
 s_proc:     .byte       "proc", 0
 s_ram:      .byte       "ram", 0
 s_rom:      .byte       "rom", 0
 s_sd:       .byte       "sd", 0
-s_sram:     .byte       "sram", 0
-s_tmp:      .byte       "tmp", 0
-s_ask:      .byte       "ask", 0
-s_gpio:     .byte       "gpio", 0
-s_i2c:      .byte       "i2c", 0
 s_mod:      .byte       "mod", 0
-s_spi:      .byte       "spi", 0
-s_vid:      .byte       "vid", 0
 s_null:     .byte       "null", 0
 s_zero:     .byte       "zero", 0
 s_kmesg:    .byte       "kmesg", 0

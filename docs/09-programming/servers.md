@@ -34,8 +34,9 @@ offset, and parses `ctl` commands.  It answers what it doesn't know with `E_NOSY
 
 ## A server, walked through
 
-`sdk/asm/samples/counter/counter.s` serves `#k`: `count`, a text file (the count), and `ctl` (`add N`, `reset`).  (On a
-Hydra with a Vera X, HydraOS's `cons` has `#k` for the screen: there, give a server of your own another letter.)
+`base/samples/counter/counter.s` serves `#k`: `count`, a text file (the count), and `ctl` (`add N`, `reset`).
+[tinyos](your-own-os.md), a small system on the base, has it in its ROM.  (On a Hydra with a Vera X, HydraOS's `cons` has
+`#k` for the screen: there, give a server of your own another letter.)
 
 ```
 .include "hydra.inc"

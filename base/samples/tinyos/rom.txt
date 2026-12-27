@@ -1,0 +1,7 @@
+; rom.txt - tinyos's paged ROM: its modules, in its order, and the one started as init (build.js)
+init        init
+module      ser         ; The base's: the console (#c), started first: task F
+module      kdev        ;   the kernel's devices (#m #n #p #e #t ...): task E
+module      storage     ;   the SD cards, the ROM disk, and the files on them (#f): task D
+module      counter     ; The base's sample driver (#k: base/samples/counter): task C
+module      init        ; This system's: task 1

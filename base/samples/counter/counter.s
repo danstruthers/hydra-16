@@ -1,12 +1,12 @@
 ; ****************************************************************************
-; counter - a sample server (the assembly SDK's: sdk/asm/README.md): a driver, a module that runs in place in the
-; paged ROM, built on srvlib.  It serves the device #k:
+; counter - a sample server (docs/09-programming/servers.md walks through it): a driver, a module that runs in place in
+; the paged ROM, built on srvlib.  It serves the device #k:
 ;   /count     a text file: the count, in decimal
 ;   /ctl       a ctl file: "add N" (the count, N more), "reset" (0); it reads as count
 ; A driver starts at boot (HF_BOOT: the boot waits for its init, which registers its device letter), in a task of
 ; its own, and runs only for its clients' requests: srvlib's srv_serve takes each, walks the tree below (srv_tree),
 ; and calls the handlers (a text file's maker, a ctl command's).  To try it, it goes into the ROM (modules/rom.txt,
-; or a test's modules); then:
+; or a test's modules; samples/tinyos has it); then:
 ;   % cat '#k/count'
 ;   0
 ;   % echo add 5 >'#k/ctl'; cat '#k/count'

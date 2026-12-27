@@ -5,8 +5,8 @@
 // its clock (1.790 MHz; a 2.0A board's 1.8432: env.crystal).  What it sends goes to env.onTx; what it receives comes from its input queue (keys, and
 // '\u0100': wait 2M cycles before the next one; '\u0104': the same, but 2M of the CPU's on either board (work done, not time
 // gone: a scene's line typed as the program is part way through); '\u0101': wait for a prompt, the output (grown since) ending with
-// "> " or ">" (the old system's), "% " (rc's; or "%": a window painted again trims its blanks) or " <" (hylang's for
-// more lines), and quiet for a while; '\u0102' to '\u0103': typed at the keyboard instead, env.keyboard's (the input
+// one of the system's (env.prompts, a list of strings: "> " alone, the base's monitor's, if it's not given; HydraOS's:
+// hydra-os/sim/lib/prompts.js), and quiet for a while; '\u0102' to '\u0103': typed at the keyboard instead, env.keyboard's (the input
 // controller's: smc.js), a key every KBD_DELAY cycles), a key every 20000 cycles from cycle 200000 (a 1.8D board's cycles: twice as many on a 2.0A, whose
 // clock is twice as fast, so the typist and its waits keep the same time on both: env.clock), or as fast as the line goes (env.paste: then a byte
 // arriving while the last is unread is lost, as on the chip).  send(bytes): what the PC sends on its own (a /pc reply: hydrasim.js
@@ -27,6 +27,8 @@ const PROMPT_LAG = +(typeof process === 'object' && process.env.SIM_PROMPT_LAG |
 // board; a 2.0A's is a crystal of its own, 1.8432 MHz (env.crystal), so they're exact
 const RATES = [1843200 / 16, 50, 75, 109.92, 134.58, 150, 300, 600, 1200, 1800, 2400, 3600, 4800, 7200, 9600, 19200];
 
+const PROMPTS = ['> '];                                       // (The base's: the monitor's, the hardware test's)
+
 const KBD_DELAY = 150000;                                    // (A key at the keyboard: 24 a second; the SMC holds 15 codes)
 
 function createAcia(env) {
@@ -44,13 +46,15 @@ function createAcia(env) {
     rxQueue: [...(env.input || '')], rxDelay: 200000 * mult, rxLost: 0, typedAt: -1, typedLast: -1, wdc, kbd: false,
     pcQueue: [], pcDelay: 0, pcLost: 0,                       // (What the PC sends on its own: send)
     held: false, lag: 0, flowByte: 0, xoffs: 0, xons: 0,      // (Flow control: the keys held, those still to come, the byte going, counts)
-    sent: 0, tail: '', sentAt: 0, promptFrom: -1,             // (Bytes sent, the last two, when: for a wait for a prompt)
+    sent: 0, tail: '', sentAt: 0, promptFrom: -1,             // (Bytes sent, the last few, when: for a wait for a prompt)
     rxAt: 0, rxLat: { min: Infinity, max: 0, sum: 0, n: 0 },  // (Each byte received: the cycles till the CPU read it)
   };
   // A prompt: sent since the wait began, and nothing after it for PROMPT_QUIET cycles (lines typed ahead are still
   // running until the output goes quiet)
   const PROMPT_QUIET = 300000 * mult;
-  const prompted = t => a.sent > a.promptFrom && (a.tail.endsWith('> ') || a.tail.endsWith('>') || a.tail.endsWith('% ') || a.tail.endsWith('%') || a.tail.endsWith(' <')) && t - a.sentAt >= PROMPT_QUIET;
+  const prompts = env.prompts || PROMPTS, TAIL = Math.max(...prompts.map(p => p.length));
+  const atPrompt = () => a.sent > a.promptFrom && prompts.some(p => a.tail.endsWith(p));
+  const prompted = t => atPrompt() && t - a.sentAt >= PROMPT_QUIET;
   // The character time in CPU cycles: the baud rate, the word length and stop bits, and parity
   a.charCycles = () => {
     const bits = 1 + (8 - ((a.ctrl >> 5) & 3)) + ((a.cmd & 0x20) ? 1 : 0) + ((a.ctrl & 0x80) ? 2 : 1);
@@ -131,7 +135,7 @@ function createAcia(env) {
     const c = q[0];
     if (c === 'ā') {
       if (a.promptFrom < 0) return t + 1;
-      if (a.sent > a.promptFrom && (a.tail.endsWith('> ') || a.tail.endsWith('>') || a.tail.endsWith('% ') || a.tail.endsWith('%') || a.tail.endsWith(' <')))
+      if (atPrompt())
         return Math.min(n, Math.max(t + 1, a.sentAt + PROMPT_QUIET));
       return n;
     }
@@ -160,7 +164,7 @@ function createAcia(env) {
     if (esc === 3) { if (v >= 0x30 && v <= 0x7E) esc = 0; return; }
     if (v === 0x1B) { esc = 1; return; }
     if (v < 0x20 && v !== 0x0A && v !== 0x0D) return;
-    a.tail = (a.tail + String.fromCharCode(v)).slice(-2);
+    a.tail = (a.tail + String.fromCharCode(v)).slice(-TAIL);
   };
   a.type = keys => a.rxQueue.push(...keys);                   // Keys typed (interactive): a character each
   a.send = bytes => { if (!a.pcQueue.length) a.pcDelay = a.charCycles(); a.pcQueue.push(...bytes); };   // The PC's own bytes

@@ -30,6 +30,11 @@ namespaces](../03-base/files.md#the-kernels-own-devices) lists its devices; this
 `ls /dev` show them even before anything's mounted there.  `/` holds `bin`, `dev`, `env`, `lib`, `mnt`, `pc`, `proc`,
 `ram`, `rom`, `sd`, `sram` and `tmp`; `/dev` holds `ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
 
+That list is HydraOS's (`hydra-os/modules/kdev/kdevroot.inc`).  The base's own has only the places its devices go: `bin`,
+`dev`, `env`, `proc`, `ram`, `rom` and `sd`, and in `dev`, `mod` and `seg`.  A system that wants others has a `kdev.s` of
+its own, a few lines: `KDEV_ROOT = 1`, then the base's file included, which includes the system's `kdevroot.inc` for the
+list.
+
 ---
 
 ## null, zero and the kernel's messages

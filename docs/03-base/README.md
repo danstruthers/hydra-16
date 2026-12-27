@@ -52,7 +52,8 @@ own, and starts `init` instead of the monitor ([chapter
 | `base/tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`), `romimg.js` (a paged ROM image), `biosimg.js` (the BIOS ROM's images), `images.js` (the images in `bin/` for the two serial chips and the two boards, one file where they're the same), `check.js`, `budget.js`, `bankcheck.js` (no direct use of another bank's labels, in a module of two banks or more, nor of another page's in the kernel), `objcache.js` and `objjobs.js` (the build's cache, and its tool runs side by side), `schedcheck.js` (the scheduler's check), `romfs.js` (a ROM disk), `hydrafs.js` (card images) and `sdwrite.js` (one onto a card: [the PC tools](../08-emulator.md#the-pc-tools)), `cc65/` (cc65 for Windows, with the project's fixes) |
 | `base/hwtest/` | The hardware test ([building it](../02-hardware/building.md)) |
 | `base/sim/` | The emulator, cycle by cycle ([chapter 8](../08-emulator.md)) |
-| `base/tests/` | The base's tests and their modules |
+| `base/samples/` | `counter`, a driver to learn from ([walked through](../09-programming/servers.md#a-server-walked-through)), and `tinyos`, a whole small system on the base ([walked through](../09-programming/your-own-os.md)) |
+| `base/tests/` | The base's tests, their modules (`mod/`) and programs (`ram/`) |
 | `base/bin/` | The images, in Git: `bios_rockwell.bin` and `bios_wdc.bin` (one for each serial chip), `bios18_rockwell.bin` and `bios18_wdc.bin` (the same for a 1.8D board), `prom0.bin` |
 
 **Building it** needs Node.js 18 or later and cc65 (`ca65` and `ld65`), found in `$CC65_BIN`, `$CC65_HOME/bin`, on Windows
@@ -64,6 +65,7 @@ $ cd base
 $ node build.js          # the kernel (bin/bios_*.bin), the modules, the paged ROM (bin/prom0.bin), hydra.inc
 $ node sim/run.js -i     # the base in the emulator, its serial console in your terminal (Ctrl-A x quits)
 $ node sim/test.js       # the base's tests
+$ node build.js prog DIR # a program of your own, from DIR/*.s: DIR/NAME.hyx
 ```
 
 The images are in Git, so `node sim/run.js -i` works without cc65.

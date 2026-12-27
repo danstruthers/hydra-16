@@ -11,9 +11,10 @@
 const path = require('path');
 const run = require('../../base/sim/run.js');
 const { createPcHost } = require('./lib/pchost.js');
+const prompts = require('./lib/prompts.js');
 
 const ROOT = path.join(__dirname, '..');
 
-module.exports = Object.assign({}, run, { boot: (opt = {}) => run.boot(Object.assign({ root: ROOT }, opt)), ROOT });
+module.exports = Object.assign({}, run, { boot: (opt = {}) => run.boot(Object.assign({ root: ROOT, prompts }, opt)), ROOT });
 
-if (require.main === module) run.main(process.argv.slice(2), { root: ROOT, createPcHost, card: path.join(ROOT, 'bin', 'sdcard.img') });
+if (require.main === module) run.main(process.argv.slice(2), { root: ROOT, createPcHost, prompts, card: path.join(ROOT, 'bin', 'sdcard.img') });

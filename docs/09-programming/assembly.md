@@ -40,7 +40,7 @@ build copies both, with the samples, to `hydra-os/bin/sdk/asm`, to take anywhere
 | `asmlib.inc` | The asm library's calls: the disassembler and the assembler ([libraries](libraries.md#the-asm-library)) |
 | `shalib.inc` | The sha library's calls: SHA-256, and HMAC-SHA256 with a key ([libraries](libraries.md#the-sha-library)) |
 | `idmllib.inc`, `idmllib.s` | The IDML libraries' calls: a page of the grid read, and laid out in rows ([libraries](libraries.md#the-idml-libraries)) |
-| `samples/` | `hi`, `upper`, `tick`, `counter`, `nsum` |
+| `samples/` | `hi`, `upper`, `tick`, `nsum`; and `counter`, the base's (`base/samples`) |
 
 ---
 
@@ -83,6 +83,8 @@ In the repository, a program in a folder of its own (its `.s` files):
 $ cd hydra-os
 $ node build.js prog path/to/hello          # path/to/hello/hello.hyx
 ```
+
+(or in `base`, for a program that uses the base's SDK alone).
 
 With cc65's tools and the SDK alone:
 

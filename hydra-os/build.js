@@ -9,8 +9,7 @@
 //   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
 //                          the test RAM programs, tests/ram/NAME/*.s -> obj/tests/NAME.hyx (sdk/asm/hyx2.cfg); the
 //                          ROM disk's programs (its bin), programs/NAME/*.s -> obj/programs/NAME.hyx; the SDK's
-//                          samples (its sample), sdk/asm/samples/NAME/*.s -> obj/samples/NAME.hyx (a driver's,
-//                          NAME.bin: a module, for a test's ROM); each checked:
+//                          samples (its sample), sdk/asm/samples/NAME/*.s -> obj/samples/NAME.hyx; each checked:
 //                          only the kernel writes T, V and W (../base/tools/check.js); and HyForth's libraries,
 //                          forthlib/NAME.s -> obj/forthlib/NAME.fl (tools/forthlib.js: the core's id patched into
 //                          obj/modules/forth.bin first), for the ROM disk's /lib/forth; and hylang's snapshot,
@@ -177,30 +176,6 @@ function clib() {
   run(AR65, ['d', lib, ...CC65_DROPPED.map(m => m + '.o')]);
   run(AR65, ['r', lib, ...objs]);
   return lib;
-}
-
-// A bank program (docs/design/plans/RUN.md: dir/bank says so, "run", or "task" for one that runs only in a task of its
-// own): dir/*.s assembled with HYX2_BANK and linked by sdk/asm/bank.cfg into an o65 module at $8000, its file
-// (objdir/NAME.hyx) a copy of its own HYX2 header (HF_BANK set, and HF_TASK) then the module.  OUT: its file's bytes
-const HF_BANK = 0x04, HF_TASK = 0x08;
-function bankProgram(dir, objdir, defines) {
-  const name = path.basename(dir), od = path.join(objdir, name), kind = fs.readFileSync(path.join(dir, 'bank'), 'latin1').trim().split(/\s+/)[0];
-  if (kind !== 'run' && kind !== 'task') throw new Error(name + '/bank: "run" or "task", not "' + kind + '"');
-  const objs = base.assemble(sources(dir), od, [...INCLUDES, dir, path.dirname(dir)], [...defines, 'HYX2_BANK']);
-  const o65 = path.join(od, name + '.o65');
-  run(LD65, ['-C', atBase('sdk', 'asm', 'bank.cfg'), '-o', o65, '-m', path.join(od, name + '.map'), '-Ln', path.join(od, name + '.lbl'), ...objs]);
-  const m = fs.readFileSync(o65);
-  let p = 26;                                                   // (Its text: past the o65 header and its options)
-  while (m[p]) p += m[p];
-  const hdr = Buffer.from(m.subarray(p + 1, p + 49));
-  if (hdr.toString('latin1', 0, 4) !== 'HYX2') throw new Error(name + ': a bank program\'s text starts with its HYX2 header');
-  hdr[6] |= HF_BANK | (kind === 'task' ? HF_TASK : 0);
-  const w = i => m[i] | m[i + 1] << 8, room = w(10) + w(14) + w(18) + 41 + w(22) + w(14);   // (In its bank: its image, BSS,
-  hdr.writeUInt16LE(48 + 27 + w(10) + w(14), 10);               // (HX_LENGTH: its file's bytes to its data's end)
-  if (room > 0x1E00) throw new Error(name + ": a bank program, its frame and its data's copy are " + room + " bytes, past a bank's 7,680");   //   frame and data's copy)
-  const out = Buffer.concat([hdr, o65Bare(m)]);
-  fs.writeFileSync(path.join(objdir, name + '.hyx'), out);
-  return out;
 }
 
 // A game's swapped parts and overlays checked in its sources: the compiler's output (objdir's .s of each .c) and its
@@ -617,14 +592,6 @@ function childRelocs(bp) {
   return Buffer.concat([head, ...tables, bp.subarray(p)]);
 }
 
-// An o65 file's bytes without ld65's options (its name and version, and the time: an image the same each build; a
-// bank program's loader, in its own task, reads its header and text at once)
-function o65Bare(m) {
-  let p = 26;
-  while (m[p]) p += m[p];
-  return Buffer.concat([m.subarray(0, 26), Buffer.from([0]), m.subarray(p + 1)]);
-}
-
 // A bank program (a child: sdk/c/include/bankprog.h, sdk/c/child.cfg), dir's .c and .s files, into objdir/NAME.bp:
 // an o65 module at $8000, its imports what its objects use and don't have (od65's --dump-imports), its exports
 // their globals (--dump-exports); checked against each caller its parents file names (its exports: exportsOf), the
@@ -648,7 +615,7 @@ function buildChild(dir, objdir) {
   fs.writeFileSync(path.join(od, name + '.cfg'), cfg);
   const out = path.join(objdir, name + '.bp');
   run(LD65, ['-C', path.join(od, name + '.cfg'), '-o', out, ...objs]);   // (No map: ld65's fails on an o65's imports)
-  const bp = o65Bare (fs.readFileSync(out));           // (ld65's options gone: its date of making and its own version,
+  const bp = base.o65Bare(fs.readFileSync(out));          // (ld65's options gone: its date of making and its own version,
                                                         //   "V2.19" or "V2.19 - Git ..." as it was built, the images
                                                         //   the same each build, on every machine)
   // Its room: the kernel's for a child (base/include/layout.inc's RB_TOP - RB_MODS, 7,680 bytes, not child.cfg's bank)
@@ -679,9 +646,9 @@ function sdk() {
   for (const d of [atBase('sdk', 'asm'), at('sdk', 'asm')])     // (The base's, hydra.inc with it, then HydraOS's)
     for (const f of fs.readdirSync(d).filter(f => /\.(inc|s|cfg|md)$/.test(f))) fs.copyFileSync(path.join(d, f), path.join(out, f));
   for (const f of ['module.cfg', 'module2.cfg', 'module3.cfg', 'module4.cfg']) fs.copyFileSync(atBase('modules', f), path.join(out, f));   // (A module's links)
-  for (const d of fs.readdirSync(at('sdk', 'asm', 'samples'), { withFileTypes: true }).filter(d => d.isDirectory())) {
-    mkdir(path.join(out, 'samples', d.name));
-    for (const f of sources(at('sdk', 'asm', 'samples', d.name))) fs.copyFileSync(f, path.join(out, 'samples', d.name, path.basename(f)));
+  for (const s of [...base.folders(at('sdk', 'asm', 'samples')).map(n => at('sdk', 'asm', 'samples', n)), atBase('samples', 'counter')]) {   // (And the base's driver)
+    mkdir(path.join(out, 'samples', path.basename(s)));
+    for (const f of sources(s)) fs.copyFileSync(f, path.join(out, 'samples', path.basename(s), path.basename(f)));
   }
   // bin/sdk/c: the C SDK (its README, hydra.cfg, include with the generated hydracalls.h, numdefs.h and asmdefs.h,
   // lib/hydra.lib, samples)
@@ -697,8 +664,8 @@ function sdk() {
   }
 }
 
-// A RAM program from dir/*.s, or a C program (dir/*.c and *.s: HYC_CFLAGS, if set, go to cc65), anywhere (node
-// build.js prog DIR): dir/NAME.hyx.  OUT: its file
+// A program anywhere (node build.js prog DIR), into dir/NAME.hyx: a C program (dir/*.c and *.s: HYC_CFLAGS, if set, go
+// to cc65), or one in assembly, as the base's prog makes it, with HydraOS's includes too.  OUT: its file
 function prog(dir) {
   dir = path.resolve(dir);
   apigen.generate(ROOT);
@@ -709,24 +676,17 @@ function prog(dir) {
     cprog(dir, od, bin, (process.env.HYC_CFLAGS || '').split(/\s+/).filter(Boolean));
     return bin;
   }
-  if (fs.existsSync(path.join(dir, 'bank'))) {                // (A bank program: dir/bank says so)
-    fs.writeFileSync(bin, bankProgram(dir, path.dirname(od), []));
-    return bin;
-  }
-  const objs = assemble(sources(dir), od, [at('sdk', 'asm'), ...base.INCLUDES, dir, at('obj', 'gen')], ['HYX2_RAM']);
-  run(LD65, ['-C', atBase('sdk', 'asm', 'hyx2.cfg'), '-o', bin, '-m', path.join(od, name + '.map'), ...objs]);
-  check.checkModule(name, fs.readFileSync(bin), 0x0800);
-  return bin;
+  return base.prog(dir, at('obj', 'prog'), INCLUDES);
 }
 
 // The hardware test (paged ROM bank 1) and a rom.txt's list: the base's
 const { hwtest, readManifest } = base;
 
-// A RAM program's folder built into objdir: a C program, a bank program (its folder's file bank says so), or one in
-// assembly.  OUT: its image
+// A program's folder built into objdir: a C program, or one in assembly (the base's program: a RAM program, or a bank
+// program if its folder has a file bank).  OUT: its image
 function ramProgram(dir, objdir, defines) {
   return isC(dir) ? cprog(dir, path.join(objdir, path.basename(dir)), path.join(objdir, path.basename(dir) + '.hyx'))
-    : fs.existsSync(path.join(dir, 'bank')) ? bankProgram(dir, objdir, defines) : buildModule(dir, objdir, defines, true);
+    : base.program(dir, objdir, defines, [...INCLUDES, at('tests', 'mod')]);
 }
 // The test RAM programs (tests/NAME: obj/tests/NAME.hyx; t_rules reads the game's hub.h).  OUT: { NAME: its image }
 function testPrograms(defines) {
@@ -922,11 +882,7 @@ function build(opt = {}) {
     for (const d of fs.readdirSync(at('programs'), { withFileTypes: true }).filter(d => d.isDirectory()))
       programs[d.name] = ram(at('programs', d.name), at('obj', 'programs'));
   for (const d of fs.readdirSync(at('sdk', 'asm', 'samples'), { withFileTypes: true }).filter(d => d.isDirectory())) {
-    const dir = at('sdk', 'asm', 'samples', d.name);
-    const driver = sources(dir).some(f => /^\s+HYX2_DRIVER\b/m.test(fs.readFileSync(f, 'latin1')));   // (A module)
-    const data = buildModule(dir, at('obj', 'samples'), defines, !driver);
-    if (driver) modules['sample ' + d.name] = data;
-    else samples[d.name] = data;
+    samples[d.name] = ram(at('sdk', 'asm', 'samples', d.name), at('obj', 'samples'));
   }
   for (const d of fs.readdirSync(at('sdk', 'c', 'samples'), { withFileTypes: true }).filter(d => d.isDirectory()))
     samples['c/' + d.name] = ram(at('sdk', 'c', 'samples', d.name), at('obj', 'samples', 'c'));
@@ -951,16 +907,10 @@ function build(opt = {}) {
       s.id.toString(16).toUpperCase().padStart(4, '0'));
   }
   for (const n of manifest.modules) if (!modules[n]) throw new Error('modules/rom.txt: no module ' + n);
-  // The small modules packed (after the snapshot, so its banks are known too): each program or driver of a bank
-  // linked again at the page romimg.js's plan finds it room at (bank 0's, the top of another module's bank, or a
-  // bank of its own), into obj/modules (a base module's too: kdev's)
-  const dirOf = n => fs.existsSync(at('modules', n)) ? { dir: at('modules', n), objdir: at('obj', 'modules') }
-    : { dir: atBase('modules', n), objdir: atBase('obj', 'modules') };
-  const pages = romimg.plan(manifest.modules.map(n => ({ file: n, data: modules[n], pack: base.packable(dirOf(n).dir, modules[n]) })));
-  for (const [n, page] of Object.entries(pages)) if (page) {
-    const { dir, objdir } = dirOf(n);
-    modules[n] = base.relinkModule(dir, objdir, at('obj', 'modules'), page, modules[n].length);
-  }
+  // The small modules packed (the base's pack; after the snapshot, so its banks are known too), into obj/modules (a
+  // base module's too: kdev's)
+  base.pack(modules, manifest.modules, n => fs.existsSync(at('modules', n)) ? { dir: at('modules', n), objdir: at('obj', 'modules') }
+    : { dir: atBase('modules', n), objdir: atBase('obj', 'modules') }, at('obj', 'modules'), romimg.plan);
   // The default namespace, whole: nslib.s reads no more of the file than its buffer's bytes, and nothing would say so
   // (December 2026: two branches' lines, each within it, put together weren't, and /grid was gone)
   const nsMax = +/^NS_BUF_MAX\s*=\s*(\d+)/m.exec(fs.readFileSync(at('sdk', 'asm', 'nslib.s'), 'latin1'))[1];

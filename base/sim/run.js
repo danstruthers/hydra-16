@@ -16,8 +16,9 @@
 //   --win32-input       -i: Windows Terminal's win32-input-mode, as the PC tool's (sim/lib/win32in.js): Ctrl-Tab and
 //                       Ctrl-Shift-Tab reach the Hydra (once Windows Terminal's own binding for them is gone)
 //   --cycles N          stop at cycle N (default 30000000: 4.2 s at 7.16 MHz; interactive: never)
-//   --input TEXT        keys to type (\r, \n: Return; \w: wait 2M cycles), one every 20000 cycles from cycle 200000
-//                       (a 1.8D board's cycles: twice as many on a 2.0A, the same time)
+//   --input TEXT        keys to type (\r, \n: Return; \p: wait for the system's prompt; \w: wait 2M cycles), one every
+//                       20000 cycles from cycle 200000 (a 1.8D board's cycles: twice as many on a 2.0A, the same time):
+//                       a \p first, or they're typed while POST runs, where a T starts the hardware test
 //   --paste             type them as fast as the line goes (a byte arriving while the last is unread is lost)
 //   --flow none         the terminal has no flow control: the Hydra's XOFF and XON come out with its other bytes,
 //                       and the keys go on (otherwise it honours them, as a terminal set to XON/XOFF: lib/acia.js)
@@ -428,7 +429,7 @@ function main(argv, env = {}) {
   const opt = { cycles: 30000000, speed: 1, board: defaultBoard(), pcWatches: [], watches: [], readWatches: [], breaks: [] }, lbl = labels();
   const breakArgs = [];
   opt.lbl = lbl;
-  const unescape = s => s.replace(/\\r|\\n/g, '\r').replace(/\\w/g, 'Ā').replace(/\\t/g, '\t');
+  const unescape = s => s.replace(/\\r|\\n/g, '\r').replace(/\\w/g, 'Ā').replace(/\\p/g, 'ā').replace(/\\t/g, '\t');
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], next = () => argv[++i];
     if (a === '-i' || a === '--interactive') opt.interactive = true;
@@ -513,7 +514,7 @@ function main(argv, env = {}) {
     b.spec = spec; opt.breaks.push(b);
   }
   if (opt.callFilter) for (const x of opt.callFilter) if (!x.startsWith('t') && ![...opt.calls.values()].includes(x)) { console.error('--trace-calls: no call ' + x); process.exit(2); }
-  const m = boot(Object.assign({}, opt, { prom: opt.promImage }));
+  const m = boot(Object.assign({ prompts: env.prompts }, opt, { prom: opt.promImage }));
   if (opt.wav) {
     const w = wavFile(opt.wav, require('./lib/audio.js').RATE);
     m.audio.on(w.write);

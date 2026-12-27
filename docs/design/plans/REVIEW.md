@@ -871,10 +871,18 @@ whole suite passed on both boards with the folder renamed (the game's keyboard f
 tests only); 2 is done when GitHub's own checks have a green run.
 
 5 is done too: every ROM image and the card came out byte for byte the same, `base/` copied out on its own builds and
-passes, and `spi`, `disk` and `fs` are its tests now (37 in all, on a ROM of its own with `storage` in it).  `load` and
-`runalarm` stay in HydraOS until step 6, since the base can't build programs that run from RAM yet.  The two card
+passes, and `spi`, `disk` and `fs` are its tests now (37 in all, on a ROM of its own with `storage` in it).  The two card
 images from the first system that `fs` reads are copied to `base/tests/cards`, so step 9 has only the two songs left to
-move.  6 is next.
+move.
+
+6 is done: of HydraOS's ROM images only `kdev`'s bank changed, and the table of checksums with it.  `base/build.js` packs a
+ROM's modules (`pack`; the base's own ROM is packed now too), builds a program that's a file, a RAM program or a bank
+program (`program`), and has `node build.js prog DIR`; HydraOS's build calls these.  A system names its own folders of `/`
+(`KDEV_ROOT`) and gives the emulator its own prompts.  A pipe's length, which only HydraOS's `kdev` gave, is the base's
+too.  `base/samples` has `counter`, moved, and `tinyos`: init with a shell, a driver, three programs on a ROM disk, in
+some 500 lines with its build and its test.  `load` and `runalarm` are the base's tests now, and `tinyos` is one: 40 in
+all.  `base/` copied out on its own builds and passes, and so does a copy of `tinyos` beside it with one line changed.  The
+[chapter](../../09-programming/your-own-os.md) walks through it.  7 is next.
 
 **If step 1 can't come soon,** do step 2 and mend the faults, and move no files till it has: after the rename, that
 merge has 380 conflicts, or 34 with a Git setting that then leaves 19 files silently behind in `reborn/`.  The reviewer

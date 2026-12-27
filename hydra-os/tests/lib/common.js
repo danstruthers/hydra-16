@@ -27,18 +27,6 @@ function sdcardOf(t) {
   } });
 }
 
-// The runalarm test's: t_alprog (tests/ram), a bank program
-function alarmCard() {
-  fs.mkdirSync(CARD_DIR, { recursive: true });
-  hydrafs.setNow(0x1000);
-  const f = path.join(CARD_DIR, 'runal0.img');
-  hydrafs.mkfs(f, 8, 'ALARM', undefined, true);
-  const v = new hydrafs.Volume(f);
-  v.put('t_alprog', fs.readFileSync(path.join(TESTS, '..', 'obj', 'tests', 't_alprog.hyx')));
-  v.close();
-  return [imageCard(0, f, 16384)];
-}
-
 // The tick count (the kernel task's: K0_TICKS) set as a line's Enter is read, { line: ticks }, each once
 function ticksAt(m, at) {
   const a = m.acia, read = a.read, K0_TICKS = 0x22, left = new Map(at);
@@ -249,7 +237,7 @@ function ROM_BIN() {
 }
 
 module.exports = {
-  MODULES, IRQ_OFF_MAX, CARD_DIR, SDCARD, sdcardOf, imageCard, RC_LINES, shellCard, hylangCard, alarmCard, clockOf, FAST, defaultBoard,
+  MODULES, IRQ_OFF_MAX, CARD_DIR, SDCARD, sdcardOf, imageCard, RC_LINES, shellCard, hylangCard, clockOf, FAST, defaultBoard,
   bootCard, feventsCard, FEVENTS_LINES, SHELL_KEYS, feBudget, ticksAt,
   typed, expected, pcReport, ROM_BIN,
 };

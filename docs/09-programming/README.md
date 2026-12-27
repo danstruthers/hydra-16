@@ -86,14 +86,15 @@ I'm task 2, in /.
 ```
 
 The samples, in `hydra-os/sdk/asm/samples` and `hydra-os/sdk/c/samples` (built onto the card at `/sd/0/sample` and
-`/sd/0/sample/c`):
+`/sd/0/sample/c`), and `base/samples` (for a ROM):
 
 | Sample | Shows |
 | :----- | :---- |
 | `hi` (asm) | Arguments, the task, the directory, the environment |
 | `upper` (asm) | A filter on the tools' library |
 | `tick` (asm) | A note handler |
-| `counter` (asm) | A server: a driver, a module run in place, on srvlib |
+| `counter` (asm, `base/samples`) | A server: a driver, a module run in place, on srvlib ([walked through](servers.md#a-server-walked-through)) |
+| `tinyos` (asm, `base/samples`) | A whole small system on the base: init and a shell, a driver, three programs ([walked through](your-own-os.md)) |
 | `nsum` (asm) | The number libraries |
 | `hello`, `upper`, `code` (C) | Arguments, a filter, exit statuses |
 | `keys` (C) | conio: the screen and raw keys |

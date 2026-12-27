@@ -67,7 +67,7 @@ function imageOf(t) {
   const own_ = n => {                                     // (A test's, the SDK's, HydraOS's; or the base's: a test
     const d = ['tests', 'samples', 'modules'].find(d => fs.existsSync(path.join(ROOT, 'obj', d, n + '.bin')));   //   module, a module
     if (d) return bin(d, n);
-    const b = ['tests', 'modules'].find(d => fs.existsSync(path.join(ROOT, '..', 'base', 'obj', d, n + '.bin')));
+    const b = ['tests', 'samples', 'modules'].find(d => fs.existsSync(path.join(ROOT, '..', 'base', 'obj', d, n + '.bin')));
     return fs.readFileSync(path.join(ROOT, '..', 'base', 'obj', b || 'modules', n + '.bin'));
   };
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), ...own.map(n => ({ file: n, data: own_(n) }))];
@@ -404,7 +404,7 @@ function meaningOf(list) {
 
 if (!process.env.TRENDS_RUN) process.env.TRENDS_RUN = String(Date.now());   // (This run's measures, its tests' processes'
                                                                              //   too: tests/lib/trends.js)
-runner.setup({ root: ROOT, tests, IRQ_OFF_MAX, image, pcFolder, self: __filename, instrument, summary, trend: (t, what, v) => trends.trend(t, what, v),
+runner.setup({ root: ROOT, tests, IRQ_OFF_MAX, image, prompts: require('./lib/prompts.js'), pcFolder, self: __filename, instrument, summary, trend: (t, what, v) => trends.trend(t, what, v),
   scenes: (t, tm, prom, opt) => scenes.of(t, tm, prom, opt, images.bios(ROOT, images.built(ROOT), defaultBoard()), images.built(ROOT), defaultBoard()),
   build: () => require('../build.js').buildBoth({ quiet: true }),
   runDl: (...a) => require('./dl/bridge.js').runDl(...a),

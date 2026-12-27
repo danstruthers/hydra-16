@@ -6,7 +6,9 @@
 ;   the input controller, the Vera X's keyboard and mouse, on that bus (input.inc: once a program, input): looked at
 ;           from this driver's init, which doesn't end while there is one (SRV_NAP: a driver's own work between its
 ;           calls)
+; And the folders of its root, #/ (kdevroot.inc)
 
 KDEV_X          = 1
+KDEV_ROOT       = 1
 
 .include "../../../base/modules/kdev/kdev.s"

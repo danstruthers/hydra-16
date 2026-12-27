@@ -39,13 +39,16 @@ as the PC can) and **reports**: the console's output, each task's state, the lon
 the stacks' depths, and the last instructions run.
 
 ```
-$ node sim/run.js --cycles 30000000 --input '\w\w\wls /rom\r'
+$ node sim/run.js --cycles 30000000 --input '\pls /rom\r'
 ```
 
 runs for 30 million cycles, typing `ls /rom` and Enter once the system's up, then reports.  `--input`'s text takes `\r`
-(Enter), `\t` (Tab) and `\w` (a pause of 4 million cycles, 2 million on a 1.8D board): three of them first let the console start,
-which loses what's typed before it (a 1.8D board wants five).  So a whole session can be scripted; the examples in this book were
-captured this way.
+(Enter), `\t` (Tab), `\p` (what follows waits for the system's prompt: a shell's, a language's) and `\w` (a pause of 4
+million cycles, 2 million on a 1.8D board).  A `\p` first lets the console start, which loses what's typed before it.  So a
+whole session can be scripted; the examples in this book were captured this way.
+
+A system of your own tells the emulator its prompt ([an operating system of your
+own](09-programming/your-own-os.md#running-and-testing-it)).
 
 `hydra-os/sim/run.js` is the base's (`base/sim/run.js`) run with HydraOS's folder, plus `/pc`.
 
@@ -78,7 +81,7 @@ window changes.
 | `--win32-input` | With `-i`: Windows Terminal's win32-input-mode, as the PC tool's, so Ctrl-Tab and Ctrl-Shift-Tab reach the Hydra (once Windows Terminal's own binding for them is gone) |
 | `--speed N` | With `-i`: N times real time (0: as fast as it goes) |
 | `--cycles N` | Stop at cycle N (default 30,000,000; with `-i`, never) |
-| `--input TEXT` | Keys to type (`\r` Enter, `\t` Tab, `\w` a wait), one every 40,000 cycles from cycle 400,000 (half that on a 1.8D board); `--paste` as fast as the line goes |
+| `--input TEXT` | Keys to type (`\r` Enter, `\t` Tab, `\p` a wait for the prompt, `\w` a wait), one every 40,000 cycles from cycle 400,000 (half that on a 1.8D board); `--paste` as fast as the line goes |
 | `--flow none` | A terminal with no flow control: the Hydra's XOFF and XON come out with its other bytes, and the keys go on (by default they're honoured, as a terminal set to XON/XOFF) |
 | `--board B` | The board: `2.0A` (the default; `HYDRA_BOARD=B` in the environment sets it) or `1.8D`, [below](#the-two-boards) |
 | `--rtc unset` | 2.0A: the time chip not set yet, as a new board's is (without it, it has the PC's time) |

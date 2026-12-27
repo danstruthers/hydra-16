@@ -139,7 +139,7 @@ function createMachine(opt) {
   let T = regT & 15, U = regU & 15, W = regW & wBits;
   const m = { out: '' };                                      // The serial output (the ACIA's)
   const smc = opt.smc ? createSmc(Object.assign({ log, now: () => cpu.cyc }, opt.smc === true ? {} : opt.smc)) : null;
-  const acia = createAcia({ clock, crystal: v20 ? 1843200 : undefined, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost || !!opt.serialOut, kbdDelay: opt.kbdDelay,
+  const acia = createAcia({ clock, crystal: v20 ? 1843200 : undefined, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, prompts: opt.prompts, consoleOnly: !!opt.pcHost || !!opt.serialOut, kbdDelay: opt.kbdDelay,
     keyboard: smc ? c => smc.type(c) : null,
     onTx: (v, t) => { for (const b of opt.pcHost ? opt.pcHost.push(v, t) : [v]) out(b, t); } });
   // (opt.serialOut: the serial port's output in m.serial, m.out and a.shown another's: hydra-os/sim/lib/screen.js's)

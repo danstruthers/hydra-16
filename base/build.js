@@ -11,10 +11,14 @@
 //   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin: ser (the console's driver, task F), kdev (the
 //                          kernel's devices, task E), wozmon (the monitor, init: task 1), and storage (the disks
 //                          and HydraFS: for a system whose rom.txt names it); and the test modules,
-//                          tests/mod/NAME/*.s -> obj/tests/NAME.bin
+//                          tests/mod/NAME/*.s -> obj/tests/NAME.bin, and test programs, tests/ram/NAME/*.s ->
+//                          obj/tests/NAME.hyx (for a test's card)
 //   4. the paged ROM       modules/rom.txt -> bin/prom0.bin (tools/romimg.js): the module directory, the hardware
-//                          test in bank 1, the modules (one 512K chip, as few banks as it needs; the rest $FF)
-//   5. the budgets         the BIOS ROM's pages, the modules: used, and room left (tools/budget.js)
+//                          test in bank 1, the modules, the small ones packed (one 512K chip, as few banks as it
+//                          needs; the rest $FF)
+//   5. the samples         samples/NAME: a module's, obj/samples/NAME.bin (counter: a driver); a system's, by its own
+//                          build.js (tinyos: the smallest there is, docs/09-programming/your-own-os.md)
+//   6. the budgets         the BIOS ROM's pages, the modules: used, and room left (tools/budget.js)
 // Only the kernel is built for a board: the modules ask the BIOS (BIOS_BOARD: hw.inc), so the paged ROM is one for both.
 // And first, once, the emulator's WebAssembly core (sim/core65/make.js: sim/lib/core65.js, in Git), built again only
 // when its source has changed and Rust is here (cargo, with the wasm32-unknown-unknown target); else the committed one.
@@ -29,9 +33,11 @@
 // The assembler's runs are kept in obj/cache (tools/objcache.js: by a hash of everything each read), and a run whose
 // inputs are all as they were isn't run again: --no-cache runs every one (and keeps none), --clean empties the cache
 // first.
-// HydraOS (../hydra-os/build.js) runs this first, and builds its modules, its paged ROM and its SDKs with what this
-// gives: buildModule (a module, or a RAM program, with the base's includes: sdk/asm, include, obj/gen, lib),
-// assemble, the cc65 tools, the hardware test, readManifest (a rom.txt).
+// A system on the base (samples/tinyos/build.js, ../hydra-os/build.js) runs this first, and builds its modules, its
+// programs and its paged ROM with what this gives: buildModule (a module, or a RAM program, with the base's includes:
+// sdk/asm, include, obj/gen, lib), program (a program that's a file: a RAM program, or a bank program), readManifest (a
+// rom.txt), pack (the small modules put together in as few banks as they need), hwtest (the hardware test), assemble,
+// the cc65 tools.
 // The cc65 tools: $CC65_BIN, else $CC65_HOME/bin (as the repository's CI sets it), else CC65_DIR/bin (on Windows),
 // else the PATH.  CC65_DIR (below) is the one place the toolchain's folder is named: tools/cc65/win64_hydra, in the
 // repository, cc65 as the Hydra builds with it, upstream's 6bd01e8a5 (October 2026) with four fixes of its code
@@ -44,6 +50,9 @@
 // Usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]
 //   --acia: the chip whose build is the last, its objects left in obj/ for the tests (rockwell unless it's wdc: a WDC
 //   W65C51N, with its TDRE bug's workaround)
+//        node build.js prog DIR
+//   a program from DIR/*.s (with the SDK: sdk/asm/README.md), DIR anywhere, into DIR/NAME.hyx, NAME the folder's: a RAM
+//   program, or a bank program if DIR has a file bank ("run", or "task" for a task of its own)
 // From Node: require('./build.js').buildBoth(opts) does the same, and gives what the last build made; build(opts)
 // builds for opts.acia alone, its images bin/bios.bin, bios18.bin, prom0.bin ... (buildBoth names them); kernels(opts)
 // the BIOS ROMs alone.
@@ -94,6 +103,7 @@ function runAll(exe, list, cwd = ROOT) {
   for (const a of list) run(exe, a, cwd);
 }
 const mkdir = d => fs.mkdirSync(d, { recursive: true });
+const folders = dir => fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name) : [];
 const sources = dir => fs.readdirSync(dir).filter(f => f.endsWith('.s')).sort().map(f => path.join(dir, f));
 
 // Assemble files into objdir.  OUT: the objects
@@ -158,7 +168,7 @@ function relinkModule(dir, objdir, outdir, page, length) {
   const base = fs.readFileSync(moduleCfg(1), 'latin1'), start = 0xA000 + page * 256;
   const text = base.replace(/(ROM:\s+start = )\$A000, size = \$4000/, '$1$' + start.toString(16).toUpperCase() + ', size = $' +
     (0x4000 - page * 256).toString(16).toUpperCase());
-  if (text === base) throw new Error('modules/module.cfg: no ROM at $A000 to move');
+  if (page && text === base) throw new Error('modules/module.cfg: no ROM at $A000 to move');
   const cfg = path.join(out, name + '.cfg'), bin = path.join(outdir, name + '.bin'), dbg = path.join(out, name + '.dbg');
   fs.writeFileSync(cfg, text);
   run(LD65, ['-C', cfg, '-o', bin, '-m', path.join(out, name + '.map'), '-Ln', path.join(out, name + '.lbl'), '--dbgfile', dbg, ...objs]);
@@ -166,6 +176,69 @@ function relinkModule(dir, objdir, outdir, page, length) {
   if (data.length !== length) throw new Error(name + ': ' + data.length + ' bytes linked at $' + start.toString(16) + ', ' + length + ' at $A000');
   check.checkModule(name, data, start);
   return data;
+}
+
+// A paged ROM's modules packed, in as few banks as they need: each program or driver of a bank (packable) linked again
+// at the page romimg.js's plan finds it room at (bank 0's, the top of another module's bank, or a bank of its own),
+// into outdir; one that's at its page already is left as it is.  modules: { NAME: its image }, the packed ones' put in
+// their places; names: the ROM's, in its order (its rom.txt's); where(NAME): { dir, objdir }, its sources' folder and the
+// one buildModule put its objects in; plan: romimg.js's, or a system's own (HydraOS's, with its game's chip)
+function pack(modules, names, where, outdir, plan = romimg.plan) {
+  const pages = plan(names.map(n => ({ file: n, data: modules[n], pack: packable(where(n).dir, modules[n]) })));
+  for (const [n, page] of Object.entries(pages)) {
+    if (modules[n].readUInt16LE(8) === 0xA000 + page * 256) continue;   // (HX_LOAD: where it's linked now)
+    const { dir, objdir } = where(n);
+    modules[n] = relinkModule(dir, objdir, outdir, page, modules[n].length);
+  }
+}
+
+// An o65 file's bytes without ld65's options (its name and version, and the time: an image the same each build; a
+// bank program's loader, in its own task, reads its header and text at once)
+function o65Bare(m) {
+  let p = 26;
+  while (m[p]) p += m[p];
+  return Buffer.concat([m.subarray(0, 26), Buffer.from([0]), m.subarray(p + 1)]);
+}
+
+// A bank program (docs/design/plans/RUN.md: dir/bank says so, "run", or "task" for one that runs only in a task of its
+// own): dir/*.s assembled with HYX2_BANK and linked by sdk/asm/bank.cfg into an o65 module at $8000, its file
+// (objdir/NAME.hyx) a copy of its own HYX2 header (HF_BANK set, and HF_TASK) then the module.  OUT: its file's bytes
+const HF_BANK = 0x04, HF_TASK = 0x08;
+function bankProgram(dir, objdir, defines, includes = INCLUDES) {
+  const name = path.basename(dir), od = path.join(objdir, name), kind = fs.readFileSync(path.join(dir, 'bank'), 'latin1').trim().split(/\s+/)[0];
+  if (kind !== 'run' && kind !== 'task') throw new Error(name + '/bank: "run" or "task", not "' + kind + '"');
+  const objs = assemble(sources(dir), od, [...includes, dir, path.dirname(dir)], [...defines, 'HYX2_BANK']);
+  const o65 = path.join(od, name + '.o65');
+  run(LD65, ['-C', at('sdk', 'asm', 'bank.cfg'), '-o', o65, '-m', path.join(od, name + '.map'), '-Ln', path.join(od, name + '.lbl'), ...objs]);
+  const m = fs.readFileSync(o65);
+  let p = 26;                                                   // (Its text: past the o65 header and its options)
+  while (m[p]) p += m[p];
+  const hdr = Buffer.from(m.subarray(p + 1, p + 49));
+  if (hdr.toString('latin1', 0, 4) !== 'HYX2') throw new Error(name + ': a bank program\'s text starts with its HYX2 header');
+  hdr[6] |= HF_BANK | (kind === 'task' ? HF_TASK : 0);
+  const w = i => m[i] | m[i + 1] << 8, room = w(10) + w(14) + w(18) + 41 + w(22) + w(14);   // (In its bank: its image, BSS,
+  hdr.writeUInt16LE(48 + 27 + w(10) + w(14), 10);               // (HX_LENGTH: its file's bytes to its data's end)
+  if (room > 0x1E00) throw new Error(name + ": a bank program, its frame and its data's copy are " + room + " bytes, past a bank's 7,680");   //   frame and data's copy)
+  const out = Buffer.concat([hdr, o65Bare(m)]);
+  fs.writeFileSync(path.join(objdir, name + '.hyx'), out);
+  return out;
+}
+
+// A program in assembly that's a file (not a module in the paged ROM), built from dir/*.s into objdir/NAME.hyx: a bank
+// program if its folder has a file bank, else a RAM program.  OUT: its file's bytes
+function program(dir, objdir, defines = [], includes = INCLUDES) {
+  if (!sources(dir).length) throw new Error(dir + ': no .s files');
+  return fs.existsSync(path.join(dir, 'bank')) ? bankProgram(dir, objdir, defines, includes) : buildModule(dir, objdir, defines, true, {}, includes);
+}
+
+// node build.js prog DIR: the program in dir, which can be anywhere, into dir/NAME.hyx, NAME the folder's (its objects
+// in objdir).  OUT: its file
+function prog(dir, objdir = at('obj', 'prog'), includes = INCLUDES) {
+  dir = path.resolve(dir);
+  apigen.generate(ROOT);
+  const file = path.join(dir, path.basename(dir) + '.hyx');
+  fs.writeFileSync(file, program(dir, objdir, [], includes));
+  return file;
 }
 
 // The hardware test (hwtest/: hwtest.s, which includes the others), paged ROM bank 1 whole: built, into obj/hwtest; and
@@ -234,26 +307,34 @@ function build(opt = {}) {
 
   // The base's modules (modules/NAME/*.s: obj/modules/NAME.bin)
   const modules = {};
-  for (const d of fs.readdirSync(at('modules'), { withFileTypes: true }).filter(d => d.isDirectory()))
-    modules[d.name] = buildModule(at('modules', d.name), at('obj', 'modules'), [], false, modules);
-  // Its test modules (tests/mod/NAME: obj/tests/NAME.bin; testlib.inc theirs, and HydraOS's test modules')
-  const tests = {};
-  for (const d of fs.readdirSync(at('tests', 'mod'), { withFileTypes: true }).filter(d => d.isDirectory()))
-    tests[d.name] = buildModule(at('tests', 'mod', d.name), at('obj', 'tests'), []);
-  if (opt.modulesOnly) return { bios, modules, tests };
+  for (const n of folders(at('modules'))) modules[n] = buildModule(at('modules', n), at('obj', 'modules'), [], false, modules);
+  // Its test modules (tests/mod/NAME: obj/tests/NAME.bin; testlib.inc theirs, and HydraOS's test modules'), and its test
+  // programs (tests/ram/NAME: obj/tests/NAME.hyx, on the tests' cards)
+  const tests = {}, progs = {};
+  for (const n of folders(at('tests', 'mod'))) tests[n] = buildModule(at('tests', 'mod', n), at('obj', 'tests'), []);
+  for (const n of folders(at('tests', 'ram'))) progs[n] = program(at('tests', 'ram', n), at('obj', 'tests'), [], [...INCLUDES, at('tests', 'mod')]);
 
-  // The base's paged ROM: its rom.txt's modules, its init
+  // The base's paged ROM: its rom.txt's modules, packed, and its init
   const manifest = readManifest(at('modules', 'rom.txt'));
   for (const n of manifest.modules) if (!modules[n]) throw new Error('modules/rom.txt: no module ' + n);
+  pack(modules, manifest.modules, n => ({ dir: at('modules', n), objdir: at('obj', 'modules') }), at('obj', 'modules'));
   const { image, chips } = romimg.build({ modules: manifest.modules.map(n => ({ file: n, data: modules[n] })), init: manifest.init,
     hwtest: hwtest() });
   for (const f of fs.readdirSync(at('bin')).filter(f => /^prom\d*\.bin$/.test(f))) fs.rmSync(at('bin', f));   // (The last build's)
   for (let k = 0; k < chips; k++) fs.writeFileSync(at('bin', 'prom' + k + '.bin'), image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP));
+  const made = { bios, modules, tests, progs, manifest };
+
+  // The samples (samples/NAME): a module (counter, a driver: obj/samples/NAME.bin), or a whole system, which has a
+  // build.js (tinyos: its own bin/)
+  made.samples = {};
+  for (const n of folders(at('samples')))
+    if (fs.existsSync(at('samples', n, 'build.js'))) require(at('samples', n, 'build.js')).build(made);
+    else made.samples[n] = buildModule(at('samples', n), at('obj', 'samples'), []);
   if (!opt.noReport) {
-    say(budget.report(ROOT, { modules, tests }).text);
+    say(budget.report(ROOT, { modules: Object.assign({}, modules, Object.fromEntries(Object.entries(made.samples).map(([n, d]) => ['sample ' + n, d]))), tests, progs }).text);
     say('Paged ROM: ' + manifest.modules.join(', ') + ' (init ' + manifest.init + '): bin/prom0.bin');
   }
-  return { bios, modules, tests, manifest };
+  return made;
 }
 
 // A build's images in dir (names: a RegExp), its plain ones (NAME.bin, not NAME_rockwell.bin ...), read and removed
@@ -322,19 +403,28 @@ function cacheDone(c) {
     (s.unkept ? ', ' + s.unkept + ' not: HYDRA_BUILD_CACHE_DEBUG=1 says why' : '') + '), ' + s.plain + ' run outside it' + pruned;
 }
 
+// (Before the command line: a sample's build.js requires this file while it runs)
+module.exports = { build, buildBoth, kernels, takeImages, IMAGE_NAMES, buildModule, program, bankProgram, prog, o65Bare, pack, packable, relinkModule, assemble,
+  run, tool, sources, folders, readManifest, hwtest, moduleCfg, useCache, cacheDone, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };
+
 if (require.main === module) {
-  const a = process.argv.slice(2), opt = {};
+  const a = process.argv.slice(2), opt = {}, usage = 'usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]\n       node build.js prog DIR';
+  if (a[0] === 'prog') {
+    if (a.length !== 2) { console.error(usage); process.exit(2); }
+    try { const c = useCache(at('obj', 'cache')); console.log(path.relative(process.cwd(), prog(a[1]))); cacheDone(c); }
+    catch (e) { console.error('build: ' + e.message); process.exit(1); }
+    process.exit(0);
+  }
   for (let i = 0; i < a.length; i++) {
     if (a[i] === '--acia') opt.acia = a[++i];
     else if (a[i] === '--quiet') opt.quiet = true;
     else if (a[i] === '--both') opt.both = true;
     else if (a[i] === '--no-cache') opt.cache = false;
     else if (a[i] === '--clean') opt.clean = true;
-    else { console.error('usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]'); process.exit(2); }
+    else { console.error(usage); process.exit(2); }
   }
   const c = useCache(at('obj', 'cache'), opt);
   try { buildBoth(opt); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
   const said = cacheDone(c);
   if (said && !opt.quiet) console.log(said);
 }
-module.exports = { build, buildBoth, kernels, takeImages, IMAGE_NAMES, buildModule, packable, relinkModule, assemble, run, tool, sources, readManifest, hwtest, moduleCfg, useCache, cacheDone, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };

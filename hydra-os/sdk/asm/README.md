@@ -22,7 +22,7 @@ The SDK is this folder and the base's (`base/sdk/asm`: `hydra.inc`, `hyx2`, `mac
 | `asmlib.inc` | The asm library's calls (the W65C02S's instructions as `as` writes them: `ASM_DIS`, one disassembled; `ASM_FILE`, a source assembled as `as` does it; `ASM_BEGIN` ... `ASM_DONE`, a source a line at a time), its constants (`DIS_MAX`, `DF_PAD`, the kinds `DK_`, `ASM_RAM`, the flags `AF_`) and the macro `ASMCALL` (`r14` from `asm_mod`, the library's bank: `MODINFO` finds the module `asm`).  Made from `spec/asm.def` by the build (`sdk/asm/asmlib.inc`, kept in Git) |
 | `idmllib.inc` | The IDML libraries' calls (a page read, its looks, and laid out in rows for a program to draw: `IDML_READ`, `LAYOUT_DO`, `LAYOUT_ROW` ...), their constants (where what a program sees of them is: `IDML_WIDTH`, `IDML_ROWS` ...; the RAM they have, `IDML_RAM`) and the macros `IDMLCALL` and `LAYOUTCALL`.  Made from `spec/idml.def` by the build, which says how a page is shown |
 | `idmllib.s` | `idml_open`: the IDML libraries found and readied, for `IDMLCALL` and `LAYOUTCALL` |
-| `samples/` | `hi` (arguments, task, directory, environment), `upper` (a filter on `toollib`), `tick` (a note handler), `counter` (a server: a driver, a module that runs in place, on `srvlib`), `nsum` (numbers: the sum of its arguments, and its square root) |
+| `samples/` | `hi` (arguments, task, directory, environment), `upper` (a filter on `toollib`), `tick` (a note handler), `counter` (the base's, `../base/samples/counter`: a server, a driver, a module that runs in place, on `srvlib`), `nsum` (numbers: the sum of its arguments, and its square root) |
 
 The calls are described in `/rom/doc/api.md` on the Hydra (the build's `obj/gen/api.md`), and the rules the
 system keeps in `docs/design/conventions.md`.
@@ -89,7 +89,7 @@ ld65 -C sdk/asm/hyx2.cfg -o hello.hyx hello.o
 with `module.cfg` (`module2.cfg` to `module8.cfg` for one of two to eight banks); those are the system's, built into the ROM with
 `modules/rom.txt`.  A server is one: a
 driver, `HYX2_DRIVER`, which registers a device letter and answers its clients' requests through `srvlib`.  The
-sample `counter` is one; the build makes it a module, and the tools test puts it in its ROM.  A module may have
+sample `counter` (`base/samples`) is one; the base's build makes it a module, and the tools test puts it in its ROM.  A module may have
 library modules of its own, `HYX2_LIBRARY`, linked by its own config: `docs/design/conventions.md`.)
 
 ## Running it
