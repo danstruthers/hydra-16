@@ -19384,6 +19384,14 @@ module.exports = {
   ],
 };
 
+// The suites in files of their own (suites/), after those above.  files: each tests file, its path from the repository's
+// top -> the tests it makes (for the selector: ../../base/sim/select.js)
+module.exports.files = { 'reborn/tests/tests.js': [...module.exports.tests] };
+for (const f of ['suites/files.js', 'suites/clib.js', 'suites/shells.js']) {
+  const list = require('./' + f).tests;
+  module.exports.files['reborn/tests/' + f] = list;
+  module.exports.tests.push(...list);
+}
 module.exports.dq0Check = dq0Check;
 module.exports.sdcardOf = sdcardOf;                 // (sim/tools/soak.js's games: the SD card's in device 0)
 module.exports.dq0Rec = dq0Rec;                     // (And its scenes')

@@ -24,6 +24,7 @@ const base = require('../../base/tests/areas.js');
 const rules = [
   // The tests' own files
   ['reborn/tests/tests.js', ['entries', 'tiers']],
+  ['reborn/tests/suites/', ['entries', 'tiers']],
   ['reborn/tests/areas.js', ['*']],
   ['reborn/tests/TESTING.md', ['none']],
   [/^reborn\/tests\/mod\/([^/]+)\//, ['mod:$1']],
@@ -225,9 +226,9 @@ const CASES = [
 function selfCheck() {
   const path = require('path'), sel = require('../../base/sim/select.js');
   const top = path.join(__dirname, '..', '..');
-  const bt = require('../../base/tests/tests.js').tests.map(t => Object.assign(t, { system: 'base' })), rt = require('./tests.js').tests;
+  const bt = require('../../base/tests/tests.js').tests.map(t => Object.assign(t, { system: 'base' })), { tests: rt, files } = require('./tests.js');
   const tests = [...bt, ...rt], failures = [], notes = [];
-  const tt = sel.testTexts(top, { 'base/tests/tests.js': bt, 'reborn/tests/tests.js': rt });
+  const tt = sel.testTexts(top, Object.assign({ 'base/tests/tests.js': bt }, files));
   if (!tt.ok) failures.push('a tests file not read as entries (select.js parseTests): --changed runs every test for it');
   const unread = tests.filter(t => !tt.texts.has(t.name)).map(t => t.name);
   if (unread.length) failures.push('no entry found for ' + unread.join(', ') + ' (select.js parseTests)');
