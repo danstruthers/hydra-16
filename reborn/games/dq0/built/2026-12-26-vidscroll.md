@@ -1,7 +1,7 @@
 # vidscroll: the Vera X's window scrolled by the card (2026-12-26; as built, for review)
 
 OPEN.md's W21, "Scrolling the Vera X's window is slow", and the user's "push it when the tests pass, then fix the slow
-scrolling". Base 907bde5f. U31 (prom0) alone of the chips, and the SD card's image.
+scrolling". Base 907bde5f. U31 (prom0) alone of the chips; the SD card's image is as it was.
 
 ## What was built
 
