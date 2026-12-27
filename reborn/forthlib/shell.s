@@ -666,13 +666,15 @@ outputof:                                                   ; ( xt -- c-addr u )
             sta         out_hook
             lda         #>cap_hook
             sta         out_hook + 1
+            lda         handler
+            sta         out_catch
             jsr         catch
             jsr         flush
             stz         out_hook
             stz         out_hook + 1
             pla
             sta         lastc
-            jsr         throw
+            jsr         rethrow
 ; ( -- c-addr u ): the string taken (cap_s to cap_p)
 cap_push:
             lda         cap_s
@@ -771,6 +773,8 @@ piped:                                                      ; ( xt c-addr u -- )
             sta         out_hook
             lda         #>pipe_hook
             sta         out_hook + 1
+            lda         handler
+            sta         out_catch
             jsr         catch
             jsr         flush
             stz         out_hook
@@ -782,6 +786,17 @@ piped:                                                      ; ( xt c-addr u -- )
             pla
             jsr         prog_wait
             jsr         set_status
+
+; ( n -- ): THROW n, output-of's and piped's CATCH's; QUIT's (-56): QUIT itself, now that they're done
+rethrow:
+            lda         dlo,x
+            cmp         #<-56
+            bne         :+
+            lda         dhi,x
+            inc
+            bne         :+
+            jmp         quit
+:
             jmp         throw
 
 ; flush's hook while piped gives a word's output to a program: obuf's .A bytes into the pipe (no reader left: no
@@ -1363,6 +1378,7 @@ exits_a:
             beq         :+
             jsr         cr
 :
+            jsr         blk_end                             ; (The Block library's changed blocks written, as BYE does)
             jsr         flush
             stz         r0
             stz         r0 + 1

@@ -1,8 +1,151 @@
 // ****************************************************************************
 // shells.js - rc's, HyForth's shell's and the commands' tests.  (../tests.js takes them in after its own; what an entry has is told there)
 'use strict';
+const fs = require('fs');
+const path = require('path');
+const hydrafs = require('../../sim/tools/hydrafs.js');
+
+// Lines typed at a prompt, each once the prompt before it is out; and what each prints, for expect
+const typed = lines => lines.map(l => '\u0101' + l[0] + '\r').join('');
+const said = lines => lines.map(l => '% ' + l[0] + '\n' + (l[1] ? l[1] + '\n' : '') + '%');
+// (A file made a line at a time: rc's echo, a word of many lines being more than the console's line)
+const file = (name, lines) => lines.map((l, i) => ["echo '" + l.replace(/'/g, "''") + "' " + (i ? '>>' : '>') + name, '']);
+
+// ---- rc's faults of the December 2026 review (docs/design/plans/REVIEW.md, 1.8 and 1.9)
+
+const BAD = 'rc: mismatched lists';             // (What every (a b)^(c d e) says)
+const RC_FAULTS = [
+  ['fn bad {echo (a b)^(c d e)}; fn good {echo fine}', ''],
+  ...Array.from({ length: 9 }, () => ['bad', BAD]),
+  ['good', 'fine'],                             // "Too deep" no more, after errors in functions
+  ['if(~ a b) echo no', ''], ['bad', BAD], ['if not echo stale', ''],   // (An if's "not" isn't kept past an error)
+  ['sleep 0 | nosuch && echo WRONG; echo $status', 'rc: nosuch: not found\nnot found'],
+  ['sleep 0 | cat >/none/x || echo caught $status', 'rc: /none/x: no such call\ncaught no such call'],
+  ['nosuch | cat; echo $#status', 'rc: nosuch: not found\n0'],
+  ["/bin/echo a '' b; echo $status", 'rc: /bin/echo: empty argument\nempty argument'],
+  ["x=''; wc $x /rom/README || echo refused", 'rc: wc: empty argument\nrefused'],
+  ["sleep 0 | cat ''; echo $status", 'rc: cat: empty argument\nempty argument'],
+  ["fn count {echo $#*}; count a '' b", '3'],   // (A function's arguments aren't a program's)
+  // A file run by rc -i goes on after an error, from its next line: not from the middle of one, nor past others
+  ...file('/ram/s', ['echo one', 'echo (a b)^(c d e); echo WRONG', 'echo two', ...Array.from({ length: 6 }, (_, i) => '# ' + 'x'.repeat(40) + i),
+    'echo ) echo wrong; echo echo wrong echo wrong echo wrong echo wrong', 'echo three', 'nosuch', 'echo $status']),
+  ['rc -i /ram/s', 'one\n' + BAD + '\ntwo\nrc: syntax error\nthree\nrc: nosuch: not found\nnot found'],
+];
+
+// bind, mount, unmount and newns: programs that change the shell's own namespace, wherever it runs them itself
+const RC_NS = [
+  ['whatis bind mount unmount newns', '/bin/bind\n/bin/mount\n/bin/unmount\n/bin/newns'],
+  ["builtin bind '#n' /mnt; ls /mnt; echo $status", 'null\nzero\nkmesg\n'],
+  ['unmount /mnt; echo status $status; ls /mnt', 'status'],
+  ['unmount /mnt; echo $status', 'unmount: not found\nnot found'],
+  ["fn b {bind -a '#n' /mnt}; b; ls /mnt; unmount '#n' /mnt; ls /mnt; fn b", 'null\nzero\nkmesg'],
+  ["echo 'bind /rom/songs /mnt' >/ram/b; . /ram/b; ls /mnt; unmount /mnt", 'scom.zsm'],
+  ["if(bind /rom/songs /mnt) ls /mnt; unmount /mnt", 'scom.zsm'],
+  ['rc /ram/b; ls /mnt; bind /rom/songs /mnt | cat; ls /mnt; bind /rom/songs /mnt & wait; ls /mnt', ''],   // (A child's: its own)
+  ["mount -c '#f' /mnt x; ls /mnt/songs; unmount /mnt", 'scom.zsm'],
+  ['bind /none /mnt; echo $status', 'bind: not found\nnot found'],
+  ["mount '#Z' /mnt; echo $status", 'mount: no such device\nno such device'],
+  ['bind /mnt; mount /mnt; mount x /mnt; unmount',
+    "usage: bind [-abc] new old\nusage: mount [-abc] '#x' old [spec]\nusage: mount [-abc] '#x' old [spec]\nusage: unmount [new] old"],
+  ['echo kept >/ram/k; bind /rom/songs /bin; cat /bin/scom.zsm | wc -l', 'rc: cat: not found\nrc: wc: not found'],
+  ["/rom/bin/unmount /bin; '#fx/bin/newns'; ls /mnt; cat /ram/k; whatis cat", 'kept\n/bin/cat'],
+];
+
+// A card with folders to glob: many (300 files), long (300 with names of 31), and tree (three folders of 20, and a file)
+function globCard() {
+  const dir = path.join(__dirname, '..', '..', 'obj', 'cards'), f = path.join(dir, 'rcglob0.img');
+  fs.mkdirSync(dir, { recursive: true });
+  hydrafs.setNow(0x1000);
+  hydrafs.mkfs(f, 8, 'GLOB', undefined, true);
+  const v = new hydrafs.Volume(f), n3 = i => String(i).padStart(3, '0');
+  for (const d of ['many', 'long', 'tree', 'tree/a', 'tree/b', 'tree/c']) v.mkdir(d);
+  for (let i = 0; i < 300; i++) {               // (Not in their order)
+    v.put('many/f' + n3((i * 7) % 300), Buffer.from('x'));
+    v.put('long/' + n3(i) + 'n'.repeat(28), Buffer.from('x'));
+  }
+  for (const d of ['a', 'b', 'c']) for (let i = 0; i < 20; i++) v.put('tree/' + d + '/' + d + n3(i), Buffer.from('x'));
+  v.put('tree/file', Buffer.from('z'.repeat(2000)));
+  v.close();
+  const base = fs.readFileSync(f), written = new Map();
+  return [{ dev: 0, blocks: 16384, read: n => written.get(n) || base.subarray(n * 512, n * 512 + 512), write: (n, b) => written.set(n, Buffer.from(b)) }];
+}
+const RC_GLOB = [
+  ['cd /sd/0/many; x=(*); echo $#x $x(1)', '300 f000'], ['echo $x(255) $x(256) $x(257)', 'f254 f255 f256'],
+  ['echo $x(300) $x(301) $x(298-)', 'f299 f297 f298 f299'], ['echo $x(299-300) $x(255-257)', 'f298 f299 f254 f255 f256'],
+  ['y=$x^.c; echo $#y $y(300); fn n {shift 298; echo $#* $1 $2}; n $x', '300 f299.c\n2 f298 f299'],
+  ['echo f29[0-3] f00? *8[79] none*', 'f290 f291 f292 f293 f000 f001 f002 f003 f004 f005 f006 f007 f008 f009 f087 f089 f187 f189 f287 f289 none*'],
+  ['echo f00* | wc -w; for(l in 28 29) echo $l `{ls f$l^* | wc -l}; echo f28* & wait', '     10\n28 10\n29 10\nf280 f281 f282 f283 f284 f285 f286 f287 f288 f289'],
+  ['cd /sd/0/tree; x=(*/*); echo $#x $x(1) $x(20) $x(21) $x(60)', '60 a/a000 a/a019 b/b000 c/c019'],
+  ['echo */?01[89] file/* */', 'a/a018 a/a019 b/b018 b/b019 c/c018 c/c019 file/* a/ b/ c/'],   // (A file isn't a folder)
+  ['x=kept; x=(/sd/0/long/*); echo WRONG', 'rc: out of memory'],
+  ['echo $x; cd; echo /rom/s*/*', 'kept\n/rom/songs/scom.zsm'],
+];
+
+// ---- HyForth's faults of the same review (1.4, 1.5 and 1.10), at its shell's prompt
+
+const FTH_FAULTS = [
+  [': foo 42 . ;', ''], ['5 to foo', 'invalid name argument'], ['3 constant c3', ''], ['9 to c3', 'invalid name argument'],
+  ['variable v', ''], ['9 to v', 'invalid name argument'], ['9 to dup', 'invalid name argument'], [': t 9 to foo ;', 'invalid name argument'],
+  ["' dup is foo", 'invalid name argument'], ["' dup is dup", 'invalid name argument'], [': t2 is foo ;', 'invalid name argument'],
+  ["' foo defer@", 'invalid name argument'], ["' dup ' foo defer!", 'invalid name argument'], ['action-of c3', 'invalid name argument'],
+  ['foo c3 .', '42 3 '],
+  // (And on the right kind)
+  ['1 value a a . 2 to a a . : ta to a ; 3 ta a .', '1 2 3 '], ['lib double lib numbers', ''],
+  ['1. 2value d 2. to d d d. : td to d ; 3. td d d.', '2 3 '], ['1/2 nvalue q 2/3 to q q n.', '2/3 '],
+  ["defer e ' foo is e e : te is e ; ' cr te action-of e ' cr = .", '42 -1 '],
+  // quit while a word's output is taken: the prompt back, the pipeline's program ended; an error there, said
+  [': q ." taken" quit ;', ''], ["' q output-of", ''], ["' q catch", 'taken'], ['depth .', '0 '],
+  [": q2 ['] q catch ; ' q2 output-of", ''], ["' q2 | cat", 'taken', 1], ["' q | cat", 'taken', 1],   // (1: the prompt straight after it)
+  ['ps | grep cat', ''],
+  [': bad ." some" -10 throw ;', ''], ["' bad output-of", 'division by zero'], ["' bad | cat", 'somedivision by zero'], ['s" still here" type', 'still here'],
+];
+// A word for the notes, and one from another task
+const FTH_NOTE = [['lib hydra'], [': h ." note " . true ;'], ["' h on-note"], ["echo 'lib hydra sys-getppid 16 note' >/ram/n.fs"],
+  ['s" forth /ram/n.fs" spawn drop']];
+// (A block changed, and the shell left without FLUSH: the next one reads it from the file)
+const FTH_BLOCKS = [
+  ['cd /sram; forth -l'], ['lib block'], ['1 block 1024 char a fill update'], ['exit'],
+  ['forth -l'], ['lib block'], ['1 block 1023 + c@ emit', 'a'], ['1 block 1024 char b fill update'], ['0 exits'],
+  ['forth -l'], ['lib block'], ['1 block 1023 + c@ emit', 'b'], ['bye'], ['rm blocks.fb'],
+];
 
 module.exports = {
   tests: [
+    {
+      name: 'rcfaults', what: 'rc\'s faults of the review: errors in functions, any number, and functions still run; a pipeline whose last stage can\'t start is a failure; an empty argument for a program refused; rc -i file goes on from the line after an error',
+      init: 't_rc', cycles: 300e6,
+      machine: { input: typed(RC_FAULTS) },
+      expect: said(RC_FAULTS),
+    },
+    {
+      name: 'rcns', what: 'bind, mount, unmount and newns, programs that rc runs in its own task: what they change is the shell\'s, from a line, a function, an if and a . file, and a child\'s own in a pipeline, a script or the background; their errors, statuses and usages; newns with no /bin',
+      init: 't_rc', cycles: 300e6,
+      machine: { input: typed(RC_NS) },
+      expect: said(RC_NS),
+    },
+    {
+      name: 'rcglob', what: 'rc\'s wildcards in big folders: 300 names all there and in order, $#x and $x(n) past 255; folders in a folder, a file among them not read as one; more names than fit an error, the command not run',
+      init: 't_rc', cycles: 1200e6,
+      get machine() { return { sd: globCard(), input: typed(RC_GLOB) }; },
+      expect: said(RC_GLOB),
+    },
+    {
+      name: 'fthfaults', what: 'HyForth\'s faults of the review: to, is, defer! and defer@ on the wrong kind of word say so and change nothing; quit and an error in a word whose output is taken (output-of, piped); a note for on-note\'s word while the prompt waits, taken by the next word; Ctrl-C at the prompt a new prompt',
+      init: 't_rc', cycles: 500e6,
+      // (Then a note from another task, a forth that's started and gone while the prompt waits (\u0100: a moment); and Ctrl-C
+      // at the prompt)
+      get machine() {
+        return { input: '\u0101forth -l\r' + FTH_FAULTS.concat(FTH_NOTE).map(l => '\u0101' + l[0] + '\r').join('') + '\u0100'.repeat(16) +
+          '8 .\r\u0101\x03\u01019 .\r' };
+      },
+      expect: [...FTH_FAULTS.map(l => '/> ' + l[0] + '\n' + l[1] + (l[1] && !l[2] ? '\n' : '') + '/> '),
+        FTH_NOTE[4][0] + '\n/> 8 .\nnote 16 8 \n/> \n/> 9 .\n9 \n/>'],
+    },
+    {
+      name: 'fthblocks', what: 'HyForth\'s changed blocks written as its shell ends, by exit and exits as by bye',
+      init: 't_rc', cycles: 200e6,
+      machine: { input: typed(FTH_BLOCKS) },
+      expect: FTH_BLOCKS.filter(l => l[1]).map(l => '> ' + l[0] + '\n' + l[1] + '\n'),
+    },
   ],
 };

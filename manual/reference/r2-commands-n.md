@@ -1070,10 +1070,13 @@ device driver, and are not programs or tasks of their own.
 
 ## The shell's own commands
 
-These are built into rc. Each changes something about the shell itself, its directory, its variables or its
-namespace, which a separate program could not do: a program is another task, and changes only its own.
+These are built into rc, but for `bind`, `mount`, `unmount` and `newns`. Each changes something about the shell itself,
+its directory, its variables or its namespace, which a program in another task could not do. The four are programs that rc
+runs in its own task, so that the namespace they change is the shell's; in a pipeline or in the background they have a
+task of their own, and change only that one's.
 
-A built-in command's failure sets `$status` to the reason, and prints it as `rc: command: reason`.
+A built-in command's failure sets `$status` to the reason, and prints it as `rc: command: reason` (the four programs'
+as `command: reason`).
 
 **rc's own errors.** When rc can't run a command line, it prints `rc: reason`, and the reason is `$status`. The rest of
 what it was reading is dropped: the line at the prompt, or the whole of a script, which ends.
@@ -1090,6 +1093,8 @@ what it was reading is dropped: the line at the prompt, or the whole of a script
 | `bad redirection` | The file after `>` or `<` isn't one word, or its name is too long |
 | `too many fds` | More redirections at once than rc has room for |
 | `word too long` | A word of more than 254 characters |
+| `empty argument` | An empty word, such as `''`, given to a program: only a function or a built-in can have one. The command isn't run, and what follows it is |
+| `write error` | Something written to the file after `>` or `>>` was lost. The message says why, and what follows the command is run |
 | `args too long` | A program's arguments longer than 176 bytes in all, counting one more for each, and one at the end |
 | `command too long` | One command, with all in its `{ }`, longer than 2,048 characters |
 | `too deep` | Functions, `.` and `eval` more than 8 deep in one another |

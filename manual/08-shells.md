@@ -397,8 +397,9 @@ You can run a script three ways:
 
 ## 8.14 rc's built-in commands
 
-A few commands change the shell itself (its directory, its variables, its namespace), so they can't be programs:
-they're built into rc.
+A few commands change the shell itself (its directory, its variables), so they can't be programs: they're built into
+rc. (The commands that change its namespace, `bind`, `mount`, `unmount` and `newns`, are programs, which rc runs in its
+own task: Chapter 9.)
 
 | Command | What it does |
 |---|---|
@@ -411,10 +412,6 @@ they're built into rc.
 | `speed [fast|slow [cmd]]` | Say, or set, how fast the shell runs, or run just *cmd* at that speed |
 | `whatis names` | Say what each name is |
 | `shift [n]` | Remove the first *n* (or 1) words from `$*` |
-| `bind [-a|-b] [-c] new old` | Add a directory to the namespace (Chapter 9) |
-| `mount [-a|-b] [-c] '#x' old [spec]` | Add a device's files to the namespace (Chapter 9) |
-| `unmount [new] old` | Take something back out of the namespace (Chapter 9) |
-| `newns` | Build the namespace again, as it was when the shell started (Chapter 9) |
 | `exec cmd args` | Run *cmd* in the shell's place: the shell ends, and the program takes over its task |
 
 rc itself can be started with options:
@@ -436,7 +433,7 @@ HyForth has its own words for those jobs, and a few more. You type them as you'd
 |---|---|
 | `% command` | The rest of the line is rc's |
 | `cd dir` | Go to a directory (with none: `$home`, if it's set) |
-| `bind`, `mount`, `unmount`, `newns` | The same as rc's (section 8.14) |
+| `bind`, `mount`, `unmount`, `newns` | The same as the programs do for rc (Chapter 9) |
 | `status .` | Print the status of the last command (0: success) |
 | `exit`, or `bye` | Leave HyForth |
 | `send n line` | Type a line into window *n*'s shell, as if you'd typed it there |

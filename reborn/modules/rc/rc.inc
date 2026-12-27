@@ -134,16 +134,17 @@ VF_GONE         = $04           ; Removed: to go from the environment too
 .global     parse_line, parse_text
 ; word.s
 .globalzp   wa
-.global     expand, expand_list, expand_raw_list, expand_one, expand_one_list, match, glob_strip, list_flat, list_dup
+.global     expand, expand_list, expand_raw_list, expand_one, expand_one_list, match, glob_strip, list_flat, list_dup, num_digit
 ; exec.s
 .globalzp   xw
-.global     xw_name, p0_name, run_words
+.global     xw_name, p0_name, run_words, run_prog
 .global     xf, xexec, exec_now, exec_this, exec_src
 .global     exec_init, run_cmd, run_capture, spawn_path, wait_child, wait_bg, run_bg_reap, rc_exits
-.global     redir_restore_all, status_word, status_error, high_fd, high_close, pipe_reap, deep_error
+.global     redir_restore_all, status_word, status_error, high_fd, high_tmp, high_close, pipe_reap, deep_error
+.global     fn_depth, if_failed
 ; var.s
 .globalzp   vr
 .global     var_find, var_fn, var_get, var_set, var_set_word, fn_set, fn_del, var_export, var_import
 .global     var_local_mark, var_local_save, var_local_set, var_local_restore
-; builtin.s (and nslib.s, included there)
-.global     builtin_find, builtin_run, ns_default, rc_speed
+; builtin.s
+.global     builtin_find, builtin_run, rc_speed

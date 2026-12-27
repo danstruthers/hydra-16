@@ -52,7 +52,8 @@ puts back what was the caller's: its fds (the program's closed), its note handle
 `$8000` and `$A000`, its break (the program may use the caller's RAM past it, if the caller says it may:
 `RUN_LEND`); and `RUN` returns the program's exit code and message.  What a program changes that's the task's and
 not in that list (the environment, the namespace, the directory, banks or pages it allocates) stays changed: such a
-program is `HF_TASK`, run only in a task of its own.  A note that ended it (Ctrl-C) is posted again, so the caller's own handler sees
+program is `HF_TASK`, run only in a task of its own.  `bind`, `mount`, `unmount` and `newns` are the exception: the
+caller's namespace is what they're run to change (rc's built-ins until December 2026, moved for the room).  A note that ended it (Ctrl-C) is posted again, so the caller's own handler sees
 it as it would have.  A program that RUNs another works the same way (each run's frame is in its own bank).
 
 **`SPAWN_RUN`**, a new flag of `SPAWN`'s: if the program is a bank program that may run in place, `SPAWN` runs it at
@@ -72,7 +73,7 @@ children are the kernel's.
 
 | | Programs |
 | :-- | :-- |
-| In place (`RUN`), a bank program | cat, cmp, cp, date, df, du, echo, free, fsck, head, hello, hwtest, kill, label, ls, mkdir, mkfs, mods, more, mv, ns, ps, pwd, rm, rmdir, slay, sleep, tee, top, touch, uniq, wc, xd, xmodem |
+| In place (`RUN`), a bank program | bind, cat, cmp, cp, date, df, du, echo, free, fsck, head, hello, hwtest, kill, label, ls, mkdir, mkfs, mods, more, mount, mv, newns, ns, ps, pwd, rm, rmdir, slay, sleep, tee, top, touch, uniq, unmount, wc, xd, xmodem |
 | A bank program, but in a task of its own (`HF_TASK`) | as (its library borrows the task's RAM), newwin (it changes the environment and starts a shell), tail (its window on the file, 16K, is more than a shell can lend) |
 | Still RAM programs | ed, edit and dis (they map banks at `$8000` themselves); calc, db, grep, sort (13K and more) |
 

@@ -135,6 +135,7 @@ the line editor ([text](#text)), for scripts and a terminal without a screen.
 | `start driver [argument ...]` | A driver of the paged ROM started in a task of its own (`mods` lists them), its devices there as `start` ends.  What can't be started is said (`start: vid: no such device`: no Vera X), and its status is 1, for `if(start vid) ...` |
 | `sleep seconds` | Nothing for that long; Ctrl-C ends it |
 | `ns [task]` | A task's namespace (none: this one's) as the binds and mounts that make it |
+| `bind`, `mount`, `unmount`, `newns` | The shell's namespace changed ([rc](05-rc.md#namespaces-from-the-shell)) |
 | `new-window [-g] [command ...]` | A window made and shown, in this one's group (`-g`: a group of its own, another shell session), running the command (rc's: `new-window 'ls -l; sleep 5'`), or with none the shell (`/lib/shell`'s, as Ctrl-] c starts); `$window` is its number.  It isn't waited for, and the window goes when its program ends |
 
 The tasks' own files are under `/proc/N`: `status`, `args`, `cwd`, `env`, `ns`, `fd` (its open files: `0 rw #c 291

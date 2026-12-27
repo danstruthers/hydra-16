@@ -355,7 +355,7 @@ echo three >>/ram/n.txt
 
 ```session
 % ls /rom/bin | wc -l
-     49
+     53
 % ls /sd/0/sample | wc -l
       6
 % cat /ram/n.txt | sort
@@ -430,7 +430,7 @@ xmodem
 xd
 wc
 % ls /rom/bin | grep e | wc -l
-     17
+     18
 ```
 
 Nine, because each program in a pipeline is a task: the Hydra has sixteen, and seven are in use at rc's prompt (the
@@ -725,14 +725,15 @@ be given.
 3. `kill` takes a task's number; `slay` takes a program's name, and stops every task running it.
 4. Any three, with reasons. Expect `ls`, `cat`, `edit`, `cp` and `ps`.
 
-**Challenge.** `c`, `d`, `m` and `s`, with five each (`calc`, `cat`, `clear`, `cmp`, `cp`; `date`, `db`, `df`, `dis`, `du`;
-`mkdir`, `mkfs`, `mods`, `more`, `mv`; and `scom`, `slay`, `sleep`, `sort`, `start`). One way, trying the likely letters:
+**Challenge.** `m`, with six (`mkdir`, `mkfs`, `mods`, `more`, `mount`, `mv`), then `c`, `d` and `s`, with five each
+(`calc`, `cat`, `clear`, `cmp`, `cp`; `date`, `db`, `df`, `dis`, `du`; and `scom`, `slay`, `sleep`, `sort`, `start`).
+One way, trying the likely letters:
 
 ```session
 % for(l in c d m s t) echo $l `{ls /rom/bin/$l^* | wc -l}
 c 5
 d 5
-m 5
+m 6
 s 5
 t 4
 ```

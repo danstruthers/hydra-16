@@ -285,6 +285,11 @@ to:                                                         ; ( x "name" -- ): t
             sta         w
             sty         w + 1
             jsr         body_
+            lda         (w)                                 ; (Any of them starts with a jsr)
+            cmp         #JSR_OP
+            beq         :+
+            jmp         not_name
+:
             ldy         #1
             lda         (w),y
             cmp         #<do2value
@@ -308,7 +313,15 @@ to:                                                         ; ( x "name" -- ): t
             lda         num_to
             ldy         num_to + 1
             bra         :+
-@one:
+@one:                                                       ; Else a VALUE, or it isn't one TO can set
+            ldy         #1
+            lda         (w),y
+            cmp         #<dovalue
+            bne         not_name
+            iny
+            lda         (w),y
+            cmp         #>dovalue
+            bne         not_name
             lda         #<store
             ldy         #>store
 :
@@ -342,32 +355,55 @@ defer:                                                      ; jmp to its xt (non
 
             HEADER      "defer!", 0
 deferstore:                                                 ; ( xt2 xt1 -- )
-            jsr         oneplus
+            jsr         defer_cell
             jmp         store
 
             HEADER      "defer@", 0
 deferfetch:
-            jsr         oneplus
+            jsr         defer_cell
             jmp         fetch
 
+; ( xt -- addr ): where a DEFER's word has its xt (after its jmp, in the dictionary).  Not a DEFER's: THROW -32
+defer_cell:
+            lda         dlo,x
+            sta         w
+            lda         dhi,x
+            sta         w + 1
+            bmi         not_name                            ; (The core's)
+            lda         (w)
+            cmp         #JMP_OP
+            bne         not_name
+            jmp         oneplus
+
+; THROW -32: a name TO or IS can't have
+not_name:
+            lda         #<-32
+            jmp         throw_a
+
             HEADER      "is", F_IMMEDIATE
-is:
+is:                                                         ; ( xt "name" -- ): the name looked at now, compiling too
             jsr         tick
+            jsr         defer_cell
             lda         state
-            beq         deferstore
+            bne         :+
+            jmp         store
+:
             jsr         literal
-            lda         #<deferstore
-            ldy         #>deferstore
+            lda         #<store
+            ldy         #>store
             jmp         comp_jsr
 
             HEADER      "action-of", F_IMMEDIATE
 actionof:
             jsr         tick
+            jsr         defer_cell
             lda         state
-            beq         deferfetch
+            bne         :+
+            jmp         fetch
+:
             jsr         literal
-            lda         #<deferfetch
-            ldy         #>deferfetch
+            lda         #<fetch
+            ldy         #>fetch
             jmp         comp_jsr
 
             HEADER      "marker", 0
