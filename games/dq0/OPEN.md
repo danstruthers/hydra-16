@@ -379,12 +379,17 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   - **Scrolling the Vera X's window**: **done** 2026-12-26 (branch vidscroll, built/2026-12-26-vidscroll.md). vid
     copied the window's 55 rows for each line, about 110,000 cycles; now it moves the whole picture up a row by the
     card's own scroll and copies the few rows that stay, about 10,300 (vidregion).
-  - **First letters still late on the Vera X** (found by vidscroll; the numbers vidkeys's): on a 1.8D 17 of the game's
-    tests there have a first letter over D17's 720,000 (81 lines; the middle one 763,000, the worst 1,426,000). On a
-    2.0A one line (dq0keptfirst's fourth inventory, 1,482,000 of 1,440,000). In the one profiled ("empty the waterskin
-    into the iron pot", 831,000) the screen's two console tasks took about 167,000 and the keyboard's and mouse's
-    polling 58,000; its scrolling, a few thousand. To do, if the user says so: find what the console's tasks do
-    meanwhile.
+  - **First letters still late on the Vera X**: **done** 2026-12-27 (branch vidlate, built/2026-12-27-vidlate.md).
+    The scheduler didn't see vid, called by the console for the UI, as the foreground's; a key at that keyboard woke
+    nobody, so a line's Enter waited up to 4 ticks; and kdev's bus, the console, vid and the game's own work were
+    each made cheaper. No first letter in the game's tests is over D17 there, on either board.
+  - **Two kinds of line over D17 on a 1.8D, timed by no test** (found by vidlate; on the serial port too, seed 3):
+    - **going down or up the stairs**: 618,000 to 1,020,000 cycles to "You start up the stairway." (the world's path
+      search comes before its first words);
+    - **"look at" a thing that isn't there**: 606,000 to 784,000, a lid or a drawer 727,000 to 854,000.
+    A test of each, with the mending.
+  - **The command corpus's checks** (found by vidlate, there before it): commandcorpus.js has one error in 711
+    ("brick up the way", commands.corpus:614: object=way, VB_BUILD, aux 2); commandcompile.js passes 661 of 711.
   - **Keys typed ahead at the Vera X's keyboard**: **done** 2026-12-27 (branch vidkeys, built/2026-12-27-vidkeys.md).
     kdev looks at the keyboard in the foreground's turns, with the game; a console window keeps 127 keys, not 63.
     dq0verakeys and kbinahead test it.
@@ -398,8 +403,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     (dq0fightpace).
   - **A crowd at the menacing pace on a 1.8D**: with three or more rats fighting at once, the CPU has less time than
     their blows need (about 1.2M cycles a blow; 7.2M a round), so they fall behind the clock and then catch up in
-    bursts. Seen while measuring fightpace: one rat struck 9 blows in 16 rounds as others joined in. Cheaper blows
-    or a turn shared more evenly would mend it.
+    bursts. Seen while measuring fightpace: one rat struck 9 blows in 16 rounds as others joined in. And one rat alone,
+    its first bite four rounds late, struck the time owed off in a burst (vidlate, 2026-12-27). Cheaper blows or a
+    turn shared more evenly would mend it.
   - **A look one way on a 1.8D, over D17 at some phases**: **done** 2026-12-26 (branch slowlook,
     built/2026-12-26-slowlook.md). The look began 310,000 cycles late: a hurt character's body, and every denizen's,
     had its minute told in the look's way. Now a pass of its own at the real paces, after the line in hand:
