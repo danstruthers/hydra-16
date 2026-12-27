@@ -492,7 +492,7 @@ pc_crc:     .res        2                                   ;   a CRC
 .assert     WIN_MAX <= 16 .and FMT_SIZE = 64 .and STAT_SIZE = 128 .and LBL_SIZE = 32, error, "fmt_at, stat_at, lbl_ptr"
 .assert     PC_TX_SIZE <= 256 .and PC_RX_SIZE <= 256, error, "/pc's frames: 8-bit indexes"
 .assert     RQ_NAMELEN < RQ_SIZE .and RQ_FLAGS < RQ_NAMELEN, error, "/pc: pc_same's fields"
-.assert     INQ_SIZE = 64 .and WIN_MAX <= 16, error, "iq_at: 64 bytes a window, 4 a page"
+.assert     INQ_SIZE = 128 .and WIN_MAX <= 16, error, "iq_at: 128 bytes a window, 2 a page"
 .assert     <rx_kind = 0, lderror, "rx_kind: on a page of its own (the irq entry's look, no page crossed)"
 
 .code
@@ -931,7 +931,7 @@ rx_reset:
 ; /pc's frames taken out (pc_rx).  The serial port's, then the keyboard's (/kbin's ring: d_get); while /ser is open
 ; for reading only the keyboard's, the line's bytes its.  A key of the serial port's with no room in its window's
 ; queue is kept, and those behind it stay in the receive ring, till the window's reader has taken one (d_hold): text
-; pasted at the terminal faster than a program reads it isn't cut at the queue's 63 keys, but at the ring's 255 more
+; pasted at the terminal faster than a program reads it isn't cut at the queue's 127 keys, but at the ring's 255 more
 ; (and then it's the newest that are lost, the irq entry's: what came first is whole)
 distribute:
             stz         d_src
@@ -2922,16 +2922,9 @@ iq_get:
 iq_at:
             txa
             lsr
-            lsr
             sta         qp + 1
-            txa
-            and         #3
-            asl
-            asl
-            asl
-            asl
-            asl
-            asl
+            lda         #0                                  ; (C: an odd window's 128)
+            ror
             clc
             adc         #<inq
             sta         qp

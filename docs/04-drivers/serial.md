@@ -123,7 +123,7 @@ program that kept it would wait for a line that never comes.
 
 In `cons`, **`unread 104 105`** puts keys back: their codes, as a raw read gives them (four at most), the first of them the next key read, ahead
 of any typed since.  It's for a program that reads keys raw to look for some of them, and leaves the rest to the next
-line read or the next program: BASIC does so with its [events](../06-languages/hybasic.md#events).  A window keeps 63 keys; when it's
+line read or the next program: BASIC does so with its [events](../06-languages/hybasic.md#events).  A window keeps 127 keys; when it's
 full, one put back takes the place of the last one typed.
 
 `cons` can give a raw reader's keys three ways (a `consctl` command):

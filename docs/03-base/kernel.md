@@ -160,7 +160,8 @@ waiting.
   tasks in turn, so a foreground task busy for good still leaves every other task its turn.  It's for a program whose
   answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and
   world first; its monsters' minds after).  The flag goes with the task: cleared as it ends or `EXEC`s.  With no task
-  in the foreground the scheduler is the round robin alone.
+  in the foreground the scheduler is the round robin alone.  (HydraOS's `kdev` has the flag too, while there's an input
+  controller to look at, so its keys aren't lost behind a program there; it isn't a foreground by itself.)
 * **The candidates**: the pick looks only at the tasks that may be in a state it runs or ends (`READY`, `SLEEP`,
   `BLOCKED`, `EVENT`: a set of tasks, a bit each, in the kernel task's zero page), in task order, so it picks the
   task a look at every task would pick: a task out of the set is one whose look would have passed it by and changed
