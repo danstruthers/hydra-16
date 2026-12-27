@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
-const { card, CARD_DIR, OLD_CARDS, imageCard, typed, expected, clockOf } = require('../lib/common.js');
+const { CARD_DIR, imageCard, typed, expected, clockOf } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 // The C test's lines (as the tools test's): the C SDK's samples, the library's test (ctest: its "ok" lines), and the

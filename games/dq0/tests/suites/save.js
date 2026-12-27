@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { OS, GAMES } = require('../../../where.js');
-const { card, typed } = require('../../../../hydra-os/tests/lib/common.js');
+const { typed } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   xdBytes, saidTheme, DQ0_MAKE, dq0Life, dq0Turns, dq0Rep, dq0Need, dq0Carried, dq0Here, dq0Holder, dq0View, dq0TypedAsk,
   dq0Typed, dq0Game, dq0Scene, dq0SceneNow, dq0Rec

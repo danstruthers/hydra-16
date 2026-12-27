@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
-const { card, CARD_DIR, OLD_CARDS, imageCard, typed, expected, pcReport, clockOf } = require('../lib/common.js');
+const { card, CARD_DIR, imageCard, typed, expected, pcReport, clockOf } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 // The forth test's card: the Forth 2012 test suite's files (tests/forth), each as itself; run.fs, run2.fs and run3.fs,

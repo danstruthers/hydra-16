@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { OS, GAMES } = require('../../../where.js');
-const { card, typed } = require('../../../../hydra-os/tests/lib/common.js');
+const { typed } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, CK_TILE, CK_ROOM, liveChunks, stratumRec,
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Named, DQ0_I,

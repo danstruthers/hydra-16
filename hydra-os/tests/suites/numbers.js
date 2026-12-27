@@ -4,7 +4,7 @@
 'use strict';
 const hydrafs = require('../../../base/tools/hydrafs.js');
 const numtest = require('../numtest.js');
-const { card, imageCard, typed } = require('../lib/common.js');
+const { imageCard, typed } = require('../lib/common.js');
 
 // The numbers in C (cnum's lines, as the C test's): num.h's test (ntest: its "ok" lines), calc at rc (rc's own
 // characters quoted: ^ * ( ) #), and the assembly sample nsum (numbers.inc's macros, numlib.s)

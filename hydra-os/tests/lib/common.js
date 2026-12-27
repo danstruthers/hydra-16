@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
 const { defaultModules, defaultBoard } = require('../../../base/sim/lib/machine.js');
-const { imageCard } = require('../../../base/tests/lib/cards.js');
+const { card, imageCard } = require('../../../base/tests/lib/cards.js');
 const FAST = defaultBoard() === '2.0A' ? 2 : 1;                // (The tests' board's, before there's a machine: 1, or 2)
 const clockOf = m => Math.round(m.clock / 3.579545);           // (A machine's clock against a 1.8D board's: 1, or 2 on a 2.0A)
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
@@ -243,7 +243,7 @@ function pcReport(m, attaches, naks, repeats) {
 const ROM_BIN = () => require('../../tools/addon.js').romBin();
 
 module.exports = {
-  MODULES, IRQ_OFF_MAX, CARD_DIR, SDCARD, sdcardOf, imageCard, RC_LINES, shellCard, hylangCard, clockOf, FAST, defaultBoard,
+  MODULES, IRQ_OFF_MAX, CARD_DIR, SDCARD, sdcardOf, card, imageCard, RC_LINES, shellCard, hylangCard, clockOf, FAST, defaultBoard,
   bootCard, feventsCard, FEVENTS_LINES, SHELL_KEYS, feBudget, ticksAt,
   typed, expected, inTurn, pcReport, ROM_BIN,
 };

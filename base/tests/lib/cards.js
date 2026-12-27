@@ -1,6 +1,6 @@
 // ****************************************************************************
 // cards.js - SD cards for the tests' machines (sim/lib/sd.js): made in memory, or an image file's.  The base's tests' and
-// HydraOS's (hydra-os/tests/lib/common.js gives its suites imageCard).
+// HydraOS's (hydra-os/tests/lib/common.js gives its suites both).
 'use strict';
 const fs = require('fs');
 
