@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <hydra.h>
 
-extern struct hy_regs _hy_r;                           /* (hyregs.c's: the calls' registers, shared) */
+extern struct hy_regs _hy_r;                           /* (hyregs.s's: the calls' registers, shared) */
 
 extern const char* _hy_exitmsg;                         /* crt0.s: the message _exit gives EXITS */
 

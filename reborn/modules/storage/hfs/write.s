@@ -138,9 +138,8 @@ HFS_META_FLUSH:
 
 @changed:
             FAR1        blk_flush                           ; (A file's data kept back goes to the card first: an
-            bcc         :+                                  ;   entry never points at what isn't there)
-            rts
-:
+                                                            ;   entry never points at what isn't there.  An
+                                                            ;   error is that file's, not this request's)
             ldx         #3                                  ; (SD_LBA is the caller's)
 :
             lda         SD_LBA,X
@@ -657,20 +656,15 @@ HFS_MAP_WRITTEN:
             sta         SD_DEV
             rts
 
-; The block buffer forgets its block (stz SD_CVALID), written first if it's kept back.  OUT: an error before (C = 1,
-; .A) kept; else the write's.  Modifies: .X, .Y
+; The block buffer forgets its block (stz SD_CVALID), written first if it's kept back (an error there is its file's).
+; Keeps .A and C.  Modifies: .X, .Y
 HFS_DROP:
-            bcs         @was
-            FAR1        blk_flush
-            stz         SD_CVALID
-            rts
-
-@was:
+            php
             pha
             FAR1        blk_flush
             stz         SD_CVALID
             pla
-            sec
+            plp
             rts
 
 ; Is HFS_C one of the card's clusters (under its count)?  OUT: C = 0: it is.  Modifies: .A, .X
@@ -1524,6 +1518,11 @@ HFS_WRITE_REQ:
             sec
             rts
 :
+            lda         blk_err + 1,X                       ; A block of an earlier write's that was lost: said by
+            cmp         #1                                  ;   every write from then on, and the close
+            bcc         :+
+            rts
+:
             lda         HFS_H_FLAGS,X                       ; Its first write since it was opened: a new qid
             bne         :+                                  ;   version and stamp (the entry goes to the disk
             lda         #HFS_HF_WRITTEN | HFS_HF_DIRTY      ;   when it's clunked, or gets a cluster)
@@ -1618,10 +1617,7 @@ HFS_W_RANGE:
             jsr         HFS_AT_END
             bcc         @load
             FAR1        blk_flush                           ; (The block buffer is about to hold it: a block kept
-            bcc         :+                                  ;   back there written first)
-            jmp         @error
-:
-            stz         SD_CVALID
+            stz         SD_CVALID                           ;   back there written first)
             bra         @copy
 
 @load:
@@ -1681,7 +1677,8 @@ HFS_W_RANGE:
             and         #1
             sta         blk_part + 1
             MOVR        blk_plen, SD_N
-            lda         #1                                  ; (A card's: kept back)
+            lda         HFS_FID                             ; (A card's: kept back, this file's)
+            inc         a
             sta         blk_keep
             lda         SD_CACHE                            ; ... -> the disk (and the block buffer holds it)
             sta         SD_BUF
@@ -1769,6 +1766,9 @@ HFS_CREATE:
             sta         (HFS_NM),Y
             jsr         HFS_WALK
             bcs         @done
+            lda         HFS_DEPTH                           ; (As deep as a walk goes: a name made there couldn't be
+            cmp         #HFS_DEPTH_MAX - 1                  ;   walked to, or removed)
+            bcs         @deep
             ldy         HFS_NAMEAT                          ; (The name whole again)
             dey
             lda         #'/'
@@ -1798,6 +1798,10 @@ HFS_CREATE:
 @bad_name:
             lda         #E_INVAL
             sec
+            rts
+
+@deep:
+            lda         #E_NAMETOOLONG
             rts
 
 @not_found:

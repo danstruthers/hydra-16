@@ -158,7 +158,7 @@ function createAcia(env) {
     if (v < 0x20 && v !== 0x0A && v !== 0x0D) return;
     a.tail = (a.tail + String.fromCharCode(v)).slice(-2);
   };
-  a.type = key => a.rxQueue.push(key);                        // A key typed (interactive)
+  a.type = keys => a.rxQueue.push(...keys);                   // Keys typed (interactive): a character each
   a.send = bytes => { if (!a.pcQueue.length) a.pcDelay = a.charCycles(); a.pcQueue.push(...bytes); };   // The PC's own bytes
   a.reset = () => { a.cmd = 0; a.ctrl = 0; a.tdre = 1; a.txTimer = 0; a.txHold = null; a.irq = 0; a.rdrf = 0; a.ovr = 0; };
   return a;

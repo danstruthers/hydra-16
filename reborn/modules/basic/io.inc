@@ -1347,21 +1347,33 @@ st_open:
             ldx         #0
             jmp         b_error
 
-; ST_CLOSE: the file (its number taken off) closed
+; ST_CLOSE: the file (its number taken off) closed (an error: something written to it lost)
 st_close:
             jsr         pop_int16                           ; (Not open: nothing to do)
             jsr         f_find
-            bcc         f_close
+            bcs         :+
+            jsr         f_close
+            bcc         :+
+            jmp         f_syserr
+:
             rts
-; The file in slot fsl closed
+; The file in slot fsl closed.  OUT: C, .A: CLOSE's
 f_close:
             ldx         fsl
             stz         f_num,x
             lda         f_fd,x
             jmp         CLOSE
 
-; ST_CLOSEALL (CLOSE; a run's start): every file closed
+; ST_CLOSEALL (CLOSE): every file closed
+st_closeall:
+            jsr         fl_closeall
+            bcc         :+
+            jmp         f_syserr
+:
+            rts
+; Every file closed.  OUT: C = 0; or C = 1, .A = the error of (one) something was lost of
 fl_closeall:
+            stz         of_err
             ldx         #FMAX - 1
 @each:
             lda         f_num,x
@@ -1370,9 +1382,14 @@ fl_closeall:
             phx
             jsr         f_close
             plx
+            bcc         :+
+            sta         of_err
 :
             dex
             bpl         @each
+            lda         of_err
+            stz         of_err
+            cmp         #1
             rts
 
 ; ST_FOUT: PRINT #n's and WRITE #n's output to the file (its number taken off), PRINT's column its
@@ -1388,9 +1405,10 @@ st_fout:
             sta         ocol
             lda         f_fd,x
             sta         ofd
+            stz         of_err
             rts
 
-; ST_FEND: the output the console's again
+; ST_FEND: the output the console's again (an error: what was written to the file)
 st_fend:
             jsr         out_flush
             ldx         f_osl
@@ -1400,6 +1418,10 @@ st_fend:
             sta         ocol
             lda         #1
             sta         ofd
+            lda         of_err
+            beq         :+
+            jmp         f_syserr
+:
             rts
 
 ; ST_FINPUT: INPUT #n's and LINE INPUT #n's line read from the file (its number taken off), its fields INPUT's
@@ -2816,7 +2838,7 @@ st_disp6:
 st_jt6:
             .word       st_prn, st_prnl, st_przone, st_prtab, st_prspc, st_read, st_restore, st_input, st_infld
             .word       st_inend, st_lget, st_cls, st_locate, st_color, st_width, st_beep, st_sleep, st_wrval
-            .word       st_wrcom, st_open, st_close, fl_closeall, st_fout, st_fend, st_finput, st_seek, st_gset
+            .word       st_wrcom, st_open, st_close, st_closeall, st_fout, st_fend, st_finput, st_seek, st_gset
             .word       st_get, st_put, st_kill, st_name, st_mkdir, st_rmdir, st_chdir, st_files, st_ustart, st_uitem
             .word       st_uend
 .assert     * - st_jt6 = (ST_B7 - ST_B6) * 2, error, "st_jt6 and fn.inc's ST_B6 group differ"

@@ -28,7 +28,7 @@ at rc's prompt or HyForth's, runs one in the shell's own task, from a RAM bank w
 time; in a pipeline or in the background it has a task of its own. `as`, `new-window` and `tail` always have a task
 of their own. So do the programs that aren't bank programs, which are read into it as they start: `bankrun`, `calc`,
 `db`, `dis`, `ed`, `edit`, `exportfs`, `grep`, `sort` and `start`. None of the programs that run in a shell's task changes its environment, namespace or
-current directory.
+current directory, but `bind`, `mount`, `unmount` and `newns`, whose purpose that is.
 
 ## as
 
@@ -390,7 +390,7 @@ of the clock gives.
 
 Without `-r`, a *from* that is a directory is reported and skipped. With `-r`, the directory is made at the
 destination (one already there is used as it is), and then everything in it is copied in the same way, down to
-16 directories deep.
+16 directories deep. A directory is not copied into itself, or into a directory inside it.
 
 #### Exit status
 

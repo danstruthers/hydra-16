@@ -16,7 +16,7 @@
             .forceimport    _val, _valn, _water, _work_of, _works, _wused, _beasts, _erp, _stp, _fap, _beastp, _Dp
             .forceimport    _strncat, _strncmp, _ultoa, ___bzero, _strlen, _strcpy, _strcat, _strcmp, _strchr, _strstr
             .forceimport    _strncpy, _memcpy, _memset, _atoi, _write
-            .forceimport    bnegax, bnegeax, decax2, decsp7, incax4, incax5, incax7, incax8, inceaxy, laddeq1, ldaxidx
+            .forceimport    bnegax, bnegeax, decax2, decax3, decsp7, incax4, incax5, incax7, incax8, inceaxy, laddeq1, ldaxidx
             .forceimport    ldeaxi, leaaxsp, regsave, shleax1, shleax4, shreax1, tosadda0, tosdiva0, tosicmp0
             .forceimport    tosmoda0, tosmulax, tosudiva0, tosumoda0, tosumulax, axlong, tosumuleax, shlax1
             .forceimport    utsteax, incax3, ldeaxidx, pushwidx, shlaxy, tosumodeax, steax0sp, shreax3, shreax4, tossubax

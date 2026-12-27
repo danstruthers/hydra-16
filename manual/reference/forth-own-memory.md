@@ -529,9 +529,8 @@ A value reads like a constant and can be changed like a variable, without a `@` 
 
 #### Notes
 
-`to` is only for a name that `value` made (or `2value`, `nvalue`, or a local of `{:`). It
-does not check: `to` followed by a constant's or a variable's name is not reported, and stores the number
-somewhere it does not belong.
+`to` is only for a name that `value` made (or `2value`, `nvalue`, or a local of `{:`). Any other name, a
+constant's or a variable's, is an error, `invalid name argument` (throw code −32), and nothing is stored.
 
 #### See also
 

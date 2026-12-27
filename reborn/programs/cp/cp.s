@@ -2,8 +2,8 @@
 ; cp [-r] from to; cp [-r] from ... dir - each file copied, 512 bytes at a time, to a file made (CREATE: one there
 ; already is emptied first), or, if the last name is a directory, into it by its own name.  -r: a directory's
 ; tree too, its directories made and its files copied (toollib's tl_walk); without it a directory isn't copied
-; (E_ISDIR).  A file isn't copied onto itself.  What can't be copied is said ("cp: name: why"), and cp ends with
-; code 1.
+; (E_ISDIR).  A file isn't copied onto itself, nor a directory into itself.  What can't be copied is said ("cp: name:
+; why"), and cp ends with code 1.
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -23,6 +23,7 @@ tpath:      .res        PATH_MAX + 1                        ;   and where to
 tplen:      .res        TL_DEPTH + 1                        ; (tpath's length before each directory's name)
 st:         .res        SR_SIZE                             ; From's record ...
 st2:        .res        SR_SIZE                             ;   and to's
+std:        .res        SR_SIZE                             ; The directory a tree's copied to
 todir:      .res        1                                   ; <> 0: the last name is a directory
 left:       .res        1                                   ; The names still to copy
 fdin:       .res        1
@@ -112,19 +113,6 @@ one:
             LDR         r0, st                              ; A file: copied (not onto itself)
             jmp         copy
 
-@dir:
-            lda         tl_flags                            ; A directory: with -r, its tree
-            and         #F_R
-            bne         :+
-            lda         #E_ISDIR
-            bra         @failed
-
-:
-            jsr         mkdir
-            bcs         @done
-            LDR         tl_pp, spath
-            jmp         tl_walk
-
 @long:
             lda         #E_NAMETOOLONG
 @failed:
@@ -135,6 +123,28 @@ one:
 
 @done:
             rts
+
+@dir:
+            lda         tl_flags                            ; A directory: with -r, its tree
+            and         #F_R
+            bne         :+
+            lda         #E_ISDIR
+            bra         @failed
+
+:
+            jsr         inside                              ;   not into itself
+            bcs         @into
+            jsr         mkdir
+            bcs         @done
+            LDR         r0, tpath
+            LDR         r1, std
+            jsr         STAT
+            LDR         tl_pp, spath
+            jmp         tl_walk
+
+@into:
+            LDR         r0, tpath
+            jmp         into
 
 ; The string at r0 into the path buffer at r1.  OUT: C = 1 if it's too long
 put:
@@ -150,8 +160,87 @@ put:
 @done:
             rts
 
-; A directory in the tree (its record at r0): made where it goes, then what's in it
+; The directory at r0 is, or is in, the one it's from: said.  OUT: C = 1
+into:
+            jsr         tl_prefix
+            LDR         r0, s_into
+            jsr         tl_puts2
+            lda         #1
+            sta         tl_code
+            sec
+            rts
+
+; Is tpath in the directory st is the record of?  Each directory in its path looked at, and the first one's (/ or .).
+; OUT: C = 1 yes
+inside:
+            ldy         #$FF
+:
+            iny
+            lda         tpath,Y
+            bne         :-
+@up:
+            dey
+            beq         @first
+            lda         tpath,Y
+            cmp         #'/'
+            bne         @up
+            lda         #0
+            sta         tpath,Y
+            phy
+            LDR         r0, tpath
+            jsr         @from
+            ply
+            lda         #'/'
+            sta         tpath,Y
+            bcc         @up
+            rts
+
+@first:
+            LDR         r0, s_root
+            lda         tpath
+            cmp         #'/'
+            beq         @from
+            LDR         r0, s_here
+@from:                                                      ; The name at r0: from?  OUT: C = 1 yes
+            LDR         r1, st2
+            jsr         STAT
+            bcs         not_same
+            LDR         tl_q, st
+; The records at tl_q and st2 the same file's (its device, instance and qid)?  OUT: C = 1 yes
+same_file:
+            ldx         #0
+:
+            lda         same,X
+            tay
+            lda         (tl_q),Y
+            cmp         st2,Y
+            bne         not_same
+            inx
+            cpx         #SAME_N
+            bne         :-
+            rts
+
+not_same:
+            clc
+            rts
+
+; A directory in the tree (its record at r0): made where it goes, then what's in it.  (The one it all goes to, met
+; on the way: not in it again)
 dir:
+            MOVR        tl_q, r0
+            ldx         #SR_SIZE - 1
+:
+            lda         std,X
+            sta         st2,X
+            dex
+            bpl         :-
+            jsr         same_file
+            bcc         :+
+            LDR         r0, spath
+            jmp         into
+
+:
+            MOVR        r0, tl_q
             jsr         tcat
             bcs         :+
             ldx         tl_depth
@@ -253,16 +342,8 @@ copy:
             LDR         r1, st2
             jsr         STAT
             bcs         @open
-            ldx         #0
-:
-            lda         same,X
-            tay
-            lda         (tl_q),Y
-            cmp         st2,Y
-            bne         @open
-            inx
-            cpx         #SAME_N
-            bne         :-
+            jsr         same_file
+            bcc         @open
             LDR         r0, tpath
             jsr         tl_prefix
             LDR         r0, s_same
@@ -292,16 +373,20 @@ copy:
             sta         r1
             stx         r1 + 1
             ora         r1 + 1
-            beq         @close
+            beq         @end
             LDR         r0, buf
             lda         fdout
-            jsr         WRITE
+            jsr         tl_wrall
             bcc         @read
             pha                                             ; (To: it can't be written)
             jsr         @close
-            LDR         r0, tpath
             pla
-            jmp         tl_err
+            bra         @tsay
+
+@end:
+            jsr         @close                              ; (The last of it can fail as late as this)
+            bcs         @tsay
+            rts
 
 @rfail:
             pha
@@ -312,6 +397,9 @@ copy:
             pha
             lda         fdin
             jsr         CLOSE
+            pla
+@tsay:
+            pha
             LDR         r0, tpath
             pla
             jmp         tl_err
@@ -323,16 +411,19 @@ copy:
             pla
             jmp         tl_err
 
-@close:
-            lda         fdout
-            jsr         CLOSE
+@close:                                                     ; Both closed.  OUT: C, .A: to's CLOSE's
             lda         fdin
+            jsr         CLOSE
+            lda         fdout
             jmp         CLOSE
 
 .rodata
 same:       .byte       SR_DEV, SR_INST, SR_QPATH, SR_QPATH + 1, SR_QPATH + 2, SR_QPATH + 3
 SAME_N      = * - same
 s_same:     .byte       ": the same file", LF, 0
+s_into:     .byte       ": a directory can't go into itself", LF, 0
+s_root:     .byte       "/", 0
+s_here:     .byte       ".", 0
 tl_name:    .byte       "cp", 0
 tl_flagset: .byte       "r", 0
 tl_usage:   .byte       "cp [-r] from to, or cp [-r] from ... dir", 0

@@ -13,6 +13,9 @@
 ;               Each keeps .X, .Y, r0 and r1
 ;   tl_flush    the output written.  A write that fails: "NAME: write error: why" on fd 2, and the tool ends
 ;               ("write error"); one a note ended (a tool with a note handler: ed) drops what was left
+;   tl_wrall    r1 bytes (some) at r0 written to fd .A, all of them: a WRITE an error cut short gives its count, and
+;               the next one the error.  OUT: C = 0; or C = 1, .A = the error.  Changes r0, r1.  (With TL_SMALL defined,
+;               for a module with no room, the output's written with one WRITE, and there's no tl_wrall)
 ;   tl_err      error .A about the name at r0: "NAME: name: why" on fd 2 (the output written first); tl_code 1
 ;   tl_warn     the message at r0: "NAME: message" on fd 2 (the output written first); tl_code 1
 ;   tl_end      the output written, and EXITS with tl_code
@@ -46,6 +49,11 @@ tl_num:     .res        4                                   ; A number (tl_dec, 
 tl_den:     .res        4                                   ; (tl_div's divisor ...
 tl_rem:     .res        4                                   ;   and remainder)
 tl_t:       .res        4                                   ; (Scratch)
+.ifndef TL_SMALL
+tl_wfd:     .res        1                                   ; (tl_wrall's: the fd ...
+tl_wp:      .res        2                                   ;   where it is ...
+tl_wn:      .res        2                                   ;   and what's left)
+.endif
 tl_digits:  .res        10                                  ; (tl_dec's)
 tl_width:   .res        1
 tl_plen:    .res        1                                   ; (tl_pcat's: the old length)
@@ -244,7 +252,11 @@ tl_write:
 :
             LDR         r0, tl_out
             lda         #1
+.ifdef TL_SMALL
             jsr         WRITE
+.else
+            jsr         tl_wrall
+.endif
             bcc         :+
             cmp         #E_INTR                             ; (A note ended it: a tool with a note handler
             bne         @failed                             ;   goes on, what was left dropped)
@@ -274,6 +286,48 @@ tl_write:
             LDR         r0, tl_s_werr
             lda         #1
             jmp         EXITS
+
+.ifndef TL_SMALL
+; r1 bytes at r0 to fd .A, all of them.  OUT: C = 0; or C = 1, .A = the error
+tl_wrall:
+            sta         tl_wfd
+            MOVR        tl_wp, r0
+            MOVR        tl_wn, r1
+@more:
+            MOVR        r0, tl_wp
+            MOVR        r1, tl_wn
+            lda         tl_wfd
+            jsr         WRITE
+            bcs         @done
+            sta         r0                                  ; (What it took)
+            stx         r0 + 1
+            ora         r0 + 1
+            beq         @none
+            clc
+            lda         tl_wp
+            adc         r0
+            sta         tl_wp
+            lda         tl_wp + 1
+            adc         r0 + 1
+            sta         tl_wp + 1
+            sec
+            lda         tl_wn
+            sbc         r0
+            sta         tl_wn
+            lda         tl_wn + 1
+            sbc         r0 + 1
+            sta         tl_wn + 1
+            ora         tl_wn
+            bne         @more
+            clc
+@done:
+            rts
+
+@none:                                                      ; (None of it, and no error)
+            lda         #E_IO
+            sec
+            rts
+.endif
 
 ; tl_num in decimal, .A characters at least (spaces before it).  Changes tl_num.  Keeps .X, .Y, r0, r1
 tl_dec:
@@ -904,6 +958,17 @@ tl_atoi:
             sec
             rts
 
+; Is tl_year (2000-2136) a leap year: every 4th, but 2100?  OUT: Z = 1 yes
+tl_leap:
+            lda         tl_year
+            cmp         #<2100
+            beq         :+
+            and         #3
+            rts
+:
+            lda         #1
+            rts
+
 ; tl_num = tl_num / tl_den, tl_rem the remainder (4 bytes each)
 tl_div:
             stz         tl_rem
@@ -967,8 +1032,7 @@ tl_date:
             LDR         tl_year, 2000                       ; The year: whole years off the days
 @year:
             ldx         #<365
-            lda         tl_year
-            and         #3                                  ; (A leap year: every 4th, to 2099)
+            jsr         tl_leap
             bne         :+
             ldx         #<366
 :
@@ -995,8 +1059,7 @@ tl_date:
             ldy         tl_mdays,X                          ; (.Y: its days)
             cpx         #1                                  ; (February in a leap year: 29)
             bne         :+
-            lda         tl_year
-            and         #3
+            jsr         tl_leap
             bne         :+
             iny
 :

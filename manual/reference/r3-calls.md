@@ -508,13 +508,15 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Close an fd. The last fd naming a channel (`DUP`, `SPAWN` share them) tells its server.
+Close an fd. The last fd naming a channel (`DUP`, `SPAWN` share them) tells its server, which writes what it has kept of the file (its last block, its length): an error there is this call's. The fd is closed all the same: don't close it again.
 
 #### Errors
 
 | Code | Name | Message | Cause |
 |---|---|---|---|
 | $25 | `E_BADF` | bad file descriptor | Not open |
+| $30 | `E_MEDIA` | medium error | Something written to the file was lost |
+| $2A | `E_IO` | i/o error | The same |
 
 #### From the languages
 

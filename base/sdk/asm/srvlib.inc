@@ -29,7 +29,8 @@ SC_SIZE         = 4
 SRV_FIDS        = 32            ; Fids open at once
 SRV_TEXT_MAX    = 255           ; A text file's length at most
 SRV_ARGS        = 4             ; A ctl command's words after it, at most (the last: the rest of the line)
-SRV_CTL_MAX     = 63            ; A ctl write's length at most
+SRV_CTL_MAX     = 63            ; A ctl write's line's length at most
+SRV_NAN         = $8000         ; srv_arg's value for a word that isn't a number of 16 bits (srv_nan says which)
 
 ; An entry of srv_tree: name, parent, kind, handler, mode, aux
 .macro SRV_ENTRY name, parent, kind, handler, mode, aux

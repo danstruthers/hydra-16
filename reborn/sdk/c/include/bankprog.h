@@ -69,10 +69,11 @@ struct bank_fn* __fastcall__ bank_fn_ (const char* child, const char* entry);
 #define bank_fn(child, entry)   bank_fn_ ((child), "_" entry)   /* (Its name as the linker has it: "_" and the C name) */
 
 /* A call through handle h: bank_call (h, the function's type, its arguments).  A handle whose child can't be loaded
-** again gives 0xFFFF (bank_err why) */
+** again gives 0xFFFF (bank_err why).  None of the arguments may be a bank_call itself */
 extern struct bank_fn* bank_go;
 void bank_jsr (void);
-#define bank_call(h, type, ...) (bank_go = (h), ((type) bank_jsr) (__VA_ARGS__))
+void (* __fastcall__ bank_to (struct bank_fn* h)) (void);       /* (h the handle bank_jsr calls through: bank_jsr) */
+#define bank_call(h, type, ...) (((type) bank_to (h)) (__VA_ARGS__))
 
 /* Every child given up (their banks freed) */
 void bank_flush (void);

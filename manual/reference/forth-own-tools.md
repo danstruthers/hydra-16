@@ -777,6 +777,7 @@ system's:
 | −22 | `control structure mismatch` | A `{:` with no `:}`. (An `if` with no `then` is not noticed: see `;`) |
 | −24 | `invalid numeric argument` | |
 | −28 | `interrupt` | <kbd>CTRL</kbd>-<kbd>C</kbd> |
+| −32 | `invalid name argument` | `to` or `is` followed by a name that isn't a value's or a deferred word's |
 | −44, −45 | `number stack overflow`, `underflow` | The numbers library's stack |
 | −46 | `outside the function's domain` | The numbers library: the logarithm of 0, and the like |
 | −49, −50 | `search order full`, `empty` | |

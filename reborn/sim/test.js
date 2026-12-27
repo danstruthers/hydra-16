@@ -270,7 +270,7 @@ runner.setup({ root: ROOT, tests, IRQ_OFF_MAX, image, pcFolder, self: __filename
   build: () => require('../build.js').buildBoth({ quiet: true }),
   runDl: (...a) => require('./dl/bridge.js').runDl(...a),
   areas: require('../tests/areas.js'), ref: 'reborn-game', restrict: meaningOf,
-  testFiles: { 'base/tests/tests.js': require('../../base/tests/tests.js').tests, 'reborn/tests/tests.js': tests } });
+  testFiles: { 'base/tests/tests.js': require('../../base/tests/tests.js').tests, ...require('../tests/tests.js').files } });
 
 module.exports = { runTest: runner.runTest, runTestDl: runner.runTestDl, image };   // (First: a test may ask for them as it runs)
 if (require.main === module) {

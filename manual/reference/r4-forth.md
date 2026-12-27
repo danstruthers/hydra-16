@@ -2721,7 +2721,7 @@ follows the change, which is the point of it.
 `action-of` for a deferred word given by its execution token, *xt1*.
 
 `is` and `action-of` work both at the prompt and inside a definition, where they take the name that follows
-them in the definition.
+them in the definition. A name that `defer` didn't make is an error, `invalid name argument` (throw code −32).
 
 #### Example
 
@@ -8683,6 +8683,7 @@ system's:
 | −22 | `control structure mismatch` | A `{:` with no `:}`. (An `if` with no `then` is not noticed: see `;`) |
 | −24 | `invalid numeric argument` | |
 | −28 | `interrupt` | <kbd>CTRL</kbd>-<kbd>C</kbd> |
+| −32 | `invalid name argument` | `to` or `is` followed by a name that isn't a value's or a deferred word's |
 | −44, −45 | `number stack overflow`, `underflow` | The numbers library's stack |
 | −46 | `outside the function's domain` | The numbers library: the logarithm of 0, and the like |
 | −49, −50 | `search order full`, `empty` | |
@@ -9151,9 +9152,8 @@ A value reads like a constant and can be changed like a variable, without a `@` 
 
 #### Notes
 
-`to` is only for a name that `value` made (or `2value`, `nvalue`, or a local of `{:`). It
-does not check: `to` followed by a constant's or a variable's name is not reported, and stores the number
-somewhere it does not belong.
+`to` is only for a name that `value` made (or `2value`, `nvalue`, or a local of `{:`). Any other name, a
+constant's or a variable's, is an error, `invalid name argument` (throw code −32), and nothing is stored.
 
 #### See also
 

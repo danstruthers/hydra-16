@@ -170,7 +170,8 @@ argp:       .res        2                                   ; forth's arguments 
 script:     .res        1                                   ; <> 0: forth file.fs (the file run, then the end)
 login:      .res        1                                   ; <> 0: forth -l (newns, then profile.fs)
 lastc:      .res        1                                   ; The last character out (emit_a's)
-out_hook:   .res        2                                   ; <> 0: what flush gives the output to (the shell's)
+out_hook:   .res        2                                   ; <> 0: what flush gives the output to (the shell's) ...
+out_catch:  .res        1                                   ;   and the handler (its low byte) as that began: QUIT's
 note_xt:    .res        2                                   ; A program's note handler (on-note's xt), 0: none ...
 note_pend:  .res        1                                   ;   and the note waiting for it
 argbuf:     .res        ARGS_MAX                            ; A program's arguments (fprog.inc's) ...

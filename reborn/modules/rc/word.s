@@ -22,14 +22,14 @@ mp_p:       .res        2                                   ; match's: the patte
 mp_s:       .res        2                                   ;   and the string
 
 .bss
-wl:         .res        1                                   ; A length
+wl:         .res        2                                   ; A word's number in its list (nth), a count (concat)
 mpl:        .res        1                                   ;   their lengths
 msl:        .res        1
 mi:         .res        1                                   ;   where in each
 mj:         .res        1
 mstar:      .res        1                                   ;   the last * (its place, + 1; 0: none) ...
 mstars:     .res        1                                   ;   and the string's place then
-wk:         .res        1                                   ; (nth's count)
+wk:         .res        2                                   ; (subscript's: the number of the word it's at)
 kc:         .res        1                                   ; klass's: the character ...
 kn:         .res        1                                   ;   1: ~ (not) ...
 kf:         .res        1                                   ;   found ...
@@ -46,6 +46,18 @@ we_next:
             jsr         list_next
             sta         we
             stx         we + 1
+            rts
+
+; p1 = the text of the word at we, .A its length
+we_text:
+            clc
+            lda         we
+            adc         #1
+            sta         p1
+            lda         we + 1
+            adc         #0
+            sta         p1 + 1
+            lda         (we)
             rts
 
 ; ****************************************************************************
@@ -125,7 +137,7 @@ x_count:
             ldx         wa + 1
             jsr         list_count
             sta         num
-            stz         num + 1
+            stx         num + 1
             jmp         num_word
 
 ; W_FLAT: the variable's words, one word (spaces between them)
@@ -204,6 +216,7 @@ var_list:
             jsr         digits_of                           ; A number?  $*'s word ($0: a variable of its own)
             bcs         @named
             lda         num
+            ora         num + 1
             beq         @named
             LDR         p1, s_star
             lda         #1
@@ -211,7 +224,6 @@ var_list:
             sta         wa
             stx         wa + 1
             PULLW       wn
-            lda         num
             jsr         pick
             sta         wa
             stx         wa + 1
@@ -237,15 +249,7 @@ list_dup:
             lda         (we)
             cmp         #LIST_END
             beq         @end
-            pha
-            clc
-            lda         we
-            adc         #1
-            sta         p1
-            lda         we + 1
-            adc         #0
-            sta         p1 + 1
-            pla
+            jsr         we_text
             jsr         list_append_word
             jsr         we_next
             bra         @word
@@ -265,21 +269,8 @@ digits_of:
             ldy         #0
 :
             lda         (p1),Y
-            sec
-            sbc         #'0'
-            cmp         #10
+            jsr         num_digit
             bcs         @no
-            pha
-            lda         num                                 ; num * 10 + it (8 bits: subscripts are small)
-            asl
-            asl
-            adc         num
-            asl
-            sta         num
-            pla
-            clc
-            adc         num
-            sta         num
             iny
             dex
             bne         :-
@@ -290,14 +281,44 @@ digits_of:
             sec
             rts
 
-; A list of the word number .A (1 on) of the list wa: one word, or none.  OUT: .A/.X
+; num = num * 10 + the digit .A.  OUT: C = 0; or C = 1: it isn't one (num as it was).  Keeps .X, .Y
+num_digit:
+            sec
+            sbc         #'0'
+            cmp         #10
+            bcs         @done
+            pha
+            lda         num + 1
+            pha
+            lda         num                                 ; (* 4, and itself, * 2)
+            asl
+            rol         num + 1
+            asl
+            rol         num + 1
+            clc
+            adc         num
+            sta         num
+            pla
+            adc         num + 1
+            sta         num + 1
+            asl         num
+            rol         num + 1
+            clc
+            pla
+            adc         num
+            sta         num
+            bcc         @done
+            inc         num + 1
+            clc
+@done:
+            rts
+
+; A list of the word number num (1 on) of the list wa: one word, or none.  OUT: .A/.X
 pick:
-            sta         wl
+            MOVR        wl, num
             jsr         list_start
             pha
             phx
-            lda         wl
-            beq         @end
             jsr         nth                                 ; (p1, .A: it; C = 1: none)
             bcs         @end
             jsr         list_append_word
@@ -307,30 +328,29 @@ pick:
             pla
             rts
 
-; Word wl (1 on) of list wa: p1 its text, .A its length.  OUT: C = 0; or C = 1: there isn't one
+; Word wl (1 on; it's changed) of list wa: we it, p1 its text, .A its length.  OUT: C = 0; or C = 1: there isn't one
 nth:
             MOVR        we, wa
             lda         wl
-            sta         wk
+            ora         wl + 1
             beq         @none
 @word:
             lda         (we)
             cmp         #LIST_END
             beq         @none
-            dec         wk
+            lda         wl
+            bne         :+
+            dec         wl + 1
+:
+            dec         wl
+            lda         wl
+            ora         wl + 1
             beq         @this
             jsr         we_next
             bra         @word
 
 @this:
-            clc
-            lda         we
-            adc         #1
-            sta         p1
-            lda         we + 1
-            adc         #0
-            sta         p1 + 1
-            lda         (we)
+            jsr         we_text
             clc
             rts
 
@@ -344,43 +364,49 @@ subscript:
             sta         mpl                                 ; (Its length)
             ldy         #0                                  ; n, then - and m (or the last: n-)
             jsr         sub_num
-            sta         wl
-            sta         mi
-            cpy         mpl
-            beq         @one
+            MOVR        wl, num
+            MOVR        wk, num
+            cpy         mpl                                 ; (n: n-n)
+            beq         @range
             iny
             lda         (wb),Y
             cmp         #'-'
             bne         @bad
             jsr         sub_num
-            sta         mj
             cpy         mpl
             bne         @bad
-            lda         mj                                  ; (n-: to the end)
+            lda         num                                 ; (n-: to the end)
+            ora         num + 1
             bne         @range
-            lda         #$FF
-            sta         mj
-@range:
-            lda         mi
-            cmp         mj
-            beq         :+
-            bcs         @done
-:
-            lda         mi
-            sta         wl
+            dec         num
+            dec         num + 1
+@range:                                                     ; Words wk to num
+            lda         num
+            cmp         wk
+            lda         num + 1
+            sbc         wk + 1
+            bcc         @done
             jsr         nth
             bcs         @done
+@word:
             jsr         list_append_word
-            lda         mi
-            cmp         #$FF
+            lda         wk
+            cmp         num
+            bne         :+
+            lda         wk + 1
+            cmp         num + 1
             beq         @done
-            inc         mi
-            bra         @range
-
-@one:
-            jsr         nth
-            bcs         @done
-            jmp         list_append_word
+:
+            inc         wk
+            bne         :+
+            inc         wk + 1
+:
+            jsr         we_next
+            lda         (we)
+            cmp         #LIST_END
+            beq         @done
+            jsr         we_text
+            bra         @word
 
 @bad:
             lda         #<s_sub
@@ -390,35 +416,19 @@ subscript:
 @done:
             rts
 
-; Subscript wb's number from byte .Y + 1: .A (Y past it)
+; Subscript wb's number from byte .Y + 1: num (.Y past it)
 sub_num:
             stz         num
+            stz         num + 1
 @digit:
             cpy         mpl
             beq         @done
             iny
             lda         (wb),Y
-            sec
-            sbc         #'0'
-            cmp         #10
-            bcs         @back
-            pha
-            lda         num
-            asl
-            asl
-            adc         num
-            asl
-            sta         num
-            pla
-            clc
-            adc         num
-            sta         num
-            bra         @digit
-
-@back:
+            jsr         num_digit
+            bcc         @digit
             dey
 @done:
-            lda         num
             rts
 
 ; num as a word in decimal: a list of one.  OUT: .A/.X
@@ -482,25 +492,36 @@ concat:
             lda         wa
             ldx         wa + 1
             jsr         list_count
-            sta         mi
+            sta         num
+            stx         num + 1
             lda         wb
             ldx         wb + 1
             jsr         list_count
-            sta         mj
-            lda         mi
+            sta         wl
+            stx         wl + 1
+            lda         num
+            ora         num + 1
             beq         @null
-            lda         mj
+            lda         wl
+            ora         wl + 1
             beq         @null
             jsr         list_start
             pha
             phx
-            lda         mi
-            cmp         mj
+            lda         num
+            cmp         wl
+            bne         :+
+            lda         num + 1
+            cmp         wl + 1
             beq         @pairs
-            cmp         #1
+:
+            lda         num
+            dec         a
+            ora         num + 1
             beq         @left1
-            lda         mj
-            cmp         #1
+            lda         wl
+            dec         a
+            ora         wl + 1
             beq         @right1
             lda         #<s_mismatch
             ldx         #>s_mismatch
@@ -694,8 +715,22 @@ chain_add:
             MOVR        wd, p0
             rts
 
-; The chain wc's lists, one list.  OUT: .A/.X
+; The chain wc's lists, one list (a lone one: itself).  OUT: .A/.X
 chain_join:
+            lda         wc
+            ora         wc + 1
+            beq         :+
+            ldy         #1
+            lda         (wc),Y
+            ora         (wc)
+            bne         :+
+            ldy         #3
+            lda         (wc),Y
+            tax
+            dey
+            lda         (wc),Y
+            rts
+:
             jsr         list_start
             pha
             phx
@@ -715,15 +750,7 @@ chain_join:
             lda         (we)
             cmp         #LIST_END
             beq         @next
-            pha
-            clc
-            lda         we
-            adc         #1
-            sta         p1
-            lda         we + 1
-            adc         #0
-            sta         p1 + 1
-            pla
+            jsr         we_text
             jsr         list_append_word
             jsr         we_next
             bra         @word
@@ -862,156 +889,249 @@ glob_list:
             ldx         wa + 1
             rts
 
-; The word at wa globbed: wa = the names it matches, sorted (none: the word itself, unmarked)
+; The word at wa globbed: wa = the names it matches, sorted (none: the word itself, unmarked).  A part at a time (to a
+; /): each path so far, in a list (one, empty, at first), with that part after it, or, if it has markers, with each name
+; it matches in the path's directory.  One directory is open at once, and a list as long as the arena has room for
 glob_word:
-            lda         (wa)                                ; Its text, into gpat (to work from)
-            sta         gplen
-            tax
-            beq         @lit
-            ldy         #1
+            lda         (wa)                                ; Markers in it?
+            tay
+            beq         @plain
 :
             lda         (wa),Y
-            sta         gpat - 1,Y
-            iny
-            dex
-            bne         :-
-            ldx         gplen                               ; Markers in it?
-:
-            lda         gpat - 1,X
             cmp         #G_BRACKET + 1
             bcc         @glob
-            dex
+            dey
             bne         :-
-@lit:
-            jsr         list_start                          ; None: as it is
-            pha
-            phx
-            clc
-            lda         wa
-            adc         #1
-            sta         p1
-            lda         wa + 1
-            adc         #0
-            sta         p1 + 1
-            lda         (wa)
-            jsr         list_append_word
-            jsr         list_end
-            plx
-            pla
+@plain:                                                     ; None: as it is
+            MOVR        we, wa
+            jsr         we_text
+            jsr         list_alloc_word
+@wa:
             sta         wa
             stx         wa + 1
             rts
 
 @glob:
-            jsr         list_start                          ; The names, into a list (gfound of them)
+            jsr         arena_mark
             sta         gstart
             stx         gstart + 1
-            stz         gfound
-            stz         gpre                                ; (The path so far: none)
-            ldx         #0                                  ; From its first part
-            jsr         glob_part
-            lda         gfound
-            bne         :+
-            jsr         list_end                            ; None: the word itself, unmarked
-            jsr         @lit
-            lda         wa
-            ldx         wa + 1
-            jmp         glob_strip
+            stz         gany
+            lda         #0
+            jsr         list_alloc_word
+            sta         we
+            stx         we + 1
+            ldy         #1
+@part:                                                      ; This part: from gpi to gpe (its /, or the word's end)
+            sty         gpi
+            stz         gmark
+@ch:
+            tya
+            dec         a
+            cmp         (wa)
+            beq         @pend
+            lda         (wa),Y
+            cmp         #'/'
+            beq         @pend
+            cmp         #G_BRACKET + 1
+            bcs         :+
+            inc         gmark
 :
+            iny
+            bra         @ch
+
+@pend:
+            sty         gpe
+            jsr         list_start                          ; Each path with it: a new list
+            pha
+            phx
+@path:
+            lda         (we)
+            cmp         #LIST_END
+            beq         @paths
+            tay                                             ; (wbuf the path, .X its length)
+            tax
+            beq         :++
+:
+            lda         (we),Y
+            sta         wbuf - 1,Y
+            dey
+            bne         :-
+:
+            lda         gmark
+            beq         :+
+            jsr         glob_dir
+            bra         :++
+:
+            jsr         glob_plain
+:
+            jsr         we_next
+            bra         @path
+
+@paths:
             jsr         list_end
+            plx
+            pla
+            sta         we
+            stx         we + 1
+            lda         gmark
+            tsb         gany
+            ldy         gpe                                 ; The next part, if there's one (a / at the end: that's all)
+            tya
+            dec         a
+            cmp         (wa)
+            beq         @end
+            iny
+            lda         gpe
+            cmp         (wa)
+            beq         @end
+            jmp         @part
+
+@end:
+            lda         (we)
+            cmp         #LIST_END
+            bne         :+
+            jsr         @plain                              ; None: the word itself, unmarked
+            jsr         glob_strip
+            jmp         @wa
+:
+            jsr         sort                                ; Sorted, and the arena's room for it alone kept
+            sta         we
+            stx         we + 1
+            MOVR        p0, gstart
+@move:
+            lda         we
+            cmp         ap
+            lda         we + 1
+            sbc         ap + 1
+            bcs         @moved
+            lda         (we)
+            sta         (p0)
+            inc         we
+            bne         :+
+            inc         we + 1
+:
+            inc         p0
+            bne         @move
+            inc         p0 + 1
+            bra         @move
+
+@moved:
+            MOVR        ap, p0
             lda         gstart
             ldx         gstart + 1
-            jsr         sort
-            sta         wa
-            stx         wa + 1
+            jmp         @wa
+
+; The path in wbuf (.X bytes) with a part without markers after it, onto the list: if the path is names found, only if
+; there's such a file
+glob_plain:
+            ldy         gpi
+:
+            cpy         gpe
+            beq         :+
+            lda         (wa),Y
+            jsr         wput
+            iny
+            bra         :-
+:
+            lda         gany
+            beq         glob_add
+            phx
+            stz         wbuf,X
+            LDR         r0, wbuf
+            LDR         r1, gbuf
+            jsr         STAT
+            plx
+            bcc         glob_add
             rts
 
-; The pattern gpat from byte .X, the path so far gpre (its length): each name that matches appended
-glob_part:
-            stx         gpi                                 ; This part: from .X to a / or the end
-            ldy         #0                                  ; (Markers in it?)
-            stz         gmark
-:
-            cpx         gplen
+; Wbuf (.X bytes), and the / after the part if it has one, onto the list
+glob_add:
+            lda         gpe
+            dec         a
+            cmp         (wa)
             beq         :+
-            lda         gpat,X
-            cmp         #'/'
-            beq         :+
-            cmp         #G_BRACKET + 1
-            bcs         @ch
-            inc         gmark
-@ch:
-            inx
-            bra         :-
+            lda         #'/'
+            jsr         wput
 :
-            stx         gpe                                 ; (Its end)
-            lda         gmark
-            bne         @dir
-            ldy         gpre                                ; No markers: as it is, onto the path
-            ldx         gpi
-:
-            cpx         gpe
-            beq         :+
-            lda         gpat,X
-            sta         gpath,Y
-            iny
-            inx
-            bra         :-
-:
-            sty         gpre
-            jmp         @onward
+            LDR         p1, wbuf
+            txa
+            jmp         list_append_word
 
-@dir:                                                       ; Markers: the directory's names that match
-            lda         gpre                                ; (Its path: gpre, or "." at the start)
-            pha
-            ldy         gpre
+; The names in the directory wbuf (.X bytes; none: .) that the part's markers match, each after it, onto the list.  Not a
+; directory, or not there: none.  A READ that fails, or that a note ends, is an error, not some of the names
+glob_dir:
+            stx         gpre
+            txa
             bne         :+
             lda         #'.'
-            sta         gpath
-            iny
+            sta         wbuf
+            inx
 :
-            lda         #0
-            sta         gpath,Y
-            LDR         r0, gpath
+            stz         wbuf,X
+            LDR         r0, wbuf
             lda         #O_READ
             jsr         OPEN
-            tax
-            pla
-            bcc         :+
-            rts                                             ; (Not a directory, or not there: nothing)
-:
-            phx                                             ; (Each part's fd: kept on the stack)
-            lda         gpi
-            pha
-            lda         gpe
-            pha
-            lda         gpre
-            pha
-@record:
-            LDR         r0, grec
-            LDR         r1, SR_SIZE
-            tsx
-            lda         $0104,X
-            jsr         READ
+            bcs         @none
+            jsr         high_tmp                            ; (An error closes it: rc_abort)
+            sta         gfd
+            LDR         r0, gbuf                            ; (An ordinary file's bytes aren't records)
+            lda         gfd
+            jsr         FSTAT
             bcs         @close
-            cmp         #SR_SIZE
-            bne         @close
-            tsx                                             ; This part again (a deeper one changed them)
-            lda         $0103,X
-            sta         gpi
-            lda         $0102,X
-            sta         gpe
-            lda         $0101,X
-            sta         gpre
-            LDR         p0, grec + SR_NAME                  ; Does its name match?
+            lda         gbuf + SR_QTYPE
+            bmi         @read
+@close:
+            lda         gfd
+            jmp         high_close
+
+@none:
+            cmp         #E_INTR
+            bne         @rts
+@error:
+            LDR         r0, gbuf
+            jsr         ERRSTR
+            LDR         r0, gbuf
+            jmp         rc_error
+
+@rts:
+            rts
+
+@read:
+            LDR         r0, gbuf
+            LDR         r1, GBUF_SIZE
+            lda         gfd
+            jsr         READ
+            bcs         @error
+            asl                                             ; (.A/.X / 64: its records)
+            rol
+            rol
+            and         #$03
+            sta         gn
+            txa
+            asl
+            asl
+            ora         gn
+            sta         gn
+            beq         @close
+            LDR         ws, gbuf
+@record:
+            lda         gpe                                 ; A / after the part: a directory's name
+            dec         a
+            cmp         (wa)
+            beq         :+
+            ldy         #SR_QTYPE
+            lda         (ws),Y
+            bpl         @next
+:
+            MOVR        p0, ws
+            MOVR        mp_s, ws
             jsr         str_len
             sta         msl
-            LDR         mp_s, grec + SR_NAME
             clc
-            lda         #<gpat
+            lda         wa
             adc         gpi
             sta         mp_p
-            lda         #>gpat
+            lda         wa + 1
             adc         #0
             sta         mp_p + 1
             sec
@@ -1019,78 +1139,34 @@ glob_part:
             sbc         gpi
             sta         mpl
             jsr         match_ps
-            bcs         @record
-            ldy         gpre                                ; Yes: onto the path ...
-            beq         :+
-            lda         gpath - 1,Y                         ; (A / after what's there, unless it ends in one)
-            cmp         #'/'
-            beq         :+
-            lda         #'/'
-            sta         gpath,Y
-            iny
+            bcs         @next
+            ldx         gpre
+            ldy         #0
 :
-            ldx         #0
-:
-            lda         grec + SR_NAME,X
+            lda         (ws),Y
             beq         :+
-            sta         gpath,Y
+            jsr         wput
             iny
-            inx
             bra         :-
 :
-            sty         gpre
-            ldx         gpe                                 ; ... and on to the next part
-            jsr         onward
-            jmp         @record
-
-@close:
-            pla
-            pla
-            pla
-            pla
-            jmp         CLOSE
-
-@onward:
-            ldx         gpe
-; The pattern from .X on, after the path so far (gpath, gpre bytes): at its end, the path a name found; else its
-; next part globbed
-onward:
-            cpx         gplen                               ; The end: a name found
-            bne         @more
-            LDR         p1, gpath
-            lda         gpre
-            jsr         list_append_word
-            inc         gfound
-            rts
-
-@more:
-            lda         gpre                                ; The / after a part
-            tay
-            lda         #'/'
-            sta         gpath,Y
-            inc         gpre
-            inx
-            cpx         gplen                               ; (A / at its end: that's all)
-            bne         :+
-            LDR         p1, gpath
-            lda         gpre
-            jsr         list_append_word
-            inc         gfound
-            rts
+            jsr         glob_add
+@next:
+            clc
+            lda         ws
+            adc         #SR_SIZE
+            sta         ws
+            bcc         :+
+            inc         ws + 1
 :
-            jmp         glob_part
+            dec         gn
+            bne         @record
+            jmp         @read
 
-; The list .A/.X sorted (its words, by their bytes), in a new list.  OUT: .A/.X
+; The list we sorted (its words, by their bytes), in a new list (its own words' first bytes 0 then).  OUT: .A/.X
 sort:
-            sta         we
-            stx         we + 1
-            jsr         list_count
-            sta         gfound
             jsr         list_start
             pha
             phx
-            lda         gfound
-            beq         @end
 @pick:                                                      ; The least of those not taken yet (a taken one's
             lda         we                                  ;   first byte: 0)
             sta         wb
@@ -1121,6 +1197,8 @@ sort:
             bra         @scan
 
 @take:
+            lda         ws + 1                              ; (All of them taken)
+            beq         @end
             clc
             lda         ws
             adc         #1
@@ -1133,8 +1211,8 @@ sort:
             lda         #0
             ldy         #1
             sta         (ws),Y
-            dec         gfound
-            bne         @pick
+            bra         @pick
+
 @end:
             jsr         list_end
             plx
@@ -1396,17 +1474,16 @@ ifs:
 .bss
 sub_lo:     .res        1                                   ; (A word's pointer, or a length, a moment)
 sub_hi:     .res        1
-gpat:       .res        WORD_MAX + 1                        ; A pattern being globbed ...
-gplen:      .res        1                                   ;   its length
-gpath:      .res        WORD_MAX + 2                        ; The path made so far ...
-gpre:       .res        1                                   ;   its length
-gstart:     .res        2                                   ; The names' list
-gfound:     .res        1                                   ;   how many
-gpi:        .res        1                                   ; A part's start ...
-gpe:        .res        1                                   ;   and end
-gmark:      .res        1
-gfd:        .res        1
-grec:       .res        SR_SIZE
+GBUF_SIZE   = 512           ; A directory's records read at a time (8)
+gbuf:       .res        GBUF_SIZE                           ;   (and a stat record, and an error's text)
+gn:         .res        1                                   ; Those left
+gfd:        .res        1                                   ; The directory's fd
+gstart:     .res        2                                   ; The arena as globbing a word starts
+gpre:       .res        1                                   ; A path so far: its length
+gpi:        .res        1                                   ; A part's start in the word (1 on) ...
+gpe:        .res        1                                   ;   and end ...
+gmark:      .res        1                                   ;   and how many markers it has (0: none)
+gany:       .res        1                                   ; <> 0: a part before had some
 
 .rodata
 exp_vec:    .word       x_lit, x_var, x_count, x_flat, x_cat, x_list, x_bq

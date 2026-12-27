@@ -33,5 +33,7 @@ jobs:
         run: node docs/build/callref.js --check
       - name: The old system (old/, frozen at HydraOS 1.0, built with the same cc65), build and test
         run: node old/build.js test
-      - name: The images and the SDK's generated files, if they changed (the ones in Git should be the build's)
-        run: git status --short -- base/bin base/sdk reborn/bin reborn/sdk old/os_rom/bin old/programs
+      # (Not the web page: it's committed at releases, and packed by Node's zlib, whose bytes change with its version)
+      - name: The images and the SDK's generated files in Git are the build's
+        if: ${{ !cancelled() }}
+        run: git diff --stat --exit-code -- base/bin base/sdk reborn/bin reborn/sdk old/os_rom/bin old/programs ':!reborn/bin/hydra-16.html'

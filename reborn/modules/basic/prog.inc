@@ -514,6 +514,7 @@ text_save:
             pha
             lda         fl_fd
             sta         ofd
+            stz         of_err
             stz         tx_at
             stz         tx_at + 1
 @line:
@@ -529,6 +530,9 @@ text_save:
             sta         ofd
             lda         fl_fd
             jsr         CLOSE
+            bcs         @err
+            lda         of_err
+            bne         @err
             jmp         code_sel
 @err:
             jmp         sys_err

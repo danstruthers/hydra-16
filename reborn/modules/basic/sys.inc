@@ -718,9 +718,12 @@ f_date:
             jsr         day_split                           ; (t0/t0+1: the days since 2000-01-01)
             LDW         dt_year, 2000
 @year:
-            lda         dt_year                             ; (A year's days: 366 in a leap year, 2000-2099)
-            and         #3
+            lda         dt_year                             ; (A year's days: 366 in a leap year, but 2100: 2000-2136)
+            cmp         #<2100
             beq         :+
+            and         #3
+            beq         :++
+:
             LDW         t4, 365
             bra         :++
 :
@@ -775,11 +778,17 @@ f_date:
             inc         a
             pha
             ldx         #0
-            lda         dt_year                             ; (The year: 2000 + its two digits)
+            lda         dt_year                             ; (The year: 2000 or 2100 + its two digits)
             sec
             sbc         #<2000
+            ldy         #20
+            cmp         #100
+            bcc         :+
+            sbc         #100
+            iny
+:
             pha
-            lda         #20
+            tya
             jsr         dig2
             pla
             jsr         dig2
@@ -1467,6 +1476,9 @@ st_system:
             lda         t0
             sta         end_status
             FARN        3, fl_closeall
+            bcc         :+
+            jmp         sys_err
+:
             jsr         out_flush
             FARN        3, con_cooked
             LDR         r0, 0

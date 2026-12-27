@@ -610,10 +610,12 @@ call CREATE file impl=K_CREATE far
 call CLOSE file impl=K_CLOSE far
   in:     .A = an fd
   out:    -
-  errors: E_BADF (not open)
+  errors: E_BADF (not open), E_MEDIA (something written to the file was lost), E_IO (the same)
   blocks: yes
   hl:     .A=n ->
-  doc:    Close an fd.  The last fd naming a channel (DUP, SPAWN share them) tells its server.
+  doc:    Close an fd.  The last fd naming a channel (DUP, SPAWN share them) tells its server, which writes what it
+  doc:    has kept of the file (its last block, its length): an error there is this call's.  The fd is closed all the
+  doc:    same: don't close it again.
 
 call READ file impl=K_READ far
   in:     .A = an fd; r0 = a buffer; r1 = a count

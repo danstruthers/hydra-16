@@ -5,11 +5,11 @@
 
 #include <hydra.h>
 
+extern struct hy_regs _hy_r;                           /* (hyregs.s's: the calls' registers, shared) */
+
 int __fastcall__ hy_sem_wait (unsigned char sem, unsigned char ticks)
 {
-    static struct hy_regs r;
-
-    r.a = sem;
-    r.x = ticks;
-    return hy_call (HY_SEM_WAIT, &r) ? -1 : 0;
+    _hy_r.a = sem;
+    _hy_r.x = ticks;
+    return hy_call (HY_SEM_WAIT, &_hy_r) ? -1 : 0;
 }

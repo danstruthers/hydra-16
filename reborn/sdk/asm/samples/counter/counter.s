@@ -43,8 +43,10 @@ gen_count:
 
 ; ctl's "add N": srv_arg the number after the word
 c_add:
-            lda         z:srv_argn                          ; (No number: E_INVAL)
+            lda         z:srv_argn                          ; (No word, or not a number: E_INVAL)
             beq         @inval
+            lda         srv_nan
+            bne         @inval
             clc
             lda         count
             adc         srv_arg

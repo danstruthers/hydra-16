@@ -112,6 +112,10 @@ bin/mods            ../obj/programs/mods.hyx
 bin/free            ../obj/programs/free.hyx
 bin/date            ../obj/programs/date.hyx
 bin/ns              ../obj/programs/ns.hyx
+bin/bind            ../obj/programs/bind.hyx    ; What changes a namespace: run in the shell's own task
+bin/mount           ../obj/programs/mount.hyx
+bin/unmount         ../obj/programs/unmount.hyx
+bin/newns           ../obj/programs/newns.hyx   ; (rc -l's, by #fx/bin/newns)
 bin/top             ../obj/programs/top.hyx
 bin/wc              ../obj/programs/wc.hyx
 bin/head            ../obj/programs/head.hyx

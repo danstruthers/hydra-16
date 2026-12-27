@@ -554,7 +554,7 @@ Prints the first 10 lines of each file (or of its standard input), or the first 
 /> ls /rom/bin | head -3
 as
 bankrun
-calc
+bind
 ```
 
 ## hello: say hello
@@ -704,10 +704,10 @@ bank   type     name
   8+1B program  init
   2- 4 driver   cons
   5- 6 boot     storage
- 34    boot     kdev
+ 33    boot     kdev
   4+0F driver   snd
   0+0A driver   vid
- 33    program  rc
+ 35    program  rc
   7- 8 program  play
  36    program  forth
   9-13 program  basic
@@ -716,7 +716,7 @@ bank   type     name
  38    library  hywire
  24-25 library  numbers
  26-28 library  math
- 35    library  asm
+ 34    library  asm
  39    library  idml
  37    library  layout
  29-30 program  textsurf
@@ -1041,7 +1041,7 @@ the middle of a pipeline, to keep a copy of what's passing through.
 
 ```session
 /> ls /rom/bin | tee /ram/progs | wc -l
-     49
+     53
 /> head -2 /ram/progs
 as
 bankrun
@@ -1342,4 +1342,4 @@ that would run (section 8.12).
 |---|---|
 | `builtin command [arg ...]` | Runs a built-in or a program, even when a function has the same name |
 | `. file [arg ...]` | Runs the file's commands in this shell (section 8.13) |
-| `bind`, `mount`, `unmount`, `newns` | Change the namespace (sections 9.5 to 9.8) |
+| `bind`, `mount`, `unmount`, `newns` | Change the namespace (sections 9.5 to 9.8). These four are programs, run in the shell's own task |

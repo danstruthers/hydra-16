@@ -139,6 +139,11 @@ time isn't slowed by the card.  But a block still kept back is lost if the card 
 * After changing a card, **`echo init >/dev/sd/0/ctl`** (or just open it: a card's first open starts it).  `init` drops
   a block kept back, since the card may be another.
 
+**If the card won't take a block**, the driver tries it once more (it waits for a card that's busy, up to half a second),
+and then the write has failed.  A block kept back can fail as late as the file's close: `CLOSE` gives the error then, and
+`cp`, `mv` (which keeps the source), `tee`, `ed`, `as` and the languages say so.  The error is the file's whose block it
+was, never that of another file whose block needed the buffer.
+
 The RAM disks' writes go at once.  HydraFS writes in a safe order (a file's data, then the free map, then its directory
 entry), so a card pulled out loses at most what was being written, not the file system.
 

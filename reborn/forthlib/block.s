@@ -230,8 +230,10 @@ openblocks:                                                 ; ( c-addr u -- ): t
             stx         xsave
             jsr         CLOSE
             ldx         xsave
-            lda         #$FF
-            sta         bk_fd
+            ldy         #$FF
+            sty         bk_fd
+            bcc         :+                                  ; (Closed, but something written to it was lost)
+            jmp         throw_os
 :
             lda         dhi,x                               ; (One past PATH_MAX at most: refused, not cut)
             bne         @long

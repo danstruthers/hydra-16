@@ -222,7 +222,7 @@ follows the change, which is the point of it.
 `action-of` for a deferred word given by its execution token, *xt1*.
 
 `is` and `action-of` work both at the prompt and inside a definition, where they take the name that follows
-them in the definition.
+them in the definition. A name that `defer` didn't make is an error, `invalid name argument` (throw code −32).
 
 #### Example
 

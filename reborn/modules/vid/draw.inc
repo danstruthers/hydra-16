@@ -64,6 +64,8 @@ tw:         .res        1                                   ; (its word: 2 or 3)
 c_pen:
             lda         z:srv_argn
             beq         @inval
+            lda         srv_arg + 1
+            bne         @inval
             lda         srv_arg
             sta         dcolor
             clc
@@ -222,7 +224,11 @@ c_clear:
             rts
 :
             lda         z:srv_argn
+            beq         :++
+            lda         srv_arg + 1
             beq         :+
+            jmp         inval
+:
             lda         srv_arg
             ldx         bmdepth
             and         depth_mask,X

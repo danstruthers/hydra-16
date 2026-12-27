@@ -220,11 +220,17 @@ getc_in:
 
 @error:
             ldx         xsave
-            cmp         #E_INTR                             ; (Ctrl-C: a new line, and again)
+            cmp         #E_INTR
             bne         @end
-            stz         intr
-            lda         #LF
+            bit         intr
+            bvc         @again                              ; (A note for on-note's word: the next word gives it that)
+            stz         intr                                ; Ctrl-C: a new line, and again; at the prompt (no CATCH), a
+            lda         #LF                                 ;   new prompt
             jsr         emit_a
+            lda         handler + 1
+            bne         @again
+            jmp         quit
+@again:
             ply
             jmp         getc_in
 @end:

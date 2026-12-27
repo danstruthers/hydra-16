@@ -23,6 +23,8 @@
 //           shows as <ESC>)
 //   forbid  text or regular expressions that must not appear anywhere in the serial output (every test
 //           also forbids a driver's boot FAIL, and the emulator halting: a BRK to nowhere, an STP, ...)
+//   shown   true: the output is looked at as a terminal shows it, each backspace taking back a character (the hardware
+//           test rewrites its steps in place)
 //   check   function (serial output, the emulator's whole report, the test's files) returning an error
 //           message, or nothing when it's good
 //   fullRun true: run to --cycles (otherwise the run ends STOP_AFTER_INPUT cycles after the prompt that follows the
@@ -159,7 +161,7 @@ function runTest(t) {
   return new Promise(resolve => execFile(process.execPath, args, { maxBuffer: 64 << 20 }, (err, stdout, stderr) => {
     const report = stdout.replace(/\r/g, '');
     const m = /--- serial output ---\n([\s\S]*?)\n--- last instructions/.exec(report);
-    const out = m ? m[1] : '';
+    let out = m ? m[1] : '';
     const errors = [];
     if (err) errors.push('the emulator failed: ' + (stderr.trim().split('\n').pop() || err.message));
     else if (!m) errors.push('no serial output in the emulator\'s report');
@@ -168,6 +170,7 @@ function runTest(t) {
     else if (halted) errors.push('the emulator halted: ' + halted[1]);
     if (!t.bootFailOk && / FAIL [0-9A-F]{2}\n/.test(out)) errors.push('a driver failed to start: ' + / (\S+ FAIL [0-9A-F]{2})\n/.exec(out)[1]);
     let at = 0;
+    if (t.shown) out = [...out].reduce((s, c) => c === '\b' ? s.slice(0, -1) : s + c, '');
     for (const e of t.expect || []) {
       let found = -1, len = 0;
       if (e instanceof RegExp) {

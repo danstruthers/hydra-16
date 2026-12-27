@@ -5057,5 +5057,6 @@ tl_usage:   .byte       "textsurf [SURF] [- [file]]", 0
 
 .include "far.inc"
 .include "code.inc"
+TL_SMALL    = 1                                             ; (No room for tl_wrall)
 .include "toollib.s"
 .include "idmllib.s"

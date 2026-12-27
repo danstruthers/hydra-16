@@ -33,7 +33,7 @@
 // (its reason) on a 2.0A board
 // From Node: setup(env) gives the runner a system: { root (its folder: obj/build.json's options), tests, IRQ_OFF_MAX,
 // image(t) (its own; the base's tests still the base's), build(), pcFolder(t, opt), runDl(t, machine, opt, extra),
-// self (the file a test's process runs: its --one), instrument(t, opt) (or none: a test's own watch on the machine,
+// self (the file a test's process runs: its --one; if not given, the program started), instrument(t, opt) (or none: a test's own watch on the machine,
 // { boot: its boot's options, attach(m) as it's booted, judge(m) -> { failures, notes } }, sim/lib's emulator's
 // alone), summary(list, opt) (after the tests, before the count), areas (its tests/areas.js: { rules, areasOf }),
 // testFiles (its tests files: { path from the repository's top: the tests it makes }), ref (--changed's default),
@@ -52,7 +52,8 @@ const { readManifest, hwtest } = require('../build.js');
 
 const BASE = path.join(__dirname, '..');
 // The system the tests are run for (setup): the base's own, unless a system on it says otherwise
-const env = { root: BASE, tests: null, IRQ_OFF_MAX: 200, image: null, build: null, pcFolder: null, runDl: null, self: __filename,
+const env = { root: BASE, tests: null, IRQ_OFF_MAX: 200, image: null, build: null, pcFolder: null, runDl: null,
+  self: require.main ? require.main.filename : __filename,
   instrument: null, summary: null, areas: null, testFiles: null, ref: 'reborn-game', restrict: null };
 function setup(e) { Object.assign(env, e); }
 const baseTests = () => require('../tests/tests.js').tests.map(t => Object.assign(t, { system: 'base' }));

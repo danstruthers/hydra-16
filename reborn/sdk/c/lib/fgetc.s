@@ -63,7 +63,7 @@ _fgetc:
 
 @fill:
             lda         ptr4                                ; The buffer filled (ptr4 and f kept); then again
-            pha                                             ;   (none: _FEOF or _FERROR is set)
+            pha                                             ;   (none: _FEOF or _FERROR is set, or it's -1)
             lda         ptr4 + 1
             pha
             lda         ptr1 + 1
@@ -80,7 +80,8 @@ _fgetc:
             sta         ptr4 + 1
             pla
             sta         ptr4
-            bra         @again
+            inx                                             ; (.X: _hy_fill's, $FF for its -1: EINTR sets no flag)
+            bne         @again
 
 @eof:
             lda         #<EOF

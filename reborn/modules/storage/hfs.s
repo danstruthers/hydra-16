@@ -94,7 +94,8 @@ HFS_HOLE            = $FF       ; A hole's extent: its first cluster is $FFFFFFF
 ; ---- This server's
 HFS_MAX_OPEN        = 32        ; Files open at once, all disks together (a fid is the slot: 0-31)
 HFS_FID_DISKS       = $FE       ; The fid of the cards' directory (#f with no spec, its root)
-HFS_DEPTH_MAX       = 16        ; Directories a walk goes down (HFS_STK, for REMOVE's directory)
+HFS_DEPTH_MAX       = 17        ; Directories a walk goes down (HFS_STK, for REMOVE's directory).  A name's made one less
+                                ;   deep than that: one made deeper before there was that rule can still be removed
 HFS_PATH_MAX        = 1 + 8 + 1 + PATH_MAX + 2 ; A name with its spec before it, "/spec/name", its 0, and one more (HFS_NAME)
 HFS_IN_HOLE         = $FE       ; HFS_FILE_BLOCK's C = 1 .A for a block in a hole (not an error)
 HFS_EOF             = E_EOF     ;   and for one past the file's clusters
@@ -299,6 +300,7 @@ HFS_NEWE:   .res        HFS_ENTRY_SIZE                      ; A new entry being 
 HFS_MBUF:   .res        HFS_BLOCK                           ; The metadata buffer's 512 bytes ...
 HFS_ZEROS:  .res        HFS_BLOCK                           ;   and HFS_ZBUF's
 .assert     HFS_MAX_OPEN * 4 <= 256, error, "An open file's blocks: at the fid * 4, in .X"
+.assert     HFS_MAX_OPEN + 1 = BLK_DISK, error, "An open file is its fid + 1 to blk_keep and blk_err, #d's files after them"
 
 .segment "CODE2"
 ; ****************************************************************************

@@ -296,15 +296,20 @@ copy:
             sta         r1
             stx         r1 + 1
             ora         r1 + 1
-            beq         @close
+            beq         @end
             LDR         r0, buf
             lda         fdout
-            jsr         WRITE
+            jsr         tl_wrall
             bcc         @read
             pha                                             ; (To: it can't be written)
             jsr         @close
             pla
             bra         @tsay
+
+@end:
+            jsr         @close                              ; (The last of it can fail as late as this)
+            bcs         @tsay
+            rts
 
 @rfail:
             pha
@@ -328,13 +333,11 @@ copy:
             sec
             rts
 
-@close:
-            lda         fdout
-            jsr         CLOSE
+@close:                                                     ; Both closed.  OUT: C, .A: to's CLOSE's
             lda         fdin
             jsr         CLOSE
-            clc
-            rts
+            lda         fdout
+            jmp         CLOSE
 
 .rodata
 fields:     .byte       SR_DEV, SR_INST, SR_QPATH, SR_QPATH + 1, SR_QPATH + 2, SR_QPATH + 3

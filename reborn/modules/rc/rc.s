@@ -179,7 +179,7 @@ main:
             lda         flag_l                              ; -l: newns, then /rom/lib/profile
             beq         :+
             PUSHW       p0                                  ; (The arguments' place)
-            jsr         ns_default
+            jsr         newns
             jsr         profile
             PULLW       p0
 :
@@ -277,6 +277,24 @@ set_star_file:
             lda         #1
             jsr         var_set
             PULLW       p0
+            rts
+
+; The default namespace (programs/newns), made in rc's own task: RUN, from the ROM disk (#fx: there may be no /bin yet)
+newns:
+            LDR         r0, s_newns
+            stz         r1
+            stz         r1 + 1
+            lda         #0
+            jsr         RUN
+            bcc         :+
+            pha
+            LDR         r0, s_rc_colon
+            jsr         out2s
+            LDR         r0, s_newns
+            jsr         out2s
+            pla
+            jmp         say_error
+:
             rts
 
 ; /rom/lib/profile run, if there's one
@@ -675,6 +693,8 @@ rc_error:
 rc_abort:
             stz         interrupted
             stz         in_error
+            stz         fn_depth                            ; (In no function now, and no if before an "if not")
+            stz         if_failed
             ldx         abort_sp
             txs
             lda         rc_speed                            ; (Cut short in speed's command)
@@ -699,15 +719,50 @@ rc_abort:
 :
             jmp         rc_exits
 
-; (rc_abort's way back into the loop: its source still there)
+; (rc_abort's way back into the loop: its source still there, what's left of the line dropped)
 run_file_top_again:
             ldx         src
-            lda         #0                                  ; (What's left of the line: dropped)
-            sta         src_posl,X
+            lda         src_posl,X                          ; Where it had got to
+            sta         p0
+            ldy         src_posh,X
+            sty         p0 + 1
+            cmp         src_bufl,X
+            bne         :+
+            tya
+            cmp         src_bufh,X
+            beq         @empty                              ; (Nothing taken since the READ, or a note ended that)
+:
+            lda         p0                                  ; Just past a line's end?
+            bne         :+
+            dec         p0 + 1
+:
+            dec         p0
+            lda         (p0)
+            cmp         #LF
+            beq         @go
+            lda         src_posl,X                          ; At the end of what's been read, and that less than was
+            cmp         src_endl,X                          ;   asked for: the line's all there was (a terminal's,
+            bne         @skip                               ;   Ctrl-D its end: not to be waited for)
+            lda         src_posh,X
+            cmp         src_endh,X
+            bne         @skip
+            lda         src_endl,X
+            cmp         src_bufl,X
+            bne         @go
+@skip:
+            MOVR        ctop, text_base
+            jsr         src_getc                            ; (To the file's end: nothing left)
+            bcc         run_file_top_again
+            ldx         src
+@empty:
+            lda         src_posl,X
             sta         src_endl,X
-            sta         src_posh,X
+            lda         src_posh,X
             sta         src_endh,X
+@go:
             jmp         run_file_top_loop
+
+.assert     LINE_SIZE = 256, error, "run_file_top_again: a full buffer's end"
 
 ; "rc: " and r0, on fd 2, and a new line
 rc_say:
@@ -887,6 +942,7 @@ s_prompt:   .byte       "prompt"
 s_status:   .byte       "status"
 s_star:     .byte       "*"
 s_zero:     .byte       "0"
+s_newns:    .byte       "#fx/bin/newns", 0
 s_profile:  .byte       "/rom/lib/profile", 0
 d_path:     .byte       1, ".", 4, "/bin", LIST_END
 d_prompt:   .byte       2, "% ", 1, 9, LIST_END

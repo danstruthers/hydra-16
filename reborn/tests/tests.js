@@ -227,8 +227,8 @@ const RC_LINES = [
   ["echo (a","rc: syntax error"],
   ["whatis echo x; q=('it''s' '' a.b); whatis q","/bin/echo\nx=(a b c)\nq=('it''s' '' a.b)"],
   ["bind '#n' /mnt; ls /mnt","null\nzero\nkmesg"],
-  ["{mount /mnt}","rc: usage: mount [-abc] '#x' old [spec]"],
-  ["{bind /mnt}","rc: usage: bind [-abc] new old"],
+  ["{mount /mnt}","usage: mount [-abc] '#x' old [spec]"],
+  ["{bind /mnt}","usage: bind [-abc] new old"],
   ["ls /rom/lib","as/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nsurf/\ntextsurf/\nwindows"],
   ["cat /bin/echo >/ram/hi; cd /ram; hi from dot; cd","from dot"],
   ["cat /nothing >[2]/ram/e; cat /ram/e","cat: /nothing: not found"],
@@ -326,8 +326,8 @@ const TOOL_LINES = [
     "  8+1B program  init",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
-    " 34    boot     kdev",
-    "  4+0F boot     snd",
+    " 33    boot     kdev",
+    "  4+10 boot     snd",
     "",
   ].join('\n'), true],
   ["free","ram     " + MODULES * 128 + " KB a task (" + MODULES + " modules)\nshared  1024 KB, 256 KB in segments (1), 768 KB free"],
@@ -1837,7 +1837,7 @@ const LP_LINES = [
   ["du /sram/a*",[3, 2, 1].map(n => "1\t/sram/" + LP_NAMES.slice(0, n).join('/')).join('\n')],
   ["cp /rom/bin/echo $f; $f run there; cp /pc/run $f; $f x y; rm $f","run there\na script: x y"],
   ["cp /rom/bin/cat $d/" + 'f'.repeat(26) + "; /pc/bang; rm $d/f*","#!" + LP('f').slice(0, -2)],
-  ["mkdir /ram/m; bind /sram/" + LP_NAMES[0] + " /ram/m; cat /ram/m/b*/c*/h*; unmount /ram/m; bind /rom $d; echo $status","hello\nrc: bind: name too long\nname too long"],
+  ["mkdir /ram/m; bind /sram/" + LP_NAMES[0] + " /ram/m; cat /ram/m/b*/c*/h*; unmount /ram/m; bind /rom $d; echo $status","hello\nbind: name too long\nname too long"],
   ["hylang /pc/s.hl",'{"' + LP('h') + '"}\n{"' + LP('h') + '"}\n{"' + LP('h') + '"}\nhello\n\n' + LP('i', 29) + ': name too long'],
   ["forth /pc/s.fs; ls $d","127 0 0 -522 " + 'h'.repeat(28) + "\n" + 'i'.repeat(28)],
   ["cp /pc/lib.bas $d/" + 'l'.repeat(28) + "; basic /pc/main.bas; basic $d/" + 'l'.repeat(29),"main\nfrom the library\n" + LP('l', 29) + ": name too long"],
@@ -19766,6 +19766,14 @@ module.exports = {
   ],
 };
 
+// The suites in files of their own (suites/), after those above.  files: each tests file, its path from the repository's
+// top -> the tests it makes (for the selector: ../../base/sim/select.js)
+module.exports.files = { 'reborn/tests/tests.js': [...module.exports.tests] };
+for (const f of ['suites/files.js', 'suites/clib.js', 'suites/shells.js']) {
+  const list = require('./' + f).tests;
+  module.exports.files['reborn/tests/' + f] = list;
+  module.exports.tests.push(...list);
+}
 module.exports.dq0Check = dq0Check;
 module.exports.sdcardOf = sdcardOf;                 // (sim/tools/soak.js's games: the SD card's in device 0)
 module.exports.dq0Rec = dq0Rec;                     // (And its scenes')

@@ -77,23 +77,37 @@ HFS_REQVEC: .word       HFS_OPEN_REQ, HFS_CREATE_REQ, HFS_READ_REQ, HFS_WRITE_RE
 ; The requests
 
 ; R_CLUNK, and R_DUP (the same fid again: the fids on an open file share it).  The last fid gone: the slot is free
-; again, and if the file changed, its entry goes to the disk (from the slot's copy: it's still there)
+; again, and if the file changed, its entry goes to the disk (from the slot's copy: it's still there).  An error means
+; that something written was lost: a block kept back that the card wouldn't take, now or before (blk_err); its entry;
+; or the end of it, its disk started again since (hfs_forget)
 HFS_CLUNK:
             lda         SD_FID
             cmp         #HFS_FID_DISKS
             beq         HFS_OK
             jsr         HFS_FID_CHECK
-            bcs         HFS_RET
+            bcs         @gone
             dec         HFS_H_REFS,X
             bne         HFS_OK
+            FAR1        blk_flush                           ; Its last block, if it's kept back: to the card now
+            ldx         HFS_FID
             lda         #$FF
             sta         HFS_H_CARD,X
-            lda         HFS_H_FLAGS,X
-            bmi         :+                                  ; (HFS_HF_DIRTY: its entry, its data first)
-            FAR1        blk_flush                           ; (Its last block, if it's kept back: to the card now)
-            rts
+            lda         HFS_H_FLAGS,X                       ; (HFS_HF_DIRTY: its entry, after its data)
+            bpl         :+
+            jsr         HFS_ENT_PUT
+            bcs         HFS_RET
 :
-            jmp         HFS_ENT_PUT
+            ldx         HFS_FID
+            lda         blk_err + 1,X
+            cmp         #1                                  ; (C = 1: an error)
+            rts
+
+@gone:
+            ldx         SD_FID                              ; (Written since it was opened?)
+            lda         HFS_H_FLAGS,X
+            beq         HFS_OK
+            lda         #E_IO                               ; (C = 1 still)
+            rts
 
 HFS_OK:
             lda         #0
@@ -294,6 +308,7 @@ HFS_TAKE_NEW:
             lda         #1
             sta         HFS_H_REFS,X
             stz         HFS_H_FLAGS,X
+            stz         blk_err + 1,X
             lda         HFS_LOC + 4
             sta         HFS_H_EIDX,X
             lda         HFS_PLOC + 4
@@ -1724,8 +1739,8 @@ HFS_BASE_X:
 
 ; Disk SD_DEV is being started again (a different card may be in the socket now), or stopped: its superblock must
 ; be read afresh, any HydraFS file open on it is let go of (those fids give E_BADF from here on, and are clunked as
-; usual), a check of it is forgotten, and its names in the walk cache.  (storage.s: FAR2.)  OUT: C = 0.  Modifies:
-; .A, .X
+; usual, an error if they were written to), a check of it is forgotten, and its names in the walk cache.  (storage.s:
+; FAR2.)  OUT: C = 0.  Modifies: .A, .X
 hfs_forget:
             lda         SD_DEV
             jsr         HFS_WC_FORGET

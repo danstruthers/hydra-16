@@ -6,6 +6,7 @@
 .include "hydra.inc"
 .include "hyx2.inc"
 .include "macros.inc"
+TL_DEPTH        = 18                                        ; -r: as deep as a HydraFS tree can be, and its disk's root
 .include "toollib.inc"
 
             HYX2_PROGRAM "rm", main

@@ -14,7 +14,7 @@
 
             .setcpu     "65C02"
             .export     _bank_setup, _bank_fn_, _bank_jsr, _bank_flush, _bank_limit
-            .export     _bank_err, _bank_missing, _bank_go
+            .export     _bank_err, _bank_missing, _bank_go, _bank_to
             .import     popa, popax
 
             .include    "zeropage.inc"
@@ -38,6 +38,7 @@ BE_ENTRY    = 8
 _bank_err:  .res        1
 _bank_missing: .res     16
 _bank_go:   .res        2
+gosp:       .res        2           ; (The C stack as bank_to was called)
 expath:     .res        2           ; The caller's exports' file, and its children's zero page
 zpbase:     .res        1
 zpn:        .res        1
@@ -248,6 +249,19 @@ dirent:
             sta         ptr4 + 1
             rts
 
+; ---- void (* __fastcall__ bank_to (struct bank_fn* h)) (void): h the handle bank_jsr calls through, and the C stack
+; noted, before bank_call's arguments go on it.  OUT: bank_jsr
+_bank_to:
+            sta         _bank_go
+            stx         _bank_go + 1
+            lda         sp
+            sta         gosp
+            lda         sp + 1
+            sta         gosp + 1
+            lda         #<_bank_jsr
+            ldx         #>_bank_jsr
+            rts
+
 ; ---- bank_jsr: bank_call's call through the handle bank_go, .A/.X and the C stack its arguments
 _bank_jsr:
             sta         sava
@@ -305,7 +319,20 @@ _bank_jsr:
             bcc         @try
             pla
             sta         BANKREG
-            lda         #$FF
+            lda         sp                  ; (It can't be: its arguments off the C stack, as the child would have
+            cmp         gosp                ;   taken them.  cc65 pushes bank_to's value, bank_jsr, under them, and
+            bne         @drop               ;   takes that off itself; with no arguments, neither)
+            lda         sp + 1
+            cmp         gosp + 1
+            beq         @lost
+@drop:      sec
+            lda         gosp
+            sbc         #2
+            sta         sp
+            lda         gosp + 1
+            sbc         #0
+            sta         sp + 1
+@lost:      lda         #$FF
             tax
             rts
 

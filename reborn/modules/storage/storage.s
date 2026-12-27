@@ -41,9 +41,10 @@
 ; goes to the card a block at a time.  The block is written (blk_flush) when the buffer's wanted for another block,
 ; as a file of that disk's closes (HydraFS's or #d's), before HydraFS writes any metadata (so a file's data is on
 ; the card before an entry that points at it, as before), before format, label and check, and at sync.  A read of
-; it, into any buffer, has the block as it's kept; a write of it from another buffer takes its place.  init drops it
-; (the card may be another).  So a card taken out (or the power lost) before a file's closed may lose its last
-; block's writes.
+; it, into any buffer, has the block as it's kept; a write of it from another buffer takes its place.  If the card
+; won't take it, the error is its file's (blk_err), not that of whoever needed the buffer: the file's writes from
+; then on, and its close, answer it.  init drops it (the card may be another).  So a card taken out (or the power lost)
+; before a file's closed may lose its last block's writes.
 ;   A card's block read or written lights the activity light (the input controller's, the Vera X card's SMC's LED:
 ; kdev's #i/ctl, its act), at most every ACT_PING ticks; kdev puts it out 0.3 seconds after the last.
 ; #i/ctl is opened at the end of the request that first reads or writes a card (SRV_POST: an OPEN fills TASK_PATH,
@@ -58,6 +59,8 @@
 .include "storage.inc"
 
             HYX2_DRIVER "storage", init, srv_serve, 0, 0, HF_BOOT, 2
+
+SRV_CLUNK_ERR   = 1                                         ; (srvlib's: a disk's data file's close says its error)
 
 SPI_KEEP        = 256                                       ; A transaction's bytes, at most
 L2_SLOTS        = 16                                        ; The cards' block cache: its blocks ...
@@ -92,7 +95,8 @@ pos:        .res        4                                   ; A data request's p
 done:       .res        2                                   ;   the bytes moved ...
 part:       .res        2                                   ;   this block's part of them ...
 within:     .res        2                                   ;   and where it starts in the block
-sd_cnt:     .res        2                                   ; (The SD layer's tries)
+sd_cnt:     .res        1                                   ; (The SD layer's waits, sd_late: looks ...
+sd_t0:      .res        1                                   ;   and the tick it began at)
 sd_n_ref:   .res        1                                   ; The cards' errors (ctl's "errors" line): a command or data refused ...
 sd_n_busy:  .res        1                                   ;   and a write that stayed busy
 num:        .res        4                                   ; A number
@@ -121,14 +125,19 @@ c_disk:     .res        1                                   ;   its disk ...
 c_lba:      .res        4                                   ;   and its number
 blk_part:   .res        2                                   ; A data write's part of the block it writes (HydraFS
 blk_plen:   .res        2                                   ;   sets them: a RAM disk writes only that part; 0, all)
-blk_keep:   .res        1                                   ; <> 0: this write's a data write's (a card's block may
+blk_keep:   .res        1                                   ; <> 0: this write's a data write's, of this file's (its
+                                                            ;   fid + 1, or BLK_DISK + the disk; a card's block may
                                                             ;   be kept back; blk_write forgets it after)
 c_dirty:    .res        1                                   ; <> 0: blk's block is a card's, kept back: changed, not
-                                                            ;   written to the card yet
+                                                            ;   written to the card yet, and whose it is (blk_keep)
+blk_err:    .res        BLK_DISK + DISKS                    ; Each file's error (at its blk_keep): a block of its,
+                                                            ;   kept back, that its card wouldn't take (0: none).
+                                                            ;   It's the file's writes' and its close's
 was_bank:   .res        1                                   ; (ram_map's: $00 and U as they were)
 was_u:      .res        1
 sd_arg:     .res        4                                   ; An SD command's argument (MSB first) ...
-sd_r1:      .res        1                                   ;   the card's last answer ...
+sd_r1:      .res        1                                   ;   the card's last answer ($FF: none) ...
+sd_max:     .res        1                                   ; (A wait's ticks)
 sd_tmp:     .res        1
 sd_csd:     .res        16                                  ;   and its CSD register
 blk:        .res        BLOCK                               ; The block buffer
@@ -161,6 +170,11 @@ init:
             stz         sd_n_ref                            ; (The counts ctl shows: 0)
             stz         sd_n_busy
             HYX2_BANKS_INIT
+            ldx         #BLK_DISK + DISKS - 1
+:
+            stz         blk_err,X
+            dex
+            bpl         :-
             ldx         #L2_SLOTS - 1
             lda         #$FF
 :
@@ -876,9 +890,10 @@ SD_CMD58        = 58                                        ; READ_OCR
 SD_ACMD41       = 41                                        ; SD_SEND_OP_COND
 SD_R1_IDLE      = $01
 SD_TOKEN_DATA   = $FE                                       ; A data block's start (both ways)
-SD_INIT_TRIES   = 1000                                      ; ACMD41 tries (about a second at 3.58 MHz)
-SD_TOKEN_TRIES  = 4000                                      ; Bytes to wait for a data token or the end of busy
-                                                            ;   (both doubled on a 2.0A board, at 7.16: sd_tries)
+SD_INIT_TICKS   = TICK_HZ                                   ; A card's time to start (ACMD41), to give a block's data
+SD_READ_TICKS   = TICK_HZ / 4                               ;   (its token), and to write one (busy): 1 s, 250 ms and
+SD_BUSY_TICKS   = TICK_HZ / 2                               ;   500 ms, the most the SD specification lets one take
+.assert     SD_INIT_TICKS <= 200, error, "A wait's ticks are counted in a byte (sd_wait)"
 
 ; Start the card on SPI device dk (not while it's open in #S): its state (DS_SDHC or DS_SDSC) and size.  OUT: C = 0;
 ; or C = 1, .A = the error (its state 0).  Modifies: .A, .X, .Y
@@ -935,11 +950,8 @@ sd_init:
             ldx         #$40                                ; HCS: we take high-capacity cards
 @acmd41:
             stx         sd_tmp                              ; (HCS)
-            lda         #<SD_INIT_TRIES
-            sta         sd_cnt
-            lda         #>SD_INIT_TRIES
-            sta         sd_cnt + 1
-            jsr         sd_tries
+            lda         #SD_INIT_TICKS
+            jsr         sd_wait
 @acmd41_loop:                                               ; ACMD41 until the card leaves idle
             jsr         sd_arg_zero
             lda         #SD_CMD55
@@ -951,8 +963,8 @@ sd_init:
             jsr         sd_cmd
             beq         @ready                              ; (R1 = 0)
             bmi         sd_no_card                          ; (No answer)
-            jsr         sd_count_down
-            bne         @acmd41_loop
+            jsr         sd_late_now
+            bcc         @acmd41_loop
             bra         sd_no_card
 
 @ready:
@@ -1020,9 +1032,18 @@ sd_count:
 @ok:
             rts
 
-; Block lba of card dk into the 512 bytes at bufp.  OUT: C = 0; or C = 1, .A = the error.  Modifies: .A, .X, .Y
+; Block lba of card dk into the 512 bytes at bufp; tried once more if it fails (sd_again).  OUT: C = 0; or C = 1, .A =
+; the error.  Modifies: .A, .X, .Y
 sd_read:
             jsr         act
+            jsr         sd_read_try
+            bcc         @done
+            jsr         sd_again
+            bcc         sd_read_try
+@done:
+            rts
+
+sd_read_try:
             jsr         sd_block_arg
             lda         dk
             jsr         spi_select
@@ -1088,9 +1109,34 @@ sd_read:
             clc
             rts
 
-; The 512 bytes at bufp to block lba of card dk.  OUT: C = 0; or C = 1, .A = the error.  Modifies: .A, .X, .Y
+; A block's read or write failed: is it to be tried again?  Not if the card doesn't answer any more (sd_r1: it's out,
+; say), nor if it's busy still, SD_BUSY_TICKS later.  IN: C = 1, .A = the error.  OUT: C = 0: try; or C = 1, .A as it
+; was.  Modifies: .X, .Y
+sd_again:
+            bit         sd_r1
+            bmi         @done
+            pha
+            lda         dk
+            jsr         spi_select
+            jsr         spi_recv                            ; (A card that's busy says so a byte after its select)
+            jsr         sd_busy_wait
+            pla
+            jsr         sd_end                              ; (Keeps C)
+@done:
+            rts
+
+; The 512 bytes at bufp to block lba of card dk; tried once more if it fails (sd_again).  OUT: C = 0; or C = 1, .A = the
+; error.  Modifies: .A, .X, .Y
 sd_write:
             jsr         act
+            jsr         sd_write_try
+            bcc         @done
+            jsr         sd_again
+            bcc         sd_write_try
+@done:
+            rts
+
+sd_write_try:
             jsr         sd_block_arg
             lda         dk
             jsr         spi_select
@@ -1342,74 +1388,64 @@ sd_block_arg:
             sta         sd_arg
             rts
 
-; Wait for a byte other than $FF (a data token).  OUT: .A = it ($FF: gave up).  Modifies: .X
+; Wait for a byte other than $FF (a data token).  OUT: .A = it ($FF: gave up).  Modifies: .X, .Y
 sd_token_wait:
-            lda         #<SD_TOKEN_TRIES
-            sta         sd_cnt
-            lda         #>SD_TOKEN_TRIES
-            sta         sd_cnt + 1
-            jsr         sd_tries
+            lda         #SD_READ_TICKS
+            jsr         sd_wait
 @wait:
             jsr         spi_recv
             cmp         #$FF
             bne         @got
-            jsr         sd_count_down
-            bne         @wait
+            jsr         sd_late
+            bcc         @wait
             lda         #$FF
 @got:
-            sta         sd_r1
             rts
 
-; Wait while the card is busy (it sends 0s).  OUT: C = 0; or C = 1: it's still busy.  Modifies: .A
+; Wait while the card is busy (it sends 0s).  OUT: C = 0; or C = 1: it's still busy.  Modifies: .A, .X, .Y
 sd_busy_wait:
-            lda         #<SD_TOKEN_TRIES
-            sta         sd_cnt
-            lda         #>SD_TOKEN_TRIES
-            sta         sd_cnt + 1
-            jsr         sd_tries
+            lda         #SD_BUSY_TICKS
+            jsr         sd_wait
 @wait:
             jsr         spi_recv
             cmp         #$FF
             beq         @done                               ; ($FF: not busy any more)
-            jsr         sd_count_down
-            bne         @wait
-            sec
+            jsr         sd_late
+            bcc         @wait
             rts
 
 @done:
             clc
             rts
 
-; The tries in sd_cnt twice as many on a 2.0A board, each half as long there; and four times that by the shift
-; register, a byte's try some 90 cycles.  Keeps .X, .Y.  Modifies: .A
-sd_tries:
-            bit         BIOS_BOARD
-            bpl         @done
-            asl         sd_cnt
-            rol         sd_cnt + 1
-            lda         vbus
-            cmp         #$40
-            bne         @done
-            asl         sd_cnt
-            rol         sd_cnt + 1
-            asl         sd_cnt
-            rol         sd_cnt + 1
-@done:
+; A wait begins, of .A ticks (and up to one more: the first is part of one).  Its time is the clock's, the same on
+; every board and bus.  Modifies: .A, .X, .Y
+sd_wait:
+            inc         a
+            sta         sd_max
+            jsr         TICKS
+            sta         sd_t0
+            stz         sd_cnt
             rts
 
-; sd_cnt - 1; Z = 1 when it reaches 0.  Modifies: .A
-sd_count_down:
-            lda         sd_cnt
-            bne         :+
-            dec         sd_cnt + 1
-:
-            dec         sd_cnt
-            lda         sd_cnt
-            ora         sd_cnt + 1
+; Its time gone?  The clock is looked at every 256th call: a card that answers soon costs no more.  OUT: C = 1: gone.
+; Modifies: .A, .X, .Y
+sd_late:
+            inc         sd_cnt
+            beq         sd_late_now
+            clc
             rts
 
-; Deselect, and a byte more of clocks (the card lets go of MISO).  Keeps .A
+sd_late_now:                                                ; (Looked at now)
+            jsr         TICKS
+            sec
+            sbc         sd_t0
+            cmp         sd_max
+            rts
+
+; Deselect, and a byte more of clocks (the card lets go of MISO).  Keeps .A and C
 sd_end:
+            php
             pha
             jsr         spi_deselect
             jsr         spi_recv
@@ -1423,6 +1459,7 @@ sd_end:
             sta         VIA_PORTB
 :
             pla
+            plp
             rts
 
 ; Card dk, just started, tried with the shift register (a 2.0A board's): its CSD asked for and read again, at
@@ -1761,7 +1798,6 @@ blk_get:
             jsr         blk_here
             bcc         @done
             jsr         blk_flush                           ; (A block kept back: to its card first)
-            bcs         @done
             stz         c_ok                                ; (Nothing there, if the read fails)
             jsr         blk_read
             bcs         @done
@@ -1816,13 +1852,15 @@ blk_forget:
             jmp         l2_forget
 
 ; blk's block, if it's kept back (c_dirty), written to its card now (and kept in the cards' cache).  OUT: C = 0; or
-; C = 1, .A = the error: its change is lost (blk forgets it).  Keeps dk, lba and bufp
+; C = 1, .A = the error: its change is lost (blk forgets it), and the error is its file's, in blk_err: a caller that
+; only wants the buffer goes on.  Keeps dk, lba and bufp
 blk_flush:
             lda         c_dirty
             bne         :+
             clc
             rts
 :
+            pha                                             ; (Whose it is)
             stz         c_dirty
             lda         dk                                  ; (The caller's dk, lba and bufp, kept)
             pha
@@ -1876,7 +1914,11 @@ blk_flush:
             sta         lba + 3
             pla
             sta         dk
+            plx                                             ; (Its file's)
             tya
+            bcc         :+
+            sta         blk_err,X
+:
             rts
 
 @go:
@@ -1946,7 +1988,7 @@ blk_write:
             cpx         #DS_SDHC * 2 + 1
             bcs         @through
             jsr         blk_claim
-            lda         #1
+            lda         blk_keep
             sta         c_dirty
             clc
             rts
@@ -2389,8 +2431,20 @@ h_disk:
             rts
 
 @clunk:                                                     ; (A block kept back: to its card, as a file closes)
+            jsr         blk_flush
+            ldx         dk
+            jsr         dd_err                              ; (Its error, till its last fid's closed)
             dec         d_open,X
-            jmp         blk_flush
+            bne         :+
+            stz         blk_err + BLK_DISK,X
+:
+            rts
+
+; Disk .X's data file's error, a block of its kept back that its card wouldn't take.  OUT: C = 1, .A = it; or C = 0
+dd_err:
+            lda         blk_err + BLK_DISK,X
+            cmp         #1
+            rts
 
 ; A read at the request's offset, block by block through blk; at the disk's end, short (nothing: the end of the
 ; file).  An error after some were moved: those (the next read gets it)
@@ -2429,6 +2483,10 @@ dd_write:
             sec
             rts
 :
+            jsr         dd_err                              ; (A block of an earlier write's that was lost)
+            bcc         :+
+            rts
+:
             jsr         dd_setup
 @block:
             jsr         dd_next
@@ -2439,7 +2497,6 @@ dd_write:
             jsr         blk_here                            ; (Nothing to read first; another block kept back:
             bcc         :+                                  ;   to its card)
             jsr         blk_flush
-            bcs         dd_failed
 :
             jsr         blk_claim
             bra         @fill
@@ -2450,7 +2507,9 @@ dd_write:
 @fill:
             jsr         dd_ptrs
             jsr         CLIENT_READ
-            lda         #1                                  ; (A card's: kept back)
+            clc                                             ; (A card's: kept back)
+            lda         dk
+            adc         #BLK_DISK
             sta         blk_keep
             jsr         blk_write
             bcc         :+
@@ -2588,14 +2647,20 @@ c_init:
             cmp         #SPI_DEVS
             bcc         :+
             cmp         #DISK_V
-            bne         @done                               ; (Not a card: nothing to do)
+            bne         @done                               ; (Not a card: nothing to do ...
 :
             jsr         blk_forget
             FAR2        hfs_forget                          ; (Another card may be in it now)
             jmp         sd_init
 
 @done:
+            tax                                             ;   but a RAM disk that isn't started: start's to do)
+            lda         d_state,X
             clc
+            bne         :+
+            lda         #E_INVAL
+            sec
+:
             rts
 
 c_start:
@@ -2714,9 +2779,8 @@ c_stop:
             rts
 
 ; format [-f] [-p] [-s SIZE] [LABEL], label TEXT, check [fix]: HydraFS's (hfs.s)
-c_format:                                                   ; (Each: the block kept back written first)
-            jsr         blk_flush
-            bcs         c_done
+c_format:                                                   ; (Each: the block kept back written first; an error is
+            jsr         blk_flush                           ;   its file's)
             lda         z:srv_id
             sta         dk
             FAR2        hfs_format
@@ -2724,7 +2788,6 @@ c_format:                                                   ; (Each: the block k
 
 c_label:
             jsr         blk_flush
-            bcs         c_done
             lda         z:srv_id
             sta         dk
             FAR2        hfs_label
@@ -2732,14 +2795,12 @@ c_label:
 
 c_check:
             jsr         blk_flush
-            bcs         c_done
             lda         z:srv_id
             sta         dk
             FAR2        hfs_check
-c_done:
             rts
 
-; sync: the block kept back (a card's: any card's, as there's one) written now
+; sync: the block kept back (a card's: any card's, as there's one) written now; an error is sync's too
 c_sync:
             jmp         blk_flush
 
@@ -2879,8 +2940,8 @@ start_args:
             sec
             rts
 
-; start's FROM-TO, its second word after it: num + 2 = FROM, num + 3 = TO, bytes (decimal, or $hex), FROM <= TO, and
-; on r modules (0-15).  OUT: C = 0; or C = 1
+; start's FROM-TO, its second word after it: num + 2 = FROM, num + 3 = TO, bytes (decimal, $hex or 0xhex), FROM <= TO,
+; and on r modules (0-15).  OUT: C = 0; or C = 1
 ram_range:
             lda         srv_argp + 2
             sta         src
@@ -2921,6 +2982,14 @@ ram_range:
             lda         (src),Y
             cmp         #'$'
             beq         @hex
+            cmp         #'0'                                ; (0x?)
+            bne         @dec
+            iny
+            lda         (src),Y
+            ora         #$20
+            cmp         #'x'
+            beq         @hex
+            dey
 @dec:
             lda         (src),Y
             sec

@@ -265,8 +265,9 @@ run_go:
             jsr         run_code
             bcs         :+                                  ; (STOPped: as it was, for CONT)
             jsr         ev_reset
-            FARN        3, fl_closeall                      ; (Its end: its files closed)
-            clc
+            FARN        3, fl_closeall                      ; (Its end: its files closed; something lost: said)
+            bcc         :+
+            FARN        5, sys_err
 :
             rts
 
