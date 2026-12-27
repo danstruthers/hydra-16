@@ -2,7 +2,7 @@
 
 The base is the part of the Hydra-16's software that every system on the board shares: the kernel in the BIOS ROM and
 its system calls, the IRQ handling, a serial console driver, the kernel's device server, and a monitor.  It is the
-base HydraOS runs on (`../reborn`, which builds on this folder), and it is enough to write an operating system of
+base HydraOS runs on (`../hydra-os`, which builds on this folder), and it is enough to write an operating system of
 your own on: [writing an OS on the base](../docs/09-programming/your-own-os.md).
 
 Booted on its own, it is three tasks and a monitor:
@@ -49,7 +49,7 @@ the WDC W65C51N in U3, as the board's parts list has it; `bios_rockwell.bin` for
 the kernel for both, the rest once, and the paged ROM is the same for either; `--both` builds it all for each, and
 names an image that differs; a 1.8D board's are `bios18_wdc.bin` and `bios18_rockwell.bin`) goes into the BIOS ROM's
 socket and `bin/prom0.bin` into the first paged ROM socket (U31), as for HydraOS (its BIOS ROM is this one, byte for
-byte); a terminal at 9600 baud on the serial port is the console.  `node ../reborn/build.js` builds this first, then
+byte); a terminal at 9600 baud on the serial port is the console.  `node ../hydra-os/build.js` builds this first, then
 HydraOS on it.
 
 ### **The tree**

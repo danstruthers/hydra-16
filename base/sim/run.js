@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // ****************************************************************************
 // run.js - a system on the base in the emulator (sim/lib: the Hydra-16 board, cycle by cycle): the base's own
-// (base/bin), or HydraOS's (reborn/sim/run.js runs this with reborn/ as the system's folder).  It boots the system's
-// bin/bios18_rockwell.bin (or bios18_wdc.bin: --acia wdc; a 2.0A board's bios_rockwell.bin or bios_wdc.bin) and the paged ROM's chips, bin/prom0.bin ... (node build.js:
-// tools/images.js), and either runs for a while and
+// (base/bin), or HydraOS's (hydra-os/sim/run.js runs this with hydra-os/ as the system's folder).  It boots the
+// system's bin/bios18_rockwell.bin (or bios18_wdc.bin: --acia wdc; a 2.0A board's bios_rockwell.bin or bios_wdc.bin)
+// and the paged ROM's chips, bin/prom0.bin ... (node build.js: tools/images.js), and either runs for a while and
 // reports (the console's output, each task's state, the longest IRQs-off stretches, the stacks' depths), or is the
 // serial console, live.  The kernel's labels and the calls' names are the base's (base/obj: base/build.js).
 //
@@ -52,8 +52,8 @@
 //                       written in the file itself, as the Hydra reads and writes it.  With none, the system's own
 //                       card if it has one (HydraOS's: bin/sdcard.img, the samples, songs and benchmarks), its writes kept in
 //                       memory (the file as it was); --no-sd: no card
-//   --pc-dir DIR        /pc (HydraOS's: reborn/sim/run.js): the PC tool's part (sim/tools/hydrapc.js) is played here, serving the folder DIR:
-//                       the frames the Hydra sends for /pc are answered, at the line's rate (reborn/sim/lib/pchost.js).  DIR can be a
+//   --pc-dir DIR        /pc (HydraOS's: hydra-os/sim/run.js): the PC tool's part (sim/tools/hydrapc.js) is played here, serving the folder DIR:
+//                       the frames the Hydra sends for /pc are answered, at the line's rate (hydra-os/sim/lib/pchost.js).  DIR can be a
 //                       HydraFS image file instead (a card's image): then /pc is the card in it, and its writes go into the file
 //   --pc-drives         /pc all the PC's drives, each by its letter (/pc/c, /pc/d ...), in place of --pc-dir's folder (the PC
 //                       tool's --drives)
@@ -492,7 +492,7 @@ function main(argv, env = {}) {
   if (!opt.clock) opt.clock = BOARDS[opt.board];
   if (opt.board === '2.0A') { if (!opt.rtc) opt.rtc = 'now'; }
   else if (opt.rtc) { console.error('--rtc: a 1.8D board has no time chip'); process.exit(2); }
-  if ((opt.pcDir || opt.pcDrives || opt.grid || opt.ninep) && !createPcHost) { console.error('--pc-dir, --pc-drives, --grid, --9p: HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }
+  if ((opt.pcDir || opt.pcDrives || opt.grid || opt.ninep) && !createPcHost) { console.error('--pc-dir, --pc-drives, --grid, --9p: HydraOS\'s (hydra-os/sim/run.js)'); process.exit(2); }
   if ((opt.ninep || opt.grid) && !opt.interactive) { console.error('--grid, --9p: with -i'); process.exit(2); }
   const pcSay = (what, on) => on ? t => (opt.interactive ? process.stdout.write('\r\n[' + what + '] ' + t + '\r\n') : console.log('[' + what + '] ' + t)) : undefined;
   if (opt.pcDir || opt.pcDrives || opt.grid || opt.ninep) opt.pcHost = createPcHost({ dir: opt.pcDir, drives: !!opt.pcDrives && !opt.pcDir, readOnly: !!opt.pcReadOnly, damage: opt.pcDamage, grid: opt.grid ? {} : undefined,

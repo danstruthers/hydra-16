@@ -32,17 +32,17 @@
 // time; opt.readWatches ({ addr, task }), as opt.watches are for writes; opt.sharedWrite(id, offset, value, task,
 // pc, page): called with each write to a shared bank before it's made (its ID, U * 16 + the bank's low four bits, as
 // sharedBanks keys it; the offset in it, the byte; the task, T, writing it; the instruction's PC and BIOS page: the
-// test runner's hub writers' check, reborn/sim/lib/hubown.js); opt.calls (a Map: a jump table slot's
+// test runner's hub writers' check, hydra-os/sim/lib/hubown.js); opt.calls (a Map: a jump table slot's
 // address -> its call's name), opt.errNames (code -> name) and opt.callFilter (a Set of names and "tN", or none):
 // each call a program makes logged, with its registers, and what it gives back as it returns.  opt.guard: the
-// guards (reborn/sim/lib/guards.js: a system's, which knows its programs), { flags (1 fetch, 2 store, 4 watch, 8 load;
-// all four if none), sync(m) (as each run starts: its tables made right for the tasks there), hit(m, kind, a, v) }, the
-// tables in m.guards ({ code, store, load, watch, hubKey }, the WebAssembly core's or the JS's): kind 0, an instruction
-// fetched at a in the bank window ($8000-$9FFF) whose page the code table doesn't mark for the task's slot v (its bank
-// $00-$EF, 256 + U * 16 + a shared bank's low four bits, or 512: none there), before it runs; 1, a write of v at a in
-// the window by an instruction the stores' table marks for the task (by its PC, below $8000), the window's bank not
-// the shared bank m.guards.hubKey names; 3, a read of v at a in the window by an instruction the loads' table marks
-// (the same: a read-modify-write's read is one, its write a 1); 2, a write of v to one of the task's four watched
+// guards (hydra-os/sim/lib/guards.js: a system's, which knows its programs), { flags (1 fetch, 2 store, 4 watch, 8
+// load; all four if none), sync(m) (as each run starts: its tables made right for the tasks there), hit(m, kind, a, v)
+// }, the tables in m.guards ({ code, store, load, watch, hubKey }, the WebAssembly core's or the JS's): kind 0, an
+// instruction fetched at a in the bank window ($8000-$9FFF) whose page the code table doesn't mark for the task's slot
+// v (its bank $00-$EF, 256 + U * 16 + a shared bank's low four bits, or 512: none there), before it runs; 1, a write of
+// v at a in the window by an instruction the stores' table marks for the task (by its PC, below $8000), the window's
+// bank not the shared bank m.guards.hubKey names; 3, a read of v at a in the window by an instruction the loads' table
+// marks (the same: a read-modify-write's read is one, its write a 1); 2, a write of v to one of the task's four watched
 // bytes (watch: 4 bytes each, the address, a kind, 1 a most or 2 a least, and the limit; 3 any: the stores' and the
 // loads' tables follow it) past its limit, by the task's own code (its PC below $8000), the watches on with 2, 4 or 8.
 // hit may set m.cpu.halted (the run stops there; a fetch's instruction not run).  The loop that runs each instruction allocates nothing, so the emulator runs as fast as the
@@ -142,7 +142,7 @@ function createMachine(opt) {
   const acia = createAcia({ clock, crystal: v20 ? 1843200 : undefined, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost || !!opt.serialOut, kbdDelay: opt.kbdDelay,
     keyboard: smc ? c => smc.type(c) : null,
     onTx: (v, t) => { for (const b of opt.pcHost ? opt.pcHost.push(v, t) : [v]) out(b, t); } });
-  // (opt.serialOut: the serial port's output in m.serial, m.out and a.shown another's: reborn/sim/lib/screen.js's)
+  // (opt.serialOut: the serial port's output in m.serial, m.out and a.shown another's: hydra-os/sim/lib/screen.js's)
   function out(v, t) {
     if (opt.serialOut) { m.serial = (m.serial || '') + String.fromCharCode(v); return; }
     if (opt.pcHost) acia.shown(v, t); m.out += String.fromCharCode(v); for (const k of opt.marks || []) if (m.out.endsWith(k)) log('mark: ' + JSON.stringify(k) + ' at cycle ' + t);
@@ -693,11 +693,11 @@ function createMachine(opt) {
   // (The shared segments' banks, as they are: { U * 16 + bank: its bytes }, those ever reached; the dq0 tests read the hub's)
   const sharedBanks = () => sharedBank;
 
-  // ---- A snapshot (the tests' scenes: reborn/sim/lib/scenes.js): state(), the whole machine as a run left it (between
-  // two runs: its devices brought up to date); restore(s), put back in a machine made with the same options (its
-  // images, its RAM modules, its cards), which then runs on as the first would have.  Not with what's kept outside it,
-  // or not here (the VERA, the input controller, an I2C memory, a time chip at a time given, the sound, a /pc host, CA1's pulses, a card
-  // whose blocks can't say their state, the debugger's and the profile's things): state() gives null then
+  // ---- A snapshot (the tests' scenes: hydra-os/sim/lib/scenes.js): state(), the whole machine as a run left it
+  // (between two runs: its devices brought up to date); restore(s), put back in a machine made with the same options
+  // (its images, its RAM modules, its cards), which then runs on as the first would have.  Not with what's kept outside
+  // it, or not here (the VERA, the input controller, an I2C memory, a time chip at a time given, the sound, a /pc host,
+  // CA1's pulses, a card whose blocks can't say their state, the debugger's and the profile's things): then null
   const copy = v => Array.isArray(v) ? v.map(copy) : v instanceof Uint8Array ? v.slice() : v && typeof v === 'object' ? Object.assign({}, v) : v;
   function state() {
     if (vera || smc || opt.i2c || opt.rtc !== undefined || audio || opt.pcHost || ca1Edges.length || breaks.length || calls || opt.pcHist || profileFrom >= 0) return null;

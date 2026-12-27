@@ -12,7 +12,7 @@ each a patch here.
 | `0004-...patch` | AdjustStackOffset inserting a .Y load before a label (an upstream regression that miscompiled dq0) |
 | `win64_hydra/` | That cc65 built for 64-bit Windows: `bin`, `include`, `asminc`, `cfg`, and `lib` (`none.lib`, which the builds use, and the simulator's two); `VERSION.txt` says how it was built, `LICENSE` is cc65's |
 
-On Windows nothing is to be installed: `base/build.js` (its `CC65_DIR`), `reborn/build.js` and `old/build.js` use
+On Windows nothing is to be installed: `base/build.js` (its `CC65_DIR`), `hydra-os/build.js` and `old/build.js` use
 `win64_hydra` unless `CC65_BIN` or `CC65_HOME` names another cc65.  On Linux or macOS, build cc65 from its source with
 the patches, as the CI does (`.github/workflows/build.yml`), and set `CC65_HOME` to its folder (or put its `bin` on the
 PATH):

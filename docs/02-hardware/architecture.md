@@ -267,7 +267,7 @@ task's `$01`:
   each `promN.bin` (and `gamerom.bin`) whole, at offset 0, in the socket the table gives, and never think about it.  [The
   quirks](quirks.md#the-paged-roms-swapped-halves) explain.
 * **Only the sockets that are used need chips.**  HydraOS fills three (U31, U32, U34), and a game's code a
-  fourth (U36: the modules `reborn/modules/rom.txt` names with `game`, so a change to the game reprograms that
+  fourth (U36: the modules `hydra-os/modules/rom.txt` names with `game`, so a change to the game reprograms that
   chip alone); the base alone fills one (U31).  The others can stay empty.
 * **A card can take the window over.**  `nBROMD`, a slot pin pulled up on the board, disables the whole paged ROM when
   a card pulls it low, so the card can answer `$A000-$DFFF` itself.

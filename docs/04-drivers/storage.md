@@ -1,6 +1,6 @@
 # Storage
 
-**storage** (`reborn/modules/storage/`, task F) owns the SPI bus and every disk, and the file system on them, HydraFS.
+**storage** (`hydra-os/modules/storage/`, task F) owns the SPI bus and every disk, and the file system on them, HydraFS.
 One driver for all of it, so an SD card's transfer never meets another device's on the bus.  It's HydraOS's; the base
 has no storage.
 
@@ -70,9 +70,9 @@ sample/
 songs/
 ```
 
-HydraOS's own card (`reborn/bin/sdcard.img`) has the SDK's samples (`/sd/0/sample`, the C ones in `/sd/0/sample/c`, the
-assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among them
-the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers), the IDML
+HydraOS's own card (`hydra-os/bin/sdcard.img`) has the SDK's samples (`/sd/0/sample`, the C ones in `/sd/0/sample/c`,
+the assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among
+them the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers), the IDML
 tour (`/sd/0/pages`) and the games, programs that aren't the system's (`/sd/0/games`: with them `hmchar`, a HarnMaster character made, in C,
 HyForth and hylang, its files in `/sd/0/games/lib`).
 
@@ -122,7 +122,7 @@ Any SD card (SDSC or SDHC) works, on an SD card module with its own 3.3 V regula
 ([the devices](../02-hardware/devices.md#the-spi-bus)).  HydraFS isn't a PC's file system, so a card is made one of two
 ways:
 
-* **On the PC**: write HydraOS's card image to it, `node sim/tools/sdwrite.js bin/sdcard.img DISK` from `reborn/`
+* **On the PC**: write HydraOS's card image to it, `node sim/tools/sdwrite.js bin/sdcard.img DISK` from `hydra-os/`
   (`--list` shows the PC's disks first: it refuses the system's disk, and one that isn't removable without
   `--force`).  `sim/tools/hydrafs.js` makes images of your own from a folder ([the PC tools](../08-emulator.md#the-pc-tools)).
 * **On the Hydra**: `mkfs 0 MYCARD` makes an empty HydraFS on card 0.  With `-p`, it goes in a partition of its own

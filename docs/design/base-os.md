@@ -1,8 +1,8 @@
 ## **Writing an OS on the base**
 
 The base gives an operating system on the Hydra-16 its hardest parts, so a new one is mostly modules: what runs at
-boot, and what the user sees.  HydraOS is one such system (`../../reborn`: its drivers, shells, languages and tools are
-all modules on this kernel); this page is how to make another.
+boot, and what the user sees.  HydraOS is one such system (`../../hydra-os`: its drivers, shells, languages and tools
+are all modules on this kernel); this page is how to make another.
 
 ### **What the kernel gives**
 
@@ -24,7 +24,7 @@ code in `.A`.  The groups:
 | dbg | The debugger's calls (unstable) |
 
 Every call, its registers and its errors: [calling the system](../03-base/calls.md), and the
-reference the build makes (`../../reborn/obj/gen/api.md`, on HydraOS's ROM disk as `/rom/doc/api.md`).  The
+reference the build makes (`../../hydra-os/obj/gen/api.md`, on HydraOS's ROM disk as `/rom/doc/api.md`).  The
 conventions (zero page, banks, the pages of the BIOS ROM): [conventions](conventions.md).
 
 ### **What boots**

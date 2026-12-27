@@ -3,7 +3,7 @@
 // of files made for it, its settings read, and a client's messages answered, a hostile client's too.
 //
 // check(folder) -> what's wrong, a line each (folder: made, and its files left for site(folder)'s settings: the gridhost test's);
-// alone: node reborn/tests/gridhostcheck.js, in a folder of its own that's removed after
+// alone: node hydra-os/tests/gridhostcheck.js, in a folder of its own that's removed after
 'use strict';
 const fs = require('fs'), path = require('path');
 const N = require('../sim/lib/ninep.js'), G = require('../sim/tools/gridhost.js');

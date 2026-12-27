@@ -24,7 +24,7 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
 
 ## Files
 
-- **Deletions.** Delete files only in reborn/obj (the build's own) or in a scratch folder of your own outside the
+- **Deletions.** Delete files only in hydra-os/obj (the build's own) or in a scratch folder of your own outside the
   repository. Never run `rm -rf` on any other path, or on a path with `..` in it.
 - **Line ends.** The working copy's text files have CRLF line ends (this checkout's core.autocrlf is true; git stores
   LF). Keep them CRLF: edit with an editor, or with a node script that writes CRLF. Never use Git Bash's `sed -i` on
@@ -34,7 +34,7 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
   ASCII, and read a doc's diff for mangled characters before committing.
 - **Generated files** (obj/gen, the .dat files, parts.inc, ovfn.inc, dq0cover.txt) are the build's: change their
   sources.
-- **The images.** Don't commit reborn/bin's images (prom*.bin, gamerom.bin, sdcard.img) with a change: they are rebuilt and
+- **The images.** Don't commit hydra-os/bin's images (prom*.bin, gamerom.bin, sdcard.img) with a change: they are rebuilt and
   committed on their own once the work is merged (as c7a8c5b7 did).
 
 ## Memory
@@ -124,7 +124,7 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
 - Run the relevant tests while you work, and the whole suite at the end. All must pass, the trends apart.
 - **Loosen no check.** Change an expected string only where your change means it to change.
 - **Add tests for what you build.**
-- `node build.js` in reborn/ builds the kernel for each serial chip and the rest once, and takes cc65's, ca65's and
+- `node build.js` in hydra-os/ builds the kernel for each serial chip and the rest once, and takes cc65's, ca65's and
   od65's runs from obj/cache when everything they read is unchanged: a build with nothing changed is some 20 s of
   CPU, one from nothing some 75 s (115 s before 2026-11-17); its wall time is what the machine's load allows, so run
   it in the background still. After a change in games/ alone, `node build.js games` builds only the games' part

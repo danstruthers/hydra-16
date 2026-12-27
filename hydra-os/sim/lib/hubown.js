@@ -18,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, '..', '..');                // (reborn/)
+const ROOT = path.join(__dirname, '..', '..');                // (hydra-os/)
 const hubgen = require('../../games/dq0/hubgen.js');
 const PROGS = ['dq0', 'dq0w', 'dq0d', 'dq0' + (process.env.RULES || 'harn'), 'dq0s', 'dq0m', 'dq0p', 'dq0c'];  // (Each
                                                               //   role's program, hub.h's T_* order: the referee's

@@ -11,7 +11,7 @@
 // themec, bestiary.dat, styles.dat (the styles' sets: a theme's styles line) and the themes' texts; "themec -l /sd/0
 // -o tN.dat tN.txt" typed for each.  OUT: for each,
 // { name, status (themec's: 0, or 1 its faults said), said (what it said: its faults, else its name and its words'
-// bytes), data (its record, THEME_SIZE bytes; null if it failed), words (its words' bytes) }.  opt: { root (reborn/),
+// bytes), data (its record, THEME_SIZE bytes; null if it failed), words (its words' bytes) }.  opt: { root (hydra-os/),
 // out (false: only checked, no record), bios (the BIOS image: default, the built one) }.  Each answer is kept
 // (obj/themec, by the hash of themec, the bestiary, the styles, the image's modules and the text), so a test asking
 // again doesn't boot the machine.

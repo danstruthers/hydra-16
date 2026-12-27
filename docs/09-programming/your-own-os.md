@@ -2,7 +2,7 @@
 
 The base gives an operating system on the Hydra-16 its hardest parts: the kernel, its calls, the interrupt path, a
 console driver and the kernel's devices.  So a new system is mostly modules: what runs at boot, and what the user sees.
-HydraOS is one such system (`reborn/`: its drivers, shells, languages and tools are all modules on this kernel); this
+HydraOS is one such system (`hydra-os/`: its drivers, shells, languages and tools are all modules on this kernel); this
 page is how to make another.
 
 ## Contents
@@ -88,7 +88,7 @@ The quickest way is the base's own build: put a module in a folder, `base/module
 `base/` assembles it with the base's includes (`sdk/asm`, `include`, `obj/gen`, `lib`) and links it with
 `modules/module.cfg` (`moduleN.cfg` for N banks); then name it in `rom.txt`.
 
-For a system of your own beside the base, do what HydraOS's `reborn/build.js` does:
+For a system of your own beside the base, do what HydraOS's `hydra-os/build.js` does:
 
 * `require('../base/build.js')`: its `build()` for the kernel and the base's modules, its `buildModule()` for yours;
 * its `tools/romimg.js` for your paged ROM (the module directory, the hardware test in bank 1, your modules);

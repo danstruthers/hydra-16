@@ -1,16 +1,16 @@
 // pcfs.js - /pc's file server: a folder on the PC, or a HydraFS image file (a card's image: hydrafs.js), served to
 // the Hydra, a request at a time, as its frames carry them (docs/design/plans/PC.md; the frames: lib/pcproto.js).
-// The emulators (hydrasim.js --pc-dir, reborn/sim/run.js --pc-dir) and the PC tool (hydrapc.js) all use it.  It
+// The emulators (hydrasim.js --pc-dir, hydra-os/sim/run.js --pc-dir) and the PC tool (hydrapc.js) all use it.  It
 // speaks both versions of what the frames carry, the attach naming the Hydra's:
 //   1  the old system's H9 requests, answered the way its HydraFS does (old/docs/programming/io.md, "The files on a
 //      card"): a directory reads as "name size" lines (or "name/"), or as 48-byte stat records when opened with
 //      IO_MODE_STAT; IO_CREATE of a file that's there empties it; IO_REMOVE takes a file or an empty directory;
 //      IO_WSTAT renames in the directory and sets the read-only bit.
-//   2  reborn's requests (its request block, appendix B of docs/design/reimplementation-from-scratch.md), answered the way
-//      reborn's HydraFS (#f) does: a directory reads as 64-byte stat records (SR_*), whole ones from a record's
+//   2  HydraOS's requests (its request block, appendix B of docs/design/reimplementation-from-scratch.md), answered the way
+//      HydraOS's HydraFS (#f) does: a directory reads as 64-byte stat records (SR_*), whole ones from a record's
 //      start; R_CREATE of a file that's there empties it, and with DM_DIR makes a directory; R_REMOVE takes a file
 //      or an empty directory; R_WSTAT renames in the directory (a name whose first byte isn't 0), sets a file's
-//      length ($FFFFFFFF keeps it) and the mode (no w bits: read-only; $FFFF keeps it); R_DUP is the same fid again; the errors are reborn's
+//      length ($FFFFFFFF keeps it) and the mode (no w bits: read-only; $FFFF keeps it); R_DUP is the same fid again; the errors are HydraOS's
 //      (base/spec/errors.def).
 // What's served is a store (below): the requests are done the same way on either kind.
 //   A folder: nothing outside it is reached (a name's elements may not be "." or "..", or hold a '\' or a ':').  A
@@ -41,7 +41,7 @@ const H9_OPEN = 1, H9_READ = 2, H9_WRITE = 3, H9_CLUNK = 4, H9_STAT = 5, H9_CTL 
 const H9_CREATE = 8, H9_REMOVE = 9, H9_WSTAT = 10;
 const MODE_WRITE = 0x02, MODE_STAT = 0x04, MODE_TRUNC = 0x08;
 const M_DIR = 0x80, M_RO = 0x01;
-// The errors, by name: version 1's codes (the old system's), and version 2's (reborn's)
+// The errors, by name: version 1's codes (the old system's), and version 2's (HydraOS's)
 const ERR = { NOT_FOUND: 0x70, BAD_FD: 0x71, MODE: 0x72, NO_FDS: 0x75, NAME: 0x77, BAD_REQ: 0x78, DEVICE: 0x79,
   FULL: 0x81, EXISTS: 0x82, NOT_EMPTY: 0x83, BUSY: 0x84, NOT_DIR: 0x85, IS_DIR: 0x86, PERM: 0x88, READ_ONLY: 0x88 };
 const ERR2 = { NOT_FOUND: 0x20, BAD_FD: 0x25, MODE: 0x23, NO_FDS: 0x27, NAME: 0x02, BAD_REQ: 0x03, DEVICE: 0x2A,

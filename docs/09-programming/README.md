@@ -39,7 +39,7 @@ You'll start with programs in files: build on the PC, copy to a card or `/pc`, r
 ## The workflow
 
 1. **Write** the source on the PC (or on the Hydra with `edit`).
-2. **Build** it: `node build.js prog DIR` in `reborn/` builds the folder DIR's `.s` or `.c` files into `DIR/NAME.hyx`.
+2. **Build** it: `node build.js prog DIR` in `hydra-os/` builds the folder DIR's `.s` or `.c` files into `DIR/NAME.hyx`.
    Or use the SDK alone with cc65's tools: `bin/sdk/asm` and `bin/sdk/c` are the SDKs, whole, to take anywhere.  Or
    assemble on the Hydra itself: `as file.s` makes the same program, byte for byte.
 3. **Run** it in the emulator: `node sim/run.js -i --pc-dir DIR`, then `/pc/NAME` at the prompt.  Or put it on a card
@@ -85,7 +85,7 @@ Hello, Bob!
 I'm task 2, in /.
 ```
 
-The samples, in `reborn/sdk/asm/samples` and `reborn/sdk/c/samples` (built onto the card at `/sd/0/sample` and
+The samples, in `hydra-os/sdk/asm/samples` and `hydra-os/sdk/c/samples` (built onto the card at `/sd/0/sample` and
 `/sd/0/sample/c`):
 
 | Sample | Shows |

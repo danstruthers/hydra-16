@@ -595,7 +595,7 @@ HF_BOOT         = $02           ; A driver the kernel starts at boot
 HF_BANK         = $04           ; A bank program: an o65 module after its header (run.s)
 HF_TASK         = $08           ; A bank program that runs only in a task of its own (not in place: RUN)
 
-; ---- Bank programs (run.s: reborn/docs/design/plans/RUN.md).  A task's code cache: RAM banks of its own, its
+; ---- Bank programs (run.s: docs/design/plans/RUN.md).  A task's code cache: RAM banks of its own, its
 ; modules one above another from RB_MODS, each bank's last 256 bytes its directory, the 256 below them the loader's
 RB_MODS         = $8000         ; A cache bank: its modules from here ...
 RB_TOP          = $9E00         ;   to here (7,680 bytes) ...

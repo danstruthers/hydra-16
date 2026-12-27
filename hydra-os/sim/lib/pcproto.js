@@ -6,7 +6,7 @@
 // the payload's length (2 bytes, low first), the payload, and a CRC-16 (CCITT: $1021, from $FFFF; low byte first)
 // of everything from the type to the payload's end.  A MARK always starts a frame: one cut short is dropped.
 // From the PC, MARK then ESC (where the type would be) is a MARK typed on the console (Ctrl-^); and the PC stuffs
-// Ctrl-C, Ctrl-\ and Ctrl-] too, the keys reborn's console acts on as they come in, so its frames never have one (a
+// Ctrl-C, Ctrl-\ and Ctrl-] too, the keys HydraOS's console acts on as they come in, so its frames never have one (a
 // reader takes any byte after ESC as the byte ^ $20, so both versions of the Hydra take them).
 // HydraOS's console with flow control (the base's serial.inc) sends a bare XON or XOFF ($11, $13) wherever one is
 // due, between frames or inside one, and stuffs those its frames hold; its attach says so (its payload's second
@@ -16,7 +16,7 @@
 // the Hydras that send them stuff them all).
 //
 // Two versions of what the frames carry, the attach's payload naming the Hydra's: 1, the old system's (a request's
-// first REQ_HDR bytes of its H9 block, a reply's REPLY_HDR bytes: status, value, count); 2, reborn's (the whole
+// first REQ_HDR bytes of its H9 block, a reply's REPLY_HDR bytes: status, value, count); 2, HydraOS's (the whole
 // request block, appendix B of docs/design/reimplementation-from-scratch.md, REQ_HDR2 bytes; a reply's REPLY_HDR2: status,
 // fid, count, qid type).  The PC tool's file server (tools/pcfs.js) speaks both.
 'use strict';

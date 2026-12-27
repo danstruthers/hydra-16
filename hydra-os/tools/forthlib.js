@@ -144,7 +144,7 @@ function libraryFile(o65, lbl, id, name) {
 }
 
 // The libraries: the core patched (modules.forth, and its file) and forthcore.inc written, then each forthlib/NAME.s
-// assembled, linked and made obj/forthlib/NAME.fl.  IN: root (the reborn folder), modules (build.js's: the core's
+// assembled, linked and made obj/forthlib/NAME.fl.  IN: root (the hydra-os folder), modules (build.js's: the core's
 // image), assemble(files, objdir, includes) (build.js's: the objects), ld65(args).  OUT: { NAME: the file's bytes }
 function build({ root, modules, assemble, ld65 }) {
   const at = (...p) => path.join(root, ...p);

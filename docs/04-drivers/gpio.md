@@ -1,6 +1,6 @@
 # GPIO, I2C and SPI
 
-**kdev** serves the VIA's port A on header J27 (`reborn/modules/kdev/gpio.inc`, in HydraOS's `kdev`: it was a driver
+**kdev** serves the VIA's port A on header J27 (`hydra-os/modules/kdev/gpio.inc`, in HydraOS's `kdev`: it was a driver
 of its own, `gpio`, and took a task): its eight pins and its handshake lines as `#g`, and the I2C bus on two of them
 as `#i`.  One driver for both, so their changes to port A never meet.  The SPI devices are the storage driver's
 ([storage](storage.md#spi-devices-as-files)), since SD cards share the bus.

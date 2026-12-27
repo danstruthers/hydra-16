@@ -4,7 +4,7 @@ A **console** is where you type at the Hydra: a terminal on the serial port, or 
 chapter is the drivers that serve them, and the serial port.  There are two drivers:
 
 * **`ser`**, the base's (`base/modules/ser/ser.s`): the serial port as a console, as bare as one can be.
-* **`cons`**, HydraOS's (`reborn/modules/cons/`): the same files and more: **windows**, each a whole console, a VT100
+* **`cons`**, HydraOS's (`hydra-os/modules/cons/`): the same files and more: **windows**, each a whole console, a VT100
   screen kept for each, and `/pc`, a folder on the PC over the same line.  With a Vera X it runs **twice**, a task
   each: once for the serial port and once for the screen
   ([below](#two-consoles-the-serial-port-and-the-screen)).
@@ -64,7 +64,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
   RTS still reaches the ACIA's ~CTS through J4 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)).
   Set the terminal to XON/XOFF, not to hardware flow control.
 * **Any terminal** works: a VT100 or xterm emulation, PuTTY, Tera Term, `screen`, `minicom`.  The PC tool
-  (`reborn/sim/tools/hydrapc.js`) is a terminal that also serves `/pc` ([below](#pc-a-folder-on-the-pc)).
+  (`hydra-os/sim/tools/hydrapc.js`) is a terminal that also serves `/pc` ([below](#pc-a-folder-on-the-pc)).
 
 ---
 
@@ -305,7 +305,7 @@ $ node sim/tools/hydrapc.js COM3 work               # the PC: a terminal, and th
 /> cp /pc/hello.hyx /ram/bin/hello
 ```
 
-* The PC tool needs Node's `serialport` package (`npm install` in `reborn/sim`); `--list` shows the PC's serial
+* The PC tool needs Node's `serialport` package (`npm install` in `hydra-os/sim`); `--list` shows the PC's serial
   ports, `--baud N` sets the rate, `--read-only` keeps the folder from being changed, `--drives` (in place of the
   folder) serves all the PC's drives, `/pc/c`, `/pc/d` ....  A name over 31 bytes is shown by a short name that opens it
   (`regid.2024-04.co~7B25B7.swidtag`).  Its own keys are Ctrl-A and a key: Ctrl-A x quits.

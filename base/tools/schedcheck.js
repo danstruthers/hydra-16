@@ -12,7 +12,7 @@
 //   SCHEDBIOS=FILE    the machines boot this BIOS ROM image instead (another build's kernel, the rest as built)
 //   SCHEDNOMODEL=1    the trace alone
 // sim/test.js runs each test in a process of its own: NODE_OPTIONS reaches each.  Breakpoints at the pick make the
-// emulator step in JavaScript: some ten times slower.  E.g. (from reborn/): SCHEDINV=1 SCHEDTRACE=DIR
+// emulator step in JavaScript: some ten times slower.  E.g. (from hydra-os/): SCHEDINV=1 SCHEDTRACE=DIR
 // NODE_OPTIONS="--require ../base/tools/schedcheck.js" node sim/test.js dq0 rc
 'use strict';
 const fs = require('fs'), path = require('path');

@@ -7,7 +7,7 @@ isn't so. They're written to be read as well: press `t` on any of them, or open 
 
 ## To open them
 
-**From the SD card**: HydraOS's card has them, and so does the emulator in a browser (`reborn/bin/hydra-16.html`):
+**From the SD card**: HydraOS's card has them, and so does the emulator in a browser (`hydra-os/bin/hydra-16.html`):
 
     textsurf /sd/0/pages
     surf /sd/0/pages
@@ -17,14 +17,14 @@ The rest of this is for the folder itself, to change the pages or to try those o
 
 **In the emulator**, from the repository's top:
 
-    node reborn/sim/run.js -i --vera --smc --view --grid --pc-dir reborn/sdk/idml
+    node hydra-os/sim/run.js -i --vera --smc --view --grid --pc-dir hydra-os/sdk/idml
 
 Your terminal is its serial console: press Enter there for a shell. The Vera X's screen is at http://localhost:8016,
 with a shell of its own: click on it and type.
 
 **On a board**, whose serial port is COM3, say:
 
-    node reborn/sim/tools/hydrapc.js COM3 reborn/sdk/idml
+    node hydra-os/sim/tools/hydrapc.js COM3 hydra-os/sdk/idml
 
 **Make the line faster first**: it starts at 9600 baud, and a page takes ten seconds or more at that, but two to four at
 115200. At the terminal:
@@ -42,7 +42,7 @@ Either way the folder is `/pc` on the Hydra. On the terminal, and then on the Ve
 
 **The page on a host** and the guest book need one, on the PC, while the PC carries the grid (both commands above do):
 
-    node reborn/sdk/idml/host.js
+    node hydra-os/sdk/idml/host.js
 
 Then they're at `localhost/host.idml`, and all the others are at `localhost` too.
 

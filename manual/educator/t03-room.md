@@ -20,7 +20,7 @@ class sees thirty emulators. They stop being a web page, and become *copies of t
 The web emulator is one file, `hydra-16.html`, of about 2.9 megabytes. It needs no installation, no network, no
 account and no plug-in. Any browser of the last few years will run it straight from a disk.
 
-1. Take it from the project's `reborn/bin` folder. On the project's GitHub page, open `reborn/bin/hydra-16.html`,
+1. Take it from the project's `hydra-os/bin` folder. On the project's GitHub page, open `hydra-os/bin/hydra-16.html`,
    and then choose *Download raw file*. It's made with every build of HydraOS, so it always matches the ROM images
    beside it.
 2. Copy `hydra-16.html` to a shared drive, or onto each computer, or onto a memory stick for each student.
@@ -55,7 +55,7 @@ serves a real Hydra.
 
 ### The projector
 
-The terminal emulator (`node reborn/sim/run.js -i`) in a large-font terminal window projects better than the web
+The terminal emulator (`node hydra-os/sim/run.js -i`) in a large-font terminal window projects better than the web
 page. It also has two things worth having at the front. The first is `--pc-dir`, which lets you prepare files in
 your own editor and have them appear on the Hydra as `/pc`. The second is <kbd>CTRL</kbd>-<kbd>A</kbd>
 <kbd>S</kbd>, which shows what every task is doing. It's the best single picture of multitasking there is.

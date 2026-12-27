@@ -3,7 +3,7 @@
 // and order, past a fixnum and back, the conversions, the bits, numbers written in every base and read back, texts
 // that may not be numbers, format's placeholders, fib, powers, the stored format, the math functions at precisions
 // from 1 to 30), each printed as a line by both, the lines compared byte for byte.  danlang runs them as one
-// program; hylang runs the same file in the emulator, from a card (the reborn image as built: node build.js), its
+// program; hylang runs the same file in the emulator, from a card (HydraOS's image as built: node build.js), its
 // console's output kept.
 //
 // Usage: node sim/tools/hyxcheck.js [-n N] [--seed S] [--keep DIR] [DANLANG]

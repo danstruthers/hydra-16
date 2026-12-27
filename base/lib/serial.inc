@@ -1,6 +1,6 @@
 ; ****************************************************************************
 ; serial.inc - the serial port's layer, the one both console drivers are built on: the base's (modules/ser) and
-; HydraOS's (reborn/modules/cons, its windows on top).  Macros, each expanded where its driver wants the code:
+; HydraOS's (hydra-os/modules/cons, its windows on top).  Macros, each expanded where its driver wants the code:
 ;   SER_RATES       the rates: each one's ACIA code and timer 2's count for a character (rate_code, rate_lo,
 ;                   rate_hi, rate_rounds: RODATA)
 ;   SER_T2_NEXT     t2_next, timer 2's interrupt: the send ring's next byte, a character's time after the last

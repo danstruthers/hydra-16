@@ -1111,7 +1111,7 @@ module.exports = {
       })()
     },
     {
-      name: 'idmlsave', what: 'the IDML libraries\' SAVE (reborn/idml/save.inc), by t_layout: tests/idml/layout-cases.js\'s documents, each written out and that read, laid out as the first was (what can be acted on has an id then, auto-N, if it had none); one as hylang\'s list, with an element\'s content another, and an attribute\'s value, or none; an element\'s text and the document\'s code',
+      name: 'idmlsave', what: 'the IDML libraries\' SAVE (hydra-os/idml/save.inc), by t_layout: tests/idml/layout-cases.js\'s documents, each written out and that read, laid out as the first was (what can be acted on has an id then, auto-N, if it had none); one as hylang\'s list, with an element\'s content another, and an attribute\'s value, or none; an element\'s text and the document\'s code',
       init: 't_rc', cycles: 4500e6,
       pc: {
         files: () => {

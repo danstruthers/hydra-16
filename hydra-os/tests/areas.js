@@ -23,96 +23,96 @@ const base = require('../../base/tests/areas.js');
 // The paths: from the repository's top.  Most specific first
 const rules = [
   // The tests' own files
-  ['reborn/tests/tests.js', ['*']],                           // (The index: the suites, their order)
-  [/^reborn\/tests\/(?:suites|lib)\/.*\.js$/, ['entries', 'tiers']],   // (The suites, by entry; their shared helpers, by the entries using them)
-  ['reborn/tests/areas.js', ['*']],
-  ['reborn/tests/TESTING.md', ['none']],
-  [/^reborn\/tests\/mod\/([^/]+)\//, ['mod:$1']],
-  [/^reborn\/tests\/(?:ram|bank)\/([^/]+)\//, ['word:$1']],   // (tests/ram/t_rules: dq0rules; tests/bank/count: bankprog)
-  ['reborn/tests/basic/', ['basic']],
-  ['reborn/tests/forth/', ['forth']],
-  ['reborn/tests/hylang/', ['hylang']],
-  ['reborn/tests/hyhydra/', ['hylang']],
-  ['reborn/tests/scores/', ['word:PSG_SCORES']],
-  ['reborn/tests/dq0/', ['word:LOOKS_REF']],
-  ['reborn/tests/speed/', ['none']],                          // (sim/speed.js's, not the suite's)
-  ['reborn/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
-  ['reborn/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
-  ['reborn/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
-  ['reborn/tests/numtest.js', ['word:numtest']],
-  ['reborn/tests/noise.txt', ['none']],                       // (The transcripts' known noise: sim/tools/sentdiff.js's, no test's)
-  ['reborn/tests/trends.json', ['dq0']],                      // (The trends kept: the dq0 tests' measures, tests/lib/trends.js)
-  ['reborn/tests/', ['*']],
+  ['hydra-os/tests/tests.js', ['*']],                           // (The index: the suites, their order)
+  [/^hydra-os\/tests\/(?:suites|lib)\/.*\.js$/, ['entries', 'tiers']],   // (The suites, by entry; their shared helpers, by the entries using them)
+  ['hydra-os/tests/areas.js', ['*']],
+  ['hydra-os/tests/TESTING.md', ['none']],
+  [/^hydra-os\/tests\/mod\/([^/]+)\//, ['mod:$1']],
+  [/^hydra-os\/tests\/(?:ram|bank)\/([^/]+)\//, ['word:$1']],   // (tests/ram/t_rules: dq0rules; tests/bank/count: bankprog)
+  ['hydra-os/tests/basic/', ['basic']],
+  ['hydra-os/tests/forth/', ['forth']],
+  ['hydra-os/tests/hylang/', ['hylang']],
+  ['hydra-os/tests/hyhydra/', ['hylang']],
+  ['hydra-os/tests/scores/', ['word:PSG_SCORES']],
+  ['hydra-os/tests/dq0/', ['word:LOOKS_REF']],
+  ['hydra-os/tests/speed/', ['none']],                          // (sim/speed.js's, not the suite's)
+  ['hydra-os/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
+  ['hydra-os/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
+  ['hydra-os/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
+  ['hydra-os/tests/numtest.js', ['word:numtest']],
+  ['hydra-os/tests/noise.txt', ['none']],                       // (The transcripts' known noise: sim/tools/sentdiff.js's, no test's)
+  ['hydra-os/tests/trends.json', ['dq0']],                      // (The trends kept: the dq0 tests' measures, tests/lib/trends.js)
+  ['hydra-os/tests/', ['*']],
   // The game: its programs, tasks, data and bank programs (the SD card's)
-  [/^reborn\/games\/.*\.md$/, ['none']],                      // (DUNGEON.md, HOUSE.md ...: the design's)
-  ['reborn/games/', ['dq0', 'hmchar']],
-  [/^reborn\/bank\/([^/]+)\//, ['dq0', 'hmchar', 'word:$1']],   // (bank/hello: bankrun's)
+  [/^hydra-os\/games\/.*\.md$/, ['none']],                      // (DUNGEON.md, HOUSE.md ...: the design's)
+  ['hydra-os/games/', ['dq0', 'hmchar']],
+  [/^hydra-os\/bank\/([^/]+)\//, ['dq0', 'hmchar', 'word:$1']],   // (bank/hello: bankrun's)
   // HydraOS's ROM: the modules every boot runs (init, the shell, the drivers' tasks) every test's; the languages and
   // the libraries their tests', and the layout's
-  ['reborn/modules/basic/', ['basic', 'layout']],
-  ['reborn/modules/forth/', ['forth', 'layout']],
-  ['reborn/forthlib/', ['forth', 'layout']],
-  ['reborn/modules/hylang/', ['hylang', 'layout']],
-  ['reborn/modules/asm/', ['asm', 'basic', 'forth', 'layout']],   // (BASIC's ASM blocks, HyForth's disasm)
-  ['reborn/modules/math/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
-  ['reborn/modules/numbers/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
-  ['reborn/modules/play/', ['sound', 'layout']],
-  ['reborn/modules/sha/', ['word:sha', 'hylang', 'layout']],    // (SHA-256: hylang's seal)
-  ['reborn/modules/unpack/', ['dq0', 'layout']],                // (The unpack library: the game's overlays read as it starts)
-  ['reborn/modules/dq0lib/', ['dq0', 'layout']],                // (The game's own library: its overlays read, its numbers)
-  ['reborn/surfer/', ['word:textsurf', 'word:surf', 'layout']],   // (The grid's browsers' sources: modules textsurf, surf)
-  ['reborn/modules/textsurf/', ['word:textsurf', 'layout']],
-  ['reborn/modules/surf/', ['word:surf', 'layout']],
-  ['reborn/idml/', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
-  ['reborn/modules/idml/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
-  ['reborn/modules/layout/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
-  ['reborn/modules/', ['*']],                                 // (init, rc, cons, kdev, storage, snd, vid, rom.txt)
-  ['reborn/spec/asm.def', ['asm', 'basic', 'forth']],
-  ['reborn/spec/idml.def', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout']],
-  ['reborn/spec/sha.def', ['word:sha', 'hylang']],
-  ['reborn/spec/numbers.def', ['numbers', 'basic', 'forth', 'hylang', 'c']],
+  ['hydra-os/modules/basic/', ['basic', 'layout']],
+  ['hydra-os/modules/forth/', ['forth', 'layout']],
+  ['hydra-os/forthlib/', ['forth', 'layout']],
+  ['hydra-os/modules/hylang/', ['hylang', 'layout']],
+  ['hydra-os/modules/asm/', ['asm', 'basic', 'forth', 'layout']],   // (BASIC's ASM blocks, HyForth's disasm)
+  ['hydra-os/modules/math/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
+  ['hydra-os/modules/numbers/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
+  ['hydra-os/modules/play/', ['sound', 'layout']],
+  ['hydra-os/modules/sha/', ['word:sha', 'hylang', 'layout']],    // (SHA-256: hylang's seal)
+  ['hydra-os/modules/unpack/', ['dq0', 'layout']],                // (The unpack library: the game's overlays read as it starts)
+  ['hydra-os/modules/dq0lib/', ['dq0', 'layout']],                // (The game's own library: its overlays read, its numbers)
+  ['hydra-os/surfer/', ['word:textsurf', 'word:surf', 'layout']],   // (The grid's browsers' sources: modules textsurf, surf)
+  ['hydra-os/modules/textsurf/', ['word:textsurf', 'layout']],
+  ['hydra-os/modules/surf/', ['word:surf', 'layout']],
+  ['hydra-os/idml/', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
+  ['hydra-os/modules/idml/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
+  ['hydra-os/modules/layout/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
+  ['hydra-os/modules/', ['*']],                                 // (init, rc, cons, kdev, storage, snd, vid, rom.txt)
+  ['hydra-os/spec/asm.def', ['asm', 'basic', 'forth']],
+  ['hydra-os/spec/idml.def', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout']],
+  ['hydra-os/spec/sha.def', ['word:sha', 'hylang']],
+  ['hydra-os/spec/numbers.def', ['numbers', 'basic', 'forth', 'hylang', 'c']],
   // The ROM disk's programs: the tests that name them (else every test), and the layout's
-  [/^reborn\/programs\/([^/.]+)/, ['word:$1', 'layout']],
-  [/^reborn\/romfs\/bin\/([^/.]+)/, ['word:$1', 'layout']],
-  [/^reborn\/romfs\/lib\/hylang\/(?:page|events)\.hl$/, ['hylang', 'word:textsurf', 'word:surf', 'layout']],
-  ['reborn/romfs/songs/', ['sound', 'layout']],
-  ['reborn/romfs/README', ['none']],
-  ['reborn/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)
+  [/^hydra-os\/programs\/([^/.]+)/, ['word:$1', 'layout']],
+  [/^hydra-os\/romfs\/bin\/([^/.]+)/, ['word:$1', 'layout']],
+  [/^hydra-os\/romfs\/lib\/hylang\/(?:page|events)\.hl$/, ['hylang', 'word:textsurf', 'word:surf', 'layout']],
+  ['hydra-os/romfs/songs/', ['sound', 'layout']],
+  ['hydra-os/romfs/README', ['none']],
+  ['hydra-os/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)
   // The SDKs: the assembly one's includes every module's; the C one's library the C programs'
-  ['reborn/sdk/c/', ['c', 'dq0', 'hmchar']],
-  ['reborn/sdk/idml/', ['word:tourSaid', 'word:GALLERY']],    // (The IDML tour's pages, its gallery's, and their host)
-  ['reborn/sdk/', ['*']],
+  ['hydra-os/sdk/c/', ['c', 'dq0', 'hmchar']],
+  ['hydra-os/sdk/idml/', ['word:tourSaid', 'word:GALLERY']],    // (The IDML tour's pages, its gallery's, and their host)
+  ['hydra-os/sdk/', ['*']],
   // The SD card's files; the built images none: the build makes them from the sources, whose rules run the tests
   // (the tests' ROM is made from obj/, their card is bin/sdcard.img, as the build made them)
-  ['reborn/sdcard/', ['sdcard']],
-  ['reborn/bin/', ['none']],
+  ['hydra-os/sdcard/', ['sdcard']],
+  ['hydra-os/bin/', ['none']],
   // The emulator and its tools: the dq0 tests' watchers, the PC tool's, the danlang emulator (--dl's)
-  ['reborn/sim/lib/dq0meaning.js', ['dq0']],
-  ['reborn/sim/lib/hubown.js', ['dq0']],
-  ['reborn/sim/lib/scenes.js', ['dq0']],                     // (The dq0 tests' scenes: theirs alone)
+  ['hydra-os/sim/lib/dq0meaning.js', ['dq0']],
+  ['hydra-os/sim/lib/hubown.js', ['dq0']],
+  ['hydra-os/sim/lib/scenes.js', ['dq0']],                     // (The dq0 tests' scenes: theirs alone)
   ['base/sim/lib/pointer.js', ['word:createPointer']],
-  ['reborn/sim/lib/pchost.js', ['pc', 'word:pcHost']],
-  ['reborn/tests/gridhost.js', ['word:gridOf']],
-  ['reborn/sim/lib/gridfs.js', ['word:gridOf']],
-  ['reborn/sim/lib/pcserve.js', ['pc', 'word:pcHost']],
-  ['reborn/sim/lib/pcproto.js', ['pc', 'word:pcHost']],
-  ['reborn/sim/lib/xmpeer.js', ['word:createXmodemPeer']],
-  [/^reborn\/sim\/lib\/(ninep|p9bridge)\.js$/, ['word:p9Host']],         // (9P: the tests' client, the bridge)
-  ['reborn/sim/tools/pcfs.js', ['pc', 'word:pcHost']],
-  ['reborn/sim/tools/hydrapc.js', ['pc']],
-  ['reborn/sim/tools/hydra9p.js', ['word:p9Tool']],         // (9P's client for Windows: its test's steps)
-  ['reborn/sim/tools/hysong.js', ['sound', 'word:hysong']],
-  ['reborn/sim/tools/png2bmx.js', ['word:toolChecks']],
-  [/^reborn\/sim\/tools\/(numref|numfmt|numxcheck)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
-  [/^reborn\/sim\/tools\/(command[\w-]*\.js|cmdmatch\/)/, ['dq0']],   // (the parser's tables: dq0c's, dq0w's make.js)
-  [/^reborn\/sim\/tools\/(soak|sdwrite|nprof|sentdiff|trends|boardcheck)\.js$/, ['none']],   // (the soaks: a tier's own; the card writer; the transcripts' and the trends' tools; the emulator's own check)
-  ['reborn/sim/tiers.js', ['none']],                         // (The tiers' steps: --tier's, no test's)
-  ['reborn/sim/dl/', ['dl']],                                 // (--dl's: every test then)
-  [/^reborn\/sim\/(web\.js|web\/|bench\.js|speed\.js|consbench\.js|run\.js)/, ['none']],   // (Not the tests')
-  ['reborn/sim/', ['*']],
-  ['reborn/tools/', ['*']],
-  [/^reborn\/[^/]+\.md$/, ['none']],
-  ['reborn/', ['*']],                                         // (build.js, package.json ...)
+  ['hydra-os/sim/lib/pchost.js', ['pc', 'word:pcHost']],
+  ['hydra-os/tests/gridhost.js', ['word:gridOf']],
+  ['hydra-os/sim/lib/gridfs.js', ['word:gridOf']],
+  ['hydra-os/sim/lib/pcserve.js', ['pc', 'word:pcHost']],
+  ['hydra-os/sim/lib/pcproto.js', ['pc', 'word:pcHost']],
+  ['hydra-os/sim/lib/xmpeer.js', ['word:createXmodemPeer']],
+  [/^hydra-os\/sim\/lib\/(ninep|p9bridge)\.js$/, ['word:p9Host']],         // (9P: the tests' client, the bridge)
+  ['hydra-os/sim/tools/pcfs.js', ['pc', 'word:pcHost']],
+  ['hydra-os/sim/tools/hydrapc.js', ['pc']],
+  ['hydra-os/sim/tools/hydra9p.js', ['word:p9Tool']],         // (9P's client for Windows: its test's steps)
+  ['hydra-os/sim/tools/hysong.js', ['sound', 'word:hysong']],
+  ['hydra-os/sim/tools/png2bmx.js', ['word:toolChecks']],
+  [/^hydra-os\/sim\/tools\/(numref|numfmt|numxcheck)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
+  [/^hydra-os\/sim\/tools\/(command[\w-]*\.js|cmdmatch\/)/, ['dq0']],   // (the parser's tables: dq0c's, dq0w's make.js)
+  [/^hydra-os\/sim\/tools\/(soak|sdwrite|nprof|sentdiff|trends|boardcheck)\.js$/, ['none']],   // (the soaks: a tier's own; the card writer; the transcripts' and the trends' tools; the emulator's own check)
+  ['hydra-os/sim/tiers.js', ['none']],                         // (The tiers' steps: --tier's, no test's)
+  ['hydra-os/sim/dl/', ['dl']],                                 // (--dl's: every test then)
+  [/^hydra-os\/sim\/(web\.js|web\/|bench\.js|speed\.js|consbench\.js|run\.js)/, ['none']],   // (Not the tests')
+  ['hydra-os/sim/', ['*']],
+  ['hydra-os/tools/', ['*']],
+  [/^hydra-os\/[^/]+\.md$/, ['none']],
+  ['hydra-os/', ['*']],                                         // (build.js, package.json ...)
   // The base's (its kernel, modules, emulator: every test), and the rest of the repository
   ...base.rules,
   ['old/sim/cards/', ['word:OLD_CARDS']],                     // (The fs test's fixture cards)
@@ -184,8 +184,8 @@ function areasOf(t, text) {
 }
 
 // The parser's own checks (TESTING.md's report tier: when the grammar's changed): these paths
-const GRAMMAR = [/^reborn\/games\/dq0\/commands\./, /^reborn\/games\/dq0c\//, /^reborn\/sim\/tools\/(command\w*\.js|cmdmatch\/)/,
-  /^reborn\/games\/dq0\/resolve\.c$/];
+const GRAMMAR = [/^hydra-os\/games\/dq0\/commands\./, /^hydra-os\/games\/dq0c\//, /^hydra-os\/sim\/tools\/(command\w*\.js|cmdmatch\/)/,
+  /^hydra-os\/games\/dq0\/resolve\.c$/];
 
 // The selector's own check (the tiers test's: nothing a tier skips can break silently): the tests files read as
 // entries, every test with its text; paths to the tests they run (CASES: '*' every test, 'none' none, or the tests
@@ -193,40 +193,40 @@ const GRAMMAR = [/^reborn\/games\/dq0\/commands\./, /^reborn\/games\/dq0c\//, /^
 // helper modules to their tests; every area a rule names some test's; NEAR's names tests.  OUT: { failures, notes }
 const CASES = [
   ['base/kernel/sched.s', '*'], ['base/sim/lib/cpu65c02.js', '*'], ['base/tests/tests.js', { has: ['tiers'], not: ['dq0'] }],
-  ['reborn/modules/rc/rc.s', '*'], ['reborn/modules/cons/cons.s', '*'], ['reborn/sim/test.js', '*'], ['reborn/tools/romimg.js', '*'],
-  ['reborn/build.js', '*'], ['reborn/sdk/asm/include/hydra.inc', '*'], ['reborn/tests/areas.js', '*'], ['base/sim/select.js', '*'],
-  ['a/path/no/rule/names.txt', '*'], ['reborn/tests/newfile.js', '*'], ['reborn/tests/tests.js', '*'],
-  ['reborn/games/dq0w/wfight.c', { has: ['dq0*', 'hmchar*'], not: ['boot', 'basic', 'forth', 'hylang', 'rc', 'race', 'base'] }],
-  ['reborn/games/dq0/commands.ebnf', { has: ['dq0*'], not: ['boot', 'basic'] }],
-  ['reborn/bank/popgen/popgen.c', { has: ['dq0*', 'dq0popgen'], not: ['boot'] }],
-  ['reborn/games/dq0/HOUSE.md', 'none'], ['docs/x.md', 'none'], ['manual/x.md', 'none'], ['board/x.kicad_pcb', 'none'],
-  ['reborn/modules/basic/basic.s', { has: ['basic', 'bsuite', 'bplay', 'rom'], not: ['dq0*', 'forth', 'task', 'base'] }],
-  ['reborn/modules/forth/forth.s', { has: ['forth', 'hyforth', 'flib'], not: ['dq0*', 'basic', 'base'] }],
-  ['reborn/forthlib/double.s', { has: ['forth'], not: ['dq0*'] }],
-  ['reborn/modules/hylang/hylang.s', { has: ['hylang', 'hysuite1', 'hyhydra'], not: ['dq0*', 'basic'] }],
-  ['reborn/modules/asm/asm.s', { has: ['as', 'dis', 'bsuite', 'forth'], not: ['dq0*'] }],
-  ['reborn/modules/unpack/unpack.s', { has: ['dq0starttime', 'dq0answer'], not: ['bsuite', 'hylang'] }],
-  ['reborn/modules/numbers/num.s', { has: ['numbers', 'basic', 'hylang', 'forth', 'cnum', 'dq0'], not: ['task', 'base'] }],
-  ['reborn/tests/mod/t_task/t_task.s', { has: ['task'], not: ['dq0*', 'boot'] }],
-  ['reborn/tests/ram/t_rules/rules.txt', { has: ['dq0rules'], not: ['boot', 'dq0fight'] }],
-  ['reborn/tests/basic/arith.bas', { has: ['bsuite'], not: ['dq0*'] }],
-  ['reborn/tests/hylang/x.hl', { has: ['hysuite1'], not: ['dq0*'] }],
-  ['reborn/tests/bmx.js', { has: ['png2bmx', 'surf-pic', 'surf-pic-bad', 'surf-pic-stop', 'surf-pic-more'], not: ['dq0*', 'boot', 'surf-code'] }],
-  ['reborn/sim/tools/png2bmx.js', { has: ['png2bmx'], not: ['dq0*', 'boot', 'surf'] }],
-  ['reborn/tests/numtest.js', { has: ['numbers'], not: ['dq0*', 'boot'] }],
-  ['reborn/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['dq0fight', 'basic'] }],
-  ['reborn/sdk/idml/text.idml', { has: ['textsurf-tour', 'textsurf-tour-code', 'surf-gallery'], not: ['dq0*', 'boot', 'surf'] }],
-  ['reborn/sdk/c/lib/dice.c', { has: ['dq0*', 'race', 'c'], not: ['boot', 'forth'] }],
-  ['reborn/sdcard/songs/vera.mml', { has: ['dq0*', 'race', 'tools'], not: ['boot', 'forth'] }],
-  ['reborn/bin/sdcard.img', 'none'], ['reborn/bin/prom0.bin', 'none'], ['base/bin/bios_rockwell.bin', 'none'],
-  ['reborn/sim/lib/dq0meaning.js', { has: ['dq0*'], not: ['boot', 'race'] }],
-  ['reborn/sim/lib/pchost.js', { has: ['pc', 'pc-img', 'dq0rules'], not: ['boot'] }],
-  ['reborn/sim/lib/p9bridge.js', { has: ['9p', '9p-two', '9p-none'], not: ['boot', 'pc'] }],
-  ['reborn/programs/exportfs/exportfs.s', { has: ['9p', '9p-damage'], not: ['pc', 'dq0fight'] }],
-  ['reborn/sim/tools/hydra9p.js', { has: ['9p-tool'], not: ['9p', '9p-two', 'pc', 'boot'] }],
-  ['reborn/sim/lib/ninep.js', { has: ['9p', '9p-tool', '9p-none'], not: ['pc', 'boot'] }],
-  ['reborn/sim/dl/cpu.dl', 'none'], ['reborn/sim/tools/soak.js', 'none'], ['reborn/sim/tiers.js', 'none'],
-  ['reborn/tests/noise.txt', 'none'], ['reborn/sim/tools/sentdiff.js', 'none'], ['reborn/sim/lib/guards.js', '*'],
+  ['hydra-os/modules/rc/rc.s', '*'], ['hydra-os/modules/cons/cons.s', '*'], ['hydra-os/sim/test.js', '*'], ['hydra-os/tools/romimg.js', '*'],
+  ['hydra-os/build.js', '*'], ['hydra-os/sdk/asm/include/hydra.inc', '*'], ['hydra-os/tests/areas.js', '*'], ['base/sim/select.js', '*'],
+  ['a/path/no/rule/names.txt', '*'], ['hydra-os/tests/newfile.js', '*'], ['hydra-os/tests/tests.js', '*'],
+  ['hydra-os/games/dq0w/wfight.c', { has: ['dq0*', 'hmchar*'], not: ['boot', 'basic', 'forth', 'hylang', 'rc', 'race', 'base'] }],
+  ['hydra-os/games/dq0/commands.ebnf', { has: ['dq0*'], not: ['boot', 'basic'] }],
+  ['hydra-os/bank/popgen/popgen.c', { has: ['dq0*', 'dq0popgen'], not: ['boot'] }],
+  ['hydra-os/games/dq0/HOUSE.md', 'none'], ['docs/x.md', 'none'], ['manual/x.md', 'none'], ['board/x.kicad_pcb', 'none'],
+  ['hydra-os/modules/basic/basic.s', { has: ['basic', 'bsuite', 'bplay', 'rom'], not: ['dq0*', 'forth', 'task', 'base'] }],
+  ['hydra-os/modules/forth/forth.s', { has: ['forth', 'hyforth', 'flib'], not: ['dq0*', 'basic', 'base'] }],
+  ['hydra-os/forthlib/double.s', { has: ['forth'], not: ['dq0*'] }],
+  ['hydra-os/modules/hylang/hylang.s', { has: ['hylang', 'hysuite1', 'hyhydra'], not: ['dq0*', 'basic'] }],
+  ['hydra-os/modules/asm/asm.s', { has: ['as', 'dis', 'bsuite', 'forth'], not: ['dq0*'] }],
+  ['hydra-os/modules/unpack/unpack.s', { has: ['dq0starttime', 'dq0answer'], not: ['bsuite', 'hylang'] }],
+  ['hydra-os/modules/numbers/num.s', { has: ['numbers', 'basic', 'hylang', 'forth', 'cnum', 'dq0'], not: ['task', 'base'] }],
+  ['hydra-os/tests/mod/t_task/t_task.s', { has: ['task'], not: ['dq0*', 'boot'] }],
+  ['hydra-os/tests/ram/t_rules/rules.txt', { has: ['dq0rules'], not: ['boot', 'dq0fight'] }],
+  ['hydra-os/tests/basic/arith.bas', { has: ['bsuite'], not: ['dq0*'] }],
+  ['hydra-os/tests/hylang/x.hl', { has: ['hysuite1'], not: ['dq0*'] }],
+  ['hydra-os/tests/bmx.js', { has: ['png2bmx', 'surf-pic', 'surf-pic-bad', 'surf-pic-stop', 'surf-pic-more'], not: ['dq0*', 'boot', 'surf-code'] }],
+  ['hydra-os/sim/tools/png2bmx.js', { has: ['png2bmx'], not: ['dq0*', 'boot', 'surf'] }],
+  ['hydra-os/tests/numtest.js', { has: ['numbers'], not: ['dq0*', 'boot'] }],
+  ['hydra-os/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['dq0fight', 'basic'] }],
+  ['hydra-os/sdk/idml/text.idml', { has: ['textsurf-tour', 'textsurf-tour-code', 'surf-gallery'], not: ['dq0*', 'boot', 'surf'] }],
+  ['hydra-os/sdk/c/lib/dice.c', { has: ['dq0*', 'race', 'c'], not: ['boot', 'forth'] }],
+  ['hydra-os/sdcard/songs/vera.mml', { has: ['dq0*', 'race', 'tools'], not: ['boot', 'forth'] }],
+  ['hydra-os/bin/sdcard.img', 'none'], ['hydra-os/bin/prom0.bin', 'none'], ['base/bin/bios_rockwell.bin', 'none'],
+  ['hydra-os/sim/lib/dq0meaning.js', { has: ['dq0*'], not: ['boot', 'race'] }],
+  ['hydra-os/sim/lib/pchost.js', { has: ['pc', 'pc-img', 'dq0rules'], not: ['boot'] }],
+  ['hydra-os/sim/lib/p9bridge.js', { has: ['9p', '9p-two', '9p-none'], not: ['boot', 'pc'] }],
+  ['hydra-os/programs/exportfs/exportfs.s', { has: ['9p', '9p-damage'], not: ['pc', 'dq0fight'] }],
+  ['hydra-os/sim/tools/hydra9p.js', { has: ['9p-tool'], not: ['9p', '9p-two', 'pc', 'boot'] }],
+  ['hydra-os/sim/lib/ninep.js', { has: ['9p', '9p-tool', '9p-none'], not: ['pc', 'boot'] }],
+  ['hydra-os/sim/dl/cpu.dl', 'none'], ['hydra-os/sim/tools/soak.js', 'none'], ['hydra-os/sim/tiers.js', 'none'],
+  ['hydra-os/tests/noise.txt', 'none'], ['hydra-os/sim/tools/sentdiff.js', 'none'], ['hydra-os/sim/lib/guards.js', '*'],
 ];
 function selfCheck() {
   const path = require('path'), sel = require('../../base/sim/select.js');

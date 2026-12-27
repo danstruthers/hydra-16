@@ -135,7 +135,7 @@ current directory. `./hi` runs the `hi` in this directory. Plain `hi` would look
 Here is `hi.s`. It's longer than `stars.s`, and it uses more of what `as` can do. Don't worry if parts of it look
 strange. The rest of this chapter explains every one.
 
-<!-- listing ../reborn/sdk/asm/samples/hi/hi.s -->
+<!-- listing ../hydra-os/sdk/asm/samples/hi/hi.s -->
 
 ```text
 ; ****************************************************************************
@@ -742,7 +742,7 @@ sqrt 1.68325082306
 with a **note handler**, which it sets with the `NOTIFY` call. The `tick` sample prints a dot a second until you
 press <kbd>CTRL</kbd>-<kbd>C</kbd>. Then, instead of just stopping, it says how many seconds it ran.
 
-**Programs in C.** The SDK has a C side too. With the cc65 compiler on your PC (section 2.7), `reborn/sdk/c` builds C
+**Programs in C.** The SDK has a C side too. With the cc65 compiler on your PC (section 2.7), `hydra-os/sdk/c` builds C
 programs for the Hydra. The samples in `/sd/0/sample/c`, such as `chorus`, `race` and `jukebox`, were made that way.
 Its `README.md` says how.
 

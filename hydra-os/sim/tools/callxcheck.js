@@ -8,7 +8,7 @@
 // judged by it; HyForth's words by fnumxcheck.js.
 //
 // Usage: node sim/tools/callxcheck.js --base TREE [-n N] [--seed S] [--keep DIR] [--only bas|hl]
-//   --base TREE  the other build (its reborn folder, built)
+//   --base TREE  the other build (its hydra-os folder, built)
 //   -n N         the pairs of operands (default 180: BASIC's program must fit its memory); --seed S (default 1)
 //   --keep DIR   the programs and the outputs written to DIR; --only: one language
 'use strict';

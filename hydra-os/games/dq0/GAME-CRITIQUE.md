@@ -26,7 +26,8 @@ Every finding was cited to a file and line or to a transcript, and the main ones
 - the test switches;
 - the lines quoted from play.
 
-Counts are close, not exact. Paths are relative to reborn/games, except tests/ and sim/, which are relative to reborn/.
+Counts are close, not exact. Paths are relative to hydra-os/games, except tests/ and sim/, which are relative to
+hydra-os/.
 
 **Out of scope:** the between-dungeons work (the town, the scholar's house, the account, prices), which is on hold.
 Where a recommendation touches a decision the user has made, it says so and names the DECISIONS.md entry.

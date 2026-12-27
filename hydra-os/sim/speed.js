@@ -6,7 +6,7 @@
 // operations (cycles a pass).  Every stretch's time is the machine's, all tasks' (the program's and the system's).
 //
 // Usage: node sim/speed.js [--build TREE] [--vs TREE | --base FILE] [--prev FILE] [--save FILE] [--only NAME,...]
-//   --build TREE   that tree's build (its reborn folder), not this one's
+//   --build TREE   that tree's build (its hydra-os folder), not this one's
 //   --vs TREE      another tree's build beside it (the baseline), and the ratio of the two
 //   --base FILE    a table saved before (--save) as the baseline
 //   --prev FILE    another table saved before (the step before), its ratio too

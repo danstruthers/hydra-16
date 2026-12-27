@@ -1,6 +1,6 @@
 # Conventions
 
-The rules every source in `reborn/` follows, so the whole system reads the same way and a program written for
+The rules every source in `hydra-os/` follows, so the whole system reads the same way and a program written for
 one part works with every other.  The reasons are in the plan
 ([design/reimplementation-from-scratch.md](reimplementation-from-scratch.md), §7-§9); these are
 the rules as built.

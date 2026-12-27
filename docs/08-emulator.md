@@ -27,7 +27,7 @@ Everything here needs **Node.js 18 or later**; building the ROMs needs **cc65** 
 
 ## Running it
 
-From `reborn/` (HydraOS) or `base/` (the base alone):
+From `hydra-os/` (HydraOS) or `base/` (the base alone):
 
 ```
 $ node sim/run.js -i
@@ -47,7 +47,7 @@ runs for 30 million cycles, typing `ls /rom` and Enter once the system's up, the
 which loses what's typed before it (a 1.8D board wants five).  So a whole session can be scripted; the examples in this book were
 captured this way.
 
-`reborn/sim/run.js` is the base's (`base/sim/run.js`) run with HydraOS's folder, plus `/pc`.
+`hydra-os/sim/run.js` is the base's (`base/sim/run.js`) run with HydraOS's folder, plus `/pc`.
 
 ---
 
@@ -236,7 +236,7 @@ cycles on a busy program and 190 MHz on plain code, on a 2019 desktop; the JavaS
 ## Building the ROMs
 
 ```
-$ cd reborn
+$ cd hydra-os
 $ node build.js
 ```
 
@@ -258,7 +258,7 @@ it uses the one in Git.
 | `node build.js --quiet` | No progress, only what's wrong |
 | `node build.js games` | Only what the games on the card are made of, on the last whole build (for a change in `games/` or `bank/`); the whole build if there's none, or a module of the paged ROM has changed |
 | `node build.js prog DIR` | A program of your own: `DIR/*.s` (or `*.c`) into `DIR/NAME.hyx` ([programming](09-programming/README.md)) |
-| `node ../base/build.js` | The base alone (from `reborn/`), or `node build.js` in `base/` |
+| `node ../base/build.js` | The base alone (from `hydra-os/`), or `node build.js` in `base/` |
 
 The two boards' BIOS ROMs hold the same kernel, laid out in pages as each board has them, with the counts of its clock
 (`BOARD`: `base/include/hw.inc`).  The drivers and programs are the same for both: what depends on the board asks the
@@ -304,14 +304,15 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | `node sim/tools/boardcheck.js` | Not a test of the Hydra's software but of the emulator's 2.0A board: its cycles against U29's fuse map (`board/gal`), its ROM pages, the time chip, and random programs run in its two cores, on both boards, with the same result.  `--dl`: in danlang's too |
 | `node sim/test.js --modules 2` | Every test's machine with two RAM modules, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
 
-The tests are in suites: `base/tests/tests.js`'s, and HydraOS's `reborn/tests/suites/*.js`, with their helpers in
-`reborn/tests/lib`; `reborn/tests/tests.js` is their index, and `reborn/tests/areas.js` the table `--changed` and
+The tests are in suites: `base/tests/tests.js`'s, and HydraOS's `hydra-os/tests/suites/*.js`, with their helpers in
+`hydra-os/tests/lib`; `hydra-os/tests/tests.js` is their index, and `hydra-os/tests/areas.js` the table `--changed` and
 `--near` choose by.  HyForth's (the Forth 2012 suite), hylang's (danlang's suite) and HyBASIC's suites run among them.
 
 **Budgets and trends.**  A budget with a maximum fails its test when it's passed, as the longest stretch with interrupts
-off does past 200 cycles.  A budget marked `trend: true` never fails: its measure is kept in `reborn/tests/trends.json`,
-and a rise of more than 5% over it is noted in the test's report and after the tests.  `node sim/tools/trends.js`
-shows each measure beside its trend, and `--update [NAME ...]` takes the measures as they are now.
+off does past 200 cycles.  A budget marked `trend: true` never fails: its measure is kept in
+`hydra-os/tests/trends.json`, and a rise of more than 5% over it is noted in the test's report and after the tests.
+`node sim/tools/trends.js` shows each measure beside its trend, and `--update [NAME ...]` takes the measures as they are
+now.
 
 **What a run leaves.**  `obj/testtimes.json` is each test's time (the next run starts the longest first), and
 `obj/imgcache` the tests' ROM images (the newest 64), made again only when what's in them changes.  `TRANSCRIPTS=DIR`
@@ -319,9 +320,9 @@ saves each test's screen, the bytes the serial line sent, in `DIR/NAME.txt`; `no
 [NAME ...]` compares two such folders sentence by sentence, the known noise told apart (`--noise FILE`:
 `tests/noise.txt` by default).
 
-**The guards.**  Every test runs with the bank window guarded (`reborn/sim/lib/guards.js`): an instruction fetched from
-`$8000`-`$9FFF` where no code is (a program's code linked there, or a bank program the kernel loaded) stops the machine
-there and fails the test; others watch a C program's stores and loads of a header it keeps in a shared bank, its
+**The guards.**  Every test runs with the bank window guarded (`hydra-os/sim/lib/guards.js`): an instruction fetched
+from `$8000`-`$9FFF` where no code is (a program's code linked there, or a bank program the kernel loaded) stops the
+machine there and fails the test; others watch a C program's stores and loads of a header it keeps in a shared bank, its
 overlays' and swapped parts' calls, and its C stack.  `GUARDS=0` turns them off, `GUARDS=note` notes each hit
 without stopping.  `SIM_PROMPT_LAG=N` types a line's first key N cycles after its prompt, to move a line against
 the background's work.
@@ -353,7 +354,7 @@ result is the same, and prints a table of their times by kind ([how fast](06-lan
 
 ## The PC tools
 
-In `reborn/sim/tools/`:
+In `hydra-os/sim/tools/`:
 
 | Tool | What it does |
 | :--- | :----------- |
@@ -369,7 +370,7 @@ In `reborn/sim/tools/`:
 ### hydrapc.js: the terminal and /pc
 
 ```
-$ cd reborn/sim; npm install; cd ..                    # once: the serialport package
+$ cd hydra-os/sim; npm install; cd ..                    # once: the serialport package
 $ node sim/tools/hydrapc.js --list                    # the PC's serial ports
 $ node sim/tools/hydrapc.js COM3 work                 # a terminal on COM3, and the folder work as /pc
 $ node sim/tools/hydrapc.js COM3 work --9p 5640       # and the Hydra's files for a 9P client on port 5640
@@ -444,7 +445,7 @@ unmounted), an administrator on macOS (`/dev/disk4`).  `--dry-run` shows what it
 
 ## The emulator in danlang
 
-`reborn/sim/dl/` is the whole emulator written again in **danlang** (the language hylang is), run by danlang's C#
+`hydra-os/sim/dl/` is the whole emulator written again in **danlang** (the language hylang is), run by danlang's C#
 interpreter: the CPU, the memory map, the ACIA, the VIA, the YM2151, the SD cards, the I2C bus and the time chip, the Vera X and
 its input controller.  It runs every
 test (`node sim/test.js --dl`) and the serial console (`danlang sim/dl/run.dl -i`), about seven times slower than the

@@ -44,7 +44,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, '..', '..');                // (reborn/)
+const ROOT = path.join(__dirname, '..', '..');                // (hydra-os/)
 const BASE = path.join(ROOT, '..', 'base');
 const VERSION = 5;                                            // (The facts' form: a change, all made again)
 const KNOWN = [
@@ -252,9 +252,9 @@ function listings(p, segs, mods, f) {
     let c = cfiles.get(file);                                 //   the fields each of its macros names)
     if (c) return c;
     let text = '';
-    const rel = /[\\/](reborn|base)[\\/](.*)$/.exec(file);   // (Its tree moved since the build: the file here.  A name not
+    const rel = /[\\/](hydra-os|base)[\\/](.*)$/.exec(file);   // (Its tree moved since the build: the file here.  A name not
     for (const f of [path.resolve(ROOT, file), ...(rel ? [path.join(ROOT, '..', rel[1], rel[2])] : [])]) {   //   absolute is
-      try { text = fs.readFileSync(f, 'latin1'); break; } catch (e) { /* (Gone: none of its lines named) */ }   //   reborn/'s,
+      try { text = fs.readFileSync(f, 'latin1'); break; } catch (e) { /* (Gone: none of its lines named) */ }   //   hydra-os/'s,
     }                                                         //   where the build runs cc65, since 2026-11-17)
     const defs = new Map();
     macros(text, defs);

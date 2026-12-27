@@ -1,13 +1,13 @@
 # Appendix H. The Emulator and the PC Tools
 
 Chapter 2 shows how to use the emulator. This appendix lists everything it can do, and the other tools for the PC
-that come with HydraOS, in `reborn/sim/tools`. Each is a Node.js program. Run it with `node` from the project's own
-folder, the one that holds `reborn`, as the commands below are written.
+that come with HydraOS, in `hydra-os/sim/tools`. Each is a Node.js program. Run it with `node` from the project's own
+folder, the one that holds `hydra-os`, as the commands below are written.
 
 ## H.1 The terminal emulator's options
 
 ```text
-node reborn/sim/run.js [options]
+node hydra-os/sim/run.js [options]
 ```
 
 **Running it:**
@@ -137,7 +137,7 @@ cards.
 **hydrafs.js** makes and changes SD card images (section 2.6):
 
 ```text
-node reborn/sim/tools/hydrafs.js COMMAND IMAGE [ARGS]
+node hydra-os/sim/tools/hydrafs.js COMMAND IMAGE [ARGS]
 ```
 
 | Command | What it does |
@@ -158,8 +158,8 @@ the first `/`.
 **sdwrite.js** writes an image onto a real SD card in your PC's card reader (section 2.6):
 
 ```text
-node reborn/sim/tools/sdwrite.js --list
-node reborn/sim/tools/sdwrite.js IMAGE DISK [--yes] [--force] [--no-verify] [--dry-run]
+node hydra-os/sim/tools/sdwrite.js --list
+node hydra-os/sim/tools/sdwrite.js IMAGE DISK [--yes] [--force] [--no-verify] [--dry-run]
 ```
 
 | Option | What it does |
@@ -177,8 +177,8 @@ and any disk smaller than the image.
 as `/pc` (Chapter 5):
 
 ```text
-node reborn/sim/tools/hydrapc.js PORT [FOLDER] [options]
-node reborn/sim/tools/hydrapc.js PORT IMAGE [options]
+node hydra-os/sim/tools/hydrapc.js PORT [FOLDER] [options]
+node hydra-os/sim/tools/hydrapc.js PORT IMAGE [options]
 ```
 
 You can give it an IMAGE instead of a FOLDER. That's an SD card image file, as `hydrafs.js mkfs` makes and
@@ -202,13 +202,13 @@ In the PC tool, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>X</kbd> quits, and <kbd>CTRL</
 the log on or off. <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd> shows `/pc`'s counts so far: the requests, the frames
 that came damaged, and the replies that had to be sent again. A bad line shows up here. With `--9p`, it shows 9P's
 counts too. <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>CTRL</kbd>-<kbd>A</kbd> sends a <kbd>CTRL</kbd>-<kbd>A</kbd>. The PC
-tool needs the `serialport` package, so run `npm install` in `reborn/sim` once.
+tool needs the `serialport` package, so run `npm install` in `hydra-os/sim` once.
 
 **hydra9p.js** lets you use the Hydra's files from the PC without Linux (section 9.10). It goes through the PC tool's
 `--9p` port or the emulator's, and does one command each time it runs. It needs nothing but Node.js:
 
 ```text
-node reborn/sim/tools/hydra9p.js [HOST:]PORT [-a ANAME] COMMAND [ARGUMENTS]
+node hydra-os/sim/tools/hydra9p.js [HOST:]PORT [-a ANAME] COMMAND [ARGUMENTS]
 ```
 
 | Command | What it does |
@@ -231,7 +231,7 @@ text with `get`, not with `cat` and `>`, which would turn it into text.
 a settings file names. It needs nothing but Node.js:
 
 ```text
-node reborn/sim/tools/gridhost.js SETTINGS [--log]
+node hydra-os/sim/tools/gridhost.js SETTINGS [--log]
 ```
 
 | Line in SETTINGS | What it does |
@@ -248,7 +248,7 @@ file, it says which line, and shows nothing.
 **png2bmx.js** makes a picture for the grid's pages (section 26.7). It turns a PNG into a BMX file:
 
 ```text
-node reborn/sim/tools/png2bmx.js IN.png OUT.bmx [--bpp N] [--width N] [--start N] [--dither]
+node hydra-os/sim/tools/png2bmx.js IN.png OUT.bmx [--bpp N] [--width N] [--start N] [--dither]
 ```
 
 | Option | What it does |
@@ -264,5 +264,5 @@ A picture can be 640 by 480 dots with 2 or 4 colours, and 320 by 240 with more.
 VGM file too, so that you can hear the song on the PC:
 
 ```text
-node reborn/sim/tools/hysong.js SCORE.mml SONG.zsm [--vgm SONG.vgm] [--quiet]
+node hydra-os/sim/tools/hysong.js SCORE.mml SONG.zsm [--vgm SONG.vgm] [--quiet]
 ```

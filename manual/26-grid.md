@@ -535,7 +535,7 @@ To use a picture from your PC, save it as a PNG and turn it into a BMX file ther
 (Appendix H):
 
 ```text
-node reborn/sim/tools/png2bmx.js cat.png cat.bmx --bpp 2 --width 320
+node hydra-os/sim/tools/png2bmx.js cat.png cat.bmx --bpp 2 --width 320
 ```
 
 `--bpp` is the bits for each dot: 1 or 2 bits (2 or 4 colours) can be shown in the page with small letters or big ones. With
@@ -566,7 +566,7 @@ network of its own. The PC does the fetching, down the same serial cable as `/pc
 (section 5.2) does it, with nothing to turn on. With the terminal emulator, add `--grid`:
 
 ```text
-node reborn/sim/run.js -i --grid
+node hydra-os/sim/run.js -i --grid
 ```
 
 The grid is then a directory, `/grid`. In it there's a name for every host, but `ls /grid` lists only the
@@ -579,7 +579,7 @@ grid. You can `ls` a host, `cat` a page, or `cp` one to your card.
 Start the first Hydra, the host, like this. 4743 is the number of the **port**, the door that the grid knocks on:
 
 ```text
-node reborn/sim/run.js -i --9p 4743
+node hydra-os/sim/run.js -i --9p 4743
 ```
 
 On it, put the club's pages in a directory called `/ram/site`, and share that:
@@ -686,7 +686,7 @@ the second is where visitors find it. `allow` says what they may do. If there's 
 there and change nothing. The other words are `read`, and `nothing`, for something in a folder that nobody should see.
 
 ```text
-node reborn/sim/tools/gridhost.js site.txt
+node hydra-os/sim/tools/gridhost.js site.txt
 ```
 
 It says what it shows and where. Then `textsurf localhost/.`, on a Hydra whose PC tool runs on that same PC, shows the lot. Only

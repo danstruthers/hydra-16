@@ -1343,7 +1343,7 @@ module.exports = {
       },
     },
     {
-      name: 'textsurf', what: 'textsurf, the grid\'s browser (modules/textsurf; reborn/surfer), its commands a file\'s lines: links to a page, a directory, a text, a part of another host\'s page; a page of the grid\'s kept from the Hydra\'s own files; what can\'t be shown and what isn\'t there said; back; a form filled in and sent; a page that\'s wrong as it was sent',
+      name: 'textsurf', what: 'textsurf, the grid\'s browser (modules/textsurf; hydra-os/surfer), its commands a file\'s lines: links to a page, a directory, a text, a part of another host\'s page; a page of the grid\'s kept from the Hydra\'s own files; what can\'t be shown and what isn\'t there said; back; a form filled in and sent; a page that\'s wrong as it was sent',
       init: 't_rc', cycles: 900e6,
       pc: { files: { 's.txt': TS_LINES.join('\n') + '\n' }, grid: () => ({ dial: gridOf(TS_HOSTS()) }) },
       machine: { input: 'āecho b115200 >/dev/serctl\rātextsurf home - /pc/s.txt; echo $status; ls /ram\rāecho after\r' },
@@ -1617,7 +1617,7 @@ module.exports = {
         '\n' + TS_HINT, 'echo th^en\nthen\n%'],
     },
     {
-      name: 'surf', what: 'surf, the grid\'s browser on the Vera X (modules/surf; reborn/surfer): a page in the text layer, its colours, its edges drawn as lines; the mouse: the pointer, a link clicked, an input clicked and typed in, a check, a button that sends a form, the wheel; m, 40 columns and back; the screen\'s mode, its console and the pointer as they were at the end; and at the serial port, said to be only for the Vera X\'s screen',
+      name: 'surf', what: 'surf, the grid\'s browser on the Vera X (modules/surf; hydra-os/surfer): a page in the text layer, its colours, its edges drawn as lines; the mouse: the pointer, a link clicked, an input clicked and typed in, a check, a button that sends a form, the wheel; m, 40 columns and back; the screen\'s mode, its console and the pointer as they were at the end; and at the serial port, said to be only for the Vera X\'s screen',
       init: 'init', cycles: 1500e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_HOSTS()) }) },
       get machine() {
         const P = '\u0100', L = P.repeat(10), SNAP = '\u0500', M = sfMouse();

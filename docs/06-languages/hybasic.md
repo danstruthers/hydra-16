@@ -4,7 +4,7 @@ HyBASIC (`basic`) is the Hydra-16's BASIC: a structured BASIC in QuickBASIC's wa
 to go to, `SUB`s and `FUNCTION`s with their own variables, records, files, sound, graphics and inline assembly, on the
 Hydra's numbers: **every number exact** (`PRINT 1 / 3` shows `1/3`, `2 ^ 100` all its digits), in any base.  A
 program is compiled whole into a stack machine's code, then run.  It keeps a program at its prompt, as BASICs always
-have, and it's a shell too (`basic -l`).  It's written in 65C02 assembly (`reborn/modules/basic/`), five banks of
+have, and it's a shell too (`basic -l`).  It's written in 65C02 assembly (`hydra-os/modules/basic/`), five banks of
 the paged ROM.
 
 This chapter is its reference: every statement and function.

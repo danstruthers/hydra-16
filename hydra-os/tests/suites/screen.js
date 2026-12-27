@@ -38,7 +38,7 @@ const SCREEN_COLOURS = '\x1b[31;44mR\x1b[0mn\x1b[1;32mG\x1b[0;7mV\x1b[m\n';
 
 // The console's VT100 (docs/design/plans/WINDOWS.md, W1): what a program writes, each into a window not shown (window 1),
 // its /text read back (the vt test); and a window painted on both terminals (vtpaint).  Each expected screen is
-// sim/lib/vt.js's; xterm.js's headless terminal, if it's installed (npm install, in reborn/), is held against vt.js
+// sim/lib/vt.js's; xterm.js's headless terminal, if it's installed (npm install, in hydra-os/), is held against vt.js
 // too, for each fixture but those it differs on by design (false: SUB's error character, DECCOLM's clearing, which
 // xterm.js leaves out)
 const VT_FIXTURES = [
@@ -250,7 +250,7 @@ function vtXterm() {
   for (const [n, b, xt] of VT_FIXTURES) {
     if (xt === false) continue;
     const x = xtermText(b);
-    if (x === null) return { f, note: 'xterm.js not installed (npm install in reborn/): vt.js not checked against it' };
+    if (x === null) return { f, note: 'xterm.js not installed (npm install in hydra-os/): vt.js not checked against it' };
     checked++;
     const v = vtText(b);
     if (x !== v) {

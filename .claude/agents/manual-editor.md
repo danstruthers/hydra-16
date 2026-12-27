@@ -60,7 +60,7 @@ These are the patterns that make the current text sound generated. Find them and
   merge or reorder numbered sections. Anchors that other files link to must still resolve.
 - **Cross-references and links.** Keep every one, and keep it accurate. `node manual/tools/xref.js` checks them.
 - **Facts.** Every command, option, register, address, part number, key and limit stays exactly as it is. If you
-  think the text is wrong, check the code (base/, reborn/) and say so in your report. Don't change the fact silently.
+  think the text is wrong, check the code (base/, hydra-os/) and say so in your report. Don't change the fact silently.
 - **The fixed boxes.** Keep the chapter's "IN THIS CHAPTER" box, NOTE, TIP, WARNING and CAUTION boxes, figures and
   their captions, and tables. You may reword their text. Table cells may stay short, but must still be clear.
 - **Generated files.** Don't hand-edit anything that a tool in manual/tools writes (the reference volume's pages

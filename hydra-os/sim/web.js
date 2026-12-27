@@ -79,7 +79,7 @@ const inScript = s => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\
 const attr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function build(out) {
-  const img = images(), worker = bundle('reborn/sim/web/worker.js'), page = bundle('reborn/sim/web/page.js');
+  const img = images(), worker = bundle('hydra-os/sim/web/worker.js'), page = bundle('hydra-os/sim/web/page.js');
   const roms = zlib.gzipSync(Buffer.concat([img.bios, img.bios20, img.prom]), { level: 9 }).toString('base64');
   let html = fs.readFileSync(path.join(SIM, 'web', 'page.html'), 'utf8').replace(/\r\n/g, '\n');
   const put = (mark, text) => { if (!html.includes(mark)) throw new Error('page.html: no ' + mark); html = html.replace(mark, () => text); };

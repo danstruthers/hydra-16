@@ -1,5 +1,5 @@
 // ****************************************************************************
-// objcache.js - the build's cache of what cc65, ca65 and od65 make (reborn/games/dq0/GAME-CRITIQUE.md's 7.2): a run
+// objcache.js - the build's cache of what cc65, ca65 and od65 make (hydra-os/games/dq0/GAME-CRITIQUE.md's 7.2): a run
 // whose every input is as it was at a run before gets that run's outputs, copied, instead of running the tool again.
 // A wrong hit is worse than a slow build, so a run is taken from the cache only when nothing it read can differ:
 //   - its key: the cache's format, the tool (its file's sha1: its version, however it was built), the folder it runs
@@ -25,15 +25,15 @@
 // gives (TOOLS below) is run, never kept; a run that fails is never kept.
 //   A moved tree, or another's copy of the cache: the build gives cc65 and ca65 the repository's files by their names
 // from the folder they run in (relative), so what they make names them so, the same wherever the tree is; and the
-// keys and records name the repository's files from its top (@/reborn/...), so a run kept in one place is found in
+// keys and records name the repository's files from its top (@/hydra-os/...), so a run kept in one place is found in
 // another.  A file named by its full path (one outside the repository, a run given one) is in its key as it is.
 //   What it keeps is the outputs as the tool made them: an object made then has the time ca65 made it (each .o carries
 // the time of its making) and the sources' times as they were then (-g's debug information, cc65's .dbg file lines);
 // the code, the data and every image built from them are the same byte for byte.
-//   The cache: obj/cache under the build's folder (reborn/obj/cache, the base's own build base/obj/cache): m/ the keys'
-// records (JSON), b/ the outputs by their sha1.  It's held to LIMIT bytes (HYDRA_BUILD_CACHE_MB, 1024 MB) as a build
-// ends, the least recently used records and the outputs only they had going first.  HYDRA_BUILD_CACHE_DEBUG=1 says
-// each run not kept, and why.
+//   The cache: obj/cache under the build's folder (hydra-os/obj/cache, the base's own build base/obj/cache): m/ the
+// keys' records (JSON), b/ the outputs by their sha1.  It's held to LIMIT bytes (HYDRA_BUILD_CACHE_MB, 1024 MB) as a
+// build ends, the least recently used records and the outputs only they had going first.  HYDRA_BUILD_CACHE_DEBUG=1
+// says each run not kept, and why.
 //
 // use (dir)          the cache in dir for the build's runs from now on (null: none, every tool run)
 // current ()         the cache in use, or null
@@ -63,7 +63,7 @@ const sha1 = (...parts) => { const h = crypto.createHash('sha1'); for (const p o
 const same = p => { const r = path.resolve(p); return WIN ? r.toLowerCase() : r; };   // (A path as the file system tells them apart)
 const kind = p => { try { const s = fs.statSync(p); return s.isFile() ? 1 : 2; } catch (e) { return 0; } };   // (0 none, 1 a file, 2 else)
 const under = (top, p) => { const r = path.relative(top, path.resolve(p)); return !r.startsWith('..') && !path.isAbsolute(r) ? r : null; };
-// A path as the records keep it: a file of the repository's from its top, "@/reborn/games/..."; another as it is
+// A path as the records keep it: a file of the repository's from its top, "@/hydra-os/games/..."; another as it is
 const rel = (p, top = REPO) => { const r = under(top, p); return r === null ? path.resolve(p) : '@/' + r.split(path.sep).join('/'); };
 const abs = (r, top = REPO) => r.startsWith('@/') ? path.join(top, ...r.slice(2).split('/')) : r;
 
@@ -144,7 +144,7 @@ function depsOf(text) {
 function open(dir, opt = {}) {
   const say = opt.say || (s => console.log(s)), top = opt.repo || REPO;   // (opt.repo: the tree its records name from: selfCheck's)
   const inObj = p => { const r = under(top, p), c = r === null ? [] : r.split(/[\\/]/); return c[0] === 'obj' || c[1] === 'obj'; };   // (The
-                                                                // build's own outputs: obj/, the base's and reborn's)
+                                                                // build's own outputs: obj/, the base's and HydraOS's)
   const stats = { hits: 0, runs: 0, kept: 0, unkept: 0, plain: 0 };
   const M = k => path.join(dir, 'm', k.slice(0, 2), k + '.json'), B = h => path.join(dir, 'b', h.slice(0, 2), h);
   const put = (file, data) => {                   // (Written whole or not at all)
@@ -351,7 +351,7 @@ function open(dir, opt = {}) {
   return { dir, run, ahead, output, prune, clear, stats };
 }
 
-// The cache's own check (the test buildcache: reborn/tests/suites/system.js): a tree of sources in dir/a (dir emptied
+// The cache's own check (the test buildcache: hydra-os/tests/suites/system.js): a tree of sources in dir/a (dir emptied
 // first) and a cache of its own, each rule held.  tools: { dir, ca65, cc65, od65 } (the tools' files).  OUT:
 // { failures, notes }
 function selfCheck({ dir, ca65, cc65, od65 }) {

@@ -1,7 +1,7 @@
 # Sound
 
-**snd** (`reborn/modules/snd/`, task D) makes the Hydra's sound chips one synthesizer of 24 channels: the YM2151's 8 FM
-channels on the board, and, with a Vera X, its PSG's 16 voices.  Every language makes sound the same way, by writing
+**snd** (`hydra-os/modules/snd/`, task D) makes the Hydra's sound chips one synthesizer of 24 channels: the YM2151's 8
+FM channels on the board, and, with a Vera X, its PSG's 16 voices.  Every language makes sound the same way, by writing
 text commands to `/dev/sndctl`.  The Vera X's PCM (sampled sound) is the video driver's ([video](video.md#pcm)), and
 `play` plays songs, scores and WAV files on all of it.
 
@@ -133,8 +133,9 @@ then).  Claiming a channel another task has gives `E_BUSY`, and claims nothing. 
 
 ## Scores
 
-A score is music as text, the language of the PC's score compiler too (`reborn/sim/tools/hysong.js`).  `play` plays one
-as it is, compiling it as it goes into the same register writes at the same ticks as `hysong.js` would put in a ZSM file:
+A score is music as text, the language of the PC's score compiler too (`hydra-os/sim/tools/hysong.js`).  `play` plays
+one as it is, compiling it as it goes into the same register writes at the same ticks as `hysong.js` would put in a ZSM
+file:
 
 ```
 ; A score: ; to the line's end is a comment

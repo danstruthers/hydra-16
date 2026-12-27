@@ -94,7 +94,7 @@ library modules of its own, `HYX2_LIBRARY`, linked by its own config: `docs/desi
 ## Running it
 
 Copy it to a card, or to the RAM disk, and type its path (`/sd/0/hello`), or its name if it's in `.` or a `bin`
-(`$path` is `(. /bin)`; a card's `/bin` is part of `/bin`).  In the emulator, from `reborn/`:
+(`$path` is `(. /bin)`; a card's `/bin` is part of `/bin`).  In the emulator, from `hydra-os/`:
 
 ```
 node sim/tools/hydrafs.js mkfs card.img 8 MINE           # an empty card image, 8 MB

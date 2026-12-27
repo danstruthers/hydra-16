@@ -11,7 +11,7 @@ WORLD-MODEL.md:
 - 11 that are the user's became the five questions below;
 - 16 that are engineering or tests are in the backlog.
 
-The old entries and their sources: `git show d35194df:reborn/games/dq0/OPEN.md`.
+The old entries and their sources: `git show d35194df:hydra-os/games/dq0/OPEN.md`.
 
 **Keeping it.** When a question is answered, the user's answer goes in DECISIONS.md, and the question leaves this
 file. A new question comes here only if AGENTS.md's Scope rules say to ask it, under the rule it would add or change.

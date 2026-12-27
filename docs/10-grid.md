@@ -173,9 +173,9 @@ It has to be started on the Vera X's own console.  Elsewhere it says why not, an
 
 ## Writing a page
 
-[The IDML tour](../reborn/sdk/idml/README.md) is a set of pages with every element, look, event and mistake in them, to
-try both programs with and to learn from.  It's on the SD card, all but the pages that need its host: `textsurf /sd/0/pages`,
-or on the Vera X's screen `surf /sd/0/pages`.  `surf /sd/0/pages/gallery` is its pictures.
+[The IDML tour](../hydra-os/sdk/idml/README.md) is a set of pages with every element, look, event and mistake in them,
+to try both programs with and to learn from.  It's on the SD card, all but the pages that need its host: `textsurf
+/sd/0/pages`, or on the Vera X's screen `surf /sd/0/pages`.  `surf /sd/0/pages/gallery` is its pictures.
 
 ```
 ~idml{
@@ -329,7 +329,7 @@ The code runs in a closed scope ([hylang](06-languages/hylang.md)) of a task of 
 hylang starts with the first page that has code, which takes some 8 seconds in `textsurf` on a 2.0A board, and 15 in `surf`; later
 pages' code begins in a second or two.
 
-[page.hl](../reborn/romfs/lib/hylang/page.hl) is that scope, and [idml.md](design/idml.md) has every event with its data.
+[page.hl](../hydra-os/romfs/lib/hylang/page.hl) is that scope, and [idml.md](design/idml.md) has every event with its data.
 
 ---
 
@@ -373,7 +373,7 @@ whatever the Hydra could: share a directory made for it, or use `-n`.
 ### gridhost.js: a PC's files
 
 ```
-$ node reborn/sim/tools/gridhost.js workshop.txt
+$ node hydra-os/sim/tools/gridhost.js workshop.txt
 workshop.txt: grid!localhost/   for this PC's own programs   (Ctrl-C ends it)
   /           read     C:\source\club
   /in         write    C:\share\in

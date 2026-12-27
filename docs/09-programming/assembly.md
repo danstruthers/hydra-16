@@ -23,8 +23,8 @@ banks.
 
 ## The SDK
 
-The assembly SDK is `base/sdk/asm` (the core every system shares) and `reborn/sdk/asm` (HydraOS's additions).  The build
-copies both, with the samples, to `reborn/bin/sdk/asm`, to take anywhere.
+The assembly SDK is `base/sdk/asm` (the core every system shares) and `hydra-os/sdk/asm` (HydraOS's additions).  The
+build copies both, with the samples, to `hydra-os/bin/sdk/asm`, to take anywhere.
 
 | File | What it is |
 | :--- | :--------- |
@@ -80,7 +80,7 @@ main:                                       ; r0: the arguments
 In the repository, a program in a folder of its own (its `.s` files):
 
 ```
-$ cd reborn
+$ cd hydra-os
 $ node build.js prog path/to/hello          # path/to/hello/hello.hyx
 ```
 
@@ -108,7 +108,7 @@ should be `task`: in place those are its shell's.
 ## Running it
 
 Copy it to a card, a RAM disk or `/pc`, and type its path (`/sd/0/hello`), or its name if it's in `.` or a `bin` (`$path`
-is `(. /bin)`; a card's `/bin` is part of `/bin`).  In the emulator, from `reborn/`:
+is `(. /bin)`; a card's `/bin` is part of `/bin`).  In the emulator, from `hydra-os/`:
 
 ```
 $ node sim/run.js -i --pc-dir path/to/hello         # then: /pc/hello

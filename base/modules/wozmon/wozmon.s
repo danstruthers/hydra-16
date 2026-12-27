@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; wozmon - the base's monitor (docs/design/plans/BASE.md, in reborn/docs): Steve Wozniak's Apple 1 monitor, as the
+; wozmon - the base's monitor (docs/design/plans/BASE.md): Steve Wozniak's Apple 1 monitor, as the
 ; V1.8C line had it, with its disassembler; a program in task 1 (the base's init), on the kernel's calls.
 ;
 ; Its console: #c/cons (fds 0-2: ser's, task F; raw, consctl's rawon, so it reads each key itself), or, without a

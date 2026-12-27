@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; run.s - bank programs (reborn/docs/design/plans/RUN.md): a task's code cache, the loader, RUN and a run's end,
+; run.s - bank programs (docs/design/plans/RUN.md): a task's code cache, the loader, RUN and a run's end,
 ; SPAWN_RUN, a bank program in a task of its own.  The calls' entries and the run itself are in the resident page (it's
 ; at $E000 as a program runs); RUN's own work and the cache on BIOS ROM page 8, the loader on page 9.
 ;

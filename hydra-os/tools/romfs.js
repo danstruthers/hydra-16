@@ -69,7 +69,7 @@ function manifest(file) {
 // entries by name), stamped 2000-01-01.  OUT: its blocks up to its last used one (those after are all zeros, and
 // needn't be in the image)
 function volume(files, blocks) {
-  const tmp = path.join(os.tmpdir(), 'reborn-romfs-' + process.pid + '.img');
+  const tmp = path.join(os.tmpdir(), 'hydraos-romfs-' + process.pid + '.img');
   try {
     hydrafs.setNow(0);
     hydrafs.mkfs(tmp, 0, LABEL, blocks, false, -1, CLUSTER_SHIFT);
@@ -99,7 +99,7 @@ function table(start, blocks) {
 // found through block 0's partition table, as the Hydra finds it: each must be its source, byte for byte, wherever
 // its blocks are.  OUT: [{ path, size, src, banks }]; throws if one differs
 function readBack(read, blocks, files) {
-  const tmp = path.join(os.tmpdir(), 'reborn-romfs-check-' + process.pid + '.img'), disk = Buffer.alloc(blocks * BLOCK);
+  const tmp = path.join(os.tmpdir(), 'hydraos-romfs-check-' + process.pid + '.img'), disk = Buffer.alloc(blocks * BLOCK);
   for (let n = 0; n < blocks; n++) read(n).copy(disk, n * BLOCK);
   fs.writeFileSync(tmp, disk);
   try {

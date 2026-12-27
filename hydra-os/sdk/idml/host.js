@@ -2,7 +2,7 @@
 // host.js - a host of the grid on the PC, for the tour's pages that need one (host.idml): this folder, served by 9P, as danlang's
 // demonstration site is, with nothing to install.
 //
-// Usage: node reborn/sdk/idml/host.js [PORT] [--log]      till Ctrl-C.  PORT: 4743, the grid's.  This PC alone can reach it
+// Usage: node hydra-os/sdk/idml/host.js [PORT] [--log]      till Ctrl-C.  PORT: 4743, the grid's.  This PC alone can reach it
 // Then, at the Hydra (hydrapc.js, or run.js -i --grid): textsurf localhost      or surf localhost, on the Vera X's screen
 //
 // The folder is read each time, so a page that's been changed is fetched anew by r.  Nobody can write in it, but for:

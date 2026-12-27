@@ -258,7 +258,7 @@ need the programmer's **PLCC-32 adapter**.
 
 ### The ROM chips
 
-The files are in the HydraOS folder `reborn/bin` (see Chapter 2):
+The files are in the HydraOS folder `hydra-os/bin` (see Chapter 2):
 
 | File | Chip type | Goes in | What it holds |
 |---|---|---|---|
@@ -541,6 +541,6 @@ Before you switch on for the first time, check:
 **The SD card reader.** If you have an SD card module, this is the time to connect it. It takes six wires, to the
 SPI header J18. Section 14.2 has the wiring, and shows how to get a new card ready. You can start with HydraOS's
 sample card, with its example programs, songs and pages. To do that, first use your PC to write the card's image,
-`reborn/bin/sdcard.img`, onto a card (section 2.6).
+`hydra-os/bin/sdcard.img`, onto a card (section 2.6).
 
 Now turn to Chapter 5, connect the Hydra to your PC, and switch it on!

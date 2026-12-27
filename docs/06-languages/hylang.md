@@ -3,7 +3,7 @@
 hylang is **danlang on the Hydra-16**: a lisp with integers of any size, exact fractions, hashes and closures, and the
 Hydra's files, tasks, memory and devices a function away.  The language is danlang's exactly: its specification is
 danlang's `reference.md` (<https://github.com/SNSTRUTHERS/danlang>), and danlang's own regression suite (1,530
-checks) runs on the Hydra unchanged.  It's written in 65C02 assembly (`reborn/modules/hylang/`), eight banks of the
+checks) runs on the Hydra unchanged.  It's written in 65C02 assembly (`hydra-os/modules/hylang/`), eight banks of the
 paged ROM, with a bytecode machine and native code.
 
 ## Contents
@@ -296,7 +296,7 @@ itself: those of the streams with something to read (`:keys` may be one), or `NI
 
 **Tables of their own.**  `(new-events)` makes a table of events apart from the program's, for a page's or a library's:
 `events-on`, `events-signal`, `events-run` and so on take it first, and all their other arguments.  The library's source,
-[/lib/hylang/events.hl](../../reborn/romfs/lib/hylang/events.hl), lists them.
+[/lib/hylang/events.hl](../../hydra-os/romfs/lib/hylang/events.hl), lists them.
 
 ---
 

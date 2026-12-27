@@ -46,8 +46,8 @@ function fontSvg(file, title) {
     '<path fill="#123" d="' + p + '"/></svg>\n';
 }
 
-fs.writeFileSync(path.join(FIGS, 'font-iso8859-15.svg'), fontSvg(path.join(ROOT, 'reborn', 'modules', 'vid', 'iso8859-15.fnt'), 'The console font: ISO-8859-15'));
-fs.writeFileSync(path.join(FIGS, 'font-cp437.svg'), fontSvg(path.join(ROOT, 'reborn', 'romfs', 'lib', 'font', 'cp437'), 'The PC font: CP437'));
+fs.writeFileSync(path.join(FIGS, 'font-iso8859-15.svg'), fontSvg(path.join(ROOT, 'hydra-os', 'modules', 'vid', 'iso8859-15.fnt'), 'The console font: ISO-8859-15'));
+fs.writeFileSync(path.join(FIGS, 'font-cp437.svg'), fontSvg(path.join(ROOT, 'hydra-os', 'romfs', 'lib', 'font', 'cp437'), 'The PC font: CP437'));
 console.error('wrote figures/font-iso8859-15.svg, figures/font-cp437.svg');
 
 // ISO-8859-15: Latin-1, but for eight

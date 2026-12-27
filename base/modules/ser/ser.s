@@ -1,6 +1,6 @@
 ; ****************************************************************************
-; ser - the base's console driver (docs/design/plans/BASE.md, in reborn/docs): the serial port, as bare as a console
-; can be, a boot driver in task F.  HydraOS's console (reborn/modules/cons) is the same port's driver with windows on
+; ser - the base's console driver (docs/design/plans/BASE.md): the serial port, as bare as a console
+; can be, a boot driver in task F.  HydraOS's console (hydra-os/modules/cons) is the same port's driver with windows on
 ; top: both are built on the base's serial layer (lib/serial.inc: the rates, the send ring, timer 2's pacing), and
 ; ser's files are a part of cons's, so a program written for the base runs on HydraOS as it is.  Its device, #c:
 ;   /cons       the console.  A read gets a line, edited here (cooked): Backspace or Delete takes back a character,

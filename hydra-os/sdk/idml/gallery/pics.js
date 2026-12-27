@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pics.js - makes the gallery's pictures (*.bmx, in Git beside it): node reborn/sdk/idml/gallery/pics.js [NAME ...]
+// pics.js - makes the gallery's pictures (*.bmx, in Git beside it): node hydra-os/sdk/idml/gallery/pics.js [NAME ...]
 // (some half a minute; with names, those alone).  They're scenes.js's sums, so none is anybody's.  Of each scene:
 //   NAME.bmx        320 by 240, 8 bits a dot: what 40 columns show, and what's shown alone
 //   NAME-4.bmx      320 by 240, 2 bits: 80 columns' (black and three colours of its own)

@@ -30,7 +30,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
-const ROOT = path.join(__dirname, '..', '..');                  // (reborn/)
+const ROOT = path.join(__dirname, '..', '..');                  // (hydra-os/)
 const DQ0 = __dirname;
 const GEN = path.join(ROOT, 'obj', 'gen');
 const JSON_OUT = path.join(GEN, 'dq0hub.json');

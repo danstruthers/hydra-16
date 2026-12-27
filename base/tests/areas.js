@@ -2,7 +2,7 @@
 // areas.js - the base's tests' areas, for sim/test.js's --changed (sim/select.js: a path's rule, the first that
 // matches, and the areas it affects).  The base's own: its tests file by entries, a test module by the tests that
 // boot it (mod:NAME: their init or modules), its README none; the rest of it (the kernel, the modules, the emulator,
-// the tools) every test.  A system on the base (reborn/tests/areas.js) puts these after its own.
+// the tools) every test.  A system on the base (hydra-os/tests/areas.js) puts these after its own.
 'use strict';
 
 const rules = [

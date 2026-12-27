@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ****************************************************************************
 // test.js - the regression tests, in the emulator: the base's (tests/tests.js), or a system's on the base (HydraOS's:
-// reborn/sim/test.js runs this with its own, the base's first).  Each test boots its own paged ROM image (the
+// hydra-os/sim/test.js runs this with its own, the base's first).  Each test boots its own paged ROM image (the
 // system's modules and its own, its init), runs, and is judged on its output ("ok"/"not ok" lines and "PASS"), its
 // time budgets (cycles between marks), the longest IRQs-off stretch after the boot, and its own checks.  A test of the
 // base's (system: 'base') boots the base's image: modules/rom.txt's modules (ser, wozmon), less its without, and its
@@ -27,7 +27,7 @@
 //   --board B  the board each test's machine is: 2.0A (the default, or HYDRA_BOARD's), 1.8D, or both, the whole run on 1.8D,
 //             then on 2.0A.  A test's cycles are the board's clock's, twice as many a second on a 2.0A: its limit
 //             is twice as many there; its budgets, the CPU's work, are the same but where a test says otherwise
-//   --dl      in the danlang emulator (HydraOS's: reborn/sim/dl), not sim/lib's; judged the same way.  A test marked
+//   --dl      in the danlang emulator (HydraOS's: hydra-os/sim/dl), not sim/lib's; judged the same way.  A test marked
 //             jsOnly (its reason: the sound, which sim/dl doesn't make) is skipped there, and said so (SKIP)
 // A test marked skip (its reason: not to be run for now) is skipped everywhere, and said so (SKIP); one marked skip20
 // (its reason) on a 2.0A board
@@ -136,7 +136,7 @@ async function runTestDl(t, opt) {
   const bootDone = labels().byName.get('BOOT_DONE');
   const pc = t.pc ? env.pcFolder(t, opt) : null;
   const machine = Object.assign({ acia: built().acia }, t.machine || {});   // (A getter's, once: its cards, its peer)
-  if (!env.runDl) throw new Error('--dl: the danlang emulator is HydraOS\'s (reborn/sim/test.js)');
+  if (!env.runDl) throw new Error('--dl: the danlang emulator is HydraOS\'s (hydra-os/sim/test.js)');
   const { m, marks } = await env.runDl(t, machine, opt,
     { cycles: t.cycles * multOf(machine.board || defaultBoard()), image: image(t), marks: markNamesOf(t), bootDone, peer: pc ? pc.host : machine.pcHost || null });
   m.pc = pc;

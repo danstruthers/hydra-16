@@ -50,8 +50,8 @@ kernel calls it with whatever bank is at `$A000`.
   `tests/mod/t_lib/t_lib.s` is one, and `t_xcall` calls it.
 * It has no RAM of its own: it works in what its caller gives it (addresses in registers, a RAM bank named in a register,
   the caller's zero page saved and put back).
-* The system's libraries are made from a specification (`reborn/spec/numbers.def`, `asm.def`, `sha.def`, `idml.def`):
-  `reborn/tools/apigen.js` makes the library's jump table and each language's binding (assembly's `numbers.inc`,
+* The system's libraries are made from a specification (`hydra-os/spec/numbers.def`, `asm.def`, `sha.def`, `idml.def`):
+  `hydra-os/tools/apigen.js` makes the library's jump table and each language's binding (assembly's `numbers.inc`,
   `asmlib.inc`, `shalib.inc` and `idmllib.inc`, C's `numdefs.h` and `asmdefs.h`) from it.
 * A program may also have libraries of its own, assembled with it, each a bank with a header (`HYX2_LIBRARY`), called with
   `FARN` ([modules of several banks](assembly.md#modules-of-several-banks)).
@@ -182,9 +182,9 @@ named bases.
 
 ## The asm library
 
-**`asm`** (`reborn/modules/asm`, `reborn/spec/asm.def`) is the W65C02S's instructions as the assembler `as` writes them,
-one table for every tool that reads or writes them: `db`'s `d`, HyForth's `disasm`, `dis`, `as`, and HyBASIC's `ASM`
-blocks.  It's one bank: the assembler and the disassembler.
+**`asm`** (`hydra-os/modules/asm`, `hydra-os/spec/asm.def`) is the W65C02S's instructions as the assembler `as` writes
+them, one table for every tool that reads or writes them: `db`'s `d`, HyForth's `disasm`, `dis`, `as`, and HyBASIC's
+`ASM` blocks.  It's one bank: the assembler and the disassembler.
 
 | Entry | What it does |
 | :---- | :----------- |
@@ -202,7 +202,7 @@ the macro `ASMCALL`; in C, `asm.h` has `dis_insn` and the symbol files' `lbl_loa
 
 ## The sha library
 
-**`sha`** (`reborn/modules/sha`, `reborn/spec/sha.def`) makes **SHA-256** hashes: 32 bytes that stand for a message of any
+**`sha`** (`hydra-os/modules/sha`, `hydra-os/spec/sha.def`) makes **SHA-256** hashes: 32 bytes that stand for a message of any
 length, which nobody can make another message for.  With a key it makes **HMAC-SHA256**, which only a holder of the key
 can make, or check.  A hash is begun, given its bytes in as many pieces as they come in, and ended:
 
@@ -238,7 +238,7 @@ In assembly, `shalib.inc` has the entries and the macro `SHACALL`, which takes t
 
 ## The unpack library
 
-**`unpack`** (`reborn/modules/unpack`) reads a file of RAM banks, each packed on its own, into a program's banks, and
+**`unpack`** (`hydra-os/modules/unpack`) reads a file of RAM banks, each packed on its own, into a program's banks, and
 unpacks each where it lands.  It's for a program whose code or data comes from a file in banks (its overlays): a card
 reads some 270 cycles a byte, and unpacking costs some 40 a byte, so the fewer bytes read, the sooner it starts.  It's
 a library module of the paged ROM, maybe in a bank it shares with other modules, with one entry, `UNPACK_BANKS`, at
@@ -263,8 +263,8 @@ a library module of the paged ROM, maybe in a bank it shares with other modules,
 
 ## The IDML libraries
 
-**`idml`** and **`layout`** (`reborn/spec/idml.def`) read a page of [the grid](../10-grid.md) and lay it out in rows of
-characters, for a program to draw.  `textsurf` and `surf` are their users.  `idml` has the document and its looks:
+**`idml`** and **`layout`** (`hydra-os/spec/idml.def`) read a page of [the grid](../10-grid.md) and lay it out in rows
+of characters, for a program to draw.  `textsurf` and `surf` are their users.  `idml` has the document and its looks:
 
 | Entry | What it does |
 | :---- | :----------- |

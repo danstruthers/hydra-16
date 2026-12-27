@@ -9,8 +9,8 @@ A companion to COMMANDS-CRITIQUE.md, which covers the command path. This documen
 The aim is to find where the same idea is built many times, where per-feature code could be a generic mechanism
 driven by data, and where structure is set by accident rather than design.
 
-The numbers come from grep, wc and diff over the current tree (reborn/games, 2026-11-06). Treat counts as close,
-not exact. Paths are relative to reborn/games.
+The numbers come from grep, wc and diff over the current tree (hydra-os/games, 2026-11-06). Treat counts as close,
+not exact. Paths are relative to hydra-os/games.
 
 ---
 

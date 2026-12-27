@@ -6,7 +6,7 @@ of Core, Core Extension, Exception, Facility, File Access, Programming-Tools, Se
 Locals, Memory-Allocation and Block.  It's also **the login shell**: at its prompt, a line is Forth if its first word
 is a Forth word or a number, and an rc command line otherwise.
 
-Its sources are `reborn/modules/forth` (the core) and `reborn/forthlib` (the libraries).
+Its sources are `hydra-os/modules/forth` (the core) and `hydra-os/forthlib` (the libraries).
 
 ## Contents
 

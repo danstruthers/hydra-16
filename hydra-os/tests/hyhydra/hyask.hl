@@ -1,4 +1,4 @@
-; hyask.hl - /dev/ask, files whose questions a program answers (docs/design/plans/SEAL.md; reborn/modules/kdev/ask.inc).  One program is
+; hyask.hl - /dev/ask, files whose questions a program answers (docs/design/plans/SEAL.md; hydra-os/modules/kdev/ask.inc).  One program is
 ; all of them here, the one that answers and its readers: ready looks at a stream without waiting (0 seconds), and a look at a
 ; reader's asks its question, so each order of things is set up as it's to be.  Run as a script, as hydra.hl is (hylang hyask.hl,
 ; with harness.dl beside it on the card): the count, its status 1 if a check failed

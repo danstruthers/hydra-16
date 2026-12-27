@@ -3,9 +3,9 @@
 // callref.js - the book's system call reference, from the specification (base/spec/api.def, base/spec/errors.def):
 // each group's calls in a table, then each call under a heading of its own (its address, registers in and out,
 // errors, whether it waits, its HyForth word and hylang function, what it does), the error codes, and the constants
-// hydra.inc has.  It reads the spec with base/tools/apigen.js, and names the languages' forms as reborn/tools/apigen.js
-// makes them, so the reference says what the system does.  The text goes into the chapter between its markers,
-// <!-- calls:begin --> and <!-- calls:end -->, so what's written around it stays.
+// hydra.inc has.  It reads the spec with base/tools/apigen.js, and names the languages' forms as
+// hydra-os/tools/apigen.js makes them, so the reference says what the system does.  The text goes into the chapter
+// between its markers, <!-- calls:begin --> and <!-- calls:end -->, so what's written around it stays.
 //
 // Usage: node docs/build/callref.js [--check] [CHAPTER.md]
 //   --check       don't write: say if the chapter is out of date (exit 1)
@@ -16,7 +16,7 @@ const path = require('path');
 
 const REPO = path.join(__dirname, '..', '..');
 const base = require(path.join(REPO, 'base', 'tools', 'apigen.js'));
-const reborn = require(path.join(REPO, 'reborn', 'tools', 'apigen.js'));
+const hydraos = require(path.join(REPO, 'hydra-os', 'tools', 'apigen.js'));
 
 const hx = (v, n) => '$' + v.toString(16).toUpperCase().padStart(n, '0');
 const esc = t => String(t).replace(/\|/g, '\\|');
@@ -53,7 +53,7 @@ function reference() {
   const api = base.readApi(path.join(REPO, 'base', 'spec', 'api.def'));
   for (const c of api.calls) if (SAYS[c.name]) c.doc = SAYS[c.name];
   const errors = base.readErrors(path.join(REPO, 'base', 'spec', 'errors.def'));
-  const fc = reborn.forthCalls(api);
+  const fc = hydraos.forthCalls(api);
   const out = [];
   out.push('', 'Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: ' + api.calls.length +
     ' calls in ' + api.groups.length + ' groups.', '');
@@ -73,8 +73,8 @@ function reference() {
       out.push('| **Errors** | ' + esc(c.errorsText || '-') + ' |');
       out.push('| **Waits** | ' + (c.blocks || '-') + ' |');
       if (fc.includes(c)) {
-        out.push('| **HyForth** | `' + esc(reborn.forthName(c) + ' ' + reborn.forthEffect(c)) + '` |');
-        out.push('| **hylang** | `' + esc(reborn.hlName(c) + ' ' + c.hl) + '` |');
+        out.push('| **HyForth** | `' + esc(hydraos.forthName(c) + ' ' + hydraos.forthEffect(c)) + '` |');
+        out.push('| **hylang** | `' + esc(hydraos.hlName(c) + ' ' + c.hl) + '` |');
       }
       out.push('', c.doc.join(' '));
     }

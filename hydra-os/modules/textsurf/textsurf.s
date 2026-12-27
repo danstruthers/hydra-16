@@ -1,6 +1,6 @@
 ; ****************************************************************************
 ; textsurf - the grid's browser on a terminal (docs/design/plans/GRID.md, step 5).  Its sources, which surf's made of too, are in
-; reborn/surfer: surfer.inc says what it is.  A module of two banks of the paged ROM, where they run in place: they're too much for
+; hydra-os/surfer: surfer.inc says what it is.  A module of two banks of the paged ROM, where they run in place: they're too much for
 ; a RAM program ($0800-$6DFF) with room to grow.
 
 .include "hydra.inc"

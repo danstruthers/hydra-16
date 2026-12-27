@@ -2,7 +2,7 @@
 ; chips (bin/bios18_rockwell.bin, bin/prom0.bin ...: node build.js) and either runs for a while and shows the console's output,
 ; or is the serial console, live.  (hydra.dl is a test's run: sim/test.js --dl's.)
 ;
-; Usage (from reborn): danlang sim/dl/run.dl [options]
+; Usage (from hydra-os): danlang sim/dl/run.dl [options]
 ;   -i, --interactive   the terminal is the Hydra's serial console, in real time.  Ctrl-] x (or Ctrl-A x, as
 ;                       run.js's) quits, Ctrl-] r resets, Ctrl-] s shows the state, Ctrl-] h helps, Ctrl-] Ctrl-] types
 ;                       Ctrl-] (Ctrl-A Ctrl-A, Ctrl-A); Ctrl-C is the Hydra's

@@ -9,9 +9,9 @@
 //                 bus's lines against U47's fuse map (SPI.jed), a 1.8D board's bus left alone
 //   the cores     random programs (every opcode, the ports, T, U, V, W and W7, the I2C and SPI buses and the time chip) run by
 //                 the JS core and the WebAssembly one, on both boards: the same registers, RAM, cycles and devices
-//   --dl          and by danlang's (reborn/sim/dl: $DANLANG, or ../danlang's build): the same cycles, output and devices
+//   --dl          and by danlang's (hydra-os/sim/dl: $DANLANG, or ../danlang's build): the same cycles, output and devices
 //
-// Usage: node sim/tools/boardcheck.js [--dl] [--runs N] [--seed N]      (from reborn; N random programs, 60, 12 of them in danlang)
+// Usage: node sim/tools/boardcheck.js [--dl] [--runs N] [--seed N]      (from hydra-os; N random programs, 60, 12 of them in danlang)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -279,7 +279,7 @@ function firstIo(m, limit) {
   return at || limit + 100;
 }
 async function danlang() {
-  const bridge = require('../dl/bridge.js'), jobs = [], dir = path.join(BASE, '..', 'reborn', 'obj', 'dl', 'boardcheck');
+  const bridge = require('../dl/bridge.js'), jobs = [], dir = path.join(BASE, '..', 'hydra-os', 'obj', 'dl', 'boardcheck');
   fs.mkdirSync(dir, { recursive: true });
   for (const board of ['2.0A', '1.8D']) for (let k = 0; k < Math.min(RUNS, 12); k++) jobs.push([board, SEED + k]);
   const one = async ([board, seed]) => {

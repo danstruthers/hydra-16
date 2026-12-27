@@ -444,7 +444,7 @@ system's own message for a file that can't be read.
 #### Notes
 
 A page can have 32 pictures. They come after the page itself, one at a time, and at 115,200 baud one of 320 by 240 in
-256 colours takes a 2.0A board about 16 seconds in the emulator. `node reborn/sim/tools/png2bmx.js` on the PC makes a
+256 colours takes a 2.0A board about 16 seconds in the emulator. `node hydra-os/sim/tools/png2bmx.js` on the PC makes a
 BMX file from a PNG (Appendix H).
 
 #### See also

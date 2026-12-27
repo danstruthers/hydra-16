@@ -192,7 +192,7 @@ operating system on the same kernel: [chapter 3](03-base/README.md) is the base.
 
 ### HydraOS
 
-**HydraOS** is the operating system built on the base, in the repository's `reborn/` folder (it was rebuilt from
+**HydraOS** is the operating system built on the base, in the repository's `hydra-os/` folder (it was rebuilt from
 scratch in 2026, hence the name).  It uses the same BIOS ROM, byte for byte, and its own paged ROM:
 
 | Task | Module | What it does |
@@ -249,11 +249,11 @@ fractions and decimals, in any base.
 | `manual/` | The four books for users, students and teachers: the User's and Builder's Manual, the Student Companion, the Educator's Course Guide and the Technical Reference |
 | `board/` | The KiCad 9 schematics and PCBs: the main board (revision 2.0A), the memory card (and 1.8D's memory daughter card), the bus breakout card, the Vera X glue board |
 | `base/` | The base: the kernel (`kernel/`), the system calls' specification (`spec/`), `ser`, `kdev` and `wozmon` (`modules/`), the emulator (`sim/`), its tests, its ROM images (`bin/`) |
-| `reborn/` | HydraOS: its modules, its ROM disk (`romfs/`) and SD card (`sdcard/`), the SDKs (`sdk/`), its tests, its ROM images (`bin/`) |
+| `hydra-os/` | HydraOS: its modules, its ROM disk (`romfs/`) and SD card (`sdcard/`), the SDKs (`sdk/`), its tests, its ROM images (`bin/`) |
 | `old/` | The Hydra's first operating system (the 1.8C software), kept as it was |
 
 The ROM images are kept in Git, so you can program a board without building anything: `base/bin/` has the base's,
-`reborn/bin/` HydraOS's.  To build them yourself you need [Node.js](https://nodejs.org) 18 or later and
+`hydra-os/bin/` HydraOS's.  To build them yourself you need [Node.js](https://nodejs.org) 18 or later and
 [cc65](https://cc65.github.io/).
 
 ---
@@ -264,13 +264,13 @@ This is a tour of the running system.  Everything here works the same on a board
 
 ### Starting it
 
-You need Node.js (18 or later) and the repository.  From the repository's `reborn/` folder:
+You need Node.js (18 or later) and the repository.  From the repository's `hydra-os/` folder:
 
 ```
 $ node sim/run.js -i
 ```
 
-That boots HydraOS's images (`reborn/bin/`) in the emulator, in real time, with your terminal as the Hydra's serial
+That boots HydraOS's images (`hydra-os/bin/`) in the emulator, in real time, with your terminal as the Hydra's serial
 console.  (To build the images yourself first, `node build.js`, which needs cc65 too.)  The boot prints the kernel's
 banner, POST's results, each driver starting, and then the shell's prompt:
 
@@ -291,7 +291,7 @@ HyForth (Forth 2012), bye to end
 
 The emulator takes keys after **Ctrl-A**: Ctrl-A x quits, Ctrl-A r presses the reset button, Ctrl-A h lists the rest.
 
-If you'd rather not use a terminal, open `reborn/bin/hydra-16.html` (in Git, made by every build; `node sim/web.js`
+If you'd rather not use a terminal, open `hydra-os/bin/hydra-16.html` (in Git, made by every build; `node sim/web.js`
 makes it alone): the whole emulator as one web page, which needs nothing installed.  Open it in a browser, and the serial console is a terminal in the page (click it, and
 press Enter for its shell), with the Vera X's screen, a console of its own, beside it and a Sound button.
 
@@ -367,7 +367,7 @@ and **Ctrl-X** to leave.  The bottom two lines of the screen list the other keys
 
 The emulator puts HydraOS's **SD card** in SPI device 0, so it's at `/sd/0`.  It holds what isn't part of the system:
 the sample programs, the games, the sample songs, the benchmarks, and pages for `surf` and `textsurf`
-([the IDML tour](../reborn/sdk/idml/README.md), whose gallery has pictures: `surf /sd/0/pages/gallery`).
+([the IDML tour](../hydra-os/sdk/idml/README.md), whose gallery has pictures: `surf /sd/0/pages/gallery`).
 
 ```
 /> ls /sd/0
@@ -470,7 +470,7 @@ The numbers are exact: `1/3 + 1/6` is `1/2`, not 0.4999.  [Chapter 6](06-languag
 
 ### A program of your own
 
-The SDKs are in `reborn/sdk`.  To build a sample in a folder of your own (this needs cc65):
+The SDKs are in `hydra-os/sdk`.  To build a sample in a folder of your own (this needs cc65):
 
 ```
 $ mkdir hi

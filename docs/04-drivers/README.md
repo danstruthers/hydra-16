@@ -34,7 +34,7 @@ boot script](../03-base/boot.md#hydraoss-boot-script) starts the rest; these are
 | A | | `cons screen` | `#k` the Vera X's console (none without a card: it ends) | `/dev`, for a shell on the screen |
 
 **Few tasks are kept standing.**  There are only sixteen, so what can share a task does: GPIO and I2C are in `kdev`
-(HydraOS's `kdev` is the base's with them added: `reborn/modules/kdev`), and so is the Vera X's keyboard and mouse,
+(HydraOS's `kdev` is the base's with them added: `hydra-os/modules/kdev`), and so is the Vera X's keyboard and mouse,
 which `kdev` looks at between its calls (`SRV_NAP`), where once a program, `input`, did.  `init` doesn't stay either:
 it becomes the shell.
 

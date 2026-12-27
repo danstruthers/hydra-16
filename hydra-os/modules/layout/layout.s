@@ -2,7 +2,7 @@
 ; layout - IDML's layout (docs/design/idml.md; docs/design/plans/GRID.md, step 3a): the document idml read, in rows for
 ; a program to draw; and its colours.
 ; A library module (HT_LIBRARY) of one bank of the paged ROM, run in its caller's task through XCALL (spec/idml.def); its sources
-; are in reborn/idml.
+; are in hydra-os/idml.
 
 .include "hydra.inc"
 .include "hyx2.inc"

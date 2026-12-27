@@ -19,8 +19,8 @@ standard C (stdio, files, `malloc`, `printf`, `system`, `signal`, conio) works o
 
 ## The SDK
 
-The C SDK is `reborn/sdk/c`; the build makes its library and copies it, with the generated headers and the samples, to
-`reborn/bin/sdk/c`, to take anywhere.
+The C SDK is `hydra-os/sdk/c`; the build makes its library and copies it, with the generated headers and the samples, to
+`hydra-os/bin/sdk/c`, to take anywhere.
 
 | File | What it is |
 | :--- | :--------- |

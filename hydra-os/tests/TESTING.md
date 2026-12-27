@@ -9,14 +9,13 @@ round, after all the merges.
 
 `node sim/test.js --changed [REF]` runs only the tests that the files changed since REF can affect (since its merge
 base with HEAD). `--changed=REF` names it. Without one, the REF is the repository's main branch, `main` (its merge
-base with HEAD), or HEAD's parent where there's none (`defaultRef` in `../base/sim/select.js`). Since `main` is far
-behind a branch of the game's work, name the branch your work began from (today `reborn-commands`) to run only what
-your change can affect. The files are everything committed since the merge base, everything staged or not, and the
-new files git doesn't ignore.
+base with HEAD), or HEAD's parent where there's none (`defaultRef` in `../base/sim/select.js`). If your work began
+from another branch that's well ahead of `main`, name that one, to run only what your change can affect. The files are
+everything committed since the merge base, everything staged or not, and the new files git doesn't ignore.
 
 - Each file maps to areas through the table in `tests/areas.js` (`rules`: the first rule that matches the path).
-  For example, `base/kernel`, `reborn/modules/rc`, `reborn/sim` and `reborn/tools` run every test.
-  `reborn/games/` and `reborn/bank/` run the game's tests (dq0..., hmchar...). `reborn/modules/basic` runs BASIC's
+  For example, `base/kernel`, `hydra-os/modules/rc`, `hydra-os/sim` and `hydra-os/tools` run every test.
+  `hydra-os/games/` and `hydra-os/bank/` run the game's tests (dq0..., hmchar...). `hydra-os/modules/basic` runs BASIC's
   tests and those that see the ROM's layout. `tests/mod/t_task` runs the tests that boot `t_task`. The design
   documents (`*.md` in games/, docs/, manual/) run nothing.
 - A path that no rule names runs **every** test. A `word:NAME` rule that matches no test runs every test too.
@@ -224,7 +223,7 @@ timed from its Enter to the same targets. In dq0fightcmd, dq0fightmid, dq0felled
 
 **2. Before reporting** (the brief's checks): everything the change can affect, in one command:
 
-    node sim/test.js --tier report --changed reborn-commands
+    node sim/test.js --tier report
 
 This runs, one step after another with one summary at the end:
 

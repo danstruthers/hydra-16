@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ****************************************************************************
-// build.js - builds the base (docs/design/plans/BASE.md, in reborn/docs): the Hydra-16's kernel, the system calls
+// build.js - builds the base (docs/design/plans/BASE.md): the Hydra-16's kernel, the system calls
 // and the parts every system on it shares:
 //   1. tools/apigen.js     spec/api.def, errors.def -> the jump table, the error codes and texts, api.json (obj/gen),
 //                          and the assembly SDK's hydra.inc (sdk/asm: in Git)
@@ -28,7 +28,7 @@
 // The assembler's runs are kept in obj/cache (tools/objcache.js: by a hash of everything each read), and a run whose
 // inputs are all as they were isn't run again: --no-cache runs every one (and keeps none), --clean empties the cache
 // first.
-// HydraOS (../reborn/build.js) runs this first, and builds its modules, its paged ROM and its SDKs with what this
+// HydraOS (../hydra-os/build.js) runs this first, and builds its modules, its paged ROM and its SDKs with what this
 // gives: buildModule (a module, or a RAM program, with the base's includes: sdk/asm, include, obj/gen, lib),
 // assemble, the cc65 tools, the hardware test, readManifest (a rom.txt).
 // The cc65 tools: $CC65_BIN, else $CC65_HOME/bin (as the repository's CI sets it), else CC65_DIR/bin (on Windows),
@@ -37,8 +37,8 @@
 // generator and optimizer (tools/cc65/*.patch: the cc65 clone's branch hydra-optfix), built for 64-bit Windows (its
 // VERSION.txt says how; tools/cc65/README.md how to make it again).  Elsewhere, cc65 built from the same source with
 // those patches (as the CI builds it), by CC65_HOME or the PATH.  Its ca65 knows WAI and STP as the W65C02's (--cpu
-// W65C02), not the 65C02's (Rockwell's) as 2.19's did.  reborn/build.js, old/build.js and the tools (sim/lib/hubown.js,
-// sim/tools/nprof.js) find the tools by tool () here, or the same way.
+// W65C02), not the 65C02's (Rockwell's) as 2.19's did.  hydra-os/build.js, old/build.js and the tools
+// (sim/lib/hubown.js, sim/tools/nprof.js) find the tools by tool () here, or the same way.
 //
 // Usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]
 //   --acia: the chip whose build is the last, its objects left in obj/ for the tests (rockwell unless it's wdc: a WDC

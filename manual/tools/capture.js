@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// capture.js - the book's examples, from the Hydra itself: HydraOS booted in the emulator (reborn/sim/run.js's
+// capture.js - the book's examples, from the Hydra itself: HydraOS booted in the emulator (hydra-os/sim/run.js's
 // machine), a script's lines typed at its prompts one by one, and what the console showed, cleaned up as a terminal
 // would show it (its escape sequences acted on or dropped; CR LF as a line's end).
 //
@@ -28,10 +28,10 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const REBORN = path.join(__dirname, '..', '..', 'reborn');
-const run = require(path.join(REBORN, 'sim', 'run.js'));
-const { VT } = require(path.join(REBORN, '..', 'base', 'sim', 'lib', 'vt.js'));
-const { encodePng } = require(path.join(REBORN, '..', 'base', 'sim', 'lib', 'png.js'));
+const HYDRAOS = path.join(__dirname, '..', '..', 'hydra-os');
+const run = require(path.join(HYDRAOS, 'sim', 'run.js'));
+const { VT } = require(path.join(HYDRAOS, '..', 'base', 'sim', 'lib', 'vt.js'));
+const { encodePng } = require(path.join(HYDRAOS, '..', 'base', 'sim', 'lib', 'png.js'));
 
 const RTC_TIME = Date.UTC(2026, 9, 12, 9, 41, 0) / 1000;
 
@@ -57,8 +57,8 @@ function parseArgs(argv) {
 
 // The PC, with a /grid of one host, localhost: its files are samples/grid/host's, its directories written by whoever visits
 function gridPc(board) {
-  const { gridOf } = require(path.join(REBORN, 'tests', 'gridhost.js'));
-  const { createPcHost } = require(path.join(REBORN, 'sim', 'lib', 'pchost.js'));
+  const { gridOf } = require(path.join(HYDRAOS, 'tests', 'gridhost.js'));
+  const { createPcHost } = require(path.join(HYDRAOS, 'sim', 'lib', 'pchost.js'));
   const tree = { '/': {} }, write = [];
   const add = (dir, at) => {
     for (const n of fs.readdirSync(dir)) {
@@ -217,7 +217,7 @@ function capture(script, o) {
   if (o.vera) opt.vera = true;
   if (o.smc) opt.smc = true;
   if (o.rtc) opt.rtc = RTC_TIME;
-  opt.sd = o.sd ? [cardCopy(0, path.join(REBORN, 'bin', 'sdcard.img'))] : [];
+  opt.sd = o.sd ? [cardCopy(0, path.join(HYDRAOS, 'bin', 'sdcard.img'))] : [];
   if (o.grid) opt.pcHost = gridPc(board);
   const m = run.boot(opt);
   const limit = o.cycles * 1e6 * mult;

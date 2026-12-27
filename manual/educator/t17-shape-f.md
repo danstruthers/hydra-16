@@ -24,7 +24,7 @@ emulator started with `--boot`). Match each line of the log to its step, and fin
 
 **Notes.** This session is for seeing a whole system start, in one session. The log is in section 7.4 already, so
 the work is in the matching, and in the source. The kernel's start is in `base/kernel/reset.s`, and `init`'s is in
-`reborn/modules/init/init.s`.
+`hydra-os/modules/init/init.s`.
 
 **The answer.** A good report has a table of the eight steps of section 7.4. Each step has its lines from the log
 and the file that does it.
@@ -138,7 +138,7 @@ To stop the busy programs afterwards, type `ps`, and `kill` each one.
 ### The race
 
 **The task.** Run the samples `race`, `chorus`, `philo` and `prodcons` (in `/sd/0/sample/c`). Then read `race`'s
-source, `reborn/sdk/c/samples/race/race.c` in the repository. Explain why adds are lost without the lock, and how the
+source, `hydra-os/sdk/c/samples/race/race.c` in the repository. Explain why adds are lost without the lock, and how the
 lock stops it. What does the lock cost?
 
 **Notes.** This session only reads the race in C. Session 7 writes it in assembly, after Lab 25 has taught the

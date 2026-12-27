@@ -31,7 +31,7 @@
 //   obj/gen/numconst.inc  the math library's constants (pi, log 2, log 10) at NC_BITS bits, from sim/tools/numref.js:
 //                         the numbers library's INIT puts them in the state's cache (docs/design/plans/NUMSPEED.md)
 //
-// Usage: node tools/apigen.js [ROOT]       (ROOT: the reborn folder; default: this file's parent; the base's is ../base)
+// Usage: node tools/apigen.js [ROOT]       (ROOT: the hydra-os folder; default: this file's parent; the base's is ../base)
 // From Node: require('./apigen.js').generate(root) gives { calls, errors, consts, groups, numbers, asm, sha }; readNumbers(file)
 // reads spec/numbers.def (or asm.def, idml.def, sha.def) alone.
 'use strict';

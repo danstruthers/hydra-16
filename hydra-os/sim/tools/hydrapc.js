@@ -61,7 +61,7 @@
 // mustn't lock the keyboard for good.  Ctrl-C and Ctrl-\ never wait: the Hydra acts on them as they come, and the
 // program they stop may be the one that isn't reading.
 //
-// It needs the serialport package: npm install, in reborn/sim (its package.json).  It asserts RTS (and DTR) once the port
+// It needs the serialport package: npm install, in hydra-os/sim (its package.json).  It asserts RTS (and DTR) once the port
 // is open: the Hydra's ACIA sends only while its ~CTS is asserted, which is the PC's RTS (DE-9 pin 7), and serialport
 // leaves RTS off without hardware flow control.  (It doesn't wait on CTS itself: the Hydra's ACIA can't raise its RTS
 // without turning its own transmitter off, so its flow control is XON/XOFF.)

@@ -10,7 +10,7 @@
 //                         SDK's: in Git, so a program, a module or an OS can be built against it without a build;
 //                         the build makes it again, the same unless spec/ changed)
 //   obj/gen/api.json      the calls and errors as data (the emulator names calls with it: sim/run.js --trace-calls)
-// HydraOS's tools/apigen.js (reborn/) reads the same spec with readApi and readErrors and makes the rest: the languages'
+// HydraOS's tools/apigen.js (hydra-os/) reads the same spec with readApi and readErrors and makes the rest: the languages'
 // bindings (HyForth's, hylang's, BASIC's, C's) and the reference, api.md.
 //
 // Usage: node tools/apigen.js [ROOT]       (ROOT: the base folder; default: this file's parent)

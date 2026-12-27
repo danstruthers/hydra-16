@@ -17,8 +17,8 @@ This file is a newcomer's map:
 - a glossary;
 - how to add a verb, a sentence, a kind of thing, a fixture and a denizen kind.
 
-Paths are relative to reborn/games, and a bare file name is games/dq0's own; build.js, sim/, tests/, tools/ and
-modules/ are relative to reborn/.
+Paths are relative to hydra-os/games, and a bare file name is games/dq0's own; build.js, sim/, tests/, tools/ and
+modules/ are relative to hydra-os/.
 A file:line is the line at the time of writing (2026-11-17, commit a46c5c38); lines move, so search for the name
 given beside it.
 
@@ -92,11 +92,11 @@ Their roles are hub.h's `enum { T_UI, T_WORLD, T_DENIZENS, T_REFEREE, T_SOUND, T
 
 Each task is started with the hub's segment, its role and the lib folder (hub.c:315-334).
 
-**The other programs** in reborn/games:
+**The other programs** in hydra-os/games:
 - **dq0life** keeps a life's record (life.dat). `dq0 -d DIR` runs it when no game is going in the folder; it runs
   themegen's rumours, the account and dq0end in turn.
 - **dq0end** tells the life's account at a death.
-- **themegen** makes a region's history and theme from a seed, with the bank programs in reborn/bank (histgen,
+- **themegen** makes a region's history and theme from a seed, with the bank programs in hydra-os/bank (histgen,
   goalgen, linegen, namegen, stratagen). It writes theme.txt, then runs themec. dq0 runs it for a seed of 65,536 or
   more, or with `-t FILE`.
 - **themec** is the one theme compiler and checker: every goal reachable, every faction placed. themegen runs it, and
@@ -296,11 +296,11 @@ peoples.txt and deities.txt.
 - the .dat files above.
 
 bin/prom*.bin, bin/gamerom.bin and bin/sdcard.img are build outputs that are kept in git: rebuild and commit them with a change to
-what's in them (reborn/.gitignore:1-2).
+what's in them (hydra-os/.gitignore:1-2).
 
 ## 4. Build, run and test
 
-**Build.** `node build.js` in reborn/ builds everything: the BIOS, the modules (dq0lib among them), the games, the SD
+**Build.** `node build.js` in hydra-os/ builds everything: the BIOS, the modules (dq0lib among them), the games, the SD
 card's image and the paged ROM's images. The kernel is built for each serial chip, the rest once; cc65's, ca65's and
 od65's runs are kept in obj/cache (base/tools/objcache.js), and a run whose every input is unchanged is taken from
 there, so a build redoes only what a change reaches. Run it in the background still: its wall time is what the

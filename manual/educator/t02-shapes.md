@@ -581,9 +581,9 @@ A fair weighting: the lab reports 60%, the essay 40%.
 
 **Materials, for a section of 24:**
 
-* 24 computers with the emulators: the web page, and the terminal emulator (`node reborn/sim/run.js`) for its
+* 24 computers with the emulators: the web page, and the terminal emulator (`node hydra-os/sim/run.js`) for its
   `--pc-dir` and its task display;
-* the repository, for the source: `base/kernel` for the kernel, and `reborn/sdk` for the samples' sources;
+* the repository, for the source: `base/kernel` for the kernel, and `hydra-os/sdk` for the samples' sources;
 * a real Hydra at the front, if you have one;
 * the lab sheets for Labs 4, 7, 10, 14, 24, 25 and 26, and Topic 17's task sheets, printed or as files.
 

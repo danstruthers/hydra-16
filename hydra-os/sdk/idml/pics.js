@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pics.js - makes the tour's pictures (*.bmx, in Git beside it): node reborn/sdk/idml/pics.js
+// pics.js - makes the tour's pictures (*.bmx, in Git beside it): node hydra-os/sdk/idml/pics.js
 // Each is drawn by a sum, so that none is anybody's.  (To make one from a PNG: sim/tools/png2bmx.js)
 'use strict';
 const fs = require('fs'), path = require('path');

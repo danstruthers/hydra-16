@@ -397,7 +397,7 @@ calculator.
 ## 1.7 What you need
 
 **To use the Hydra on a PC**, all you need is a web browser and one file, the emulator's page `hydra-16.html`. It's
-ready to use in the project's `reborn/bin` folder, or someone may give you a copy. Chapter 2 shows you where it
+ready to use in the project's `hydra-os/bin` folder, or someone may give you a copy. Chapter 2 shows you where it
 comes from, and how to use it.
 
 **To build and use a real Hydra-16**, you will need:

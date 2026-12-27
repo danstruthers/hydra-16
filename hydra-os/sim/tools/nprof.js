@@ -19,7 +19,7 @@
 //   --tree N     the N routines that took the most, inclusive of what they call
 //   --local      cheap local labels (@name) as their own, under their routine's name
 //   --only       those stretches alone in the report
-//   --build TREE another tree's build (its reborn folder): the default is this one's
+//   --build TREE another tree's build (its hydra-os folder): the default is this one's
 //   --fl NAME,.. HyForth libraries (obj/forthlib/NAME.fl) by their labels (NAME/NAME.lbl): each found in the task's
 //                RAM at the first mark (where its image, relocated, matches), its code then counted as NAME.fl's
 //                labels, and its routines in --tree as the ROM's are

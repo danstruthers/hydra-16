@@ -22,8 +22,8 @@ how to share files between your PC and the Hydra.
 ## 2.1 The emulator in a web browser
 
 The web emulator is one file called **hydra-16.html**. Your teacher may give it to you, or you can take it from the
-project. It's in the `reborn/bin` folder, beside the ROM images, ready to use. On the project's GitHub page, open
-`reborn/bin/hydra-16.html` and use the *Download raw file* button.
+project. It's in the `hydra-os/bin` folder, beside the ROM images, ready to use. On the project's GitHub page, open
+`hydra-os/bin/hydra-16.html` and use the *Download raw file* button.
 
 Nothing needs to be installed. To start the emulator, open the file in a web browser. Chrome, Edge, Firefox and
 Safari all work, and double-clicking the file is usually enough.
@@ -181,25 +181,25 @@ The project's folder holds these folders:
 | Folder | What's in it |
 |---|---|
 | `base` | The kernel, which is the heart of HydraOS, and the core of the emulator |
-| `reborn` | The rest of HydraOS: its drivers, shells, languages and tools, its ROM images, and its emulator |
+| `hydra-os` | The rest of HydraOS: its drivers, shells, languages and tools, its ROM images, and its emulator |
 | `board` | The Hydra-16's circuit board design, for the KiCad design program |
 | `manual` | This book, the Student Companion, the Educator's Course Guide and the Technical Reference |
 | `docs` | The design documents: the architecture, every driver's files and commands, the expansion cards, the quirks |
 | `old` | The first HydraOS, kept for the record. Nothing in this book needs it |
 
-Everything you need to *run* the emulator is already there, including the ROM images in `reborn/bin`. You do not
+Everything you need to *run* the emulator is already there, including the ROM images in `hydra-os/bin`. You do not
 need to build anything.
 
-The web emulator is there too, ready made: `reborn/bin/hydra-16.html`. Building HydraOS (section 2.7) makes it
+The web emulator is there too, ready made: `hydra-os/bin/hydra-16.html`. Building HydraOS (section 2.7) makes it
 again, from the new ROM images. To make only the page, open a terminal window and go to the project's folder. On
 Windows the terminal is *Command Prompt* or *PowerShell*, and on a Mac or Linux it's *Terminal*. Then type:
 
 ```text
-node reborn/sim/web.js
+node hydra-os/sim/web.js
 ```
 
-That writes the page to `reborn/bin/hydra-16.html`. Copy it anywhere you like. To try it straight away, type
-`node reborn/sim/web.js --serve`. That serves the page on your PC, at **http://localhost:8017**.
+That writes the page to `hydra-os/bin/hydra-16.html`. Copy it anywhere you like. To try it straight away, type
+`node hydra-os/sim/web.js --serve`. That serves the page on your PC, at **http://localhost:8017**.
 
 ## 2.4 The emulator in a terminal window
 
@@ -208,7 +208,7 @@ for exploring. There's a monitor that stops the processor and looks at its memor
 piece of hardware. In a terminal window, in the project's folder, type:
 
 ```text
-node reborn/sim/run.js -i
+node hydra-os/sim/run.js -i
 ```
 
 The `-i` means *interactive*. Your terminal becomes the Hydra's serial console, running in real time. After the
@@ -236,7 +236,7 @@ You choose the Hydra's hardware by adding **options** after `-i`. For example, t
 Vera X card and its keyboard and mouse, and shows the Vera X's screen in your web browser:
 
 ```text
-node reborn/sim/run.js -i --vera --smc --view
+node hydra-os/sim/run.js -i --vera --smc --view
 ```
 
 Open **http://localhost:8016** in your browser to see the screen, and click on it to use its keyboard and mouse. Your
@@ -287,7 +287,7 @@ The emulator can also run by itself, type a few things, and print what happened.
 keys to type with `--input`:
 
 ```text
-node reborn/sim/run.js --input "\w\w\w2 3 + .\r" --cycles 40000000
+node hydra-os/sim/run.js --input "\w\w\w2 3 + .\r" --cycles 40000000
 ```
 
 Each `\w` waits four million clock beats, which is a little over half a second. The three at the start give HydraOS
@@ -302,7 +302,7 @@ When you start the terminal emulator with `--pc-dir`, the Hydra can see a folder
 `/pc`:
 
 ```text
-node reborn/sim/run.js -i --pc-dir C:\Users\you\hydra-files
+node hydra-os/sim/run.js -i --pc-dir C:\Users\you\hydra-files
 ```
 
 On the Hydra, `ls /pc` lists the files in that folder. You can read them, run them, copy files into the folder and
@@ -321,12 +321,12 @@ The Hydra keeps files on SD cards. The emulator's SD cards are **image files** o
 file that holds everything that would be on a card, block by block.
 
 When you start the terminal emulator without any `--sd` option, it uses HydraOS's own sample card,
-`reborn/bin/sdcard.img`. It keeps any changes you make only in memory, so the sample card itself never changes. For
+`hydra-os/bin/sdcard.img`. It keeps any changes you make only in memory, so the sample card itself never changes. For
 a card of your own that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
 
 ```text
-node reborn/sim/tools/hydrafs.js mkfs mycard.img 32 MYCARD
-node reborn/sim/run.js -i --sd mycard.img
+node hydra-os/sim/tools/hydrafs.js mkfs mycard.img 32 MYCARD
+node hydra-os/sim/run.js -i --sd mycard.img
 ```
 
 The first command makes a new, empty 32 MB card called MYCARD. The Hydra sees it as `/sd/0`, and everything you
@@ -346,9 +346,9 @@ save there stays in `mycard.img`.
 | `import IMAGE FOLDER [PATH]` | Copies a whole folder from your PC onto the card |
 | `check IMAGE` | Checks the card for errors |
 
-To put an image onto a real SD card for a real Hydra, use `reborn/sim/tools/sdwrite.js`, or any "disk imager"
-program. First, `node reborn/sim/tools/sdwrite.js --list` lists your PC's disks, so you can find the card. Then
-`node reborn/sim/tools/sdwrite.js IMAGE DISK` writes the image. Before it writes anything, it checks that the disk
+To put an image onto a real SD card for a real Hydra, use `hydra-os/sim/tools/sdwrite.js`, or any "disk imager"
+program. First, `node hydra-os/sim/tools/sdwrite.js --list` lists your PC's disks, so you can find the card. Then
+`node hydra-os/sim/tools/sdwrite.js IMAGE DISK` writes the image. Before it writes anything, it checks that the disk
 really is a removable card, and asks you to confirm.
 
 > **CAUTION:** Writing an image to a disk erases everything that was on the disk. Make very sure you choose the SD
@@ -364,11 +364,11 @@ nothing to install. On Linux or a Mac, build cc65 from its source with those fix
 folder. `base/tools/cc65/README.md` shows how. Then, in the project's folder, type:
 
 ```text
-node reborn/build.js
+node hydra-os/build.js
 ```
 
 In about twenty seconds, it builds the kernel and every driver, shell, language and tool. Then it writes new ROM
-images to `reborn/bin`:
+images to `hydra-os/bin`:
 
 * `bios_rockwell.bin` and `bios_wdc.bin` are for the kernel ROM. There's one for each kind of serial chip a Hydra
   can have (section 4.4). The two `bios18` files are for the older boards, 1.8C and 1.8D.

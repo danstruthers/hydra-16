@@ -1,6 +1,6 @@
 // ****************************************************************************
 // select.js - the tests a change can affect: sim/test.js's --changed, --near and --list (the tiers of checks:
-// reborn/tests/TESTING.md).  The files changed since a git REF (its merge base with HEAD: what's committed since, what's
+// hydra-os/tests/TESTING.md).  The files changed since a git REF (its merge base with HEAD: what's committed since, what's
 // staged and not, and the new files git doesn't ignore) each mapped to areas by a system's table of paths (its
 // tests/areas.js: the first of its rules that matches), and the tests that depend on those areas the ones run.  Erring
 // on the side of running more: a path no rule names runs every test.
@@ -112,7 +112,7 @@ function declsOf(lines, ex, shared) {
   return { decls, byName, lookup };
 }
 
-// A helper module (the tests files' shared helpers: reborn/tests/lib/*.js): its declarations before its exports, read
+// A helper module (the tests files' shared helpers: hydra-os/tests/lib/*.js): its declarations before its exports, read
 // as a tests file's are (shared: the helper modules' before it), for the tests whose entries use them.  OUT: null (not
 // read), or { lines, decls, byName, items (testTexts's: every tests file's, once they're read), lineOf(n) (1-based)
 // -> { decl } | { global: true } (its requires, its exports: every test's) | { none: true } (a comment, a blank) }

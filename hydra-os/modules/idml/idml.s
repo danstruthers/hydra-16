@@ -2,7 +2,7 @@
 ; idml - IDML's reader and looks (docs/design/idml.md; docs/design/plans/GRID.md, step 3a): a document read into
 ; RAM banks, and the looks it has.
 ; A library module (HT_LIBRARY) of one bank of the paged ROM, run in its caller's task through XCALL (spec/idml.def); its sources
-; are in reborn/idml.
+; are in hydra-os/idml.
 
 .include "hydra.inc"
 .include "hyx2.inc"

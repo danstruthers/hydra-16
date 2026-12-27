@@ -22,7 +22,7 @@ const STAMP = (Date.UTC(2026, 0, 1) - Date.UTC(2000, 0, 1)) / 1000;   // 2026-01
 
 function build(root, out = path.join(root, 'bin', 'sdcard.img')) {
   const files = romfs.manifest(path.join(root, 'sdcard', 'sdcard.txt'));
-  const tmp = path.join(os.tmpdir(), 'reborn-sdcard-' + process.pid + '.img');
+  const tmp = path.join(os.tmpdir(), 'hydraos-sdcard-' + process.pid + '.img');
   try {
     hydrafs.setNow(STAMP);
     hydrafs.mkfs(tmp, SIZE_MB, LABEL, undefined, false, 0);

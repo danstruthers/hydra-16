@@ -1,10 +1,10 @@
 // kwsrc.js KEYWORD ...: what HyBASIC's source says of each keyword, for the Technical Reference's writer: the comment
-// blocks of reborn/modules/basic that name the keyword in capitals as a word, each with its file and line (run from the
-// repository's root; KW_MAX=n: at most n blocks a keyword, 14 if it isn't set)
+// blocks of hydra-os/modules/basic that name the keyword in capitals as a word, each with its file and line (run from
+// the repository's root; KW_MAX=n: at most n blocks a keyword, 14 if it isn't set)
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const dir = path.join(process.cwd(), 'reborn', 'modules', 'basic');
+const dir = path.join(process.cwd(), 'hydra-os', 'modules', 'basic');
 const files = fs.readdirSync(dir).filter(f => /\.(inc|s)$/.test(f));
 const src = files.map(f => ({ f, L: fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/) }));
 const max = +(process.env.KW_MAX || 14);

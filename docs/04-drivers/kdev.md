@@ -3,7 +3,7 @@
 **kdev** (`base/modules/kdev/kdev.s`) serves the kernel's own devices: the root of the file tree, `null` and the
 kernel's messages, the clock, the paged ROM's modules, the tasks (`/proc`), pipes, the environment, shared segments'
 names, and raw RAM.  It's a boot driver like any other (task E), not the kernel: the
-kernel keeps the tables, and kdev turns them into files.  HydraOS's kdev (`reborn/modules/kdev`: the base's source,
+kernel keeps the tables, and kdev turns them into files.  HydraOS's kdev (`hydra-os/modules/kdev`: the base's source,
 with its own added) also serves [GPIO and I2C](gpio.md) and [the files whose questions programs
 answer](#files-whose-questions-a-program-answers), and reads [the Vera X's keyboard and
 mouse](video.md#the-keyboard-and-the-mouse), so that those take no tasks of their own.  [Files, servers and
@@ -212,7 +212,7 @@ its own, so a variable set there ends with the line: start `rc` for a session th
 
 ## Files whose questions a program answers
 
-`#q`, bound at `/dev/ask` (HydraOS's: `reborn/modules/kdev/ask.inc`).  Only a driver can serve files, but any program can
+`#q`, bound at `/dev/ask` (HydraOS's: `hydra-os/modules/kdev/ask.inc`).  Only a driver can serve files, but any program can
 answer the questions written to a file here.
 
 **The reader's side** is a file like any other, `/dev/ask/NAME`:

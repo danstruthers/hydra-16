@@ -52,7 +52,7 @@ the Hydra, at `/grid` (Chapter 26). It needs Node.js, which you installed in
 Chapter 2. The first time, install the part it uses to talk to serial ports:
 
 ```text
-cd hydra-16/reborn/sim
+cd hydra-16/hydra-os/sim
 npm install
 ```
 
