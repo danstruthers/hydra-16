@@ -415,7 +415,8 @@ call TASKFORE task impl=K_TASKFORE far
   doc:    others whenever it can run: at the next switch (a tick at most), not after a round of everything else
   doc:    that's busy; and a driver serving its call goes first with it, and after it, whenever it can run, till a
   doc:    foreground task calls another (the work it left the driver: a console's words out as they're written,
-  doc:    not behind the background's).  For a program whose answer to a key runs
+  doc:    not behind the background's); and so does a driver that one calls in its turn (the screen's, for the
+  doc:    console).  For a program whose answer to a key runs
   doc:    through tasks of its own while others work in the background (a game's: its UI, parser and world first;
   doc:    its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the
   doc:    background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the

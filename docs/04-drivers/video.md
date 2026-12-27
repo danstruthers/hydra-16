@@ -171,8 +171,9 @@ consoles](serial.md#two-consoles-the-serial-port-and-the-screen)).  Its `cons` w
 
 With the card's **input controller**, the X16's SMC (an ATtiny861 running the X16's firmware, a PS/2 keyboard and
 mouse on it, on the I2C bus at `$42`), the screen is a computer of its own.  **`kdev`** reads it, between its calls
-(`SRV_NAP`: [the kernel](../03-base/kernel.md#tasks)): 67 times a second while keys or the mouse are coming, and 10
-times a second after 2 s of nothing (a look that finds nothing is one byte on the bus).  The controller is looked for
+(`SRV_NAP`: [the kernel](../03-base/kernel.md#tasks)): 100 times a second while someone types (2 s after each key)
+or moves the mouse (1/4 s), and 20 times a second otherwise, from an Enter on too, so a program's answer to the line has
+the time (a look that finds nothing is one byte on the bus).  The controller is looked for
 as the system starts, three times a second apart; with none, `kdev` is an ordinary driver, `idle` in `ps`.  The
 controller holds only 15 key codes (some five letters), so these looks take the
 [foreground](../03-base/kernel.md#tasks)'s turns: a program that keeps the CPU busy there doesn't make it lose keys.

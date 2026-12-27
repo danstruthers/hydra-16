@@ -155,7 +155,8 @@ waiting.
   (`TF_FORE`).  The scheduler picks a foreground task that can run before the round robin's, at the next switch (a tick
   at most) rather than after a round of every busy task, and a driver serving a foreground task's call counts as one
   with it, and after it, whenever it can run, till a foreground task calls another (the work the call left it, a
-  console's words painted as they're written rather than behind the background's; a KCALL isn't such a call).  Its
+  console's words painted as they're written rather than behind the background's; a KCALL isn't such a call).  So does
+  a driver that one calls in its turn, however many calls down (the screen's, painting the console's words).  Its
   turns go by the ticks: the foreground has `FORE_RUN` (8) ticks at most, then the background the rest of a tick, its
   tasks in turn, so a foreground task busy for good still leaves every other task its turn.  It's for a program whose
   answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and

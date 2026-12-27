@@ -22,7 +22,7 @@
 ;               With "subaddress 1" (or 2), the offset is the device's register: written first (a byte, or two,
 ;               high first), then the data (a read: the register written, a repeated start, then the read), as a
 ;               24C02's or a sensor's registers are.  A device that doesn't answer: E_IO
-;   /ctl        speed N (kHz, 1-100: the bit-banging's delay; it tops out near 40 kHz at 3.58 MHz, 80 at 7.16),
+;   /ctl        speed N (kHz, 1-100: the bit-banging's delay; it tops out near 45 kHz at 3.58 MHz, 90 at 7.16),
 ;               subaddress N (0, 1 or 2).  It reads as them.  And act: the input controller's activity light (the SMC's LED, its
 ;               register 5) on, and off again ACT_HOLD after the last act (the input controller's looks turn it
 ;               off: input.inc); the storage driver's, as it reads and writes a card's blocks.  While kdev looks
