@@ -76,7 +76,8 @@ they're history, and not needed to use the system.
 
 ## Printing it
 
-[hydra-16.pdf](hydra-16.pdf) is the whole book as one PDF, with its contents as bookmarks: `node docs/build/docpdf.js`
-makes it again (it needs Edge or Chrome).  The parts list is made from the schematics by `node docs/build/bom.js`, and
+[hydra-16.pdf](hydra-16.pdf) is the whole book as one PDF, with its contents as bookmarks.  It's made for each release,
+so it can be behind these pages; `node docs/build/docpdf.js` makes it again (it needs Edge or Chrome), and `--tag NAME`
+has its links go to that release's files.  The parts list is made from the schematics by `node docs/build/bom.js`, and
 the call reference from the specification by `node docs/build/callref.js`: both run whenever the board or the calls
 change, and the repository's checks fail if they haven't.

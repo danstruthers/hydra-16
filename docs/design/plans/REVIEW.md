@@ -862,8 +862,13 @@ must come out byte for byte as before, which is the best check there is that a m
 | 7 | **The game out**: `games/`, with one hook in HydraOS's build ("also build this folder: its programs, card list, ROM modules, tests").  A build without it is then possible | Same images with the game; the system's tests without it |
 | 8 | `pc/`, `sim/measure`, `tests/ref`, `lib/`; short files at the three old names | Same images |
 | 9 | `old/`'s three test files moved, then `old/` removed; the old plans to `docs/design/old` | The whole suite |
-| 10 | With the next real change to the ROMs: the signature, the kernel's version line | The whole suite |
+| 10 | With the next real change to the ROMs: the signature, the kernel's version line, the ROM disk's `README` (it counts 46 programs; there are 53) | The whole suite |
 | 11 | Later: the C library's core into `base/sdk/c` | Same programs |
+
+**How far it's got (27 December 2026):** 1 and 3 are done, and so is 4, but for the PDFs, which are made at the next
+release with `docpdf.js --tag`.  All 1,521 of the books' examples were run again on the merged system.  The
+whole suite passed on both boards with the folder renamed (the game's keyboard fix, merged after it, has had its own
+tests only); 2 is done when GitHub's own checks have a green run.  5 is next.
 
 **If step 1 can't come soon,** do step 2 and mend the faults, and move no files till it has: after the rename, that
 merge has 380 conflicts, or 34 with a Git setting that then leaves 19 files silently behind in `reborn/`.  The reviewer

@@ -2,8 +2,9 @@
 
 **Done on 27 December 2026**, by the steps below, with `reborn-commands` at 8877ed33: four commits more than was
 rehearsed (the Vera X's window scrolled by the card), and so one test more.  Git stopped at the same files, and all 771
-tests passed on both boards.  Still to come: `reborn` into `main`, and [Part 7](#after).  The rest of this page is the
-plan as it was approved.
+tests passed on both boards.  `reborn` went into `main` the same day.  Of [Part 7](#after), the books' examples have been
+run again and put right; the ROM disk's `README` waits for the next change to the ROMs, and the rest is
+[REVIEW.md](REVIEW.md#steps)'s steps.  The rest of this page is the plan as it was approved.
 
 *A plan, for your yes* (26 December 2026).  Nothing in it has been done to either branch: no merge, no push.  It was
 rehearsed from start to finish in throwaway folders, with the review's faults mended and `reborn` as it is on GitHub

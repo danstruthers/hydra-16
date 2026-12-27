@@ -12,6 +12,9 @@ languages, the tools, the emulator and the programming guide, in order (and [as 
 How HydraOS was designed, and where it stands step by step against the plan: [../docs/design](../docs/design/README.md).
 The rules every source here follows: [conventions](../docs/design/conventions.md).
 
+Work goes on the branch `main`.  This folder was `reborn/` until December 2026, and the branches `reborn` and
+`reborn-commands`, which still have it so, aren't used any more: `git log -- hydra-os reborn` has the whole history.
+
 ## Build, run, test
 
 Node.js 18 or later, and cc65 (`ca65`, `ld65`, `od65`, and for the C programs `cc65`, `ar65` and its `include`, `asminc` and
@@ -56,7 +59,7 @@ node sim/test.js --board both       on a 1.8D board, then on a 2.0A (the default
 node sim/test.js --dl               the same tests in the danlang emulator (sim/dl: danlang's Release build, ../danlang
                                     or $DANLANG), judged the same way
 node ../docs/build/docpdf.js        ../docs/hydra-16.pdf, the book as one PDF to print (Edge or Chrome prints it):
-                                    after changing the book, made again and committed with it
+                                    made again and committed for a release (--tag NAME, its tag, for the links)
 ```
 
 The kernel is built for both serial chips U3 can be, `bin/bios_wdc.bin` for a WDC W65C51N (what the board's parts list
@@ -66,8 +69,10 @@ SD card, is built once, the same for all (`--acia wdc` leaves `obj/` the WDC bui
 for each chip, as before, and names any image that differs).  cc65's, ca65's and od65's runs are kept in
 `obj/cache` (../base/tools/objcache.js), each by a hash of everything it read, and a run whose inputs are all as
 they were isn't run again; those that are run, side by side (`HYDRA_BUILD_JOBS`, the cores).  The ROM images in `bin/` (`bios_rockwell.bin`,
-`bios_wdc.bin`, `prom0.bin` ...), and the web page made from them (`hydra-16.html`), are in Git, for programming the chips (and running the emulator) without a
-toolchain: rebuild and commit them with a change to what's in them (and a merge's conflict in one: rebuild).  The
+`bios_wdc.bin`, `prom0.bin` ...) and the SD card's (`sdcard.img`) are in Git, for programming the chips without a
+toolchain: rebuild and commit them with a change to what's in them (and a merge's conflict in one: rebuild).  The web
+page made from them (`hydra-16.html`) is in Git too, but committed for a release only, as the books' PDFs are: a build
+makes it again, so leave it out of other commits (`git restore bin/hydra-16.html`).  The
 rest of `bin/`, and `obj/`, are the build's (`bin/sdk/asm` and `bin/sdk/c` are the SDKs, whole, to take away).
 
 ## The tree

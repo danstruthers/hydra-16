@@ -6,14 +6,16 @@ parts you need to build one, how to build it and bring it up, where everything i
 wouldn't expect, and the cards that plug into it.
 
 It describes **board revision 2.0A**, the schematic in `board/` (`board/hydra-16.kicad_sch` and its sheets; KiCad 9),
-with 2.0A's part numbers.  2.0A is designed and routed, but not yet made (December 2026); the board in use is a
-1.8D.  The two have the same bank registers, pseudo-registers, I/O ports and interrupts.  2.0A puts the glue logic in
-six programmable chips, swaps the hard-to-find 74LS219s for static RAMs, runs the CPU at 7.16 MHz with the slow parts
-given slow cycles, pages its BIOS ROM in 4K pages under a fixed 4K, takes its memory on cards in four memory slots,
-keeps time with a chip of its own, and fixes what a review of 1.8D found.  Where a 1.8D board differs in something
-you'd build, program or see, a short note says so ("on a 1.8D board, ..."), and a 1.8D part is named with its own
-number ("1.8D's U48").  [The quirks](quirks.md#what-changed-from-18d-to-20a) list what changed (1.8C to 1.8D, too),
-and `board/CHANGES-2.0A.md` (with `board/CHANGES-1.9A.md`, the design it grew from) has the designer's whole account.
+with 2.0A's part numbers.  2.0A is designed and routed, but not yet made (December 2026); the board in use is a 1.8C.
+The notes here on a 1.8D board are for that one too: 1.8D is 1.8C with a few parts changed to be more reliable, the
+same to every program, and was never made.  1.8D and 2.0A have the same bank registers, pseudo-registers, I/O ports
+and interrupts.  2.0A puts the glue logic in six programmable chips, swaps the hard-to-find 74LS219s for static RAMs,
+runs the CPU at 7.16 MHz with the slow parts given slow cycles, pages its BIOS ROM in 4K pages under a fixed 4K, takes
+its memory on cards in four memory slots, keeps time with a chip of its own, and fixes what a review of 1.8D found.
+Where a 1.8D board differs in something you'd build, program or see, a short note says so ("on a 1.8D board, ..."),
+and a 1.8D part is named with its own number ("1.8D's U48").  [The quirks](quirks.md#what-changed-from-18d-to-20a)
+list what changed (1.8C to 1.8D, too), and `board/CHANGES-2.0A.md` (with `board/CHANGES-1.9A.md`, the design it grew
+from) has the designer's whole account.
 
 The four **memory slots** (J1, J2, J6, J7) are memory slots 0 to 3; the six **expansion slots** (J12-J17) are just
 slots 0 to 5.

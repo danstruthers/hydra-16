@@ -4,11 +4,13 @@
 // order.  Their links are links within the book, or to the repository on GitHub for a file that isn't in it; a
 // drawing (![...](layout-main.svg)) is put in the page.  It makes an HTML page of them (with a Markdown converter of
 // its own: what the book uses, read GitHub's way) and has Edge or Chrome print it, headless, over the DevTools
-// protocol: page numbers, and the PDF's outline from the headings.  It isn't part of a build (it needs a browser): run
-// it after changing the book, and commit the PDF with it.  (The old system's documents had their own,
-// old/sim/tools/mkpdf.js, made the same way: old/docs/hydra-16.pdf.)
+// protocol: page numbers, and the PDF's outline from the headings.  It isn't part of a build (it needs a browser).  The
+// PDF in Git is made and committed for a release only, with --tag and the release's tag: a PDF is kept and passed on, and
+// its links to the repository still lead somewhere after the files have moved.  (The old system's documents had their
+// own, old/sim/tools/mkpdf.js, made the same way: old/docs/hydra-16.pdf.)
 //
-// Usage: node docs/build/docpdf.js [--out FILE] [--html FILE] [--browser PATH] [--a4]
+// Usage: node docs/build/docpdf.js [--tag NAME] [--out FILE] [--html FILE] [--browser PATH] [--a4]
+//   --tag NAME      the release's tag its links to the repository go to (hydraos-2.0; default: main, as it is that day)
 //   --out FILE      the PDF (default docs/hydra-16.pdf)
 //   --html FILE     the HTML page it prints (default: hydra-16.html in the system's temporary folder)
 //   --browser PATH  Edge's or Chrome's program (default: $HYDRA_BROWSER, then the usual places)
@@ -20,7 +22,8 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const REPO = path.join(__dirname, '..', '..');
-const GITHUB = 'https://github.com/danstruthers/hydra-16/blob/main/';
+const GITHUB = 'https://github.com/danstruthers/hydra-16/';
+let ref = 'main';                                             // What the links to it name: a release's tag (--tag), or main
 
 // The book: its parts, and each part's documents (paths from the repository's top), in order
 const BOOK = [
@@ -214,7 +217,7 @@ function book() {
         const abs = path.join(REPO, target);
         if (!fs.existsSync(abs)) console.warn('docpdf: ' + file + ': no ' + target);
         const dir = fs.existsSync(abs) && fs.statSync(abs).isDirectory();
-        return GITHUB.replace('/blob/', dir ? '/tree/' : '/blob/') + target.replace(/\/$/, '') + (frag ? '#' + frag : '');
+        return GITHUB + (dir ? 'tree/' : 'blob/') + ref + '/' + target.replace(/\/$/, '') + (frag ? '#' + frag : '');
       },
       image(url) {                                              // A picture beside the document: in the page, as data
         if (/^[a-z]+:/i.test(url)) return url;
@@ -367,6 +370,9 @@ async function main() {
   };
   const pdfFile = opt('--out', path.join(REPO, 'docs', 'hydra-16.pdf'));
   const htmlFile = opt('--html', path.join(os.tmpdir(), 'hydra-16.html'));
+  ref = opt('--tag', 'main');
+  if (!/^[A-Za-z0-9][\w.-]*$/.test(ref || '')) throw new Error('docpdf: --tag wants a tag\'s name');
+  if (ref === 'main') console.log('docpdf: its links go to main as it is now; for a release, --tag NAME');
   fs.mkdirSync(path.dirname(htmlFile), { recursive: true });
   fs.writeFileSync(htmlFile, html());
   const browser = findBrowser(opt('--browser'));

@@ -68,8 +68,8 @@ chapters.
 * [SHELL.md](plans/SHELL.md), [IO_PLAN.md](plans/IO_PLAN.md), [MMU_PLAN.md](plans/MMU_PLAN.md),
   [REORG_PLAN.md](plans/REORG_PLAN.md): the old system's shell, IO, memory manager and ROM reorganisation.
 * [REVIEW.md](plans/REVIEW.md): the review of December 2026: faults, speed, the C interface, the utilities, and the folders
-  (`hydra-os/` to become `hydra-os/`), with what was decided.
-* [MERGE.md](plans/MERGE.md): (done) the game's branch, `reborn-commands`, merged into `reborn`, and what's left after it.
+  (`reborn/` became `hydra-os/`), with what was decided and how far it's got.
+* [MERGE.md](plans/MERGE.md): (done) the game's branch, `reborn-commands`, merged into `reborn`, and that into `main`.
 * [CLIB.md](plans/CLIB.md): (a plan) one copy of the C library in the paged ROM, for every C program.
 * [CODE_REVIEW.md](plans/CODE_REVIEW.md): a review of the old system's software, with bugs, budgets and
   recommendations.

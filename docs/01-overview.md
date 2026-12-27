@@ -41,8 +41,10 @@ system.  You don't need a board for any of it: the emulator runs the same ROM im
 | **Software** | HydraOS 2.0: a preemptive multitasking kernel, Plan 9's files and namespaces, a windowing console, HydraFS on SD cards, the rc shell, HyForth, hylang and HyBASIC, an assembler, a debugger, a screen editor, a music player |
 
 This is board revision 2.0A, designed and routed, not yet made (December 2026).  The board in use is an earlier
-one, 1.8D, with the same tasks, banks, interrupts and I/O ports: its CPU runs at 3.58 MHz, its BIOS ROM is paged 8K at
-a time, its memory cards stack on headers with the shared RAM on the board, and it has no time chip.  [Chapter 2](02-hardware/README.md) notes where it differs.
+one, 1.8C, with the same tasks, banks, interrupts and I/O ports: its CPU runs at 3.58 MHz, its BIOS ROM is paged 8K at
+a time, its memory cards stack on headers with the shared RAM on the board, and it has no time chip.  This book's notes
+on "a 1.8D board" are for it too: 1.8D is 1.8C with a few parts changed, for the same ROMs and programs, and was never
+made.  [Chapter 2](02-hardware/README.md) notes where they differ.
 
 ---
 
