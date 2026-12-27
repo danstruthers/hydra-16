@@ -345,7 +345,7 @@ The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its las
 
 | Tool | What it does |
 | :--- | :----------- |
-| `exportfs [-r root] [file]` | The task's namespace served as 9P2000 (from `root`, `/` unless given) on `file` (`/dev/ser9p`, the serial line's 9P, unless given), for a 9P client on the PC to mount through the PC tool's `--9p` ([9P.md](design/plans/9P.md)): runs till it's killed, so `exportfs &`.  Owners `hydra`; errors as Unix's strings; one request at a time |
+| `exportfs [-r root] [file]` | The task's namespace served as 9P2000 (from `root`, `/` unless given) on `file` (`/dev/ser9p`, the serial line's 9P, unless given), for a 9P client on the PC to mount through the PC tool's `--9p` ([9P.md](design/plans/9P.md)): runs till it's killed, so `exportfs &`.  Owners `hydra`; errors as Unix's strings; one request at a time.  Nothing above `root` can be reached |
 | `textsurf [surf]`, `textsurf [surf] - [file]` | A page of the grid, on any terminal: from another computer (`grid!host/path`) or a file here (`/ram/x.idml`); `?` has its keys.  With `-`, printed as text, 76 columns wide, and commands taken from `file` or fd 0, a line each ([the grid](10-grid.md#textsurf)) |
 | `surf [surf]` | The same on the Vera X's screen, with pictures and the mouse ([the grid](10-grid.md#surf)) |
 | `xmodem -r file`, `xmodem -s [-k] file` | A file received or sent with XMODEM over the serial line, with any terminal program on the PC: `-r` receives, `-s` sends (`-k`: 1K blocks) |

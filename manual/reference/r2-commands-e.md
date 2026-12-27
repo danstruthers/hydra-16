@@ -75,7 +75,7 @@ exportfs [-r root] [file]
 
 `-r` *root*
 : The tree served: *root* and what is under it. Without it, `/`. A client's attach name (its `aname`) is a path
-  within it.
+  within it. Nothing a client sends reaches above *root*.
 
 *file*
 : The file the 9P messages are read from and written to. Without it, `/dev/ser9p`: the serial line's, with the

@@ -2946,6 +2946,82 @@ const P9_TOOL_STEPS = () => [
   p9Tool(['frob'], p9Fails(2, /^hydra9p: no command frob\nusage: /)),
   p9Tool(['cat', 'C:/Program Files/Git/rom/README'], p9Fails(2, /^hydra9p: C:\/Program Files\/Git\/rom\/README: a Windows path, not the Hydra's \(Git Bash/), 'a Windows path (Git Bash\'s of /rom/README) refused'),
 ];
+// The 9p-root test's: exportfs -r /sram/pub, and a client that would get out of it (/sram/out beside it: never reached), or
+// make names no program could have: a / in a name, . and .. and an empty one, a control character, an attach's path
+const P9_ROOT_SETUP = 'mkdir /sram/pub /sram/pub/sub /sram/pub/mt; echo out >/sram/out; echo in >/sram/pub/in';
+const P9_INVAL = 'Invalid argument', P9_NOENT = 'No such file or directory', P9_DENIED = 'Permission denied';
+const p9Attach = (fid, aname, ename) => ({ what: 'an attach at ' + JSON.stringify(aname), send: { type: 'Tattach', fid, afid: N9.NOFID, uname: 'dan', aname }, check: ename ? p9Err(ename) : p9Want('Rattach') });
+const p9No = (names, ename = P9_NOENT) => ({ what: 'a walk to ' + JSON.stringify(names), send: { type: 'Twalk', fid: 0, newfid: 20, names }, check: p9Err(ename) });
+const p9NoCreate = (dir, name, ename, perm = 0o644, mode = N9.OWRITE) => [p9Walk(0, 21, dir), { what: JSON.stringify(name) + ' not made in /' + dir.join('/'), send: { type: 'Tcreate', fid: 21, name, perm, mode }, check: p9Err(ename) }, p9Clunk(21)];
+const p9NoWstat = (names, more, ename) => [p9Walk(0, 21, names), { what: '/' + names.join('/') + ' not changed: ' + JSON.stringify(more), send: { type: 'Twstat', fid: 21, stat: P9_DONT(more) }, check: p9Err(ename) }, p9Clunk(21)];
+const p9NoOpen = (names, mode, ename) => [p9Walk(0, 21, names), { what: '/' + names.join('/') + ' not opened, mode ' + mode, send: { type: 'Topen', fid: 21, mode }, check: p9Err(ename) }, p9Clunk(21)];
+const p9NoRemove = (names, ename) => [p9Walk(0, 21, names), { what: '/' + names.join('/') + ' not removed', send: { type: 'Tremove', fid: 21 }, check: p9Err(ename) }];
+// (A file's text, a directory's names in the order they're listed)
+const p9Text = (names, text) => [p9Walk(0, 22, names), { send: { type: 'Topen', fid: 22, mode: N9.OREAD }, check: p9Want('Ropen') }, ...p9ReadAll(22, 'text', 'read'),
+  { what: '/' + names.join('/') + '\'s text', run: s => P9_TEXT(s.text) === text ? '' : JSON.stringify(P9_TEXT(s.text)) }, p9Clunk(22)];
+const p9List = (names, want) => [p9Walk(0, 22, names), { send: { type: 'Topen', fid: 22, mode: N9.OREAD }, check: p9Want('Ropen') }, ...p9ReadDir(22, 'list', 'listed'),
+  { what: '/' + names.join('/') + '\'s names', run: s => { const l = s.list.map(st => st.name).join(' '); return l === want ? '' : l + ', not ' + want; } }, p9Clunk(22)];
+const P9_ROOT_STEPS = () => [
+  ...P9_HELLO,
+  p9No(['../out']), p9No(['../../rom']), p9No(['/']), p9No(['']), p9No(['in\0x']),
+  p9Walk(0, 1, ['sub', '../../out'], 1, 'a walk stopped at a name that would get out'),
+  p9Walk(0, 1, ['..', '..', 'in'], 3, 'a walk whose .. stop at the root'), p9Clunk(1),
+  p9Attach(2, '../out', P9_NOENT), p9Attach(2, '/../../out', P9_NOENT), p9Attach(2, 'sub/../../../out', P9_NOENT), p9Attach(2, 'sub/x\0', P9_NOENT),
+  p9Attach(2, '//sub/.././/in'), { what: 'the attach\'s file', send: { type: 'Tstat', fid: 2 }, check: p9Want('Rstat', r => r.stat.name !== 'in' || r.stat.length !== 3 ? JSON.stringify(r.stat) : '') }, p9Clunk(2),
+  p9Attach(2, '..'), { what: 'the root attached', send: { type: 'Tstat', fid: 2 }, check: p9Want('Rstat', r => r.stat.name !== '/' ? JSON.stringify(r.stat) : '') }, p9Clunk(2),
+  ...['../made', 'sub/made', '/', '.', '..', '', 'a\0b', 'a\x1b[2J', 'a\x7f'].flatMap(n => p9NoCreate([], n, P9_INVAL)),
+  ...['../made', '.', '..', 'a\0b', 'a\nb'].flatMap(name => p9NoWstat(['in'], { name }, P9_INVAL)),
+  // (The root itself isn't its clients' to remove; and what an open with ORCLOSE that failed would have opened stays)
+  { what: 'another fid at the root', send: { type: 'Twalk', fid: 0, newfid: 21, names: [] }, check: p9Want('Rwalk') },
+  { what: 'the root not removed', send: { type: 'Tremove', fid: 21 }, check: p9Err(P9_INVAL) },
+  ...p9NoOpen([], N9.OREAD | N9.ORCLOSE, P9_INVAL),
+  ...p9NoCreate(['mt'], 'a/b', P9_INVAL, 0o644, N9.OWRITE | N9.ORCLOSE),
+  ...p9NoOpen(['mt'], N9.OWRITE | N9.ORCLOSE, 'Is a directory'),
+  p9Walk(0, 1, ['mt'], 1, 'the directory still there'), p9Clunk(1),
+  ...p9List([], 'sub mt in'), ...p9Text(['in'], 'in\n'),
+];
+// The 9p-raw test's: messages cut short, or whose strings go on past their end, on a file (the PC's bridge sends none such):
+// each message, room for its answer (its size known), then the next, as exportfs reads and writes the one file.  [the
+// message's bytes, the answer's type, its size]
+const p9Cut = (msg, size, at, v) => { const b = N9.pack(Object.assign({ tag: 1 }, msg)).slice(0, size); b[0] = size; b[1] = b[2] = b[3] = 0; if (at) { b[at] = v & 0xFF; b[at + 1] = v >> 8; } return b; };
+const P9_BAD = ['Rerror', 9 + P9_INVAL.length];
+const P9_RAW = () => [
+  [N9.pack({ type: 'Tversion', msize: 8192, version: '9P2000' }), 'Rversion', 19],
+  [p9Cut({ type: 'Tversion', msize: 8192, version: '9P2000' }, 9), ...P9_BAD],                // (No version, half an msize)
+  [N9.pack({ type: 'Tattach', tag: 1, fid: 0, afid: N9.NOFID, uname: 'dan', aname: '' }), 'Rattach', 20],
+  [p9Cut({ type: 'Twalk', fid: 0, newfid: 1, names: ['in'] }, 21, 17, 40), ...P9_BAD],               // (A name past the end)
+  [p9Cut({ type: 'Twalk', fid: 0, newfid: 1, names: ['in'] }, 21, 15, 3), ...P9_BAD],                // (3 names said, 1 there)
+  [p9Cut({ type: 'Tcreate', fid: 0, name: 'made', perm: 0o644, mode: 1 }, 22, 11, 60000), ...P9_BAD],
+  [p9Cut({ type: 'Tattach', fid: 3, afid: N9.NOFID, uname: 'dan', aname: 'sub' }, 25, 15, 0x7FF0), ...P9_BAD],
+  [N9.pack({ type: 'Twalk', tag: 1, fid: 0, newfid: 1, names: [] }), 'Rwalk', 9],
+  [N9.pack({ type: 'Tcreate', tag: 1, fid: 1, name: 'w', perm: 0o644, mode: N9.ORDWR }), 'Rcreate', 24],
+  [p9Cut({ type: 'Twrite', fid: 1, offset: 0, data: [] }, 19), ...P9_BAD],                            // (No count)
+  [p9Cut({ type: 'Twrite', fid: 1, offset: 0, data: [65, 66] }, 25, 19, 300), ...P9_BAD],             // (300 bytes said, 2 there)
+  [p9Cut({ type: 'Twstat', fid: 1, stat: P9_DONT({ name: 'x' }) }, 30), ...P9_BAD],
+  [p9Cut({ type: 'Tclunk', fid: 1 }, 7), ...P9_BAD],
+  [N9.pack({ type: 'Tclunk', tag: 1, fid: 1 }), 'Rclunk', 7],
+  [N9.pack({ type: 'Topen', tag: 1, fid: 0, mode: N9.OREAD }), 'Ropen', 24],
+  [N9.pack({ type: 'Tread', tag: 1, fid: 0, offset: 0, count: 60000 }), 'Rread', 11 + 2 * 64 + 3],   // (in, w: whole, in an msize of 512)
+  [N9.pack({ type: 'Tstat', tag: 1, fid: 0 }), 'Rstat', 9 + 41 + 3 + 7 * 3],
+];
+// A card for exportfs's tests: files ({ path: text or bytes; 'dir/': '' }); the card's volume after the test (its writes put in its
+// file), and a directory's names there
+function p9Card(test, files) {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, test + '.img');
+  fs.rmSync(f, { force: true });
+  hydrafs.mkfs(f, 8, 'NINEP', undefined, true);
+  const v = new hydrafs.Volume(f);
+  for (const [n, data] of Object.entries(files)) {
+    if (n.includes('/')) v.mkdir(path.posix.dirname(n));
+    if (n.endsWith('/')) v.mkdir(n.slice(0, -1)); else v.put(n, Buffer.from(data));
+  }
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+const p9CardOf = sd => { sd[0].save(); return new hydrafs.Volume(sd[0].file); };
+const p9Names = (v, dir) => v.entries(v.walk(dir)).filter(e => !e.free).map(e => e.name).sort().join(' ');
 // A natural stratum's chunks (dq0m/caves.c), read from the hub's cache in the shared segments' banks (world.h's struct
 // chunk, three to a bank, CHUNK_SIZE apart): its chambers ragged (none its bounds filled, some with their rows'
 // ends uneven), its tunnels bending, every open square reached from every other, and a chunk's edges' open squares
@@ -17900,6 +17976,39 @@ module.exports = {
       get machine() { this.p9 = p9Host(P9_TOOL_STEPS()); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
       expect: ['\n9p-done\n'],
       check() { return this.p9.faults(); },
+    },
+    {
+      name: '9p-root', jsOnly: P9_JS_ONLY, what: '9P: exportfs -r /sram/pub kept to its root: names with a / in them, .., empty, or with a 0, in a walk, an attach\'s path, a create and a rename; the root not removed; an open or a create with ORCLOSE that failed removing nothing',
+      init: 't_rc', cycles: 400e6,
+      get machine() { this.p9 = p9Host(P9_ROOT_STEPS(), { start: t => /-r \/sram\/pub &\r?\n(.|\r|\n)*% $/.test(t), done: 'ls /sram; cat /sram/out; echo 9p-done\r' }); return { pcHost: this.p9.make(), input: '\u0101' + P9_ROOT_SETUP + '\r\u0101exportfs -r /sram/pub &\r' }; },
+      expect: ['\nout\n9p-done\n'],
+      check(m, text) { const f = this.p9.faults(); if (/made/.test(text)) f.push('something made in /sram'); return f; },
+    },
+    {
+      name: '9p-raw', what: '9P: exportfs on a file (its messages, room for each answer after it): messages cut short, and strings, counts and a stat that go on past their message\'s end, refused, and nothing else changed',
+      init: 't_rc', cycles: 200e6,
+      get machine() {
+        const raw = Buffer.concat(P9_RAW().flatMap(([b, , n]) => [Buffer.from(b), Buffer.alloc(n)]));
+        this.sd = p9Card(this.name, { 'pub/in': 'in\n', raw });
+        return { sd: this.sd, input: '\u0101exportfs -r /sd/0/pub /sd/0/raw; echo 9p-done\r' };
+      },
+      expect: ['% exportfs -r /sd/0/pub /sd/0/raw; echo 9p-done\nexportfs: /sd/0/raw: end of file\n9p-done\n%'],
+      check() {
+        const f = [], v = p9CardOf(this.sd), raw = v.read(v.walk('raw'));
+        let at = 0;
+        for (const [b, type, n] of P9_RAW()) {
+          at += b.length;
+          const size = raw.readUInt32LE(at);
+          let r;
+          try { r = N9.unpack(raw.subarray(at, at + size)); } catch (e) { r = { type: e.message }; }
+          if (r.type !== type || size !== n || type === 'Rerror' && r.ename !== P9_INVAL) f.push('message ' + b[4] + ' at ' + (at - b.length) + ': ' + N9.summary(r) + ', ' + size + ' bytes, not ' + type + ' of ' + n);
+          at += n;
+        }
+        const names = p9Names(v, 'pub');
+        if (names !== 'in w') f.push('pub: ' + names);
+        v.close();
+        return f;
+      },
     },
     {
       name: 'xmodem', what: 'xmodem: a file received (1K blocks, a CRC; one damaged, one sent twice) and sent back (128-byte blocks, a checksum, one NAKed; 1K ones), the same; Ctrl-C at its start; the PC cancelling; 115200',
