@@ -254,7 +254,7 @@ task  state   parent     cpu group  name
    1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 
@@ -285,14 +285,14 @@ task  state   parent     cpu group  name
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          1.0    15  storage
 /> kill 2
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          3.4     0  kernel
    1  ready   -          0.3     1  forth
-  12  event   -          0.2    12  cons
+  12  event   -          0.3    12  cons
   13  idle    -          0.0    13  snd
   14  idle    -          0.1    14  kdev
   15  idle    -          1.0    15  storage
@@ -370,7 +370,7 @@ three
       3
 ```
 
-**3.** The first line says 49, the number of programs on the ROM disk. The second says 6, the number of names in
+**3.** The first line says 53, the number of programs on the ROM disk. The second says 6, the number of names in
 `/sd/0/sample`. The third prints the three words in alphabetical order.
 
 <!-- session
@@ -609,8 +609,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13316 KB    HYDRA-16
+x     rom    815 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

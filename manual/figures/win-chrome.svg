@@ -10,12 +10,12 @@
 <text x="12.0" y="59" fill="#d9d9d9" xml:space="preserve">HydraOS 2.0 for the Hydra-16                                                    </text>
 <text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">init: up in task 01                                                             </text>
 <text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">T ST FL PA CPU    NAME                                                          </text>
-<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">0 01 00 FF 00004E kernel                                                        </text>
-<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">1 01 00 FF 000016 init                                                          </text>
-<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">C 08 01 FF 000019 cons                                                          </text>
-<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">D 04 01 FF 000003 snd                                                           </text>
-<text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">E 06 01 FF 000013 kdev                                                          </text>
-<text x="12.0" y="195" fill="#d9d9d9" xml:space="preserve">F 04 01 FF 00006E storage                                                       </text>
+<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">0 01 00 FF 00004C kernel                                                        </text>
+<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">1 01 00 FF 000017 init                                                          </text>
+<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">C 08 01 FF 000017 cons                                                          </text>
+<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">D 04 01 FF 000002 snd                                                           </text>
+<text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">E 06 01 FF 00000C kdev                                                          </text>
+<text x="12.0" y="195" fill="#d9d9d9" xml:space="preserve">F 04 01 FF 00006F storage                                                       </text>
 <text x="12.0" y="212" fill="#d9d9d9" xml:space="preserve">hello, from init                                                                </text>
 <text x="12.0" y="229" fill="#d9d9d9" xml:space="preserve">init: hello ended: code $07 (bye)                                               </text>
 <text x="12.0" y="246" fill="#d9d9d9" xml:space="preserve">HyForth (Forth 2012), bye to end                                                </text>

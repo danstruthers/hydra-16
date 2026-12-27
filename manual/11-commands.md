@@ -256,8 +256,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13316 KB    HYDRA-16
+x     rom    815 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -288,7 +288,7 @@ the current directory.
 
 ```session
 /> du /rom/lib
-194     /rom/lib/as
+170     /rom/lib/as
 6       /rom/lib/bank
 1       /rom/lib/basic
 2       /rom/lib/edit
@@ -297,7 +297,7 @@ the current directory.
 137     /rom/lib/hylang
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-475     /rom/lib
+451     /rom/lib
 ```
 
 ## echo: print words
@@ -690,8 +690,8 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13316 KB    HYDRA-16
+x     rom    815 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -715,7 +715,7 @@ bank   type     name
   2- 4 driver   cons
   5- 6 boot     storage
  33    boot     kdev
-  4+0F driver   snd
+  4+10 driver   snd
   0+0A driver   vid
  35    program  rc
   7- 8 program  play
@@ -846,7 +846,7 @@ task  state   parent     cpu group  name
    1  ready   -          0.2     1  forth -l
   12  event   -          0.2    12  cons serial
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 

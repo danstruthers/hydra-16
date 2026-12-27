@@ -304,8 +304,8 @@ main:
         lda r0+1
         sta $23
         lda #$01
-        sta B8240
-        sta B8241
+        sta B826D
+        sta B826E
         ldx #$00
         lda ($22)
         cmp #$2D
@@ -317,17 +317,17 @@ main:
         iny
         lda ($22),y
         bne L805B
-        stz B8240
+        stz B826D
         jsr L808D
 L805B:
         lda ($22)
         beq L807D
-        lda B8241
+        lda B826E
         bne L8069
         lda #$20
         jsr L80A0
 L8069:
-        stz B8241
+        stz B826E
         ldy #$00
 L806E:
         lda ($22),y

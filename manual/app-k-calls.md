@@ -140,7 +140,7 @@ except those marked *Not in the languages*:
 
 **`CREATE`** ($F8C3). Make a new file, or a directory, and open it. *In:* r0 = a path; A = the mode; X = the new file's mode, high byte (DM_DIR: a directory). *Out:* A = an fd. *Errors:* E_NOENT, E_NODEV, E_NAMETOOLONG, E_MFILE, E_NFILE, E_EXIST. *It can wait.*
 
-**`CLOSE`** ($F8C6). Close a file. *In:* A = an fd. *Errors:* E_BADF. *It can wait.*
+**`CLOSE`** ($F8C6). Close a file. *In:* A = an fd. *Errors:* E_BADF, E_MEDIA, E_IO. *It can wait.*
 
 **`READ`** ($F8C9). Read bytes from a file. *In:* A = an fd; r0 = a buffer; r1 = a count. *Out:* A/X = the count read (0: the end of the file). *Errors:* E_BADF, E_AGAIN, E_INTR. *It can wait.*
 

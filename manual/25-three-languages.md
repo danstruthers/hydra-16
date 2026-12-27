@@ -178,15 +178,17 @@ I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too small.
 Your guess? 75
+Too small.
+Your guess? 88
 Too big.
-Your guess? 62
+Your guess? 81
 Too small.
-Your guess? 68
+Your guess? 84
 Too small.
-Your guess? 71
-Too small.
-Your guess? 73
-Right! You took 6 guesses.
+Your guess? 86
+Too big.
+Your guess? 85
+Right! You took 7 guesses.
 ```
 
 HyForth's version is made of small **words**. Each is built on the ones before, and each passes its values to the

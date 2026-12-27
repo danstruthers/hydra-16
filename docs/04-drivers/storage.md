@@ -32,8 +32,8 @@ has no storage.
 ```
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      3 KB        ROM
+0     sdhc   16380 KB    13316 KB    HYDRA-16
+x     rom    815 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -93,7 +93,7 @@ HyForth and hylang, its files in `/sd/0/games/lib`).
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13580 KB of 16380 KB
+free 13316 KB of 16380 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
