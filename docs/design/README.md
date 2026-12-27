@@ -67,6 +67,7 @@ chapters.
   [REORG_PLAN.md](plans/REORG_PLAN.md): the old system's shell, IO, memory manager and ROM reorganisation.
 * [REVIEW.md](plans/REVIEW.md): the review of December 2026: faults, speed, the C interface, the utilities, and the folders
   (`reborn/` to become `hydra-os/`), with what was decided.
+* [CLIB.md](plans/CLIB.md): (a plan) one copy of the C library in the paged ROM, for every C program.
 * [CODE_REVIEW.md](plans/CODE_REVIEW.md): a review of the old system's software, with bugs, budgets and
   recommendations.
 * [IDEAS.md](plans/IDEAS.md): ideas for later (wait states for board V2, ...).
