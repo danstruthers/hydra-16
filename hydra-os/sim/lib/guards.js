@@ -516,10 +516,21 @@ function createGuard(opt = {}) {
     if (f && f.ovbank !== null) for (let i = 0; i < 48; i++) if (m.taskRam[T][f.ovbank + i] === slot) { what += ' (_ovbank[' + i + ']: overlay ' + (i + 1) + '\'s)'; break; }
     return what;
   }
+  // Whether v written at a is past what task T's watched bytes allow (as the core judges it: machine.js's watch)
+  function watched(T, a, v) {
+    for (let o = T * 16; o < T * 16 + 16; o += 4) {
+      const [lo, hi, k, lim] = m.guards.watch.subarray(o, o + 4);
+      if (k && (lo | hi << 8) === a && ((k === 1 && v > lim) || (k === 2 && v < lim) || k === 3)) return true;
+    }
+    return false;
+  }
   function hit(mm, kind, a, v) {
     m = mm;
     const T = m.T;
-    if (nameOf(T) !== names[T]) load(T);
+    if (nameOf(T) !== names[T]) {                            // (A program started in the task since the last sync: the hit
+      load(T);                                                //   was by the one before it's tables, so a watched byte is
+      if (kind === 2 && !watched(T, a, v)) return;            //   judged again by its own)
+    }
     const f = progs[T], prog = names[T] || 'task ' + T, partAt = pc => f && f.swap && f.swapped !== null && pc >= f.swap[0] && pc < f.swap[1] ? m.taskRam[T][f.swapped] : 0;
     if (kind === 0) {                                         // (A fetch: the window's page code?)
       const mem = bankOf(T, v), own = v < 256 && KNOWN.some(e => e.kind === 'fetch' && e.prog === prog && e.banks === 'own');
