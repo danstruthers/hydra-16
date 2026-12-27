@@ -113,11 +113,13 @@ int main (int argc, char* argv[])
     check (chdir ("..") == 0 && rmdir ("ctdir") == 0, "rmdir");
 
     /* the heap */
-    p = malloc (4000);                                  /* (Its code and data leave the heap some 7K) */
-    check (p != 0, "malloc 4000");
-    memset (p, 0x5A, 4000);
-    check (p[3999] == 0x5A, "the heap's memory");
-    free (p);
+    p = malloc (3000);                                  /* (Its code and data leave the heap some 4K) */
+    check (p != 0, "malloc 3000");
+    if (p != 0) {
+        memset (p, 0x5A, 3000);
+        check (p[2999] == 0x5A, "the heap's memory");
+        free (p);
+    }
     check (malloc (40000u) == 0, "malloc too much: NULL");
 
     /* the time, sleeping */
