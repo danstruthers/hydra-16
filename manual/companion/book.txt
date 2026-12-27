@@ -3,6 +3,9 @@
 #! running: STUDENT COMPANION
 #! out: hydra-16-companion
 #! index: no
+#! recto: yes
+#! split: u0* lab* proj* card* z*
+#! one-page: 00-about* z0*
 00-about.md
 part1.md
 u01-ready.md
@@ -47,6 +50,8 @@ proj6.md
 proj7.md
 proj8.md
 proj9.md
+proj10.md
+proj11.md
 part4.md
 card1.md
 card2.md
@@ -56,6 +61,8 @@ card5.md
 card6.md
 card7.md
 card8.md
+card9.md
 part5.md
+z0-know-now.md
 z1-logbook.md
 z2-passport.md

@@ -10,7 +10,7 @@
 ** The words for the places are the theme's (theme.h: a stratum's name, a room's by its kind, a lit room's light;
 ** theme.c's).
 **
-** The map's code is a swapped part's (part 3: swap.inc), called through its stub (bank.s's map): the maker draws it
+** The map's code is a swapped part's (part map: swap.inc), called through its stub (bank.s's map): the maker draws it
 ** (dq0m/map.c: what the character sees now as it is, the rest as it's kept, turned as it faces for one that doesn't
 ** know north), each square's layer beside it, coloured here (the player's colour on: what's seen now bright, what's
 ** remembered dim, what's drawn on its map brown, the character bright cyan; colour off, plain letters: pace.c's), the
@@ -45,6 +45,29 @@ unsigned char sight_light;                      /*   and the character's light, 
 char sight_lamp[14];                            /*   what gives it, named */
 unsigned char sight_close;                      /*   and a close look (look's first 2) */
 
+#pragma code-name (push, "ROMCODE")    /* (The UI's code in the paged ROM, dq0rom: A1's, 2026-12-08: the
+                                        **   main RAM's room, called by jsr as it was) */
+
+/* A look's words so far said (words.c's, seen.c's and dens.c's lb_out: lbsaid.s's lb_said), a sentence at a time as the
+** next begins; a look with names given its room's name put in its first sentence as that's said (names_look's: part
+** names_said's, the hub in the window for it, the overlay's put back after).  Made whole, not streamed, till fix3,
+** 2026-11-25, the name put in as the last of it was made: a long one ran past lb's 400 bytes into lbe (dq0sway's
+** "you.O", fix2's heard sentence; the rest of it, fix3's), its every sentence now in lb alone as it's made */
+static unsigned char lb_name;                   /* (Its room's name still to put in: look's) */
+void lb_out (void)
+{
+    unsigned w;
+
+    if (lb_name) {
+        lb_name = 0;
+        w = hub_here ();
+        hub_map (0);
+        names_look (1);
+        hub_back (w);
+    }
+    lb_said ();
+}
+
 /* The senses' record (their bank's) copied out, into sight_copy: what reads it reads the copy */
 struct sight* sight_get (void)
 {
@@ -52,11 +75,31 @@ struct sight* sight_get (void)
     return &sight_copy;
 }
 
-/* The things' words (the UI bank's things_text) copied out, into lb */
+/* The things' words (the UI bank's things_text) copied out, into lb: the world's coded sentences worded (tt_words,
+** said.txt's SA rows: narration as data, stage 5, 2026-11-12) */
+unsigned char tt_sa;
 const char* tt (void)
 {
     hub_mem (UI_BANK, lb, UIREC->things_text, sizeof lb);
+    tt_words (UIREC->things_text);
     return lb;
+}
+
+/* The senses' record copied (sight_copy), summed up to the things: where it stands, how much of it's seen, its dark, its
+** own light, its doors, ways and ceiling; not its seq, nor first, the UI's (sight_same's, a light's change compared
+** with the last look's: the main RAM's, part where not copied in for each look's words, 2026-11-18) */
+static unsigned sight_sum;
+static unsigned sight_sum_of (void)
+{
+    unsigned char a = 0, b = 0;
+    const unsigned char* p = &sight_copy.where;
+
+    do {
+        if (p != &sight_copy.first) {
+            b += a += *p;
+        }
+    } while (++p != &sight_copy.nitems);
+    return a | b << 8;
 }
 
 /* What the character perceives (first: the first time there; 2, a close look, the room's figures with it; | 4, as a
@@ -68,21 +111,20 @@ void __fastcall__ look (unsigned char first)
     sight_close = first & 58;                   /* (The theme's words for a place's first sight: later) */
     sight_get ();
     sight_copy.first |= first & 4 ? SIGHT_HURRY : 0;
-    sight_light = HUB->pc_light;
+    sight_light = HUB->alight[0];
     strcpy (sight_lamp, HUB->pc_lamp);
-    pc_face = HUB->pc_face;
+    pc_face = HUB->pc.face;
     if (names_n) {
         names_look (0);                         /* (Its things named marked; then the room's name: names.c's) */
     }
-    lb_stream = !names_n;                       /* (Said as it's made, but with names: made whole, the room's name
-                                                **   put in it after) */
+    lb_stream = 1;                              /* (Said as it's made; with names, the room's put in its first sentence
+                                                **   as that's said, lb_out's) */
+    lb_name = names_n != 0;
     words ();
-    if (!lb_stream) {
-        names_look (1);
-        lb_said ();                             /* (Its sentences said but those said already this answer, as a
-                                                **   streamed look's are: lbsaid.s's) */
-    }
-    lb_stream = 0;
+    lb_stream = lb_name = 0;
+    sight_sum = sight_sum_of ();                /* (What it saw, kept: a light's change compared with it, main.c's E_VIEW;
+                                                **   after its words, their first letter the sooner, 2026-11-18: the
+                                                **   words change none of what's summed) */
 }
 
 /* A denizen the character sees has moved (the world's E_VIEW, V_STIR): the senses' record copied, worded (overlay
@@ -90,11 +132,13 @@ void __fastcall__ look (unsigned char first)
 void stir (void)
 {
     sight_get ();
-    pc_face = HUB->pc_face;
+    pc_face = HUB->pc.face;
     stir_words ();
     lb_tell ();                                 /* (Said, and kept as told: the look after, a walk stopped by it,
                                                 **   tells it not again, lbsaid.s's) */
 }
+
+#pragma code-name (pop)
 
 /* ---- The map, and beside it (under it, if the screen's too narrow) the character's state: where it is (its
 ** stratum, its depth, its square), the way it faces, its light, its senses as they are now (the summary's, whatever
@@ -107,8 +151,8 @@ void stir (void)
 typedef char panel_fits[PLINES * (PANEL + 1) <= sizeof lb ? 1 : -1];
 static unsigned char np;
 
-#pragma code-name (push, "SW3CODE")
-#pragma rodata-name (push, "SW3RODATA")
+#pragma code-name (push, "SW_map_CODE")
+#pragma rodata-name (push, "SW_map_RODATA")
 
 static void __fastcall__ pline (const char* s)
 {
@@ -146,15 +190,15 @@ static void __fastcall__ make_panel (const char* rules)
     pline (tname);
     num ("Depth ", -w.z, " ft");
     if (HUB->pcsum.northsense) {
-        num ("Sq ", (int) (HUB->pc_x - 32768U), ",");
-        strcat (panel[np - 1], itoa ((int) (HUB->pc_y - 32768U), b, 10));
+        num ("Sq ", (int) (HUB->pc.x - 32768U), ",");
+        strcat (panel[np - 1], itoa ((int) (HUB->pc.y - 32768U), b, 10));
     }
     strcpy (b, "Facing ");
-    strcat (b, head_abbr[(HUB->pc_face + HUB->pc_skew) & 7]);
+    strcat (b, head_abbr[(HUB->pc.face + HUB->pc_skew) & 7]);
     strcat (b, HUB->pc_lost ? "?" : "");
     pline (b);
-    if (HUB->pc_light) {
-        num ("Light ", HUB->pc_light * SQ_FT, " ft");
+    if (HUB->alight[0]) {
+        num ("Light ", HUB->alight[0] * SQ_FT, " ft");
     } else {
         pline ("No light");
     }
@@ -179,8 +223,10 @@ static const char* const sgr[] = { "\x1b[97m", "\x1b[90m", "\x1b[33m", "\x1b[96m
 /* A passage's slant drawn as a slant (the user's, 2026-10-31: ways off the compass; HOUSE.md's a passage's heading),
 ** on the map as the maker drew it (the UI bank's rows, as they're turned): a passage's square ('#') that's an elbow (two
 ** ways out of it a quarter apart, nothing else beside it but walls and rock) with an elbow turned the same way beside
-** it along one of its two, a staircase of short steps, drawn '/' or '\' along it; a bend's corner alone stays '#' */
-#pragma bss-name (push, "SW3RODATA")            /* (Its state the part's own: none kept from one map to the next) */
+** it along one of its two, a staircase of short steps, drawn '/' or '\' along it; a bend's corner alone stays '#'.  A
+** row's worked out from the rows as drawn, two above it and two below, into the row shown (the same as the rows marked
+** whole: a mark was a passage's square to the others; 2026-11-17, the map shown a row at a time) */
+#pragma bss-name (push, "SW_map_RODATA")        /* (Its state the part's own: none kept from one map to the next) */
 static unsigned char ml[MAP_H], em;
 static const signed char ex[4] = { 0, 1, 0, -1 }, ey[4] = { -1, 0, 1, 0 };
 
@@ -193,8 +239,8 @@ static unsigned char __fastcall__ elbow (signed char x, signed char y)    /* (1 
 {
     unsigned char d, n = 0, c = mc (x, y);
 
-    if (c != '#' && c > 2) {
-        return 0;                               /* (Not a passage's square, nor one marked an elbow) */
+    if (c != '#') {
+        return 0;                               /* (Not a passage's square) */
     }
     for (d = em = 0; d < 4; ++d) {
         c = mc (x + ex[d], y + ey[d]);
@@ -206,111 +252,159 @@ static unsigned char __fastcall__ elbow (signed char x, signed char y)    /* (1 
     return n != 2 ? 0 : em == 6 || em == 9 ? 1 : em == 3 || em == 12 ? 2 : 0;
 }
 
-static void slants (void)
+/* Row y's slants made in r, its copy */
+static void __fastcall__ slants (char* r, signed char y)
 {
-    static signed char x, y;
+    static signed char x;
     static unsigned char k, m, d;
 
     hub_map (UI_BANK);
-    for (y = 0; y < MAP_H; ++y) {
-        ml[y] = strlen (UIREC->map[y]);
-    }
-    for (y = 0; y < MAP_H; ++y) {
-        for (x = 0; x < ml[y]; ++x) {
-            if ((k = elbow (x, y)) != 0) {
-                for (m = em, d = 0; d < 4; ++d) {
-                    if ((m >> d & 1) && elbow (x + ex[d], y + ey[d]) == k) {
-                        UIREC->map[y][x] = k;   /* (Marked, still a passage's square to the others) */
-                        break;
-                    }
+    for (x = 0; x < ml[y]; ++x) {
+        if ((k = elbow (x, y)) != 0) {
+            for (m = em, d = 0; d < 4; ++d) {
+                if ((m >> d & 1) && elbow (x + ex[d], y + ey[d]) == k) {
+                    r[x] = k == 1 ? '/' : '\\';
+                    break;
                 }
-            }
-        }
-    }
-    for (y = 0; y < MAP_H; ++y) {
-        for (x = 0; x < ml[y]; ++x) {
-            if ((k = UIREC->map[y][x]) <= 2) {
-                UIREC->map[y][x] = k == 1 ? '/' : '\\';
             }
         }
     }
     hub_map (0);
 }
+
+static unsigned char cq, cn, side;              /* (The compass's letter (none: north up) and its way; the panel beside) */
+static unsigned char lays[MAP_W];
 #pragma bss-name (pop)
 
+/* The map's line k: row y (0xFF: none, the panel's line alone), its colours, its slants, the compass in its top three
+** (turned), and the panel's line k beside it (line: room for it, LINE) */
+static void __fastcall__ map_line (char* line, unsigned char y, unsigned char k)
+{
+    char* o = line;
+    char* r = line + LINE - MAP_W - 1;          /* (A row's letters at the line's end, coloured into its start) */
+    unsigned char at = 0, cur;
+
+    if (y != 0xFF) {
+        hub_mem (UI_BANK, r, UIREC->map[y], MAP_W + 1);
+        hub_mem (UI_BANK, lays, UIREC->maplay[y], MAP_W);
+        slants (r, y);                          /* (A passage's slant drawn as one: 2026-11-01) */
+        if (cq && y < 3) {                      /* (The compass, its three rows) */
+            for (at = strlen (r); at < MAP_W; ++at) {
+                r[at] = ' ';
+            }
+            r[MAP_W] = 0;
+            r[MAP_W - 3] = r[MAP_W - 1] = ' ';
+            r[MAP_W - 2] = y == 1 ? '+' : ' ';
+            if (1 + head_y[cn] == y) {
+                r[MAP_W - 2 + head_x[cn]] = cq;
+            }
+            lays[MAP_W - 3] = lays[MAP_W - 2] = lays[MAP_W - 1] = ML_COMPASS;
+            at = 0;
+        }
+        for (cur = 0xFF; (*o = r[at]) != 0; ++at) {
+            if (!plain && *o != ' ' && lays[at] != cur && o < line + LINE - MAP_W - 12) {
+                cur = lays[at];                 /* (Its colour as it changes, but between the letters) */
+                strcpy (o, sgr[cur]);
+                o += strlen (o);
+                *o = r[at];
+            }
+            ++o;
+        }
+        if (cur != 0xFF) {
+            strcpy (o, "\x1b[0m");              /* (Its end plain again) */
+            o += 4;
+        }
+    }
+    *o = 0;
+    if (side && k < np) {
+        for (; at < MAP_W + 1; ++at) {
+            *o++ = ' ';
+        }
+        strcpy (o, panel[k]);
+    }
+    say_raw (line);
+}
+
+/* The map's first words, at once (the user's D17), and the maker asked to draw it (the UI bank's rows, each as it's
+** drawn: its layers after it, their last 0xFF till then) as the referee's lines and the panel are made (sheet_map's) */
+void s_map_begin (void)
+{
+    unsigned char y;
+
+    blank ();
+    sayf ("The map (you face %s%s; heights in tens of feet against yours):", head_name[(HUB->pc.face + HUB->pc_skew) & 7],
+        HUB->pc_lost ? ", or so you think" : "");
+    t_flush ();
+    hub_map (UI_BANK);
+    for (y = 0; y < MAP_H; ++y) {
+        UIREC->maplay[y][MAP_W - 1] = 0xFF;
+    }
+    hub_map (0);
+    hub_post (&HUB->mapq, T_MAKER);
+}
+
+/* The map shown a row at a time as the maker draws it (the user's, 2026-11-17: each row as it's ready, not the whole
+** before its first): each row once it's drawn, and the two after it if it has a passage's squares (its slants), the
+** rows said so far sent as it waits; the rows from the first seen (north up: the top row else) to the last that has
+** something on it (one with nothing held back till one that has comes), the panel's lines beside them (under them, the
+** screen too narrow) */
 void __fastcall__ s_map (const char* rules)
 {
-    static unsigned char lays[MAP_W];
     char line[LINE];                            /* (On the C stack: the main RAM's room) */
-    unsigned char y, n, side, k, at, cur, cn, cq;
-    char* o;
-    char* r = line + LINE - MAP_W - 1;          /* (A row's letters at the line's end, coloured into its start) */
+    unsigned char y, n, k, held, drawn, k2, fs = fored;
 
     make_panel (rules);
-    blank ();
-    sayf ("The map (you face %s%s; heights in tens of feet against yours):", head_name[(HUB->pc_face + HUB->pc_skew) & 7],
-        HUB->pc_lost ? ", or so you think" : "");
-    t_flush ();                                 /* (Its first words at once, the maker's drawing some ten million cycles:
-                                                **   the user's D17) */
-    fore_set (FS_UI | FS_SENS | FS_MAKE);                 /* (The answer begun: the maker first, the player waiting on it: main.c's) */
-    hub_call (&HUB->mapq, T_MAKER);             /* (The maker draws it into the UI bank) */
-    fore_set (fored);
-    slants ();                                  /* (A passage's slant drawn as one: 2026-11-01) */
     cq = HUB->pcsum.northsense ? 0 : HUB->pc_lost ? '?' : 'N';   /* (Turned: the compass, its N where the north it
                                                 **   believes in lies, as the map's turned: a quarter for every two
                                                 **   eighths it faces round) */
-    cn = (0 - HUB->pc_skew - ((HUB->pc_face >> 1) << 1)) & 7;
-    hub_map (UI_BANK);                          /* (The map's the UI bank's: its rows copied out one by one) */
-    for (n = 0; !cq && n < MAP_H - 1 && !UIREC->map[n][0]; ++n) {
-    }
-    for (y = MAP_H - 1; y > n && !UIREC->map[y][0]; --y) {
-    }
-    hub_map (0);
+    cn = (0 - HUB->pc_skew - ((HUB->pc.face >> 1) << 1)) & 7;
     side = tw > MAP_W + PANEL + 1;
-    for (k = 0; n + k <= y || (side && k < np); ++k) {  /* (The rows from the first seen to the last, the panel's
-                                                **   beside them) */
-        o = line;
-        at = 0;
-        if (n + k <= y && n + k < MAP_H) {
-            hub_mem (UI_BANK, r, UIREC->map[n + k], MAP_W + 1);
-            hub_mem (UI_BANK, lays, UIREC->maplay[n + k], MAP_W);
-            if (cq && n + k < 3) {              /* (The compass, its three rows) */
-                for (at = strlen (r); at < MAP_W; ++at) {
-                    r[at] = ' ';
-                }
-                r[MAP_W] = 0;
-                r[MAP_W - 3] = r[MAP_W - 1] = ' ';
-                r[MAP_W - 2] = n + k == 1 ? '+' : ' ';
-                if (1 + head_y[cn] == n + k) {
-                    r[MAP_W - 2 + head_x[cn]] = cq;
-                }
-                lays[MAP_W - 3] = lays[MAP_W - 2] = lays[MAP_W - 1] = ML_COMPASS;
-                at = 0;
-            }
-            for (cur = 0xFF; (*o = r[at]) != 0; ++at) {
-                if (!plain && *o != ' ' && lays[at] != cur && o < line + LINE - MAP_W - 12) {
-                    cur = lays[at];             /* (Its colour as it changes, but between the letters) */
-                    strcpy (o, sgr[cur]);
-                    o += strlen (o);
-                    *o = r[at];
-                }
-                ++o;
-            }
-            if (cur != 0xFF) {
-                strcpy (o, "\x1b[0m");          /* (Its end plain again) */
-                o += 4;
-            }
+    memset (ml, 0, sizeof ml);
+    fore_set (FS_UI | FS_SENS);                 /* (The maker first as it draws, the player waiting on it: the world, the
+                                                **   referee, the command parser the background meanwhile, main.c's) */
+    for (y = drawn = k = held = 0, n = 0xFF; y < MAP_H; ) {
+        hub_map (UI_BANK);
+        while (drawn < MAP_H && UIREC->maplay[drawn][MAP_W - 1] != 0xFF) {    /* (The rows drawn since) */
+            ml[drawn] = strlen (UIREC->map[drawn]);
+            ++drawn;
         }
-        *o = 0;
-        if (side && k < np) {
-            for (; at < MAP_W + 1; ++at) {
-                *o++ = ' ';
-            }
-            strcpy (o, panel[k]);
+        k2 = drawn > y && strchr (UIREC->map[y], '#');
+        hub_map (0);
+        if (drawn <= y || (drawn < MAP_H && drawn < y + 3 && k2)) {
+            t_flush ();                         /* (The rows said so far out as it waits: shown as they come) */
+            hub_wait_t (&HUB->mapq, 3);         /* (A row's some ten ticks: a look every three) */
+            continue;                           /* (Not drawn; or a passage's squares in it, its slants not yet known) */
         }
-        say_raw (line);
+        if (n == 0xFF && !cq && y < MAP_H - 1 && !ml[y]) {
+            ++y;                                /* (North up: from the first row with something on it) */
+            continue;
+        }
+        if (n == 0xFF) {
+            n = y;
+        }
+        if (y > n && !ml[y] && (held || ((!cq || y >= MAP_H / 2) && (!side || k >= np)))) {
+            ++held;                             /* (A row with nothing on it said at once, nothing held before it, when
+                                                **   it would be said all the same: above the character's row, turned
+                                                **   (its @ the middle row's, cq); or beside a panel's line, its words
+                                                **   the panel's alone.  The same words, said as the row's drawn, not
+                                                **   with the next that has something: the rows of nothing to the map's
+                                                **   end one pause, 2.43M at the turns pace, lock4's, 2026-11-25.  Every
+                                                **   pace's since even1's: dq0lookfar's listen no longer met a chunk being
+                                                **   made ahead as the map moved the maker's timing) */
+        } else {
+            for (; held; --held) {
+                map_line (line, y - held, k++);
+            }
+            map_line (line, y, k++);
+        }
+        ++y;
     }
+    hub_wait (&HUB->mapq);
     HUB->mapq.state = REQ_FREE;
+    fore_set (fs);                              /* (As it was: fore_set keeps fored, cmd1's) */
+    for (; side && k < np; ++k) {
+        map_line (line, 0xFF, k);
+    }
     if (!side) {
         blank ();
         for (k = 0; k < np; ++k) {
@@ -323,15 +417,29 @@ void __fastcall__ s_map (const char* rules)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 8: where in its room the character is, and the things it sees there, in words (HOUSE.md's where you are:
+/* ==== Part where: where in its room the character is, and the things it sees there, in words (HOUSE.md's where you are:
 ** by the facing alone, the user's, never the compass; only what's known, the senses' record's copy) */
 
 char where_w[34];
 
-#pragma code-name (push, "SW8CODE")
-#pragma rodata-name (push, "SW8RODATA")
+#pragma code-name (push, "SW_where_CODE")
+#pragma rodata-name (push, "SW_where_RODATA")
 
 #define SC          sight_copy
+
+/* A light lit or put out (E_VIEW's why w: V_LIT, V_DARK) and the place seen as at the last look, by a light of the same
+** name (the senses' record up to the things, summed: where it stands, how much of it's seen, its dark, its own light, its
+** doors, ways and ceiling; not its seq, nor first, the UI's; not what lies about nor the denizens, which a light lit or
+** put out alone doesn't change): 1, no look wanted (the user's, 2026-11-14: a torch lit from another, one of two put
+** out or burnt out, a candle lit by a torch).  The last look's sum, sight_sum_of's (the main RAM's) */
+unsigned char __fastcall__ s_sight_same (unsigned char w)
+{
+    if ((unsigned char) (w - V_LIT) >= 2 || strcmp (HUB->pc_lamp, sight_lamp)) {
+        return 0;
+    }
+    sight_get ();
+    return sight_sum == sight_sum_of ();
+}
 
 /* An actor's square (x, y) in sight, the senses' last look's (blows.c's: one closed with) */
 unsigned char __fastcall__ s_den_seen (unsigned x, unsigned y)
@@ -347,29 +455,6 @@ unsigned char __fastcall__ s_den_seen (unsigned x, unsigned y)
         }
     }
     return 0;
-}
-
-/* An event's actor (b: 0 the character, else the actor plus 1) seen, the senses' last look's (heard()'s: another's
-** limbs' news told only then, not in the dark or out of sight); the character always.  A fall's (b | 0x80, the world's
-** WB_FALLEN: every fall told, 2026-10-30) unseen but near, on the character's stratum within FALL_HEARD squares: 2,
-** heard (limb_words': "You hear something fall.") */
-#define FALL_HEARD      8
-unsigned char __fastcall__ s_actor_seen (unsigned char b)
-{
-    const struct actor* a;
-    int dx, dy;
-
-    if (!b) {
-        return 1;
-    }
-    a = &HUB->actor[(b - 1) & 7];
-    dx = a->x - HUB->pc_x;
-    dy = a->y - HUB->pc_y;
-    if ((b & 0x80) && (a->sn != HUB->pc_stratum || (unsigned) (dx + FALL_HEARD) > 2 * FALL_HEARD ||
-        (unsigned) (dy + FALL_HEARD) > 2 * FALL_HEARD)) {
-        b = 0;                                  /* (Too far to hear) */
-    }
-    return s_den_seen (a->x, a->y) ? 1 : b & 0x80 ? 2 : 0;
 }
 
 /* The character's place in its room (the floor in thirds each way, far, middle and near, left, middle and right) and

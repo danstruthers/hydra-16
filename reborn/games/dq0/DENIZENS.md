@@ -91,7 +91,7 @@ Bestiary's creatures that suit a dungeon, folk of the game's own, and since 2026
 and depths it lives in, its numbers, its range, its senses, its pace, its stand-in faction, its mind, its sway, its
 eyes, and for the history its habitat, nature, size and arms, and what it leaves dead), made a data file the task
 reads into a bank of its own (lib/dq0/dq0d.dat, with the stand-in's factions).  The world's peoples and deities are
-data beside them (dq0d/peoples.txt, deities.txt: lore.h), the history's to draw on.  No lair is by the dungeon's way
+data beside them, the world's (WORLDS.md: its peoples.txt and deities.txt, lore.h's), the history's to draw on.  No lair is by the dungeon's way
 in (the top stratum's first: where the character begins).
 
 - **Placing:** a lair's denizens are put on squares of their own as the character comes into its chunk or one beside
@@ -268,7 +268,7 @@ denizens' task is their minds.
   steeply down, on steps, as the character's.  It tells what the bodies do (E_DEN, the denizens' events), and bumps
   den_seq for the senses to look at them again (those the character sees in what it perceives).  A denizen doesn't
   set off a trap underfoot, nor a door's as it opens it.  A door it works by the character's parts (its doors, below).
-- **The blows** (dq0w/wfight.c): the character's (I_ATTACK, the hub's pc_foe: struck at once at the real paces; at
+- **The blows** (dq0w/wfight.c): the character's (I_ATTACK, the world's ffoe: struck at once at the real paces; at
   the turns pace as the clock moves on, before it, so the denizens see it first in the slice) and a denizen's (its
   I_ATTACK) alike, the referee asked RS_ATTACK in the world's own slot.  The world keeps what the blow left the body
   in (senseless, the time it's out; fleeing; shaken, a round held back; bleeding; dead: its remains, a body or a
@@ -458,7 +458,7 @@ the black orcs' slaves and the tribes' feuds, the Gargun cowed by strength, the 
   strikes at it, a round at a time (the referee's round: at the turns pace a slice; at the real paces as the clock
   runs); an unfriendly one only when the character is beside it; a hostile one comes towards it.  The character
   strikes at one beside it ("attack the rat", "hit", "fight": a round of its time, the world's I_ATTACK, the blow
-  posted, pc_foe) with the best weapon it holds (else its fists; or a fist, a foot, its head as it says: punch, kick,
+  posted, ffoe) with the best weapon it holds (else its fists; or a fist, a foot, its head as it says: punch, kick,
   head butt the rat, by Unarmed, the book's hand, foot and head), defending as the referee chooses each blow (a
   round's defences, HOUSE.md's: a block or a dodge, each once a round; its stance, "defend dodge", "block", "counter",
   "none", "best", puts one first, a counterstrike only so); its armour is what it wears (the things tell the referee
@@ -584,7 +584,16 @@ the black orcs' slaves and the tribes' feuds, the Gargun cowed by strength, the 
   the daily round's: its meals a slot in the day (a meal: the record's ate the clock's: daily life, above).
 - **Bad air** (2026-10-31: HOUSE.md's poison, bad air and disease): the minds know where the air's bad (a chunk's
   pocket, the maker's) and keep their steps, their placing and their roaming out of it (dq0d's wades: foul_at), the
-  dead too.
+  dead too.  Short of air (the user's, 2026-12-07: WORLD-MODEL.md's Ac4; step 12's, one21d's): one in a pocket (its
+  body's BM_AIR, as it last stepped or came) leaves it first, a step to a square it can walk to further from the
+  pocket's middle, or out (part foes's air_out, asked by keep_off); exposed while it's there, by the referee's rule for
+  every body.  One under water with half its breath held or more makes for the surface (I_TREAD: its swim tested now,
+  the character's tread), a swimming kind apart (its own swim its nature's).  A beast leaves bad air fleeing it,
+  hurried (its doing DO_FLEE: the world's jog); folk walk out of it (the user's Ac4, 2026-12-08: "A beast leaves bad air
+  as it flees a foe, hurried; folk walk out of it"; step 12's, one21e's).  The dead don't breathe (the user's Ac4,
+  2026-12-08): the world never marks them in bad air nor holds their breath under water (part water's breathes ()), so
+  they're never exposed nor drowned, and they neither leave bad air nor make for the surface (air_out leaves them be,
+  by their nature too).
 - **Hurt:** one wounded with nothing after it goes home to its lair to rest.
 
 ### Tunnellers *(2026-11-01: slice 4.11; HOUSE.md's tunnellers, for review)*
@@ -626,6 +635,13 @@ the black orcs' slaves and the tribes' feuds, the Gargun cowed by strength, the 
 - **Away from the character** (roam's records, part 9's wander): one at its dig's stand posts its spell coarse (I_KIT's
   KT_DIG, who 0: w1 w2 its face, x[2] its stratum, x[0] its tools), due again a spell on; the world digs it at once,
   untested, untold (wdig.c's), the hole and the way through kept as an actor's.
+- **One spell, every actor's** (the one-path plan's stage 2, digging, 2026-11-23: HOUSE.md's tunnellers, "One
+  code"): each of its spells is the character's own (dq0w.c's dig_spell, part 1's): the act table's dig row's ten
+  minutes and noise, the referee's test by its own sheet with the tool among its own things (and its claws) that
+  suits best, the referee's rate and wear (the world's copy of the rates gone), its own tool worn; a record's spell the
+  referee's rate unasked of dice (RS_DIG_QUERY). Asked as it begins whether anything it has bites (the character's
+  question). A hidden door is dug at as the wall it seems (the minds' dig_way: dug_as) and found as its facing comes
+  off (DE_DIGFOUND, the act table's digfound row).
 - **Poor rock** (wdig.c): a tunneller's spell critically failed in shale fills two feet of its hole again, told
   (DE_ROOF: "The dwarf miner is showered with rock from the roof.", heard rock falling; no harm: the referees' sheets
   are the character's).  Its spells and its way through played by the sound task (dq0s: a dig, a smash).

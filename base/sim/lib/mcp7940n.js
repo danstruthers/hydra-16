@@ -80,6 +80,10 @@ function createMcp7940n(env) {
     if (c.ptr === 0) c.held = c.regs();
     return v;
   };
+  // Its state, and put back (machine.js's snapshot)
+  const F = ['at', 'osc', 'oscAt', 'bat', 'fail', 'ptr', 'first'];
+  c.state = () => { const s = { t: c.t.slice(), mem: c.mem.slice(), held: c.held && c.held.slice() }; for (const k of F) s[k] = c[k]; return s; };
+  c.restore = s => { c.t = s.t.slice(); c.mem.set(s.mem); c.held = s.held && s.held.slice(); for (const k of F) c[k] = s[k]; };
   return c;
 }
 

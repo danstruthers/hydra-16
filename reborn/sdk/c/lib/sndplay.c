@@ -15,7 +15,7 @@ static int __fastcall__ play_line (const char* flag, unsigned char ch, const cha
 {
     char n[4];
     char* argv[5];
-    int task;
+    int task, code;
 
     argv[0] = "play";
     argv[1] = (char*) flag;
@@ -27,7 +27,13 @@ static int __fastcall__ play_line (const char* flag, unsigned char ch, const cha
     if (task < 0 && _oserror == HY_E_NOENT) {
         task = hy_spawn ("#m/play", argv, 0);
     }
-    return task < 0 ? -1 : hy_wait (task, 0);
+    if (task < 0) {
+        return -1;
+    }
+    do {                                            /* (A signal caught: the wait goes on) */
+        code = hy_wait (task, 0);
+    } while (code < 0 && errno == EINTR);
+    return code;
 }
 
 int __fastcall__ snd_mml (unsigned char ch, const char* mml)

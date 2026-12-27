@@ -1,7 +1,7 @@
 # Part One. Meet the Hydra
 
-What the Hydra-16 is, how to run it on your PC, and how to build your own, from a bag of parts to a working
-computer.
+This part tells you what the Hydra-16 is and how to run it on your PC. Then it shows you how to build your own,
+from a bag of parts to a working computer.
 
 * Chapter 1. Welcome to the Hydra-16
 * Chapter 2. The Hydra on Your PC

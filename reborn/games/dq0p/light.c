@@ -17,6 +17,7 @@
 #include "../dq0w/world.h"
 #include "view.h"
 #include "light.h"
+#include "../dq0/lnzp.h"
 
 #pragma static-locals (on)                      /* (Its locals static: the code the less) */
 
@@ -52,8 +53,17 @@ unsigned char lgen;                             /* (light.h's) */
 static unsigned char k;
 static struct lslot* q;
 
-#pragma code-name (push, "SW3CODE")            /* (Part 3's, the start's: the main RAM's room, 2026-11-01) */
-#pragma rodata-name (push, "SW3RODATA")
+/* Each lamp's lines as a request cast them (lamp_on's, farlook's, 2026-12-21: cast.s's lc_find and lc_apply), so that
+** a lamp whose reach comes into four chunks is cast once, not four times: its key, its square, its reach, which of the
+** chunks its squares are in were made then (cm, a bit each: a chunk made since, its lines cast again), its stratum */
+extern struct { unsigned x, y; unsigned char r, cm, sn; } lc_k;
+extern unsigned char nlc, lc_w;                 /* (How many kept; its grid's squares each way) */
+extern unsigned lc_gx, lc_gy;                   /* (Its grid's first square: the stratum's, then the chunk's) */
+unsigned char __fastcall__ lc_find (const struct lsrc* l);
+void lc_apply (void);
+
+#pragma code-name (push, "SW_way_record_CODE")  /* (The start's: the main RAM's room, 2026-11-01) */
+#pragma rodata-name (push, "SW_way_record_RODATA")
 void s_light_init (void)
 {
     run_lb = lbank = hy_banks_alloc (1);
@@ -94,6 +104,7 @@ void light_events (void)
 {
     static struct msg* m;
 
+    nlc = 0;                                    /* (A request's: the lamps' lines cast again as they're wanted) */
     hub_map (0);
     if (HUB->eq_head - place > EQ_SIZE) {       /* (Too far behind: every grid's out of date) */
         all_stale ();
@@ -104,7 +115,7 @@ void light_events (void)
         if (m->kind == E_LIGHT) {
             ++lgen;
             ++sgen;                             /* (The sound layer out of date too: sound.c's) */
-            stale (m->a, m->w1, m->w2, LREACH);
+            stale (E_LIGHT_SN (*m), E_LIGHT_SX (*m), E_LIGHT_SY (*m), LREACH);
         }
     }
 }
@@ -128,31 +139,18 @@ void __fastcall__ light_lamp (unsigned x, unsigned y, unsigned char r)
     }
 }
 
-/* Square x, y of stratum sn in a chunk the cache has (none made for the light: the maker's order the look's) */
+/* Square x, y of stratum sn in a chunk the cache has (none made for the light: the maker's order the look's): the game's
+** library's (../dq0/lnzp.h's ck_at) */
 unsigned char __fastcall__ cached (unsigned char sn, unsigned x, unsigned y)
 {
-    static struct cslot* s;
-    static struct stratum* t;
-    static unsigned cx, cy;
-
-    t = &STRATUM (sn);
-    if ((cx = x - t->x0) >= t->w || (cy = y - t->y0) >= t->h) {
-        return 0;
-    }
-    cx >>= CW_BITS;
-    cy >>= CW_BITS;
-    hub_map (WORLD_BANK);
-    for (k = NCSLOTS, s = WREC->cslot; k && (!s->used || s->sn != sn || s->cx != cx || s->cy != cy); --k, ++s) {
-    }
-    hub_map (0);
-    return k != 0;
+    return ck_at (sn, x, y);
 }
 
 static unsigned char sn_, part_;
 static unsigned x0_, y0_;                       /* (Its first square, the frame's) */
-static unsigned char* g_;                       /* (Its place in the bank, in the window) */
+unsigned char* g_;                              /* (Its place in the bank, in the window: cast.s's lc_apply's too) */
 static void make (void);                        /* (Worked out: the main RAM's, below) */
-void __fastcall__ lamp_on (const struct lsrc* l);   /* (Part 1's: a lamp's light on it) */
+void __fastcall__ lamp_on (const struct lsrc* l);   /* (Part look's: a lamp's light on it) */
 
 /* Square i, j of the grid at least lv bright */
 static void __fastcall__ lit (unsigned char i, unsigned char j, unsigned char lv)
@@ -184,18 +182,22 @@ unsigned char* __fastcall__ light_grid (unsigned char sn, unsigned x, unsigned y
     }
     x -= ox & (CW - 1);
     y -= oy & (CW - 1);
-    for (k = LSLOTS, q = L, old = 0; k; --k, ++q) {
-        if (q->ok && q->sn == sn && q->x0 == x && q->y0 == y) {
+    for (k = LSLOTS, q = L; k; --k, ++q) {
+        if (q->x0 == x && q->y0 == y && q->sn == sn && q->ok) {
             q->age = ++lclock;
             return q->g;
-        }
-        if (!q->ok || lclock - q->age >= old) {     /* (The one least lately wanted, or a free one, for it) */
-            old = q->ok ? lclock - q->age : 0xFFFF;
-            f = q;
         }
     }
     if (!mk) {
         return 0;
+    }
+    for (k = LSLOTS, q = L, old = 0; k; --k, ++q) {     /* (Not found: the one least lately wanted, or a free one, for
+                                                **   it; a pass of its own, farlook's, 2026-12-17, a found one's the
+                                                **   quicker) */
+        if (!q->ok || lclock - q->age >= old) {
+            old = q->ok ? lclock - q->age : 0xFFFF;
+            f = q;
+        }
     }
     sn_ = sn;
     x0_ = x;
@@ -227,8 +229,8 @@ unsigned char __fastcall__ light_at (unsigned char sn, unsigned x, unsigned y)
 }
 
 
-/* ---- A chunk's grid worked out (the main RAM's: once part 3's, swapped in as a grid was wanted, the look's part 1
-** put out for it, and in again after, part 3 out for its lamps' part 1 between: a look into new chunks copied 22K) */
+/* ---- A chunk's grid worked out (the main RAM's: once part way_record's, swapped in as a grid was wanted, the look's part look
+** put out for it, and in again after, part way_record out for its lamps' part look between: a look into new chunks copied 22K) */
 static void make (void)
 {
     static unsigned char a, b, i, j, n, rx0[NROOMS], ry0[NROOMS], rx1[NROOMS], ry1[NROOMS];
@@ -263,10 +265,8 @@ static void make (void)
     hub_map (0);
 }
 
-/* ---- Part 1's (swapped: with the look's grid and its lines, view.c's and cast.s's, the lamps found, things.c's):
-** the lamps against the last look's; a lamp's light on a chunk (bank.s's stub) */
-#pragma code-name (push, "SW1CODE")
-#pragma rodata-name (push, "SW1RODATA")
+/* ---- The lamps against the last look's (with the lamps found, things.c's: the main RAM's since farlook's, 2026-12-17;
+** part way_near's before) */
 
 /* Those of list a (n of them) not in list b (m), stale round them */
 static void __fastcall__ gone (const struct lsrc* a, unsigned char n, const struct lsrc* b, unsigned char m)
@@ -301,52 +301,42 @@ void __fastcall__ light_lamps_end (unsigned char sn)
     nls = nln;
 }
 
+/* ---- Part look's (swapped: with the look's grid and its lines, view.c's and cast.s's): a lamp's light on a chunk (bank.s's
+** stub) */
+#pragma code-name (push, "ROMCODE")              /* (The paged ROM's, dq0prom: part look's before, farlook's) */
+#pragma rodata-name (push, "RODATA")
+
 /* ---- A chunk's grid worked out */
 
 
 /* Lamp l's light on the chunk: its squares round it (r each way) gridded (the cached chunks' alone: view.c's grid,
-** lmode), the lines from it cast (cast.s), each square it reaches in the chunk lit, the further the dimmer */
-void __fastcall__ s_lamp_on (const struct lsrc* l)
+** lmode), the lines from it cast (cast.s), each square it reaches in the chunk lit, the further the dimmer.  Its lines
+** as this request cast them already, if they were (lc: a lamp whose reach comes into four chunks cast once, not four
+** times; the chunks its squares are in made as they were, else cast again) */
+void __fastcall__ lamp_on (const struct lsrc* l)
 {
-    static unsigned char w, i, j, r, d, e;
-    static unsigned gx0, gy0;
     static int z;
 
     if (!cached (sn_, l->x, l->y)) {
         part_ = 1;                              /* (Its chunk not made: its light left out, this look's alone) */
         return;
     }
-    r = l->r;
-    w = 2 * r + 1;
-    gx0 = l->x - r;
-    gy0 = l->y - r;
-    z = elev_at (sn_, l->x, l->y) + 2;
-    s_grid (sn_, gx0, gy0, w, 1);
-    g_m = 0;
-    g_nl = 1;
-    g_li[0] = g_lj[0] = g_lr[0] = r;
-    g_lzl[0] = z;
-    g_lzh[0] = z >> 8;
-    hub_map (LOOK_BANK);
-    cast_lamp (w);
-    g_nl = 0;
-    gx0 -= x0_;                                 /* (The grid's first square, in the chunk's) */
-    gy0 -= y0_;
-    for (j = 0; j < w; ++j) {
-        if (gy0 + j >= CW) {
-            continue;
-        }
+    lc_k.sn = sn_;
+    if (!lc_find (l)) {                          /* (Not cast yet: cast, and kept) */
+        z = elev_at (sn_, l->x, l->y) + 2;
+        s_grid (sn_, lc_gx, lc_gy, lc_w, 1);
+        g_m = 0;
+        g_nl = 1;
+        g_li[0] = g_lj[0] = g_lr[0] = lc_k.r;
+        g_lzl[0] = z;
+        g_lzh[0] = z >> 8;
         hub_map (LOOK_BANK);
-        memcpy (piece, GRID + ((unsigned) j << 7), 2 * w);
-        hy_bank (lbank);
-        e = j > r ? j - r : r - j;
-        for (i = 0; i < w; ++i) {
-            if ((piece[2 * i] & G_LAMP) && gx0 + i < CW) {
-                d = i > r ? i - r : r - i;
-                lit (gx0 + i, gy0 + j, 2 * (r - (d > e ? d : e)) + 1);
-            }
-        }
+        cast_lamp (lc_w);
+        g_nl = 0;
     }
+    lc_gx -= x0_;
+    lc_gy -= y0_;
+    lc_apply ();
 }
 
 #pragma code-name (pop)

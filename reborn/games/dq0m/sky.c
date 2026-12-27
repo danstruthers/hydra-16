@@ -19,7 +19,7 @@
 ** sill the portal's number.  None past NOPEN - 1 openings: one kept for a shaft dug.  A window anywhere else looks on a
 ** passage (fixtures.c's), and shows no sky.
 **
-** A test's scene (the environment's dq0sky, rc's): every room both, and a shaft always, beside the stratum's first
+** A test's start's sky (dq0 -S, the hub's sc_sky): every room both, and a shaft always, beside the stratum's first
 ** way down, going on down.
 **
 ** Its locals in the grower's stack's room (sy: idle now, built.c's), the code the less.
@@ -37,8 +37,6 @@
 
 extern unsigned char sy[];
 struct sk {
-    struct hy_regs  ar;
-    char            val[4];
     struct stratum* s;
     struct link*    l;
     struct room*    p;
@@ -49,15 +47,10 @@ struct sk {
 };
 #define Y   (*(struct sk*) sy)
 
-/* The environment's dq0sky said: 1 (a test's scene, all of them), 2 ("0": none at all), 0 not said */
+/* A test's start's sky (dq0 -S, the hub's sc_sky): 1 (all of them), 2 (0: none at all), 0 not said */
 static unsigned char forced (void)
 {
-    Y.ar.a = 0xFF;
-    Y.ar.r[0] = (unsigned) "dq0sky";
-    Y.ar.r[1] = (unsigned) Y.val;
-    Y.ar.r[2] = 3;
-    Y.ar.r[3] = 0;
-    return hy_call (HY_ENV_GET, &Y.ar) ? 0 : Y.val[0] == '0' ? 2 : 1;
+    return !(sc_said & SC_SKY) ? 0 : sc_sky ? 1 : 2;
 }
 
 /* Its dice: a little generator, from Y.h */
@@ -162,10 +155,7 @@ static void __fastcall__ sky_open (unsigned char kind, unsigned char sill)
 /* A number of its own, by the chunk's place, the game's seed and k */
 static unsigned char __fastcall__ wh (unsigned char k)
 {
-    Y.h = (L->cx * 31 + L->cy * 17 + (unsigned char) (k + Y.sd) * 101) ^ 0x5B17;
-    Y.h ^= Y.h >> 7;
-    Y.h *= 0x2F1B;
-    return (unsigned char) (Y.h >> 8);
+    return dhash (DH_SKY, 0, L->cx, L->cy, (unsigned char) (k + Y.sd));
 }
 
 /* Room Y.i's walls looked along for a place for a window on the surface: one square deep of wall, the floor inside it, two
@@ -174,6 +164,7 @@ static void window (void)
 {
     Y.b = wh (0xC0 + Y.i);
     for (Y.t = 4, Y.d = Y.b & 3; Y.t; --Y.t, Y.d = (Y.d + 1) & 3) {
+        ahead_cut ();                           /* (A wall a slice, made ahead: RT1's stage 3) */
         Y.len = Y.d == DIR_N || Y.d == DIR_S ? Y.p->w : Y.p->h;
         for (Y.k = 0; Y.k < Y.len; ++Y.k) {
             Y.lx = Y.d == DIR_N || Y.d == DIR_S ? Y.p->x + Y.k : Y.d == DIR_W ? Y.p->x - 1 : Y.p->x + Y.p->w;
@@ -220,6 +211,7 @@ static void sky_chunk (void)
     }
     Y.sd = (unsigned char) STRATUM (0).seed;
     for (Y.i = 0, Y.p = L->room; Y.i < L->nrooms; ++Y.i, ++Y.p) {
+        ahead_cut ();                           /* (A room a slice, made ahead: RT1's stage 3) */
         if ((Y.f || wh (0x40 + Y.i) % 6 == 0) && L->nopen < NOPEN - 1) {
             Y.ox = Y.p->x + (Y.p->w >> 1);
             Y.oy = Y.p->y + (Y.p->h >> 1);
@@ -235,7 +227,7 @@ static void sky_chunk (void)
 }
 
 /* The squares under or beside what shows the sky marked T_HOLE (but a way up's: the map's mark's a skylight's), so the world
-** knows it's come by one at a glance (part 17's); after the chunk's stocked, nothing of the maker's reading its squares
+** knows it's come by one at a glance (part item_pages's); after the chunk's stocked, nothing of the maker's reading its squares
 ** bare */
 static void sky_mark (void)
 {

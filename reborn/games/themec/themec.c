@@ -1,14 +1,15 @@
 /*
 ** themec.c - Dingus Quest Zero's theme compiler (Phase 3D): a theme (its file, in the format ../dq0/themes/
 ** 1crypt.txt has: one written by hand, or themegen's) compiled into its record (comp.c: theme.h's struct theme and
-** its words, as ../dq0/make.js's compile makes it; the tests hold the two to the same bytes) and checked (the theme
-** checker: every goal reachable, every faction placed).  themegen runs it in its own place (exec) to make a game's
-** theme.dat from its theme.txt; from the shell, a hand-written theme is tried with it.
+** its words) and checked (the theme checker: every goal reachable, every faction placed): the game's one theme compiler.
+** themegen runs it in its own place (exec) to make a game's theme.dat from its theme.txt; from the shell, a hand-written
+** theme is tried with it; the build runs it in the emulator (../../tools/themec.js) for the stand-in themes (dq0t.dat)
+** and the goal kinds, and the tests for what was compiled on the Hydra.
 **
 ** themec [-o record] [-l lib] [-q] theme
 **   -o record  the record written there (a game's theme.dat); without it, the theme only checked
-**   -l lib     the game's lib folder (bestiary.dat: the bestiary, themegen's make.js's): default, its own folder's
-**              lib/dq0
+**   -l lib     the game's lib folder (bestiary.dat: the bestiary, themegen's make.js's; styles.dat, the styles' sets,
+**              the build's, read if the theme names one): default, its own folder's lib/dq0
 **   -q         nothing said but its faults
 ** Its exit status 0, or 1 (its faults said: a line's, the checker's).
 */
@@ -19,19 +20,37 @@
 #include <unistd.h>
 #include "comp.h"
 
-static char path[64];
-static const char* __fastcall__ in (const char* dir, const char* name)
+static char path[64], lib[48];
+#define META_PATH                               /* (A path: the meta programs' library's, ../dq0/meta/meta.c) */
+#include "../dq0/meta/meta.c"
+#undef META_PATH
+
+/* The set of styles named (comp.c's styles line): its number in lib's styles.dat (the build's, with this themec:
+** its head, the sets' names, then the sets), or -1; read only when a theme names one (statics, not the C stack's:
+** the main RAM's room) */
+static unsigned char sh[4], sk;
+static char snm[STYLE_NAME];
+static int sfd;
+signed char __fastcall__ styles_of (const char* s)
 {
-    strcpy (path, dir);
-    strcat (path, "/");
-    strcat (path, name);
-    return path;
+    if ((sfd = open (in_ (lib, "styles.dat"), O_RDONLY)) < 0) {
+        return -1;
+    }
+    read (sfd, sh, 4);
+    for (sk = 0; sk < sh[0]; ++sk) {
+        read (sfd, snm, STYLE_NAME);
+        if (!strcmp (snm, s)) {
+            break;
+        }
+    }
+    close (sfd);
+    return sk < sh[0] ? sk : -1;
 }
 
 int main (int argc, char* argv[])
 {
     static struct line l;
-    static char t[LINE_TEXT], lib[48];
+    static char t[LINE_TEXT];
     const char* out = 0;
     const char* file = 0;
     const char* prog = getenv ("prog");
@@ -65,7 +84,7 @@ int main (int argc, char* argv[])
             strcpy (lib, path);
         }
     }
-    if (tg_load (in (lib, "bestiary.dat"))) {
+    if (tg_load (in_ (lib, "bestiary.dat"))) {
         say ("themec: no lib/dq0/bestiary.dat\n");
         return 1;
     }

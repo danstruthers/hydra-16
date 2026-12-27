@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // buildlog.js - the Student Companion's build log, kept in step with the manual: each of Chapter 4's tables of
-// parts (04-building.md) as a checklist, with a box to tick when a row's parts are fitted and one for when they've
-// been checked, and how many parts the row has.
+// parts (04-building.md) as a checklist, with a column for the initials of whoever fitted a row's parts and one for
+// whoever checked them, and how many parts the row has.  (Initials, not ticks, so the record says who did each row:
+// Topic 6 and Topic 7 of the course guide assess each builder's part from them.)
 //
 // Usage: node manual/tools/buildlog.js --update FILE.md
 //   FILE.md has places marked  <!-- generated: TABLE -->  ...  <!-- end generated: TABLE -->  where TABLE names one
@@ -41,9 +42,9 @@ function checklist(rows) {
   const head = rows[0];
   const parts = head.findIndex(c => /^(Parts|Places)$/.test(c));
   const many = head.includes('How many');
-  const out = ['| Fitted | Checked | ' + head.join(' | ') + (many || parts < 0 ? '' : ' | How many') + ' |',
+  const out = ['| Fitted by | Checked by | ' + head.join(' | ') + (many || parts < 0 ? '' : ' | How many') + ' |',
     '|---|---|' + head.map(() => '---|').join('') + (many || parts < 0 ? '' : '---|')];
-  for (const r of rows.slice(1)) out.push('| ☐ | ☐ | ' + r.map(c => c.replace(/\s*\(\d+ in all\)/, '')).join(' | ') + (many || parts < 0 ? '' : ' | ' + count(r[parts])) + ' |');
+  for (const r of rows.slice(1)) out.push('| | | ' + r.map(c => c.replace(/\s*\(\d+ in all\)/, '')).join(' | ') + (many || parts < 0 ? '' : ' | ' + count(r[parts])) + ' |');
   return out.join('\n');
 }
 
@@ -53,12 +54,13 @@ function main() {
   if (i < 0 || !file) { console.error('usage: buildlog.js --update FILE.md'); process.exit(2); }
   const T = tables();
   let n = 0;
-  const text = fs.readFileSync(file, 'utf8').replace(/(<!-- generated: ([^>]*?) -->\n)[\s\S]*?(<!-- end generated: \2 -->)/g, (m0, a, tag, b) => {
+  const raw = fs.readFileSync(file, 'utf8');
+  const text = raw.replace(/\r\n/g, '\n').replace(/(<!-- generated: ([^>]*?) -->\n)[\s\S]*?(<!-- end generated: \2 -->)/g, (m0, a, tag, b) => {
     if (!T.has(tag)) throw new Error('buildlog.js: Chapter 4 has no table "' + tag + '" (it has ' + [...T.keys()].join(', ') + ')');
     n++;
     return a + '\n' + checklist(T.get(tag)) + '\n\n' + b;
   });
-  fs.writeFileSync(file, text);
+  fs.writeFileSync(file, raw.includes('\r\n') ? text.replace(/\n/g, '\r\n') : text);  // (Its line ends kept)
   console.log(n + ' tables in ' + path.basename(file));
 }
 main();

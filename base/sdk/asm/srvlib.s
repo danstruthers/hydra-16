@@ -12,13 +12,16 @@
 ;                   SK_TEXT  a text file: SE_HANDLER makes the text (srv_tputs, srv_tputc, srv_tputdec ...);
 ;                            srvlib slices it at the read's offset, so a server keeps nothing between reads
 ;                   SK_CTL   a ctl file: SE_HANDLER is a table of commands (SC_NAME (2), SC_HANDLER (2), ending
-;                            with 0); a write is split into words (numbers: decimal or $hex) and the command's
-;                            handler called, srv_argn words after it in srv_argp / srv_arg; a bad command is
-;                            E_INVAL.  SE_AUX <> 0: the entry of a text file that reads as its state
+;                            with 0); each line of a write is split into words (numbers: decimal, $hex or 0xhex)
+;                            and the command's handler called, srv_argn words after it in srv_argp / srv_arg; a
+;                            bad command is E_INVAL.  A word that's no number of 16 bits has SRV_NAN in srv_arg,
+;                            which no byte's check takes, and its bit in srv_nan (bit 0 the first's): a handler
+;                            that takes 16 bits looks there first.  SE_AUX <> 0: the entry of a text file that
+;                            reads as its state
 ;                   SK_DATA  anything else: SE_HANDLER is called with .A = the request (R_OPEN, R_READ,
 ;                            R_WRITE, R_CLUNK; R_DUP: .Y = the fid duplicated), .X = the fid; it moves the data
 ;                            (CLIENT_READ, CLIENT_WRITE: the request is in TASK_INBOX), sets RQ_DONE, and answers
-;                            C = 0, or C = 1 and .A
+;                            C = 0, or C = 1 and .A (R_CLUNK's: not the client's, but with SRV_CLUNK_ERR)
 ;                   SK_DYN   a directory whose children are made as it's read (the tasks, the modules): SE_HANDLER
 ;                            is called with .A = DYN_NAME (its srv_k-th child: C = 0, .A = its id, its name in
 ;                            srv_dname; C = 1: no more), DYN_FIND (the child named at srv_p: C = 0, .A = its id;
@@ -34,6 +37,8 @@
 ;                   (C = 1, .A = the error).  A data file's handler is told after it
 ;   SRV_CLUNKED     (optional) a routine for each fid forgotten (R_CLUNK): .X = it, its entry srv_e / srv_ent, its
 ;                   aux srv_id (a data file's handler is told before it)
+;   SRV_CLUNK_ERR   (optional, a constant) a data file's handler's error at R_CLUNK is the client's CLOSE's: what was
+;                   written to the file is lost.  (The fid's forgotten all the same)
 ;   SRV_PRE, SRV_POST (optional) routines run before every request, and after it (before the answer goes back)
 ;   SRV_STAT        (optional) a routine for each stat record made (srv_stat, of entry srv_e / srv_ent, id srv_id):
 ;                   it may fill in more of it (a data file's length)
@@ -63,7 +68,7 @@ srv_base:   .res        2               ; The request's device's tree
 srv_id:     .res        1               ; The node's id (under a dynamic directory's child), or 0
 srv_dyn:    .res        1               ; (srv_idname's: the template looked for)
 srv_rq:     .res        1               ; (srv_opened's: the request ...
-srv_old:    .res        1               ;   and R_DUP's old fid)
+srv_old:    .res        1               ;   and R_DUP's old fid; srv_clunk's: its handler's error)
 
 .bss
 srv_fid_entry: .res     SRV_FIDS        ; Each fid's entry ($FF: free)
@@ -73,7 +78,8 @@ srv_text:   .res        SRV_TEXT_MAX + 1 ; A text file's text
 srv_stat:   .res        SR_SIZE         ; A stat record
 srv_ctl:    .res        SRV_CTL_MAX + 1 ; A ctl write
 srv_argp:   .res        SRV_ARGS * 2    ; A ctl command's words after it ...
-srv_arg:    .res        SRV_ARGS * 2    ;   and their numbers (0 if they aren't)
+srv_arg:    .res        SRV_ARGS * 2    ;   and their numbers (SRV_NAN if they aren't):
+srv_nan:    .res        1               ;   those that aren't (bit 0: the first)
 srv_dname:  .res        SRV_DNAME_MAX + 1 ; A dynamic child's name (its handler's)
 srv_dnok:   .res        1               ;   <> 0: the child srv_nth just found's (srv_makestat's to use)
 srv_own:    .res        1               ; (srv_child's: a directory's own entries, passed when the one asked
@@ -426,17 +432,27 @@ srv_write:
             sec
             rts
 
-; A ctl write: the text taken, split into words, and its command's handler called
+; A ctl write: its first line taken, split into words, and its command's handler called (a blank one: nothing).  Only
+; that line's counted as done (RQ_DONE): the kernel sends the rest again, till an error or the end
 srv_writectl:
-            lda         TASK_INBOX + RQ_COUNT + 1
-            bne         @toobig
+            ldy         #SE_HANDLER + 1                     ; The command table
+            lda         (srv_ent),Y
+            tax
+            dey
+            lda         (srv_ent),Y
+; The same, the commands those of the table at .A/.X (a data file's handler's to use)
+srv_commands:
+            sta         srv_q
+            stx         srv_q + 1
+            lda         #SRV_CTL_MAX + 1                    ; What's looked at: a line and its end at most
+            ldx         TASK_INBOX + RQ_COUNT + 1
+            bne         :+
+            cmp         TASK_INBOX + RQ_COUNT
+            bcc         :+
             lda         TASK_INBOX + RQ_COUNT
-            cmp         #SRV_CTL_MAX + 1
-            bcs         @toobig
+:
             sta         r2
             stz         r2 + 1
-            tax
-            stz         srv_ctl,X                           ; (Zero-terminated)
             lda         #<srv_ctl
             sta         r0
             lda         #>srv_ctl
@@ -446,14 +462,27 @@ srv_writectl:
             lda         TASK_INBOX + RQ_BUF + 1
             sta         r1 + 1
             jsr         CLIENT_READ
+            ldx         #0
+            stz         TASK_INBOX + RQ_DONE + 1
+:
+            cpx         r2
+            beq         @last
+            lda         srv_ctl,X
+            inx
+            cmp         #LF
+            bne         :-
+            stx         TASK_INBOX + RQ_DONE                ; (Done: to its end, if the handler says so)
+            dex
+            bra         :+
+@last:                                                      ; (No line's end: all there is, or it's too long)
+            cpx         #SRV_CTL_MAX + 1
+            bcs         @toobig
+            stx         TASK_INBOX + RQ_DONE
+:
+            stz         srv_ctl,X                           ; (Zero-terminated)
             jsr         srv_words                           ; srv_p: the command; srv_argn, srv_argp, srv_arg
             bcs         @done
-            ldy         #SE_HANDLER                         ; The command table
-            lda         (srv_ent),Y
-            sta         srv_q
-            iny
-            lda         (srv_ent),Y
-            sta         srv_q + 1
+            bmi         @blank
 @command:
             ldy         #SC_NAME + 1
             lda         (srv_q),Y
@@ -473,9 +502,6 @@ srv_writectl:
             bra         @command
 
 @found:
-            lda         TASK_INBOX + RQ_COUNT               ; Done: all of it (if the handler says so)
-            sta         TASK_INBOX + RQ_DONE
-            stz         TASK_INBOX + RQ_DONE + 1
             ldy         #SC_HANDLER
             lda         (srv_q),Y
             sta         r3
@@ -488,6 +514,10 @@ srv_writectl:
             lda         #E_TOOBIG
             sec
 @done:
+            rts
+
+@blank:
+            clc
             rts
 
 @inval:
@@ -529,7 +559,15 @@ srv_clunk:
             lda         #R_CLUNK
             ldx         srv_fid
             jsr         srv_handler
+.ifdef SRV_CLUNK_ERR
+            bcs         :++
 :
+            lda         #0
+:
+            sta         srv_old                             ; (Its error, or 0)
+.else
+:
+.endif
 .ifdef SRV_CLUNKED
             ldx         srv_fid
             jsr         SRV_CLUNKED
@@ -537,7 +575,12 @@ srv_clunk:
             ldx         srv_fid
             lda         #$FF
             sta         srv_fid_entry,X
+.ifdef SRV_CLUNK_ERR
+            lda         srv_old
+            cmp         #1                                  ; (C = 1: an error)
+.else
             clc
+.endif
 @done:
             rts
 
@@ -1054,9 +1097,10 @@ srv_toclient:
             jmp         CLIENT_WRITE
 
 ; The ctl text in srv_ctl: its first word at srv_p (the command), the rest's places in srv_argp and numbers in
-; srv_arg, srv_argn of them (each word ended with a 0 in place).  OUT: C = 0; or C = 1, .A = E_INVAL (no command,
-; or too many words)
+; srv_arg, srv_argn of them (each word ended with a 0 in place).  OUT: C = 0, .A = srv_argn (N = 1: no words, nor a
+; command); or C = 1, .A = E_INVAL (too many words)
 srv_words:
+            stz         srv_nan
             ldx         #0                                  ; .X: the byte; srv_argn: the words after the first
             lda         #$FF
             sta         srv_argn
@@ -1118,7 +1162,6 @@ srv_words:
             stz         srv_ctl,X
 @end:
             lda         srv_argn
-            bmi         @inval                              ; (No command)
             clc
             rts
 
@@ -1127,106 +1170,124 @@ srv_words:
             sec
             rts
 
-; srv_arg + .Y = the number at srv_ctl + .X (decimal, or $hex; after a -, its two's complement), or 0.  Keeps .X, .Y
+; srv_arg + .Y = the number at srv_ctl + .X, srv_argn's (decimal, $hex or 0xhex; after a -, its two's complement).  Not
+; one, or past 16 bits (65535, or -32768): SRV_NAN, and its bit in srv_nan.  Keeps .X, .Y
 srv_number:
             stx         srv_x
-            lda         srv_ctl,X
-            cmp         #'-'
-            bne         @plain
-            inx
-            jsr         @plain
-            sec
-            lda         #0
-            sbc         srv_arg,Y
-            sta         srv_arg,Y
-            lda         #0
-            sbc         srv_arg + 1,Y
-            sta         srv_arg + 1,Y
-            rts
-
-@plain:
             stz         r3                                  ; (r3: the number so far)
             stz         r3 + 1
+            stz         srv_n                               ; (srv_n: $80 in hex)
             lda         srv_ctl,X
+            cmp         #'-'
+            bne         :+
+            inx
+            lda         srv_ctl,X
+:
             cmp         #'$'
             beq         @hex
-@dec:
+            cmp         #'0'
+            bne         @first
+            lda         srv_ctl + 1,X
+            and         #$DF                                ; (Either case)
+            cmp         #'X'
+            bne         @first
+            inx
+@hex:
+            inx
+            ror         srv_n                               ; (C = 1: the compare's)
+@first:
+            stx         srv_k                               ; (Its first digit: there must be one)
+@digit:
             lda         srv_ctl,X
+            cmp         #' ' + 1
+            bcc         @end
             sec
             sbc         #'0'
             cmp         #10
-            bcs         @done
+            bcc         :+
+            bit         srv_n
+            bpl         @bad
+            and         #$DF
+            sbc         #'A' - '0' - 10                     ; (C = 1)
+            cmp         #10
+            bcc         @bad
+            cmp         #16
+            bcs         @bad
+:
             pha
-            asl         r3                                  ; * 10: * 2 ...
-            rol         r3 + 1
+            lda         r3 + 1                              ; * 10, or * 16: * 4 ...
+            sta         srv_t + 1
             lda         r3
             sta         srv_t
-            lda         r3 + 1
-            sta         srv_t + 1
-            asl         r3                                  ;   ... * 8, and the two
-            rol         r3 + 1
-            asl         r3
-            rol         r3 + 1
-            clc
+            jsr         @twice
+            jsr         @twice
+            bit         srv_n
+            bmi         :+
+            clc                                             ;   + 1 ...
             lda         r3
             adc         srv_t
             sta         r3
             lda         r3 + 1
             adc         srv_t + 1
             sta         r3 + 1
+            bcs         @over
+            bra         :++
+:
+            jsr         @twice                              ;   or * 2 ...
+:
+            jsr         @twice                              ;   and * 2
             pla                                             ; + the digit
             clc
             adc         r3
             sta         r3
             bcc         :+
             inc         r3 + 1
+            beq         @bad
 :
             inx
-            bra         @dec
+            bra         @digit
 
-@hex:
-            inx
+@twice:
+            asl         r3
+            rol         r3 + 1
+            bcc         @rts
+            pla                                             ; (Past 16 bits: not back)
+            pla
+@over:
+            pla
+@bad:
+            ldx         srv_argn
+            lda         srv_bit8,X
+            tsb         srv_nan
+            stz         r3
+            lda         #>SRV_NAN
+            sta         r3 + 1
+            bra         @have
+
+@end:
+            cpx         srv_k
+            beq         @bad
+            ldx         srv_x
             lda         srv_ctl,X
-            jsr         @digit
-            bcs         @done
-            asl         r3                                  ; * 16, + the digit
-            rol         r3 + 1
-            asl         r3
-            rol         r3 + 1
-            asl         r3
-            rol         r3 + 1
-            asl         r3
-            rol         r3 + 1
-            ora         r3
+            cmp         #'-'
+            bne         @have
+            sec                                             ; (Negated: negative still, or 0)
+            lda         #0
+            sbc         r3
             sta         r3
-            bra         @hex
-
-@done:
+            lda         #0
+            sbc         r3 + 1
+            sta         r3 + 1
+            bmi         @have
+            ora         r3
+            bne         @bad
+@have:
             lda         r3
             sta         srv_arg,Y
             lda         r3 + 1
             sta         srv_arg + 1,Y
             ldx         srv_x
-            rts
-
-@digit:                                                     ; C = 0, .A = the value of hex digit .A; or C = 1
-            sec
-            sbc         #'0'
-            cmp         #10
-            bcc         @ok
-            and         #$DF                                ; (Either case)
-            sec
-            sbc         #'A' - '0' - 10
-            cmp         #10
-            bcc         @bad
-            cmp         #16
-            bcs         @bad
-@ok:
-            clc
-            rts
-
-@bad:
-            sec
+@rts:
             rts
 
 ; ****************************************************************************

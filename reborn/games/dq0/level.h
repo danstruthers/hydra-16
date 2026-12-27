@@ -75,7 +75,8 @@ struct sight {
                                                 **   shape, ../dq0/run.h's, 2026-11-01) */
     unsigned char   nitems;                     /* The things it sees lying about (the things', named) */
     struct sitem { char name[14]; unsigned char qty, plural, rel, hid; unsigned n, x, y; } item[SEE_ITEMS];
-                                                /* (hid: 1 it hid it, 2 on the surface before it, 4 lit; its high
+                                                /* (hid: 1 it hid it, 2 on the surface before it, 4 lit, 8 down in
+                                                **   a pit, not at its feet (2026-11-18); its high
                                                 **   four bits how far off it's made out, squares past a speck: the
                                                 **   kind's seen) */
     unsigned char   stratum, sname, style;      /* The stratum: its number, its name (the theme's), its style */
@@ -170,9 +171,28 @@ struct wayseen {
     struct sden     den[SEE_DENS];
     unsigned char   nglows;
     struct sglow    glow[SEE_GLOWS];
+    unsigned char   id;                         /* (The look one way it's of: its near part's and its far part's the
+                                                **   same, the senses' count) */
+    unsigned char   more;                       /* (WM_*: its near part, the far's to come; the far part, after a near) */
+    unsigned char   eye;                        /* (What it makes out at a distance: the record's eye, a look one way's) */
 };
 enum { WB_DARK, WB_PASSAGE, WB_ROOM, WB_SHUT, WB_SKY };
-enum { BN_PASSAGE, BN_DOORWAY, BN_OPEN, BN_BROKEN, BN_DOOR, BN_PORTCULLIS, BN_WINDOW, BN_SLIT };
+#define WB_HOLD         0x80                    /* (A near part's opening, its what's: what's beyond it may yet change
+                                                **   as the far part's worked out, held back for it) */
+#define WM_NEAR         1                       /* (more's: a near part, WAY_NEAR's: the far part to come, */
+#define WM_HOLDN        2                       /*   "nothing more that way" held back for it; */
+#define WM_FAR          4                       /*   a far part, WAY_SEEN's, after its near part told; */
+#define WM_SAME         8                       /*   and all of it as the near part had it) */
+#define WM_REST         16                      /* (And its ground not all made: the eyes reached a chunk not made yet,
+                                                **   none made for it (dq0p's view.c), what lies there told as the maker's
+                                                **   made it, the look's rest (LK_REST's, after the prompt: the user's,
+                                                **   2026-11-18, "a look no longer waits whole on a grow"); its openings
+                                                **   whose way on goes there held, WB_HOLD, told "so far") */
+#define WM_RESTED       32                      /* (Its rest's record, LK_REST's: told after the prompt, "Peering on, ...",
+                                                **   the user's, 2026-11-19, L8) */
+enum { BN_PASSAGE, BN_DOORWAY, BN_OPEN, BN_BROKEN, BN_DOOR, BN_PORTCULLIS, BN_WINDOW, BN_SLIT, BN_GRILLE, BN_PEEP };
+                                                /* (BN_GRILLE, BN_PEEP: a closed door's little window, its spy-hole,
+                                                **   the eye at it: dq0p's view.c, way.c; the user's, 2026-11-14) */
 
 /* The map's window: the stratum round the character, a square a character, drawn by the world into the hub
 ** (struct hub's map), each row's text and its end */

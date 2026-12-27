@@ -22,8 +22,7 @@
 #include "../dq0/rs.h"
 #include "dq0harn.h"
 
-#define RS_HOUSE_QUIET                          /* (The rolls' own dice, the game's put back after: QUIET_IN) */
-#include "../dq0/rshouse.h"
+#include "../dq0/rshouse.h"                   /* (The rolls' own dice, the game's put back after: QUIET_IN) */
 
 #define NIGHT           480                     /* (A night's rest, minutes: the book's night's sleep, Skills 6) */
 
@@ -201,6 +200,7 @@ void __fastcall__ o_equip (const char* key, unsigned char on)
 {
     unsigned char k;
 
+    ++tgen;                                     /* (What's to hand changed: referee.h's) */
     for (k = 0; k < NTOOLS; ++k) {
         if (on ? !tools[k][0] : !strcmp (tools[k], key)) {
             if (on) {

@@ -25,10 +25,11 @@
 static const struct material mats[NMATS] = {
     { "", { 0, 0, 0, 0, 0, 0 } }, { "wood", { 4, 3, 4, 1, 7, 5 } }, { "iron", { 6, 7, 7, 7, 5, 2 } },
     { "steel", { 7, 8, 8, 8, 6, 3 } }, { "bronze", { 6, 6, 6, 7, 6, 4 } }, { "leather", { 5, 3, 3, 2, 6, 3 } },
-    { "cloth", { 6, 1, 2, 0, 5, 1 } }, { "bone", { 3, 5, 5, 4, 7, 2 } }, { "clay", { 1, 6, 5, 9, 8, 6 } },
+    { "hemp", { 6, 1, 2, 0, 5, 1 } }, { "bone", { 3, 5, 5, 4, 7, 2 } }, { "clay", { 1, 6, 5, 9, 8, 6 } },
     { "stone", { 6, 8, 9, 9, 9, 4 } }, { "glass", { 0, 5, 3, 6, 4, 9 } }, { "silver", { 4, 5, 5, 6, 6, 5 } },
     { "", { 0, 0, 0, 0, 0, 0 } }, { "beeswax", { 2, 1, 1, 0, 3, 2 } }, { "tallow", { 1, 1, 1, 0, 2, 1 } },
-    { "gold", { 3, 4, 4, 6, 6, 9 } },
+    { "gold", { 3, 4, 4, 6, 6, 9 } }, { "linen", { 5, 1, 2, 0, 4, 1 } }, { "wool", { 6, 1, 2, 1, 7, 1 } },
+    { "silk", { 4, 2, 3, 0, 3, 1 } },          /* (The cloths, 2026-11-10: MT_CLOTH hemp and sacking) */
 };
 static const char* const harm[NDMG] = { "blows", "edges", "points", "fire", "cold", "acid" };
 static const char* const make[10] = {
@@ -134,14 +135,14 @@ void __fastcall__ o_appraise (const struct ireq* q, signed char g, unsigned char
         val *= q->qty;
     }
     switch (g) {
-    case G_CS:
+    case G_WELL:
         break;
-    case G_MS:
+    case G_PASS:
         qual += random (3) - 1;
         dur = off (dur, 15);
         val = off (val, 20);
         break;
-    case G_MF:
+    case G_FAIL:
         qual += random (7) - 3;
         dur = off (dur, 50);
         val = off (val, 60);
@@ -206,7 +207,7 @@ void __fastcall__ o_appraise (const struct ireq* q, signed char g, unsigned char
             add (utoa (sz >> 4, b, 10));
             add (" feet");
         } else {
-            add (" feet long");
+            add (sz == 1 ? " foot long" : " feet long");     /* ("1 feet long" till 2026-11-17) */
         }
         if (q->thick) {
             add (", ");

@@ -26,6 +26,12 @@
 # [words]: a word (or words: a verb of several, matched before one of one) = the verb it says, as a line's first;
 # each also as the root its alias gives (commands.aliases: "peer" is look's, "attack" fight's).  A line that begins
 # with none is a way, or a thing, alone: going there (move's).
+#
+# [turns]: a verb and a word = another verb: the verb made that one by its thing's name, the thing then none ("look at
+# the floor" the floor's look, "follow the tracks" a track), or by its own preposition, the grammar's ("look under the
+# table" a search of it), each of them in turn, anywhere in the line ("search around for": a grope, then a seek; "put
+# the goblin in a headlock": a hold).  (2026-11-17, phase B: the floor's, the wall's, the tracks' and the search's
+# phrase verbs gone)
 
 [verbs]
 move        way=VB_MOVE_DIRECTION thing=VB_MOVE_TOWARD alone=VB_MOVE_DIRECTION unsaid=none task=LT_WALK
@@ -47,7 +53,11 @@ climb       thing=VB_CLIMB way=VB_CLIMB alone=VB_CLIMB unsaid=front skill=P_CLIM
 jump        thing=VB_JUMP way=VB_JUMP alone=VB_JUMP skill=P_JUMP
 open        thing=VB_OPEN_OBJECT unsaid=front aux=PA_OPEN
 close       thing=VB_CLOSE_OBJECT unsaid=front aux=PA_CLOSE
+slam        thing=VB_CLOSE_OBJECT unsaid=front aux=PA_SLAM      # (new, 2026-11-21: shut, louder, a fleeing denizen's
+                                                                #   own: the one-path plan's stage 2, closures)
 unlock      thing=VB_UNLOCK_OBJECT unsaid=front aux=PA_UNLOCK skill=P_PICKLOCK
+picklock    thing=VB_UNLOCK_OBJECT unsaid=front aux=PA_PICK skill=P_PICKLOCK     # (A lock picked, no key tried: "pick the
+                                                                     #   lock", the user's, 2026-11-17)
 lock        thing=VB_LOCK_OBJECT unsaid=front
 force       thing=VB_FORCE_OBJECT unsaid=front aux=PA_FORCE skill=P_FORCE
 raise       thing=VB_RAISE_OBJECT unsaid=front aux=PA_RAISE skill=P_LIFT
@@ -65,6 +75,8 @@ hang        thing=VB_HANG_OBJECT unsaid=last aux=IO_PUT
 tie         thing=VB_TIE_OBJECT unsaid=last                                      # (new, 2026-11-04: a rope tied off, let down;
 untie       thing=VB_UNTIE_OBJECT unsaid=last                                    #   untied; a sack's tie)
 don         thing=VB_EQUIP_OBJECT unsaid=last aux=IO_DON
+wear        thing=VB_EQUIP_OBJECT unsaid=last aux=IO_DON_WORN                    # (2026-11-09, the user's: worn only, a
+                                                                                 #   sword not held instead: DECISIONS.md's)
 wield       thing=VB_EQUIP_OBJECT unsaid=last aux=IO_HOLD
 hold        thing=VB_HOLD_OBJECT unsaid=last aux=IO_HOLD
 doff        thing=VB_UNEQUIP_OBJECT unsaid=last aux=IO_DOFF
@@ -90,6 +102,11 @@ attack      thing=VB_ATTACK_OBJECT unsaid=target aux=SK_BEST
 punch       thing=VB_ATTACK_OBJECT unsaid=target aux=SK_PUNCH
 kick        thing=VB_ATTACK_OBJECT unsaid=target aux=SK_KICK
 headbutt    thing=VB_ATTACK_OBJECT unsaid=target aux=SK_HEAD
+grapple     thing=VB_GRAPPLE_OBJECT unsaid=target aux=GM_HOLD            # (new, 2026-11-09: HarnMaster's grappling,
+letgo       alone=VB_GRAPPLE_OBJECT thing=VB_GRAPPLE_OBJECT aux=GM_LETGO #   HOUSE.md's: its move the word's, blows.c's
+                                                                         #   grapple (one verb: dq0c's records full); the
+                                                                         #   hold let go.  "Hold" and "throw" a denizen
+                                                                         #   beside a grapple's too: the handlers')
 defend      thing=VB_DEFEND unsaid=none aux=D_AUTO
 dodge       alone=VB_DEFEND thing=VB_DEFEND aux=D_DODGE
 block       alone=VB_DEFEND thing=VB_DEFEND aux=D_BLOCK
@@ -143,20 +160,17 @@ dip         thing=VB_FILL_OBJECT unsaid=last
 taste       thing=VB_TASTE_OBJECT unsaid=last
 touch       thing=VB_TOUCH_OBJECT unsaid=front
 flee        alone=VB_FLEE way=VB_FLEE task=LT_WALK
-follow      alone=VB_ALLY_COME thing=VB_ALLY_COME aux=SW_ORDER
+follow      alone=VB_ALLY_COME thing=VB_FOLLOW_OBJECT aux=SW_ORDER   # (2026-11-10: "follow the rat" trailed; "follow me" the ally's still, hmove.c's)
 again       alone=VB_REPEAT
 engage      thing=VB_ENGAGE unsaid=target
 disengage   alone=VB_DISENGAGE way=VB_DISENGAGE
 pray        alone=VB_PRAY thing=VB_PRAY_FOR task=LT_WAIT
 charge      alone=VB_CHARGE
-activate    thing=VB_ACTIVATE unsaid=none
 dispel      thing=VB_DISPEL unsaid=none
 release     thing=VB_RELEASE_PRINCIPLE unsaid=none
 memorize    thing=VB_MEMORIZE unsaid=none
 possess     thing=VB_POSSESS unsaid=none
-sincerity   thing=VB_JUDGE_SINCERITY unsaid=none                     # ("sense a lie from the goblin": judge's till 2026-10-22)
 taunt       thing=VB_TAUNT unsaid=none
-negotiate   alone=VB_NEGOTIATE thing=VB_NEGOTIATE
 untarget    alone=VB_TARGET_CLEAR
 pace        alone=VB_PACE_SHOW thing=VB_SET_PACE
 double      alone=VB_SET_PACE
@@ -180,16 +194,46 @@ quote       thing=VB_TRADE unsaid=last aux=SW_PRICE                  #   price a
 bid         thing=VB_TRADE unsaid=last aux=SW_OFFER                  #   over; one entertained: sung to, played
 haggle      thing=VB_TRADE alone=VB_TRADE unsaid=last aux=SW_HAGGLE  #   for, danced for, the verb said the skill)
 entertain   thing=VB_TRADE alone=VB_TRADE aux=SW_ENTERTAIN
+rip         thing=VB_RIP_OBJECT unsaid=last aux=IO_RIP               # (new, 2026-11-10: a cloth torn up for bandages,
+                                                                     #   HOUSE.md's bandages)
+# (2026-11-17, phase B: the verbs the UI read the line again for, each its own row, its value its aux: dq0c's records
+# no longer full, a word's verb its dictionary entry's)
+wash        thing=VB_RIP_OBJECT unsaid=last aux=IO_WASH              # (A cloth washed: the things' IO_WASH)
+sharpen     thing=VB_FILL_OBJECT unsaid=last aux=IO_SHARP            # (A blade sharpened: "sharpen", "hone", "whet")
+dive        alone=VB_SWIM thing=VB_SWIM way=VB_SWIM skill=P_SWIM aux=1   # (Under on purpose, as "swim down")
+climbout    thing=VB_CLIMB way=VB_CLIMB alone=VB_CLIMB unsaid=front skill=P_CLIMB task=LT_CLIMB aux=1   # (Up and out: "climb
+                                                                     #   out", "climb out of the well")
+getoff      thing=VB_CLIMB way=VB_CLIMB alone=VB_CLIMB unsaid=front skill=P_CLIMB task=LT_CLIMB aux=2   # (Down: "get off")
+unfast      alone=VB_FASTING aux=1                                   # (The vow ended: "break my fast")
+kneel       alone=VB_CROUCH aux=POS_KNEELING                         # (Kneeling, not crouching)
+rest        alone=VB_SLEEP thing=VB_SLEEP task=LT_SLEEP aux=1        # (A rest, not a sleep: its aux 1; a short one
+shortsleep  alone=VB_SLEEP thing=VB_SLEEP task=LT_SLEEP aux=2        #   2, half an hour)
+shortrest   alone=VB_SLEEP thing=VB_SLEEP task=LT_SLEEP aux=3
+retend      alone=VB_TEND thing=VB_TEND unsaid=none skill=P_FIRST_AID task=LT_TEND aux=1   # (A dressing changed: "change the
+                                                                     #   bandage on my arm")
+watch       alone=VB_WAIT thing=VB_WAIT unsaid=none task=LT_WAIT aux=15   # (The sky watched, its minutes: "watch the sun",
+watchstars  alone=VB_WAIT thing=VB_WAIT unsaid=none task=LT_WAIT aux=30   #   "the sky"; the stars half an hour)
+fastcharge  alone=VB_CHARGE aux=1                                    # (A sprint at the foe, not a run: "fast charge")
+yell        alone=VB_SAY thing=VB_SAY aux=6                          # (Its loudness: a yell's; a whisper's; say's 0, the
+whisper     alone=VB_SAY thing=VB_SAY aux=1                          #   speech's, 3)
+empty       thing=VB_EMPTY_OBJECT unsaid=last aux=IO_EMPTY           # (Its things put out, a liquid poured away: P4, 2026-11-18)
+rob         thing=VB_THREATEN unsaid=none aux=AX_ROB                 # (One helpless robbed, its coins filched: the
+filch       thing=VB_THREATEN from=VB_THREATEN unsaid=none aux=AX_FILCH skill=P_STEALTH   #   character's, the one-path plan's stage 2, 2026-11-23)
+hangdoor    alone=VB_BUILD thing=VB_BUILD unsaid=none aux=BD_HANG skill=P_TIMBER   # (A broken door's leaf mended and hung
+wallup      alone=VB_BUILD thing=VB_BUILD unsaid=none aux=BD_WALL skill=P_MASONRY  #   again: "hang the door"; a passage walled
+                                                                        #   up: "wall up the way": the user's, 2026-11-23)
 
 [words]
 change facing = face
 clear target = untarget
 slow walk = move
 double time = double
-fast charge = charge
+fast charge = fastcharge
 fast talk = bluff
-short rest = sleep
-short sleep = sleep
+tread water = swim
+break my fast = unfast
+short rest = shortrest
+short sleep = shortsleep
 get up = stand
 change hands = swap
 change my hands = swap
@@ -202,7 +246,7 @@ back off = disengage
 break off = disengage
 pass the time = wait
 call on = intervene
-sense a lie = sincerity
+sense a lie = examine
 mental bolt = talent
 turn on = light
 turn off = douse
@@ -216,14 +260,14 @@ look in detail = examine
 close look = examine
 really look = examine
 pick up = get
-pick the lock = unlock
-pick its lock = unlock
-pick lock = unlock
+pick the lock = picklock
+pick its lock = picklock
+pick lock = picklock
 lie on = liedown
 lie down on = liedown
 put out = douse
 take off = doff
-put on = don
+put on = wear
 put down = drop
 set down = drop
 shrug off = drop
@@ -231,6 +275,7 @@ shrug = drop
 put away = stow
 where is = find
 where am = where
+where = where
 aim at = target
 make use of = use
 make my way = move
@@ -251,6 +296,7 @@ enter = enter
 approach = approach
 look = look
 peer = look
+peek = look                                 # (new, 2026-11-14: "peek through the spy-hole")
 gaze = look
 gander = look
 examine = examine
@@ -276,20 +322,30 @@ grope = grope
 turn = turn
 face = face
 climb = climb
+climb out = climbout
+get out of = climbout
+get on = climb
+get onto = climb
+get off = getoff
+get in = enter
+in = enter
+get out = leave
+out = leave
 jump = jump
 j = jump
 open = open
 o = open
 close = close
 shut = close
+slam = slam
 unlock = unlock
 pick = get
 lock = lock
 force = force
 dig = dig
 mine = dig
-don = don
-wear = don
+don = wear
+wear = wear
 equip = don
 ready = wield
 wield = wield
@@ -345,9 +401,9 @@ how much will you give = bid
 what will you give = bid
 what would you give = bid
 how much = quote
-watch the sun = wait
-watch the sky = wait
-watch the stars = wait
+watch the sun = watch
+watch the sky = watch
+watch the stars = watchstars
 hide = hide
 conceal = hide
 stash = hide
@@ -428,6 +484,15 @@ punch = punch
 kick = kick
 headbutt = headbutt
 butt = headbutt
+grapple = grapple
+wrestle = grapple
+tackle = grapple
+pin = grapple
+choke = grapple
+strangle = grapple
+throttle = grapple
+let go of = letgo
+let go = letgo
 defend = defend
 dodge = dodge
 parry = block
@@ -460,66 +525,21 @@ nock = load
 gather = gather
 collect = gather
 say = say
-yell = say
-whisper = say
+yell = yell
+whisper = whisper
 cast = cast
 c = cast
 eat = eat
 drink = drink
 swim = swim
+dive = dive
 find = find
 listen = listen
 smell = smell
 sniff = smell
 track = track
-examine the floor = floorlook
-examine floor = floorlook
-x the floor = floorlook
-x floor = floorlook
-examine the ground = floorlook
-examine ground = floorlook
-examine the dust = floorlook
-inspect the floor = floorlook
-look at the floor = floorlook
-look at floor = floorlook
-look at the ground = floorlook
-look at ground = floorlook
-look at the dust = floorlook
-look at the wall = walllook
-look at wall = walllook
-look at the walls = walllook
-look at the rock = walllook
-examine the rock = walllook
-study the wall = walllook
-study the floor = floorlook
-look for tracks = track
-look for prints = track
-look for footprints = track
-search for tracks = track
-search around for = seek                    # (new, 2026-10-22: a search for a thing, within reach; by touch in the dark)
-search about for = seek
-search for = seek
-feel around for = seek
-feel about for = seek
-grope around for = seek
-grope about for = seek
-grope for = seek
-search around = grope
-search about = grope
-feel around = grope
-feel about = grope
-grope around = grope
-grope about = grope
-examine the tracks = track
-examine tracks = track
-look at the tracks = track
-study the tracks = track
-read the tracks = track
-follow the tracks = track
-follow tracks = track
-follow the trail = track
 sleep = sleep
-rest = sleep
+rest = rest
 sit = sit
 stand = stand
 rise = stand
@@ -536,7 +556,7 @@ first aid = tend
 first aid to = tend
 first aid for = tend
 crouch = crouch
-kneel = crouch
+kneel = kneel
 squat = crouch
 pretend = pretend
 exit = leave
@@ -550,7 +570,6 @@ knock = knock
 push = push
 pull = pull
 give = give
-g = give
 fill = fill
 dip = dip
 soak = dip
@@ -560,6 +579,7 @@ feel = touch
 flee = flee
 escape = flee
 again = again
+g = again                                                        # (the user's, 2026-11-11: "g" again's, Infocom's; give spelt out)
 engage = engage
 disengage = disengage
 withdraw = disengage
@@ -567,14 +587,14 @@ retreat = disengage
 pass = pass
 pray = pray
 charge = charge
-activate = activate
+activate = use
 dispel = dispel
 release = release
 memorize = memorize
 possess = possess
 judge = judge
 taunt = taunt
-negotiate = negotiate
+negotiate = persuade
 facing = face
 untarget = untarget
 pace = pace
@@ -619,3 +639,75 @@ transmute = talent
 link = link
 orate = orate
 address = orate
+rip = rip
+rip up = rip
+tear = rip
+tear up = rip
+cut up = rip
+wash = wash
+sharpen = sharpen
+hone = sharpen
+whet = sharpen
+change the bandage on = retend
+change the bandages on = retend
+change the dressing on = retend
+change my bandage on = retend
+change my dressing on = retend
+change the bandage = retend
+change the bandages = retend
+change the dressing = retend
+change my bandage = retend
+change my bandages = retend
+change my dressing = retend
+change bandage = retend
+change bandages = retend
+change dressing = retend
+empty = empty
+empty out = empty
+tip out = empty
+pour out = empty
+dump = empty
+dump out = empty
+pour = empty
+rob = rob
+filch = filch
+wall up = wallup
+brick up = wallup
+steal from = filch
+
+[turns]
+look floor = floorlook
+look ground = floorlook
+look dust = floorlook
+examine floor = floorlook
+examine ground = floorlook
+examine dust = floorlook
+look wall = walllook
+look walls = walllook
+look rock = walllook
+examine rock = walllook
+look tracks = track
+look prints = track
+look footprints = track
+examine tracks = track
+search tracks = track
+seek tracks = track
+read tracks = track
+follow tracks = track
+follow trail = track
+look under = search
+look behind = search
+search around = grope
+search about = grope
+search for = seek
+touch around = grope
+touch about = grope
+grope for = seek
+knock out = punch
+knock shit = punch
+knock living = punch
+knock daylights = punch
+knock crap = punch
+put headlock = hold
+put head = hold
+hang door = hangdoor

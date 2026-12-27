@@ -136,6 +136,18 @@ id_d:       .res        4                                   ; (idiv32's: the div
 id_sa:      .res        1                                   ;   the quotient's, its bits to go)
 id_sq:      .res        1
 id_n:       .res        1
+mq_s:       .res        1                                   ; (imul32's: the product's sign,
+m3a:        .res        4                                   ;   the magnitudes, their bytes, the product (5
+m3b:        .res        4                                   ;   bytes), a row's byte of x, a carry, a column's
+m3p:        .res        5                                   ;   product's bytes)
+m3la:       .res        1
+m3lb:       .res        1
+m3i:        .res        1
+m3j:        .res        1
+m3ai:       .res        1
+m3c:        .res        1
+m3l:        .res        1
+m3h:        .res        1
 fx_m:       .res        12                                  ; (The decimals': x's digits, y's, the result's (4 bytes
 fx_q:       .res        4                                   ;   each, signed), a quotient, a temporary, their places,
 fx_t:       .res        4                                   ;   the result's, the op, a count, a sign)
@@ -949,7 +961,7 @@ ss_vals:
 
 op_add:
             jsr         ss_vals
-            bra         b_add
+            jmp         b_add
 op_sub:
             jsr         ss_vals
             jmp         b_sub
@@ -990,9 +1002,57 @@ op_ge:
             jsr         ss_vals
             jmp         b_ge
 
-op_div:
 op_pow:
             jmp         num_slow
+
+; DIV of two integers: a whole quotient here (as the numbers library gives it: an integer); else, when FIX or INT
+; follows at once (FIX(a / b), INT(a / b)), the quotient toward 0 or below here and that FN passed by; else (a
+; fraction kept, a divisor of 0, -2^31 / -1, a value not an integer) the numbers'
+op_div:
+            jsr         ss_vals
+            lda         (vt)
+            ora         (vu)
+            bne         @lib
+            jsr         idiv32
+            bcs         @lib
+            lda         t4                                  ; (No remainder: the quotient)
+            ora         t4 + 1
+            ora         t4 + 2
+            ora         t4 + 3
+            beq         @int
+            ldy         #1                                  ; (FN FIX or FN INT next?)
+            lda         (ip),y
+            cmp         #OP_FN
+            bne         @lib
+            iny
+            lda         (ip),y
+            cmp         #F_FIX
+            beq         @whole
+            cmp         #F_INT
+            bne         @lib
+            bit         id_sq                               ; (INT: below 0, a remainder: 1 less)
+            bpl         @whole
+            lda         t0
+            bne         :+
+            lda         t0 + 1
+            bne         @dec1
+            lda         t0 + 2
+            bne         @dec2
+            dec         t0 + 3
+@dec2:
+            dec         t0 + 2
+@dec1:
+            dec         t0 + 1
+:
+            dec         t0
+@whole:
+            lda         #3                                  ; (On past DIV and its FN)
+            sta         oplen
+@int:
+            jmp         res_int
+@lib:
+            lda         #OP_DIV
+            jmp         b_lib
 
 b_add:
             lda         (vt)
@@ -1275,7 +1335,8 @@ b_sub:
             bcs         @lib
             jmp         res_fix
 
-; MUL: two integers each of 16 bits past their signs, their product within 31, here; else the numbers'
+; MUL: two integers whose product fits 32 bits (signed), here (each of 16 bits past its sign, and the product within
+; 31: umul16's; else imul32's); else the numbers'
 b_mul:
             lda         (vt)
             ora         (vu)
@@ -1299,7 +1360,11 @@ b_mul:
             sta         t4 + 3
             jsr         umul16
             lda         t0 + 3
-            bmi         @lib
+            bmi         @wide
+            jmp         res_int
+@wide:
+            jsr         imul32
+            bcs         @lib
             jmp         res_int
 @lib:
             lda         #OP_MUL
@@ -1314,7 +1379,7 @@ b_mul:
             eor         (vu),y
             sta         id_sq
             jsr         mag16
-            bne         @lib
+            bne         @wide
             lda         t0
             sta         t4
             lda         t0 + 1
@@ -1326,14 +1391,14 @@ b_mul:
             php
             MOVW        vt, id_d
             plp
-            bne         @lib
+            bne         @wide
             lda         t0
             sta         t4 + 2
             lda         t0 + 1
             sta         t4 + 3
             jsr         umul16
             lda         t0 + 3
-            bmi         @lib
+            bmi         @wide
             lda         id_sq
             bpl         @pos
             sec
@@ -1425,6 +1490,150 @@ umul16:
             bcc         @rts
             inc         t0 + 3
 @rts:
+            rts
+
+; t0 = (vt) * (vu), two integers (b_mul has their 16-bit case), if the product fits 32 bits (signed): C = 0; else C = 1.
+; Their magnitudes' bytes but their top 0s (5 of them at most in all: else it can't fit), a row of y's bytes for
+; each of x's by quarter squares (umul8), added in at its place
+imul32:
+            ldy         #4
+:
+            lda         (vt),y
+            sta         m3a - 1,y
+            lda         (vu),y
+            sta         m3b - 1,y
+            dey
+            bne         :-
+            lda         m3a + 3
+            eor         m3b + 3
+            sta         mq_s
+            ldx         #m3a - m3a
+            jsr         @mag
+            ldx         #m3b - m3a
+            jsr         @mag
+            ldx         #3                                  ; (Their bytes: m3la, m3lb)
+:
+            lda         m3a,x
+            bne         :+
+            dex
+            bpl         :-
+:
+            inx
+            stx         m3la
+            ldx         #3
+:
+            lda         m3b,x
+            bne         :+
+            dex
+            bpl         :-
+:
+            inx
+            stx         m3lb
+            txa
+            clc
+            adc         m3la
+            cmp         #6
+            bcc         :+
+            jmp         @no
+:
+            ldx         #4
+:
+            stz         m3p,x
+            dex
+            bpl         :-
+            stz         m3i
+            lda         m3lb                                ; (y 0: 0)
+            beq         @made
+@row:
+            ldx         m3i
+            cpx         m3la
+            beq         @made
+            lda         m3a,x
+            beq         @next
+            sta         m3ai
+            stz         m3c
+            stz         m3j
+@col:
+            ldy         m3j
+            lda         m3b,y
+            tax
+            lda         m3ai
+            jsr         umul8                               ; (.X its low byte, .A its high)
+            sta         m3h
+            txa
+            clc
+            adc         m3c
+            bcc         :+
+            inc         m3h
+:
+            sta         m3l
+            lda         m3i
+            clc
+            adc         m3j
+            tax
+            lda         m3l
+            clc
+            adc         m3p,x
+            sta         m3p,x
+            bcc         :+
+            inc         m3h
+:
+            lda         m3h
+            sta         m3c
+            inc         m3j
+            lda         m3j
+            cmp         m3lb
+            bne         @col
+            inx
+            lda         m3c
+            sta         m3p,x
+@next:
+            inc         m3i
+            bra         @row
+@made:
+            lda         m3p + 4                             ; (Past 31 bits: only -2^31 fits)
+            bne         @no
+            lda         m3p + 3
+            bpl         @fits
+            cmp         #$80
+            bne         @no
+            lda         m3p
+            ora         m3p + 1
+            ora         m3p + 2
+            bne         @no
+            bit         mq_s
+            bpl         @no
+@fits:
+            ldx         #3
+:
+            lda         m3p,x
+            sta         t0,x
+            dex
+            bpl         :-
+            bit         mq_s
+            bpl         @done
+            sec
+.repeat 4, I
+            lda         #0
+            sbc         t0 + I
+            sta         t0 + I
+.endrep
+@done:
+            clc
+            rts
+@no:
+            sec
+            rts
+@mag:                                                       ; (m3a + .X made its magnitude)
+            lda         m3a + 3,x
+            bpl         @pos
+            sec
+.repeat 4, I
+            lda         #0
+            sbc         m3a + I,x
+            sta         m3a + I,x
+.endrep
+@pos:
             rts
 
 ; .A/.X (high, low) = .A * .X, unsigned: the quarter of (a + b)^2 less the quarter of (a - b)^2
@@ -1565,7 +1774,9 @@ idiv32:
             lda         id_d + 1                            ; (A divisor below 256: a byte at a time, the
             ora         id_d + 2                            ;   remainder in .A)
             ora         id_d + 3
-            bne         @wide
+            beq         :+
+            jmp         @wide
+:
             lda         id_d                                ; (2: a shift)
             cmp         #2
             bne         :+
@@ -1578,6 +1789,31 @@ idiv32:
             lda         t4
             jmp         @rest
 :
+            lda         id_d                                ; (Below 128: each byte's 8 steps unrolled, the quotient's
+            bmi         @byte0                              ;   bits rolled in as the dividend's go out; the divisor
+            sta         t4                                  ;   in t4)
+            lda         #0
+            ldx         #3
+@fbyte:
+            ldy         t0,x                                ; (A 0 with no remainder: a 0)
+            bne         :+
+            cmp         #0
+            beq         @fnext
+:
+            asl         t0,x
+.repeat 8
+            rol         a
+            cmp         t4
+            bcc         :+
+            sbc         t4
+:
+            rol         t0,x
+.endrep
+@fnext:
+            dex
+            bpl         @fbyte
+            jmp         @rest
+@byte0:
             lda         #0
             ldx         #3
 @byte:
@@ -1615,6 +1851,55 @@ idiv32:
             stz         t4 + 3
             lda         #32
             sta         id_n
+@skip:                                                      ; (The dividend's top bytes of 0: 8 steps each, a shift)
+            lda         t0 + 3
+            bne         @wgo
+            lda         id_n
+            cmp         #9
+            bcc         @wgo
+            sbc         #8
+            sta         id_n
+            lda         t0 + 2
+            sta         t0 + 3
+            lda         t0 + 1
+            sta         t0 + 2
+            lda         t0
+            sta         t0 + 1
+            stz         t0
+            bra         @skip
+@wgo:
+            lda         id_d + 2                            ; (A divisor of 16 bits: the remainder's 16 (and the carry
+            ora         id_d + 3                            ;   past them), the quotient's bits rolled in as the
+            bne         @wbit                               ;   dividend's go out)
+            asl         t0
+            rol         t0 + 1
+            rol         t0 + 2
+            rol         t0 + 3
+@n16:
+            rol         t4
+            rol         t4 + 1
+            bcs         @n16s                               ; (17 bits: past the divisor)
+            lda         t4
+            cmp         id_d
+            lda         t4 + 1
+            sbc         id_d + 1
+            bcc         @n16q                               ; (Below it: a 0)
+@n16s:
+            lda         t4
+            sbc         id_d
+            sta         t4
+            lda         t4 + 1
+            sbc         id_d + 1
+            sta         t4 + 1
+            sec                                             ; (A 1)
+@n16q:
+            rol         t0
+            rol         t0 + 1
+            rol         t0 + 2
+            rol         t0 + 3
+            dec         id_n
+            bne         @n16
+            jmp         @signs
 @wbit:
             asl         t0
             rol         t0 + 1

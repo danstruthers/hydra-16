@@ -178,7 +178,7 @@ wr_print:
             FARN        2, print_val
             rts
 wr_clear:
-            FARN        3, w_clear
+            FARN        8, w_clear
             rts
 wr_intr:
             FARN        1, intr_err
@@ -232,7 +232,7 @@ wr_msg:
             jsr         wr_print
             bra         wr_enderror
 @shown:
-            FARN        3, w_short
+            FARN        8, w_short
             bra         wr_enderror
 @named:
             FARN        2, pr_bname
@@ -602,7 +602,7 @@ fz_partial:
 :
             lda         ex
             ldx         ex + 1
-            FARN        3, w_isbridge
+            FARN        8, w_isbridge
             bcs         @plain
             sta         eu
             stx         eu + 1
@@ -1178,7 +1178,7 @@ wr_thaw:
             cmp         #PK_PARTIAL
             bne         @noscope
             jsr         th_arg
-            FARN        3, w_isbridge
+            FARN        8, w_isbridge
             bcs         @noscope
             ldy         #0
             jsr         cell_get
@@ -1756,7 +1756,7 @@ th_done:
             MOVW        w_to, cs_cur
             stz         w_code
             stz         w_deep
-            FARN        3, w_walk
+            FARN        8, w_walk
             bra         th_exit
 
 ; Ctrl-C (or a limit)

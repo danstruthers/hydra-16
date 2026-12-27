@@ -36,6 +36,10 @@ static const char brks[] = "stop\0halt\0enough\0flee\0escape\0disengage\0withdra
                                                 **   task.c's free_cmd: the parser's stop, flee and disengage, their words in
                                                 **   commands.verbs, kept in step by dq0reachstop's check) */
 static const char brk2[] = "run\0back\0break\0";   /* ("run away", "back away", "back off", "break off") */
+static const char blows[] = "attack\0fight\0hit\0strike\0";   /* ("attack the rat and the goblin": one line, a split
+                                                **   attack, parts_op's: the verbs plan's B1, 2026-11-10) */
+static const char pairs[] = "combine\0join\0";   /* ("combine the tablet and the seal": one line, the one with the
+                                                **   other, the parser's, 2026-11-17) */
 
 /* The line's own, this overlay's data (the main RAM's room): where each part begins in inl, its length, it follows a
 ** list's word ("and", a comma); so many parts */
@@ -43,10 +47,17 @@ static unsigned char pa[NPARTS] = { 0 }, pn[NPARTS] = { 0 }, ps[NPARTS] = { 0 },
 
 /* A list kept for its later parts (a part with no verb in it, PO_AGAIN): its line, the verb before each (where in lc, its
 ** length), so many parts; and qafter, the queue's last bytes that aren't its, typed since (none of it left, qlen no more
-** than them) */
+** than them; 0xFFFF none, the queue's first line, kept, made longer by letters.c, PO_FRONT: its bytes past the count) */
 static char lc[INMAX + 1] = { 0 };
 static unsigned char lv[NPARTS] = { 0 }, lvn[NPARTS] = { 0 }, lnp = 0;
 static unsigned qafter = 0;
+static unsigned char qft = 0;                   /* (term.c's t_taken as the line typed came first in the queue: its first
+                                                **   part not taken yet while it's the same, PO_LISTED's) */
+static unsigned lgb = 0;                        /* (A line that breaks off and let a list's rest go, lgo: the queue's bytes
+                                                **   behind it, typed after it; the queue that long as it's answered, its
+                                                **   line the last taken: PO_LET's.  lgo 3, a line behind it made again
+                                                **   (letters.c's) as it was the last taken: its answer while t_taken is lgt) */
+static unsigned char lgo = 0, lgt = 0;
 
 static unsigned char i = 0, a = 0, k = 0, v = 0, vn = 0, sep = 0;
 
@@ -106,7 +117,9 @@ static void parts (void)
             if (c == ';' || c == ',') {
                 cut (1);
                 sep = c == ',';
-            } else if (c == ' ') {
+            } else if (c == ' ' && ((w = inl[i + 1] | 0x20) == 't' || w == 'a')) {   /* (Only a word that may be
+                                                **   "then" or "and" looked at: a command's first letter the sooner,
+                                                **   2026-11-12) */
                 if (among (i + 1, "then\0\0")) {
                     cut (5);
                     sep = 0;
@@ -115,6 +128,9 @@ static void parts (void)
                     }
                     if (among (i + 5, "then\0\0")) {
                         cut (5);                /* ("and then" the "then"'s) */
+                    } else if (!a && ((among (0, blows) && among (i + 5, dets)) || among (0, pairs))) {
+                                                /* ("attack the rat and the goblin": a split attack, one line; "combine
+                                                **   the tablet and the seal", the one with the other) */
                     } else if ((!among (w, ways) || !among (i + 5, ways)) && (!among (w, units) ||
                         (!among (i + 5, nums) && (inl[i + 5] < '0' || inl[i + 5] > '9')))) {
                         cut (5);                /* (Not "north and east": two commands) */
@@ -202,7 +218,11 @@ unsigned char __fastcall__ o_parts_in (unsigned char op)
             let_go ();                          /* ("stop", "flee" ... at once, not after them: a line that breaks off,
                                                 **   2026-11-06) */
             a = 0;
+            lgo = 2;                            /* (Its line marked: what it let go, a stop's words, PO_LET's) */
         }
+    }
+    if (!qlen) {
+        qft = t_taken;                          /* (Its first part the queue's first: the line typed, not a later part) */
     }
     qwas = qlen;
     if (np > 1) {
@@ -267,19 +287,126 @@ unsigned char __fastcall__ o_parts_in (unsigned char op)
         qafter = qlen;                          /* (No list: nothing's let go) */
         lnp = 0;
     }
+    if (lgo) {
+        if (lgo == 2) {
+            lgo = 1;
+            lgb = 0xFFFF - strlen (queue + qwas);   /* (Its own line not behind it, its first part, with its 0: its
+                                                **   later parts are) */
+        }
+        lgb += qlen - qwas;                     /* (Typed after the marked line: behind it) */
+    }
+    for (t_parts = 0; qwas < qlen; ++qwas) {
+        t_parts += !queue[qwas];                /* (Its parts, counted: term.c's t_enter, its words told as it's taken at
+                                                **   the turns pace) */
+    }
     return 1;
 }
 
-/* A list's matters (parts_in's): PO_STOP, the long task stopped, or asked about: the rest of its line let go.  PO_AGAIN, the command cl
+/* The queue's front made a list's now, its lines after the first its later parts ("drop all"'s line, "drop d e"'s lines,
+** letters.c's): if no list's lines are left (the queue's lines all kept, typed after one or not), its bytes past the
+** front, n, kept, the rest the list's; the first its own line (PO_LISTED's).  A list's lines left: the front's one of them
+** already */
+static void __fastcall__ fronted (unsigned n)
+{
+    if (qlen <= qafter) {
+        qafter = n;
+        qft = t_taken;
+    }
+}
+
+/* Line t (0-ended, d bytes with its 0) put first in the queue, the next taken: 1; 0 no room */
+static unsigned char __fastcall__ q_first (const char* t, unsigned d)
+{
+    if (qlen + d > QMAX) {
+        return 0;
+    }
+    memmove (queue + d, queue, qlen);
+    memcpy (queue, t, d);
+    qlen += d;
+    return 1;
+}
+
+/* "Drop all" (GAME-CRITIQUE.md's 2.6: "Drop all what?", 2026-11-17): what's in its hands put down, and anything else it
+** carries loose (in no hand, not worn, in nothing); never a thing worn, nor one in another (packed, in a sack, hung from a
+** belt).  The line made "drop" and their letters (the UI bank's ix, the world's: letters.c's a line each, "drop d",
+** "drop e", each put down as one named), back in the queue: 1 (none to drop, said so) */
+static char dt[64] = "drop";                   /* (The line made, this overlay's) */
+#define DIX     ((const struct cix*) (lb + 1))  /* (What's carried, copied into lb: the main RAM's, the UI bank in the
+                                                **   window as it's copied; its count first) */
+static unsigned char drop_all (void)
+{
+    static unsigned char e = 0, j = 0, k = 0;
+
+    hub_mem (UI_BANK, lb, &UIREC->ixn, 1 + NIX * sizeof (struct cix));
+    for (k = 4, e = 0; e < (unsigned char) lb[0] && e < NIX && k < sizeof dt - 4; ++e) {
+        if (DIX[e].up || (DIX[e].flags & CX_WORN) || !(j = DIX[e].let)) {
+            continue;
+        }
+        dt[k++] = ' ';
+        if (--j >= NLET / 2) {
+            dt[k++] = 'a';                      /* (aa ... az) */
+            j -= NLET / 2;
+        }
+        dt[k++] = 'a' + j;
+    }
+    dt[k] = 0;
+    if (k == 4) {
+        msg ("Your hands are empty.");
+        return 1;
+    }
+    fronted (qlen);                             /* (Its line a list: each thing's line after the first its later part) */
+    return q_first (dt, k + 1);
+}
+
+/* A list's matters (parts_in's): PO_STOP, the long task stopped, or asked about: the rest of its line let go; PO_LET, a
+** stop's with nothing to stop (task.c's TE_IDLE): 1 if its line let a list's rest go.  PO_FRONT, PO_SPLIT, the queue's
+** first line about to be made again (letters.c's: its letters its things' names; several lines).  PO_AGAIN, the command cl
 ** has no verb, and no way in it ("rope"): a list's later part (after "and", or a comma) has the verb of the part before it
-** put to it, back in the queue: 1 (nothing to say) */
+** put to it, back in the queue: 1 (nothing to say); a blow at two, "attack the rat and the goblin" (one line, parts'),
+** made a split attack (VB_ATTACK_SPLIT, the verbs plan's B1, 2026-11-10); "drop all", what's in its hands (drop_all) */
 static unsigned char __fastcall__ parts_op (unsigned char op)
 {
     static unsigned d = 0;
     static unsigned char n = 0, m = 0;
 
-    if (op == PO_STOP) {
-        let_go ();
+    if (op == PO_STOP || op == PO_LET) {
+        n = lgo == 3 ? t_taken == lgt : lgo && qlen == lgb;   /* (The line answered, the last taken, one that let a
+                                                **   list's rest go: 1) */
+        if (lgo == 3 || qlen <= lgb) {
+            lgo = 0;                            /* (Its answer this, or it's been answered) */
+        }
+        if (op == PO_STOP) {
+            let_go ();
+        }
+        return n;
+    }
+    if (op >= PO_FRONT) {                       /* (The queue's first line made again, letters.c's: a line kept stays kept,
+                                                **   whatever its length now; made several, a list) */
+        if (lgo == 1 && qlen <= lgb) {          /* (The marked line taken, its answer to come, a line behind it made again:
+                                                **   its bytes no more the count, the lines taken are; one behind it taken
+                                                **   already, not its answer) */
+            lgo = qlen == lgb ? 3 : 0;
+            lgt = t_taken;
+        }
+        if (op == PO_SPLIT) {
+            fronted (qlen - strlen (queue) - 1);
+        } else if (qlen <= qafter) {
+            qafter = 0xFFFF;
+        }
+        return 0;
+    }
+    if (op == PO_LISTED) {
+        return qlen > qafter && t_taken != qft;  /* (A later line of the line typed first in the queue: a list's later
+                                                **   part, a line its letters made several of ("drop all"'s, "drop d e"),
+                                                **   not the line typed itself, its letters made its things' names (longer
+                                                **   than it was typed) or not, nor one typed after it: go_ok's) */
+    }
+    if (cmd.action == VB_DROP_OBJECT && cmd.obj.sel == SL_ALL && !cmd.obj.word[0] && !cmd.prep) {
+        return drop_all ();
+    }
+    if (cmd.action == VB_ATTACK_OBJECT && (cmd.flags & CF_LIST)) {
+        cmd.action = VB_ATTACK_SPLIT;           /* (Its thing the first, its other the second: a list's, the parser's;
+                                                **   hdens.c's split) */
         return 0;
     }
     if (!(cmd.flags & (CF_NOVERB | CF_STRANGE)) || !lnp || qlen < qafter || cmd.dir != 0xFF) {

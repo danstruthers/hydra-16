@@ -55,7 +55,8 @@ The Hydra has **one number system**, and every language has all of it:
 They're all **the same code**: two library modules of the paged ROM, `numbers` and `math`, working on **the same stored
 format**, so a number one language writes to a file is the same number when another reads it.  [Libraries](../09-programming/libraries.md#the-number-libraries)
 describes the format and how to call them.  A language keeps its quickest numbers itself (hylang's 15-bit fixnums,
-HyBASIC's 32-bit integers, HyForth's cells) and hands them to the libraries past that.
+HyBASIC's 32-bit integers and small fixed decimals, HyForth's cells, and on HyForth's number stack the small integers,
+up to 4 bytes) and hands them to the libraries past that.
 
 ---
 
@@ -63,8 +64,7 @@ HyBASIC's 32-bit integers, HyForth's cells) and hands them to the libraries past
 
 Twenty benchmarks are written in each language (`/sd/0/bench` on HydraOS's card: `bench.fs`, `bench.hl`, `bench.bas`),
 the same algorithms, sizes and results, each in the language's own way.  `node sim/bench.js` runs them in the emulator.
-At 7.16 MHz, in December 2026, the time for all twenty, and the geometric
-means of the ratios:
+At 7.16 MHz, in December 2026, the time for all twenty, and the geometric means of the ratios:
 
 | | HyForth | hylang | HyBASIC |
 | :- | ---: | ---: | ---: |
@@ -77,3 +77,9 @@ By kind, HyBASIC's time against HyForth's: calls 8.2x, loops 5.3x, arithmetic 2.
 2.5x.  HyBASIC comes nearest where a statement does much (a number's text, a matrix), and is farthest where a step is
 small (an empty `FOR` loop, a `FUNCTION`'s call).  For comparison, the Hydra's first BASIC (Microsoft's, by way of
 EhyBASIC) took some 44 times HyForth's time.
+
+The card's `bench` has a Mandelbrot too, after BBC BASIC's "FP + Strings" benchmark, the same picture in each language,
+each printing its time: `mandel.bas`, `mandel.fs` and `mandel.hl` in the language's integers (BASIC's 32-bit `\` and
+`MOD`, HyForth's 16-bit cells, hylang's `quot` and `rem`), and `mandel-ex.bas`, `mandel-ex.fs` and `mandel-ex.hl` in
+its exact numbers (a `/` that gives a fraction, then made whole, or HyForth's `n/trunc`, both in one word: the numbers
+library's arithmetic, as the BBC's floats' was).  At 3.58 MHz they took 62 s, 63 s and 60 s, and 63 s, 105 s and 294 s.

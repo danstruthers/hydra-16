@@ -255,11 +255,12 @@ str_len:
             tya
             rts
 
-; .A/.X = the words in the list at .A/.X (255 at most)
+; .A/.X = the words in the list at .A/.X
 list_count:
             sta         mp
             stx         mp + 1
             ldx         #0
+            stz         ms
 @word:
             lda         (mp)
             cmp         #LIST_END
@@ -267,10 +268,12 @@ list_count:
             jsr         list_mp_next
             inx
             bne         @word
-            dex
+            inc         ms
+            bra         @word
+
 @done:
             txa
-            ldx         #0
+            ldx         ms
             rts
 
 ; mp past its word

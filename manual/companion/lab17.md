@@ -1,12 +1,22 @@
 # Lab 17. HyForth: Decisions, Loops and Programs
 
-> **THIS LAB:** Manual: Chapter 19, sections 19.7 to 19.17. About an hour. You need a Hydra, and Lab 16 done.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 16. Manual: Chapter 19, sections 19.7 to 19.17.
+> You need a Hydra.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * make a word decide, with `if` ... `else` ... `then`;
+> * make a word repeat, with a `do` loop;
+> * build a word out of smaller words, testing each one first.
+>
+> **Words to know:** A **flag** is the number a comparison leaves on the stack. It says true or false. A **loop**
+> runs the same words again and again.
+
 ### Do
 
-1. A comparison leaves a **flag**. ✎ What does each print?
+1. A comparison leaves a flag. ✎ What does each print?
 
 | The line | It prints | So the flag for "true" is |
 |---|---|---|
@@ -25,23 +35,26 @@
 
 <div class="write l2"></div>
 
-3. ✎ Write `big?` ( *n* -- ), which prints "big" for a number over 100, and "small" otherwise.
+3. ✎ Write `big?` ( *n* -- ). It prints "big" for a number over 100, and "small" for any other number.
 
 <div class="write l2"></div>
 
-4. A counted loop: `do` ... `loop`. ✎ What does each of these print? Guess first.
+4. A loop that counts is written `do` ... `loop`. ✎ What does each of these print? First, guess. Then type each one.
 
-| The definition, and the line | I guess | It prints |
+| The definition, and the line | My guess | It prints |
 |---|---|---|
 | `: a 5 0 do i . loop ;` then `a` | | |
 | `: b 11 1 do i . loop ;` then `b` | | |
 | `: c 10 0 do i . 2 +loop ;` then `c` | | |
 | `: d 3 0 do ." Hip! " loop ." Hooray!" ;` then `d` | | |
 
-5. ✎ Write `stars` ( *n* -- ), which prints that many `*` on one line. (`[char] * emit` prints one.) Then use it
-   to write `triangle` ( *n* -- ), which prints a triangle *n* rows high.
+5. ✎ Write `stars` ( *n* -- ), which prints that many `*` on one line. `[char] * emit` prints one of them. Then
+   use `stars` to write `triangle` ( *n* -- ), which prints a triangle *n* rows high.
 
 <div class="write l4"></div>
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 6.
 
 6. A variable keeps a number between words:
 
@@ -57,18 +70,20 @@
 
 <div class="write l2"></div>
 
-7. Put your words from this lab in a file, `/sd/0/work/lab17.fs`, with `edit`. Then leave them behind: type `bye`
-   in window 0 (a new shell starts), and bring them back with `include /sd/0/work/lab17.fs`. ✎ Did they come back?
+7. Use `edit` to put your words from this lab in a file, `/sd/0/work/lab17.fs`. Then leave them behind. Type
+   `bye` in window 0, and a new shell starts. Bring your words back with `include /sd/0/work/lab17.fs`. ✎ Did
+   they come back?
 
 <div class="write"></div>
 
 ### Questions
 
-1. ✎ `if` ... `then`: in English, "then" comes before what you do. What does `then` mean in Forth?
+1. ✎ In English, "then" comes before what you do: "if it rains, then take a coat". What does `then` mean in
+   Forth's `if` ... `then`?
 
 <div class="write"></div>
 
-2. ✎ `10 0 do` counts from 0 to 9. Why not to 10? What would `0 0 do` do, and what's the cure?
+2. ✎ `10 0 do` counts from 0 to 9. Why not to 10? What would `0 0 do` do? What's the cure?
 
 <div class="write l2"></div>
 
@@ -76,25 +91,36 @@
 
 <div class="write"></div>
 
-4. ✎ What's the difference between a `variable`, a `constant` and a `value`?
+4. ✎ **Extra.** What's the difference between a `variable`, a `constant` and a `value`?
 
 <div class="write l2"></div>
 
-5. ✎ FizzBuzz (section 19.17) is built from three small words and one loop. Why is that better than one long
-   definition?
+5. ✎ The FizzBuzz program in section 19.17 is built from three small words and one loop. Why is that better
+   than one long definition?
 
 <div class="write l2"></div>
+
+> **BEFORE YOU GO:** You wrote `triangle` using `stars`. Which did you test first? Why?
+
+<div class="write l2"></div>
+
+<div class="keep">
 
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | compare numbers, and use the flag in an `if` |
-| ☐ | write a `do` loop, and use `i` |
-| ☐ | keep a value in a variable, and change it |
-| ☐ | keep my words in a file, and `include` it |
-| ☐ | test a small word by itself before using it in a bigger one |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | compare numbers, and read the flag | 1 |
+| ☐ | use the flag in an `if` ... `else` ... `then` | 2, 3 |
+| ☐ | write a `do` loop, and use `i` | 4 |
+| ☐ | test a small word by itself, and then use it in a bigger one | 5 |
+| | **Extra steps** | |
+| ☐ | keep a value in a variable, and change it | 6 |
+| ☐ | keep my words in a file, and `include` it | 7 |
 
-> **CHALLENGE:** ★ Write `primes` ( *n* -- ), which prints the prime numbers up to *n*. Build it from small words:
-> first `divides?` ( *a b* -- *flag* ), true if *b* goes into *a*; then `prime?` ( *n* -- *flag* ), which tries
-> every number from 2 up; then the loop. How far can it go before it gets slow?
+> **CHALLENGE:** ★ Write `primes` ( *n* -- ), which prints the prime numbers up to *n*. Build it from small
+> words. First write `divides?` ( *a b* -- *flag* ), which is true if *b* goes into *a*. Then write `prime?`
+> ( *n* -- *flag* ), which tries every number from 2 up. Then write the loop. How far can it go before it gets
+> slow?
+
+</div>

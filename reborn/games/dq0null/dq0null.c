@@ -21,12 +21,13 @@
 #include <hydra.h>
 #include "../dq0/hub.h"
 #include "../dq0/rs.h"
+#include "../dq0/referee.h"
 
 #define BASE            60                      /* A test's chance with no steps, percent */
 #define TOUGH           10                      /* The wounds the character can take (dead at them) */
 #define BTOUGH          6                       /*   and a creature */
-#define NSHEETS         256                     /* (The creatures' records: the denizens' task's numbers) */
-#define NTOOLS          20
+#define NSHEETS         224                     /* (The creatures' records: the denizens' task's numbers, its NDENS at
+                                                **   most: one19's, the main RAM's room) */
 
 static char name[16] = "Dingus", calling[20] = "Wanderer";
 static char tongues[120] = " common";           /* The tongues it speaks, a space before each, and the scripts it
@@ -36,63 +37,50 @@ static unsigned char gait = GA_WALK, watch;     /* (Its file's pace and watchful
 static unsigned char ntongue;                   /* (Its tongues and scripts past its own, read) */
 static unsigned char wounds;                    /* The character's, and each creature's (by its record) */
 static unsigned char tended;                    /* (The character's wounds tended: slice 4.3's simple way) */
+unsigned long pc_out;                           /* (The character senseless till then, a choke's minute: the minds' to
+                                                **   know it helpless, RS_ROUSE's to answer; 0 none.  dq0harn's name,
+                                                **   the tests' dq0PcShock's) */
 static unsigned rest_m;                         /* (Its rest toward the next wound healed: minutes, RS_TIME's) */
 static char news[72];                           /* (What time did to it: RS_DESCRIBE b 4's) */
 static unsigned char sheet[NSHEETS];
-static unsigned char sround[NSHEETS];           /* (Each creature's rounds fought, toward its tiring: the null's simple
-                                                **   way, 2026-10-31: a level each 30, a step the worse in its tests; */
-static unsigned slast[NSHEETS];                 /*   the clock's minute of its last, 30 rounds rested off each ten
-                                                **   minutes since) */
+static unsigned char nair[NACTORS][2];          /* (Each actor's air, rf/air.c's air_den: step 12's, every body exposed to
+                                                **   the air it breathes, dead of it; the null's simple way, by its entry,
+                                                **   none kept past it, as its toxin's) */
+static unsigned char ndead;                      /* (Those dead of it, RS_TIME's) */
+static unsigned char tb;                        /* (A bank of its own, at $8000 as it's put in: each creature's rounds
+                                                **   fought, toward its tiring (the null's simple way, 2026-10-31: a level
+                                                **   each 30, a step the worse in its tests), and the clock's minute of its
+                                                **   last, 30 rounds rested off each ten minutes since; by its record.  Out
+                                                **   of the main RAM: step 12's room, every body's air) */
+#define SROUND          ((unsigned char*) 0x8000)
+#define SLAST           ((unsigned*) (0x8000 + NSHEETS))
+#define STIRE           (3 * NSHEETS)           /* (Their bytes) */
 #define TIRE_N          30
+unsigned char getbank (void);                   /* (dice.s's) */
+void __fastcall__ setbank (unsigned char b);
 static unsigned char aden[NACTORS];             /* (Each actor's record) */
-static unsigned char restored;
 static char hurt[80];                           /* The last harm's words */
-char tools[NTOOLS][8];                          /* What's to hand (RS_EQUIP's keys), */
-static unsigned char held[NTOOLS];              /*   1 held */
 static const unsigned char step[NGAITS] = { 45, 30, 15, 8, 4, 3 };    /* Tenths a square at each pace */
 
-/* ---- Words into a reply */
+#include "../dq0/rshouse.h"                   /* (The house's rules, every referee's: house.c's, ../dq0/rf/) */
 
-static char* tp;
-static char* tend;
-
-static void __fastcall__ put (const char* s)
-{
-    while (*s && tp < tend) {
-        *tp++ = *s++;
-    }
-    *tp = 0;
-}
-
-static void __fastcall__ putn (int v)
-{
-    char b[8];
-
-    put (itoa (v, b, 10));
-}
-
-#define RS_HOUSE_DIG
-#define RS_HOUSE_DIG_TOOL   dig_tool
-#define RS_HOUSE_NOTICE
-#define RS_HOUSE_STATE
-#define RS_HOUSE_BEARING
-#define RS_HOUSE_QUIET
-#define RS_HOUSE_DICE                           /* (The dice by who asks: main's) */
-unsigned long bseed;                            /* (The bearings' own dice: rshouse.h's) */
-#include "../dq0/rshouse.h"
-
-static void __fastcall__ want_say (const char* s)
+/* Words into the news (rshouse.h's want_say and air_say: the house's hunger and thirst, and air) */
+void __fastcall__ want_say (const char* s)
 {
     if (strlen (news) + strlen (s) < sizeof news) {
         strcat (news, s);
     }
 }
-#define WANT_SAY(s)     (want_say (s), r->grade = 2)
-#include "../dq0/rswant.h"                 /* (Hunger and thirst, every ruleset's: slice 4.9's) */
+void __fastcall__ air_say (const char* s)
+{
+    want_say (s);
+}
 
-#define AIR_SAY(s)      (want_say (s))
-#define AIR_LEVELS(n)
-#include "../dq0/rsair.h"                   /* (The air it breathes, every ruleset's: 2026-10-31) */
+/* ---- Every body's want, the simple way (one19's: WORLD-MODEL.md's B9, "The ruleset keeps every body's hunger and thirst,
+** as it keeps its fatigue; the minds read it"): dice.s's, the main RAM's room (each actor's kept while it's one as the
+** minds' records keep it, a meal four of their units off, a pint three, none dead of it, no fatigue) */
+void __fastcall__ want_new (unsigned char k, struct req* r);  /* (RS_NEW_ACTOR's: actor k's its record's) */
+void __fastcall__ want_dens (struct req* r);   /* (RS_TIME's for the actors: the eater's fed, each one's told) */
 
 /* ---- Its afflictions, the simple way (2026-10-31: HOUSE.md's poison and disease, the null ruleset's): a poison taken
 ** sickens it a while (a dart's or a smear's half an hour a point of its dose, spoiled food's two hours), a disease
@@ -103,8 +91,8 @@ static signed char __fastcall__ flat (signed char steps);
 
 static void __fastcall__ aff_null (struct req* r)
 {
-    unsigned m = r->w1;
-    unsigned char k = r->x[18];
+    unsigned m = RS_TIME_MINUTES (*r);
+    unsigned char k = RS_TIME_AFF (*r);
 
     if (k == AK_CURE || k == AK_REMEDY) {       /* (A remedy taken, 2026-11-02: the poison's sickness, or the
                                                 **   disease's, gone) */
@@ -119,14 +107,14 @@ static void __fastcall__ aff_null (struct req* r)
             sick_m = 0;
         }
     } else if (k == AK_FLUX) {
-        if (!sick_m && !G_OK (flat (r->x[19] > 1 ? -4 : 0))) {
+        if (!sick_m && !G_OK (flat (RS_TIME_DOSE (*r) > 1 ? -4 : 0))) {
             sick_m = 5760;                      /* (Four days: a day hidden, three of fever) */
         }
     } else if (k && k < NAK) {
         if (!aff_m) {
             want_say (k == AK_FOOD ? " Your belly cramps: the food was bad." : " You feel sick: there was poison in it.");
         }
-        aff_m = k == AK_FOOD ? 120 : 30 * (r->x[19] ? r->x[19] : 1);
+        aff_m = k == AK_FOOD ? 120 : 30 * (RS_TIME_DOSE (*r) ? RS_TIME_DOSE (*r) : 1);
     } else if (aff_m) {
         if (m >= aff_m) {
             aff_m = 0;
@@ -155,9 +143,9 @@ static signed char __fastcall__ flat_r (signed char steps, unsigned char r)
 
     c = c < 5 ? 5 : c > 95 ? 95 : c;
     if (r <= c) {
-        return r <= c / 5 ? G_CS : G_MS;
+        return r <= c / 5 ? G_WELL : G_PASS;
     }
-    return r > 100 - (100 - c) / 5 ? G_CF : G_MF;
+    return r > 100 - (100 - c) / 5 ? G_BADLY : G_FAIL;
 }
 
 static signed char __fastcall__ flat (signed char steps)
@@ -176,9 +164,10 @@ static void status (void)
 {
     struct rs_summary* s = &HUB->pcsum;
 
-    strcpy (HUB->pcstatus, wounds >= TOUGH ? "DEAD" : wounds ? "HURT" : "");
+    strcpy (HUB->pcstatus, wounds >= TOUGH ? "DEAD" : pc_out > HUB->now ? "OUT" : wounds ? "HURT" : "");
     memset (s, 0, sizeof *s);
-    s->cond = wounds >= TOUGH ? C_DEAD : 0;
+    s->cond = wounds >= TOUGH ? C_DEAD : pc_out > HUB->now ? C_UNCONSCIOUS : 0;   /* (Senseless till it comes round: the
+                                                **   minds' to know it helpless, as dq0harn's) */
     s->health = health (wounds, TOUGH);
     s->step = step[GA_WALK];
     memcpy (s->gstep, step, sizeof step);
@@ -193,59 +182,14 @@ static void status (void)
     s->mapfade = 40;
 }
 
-/* ---- What's to hand: the keys, each after its mark (held: < in the left hand, > the right, * both; + worn; a space
-** neither) and a digit after it */
-
-static void __fastcall__ equip_all (const char* keys)
-{
-    unsigned char k = 0, n, f, j;
-
-    memset (tools, 0, sizeof tools);
-    while (*keys) {
-        f = *keys == '*' || *keys == '<' || *keys == '>';
-        if (*keys < 'a') {
-            ++keys;
-        }
-        for (n = 0; keys[n] >= 'a'; ++n) {
-        }
-        if (n && n < sizeof tools[0]) {
-            if (k < NTOOLS) {
-                j = k++;
-            } else {                            /* (Full: what's held in the place of a thing carried, 2026-10-27) */
-                for (j = NTOOLS; j && held[j - 1]; --j) {
-                }
-                j = f && j ? j - 1 : NTOOLS;
-            }
-            if (j < NTOOLS) {
-                memset (tools[j], 0, sizeof tools[j]);
-                memcpy (tools[j], keys, n);
-                held[j] = f;
-            }
-        }
-        keys += n;
-        if (*keys >= '0' && *keys <= '9') {
-            ++keys;
-        }
-    }
-}
-
-static unsigned char __fastcall__ has (const char* key)
-{
-    unsigned char k;
-
-    for (k = 0; k < NTOOLS && strcmp (tools[k], key); ++k) {
-    }
-    return k < NTOOLS;
-}
-
-/* What the character strikes with (the hub's pc_strike): its fists, a foot, the head (bare 1), the thing named
+/* What the character strikes with (s, its side's in the blow's request, RS_ATTACK's strike: step 12's): its fists, a foot, the head (bare 1), the thing named
 ** (SK_OF: its kind's name, the catalogue's), or the first thing it holds (the words the UI knows: RULESETS.md) */
 static unsigned char bare;
 static char wname[sizeof ((struct kind*) 0)->name];
 
-static const char* weapon (void)
+static const char* __fastcall__ weapon (unsigned char s)
 {
-    unsigned char k, s = HUB->pc_strike;
+    unsigned char k;
 
     if (SK_IS_KIND (s)) {
         bare = 0;
@@ -262,7 +206,7 @@ static const char* weapon (void)
         return "head";
     }
     for (k = 0; s == SK_BEST && k < NTOOLS; ++k) {
-        if (tools[k][0] && held[k]) {
+        if (tools[k][0] && (tflag[k] & T_HELD)) {
             bare = 0;
             return tools[k];
         }
@@ -285,11 +229,34 @@ static unsigned char __fastcall__ speaks (const char* t)
     return 0;
 }
 
-/* ---- The character's file: its lines read (name, occupation, pace, language, wounds), the rest passed over */
+/* ---- The character's file: its lines read (name, occupation, pace, language, wounds, want), the rest passed over */
 
 static int fd;
 static char buf[128], line[64];
 static unsigned char bn, bi;
+
+/* Its want, its "want" line's (step 12's: rf/want.c's want_pc, the referee's own, kept in its file): its three words,
+** its hunger's and thirst's minutes and its levels as last told plus 256 times its meals left, "want 480 120 513";
+** read from the line l (want_in), or made in line (want_out: " 480 120 513") */
+static void __fastcall__ want_in (char* l)
+{
+    static char* p;
+    static unsigned char k;
+
+    for (p = l, k = 0; k < 6 && (p = strchr (p, ' ')) != 0; k += 2) {
+        *(unsigned*) ((char*) &want_pc + k) = atoi (++p);
+    }
+}
+
+static void want_out (void)
+{
+    static unsigned char k;
+
+    for (*line = 0, k = 0; k < 6; k += 2) {
+        strcat (line, " ");
+        utoa (*(unsigned*) ((char*) &want_pc + k), strchr (line, 0), 10);
+    }
+}
 
 static char* get_line (void)
 {
@@ -324,10 +291,10 @@ static void __fastcall__ load_pc (struct req* r)
 {
     char* l;
 
-    r->result = 0;
+    RS_LOAD_PC_BAD (*r) = 0;
     if (r->text[0]) {
         if ((fd = open (r->text, O_RDONLY)) < 0) {
-            r->result = 1;
+            RS_LOAD_PC_BAD (*r) = 1;
             return;
         }
         bn = bi = 0;
@@ -341,13 +308,15 @@ static void __fastcall__ load_pc (struct req* r)
                 watch = l[7] - '0';
             } else if (!strncmp (l, "wounds ", 7)) {
                 wounds = atoi (l + 7);
+            } else if (!strncmp (l, "want ", 5)) {
+                want_in (l);
             } else if (!strncmp (l, "language ", 9) || !strncmp (l, "script ", 7)) {
                 l = *l == 's' ? (l[5] = ' ', l[6] = '*', l + 5) : l + 8;
                 if (++ntongue <= 8 && strlen (tongues) + strlen (l) < sizeof tongues) {   /* (Eight past its own at most:
                                                 **   dq0harn.h's TONGUE_LINES) */
                     strcat (tongues, l);
                 } else {
-                    r->result = 2;              /* (More than it can hold: refused, loudly, the UI's, never cut short) */
+                    RS_LOAD_PC_BAD (*r) = 2;              /* (More than it can hold: refused, loudly, the UI's, never cut short) */
                 }
             }
         }
@@ -357,8 +326,8 @@ static void __fastcall__ load_pc (struct req* r)
     put (name);
     put ("\n");
     put (calling);
-    r->a = gait;
-    r->b = watch;
+    RS_LOAD_PC_GAIT (*r) = gait;
+    RS_LOAD_PC_WATCH (*r) = watch;
 }
 
 static void __fastcall__ put_line (const char* a, const char* b)
@@ -376,7 +345,7 @@ static void __fastcall__ save_pc (struct req* r)
     char* e;
     unsigned char k;
 
-    r->result = 1;
+    RS_SAVE_FAILED (*r) = 1;
     if ((fd = open (r->text, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0) {
         return;
     }
@@ -384,10 +353,12 @@ static void __fastcall__ save_pc (struct req* r)
     put_line ("name ", name);
     put_line ("occupation ", calling);
     strcpy (b, "0 0 0");                        /* (The pace and watchfulness, the hub's: dq0harn's line) */
-    b[0] += HUB->gait;
+    b[0] += HUB->pc.gait;
     b[2] += HUB->watch;
     put_line ("pace ", b);
     put_line ("wounds ", itoa (wounds, b, 10));
+    want_out ();
+    put_line ("want", line);
     for (p = tongues + 7; *p; p = e) {          /* (Its tongues but common; its scripts) */
         e = strchr (p + 1, ' ');
         e = e ? e : p + strlen (p);
@@ -397,38 +368,37 @@ static void __fastcall__ save_pc (struct req* r)
         put_line (line, "");
     }
     close (fd);
-    r->result = 0;
+    RS_SAVE_FAILED (*r) = 0;
 }
 
-/* The creatures' sheets read back (back) or written, in the save folder's beasts.dat */
-static void __fastcall__ sheets (unsigned char back)
+/* The creatures' sheets read back (back) or written, in the save folder's beasts.dat (the skeleton's rf_sheets: the
+** file opened by its sheets_open) */
+void __fastcall__ rf_sheets (unsigned char back)
 {
-    static char path[56];
+    unsigned i;
+    unsigned char b, t[48];                     /* (STIRE's fourteenth) */
 
-    if (!HUB->savedir[0]) {
-        return;
-    }
-    strcpy (path, HUB->savedir);
-    strcat (path, "/beasts.dat");
-    if ((fd = back ? open (path, O_RDONLY) : open (path, O_WRONLY | O_CREAT | O_TRUNC, 0644)) >= 0) {
+    if ((fd = sheets_open (back)) >= 0) {
         if (back) {
             read (fd, sheet, sizeof sheet);
-            read (fd, sround, sizeof sround);   /* (A save before them: none, rested) */
-            read (fd, slast, sizeof slast);
         } else {
             write (fd, sheet, sizeof sheet);
-            write (fd, sround, sizeof sround);
-            write (fd, slast, sizeof slast);
+        }
+        for (i = 0; i < STIRE; i += sizeof t) { /* (Their tiring, its bank's, by way of the C stack; a save before
+                                                **   them: none, rested) */
+            memset (t, 0, sizeof t);
+            if (back) {
+                read (fd, t, sizeof t);
+            }
+            b = getbank ();
+            setbank (tb);
+            memcpy (back ? SROUND + i : t, back ? t : SROUND + i, sizeof t);
+            setbank (b);
+            if (!back) {
+                write (fd, t, sizeof t);
+            }
         }
         close (fd);
-    }
-}
-
-static void sheets_in (void)
-{
-    if (HUB->resume && !restored) {
-        restored = 1;
-        sheets (1);
     }
 }
 
@@ -439,36 +409,48 @@ static void __fastcall__ wound_words (unsigned char n)
     put (n >= 4 ? "a grave wound" : n >= 2 ? "a wound" : "a light wound");
 }
 
+#pragma static-locals (push, on)              /* (Its locals the BSS's: shorter code, the main RAM's room, step 12's; none
+                                                **   of them called again inside itself) */
 static void __fastcall__ harm (struct req* r)
 {
-    struct rs_effect* e = (struct rs_effect*) r->x;
-    unsigned char n;
+    struct rs_effect* e = (struct rs_effect*) RS_HARM_EFFECTS (*r);
+    unsigned char n, t = r->actor ? BTOUGH : TOUGH;
+    signed char ht = (RS_HARM_SHY (*r) & 1 ? -4 : 0) + (signed char) RS_HARM_HEART (*r);   /* (A creature's courage's
+                                                **   steps, read before its effects take their place) */
+    unsigned char* dw = r->actor ? &sheet[aden[(r->actor - 1) & 7]] : &wounds;   /* (The character's, or a creature's:
+                                                **   its harm by the same rule, the one path's step, 2026-11-23) */
 
-    memset (r->x, 0, sizeof r->x);
+    memset (RS_HARM_EFFECTS (*r), 0, sizeof RS_HARM_EFFECTS (*r));
     tp = hurt;
     tend = hurt + sizeof hurt - 1;
     *tp = 0;
-    r->b = 0;
-    r->w2 = 0;
-    if (r->other || wounds >= TOUGH) {
+    RS_HARM_BAND (*r) = 0;
+    RS_HARM_OUT (*r) = 0;
+    RS_HARM_LEFT (*r) = 0;
+    if (r->other || *dw >= t || (r->actor && RS_HARM_CAUSE (*r) == HC_STRUCK)) {
         r->result = 1;
         return;
     }
     r->result = 0;
-    n = r->a == HC_FALL ? r->w1 / 10 : r->a == HC_STRUCK ? 1 : 2;
+    n = RS_HARM_CAUSE (*r) == HC_FALL ? RS_HARM_FEET (*r) / 10 : RS_HARM_CAUSE (*r) == HC_STRUCK ? 1 : 2;
     if (!n) {
         return;
     }
-    wounds += n;
-    e->target = 0;
-    e->kind = wounds >= TOUGH ? X_DEATH : X_WOUND;
-    e->band = r->b = n >= 4 ? 3 : n >= 2 ? 2 : 1;
+    *dw += n;
+    e->target = r->actor;
+    e->kind = *dw >= t ? X_DEATH : X_WOUND;
+    e->band = RS_HARM_BAND (*r) = n >= 4 ? 3 : n >= 2 ? 2 : 1;
     e->phrase = 1;
-    e->cond = wounds >= TOUGH ? C_DEAD : 0;
-    e->x[0] = BP_CHEST;
+    e->cond = *dw >= t ? C_DEAD : 0;
+    e->x[0] = 0;                                /* (Where: none said, the null's) */
     e->x[1] = AS_BLUNT;
     wound_words (n);
+    if (r->actor && *dw < t && !G_OK (flat (ht))) {
+        RS_HARM_LEFT (*r) = FF_FLEES;           /* (Its courage tested as it's wounded, as a blow's: the user's,
+                                                **   2026-11-23) */
+    }
 }
+#pragma static-locals (pop)
 
 /* ---- Shields (2026-10-29): the shields' keys (the catalogue's tools: a round shield, a buckler, a knight shield, a
 ** kite and a tower shield) and their words; each actor's held (RS_EQUIP 2's marks, the world's for an actor: its row
@@ -519,7 +501,7 @@ static unsigned char pc_shield (void)
     unsigned char k, j;
 
     for (k = 0; k < NTOOLS; ++k) {
-        if (tools[k][0] && held[k] && (j = shield_key (tools[k], strlen (tools[k]))) != 0) {
+        if (tools[k][0] && (tflag[k] & T_HELD) && (j = shield_key (tools[k], strlen (tools[k]))) != 0) {
             return j;
         }
     }
@@ -537,57 +519,116 @@ static unsigned char pc_shield (void)
 ** (30 each ten minutes since its last), and a round more (w 1: a round of a fight); its fatigue levels after */
 static unsigned char __fastcall__ tired (unsigned char n, unsigned char w)
 {
-    unsigned m = (unsigned) (HUB->now / 600), d = m - slast[n];
+    unsigned m = (unsigned) (HUB->now / 600), d;
+    unsigned char b = getbank (), s;
 
+    setbank (tb);                               /* (Its bank: nothing of the hub's read till it's back) */
+    d = m - SLAST[n];
+    s = SROUND[n];
     if (d >= 10) {
         d /= 10;
-        sround[n] = d >= TIRE_N || d * TIRE_N >= sround[n] ? 0 : sround[n] - d * TIRE_N;
+        s = d >= TIRE_N || d * TIRE_N >= s ? 0 : s - d * TIRE_N;
     }
     if (w) {
-        if (sround[n] < 255) {
-            ++sround[n];
+        if (s < 255) {
+            ++s;
         }
-        slast[n] = m;
+        SLAST[n] = m;
     }
-    return sround[n] / TIRE_N;
+    SROUND[n] = s;
+    setbank (b);
+    return s / TIRE_N;
 }
 
+/* A grapple (RS_GRAPPLE: HOUSE.md's grappling, 2026-11-09), the null's simple way: a flat test at the steps (the held
+** one's try, pinned, four steps the worse); a throw and a pin lay it down (no hurt), the third round of a choke leaves it
+** senseless a minute */
+static void __fastcall__ grapple (struct req* r)
+{
+    struct rs_effect* e = (struct rs_effect*) RS_ATTACK_EFFECTS (*r);
+    unsigned char m = RS_ATTACK_MOVE (*r), h = RS_ATTACK_HOLD (*r), o;
+    signed char g = flat (RS_ATTACK_STEPS (*r) - (m == GM_BREAK && (h & GH_PIN) ? 4 : 0));
+
+    o = m == GM_BREAK ? (G_OK (g) ? O_FREE : O_STRUGGLES) : !G_OK (g) ? (m == GM_HOLD ? O_SLIP : O_RESISTS) :
+        m == GM_HOLD ? O_HOLD : m == GM_THROW ? O_THROWN : m == GM_PIN ? O_PINNED : O_CHOKED;
+    RS_ATTACK_OUTCOME (*r) = o;
+    e->target = r->other;
+    if (o == O_THROWN || o == O_PINNED) {
+        e->kind = X_COND_ON;
+        e->cond = C_PRONE;
+    } else if (o == O_CHOKED && (h & ~GH_PIN) >= 2) {
+        e->kind = X_COND_ON;
+        e->cond = C_UNCONSCIOUS;
+        RS_ATTACK_LEFT (*r) = FF_D_DOWN;
+        RS_ATTACK_OUT (*r) = 600;
+        if (!r->other) {
+            pc_out = HUB->now + 600;             /* (The character: senseless the minute, its summary's) */
+        }
+    }
+    put ("\n\n\n");
+}
+
+/* Creature a's round of a fight (its sheet's tiring, a level more), its courage tested the worse by it, its heart h:
+** 1 it breaks off (every creature in a blow, one16's) */
+static unsigned char __fastcall__ round_out (unsigned char a, signed char h)
+{
+    unsigned char k = aden[(a - 1) & 7], n = tired (k, 0);
+
+    return tired (k, 1) > n && !G_OK (flat (h - n - 1));
+}
+
+#pragma static-locals (push, on)              /* (Its locals the BSS's: shorter code, the main RAM's room, step 12's; none
+                                                **   of them called again inside itself) */
 static void __fastcall__ attack (struct req* r)
 {
-    struct rs_effect* e = (struct rs_effect*) r->x;
-    unsigned char a = r->actor, d = r->other, f = r->w2, n, k, t, w, sh = 0, rr = 0;
+    struct rs_effect* e = (struct rs_effect*) RS_ATTACK_EFFECTS (*r);
+    unsigned char a = r->actor, d = r->other, f = RS_ATTACK_FLAGS (*r), n, k, t, w, sh = 0, rr = 0;
+    unsigned char ws, wd;                       /* (Each side's strike, RS_ATTACK's: the effects' over them) */
     unsigned char* dw;
-    unsigned mw = r->w2;
-    unsigned char mk = r->c;
-    signed char g = 0, st = mw & RS_MISSILE ? r->steps - 2 * (r->b & 3) - (mw & MS_COVER ? 4 : 0) +
-        (mw & MS_UNAWARE ? 2 : 0) : r->steps - 2 * r->c + (f & RS_ASLEEP ? 2 : 0);   /* (A sleeper struck at: two
+    unsigned mw = RS_ATTACK_FLAGS (*r);
+    unsigned char mk = RS_ATTACK_MISSILE (*r);
+    signed char g = 0, st = mw & RS_MISSILE ? RS_ATTACK_STEPS (*r) - 2 * (RS_ATTACK_BAND (*r) & 3) - (mw & MS_COVER ? 4 : 0) +
+        (mw & MS_UNAWARE ? 2 : 0) : RS_ATTACK_STEPS (*r) - 2 * RS_ATTACK_OUTNUMBERED (*r) + (f & RS_ASLEEP ? 2 : 0);   /* (A sleeper struck at: two
                                                 **   steps easier, as one unaware of a shot, 2026-11-02) */
     signed char ht = RS_HEART (r);              /* (A creature's heart: its courage's steps, the denizens' field and
                                                 **   bonds, HOUSE.md's morale) */
 
-    for (k = 1, t = r->x[0]; k < 3; ++k) {      /* (At a thing: its least resistance to a blow) */
-        t = r->x[k] < t ? r->x[k] : t;
+    for (k = 1, t = RS_ATTACK_RESIST (*r)[0]; k < 3; ++k) {      /* (At a thing: its least resistance to a blow) */
+        t = RS_ATTACK_RESIST (*r)[k] < t ? RS_ATTACK_RESIST (*r)[k] : t;
     }
-    memset (r->x, 0, sizeof r->x);
-    r->a = r->c = r->grade = 0;
-    r->b = D_AUTO;
-    r->w2 = 0;
+    dw = &RS_ATTACK_STRIKE (*r);
+    ws = dw[0];
+    wd = dw[2];
+    memset (RS_ATTACK_EFFECTS (*r), 0, sizeof RS_ATTACK_EFFECTS (*r));
+    RS_ATTACK_WHOSE (*r) = RS_ATTACK_AF (*r) = RS_ATTACK_LEFT (*r) = 0;
+    RS_ATTACK_DEFENCE (*r) = D_AUTO;
+    RS_ATTACK_OUT (*r) = 0;
     if (d == RS_THING) {
-        r->w1 = t < 6 ? 6 - t : 0;
-        put (weapon ());
-        r->result = bare ? 2 : 0;               /* (A part of it struck the thing) */
+        RS_ATTACK_HARM (*r) = t < 6 ? 6 - t : 0;
+        put (weapon (ws));
+        RS_ATTACK_STRUCK (*r) = bare ? 2 : 0;               /* (A part of it struck the thing) */
         return;
     }
-    if ((a && d && !(mw & MS_STRAY)) || (a ? sheet[aden[(a - 1) & 7]] >= BTOUGH : wounds >= TOUGH)) {
-        r->result = 0xFF;                       /* (Creatures fighting each other: none, but a missile's stray at one
-                                                **   beside its mark, 2026-10-30; the attacker dead) */
+    if (a ? sheet[aden[(a - 1) & 7]] >= BTOUGH : wounds >= TOUGH) {
+        RS_ATTACK_OUTCOME (*r) = 0xFF;                       /* (The attacker dead.  Any two in a blow, creatures too:
+                                                **   one16's) */
+        return;
+    }
+    if ((!a && pc_out > HUB->now) || (a && !(f & RS_KILLER) && ((mw & RS_DOWN_D) || (!d && pc_out > HUB->now)))) {
+        RS_ATTACK_OUTCOME (*r) = 0xFF;                       /* (The character senseless: it can't strike; and a blow at one
+                                                **   senseless (the world's RS_DOWN_D, a gas's) held, the minds' to
+                                                **   say, but a killer's or the character's, as dq0harn's) */
         return;
     }
     dw = d ? &sheet[aden[(d - 1) & 7]] : &wounds;
     t = d ? BTOUGH : TOUGH;
+    if (mw & RS_GRAPPLE) {
+        grapple (r);
+        goto healths;
+    }
     if (!(mw & MS_STRAY)) {
-        st += a ? -tired (aden[(a - 1) & 7], 0) : tired (aden[(d - 1) & 7], 0);    /* (A creature tired, the worse at
-                                                **   it: a step a level, attacking or defending) */
+        st += (d ? tired (aden[(d - 1) & 7], 0) : 0) - (a ? tired (aden[(a - 1) & 7], 0) : 0);    /* (A creature tired,
+                                                **   the worse at it: a step a level, attacking or defending) */
     }
     if (!(f & RS_PRONE_A)) {                    /* (The blow's die; its holder's shield, if it's free this round) */
         k = d ? ((d - 1) & 7) + 1 : 0;
@@ -600,7 +641,7 @@ static void __fastcall__ attack (struct req* r)
         g = flat_r (st - (sh ? 2 : 0), rr = 1 + random (100));
         sh = !G_OK (g) && sh && G_OK (flat_r (st, rr)) ? sh : 0;  /* (Blocked: it would have hit but for it) */
         if ((mw & (RS_MISSILE | MS_STRAY)) == (RS_MISSILE | MS_STRAY)) {
-            g = G_MS;                           /* (A missile's stray: a hit) */
+            g = G_PASS;                           /* (A missile's stray: a hit) */
             sh = 0;
         }
     }
@@ -609,21 +650,21 @@ static void __fastcall__ attack (struct req* r)
         memcpy (wname, CATALOGUE[mk < NKINDS ? mk : 0].name, sizeof wname);
         hub_map (0);
     }
-    put (a ? (mw & RS_MISSILE ? wname : "") : weapon ());   /* (Its words: the attacker's weapon, the defender's, the
+    put (a ? (mw & RS_MISSILE ? wname : "") : weapon (ws));   /* (Its words: the attacker's weapon, the defender's, the
                                                 **   strike's) */
     put ("\n");
-    put (sh ? shw[sh - 1] : d ? "" : weapon ());
+    put (sh ? shw[sh - 1] : d ? "" : weapon (wd));
     put ("\n");
     if (f & RS_PRONE_A) {
-        r->result = O_RISE;                     /* (Fallen: it gets up, its turn spent) */
+        RS_ATTACK_OUTCOME (*r) = O_RISE;                     /* (Fallen: it gets up, its turn spent) */
     } else if (sh) {
-        r->result = O_BLOCKED;
-        r->c = AF_SHIELD;
+        RS_ATTACK_OUTCOME (*r) = O_BLOCKED;
+        RS_ATTACK_AF (*r) = AF_SHIELD;
     } else if (!G_OK (g)) {
-        r->result = O_MISS;
+        RS_ATTACK_OUTCOME (*r) = O_MISS;
     } else {
-        r->result = O_HIT;
-        n = g == G_CS ? 4 : 2;
+        RS_ATTACK_OUTCOME (*r) = O_HIT;
+        n = g == G_WELL ? 4 : 2;
         w = *dw + n;
         *dw = w > t ? t : w;
         e->target = d;
@@ -631,26 +672,29 @@ static void __fastcall__ attack (struct req* r)
         e->band = n >= 4 ? 3 : 2;
         e->phrase = 3;
         e->cond = *dw >= t ? C_DEAD : 0;
-        e->x[0] = BP_CHEST;
+        e->x[0] = 0;
         e->x[1] = AS_BLUNT;
         wound_words (n);
         if (*dw >= t) {
-            r->grade = FF_D_DEAD;
+            RS_ATTACK_LEFT (*r) = FF_D_DEAD;
         } else if (d && !G_OK (flat ((f & 1 ? -4 : 0) + ht))) {
-            r->grade = FF_FLEES;
+            RS_ATTACK_LEFT (*r) = FF_FLEES;
         }
     }
-    if (!(mw & MS_STRAY) && r->result != O_RISE && !(r->grade & (FF_D_DEAD | FF_FLEES))) {
-        k = aden[((a ? a : d) - 1) & 7];        /* (The creature's round fought; a level more, its courage, the worse
-                                                **   by it: failed, it breaks off) */
-        n = tired (k, 0);
-        if (tired (k, 1) > n && !G_OK (flat (ht - n - 1))) {
-            r->grade |= FF_FLEES;
+    if (!(mw & MS_STRAY) && RS_ATTACK_OUTCOME (*r) != O_RISE) {
+        if (!(RS_ATTACK_LEFT (*r) & (FF_D_DEAD | FF_FLEES)) && round_out (d ? d : a, ht)) {
+            RS_ATTACK_LEFT (*r) |= FF_FLEES;    /* (The creature's round fought (the defender's, else the attacker's);
+                                                **   a level more, its courage, the worse by it: failed, it breaks off) */
+        }
+        if (a && d && round_out (a, RS_HEART_A (r))) {
+            RS_ATTACK_WHOSE (*r) |= AW_FLEES;  /* (The attacker's too, both creatures: rs.h's AW_*) */
         }
     }
     put ("\n");
-    r->w1 = health (a ? sheet[aden[(a - 1) & 7]] : wounds, a ? BTOUGH : TOUGH) | health (*dw, t) << 8;
+healths:
+    RS_ATTACK_HEALTH (*r) = health (a ? sheet[aden[(a - 1) & 7]] : wounds, a ? BTOUGH : TOUGH) | health (*dw, t) << 8;
 }
+#pragma static-locals (pop)
 
 /* ---- The character's state in words (RS_DESCRIBE b 3: the house's, and its wounds) */
 
@@ -661,7 +705,7 @@ static void __fastcall__ state (unsigned char a)
     hub_map (SIGHT_BANK);
     dark = SIGHT->dark;
     hub_map (0);
-    h = house_pace (HUB->gait, HUB->watch, dark && !(HUB->pc_going & GOING_BOLD));   /* (Said outright in the dark:
+    h = house_pace (HUB->pc.gait, HUB->watch, dark && !(HUB->pc_going & GOING_BOLD));   /* (Said outright in the dark:
                                                 **   held to nothing there) */
     put (" (");
     putn (SQ_FT * HUB->round / step[h]);
@@ -681,136 +725,140 @@ static void __fastcall__ state (unsigned char a)
         put ("unhurt");
     }
     put (".");
-    house_light (HUB->pc_light, HUB->pc_lamp, dark);
+    house_light (HUB->alight[0], HUB->pc_lamp, dark);
 }
 
 /* ---- A request answered */
 
-static unsigned tlim = REQ_TEXT;
-
-static void __fastcall__ answer (struct req* r)
+/* (The skeleton's rf_answer, ../dq0/referee.h's: tp and tend at its text, its result 0; the creatures' sheets read back
+** before a creature's asked for, written after the character, the skeleton's) */
+#pragma static-locals (push, on)              /* (Its locals the BSS's: shorter code, the main RAM's room, step 12's; none
+                                                **   of them called again inside itself) */
+void __fastcall__ rf_answer (struct req* r)
 {
     unsigned char k, m, t;
     unsigned long xt;
     signed char g;
 
-    tp = r->text;
-    tend = r->text + tlim - 1;
-    r->result = 0;
     switch (r->kind) {
     case RS_HELLO:
-        r->w1 = 100;                            /* (A round: 10 seconds, the game's clock's) */
-        put ("Null\n");                         /* (No character generator: its own character, if no file's given) */
+        RS_HELLO_ROUND (*r) = 100;                            /* (A round: 10 seconds, the game's clock's) */
+        put ("Null\n\nstunned\n\n");            /* (No character generator: its own character, if no file's given;
+                                                **   C_STUNNED's words, never set; no stance of its own) */
         break;
     case RS_LOAD_PC:
+        k = RS_LOAD_PC_KEPT (*r);
         load_pc (r);
+        if (!k) {                               /* (Its hunger and thirst none, a dungeon begun: fed between, the
+                                                **   account's; a game carried on, its file's: step 12's) */
+            memset (&want_pc, 0, sizeof want_pc);
+        }
+        memcpy (RS_LOAD_PC_WANT (*r), &want_pc, sizeof want_pc);   /* (Told the UI: its copy's, the UI bank's pcwant) */
         status ();
         break;
     case RS_NEW_ACTOR:
-        sheets_in ();
         if ((k = r->actor - 1) >= NACTORS) {
-            r->result = 1;
+            RS_NEW_ACTOR_BAD (*r) = 1;
             break;
         }
-        aden[k] = r->w1;
-        memset (r->x, 0, sizeof (struct rs_summary));
-        ((struct rs_summary*) r->x)->cond = (sheet[r->w1] >= BTOUGH ? C_DEAD : 0) | (tired (r->w1, 0) ? C_FATIGUED : 0);
-        ((struct rs_summary*) r->x)->health = health (sheet[r->w1], BTOUGH);
-        ((struct rs_summary*) r->x)->attacks = 1;
-        ((struct rs_summary*) r->x)->power = 10;
+        aden[k] = RS_NEW_ACTOR_RECORD (*r);
+        nair[k][0] = nair[k][1] = 0;
+        want_new (k, r);                        /* (Its want its record's: one19's, dice.s) */
+        memset (RS_NEW_ACTOR_SUMMARY (*r), 0, sizeof (struct rs_summary));
+        ((struct rs_summary*) RS_NEW_ACTOR_SUMMARY (*r))->cond = (sheet[RS_NEW_ACTOR_RECORD (*r)] >= BTOUGH ? C_DEAD : 0) | (tired (RS_NEW_ACTOR_RECORD (*r), 0) ? C_FATIGUED : 0);
+        ((struct rs_summary*) RS_NEW_ACTOR_SUMMARY (*r))->health = health (sheet[RS_NEW_ACTOR_RECORD (*r)], BTOUGH);
+        ((struct rs_summary*) RS_NEW_ACTOR_SUMMARY (*r))->attacks = 1;
+        ((struct rs_summary*) RS_NEW_ACTOR_SUMMARY (*r))->power = 10;
         break;
     case RS_TEST:
-        if (r->a == P_DIG && !r->actor) {       /* (The tool to hand that suits it best: the house's; a creature's,
-                                                **   a tunneller's, its grade alone, by its own dice as moving
-                                                **   quietly's, the world's the rest: slice 4.11's) */
-            m = r->b > MAT_SOIL ? MAT_STONE : r->b;
-            t = dig_tool (m, r->text);
-            k = digger[t].rate[m];
-            if (r->text[0] && !t) {
-                k = 0;                          /* (Named, and no digger) */
-            }
-            g = dig_tool (m, "");
-            strcpy (r->text + DIG_BETTER, r->text[0] && digger[(unsigned char) g].rate[m] > k ? digger[(unsigned char) g].key : "");
-            strcpy (r->text, digger[t].key);
-            r->w2 = digger[t].wear[m];
-            if (!k) {
-                r->result = 1;
-                r->w1 = r->w2 = 0;
+        if (RS_TEST_PURPOSE (*r) == P_DIG) {    /* (The tool to hand that suits it best, every actor's: the house's
+                                                **   (rshouse.h's house_dig, the one-path plan's digging, 2026-11-23);
+                                                **   a creature's grade by its own dice as moving quietly's) */
+            m = RS_TEST_MAT (*r) > MAT_SOIL ? MAT_STONE : RS_TEST_MAT (*r);
+            if (!(k = house_dig (r)) || RS_TEST_STEPS (*r) == RS_DIG_QUERY) {
                 break;
             }
-            if (r->steps == RS_DIG_QUERY) {
-                break;
+            if (!DIG_TESTED (m)) {
+                g = G_PASS;                     /* (Earth: the tool's rate, untested) */
+            } else if (r->actor && r->other != RS_ASKER) {
+                QUIET_IN
+                g = flat (RS_TEST_STEPS (*r));
+                QUIET_OUT
+            } else {
+                g = flat (RS_TEST_STEPS (*r));
             }
-            g = r->grade = DIG_TESTED (m) ? flat (r->steps) : G_MS;    /* (Earth: the tool's rate, untested) */
-            r->w1 = g == G_CS ? 2 * k : g == G_MS ? k : g == G_MF ? k / 2 : 0;
+            RS_TEST_GRADE (*r) = g;
+            RS_TEST_RATE (*r) = g == G_WELL ? 2 * k : g == G_PASS ? k : g == G_FAIL ? k / 2 : 0;
             break;
         }
-        if (r->a == P_RISE) {
-            r->grade = G_MS;                    /* (Getting up: always, the null ruleset's, slice 4.1b's) */
+        if (RS_TEST_PURPOSE (*r) == P_RISE) {
+            RS_TEST_GRADE (*r) = G_PASS;                    /* (Getting up: always, the null ruleset's, slice 4.1b's) */
             break;
         }
-        if (r->a == P_SWIM) {                   /* (A minute's swimming, the flat odds: its squares, a middling
+        if (RS_TEST_PURPOSE (*r) == P_SWIM) {                   /* (A minute's swimming, the flat odds: its squares, a middling
                                                 **   swimmer's; it sinks at a critical failure; its breath two
                                                 **   minutes: slice 4.9's) */
-            g = r->grade = flat (r->steps);
-            r->w1 = g == G_CS ? 27 : g == G_MS ? 21 : g == G_MF ? 6 : 0;
-            r->w2 = 120;
+            g = RS_TEST_GRADE (*r) = flat (RS_TEST_STEPS (*r));
+            RS_TEST_SQUARES (*r) = g == G_WELL ? 27 : g == G_PASS ? 21 : g == G_FAIL ? 6 : 0;
+            RS_TEST_BREATH (*r) = 120;
             break;
         }
-        if (r->a == P_BEARING) {                /* (Its bearings: the flat odds, by their own dice, and a failure's
+        if (RS_TEST_PURPOSE (*r) == P_BEARING) {                /* (Its bearings: the flat odds, by their own dice, and a failure's
                                                 **   d8 by them too: rshouse.h's, slice 4.2's) */
             bdice ();
-            g = r->grade = flat (r->steps);
-            r->result = g < 0 ? random (8) : 0;
+            g = RS_TEST_GRADE (*r) = flat (RS_TEST_STEPS (*r));
+            RS_TEST_DRIFT (*r) = g < 0 ? random (8) : 0;
             bdice ();
             break;
         }
-        if (r->a == P_BEARING && r->steps >= 64) {  /* (The time kept, rs.h's TIME_STEPS: the flat odds, by the game's
+        if (RS_TEST_PURPOSE (*r) == P_BEARING && RS_TEST_STEPS (*r) >= 64) {  /* (The time kept, rs.h's TIME_STEPS: the flat odds, by the game's
                                                 **   dice mixed and put back, a failure's d8 by them too: 2026-10-31) */
             xt = xs_seed;
             xs_seed = (xt * 1103515245UL + 12345UL) ^ 0x54494D45UL;
-            g = r->grade = flat (r->steps - TIME_STEPS);
-            r->result = g < 0 ? random (8) : 0;
+            g = RS_TEST_GRADE (*r) = flat (RS_TEST_STEPS (*r) - TIME_STEPS);
+            RS_TEST_DRIFT (*r) = g < 0 ? random (8) : 0;
             xs_seed = xt;
             break;
         }
-        if (((r->a == P_SEARCH || r->a == P_DISARM) && r->b == HIDE_MAGICAL) ||
-            (r->a == P_PICKLOCK && !r->actor && !has ("picks"))) {
-            r->result = 1;                      /* (No magic; no lockpicks: the character's, a robber's kind its own, as the
+        if (((RS_TEST_PURPOSE (*r) == P_SEARCH || RS_TEST_PURPOSE (*r) == P_DISARM) && RS_TEST_HOW (*r) == HIDE_MAGICAL) ||
+            (RS_TEST_PURPOSE (*r) == P_PICKLOCK && !r->actor && !has ("picks"))) {
+            RS_TEST_CANT (*r) = 1;                      /* (No magic; no lockpicks: the character's, a robber's kind its own, as the
                                                 **   HarnMaster referee's, 2026-11-02) */
             break;
         }
-        if (r->a == P_READ && r->text[0]) {     /* (A writing read: its tongue and its script known, the flat odds: rs.h's,
+        if (RS_TEST_PURPOSE (*r) == P_READ && r->text[0]) {     /* (A writing read: its tongue and its script known, the flat odds: rs.h's,
                                                 **   step 9's) */
             *strchr (r->text, ' ') = 0;
-            r->result = !strchr (tongues, '*') ? 1 : !speaks (r->text) ? 2 : !speaks (r->text + strlen (r->text) + 1) ? 3 : 0;
-            r->grade = flat (r->steps);
+            RS_TEST_CANT (*r) = !strchr (tongues, '*') ? 1 : !speaks (r->text) ? 2 : !speaks (r->text + strlen (r->text) + 1) ? 3 : 0;
+            RS_TEST_GRADE (*r) = flat (RS_TEST_STEPS (*r));
             *tp = 0;
             break;
         }
-        if ((r->a == P_PERSUADE || r->a == P_INTIMIDATE || r->a == P_DECEIVE) && r->text[0] && !speaks (r->text)) {
-            r->result = 2;
+        if ((RS_TEST_PURPOSE (*r) == P_PERSUADE || RS_TEST_PURPOSE (*r) == P_INTIMIDATE || RS_TEST_PURPOSE (*r) == P_DECEIVE) && r->text[0] && !speaks (r->text)) {
+            RS_TEST_CANT (*r) = 2;
             break;
         }
-        if (r->a <= P_NOTICE_SMELL) {           /* (By its going and watchfulness: the house's) */
-            r->steps += house_notice (r, HUB->pc_going, HUB->watch) - (!r->actor && HUB->pc_task.kind == LT_SLEEP ? BASE / 10 : 0);
+        if (RS_TEST_PURPOSE (*r) <= P_NOTICE_SMELL) {           /* (By its going and watchfulness: the house's) */
+            RS_TEST_STEPS (*r) += r->actor ? house_notice (r, HUB->dgo, 0) :   /* (An actor's by
+                                                **   its own going, one13's) */
+                house_notice (r, HUB->pc_going, HUB->watch) - (HUB->pc_task.kind == LT_SLEEP ? BASE / 10 : 0);
         }                                       /* (Asleep, at half, 2026-11-06: HarnMaster's, Skills 11) */
-        if ((r->a == P_STEALTH || r->a == P_DIG) && r->other != RS_ASKER) {
+        if ((RS_TEST_PURPOSE (*r) == P_STEALTH || RS_TEST_PURPOSE (*r) == P_DIG) && r->other != RS_ASKER) {
             QUIET_IN                            /* (Moving quietly, by its own dice: the house's) */
-            r->grade = flat (r->steps);
+            RS_TEST_GRADE (*r) = flat (RS_TEST_STEPS (*r));
             QUIET_OUT
             *tp = 0;
             break;
         }
-        if (r->a == P_APPRAISE && r->b < NAP) {  /* (A thing judged: the first answer kept, HarnMaster referee's) */
-            r->w2 = 0;
-            JUDGE_IN (r->w1, 0)
-            r->grade = flat (r->steps);
+        if (RS_TEST_PURPOSE (*r) == P_APPRAISE && RS_TEST_CRAFT (*r) < NAP) {  /* (A thing judged: the first answer kept, HarnMaster referee's) */
+            RS_TEST_MASTERY (*r) = 0;
+            JUDGE_IN (RS_TEST_ITEM (*r), 0)
+            RS_TEST_GRADE (*r) = flat (RS_TEST_STEPS (*r));
             JUDGE_OUT
             *tp = 0;
             break;
         }
-        r->grade = flat (r->steps);
+        RS_TEST_GRADE (*r) = flat (RS_TEST_STEPS (*r));
         *tp = 0;
         break;
     case RS_ATTACK:
@@ -819,92 +867,110 @@ static void __fastcall__ answer (struct req* r)
         break;
     case RS_OUTFIT:                             /* (The universal kit only, at an average make, with its 49 pennies:
                                                 **   some money left; no occupation, no skills, no tags) */
-        r->w1 = 49 * 4;                         /* (Farthings, 2026-10-28) */
-        r->w2 = (unsigned) HUB->seed | 1;
-        r->a = 1;
-        r->x[0] = r->x[1] = r->x[2] = 0;       /* (x[2]: its weapons average, D13's) */
+        RS_OUTFIT_MONEY (*r) = 49 * 4;                         /* (Farthings, 2026-10-28) */
+        RS_OUTFIT_SEED (*r) = (unsigned) HUB->seed | 1;
+        RS_OUTFIT_LEVEL (*r) = 1;
+        RS_OUTFIT_TAGS (*r)[0] = RS_OUTFIT_TAGS (*r)[1] = RS_OUTFIT_HEFT (*r) = 0;       /* (x[2]: its weapons average, D13's) */
         *tp = 0;
         break;
     case RS_WIELD:                              /* (What it would strike with: the first it holds; its hands empty,
                                                 **   none better, asked of, than its bare hands) */
-        r->result = r->x[0] ? 1 : r->x[1] ? 2 : 0;
+        RS_WIELD_WHICH (*r) = RS_WIELD_HELD (*r)[0] ? 1 : RS_WIELD_HELD (*r)[1] ? 2 : 0;
         *tp = 0;
         break;
     case RS_MORALE:
-        g = r->grade = flat (r->steps);
-        r->result = g == G_CF ? M_BROKEN : g == G_MF ? M_CAUTIOUS : M_STEADY;
+        g = RS_MORALE_GRADE (*r) = flat (RS_MORALE_STEPS (*r));
+        RS_MORALE_STATE (*r) = g == G_BADLY ? M_BROKEN : g == G_FAIL ? M_CAUTIOUS : M_STEADY;
         break;
     case RS_CONTEST:                            /* (Two flat tests, the actor's first: who did better) */
-        g = r->grade = flat (r->steps);
-        r->c = flat ((signed char) r->c);
-        r->result = g > (signed char) r->c ? 1 : g < (signed char) r->c ? 2 : 0;
+        g = RS_CONTEST_GRADE (*r) = flat (RS_CONTEST_STEPS (*r));
+        RS_CONTEST_OGRADE (*r) = flat ((signed char) RS_CONTEST_OSTEPS (*r));
+        RS_CONTEST_BETTER (*r) = g > (signed char) RS_CONTEST_OGRADE (*r) ? 1 : g < (signed char) RS_CONTEST_OGRADE (*r) ? 2 : 0;
         *tp = 0;
         break;
-    case RS_TIME:                               /* (Its minutes for hunger and thirst, rswant.h's, before its
+    case RS_TIME:                               /* (Its minutes for hunger and thirst, rf/want.c's, before its
                                                 **   reply's w1; no bleeding: none dies of it; a wound healed by its
                                                 **   rest, a tended one's eight hours, an untended one's a day: slice
                                                 **   4.3's simple way) */
-        r->x[16] = (unsigned char) r->w1;
-        r->x[17] = r->w1 >> 8;
+        r->x[16] = (unsigned char) RS_TIME_MINUTES (*r);
+        r->x[17] = RS_TIME_MINUTES (*r) >> 8;
+        ndead = r->actor == 0xFF ? air_dens (RS_TIME_AIRS (*r), RS_TIME_LIVE (*r), nair[0], RS_TIME_MINUTES (*r)) : 0;
+                                                /* (The air each creature in the world breathes, its toll the
+                                                **   character's rule, dead of it: step 12's, the user's Ac4; read
+                                                **   before the reply's clock over its airs) */
         if (r->actor != 0xFF) {                 /* (The UI's: a drink of still water, the flux's; no air, nothing else,
                                                 **   2026-10-31) */
-            r->x[18] = r->x[15] & 0x80 ? AK_FLUX : r->x[15] & RT_TAKEN ? (r->x[15] & 1 ? AK_CURE : AK_REMEDY) : 0;
-            r->x[19] = 1;
-            r->x[20] = r->x[21] = 0;
+            RS_TIME_AFF (*r) = RS_TIME_FOUL (*r) ? ((RS_TIME_DRINK (*r) & 0x3F) || random (10) == 0 ? AK_FLUX : 0) :
+                RS_TIME_TAKEN (*r) ? (RS_TIME_DRINK (*r) & 1 ? AK_CURE : AK_REMEDY) : 0;  /* (A sip of it, no pints, the
+                                                **   taste's: a tenth of a drink's chance, 2026-11-11) */
+            RS_TIME_DOSE (*r) = 1;
+            RS_TIME_AIR (*r) = RS_TIME_FLAME (*r) = 0;
         }
-        r->x[15] &= r->x[15] & RT_TAKEN ? 0 : 0x7F;
-        if (!r->a && wounds) {
-            rest_m += r->w1;                    /* (At rest: toward a wound healed) */
+        RS_TIME_DRINK (*r) &= RS_TIME_TAKEN (*r) ? 0 : 0x7F;
+        if (!RS_TIME_ABOUT (*r) && wounds) {
+            rest_m += RS_TIME_MINUTES (*r);                    /* (At rest: toward a wound healed) */
         }
-        r->w1 = 0;
-        r->c = 0;
-        r->w2 = 0;
-        r->grade = 0;
+        RS_TIME_DEAD (*r) = 0;
+        if (r->actor == 0xFF) {                 /* (A creature's toxin, the simple way (one15b): it never kills, and
+                                                **   its sickness is only words, a creature's none: none kept) */
+            RS_TIME_STILL (*r) = RS_TIME_KILLED (*r) = 0;
+        }
+        RS_TIME_OUT (*r) = 0;
+        RS_TIME_NEWS (*r) = 0;
         if (wounds && rest_m >= (tended ? 420 : 1260)) {
             --wounds;
             tended -= tended != 0;
             rest_m = 0;
             strcpy (news, "A wound has healed.");
-            r->grade = 2;
+            RS_TIME_NEWS (*r) = 2;
             status ();
         }
-        if (r->x[2] == 3) {                     /* (Drowned: the world's, slice 4.9's) */
+        if (RS_TIME_DROWNED (*r) == 3) {                     /* (Drowned: the world's, slice 4.9's) */
             strcpy (news, "You drown.");
-            r->result = 1;
-            r->grade = 2;
+            RS_TIME_DIED (*r) = 1;
+            RS_TIME_NEWS (*r) = 2;
         }
-        r->b = health (wounds, TOUGH);
-        *(unsigned long*) (r->x + 4) = HUB->now + 36000UL;
-        memcpy (r->x + WANT_X, &HUB->pc_hunger, 6);    /* (Hunger and thirst, rswant.h's: no fatigue, the null
-                                                **   ruleset's, but dead of it) */
-        if (want_of (r, HUB->now) & WANT_DIES) {
-            r->result = 1;
+        RS_TIME_HEALTH (*r) = health (wounds, TOUGH);
+        RS_TIME_NEXT (*r) = HUB->now + 36000UL;
+        if (want_of (r, HUB->now) & WANT_DIES) {    /* (Hunger and thirst, rf/want.c's, the character's its own (want_pc,
+                                                **   told in the reply: step 12's): no fatigue, the null ruleset's, but
+                                                **   dead of it.  Asked an hour on, nothing bleeding, unhurt) */
+            RS_TIME_DIED (*r) = 1;
         }
-        memcpy (&HUB->pc_hunger, r->x + WANT_X, 6);     /* (Asked an hour on, nothing bleeding, unhurt) */
-        r->w1 = r->x[16] | r->x[17] << 8;
+        RS_TIME_MINUTES (*r) = r->x[16] | r->x[17] << 8;
         g = strlen (news);
         aff_null (r);                           /* (Its afflictions, the simple way; the air it breathes, every
-                                                **   ruleset's: rsair.h's, dead of it) */
-        if (r->x[20] || r->x[21] || air_lv || air_co) {
-            k = air_of (r->x[20], r->x[21], r->w1);
+                                                **   ruleset's: rf/air.c's, dead of it) */
+        if (RS_TIME_AIR (*r) || RS_TIME_FLAME (*r) || air_lv || air_st[0]) {
+            k = air_of (RS_TIME_AIR (*r), RS_TIME_FLAME (*r), RS_TIME_MINUTES (*r));
             if (k & 1) {
                 wounds = TOUGH;
-                r->result = 1;
+                RS_TIME_DIED (*r) = 1;
                 status ();
             }
-            r->grade |= k & 4;
+            RS_TIME_NEWS (*r) |= k & 4;
         }
-        r->grade |= strlen (news) != (unsigned char) g ? 2 : 0;
-        r->w1 = 0;
+        RS_TIME_NEWS (*r) |= strlen (news) != (unsigned char) g ? 2 : 0;
+        RS_TIME_DEAD (*r) = 0;
+        g = RS_TIME_DEAD (*r) = ndead;
+        for (k = 0; k < NACTORS; ++k, g >>= 1) {
+            if (g & 1) {
+                sheet[aden[k]] = BTOUGH;
+            }
+        }
+        want_dens (r);                          /* (The actors' want, every body's: one19's, dice.s) */
         *tp = 0;
         break;
     case RS_TREAT:                              /* (First aid, the simple way: five minutes a wound, the character's
                                                 **   own, each tended once; its heal the sooner) */
-        if (r->other || wounds <= tended) {
-            r->result = 1;
-            put (r->other ? "It has no wounds you can tend." : "You have no wounds that want tending.");
-        } else if (!r->a) {
-            r->w1 = 3000;
+        if (r->actor || r->other || wounds <= tended) {  /* (The character's own alone: an actor tender's none,
+                                                **   one18b's) */
+            RS_TREAT_CANT (*r) = 1;
+            put (!r->other ? "You have no wounds that want tending." : HUB->folk[(r->other - 1) & 7] ?
+                "They have no wounds you can tend." : "It has no wounds you can tend.");    /* (A person "they": the hub's
+                                                **   folk, 2026-11-17) */
+        } else if (!RS_TREAT_DONE (*r)) {
+            RS_TREAT_TENTHS (*r) = 3000;
             put ("You clean and bind a wound.");
         } else {
             ++tended;
@@ -912,25 +978,26 @@ static void __fastcall__ answer (struct req* r)
         }
         break;
     case RS_EXERT:                              /* (No fatigue: never a level more) */
-        r->result = 0;
+        RS_EXERT_TIRED (*r) = 0;
         status ();
         break;
     case RS_EQUIP:
         if (r->actor) {                         /* (An actor's things: not this ruleset's, its creatures' blows
                                                 **   its own; but the shield it holds, 2026-10-29) */
-            if (r->a == 2) {
+            if (RS_EQUIP_HOW (*r) == 2) {
                 den_shield ((r->actor - 1) & 7, r->text);
             }
             break;
         }
-        if (r->a == 2) {
+        ++tgen;                                 /* (What's to hand changed: referee.h's) */
+        if (RS_EQUIP_HOW (*r) == 2) {
             equip_all (r->text);
-        } else if (r->a) {
+        } else if (RS_EQUIP_HOW (*r)) {
             for (k = 0; k < NTOOLS && tools[k][0]; ++k) {
             }
             if (k < NTOOLS) {
                 strncpy (tools[k], r->text, sizeof tools[k] - 1);
-                held[k] = 0;
+                tflag[k] = 0;
             }
         } else {
             for (k = 0; k < NTOOLS; ++k) {
@@ -949,24 +1016,24 @@ static void __fastcall__ answer (struct req* r)
         status ();
         break;
     case RS_SAVE:
-        save_pc (r);
-        sheets_in ();
-        sheets (0);
+        save_pc (r);                            /* (The creatures' sheets after it: the skeleton's) */
         break;
     case RS_DESCRIBE:
-        if (r->b == 1) {                        /* (The map's panel: a line) */
+        if (RS_DESCRIBE_WHAT (*r) == 1) {                        /* (The map's panel: a line) */
             put ("Wounds ");
             putn (wounds);
             put ("/");
             putn (TOUGH);
-        } else if (r->b == 2) {
+        } else if (RS_DESCRIBE_WHAT (*r) == 2) {
             put (hurt);
-        } else if (r->b == 4) {
+        } else if (RS_DESCRIBE_WHAT (*r) == 4) {
             put (news);                         /* (What time did to it, told once) */
             news[0] = 0;
-        } else if (r->b == 3) {
+        } else if (RS_DESCRIBE_WHAT (*r) == 3) {
             status ();
-            state (r->a);
+            state (RS_DESCRIBE_BRIEF (*r));
+        } else if (RS_DESCRIBE_WHAT (*r) == RD_DEITY) {
+            *tp = 0;                            /* (Its deity: none, the null's) */
         } else {
             put (name);
             put (", ");
@@ -983,43 +1050,65 @@ static void __fastcall__ answer (struct req* r)
             }
         }
         break;
+    case RS_ROUSE:                              /* (Its time out come: no shock rolls, the null's; the character's
+                                                **   minute out, if it isn't up, the tenths still to go) */
+        r->w2 = 0;
+        if (!r->actor && pc_out) {
+            if (pc_out > HUB->now) {
+                r->w2 = (unsigned) (pc_out - HUB->now);
+            } else {
+                pc_out = 0;
+            }
+            status ();
+        }
+        break;
+    case RS_SCENE:                              /* (A test's scene: the character out till then, the null's one state;
+                                                **   a creature's none: 0xFF) */
+        if (RS_SCENE_WHAT (*r) == SCN_RAM || RS_SCENE_WHAT (*r) == SCN_HUB) {
+            memcpy ((char*) (RS_SCENE_WHAT (*r) == SCN_HUB ? HUB_WINDOW : 0) + RS_SCENE_EX (*r), r->x + 4, RS_SCENE_WHICH (*r) & 7);
+            break;
+        }
+        if (r->actor || RS_SCENE_WHAT (*r) != SCN_OUT) {
+            r->result = 0xFF;
+            break;
+        }
+        pc_out = RS_SCENE_TILL (*r);
+        break;
     default:
         r->result = 0xFF;                       /* (Not yet) */
         *tp = 0;
         break;
     }
 }
+#pragma static-locals (pop)
 
-int main (int argc, char* argv[])
+/* Its start (the skeleton's rf_start: its arguments SEG ROLE), its beginning (nothing of its own), and its arguments'
+** numbers (atoi's: no game's library here) */
+unsigned char __fastcall__ rf_start (int argc, char* argv[])
 {
-    unsigned char s;
+    int n;
+    unsigned char b;
 
-    if (argc < 3 || hub_attach (atoi (argv[1]), atoi (argv[2]))) {
+    (void) argv;
+    if (argc < 3 || (n = hy_banks_alloc (1)) < 0) {
         return 1;
     }
-    rseed (HUB->seed ^ 0x5245);                 /* (Its own dice: the game's seed, and its role) */
-    hub_map (0);
-    DICE_BEGIN
-    for (;;) {
-        hy_sem_acquire (HUB->sem[T_REFEREE]);
-        hub_map (0);
-        if (HUB->quit) {
-            break;
-        }
-        for (s = 0; s < NSLOTS; ++s) {
-            if (hub_posted (&HUB->slot[s])) {
-                DICE_IN (s)
-                answer (&HUB->slot[s]);
-                hub_reply (&HUB->slot[s]);
-            }
-        }
-        if (hub_posted (DSLOT)) {               /* (The denizens' task's, its own: DTEXT of its text) */
-            tlim = DTEXT;
-            DICE_IN (NSLOTS)
-            answer (DSLOT);
-            tlim = REQ_TEXT;
-            hub_reply (DSLOT);
-        }
-    }
+    b = getbank ();                             /* (Its tiring's bank, cleared: none tired) */
+    setbank (tb = n);
+    memset (SROUND, 0, STIRE);
+    setbank (b);
     return 0;
+}
+
+void rf_begin (void)
+{
+}
+
+void rf_after (void)                            /* (Its summary kept whole in rf_answer: rf_later never set) */
+{
+}
+
+unsigned __fastcall__ num (const char* s)
+{
+    return atoi (s);
 }

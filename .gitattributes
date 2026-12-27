@@ -57,10 +57,20 @@ reborn/games/dq0d/inhabit.txt text eol=crlf
 reborn/games/dq0/themes/*.txt text eol=crlf
 reborn/games/hmchar/hmchar.hl text eol=crlf
 reborn/games/hmchar/hmchar.fs text eol=crlf
+reborn/games/hmchar/occupations.txt text eol=crlf
+reborn/games/dq0schol/scholar.txt text eol=crlf
+reborn/games/dq0town/town.txt text eol=crlf
+# surf's and textsurf's own pages (reborn/surfer), on the ROM disk byte for byte: the same
+reborn/surfer/*.idml text eol=crlf
 # Dingus Quest Zero's help, copied to the card as it is: CR LF everywhere
 reborn/games/dq0/help.txt text eol=crlf
 # And its own shortcut words (the parser's commands.aliases), on the card as aliases.txt
 reborn/games/dq0/commands.aliases text eol=crlf
+# Dingus Quest Zero's swapped parts (reborn/games/*/parts.txt: a line a part, by name, its number its place, the
+# build's): a merge keeps both sides' lines (git's union driver), so a part added on two branches merges with none
+# renumbered and no conflict; a part's line changed on both sides is kept twice, and the build names it (parts.js's read)
+reborn/games/*/parts.txt merge=union
+
 # The board's GAL fuse maps (board/gal/*.jed): CR LF on every checkout, as CUPL wrote them on Windows; the transmission
 # checksum (the last line's) counts every byte from STX to ETX, so a checkout with LF line ends would not match it
 board/gal/*.jed text eol=crlf

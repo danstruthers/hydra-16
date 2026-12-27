@@ -4,7 +4,8 @@
 ** lib/dq0/dq0s.dat) in the hub as it starts (the denizens' events' bank, after their ring: SND_AT, where the UI finds
 ** a sound's words), claims its channels (the YM2151's 4-6, and with a Vera X the PSG's 20-23: the rest are the
 ** music's and the bell's), and plays what the character hears: the denizens' events (their steps and noises, each
-** kind's own sound) and the world's (the character's digging, the doors it works, a trap sprung), each read as it
+** kind's own sound; their digging, the doors they work, as the character's own) and the world's (the character's
+** digging, the doors it works, a trap sprung), each read as it
 ** comes, by its own place in each queue (nobody waits for it, nor it for anyone).  A source is heard within its
 ** loudness times (hearing + 3) / 2 squares (the character's hearing, the referee's), each square of wall or rock
 ** between four squares further, each shut door two (the world says what's between: E_DEN's x[3]), as the
@@ -44,8 +45,9 @@ struct dsnd {
 typedef char dsnd_fits[sizeof (struct dsnd) == SND_REC ? 1 : -1];
 #define S_USED          0x01                    /* A sound there */
 #define S_NOISY         0x02                    /* A noise (the PSG's, first) */
-enum { WS_DIG, WS_OPEN, WS_SHUT, WS_BLOW, WS_SMASH, WS_CHAINS, WS_TRAP, WS_HIT, WS_SWISH };   /* The world's
-                                                **   (sounds.txt's *dig ...; a fight's blow landing, missing) */
+enum { WS_DIG, WS_OPEN, WS_SHUT, WS_BLOW, WS_SMASH, WS_CHAINS, WS_TRAP, WS_HIT, WS_SWISH, WS_CLICK, WS_BAR };   /* The
+                                                **   world's (sounds.txt's *dig ...; a fight's blow landing, missing; a
+                                                **   key turned or a lock picked, a bar lifted or set: quiet, 2026-11-17) */
 #define WORLD(w)        (2 * SND_KINDS + (w))
 #define NSOUNDS         (2 * SND_KINDS + SND_WORLD)
 
@@ -161,17 +163,20 @@ static void __fastcall__ off (unsigned char k)
 
 /* Each channel's hits as they fall due: the soonest change's ticks from now (10 at most, a twentieth of a second: the
 ** queues looked at again; the world's events ring it, the denizens' don't, a step heard that much late at most) */
+static unsigned char playing;                   /* (tend's: a channel in use) */
 static unsigned char tend (void)
 {
     struct ch* c;
     unsigned char k, wait = 10;
     unsigned d;
 
+    playing = 0;
     for (k = 0; k < nch; ++k) {
         c = &cs[k];
         if (c->who == 0xFF) {
             continue;
         }
+        playing = 1;
         if ((int) (tick - c->next) >= 0) {
             if (!c->on) {
                 hit (k);
@@ -335,34 +340,85 @@ static void __fastcall__ play (unsigned char tell);
 
 static unsigned wplace, dplace;                 /* (Its places in each queue) */
 
+/* A portal's outcome's sound (its PO_*, every actor's: the character's E_PORTAL, an actor's E_PORTAL:den), or NO_WS */
+#define NO_WS           0xFF
+static unsigned char __fastcall__ portal_ws (unsigned char o)
+{
+    if (o == PO_OPENED || o == PO_FORCED || o == PO_UNBARRED) {
+        return WS_OPEN;
+    }
+    if (o == PO_CLOSED || o == PO_SLAMMED) {
+        return WS_SHUT;
+    }
+    if (o == PO_BROKE_DOWN || o == PO_SHATTERED || o == PO_SMASHED || o == PO_WRECKED) {
+        return WS_SMASH;
+    }
+    if (o == PO_RAISED || o == PO_HEAVED || o == PO_LOWERED) {
+        return WS_CHAINS;
+    }
+    return NO_WS;
+}
+
 /* A world's event's sound (the character's own: on its square), or 0xFF */
 static unsigned char __fastcall__ world_sound (const struct msg* m)
 {
-    unsigned char o = m->w1;
+    unsigned char o = E_PORTAL_PO (*m);
 
     if (m->who) {
         return 0xFF;
     }
     switch (m->kind) {
-    case E_NOISE:                               /* (Work's, a dig's; or a blow's, a battering's: each heard) */
-        return WORLD (m->b == NZ_BLOW ? WS_BLOW : WS_DIG);
+    case E_NOISE:                               /* (Work's, a dig's; or a blow's, a battering's, a knock's: each heard; a
+                                                **   voice, none: 2026-11-10) */
+        o = E_NOISE_WHAT (*m);
+        return o == NZ_VOICE || o == NZ_DOOR ? 0xFF : WORLD (o == NZ_BLOW || o == NZ_KNOCK ? WS_BLOW : o == NZ_CLICK ?
+            WS_CLICK : o == NZ_BAR ? WS_BAR : WS_DIG);   /* (A key's, a pick's, a bar's: quiet, 2026-11-17; a door's,
+                                                **   none: E_PORTAL's its own, 2026-11-19) */
     case E_TRAP:
-        return m->w1 >> 8 == TO_SPRUNG ? WORLD (WS_TRAP) : 0xFF;
+        return E_TRAP_TO (*m) == TO_SPRUNG ? WORLD (WS_TRAP) : 0xFF;
     case E_PORTAL:
-        if (o == PO_OPENED || o == PO_FORCED || o == PO_UNBARRED) {
-            return WORLD (WS_OPEN);
-        }
-        if (o == PO_CLOSED || o == PO_LOWERED) {
-            return o == PO_CLOSED ? WORLD (WS_SHUT) : WORLD (WS_CHAINS);
-        }
-        if (o == PO_BROKE_DOWN || o == PO_SHATTERED || o == PO_SMASHED || o == PO_WRECKED) {
-            return WORLD (WS_SMASH);
-        }
-        if (o == PO_RAISED || o == PO_HEAVED) {
-            return WORLD (WS_CHAINS);
-        }
+        o = portal_ws (o);
+        return o == NO_WS ? 0xFF : WORLD (o);
     }
     return 0xFF;
+}
+
+/* An actor's work heard as the world's sounds, each as the character's own work of its kind is played (one body rule,
+** GAME-CRITIQUE.md's 4.2, 2026-11-17; a denizen's door work was told but silent before): its act of the one set's, its
+** den form (step 11's (c), one20f): a door opened, burst open, shut, slammed, broken in; a portcullis raised, let fall;
+** a key turned, a lock picked, a bar lifted or set, quiet (the user's, 2026-11-17: "A key, a bar and a pick make quiet
+** sounds", the character's E_NOISE's); a timed work begun, its strain a work's noise (a door forced, a winch wound,
+** bars strained at), a lock picked at a click; a tunneller's spell, its way through and the roof come down; and
+** E_DEN's own acts (a builder's, a lid's key and its forcing, a blow at a door: den_ws's, from DE_HANGS).  NO_WS: what
+** the character's own makes no sound of (a door holding, a heave begun, bars bent apart, a search begun, a hidden door
+** dug into) */
+static const unsigned char den_ws[] = {
+    WS_BLOW, WS_BLOW, WS_CLICK, WS_DIG, NO_WS, WS_BLOW   /* (DE_HANGS, WALLS, TURNS, PRIES, SEARCHES, BATTERS) */
+};
+typedef char den_ws_fits[sizeof den_ws == DE_BATTERS - DE_HANGS + 1 ? 1 : -1];   /* (hub.h's DE_* as the table has them) */
+
+static unsigned char __fastcall__ den_sound (const struct msg* m)
+{
+    unsigned char o = E_DEN_DKIND (*m), k = m->kind;   /* (Its den form's outcome) */
+
+    if (k == E_DEN) {
+        o = E_DEN_DE (*m) - DE_HANGS;
+        return o <= DE_BATTERS - DE_HANGS ? den_ws[o] : NO_WS;
+    }
+    if (k == E_DIG) {
+        return o == D_THROUGH || o == D_ROOF ? WS_SMASH : o == D_FOUND ? NO_WS : WS_DIG;
+    }
+    if (k == E_TASK) {
+        o = E_DEN_DE (*m);                      /* (Its long task's kind, E_TASK:den's lt) */
+        return o == LT_PICK ? WS_CLICK : o == LT_HEAVE ? NO_WS : WS_DIG;
+    }
+    if (o == PO_KEYED || o == PO_KEY_LOCKED || o == PO_PICKED) {
+        return WS_CLICK;
+    }
+    if (o == PO_REBARRED || o == PO_LIFTED) {
+        return WS_BAR;
+    }
+    return portal_ws (o);
 }
 
 static void listen (void)
@@ -374,27 +430,32 @@ static void listen (void)
     hub_map (0);
     hearing = HUB->pcsum.hearing;
     mask = HUB->pc_mask;
-    face = HUB->pc_face;
-    sn = HUB->pc_stratum;
-    px = HUB->pc_x;
-    py = HUB->pc_y;
+    face = HUB->pc.face;
+    sn = HUB->pc.doing ? 0xFF : HUB->pc.sn;    /* (Senseless: nothing heard, the user's, 2026-11-14; its events let
+                                                **   go, no stratum's) */
+    px = HUB->pc.x;
+    py = HUB->pc.y;
     while (hub_next (&wplace, &m)) {
-        if ((n = world_sound (&m)) != 0xFF) {
-            heard (0, n, m.kind == E_NOISE ? m.a : 9, 0, 0, 0);
+        if (sn != 0xFF && (n = world_sound (&m)) != 0xFF) {
+            heard (0, n, m.kind == E_NOISE ? E_NOISE_LOUD (m) : 9, 0, 0, 0);
         }
         hub_map (0);
     }
     while (hub_dnext (&dplace, &m)) {
-        if (m.kind == E_DEN && m.b && m.x[0] == sn && (m.a == DE_MOVED || m.a == DE_NOISE)) {
-            heard (m.who, m.x[1] % SND_KINDS * 2 + (m.a == DE_NOISE), m.b, m.w1 - px, m.w2 - py, m.x[3]);
-        } else if (m.kind == E_DEN && m.b && m.x[0] == sn && (unsigned char) (m.a - DE_DIG) <= DE_DIGS - DE_DIG) {
-            heard (m.who, WORLD (m.a == DE_DUG ? WS_SMASH : WS_DIG), m.b, m.w1 - px, m.w2 - py, m.x[3]);
-                                                /* (A tunneller's spell, its way through: slice 4.11's rest) */
-        } else if (m.kind == E_DEN && m.b && m.x[0] == sn && (unsigned char) (m.a - DE_ROOF) <= DE_WALLS - DE_ROOF) {
-            heard (m.who, WORLD (m.a == DE_ROOF ? WS_SMASH : WS_BLOW), m.b, m.w1 - px, m.w2 - py, m.x[3]);
-        } else if (m.kind == E_FIGHT && m.x[0] == sn && m.x[1] < FO_BLED) {   /* (A blow: landing, or not) */
-            heard (m.who, WORLD (m.x[1] == O_HIT || m.x[1] == O_BOTH_HIT || m.x[1] == O_COUNTER_HIT ||
-                m.x[1] == O_DISPATCH ? WS_HIT : WS_SWISH), m.b, m.w1 - px, m.w2 - py, 0);
+        if (m.kind == E_DEN && E_DEN_LOUD (m) && E_DEN_SN (m) == sn && (E_DEN_DE (m) == DE_MOVED || E_DEN_DE (m) == DE_NOISE)) {
+            heard (m.who, E_DEN_DKIND (m) % SND_KINDS * 2 + (E_DEN_DE (m) == DE_NOISE), E_DEN_LOUD (m), E_DEN_SX (m) - px,
+                E_DEN_SY (m) - py, E_DEN_BETWEEN (m));
+        } else if (m.kind != E_FIGHT && m.kind != E_BEAT && E_DEN_LOUD (m) && E_DEN_SN (m) == sn &&
+            (n = den_sound (&m)) != NO_WS) {
+            heard (m.who, WORLD (n), E_DEN_LOUD (m), E_DEN_SX (m) - px, E_DEN_SY (m) - py, E_DEN_BETWEEN (m));
+                                                /* (A tunneller's spell, its way through, a builder's work, slice 4.11's
+                                                **   rest; a door, a portcullis worked: den_sound's, E_DEN's witness
+                                                **   frame, an act of the one set's its den form) */
+        } else if (m.kind == E_FIGHT && E_FIGHT_SN (m) == sn && E_FIGHT_OUT (m) < O_LETGO) {   /* (A blow: landing, or not; a grapple's
+                                                **   scuffle, but a hold let go) */
+            heard (m.who, WORLD (E_FIGHT_OUT (m) == O_HIT || E_FIGHT_OUT (m) == O_BOTH_HIT ||
+                E_FIGHT_OUT (m) == O_COUNTER_HIT || E_FIGHT_OUT (m) == O_DISPATCH ? WS_HIT : WS_SWISH), E_FIGHT_LOUD (m),
+                E_FIGHT_SX (m) - px, E_FIGHT_SY (m) - py, 0);
         }
     }
     hub_map (0);
@@ -563,6 +624,11 @@ int main (int argc, char* argv[])
         }
         k = tend ();
         hub_map (0);
+        if (!playing && HUB->tpr && HUB->ui_cmd) {
+            k = 40;                             /* (Nothing playing, a command's answer in hand at the real paces:
+                                                **   looked at four times as seldom, the answer's tasks the CPU; the
+                                                **   world's events ring it, 2026-11-18) */
+        }
         ++HUB->beat[T_SOUND];
         hy_sleep_ticks (HUB->starting ? 50 : k);    /* (Nothing to hear as the game starts: a quarter second's nap, not
                                                 **   a twentieth's, some 6,000 cycles each: 2026-11-03, the start's time) */

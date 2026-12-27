@@ -4,16 +4,16 @@
 ** apply.  The room's floor cut into blocks of three squares by three, each block a stop: the ring of blocks along the
 ** walls first, clockwise from the corner nearest it (a wall on its left hand all the way), then the rings inside them.
 ** At a stop: each thing in the block in turn (RSW_THING as it's begun, RSW_END, what came of it, as its time's up: the
-** UI asks the things then, part 46's; a heap poked through, a thing that holds things gone through, the rest looked
-** over), then the block itself, its time, then its tests: the hidden doors and traps within reach (part 83's, wroom.c's),
+** UI asks the things then, part seek's; a heap poked through, a thing that holds things gone through, the rest looked
+** over), then the block itself, its time, then its tests: the hidden doors and traps within reach (part room_tests's, wroom.c's),
 ** the things hidden there (RSW_FLOOR: the things', asked by the UI, the same).  Told as it goes, finds told as they're
 ** found.  A stop done is kept: a change record, a hole's (DUG: the world's to read, nothing in the chunk) on the wall
 ** square at the room's northwest corner, its elev RS_MARK and the corner it set out from, its tile how many stops are
 ** done; so a second search goes on from there, or says it's done; a stop not finished isn't kept.  Every actor's rule
 ** where it applies: a denizen's search isn't asked for yet; its hook would be the same stops, wk.who its own.  A walk's
 ** leg goes by step_on, not arrive: no E_ARRIVE, no look told; but a hidden trap on its way, the walk's own way there */
-#pragma code-name (push, "SW82CODE")
-#pragma rodata-name (push, "SW82RODATA")
+#pragma code-name (push, "SW_room_search_CODE")
+#pragma rodata-name (push, "SW_room_search_RODATA")
 
 enum { RP_WALK = 1, RP_THINGS, RP_FLOOR, RP_TRAP };
 #define RS_FLOOR_T      100                     /* (A block's time, tenths: the search's own rate, a minute the 49 squares;
@@ -36,11 +36,11 @@ static void __fastcall__ rs_say (unsigned char what, unsigned char b, unsigned w
     m.kind = E_BEAT;
     m.who = 0;
     m.a = 0;
-    m.b = b;
-    m.w1 = WB_SEARCH | what << 8;
-    m.w2 = w2;
-    m.x[0] = (unsigned char) y;
-    m.x[1] = y >> 8;
+    E_BEAT_SEARCH_TOUCH (m) = b;
+    m.w1 = E_BEAT_SEARCH_W1 (what);
+    E_BEAT_SEARCH_DETAIL (m) = w2;
+    E_BEAT_SEARCH_MX (m) = (unsigned char) y;
+    E_BEAT_SEARCH_MY (m) = y >> 8;
     m.t = HUB->now;
     hub_event (&m);
 }
@@ -50,7 +50,7 @@ static unsigned char rs_end (void)
 {
     hub_map (0);
     HUB->watch = (HUB->watch & ~WA_TRAPS) | rs_watch;
-    srch = 0;
+    act.srch = 0;
     return 0;
 }
 
@@ -65,7 +65,7 @@ static void rs_rec (void)
 
 /* The block of stop rs_k (i, j among the blocks), the ring's side it lies on: 0 to 3, the north's on clockwise; 4 inside
 ** the outer ring */
-#pragma bss-name (push, "SW82RODATA")            /* (Its own, wanted only while it runs: no part called) */
+#pragma bss-name (push, "SW_room_search_RODATA") /* (Its own, wanted only while it runs: no part called) */
 #pragma static-locals (push, on)
 static unsigned char __fastcall__ rs_block (unsigned char* pi, unsigned char* pj)
 {
@@ -169,7 +169,7 @@ static unsigned char __fastcall__ rs_leg (unsigned char i, unsigned char j)
     if (cut) {
         path_ways (tx_, ty_);
         on_way ();                              /* (A trap on its way, hidden: noticed as it comes to it, at a search's
-                                                **   chance, or set off: part 8's) */
+                                                **   chance, or set off: part traps's) */
         rs_on = RP_TRAP;
     } else {
         path_ways (tx, ty);
@@ -199,7 +199,7 @@ static unsigned char __fastcall__ rs_leg (unsigned char i, unsigned char j)
 }
 
 /* "search the room" begun (go 1: door_work's, I_PORTAL's PA_SEARCH, SF_ROOM), where it left off if it's been at it before;
-** or the character's next as it's free (the main loop's, part 48's searched): the walk to the next stop, each thing there,
+** or the character's next as it's free (the main loop's, part work_done's searched): the walk to the next stop, each thing there,
 ** the block's own time; or the search's end, stopped or done.  2 busy, 0 over */
 unsigned char __fastcall__ s_room_on (unsigned char go)
 {
@@ -229,18 +229,19 @@ unsigned char __fastcall__ s_room_on (unsigned char go)
         }
         if (rs_k >= rs_n) {
             rs_say (RSW_ALREADY, 0, 0, 0);
-            HUB->pc_ready = HUB->now;
+            HUB->pc.ready = HUB->now;
             return 0;
         }
         hub_map (0);
         rs_watch = HUB->watch & WA_TRAPS;
         HUB->watch |= WA_TRAPS;                 /* (A slow walk at most; a trap underfoot at a search's chance: paced's,
                                                 **   the referee's) */
-        srch = 2;
+        act.srch = 2;
+        act_plan (AK_SRCH);
         rs_on = RP_WALK;
         rs_side = 0xFF;
         rs_item = 0;
-        pc_cut = 0;
+        act.cut = 0;
         task (LT_SEARCH, 0xFFFF);
         busy (0);
         rs_say (rs_k ? RSW_GOES_ON : RSW_BEGUN, touch, 0, 0);
@@ -250,22 +251,22 @@ unsigned char __fastcall__ s_room_on (unsigned char go)
     if (pon) {                                  /* (A leg walked, or stopped short) */
         pon = 0;
         npath = 0;
-        spend (pace_, (unsigned) (HUB->now - pt0) - pspent);
+        exert (pace_, (unsigned) (HUB->now - pt0) - pspent);
         pspent = 0;
         hub_map (0);
         HUB->pc_going = IDLE;
-        bound_for (HUB->pc_x, HUB->pc_y);
+        bound_for (HUB->pc.x, HUB->pc.y);
         see (0);
         if (HUB->pc_task.kind == LT_SEARCH && task_news ()) {
             return 2;                           /* (Something new seen: asked, or stopped) */
         }
         hub_map (0);
     }
-    if (pc_cut || HUB->pc_task.kind != LT_SEARCH) {
+    if (act.cut || HUB->pc_task.kind != LT_SEARCH) {
         return rs_end ();                       /* (Stopped: told.  Its stops done are kept already) */
     }
     if (blocked || (rs_on == RP_TRAP && !(wk.m.kind == E_TRAP && wk.m.w1 >> 8 == TO_NOTICED))) {
-        event (E_TASK, 0, TE_STOPPED | LT_SEARCH << 8);   /* (A denizen in its way; a trap set off, told) */
+        event (E_TASK, 0, E_TASK_W1 (TE_STOPPED, LT_SEARCH));   /* (A denizen in its way; a trap set off, told) */
         return rs_end ();
     }
     if (rs_on == RP_TRAP) {

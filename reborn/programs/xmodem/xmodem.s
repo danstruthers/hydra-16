@@ -429,7 +429,7 @@ fwrite:
             inc         total + 3
 :
             lda         ffd
-            jsr         WRITE
+            jsr         tl_wrall
             bcc         @done
             pha
             jsr         cancel_line
@@ -707,6 +707,9 @@ done:
             jsr         line_close
             lda         ffd
             jsr         CLOSE
+            bcc         :+                                  ; (Received: its last bytes can fail as late as this)
+            jmp         file_error
+:
             MOVR        r0, name
             jsr         tl_puts
             LDR         r0, s_colon

@@ -14,40 +14,45 @@
 #include "dq0.h"
 #include "hub.h"
 #include "tell.h"
+#include "dq0said.h"
+
+unsigned pick_x, pick_y;                        /* (A door's or an opening's square chosen in answer to choose.c's
+                                                **   question: letters.c's which_in sets it, choose.c's o_pick takes it;
+                                                **   here, the main RAM's, 2026-11-07) */
 
 #pragma code-name ("OV3CODE")
 #pragma rodata-name ("OV3RODATA")
 
-static const char* const doing[] = {           /* (By LT_*) */
+static const char* const doing[] = {           /* (By LT_*; then by SV_*, a step's verb, from NLT) */
     "doing anything", "walking", "climbing", "digging", "searching", "waiting", "sleeping", "talking", "battering",
     "fighting", "travelling", "studying the mechanism", "disarming the trap", "picking the lock", "forcing", "heaving at",
     "bending the bars", "winding the winch", "working the pane free", "tracking", "sniffing the air", "filling",
-    "hiding", "tying the rope", "tending the wound", "turning a key", "dipping", "taking off", "taking off", "reaching into", "holding open", "getting out", "putting on",
-    "letting fall", "letting fall", "putting away", "blowing out", "blowing out", "lighting", "setting down", "taking up", "sharpening",
-    "striking a spark", "getting out", "putting away", "taking up", "setting down", "blowing out", "lighting", "dipping",
-    "letting fall", "sheathing", "slinging", "setting down", "setting down", "putting away", "setting down", "putting away", "setting down", "taking up"
+    "hiding", "tying the rope", "tending the wound", "turning a key", "dipping",
+    "taking off", "taking off", "putting on", "letting fall", "setting down", "setting down", "setting down", "dipping",
+    "reaching into", "holding open", "getting out", "letting fall", "putting away", "putting out", "putting out", "lighting",
+    "setting down", "taking up", "sharpening", "striking a spark", "sheathing", "slinging", "setting down", "stowing",
+    "stowing", "leaving", "keeping"
 };
 #define NDOING          (sizeof doing / sizeof doing[0])
-typedef char doing_all[NDOING == LT_UP2 + 1 ? 1 : -1];   /* (Every long task's words: "You stop doing anything the torch", 2026-11-04) */
+#define NLT             (LT_DIP + 1)
+typedef char doing_all[NDOING == NLT + SV_KEEP + 1 - SV_OFF ? 1 : -1];   /* (Every long task's words: "You stop doing anything the torch",
+                                                **   2026-11-04) */
+#define DOING(k)        doing[(k) & LT_STEP ? NLT - SV_OFF + ((k) & ~SM_ALL) : (k) < NLT ? (k) : 0]   /* (A step's by its verb: its
+                                                **   word, SM_*, its first words' alone) */
 
 /* An enemy the character's met (E_TASK's b, TE_ENGAGED's, TE_FAR's: its entry plus 1), as it's said: "the giant
-** rat" (the first letter a capital, cap), or "something" if it isn't seen */
+** rat" (the first letter a capital, cap), or "something" if it isn't seen: as the world last told it (told_seen, its
+** own mark as each was posted: an E_TASK's, a blow's), not by the senses' last look (hold round 4's P3) */
 static char fn[20];
 static const char* __fastcall__ foe (unsigned char b, unsigned char cap)
 {
-    static char at[12], seen[12];
-    unsigned char k, n;
+    static char at[12];
+    unsigned char k;
 
     hub_mem (0, at, HUB->actor[(b - 1) & 7].name, sizeof at);
-    hub_mem (SIGHT_BANK, &n, &SIGHT->ndens, 1);
-    for (k = n; k--; ) {
-        hub_mem (SIGHT_BANK, seen, SIGHT->den[k].name, sizeof seen);
-        if (!strcmp (seen, at)) {
-            break;
-        }
-    }
-    strcpy (fn, k == 0xFF ? "something" : at[0] >= 'A' && at[0] <= 'Z' ? "" : "the ");
-    if (k != 0xFF) {
+    k = told_seen >> ((b - 1) & 7) & 1;
+    strcpy (fn, !k ? "something" : at[0] >= 'A' && at[0] <= 'Z' ? "" : "the ");
+    if (k) {
         strcat (fn, at);
     }
     if (cap && fn[0] >= 'a') {
@@ -67,11 +72,95 @@ static unsigned char __fastcall__ lamp (unsigned char b)
     return f & K_PLURAL;
 }
 
-#define FW_BATTER       0xFF                    /* (felt_words' own: a battering's first words, struck with the thing
-                                                **   named, its what times 256) */
 #pragma data-name (push, "OV3RODATA")          /* (Its words made in the overlay's bank: the main RAM's none) */
 static char nb[20] = "", dn[36] = "", pn[24] = "";
+static unsigned go_w = 0, go_at = 0;            /* (go_ok's: a reach's next step held, TE_ASKED's w; when the hold began) */
+static unsigned char go_k = 0, go_was = 0, go_hid = 0;   /* (That step held; the UI's own next held, its quiet asked for;
+                                                **   its prompt hidden meanwhile) */
 #pragma data-name (pop)
+
+/* At the turns pace the UI's own next step (WORLD-MODEL.md's Ti4: nothing the player sees depends on how fast they type;
+** stephold's, 2026-12-15): a reach's next step (TE_ASKED's, its request kept, asked here), "take all"'s next thing or a
+** door's bar (main's pending, rebar), a command carried out again as its thing's walked to (reach 1), a list's later
+** part (the queue's front, parts.c's): held as a long task's turn is (dq0w.c's turn_held, the one rule and its one
+** quiet): while a line's keys come or the answer of one taken meanwhile is owed (f: a stop's, its step not asked before
+** it), or its line waits to be taken, and then till the UI has seen the quiet after the
+** words (hush.s's t_hush: the hub's ui_hush the world's w_hush again, put off it here as the hold begins, so a quiet seen
+** before it doesn't count), TURN_WAIT at most without a key.  So a line whose first key comes before the last step's
+** words are out, or in the quiet after them, is taken before the next step begins, whatever the CPU's timing.  1: the
+** UI's own next given now; 2: the line at the queue's front taken (one typed, as ever; a list's part as 1 is); 8: that
+** line a list's later part with a short step under way, held for the character, never carried out at once (a look's,
+** "drop the tinderbox and look": its next step, as "take all"'s next thing is, and as a line typed then is, the key
+** gate's: dq0stephold's list).  Not the command carried out again as its reach's first part is done (reach 9): the same
+** deed's, what came of it (a search's finds) asked as the world puts the pack back on, its own step, held at its turns
+** (turn_held's); nor a list's part in a long task or a fight (each turn held for it, ui_keys 2: at once, as ever) */
+#define GO_WAIT         (30 * 200)              /* (HY_TICK_HZ's 200 a second: dq0w.c's TURN_WAIT: a stuck UI's, not a slow one's) */
+unsigned char __fastcall__ o_go_ok (unsigned char f)
+{
+    unsigned char h[2], l, n, s = 0;
+
+    if (pace != PACE_TURNS) {
+        return 3;                               /* (The real paces: as ever) */
+    }
+    if (!busy) {
+        go_k = 0;                               /* (Free: no step of a reach to ask) */
+    }
+    if ((l = t_next () && parts_in (PO_LISTED)) != 0 && busy) {
+        l = 0;
+        hub_mem (0, h, (const void*) &HUB->pc_task.kind, 1);
+        hub_mem (0, h + 1, (const void*) &HUB->w_fight, 1);
+        s = h[0] | h[1] ? 0 : 8;                /* (At a short step: held for the character, 8) */
+    }
+    go_held = l;                                /* (Its ui_keys 4, main's: not a line typed, the quiet seen with it there,
+                                                **   t_hush's) */
+    if (!(go_k || (!busy && (rebar || pending[0] || reach == 1 || l)))) {
+        if (go_hid) {
+            go_hid = 0;
+            t_prompt (!busy);                   /* (Its prompt again: the run stopped, nothing more of it to give) */
+        }
+        go_was = 0;
+        return 3 | s;                           /* (Nothing of its own to give: a line taken as ever) */
+    }
+    n = t_next () && !l && !held;               /* (A line typed and entered, not taken yet: taken as a line typed as
+                                                **   the character's busy is, at once or held till the run's over, the
+                                                **   user's, 2026-11-06; its first key the hold's) */
+    if (f | n) {
+        go_was = 0;                             /* (Held for it; the quiet after it, its echo and its answer) */
+        return n ? 6 | s : 0;
+    }
+    if (!go_was) {
+        go_was = 1;                             /* (The hold begun: a quiet seen from now on) */
+        go_at = hy_ticks ();
+        hub_mem (0, h, (const void*) &HUB->w_hush, 1);
+        --h[0];
+        hub_mem (0, (void*) &HUB->ui_hush, h, 1);
+        if (!busy) {
+            go_hid = 1;
+            t_prompt (0);                       /* (No prompt meanwhile: the run's under way, as if busy) */
+        }
+        return 0;
+    }
+    hub_mem (0, h, (const void*) &HUB->w_hush, 1);
+    hub_mem (0, h + 1, (const void*) &HUB->ui_hush, 1);
+    if (h[0] != h[1] && (unsigned) (hy_ticks () - go_at) < GO_WAIT) {
+        return 0;
+    }
+    go_was = 0;
+    if (go_k) {
+        go_k = 0;
+        h[0] = 1;
+        hub_mem (0, (void*) &HUB->ui_giving, h, 1);   /* (Being given, as a line's command: what came of the step's answer
+                                                **   given before the world's own next, as when task_words asked it
+                                                **   with its event unread, the world waiting on the UI: the command
+                                                **   carried out again (reach 9), the search begun, the pack on after
+                                                **   it, dq0packsteps') */
+        kept_end (go_w);                        /* (The reach's next step asked: part reach_steps's) */
+        h[0] = !busy && (rebar || pending[0] || (reach & 1));
+        hub_mem (0, (void*) &HUB->ui_giving, h, 1);   /* (Main's giving next, in this pass, ends it) */
+        return 1;
+    }
+    return 1 | l << 1;                          /* (Its own next given; a line held for the character not taken) */
+}
 
 /* A journey's place (E_TASK's b, I_TRAVEL's: a name's entry, TRV_IN, TRV_KIND | a room's kind; TRV_ON aside), as it's
 ** said: "the Mausoleum" (the name as given), "the kitchen" (the theme's word); the way in "where you came in" */
@@ -118,8 +207,9 @@ static const char* __fastcall__ doing_of (unsigned char k, unsigned char n)
 {
     static const char* const struck[4] = { "battering", "punching", "kicking", "butting" };    /* (By SK_*) */
 
-    strcpy (dn, k == LT_BATTER ? struck[n >> 4 & 3] : doing[k < NDOING ? k : 0]);
-    if (n && (k == LT_BATTER || k == LT_FORCE || k == LT_HEAVE || k == LT_FILL || k == LT_DIP || k == LT_HIDE || (k >= LT_PACKOFF && k != LT_KINDLE))) {
+    strcpy (dn, k == LT_BATTER ? struck[n >> 4 & 3] : DOING (k));
+    if (n && (k == LT_BATTER || k == LT_FORCE || k == LT_HEAVE || k == LT_FILL || k == LT_DIP || k == LT_HIDE ||
+              ((k & LT_STEP) && (k & ~SM_ALL) != SV_KINDLE))) {
         strcat (dn, " ");
         strcat (dn, noun (n));
     }
@@ -129,19 +219,29 @@ static const char* __fastcall__ doing_of (unsigned char k, unsigned char n)
 /* What came of the character's long task: E_TASK's w (TE_*, its kind times 256); named, the kind its stop named (b),
 ** or the foe (TE_FIGHT's), or the health (TE_ASK_HURT's), or a light's kind (TE_LOW's, TE_OUT's), or what it was done
 ** to (a stop's, a question's, a timed work begun: the long task's what).  1 if a question's put; 2 one answered yes
-** unasked (dq0 -a's, the tests': not put); 4 fighting on begun (the character busy) */
-static const char* const fetched[8] = {         /* (TE_FETCHED's: FT_*) */
-    "\n%s picks up the %s.", "\n%s hands you the %s.", "\n%s can't find the %s where it lay.",
-    "\n%s can't carry the %s.", "\n%s has its hands full: it can't take the %s.",
-    "\n%s sets the %s down at your feet.", "\n%s takes the %s.", "\n%s can't get to the %s."
-};
+** unasked (dq0 -a's, the tests': not put); 4 fighting on begun (the character busy).  Its words said.txt's TASK rows
+** (said.c's: narration as data, stage 3, 2026-11-11): what's worked out for them here (the foe as it's said, what it
+** was doing, the journey's place, a light's plural: their words copied into the main RAM, lb's end, said_s; a choice,
+** said_n); the stop, the question, the robbery's purse its own */
+static unsigned char pursed;                    /* (Its coins taken as it lay, not told yet: robbed's, overlay 15's before) */
+extern unsigned char fol_still;                 /* (hmove.c's: a follow's state, 6 its first walk after its quarry) */
 
 unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
 {
     unsigned char k = w >> 8, p = (unsigned char) w, n = named, one = 0;
     const char* d;
-    char t[20];                                 /* (On the C stack: a thing's name) */
+    struct msg c;                               /* (An event for the table's rows: said.c's) */
 
+    if (p == TE_ASKED) {
+        if (pace == PACE_TURNS && !(named & IO_DONE)) {   /* (Not a timed work's end: its outcome that work's own words) */
+            go_w = k | (unsigned) named << 8;   /* (At the turns pace asked as go_ok lets it: held for a line's keys till the
+                                                **   quiet after the step's words, Ti4's, stephold's) */
+            go_k = 1;
+            return 0;
+        }
+        kept_end (k | (unsigned) named << 8);      /* (The UI's request kept, its end come: asked, worded, part reach_steps's) */
+        return 0;
+    }
     if (p == TE_OUT) {
         one = k;                                /* (Another of its name burning still; one it sees: the world's) */
         k &= 0x3F;
@@ -158,15 +258,39 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
                                                 **   timed work stopped: its end dropped, words.c's; "take all"'s
                                                 **   later things with it, 2026-11-06) */
             pending[0] = 0;
+        } else if (cmd.action == VB_STOP && p == TE_STOPPED) {
+            pending[0] = 0;                     /* (The player's stop of a fight that took over a reach's steps: the reach
+                                                **   ends with it, where it stands, the pack's place told, as a flight's
+                                                **   does, main's; the user's, 2026-11-17: "'stop' ends everything under
+                                                **   way, a fight's part and the reach it took over") */
+            reach_said (TE_IDLE, 0);
         }
     }
+    if (p <= TE_NEAR && stop_told++) {
+        return 0;                               /* (Its stop told already: a blow after it stopped it again, the world's,
+                                                **   untold; "You stop waiting." twice in an answer, fix3, 2026-11-25) */
+    }
+    if (out_told && (p <= TE_NEAR || p == TE_ENGAGED)) {
+        return 0;                               /* (Its long task stopped as it lies senseless, by the blow that felled
+                                                **   it or one after: its command dropped (above), the stop untold, as
+                                                **   all it would sense is (B3: the senseless sense nothing; dq0hoard's
+                                                **   "You stop waiting." three times, fix3, 2026-11-25) */
+    }
     k = p;
+    said_s[0] = said_s[1] = 0;                  /* (The row's words: what it was doing its text, in the main RAM) */
+    said_s[2] = strcpy (lb + 300, d);
+    said_n = 0;
+    c.kind = E_TASK;
+    c.who = 0;
+    c.b = named;
+    c.w1 = w;
     if (k == TE_ASK_SHORT && w >> 8 != LT_DIG) {  /* (A dig's nothing to show: its words its own, E_DIG's.  A battering's: a bare part's blow that would hurt it stopped short
-                                                **   of it, once a door; told, dq0 -a's too, then asked) */
-        p = named >> 4 & 3;
-        sayf ("\nYou %s ", p == SK_KICK ? "kick" : p == SK_HEAD ? "butt" : "punch");
-        sayf ("%s with your bare %s, but stop short of hurting yourself.", noun (named),
-              p == SK_KICK ? "feet" : p == SK_HEAD ? "head" : "hands");
+                                                **   of it, once a door; told, dq0 -a's too, then asked: TASK.bare) */
+        said_n = named >> 4 & 3;
+        said_s[0] = strcpy (lb + 340, noun (named));
+        c.w1 = SAID_TASK_BARE;
+        outcome_words (&c);
+        c.w1 = w;
     }
     if (k == TE_ASK_SEEN || k == TE_ASK_TIRED || k == TE_ASK_HEARD || k == TE_ASK_HURT || k == TE_ASK_SHORT) {
         if (autogo) {
@@ -175,222 +299,178 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
         parts_in (PO_STOP);                     /* (Asked: the rest of a list isn't its answer, and goes as a stop's does) */
     }
     switch (k) {
-    case TE_BODY:                               /* (What time did to its body: the referee's words, part 12's; 8 dead
-                                                **   of it, slice 4.3's; then a robbery at rest, as it's up: robbed's) */
-        if (!(p = body_words ())) {
-            robbed (0, 0);
+    case TE_BODY:                               /* (What time did to its body: the referee's words, part tend's; 8 dead
+                                                **   of it, slice 4.3's; then a robbery at rest, as it's up: its coins
+                                                **   gone told, TASK.coins) */
+        if (!(p = body_words ()) && pursed) {
+            hub_mem (0, &p, &HUB->pc_task.kind, 1);
+            if (p) {
+                news_due |= 2;                  /* (At rest still: as it's up) */
+                return 0;
+            }
+            said_n = pursed >> 1;
+            pursed = 0;
+            c.w1 = SAID_TASK_COINS;
+            outcome_words (&c);
         }
         return p;
-    case TE_STOPPED:
-    case TE_HIT:
-    case TE_NEAR:
-        sayf ("\nYou stop %s.", d);
-        break;
-    case TE_ASK_SEEN:
-    case TE_ASK_HEARD:
-        sayf ("\nKeep %s?", d);
-        break;
-    case TE_ASK_TIRED:
-        sayf ("\nYou're tiring.  Keep %s?", d);
-        break;
     case TE_NOT:
-        sayf ("\nYou aren't %s: you're %s.", doing[named < NDOING ? named : 0], d);
+        said_s[0] = strcpy (lb + 340, DOING (named));
         break;
-    case TE_IDLE:
-        if (reach >= 5) {
-            if (busy && step_k) {               /* (Engaged, a step a round's action, no long task: that step not done) */
-                sayf ("\nYou stop %s.", doing_of (step_k, step_n));
-            } else {
-                msg ("You stop there.");        /* (Between two steps of the reach: they stop, the pack's place told,
-                                                **   part 19's; "take all"'s later things with them, 2026-11-06) */
+    case TE_IDLE:                               /* (TASK.idle: its arg 0, nothing to stop; 1, between two steps of the
+                                                **   reach, they stop, the pack's place told, part reach_steps's; "take all"'s
+                                                **   later things with them, 2026-11-06; 2, engaged, a step a round's
+                                                **   action, no long task: that step not done.  At the turns pace
+                                                **   between "take all"'s things, or a command's walk over and its thing,
+                                                **   held for the line, go_ok's: the run stops there as a reach's steps
+                                                **   do, stephold's.  1 too for a stop that let a list's rest go (a line that
+                                                **   breaks off typed between its parts, parts.c's let_go): its later parts
+                                                **   the class of "take all"'s later things (WORLD-MODEL.md's P3; OPEN.md's
+                                                **   W14), the stop answered as the last line taken (at a real pace a line
+                                                **   typed after it can be taken first: liststop's finding); not a
+                                                **   flight's or a disengage's, their own words) */
+        said_n = cmd.action == VB_STOP && parts_in (PO_LET);
+        if (reach >= 5 || pending[0] || (reach & 1)) {
+            said_n = 1;
+            if (busy && step_k) {
+                said_n = 2;
+                strcpy (lb + 300, doing_of (step_k, step_n));
             }
-            pending[0] = 0;
+            outcome_words (&c);
+            pending[0] = go_k = 0;              /* (Its next step, held for the line, not asked: go_ok's) */
             reach_said (TE_IDLE, 0);
-            break;
+            return 0;
         }
-        msg ("You aren't doing anything to stop.");
-        break;
-    case TE_CANT:
-        msg ("There's no stopping part way up: you cling on and climb.");
         break;
     case TE_ENGAGED:                            /* (HOUSE.md's engagement: "The giant rat engages you: you stop
                                                 **   walking."; engaged already, "You're engaged with the giant rat.") */
-        if (named & TE_STILL) {
-            sayf ("\nYou're engaged with %s", foe (named, 0));
-        } else {
-            sayf ("\n%s engages you", foe (named, 1));
-        }
-        if (k) {
-            sayf (": you stop %s.", d);
-        } else {
-            say (".");
+    case TE_AWAY:                               /* (The engage initiative test's: an enemy newly engaged the quicker,
+                                                **   its tactical advantage a disengage) */
+    case TE_FIGHT:                              /* (Fighting on: begun on a hostile engaging it, or by an attack, its
+                                                **   blow's words enough; turned to the next) */
+    case TE_BREAK:                              /* (A disengage, the book's: w's high byte 0 backing away, 1 a flight,
+                                                **   2 a run from one not engaging it) */
+    case TE_FETCHED:                            /* (An ally's errand, a gift taken: slice 4.8's) */
+    case TE_GIFT:                               /* (The character's gift, the world's: one17c's) */
+    case TE_ROBBED:                             /* (Helpless, robbed: a robber's way, the denizens'.  At rest, 2026-11-06:
+                                                **   caught at it, or its coins taken unawares, told as it's up) */
+        n = k == TE_FETCHED || k == TE_GIFT ? n & 15 : named;
+        TOLD_MARK (n, task_seen);               /* (Seen or not as the world told it, posted: hold round 4's P3) */
+        said_s[0] = foe (n, 0);
+        if (k == TE_ROBBED && !(w >> 8 & RB_CAUGHT) && ((w >> 8 & RB_PURSE) || out_told)) {
+            pursed = out_told ? 2 : 1;          /* (Senseless, robbed: not seen, found as it comes round, the user's,
+                                                **   2026-11-14: TASK.coins' arg 1) */
+            news_due |= 2;
+            if (out_told) {
+                return 0;
+            }
         }
         break;
     case TE_FAR:
-        sayf ("\nYou can't get near enough to %s.", foe (named, 0));
-        break;
-    case TE_AWAY:                               /* (The engage initiative test's: an enemy newly engaged the quicker,
-                                                **   its tactical advantage a disengage) */
-        sayf ("\nQuicker, %s backs away from you.", foe (named, 0));
-        break;
-    case TE_ASK_HURT:                           /* (Fighting on's: its health's band worse, H_BADLY, H_CRITICAL) */
-        sayf ("\nYou're %s hurt.  Keep fighting?", named == H_BADLY ? "badly" : "critically");
-        break;
-    case TE_FIGHT:                              /* (Fighting on: begun on a hostile engaging it, or by an attack, its
-                                                **   blow's words enough; turned to the next) */
-        if (named & TE_STILL) {
-            sayf ("\nYou turn to %s.", foe (named, 0));
-        } else if (!(named & TE_QUIET)) {
-            sayf ("\nYou fight back against %s.", foe (named, 0));
+        if (cmd.action != VB_FOLLOW_OBJECT || fol_still == 6) {   /* (Following: re-aimed each time, out of reach as often as
+                                                **   it keeps its distance; the follow's own words its end, "You can't keep
+                                                **   up", "You've lost", hmove.c's: 2026-11-17, a rat keeping its distance at
+                                                **   the denizens' new timing told it four times over in one answer.  Said
+                                                **   once, as the follow begins, its first walk after it: fol_still 6, the
+                                                **   user's, 2026-11-17, "A follow out of reach says so once, when it
+                                                **   starts") */
+            TOLD_MARK (named, task_seen);
+            say_no (A_NEARER, foe (named, 0));
         }
-        return 4;
-    case TE_BREAK:                              /* (A disengage, the book's: w's high byte 0 backing away, 1 a flight,
-                                                **   2 a run from one not engaging it) */
-        sayf ("\nYou %s %s.", !(w >> 8) ? "back away from" : w >> 8 == 1 ? "break away from" : "run from",
-            foe (named, 0));
-        break;
-    case TE_FREE:                               /* (None: b 0 not engaged, 1 nothing near to flee, 2 no way back) */
-        msg (named == 2 ? "There's no way back." : named ? "You see nothing to flee from." : "You aren't engaged.");
-        break;
-    case TE_NO_FOE:                             /* (b 1: in shock, in no state to fight on; 2, a missile's fight) */
-        msg (named == 1 ? "You're in no state to fight." : named ? "No foe is left in your sights." :
-            "No foe is left beside you.");
-        break;
-    case TE_NO_SHOT:                            /* (The missiles', slice 4.7's: overlay 4's, shots.c) */
-    case TE_LOADED:
-    case TE_GATHERED:
-    case TE_READIED:
-        shot_words (w, named);
-        break;
+        return 0;
     case TE_LOW:                                /* (A light it carries in its last ten minutes: slice 4.1's; not in its sleep) */
         hub_mem (0, &p, &HUB->pc_task.kind, 1);
-        if (p == LT_SLEEP) {
-            break;
+        if (p == LT_SLEEP || out_told) {
+            return 0;                           /* (Nor as it lies senseless: unseen, the user's, 2026-11-14) */
         }
-        p = lamp (named);
-        sayf ("\nYour %s %s burning low.", fn, p ? "are" : "is");
+        said_n = lamp (named) != 0;
         break;
     case TE_OUT:                                /* (Its fuel burnt: its own, its only light, its task stopped with
-                                                **   it; or one it sees lying there, TO_SEEN) */
+                                                **   it; or one it sees lying there, TO_SEEN.  Its arg: the light's
+                                                **   plural, one seen (2), one of several of its name (4, 5 "es") */
+        if (out_told) {
+            return 0;                           /* (Senseless: unseen, the place looked at as it comes round, numb's) */
+        }
         p = lamp (named);
         if (one & TO_SEEN) {                    /* (One lying about or in a sconce: told once an answer, a long rest's two
                                                 **   the soak's, 2026-11-04; harm_told's bit, the prone's it doesn't read) */
             if (harm_told & 1) {
-                break;
+                return 0;
             }
             harm_told |= 1;
         }
+        said_n = (p != 0) | (one & TO_SEEN ? 2 : 0);
         if (!(one & TO_SEEN) && !p && (one & TO_ANOTHER)) {     /* (Another of its name burning still, the world's: "One of
                                                 **   your torches", not "Your torch" twice) */
-            sayf ("\nOne of your %s%s gutters and goes out", fn, strchr ("sxh", fn[strlen (fn) - 1]) ? "es" : "s");
-        } else {
-            sayf ("\n%s %s gutter%s and go%s out", one & TO_SEEN ? "The" : "Your", fn, p ? "" : "s", p ? "" : "es");
+            said_n = strchr ("sxh", fn[strlen (fn) - 1]) ? 5 : 4;
         }
-        if (w >> 8 & 0x3F) {                    /* (Its long task stopped with it: k is the code here) */
-            sayf (": you stop %s.", d);
-        } else {
-            say (".");
+        if (!(w >> 8 & 0x3F)) {                 /* (Its long task stopped with it: what it was doing; or none) */
+            lb[300] = 0;
         }
         break;
-    case TE_FETCHED:                            /* (An ally's errand, a gift taken: slice 4.8's) */
-        lamp (w >> 8);
-        strcpy (t, fn);
-        sayf (fetched[(n >> 4) & 7], foe (n & 15, 1), t);
-        break;
-    case TE_ROBBED:                             /* (Helpless, robbed: a robber's way, the denizens'.  At rest, 2026-11-06:
-                                                **   caught at it, or its coins taken unawares: overlay 15's robbed) */
-        robbed (w, (char*) foe (named, 0));
-        break;
-    case TE_PACKED:                             /* (The reach's: part 19's) */
+    case TE_PACKED:                             /* (The reach's: part reach_steps's) */
     case TE_FUMBLE:
     case TE_KINDLED:
         reach_said (w, named);
-        break;
-    case TE_LEARNT:                             /* (A skill opened as it's used: Drawing, the first map, slice 4.2's) */
-        msg ("You start to learn drawing.");
-        break;
+        return 0;
     case TE_BEGUN:                              /* (A timed work, a battering, begun: its first words at once, its
                                                 **   outcome as its time's done, HOUSE.md's long tasks; the user's,
                                                 **   2026-10-22) */
         p = w >> 8;
-        if (p >= LT_PACKOFF) {
-            reach_said (w, named);              /* (A step of the reach: part 19's) */
-            break;
+        if (p & LT_STEP) {
+            reach_said (w, named);              /* (A step of the reach: part reach_steps's) */
+            return 0;
+        }
+        if ((p == LT_FORCE || p == LT_HEAVE) && n) {    /* (What's forced or heaved at, its words obj: the piece
+                                                **   every actor's, a denizen's "the door", 2026-11-11) */
+            said_s[0] = strcpy (lb + 340, noun (n));
         }
         if (p == LT_TRAVEL) {                   /* (A journey: slice 4.2's) */
-            sayf ("\nYou head back toward %s.", place (named));
-            break;
+            journeyed = 1;
+            strcpy (lb + 300, place (named));
+        } else if (p == LT_BATTER && (n & SK_WITH)) {   /* (Struck with the thing named: "with the bar", its kind the
+                                                **   long task's foe (step 12's); its what the portal's kind plus 1) */
+            p = (n & 15) - 1;
+            said_s[0] = strcpy (lb + 340, p == PK_PORTCULLIS ? "the portcullis" : p == PK_DOOR ? "the door" : "the window");
+            hub_mem (0, &p, &HUB->pc_task.foe, 1);
+            hub_mem (KIND_BANK, lb + 370, CATALOGUE[p].name, sizeof CATALOGUE[0].name);
+            lb[370 + sizeof CATALOGUE[0].name] = 0;
+            said_s[1] = lb + 370;
         }
-        if (p == LT_BATTER && (n & SK_WITH)) {
-            felt_words (FW_BATTER | n << 8);    /* (Struck with the thing named: "with the bar", overlay 7's room) */
-            break;
-        }
-        sayf (p == LT_STUDY ? "\nYou study the mechanism." : p == LT_TRACK ? "\nYou cast about for tracks." :
-              p == LT_SNIFF ? "\nYou sniff the air." : p == LT_CLIMB ? "\nYou set to climbing through the window." :
-              "\nYou set to %s.", d);
         break;
-    case TE_ASK_SHORT:
-        say ("  Keep at it?");
+    case TE_TENDED:                             /* (A wound bound, its end, the world's (every tender's one rule): the
+                                                **   referee's words, the UI bank's things_text, one18b's) */
+        hub_mem (UI_BANK, lb + 300, UIREC->things_text, 99);
+        lb[399] = 0;
+        break;
+    case TE_PRAYED:                             /* (A prayer's hour up, the world's (one20's): its deity the UI bank's
+                                                **   things_text, its grade the arg, 0 no deity) */
+        hub_mem (UI_BANK, lb + 300, UIREC->things_text, 20);
+        said_n = named;
         break;
     case TE_THERE:                              /* (A journey's: slice 4.2's, HOUSE.md's travel; b its place, | TRV_ON
-                                                **   under way) */
-        p = (named & ~TRV_ON) == TRV_IN;
-        sayf (named & TRV_ON ? "\nYou're back %s%s." : "\nYou're %s%s already.", p ? "" : "in ", place (named));
-        break;
+                                                **   under way.  Its arg: under way 2, the way in 1) */
+        said_n = (named & TRV_ON ? 2 : 0) | ((named & ~TRV_ON) == TRV_IN);
+        /* (Fall through: its place) */
     case TE_FORGOT:
-        sayf (named & TRV_ON ? "\nYou no longer remember the way to %s." : "\nYou don't remember the way to %s.",
-              place (named));
-        break;
-    case TE_UNSURE:
-        msg ("You've lost your bearings: you can't tell which way to go.");
-        break;
     case TE_ASTRAY:
-        sayf ("\nYou've lost your way: you can't find %s.", place (named));
+        if (k == TE_FORGOT) {
+            said_n = (named & TRV_ON) != 0;
+        }
+        strcpy (lb + 300, place (named));
         break;
-    case TE_ELSEWHERE:
-        if ((named & ~TRV_ON) == TRV_IN) {
-            msg ("You came in on a level above this one.");
-        } else {
-            place (named);
-            if (pn[0] >= 'a' && pn[0] <= 'z') {
-                pn[0] -= 'a' - 'A';
-            }
-            sayf ("\n%s isn't on this level.", pn);
+    case TE_ELSEWHERE:                          /* (Its text the place, none the way in) */
+        lb[300] = 0;
+        if ((named & ~TRV_ON) != TRV_IN) {
+            strcpy (lb + 300, place (named));
         }
         break;
     }
-    return k == TE_ASK_SEEN || k == TE_ASK_TIRED || k == TE_ASK_HEARD || k == TE_ASK_HURT || k == TE_ASK_SHORT;
-                                                /* (1: a question put) */
+    outcome_words (&c);
+    return k == TE_FIGHT ? 4 : k == TE_ASK_SEEN || k == TE_ASK_TIRED || k == TE_ASK_HEARD || k == TE_ASK_HURT ||
+        k == TE_ASK_SHORT;                      /* (1: a question put) */
 }
 
-/* (Overlay 7's, overlay 3's room the timed work's: the state's words, a wait's length, the stop's word, a question's
-** answer, a line typed as it's busy, the game paused or kept) */
-#pragma code-name (push, "OV7CODE")
-#pragma rodata-name (push, "OV7RODATA")
-#pragma local-strings (push, on)               /* (Their words with them) */
-
-/* The character's state after a harm, its words (shock, bleeding, a leg or an arm useless: rs.h's C_*, the low
-** byte): each once an answer, then "still" (a second harm's: a door battered, its trap after) */
-void __fastcall__ o_state_words (unsigned char cond)
-{
-    static const unsigned char c_[] = { C_STUNNED, C_BLEEDING, C_LEG_USELESS, C_ARM_USELESS };
-    static const char* const now_[] = { " You are in shock.", " You are bleeding badly.", " Your leg won't bear you.",
-                                        " Your arm hangs useless." };
-    static const char* const still_[] = { " You are still in shock.", " You are still bleeding badly.",
-                                          " Your leg still won't bear you.", " Your arm still hangs useless." };
-    unsigned char i;
-
-    for (i = 0; i < sizeof c_; ++i) {
-        if (cond & c_[i]) {
-            say (harm_told & c_[i] ? still_[i] : now_[i]);
-        }
-    }
-    harm_told |= cond & ~1;
-}
-
-#pragma local-strings (pop)
-#pragma code-name (pop)
-#pragma rodata-name (pop)
 
 /* The status line's right side so far (s), and after it: the bar of a long task's part done, ten cells; a task of
 ** no length its words (a fight's, its foe: "Fighting the giant rat"); then the light the character carries, its
@@ -428,90 +508,19 @@ void __fastcall__ o_bar_text (char* s, unsigned done, unsigned len)
         strcat (s, t);
         strcat (s, "  ");
     }
-    hub_mem (0, &i, &HUB->pc_want, 1);          /* (Hunger and thirst once they matter: slice 4.9's) */
+    hub_mem (UI_BANK, &i, &UIREC->pcwant.levels, 1);    /* (Hunger and thirst once they matter: slice 4.9's; the
+                                                **   referee's, its copy, step 12's) */
     if (i && strlen (s) <= 24) {
         strcat (s, i >= 0x10 ? "thirsty  " : "hungry  ");
     }
 }
 
-#pragma code-name (push, "OV8CODE")       /* (A walk's beats, a battering's: once overlay 8's, linked in overlay 3,
-                                                **   overlay 8's room part 1's, 2026-10-27; in overlay 16 since
-                                                **   2026-11-01, overlay 3's room, dq0.cfg's) */
-#pragma rodata-name (push, "OV8RODATA")
-#pragma local-strings (push, on)
 
-/* A walk's beat as it goes (E_BEAT's w: WB_*, its side times 256; a passage's bend, its run's new bearing in
-** sixteenths | 0x10, the world's, by the north the character believes in: "The passage bends away north-northeast",
-** HOUSE.md's a passage's heading) */
-void __fastcall__ o_beat_words (unsigned w)
-{
-    unsigned char r, sk;
-
-    switch ((unsigned char) w) {
-    case WB_QUIET:
-        hub_mem (SIGHT_BANK, &r, &SIGHT->dark, 1);
-        msg (r ? "You feel your way on." : "You go on down the passage.");
-        break;
-    case WB_TURN:
-        hub_mem (SIGHT_BANK, &sk, &SIGHT->dark, 1);
-        if (sk) {                               /* (In the dark: as its feet go, no passage's name, no bearing) */
-            r = w >> 8;
-            msg (r & 0x10 ? "The way bends." : r == WS_LEFT ? "The way turns left." : "The way turns right.");
-            break;
-        }
-        if ((r = w >> 8) & 0x10) {
-            hub_mem (0, &sk, &HUB->pc_skew, 1);
-            r = (r + (sk << 1)) & 15;
-            sayf ("\nThe passage bends away %s%s%s.", head_name[r & 1 ? ((r >> 1) + 1) & 6 : r >> 1], r & 1 ? "-" : "",
-                r & 1 ? head_name[(r >> 1) | 1] : "");
-            break;
-        }
-        msg (r == WS_LEFT ? "The passage turns left." : "The passage turns right.");
-        break;
-    case WB_DOOR:
-        msg ("You go through a doorway.");
-        break;
-    case WB_UP:
-        msg ("The way rises.");
-        break;
-    case WB_DOWN:
-        msg ("The way falls away.");
-        break;
-    case WB_CROSS:
-        hub_mem (SIGHT_BANK, &r, &SIGHT->dark, 1);
-        if (!r)                                 /* (In the dark, no room's told) */
-        tell (T_YOU_CROSS_THE);                 /* (A room crossed to a door, a passage: "You cross the room.") */
-        break;
-    case WB_TELLS:                              /* (A battering's as it goes: the user's, 2026-10-22) */
-        msg ("Your blows begin to tell on it.");
-        break;
-    case WB_GIVES:
-        msg ("It's starting to give.");
-        break;
-    case WB_ON:
-        msg ("You keep at it.");
-        break;
-    default:
-        felt_words (w);                         /* (The dark's: overlay 7's) */
-        break;
-    }
-}
-
-#pragma local-strings (pop)
-#pragma code-name (pop)
-#pragma rodata-name (pop)
-
-/* (Overlay 7's, its room: the dark's words, 2026-10-22) */
+/* (Overlay 7's, its room: the look's words in the dark, 2026-10-22) */
 #pragma code-name (push, "OV17CODE")            /* (Overlay 17's since 2026-11-02: overlay 7's room, what can be named) */
 #pragma rodata-name (push, "OV17RODATA")
 #pragma local-strings (push, on)
 
-/* A walk in the dark's beat (E_BEAT's w, WB_FEEL ... WB_SHORT: HOUSE.md's walking in the dark): set out on, feeling
-** its way or at a pace said outright; what its hands met; its foot on a thing in its way (the catalogue's kind), over
-** it fallen or stumbling; what it ran into; an edge gone over, stopped short at.  And a blow at a denizen with a soft
-** thing (WB_SWAT: its actor plus 1, the thing the hub's pc_strike's), one attempt; a battering's first words, struck
-** with the thing named (FW_BATTER, task_words': its what), "You set to battering the door with the bar." (the user's,
-** 2026-10-22) */
 /* A walk over for a command just done (look's LOOK_NEW, E_ARRIVE's): the things and the denizens it sees that it didn't
 ** as the command began (UIREC's before, resolve.c's), and not the thing it came for; nothing else: the command's outcome
 ** comes next (the user's, 2026-11-02) */
@@ -525,7 +534,7 @@ static void new_words (void)
     for (i = n = 0, j = 0; i < s->nitems; ++i) {
         for (k = 0; k < SEE_ITEMS && before[k] != s->item[i].n; ++k) {
         }
-        if (s->item[i].hid & 2 ? j : k == SEE_ITEMS && !(cmd.obj.word[0] && strstr (s->item[i].name, cmd.obj.word))) {
+        if (s->item[i].hid & 2 ? j : k == SEE_ITEMS && !(cmd.obj.word[0] && name_is (s->item[i].name, cmd.obj.word))) {
             memcpy (&s->item[n++], &s->item[i], sizeof s->item[0]);
             j = 1;                              /* (One on the surface before it told with that, and only so) */
         } else {
@@ -551,150 +560,46 @@ static void new_words (void)
 
 /* In the dark, what its hands and feet can tell (the look's, every walk's end; the user's, 2026-11-02: HOUSE.md's walking
 ** in the dark): "You feel a wall ahead and to your left; nothing to your right."  No name for the place, no way told,
-** unless it's been on this square before and not forgotten it ("This should be the kitchen.") */
+** unless it's been on this square before and not forgotten it ("This should be the kitchen.").  Its kinds of wall a
+** list, each with its sides (said.txt's LIST.touch and LI.touch: the look's lists, the user's, 2026-11-16) */
 static void touch_words (void)
 {
-    static const char* const kind_w[4] = { "nothing", "a wall", "a door", "iron bars" };
-    static const char* const side_w[3] = { "ahead", "to your left", "to your right" };
     static const unsigned char order_[4] = { 1, 2, 3, 0 };
     struct sight* s = &sight_copy;
-    unsigned char c = s->cmid, i, k, n, m, said = 0;
+    unsigned char c = s->cmid, i, k, n, m;
+    struct li v[4];                             /* (On the C stack: the list, said_li) */
+    struct msg f;
 
     hub_mem (0, &k, (char*) &HUB->pcsum.cond + 1, 1);   /* (C_BLINDED, its high byte: the window's not the hub's here) */
-    strcat (lb, k & C_BLINDED >> 8 ? "You can't see. You feel " : "It is dark. You feel ");
-    for (i = 0; i < 4; ++i) {
+    f.kind = UK_LIST;
+    f.who = 0;
+    f.b = s->kind;
+    f.w1 = LF_TOUCH << 8 | (k & C_BLINDED >> 8 ? 1 : 0);
+    f.w2 = s->cwall ? (s->where == W_ROOM ? 1 << 4 : 2 << 4) : 0;
+    for (i = f.a = 0; i < 4; ++i) {
         k = order_[i];
         for (n = m = 0; m < 3; ++m) {
-            n += TOUCHED (c, m) == k;
+            n |= TOUCHED (c, m) == k ? 1 << m : 0;
         }
-        if (!n) {
-            continue;
-        }
-        if (said++) {
-            strcat (lb, "; ");
-        }
-        strcat (lb, kind_w[k]);
-        for (m = 0; m < 3; ++m) {
-            if (TOUCHED (c, m) == k) {
-                strcat (lb, " ");
-                strcat (lb, side_w[m]);
-                if (--n) {
-                    strcat (lb, n == 1 ? " and" : ",");
-                }
-            }
+        if (n) {
+            v[f.a].cap[0] = 0;
+            v[f.a].w1 = LI_TOUCH << 8;
+            v[f.a++].a = k | n << 2;
         }
     }
-    strcat (lb, ".");
+    said_li = v;
     lbe = lb + strlen (lb);
-    if (s->cwall) {
-        if (s->where == W_ROOM) {
-            strcat (lb, " This should be the ");
-            lbe = lb + strlen (lb);
-            theme_named (TN_ROOM, s->kind);
-            strcat (lb, ".");
-        } else {
-            strcat (lb, " You've been along this passage.");
-        }
-        lbe = lb + strlen (lb);
-    }
+    list_words (&f);
 }
 
+/* A walk over for a command just done (FW_NEW), or what its hands and feet can tell in the dark (FW_TOUCH): the
+** look's (words.c's).  (A walk's beats in the dark were its too: said.txt's BEAT rows since 2026-11-11, stage 3) */
 void __fastcall__ o_felt_words (unsigned w)
 {
-    static const char* const met[FA_PIT + 1] = {
-        "Your hands find no wall within reach that way.", "Your hands meet a wall.", "You feel a door before you.",
-        "Your hands meet iron bars.",
-        "The floor falls away before you.", "The floor rises steeply before you.",
-        "The floor falls away before you: the edge of a pit."
-    };
-    static const char* const into[FA_PIT + 1] = { "", "a wall", "a door", "iron bars", "", "a rise in the floor", "" };
-    static const char* const gait[4] = { "walk", "jog", "run", "sprint" };
-    unsigned char b = w >> 8, k = b & 7, g = (b >> 4) - GA_WALK & 3, sk, r_;
-
     if (w == FW_NEW) {
         new_words ();
-        return;
-    }
-    if (w == FW_TOUCH) {
+    } else {
         touch_words ();
-        return;
-    }
-    switch ((unsigned char) w) {
-    case WB_SIDES:                              /* (A dark walk, as what its hands find on either side changes: its low
-                                                **   four bits now, left then right; its high four as they were) */
-        for (k = 0; k < 2; ++k, b >>= 2) {
-            sk = (b >> 4) & 3;
-            r_ = b & 3;
-            if (sk != r_) {
-                if (!r_) {
-                    sayf ("\nThe wall to your %s ends.", k ? "right" : "left");
-                } else if (r_ == 2) {
-                    sayf ("\nYou feel a door to your %s.", k ? "right" : "left");
-                } else if (sk != 2) {
-                    sayf ("\nA wall begins to your %s.", k ? "right" : "left");
-                }
-            }
-        }
-        return;
-    case WB_FEEL:
-        hub_mem (0, &sk, &HUB->pc_skew, 1);     /* (The way by the north it believes in: slice 4.2's) */
-        k = (k + sk) & 7;
-        if (reach == 2) {                       /* (Its command again, walked over first: told as the walk began) */
-            return;
-        }
-        worded = 2;                             /* (Its way told: not "You set off south." after it: facing_words') */
-        if (b >> 4) {
-            sayf ("\nYou %s %s into the dark.", gait[g], head_name[k]);
-        } else {
-            sayf ("\nYou feel your way %s.", head_name[k]);
-        }
-        return;
-    case WB_FELT:
-        msg (met[k]);
-        return;
-    case WB_THING:
-    case WB_TRIP:
-    case WB_STUMBLE:
-        hub_mem (KIND_BANK, lb, CATALOGUE[b].name, sizeof CATALOGUE[0].name);
-        hub_mem (KIND_BANK, &k, &CATALOGUE[b].flags, 1);
-        sayf ((unsigned char) w == WB_THING ? "\nYour foot finds something on the floor: %s %s." :
-            (unsigned char) w == WB_TRIP ?
-            "\nYou trip over something on the floor (%s %s), and go sprawling; you pick yourself up." :
-            "\nYou stumble over something on the floor (%s %s), but keep your feet.",
-            k & K_PLURAL ? "some" : *lb == 'a' || *lb == 'e' || *lb == 'i' || *lb == 'o' || *lb == 'u' ? "an" : "a", lb);
-        return;
-    case WB_HIT:
-        sayf (g ? "\nYou %s headlong into %s!" : "\nYou %s into %s.", gait[g], into[k]);
-        return;
-    case WB_OFF:
-        msg (k == FA_PIT ? "The floor drops away under your feet: a pit!" : "You blunder over the edge of a drop!");
-        return;
-    case WB_SHORT:
-        msg (k == FA_PIT ? "You stop short, teetering, at the edge of a pit." :
-            "You stop short, teetering, at the edge of a drop.");
-        return;
-    case WB_SWAT:
-    case FW_BATTER:
-        if ((unsigned char) w == WB_SWAT) {
-            hub_mem (0, lb, HUB->actor[(b - 1) & 7].name, sizeof HUB->actor[0].name);
-        } else {
-            k = (b & 15) - 1;                   /* (A portal's kind plus 1: hub.h's long task's what) */
-            strcpy (lb, k == PK_PORTCULLIS ? "portcullis" : k == PK_DOOR ? "door" : "window");
-        }
-        hub_mem (0, &k, &HUB->pc_strike, 1);
-        hub_mem (KIND_BANK, lb + 32, CATALOGUE[SK_KIND (k)].name, sizeof CATALOGUE[0].name);
-        sayf ((unsigned char) w == WB_SWAT ? "\nYou swat at %s%s with the %s, but it seems ineffectual." :
-            "\nYou set to battering %s%s with the %s.", *lb >= 'a' ? "the " : "", lb, lb + 32);
-        return;
-    case WB_SPENT:                              /* (A thing used up, its kind: HOUSE.md's things used up) */
-        if (b >= KI_ANTIDOTE) {
-            return;                             /* (A remedy drunk: told as it's drunk, 2026-11-02) */
-        }
-        hub_mem (KIND_BANK, lb, CATALOGUE[b].name, sizeof CATALOGUE[0].name);
-        sayf (b == KI_RATIONS || b == KI_BANDAGES ? "\nThat was the last of your %s." : b == KI_WATER ? "\nYour waterskin is empty." :
-            "\nYour %s is %s.", lb, b == KI_INK ? "dry" :
-            b == KI_QUILL ? "worn out" : "worn to nothing");    /* (Rations eaten: slice 4.9's) */
-        return;
     }
 }
 #pragma code-name (pop)
@@ -702,38 +607,69 @@ void __fastcall__ o_felt_words (unsigned w)
 #pragma code-name (push, "OV19CODE")            /* (Overlay 19's since 2026-11-03: overlay 1's room) */
 #pragma rodata-name (push, "OV19RODATA")
 
-/* A turn's first words (V_FACING's: the user's, 2026-11-03, "I guess the turn info is OK keeping both"): said by its way
-** as it faces ("turn r", the parser's own reply, CQ_REL | n), "You turn right, to face west."; by the compass, or another's
-** reason to turn, "You turn to face west." */
+/* The character's own words (UK_SELF's row MY_*, w's high byte; v its low, n2 b): said.txt's SELF rows, narration as
+** data's rest, 2026-11-15 */
+static void __fastcall__ my (unsigned w, unsigned char b)
+{
+    struct msg c;
+
+    c.kind = UK_SELF;
+    c.who = 0;
+    c.b = b;
+    c.w1 = w;
+    outcome_words (&c);
+}
+
+/* A way between strata's first words (said.txt's FIRST.link): its kind k, level.h's O_* */
+static void __fastcall__ link_said (unsigned char k)
+{
+    struct msg c;
+
+    said_n = k;
+    c.kind = UK_FIRST;
+    c.who = 0;
+    c.w1 = FS_LINK << 8;
+    outcome_words (&c);
+}
+
+/* A turn's first words (V_FACING's): "You turn to face west.", always, whatever's typed after it (the user's,
+** 2026-11-16: the way it turned, "You turn right, to face west.", was read from the command queue as the words were
+** told, and a command typed after it was found there instead; the event's b now the heading it believes it faces, | 32,
+** the queue not read).  A step's or a walk's (V_SETOFF's: b its way).  (Their words said.txt's SELF rows: step,
+** setoff, face) */
 void __fastcall__ o_turned_says (unsigned char go)
 {
-    static const char* const tw[8] = { "", "half right", "right", "well to the right", "around", "well to the left", "left",
-                                       "half left" };
-    static const char* const st[8] = { "forward", "ahead to your right", "to your right", "back to your right", "back",
-                                       "back to your left", "to your left", "ahead to your left" };
-    unsigned char f, d, b[4];
+    unsigned char f, d;
 
-    hub_mem (0, &f, &HUB->pc_face, 1);
-    hub_mem (0, &d, &HUB->pc_skew, 1);
-    if (go) {                                   /* (A way set out on, V_SETOFF's: 8 a step, by the way it faces; a walk, by
-                                                **   the north it believes in) */
-        if (worded == 2) {
-            return;
-        }
-        if (go & 8) {
-            sayf ("\nYou step %s.", st[(go - f) & 7]);
-        } else {
-            sayf ("\nYou set off %s.", head_name[(go + d) & 7]);
-        }
+    if (go & 64) {                              /* (A way between strata set out on, its kind: stairs, a ladder, a long
+                                                **   slope, its first words at once, "You start down the stairway.", the
+                                                **   stratum come to told as it gets there: the user's, 2026-11-17) */
+        link_said (go & 15);
         return;
     }
-    hub_mem (CMD_BANK, b, HUB_WINDOW + CQ_CMD, 4);   /* (Its action, its actor, its flags, its way: as it was said) */
-    f = (f + d) & 7;
-    d = b[3] & 7;
-    if (b[0] != VB_FACE_DIRECTION || b[3] == 0xFF || !(b[3] & CQ_REL) || !d) {
-        sayf ("\nYou turn to face %s.", head_name[f]);
+    if (go & 32) {                              /* (A turn: the heading it believes it faces, the world's) */
+        said_s[2] = head_name[go & 7];
+        d = (go & 7) + 1;
+        my (MY_FACE << 8 | (face_told == d), 0);   /* (The heading a turn told last since the line was typed again:
+                                                **   it turned from it untold between, a walk's or a step's way, so
+                                                **   "You turn back to face southeast.", not the same words twice:
+                                                **   WORLD-MODEL.md's 7, dq0follow's turns, fix3, 2026-11-25) */
+        face_told = d;
+        return;
+    }
+    if (worded == 2 && !(go & 8)) {             /* (A way set out on, V_SETOFF's: 8 a step, by the way it faces; a walk,
+                                                **   by the north it believes in; a walk's told already, sway.c's
+                                                **   setoff17, or felt: not a step's, its line the pace's, pace.c's,
+                                                **   worded not cleared for it, 2026-11-17) */
+        return;
+    }
+    hub_mem (0, &f, &HUB->pc.face, 1);
+    hub_mem (0, &d, &HUB->pc_skew, 1);
+    if (go & 8) {
+        my (MY_STEP << 8 | ((go - f) & 7), 0);
     } else {
-        sayf ("\nYou turn %s, to face %s.", tw[b[2] & CF_HALF ? (d == 2 ? 1 : d == 6 ? 7 : d) : d], head_name[f]);
+        said_s[2] = head_name[(go + d) & 7];
+        my (MY_SETOFF << 8, 0);
     }
 }
 
@@ -741,50 +677,44 @@ void __fastcall__ o_turned_says (unsigned char go)
 ** 4.2's bearings, the north it believes in; unsure of it, said so); and first, every referee's, what the hub has of its
 ** body that the referee's Condition hasn't (the user's, 2026-11-03: "When running status, I would like to see my hunger and
 ** thirst state as well"): its hunger and thirst, in the game's words for them; a limb useless, a limp; how it lies, sits or
-** crouches; the water it's in */
+** crouches; the water it's in.  (Their words said.txt's SELF rows) */
 void o_facing_words (void)
 {
-    static const char* const hw[5] = { "not hungry", "hungry", "very hungry", "starving", "wasting away with hunger" };
-    static const char* const tw[5] = { "not thirsty", "thirsty", "very thirsty", "parched", "dying of thirst" };
-    static const char* const pw[8] = { "", "lying down", "crouching", "kneeling", "sitting", "", "", "" };
-    static const char* const lw[4] = { "left arm", "right arm", "left leg", "right leg" };
     unsigned char f, b[2], w;
 
-    hub_mem (0, &w, &HUB->pc_want, 1);
-    f = WANT_HUNGER (w);
-    w = WANT_THIRST (w);
-    sayf ("\nHunger and thirst: %s, %s.", hw[f > 4 ? 4 : f], tw[w > 4 ? 4 : w]);
+    hub_mem (UI_BANK, &w, &UIREC->pcwant.levels, 1);
+    my (MY_WANT << 8 | WANT_HUNGER (w), WANT_THIRST (w));
     hub_mem (0, b, &HUB->pcsum.limbs, 1);
     hub_mem (0, b + 1, &HUB->pcsum.limp, 1);
     for (f = 0; f < 4; ++f) {
         if (b[0] & LB_ARM_L << f) {             /* (LB_ARM_L, LB_ARM_R, LB_LEG_L, LB_LEG_R: bits in order) */
-            sayf ("\nYour %s is useless.", lw[f]);
+            my (MY_LIMB << 8 | f, 0);
         }
     }
     if (b[1]) {
-        sayf ("\nYou limp.");
+        my (MY_LIMP << 8, 0);
     }
-    hub_mem (0, &f, &HUB->pc_pos, 1);
-    if (pw[f & 7][0]) {
-        sayf ("\nPosition: %s.", pw[f & 7]);
+    hub_mem (0, &f, &HUB->pc.pos, 1);
+    if ((f &= 7) != 0 && f <= 4) {              /* (Lying down, crouching, kneeling, sitting) */
+        my (MY_POS << 8 | f, 0);
     }
-    hub_mem (0, &f, &HUB->pc_hid, 1);
-    if (f) {
-        say ("\nYou are hidden.");
+    hub_mem (0, &f, &HUB->pc.state, 1);     /* (Its body's state: | its hiding, ST_HID) */
+    if (f > 1) {
+        my (MY_HIDDEN << 8, 0);
     }
-    hub_mem (0, &f, &HUB->pc_wet, 1);
-    hub_mem (0, b, &HUB->pc_swim, 1);
-    hub_mem (0, b + 1, &HUB->pc_under, 1);
+    hub_mem (WORLD_BANK, &f, &WREC->dwater[0].wet, 1);  /* (Its water: the world's, by who) */
+    hub_mem (WORLD_BANK, b, &WREC->dwater[0].swim, 2);  /* (Its swimming, its breath held) */
     if (b[1]) {
-        sayf ("\nWater: under it, holding your breath.");
+        my (MY_UNDER << 8, 0);
     } else if (b[0]) {
-        sayf ("\nWater: swimming.");
+        my (MY_SWIM << 8, 0);
     } else if (f & ~WET_RUNS) {
-        sayf ("\nWater: %u feet deep where you stand.", f & ~WET_RUNS);
+        my (MY_DEEP << 8 | (f & ~WET_RUNS), 0);
     }
-    hub_mem (0, &f, &HUB->pc_face, 1);
+    hub_mem (0, &f, &HUB->pc.face, 1);
     hub_mem (0, b, &HUB->pc_skew, 2);           /* (pc_skew and pc_lost) */
-    sayf ("\nFacing: %s%s.", head_name[(f + b[0]) & 7], b[1] ? ", you think; you've lost your bearings" : "");
+    said_s[2] = head_name[(f + b[0]) & 7];
+    my (MY_FACING << 8 | b[1], 0);
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -807,14 +737,16 @@ unsigned char __fastcall__ o_stop_kind (const char* word)
                                            LT_FIGHT, LT_BATTER, LT_BATTER, LT_BATTER, LT_STUDY, LT_DISARM, LT_PICK,
                                            LT_FORCE, LT_HEAVE, LT_BEND, LT_WIND, LT_TRACK, LT_SNIFF, LT_FILL,
                                            LT_FILL, LT_DIP, LT_HIDE, LT_TRAVEL, LT_TRAVEL, LT_TRAVEL, LT_TEND, LT_TEND, LT_TEND,
-                                           LT_PRISE, LT_PRISE, LT_HONE, LT_HONE };   /* ("working" none: whatever the work is) */
+                                           LT_PRISE, LT_PRISE, SV_HONE, SV_HONE };   /* ("working" none: whatever the work is) */
     unsigned char i, k;
 
     for (i = 0; i < sizeof kind_; ++i) {
         if (!strcmp (word, word_[i])) {
-            k = HUB->pc_task.kind;              /* (Filling, soaking, dipping: whichever of them it's at, a lantern's, a
-                                                **   torch's, the old torch's: each its own words, 2026-11-06) */
-            return (kind_[i] == LT_FILL || kind_[i] == LT_DIP) && (k == LT_FILL || k == LT_DIP || k == LT_DIPOLD) ? k : kind_[i];
+            hub_mem (0, &k, &HUB->pc_task.kind, 1);   /* (Filling, soaking, dipping: whichever of them it's at, a
+                                                **   lantern's, a torch's, the old torch's: each its own words,
+                                                **   2026-11-06; the hub's byte copied, as this overlay's in the window
+                                                **   as it runs, not the hub's header) */
+            return (kind_[i] == LT_FILL || kind_[i] == LT_DIP) && (k == LT_FILL || k == LT_DIP || k == SV_DIP) ? k : kind_[i];
         }
     }
     return LT_NONE;
@@ -862,15 +794,16 @@ unsigned char __fastcall__ o_free_cmd (const char* l)
             return 1;
         }
     }
-    if (!strcmp (l, "status")) {
-        return 1;
+    if (!strcmp (l, "status") || (a == VB_WAKE && !cmd.obj.word[0])) {
+        return 1;                               /* ("wake", "wake up": asleep, a stop's, minds.c's, 2026-11-10) */
     }
     if (a == VB_FLEE || a == VB_DISENGAGE) {
         return 3;                               /* (Breaks off: any long task, a reach's steps, a fight, a journey) */
     }
     hub_mem (0, &i, &HUB->pc_task.kind, 1);
-    if (i == LT_TRAVEL) {
-        return 2;                               /* (A journey: any command ends it, HOUSE.md's travel) */
+    if (i == LT_TRAVEL || journeyed) {
+        return 2;                               /* (A journey: any command ends it, HOUSE.md's travel; its begun told,
+                                                **   the world's long task not yet set as the line came, 2026-11-19) */
     }
     return i != LT_FIGHT ? 0 : a == VB_ATTACK_OBJECT && !cmd.obj.kind ? 1 : 2;
 }
@@ -988,36 +921,47 @@ void __fastcall__ o_time_said (unsigned w, unsigned char b);
 
 /* A wait (VB_WAIT, VB_PASS) or a sleep or a rest (VB_SLEEP) begun (chores'): as long as the line says (wait_of); a
 ** wait or a pass with none said a round; a sleep or a rest a night's, eight hours, or a short one's, half an hour
-** (the house's); its intent in tenths, or in minutes past 100 of them (WA_MIN), asleep for a sleep (WA_SLEEP) */
+** (the house's); its intent in tenths, or in minutes past 100 of them (WA_MIN), asleep for a sleep (WA_SLEEP).  A sleep
+** or a rest with a light carried burning (the hub's alight[0]): its words as its E_TIME comes, after the world's of the
+** lights put out first (the user's, 2026-11-17: "A rest puts a burning light out first"); none carried, at once, as ever
+** (one lying within reach put out too, L6, the world's words after these: the UI's last look too stale to judge by, its
+** wait for the world a want's words twice in one answer, dq0tend's) */
+#pragma static-locals (push, off)
 void __fastcall__ o_wait_go (unsigned char action)
 {
     unsigned m = time_ui (TU_UNTIL);            /* ("until dawn", "watch the sun": time.c's, 2026-10-31) */
-    unsigned char a = 0;
+    unsigned char a = 0, lit = 0;
 
     if (!m) {
         m = wait_of (cl, cmd.n);
     }
     if (action == VB_SLEEP) {
-        rest_ = strstr (cl, "rest") != 0;
+        rest_ = cmd.aux & 1;                    /* (A rest, a short one: the verbs' own, commands.verbs' rest, shortrest,
+                                                **   shortsleep) */
         if (!m) {
-            m = strstr (cl, "short") ? 30 : 480;
+            m = cmd.aux & 2 ? 30 : 480;
         }
         a = rest_ ? WA_SLEEP | WA_REST : WA_SLEEP;
+        hub_mem (0, &lit, (const void*) &HUB->alight[0], 1);
     }
     if (m > 100) {
         a |= WA_MIN;
     } else {
         m *= 600;
     }
-    if (!busy && m) {
+    if (!busy && !lit && (m || !held)) {
         o_time_said (m, a);                     /* (As long as it says: told at once, the world's E_TIME to come saying
-                                                **   nothing, the user's, 2026-11-04; a round's in time as it is) */
+                                                **   nothing, the user's, 2026-11-04; a round's too, "Time passes.", its
+                                                **   first words at once, the user's, 2026-11-17; not a round's typed as
+                                                **   it fought, held till it's free: "You stop fighting.", the round,
+                                                **   then its words, as the world's E_TIME comes) */
         t_flush ();
         time_told = 1;
     }
     intend_a = a;
     intend2 (I_WAIT, m, 0);
 }
+#pragma static-locals (pop)
 
 /* Time passed for the character (E_TIME: w its tenths, or its minutes, b's WA_MIN; asleep, WA_SLEEP), told: a
 ** round's (none said), "Time passes."; a wait's as long as it is, "You wait eight hours.", "You wait three hours and
@@ -1060,45 +1004,3 @@ void __fastcall__ o_time_said (unsigned w, unsigned char b)
 #pragma data-name (pop)
 #pragma bss-name (pop)
 
-/* ---- A robbery's words (E_TASK's TE_ROBBED, task_words': overlay 15's, overlay 3's room), who its robber as it's said
-** ("the bandit", "something" unseen), w its how (the world's: RB_* in its high byte).  Helpless, robbed; at rest (a rest's
-** or a sleep's), caught at it, or its coins taken unawares, told as it's up (who 0: E_READY's TE_BODY, news_due's 2, its
-** long task over), 2026-11-06 (HOUSE.md's robbers at a rest) */
-#pragma code-name (push, "OV15CODE")
-#pragma rodata-name (push, "OV15RODATA")
-#pragma local-strings (push, on)
-
-static unsigned char pursed;                    /* (Its coins taken as it lay, not told yet) */
-
-void __fastcall__ o_robbed (unsigned w, char* who)
-{
-    unsigned char p = w >> 8;
-
-    if (!who) {
-        if (pursed) {
-            hub_mem (0, &p, &HUB->pc_task.kind, 1);
-            if (p) {
-                news_due |= 2;                  /* (At rest still: as it's up) */
-                return;
-            }
-            pursed = 0;
-            msg ("You find your coins gone: someone robbed you as you lay.");
-        }
-        return;
-    }
-    if (p & RB_CAUGHT) {
-        sayf (p & RB_ASLEEP ? "\nYou wake to find %s at your purse!" : "\nYou catch %s at your purse!", who);
-    } else if (p & RB_PURSE) {
-        pursed = 1;
-        news_due |= 2;
-    } else {
-        if (who[0] >= 'a') {
-            who[0] -= 'a' - 'A';
-        }
-        sayf ("\n%s goes through your things as you lie helpless, and takes what it finds.", who);
-    }
-}
-
-#pragma local-strings (pop)
-#pragma code-name (pop)
-#pragma rodata-name (pop)

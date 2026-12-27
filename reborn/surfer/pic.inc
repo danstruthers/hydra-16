@@ -163,7 +163,6 @@ al_left:    .res        3                                   ; (pic_alone's: the 
 pbuf:       .res        PBUF
 
 .data
-            SURFERS     find_at
 s_vram:     .byte       "/dev/vid/vram", 0
 s_pal:      .byte       "/dev/vid/pal", 0
 s_draw:     .byte       "/dev/vid/draw", 0

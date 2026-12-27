@@ -8,7 +8,8 @@
 ; y_fnerr0, numbits.inc's) has the first table's name for it, so one that uses those stays in the first.
 ;   An ordinary built-in's code gets its values at argp (cn of them, on the stack: roots), ee the caller's scope;
 ; it gives back ex, or C = 1 if there's no room.  A special form's (BF_SPECIAL: forms.inc) and one that runs the
-; machine (BF_MACHINE) are jumped to.
+; machine (BF_MACHINE) are jumped to.  Their names, the second table and the code that reads them are in the eighth
+; bank (bi_bind, bi_xinfo, bi_name, bi_name2: FARN 8).
 
 ANY             = 255           ; (The most a built-in takes: any number)
 B2              = 1             ; (Its code in the second bank, the third, the fourth or the fifth: BF_BANK's)
@@ -315,7 +316,6 @@ BIN_BRIDGEE     = BI_N
             BI          "seg-detach", 1, 1, B5, bi_seg_detach
             BI          "seg-read", 4, 4, B5, bi_seg_read
             BI          "seg-write", 4, 4, B5, bi_seg_write
-            BI          "free", 0, 0, B5, bi_free
             BI          "bind", 2, 4, B5, bi_bindns
             BI          "mount", 2, 5, B5, bi_mount
             BI          "unmount", 1, 2, B5, bi_unmount
@@ -334,9 +334,10 @@ BIN_SYS         = BI_N          ; (The sys- functions': hysys.inc's sys_lazy)
             BI          "buffer-get", 2, 2, B6, bi_buffer_get
 BIN_BUFPUT      = BI_N
             BI          "buffer-put", 3, 3, B6, bi_buffer_put
-            BI          "buffer-fill", 2, 4, B6, bi_buffer_fill
-            BI          "buffer-copy", 3, 5, B6, bi_buffer_copy
-            BI          "read-buffer", 2, 4, B6, bi_read_buffer
+            BI          "quot", 2, 2, B3, bi_quot           ; (Whole numbers' division: numbi.inc's)
+            BI          "rem", 2, 2, B3, bi_rem
+            BI          "div", 2, 2, B3, bi_idiv
+            BI          "mod", 2, 2, B3, bi_imod
 .assert     BI_N <= 256, error, "builtins.inc: the first table's 256 built-ins at most"
 BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, BUILTIN2 and up)
             BI          "base", 0, 1, B3, bi_base              ; (The numbers': numbi.inc's)
@@ -352,12 +353,17 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "pi", 0, 0, B3, bi_pi
             BI          "digits", 0, 1, B3, bi_digits
             BI          "pow", 2, 2, B3, bi_pow
+            BI          "random-seed", 1, 1, B3, bi_random_seed
+            BI          "buffer-fill", 2, 4, B6, bi_buffer_fill  ; (Moved from the first table for quot, rem, div, mod)
+            BI          "buffer-copy", 3, 5, B6, bi_buffer_copy
+            BI          "read-buffer", 2, 4, B6, bi_read_buffer
             BI          "ready", 1, 2, B5, bi_ready             ; (Streams': streams.inc's)
             BI          "sh-open", 1, 1, B5, bi_sh_open
             BI          "tick-rate", 0, 0, B5, bi_tick_rate         ; (The system's: system.inc's)
             BI          "platform", 0, 0, B5, bi_platform
             BI          "hydra?", 0, 0, B5, bi_hydra_p
             BI          "sysinfo", 0, 0, B5, bi_sysinfo     ; (The Hydra's: hydrabi.inc)
+            BI          "free", 0, 0, B5, bi_free           ; (Moved from the first table: quot, rem, div, mod)
             BI          "mods", 0, 0, B5, bi_mods
             BI          "ps", 0, 0, B5, bi_ps
             BI          "freeze", 1, 1, B8, bi_freeze           ; (Values as text, and back: freeze.inc)
@@ -379,12 +385,12 @@ BI_COUNT        = BI_N
 .assert     BI_COUNT <= 512, error, "builtins.inc: 512 built-ins at most (BUILTIN0 + 2 * n, below IMM_PAGES)"
 .if BI_COUNT > 256
 BI_FIRST        = 256           ; (The first table's: its entries here, and in the bytecode machine's bank; the second's
-.else                           ;   in the second bank, bi_xinfo's)
+.else                           ;   in the eighth bank, bi_xinfo's)
 BI_FIRST        = BI_COUNT
 .endif
 
 .rodata
-; The table: each built-in's least and most arguments, flags, code (the first 256's: the second table's in the second
+; The table: each built-in's least and most arguments, flags, code (the first 256's: the second table's in the eighth
 ; bank, bi_xinfo's)
 bi_min:
 .repeat BI_FIRST, I
@@ -407,7 +413,7 @@ bi_hi:
             .byte       >.ident(.sprintf("bi_cd_%d", I))
 .endrep
 
-.segment "RODATA2"
+.segment "RODATA8"
 ; The second table's: built-in 256 + I's least and most arguments, flags, code
 .if BI_COUNT > 256
 bi_xmin:
@@ -431,7 +437,7 @@ bi_xhi:
             .byte       >.ident(.sprintf("bi_cd_%d", 256 + I))
 .endrep
 .endif
-.segment "CODE2"
+.segment "CODE8"
 ; The second table's built-in .X (the built-in 256 + .X): bx_min, bx_max, bx_flags, bx_lo, bx_hi its entry.  Keeps .X
 bi_xinfo:
 .if BI_COUNT > 256

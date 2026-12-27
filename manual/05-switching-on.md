@@ -1,36 +1,36 @@
 # Chapter 5. Switching On
 
-Your Hydra is built. In this chapter you'll connect it to a PC, switch it on, watch it start, and check that it's all there. If something doesn't work, the last part of the chapter will help you find out why.
+Your Hydra is built. In this chapter you'll connect it to a PC, switch it on, watch it start, and check that it's
+all there. If something doesn't work, the last part of the chapter will help you find out why.
 
-> **IN THIS CHAPTER:** You'll connect the Hydra to a PC, set up a terminal program, switch on, read the start-up
-> messages, and find the fault if there is one. **You need:** a built Hydra (Chapter 4), a PC, and a USB to RS-232
-> adapter. If you're using the emulator, skip to Chapter 6.
+> **IN THIS CHAPTER:** You'll connect the Hydra to a PC, set up a terminal program, and switch on. You'll read the
+> start-up messages, and find the fault if there is one. **You need:** a built Hydra (Chapter 4), a PC, and a USB
+> to RS-232 adapter. If you're using the emulator, skip to Chapter 6.
 
 ## 5.1 Talking to the Hydra
 
-The Hydra doesn't need a screen and keyboard of its own. It talks to you through its **serial port**, J3: a
-connector that sends and receives letters one *bit* at a time, down a cable, to a PC. On the PC, a **terminal
-program** shows what the Hydra sends, and sends the Hydra what you type. The PC becomes the Hydra's screen and
-keyboard.
+The Hydra doesn't need a screen and keyboard of its own. It talks to you through its **serial port**, J3. A serial
+port sends and receives letters one *bit* at a time, down a cable, to a PC. On the PC, a **terminal program** shows
+what the Hydra sends, and sends the Hydra what you type. The PC becomes the Hydra's screen and keyboard.
 
-(With a Vera X card in slot 0, the Hydra can have a screen and a keyboard of its own too. Chapter 16 shows how.)
+With a Vera X card in slot 0, the Hydra can have a screen and a keyboard of its own too. Chapter 16 shows how.
 
 <figure>
 <img src="figures/serial.svg" alt="The Hydra's serial socket J3, a USB to RS-232 adapter, and a PC">
 <figcaption>Figure 5-1. Connecting the Hydra to a PC.</figcaption>
 </figure>
 
-**The cable.** Modern PCs don't have serial ports any more, so you need a **USB to RS-232 adapter**: a cable with a
-USB plug at one end and a 9-pin serial plug at the other. Its 9-pin plug has pins (it's *male*), and it pushes
-straight into the Hydra's J3 socket. Tighten its two screws, gently.
+**The cable.** Modern PCs don't have serial ports any more, so you need a **USB to RS-232 adapter**. That's a cable
+with a USB plug at one end and a 9-pin serial plug at the other. Its 9-pin plug has pins, which makes it *male*, and
+it pushes straight into the Hydra's J3 socket. Tighten its two screws, gently.
 
 > **CAUTION:** Be sure the adapter says **RS-232**. Some adapters, often sold for robot kits and small computer
-> boards, are "TTL" or "3.3 V" serial adapters, with loose wires or a row of pins instead of a 9-pin plug. They use
-> different voltages, and won't work with the Hydra's serial port.
+> boards, are "TTL" or "3.3 V" serial adapters. They have loose wires or a row of pins instead of a 9-pin plug. They
+> use different voltages, and won't work with the Hydra's serial port.
 
-If the adapter's cable doesn't reach, you can put a serial **extension cable** (a "straight-through" cable, with pins
-at one end and holes at the other) between them. Don't use a **null-modem** cable: it swaps the wires over, and the
-Hydra and the PC won't hear each other.
+If the adapter's cable doesn't reach, you can put a serial **extension cable** between them. It must be a
+"straight-through" cable, with pins at one end and holes at the other. Don't use a **null-modem** cable. It swaps
+the wires over, and then the Hydra and the PC won't hear each other.
 
 **Finding the port.** When you plug the adapter into the PC, the PC gives it a name:
 
@@ -46,9 +46,9 @@ You can use the Hydra's own **PC tool**, or almost any terminal program.
 
 ### The Hydra PC tool
 
-The PC tool comes with HydraOS. It's a terminal, and it does two more things: it lets the Hydra use a folder on
-your PC as if it were one of its own disks, called `/pc` (Chapter 9), and it fetches pages from other computers for the
-Hydra, at `/grid` (Chapter 26). It needs Node.js, which you installed in
+The PC tool comes with HydraOS. It's a terminal, and it does two more things. It lets the Hydra use a folder on
+your PC as if it were one of its own disks, called `/pc` (Chapter 9). And it fetches pages from other computers for
+the Hydra, at `/grid` (Chapter 26). It needs Node.js, which you installed in
 Chapter 2. The first time, install the part it uses to talk to serial ports:
 
 ```text
@@ -56,57 +56,57 @@ cd hydra-16/reborn/sim
 npm install
 ```
 
-Then, to see the PC's serial ports:
+Then, to see the PC's serial ports, type:
 
 ```text
 node tools/hydrapc.js --list
 ```
 
-and to start it, give it the port and a folder on your PC for the Hydra to use:
+To start the PC tool, give it the port and a folder on your PC for the Hydra to use:
 
 ```text
 node tools/hydrapc.js COM3 C:\hydra-files
 ```
 
-In place of the folder you can give it an SD card **image file** (section 2.6):
+You can give it an SD card **image file** (section 2.6) in place of the folder:
 
 ```text
 node tools/hydrapc.js COM3 C:\hydra-files\mycard.img
 ```
 
-Then `/pc` is that card: the Hydra sees the files in the image, and what it writes there goes into the image. It's
-a way to look at, or fill, a card's image from a real Hydra with no card reader on the PC, and to keep a set of
-work in one file. The image is complete on your PC whenever the Hydra isn't writing to it, so you can copy it, or
-write it to a real card (Appendix H). Don't open the same image in an emulator at the same time.
+Then `/pc` is that card. The Hydra sees the files in the image, and what it writes there goes into the image. This
+lets a real Hydra look at a card's image, or fill one, without a card reader on the PC. It's also a way to keep a
+set of work in one file. The image is complete on your PC whenever the Hydra isn't writing to it, so you can copy
+it, or write it to a real card (Appendix H). Don't open the same image in an emulator at the same time.
 
 Everything you type now goes to the Hydra. The PC tool's own keys start with <kbd>CTRL</kbd>-<kbd>A</kbd>:
 
 | Keys | What they do |
 |---|---|
 | <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>X</kbd> | Quit the PC tool |
-| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>L</kbd> | Turn the log on or off: a list of the Hydra's file requests |
-| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>S</kbd> | Say the counts so far: the Hydra's requests, and any that came damaged, stopped part-way or had to be answered again (a bad cable shows here); and 9P's, with `--9p` |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>L</kbd> | Turn the log on or off. The log lists the Hydra's file requests |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>S</kbd> | Show the counts so far. They count the Hydra's requests, and any that came damaged, stopped part-way or had to be answered again. A bad cable shows up here. With `--9p`, they count 9P's requests too |
 | <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>CTRL</kbd>-<kbd>A</kbd> | Send a <kbd>CTRL</kbd>-<kbd>A</kbd> to the Hydra |
 
 It can also take these options, after the folder:
 
 | Option | What it does |
 |---|---|
-| `--read-only` | The Hydra can read the folder's files (or the image's), but not change them |
-| `--drives` | Instead of a folder: all your PC's drives, each at `/pc` by its letter (`/pc/c`, `/pc/d`, and so on). Add `--read-only` too, unless you want the Hydra to be able to change any file on your PC |
-| `--baud N` | The serial port's speed (9600 unless you say) |
-| `--log` | Start with the log on (it lists what the Hydra asks for, and any frame that came damaged) |
-| `--no-size` | Don't tell the Hydra the size of the window |
-| `--win32-input` | For Windows Terminal: lets keys like <kbd>CTRL</kbd>-<kbd>TAB</kbd> reach the Hydra |
-| `--9p PORT` | Let your PC use the Hydra's files too, through this network port (section 9.10) |
-| `--no-grid` | Don't fetch other computers' pages for the Hydra (section 26.8) |
+| `--read-only` | The Hydra can read the files in the folder or the image, but not change them |
+| `--drives` | Use all your PC's drives instead of a folder. Each one is at `/pc` under its letter (`/pc/c`, `/pc/d`, and so on). Add `--read-only` too, unless you want the Hydra to be able to change any file on your PC |
+| `--baud N` | Sets the serial port's speed. It's 9600 unless you say |
+| `--log` | Starts with the log on. The log lists what the Hydra asks for, and any frame that came damaged |
+| `--no-size` | Doesn't tell the Hydra the size of the window |
+| `--win32-input` | For Windows Terminal. It lets keys like <kbd>CTRL</kbd>-<kbd>TAB</kbd> reach the Hydra |
+| `--9p PORT` | Lets your PC use the Hydra's files too, through this network port (section 9.10) |
+| `--no-grid` | Doesn't fetch other computers' pages for the Hydra (section 26.8) |
 
 You can leave the folder out. Then the Hydra has no `/pc`, but it still has the grid (section 26.8).
 
 ### Other terminal programs
 
-Any terminal program that can use a serial port works too: **PuTTY** or **Tera Term** on Windows, or `screen` or
-`minicom` on macOS and Linux. Set it up like this:
+Any terminal program that can use a serial port works too. On Windows you could use **PuTTY** or **Tera Term**, and
+on macOS and Linux, `screen` or `minicom`. Set it up like this:
 
 | Setting | Set it to |
 |---|---|
@@ -117,18 +117,18 @@ Any terminal program that can use a serial port works too: **PuTTY** or **Tera T
 | Flow control | **XON/XOFF** |
 | Terminal type | VT100 or xterm |
 
-The first four are often written **9600 8N1**. In PuTTY, choose *Serial* as the connection type, type the port's
-name (like `COM3`) and the speed, and set *Connection → Serial → Flow control* to *XON/XOFF*. On macOS or Linux,
-`screen /dev/ttyUSB0 9600,ixon` starts `screen` on the port (to leave it, press <kbd>CTRL</kbd>-<kbd>A</kbd>, then
-<kbd>K</kbd>, then <kbd>Y</kbd>).
+The first four are often written **9600 8N1**. In PuTTY, choose *Serial* as the connection type, and type the port's
+name (like `COM3`) and the speed. Then set *Connection → Serial → Flow control* to *XON/XOFF*. On macOS or Linux,
+`screen /dev/ttyUSB0 9600,ixon` starts `screen` on the port. To leave it, press <kbd>CTRL</kbd>-<kbd>A</kbd>, then
+<kbd>K</kbd>, then <kbd>Y</kbd>.
 
-> **HOW IT WORKS:** **Flow control** is how the Hydra says "wait!" when keys come faster than it can take them,
-> as they do when you paste a page of text. It sends one byte, called **XOFF**, to ask the terminal to stop, and
-> another, **XON**, when it's ready for more. A terminal set to *XON/XOFF* obeys them, and nothing you paste is
-> lost. With flow control set to *None* everything else still works, but a long paste may lose its end (section
-> 13.6). The PC tool obeys XON and XOFF without being told.
+> **HOW IT WORKS:** **Flow control** is how the Hydra says "wait!" when keys come faster than it can take them.
+> That happens when you paste a page of text. The Hydra sends one byte, called **XOFF**, to ask the terminal to
+> stop, and another, **XON**, when it's ready for more. A terminal set to *XON/XOFF* obeys them, and nothing you
+> paste is lost. With flow control set to *None* everything else still works, but a long paste may lose its end
+> (section 13.6). The PC tool obeys XON and XOFF without being told.
 
-> **HOW IT WORKS:** The Hydra's serial chip sends only while its *CTS* ("clear to send") line is on, and that line
+> **HOW IT WORKS:** The Hydra's serial chip sends only while its *CTS* ("clear to send") line is on. That line
 > comes from the PC's *RTS* ("request to send"). The PC tool and most terminal programs turn RTS on as they open the
 > port. If yours doesn't, move the jumper on J4 to pins 2 and 3, which turns CTS on for good. (On a 1.8D board,
 > the jumper is J30. A 1.8C board has none: use a cable that has the wire for pin 7, and a program that turns RTS on.)
@@ -153,33 +153,33 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000051 kernel
-1 01 00 FF 000017 init
-C 08 01 FF 000016 cons
+0 01 00 FF 00004E kernel
+1 01 00 FF 000012 init
+C 08 01 FF 00001B cons
 D 04 01 FF 000002 snd
-E 06 01 FF 000011 kdev
-F 04 01 FF 00006E storage
+E 06 01 FF 00000E kdev
+F 04 01 FF 000068 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
 />
 ```
 
-Congratulations: you've built a computer! Here's what the messages mean (Chapter 7 tells the whole story):
+Congratulations: you've built a computer! Here's what the messages mean. Chapter 7 tells the whole story.
 
 | Message | What it means |
 |---|---|
 | `Hydra-16: kernel 0.1, ABI 2` | The **kernel**, the heart of HydraOS, has started. |
 | `POST ...` and `RAM ...` | The **power-on self test** has checked the Hydra's memory. A `0` everywhere means all is well... |
 | `POST ok` | ...and so does this. |
-| `RAM modules: 03` | It found three RAM modules, on the memory card in memory slot 0. (Each card in memory slots 1 to 3 adds four more.) |
-| `task F: storage`, `task E: kdev` | The first two **drivers** have started: the programs that look after the Hydra's devices. init starts the others in a moment, and they're in the table below. |
+| `RAM modules: 03` | It found three RAM modules, on the memory card in memory slot 0. Each card in memory slots 1 to 3 adds four more. |
+| `task F: storage`, `task E: kdev` | The first two **drivers** have started. These are the programs that look after the Hydra's devices. init starts the others in a moment, and they're in the table below. |
 | `task 1: init` | The first program, **init**, has started. It sets up the system, and starts the other drivers. |
 | `HydraOS 2.0 for the Hydra-16` | HydraOS is running. |
 | The table and `hello, from init` | A little program called **hello** says hello, and shows the tasks running. |
 | `init: hello ended: code $07 (bye)` | hello has finished, as it should. It always ends with the code 7 and the word `bye`, so init can tell that a program ran from start to end. |
 | `HyForth (Forth 2012), bye to end` | **HyForth**, the shell, has started, ready for your commands. |
-| `/>` | The **prompt**: the Hydra is waiting for you to type. |
+| `/>` | The **prompt**. The Hydra is waiting for you to type. |
 
 > **NOTE:** The numbers in the `CPU` column may be a little different on your Hydra. They count how much work each
 > task has done so far.
@@ -197,13 +197,13 @@ Type `date` and press <kbd>RETURN</kbd>. If the Hydra answers, its keyboard side
 2000-01-01 00:00:03
 ```
 
-The Hydra keeps the time, but it doesn't know the date until you tell it, so its clock starts at midnight on
-January 1, 2000. Chapter 11 shows how to set it. Once it's set, the time chip (section 4.5) keeps the date and time,
-on its battery, even while the Hydra is switched off. (A 1.8D board has no time chip, so there the clock starts at
-midnight on January 1, 2000 each time you switch on.)
+The Hydra keeps the time, but it doesn't know the date until you tell it. So its clock starts at midnight on
+January 1, 2000. Chapter 11 shows how to set it. Once it's set, the time chip (section 4.5) keeps the date and time
+on its battery, even while the Hydra is switched off. A 1.8D board has no time chip, so there the clock starts at
+midnight on January 1, 2000 each time you switch on.
 
 Now ask it how much memory it found. `free` shows the memory each task can have, and the memory they share. This
-Hydra has a memory card with three RAM modules:
+Hydra has three RAM modules, on its memory card:
 
 ```session
 /> free
@@ -211,35 +211,36 @@ ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
 
-Each RAM module gives every task 128 KB, so with a second memory card, seven modules, it shows `896 KB a task (7
-modules)`. If the number of modules is less than the number on your cards, see section 5.7.
+Each RAM module gives every task 128 KB. A second memory card makes seven modules, and then `free` shows
+`896 KB a task (7 modules)`. If the number of modules is less than the number on your cards, see section 5.7.
 
-> **NOTE:** The board has 2 MB of shared RAM, but `free` shows 1024 KB. That's the half HydraOS hands out to
-> programs, in pieces called *segments*: a segment is a stretch of the shared RAM that one program, or several
-> together, can use (section 17.9 has more). One segment is in use already: the RAM disk `/sram`, of 512 KB.
+> **NOTE:** The board has 2 MB of shared RAM, but `free` shows 1024 KB. That's the half that HydraOS hands out to
+> programs, in pieces called *segments*. A segment is a stretch of the shared RAM that one program, or several
+> together, can use (section 17.9 has more). One segment is in use already, for the 512 KB RAM disk `/sram`.
 > HydraOS 2.0 keeps the other half of the shared RAM in reserve.
 
-Your Hydra works. **Chapter 6, First Steps**, is where you learn to use it: turn there now. The rest of this chapter
-is about the serial line's speed, switching off, and what to do when something isn't right.
+Your Hydra works. **Chapter 6, First Steps**, is where you learn to use it, so turn there now. The rest of this
+chapter is about the serial line's speed, switching off, and what to do when something isn't right.
 
 ## 5.5 A faster line
 
-At 9600 baud, the serial port sends about 900 letters a second: a screenful takes two seconds. It can go more than
-ten times faster. Type:
+At 9600 baud, the serial port sends about 900 letters a second, so a screenful takes two seconds. It can go more
+than ten times faster. Type:
 
 ```text
 /> echo b115200 >/dev/serctl
 ```
 
-Then switch your terminal program to 115200 baud too. (In the PC tool, quit with <kbd>CTRL</kbd>-<kbd>A</kbd>
-<kbd>X</kbd> and start it again with `--baud 115200`.) The Hydra always starts at 9600, so you'll need to do this
+Then switch your terminal program to 115200 baud too. In the PC tool, quit with <kbd>CTRL</kbd>-<kbd>A</kbd>
+<kbd>X</kbd> and start it again with `--baud 115200`. The Hydra always starts at 9600, so you'll need to do this
 each time you switch on. Chapter 13 shows the other speeds.
 
 > **HOW IT WORKS:** The serial chip's speeds come from a clock of its own, the oscillator Y2, which beats 1,843,200
-> times a second. That number divides exactly into every standard speed, so "9600" is exactly 9,600 bits a second. (On
-> a 1.8D board, the serial chip's clock is 1.79 MHz, and its speeds are about 3% slower than their names: "9600" is
-> really 9,322 bits a second. That's close enough for a PC's serial port, which allows for small differences like
-> this.)
+> times a second. That number divides exactly into every standard speed, so "9600" is exactly 9,600 bits a second.
+>
+> On a 1.8D board, the serial chip's clock is 1.79 MHz, and its speeds are about 3% slower than their names. "9600"
+> is really 9,322 bits a second. That's close enough for a PC's serial port, which allows for small differences like
+> this.
 
 ## 5.6 Switching off
 
@@ -250,12 +251,12 @@ You can switch the Hydra off at any time, but first:
 * **Copy anything you want to keep off the RAM disks**, `/ram` and `/sram` (Chapter 9). They're made of memory, and
   they're empty again each time the Hydra starts.
 
-The **reset button** starts the Hydra again without switching it off: it's the button to press when a program has
+The **reset button** starts the Hydra again without switching it off. It's the button to press when a program has
 gone wrong and won't stop. A reset empties the RAM disks too.
 
 ## 5.7 When something goes wrong
 
-Don't worry if your Hydra doesn't work the first time: most home-built computers don't! Finding out why is part of
+Don't worry if your Hydra doesn't work the first time. Most home-built computers don't! Finding out why is part of
 the fun, and you'll learn a lot about how the Hydra works. **Always switch off before you touch the board.**
 
 ### Nothing appears in the terminal
@@ -264,29 +265,29 @@ the fun, and you'll learn a lot about how the Hydra works. **Always switch off b
 2. Is the terminal program using the right **port**, at **9600** baud? Unplug the adapter and plug it in again, and
    check which port appears.
 3. Was U6 programmed with the kernel ROM for your serial chip, U3 (section 4.4)? A W65C51N needs `bios_wdc.bin`,
-   an R65C51 `bios_rockwell.bin`. (A 1.8C or 1.8D board needs `bios18_wdc.bin` or `bios18_rockwell.bin`.)
+   and an R65C51 needs `bios_rockwell.bin`. A 1.8C or 1.8D board needs `bios18_wdc.bin` or `bios18_rockwell.bin`.
 4. Is the cable a straight-through one, not a null-modem cable?
 5. Press the **reset button**. The messages should appear again.
-6. Try the jumper on **J4** on pins 2 and 3 (section 5.2). (On a 1.8D board, that's J30. On a 1.8C board, check that
-   J4 has its jumper, and that the cable isn't a three-wire one.)
-7. Is the memory card in memory slot 0, the right way round and pushed fully down? (On a 1.8C or 1.8D board: is there
-   exactly one **clock jumper**, on J7?)
+6. Try the jumper on **J4** on pins 2 and 3 (section 5.2). On a 1.8D board, that's J30. On a 1.8C board, check that
+   J4 has its jumper, and that the cable isn't a three-wire one.
+7. Is the memory card in memory slot 0, the right way round and pushed fully down? On a 1.8C or 1.8D board, is there
+   exactly one **clock jumper**, on J7?
 8. Check the chips the Hydra needs to start: U1 (the processor), U6 (the kernel ROM) and U27 (its pages), U3, U5
    and Y2 (the serial port), Y1 and U29 (the clock) and U43 (the reset chip). Are they in the right sockets, the
    right way round, with no legs bent under? Are Y1 and Y2 each in its own place?
-9. Then check the **address decoder** and the chips around the processor: U8 to U11, U18 to U21, U44 and U47
-   (Appendix I). These chips work out which chip answers each address, and carry the processor's signals to the
-   rest of the board, so one of them in the wrong socket, or backwards, can keep the ROM or the serial chip from
-   ever being heard. Many of them look alike: read the number printed on each, and compare it with the number
-   printed on the board beside its socket. Was each GAL (U8, U9, U10, U27, U29 and U47) programmed with its own
-   file, and is it in its own place (section 4.4)? A GAL with the wrong file looks just like the right one.
+9. Then check the **address decoder** and the chips around the processor. They are U8 to U11, U18 to U21, U44 and
+   U47 (Appendix I). These chips work out which chip answers each address, and carry the processor's signals to the
+   rest of the board. If one of them is in the wrong socket, or backwards, the ROM or the serial chip may never be
+   heard. Many of them look alike. Read the number printed on each, and compare it with the number printed on the
+   board beside its socket. Was each GAL (U8, U9, U10, U27, U29 and U47) programmed with its own file, and is it in
+   its own place (section 4.4)? A GAL with the wrong file looks just like the right one.
 10. Check the joints on the back of the board around those chips, and around J3.
 
 ### Letters appear, but they're nonsense
 
 The terminal's speed doesn't match the Hydra's. Set it to 9600 baud, 8N1, and press reset. If that doesn't help,
-check Y2, the serial chip's oscillator: it must be the one marked 1.8432MHz, and the right way round. (On a 1.8D
-board, check the clock jumper: on J5 or J6 the Hydra runs slower, and its serial port does too.)
+check Y2, the serial chip's oscillator. It must be the one marked 1.8432MHz, and the right way round. On a 1.8D
+board, check the clock jumper. On J5 or J6 the Hydra runs slower, and so does its serial port.
 
 ### POST finds faults
 
@@ -296,8 +297,8 @@ When the power-on self test finds a fault, it says so instead of `POST ok`:
 POST found faults: shared RAM
 ```
 
-The Hydra goes on starting if it can, leaving any bad memory unused, but you should find the fault. The numbers on
-the `POST` and `RAM` lines point to it. Each one that isn't `0` is a fault (Chapter 7 explains them all):
+The Hydra goes on starting if it can, and leaves any bad memory unused. But you should still find the fault. The
+numbers on the `POST` and `RAM` lines point to it. Each one that isn't `0` is a fault. Chapter 7 explains them all.
 
 | Part of the line | It tests | If it isn't 0, check |
 |---|---|---|
@@ -325,7 +326,7 @@ sockets the right way round?
 HydraOS has a **hardware test** that checks each part of the Hydra in turn. There are two ways to start it:
 
 * Hold down the <kbd>T</kbd> key in the terminal program, and press and let go of the reset button. Keep holding
-  <kbd>T</kbd> until the test's menu appears. (This works even if HydraOS can't start.)
+  <kbd>T</kbd> until the test's menu appears. This works even if HydraOS can't start.
 * Or, at the prompt, type `hwtest`.
 
 The test shows a menu. Press <kbd>A</kbd> to run all its quick tests:
@@ -377,13 +378,14 @@ slot cards ......... all empty ok
 hwtest: all passed
 ```
 
-The `BIOS ROM` line shows how many pages its chip has, and the `CPU clock` line the processor's two speeds, and expansion
-slot 0's. The `I2C bus` line finds the time chip, U22: `stopped` means its clock hasn't been set yet, and that isn't a
-fault. (On a 1.8D board, the `CPU clock` line shows 3.58 MHz alone, and there's no time chip to find.)
+The `BIOS ROM` line shows how many pages its chip has. The `CPU clock` line shows the processor's two speeds, and
+expansion slot 0's. The `I2C bus` line finds the time chip, U22. There, `stopped` means its clock hasn't been set
+yet, and that isn't a fault. On a 1.8D board, the `CPU clock` line shows 3.58 MHz alone, and there's no time chip to
+find.
 
-A test that fails says what it found, which tells you where to look. To leave the hardware test, press <kbd>R</kbd>:
-the Hydra starts again. (The test uses all of the Hydra's memory, so anything in memory is lost.)
+A test that fails says what it found, and that tells you where to look. To leave the hardware test, press
+<kbd>R</kbd>, and the Hydra starts again. The test uses all of the Hydra's memory, so anything in memory is lost.
 
-> **TIP:** If you get stuck, take a break, and then check the board again slowly with a magnifier, one joint at a
+> **TIP:** If you get stuck, take a break. Then check the board again, slowly, with a magnifier, one joint at a
 > time. A fresh pair of eyes, a friend's or your teacher's, often spots in a minute what you've looked past for an
 > hour.

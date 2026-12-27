@@ -13,13 +13,15 @@ design a card.
 5. [Changing W changes the code](#changing-w-changes-the-code)
 6. [Interrupts: XOR 7, and no masks](#interrupts-xor-7-and-no-masks)
 7. [Slow accesses, and no wait states](#slow-accesses-and-no-wait-states)
-8. [The serial port's clock](#the-serial-ports-clock)
-9. [The YM2151's timer B](#the-ym2151s-timer-b)
-10. [Only slot 0's audio is mixed](#only-slot-0s-audio-is-mixed)
-11. [The power rails](#the-power-rails)
-12. [The schematic's own quirks](#the-schematics-own-quirks)
-13. [What changed from 1.8C to 1.8D](#what-changed-from-18c-to-18d)
-14. [What changed from 1.8D to 2.0A](#what-changed-from-18d-to-20a)
+8. [Task RAM isn't timed by PHI2 (1.8D)](#task-ram-isnt-timed-by-phi2)
+9. [The serial port's clock](#the-serial-ports-clock)
+10. [The YM2151's timer B](#the-ym2151s-timer-b)
+11. [The YM2151's left and right swapped](#the-ym2151s-left-and-right-swapped)
+12. [Only slot 0's audio is mixed](#only-slot-0s-audio-is-mixed)
+13. [The power rails](#the-power-rails)
+14. [The schematic's own quirks](#the-schematics-own-quirks)
+15. [What changed from 1.8C to 1.8D](#what-changed-from-18c-to-18d)
+16. [What changed from 1.8D to 2.0A](#what-changed-from-18d-to-20a)
 
 ---
 
@@ -34,8 +36,7 @@ are laid out the same for both.
 
 On a 1.8D board the crossing is at the low nibbles' 74LS219s (1.8D's IC1 and IC3).  Its drawing also has data bits 7
 and 6 crossed into the high nibbles' chips (IC2 and IC4) *and* their outputs labelled `RAMB6`/`RAMB7` the other way
-round, two crossings that cancel.  (So bits 6 and 7 were thought crossed too, until 2026-10-13, when the first ROM to
-put files in a third chip read an empty socket on the board: bank `$40` reaches U34, bank `$80` nothing.)
+round, two crossings that cancel: bank `$40` is in U34, the third chip, there too.
 
 So the bank a program selects as `b` is the hardware's bank `swap(b)`, with bits 2 and 3 exchanged.  It's always the
 same memory for the same `b`, so **the software never needs to care**, with two exceptions:
@@ -44,9 +45,9 @@ same memory for the same `b`, so **the software never needs to care**, with two 
   is `RAMB_M2`, contact 28: the hardware test names the line by the slot's ([the
   architecture](architecture.md#the-ram-window)).  Each module, and the shared RAM, is one chip, so the crossing only
   moves banks about inside it; and a module is where the slot table puts it (bits 4 to 7 are straight).  On a 1.8D
-  board, whose shared RAM is four chips, shared bank IDs `$F4-$F7` are on **1.8D's U28**, and `$F8-$FB` on **U27** (not
-  the other way round); IDs whose bits 2 and 3 are equal (`$F0-$F3`, `$FC-$FF`) aren't affected, and a memory daughter
-  card answers the module number it's jumpered as.
+  board, whose shared RAM is four chips, bank IDs `$F4-$F7` (shared bank IDs `$x4-$x7`) are on **1.8D's U28**, and
+  `$F8-$FB` (`$x8-$xB`) on **U27**, not the other way round; IDs whose bits 2 and 3 are equal (`$F0-$F3`,
+  `$FC-$FF`) aren't affected, and a memory daughter card answers the module number it's jumpered as.
 * **Building a ROM image.**  Paged ROM bank `b` sits at bank `swap(b)` in the chips: within a chip, banks 4-7 and 8-11
   change places.  The build (`base/tools/romimg.js`) writes the chips' view, and the emulator (`base/sim/lib/machine.js`)
   reads it the same way, so a `promN.bin` is burned as it is, and chip k (U31, U32, U34 ... in the architecture's
@@ -136,10 +137,22 @@ architecture](architecture.md#clocks)).  So:
 
 On a 1.8D board nothing stretches a cycle, and at 7.16 MHz neither the YM2151 nor the RAM path (the bank registers,
 the decoders, the RAMs) can keep up: **3.58 MHz is the fastest speed shown to work there** (at J8's 7.16 MHz the
-power-on self test fails nearly every RAM test: measured 2026-10-13).
+power-on self test fails nearly every RAM test).
 
 A card in a slot can pull RDY low to add wait states of its own, but RDY must never be driven high (the W65C02S pulls
 it low during `WAI`): use an open-collector output.
+
+---
+
+## Task RAM isn't timed by PHI2
+
+On a 1.8D board every other select is active only while PHI2 is high (the decoders are qualified by `PHI1`), but task
+RAM's isn't.  U7's ~CE is CPU A15 itself, and its ~WE is `RWB_M`, the CPU's R/W through a buffer (U61), with
+`!RWB_M` its ~OE: so U7 is selected and written for as long as A15 and R/W are low, whatever PHI2 is doing.  A write
+cycle may disturb task RAM while the address settles.
+
+On a 2.0A board U7's ~CE is still A15 itself, but its ~WE and ~OE are strobes from the GALs U8 and U9, low only while
+PHI2 is high.
 
 ---
 
@@ -165,6 +178,37 @@ On the board, the YM2151's timer B didn't keep its period when it was re-armed e
 register `$14`, which seems to restart it): songs timed by it ran up to twice as fast, by a different amount each run.
 So the sound driver times songs by the system's tick (VIA timer 1).  The hardware test's timer checks (one period from a
 clean start) pass.
+
+---
+
+## The YM2151's left and right swapped
+
+The YM2151's two outputs come out of the jack the wrong way round, on a 2.0A board and a 1.8D alike.  The YM3012 (U41)
+makes the chip's two channels: **CH1**, the chip's left (the L bit, bit 6 of a channel's register `$20`-`$27`), and
+**CH2**, its right (the R bit, bit 7).  On the board CH1 goes through U42's third op-amp, C22 and R4 to IC1's second
+summer, which drives `AUDIO_R`, the jack's ring; and CH2 through U42's fourth op-amp, C21 and R5 to IC1's first
+summer, `AUDIO_L`, the jack's tip.  (On a 1.8D board C22 is C91, C21 is C90 and IC1 is IC9.)  So **a channel the chip
+plays on the left is heard on the right**, and the other way round.
+
+* **On the chip itself,** a channel's register `$20 + ch` bits 7-6 at `01` (`$40`, L) play on the **right** speaker,
+  `10` (`$80`, R) on the **left**, `11` on both, `00` on neither (bits 5-0 the feedback and the algorithm).  A
+  program that writes the chip's ports itself (`YM_REG`, `YM_DATA`) has to cross them.
+* **The sound driver makes up for it,** by default.  Its setting `fmswap`, on as it starts, swaps the L and R bits of
+  every `$20 + ch` it writes to the chip, whatever asked for it: `pan CH left` (`SND_PAN_LEFT`, HyForth's `1 snd-pan`,
+  hylang's `:left`, C's `snd_pan`, BASIC's `SOUND "pan 0 left"`), MML's `p l`, a patch, a song's registers written
+  to `/dev/snd`.  So through the driver `left` (and the L bit) is the left speaker on the YM2151's channels, 0-7, as on
+  the PSG's, 8-23; `/dev/snd` reads the bits back as they were written.
+* **A board with them straight** (a later revision) wants it off: `echo fmswap off >/dev/sndctl` (`cat /dev/sndctl`
+  says `fmswap on` or `fmswap off`).  To keep it off across boots, build the ROM with `YM_LR_SWAPPED = 0` in
+  `base/include/hw.inc`, the board's facts the driver starts from; or give your login shell a profile of your own on a
+  card that sets it ([the shell's profile](../05-rc.md#how-a-shell-starts-the-profile)): for HyForth's, a copy of
+  `/rom/lib/forth/profile.fs` at `/sd/0/lib/forth/profile.fs` with
+  `s" /dev/sndctl" w/o open-file throw  dup s" fmswap off" rot write-file throw  close-file throw` added.
+* Only the YM2151 is swapped.  Slot 0's audio (`SND_CL0` to the left summer, `SND_CR0` to the right: the Vera X's
+  PSG and PCM) comes out on its own side, and so does a 1.8D board's line input (J29: pin 1 left, pin 2 right).  So a
+  PSG voice's bit 6 (`$40` in its register 4*v* + 2) is the left speaker; the driver leaves the PSG's bits alone.
+* The emulator crosses them the same way (`base/sim/lib/ym2151.js`), so a program sounds the same on both;
+  `run.js --fm-straight` (the browser page's Setup has it too) is a board with them straight.
 
 ---
 
@@ -207,10 +251,13 @@ Things in the KiCad files that don't match what's on the board, or look wrong bu
   slots 2 and 3 and the switch register's header.
 * **The memory slots' sheet** is `MemorySlots.kicad_sch`, titled "Memory Slots and Switch Register": it has U26A and
   the switch register as well as the slots.
-* **`board/Mixer.kicad_sch`** is an old sheet that no other sheet uses: the mixer is on `Sound`.  And the `Buffers`
-  sheet's title says "Buffers, SPI & Mixer", but it has the bus buffers and the SPI's glue, not the mixer.
+* **`board/Mixer.kicad_sch`** (revision 1.2B) is an old sheet that no other sheet uses: the mixer is on `Sound`.
+  Its part names (R4-R7 and RN4 among them) clash with the board's; ignore it.  And the `Buffers` sheet's
+  title says "Buffers, SPI & Mixer", but it has the bus buffers and the SPI's glue, not the mixer.
 * **The pseudo-registers' unused bits** (`T`, `U` and `V` 4-7) are latched and read back, but drive nothing: the
   software uses `V`'s top bits to remember a software interrupt's number.
+* **The `.csv` parts lists are old boards'.**  `board/hydra-16-1.8D.csv` is 1.8D's, and `board/hydra-16.csv` is from
+  before 1.8C: neither is 2.0A's.  [The parts](parts.md) is made from the schematics themselves.
 
 ---
 
@@ -250,7 +297,8 @@ branch, has the designer's notes.)  The part numbers in this section are 1.8D's.
 
 **Wiring:**
 
-* The headphone jack (J26) has left on its tip and right on its ring, the usual way.  1.8C had them swapped.
+* The headphone jack (J26) has left on its tip and right on its ring, the usual way.  1.8C had them swapped.  (The
+  YM2151's own two channels still reach the mixer crossed: [above](#the-ym2151s-left-and-right-swapped).)
 * The power LED (J10 pin 12) is lit from +5 V through R2, not from the ATX supply's PWR_OK (a logic signal, not meant to
   drive an LED).
 * ATX pin 20 feeds the slots' -5 V pin.
@@ -266,7 +314,7 @@ whatever the bus last held.  Nothing relied on that.
 ### HydraOS on a 1.8C board
 
 **A 1.8C takes 1.8D's images**: `bios18_wdc.bin` or `bios18_rockwell.bin` in U6, by the serial chip in U3, and the
-same `prom0.bin`, `prom1.bin` and `prom2.bin` as every board, all from one build ([programming the
+same `prom0.bin`, `prom1.bin` and `prom2.bin` (and the game's `gamerom.bin`) as every board, all from one build ([programming the
 ROMs](building.md#programming-the-roms)).  Wherever these documents say "on a 1.8D board", a 1.8C is the same, but for
 the changes above and these:
 

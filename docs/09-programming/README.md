@@ -99,6 +99,6 @@ The samples, in `reborn/sdk/asm/samples` and `reborn/sdk/c/samples` (built onto 
 | `keys` (C) | conio: the screen and raw keys |
 | `tones`, `jukebox` (C) | Sound |
 | `sketch`, `shapes` (C) | The Vera X: drawing and the mouse; cc65's TGI |
-| `harn` (C) | A HârnMaster character made and shown; dice |
+| `harn` (C) | `harn.h` and `dice.h`: a HârnMaster character made, a blow struck at it, some dice |
 | `race`, `chorus`, `philo`, `prodcons`, `round` (C) | Tasks working together: shared segments and semaphores |
 | `ntest`, `ctest` (C) | The number library's test; the C library's test |

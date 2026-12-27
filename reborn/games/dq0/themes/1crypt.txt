@@ -20,6 +20,8 @@
 #             (the top stratum's first); and its purpose, what its builders built it for (DUNGEON.md: built to a
 #             plan): halls, keep, temple, cellars, crypt or works (halls if it's not given), and fortified or open
 #             after it (a keep's fortified, unless it's open; the rest open, unless they're fortified)
+#   styles    the set of styles' proportions its strata are grown by (games/dq0/styles.txt's sets, by name: what a
+#             built, natural, mine or mixed stratum has, and how often); none, the first, the house's
 #   rooms     the eight words for a room, by its kind (the growers': a chamber whose use is lost, a hall, cells, a
 #             vault, a crypt, a gallery, a cave's chamber, a storeroom)
 #   uses      the twelve words for a built room's use past those (a kitchen, a pantry, barracks, an armoury, a
@@ -47,11 +49,15 @@
 #   lock      the way out, shut: told as it's tried, or looked at
 #   opened    the way out, open
 #   ending    escaped or ruled (solved, as the character gets out), left (out, unsolved) or died | its words
+# In the words of a rule, lock, opened or ending, a choice by the light outside, its words by the hour they're said at
+# (as the sky shows it): {day/night/dawn/dusk}, "{the light of day/the dark of night/the grey light of dawn/the last
+# light of day}"; or two, {day/night}, dawn and dusk the day's (theme.c's, time.c's: 2026-11-17, the night's "Above,
+# it's dark" then an ending "into the light of day")
 #
 # And its history (games/dq0/HISTORY.md): what the dungeon is what's left of.  A hand-written theme may give any of
 # it, or none; a game's own theme is themegen's (games/themegen), which writes all of it, and fills in what a
 # hand-written one (dq0 -t FILE) leaves out: what it gives it gives by groups, each group its lines or themegen's
-# (the region: region; the eras: people, era; the strata: stratum, layer; the words: rooms, uses, light; the
+# (the region: region; the eras: people, era; the strata: stratum, layer, styles; the words: rooms, uses, light; the
 # denizens: denizens, faction; the puzzle: goal, kind, piece, rule, lock, opened, ending), but the head's lines one by
 # one (theme, mission, story, why, reward: a name given, the story made).  The record keeps what the engine builds by
 # (theme.h); the rest is the file's, to read.
@@ -157,19 +163,22 @@ rule     | read | stone tablet | The tablet is cut with the old letters: "Here l
 rule     | combine | sunstone + moonstone = king's seal | You fit the two stones together: they close with a click
            into one, the king's seal, whole again.
 rule     | out | king's seal | open | You press the seal into the hollow in the black door.  It sinks home; somewhere
-           behind the stone a weight falls, and the door grinds open on the stair up to the daylight.
+           behind the stone a weight falls, and the door grinds open on the stair up to {the daylight/the night sky/the
+           grey of dawn/the dusk}.
 rule     | put | iron crown | throne | rule | You set the iron crown upon the throne.  The dust stirs; all through
            the dark the dead turn their faces towards you, and far above the black door grinds open.
 
 lock     | The way out is shut fast. Whatever opens it is somewhere below.  A door of black stone closes the stair,
            a round hollow in its face.
-opened   | The black door stands open on the stair up to the daylight: go up to leave.
-ending   | escaped | You climb the stair into the light of day, and behind you the hill closes again over the Crypt of
-           the Dead King.  You have escaped.
+opened   | The black door stands open on the stair up to {the daylight/the night sky/the grey of dawn/the dusk}: go up
+           to leave.
+ending   | escaped | You climb the stair into {the light of day/the dark of night/the grey light of dawn/the last light
+           of day}, and behind you the hill closes again over the Crypt of the Dead King.  You have escaped.
 wayout   | 3
 ending   | ruled | The crypt is yours, and all who lie in it.  Aldric's house has a new master, and he walks in the
            daylight.
-ending   | left | You climb out into the light of day with Aldric's door still shut behind you, and the hill keeps its crypt.
+ending   | left | You climb out into {the light of day/the dark of night/the grey light of dawn/the last light of day}
+           with Aldric's door still shut behind you, and the hill keeps its crypt.
 ending   | died | The crypt keeps you, as it keeps its king.
 reward   | 60 | 2 | - | The barrow-wardens of Cendra pay you 60 pennies to hear how you came up out of the Crypt of the Dead
            King, and the tale goes round the inns.

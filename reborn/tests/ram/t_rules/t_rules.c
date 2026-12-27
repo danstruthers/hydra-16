@@ -12,7 +12,8 @@
 **                              /ram/t.hm and loaded (RS_LOAD_PC)
 **   case WORDS                 the next case's name: its checks one line, "ok - WORDS" or "not ok - WORDS: why"
 **   set FIELD=V ...            the hub's, the world's own: gait watch going (pc_going) stance strike shand; and
-**                              hunger thirst want (pc_hunger, pc_thirst, pc_want: the referee's, slice 4.9's)
+**                              hunger thirst want (its minutes, its levels as last told: the referee's own, slice
+**                              4.9's, told it as a test's scene, RS_SCENE's SCN_WANT, as the set's made: step 12's)
 **   dice S:F ... [S:F*] [...]  the next request's dice, in turn: each one's sides and the face it's to show (S:F*:
 **                              that face for every die after; ...: more dice after them, not held to anything); no
 **                              words: no dice at all.  Without it, the dice fall as the seed has them
@@ -42,6 +43,12 @@
 #include <hydra.h>
 #include "../../../games/dq0/hub.h"
 
+/* (The HarnMaster referee's strike locations, its effects' x[0]: harn.h's, the book's order, its own since
+** 2026-11-11, rs.h's once; named here for the cases) */
+enum { BP_SKULL, BP_FACE, BP_NECK, BP_SHOULDER, BP_UPPER_ARM, BP_ELBOW, BP_FOREARM, BP_HAND, BP_CHEST, BP_BELLY,
+    BP_GROIN, BP_HIP, BP_THIGH, BP_KNEE, BP_CALF, BP_FOOT };
+#define BP_RIGHT        0x80
+
 #define REFEREE     "/sd/0/games/lib/dq0/dq0harn"
 #define LIBDIR      "/sd/0/games/lib/dq0"
 #define PCFILE      "/ram/t.hm"
@@ -60,6 +67,10 @@ static void __fastcall__ map (unsigned char b)
 ** doorbell, as hub_wait does), copied to out with the hub's summary and status after it */
 
 static struct req q, rep, dq;                   /* A request; the last reply; RS_DICE's */
+static unsigned char tstance, tstrike, tshand;  /* (The character's fight's choices, set's: the world's, told with each
+                                                **   blow, RS_ATTACK's, step 12's) */
+static unsigned twant[3];                       /* (Its want, set's: its hunger's and thirst's minutes, its levels; the
+                                                **   referee's own, told it as a scene, step 12's) */
 static char prev[REQ_TEXT];                     /* (The reply before the last's words) */
 static struct rs_summary sum;
 static char status[16];
@@ -71,6 +82,15 @@ static void __fastcall__ ask (const struct req* r, struct req* out)
 
     map (0);
     memcpy ((char*) s + 1, (const char*) r + 1, sizeof *s - 1);     /* (All but its state, */
+    if (s->kind == RS_ATTACK) {                 /* (Each side's choices, as the world tells them: the character's its
+                                                **   own, an actor's SK_BEST, 0, D_AUTO) */
+        RS_ATTACK_STRIKE (*s) = s->actor ? SK_BEST : tstrike;
+        RS_ATTACK_HAND (*s) = s->actor ? 0 : tshand;
+        RS_ATTACK_DSTRIKE (*s) = s->other ? SK_BEST : tstrike;
+        RS_ATTACK_DHAND (*s) = s->other ? 0 : tshand;
+        RS_ATTACK_STANCE (*s) = s->other ? D_AUTO : tstance;
+        RS_ATTACK_FIRST (*s) = 0;
+    }
     s->from = T_WORLD;
     s->seq = ++seq;
     s->state = REQ_POSTED;                      /*   then that) */
@@ -220,12 +240,13 @@ struct sym {
 #define S(n)    { #n, n }
 static const struct sym syms[] = {
     S (RS_HELLO), S (RS_LOAD_PC), S (RS_TEST), S (RS_ATTACK), S (RS_HARM), S (RS_TIME), S (RS_EXERT), S (RS_EQUIP),
-    S (RS_DESCRIBE), S (RS_MORALE), S (RS_DICE), S (RS_NEW_ACTOR), S (RS_CONTEST), S (RS_WIELD), S (RS_TREAT), S (RS_KILLER),
+    S (RS_DESCRIBE), S (RS_MORALE), S (RS_DICE), S (RS_NEW_ACTOR), S (RS_CONTEST), S (RS_WIELD), S (RS_TREAT), S (RS_KILLER), S (RS_ROUSE), S (RS_SAVE),
+    S (RS_THEY),
     S (SK_BEST), S (SK_PUNCH), S (SK_KICK), S (SK_HEAD), { "SK_THING", SK_OF (0) }, S (RS_THING),
     S (KI_TORCH), S (KI_DAGGER), S (KI_PICK), S (KI_SHOVEL), S (KI_ROPE), S (KI_CANDLE), S (KI_LANTERN), S (KI_SACK),
     S (KI_CHEST), S (KI_SKULL), S (KI_CLOAK), S (KI_SWORD), S (KI_BASKET), S (KI_CHAIR), S (KI_BAR), S (KI_PANE),
     S (KI_LEATHER_TUNIC), S (KI_HELM), S (KI_MACE), S (KI_SHIELD), S (KI_POT),
-    S (G_CF), S (G_MF), S (G_MS), S (G_CS),
+    S (G_BADLY), S (G_FAIL), S (G_PASS), S (G_WELL),
     S (P_NOTICE_SIGHT), S (P_NOTICE_SOUND), S (P_NOTICE_SMELL), S (P_SEARCH), S (P_STEALTH), S (P_CLIMB), S (P_JUMP),
     S (P_SWIM), S (P_BALANCE), S (P_FORCE), S (P_LIFT), S (P_PICKLOCK), S (P_DISARM), S (P_ENDURE),
     S (P_RESIST_POISON), S (P_RESIST_MIND), S (P_DODGE_HAZARD), S (P_FIRST_AID), S (P_LORE), S (P_TRACK),
@@ -252,9 +273,11 @@ static const struct sym syms[] = {
     S (HC_FALL), S (HC_STRIKE), S (HC_FIRE), S (HC_STRUCK),
     S (AS_BLUNT), S (AS_EDGE), S (AS_POINT), S (AS_FIRE),
     S (Z_MID), S (Z_HIGH), S (Z_LOW), S (AS_BEST),
-    S (D_AUTO), S (D_BLOCK), S (D_DODGE), S (D_COUNTER), S (D_NONE),
+    S (D_AUTO), S (D_BLOCK), S (D_DODGE), S (D_OWN), S (D_NONE),
     S (O_MISS), S (O_DODGED), S (O_BLOCKED), S (O_HIT), S (O_ADVANTAGE), S (O_COUNTER_HIT), S (O_FUMBLE),
     S (O_STUMBLE), S (O_RISE), S (O_REARM), S (RS_PRONE_A), S (RS_PRONE_D), S (RS_REARM),
+    S (O_HOLD), S (O_SLIP), S (O_THROWN), S (O_PINNED), S (O_CHOKED), S (O_RESISTS), S (O_FREE), S (O_STRUGGLES),
+    S (RS_GRAPPLE), S (RS_ASLEEP), S (GM_HOLD), S (GM_THROW), S (GM_PIN), S (GM_CHOKE), S (GM_BREAK), S (GH_PIN),
     S (GR_FLOOR), S (GR_DEEP_WATER), S (GR_SHALLOW_WATER), S (GR_SOFT), S (GR_HARD), S (GR_ROCKY),
     S (HF_CLEAR), S (HF_HOLDS),
     S (WA_TRAPS), S (WA_LISTEN), S (WA_MAP), S (GOING_DARK),
@@ -349,14 +372,14 @@ static void character (void)
     q.kind = RS_LOAD_PC;
     strcpy (q.text, PCFILE);
     ask (&q, &rep);
-    if (rep.result) {
+    if (RS_LOAD_PC_BAD (rep)) {
         fault ("the character not loaded");
     }
 }
 
 static void set (void)
 {
-    unsigned char k;
+    unsigned char k, w = 0;
     char* v;
     long n;
 
@@ -369,27 +392,42 @@ static void set (void)
         n = value (v);
         map (0);
         if (!strcmp (tok[k], "gait")) {
-            HUB->gait = n;
+            HUB->pc.gait = n;
         } else if (!strcmp (tok[k], "watch")) {
             HUB->watch = n;
         } else if (!strcmp (tok[k], "going")) {
             HUB->pc_going = n;
         } else if (!strcmp (tok[k], "stance")) {
-            HUB->pc_stance = n;
+            tstance = n;
         } else if (!strcmp (tok[k], "strike")) {
-            HUB->pc_strike = n;
+            tstrike = n;
         } else if (!strcmp (tok[k], "shand")) {
-            HUB->pc_shand = n;
+            tshand = n;
         } else if (!strcmp (tok[k], "now")) {
             HUB->now = n;
         } else if (!strcmp (tok[k], "hunger")) {
-            HUB->pc_hunger = n;
+            twant[0] = n;
+            w = 1;
         } else if (!strcmp (tok[k], "thirst")) {
-            HUB->pc_thirst = n;
+            twant[1] = n;
+            w = 1;
         } else if (!strcmp (tok[k], "want")) {
-            HUB->pc_want = n;
+            twant[2] = n;
+            w = 1;
         } else {
             bads ("set: no %s", tok[k]);
+        }
+    }
+    if (w) {                                    /* (Its want, the referee's: a scene, as the tests' world posts one) */
+        memset (&dq, 0, sizeof dq);
+        dq.kind = RS_SCENE;
+        RS_SCENE_WHAT (dq) = SCN_WANT;
+        RS_SCENE_EX (dq) = twant[0];
+        RS_SCENE_TILL (dq) = twant[1];
+        RS_SCENE_WHICH (dq) = (unsigned char) twant[2];
+        ask (&dq, &dq);
+        if (dq.result) {
+            badn ("set: the want's scene refused (%ld)", dq.result, 0);
         }
     }
 }
@@ -466,31 +504,31 @@ static void request (void)
     memset (&dq, 0, sizeof dq);                 /* (Its dice: the faces, and the seed) */
     dq.kind = RS_DICE;
     if (ddice) {
-        memcpy (dq.x, faces, nd);
-        dq.b = drep;
+        memcpy (RS_DICE_FACES (dq), faces, nd);
+        RS_DICE_REST (dq) = drep;
     }
-    dq.a = seeded;
-    dq.w1 = dseed;
+    RS_DICE_HOW (dq) = seeded;
+    RS_DICE_SEED (dq) = dseed;
     ask (&dq, &dq);
     memcpy (prev, rep.text, sizeof prev);
     ask (&q, &rep);
     memset (&dq, 0, sizeof dq);                 /* (What it rolled) */
     dq.kind = RS_DICE;
     ask (&dq, &dq);
-    rolled = dq.w1;
+    rolled = RS_DICE_ROLLED (dq);
     if (ddice) {
         if (!dmore && rolled != nd) {
             badn ("it rolled %ld dice, not %ld", rolled, nd);
         }
         for (k = 0; k <= nd && k < rolled && k < NDICE; ++k) {    /* (After the faces, a repeated one's) */
-            if ((k < nd || drep) && dq.x[k] != sides[k]) {
-                sprintf (msg, "its die %u a d%u, not a d%u", k + 1, dq.x[k], sides[k]);
+            if ((k < nd || drep) && RS_DICE_SIDES (dq)[k] != sides[k]) {
+                sprintf (msg, "its die %u a d%u, not a d%u", k + 1, RS_DICE_SIDES (dq)[k], sides[k]);
                 bad ();
                 break;
             }
         }
-        if (dq.c) {
-            badn ("%ld of its faces not rolled", dq.c, 0);
+        if (RS_DICE_UNROLLED (dq)) {
+            badn ("%ld of its faces not rolled", RS_DICE_UNROLLED (dq), 0);
         }
     }
     ddice = seeded = 0;

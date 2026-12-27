@@ -1,7 +1,7 @@
 /*
 ** way.c - Dingus Quest Zero's looking one way, and listening and sniffing one way (HOUSE.md's slice 4.0: "look
 ** north", "look left", "look at the door", "look through the window"; "listen at the door", "sniff at the grating"):
-** the command carried out (part 17), and a look one way's words (overlay 11).  The way is the one said, or the one a
+** the command carried out (part look_way), and a look one way's words (overlay 11).  The way is the one said, or the one a
 ** door, a window, a portcullis, a passage, the stairs the character sees lies (as it faces, never the compass); it
 ** turns to face it first (the turn's look), then looks, listens or sniffs, 3 seconds:
 **
@@ -42,31 +42,20 @@
                                                 **   OB_PASSAGE, OB_STAIRS, OB_LADDER, OB_SHAFT, OB_WAY_OUT,
                                                 **   OB_WINDOW, OB_PORTC: pick's) */
 
-/* ==== Part 17: the command (main.c's chores: the parser's VB_OBSERVE_DIRECTION, VB_OBSERVE_OBJECT,
+/* ==== Part look_way: the command (main.c's chores: the parser's VB_OBSERVE_DIRECTION, VB_OBSERVE_OBJECT,
 ** VB_OBSERVE_THROUGH, VB_LISTEN, VB_SMELL; and VB_TRACK, the traces read, slice 4.1's) */
 
-#pragma code-name (push, "SW17CODE")           /* (Part 17's: part 6's till 2026-11-01) */
-#pragma rodata-name (push, "SW17RODATA")
+#pragma code-name (push, "ROMCODE")    /* (Part names_said's till 2026-11-01) */
+#pragma rodata-name (push, "RODATA")
 
 unsigned char __fastcall__ things (unsigned char op, const char* name);    /* (main.c's) */
 extern struct ireq judged;
 extern struct portal viewed;
 
-/* Turned to heading h (a look's, a close look's: the turn's look) */
-static void __fastcall__ turn_to (unsigned char h)
-{
-    struct msg m;
-
-    memset (&m, 0, sizeof m);
-    m.kind = I_TURN;
-    m.a = h;
-    hub_send (&m);
-}
-
 /* A portal it sees looked at closely (the parser's thing, the way it lies): the world's record of it (the hub's
 ** wreq, WQ_EXAMINE: a doorway has none), in words (overlay 4), its aspects as ex asks (EX_*: 0 its plain features;
 ** its quality, judged by the craft that knows its material, the referee's test, P_APPRAISE: AP_WOOD, AP_METAL,
-** AP_STONE; its lock, its condition, plain); a few seconds' looking (main.c's part 2's once, its room) */
+** AP_STONE; its lock, its condition, plain); a few seconds' looking (main.c's part commands's once, its room) */
 extern unsigned long xs_seed;
 static unsigned long judge_was;
 
@@ -84,24 +73,15 @@ static void __fastcall__ judge_dice (unsigned k, unsigned ml)
     random (2);
 }
 
-static void __fastcall__ inspect (unsigned char obj, unsigned char orel, unsigned char ex)
+static void __fastcall__ inspect (unsigned char obj, unsigned char ex)
 {
     struct req* r;
     signed char g = 0;
     unsigned k = 0;
 
-    if (pick (obj | PICK_TELL, orel) != 1) {
-        return;
-    }
-    if (tx - HUB->pc_x + 1 > 2 || ty - HUB->pc_y + 1 > 2) {
-        HUB->ireq.x = tx;                       /* (Out of reach, seen or remembered: walked over to first, then again) */
-        HUB->ireq.y = ty;
-        HUB->ireq.item = 0;
-        reach_go ();
-        return;
-    }
-    if (REL_BEHIND (REL8 (g = bearing ((int) tx - HUB->pc_x, (int) ty - HUB->pc_y), HUB->pc_face))) {
-        turn_to (g);                            /* (One behind it, that it knows of: turned to, to see it) */
+    if (!feature (obj | PICK_TELL, FG_NEAR | FW_NONE)) {
+        return;                                 /* (Found, walked up to beside it if it's out of reach, seen or remembered,
+                                                **   then again; faced: main.c's feature path) */
     }
     HUB->wreq.kind = WQ_EXAMINE;
     HUB->wreq.x = tx;
@@ -115,10 +95,10 @@ static void __fastcall__ inspect (unsigned char obj, unsigned char orel, unsigne
     memcpy (&viewed, &HUB->pview, sizeof viewed);
     if (ex & EX_QUALITY) {                      /* (Its quality judged: the appraiser's test, the first answer kept, by
                                                 **   a hash of the door's square: the user's, 2026-11-03) */
-        HUB->slot[SLOT_UI].w1 = tx * 251 + ty;
+        RS_TEST_ITEM (HUB->slot[SLOT_UI]) = tx * 251 + ty;
         r = ask_b (RS_TEST, P_APPRAISE, viewed.mat == PM_STONE ? AP_STONE : viewed.mat == PM_IRON ? AP_METAL : AP_WOOD);
-        g = r->grade;
-        k = r->w2;
+        g = RS_TEST_GRADE (*r);
+        k = RS_TEST_MASTERY (*r);
         r->state = REQ_FREE;
     }
     judge_dice (tx * 251 + ty, k);
@@ -126,7 +106,7 @@ static void __fastcall__ inspect (unsigned char obj, unsigned char orel, unsigne
     xs_seed = judge_was;
     msg (lb);
     if (!(ex & (EX_VALUE | EX_WEIGHT)) || (ex & EX_QUALITY)) {
-        intend2 (I_WAIT, ex & (EX_LOCK | EX_COND) ? 20 : 50, 1);
+        intend2 (I_WAIT, ex & (EX_LOCK | EX_COND) ? 20 : 50, I_WAIT_W2 (0, 0, 1));
     }
 }
 
@@ -141,15 +121,12 @@ static unsigned char __fastcall__ looked (unsigned char mode, unsigned char t)
         return 0;
     }
     HUB->ireq.to = mode;
-    if ((r = things (IO_LOOK, cmd.obj.word)) == IR_NOT_HERE) {
-        reach_go ();
-        return 1;
-    }
-    if (r != IR_OK) {
-        return 0;
+    if ((r = things (IO_LOOK | IO_GO, cmd.obj.word)) != IR_OK) {
+        return r == IR_GONE;                    /* (The one path for things: out of reach, walked over to first, then
+                                                **   again) */
     }
     msg (tt ());
-    intend2 (I_WAIT, t, 1);
+    intend2 (I_WAIT, t, I_WAIT_W2 (0, 0, 1));
     return 1;
 }
 
@@ -165,23 +142,50 @@ static unsigned char __fastcall__ judged_as (unsigned char ex)
         return 0;
     }
     HUB->ireq.to = 1;                           /* (Out of reach: walked over to first) */
-    if ((g = things (IO_DESCRIBE, cmd.obj.word)) == IR_NOT_HERE) {
-        reach_go ();
-        return 1;
-    }
-    if (g != IR_OK) {
-        return 0;
+    if ((g = things (IO_DESCRIBE | IO_GO, cmd.obj.word)) != IR_OK) {
+        return g == IR_GONE;                    /* (Out of reach: walked over to first, then again) */
     }
     memcpy (&judged, &HUB->ireq, sizeof judged);
-    HUB->slot[SLOT_UI].w1 = judged.item;        /* (Its number: the first answer kept till the skill improves, the
+    RS_TEST_ITEM (HUB->slot[SLOT_UI]) = judged.item;        /* (Its number: the first answer kept till the skill improves, the
                                                 **   user's, 2026-11-03; the referee's and the words' dice its hash) */
     r = ask_b (RS_TEST, P_APPRAISE, judged.craft);
-    g = r->grade;
-    judge_dice (judged.item, r->w2);
+    g = RS_TEST_GRADE (*r);
+    judge_dice (judged.item, RS_TEST_MASTERY (*r));
     r->state = REQ_FREE;
     appraise (&judged, g, ex);
     xs_seed = judge_was;
     msg (lb);
+    return 1;
+}
+
+/* An opening looked at, or examined (stairs, a ladder, a shaft, the way out: "look at the stairs", COMMANDS-CRITIQUE.md's
+** step 6, 2026-11-07): the one meant (choose.c's pick, which asked of several), worded as the room's look words it (words.c's
+** opening: "You see a stairway leading down, ahead to your left."), not the room again: 1, told or asked; 0, none of
+** those in sight now (one remembered: the look about's) */
+#define OPENS       0x00B8                      /* (OB_STAIRS, OB_LADDER, OB_SHAFT, OB_WAY_OUT) */
+static const char* const way_noun[12] = { "", "door", "passage", "stairway", "ladder", "shaft", "", "way out", "",
+    "window", "", "portcullis" };               /* (WAY_OBJ's, each by its OB_*: a sniff toward it named) */
+static unsigned char opened (void)
+{
+    struct sight* s;
+    unsigned char i;
+
+    if (pick (cmd.obj.kind | PICK_TELL, cmd.obj.lies) != 1) {
+        return 1;                               /* (None, told; or which, asked) */
+    }
+    s = sight_get ();
+    for (i = 0; i < s->nopen && (s->open[i].x != tx || s->open[i].y != ty); ++i) {
+    }
+    if (i >= s->nopen) {
+        return 0;
+    }
+    sight_close = 64 | i;
+    words ();
+    sight_close = 0;
+    msg (lb + 1);
+    if ((s->open[i].kind & ~O_DAYLIT) == O_WAY_OUT) {
+        way_words ();                           /* (The way out: shut, the theme's lock's words; or open) */
+    }
     return 1;
 }
 
@@ -205,7 +209,7 @@ static unsigned char examine (void)
             return 0;
         }
         if (!k) {
-            sayf ("\nYou see no %s here.", cmd.obj.word);
+            say_no (A_SEE_NO, cmd.obj.word);
             return 0;
         }
     }
@@ -216,13 +220,13 @@ static unsigned char examine (void)
         if (ex & EX_TRAPS) {
             return PA_CHECK;                    /* (Gone over for traps: the world's, main.c's door work) */
         }
-        inspect (k, cmd.obj.lies, ex);
+        inspect (k, ex);
     } else if (ex) {
         msg ("Which thing? Name it (assess the sword, check the chest for traps ...).");
     } else if (k == OB_WALL) {
         walk_says ((const char*) W_DIG);
-        intend2 (I_TRACE, TRC_WALL, 0);         /* (The wall ahead, its rock: the world's words, slice 4.10's) */
-    } else {
+        intend2 (I_TRACE, I_TRACE_W1 (TRC_WALL, 0), 0);   /* (The wall ahead, its rock: the world's words, slice 4.10's) */
+    } else if (!((OPENS >> (k & 15)) & 1) || !opened ()) {
         look (2);                               /* (A close look about: the room's figures) */
     }
     return 0;
@@ -233,8 +237,8 @@ static unsigned char examine (void)
 ** (resolve.c's: asked which, of several, its square in cmd.obj), else the nearest of that name (the world's IO_LOOK,
 ** LM_GO).  Walked to by the world's walk, stopping beside it (I_TAKE's a 2, walked on as it gets nearer: through a door
 ** it's seen through; a denizen, I_CLOSE's w1 1: up to it, as it moves, no blow); refused only for what it hasn't seen */
-#pragma code-name (push, "SW13CODE")           /* (Part 13's, called by its s_missiles: part 17's room) */
-#pragma rodata-name (push, "SW13RODATA")
+#pragma code-name (push, "ROMCODE")    /* (Called by its s_missiles: part look_way's room) */
+#pragma rodata-name (push, "RODATA")
 void go_thing (void)
 {
     unsigned x = cmd.obj.x, y = cmd.obj.y;
@@ -253,34 +257,94 @@ void go_thing (void)
             return;
         }
         if (k != IR_NOT_HERE) {
-            sayf ("\nYou haven't seen a%s %s here.", strchr ("aeiou", *cmd.obj.word) ? "n" : "", cmd.obj.word);
+            say_no (A_UNSEEN, cmd.obj.word);
             return;
         }
-        x = HUB->ireq.x;
-        y = HUB->ireq.y;
-    } else if (x - HUB->pc_x + 1 <= 2 && y - HUB->pc_y + 1 <= 2) {
+    } else if (x - HUB->pc.x + 1 <= 2 && y - HUB->pc.y + 1 <= 2) {
         sayf ("\nThe %s is beside you.", cmd.obj.word);
         return;
     } else {
         for (k = 0, a = HUB->actor; k < NACTORS; ++k, ++a) {
-            if (a->state && a->x == x && a->y == y && a->sn == HUB->pc_stratum) {
+            if (a->state && a->x == x && a->y == y && a->sn == HUB->pc.sn) {
                 walk_says (cmd.obj.word);
                 intend_a = k + 1;
-                intend2 (I_CLOSE, 1, 0);
+                intend2 (I_CLOSE, 1, 0);        /* (A denizen's own: up to it as it moves, its walk not a thing's) */
                 return;
             }
         }
+        HUB->ireq.x = x;
+        HUB->ireq.y = y;
     }
-    walk_says (cmd.obj.word);                   /* (Told at once, the user's D17) */
-    intend_a = 2;
-    intend2 (I_TAKE, x, y);
+    HUB->ireq.item = 0;
+    walk_a = 2;                                 /* (The one walk over, main.c's reach_go: told at once, the user's D17;
+                                                **   walked on as it gets nearer, nothing after) */
+    reach_go ();
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
+/* A closed door's little window or its spy-hole looked through (the user's, 2026-11-14: "look through the grille",
+** "the little window", "the spy-hole", "look through the door"; "the window" with none seen but a door's): the door
+** meant, its square pick's (pick_x, pick_y: the one with it, the nearest; or the door said, pick's own), the command the
+** door's (OB_DOOR); 2 if it's closed with a little window or a spy-hole in it, to be walked up to (beside it, faced, the
+** look one way looks through it: dq0p's view.c), 1 if not, 0 none (told: none with one; or which door, asked) */
+static unsigned char peep (void)
+{
+    const char* w = cmd.obj.word;
+    const struct sight* s;
+    const struct sdoor* d;
+    unsigned char i, g = 0, n = 0xFF, r = 1;
+    unsigned a, b = 0xFFFF;
+
+    if (strstr (w, "grill")) {
+        g = PF_GRILLE;
+    } else if (strstr (w, "spy") || strstr (w, "peep")) {
+        g = PF_PEEP;
+    } else if (cmd.obj.kind == OB_WINDOW && (!strcmp (w, "little") || !strcmp (w, "small") ||
+        !pick (OB_WINDOW | PICK_ANY, cmd.obj.lies))) {
+        g = PF_GRILLE | 0x80;                   /* ("The little window"; "the window", none seen: a door's, if there's
+                                                **   one, else as ever) */
+    } else if (cmd.action != VB_OBSERVE_THROUGH || cmd.obj.kind != OB_DOOR) {
+        return 1;
+    }
+    s = sight_get ();
+    if (g) {
+        for (i = 0, d = s->door; i < s->ndoors; ++i, ++d) {
+            if (d->kind == PK_DOOR && !(d->rel & MOUTH) && (d->parts & g & 0x7F) && (a = abs ((int) (d->x -
+                s->x)) + abs ((int) (d->y - s->y))) < b) {
+                b = a;
+                n = i;
+            }
+        }
+        if (n == 0xFF) {
+            if (g & 0x80) {
+                return 1;                       /* (No window, no door's: "You haven't seen a window here.", as ever) */
+            }
+            strcpy (lb, g == PF_PEEP ? "spy-hole" : "little window in a door");
+            say_no (A_UNSEEN, lb);
+            return 0;
+        }
+        tx = s->door[n].x;
+        ty = s->door[n].y;
+    } else if (pick (OB_DOOR | PICK_TELL, cmd.obj.lies) != 1) {
+        return 0;                               /* ("Look through the door": none, told; which, asked) */
+    }
+    cmd.obj.kind = OB_DOOR;
+    pick_x = tx;
+    pick_y = ty;
+    for (i = 0, d = s->door; i < s->ndoors; ++i, ++d) {
+        if (d->x == tx && d->y == ty && d->kind == PK_DOOR && d->state != DOORWAY &&
+            !(d->state & (PS_OPEN | PS_WRECKED)) && (d->parts & (PF_GRILLE | PF_PEEP))) {
+            r = 2;
+        }
+    }
+    return r;
+}
+
 unsigned char __fastcall__ s_look_way (unsigned char action)
 {
-    unsigned char h, k;
+    unsigned char h, k, j, f, e = 1;
+    unsigned x0 = pick_x, y0 = pick_y;
 
     if (action == VB_EXAMINE_OBJECT) {
         return examine ();
@@ -288,18 +352,22 @@ unsigned char __fastcall__ s_look_way (unsigned char action)
     if (action == VB_LEAVE) {                   /* ("Leave", "exit", "leave the room": by the door or the passage's mouth
                                                 **   it means, which, asked; "exit north": that way) */
         tx = 0;
-        k = cmd.obj.kind && cmd.obj.kind != OB_ROOM ? cmd.obj.kind : OB_ROOM;
-        if (cmd.dir > H_NW && pick (k | PICK_TELL, cmd.obj.lies) != 1) {
-            return 0;
+        if (cmd.dir > H_NW) {                   /* (The one meant: found, a door walked up to first, as a move through
+                                                **   it is: main.c's feature path) */
+            if (!feature ((cmd.obj.kind && cmd.obj.kind != OB_ROOM ? cmd.obj.kind : OB_ROOM) | PICK_TELL, FG_GO |
+                FW_NONE)) {
+                return 0;
+            }
+            cmd.dir = cmd.obj.lies;
         }
-        intend_a = tx ? bearing ((int) tx - HUB->pc_x, (int) ty - HUB->pc_y) : cmd.dir;
+        intend_a = cmd.dir;
         intend2 (I_GO, tx, ty);
         return 0;
     }
     if (action == VB_NONE) {                    /* (A listen's or a sniff's end: what came of it) */
         if (lsn & 3) {
             bg_words (heard_at != 0);           /* (Nothing told as it listened, main.c's heard, or something: the
-                                                **   background behind it, the sound layer's: part 11's) */
+                                                **   background behind it, the sound layer's: part news's) */
         }
         lsn = 0;
         return 0;
@@ -309,58 +377,114 @@ unsigned char __fastcall__ s_look_way (unsigned char action)
             cmd.dir = cmd.aux ? 0 : GO_DOWN;    /* (TRC_FLOOR's 0) */
             walk_says ((const char*) W_DIG);
         }
-        intend2 (I_TRACE, cmd.aux, 0);          /* (The traces read, the world's: the floor looked at, the Tracking
+        intend2 (I_TRACE, I_TRACE_W1 (cmd.aux, 0), 0);   /* (The traces read, the world's: the floor looked at, the Tracking
                                                 **   test; worded as its E_VIEW comes, V_TRACED) */
         return 0;
     }
     k = action == VB_LISTEN ? 1 : action == VB_SMELL ? 4 : 0;
     h = cmd.dir;                                /* (A way: "look north", "listen left") */
+    if (!k && h > H_NW && action == VB_OBSERVE_OBJECT && ((OPENS >> (cmd.obj.kind & 15)) & 1) && opened ()) {
+        return 0;                               /* ("Look at the stairs": them, not the way they lie) */
+    }
+    if (!k && h > H_NW && !(e = peep ())) {
+        return 0;                               /* (A closed door's little window, its spy-hole: none, or which) */
+    }
+    j = 0;
     if (h > H_NW) {
         if ((WAY_OBJ >> (cmd.obj.kind & 15)) & 1) {     /* (The one it sees) */
-            if (pick (cmd.obj.kind | PICK_TELL, cmd.obj.lies) != 1) {
-                return 0;                       /* (None, told; or which, asked) */
-            }
-            h = bearing ((int) (tx - HUB->pc_x), (int) (ty - HUB->pc_y));
+            j = cmd.obj.kind | PICK_TELL;
         } else if (k && h == 0xFF && (k == 4 || !cmd.obj.word[0])) {
             k += k & 1;                         /* ("listen", "sniff", "smell the air": about it) */
         } else {
+            if (!k && cmd.obj.word[0] && !cmd.obj.kind) {
+                walk_op = IO_DESCRIBE;          /* ("You look at the body.": its first words at once, examine's, the
+                                                **   world's answer to come: the user's, 2026-11-17; a thing's, not a
+                                                **   part of the room, "look in the far side") */
+                walk_ahead (cmd.obj.word);
+            }
             if (k || !looked (LM_AT, 10)) {     /* ("look at the table": what anyone sees of it, the user's) */
                 look (0);                       /* ("look up", "look at the rat": a look about, as ever) */
             }
             return 0;
         }
     }
-    if (h <= H_NW && h != HUB->pc_face) {       /* (Turned to it first: the turn's look) */
-        turn_to (h);
-    } else if (k < 4) {                         /* (Its first words at once, the look's or the listen's 4.8M cycles and
+    if (!j) {
+        cmd.obj.lies = h;                       /* (A way said: that way) */
+    }
+    f = HUB->pc.face;                           /* (Its face as it begins, before a turn to the way: the draught's, a
+                                                **   sniff's; the world's turn not raced, bw's, 2026-12-10) */
+    if (j || hold_w[0] || (h <= H_NW && h != HUB->pc.face)) {
+        j = feature (j, (e == 2 ? FG_NEAR : FG_FAR) | FW_NONE);   /* (A closed door's little window, its spy-hole:
+                                                **   walked up to first) */
+    } else {
+        j = 1;                                  /* (None named, nothing in hand to take, the way it faces or none: its
+                                                **   feature's 1 and nothing more, its part not swapped in for it, some
+                                                **   50,000 cycles of a listen's first words, a look ahead's, 2026-11-16) */
+    }
+    pick_x = x0;
+    pick_y = y0;
+    if (!j) {
+        return 0;                               /* (The one it sees, or the way said: turned to it first, the turn's look,
+                                                **   main.c's feature path; none, told; or which, asked) */
+    }
+    h = cmd.obj.lies;
+    if (!k) {
+        intend2 (I_LOOK, WAY_T, e == 2);        /* (The world's: the senses' look one way, E_VIEW V_LOOKED; through the
+                                                **   closed door's little window, its spy-hole: LK_PEEK.  Asked before
+                                                **   its first words are said, the look begun as they are, its far
+                                                **   part's the sooner: 2026-11-18) */
+    }
+    if (j == 1 && k < 4) {                      /* (Its first words at once, the look's or the listen's 4.8M cycles and
                                                 **   more off: the user's, 2026-11-04; turned first, the turn's are) */
         walk_says ((const char*) (k ? W_LISTEN : W_PEER));
     }
     if (!k) {
-        intend2 (I_LOOK, WAY_T, 0);             /* (The world's: the senses' look one way, E_VIEW V_LOOKED) */
         return 0;
     }
     if (k == 4) {
-        bg_words (2);                           /* (The draught, the air's: part 11's, slice 4.5's) */
-        intend2 (I_TRACE, TRC_SMELL | (unsigned) h << 8, WAY_T);   /* (The world's: the smell read, worded, then
+        if (cmd.obj.kind) {                 /* (A way's only: refuse.c's M_WAYS) */
+            sayf ("\nYou sniff toward the %s.", way_noun[cmd.obj.kind & 15]);   /* ("Smell the stairs": named, its
+                                                **   answer the air's that way: 2026-11-07, dq0sweep's) */
+        }
+        bg_words (2 | f << 3);                  /* (The draught, the air's, from where it faced: part news's, slice
+                                                **   4.5's) */
+        intend2 (I_TRACE, I_TRACE_W1 (TRC_SMELL, h), WAY_T);   /* (The world's: the smell read, worded, then
                                                 **   its time) */
         return 0;
     }
     heard_at = 0;                               /* (What it hears told, however soon after the last, and noted:
                                                 **   main.c's heard) */
     lsn = k;
-    intend2 (I_WAIT, WAY_T, 1);
+    intend2 (I_WAIT, WAY_T, I_WAIT_W2 (0, 0, 1));
     return 0;
+}
+
+/* A look one way asked from an overlay's code (hthings.c's H_LOOK_IN, overlay 1: "look into the passage"): look_way's,
+** the hub's header in the window for it, then the window put back as it found it.  Its calls leave the hub's bank in
+** the window (things (), a thing looked at): the overlay's code, returned to there, ran in it (2026-11-16: "look in the
+** far side", "look in the side pocket" ended the game); and the hub's header written as it read, the overlay's bank
+** in the window, written in that instead (othings' way, main.c's) */
+void __fastcall__ s_look_ov (unsigned char action)
+{
+    unsigned w = hub_here ();
+
+    hub_map (0);
+    look_way (action);
+    hub_back (w);
 }
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Overlay 13 (after part 9's image): a look one way's words (words.c's o_words, as its look's E_VIEW is V_LOOKED:
+/* ==== Overlay 13 (after part aliases's image): a look one way's words (words.c's o_words, as its look's E_VIEW is V_LOOKED:
 ** look.c's look (8)), from the senses' record (sight_copy) and their look one way's own (WAY_SEEN, copied into lb's
 ** end, words.c's not begun yet): the place it's in not told again; its own sentences said as they're made (none a
 ** glance says), the things' and the denizens' (those ahead, the record's then) in the glance's words, streamed
-** (lbsaid.s's: none said twice in an answer) */
+** (lbsaid.s's: none said twice in an answer).  What's near told first (the user's, 2026-11-17): a look one way's near
+** part (WAY_NEAR's, its first E_VIEW) as its far part's worked out, but what the far part may change (an opening held
+** back, WB_HOLD; "nothing more that way", WM_HOLDN); then its far part (WAY_SEEN's, WM_FAR, its second): only what's
+** new, its things, denizens and lights far off the near part told left out (their sentences with them: none told
+** twice, those it adds told on their own), nothing at all if it's all as the near part had it (WM_SAME) */
 
 #pragma code-name (push, "OV13CODE")
 #pragma rodata-name (push, "OV13RODATA")
@@ -371,10 +495,27 @@ unsigned char __fastcall__ s_look_way (unsigned char action)
 #define S           sight_copy
 #define W           (*(struct wayseen*) (lb + sizeof lb - sizeof (struct wayseen)))
 
-static const char rel_w[3][20] = { "ahead to your left", "ahead", "ahead to your right" };
-static const char noun[8][12] = { "passage", "doorway", "open door", "broken door", "door", "portcullis", "window",
-    "arrow slit" };
-typedef char w_fits[sizeof (struct wayseen) <= 300 ? 1 : -1];   /* (In lb's end: its first 100 bytes the theme's names) */
+typedef char w_fits[sizeof (struct wayseen) <= 300 ? 1 : -1];   /* (In lb's end: its first 100 bytes the theme's names,
+                                                **   and the rows' words) */
+static unsigned char ahpl, ahrel;               /* (A row's plural or choice, its way: UK_AHEAD's pl, rel) */
+static unsigned ahfar;                          /* (Its squares, and a room's kind or a choice: far, room) */
+
+/* A look ahead's words: said.txt's AHEAD row w >> 8 (UK_AHEAD: k w's low byte; pl, rel, far and room the statics
+** above), one of focus_words' say ()s before (narration as data's rest, 2026-11-15) */
+#pragma static-locals (push, off)               /* (Its event on the C stack, the main RAM: the words' overlay reads it) */
+static void __fastcall__ ah (unsigned w)
+{
+    struct msg c;
+
+    c.kind = UK_AHEAD;
+    c.who = 0;
+    c.a = ahpl;
+    c.b = ahrel;
+    c.w1 = w;
+    c.w2 = ahfar;
+    outcome_words (&c);
+}
+#pragma static-locals (pop)
 
 /* Openings b and the next alike, the same way, and the same beyond them: told once ("Through the open doors ahead you
 ** see only darkness.", not the open door's twice) */
@@ -384,18 +525,229 @@ static unsigned char __fastcall__ twin (const struct beyond* b)
         (b[1].dist == b->dist && b[1].kind == b->kind && b[1].lit == b->lit));
 }
 
+static unsigned char nid;                       /* (The near part told last, its id; the things, the denizens and the */
+static unsigned nit[SEE_ITEMS];                 /*   lights far off it told: their numbers, records, ways; and if it */
+static unsigned char nni, nden[SEE_DENS], nnd, ngl[SEE_GLOWS], nng, nany;   /*   told anything at all; its openings, */
+static struct beyond nb[SEE_BEYOND];            /*   what's beyond them told (0xFF, held back: none); and a part
+                                                **   with its rest to come told (WM_REST's: what it told added, nrest) */
+static unsigned char nrest;
+static unsigned char rest_held, rb;             /* (A way on told "so far", its rest to come: rest_begin's; and the rest's
+                                                **   lead-in told already, its rest being told: focus_words') */
+
+/* Opening b, what's beyond it, as told before (its own byte by byte, told "so far" or not: the C library's memcmp not the
+** UI's) */
+static unsigned char __fastcall__ near_said (const struct beyond* b)
+{
+    unsigned char j, k;
+
+    for (j = 0; j < SEE_BEYOND; ++j) {
+        for (k = 1; k < sizeof *b && ((const unsigned char*) b)[k] == ((const unsigned char*) &nb[j])[k]; ++k) {
+        }
+        if (k == sizeof *b && !((b->what ^ nb[j].what) & ~WB_HOLD)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* What a part with its rest to come told (WM_REST's: the look's own sentences, its things, denizens and lights far off),
+** added to what's been told (a whole look's, all of it), so its rest tells only what's new */
+static void told_add (void)
+{
+    unsigned char i;
+
+    for (i = 0; i < W.nitems && nni < SEE_ITEMS; ++i) {
+        nit[nni++] = W.item[i].n;
+    }
+    for (i = 0; i < W.ndens && nnd < SEE_DENS; ++i) {
+        nden[nnd++] = W.den[i].den;
+    }
+    for (i = 0; i < W.nglows && nng < SEE_GLOWS; ++i) {
+        ngl[nng++] = W.glow[i].rel;
+    }
+    nany |= W.nbeyond | W.nitems | W.ndens | W.nglows;
+    memcpy (nb, W.beyond, sizeof nb);
+    for (i = W.nbeyond; i < SEE_BEYOND; ++i) {
+        nb[i].what = 0xFF;
+    }
+    nrest = 1;
+}
+
+/* The hub's ui_cmd held, a near part's told (the user's, 2026-11-18: "a denizen's stir is held until a look's far part
+** is told: the look reads as one piece"): a stir held till its far part's told (main.c's events, stir_held, news_wait),
+** the minds and the senses' answers to them with it (their give-way's); let go as the far part's told.  Its own bit,
+** main.c's look_hold, beside the line's (1): main puts it in ui_cmd as it lets its line's go, the near part's news
+** given, keeps it through its own writes, and lets it go at the answer's end (E_READY) if the far part didn't (winbyte's,
+** 2026-12-16: the two each letting go only its own; before, this copied its own byte, uc, in this overlay's bank, by
+** hub_mem with the hub's bank 0 in the window, bank 0's byte there copied, the hold never set) */
+#define LOOK_HOLD       2
+
+/* The far part's things (k 0), denizens (1), lights far off (2) at W's entry i: one the near part told */
+static unsigned char __fastcall__ near_told (unsigned char k, unsigned char i)
+{
+    unsigned char j;
+
+    for (j = k ? k == 1 ? nnd : nng : nni; j--; ) {
+        if (k ? k == 1 ? nden[j] == W.den[i].den : ngl[j] == W.glow[i].rel : nit[j] == W.item[i].n) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The far part's things, denizens, lights far off the near part told left out (a thing with those on it after it, hid
+** 2, left out only if they all were) */
+static void far_new (void)
+{
+    unsigned char i, j, n, a;
+
+    for (i = n = 0; i < W.nitems; i = j) {
+        for (a = near_told (0, i), j = i + 1; j < W.nitems && (W.item[j].hid & 2); ++j) {
+            a &= near_told (0, j);
+        }
+        if (!a) {
+            memmove (&W.item[n], &W.item[i], (j - i) * sizeof W.item[0]);
+            n += j - i;
+        }
+    }
+    W.nitems = n;
+    for (i = n = 0; i < W.ndens; ++i) {
+        if (!near_told (1, i)) {
+            W.den[n++] = W.den[i];
+        }
+    }
+    W.ndens = n;
+    for (i = n = 0; i < W.nglows; ++i) {
+        if (!near_told (2, i)) {
+            W.glow[n++] = W.glow[i];
+        }
+    }
+    W.nglows = n;
+}
+
+/* A look one way's rest's lead-in, "Peering on," (said.txt's AHEAD.onthrough, onglow and onmore's first words), told as
+** soon as the rest is fetched, its ground made and its squares seen, its first way on told "so far" seen further (the
+** senses' LC_BEGIN, at the turns pace: the rest told in the look's answer, the user's Ti4; o_fore_sync's), if this told
+** that way on "so far" (rest_held): the rest of its first sentence after the senses' look, focus_words' (said_skip),
+** with nothing between, blows.c's fight_begin's way (begun: BEGUN_REST, no key, line or cursor move till then).  The
+** same words, the first of them sooner: the answer's pause in two, each within D17's 1.79M (lock4's, 2026-11-25) */
+void o_rest_begin (void)
+{
+    if (rest_held && !begun) {
+        rest_held = 0;
+        said_q = 1;
+        ah (AH_ONMORE << 8);                    /* (" Peering on, you see more.": its first words, to the comma) */
+        said_q = 0;
+        strchr (lb, ',')[1] = 0;
+        begun_n = strlen (lb);
+        say (lb);
+        t_flush ();
+        begun = BEGUN_REST;
+    }
+}
+
+/* A lead-in's first sentence (its rest's): its first words told already, rest_begin's, the rest of them after them */
+static void lead_on (void)
+{
+    if (rb) {
+        said_skip = begun_n;
+        rb = 0;
+    }
+}
+
+/* A look one way's E_VIEW about to be told (main.c's o_news_at, as it's read): its words none (a far part all as its
+** near part had it) or kept (a rest's, kept for a quiet), as o_focus_words will find them: nonzero, nothing told now */
+#pragma static-locals (push, off)               /* (w on the C stack, the main RAM: hub_mem's copy into it made with the
+                                                **   senses' bank in the window, not this overlay's) */
+unsigned char o_rest_keeps (void)
+{
+    unsigned char w[2];
+
+    hub_mem (SIGHT_BANK, w, &WAY_NEAR->id, 2);  /* (Its id, more) */
+    if ((w[1] & WM_NEAR) && w[0] != nid) {
+        return 0;                               /* (A near part's, told) */
+    }
+    hub_mem (SIGHT_BANK, w, &WAY_SEEN->id, 2);
+    return ((w[1] & (WM_FAR | WM_SAME)) == (WM_FAR | WM_SAME) && w[0] == nid) || ((w[1] & WM_RESTED) && news_wait ());
+}
+#pragma static-locals (pop)
+
 void o_focus_words (void)
 {
     struct beyond* b;
     struct beyond* c;
-    unsigned char i, j, k, n, told = 0;
+    unsigned char i, j, k, n, h, hm, part, lead, pass, told = 0;
 
-    hub_mem (SIGHT_BANK, &W, WAY_SEEN, sizeof W);
-    if (W.seq != S.seq) {
-        W.nbeyond = W.nitems = W.ndens = W.nglows = 0;  /* (Not this record's: a look about came after it) */
+    hub_mem (SIGHT_BANK, &W, WAY_NEAR, sizeof W);
+    part = 0;                                   /* (0 the whole of it; 1 its near part; 2 its far part, after it) */
+    if ((W.more & WM_NEAR) && W.id != nid) {
+        part = 1;                               /* (Its near part, told first: what it told kept) */
+        rest_kept = 0;                          /* (A rest kept for a quiet given up: this look one way tells what's
+                                                **   that way now, its own rest to come; the kept one's record gone, rt2's) */
+        nid = W.id;
+        for (i = nni = W.nitems; i--; ) {
+            nit[i] = W.item[i].n;
+        }
+        for (i = nnd = W.ndens; i--; ) {
+            nden[i] = W.den[i].den;
+        }
+        for (i = nng = W.nglows; i--; ) {
+            ngl[i] = W.glow[i].rel;
+        }
+        nany = W.nbeyond | W.nitems | W.ndens | W.nglows;
+        memcpy (nb, W.beyond, sizeof nb);
+        for (i = 0; i < SEE_BEYOND; ++i) {
+            if (i >= W.nbeyond || (nb[i].what & WB_HOLD)) {
+                nb[i].what = 0xFF;              /* (None, or held back: matching no opening) */
+            }
+        }
+        nrest = 0;
+    } else {
+        hub_mem (SIGHT_BANK, &W, WAY_SEEN, sizeof W);
+        if ((W.more & WM_FAR) && W.id == nid) {
+            if (W.more & WM_SAME) {
+                nrest |= (W.more & WM_REST) != 0;
+                look_hold = 0;
+                sight_get ();                   /* (All of it as its near part had it: nothing more to tell) */
+                return;
+            }
+            part = 2;
+            far_new ();                         /* (Only what's new) */
+        } else if (W.seq != S.seq) {
+            W.nbeyond = W.nitems = W.ndens = W.nglows = 0;  /* (Not this record's: a look about came after it) */
+        }
     }
-    if (worded != 3) {
-        msg (S.dark ? "You peer ahead into the dark." : "You peer ahead.");
+    for (i = hm = 0; i < W.nbeyond && part != 1; ++i) {
+        if (W.beyond[i].what & WB_HOLD) {       /* (Its way on to ground not made yet: told "so far", but a near
+                                                **   part's, held back for its far part) */
+            W.beyond[i].what &= ~WB_HOLD;
+            hm |= 1 << i;
+        }
+    }
+    lead = (W.more & WM_RESTED) != 0;           /* (A look's rest, told after the prompt: its first sentence "Peering
+                                                **   on, ...", the look's going on, the user's, 2026-11-19, L8) */
+    if (lead && part != 1 && news_wait ()) {
+        rest_kept = 1;                          /* (At the real paces kept for a real quiet, main.c's news_wait: told
+                                                **   then from the record as it stands, rt2's; in the order it came
+                                                **   among the news kept, its place, newsnow's) */
+        rest_q = o_kq_new ();
+        return;
+    }
+    rest_held = part != 1 && hm && (W.more & WM_REST);  /* (A way on told "so far" now, its rest to come: its
+                                                **   lead-in told as the rest's fetched, at the turns pace) */
+    if ((rb = lead && begun == BEGUN_REST) != 0) {
+        begun = 0;                              /* (Its lead-in told already, rest_begin's: its first sentence a
+                                                **   lead-in's, the openings with one told first, pass 0) */
+    }
+    S.eye = W.eye;                              /* (What it makes out, a look one way's: twice as far) */
+    if (worded != 3 && part != 2) {
+        ah (AH_PEER << 8 | (S.dark != 0));
+    }
+    for (pass = !rb; pass < 2; ++pass) {
+    if (pass && rb) {
+        say (".");                              /* (No opening with a lead-in to tell: its begun words ended, as a
+                                                **   blow's not struck, its lead-in not again) */
+        rb = lead = 0;
     }
     for (i = 0, b = W.beyond; i < W.nbeyond; ++i, ++b) {    /* What's beyond the openings ahead (k: the opening,
                                                 **   BN_PASSAGE 0): "You can't see past the door ahead: it's
@@ -405,8 +757,20 @@ void o_focus_words (void)
                                                 **   kitchen, lit by torches."; "Down the passage ahead you see into
                                                 **   the hall, 30 feet on." */
         k = b->noun;
-        if (told & 1 << i) {
-            continue;                           /* (A way into a room told already, with the first) */
+        if ((told & 1 << i) || (b->what & WB_HOLD) || (part == 2 && near_said (b))) {
+            continue;                           /* (A way into a room told already, with the first; or what's beyond
+                                                **   it held back for the far part; a far part's as its near part told
+                                                **   it, none of the look's own said twice) */
+        }
+        h = hm >> i & 1;
+        if (!pass && (b->what == WB_SHUT || k >= BN_GRILLE)) {
+            continue;                           /* (Its lead-in told already: those with one first) */
+        }
+        told |= 1 << i;
+        if (k >= BN_GRILLE && b->what == WB_SHUT) {
+            ah (AH_COVER << 8);
+            continue;                           /* (A closed door's spy-hole, the eye at it: dq0p's way.c, the user's,
+                                                **   2026-11-14) */
         }
         if (b->what == WB_SHUT) {
             for (j = i + 1, c = b + 1, n = 0; j < W.nbeyond; ++j, ++c) {   /* (Alike the same way, shut: told once,
@@ -416,49 +780,80 @@ void o_focus_words (void)
                     ++n;
                 }
             }
-            sayf (" You can't see past the %s%s %s: %s.", noun[k], !n ? "" : k == BN_PORTCULLIS ? "es" : "s",
-                rel_w[(b->rel + 1) & 3], k == BN_WINDOW ? (n ? "their shutters are closed" : "its shutters are closed") :
-                n ? "they're closed" : b->kind & PS_BARRED_ ? "it's barred" : b->kind & PS_LOCKED_ ? "it's locked" : "it's closed");
+            ahpl = !n ? 0 : k == BN_PORTCULLIS ? 2 : 1;     /* ("es", "s") */
+            ahrel = (b->rel + 1) & 3;
+            ahfar = (k == BN_WINDOW ? (n ? 5 : 4) : n ? 3 : b->kind & PS_BARRED_ ? 1 : b->kind & PS_LOCKED_ ? 2 : 0) << 8;
+            ah (AH_SHUT << 8 | k);
             continue;
         }
         for (n = 0; i + 1 < W.nbeyond && twin (b); ++n, ++i, ++b) {
+            told |= 2 << i;
         }                                       /* (Alike the same way: told once, "the open doors") */
-        sayf (" %s the %s%s %s you see ", k ? "Through" : "Down", noun[k], !n ? "" : k == BN_PORTCULLIS ? "es" : "s",
-            rel_w[(b->rel + 1) & 3]);
-        if (b->what == WB_DARK) {
-            say ("only darkness");
-        } else if (b->what == WB_SKY) {
-            say ("the sky, up a light well");
-        } else if (b->what == WB_PASSAGE) {
-            sayf (k ? "a passage, %u feet of it" : n ? "%u feet of them" : "%u feet of it", SQ_FT * b->dist);
+        if (k >= BN_GRILLE) {                   /* ("Through the little window in the door you see into the guardroom, lit
+                                                **   by torches.") */
+            ahpl = k != BN_GRILLE;              /* (The spy-hole's) */
+            ah (AH_GRILLE << 8);
         } else {
-            *lb = 0;
-            theme_named (TN_ROOM, b->kind);     /* (The theme's, into lb) */
-            sayf ("into the %s", lb);
+            ahpl = !n ? 0 : k == BN_PORTCULLIS ? 2 : 1;
+            ahrel = (b->rel + 1) & 3;
+            lead_on ();
+            ah ((lead ? AH_ONTHROUGH : AH_THROUGH) << 8 | k);
+            lead = 0;
+        }
+        ahfar = b->kind << 8 | b->dist;         /* (Its squares; a room's kind) */
+        if (b->what == WB_DARK) {
+            ah (AH_DARK << 8);
+        } else if (b->what == WB_SKY) {
+            ah (AH_SKY << 8);
+        } else if (b->what == WB_PASSAGE) {
+            ahpl = n != 0;                      /* ("feet of them") */
+            ah (AH_PASSAGE << 8 | k);
+        } else {
+            ah (AH_INTO << 8);                  /* (The room's name the theme's) */
             if (!k) {
-                sayf (", %u feet on", SQ_FT * b->dist);
+                ah (AH_ON << 8);
             }
             if (b->lit) {
-                *lb = 0;
-                theme_named (TN_LIGHT, 0);
-                sayf (", %s", lb);
+                ah (AH_LIT << 8);
             }
             for (j = i + 1, c = b + 1; j < W.nbeyond; ++j, ++c) {  /* (Another way ahead into the same room: told
                                                 **   with it, not the room again, the user's, 2026-10-22) */
                 if (c->what == WB_ROOM && c->kind == b->kind) {
                     told |= 1 << j;
-                    sayf ("; the %s %s leads there too", noun[c->noun], rel_w[(c->rel + 1) & 3]);
+                    ahrel = (c->rel + 1) & 3;
+                    ah (AH_TOO << 8 | c->noun);
                 }
             }
         }
-        say (".");
+        if (h) {
+            ah (AH_SOFAR << 8);                 /* ("Down the passage ahead you see 20 feet of it so far.": its rest to
+                                                **   come, the user's, 2026-11-18) */
+        }
+        ah (AH_END << 8);
+    }
     }
     for (i = 0; i < W.nglows; ++i) {            /* The lights far off ahead */
-        sayf (" A %s far off %s.", W.glow[i].how == GL_LIGHT ? "light shows" : "faint glow shows",
-            rel_w[(W.glow[i].rel + 1) & 3]);
+        ahrel = (W.glow[i].rel + 1) & 3;
+        lead_on ();
+        ah ((lead ? AH_ONGLOW : AH_GLOW) << 8 | (W.glow[i].how != GL_LIGHT));
+        lead = 0;
     }
-    if (!(W.nbeyond | W.nitems | W.ndens | W.nglows)) {
-        say (" You see nothing more that way.");
+    if (!(W.nbeyond | W.nitems | W.ndens | W.nglows) && !(part == 1 && (W.more & WM_HOLDN)) && !(part == 2 && (nany | nrest))
+        && !(W.more & WM_REST)) {
+        ah (AH_NOTHING << 8);                   /* (Nothing: a near part's, unless the far part may yet see more; a far
+                                                **   part's, unless its near part told something; none with its rest
+                                                **   to come, nor its rest's) */
+    }
+    if (W.more & WM_REST) {
+        if (part != 2) {
+            nid = W.id;                         /* (A whole look's, its rest to come: what it tells kept) */
+            nni = nnd = nng = nany = 0;
+        }
+        told_add ();
+    }
+    look_hold = part == 1 ? LOOK_HOLD : 0;
+    if (lead && (W.nitems | W.ndens)) {
+        ah (AH_ONMORE << 8);                    /* (Its things and denizens in a glance's words after it) */
     }
     memcpy (&S.nitems, &W.nitems, sizeof S.nitems + sizeof S.item);   /* The things and the denizens ahead, in a */
     memcpy (&S.ndens, &W.ndens, sizeof S.ndens + sizeof S.den);       /*   glance's words (overlay 7's, 9's) */

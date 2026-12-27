@@ -4,8 +4,8 @@
 ** (IO_FETCH): for "tell Grub to fetch the key", one seen lying about (its item and where it lies, the sway's item,
 ** ix, iy); for "give the bandit 5 pennies" ("give the pennies to the bandit", "offer the orc my dagger"), one the
 ** character carries (its item, its worth as a local takes it times the count, whether it's food), the one meant the
-** command's thing then, the gift its other; for "follow me at 3 squares", the distance (ix).  Swapped part 20's, the
-** market part 15's.
+** command's thing then, the gift its other; for "follow me at 3 squares", the distance (ix).  Swapped part errands's, the
+** market part trade's.
 */
 
 #include <stdlib.h>
@@ -14,8 +14,8 @@
 #include "hub.h"
 #include "actions.h"
 
-#pragma code-name ("SW20CODE")
-#pragma rodata-name ("SW20RODATA")
+#pragma code-name ("SW_errands_CODE")
+#pragma rodata-name ("SW_errands_RODATA")
 #pragma local-strings (on)
 
 /* ---- The market and entertaining (2026-11-02: DENIZENS.md's trading, HOUSE.md's the market, for review): the goods
@@ -23,31 +23,14 @@
 ** named, or any, that has them), each side's pennies, then the denizens asked (the sway: they decide, and the one
 ** traded with takes and hands over by the character's own way with things, the world's), its outcome worded here, the
 ** world telling the things changing hands (E_TASK's TE_FETCHED).  Its data the part's own (zeros as it's copied in) */
-unsigned char trade (void);                     /* (Part 15's stub) */
+unsigned char trade (void);                     /* (Part trade's stub) */
 
-/* A word of the line's: in lower case into w (15 at most); the line on past it */
-static const char* __fastcall__ word_at (const char* p, char* w)
-{
-    unsigned char n = 0;
-
-    while (*p == ' ') {
-        ++p;
-    }
-    for (; *p && *p != ' '; ++p) {
-        if (n < 15) {
-            w[n++] = *p >= 'A' && *p <= 'Z' ? *p + 'a' - 'A' : *p;
-        }
-    }
-    w[n] = 0;
-    return p;
-}
-
-#pragma code-name (push, "SW15CODE")            /* (Part 15's, the market's; the rest part 20's: its room, 2026-11-03) */
-#pragma rodata-name (push, "SW15RODATA")
-#pragma bss-name (push, "SW15RODATA")
+#pragma code-name (push, "SW_trade_CODE")       /* (The market's; the rest part errands's: its room, 2026-11-03) */
+#pragma rodata-name (push, "SW_trade_RODATA")
+#pragma bss-name (push, "SW_trade_RODATA")
 static char gd[16], wh[16], nm[16], nl[16];
 
-/* (A word of the line's: word_at's, in the part) */
+/* A word of the line's: in lower case into w (15 at most); the line on past it (the entertainment's verb) */
 static const char* __fastcall__ word_at2 (const char* p, char* w)
 {
     unsigned char n = 0;
@@ -69,7 +52,7 @@ unsigned char s_trade (void)
 {
     static const char played[4][10] = { "entertain", "sing for", "play for", "dance for" };
     struct ireq* q = &HUB->ireq;
-    unsigned char h = cmd.aux, sell, r, life, o;
+    unsigned char h = cmd.aux, sell, r, life, o, fk;
     unsigned it, w = 0xFFFF, qty, n, item, its = 0, nits = 0, c = 0, ni = 0, fc = 0, fi = 0, fn = 0, fm = 0;
     unsigned long v;
     char t[16], pr[16], ps[6];
@@ -94,7 +77,7 @@ unsigned char s_trade (void)
     q->to = 1;                                  /* (The character's: sold, or haggled over as it's sold) */
     sell = h != SW_BUY && h != SW_PRICE && things (IO_FETCH, gd) == IR_OK;
     if (!sell && (h == SW_SELL || h == SW_OFFER)) {
-        sayf ("\nYou have no %s.", gd);
+        say_no (A_HAVE_NO, gd);
         return 0;
     }
     if (sell) {
@@ -114,7 +97,11 @@ unsigned char s_trade (void)
         wh[0] |= 0x20;
     }
     if (r == IR_NONE) {
-        sayf (wh[0] ? "\nYou see no %s here." : "\nThere's no one here to trade with.", wh);
+        if (wh[0]) {
+            say_no (A_SEE_NO, wh);
+        } else {
+            msg ("There's no one here to trade with.");
+        }
         return 0;
     }
     if (r == IR_OK) {
@@ -189,6 +176,7 @@ ask:
     SW_NFITS (&S) = fm;
     hub_call (&S, T_DENIZENS);
     S.state = REQ_FREE;
+    fk = S.actor && HUB->folk[(S.actor - 1) & 7];    /* (A person, "they": the hub's folk, 2026-11-17) */
     strcpy (nl, S.name[0] >= 'A' && S.name[0] <= 'Z' ? "" : "the ");    /* (Its name: "the dwarf", "Grub") */
     strcat (nl, S.name);
     strcpy (nm, nl);
@@ -205,18 +193,20 @@ ask:
         break;
     case SR_OK:
         if (h == SW_ENTERTAIN) {
-            sayf ("\nYou %s %s. %s", played[S.order & 3], nl, S.now > S.was ? (S.grade == G_CS ?
-                "It's delighted: it seems friendlier now." : "It's pleased: it seems friendlier now.") : S.now < S.was ?
-                "It's bored, and seems the less friendly." : "It isn't moved.");
+            sayf ("\nYou %s %s. %s", played[S.order & 3], nl, S.now > S.was ? (S.grade == G_WELL ? (fk ?
+                "They're delighted: they seem friendlier now." : "It's delighted: it seems friendlier now.") : fk ?
+                "They're pleased: they seem friendlier now." : "It's pleased: it seems friendlier now.") : S.now < S.was ?
+                (fk ? "They're bored, and seem the less friendly." : "It's bored, and seems the less friendly.") : fk ?
+                "They aren't moved." : "It isn't moved.");
             break;
         }
         sayf ("\n%s%s%s for %s %s.", nm, h == SW_PRICE ? " asks " : h == SW_OFFER ? " would give you " :
-            h != SW_HAGGLE ? " agrees: " : S.grade == G_CS ? " gives way, and agrees: " : S.grade == G_MS ?
+            h != SW_HAGGLE ? " agrees: " : S.grade == G_WELL ? " gives way, and agrees: " : S.grade == G_PASS ?
             " gives a little, and agrees: " : " won't budge, but agrees: ", pr,
             h == SW_PRICE || !(S.iy & 1) ? "the" : "your", gd);
         break;
     case SR_FAR:
-        sayf ("\n%s is too far off: you'd need to be within reach.", nm);
+        say_no (A_FAR | (fk ? A_THEY : 0), nm);
         break;
     case SR_TONGUE:
         sayf ("\n%s doesn't speak any tongue you know: you can't haggle.", nm);
@@ -229,7 +219,7 @@ ask:
         sayf ("\n%s lies senseless.", nm);
         break;
     case SR_AS_FAR:
-        sayf ("\n%s is friendly already: that won't move it further.", nm);
+        sayf ("\n%s is friendly already: that won't move %s further.", nm, fk ? "them" : "it");
         break;
     case SR_WONT:
         sayf ("\n%s won't trade with you.", nm);
@@ -241,13 +231,13 @@ ask:
         sayf ("\nYou haven't the money: %s asks %s.", nl, pr);
         break;
     case SR_BROKE:
-        sayf ("\n%s hasn't the money: it would give %s.", nm, pr);
+        sayf ("\n%s hasn't the money: %s would give %s.", nm, fk ? "they" : "it", pr);
         break;
     case SR_SPURNED:
         sayf ("\nYou haggle too hard: %s takes offence, and won't deal with you now.", nl);
         break;
     default:
-        msg ("It won't trade.");
+        msg (fk ? "They won't trade." : "It won't trade.");
         break;
     }
     if (S.t) {
@@ -259,44 +249,25 @@ ask:
 #pragma rodata-name (pop)
 #pragma code-name (pop)
 
-/* "give the bandit 5 pennies", "offer the orc my dagger" (2026-11-02): no "to", the one given it the line's first word
-** after the verb that isn't the thing's, a number or a little word */
-static void given_to (void)
-{
-    const char* p = cl;
-    char w[16];
-
-    p = word_at (p, w);
-    while (*p) {
-        p = word_at (p, w);
-        if (w[0] && (w[0] < '0' || w[0] > '9') && strcmp (w, cmd.obj.word) && strcmp (w, "the") && strcmp (w, "a") &&
-            strcmp (w, "an") && strcmp (w, "my") && strcmp (w, "some") && strcmp (w, "your")) {
-            strcpy (cmd.other.word, w);
-            return;
-        }
-    }
-}
-
-/* 1 to ask the denizens (the sway's item, ix, iy filled in), or 0 (told why not) */
+/* 1 to ask the denizens (the sway's item, ix, iy filled in), or the world a gift (its item, iy's count), or 0 (told
+** why not) */
 unsigned char s_errand (void)
 {
     struct ireq* q = &HUB->ireq;
     unsigned char r;
-    unsigned n, w, v;
+    unsigned n;
     char t[16];
 
     walk_says ((const char*) W_SWAY);           /* (Its first words at once, the denizens the background: sway.c's) */
     if (cmd.action == VB_TRADE) {
-        return trade ();                        /* (The market, entertaining: part 15's, 2026-11-02) */
+        return trade ();                        /* (The market, entertaining: part trade's, 2026-11-02) */
     }
     hub_map (0);
     HUB->sway.item = HUB->sway.ix = HUB->sway.iy = 0;
     HUB->sway.actor = 0;
     q->sel = 0;
-    if (cmd.action == VB_GIVE_OBJECT) {         /* (A gift: the thing the character carries, then the one meant) */
-        if (!cmd.other.word[0]) {
-            given_to ();
-        }
+    if (cmd.action == VB_GIVE_OBJECT) {         /* (A gift: the thing the character carries, then the one meant: the
+                                                **   parser's other, "give the bandit 5 pennies" too) */
         hub_map (0);
         if (!cmd.other.word[0]) {
             msg ("Give it to whom?");
@@ -304,20 +275,16 @@ unsigned char s_errand (void)
         }
         q->to = 1;
         if (things (IO_FETCH, cmd.obj.word) != IR_OK) {
-            sayf ("\nYou have no %s.", cmd.obj.word[0] ? cmd.obj.word : "such thing");
+            say_no (A_HAVE_NO, cmd.obj.word);
             return 0;
         }
         hub_map (0);
         n = q->qty ? q->qty : 1;
         if (cmd.n && cmd.n < n) {
-            n = cmd.n;                          /* (A count of a lot: split off, the world's) */
-            HUB->sway.iy = n << 8;
+            HUB->sway.iy = cmd.n << 8;          /* (A count of a lot: split off, the world's) */
         }
-        v = q->value;
-        w = v && n > 0xFFFFU / v ? 0xFFFFU : v * n;
-        HUB->sway.item = q->item;
-        HUB->sway.ix = w;
-        HUB->sway.iy |= q->plural >> 1;         /* (Food: IO_DESCRIBE's reply, by its key) */
+        HUB->sway.item = q->item;               /* (The gift the world's to judge, its worth and its food too: hdens.c's
+                                                **   gift_go, one17c's) */
         strcpy (t, cmd.obj.word);
         strcpy (cmd.obj.word, cmd.other.word);
         strcpy (cmd.other.word, t);
@@ -331,8 +298,11 @@ unsigned char s_errand (void)
         }
         q->to = 0;
         if ((r = things (IO_FETCH, cmd.other.word)) != IR_OK) {
-            sayf (r == IR_NONE ? "\nYou see no %s here." : "\nThe %s can't be fetched from where it is.",
-                  cmd.other.word);
+            if (r == IR_NONE) {
+                say_no (A_SEE_NO, cmd.other.word);
+            } else {
+                sayf ("\nThe %s can't be fetched from where it is.", cmd.other.word);
+            }
             return 0;
         }
         hub_map (0);
@@ -343,11 +313,14 @@ unsigned char s_errand (void)
         HUB->sway.ix = cmd.n;                   /* (Its distance: "follow me at 3 squares") */
     } else if (cmd.order >= OR_OPEN) {          /* (A door's errand, 2026-11-02: the door found, as the character's own
                                                 **   command finds it: its square) */
-        if (cmd.obj.kind != OB_DOOR) {
-            msg ("Ask it to open which door?");
+        if (cmd.other.kind != OB_DOOR && cmd.other.kind != OB_WINDOW && cmd.other.kind != OB_PORTC) {   /* (The errand's
+                                                **   door, window or portcullis: the parser's other, the errand's thing;
+                                                **   a door's alone before 2026-11-21) */
+            msg ("Open which door?");           /* ("Ask it to ..." till 2026-11-17: an ally a person or a beast, not known
+                                                **   yet; "Fetch what?"'s way) */
             return 0;
         }
-        if (pick (OB_DOOR | PICK_TELL, cmd.obj.lies) != 1) {
+        if (pick (cmd.other.kind | PICK_TELL, cmd.other.lies) != 1) {
             return 0;
         }
         hub_map (0);

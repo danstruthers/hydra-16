@@ -1,9 +1,18 @@
 # Lab 2. A Hydra on Your PC
 
-> **THIS LAB:** Manual: Chapter 2, sections 2.1 and 2.2. About 45 minutes. You need a PC with a web browser, and
-> the emulator's page, `hydra-16.html`.
+> **THIS LAB:** One lesson. Manual: Chapter 2, sections 2.1 and 2.2. You need a PC with a web browser, and the
+> emulator's page, `hydra-16.html`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * start the emulator, and type a command into it;
+> * say where a file is safe, and where it isn't;
+> * save your SD card to a file, and load it again.
+>
+> **Words to know:** An **emulator** is a program that makes one computer behave like another. The **RAM disk**,
+> `/ram`, is a disk made of memory. The **SD card**, `/sd/0`, is the Hydra's memory card.
 
 ### Do
 
@@ -30,21 +39,22 @@
 | **Copy text** | |
 | **Sound** | |
 
-4. An experiment: where does a file survive? Make one file on the RAM disk and one on the SD card:
+4. Try an experiment to find where a file survives. Make one file on the RAM disk and one on the SD card:
 
 ```text
 /> echo hello >/ram/a.txt
 /> echo hello >/sd/0/a.txt
 ```
 
-   Then do each thing in the table, and look with `ls /ram` and `ls /sd/0`. Write **kept** or **gone**. (After each
-   one, press <kbd>RETURN</kbd> for a new shell, and make the files again if they've gone.)
+   First, guess. After each thing in the table, will each file be kept, or gone? Write your guesses. Then do each
+   thing, press <kbd>RETURN</kbd> for a new shell, and look with `ls /ram` and `ls /sd/0`. Write "kept" or "gone". If a
+   file has gone, make it again before you try the next thing.
 
-| After | `/ram/a.txt` | `/sd/0/a.txt` |
-|---|---|---|
-| Pressing **Reset** | | |
-| Pressing **Power cycle** | | |
-| Closing the page, and opening it again | | |
+| After | `/ram/a.txt`: my guess | `/ram/a.txt` | `/sd/0/a.txt`: my guess | `/sd/0/a.txt` |
+|---|---|---|---|---|
+| Pressing **Reset** | | | | |
+| Pressing **Power cycle** | | | | |
+| Closing the page, and opening it again | | | | |
 
 5. Open **Setup…**. ✎ What hardware does this Hydra have?
 
@@ -55,13 +65,18 @@
 
 <div class="write l2"></div>
 
+7. Now keep a copy of your SD card. In **Setup…**, press **Save card**. Then press **Load…**, choose the file you just
+   saved, and press **Power cycle with these**. ✎ What was the file called? Is `/sd/0/a.txt` still there?
+
+<div class="write"></div>
+
 ### Questions
 
 1. ✎ What is an emulator? In what way is it the *same* as a real Hydra, and in what ways is it different?
 
 <div class="write l3"></div>
 
-2. ✎ From your experiment: where should you keep work that matters? Why?
+2. ✎ Think about your experiment. Where should you keep work that matters? Why?
 
 <div class="write l2"></div>
 
@@ -73,15 +88,24 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** Where will you keep your work, from now on?
+
+<div class="write"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | start the emulator, and type a command into it |
-| ☐ | reset it, power cycle it, and change its hardware in Setup |
-| ☐ | say where a file is safe, and where it isn't |
-| ☐ | save my SD card to a file, and load it again |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | start the emulator, and type a command into it | 1, 2 |
+| ☐ | use its controls: pause it, speed it up, resize it, copy its text, and turn on its sound | 3 |
+| ☐ | reset it and power cycle it, and say where a file is safe, and where it isn't | 4 |
+| ☐ | change its hardware in Setup | 5, 6 |
+| ☐ | save my SD card to a file, and load it again | 7 |
 
-> **CHALLENGE:** ★ If you have the Hydra's files and Node.js (section 2.3), start the terminal emulator with
+> **CHALLENGE:** ★ You need the Hydra's files and Node.js for this (section 2.3). Start the terminal emulator with
 > `node reborn/sim/run.js -i`. Press <kbd>CTRL</kbd>-<kbd>A</kbd> and then <kbd>S</kbd>. What does it show? Then
-> <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>B</kbd>, type `r`, and then `c`. What were you looking at?
+> press <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>B</kbd>, type `r`, and then `c`. What were you looking at?
+
+</div>

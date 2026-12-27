@@ -1,5 +1,5 @@
 /*
-** read.c - (parts 25, 26) Dingus Quest Zero's writings read and copied, and their clues kept (the plan for the game between dungeons,
+** read.c - (parts read, clue) Dingus Quest Zero's writings read and copied, and their clues kept (the plan for the game between dungeons,
 ** its steps 9 and 10; HOUSE.md's reading and clues).  A writing is a theme's kind with a read rule (a plaque, a slab, a ledger,
 ** a pillar, a stand-in's tablet or scroll), or a thing that carries one: an old writing carried out of its own dungeon, a copy
 ** (items.h's KI_WRITING, KI_COPY: its clue by its fuel, life.h's).  Each has its clue (life.h's struct clue): its people's tongue
@@ -14,7 +14,7 @@
 ** Copied onto a sheet (paper or parchment, with charcoal, a pencil, or a quill and ink: the map's own things), by Drawing's
 ** test, the copy's quality its condition for a later reading.  The clues kept in clues.dat in the dungeon's folder (a record
 ** a rule: as it's read or copied, and every writing as the dungeon's left alive); dq0life carries them out (life.h's).
-** Part 25's (the reading), part 26's (the clues made, and a reading's other words), both overlay 21's bank: stubs read_cmd,
+** Part read's (the reading), part clue's (the clues made, and a reading's other words), both overlay 21's bank: stubs read_cmd,
 ** clue_make, clues_kept, more_said, swapped.  A part's data is its own and copied in afresh as it's called again (swap.inc's):
 ** what outlives a call to the other part is on the C stack or in the clues' files.
 */
@@ -33,12 +33,12 @@
 #include "life.h"
 #include "rs.h"
 
-/* ==== Part 26: the clues made, a reading's other words */
+/* ==== Part clue: the clues made, a reading's other words */
 
-#pragma code-name (push, "SW26CODE")
-#pragma rodata-name (push, "SW26RODATA")
-#pragma data-name (push, "SW26RODATA")
-#pragma bss-name (push, "SW26RODATA")
+#pragma code-name (push, "SW_clue_CODE")
+#pragma rodata-name (push, "SW_clue_RODATA")
+#pragma data-name (push, "SW_clue_RODATA")
+#pragma bss-name (push, "SW_clue_RODATA")
 #define K               K26                     /* (Its own) */
 #define path            path26
 static unsigned hs;                             /* (A writing's own dice: 16 bits, no long sums' code in the main RAM) */
@@ -65,7 +65,7 @@ static int __fastcall__ here_at (unsigned char n, unsigned char wr)
     } else {
         strcpy (path, "/ram");
     }
-    strcat (path, "/" CLUES_FILE);
+    strcat (path, "/" CLUE_FILE);
     if ((fd = open (path, wr ? O_RDWR | O_CREAT : O_RDONLY, 0644)) >= 0) {
         lseek (fd, (unsigned) n * CLUE_SIZE, SEEK_SET);
     }
@@ -307,12 +307,12 @@ void __fastcall__ s_swapped (unsigned char r)
 #pragma rodata-name (pop)
 #pragma code-name (pop)
 
-/* ==== Part 25: the reading */
+/* ==== Part read: the reading */
 
-#pragma code-name (push, "SW25CODE")
-#pragma rodata-name (push, "SW25RODATA")
-#pragma data-name (push, "SW25RODATA")
-#pragma bss-name (push, "SW25RODATA")
+#pragma code-name (push, "SW_read_CODE")
+#pragma rodata-name (push, "SW_read_RODATA")
+#pragma data-name (push, "SW_read_RODATA")
+#pragma bss-name (push, "SW_read_RODATA")
 
 static struct clue K;                           /* The clue at hand */
 static char path[56];
@@ -333,7 +333,7 @@ static int __fastcall__ clues_at (unsigned char top, unsigned n, unsigned char w
     } else {
         strcpy (path, "/ram");
     }
-    strcat (path, "/" CLUES_FILE);
+    strcat (path, "/" CLUE_FILE);
     if ((fd = open (path, wr ? O_RDWR | O_CREAT : O_RDONLY, 0644)) >= 0) {
         lseek (fd, (unsigned) n * CLUE_SIZE, SEEK_SET);
     }
@@ -376,7 +376,7 @@ static void __fastcall__ clue_place_said (unsigned char wr)
 }
 
 /* Clue id (K) read, at the steps cond (its apparent condition app's words first): the referee's test, the grade's words, the
-** clue kept as it's been read.  Its locals on the C stack: part 26's words called (a critical success's, a critical failure's) */
+** clue kept as it's been read.  Its locals on the C stack: part clue's words called (a critical success's, a critical failure's) */
 #pragma static-locals (push, off)
 static void __fastcall__ read_it (unsigned id, signed char cond, signed char app)
 {
@@ -389,35 +389,35 @@ static void __fastcall__ read_it (unsigned id, signed char cond, signed char app
     }
     n = K.state & ~CL_MORE;
     if (n > CL_UNREAD) {                        /* (Read before: what was read, the same again, untested) */
-        g = n == CL_PIECE ? G_MF : n == CL_WRONG ? G_CF : K.state & CL_MORE ? G_CS : G_MS;
+        g = n == CL_PIECE ? G_FAIL : n == CL_WRONG ? G_BADLY : K.state & CL_MORE ? G_WELL : G_PASS;
         goto told;
     }
     hub_map (0);
     q = &HUB->slot[SLOT_UI];
     q->kind = RS_TEST;
     q->actor = 0;
-    q->a = P_READ;
-    q->b = 0;
-    q->steps = cond;
-    q->w1 = id;
+    RS_TEST_PURPOSE (*q) = P_READ;
+    RS_TEST_HOW (*q) = 0;
+    RS_TEST_STEPS (*q) = cond;
+    RS_TEST_ITEM (*q) = id;
     strcpy (q->text, K.tongue[0] ? K.tongue : "common");
     strcat (q->text, " *");
     strcat (q->text, K.script[0] ? K.script : "ardic");
     q = hub_ask (SLOT_UI);
-    g = q->grade;
-    res = q->result;
+    g = RS_TEST_GRADE (*q);
+    res = RS_TEST_CANT (*q);
     q->state = REQ_FREE;
     if (res) {
         sayf (res == 1 ? "\nYou can't read: the marks on the %s mean nothing to you." : res == 2 ?
             "\nYou know the letters on the %s, but the words they spell are in a tongue you don't speak." :
             "\nThe %s is written in letters you've never learnt.", K.thing);
-        intend2 (I_WAIT, 100, 1);
+        intend2 (I_WAIT, 100, I_WAIT_W2 (0, 0, 1));
         return;
     }
-    K.state = g == G_MF ? CL_PIECE : g == G_CF ? CL_WRONG : g == G_CS ? CL_RIGHT | CL_MORE : CL_RIGHT;
-    clue_io (id, 1);                            /* (Kept first: part 26 called, this part's K is its image's again) */
+    K.state = g == G_FAIL ? CL_PIECE : g == G_BADLY ? CL_WRONG : g == G_WELL ? CL_RIGHT | CL_MORE : CL_RIGHT;
+    clue_io (id, 1);                            /* (Kept first: part clue called, this part's K is its image's again) */
 told:
-    if (g == G_MF) {                            /* (A piece of it: its first half, to a word's end) */
+    if (g == G_FAIL) {                            /* (A piece of it: its first half, to a word's end) */
         strcpy (lb, K.words);
         for (n = strlen (lb) / 2; n && lb[n] != ' '; --n) {
         }
@@ -425,19 +425,22 @@ told:
         msg (lb);
         sayf ("  The rest you can't make out, but it speaks of some place %s.", lies[(K.land & 15) % 6]);
     } else {
-        if (g == G_CF && here) {
+        if (g == G_BADLY && (id & CLUE_HERE)) {   /* (A copy read in its own dungeon too, as the writing read again
+                                                **   after it tells: HOUSE.md's reading and clues, "in its own
+                                                **   dungeon"; a copy's true words, the writing's swapped, till fix3,
+                                                **   2026-11-25: dq0reading's copy game) */
             swapped (id);                       /* (Into lb, its record read there; K again after it) */
             clue_io (id, 0);
             msg (lb);
         } else {
             msg (K.words);
         }
-        clue_place_said (g == G_CF);            /* (A wrong reading told as confidently as a right one) */
-        if (g == G_CS && here) {
+        clue_place_said (g == G_BADLY);            /* (A wrong reading told as confidently as a right one) */
+        if (g == G_WELL && here) {
             more_said ();
         }
     }
-    intend2 (I_WAIT, 600, 1);                   /* (A minute's reading) */
+    intend2 (I_WAIT, 600, I_WAIT_W2 (0, 0, 1));   /* (A minute's reading) */
 }
 #pragma static-locals (pop)
 
@@ -451,7 +454,7 @@ static unsigned char __fastcall__ reading (struct cmd* c)
 
     copy = c->skill == P_DRAW + 1;
     if (!c->obj.word[0]) {
-        msg (c->obj.kind ? "There's nothing written on it." : copy ? "Copy what?" : "Read what?");
+        unknown (c->obj.kind ? U_NOTE : U_WHAT);   /* ("There's nothing written on the way out.", "Read what?") */
         return Q_TOLD;
     }
     hub_map (SIGHT_BANK);
@@ -463,9 +466,9 @@ static unsigned char __fastcall__ reading (struct cmd* c)
     }
     walk_op = IO_PUT;                           /* (Its first words before this asking: walk_ahead's, sway.c) */
     walk_ahead (c->obj.word);
-    if (othings (IO_LOOK, c->obj.word, "", LM_COND) == IR_NOT_HERE) {
-        reach_go ();                            /* (Out of reach: walked over to first, then again, as any inspecting) */
-        return Q_TOLD;
+    if (othings (IO_LOOK | IO_GO, c->obj.word, "", LM_COND) == IR_GONE) {
+        return Q_TOLD;                          /* (Out of reach: walked over to first, then again, the one path for
+                                                **   things) */
     }
     r = othings (IO_PUZZLE, c->obj.word, "", copy ? TR_COPY : TR_READ);
     x = othings_x;
@@ -483,17 +486,17 @@ static unsigned char __fastcall__ reading (struct cmd* c)
             msg ("You have nothing to copy it onto: a sheet, and charcoal, a pencil, or a quill and ink.");
             return Q_TOLD;
         }
-        clue_make (x);                          /* (Made if it isn't: part 26's; this part's statics afresh after it) */
+        clue_make (x);                          /* (Made if it isn't: part clue's; this part's statics afresh after it) */
         x = othings_x;
         clue_io (CLUE_HERE | x, 0);
-        g = ask_b (RS_TEST, P_DRAW, 0)->grade;  /* (The book's Drawing, its Cartography first: the referee's) */
+        g = RS_TEST_GRADE (*ask_b (RS_TEST, P_DRAW, 0));  /* (The book's Drawing, its Cartography first: the referee's) */
         HUB->slot[SLOT_UI].state = REQ_FREE;
-        K.copy = g == G_CS ? 2 : g == G_MS ? 1 : g == G_MF ? -1 : -2;
-        sayf ("\nYou copy the marks of the %s onto your sheet, line by line: %s.", c->obj.word, g == G_CS ?
-            "a fair copy, every mark as it stands" : g == G_MS ? "a good copy" : g == G_MF ? "a rough copy, some of its marks guessed at" :
+        K.copy = g == G_WELL ? 2 : g == G_PASS ? 1 : g == G_FAIL ? -1 : -2;
+        sayf ("\nYou copy the marks of the %s onto your sheet, line by line: %s.", c->obj.word, g == G_WELL ?
+            "a fair copy, every mark as it stands" : g == G_PASS ? "a good copy" : g == G_FAIL ? "a rough copy, some of its marks guessed at" :
             "a poor copy, much of it botched");
         clue_io (CLUE_HERE | x, 1);
-        intend2 (I_WAIT, 6000, 1);              /* (Ten minutes' copying) */
+        intend2 (I_WAIT, 6000, I_WAIT_W2 (0, 0, 1));   /* (Ten minutes' copying) */
         return Q_TOLD;
     }
     if (r != PZ_DONE && r != PZ_OLD) {

@@ -33,7 +33,7 @@ has no storage.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -71,8 +71,10 @@ songs/
 ```
 
 HydraOS's own card (`reborn/bin/sdcard.img`) has the SDK's samples (`/sd/0/sample`, the C ones in `/sd/0/sample/c`, the
-assembler's sources in `/sd/0/sample/as`), the games (`/sd/0/games`), the sample songs (`/sd/0/songs`),
-the benchmarks (`/sd/0/bench`) and the IDML tour (`/sd/0/pages`).
+assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among them
+the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers), the IDML
+tour (`/sd/0/pages`) and the games, programs that aren't the system's (`/sd/0/games`: with them `hmchar`, a HarnMaster character made, in C,
+HyForth and hylang, its files in `/sd/0/games/lib`).
 
 ---
 
@@ -138,6 +140,11 @@ time isn't slowed by the card.  But a block still kept back is lost if the card 
   switching off.
 * After changing a card, **`echo init >/dev/sd/0/ctl`** (or just open it: a card's first open starts it).  `init` drops
   a block kept back, since the card may be another.
+
+**If the card won't take a block**, the driver tries it once more (it waits for a card that's busy, up to half a second),
+and then the write has failed.  A block kept back can fail as late as the file's close: `CLOSE` gives the error then, and
+`cp`, `mv` (which keeps the source), `tee`, `ed`, `as` and the languages say so.  The error is the file's whose block it
+was, never that of another file whose block needed the buffer.
 
 The RAM disks' writes go at once.  HydraFS writes in a safe order (a file's data, then the free map, then its directory
 entry), so a card pulled out loses at most what was being written, not the file system.

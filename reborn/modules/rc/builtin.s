@@ -1,6 +1,6 @@
 ; ****************************************************************************
-; builtin.s - rc's built-ins: what changes rc's own task (its directory, namespace, variables, input), and so
-; can't be a program.
+; builtin.s - rc's built-ins: what changes rc itself (its directory, variables, input), and so can't be a program.
+; (bind, mount, unmount and newns are programs, which rc runs in its own task: ../../programs/nsctl.s)
 ;   cd [dir]                    CHDIR (no dir: $home, else /)
 ;   exit [status]               rc ends ($status: the words given)
 ;   wait [task]                 the background tasks waited for (or one)
@@ -9,10 +9,6 @@
 ;   builtin cmd args            cmd as a built-in or a program (not a function)
 ;   whatis names                each as rc sees it: a variable, a function, a built-in, or the program run
 ;   shift [n]                   $*'s first n (1) words gone
-;   bind [-abc] new old         BIND (-a after, -b before; -c: creates there)
-;   mount [-abc] '#x' old [spec] MOUNT of device x
-;   unmount [new] old           UNMOUNT
-;   newns                       the default namespace (nslib.s: Plan 9's newns)
 ;   exec [cmd args]             cmd's program run in rc's place (EXEC: Plan 9's exec); rc goes on only if it can't be
 ;   speed [fast|slow [cmd args]] rc's speed (SPEED), said, or set; or cmd run at it, then rc's as it was.  What rc runs
 ;                               has rc's.  A 1.8D board's is always slow
@@ -24,10 +20,9 @@ bw:         .res        2                                   ; A word of the argu
 
 .bss
 bi:         .res        1                                   ; The built-in found
-bfl:        .res        1                                   ; bind's and mount's flags
+bfl:        .res        1                                   ; wait's task
 bq:         .res        1                                   ; <> 0: put_word's word quoted
 bbuf:       .res        PATH_MAX + 2                        ; A word, zero-terminated
-bbuf2:      .res        PATH_MAX + 2
 rc_speed:   .res        1                                   ; rc's own speed (as an abort puts it back)
 
 .code
@@ -275,14 +270,7 @@ b_builtin:
             bcs         :+
             jmp         builtin_run
 :
-            lda         xw
-            ldx         xw + 1
-            stz         xf
-            jsr         spawn_path
-            bcs         :+
-            jmp         wait_child
-:
-            jmp         status_error
+            jmp         run_prog                            ; (exec.s)
 
 @done:
             jmp         ok
@@ -325,6 +313,8 @@ b_whatis:
             ldx         p3 + 1
             jsr         list_count
             cmp         #1
+            bne         :+
+            txa
             bne         :+
             jsr         put_word
             bra         :++
@@ -585,21 +575,21 @@ find_path:
 
 ; ---- shift [n]
 b_shift:
-            lda         #1
-            sta         bfl
-            lda         (bw)
-            cmp         #LIST_END
-            beq         :+
-            jsr         word_num
-            sta         bfl
-:
             LDR         p1, s_star
             lda         #1
             jsr         var_get
             sta         p2
             stx         p2 + 1
+            lda         #1
+            sta         num
+            stz         num + 1
+            lda         (bw)
+            cmp         #LIST_END
+            beq         @drop
+            jsr         word_num
 @drop:
-            lda         bfl
+            lda         num
+            ora         num + 1
             beq         @set
             lda         (p2)
             cmp         #LIST_END
@@ -609,7 +599,11 @@ b_shift:
             jsr         list_next
             sta         p2
             stx         p2 + 1
-            dec         bfl
+            lda         num
+            bne         :+
+            dec         num + 1
+:
+            dec         num
             bra         @drop
 
 @set:
@@ -623,149 +617,7 @@ b_shift:
             jsr         var_set
             jmp         ok
 
-; ---- bind [-abc] new old
-b_bind:
-            jsr         flags
-            jsr         need2
-            bcc         :+
-            lda         #<s_twowords
-            ldx         #>s_twowords
-            jmp         rc_error_ax
-:
-            jsr         word_c                              ; new, old (r0, r1)
-            jsr         next_word
-            jsr         word_c2
-            lda         bfl
-            jsr         BIND
-            jmp         b_done
-
-; ---- mount [-abc] '#x' old [spec]
-b_mount:
-            jsr         flags
-            jsr         need2
-            bcs         @usage
-            ldy         #1                                  ; '#x': x
-            lda         (bw),Y
-            cmp         #'#'
-            bne         @usage
-            iny
-            lda         (bw),Y
-            pha
-            jsr         next_word
-            jsr         word_c2                             ; old
-            jsr         next_word
-            stz         r0
-            stz         r0 + 1
-            lda         (bw)
-            cmp         #LIST_END
-            beq         :+
-            jsr         word_c                              ; spec (r0; old r1 still)
-:
-            plx
-            lda         bfl
-            jsr         MOUNT
-            jmp         b_done
-
-@usage:
-            lda         #<s_mountuse
-            ldx         #>s_mountuse
-            jmp         rc_error_ax
-
-; ---- unmount [new] old
-b_unmount:
-            lda         (bw)
-            cmp         #LIST_END
-            bne         :+
-            lda         #<s_unmountuse
-            ldx         #>s_unmountuse
-            jmp         rc_error_ax
-:
-            lda         bw                                  ; One word: old; two: new old
-            ldx         bw + 1
-            jsr         list_next
-            sta         p0
-            stx         p0 + 1
-            lda         (p0)
-            cmp         #LIST_END
-            beq         @one
-            jsr         word_c                              ; (r0)
-            jsr         next_word
-            jsr         word_c2                             ; (r1)
-            bra         @go
-
-@one:
-            jsr         word_c2
-            stz         r0
-            stz         r0 + 1
-@go:
-            jsr         UNMOUNT
-            jmp         b_done
-
-; ---- newns
-b_newns:
-            jsr         ns_default
-            jmp         ok
-
 ; ---- The pieces
-
-; -a -b -c at bw's start: bfl (MREPL, MBEFORE, MAFTER, | MCREATE); bw past them
-flags:
-            stz         bfl
-@word:
-            lda         (bw)
-            cmp         #LIST_END
-            beq         @done
-            ldy         #1
-            lda         (bw),Y
-            cmp         #'-'
-            bne         @done
-            lda         (bw)
-            tax
-@char:
-            iny
-            dex
-            beq         @next
-            lda         (bw),Y
-            cmp         #'a'
-            bne         :+
-            lda         #MAFTER
-            tsb         bfl
-:
-            cmp         #'b'
-            bne         :+
-            lda         #MBEFORE
-            tsb         bfl
-:
-            cmp         #'c'
-            bne         :+
-            lda         #MCREATE
-            tsb         bfl
-:
-            bra         @char
-
-@next:
-            jsr         next_word
-            bra         @word
-
-@done:
-            rts
-
-; Two words at least at bw?  OUT: C = 1 if there aren't (the caller's usage error: LIST_END is $FF, so the
-; compare's carry says it)
-need2:
-            lda         (bw)
-            cmp         #LIST_END
-            beq         :+
-            lda         bw
-            ldx         bw + 1
-            jsr         list_next
-            sta         p0
-            stx         p0 + 1
-            lda         (p0)
-            cmp         #LIST_END
-:
-            rts
-.assert LIST_END = $FF, error, "need2: its carry"
 
 ; bw on to its next word
 next_word:
@@ -776,21 +628,10 @@ next_word:
             stx         bw + 1
             rts
 
-; Word bw into bbuf (or bbuf2: word_c2), zero-terminated, and r0 (word_c2: r1) the buffer, for the call it's a
-; name of (the other register kept).  PATH_MAX + 1 at most: too long a name's refused, not cut
+; Word bw into bbuf, zero-terminated, and r0 the buffer, for the call it's a name of.  PATH_MAX + 1 at most: too long
+; a name's refused, not cut
 word_c:
-            LDR         p0, bbuf
-            ldx         #0
-            bra         wc
-
-word_c2:
-            LDR         p0, bbuf2
-            ldx         #r1 - r0
-wc:
-            lda         p0
-            sta         r0,X
-            lda         p0 + 1
-            sta         r0 + 1,X
+            LDR         r0, bbuf
             lda         (bw)
             cmp         #PATH_MAX + 2
             bcc         :+
@@ -799,51 +640,35 @@ wc:
             tax
             tay
             lda         #0
-            sta         (p0),Y
+            sta         bbuf,Y
             cpx         #0
             beq         @done
 :
             lda         (bw),Y
             dey
-            sta         (p0),Y
+            sta         bbuf,Y
             bne         :-
 @done:
             rts
 
-; Word bw as a number (decimal): .A
+; Word bw as a number (decimal): num, and .A its low byte
 word_num:
             jsr         word_c
-            stz         t0
+            stz         num
+            stz         num + 1
             ldx         #0
 :
             lda         bbuf,X
-            beq         :+
-            sec
-            sbc         #'0'
-            cmp         #10
-            bcs         :+
-            pha
-            lda         t0
-            asl
-            asl
-            adc         t0
-            asl
-            sta         t0
-            pla
-            clc
-            adc         t0
-            sta         t0
+            jsr         num_digit                           ; (word.s; the 0 at its end isn't one)
             inx
-            bra         :-
-:
-            lda         t0
+            bcc         :-
+            lda         num
             rts
 
 .rodata
 b_names:    .byte       "cd", 0, "exit", 0, "wait", 0, "eval", 0, ".", 0, "builtin", 0, "whatis", 0, "shift", 0
-            .byte       "bind", 0, "mount", 0, "unmount", 0, "newns", 0, "exec", 0, "speed", 0, 0
-b_vec:      .word       b_cd, b_exit, b_wait, b_eval, b_dot, b_builtin, b_whatis, b_shift, b_bind, b_mount
-            .word       b_unmount, b_newns, b_exec, b_speed
+            .byte       "exec", 0, "speed", 0, 0
+b_vec:      .word       b_cd, b_exit, b_wait, b_eval, b_dot, b_builtin, b_whatis, b_shift, b_exec, b_speed
 s_speeds:   .byte       "fast", 0, "slow", 0
 s_home:     .byte       "home"
 s_root:     .byte       "/", 0
@@ -854,12 +679,7 @@ s_fn:       .byte       "fn ", 0
 s_brace:    .byte       " {", 0
 s_builtin:  .byte       "builtin ", 0
 s_dotuse:   .byte       "usage: . file [args]", 0
-s_mountuse: .byte       "usage: mount [-abc] '#x' old [spec]", 0
-s_unmountuse: .byte     "usage: unmount [new] old", 0
-s_twowords: .byte       "usage: bind [-abc] new old", 0
 
 .bss
 pathbuf_b:  .res        PATH_MAX + 1
 bstat:      .res        SR_SIZE
-
-.include "nslib.s"

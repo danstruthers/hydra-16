@@ -14,9 +14,13 @@ say so.
 `name: what: why`. The *why* is usually the system's own text for an error (Appendix G): `not found`,
 `read-only`, `is a directory`.
 
-**Options** are single letters after a `-`, and letters can be joined: `-ld` is `-l -d`. They come before the
-other arguments. `-` alone is not an option, and unless an entry says otherwise it is not standard input either:
-it is a file called `-`.
+**Options** are single letters after a `-`, and they come before the other arguments. In most programs letters
+can be joined, `-ld` being `-l -d`, and `--` ends the options, so that the argument after it can start with a `-`
+(`rm -- -x` removes the file `-x`). The exceptions: rc's `-c`, `-l` and `-i`, and the languages' `-l`, must each
+be a word of its own; an option that takes a value has the value as the next word (calc's `-b` and `-d`, dis's
+`-l` and `-o`, grep's `-e`, bankrun's `-n`); and rc, the languages, `db`, `dis` and `bankrun` don't take `--`.
+`-` alone is not an option, and unless an entry says otherwise it is not standard input either: it is a file
+called `-`.
 
 **Paths.** A path in an argument can be at most 127 characters long once it has been made absolute.
 
@@ -25,10 +29,11 @@ they are used in a pipe.
 
 **Where a program runs.** Most of the programs here are bank programs. A plain command that a shell waits for,
 at rc's prompt or HyForth's, runs one in the shell's own task, from a RAM bank where it stays loaded for the next
-time; in a pipeline or in the background it has a task of its own. `as`, `new-window` and `tail` always have a task
-of their own. So do the programs that aren't bank programs, which are read into it as they start: `bankrun`, `calc`,
-`db`, `dis`, `ed`, `edit`, `exportfs`, `grep`, `sort` and `start`. None of the programs that run in a shell's task changes its environment, namespace or
-current directory.
+time; in a pipeline or in the background it has a task of its own. `as`, `new-window` and `tail` always have a
+task of their own. So do the programs that aren't bank programs, which are read into their task as they start:
+`bankrun`, `calc`, `db`, `dis`, `ed`, `edit`, `exportfs`, `grep`, `sort` and `start`. None of the programs that run in
+a shell's task changes its environment, namespace or current directory,
+but `bind`, `mount`, `unmount` and `newns`, whose purpose that is.
 
 ## as
 
@@ -47,7 +52,9 @@ as [-bl] {file.s | -} [out | -]
 
 *out*
 : The file to write. If it is left out, the source's name without its `.s`; for a source read from standard
-  input, standard output. `-` writes to standard output.
+  input, standard output. `-` writes to standard output. A source whose name doesn't end `.s` must be given an
+  *out*: without one, `as` says `as: file.s's name doesn't end .s: give the output's (as file.s out)` and
+  assembles nothing.
 
 `-l`
 : Write a labels file too, *out*`.lbl`: every label and its address, which `db` and `dis -l` read. It needs a
@@ -66,7 +73,7 @@ the `ASM` blocks of a HyBASIC program.
 #### Exit status
 
 Empty on success. `1` if the source can't be read, or has a mistake, which is reported as `as: file:line:
-message`. `usage` for bad arguments.
+message`, or if its name doesn't end `.s` and there is no *out*. `usage` for bad arguments.
 
 #### See also
 
@@ -88,37 +95,44 @@ status 1
 
 ## bankrun
 
-A program: runs a child bank program, to try it.
+A program: runs a bank program's child, to try it.
 
 #### Syntax
 
 ```text
-bankrun [-n N] file [argument ...]
+bankrun [-n N] child [argument ...]
 ```
 
 #### Arguments
 
-*file*
-: A child: a bank program that other programs load and call (a `.bp` file). `/rom/lib/bank/hello.bp` is one.
-
-*argument*
-: Arguments for the child, whose first is always *file* itself.
+*child*
+: A child's file, a name ending `.bp`. A **child** is a piece of a program kept in a file of its own, which the
+  program loads into a RAM bank and calls like a subroutine, in the program's own task (`BANK_LOAD`, Chapter 3
+  of this book). The arguments after it are the child's.
 
 `-n` *N*
-: Call it *N* times, and print how many ticks the calls took.
+: Call the child *N* times, and then print how long the calls took, as `N calls: T ticks` (a tick is a
+  two-hundredth of a second).
 
 #### Description
 
-The child is loaded into a RAM bank and its function `run` is called. It uses `bankrun`'s own C library, so it can print.
+`bankrun` loads the child into a RAM bank of its own and calls the child's function `run`, as `run(argc, argv)`:
+the child's own name is the first of the arguments, as a program's is. A child can use what `bankrun` has of the
+C library (`printf`, the files, the strings, `malloc`). `/rom/lib/bank/hello.bp` is one to try: it prints its
+arguments and returns how many there were, so `bankrun /rom/lib/bank/hello.bp one two` ends with the status `2`.
+
+A child that can't be loaded is reported on standard output, as `bankrun: child: why`: `no such file, or not
+read whole`, `not a bank program` (the file isn't a child), `no run in it`, `uses what bankrun hasn't: ` and the
+name it wanted, `its zero page too much`, `no bank free`, `no exports' file`, `not set up`.
 
 #### Exit status
 
-The value `run` gave (the last call's, with `-n`). `1` for bad arguments, after the usage line, or if *file* can't be
-loaded or has no `run`, after a message.
+The number `run` returns: 0 is success. `1` if the child couldn't be loaded. With no child, `bankrun` prints its
+usage line, and the status is `1`.
 
 #### See also
 
-Section 29.6.
+`BANK_LOAD` and `RUN` (Chapter 3 of this book); section 29.6.
 
 #### Example
 
@@ -149,7 +163,8 @@ basic [-l] [file [argument ...]]
 #### Description
 
 With no file, HyBASIC starts at its prompt, where lines are run as they are typed and numbered lines build a
-program. `SYSTEM` or `BYE` leaves it.
+program. `SYSTEM` or `BYE` leaves it. When its standard input is the console, with `-l` or without, it first
+prints the line `HyBASIC (QuickBASIC's kind), BYE to end`; running a file, or reading a pipe, it doesn't.
 
 #### Exit status
 
@@ -390,7 +405,7 @@ of the clock gives.
 
 Without `-r`, a *from* that is a directory is reported and skipped. With `-r`, the directory is made at the
 destination (one already there is used as it is), and then everything in it is copied in the same way, down to
-16 directories deep.
+16 directories deep. A directory is not copied into itself, or into a directory inside it.
 
 #### Exit status
 
@@ -506,7 +521,9 @@ db -p task
 #### Arguments
 
 *program*
-: A program to start under the debugger, stopped before its first instruction, with its arguments.
+: A program to start under the debugger, stopped before its first instruction, with its arguments. A name with
+  no `/` in it is looked for in `/bin` only (not along `$path`): `db hi` is `/bin/hi`, and a program of your own
+  is named by its path, `db ./hi`.
 
 `-p` *task*
 : Attach to a task that is already running, by its number.
@@ -518,8 +535,9 @@ breakpoints. Its own commands are typed at its `db>` prompt (Chapter 30).
 
 #### Exit status
 
-Empty when it was left with `q`. `usage` for bad arguments, `not started` if the program can't be started, `no task` if
-there is no task of that number, and `not stopped` if it can't be stopped.
+Empty when `db` is left with its `q`. `usage` with no arguments, or an option other than `-p` *task*. `not
+started` if the program couldn't be started (`db: /bin/hi: not found`); `no task` if there is no task of that
+number; `not stopped` if a running task couldn't be stopped.
 
 #### See also
 
@@ -541,11 +559,12 @@ One line is printed for each disk the storage driver has started, under a headin
 under `/sd`, or the letter of a built-in disk), its kind, the size of its file system, how much of that is
 free, and its label. A disk that has no file system is listed with its own size.
 
-Arguments are ignored.
+`df` takes no options: one (a word starting with `-`) prints the usage line, `usage: df`. Other arguments are
+ignored.
 
 #### Exit status
 
-Empty.
+Empty. `usage` for an option.
 
 #### See also
 
@@ -557,7 +576,7 @@ Empty.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -575,7 +594,9 @@ dis [-cnw] [-l labels] [-o addr] file
 #### Arguments
 
 *file*
-: A program: one that `as` made, or any of those in `/rom/bin`; or with `-o` a file of raw bytes.
+: A program, as `as` makes one; a bank program, like most of those in `/rom/bin`, which is shown as it runs, at
+  $8000 (section 29.6); or with `-o` a file of raw bytes. Any other file is refused, as `not a HYX2 RAM program
+  nor a bank program`.
 
 `-l` *labels*
 : Use the names in a labels file (`as -l`'s) for the addresses they belong to.

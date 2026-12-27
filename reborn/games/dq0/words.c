@@ -18,7 +18,6 @@
 ** while the rest is worked out; and added at lb's end as it's kept (lbe), not looked for each time.
 */
 
-unsigned char __fastcall__ hide (const char* w);   /* (Part 18's: main.c's) */
 #pragma code-name ("OV2CODE")
 #pragma rodata-name ("OV2RODATA")
 
@@ -40,8 +39,8 @@ static const char* const count[5] = { "", "one", "two", "three", "four" };
 
 static struct sight* S;
 
-/* The words so far said, and out: lb begun again (look.c's lb_said: none a look's said already this answer) */
-#define lb_out  lb_said
+/* (The words so far said, and out, lb begun again: look.c's lb_out, its room's name put in first if names were given;
+** lbsaid.s's lb_said, none a look's said already this answer) */
 
 /* Words added to lb: a sentence begun (a look's, streamed), those before it said first */
 #pragma register-vars (push, on)
@@ -258,6 +257,8 @@ static void zones (void)
 /* ---- The ceiling in general words (the user's: a high ceiling, a low, rough one), as it's seen at a glance: its kind,
 ** and how high it is (low, under 8 feet; high, over 12; lofty, over 20), added to lb (its record sight_copy; seen.c's
 ** once, overlay 7's, its room) */
+static const char c_flat[] = " The ceiling is flat", c_dome[] = " The ceiling is a dome,", c_rough[] = " The ceiling is rough stone",
+    c_slopes[] = " The ceiling slopes";                 /* (A glance's and a close look's: once, overlay 2's room, 2026-11-18) */
 static void ceiling_glance (void)
 {
 #define S sight_copy
@@ -266,9 +267,8 @@ static void ceiling_glance (void)
     unsigned char k = S.ceil != C_ROUGH && S.ceil != C_SLOPED && S.cwall >= S.cmid ? C_FLAT : S.ceil, h;
 
     h = S.cmid < 8 ? 0 : S.cmid <= 12 ? 1 : S.cmid <= 20 ? 2 : 3;
-    add (k == C_FLAT ? " The ceiling is flat" : k == C_BARREL ? " A barrel vault arches" : k == C_DOME ?
-         " The ceiling is a dome," : k == C_CATHEDRAL ? " A pointed vault rises" : k == C_SLOPED ?
-         " The ceiling slopes" : " The ceiling is rough stone");
+    add (k == C_FLAT ? c_flat : k == C_BARREL ? " A barrel vault arches" : k == C_DOME ? c_dome : k == C_CATHEDRAL ?
+         " A pointed vault rises" : k == C_SLOPED ? c_slopes : c_rough);
     add (k == C_SLOPED ? (S.cmid >= S.cwall + 6 ? " steeply, high on one side and low on the other." :
          ", higher on one side.") : k == C_FLAT || k == C_ROUGH ? and[h] : over[h]);
 #undef S
@@ -289,7 +289,8 @@ static void ceiling (void)
     }
     switch (S->ceil != C_ROUGH && S->cwall >= S->cmid ? C_FLAT : S->ceil) {   /* (A vault no higher in the middle: flat) */
     case C_FLAT:
-        add (" The ceiling is flat, ");
+        add (c_flat);
+        add (", ");
         addn (S->cmid);
         add (" feet up.");
         return;
@@ -297,20 +298,23 @@ static void ceiling (void)
         add (" A barrel vault rises to ");
         break;
     case C_DOME:
-        add (" The ceiling is a dome, ");
+        add (c_dome);
+        add (" ");
         break;
     case C_CATHEDRAL:
         add (wl_said[1]);                       /* (" A pointed vault ...": the main RAM's, look.c's: overlay 2's room) */
         break;
     case C_SLOPED:
-        add (" The ceiling slopes from ");
+        add (c_slopes);
+        add (" from ");
         addn (S->cmid);
         add (" feet down to ");
         addn (S->cwall);
         add (".");
         return;
     default:
-        add (" The ceiling is rough stone, about ");
+        add (c_rough);
+        add (", about ");
         addn (S->cmid);
         add (" feet up.");
         return;
@@ -358,8 +362,8 @@ static void room (void)
             goto told;
         }
     } else {
-    if (S->size != S_PART) {                    /* (Where in it, its size and shape: slice 4.0's, part 8's) */
-        art = lbe + room_where ();              /* (Its words put in lb, at its end: part 8's) */
+    if (S->size != S_PART) {                    /* (Where in it, its size and shape: slice 4.0's, part where's) */
+        art = lbe + room_where ();              /* (Its words put in lb, at its end: part where's) */
         lbe += strlen (lbe);
     } else {
         add ("You can see part of a");
@@ -463,12 +467,19 @@ static void passage (void)
 /* What the character perceives, in words, into lb (from look.c's copy of the hub's record) */
 void o_words (void)
 {
+    if (starting) {
+        starting = 2;                           /* (The game's first look begun: no more of the start's dots, o_dots';
+                                                **   the user's, 2026-11-13) */
+    }
     *(lbe = lb) = 0;
     lbn = 0;
     S = &sight_copy;
     if (sight_close & 16) {                     /* (The traces read: the world's words, I_TRACE's, the UI bank's
                                                 **   tread) */
         hub_mem (UI_BANK, lb, UIREC->trtext, sizeof UIREC->trtext);
+        if (*lb < ' ') {
+            tt_words (UIREC->trtext);           /* (Coded, the well's: said.txt's SA rows, the user's, 2026-11-16) */
+        }
         lbe = lb + strlen (lb);
         if (lb_stream) {
             lb_out ();
@@ -479,8 +490,8 @@ void o_words (void)
         felt_words (FW_NEW);                    /* (A walk over for a command just done: only what's new: overlay 17's) */
         return;
     }
-    if (sight_close & 32) {
-        felt_words (FW_NEW);                    /* (A walk over for a command just done: only what's new: overlay 17's) */
+    if (sight_close & 64) {
+        opening (sight_close & 3);              /* (One opening looked at, the room look's words of it: way.c's opened) */
         return;
     }
     if (sight_close & 8) {
@@ -507,49 +518,9 @@ void o_words (void)
 #pragma code-name (push, "OV16CODE")
 #pragma rodata-name (push, "OV16RODATA")
 #pragma local-strings (push, on)
-/* A thing worked (the things' IO_FILL, IO_SHUT, IO_HIDE: its words said), its time (the request's x): quietly; a
-** timed work's (HOUSE.md's long tasks: the reply's qty its long task's kind, item its thing's kind), its first words (a
-** long task's begun, task.c's) and a long task of the UI's (I_WAIT's kind), its command kept (the UI bank's) and
-** carried out again as its time's up (main.c's reach 3: its end, 4, the things' IO_DONE, the test made then); done,
-** nothing more */
-static void __fastcall__ worked (unsigned char action)
-{
-    unsigned char k, n;
-    unsigned t;
-
-    hub_mem (0, &k, &HUB->ireq.qty, 1);
-    hub_mem (0, &n, &HUB->ireq.item, 1);
-    hub_mem (0, &t, &HUB->ireq.x, 2);
-    if (action != IR_OK || !k || reach == 4) {
-        msg (lb);
-        if (action == IR_OK && reach != 4) {
-            intend2 (I_WAIT, t, 1);
-        }
-        if (action == IR_OK && reach == 4) {    /* (A timed work's end, the reach's steps to come: the UI waits for them;
-                                                **   the torch to light again by its own steps: HOUSE.md's) */
-            hub_mem (0, &k, &HUB->ireq.y, 1);
-            if (k >= 0xFD) {
-                if (k == 0xFE) {
-                    cmd.action = VB_LIGHT_OBJECT;
-                    cmd.aux = IO_LIGHT;
-                    cmd.other.word[0] = 0;
-                    cmd.obj.sel = 0;
-                    hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
-                    reach = 5;
-                }
-                intend2 (I_WAIT, 1, 1);
-            }
-        }
-        return;
-    }
-    what_hi = n & 0x80;
-    task_words (TE_BEGUN | k << 8, k < LT_PACKOFF ? n | 0x80 : n);    /* (The steps' kinds, 8 bits: a mang sharpened) */
-    hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
-    reach = 3;
-    intend2 (I_WAIT, t, k << 8 | (n & 0x7F) << 1 | 1);
-}
-
-/* What's carried told (the things' words, IO_LIST's: past lb's size in pieces, each ending at a word's end) */
+/* What's carried told (the things' words, IO_LIST's): a line at a time, each thing's own words worded (tt_words: the
+** world's SAY_LI, said.txt's LI.item, the look's lists, 2026-11-16; in pieces of lb's size before, each ending at a
+** word's end) */
 void __fastcall__ o_list_say (unsigned char first)
 {
     unsigned off = 9, n;                        /* (Past "You carry": told before the world's asked, the user's D17) */
@@ -560,98 +531,28 @@ void __fastcall__ o_list_say (unsigned char first)
         t_flush ();
         return;
     }
-    do {
-        hub_mem (UI_BANK, lb, UIREC->things_text + off, sizeof lb - 1);
-        lb[sizeof lb - 1] = 0;
-        n = strlen (lb);
-        e = 0;
-        if (n == sizeof lb - 1 && (e = strrchr (lb, ' ')) != 0) {
-            *e = 0;
-            n = e - lb;
+    for (;;) {
+        for (n = 128; ; n = sizeof lb - 1) {    /* (Its line, as the world put it: 128 bytes read first, a line
+                                                **   short, the rest of lb's if not) */
+            hub_mem (UI_BANK, lb, UIREC->things_text + off, n);
+            lb[n] = 0;
+            if (!*lb || (e = strchr (lb + 1, '\n')) != 0 || strlen (lb) < n || n == sizeof lb - 1) {
+                break;
+            }
         }
+        if (!*lb) {
+            break;
+        }
+        if (e) {
+            *e = 0;
+        }
+        n = strlen (lb);
+        tt_words (0);                           /* (Its codes worded, the line's rest kept: not read again) */
         say (lb);
         off += n;
-    } while (e);
-}
-
-/* The commands that want nothing but their action, past main.c's chores (its default's: part 2 has no room): 1 if
-** it was one of them, carried out; each slice's own cases here, its work in its own part or overlay */
-unsigned char __fastcall__ o_more (unsigned char action)
-{
-    unsigned char d = reach == 4 ? IO_DONE : 0;    /* (A timed work's end: main.c's reach) */
-
-    switch (action) {
-    case VB_META_TIME:                          /* (The time it believes: time.c's, 2026-10-31) */
-        time_ui (TU_TELL);
-        break;
-    case VB_FILL_OBJECT:                        /* (A light renewed, slice 4.1's: "fill the lantern", "dip the torch in
-                                                **   the oil", the things' IO_FILL; its time, quietly: a timed work) */
-        if (strstr (cl, "sharpen") || strstr (cl, "hone") || strstr (cl, "whet")) {
-            d |= IO_SHARP;                      /* (A blade's words: a light has no edge, the things') */
-        }
-        worked (othings (IO_FILL | IO_STEPS, cmd.obj.word, cmd.other.word, d));
-        break;
-    case VB_OBSERVE_IN:                         /* (Looked into a thing, onto it: "look in the sack", "look on the */
-                                                /*   table", "look into the well", the user's, 2026-10-21; the */
-                                                /*   world's IO_INSIDE; a way, "look into the passage", a look */
-                                                /*   that way, way.c's) */
-        if (cmd.obj.kind) {
-            look_way (VB_OBSERVE_THROUGH);
-            break;
-        }
-        action = othings (IO_INSIDE | IO_STEPS, cmd.obj.word, "", 0);
-        if (action == IR_NOT_HERE) {
-            reach_go ();                        /* (Out of reach: walked over to first, then again) */
-        } else if (action == IR_NONE) {
-            sayf ("\nYou see no %s here.", cmd.obj.word);
-        } else if (action == IR_OK) {           /* (IR_NO: a step of the reach first, part 19's) */
-            msg (lb);
-            intend2 (I_WAIT, 30, 1);            /* (A look's three seconds) */
-        }
-        break;
-    case VB_TIE_OBJECT:                         /* (A rope's: the things', wrope.c's, IO_HIDE's shape; a sack's tie, as it's */
-    case VB_UNTIE_OBJECT:                       /*   opened or closed) */
-        if (hide (HD_ROPE)) {
-            worked (othings (IO_HIDE | IO_STEPS, cmd.obj.word, cmd.other.word,
-                d | IO_ROPE | (action == VB_UNTIE_OBJECT ? RP_UNTIE : cmd.aux)));
-            break;
-        }
-        cmd.aux = action == VB_UNTIE_OBJECT ? PA_OPEN : PA_CLOSE;
-    case VB_OPEN_OBJECT:                        /* (A thing that closes, worked: "open the chest", "untie the */
-    case VB_CLOSE_OBJECT:                       /*   sack", "pick the chest's lock", "force the chest", the */
-    case VB_UNLOCK_OBJECT:                      /*   user's; the world's IO_SHUT, a lid, a tie, a stopper, a */
-    case VB_FORCE_OBJECT:                       /*   lock; none of that name, a door's work: main.c's, 0) */
-    case VB_LOCK_OBJECT:
-        if (!cmd.obj.word[0] || cmd.obj.kind) {
-            return 0;
-        }
-        action = othings (IO_SHUT | IO_STEPS, cmd.obj.word, "", (action == VB_LOCK_OBJECT ? PA_LOCK : cmd.aux) | d);
-        if (action == IR_NONE) {
-            if (cmd.action != VB_LOCK_OBJECT) {
-                return 0;
-            }
-            sayf ("\nYou see no %s here.", cmd.obj.word);
-        } else if (action == IR_NOT_HERE) {
-            reach_go ();
-        } else {
-            worked (action);                    /* (Its lock picked, it forced: a timed work) */
-        }
-        break;
-    case VB_EAT_OBJECT:                         /* (Eating, drinking: part 12's, slice 4.9's) */
-    case VB_DRINK:
-        feed (action == VB_EAT_OBJECT);
-        break;
-    case VB_HIDE:                               /* (A thing hidden, begun: main.c's hide, the things' IO_HIDE) */
-        worked (IR_OK);
-        break;
-    case VB_TEND:                               /* (First aid: part 12's, slice 4.3's) */
-        tend ();
-        break;
-    default:
-        return 0;
     }
-    return 1;
 }
+
 #pragma local-strings (pop)
 #pragma code-name (pop)
 #pragma rodata-name (pop)

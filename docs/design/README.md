@@ -53,6 +53,8 @@ chapters.
   text, and back.
 * [GRID.md](plans/GRID.md): the grid's browsers for the Hydra and the PC, `textsurf` (a terminal) and `surf` (the Vera X's
   graphics): their libraries, keys and events, in nine steps, all built.
+* [BROWSE.md](plans/BROWSE.md): a host's folders in both, as an FTP site's in a web browser: a listing, copies kept, and
+  what a host shows (`gridhost.js`, `exportfs -n`).
 * [DISKS.md](plans/DISKS.md): RAM and ROM disks as HydraFS volumes, with program caches.
 * [TASKS.md](plans/TASKS.md): fewer standing tasks: init becomes the shell, the kernel starts init for each window,
   a driver's own work between its calls (`SRV_NAP`), and GPIO, I2C and the input controller in `kdev`.
@@ -65,6 +67,10 @@ chapters.
   (HydraOS's storage driver keeps it, unchanged).
 * [SHELL.md](plans/SHELL.md), [IO_PLAN.md](plans/IO_PLAN.md), [MMU_PLAN.md](plans/MMU_PLAN.md),
   [REORG_PLAN.md](plans/REORG_PLAN.md): the old system's shell, IO, memory manager and ROM reorganisation.
+* [REVIEW.md](plans/REVIEW.md): the review of December 2026: faults, speed, the C interface, the utilities, and the folders
+  (`reborn/` to become `hydra-os/`), with what was decided.
+* [MERGE.md](plans/MERGE.md): (done) the game's branch, `reborn-commands`, merged into `reborn`, and what's left after it.
+* [CLIB.md](plans/CLIB.md): (a plan) one copy of the C library in the paged ROM, for every C program.
 * [CODE_REVIEW.md](plans/CODE_REVIEW.md): a review of the old system's software, with bugs, budgets and
   recommendations.
 * [IDEAS.md](plans/IDEAS.md): ideas for later (wait states for board V2, ...).

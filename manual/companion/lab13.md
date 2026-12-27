@@ -1,9 +1,18 @@
 # Lab 13. Pictures
 
-> **THIS LAB:** Manual: Chapter 16, sections 16.1 to 16.4. About an hour. You need a Hydra with a Vera X. The web
-> emulator has one unless it's been turned off in Setup; for the terminal emulator, start it with `--vera --view`.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 16, sections 16.1 to 16.4.
+> You need a Hydra with a Vera X. The web emulator has one unless it's been turned off in Setup. For the terminal
+> emulator, start it with `--vera --view`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * turn on a picture under the text, and draw lines, boxes and circles on it, in colours you choose;
+> * find a point on the screen from its two numbers.
+>
+> **Words to know:** A **bitmap** is a picture made of dots. A point's **coordinates** are its two numbers, *x*
+> and *y*. *x* is how far across the point is. The **pen** is the colour that the next shapes are drawn in.
 
 ### Do
 
@@ -16,7 +25,7 @@
 
 <div class="write l2"></div>
 
-3. Turn on a **bitmap**, a picture made of dots, under the text, and draw on it. Each line is a command to the
+3. Turn on a bitmap under the text, and draw on it. Each line is a command to the
    screen's `draw` file.
 
    The screen has a shell of its own, and its text would be in front of your picture, so the first line hides it.
@@ -34,6 +43,11 @@
 /> echo line 40 30 280 190 >/dev/vid/draw
 ```
 
+   ✎ First, guess. The last line goes from (40, 30) to (280, 190). Will it start at the box's top left corner, or
+   at its bottom left? Then type the lines.
+
+<div class="write"></div>
+
    ✎ Sketch what's on the screen, and label each shape with the command that drew it.
 
 <div class="space s2"></div>
@@ -43,14 +57,19 @@
 
 <div class="write l2"></div>
 
-5. ✎ Work out, on paper, the commands to draw a house: a square for the walls, a triangle of three lines for the
-   roof, a filled door (`bar`), and a round window (`disc`). Write them here, then type them in. Fix them until
-   it looks like a house.
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 5. If the bitmap has gone, turn it
+> on again first, with the first two lines of step 3.
+
+5. ✎ On paper, work out the commands to draw a house. It needs a square for the walls and a triangle of three
+   lines for the roof. Give it a filled door with `bar`, and a round window with `disc`. Write the commands here,
+   then type them in. Fix them until it looks like a house.
 
 <div class="write l8"></div>
 
-6. Typing `echo ... >/dev/vid/draw` every time is slow. Put your house's commands in a script, one to a line, with a
-   function called `d` to do the `echo` for you. Make the script with `edit /ram/house`. It begins like this:
+6. Typing `echo ... >/dev/vid/draw` every time is slow. Put the commands for your house in a script instead, one to
+   a line. A function called `d` does the `echo` for you. Make the script with `edit /ram/house`. It begins like
+   this:
 
 ```text
 fn d { echo $* >/dev/vid/draw }
@@ -73,7 +92,7 @@ d pen 14
 
 <div class="write l2"></div>
 
-2. ✎ What's a pixel (a dot)? How many are there in a 320 by 240 bitmap?
+2. ✎ What's a pixel, or dot? How many are there in a 320 by 240 bitmap?
 
 <div class="write"></div>
 
@@ -91,15 +110,28 @@ d pen 14
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** Your picture was drawn by writing words to a file. Why keep a drawing as a file of commands,
+> when you could keep the picture?
+
+<div class="write l2"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | turn a bitmap on and off |
-| ☐ | find a point from its *x* and *y* |
-| ☐ | draw lines, boxes and circles, in the colours I choose |
-| ☐ | keep a drawing as a file of commands, and draw it again |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | say how the Vera X's screen differs from the serial console | 1 |
+| ☐ | read the screen's settings | 2 |
+| ☐ | turn a bitmap on, and draw a circle, a box and a line in the colours I choose | 3 |
+| ☐ | find a point from its *x* and *y* | 4 |
+| | **Extra steps** | |
+| ☐ | plan a drawing on paper, and draw it with filled shapes | 5 |
+| ☐ | keep a drawing as a file of commands, and draw it again | 6 |
+| ☐ | write on the picture, and turn the bitmap off | 7 |
 
 > **CHALLENGE:** ★ Write an rc script that draws ten circles, each bigger than the last, each in a different
 > colour. You'll need a `for` loop, and `calc` to work out each radius. Then make them all share a centre... or
 > not.
+
+</div>

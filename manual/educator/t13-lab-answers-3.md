@@ -2,7 +2,7 @@
 
 ## Lab 16. HyForth: The Stack
 
-**1.** (Each line is followed here by enough `drop`s to clear the stack.)
+**1.** Here, each line after the first starts with enough `drop`s to clear the stack.
 
 ```session
 /> 1 2 3 .s
@@ -36,8 +36,8 @@
 2
 ```
 
-**3.** It's a comment: a **stack diagram**, saying that `square` takes one number and leaves one. HyForth skips
-everything between `(` and `)`. It's for the reader.
+**3.** It's a comment, called a **stack diagram**. It says that `square` takes one number and leaves one. HyForth
+skips everything between `(` and `)`, so the diagram is only for the reader.
 
 ```session
 /> : square ( n -- n*n ) dup * ;
@@ -60,7 +60,8 @@ everything between `(` and `)`. It's for the reader.
 Hello from Sam
 ```
 
-**5.** The prompt becomes a tab, so the line starts further in: HyForth is still inside the definition, compiling. A `;` ends it.
+**5.** The prompt becomes a tab, so the line starts further in. HyForth is still inside the definition, compiling. A
+`;` ends it.
 
 **6.**
 
@@ -73,10 +74,10 @@ division by zero
 
 **Questions.**
 
-1. A pile of numbers. A number typed goes on the top, and words take their numbers from the top and put their
-   answers back there: the last one on is the first one off, like a stack of plates.
-2. The order of the words *is* the order things are done in, so no brackets are ever needed, and no rules about
-   which operation comes first. (And it makes the language tiny: every word works the same way.)
+1. A pile of numbers. A number typed goes on the top. Words take their numbers from the top and put their answers
+   back there. The last one on is the first one off, like a stack of plates.
+2. The order of the words *is* the order things are done in. So no brackets are ever needed, and no rules about
+   which operation comes first. It also makes the language tiny, because every word works the same way.
 3. `.` takes the top number off the stack and prints it. `.s` shows the whole stack, and leaves it alone.
 4. There's no space before the `;`. Forth reads `2*;` as one word, doesn't know it, and gives up on the
    definition:
@@ -86,7 +87,7 @@ division by zero
 2*; ?
 ```
 
-5. 32,767 (or 65,535, if it's read as unsigned). `32767 1 + .` prints `-32768`: the sum has gone past the largest
+5. 32,767, or 65,535 if it's read as unsigned. `32767 1 + .` prints `-32768`. The sum has gone past the largest
    positive number a 16-bit cell can hold, and wrapped round to the most negative.
 
 **Challenge.**
@@ -100,21 +101,21 @@ division by zero
 212 98
 ```
 
-98 °F is 36.67 °C, and `/` throws the remainder away. To keep one more digit, work in tenths: multiply by 50, not
+98 °F is 36.67 °C, and `/` throws the remainder away. To keep one more digit, work in tenths. Multiply by 50, not
 by 5, and read the answer 366 as 36.6.
 
 ## Lab 17. HyForth: Decisions, Loops and Programs
 
-**1.** `-1`, `0`, `-1`, `-1`. True is -1 (every bit a 1), and false is 0.
+**1.** `-1`, `0`, `-1`, `-1`. True is -1, with every bit a 1, and false is 0.
 
 ```session
 /> 5 3 > . 5 3 < . 7 7 = . 0 0= .
 -1 0 -1 -1
 ```
 
-**2.** `0<` uses up the number it tests, so `dup` makes a copy for it. That leaves the original on the stack, and
-the `drop` at the end throws it away, to keep the promise of the diagram ( *n* -- ). Without the `drop`, every
-call would leave a number behind.
+**2.** `0<` uses up the number it tests, so `dup` makes a copy for it. That leaves the original on the stack. The
+`drop` at the end throws it away, to keep the promise of the diagram, ( *n* -- ). Without the `drop`, every call
+would leave a number behind.
 
 ```session
 /> : sign ( n -- ) dup 0< if ." negative" else ." not negative" then drop cr ;
@@ -136,7 +137,8 @@ big
 small
 ```
 
-**4.**
+**4.** The guesses that go wrong are usually `a` and `b`, which stop one short of their limits, and `c`, which
+counts in twos.
 
 ```session
 /> : a 5 0 do i . loop ;
@@ -165,8 +167,8 @@ Hip! Hip! Hip! Hooray!
 ****
 ```
 
-**6.** `!` stores a number at an address; `@` fetches the number that's there; `+!` adds to it. Typing `score`
-alone leaves the variable's *address* on the stack: a number saying where in memory it is.
+**6.** `!` stores a number at an address, `@` fetches the number that's there, and `+!` adds to it. Typing `score`
+alone leaves the variable's *address* on the stack. That's a number saying where in memory the variable is.
 
 ```session
 /> variable score
@@ -181,17 +183,17 @@ alone leaves the variable's *address* on the stack: a number saying where in mem
 
 **Questions.**
 
-1. "Then" as in "and then, afterwards": it marks where the two paths join up again. Everything after `then` is
+1. "Then" as in "and then, afterwards". It marks where the two paths join up again. Everything after `then` is
    done whichever way the `if` went.
-2. The loop stops *before* its limit: `10 0 do` runs for 0 to 9, ten times. `0 0 do` runs 65,536 times, all the
+2. The loop stops *before* its limit, so `10 0 do` runs for 0 to 9, ten times. `0 0 do` runs 65,536 times, all the
    way round. `?do` skips the loop when the limit and the start are equal.
 3. `do` only works while a definition is being compiled. It has to be inside a `:` ... `;`.
 4. A variable's name gives its address, and it's read and written with `@` and `!`. A constant's name gives its
    value, which never changes. A value's name gives its value too, and `to` changes it.
-5. Each small word can be tested alone (`6 say`), so when the whole thing is wrong, you know which part to
+5. Each small word can be tested alone, as in `6 say`. So when the whole thing is wrong, you know which part to
    suspect. And each has a name that says what it does, so the last word reads almost like a sentence.
 
-**Challenge.** One way:
+**Challenge.** Here is one way:
 
 ```session
 /> : divides? ( a b -- flag ) mod 0= ;
@@ -201,8 +203,8 @@ alone leaves the variable's *address* on the stack: a number saying where in mem
 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47
 ```
 
-Trying every divisor is slow: `1000 primes` takes a while, and beyond a few thousand it's a wait. Stopping at
-the square root of *n*, and skipping the even numbers, each help a great deal.
+Trying every divisor is slow. `1000 primes` takes a while, and beyond a few thousand it's a wait. Two changes
+each help a great deal: stopping at the square root of *n*, and skipping the even numbers.
 
 ## Lab 18. hylang: Expressions and Functions
 
@@ -238,7 +240,7 @@ hylang> (+ 1/2 1/3 1/6)
 => 1
 ```
 
-**3.** In `def`, the name mustn't be worked out: `def` wants the *name itself*, not its value, and braces mean
+**3.** In `def`, the name mustn't be worked out. `def` wants the *name itself*, not its value, and braces mean
 "leave this as it is". Afterwards, when the name is used, its value is exactly what's wanted, so it's written
 bare.
 
@@ -254,7 +256,7 @@ Hello, Sam
 => NIL
 ```
 
-**4.** The name is `square`. Its formal is `n`. Its body is `{* n n}`.
+**4.** The name is `square`. Its formal, the name its argument will have, is `n`. Its body is `{* n n}`.
 
 ```session
 hylang> (fun {square n} {* n n})
@@ -304,13 +306,13 @@ hylang> (+ 1 "a")
 
 **Questions.**
 
-1. Take any number of arguments: `(+ 1 2 3 4)`. With the sign in the middle, as at school, it can only ever
-   have two.
+1. It can take any number of arguments, as in `(+ 1 2 3 4)`. With the sign in the middle, as at school, it can
+   only ever have two.
 2. True, and false. `NIL` also means "nothing", and the empty list.
-3. `{* n n}` is a list of three things, kept as it is: code for later. `(* n n)` is a call, worked out at once.
+3. `{* n n}` is a list of three things, kept as it is, as code for later. `(* n n)` is a call, worked out at once.
    A function's body is in braces so that it's worked out when the function is *called*, not when it's defined.
 4. `(to-fixed (/ 10 4) 1)` gives 2.5, and `(truncate (/ 10 4))` gives 2.
-5. Making a new function out of an old one by filling in some of its arguments now, and the rest later:
+5. It's making a new function out of an old one, by filling in some of its arguments now and the rest later:
 
 ```session
 hylang> (fun {add a b} {+ a b})
@@ -340,7 +342,8 @@ hylang> (hypotenuse 1 1)
 
 ## Lab 19. hylang: Lists, Decisions and Programs
 
-**1.**
+**1.** The guesses that go wrong are usually these three. `(def ...)` is worth `NIL`. `fst` and `tail` are new.
+And `(range 5)` starts at 0 and stops before 5.
 
 ```session
 hylang> (def {l} {5 3 8 1})
@@ -383,7 +386,7 @@ hylang> (map (fn {n} {* n 2}) (range 1 11))
 => {2 4 6 8 10 12 14 16 18 20}
 ```
 
-(`(range 2 21 2)` and `(filter even? (range 2 21))` give the same list.)
+`(range 2 21 2)` and `(filter even? (range 2 21))` give the same list.
 
 **4.**
 
@@ -415,7 +418,8 @@ hylang> (fact 30)
 => 265252859812191058636308480000000
 ```
 
-**6.** The hash's three names. `:name` is an **atom**: a name that stands for itself, used here as a key.
+**6.** `hash-keys` gives the hash's three names. `:name` is an **atom**, which is a name that stands for itself.
+Here it's used as a key.
 
 ```session
 hylang> (def {pet} #({{:name "Rex"} {:legs 4}}))
@@ -440,16 +444,16 @@ hylang> (hash-keys pet)
 **Questions.**
 
 1. `{+ 1 2}` is a list of three items, left alone. `(+ 1 2)` is a call, worth 3. `eval` takes a list and runs it
-   as code: `(eval {+ 1 2})` is 3. So a program can build a piece of program, and then run it.
-2. HyForth's numbers are 16-bit cells: nothing bigger than 65,535. hylang's whole numbers can be any size, and
-   30 factorial has 33 digits.
-3. Each call is for a smaller number, and when the number is below 2 the `if` gives 1 without calling `fact`
-   again. Every recursive function needs a case like that, and every call must move towards it.
-4. The loop: going through the list, calling the function on each item, and collecting the answers.
-5. A value can be used again: printed, put in a list, tested, passed to `map`. Something that's only been
-   printed is gone. And a function that prints can't be tested by a program, only by eye.
+   as code, so `(eval {+ 1 2})` is 3. That means a program can build a piece of program, and then run it.
+2. HyForth's numbers are 16-bit cells, so nothing is bigger than 65,535. hylang's whole numbers can be any size,
+   and 30 factorial has 33 digits.
+3. Each call is for a smaller number. When the number is below 2, the `if` gives 1 without calling `fact` again.
+   Every recursive function needs a case like that, and every call must move towards it.
+4. The loop. `map` goes through the list, calls the function on each item, and collects the answers.
+5. A value can be used again. It can be printed, put in a list, tested, or passed to `map`. Something that's only
+   been printed is gone. And a function that prints can't be tested by a program, only by eye.
 
-**Challenge.** One way:
+**Challenge.** Here is one way:
 
 ```session
 hylang> (fun {prime? n} {and (> n 1) (not (any? (fn {d} {== 0 (mod n d)}) (range 2 n)))})
@@ -460,7 +464,7 @@ hylang> (primes 30)
 => {2 3 5 7 11 13 17 19 23 29}
 ```
 
-It's short, and it's slow: `(primes 100)` takes a good while, much longer than HyForth's. hylang's numbers can be
+It's short, and it's slow. `(primes 100)` takes a good while, much longer than HyForth's. hylang's numbers can be
 any size, and that costs time on every sum (the manual's section 25.6).
 
 ## Lab 20. HyBASIC: First Programs
@@ -484,9 +488,9 @@ any size, and that costs time on every sum (the manual's section 25.6).
 Hydra
 ```
 
-**2.** `;` puts the next item straight after the last (a number brings its own spaces); `,` moves to the next
-column, 14 characters on. `AGE = AGE + 1` means: work out `AGE + 1`, and put the answer in `AGE`. It's a command,
-"becomes", not a statement that two things are equal.
+**2.** `;` puts the next item straight after the last, and a number brings its own spaces. `,` moves to the next
+column, 14 characters on. `AGE = AGE + 1` means "work out `AGE + 1`, and put the answer in `AGE`". It's a
+command, "becomes", not a statement that two things are equal.
 
 ```session
 > AGE = 12
@@ -518,9 +522,10 @@ Sam            12
 **4.** `40 PRINT "Done."`, and something like `25 PRINT "-----"`. Any number from 21 to 29 will do. Numbering in
 tens leaves room for nine new lines between any two.
 
-**5.** The first `LIST` shows nothing: `NEW` threw the program away. The second shows it all, back from the file.
+**5.** The first `LIST` shows nothing, because `NEW` threw the program away. The second shows it all, back from
+the file.
 
-**6.** HyBASIC says `?Redo from start`, and asks again: `A` is a number variable, and a word isn't a number.
+**6.** HyBASIC says `?Redo from start`, and asks again. `A` is a number variable, and a word isn't a number.
 
 **7.** For example:
 
@@ -537,17 +542,17 @@ tens leaves room for nine new lines between any two.
 
 **Questions.**
 
-1. With a number, the line is kept as part of the program, to be done when the program is `RUN`. Without, it's
-   done at once, and not kept.
-2. That the variable holds a string (text), not a number.
-3. It's 0 (or an empty string). So a mistyped name isn't reported: it's quietly a *new* variable, worth 0, and
-   the program runs on with the wrong answer.
-4. `INPUT`, then the sum, then `PRINT`. BASIC does a program's lines in order, from the top, one at a time: a
+1. With a number, the line is kept as part of the program, to be done when the program is `RUN`. Without one,
+   it's done at once, and not kept.
+2. That the variable holds a string, which is text, not a number.
+3. It's 0, or an empty string. So a mistyped name isn't reported. It's quietly a *new* variable, worth 0, and the
+   program runs on with the wrong answer.
+4. `INPUT`, then the sum, then `PRINT`. BASIC does a program's lines in order, from the top, one at a time. A
    value has to be fetched before it's used, and worked out before it's printed.
 5. `NEW` throws the program away. `LIST` shows it. `RUN` runs it. `SAVE` keeps it in a file, and `LOAD` brings it
    back from one.
 
-**Challenge.** One way, as a file:
+**Challenge.** Here is one way, as a file:
 
 ```text
 DO
@@ -563,8 +568,8 @@ LOOP WHILE A$ = "y"
 
 ## Lab 21. HyBASIC: Bigger Programs
 
-**1.** A `FOR` loop needs to know how many times to go round, and here that's the very thing the program is
-finding out. A `DO` loop goes on until its test says stop.
+**1.** Twenty, which is fewer than most people guess. A `FOR` loop needs to know how many times to go round, and
+here that's the very thing the program is finding out. A `DO` loop goes on until its test says stop.
 
 <!-- session
 cd /ram
@@ -576,38 +581,7 @@ cd /ram
  20 doublings make 1048576
 ```
 
-**2.**
-
-```session
-> A$ = "Hydra-16"
-> PRINT LEN(A$)
- 8
-> PRINT LEFT$(A$, 5)
-Hydra
-> PRINT RIGHT$(A$, 2)
-16
-> PRINT MID$(A$, 2, 3)
-ydr
-> PRINT UCASE$(A$)
-HYDRA-16
-> PRINT INSTR(A$, "-")
- 6
-```
-
-**3.** One way:
-
-```session Word?_
-> 10 INPUT "Word"; W$
-> 20 FOR I = LEN(W$) TO 1 STEP -1
-> 30   PRINT MID$(W$, I, 1);
-> 40 NEXT I
-> 50 PRINT
-> RUN
-Word? Hydra
-ardyH
-```
-
-**4.** `38/5`: exact, where a calculator would say 7.6. For a decimal, change the `PRINT` to
+**2.** `38/5`. It's exact, where a calculator would say 7.6. For a decimal, change the `PRINT` to
 `PRINT "The average is"; FIXED(TOTAL / 5, 2)`.
 
 <!-- session
@@ -620,19 +594,8 @@ cd /ram
 The average is 38/5
 ```
 
-**5.** For example, before the `DATA` line:
-
-```text
-HIGH = MARK(1) : LOW = MARK(1)
-FOR I = 2 TO 5
-  IF MARK(I) > HIGH THEN HIGH = MARK(I)
-  IF MARK(I) < LOW THEN LOW = MARK(I)
-NEXT I
-PRINT "The highest is"; HIGH; "and the lowest is"; LOW
-```
-
-**6.** `ROWS` and `COLS` are the `SUB`'s **parameters**: its own names for the two values it's given. In the
-first call they're 3 and 5; in the second, 2 and 10.
+**3.** `ROWS` and `COLS` are the `SUB`'s **parameters**. They're its own names for the two values it's given. In
+the first call they're 3 and 5, and in the second, 2 and 10.
 
 <!-- session
 cd /ram
@@ -650,6 +613,48 @@ cd /ram
 
 ```
 
+**4.**
+
+```session
+> A$ = "Hydra-16"
+> PRINT LEN(A$)
+ 8
+> PRINT LEFT$(A$, 5)
+Hydra
+> PRINT RIGHT$(A$, 2)
+16
+> PRINT MID$(A$, 2, 3)
+ydr
+> PRINT UCASE$(A$)
+HYDRA-16
+> PRINT INSTR(A$, "-")
+ 6
+```
+
+**5.** One way:
+
+```session Word?_
+> 10 INPUT "Word"; W$
+> 20 FOR I = LEN(W$) TO 1 STEP -1
+> 30   PRINT MID$(W$, I, 1);
+> 40 NEXT I
+> 50 PRINT
+> RUN
+Word? Hydra
+ardyH
+```
+
+**6.** For example, before the `DATA` line:
+
+```text
+HIGH = MARK(1) : LOW = MARK(1)
+FOR I = 2 TO 5
+  IF MARK(I) > HIGH THEN HIGH = MARK(I)
+  IF MARK(I) < LOW THEN LOW = MARK(I)
+NEXT I
+PRINT "The highest is"; HIGH; "and the lowest is"; LOW
+```
+
 **7.** Add the function, and a `PRINT` after each `BOX`:
 
 ```text
@@ -663,22 +668,40 @@ END FUNCTION
 
 **Questions.**
 
-1. `FOR`: when the number of times is known before the loop starts. `DO WHILE`: when it isn't, and the loop might
-   need to run no times at all. `DO` ... `LOOP UNTIL`: when it isn't, and the loop must run at least once (asking
-   a question until the answer is acceptable).
-2. Six: `MARK(0)` to `MARK(5)`.
-3. A `FUNCTION` gives back a value, and is used inside an expression: `PRINT AREA(3, 5)`. A `SUB` does something,
-   and is used as a statement: `BOX 3, 5`.
+1. Use `FOR` when the number of times is known before the loop starts. Use `DO WHILE` when it isn't, and the loop
+   might need to run no times at all. Use `DO` ... `LOOP UNTIL` when it isn't, and the loop must run at least
+   once, such as asking a question until the answer is acceptable.
+2. Six, from `MARK(0)` to `MARK(5)`.
+3. A `FUNCTION` gives back a value, and is used inside an expression, as in `PRINT AREA(3, 5)`. A `SUB` does
+   something, and is used as a statement, as in `BOX 3, 5`.
 4. Two procedures can each use `I`, or `TOTAL`, without spoiling the other's. Whoever writes one doesn't need to
    know the names used in the rest of the program.
 5. So that people can see at a glance which lines belong to which loop or procedure. HyBASIC doesn't care.
 
-**Challenge.** Project 1 is this challenge, grown up: Topic 15.
+**Challenge.** Project 1 is this challenge, grown up. Its answers are in Topic 15.
 
 ## Lab 22. Your Language Meets the Hydra
 
-There are many right answers to each job. These are one for each language, the first three, the sixth and
-the seventh as the Hydra ran them.
+There are many right answers to each job. Here's one for each language. The table gives the words each step
+needs, and the blocks after it show them at work. Steps 1, 2, 3, 6 and 7 are shown as the Hydra ran
+them.
+
+**1 to 8.**
+
+| Step | HyForth | hylang | HyBASIC |
+|---|---|---|---|
+| 1. Run a command | `sh-out` | `sh-out` | `SHELL` |
+| 2. Write a file | `create-file`, `write-line` | `write-file` | `OPEN ... FOR OUTPUT`, `PRINT #` |
+| 3. Read it back | `open-file`, `read-line`, in a loop | `read-lines`, with `each` | `OPEN ... FOR INPUT`, `LINE INPUT #`, `EOF` |
+| 4. The screen | `page`, `at-xy`, `color` (`lib facility`) | `cls`, `at`, `color` (`(use "screen")`) | `CLS`, `LOCATE`, `COLOR` |
+| 5. Sound | `snd-patch`, `snd-note`, `snd-off` (`lib sound`) | `tune` (`(use "snd")`) | `PLAY` |
+| 6. Time | `ms` (`lib facility`) | `sleep` | `SLEEP` |
+| 7. Two things at once | `every`, `on-event`, `run-events` (`lib events`) | `every`, `on`, `run-events` (`(use "events")`) | `ON TIMER`, `ON KEY`, `SLEEP` |
+| 8. A picture | `bitmap`, `pen`, `box`, `circle` (`lib video`) | the same names (`(use "video")`) | `SCREEN 13`, `LINE ... B`, `CIRCLE` |
+
+**The guess in step 4.** HyForth needs a library for the screen, `lib facility`, and so does hylang,
+`(use "screen")`. HyBASIC has the words built in. Topic 5's hand-out for this lab sends a HyForth student to
+section 20.4, a hylang student to section 22.5, and a HyBASIC student to section 24.2.
 
 **In HyForth.**
 
@@ -831,6 +854,7 @@ RUN
 
 ```text
 /> basic
+HyBASIC (QuickBASIC's kind), BYE to end
 > 10 ON TIMER(0.5) GOSUB 100 : TIMER ON
 > 20 ON KEY(11) GOSUB 200 : KEY(11) ON
 > 30 DO UNTIL DONE : SLEEP : LOOP
@@ -841,7 +865,7 @@ RUN
 ......a key!
 ```
 
-HyBASIC's events are for keys that don't type anything: here, the up arrow. For *any* key, a loop does it:
+HyBASIC's events are for keys that don't type anything. Here it's the up arrow. For *any* key, a loop does it:
 `DO : PRINT "."; : SLEEP 0.5 : LOOP WHILE INKEY$ = ""`.
 
 ```text
@@ -852,25 +876,69 @@ PLAY "o4 l4 c e g"
 SCREEN 13 : LINE (60, 40)-(260, 200), 12, B : CIRCLE (160, 120), 60, 14
 ```
 
+**9.** Any small program will do if it joins three of the jobs and runs from a file in `/sd/0/work`. Ask the
+student to run it for you, and to say what it does. This one, in HyBASIC, uses time, sound and a file. It counts
+down to a start, plays three notes, and writes a line in a log:
+
+<!-- session
+mkdir /sd/0/work
+echo 'PRINT "Ready..."' >/sd/0/work/go.bas
+echo 'SLEEP 2' >>/sd/0/work/go.bas
+echo 'PLAY "o4 l4 c e g"' >>/sd/0/work/go.bas
+echo 'PRINT "Go!"' >>/sd/0/work/go.bas
+echo 'OPEN "/ram/log.txt" FOR OUTPUT AS #1' >>/sd/0/work/go.bas
+echo 'PRINT #1, "We started."' >>/sd/0/work/go.bas
+echo 'CLOSE #1' >>/sd/0/work/go.bas
+-->
+
+```session
+/> cat /sd/0/work/go.bas
+PRINT "Ready..."
+SLEEP 2
+PLAY "o4 l4 c e g"
+PRINT "Go!"
+OPEN "/ram/log.txt" FOR OUTPUT AS #1
+PRINT #1, "We started."
+CLOSE #1
+/> basic /sd/0/work/go.bas
+Ready...
+Go!
+/> cat /ram/log.txt
+We started.
+```
+
 **Questions.**
 
-1. The student's own view, with a reason. Typically: HyBASIC has a statement for nearly everything; hylang has
-   the shortest lines for files and lists; HyForth makes you build the most yourself.
-2. HyForth needs a library for nearly everything here (`facility`, `sound`, `events`, `video`, loaded with `lib`); hylang
-   for the screen, the sound, the events and the video (loaded with `use`); HyBASIC for nothing: it's all built in.
-3. Yes: all three can open `/dev/sndctl` or `/dev/vid/draw` and write the same lines of text that `echo` sent.
+1. The student's own view, with a reason. A typical answer is that HyBASIC has a statement for nearly
+   everything, hylang has the shortest lines for files and lists, and HyForth makes you build the most yourself.
+2. HyForth needs a library for nearly everything here: `facility`, `sound`, `events` and `video`, loaded with
+   `lib`. hylang needs one for the screen, the sound, the events and the video, loaded with `use`. HyBASIC needs none, because it's all
+   built in.
+3. Yes. All three can open `/dev/sndctl` or `/dev/vid/draw` and write the same lines of text that `echo` sent.
    The libraries are a convenience. Underneath, they do exactly that.
-4. Each language reports it in its own way, and each lets a program catch it: HyForth's file words leave an
-   error code (and `throw` and `catch` deal with it); hylang gives an error value, and `try` catches it; HyBASIC
-   stops with a message, unless `ON ERROR GOTO` is set.
+4. Each language reports it in its own way, and each lets a program catch it.
+   - HyForth's file words leave an error code, and `throw` and `catch` deal with it.
+   - hylang gives an error value, and `try` catches it.
+   - HyBASIC stops with a message, unless `ON ERROR GOTO` is set.
+
+**Challenge.** The table under "1 to 8" is the challenge's table. Steps 1, 2 and 5 are its first, second and
+fifth rows. The student should have tried each line, not only copied it. Which line they would rather explain
+is their own view, but it needs a reason.
 
 ## Lab 23. Three Languages
 
-**2.** Guess the middle of what's left, every time: 50, then 25 or 75, and so on. Each guess halves the
-possibilities, and 100 halved seven times is less than 1 (2 to the power 7 is 128, which is more than 100). So
-seven guesses are always enough.
+**1.** The guess comes first. The answer is seven, which step 2 works out, and students often guess more. Then
+come the student's own five counts. A player who guesses at random can take a dozen guesses or more. A player who
+halves what's left each time never needs more than seven. Five games of seven or fewer often mean the student
+found that way before step 2 asked for it.
 
-**3.** In HyBASIC, for example: change the loop's last line, and add after it:
+**2.** Guess the middle of what's left, every time: 50, then 25 or 75, and so on. Each guess halves the
+possibilities, and 100 halved seven times is less than 1. That's because 2 to the power 7 is 128, which is more
+than 100. So seven guesses are always enough.
+
+**3.** The lines come from the manual's section 25.5, in the two languages the student didn't type.
+
+**4.** In HyBASIC, for example, change the loop's last line, and add these lines after it:
 
 ```text
 LOOP UNTIL GUESS = SECRET OR TRIES = 7
@@ -881,11 +949,11 @@ ELSE
 END IF
 ```
 
-**4.** From the manual's section 25.5, whichever two the student didn't type.
 
-**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks (a tenth of a second), hylang about 0.4
-seconds, and HyBASIC about 0.7, so the "times slower" column says about 4 and 7. Counting to 40,000 takes each about
-four times as long. The surprise is HyForth's answer:
+**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks, which is a tenth of a second. hylang
+takes about 0.4 seconds, and HyBASIC about 0.7 (the manual's section 25.6). So hylang is about 4 times slower than
+HyForth, and HyBASIC about 7 times. A student's own times may differ a little. Counting to 40,000 takes each language
+about four times as long. hylang does it as four counts of 10,000, as the sheet says. The surprise is HyForth's answer:
 
 ```session
 /> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;
@@ -900,22 +968,22 @@ four times as long. The surprise is HyForth's answer:
 
 **Questions.**
 
-1. `play` calls itself: when the guess is wrong, the function's last act is to call `play` again. That's
+1. `play` calls itself. When the guess is wrong, the function's last act is to call `play` again. That's
    recursion, doing a loop's job.
 2. `INPUT` prints the question, reads the line, and turns it into a number, all in one statement. In hylang,
-   `read-line` reads and `val` converts. In HyForth, `accept` reads the characters, and `>number` converts them,
-   and the program has to manage the buffer and the stack between the two.
+   `read-line` reads and `val` converts. In HyForth, `accept` reads the characters and `>number` converts them.
+   The program has to manage the buffer and the stack between the two.
 3. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. hylang and HyBASIC use numbers
-   of any size, checked and handled by a library, at every sum. What's given up: big numbers, fractions and
-   decimals (without a library), and a good deal of convenience.
-4. That for most programs, the hours a person spends writing and correcting them matter far more than the
-   seconds the computer spends running them. Choose the language that gets you a *correct* program soonest, and
-   look for speed only where it's really needed.
-5. A quiz: HyBASIC (strings, `INPUT` and `DATA` make it easy, and anyone can read it). The 200th Fibonacci number:
-   hylang or HyBASIC (the number has 42 digits, far beyond HyForth's cells). A light a thousand times a second:
-   HyForth, or machine code: the others can't get round a loop that fast.
+   of any size, checked and handled by a library, at every sum. HyForth gives up big numbers, fractions and
+   decimals, unless it loads a library, and a good deal of convenience.
+4. For most programs, the hours a person spends writing and correcting them matter far more than the seconds the
+   computer spends running them. Choose the language that gets you a *correct* program soonest, and look for
+   speed only where it's really needed.
+5. For a quiz, HyBASIC. Strings, `INPUT` and `DATA` make it easy, and anyone can read it. For the 200th Fibonacci
+   number, hylang or HyBASIC. The number has 42 digits, far beyond HyForth's cells. For a light a thousand times a
+   second, HyForth or machine code. The others can't get round a loop that fast.
 
-**Challenge.** One way, in HyBASIC:
+**Challenge.** Here is one way, in HyBASIC:
 
 ```session s,_b_or_r?_
 > 10 LO = 1 : HI = 100

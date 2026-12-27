@@ -922,7 +922,7 @@ writefile:
             ora         r1
             beq         :+
             lda         fd
-            jsr         WRITE
+            jsr         tl_wrall
             bcs         @fail
 :
             lda         fd

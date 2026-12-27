@@ -1299,20 +1299,7 @@ being given or an intent of it waits), not by re-baselining; dq0turnsame guards 
 
 **Design:** DUNGEON.md, the game's start; who keeps what (the turns pace).
 
-### The start's time measured, its progress shown
-
-The user's rule (DECISIONS.md, the parser's task: a start of up to ten seconds is fine, shown; start-up work traded
-for each command's speed) against the board: the start measured at 79 s (seed 1) and 104 s (a big seed, themegen's
-history: every real game's) at 3.58 MHz, two thirds of it the SD card's reading (DUNGEON.md, the game's start).  Built:
-the overlays' files packed (their fill left out, each bank read straight into its bank, dq0.ovl opened once: 70 s
-and 94 s), and the progress shown throughout, no silence over about 10 s, the help's line with the first prompt.  And at the
-real paces a stir that comes as a line's being typed held till it's entered and answered (the start's timing moved,
-a rats' stir fell on dq0answer's inventory as it was typed: 795,000 cycles; the answers' times kept, D17).
-Asked of the user (the lead's, 2026-10-30), not built: the overlays compressed (about 38M cycles less, 10 s); the
-storage driver's sd_read with its byte loop in line (the bits' timing as it is: about 25M less, and every card read
-quicker); the game on the ROM disk (its reads some 4.5 times as quick: the start some 35-40 s).
-
-**Design:** DUNGEON.md, the game's start.
+### The start's time measured, its progress shown -> built/2026-10-30-decisions-archive.md
 
 ### The catalogue's room (the margins' pass, 2026-11-03)
 
@@ -1322,17 +1309,7 @@ number a whole byte everywhere, room for 60 more (NKINDS 206), a stone chisel, a
 
 **Design:** items.h's NKINDS, HOUSE.md's digging.
 
-### The answers' first letters (the margins' pass, 2026-11-03)
-
-The swings at the normal pace, found by a probe of each answer's tasks: (1) `examine` of any thing asked the denizens first
-whether it named one of them, and they're the background: a second and more when a mind was at work (now only when the
-word's first three letters are in an actor's name, or the player has named one); (2) a denizen's kit in hand in the world as
-Enter comes can't be left part way, up to 1.1M cycles (not cured: it would take the kit's draw and its making split, the
-world's loop looking at the UI's intents between); (3) a walk to a
-place in the room told nothing till it got there, 13M cycles ("You set off across the room." now).  The rest is the parts'
-copies: the UI's now four pages a pass (SWFAST), the chooser's pass of the store direct, not by items ().
-
-**Design:** DUNGEON.md, the game's start; HOUSE.md's going to anything.
+### The answers' first letters (the margins' pass, 2026-11-03) -> built/2026-11-03-decisions-archive.md
 
 ### The answers' times held (the kernel's foreground)
 
@@ -1340,27 +1317,7 @@ The user (2026-10-30): the answer-time checks (D17's, dq0answer's and dq0prompt'
 they swung 100,000-250,000 cycles with any change in how the tasks interleaved.  Their times are to hold whatever the
 background is doing.
 
-- **The kernel's foreground** (base/kernel/sched.s, TASKFORE: a general, opt-in hint any program can use): a task in
-  it is picked before the others whenever it can run, a tick at most after it can, and a driver serving its call with
-  it; the foreground has eight ticks at most, then the background the rest of a tick, so nothing starves.
-- **The UI** is in it for good; **the world, the command parser, the senses and the referee** while a command's in
-  hand (the hub's ui_cmd, from its Enter till the character's news; held while an intent's answer is owed).  The
-  denizens' minds, the maker and the sound are the background.
-- **The world** leaves the denizens' intents while a command's in hand at the real paces, a quarter second at most
-  (a denizen's kit and its parts' copies could hold the UI's intent back a second).  The turns pace is as it was.
-- **The lib folder's files** a task reads again and again are opened once and kept open (the outfits, the traces'
-  words, the help): an open on the card was some 700,000 cycles.
-- **The dice by who asks**: the referee keeps a stream of dice for each requester (the world's slot, the UI's, the
-  denizens'), and the minds keep their own, apart from a stratum's population's and a lair's placing; so a game's
-  fights at the turns pace go by its seed and its commands, not by how the tasks interleave or how the code is laid
-  out.  The tests' `dq0 -R n` (0-252) offsets the dice: the same dungeon, other rolls; the tests whose rolls changed
-  were given the offset that plays their game again, or their scene set (a steady kin, AM_STEADY; a room gone into).
-- **Told once**: a stir's first sentence ("Something stirs.") said whatever, the rest not twice till the next line
-  typed; "Everything goes black again." for the character's second fall.
-- **An inventory's list** gathered of the character's things alone (its chain followed up), its alike things read
-  where they lie; a line typed while the last's answer is owed gets the denizens' quarter second of its own.
-
-**Design:** DENIZENS.md, the tasks giving way to a command in hand; docs/03-base/kernel.md, the scheduler.
+The rest of this entry, the account of what was built, is in built/2026-10-30-decisions-archive.md.
 
 ## 2026-10-31
 
@@ -1874,3 +1831,881 @@ The user's playtest, verbatim:
 Asked whether a line typed while a reach's steps are still going (the pack going back on, without a question) should run between the reach's steps or wait for them all, the user: "I think that `stop` and other similar commands should be acted on immediately, but others could be held until after the reach."
 
 **So:** the commands that halt or break off (stop, and its kind: halt, enough, flee and the like) act at once, between the reach's steps; every other line waits until the reach is done, as now.
+
+## Commands that name a thing always answer about that thing (2026-11-06, as built, for review)
+
+The user asked for a fresh look at the command processor (COMMANDS-CRITIQUE.md and ENGINE-CRITIQUE.md, beside this file), then: "Go ahead and start work on these changes."
+
+The rest of this entry, the account of what was built, is in built/2026-11-06-decisions-archive.md.
+
+## The build places the swapped parts (2026-11-07, as built, for review)
+
+The user: "Go ahead with the auto-packer" (ENGINE-CRITIQUE.md's §1.2, after the parts' stubs and config were made by the build).
+
+The rest of this entry, the account of what was built, is in built/2026-11-07-decisions-archive.md.
+
+### Taking a thing you carry, lighting the torch you hold lit (2026-11-07, as built, for review) -> built/2026-11-07-decisions-archive.md
+
+### The stairs looked at, examined, sniffed toward (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's step 6, its first slice) -> built/2026-11-07-decisions-archive.md
+
+### The resolver's choice kept (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.1, step A) -> built/2026-11-07-decisions-archive.md
+
+### The carried thing chosen once (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.1, step C's first half)
+
+The user approved a staging overlay bank (overlay 24) and step C.
+
+The rest of this entry, the account of what was built, is in built/2026-11-07-decisions-archive.md.
+
+### One "Which one?" for things and denizens (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.1, step D)
+
+The user: "Do D then finish C, and if you can do them in parallel, do that."
+
+The rest of this entry, the account of what was built, is in built/2026-11-07-decisions-archive.md.
+
+### A state said, the carried thing chosen once too (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.1, step C) -> built/2026-11-07-decisions-archive.md
+
+### The doors' "Which door?" the same question (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.1, step E)
+
+The user: "Finish up 5.1, please, on parallel threads."
+
+The rest of this entry, the account of what was built, is in built/2026-11-07-decisions-archive.md.
+
+### One name match (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.1, step F) -> built/2026-11-07-decisions-archive.md
+
+### "It" and "take all" by the thing, not its word (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.1, step B) -> built/2026-11-07-decisions-archive.md
+
+### §5.1's last disagreements, and the start's budget (2026-11-07, as built, for review)
+
+The user: "Don't worry too much about the startup time.  If you need to rewrite some of the portions in assembly, do so.  Do whatever cleanup you can, and then start the next piece of the critiques work."
+
+The rest of this entry, the account of what was built, is in built/2026-11-07-decisions-archive.md.
+
+### The second sweep: every command that names a thing answers about it (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.2, step G) -> built/2026-11-07-decisions-archive.md
+
+### Refusals as data (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.2, step K) -> built/2026-11-07-decisions-archive.md
+
+### One path for things, one walk over (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.2, steps H and I) -> built/2026-11-07-decisions-archive.md
+
+### One path for features (2026-11-07, as built, for review: COMMANDS-CRITIQUE.md's §5.2, step J) -> built/2026-11-07-decisions-archive.md
+
+### The dispatch table, stage 1 (2026-11-08, as built, for review: COMMANDS-CRITIQUE.md's §5.2, step L) -> built/2026-11-08-decisions-archive.md
+
+### The dispatch table, stage 2: the refusals in the rows (2026-11-08, as built: COMMANDS-CRITIQUE.md's §5.2, step L) -> built/2026-11-08-decisions-archive.md
+
+### The dispatch table, stage 3: the handlers by meaning (2026-11-08, as built: COMMANDS-CRITIQUE.md's §5.2, step L) -> built/2026-11-08-decisions-archive.md
+
+## One line of sight (2026-11-08, as built, for review: ENGINE-CRITIQUE.md's §4 and step 2, its first part) -> built/2026-11-08-decisions-archive.md
+
+## The game's own library in the paged ROM (2026-11-09, as built, for review: ENGINE-CRITIQUE.md's §1.4, §4 and step 2) -> built/2026-11-09-decisions-archive.md
+
+## One way-finder (2026-11-09, as built, for review: ENGINE-CRITIQUE.md's §4 and step 2, its second part) -> built/2026-11-09-decisions-archive.md
+
+## The hub's numbers, made by the build (2026-11-09, as built, for review: ENGINE-CRITIQUE.md's §2 and step 3, its first stage) -> built/2026-11-09-decisions-archive.md
+
+## The messages' payloads, declared (2026-11-09, as built, for review: ENGINE-CRITIQUE.md's §2 and step 3, its second stage: the intents) -> built/2026-11-09-decisions-archive.md
+
+## The events' payloads, declared (2026-11-09, as built, for review: ENGINE-CRITIQUE.md's §2 and step 3, its second stage: the events) -> built/2026-11-09-decisions-archive.md
+
+## The referee's requests' payloads, declared (2026-11-09, as built, for review: ENGINE-CRITIQUE.md's §2 and step 3, its second stage: the referee's requests) -> built/2026-11-09-decisions-archive.md
+
+## Wear for what's worn (2026-11-09, as built, for review: the user's, "wear" restricted to articles that can be worn)
+
+The rest of this entry, the account of what was built, is in built/2026-11-09-decisions-archive.md.
+
+## The verbs not done yet: the rows, the aliases and the powers' refusals (2026-11-09, as built, for review: the plan for the 50 H_NOT_YET verbs, its batch B0)
+
+Fifty verbs' rows in the dispatch table (actions.c) said `H_NOT_YET`, "You can't ... in this game yet."  The user's rule: each verb is decided on its own, and each should do something in the world rather than say "not yet".
+
+The rest of this entry, the account of what was built, is in built/2026-11-09-decisions-archive.md.
+
+## Grappling (2026-11-09, as built, for review: the verbs plan's B1g, the user's "full HarnMaster grappling")
+
+The user, of the 50 verbs the game answered "not in this game yet": grappling gets HarnMaster's full rules, "grapple attacks, holds, throws, pins, chokes, breaking free", by the Unarmed skill, the referee gaining them.
+
+The rest of this entry, the account of what was built, is in built/2026-11-09-decisions-archive.md.
+
+## Prayer, fasting, swimming and following (2026-11-10, as built, for review: the verbs plan's B5 and B6)
+
+- **Pray** (the user's): to the character's own HarnMaster deity, named by the referee (`RS_DESCRIBE`, b `RD_DEITY`).
+  "You kneel and pray to Peoni." begins a timed work of an hour (`I_WAIT` with `LT_WAIT`, its command kept: main.c's
+  reach 3).  "stop" or an interruption ends it with no more said than a stopped wait's.  At the hour's end it makes a
+  Ritual test (`P_RITUAL`), and its grade picks a calming line that names the deity, for example "You rise from your
+  prayers, calmer, sure that Peoni has heard you."  The effect is the words alone.  "pray for X" is the same, with no
+  bonus.  A character with no deity prays the hour too ("You kneel and pray, though you know no god to pray to."), and
+  its end has a line of its own, with no test.
+- **Fast** (the user's): "fast" is a vow for a day (864,000 tenths of the clock).  While it holds, eating is refused
+  in feed.c, before anything is looked for, with the hours left and a warning: "You're fasting, with 24 hours of your
+  vow to go: you leave the food be. ("break my fast" ends the vow.)".  Drinking isn't refused.  Hunger counts on as
+  ever (the referee's), and there's no piety effect.  The vow ends with "break my fast", "stop fasting", or a plain
+  "stop" when no long task is under way (H_STOP asks part 27's `fast_stop` first).  Once the day is out, the next meal
+  says "Your day's fast is over." and goes ahead.  The vow is kept in the UI's main RAM (4 bytes); as built it wasn't
+  in a saved game.  *The user's, 2026-11-11: a vow in force is carried in the save,* through save and restore and the
+  time between dungeons, till its day is up or "stop" (below, "The user's review of five defaults").
+
+The rest of this entry, the account of what was built, is in built/2026-11-10-decisions-archive.md.
+
+## Worn places (2026-11-10, as built, for review: the user's, "Wearing should extend to rings, necklaces, earrings, and other jewelry, as well as scarves, and should keep track of where worn")
+
+The user's words: "Wearing should extend to rings, necklaces, earrings, and other jewelry, as well as scarves, and should keep track of where worn (as should all worn items that can be worn in more than one place)."  The user's decision: rings by the hand only (left or right), up to four a hand, not by the finger.
+
+The rest of this entry, the account of what was built, is in built/2026-11-10-decisions-archive.md.
+
+## Words said, a knock, the minds swayed (2026-11-10, as built, for review: the verbs plan's batches B2 and B3) -> built/2026-11-10-decisions-archive.md
+
+## Cloth, bandages and dressings (2026-11-10, as built, for review: the user's bandages, the worn-places-and-bandages design's parts M and B, its rip and wash)
+
+The user: "A bandage's location should be known, and different material should have different suitability as bandage material.  'rip' and 'tear up' verbs should be allowed to turn a garment, bed sheet, towel, etc. into bandages ... differing effectiveness (for material type and cleanliness)."  Decided with the user: no cotton; dressings soil over days and are changed; wash, not boil (boiling when there are fires).
+
+The rest of this entry, the account of what was built, is in built/2026-11-10-decisions-archive.md.
+
+## The things' verbs: use, push, pull, touch, taste (2026-11-10, as built, for review: the verbs plan's B4)
+
+The user's rule: each verb a meaningful action; push and pull include moving furniture.
+
+The rest of this entry, the account of what was built, is in built/2026-11-10-decisions-archive.md.
+
+## Charge, a throw a way, engage, a split attack, and again (2026-11-10, as built, for review: the verbs plan's B1 and B7) -> built/2026-11-10-decisions-archive.md
+
+## The UI's room won back (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's §1) -> built/2026-11-11-decisions-archive.md
+
+## Narration as data, stage 1 (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's §3.2 and step 5, its first stage) -> built/2026-11-11-decisions-archive.md
+
+## The tests: split by area, scenes, the runner (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's step 10, §9) -> built/2026-11-11-decisions-archive.md
+
+## The placers' table and the keyed dice (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's §5 and step 8) -> built/2026-11-11-decisions-archive.md
+
+## Narration as data, stage 2 (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's §3.2 and step 5, its second stage) -> built/2026-11-11-decisions-archive.md
+
+## Narration as data, stage 3 (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's §3.2 and step 5, its third stage) -> built/2026-11-11-decisions-archive.md
+
+## The user's review of five defaults (2026-11-11, the user's)
+
+The user reviewed defaults this file had marked "for review" and asked for five of them changed; two more were kept.
+
+- **"g" is again's** (Infocom's convention), no longer give's.
+- **A vow of fasting is carried in the save.**
+- **A sip can bring on the flux.**
+- **The sheet names a dressing's cloth.**
+- **The days between dungeons soil dressings.**
+- **Kept, reviewed:** generated chests brace doors (the maker's own chests and tables beside a door brace it, as a shoved one does: "The things' verbs"); and the looser hmchartongues check (hmchar.hl's native script among its scripts, not first: its dice can't be seeded; the cloth branch's change) is accepted.
+
+The rest of this entry, the account of what was built, is in built/2026-11-11-decisions-archive.md.
+
+## The referee's skeleton (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's §8 and step 9)
+
+**The user's choice, 2026-11-11: option (a), swappable rules are a real goal.**  §8 found the referee interface
+halfway: an indirection the game paid for, and HarnMaster everywhere behind it.  (b) would have said HarnMaster is the
+house system and dq0null a test double.  The user chose (a): a referee skeleton in a library so a ruleset is its
+answers, the interface trimmed, HarnMaster's lists behind the referee, and the meta programs talking to "the ruleset".
+
+- dq0reachstop's race: a test that types as words show at the turns pace depends on the parser's speed; it wants a
+  scene that holds the world while the line's parsed, or a pace that waits on a line entered.
+  **The user's, 2026-11-11: accept either step.**  Game 2's check passes the stop landing in the step after the one
+  it was typed in (the rations taken in hand, then "You stop there."), the pack still at its feet and nothing after it
+  done (tests/suites/dq0/gear.js); the game unchanged.
+  **The user's, 2026-11-12: game 7 the same.**  Its "stop" typed at "take all"'s first "Taken." may land one thing
+  later (the record store's timing flipped it): the tinderbox reached for and taken, then the stop, the pack in hand,
+  no third thing taken.
+
+The rest of this entry, the account of what was built, is in built/2026-11-11-decisions-archive.md.
+
+## The step planner and the activity stack (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's §3.3, §7 and step 6) -> built/2026-11-11-decisions-archive.md
+
+## The meta programs' library, their state record, one theme compiler (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's §9 and step 11) -> built/2026-11-11-decisions-archive.md
+
+## One wording for the player and the denizens (the user's, 2026-11-11; the choices as built, for review)
+
+**The user's decision:** an action has one wording, the character's and a denizen's, said with the actor swapped ("You open the door." / "The bandit opens the door.").
+
+The rest of this entry, the account of what was built, is in built/2026-11-11-decisions-archive.md.
+
+## One record store (2026-11-11, as built, for review: ENGINE-CRITIQUE.md's §6 and step 7) -> built/2026-11-11-decisions-archive.md
+
+## The life's record and the clues declared, the generators driven from one place, one rumours' reader (2026-11-12, as built, for review: ENGINE-CRITIQUE.md's §9 and step 11's "Left") -> built/2026-11-12-decisions-archive.md
+
+## HarnMaster's remnants behind the referee (2026-11-12, as built, for review: ENGINE-CRITIQUE.md's §8 and step 9's "Left:") -> built/2026-11-12-decisions-archive.md
+
+## Narration as data, stage 4 (2026-11-12, as built, for review: ENGINE-CRITIQUE.md's §3.2 and step 5, its fourth stage) -> built/2026-11-12-decisions-archive.md
+
+## The plans' pages on the record store, the private hashes keyed; the styles not moved (2026-11-12, as built, for review: ENGINE-CRITIQUE.md's §5, §6, steps 7 and 8) -> built/2026-11-12-decisions-archive.md
+
+## The scheduler table, the continuations' stack, the after-work's queue (2026-11-12, as built, for review: ENGINE-CRITIQUE.md's §3.3, §7 and step 6, stages (d) to (f)) -> built/2026-11-12-decisions-archive.md
+
+## dq0acct split: the account and the ruleset's hooks (the user's, 2026-11-12; as built, for review)
+
+**The user's decision, 2026-11-12:** split dq0acct now.  The time between dungeons is the engine's (the quests and
+rumours, the money's matters, the days passing, between.dat, the hand-off to dq0town); what's the ruleset's rules (its
+healing, its practice and wages, its sheet, its words for a wound's place, its living by station and its birthday) are its
+hooks.  HarnMaster's hooks are HarnMaster's code; dq0null gets minimal ones, and a dq0null game a working time between.
+
+The rest of this entry, the account of what was built, is in built/2026-11-12-decisions-archive.md.
+
+## Narration as data, stage 5: the world's sentences (the user's, 2026-11-12; as built, for review: ENGINE-CRITIQUE.md's §3.2 and step 5, its fifth stage)
+
+Stage 4 left the world's things' words (dq0w's SA_*, kinds.c's said[]) open.  The user's decision (2026-11-12): move them into the phrase table.
+
+The rest of this entry, the account of what was built, is in built/2026-11-12-decisions-archive.md.
+
+## The styles' proportions in a styles file, the theme naming a set (the user's, 2026-11-12; as built, for review: ENGINE-CRITIQUE.md's §5, step 8)
+
+The user's choice of the three ways "The plans' pages on the record store ..." set out: the third, the styles outside the theme's record.
+
+The rest of this entry, the account of what was built, is in built/2026-11-12-decisions-archive.md.
+
+## The chunks' cache made way for round, as the other stores (the user's, 2026-11-12; as built, for review: ENGINE-CRITIQUE.md's §6, step 7)
+
+"One record store" left one store comparing its stamps plainly: the chunks' cache (make.c's `pick`, RP_OLDEST with RTF_PLAIN), kept as it was because changing it would change which chunk is made way for once the clock wraps.  The user accepted that change.
+
+The rest of this entry, the account of what was built, is in built/2026-11-12-decisions-archive.md.
+
+## A command's first letter the sooner: four costs on its way cut (2026-11-12; as built, for review: D17) -> built/2026-11-12-decisions-archive.md
+
+## The theme tools' own floor (the user's, 2026-11-13)
+
+themec (629 bytes of main RAM free) and themegen (705) were under the 2,048 the dq0 tasks keep.  The user's ruling:
+exempt them, as tools run alone (by the build, and between dungeons), not beside the game's tasks in play.
+build.js's TOOL_ROOM gives each its own floor, 512 bytes; the build warns only under it.
+
+## The town and the scholar's house: the ruleset's hooks (the user's, 2026-11-13; as built, for review)
+
+**The user's decision, 2026-11-13:** give the town and the scholar's house ruleset hooks now, in the account's pattern.
+
+The rest of this entry, the account of what was built, is in built/2026-11-13-decisions-archive.md.
+
+## One wording for an action: the world's (the user's, 2026-11-13; as built, for review)
+
+Stage 5 ("Narration as data, stage 5: the world's sentences") left open three actions worded twice: the world's sentence (an SA row) and the reach's step (TASK.step's `@steps`).  The user's rule: one wording an action, and the world's wins.
+
+The rest of this entry, the account of what was built, is in built/2026-11-13-decisions-archive.md.
+
+## A knockout's bearings, whatever the timing (2026-11-13; as built, for review) -> built/2026-11-13-decisions-archive.md
+
+## Four answers (the user's, 2026-11-13)
+
+- **Turn pace: a denizen's blow lands when it was meant to.**  The world takes a denizen's blow at its intent's time,
+  not at its own clock as it is when it gets to it (wfight.c's pc_ready = now + w2), so a fight doesn't depend on the
+  passes' timing (dq0engage's last fight, "A knockout's bearings, whatever the timing" above).  Some fights will play out
+  differently.  To build.
+- **The start's progress dot stops once the first look begins.**  No dot after the first look's words ("(B) a
+  sconce.."): dq0starttime's timing noise goes.  To build.
+- **The wordings stay as they are.**  "You put the sword in the scabbard." and "You put on the backpack." (the
+  world's wording, "One wording for an action" above), not "sheathe" and "put your backpack back on".  Settled.
+- **Town prices: set by local availability, loosely on the ruleset's.**  The ruleset gives a price's base (the book's
+  figures for HarnMaster: a scribe's day 3d, a sage's three times, a master's month 84d); the town sets the local price
+  around it by how much there is to choose from: where there's a lot of local competition the range of prices is wider,
+  in a smaller market narrower.  To build.
+
+## The start's dot stops at the first look (the user's, 2026-11-13; as built, for review)
+
+The user's answer ("Four answers" above): no dot after the first look's words.
+
+The rest of this entry, the account of what was built, is in built/2026-11-13-decisions-archive.md.
+
+## Town prices, local (the user's, 2026-11-13; as built, for review)
+
+**The user's words:** "Town prices should be determined by local availability, loosely based on what the ruleset dictates (so
+if there is lots of local competition, maybe the range of prices is larger than you would get in a smaller market where the
+range is limited)."  ("Four answers" above.)
+
+The rest of this entry, the account of what was built, is in built/2026-11-13-decisions-archive.md.
+
+## A denizen's blow at its time (the user's, 2026-11-13; as built, for review)
+
+The user's answer ("Four answers" above): the world takes a denizen's blow at its intent's time, not at its own clock
+as it gets round to it, so a fight doesn't depend on the passes' timing; some fights play out differently.
+
+The rest of this entry, the account of what was built, is in built/2026-11-13-decisions-archive.md.
+
+## Commands while knocked out: not taken (the user's, 2026-11-13)
+
+A blackout can be long ("drifting in the blackness"), so commands queued during it could pile up and all be carried
+out on waking.  The user's decision: while the character is senseless, input isn't queued; it's ignored or refused.
+Commands already waiting when the character is knocked out go too.  To build (DECISIONS.md's "A denizen's blow at its
+time": the last thing that splits dq0engage's fight by timing).
+
+## Commands while knocked out (the user's, 2026-11-13; as built, for review)
+
+The user's decision ("Commands while knocked out: not taken" above): while the character lies senseless no line is
+queued to be carried out as it comes round; lines typed meanwhile, and lines waiting as it's knocked out, go.
+
+The rest of this entry, the account of what was built, is in built/2026-11-13-decisions-archive.md.
+
+## Knocked out: the three questions (the user's, 2026-11-14)
+
+- **"You lie senseless." stays** as the answer to a line typed while knocked out.  Settled.
+- **Only quit and help are taken while knocked out** (inventory, sheet, map, time and look refused).  Settled.
+- **A knocked-out character neither hears nor sees.**  No sounds heard, no denizens seen stirring, nothing sensed
+  while senseless; what's around is learnt on coming round (the look on waking).  To build.
+
+## A knocked-out character senses nothing (the user's, 2026-11-14; as built, for review)
+
+The user's decision ("Knocked out: the three questions" above): while the character lies senseless nothing is heard,
+seen or otherwise sensed; what's around is learnt as it comes round.
+
+The rest of this entry, the account of what was built, is in built/2026-11-14-decisions-archive.md.
+
+## The line, the way-finder and the chunk lookup in the paged ROM (2026-11-14, as built, for review: ENGINE-CRITIQUE.md's §4 and step 2's next)
+
+The user's go-ahead, 2026-11-14.
+
+The rest of this entry, the account of what was built, is in built/2026-11-14-decisions-archive.md.
+
+## Opening a portcullis (the user's, 2026-11-14; as built, for review)
+
+The user's report: "`open portcullis` doesn't actually raise it...it just says `You set to winding the winch.` but it
+doesn't raise. `raise portcullis` does open it, though."
+
+The rest of this entry, the account of what was built, is in built/2026-11-14-decisions-archive.md.
+
+## No look when the light's the same (the user's, 2026-11-14; as built, for review)
+
+The user's report: "When you light a new torch from a burning one, it should not re-look since the light state has not
+changed."
+
+The rest of this entry, the account of what was built, is in built/2026-11-14-decisions-archive.md.
+
+## Looking through a door's little window (the user's, 2026-11-14; as built, for review)
+
+The user: "I still can't look through a little window in a door."
+
+The rest of this entry, the account of what was built, is in built/2026-11-14-decisions-archive.md.
+
+## The hold-back's holes (2026-11-14; as built, for review) -> built/2026-11-14-decisions-archive.md
+
+## The dispatch table's rest (2026-11-15; as built, for review: COMMANDS-CRITIQUE.md's §5.2, step L; ENGINE-CRITIQUE.md's row 4) -> built/2026-11-15-decisions-archive.md
+
+## Compartments: containers and surfaces (2026-11-15; as built, for review: COMMANDS-CRITIQUE.md's §4.9, step 6b; ENGINE-CRITIQUE.md's row 4)
+
+The user approved row 4 finished (2026-11-15), step 6b with it.
+
+The rest of this entry, the account of what was built, is in built/2026-11-15-decisions-archive.md.
+
+## Narration as data, the rest (the user's, 2026-11-15; as built, for review: ENGINE-CRITIQUE.md's §3.2 and row 5's Left)
+
+Row 5's last "Left:" note named three things: the world's other free text in things_text, the look's wording with fight_note's stances, and the sound's mapping.  The user approved finishing them on 2026-11-15.
+
+The rest of this entry, the account of what was built, is in built/2026-11-15-decisions-archive.md.
+
+## Compartments and narration: eight answers (the user's, 2026-11-16)
+
+- **Things on a chest's lid slide off when it's opened**, told as they fall to the floor.  To build.
+- **A lid's top holds by its chest's size**: each kind with a lid its own room and weight borne, from its footprint,
+  not one guess for all.  To build.
+- **Furniture is placed in the dungeon** (desks, cabinets, cases, shelves, with their compartments), as the placers'
+  rows; every seed's dungeon changes, accepted.  To build.
+- **All four compartment features are built next**: a compartment named by its noun ("open the drawer", "look on
+  the lid"), locks on compartments other than the first, hidden compartments (a false bottom, a secret drawer) and
+  how a search finds them, the backpack's side pocket.  To build.
+- **Every reader of a thing's place knows its compartment**: an ally's errand fetch, the letters' "the open chest",
+  the choice of where to stow, the nested inventory (a thing on a carried chest's lid "on it", not "in it").  To build.
+- **The look's lists get a list renderer** (what's seen, denizens and their stirs, touch, the inventory, a thing
+  looked at, a search's finds), the phrases in the table, the words the same.  To build.
+- **A turn always says "You turn to face ..."**, whatever's typed after it: the turn's event carries what it needs,
+  the command queue not read as it's told.  To build.
+- **The well's words get a reader of their own**, so they become rows of the table, the words the same.  To build.
+
+## The turn's words, the well's, the look's lists (the user's, 2026-11-16; as built, for review: ENGINE-CRITIQUE.md's §3.2 and row 5's Left) -> built/2026-11-16-decisions-archive.md
+
+## Compartments: the second stage (the user's, 2026-11-16; as built, for review: COMMANDS-CRITIQUE.md's §4.9, step 6b; ENGINE-CRITIQUE.md's row 4)
+
+The user's answers of 2026-11-16 ("Compartments and narration: eight answers", above): every reader of a thing's place by its compartment, a lid's top by its chest's size, things on a lid sliding off as it's opened, a compartment named by its own name, the backpack's side pocket, locks on compartments past the first, hidden compartments, furniture placed in the dungeon.
+
+The rest of this entry, the account of what was built, is in built/2026-11-16-decisions-archive.md.
+
+## A look in from an overlay, the side pocket named whole; the timing scenes with their furniture (2026-11-16; as built, for review: ENGINE-CRITIQUE.md's rows 1 and 4) -> built/2026-11-16-decisions-archive.md
+
+## The critique's questions: the user's answers (2026-11-17)
+
+GAME-CRITIQUE.md's section 11 questions, and the containers' and narration's open questions, answered.  "To build"
+names the phase of GAME-CRITIQUE.md's section 10 the work falls in.
+
+**The player's view**
+- **"look around" is a real sweep**: the character turns to look all round, a few game seconds, and ends facing the
+  way it started; a plain "look" stays what's ahead.  It keeps the rule "only what the character can see", since the
+  character really looks.  To build (B).
+- **"l" stays left** (the command grammar's fifteen answers); the help's first steps say so.  To build (A).
+- **Plain words on the screen**: wounds and penalties told in words, no "UP" on the status line at 0, a legend for
+  the map; the codes and numbers on the character sheet.  To build (9.12).
+- **People are "they", beasts "it"** ("The elf unslings their hartbow.").  To build.
+- **"heal" without the talent is first aid** on wounds, by skill; with the talent it stays the psionic power.  To
+  build.
+- **No north-up map**: the map turns with the facing, as now.
+
+**The denizens**
+- **Allies fight beside the character and rival factions fight each other**, by morale; the player may start such
+  fights.  To build (E).
+- **Talk remembers and tells**: repeated words lose force ("It won't listen."); "ask about" is answered from what the
+  minds know (the lair, friends and foes, the leader, the hoard, a goal guarded).  In the dungeon only.  To build (E).
+- **Denizens find hidden things only by a search of their own**, by skill and time, where they can see or feel the
+  place; what they haven't found they don't take.  To build (A).
+- **The 7/5 diagonal for every actor**: the denizens' timing and many transcripts change, accepted.  To build (A).
+- **A line being typed costs the denizens nothing**: held back while it's typed, they catch up in full once it's
+  entered; one give-way rule on one clock for the world, the minds and the senses.  To build.
+- **Sight through a door's grille or spy-hole works both ways** (a denizen beyond can see the one watching), and the
+  far side is seen by its own light only, not the watcher's torch.  To build (9.9).
+
+**The dungeon and the story**
+- **A stratum's size comes from what was built there** (a storm cellar small, catacombs vast, still any size), not
+  the dice.  The ways down stay where they fall: not drawn near the way in.  To build (D).
+- **Every dungeon changes once, together**: one keyed hash with the game's seed for every die the maker throws,
+  containers stocked, room uses varied, sizes by history.  To build (D).
+- **Generated goals use the richer forms** (a way out to open, a combine, two solutions), with guardians placed by
+  the piece, a prisoner who follows, the cursed dead stilled.  To build (D).
+- **The peoples: neither set.**  "Those are just random.  I would like the history, peoples, etc. be part of a world
+  plug-in, similar to the referee/game rules.  One such world plug-in should be Harn World.  Another could be the
+  World of Greyhawk.  Third could be Troll Lord's Airde/Winter Dark."  And: "The world plugin would also dictate
+  deities."  The history, peoples, lands, deities and names become a world plug-in, swappable as the referee is.
+  Built before D, today's data moved into it with the dungeons unchanged.  To build.
+- **Deeper is poorer**, as intended; rot reaches the caves and chambers too (no fresh rope in a 4,000-year-old cave).
+  To build (D).
+- **Clues match where they come from**: "A clue from a person matches the scripts/languages they know, unless the
+  clue was a scrap or was copied from an older text/inscription."  To build (D).
+- **Freeing a hand**: the hand whose thing has a home goes first (a sword to its scabbard, coins to the purse), the
+  light last; a light left burning is picked up when a walk starts, if a hand is free; nothing is battered with a
+  light.  The rule of 2026-11-03 kept; only the order chosen.  To build (A).
+
+**Engineering and process**
+- **Budgets**: the D17 targets, the RAM floors and a silent start fail the suite; the other budgets become trends,
+  flagged on a rise past 5%.  To build (A).
+- **The headroom rule**: a part or bank under 64 bytes free, or a measure past 90% of its target, has room or time
+  won back before the next feature.  A standing rule.
+- **The tests move to the game as played**: pinned generated seeds for each goal kind, the switches off where they
+  hide behaviour; most transcripts re-baselined once.  To build (C).
+- **Game code in the paged ROM**: tried for one module, measured, then decided.  To build.
+- **Real-time games reproducible**: each denizen's dice keyed to it, steps applied at their intent's time, a log of
+  game time and commands; the clock may stretch slightly when the CPU is busy.  To build (C).
+- **The item record gains a byte for compartment state**; old saves converted when loaded.  To build.
+- **The docs**: HOUSE.md and DUNGEON.md become references to the game as it is; its history lives in DECISIONS.md
+  alone, which keeps decisions only; a README and an OPEN.md.  To build.
+- **The grammar records roles** (verb, object, instrument and the rest) in assembly, and becomes the one reading of
+  a line: GAME-CRITIQUE.md's 2.8 step 8 chosen over the cheaper way.  To build (B).
+
+**The containers' open questions**
+- **A thing put on an open lid is refused.**  To build.
+- **Lid tops**: the chest's and the case's alone, as built.
+- **Denizens follow the character's compartment rules**: lids opened, locks unlocked or forced, hidden compartments
+  found by their own search; their own gear in their packs and purses.  To build.
+- **A compartment looked at describes itself** (open or closed, locked, what's in it), not its holder.  To build.
+- **The desk's hidden compartment becomes "the secret drawer"** once the parser tells it from "the drawer".  To build
+  (B).
+- **"case" names both** the furniture case and the bolt case, the one most to hand meant, as built; "the bolt case"
+  names it once the parser takes whole phrases.
+- **Where to stow offers a pack's side pocket as a place of its own.**  To build.
+- **A hidden compartment's difficulty**: as built (its holder's quality, worse by touch).
+
+**The narration's open questions**
+- **The renderer's run of plain letters copied in assembly**: the UI's 40 bytes or so of main RAM spent.  The UI
+  then sits under the headroom rule's 64 bytes, so its room is won back before its next feature.  To build (A).
+- **The inventory's slower finish is accepted** (its first words as quick as before).
+- **The rest of the hand-written words go to the phrase table**: the lists' joins and frames, a thing looked at, the
+  "Which one?" choices (with B).  To build.
+
+**Next**: phase A, the safety net and quick fixes, begun.
+
+## One path for every actor (the user's, 2026-11-17)
+
+"Please make sure that the player and any agent's interaction with the world are handled the same, in all cases."
+
+- **The rule.** The character and every denizen and ally interact with the world by the same rules and the same code:
+  moving and the body, portals and locks, things, hands and compartments, lights and tools, perception, search,
+  combat, hazards, costs, noise, the words told and the sounds played.  Actors differ in what they are (skills,
+  senses such as darkvision, size, kind), never in the rules applied to them.  An asymmetry is a bug.
+- **What a mind chooses** (when to search, whether to rummage in a chest) stays the mind's; what it can do, and how
+  the world answers, is the character's.
+- **Settled by it** (OPEN.md's N2, N3, N5, and the bodies branch's gaps): a denizen's search seen or heard is told
+  as the character's is; a denizen can take from containers and open them as the character can; a robber can pick a
+  box's lock as the character can; a denizen opening a lid tips off what lies on it; a denizen sees by any light,
+  the character's torch included.
+- **To build**: an audit of every interaction for the two paths, then one path for each (GAME-CRITIQUE.md's E4, its
+  "later, the character as actor 0", and E6's action table).
+
+## The one-path plan and phase A's questions: the user's answers (2026-11-17)
+
+ONE-PATH.md's decisions, and OPEN.md's questions from phase A's branches (built/2026-11-17-*.md), answered.
+
+**One path for every actor (ONE-PATH.md)**
+- **The character becomes actor 0 first**: its record moved into the hub's actor table, then every act rebuilt on
+  it (chosen over the staged way inside the world: every task and the save change together).
+- **Now, alongside phase B (the parser) and phase C (tests on the game as played).**  It takes in phase E's denizen
+  work; the world plug-in and phase D follow.
+- **Denizens hear one another's footsteps by a cost along the straight line** (walls and doors counted, rock stops
+  them); loud events by a real pulse; exact whenever the character is at either end.
+- **The D17 speed targets: "Rethink the D17 speed targets.  Please investigate the assumptions there and reset
+  those that do not make much sense."**  To do, before any measure is made to fail again.
+- **Searching is anyone's**: "Any actor should be able to search about for things when exploring, or when
+  specifically trying to tail prey (or the player), or when on patrol.  There are probably lots of other reasons to
+  search about, and each actor should do so based on its own characteristics.  Please remove the specific
+  "robbers" type since searching about is not only for them...anyone may want to find/steal something."
+
+**Hands, lights and the pack**
+- **A drawn weapon keeps its hand in a fight**; outside one, the home-first order stands.
+- **A rest puts a burning light out first** (for every actor).
+- **Any move away takes up a light the rule left burning**: a walk, a climb, going up or down; else "You leave the
+  ... behind.".  A light the player put down stays.  An unlit light goes home like any thing.
+- **A named light is used for battering as told**; it may break or go out.
+- **The side pocket is asked about** even when the pack is the only place, as built.
+- **"stop" ends everything under way**, a fight's part and the reach it took over.
+
+**The parser and the words**
+- **Pillars and a window's bars are tie points** for a rope.
+- **"pick" always picks**; "unlock" uses a key if one fits.
+- **"take all from" names what's taken in one list** ("You take a chisel and a key from the case."), and empties a
+  hidden compartment once it's been found.
+- **A thing put or dropped on a part of the room is placed there if it can rest there** (stairs, a ledge, a floor
+  within reach); refused only where nothing can rest (a wall, a door).
+- **"say" alone shows the quoted form.**
+- **The UI's 40 bytes are kept**: the copy loop isn't spent (it measured slower).
+- **An unseen fighter stays "it"**; the two rewordings for "they" are accepted.
+
+**The denizens and sounds**
+- **A key, a bar and a pick make quiet sounds**, heard close by under the one hearing rule, for every actor.
+- **A follow out of reach says so once**, when it starts.
+
+## The D17 targets rethought (the user's, 2026-11-17)
+
+The user: "Rethink the D17 speed targets.  Please investigate the assumptions there and reset those that do not
+make much sense."  The investigation and the targets as reset are built/2026-11-17-d17.md's; the user then chose
+how they go in and what is built to meet them.
+
+- **The targets now** (tests/lib/trends.js's D17):
+  - **a first letter within 720,000 cycles** (a fifth of a second at the board's 3,579,545 Hz) for every command,
+    looks and the map included (a look's was 1.79M);
+  - **no pause longer than 1.79M** (half a second) between two letters of a reading once its words begin.  A
+    reading's whole time is a trend: it grows with the text and the ground seen.
+  - Measured at 115,200 baud; the median of three typings; a line typed while the character is busy fails the
+    test; no measure excused by a list or by a trend already over.
+- **They go in now; the misses are won back next.**  At 8a9b3e42 the suite fails 4 tests on 9 measures: a look
+  one way's pauses (3.2M-5.0M), the look across (17.1M), the map's pause (5.0M), "attack C" and "attack A" (2.2M-3.7M
+  to a first letter), "drop 1g" (2.7M).
+- **Every command says its first words at once**, in the story ("You close with the giant rat.", "You count out a
+  farthing."): a status line's change alone isn't the answer.
+- **Long readings, all four fixes:** a look tells what's near first and goes on as the rest is worked out; the maker
+  builds the map's pieces ahead of the character's eyes in the background; the map draws row by row; the senses'
+  look is made quicker as it is.
+- **The timing tests also run at the menacing pace, and once without the test switches** (the game as played, where
+  each step of a reach costs the world 2-11M cycles today).
+
+## The merged branches' questions: the user's answers (2026-11-18)
+
+Asked after polish, loadguard, looks, pb, buildspeed, maker and fw were merged (OPEN.md's L6-L7, H9-H10, P4-P10,
+M3-M5), with the images' commit.
+
+- **A look one way into ground not made yet tells what the made ground shows first** (M5), then the rest once the
+  maker has made it. A look no longer waits whole on a grow.
+- **The images are committed now, with the misses named** in the commit, though the suite doesn't pass whole:
+  the playable build matches the code.
+- **The maker gets room of its own for the chunks it makes ahead** (M3): its own banks (2,707 bytes a chunk, three
+  to an 8K bank), so a full reader's cache doesn't stop the making ahead and no read chunk is pushed out.
+- **The making ahead stands back for the game's own time** (M4), as built: the start, long tasks, death, the
+  world's turn at the turns pace, as well as commands and typing.
+- **Counted first words only when the UI's own view shows enough carried** (P7): "You count out two backpacks." is
+  said at once only when two are carried; otherwise the world's answer comes first. (The user's first choice was to
+  always wait for the world; told that "drop 1g" would then miss its target fourfold, the user chose this.)
+- **The closing line dropped when the engage line has just been said** (P8): "The cave adder engages you: you stop
+  walking." alone.
+- **An attack that names its weapon tells the hold's words first** (P9): "You lift the sword. You close with the
+  giant rat."
+- **A look's first words use the seen name** (P10): "You look at the giant rat.", as an attack does.
+- **"empty X" puts its things down here, or on Y when named; a liquid is poured away** (P4); it takes a moment a
+  handful, as a take does.
+- **A thing put on a ledge, in a corner, the centre, a side or a passage: walk there and put it down** (P5).
+- **A named tool wins** (P6): "unlock the door with the lockpicks" picks, even when a key fits; plain "unlock" uses
+  a key if one fits.
+- **A rest puts out every burning light within reach**, not only those carried (L6).
+- **A denizen's stir is held until a look's far part is told** (L7): the look reads as one piece.
+- **A thing is put back only where there's room; the room is looked for before the step is told** (H9): "You keep
+  the iron key in hand."
+- **Things in a pit are told "In the pit ..." and are out of reach from its edge** (H10).
+
+## The D17 pause, a look's rest, pouring: the user's answers (2026-11-19)
+
+- **D17's pause target stays on readings only** (looks and the map): no gap over 1.79M cycles between a reading's
+  letters once its words begin. Other answers' gaps are the game's own time between first words and outcome (a step,
+  a wait, a reach); fw4's survey (306 of 762 timed answers over 1.79M, nearly all of that kind) stays a trend, to catch
+  a real stall.
+- **A look's rest gets a lead-in** (L8): told after the prompt, it reads as the look's continuation ("Peering on,
+  ...").
+- **A look's rest with nothing new says nothing** (L8), as built.
+- **Pouring from one container into another is built** (H11): "pour the water into the flask" moves the liquid,
+  not away.
+- **No tool to reach into a pit** (H12): climbing down stays the only way.
+
+## Each denizen's dice, catching up, liquids: the user's answers (2026-11-19)
+
+- **Each denizen's own dice is dropped from the one-path plan.** Built and measured (gw1), it didn't reduce the runs'
+  variation (147 differing sentences against 155) and reshuffled seven test scenes; one shared dice stream stays.
+- **A late denizen catches up all at once**, as built (gw1): the user's "catch up in full" stands, though the denizens'
+  timing between test runs is noisier (226 differing sentences against 147).
+- **Two different liquids don't mix** (H13): the pour is refused ("The vial has wine in it already."), as built.
+- **Lamp oil is a liquid of its own** (H14): poured and carried in any container, like water, not only the flask's
+  lamp fuel.
+
+## Facing, and the first command: the user's answers (2026-11-20)
+
+- **Facing is accepted as built** (gw3): denizens see only before their eyes (and right beside them), and their minds
+  turn them toward a noise, their target or their way, by the character's rules. It moves when and where denizens are
+  met in 36 tests.
+- **A rest may end with a robbery noticed**, not only an approach seen (dq0lurkrest's widened check): a robber unseen
+  behind a resting character can pick the purse before it's seen.
+- **The start's work finishes before the first prompt** (the denizens' kits, the map's scan), so the first command
+  is answered on time; the start takes a little longer.
+
+## A senseless foe's shock rolls as its time passes (the user's, 2026-11-21)
+
+- **A foe knocked senseless rolls its shock test as its time comes**, each round (or minute) as the game's time
+  passes, not an hour of rolls at once at the moment it falls. The same rule and the same odds; the dice fall in
+  another order, so a fight's exact outcome can change. Chosen so that a command typed as a foe falls is answered in
+  time (D17): an hour of rolls at once cost up to ~730K cycles.
+
+## Knocked out, oil and reach: the user's answers (2026-11-21)
+
+- **A sleeper struck wakes on the first blow** (K11): the first blow lands undefended, and wakes the sleeper; for
+  every actor alike, the character and every creature (one path). Not "struck undefended till it dies".
+- **A command typed mid-round waits for the round** (K10): the blow's words first, then the command's, as built.
+- **A senseless creature nobody asks about catches up its rolls when next asked** (K12), as built.
+- **The character reads "senseless" for the whole black-out** (K13), as built.
+- **A knockout from a fall or a trap goes the same way as a blow's** (K14), its rolls a round each, as built.
+- **A wound or fatigue taken while out makes the later rolls harder** (K15), as built.
+- **The shock rolls' counts are saved with the game** (K16): a game loaded mid black-out goes on where it was.
+- **Lamp oil poured out lies on the floor a while** (H15): a pool that burns if a flame reaches it, and is slippery
+  underfoot, for every actor.
+- **The flask of oil is an ordinary container** (H16) holding lamp oil as a liquid, like the vial: emptied, refilled
+  with anything.
+- **A thing known in a container within reach is to hand at any depth** (H17), each level deeper taking more time.
+
+## The command's window: the user's answers (2026-11-22)
+
+- **A creature's kit being made is not made resumable** (T1): its overshoot, when a kit is under way as a line
+  arrives, is left as it is.
+- **The band of lines typed mid-fight is judged with a player's pause between lines** (T3), not back to back.
+- **The referee's reply carries the blow's own summary fields** (T4: condition, health, limbs), the rest of the
+  summary recomputed after it: a change to the referee skeleton.
+- **A look asks for the bodies' look itself** (T2).
+- **The lag sweeps become a tool** (T5: lineprof --sweep).
+
+## The referee's reply and the pause: the user's answers (2026-11-22)
+
+- **The referee's reply also carries the limp and the steps** (speed11's question 1), with condition, health and
+  limbs: a step taken right after a blow sees that blow's limp.
+- **The player's pause between lines mid-fight is one second**, as built (speed11's question 4).
+- **A line typed mid-round is made faster, not timed from the round's end** (speed11's question 6): its first
+  letter still within 720,000 cycles of its Enter.
+- **dq0venom joins the known noise** (speed11's question 7): its skylight's light by the minute its look lands.
+
+## After speed12: the user's answers (2026-11-23)
+
+- **dq0felled and dq0robbed join the known noise** (speed12's question 1): their sentences by the tasks' timing.
+- **Features now, with a small speed branch alongside** for the leftovers (dq0letdens' "attack A", dq0letwhich's
+  "F", the give-way after a walk's first words).
+- **All four of one-path stage 2's remaining areas start at once:** things and robbery; the step and its hazards;
+  digging; climbing, links and lights.
+
+## Stage 2's questions, first round: the user's answers (2026-11-23)
+
+- **The character builds anywhere, with materials** (dig1's question 1): hanging a door and walling up a way at any
+  doorway or passage, not only a wrecked door's frame or a dug way; a hammer and a door's leaf or stones; a test
+  (Timbercraft or Masonry); the builders' times.
+- **Each faction knows its own traps** (step1's question 2): its own walked round from the start; another's known
+  only once found.
+- **A winged body passes over floor traps, pits and spilt oil** (step1's question 1); a door's or a wall's trap
+  still takes it.
+- **Bandits, soldiers and cultists carry a torch and a tinderbox; dwarf miners a tinderbox** (climb1's question 6):
+  their outfits changed, every test with their kit with them.
+- **The character robs one bound, held or asleep, as well as one senseless** (things1's question 10).
+- **A denizen that catches the character filching: its mind decides** (things1's question 9), its attitude moved
+  against the character by its own nature, not always to hostile.
+- **A robber carries its takings home** (things1's question 2, C10): on its body till its lair, so one killed on the
+  way gives them back.
+- **The minds use the new errands** (things1's question 1): a denizen wears armour it finds that's better, stows its
+  loot, gives a fellow food, a weapon or a light it needs, and drags furniture to brace a door.
+- **A filch is the character's Legerdemain against the victim's hearing** (things1's question 8): a new purpose.
+- **A wound from a trap or a fall tests a creature's courage as a blow's does** (step1's question 3).
+- **"You hear a cry of pain" is told only where it can be heard** (step1's question 4), by the senses' hearing like
+  any noise.
+- **Climbing out of a pit ends with a step onto its edge for every actor** (step1's question 6): the character pays
+  the step's time too.
+
+## Stage 2's second round, its questions: the user's answers (2026-11-24)
+
+- **Every actor's test gets a fresh die of its own** (climb1 9, things2 12, build2 10): no more of the referee's
+  quiet dice repeating for a creature's tests when nothing else rolls.
+- **Binding, with a rope** (things2 1): "tie up the bandit" on one senseless or held; one bound can't act until it
+  slips free or is cut loose; the same rules for every actor.
+- **A door's leaf and stones are things to carry** (build2 1): taken from a broken door or rubble, carried, used at
+  any doorway or passage; a new door made where one is hung.
+- **The leaders carry a torch and a tinderbox too** (build2 8): the bandit lord, the captain, the priest.
+- **A torch hangs at the belt** (build2 9), as a lantern does: the pouch for it dropped.
+- **A creature turns to a cry of pain it hears** (step2 4), as to any noise, by its own nature.
+- **A faction knows its own door traps too** (step2 1): its folk pass them safely; strangers learn of one only by
+  finding it.
+- **The character learns of a trap it sees a creature find or step round** (step2 7).
+- **A winged body crosses an open pit** (step2 8), not only a covered one.
+
+## The rule-level round: the user's answers (2026-11-24)
+
+After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its rule-level questions:
+
+- **Everything nameable in a look gets a letter** (Q1, old P1 and P2): doors, windows, stairs, portcullises and the
+  other features, and a patch of floor with things on it, as things and denizens have now. "Which door?" becomes a
+  lettered list.
+- **A look is told only when what the character can see changes** (Q2, old L4). A light that goes out and comes back
+  within one act (a dip into a pack) is told in a sentence each way, with no look.
+- **The world names, the ruleset numbers** (Q3, old W1, W5, W9, W11, W12). A creature's kind, name, faction and
+  tongue are its world's, its sheet and stats the ruleset's; a coin's name is the world's, its worth the ruleset's.
+  Any ruleset runs in any world. A life keeps its world and its ruleset from its first dungeon to its last. The world
+  is asked at the start, as the pace is, with "first" the default.
+- **Sight's detail falls with distance and light** (Q4, old U1): first movement, then a shape, then a kind, then who
+  it is. The look and the minds name only what is made out, for every looker. Built after the one-path rewrite gives
+  every looker one sense code; till then a look one way reaches 31 squares at most.
+
+## The second rule-level round: the user's answers (2026-11-25)
+
+- **At the turns pace, a look ahead's rest is told before the prompt** (lock2's open question 1): the look's answer
+  waits for the far ground to be made and tells it all before the prompt comes back. The first words still come at
+  once. The real paces keep the rest asked after three seconds free.
+- **Numbers the book doesn't give are tuned by play later** (Q5, old U2 and U3): the engineer sets a realistic house
+  figure now, marked tunable; the user tunes them by playing.
+- **The occupations are left as the book makes them** (Q5, U2): not evened out to the same worth in play.
+
+## The third rule-level round: the user's answers (2026-11-27)
+
+- **A kind's own body means stand in for an act row's hands and tool** (Q6, par1's question): the user adopted the
+  rule as put, "an act row's hands and tool are a body's means, and a kind's own means (claws for digging) stand in
+  for them". It settles a burrower's digging and any act a kind does with its own body.
+- **The real paces' first letters bounded by design, before the rewrite's step 3** (one5's structural finding,
+  built/2026-11-26-one1.md 13.6): the user chose "Bounded design first", including the change to base/: the console
+  wakes the UI when a key comes, background copies and jobs run in short slices a key can break off, the answer's
+  parts get a swap area of their own, and news waits for a real quiet.
+- **A real quiet is a quarter second** (rt1's stage 4): at the real paces, news heard while a line is typed or
+  answered (a stir, a sound, a look ahead's rest) is told once no key has come for about 0.25 s. The user chose "A
+  quarter second". The turns pace is unaffected.
+- **Stage 3 waits for A1; the rewrite's step 3 comes first** (rt2's report, built/2026-11-27-rt1.md 11):
+  with stages 1, 2 and 4 built, the fight's next round after "wait" still reached 104% of D17 at one lag of eight.
+  The user chose "Step 3 first, A1 as planned": the rewrite's steps 3 to 11, then A1 (game code in the paged ROM)
+  and stage 3, the slow round a known exception till then.
+
+## A closed container on a take or a put (2026-11-28)
+
+- **A take from a closed container, or a put into one, opens it, takes or puts, and closes it again** (one7's
+  question, built/2026-11-28-one7.md 11). The user: "if you try to take something from a closed container, the game
+  should open the container (if possible), take the item, if available, and then close the container", and "The same
+  should happen when putting something into a close container." It reverses one7's rule (no take through a closed lid).
+
+## Grappling and a fight heard: the user's answers (2026-12-01)
+
+- **When a creature grapples** (one16's question, built/2026-12-01-one16.md 8): "A creature grapples by its nature:
+  kinds that seize (the bestiary's constrictors and grapplers, folk fighting unarmed or bent on taking one alive) try a
+  hold instead of a blow; the rest never grapple."
+- **A fight heard but not seen** (one16's section 9): "Told like any heard noise, by the hearing rule: e.g. 'You hear
+  fighting to the north.', at most once per bout, nothing if it doesn't carry."
+
+## A missile at a square: the user's answer (2026-12-02)
+
+- **A thing thrown or shot at a square and the bodies on its line** (one17's question, built/2026-12-02-one17.md 9):
+  "A thing thrown or shot at a square may strike a body on its line: each body it passes is struck as a stray, a fifth
+  of the time (Combat 17's stray), and judged as a blow at that body."
+
+## Actors' attitudes to one another: the user's answer (2026-12-03)
+
+- **An actor's attitude to another actor** (one17c's question, built/2026-12-02-one17.md 23):
+  "An actor's attitude to another is its faction's to that one's faction (fellows friendly, enemies hostile, the rest
+  indifferent), moved by what that one does to it, as its attitude to the character is." Not built yet: till it is, a
+  gift between two actors is judged at an indifferent receiver's steps and moves nothing but its hunger.
+
+## Eating, drinking and tending: the user's answers (2026-12-03)
+
+- **A beast's food** (one18's question, built/2026-12-03-one18.md 6): "A beast eats as folk do, a meal eight hours of
+  its hunger, from prey: a kill of its prey's size is so many meals (a rat a meal, a deer a week's), eaten where it
+  lies, the rest left to rot." Not built yet.
+- **Every body's hunger and thirst** (one18's question, 6): "The ruleset keeps every body's hunger and thirst, as it
+  keeps its fatigue; the minds read it." A save change (each sheet's want). Not built yet.
+- **Hungry folk** (one18's question, 6): "Folk eat three meals a day at their lair's larder, from it; with none there,
+  they eat what they carry, then go out for food (forage, buy or rob, by their nature)." Not built yet.
+- **Whom a mind tends** (one18b's question, 14): "Folk bind a fellow's bleeding as their own when beside it and not
+  fighting; an ally binds the character's; beasts tend none." Not built yet.
+
+## Rot and prey: the user's answers (2026-12-04)
+
+- **Rot** (one19's question, built/2026-12-03-one19.md 9): "Meat rots in three days (longer where it's cooler or
+  deeper); rotten meat sickens whoever eats it. A beast eats it all the same; folk won't." Not built yet.
+- **A beast's prey** (one19's question, 9): "Each beast kind lists what it preys on, by size: no bigger than itself, and
+  folk only where its nature says so (a wolf pack yes, a rat no)." Not built yet.
+
+## RT1 stage 3, the map maker's part, brought forward: the user's answer (2026-12-06)
+
+- **The map maker's look-ahead in a line's window** (step 11's one20d, built/2026-12-04-one20.md 9): "Build RT1
+  stage 3 now": before step 11's stages (c) and (d), the map maker's look-ahead (dq0m's o_ahead_still) is
+  background work in slices a typed key breaks off, so a line's first letter isn't held behind it. The rest of RT1
+  stage 3 still waits for A1 (the user's, 2026-11-27). Not built yet.
+
+## The body's state, its own step: the user's answer (2026-12-07)
+
+- **Step 11's (d) rest** (one20f, built/2026-12-04-one20.md 11.8): "Merge now, new step": step 11 is merged as it
+  stands, and the body's state the character's alone today (the water's, hiding, knocked out, the fight's, afflictions,
+  hunger's copy, its light) becomes every body's as its own step after it (step 12), a family a stage, each a save
+  change, play allowed to change by P2. Not built yet.
+
+## Air and the fight's choices: the user's answers (2026-12-07)
+
+- **A body short of air** (one21's question, built/2026-12-07-one21.md): "A body under water makes for the surface once
+  half its breath is held, folk and beasts alike (a swimming kind's nature apart); a body in bad air leaves it by its
+  nature, and is exposed while it's there." Not built yet.
+- **A mind's stance and aim** (one21's question): "A creature's stance and aim are its nature's; folk choose as the
+  character may, by their skill." Not built yet.
+
+## The dead and bad air, beasts leaving it: the user's answers (2026-12-08)
+
+- **Whether the dead breathe** (one21d's question, built/2026-12-07-one21.md 10.8): "The dead don't breathe: bad air
+  and deep water don't harm them, and they neither leave bad air nor make for the surface." Not built yet.
+- **How a beast leaves bad air** (one21d's question, 10.8): "A beast leaves bad air as it flees a foe, hurried; folk
+  walk out of it." Not built yet.
+
+## Game code in the paged ROM, and its own chip: the user's answers (2026-12-09)
+
+- **Game code in the paged ROM, for good** (A1, built/2026-12-08-a1.md 4): the trial measured, the user kept it: the
+  world's and the UI's code in ROM modules of their own (dq0wrom, dq0rom), the board's ROM programmed again when
+  that code changes. The user chose "Keep it".
+- **The game's ROM modules in a chip of their own** (a1's open question 1): in the empty socket U36, so a game
+  change reprograms that chip alone and never prom0 or prom1 (the system's, and the hardware test's checksums). The
+  user chose "Own chip in U36". Not built yet.
+
+## A walk stopped by a denizen, and a second game ROM module: the user's answers (2026-12-10)
+
+- **A walk to a thing stopped by a denizen still in the way** (rt3's open question 2, built/2026-12-09-rt3.md 3): a
+  take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way
+  ends the take, told once ("A giant rat is in the way."). For every actor. The user chose "Stop if still blocked".
+  Not built yet.
+- **No second game ROM module now** (rt3's follow-up, built/2026-12-09-rt3.md 12): the four parts with no room (the
+  UI's where and tend, the world's intent_more and across) stay parts; looked at again if a sweep nears 90%, or when
+  new game code needs the ROM's room. The user chose "Not now".
+
+## A walk whose only way is past a denizen: the user's answer (2026-12-11)
+
+- **A walk whose only way is past a denizen doesn't set out** (bw's open question 2, built/2026-12-10-bw.md 10):
+  told at once ("A giant rat is in the way."), the actor where it was, no time spent; every walk (a take, "go to",
+  a walk to a door or the stairs, a close-in), as a take always did, and every actor. The user chose "Don't set
+  out".
+
+## News kept at the real paces: the user's answers (2026-12-16)
+
+- **A heard act kept while a line is typed** (hold's open question 1, built/2026-12-14-hold.md 11): a denizen's act
+  that's heard ("closes with you") waited with the news while a line was typed, so it was told after the blow it led
+  to, which is told at once. The user: "Should be told as soon as possible." Not built yet.
+- **News kept through lines typed ahead** (hold's open question 2, built/2026-12-14-hold.md 11): the wait ended only
+  at the last typed-ahead line's answer, so an act could be told several commands late. The user: "Again, should be
+  told right away." Not built yet.
+
+## The game's ROM modules listed in their own chip: the user's answer (2026-12-21)
+
+- **prom0 lists no game module** (farlook's stop, the far look's code in a new game ROM module: prom0's module
+  directory lists every module, the game's too, so a new one, or one grown into another bank, changed prom0, against
+  2026-12-09's "a game change reprograms that chip alone"): U36 keeps its own list of the game's modules and prom0
+  lists none; U31 and U36 reprogrammed once, then every game change, a new or bigger module too, U36's alone. The
+  user chose "Make prom0 game-free". Not built yet.
+
+## A light changing just before a look: the user's answer (2026-12-21)
+
+- **A look one way after a light changes at the Enter may pause past D17** (farlook's open question 1,
+  built/2026-12-17-farlook.md 16): with lamps in reach and a light changed just before the look, the look waits till
+  all of it is worked out and is told whole, in its usual order (one lamp some 1.73M cycles, four 2.28M, eight some
+  3.0M); a trend, not a failure. Not told in pieces. The user chose "Accept the long pause".

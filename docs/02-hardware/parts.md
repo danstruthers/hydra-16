@@ -54,7 +54,7 @@ sockets.)
   (A Rockwell R65C51 takes `bios_rockwell.bin`.)  It runs on a steady 3.58 MHz (`IO_PHI2`), and its baud rates come
   from Y2.
 
-Both WDC chips have run on a 1.8D (2026-10-13: a W65C22 in U2 with no change, a W65C51N in U3 with the WDC
+Both WDC chips have run on a 1.8D (a W65C22 in U2 with no change, a W65C51N in U3 with the WDC
 build).  U2's IRQ pin is the priority encoder's own input (`nIRQ0`), not a shared line, so the push-pull W65C22S works
 there as well as the open-drain N.  But the W65C22S's inputs want CMOS levels, and CB2 is driven by a GAL's TTL-level
 output (U47): with a W65C22S in U2, check CB2's high on a scope before using the shift register.
@@ -94,7 +94,7 @@ are modules 0-2.  Each card in memory slots 1-3 adds four modules.
 **The flash ROMs.**  Microchip's SST39SF040 (512K, 70 ns): in DIP-32 for the paged ROM, and in PLCC-32 for the BIOS
 ROM (U6).  Both are current.  U6 can be a smaller SST39SF010A (128K) or '020A (256K), with fewer 4K pages: the ROM
 image is the same, cut short.  Buy only as many paged-ROM SST39SF040s as the system needs: HydraOS uses three (U31,
-U32, U34), the base alone one (U31).
+U32, U34), and a fourth for the game (U36); the base alone uses one (U31).
 
 **The time chip** (U22): Microchip's **MCP7940N-I/P** (DIP-8), a real-time clock on the I2C bus with 64 bytes of
 battery-backed RAM.  Its crystal, **Y3**, is a 32.768 kHz watch crystal for a 6 pF load (Abracon AB26T-32.768KHZ-6 or
@@ -137,6 +137,8 @@ little and saves soldering later.
 **Jumper shunts** (2.54 mm): one for the CTS jumper (J4; on a 1.8D board, J30), one for J5 (*slot 0 fast*, normally fitted: slot 0's
 card, the Vera X, runs at 7.16 MHz), and one for each switch to close on J8 if a program wants it (the switch
 register, $FFF4: a shunt across a position reads 1; HydraOS needs none).  The CPU's clock has no jumper: U29 makes it.
+(A 1.8D board needs one for its CPU clock, J7, and one for each memory module: one on a through-hole card, two on a
+surface-mount card.)
 
 **Power.**  Any ATX power supply with a 24-pin connector: the board needs far less than any of them gives.  Each
 memory card's idle chips draw some standby current: up to 0.6 A in all with four cards.

@@ -58,10 +58,11 @@ extern unsigned char rmode;                     /* Making rumours (themegen -r):
 unsigned char __fastcall__ era_now (unsigned char k);   /* Stratum k's era now (its last layer built or reused's) */
 unsigned char __fastcall__ lives (unsigned char b, unsigned char k);    /* The bestiary's kind b can live in k */
 int __fastcall__ work_of (const char* s);       /* WK_*, or -1 */
-const char* __fastcall__ peoples (const char* f);  /* Faction f one of the history's peoples' (the dwarves, the elves,
-                                                **   the soldiers, the gargun: 2026-10-29): its kinds, pk_era the era
-                                                **   its place is (1 on; 0, it isn't there), pk_lead its leader's key; or
-                                                **   NULL, none of them */
+const char* __fastcall__ peoples (const char* f);  /* Faction f one of the history's peoples' (the world's holds and
+                                                **   colony lines: the first world's dwarves, elves, soldiers and
+                                                **   gargun, 2026-10-29): its kinds, pk_era the era its place is (1 on;
+                                                **   0, it isn't there), pk_lead its leader's key; or NULL, none of
+                                                **   them.  Its kinds and its leader in D: the caller's D lost */
 extern unsigned char pk_era;
 extern const char* pk_lead;
 const char* __fastcall__ purpose_words (unsigned char p);
@@ -70,6 +71,8 @@ const char* __fastcall__ purpose_words (unsigned char p);
 extern const char* sl[58];
 #define SL(c)           sl[(c) - 'A']
 void __fastcall__ fill (char* out, const char* tpl, unsigned max);
+extern unsigned char tcut;                      /* (Words cut short to fit their room (fill's, linegen's): told as themegen
+                                                **   ends, "words cut short"; the tests' check, 2026-11-17) */
 char* __fastcall__ pick (const char* s, char* out);     /* One of s's words (spaces between) at random, into out */
 unsigned char __fastcall__ among (const char* s, const char* list);    /* s one of list's words */
 extern char W[LINE_TEXT];                       /* (Words made, for a line: the bank programs' room) */
@@ -102,6 +105,7 @@ extern struct line* const Dp;
 #define D               (*Dp)
 #endif
 
-/* namegen (the bank program): a name, of a tongue and form, from a seed */
+/* namegen (the bank program): a name, of a tongue (the world's tongue line's number; 0 its common tongue) and form, from
+** a seed.  D lost: none of the caller's in it */
 enum { NG_PERSON, NG_PLACE, NG_PEOPLE };
 const char* __fastcall__ name_of (unsigned char tongue, unsigned char form, unsigned long seed);

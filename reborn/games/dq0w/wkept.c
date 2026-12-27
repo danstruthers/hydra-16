@@ -11,7 +11,7 @@
 ** changed.  And a stratum's populations waited for as its plan's grown, so its chunks are stocked by them from the
 ** first.
 **
-** All of it swapped part 34's (../dq0/swap.inc: dq0w.cfg's SW34, its image in overlay 11's bank, the blows' filling
+** All of it swapped part sconces's (../dq0/swap.inc: dq0w.cfg's SW_sconces, its image in overlay 11's bank, the blows' filling
 ** overlay 2's), called through its stubs (bank.s's), its locals the C stack's (not the main RAM's).
 */
 
@@ -20,12 +20,13 @@
 #include "../dq0/hub.h"
 #include "hub0.h"
 #include "world.h"
+#include "../dq0/lnzp.h"
 #include "work.h"
 #include "things.h"
 #include "wbody.h"
 
-#pragma code-name ("SW34CODE")
-#pragma rodata-name ("SW34RODATA")
+#pragma code-name ("SW_sconces_CODE")
+#pragma rodata-name ("SW_sconces_RODATA")
 #pragma local-strings (on)
 
 extern struct change rec;                       /* (store.c's: the record written) */
@@ -117,9 +118,9 @@ static void __fastcall__ room_lit (unsigned char sn, unsigned x, unsigned y, uns
     hub_map (0);
     memset (&m, 0, sizeof m);
     m.kind = E_LIGHT;
-    m.a = sn;
-    m.w1 = x;
-    m.w2 = y;
+    E_LIGHT_SN (m) = sn;
+    E_LIGHT_SX (m) = x;
+    E_LIGHT_SY (m) = y;
     m.t = HUB->now;
     hub_event (&m);
 }
@@ -135,9 +136,8 @@ static unsigned char __fastcall__ lights (unsigned char sn, unsigned x0, unsigne
     unsigned char force)
 {
     struct item* p;
-    struct cslot* c;
     unsigned i, x, y;
-    unsigned char s, f, h, k, ch = 0;
+    unsigned char s, f, h, ch = 0;
 
     for (i = 0; (i = items (i, IN_ITEM | IN_FLAGS, I_LIT | I_TENDED)) != 0; ) {
         f = ip->flags;
@@ -169,11 +169,8 @@ static unsigned char __fastcall__ lights (unsigned char sn, unsigned x0, unsigne
             !(force && (h & SC_NOW)))) {
             continue;
         }
-        hub_map (WORLD_BANK);
-        for (k = NCSLOTS, c = WREC->cslot; k && !(c->used && c->sn == s && c->cx == (x - STRATUM (s).x0) >> CW_BITS &&
-            c->cy == (y - STRATUM (s).y0) >> CW_BITS); --k, ++c) {
-        }
-        if (k) {                                /* (Else as it is, seen to with its chunk in the cache again) */
+        if (ck_at (s, x, y)) {                  /* (In the cache, the game's library's: ../dq0/lnzp.h; else as it is,
+                                                **   seen to with its chunk in the cache again) */
             room_lit (s, x, y, h & SC_NOW ? R_LIT : 0);
             item_at (i)->hide = h & SC_NOW ? SC_LIT : 0;
             ch = 1;
@@ -192,17 +189,17 @@ unsigned char __fastcall__ s_sconce_lights (unsigned char reach)
 {
     hub_map (0);
     return reach == 0xFF ? lights (0xFF, 0, 0, 0, 0) : reach == SL_STOCKED ? lights (rec.sn, rec.x, rec.y, CW, 1) :
-        lights (HUB->pc_stratum, HUB->pc_x - reach, HUB->pc_y - reach, 2 * reach + 1, 0);
+        lights (HUB->pc.sn, HUB->pc.x - reach, HUB->pc.y - reach, 2 * reach + 1, 0);
 }
 
-/* ==== Part 71's (its image in overlay 21's bank: part 34's had no room): a stratum's populations done after chunks
+/* ==== Part kept_late's (its image in overlay 21's bank: part sconces's had no room): a stratum's populations done after chunks
 ** of it were stocked (the real paces': s_kept_wait's, owed), each chunk in the cache stocked meanwhile, its rooms the
 ** maker would have kept lit had its keepers been placed (sconce.c's squares, by its dice, a copy; a room lit by its
 ** own light not), lit now (lit_late), one at a time; its locals the C stack's (a part it calls copies its image
 ** in again as it returns: none kept in its image) (the hub's header in the window after) */
-#pragma code-name (push, "SW71CODE")
-#pragma rodata-name (push, "SW71RODATA")
-/* (Part 34's kept and room_lit, copies: no stubs for them, the main RAM's room) */
+#pragma code-name (push, "SW_kept_late_CODE")
+#pragma rodata-name (push, "SW_kept_late_RODATA")
+/* (Part sconces's kept and room_lit, copies: no stubs for them, the main RAM's room) */
 /* Square x, y of stratum sn kept lit: within the range of a keeping whose keepers live (no further than their range
 ** either way from their lair's chunk's middle: the hub's places kept, the denizens'); the hub's header in the window
 ** after */
@@ -244,9 +241,9 @@ static void __fastcall__ room_lit71 (unsigned char sn, unsigned x, unsigned y, u
     hub_map (0);
     memset (&m, 0, sizeof m);
     m.kind = E_LIGHT;
-    m.a = sn;
-    m.w1 = x;
-    m.w2 = y;
+    E_LIGHT_SN (m) = sn;
+    E_LIGHT_SX (m) = x;
+    E_LIGHT_SY (m) = y;
     m.t = HUB->now;
     hub_event (&m);
 }

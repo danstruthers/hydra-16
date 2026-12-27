@@ -11,16 +11,24 @@
             .import     popa, popax
 
             .include    "zeropage.inc"
-            .include    "../dq0/ovunpack.inc"    ; (The overlays read and unpacked: ovl_unpack)
+OVL_BANKS   = OVMAX                 ; (The game's library, ../dq0/dq0lib.inc: ovl_load, num)
+OVL_DOT     = 0
+.define     OVL_FILE "/dq0m.ovl"
+RP_X        = 1                     ; (The record store's calls, ../dq0/rp.h's rp_x)
+            .include    "../dq0/dq0lib.inc"
+            .include    "dq0hub_gw.inc"     ; (hub.h's ui_cmd, ui_keys: ahead_key's; the build's, hubgen.js)
+            .import     _hub_u, _hub_x, _hub_cur, _aheading, _ahead_check
+            .export     _hub_map, _ahead_key, _ahead_cut
 
 BANKREG     = $00                   ; The task's RAM bank register (written: the bank at $8000; read: that bank)
-OVMAX       = 9                     ; dq0m.cfg's overlays (the 6th the swapped parts' images, the 7th uses.c, the 8th the great caverns, the 9th sky.c)
+OVMAX       = OVLS                  ; dq0m.cfg's overlays, the build's count (the 6th the swapped parts' images, the 7th uses.c, the 8th the great caverns, the 9th sky.c, the 10th the chunks made ahead)
 SWDEPTH     = 8                     ; Swapped parts' calls in calls, at most
 DEPTH       = 16                    ; Overlay calls in calls, at most
 
             .zeropage
 ova:        .res        1           ; (.A and .X kept through a stub)
 ovx:        .res        1
+ovip:       .res        2           ; (Where a stub's numbers are: ovcall's)
 
             .bss
 _ovbank:    .res        OVMAX       ; Overlay n's bank: _ovbank[n - 1] (main.c's ovl_load sets them)
@@ -109,6 +117,53 @@ copy:
 @done:      ply
             rts
 
+; void __fastcall__ hub_map (unsigned char bank): the hub's bank at $8000 (hub.c's, HUB_MAP_ASM: its U, then the bank
+; register, as hub_u and hub_x have them, the bank kept in hub_cur; as the world's and the minds', cmd1's: its C some 65
+; cycles a call)
+_hub_map:
+            sta         _hub_cur
+            tay
+            lda         _hub_u,y
+            sta         $FFF1
+            lda         _hub_x,y
+            sta         BANKREG
+            rts
+
+; unsigned char ahead_key (void): not 0, a line's keys or its command in hand (the hub's ui_keys or ui_cmd: the UI's,
+; from a line's first key to its answer's first words; at every pace); else 0.  The look-ahead's slices' looks (ahead.c's
+; cut, make.c's checkpoints by ahead_cut: RT1's stage 3, 2026-12-06), some 45 cycles: the hub's bank 0 put in the
+; window and read, the window (U and the bank register) put back as it was: an overlay's code may call it.  Modifies .A,
+; .X, .Y
+_ahead_key:
+            lda         $FFF1               ; (U and the bank, kept)
+            pha
+            ldy         BANKREG
+            lda         _hub_u
+            sta         $FFF1
+            lda         _hub_x
+            sta         BANKREG
+            lda         HUB_WINDOW + HUBO_CMD
+            ora         HUB_WINDOW + HUBO_KEYS
+            tax
+            pla
+            sta         $FFF1
+            sty         BANKREG
+            txa
+            ldx         #0
+            rts
+
+; void ahead_cut (void): a grower's slice's end, as a chunk's made ahead (make.c's aheading): a line in hand (ahead_key's),
+; its checkpoint (make.c's ahead_check: held there by ahead_wanted while the line's hold lasts, then on where it was; or
+; given up, a request come); else nothing, a requested chunk's grow as it was (RT1's stage 3, 2026-12-06)
+_ahead_cut:
+            lda         _aheading
+            beq         @no
+            jsr         _ahead_key
+            cmp         #0
+            beq         @no
+            jmp         _ahead_check
+@no:        rts
+
 ; ---- The overlays' calls
 
 ; Overlay .Y's bank in the window, the one there kept.  Keeps .A, .X
@@ -137,57 +192,81 @@ ovl_out:
             ldx         ovx
             rts
 
+; A stub's call (its jsr's: the overlay's number and the function's address after it): the overlay put in, its
+; function called, the bank put back, its arguments and its value as they are.  (A stub its call and its numbers, 6
+; bytes: 11 before, its own ldy, jsr ovl_in, jsr and jmp ovl_out; some 30 cycles a call more for the main RAM's
+; room, 2026-11-11: ../dq0/bank.s's)
+ovcall:
+            sta         ova
+            stx         ovx
+            pla                             ; (The stub's jsr: the numbers follow it)
+            sta         ovip
+            pla
+            sta         ovip + 1
+            ldy         #2
+            lda         (ovip),y
+            sta         @go + 1
+            iny
+            lda         (ovip),y
+            sta         @go + 2
+            ldx         ovsp                ; (ovl_in's, here: the bank there kept,
+            lda         BANKREG
+            sta         ovstk,x
+            inc         ovsp
+            ldy         #1                  ;   the overlay's put in)
+            lda         (ovip),y
+            tay
+            lda         _ovbank - 1,y
+            sta         BANKREG
+            lda         ova
+            ldx         ovx
+@go:        jsr         $FFFF
+            jmp         ovl_out
+
 ; A stub: name() calls overlay ov's o_name(), its arguments and its value as they are (.Y isn't an argument of a
 ; function that isn't variadic)
 .macro      OVFN        name, ov
             .export     .ident(.concat("_", .string(name)))
             .import     .ident(.concat("_o_", .string(name)))
 .ident(.concat("_", .string(name))):
-            ldy         #ov
-            jsr         ovl_in
-            jsr         .ident(.concat("_o_", .string(name)))
-            jmp         ovl_out
+            jsr         ovcall
+            .byte       ov
+            .addr       .ident(.concat("_o_", .string(name)))
 .endmacro
 
 ; The overlays' functions (dq0.h has them with their overlays)
-            OVFN        grow_built, 1
-            OVFN        join, 2
-            OVFN        crossings, 2
-            OVFN        slants, 1           ; (The caves' diagonal ways: 2026-10-31, overlay 3's room)
-            OVFN        grow_caves, 3
-            OVFN        cavern, 8           ; (The great caverns: slice 4.10's, caves.c's in overlay 8, 3's room)
-            OVFN        wet_chunk, 6        ; (The water: slice 4.9's, caves.c's in overlay 6, 3's room)
-            OVFN        air_pocket, 3       ; (The air: 2026-10-31)
-            OVFN        water_plan, 5
-            OVFN        stock, 7
-            OVFN        plan_stratum, 4
-            OVFN        links_down, 4
-            OVFN        chunk_edges, 4
-            OVFN        place_pieces, 5
-            OVFN        fixtures, 5
-            OVFN        pl_get, 2
-            OVFN        pl_put, 2
-            OVFN        pl_new, 2
-            OVFN        pl_flush, 2
-            OVFN        layer_at, 7
-            OVFN        uses, 7
-            OVFN        coin_mint, 5
-            OVFN        sky, 9              ; (What shows the sky: sky.c, 2026-11-03)
+            .include    "ovfn.inc"          ; (Each o_NAME an overlay's C defines and something calls: its stub, NAME,
+                                            ;   the build's: ../dq0/parts.js's ovstubs)
 
 ; ---- The swapped parts (../dq0/swap.inc: code run in the main RAM's top, dq0m.cfg's SWAP, a part at a time, copied
 ; there from overlay 6's bank as it's called)
 
             .include    "../dq0/swap.inc"
 
-            SWPART      1, 6                ; The map (map.c)
-            SWPART      2, 9                ; The seen maps' save (changes.c; overlay 2's since 2026-10-31: 6's room
-                                            ;   for the diagonal ways' map); the start, a well's water (overlay 9's, 2026-11-06)
-            SWPART      3, 6                ; The rooms' sconces (sconce.c)
+            .include    "parts.inc"         ; (The parts and their stubs, the build's: parts.txt, ../dq0/parts.js)
 
-            SWFN        draw_map, 1
-            SWFN        changes_save, 2
-            SWFN        changes_restore, 2
-            SWFN        changes_init, 2     ; (Once, as it starts: the main RAM's room, 2026-11-06)
-            SWFN        wet_put, 2          ; (A well's water laid over a chunk: changes.c's)
-            SWFN        sconces, 3
-            SWFN        stale, 3            ; (Its slots' chunks given up: dq0m.c's, the main RAM's room)
+; ---- A chunk made ahead given up (make.c's make_ahead: a request come, or a command; longjmp from a grower's
+; checkpoint): the overlays' and the swapped parts' call stacks put back as they were as it began
+
+            .export     _ahead_mark, _ahead_back
+
+            .bss
+amark:      .res        2
+
+            .code
+
+; void ahead_mark (void): the stacks' depths kept
+_ahead_mark:
+            lda         ovsp
+            sta         amark
+            lda         swsp
+            sta         amark + 1
+            rts
+
+; void ahead_back (void): and put back (the window the caller's to set)
+_ahead_back:
+            lda         amark
+            sta         ovsp
+            lda         amark + 1
+            sta         swsp
+            rts

@@ -19,8 +19,8 @@ It assumes the manual has been read, and it says the same thing about every entr
 | 1. HyBASIC keywords | Every statement, function and operator: 179 |
 | 2. Commands | Every program in `/bin`, the system's own, and the shell's built-in commands |
 | 3. System calls | All 103, with every constant and error code |
-| 4. HyForth words | The core and every library, the Hydra's own among them: 302 entries |
-| 5. hylang forms | The special forms, the functions and the libraries: 175 entries |
+| 4. HyForth words | The core and every library, the Hydra's own among them: 303 entries |
+| 5. hylang forms | The special forms, the functions and the libraries: 177 entries |
 | 6. The grid's pages: IDML | The elements, the looks' properties, and a page's code and events |
 
 The manual's other reference appendices (the 65C02's instructions, the character sets, the memory map) are

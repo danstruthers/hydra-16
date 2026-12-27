@@ -47,7 +47,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | :--- | :----------- |
 | `ls [-ld] [name ...]` | A directory's entries, a line each (a `/` after a directory's); a file's own name.  `-l`: the mode, the device letter and instance, the length, the time, the name: `--rw-rw-rw- fr       13 2000-01-01 00:00 a`.  `-d`: a directory itself, not its entries.  None: the current directory |
 | `cat [file ...]` | Each file to fd 1 (none: fd 0) |
-| `cp [-r] from to`, `cp [-r] from ... dir` | Each file copied to a file made (one there already is emptied first), or into a directory by its own name.  `-r`: a directory's whole tree.  A file isn't copied onto itself |
+| `cp [-r] from to`, `cp [-r] from ... dir` | Each file copied to a file made (one there already is emptied first), or into a directory by its own name.  `-r`: a directory's whole tree.  A file isn't copied onto itself, nor a directory into itself |
 | `mv from to`, `mv from ... dir` | Moved, or renamed: in its own directory a rename (a file there by the new name goes first); to another, a file is copied then removed, and a directory can't be moved |
 | `rm [-rf] name ...` | Each file removed, or empty directory.  `-r`: a directory's tree too, the deepest first; `-f`: quiet about what can't be |
 | `mkdir [-p] dir ...` | Each directory made.  `-p`: the directories it's in too, as needed, and no complaint about one there (each looked for first, so a mount point, as `/sram` or a card's `/sd/0`, counts as there) |
@@ -135,6 +135,7 @@ the line editor ([text](#text)), for scripts and a terminal without a screen.
 | `start driver [argument ...]` | A driver of the paged ROM started in a task of its own (`mods` lists them), its devices there as `start` ends.  What can't be started is said (`start: vid: no such device`: no Vera X), and its status is 1, for `if(start vid) ...` |
 | `sleep seconds` | Nothing for that long; Ctrl-C ends it |
 | `ns [task]` | A task's namespace (none: this one's) as the binds and mounts that make it |
+| `bind`, `mount`, `unmount`, `newns` | The shell's namespace changed ([rc](05-rc.md#namespaces-from-the-shell)) |
 | `new-window [-g] [command ...]` | A window made and shown, in this one's group (`-g`: a group of its own, another shell session), running the command (rc's: `new-window 'ls -l; sleep 5'`), or with none the shell (`/lib/shell`'s, as Ctrl-] c starts); `$window` is its number.  It isn't waited for, and the window goes when its program ends |
 
 The tasks' own files are under `/proc/N`: `status`, `args`, `cwd`, `env`, `ns`, `fd` (its open files: `0 rw #c 291
@@ -345,14 +346,36 @@ The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its las
 
 | Tool | What it does |
 | :--- | :----------- |
-| `exportfs [-r root] [file]` | The task's namespace served as 9P2000 (from `root`, `/` unless given) on `file` (`/dev/ser9p`, the serial line's 9P, unless given), for a 9P client on the PC to mount through the PC tool's `--9p` ([9P.md](design/plans/9P.md)): runs till it's killed, so `exportfs &`.  Owners `hydra`; errors as Unix's strings; one request at a time |
+| `exportfs [-r root \| -n settings] [file]` | The task's namespace served as 9P2000 (from `root`, `/` unless given) on `file` (`/dev/ser9p`, the serial line's 9P, unless given), for a 9P client on the PC to mount through the PC tool's `--9p` ([9P.md](design/plans/9P.md)): runs till it's killed, so `exportfs &`.  Owners `hydra`; errors as Unix's strings; one request at a time.  Nothing above `root` can be reached.  `-n` publishes the places a settings file binds: [below](#exportfs-publishing-several-places) |
 | `textsurf [surf]`, `textsurf [surf] - [file]` | A page of the grid, on any terminal: from another computer (`grid!host/path`) or a file here (`/ram/x.idml`); `?` has its keys.  With `-`, printed as text, 76 columns wide, and commands taken from `file` or fd 0, a line each ([the grid](10-grid.md#textsurf)) |
 | `surf [surf]` | The same on the Vera X's screen, with pictures and the mouse ([the grid](10-grid.md#surf)) |
 | `xmodem -r file`, `xmodem -s [-k] file` | A file received or sent with XMODEM over the serial line, with any terminal program on the PC: `-r` receives, `-s` sends (`-k`: 1K blocks) |
 | `calc [-b base] [-d digits] [expression ...]` | An expression worked out exactly, with the Hydra's numbers (the number libraries', hylang's), its value in decimal or in the base `-b` names (hylang's base strings: `x`, `#x`, `b`, `c`, `16r` ...): `calc 2/3 + 0.5` is `7/6`, `calc sqrt 2` `1.41421356237`, `calc -b x 255` `FF`.  Numbers are read in decimal (`0.5`, `2i`), or in a base by their own prefix (`#xFF`); `+ - * /` (exactly), `%` (an integer's remainder), `^`, parentheses; `sqrt exp log sin cos tan atan` (`-d` digits: 12), `abs floor round truncate fib numerator denominator re im rational random`, `gcd(a, b)`, `pow(a, b)`, `complex(a, b)`, `fixed(a, places)`; `pi`, `e`, `i`.  rc's `^ * ( ) #` need quotes: `calc '2^100'`.  With no expression, each line of its input |
-| `bankrun [-n N] file [arg ...]` | A child bank program (a `.bp` file, `/rom/lib/bank/hello.bp` say) loaded and its `run` called, to try it ([the kernel](03-base/kernel.md#bank-programs)); `-n`: N times, and the ticks they took.  Its value is the status |
+| `bankrun [-n N] file [arg ...]` | A child bank program (a `.bp` file, `/rom/lib/bank/hello.bp` say) loaded and its `run (argc, argv)` called, to try it ([the kernel](03-base/kernel.md#bank-programs)); its value is the status.  `-n N`: called N times, and the ticks they took (`N calls: T ticks`).  With no file, its usage and status 1.  `bankrun /rom/lib/bank/hello.bp one two` says its arguments back and returns their count |
 | `hello [word]` | `hello, word`, and its end with code 7 and the status `bye`: what init runs at the boot to show that programs run |
-| `scom [-l \| n]` | A song, an rc script: `play /rom/songs/scom.zsm` |
+| `scom [-l \| n]` | A song, the old system's first sound test (`/rom/songs/scom.zsm`, an rc script over `play`): once; with `n`, its loop n more times; `-l`, till it's stopped |
 | `forth`, `hylang`, `basic`, `rc` | The languages and the shell: [HyForth](06-languages/hyforth.md), [hylang](06-languages/hylang.md), [HyBASIC](06-languages/hybasic.md), [rc](05-rc.md) |
+
+### exportfs: publishing several places
+
+`exportfs -n FILE &` shows others what the lines of `FILE` say, and nothing else of the Hydra's:
+
+```
+# what this Hydra shows
+bind /sd/0/club      /              # its index.idml is the front page
+bind /sd/0/photos    /pictures
+bind /sd/0/rules.txt /rules.txt     # a file by itself
+bind /sd/0/in        /in
+allow anyone write   /in            # everything else can only be read
+```
+
+* **`bind new old`**: what's at `new` is seen at `old`.  The directories on the way to `old` are there, and hold only what's
+  bound in them; nothing is made on a disk for it.  What's bound hides a file of the same name.
+* **`allow who right path`**: `read`, `write` or `nothing`, from `path` down.  The longest path that fits counts; with none,
+  anyone may read and nobody may write.  `who` can only be `anyone`: a name a client gives proves nothing.
+* **`nothing`** isn't listed, and asked for it's not there; nor are names that start with a dot.
+* **`write`** lets what's in a place be made, changed, renamed and removed, but not the bound place itself.
+* A word with spaces goes in single quotes, as in rc; `#` starts a comment.  32 lines of `bind` and `allow` at most, and 2,048 bytes.
+* A mistake stops it before it serves anything: `exportfs: pub.txt: line 3: it's bind new old`.
 
 `play` is [sound](04-drivers/sound.md#play-songs-scores-and-wav-files)'s.

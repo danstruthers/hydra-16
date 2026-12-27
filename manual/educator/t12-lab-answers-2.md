@@ -2,10 +2,14 @@
 
 ## Lab 10. Devices Are Files
 
-**1.** Any four, matched to their drivers by the table in section 12.3. For example: `cons`, `consctl`, `wctl` and
-`label` are the console's; `snd`, `sndctl`, `psg` and `bell` the sound driver's; `ticks`, `time`, `rtc`, `null`,
-`zero` and `kmesg` the kernel's own; and the directories `gpio`, `i2c`, `spi`, `sd` and `vid` are the pins, the
-I²C bus, the SPI devices, the disks and the Vera X's screen.
+**1.** Any four, matched to their drivers by the table in section 12.3. For example:
+
+| Names in `/dev` | Whose they are |
+|---|---|
+| `cons`, `consctl`, `wctl`, `label` | The console's |
+| `snd`, `sndctl`, `psg`, `bell` | The sound driver's |
+| `ticks`, `time`, `rtc`, `null`, `zero`, `kmesg` | The kernel's own |
+| The directories `gpio`, `i2c`, `spi`, `sd`, `vid` | The pins, the I²C bus, the SPI devices, the disks and the Vera X's screen |
 
 **2.**
 
@@ -27,13 +31,14 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13580 KB of 16380 KB
+free 13312 KB of 16380 KB
 /> cat /dev/time
 2000-01-01 00:00:05
 ```
 
-**3.** `echo` said it, because it was `echo` whose write failed; but the *reason*, `invalid argument`, came back
-from the driver, which didn't know the command `fly`.
+**3.** `echo` said it, because it was `echo` whose write failed. But the *reason*, `invalid argument`, came back
+from the driver, which didn't know the command `fly`. Students often guess that nothing will happen, or that the
+Hydra will say `not found`. The point of the guess is that a device can answer back.
 
 ```session
 /> echo fly >/dev/gpio/ctl
@@ -53,7 +58,7 @@ echo: write error: invalid argument
 ```
 
 **5.** The words `red`, `green` and `blue`, each in its own colour. `ESC [0m` puts the colours and styles back to
-normal. Without it, everything printed afterwards (the prompt, and what's typed) stays blue.
+normal. Without it, everything printed afterwards stays blue, including the prompt and what's typed.
 
 **6.**
 
@@ -66,27 +71,26 @@ normal. Without it, everything printed afterwards (the prompt, and what's typed)
 
 **Questions.**
 
-1. It knows how to work a device's chips, and offers the device to every other program as a few files. If each
-   program talked to the chips itself, each would need to know every chip, and two programs using a device at
-   once would trample each other. The driver is the one place that knows, and it takes turns.
-2. Reading it shows the device's settings; writing a line of text to it gives the device a command.
-3. For example: `cat /dev/time` reads the clock with the program made for showing files; `echo` sets a pin, or
-   the serial port's speed; `ls` shows which disks there are.
-4. `invalid argument`: the driver didn't understand the command, or a number was out of range. `busy`: someone
-   else is using the device. `no such device`: it isn't there (no Vera X, no card).
-5. The terminal program on the PC has to be set to the same speed. The two ends of a serial line share no
-   clock: each just counts time from the start of every character, so they must agree in advance how long a
-   bit lasts.
+1. A driver knows how to work a device's chips, and offers the device to every other program as a few files. If
+   each program talked to the chips itself, each would need to know every chip. Two programs using a device at
+   once would trample each other. The driver is the one place that knows, and it makes the programs take turns.
+2. Reading it shows the device's settings. Writing a line of text to it gives the device a command.
+3. For example, `cat` is the program made for showing files, and `cat /dev/time` reads the clock with it. `echo`
+   sets a pin, or the serial port's speed. `ls` shows which disks there are.
+4. `invalid argument` means the driver didn't understand the command, or a number was out of range. `busy` means
+   someone else is using the device. `no such device` means it isn't there, such as a missing Vera X or card.
+5. The terminal program on the PC has to be set to the same speed. The two ends of a serial line share no clock.
+   Each just counts time from the start of every character, so they must agree in advance how long a bit lasts.
 
-**Challenge.** In HyForth, with the `esc` from step 5:
+**Challenge.** Here it is in HyForth, with the `esc` from step 5:
 
 ```text
 : banner ( -- ) esc ." [2J" esc ." [12;34H" esc ." [1;33;44m  Sam  " esc ." [0m" cr ;
 ```
 
-To make it flash, add `5;` to the colours (`[5;1;33;44m`). For the box, `ESC (0` switches to the line-drawing
-characters and `ESC (B` back; in between, `l` `q` `k` draw the top (┌─┐), `x` the sides (│) and `m` `q` `j` the
-bottom (└─┘):
+To make it flash, add `5;` to the colours, as `[5;1;33;44m`. For the box, `ESC (0` switches to the line-drawing
+characters and `ESC (B` switches back. In between, `l` `q` `k` draw the top (┌─┐), `x` draws the sides (│), and
+`m` `q` `j` draw the bottom (└─┘):
 
 ```text
 : line ( n -- ) 0 do [char] q emit loop ;
@@ -110,12 +114,12 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13580 KB of 16380 KB
+free 13312 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1344
-free 5 KB of 831 KB
+free 3 KB of 831 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -131,7 +135,7 @@ segment 15
 | Disk | What kind | Its size | Seen at |
 |---|---|---|---|
 | `0` | An SD card (`sdhc`) | 17 MB, on the manual's Hydra | `/sd/0` |
-| `x` | The ROM disk | 831 KB of files, in the 4 MB of paged ROM | `/rom` |
+| `x` | The ROM disk | 831 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
 | `r` | A RAM disk, in RAM banks | 256 KB | `/ram` |
 | `s` | A RAM disk, in a shared segment | 512 KB | `/sram` |
 
@@ -142,14 +146,15 @@ segment 15
 rc: /rom/test: read-only
 ```
 
-**3.** Two bytes: the `x`, and the new line. But the free space fell by 4 KB. A disk hands out space in whole
-**clusters**, and on a card a cluster is 4K: the smallest file takes one, and a file of 4,097 bytes takes two.
+**3.** The file is two bytes, the `x` and the new line. But the free space fell by 4 KB. Students usually guess two
+bytes, or none at all. A disk hands out space in whole **clusters**, and on a card a cluster is 4K. The smallest
+file takes one, and a file of 4,097 bytes takes two.
 
 ```session
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -158,12 +163,12 @@ s     sram   511 KB      510 KB      SRAM
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13576 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
-**4.** No faults: nothing lost, nothing unmarked, nothing used twice.
+**4.** There are no faults. Nothing is lost, nothing is unmarked, and nothing is used twice.
 
 ```session
 /> fsck s
@@ -173,7 +178,7 @@ check: lost 0, unmarked 0, twice 0
 segment 15
 ```
 
-**5.** In kilobytes:
+**5.** The sizes are in kilobytes.
 
 ```session
 /> du /sd/0/sample
@@ -181,27 +186,27 @@ segment 15
 201     /sd/0/sample/c
 221     /sd/0/sample
 /> du /rom/bin
-277     /rom/bin
+279     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
 
 **Questions.**
 
-1. SD cards: big, kept when the power's off, and they can be carried to a PC; the place for anything that
-   matters. RAM disks: very fast, and emptied at every start; a scratch pad. The ROM disk: HydraOS's own files,
-   always there and never changed.
-2. A block is 512 bytes: a disk is read and written a block at a time. A cluster is the unit that space is
-   handed out in: 8 blocks (4K) on a card, 2 blocks (1K) on the RAM disks and the ROM disk.
-3. An SD card module: a small board with a voltage regulator and a level shifter.
+1. SD cards are big, they keep their files when the power's off, and they can be carried to a PC. They're the
+   place for anything that matters. RAM disks are very fast, and emptied at every start, so they're a scratch
+   pad. The ROM disk holds HydraOS's own files, always there and never changed.
+2. A block is 512 bytes. A disk is read and written a block at a time. A cluster is the unit that space is handed
+   out in. It's 8 blocks (4K) on a card, and 2 blocks (1K) on the RAM disks and the ROM disk.
+3. An SD card module. That's a small board with a voltage regulator and a level shifter.
 4. A disk is only a long row of blocks. A file system is the agreement about where, in that row, the names, the
-   lengths and the contents go. A new card must be given an empty HydraFS first: `mkfs 0`.
-5. Any two of: `/pc`, with the PC tool; `xmodem`; taking the card to the PC and using `hydrafs.js` on it or on
-   its image; and, on the emulator, a card image or `--pc-dir`.
+   lengths and the contents go. A new card must be given an empty HydraFS first, with `mkfs 0`.
+5. Any two of these: `/pc`, with the PC tool; `xmodem`; taking the card to the PC and using `hydrafs.js` on it or
+   on its image; and, on the emulator, a card image or `--pc-dir`.
 
 **Challenge.** The shared RAM disk, `s`, can be stopped and started again at another size. `start` takes a number
-of 8K banks, so 16 makes a disk of 128 KB, and 64 puts back the usual 512 KB. Its memory is a shared segment:
-`free` shows the segments' share fall to nothing at `stop`, and come back at `start`.
+of 8K banks, so 16 makes a disk of 128 KB, and 64 puts back the usual 512 KB. The disk's memory is a shared
+segment. `free` shows the segments' share fall to nothing at `stop`, and come back at `start`.
 
 ```session
 /> echo stop >/dev/sd/s/ctl
@@ -212,7 +217,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -225,42 +230,62 @@ shared  1024 KB, 128 KB in segments (1), 896 KB free
 **1.** `patch 0 0` gave channel 0 the first instrument, a piano. `note 0 60` started note 60, middle C, on channel
 0. `off 0` let it go. The two numbers after `note` are the channel and the note.
 
-**2.** D: 62. The A of 440 Hz: 69. The C above: 72. The C below: 48.
+**2.**
 
-**3.** Any five. Section 15.4 has the list; the numbers are General MIDI's, counted from 0.
+| Note | Number |
+|---|---|
+| D | 62 |
+| The A of 440 Hz | 69 |
+| The C above | 72 |
+| The C below | 48 |
+
+Students who count only the white keys guess 61 for the D and 67 for the C above. The numbers go up a semitone at
+a time, black keys too, so an octave is twelve.
+
+**3.** Any five. Section 15.4 has the list. The numbers are General MIDI's, counted from 0.
 
 **4.** `o4` chooses octave 4, where `c` is middle C. `l8` makes notes eighth notes unless they say otherwise. `>`
 goes up an octave, so the last `c` is the C above. The third line played three notes together, C, E and G, one on
-each of channels 0, 1 and 2: a chord of C major.
+each of channels 0, 1 and 2. That's a chord of C major.
 
-**6.** `A` and `B` are the channels the lines belong to: channel 0 and channel 1. `#tempo` is the speed, in
+**5.** The tune is the student's own. Check the three things the step asks for. It needs at least eight notes, two
+lengths or more, and a rest (`r`). Ask them to play it for you. This one has all three:
+
+```session
+/> play -m 0 'o4 l4 c d e c l8 e f g4 r4 l4 g e c2'
+```
+
+`l4` and `l8` set two lengths, `g4` and `c2` give a note its own length, and `r4` is a rest of a quarter note.
+
+**6.** `A` and `B` are the channels the lines belong to, channel 0 and channel 1. `#tempo` is the speed, in
 quarter notes a minute.
 
 **Questions.**
 
-1. Play eight notes at once: chords, or several instruments together.
-2. A patch is an instrument: a set of settings for the chip that makes one kind of sound. A channel is one of
-   the chip's voices: it plays one note at a time, with one patch.
-3. 440 vibrations a second. 880 Hz is the A an octave higher: doubling the frequency goes up exactly one
-   octave. (Note 81.)
-4. A ZSM file is the list of values to write to the sound chips' registers, and when: all the working-out
-   already done. A score is for people to write and read; a ZSM file is for the Hydra to play, quickly, and it's
-   what other music programs can produce. `play -o` turns the first into the second.
-5. Faster than real time, the Hydra's clock runs fast, so every note is short and the tune races.
+1. It can play eight notes at once, as chords or as several instruments together.
+2. A patch is an instrument. It's a set of settings for the chip that makes one kind of sound. A channel is one
+   of the chip's voices. It plays one note at a time, with one patch.
+3. 440 vibrations a second. 880 Hz is the A an octave higher, note 81, because doubling the frequency goes up
+   exactly one octave.
+4. A ZSM file is the list of values to write to the sound chips' registers, and when to write them. All the
+   working-out is already done. A score is for people to write and read. A ZSM file is for the Hydra to play
+   quickly, and other music programs can produce it. `play -o` turns a score into a ZSM file.
+5. When the emulator runs faster than real time, the Hydra's clock runs fast too. So every note is short, and the
+   tune races.
 
-**Challenge.** For example, a bass drum on every beat, on a third channel:
+**Challenge.** For example, this puts a bass drum on every beat, on a third channel:
 
 ```text
 C x36 x36 x36 x36 | x36 x36 x36 x36 | x36 x36 x36 x36 | x36 x36 x36 x36
 ```
 
-The ZSM file is the bigger of the two: it spells out every register write that the score only describes.
+The ZSM file is the bigger of the two. It spells out every register write that the score only describes.
 
 ## Lab 13. Pictures
 
-**1.** A second console, with the start-up messages and a shell of its own, in 80 columns and 60 rows, with a bar at
-the top (the groups, and the time) and the window's heading. It's different in being a screen of the Hydra's own,
-with colours and a font the Hydra chooses; and what's typed at the serial console doesn't show on it.
+**1.** It shows a second console, with the start-up messages and a shell of its own, in 80 columns and 60 rows. At the
+top are a bar, with the groups and the time, and the window's heading. The difference is that it's a screen of the
+Hydra's own, with colours and a font the Hydra chooses. What's typed at the serial console doesn't show on it.
 
 **2.** On a Hydra with a Vera X:
 
@@ -276,6 +301,14 @@ claimed
 ```
 
 For example, `mode 80x60` is the size of the text, and `bitmap off` says there's no picture under it yet.
+
+**3.** A blue circle in the middle of the screen, inside a green box, with a yellow line across the box from its
+top left corner to its bottom right. The line passes through the circle's centre, (160, 110). Pen 12 is bright
+blue, 10 bright green and 11 bright yellow. The manual's section 16.4 has the colours, and its Figure 16-2 shows
+the same shapes and a few more. Look for labels on the sketch: `circle`, `box` and `line`, each by its shape.
+
+The line starts at the box's top left. Students who know graphs from mathematics guess the bottom left, because
+there *y* grows upwards. On a screen it grows downwards, which step 4 makes plain.
 
 **4.** (0, 0) is the top left corner. (319, 239) is the bottom right. *y* goes *down* the screen.
 
@@ -293,21 +326,21 @@ pen 11
 disc 190 145 10
 ```
 
-**6.** `d` is a function, and `$*` is all the words after it, so each line of the script sends its own command to `draw`,
-exactly as the `echo`s did when they were typed one at a time. (`draw` takes one command each time it's written to, so
-sending it a whole file with `cat` doesn't work: it says `too big`, or does only the first line.)
+**6.** `d` is a function, and `$*` is all the words after it. So each line of the script sends its own command to `draw`,
+exactly as the `echo`s did when they were typed one at a time. `draw` takes one command each time it's written to. So
+sending it a whole file with `cat` doesn't work. It says `too big`, or does only the first line.
 
 **Questions.**
 
-1. A screen for a monitor; sprites; more sound (the PSG's sixteen voices, and recorded sound); an SD card
-   socket; and, with its controller, a keyboard and a mouse.
-2. One dot of the picture, with a colour of its own. 320 × 240 = 76,800.
-3. 256. Four bits: 16.
+1. It adds a screen for a monitor, sprites, more sound and an SD card socket. The sound is the PSG's sixteen
+   voices, and recorded sound. With its controller, it adds a keyboard and a mouse too.
+2. A pixel is one dot of the picture, with a colour of its own. 320 × 240 = 76,800.
+3. 256. With four bits, 16.
 4. `box` and `circle` draw outlines; `bar` and `disc` are filled.
 5. A drawing that's text can be kept in a file, changed with the editor, made by a script or by a program in
    any language, and sent from somewhere else. None of that needs a drawing program to exist.
 
-**Challenge.** One way. `calc`'s sum is quoted, to keep the `*` from the shell.
+**Challenge.** Here is one way. `calc`'s sum is quoted, to keep the `*` from the shell.
 
 ```text
 #!/bin/rc
@@ -321,8 +354,8 @@ for(i in 1 2 3 4 5 6 7 8 9 10) {
 
 ## Lab 14. Pins, and the System's Own Files
 
-**1.** A line for each of the eight pins: its number, whether it's an input or an output, and its level; then
-the two handshake lines, CA1 and CA2.
+**1.** There's a line for each of the eight pins. It gives the pin's number, whether it's an input or an output,
+and its level. Then come the two handshake lines, CA1 and CA2.
 
 ```session
 /> echo out 2 >/dev/gpio/ctl
@@ -345,10 +378,12 @@ ca2 in
 
 **2.** PA2 is pin 5 of J27. +5 V is pin 2, and ground is pin 1.
 
-**3.** From pin 2 (+5 V), through the resistor, into the LED's longer leg; out of its shorter leg, to pin 5 (PA2).
+**3.** The current goes from pin 2 (+5 V), through the resistor, and into the LED's longer leg. It comes out of the
+shorter leg, and goes to pin 5 (PA2).
 
-**4.** Writing 0 lights it. Current flows from +5 V, through the LED, *into* the pin, so the pin has to be low. It's
-wired this way round because a VIA pin can take in much more current than it can give out.
+**4.** Writing 0 lights it, and nearly everyone guesses 1. Current flows from +5 V, through the LED, *into* the
+pin, so the pin has to be low. It's wired this way round because a VIA pin can take in much more current than it
+can give out.
 
 **5.** <kbd>CTRL</kbd>-<kbd>C</kbd> stops it. A smaller number after each `sleep` makes it faster.
 
@@ -365,11 +400,11 @@ forth call - 61 1
 3 r #p 0 /proc/1/fd
 ```
 
-`status` is the task's name, its state, its parent, the processor time it's had (in ticks), and its note
-group. `fd` starts with its current directory, and then lists its open files: for a shell, the window's
-keyboard and screen, as files 0, 1 and 2. File 3 is `/proc/1/fd` itself: `cat` runs inside the shell's own task
-(the manual's section 7.5), so the file it's reading is open there while it reads, and the state is `call` because
-`cat` is asking a driver for that file at that moment.
+`status` gives the task's name, its state, its parent, the processor time it's had in ticks, and its note group.
+`fd` starts with the task's current directory, and then lists its open files. For a shell, files 0, 1 and 2 are
+the window's keyboard and screen. File 3 is `/proc/1/fd` itself. That's because `cat` runs inside the shell's own
+task (the manual's section 7.5), so the file it's reading is open there while it reads. The state is `call`
+because `cat` is asking a driver for that file at that moment.
 
 **7.**
 
@@ -384,13 +419,13 @@ prog
 ./bin/>
 ```
 
-(`cat` printed `/env/path`'s value with the next prompt stuck to its end: the value has no new line of its own, and
-`cat /env/path; echo` adds one.) `/env/prompt` holds the two prompts: the usual one, and the one shown when a
-command goes on to another line.
+`cat` printed the value of `/env/path` with the next prompt stuck to its end. The value has no new line of its
+own, and `cat /env/path; echo` adds one. `/env/prompt` holds the two prompts. One is the usual prompt, and the
+other is shown when a command goes on to another line.
 
-**8.** `/dev/rtc` says how the time chip is: `stopped` if its clock has never been set, and `running` once it has.
-Setting the time starts the chip, which keeps time on its CR2032 cell while the Hydra is off, so it will know the
-date tomorrow.
+**8.** `/dev/rtc` says how the time chip is. It's `stopped` if its clock has never been set, and `running` once it has.
+Setting the time starts the chip. It keeps time on its CR2032 cell while the Hydra is off, so it will know the date
+tomorrow.
 
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time
@@ -402,24 +437,25 @@ running
 
 **Questions.**
 
-1. An input is read by the Hydra; an output is set by it. A switch or a sensor goes to an input; an LED or (through
-   a transistor) a motor to an output.
+1. The Hydra reads an input and sets an output. A switch or a sensor goes to an input. An LED goes to an output,
+   and so does a motor, through a transistor.
 2. To limit the current. Without one, far too much flows, and the LED or the pin is damaged.
 3. They're the I²C bus's two wires, SCL and SDA. While a program is using the bus, the pin commands for them don't
-   work; and anything wired to them as ordinary pins would upset the bus.
-4. The kernel makes them up, from what it knows about each task, at the moment they're read. `ps` reads them;
-   and so does `db`, the debugger, which is an ordinary program that works entirely through `/proc`.
-5. One set of tools works on everything. The commands for files (`cat`, `echo`, `ls`) and every language's file
-   words can reach every device, with nothing special to learn for each, and a new device needs no new commands.
+   work. Anything wired to them as ordinary pins would upset the bus.
+4. The kernel makes them up at the moment they're read, from what it knows about each task. `ps` reads them. So
+   does `db`, the debugger, which is an ordinary program that works entirely through `/proc`.
+5. One set of tools works on everything. The commands for files, such as `cat`, `echo` and `ls`, and every
+   language's file words can reach every device. There's nothing special to learn for each, and a new device
+   needs no new commands.
 
-**Challenge.** One way:
+**Challenge.** Here is one way:
 
 ```text
 % echo out 2 >/dev/gpio/ctl; echo in 3 >/dev/gpio/ctl
 % while(~ 1 1) { if(~ `{cat /dev/gpio/3} 0) echo 0 >/dev/gpio/2; if not echo 1 >/dev/gpio/2 }
 ```
 
-Without a real Hydra, the task names:
+Without a real Hydra, do the task names instead:
 
 ```session
 % for(t in /proc/*) cat $t/status
@@ -461,11 +497,11 @@ rc call 1 19 1
 2+1i
 ```
 
-The last two surprise most people. `abs` of a complex number is its distance from 0 (question 6); and `2+1i`
+The last two surprise most people. `abs` of a complex number is its distance from 0 (question 6). And `2+1i`
 squared is 4 + 4i + i², which is 3 + 4i, because i² is -1.
 
 **2.** It keeps fractions as fractions, exactly, instead of turning them into decimals that have to be cut off
-somewhere; and it keeps decimals in base ten, not in binary, so 0.1 really is a tenth.
+somewhere. It also keeps decimals in base ten, not in binary, so 0.1 really is a tenth.
 
 **3.**
 
@@ -496,7 +532,8 @@ somewhere; and it keeps decimals in base ten, not in binary, so 0.1 really is a 
 100
 ```
 
-**6.** Base 3 (ternary), with the digits 0, 1 and 2; and base 36, which uses all ten digits and all 26 letters.
+**6.** `t` is base 3, or ternary, with the digits 0, 1 and 2. `z` is base 36, which uses all ten digits and all 26
+letters.
 
 ```session
 /> calc -b t 10
@@ -507,13 +544,14 @@ LFLS
 
 **Questions.**
 
-1. Whole numbers of hundreds of digits (`2^64`); fractions (`1/3`); decimals (`0.1`); and complex numbers (`2i`).
+1. Whole numbers of hundreds of digits, such as `2^64`, fractions such as `1/3`, decimals such as `0.1`, and complex numbers
+   such as `2i`.
 2. The Hydra keeps the third as the fraction 1/3, and three of those are exactly 1. A calculator keeps
    0.33333333, which is a little less than a third, and three of those are 0.99999999.
 3. Eight digits, 0 to 7. The biggest is 7.
 4. `A` is `1010` and `5` is `0101`, so $A5 is `1010 0101`.
-5. `division by zero`, or words to that effect. A program should check before it divides, or catch the error
-   (each language's chapter shows how).
+5. `division by zero`, or words to that effect. A program should check before it divides, or catch the error.
+   Each language's chapter shows how.
 
 ```session
 /> calc 1/0
@@ -521,8 +559,7 @@ calc: division by zero
 ```
 
 6. 5 squares. The line from 0 to the point is the long side of a right-angled triangle whose other sides are 3 and
-   4, and Pythagoras says its square is 3² + 4² = 25: so it's 5. That's what `abs` works out for any complex
-   number.
+   4. Pythagoras says its square is 3² + 4² = 25, so it's 5. That's what `abs` works out for any complex number.
 
 **Challenge.** 302 digits. `wc -c` says one more, because it counts the new line at the end.
 
@@ -531,8 +568,13 @@ calc: division by zero
     303
 ```
 
-In balanced ternary, written least digit first: 5 is `--+` (−1 − 3 + 9), 6 is `0-+` (0 − 3 + 9), and 7 is `+-+`
-(1 − 3 + 9).
+Balanced ternary is written least digit first.
+
+| Number | Balanced ternary | Worked out |
+|---|---|---|
+| 5 | `--+` | −1 − 3 + 9 |
+| 6 | `0-+` | 0 − 3 + 9 |
+| 7 | `+-+` | 1 − 3 + 9 |
 
 ```session
 /> calc -b c 5

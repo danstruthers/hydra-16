@@ -322,3 +322,89 @@ ROM: the numbers library 15.1K to 30.4K and the math library 15.9K to 30.5K (two
 A call of the math functions (BASIC's, cycles): the first `SIN` of a program 992,722 to 137,008 (7.2x), the first `EXP` 1,609,102 to 162,825 (9.9x); then `EXP` 1.7x, `SIN` 1.5x, `LOG` 2.0x, `SQR` 2.2x, `ATN` 2.4x, `I ^ 0.37` 1.6x, `SIN` at 30 digits 1.8x.  BASIC's single operations, cycles a pass of a `FOR` loop of 200: an empty pass 655 to 358, `X = A + B` of 1.5 and 2.25 10,517 to 1,541, `X = A * B` 10,429 to 2,170, `IF A < B` 7,020 to 1,796, `X = I \ G` 7,161 to 1,513, `FOR X = 0 TO 20 STEP 0.1` 15,827 to 1,517 (10.4x).  hylang's: `(+ 1.5 2.25)` 15,480 to 6,516, `(+ 1/3 1/7)` 20,090 to 10,317, `(/ i 3)` 12,387 to 7,045.
 
 The twenty benchmarks (`sim/bench.js`): BASIC's 68,580 ms to 55,095, 3.2 times hylang's time (geometric mean; 4.0 before), 7.4 times HyForth's (9.1); `digits` (numbers written out) 4,045 to 2,375.  hylang's and HyForth's are as they were (their benchmarks' numbers are fixnums and cells).
+
+**Later: integers' division and product in the interpreter** (November 2026, `bmath1`).  A profile of the Mandelbrot benchmark in exact numbers (`sdcard/bench/mandel-ex.bas`) found nearly all its time in `FIX(a / b)` of two integers: `NUM_DIV` (some 5,500 cycles: the operands copied in, the quotient, its gcd, a heap block for the fraction), then `NUM_TRUNCATE` (3,000), and the collections of the fractions thrown away.  Built, in `run.inc` (BASIC's first bank), every result as it was:
+
+* **`/` of two `VT_INT`s** divides there (`idiv32`, as `\` and `MOD` do).  No remainder: the quotient, an integer, as the library gives it.  A remainder, and `FN FIX` or `FN INT` the next op (`FIX(a / b)`, `INT(a / b)`): the quotient toward 0, or 1 less when the signs differ (toward minus infinity), and that `FN` passed by.  No compiler change: the op after `DIV` is read at run time, so a jump to the `FN` from elsewhere is as it was.  Anything else (a fraction kept, a divisor of 0 and its error, -2^31 / -1, any value not a `VT_INT`) goes to the library as before.
+* **`*` of two 16-bit integers** by quarter squares: a byte pair's product q(a + b) - q(|a - b|) from a table of q(x) = x * x / 4 (511 entries, low and high bytes: 1,022 bytes), a pair with a 0 byte passed by, in the first bank (the old shift-and-add `mul16` was in the fourth, called through `FARN`), its range test inline.
+* **`idiv32`** quicker: a divisor below 128 a byte at a time with its 8 steps unrolled (the quotient's bits rolled in as the dividend's go out), a 16-bit divisor with a 16-bit remainder, the dividend's top bytes of 0 passed by 8 steps at a time.
+
+Checked: BASIC's tests and the numbers library's; a new test, `bdivs` (`tests/basic/divs.bas`, `divs.dat`): `FIX(a / b)`, `INT(a / b)`, `a / b`, `a * b`, `a \ b`, `a MOD b` over 876 pairs (every pair of 26 integers at the edges: 0, 1, -1, 127/128, 255/256, 2^15, 2^16, -2^31, 2^31, past 32 bits; and 200 random pairs of every kind), each result's bytes (`MKN$`) and errors as the build before (`7dfff75a`) gave them; and random programs of the same (60 seeds, some 60,000 results) and a grid of 58 values by 58, compared line by line, `MKN$` included, with that build's.
+
+| At 3.58 MHz | Before | After | |
+| :--- | ---: | ---: | ---: |
+| `mandel-ex.bas` (exact numbers: `FIX(a / b)`) | 327.4 s | 64.3 s | 5.1x |
+| `mandel.bas` (32-bit integers: `\`) | 84.4 s | 62.6 s | 1.35x |
+| `X = FIX(I / G)` (cycles a pass) | 10,451 | 1,597 | 6.5x |
+| `X = INT(-I / G)` | 11,399 | 1,961 | 5.8x |
+| `X = I * G / G` (a whole quotient) | 9,928 | 2,145 | 4.6x |
+| `X = I * G` | 2,049 | 1,249 | 1.6x |
+| `X = I / G` (3: a third of them whole) | 7,368 | 5,754 | 1.3x |
+| `X = I \ G` | 1,550 | 1,476 | 1.05x |
+| BASIC's twenty benchmarks (`sim/bench.js`) | 56,280 ms | 54,930 ms | `hash` 1.29x, `fold` 1.17x, `matrix` 1.11x |
+
+The cost: a `/` of two integers that leaves a fraction now divides once before the library does.  A divisor below 256 costs nothing that shows (`300 of i / 7 summed` is 1.02x faster); a 16-bit one some 1,900 cycles more a division (about 10% of it).  ROM: BASIC's first bank 10,203 to 11,748 bytes, its fourth 14,625 to 14,483.
+
+**Later: a cheaper call, and products by the quarter squares** (November 2026, `nmcall1`).  What was left of a library call on numbers past the callers' own small integers was mostly its fixed cost: each operand measured through `c_get` (a bank switch on each side of every byte when it was in the caller's bank, HyForth's number stack), copied in, the result measured again; BASIC's operands copied from its heap into the scratch first; and products of 3-4 bytes made bit by bit (HyForth's `n*`) or a `mul8` call a byte pair.  Built, every result and error as before:
+
+* **Operands in by their tags** (`nmarith.inc`, the numbers library's first bank): `ADD`, `SUB`, `MUL`, `DIV` and `CMP` measure each operand by its tags in one pass (`q_num`: an integer or a short fixed decimal from its tag alone) and copy it in another; one in a RAM bank at `$8000` is read with that bank selected once, through the stack (32 bytes or fewer, as `nm_out` writes) or 8 bytes at a time through the zero page.  Anything `q_num` doesn't take (past 255 bytes, a number crossing `$A000`, bytes that aren't a number) goes `nm_in`'s way, so its error is the same.  The small way's result keeps the length the arena gives it (`nm_outl`: no `n_size`).
+* **`ARITH`** (a new entry, `$A096`): `.Y` the operation (0 `ADD` ... 4 `CMP`), each operand read in the RAM bank `r4` or `r4 + 1` names.  BASIC's `+`, `-`, `*`, `/` and comparisons give it a `VT_NUM` where it is in the heap (or the code) when its window holds it and it's 255 bytes or fewer (`operand`'s bit 7), so the far copy to the scratch goes: `operand` 920 cycles to 250 for a 6-byte integer.
+* **The small way takes integers of 8 bytes** for `+`, `-` and the order (64-bit words, as it had); products and quotients keep to 4 bytes, and a fixed decimal's digits to 4 (scaling bigger ones by 10 a step was slower than the tower).
+* **Products by the quarter squares, a row at a time**: `s_mul` (32 by 32) and `s_m16` (the fractions' 16 by 16) through the four table pointers (`s_qptr`, `QS_MUL`), not `mul8` a pair; HyForth's small `n*` (`si_mul`) by a table of q(n) for n to 511 that `lib_init` makes (1K of numbers.fl's BSS), not bit by bit; BASIC's `*` of two integers whose product fits 32 bits worked in the interpreter (`imul32`: their bytes, 5 at most in all, by `qmul8`), not the library; and an array's index times its count (`mul16_t4`) by `qmul8`, not 16 shifts.
+* **HyForth's `n+ n- n* n/`** by the library (`nm_bin2`) have their result written in the place of the one below, with the same room given (the room after the top), not at the top's end and moved down; **BASIC's `far_copy`** copies a chunk that ends before its window's end straight.
+
+hylang's call sites are as they were: its operands are in its RAM (the scratch), where the library already copied them straight, and reading its cells in place would save only the copy of a few bytes against the bank's slower way in.
+
+Cycles of a library call, and of a pass of a loop of 200 (`n = x op y` and back; the caller's word for HyForth), before (`b2403e41`) and after; the operands 1/3 and 2/7, 12345.678901234 and 2.5, two integers of 5 and of 8 bytes:
+
+| | BASIC: the call | a pass | HyForth: `n+` ... | hylang: the call |
+| :--- | ---: | ---: | ---: | ---: |
+| fractions `+` | 6,761 to 5,340 | 10,700 to 8,450 | 8,396 to 6,177 | 7,014 to 5,435 |
+| fractions `*` | 5,727 to 4,587 | 9,700 to 7,700 | 7,380 to 5,407 | 5,988 to 4,687 |
+| fractions `/` | 5,979 to 4,837 | 9,850 to 7,900 | 7,631 to 5,672 | 6,201 to 4,921 |
+| decimals `+` | 6,407 to 6,681 | 10,800 to 10,050 | 9,048 to 7,539 | 6,597 to 6,711 |
+| decimals `*` | 8,769 to 8,956 | 13,150 to 12,350 | 11,359 to 9,826 | 8,907 to 8,994 |
+| 5 bytes `+` | 3,431 to 2,933 | 8,100 to 6,150 | 6,067 to 3,774 | 3,636 to 2,922 |
+| 5 bytes `*` | 7,130 to 7,412 | 12,200 to 10,850 | 9,859 to 8,245 | 7,255 to 7,342 |
+| 8 bytes `+` | 3,903 to 3,411 | 9,250 to 6,750 | 7,081 to 4,235 | 4,087 to 3,296 |
+| 8 bytes `*` | 10,997 to 11,421 | 20,250 to 18,400 | 14,284 to 12,258 | 11,108 to 11,262 |
+| quotients (any) | about 1% more | 2-4% less | 3-4% less | about as before |
+
+BASIC's call costs more where an operand now comes from a bank (the stack's way in) than it did from its copy in the RAM, but its own copy is gone: every pass is quicker.  Products (cycles): HyForth's `n*` of 100000 and 70000 2,660 to 2,106 a word, of two 32-bit numbers 4,435 to 2,515; BASIC's `X = I * 100000` 4,950 to 1,950 a pass (no library call), `X = M * M` (32 by 32 bits, the library's `s_mul`) the call 4,686 to 4,615, `X = R * R` (fractions) 9,550 to 8,545; hylang's `(* 3000000000 3000000000)` 4,879 to 4,605.  `sim/speed.js`: `X = C + D` (1/3 + 1/7) 10,567 to 8,335 cycles a pass, `X = E + F` (12 digits) 8,256 to 6,276, `X = E * F` 12,249 to 10,889, `300 of i / 7 summed` 1,655 to 1,492 ms, `2 doubled 100 times` 203 to 171 ms; hylang's `(+ 1/3 1/7)` 10,147 to 8,596, `300 of i/3 + i/7 summed` 3,324 to 3,120 ms, but `(< 1.5 2.25)` 4,855 to 4,989 (the quick way in costs a little more than the old one for a one-byte decimal).  `sim/bench.js`: BASIC's 20 52,965 to 52,685 ms (`matrix` 2,160 to 1,885: the index's product); hylang's and HyForth's as they were.  The four Mandelbrots (`sdcard/bench`) as they were: 60.3 s, 62.0 s, 63.1 s and 105.0 s (their numbers stay in the callers' own small ways).
+
+Room: the numbers library's first bank 15,533 to 16,175 bytes (209 free), its second and the math library's as they were; BASIC's first bank 11,748 to 12,161, its fourth 14,483 to 14,496, its RAM 100 bytes more (to `$26D4`); numbers.fl 8,952 to 9,185 bytes, and 1,031 more of BSS.
+
+Checked: the numbers library's test, BASIC's (`basic`, `bsuite`, `bdivs`), HyForth's (`fnumbers`, `fnumquick`; `fnumxcheck.js --base` on 5d28167c's numbers.fl, seeds 1, 2: 0 lines different), and a new random test, `sim/tools/callxcheck.js`: BASIC's and hylang's `+ - * /` and order over operands of every size and kind (integers of 0-100 bytes and the edges of 7-64 bits, fixed decimals, fractions, complex numbers), every result's bytes and error compared with another build's (5d28167c, then b2403e41: 11 seeds, about 2,000 pairs, 0 lines different); then the whole suite.
+
+**Later: what the cheaper call cost won back; fixnums' `*`; the fraction's reduction** (November 2026, `nmcall2`), every result and error as before:
+
+* **The small way's entry** (`nmsmall.inc`, `nmarith.inc`): nmcall1 left some cases a little slower than before it (hylang's `(< 1.5 2.25)` 4,855 to 4,989 cycles a pass, BASIC's `X = X * 1.5: X = X / 1.5`).  Now the integers' limit is kept as the tags past it (a compare as before, not an extra one), y's load falls through again, a fixed decimal's check of x is made where a fixed decimal is met, the caller's bank is set inline, and an operand in the RAM is copied by a loop of its own bytes.  And a fixed decimal's scaling by a power of 10 (`s_scale`) is one pass over its bytes but its top 0s by 100 or 10 (`s_mulk`, quarter squares), not 8 bytes shifted and added for each 10.  BASIC's `operand` takes ARITH's flag from its callers again (`n_inpl`, cleared by `err_entry`), not from `.Y`'s bit 7 on every call.
+* **hylang's fixnums' `*`** (`nm_times`, the interpreter's `*` of more than two or as a value: the VM's own was already by quarter squares, `vm_mul8`): a byte pair at a time by quarter squares (`nl_qm8` and its table in the third bank), not 16 shifts and adds; both past a byte, too big at once.
+* **The fraction's reduction** (`n_gcd`): when both are 16 bytes or fewer, the binary way in two 16-byte words in the bank (`g_fast`), over the bytes still in use, not in the registers: about 330 cycles a step for 8 bytes, against some 1,360.  The first bank's copy alone (`NM_GCD64`): the math library's and the second bank's copies of `nmval.inc` are unchanged.
+* **Room**: the math library's constants (312 bytes, used by `INIT` alone) moved to the numbers library's second bank (`nm_iconst`, by `NMFAR2`).
+
+Before nmcall1 (`8a2e86f8`), the head before this (`ebb2ea23`), and after, at 3.58 MHz:
+
+| | before nmcall1 | head | after |
+| :--- | ---: | ---: | ---: |
+| hylang `(< 1.5 2.25)`, cycles a pass | 4,855 | 4,989 | 4,778 |
+| hylang `(+ 1.5 2.25)` | 6,384 | 6,371 | 6,155 |
+| BASIC `300 of * 1.5, / 1.5` (ms) | 801 | 815 | 786 |
+| BASIC `X = INT(A)` | 4,169 | 4,187 | 4,169 |
+| hylang decimals `+`, the call | 6,601 | 6,719 | 6,610 |
+| hylang 5 bytes `*`, a pass | 11,250 | 11,350 | 11,200 |
+| hylang 8 bytes `*`, a pass | 15,900 | 16,100 | 15,900 |
+| BASIC 5 bytes `/`, the call | 42,126 | 42,513 | 20,311 |
+| BASIC 8 bytes `/`, the call | 55,376 | 55,833 | 23,337 |
+| BASIC 12345.678901234 / 2.5, the call | 37,311 | 37,680 | 22,483 |
+| HyForth `n/` of 8 bytes, a word | 58,734 | 56,654 | 24,090 |
+| hylang `/` of 8 bytes, the call | 55,487 | 55,629 | 22,923 |
+| hylang `(* x y 1)` of fixnums, `nm_times` a call | | 906 | 231-315 |
+| numh `1/1 to 1/20 summed, 10 times` (ms) | 1,509 | 1,450 | 1,133 |
+| numh `60! twenty times` (ms) | 4,354 | 4,339 | 4,069 |
+
+Left a few cycles slower than before nmcall1, by where things now fall in memory, not by work done: BASIC's `X = A` 640 to 642 cycles a pass, `IF A < B` 1,764 to 1,769, `X = A + B` 1,510 to 1,512, `X = A * B` 2,135 to 2,137 (BASIC's RAM ends 100 bytes later, so its value stack's 5-byte values cross pages elsewhere; none of these calls the library).  `sim/bench.js` and the four Mandelbrots as they were (BASIC's 20 52,685 to 52,675 ms; 60.3, 62.0, 63.1 and 105.0 s).
+
+Room: the numbers library's first bank 16,175 to 16,126 bytes (258 free), its second 14,893 to 15,241; the math library's as it was; hylang's third bank 11,984 to 13,077; BASIC's fourth 14,496 to 14,500.
+
+Checked: the numbers library's test; BASIC's (`basic`, `bsuite`, `bdivs`), HyForth's (`fnumbers`, `fnumquick`), hylang's (`hylang`, `hytext`, `hyspeed`, `hyread`, `hyquot`, which found a 0 scaled wrongly on the way: `s_mulk`'s scan for its top byte ran below x's word); `callxcheck.js --base` the head (10 seeds, 0 lines different); `fnumxcheck.js --base` the head's numbers.fl (seeds 1, 2: 0 lines different); every product of 68 fixnums (the edges and random ones) in hylang against the head's; then the whole suite.

@@ -14,9 +14,24 @@
 /* What a thing's made of: its resistance to each kind of harm (0 none ... 9 all but proof: the referee's impact, not a
 ** difficulty), and its toughness (the durability a quarter pound of it gives, at middling quality) */
 enum { MT_NONE, MT_WOOD, MT_IRON, MT_STEEL, MT_BRONZE, MT_LEATHER, MT_CLOTH, MT_BONE, MT_CLAY, MT_STONE, MT_GLASS,
-    MT_SILVER, MT_OTHER, MT_WAX, MT_TALLOW, MT_GOLD, NMATS };   /* (Beeswax and tallow: a candle's, slice 4.1's; gold, the
-                                                **   valuables', 2026-10-27) */
-#define MAT_TOUGH       { 1, 3, 6, 8, 5, 3, 1, 2, 1, 8, 1, 4, 1, 1, 1, 3 }
+    MT_SILVER, MT_OTHER, MT_WAX, MT_TALLOW, MT_GOLD, MT_LINEN, MT_WOOL, MT_SILK, NMATS };   /* (Beeswax and tallow: a
+                                                **   candle's, slice 4.1's; gold, the valuables', 2026-10-27; linen,
+                                                **   wool and silk the cloths, MT_CLOTH hemp and sacking (rope, a sack,
+                                                **   paper): the bandages', 2026-11-10) */
+#define MAT_TOUGH       { 1, 3, 6, 8, 5, 3, 1, 2, 1, 8, 1, 4, 1, 1, 1, 3, 1, 1, 1 }
+#define MT_TEXTILE(m)   ((m) == MT_CLOTH || (m) >= MT_LINEN)    /* (Cloth: torn up for bandages, washed, soiled) */
+#define CL_WORN         64                      /* (A textile's cleanliness, its wear: under 32 clean (new, bought),
+                                                **   32-127 worn, 128-254 soiled, 255 bloody (a dressing taken off);
+                                                **   each band's own, as the bandages' lots have it, these: HOUSE.md's
+                                                **   bandages, 2026-11-10) */
+#define CL_SOILED       192
+#define CL_BLOODY       255
+#define CL_SUIT(m)      ((unsigned char) "\0\0\0\0\0\0\3\0\0\0\0\0\0\0\0\0\11\5\7"[(m) < NMATS ? (m) : 0])   /* (A
+                                                **   cloth's suitability for bandages, 0-9: linen 9, silk 7, wool 5,
+                                                **   hemp and sacking 3, the rest none) */
+#define CL_GRADE(m, w)  (CL_SUIT (m) * ((w) < 32 ? 10 : (w) < 128 ? 7 : (w) < CL_BLOODY ? 3 : 0) / 10)   /* (A bandage's
+                                                **   grade, 0-9, the referee's tool digit: its suitability by its
+                                                **   cleanliness, clean the whole, worn 0.7, soiled 0.3, bloody none) */
 enum { DM_BLUNT, DM_EDGE, DM_POINT, DM_FIRE, DM_COLD, DM_ACID, NDMG };  /* Kinds of harm (the referee's, by aspect) */
 struct material {
     char            name[8];
@@ -95,6 +110,67 @@ enum { FM_NONE, FM_SWORD, FM_KNIFE, FM_ARROW, FM_BOLT, FM_SHOT, FM_THROWN };    
                                                 **   knives and daggers, a quiver's arrows, a bolt case's bolts, a
                                                 **   pouch of sling stones, a bandolier's throwing knives) */
 
+/* A holder's compartments (COMMANDS-CRITIQUE.md's §4.9, step 6b, 2026-11-15): every place a thing is put in another, on
+** it, or hung from it is one of that holder's compartments, a row of the catalogue's table (dq0w/kinds.c's comps, at
+** the start of the catalogue's bank, CAT_BANK: the world's to read), a kind's rows together, compartment 0 first: what
+** it is to a thing put there (in, on, hung from), the forms it keeps and what closes it, its room, the weight it bears,
+** the family it keeps, its own name ("lid": a chest's top, on it).  Compartment 0's is its kind's record's own (keeps,
+** cap_bulk, cap_weight, slots: dq0w/make.js holds them the same); a kind with no rows (a theme's) has its record's alone.
+** A thing in another: its record's y IC_MARK | its compartment's prep << 4 | its number (1 on); any other y (an old
+** save's, the stock's, the outfits') compartment 0.  Each compartment's closed bit in its holder's shut (IS_SHUT_C):
+** compartment 0's IS_CLOSED, its lock its own (IS_LOCK ...); 1 to 3, 0x20, 0x40, 0x80, no lock of their own yet */
+struct comp {
+    unsigned char   kind;                       /* Its holder's kind (KI_*; 0, the table's end) */
+    unsigned char   prep;                       /* What it is to a thing put there: CP_IN, CP_ON, CP_HUNG */
+    unsigned char   keeps;                      /* The forms it keeps, what closes it (a kind's keeps': KF_SOLID ...,
+                                                **   KF_LID, KF_TIE, KF_STOPPER; not KF_ON, KF_FIXED) */
+    unsigned char   bulk;                       /* Its room, pints */
+    unsigned        weight;                     /* The weight it bears, quarter pounds */
+    unsigned char   fam;                        /* The family it keeps (FM_*: a scabbard's swords; 0 anything); a
+                                                **   belt's, CP_HUNG, its slots */
+    unsigned char   noun;                       /* Its own name (CN_*: "the lid"; 0 its holder's) */
+};
+enum { CP_IN, CP_ON, CP_HUNG };
+enum { CN_NONE, CN_LID, CN_TOP, CN_DRAWER, CN_POCKET, CN_BOTTOM, CN_SECRET, NCN };   /* (Its own name: dq0w/kinds.c's
+                                                **   cnouns, "lid", "top", "drawer", "side pocket", "false bottom",
+                                                **   "secret drawer": the one name match's, a thing's, things.c's pick) */
+#define CN_LEN          16                      /* (At most 15 letters: a name's room, xn's and yn's) */
+#define CN_MASK         0x0F                    /* (A row's noun's own name, CN_*: its high bits CC_*) */
+#define CC_INNER        0x20                    /* (Reached through its holder's first: a false bottom, closed as that
+                                                **   is, opened only with it open) */
+#define CC_LOCK         0x40                    /* (It has a lock of its own: a drawer's, its holder's key fitting it) */
+#define CC_HIDDEN       0x80                    /* (Hidden till it's found: a false bottom, a secret drawer, unseen and
+                                                **   unnamed, a search's to find, the referee's test) */
+/* Each compartment past the first's own state (the user's, 2026-11-16): a holder's record's fuel (a light's and a
+** fuel's alone else), four bits a compartment, 1 to 3: locked, its lock burst, found (a hidden one), none (a hidden one
+** this one hasn't: decided as it's made its own, things.c's make_own) */
+#define CS_LOCKED       1
+#define CS_BURST        2
+#define CS_FOUND        4
+#define CS_NONE         8
+#define CS_AT(c, b)     ((unsigned) (b) << ((c) - 1) * 4)
+#define CS_UNSEEN(n, f, c)  (((n) & CC_HIDDEN) && ((f) >> ((c) - 1) * 4 & (CS_FOUND | CS_NONE)) != CS_FOUND)   /* (Compartment
+                                                **   c, its row's noun n, its holder's fuel f: hidden, not found, or none) */
+#define NCOMP           4                       /* (A kind's compartments at most: shut's bits) */
+#define IC_MARK         0xFF00u                 /* (A thing in another's y: its compartment given) */
+#define IC_OF(y)        ((unsigned char) ((y) >= IC_MARK ? (y) & 0x0F : 0))     /* (Its compartment, unchecked) */
+#define IC_PREP(y)      ((unsigned char) ((y) >> 4 & 3))   /* (Its prep, where IC_OF's given) */
+#define IS_SHUT_C(c)    ((unsigned char) ((c) ? 0x10 << (c) : IS_CLOSED))   /* (Compartment c's closed bit) */
+#define LID_BULK(b)     ((b) / 4)               /* (A lid's top's room, its holder's size b: a quarter of it, its
+                                                **   footprint's; and the weight it bears, ten quarter pounds a pint of
+                                                **   that: the user's, 2026-11-16, "a lid's top holds by its chest's
+                                                **   size"; dq0w/make.js holds each lid's row to it) */
+#define LID_WEIGHT(b)   ((b) / 4 * 10)
+/* A carcass (KI_BODY: a denizen dead, the world's den_died; the user's, 2026-12-03 and 2026-12-04: WORLD-MODEL.md's B9, one19b's):
+** its meat's meals left in its fuel (a kill's by its size as it died, MEALS_OF's), eaten where it lies; when it died in its
+** size and thick (the clock's high word, 65536 tenths, near enough 1.8 hours), rotten after ROT_U of them where it lies on
+** the top stratum, ROT_DEEP more for each stratum below ("Meat rots in three days (longer where it's cooler or deeper)":
+** deeper is cooler, below ground; the world keeps no other warmth: the house's figures, tunable) */
+#define BODY_DIED(p)    ((p)->size | (unsigned) (p)->thick << 8)
+#define ROT_U           40                      /* (Three days) */
+#define ROT_DEEP        13                      /* (A day) */
+#define ROT_OF(p)       ((unsigned char) (ROT_U + ROT_DEEP * (p)->sn))   /* (Its rot's time where it lies) */
+
 /* The catalogue's kinds, by number (things.c's order: the maker puts them down by these) */
 enum { KI_NONE, KI_TORCH, KI_BACKPACK, KI_BELT, KI_POUCH, KI_DAGGER, KI_WATERSKIN, KI_RATIONS, KI_TINDERBOX, KI_PICK,
     KI_SHOVEL, KI_LOCKPICKS, KI_CHISEL, KI_ROPE, KI_BONES, KI_PENNIES, KI_KEY, KI_CANDLE, KI_LANTERN, KI_SACK, KI_CHEST,
@@ -154,7 +230,43 @@ enum { KI_NONE, KI_TORCH, KI_BACKPACK, KI_BELT, KI_POUCH, KI_DAGGER, KI_WATERSKI
                                                 **   the next theme's numbers are other things') and a copy of one (a sheet
                                                 **   written on): their clue by their fuel (life.h's CLUE_*: the plan for
                                                 **   the game between dungeons, its steps 9 and 10) */
+    KI_SCARF, KI_EARRINGS, KI_SHEET, KI_TOWEL,  /* (Worn places, the user's, 2026-11-10: a scarf, earrings, worn where
+                                                **   they're put; a linen sheet, a folk bed's; a towel) */
+    KI_DESK, KI_CABINET, KI_CASE, KI_SHELVES,   /* (Furniture, its compartments the catalogue's comps: the maker's placers
+                                                **   put it in rooms whose use fits, the user's, 2026-11-16) */
+    KI_LAMP_OIL,                                /* (Lamp oil, a liquid of its own, poured and carried in any vessel as
+                                                **   water is: the user's H14, 2026-11-19; its record's fuel the minutes
+                                                **   of burning it holds, its qty the pints, OIL_PINT a pint) */
     KI_COUNT };
+#define OIL_PINT        360                     /* (A pint of lamp oil, a lantern's fill: six hours, in minutes, kinds.c's
+                                                **   burns) */
+/* The places on the body a thing's worn at (the engine's own, 2026-11-12: ENGINE-CRITIQUE.md's section 8; HarnMaster's
+** harn.h locations till then, the same numbers, so a save's places read as they were): the head (the ears a pair),
+** the face, the neck, a shoulder, an upper arm, an elbow, a wrist (the forearm), a hand, the breast, the waist, the
+** groin, a hip, a thigh, a knee, a calf, a foot.  PB_SIDED: a limb's, the shoulder to the hand and the hip to the foot,
+** a left and a right.  What a place is to a ruleset (a strike location, what armour covers) is its referee's mapping
+** (dq0harn.c's: HarnMaster's locations in the same order) */
+enum { PB_HEAD, PB_FACE, PB_NECK, PB_SHOULDER, PB_UPPERARM, PB_ELBOW, PB_WRIST, PB_HAND, PB_BREAST, PB_WAIST, PB_GROIN,
+    PB_HIP, PB_THIGH, PB_KNEE, PB_CALF, PB_FOOT, NPB };
+#define PB_SIDED(l)     (((l) >= PB_SHOULDER && (l) <= PB_HAND) || (l) >= PB_HIP)
+/* Where a thing's worn (the user's, 2026-11-10: "should keep track of where worn"; HOUSE.md's worn places): a worn
+** thing's sn, of a kind worn in more than one place (kinds.c's wplaces: rings, jewelry, a scarf), its place on the body
+** (PB_HEAD ... PB_FOOT), WP_RIGHT its right side, WP_PAIR one of each side (earrings); WP_NONE a thing worn the one way
+** (clothes, a pack: one of a kind) */
+#define WP_LOC          0x0F
+#define WP_AT           0x10                    /* (Its place given: a worn thing's sn without it, 0x20 clear, has none yet,
+                                                **   its kind's own: an outfit's, its sn 0) */
+#define WP_PAIR         0x40
+#define WP_RIGHT        0x80
+#define WP_NONE         0xFF
+#define WP_KIT          0x80                    /* (kit.dat's: a worn thing's place in its ofit's in, WP_KIT | its loc
+                                                **   | WP_PAIR, 0x20 its right side: never a container's entry, NOFIT
+                                                **   at most) */
+struct wplace {                                 /* (kinds.c's wplaces: a kind worn in more than one place) */
+    unsigned char   kind, dflt;                 /* Its kind; its place unsaid (WP_*: a place, PB_*; WP_PAIR) */
+    unsigned        allow;                      /* The places it may be worn at (1 << PB_*) */
+};
+#define NWPLACES        7
 #define ROPE_FEET       50                      /* (A coil's length: the house's) */
 #define IO_ROPE         0x20                    /* (IO_HIDE's to: a rope's work, RP_* in its low bits: wrope.c's) */
 #define RP_OP           0x03
@@ -232,6 +344,9 @@ struct item {
 #define I_WORN          0x04                    /* Worn (a belt, a pack, armour) */
 #define I_HIDDEN        0x08                    /* Hidden (found by searching) */
 #define I_MAGIC         0x10                    /*   by magic (found only by magical means) */
+#define I_LOOT          I_MAGIC                 /* (On a thing not hidden, a denizen's own: a robber's takings, carried
+                                                **   on its body till its lair (the user's C10, 2026-11-23: I_STASH),
+                                                **   cleared as it's put down, or taken from it, or it dies) */
 #define I_KNOWN         0x20                    /* Known to the character (seen, or found) */
 #define I_NAMED         0x40                    /* Named by the character (the UI's names: hub.h's struct tname, by
                                                 **   its id; marked in what's carried, worded: "#id a sword") */
@@ -269,7 +384,9 @@ struct ireq {
     char            name[16];                   /* A thing's name (IO_GET's, IO_DROP's; IO_KIT's things more are in
                                                 **   things_text, commas between) */
     unsigned        x, y;                       /* IR_NOT_HERE's: where it is (and item the thing: I_TAKE's) */
-    unsigned char   craft, quality, mat, plural, qty;   /* IO_DESCRIBE's: what it is (its kind's name in name) */
+    unsigned char   craft, quality, mat, plural, qty;   /* IO_DESCRIBE's: what it is (its kind's name in name); mat a step's
+                                                **   too (IO_STEP's): where it puts its thing, that thing's kind (the
+                                                **   pack, the sconce, the scabbard: its words', main.c's reach_said) */
     unsigned        dur, dur_max, value;
     unsigned char   size, thick;                /*   (and its size, its thickness: the item's) */
     char            into[16];                   /* The other thing's name (IO_PUT's, IO_TAKE's: in it, on it, from it) */
@@ -305,7 +422,8 @@ enum { IO_KIT, IO_GET, IO_DROP, IO_LIST, IO_SAVE, IO_RESTORE,
     IO_STOW,                                    /* Put in the pack (its room, its weight, what it keeps) */
     IO_PUT,                                     /* Put in into (to 0) or on it (to 1: a surface's; a belt's: hung) */
     IO_TAKE,                                    /* Taken from into: into the pack, else a hand */
-    IO_DON, IO_DOFF,                            /* Worn; taken off (into a hand, else the pack) */
+    IO_DON, IO_DOFF,                            /* Worn (a thing that isn't worn but is held: held, equip's; to
+                                                **   DN_WORN, refused); taken off (into a hand, else the pack) */
     IO_LIGHT, IO_DOUSE,                         /* Lit (a tinderbox carried, or a flame); put out ("": the first) */
     IO_BAR };                                   /* A door's bar to hand (carried, or within reach, not in brackets):
                                                 **   the widest's width back in x (to 0: result IR_NO, x 0 none); or
@@ -321,7 +439,8 @@ enum { IO_KIT, IO_GET, IO_DROP, IO_LIST, IO_SAVE, IO_RESTORE,
                                                 **   mark (x, y: a square it sees), how (to: struct cmd's manner): how
                                                 **   it went back in qty (TH_*), where it lies in x, y (the world's
                                                 **   throw: the catalogue's throws, its reach; the referee's test) */
-enum { TH_HIT, TH_MISS, TH_SHORT };             /* (IO_THROW's: it hit the mark, missed it, fell short of it) */
+enum { TH_HIT, TH_MISS, TH_SHORT, TH_STRAY };   /* (IO_THROW's: it hit the mark, missed it, fell short of it; struck one
+                                                **   it passed on its way, a stray: one17b's) */
 #define IO_FILL         (IO_BAR + 6)            /* A light renewed (name: a lantern filled, a torch dipped) from a fuel
                                                 **   (into: a flask of oil, a pot of pitch; "": the first carried that
                                                 **   it takes), as much as it has room for: the things' words of it in
@@ -351,15 +470,25 @@ enum { TH_HIT, TH_MISS, TH_SHORT };             /* (IO_THROW's: it hit the mark,
 #define PL_DUSK         16                      /* (dq0 -E, the tests': the game begins at dusk, not at the seed's hour: their games as they were) */
 #define PL_NOFIT        8                       /* (dq0 -F, the tests': the outfit as it's drawn, unfitted to its strength) */
 #define IO_STEPS        0x40                    /* (A request's kind |: the UI goes by the reach's steps, a step's reply
-                                                **   IO_STEP's; HOUSE.md's, part 82's) */
+                                                **   IO_STEP's; HOUSE.md's, part reach_steps's) */
+#define IO_ASKED        0x3D                    /* (The UI come to its request kept, its end (E_TASK's TE_ASKED): that
+                                                **   served again by the world, as it was asked (a timed work's end: | IO_DONE),
+                                                **   its reply this one's; none kept, kind IO_ASKED still, IR_NONE.  The
+                                                **   one-path plan's step 2, one2's: the UI's command kept and asked again
+                                                **   before, main.c's reach 3 to 6) */
 #define IO_CUT          0x3E                    /* (The reach's steps stopped, between two of them: the UI's, a stop told as
-                                                **   nothing to stop, its reach 5, part 19's) */
+                                                **   nothing to stop, its reach 5, part reach_steps's) */
 #define IO_STEP         0x3F                    /* (The reply's kind: a step of the reach begun, result IR_NO, no words;
                                                 **   its long task's kind in qty, its thing's kind in item, its time in
                                                 **   x: the UI's first words, its wait, the command kept and asked again
                                                 **   as it's up: main.c's reach 5.  qty 0: a grope failed, the things'
                                                 **   words, x the round wasted) */
 #define IO_SHARP        0x40                    /* (IO_FILL's to: said as sharpening, "sharpen the torch": a light's no edge) */
+#define IO_SPENT        0x80                    /* (The reply's kind |: the deed's time the world's, spent as it answered (the
+                                                **   one-path plan's step 1: its wait the UI's no more), the character busy, its
+                                                **   E_READY to come: things.c's ans_plan, dq0w.c's ans_go) */
+#define IO_PART         0x80                    /* (The request's kind |: a step of another deed, its time that one's (the
+                                                **   hide's thing taken up first): none spent for it, ans_plan's) */
 #define IO_DONE         0x80                    /* (IO_HIDE's too: a thing hidden a minute's work, begun, x its time,
                                                 **   qty LT_HIDE, item its kind; done, its hiding in qty) */
 #define IO_INSIDE       (IO_BAR + 8)            /* What's in a thing, or on it (name: carried, or seen within reach; a
@@ -398,6 +527,69 @@ enum { TH_HIT, TH_MISS, TH_SHORT };             /* (IO_THROW's: it hit the mark,
                                                 **   the character carries, for a gift: IO_DESCRIBE's reply (its worth
                                                 **   in value, a unit's, the appraisal's; its qty, its craft), its item
                                                 **   in item; IR_NONE none */
+#define IO_DON_WORN     (IO_BAR + 16)           /* (No request of the world's: "wear"'s aux, commands.verbs', sent as
+                                                **   IO_DON, to DN_WORN, hthings.c's; 2026-11-09, DECISIONS.md's) */
+#define DN_WORN         0x40                    /* (IO_DON's to: worn, or refused, "You can't wear the sword."; a weapon,
+                                                **   a light not held instead, as equip's are) */
+#define IO_RIP          (IO_BAR + 17)           /* A textile carried (name: a cloak, a blanket, a shroud) torn up for
+                                                **   bandages where it is (its kind made KI_BANDAGES, a lot: its
+                                                **   material, its make, its cleanliness kept), with a blade (into: the
+                                                **   one said; "" any carried), wool and quilting only with one, leather
+                                                **   never, nor one worn: its words in things_text, its time in x
+                                                **   (tenths); IR_NO refused, the words why; IR_NONE none (2026-11-10:
+                                                **   the textiles' part worn, wcloth.c) */
+#define IO_WASH         (IO_BAR + 18)           /* A textile carried washed (name) at running water or a well: soiled
+                                                **   or bloody made worn, never clean; as IO_RIP's (wcloth.c) */
+#define IO_DRAG         (IO_BAR + 19)           /* (IO_BAR + 17, 18 the textiles') A heavy thing lying
+                                                **   about (name: a chest, a table, a cask, a body: the catalogue's bulk
+                                                **   DRAG_BULK or more, not fixed) shoved a square away from the
+                                                **   character (to DG_PUSH) or dragged a square toward it (DG_PULL: the
+                                                **   UI steps it back a square after), Strength against its weight (the
+                                                **   referee's P_FORCE), a noise of 3: its words in things_text, its time
+                                                **   in x (tenths), y the heading it moved (0xFF: it didn't budge);
+                                                **   IR_NOT_HERE out of reach (where it lies in x, y), IR_NO refused (the
+                                                **   words why).  To DG_TASTE: the thing named to hand tasted (a sip,
+                                                **   nothing used up): its kind in x, what's in it (its first thing's
+                                                **   kind, 0 none) in y, that one's wear in qty (water's from still
+                                                **   water: the flux's).  dq0w/wdrag.c's, the verbs plan's B4 */
+enum { DG_PUSH, DG_PULL, DG_TASTE };
+#define DRAG_BULK      40                      /* (Pints: a thing that big is shoved, not carried about: furniture) */
+#define IO_EMPTY        (IO_BAR + 20)           /* A thing's things put out (P4, the user's, 2026-11-18): name the thing
+                                                **   (carried, or within reach), into the other (to 1, a surface: onto it)
+                                                **   or none, down at the character's feet; a liquid in it poured away
+                                                **   (a flask's oil too); its words in things_text, its time in x, a
+                                                **   take's moment a thing; IR_NOT_HERE out of reach (where it lies in x,
+                                                **   y), IR_NO refused (not a thing that holds things, closed, locked,
+                                                **   nothing in it; the other one that holds nothing, closed, no room
+                                                **   in it), IR_NONE none.  dq0w/wempty.c's, every actor's: to TO_DEN,
+                                                **   body bd's own thing item (I_ROB's I_EMPTY) */
+#define IO_PLACE        (IO_BAR + 21)           /* A thing carried (name) put down on square x, y within reach (P5,
+                                                **   2026-11-18: "put the key in the corner"), qty the place's words
+                                                **   (PW_*: "in the corner"); out of reach, IR_NOT_HERE, the square in x, y (the
+                                                **   UI walks there first); a square nothing rests on, IR_NO.  dq0w/
+                                                **   wempty.c's, every actor's: to TO_DEN, body bd's own thing item on
+                                                **   square x, y (I_ROB's I_PLACE) */
+#define TO_DEN          0x80                    /* (IO_EMPTY's and IO_PLACE's to: a denizen's, body bd's: wbody.c's) */
+#define IO_BUILD        (IO_BAR + 22)           /* A door hung, a way walled up, every actor's (the user's, 2026-11-23:
+                                                **   "The character builds anywhere, with materials"): to BD_HANG, a
+                                                **   broken door's leaf mended and hung in its frame again; BD_WALL, a
+                                                **   passage walled up with stones (the spoil of its digging, or the
+                                                **   rubble beside it); BD_ANY, whichever the square is (a builder's).
+                                                **   The square ahead of the character (TO_DEN: body bd's, square x, y;
+                                                **   | BD_REC a record's, away, untested).  A hammer carried; the referee's
+                                                **   Timbercraft or Masonry (P_TIMBER, P_MASONRY); the act table's hang
+                                                **   and wallup rows' times.  Its words in things_text, its time in x
+                                                **   (tenths); IR_NO refused (the words why).  dq0w/wbuild.c's */
+#define IO_TREAT        (IO_BAR + 23)           /* The character's tend planned (one18b's: the world's, every tender's
+                                                **   one rule, wfeed.c's): to the patient (0 itself, else an actor plus
+                                                **   1); name the part said (a * first, a dressing changed).  IR_OK planned
+                                                **   (its first words in things_text, the plan the UI bank's tplan: begun
+                                                **   by the intent, I_TEND TG_GO); else refused, x why (TD_*: the
+                                                **   referee's words in things_text, TD_WORDS) */
+enum { BD_ANY, BD_HANG, BD_WALL };              /* (IO_BUILD's to: what's built; the verbs' aux) */
+#define BD_REC          0x40                    /* (IO_BUILD's to: a record's, away from the character) */
+enum { PW_DOWN, PW_CORNER, PW_MIDDLE, PW_FAR, PW_NEAR, PW_LEFT, PW_RIGHT, PW_LEDGE, PW_PASSAGE };   /* (IO_PLACE's qty:
+                                                **   the place's words, "in the corner", "on the far side": wempty.c's) */
 enum { LM_AT, LM_CLOSE, LM_COND, LM_WEIGHT, LM_LOCK, LM_TRAPS, LM_KIT, LM_GO, LM_ROPES };   /* (IO_LOOK's: a look at it; a closer look; its
                                                 **   condition; its weight; its lock; gone over for traps; LM_KIT the
                                                 **   world's own, the character's things kept, kit.dat: slice 4.4's; LM_GO, gone to, walking there) */
@@ -414,12 +606,78 @@ enum { PZ_DONE, PZ_NONE, PZ_NO, PZ_FAR, PZ_OLD };       /* (IO_PUZZLE's: a rule 
 #define SL_WHICH        0x7F                    /* (The chooser's every one of a name, the world's own: its step 5's which) */
 enum { WS_LIT = 1, WS_SPENT = 2, WS_NEARLY = 4, WS_LOW = 8, WS_EMPTY = 16 };   /* (IR_WHICH's choices' states: "(lit)",
                                                 **   "(spent)", "(nearly spent)", "(burning low)", "(empty)") */
+#define WS_AT           32                      /* (A choice worn somewhere, its place's words after it: ", on your left
+                                                **   hand", the world's worn_which, 2026-11-10) */
 enum { IR_OK, IR_NONE, IR_FULL, IR_HEAVY, IR_NOT_HERE, IR_NO, IR_FIXED, IR_FUMBLED, IR_WHICH };    /* (IR_NO: refused,
                                                 **   the things' words why; IR_FIXED: a portal's part, in it; IR_FUMBLED:
                                                 **   IO_GET's, I_TAKE's, engaged, a grope failed: the round wasted,
                                                 **   the things' words; IR_WHICH: IO_GET's, several lying about that
                                                 **   differ, the choices in the text, "id kind count state|" each
                                                 **   (WS_*), for the UI to ask which: the designators' step 5) */
+
+/* The world's things' sentences (narration as data, stage 5, the user's, 2026-11-12): the world puts a code in
+** things_text, not the words: SAY_AT, the sentence's SA_* | 0x80, the thing's name, SAY_SEP, the other's (the pack's,
+** the belt's, a container's; a hand's words, "your left hand"), SAY_SEP.  The UI's tt () words it by said.txt's SA rows
+** (said.c, the UI's one renderer: the thing's name its text, the other's its obj), plain text before and after it as
+** it is.  kinds.c's said[] before */
+#define SAY_AT          0x01
+#define SAY_SEP         0x02
+#define SAY_AT2         0x03                    /* (A code past 127: SAY_AT2, its SA_* | 0x80, the rest as SAY_AT's; the
+                                                **   rope's and the drag's, 2026-11-15) */
+#define SAY_LI          0x04                    /* (A thing's own words, coded (things.c's words: the inventory, a search's
+                                                **   finds, what's in a thing): SAY_LI, how its count is said and its
+                                                **   noun's form (LN_*) | 0x80, its state | 0x80 (bits 0-1 nearly broken,
+                                                **   battered; 2 lit; 3-5 empty, spent, burning low, nearly spent), its
+                                                **   wear | 0x80 (bits 0-2 dull, dulled, bloody, soiled, worn; 3
+                                                **   unstoppered, 4 closed), its count's low seven bits | 0x80 and its
+                                                **   next seven | 0x80, its kind's name, SAY_SEP: worded by said.txt's
+                                                **   LI.item, the UI's list renderer; the look's lists, the user's,
+                                                **   2026-11-16) */
+enum { LN_NONE, LN_A, LN_SOME, LN_FEW, LN_COUNT, LN_PINTS, LN_PINT };   /* (SAY_LI's count: none, "a", "some", "two", "12",
+                                                **   "12 pints of", "a pint of") */
+#define LN_PLURAL       8                       /* (Its noun made more than one, "sacks") */
+#define LN_SINGLE       16                      /*   (or one of a lot's, "a ration", "a penny") */
+enum {
+    SA_HOLD, SA_SHIFT, SA_HELD, SA_HANDS, SA_STOW, SA_NO_PACK, SA_THERE, SA_PUT_IN, SA_PUT_ON, SA_HANG, SA_NO_HANG,
+    SA_NO_SLOT, SA_NO_BELT, SA_NOT_HOLDER, SA_RUN_OUT, SA_WONT_GO, SA_ITSELF, SA_PUT_OUT, SA_NO_ROOM, SA_TOO_HEAVY,
+    SA_TAKE, SA_NOT_IN, SA_DON, SA_WORN, SA_WEAR_ONE, SA_NO_WEAR, SA_DOFF, SA_NOT_WORN, SA_LIGHT, SA_LIT,
+    SA_NO_FLAME, SA_NO_LIGHT, SA_DOUSE, SA_NOT_LIT, SA_NONE_TO_LIGHT, SA_NONE_LIT, SA_NO_SUCH, SA_NO_OTHER, SA_REACH,
+    SA_WHERE, SA_WHAT, SA_IN_HAND, SA_IN_PACK, SA_FIXED, SA_BURNT, SA_NO_OIL, SA_SHUT, SA_NO_SPARE, SA_EMPTY,
+    SA_TWO_HANDS, SA_SPILT, SA_NO_FILL, SA_NO_STONE, SA_SHARP, SA_HONED,
+    SA_NO_LID, SA_NO_CLOSE, SA_NO_OPEN, SA_LOCK, SA_UNLOCK, SA_NO_LOCK, SA_LOCK_BROKE, SA_LOCKED_ALREADY, SA_NO_KEY,
+    SA_CLOSED_ALREADY, SA_CLOSE, SA_TIE, SA_STOPPER, SA_OPEN, SA_UNTIE, SA_UNSTOPPER, SA_IS_OPEN, SA_OPEN_ALREADY,
+    SA_NOT_LOCKED, SA_NO_FIT, SA_NO_PICKS, SA_PICKED, SA_NOT_PICKED, SA_LOCKED, SA_FORCED, SA_NOT_FORCED,
+    SA_NO_THING, SA_FILL_WHAT, SA_NO_FUEL, SA_NO_FUELS, SA_WONT_BURN, SA_FULL, SA_FILL, SA_FILLED, SA_SOAK, SA_SOAKED,
+    SA_DOFF_FEET, SA_BOTH_HANDS, SA_ARM, SA_ONE_HAND, SA_HAND_HOLDS, SA_BOTH_YOUR, SA_HANDS_EMPTY, SA_CHANGE,
+    SA_LEATHER, SA_NOT_CLOTH, SA_TAKE_OFF_FIRST, SA_EMPTY_FIRST, SA_FOUL, SA_NO_WASH, SA_CLEAN, SA_WASH, SA_BANDAGES,
+    SA_NO_TEAR, SA_NO_CUT, SA_STOUT, SA_CUT, SA_TEAR, SA_SKIN_FULL, SA_NO_WATER, SA_FILL_SKIN, SA_LID_OPEN,
+                                                /* (The world's parts' own sentences, coded by their SAY_PUT: the locks',
+                                                **   the fill's, the hands', the cloth's, the water's; narration as data's
+                                                **   rest, 2026-11-15) */
+    SA_NO_ROPE_TIE, SA_TIED_OFF, SA_CARRY_NO_ROPE, SA_TIE_GRAPPLE, SA_NO_HOLD_ROPE, SA_NOTHING_HOLDS, SA_NO_DROP,
+    SA_TIED_HERE, SA_NO_HAMMER, SA_TIE_EDGE, SA_TIE_EDGE_SHORT, SA_TIE_SHAFT, SA_TIE_SHAFT_SHORT, SA_UNTIE_GRAPPLE,
+    SA_NO_ROPE_HERE, SA_UNTIE_ROPE, SA_KNOT_FAR, SA_SHAKE_LOOSE, SA_SHAKE_FAST, SA_HAVE_NO_ROPE, SA_ROPE_ALONE,
+    SA_NOTHING_ABOVE, SA_CLIMB_UP, SA_ROPE_THERE, SA_TOO_HIGH, SA_CATCHES, SA_NO_CATCH,
+    SA_DRAG_FIXED, SA_NO_SHOVE, SA_NO_ROOM_DRAG, SA_NO_ROOM_SHOVE, SA_STRAIN, SA_DRAG, SA_SHOVE, SA_AGAINST,
+                                                /* (The rope's and the drag's: wrope.h's rp_say, wdrag.c's; past 127,
+                                                **   SAY_AT2's) */
+    SA_WELL_CHOKED, SA_WELL_LODGES, SA_WELL_SPLASH, SA_WELL_LANDS, SA_SHAFT_LODGES, SA_SHAFT_SPLASH, SA_SHAFT_LANDS,
+                                                /* (The well's: wwell.c's, wwell2.c's, in the UI bank's trtext, said as
+                                                **   the traces' words are, E_VIEW's V_TRACED: words.c's reader, the
+                                                **   user's, 2026-11-16; in the order wwell2.c counts them) */
+    SA_NOT_ON,                                  /* (Not found on a surface, "You find no chisel on the shelves.": SA_NOT_IN's
+                                                **   for a thing that holds things on it, things.c's in_other, 2026-11-17;
+                                                **   past 127, SAY_AT2's) */
+    SA_NO_FALL,                                 /* (No well nor shaft to let it fall down: wwell2.c's, in things_text,
+                                                **   2026-11-17) */
+    SA_PIT_FALL,                                /* (Let fall into an open pit within reach: wwell2.c's, in trtext as the
+                                                **   well's, 2026-11-17) */
+    SA_IN_PIT,                                  /* (Down in a pit, out of reach from its edge: things.c's s_serve, the
+                                                **   user's, 2026-11-18, H10) */
+    SA_HUNG, SA_WALLED, SA_BUILD_BAD, SA_NO_HANG_HERE, SA_NO_WALL_HERE, SA_BUILD_HAMMER, SA_NO_STONES
+                                                /* (Building, every actor's: wbuild.c's, IO_BUILD, 2026-11-23; past 127,
+                                                **   SAY_AT2's) */
+};
 
 /* What the character carries, for the UI to word (IO_LIST's): each thing, how deep it's in others, its state */
 #define NCARRY          16

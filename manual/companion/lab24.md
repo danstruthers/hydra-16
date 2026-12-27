@@ -1,13 +1,23 @@
 # Lab 24. The 65C02, on Paper
 
-> **THIS LAB:** Manual: Chapter 27. About an hour. You need a pencil, the manual, and Appendix D. No Hydra: in this
-> lab, *you* are the processor.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Labs 1 and 15. Manual: Chapter 27. You need a
+> pencil, the manual, and Appendix D. You don't need a Hydra. In this lab, *you* are the processor.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * name the 65C02's registers, and say what each one is for;
+> * add two bytes in hex, with the carry;
+> * follow a short program by hand, flags and all.
+>
+> **Words to know:** A **register** is a place inside the processor that holds one number while it works. A
+> **flag** is one bit that remembers something about the last result, such as whether it was zero. The **carry**
+> is the "one to carry" when a sum is too big for a byte.
+
 ### Do
 
-1. ✎ Fill in the table of the 65C02's registers (section 27.3).
+1. ✎ Fill in the table of the 65C02's registers. Section 27.3 describes them.
 
 | Register | How many bits | What it's for |
 |---|---|---|
@@ -18,7 +28,7 @@
 | PC | | |
 | P | | |
 
-2. Hex arithmetic, as the processor does it: in one byte, with a carry. ✎ Work these out.
+2. Now do some hex arithmetic the way the processor does it, in one byte, with a carry. ✎ Work these out.
 
 | The sum | The byte left in A | The carry (0 or 1) |
 |---|---|---|
@@ -28,8 +38,8 @@
 | $FF + $01 | | |
 | $F0 + $20 | | |
 
-3. Run this program in your head. After each instruction, write what A and X hold, and the Z flag (1 if the
-   instruction's result was zero).
+3. Run this program in your head. After each instruction, write what A and X hold, and the Z flag. Z is 1 if the
+   instruction's result was zero.
 
 | The instruction | A | X | Z | What it did |
 |---|---|---|---|---|
@@ -41,7 +51,8 @@
 | `dex` | | | | |
 | `dex` | | | | |
 
-4. This one has a loop. Run it until it reaches `rts`. ✎ How many times does it go round? What's in A at the end?
+4. This one has a loop. ✎ First, guess: what will be in A when it reaches `rts`? Then run it by hand until it gets
+   there. How many times does it go round? What's in A at the end?
 
 ```text
         lda #$00
@@ -55,12 +66,15 @@ loop:   clc
 
 <div class="write l2"></div>
 
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 5.
+
 5. ✎ What does that program work out? Change it so that it works out 7 × 6.
 
 <div class="write"></div>
 
-6. Each instruction has an **addressing mode**: its way of saying which byte it means (section 27.6). ✎ Name the
-   mode of each, and say where the byte comes from.
+6. Each instruction has an **addressing mode**. That's its way of saying which byte it means, and section 27.6
+   explains them. ✎ Name the mode of each instruction, and say where the byte comes from.
 
 | The instruction | Its addressing mode | The byte it loads is |
 |---|---|---|
@@ -70,7 +84,7 @@ loop:   clc
 | `lda $1234,x` | | |
 | `lda ($22),y` | | |
 
-7. Be the assembler. Using Appendix D, turn these three instructions into bytes, in hex.
+7. Be the assembler. Use Appendix D to turn these three instructions into bytes, in hex.
 
 | The instruction | Its bytes |
 |---|---|
@@ -96,7 +110,7 @@ loop:   clc
 
 <div class="write l2"></div>
 
-5. ✎ What's the zero page, and why do programs like to keep their variables there?
+5. ✎ What's the zero page? Why do programs like to keep their variables there?
 
 <div class="write l2"></div>
 
@@ -104,16 +118,27 @@ loop:   clc
 
 <div class="write"></div>
 
+> **BEFORE YOU GO:** The 65C02 has no instruction to multiply. Is that a problem? Why not?
+
+<div class="write l2"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | name the registers, and say what each is for |
-| ☐ | add two bytes in hex, with the carry |
-| ☐ | follow a short program by hand, flags and all |
-| ☐ | tell the addressing modes apart |
-| ☐ | look up an instruction's opcode in Appendix D |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | name the registers, and say what each is for | 1 |
+| ☐ | add two bytes in hex, with the carry | 2 |
+| ☐ | follow a short program by hand, flags and all | 3 |
+| ☐ | follow a loop by hand, and count the times round | 4 |
+| | **Extra steps** | |
+| ☐ | change a program, to work out something else | 5 |
+| ☐ | tell the addressing modes apart | 6 |
+| ☐ | look up an instruction's bytes in Appendix D | 7 |
 
-> **CHALLENGE:** ★ Write, on paper, a program that leaves in A the sum 1 + 2 + 3 + ... + 10. Use X as the counter.
-> Run it by hand to check it. What's the answer in hex? What would go wrong if you added up to 30 instead, and
-> how could the program find out?
+> **CHALLENGE:** ★ On paper, write a program that leaves the sum 1 + 2 + 3 + ... + 10 in A. Use X as the counter.
+> Run it by hand to check it. What's the answer in hex? What would go wrong if you added up to 30 instead? How
+> could the program find out?
+
+</div>

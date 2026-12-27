@@ -85,7 +85,7 @@ call REBOOT system impl=K_REBOOT
 
 call XCALL system impl=K_XCALL
   in:     r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y,
-  in:     the flags and r0-r13: the routine's
+  in:     the flags and r0-r13 go to the routine
   out:    .A, .X, .Y, the flags and r0-r15 as the routine leaves them
   errors: -
   blocks: no
@@ -381,7 +381,7 @@ call SEM_WAIT task impl=K_SEM_WAIT far
   doc:    SEM_ACQUIRE with a time limit: take one of a semaphore's count; if there's none, wait (using no CPU) till
   doc:    SEM_RELEASE gives one back or the ticks have passed, whichever comes first.  A doorbell with a timeout: a
   doc:    task with work of its own to do every so often (a clock to keep) sleeps on its semaphore, and is woken at
-  doc:    once when it's rung.
+  doc:    once when it's rung.  A window's keys can ring it too (consctl's wake: the console releases it as keys come).
 
 call RUN task impl=K_RUN
   in:     r0 = a bank program's path (as SPAWN's); r1 = its arguments (as SPAWN's), or 0; .A = flags (SPAWN_FDMAP,
@@ -413,8 +413,9 @@ call TASKFORE task impl=K_TASKFORE far
   hl:     .A=n .X=n ->
   doc:    Put a task in the foreground, or take it out.  The scheduler picks a task in the foreground before the
   doc:    others whenever it can run: at the next switch (a tick at most), not after a round of everything else
-  doc:    that's busy; and a driver serving its call goes first with it, and for FORE_SRV ticks from the call (the
-  doc:    work it left the driver: a console's words out at once).  For a program whose answer to a key runs
+  doc:    that's busy; and a driver serving its call goes first with it, and after it, whenever it can run, till a
+  doc:    foreground task calls another (the work it left the driver: a console's words out as they're written,
+  doc:    not behind the background's).  For a program whose answer to a key runs
   doc:    through tasks of its own while others work in the background (a game's: its UI, parser and world first;
   doc:    its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the
   doc:    background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the
@@ -610,10 +611,12 @@ call CREATE file impl=K_CREATE far
 call CLOSE file impl=K_CLOSE far
   in:     .A = an fd
   out:    -
-  errors: E_BADF (not open)
+  errors: E_BADF (not open), E_MEDIA (something written to the file was lost), E_IO (the same)
   blocks: yes
   hl:     .A=n ->
-  doc:    Close an fd.  The last fd naming a channel (DUP, SPAWN share them) tells its server.
+  doc:    Close an fd.  The last fd naming a channel (DUP, SPAWN share them) tells its server, which writes what it
+  doc:    has kept of the file (its last block, its length): an error there is this call's.  The fd is closed all the
+  doc:    same: don't close it again.
 
 call READ file impl=K_READ far
   in:     .A = an fd; r0 = a buffer; r1 = a count
@@ -1150,7 +1153,6 @@ const TF_DRIVER       $01      "TI_FLAGS: a driver"
 const TF_STOPPED      $80      "TI_FLAGS: stopped (/proc's ctl: TASKSTOP)"
 const TF_FORE         $02      "TI_FLAGS: in the foreground (TASKFORE): the scheduler picks it first"
 const FORE_RUN        8        "The foreground's turn at most, in ticks (TASKFORE): then the background has the rest of a tick"
-const FORE_SRV        2        "A driver's time in the foreground from a foreground task's call to it, in ticks (TASKFORE)"
 const TI_PARENT       2        "TASKINFO: its parent ($FF: none)"
 const TI_CPU          3        "TASKINFO: its CPU time, in ticks (3 bytes)"
 const TI_BANK         6        "TASKINFO: its module's paged ROM bank ($FF: none)"

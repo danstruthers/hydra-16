@@ -40,7 +40,7 @@ TICK_LATCH      = (VIA_CPS + TICK_HZ / 2) / TICK_HZ - 2
 ; ---- far.s: the quick calls' entries, for programs
 .global     K_UTICKS, K_UPREEMPT_ON, K_UWAKE, K_USYSINFO, K_UERRSTR, K_UKLOG, K_UGETPID, K_UGETPPID, K_USPEED
 .global     K_UPUTC, K_UPUTS, K_UPUTHEX, K_UROMREAD, K_QUICK_END
-.global     K_SLEEP, K_SLEEP_UNTIL, K_TICKS
+.global     K_SLEEP, K_SLEEP_UNTIL, K_TICKS, cand_lo, cand_hi
 ; ---- call.s: calls into other tasks, and kcopy
 .global     K_SCALL, K_KCALL, K_KDISPATCH, K_KCOPY, K_ROMREAD
 ; ---- task.s: tasks and modules
@@ -106,6 +106,19 @@ TICK_LATCH      = (VIA_CPS + TICK_HZ / 2) / TICK_HZ - 2
             stx         T_REGISTER
             sta         addr
             sty         T_REGISTER
+.endmacro
+
+; Task .X a candidate of the scheduler's (K0_CANDLO/HI: sched.s), as another task makes it ready.  IN: IRQs off.
+; OUT: T = the kernel task's (the caller puts its own back).  Modifies .A.  (Its tables: the fixed page's, so on any page)  Not a
+; known sleeper any more (K_SLP: ready now, or soon, whatever its time)
+.macro CAND_SET
+            stz         T_REGISTER
+            lda         cand_lo,X
+            tsb         K0_CANDLO
+            trb         K_SLP
+            lda         cand_hi,X
+            tsb         K0_CANDHI
+            trb         K_SLP + 1
 .endmacro
 
 ; .A = the kernel task's byte at addr (a quick look).  IN: IRQs off, .Y = this task.  Keeps .X, .Y

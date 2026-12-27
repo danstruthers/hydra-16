@@ -110,7 +110,9 @@ These are the keys:
 | The arrow keys, Page Up and Page Down | Move through a long page |
 | `b` | Goes back to the page before |
 | `r` | Reads the page again: use it after you've changed the file |
+| `u` | Goes up, to the list of files that the page is one of (section 26.8) |
 | `g` | Goes to a SURF you type |
+| `s` | Keeps a copy of the page, or of what a link leads to, in a file |
 | `t` | Shows the page's text, marks and all; once more, and it's a page again |
 | `/` | Finds a word |
 | `?` | Lists all the keys |
@@ -613,8 +615,89 @@ in only programs on the same PC; Appendix H says how to let in others.
 > **CAUTION:** Whoever can reach the port can read what you share, and change it too. Share a directory made for it, never
 > the whole of `/`.
 
-If you go to a directory, you get its page `index.idml`, or a list of what's in it if there isn't one. Files of plain
-text are shown as well, such as `.txt`, `.hl` or `.bas`.
+### A host's files
+
+If you go to a directory, you get its page `index.idml`, or a list of its files if there isn't one. Put a dot after the
+directory, and you always get the list.
+
+Here's a host with a directory called `guests` in it. The file `/ram/cmds` has two orders for `textsurf`: `u`, to go up, and
+`s 3 /ram/hello.idml`, to keep a copy of file 3:
+
+<!-- session-shown --grid
+echo u >/ram/cmds
+echo s 3 /ram/hello.idml >>/ram/cmds
+---
+textsurf localhost/guests/. - /ram/cmds
+-->
+
+```text
+/> textsurf localhost/guests/. - /ram/cmds
+
+grid!localhost/guests/.
+
+localhost/guests
+================
+
+../[1]
+1.txt[2]                                   17  2026-10-03
+
+
+> u
+
+grid!localhost/.  (b: back)
+
+localhost
+=========
+
+guests/[1]                                     2026-10-03
+guests.idml[2]                            660  2026-10-03
+hello.idml[3]                             102  2026-10-03
+
+
+> s 3 /ram/hello.idml
+* Kept: /ram/hello.idml, 102 bytes
+```
+
+Each file has its size and its date beside it, and `../` leads to the directory above. Three keys take you through a host's
+files, just as you'd go through the folders on a PC:
+
+* <kbd>RETURN</kbd> opens the one you've chosen: a directory, a page, or a file of plain text, such as `.txt`, `.hl` or `.bas`.
+  `surf` shows a picture (`.bmx`) too.
+* `u` goes up, to the directory above. From a page, it goes to the files beside it.
+* `s` keeps a copy in a file of your own. It asks what to call it, and puts the file's name there for you: press
+  <kbd>RETURN</kbd> to keep that name. A song, a program or a picture can be fetched like this, though `textsurf` can't show it.
+
+
+### Being a host with only a PC
+
+A PC can be a host by itself, with a tool that comes with HydraOS. First write down what you want to show, in a file such as
+`site.txt`:
+
+```text
+# what this PC shows on the grid
+bind C:/club       /
+bind C:/photos     /pictures
+bind C:/letterbox  /letters
+allow anyone write /letters
+```
+
+You know `bind` from section 9.6: it makes the first thing appear at the second place. Here the first is a folder on the PC, and
+the second is where visitors find it. `allow` says what they may do. If there's no `allow` for a place, they can read what's
+there and change nothing. The other words are `read`, and `nothing`, for something in a folder that nobody should see.
+
+```text
+node reborn/sim/tools/gridhost.js site.txt
+```
+
+It says what it shows and where. Then `textsurf localhost/.`, on a Hydra whose PC tool runs on that same PC, shows the lot. Only
+that PC's own programs can visit, until you add the line `listen 0.0.0.0`: that lets in every computer that can reach this one.
+
+A Hydra can do the same with its own files: `exportfs -n /ram/site.txt &`, in place of `-r`. Its `bind` lines name the
+Hydra's own directories, such as `/sd/0/club`. That's safer than `-r`, because nobody can change anything unless an
+`allow` line says so.
+
+> **CAUTION:** What you send over the grid isn't secret, and neither is a page's address. Don't put anything on a host that you
+> wouldn't pin to a notice board.
 
 ## 26.9 A guest book
 
@@ -665,7 +748,7 @@ in it.
 
 | Form | What it does |
 |---|---|
-| `(grid :select surf)` | Reads a file. For a directory, you get a page with a link for each name in it |
+| `(grid :select surf)` | Reads a file. For a directory, you get a page with a link for each name in it, and nothing else |
 | `(grid :create surf text)` | Makes a new file |
 | `(grid :update surf text)` | Writes a file that's already there |
 | `(grid :delete surf)` | Removes a file |

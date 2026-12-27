@@ -2,19 +2,19 @@
 // drawn on a canvas, with its selection and the wheel's scrollback.  page.js has the rest: its keys, the mouse and the clock.
 'use strict';
 const { VT } = require('../../../base/sim/lib/vt.js');
+const { LATIN9 } = require('./keys.js');
 
 // The 16 colours (Windows Terminal's Campbell), and ISO-8859-15's characters where they aren't Latin-1's
 const COLOURS = ['#0c0c0c', '#c50f1f', '#13a10e', '#c19c00', '#0037da', '#881798', '#3a96dd', '#cccccc',
   '#767676', '#e74856', '#16c60c', '#f9f1a5', '#3b78ff', '#b4009e', '#61d6d6', '#f2f2f2'];
-const LATIN9 = { 0xA4: '€', 0xA6: 'Š', 0xA8: 'š', 0xB4: 'Ž', 0xB8: 'ž', 0xBC: 'Œ', 0xBD: 'œ', 0xBE: 'Ÿ' };
 // The DEC Special Graphics ($5F-$7E: vt.js keeps them as 0-31)
 const DEC = ' ◆▒␉␌␍␊°±␤␋┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·';
 const glyph = c => c < 0x20 ? DEC[c] : LATIN9[c] || String.fromCharCode(c);
 
 class Term extends VT {
-  constructor(canvas, asked) {                                // (asked: called when the Hydra asks for the terminal's size)
+  constructor(canvas, asked, kbd = canvas) {                  // (asked: called when the Hydra asks for the terminal's size; kbd: what has its focus)
     super({ cols: 80, rows: 24, scrollback: 1000 });
-    this.asked = asked; this.cv = canvas; this.cx = canvas.getContext('2d');
+    this.asked = asked; this.kbd = kbd; this.cv = canvas; this.cx = canvas.getContext('2d');
     this.modes = {}; this.back = 0; this.sel = null; this.dirty = true; this.blink = true;
     this.font = '15px "Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", Menlo, monospace';
   }
@@ -40,7 +40,7 @@ class Term extends VT {
   draw() {
     if (!this.dirty) return;
     this.dirty = false;
-    const cx = this.cx, cw = this.cw, ch = this.ch, rows = this.view(), focused = this.cv.ownerDocument.activeElement === this.cv;
+    const cx = this.cx, cw = this.cw, ch = this.ch, rows = this.view(), focused = this.cv.ownerDocument.activeElement === this.kbd;
     cx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     cx.font = this.font; cx.textBaseline = 'middle';
     const top = this.sb.length - this.back;
@@ -109,4 +109,4 @@ class Term extends VT {
   }
 }
 
-module.exports = { Term, LATIN9 };
+module.exports = { Term };

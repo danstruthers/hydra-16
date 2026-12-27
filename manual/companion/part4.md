@@ -1,7 +1,7 @@
 # Part Four. Reference Cards
 
-Single sheets to keep open beside the keyboard. Each one is the short version of a chapter of the manual: enough to
-jog your memory, with the section to turn to when it doesn't.
+These are single sheets to keep open beside the keyboard. Each one is a short version of part of the manual. It's
+enough to jog your memory, and it names the section to turn to when it isn't.
 
 * Card 1. Keys
 * Card 2. Everyday Commands
@@ -11,3 +11,4 @@ jog your memory, with the section to turn to when it doesn't.
 * Card 6. HyBASIC
 * Card 7. The 65C02
 * Card 8. Numbers and Memory
+* Card 9. Devices as Files

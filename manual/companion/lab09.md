@@ -1,28 +1,40 @@
 # Lab 9. A Command Hunt
 
-> **THIS LAB:** Manual: Chapter 11. About 45 minutes. You need a Hydra, and the manual open at Chapter 11. This
-> lab is a hunt: the manual has the answers, and the Hydra will tell you whether you read it right.
+> **THIS LAB:** One lesson, after Lab 5. Manual: Chapter 11. You need a Hydra, and the manual open at Chapter 11. This
+> lab is a hunt. The manual has the answers, and the Hydra will tell you whether you read them right.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * find the command for a job in Chapter 11, and read how to type it;
+> * answer questions about a file with small commands, alone or joined by pipes;
+> * read a file's bytes in hex.
+>
+> **Words to know:** A **usage line** shows how to type a command, and which parts you can leave out. A **hex
+> dump** shows a file's bytes as hex numbers. **Standard input** is what a program reads when you don't give it a
+> file. It's the keyboard, or a pipe.
+
 ### Do
 
-1. Find the command for each job in Chapter 11, and write its name. (Each is one of the Hydra's programs.)
+1. Each job in the table has a command of its own, which is one of the Hydra's programs. First, guess each
+   command's name.
+   Then find the real one in Chapter 11, and write it down.
 
-| The job | The command |
-|---|---|
-| Count the lines, words and bytes in a file | |
-| Show the first few lines of a file | |
-| Show the last few lines of a file | |
-| Find the lines that have a word in them | |
-| Put lines in order | |
-| Show a file a screenful at a time | |
-| Show a file's bytes in hex | |
-| Say whether two files are the same | |
-| Show how full the disks are | |
-| Show which tasks are busiest, over and over | |
-| Stop a program by its *name* | |
-| Do nothing for a number of seconds | |
+| The job | My guess | The command |
+|---|---|---|
+| Count the lines, words and bytes in a file | | |
+| Show the first few lines of a file | | |
+| Show the last few lines of a file | | |
+| Find the lines that have a word in them | | |
+| Put lines in order | | |
+| Show a file a screenful at a time | | |
+| Show a file's bytes in hex | | |
+| Say whether two files are the same | | |
+| Show how full the disks are | | |
+| Show which tasks are busiest, over and over | | |
+| Stop a program by its *name* | | |
+| Do nothing for a number of seconds | | |
 
 2. Now use them. The file to work on is `/sd/0/sample/as/hi.s`, a program's source. ✎ Write the command you
    typed, and the answer.
@@ -33,7 +45,7 @@
 | What its first three lines are | | |
 | What its last line is | | |
 | How many lines have the word `PRINT` in them | | |
-| On which lines the word `window` appears (the line numbers) | | |
+| The numbers of the lines where the word `window` appears | | |
 
 3. Make a small file to play with:
 
@@ -54,7 +66,7 @@
 | How many bytes the file has | | |
 | The file's bytes, in hex | | |
 
-4. ✎ From the hex dump: what's the code for the letter `p`? What byte ends each line?
+4. ✎ Look at the hex dump. What's the code for the letter `p`? What byte ends each line?
 
 <div class="write"></div>
 
@@ -66,11 +78,11 @@
 ### Questions
 
 1. ✎ `ls` is a program in `/bin`, but `cd` isn't a program at all. What is it, and why can't it be a program?
-   (The end of Chapter 11, and section 8.14.)
+   The end of Chapter 11, and section 8.14, explain it.
 
 <div class="write l2"></div>
 
-2. ✎ Many commands read their **standard input** if you don't name a file. Which of the commands above did you use
+2. ✎ Many commands read their standard input if you don't name a file. Which of the commands above did you use
    that way, after a pipe?
 
 <div class="write l2"></div>
@@ -83,15 +95,24 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** Name one command you found today that you didn't know you wanted. What would you use it for?
+
+<div class="write"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | find a command in Chapter 11, and read its usage line |
-| ☐ | use `wc`, `head`, `tail`, `grep`, `sort` and `uniq` |
-| ☐ | read a hex dump |
-| ☐ | join two or three commands with pipes to answer a question |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | find the command for a job in Chapter 11 | 1 |
+| ☐ | use `wc`, `head`, `tail` and `grep` to find things out about a file | 2 |
+| ☐ | put lines in order with `sort`, and count a file's bytes | 3 |
+| ☐ | read a hex dump | 3, 4 |
+| ☐ | read a usage line | 5 |
 
 > **CHALLENGE:** ★ Which letter do the most programs in `/rom/bin` start with? Work it out with the Hydra, not
-> by counting on your fingers. (Patterns from Lab 5 will help: `ls /rom/bin/s* | wc -l`. Can a `for` loop from
-> Lab 6 try every letter for you? To join a variable to a `*`, rc needs a `^` between them: `$l^*`.)
+> by counting on your fingers. Patterns from Lab 5 will help: `ls /rom/bin/s* | wc -l`. Can a `for` loop from
+> Lab 6 try every letter for you? To join a variable to a `*`, rc needs a `^` between them: `$l^*`.
+
+</div>

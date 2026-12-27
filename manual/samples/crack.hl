@@ -1,0 +1,20 @@
+; crack.hl - break a Caesar code without its key.  The commonest letter in
+; English is e, so the commonest letter in a long secret is probably e, moved
+; on by the key.  It needs codes.hl's encode: (load "codes.hl") first
+
+(fun {tally text} {do                       ; A hash: each letter, and how many
+  =(h (hash-create))
+  (each {c (str-chars (str-lower text))}
+    (if (alpha? c)
+      (do =(k (+ "" c))
+          (hash-put h [k (+ 1 (?? (h k) 0))]))))
+  h})
+
+(fun {commonest h} {do                      ; The letter with the biggest count
+  =(ks (hash-keys h))
+  =(most .(max (map (fn {k} {h k}) ks)))
+  (find (fn {k} {== (h k) most}) ks)})
+
+(fun {guess-key text} {do                   ; How far e has moved
+  =(c (fst (str-chars (commonest (tally text)))))
+  (mod (- (char-code c) (char-code \e)) 26)})

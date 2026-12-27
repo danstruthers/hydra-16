@@ -9,7 +9,7 @@
 ** from wk.  Picking and forcing timed work (HOUSE.md's long tasks): begun (wk.plan: the means asked, the time and the
 ** long task's kind given, nothing told), then done at its time's end (dq0w.c's work_done: the test made then).
 **
-** All of it swapped part 5's (../dq0/swap.inc: dq0w.cfg's SW5), doors () called through its stub (bank.s's).
+** All of it swapped part doors's (../dq0/swap.inc: dq0w.cfg's SW_doors), doors () called through its stub (bank.s's).
 */
 
 #include <string.h>
@@ -19,9 +19,10 @@
 #include "world.h"
 #include "work.h"
 #include "wbody.h"
+#include "acts.h"
 
-#pragma code-name ("SW5CODE")
-#pragma rodata-name ("SW5RODATA")
+#pragma code-name ("SW_doors_CODE")
+#pragma rodata-name ("SW_doors_RODATA")
 #pragma local-strings (on)
 
 #define W_TRAPS
@@ -32,20 +33,30 @@
 #include "workpart.h"
 
 extern unsigned char burn_ask;                  /* (things.h's) */
-unsigned door_key (void);                       /* (Part 80's, wport.c: a key that fits it, the actor's) */
+#define door_key()      tool_of (wk.who, KI_KEY, 0)     /* (A key that fits it, the actor's: wport.c's) */
+unsigned char __fastcall__ braced (unsigned char sn, unsigned x, unsigned y);   /* (Part drag's, wdrag.c) */
+
+/* A door's outcome's act (PO_*, AC_* in pairs): its noise, every actor's, by the act table's row (act_noise: the
+** character's E_NOISE, an actor's E_DEN, at the door; wport.c's own table of an actor's before, the character's own
+** quiet sounds here, its opening and shutting none: the one-path plan's stage 1, 2026-11-19).  A key, a bar and a pick
+** quiet, heard close by (the user's, 2026-11-17) */
+static const unsigned char po_ac[] = {
+    PO_OPENED, AC_OPEN, PO_CLOSED, AC_SHUT, PO_UNBARRED, AC_UNBAR, PO_LIFTED, AC_LIFT, PO_REBARRED, AC_BAR, PO_KEYED,
+    AC_UNLOCK, PO_KEY_LOCKED, AC_LOCK, PO_PICKED, AC_PICKED, PO_FORCED, AC_BURST, PO_HELD, AC_HELD, PO_SLAMMED, AC_SLAM, 0
+};
 
 void s_doors (void)
 {
-    unsigned char out, what = wk.what, st, mine;
+    unsigned char out, what = wk.what, st, mine, i;
     signed char g;
 
     front ();
     hub_map (0);
     st = wk.who ? bd.step : HUB->pcsum.step ? HUB->pcsum.step : 10;  /* (An actor's, its own: wport.c's) */
     mine = wk.pq.bar == ((wk.pd + 2) & 3);      /* (The character on its bar's side) */
-    if (wk.pq.parts & PP_SKY && wk.pq.kind == PK_WINDOW) {
+    if (wk.pq.parts & PP_SKY && wk.pq.kind == PK_WINDOW && !wk.who) {
         burn_ask |= 2;                          /* (A window on the surface's shutters: the sky looked at, as it's
-                                                **   worked: part 76's, things.h's TS_ASK) */
+                                                **   worked: part time_believed's, things.h's TS_ASK) */
     }
     if (what == PA_BEND) {
         what = PA_FORCE;                        /* (Bent: forced) */
@@ -60,6 +71,8 @@ void s_doors (void)
             wk.tt += 2 * st;
             if (wk.pq.state & PS_OPEN) {
                 out = PO_IS_OPEN;
+            } else if (wk.pq.kind == PK_DOOR && braced (wk.sn, wk.px, wk.py)) {
+                out = PO_BLOCKED;               /* (A chest shoved against it, either side: wdrag.c's, the verbs plan's B4) */
             } else if ((wk.pq.state & PS_BARRED) && !mine) {
                 out = PO_BARRED;                /* (Barred from the far side) */
                 goto found;
@@ -98,6 +111,7 @@ found:
                 door_state (wk.pq.state | PS_BARRED);
             }
             break;
+        case PA_SLAM:                           /* (Slammed: shut, its noise louder, below) */
         case PA_CLOSE:
             wk.tt += 2 * st;
             if (wk.pq.state & PS_WRECKED) {
@@ -105,32 +119,35 @@ found:
             } else if (!(wk.pq.state & PS_OPEN)) {
                 out = PO_IS_SHUT;
             } else {
-                out = PO_CLOSED;
+                out = what == PA_SLAM ? PO_SLAMMED : PO_CLOSED;
                 door_state (wk.pq.state & ~PS_OPEN);
             }
             break;
+        case PA_PICK:                           /* (Picked, no key tried: "pick the lock", the user's, 2026-11-17) */
         case PA_UNLOCK:
             if (!(wk.pq.state & PS_LOCKED)) {
                 out = PO_NO_LOCK;
                 break;
             }
-            if (door_key ()) {                  /* (Its key: no test, three seconds, every actor's; the character's by a
-                                                **   tool's steps, a timed work: s_door_work's, 2026-11-04) */
-                if (!wk.who) {
-                    if (wk.plan) {
-                        timed (LT_KEY, 30);
-                        return;
-                    }
-                } else {
-                    wk.tt += 30;
+            if (what == PA_UNLOCK && door_key ()) {   /* (Its key: no test, three seconds, every actor's; the character's
+                                                **   by a tool's steps, a timed work: s_door_work's, 2026-11-04; an
+                                                **   actor's a timed work too, its long task the hub's dtask, wport.c's:
+                                                **   the one-path plan's step 2, 2026-11-26, at once before) */
+                if (wk.plan) {
+                    timed (LT_KEY, 30);
+                    return;
                 }
                 out = PO_KEYED;
                 door_state (wk.pq.state & ~PS_LOCKED);
                 break;
             }
-            if (wk.who && !wk.link) {
-                out = PO_NO_KEY;                /* (A denizen picks a lock only if its kind can (a robber's: its mind's,
-                                                **   wport.c's wk.link), its tools its own: the house's, 2026-11-02) */
+            if (!tool_of (wk.who, KI_LOCKPICKS, 0)) {   /* (No key that fits: "unlock" goes on to picking, every
+                                                **   actor's, with its lockpicks (P2, P4, T4: the user's, "plain unlock
+                                                **   uses a key if one fits"); an actor's PO_NO_KEY before, the one-path
+                                                **   plan's step 3, 2026-11-27) */
+                out = PO_NO_PICKS;              /* (Its tools, every actor's own things, carried (T1, the referee's
+                                                **   Skills 23 its tools': wport.c's tool_of); the character's the
+                                                **   referee's to know before, its CANT, which still refuses below) */
                 break;
             }
             g = test (P_PICKLOCK, wk.pq.lock, -(signed char) wk.pq.lock);
@@ -141,8 +158,9 @@ found:
             if (wk.plan) {                      /* (Begun, the means to hand (the referee's): a minute a try, the
                                                 **   test made again at its end, its outcome then; the lockpicks
                                                 **   got out first) */
-                timed (LT_PICK, 600);           /* (Its reach, the lockpicks got out, the world's steps first:
-                                                **   s_door_work's, reach_tool) */
+                timed (LT_PICK, act_noise (wk.who, AC_PICKING, wk.px, wk.py));   /* (Its scratching at the lock,
+                                                **   its time the row's; its reach, the lockpicks got out, the world's
+                                                **   steps first: s_door_work's, reach_tool) */
                 return;
             }
             if (g > 0) {
@@ -158,8 +176,7 @@ found:
                 break;
             }
             if (wk.plan) {                      /* (Begun: ten seconds' straining, loud, its test at their end) */
-                noise (7);
-                timed (LT_FORCE, 100);
+                timed (LT_FORCE, act_noise (wk.who, AC_FORCING, wk.px, wk.py));
                 return;
             }
             g = test (P_FORCE, wk.pq.mat, (wk.pq.mat == PM_WOOD ? 0 : wk.pq.mat == PM_IRONBOUND ? -2 : -4) -
@@ -176,9 +193,9 @@ found:
         case PA_LOCK:                           /* (Locked with its key, shut, every actor's: Phase 3C's) */
             out = !wk.pq.lock || (wk.pq.state & PS_BROKEN) ? PO_NO_LOCK : wk.pq.state & PS_LOCKED ? PO_IS_LOCKED :
                 wk.pq.state & PS_OPEN ? PO_SHUT_FIRST : door_key () ? PO_KEY_LOCKED : PO_NO_KEY;
-            if (wk.who || wk.plan) {
-                if (out == PO_KEY_LOCKED && !wk.who) {
-                    timed (LT_KEY, 30);         /* (As unlocking: a tool's steps) */
+            if (wk.plan) {
+                if (out == PO_KEY_LOCKED) {
+                    timed (LT_KEY, 30);         /* (As unlocking: a tool's steps; every actor's) */
                     return;
                 }
                 wk.tt += 30;
@@ -191,6 +208,16 @@ found:
             out = what == PA_THROUGH ? PO_NOT_WINDOW : PO_NOT_PORTC;
             break;
         }
+    }
+    for (i = 0; po_ac[i] && po_ac[i] != out; i += 2) {
+    }
+    if (po_ac[i]) {
+        i = po_ac[i + 1];
+        if (wk.pq.kind != PK_DOOR && i <= AC_SLAM) {
+            i = i == AC_OPEN ? AC_WOPEN : AC_WSHUT;     /* (A window's shutters: a door's numbers, told as shutters;
+                                                **   slammed, shut) */
+        }
+        act_noise (wk.who, i, wk.px, wk.py);
     }
     tail (out);
 }

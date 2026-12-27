@@ -80,9 +80,15 @@ static int __fastcall__ ground (unsigned char sn, unsigned x, unsigned y)
     struct stratum* s = &STRATUM (sn);
     unsigned ox = x - s->x0, oy = y - s->y0;
     unsigned char rx = ox >> 8, ry = oy >> 8, fx = ox & 0xFF, fy = oy & 0xFF;
-    long a = corner (sn, rx, ry), b = corner (sn, rx + 1, ry), c = corner (sn, rx, ry + 1), d = corner (sn, rx + 1, ry + 1);
-    long top = a * (256 - fx) + b * fx, bottom = c * (256 - fx) + d * fx;
+    long a = corner (sn, rx, ry), b = corner (sn, rx + 1, ry), c, d, top, bottom;
 
+    ahead_cut ();                               /* (Its slices, made ahead: RT1's stage 3) */
+    c = corner (sn, rx, ry + 1);
+    d = corner (sn, rx + 1, ry + 1);
+    ahead_cut ();
+    top = a * (256 - fx) + b * fx;
+    bottom = c * (256 - fx) + d * fx;
+    ahead_cut ();
     return (int) ((top * (256 - fy) + bottom * fy) >> 16);
 }
 
@@ -117,11 +123,7 @@ static unsigned char __fastcall__ way_at (unsigned char len)
 
 static unsigned char __fastcall__ wh (unsigned char n, unsigned k)
 {
-    unsigned h = ((unsigned) STRATUM (n).seed ^ 0x5A17) + k * 40503U;
-
-    h ^= h >> 7;
-    h *= 0x2F1B;
-    return (unsigned char) (h >> 8);
+    return dhash (DH_PWATER, STRATUM (n).seed, k, 0, 0);
 }
 
 void __fastcall__ o_water_plan (unsigned char n)
@@ -133,7 +135,7 @@ void __fastcall__ o_water_plan (unsigned char n)
     for (ry = 0; ry < s->rh; ++ry) {
         for (rx = 0; rx < s->rw; ++rx) {
             rg (n, rx, ry);
-            R.water = (rx * 5 + ry * 3 + (unsigned char) (s->seed >> 8)) % 3 ? RW_WELL : 0;
+            R.water = dhash (DH_WELLS, s->seed, rx, ry, 0) % 3 ? RW_WELL : 0;
             rp ();
         }
     }
@@ -384,7 +386,7 @@ void __fastcall__ o_links_down (unsigned char n)
             if (rg (n, (l->x - s->x0) >> 8, (l->y - s->y0) >> 8)->kind == RG_HALLS) {
                 l->kind = random (10) < 7 ? O_STAIRS_DOWN : O_LADDER_DOWN;
                 if (l->kind == O_STAIRS_DOWN && ((g[0] & GE_RAMP) || ((s->style == ST_NATURAL || s->style == ST_MINE) &&
-                    (unsigned) (l->x * 7 + l->y * 13 + (unsigned) s->seed) % 3 == 0))) {
+                    dhash (DH_SLOPE, s->seed, l->x, l->y, 0) % 3 == 0))) {
                     l->kind = O_RAMP_DOWN;      /* (A natural stratum's or a mine's stairway a long slope one time in
                                                 **   three, by its square's own numbers: slice 4.10's, HOUSE.md's
                                                 **   long slopes) */
@@ -470,7 +472,9 @@ static struct detail {
     unsigned char   n[RCH][RCH], w[RCH][RCH];
 } D;
 
-static void __fastcall__ detail (unsigned char sn, unsigned char rx, unsigned char ry)
+#pragma code-name (push, "OV10CODE")           /* (Overlay 10's, 4's room, 2026-11-17: its stub detail, bank.s's) */
+#pragma rodata-name (push, "OV10RODATA")
+void __fastcall__ o_detail (unsigned char sn, unsigned char rx, unsigned char ry)
 {
     struct stratum* s = &STRATUM (sn);
     struct detail* at = (struct detail*) 0x8000 + ((unsigned) rx * 31 + (unsigned) ry * 17 + sn * 7) % DCACHE;
@@ -484,13 +488,14 @@ static void __fastcall__ detail (unsigned char sn, unsigned char rx, unsigned ch
     if (D.used && D.sn == sn && D.rx == rx && D.ry == ry) {
         return;
     }
-    D.used = 1;
+    D.used = 0;                                 /* (Worked out whole, or not at all: a chunk made ahead given up in it) */
     D.sn = sn;
     D.rx = rx;
     D.ry = ry;
     memset (D.n, NO_WAY, sizeof D.n);
     memset (D.w, NO_WAY, sizeof D.w);
     if (rg (sn, rx, ry)->kind == RG_ROCK) {
+        D.used = 1;
         bwrite (detail_bank, at, &D, sizeof D);
         return;
     }
@@ -503,6 +508,11 @@ static void __fastcall__ detail (unsigned char sn, unsigned char rx, unsigned ch
     seen[0] = 1;
     ix = iy = 0;
     for (todo = kw * kh - 1, steps = 0; todo && steps < 20000; ++steps) {
+        if (!((unsigned char) steps & 31)) {
+            ahead_check ();             /* (Each 32 steps: some 120,000 cycles, the dice the library's) */
+        } else if (!((unsigned char) steps & 3)) {
+            ahead_cut ();               /* (A line's keys each 4: RT1's stage 3, 2026-12-06) */
+        }
         d = random (4);
         nx = ix + dir_x[d];
         ny = iy + dir_y[d];
@@ -526,6 +536,7 @@ static void __fastcall__ detail (unsigned char sn, unsigned char rx, unsigned ch
         iy = ny;
     }
     for (iy = 0; iy < kh; ++iy) {                /* (A few more, for loops) */
+        ahead_cut ();
         for (ix = 0; ix < kw; ++ix) {
             if (iy && D.n[ix][iy] == NO_WAY && !random (4)) {
                 D.n[ix][iy] = 2 + random (CW - 4);
@@ -535,8 +546,12 @@ static void __fastcall__ detail (unsigned char sn, unsigned char rx, unsigned ch
             }
         }
     }
+    D.used = 1;
     bwrite (detail_bank, at, &D, sizeof D);
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+void __fastcall__ detail (unsigned char sn, unsigned char rx, unsigned char ry);
 
 /* The way across chunk (cx, cy)'s north edge (west: across its west), or NO_WAY */
 static unsigned char __fastcall__ edge_way (unsigned char sn, unsigned cx, unsigned cy, unsigned char west)
@@ -569,6 +584,7 @@ static unsigned char __fastcall__ edge_way (unsigned char sn, unsigned cx, unsig
 }
 
 #define ROCK_BED                                /* (Its statics the main RAM's: an overlay's bank is never written) */
+#define ROCK_SLICE()    ahead_cut ()            /* (Its work in slices, made ahead: RT1's stage 3, 2026-12-06) */
 #include "../dq0/rock.h"
 
 /* Chunk (cx, cy)'s edges: the ways across them, the ground at its corners, its squares in the bounds, the links in
@@ -580,13 +596,21 @@ void __fastcall__ o_chunk_edges (unsigned char sn, unsigned cx, unsigned cy, str
     unsigned char i;
 
     e->way[DIR_N] = edge_way (sn, cx, cy, 0);
+    ahead_cut ();                               /* (Each edge a slice, made ahead: RT1's stage 3, 2026-12-06) */
     e->way[DIR_W] = edge_way (sn, cx, cy, 1);
+    ahead_cut ();
     e->way[DIR_S] = edge_way (sn, cx, cy + 1, 0);
+    ahead_cut ();
     e->way[DIR_E] = edge_way (sn, cx + 1, cy, 1);
+    ahead_check ();                             /* (A chunk made ahead: its ways, then each corner, some 45,000 each) */
     e->ground[0] = ground (sn, x, y);
+    ahead_check ();
     e->ground[1] = ground (sn, x + CW - 1, y);
+    ahead_check ();
     e->ground[2] = ground (sn, x, y + CW - 1);
+    ahead_check ();
     e->ground[3] = ground (sn, x + CW - 1, y + CW - 1);
+    ahead_check ();
     w = s->w - cx * CW;
     e->x0 = 0;
     e->x1 = w >= CW ? CW - 1 : w - 1;

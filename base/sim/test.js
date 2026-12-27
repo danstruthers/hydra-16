@@ -11,8 +11,8 @@
 //   NAME      only these tests (default: all)
 //   --changed [REF]  of those, only the ones what's changed since REF can affect (sim/select.js: the files changed
 //             since REF's merge base with HEAD, committed or not, and the new ones, each mapped to areas by the
-//             system's tests/areas.js; a path it doesn't know runs every test).  REF: the default the system's
-//             (HydraOS's reborn-game), or --changed=REF
+//             system's tests/areas.js; a path it doesn't know runs every test).  REF: the system's (none set:
+//             sim/select.js's defaultRef, the repository's main branch, main, else HEAD~1), or --changed=REF
 //   --near AREA,...  the tests of these areas (areas.js's: fight, parser, map, basic, mod:t_rc ...) or of these names,
 //             as well as the NAMEs: an agent's working loop
 //   --list    what would run, and why (the files changed and their areas, each test's reason), without running
@@ -33,12 +33,16 @@
 // (its reason) on a 2.0A board
 // From Node: setup(env) gives the runner a system: { root (its folder: obj/build.json's options), tests, IRQ_OFF_MAX,
 // image(t) (its own; the base's tests still the base's), build(), pcFolder(t, opt), runDl(t, machine, opt, extra),
-// self (the file a test's process runs: its --one), instrument(t, opt) (or none: a test's own watch on the machine,
-// { boot: its boot's options, attach(m) as it's booted, judge(m) -> { failures, notes } }, sim/lib's emulator's
-// alone), summary(list, opt) (after the tests, before the count), areas (its tests/areas.js: { rules, areasOf }),
-// testFiles (its tests files: { path from the repository's top: the tests it makes }), ref (--changed's default),
+// self (the file a test's process runs: its --one; if not given, the program started), instrument(t, opt) (or none: a test's own watch on the machine,
+// { boot: its boot's options (its pcWatches added to the run's, its log called after the run's), attach(m) as it's
+// booted, judge(m) -> { failures, notes } }, sim/lib's emulator's alone), summary(list, opt) (after the tests,
+// before the count), areas (its tests/areas.js: { rules, areasOf }),
+// testFiles (its tests files: { path from the repository's top: the tests it makes }), testHelpers (the helper modules
+// their entries use: [path from the top]: select.js's testTexts), ref (--changed's default; none, select.js's defaultRef),
 // restrict(list, opt) (the list when no NAME's given, the system's narrowing of it: HydraOS's RULES=NAME, the meaning
-// checks) }; then main(argv).  After the tests, obj/testtimes.json: each one's wall time and cycles.
+// checks), trend(t, what, value) (a budget marked trend: true, a measure kept, never a failure: its note or null,
+// HydraOS's tests/lib/trends.js) }; then main(argv).  After the tests, obj/testtimes.json: each one's wall time and
+// cycles.
 // The emulator runs as fast as the host can, never paced to the Hydra's clock (run.js -i is): the cycles a test
 // reports, and its budgets, are the emulated machine's.
 'use strict';
@@ -52,8 +56,9 @@ const { readManifest, hwtest } = require('../build.js');
 
 const BASE = path.join(__dirname, '..');
 // The system the tests are run for (setup): the base's own, unless a system on it says otherwise
-const env = { root: BASE, tests: null, IRQ_OFF_MAX: 200, image: null, build: null, pcFolder: null, runDl: null, self: __filename,
-  instrument: null, summary: null, areas: null, testFiles: null, ref: 'reborn-game', restrict: null };
+const env = { root: BASE, tests: null, IRQ_OFF_MAX: 200, image: null, build: null, pcFolder: null, runDl: null,
+  self: require.main ? require.main.filename : __filename,
+  instrument: null, summary: null, areas: null, testFiles: null, testHelpers: null, scenes: null, ref: null, restrict: null, trend: null };
 function setup(e) { Object.assign(env, e); }
 const baseTests = () => require('../tests/tests.js').tests.map(t => Object.assign(t, { system: 'base' }));
 
@@ -99,23 +104,31 @@ function runTest(t, opt) {
     if (t.send && name === t.send.after) m.acia.send(t.send.bytes);
   };
   const pc = t.pc ? env.pcFolder(t, opt) : null, ins = env.instrument ? env.instrument(t, opt) : null;
-  m = boot(Object.assign({ root: env.root, acia: built().acia, prom: image(t), seed: opt.seed, marks: markNames, log, trace: 0,
-    pcWatches: bootDone === undefined ? [] : [{ pc: bootDone, page: 1 }] }, t.machine || {}, pc ? { pcHost: pc.host } : {}, ins ? ins.boot : {}));
+  const prom = image(t), tm = t.machine || {};                // (A getter's, once)
+  const sc = env.scenes ? env.scenes(t, tm, prom, opt) : null;   // (The system's scenes: the test taken up where one like it was left)
+  const o = Object.assign({ root: env.root, acia: built().acia, prom, seed: opt.seed, marks: markNames, log, trace: 0,
+    pcWatches: bootDone === undefined ? [] : [{ pc: bootDone, page: 1 }] }, tm, pc ? { pcHost: pc.host } : {}), ib = ins ? ins.boot || {} : {};
+  m = boot(Object.assign(o, ib, ib.pcWatches ? { pcWatches: [...(o.pcWatches || []), ...ib.pcWatches] } : {},   // (An instrument's PC
+    ib.log ? { log: (f => s => { f(s); ib.log(s); })(o.log) } : {}));                                            //   watches beside the run's, its log after)
   if (bootDone !== undefined) m.acia.typedAt = NaN;           // (Not from a key typed as POST runs: from the boot's end)
   m.pc = pc;
+  if (sc) sc.watch(m);
   if (ins) ins.attach(m);
-  if (t.start) t.start(m);
+  if (!(sc && sc.restore(m, ins)) && t.start) t.start(m);     // (Put back: its start(m) the scene's, given what came before)
   const done = new RegExp('^' + t.init + ': (PASS|FAIL)', 'm');
   const target = t.expect ? null : done;
   const limit = t.cycles * multOf(m.board);
   let status = '';
   while (m.cpu.cyc < limit && !m.cpu.halted) {
     m.run(Math.min(limit, m.cpu.cyc + 200000));
+    if (sc) sc.after(m, ins);
     const out = m.out.replace(/\r/g, '');
     if (target) { const r = out.match(target); if (r) { status = r[1]; break; } }
     else if (t.expect.every(e => out.includes(e))) { status = 'PASS'; break; }
   }
-  return judge(t, m, marks, pc, status, ins);
+  const r = judge(t, m, marks, pc, status, ins);
+  if (sc) sc.end(m, r);
+  return r;
 }
 
 // Test t run in the danlang emulator (sim/dl: bridge.js runs it), judged as runTest's is.  OUT: (a promise) runTest's
@@ -144,10 +157,16 @@ function judge(t, m, marks, pc, status, ins) {
   if (!status) failures.push(t.expect ? 'missing: ' + t.expect.filter(e => !out.includes(e)).map(e => JSON.stringify(e)).join(', ')
     : 'no result in ' + t.cycles * multOf(m.board) + ' cycles');
   else if (status === 'FAIL' && !failures.length) failures.push(t.init + ': FAIL');
-  const budgets = [], options = Object.assign(built(), { board: m.board, clock: multOf(m.board) });   // (A budget's max may ask them)
+  const budgets = [], trends = [], options = Object.assign(built(), { board: m.board, clock: multOf(m.board) });   // (A budget's max may ask them)
   for (const b of t.budgets || []) {
     if (![b.from, b.to, ...(b.minus || [])].every(k => k in marks)) { failures.push('budget ' + b.what + ': no marks'); continue; }
     const v = (marks[b.to] - marks[b.from] - (b.minus ? marks[b.minus[1]] - marks[b.minus[0]] : 0)) / b.per;
+    if (b.trend) {                                              // (A trend, not a budget: the system's env.trend says
+      budgets.push({ what: b.what, value: v, trend: true });   //   a rise, never a failure)
+      const n = env.trend ? env.trend(t, b.what, v) : null;
+      if (n) trends.push(n);
+      continue;
+    }
     const max = typeof b.max === 'function' ? b.max(options) : b.max;
     budgets.push({ what: b.what, value: v, max });
     if (v > max) failures.push(b.what + ': ' + v.toFixed(1) + ' cycles (budget ' + max + ')');
@@ -157,7 +176,7 @@ function judge(t, m, marks, pc, status, ins) {
   if (ioff && ioff[0] > env.IRQ_OFF_MAX) failures.push('IRQs off for ' + ioff[0] + ' cycles at ' + ioff[1] + ' - ' + ioff[2] + ' (budget ' + env.IRQ_OFF_MAX + ')');
   if (m.acia.txLost) failures.push(m.acia.txLost + ' byte(s) lost on the WDC ACIA: written while one was going and another waiting (two writers, or the pacing)');
   if (t.check) failures.push(...t.check(m, out));
-  const notes = [...(t.notes || []), ...(pc ? [pc.host.report() + '; ' + m.acia.pcLost + ' reply byte(s) lost'] : [])];
+  const notes = [...(t.notes || []), ...trends, ...(pc ? [pc.host.report() + '; ' + m.acia.pcLost + ' reply byte(s) lost'] : [])];
   if (ins) { const x = ins.judge(m); failures.push(...x.failures); notes.push(...x.notes); }
   return { m, out, lines, failures, budgets, notes };
 }
@@ -170,7 +189,7 @@ function report(t, r, opt, lbl) {
   if (opt.verbose) out.push(r.out.split('\n').map(l => '    | ' + l).join('\n'));
   for (const b of r.budgets) {
     const at = b.what.replace(/(\w):([0-9A-F]{4})/g, (_, w, pc) => w + ':' + pc + ' ' + lbl.at(parseInt(pc, 16), parseInt(w, 16)));
-    out.push('       ' + (b.value > b.max ? 'OVER ' : '     ') + at + ': ' + (Number.isInteger(b.value) ? b.value : b.value.toFixed(1)) + ' cycles (budget ' + b.max + ')');
+    out.push('       ' + (b.value > b.max ? 'OVER ' : '     ') + at + ': ' + (Number.isInteger(b.value) ? b.value : b.value.toFixed(1)) + ' cycles (' + (b.trend ? 'a trend' : 'budget ' + b.max) + ')');
   }
   for (const n of r.notes) out.push('       ' + n);
   for (const f of r.failures) out.push('       ! ' + f);
@@ -181,19 +200,25 @@ function report(t, r, opt, lbl) {
   return { ok, text: out.join('\n') };
 }
 
-// A test's time noted (opt.times: its name's { ms, mcycles }, the wall time of its run, its process's, and its
-// report's cycles), for obj/testtimes.json (main's, after the tests: the tiers' measures, tests/TESTING.md)
-function times(opt, t, text, ms) {
+// A test's time noted (opt.times: its name's { ms, cpu, mcycles }, the wall time of its run, its process's; the CPU
+// time it took, its process's own (its report's last line, CPU_MARK's: a machine others are busy on stretches the wall
+// time, not this); and its report's cycles), for obj/testtimes.json (main's, after the tests: the tiers' measures,
+// tests/TESTING.md)
+const CPU_MARK = '\u0001cpu ';
+const cpuMs = (u = process.cpuUsage()) => Math.round((u.user + u.system) / 1000);
+function times(opt, t, text, ms, cpu) {
   const c = text.match(/ checks, ([\d.]+)M cycles\)/);
-  if (opt.times) opt.times[t.name] = { ms, mcycles: c ? +c[1] : null, ok: text.startsWith('PASS ') };
+  if (opt.times) opt.times[t.name] = { ms, cpu: cpu === undefined ? null : cpu, mcycles: c ? +c[1] : null, ok: text.startsWith('PASS ') };
 }
 
-// The tests, opt.jobs at a time, each in a process of its own (this file, with --one NAME), the longest (by its
-// cycles) started first; each report shown in the list's order once it and those before it are in.  OUT: (a promise)
-// how many failed.  (The board's is HYDRA_BOARD's, which they inherit)
+// The tests, opt.jobs at a time, each in a process of its own (this file, with --one NAME), the longest started first
+// (by its wall time the last time it ran, obj/testtimes.json's, or testtimes20.json's; else by its cycles, at some 50M a second); each report
+// shown in the list's order once it and those before it are in.  OUT: (a promise) how many failed.
+// (The board's is HYDRA_BOARD's, which they inherit)
 function parallel(list, opt) {
   const { spawn } = require('child_process');
-  const order = list.map((t, i) => i).sort((x, y) => list[y].cycles - list[x].cycles);
+  const last = lastTimes(), weight = t => last[t.name] && last[t.name].ms > 0 ? last[t.name].ms : t.cycles / 50e3;
+  const order = list.map((t, i) => i).sort((x, y) => weight(list[y]) - weight(list[x]));
   const done = new Array(list.length).fill(null);
   let next = 0, shown = 0, running = 0, failed = 0;
   return new Promise(resolve => {
@@ -214,10 +239,15 @@ function parallel(list, opt) {
         p.on('close', code => {                                 // (A process that ended without its report: a FAIL)
           running--;
           text = text.replace(/\r?\n$/, '');
+          let cpu;                                              // (Its CPU time: its last line, taken off)
+          const k = text.lastIndexOf(CPU_MARK);
+          if (k >= 0) { cpu = +text.slice(k + CPU_MARK.length); text = text.slice(0, k).replace(/\r?\n$/, ''); }
+          const log = /^(?: {2}\[pc\] .*\r?\n)+/.exec(text);     // (-v: the PC's log, written as the test runs, comes before its report: put after it)
+          if (log) text = text.slice(log[0].length) + '\n' + log[0].replace(/\r?\n$/, '');
           if (!/^(PASS|FAIL) /.test(text)) text = 'FAIL ' + (t.name + ' ').padEnd(8) + t.what + '\n       ! its process ended (code ' + code + ')' + (text ? '\n' + text : '');
           else if (code !== 0 && text.startsWith('PASS ')) text = 'FAIL' + text.slice(4) + '\n       ! its process ended (code ' + code + ') after its report';   // (Its exit failed)
           done[i] = { ok: code === 0 && text.startsWith('PASS '), text };
-          times(opt, t, text, Date.now() - t0);
+          times(opt, t, text, Date.now() - t0, cpu);
           show();
           start();
         });
@@ -227,13 +257,21 @@ function parallel(list, opt) {
   });
 }
 
+// The tests' times' file: a board's own (the 2.0A's testtimes20.json)
+const timesFile = board => path.join(env.root, 'obj', board === '2.0A' ? 'testtimes20.json' : 'testtimes.json');
+// Each test's wall time the last time it ran on this board (the file's all: { name: { ms, mcycles, ok } }), or none
+function lastTimes() {
+  try { const j = JSON.parse(fs.readFileSync(timesFile(defaultBoard()), 'utf8')); return Object.assign({}, j.tests, j.all); }
+  catch (e) { return {}; }
+}
+
 const USAGE = 'usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N] [--board 1.8D|2.0A|both]';
 
 // The selector's view of the system (sim/select.js): its top, its tests, its tests files, its areas
 function selectorOf(tests, opt) {
   const sel = require('./select.js'), top = sel.topOf(env.root);
   const files = env.testFiles || { [path.relative(top, path.join(BASE, 'tests', 'tests.js')).split(path.sep).join('/')]: tests };
-  return { sel, o: { top, tests, files, areas: env.areas || require('../tests/areas.js'), dl: !!opt.dl } };
+  return { sel, o: { top, tests, files, helpers: env.testHelpers || [], areas: env.areas || require('../tests/areas.js'), dl: !!opt.dl } };
 }
 
 // The tests to run: the NAMEs and --near's (or all), the system's narrowing (restrict) when no NAME's given, then of
@@ -253,7 +291,7 @@ function choose(tests, opt) {
   if (!opt.names.length && env.restrict) named = env.restrict(named, opt);
   let changes = null;
   if (opt.changed !== undefined) {
-    try { changes = S.sel.forChanges(Object.assign({ ref: opt.changed || env.ref }, S.o)); }
+    try { changes = S.sel.forChanges(Object.assign({ ref: opt.changed || env.ref || S.sel.defaultRef(S.o.top) }, S.o)); }
     catch (e) { console.error(e.message); process.exit(2); }
     named = named.filter(t => changes.run.has(t.name));
     for (const t of named) why.set(t.name, changes.run.get(t.name));
@@ -304,7 +342,7 @@ async function main(argv) {
   }
   if (opt.one) {
     const t = tests.find(x => x.name === opt.one), r = report(t, await (opt.dl ? runTestDl : runTest)(t, opt), opt, labels());
-    console.log(r.text);
+    console.log(r.text + '\n' + CPU_MARK + cpuMs());           // (Its CPU time: parallel's, taken off)
     process.exit(r.ok ? 0 : 1);
   }
   if (opt.build) (env.build || (() => require('../build.js').buildBoth({ quiet: true })))();
@@ -334,16 +372,16 @@ async function runAll(list, opt, board) {
   else {
     const lbl = labels();
     for (const t of list) {
-      const s = Date.now(), r = report(t, await (opt.dl ? runTestDl : runTest)(t, opt), opt, lbl);
+      const s = Date.now(), c0 = cpuMs(), r = report(t, await (opt.dl ? runTestDl : runTest)(t, opt), opt, lbl);
       console.log(r.text);
-      times(opt, t, r.text, Date.now() - s);
+      times(opt, t, r.text, Date.now() - s, cpuMs() - c0);
       if (!r.ok) failed++;
     }
   }
-  try {                                                         // (The times: obj/testtimes.json, the last run's; a 2.0A's testtimes20.json)
-    fs.mkdirSync(path.join(env.root, 'obj'), { recursive: true });
-    fs.writeFileSync(path.join(env.root, 'obj', board === '2.0A' ? 'testtimes20.json' : 'testtimes.json'), JSON.stringify({ at: new Date().toISOString(), board, jobs: opt.jobs,
-      wall: Date.now() - t0, rules: process.env.RULES || '', tests: opt.times }, null, 1));
+  try {                                                         // (The times: obj/testtimes.json, the last run's; a 2.0A's testtimes20.json; and in
+    fs.mkdirSync(path.join(env.root, 'obj'), { recursive: true });   //   all, each test's last, parallel's order)
+    fs.writeFileSync(timesFile(board), JSON.stringify({ at: new Date().toISOString(), board, jobs: opt.jobs,
+      wall: Date.now() - t0, rules: process.env.RULES || '', tests: opt.times, all: Object.assign(lastTimes(), opt.times) }, null, 1));
   } catch (e) { /* (No record) */ }
   if (env.summary) env.summary(list, opt);
   console.log((failed ? failed + ' of ' + list.length + ' tests failed' : 'all ' + list.length + ' tests passed') +

@@ -15,12 +15,20 @@
 #define BANKPROG
 #include "../../games/themegen/themegen.h"
 
-/* An era's words: what its people made (or made their own), and how it ended (ago: and how long ago), into out (200
-** bytes), its first letter small */
+#define WMAX            300                     /* (w's bytes: the longest clue, an era's words in a clue's, some 271) */
+
+static char w[WMAX];                            /* (A line's words: the head's, the history's, the goal's, one at a
+                                                **   time; one for them all, the bank's room.  240 bytes till
+                                                **   2026-11-17: a clue's words cut at 239, "...and their dead would
+                                                **   not lie s", every cursed tomb's; the longest some 271) */
+
+/* An era's words: what its people made (or made their own), and how it ended (ago: and how long ago, into w; else into
+** out, its record's 200 bytes), its first letter small.  Cut to fit: themegen's tcut, told */
 static void __fastcall__ era_words (unsigned char e, char* out, unsigned char ago)
 {
     static char c[8], t[260];
     struct era* r = &er[e];
+    unsigned m;
 
     if (r->own) {
         if (out != r->words) {
@@ -56,8 +64,12 @@ static void __fastcall__ era_words (unsigned char e, char* out, unsigned char ag
     if (t[0] == 'T' && !strncmp (t + 1, "he ", 3)) {
         t[0] = 't';                             /* (Its first letter a capital only where a sentence begins) */
     }
-    strncpy (out, t, 199);
-    out[199] = 0;
+    m = ago ? WMAX - 2 : sizeof r->words - 1;   /* (w's: a full stop after it, hist_lines'; none cut there, t shorter) */
+    if (!ago && strlen (t) > sizeof r->words - 1) {
+        tcut = 1;
+    }
+    strncpy (out, t, m);
+    out[m] = 0;
 }
 
 /* The goal's slots, for its lines (goals.txt's): as goalgen made them (gsl, themegen's: the bank's room), put back after an era's
@@ -103,9 +115,6 @@ static void why_line (void)
 }
 
 /* ---- The groups */
-
-static char w[240];                             /* (A line's words: the head's, the history's, the goal's, one at a
-                                                **   time; one for them all, the bank's room) */
 
 /* A hand-written theme's line of the key, if it gives one: written as it is (the head's lines one by one: a name
 ** given, its story made) */
@@ -167,11 +176,22 @@ static void head (void)
     }
 }
 
+/* Faction f a people's (the world's holds lines: the first world's dwarves, elves and soldiers); with all, or a colony
+** (its colony line: the gargun), its raiders (the kobolds) or the dead (the bestiary's) */
+static unsigned char __fastcall__ peoples_of (const char* f, unsigned char all)
+{
+    return data (TK_HOLDS, f, 0) || all && (data (TK_COLONY, f, 0) || !strcmp (f, "dead") ||
+        data (TK_RAIDERS, 0, 0) && !strcmp (f, D.v[1]));
+}
+
 /* The story made: the place, its eras, who has it now, the goal, why the character came (%Y) */
 static void story_line (void)
 {
     char* story = W;                            /* (W: its own words its eras', made apart) */
     unsigned char e, k;
+    unsigned n;                                 /* (An era's first letter's place: past 255 in a story, an unsigned char's
+                                                **   till 2026-11-17, the capital made 256 bytes back: "aNd Wearag", and
+                                                **   "ago. the Khulim dwarves") */
     int j, end;
 
     SL ('R') = rname;
@@ -180,17 +200,20 @@ static void story_line (void)
     for (e = 0; e < ne; ++e) {
         era_words (e, w, 1);
         strcat (story, " ");
-        k = strlen (story);
-        strncat (story, w, LINE_TEXT - k - 3);
-        if (story[k] >= 'a' && story[k] <= 'z') {
-            story[k] -= 32;
+        n = strlen (story);
+        if (strlen (w) + n > LINE_TEXT - 3) {
+            tcut = 1;
+        }
+        strncat (story, w, LINE_TEXT - n - 3);
+        if (story[n] >= 'a' && story[n] <= 'z') {
+            story[n] -= 32;
         }
         strcat (story, ".");
     }
-    for (k = 0; k < nf && !among (fa[k].name, "dwarves elves soldiers"); ++k) {
+    for (k = 0; k < nf && !peoples_of (fa[k].name, 0); ++k) {
     }                                           /* (A people that holds it still first, 2026-10-29; else the dead, the
-                                                **   gargun, the kobolds: the first of them) */
-    for (k = k < nf ? k : 0; k < nf && !among (fa[k].name, "dwarves elves soldiers dead kobolds gargun"); ++k) {
+                                                **   colony, the raiders: the first of them) */
+    for (k = k < nf ? k : 0; k < nf && !peoples_of (fa[k].name, 1); ++k) {
     }
     if (data (TK_NOW, k < nf ? fa[k].name : nf ? fa[nf - 1].name : "vermin", 0)) {
         strcat (story, " ");
@@ -220,17 +243,20 @@ static void story_line (void)
 /* The region's mints (a region given without any, a rumour's: made all the same) */
 static void mint_lines (void)
 {
-    static char nm[16], adj[16];
-    unsigned char e, n;
+    static char nm[16], adj[16], wy[4];
+    unsigned char e, n, t;
     struct era* r;
 
-    for (e = 0; e < 4; ++e) {                   /* (Its mints, 2026-10-28, the user's "each coin should include its
-                                                **   provenance": today's, the region's own realm, two neighbours (one
-                                                **   in two times hard to pass), the dwarves' hold, gold and taken at
-                                                **   par, as Azadmere's are; named in the men's tongue and the
-                                                **   dwarves', from the seed: none of the history's dice spent; each
-                                                **   its word, its name and an, or n after a vowel) */
-        strcpy (nm, name_of (e == 3 ? 1 : 2, NG_PLACE, seed ^ (0x6D696E74UL + e * 0x9E37UL)));
+    for (e = 0; data (TK_REALM, 0, e); ++e) {   /* (Its mints, 2026-10-28, the user's "each coin should include its
+                                                **   provenance": today's, the world's realm lines (the first world's:
+                                                **   the region's own realm, two neighbours, one in two times hard to
+                                                **   pass, the dwarves' hold, gold and taken at par, as Azadmere's are;
+                                                **   named in the men's tongue and the dwarves'), from the seed: none of
+                                                **   the history's dice spent; each its word, its name and an, or n after
+                                                **   a vowel) */
+        t = atoi (D.v[0]);
+        strncpy (wy, D.v[1], sizeof wy - 1);
+        strcpy (nm, name_of (t, NG_PLACE, seed ^ (0x6D696E74UL + e * 0x9E37UL)));
         strcpy (adj, nm);
         n = strlen (adj);
         if (n < 14) {
@@ -240,17 +266,18 @@ static void mint_lines (void)
         val (nm);
         val (adj);
         val ("now");
-        val (e == 0 ? "l" : e == 3 ? "gp" : e == 2 && (seed & 4) ? "h" : "-");
+        val (*wy != '?' ? wy : seed & 4 ? wy + 1 : "-");
         end_line ();
     }
-    for (e = 0, r = er; e < ne; ++e, ++r) {     /* (Of old: each era's people who struck coin, the kobolds and the
-                                                **   hill-men none, the dwarves' gold too; their word their name) */
-        if (strcmp (r->kind, "kobolds") && strcmp (r->kind, "hill-men")) {
+    for (e = 0, r = er; e < ne; ++e, ++r) {     /* (Of old: each era's people who struck coin, the world's coin lines (the
+                                                **   first world's: the kobolds and the hill-men none, the dwarves' gold);
+                                                **   their word their name) */
+        if (data (TK_COIN, r->kind, 0)) {
             begin_line ("mint");
             val (r->pthe);
             val (r->people);
             valn (e + 1);
-            val (strcmp (r->kind, "dwarves") ? "-" : "g");
+            val (D.v[1]);
             end_line ();
         }
     }

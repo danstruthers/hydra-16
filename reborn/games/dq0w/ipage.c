@@ -2,8 +2,8 @@
 ** ipage.c - (dq0w) the item store paged (DUNGEON.md: no fixed size; things.c's store): its records in the hub's item
 ** banks a cache, of the things the character carries (never paged out) and those of the chunks that are in it (a
 ** chunk's things: those lying on its squares, and what's in them or on them), each chunk's all or none; the rest in
-** the save folder, by region (itSXXYY.dat, a version of it each time it's written: vfile.inc's, three slots, the
-** newest read as the next is written), each chunk's things a group of their own there (things.h's struct igroup: its
+** the save folder, by region (itSXXYY.dat, a version of it each time it's written, three slots, the newest read as the
+** next is written: the record store's, ../dq0/rp.h), each chunk's things a group of their own there (things.h's struct igroup: its
 ** place in the region, its count; its things' records, a thing in another its container's place in the group,
 ** renumbered as it's read in), so no count of things limits the dungeon, only the card.  The chunks in the store are
 ** in a table in the world's own bank (things.h's struct ipg): the 25 round the character's (two each way) always
@@ -15,7 +15,7 @@
 **
 ** Every reader looks for things lying about only near the character (a look's, a search's, a thing named: twenty
 ** squares at most), so what's out is never wanted; the things a reader holds by number (the senses' record's, the
-** UI's request's, a thing walked over to) are near it, and keep their numbers.  Swapped part 17's (the table) and
+** UI's request's, a thing walked over to) are near it, and keep their numbers.  Swapped part item_pages's (the table) and
 ** 20's (the files: ../dq0/swap.inc, bank.s's stubs).
 */
 
@@ -28,6 +28,7 @@
 #include "hub0.h"
 #include "world.h"
 #include "things.h"
+#include "../dq0/rp.h"
 
 #pragma local-strings (on)                      /* (A function's strings beside it: a swapped part's in it) */
 #pragma static-locals (on)
@@ -35,10 +36,10 @@
 extern char path[56];                           /* (store.c's) */
 extern struct change buf[8];                    /* (store.c's: 64 bytes) */
 
-/* ==== Part 17: the table */
-#pragma code-name (push, "SW17CODE")
-#pragma rodata-name (push, "SW17RODATA")
-#pragma bss-name (push, "SW17RODATA")           /* (Its own data, what's wanted only while it runs: the main RAM's room) */
+/* ==== Part item_pages: the table */
+#pragma code-name (push, "SW_item_pages_CODE")
+#pragma rodata-name (push, "SW_item_pages_RODATA")
+#pragma bss-name (push, "SW_item_pages_RODATA") /* (Its own data, what's wanted only while it runs: the main RAM's room) */
 
 #pragma bss-name (push, "BSS")
 static unsigned char esn;                       /* (The chunk at hand: the main RAM's, wanted after a part's called) */
@@ -48,6 +49,12 @@ static unsigned char fr;                        /* (A free entry, find's) */
 static unsigned pcx, pcy;                       /* (The character's chunk, and those round it kept: two each way;
                                                 **   dq0 -C's, none) */
 static unsigned char pcs, rad;
+static unsigned char __fastcall__ kept_k (unsigned char k);
+#pragma data-name (push, "SW_item_pages_RODATA")
+static struct rpt irt = { RP_FIND, NIRES, sizeof (struct ires), 0x3E, IPG->r, offsetof (struct ires, stamp), RTF_HAND | RTF_WIDE,
+    0, { 0 }, 0, NIRES, 0, 0, 1, 2, 4, 0, 0, 0, kept_k };     /* (The table, the record store's: a chunk found, and a
+                                                **   free entry; the one made way for) */
+#pragma data-name (pop)
 
 /* The world's own bank in the window */
 static void own (void)
@@ -59,29 +66,29 @@ static void own (void)
 static void pc_chunk (void)
 {
     hub_map (0);
-    pcs = HUB->pc_stratum;
-    pcx = (HUB->pc_x - STRATUM (pcs).x0) >> CW_BITS;
-    pcy = (HUB->pc_y - STRATUM (pcs).y0) >> CW_BITS;
+    pcs = HUB->pc.sn;
+    pcx = (HUB->pc.x - STRATUM (pcs).x0) >> CW_BITS;
+    pcy = (HUB->pc.y - STRATUM (pcs).y0) >> CW_BITS;
     rad = HUB->small ? 0 : 2;
 }
 
 /* The table's entry for the chunk at hand (0xFF: none), and a free one (fr: 0xFF none); the world's own bank in the
 ** window after */
+static unsigned char __fastcall__ ask (unsigned char op)
+{
+    irt.op = op;
+    irt.k[1] = esn;
+    *(unsigned*) &irt.k[2] = ecx;
+    *(unsigned*) &irt.k[4] = ecy;
+    own ();
+    return rp_x (&irt);
+}
+
 static unsigned char find (void)
 {
-    struct ires* r;
-    unsigned char k, f = 0xFF;
+    unsigned char f = ask (RP_FIND);
 
-    own ();
-    for (k = 0, fr = 0xFF, r = IPG->r; k < NIRES; ++k, ++r) {
-        if (!r->used) {
-            if (fr == 0xFF) {
-                fr = k;
-            }
-        } else if (f == 0xFF && r->sn == esn && r->cx == ecx && r->cy == ecy) {
-            f = k;
-        }
-    }
+    fr = irt.free;
     return f;
 }
 
@@ -109,7 +116,7 @@ static unsigned char __fastcall__ kept_for (unsigned char sn, unsigned cx, unsig
 
     hub_map (0);
     for (k = 0, a = HUB->actor; k < NACTORS; ++k, ++a) {
-        if (a->name[0] && a->did && a->hsn == sn && (a->hx - STRATUM (sn).x0) >> CW_BITS == cx &&
+        if (a->name[0] && a->did && !(a->did & DID_BEAST) && a->hsn == sn && (a->hx - STRATUM (sn).x0) >> CW_BITS == cx &&
             (a->hy - STRATUM (sn).y0) >> CW_BITS == cy) {
             break;
         }
@@ -118,28 +125,33 @@ static unsigned char __fastcall__ kept_for (unsigned char sn, unsigned cx, unsig
     return k < NACTORS;
 }
 
+/* Entry k's chunk an actor's things' (the record store's question, as it makes way: the world's own bank in the window
+** after) */
+static unsigned char __fastcall__ kept_k (unsigned char k)
+{
+    struct ires* r = &IPG->r[k];
+
+    return kept_for (r->sn, r->cx, r->cy);
+}
+
 /* A record made free, or a place in the table: the chunk least lately wanted that isn't round the character (nor the
-** chunk at hand, nor an actor's things') put out (part 20's it_out), its entry free: 1, or 0 (none to put out, or no
+** chunk at hand, nor an actor's things') put out (part item_page_io's it_out), its entry free: 1, or 0 (none to put out, or no
 ** folder) */
 #pragma bss-name (push, "BSS")                  /* (Its locals the main RAM's: it calls a part, which puts this one
                                                 **   out and in again, its own data as its image has it) */
 static unsigned char make_room (void)
 {
     struct ires* r;
-    unsigned char k, b = 0xFF;
+    unsigned char k, b;
     unsigned s, y;
 
     pc_chunk ();
-    own ();
-    for (k = 0, r = IPG->r; k < NIRES; ++k, ++r) {
-        if (r->used && (r->sn != pcs || r->cx - pcx + rad > 2 * rad || r->cy - pcy + rad > 2 * rad) &&
-            (r->sn != esn || r->cx != ecx || r->cy != ecy) && (b == 0xFF || r->stamp - s > 0x8000U) &&
-            !kept_for (r->sn, r->cx, r->cy)) {
-            b = k;
-            s = r->stamp;
-        }
-    }
-    if (b != 0xFF) {
+    irt.r = rad;                                /* (The least lately wanted but those round the character, the chunk
+                                                **   at hand, an actor's things') */
+    irt.vsn = pcs;
+    irt.vx = pcx;
+    irt.vy = pcy;
+    if ((b = ask (RP_OLDEST)) != 0xFF) {
         r = &IPG->r[b];
         k = r->sn;
         s = r->cx;
@@ -165,7 +177,7 @@ unsigned char s_it_room (void)
                                                 **   put down, stocked) */
 }
 
-/* Chunk cx, cy of stratum sn's things in the store: read in if they aren't (part 20's it_in; a place in the table
+/* Chunk cx, cy of stratum sn's things in the store: read in if they aren't (part item_page_io's it_in; a place in the table
 ** first: one put out, if it must), and it wanted now: 1, or 0 if they can't be */
 unsigned char __fastcall__ s_it_need (unsigned char sn, unsigned cx, unsigned cy)
 {
@@ -230,23 +242,28 @@ void __fastcall__ s_it_flush (unsigned char sn)
 }
 
 /* The chunks round the character's (two each way, in its stratum) in the store, as it comes into a chunk (as it's
-** moved: the chunk it was in last in the table's) */
-void s_it_near (void)
+** moved: the chunk it was in last in the table's): 1 if it looked (0, the chunk it was in).  Those in
+** the table already found in one pass of it (inm), each wanted now in the same order (its stamp): not a find each,
+** the record store's, 25 of them some 120,000 cycles of a look's pause (F2: even2's, 2026-11-25) */
+unsigned char s_it_near (void)
 {
+    static unsigned char inm[25];
     struct stratum* s;
+    struct ires* r;
     unsigned w, h;
     signed char x, y;
+    unsigned char k, d;
 
     pc_chunk ();
     own ();
     if (IPG->lsn == pcs + 1 && IPG->lcx == pcx && IPG->lcy == pcy) {
-        hub_map (0);                            /* (The sky's opening come by, by its square's mark: part 89's, 2026-11-03;
+        hub_map (0);                            /* (The sky's opening come by, by its square's mark: part shaft's, 2026-11-03;
                                                 **   in a chunk it's in already, none made for it: the look's order) */
-        if (pcs <= SKY_DEEP && at (pcs, HUB->pc_x, HUB->pc_y) && (C->tile[cy_][cx_] & T_HOLE)) {
+        if (pcs <= SKY_DEEP && at (pcs, HUB->pc.x, HUB->pc.y) && (C->tile[cy_][cx_] & T_HOLE)) {
             sky_note ();
         }
         hub_map (0);
-        return;
+        return 0;
     }
     IPG->lsn = pcs + 1;
     IPG->lcx = pcx;
@@ -254,17 +271,35 @@ void s_it_near (void)
     s = &STRATUM (pcs);
     w = (s->w + CW - 1) >> CW_BITS;
     h = (s->h + CW - 1) >> CW_BITS;
+    memset (inm, 0, sizeof inm);
+    d = rad << 1;
+    own ();
+    for (k = 0, r = IPG->r; k < NIRES; ++k, ++r) {
+        if (r->used && r->sn == pcs && (unsigned) (r->cx - pcx + rad) <= d && (unsigned) (r->cy - pcy + rad) <= d) {
+            x = (signed char) (r->cx - pcx) + rad;
+            y = (signed char) (r->cy - pcy) + rad;
+            if (!inm[y * 5 + x]) {
+                inm[y * 5 + x] = k + 1;     /* (The first, as the record store finds it) */
+            }
+        }
+    }
     for (y = -rad; y <= rad; ++y) {
         for (x = -rad; x <= rad; ++x) {
             pc_chunk ();
             if (pcx + x < w && pcy + y < h) {
-                s_it_need (pcs, pcx + x, pcy + y);
+                own ();
+                if ((k = inm[(y + rad) * 5 + x + rad]) != 0) {
+                    IPG->r[k - 1].stamp = ++IPG->stamp;   /* (Wanted now: s_it_need's, found) */
+                } else {
+                    s_it_need (pcs, pcx + x, pcy + y);   /* (None round it put out for one read in: make_room's) */
+                }
             }
         }
     }
-    sky_list ();                          /* (The daylight's emitters near it: part 89's; last, this part's own data
+    sky_list ();                          /* (The daylight's emitters near it: part shaft's; last, this part's own data
                                                 **   as it was, copied back) */
     hub_map (0);
+    return 1;
 }
 
 #pragma bss-name (pop)
@@ -272,15 +307,22 @@ void s_it_near (void)
 #pragma rodata-name (pop)
 #pragma bss-name (pop)
 
-/* ==== Part 20: the files */
-#pragma code-name (push, "SW20CODE")
-#pragma rodata-name (push, "SW20RODATA")
-#pragma bss-name (push, "SW20RODATA")
+/* ==== Part item_page_io: the files */
+#pragma code-name (push, "SW_item_page_io_CODE")
+#pragma rodata-name (push, "SW_item_page_io_RODATA")
+#pragma bss-name (push, "SW_item_page_io_RODATA")
 
-#define VF_STATIC       static
-#include "../dq0/vfile.inc"
+#pragma bss-name (push, "BSS")
+static struct rpk it_kind;                      /* (Its versions counted: the main RAM's) */
+#pragma bss-name (pop)
+#define RP_STATIC       static
+#define RP_KIND         it_kind
+#include "../dq0/rp.inc"
 
-static struct vfh hd;
+#pragma data-name (push, "SW_item_page_io_RODATA")
+static struct rpg rg = { RP_GROUPS, 0, 0, 0, sizeof (struct igroup), offsetof (struct igroup, n), sizeof (struct item),
+    buf };                                      /* (A region's file's groups, the record store's) */
+#pragma data-name (pop)
 static struct igroup g;
 static struct item q;
 static unsigned char hsn, hat;                  /* (The chunk at hand: its stratum, its place in its region, */
@@ -313,7 +355,7 @@ static unsigned char __fastcall__ at_hand (unsigned char sn, unsigned cx, unsign
     hx0 = STRATUM (sn).x0 + (cx << CW_BITS);
     hy0 = STRATUM (sn).y0 + (cy << CW_BITS);
     hat = (cx & 7) | (cy & 7) << 3;
-    return vf_name (path, "it", sn, cx >> 3, cy >> 3);
+    return rp_name (path, "it", sn, cx >> 3, cy >> 3);
 }
 
 /* Thing i's in the chunk at hand: it lies on one of its squares, or it's in (or on) one that does (a denizen's own
@@ -332,24 +374,16 @@ static unsigned char __fastcall__ in_chunk (unsigned i)
 ** at hand's (its group in g: 1, or 0 none) */
 static unsigned char others (void)
 {
-    unsigned k;
+    unsigned char k;
 
-    while (read (in, &g, sizeof g) == sizeof g) {
-        if (g.at == hat && out < 0) {
-            return 1;
-        }
-        if (g.at == hat || out < 0) {
-            lseek (in, (long) g.n * sizeof (struct item), SEEK_CUR);
-            continue;
-        }
-        write (out, &g, sizeof g);
-        for (k = g.n; k; --k) {
-            read (in, buf, sizeof (struct item));
-            write (out, buf, sizeof (struct item));
-        }
-        all += g.n;
-    }
-    return 0;
+    rg.in = in;
+    rg.out = out;
+    rg.at = hat;
+    rg.all = all;
+    k = rp_x (&rg);
+    all = rg.all;
+    memcpy (&g, rg.g, sizeof g);
+    return k;
 }
 
 /* Chunk cx, cy of stratum sn's things written out (its region's file, a new version: every other chunk's group as it
@@ -361,8 +395,8 @@ unsigned char __fastcall__ s_it_out (unsigned char sn, unsigned cx, unsigned cy)
     if (!at_hand (sn, cx, cy)) {
         return 0;
     }
-    in = vf_open (path, 3, &hd);
-    if ((out = vf_make (path, 3)) >= 0) {
+    in = rp_open (path, 3);
+    if ((out = rp_make (path, 3)) >= 0) {
         all = 0;
         if (in >= 0) {
             others ();
@@ -390,7 +424,7 @@ unsigned char __fastcall__ s_it_out (unsigned char sn, unsigned cx, unsigned cy)
             }
             all += m;
         }
-        vf_done (out, all);
+        rp_done (out, all);
         for (k = 0; k < m; ++k) {
             item_at (mget (OUT (k)))->kind = 0;     /* (Their records free) */
         }
@@ -430,7 +464,7 @@ unsigned char __fastcall__ s_it_in (unsigned char sn, unsigned cx, unsigned cy)
     unsigned char ok = 1;
     int f;
 
-    if (!at_hand (sn, cx, cy) || (in = vf_open (path, 3, &hd)) < 0) {
+    if (!at_hand (sn, cx, cy) || (in = rp_open (path, 3)) < 0) {
         return 2;
     }
     out = -1;

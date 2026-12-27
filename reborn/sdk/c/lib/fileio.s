@@ -1,11 +1,12 @@
 ; ****************************************************************************
 ; fileio.s - the C library's file calls on the Hydra's (fds 0-2: stdin, stdout and stderr, as rc gives them):
-; read, write, close and lseek, and the helpers open.c, stat.c and dirent.c use.  A failed call sets _oserror (the
+; read, write, close and lseek, and the helpers conio.c, stat.c and others use.  A failed call sets _oserror (the
 ; error code: hydra.h's HY_E_*) and errno (___mappederrno: oserror.s's map), and returns -1.  The console turns
-; LF into CR LF itself, and its lines end with LF, so the bytes go as they are.
+; LF into CR LF itself, and its lines end with LF, so the bytes go as they are.  An fd opened with O_APPEND (open.s
+; sets its __hy_append,X) goes to the file's end before each write.
 
             .export     _read, _write, _close, _lseek
-            .export     __hy_open, __hy_create, __hy_fstat, __hy_stat
+            .export     __hy_open, __hy_fstat, __hy_stat, __hy_append
             .import     popax, popeax, ___mappederrno
 
             .include    "zeropage.inc"
@@ -22,10 +23,35 @@ _read:
 
 ; int __fastcall__ write (int fd, const void* buf, unsigned count)
 _write:
+            pha                                             ; (The count)
+            phx
+            ldy         #2                                  ; O_APPEND's fd: to the end first
+            lda         (sp),Y
+            tax
+            ldy         __hy_append,X
+            beq         @write
+            stz         r0
+            stz         r0 + 1
+            stz         r1
+            stz         r1 + 1
+            ldx         #2
+            jsr         SEEK
+            bcs         @unmoved
+@write:
+            plx
+            pla
             jsr         args
             jsr         WRITE
             bcs         error
             rts
+
+@unmoved:                                                   ; (It can't: nothing written)
+            plx
+            plx
+            pha
+            jsr         args                                ; (Its arguments, off the C stack)
+            pla
+            bra         error
 
 ; r1 = the count (.A/.X), r0 = the buffer, .A = the fd (both from the C stack)
 args:
@@ -39,8 +65,14 @@ args:
 error:
             jmp         ___mappederrno                      ; (C = 1: .A = the error: -1)
 
-; int __fastcall__ close (int fd)
+; int __fastcall__ close (int fd).  (With -1 the fd is closed all the same, if it was open: what was written to it last
+; couldn't be)
 _close:
+            cmp         #FD_MAX
+            bcs         :+
+            tax
+            stz         __hy_append,X
+:
             jsr         CLOSE
             bcs         error
 zero:
@@ -102,22 +134,6 @@ __hy_open:
             ldx         #0
             rts
 
-; int __fastcall__ _hy_create (const char* name, int mode, unsigned char bits): a new file (or directory: bits
-; DM_DIR), opened: the fd, or -1
-__hy_create:
-            sta         tmp2                                ; Its mode's high byte (DM_*)
-            jsr         popax
-            sta         tmp1                                ; The mode
-            jsr         popax                               ; The name
-            sta         r0
-            stx         r0 + 1
-            lda         tmp1
-            ldx         tmp2
-            jsr         CREATE
-            bcs         error
-            ldx         #0
-            rts
-
 ; int __fastcall__ _hy_fstat (int fd, unsigned char* rec): fd's stat record (SR_SIZE bytes) in rec.  0, or -1
 __hy_fstat:
             sta         r0
@@ -139,3 +155,6 @@ __hy_stat:
 
             .rodata
 whence:     .byte       1, 2, 0                             ; (SEEK_CUR, SEEK_END, SEEK_SET)
+
+            .bss
+__hy_append: .res       FD_MAX                              ; An fd's: not 0 if it's O_APPEND's (open.s)

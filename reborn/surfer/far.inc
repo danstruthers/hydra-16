@@ -115,6 +115,13 @@ name:       jsr         far
             CODES       instead
             CODES       glyph
             CODES       blink_wait
+            CODES       as_list
+            CODES       k_files
+            CODES       no_show
+            CODES       k_keep
+            CODES       keep_to
+            CODES       keep_why
+            CODES       kept_it
 .if DRAWN
             CODES       vera_open
             CODES       vera_start
@@ -145,4 +152,5 @@ name:       jsr         far
             CODES       glyphs_out
             CODES       blink_step
             CODES       blink_show
+            CODES       keep_line
 .endif

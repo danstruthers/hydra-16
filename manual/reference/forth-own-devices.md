@@ -303,7 +303,7 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1344
-free 5 KB of 831 KB
+free 3 KB of 831 KB
 /> cards .
 1
 ```
@@ -529,7 +529,9 @@ snd-pan      ( ch pan -- )
 #### Description
 
 `snd-level` sets one channel's volume, 0 to 127. `snd-volume` sets the master volume for all sound, 0 to
-200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both.
+200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both. (The
+board crosses the YM2151's left and right; the sound driver crosses them back, its `fmswap` on: the manual's
+section 15.1.)
 
 `snd-vol` is `snd-level`'s old name, and still works.
 

@@ -5,13 +5,12 @@
 const fs = require('fs');
 const path = require('path');
 
-const SND_KINDS = 32, SND_WORLD = 16, SND_REC = 32, SND_WORDS = 20;    // hub.h's
-const WORLD = ['*dig', '*open', '*shut', '*blow', '*smash', '*chains', '*trap', '*hit', '*swish'];   // dq0s.c's WS_*
+const { SND_KINDS, SND_WORLD, SND_REC, SND_WORDS } = require('../../tools/dq0build.js').hub().C;   // hub.h's (the build's)
+const WORLD = ['*dig', '*open', '*shut', '*blow', '*smash', '*chains', '*trap', '*hit', '*swish', '*click', '*bar'];   // dq0s.c's WS_*
 const WAVES = { p: 0, s: 1, t: 2, n: 3 };       // snd.h's SND_WAVE_*
 const S_USED = 1, S_NOISY = 2;                  // dq0s.c's S_*
 
-const lines = f => fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(l => l.trim() && !l.startsWith('#'))
-  .map(l => l.split('|').map(s => s.trim()));
+const lines = f => require('../../tools/dq0build.js').rows(f, 'utf8');   // (A file's rows: the make.js files' reader)
 
 function build({ dir, objdir, say = () => {} }) {
   const keys = lines(path.join(dir, '..', 'dq0d', 'kinds.txt')).map(f => f[1]);

@@ -14,6 +14,8 @@ arg:        .res        2                                   ; An argument
 
 .bss
 buf:        .res        256
+at:         .res        1                                   ; A write's: where it is in buf ...
+left:       .res        1                                   ;   and what's left of it (0: 256)
 nl:         .res        1                                   ; <> 0: a new line at the end
 first:      .res        1
 msg:        .res        32
@@ -103,18 +105,44 @@ flush:
 
 ; The same, .X not 0
 write:
-            LDR         r0, buf
-            stx         r1
+            stx         left
+            stz         at
+@more:                                                      ; (All of them: a WRITE cut short by an error gives what
+            clc                                             ;   it wrote, and the next one the error)
+            lda         at
+            adc         #<buf
+            sta         r0
+            lda         #>buf
+            adc         #0
+            sta         r0 + 1
+            lda         left
+            sta         r1
             stz         r1 + 1
-            cpx         #0
             bne         :+
             inc         r1 + 1                              ; (0: 256)
 :
             lda         #1
             jsr         WRITE
             bcs         failed
+            cpx         #0                                  ; (256 written)
+            bne         @done
+            cmp         #0
+            beq         @none
+            sta         r0
+            clc
+            adc         at
+            sta         at
+            sec
+            lda         left
+            sbc         r0
+            sta         left
+            bne         @more
+@done:
             ldx         #0
             rts
+
+@none:                                                      ; (None, and no error)
+            lda         #E_IO
 
 ; A failed write (.A, the error): "echo: write error: why" on fd 2, and echo ends, "write error" (code 1)
 failed:

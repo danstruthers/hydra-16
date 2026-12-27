@@ -4,8 +4,8 @@
 ** hub's banks: the kinds into their own (KIND_BANK, 2026-10-27: the outfits' room), where they're at $8000 as they're
 ** linked, the words of their names after them (dq0w/make.js's); a kind's record copied out as it's wanted (things.c;
 ** the senses', the UI's, the referee's too).  Its order is items.h's KI_* (the maker lists things by those).  Then,
-** in the catalogue's bank (CAT_BANK, the world's), how the lights burn (burns: slice 4.1's), what's thrown how far,
-** and the things' words (things.h's SA_*), each copied out as it's wanted.
+** in the catalogue's bank (CAT_BANK, the world's), how the lights burn (burns: slice 4.1's), and what's thrown how far,
+** each copied out as it's wanted (the things' words, said[], the UI's said.txt's SA rows since 2026-11-12).
 */
 
 #pragma rodata-name ("CATRODATA")
@@ -53,7 +53,7 @@ const struct kind kinds[NKINDS] = {          /* (Its last NTKINDS the theme's, t
     { "chest", K_CONTAINER, 120, 80, 60, 400, 0, 0, 7, "", MT_WOOD, AP_WOOD, 80, SS | KF_LID },
     { "skull", 0, 4, 2, 0, 0, 0, 0, 3, "", MT_BONE, AP_BONE, 0 },
     { "broken sword", 0, 12, 2, 0, 0, 0, 0, 4, "blade", MT_IRON, AP_WEAPON, 40 },
-    { "cloak", K_WEAR, 8, 6, 2, 0, 0, 0, 4, "", MT_CLOTH, AP_CLOTH, 96 },
+    { "cloak", K_WEAR, 8, 6, 2, 0, 0, 0, 4, "", MT_WOOL, AP_CLOTH, 96 },
     { "potsherds", K_PLURAL, 2, 1, 2, 0, 0, 0, 2, "", MT_CLAY, AP_POTTERY, 0 },
     { "sword", K_HAND | K_HANG, 12, 3, 0, 0, FM_SWORD, 0, 4, "blade", MT_IRON, AP_WEAPON, 600 },  /* (The book's
                                                 **   broadsword) */
@@ -93,8 +93,12 @@ const struct kind kinds[NKINDS] = {          /* (Its last NTKINDS the theme's, t
                                                 **   of a few minutes: slice 4.1's) */
     { "well", 0, 255, 255, 0, 0, 0, 0, 8, "", MT_STONE, AP_STONE, 0, KF_FIXED },   /* (Its stone curb: never taken
                                                 **   up; its water the water's work's, to come) */
-    { "flask of oil", K_HAND, 4, 1, 0, 0, 0, 0, 1, "", MT_CLAY, AP_POTTERY, 8, KF_STOPPER },   /* (A light's fuel: a lantern's
-                                                **   fill, a torch's; slice 4.1's, the stopped branch's) */
+    { "flask of oil", K_CONTAINER | K_HAND, 0, 1, 1, 4, 0, 0, 1, "", MT_CLAY, AP_POTTERY, 8, KF_LIQUID | KF_STOPPER },   /* (A
+                                                **   vessel, a pint of lamp oil in it as it's made, a liquid as a
+                                                **   vial's: emptied, filled with anything (the user's H16,
+                                                **   2026-11-21); a lantern's fill, a torch's, from it; its worth
+                                                **   as it's bought, full, the outfits' and the market's; its weight its
+                                                **   oil's, a pound, the flask under a quarter) */
     { "pot of pitch", K_HAND, 6, 2, 0, 0, 0, 0, 2, "", MT_CLAY, AP_POTTERY, 8, KF_LID },   /* (A torch's) */
     { "sconce", 0, 6, 2, 3, 8, 0, 0, 12, "", MT_IRON, AP_METAL, 16, KF_ON | KF_FIXED },  /* (On a room's wall, fixed: a
                                                 **   torch in it, the maker's: DUNGEON.md, light kept) */
@@ -151,7 +155,7 @@ const struct kind kinds[NKINDS] = {          /* (Its last NTKINDS the theme's, t
     { "tower shield", K_HAND | K_WEAR, 32, 18, 0, 0, 0, 0, 5, "tower", MT_WOOD, AP_WEAPON, 384 },
     { "clothes", K_WEAR | K_PLURAL, 35, 8, 0, 0, 0, 0, 3, "clothes", MT_CLOTH, AP_CLOTH, 704 },  /* (A tunic and
                                                 **   leggings) */
-    { "robe", K_WEAR, 32, 8, 0, 0, 0, 0, 4, "robe", MT_CLOTH, AP_CLOTH, 632 },
+    { "robe", K_WEAR, 32, 8, 0, 0, 0, 0, 4, "robe", MT_WOOL, AP_CLOTH, 632 },
     { "leather vest", K_WEAR, 22, 6, 0, 0, 0, 0, 3, "lvest", MT_LEATHER, AP_ARMOUR, 448 },
     { "kurbul helm", K_WEAR, 4, 2, 0, 0, 0, 0, 2, "khelm", MT_LEATHER, AP_ARMOUR, 80 },
     { "mail cowl", K_WEAR, 16, 2, 0, 0, 0, 0, 2, "mcowl", MT_IRON, AP_ARMOUR, 480 },
@@ -159,13 +163,13 @@ const struct kind kinds[NKINDS] = {          /* (Its last NTKINDS the theme's, t
     { "scale byrnie", K_WEAR, 123, 10, 0, 0, 0, 0, 4, "sbyrnie", MT_IRON, AP_ARMOUR, 1760 },
     { "great helm", K_WEAR, 35, 6, 0, 0, 0, 0, 3, "ghelm", MT_STEEL, AP_ARMOUR, 1100 },
     { "mail leggings", K_WEAR | K_PLURAL, 88, 8, 0, 0, 0, 0, 3, "mlegs", MT_IRON, AP_ARMOUR, 2640 },
-    { "surcoat", K_WEAR, 21, 6, 0, 0, 0, 0, 4, "surcoat", MT_CLOTH, AP_CLOTH, 424 },
+    { "surcoat", K_WEAR, 21, 6, 0, 0, 0, 0, 4, "surcoat", MT_LINEN, AP_CLOTH, 424 },
     { "hide jerkin", K_WEAR, 40, 10, 0, 0, 0, 0, 3, "hide", MT_LEATHER, AP_HIDE, 240 },     /* (Untanned hide and fur:
                                                 **   quilt's protection, the house's reading of Combat 4) */
-    { "shroud", K_WEAR, 6, 3, 0, 0, 0, 0, 3, "shroud", MT_CLOTH, AP_CLOTH, 16 },            /* (The dead's linen) */
+    { "shroud", K_WEAR, 6, 3, 0, 0, 0, 0, 3, "shroud", MT_LINEN, AP_CLOTH, 16 },            /* (The dead's linen) */
     { "mask", K_WEAR, 4, 2, 0, 0, 0, 0, 2, "", MT_WOOD, AP_WOOD, 24 },
     { "crowbar", K_HAND, 20, 3, 0, 0, 0, 0, 3, "crowbar", MT_IRON, AP_METAL, 36 },
-    { "bandages", K_PLURAL, 1, 1, 0, 0, 0, 0, 1, "bandage", MT_CLOTH, AP_CLOTH, 4, 0, KF_COUNT },
+    { "bandages", K_PLURAL, 1, 1, 0, 0, 0, 0, 1, "bandage", MT_LINEN, AP_CLOTH, 4, 0, KF_COUNT },
     { "letter", K_HAND, 0, 0, 0, 0, 0, 0, 2, "", MT_CLOTH, AP_BOOK, 0 },   /* (Credentials: guild papers, a letter of
                                                 **   introduction, Character 17) */
     { "ring", K_WEAR, 0, 0, 0, 0, 0, 0, 1, "", MT_SILVER, AP_JEWEL, 112 },
@@ -177,7 +181,7 @@ const struct kind kinds[NKINDS] = {          /* (Its last NTKINDS the theme's, t
                                                 **   UI's as it starts: KI_THEME's) */
     /* (KI_HIGH on, 2026-10-27: the denizens' belongings and valuables; and what's come since) */
     { "furs", K_PLURAL, 40, 20, 8, 0, 0, 0, 4, "", MT_LEATHER, AP_HIDE, 120 },    /* (A lord's bed: a heap of them) */
-    { "blanket", 0, 12, 6, 8, 0, 0, 0, 4, "", MT_CLOTH, AP_CLOTH, 192 },
+    { "blanket", 0, 12, 6, 8, 0, 0, 0, 4, "", MT_WOOL, AP_CLOTH, 192 },
     { "cask", K_CONTAINER, 40, 40, 32, 200, 0, 0, 5, "", MT_WOOD, AP_WOOD, 48, KF_LIQUID | KF_STOPPER },   /* (Four
                                                 **   gallons: a band's water) */
     { "crowns", K_PLURAL, 16, 0, 0, 0, 0, 0, 1, "", MT_GOLD, AP_METAL, 960, 0, KF_SMALL | KF_COUNT | KF_TENS },  /* (The
@@ -225,8 +229,78 @@ const struct kind kinds[NKINDS] = {          /* (Its last NTKINDS the theme's, t
     { "old writing", K_HAND, 8, 2, 0, 0, 0, 0, 2, "", MT_OTHER, AP_BOOK, 0 },  /* (A writing carried out of its dungeon, and a
                                                 **   copy of one on a sheet: the plan's steps 9 and 10, 2026-11-06) */
     { "copy", K_HAND, 0, 1, 0, 0, 0, 0, 2, "", MT_CLOTH, AP_BOOK, 0 },
+    { "scarf", K_WEAR, 1, 1, 0, 0, 0, 0, 2, "", MT_WOOL, AP_CLOTH, 24 },   /* (Worn places, the user's,
+                                                **   2026-11-10: a scarf, 6d, worn at the neck, on the head, over the
+                                                **   face; earrings, silver, a pair, in the ears, 40d) */
+    { "earrings", K_WEAR | K_PLURAL, 0, 0, 0, 0, 0, 0, 1, "", MT_SILVER, AP_JEWEL, 160 },
+    { "linen sheet", 0, 6, 4, 0, 0, 0, 0, 4, "", MT_LINEN, AP_CLOTH, 96 },  /* (A folk
+                                                **   bed's, 24d; a towel, 4d) */
+    { "towel", 0, 2, 2, 0, 0, 0, 0, 3, "", MT_LINEN, AP_CLOTH, 16 },
+    { "desk", 0, 200, 100, 30, 400, 0, 0, 7, "", MT_WOOD, AP_WOOD, 240, KF_ON },   /* (Furniture, the user's, 2026-11-16:
+                                                **   a desk's top, a drawer that locks, a secret drawer; */
+    { "cabinet", K_CONTAINER, 240, 120, 60, 400, 0, 0, 7, "", MT_WOOD, AP_WOOD, 200, SS | KF_LID },   /*   a cabinet, its
+                                                **   doors, its top, a drawer; */
+    { "case", K_CONTAINER, 40, 20, 12, 80, 0, 0, 4, "", MT_WOOD, AP_WOOD, 120, SS | KF_LID },   /*   a case, its lid and
+                                                **   lock, its lid's top, a false bottom; */
+    { "shelves", K_PLURAL, 120, 60, 40, 300, 0, 0, 7, "", MT_WOOD, AP_WOOD, 96, KF_ON | KF_FIXED },   /*   shelves, on a
+                                                **   wall) */
+    { "oil", K_PLURAL, 4, 1, 0, 0, 0, 0, 1, "", MT_OTHER, AP_FOOD, 4, 0, KF_LIQUID | KF_COUNT },   /* (Lamp oil, a
+                                                **   liquid of its own, pints: the user's H14, 2026-11-19; a penny a
+                                                **   pint, the flask's worth less the flask) */
 };
 #pragma rodata-name (pop)
+
+/* The holders' compartments (items.h's struct comp: COMMANDS-CRITIQUE.md's §4.9, step 6b, 2026-11-15), at the start of
+** the catalogue's bank (CATCOMP, dq0w.cfg's: $8000 there, where dq0w/make.js finds it), a kind's rows together in its
+** order, compartment 0 first: the kinds that hold things one row each, their records' room, forms, closing and family
+** (make.js holds them the same); a chest two, its inside and its lid's top.  Its prep (CP_IN, CP_ON, CP_HUNG), the
+** forms it keeps and what closes it, its room (pints), the weight it bears (quarter pounds), its family (a belt's
+** slots), its own name (CN_*) */
+#pragma rodata-name (push, "CATCOMP")
+const struct comp comps[] = {
+    { KI_BACKPACK, CP_IN, SS | KF_LID, 32, 160, 0, 0 },
+    { KI_BACKPACK, CP_IN, SS | KF_TIE, 4, 20, 0, CN_POCKET },   /* (Its side pocket, tied: the user's, 2026-11-16) */
+    { KI_BELT, CP_HUNG, 0, 0, 0, 6, 0 },        /* (Six slots) */
+    { KI_POUCH, CP_IN, SS | KF_TIE, 3, 16, 0, 0 },
+    { KI_WATERSKIN, CP_IN, KF_LIQUID | KF_STOPPER, 4, 20, 0, 0 },
+    { KI_BONES, CP_ON, 0, 20, 200, 0, 0 },      /* (What a skeleton had on it) */
+    { KI_SACK, CP_IN, SS | KF_TIE, 24, 120, 0, 0 },
+    { KI_CHEST, CP_IN, SS | KF_LID, 60, 400, 0, 0 },
+    { KI_CHEST, CP_ON, 0, LID_BULK (80), LID_WEIGHT (80), 0, CN_LID },   /* (Its lid's top: open to the hand,
+                                                **   closed or not; its room by its size, 80 pints) */
+    { KI_BASKET, CP_IN, KF_SOLID, 16, 80, 0, 0 },
+    { KI_TABLE, CP_ON, 0, 30, 400, 0, 0 },
+    { KI_CHAIR, CP_ON, 0, 8, 120, 0, 0 },
+    { KI_QUIVER, CP_IN, KF_SOLID, 4, 24, FM_ARROW, 0 },
+    { KI_BODY, CP_ON, 0, 60, 400, 0, 0 },       /* (What a denizen wore and carried) */
+    { KI_POT, CP_IN, SS | KF_LIQUID | KF_LID, 6, 48, 0, 0 },
+    { KI_OIL, CP_IN, KF_LIQUID | KF_STOPPER, 1, 4, 0, 0 },     /* (A flask of oil, H16's) */
+    { KI_SCONCE, CP_ON, 0, 3, 8, 0, 0 },        /* (A torch in it: its words "in", things.c's) */
+    { KI_SCABBARD, CP_IN, KF_SOLID, 4, 24, FM_SWORD, 0 },
+    { KI_SHEATH, CP_IN, KF_SOLID, 1, 8, FM_KNIFE, 0 },
+    { KI_BANDOLIER, CP_IN, KF_SOLID, 5, 20, FM_THROWN, 0 },
+    { KI_BOLT_CASE, CP_IN, KF_SOLID, 4, 24, FM_BOLT, 0 },
+    { KI_VIAL, CP_IN, KF_LIQUID | KF_STOPPER, 1, 5, 0, 0 },
+    { KI_CASK, CP_IN, KF_LIQUID | KF_STOPPER, 32, 200, 0, 0 },
+    { KI_DESK, CP_ON, 0, 30, 400, 0, 0 },       /* (Furniture, the user's, 2026-11-16: a desk's top, */
+    { KI_DESK, CP_IN, SS | KF_LID, 6, 40, 0, CN_DRAWER | CC_LOCK },     /*   its drawer, a lock of its own, */
+    { KI_DESK, CP_IN, SS | KF_LID, 2, 10, 0, CN_SECRET | CC_HIDDEN },   /*   a secret drawer, hidden (the
+                                                **   user's, 2026-11-17: "the secret niche" till the parser told it
+                                                **   from "the drawer"); */
+    { KI_CABINET, CP_IN, SS | KF_LID, 60, 400, 0, 0 },  /*   a cabinet's inside, its doors, */
+    { KI_CABINET, CP_ON, 0, 20, 200, 0, 0 },    /*   its top, */
+    { KI_CABINET, CP_IN, SS | KF_LID, 6, 40, 0, CN_DRAWER },    /*   a drawer; */
+    { KI_CASE, CP_IN, SS | KF_LID, 12, 80, 0, 0 },  /*   a case's inside, its lid and lock, */
+    { KI_CASE, CP_ON, 0, LID_BULK (20), LID_WEIGHT (20), 0, CN_LID },   /*   its lid's top by its size, */
+    { KI_CASE, CP_IN, SS | KF_LID, 2, 10, 0, CN_BOTTOM | CC_HIDDEN | CC_INNER },    /*   a false bottom, hidden,
+                                                **   reached through its inside; */
+    { KI_SHELVES, CP_ON, 0, 40, 300, 0, 0 },    /*   shelves) */
+    { 0 }
+};
+#pragma rodata-name (pop)
+
+/* The compartments' own names (CN_*), as a thing's in the catalogue's bank's words */
+const char cnouns[NCN][CN_LEN] = { "", "lid", "", "drawer", "side pocket", "false bottom", "secret drawer" };
 
 /* How each light burns (DUNGEON.md: light; HOUSE.md's burning, slice 4.1's): its kind; how long a whole one burns
 ** at middling make, in tens of minutes (a torch an hour, the house rule's; a tallow candle three-quarters of an inch
@@ -239,14 +313,14 @@ const struct kind kinds[NKINDS] = {          /* (Its last NTKINDS the theme's, t
 ** drawing: a stick of charcoal four hours, chalk three, a pencil twenty, a horn of ink ten, a quill thirty */
 const struct burn burns[NBURNS] = {
     { KI_TORCH, 6, FU_OIL | FU_PITCH }, { KI_CANDLE, 24, 0 }, { KI_LANTERN, 36, FU_OIL }, { KI_STUBS, 3, 0 },
-    { KI_OIL, 36, FU_OIL }, { KI_PITCH, 24, FU_PITCH },
+    { KI_PITCH, 24, FU_PITCH },
     { KI_CHARCOAL, 24, FU_DRAW }, { KI_CHALK, 18, FU_DRAW }, { KI_PENCIL, 120, FU_DRAW }, { KI_INK, 60, FU_DRAW },
     { KI_QUILL, 180, FU_DRAW },
     { KI_TINDERBOX, 3, FU_DRAW }                /* (Thirty lightings, one off as it catches: HOUSE.md's fire-maker) */
 };
 
 /* What breaks as it's used (slice 4.7's missiles to use, the user's, 2026-10-23: "arrows can break"), its kind and its
-** chance in a hundred, shot or thrown; a lot's one used up as a drawing thing is (dq0w.c's s_use_up, part 7's) */
+** chance in a hundred, shot or thrown; a lot's one used up as a drawing thing is (dq0w.c's s_use_up, part portals's) */
 const struct snap snaps[NSNAPS] = {
     { KI_ARROWS, 25 }
 };
@@ -286,65 +360,33 @@ const unsigned char throws[KI_COUNT] = {
     0,                                          /* broken weapon */
     2, 2, 1, 1,                                 /* stone chisel, wood chisel, mattock, spade */
     2, 0, 0, 0, 0, 0,                           /* iron spike; a spike driven, a ring, a post, a rope in place */
-    1, 2                                        /* old writing, copy */
+    1, 2,                                       /* old writing, copy */
+    2, 2, 1, 2,                                 /* scarf, earrings, linen sheet, towel */
+    0, 0, 0, 0,                                 /* desk, cabinet, case, shelves */
+    0                                           /* oil */
 };
 typedef char throws_fit[sizeof throws == KI_COUNT ? 1 : -1];
 
-/* The things' words (things.h's SA_*): % the thing's name, # the other's (the pack's, the belt's, a container's) */
-const char* const said[SA_COUNT] = {
-    "You take the % in your hand.",
-    "You take the % in both hands.",
-    "You hold the % already.",
-    "Your hands are full: stow something, or put it down.",
-    "You stow the % in your #.",
-    "You have no pack to stow it in.",
-    "The % is there already.",
-    "You put the % in the #.",
-    "You put the % on the #.",
-    "You hang the % from your #.",
-    "The % won't hang from a belt.",
-    "Your # has no room left to hang the % from.",
-    "You have no belt to hang it from.",
-    "The # won't hold anything.",
-    "The # won't keep the %: it would run out.",
-    "The % won't go in the #.",
-    "The % won't go inside itself.",
-    "Put the % out first.",
-    "There's no room there for the %.",
-    "The # won't bear the % as well.",
-    "You take the % from the #.",
-    "You find no % in the #.",
-    "You put on the %.",
-    "You wear the % already.",
-    "You wear a % already.",
-    "You can't wear the %.",
-    "You take off the %.",
-    "You aren't wearing any %.",
-    "You light the %.",
-    "The % is lit already.",
-    "You have nothing to light it with: a tinderbox, or a flame.",
-    "The % won't light.",
-    "You put out the %.",
-    "The % isn't lit.",
-    "You have nothing to light.",
-    "You have nothing lit.",
-    "You have no % to hand.",
-    "You see no # here.",
-    "The % is out of reach: go over to it first.",
-    "Put the % in what, or on what?",
-    "Which thing? Name it (hold the dagger, put on the cloak ...).",
-    " It's in your hand.",
-    " It's in your #.",
-    "The % is fixed where it stands.",
-    "The % is burnt out.",
-    "The % is out of oil.",
-    "The # is closed.",                        /* (A lid, a tie, a stopper: opened first, the user's) */
-    "You have no other %.",                    /* ("Light a new torch", the user's, 2026-11-02) */
-    "The # is empty.",                         /* (A fire-maker: as it's reached for, or known) */
-    "You need two good hands to dip the %.",   /* (A torch redipped: HOUSE.md's) */
-    "Your hands slip in the dark: oil spills, and the % takes none of it.",
-    "The % can't be filled or sharpened.",
-    "You have nothing to sharpen the % with.",
-    "The % is as sharp as it will go.",
-    "You put a fresh edge on the %.",
+/* Where the things worn in more than one place go (HOUSE.md's worn places, the user's, 2026-11-10: "should keep track
+** of where worn"): each such kind, its place unsaid (WP_* in items.h: a place on the body, PB_*, WP_PAIR a pair;
+** a hand's, the off hand's first, then the other's), the locations it may be worn at (a bit each).  Then how many
+** things worn in those places one place holds (a ring's four a hand, the user's; the neck three, the face one, the
+** ears a pair).  Swapped part worn's (things.c's worn places, wworn.c), not the catalogue's bank's: its room */
+#pragma rodata-name (push, "SW_worn_RODATA")
+#define L(h)    (1 << (h))
+const struct wplace wplaces[NWPLACES] = {
+    { KI_RING, PB_HAND, L (PB_HAND) },      /* (By the hand alone: not by the finger, the user's) */
+    { KI_BROOCH, PB_BREAST, L (PB_BREAST) | L (PB_SHOULDER) | L (PB_NECK) },
+    { KI_NECKLACE, PB_NECK, L (PB_NECK) },
+    { KI_PENDANT, PB_NECK, L (PB_NECK) },
+    { KI_TALISMAN, PB_NECK, L (PB_NECK) | L (PB_WRIST) },   /* (A charm on a thong: the neck, the wrist) */
+    { KI_SCARF, PB_NECK, L (PB_NECK) | L (PB_HEAD) | L (PB_FACE) | L (PB_WAIST) },
+    { KI_EARRINGS, PB_HEAD | WP_PAIR, L (PB_HEAD) }
 };
+#undef L
+const unsigned char wroom[NPB] = {
+    1, 1, 3, 1, 0, 0, 2, 4,                     /* head (the ears a pair), face, neck, shoulder, upper arm,
+                                                **   elbow, wrist, hand */
+    2, 1, 0, 0, 0, 0, 0, 0                      /* breast, waist, groin ... foot */
+};
+#pragma rodata-name (pop)

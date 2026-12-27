@@ -1,15 +1,15 @@
 # Unit 4. The Memory Card
 
-> **THIS STAGE:** Manual: section 4.7. The memory card comes ready-made, with its four RAM chips already on it, so
-> there's nothing to solder: it plugs into one of the four memory slots. The Hydra needs one (section 1.7): it's
-> where each task's extra memory is.
+> **THIS STAGE:** Manual: section 4.7. The memory card comes ready-made, with its four RAM chips already on it. There's
+> nothing to solder, because it plugs into one of the four memory slots. The Hydra needs one card, because that's
+> where each task's extra memory is (section 1.7).
 
 ## The card
 
 | ☐ | Check |
 |---|---|
 | ☐ | It's the memory card for board revision 2.0A, with four RAM chips on it. |
-| ☐ | I hold it by its edges, and its gold contacts are clean: no marks, no flux, no scratches. |
+| ☐ | I hold it by its edges. Its gold contacts are clean, with no marks, flux or scratches. |
 
 ✎ The main board has four memory slots. Which one must the first card go in, and why that one?
 
@@ -29,4 +29,4 @@ would it print with a second card, in memory slot 1?
 
 <div class="write"></div>
 
-<p class="fields">Card fitted on <span class="short"></span> Looked over by <span></span></p>
+<p class="fields">Card fitted on <span class="short"></span> Looked over by <span class="short"></span> Adult's initials <span class="short"></span></p>

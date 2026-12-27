@@ -1,0 +1,1136 @@
+# said.txt - Dingus Quest Zero's phrase table: the words of what came of an action (ENGINE-CRITIQUE.md's Â§3.2, narration
+# as data).  The world tells an outcome event (msgs.def's outcome events: E_DIG, E_CLIMB, E_PORTAL, E_TRAP, their head
+# E_OUTCOME), and the UI's one renderer (said.c, overlay 27: outcome_words) words it by its row here, chosen by its kind and its
+# outcome.  Made by the build (games/dq0/saidgen.js, after hubgen.js) into obj/gen/dq0said.h: the rows packed, their
+# fields' places in struct msg (msgs.def's, as cc65 lays them out), the names of the UI's own outcomes (SAID_*).
+#
+#   kind KIND FIELD [ACTOR]     KIND (E_KIND) worded here too, its outcome its own field FIELD, not E_OUTCOME's (a kind
+#                               older than the head: E_BEAT's beat, its bytes where they've always been); its actor
+#                               its field ACTOR (0 the character, else the actor plus 1), not the event's who
+#   own KIND NAME ...           outcomes of the UI's own for KIND: rows it chooses itself (said_as), numbered after its
+#                               enum's (SAID_KIND_NAME: SAID_CLIMB_RISES)
+#   last KIND ...               KIND's rows placed after every other kind's and the pieces, in the rows' last bank with
+#                               room (said seldom: said_b's few cycles more a byte there the least felt)
+#   @NAME "text"                a piece of text, put where a row has {@NAME}
+#   KIND.OUTCOME[COND] "text"   a row: KIND the event's kind less its E_ (DIG: E_DIG); OUTCOME its outcome's name less
+#                               its enum's prefix, in lower case (begun: D_BEGUN), or an own one; [COND] (F=V,V ...: a
+#                               field and its values, the headers' names or numbers under 8; or one value, any number
+#                               under 256: task=KI_SLING) the row's only where the field's one of them (such rows tried
+#                               first, in their order, then the one without).  OUTCOME any: a row for any outcome the
+#                               kind's other rows don't take (tried after them, the same way)
+#   ... +"text"                 said on after what's said already (else on a line of its own: msg's)
+#   ... once "text"             said as a look's sentences are (lbsaid.s's lb_said): none said twice in an answer
+#   A line begun with a space goes on with the one before it: "text" "text" one text.  In the text, \n a new line, \"
+#   a quote, \\ a backslash, and in braces:
+#       {nl}                    a line of its own here (msg's: a new line if the story's line has words)
+#       {F}                     the event's field F (msgs.def's name for it: {feet}); F-K less K (0 at least), F*K
+#                               times K, F>K 1 if it's more than K, else 0 (K a number or a header's name: far*SQ_FT)
+#       {F?a|b|c}               a, b, c ... by F's value (0, 1, 2 ...; the last for any past them); each may hold braces
+#       {obj} {Obj} {instr} {Instr} {text} {Text}   the words the UI gives (said_s): the thing done to, the thing done
+#                               with, a word of the row's own; capitalised.  {obj?a|b} ...: a if none's given, else b
+#       {actor} {Actor} {s}     "you" or the denizen ("the giant rat", "Grub"); "s" for a denizen, "" for you
+#                               ("open{s}"); {actor?a|b}: a for the character, b for a denizen.  A row's words are any
+#                               actor's: one wording an action, the denizens' (DEN's) and the character's sharing it
+#                               by a piece (@open, @close ...: the user's, 2026-11-11).  The actor is the event's who,
+#                               or the kind's own field (said.txt's kind line's third word: E_BEAT's whose)
+#       {its} {'s}              the actor's: "your" or "its" ("their", a person's: one of the speaking peoples, the
+#                               hub's folk, the user's people "they", beasts "it", 2026-11-17; one not seen,
+#                               "something", "its": UK_FIGHT's, blows.c's); after {Actor}, "r" or "'s" ("Your", "The
+#                               bandit's")
+#       {they F?a|b}            a if the actor field F holds (its entry plus 1: E_TASK's by) isn't a person, else b:
+#                               "{they by?it finds|they find}" (a pronoun the subject, its verb plural: "they find";
+#                               "the elf" keeps the singular: "The elf finds").  The UI's own kinds give their actors'
+#                               as fields of their own (UK_FIGHT's afolk and dfolk, UK_SWAY's, UK_LIST's, UK_NO's folk)
+#   A field named in more than one of the kind's forms is the row's outcome's form's (E_BEAT's fa, its met form's or
+#   its hit's), else the kind's own form's (E_TASK's task, 8-15, not its light form's 8-13)
+#       {arg} {arg?a|b ...}     the UI's number (said_n): a choice it's made for the row
+#       {a}                     "a", or "an" if the word after it begins with a vowel
+#       {rel F}                 the heading F (H_N ... H_NW), from the way the character faces ("to your left")
+#       {room F} {light}        the theme's names: a room's kind F, the light it has (theme_named's)
+#       {trap F G}              a trap's name, its kind F and its trigger G (words.c's trap_name)
+#       {kind F}                the name of the thing's kind F (the catalogue's: "dagger")
+#       {name F}                the name of actor F (its entry plus 1) as it is ("giant rat", "Grub")
+#       {-s}                    the word before it made one: its last s gone ("1 arrow")
+#       {F!text}                said only if F isn't as it was the last time this was said for the kind (and F kept);
+#                               {forget}: as if it were 0
+#       {@NAME}                 a piece's text
+
+# ---- Digging (E_DIG: how, D_*; feet the feet to go).  The UI gives the tool it's digging with as instr (dug_with), and
+# as text the one it's newly taken up, named once (dig_with: "bare hands" its hands); a better tool told of, text the
+# better one and instr the one named; no tool that bites, its arg the case (main.c's dig_none) and text its tool's word
+
+@togo       "{feet! ({feet?{feet} feet|A foot|{feet} feet} to go.)}"
+@spell      "{text?{nl}|\nYou dig with your {text}. }"
+@mat        "{feet?stone|hard-packed earth|stone|masonry|flagstones|earth|stone}"
+@door       "That's a door: open it, or break it down."
+@window     "That's a window: there's no digging it."
+@bars       "Those are iron bars: they won't dig."
+@digging    "{Actor} set{s} to digging"
+@roof       "The rotten rock splits over {actor}, and part of the roof falls into the hole"
+
+DIG.begun       +"\n{@digging}: some {feet} feet of it, by the look of it.{forget}"
+DIG.again       "You set to digging again where you left off.{forget}{@togo}"
+DIG.good        +"{@spell}The work goes well.{@togo}"
+DIG.poor        +"{@spell}The work goes slowly.{@togo}"
+DIG.slip        +"{@spell}Your tool slips and turns; little comes of that spell of work.{@togo}"
+DIG.roof        "{@roof}.{@spell}The work goes slowly.{@togo}"
+DIG.through     "{feet?You break through.|The last of the rock gives way beneath you: the shaft is through.}"
+DIG.better      +"\nYour {text} would do this better, but you set to it with the {instr} as you said."
+DIG.no_tool     +"{arg?\nYour {instr} won't dig {@mat}.{text?| Your {text} would.}"
+                "|\nYour wood chisel doesn't seem to be working on the {@mat}."
+                "|{nl}A chisel and a hammer take both hands."
+                "|{nl}You'd need a hammer to drive the chisel."
+                "|\nYour {text} only scratches at the {@mat}: this isn't getting anywhere."
+                "|\nYou need better tools: your hands make no mark on the {@mat}.}"
+DIG.found       +"\nYour {instr} strikes {feet?wood|iron-bound oak|iron|stone}: a door, behind the facing."
+DIG.portal      "{feet?{@door}|{@window}|{@bars}|{@bars}|{@bars}|{@bars}|{@door}|{@window}|This isn't getting anywhere.}"
+DIG.solid       "Beneath the shaft is only solid rock, with nothing under it to break into."
+
+# An actor's dig, seen or heard (E_DIG:den, its den form: the UI's told 1; its arg 1 heard, said_q: the words left in lb,
+# what it sounds like; its way through seen, text where: "ahead to your left."; step 11's (c), one20f, its DEN rows before)
+DIG.begun[told=1]         +"{arg?\n{@digging}.|a scraping in rock}"
+DIG.through[told=1]       +"{arg?\nA fresh tunnel opens {text} Spoil lies heaped by it.|rock falling}"
+DIG.roof[told=1]          +"{arg?\n{@roof}.|rock falling}"
+DIG.found[told=1]         +"{arg?\n{Actor} strike{s} a door behind the facing.|a scraping in rock}"
+
+# ---- Climbing (E_CLIMB: how, K_*; feet the feet to go, or climbed, or fallen).  A ledge come to (E_LEDGE: the UI's
+# rises and falls, its rise the feet; past LEDGE_MET, what a straight walk came to)
+
+own CLIMB rises falls
+
+@ft         "{feet?{feet} feet|a foot|{feet} feet}"
+@met        "\nYou come to {feet-121?the wall|a closed door|a portcullis, down|a drop|a rise|the edge of a pit|a trap you know of}."
+
+CLIMB.rises     +"{feet>120?\nThe floor rises {feet} feet at a ledge ahead: climb it (u) to go on.|{@met}}"
+CLIMB.falls     +"{feet>120?\nThe floor falls {feet} feet at a ledge ahead: climb down it (d) to go on.|{@met}}"
+CLIMB.begun     +"\nYou set to climbing: {@ft} of it."
+CLIMB.on        +"\nYou climb on ({@ft} to go)."
+CLIMB.back      +"\nYou slip back a little ({@ft} to go)."
+CLIMB.nohold    +"\nYou find no hold yet ({@ft} to go)."
+CLIMB.slid      +"\nYou slip, and slide back down to the pit's floor: {@ft} to climb (climb up to try again)."
+CLIMB.fell      +"{feet?{nl}Your hold gives way before you're off the ground.|\nYour hold gives way, {@ft} up: you fall.}"
+CLIMB.jumped    +"\nYou jump, and drop {@ft}."
+CLIMB.up        "You haul yourself up over the edge."
+CLIMB.down      "You come down to the foot of the ledge."
+CLIMB.held      "You come down to the foot of the ledge."
+
+# ---- A portal worked (E_PORTAL: po, PO_*; pk the portal's kind; an opening's shows, what the look after it found
+# beyond it: "You open the door, revealing a passage, 30 feet of it.").  A blow with a soft thing: instr its name.
+# A door's work is every actor's, one wording each (the user's, 2026-11-11): its piece the character's here and a
+# denizen's DEN row, the actor swapped (@open: PORTAL.opened's, DEN.opens's); what the character's look finds beyond
+# (@reveal) the character's alone
+
+@open       "{Actor} open{s} the door"
+@close      "{Actor} close{s} the door"
+@slam       "{Actor} slam{s} the door shut"
+@unlock     "{Actor} unlock{s} the door with its key"
+@lock       "{Actor} lock{s} the door with its key"
+@bar        "{Actor} set{s} the bar in its brackets: the door is barred"
+@lift       "{Actor} lift{s} the bar out of its brackets, and set{s} it down"
+@unbar      "{Actor} lift{s} the bar and open{s} the door"
+@burst      "With a crack {actor} burst{s} the door open"
+@held       "The door holds against {actor}"
+@broke      "{Actor} break{s} the door down: it crashes open"
+@picked     "{Actor} pick{s} the lock: it gives with a click"
+@raise      "{Actor} raise{s} the portcullis"
+@lower      "{Actor} loose{s} the winch: the portcullis crashes down"
+@bent       "{Actor} bend{s} the bars apart: there's room to get through"
+@reveal     "{shows?|, revealing {what?only darkness beyond|a passage, {far*SQ_FT} feet of it|{a} {room room}{lit?|, {light}}}}"
+
+PORTAL.none[pk=PK_WINDOW,PK_SLIT]       "There's no window that way."
+PORTAL.opened[pk=PK_WINDOW,PK_SLIT]     "You open the shutters{@reveal}."
+PORTAL.closed[pk=PK_WINDOW,PK_SLIT]     "You close the shutters."
+PORTAL.is_open[pk=PK_WINDOW,PK_SLIT]    "The shutters stand open already."
+PORTAL.is_shut[pk=PK_WINDOW,PK_SLIT]    "The shutters are shut already."
+PORTAL.locked[pk=PK_WINDOW,PK_SLIT]     "The shutters are locked."
+PORTAL.barred[pk=PK_WINDOW,PK_SLIT]     "The shutters are barred from the other side."
+PORTAL.unbarred[pk=PK_WINDOW,PK_SLIT]   "You lift the bar and open the shutters{@reveal}."
+PORTAL.no_lock[pk=PK_WINDOW,PK_SLIT]    "There's no lock on them to pick."
+PORTAL.forced[pk=PK_WINDOW,PK_SLIT]     "With a crack the shutters burst open{@reveal}."
+PORTAL.held[pk=PK_WINDOW,PK_SLIT]       "It holds."
+PORTAL.none             "There's no door that way."
+PORTAL.opened           "{@open}{@reveal}."
+PORTAL.closed           "{@close}."
+PORTAL.is_open          "It stands open already."
+PORTAL.is_shut          "It's shut already."
+PORTAL.locked           "It won't open: it's locked."
+PORTAL.barred           "It won't give: it's barred from the other side."
+PORTAL.unbarred         "{@unbar}{@reveal}."
+PORTAL.picked           "{@picked}."
+PORTAL.not_picked       "The lock defeats you, for now."
+PORTAL.no_picks         "You've nothing to pick a lock with."
+PORTAL.no_lock          "There's no lock on it to pick."
+PORTAL.forced           "{@burst}{@reveal}."
+PORTAL.held             "{@held}."
+PORTAL.found[touch=1]   "Your hands find a door hidden in the wall."
+PORTAL.found            "You find a door hidden in the wall."
+PORTAL.nothing[touch=1] "You fumble around in the dark and find nothing."
+PORTAL.nothing          "You find nothing hidden."
+
+PORTAL.raised           "{@raise}: it grinds up, and catches{@reveal}."
+PORTAL.heaved           "{@raise}: it rises, and catches{@reveal}."
+PORTAL.lowered          "{@lower}."
+PORTAL.is_up            "The portcullis is raised already."
+PORTAL.is_down          "The portcullis is down already."
+PORTAL.no_winch         "Its winch is on the other side: you can't lower it from here."
+PORTAL.too_heavy        "The portcullis won't rise."
+PORTAL.not_portc[pk=PK_PORTCULLIS]  "It's a portcullis: it's raised or lowered."
+PORTAL.not_portc        "That isn't a thing raised or lowered."
+PORTAL.no_shutters      "It has no shutters to open or close."
+PORTAL.bent             "{@bent}."
+PORTAL.bars_hold        "The bars won't give."
+PORTAL.shattered        "The glass shatters with a crash."
+PORTAL.smashed          "The shutters splinter and give way{@reveal}."
+PORTAL.nothing_there    "There's nothing in it to break."
+PORTAL.in_way           "You can't climb through: it's shut, glazed or barred."
+PORTAL.slit             "An arrow slit: only light and arrows pass it, and it's too narrow to climb through."
+PORTAL.climbed          "You get up onto the sill, and through."
+PORTAL.no_climb         "You can't get up onto the sill."
+PORTAL.slipped          "You slip from the sill, and fall."
+PORTAL.not_window       "That isn't a window: walk through it."
+PORTAL.trapped          "There's a trap on that door you know of: disarm it before you open it."
+
+PORTAL.broke_down       "{@broke}{@reveal}."
+PORTAL.giving           "It's giving, but it holds yet."
+PORTAL.holding          "It's marked, but it holds."
+PORTAL.no_mark          "Your blows make no mark on it."
+PORTAL.wrecked          "It's broken: it won't shut."
+PORTAL.lifted           "{@lift}."
+PORTAL.bar_far          "The bar's on the far side: you can't get at it from here."
+PORTAL.no_bar           "It isn't barred."
+PORTAL.set_fast         "The bars are set fast in the stone: bend them, or break them, first."
+PORTAL.pane_out         "The pane comes free of its frame, and you lift it out whole."
+PORTAL.bars_out         "You work the bent bars free, and lift them out."
+PORTAL.bars_broken      "The bars break out of the stone with a clang."
+PORTAL.rebarred         "{@bar}."
+PORTAL.no_brackets      "There are no brackets for a bar on this side."
+PORTAL.is_barred        "It's barred already."
+PORTAL.shut_first       "It stands open: shut it first, then bar it."
+PORTAL.burst            "It was burst open once: its brackets won't hold a bar now."
+PORTAL.no_bar_held      "You have no bar to put in its brackets (carry one, or set one down by it)."
+PORTAL.bar_short        "That bar is too short to span the door."
+PORTAL.gap              "The bars buckle and break under your blows: there's a gap to get through."
+PORTAL.jammed           "Its bars are forced apart, and it's jammed where it is: there's a gap to get through."
+
+PORTAL.soft[pk=PK_WINDOW,PK_SLIT]   "You attempt to batter the window with the {instr}, but it seems ineffectual."
+PORTAL.soft[pk=PK_PORTCULLIS]       "You attempt to batter the portcullis with the {instr}, but it seems ineffectual."
+PORTAL.soft             "You attempt to batter the door with the {instr}, but it seems ineffectual."
+
+PORTAL.keyed            "{@unlock}."
+PORTAL.key_locked       "{@lock}."
+PORTAL.no_key           "You have no key that fits its lock."
+PORTAL.is_locked        "It's locked already."
+PORTAL.blocked          "Something heavy stands against it: it won't open."
+PORTAL.slammed[pk=PK_WINDOW,PK_SLIT]    "You slam the shutters shut."
+PORTAL.slammed          "{@slam}."
+
+# An actor's door, portcullis or window worked, seen or heard (E_PORTAL:den, its den form: the UI's told 1, a window's
+# shutters 2; its arg 1 heard, said_q: the words left in lb, what it sounds like; step 11's (c), one20f, its DEN rows
+# before)
+PORTAL.opened[told=1]     +"{arg?\n{@open}.|a door opening}"
+PORTAL.opened[told=2]     +"{arg?\n{Actor} open{s} the shutters.|shutters opening}"
+PORTAL.closed[told=1]     +"{arg?\n{@close}.|a door shutting}"
+PORTAL.closed[told=2]     +"{arg?\n{Actor} close{s} the shutters.|shutters shutting}"
+PORTAL.slammed[told=1]    +"{arg?\n{@slam}.|a door slamming}"
+PORTAL.keyed[told=1]      +"{arg?\n{@unlock}.|a key in a lock}"
+PORTAL.key_locked[told=1] +"{arg?\n{@lock}.|a key in a lock}"
+PORTAL.rebarred[told=1]   +"{arg?\n{@bar}.|a bar dropping}"
+PORTAL.lifted[told=1]     +"{arg?\n{@lift}.|a bar scraping}"
+PORTAL.unbarred[told=1]   +"{arg?\n{@unbar}.|a door opening}"
+PORTAL.forced[told=1]     +"{arg?\n{@burst}.|a door bursting}"
+PORTAL.held[told=1]       +"{arg?\n{@held}.|a door creaking}"
+PORTAL.broke_down[told=1] +"{arg?\n{@broke}.|a door crashing in}"
+PORTAL.picked[told=1]     +"{arg?\n{@picked}.|a lock clicking}"
+PORTAL.raised[told=1]     +"{arg?\n{@raise}.|chains rattling}"
+PORTAL.lowered[told=1]    +"{arg?\n{@lower}.|iron crashing down}"
+PORTAL.bent[told=1]       +"{arg?\n{@bent}.|iron groaning}"
+
+# ---- A trap (E_TRAP: to, TO_*; tk its kind, tt its trigger, touch found by it in the dark).  A timed work's outcome
+# worded to read alone after its first words
+
+@pit        "The floor gives way beneath you: a pit{tk>1?!|, spikes at its foot!}"
+@set        "{tt?A plate sinks under your foot with a click. |A wire parts against your shin. |As the door opens, something clicks. |}"
+            "{tk-3?Stones crash down from above!|A blade scythes out of the wall!|Darts hiss out of the wall!|A cloud of choking gas billows up!"
+            "|Somewhere near, a bell clangs, loud and long.}"
+@fingers    "{tk>2?Your fingers find the edge of a cover in the floor: |{tt?Your fingers find the edges of a plate set in the floor: "
+            "|Your fingers find a wire stretched across the floor: |Your fingers find a wire that runs to the door: }}{trap tk tt}."
+
+TRAP.sprung             "{tk>2?{@pit}|{@set}}"
+TRAP.dodged             "{tk>2?{@pit}|{@set} You throw yourself clear.}"
+TRAP.resisted           "{tk>2?{@pit}|{@set} You hold your breath and stagger clear of it.}"
+TRAP.choked             "{tk>2?{@pit}|{@set} You choke on it; everything goes black, and you come to some time later.}"
+TRAP.opened             "The pit's cover falls in."
+TRAP.noticed[touch=1]   "{@fingers}"
+TRAP.noticed            "You stop short: just ahead is a trap, {trap tk tt}."
+TRAP.found[touch=1]     "{@fingers}"
+TRAP.found              "You find a trap: {trap tk tt}."
+TRAP.disarmed           "You have it: the trap is disarmed."
+TRAP.not_yet            "The trap defeats you, for now."
+TRAP.fumbled            "Your hand slips: the trap goes off!"
+TRAP.assessed           "You make out how it works: now to disarm it."
+TRAP.puzzled            "You can't make out how it works."
+TRAP.cant               "It's set by magic: you've no means to undo it."
+TRAP.pit                "There's no disarming a pit: you'll have to go round it."
+TRAP.clean              "You go over it carefully, and find no trap."
+TRAP.known              "You know of a trap on it already: {trap tk tt}."
+TRAP.none               "There's no trap you know of within reach."
+
+# ---- The body and the limbs (E_BEAT, said.txt's kind: beat, WB_*; whose 0 the character, else the actor plus 1; thing
+# the thing's kind, the catalogue's).  Every actor's, its actor whose ({Actor}): a thing dropped or broken, getting up,
+# failing to, falling, one wording, the actor swapped (the user's, 2026-11-11); a creature by its body (the UI's arg:
+# kinds.txt's body, BD_*; the character's BD_TWO).  The denizens' alone: a thing snatched up, drawn, readied, eaten,
+# handed or thrown.  A fall not seen, near: the UI's own unseen.  (limb_words' before, main.c's part 23, 2026-11-11)
+
+kind BEAT beat whose
+own BEAT unseen
+
+@rises      "{arg?get{s} to {its} feet|scrambles to its feet|coils itself up again|rights itself|flutters up again"
+            "|rises again}"
+
+BEAT.drop           +"\n{Actor} drop{s} {its} {kind thing}."
+BEAT.picks          +"{whose?|\nThe {name whose} snatches up {its} {kind thing}.}"
+BEAT.draws          +"{whose?|\nThe {name whose} draws {its} {kind thing}.}"
+BEAT.readies        +"{whose?|\nThe {name whose} unslings {its} {kind thing}.}"
+BEAT.risen[already=1]   +"\nYou are on your feet already."
+BEAT.risen          +"\n{Actor} {@rises}."
+BEAT.not_up[already=1]  +"\nYour legs won't bear you."
+BEAT.not_up         +"\n{Actor} {arg?struggle{s}, but can't get up|scrabbles, but can't get up|writhes, but can't right itself"
+                    "|flails its legs, but can't right itself|flaps, but can't rise|wavers, but can't rise}."
+BEAT.fallen         +"\n{Actor} {arg?fall{s}|goes down|is thrown down|is flipped onto its back|drops to the floor"
+                    "|sinks to the floor}."
+BEAT.limp           +"{whose?\nYou limp.|}"
+BEAT.hop            +"{whose?\nYou hop along on your good leg.|}"
+BEAT.crutch         +"{whose?\nYou lean on the {kind thing} and hobble along.|}"
+BEAT.crawl          +"{whose?\nYou crawl.|}"
+BEAT.stuck          +"{whose?\nYou can't move.|}"
+BEAT.no_run         +"{whose?\nYou can't run on one leg.|}"
+BEAT.broke          +"\n{Actor}{'s} {kind thing} breaks!"
+BEAT.eats           +"\n{Actor} eat{s} a meal."
+BEAT.hands          +"\nThe {name whose} hands {its} {kind thing} to {its} fellow."
+BEAT.threw          +"\nThe {name whose} throws you {its} {kind thing}."
+BEAT.fell           +"\nThe {name whose} throws you {its} {kind thing}; it falls short."
+BEAT.douse          +"\n{Actor} put{s} out {its} {kind thing}."
+BEAT.douse_near     +"\n{Actor} put{s} out the {kind thing}."
+BEAT.douse_more     +"\n{Actor} put{s} out another {kind thing}."
+BEAT.slip           +"\n{Actor} slip{s} in the oil on the floor, and fall{s}."
+BEAT.blaze          +"\nThe oil on the floor catches fire!"
+BEAT.lights         +"\n{Actor} light{s} {its} {kind thing}."
+BEAT.unseen         "You hear something fall."
+BEAT.stows          +"\nThe {name whose} puts {its} {kind thing} away."
+BEAT.puts           +"\nThe {name whose} puts {its} {kind thing} {on?in|on} the {kind other}."
+BEAT.takes          +"\nThe {name whose} takes the {kind thing} from the {kind other}."
+BEAT.dons           +"\nThe {name whose} puts on {its} {kind thing}."
+BEAT.doffs          +"\nThe {name whose} takes off {its} {kind thing}."
+BEAT.hands_to       +"\nThe {name whose} hands {its} {kind thing} to the {name other}."
+BEAT.trap           +"\n{tk>2?{Actor} fall{s} into a pit{tk>1?!|, onto spikes!}|{tk-3?Stones crash down on {actor}"
+                    "|A blade scythes out of the wall at {actor}|Darts hiss out of the wall at {actor}"
+                    "|A cloud of choking gas billows up about {actor}|A bell clangs, loud and long}!{to?| {Actor} leap{s} clear."
+                    "| {Actor} hold{s} {its} breath and stagger{s} clear.| {Actor} choke{s} on it, and fall{s} senseless.}}"
+BEAT.holds          +"\nThe {name whose} takes {its} {kind thing} in hand."
+BEAT.fills          +"\nThe {name whose} fills {its} {kind thing}."
+BEAT.drinks         +"\n{Actor} drink{s} {thing?{its} fill|from {its} {kind thing}}."
+
+# ---- The water's (E_BEAT's WB_WATER ... WB_DOUSED, the character's: wet its band, a swim's how; water_words' before,
+# water.c, overlay 4)
+
+BEAT.water          "{wet?You wade out of the water.|You wade into the water, a foot or two deep.|You wade in up to your waist."
+                    "|You're out of your depth: you swim.}"
+BEAT.swim           "{wet?You struggle to keep afloat.|You swim strongly.|You come up, gasping.}"
+BEAT.under          +"{wet?{nl}You go under!|}"
+BEAT.doused         "The water puts out your light."
+BEAT.surface        "{wet?You tread water.|You strike out for the surface.}"
+
+# ---- Harm (E_HARM, said.txt's kind: hc, HC_*; band the worst wound's, 0 unhurt; a fall's deep, shallow; out, knocked
+# out; caught, a fall stopped by a hold; a blow at a thing's stopped, the striker too hurt).  The UI gives the referee's
+# words of the wounds as text, and its arg 1 if the character's dead of it; its state's words after, the UI's (task.c's
+# state_words: but where nothing's hurt, or it's dead).  (harm_words' before, intro.c, overlay 12)
+
+kind HARM hc
+
+@caught     " You snatch at a hold as you go, and it holds: you hang there, and climb on."
+@tail       "{arg?{out?| Everything goes black; you come to some time later.}|{nl}You are dead.}"
+
+HARM.struck         +"{band?| {band-1?You hurt yourself on it|Something gives as you strike it|You are crushed against it}: "
+                    "{text}.}{stopped?| You stop: you are too hurt to go on.}{@tail}"
+HARM.fall[caught=1] +"{@caught}"
+HARM.fall           +"{band?{deep?{shallow? You land, shaken, but unhurt.| You come down in the shallows with a splash, "
+                    "shaken, but unhurt.}| You plunge into the water, shaken, but unhurt.}|{deep?{shallow? You land hard: "
+                    "| You come down in the shallows with a splash: }| You plunge into the water: }{text}.{@tail}}"
+HARM.any[caught=1]  +"{@caught}"
+HARM.any            +"{band? It does you no harm.| It hurts you: {text}.{@tail}}"
+
+# ---- The long task's (E_TASK, said.txt's kind: te, TE_*).  The missiles' (slice 4.7's: shot why there's none, how many
+# gathered, 1 loaded already; arms the launcher's or the missile's kind: shot_words' before, shots.c, overlay 1); and
+# what's said of no task, no foe, no way, a task stopped or asked about (task_words' own lines before: text what it was
+# doing, "digging", task.c's doing_of)
+
+kind TASK te
+
+@stop       "\nYou stop {text}."
+@keep       "\nKeep {text}?"
+
+TASK.stopped        +"{@stop}"
+TASK.hit            +"{@stop}"
+TASK.near           +"{@stop}"
+TASK.ask_seen       +"{@keep}"
+TASK.ask_heard      +"{@keep}"
+TASK.ask_tired      +"\nYou're tiring.  Keep {text}?"
+
+TASK.no_shot        "{shot?You can't shoot now.|You hold nothing to shoot with.|You have nothing left to shoot."
+                    "|It's out of range.|You have no clear shot at it.|Someone's in the way of your shot."
+                    "|Your mark is gone from sight.|Your hands are full: put something down first.|You can't shoot now.}"
+TASK.gathered       +"{shot?{nl}You find nothing to gather.|\nYou gather up 1 {kind arms}{-s}.|\nYou gather up {shot} {kind arms}.}"
+TASK.readied        +"\nYou take up your {kind arms}."
+TASK.loaded[shot=1] +"\nYour {kind arms} is loaded already."
+TASK.loaded[arms=KI_CROSSBOW]   +"\nYou span the {kind arms} and set a bolt in it."
+TASK.loaded[arms=KI_SLING]      +"\nYou set a stone in your {kind arms}."
+TASK.loaded         +"\nYou nock an arrow to your {kind arms}."
+TASK.cant           "There's no stopping part way up: you cling on and climb."
+TASK.ask_hurt[health=H_BADLY]   +"\nYou're badly hurt.  Keep fighting?"
+TASK.ask_hurt       +"\nYou're critically hurt.  Keep fighting?"
+TASK.no_foe         "{shock?No foe is left beside you.|You're in no state to fight.|No foe is left in your sights.}"
+TASK.free           "{none?You aren't engaged.|You see nothing to flee from.|There's no way back.|You see nothing to flee from.}"
+
+# ---- The rest of the long task's (stage 3, 2026-11-11: task_words' sayf and msg lines, robbed's, the reach's own,
+# reach_said's 25 by verb).  The UI gives: obj the foe as it's said ("the giant rat", "something": task.c's foe), or what
+# it's done to; text what it was doing (doing_of), or the journey's place, or a step's thing with its word ("old torch");
+# instr a battering's striker; its arg the UI's choice (a step's verb less SV_OFF, a light's plural, the way told).
+# Its own: step, a step of the reach begun (the verb its arg); bare, a bare part's blow stopped short; coins, robbed
+# unawares as it lay, told as it's up
+
+own TASK step bare coins
+
+# A timed work at a door begun, every actor's (the user's, 2026-11-11: the character's here, a denizen's DEN rows): obj
+# what it's done to (task.c's noun), none a denizen's
+
+@forcing    "{Actor} set{s} to forcing {obj?the door|{obj}}"
+@picking    "{Actor} set{s} to picking the lock"
+@heaving    "{Actor} set{s} to heaving at {obj?the portcullis|{obj}}"
+@winding    "{Actor} set{s} to winding the winch"
+@bending    "{Actor} set{s} to bending the bars"
+
+TASK.not            +"\nYou aren't {obj}: you're {text}."
+TASK.idle           +"{arg?{nl}You aren't doing anything to stop.|{nl}You stop there.|{@stop}}"
+TASK.engaged        +"{still?\n{Obj} engages you|\nYou're engaged with {obj}}: you stop {text}."
+TASK.away           +"\nQuicker, {obj} backs away from you."
+TASK.fight          +"{still?{quiet?\nYou fight back against {obj}.|}|\nYou turn to {obj}.}"
+TASK.break          +"\nYou {how?back away from|break away from|run from} {obj}."
+TASK.low            +"\nYour {kind lamp} {arg?is|are} burning low."
+TASK.out            +"{arg?\nYour {kind lamp} gutters and goes out|\nYour {kind lamp} gutter and go out"
+                    "|\nThe {kind lamp} gutters and goes out|\nThe {kind lamp} gutter and go out"
+                    "|\nOne of your {kind lamp}s gutters and goes out|\nOne of your {kind lamp}es gutters and goes out}"
+                    "{text?.|: you stop {text}.}"
+TASK.fetched        +"\n{Obj} {ft?picks up the {kind thing}|hands you the {kind thing}|can't find the {kind thing} where it lay"
+                    "|can't carry the {kind thing}|has {they by?its|their} hands full: {they by?it|they} can't take the {kind thing}"
+                    "|sets the {kind thing} down at your feet|takes the {kind thing}|can't get to the {kind thing}}."
+TASK.fetched[ft=FT_STOLEN]  +"\nYou take {obj}'s {kind thing}."
+TASK.fetched[ft=FT_BARE]    +"\nYou find nothing on {obj} worth the taking."
+TASK.fetched[ft=FT_ATE]     +"\n{Obj} eats it."
+TASK.fetched[ft=FT_FULL]    +"\n{Obj} holds out the {kind thing}, but your hands are full and there's no room for it."
+TASK.fetched[ft=FT_ROBS]    +"\nYou {thing?go through|slip a hand into} {obj}'s {thing?things|purse}."
+TASK.fetched[ft=FT_ROBFAR]  +"\n{Obj} is out of your reach."
+TASK.fetched[ft=FT_AWAKE]   +"\n{thing?{Obj} isn't helpless: {they by?it|they} would stop you.|{Obj} is awake: {they by?it|they} would feel your hand.}"
+TASK.gift                   +"\nYou offer {obj} the {kind thing}."
+TASK.gift[how=GF_FAR]       +"\n{Obj} is out of reach: go up to {they by?it|them} first."
+TASK.gift[how=GF_DOWN]      +"\n{Obj} lies senseless: {they by?it|they} can't take it."
+TASK.gift[how=GF_NOHEED]    +"\n{Obj} pays no heed: there's no mind in {they by?it|them} to sway."
+TASK.gift[how=GF_NOUSE]     +"\n{Obj} has no use for it."
+TASK.gift[how=GF_SPURNS]    +"\n{Obj} won't take it: {they by?it's|they're} offended."
+TASK.fed                    +"\nYou have nothing to {how?eat|drink}."
+TASK.robbed         +"{caught?{purse?\n{Obj} goes through your things as you lie helpless, and takes what {they by?it finds|they find}.|}"
+                    "|{asleep?\nYou catch {obj} at your purse!|\nYou wake to find {obj} at your purse!}}"
+TASK.coins          "{arg?You find your coins gone: someone robbed you as you lay.|You come round to find someone has been through your things.}"
+TASK.learnt         "You start to learn drawing."
+TASK.begun[task=LT_TRAVEL]  +"\nYou head back toward {text}."
+TASK.begun[task=LT_STUDY]   +"\nYou study the mechanism."
+TASK.begun[task=LT_TRACK]   +"\nYou cast about for tracks."
+TASK.begun[task=LT_SNIFF]   +"\nYou sniff the air."
+TASK.begun[task=LT_CLIMB]   +"\nYou set to climbing through the window."
+TASK.begun[task=LT_FORCE]   +"{arg?\n{@forcing}.|a door creaking}"
+TASK.begun[task=LT_PICK]    +"{arg?\n{@picking}.|a faint scratching}"
+TASK.begun[task=LT_HEAVE]   +"{arg?\n{@heaving}.|iron scraping}"
+TASK.begun[task=LT_WIND]    +"{arg?\n{@winding}.|a winch cranking}"
+TASK.begun[task=LT_BEND]    +"{arg?\n{@bending}.|iron groaning}"
+TASK.begun          +"{instr?\nYou set to {text}.|\nYou set to battering {obj} with the {instr}.}"
+TASK.bare           +"\nYou {arg?punch|punch|kick|butt} {obj} with your bare {arg?hands|hands|feet|head}, but stop short of"
+                    " hurting yourself."
+TASK.ask_short      +"  Keep at it?"
+TASK.there          +"{arg?\nYou're in {text} already.|\nYou're {text} already.|\nYou're back in {text}.|\nYou're back {text}.}"
+TASK.forgot         +"{arg?\nYou don't remember the way to {text}.|\nYou no longer remember the way to {text}.}"
+TASK.unsure         "You've lost your bearings: you can't tell which way to go."
+TASK.astray         +"\nYou've lost your way: you can't find {text}."
+TASK.elsewhere      +"{text?{nl}You came in on a level above this one.|\n{Text} isn't on this level.}"
+
+# The reach's (HOUSE.md's reach: the world's step planner's steps, a verb SV_* and its word SM_*): a step's first
+# words by its verb (its arg), text its thing with the word that tells it apart ("old torch", "spent torch"); a grope
+# failed; the pack left off as it's stopped part way; a fire-maker's try (reach_said's before, main.c's part 19).  A
+# step the world's things also do is said in the world's words, its SA row's piece (@doff, @don, @douse, @put_in,
+# @stow, @light: one wording an action, the world's, the user's, 2026-11-13); obj where it goes (the pack, the sconce,
+# the scabbard: the world's ireq.mat, its kind)
+
+@steps      "{arg?{@doff}|{@doff}, and set it down at your feet|{@don}"
+                    "|let the {text} fall, still burning|lay the {text} on the ground, still burning"
+                    "|lay the {text} down too, still lit|set the other {text} down|set to dipping the {text}"
+                    "|reach into the {text}|hold the {text} open|get out the {text}|let the {text} fall|put away the {text}"
+                    "|{@douse}|go to {@douse}: that will leave you in the dark"
+                    "|{@light} from the burning one|set the {text} down at your feet|take up the {text}"
+                    "|set to sharpening the {text}|strike a spark|{@put_in}|sling the {text}"
+                    "|{@put_in}|{@stow}|{@stow} too|leave the {text} behind|keep the {text} in hand}"
+
+TASK.step           +"\nYou {@steps}."
+TASK.fumble         +"\nYou fumble for your {kind named}."
+TASK.packed         +"{task? Your {kind named} is in your hand.| Your {kind named} lies at your feet.}"
+TASK.kindled        "{named?It doesn't catch.|It catches.}"
+TASK.tended         "{text}"
+TASK.prayed         "You rise from your prayers{arg?. If anyone heard, no sign of it came; still, the quiet hour has steadied you."
+                    "|. The rites slipped from you and {text} seemed far away; still, the quiet hour has eased your mind."
+                    "|. The words came haltingly, but you feel steadier for the hour given to {text}."
+                    "|, calmer, sure that {text} has heard you.|. {text}'s peace settles on you, deep and sure.}"
+
+# ---- A walk's beats as it goes (E_BEAT's WB_QUIET ... WB_SPENT, the character's: beat_words' and felt_words' before,
+# task.c's overlays 16 and 17).  The UI gives its arg: in the dark (1) or not, a passage's bend's bearing (1 plus its
+# sixteenth, by the north the character believes in), a dark walk's heading, a thing's plural, a side's change; obj
+# and instr a swat's foe and the thing swung
+
+@head       "{arg?north|northeast|east|southeast|south|southwest|west|northwest}"
+@pr         "{nl}The passage turns right."
+
+BEAT.quiet          "{arg?You go on down the passage.|You feel your way on.}"
+BEAT.turn           +"{arg?{side?{nl}The way turns right.|{nl}The way turns left.|{nl}The way turns right.|{nl}The way bends.}"
+                    "|{side?{@pr}|{nl}The passage turns left.|{@pr}|\nThe passage bends away {arg?|north|north-northeast"
+                    "|northeast|east-northeast|east|east-southeast|southeast|south-southeast|south|south-southwest"
+                    "|southwest|west-southwest|west|west-northwest|northwest|north-northwest}.}}"
+BEAT.door           "You go through a doorway."
+BEAT.up             "The way rises."
+BEAT.down           "The way falls away."
+BEAT.tells          "Your blows begin to tell on it."
+BEAT.gives          "It's starting to give."
+BEAT.on             "You keep at it."
+BEAT.sides          +"{arg?\nThe wall to your left ends.|\nThe wall to your right ends.|\nYou feel a door to your left."
+                    "|\nYou feel a door to your right.|\nA wall begins to your left.|\nA wall begins to your right.}"
+BEAT.feel           +"{gait?\nYou feel your way {@head}.|\nYou {gait?|sprint|walk|jog|run|sprint} {@head} into the dark.}"
+BEAT.felt           "{fa?Your hands find no wall within reach that way.|Your hands meet a wall.|You feel a door before you."
+                    "|Your hands meet iron bars.|The floor falls away before you.|The floor rises steeply before you."
+                    "|The floor falls away before you: the edge of a pit.}"
+BEAT.thing          +"\nYour foot finds something on the floor: {arg?{a}|some} {kind thing}."
+BEAT.trip           +"\nYou trip over something on the floor ({arg?{a}|some} {kind thing}), and go sprawling; you pick"
+                    " yourself up."
+BEAT.stumble        +"\nYou stumble over something on the floor ({arg?{a}|some} {kind thing}), but keep your feet."
+BEAT.hit            +"\nYou {gait?run headlong|sprint headlong|walk|jog headlong|run headlong|sprint headlong} into"
+                    " {fa?|a wall|a door|iron bars||a rise in the floor|}{gait?!|!|.|!}"
+BEAT.off[fa=FA_PIT]     "The floor drops away under your feet: a pit!"
+BEAT.off            "You blunder over the edge of a drop!"
+BEAT.short[fa=FA_PIT]   "You stop short, teetering, at the edge of a pit."
+BEAT.short          "You stop short, teetering, at the edge of a drop."
+BEAT.swat           +"\nYou swat at {obj} with the {instr}, but it seems ineffectual."
+BEAT.spent[thing=KI_RATIONS]    +"\nThat was the last of your {kind thing}."
+BEAT.spent[thing=KI_BANDAGES]   +"\nThat was the last of your {kind thing}."
+BEAT.spent[thing=KI_WATER]      +"\nYour waterskin is empty."
+BEAT.spent[thing=KI_INK]        +"\nYour {kind thing} is dry."
+BEAT.spent[thing=KI_QUILL]      +"\nYour {kind thing} is worn out."
+BEAT.spent          +"\nYour {kind thing} is worn to nothing."
+BEAT.fumbles        +"{whose?|\nThe {name whose} fumbles for {its} {kind thing}.}"
+BEAT.tosses         +"\nThe {name whose} throws {its} {kind thing}."
+BEAT.robs           +"\nThe {name whose} {purse?goes through|slips a hand into} the {name foe}'s {purse?things|purse}."
+
+# ---- The state a harm leaves the character in (HARM's own state: its arg the condition, shock (its text the ruleset's
+# words for it, RS_HELLO's: "in shock"), bleeding, a leg, an
+# arm, times 2, plus 1 told already this answer: "still"; state_words' before, task.c's overlay 7)
+
+own HARM state
+
+HARM.state          +"{arg? You are {text}.| You are still {text}.| You are bleeding badly.| You are still bleeding badly."
+                    "| Your leg won't bear you.| Your leg still won't bear you.| Your arm hangs useless."
+                    "| Your arm still hangs useless.}"
+
+# ---- A denizen's doings, seen or heard (E_DEN, said.txt's kind: de, DE_*; who the actor plus 1).  Seen, its row's
+# first words ({Actor}: "The dwarf miner", "Grub"), the actor swapped into the words every actor's are: one wording an
+# action, the character's own the same piece's (the user's, 2026-11-11); heard (the UI's arg 1, said_q: the words left
+# in lb for the heard words, caps.c's), what it sounds like.  A pastime seen: text its words (tell.c's).  The rest the
+# denizens' alone (a rally, a snore, its fellows talked to, the alarm, a blow at a door, a door hung, a way walled up).
+# An actor's act of the one set's (a door's, a portcullis's, a window's work; a timed work begun; a dig) told by its own
+# kind's rows, its den form's (PORTAL's and DIG's [told=...], TASK.begun's every actor's: step 11's (c), one20f).
+# (main.c's noise_told and door_words before, parts 14 and 18)
+
+kind DEN de
+
+DEN.rally           +"{arg?\n{Actor} rallies {its} fellows.|a rallying shout}"
+DEN.snore           +"{arg?\n{Actor} snore{s}.|snoring}"
+DEN.talk            +"{arg?\n{Actor} says something to {its} fellow.|voices}"
+DEN.alarm           +"{arg?\n{Actor} raise{s} the alarm.|a shout of alarm}"
+DEN.batters         +"{arg?\n{Actor} batter{s} at the door.|blows on a door}"
+DEN.hangs           +"{arg?\n{Actor} hang{s} a new door.|hammering}"
+DEN.walls           +"{arg?\n{Actor} wall{s} up the way.|stones being laid}"
+DEN.turns           +"{arg?\n{Actor} turn{s} a key in a lock.|a key in a lock}"
+DEN.pries           +"{arg?\n{Actor} strain{s} at a locked lid.|wood creaking}"
+DEN.searches        +"{arg?\n{Actor} start{s} searching about.|rummaging}"
+DEN.any             +"\n{Actor} {text}."
+DEN.closes          +"{arg?\n{@closes}.|something closing in}"
+DEN.aims            +"{arg?\n{Actor} take{s} aim at {foe?you|the {name foe}}.|a bowstring drawn}"
+DEN.drags           +"{arg?\n{Actor} strain{s} at something heavy.|something heavy scraping}"
+DEN.cry             +"{arg?|a cry of pain}"
+DEN.crycut          +"{arg?|a cry of pain cut short}"
+DEN.backs           +"{arg?\n{Actor} {flee?back{s}|break{s}} away from {foe?you|the {name foe}}.|footsteps}"
+DEN.fights          +"{arg?\n{Actor} close{s} with the {name foe}.|fighting}"
+DEN.seem0           +"{arg?\n{Actor} seem{s} hostile now.|}"
+DEN.seem1           +"{arg?\n{Actor} seem{s} unfriendly now.|}"
+DEN.seem2           +"{arg?\n{Actor} seem{s} wary of you now.|}"
+DEN.seem3           +"{arg?\n{Actor} seem{s} indifferent to you now.|}"
+DEN.seem4           +"{arg?\n{Actor} seem{s} friendly now.|}"
+DEN.seem5           +"{arg?\n{Actor} seem{s} your ally now.|}"
+
+# ==== The UI's own kinds (dq0.h's UK_*, msgs.def's: no world's event, the UI's words of its own; narration as data,
+# stage 4, 2026-11-12).  The UI fills one and has it worded, as an outcome event is
+
+# ---- A throw told (UK_THROW: ir, IR_*; how, TH_*; hard; obj the thing thrown, "it" none named; text the mark).  No
+# mark seen, none carried: the refusals' (say_no's).  (resolve.c's throw_words before, overlay 10)
+
+THROW.ok            +"\nYou throw the {obj}{hard?| hard} at the {text}{how?: it strikes it.|, and miss: it lands beside it."
+                    "|, but it's too far: it falls short.|.}"
+THROW.no            +"\nThe {obj} isn't a thing you can throw."
+THROW.full          "Throw it at what? (throw the dagger at the rat; or name a target: target the rat)"
+THROW.none          "You have nothing in your hands to throw."
+
+# ---- The sky seen (UK_SKY: phase, SKP_*; shows, SKS_*, what shows it, SKS_WAY the sky's own; text the time in words,
+# time.c's), and a shaft's refusals, a rope's (own tore, far).  (time.c's sky and sky_words before, overlays 16 and 1)
+
+own SKY tore far
+
+@fall       "{shows?|comes in at the window|falls from the skylight above|falls from the shaft above"
+            "|falls from far up the shaft above}"
+@where      "{shows?|at the window|in the skylight above|at the top of the shaft above|far up the shaft above}"
+@judge      ": it's {text}, you judge."
+@north      ": it's {text}, and you know which way north lies now."
+
+SKY.none            +"\n"
+SKY.dawn            +"\n{shows?Grey light shows above|Grey light {@fall}}: it's dawn, or near it."
+SKY.day             +"\n{shows?Daylight shows above|Pale daylight {@fall}}: it's day."
+SKY.dusk            +"\n{shows?The light above is fading|Fading light {@fall}}: it's dusk."
+SKY.night           +"\n{shows?Above, it's dark|Stars show {@where}}: it's night."
+SKY.sun             +"\n{shows?You see the sun in the sky|The sun shows {@where}}{@judge}"
+SKY.stars           +"\n{shows?You see the stars|Stars show {@where}}{@judge}"
+SKY.high            +"\n{shows?You see the sun high overhead|The sun stands high {@where}}: it's about midday."
+SKY.low             +"\n{shows?You see the sun low in the sky|The sun shows low {@where}}, but you can't tell east from west:"
+                    " you take it for {text}."
+SKY.sun_watched     +"\nYou watch the sun a while{shows?| {@where}}, its slow way across the sky{@north}"
+SKY.stars_watched   +"\nYou watch the stars a while{shows?| {@where}} as they wheel{@north}"
+SKY.too_high        +"\nThe shaft's mouth is too high to reach."
+SKY.choked          +"\nThe shaft is choked with fallen rock a little way down."
+SKY.let_fall        +"\nIt falls away down the shaft, and you hear it land far below."
+SKY.rope            +"\nYou take hold of the rope."
+SKY.tore            +"\nYou put your weight on the rope: the grapple tears loose and comes clattering down."
+SKY.far             +"\nThe rope's end hangs out of reach."
+
+# ---- The character's ways with a denizen (UK_SWAY: res, SR_*; how, SW_*; now, AT_*, how it seems; order, OR_*; obj the
+# one it's about, "the giant rat", "Grub", "" none named (an order's to every ally); text a name given, a thing to fetch;
+# arg how its attitude moved: 0 won over, 1 warmed, 2 swayed, 3 not, 4 badly; a gift the world's since one17c's, TASK.gift).  One not seen, one an
+# animal out of reach: the refusals' (say_no's).  (sway.c's sway_words before, overlay 15)
+
+@seems      "{now?hostile|unfriendly|wary of you|indifferent to you|friendly|your ally}"
+@moved      "{arg?{folk?It's won over: it will|They're won over: they will} follow you now."
+            "|{folk?It warms to you: it seems|They warm to you: they seem} {@seems} now."
+            "|{folk?It's swayed: it seems|They're swayed: they seem} {@seems} now."
+            "|{folk?It isn't swayed: it seems|They aren't swayed: they seem} {@seems} still."
+            "|It goes badly: {folk?it seems|they seem} {@seems} now.}"
+
+SWAY.none[how=SW_ORDER]     "You have no ally here to hear you."
+SWAY.none                   "You see no one here."
+SWAY.far                    "{Obj} is too far off to hear you."
+SWAY.tongue                 "{Obj} doesn't speak any tongue you know."
+SWAY.beast                  "{Obj} is an animal: words won't reach it (calm it, or befriend it)."
+SWAY.mindless               "{Obj} pays no heed: there's no mind in it to sway."
+SWAY.down                   "{Obj} lies senseless: {folk?it|they} can't hear you."
+SWAY.as_far                 "{Obj} seems {@seems} already: that won't move {folk?it|them} further."
+SWAY.not_ally[how=SW_NAME]  "{Obj} isn't friendly enough to take a name from you."
+SWAY.not_ally               "{Obj} isn't your ally."
+SWAY.cant[how=SW_NAME]      "{text?Name {folk?it|them} what?|You've given names enough.}"
+SWAY.cant                   "{order?Ask {folk?it|them} to do what? (follow me, wait, open the door, go home)"
+                            "|{Obj} doesn't know how to do that.}"
+SWAY.any[how=SW_LOOK]       "{Obj} seems {@seems}."
+SWAY.any[how=SW_NAME]       "{Obj} is {text} now."
+SWAY.any[how=SW_ORDER]      "{order?|{obj?Your allies follow|{Obj} follows} you.|{obj?Your allies wait|{Obj} waits} here."
+                            "|{obj?Your allies go their|{Obj} goes {folk?its|their}} own way.|{Obj} goes to fetch the {text}."
+                            "|{Obj} goes to the door{text}.}"
+SWAY.any                    "{how?|You talk with|You try to win over|You spin a tale to|You threaten|You speak softly to"
+                            "|You coax|} {obj}. {@moved}"
+
+# ---- A blow (UK_FIGHT, an E_FIGHT's record worded: out, O_*, the UI's own gone, bled, bound for FO_*, and stray, a
+# miss's stray at one beside the mark; who the attacker, {actor?the character's|a denizen's}; w4 the attacker's name,
+# obj the defender's (none the character: "you"), "The giant rat", "Something" not seen (au, du); instr the attacker's
+# weapon (wk: 1 a foot, 2 a head, 3 a bite, 4 claws, 5 none named); w5 what the defender fended it off with; w6 and text
+# the strikes' lines (s2, s3: 1 a wound, "a serious cut to its left thigh (S2)", 2 the armour that stopped it, "your
+# leather tunic", 0 no harm); then what it left them in (adead ... flees), a black-out told once an answer (black); arg
+# the attacker's body.  A grapple's (O_HOLD ... O_LETGO): the character's hold.  (blows.c's fight_words and grip_words
+# before, overlays 6 and 19)
+
+own FIGHT gone bled bound stray hurt begun drowned poisoned caught starved
+
+@A          "{w4?You|{au?The {w4}|Something}}"
+@a          "{w4?you|{au?the {w4}|something}}"
+@D          "{obj?You|{du?The {obj}|Something}}"
+@d          "{obj?you|{du?the {obj}|something}}"
+@st2        "{s2?, but does no harm|: {w6}|, but the blow glances off {w6}}"
+@st2y       "{s2?{actor?, but do no harm|, but does no harm}|: {w6}|, but the blow glances off {w6}}"
+@st3        "{s3?, but does no harm|: {text}|, but the blow glances off {text}}"
+@st3n       "{s3?{obj?, but do no harm|{dfolk?, but does no harm|, but do no harm}}|: {text}|, but the blow glances off {text}}"
+@st3d       "{s3?{dfolk?, but does no harm|, but do no harm}|: {text}|, but the blow glances off {text}}"
+@strike     " strike at {@d} with your {instr}"
+@its        " strikes at {@d} with {its} {instr}"
+@blow       "{first?{@A}|Quicker, {@a}}{thrown?{missile?{actor?{wk?{@strike}| kick at {@d}| butt at {@d} with your {instr}"
+            "|{@strike}}|{wk?{@its}|{@its}|{@its}| bites at {@d}| claws at {@d}| strikes at {@d}}}"
+            "|{actor? shoot at | shoots at }{@d}{instr?| with {its} {instr}}}"
+            "|{actor? throw your | throws {its} }{instr}{hard? at | hard at }{@d}}"
+@black      "{w4?{black? Everything goes black.| Everything goes black again.}| {afolk?It falls|They fall} senseless.}"
+@blackd     "{obj?{black? Everything goes black.| Everything goes black again.}| {dfolk?It falls|They fall} senseless.}"
+@after      "{adead?{ddead?{again?{adown?{ddown?|{@blackd}}|{@black}}|}| {@D} {obj?are|falls} dead.}"
+            "| {@A} {w4?are|falls} dead.}{flees?|{obj? {afolk?It flees.|They flee.}| {dfolk?It flees.|They flee.}}}"
+            "{aflees?| {afolk?It flees.|They flee.}}"
+
+FIGHT.gone              "{@D} is out of reach."
+FIGHT.bled              "{au?{@A} collapses, bled white.|}"
+FIGHT.bound             "{au?{@A} binds {its} bleeding wound.|}"
+FIGHT.rise              "{@A} {@rises}."
+FIGHT.stray             "{actor?Your |{afolk?Its |Their }}{thrown?shot|{instr}} strikes {@d} instead{@st2}.{@after}"
+FIGHT.hold              "{@A} {actor?seize|seizes} {@d} and {actor?hold|holds} {obj?you|{dfolk?it|them}} fast.{@after}"
+FIGHT.slip              "{@A} {actor?grapple|grapples} with {@d}, but {obj?you twist|{dfolk?it twists|they twist}} free.{@after}"
+FIGHT.thrown            "{@A} {actor?throw|throws} {@d} to the ground{s2?|: {w6}|}.{@after}"
+FIGHT.pinned            "{@A} {actor?pin|pins} {@d} to the ground.{@after}"
+FIGHT.choked            "{@A} {actor?choke|chokes} {@d}.{@after}"
+FIGHT.resists           "{@D} {obj?resist|resists} {actor?your|{@a}'s} hold.{@after}"
+FIGHT.free              "{@A} {actor?break|breaks} free of {obj?your|{@d}'s} grip.{@after}"
+FIGHT.struggles         "{@A} {actor?struggle|struggles} in {obj?your|{@d}'s} grip.{@after}"
+FIGHT.letgo             "{actor?{obj?You aren't holding anyone.|You let go of {@d}.}|{@A} lets go of {@d}.}{@after}"
+FIGHT.dispatch          "{@A} {actor?finish|finishes} {@d} where {dfolk?it lies|they lie}.{@after}"
+FIGHT.caught            "{@A} {actor?are|is} caught going through {obj?your|{@d}'s} things!"
+FIGHT.miss              "{@blow}{actor?, and miss|, and misses}.{@after}"
+FIGHT.dodged            "{@blow}{obj?; you dodge|; {dfolk?it dodges|they dodge}}.{@after}"
+FIGHT.blocked           "{@blow}{obj?; you fend it off with your {w5}|; {dfolk?it fends|they fend} off the blow{shield?| with"
+                        " {dfolk?its|their} {w5}}}{s2?{s3?|{obj?; your blow lands on {afolk?it|them}{@st3}|; {dfolk?it strikes|they"
+                        " strike} {@a} as {dfolk?it does|they do}{@st3d}}}|{@st2y}}.{@after}"
+FIGHT.hit               "{@blow}{@st2y}.{@after}"
+FIGHT.counter_hit       "{@blow}{obj?; you strike back|; {dfolk?it strikes|they strike} back}{@st3n}.{@after}"
+FIGHT.both_hit          "{@blow}{actor?; you strike each other. Your blow|{obj?; you|; they} strike each other. {afolk?Its|Their}"
+                        " blow}{@st2}{obj?; yours|; {dfolk?its|theirs}}{@st3}.{@after}"
+FIGHT.fumble            "{@blow}{f1?|{missile?{actor?, but fumble the blow|, but fumbles the blow}"
+                        "|{actor?, but your shot goes wild|, but {afolk?its|their} shot goes wild}}}"
+                        "{f2?|{obj?; you fumble your guard|; {dfolk?it falters|they falter}}}.{@after}"
+FIGHT.stumble           "{@blow}{f1?|{actor?, but stumble|, but stumbles}}{f2?|{obj?; you stumble|; {dfolk?it stumbles|they"
+                        " stumble}}}.{@after}"
+FIGHT.advantage         "{@blow}{obj?; you see an opening|; {dfolk?it slips|they slip} inside {actor?your|{afolk?its|their}} guard}"
+                        ".{@after}"
+FIGHT.any               "{@blow}.{@after}"
+FIGHT.hurt              "{au?{@A} is hurt by the {instr}: {w6}.{@after}|}"
+FIGHT.begun             "{first?{@A}|Quicker, {@a}}{actor? strike at {@d}|}"
+FIGHT.drowned           "{au?{@A} drowns.|}"
+FIGHT.poisoned          "{au?{@A} collapses, dead of the poison.|}"
+FIGHT.starved           "{au?{@A} collapses, dead of hunger and thirst.|}"
+
+# ---- A refusal (UK_NO: no, U_*, A_*: refuse.c's say_no, the one wording of its meaning; text the thing's name as it's
+# put in, "a door", "The giant rat"; a name not to be said, its nameless form, the next).  (refuse.c's said before,
+# overlay 24)
+
+NO.U_VERB           +"\nI don't know how to {text}."
+NO.U_YET            +"\nYou can't {text} in this game yet."
+NO.U_CANT           +"\nYou can't {text}."
+NO.U_NOTE           +"\nThere's nothing written on {text}."
+NO.U_WHAT           +"\n{text} what?"
+NO.A_SEE_NO         +"\n{@seeno}."
+NO.A_SEE_NONE       +"\nYou see none of those here."
+NO.A_HAVE_NO        +"\nYou have no {text}."
+NO.A_CARRY_NONE     +"\nYou carry none of those."
+NO.A_NO_TAKE        +"\nThere's nothing here to take."
+NO.A_UNSEEN         +"\nYou haven't seen {text} here."
+NO.A_UNSEEN_WAY     +"\nYou haven't seen {text} that way."
+NO.A_FAR            +"\n{text} {folk?is|is|are} out of reach: go up to {folk?it|them} first."
+NO.A_NEARER         +"\nYou can't get near enough to {text}."
+NO.A_NO_MAGIC       +"\nYou've no magic: you never studied the convocations."
+NO.A_NO_PSI         +"\nYou reach for it; nothing stirs."
+NO.A_NO_GODS        +"\nYou know no invocations of {text}'s."
+NO.A_NO_GOD         +"\nYou know no invocations."
+NO.A_OUT            +"\nYou lie senseless."
+NO.A_SENSE          +"\nI don't understand that."
+NO.A_QUOTE          +"\nPut the words in quotes: {text}\"."
+
+# ---- The world's things' words (UK_SA: sa, items.h's SA_*: the world's things.c's say, kinds.c's said[] before;
+# narration as data, stage 5, the user's, 2026-11-12).  The world puts a code and two names in things_text, and the
+# UI's tt words it here, where it stood in the text: text the thing's name ("spent torch", "4 rations"), obj the
+# other's (the pack's, the belt's, a container's; a hold's, the hand's words: "your left hand", "both hands").  Each
+# said on after what's before it: the text's own words, as they were.  A wording another row has is its piece:
+# @seeno the refusal's (NO.A_SEE_NO); @light, @doff, @don, @douse, @put_in and @stow the reach's steps' too (TASK.step's:
+# "You light the torch from the burning one.", "You take off the backpack.", "You stow the torch in your backpack too."):
+# one wording an action, the world's (the user's, 2026-11-13)
+
+last SA
+
+@seeno      "You see no {text} here"
+@light      "light the {text}"
+@doff       "take off the {text}"
+@don        "put on the {text}"
+@douse      "put out the {text}"
+@put_in     "put the {text} in the {obj}"
+@stow       "stow the {text} in your {obj}"
+
+SA.hold             +"You take the {text} in {obj}."
+SA.shift            +"You shift the {text} to {obj}."
+SA.held             +"You hold the {text} in {obj} already."
+SA.hands            +"Your hands are full: stow something, or put it down."
+SA.stow             +"You {@stow}."
+SA.no_pack          +"You have no pack to stow {pl?it|them} in."
+SA.there            +"The {text} {pl?is|are} there already."
+SA.put_in           +"You {@put_in}."
+SA.put_on           +"You put the {text} on the {obj}."
+SA.hang             +"You hang the {text} from your {obj}."
+SA.no_hang          +"The {text} won't hang from a belt."
+SA.no_slot          +"Your {obj} has no room left to hang the {text} from."
+SA.no_belt          +"You have no belt to hang it from."
+SA.not_holder       +"The {obj} won't hold anything."
+SA.run_out          +"The {obj} won't keep the {text}: it would run out."
+SA.wont_go          +"The {text} won't go in the {obj}."
+SA.itself           +"The {text} won't go inside {pl?itself|themselves}."
+SA.put_out          +"Put the {text} out first."
+SA.no_room          +"There's no room there for the {text}."
+SA.too_heavy        +"The {obj} won't bear the {text} as well."
+SA.take             +"You take the {text} from the {obj}."
+SA.not_in           +"{text?You find nothing in the {obj}.|You find no {text} in the {obj}.}"
+SA.don              +"You {@don}."
+SA.worn             +"You wear the {text} already."
+SA.wear_one         +"You wear a {text} already."
+SA.no_wear          +"You can't wear the {text}."
+SA.doff             +"You {@doff}."
+SA.not_worn         +"You aren't wearing any {text}."
+SA.light            +"You {@light}."
+SA.lit              +"The {text} {pl?is|are} lit already."
+SA.no_flame         +"You have nothing to light it with: a tinderbox, or a flame."
+SA.no_light         +"The {text} won't light."
+SA.douse            +"You {@douse}."
+SA.not_lit          +"The {text} {pl?isn't|aren't} lit."
+SA.none_to_light    +"You have nothing to light."
+SA.none_lit         +"You have nothing lit."
+SA.no_such          +"You have no {text} to hand."
+SA.no_other         +"{@seeno}."
+SA.reach            +"The {text} {pl?is|are} out of reach: go over to {pl?it|them} first."
+SA.where            +"Put the {text} in what, or on what?"
+SA.what             +"Which thing? Name it (hold the dagger, put on the cloak ...)."
+SA.in_hand          +" {pl?It's|They're} in your hand."
+SA.in_pack          +" {pl?It's|They're} in your {obj}."
+SA.fixed            +"{@fixed}."
+SA.burnt            +"The {text} {pl?is|are} burnt out."
+SA.no_oil           +"The {text} is out of oil."
+SA.shut             +"The {obj} is closed."
+SA.no_spare         +"You have no other {text}."
+SA.empty            +"The {obj} is empty."
+SA.two_hands        +"You need two good hands to dip the {text}."
+SA.spilt            +"Your hands slip in the dark: oil spills, and the {text} takes none of it."
+SA.no_fill          +"The {text} can't be filled or sharpened."
+SA.no_stone         +"You have nothing to sharpen the {text} with."
+SA.sharp            +"The {text} {pl?is|are} as sharp as {pl?it|they} will go."
+SA.honed            +"You put a fresh edge on the {text}."
+
+# ---- A command's first words, at once, before the world's asked (UK_FIRST: fs, FS_*; arg the verb, FV_*; w4 the word that
+# tells it apart, "spent "; text its name): the action's begun row, the user's D17 (sway.c's first_word, walk_says and
+# walk_ahead's sayf before, overlays 17 and 20)
+
+FIRST.the           +"\nYou {arg?reach for|look for|feel for|look at|head for|try|raise|lift|put down|go over to|feel} the {w4}{text}."
+FIRST.your          +"\nYou reach for your {text}."
+FIRST.into          +"\nYou reach into the {text}."
+FIRST.them          +"\nYou look them over."
+FIRST.it            "You go over to it."
+FIRST.peer          "You peer ahead."
+FIRST.listen        "You listen."
+
+# Every command's first words at once (the user's, 2026-11-17: "You close with the giant rat.", "You count out a
+# farthing."): a blow's, the one beside it closed with, and a shot's, aimed at, each said as it's seen (sway.c's
+# close_word: obj "the giant rat", "Grub", "something"; @closes a denizen's closing with the character too, DEN.closes:
+# "The bandit closes with you."); a count's, counted out before the world splits the lot (count20: n1 the count, 11 past
+# ten, w4 its figures, text the kind's name; n2 1 the name a plural, "pennies", | 2 half of them, | 4 all)
+
+@closes     "{Actor} close{s} with {obj?you|{obj}}"
+@aims       "{Actor} take{s} aim at {obj?you|{obj}}"
+@few        "{n1?|one|two|three|four|five|six|seven|eight|nine|ten|{w4}}"
+
+FIRST.close         +"\n{@closes}."
+FIRST.aim           +"\n{@aims}."
+FIRST.count[n2=2,3,4,5] +"\nYou count out {n2?||half the {plural}|half the {text}|the {plural}|the {text}}."
+FIRST.count[n2=1]   +"\nYou count out {n1?|{a} {single}|{w4} {text}}."
+FIRST.count         +"\nYou count out {n1?|{a} {text}|{@few} {plural}}."
+# A way between strata set out on, at once, the stratum come to told as it gets there (task.c's turned_says, the world's
+# link_out: arg its kind, level.h's O_STAIRS_UP ... O_LADDER_DOWN, O_RAMP_UP, O_RAMP_DOWN)
+FIRST.link          +"\nYou start {arg?up the stairway|down the stairway|up the ladder|down the ladder|||||up the long slope"
+                    "|down the long slope}."
+# An attack's target out of reach, walked over to first (sway.c's close_word: obj its name as it's seen, "the small orc",
+# "Grub", "something")
+FIRST.over          +"\nYou go over to {obj}."
+# A denizen looked at, asked of, given to, by its name as it's seen (the user's, 2026-11-18: "You look at the giant
+# rat.", as an attack does; arg FIRST.the's first four, FV_*)
+FIRST.seen          +"\nYou {arg?reach for|look for|feel for|look at} {obj}."
+# A count of more than it carries, as the UI's own view has it (the user's, 2026-11-18: no "You count out" then; n1
+# how many it has, w4 its figures): the world's "You drop it." after it
+FIRST.only          +"\nYou have only {@few}."
+
+# ---- The character's own state, its body and its bearings (UK_SELF: my, MY_*; v a number or a choice, n2 another; text
+# a heading's name, the time in words).  The status's lines (task.c's facing_words), a turn's and a step's first words
+# (turned_says), a pose (main.c's pose_words), the air and the background heard (bg_words), a stance (blows.c's
+# fight_note: its words left in lb, said_q), the time told (time.c's time_told).  (Their sayf lines before, narration as
+# data's rest, 2026-11-15)
+
+@bg         "{v?|water trickling somewhere near|the wind in a shaft near by|those about you moving}"
+
+SELF.want           +"\nHunger and thirst: {v?not hungry|hungry|very hungry|starving|wasting away with hunger}, "
+                    "{n2?not thirsty|thirsty|very thirsty|parched|dying of thirst}."
+SELF.limb           +"\nYour {v?left arm|right arm|left leg|right leg} is useless."
+SELF.limp           +"\nYou limp."
+SELF.pos            +"\nPosition: {v?|lying down|crouching|kneeling|sitting}."
+SELF.hidden         +"\nYou are hidden."
+SELF.under          +"\nWater: under it, holding your breath."
+SELF.swim           +"\nWater: swimming."
+SELF.deep           +"\nWater: {v?{v} feet|a foot|{v} feet} deep where you stand."
+SELF.facing         +"\nFacing: {text}{v?|, you think; you've lost your bearings}."
+SELF.step           +"\nYou step {v?forward|ahead to your right|to your right|back to your right|back|back to your left"
+                    "|to your left|ahead to your left}."
+SELF.setoff         +"\nYou set off {text}."
+SELF.face           +"\nYou turn {v?|back }to face {text}."
+SELF.pose           +"\nYou {v?|lie down|crouch|kneel|sit down}."
+SELF.posed          +"\nYou are {v?|lying|crouching|kneeling|sitting} already."
+SELF.draught        +"\nYou feel a {v?|faint ||strong }draught from {n2?ahead|ahead to your right|your right|behind you to your right"
+                    "|behind you|behind you to your left|your left|ahead to your left}."
+SELF.still          "The air is still."
+SELF.heard          +"\nYou hear nothing{v?| but {@bg}}."
+SELF.behind         +"\nBehind it all, {@bg}."
+SELF.stance         +"{v?You will defend yourself as best you can.|You will block.|You will dodge.|{text}"
+                    "|You will not defend yourself.||There's nothing like that here to fight.|There's nothing beside you to fight.}"
+SELF.time           +"\nIt{v?'s {text}.|'s about {text}, you think.|'s some time around {text}, you'd guess."
+                    "| must be {text}, you'd guess, but you can't be sure.}"
+SELF.lost           +"\nYou've {v?lost all track of the time down here|no idea how long you slept|no idea how long you lay senseless}"
+                    ": it could be {text}."
+SELF.noise          +"You hear {v?{text}|a muffled {w4}|muffled {text}|a noise|something moving} {n2?ahead|ahead to your right"
+                    "|to your right|behind you to your right|behind you|behind you to your left|to your left|ahead to your left}."
+
+# ---- The world's parts' own sentences (UK_SA, as the catalogue's: the world's put_say puts the code and two names in
+# things_text; things.c's parts 36, 48, 100 and 101, s_doff_feet, wcloth.c's and wwater.c's free text before: narration as
+# data's rest, 2026-11-15).  text the thing's name, obj the other's (a fuel, a hand's side or its words, a count, "it")
+
+@fill       "You fill the {text} from the {obj}"
+@soak       "You soak the {text} in the {obj}"
+
+SA.no_lid           +"The {text} has no lid."
+SA.no_close         +"You can't close the {text}."
+SA.no_open          +"You can't open the {text}."
+SA.lock             +"You lock the {text} with its key."
+SA.unlock           +"You unlock the {text} with its key."
+SA.no_lock          +"The {text} has no lock."
+SA.lock_broke       +"The {text}'s lock is broken."
+SA.locked_already   +"The {text} is locked already."
+SA.no_key           +"The {text} has a lock, but you have no key to it."
+SA.closed_already   +"The {text} is closed already."
+SA.close            +"You close the {text}."
+SA.tie              +"You tie the {text} shut."
+SA.stopper          +"You stopper the {text}."
+SA.open             +"You open the {text}"
+SA.untie            +"You untie the {text}"
+SA.unstopper        +"You unstopper the {text}"
+SA.is_open          +"The {text} isn't locked: it's open."
+SA.open_already     +"The {text} is open already."
+SA.not_locked       +"The {text} isn't locked."
+SA.no_fit           +"Your key doesn't fit its lock."
+SA.no_picks         +"You have nothing to pick its lock with."
+SA.picked           +"You pick the lock of the {text}."
+SA.not_picked       +"You fail to pick the lock of the {text}."
+SA.locked           +"The {text} is locked."
+SA.forced           +"You force the {text}, and its lock bursts open"
+SA.not_forced       +"The {text} holds: its lock doesn't give."
+SA.no_thing         +"You have no such thing."
+SA.fill_what        +"Fill what?"
+SA.no_fuel          +"The {text} {pl?takes|take} no fuel: {pl?it burns|they burn} away."
+SA.no_fuels         +"You have nothing to fill it with: {obj}."
+SA.wont_burn        +"The {text} won't burn that."
+SA.full             +"The {text} has all it can take."
+SA.fill             +"{@fill}."
+SA.filled           +"{@fill}, and it's empty now."
+SA.soak             +"{@soak}."
+SA.soaked           +"{@soak}, and it's empty now."
+SA.doff_feet        +"Your hands are full: you take off the {text} and set {pl?it|them} down at your feet."
+SA.both_hands       +"The {text} {pl?takes|take} both hands."
+SA.arm              +"Your {obj} arm is useless."
+SA.one_hand         +" You can't hold the {text} in one hand."
+SA.hand_holds       +"Your {obj} hand holds the {text}."
+SA.both_your        +"The {text} {pl?takes|take} both your hands."
+SA.hands_empty      +"Your hands are empty."
+SA.change           +"You change hands: the {text} in your left, the {obj} in your right."
+SA.leather          +"Leather won't do: the {text} isn't cloth."
+SA.not_cloth        +"You can't do that to the {text}."
+SA.take_off_first   +"You'd have to take off the {text} first."
+SA.empty_first      +"You'd have to empty the {text} first."
+SA.foul             +"The water here is too foul to wash the {text} in."
+SA.no_wash          +"There's no running water here, nor a well, to wash the {text} in."
+SA.clean            +"Washing won't make the {text} any cleaner."
+SA.wash             +"You wash the {text} and wring {obj} out: fit to use again, if not new."
+SA.bandages         +"They're {text} already."
+SA.no_tear          +"You can't tear the {text} into bandages."
+SA.no_cut           +"You can't cut up the {text} with that."
+SA.stout            +"The {text} is too stout to tear by hand: you want a blade to cut it."
+SA.cut              +"You cut the {text} into {obj} bandages."
+SA.tear             +"You tear the {text} into {obj} bandages."
+SA.skin_full        +"Your waterskin is full already."
+SA.no_water         +"There's no water here."
+SA.fill_skin        +"You fill your waterskin."
+SA.lid_open         +"The lid is open: nothing would stay on it."
+
+# ---- A look one way, ahead (UK_AHEAD: ah, AH_*; k the opening's noun, BN_*, or a choice; rel its way, 0 ahead to the
+# left, 1 ahead, 2 ahead to the right; pl its plural ("s", "es") or a choice; far a passage's or a room's squares; room
+# a room's kind, or a closed one's state: closed, barred, locked, they're closed, its shutters, theirs).  Each row one
+# of way.c's say ()s before (focus_words, overlay 13: narration as data's rest, 2026-11-15), so the words wrap where
+# they did.  "So far": an opening's way on to ground not made yet, the look's rest to come (the user's, 2026-11-18);
+# "Peering on, ...": the rest, told after the prompt, its first sentence (the user's, 2026-11-19, L8)
+
+@ahnoun     "{k?passage|doorway|open door|broken door|door|portcullis|window|arrow slit}"
+@ahrel      "{rel?ahead to your left|ahead|ahead to your right}"
+
+AHEAD.peer          "{k?You peer ahead.|You peer ahead into the dark.}"
+AHEAD.cover         +" The spy-hole's cover is on the far side: you can't see through it."
+AHEAD.shut          +" You can't see past the {@ahnoun}{pl?|s|es} {@ahrel}: {room?it's closed|it's barred|it's locked"
+                    "|they're closed|its shutters are closed|their shutters are closed}."
+AHEAD.grille        +" Through the {pl?little window|spy-hole} in the door you see "
+AHEAD.through       +" {k?Down|Through} the {@ahnoun}{pl?|s|es} {@ahrel} you see "
+AHEAD.dark          +"only darkness"
+AHEAD.sky           +"the sky, up a light well"
+AHEAD.passage       +"{k?{pl?{far*SQ_FT} feet of it|{far*SQ_FT} feet of them}|a passage, {far*SQ_FT} feet of it}"
+AHEAD.into          +"into the {room room}"
+AHEAD.on            +", {far*SQ_FT} feet on"
+AHEAD.lit           +", {light}"
+AHEAD.too           +"; the {@ahnoun} {@ahrel} leads there too"
+AHEAD.end           +"."
+AHEAD.glow          +" A {k?light shows|faint glow shows} far off {@ahrel}."
+AHEAD.nothing       +" You see nothing more that way."
+AHEAD.sofar         +" so far"
+AHEAD.onthrough     +" Peering on, {k?down|through} the {@ahnoun}{pl?|s|es} {@ahrel} you see "
+AHEAD.onglow        +" Peering on, a {k?light shows|faint glow shows} far off {@ahrel}."
+AHEAD.onmore        +" Peering on, you see more."
+
+# ---- The look's lists (UK_LIST: lf, LF_*, a sentence with a list in it; UK_LI: li, LI_*, each thing in the list, and the
+# words between them: the user's, 2026-11-16).  {list} the UI's list (said_li: the frame's a entries, struct li each,
+# worded by its LI row: its name the text, its capital w4), joined ", " and " and " before the last; {list;} joined
+# "; "; {list,} joined ", ".  {plural} the text made more than one, its first word's before " of " ("iron pots",
+# "heaps of sand"), {people} a people's way, the whole ("giant rats", "dwarves"); {A} "A", "An" before a vowel.  The
+# things lying about (seen.c's items: obj a surface's name, or part 8's words for where they lie, where_w's; at the
+# place, 0 at the character's feet, 1 on the floor its way r, 2 and 3 the same hidden, 4 part 8's, 5 a surface's, 6 in a
+# pit its way r (sight's hid 8: the user's, 2026-11-18, H10); pl a
+# verb's plural), the denizens seen, as they stir and gone from sight (dens.c's: d squares off, v what it's doing, its
+# twenty-two, then one more, many keeping their distance), the walls felt in the dark (task.c's touch_words: v blinded;
+# at 1 a room's kind d known, 2 a passage).  Their add ()s and strcat ()s before; the words the same
+
+@rel        "{r?ahead|ahead to your right|to your right|behind you to your right|behind you|behind you to your left"
+            "|to your left|ahead to your left}"
+@n          "{n?|one|two|three|four|five|six}"
+@N          "{n?|One|Two|Three|Four|Five|Six}"
+@doing      "{v?.|, watching you.|, coming towards you.|, keeping {folk?its|their} distance.|, following you."
+            "|, waiting.|, digging.|, fighting you.|, fleeing.|, lying senseless.|, asleep.|, eating.|, at work."
+            "|, on watch.|, reading.|, at dice.|, at a board game.|, talking.|, singing.|, drinking."
+            "|, mending {folk?its|their} gear.|, whittling.|, keeping their distance.|, fighting.}"
+
+LIST.lie            +"{at?At your feet |On the floor {@rel} |Hidden at your feet |Hidden on the floor {@rel} |{obj}"
+                    "|On the {obj} |In the pit {@rel} }{pl?lies|lie} {list}."
+LIST.where          +"{obj}{list}."
+LIST.in             +", {list} in it."
+LIST.packed         +"Your drawing things are in your {obj}."
+LIST.den            +"{list}{mail?| in mail}{g?|, armed,|, armoured,|, armed and armoured,}{pl? is| are} {@rel}, "
+                    "{d*SQ_FT} feet away{@doing}"
+LIST.gone           +"{list}{at?| {@rel}}{pl? is| are} gone from sight."
+LIST.stirs          +"Something stirs."
+LIST.nostir         +"Nothing stirs in sight now."
+LIST.heard          +"You hear something close behind you."
+LIST.touch          +"{v?It is dark|You can't see}. You feel {list;}.{at?| This should be the {room d}."
+                    "| You've been along this passage.}"
+
+LI.thing            +"{w4}{f?{@n} {lit?|lit }{plural}|{@n} {sz?things|small things|large things}|something{sz?| small| large}"
+                    "|{q} {lit?|lit }{text}|{kpl?{a}|some} {lit?|lit }{text}}"
+LI.den              +"{f?{text}|{the?{@N}|The {@n}} {people}|{the?{@N}|The {@n}} things|Something|{the?{A}|The} {text}}"
+LI.touch            +"{tk?nothing|a wall|a door|iron bars} {side?|ahead|to your left|ahead and to your left|to your right"
+                    "|ahead and to your right|to your left and to your right|ahead, to your left and to your right}"
+LI.and              +" and "
+LI.comma            +", "
+LI.semi             +"; "
+
+# A thing's own words, the world's (items.h's SAY_LI: things.c's words, the inventory's list, a search's finds, what's in
+# a thing; refuse.c's tt_words, words.c's list_say): its count's way (nf: none, "a", "some", "two", "12", "12 pints of"),
+# its noun's (pf: as it is, more than one, {single} one of a lot's, "ration"), its state; q its count, text its kind's name
+
+@n10        "{q?no|one|two|three|four|five|six|seven|eight|nine|ten}"
+@state      "{dur?| (nearly broken)| (battered)}{lt?| (lit)}{fuel?| (empty)| (spent)| (burning low)| (nearly spent)}"
+            "{wear?| (dull)| (dulled)| (bloody)| (soiled)| (worn)}{shut?| (unstoppered)| (closed)}"
+
+LI.item             +"{nf?|{a} |some |{@n10} |{q} |{q} pints of |a pint of }{pf?{text}|{plural}|{single}}{@state}"
+
+# ---- The rope's and the drag's (UK_SA, their codes past 127: items.h's SAY_AT2; wrope.h's rp_say, wdrag.c's dsay; their
+# free text before: narration as data's rest, 2026-11-15).  text the thing's name (what the rope's tied to, the thing
+# shoved), each begun on a line of its own as it was
+
+@tie        "\nYou tie the rope to the {text} and let it down"
+@fixed      "The {text} {pl?is fixed where it stands|are fixed where they stand}"
+
+SA.no_rope_tie      +"\nYou have no rope to tie it to."
+SA.tied_off         +"\nA rope's what's tied off."
+SA.carry_no_rope    +"\nYou carry no rope."
+SA.tie_grapple      +"\nYou tie the grapple to the rope."
+SA.no_hold_rope     +"\nThat won't hold a rope."
+SA.nothing_holds    +"\nThere's nothing here that would hold a rope: a ring, a post, a spike, something heavy."
+SA.no_drop          +"\nThere's no drop here to let a rope down."
+SA.tied_here        +"\nThere's a rope tied here already."
+SA.no_hammer        +"\nYou have no hammer to drive the spike with."
+SA.tie_edge         +"{@tie} over the edge: it reaches the foot."
+SA.tie_edge_short   +"{@tie} over the edge: its end hangs short of the foot."
+SA.tie_shaft        +"{@tie} the shaft: it reaches the foot."
+SA.tie_shaft_short  +"{@tie} the shaft: its end hangs short of the foot."
+SA.untie_grapple    +"\nYou untie the grapple from the rope: it lies at your feet."
+SA.no_rope_here     +"\nYou see no rope tied here."
+SA.untie_rope       +"\nYou untie the rope, draw it up and coil it at your feet."
+SA.knot_far         +"\nThe knot's far above you, out of reach."
+SA.shake_loose      +"\nYou shake the rope, and the grapple comes loose and clatters down."
+SA.shake_fast       +"\nYou shake the rope, but the grapple holds fast."
+SA.have_no_rope     +"\nYou have no rope."
+SA.rope_alone       +"\nA rope alone won't catch: it wants a grapple."
+SA.nothing_above    +"\nThere's nothing above you here to catch on."
+SA.climb_up         +"\nIts mouth's in reach: climb up."
+SA.rope_there       +"\nThere's a rope there already."
+SA.too_high         +"\nThat's too high to throw it."
+SA.catches          +"\nThe grapple flies up and catches, with a clang."
+SA.no_catch         +"\nThe grapple flies up, finds nothing to bite on, and clatters back down."
+SA.drag_fixed       +"\n{@fixed}."
+SA.no_shove         +"\nThe {text} isn't a thing to shove about: pick it up."
+SA.no_room_drag     +"\nThere's no room behind you to drag the {text} back."
+SA.no_room_shove    +"\nThere's no room to shove the {text} that way."
+SA.strain           +"\nYou strain at the {text}, but it won't budge."
+SA.drag             +"\nYou take hold of the {text} and drag it toward you, stepping back."
+SA.shove            +"\nYou set your shoulder to the {text} and shove it a square away."
+SA.against          +" It stands against the door."
+
+# ---- The well's (UK_SA, past 127: wwell.c's and wwell2.c's codes in the UI bank's trtext, not the things' text, said as
+# the traces' words are, E_VIEW's V_TRACED: words.c's reader, tt_words of trtext; the user's, 2026-11-16).  text the
+# thing let fall.  No well or shaft to let it fall down: its refusal in the things' text, as the things' are (no_fall,
+# 2026-11-17: none before it, the things' text said as it was left, the play test's stale inventory after a pit)
+
+@fallwell   "You let the {text} fall into the well."
+@fallshaft  "You let the {text} fall down the shaft."
+@lodges     " It lodges a little way down, where the shaft narrows."
+@splash     " A moment, and you hear a splash far below."
+@lands      " A moment, and you hear it land far below."
+
+SA.well_choked      +"Far down, the well's shaft narrows to a crack the water seeps through: there's no climbing down it."
+SA.well_lodges      +"{@fallwell}{@lodges}"
+SA.well_splash      +"{@fallwell}{@splash}"
+SA.well_lands       +"{@fallwell}{@lands}"
+SA.shaft_lodges     +"{@fallshaft}{@lodges}"
+SA.shaft_splash     +"{@fallshaft}{@splash}"
+SA.shaft_lands      +"{@fallshaft}{@lands}"
+SA.not_on           +"{text?You find nothing on the {obj}.|You find no {text} on the {obj}.}"
+SA.no_fall          +"There's no well or shaft here for the {text} to fall down."
+SA.pit_fall         +"You let the {text} fall into the pit."
+SA.in_pit           +"The {text} {pl?is|are} down in the pit, out of reach: climb down to {pl?it|them} first."
+# (Building, every actor's: wbuild.c's IO_BUILD, the user's, 2026-11-23: a broken door's leaf hung again, a passage
+# walled up; text "" the spoil of its digging, else the rubble's stones)
+SA.hung             +"\nYou mend the broken leaf and hang the door again."
+SA.walled           +"\nYou wall up the way with {text?its spoil|stones from the rubble}."
+SA.build_bad        +"\nThe work goes badly: you leave it as it was."
+SA.no_hang_here     +"\nThere's no broken door ahead to hang."
+SA.no_wall_here     +"\nThere's no clear passage ahead to wall up."
+SA.build_hammer     +"\nYou have no hammer."
+SA.no_stones        +"\nYou have no stones to wall it up with."

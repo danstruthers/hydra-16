@@ -43,6 +43,8 @@ fd_save_depth: .res     1
 high_used:  .res        16                                  ; rc's fds from RC_FD_HIGH: <> 0 in use (2: a pipe's end)
 pipe_tasks: .res        16                                  ; A pipeline's stages' tasks
 pipe_n:     .res        1
+pipe_bad:   .res        1                                   ; <> 0: the last stage started, or not, didn't
+rr_err:     .res        1                                   ; redir_restore's: the error a CLOSE gave (0: none)
 bg_tasks:   .res        16                                  ; Background tasks not yet waited for ($FF: none)
 msgbuf:     .res        32                                  ; An exit message
 pathbuf:    .res        PATH_MAX + 1
@@ -633,11 +635,7 @@ c_bg:
             jmp         status_word
 
 @failed:
-            tax
-            beq         :+
             jmp         status_error
-:
-            rts
 
 ; ****************************************************************************
 ; C_SIMPLE: its words expanded; none: its assignments made (and its redirections done); else, its assignments for
@@ -736,6 +734,8 @@ run_words:
             bcs         :+
             jmp         builtin_run
 :
+; Xw's words a program, waited for
+run_prog:
             lda         exec_this                           ; (rc -c's last: in rc's place)
             sta         xexec
             stz         exec_this
@@ -860,6 +860,7 @@ spawn_path:
             stx         xw + 1
             jsr         var_export
             jsr         args_block                          ; (p2: its arguments)
+            bcs         @done                               ; (One it can't have: said)
             ldy         #1                                  ; A / in it, or a . first?  As it is
             lda         (xw),Y
             cmp         #'.'
@@ -1104,7 +1105,8 @@ script_args:
             lda         #0
             bra         aput
 
-; p2: the words of xw after the first, as SPAWN's arguments (each with its 0; a 0 after them), in the arena
+; p2: the words of xw after the first, as SPAWN's arguments (each with its 0; a 0 after them), in the arena.  An empty
+; word would be their end, the ones after it lost: said, $status set, and C = 1, .A = 0
 args_block:
             jsr         arena_mark
             sta         p2
@@ -1120,7 +1122,7 @@ args_block:
             cmp         #LIST_END
             beq         @end
             tay
-            beq         @zero
+            beq         @empty
             ldy         #1
 :
             lda         (p0),Y
@@ -1130,7 +1132,6 @@ args_block:
             dec         a
             cmp         (p0)
             bne         :-
-@zero:
             lda         #0
             jsr         aput
             lda         p0
@@ -1141,6 +1142,17 @@ args_block:
             stx         p0 + 1
             plx
             bra         @word
+
+@empty:
+            jsr         say_name
+            LDR         r0, s_empty
+            jsr         rc_say2
+            LDR         p1, s_empty
+            lda         #s_empty_end - s_empty - 1
+            jsr         status_word
+            lda         #0
+            sec
+            rts
 
 @end:
             lda         #0                                  ; (The empty one that ends them)
@@ -1219,8 +1231,10 @@ status_word:
             lda         #6
             jmp         var_set
 
-; $status = error .A's text (and said, on fd 2: "rc: name: text")
+; $status = error .A's text (and said, on fd 2: "rc: name: text"); .A = 0: one that's been said, its $status set
 status_error:
+            tax
+            beq         status_said
             pha
             jsr         say_name
             LDR         r0, msgbuf
@@ -1232,6 +1246,9 @@ status_error:
             LDR         p1, msgbuf
             jsr         str_len
             bra         status_word
+
+status_said:
+            rts
 
 ; "rc: " and xw's first word and ": ", on fd 2
 say_name:
@@ -1389,8 +1406,9 @@ aput0:
             jmp         rc_error_ax
 
 ; C_PIPE: each stage started (left to right, each's output the next one's input), then each waited for:
-; $status the last one's.  A pipe is made only as the stage that writes it starts, and its ends are closed as soon
-; as the stages that use them have them: so rc holds three pipe ends at most, however many stages there are
+; $status the last one's (if that one couldn't start, why).  A pipe is made only as the stage that writes it starts,
+; and its ends are closed as soon as the stages that use them have them: so rc holds three pipe ends at most, however
+; many stages there are
 c_pipe:
             stz         pipe_n
             lda         #$FF
@@ -1405,7 +1423,13 @@ c_pipe:
             beq         @done
             phx
             lda         pipe_tasks,X
+            ldy         pipe_bad
+            bne         :+
             jsr         wait_child
+            bra         :++
+:
+            jsr         wait_task                           ; (The last didn't start: $status is that)
+:
             plx
             inx
             bra         @wait
@@ -1553,14 +1577,14 @@ stage:
             ldx         pipe_n
             sta         pipe_tasks,X
             inc         pipe_n
+            stz         pipe_bad
             rts
 
 @failed:
+            lda         #1
+            sta         pipe_bad
             txa
-            beq         :+
             jmp         status_error
-:
-            rts
 
 ; `{cmd}: its output read (wa: in the arena, num its bytes): the command (node .A/.X: W_BQ) started with fd 1 a
 ; pipe's write end, the pipe read to its end, the command waited for
@@ -1607,10 +1631,7 @@ run_capture:
             lda         rd_fd
             jsr         high_close
             lda         xt
-            beq         @said
-            jmp         status_error
-
-@said:
+            jsr         status_error
             stz         num                                 ; (Nothing read)
             stz         num + 1
             MOVR        wa, ap
@@ -1811,7 +1832,8 @@ redir_apply:
             jsr         OPEN
             bra         @opened
 :
-            lda         #O_WRITE                            ; > and >>: made if it isn't there
+            stz         exec_this                           ; (Not in rc's place, rc -c's last: it's rc that closes the
+            lda         #O_WRITE                            ;   file, and hears of an error.)  Made if it isn't there
             ldx         t0
             cpx         #RD_OUT
             bne         :+
@@ -1935,9 +1957,11 @@ save_closed:
             inc         fd_save_depth
             rts
 
-; The redirections back to depth .A: each fd as it was
+; The redirections back to depth .A: each fd as it was.  What it was meanwhile is closed first: an error of that is
+; something written that was lost (a full disk, a card taken out), said once they're all back, and $status set
 redir_restore:
             sta         t0
+            stz         rr_err
 @one:
             lda         fd_save_depth
             cmp         t0
@@ -1945,9 +1969,17 @@ redir_restore:
             bcc         @done
             dec         fd_save_depth
             ldx         fd_save_depth
+            lda         fd_save_fd,X
+            jsr         CLOSE
+            bcc         :+
+            cmp         #E_BADF                             ; (>[n=]: it was closed)
+            beq         :+
+            sta         rr_err
+:
+            ldx         fd_save_depth
             lda         fd_save_to,X
-            cmp         #$FF
-            beq         @closed
+            cmp         #$FF                                ; (It was closed)
+            beq         @one
             pha
             lda         fd_save_fd,X
             tax
@@ -1958,18 +1990,27 @@ redir_restore:
             jsr         high_close
             bra         @one
 
-@closed:
-            lda         fd_save_fd,X
-            jsr         CLOSE
-            bra         @one
-
 @done:
+            lda         rr_err
+            beq         @said
+            pha
+            LDR         r0, s_rc_colon
+            jsr         out2s
+            LDR         r0, s_lost
+            jsr         out2s
+            pla
+            jsr         say_error
+            LDR         p1, s_lost
+            lda         #s_lost_end - s_lost - 1
+            jmp         status_word
+
+@said:
             rts
 
 ; Every redirection undone (rc_abort's)
 redir_restore_all:
             lda         #0
-            bra         redir_restore
+            jmp         redir_restore
 
 ; Fd .A moved above the children's fds (RC_FD_HIGH on).  OUT: .A = where it is now
 high_fd:
@@ -1981,7 +2022,7 @@ high_fd:
             inx
             cpx         #FD_MAX
             bne         :-
-            bra         fds_error
+            jmp         fds_error
 :
             inc         high_used,X
             phx
@@ -2114,3 +2155,7 @@ s_rcpath:   .byte       "#m/rc", 0
 s_args:     .byte       "args too long", 0
 s_fds:      .byte       "too many fds", 0
 s_redir:    .byte       "bad redirection", 0
+s_empty:    .byte       "empty argument", 0
+s_empty_end:
+s_lost:     .byte       "write error", 0
+s_lost_end:

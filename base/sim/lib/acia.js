@@ -19,6 +19,8 @@
 'use strict';
 
 const XON = 0x11, XOFF = 0x13;
+const PROMPT_LAG = +(typeof process === 'object' && process.env.SIM_PROMPT_LAG || 0);   // (A line's first key this many cycles later after its prompt: the
+                                                           //   phase of a line against the background's work, sim/tools/lineprof.js's sweeps)
 
 // The rates (the control register's low 4 bits: 0 = the external clock / 16), named for 1.8432 MHz.  The ACIA's
 // clock (SER_CLK) on a 1.8D board is the 14.318 MHz crystal / 8, 1.790 MHz, so every rate is 2.9% slow, as on the
@@ -30,7 +32,7 @@ const KBD_DELAY = 150000;                                    // (A key at the ke
 function createAcia(env) {
   const wdc = !!env.wdc, paste = !!env.paste, clock = env.clock;
   const mult = Math.max(1, Math.round(clock / 3.579545));     // (The typist's cycles, against a 1.8D board's)
-  const KEY = 20000 * mult, KBD = KBD_DELAY * mult, WAIT = 2000000 * mult;
+  const KEY = 20000 * mult, KBD = (env.kbdDelay || KBD_DELAY) * mult, WAIT = 2000000 * mult;
   const ACIA_BAUD = RATES.map(r => r * (env.crystal || 14318180 / 8) / 1843200);
   const flow = env.flow !== 'none', flowLag = env.flowLag === undefined ? 2 : env.flowLag;
   const a = {
@@ -101,7 +103,9 @@ function createAcia(env) {
     if (a.rxQueue[0] === '\u0101') {                           // \p: a prompt (one sent since the wait began), then on
       if (a.promptFrom < 0) a.promptFrom = a.sent;
       if (!prompted(t)) return;
-      a.rxQueue.shift(); a.promptFrom = -1; a.rxDelay = KEY; if (!a.rxQueue.length) a.typedLast = t;
+      a.rxQueue.shift(); a.promptFrom = -1; a.rxDelay = KEY + (PROMPT_LAG + (a.linePause ? a.linePause(t) : 0)) * mult; if (!a.rxQueue.length) a.typedLast = t;
+      // (a.linePause, a test's: a player's pause before the line's first key, its cycles (a 1.8D board's: the same time on
+      // a 2.0A), as the prompt's come: 0 none)
     }
     // (Held back by an XOFF: the serial port's keys, once what was on its way has gone; not a wait, nor the keyboard's)
     const stopped = a.held && !a.kbd && a.rxQueue.length && a.rxQueue[0] < '\u0100' && a.lag <= 0;
@@ -158,9 +162,14 @@ function createAcia(env) {
     if (v < 0x20 && v !== 0x0A && v !== 0x0D) return;
     a.tail = (a.tail + String.fromCharCode(v)).slice(-2);
   };
-  a.type = key => a.rxQueue.push(key);                        // A key typed (interactive)
+  a.type = keys => a.rxQueue.push(...keys);                   // Keys typed (interactive): a character each
   a.send = bytes => { if (!a.pcQueue.length) a.pcDelay = a.charCycles(); a.pcQueue.push(...bytes); };   // The PC's own bytes
   a.reset = () => { a.cmd = 0; a.ctrl = 0; a.tdre = 1; a.txTimer = 0; a.txHold = null; a.irq = 0; a.rdrf = 0; a.ovr = 0; };
+  // Its state, and put back (machine.js's snapshot): its fields but its ways (and the ways put in their places, a test's
+  // watch on what's read), and the escape sequence it's in
+  const copy = v => Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? Object.assign({}, v) : v;
+  a.state = () => { const s = { esc }; for (const k of Object.keys(a)) if (typeof a[k] !== 'function') s[k] = copy(a[k]); return s; };
+  a.restore = s => { for (const k of Object.keys(s)) if (k !== 'esc') a[k] = copy(s[k]); esc = s.esc; };
   return a;
 }
 

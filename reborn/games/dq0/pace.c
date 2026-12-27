@@ -1,5 +1,5 @@
 /*
-** pace.c - (swapped part 4) the character's pace, its watchfulness, its state and its small moves, from the line typed
+** pace.c - (swapped part pace) the character's pace, its watchfulness, its state and its small moves, from the line typed
 ** (DUNGEON.md: moving; the user's, 2026-10-16), before the parser's command: a pace ("walk", "walk slowly", "creep",
 ** "sneak", "jog", "run", "sprint"; "set pace to jog"; "run north" sets it and goes, the move the command's; and the
 ** way its legs go, "crawl", "hop", "walk": slice 4.1b's), a
@@ -20,8 +20,9 @@
 #include "level.h"
 
 #pragma local-strings (on)
-#pragma code-name (push, "SW4CODE")
-#pragma rodata-name (push, "SW4RODATA")
+#pragma code-name (push, "CODE")       /* (A pace's command: the UI's main RAM, part pace's till rt3's, 2026-12-09:
+                                        **   its copy in a small move's window gone, RT1's stage 3; the paged ROM full) */
+#pragma rodata-name (push, "RODATA")
 
 #define NW      12
 unsigned char paced;
@@ -52,7 +53,8 @@ static void split (void)
     }
 }
 
-/* Which of the words (0-ended, then an empty one) is among the line's: its place in the line plus 1, or 0 */
+/* Which of the words (0-ended, then an empty one) is among the line's: its place in the line plus 1, or 0 (each
+** compared only where its first letter's a word's: a step's dozen lists, some 160 compares, 2026-11-17) */
 static unsigned char __fastcall__ any (const char* list)
 {
     unsigned char i;
@@ -60,7 +62,7 @@ static unsigned char __fastcall__ any (const char* list)
 
     for (p = list; *p; p += strlen (p) + 1) {
         for (i = 0; i < nw; ++i) {
-            if (!strcmp (w[i], p)) {
+            if (*w[i] == *p && !strcmp (w[i], p)) {
                 return i + 1;
             }
         }
@@ -70,16 +72,14 @@ static unsigned char __fastcall__ any (const char* list)
 
 /* The paces' words (the last said goes: "walk slowly"); GA_SAID, a pace said outright, a faster one than feeling
 ** the way: in the dark, gone at there (the world's, its dangers: HOUSE.md's walking in the dark), as a jog, a run and a
-** sprint are; "walk" alone, there, the cautious walk */
-static const struct { char w[11]; unsigned char g; } paces[] = {
-    { "creep", GA_CREEP }, { "creeping", GA_CREEP }, { "sneak", GA_CREEP }, { "sneaking", GA_CREEP },
-    { "tiptoe", GA_CREEP }, { "crawl", GA_CREEP | GA_CRAWL }, { "hop", GA_WALK | GA_HOP },
-    { "quietly", GA_CREEP }, { "stealthily", GA_CREEP },
-    { "slowly", GA_SLOW }, { "slow", GA_SLOW }, { "walk", GA_WALK }, { "walking", GA_WALK },
-    { "normal", GA_WALK | GA_SAID }, { "normally", GA_WALK | GA_SAID }, { "quickly", GA_WALK | GA_SAID },
-    { "jog", GA_JOG }, { "jogging", GA_JOG }, { "trot", GA_JOG }, { "briskly", GA_JOG },
-    { "run", GA_RUN }, { "running", GA_RUN }, { "hurry", GA_RUN }, { "sprint", GA_SPRINT }, { "sprinting", GA_SPRINT },
-    { "dash", GA_SPRINT },
+** sprint are; "walk" alone, there, the cautious walk.  The words a list, each one's pace in its place in paceg (a
+** table of 12-byte rows till 2026-11-17: a row's place a multiplication each compare) */
+static const char pacew[] = "creep\0creeping\0sneak\0sneaking\0tiptoe\0crawl\0hop\0quietly\0stealthily\0slowly\0slow\0walk\0"
+    "walking\0normal\0normally\0quickly\0jog\0jogging\0trot\0briskly\0run\0running\0hurry\0sprint\0sprinting\0dash\0";
+static const unsigned char paceg[] = {
+    GA_CREEP, GA_CREEP, GA_CREEP, GA_CREEP, GA_CREEP, GA_CREEP | GA_CRAWL, GA_WALK | GA_HOP, GA_CREEP, GA_CREEP,
+    GA_SLOW, GA_SLOW, GA_WALK, GA_WALK, GA_WALK | GA_SAID, GA_WALK | GA_SAID, GA_WALK | GA_SAID,
+    GA_JOG, GA_JOG, GA_JOG, GA_JOG, GA_RUN, GA_RUN, GA_RUN, GA_SPRINT, GA_SPRINT, GA_SPRINT
 };
 
 /* A count's words: one ... ten (a, an: one), or figures; 0 none */
@@ -95,7 +95,7 @@ static unsigned char __fastcall__ count_of (const char* s)
         return k ? k : 1;
     }
     for (p = counts, k = 1; *p; p += strlen (p) + 1, ++k) {
-        if (!strcmp (s, p)) {
+        if (*s == *p && !strcmp (s, p)) {
             return k == 1 ? 1 : k - 1;
         }
     }
@@ -125,6 +125,7 @@ unsigned char __fastcall__ s_pace_cmd (const char* l)
 {
     unsigned char i, k, g = 0xFF, wa, st, n = 0, keep, d, said;
     unsigned mw;
+    const char* p;
 
     strncpy (b, l, INMAX);
     split ();
@@ -160,9 +161,9 @@ unsigned char __fastcall__ s_pace_cmd (const char* l)
         return 1;
     }
     for (i = 0; i < nw; ++i) {
-        for (k = 0; k < sizeof paces / sizeof paces[0]; ++k) {
-            if (!strcmp (w[i], paces[k].w)) {
-                g = paces[k].g;
+        for (p = pacew, k = 0; *p; p += strlen (p) + 1, ++k) {
+            if (*p == *w[i] && !strcmp (w[i], p)) {
+                g = paceg[k];
             }
         }
         if ((d = count_of (w[i])) == 0) {
@@ -243,8 +244,10 @@ unsigned char __fastcall__ s_pace_cmd (const char* l)
         return 0;
     }
     k = (cmd.action == VB_MOVE_DIRECTION || cmd.action == VB_MOVE_TOWARD || cmd.action == VB_ENTER ||
-        cmd.action == VB_APPROACH_OBJECT) && (cmd.dir != 0xFF || cmd.obj.kind || cmd.how);   /* ("walk to the pot") */
-    st = st && (!k || n || g != HUB->gait || wa != HUB->watch);    /* (Said, unless it goes on as it was) */
+        cmd.action == VB_APPROACH_OBJECT || cmd.action == VB_SNEAK) && (cmd.dir != 0xFF || cmd.obj.kind || cmd.how);
+                                                /* ("walk to the pot"; "sneak north", the pace a creep, then the move:
+                                                **   the command's, H_GO's, 2026-11-09) */
+    st = st && (!k || n || g != HUB->pc.gait || wa != HUB->watch);    /* (Said, unless it goes on as it was) */
     mw = HUB->pc_map;
     if (g != 0xFF || wa != HUB->watch) {
         wset (WS_PACE, g == 0xFF ? g : g | said, wa);   /* (The world's, set: its request; none to set, a step's, none) */
@@ -257,22 +260,27 @@ unsigned char __fastcall__ s_pace_cmd (const char* l)
     }
     d = cmd.dir;
     if (nw > 1 && !strcmp (w[0], "back") && !strcmp (w[1], "up")) {
-        d = (HUB->pc_face + 4) & 7;             /* ("Back up": behind it, still facing the way it does) */
+        d = (HUB->pc.face + 4) & 7;             /* ("Back up": behind it, still facing the way it does) */
     } else if (d == 0xFF && n) {
-        d = HUB->pc_face;                       /* ("Step": ahead) */
+        d = HUB->pc.face;                       /* ("Step": ahead) */
     }
     if (n && d <= H_NW && !cmd.obj.kind && !cmd.how) {   /* (A small move: its facing kept backing up, or a step aside) */
         keep = any ("left\0right\0l\0r\0back\0backward\0backwards\0behind\0b\0aside\0sideways\0sidestep\0") &&
             !any ("forward\0forwards\0fwd\0ahead\0front\0f\0");
         if (n == 0xFF) {                        /* (By the pace: a square at a walk or slower, two at a jog, three
                                                 **   at a run, four at a sprint; as a search or a map holds it, one) */
-            n = HUB->gait <= GA_WALK || (HUB->watch & (WA_TRAPS | WA_MAP)) ? 1 : HUB->gait - GA_WALK + 1;
+            n = HUB->pc.gait <= GA_WALK || (HUB->watch & (WA_TRAPS | WA_MAP)) ? 1 : HUB->pc.gait - GA_WALK + 1;
         }
-        intend2 (I_STEP, d | (keep ? STEP_KEEP : 0), n);
+        intend2 (I_STEP, I_STEP_W1 (d, keep), n);
         return 1;
     }
     return !k;
 }
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+#pragma code-name (push, "SW_pace_CODE")        /* (Travel's: part pace's) */
+#pragma rodata-name (push, "SW_pace_RODATA")
 
 /* The words p (one or more, a space between) among the line's, one after another: 1 if so (split's) */
 static unsigned char __fastcall__ said (const char* p)
@@ -313,22 +321,22 @@ unsigned char __fastcall__ s_travel_go (const char* l)
     memset (&m, 0, sizeof m);
     m.kind = I_TRAVEL;
     if (!o && (e = room_named (l)) != 0xFF) {
-        m.b = e;                                /* (A room named: where it is, the names') */
-        m.w1 = named_room.x;
-        m.w2 = named_room.y;
-        m.x[0] = named_room.w;
-        m.x[1] = named_room.h;
-        m.x[2] = named_room.sn;
+        I_TRAVEL_PLACE (m) = e;                 /* (A room named: where it is, the names') */
+        I_TRAVEL_X (m) = named_room.x;
+        I_TRAVEL_Y (m) = named_room.y;
+        I_TRAVEL_W (m) = named_room.w;
+        I_TRAVEL_H (m) = named_room.h;
+        I_TRAVEL_SN (m) = named_room.sn;
     } else if ((!o && (any ("entrance\0start\0started\0began\0beginning\0") || said ("way in") ||
                said ("came in"))) || (o == OB_WAY_OUT && back)) {
-        m.b = TRV_IN;
+        I_TRAVEL_PLACE (m) = TRV_IN;
     } else if (!o || back) {
         for (e = 0; e < 8 + TUSES; ++e) {       /* (A kind of room, its words the theme's: the longest said) */
             hub_mem (THEME_BANK, k, e < 8 ? THEME->room[e] : THEME->uses[e - 8], sizeof k);
             k[sizeof k - 1] = 0;
             if (*k && (n = strlen (k)) > best && said (k)) {
                 best = n;
-                m.b = TRV_KIND | e;
+                I_TRAVEL_PLACE (m) = TRV_KIND | e;
             }
         }
         if (!best) {
@@ -348,7 +356,7 @@ unsigned char __fastcall__ s_travel_go (const char* l)
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
-#pragma code-name (push, "OV16CODE")           /* (Overlay 16's since 2026-11-02, 3's room for part 14; */
+#pragma code-name (push, "OV16CODE")           /* (Overlay 16's since 2026-11-02, 3's room for part positions; */
 #pragma rodata-name (push, "OV16RODATA")       /*   overlay 3's since 2026-10-29: overlay 9's room for the look) */
 
 /* ---- A line's first look (main.c's, in the overlay's bank: the part's copied in only for a line that may be its):
@@ -357,54 +365,91 @@ unsigned char __fastcall__ s_travel_go (const char* l)
 ** not s_pace_cmd's: the pace's part and the commands' not swapped for it, some 100,000 cycles, 2026-11-06).
 ** s_pace_cmd's words that matter: a pace's (paces), "status", the colours', the watchfulness's (without one, wa is the
 ** hub's), a small move's, a count's unit (a count is only a square's with one, or a figure at the end); so a word it comes
-** to match must be here too */
-static const char pace_words[] =                /* (Each word after its length: no strlen of each, each time) */
-    "\005creep\010creeping\005sneak\010sneaking\006tiptoe\005crawl\003hop\007quietly\012stealthily\006slowly"
-    "\004slow\004walk\007walking\006normal\010normally\007quickly\003jog\007jogging\004trot\007briskly\003run"
-    "\007running\005hurry\006sprint\011sprinting\004dash\006status\004stop\004trap\005traps\011carefully"
-    "\007careful\006warily\006listen\011listening\007mapping\003map\006colour\005color\007colours\006colors"
-    "\004step\010sidestep\007shuffle\004back\005space\006spaces\006square\007squares\005steps\004pace\005paces"
-    "\004foot\004feet\002ft\004yard\005yards\012autotarget\013auto-target\012autoengage\013auto-engage\010autofire"
-    "\011autoshoot\004auto";
+** to match must be here too.  "Listen" alone, 0: the listen's, never s_pace_cmd's (its watchfulness only with a move's
+** word or "listening"; the pace's part and the commands' swapped for it each time, some 70,000 cycles of its first
+** words, 2026-11-16) */
+static const char pace_words[] =                /* (Each word after its length: no strlen of each, each time, those of
+                                                **   a first letter together, in its order, po[]'s: room8, 2026-11-24) */
+    "\012autotarget\013auto-target\012autoengage\013auto-engage\010autofire\011autoshoot\004auto"
+    "\007briskly\004back\005creep\010creeping\005crawl\011carefully\007careful\006colour\005color"
+    "\007colours\006colors\004dash\004foot\004feet\002ft\003hop\005hurry\003jog\007jogging\006listen"
+    "\011listening\007mapping\003map\006normal\010normally\004pace\005paces\007quietly\007quickly\003run"
+    "\007running\005sneak\010sneaking\012stealthily\006slowly\004slow\006sprint\011sprinting\006status"
+    "\004stop\004step\010sidestep\007shuffle\005space\006spaces\006square\007squares\005steps\006tiptoe"
+    "\004trot\004trap\005traps\004walk\007walking\006warily\004yard\005yards";
+
+static const unsigned po[32] = {               /* Where each first letter's (its low five bits') words begin in
+                                                **   pace_words (the build's to hold to them: make.js's paceTable), so a
+                                                **   word of the line is looked for among its letter's alone, not all 64
+                                                **   (some 15,000 cycles of a command's first letter with three such
+                                                **   words, "take the sack from the backpack": room8, 2026-11-24) */
+    0, 0, 70, 83, 150, 0, 155, 0, 168, 0, 178, 0, 190, 207, 219, 0, 235, 246, 262, 274, 397, 0, 0, 420, 0, 440, 0, 0,
+    0, 0, 0, 0
+};
+
+static const unsigned pl[32] = {               /* Each first letter's (its low five bits') words' lengths, a bit each:
+                                                **   pace_words', the build's to hold to them (make.js's paceTable;
+                                                **   made at the first line till speed12, some 12,000 cycles of a
+                                                **   game's first "d"); a word whose letter and length none has not
+                                                **   looked for in them (the list's 66 words compared with each word
+                                                **   of the line, some 35,000 cycles of a command's first letter,
+                                                **   2026-11-12) */
+    0x0000, 0x0F10, 0x0090, 0x03E0, 0x0010, 0x0000, 0x0014, 0x0000, 0x0028, 0x0000, 0x0088, 0x0000, 0x0240, 0x0088,
+    0x0140, 0x0000, 0x0030, 0x0080, 0x0088, 0x07F0, 0x0070, 0x0000, 0x0000, 0x00D0, 0x0000, 0x0030, 0x0000, 0x0000,
+    0x0000, 0x0000, 0x0000, 0x0000
+};
 
 unsigned char __fastcall__ o_pacing (const char* l)
 {
+    static const char* s;                       /* (The line, its letter c: statics, not the C stack's argument read again
+                                                **   at each letter: room8, 2026-11-24) */
     static const char* p;
-    static unsigned char n, k, w, words;
+    static unsigned char n, k, w, words, ls, c;
 
-    w = 0;
+    s = l;
+    w = ls = 0;
     for (words = 0; ; ++words) {
-        while (*l == ' ' || *l == ',' || *l == '.' || *l == '!') {
-            ++l;
+        while ((c = *s) == ' ' || c == ',' || c == '.' || c == '!') {
+            ++s;
         }
-        if (!*l) {
+        if (!c) {
+            if (ls) {
+                return words > 1 ? 2 : 0;       /* ("Listen" alone: the command's) */
+            }
             return !w || words > 1 ? w : 2;     /* ("Walk" first and the only one of them, more said after it, "walk to the
                                                 **   door": 1, none of its work to do if it's walking plainly (main.c's: its
                                                 **   parts' swaps and a word with the world, all a walk's first words were
                                                 **   waiting on); else 2) */
         }
-        for (n = 0; l[n] && l[n] != ' ' && l[n] != ',' && l[n] != '.' && l[n] != '!'; ++n) {
+        for (n = 0; (k = s[n]) != 0 && k != ' ' && k != ',' && k != '.' && k != '!'; ++n) {
         }
-        if (*l >= '0' && *l <= '9') {
-            for (p = l + n; *p == ' ' || *p == ',' || *p == '.' || *p == '!'; ++p) {
+        if (c >= '0' && c <= '9') {
+            for (p = s + n; *p == ' ' || *p == ',' || *p == '.' || *p == '!'; ++p) {
             }
             if (!*p) {
                 return 2;                       /* (A figure at the end: squares, s_pace_cmd's) */
             }
-            l += n;
+            s += n;
             continue;
         }
-        if (!words && n == 4 && !strnicmp (l, "walk", 4)) {
+        if (!words && n == 4 && !strnicmp (s, "walk", 4)) {
             w = 1;
-            l += n;
+            s += n;
             continue;
         }
-        for (p = pace_words; (k = *p) != 0; p += k + 1) {  /* (Each word's length, then its first letter) */
-            if (k == n && p[1] == (*l | 0x20) && !strnicmp (l, p + 1, n)) {
-                return 2;
+        if (n < 16 && (pl[c & 31] & (1u << n))) {     /* (A word of its letter and its length among them) */
+            for (p = pace_words + po[c & 31], c |= 0x20; (k = *p) != 0 && p[1] == c; p += k + 1) {   /* (Each word's
+                                                **   length, then its first letter: its letter's words, then none) */
+                if (k == n && !strnicmp (s, p + 1, n)) {
+                    if (n != 6 || c != 'l' || (s[1] | 0x20) != 'i') {
+                        return 2;
+                    }
+                    ls = 1;                     /* ("Listen": one of them only with more said) */
+                    break;
+                }
             }
         }
-        l += n;
+        s += n;
     }
 }
 

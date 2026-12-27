@@ -15,6 +15,8 @@ arg:        .res        2                                   ; An argument
 .bss
 buf:        .res        512
 fd:         .res        1
+at:         .res        2                                   ; A write's: where it is in buf ...
+left:       .res        2                                   ;   and what's left of it
 code:       .res        1                                   ; Its exit code
 msg:        .res        32
 
@@ -73,14 +75,41 @@ copy:
             lda         fd
             jsr         READ
             bcs         @lost
-            sta         r1
-            stx         r1 + 1
-            ora         r1 + 1
-            beq         @done
-            LDR         r0, buf
+            sta         left
+            stx         left + 1
+            ora         left + 1
+            bne         :+
+            rts
+:
+            LDR         at, buf
+@write:                                                     ; (All of it: a WRITE cut short by an error gives what
+            MOVR        r0, at                              ;   it wrote, and the next one the error)
+            MOVR        r1, left
             lda         #1
             jsr         WRITE
-            bcc         @read
+            bcs         @werr
+            sta         r0
+            adc         at
+            sta         at
+            txa
+            adc         at + 1
+            sta         at + 1
+            sec
+            lda         left
+            sbc         r0
+            sta         left
+            txa
+            eor         #$FF
+            adc         left + 1
+            sta         left + 1
+            ora         left
+            beq         @read
+            cpx         #0
+            bne         @write
+            lda         r0
+            bne         @write
+            lda         #E_IO                               ; (None of it, and no error)
+@werr:
             pha                                             ; A failed write: said, and cat ends
             LDR         arg, s_werr
             pla

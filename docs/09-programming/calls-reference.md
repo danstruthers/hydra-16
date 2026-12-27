@@ -105,7 +105,7 @@ Start the system again, as the reset button does (the VIA's and ACIA's interrupt
 
 | | |
 | :-- | :-- |
-| **In** | r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13: the routine's |
+| **In** | r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13 go to the routine |
 | **Out** | .A, .X, .Y, the flags and r0-r15 as the routine leaves them |
 | **Errors** | - |
 | **Waits** | no |
@@ -568,7 +568,7 @@ Run a program in this task, in place of the one that calls it (Plan 9's exec): t
 | **HyForth** | `sys-sem-wait ( .A .X -- ior )` |
 | **hylang** | `sys-sem-wait .A=n .X=n ->` |
 
-SEM_ACQUIRE with a time limit: take one of a semaphore's count; if there's none, wait (using no CPU) till SEM_RELEASE gives one back or the ticks have passed, whichever comes first.  A doorbell with a timeout: a task with work of its own to do every so often (a clock to keep) sleeps on its semaphore, and is woken at once when it's rung.
+SEM_ACQUIRE with a time limit: take one of a semaphore's count; if there's none, wait (using no CPU) till SEM_RELEASE gives one back or the ticks have passed, whichever comes first.  A doorbell with a timeout: a task with work of its own to do every so often (a clock to keep) sleeps on its semaphore, and is woken at once when it's rung.  A window's keys can ring it too (consctl's wake: the console releases it as keys come).
 
 ### RUN
 
@@ -598,7 +598,7 @@ Run a bank program in this task, as a subroutine, and wait for it.  A bank progr
 | **HyForth** | `sys-taskfore ( .A .X -- ior )` |
 | **hylang** | `sys-taskfore .A=n .X=n ->` |
 
-Put a task in the foreground, or take it out.  The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and for FORE_SRV ticks from the call (the work it left the driver: a console's words out at once).  For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while it's in.  It goes with the task: gone when the task ends, or EXECs another program.
+Put a task in the foreground, or take it out.  The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and after it, whenever it can run, till a foreground task calls another (the work it left the driver: a console's words out as they're written, not behind the background's).  For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while it's in.  It goes with the task: gone when the task ends, or EXECs another program.
 
 ### ALARM
 
@@ -945,12 +945,12 @@ Make a file or a directory, and open it.
 | :-- | :-- |
 | **In** | .A = an fd |
 | **Out** | - |
-| **Errors** | E_BADF (not open) |
+| **Errors** | E_BADF (not open), E_MEDIA (something written to the file was lost), E_IO (the same) |
 | **Waits** | yes |
 | **HyForth** | `sys-close ( .A -- ior )` |
 | **hylang** | `sys-close .A=n ->` |
 
-Close an fd.  The last fd naming a channel (DUP, SPAWN share them) tells its server.
+Close an fd.  The last fd naming a channel (DUP, SPAWN share them) tells its server, which writes what it has kept of the file (its last block, its length): an error there is this call's.  The fd is closed all the same: don't close it again.
 
 ### READ
 
@@ -1830,7 +1830,6 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `TF_STOPPED` | `$80` | TI_FLAGS: stopped (/proc's ctl: TASKSTOP) |
 | `TF_FORE` | `$02` | TI_FLAGS: in the foreground (TASKFORE): the scheduler picks it first |
 | `FORE_RUN` | `8` | The foreground's turn at most, in ticks (TASKFORE): then the background has the rest of a tick |
-| `FORE_SRV` | `2` | A driver's time in the foreground from a foreground task's call to it, in ticks (TASKFORE) |
 | `TI_PARENT` | `2` | TASKINFO: its parent ($FF: none) |
 | `TI_CPU` | `3` | TASKINFO: its CPU time, in ticks (3 bytes) |
 | `TI_BANK` | `6` | TASKINFO: its module's paged ROM bank ($FF: none) |

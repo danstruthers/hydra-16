@@ -52,11 +52,14 @@ ns [task]
 #### Description
 
 The namespace is printed as the `bind` and `mount` commands that would build it, in the order they were made
-(section 9.8). It is read from the task's file in `/proc`.
+(section 9.8). It is read from the task's file in `/proc`. Arguments after the first are ignored.
+
+A number from 0 to 15 that no task has is reported as the file that isn't there: `ns: #p/9/ns: not found`.
 
 #### Exit status
 
-Empty on success. `usage` for more than one argument, or a number that is no task's.
+Empty on success. `1` for a task that isn't there. `usage` for an option, or for an argument that isn't a number
+from 0 to 15.
 
 #### See also
 
@@ -143,7 +146,7 @@ One line is printed for each task in use, under a heading:
 | Column | Meaning |
 |---|---|
 | `task` | The task's number, 0 to 15 |
-| `state` | `ready` to run; `wait`ing for something, such as a child to end; `call`ing a driver, and waiting for its answer; `blocked`, waiting for a driver that is busy; `sleep`ing; waiting for an `event`; `idle`, a driver with nothing asked of it; or `stopped`, by a debugger |
+| `state` | `ready` to run; `wait`ing for something, such as a child to end; `sleep`ing; waiting for an `event`; in a `call` to a driver, waiting for its answer; `blocked`, waiting to call a driver that is busy; `new`, being set up; `idle`, a driver with nothing asked of it; or `stopped`, by the debugger or its `/proc` file, whatever it was doing |
 | `parent` | The task that started it; `-` for those the kernel started |
 | `cpu` | The processor time it has had, in seconds to a tenth |
 | `group` | Its note group: the tasks a <kbd>CTRL</kbd>-<kbd>C</kbd> reaches together |
@@ -153,11 +156,11 @@ Task 0 is the kernel. The drivers are the tasks at the top of the range, and the
 given the lowest free numbers. `ps` typed at a prompt runs in the shell's own task (chapter 2's introduction),
 so it isn't in its own list; in a pipeline it is.
 
-Arguments other than `-a` are ignored.
+An option other than `-a` prints the usage line, `usage: ps [-a]`. Other arguments are ignored.
 
 #### Exit status
 
-Empty.
+Empty. `usage` for an option other than `-a`.
 
 #### See also
 
@@ -325,7 +328,7 @@ Empty on success. `1` if any could not be removed: `directory not empty`, `not a
 
 ## scom
 
-A script of rc's: plays a short song.
+A script: plays the song that comes with HydraOS.
 
 #### Syntax
 
@@ -339,12 +342,13 @@ scom [-l | n]
 : Play the song's repeating part this many more times.
 
 `-l`
-: Play again and again, until <kbd>CTRL</kbd>-<kbd>C</kbd>.
+: Play it again and again, until <kbd>CTRL</kbd>-<kbd>C</kbd>.
 
 #### Description
 
-`scom` runs `play` on `/rom/songs/scom.zsm`, with the argument it was given. It is a file of two commands in
-`/rom/bin`, and an example of a script that is run by its name (section 8.13).
+`scom` is an rc script (`cat /bin/scom` shows it), which runs `play` on the ROM's song, `/rom/songs/scom.zsm`: the
+first tune the Hydra ever played. With no argument it plays the song once. The script is two commands long, and an
+example of a script that is run by its name (section 8.13).
 
 #### Exit status
 
@@ -352,7 +356,7 @@ scom [-l | n]
 
 #### See also
 
-`play`, `rc`.
+`play`, `rc`; Chapter 15.
 
 ## slay
 
@@ -454,14 +458,17 @@ All the lines of all the files (or of standard input) are read into memory, sort
 output. The order is that of the bytes' values, so every capital comes before every small letter, and digits
 before both, unless `-f` is given.
 
-With `-n`, lines are in the order of the whole numbers they start with, which may have a sign, so 9 comes before 10,
-where plain sorting puts `10` first. Lines with the same whole number are in the order of their text, so 2.15 comes
-before 2.5, but -2.1 before -2.5 too. A line that starts with no number counts as 0.
+With `-n`, lines are in the order of the whole numbers they start with, so 9 comes before 10, where plain
+sorting puts `10` first. The number is an integer, perhaps with spaces before it and a sign; its digits stop
+at anything else, a decimal point too, so `2.5` counts as 2. A line that doesn't start with a number counts as
+0. Lines whose numbers are the same are put in the order of their bytes, so 2.15 comes before 2.5, but -2.1 comes
+before -2.5 too.
 
 #### Exit status
 
-Empty on success. `1` if a file can't be read; the others are still sorted. `too big` if the lines don't fit in memory,
-and then nothing is printed. `write error` if the output can't be written. `usage` for an unknown option.
+Empty on success. `1` if a file can't be read; the others are still sorted. `too big` if the lines don't fit in
+memory (`sort: too big: out of memory`), and then nothing is printed. `write error` if the output can't be written.
+`usage` for an unknown option.
 
 #### Notes
 
@@ -621,9 +628,10 @@ tail [-N] [file]
 
 The file's last *N* lines are written to standard output, or all of it if it has fewer.
 
-The file is read through to its end, with the most recent 16K of it kept in memory, and the lines are found
-there. What `tail` prints can therefore never be more than the last 16K of the file, however many lines are
-asked for.
+The file is read through to its end into 16K of memory; when that is full, the older half of it is let go to
+make room. So at the end between the last 8K and the last 16K of the file is kept, and the lines are found there.
+What `tail` prints can therefore be no more than that, however many lines are asked for: for a long file, count
+on the last 8K.
 
 #### Exit status
 
@@ -706,7 +714,11 @@ textsurf [surf] - [file]
 #### Description
 
 A page is a file in IDML (Chapter 6 of this book). A file of text is shown too, and so is a directory: its `index.idml`,
-or a list of what is in it.
+or a list of its files. A directory's path with `/.` after it is always the list: `grid!host/.`. The list has each file's name, a
+link to it, its size and its date, and a link `../` to the files of the directory above. A directory's link in it leads to its
+files too.
+
+A file that is none of these is not shown. A BMX picture's size is said.
 
 `file!` pages come from the Hydra's own files. The grid's come through the PC, as files under `/grid`, which needs the
 PC tool or the emulator's `--grid` (Appendix H).
@@ -722,7 +734,9 @@ The page fills the screen, with its SURF and title in the top row and the keys i
 | `n` | Shows the numbers, or hides them |
 | `b` | Back to the page before, up to 64 pages |
 | `r` | Fetches the page again |
+| `u` | Up: shows the files of the directory the page is in; from those, the files of the one above |
 | `g` | Goes to a SURF. Here a name is beside the page shown, as in a link |
+| `s` | Keeps a copy of a file: of one that couldn't be shown, if that has just been said; else of what the chosen link leads to; else of the page. It asks for the copy's name, with the file's own filled in, and asks again before it writes over a file |
 | `/` | Finds a text. With none, the same one again |
 | `t` | Shows the page as it was sent, or as a page again |
 | `l` | Leaves out the page's own looks, or puts them back |
@@ -739,7 +753,9 @@ thing that can be acted on there is its number in brackets:
 | *N* | Follows, presses or ticks thing *N* |
 | *N* *text* | Puts *text* in input *N* |
 | `g` *surf* | As the key |
-| `b`, `r`, `t`, `l`, `q` | As the keys |
+| `s` *file* | Keeps a copy in *file*: of the file that couldn't be shown just before, or of the page. It never writes over a file |
+| `s` *N* *file* | Keeps a copy of what thing *N* leads to |
+| `b`, `r`, `u`, `t`, `l`, `q` | As the keys |
 
 The program ends after the last line. A line it doesn't know gets a line that starts with `? ` and lists them.
 
@@ -760,7 +776,14 @@ in Chapter 6 of this book have those of their own. The others:
 |---|---|
 | `Stopped` | <kbd>CTRL</kbd>-<kbd>C</kbd>, while waiting |
 | `This is the first page` | `b`, with no page to go back to |
+| `This is the top: there's nothing above it` | `u`, in the files of the host's first directory |
 | `Not found: ` *text* | `/` found nothing |
+| *surf*`: it isn't a text, and can't be shown; s keeps a copy` | |
+| *surf*`: a picture, ` *W* ` by ` *H*`, which surf shows; s keeps a copy` | |
+| `Kept: ` *file*`, ` *N* ` bytes` | After `s` |
+| `It isn't a link` | `s`, with a button or an input chosen |
+| `A form's answer can't be kept` | `s`, on a page that answered a form |
+| *file*`: already exists` | `s` *file*, in a script |
 | `There's no` *N* `on the page` | |
 | `/sram/grid/looks.idml isn't IDML` | It has a mistake, and isn't used |
 | `The page's looks are off`, `on` | After `l` |
@@ -1033,9 +1056,11 @@ When it has finished it prints the file's name and its length.
 
 #### Exit status
 
-Empty when the file has been transferred. `1` otherwise, after a message: `too many errors` (a block failed ten
-times), `cancelled` (the other end, or <kbd>CTRL</kbd>-<kbd>C</kbd> before the first block), `no answer`
-(nothing for a minute). `usage` for bad arguments.
+Empty when the file has been transferred. A transfer that failed is reported as `xmodem: file: why`, and the
+status is the *why* itself: `too many errors` (a block failed ten times), `cancelled` (the other end, or
+<kbd>CTRL</kbd>-<kbd>C</kbd> before the first block), `no answer` (nothing for a minute), `out of step` (a block
+came that was neither the next one nor the last one again). `1` if the file can't be read or written. `usage` for
+bad arguments.
 
 #### Notes
 
@@ -1070,10 +1095,13 @@ device driver, and are not programs or tasks of their own.
 
 ## The shell's own commands
 
-These are built into rc. Each changes something about the shell itself, its directory, its variables or its
-namespace, which a separate program could not do: a program is another task, and changes only its own.
+These are built into rc, but for `bind`, `mount`, `unmount` and `newns`. Each changes something about the shell itself,
+its directory, its variables or its namespace, which a program in another task could not do. The four are programs that rc
+runs in its own task, so that the namespace they change is the shell's; in a pipeline or in the background they have a
+task of their own, and change only that one's.
 
-A built-in command's failure sets `$status` to the reason, and prints it as `rc: command: reason`.
+A built-in command's failure sets `$status` to the reason, and prints it as `rc: command: reason` (the four programs'
+as `command: reason`).
 
 **rc's own errors.** When rc can't run a command line, it prints `rc: reason`, and the reason is `$status`. The rest of
 what it was reading is dropped: the line at the prompt, or the whole of a script, which ends.
@@ -1090,6 +1118,8 @@ what it was reading is dropped: the line at the prompt, or the whole of a script
 | `bad redirection` | The file after `>` or `<` isn't one word, or its name is too long |
 | `too many fds` | More redirections at once than rc has room for |
 | `word too long` | A word of more than 254 characters |
+| `empty argument` | An empty word, such as `''`, given to a program: only a function or a built-in can have one. The command isn't run, and what follows it is |
+| `write error` | Something written to the file after `>` or `>>` was lost. The message says why, and what follows the command is run |
 | `args too long` | A program's arguments longer than 176 bytes in all, counting one more for each, and one at the end |
 | `command too long` | One command, with all in its `{ }`, longer than 2,048 characters |
 | `too deep` | Functions, `.` and `eval` more than 8 deep in one another |

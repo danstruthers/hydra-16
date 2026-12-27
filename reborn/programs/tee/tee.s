@@ -1,7 +1,8 @@
 ; ****************************************************************************
 ; tee [-a] [file ...] - fd 0 copied to fd 1 and to each file (made, or emptied: CREATE; -a: added to its end), 512
 ; bytes at a time.  A file that can't be opened or written is said ("tee: name: why"), and tee goes on without it,
-; to end with code 1.  Fd 0 failing is said too ("tee: fd 0: why"), and is its end.
+; to end with code 1; so is one that CLOSE says lost something.  Fd 0 failing is said too ("tee: fd 0: why"), and is
+; its end.
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -59,7 +60,7 @@ main:
             LDR         r0, buf                             ; To fd 1 ...
             MOVR        r1, count
             lda         #1
-            jsr         WRITE
+            jsr         tl_wrall
             bcc         :+
             pha
             LDR         r0, s_out
@@ -79,7 +80,7 @@ main:
             LDR         r0, buf
             MOVR        r1, count
             pla
-            jsr         WRITE
+            jsr         tl_wrall
             plx
             bcc         @next
             jsr         lost
@@ -102,6 +103,8 @@ main:
             phx
             jsr         CLOSE
             plx
+            bcc         @shut
+            jsr         say                                 ; (Something written to it lost)
 @shut:
             inx
             bra         :-
@@ -143,6 +146,17 @@ open:
 
 ; File .X can't be written: said, closed, and no more written to it.  Keeps .X
 lost:
+            jsr         say
+            lda         fds,X
+            phx
+            jsr         CLOSE
+            plx
+            lda         #$FF
+            sta         fds,X
+            rts
+
+; Error .A about file .X said.  Keeps .X
+say:
             phx
             pha
             txa
@@ -155,12 +169,6 @@ lost:
             pla
             jsr         tl_err
             plx
-            lda         fds,X
-            phx
-            jsr         CLOSE
-            plx
-            lda         #$FF
-            sta         fds,X
             rts
 
 .rodata

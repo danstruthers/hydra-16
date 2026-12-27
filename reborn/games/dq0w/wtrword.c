@@ -4,7 +4,7 @@
 ** are the marks of feet."  "Several small clawed feet have crossed the dust here, recently, leading ahead to your
 ** left: giant rats, by the look of them."  "A rank animal smell hangs here, fresh: something large passed not long
 ** ago."  "A musky smell hangs heavy here: giant rats, by the smell of it." (a scent strong, its passings and stays
-** many: a lair's).  Each way by the character's facing, never the compass (HOUSE.md's).  Swapped part 31's
+** many: a lair's).  Each way by the character's facing, never the compass (HOUSE.md's).  Swapped part trace_words's
 ** (../dq0/swap.inc, bank.s's stub tr_words).
 */
 
@@ -23,14 +23,14 @@
 #pragma local-strings (on)                      /* (A function's strings beside it: a swapped part's in it) */
 #pragma static-locals (on)
 
-#pragma code-name (push, "SW31CODE")
-#pragma rodata-name (push, "SW31RODATA")
-#pragma bss-name (push, "SW31RODATA")
+#pragma code-name (push, "SW_trace_words_CODE")
+#pragma rodata-name (push, "SW_trace_words_RODATA")
+#pragma bss-name (push, "SW_trace_words_RODATA")
 
 static struct tread R;
 
 /* What the character wears on its feet: 0 bare, 1 boots, 2 sandals, 3 shoes, 4 hobnails (its prints' words: shod's; their
-** tread, part 29's through its stub, feet: the user's, 2026-11-03) */
+** tread, part traces_read's through its stub, feet: the user's, 2026-11-03) */
 unsigned char s_feet (void)
 {
     static unsigned i;
@@ -69,7 +69,7 @@ static void __fastcall__ maker (const struct trail* t, unsigned char smell)
     add (": ");
     add (t->name);
     add (t->n == TP_ONE ? "" : "s");
-    add (R.grade == G_CS ? ", plainly." : smell ? ", by the smell of it." : t->n == TP_ONE ? ", by the look of it." :
+    add (R.grade == G_WELL ? ", plainly." : smell ? ", by the smell of it." : t->n == TP_ONE ? ", by the look of it." :
         ", by the look of them.");
 }
 
@@ -100,7 +100,7 @@ unsigned __fastcall__ s_tr_words (unsigned w)
     UIREC->trtext[0] = 0;
     hub_map (0);
     n = 0;
-    face = HUB->pc_face;
+    face = HUB->pc.face;
     if (trfd < 0) {
         hy_bank (ovbank[OVBANKS]);              /* (The kinds' words: the lib folder's dq0tr.dat, opened the first
                                                 **   time and kept open: an open on the card some 700,000 cycles) */
@@ -124,7 +124,7 @@ unsigned __fastcall__ s_tr_words (unsigned w)
         t->n = d;
         for (t->ago = TA_NOW; t->ago < TA_LONG && t->age >= ago_at[t->ago]; ++t->ago) {
         }
-        if (R.how == TRC_TRACK && R.grade == G_CF) {
+        if (R.how == TRC_TRACK && R.grade == G_BADLY) {
             t->head ^= t->head <= H_NW ? 4 : 0;     /* (Misread: the way it went wrong, how long ago) */
             t->ago = (t->ago + 2) % 5;
         }
@@ -143,10 +143,10 @@ unsigned __fastcall__ s_tr_words (unsigned w)
     } else if (R.how == TRC_TRACK) {            /* (The Tracking test's: how many, how long ago, which way, whose) */
         if (!R.ntr) {
             add (G_OK (R.grade) ? "You find no tracks here." : "You can make nothing of the floor here.");
-        } else if (R.grade == G_MF) {
+        } else if (R.grade == G_FAIL) {
             add ("The floor's been trodden here, but you can make nothing of the marks.");
         }
-        for (i = 0, t = R.tr; R.grade != G_MF && i < R.ntr; ++i, ++t) {
+        for (i = 0, t = R.tr; R.grade != G_FAIL && i < R.ntr; ++i, ++t) {
             add (i ? " " : "");
             add (many[t->n & 3]);
             add (t->what);
@@ -187,7 +187,7 @@ unsigned __fastcall__ s_tr_words (unsigned w)
     memcpy (&UIREC->tread, &R, sizeof R);       /* (Its trails as worded) */
     hub_map (0);
     ev.kind = E_VIEW;
-    ev.w1 = V_TRACED;
+    E_VIEW_WHY (ev) = V_TRACED;
     ev.t = HUB->now;
     hub_event (&ev);
     return w;

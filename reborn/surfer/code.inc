@@ -206,6 +206,17 @@ s_nohylang: .byte       "The page's code can't run", 0
             SURFERS     visit_raw
             SURFERS     follow
             SURFERS     submit
+            SURFERS     temp_make
+            SURFERS     oputs
+            SURFERS     oputq
+            SURFERS     tl_flush
+            SURFERS     tl_dec
+            SURFERS     tl_date
+            SURFERS     keep_copy
+            SURFERS     link_raw
+            SURFERS     say_why
+            SURFERS     find_at
+            SURFERS     pick
 
 .segment "CODE2"
 ; The whole of an answer
@@ -2415,20 +2426,19 @@ code_files:
 gb2:        .res        2
 
 .include "glyphs.inc"
+.include "files.inc"
 
 .if DRAWN
 ; surf's own
 .data
             SURFERS     up
             SURFERS     down
-            SURFERS     pick
             SURFERS     act
             SURFERS     edit_over
             SURFERS     forget
             SURFERS     measure
             SURFERS     tl_warn
             SURFERS     tl_puts
-            SURFERS     tl_flush
             SURFERS     clamp
 .include "vera.inc"
 .include "pic.inc"

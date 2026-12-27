@@ -1,13 +1,22 @@
 # Lab 11. Disks
 
-> **THIS LAB:** Manual: Chapter 14. About 45 minutes. You need a Hydra with an SD card (the emulator has one).
+> **THIS LAB:** One lesson, after Lab 7. Manual: Chapter 14. You need a Hydra with an SD card (the emulator has one).
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * list the Hydra's disks, and say what each one is good for;
+> * find out how much room a file really takes;
+> * check a disk for faults.
+>
+> **Words to know:** A **disk** is anywhere the Hydra keeps files. It can be a card, memory or ROM. A **KB**, or
+> kilobyte, is 1,024 bytes. A disk's **label** is a name of its own.
+
 ### Do
 
-1. Type `ls /dev/sd`. Each name is a disk. ✎ Fill in the table: read each disk's `ctl` file (`cat /dev/sd/0/ctl`)
-   for the details.
+1. Type `ls /dev/sd`. Each name is a disk. ✎ Fill in the table. For the details, read each disk's `ctl` file,
+   like `cat /dev/sd/0/ctl`.
 
 | Disk | What kind it is | Its size | Seen in the tree at |
 |---|---|---|---|
@@ -36,8 +45,9 @@
 /> rm /sd/0/tiny
 ```
 
-   ✎ How many bytes long is the file? How much less free space was there after you made it? Why isn't that the
-   same number? (Section 14.5.)
+   ✎ First, guess. The file holds two bytes. How much less free space will there be after you make it? Then type
+   the lines. How many bytes long is the file? How much less free space was there? Why isn't that the same number?
+   Section 14.5 explains it.
 
 <div class="write l3"></div>
 
@@ -58,7 +68,7 @@
 | `du /sd/0/sample` | |
 | `du /rom/bin` | |
 
-6. A disk has a name of its own, its **label**. ✎ What's your SD card's label? (It's in the card's `ctl` file.)
+6. A disk has a name of its own, called its label. ✎ What's your SD card's label? It's in the card's `ctl` file.
 
 <div class="write"></div>
 
@@ -85,15 +95,25 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** Which of the Hydra's disks would you trust with your project? Put them in order.
+
+<div class="write l2"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | list the disks, and say what each is |
-| ☐ | find out how much space is free, and how much a directory uses |
-| ☐ | check a disk for faults |
-| ☐ | say what happens to each disk's files when the power goes off |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | list the disks, and say what each is | 1 |
+| ☐ | say why the ROM disk can't be changed | 2 |
+| ☐ | find out how much space is free, and how much a file really takes | 3 |
+| ☐ | check a disk for faults | 4 |
+| ☐ | find out how much a directory uses | 5 |
+| ☐ | find a disk's label | 6 |
 
 > **CHALLENGE:** ★ The storage driver can make another RAM disk while the Hydra is running. Read the `start` and
 > `stop` commands in section 14.4, and work out how. How big a disk can you make? Where does its memory come
-> from? (Watch `free` before and after.) Don't forget to stop it.
+> from? Watch `free` before and after. Don't forget to stop it.
+
+</div>

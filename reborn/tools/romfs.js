@@ -27,19 +27,40 @@ const BLOCK = 512, LABEL = 'ROM', PART_SYSTEM = 0xDA;
 const CLUSTER_SHIFT = 1;                                      // Its clusters: 1K (a card's 4K left half of each file's last
                                                               //   one empty on average: 14 banks of the paged ROM)
 
-// The manifest: [{ path, data, src }], from its "path source" lines (the source relative to the manifest's folder)
+// An assembler source with its header (the comment it starts with) and without the comments in its code, nor the lines
+// that were only one: as makes the same program of it, and reads it sooner
+function bare(text) {
+  const lines = text.split(/\r?\n/), n = lines.findIndex(l => l.trim() && !/^\s*;/.test(l));
+  const out = lines.slice(0, n), code = lines.slice(n).map(l => {
+    let i = 0, q = '';
+    for (; i < l.length; i++) {
+      if (q) { if (l[i] === q) q = ''; }
+      else if (l[i] === '"') q = '"';
+      else if (l[i] === '\'' && l[i + 2] === '\'') i += 2;     // (A character: ';' too)
+      else if (l[i] === ';') break;
+    }
+    return { text: l.slice(0, i).trimEnd(), was: i < l.length };
+  });
+  for (const c of code) if (c.text || (!c.was && out[out.length - 1])) out.push(c.text);
+  return out.join('\n');
+}
+
+// The manifest: [{ path, data, src }], from its "path source" lines (the source relative to the manifest's folder); "path
+// source bare": the source without the comments in its code
 function manifest(file) {
   const base = path.dirname(file), files = [], seen = new Set();
   fs.readFileSync(file, 'latin1').split(/\r?\n/).forEach((raw, n) => {
     const line = raw.replace(/;.*/, '').trim();
     if (!line) return;
-    const [where, src] = line.split(/\s+/);
+    const [where, src, how] = line.split(/\s+/);
     if (!src) throw new Error(file + ':' + (n + 1) + ': a path on the ROM disk, then its source');
+    if (how && how !== 'bare') throw new Error(file + ':' + (n + 1) + ': ' + how + ': bare, or nothing');
     const names = where.split('/').filter(x => x), p = '/' + names.join('/');
     for (const name of names) if (name.length > 31) throw new Error(where + ': "' + name + '" is longer than 31 characters');
     if (seen.has(p)) throw new Error(where + ': twice');
     seen.add(p);
-    files.push({ path: p, src, data: fs.readFileSync(path.join(base, src)) });
+    const data = fs.readFileSync(path.join(base, src));
+    files.push({ path: p, src, data: how ? Buffer.from(bare(data.toString('latin1')), 'latin1') : data });
   });
   return files;
 }

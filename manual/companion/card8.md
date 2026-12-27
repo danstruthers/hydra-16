@@ -2,10 +2,16 @@
 
 ### Hex digits (section 1.6)
 
-| Decimal | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Hex | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | A | B | C | D | E | F |
-| Binary | 0000 | 0001 | 0010 | 0011 | 0100 | 0101 | 0110 | 0111 | 1000 | 1001 | 1010 | 1011 | 1100 | 1101 | 1110 | 1111 |
+| Decimal | Hex | Binary | Decimal | Hex | Binary |
+|---|---|---|---|---|---|
+| 0 | 0 | 0000 | 8 | 8 | 1000 |
+| 1 | 1 | 0001 | 9 | 9 | 1001 |
+| 2 | 2 | 0010 | 10 | A | 1010 |
+| 3 | 3 | 0011 | 11 | B | 1011 |
+| 4 | 4 | 0100 | 12 | C | 1100 |
+| 5 | 5 | 0101 | 13 | D | 1101 |
+| 6 | 6 | 0110 | 14 | E | 1110 |
+| 7 | 7 | 0111 | 15 | F | 1111 |
 
 A byte is two hex digits: `$A5` is `1010 0101`, which is 10 × 16 + 5 = 165.
 
@@ -15,7 +21,7 @@ A byte is two hex digits: `$A5` is `1010 0101`, which is 10 × 16 + 5 = 165.
 |---|---|---|---|
 | 2^4 | 16 | $10 | One hex digit's worth |
 | 2^7 | 128 | $80 | A byte's top bit |
-| 2^8 | 256 | $100 | The values a byte can hold; a page |
+| 2^8 | 256 | $100 | The values a byte can hold, and the size of a page |
 | 2^10 | 1,024 | $400 | 1K |
 | 2^12 | 4,096 | $1000 | 4K: a page of the kernel ROM |
 | 2^13 | 8,192 | $2000 | 8K: a RAM bank |
@@ -29,7 +35,7 @@ A byte is two hex digits: `$A5` is `1010 0101`, which is 10 × 16 + 5 = 165.
 | Written | Where | Means |
 |---|---|---|
 | `$FF` | This book, assembly language, HyForth | Hex |
-| `#xFF`, `#b1010`, `#o17` | `calc`, hylang, HyBASIC, HyForth's numbers library | Hex; binary; octal |
+| `#xFF`, `#b1010`, `#o17` | `calc`, hylang, HyBASIC, HyForth's numbers library | Hex, binary and octal |
 | `%1010` | HyForth, assembly language | Binary |
 | `&HFF` | HyBASIC | Hex |
 | `calc -b x 255` | The shell | Print 255 in hex |
@@ -67,7 +73,7 @@ A small letter's code is its capital's plus 32. A digit's code is the digit plus
 | $80-$FF | HydraOS's zero page for the task |
 | $0100-$01FF | The stack |
 | $0200-$03FF | HydraOS's notes on the task: its open files, its name, its arguments |
-| $0800 on | A program: its header (48 bytes), then its code, its data and its free memory |
+| $0800 on | A program. First its header, of 48 bytes, then its code, its data and its free memory |
 
 ### Sizes
 

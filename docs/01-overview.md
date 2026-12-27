@@ -180,7 +180,7 @@ The **base** is what every system on the Hydra-16 shares, and what the kernel ne
 repository's `base/` folder:
 
 * **The kernel**, the whole BIOS ROM: the boot and the power-on self test (POST), the scheduler, the interrupt path,
-  tasks and memory, files and namespaces, and the 103 system calls.  It runs as task 0.
+  tasks and memory, files and namespaces, and the 103 system calls (a jump table with room for 192).  It runs as task 0.
 * **`ser`**, the console driver: the serial port as a file.  It runs as task F (15).
 * **`kdev`**, the kernel's devices: the list of modules a program is started from, the tasks (`/proc`), pipes, the
   environment.  It runs as task E (14).
@@ -455,6 +455,7 @@ hylang> exit
 
 ```
 /> basic
+HyBASIC (QuickBASIC's kind), BYE to end
 > PRINT 1 / 3 + 1 / 6; 2 ^ 70
  1/2  1180591620717411303424
 > 10 FOR i = 1 TO 3: PRINT i; i / 4: NEXT

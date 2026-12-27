@@ -46,6 +46,13 @@ open = OR_OPEN                              # (new, 2026-11-02: an ally's errand
 close = OR_CLOSE                            #   open the door", its one path: the minds' I_PORTAL)
 shut = OR_CLOSE
 unlock = OR_UNLOCK
+lock = OR_LOCK                              # (new, 2026-11-21: the character's own door acts, every actor's: the
+bar = OR_BAR
+rebar = OR_BAR                              #   one-path plan's stage 2, closures; "bar" an alias of rebar)
+unbar = OR_UNBAR
+unbolt = OR_UNBAR
+force = OR_FORCE
+pick = OR_PICK
 
 [dirs]
 n = H_N
@@ -129,6 +136,12 @@ glass = OB_WINDOW PART
 bars = OB_WINDOW PART
 pane = OB_WINDOW PART
 bar = OB_DOOR PART
+grille = OB_DOOR PART                       # (new, 2026-11-14: a closed door's little window, its spy-hole, looked
+grill = OB_DOOR PART                        #   through: way.c's peep)
+spy-hole = OB_DOOR PART
+spyhole = OB_DOOR PART
+peephole = OB_DOOR PART
+peep-hole = OB_DOOR PART
 brackets = OB_DOOR
 bracket = OB_DOOR
 slit = OB_WINDOW
@@ -195,6 +208,7 @@ half = HALF
 around = AROUND
 about = AROUND
 bar = BAR
+main = MAIN                                 # (2026-11-17, phase B: "in my main hand", the hand said)
 
 [selectors]
 closest = SL_CLOSEST
@@ -308,3 +322,8 @@ space
 spaces
 square
 squares
+until                                       # (2026-11-17, phase B: words of a phrase's that name nothing: "wait
+be                                          #   until dawn", "pretend to be asleep", "walk past the goblin",
+past                                        #   "how much is the rope")
+is
+are

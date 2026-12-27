@@ -6,3 +6,11 @@ blockquote.say-it { border-color: #3fa046; background: #f4faf3; }
 blockquote.say-it > p:first-child > strong:first-child { color: #2e7d33; }
 body.book-educator h3 { margin-top: 12pt; }
 td:empty { height: 18pt; }
+/* Topic 4 on three pages: its two long tables a little smaller, with the most room for the column that wraps most */
+h2#the-hazards-and-what-to-do-about-each + table, h2#when-something-happens + table { font-size: 92%; table-layout: fixed; width: 100%; }
+h2#before-the-first-session + p + table, h2#before-the-first-session + table { font-size: 92%; }
+h2#the-hazards-and-what-to-do-about-each + table th:nth-child(1) { width: 20%; }
+h2#the-hazards-and-what-to-do-about-each + table th:nth-child(2) { width: 22%; }
+h2#when-something-happens + table th:nth-child(1) { width: 22%; }
+section.topic:has(h1#topic-4-safety) h2 { margin-top: 14pt; }
+section.topic:has(h1#topic-4-safety) { line-height: 1.4; }

@@ -44,6 +44,9 @@ extern unsigned char smask;
 #define PLAN_BANKS      4                       /* The hub's banks for the plans (two to a bank: a slot's), */
 #define CACHE_BANKS     8                       /*   and for the chunks (three to a bank) */
 #define NCSLOTS         (CACHE_BANKS * 3)
+#define AH_BANKS        8                       /* The maker's own banks for the chunks it makes ahead (three to a
+                                                **   bank: as many as it gets, up to these; the user's, 2026-11-18) */
+#define NAHEAD          (AH_BANKS * 3)
 #define PLAN_BANK(n)    (1 + (SLOT (n) >> 1))   /* (Banks of the hub's segment: stratum n's slot's) */
 #define PLAN_AT(n)      ((struct region*) (0x8000 + ((n) & 1) * 0x1000))
 #define PLAN_MAX        (0x1000 / sizeof (struct region))   /* Regions in a plan, at most */
@@ -164,7 +167,7 @@ enum { PM_WOOD, PM_IRONBOUND, PM_IRON, PM_STONE };
 #define PORTAL_STATE    0xFE                    /* (A change record's link for a portal's state: tile its state,
                                                 **   elev its parts) */
 #define PORTAL_HARM     0xFB                    /* (And for the harm it's taken: tile it) */
-#define TRAP_STATE      0xFC                    /* (And for a trap's: tile its state) */
+#define TRAP_STATE      0xFC                    /* (And for a trap's: tile its state, elev its knowers) */
 #define STOCKED         0xFD                    /* (And a chunk's things put down: x, y its first square; the record
                                                 **   only a mark) */
 #define DUG             0xFA                    /* (And a hole dug part way, its square's: tile its half-feet dug,
@@ -197,7 +200,16 @@ struct trap {
     unsigned char   power;                      /* A pit's depth in feet; else how hard it strikes, its impact more
                                                 **   (1-9: the referee's points; half that the steps worse it is to
                                                 **   dodge or resist, to make out and to disarm) */
+    unsigned char   know;                       /* The factions that know of it, a bit each (TRAP_KB: the hub's actor's
+                                                **   faction, 0-7, 0 those of none), the denizens' (the user's,
+                                                **   2026-11-23: each faction knows its own traps, set as its lair's
+                                                **   placed, the world's own_traps; another's once one of it finds it,
+                                                **   noticed or searched for); the character's TS_HIDDEN, its own.  One
+                                                **   in plain sight (hide 0) known to all.  Kept with its state
+                                                **   (TRAP_STATE's elev, the knowers only ever added to) */
 };
+#define TRAP_KB(f)      (1 << ((f) & 7))        /* (Faction f's bit in a trap's know) */
+#define TRAP_KNOWN(t, kb)   (!(t)->hide || ((t)->know & (kb)))  /* (Trap t known to those of knowers' bit kb) */
 enum { TK_PIT, TK_COVERED, TK_SPIKED, TK_DEADFALL, TK_BLADE, TK_DARTS, TK_GAS, TK_ALARM };   /* A pit (open,
                                                 **   covered, spiked and covered), a deadfall, a scything blade,
                                                 **   darts or needles, gas, an alarm */
@@ -395,7 +407,7 @@ typedef char change_fits[sizeof (struct change) == 8 && CH_PER_PAGE == 32 ? 1 : 
 ** 1, 2: ".dat", ".da1", ".da2"), its header first (struct vfh: the game's generation, its stamp).  Read: the newest version that's valid, by the hub's vsaved and vbase (the
 ** last save's, or this session's: never one a session wrote and ended without its save); written: over a version
 ** that's neither the save's nor (with three slots: the things', read as they're written) the newest, so a crash
-** loses no more than the save didn't have (vfile.c, every writer's and reader's) */
+** loses no more than the save didn't have (the record store's, ../dq0/rp.h: every writer's and reader's) */
 struct vfh {
     unsigned        magic;                      /* VF_MAGIC */
     unsigned        gen;                        /* The game's (wrec's cgen) */
@@ -404,8 +416,8 @@ struct vfh {
 };
 #define VF_MAGIC        0x4656                  /* "VF" */
 #define VF_BLOCK        0x10000UL               /* (The stamps a session or a save may give: hub.h's vlo to vhi) */
-/* (vfile.inc's calls, its includer's own: vf_name, a region's file's name; vf_open, its newest valid version's fd,
-** past its header; vf_make, a new version begun; vf_done, its header written, and it closed) */
+/* (The record store's calls, ../dq0/rp.inc: rp_name, a region's file's name; rp_open, its newest valid version's fd,
+** past its header; rp_make, a new version begun; rp_done, its header written, and it closed) */
 
 /* A request to the maker (one for each task that asks: the world's, the denizens', the senses', the UI's) */
 struct mreq {
@@ -446,14 +458,14 @@ extern unsigned char cx_, cy_;                  /* at ()'s square in it */
 signed char __fastcall__ elev_at (unsigned char sn, unsigned x, unsigned y);
 unsigned char __fastcall__ step_ok (unsigned char sn, unsigned x, unsigned y, unsigned char d);   /* Walkable to d */
 unsigned char __fastcall__ breadth (unsigned char sn, unsigned x, unsigned y, unsigned char d);   /* That step a wide
-                                                **   passage's breadth alone, no way on (the senses' part 2's) */
+                                                **   passage's breadth alone, no way on (the senses' part perceive's) */
 unsigned char __fastcall__ slant (unsigned char sn, unsigned x, unsigned y, unsigned char h);    /* Heading h (odd)
                                                 **   a diagonal way: past two corners not stood on, one a cut */
 unsigned char __fastcall__ step8 (unsigned char sn, unsigned x, unsigned y, unsigned char h);  /* Walkable heading h:
                                                 **   the four as step_ok, a diagonal a diagonal way's */
 #define STEP8(sn, x, y, h)  step8 (sn, x, y, h)
 unsigned char __fastcall__ way_ok (unsigned char sn, unsigned x, unsigned y, unsigned char h);  /* A way on heading
-                                                **   h: walkable, not a wide passage's breadth (the senses' part 2's) */
+                                                **   h: walkable, not a wide passage's breadth (the senses' part perceive's) */
 unsigned char __fastcall__ ways_from (unsigned char sn, unsigned x, unsigned y, unsigned char h);    /* The ways on
                                                 **   heading h (of the eight), not behind nor breadth: how many, one
                                                 **   in way_on (a heading) */
@@ -462,7 +474,8 @@ unsigned char __fastcall__ room_of (unsigned char sn, unsigned x, unsigned y);  
 unsigned char __fastcall__ zone_of (unsigned char sn, unsigned x, unsigned y);  /* Its zone in C (0xFF: none) */
 struct portal* __fastcall__ portal_at (unsigned char x, unsigned char y);   /* C's portal on its square x, y */
 unsigned char __fastcall__ wall_tile (struct room* p, unsigned char d, unsigned char k);  /* A wall's kth square
-                                                **   (wall_x, wall_y: the chunk's), but its corners: 1, or 0 past its end */
+                                                **   (wall_x, wall_y: the chunk's), but its corners: 1, or 0 past its end
+                                                **   or past the chunk's edge (no square of the chunk's: walledge's) */
 extern unsigned char wall_x, wall_y;
 
 /* ---- built.c: a purpose-built chunk grown (the chunk in the window, its edges' ways and the ground given) */
@@ -479,5 +492,17 @@ struct edges {
     int             depth;                      /* (Its feet below the way in at its north-west corner: the air's) */
 };
 void __fastcall__ grow_built (struct chunk* c, const struct edges* e, unsigned long seed);
+
+/* The world's keyed dice (wdice.c, part wdice's: dice2, 2026-11-24): the generator's state a function of the game's seed,
+** its dice offset, the moment, and a and b (what the roll's for, WD_*, | what it's about; and more of that), the dice
+** after it random ()'s; the hub's bank 0 left in */
+#define WD_FALL         0x1000                  /* (A thing let fall, where it lies: | its item, or its kind) */
+#define WD_DROP         0x2000                  /* (A denizen's weapon let fall: b its did) */
+#define WD_SHOT         0x3000                  /* (A missile's fall: its stray, its flight on, lost: | its shooter's
+                                                **   square, b its mark's) */
+#define WD_LINE         0x4000                  /* (A thing thrown at a square, a body it passes struck (one17b's): | its
+                                                **   thrower's square, b where it comes down) */
+void __fastcall__ wkey (unsigned a, unsigned b);
+unsigned __fastcall__ wroll (unsigned n);      /* (A roll after the key, 0 ... n - 1: a test's rig's face, else random's) */
 
 #endif

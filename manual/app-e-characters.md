@@ -5,29 +5,29 @@ are **ASCII** (the American Standard Code for Information Interchange, from 1963
 The Hydra uses **ISO-8859-15** for the codes from 160 to 255: the letters of the Western European languages, and
 signs like €, £ and ©.
 
-In HyForth, `char A .` prints 65 and `65 emit` prints `A`; in hylang, `(char-code "A")` and `(code-char 65)`; in
-HyBASIC, `ASC("A")` and `CHR$(65)`.
+In HyForth, `char A .` prints 65 and `65 emit` prints `A`. In hylang, `(char-code "A")` and `(code-char 65)` do the
+same, and in HyBASIC, `ASC("A")` and `CHR$(65)`.
 
 ## E.1 The control characters
 
-The codes from 0 to 31, and 127, aren't printed: they're **control characters**, which tell a terminal to do
-something. Each can be typed by holding <kbd>CTRL</kbd> and pressing the key in the **Key** column (so
-<kbd>CTRL</kbd>-<kbd>C</kbd> is code 3). The last column says what the Hydra's console does with each when a program
-prints it (Chapter 13), or, for the keys, what it does when you type it.
+The codes from 0 to 31, and 127, aren't printed. They're **control characters**, which tell a terminal to do
+something. You type one by holding <kbd>CTRL</kbd> and pressing the key in the Key column, so
+<kbd>CTRL</kbd>-<kbd>C</kbd> is code 3. The last column says what the Hydra's console does when a program prints
+each one (Chapter 13). Where it says "Typed", it's what the console does when you type the key.
 
 | Dec | Hex | Name | Key | What the console does |
 |---|---|---|---|---|
 | 0 | $00 | NUL | <kbd>CTRL</kbd>-<kbd>@</kbd> | Nothing |
-| 1 | $01 | SOH | <kbd>CTRL</kbd>-<kbd>A</kbd> | Typed: to the start of the line |
+| 1 | $01 | SOH | <kbd>CTRL</kbd>-<kbd>A</kbd> | Typed: moves to the start of the line |
 | 2 | $02 | STX | <kbd>CTRL</kbd>-<kbd>B</kbd> | |
-| 3 | $03 | ETX | <kbd>CTRL</kbd>-<kbd>C</kbd> | Typed: the `interrupt` note, to the programs in the window |
-| 4 | $04 | EOT | <kbd>CTRL</kbd>-<kbd>D</kbd> | Typed at the start of a line: the end of the input |
-| 5 | $05 | ENQ | <kbd>CTRL</kbd>-<kbd>E</kbd> | Typed: to the end of the line |
+| 3 | $03 | ETX | <kbd>CTRL</kbd>-<kbd>C</kbd> | Typed: sends the `interrupt` note to the programs in the window |
+| 4 | $04 | EOT | <kbd>CTRL</kbd>-<kbd>D</kbd> | Typed at the start of a line: ends the input |
+| 5 | $05 | ENQ | <kbd>CTRL</kbd>-<kbd>E</kbd> | Typed: moves to the end of the line |
 | 6 | $06 | ACK | <kbd>CTRL</kbd>-<kbd>F</kbd> | |
 | 7 | $07 | BEL | <kbd>CTRL</kbd>-<kbd>G</kbd> | Rings the bell |
 | 8 | $08 | BS | <kbd>CTRL</kbd>-<kbd>H</kbd>, <kbd>BACKSPACE</kbd> | Moves the cursor left; typed: rubs out the character before the cursor |
 | 9 | $09 | HT | <kbd>CTRL</kbd>-<kbd>I</kbd>, <kbd>TAB</kbd> | Moves to the next tab stop |
-| 10 | $0A | LF | <kbd>CTRL</kbd>-<kbd>J</kbd> | A new line |
+| 10 | $0A | LF | <kbd>CTRL</kbd>-<kbd>J</kbd> | Starts a new line |
 | 11 | $0B | VT | <kbd>CTRL</kbd>-<kbd>K</kbd> | As LF |
 | 12 | $0C | FF | <kbd>CTRL</kbd>-<kbd>L</kbd> | As LF |
 | 13 | $0D | CR | <kbd>CTRL</kbd>-<kbd>M</kbd>, <kbd>RETURN</kbd> | Back to the first column; typed: ends a line |
@@ -52,7 +52,7 @@ prints it (Chapter 13), or, for the keys, what it does when you type it.
 | 127 | $7F | DEL | <kbd>BACKSPACE</kbd> (on some keyboards) | Typed: rubs out the character before the cursor |
 
 Programs that read keys one at a time (in raw mode, section 13.3) get every code as it's typed, and decide for
-themselves what to do with it: `edit`, for one, uses many of them.
+themselves what to do with it. `edit`, for one, uses many of them.
 
 ## E.2 ASCII
 
@@ -91,7 +91,7 @@ The printable ASCII characters, from 32 (the space) to 126:
 
 ## E.3 ISO-8859-15
 
-The codes from 128 to 159 are more control characters, which the Hydra doesn't use. From 160 to 255 are
+The codes from 128 to 159 are more control characters, which the Hydra doesn't use. The codes from 160 to 255 are
 ISO-8859-15's characters:
 
 <!-- generated: tools/charsets.js iso -->
@@ -126,14 +126,14 @@ ISO-8859-15's characters:
 <!-- end generated: tools/charsets.js iso -->
 
 Over the serial port, the Hydra sends a character as its code. A terminal program on a PC shows the codes from 160 up
-correctly when it's set to ISO-8859-15 (it's sometimes called **Latin-9**); most terminal programs have a setting for
-it. Codes 164, 166, 168, 180, 184, 188, 189 and 190 are the ones where ISO-8859-15 differs from the older ISO-8859-1
-(Latin-1): €, Š, š, Ž, ž, Œ, œ and Ÿ.
+correctly when it's set to ISO-8859-15, which is sometimes called **Latin-9**. Most terminal programs have a setting
+for it. ISO-8859-15 differs from the older ISO-8859-1 (Latin-1) in eight codes: 164, 166, 168, 180, 184, 188, 189 and
+190. They are €, Š, š, Ž, ž, Œ, œ and Ÿ.
 
 ## E.4 The DEC Special Graphics
 
-`ESC (0` switches the console to the **DEC Special Graphics** (section 13.7), and `ESC (B` back to ASCII. In it, the
-codes from 95 to 126 draw these instead:
+`ESC (0` switches the console to the **DEC Special Graphics** (section 13.7), and `ESC (B` switches it back to ASCII.
+While it's on, the codes from 95 to 126 draw these instead:
 
 | Code | Typed | Draws | Code | Typed | Draws | Code | Typed | Draws | Code | Typed | Draws |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -146,21 +146,21 @@ codes from 95 to 126 draw these instead:
 | 101 | `e` | LF | 109 | `m` | └ | 117 | `u` | ┤ | 125 | `}` | £ |
 | 102 | `f` | ° | 110 | `n` | ┼ | 118 | `v` | ┴ | 126 | `~` | · |
 
-(HT, FF, CR, LF, NL and VT are tiny pairs of letters, as the old terminals showed them.)
+HT, FF, CR, LF, NL and VT are drawn as tiny pairs of letters, as the old terminals showed them.
 
 ## E.5 The screen's fonts
 
-The Vera X draws each character from a **font**: a picture of each code, 8 dots by 8. The console's font has
-ISO-8859-15's characters, with the DEC Special Graphics in the places of the control codes, and reversed letters from
-128 to 159:
+The Vera X draws each character from a **font**, which holds a picture of each code, 8 dots by 8. The console's font
+has ISO-8859-15's characters. It has the DEC Special Graphics in the places of the control codes, and reversed letters
+from 128 to 159:
 
 <figure>
 <img src="figures/font-iso8859-15.svg" alt="A 16 by 16 grid of the console font's characters">
 <figcaption>Figure E-1. The console's font, ISO-8859-15. The row is a code's first hex digit, the column its second.</figcaption>
 </figure>
 
-The ROM disk has a second font, the PC's (**CP437**, the IBM PC's characters), with more lines and blocks for
-drawing, Greek letters and math signs. `cat /lib/font/cp437 >/dev/vid/font` loads it (section 16.5), and
+The ROM disk has a second font, **CP437**, with the IBM PC's characters. It has more lines and blocks for drawing,
+and Greek letters and math signs. `cat /lib/font/cp437 >/dev/vid/font` loads it (section 16.5), and
 `cat /lib/font/iso8859-15 >/dev/vid/font` puts the console's back.
 
 <figure>
@@ -168,5 +168,5 @@ drawing, Greek letters and math signs. `cat /lib/font/cp437 >/dev/vid/font` load
 <figcaption>Figure E-2. The PC's font, CP437.</figcaption>
 </figure>
 
-A font is 2048 bytes: 8 for each code, the top row of dots first, and in each byte the leftmost dot is bit 7. So you
-can make your own, with any program that writes bytes to a file.
+A font is 2048 bytes, 8 for each code. The top row of dots comes first, and in each byte the leftmost dot is bit 7.
+So you can make a font of your own with any program that writes bytes to a file.

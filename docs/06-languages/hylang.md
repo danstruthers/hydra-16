@@ -110,8 +110,24 @@ hylang> (base "d")
 ```
 
 `hex`, `bin`, the bit functions (`bit-and`, `shl` ...), `lo`, `hi` and `word` are for bytes and words.  Complex numbers,
-`random`, `truncate`, `to-fixed`, `div` and `mod` are there too, and `(number-bytes n)` and `(bytes-number b)` give a
-number's bytes in the stored format every language of the Hydra shares.
+`random`, `truncate` and `to-fixed` are there too (`(random-seed n)` starts `random` again from n, a whole number 1 to
+32767, so the same numbers come after it each time; 0, from the ticks and the clock, as hylang does as it starts;
+below 0 or past 32767, an error), and
+`(number-bytes n)` and `(bytes-number b)` give a number's bytes in the stored format every language of the Hydra shares.
+
+**Whole-number division** is built in: `(quot a b)` divides two integers rounding toward zero and `(rem a b)` gives its
+remainder, with the sign of *a* (BASIC's `\` and `MOD`, Forth's `/` and `mod`); `(div a b)` rounds down instead and `(mod a b)`
+gives that remainder, with the sign of *b*.  Fixnums are divided where they're met, larger integers by the numbers
+library; `quot` and `rem` of anything but integers are an error (`Cannot perform 'quot' on non-integers`), as a divisor
+of 0 is (`Division by zero.`), while `div` and `mod` take any real numbers (the whole number below *a*/*b*, and *a* less
+*b* times it):
+
+```
+hylang> (list (quot -7 2) (rem -7 2) (div -7 2) (mod -7 2))
+=> {-3 -1 -4 1}
+hylang> (list (quot 100000 -7) (div 7.5 2) (mod 7.5 2))
+=> {-14285 3 1.5}
+```
 
 **The math functions**, `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `atan`, `(pi)` and `pow` of any real power, are exact
 when their answer is, and otherwise a fixed decimal of `(digits)` significant digits (12 at the start; `(digits n)`
@@ -187,7 +203,7 @@ hylang> (read-file "/ram/x.txt")
 hylang> ((stat "/ram/x.txt") :length)
 => 10
 hylang> (sh-out "ls /rom/bin | wc -l")
-=> "     49\n"
+=> "     53\n"
 hylang> (run "ls" "/rom")
 README
 bin/
@@ -485,6 +501,9 @@ example of driving the device by hand:
 | `"pc"` | `(pc?)`: whether the PC tool answers |
 | `"screen"` | The terminal: `cls`, `at`, `color`, `bold`, `plain`, `clear-line`, `cursor-off`, `cursor-on` |
 | `"video"` | The Vera X: `(bitmap 320 8)`, `(pen c)`, `(plot x y)`, `(line ...)`, `(box ...)`, `(bar ...)`, `(circle x y r)`, `(disc ...)`, `(text x y s)`, `(clear)`; the turtle; `(vpeek a)`, `(vpoke a v)`, `(palette! i rgb)`, `(sprite-at n x y)`, `(vsync)`, `(mouse)` ([video](../04-drivers/video.md#drawing)) |
+
+`(use "harn")` loads HarnMaster's rules for a character (`harn.hl`, the card's `hmchar`'s: a character a hash, the
+dice, its skills), and `(use "harntest")` its tests, penalties and development.
 
 ```
 hylang> (use "cons")

@@ -43,11 +43,7 @@ size_t __fastcall__ fwrite (const void* buf, size_t size, size_t count, register
             return 0;
         }
         if (want >= room) {                          /* (A big write: straight out) */
-            if (write (f->f_fd, buf, want) != want) {
-                f->f_flags |= _FERROR;
-                return 0;
-            }
-            return count;
+            return _hy_write (f, buf, want) ? 0 : count;
         }
     }
     memcpy (b->buf + b->n, buf, want);

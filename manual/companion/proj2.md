@@ -1,14 +1,26 @@
 # Project 2. Turtle Pictures
 
-> **THIS PROJECT:** HyForth, with a Vera X (the emulator has one). After Labs 16 and 17. Two sittings. You'll use
-> `do` loops, words built from words, and the turtle of section 20.7.
+> **THIS PROJECT:** Two lessons, after Labs 16 and 17, and one more for the challenge. Manual: Chapter 19, and
+> section 20.7. You need a Vera X, and the emulator has one. In HyForth, you'll use `do` loops, words built from
+> words, and the turtle.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
+### Your plan
+
+| Lesson | By the end of it | ☐ |
+|---|---|---|
+| 1 | `shapes.fs` is typed in and draws the flower. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
+| 2 | Four of your changes draw what you meant them to. Your best picture is sketched, and "Show it" is ticked | ☐ |
+
+Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
+at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
+on from the first milestone you haven't ticked.
+
 ### The starting point
 
-Imagine a turtle on the screen, with a pen tied to its tail. `fd` walks it forward, `rt` and `lt` turn it right
-and left, by a number of degrees, and wherever it walks, it draws. Type this into `/sd/0/work/shapes.fs`, and run it
+Imagine a turtle on the screen, with a pen tied to its tail. Wherever it walks, it draws. `fd` walks it forward.
+`rt` and `lt` turn it right and left, by a number of degrees. Type this into `/sd/0/work/shapes.fs`, and run it
 with `forth /sd/0/work/shapes.fs`.
 
 <!-- listing samples/shapes.fs -->
@@ -31,14 +43,14 @@ lib video
 flower
 ```
 
-<figure>
+<figure class="narrow">
 <img src="figures/forth-flower.png" alt="Thirty-six squares, each turned ten degrees from the last, in many colours, making a flower">
 <figcaption>Thirty-six squares make a flower.</figcaption>
 </figure>
 
-To try words one at a time, start with `forth` alone, type `include /sd/0/work/shapes.fs`, and then things like
-`cs 80 triangle` at its prompt. (`cs` clears the picture, and puts the turtle back in the middle. If
-you're typing at the serial terminal, `text-off` hides the screen's own text, which is in front.)
+To try words one at a time, start `forth` by itself, and type `include /sd/0/work/shapes.fs`. Then type things
+like `cs 80 triangle` at its prompt. `cs` clears the picture, and puts the turtle back in the middle. At the serial
+terminal, type `text-off` too. It hides the screen's own text, which is in front of the picture.
 
 ### Understand it first
 
@@ -47,8 +59,7 @@ you're typing at the serial terminal, `text-off` hides the screen's own text, wh
 
 <div class="write l3"></div>
 
-2. ✎ Go through `polygon` a word at a time, for `60 4 polygon`, and write the stack after each word, up to the
-   `do`.
+2. ✎ Go through `60 4 polygon` a word at a time. Write the stack after each word, up to the `do`.
 
 <div class="write l3"></div>
 
@@ -58,21 +69,27 @@ you're typing at the serial terminal, `text-off` hides the screen's own text, wh
 
 ### Make it yours
 
+Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
+an idea of your own. Write it in the last row.
+
 | ☐ | Draw |
 |---|---|
-| ☐ | A row of polygons, from a triangle to an octagon (`pu` and `pd` lift and lower the pen) |
-| ☐ | A star: five lines, turning 144 degrees each time |
-| ☐ | A spiral: a line a little longer each time round the loop, with the same turn |
-| ☐ | A circle made by the turtle: many tiny steps, with a tiny turn |
+| ☐ | A row of polygons, from a triangle to an octagon. `pu` and `pd` lift and lower the pen |
+| ☐ | A star of five lines, turning 144 degrees each time |
+| ☐ | A spiral, with a line a little longer each time round the loop, and the same turn |
+| ☐ | A circle made by the turtle, from many tiny steps with a tiny turn |
 | ☐ | A flower made of some other shape than a square |
 | ☐ | Your initials |
 | ☐ | A picture of your own, built from at least three words you've defined |
+| ☐ | My own idea: |
 
 ✎ Sketch your best picture, and write the words that drew it.
 
 <div class="space s2"></div>
 
 <div class="write l4"></div>
+
+<div class="pagebreak"></div>
 
 ### Show it
 
@@ -83,5 +100,22 @@ you're typing at the serial terminal, `text-off` hides the screen's own text, wh
 | ☐ | Someone else has changed a number in your file, and guessed what would happen |
 | ☐ | It's saved in `/sd/0/work` |
 
-> **CHALLENGE:** ★ A spiral where the turn is 90 degrees makes a square spiral. What about 91? Or 120, 121, 144,
+✎ What was the hardest bug, and how did you find it?
+
+<div class="write l4"></div>
+
+<p class="fields">Seen running by <span></span> Date <span class="short"></span></p>
+
+### How it's marked
+
+Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+
+| | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|
+| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
+| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
+| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
+| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
+
+> **CHALLENGE:** ★ A spiral with a turn of 90 degrees makes a square spiral. What about 91? Or 120, 121, 144 and
 > 170? Write `spiral` ( *turn* -- ), and explore. Which turns make stars, and why?

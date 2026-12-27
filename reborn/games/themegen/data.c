@@ -1,6 +1,6 @@
 /*
-** data.c - (themegen, themec: data.h) a theme's lines read from its file, as ../dq0/make.js reads them; themegen's
-** data file in banks of the program's own, its lines found and copied out (the window put back as it was: a bank
+** data.c - (themegen, themec: data.h) a theme's lines read from its file (the format's reader, as
+** ../../tools/dq0build.js's keyLines); themegen's data file in banks of the program's own, its lines found and copied out (the window put back as it was: a bank
 ** program calls these from it); the bestiary from it.
 */
 
@@ -64,7 +64,7 @@ int __fastcall__ purpose_of (const char* s)
     if ((p = find_word (purposes, w)) < 0 || (sp && strcmp (sp, " fortified") && strcmp (sp, " open"))) {
         return -1;
     }
-    return p | ((sp && !strcmp (sp, " fortified")) || (p == P_KEEP && !(sp && !strcmp (sp, " open"))) ? P_FORT : 0);
+    return p | ((sp && !strcmp (sp, " fortified")) || (p == SP_KEEP && !(sp && !strcmp (sp, " open"))) ? SP_FORT : 0);
 }
 
 /* ---- A theme's lines */
@@ -191,7 +191,7 @@ unsigned char __fastcall__ read_line (struct line* l, char* t)
 /* ---- The data file: its index here, its text in banks of the program's own */
 
 #ifndef TGMAX
-#define TGMAX           320                     /* (The data's lines at most: themegen.dat's, make.js checks) */
+#define TGMAX           320                     /* (The data's lines at most: a world's history.dat's, make.js checks) */
 #endif
 unsigned tg_lines;
 unsigned char tg_key[TGMAX];
@@ -200,10 +200,11 @@ static unsigned char tg_bank;
 struct line D;
 char Dt[LINE_TEXT];
 
+/* (tg_load's index, read into Dt, no line read yet: a buffer of its own was 255 bytes of the main RAM; a READ costs
+** some 24K cycles from a card, whatever its size: 255 bytes at a time, the index's 85 lines) */
+#define b ((unsigned char*) Dt)
 int __fastcall__ tg_load (const char* path)
 {
-    static unsigned char b[255];                /* (A READ costs some 24K cycles from a card, whatever its size:
-                                                **   255 bytes at a time, the index's 85 lines) */
     unsigned i, j, n, k;
     unsigned char was = getbank ();
     int fd = open (path, O_RDONLY), first;
@@ -237,6 +238,7 @@ int __fastcall__ tg_load (const char* path)
     close (fd);
     return 0;
 }
+#undef b
 
 void __fastcall__ tg_get (int i, struct line* l, char* text)
 {

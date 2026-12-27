@@ -32,7 +32,9 @@ int __fastcall__ system (const char* s)
     if (task < 0) {
         return -1;
     }
-    code = hy_wait (task, msg);
+    do {                                /* (A signal caught: the wait goes on) */
+        code = hy_wait (task, msg);
+    } while (code < 0 && errno == EINTR);
     if (code == 1 && isdigit (msg[0])) {
         return atoi (msg);
     }

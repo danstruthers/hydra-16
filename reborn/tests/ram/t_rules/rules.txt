@@ -71,202 +71,202 @@ want result=0 a=GA_WALK b=0 text~"Tess" status="UP 0" sum.health=H_FINE sum.load
 case Climbing 45: 45 a critical success, 44 marginal, 46 a marginal failure, 50 critical
 dice 100:45
 ask TEST a=P_CLIMB
-want grade=G_CS
+want grade=G_WELL
 dice 100:44
 ask TEST a=P_CLIMB
-want grade=G_MS
+want grade=G_PASS
 dice 100:46
 ask TEST a=P_CLIMB
-want grade=G_MF
+want grade=G_FAIL
 dice 100:50
 ask TEST a=P_CLIMB
-want grade=G_CF
+want grade=G_BADLY
 
 case Climbing 45: 1 a marginal success, 5 critical, 96 a marginal failure, 100 critical
 dice 100:1
 ask TEST a=P_CLIMB
-want grade=G_MS
+want grade=G_PASS
 dice 100:5
 ask TEST a=P_CLIMB
-want grade=G_CS
+want grade=G_WELL
 dice 100:96
 ask TEST a=P_CLIMB
-want grade=G_MF
+want grade=G_FAIL
 dice 100:100
 ask TEST a=P_CLIMB
-want grade=G_CF
+want grade=G_BADLY
 
 case a step worse (Climbing 40): 40 a critical success, 41 a marginal failure
 dice 100:40
 ask TEST a=P_CLIMB steps=-1
-want grade=G_CS
+want grade=G_WELL
 dice 100:41
 ask TEST a=P_CLIMB steps=-1
-want grade=G_MF
+want grade=G_FAIL
 
 case twelve steps better (105) kept to 95: 95 a critical success, 96 a marginal failure, 100 critical
 dice 100:95
 ask TEST a=P_CLIMB steps=12
-want grade=G_CS
+want grade=G_WELL
 dice 100:96
 ask TEST a=P_CLIMB steps=12
-want grade=G_MF
+want grade=G_FAIL
 dice 100:100
 ask TEST a=P_CLIMB steps=12
-want grade=G_CF
+want grade=G_BADLY
 
 case ten steps worse (-5) kept to 5: 4 a marginal success, 5 critical, 6 a marginal failure, 10 critical
 dice 100:4
 ask TEST a=P_CLIMB steps=-10
-want grade=G_MS
+want grade=G_PASS
 dice 100:5
 ask TEST a=P_CLIMB steps=-10
-want grade=G_CS
+want grade=G_WELL
 dice 100:6
 ask TEST a=P_CLIMB steps=-10
-want grade=G_MF
+want grade=G_FAIL
 dice 100:10
 ask TEST a=P_CLIMB steps=-20
-want grade=G_CF
+want grade=G_BADLY
 
 # Each purpose its skill (HOUSE.md: a purpose names one skill), or an attribute times 5 (Skills 21)
 
 case sight, sound, smell and searching are Awareness (60)
 dice 100:60
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice 100:61
 ask TEST a=P_NOTICE_SOUND
-want grade=G_MF
+want grade=G_FAIL
 dice 100:59
 ask TEST a=P_NOTICE_SMELL
-want grade=G_MS
+want grade=G_PASS
 dice 100:61
 ask TEST a=P_SEARCH
-want grade=G_MF
+want grade=G_FAIL
 
 case stealth and concealment are Stealth (40), balance Acrobatics (70), enduring Condition (60), a hazard Dodge (60)
 dice 100:40
 ask TEST a=P_STEALTH
-want grade=G_CS
+want grade=G_WELL
 dice 100:41
 ask TEST a=P_CONCEAL
-want grade=G_MF
+want grade=G_FAIL
 dice 100:70
 ask TEST a=P_BALANCE
-want grade=G_CS
+want grade=G_WELL
 dice 100:71
 ask TEST a=P_BALANCE
-want grade=G_MF
+want grade=G_FAIL
 dice 100:60
 ask TEST a=P_ENDURE
-want grade=G_CS
+want grade=G_WELL
 dice 100:61
 ask TEST a=P_DODGE_HAZARD
-want grade=G_MF
+want grade=G_FAIL
 
 case forcing and lifting STR times 5, poison END times 5, the mind WIL times 5 (all 60)
 dice 100:60
 ask TEST a=P_FORCE
-want grade=G_CS
+want grade=G_WELL
 dice 100:61
 ask TEST a=P_LIFT
-want grade=G_MF
+want grade=G_FAIL
 dice 100:60
 ask TEST a=P_RESIST_POISON
-want grade=G_CS
+want grade=G_WELL
 dice 100:61
 ask TEST a=P_RESIST_POISON
-want grade=G_MF
+want grade=G_FAIL
 dice 100:60
 ask TEST a=P_RESIST_MIND
-want grade=G_CS
+want grade=G_WELL
 dice 100:61
 ask TEST a=P_RESIST_MIND
-want grade=G_MF
+want grade=G_FAIL
 
 case persuading and intimidating are Rhetoric (50), guile Intrigue (not opened: SB 11 times 3, 33)
 dice 100:50
 ask TEST a=P_PERSUADE
-want grade=G_CS
+want grade=G_WELL
 dice 100:51
 ask TEST a=P_INTIMIDATE
-want grade=G_MF
+want grade=G_FAIL
 dice 100:33
 ask TEST a=P_DECEIVE
-want grade=G_MS
+want grade=G_PASS
 dice 100:34
 ask TEST a=P_DECEIVE
-want grade=G_MF
+want grade=G_FAIL
 
 case a skill not opened is tried at its opening level: Jumping SB 12 times 4 (48)
 dice 100:48
 ask TEST a=P_JUMP
-want grade=G_MS
+want grade=G_PASS
 dice 100:49
 ask TEST a=P_JUMP
-want grade=G_MF
+want grade=G_FAIL
 dice 100:45
 ask TEST a=P_JUMP
-want grade=G_CS
+want grade=G_WELL
 
 case Tracking not opened: its SB 11 and Ulandus's 3 (Skills 2), times 2 (28)
 dice 100:28
 ask TEST a=P_TRACK
-want grade=G_MS
+want grade=G_PASS
 dice 100:29
 ask TEST a=P_TRACK
-want grade=G_MF
+want grade=G_FAIL
 
 case Swimming not opened: SB 12 (no Ulandus bonus) times 1 (12); Lore SB 12 times 2 (24)
 dice 100:12
 ask TEST a=P_SWIM
-want grade=G_MS
+want grade=G_PASS
 dice 100:13
 ask TEST a=P_SWIM
-want grade=G_MF
+want grade=G_FAIL
 dice 100:24
 ask TEST a=P_LORE
-want grade=G_MS
+want grade=G_PASS
 dice 100:25
 ask TEST a=P_LORE
-want grade=G_CF
+want grade=G_BADLY
 dice 100:26
 ask TEST a=P_LORE
-want grade=G_MF
+want grade=G_FAIL
 
 case first aid is Physician (not opened: SB 12, 12); animals Animalcraft (SB 11 and Ulandus's 1, 12)
 dice 100:12
 ask TEST a=P_FIRST_AID
-want grade=G_MS
+want grade=G_PASS
 dice 100:13
 ask TEST a=P_FIRST_AID
-want grade=G_MF
+want grade=G_FAIL
 dice 100:12
 ask TEST a=P_ANIMALS
-want grade=G_MS
+want grade=G_PASS
 dice 100:13
 ask TEST a=P_ANIMALS
-want grade=G_MF
+want grade=G_FAIL
 
 case making out a mechanism and disarming are Lockcraft (47), with no tools wanted
 dice 100:47
 ask TEST a=P_ASSESS
-want grade=G_MS
+want grade=G_PASS
 dice 100:48
 ask TEST a=P_DISARM b=HIDE_MECHANICAL
-want grade=G_MF
+want grade=G_FAIL
 dice 100:45
 ask TEST a=P_DISARM b=HIDE_MECHANICAL
-want grade=G_CS
+want grade=G_WELL
 
 case a theme's own purpose is an even chance and the steps (two better: 60)
 dice 100:60
 ask TEST a=P_THEME steps=2
-want grade=G_CS
+want grade=G_WELL
 dice 100:61
 ask TEST a=P_THEME+3 steps=2
-want grade=G_MF
+want grade=G_FAIL
 
 case picking a lock wants lockpicks (Skills 23): none, no test; with them Lockcraft (47)
 dice
@@ -276,10 +276,10 @@ dice
 ask EQUIP a=2 text=" picks4"
 dice 100:47
 ask TEST a=P_PICKLOCK
-want result=0 grade=G_MS
+want result=0 grade=G_PASS
 dice 100:48
 ask TEST a=P_PICKLOCK
-want grade=G_MF
+want grade=G_FAIL
 dice
 ask EQUIP a=2 text=""
 
@@ -300,7 +300,7 @@ ask TEST a=P_INTIMIDATE text="khuzdul"
 want result=2
 dice 100:50
 ask TEST a=P_PERSUADE text="common"
-want result=0 grade=G_CS
+want result=0 grade=G_WELL
 
 # The penalties (Skills 6): universal (the injuries' and the fatigue's levels) on every test, five a point on a
 # skill's EML, a point on an attribute; physical (and the encumbrance) on physical and combat skills and attributes
@@ -311,49 +311,49 @@ ask EQUIP a=2 w1=153
 want sum.load=1
 dice 100:35
 ask TEST a=P_CLIMB
-want grade=G_CS
+want grade=G_WELL
 dice 100:36
 ask TEST a=P_CLIMB
-want grade=G_MF
+want grade=G_FAIL
 dice 100:50
 ask TEST a=P_FORCE
-want grade=G_CS
+want grade=G_WELL
 dice 100:51
 ask TEST a=P_FORCE
-want grade=G_MF
+want grade=G_FAIL
 dice 100:51
 ask TEST a=P_RESIST_POISON
-want grade=G_MF
+want grade=G_FAIL
 dice 100:60
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice 100:60
 ask TEST a=P_RESIST_MIND
-want grade=G_CS
+want grade=G_WELL
 
 case a load of 24 lb: Lockcraft (a craft) 47, Dodge (combat) 50, Jumping not opened 38
 dice 100:47
 ask TEST a=P_ASSESS
-want grade=G_MS
+want grade=G_PASS
 dice 100:51
 ask TEST a=P_DODGE_HAZARD
-want grade=G_MF
+want grade=G_FAIL
 dice 100:38
 ask TEST a=P_JUMP
-want grade=G_MS
+want grade=G_PASS
 dice 100:39
 ask TEST a=P_JUMP
-want grade=G_MF
+want grade=G_FAIL
 
 # (HOUSE.md: a skill never opened takes its group's penalty, as an opened one does (the user's, 2026-10-20): a
 # craft's the universal one, so the load's physical penalty would have left Lore 14)
 case a load of 24 lb: Lore not opened, a craft's universal penalty on it (24)
 dice 100:24
 ask TEST a=P_LORE
-want grade=G_MS
+want grade=G_PASS
 dice 100:26
 ask TEST a=P_LORE
-want grade=G_MF
+want grade=G_FAIL
 dice
 ask EQUIP a=2 w1=0
 want sum.load=0
@@ -365,35 +365,35 @@ case an M1 (UP 1): Awareness 55, Climbing 40, Will 55, Lockcraft 42
 want status="UP 1" sum.health=H_HURT
 dice 100:55
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice 100:56
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 dice 100:40
 ask TEST a=P_CLIMB
-want grade=G_CS
+want grade=G_WELL
 dice 100:41
 ask TEST a=P_CLIMB
-want grade=G_MF
+want grade=G_FAIL
 dice 100:55
 ask TEST a=P_RESIST_MIND
-want grade=G_CS
+want grade=G_WELL
 dice 100:43
 ask TEST a=P_ASSESS
-want grade=G_MF
+want grade=G_FAIL
 
 case an M1 and a load of 24 lb (PP 3): Climbing 30, Awareness 55
 dice
 ask EQUIP a=2 w1=153
 dice 100:30
 ask TEST a=P_CLIMB
-want grade=G_CS
+want grade=G_WELL
 dice 100:31
 ask TEST a=P_CLIMB
-want grade=G_MF
+want grade=G_FAIL
 dice 100:55
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice
 ask EQUIP a=2 w1=0
 
@@ -404,13 +404,13 @@ case two fatigue levels (UP 2): Awareness 50, Climbing 35
 want status="UP 2" sum.cond&C_FATIGUED=C_FATIGUED
 dice 100:50
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice 100:51
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 dice 100:36
 ask TEST a=P_CLIMB
-want grade=G_MF
+want grade=G_FAIL
 
 # ---- Noticing (HOUSE.md: the pace while noticing, listening, a hazard underfoot, shock)
 
@@ -420,107 +420,107 @@ case noticing as she goes: a creep or a slow walk a step better, a walk as she s
 set going=GA_CREEP+1
 dice 100:65
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice 100:66
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 set going=GA_SLOW+1
 dice 100:65
 ask TEST a=P_NOTICE_SOUND
-want grade=G_CS
+want grade=G_WELL
 set going=GA_WALK+1
 dice 100:60
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice 100:61
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 
 case noticing as she goes: a jog two steps worse, a run four, a sprint six
 set going=GA_JOG+1
 dice 100:50
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice 100:51
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 set going=GA_RUN+1
 dice 100:40
 ask TEST a=P_NOTICE_SMELL
-want grade=G_CS
+want grade=G_WELL
 dice 100:41
 ask TEST a=P_NOTICE_SMELL
-want grade=G_MF
+want grade=G_FAIL
 set going=GA_SPRINT+1
 dice 100:30
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice 100:31
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 
 case feeling the way in the dark: a creep no better, a jog still worse
 set going=GA_CREEP+1|GOING_DARK
 dice 100:61
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 dice 100:60
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 set going=GA_JOG+1|GOING_DARK
 dice 100:51
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 
 case a search isn't a notice: her pace doesn't touch it
 set going=GA_SPRINT+1
 dice 100:60
 ask TEST a=P_SEARCH
-want grade=G_CS
+want grade=G_WELL
 set going=0
 
 case listening as she goes: a sound two steps better, a sight not
 set watch=WA_LISTEN
 dice 100:70
 ask TEST a=P_NOTICE_SOUND
-want grade=G_CS
+want grade=G_WELL
 dice 100:71
 ask TEST a=P_NOTICE_SOUND
-want grade=G_MF
+want grade=G_FAIL
 dice 100:61
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 set watch=0
 
 case a hazard underfoot hidden 3 steps, at a glance: twice that and two more (20)
 dice 100:20
 ask TEST a=P_NOTICE_SIGHT b=1 steps=-3
-want grade=G_CS
+want grade=G_WELL
 dice 100:21
 ask TEST a=P_NOTICE_SIGHT b=1 steps=-3
-want grade=G_MF
+want grade=G_FAIL
 dice 100:50
 ask TEST a=P_NOTICE_SIGHT b=1
-want grade=G_CS
+want grade=G_WELL
 
 case a hazard underfoot hidden 3 steps, searching as she goes: a search's chance (45)
 set watch=WA_TRAPS
 dice 100:45
 ask TEST a=P_NOTICE_SIGHT b=1 steps=-3
-want grade=G_CS
+want grade=G_WELL
 dice 100:46
 ask TEST a=P_NOTICE_SIGHT b=1 steps=-3
-want grade=G_MF
+want grade=G_FAIL
 set watch=0
 
 case a hazard underfoot at a glance, jogging: its eight steps and the jog's two (10)
 set going=GA_JOG+1
 dice 100:10
 ask TEST a=P_NOTICE_SIGHT b=1 steps=-3
-want grade=G_CS
+want grade=G_WELL
 dice 100:11
 ask TEST a=P_NOTICE_SIGHT b=1 steps=-3
-want grade=G_MF
+want grade=G_FAIL
 set going=0
 
 char
@@ -530,13 +530,13 @@ case in shock: a notice four steps worse (40), a search not (60)
 want status="UP 0 SHOCK" sum.health=H_DOWN sum.cond&C_STUNNED=C_STUNNED
 dice 100:40
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_CS
+want grade=G_WELL
 dice 100:41
 ask TEST a=P_NOTICE_SIGHT
-want grade=G_MF
+want grade=G_FAIL
 dice 100:60
 ask TEST a=P_SEARCH
-want grade=G_CS
+want grade=G_WELL
 case in shock: a walk or a crawl at half her Move (Skills 22: 6 of 12, 33 tenths a square), no faster pace
 want sum.step=33 sum.g0=99 sum.g2=33 sum.g3=33 sum.g5=33
 set gait=GA_RUN
@@ -608,13 +608,13 @@ end
 case her first map: Drawing not open, opened at its OML (DEX 12, EYE 13, EYE 13: SB 13, twice it 26), result 1; 21 a marginal success, 27 a marginal failure
 dice 100:21
 ask TEST a=P_DRAW
-want result=1 grade=G_MS
+want result=1 grade=G_PASS
 dice 100:27
 ask TEST a=P_DRAW
-want result=0 grade=G_MF
+want result=0 grade=G_FAIL
 dice 100:26
 ask TEST a=P_DRAW
-want result=0 grade=G_MS
+want result=0 grade=G_PASS
 
 char
 ml dra 60
@@ -622,10 +622,10 @@ end
 case Drawing 60 already: no skill opened, tested at it (59 a marginal success, 61 a failure)
 dice 100:59
 ask TEST a=P_DRAW
-want result=0 grade=G_MS
+want result=0 grade=G_PASS
 dice 100:61
 ask TEST a=P_DRAW
-want result=0 grade=G_MF
+want result=0 grade=G_FAIL
 
 char
 ml dra 60
@@ -634,7 +634,7 @@ end
 case Cartography 70 (the referee's own skill, 91: Drawing's specialty) the one a map's drawn with: 66 a marginal success
 dice 100:66
 ask TEST a=P_DRAW
-want result=0 grade=G_MS
+want result=0 grade=G_PASS
 
 # ---- Paces (Combat 6: a walk half the Move a round, a jog the Move, a run twice it, a sprint three times; HOUSE.md:
 # a creep a third of a walk, a slow walk half)
@@ -1593,15 +1593,23 @@ ask HARM a=HC_STRIKE b=AS_BLUNT w1=17
 want text="a grievous crush to your left forearm (G4)"
 
 # Shock (Combat 14, Skills 22): over Endurance senseless; a shock roll each round to come round, then one more
-# (over: in shock); HOUSE.md: awake after an hour whatever the rolls, then that last roll
+# (over: in shock); HOUSE.md: awake after an hour whatever the rolls, then that last roll.  Each round's roll as its
+# time comes (the user's, 2026-11-21: the world's RS_ROUSE as the round's out, not an hour's at once as she falls):
+# senseless a round (w2 100, OUT till then), then each round asked, its roll
 
 char
 vol 3 0 0 0 0
 end
-case three fatigue levels and an S2 (UP 5): 5d6 of 15 over 12, senseless; awake the next round (10 seconds)
-dice 100:50 6:6 6:6 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1
+set now=1000
+case three fatigue levels and an S2 (UP 5): 5d6 of 15 over 12, senseless a round (its next roll's)
+dice 100:50 6:6 6:6 6:1 6:1 6:1
 ask HARM a=HC_STRIKE b=AS_BLUNT w1=5
-want b=2 w2=100 e0.cond&C_UNCONSCIOUS=C_UNCONSCIOUS status="UP 5" sum.health=H_HURT
+want b=2 w2=100 e0.cond&C_UNCONSCIOUS=C_UNCONSCIOUS status="UP 5 OUT" dice=6
+set now=1100
+case the next round (10 seconds): her roll not over Endurance, awake; one more not over, not in shock
+dice 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1
+ask ROUSE
+want w2=0 status="UP 5" sum.health=H_HURT dice=10
 
 char
 vol 3 0 0 0 0
@@ -1614,26 +1622,96 @@ want w2=0 e0.cond&C_UNCONSCIOUS=0 status="UP 5"
 char
 vol 3 0 0 0 0
 end
+set now=2000
 case senseless two rounds: the first round's roll over Endurance too
-dice 100:50 6:6 6:6 6:1 6:1 6:1 6:6 6:6 6:6 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1
+dice 100:50 6:6 6:6 6:1 6:1 6:1
 ask HARM a=HC_STRIKE b=AS_BLUNT w1=5
-want w2=200 status="UP 5"
+want w2=100 status="UP 5 OUT"
+set now=2100
+dice 6:6 6:6 6:6 6:1 6:1
+ask ROUSE
+want w2=100 status="UP 5 OUT" dice=5
+set now=2200
+dice 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1
+ask ROUSE
+want w2=0 status="UP 5" dice=10
 
 char
 vol 3 0 0 0 0
 end
+set now=3000
 case come round, the last roll over Endurance: in shock
-dice 100:50 6:6 6:6 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:6 6:6 6:6 6:1 6:1
+dice 100:50 6:6 6:6 6:1 6:1 6:1
 ask HARM a=HC_STRIKE b=AS_BLUNT w1=5
-want w2=100 status="UP 5 SHOCK" sum.health=H_DOWN sum.cond&C_STUNNED=C_STUNNED
+want w2=100 status="UP 5 OUT"
+set now=3100
+dice 6:1 6:1 6:1 6:1 6:1 6:6 6:6 6:6 6:1 6:1
+ask ROUSE
+want w2=0 status="UP 5 SHOCK" sum.health=H_DOWN sum.cond&C_STUNNED=C_STUNNED dice=10
 
 char
 vol 3 0 0 0 0
 end
+set now=4000
 case every roll over Endurance: awake after an hour (359 rounds' rolls), the last roll over too: in shock
 dice 100:50 6:6*
 ask HARM a=HC_STRIKE b=AS_BLUNT w1=5
-want w2=36000 status="UP 5 SHOCK" dice=1806
+want w2=100 status="UP 5 OUT" dice=6
+set now=40000
+case an hour gone by unasked: its 359 rounds' rolls as it's next asked, then the last, over too
+dice 6:6*
+ask ROUSE
+want w2=0 status="UP 5 SHOCK" dice=1800
+
+# Kept with the game (the user's K16, 2026-11-21): a game saved as she lies senseless goes on where it was, her fall
+# and the rolls made since read back with her file (its "body" line), not begun again from her next as it's loaded
+
+char
+vol 3 0 0 0 0
+end
+set now=7000
+case kept senseless: a round's roll failed, saved and read back mid round: her next roll the next round's, as before
+dice 100:50 6:6 6:6 6:1 6:1 6:1
+ask HARM a=HC_STRIKE b=AS_BLUNT w1=5
+want w2=100 status="UP 5 OUT"
+set now=7100
+dice 6:6 6:6 6:6 6:1 6:1
+ask ROUSE
+want w2=100 status="UP 5 OUT" dice=5
+set now=7150
+dice
+ask SAVE text="/ram/k.hm"
+dice
+ask LOAD_PC text="/ram/k.hm"
+want status="UP 5 OUT"
+set now=7200
+dice 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1 6:1
+ask ROUSE
+want w2=0 status="UP 5" dice=10
+
+char
+vol 3 0 0 0 0
+end
+set now=8000
+case kept senseless 200 rounds, read back: the hour from her fall, not from the load (159 rolls more, then the last)
+dice 100:50 6:6 6:6 6:1 6:1 6:1
+ask HARM a=HC_STRIKE b=AS_BLUNT w1=5
+want w2=100 status="UP 5 OUT"
+set now=28000
+dice 6:6*
+ask ROUSE
+want w2=100 status="UP 5 OUT" dice=1000
+set now=28050
+dice
+ask SAVE text="/ram/k.hm"
+dice
+ask LOAD_PC text="/ram/k.hm"
+want status="UP 5 OUT"
+set now=44000
+dice 6:6*
+ask ROUSE
+want w2=0 status="UP 5 SHOCK" dice=800
+set now=40000
 
 # One in shock wounded again (Combat 14: a shock roll with every injury; the library's harn_wound makes one only for
 # one conscious, so the character in shock was struck on and on and never fell: the user's adder, 2026-10-21)
@@ -1650,10 +1728,16 @@ char
 vol 0 0 0 2 0
 inj 9 0 2 2 0 0
 end
-case in shock with an S2, wounded again (UP 3): 3d6 of 18 over 12, senseless; come round the next round, in shock
-dice 100:50 6:6 6:6 6:6 6:1 6:1 6:1 6:6 6:6 6:6
+set now=5000
+case in shock with an S2, wounded again (UP 3): 3d6 of 18 over 12, senseless a round
+dice 100:50 6:6 6:6 6:6
 ask HARM a=HC_STRIKE b=AS_BLUNT w1=1
-want b=1 w2=100 e0.cond&C_UNCONSCIOUS=C_UNCONSCIOUS status="UP 3 SHOCK" dice=10
+want b=1 w2=100 e0.cond&C_UNCONSCIOUS=C_UNCONSCIOUS status="UP 3 OUT" dice=4
+set now=5100
+case come round the next round, in shock
+dice 6:1 6:1 6:1 6:6 6:6 6:6
+ask ROUSE
+want w2=0 status="UP 3 SHOCK" dice=6
 
 # The record's room (HOUSE.md's wounds: the library keeps twelve injuries, and past them added each new wound's
 # levels into the last, its words the running total, "a serious stab (S37)"): the least two folded into the lesser
@@ -1673,10 +1757,16 @@ inj 12 1 2 3 0 0
 inj 8 0 1 1 0 0
 inj 8 0 1 1 0 0
 end
-case twelve injuries (UP 14), a thirteenth: its own words (M1), the universal penalty all of them (15)
+set now=6000
+case twelve injuries (UP 14), a thirteenth: its own words (M1), the universal penalty all of them (15): senseless (its least roll, 15, over 12)
 dice 100:50 6:1*
 ask HARM a=HC_STRIKE b=AS_BLUNT w1=1
-want b=1 text="a minor bruise to your thorax (M1)" w2=36000 status="UP 15 SHOCK"
+want b=1 text="a minor bruise to your thorax (M1)" w2=100 status="UP 15 OUT"
+set now=42000
+case an hour gone by: every roll over Endurance, come round, the last over too: in shock
+dice 6:1*
+ask ROUSE
+want w2=0 status="UP 15 SHOCK" dice=5400
 dice
 ask DESCRIBE b=3
 want text~"in shock: 11 injuries and lesser hurts, the worst a serious gash to your left thigh (S3); penalties: universal 15"
@@ -1685,10 +1775,12 @@ ask DESCRIBE
 want text~"Injuries: lesser hurts (2 levels); thorax M1 (bruise);" text~"left thigh S3 (gash)" text~"universal penalty 15"
 dice 100:50 6:1*
 ask HARM a=HC_STRIKE b=AS_BLUNT w1=5
-want b=2 text="a serious fracture to your thorax (S2)" status="UP 17 SHOCK"
+want b=2 text="a serious fracture to your thorax (S2)" status="UP 17 OUT"
 dice
 ask DESCRIBE
 want text~"lesser hurts (3 levels)" text~"thorax S2 (fracture)" text!"thorax S3" text!"M2"
+set now=0
+# (The clock back where it was: the watches after counted from it as they were, felled1's hours above)
 
 # Keeping one's feet over a thing in the way, in the dark at a pace said outright (P_STUMBLE, 2026-10-22: HOUSE.md's
 # walking in the dark): the book's stumble roll (Skills 22), 3d6, the physical penalty and the circumstances over AGL a
@@ -1699,10 +1791,10 @@ end
 case a heavy thing in the dark (8 steps: 4 points): a roll of 8 and 4, 12, not over AGL 12: kept
 dice 6:3 6:3 6:2
 ask TEST a=P_STUMBLE steps=-8
-want grade=G_MS
+want grade=G_PASS
 dice 6:3 6:3 6:3
 ask TEST a=P_STUMBLE steps=-8
-want grade=G_MF
+want grade=G_FAIL
 
 # Stumbles (Combat 14): a leg's wound (the table's u) a stumble roll, 3d6 and the physical penalty over AGL prone
 # (Skills 22); a grievous one to a limb an automatic stumble, the limb useless
@@ -1850,7 +1942,7 @@ end
 case bare hands in soft soil: half a foot a spell (1), untested (no dice)
 dice
 ask TEST a=P_DIG b=MAT_SOIL
-want result=0 grade=G_MS w1=1 w2=0 text="hands"
+want result=0 grade=G_PASS w1=1 w2=0 text="hands"
 
 case bare hands in hard-packed earth: no progress, no test (hands only in soft soil)
 dice
@@ -1867,10 +1959,10 @@ dice
 ask EQUIP a=2 text=" shovel4"
 dice
 ask TEST a=P_DIG b=MAT_SOIL
-want result=0 grade=G_MS w1=6 w2=0 text="shovel"
+want result=0 grade=G_PASS w1=6 w2=0 text="shovel"
 dice
 ask TEST a=P_DIG b=MAT_EARTH
-want result=0 grade=G_MS w1=3 w2=0 text="shovel"
+want result=0 grade=G_PASS w1=3 w2=0 text="shovel"
 dice
 ask TEST a=P_DIG b=MAT_STONE
 want result=1
@@ -1883,23 +1975,23 @@ dice
 ask EQUIP a=2 text=" pick4"
 dice 100:29
 ask TEST a=P_DIG b=MAT_STONE
-want grade=G_MS w1=4 w2=1 text="pick"
+want grade=G_PASS w1=4 w2=1 text="pick"
 dice 100:30
 ask TEST a=P_DIG b=MAT_STONE
-want grade=G_CS w1=8
+want grade=G_WELL w1=8
 dice 100:31
 ask TEST a=P_DIG b=MAT_STONE
-want grade=G_MF w1=2
+want grade=G_FAIL w1=2
 dice 100:35
 ask TEST a=P_DIG b=MAT_STONE
-want grade=G_CF w1=0
+want grade=G_BADLY w1=0
 
 case a pick and a shovel: the shovel in earth (untested), the pick in flags (3 feet) and masonry (a foot)
 dice
 ask EQUIP a=2 text=" pick4 shovel4"
 dice
 ask TEST a=P_DIG b=MAT_EARTH
-want grade=G_MS w1=3 text="shovel"
+want grade=G_PASS w1=3 text="shovel"
 dice 100:29
 ask TEST a=P_DIG b=MAT_FLAGS
 want w1=6 w2=1 text="pick"
@@ -1915,7 +2007,7 @@ ask TEST a=P_DIG b=MAT_MASONRY
 want result=1
 dice
 ask TEST a=P_DIG b=MAT_EARTH
-want grade=G_MS w1=3 w2=0 text="shovel"
+want grade=G_PASS w1=3 w2=0 text="shovel"
 
 case a chisel in masonry, asked only (RS_DIG_QUERY: no dice, its hammer the world's to say): it bites; in soil it doesn't
 dice
@@ -1932,7 +2024,7 @@ dice
 ask EQUIP a=2 text="*blade4"
 dice
 ask TEST a=P_DIG b=MAT_EARTH
-want grade=G_MS w1=1 w2=40 text="blade"
+want grade=G_PASS w1=1 w2=40 text="blade"
 dice
 ask TEST a=P_DIG b=MAT_SOIL
 want w1=2 w2=40 text="blade"
@@ -1947,7 +2039,7 @@ dice
 ask EQUIP a=2 text=" pick4"
 dice 100:25
 ask TEST a=P_DIG b=MAT_STONE
-want grade=G_CS w1=8
+want grade=G_WELL w1=8
 dice
 ask EQUIP a=2 text=""
 
@@ -1958,16 +2050,16 @@ end
 case a weapon by Weaponcraft (not opened: SB 12, 12), a book by Lore (24)
 dice 100:12
 ask TEST a=P_APPRAISE b=AP_WEAPON
-want grade=G_MS
+want grade=G_PASS
 dice 100:13
 ask TEST a=P_APPRAISE b=AP_ARMOUR
-want grade=G_MF
+want grade=G_FAIL
 dice 100:24
 ask TEST a=P_APPRAISE b=AP_BOOK
-want grade=G_MS
+want grade=G_PASS
 dice 100:26
 ask TEST a=P_APPRAISE b=AP_BONE
-want grade=G_MF
+want grade=G_FAIL
 
 char
 ml wpn 40
@@ -1975,18 +2067,18 @@ end
 case Weaponcraft opened (40)
 dice 100:40
 ask TEST a=P_APPRAISE b=AP_WEAPON
-want grade=G_CS
+want grade=G_WELL
 dice 100:41
 ask TEST a=P_APPRAISE b=AP_WEAPON
-want grade=G_MF
+want grade=G_FAIL
 
 case stone by Masonry (not opened: SB 12 and Ulandus's 2, 14)
 dice 100:14
 ask TEST a=P_APPRAISE b=AP_STONE
-want grade=G_MS
+want grade=G_PASS
 dice 100:16
 ask TEST a=P_APPRAISE b=AP_STONE
-want grade=G_MF
+want grade=G_FAIL
 
 # ---- Engaging (HOUSE.md: the engage initiative test, the user's, 2026-10-20, the book's optional rule; and a grope
 # while engaged): as two are newly engaged each tests its quickness (P_INITIATIVE: the character's Initiative, a
@@ -2000,24 +2092,24 @@ end
 case quickness: Initiative 55, 55 a critical success, 56 a marginal failure, a step worse (50) 51 one too
 dice 100:55
 ask TEST a=P_INITIATIVE
-want grade=G_CS
+want grade=G_WELL
 dice 100:56
 ask TEST a=P_INITIATIVE
-want grade=G_MF
+want grade=G_FAIL
 dice 100:51
 ask TEST a=P_INITIATIVE steps=-1
-want grade=G_MF
+want grade=G_FAIL
 
 case a grope: Dexterity 12 times 5 (60), 60 a critical success, 59 marginal, 61 a marginal failure
 dice 100:60
 ask TEST a=P_GROPE
-want grade=G_CS
+want grade=G_WELL
 dice 100:59
 ask TEST a=P_GROPE
-want grade=G_MS
+want grade=G_PASS
 dice 100:61
 ask TEST a=P_GROPE
-want grade=G_MF
+want grade=G_FAIL
 
 case a giant rat's sheet (its record 9), made with no die of the referee's
 dice
@@ -2027,23 +2119,23 @@ want result=0
 case she engages the rat: her 56 (a marginal failure) against its Initiative 60's 30 (critical): the rat the quicker (2)
 dice 100:56 100:30
 ask CONTEST actor=0 other=1 a=P_INITIATIVE b=P_INITIATIVE
-want result=2 grade=G_MF c=G_CS
+want result=2 grade=G_FAIL c=G_WELL
 
 case her 1 (a marginal success) against its 61 (a marginal failure): she the quicker (1); both 2 and 3 (marginal) alike (0)
 dice 100:1 100:61
 ask CONTEST actor=0 other=1 a=P_INITIATIVE b=P_INITIATIVE
-want result=1 grade=G_MS
+want result=1 grade=G_PASS
 dice 100:2 100:3
 ask CONTEST actor=0 other=1 a=P_INITIATIVE b=P_INITIATIVE
-want result=0 grade=G_MS c=G_MS
+want result=0 grade=G_PASS c=G_PASS
 
 case the rat engages her: its 61 (MF) against her 50 (CS): she the quicker (2); her steps c, two worse (45): 46 alike (0)
 dice 100:61 100:50
 ask CONTEST actor=1 other=0 a=P_INITIATIVE b=P_INITIATIVE
-want result=2 grade=G_MF c=G_CS
+want result=2 grade=G_FAIL c=G_WELL
 dice 100:61 100:46
 ask CONTEST actor=1 other=0 a=P_INITIATIVE b=P_INITIATIVE c=-2
-want result=0 grade=G_MF
+want result=0 grade=G_FAIL
 
 # ---- The tongues last: a file's "language" lines are kept for good once read (the referee reads one file a game)
 
@@ -2053,7 +2145,7 @@ end
 case a tongue her file names: Rhetoric in it
 dice 100:50
 ask TEST a=P_PERSUADE text="elvish"
-want result=0 grade=G_CS
+want result=0 grade=G_WELL
 dice
 ask TEST a=P_PERSUADE text="khuzdul"
 want result=2
@@ -2085,7 +2177,7 @@ want result=0
 
 # ---- A round's defences (HOUSE.md: the user's, 2026-10-20): the character's defence chosen for each blow at it, a
 # block once a round for each thing that blocks (a bare arm's if it holds none), the dodge once, a counterstrike only
-# on command (its stance, D_COUNTER), what it strikes with then spent for the round; a foe met this round meets the
+# on command (its stance, D_OWN), what it strikes with then spent for the round; a foe met this round meets the
 # same again; none left, none (the reply's b the defence, D_*).  The round from the first blow after the last ended,
 # ten seconds (the hub's now in tenths).  Each blow's first die the rat's bite (75: 81 a marginal failure, 85 a
 # critical one), its second the defence's; the rest the generator's (b doesn't hang on them).  Her Shield 30.
@@ -2150,6 +2242,10 @@ dice 100:85 ...
 ask ATTACK actor=4 other=0 a=Z_MID b=AS_BEST
 want b=D_NONE
 set now=3000 stance=D_BLOCK
+# (Her, or its, shock rolls as their time comes since felled1, 2026-11-21: one felled by the blows' rest of the dice
+# brought round, the next case's dice its own)
+dice 6:1*
+ask ROUSE
 case defend block: the first rat the sword's
 dice 100:81 100:2 ...
 ask ATTACK actor=1 other=0 a=Z_MID b=AS_BEST
@@ -2162,11 +2258,15 @@ case the third dodged, no block left
 dice 100:81 100:2 ...
 ask ATTACK actor=3 other=0 a=Z_MID b=AS_BEST
 want b=D_DODGE
-set now=4000 stance=D_COUNTER
+set now=4000 stance=D_OWN
+# (Her, or its, shock rolls as their time comes since felled1, 2026-11-21: one felled by the blows' rest of the dice
+# brought round, the next case's dice its own)
+dice 6:1*
+ask ROUSE
 case defend counter: the first rat counterstruck with the sword
 dice 100:81 100:2 ...
 ask ATTACK actor=1 other=0 a=Z_MID b=AS_BEST
-want b=D_COUNTER
+want b=D_OWN
 case the second: the sword spent, the better of the dodge and the shield
 dice 100:81 100:2 ...
 ask ATTACK actor=2 other=0 a=Z_MID b=AS_BEST
@@ -2176,11 +2276,71 @@ dice 100:81 100:2 ...
 ask ATTACK actor=3 other=0 a=Z_MID b=AS_BEST
 want b=D_BLOCK
 set now=5000 stance=D_NONE
+# (Her, or its, shock rolls as their time comes since felled1, 2026-11-21: one felled by the blows' rest of the dice
+# brought round, the next case's dice its own)
+dice 6:1*
+ask ROUSE
+dice 6:1*
+ask ROUSE actor=1
+dice 6:1*
+ask ROUSE actor=2
+dice 6:1*
+ask ROUSE actor=3
 case defend none: no defence
 dice 100:85 ...
 ask ATTACK actor=1 other=0 a=Z_MID b=AS_BEST
 want b=D_NONE
 set stance=D_AUTO
+dice
+ask EQUIP a=2 text=""
+want result=0
+
+# ---- A creature's defence (the user's Ac4, "Stance and aim", 2026-12-07: a creature's stance and aim its nature's;
+# folk choose as the character may, by their skill; fight.c's defence, step 12's): a bandit (its sword's 50, its
+# Dodge 45) holding a sword and a shield (the world's RS_EQUIP for it: its block 70, the shield's defence class 20 on
+# its sword's), its block the best of the three, struck at by the character (her sword) and then by a giant rat the
+# same round, a blow between two actors.  Folk (the request's RS_THEY): its block, then the dodge left (a block's
+# stance never a counterstrike after it: the character's D_BLOCK's rule); the same sheet told as no folk, a beast's
+# nature (the book's advice for animals: a counterstrike if it's the better at it): its block, then its counterstrike
+# (its 50 the better of the dodge's 45).  Each blow's first die the attacker's (her 96 against Sword 95, the rat's 81
+# against its 75: marginal failures), its second the defence's; the rest the generator's (b doesn't hang on them)
+
+char
+end
+dice
+ask NEW_ACTOR actor=1 w1=15 text="bandit"
+want result=0
+dice
+ask NEW_ACTOR actor=2 w1=16 text="rat"
+want result=0
+dice
+ask EQUIP actor=1 text=">blade5<shield5"
+dice
+ask EQUIP a=2 text=">blade5"
+want result=0
+set now=6000 stance=D_AUTO
+case folk: the bandit struck at by the character, its shield's block (70, the best of the three)
+dice 100:96 100:2 ...
+ask ATTACK actor=0 other=1 a=Z_MID b=AS_BEST w2=RS_THEY
+want b=D_BLOCK
+case folk: a rat's bite at it the same round, its block spent: the dodge (never a counterstrike after a block)
+dice 100:81 100:2 ...
+ask ATTACK actor=2 other=1 a=Z_MID b=AS_BEST w2=RS_THEY
+want b=D_DODGE
+set now=7000
+case no folk, a round on: the same sheet's block at the character's blow
+dice 100:96 100:2 ...
+ask ATTACK actor=0 other=1 a=Z_MID b=AS_BEST
+want b=D_BLOCK
+case no folk, a beast's nature: the rat's bite the same round met by its counterstrike (50, the better of the dodge)
+dice 100:81 100:2 ...
+ask ATTACK actor=2 other=1 a=Z_MID b=AS_BEST
+want b=D_OWN
+# (Its shock rolls as their time comes, any of the blows' rest of the dice brought round, the next case's dice its own)
+dice 6:1*
+ask ROUSE actor=1
+dice 6:1*
+ask ROUSE actor=2
 dice
 ask EQUIP a=2 text=""
 want result=0
@@ -2200,10 +2360,10 @@ dice
 ask NEW_ACTOR actor=5 w1=13 text="rat"
 want result=0
 set now=10000 stance=D_NONE
-case bitten undefended, a minor bite, the shock roll over Endurance: senseless, an hour out (every roll after over too)
+case bitten undefended, a minor bite, the shock roll over Endurance: senseless, its next roll a round on
 dice 100:41 6:2 6:2 6:2 100:50 6:6*
 ask ATTACK actor=5 other=0 a=Z_MID b=AS_BEST
-want result=O_HIT b=D_NONE w2=36000 c=0 text~"a minor bite to your thorax (M1)" status="UP 4 OUT" sum.cond&C_UNCONSCIOUS=C_UNCONSCIOUS
+want result=O_HIT b=D_NONE w2=100 c=0 text~"a minor bite to your thorax (M1)" status="UP 4 OUT" sum.cond&C_UNCONSCIOUS=C_UNCONSCIOUS
 set now=10010
 case a second later, a blow at her as she lies senseless by one no killer: held (none struck, no dice)
 dice
@@ -2226,16 +2386,16 @@ ask NEW_ACTOR actor=5 w1=14 text="rat"
 want result=0
 set now=20000 stance=D_AUTO
 case in shock, bitten: no defence, a minor bite; its shock roll over Endurance: senseless a round (a killer's: one in shock held from any other, slice 4.3's); the bite's rat-bite fever its ninth die, after its shock roll (its exposure, 30 against 60: not caught, 2026-10-31)
-dice 100:41 6:2 6:2 6:2 100:50 6:6 6:6 6:6 100:30 6:1 6:1 6:1 6:6 6:6 6:6
+dice 100:41 6:2 6:2 6:2 100:50 6:6 6:6 6:6 100:30
 ask ATTACK actor=5 other=0 a=Z_MID b=AS_BEST w2=RS_KILLER
-want result=O_HIT b=D_NONE w2=100 text~"a minor bite to your thorax (M1)" status="UP 3 OUT" dice=15
+want result=O_HIT b=D_NONE w2=100 text~"a minor bite to your thorax (M1)" status="UP 3 OUT" dice=9
 set now=20100
-dice
+dice 6:1 6:1 6:1 6:6 6:6 6:6
 ask EQUIP a=2 text=""
 want status="UP 3 SHOCK" sum.cond&C_UNCONSCIOUS=0 sum.cond&C_STUNNED=C_STUNNED
 set stance=D_AUTO
 
-# ---- What strikes (HOUSE.md's fights, the user's, 2026-10-22): a thing named (the hub's pc_strike, SK_THING and its
+# ---- What strikes (HOUSE.md's fights, the user's, 2026-10-22): a thing named (RS_ATTACK's strike, SK_THING and its
 # kind, the catalogue's) strikes as itself if it's one of the referee's weapons, else as the book's stick or club by
 # its weight (the house's: rshouse.h's), its words its name; nothing named, what's in its hands (RS_WIELD: its main
 # hand's, x0, slice 4.1b's; a soft thing the least, the other's then), its
@@ -2292,7 +2452,7 @@ want result=0 b=AS_POINT text="dagger"
 set strike=SK_BEST
 
 # ---- The hands (slice 4.1b): each thing held in its hand (RS_EQUIP's marks: < the left, > the right, * both), the
-# thing that strikes in the hand the hub's pc_shand says; in the off hand a weapon's special penalty, 10 (Combat 3),
+# thing that strikes in the hand RS_ATTACK's hand says; in the off hand a weapon's special penalty, 10 (Combat 3),
 # none if she's ambidextrous (Character 9, her file's med 4); her main hand the right, the left if she's left-handed
 # (med 15).  A sword named at a door (its resistances: edge 1, the rest 9): Sword 80, its class 15, 95; a d100's 88
 # a marginal success (three dice) in her main hand, a marginal failure in her off hand (85: the Ignore table's one die)
@@ -2394,7 +2554,7 @@ case the spear and her sword (her left, her off hand: a block of 80) both fumble
 set now=31000
 dice 100:100 100:95 6:6 6:6 6:6 6:6 6:6 6:6
 ask ATTACK actor=1 other=0 a=Z_MID b=AS_BEST
-want result=O_FUMBLE a=3 e0.kind=X_DROP e0.target=1 e0.loc=DH_RIGHT e1.kind=X_DROP e1.target=0 e1.loc=DH_LEFT
+want result=O_FUMBLE a=3 e0.kind=X_DROP e0.loc=DH_RIGHT e1.kind=X_DROP e1.target=0 e1.loc=DH_LEFT
 char
 inj 7 2 3 4 0 8
 end
@@ -2416,7 +2576,7 @@ end
 case unhurt: she gets up, no test
 dice
 ask TEST a=P_RISE
-want grade=G_MS
+want grade=G_PASS
 char
 med 14
 end
@@ -2430,10 +2590,10 @@ end
 case a serious wound to her left thigh (3 levels): an Agility test, 60 less 15: 7 up, 96 still down
 dice 100:7
 ask TEST a=P_RISE
-want grade=G_MS
+want grade=G_PASS
 dice 100:96
 ask TEST a=P_RISE
-want grade=G_MF
+want grade=G_FAIL
 case the same, prone in a fight (RS_PRONE_A): her turn getting up (O_RISE), 7 up (a 0), 96 still down (a 1)
 set now=900000
 dice
@@ -2451,7 +2611,7 @@ end
 case both forearms grievously wounded, no good arm: four steps the harder (60, less 40, less 20: 5, the least), 7 down
 dice 100:7
 ask TEST a=P_RISE
-want grade=G_MF
+want grade=G_FAIL
 char
 inj 12 0 3 4 0 8
 inj 140 0 3 4 0 8
@@ -2459,7 +2619,7 @@ end
 case both thighs grievously wounded, no leg to stand on: never, no test; in a fight, still down
 dice
 ask TEST a=P_RISE
-want grade=G_CF
+want grade=G_BADLY
 set now=901000
 dice
 ask NEW_ACTOR actor=1 w1=9 text="rat"
@@ -2508,52 +2668,52 @@ end
 case one bend (4 steps the easier): Awareness 60 and 20, 80: 79 a marginal success, 80 a critical (a multiple of 5)
 dice 100:79
 ask TEST a=P_BEARING steps=4
-want grade=G_MS result=0
+want grade=G_PASS result=0
 dice 100:80
 ask TEST a=P_BEARING steps=4
-want grade=G_CS result=0
+want grade=G_WELL result=0
 case one bend: 81 a marginal failure, its d8 a 1 (result 0); 85 a critical, its d8 a 2 (result 1)
 dice 100:81 8:1
 ask TEST a=P_BEARING steps=4
-want grade=G_MF result=0
+want grade=G_FAIL result=0
 dice 100:85 8:2
 ask TEST a=P_BEARING steps=4
-want grade=G_CF result=1
+want grade=G_BADLY result=1
 case three bends in the dark (6 less 6, less 4: 4 steps the harder): 60 less 20, 40: 40 a critical success, 41 a failure
 dice 100:40
 ask TEST a=P_BEARING steps=-4
-want grade=G_CS
+want grade=G_WELL
 dice 100:41 8:4
 ask TEST a=P_BEARING steps=-4
-want grade=G_MF result=3
+want grade=G_FAIL result=3
 case many bends in the dark: the 5-95 clamp, 5 a critical success, 6 a marginal failure
 dice 100:5
 ask TEST a=P_BEARING steps=-22
-want grade=G_CS
+want grade=G_WELL
 dice 100:6 8:7
 ask TEST a=P_BEARING steps=-22
-want grade=G_MF result=6
+want grade=G_FAIL result=6
 case come round from a fall, or senseless (10 steps the harder): 60 less 50, 10: 10 a critical success, 11 a failure
 dice 100:10
 ask TEST a=P_BEARING steps=-10
-want grade=G_CS
+want grade=G_WELL
 dice 100:11 8:8
 ask TEST a=P_BEARING steps=-10
-want grade=G_MF result=7
+want grade=G_FAIL result=7
 char
 ml min 80
 end
 case a miner (Mining 80, Awareness 60): tested by Mining, the higher, 79 a success at no steps (a dark room crossed)
 dice 100:79
 ask TEST a=P_BEARING
-want grade=G_MS
+want grade=G_PASS
 char
 att sp 2
 end
 case one of the Khuzdul, who live below: north always known (its summary's northsense), no test, no dice
 dice
 ask TEST a=P_BEARING steps=-22
-want grade=G_CS result=0 dice=0 sum.northsense=1
+want grade=G_WELL result=0 dice=0 sum.northsense=1
 char
 end
 case its own dice: her other tests roll as they did, a bearing tested between or not (a strike's words the same)
@@ -2751,6 +2911,51 @@ ask DESCRIBE b=4
 want text=""
 char
 end
+case a sip of foul water (the UI's taste: still water, no pints, x15 0x80; the user's, 2026-11-11): a tenth of a drink's dose, the Contagion test only one time in ten; 11, past the 10, none: that one die alone rolled, no Contagion test; a day on nothing shows
+set hunger=0 thirst=0 want=0x44
+dice 100:11
+ask TIME w1=0 x15=0x80
+want result=0 grade=0
+set hunger=0 thirst=0 want=0x44
+dice
+ask TIME w1=1440 actor=255 b=1
+want grade=0
+dice
+ask DESCRIBE b=4
+want text=""
+char
+end
+case a sip of foul water, its one time in ten come (10), then the Contagion test as a drink's: 70 against 60 fails, caught, nothing told; a day on it shows
+set hunger=0 thirst=0 want=0x44
+dice 100:10 100:70
+ask TIME w1=0 x15=0x80
+want result=0 grade=0
+dice
+ask DESCRIBE b=4
+want text=""
+set hunger=0 thirst=0 want=0x44
+dice
+ask TIME w1=1440 actor=255 b=1
+want result=0 grade=6
+dice
+ask DESCRIBE b=4
+want text~"you have the flux"
+char
+end
+case a foul drink of a pint from the UI (x15 0x81): the Contagion test at once, no tenth's roll first: 70 against 60 fails, caught; a day on it shows
+set hunger=0 thirst=0 want=0x44
+dice 100:70
+ask TIME w1=0 x15=0x81
+want result=0 grade=0
+set hunger=0 thirst=0 want=0x44
+dice
+ask TIME w1=1440 actor=255 b=1
+want result=0 grade=6
+dice
+ask DESCRIBE b=4
+want text~"you have the flux"
+char
+end
 case thick blackdamp come into with a torch lit (the world's: put out), her breath short at once: no dice
 set hunger=0 thirst=0 want=0
 dice
@@ -2861,7 +3066,7 @@ end
 case Swimming not open ([First Use]): her first swim opens it at its opening level (STA, DEX, AGL 12: SB 12, once it), 12 a marginal success; flagged for the world (C_NEWS) till its next RS_TIME tells it
 dice 100:12
 ask TEST a=P_SWIM
-want grade=G_MS
+want grade=G_PASS
 dice
 ask EQUIP a=2 w1=0
 want sum.cond&C_NEWS=32768
@@ -2887,7 +3092,7 @@ end
 case Climbing 45 tested five times, routine (61, a marginal failure: counted all the same), a night's rest: its one roll 32 and its SB 14 (12, and Ulandus 2) over 45, improved to 46, told
 dice 100:61
 ask TEST a=P_CLIMB
-want grade=G_MF
+want grade=G_FAIL
 dice 100:61
 ask TEST a=P_CLIMB
 dice 100:61
@@ -2947,6 +3152,10 @@ ask ATTACK actor=0 other=1 a=Z_MID b=AS_BEST
 want result=O_HIT
 case a heavy sword (blade4H): a version heavier than her Strength's, two steps worse, 85: the 88 a marginal failure, no hit (the kobold's own block, its spear's 60 the better of its dodge, as failed)
 set now=961000
+# (Her, or its, shock rolls as their time comes since felled1, 2026-11-21: one felled by the blows' rest of the dice
+# brought round, the next case's dice its own)
+dice 6:1*
+ask ROUSE actor=1
 dice
 ask EQUIP a=2 text=">blade4H"
 dice 100:88 100:96 ...
@@ -2960,6 +3169,10 @@ case Strength 13: the heavy sword wielded freely, 95, the 88 a hit
 set now=962000 stance=D_BLOCK
 dice
 ask NEW_ACTOR actor=1 w1=9 text="kobold"
+# (Her, or its, shock rolls as their time comes since felled1, 2026-11-21: one felled by the blows' rest of the dice
+# brought round, the next case's dice its own)
+dice 6:1*
+ask ROUSE actor=1
 dice
 ask EQUIP a=2 text=">blade4H"
 dice 100:88 100:96 ...
@@ -2996,3 +3209,299 @@ case a kobold: Initiative 50, size 3, its spear 60 (its kin the small orc's)
 dice
 ask NEW_ACTOR actor=1 w1=35 text="kobold"
 want result=0 new.morale=50 new.power=33
+
+# ---- Grappling (HOUSE.md's grappling, 2026-11-09, the user's "full HarnMaster grappling": RS_ATTACK's RS_GRAPPLE,
+# grapple.c): each move an opposed test, the attacker's die first, the defender's second, the attacker winning only by a
+# success better than the defender's (a failure of its own: the defender's die not rolled); a size's difference two
+# steps (she's 4, a rat 2: her moves ten points the better, its own the worse).  Her Unarmed 40; a rat's its bite's 75,
+# its Dodge 90 (each rat a fresh sheet: a throw's hurt, a choke's black-out its own)
+
+char
+end
+set now=970000 stance=D_AUTO
+dice
+ask NEW_ACTOR actor=1 w1=50 text="rat"
+want result=0
+case a hold on a rat: her Unarmed 40 and two sizes, 60; its Dodge 90 the better of its bite's 75: her 12 against its 96, held
+dice 100:12 100:96 ...
+ask ATTACK actor=0 other=1 a=GM_HOLD w2=RS_GRAPPLE
+want result=O_HOLD b=D_DODGE e0.kind=X_NONE
+case the same, its 40 a critical success, the better: it twists free
+dice 100:12 100:40 ...
+ask ATTACK actor=0 other=1 a=GM_HOLD w2=RS_GRAPPLE
+want result=O_SLIP b=D_DODGE
+case her own a critical failure (75): no hold
+dice 100:75 ...
+ask ATTACK actor=0 other=1 a=GM_HOLD w2=RS_GRAPPLE
+want result=O_SLIP
+case the rat asleep (RS_ASLEEP): no defence, her success enough
+dice 100:12 ...
+ask ATTACK actor=0 other=1 a=GM_HOLD w2=RS_GRAPPLE|RS_ASLEEP
+want result=O_HOLD b=D_NONE
+case pinned from the hold (against its bite's 75, the better of it and its Strength's): laid down, held
+dice 100:12 100:96 ...
+ask ATTACK actor=0 other=1 a=GM_PIN w2=RS_GRAPPLE
+want result=O_PINNED e0.kind=X_COND_ON e0.cond=C_PRONE
+case the pin failed: it resists, nothing more
+dice 100:12 100:40 ...
+ask ATTACK actor=0 other=1 a=GM_PIN w2=RS_GRAPPLE
+want result=O_RESISTS e0.kind=X_NONE
+case choked, pinned (two steps the easier), its Endurance's test passed (3): choked, no more
+dice 100:12 100:96 100:3 ...
+ask ATTACK actor=0 other=1 a=GM_CHOKE c=GH_PIN w2=RS_GRAPPLE
+want result=O_CHOKED e0.kind=X_NONE
+case the rat's try to break free (GM_BREAK, she the holder): its bite's 75, two sizes less, 55, against her Unarmed 40: its 12 against her 96, free
+dice 100:12 100:96 ...
+ask ATTACK actor=1 other=0 a=GM_BREAK w2=RS_GRAPPLE
+want result=O_FREE
+case pinned (GH_PIN), four steps the worse, 35: its 40 a critical failure, still held
+dice 100:40 ...
+ask ATTACK actor=1 other=0 a=GM_BREAK c=GH_PIN w2=RS_GRAPPLE
+want result=O_STRUGGLES
+case its try against her better (its 12 a marginal success, her 30 a critical one): still held
+dice 100:12 100:30 ...
+ask ATTACK actor=1 other=0 a=GM_BREAK w2=RS_GRAPPLE
+want result=O_STRUGGLES
+case a second rat thrown from a hold: laid down, and the fall's hurt (two dice of blunt impact, the sizes' two a die: 3, 3 and 4), at its thorax (50)
+dice
+ask NEW_ACTOR actor=2 w1=51 text="rat"
+dice 100:12 100:96 6:3 6:3 100:50 ...
+ask ATTACK actor=0 other=2 a=GM_THROW w2=RS_GRAPPLE
+want result=O_THROWN e0.kind=X_COND_ON e0.cond=C_PRONE e1.kind=X_WOUND e1.loc=BP_CHEST text~"to its thorax"
+case a third choked the fourth round (its Endurance's test thirty points the worse: 96 a failure): senseless
+dice
+ask NEW_ACTOR actor=3 w1=52 text="rat"
+dice 100:12 100:96 100:96 ...
+ask ATTACK actor=0 other=3 a=GM_CHOKE c=3 w2=RS_GRAPPLE
+want result=O_CHOKED e0.kind=X_COND_ON e0.cond=C_UNCONSCIOUS
+case bones that move choked: no breath to stop, it resists, no test of it
+dice
+ask NEW_ACTOR actor=4 w1=53 text="skel"
+dice ...
+ask ATTACK actor=0 other=4 a=GM_CHOKE w2=RS_GRAPPLE
+want result=O_RESISTS
+
+# ---- The dressings (2026-11-10: HOUSE.md's bandages, the user's "differing effectiveness (for material type and
+# cleanliness)"): the treatment's bonus the table's scaled by the best bandage to hand (its grade the tools' digit, the
+# world's: its cloth's suitability by its cleanliness, linen 9, hemp 3, soiled linen 2: d of 9); the dressing kept on its
+# wound (the sheet's "dressed"), soiled three grades a day on a serious wound (told: it wants changing), changed (five
+# minutes, no new roll, the old one kept, bloody: "bandage9+"); the healing roll's bonus by it (+5 clean, -10 soiled)
+
+char
+ml phy 50
+inj 6 2 2 2 0 0
+end
+case a serious stab dressed with linen bandages (grade 9): the table's 15 whole, three steps; 52 a marginal success, H5
+dice
+ask EQUIP a=2 text=" bandage9 bandage3"
+dice
+ask TREAT a=0 text="left arm"
+want result=0 b=0 c=1 w1=6000 text="You clean and dress the serious stab to your left forearm (S2)."
+dice 100:52
+ask TREAT a=1 b=0 c=1 x0=6
+want result=0 text~"It's tended." text~"bandage9"
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed, clean"
+char
+ml phy 50
+inj 6 2 2 2 0 0
+end
+case the same with hemp bandages (grade 3): the table's 15 a third, one step; 52 a marginal failure, H4
+dice
+ask EQUIP a=2 text=" bandage3 bandage0"
+dice
+ask TREAT a=0 text="left arm"
+want result=0 c=1
+dice 100:52
+ask TREAT a=1 b=0 c=1 x0=6
+want result=0 text~"tended, roughly." text~"bandage3"
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed, poorly"
+char
+ml phy 50
+inj 6 2 2 2 0 0
+end
+case hemp's one step: 42 a marginal success; soiled linen (grade 2) none, 42 a marginal failure
+dice
+ask EQUIP a=2 text=" bandage3"
+dice
+ask TREAT a=0 text="left arm"
+dice 100:42
+ask TREAT a=1 b=0 c=1 x0=6
+want result=0 text!"roughly" text~"bandage3"
+char
+ml phy 50
+inj 6 2 2 2 0 0
+end
+dice
+ask EQUIP a=2 text=" bandage2"
+dice
+ask TREAT a=0 text="left arm"
+dice 100:42
+ask TREAT a=1 b=0 c=1 x0=6
+want result=0 text~"tended, roughly." text~"bandage2"
+char
+ml phy 50
+inj 6 2 2 2 0 0
+end
+case no bandage to hand: no bonus, nothing used (the line after none)
+dice
+ask EQUIP a=2 text=""
+dice
+ask TREAT a=0 text="left arm"
+dice 100:47
+ask TREAT a=1 b=0 c=1 x0=6
+want result=0 text="It's tended, roughly."
+char
+ml phy 50
+inj 6 2 2 2 5 4
+dressed :ag
+end
+case its dressing kept (its file's "dressed" line: grade 9, at the left forearm): a day on (six watches), soiled three grades (6: dressed); two, soiled (3), told
+dice
+ask EQUIP a=2 text=" bandage9"
+set now=100 hunger=0 thirst=0 want=0x44
+dice ...
+ask TIME w1=1
+dice
+ask DESCRIBE b=4
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed, clean"
+set now=864100
+dice ...
+ask TIME w1=1
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed" text!"dressed, clean" text!"soiled"
+set now=1728100
+dice ...
+ask TIME w1=1
+dice
+ask DESCRIBE b=4
+want text~"The dressing on the serious stab to your left forearm (S2) is soiled: it wants changing."
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed, soiled"
+case "change the bandage on my arm" (the part said a * first): five minutes, no roll, the fresh one on, the old kept
+dice
+ask TREAT a=0 text="*left arm"
+want result=0 b=0 c=5 w1=3000 text="You unwind the old dressing from the serious stab to your left forearm (S2)."
+dice
+ask TREAT a=1 b=0 c=5 x0=6
+want result=0 text~"The fresh dressing is on." text~"bandage9+"
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed, clean"
+case none to change at the head; and none clean to put on
+dice
+ask TREAT a=0 text="*head"
+want result=1 text="There's no dressing there to change."
+dice
+ask EQUIP a=2 text=" bandage0"
+dice
+ask TREAT a=0 text="*"
+want result=1 text="You have no clean bandage to put on it."
+char
+ml phy 50
+inj 6 2 1 2 5 4
+dressed :ag
+end
+case five days on, a clean dressing on a minor stab (H5, never soiled): its healing roll 60 and 5; 63 a marginal success, mending
+set now=100
+dice ...
+ask TIME w1=1
+set now=4320100 hunger=0 thirst=0 want=0x44
+dice 100:63 ...
+ask TIME w1=3600
+dice
+ask DESCRIBE b=4
+want text~"The minor stab to your left forearm (M2) is mending."
+char
+ml phy 50
+inj 6 2 1 2 5 4
+end
+case undressed: 60 alone, 63 a marginal failure, no better
+set now=100
+dice ...
+ask TIME w1=1
+set now=4320100 hunger=0 thirst=0 want=0x44
+dice 100:63 ...
+ask TIME w1=3600
+dice
+ask DESCRIBE b=4
+want text~"The minor stab to your left forearm (M2) is no better."
+char
+ml phy 50
+inj 6 2 1 2 5 4
+dressed Bag
+end
+case a soiled dressing (grade 1): 60 less 10, 57 a marginal failure, no better (undressed, mending)
+set now=100
+dice ...
+ask TIME w1=1
+set now=4320100 hunger=0 thirst=0 want=0x44
+dice 100:57 ...
+ask TIME w1=3600
+dice
+ask DESCRIBE b=4
+want text~"The minor stab to your left forearm (M2) is no better."
+char
+ml phy 50
+inj 6 2 2 2 0 0
+end
+case the tools' cloth too (the user's, 2026-11-11: the world's letter after a bandage's grade, R hemp, S linen, T wool, U silk): a serious stab dressed with clean linen (bandage9S, hemp beside it), the sheet's "dressed in linen, clean"; 52 a marginal success, H5
+dice
+ask EQUIP a=2 text=" bandage9S bandage3R"
+dice
+ask TREAT a=0 text="left arm"
+want result=0 c=1
+dice 100:52
+ask TREAT a=1 b=0 c=1 x0=6
+want result=0 text~"It's tended." text~"bandage9"
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed in linen, clean"
+case a day on, three grades soiled, its cloth kept: linen's worn (6); two, soiled (3), told
+set now=100 hunger=0 thirst=0 want=0x44
+dice ...
+ask TIME w1=1
+set now=864100
+dice ...
+ask TIME w1=1
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed in linen, worn"
+set now=1728100
+dice ...
+ask TIME w1=1
+dice
+ask DESCRIBE b=4
+want text~"The dressing on the serious stab to your left forearm (S2) is soiled: it wants changing."
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed in linen, soiled"
+case changed for clean wool (bandage5T, its grade 5): five minutes, the fresh one on, the old kept, "dressed in wool, clean"
+dice
+ask EQUIP a=2 text=" bandage5T"
+dice
+ask TREAT a=0 text="*left arm"
+want result=0 c=5
+dice
+ask TREAT a=1 b=0 c=5 x0=6
+want result=0 text~"The fresh dressing is on." text~"bandage5+"
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed in wool, clean"
+char
+ml phy 50
+inj 6 2 2 2 5 4
+inj 134 2 2 2 5 4
+dressed 5agu:ig
+end
+case the file's "dressed" line with a cloth (5agu: grade 4, silk, worn) and one from before cloths were kept (:ig: grade 9, none named): "dressed in silk, worn", and "dressed, clean" as it was
+dice
+ask DESCRIBE b=0
+want text~"left forearm S2 (stab), tended, dressed in silk, worn" text~"right forearm S2 (stab), tended, dressed, clean"

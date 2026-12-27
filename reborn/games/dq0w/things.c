@@ -6,7 +6,7 @@
 ** surface, hung from the belt, taken out again, worn, taken off; lit, put out; a light renewed, a lantern filled, a
 ** torch dipped: slice 4.1's), listed (what the character carries,
 ** worded into the hub's text for the UI to say); the character's light, from the lit things it carries (the hub's
-** pc_light and pc_lamp); a chunk's things put down as the maker listed them stocking it (the world bank's stock, its
+** alight[0] and pc_lamp); a chunk's things put down as the maker listed them stocking it (the world bank's stock, its
 ** slot CS_FRESH), a denizen's remains as it dies (the world's: wbody.c); the things a look saw made their own.  The
 ** senses read the records (what the character perceives: dq0p/things.c), the UI a thing's it sees; only the world
 ** writes them, so there's no lock.  Paged (ipage.c): the records a cache of the things carried and the chunks'
@@ -15,13 +15,13 @@
 ** there too (at the end, its words with it).
 **
 ** Its main RAM's code is what everything calls on (a record copied out and back, a kind's, its words put in the
-** hub's text); the rest is swapped parts' (../dq0/swap.inc, bank.s's stubs): part 10, the requests answered and a
+** hub's text); the rest is swapped parts' (../dq0/swap.inc, bank.s's stubs): part things, the requests answered and a
 ** thing handled (a thing's name matched, where it lies, whose it is: what the catalogue's bank's code calls on there,
-** through its stubs); part 11, what's carried listed, a tool's wear (those two called from the main RAM at once,
-** not through part 10's serve: an inventory's, a dig's every spell's), a search, a thing described; part 13 the
+** through its stubs); part things_listed, what's carried listed, a tool's wear (those two called from the main RAM at once,
+** not through part things's serve: an inventory's, a dig's every spell's), a search, a thing described; part item_store the
 ** rarer work (the store begun, kept, the kit, the theme's kinds, a chunk's things and the remains put down, a thing
-** hidden), and a thing made its own (the kit's ten, the things a look saw); part 17 the store's paging (ipage.c:
-** its chunks' things read in, put out; begun, kept); part 27 (dq0w.c's, the lights burning: its room) a light renewed.
+** hidden), and a thing made its own (the kit's ten, the things a look saw); part item_pages the store's paging (ipage.c:
+** its chunks' things read in, put out; begun, kept); part burning (dq0w.c's, the lights burning: its room) a light renewed.
 */
 
 #include <fcntl.h>
@@ -36,15 +36,17 @@
 #include "things.h"
 #include "../dq0/life.h"                        /* (The clues' CLUE_*: kit_put's) */
 #include "wbody.h"
+#include "acts.h"
 #include "outfit.h"
+#include "line.h"                               /* (ln_pass: a thing thrown stopped short, s_throw_at's) */
 
 #pragma local-strings (on)                      /* (A function's strings beside it: a swapped part's in it) */
 
 /* ---- The swapped parts' stubs (bank.s's: ../dq0/swap.inc, their code run in the main RAM's top, a part at a time,
 ** copied there as it's called from their bank) */
 
-void light_now (void);                          /* Part 10 */
-void chart_now (void);                          /* Part 26 */
+void light_now (void);                          /* Part serve */
+void chart_now (void);                          /* Part item_store */
 unsigned char __fastcall__ named (const char* k, const char* w);
 unsigned char __fastcall__ on_pc (unsigned i);
 unsigned char __fastcall__ in_reach (unsigned n);
@@ -54,42 +56,45 @@ unsigned __fastcall__ bulk_in (unsigned x);
 unsigned __fastcall__ bulk_of (unsigned i);
 unsigned char __fastcall__ carry (unsigned n, unsigned char hand_first);
 void about (void);
-void list (void);                               /* Part 11 */
-void inventory (void);                          /* Part 105 */
+void list (void);                               /* Part things_listed */
+void inventory (void);                          /* Part inventory */
 void __fastcall__ wear (const char* key, unsigned char by);
-unsigned char search (void);                    /* Part 46 */
+unsigned char search (void);                    /* Part seek */
 unsigned char seek (void);
-void __fastcall__ thing_words (const struct item* q);   /* (Part 11's) */
+void __fastcall__ thing_words (const struct item* q);   /* (Part things_listed's) */
 unsigned char __fastcall__ hide (const char* name);
-void __fastcall__ make_own (unsigned i);         /* Part 13 */
-void kit (void);                                /* Part 63 (part 13's till 2026-10-28) */
+void __fastcall__ make_own (unsigned i);         /* Part item_store */
+void kit (void);                                /* Part kit (part item_store's till 2026-10-28) */
 void theme_kinds (void);
-unsigned __fastcall__ pick (const char* name, unsigned char how);    /* Part 4 (its room): a thing of several */
+unsigned __fastcall__ pick (const char* name, unsigned char how);    /* Part ui_requests (its room): a thing of several */
 unsigned __fastcall__ at_hand (const char* name);
 unsigned __fastcall__ carried_named (const char* name);
 unsigned __fastcall__ seen_named (const char* name);
 unsigned char __fastcall__ moved (unsigned char op);
 unsigned char shut_work (void);
-unsigned char inside (void);                    /* Part 36 */
-void tools (void);                              /* Part 10 */
-unsigned __fastcall__ look_pick (void);         /* Part 4 */
-void __fastcall__ look_on (unsigned n);         /* Part 39 */
-unsigned char __fastcall__ describe (const char* name);    /* Part 40 */
-unsigned __fastcall__ shut_in (unsigned n);     /* Part 35 */
+unsigned char inside (void);                    /* Part inside */
+void tools (void);                              /* Part things */
+unsigned __fastcall__ look_pick (void);         /* Part ui_requests */
+void __fastcall__ look_on (unsigned n);         /* Part look_on */
+unsigned char __fastcall__ describe (const char* name);    /* Part look_more */
+unsigned __fastcall__ shut_in (unsigned n);     /* Part grapple */
 unsigned __fastcall__ s_shut_in (unsigned n);
-void __fastcall__ many (char* b, unsigned n, unsigned char k);    /* Part 105 */
+void __fastcall__ many (char* b, unsigned n, unsigned char k);    /* Part inventory */
 void __fastcall__ s_many (char* b, unsigned n, unsigned char k);  /*   (its own, there) */
-unsigned char bar_hand (void);                  /* Part 35 */
-unsigned char __fastcall__ hold_in (unsigned n, unsigned char want);    /* Part 48 */
+unsigned char bar_hand (void);                  /* Part inventory */
+unsigned char __fastcall__ hold_in (unsigned n, unsigned char want);    /* Part work_done */
 unsigned char swap (void);
-unsigned char gear_words (void);                /* Part 62 */
-void __fastcall__ kit_lock (unsigned b, unsigned k);   /* Part 61 */
-void __fastcall__ mix_need (unsigned i);        /* Part 64: a pile of coins's mints (2026-10-28) */
+unsigned char gear_words (void);                /* Part gear_words */
+void __fastcall__ kit_lock (unsigned b, unsigned k);   /* Part item_store */
+void __fastcall__ mix_need (unsigned i);        /* Part mints: a pile of coins's mints (2026-10-28) */
 void __fastcall__ mix_join (unsigned i, unsigned n);
+unsigned __fastcall__ join (unsigned n);    /* Part by_count: a lot joined to one alike where it is (the hands' purse, part water_depth's) */
 void __fastcall__ mix_words (unsigned i);
 unsigned char __fastcall__ mix_worth (unsigned i);
-void __fastcall__ listed (unsigned n);          /* Part 11 */
-#define HW_CARRIED      1                       /* (pick's how: carried; seen, lying about; either, as far as it sees,
+void __fastcall__ listed (unsigned n);          /* Part things_listed */
+unsigned __fastcall__ purse (unsigned n);       /* Part things: coins' purse */
+unsigned char textile (void);                   /* Part textiles: a cloth torn up, washed (wcloth.c, 2026-11-10) */
+#define HW_CARRIED      1                      /* (pick's how: carried; seen, lying about; either, as far as it sees,
                                                 **   or to hand, within reach (afar else); in win) */
 #define HW_SEEN         2
 #define HW_ANY          3
@@ -102,18 +107,23 @@ void __fastcall__ listed (unsigned n);          /* Part 11 */
 
 extern const struct kind kinds[];               /* (kinds.c's: in the catalogue's bank) */
 extern const unsigned char throws[];            /* (kinds.c's: a kind's reach, thrown) */
-unsigned char __fastcall__ throw_at (const char* name);    /* Part 88 */
-unsigned door_key (void);                       /* (Part 80's, wport.c: a key that fits, the actor's) */
+unsigned char __fastcall__ throw_at (const char* name);    /* Part hub_attach */
 
 /* A buffer in the main RAM (the words said, the kit's names, the store kept a piece at a time) */
 static char tbuf[80];
+
+/* A sentence of the world's put after the words so far, coded (items.h's SAY_AT, its SA_* | 0x80, the thing's name a,
+** SAY_SEP, the other's b, SAY_SEP): said.txt's SA rows word it, the UI's (narration as data's rest, 2026-11-15: the
+** parts' own sentences, the locks', the fill's, the hands').  A copy in each part that says one, SAY_PUT (its name):
+** the main RAM's room and its layout as they were (a step's cost, dq0traces': the C library's place) */
+#define SAY_PUT(f)  static void __fastcall__ f (unsigned char sa, const char* a, const char* b) { tbuf[0] = SAY_AT; \
+                    tbuf[1] = sa | 0x80; tbuf[2] = 0; put (tbuf); put (a); put ("\2"); put (b); put ("\2"); }
 
 /* A thing's record, copied out: the one the functions share that call none that wants it while they use it (others
 ** have their own: make_own's, the recursive ones', light's ...) */
 static struct item rec;
 
-/* (item_at and items are items.s's, in assembly: its store's layout as here) */
-typedef char store_fits[sizeof (struct item) == 25 && ITEM_BANK (0) == 14 && ITEM_BANKS == 2 ? 1 : -1];
+/* (item_at and items are items.s's, in assembly: its store's layout the build's from these headers, dq0hub_items.inc) */
 
 /* A kind's record, copied out of the kinds' bank (into one of four, in turn: an expression may want two at once):
 ** the kinds' bank left in the window */
@@ -158,7 +168,7 @@ const struct burn* __fastcall__ burn_of (unsigned char k)
     static struct burn b;
     const struct burn* p;
 
-    hub_map (CAT_BANK);
+    hub_map (CAT_BANK);                         /* (winargs: banked burns, its bank put in first) */
     for (p = burns; p < burns + NBURNS; ++p) {
         if (p->kind == k) {
             b = *p;
@@ -168,12 +178,87 @@ const struct burn* __fastcall__ burn_of (unsigned char k)
     return 0;
 }
 
+/* ---- The holders' compartments (COMMANDS-CRITIQUE.md's §4.9, step 6b, 2026-11-15: items.h's struct comp, kinds.c's
+** comps at the start of the catalogue's bank).  Kind k's compartment c copied out into crow: 1; 0 if it has none (c
+** past its last, or a kind that holds nothing); a kind with no rows (a theme's) its record's own, compartment 0.  The
+** kinds' bank, or the catalogue's, left in the window */
+extern const struct comp comps[];
+extern const char cnouns[NCN][CN_LEN];          /* (The compartments' own names: kinds.c's, the catalogue's bank's) */
+struct comp crow;
+unsigned char ccomp;                            /* (The compartment a thing's put in: stow's, the catalogue's code's; 0
+                                                **   anywhere else, the pack's, a sheath's ...) */
+unsigned char lv_c;                             /* (level_of's: the compartment of the first container reached into,
+                                                **   reach_to's, handy's; the next's as it goes out) */
+unsigned char rs_cc;                            /* (The compartment a thing's put in, the reach's: stow's, rs_walk's) */
+unsigned char cont_c;                           /* (cont's compartment: stow's, serve's reach_to) */
+unsigned char slid;                             /* (What was on a lid slid off as it was opened: part shut_work's, serve's) */
+unsigned char lst_c = 0xFF;                     /* (listed's: the one compartment's things told, 0xFF all) */
+void cat_map (void);
+unsigned char __fastcall__ o_comp_of (unsigned k, unsigned char c);   /* (The catalogue's bank's, below) */
+unsigned char __fastcall__ comp_of (unsigned k, unsigned char c)
+{
+    cat_map ();
+    return o_comp_of (k, c);
+}
+
+/* Thing i's first compartment from c on that's open, its row in crow; 0xFF none (the catalogue's bank's o_comp_open):
+** a list's, what's in it told by each */
+unsigned char cfilt;                            /* (Its filter, contents': the compartment plus 1, times 16; 0 a
+                                                **   holder of one) */
+unsigned char __fastcall__ o_comp_open (unsigned i, unsigned char c);
+
+/* The compartment of kind k that name names by its own name ("the drawer", "the side pocket": the one name match,
+** named's; the catalogue's bank's o_comp_named), its row in crow: its number; 0 none */
+unsigned char wcn;                              /* (A compartment's name asked for too: the verbs that take one, a put's
+                                                **   and a take's other, what closes worked, a look in) */
+unsigned char wcomp;                            /* (The compartment the chooser's thing was named by: pick's; 0 none) */
+unsigned char wcin;                             /* (The compartment a thing's looked for in, HW_IN's: 0 any) */
+unsigned char __fastcall__ comp_open (unsigned i, unsigned char c)
+{
+    cat_map ();
+    return o_comp_open (i, c);
+}
+
+/* The next thing after i in thing x (items ()'s, for the catalogue's bank's code: its two arguments, m2's) */
+unsigned __fastcall__ items_in (unsigned i, unsigned x)
+{
+    return items (i, IN_X | IN_ITEM, x);
+}
+
+/* Thing i's compartment as its record says (IC_OF, unchecked: the item bank left in the window) */
+unsigned char __fastcall__ ic_of (unsigned i)
+{
+    return IC_OF (item_at (i)->y);
+}
+
+/* Thing i's compartment in what it's in (its record's y, IC_MARK's: one its holder has; else 0) */
+unsigned char __fastcall__ icomp (unsigned i)
+{
+    const struct item* p = item_at (i);
+    unsigned char c;
+
+    if (p->where != IW_ITEM || !(c = ic_of (i))) {
+        return 0;
+    }
+    return comp_of (item_at (p->x)->kind, c) ? c : 0;
+}
+
+/* Whether thing i (in another) is in a compartment of it that's closed (a chest's inside, its lid shut; not its lid's
+** top) */
+unsigned char __fastcall__ in_shut (unsigned i)
+{
+    unsigned x = item_at (i)->x;
+    unsigned char c = icomp (i);
+
+    return (item_at (x)->shut & IS_SHUT_C (c)) != 0;
+}
+
 /* The hands a thing wants: both for a two-handed one, or a big one (a macro: its parts' own, 48 and 63, the main
 ** RAM's room) */
 #define TWO(k)          ((k)->flags & K_TWO || (k)->bulk >= 20 ? 2 : 1)
 
-struct ost ost;                                 /* (The outfits' draw's state: parts 57 and 59's, outfit.h's) */
-unsigned char held_k[2], held_h[2];             /* (What the character holds: part 48's held_kinds) */
+struct ost ost;                                 /* (The outfits' draw's state: parts outfit and outdraw's, outfit.h's) */
+unsigned char held_k[2], held_h[2];             /* (What the character holds: part work_done's held_kinds) */
 
 /* The catalogue's bank in the window (bank.s's m0 ... put it back with it) */
 void cat_map (void)
@@ -188,7 +273,11 @@ static unsigned char __fastcall__ kind_flags (unsigned char k)
     return CATALOGUE[k < NK ? k : 0].flags;
 }
 
-/* The UI's request answered (serve's, part 10's; but what's carried listed, and a tool's wear, by their own part,
+static unsigned char take_one (void);
+unsigned char take_prep (void);                 /* (Part take_which's: their stubs) */
+unsigned char take_first (void);
+
+/* The UI's request answered (serve's, part things's; but what's carried listed, and a tool's wear, by their own part,
 ** 11, alone: an inventory's, a dig's every spell's) */
 unsigned char things_req (void)
 {
@@ -201,11 +290,13 @@ unsigned char things_req (void)
     } else if (k == IO_LIST) {
         inventory ();
     } else if (k == IO_TOOLS) {
-        tools ();                               /* (Part 10's alone, as every thing handled tells the referee what's to
+        tools ();                               /* (Part things's alone, as every thing handled tells the referee what's to
                                                 **   hand) */
+    } else if ((k & ~IO_STEPS) == IO_GET && take_prep () && take_one ()) {
+        return 0;                               /* (A take of one asked which, chosen here: take_one) */
     } else if (k == IO_LOOK) {
-        look_on (look_pick ());                 /* (A thing looked at: part 4's chooser, then part 39's words, with no
-                                                **   part 10 to come back to, four swaps less before its first letter:
+        look_on (look_pick ());                 /* (A thing looked at: part ui_requests's chooser, then part look_on's words, with no
+                                                **   part things to come back to, four swaps less before its first letter:
                                                 **   the user's D17, 2026-11-03) */
         return 0;
     } else {
@@ -216,7 +307,7 @@ unsigned char things_req (void)
     return 0;
 }
 
-/* The things a look saw (the senses' record's) made their own, as the senses did as they saw them (part 11's, if
+/* The things a look saw (the senses' record's) made their own, as the senses did as they saw them (part things_listed's, if
 ** there are any) */
 void owned (void)
 {
@@ -228,7 +319,7 @@ void owned (void)
         i = SIGHT->item[k].n;
         p = item_at (i);
         if (!p->id && p->kind) {
-            make_own (i);                       /* (Part 13's copied only for one not yet its own) */
+            make_own (i);                       /* (Part item_store's copied only for one not yet its own) */
         }
     }
     hub_map (0);
@@ -241,7 +332,7 @@ extern char* tp;                                /* (tlist.s's: the text's end so
 extern char* tpe;
 extern unsigned char put_bank;
 extern char* tq;                                /* (Or into the main RAM, on to tqe: things' words compared, alike:
-                                                **   part 11's) */
+                                                **   part things_listed's) */
 extern char* tqe;
 
 static void text_new (void)
@@ -257,7 +348,12 @@ static void text_new (void)
 /* Item i's record written back (from q); item i's kind (its number) */
 static void __fastcall__ store (const struct item* q, unsigned i)
 {
-    memcpy (item_at (i), q, sizeof *q);
+    struct item* p = item_at (i);
+
+    memcpy (p, q, sizeof *q);
+    if (p->where != IW_ITEM && p->y >= IC_MARK) {
+        p->y = 0;                               /* (Out of a compartment: none kept, items.h's IC_MARK) */
+    }
 }
 
 static unsigned __fastcall__ item_kind (unsigned i)
@@ -267,27 +363,37 @@ static unsigned __fastcall__ item_kind (unsigned i)
 
 
 /* ---- A thing of several (the user's, 2026-10-21: "if I have 3 sacks, and I say put the sack in the sack ..."): what
-** the chooser (part 4's pick) chooses by: the selector (the request's sel, or its osel for the other: SL_*, its n times
+** the chooser (part ui_requests's pick) chooses by: the selector (the request's sel, or its osel for the other: SL_*, its n times
 ** 16), the thing it mustn't be nor be in (the first, as the other's chosen), the thing it must be in (HW_IN's; else
 ** one it mustn't be in already: a count's put in it), the one it's to be (a count's next, a part of a lot split off) */
 unsigned char wsel;
+unsigned char wlist;                            /* (1: the chooser's pass to keep all it found in tbuf, which's; then
+                                                **   0x80 and their count: s_moved's, even3's) */
 unsigned wnot, win, wforce;
 unsigned handled;                               /* (The thing a request handled last: a count's, as each is moved) */
 unsigned hand_n;                                /* (The thing serve's at_hand found, for the handling's own: s_at_hand's) */
 unsigned char hand_sel;                         /*   (and the selector it was asked with) */
 unsigned csum;                                  /* (pick's: how many of those it chose from, all told) */
 unsigned char chart_late;
-unsigned chart_w[5];                            /* (The map making's things, part 26's, handy, by their keys) */
-unsigned rtime, roff;                           /* (The reach owed, part 10's: its time, the pack taken off for it, */
-unsigned char rsteps, rbody;                    /*   its steps; the main RAM's, part 35's too) */
+unsigned chart_w[5];                            /* (The map making's things, part disengage's, handy, by their keys) */
+unsigned rtime, roff;                           /* (The reach owed, part things's: its time, the pack taken off for it, */
+unsigned char rsteps, rbody;                    /*   its steps; the main RAM's, part by_count's too) */
 
 /* The request, copied (serve's), and what its handling shares (the hands, the pack, the belt: about's; the last put
 ** down; how far the thing named is, seen_named's; out of reach, at_hand's; the things in a container, bulk_in's; the
 ** time it took) */
 struct ireq iq;
-static unsigned pack, belt, dropped, seen_d, took;
-static unsigned char afar, nin;
+static unsigned pack, belt, dropped, seen_d;
+unsigned took;                                  /* (The handling's time: its words' yes's; wfight.c's way_close's too) */
+unsigned char hwho, hmode;                         /* (Part handle's: who handles, 0 the character, else body bd's entry plus
+                                                **   1; HQ_COUNT, a count's handling, s_moved's: its way kept open) */
+unsigned hc;                                    /*   (and the other: a put's holder, a handing's receiver) */
+unsigned wpend_c, wpend_a;                      /* (A count's way kept open, wfight.c's way_close's: its thing, its way) */
+char* wend;                                     /* (A count's: the end of its way's words in the text, way_do's) */
+static unsigned char afar, nin;                /* (afar: 1 out of reach, 2 down in a pit from its edge, R_PIT's) */
 static unsigned far_n, far_x, far_y;            /* (The thing at_hand found out of reach, and where it lies) */
+#define R_PIT           29                      /* (pick_'s rank of a thing down in a pit, not the character's square: out
+                                                **   of reach from its edge, the user's, 2026-11-18, H10; the worst) */
 static char xn[16], yn[16];                     /* (The two names said: the words asked, then the things'; the
                                                 **   catalogue's bank's code's, and a count's words) */
 static unsigned char last_sa;                   /* (The words the catalogue's code said last: SA_*) */
@@ -295,50 +401,48 @@ static unsigned cont;                           /* (What a thing was put in or o
 static void __fastcall__ say (unsigned char n);   /* (The catalogue's bank's: its words, SA_*) */
 
 /* A name said: a word of the kind's ("key" an iron key; "sword" a broken one too), or its start; or that word made
-** plural ("sacks", "torches": "drop two sacks"; the catalogue's bank's code's; the main RAM's since 2026-11-04,
-** the swap study's: part 10 copied thousands of times for it and on_pc) */
-static unsigned char __fastcall__ word_of (const char* k, const char* w, unsigned char n)
+** plural ("sacks", "torches": "drop two sacks"); or the end of the name, a word longer than 3 ("pack" a backpack, "skin"
+** a waterskin, 2026-10-26).  The one rule (COMMANDS-CRITIQUE.md's 5.1 step F, 2026-11-07): the chooser's (its copy,
+** part ui_requests's named4, gone into this), the light's, the market's, the search's; the UI's main.c's name_is, the same.  ""
+** names any (the chooser asks none with it).  (The catalogue's bank's code's; the main RAM's since 2026-11-04, the swap
+** study's: part things copied thousands of times for it and on_pc) */
+/* (named.s's, in assembly since even4's, 2026-11-26: the chooser asks it of every kind in the store) */
+
+
+/* (on_pc, the character's thing: tprim.c's, its holder's t_holder's) */
+
+/* ==== Part things: the requests answered, a thing handled (and what the catalogue's bank's code calls on: its stubs) */
+static unsigned pre_n;                          /* (A take's first chosen, take_one's, for s_moved: its number and 1;
+                                                **   0, none chosen yet) */
+
+/* A take of one (take_prep's, the request read as serve reads it): chosen here, part ui_requests copied in, none copied
+** back after it (the main RAM's), kept for s_moved (pre_n); several of the name lying about that differ, which asked, part
+** take_which's: 1, part serve not copied in for it, nor parts by_count and serve again after the chooser (dq0letwhich's,
+** even4's); or the one chosen out of reach, said so there too (take_first's).  Else 0, serve's to answer, the one chosen
+** kept */
+static unsigned char take_one (void)
 {
-    for (;;) {
-        if (!strncmp (k, w, n)) {
-            return 1;
-        }
-        if (!(k = strchr (k, ' '))) {
-            return 0;
-        }
-        ++k;
+    unsigned n = pick (iq.name, HW_GONE);
+
+    pre_n = n + 1;
+    if (n && take_first ()) {
+        return 1;
     }
+    wlist = 0;
+    return 0;
 }
 
-unsigned char __fastcall__ named (const char* k, const char* w)
-{
-    unsigned char n = strlen (w);
-
-    return word_of (k, w, n) || (n > 2 && w[n - 1] == 's' && (word_of (k, w, n - 1) ||
-        (w[n - 2] == 'e' && word_of (k, w, n - 2))));
-}
-
-
-/* The character's (on it, or in what it carries) */
-unsigned char __fastcall__ on_pc (unsigned i)
-{
-    unsigned j;
-
-    for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {         /* (Up to whoever has it) */
-    }
-    return j == rs_pack || (item_at (j)->where == IW_ACTOR && !item_at (j)->x);     /* (A pack off for a handling, at
-                                                **   its feet, its as ever: part 85's) */
-}
-
-/* ==== Part 10: the requests answered, a thing handled (and what the catalogue's bank's code calls on: its stubs) */
-#pragma code-name (push, "SW10CODE")
-#pragma rodata-name (push, "SW10RODATA")
+#pragma code-name (push, "SW_things_CODE")
+#pragma rodata-name (push, "SW_things_RODATA")
 
 /* Where a thing lies about: on a square, or on a surface that is (a table's): the record on the square (its own, or
 ** the surface's, copied), or 0 */
 static const struct item* __fastcall__ lying (const struct item* q)
 {
-    static struct item s;
+#pragma bss-name (push, "SW_things_RODATA")
+    static struct item s;                       /* (Part things's own: its one caller, s_in_reach, swaps no part in while
+                                                **   it's used; the main RAM's room, 2026-11-18) */
+#pragma bss-name (pop)
 
     if (q->where == IW_SQUARE || q->where == IW_PORTAL) {
         return q;                               /* (A portal's part as a thing lying there) */
@@ -347,7 +451,8 @@ static const struct item* __fastcall__ lying (const struct item* q)
         return 0;
     }
     fetch (&s, q->x);
-    return s.where == IW_SQUARE && (kind_of (s.kind)->keeps & KF_ON) ? &s : 0;
+    return s.where == IW_SQUARE && (q->y >= IC_MARK ? IC_PREP (q->y) == CP_ON : kind_of (s.kind)->keeps & KF_ON) ? &s :
+        0;                                      /* (On a chest's lid too: its compartment's prep, items.h's IC_MARK) */
 }
 
 /* Whether thing n can go in c (or on it: a surface; hung from it: a belt): 0, or the words why not (SA_*): the
@@ -359,23 +464,32 @@ static unsigned char __fastcall__ fits (unsigned n, unsigned c)
     return o_fits (n, c);
 }
 
+/* The same, for another part (ccomp the compartment: wthings.c's, an actor's put, the character's rule) */
+unsigned char __fastcall__ s_fits_c (unsigned n, unsigned c)
+{
+    return fits (n, c);
+}
 
-/* Within reach of the character (on a square next to it, or its own; or on a surface there) */
+
+/* Within reach of the character (on a square next to it, or its own; or on a surface there); not down in a pit but
+** its own square (the user's, 2026-11-18, H10: from inside it alone, every actor's: wtake.c's take rule the same) */
 unsigned char __fastcall__ s_in_reach (unsigned n)
 {
     const struct item* s;
+    const unsigned char* p;
     unsigned x, y;
 
     fetch (&rec, n);
     s = lying (&rec);
     hub_map (0);
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     if (s) {
         far_x = s->x;                           /* (Where it lies: at_hand's, out of reach) */
         far_y = s->y;
     }
-    return s && s->x - x + 1 <= 2 && s->y - y + 1 <= 2;
+    return s && s->x - x + 1 <= 2 && s->y - y + 1 <= 2 && ((s->x == x && s->y == y) || !(p = at (s->sn, s->x, s->y)) ||
+        TILE (*p) != T_PIT);
 }
 
 /* ---- What's in a thing, or on the character: the bulk and weight (quarter pounds) of what's in it (a thing's own
@@ -449,26 +563,39 @@ unsigned __fastcall__ s_bulk_in (unsigned x)
     return b;
 }
 
-/* ---- The character's pack, its belt (about's), and where a thing will go */
+/* ---- The character's pack, its belt (about's: t_about's, every actor's), and where a thing will go */
+#define TPRIM_ABOUT                             /* (t_about, this part's own copy: tprim.h's) */
+#include "tprim.h"
 void s_about (void)
+{
+    struct about a;
+
+    t_about (T_PC, &a);
+    belt = a.belt;
+    pack = a.pack ? a.pack : rs_pack;           /* (Off for this handling, part reach_steps's: its pack still) */
+}
+
+/* The purse coins n go in as they're put away (the user's, 2026-11-17: "coins to the purse"; taken up, stowed, a hand
+** freed of them): the first pouch hanging from the character's belt that they fit in (open, its room: a container that
+** hangs, of no family, fits'); 0 none, or n no coins (a lot of small things counted: pennies, farthings, crowns).  The
+** belt about's */
+unsigned __fastcall__ s_purse (unsigned n)
 {
     const struct kind* k;
     unsigned i = 0;
 
-    pack = belt = 0;
-    while ((i = items (i, IN_X | IN_ACTOR, 0)) != 0) {
-        fetch (&rec, i);
-        k = kind_of (rec.kind);
-        if ((rec.flags & I_WORN) && (k->flags & K_CONTAINER) && !pack) {
-            pack = i;
-        }
-        if ((rec.flags & I_WORN) && (k->flags & K_BELT) && !belt) {
-            belt = i;
+    s_about ();
+    k = kind_at (n);                            /* (After about's: kind_of's copies go round) */
+    if ((k->form & (KF_SMALL | KF_COUNT)) != (KF_SMALL | KF_COUNT) || !belt) {
+        return 0;
+    }
+    while ((i = items (i, IN_X | IN_ITEM, belt)) != 0) {
+        k = kind_at (i);
+        if ((k->flags & (K_CONTAINER | K_HANG)) == (K_CONTAINER | K_HANG) && !k->slots && !fits (n, i)) {
+            return i;
         }
     }
-    if (!pack) {
-        pack = rs_pack;                         /* (Off for this handling, part 85's: its pack still) */
-    }
+    return 0;
 }
 
 /* Thing n put somewhere (where, x: items.h's), as it's flagged (held, worn, or neither), no longer hidden (nor
@@ -479,37 +606,48 @@ static void __fastcall__ place (unsigned n, unsigned char where, unsigned x, uns
 
     p->where = where;
     p->x = x;
-    p->flags = (p->flags & ~(I_HELD | I_WORN | I_HIDDEN | I_TENDED)) | I_KNOWN | flags;
+    p->flags = (p->flags & ~(I_HELD | I_WORN | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | flags;
+    if (p->y >= IC_MARK) {
+        p->y = 0;                               /* (Out of a compartment past the first: its first, or none) */
+    }
     if ((where = p->kind - KI_THEME) < NTKINDS) {
         take_go ((const struct msg*) (unsigned) where);   /* (A theme's own thing come to hand: its take rule's, Q2's) */
     }
 }
 
-/* Thing n carried: into the pack if it fits, else in a hand, the one that suits it (part 48's: hand first, the other
+/* Thing n carried: coins into the purse (s_purse's, the user's, 2026-11-17); else into the pack if it fits, else in a
+** hand, the one that suits it (part work_done's: hand first, the other
 ** way about, and 2 said so as it goes in the pack, the hands full: a thing taken up, the user's, 2026-11-06; and a thing taken from a fixture, a sconce's torch, the user's, 2026-11-03: the hand, the pack only with both
-** full): 1 in the pack, 2 in a hand, 0 neither (full; or a step of the reach begun first, rs_st) */
+** full): 1 in the pack or the purse (cont), 2 in a hand, 0 neither (full; or a step of the reach begun first, rs_st) */
 #define HF_FIXT         0x80                    /* (hand_free's: thing n's in a fixture) */
 unsigned char __fastcall__ hand_free (unsigned n);
 unsigned char __fastcall__ s_carry (unsigned n, unsigned char hand_first)
 {
     unsigned char h;
+    unsigned c;
+    const char* w;
 
-    s_about ();
     h = hand_free (n);
     if (h & HF_FIXT) {
-        hand_first = 1;                         /* (From a fixture: the hand, part 48's) */
+        hand_first = 1;                         /* (From a fixture: the hand, part work_done's) */
         h &= ~HF_FIXT;
     }
-    if ((!hand_first || !h) && pack && !fits (n, pack)) {
-        if (reach_step (n, pack)) {
-            return 0;                           /* (A step of the reach first: part 85's) */
+    if (!(c = s_purse (n)) && (!hand_first || !h) && pack && !fits (n, pack)) {
+        c = pack;                               /* (Coins in the purse first, the user's, 2026-11-17; else the pack) */
+    }
+    if (c) {
+        if (reach_step (n, c)) {
+            return 0;                           /* (A step of the reach first: part reach_steps's) */
         }
-        place (n, IW_ITEM, pack, 0);
-        reach_to (pack);                        /* (Put away: its reach, HOUSE.md's: part 56's) */
-        if (hand_first == 2) {                  /* (Taken up, its hands full: said so, the user's, 2026-11-06) */
+        place (n, IW_ITEM, cont = c, 0);        /* (cont: where it went, carried's words) */
+        lv_c = 0;
+        reach_to (c);                           /* (Put away: its reach, HOUSE.md's: part reach's) */
+        if (hand_first == 2 && c == pack) {     /* (Taken up, its hands full: said so, the user's, 2026-11-06; a plural
+                                                **   "them", its name's last letter an s, not two: refuse.c's tt_words') */
             put ("You've no hand free for the ");
-            put (kind_of (item_kind (n))->name);
-            put (": you put it in your ");
+            put (w = kind_of (item_kind (n))->name);
+            h = strlen (w);
+            put (w[h - 1] == 's' && w[h - 2] != 's' ? ": you put them in your " : ": you put it in your ");
             put (kind_of (item_kind (pack))->name);
             put (".");
         }
@@ -528,7 +666,7 @@ unsigned char __fastcall__ s_carry (unsigned n, unsigned char hand_first)
 
 /* ---- The reach (HOUSE.md's: the user's, 2026-10-23, "Handy would be readily available, so in a backpack that is being
 ** worn is not as readily available as one in a belt pouch"): how readily a thing comes to hand, by where it is, for
-** every taking out, putting away, look inside, search and tool's use, every actor's (part 56's, its own: part 10's
+** every taking out, putting away, look inside, search and tool's use, every actor's (part reach's, its own: part things's
 ** room, an inventory's swap the smaller).  In hand, at once; on the body
 ** (worn, hung from a belt, in what's open to the hand: level_of's) or lying within reach, a quick draw, no time more
 ** than the handling's own; in a container (held, set down, in another), R_IN a level; in a pack worn on the back,
@@ -538,11 +676,11 @@ unsigned char __fastcall__ s_carry (unsigned n, unsigned char hand_first)
 ** next spell of time as the handling's done (reach_done: dq0w.c's busy, its pextra) */
 #define R_IN            20                      /* (Tenths: a container's level, reached into) */
 #define R_OFFON         100                     /* (A pack on the back taken off, and put on again) */
-unsigned char __fastcall__ zone_step (unsigned ox, unsigned oy, unsigned x, unsigned y);  /* (dq0w.c's part 24) */
+unsigned char __fastcall__ zone_step (unsigned ox, unsigned oy, unsigned x, unsigned y);  /* (dq0w.c's part engage) */
 
 #pragma static-locals (push, on)
-#pragma code-name (push, "SW56CODE")
-#pragma rodata-name (push, "SW56RODATA")
+#pragma code-name (push, "SW_reach_CODE")
+#pragma rodata-name (push, "SW_reach_RODATA")
 
 /* What reaching into container c is (rec its record, copied: what holds it, lw and lx): 0 open to the hand, a quick
 ** draw (not a container: a belt, a surface; one that hangs from a belt, a pouch, a quiver, a sheath; one worn, but a
@@ -553,28 +691,34 @@ static unsigned lx;
 static unsigned char __fastcall__ level_of (unsigned c)
 {
     static const struct kind* k;
-    static unsigned char f;
+    static unsigned char f, cc;
 
+    cc = lv_c;                                  /* (Its compartment reached into: a chest's lid's top open to the hand,
+                                                **   its lid shut or not; then the one c's in, the next level's) */
+    lv_c = icomp (c);
     fetch (&rec, c);
     lw = rec.where;
     lx = rec.x;
     k = kind_of (rec.kind);
     f = k->flags;
-    if (rec.shut & IS_CLOSED) {
-        return 1;
+    if (rec.shut & IS_SHUT_C (cc)) {
+        return rec.flags & I_WORN && k->form & KF_BACK ? 2 : 1;   /* (Closed: opened on the way, a level; a pack on
+                                                **   the back off for it as ever, open or not: the reach the same before
+                                                **   the way's opened or after it's closed again, every actor's, one9's) */
     }
-    if (!(f & K_CONTAINER) || (f & K_HANG)) {
+    if (!(f & K_CONTAINER) || (f & K_HANG) || (cc && comp_of (rec.kind, cc) && crow.prep != CP_IN)) {
         return 0;
     }
     return !(rec.flags & I_WORN) ? 1 : k->form & KF_BACK ? 2 : 0;
 }
 
 /* Whether thing i is handy (HOUSE.md's handy tools: in hand, or on the body, in nothing that isn't open to the hand):
-** 0 if it is, else the outermost thing it's in that isn't (a pack worn, a sack: part 26's map making's words) */
+** 0 if it is, else the outermost thing it's in that isn't (a pack worn, a sack: part disengage's map making's words) */
 unsigned __fastcall__ s_handy (unsigned i)
 {
     static unsigned c;
 
+    lv_c = icomp (i);
     for (c = 0; fetch (&rec, i), rec.where == IW_ITEM; ) {
         if (level_of (i = rec.x)) {
             c = i;
@@ -593,7 +737,7 @@ void __fastcall__ s_reach_to (unsigned c)
         if (!(l = level_of (c))) {
             rbody = 1;
         } else if (rs_ok == 1 || rs_ok == 2) {
-            return;                             /* (Its levels the steps', part 85's) */
+            return;                             /* (Its levels the steps', part reach_steps's) */
         } else if (l == 2) {
             if (roff != c) {                    /* (A pack on the back: off, reached into, on again, once) */
                 roff = c;
@@ -617,6 +761,7 @@ void __fastcall__ s_reach_from (unsigned n)
 {
     fetch (&rec, n);
     if (rec.where == IW_ITEM) {
+        lv_c = icomp (n);
         s_reach_to (rec.x);
     } else if (!(rec.flags & I_HELD)) {
         rbody = 1;
@@ -624,7 +769,7 @@ void __fastcall__ s_reach_from (unsigned n)
 }
 
 /* What's owed, done: added to the character's next spell of time (engaged, a round a step: zone_step's), and, said, a
-** pack taken off for it told ("You take off your backpack for it, and put it on again."); then none owed */
+** pack taken off for it told ("You take off the backpack for it, and put it on again."); then none owed */
 static void rclear (void)
 {
     rtime = roff = 0;
@@ -637,7 +782,7 @@ unsigned __fastcall__ s_reach_done (unsigned char said)
     static unsigned t;
 
     hub_map (0);
-    if ((s = rsteps + rbody) != 0 && near_one () && zone_step (HUB->pc_x, HUB->pc_y, HUB->pc_x, HUB->pc_y)) {
+    if ((s = rsteps + rbody) != 0 && near_one () && zone_step (HUB->pc.x, HUB->pc.y, HUB->pc.x, HUB->pc.y)) {
         hub_map (0);
         rtime = s * HUB->round;
     }
@@ -646,7 +791,7 @@ unsigned __fastcall__ s_reach_done (unsigned char said)
         pextra += t;                            /* (A long task's its own length's instead: the caller's, RD_LONG) */
     }
     if (roff && (said & RD_SAID)) {
-        put (" You take off your ");
+        put (" You take off the ");            /* (The world's words, SA.doff's: 2026-11-13) */
         put (kind_at (roff)->name);
         put (" for it, and put it on again.");
     }
@@ -657,63 +802,76 @@ unsigned __fastcall__ s_reach_done (unsigned char said)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Parts 85, 86, 87 (2026-11-02, the user's: "when you have to take off your backpack to get something from it, it
+/* ==== Parts reach_steps, reach_do, reach_more (2026-11-02, the user's: "when you have to take off your backpack to get something from it, it
 ** should read "Taking off backpack", pause, "retrieving <item>", pause, then "putting your backpack back on".  Taking
 ** just as long as it might take when really doing it"; HOUSE.md's reach): a reach as a sequence of steps, each told as
 ** it begins, each its own time, each a grope engaged (a round; failed, the round wasted, the sequence over, the world
 ** as it stands), the world changed at each's end; stopped part way (hard, soft or the player's), the world stays as it
 ** got, the pack off told.  The handlers call reach_step just before they change anything, past their refusals: it
 ** begins the next step owed, and they answer nothing done (IR_NO, no words): the reply's IO_STEP, main.c's things' the
-** UI's first words and wait (a long task of the step's kind, the world's lwork LW_REACH), the command kept and asked
+** UI's first words and wait (a long task of the step's kind, the world's act.work LW_REACH), the command kept and asked
 ** again as it's up (reach 5, 6); with none owed the handling goes on, its levels paid, as it was.  After the handling
-** the pack goes back on as the character's free (rs_after_on, lwork's: the world's own step).  An intent's
+** the pack goes back on as the character's free (rs_after_on, act.work's: the world's own step).  An intent's
 ** tool the same by the world alone (reach_do with its keys: lw_m asked again).  The requests that don't ask for the
 ** steps (IO_STEPS: a blow's weapon, a denizen's) keep the lump, reach_done's */
-#pragma code-name (push, "SW85CODE")
-#pragma rodata-name (push, "SW85RODATA")
+#pragma code-name (push, "SW_reach_steps_CODE")
+#pragma rodata-name (push, "SW_reach_steps_RODATA")
 #pragma register-vars (push, on)
 
 unsigned rs_pack;                               /* (The pack off for this handling) */
-#define rs_t            far_y                   /* (A step's time, tenths; its kind: scratch bytes, not in use from the */
-#define rs_k            nin                     /*   step's setting to the reply) */
-#define rs_c            dropped                 /* (The thing the step's about, the pack on the back the reach comes to) */
+unsigned rs_got;                                /* (The thing a get-out step's for, as it's begun: rs_cut's) */
+unsigned char rs_owed;                          /* (A step's words owed, told as it's done: SV_AT_START's not, part reach_do's) */
+unsigned char rs_spill (void);                  /* (Part reach_steps's) */
+void __fastcall__ rs_queue (unsigned char e);  /* (Part reach_steps's) */
+static unsigned char __fastcall__ no (unsigned char n);
+struct step rstep;                              /* (The step under way, things.h's: rstep.thing too the pack on the back
+                                                **   the reach comes to, rs_walk's; rstep.what the referee's grade, rs_roll's) */
+struct step aside[2];                           /* (What was set down to free a hand, a redip's, a new light's: each a step
+                                                **   to take it up again as the work's done, the last set down first) */
+static unsigned char naside;
+static unsigned char aq[4], naq;                /* (The after-work's steps planned, a queue in the order they're done, the
+                                                **   next on top: AQ_*, each queued in its place as it's planned, rs_queue;
+                                                **   popped by rs_after.  The tool put back and the pack put on, its first
+                                                **   and last, are the reach's own state, rs_using's and rs_pack's) */
+enum { AQ_UP = 1, AQ_STOW, AQ_RELIGHT };        /* (What was set down taken up, aside's next; the old torch put away; the
+                                                **   torch lit again, the UI's: each above those of a lower kind, so done
+                                                **   first, an AQ_UP above the AQ_UPs before it) */
 #define rs_hit          lx                      /* (The level wanted, and from the innermost, how far: level_of's bytes, */
 #define rs_want         lw                      /*   not in use across a call) */
 unsigned char rs_ok;                            /* (This request's: 1 by the steps, the UI's; 2 the world's own; | 4, past
                                                 **   a count's first thing: the rest by the lump) */
 unsigned char rs_st;                            /* (A step begun: 1; 2 a grope failed; the request's reply) */
-unsigned char rs_what;                          /* (The step's thing's kind) */
 unsigned char rs_paid;                          /* (The levels reached into so far) */
 unsigned char rs_after_on;                            /* (The pack to go back on as it's free: 1; 2 past a timed work's end) */
 unsigned char rs_live;                          /* (A step done, its handling asked again next) */
-unsigned char rs_free;                           /* (Things put away this sequence to free a hand: part 90's) */
+unsigned char rs_free;                           /* (Things put away this sequence to free a hand: part hands_free's) */
 unsigned char rs_using;                          /* (A tool's: 1 out; 2 caught, a fire-maker's; | 4 in hand before it, nothing to put away) */
-static unsigned char rs_do;                     /* (What the step's end does, RS_*) */
 #define rs_keys         iq.name                 /* (An intent's tool's keys, 20 bytes at most: the request's, none in hand as an intent's carried out) */
 #define rs_hand         last_sa                 /* (The pack's hand, 0 its feet: a handling's own byte, none as it's waited on) */
 #define rs_keep         lw_m.who                /* (The intent to ask again: its who, 0 as it came, the UI's) */
-enum { RS_OFF = 1, RS_IN, RS_ON, RS_DROP, RS_TRY, RS_OUT, RS_LIGHT, RS_STOW, RS_UP, RS_HAND, RS_BACKIN, RS_PLACE, RS_SLING };
 #define rs_old          lw_x                    /* (A redip's: the torch, to put away) */
-#define rs_down         lw_y                    /* (Things it set down: taken up again after) */
-#define rs_down2        far_x
-unsigned char rs_redo;                          /* (A redip's, RR_*: its end's steps) */
-static unsigned char rs_two;                    /* (The two it set down alike) */
-enum { RR_ON = 1, RR_STOW = 2, RR_RELIGHT = 4, RR_D1 = 8, RR_D2 = 16, RR_DIP = 32, RR_TWO = 64, RR_NEW = 128 };   /* (RR_D*: rs_down, rs_down2 in use) */
+unsigned char rs_redo;                          /* (A redip's, RR_*: under way; its words) */
+enum { RR_ON = 1, RR_DIP = 32, RR_TWO = 64, RR_NEW = 128 };   /* (Its steps begun; a dipping's; two alike, told apart; a new
+                                                **   light's) */
 
 /* The containers a reach comes to, out from c (level_of's rule, its own copy: open to the hand, none; a pack on the back,
-** rs_c; any other, or closed, a level): how many, and rs_hit the one rs_want from the innermost */
+** rstep.thing; any other, or closed, a level): how many, and rs_hit the one rs_want from the innermost */
+static unsigned char rs_wc;                     /* (rs_walk's: the compartment of c it comes to first, the next's as it
+                                                **   goes out: a chest's lid's top open to the hand, not a level) */
 static unsigned char __fastcall__ rs_walk (unsigned c)
 {
     register const struct kind* k;
-    unsigned char m = 0;
+    unsigned char m = 0, sh, in;
 
     while (c) {
         fetch (&rec, c);
         k = kind_of (rec.kind);
-        if (!(rec.shut & IS_CLOSED) && (k->flags & K_CONTAINER) && !(k->flags & K_HANG) && (rec.flags & I_WORN) &&
-            (k->form & KF_BACK)) {
-            rs_c = c;
-        } else if ((rec.shut & IS_CLOSED) || ((k->flags & K_CONTAINER) && !(k->flags & K_HANG) && !(rec.flags & I_WORN))) {
+        sh = rec.shut & IS_SHUT_C (rs_wc);
+        in = (k->flags & K_CONTAINER) && !(rs_wc && comp_of (rec.kind, rs_wc) && crow.prep != CP_IN);
+        rs_wc = icomp (c);
+        if (!sh && in && !(k->flags & K_HANG) && (rec.flags & I_WORN) && (k->form & KF_BACK)) {
+            rstep.thing = c;
+        } else if (sh || (in && !(k->flags & K_HANG) && !(rec.flags & I_WORN))) {
             if (m++ == rs_want) {
                 rs_hit = c;
             }
@@ -723,31 +881,32 @@ static unsigned char __fastcall__ rs_walk (unsigned c)
     return m;
 }
 
-/* The step begun (rs_do, rs_k, rs_what, rs_t): engaged a round, and its grope (not the first's, of a thing's handling:
+/* The step begun (rstep.edge, rstep.say, rstep.what, rstep.time): engaged a round, and its grope (not the first's, of a thing's handling:
 ** the request's own test made already, serve's, get's): failed, the round wasted, the sequence over.  1 */
 static unsigned char rs_begin (void)
 {
     unsigned char s = rs_live;
 
-    if (rs_do == RS_DROP) {
+    if (rstep.edge == SE_DROP) {
         goto go;                                /* (Let fall, set down: no grope, no round, the book's) */
     }
     rs_live = 0;
-    if (rs_do != RS_TRY && (s || (rs_ok & 3) == 2 || !(iq.kind == IO_GET || (iq.kind >= IO_HOLD && iq.kind <= IO_TAKE))) &&
-        fumbled (rs_what)) {
+    if (rstep.edge != SE_TRY && (s || (rs_ok & 3) == 2 || !(iq.kind == IO_GET || (iq.kind >= IO_HOLD && iq.kind <= IO_TAKE))) &&
+        fumbled (rstep.what)) {
         rs_st = 2;
         reach_do (RO_FUMBLED);
         return 1;
     }
     rs_live = s;
     hub_map (0);
-    if (near_one () && zone_step (HUB->pc_x, HUB->pc_y, HUB->pc_x, HUB->pc_y)) {
+    if (near_one () && zone_step (HUB->pc.x, HUB->pc.y, HUB->pc.x, HUB->pc.y)) {
         hub_map (0);
-        rs_t = HUB->round;
+        rstep.time = HUB->round;
     }
 go:
-    pc_cut = 0;
-    lwork = LW_REACH;
+    act.cut = 0;
+    act.work = LW_REACH;
+    act_plan (AK_WORK);
     if ((rs_ok & 3) == 2) {
         reach_do (RO_GO);
     } else {
@@ -771,53 +930,63 @@ unsigned char __fastcall__ s_reach_step (unsigned n, unsigned c)
         if (d == (unsigned char) RS_GO) {
             return rs_begin ();
         }
-        if (d != (unsigned char) RS_BACK) {     /* (Its hands made free for it first: part 87's) */
+        if (d != (unsigned char) RS_BACK) {     /* (Its hands made free for it first: part reach_more's) */
             rs_tool = n;
             if (rs_more (0)) {
                 return 1;
             }
         }
     }
-    rs_c = 0;
+    rstep.thing = 0;
     rs_want = 0xFF;
     if (n && item_at (n)->where == IW_ITEM) {
         up = item_at (n)->x;
     }
+    rs_wc = n ? icomp (n) : 0;
     nout = rs_walk (up);
+    rs_wc = rs_cc;                              /* (Where it's put: stow's compartment, 0 anywhere else) */
     nd = rs_walk (c);
-    rs_t = 50;
+    rstep.time = 50;
     if (d == (unsigned char) RS_BACK) {
         if (rs_using) {                         /* (The tool put away first, where it came from) */
             rs_using = 0;
             rs_after_on = 1;
-            rs_c = rs_tool;
-            rs_do = RS_BACKIN;
-            rs_k = LT_PUTAWAY;
-            rs_what = item_kind (rs_wn = rs_tool);
-            rs_t = 20;
+            rstep.thing = rs_tool;
+            rstep.edge = SE_BACKIN;
+            hub_map (0);                        /* (Where it goes back, SE_BACKIN's: its room looked for first, the
+                                                **   user's, 2026-11-18, H9; none, kept in hand, said so) */
+            if ((c = HUB->rs_nout ? HUB->rs_home[HUB->rs_nout - 1] : 0) == 0 && (c = rs_pack) == 0) {
+                about ();
+                c = pack;
+            }
+            cat_map ();
+            rstep.say = c && !o_fits (rs_tool, c) ? SV_PUTAWAY : SV_KEEP;
+            rstep.what = item_kind (rstep.apart = rs_tool);
+            rstep.time = 20;
             return rs_begin ();
         }
-        rs_do = RS_ON;
-        rs_k = LT_PACKON;
-        rs_what = item_kind (rs_pack);
-    } else if (rs_c) {                          /* (A pack on the back: off first) */
+        rstep.edge = SE_ON;
+        rstep.say = SV_ON;
+        rstep.what = item_kind (rs_pack);
+    } else if (rstep.thing) {                          /* (A pack on the back: off first) */
         rs_hand = d ? 0 : rs_for (up ? n : 0);
-        rs_do = RS_OFF;
-        rs_k = rs_hand ? LT_PACKOFF : LT_PACKDOWN;
-        rs_what = item_kind (rs_c);
+        rstep.edge = SE_OFF;
+        rstep.say = rs_hand ? SV_OFF : SV_OFFDOWN;
+        rstep.what = item_kind (rstep.thing);
     } else if (rs_paid < nout + nd) {           /* (Each level its own) */
         rs_want = rs_paid < nout ? nout - 1 - rs_paid : nout + nd - 1 - rs_paid;
+        rs_wc = rs_paid < nout ? (n ? icomp (n) : 0) : rs_cc;
         rs_walk (rs_paid < nout ? up : c);
-        rs_do = RS_IN;
-        rs_k = d ? LT_REACHIN : rs_paid + 1 == nout ? LT_GETOUT : rs_paid + 1 == nout + nd ? LT_OPENUP :
-            LT_REACHIN;
-        rs_what = item_kind (rs_wn = rs_k == LT_GETOUT ? n : rs_hit);
-        rs_t = 20;
+        rstep.edge = SE_IN;
+        rstep.say = d ? SV_IN : rs_paid + 1 == nout ? SV_GETOUT : rs_paid + 1 == nout + nd ? SV_OPEN :
+            SV_IN;
+        rstep.what = item_kind (rstep.apart = rstep.say == SV_GETOUT ? (rs_got = n) : rs_hit);
+        rstep.time = 20;
     } else {
         if (!d) {
             return 0;
         }
-        rs_tool = n;                            /* (A tool: got out, its tries if it's a fire-maker: part 87's) */
+        rs_tool = n;                            /* (A tool: got out, its tries if it's a fire-maker: part reach_more's) */
         if ((d = rs_for (d == (unsigned char) RS_FIRE ? RF_FIRE : RF_DRAW)) != 1) {
             return d;
         }
@@ -825,43 +994,70 @@ unsigned char __fastcall__ s_reach_step (unsigned n, unsigned c)
     return rs_begin ();
 }
 
+/* A filling's or a dipping's end in the dark, by touch (the dark's test: "a fumble can spill oil"; handled the fuel):
+** spilt, half the flask's less, told: 1 (part reach_steps's since 2026-11-20: part reach_do's room) */
+unsigned char s_rs_spill (void)
+{
+    hub_map (SIGHT_BANK);
+    if (!SIGHT->dark || rs_for (RF_ROLL)) {     /* (By touch alone: in the light nothing's spilt) */
+        return 0;
+    }
+    fetch (&rec, handled);
+    rec.fuel >>= 1;
+    store (&rec, handled);
+    strcpy (xn, iq.name);
+    cat_map ();
+    no (SA_SPILT);
+    return 1;
+}
+
+/* An after-work step planned (AQ_*: AQ_STOW, AQ_RELIGHT once): queued in its place, above those of a lower kind
+** (part reach_steps's since 2026-11-20: part reach_do's room) */
+void __fastcall__ s_rs_queue (unsigned char e)
+{
+    register unsigned char i;
+
+    for (i = naq; e != AQ_UP && i; ) {
+        if (aq[--i] == e) {
+            return;
+        }
+    }
+    for (i = naq++; i && aq[i - 1] > e; --i) {
+        aq[i] = aq[i - 1];
+    }
+    aq[i] = e;
+}
+
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "SW87CODE")
-#pragma rodata-name (push, "SW87RODATA")
+#pragma code-name (push, "SW_reach_more_CODE")
+#pragma rodata-name (push, "SW_reach_more_RODATA")
 #pragma static-locals (push, off)
 
-/* A flame to hand (IO_LIGHT's, the catalogue's bank's light): a thing lit, carried or within reach, 1; or a fire-maker
-** carried (the catalogue's tool key, "tinder"), rs_tool, one not known empty first: 3, its steps the lighting's (part
-** 82's); 4, it's known empty; 0 none */
+/* A flame to hand (IO_LIGHT's, the catalogue's bank's light): the one rule, every actor's (part light_rule's lt_flame,
+** one11's): a thing lit, carried or within reach, 1; or a fire-maker carried, rs_tool, one not known empty first: 3, its
+** steps the lighting's (part reach_steps's); 4, it's known empty; 0 none */
 extern char dig_key[9];                         /* (dq0w.c's) */
 unsigned rs_tool;
-unsigned rs_wn;                                 /* (The thing a step's about, told apart in its words: the reply's, apart's) */
 unsigned char s_flame (void)
 {
-    unsigned i = 0;
+    unsigned f = lt_flame (0, 0);
 
-    rs_tool = 0;
-    while ((i = items (i, IN_SQUARE | IN_ACTOR | IN_ITEM | IN_PORTAL, 0)) != 0) {
-        if (ip->flags & I_LIT) {
-            if (on_pc (i) || in_reach (i)) {
-                return 1;
-            }
-        } else if ((!rs_tool || (item_at (rs_tool)->shut & IS_SPENT)) && !strcmp (kind_at (i)->tool, "tinder") && on_pc (i)) {
-            rs_tool = i;
-        }
-    }
-    return !rs_tool ? 0 : item_at (rs_tool)->shut & IS_SPENT ? 4 : 3;
+    rs_tool = f == FL_LIT ? 0 : f & ~FL_SPENT;
+    return f == FL_LIT ? 1 : !f ? 0 : f & FL_SPENT ? 4 : 3;
 }
 
-/* A word to the UI (E_TASK's w: TE_*, | its kind times 256; b rs_what) */
+unsigned __fastcall__ act_t (unsigned char ac);    /* (Part den_lights's: wlink.c, the act table's row ac's time) */
+#define rs_row(ac)      act_t (ac)
+
+/* A word to the UI (E_TASK's w: TE_*, | its kind times 256; b rstep.what) */
 static void __fastcall__ rs_tell (unsigned w)
 {
     hub_map (0);
     wk.m.kind = E_TASK;
     wk.m.who = 0;
-    wk.m.b = rs_what;
+    wk.m.b = rstep.what;
     wk.m.w1 = w;
     wk.m.t = HUB->now;
     hub_event (&wk.m);
@@ -873,27 +1069,42 @@ static void rs_cut (void)
     unsigned char i;
 
     if (rs_pack) {
-        rs_what = item_kind (rs_pack);
+        rstep.what = item_kind (rs_pack);
         rs_tell (item_at (rs_pack)->where == IW_SQUARE ? TE_PACKED | 1 << 8 : TE_PACKED);
+    }
+    if ((rstep.say & ~SM_ALL) == SV_GETOUT && !rstep.edge && rs_paid && rs_got) {
+        fetch (&rec, rs_got);                   /* (Its thing got out, told so, its handling not begun: out, in a hand,
+                                                **   HOUSE.md's "the thing out if it got that far", its words its get-out's;
+                                                **   a stop between the two steps at the turns pace's hold, stephold's) */
+        if (rec.where == IW_ITEM && (i = hand_free (rs_got) & ~HF_FIXT) != 0) {
+            rec.where = IW_ACTOR;
+            rec.x = 0;
+            rec.sn = i;
+            rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | I_HELD;
+            store (&rec, rs_got);
+            light_now ();                       /* (What's handy with it) */
+            equip_now ();                       /* (The referee told what's in its hands, its load with it: as a step
+                                                **   done is, rs_did's caller's) */
+        }
     }
     hub_map (0);
     for (i = HUB->rs_nout; i; --i) {            /* (The tools out stay out, in hand, the world true: the user's, 2026-11-03) */
         hub_map (0);
-        rs_what = item_kind (HUB->rs_out[i - 1]);
+        rstep.what = item_kind (HUB->rs_out[i - 1]);
         rs_tell (TE_PACKED);
     }
     hub_map (0);
     HUB->rs_nout = 0;
-    rs_pack = 0;
-    rs_after_on = rs_do = rs_paid = rs_live = rs_keep = rs_using = rs_redo = rs_free = 0;
+    rs_pack = rs_got = 0;
+    rs_after_on = rstep.edge = rs_paid = rs_live = rs_keep = rs_using = rs_redo = rs_free = naside = naq = rs_owed = 0;
     ix_make ();                                 /* (What it carries now, the pack off at its feet: the UI's first words') */
 }
 
 /* A tool's next step (rs_tool: the user's, 2026-11-02, "grope (take the tinder box), grope (to use the tinder box,
 ** penalized roll in the dark, continue until successful, reporting as it goes along)", and "Applies to any tool use";
-** HOUSE.md's): got out, a second (in hand already, none), then its use (0).  A fire-maker: empty, told as it's reached (2),
-** and known from then on (IS_SPENT); a try, 5 seconds, its roll at its end whether engaged or not; caught, on with the
-** lighting (0) */
+** HOUSE.md's): got out, the hold row's time (in hand already, none), then its use (0).  A fire-maker: empty, told as it's
+** reached (2), and known from then on (IS_SPENT); a try, the kindle row's time (every actor's, one11's: its literal 50
+** before), its roll at its end whether engaged or not; caught, on with the lighting (0) */
 static unsigned char __fastcall__ rs_draw (unsigned char fire)
 {
     fetch (&rec, rs_tool);
@@ -902,12 +1113,12 @@ static unsigned char __fastcall__ rs_draw (unsigned char fire)
     }
     if (!(rec.flags & I_HELD) && (hand_free (rs_tool) & ~HF_FIXT)) {   /* (No hand to be had, an arm's: used as it is) */
         fetch (&rec, rs_tool);
-        rs_c = rs_tool;
-        rs_do = RS_HAND;
-        rs_k = LT_GETOUT;
-        rs_wn = rs_tool;
-        rs_what = rec.kind;
-        rs_t = 10;
+        rstep.thing = rs_tool;
+        rstep.edge = SE_HAND;
+        rstep.say = SV_GETOUT;
+        rstep.apart = rs_tool;
+        rstep.what = rec.kind;
+        rstep.time = rs_row (AC_HOLD);
         return 1;
     }
     if (!fire || (rs_using & 3) == 2) {
@@ -919,36 +1130,19 @@ static unsigned char __fastcall__ rs_draw (unsigned char fire)
         item_at (rs_tool)->shut |= IS_SPENT;
         return 2;
     }
-    rs_do = RS_TRY;
-    rs_k = LT_KINDLE;
-    rs_what = rec.kind;
-    rs_t = 50;
+    rstep.edge = SE_TRY;
+    rstep.say = SV_KINDLE;
+    rstep.what = rec.kind;
+    rstep.time = rs_row (AC_KINDLE);
     return 1;
 }
 
-/* The referee's grope (Dexterity's; every ruleset's), 20 less in the dark: whether it went, rs_what */
-static void rs_roll (void)
-{
-    hub_map (SIGHT_BANK);
-    rs_what = SIGHT->dark;
-    hub_map (0);
-    HUB->slot[SLOT_WORLD].kind = RS_TEST;
-    HUB->slot[SLOT_WORLD].actor = 0;
-    HUB->slot[SLOT_WORLD].a = P_GROPE;
-    HUB->slot[SLOT_WORLD].b = 0;
-    HUB->slot[SLOT_WORLD].steps = rs_what ? -4 : 0;
-    hub_ask (SLOT_WORLD);
-    rs_what = G_OK (HUB->slot[SLOT_WORLD].grade);
-    HUB->slot[SLOT_WORLD].state = REQ_FREE;
-}
-
-/* A try's end: caught, one lighting off it, told */
+/* A try's end: the one try (part light_rule's lt_try, every actor's: the kindle row's grope, 4 harder in the dark), caught,
+** one lighting off it, told */
 static void rs_tried (void)
 {
-    rs_roll ();
-    if (rs_what) {
+    if ((rstep.what = lt_try (0, rs_tool)) != 0) {
         rs_using = (rs_using & 4) | 2;
-        --item_at (rs_tool)->fuel;
     }
     rs_tell (TE_KINDLED);
 }
@@ -998,21 +1192,21 @@ unsigned char __fastcall__ s_rs_for (unsigned n)
                 }
                 if (rs_pack || rs_using) {
                     rs_after_on = 1;
-                    pc_cut = 0;
+                    act.cut = 0;
                 }
             }
             return f;
         }
         if (n == RF_ROLL) {
-            rs_roll ();
-            return rs_what;
+            return lt_try (0, 0);               /* (The dark's test of the hands: the grope's, its own) */
         }
         if (n == RF_TRIED) {
             rs_tried ();
         } else if (n == RF_CUT) {
             rs_cut ();
         } else {
-            rs_tell (n & ~RF_TELL);
+            rs_tell ((unsigned char) n == TE_BEGUN ? TE_BEGUN | (unsigned) rstep.say << 8 : n & ~RF_TELL);   /* (A step's
+                                                **   words its own, SM_* its top bits: not RF_TELL's) */
         }
         return 0;
     }
@@ -1041,25 +1235,99 @@ static void __fastcall__ name_of (unsigned n, unsigned char first);     /* (The 
 static unsigned char __fastcall__ no (unsigned char n);
 static unsigned char __fastcall__ yes (unsigned char n, unsigned char t);
 static unsigned char __fastcall__ hold (unsigned n);
-#pragma code-name (push, "SW90CODE")
-#pragma rodata-name (push, "SW90RODATA")
+#pragma code-name (push, "SW_hands_free_CODE")
+#pragma rodata-name (push, "SW_hands_free_RODATA")
 #pragma static-locals (push, off)
 /* ---- Hands made free (the user's, 2026-11-03: "If your hands are busy and your want to ready tools or other things, it should
 ** probably put the other things away first (in their appropriate place) then take the tools in hand.  A torch would be placed in a
 ** nearby empty sconce or laid on the ground, a sword put in its scabbard, etc."; HOUSE.md's): the next thing in the way of rs_tool in
-** hand (a chisel, both hands for it and its hammer), its step begun: 1; or 0, its hand free, or none to be had.  What goes where is
-** the house's: a flame in hand into an empty sconce within reach, else laid on the ground lit; what's kept worn, slung (a shield); a
-** carrier its family's on the body; else the pack, by the steps of the reach; else set down.  Never what's being readied: rs_tool, the
-** tools out already (a tinderbox), the thing they're for (handled, a request's by the steps: the torch to light), a chisel's hammer or a
-** hammer's chisel; the pack off for this in a hand set down, never slung to come off again; no more than RS_FREE of them a sequence,
-** so nothing can go round for ever: then no hand, the handler's words (the soak, 2026-11-04) */
+** hand (a chisel, both hands for it and its hammer), its step begun: 1; or 0, its hand free, or none to be had.  Of two in the way, the
+** one whose thing has a home first, the light last (the user's, 2026-11-17: "the hand whose thing has a home goes first (a sword to
+** its scabbard, coins to the purse), the light last"; the rule of 2026-11-03 kept, only the order chosen): home_of's rank, the item
+** store's order between two alike.  What goes where is the house's: a flame in hand into an empty sconce within reach, else laid on
+** the ground lit; what's kept worn, slung (a shield); coins the purse (s_purse's); a carrier its family's on the body; else the pack,
+** by the steps of the reach; else set down.  Never what's being readied: rs_tool, the tools out already (a tinderbox), the thing
+** they're for (handled, a request's by the steps: the torch to light, the rope tied as its hammer's readied), a chisel's
+** hammer or a hammer's chisel; nor, engaged (in an enemy's zone: the reach's own test), a weapon in hand, a shield too (the
+** user's, 2026-11-17: "A drawn weapon keeps its hand in a fight; outside one, the home-first order stands"); the pack off
+** for this in
+** a hand set down, never slung to come off again; no more than RS_FREE of them a sequence, so nothing can go round for ever: then no
+** hand, the handler's words (the soak, 2026-11-04).  A light set down burning, or in a sconce, left_lit: taken up again as a move
+** away starts (s_lit_back's) */
 #define RS_FREE         6
+unsigned left_lit;                              /* (The light the hands' rule set down burning, or in a sconce: 0 none) */
+static unsigned char rd, rt, rn;                /* (home_of's: the step's edge, its words, its time; */
+static unsigned rc, ri;                         /*   the place it goes, a sconce, the purse, a carrier; the pack) */
+
+/* Where held thing o goes to free its hand (rd, rt, rn, rc, ri), w 0 but its rank: 0 a home (a scabbard, a sheath, the purse,
+** slung, the pack; the pack off for this, set down), 1 none (set down at its feet), 2 a light burning (its place not looked for,
+** w 0).  The pack and the belt about's */
+static unsigned char __fastcall__ home_of (unsigned o, unsigned char w)
+{
+    unsigned i;
+    const struct kind* k;
+    unsigned char lit;
+
+    rc = 0;
+    rn = 20;
+    fetch (&rec, o);
+    k = kind_of (rec.kind);
+    if ((lit = rec.flags & I_LIT) != 0 && !w) {
+        return 2;
+    }
+    if (lit && !(k->flags & K_HANG)) {
+        for (i = 0; (i = items (i, IN_SQUARE, 0)) != 0; ) {
+            if (ip->kind == KI_SCONCE && in_reach (i)) {
+                cat_map ();
+                if (!o_fits (o, i)) {
+                    rc = i;
+                    break;
+                }
+            }
+        }
+        rd = rc ? SE_PLACE : SE_DROP;
+        rt = rc ? SV_SCONCE : SV_LAYLIT;
+    } else if ((k->flags & K_WEAR) && o != rs_pack) {
+        rd = SE_SLING;
+        rt = SV_SLING;
+        rn = 50;
+    } else {
+        if ((k->form & (KF_SMALL | KF_COUNT)) == (KF_SMALL | KF_COUNT)) {
+            rc = purse (o);                     /* (Coins: the purse) */
+        }
+        for (i = 0; !rc && (i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
+            k = kind_of (ip->kind);
+            if ((k->flags & K_HANG) && k->slots && i != o && on_pc (i)) {
+                cat_map ();
+                if (!o_fits (o, i)) {
+                    rc = i;
+                }
+            }
+        }
+        if (rc) {
+            rd = SE_PLACE;
+            rt = SV_SHEATHE;
+        } else {
+            i = pack ? pack : rs_pack;          /* (Worn, or off for this at its feet) */
+            cat_map ();
+            if (i && i != o && !o_fits (o, i)) {
+                rd = SE_STOW;
+                rt = SV_INPACK;
+                ri = i;
+            } else {
+                rd = SE_DROP;
+                rt = SV_SETDOWN;
+                rn = 10;
+            }
+        }
+    }
+    return lit ? 2 : rd == SE_DROP && o != rs_pack;
+}
+
 static unsigned char s_room (void)
 {
-    unsigned i = 0, c = 0, o, o1, o2;
-    const struct kind* k;
-    unsigned char d, t, n = 20, pair;
-
+    unsigned i = 0, o = 0, o1, o2;
+    unsigned char t, r, best = 3, pair, eng;
 
     if (item_at (rs_tool)->flags & I_HELD) {
         return 0;
@@ -1078,94 +1346,128 @@ static unsigned char s_room (void)
         return 0;
     }
     pair = !strcmp (kind_at (rs_tool)->tool, "chisel") || !strcmp (kind_at (rs_tool)->tool, "hammer");
+    about ();                                   /* (The pack, the belt: home_of's) */
     hub_map (0);
     o1 = HUB->rs_nout ? HUB->rs_out[0] : 0;
     o2 = HUB->rs_nout > 1 ? HUB->rs_out[1] : 0;
+    eng = near_one () && zone_step (HUB->pc.x, HUB->pc.y, HUB->pc.x, HUB->pc.y);   /* (Engaged: its weapons kept) */
     while ((i = items (i, IN_X | IN_ACTOR, 0)) != 0) {
         if ((ip->flags & I_HELD) && i != rs_tool && i != o1 && i != o2 && (rs_ok != 1 || i != handled) &&
-            !(pair && (!strcmp (kind_at (i)->tool, "chisel") || !strcmp (kind_at (i)->tool, "hammer")))) {
-            break;
+            !(pair && (!strcmp (kind_at (i)->tool, "chisel") || !strcmp (kind_at (i)->tool, "hammer"))) &&
+            !(eng && kind_at (i)->craft == AP_WEAPON) && (r = home_of (i, 0)) < best) {
+            best = r;                           /* (The one with a home first, the light last: the first of the best) */
+            o = i;
         }
     }
-    if (!i) {
+    if (!o) {
         return 0;
     }
-    o = i;
-    fetch (&rec, o);
-    k = kind_of (rec.kind);
-    if ((rec.flags & I_LIT) && !(k->flags & K_HANG)) {
-        for (i = 0; (i = items (i, IN_SQUARE, 0)) != 0; ) {
-            if (ip->kind == KI_SCONCE && in_reach (i)) {
-                cat_map ();
-                if (!o_fits (o, i)) {
-                    c = i;
-                    break;
-                }
-            }
-        }
-        d = c ? RS_PLACE : RS_DROP;
-        t = c ? LT_SCONCE : LT_LAYLIT;
-    } else if ((k->flags & K_WEAR) && o != rs_pack) {
-        d = RS_SLING;
-        t = LT_SLING;
-        n = 50;
-    } else {
-        for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
-            k = kind_of (ip->kind);
-            if ((k->flags & K_HANG) && k->slots && i != o && on_pc (i)) {
-                cat_map ();
-                if (!o_fits (o, i)) {
-                    c = i;
-                    break;
-                }
-            }
-        }
-        if (c) {
-            d = RS_PLACE;
-            t = LT_SHEATHE;
-        } else {
-            about ();
-            i = pack ? pack : rs_pack;          /* (Worn, or off for this at its feet) */
-            cat_map ();
-            if (i && i != o && !o_fits (o, i)) {
-                if (reach_step (o, i)) {
-                    return 1;                   /* (The pack off first, its level) */
-                }
-                d = RS_STOW;
-                t = LT_INPACK;
-            } else {
-                d = RS_DROP;
-                t = LT_SETDOWN;
-                n = 10;
-            }
-        }
+    home_of (o, 1);                             /* (Its place, its words: the chosen one's) */
+    if (rd == SE_STOW && reach_step (o, ri)) {
+        return 1;                               /* (The pack off first, its level) */
     }
+    if (best == 2) {
+        left_lit = o;                           /* (A light set down burning: taken up again as a walk starts) */
+    }
+    t = rt;
     if (o != rs_pack && ++rs_free > 1) {        /* (The other hand's after it: its words not the first's again) */
-        t = t == LT_LAYLIT ? LT_LAYLIT2 : t == LT_INPACK ? LT_INPACK2 : t == LT_SETDOWN ? LT_LETFALL : t;
+        t = t == SV_LAYLIT ? SV_LAYLIT2 : t == SV_INPACK ? SV_INPACK2 : t == SV_SETDOWN ? SV_LETFALL : t;
     }
-    rs_what = item_kind (rs_wn = o);
+    pair = rc || rd == SE_STOW ? item_kind (rc ? rc : ri) : 0;   /* (Where it goes, its kind: the step's words', the UI's, "in your
+                                                **   backpack", "in the sconce": one wording, the world's, 2026-11-13) */
+    rstep.what = item_kind (rstep.apart = o);
     hub_map (0);
-    HUB->rs_place = c;
-    rs_c = o;
+    HUB->rs_place = rc;
+    HUB->ireq.mat = pair;
+    rstep.thing = o;
     rs_hand = 0;
-    rs_do = d;
-    rs_k = t;
-    rs_t = n;
+    rstep.edge = rd;
+    rstep.say = t;
+    rstep.time = rn;
     reach_step (0, RS_GO);
     return 1;
 }
 
-/* A step's end of these (rs_do, rs_c): the tool in hand, kept to go back; the tool back where it came from, or the pack; put in its
-** place; slung.  (Part 75's: part 90's overlay's room, 2026-11-04) */
-#pragma code-name (push, "SW75CODE")
-#pragma rodata-name (push, "SW75RODATA")
+/* A light the hands' rule set down burning (left_lit: laid at the character's feet, set in a sconce), as a move away starts (the
+** user's, 2026-11-17: "a light left burning is picked up when a walk starts, if a hand is free"; and "Any move away takes up a light
+** the rule left burning: a walk, a climb, going up or down"; dq0w.c's intent, go its kind): any move's (a walk, I_GO, I_GOTO,
+** I_STEP, I_TAKE, I_TRAVEL; a climb, up or down, I_CLIMB: a stairway, a ladder, a ledge, a pit, a rope, a shaft; a close-in,
+** I_CLOSE; a disengage or a flight, I_DISENGAGE; a gathering, I_GATHER), before it, taken up again into a free hand, a second's
+** work, told ("You take up the lantern."), none free, kept for the move's start; | LB_GO, the move begun, left behind, told ("You
+** leave the lantern behind."); gone from where it was set, out, or in hand again, nothing.  Forgotten but for a move not begun, no
+** hand free.  The hub's header in the window after */
+static const unsigned char lb_moves[4] = {      /* (The moves, I_* by its bit: I_GO ... I_GATHER, all under 32) */
+    1 << I_GO | 1 << I_CLIMB, 1 << (I_GOTO - 8) | 1 << (I_STEP - 8), 1 << (I_TAKE - 16) | 1 << (I_CLOSE - 16) |
+    1 << (I_DISENGAGE - 16), 1 << (I_TRAVEL - 24) | 1 << (I_GATHER - 24)
+};
+typedef char lb_moves_fit[I_GO < 8 && I_CLIMB < 8 && I_GOTO >= 8 && I_STEP < 16 && I_TAKE >= 16 && I_DISENGAGE < 24 &&
+    I_TRAVEL >= 24 && I_GATHER < 32 ? 1 : -1];  /* (hub.h's I_* as the table has them) */
+void __fastcall__ s_lit_back (unsigned char go)
+{
+    struct msg m;
+    unsigned n = left_lit;
+    unsigned char h = 0, k = go & ~LB_GO, sc;
+
+    if (k >= 32 || !(lb_moves[k >> 3] >> (k & 7) & 1)) {
+        goto out;                               /* (Not a move: as it was) */
+    }
+    go &= LB_GO;
+    fetch (&rec, n);
+    k = rec.kind;
+    if (!k || (rec.flags & (I_LIT | I_HELD)) != I_LIT) {
+        goto gone;
+    }
+    if ((sc = rec.where == IW_ITEM) != 0) {
+        if (item_at (rec.x)->kind != KI_SCONCE || (!go && !in_reach (rec.x))) {
+            goto gone;
+        }
+    } else {
+        hub_map (0);
+        if (rec.where != IW_SQUARE || (!go && (rec.sn != HUB->pc.sn || rec.x != HUB->pc.x || rec.y != HUB->pc.y))) {
+            goto gone;                          /* (Where it was set: at its feet, in a sconce within reach; the walk
+                                                **   begun, it may be a step on) */
+        }
+    }
+    if (!go) {
+        if (!(h = hand_free (n) & ~HF_FIXT)) {
+            goto out;                           /* (No hand free: left behind if the walk begins) */
+        }
+        fetch (&rec, n);
+        rec.where = IW_ACTOR;
+        rec.x = rec.y = 0;
+        rec.sn = h;
+        rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | I_HELD;
+        store (&rec, n);
+        light_now ();                           /* (Its light: what it holds lit) */
+        if (sc) {
+            sconce_lights (1);                  /* (Out of its sconce: the room's light) */
+        }
+        pextra += 10;                           /* (A second's: the walk's first spell the longer) */
+    }
+    hub_map (0);
+    m.kind = E_TASK;
+    m.who = 0;
+    m.b = k;
+    m.w1 = TE_BEGUN | (unsigned) (h ? SV_TAKEUP : SV_LEAVE) << 8;    /* (A step's words, the UI's TASK.step) */
+    m.t = HUB->now;
+    hub_event (&m);
+gone:
+    left_lit = 0;
+out:
+    hub_map (0);
+}
+
+/* A step's end of these (rstep.edge, rstep.thing): the tool in hand, kept to go back; the tool back where it came from, or the pack; put in its
+** place; slung.  (Part water_depth's: part hands_free's overlay's room, 2026-11-04) */
+#pragma code-name (push, "SW_water_depth_CODE")
+#pragma rodata-name (push, "SW_water_depth_RODATA")
 void s_rs_did2 (void)
 {
-    unsigned n = rs_c, c;
-    unsigned char h, d = rs_do;
+    unsigned n = rstep.thing, c;
+    unsigned char h, d = rstep.edge;
 
     fetch (&rec, n);
-    if (d == RS_HAND) {
+    if (d == SE_HAND) {
         if (!(h = hand_free (n) & ~HF_FIXT)) {
             return;
         }
@@ -1178,8 +1480,8 @@ void s_rs_did2 (void)
         rec.where = IW_ACTOR;
         rec.x = 0;
         rec.sn = h;
-        rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_TENDED)) | I_KNOWN | I_HELD;
-    } else if (d == RS_BACKIN) {
+        rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | I_HELD;
+    } else if (d == SE_BACKIN) {
         hub_map (0);
         c = 0;
         if (HUB->rs_nout) {
@@ -1203,12 +1505,14 @@ void s_rs_did2 (void)
         fetch (&rec, n);
         rec.where = IW_ITEM;
         rec.x = c;
+        rec.y = 0;                              /* (Its first compartment) */
         rec.flags &= ~(I_WORN | I_HELD);
-    } else if (d == RS_PLACE) {
+    } else if (d == SE_PLACE) {
         hub_map (0);
         c = HUB->rs_place;
         rec.where = IW_ITEM;
         rec.x = c;
+        rec.y = 0;                              /* (Its first compartment) */
         rec.flags &= ~(I_WORN | I_HELD);
     } else {
         rec.where = IW_ACTOR;
@@ -1217,15 +1521,18 @@ void s_rs_did2 (void)
         rec.flags = (rec.flags & ~I_HELD) | I_WORN;
     }
     store (&rec, n);
-    if (d == RS_PLACE) {
+    if (d == SE_PLACE) {
         sconce_lights (1);
+        if (kind_at (n)->form & KF_COUNT) {
+            join (n);                           /* (Coins in the purse: with those there, part by_count's) */
+        }
     }
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
 /* A thing sharpened with a whetstone (the user's, 2026-11-02, "like sharpening your sword (if you have a whetstone)"; the
-** book has none: the house's; a tool's use, part 84's; handled the thing): a metal weapon, the whetstone carried, wear on
+** book has none: the house's; a tool's use, part pc_dig's; handled the thing): a metal weapon, the whetstone carried, wear on
 ** it: its steps (IR_NO); begun, 0xFE (a minute's timed work); done (IO_DONE), half its wear gone, told */
 static unsigned char __fastcall__ rs_no2 (unsigned n, unsigned char sa)
 {
@@ -1280,15 +1587,15 @@ unsigned char __fastcall__ s_rs_more (unsigned char w)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "SW86CODE")
-#pragma rodata-name (push, "SW86RODATA")
+#pragma code-name (push, "SW_reach_do_CODE")
+#pragma rodata-name (push, "SW_reach_do_RODATA")
 
 /* ---- A torch dipped (HOUSE.md's a torch redipped: the user's, 2026-11-02, "Fumbling about in the dark should be
-** difficult ..."; part 27's fill, past its refusals, each ask; RO_REDIP, handled the torch): the next step of what comes
+** difficult ..."; part burning's fill, past its refusals, each ask; RO_REDIP, handled the torch): the next step of what comes
 ** before the dipping, begun: IR_NO; or IR_OK, on with it (its fuel got out, the timed work).  The torch never dipped
 ** burning: another light by it, put out and dipped by that; none, a spare lit from it, then put out; no spare, put out,
 ** asked first, dipped in the dark and lit again after.  Dipping asks both hands, the torch and the flask: what's in the
-** other set down at its feet.  Part 85's: its own words the catalogue's bank's no, name_of */
+** other set down at its feet.  Part reach_steps's: its own words the catalogue's bank's no, name_of */
 #pragma static-locals (push, off)
 static unsigned char __fastcall__ rs_no (unsigned n, unsigned char sa)
 {
@@ -1304,28 +1611,36 @@ static unsigned char rs_go (void)
 
 static unsigned char __fastcall__ rs_set_down (unsigned i)
 {
-    rs_c = i;
-    rs_do = RS_DROP;
+    register struct step* sp;
+
+    rstep.thing = i;
+    rstep.edge = SE_DROP;
     rs_hand = 0;
-    rs_k = LT_SETDOWN;
-    rs_what = item_kind (rs_wn = i);
-    if (rs_what == item_kind (rs_old)) {
+    rstep.say = SV_SETDOWN;
+    rstep.what = item_kind (rstep.apart = i);
+    if (rstep.what == item_kind (rs_old)) {
         rs_redo |= RR_TWO;
-        rs_k = LT_DOWNNEW;
+        rstep.say = SV_SETDOWN | SM_NEW;
     }
-    rs_t = 1;
-    if (rs_redo & RR_D1) {
-        rs_down2 = i;
-        rs_redo |= RR_ON | RR_D2;
-        if (rs_what == item_kind (rs_down)) {
-            rs_k = LT_DOWN2;                    /* (The other of two alike: its words not the first's again) */
-            rs_two = 1;
+    rstep.time = 1;
+    rs_redo |= RR_ON;
+    if (naside < 2) {
+        rs_queue (AQ_UP);                       /* (A third the second's place: none more to take up) */
+    }
+    if (naside) {                               /* (Taken up again after the work, the last set down first: a step on
+                                                **   the stack aside, its words the other's if it's the first's kind) */
+        if (rstep.what == item_kind (aside[0].thing)) {
+            rstep.say = SV_DOWN2;               /* (The other of two alike: its words not the first's again, nor the
+                                                **   first's as it's taken up) */
+            aside[0].say = SV_TAKEUP | SM_OTHER;
         }
-    } else {
-        rs_down = i;
-        rs_two = 0;
-        rs_redo |= RR_ON | RR_D1;
+        naside = 1;
     }
+    sp = &aside[naside++];
+    sp->edge = SE_UP;
+    sp->say = SV_TAKEUP;
+    sp->thing = i;
+    sp->time = 10;
     return rs_go ();
 }
 
@@ -1355,17 +1670,17 @@ static unsigned char __fastcall__ rs_lit_from (unsigned sp, unsigned old)
     }
     rs_redo |= RR_TWO;
     if (!h && reach_step (sp, 0)) {
-        if (rs_k == LT_GETOUT) {
-            rs_k = LT_GETNEW;
+        if (rstep.say == SV_GETOUT) {
+            rstep.say |= SM_NEW;
         }
         return IR_NO;
     }
     rs_hand = h ? h : hand_free (sp) & ~HF_FIXT;
-    rs_c = sp;
-    rs_do = RS_LIGHT;
-    rs_k = LT_LIGHTNEW;
-    rs_what = item_kind (old);
-    rs_t = 30;
+    rstep.thing = sp;
+    rstep.edge = SE_LIGHT;
+    rstep.say = SV_LIGHT | SM_NEW;
+    rstep.what = item_kind (old);
+    rstep.time = 30;
     rs_redo |= RR_ON;
     return rs_go ();
 }
@@ -1384,18 +1699,18 @@ static unsigned char rs_newl (void)
         rs_redo &= ~RR_NEW;
         return IR_OK;
     }
-    rs_c = rs_old;
-    rs_what = rec.kind;
+    rstep.thing = rs_old;
+    rstep.what = rec.kind;
     rs_redo |= RR_ON | RR_TWO;
     if (rec.flags & I_LIT) {
-        rs_do = RS_OUT;
-        rs_k = LT_BLOWOLD;
-        rs_t = 10;
+        rstep.edge = SE_OUT;
+        rstep.say = SV_BLOWOUT | SM_OLD;
+        rstep.time = 10;
     } else {
-        rs_do = RS_DROP;
+        rstep.edge = SE_DROP;
         rs_hand = 0;
-        rs_k = LT_LETOLD;
-        rs_t = 1;
+        rstep.say = SV_LETFALL | SM_OLD;
+        rstep.time = 1;
         item_at (rs_tool)->sn = rec.sn;         /* (The new one in the old one's hand as it falls: a sword set down goes
                                                 **   back in its own) */
     }
@@ -1432,24 +1747,24 @@ static unsigned char __fastcall__ rs_redip (unsigned n)
             }
         }
         if (!ot && !s && sp) {                  /* (The preferred order: a spare lit from it first) */
-            rs_redo |= RR_STOW;
+            rs_queue (AQ_STOW);
             return rs_lit_from (sp, n);
         }
-        rs_c = n;                               /* (Put out: by another light, or to the dark, asked first) */
-        rs_do = RS_OUT;
-        rs_what = kn;
-        rs_t = 10;
-        rs_k = LT_BLOWOUT;
+        rstep.thing = n;                               /* (Put out: by another light, or to the dark, asked first) */
+        rstep.edge = SE_OUT;
+        rstep.what = kn;
+        rstep.time = 10;
+        rstep.say = SV_BLOWOUT;
         rs_redo |= RR_ON;
         if (ot) {
-            rs_redo |= RR_STOW;
+            rs_queue (AQ_STOW);
             if (item_kind (ot) == kn) {         /* (Two of a kind: each step about the one it means) */
                 rs_redo |= RR_TWO;
-                rs_k = LT_BLOWOLD;
+                rstep.say = SV_BLOWOUT | SM_OLD;
             }
         } else if (!s) {
-            rs_k = LT_BLOWDARK;
-            rs_redo |= RR_RELIGHT;
+            rstep.say = SV_BLOWDARK;
+            rs_queue (AQ_RELIGHT);
         }
         return rs_go ();
     }
@@ -1472,33 +1787,33 @@ static unsigned char __fastcall__ rs_redip (unsigned n)
     return IR_OK;
 }
 
-/* A step's end (rs_do, rs_c): what it changes changed: a pack, a thing let fall; a redip's: put out, lit from the old,
+/* A step's end (rstep.edge, rstep.thing): what it changes changed: a pack, a thing let fall; a redip's: put out, lit from the old,
 ** put away, taken up again */
 static void rs_did (void)
 {
     unsigned char h;
-    unsigned n = rs_do == RS_ON ? rs_pack : rs_c;
+    unsigned n = rstep.edge == SE_ON ? rs_pack : rstep.thing;
 
     den_saw = 1;                                /* (What lies about changed: the senses' look of it, the things taken all from) */
-    if (rs_do >= RS_HAND) {
+    if (rstep.edge >= SE_HAND) {
         rs_did2 ();
         return;
     }
-    if (rs_do == RS_OFF) {
-        rs_pack = rs_c;
+    if (rstep.edge == SE_OFF) {
+        rs_pack = rstep.thing;
     }
     fetch (&rec, n);
-    if (rs_do == RS_OUT) {
+    if (rstep.edge == SE_OUT) {
         rec.flags &= ~I_LIT;
         den_saw = 1;
-    } else if (rs_do == RS_LIGHT) {
+    } else if (rstep.edge == SE_LIGHT) {
         make_own (n);
         fetch (&rec, n);
         rec.where = IW_ACTOR;
         rec.x = 0;
-        rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_TENDED)) | I_KNOWN | I_HELD | I_LIT;
+        rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | I_HELD | I_LIT;
         rec.sn = rs_hand;
-    } else if (rs_do == RS_STOW) {
+    } else if (rstep.edge == SE_STOW) {
         about ();
         if (!pack) {
             pack = rs_pack;                     /* (Off for this, at its feet or in a hand) */
@@ -1509,11 +1824,12 @@ static void rs_did (void)
             fetch (&rec, n);
             rec.where = IW_ITEM;
             rec.x = pack;
+            rec.y = 0;
             rec.flags &= ~(I_WORN | I_HELD);
         } else {
             fetch (&rec, n);
         }
-    } else if (rs_do == RS_UP) {
+    } else if (rstep.edge == SE_UP) {
         if (!rec.kind || rec.where != IW_SQUARE || !(h = hand_free (n))) {
             return;
         }
@@ -1521,10 +1837,10 @@ static void rs_did (void)
         rec.where = IW_ACTOR;
         rec.x = 0;
         rec.sn = h;
-        rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_TENDED)) | I_KNOWN | I_HELD;
+        rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | I_HELD;
     } else {                                    /* (A pack taken off, put on; a thing let fall, set down) */
         rec.flags &= ~(I_WORN | I_HELD);
-        if (rs_do == RS_ON) {
+        if (rstep.edge == SE_ON) {
             rec.where = IW_ACTOR;
             rec.x = 0;
             rec.sn = 0;
@@ -1536,76 +1852,55 @@ static void rs_did (void)
         } else {
             hub_map (0);
             rec.where = IW_SQUARE;
-            rec.sn = HUB->pc_stratum;
-            rec.x = HUB->pc_x;
-            rec.y = HUB->pc_y;
+            rec.sn = HUB->pc.sn;
+            rec.x = HUB->pc.x;
+            rec.y = HUB->pc.y;
             den_saw = 1;                        /* (The world to look about again: it seen lying there, its light) */
         }
     }
     store (&rec, n);
 }
 
-/* What's next as a dipping's over, the fuel put away: the torch to light again (2: rs_after_on 2, the UI's IO_LIGHT, then here
-** again); the old one put away; what was set down taken up (1: the step set, RS_GO's); 0 no more */
+/* What's next as a dipping's over, the fuel put away, the after-work's queue popped: the torch to light again (2: rs_after_on
+** 2, the UI's IO_LIGHT, then here again); the old one put away, if it's in a hand and the pack's off for it, else on; what
+** was set down taken up (1: the step set, RS_GO's); 0 no more */
 static unsigned char rs_after (void)
 {
-    unsigned i;
-
-    if (rs_redo & RR_RELIGHT) {
-        rs_redo &= ~RR_RELIGHT;
-        rs_after_on = 2;
-        return 2;
-    }
-    if (rs_redo & RR_STOW) {
-        rs_redo &= ~RR_STOW;
-        fetch (&rec, rs_old);
-        if (rec.kind && (rec.flags & I_HELD) && rs_pack) {   /* (The pack off for it already; else it stays in its hand) */
-            rs_c = rs_old;
-            rs_do = RS_STOW;
-            rs_k = rs_redo & RR_TWO ? LT_PUTOLD : LT_PUTAWAY;
-            rs_wn = rs_old;
-            rs_what = rec.kind;
-            rs_t = 20;
-            return 1;
+    while (naq) {
+        if (aq[--naq] == AQ_RELIGHT) {
+            rs_after_on = 2;
+            return 2;
         }
-    }
-    if (rs_redo & (RR_D1 | RR_D2)) {
-        i = rs_redo & RR_D2 ? rs_down2 : rs_down;   /* (The last set down first: the burning torch before a sword) */
-        rs_redo &= rs_redo & RR_D2 ? ~RR_D2 : ~RR_D1;
-        rs_c = i;
-        rs_do = RS_UP;
-        rs_what = item_kind (rs_wn = i);
-        rs_k = rs_two && !(rs_redo & RR_D1) ? LT_UP2 :   /* (The other of two alike) */
-            rs_redo & RR_TWO && rs_what == item_kind (rs_old) ? LT_TAKENEW : LT_TAKEUP;
-        rs_t = 10;
+        if (aq[naq] == AQ_STOW) {
+            fetch (&rec, rs_old);
+            if (rec.kind && (rec.flags & I_HELD) && rs_pack) {   /* (The pack off for it already; else it stays in its hand) */
+                rstep.thing = rs_old;
+                rstep.edge = SE_STOW;
+                rstep.say = rs_redo & RR_TWO ? SV_PUTAWAY | SM_OLD : SV_PUTAWAY;
+                rstep.apart = rs_old;
+                rstep.what = rec.kind;
+                rstep.time = 20;
+                return 1;
+            }
+            continue;
+        }
+        rstep = aside[--naside];                /* (AQ_UP: the next aside popped, the last set down first, the burning
+                                                **   torch before a sword) */
+        rstep.what = item_kind (rstep.apart = rstep.thing);
+        if (rstep.say == SV_TAKEUP && (rs_redo & RR_TWO) && rstep.what == item_kind (rs_old)) {
+            rstep.say |= SM_NEW;                /* (The new one's kind, the old one's: told apart) */
+        }
         return 1;
     }
     rs_redo = 0;
     return 0;
 }
 
-/* A filling's or a dipping's end in the dark, by touch (the dark's test: "a fumble can spill oil"; handled the fuel):
-** spilt, half the flask's less, told: 1 */
-static unsigned char rs_spill (void)
-{
-    hub_map (SIGHT_BANK);
-    if (!SIGHT->dark || rs_for (RF_ROLL)) {     /* (By touch alone: in the light nothing's spilt) */
-        return 0;
-    }
-    fetch (&rec, handled);
-    rec.fuel >>= 1;
-    store (&rec, handled);
-    strcpy (xn, iq.name);
-    cat_map ();
-    no (SA_SPILT);
-    return 1;
-}
-
 #pragma static-locals (pop)
 
 /* What the reach's steps want of this part, by w: RO_*, or an intent's tool's keys.  RO_ASK a request by the steps taken
 ** up; RO_REPLY its reply made (1: a step's, no more); RO_END a step's time up, or the character free after its handling
-** (lwork's): stopped first, the sequence over, told; a step's change made, 0 (the UI's to ask again), or 2 (an intent
+** (act.work's): stopped first, the sequence over, told; a step's change made, 0 (the UI's to ask again), or 2 (an intent
 ** asked again); its handling done, the pack back on, the world's own step, 2; a timed work's end still to come, or the
 ** pack not where it was (a denizen's taken it), 0.  RO_GO the world's own step begun (its intent kept: lw_m); RO_FUMBLED a
 ** step's grope failed.  Keys (an intent's tool got out first, a dig's, a door's lock's): 1 if a step's begun; 0 got out,
@@ -1620,8 +1915,8 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
         if (rs_after_on == 2) {
             rs_after_on = 0;                          /* (A timed work's end, the torch lit again: its sequence going on) */
         } else if (!rs_live) {
-            rs_paid = rs_using = rs_redo = rs_free = 0;
-            rs_pack = 0;
+            rs_paid = rs_using = rs_redo = rs_free = naside = naq = 0;
+            rs_pack = rs_got = 0;
             HUB->rs_nout = 0;
         }
         return 0;
@@ -1639,7 +1934,7 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
             return w;
         }
         HUB->ireq.x = 600;
-        HUB->ireq.qty = LT_HONE;
+        HUB->ireq.qty = SV_HONE;
         w = item_kind (handled);                /* (The item's bank in the window: then the hub's again) */
         hub_map (0);
         HUB->ireq.item = w;
@@ -1653,9 +1948,13 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
         hub_map (0);
         if (!rs_st && (rs_pack || rs_using) && iq.result != IR_OK) {
             reach_step (0, RS_BACK);            /* (Refused with the pack off, its way changed since: its words first, the
-                                                **   pack back on, the UI's the same step: part 18's) */
+                                                **   pack back on, the UI's the same step: part change_files's) */
             hub_map (0);
             rs_ok = HUB->ireq.kind = IO_STEP;
+            if (iq.result == IR_NOT_HERE) {
+                kst |= KS_WALK;                 /* ("Take all"'s next a walk off: asked again as the pack's on, the walk
+                                                **   the UI's, main.c's step_go and s_kept_end) */
+            }
         } else if (rs_st) {
             if (rs_st == 1) {
                 hub_map (UI_BANK);
@@ -1666,17 +1965,18 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
             rs_ok = HUB->ireq.kind = IO_STEP;
         }
         if (rs_ok == IO_STEP) {
-            w = rs_wn ? tell_apart (rs_wn) : AW_NONE;    /* (Its thing told apart: "You put the spent torch in your pack.") */
-            rs_wn = 0;
+            w = rstep.apart ? tell_apart (rstep.apart) : AW_NONE;    /* (Its thing told apart: "You put the spent torch in your pack.") */
+            rstep.apart = 0;
             hub_map (0);
             HUB->ireq.plural = w;
-            HUB->ireq.y = (rs_k == LT_BLOWDARK) | (rs_t == HUB->round ? 2 : 0);    /* (Its question put, the UI's; 2, engaged:
+            HUB->ireq.y = (rstep.say == SV_BLOWDARK) | (rstep.time == HUB->round ? 2 : 0);    /* (Its question put, the UI's; 2, engaged:
                                                 **   the round's action, no long task for a blow to stop) */
-            HUB->pc_ready = HUB->now + rs_t;    /* (Not free till the UI's wait comes: engaged, fwant's, its end not looked at first) */
-            HUB->ireq.x = rs_t;
-            HUB->ireq.qty = rs_k;
-            HUB->ireq.item = rs_what;
+            HUB->pc.ready = HUB->now + rstep.time;    /* (Not free till the UI's wait comes: engaged, act.fight's, its end not looked at first) */
+            HUB->ireq.x = rstep.time;
+            HUB->ireq.qty = rstep.say;
+            HUB->ireq.item = rstep.what;
             rs_st = rs_ok = 0;
+            rs_owed = rstep.say && !SV_AT_START (rstep.say);  /* (Its words the UI's as it's done: the world's at its end, below) */
             return 1;
         }
         if (rs_pack && !rs_using && (HUB->pc_lump & PL_MORE) && iq.kind == IO_GET && iq.result == IR_OK) {
@@ -1684,53 +1984,66 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
             return 0;
         }
         if (HUB->ireq.qty == LT_DIP && (rs_redo & RR_TWO)) {
-            HUB->ireq.qty = LT_DIPOLD;
+            HUB->ireq.qty = SV_DIP | SM_OLD;   /* (The old torch's: "You set to dipping the old torch.") */
         }
-        if (rs_pack || rs_using || (rs_redo & (RR_STOW | RR_D1 | RR_D2 | RR_RELIGHT))) {   /* (The handling done: the pack back on as it's free, past a timed
+        if (rs_pack || rs_using || naq) {   /* (The handling done: the pack back on as it's free, past a timed
                                                 **   work's end if that's what's begun) */
             rs_after_on = (iq.kind == IO_SHUT || iq.kind == IO_FILL || iq.kind == IO_HIDE) && iq.result == IR_OK && HUB->ireq.qty ?
                 2 : 1;
-            pc_cut = 0;
-            lwork = LW_REACH;
+            act.cut = 0;
+            act.work = LW_REACH;
+            act_plan (AK_WORK);
             if (rs_after_on == 1 && (iq.kind == IO_SHUT || iq.kind == IO_FILL || iq.kind == IO_HIDE)) {
-                HUB->ireq.y = rs_redo & RR_RELIGHT ? 0xFE : 0xFD;   /* (A timed work's end: more to come, the UI to wait
+                HUB->ireq.y = naq && aq[naq - 1] == AQ_RELIGHT ? 0xFE : 0xFD;   /* (A timed work's end: more to come, the UI to wait
                                                 **   for it; and the torch to light again, words.c's worked) */
             }
         }
         rs_ok = rs_live = 0;
         return 0;
     case RO_FUMBLED:
-        rs_t = HUB->round;
-        rs_k = 0;
+        rstep.time = HUB->round;
+        rstep.say = 0;
         if ((rs_ok & 3) == 2) {
             rs_for (RF_TELL | TE_FUMBLE);
             hub_map (0);
-            HUB->pc_ready = HUB->now + rs_t;
+            HUB->pc.ready = HUB->now + rstep.time;
             rs_st = 0;
         }
         rs_for (RF_CUT);
         return 0;
     case RO_GO:
-        rs_for (RF_TELL | TE_BEGUN | (unsigned) rs_k << 8);
+        if (SV_AT_START (rstep.say)) {
+            rs_for (RF_TELL | TE_BEGUN);         /* (A work set to, a question: its words as it begins) */
+        } else {
+            rs_owed = rstep.say != 0;           /* (The rest told as they're done: RO_END's) */
+        }
         wk.m.kind = I_WAIT;
-        wk.m.a = 0;
-        wk.m.w1 = rs_t;
-        wk.m.w2 = rs_t == HUB->round ? 1 : (unsigned) rs_k << 8 | (rs_what & 0x7F) << 1 | 1;  /* (Engaged, the round's action) */
+        I_WAIT_HOW (wk.m) = 0;
+        I_WAIT_TENTHS (wk.m) = rstep.time;
+        I_WAIT_BUSY (wk.m) = rstep.time == HUB->round ? I_WAIT_W2 (0, 0, 1) : I_WAIT_W2 (rstep.say & ~SM_ALL, rstep.what, 1);   /* (Engaged, the round's action; its
+                                                **   long task the verb, its words' word the TE_BEGUN's alone) */
         intent_few (&wk.m);
         return 0;
     }
-    if (pc_cut) {                               /* (RO_END) */
+    if (act.cut) {                               /* (RO_END) */
         if (HUB->pc_task.kind != LT_FIGHT) {
             rs_for (RF_CUT);
             return 0;
         }
-        pc_cut = 0;                             /* (A fight begun as it came free, its line a step in hand, stopped: that the stop, not the step) */
+        act.cut = 0;                             /* (A fight begun as it came free, its line a step in hand, stopped: that the stop, not the step) */
+    }
+    if (rs_owed) {
+        rs_owed = 0;
+        rs_for (RF_TELL | TE_BEGUN);             /* (The step's words as it's done, not before: a stop part way
+                                                **   leaves it undone and untold, "You stop taking off the backpack.", the
+                                                **   pack still on; the game tells nothing that didn't happen, reach1's,
+                                                **   2026-11-20) */
     }
     w = 0;
-    if (rs_do != RS_IN && rs_do != RS_TRY && rs_do) {   /* (What it changes changed) */
-        w = rs_do == RS_ON;
+    if (rstep.edge != SE_IN && rstep.edge != SE_TRY && rstep.edge) {   /* (What it changes changed) */
+        w = rstep.edge == SE_ON;
         rs_did ();
-        rs_do = 0;
+        rstep.edge = 0;
         light_now ();                           /* (What's handy with it) */
         equip_now ();                           /* (The referee told what's in its hands) */
     }
@@ -1745,7 +2058,7 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
             rs_using = 0;                       /* (Used up: the last ration, the last bandage; none to put away) */
             hub_map (0);
         }
-        if (rs_redo) {
+        if (rs_redo || naq) {
             w = rs_after ();
             hub_map (0);
             if (w == 2) {
@@ -1764,7 +2077,7 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
         }
         fetch (&rec, rs_pack);
         hub_map (0);
-        if (rec.where == IW_SQUARE ? rec.x != HUB->pc_x || rec.y != HUB->pc_y : rec.where != IW_ACTOR || rec.x) {
+        if (rec.where == IW_SQUARE ? rec.x != HUB->pc.x || rec.y != HUB->pc.y : rec.where != IW_ACTOR || rec.x) {
             rs_pack = 0;
             return 0;
         }
@@ -1775,17 +2088,23 @@ back:
         return 2;
     }
     rs_live = !w;                               /* (The pack back on, after its handling: all done) */
-    if (rs_do == RS_IN) {
+    if (rstep.edge == SE_IN) {
         ++rs_paid;
-    } else if (rs_do == RS_TRY) {
+    } else if (rstep.edge == SE_TRY) {
         rs_for (RF_TRIED);
     }
-    rs_do = 0;
+    rstep.edge = 0;
     hub_map (0);
     HUB->pc_task.kind = LT_NONE;
     if (rs_keep) {
         rs_keep = 0;
         return 3;                               /* (Its intent asked again: work_done's, the parts' stack shallower) */
+    }
+    if ((rs_live && rstep.say != SV_ON && rstep.say != SV_PUTAWAY) || (kst & KS_WALK)) {
+        kst &= ~KS_WALK;
+        return 4;                               /* (The UI's handling asked again, the world's: work_done's LW_ASK, the
+                                                **   senses' look first as the main loop comes round; not a refusal's
+                                                **   pack back on, nothing asked again, main.c's step_go) */
     }
     return den_saw ? 2 : 0;                     /* (The senses' look of what's changed first, the main loop's: then free, the next line's
                                                 **   look at what lies about true) */
@@ -1795,12 +2114,79 @@ back:
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 92 (part 10's till 2026-11-03: every call a handling makes out to another part comes back here, and part 10
-** all its 3,600 bytes each time: the user's D17): a request of the things served */
-#pragma code-name (push, "SW92CODE")
-#pragma rodata-name (push, "SW92RODATA")
+#pragma code-name (push, "SW_kept_ask_CODE")
+#pragma rodata-name (push, "SW_kept_ask_RODATA")
+#pragma bss-name (push, "SW_kept_ask_RODATA")  /* (Its locals its part's own: none needed after a part's called) */
+/* The UI's request kept, its end come as the character's free (work_done's LW_ASK: a step of the reach done, its handling
+** owed; a timed work's time up, KS_DONE): told the UI (E_TASK's TE_ASKED, its kind as asked times 256, b its to's low
+** byte, | IO_DONE a timed work's end), the character busy till the UI comes to it and asks (IO_ASKED: ask_serve's), at
+** this clock: the turns pace's lockstep waits on the UI for it.  Stopped first (act.cut), not asked: the reach's
+** sequence over, as RO_END's, the pack's place told.  The one-path plan's step 2, one2's: the world fires the end, as
+** it does a denizen's slot (wlimbs.c's den_tasks); the UI kept the command and asked again before, main.c's reach 3 to
+** 6.  2 busy */
+unsigned char s_ask_kept (void)
+{
+    struct msg m;
 
-/* (Part 92's own: none owed, serve's) */
+    if (act.cut || (kst & KS_CUT)) {
+        kst = 0;
+        return rs_after_on ? reach_do (RO_END) : 0;
+    }
+    if (!(kst & KS_OWED)) {
+        hub_map (UI_BANK);
+        m.w1 = TE_ASKED | (unsigned) UIREC->wkept.kind << 8;
+        m.b = (unsigned char) UIREC->wkept.to | (kst & KS_DONE ? IO_DONE : 0);
+        hub_map (0);
+        kst |= KS_OWED;
+        m.kind = E_TASK;
+        m.who = 0;
+        m.t = HUB->now;
+        hub_event (&m);
+    }
+    act.work = LW_ASK;                          /* (Busy till it's asked) */
+    act_plan (AK_WORK);
+    return 2;
+}
+
+/* The UI's IO_ASKED (E_TASK's TE_ASKED come to): the request kept put in the hub's ireq again as it was asked (its
+** IO_DONE, a timed work's end), for things_req to serve as it does any; 0, none kept (stopped meanwhile), nothing
+** done, no words */
+unsigned char s_ask_serve (void)
+{
+    unsigned char s = kst;
+
+    kst = 0;
+    if (act.work == LW_ASK) {
+        act.work = 0;
+    }
+    hub_map (UI_BANK);
+    if (!(s & KS_OWED)) {
+        UIREC->things_text[0] = 0;
+        hub_map (0);
+        HUB->ireq.result = IR_NONE;
+        return 0;
+    }
+    memcpy (&iq, &UIREC->wkept, sizeof iq);
+    hub_map (0);
+    HUB->ireq.kind = iq.kind;                   /* (Its protocol's own the UI's: state, from, seq) */
+    memcpy (&HUB->ireq.item, &iq.item, sizeof iq - ((char*) &iq.item - (char*) &iq));
+    if (s & KS_DONE) {
+        HUB->ireq.to |= IO_DONE;
+    }
+    kst = KS_RE;
+    return 1;
+}
+
+#pragma bss-name (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part serve (part things's till 2026-11-03: every call a handling makes out to another part comes back here, and part things
+** all its 3,600 bytes each time: the user's D17): a request of the things served */
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
+
+/* (Part serve's own: none owed, serve's) */
 static void rclear10 (void)
 {
     rtime = roff = 0;
@@ -1825,7 +2211,7 @@ void s_tools (void)
     const struct kind* k;
     unsigned i = 0;
     char* t;
-    unsigned char mh, hh = 0;
+    unsigned char mh, hh = 0, cm;
 
     m[1] = m[3] = 0;
     hub_map (0);
@@ -1847,7 +2233,15 @@ void s_tools (void)
                     ' ';
                 strcat (t, m);
                 strcat (t, k->tool);
-                m[0] = '0' + rec.quality;
+                m[0] = '0' + (rec.kind == KI_BANDAGES ? CL_GRADE (rec.mat ? rec.mat : k->mat, rec.wear) : rec.quality);
+                                                /* (A bandage's its grade, its cloth's by its cleanliness: HOUSE.md's
+                                                **   bandages, 2026-11-10; its cloth after it, R hemp, S linen, T wool,
+                                                **   U silk: the referee's dressing's, the user's, 2026-11-11) */
+                if (rec.kind == KI_BANDAGES) {
+                    cm = rec.mat ? rec.mat : k->mat;
+                    m[1] = cm >= MT_LINEN ? 'S' + cm - MT_LINEN : 'R';
+                    m[2] = 0;
+                }
                 if (k->craft == AP_WEAPON) {
                     m[1] = rec.size == WV_HEAVY ? 'H' : rec.size ? 'L' : 'M';    /* (Its version: D13's, RS_EQUIP's) */
                     m[2] = "NEEEDDDD"[rec.wear >> 5];   /* (Its edge: dulled, dull: 2026-11-03) */
@@ -1863,14 +2257,14 @@ void s_tools (void)
     HUB->ireq.y = hh;
 }
 
-#pragma code-name (push, "SW92CODE")
-#pragma rodata-name (push, "SW92RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* What's in the character's hands (IO_HANDS: a blow with nothing named, the UI's), their kinds in the request's x, its
 ** main hand's (or a thing's in both), and y, its other's (0 none: held_kinds') */
 
-#pragma code-name (push, "SW102CODE")         /* (Part 102's, 2026-11-06: overlay 5's room, part 92's image's) */
-#pragma rodata-name (push, "SW102RODATA")
+#pragma code-name (push, "SW_tell_apart_CODE")  /* (2026-11-06: overlay 5's room, part serve's image's) */
+#pragma rodata-name (push, "SW_tell_apart_RODATA")
 /* ---- A thing told apart (the user's playtest, 2026-11-06: "You put the torch in your backpack." of the spent one as a
 ** new one's lit): its state's word (AW_*), the thing in rec: a light lit, burnt out, or neither; a fuel empty */
 static unsigned char aw_of (void)
@@ -1880,7 +2274,7 @@ static unsigned char aw_of (void)
     if (kind_of (rec.kind)->flags & K_LIGHT) {
         return rec.flags & I_LIT ? AW_LIT : e ? AW_SPENT : AW_UNLIT;
     }
-    return e && (unsigned char) (rec.kind - KI_OIL) <= KI_PITCH - KI_OIL ? AW_EMPTY : AW_NONE;
+    return e && rec.kind == KI_PITCH ? AW_EMPTY : AW_NONE;   /* (A flask of oil a vessel, its oil a liquid in it: H16) */
 }
 
 /* Thing n's word, if another of its kind is at hand (carried, or lying within reach) and none of those is in its state:
@@ -1899,9 +2293,9 @@ unsigned char __fastcall__ s_tell_apart (unsigned n)
         goto out;
     }
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     p = 0;
     for (i = 1; i < ihigh; ++i) {               /* (The store gone through as the chooser does: a kind passed over, some
                                                 **   70 cycles) */
@@ -1946,18 +2340,19 @@ void __fastcall__ s_name_apart (unsigned i, char* d)
 
 /* What the character carries, for the UI's first words (the UI bank's ix, struct cix's: the store's order), made as what
 ** it carries changes (light_now's, serve's) */
-#pragma bss-name (push, "SW102RODATA")        /* (Part 102's image's, wanted only as it's made: the main RAM's room) */
+#pragma bss-name (push, "SW_tell_apart_RODATA") /* (Part tell_apart's image's, wanted only as it's made: the main RAM's room) */
 unsigned ixi[NIX];                              /* (Each one's record, */
 unsigned ixd[NIX];                              /*   its key in the letters, its id or its record's | LT_REC, */
 struct cix ixc[NIX];                            /*   its words for the UI: letter.s's too) */
 static unsigned char ixkk[NIXK];
+static unsigned char ixqq[NIX];                 /* (And how many each is: a lot's count, else 1) */
 #pragma bss-name (pop)
 
 /* Each thing it carries its letter (the user's designators, 2026-11-06: hub.h's low): its own, kept while it's carried
 ** and given back as it's taken up again; one that's had none, of a ... z the first free, else the one whose thing it
 ** let go of longest ago (that one's given up), and only then of aa ... az the same way; by its id, by its record's
 ** number till it has one.  In the store's order: those that come together, the kit, in its order (letter.s's, in
-** assembly: part 102's room) */
+** assembly: part tell_apart's room) */
 extern unsigned char ixl_n;
 extern unsigned ixl_t;
 extern struct cix* ixl_old;
@@ -1978,10 +2373,21 @@ void s_ix_make (void)
         fetch (&rec, ixi[m]);
         ixd[m] = rec.id ? rec.id : ixi[m] | LT_REC;
         k = kind_of (rec.kind);
+        ixqq[m] = (k->form & KF_COUNT) && rec.qty ? rec.qty : 1;
         f = (rec.flags & I_HELD ? CX_HELD : 0) | (rec.flags & I_WORN ? CX_WORN : 0) | (rec.flags & I_LIT ? CX_LIT : 0) |
-            ((k->flags & K_CONTAINER) || (k->keeps & KF_ON) ? CX_HOLDS | CX_EMPTY : 0) |
-            ((k->keeps & KF_CLOSES) && (rec.shut & IS_CLOSED) ? CX_SHUT : 0) |
-            ((k->form & KF_BACK) && (rec.flags & I_WORN) ? CX_BACK : 0);
+            (rec.shut & IS_CLOSED ? CX_SHUT : 0) | ((k->form & KF_BACK) && (rec.flags & I_WORN) ? CX_BACK : 0);
+        j = rec.id && !rec.fuel;                /* (Its state as the chooser's unlike has it, 2026-11-07: a container or
+                                                **   a surface empty as nothing's in it, below; a fuel burnt, empty and
+                                                **   spent; a light burnt out, lit or not, spent: the UI's state said
+                                                **   chooses as the world does, its choice made final, sway.c's bind) */
+        if ((k->flags & K_CONTAINER) || (k->keeps & KF_ON)) {
+            f |= CX_FILLS | CX_EMPTY;
+        } else if (rec.kind == KI_PITCH) {
+            f |= j ? CX_FILLS | CX_EMPTY | CX_SPENT : CX_FILLS;
+        } else if (j && (k->flags & K_LIGHT)) {
+            f |= CX_SPENT;
+        }
+        ixc[m].flags = f;
         ixc[m].kind = rec.kind;
         ixc[m].up = 0;
         if (rec.where == IW_ITEM) {
@@ -1989,12 +2395,11 @@ void s_ix_make (void)
             }
             ixc[m].up = j < n ? j + 1 : 0xFF;
         }
-        j = aw_of ();
-        ixc[m].flags = f | (j == AW_SPENT ? CX_SPENT : j == AW_EMPTY ? CX_SPENT | CX_EMPTY : 0);
     }
     for (m = 0; m < n; ++m) {
-        if ((j = ixc[m].up) != 0 && j != 0xFF) {
-            ixc[j - 1].flags &= ~CX_EMPTY;      /* (Something in it) */
+        if ((j = ixc[m].up) != 0 && j != 0xFF && !ic_of (ixi[m])) {
+            ixc[j - 1].flags &= ~CX_EMPTY;      /* (Something in it: in its first compartment, a chest's inside, not on
+                                                **   its lid, the chooser's unlike's, 2026-11-16) */
         }
     }
     for (m = j = 0; m < n && j < NIXK; ++m) {   /* (Its kinds, each once) */
@@ -2018,11 +2423,12 @@ void s_ix_make (void)
     UIREC->ixn = n;
     UIREC->ixk = j;
     memcpy (UIREC->ix, ixc, n * sizeof (struct cix));
+    memcpy (UIREC->ixq, ixqq, n);
     for (f = 0; f < j; ++f) {
         k = kind_of (ixkk[f]);                  /* (Copied out: the UI's bank put back for it) */
         hub_map (UI_BANK);
         UIREC->ixks[f].kind = ixkk[f];
-        UIREC->ixks[f].flags = k->flags;
+        UIREC->ixks[f].flags = (k->flags & ~CK_CLOSES) | (k->keeps & KF_CLOSES ? CK_CLOSES : 0);
         memcpy (UIREC->ixks[f].name, k->name, sizeof k->name);
     }
     hub_map (0);                                /* (The hub's header back in the window: rs_cut's caller's events) */
@@ -2032,7 +2438,7 @@ void s_ix_make (void)
 #pragma code-name (pop)
 
 /* The character's light: the brightest lit thing it carries (in a hand, worn, hung from its belt: one stowed is
-** put out), into the hub, named (its minutes left the lights' burning's: part 27's); and its map making with it; what
+** put out), into the hub, named (its minutes left the lights' burning's: part burning's); and its map making with it; what
 ** it carries, for the UI's first words (ix_make) */
 void s_light_now (void)
 {
@@ -2045,7 +2451,7 @@ void s_light_now (void)
     lamp[0] = 0;
     while ((i = items (i, IN_FLAGS | IN_ACTOR | IN_ITEM | IN_PORTAL, I_LIT)) != 0) {
         fetch (&rec, i);
-        for (j = i; (p = item_at (j))->where == IW_ITEM; j = p->x) {    /* (Up to whoever has it: part 10's on_pc, no swap) */
+        for (j = i; (p = item_at (j))->where == IW_ITEM; j = p->x) {    /* (Up to whoever has it: part things's on_pc, no swap) */
         }
         if (j == rs_pack || (p->where == IW_ACTOR && !p->x)) {
             k = kind_of (rec.kind);
@@ -2057,7 +2463,7 @@ void s_light_now (void)
     }
     ix_make ();
     hub_map (0);
-    HUB->pc_light = best;
+    HUB->alight[0] = best;
     strcpy (HUB->pc_lamp, lamp);
     if (HUB->tpr) {
         chart_late |= 1;                        /* (Its map making: the main loop's at the real paces, a command's answer
@@ -2083,14 +2489,16 @@ static unsigned char __fastcall__ fetch_find (const char* fn)
 
     hub_map (0);
     g = HUB->ireq.to;
-    sn = HUB->pc_stratum;
+    sn = HUB->pc.sn;
     if (g) {                                    /* (A gift: the character's, IO_DESCRIBE's reply) */
         if ((n = pick (fn, HW_CARRIED)) != 0 && describe (fn) == IR_OK) {
             r = IR_OK;
         }
     } else if ((n = pick (fn, HW_SEEN)) != 0) {
-        for (c = n; (p = item_at (c))->where == IW_ITEM && (c == n || !(p->shut & IS_CLOSED)); c = p->x) {
-        }
+        for (c = n; item_at (c)->where == IW_ITEM && !in_shut (c); c = item_at (c)->x) {
+        }                                       /* (Up through each compartment it's in that's open: a chest's lid's top,
+                                                **   its lid shut or not, 2026-11-16) */
+        p = item_at (c);
         r = IR_NO;                              /* (In a thing closed, carried, on another stratum) */
         if (p->where == IW_SQUARE && p->sn == sn) {
             x = p->x;
@@ -2107,31 +2515,338 @@ static unsigned char __fastcall__ fetch_find (const char* fn)
     return r;
 }
 
-static unsigned char o_handle (void);
-unsigned char s_serve (void)
+/* A light named that's lit in a hand, none named unlit in a hand: it (HOUSE.md's which is lit, "the one in a hand first,
+** whichever way it's lit", none put away for another: "light the torch" of the one in hand, lit already, said so, not a
+** spare got out of the pack; 2026-11-07, dq0sweep's); else 0 */
+static unsigned __fastcall__ held_lit (void)
 {
-    unsigned char changed = 0, k;
+    unsigned n, lit = 0;
+    unsigned char k, f;
+
+    for (n = 1; n < NITEMS; ++n) {
+        k = item_at (n)->kind;
+        f = item_at (n)->flags;
+        if (k && (f & I_HELD) && item_at (n)->where == IW_ACTOR && !item_at (n)->x && (kind_flags (k) & K_LIGHT) &&
+            named (kind_of (k)->name, iq.name)) {
+            if (!(f & I_LIT)) {
+                return 0;
+            }
+            lit = n;
+        }
+    }
+    return lit;
+}
+
+static char take_nm[16];                        /* (A count to take up, walked over to first: its name, selector and
+                                                **   count, s_take_rest's) */
+static unsigned char take_sel, take_cnt;
+extern unsigned char tk_n;                      /* (Part inventory's: the kinds taken, s_moved's) */
+
+#pragma code-name (push, "CODE")      /* (A part of its own, even4's: part serve's copies, every request's, not
+                                                **   the bigger for it; the main RAM's since rt3's, 2026-12-09, its copies in
+                                                **   a take's window gone, RT1's stage 3) */
+#pragma rodata-name (push, "RODATA")
+/* ---- Which one (the user's playtest, 2026-11-06: "if all three are on the ground, I should get a prompt for which one,
+** with longer descriptions of each"; the designators' step 5): of those lying about that a take's name fits (none
+** chosen by a selector, a count, a letter, "take all"), all found in the take's own pass (pick's wlist, their numbers in
+** tbuf), each one's kind, count and state as the inventory's words tell them (lit; spent, nearly spent, burning low; empty),
+** those alike once: two or more that differ, each one's id, kind, count and state (WS_*) into the text for the UI to
+** word and ask ("12 7 1 1|13 7 1 2|"), IR_WHICH; else 0 (one, or all alike: the chooser's, as ever) */
+#define NWHICH          4
+#pragma bss-name (push, "BSS") /* (Its locals the part's own: the main RAM's room) */
+static unsigned char which (void)
+{
+    static unsigned id[NWHICH], q[NWHICH];
+    static unsigned char kd[NWHICH], st[NWHICH];
+    static unsigned char j, m, n, k, f;
+    static char b[6];
+
+    n = wlist & 15;                             /* (Those the take's own pass found, kept, take_which's: no second pass
+                                                **   of the store (SL_WHICH's, before), nor part ui_requests copied in for
+                                                **   it and this one back after, 80,000 cycles: dq0letwhich's, even3's) */
+    for (j = m = 0; j < n; ++j) {
+        fetch (&rec, ((unsigned*) tbuf)[j]);
+        if (!rec.id) {
+            return 0;                           /* (One not its own yet: the chooser's) */
+        }
+        f = rec.flags & I_LIT ? WS_LIT : 0;
+        if (rec.fuel <= BURN_LOW && burn_of (rec.kind)) {   /* (A light or a fuel, low or burnt out: words.c's) */
+            f |= !(kind_of (rec.kind)->flags & K_LIGHT) ? (rec.fuel ? 0 : WS_EMPTY) : !rec.fuel ? WS_SPENT : f ? WS_LOW :
+                WS_NEARLY;
+        }
+        for (k = 0; k < m && (kd[k] != rec.kind || q[k] != rec.qty || st[k] != f); ++k) {
+        }
+        if (k == m && m < NWHICH) {             /* (Not alike one found already: a choice) */
+            id[m] = rec.id;
+            kd[m] = rec.kind;
+            q[m] = rec.qty;
+            st[m++] = f;
+        }
+    }
+    if (m < 2) {
+        return 0;
+    }
+    text_new ();
+    for (k = 0; k < m; ++k) {
+        put (utoa (id[k], b, 10));
+        put (" ");
+        put (utoa (kd[k], b, 10));
+        put (" ");
+        put (utoa (q[k], b, 10));
+        put (" ");
+        put (utoa (st[k], b, 10));
+        put ("|");
+    }
+    return IR_WHICH;
+}
+#pragma bss-name (pop)
+
+/* A take of one (no count, no selector, no letter: s_moved's IO_GET): the chooser's pass for it, all it found kept
+** (wlist's); several of the name that differ, which, asked (IR_WHICH); else 0, the one chosen kept for s_moved (pre_n).
+** Part take_which's, which with it, called from part serve: a take asked which copies in this small part and part
+** ui_requests, not part by_count too and back (82,000 cycles: dq0letwhich's, even4's); one taken, the chooser's part
+** copied in once, as before */
+unsigned char s_take_which (void)
+{
     unsigned n;
 
+    wforce = 0;
+    wlist = 1;
+    n = pick (iq.name, HW_GONE);
+    pre_n = n + 1;
+    if (n && csum > item_at (n)->qty) {
+        hub_map (0);                            /* (Several of the name lying about, all told: which, perhaps; one, as
+                                                **   ever, no second pass of the store nor the parts' swaps for it: a
+                                                **   take's answer as quick as it was, 2026-11-06) */
+        if (!(HUB->pc_lump & (PL_MORE | PL_ALL)) && which ()) {
+            wlist = 0;
+            pre_n = take_cnt = tk_n = 0;        /* (As s_moved left them, asking: nothing taken) */
+            return IR_WHICH;                    /* (Several that differ: which, asked) */
+        }
+    }                                           /* (All alike: the chooser's choice, its pass's, as ever; none
+                                                **   asked of again, which's data its own) */
+    wlist = 0;
+    return 0;
+}
+
+/* The UI's take of one (IO_GET, no count, no selector, no letter: things_req's), the character not hidden (serve's
+** hid_op), read as serve reads it (its first lines': by the reach's steps, rs_ok; no reach owed, nothing handled), for
+** things_req to choose it (pick, the pass's finds kept, wlist, but for a letter's): 1; else 0, serve's as ever */
+unsigned char s_take_prep (void)
+{
+    hub_map (0);
+    if ((HUB->ireq.kind & ~IO_STEPS) != IO_GET || ST_HID (HUB->pc.state) || HUB->ireq.count || HUB->ireq.sel ||
+        !*HUB->ireq.name) {
+        return 0;
+    }
+    if (HUB->ireq.kind & IO_STEPS) {            /* (By the reach's steps: serve's first lines') */
+        if (!(kst & KS_RE)) {
+            memcpy (&iq, &HUB->ireq, sizeof iq);    /* (Kept as it came, serve's: the world's to ask again, LW_ASK) */
+            hub_map (UI_BANK);
+            memcpy (&UIREC->wkept, &iq, sizeof iq);
+            hub_map (0);
+            kst = 0;
+            if (act.work == LW_ASK) {
+                act.work = 0;
+            }
+        }
+        rs_ok = HUB->pc_lump & (PL_NOSTEPS | PL_TOLD) ? 8 : 1;
+        HUB->ireq.kind &= ~IO_STEPS;
+        if (rs_after_on == 2) {
+            rs_after_on = 0;
+        } else if (!rs_live) {
+            rs_paid = rs_using = rs_redo = rs_free = naside = naq = 0;
+            rs_pack = 0;
+        }
+    }
+    memcpy (&iq, &HUB->ireq, sizeof iq);
+    rtime = roff = 0;                           /* (No reach owed yet: serve's rclear10) */
+    rsteps = rbody = 0;
+    handled = 0;
+    iq.result = IR_OK;
+    wsel = wnot = win = wforce = 0;
+    wlist = *iq.name != '#';
+    return 1;
+}
+
+/* The one things_req chose (pre_n): several of the name lying about (its pass's finds in tbuf, wlist's) that differ, which
+** asked; or out of reach, IR_NOT_HERE and where it lies (s_moved's get's, its first test: the UI walks over to it and asks
+** again), the take's chooser alone, parts serve, by_count and serve again not copied in to find it lies afar, 100,000
+** cycles (dq0letwhich's "2", menacing, "You go over to the torch.": 90%; one5's, 2026-11-27); the reply as serve ends it
+** (RO_REPLY's), 1.  Within reach, or all alike, 0, the one chosen kept for serve's s_moved (pre_n) */
+unsigned char s_take_first (void)
+{
+    unsigned n = pre_n - 1, i;
+    unsigned char r = IR_WHICH, l;
+
+    hub_map (0);
+    l = HUB->pc_lump & (PL_MORE | PL_ALL);     /* (Read first: item_at maps the store's bank) */
+    if (!wlist || l || csum <= item_at (n)->qty || !which ()) {
+        if (l) {
+            return 0;                           /* ("Take all"'s next, a lump's: serve's as ever, the pack put on
+                                                **   before it walks over, the reach's: dq0packsteps') */
+        }
+        for (i = n; item_at (i)->where == IW_ITEM; i = item_at (i)->x) {
+        }                                       /* (On a surface: the surface's square, get's) */
+        fetch (&rec, i);
+        hub_map (0);
+        if (rec.x - HUB->pc.x + 1 <= 2 && rec.y - HUB->pc.y + 1 <= 2) {
+            return 0;                           /* (Within reach: serve's, s_moved's, as ever) */
+        }
+        HUB->ireq.x = rec.x;                    /* (Where it is, as get says it: IR_NOT_HERE's, I_TAKE's) */
+        HUB->ireq.y = rec.y;
+        HUB->ireq.item = handled = n;
+        text_new ();                            /* (No words of the world's: s_moved's) */
+        took = 0;
+        r = IR_NOT_HERE;
+    }
+    wlist = 0;
+    pre_n = take_cnt = tk_n = 0;                /* (As s_moved left them, asking or afar: nothing taken) */
+    rtime = roff = 0;
+    rsteps = rbody = 0;
+    hand_n = 0;
+    hub_map (0);
+    HUB->ireq.result = r;
+    if (rs_ok && !(rs_pack | rs_using | naq | rs_st) && (HUB->ireq.qty != LT_DIP || !(rs_redo & RR_TWO))) {
+        rs_ok = rs_live = 0;                    /* (As serve ends it: RO_REPLY's end alone) */
+    } else if (rs_ok) {
+        reach_do (RO_REPLY);
+    }
+    return 1;
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+unsigned char take_which (void);                /* (Its stub) */
+static unsigned char o_handle (void);
+unsigned char drag (void);                      /* (Part drag's: wdrag.c, IO_DRAG) */
+unsigned char build (void);                     /* (Part build's: wbuild.c, IO_BUILD) */
+unsigned char __fastcall__ handout (const struct msg* m);  /* (Part empty's: wempty.c, IO_EMPTY, IO_PLACE) */
+
+/* The time a deed answered takes, the world's to spend (the one-path plan's step 1, 2026-11-26: the UI's wait after it
+** gone, its I_WAIT and I_LIGHT; dq0w.c's ans_go, as the reply's gone): what the request k (its kind as it came) did, by
+** its reply.  A thing handled, put down, taken up, thrown: its light rule's (ans_op the kind: lit, put out, its light
+** changed, a look in the new light, I_LIGHT; else a quiet wait); a lot changed over, a door hung, a thing dragged or
+** shoved (not tasted, nor a pull's step back, the UI's I_STEP), a thing filled, shut, hidden or tied: a quiet wait
+** (ANS_WAIT), a timed work's its long task (its kind the reply's qty, its thing's kind its item; its end, IO_DONE's, the
+** reach's steps to come, a tenth); a step of the reach begun (the reply's IO_STEP), its time a wait, its long task the
+** step's kind (engaged, the round's action: none), the UI's I_WAIT till the one-path plan's step 2 (2026-11-26, main.c's
+** step_go); was the light it carried before.  The reply's kind | IO_SPENT: the UI's to wait for its E_READY */
+static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
+{
+    struct actq aq;
+    unsigned t = HUB->ireq.x;
+    unsigned char r = HUB->ireq.result, w = 0, op = k, n = HUB->ireq.item;
+
+    if (HUB->ireq.kind == IO_STEP) {
+        op = ANS_WAIT;
+        if (HUB->ireq.y & 2) {
+            n = 0;                              /* (Engaged: the round's action, no long task for a blow to stop) */
+        } else {
+            w = HUB->ireq.qty & ~SM_ALL;        /* (Its long task the verb: SM_* its words' alone) */
+        }
+    } else if (r == IR_FUMBLED && k == IO_GET) {
+        t = HUB->round;                         /* (Engaged, a grope failed: the round wasted) */
+        op = ANS_WAIT;
+    } else if (r != IR_OK) {
+        return;
+    } else if (k == IO_GET) {
+        t = TAKE_T;                             /* (Taken up: two seconds) */
+    } else if (k == IO_THROW) {
+        act_get (aq, AC_THROW);
+        t = aq.r.time;                          /* (Thrown: the throw row's, every actor's, one17's) */
+    } else if (k == IO_DROP) {
+        act_get (aq, AC_DROP);
+        t = aq.r.time;                          /* (Let fall: the drop row's, every actor's; its reach the world's,
+                                                **   owed) */
+    } else if (k == IO_INSIDE) {
+        t = LOOK_IN_T;                          /* (Looked into, onto) */
+        op = ANS_WAIT;
+    } else if (k == IO_SWAP || k == IO_BUILD || k == IO_DRAG) {
+        if ((k == IO_SWAP && !t) || (k == IO_DRAG && iq.to == DG_PULL && HUB->ireq.y != 0xFF)) {
+            return;                             /* (Nothing changed over; a pull's step back) */
+        }
+        if (k == IO_DRAG && iq.to == DG_TASTE) {
+            t = TASTE_T;                        /* (A sip: tasted) */
+        }
+        op = ANS_WAIT;
+    } else if (k == IO_FILL || k == IO_SHUT || k == IO_HIDE) {
+        op = ANS_WAIT;
+        if (iq.to & IO_DONE) {
+            if ((unsigned char) HUB->ireq.y < 0xFD) {   /* (Its low byte, as the UI read it) */
+                return;                         /* (Its end, the test made: done) */
+            }
+            t = 1;                              /* (Its end, the reach's steps to come: the torch lit again) */
+        } else if (HUB->ireq.qty) {
+            w = HUB->ireq.qty & ~SM_ALL;        /* (A timed work begun: its long task, the verb's; its first words the UI's;
+                                                **   its end the world's, LW_ASK, armed as its wait's begun: ans_go's) */
+            kst |= KS_TIMED;
+        }
+    } else if (k < IO_HOLD || (k > IO_DOUSE && k != IO_RIP && k != IO_WASH && k != IO_EMPTY && k != IO_PLACE)) {
+        return;                                 /* (A question, not a deed: no time) */
+    }
+    ans_op = op;
+    ans_t = t;
+    ans_w2 = I_WAIT_W2 (w, n, 1);
+    ans_was = was;
+    HUB->ireq.kind |= IO_SPENT;
+}
+unsigned char s_serve (void)
+{
+    unsigned char changed = 0, k, k0, lit0;
+    unsigned n;
+
+    hub_map (0);
+    if (HUB->ireq.kind == IO_ASKED) {           /* (The UI come to the end of its request kept: that served again, as it
+                                                **   was asked, by things_req as any is, part kept_ask's; none, nothing) */
+        if (!ask_serve ()) {
+            return 0;
+        }
+        k = things_req ();
+        kst &= ~KS_RE;
+        return k;
+    }
     rclear10 ();                                /* (No reach owed yet) */
     hub_map (0);
-    if (HUB->ireq.kind & IO_STEPS) {            /* (By the reach's steps, the UI's: part 86's RO_ASK, here, its copies
+    lit0 = HUB->alight[0];                       /* (The light it carried: ans_plan's) */
+    if ((HUB->ireq.kind & IO_STEPS) && !(kst & KS_RE)) {
+        memcpy (&iq, &HUB->ireq, sizeof iq);    /* (The UI's request by the steps, kept as it came (the UI bank's wkept):
+                                                **   asked again by the world itself as a step's done, or its timed work's
+                                                **   time is up, LW_ASK; the one-path plan's step 2, one2's) */
+        hub_map (UI_BANK);
+        memcpy (&UIREC->wkept, &iq, sizeof iq);
+        hub_map (0);
+        kst = 0;
+        if (act.work == LW_ASK) {
+            act.work = 0;
+        }
+    }
+    k0 = HUB->ireq.kind & ~(IO_STEPS | IO_PART);    /* (The deed asked: ans_plan's, the kind as it came; a step of
+                                                **   another's, none: its time that one's) */
+    if (HUB->ireq.kind & IO_PART) {
+        HUB->ireq.kind &= ~IO_PART;
+        k0 = 0;
+    }
+    if (HUB->ireq.kind & IO_STEPS) {            /* (By the reach's steps, the UI's: part reach_do's RO_ASK, here, its copies
                                                 **   a tenth of a thing's answer, 2026-11-03) */
         rs_ok = HUB->pc_lump & (PL_NOSTEPS | PL_TOLD) ? 8 : 1;   /* (8: asked by the steps, the lump's) */
         HUB->ireq.kind &= ~IO_STEPS;
         if (rs_after_on == 2) {
             rs_after_on = 0;                    /* (A timed work's end, the torch lit again: its sequence on) */
         } else if (!rs_live) {
-            rs_paid = rs_using = rs_redo = rs_free = 0;
+            rs_paid = rs_using = rs_redo = rs_free = naside = naq = 0;
             rs_pack = 0;
         }
     }
     memcpy (&iq, &HUB->ireq, sizeof iq);
-    if (HUB->pc_hid) {
-        hid_op (HO_THING);                      /* (A thing handled: out of hiding, part 94's) */
+    handled = 0;                                /* (This request's own, as it's found: an earlier one's never kept from
+                                                **   the hands' rule, a falchion drawn before a bandage got out, the play
+                                                **   test's, 2026-11-17) */
+    if (ST_HID (HUB->pc.state)) {
+        hid_op (HO_THING);                      /* (A thing handled: out of hiding, part hide_self's) */
     }
     iq.result = IR_OK;
-    wsel = iq.sel;                              /* (Which of several: the chooser's, part 4's pick) */
+    wsel = iq.sel;                              /* (Which of several: the chooser's, part ui_requests's pick) */
     wnot = win = wforce = 0;
     if (iq.kind == IO_GET && wsel == SL_NEW) {
         iq.kind = IO_HOLD;                      /* ("Take a new torch": in hand, from wherever it is) */
@@ -2140,17 +2855,33 @@ unsigned char s_serve (void)
     case IO_KIT:
         kit ();
         break;
-    case IO_GET:                                /* (Taken up, put down: one, or as many as it says, part 4's) */
+    case IO_GET:                                /* (Taken up, put down: one, or as many as it says, part ui_requests's) */
     case IO_DROP:
+        if (!pre_n && iq.kind == IO_GET && !iq.count && !wsel && *iq.name != '#' && (iq.result = take_which ()) != 0) {
+            break;                              /* (Asked which: part by_count not copied in) */
+        }
         if ((iq.result = moved (iq.kind)) == IR_NO && iq.kind == IO_GET && !rs_st) {
             cat_map ();                         /* (Fixed where it stands: the words why) */
             o_handle ();
+        } else if (iq.result == IR_NONE && iq.kind == IO_GET && (n = carried_named (iq.name)) != 0 &&
+            (item_at (n)->flags & (I_HELD | I_WORN))) {
+            iq.kind = item_at (n)->flags & I_HELD ? IO_HOLD : IO_DON;   /* (None lying about, but in hand or worn: "You
+                                                **   hold the sack in your left hand already.", "You wear the backpack
+                                                **   already.", the hold's and the wear's words, not "none here":
+                                                **   2026-11-07, dq0sweep's) */
+            iq.to = 0;
+            cat_map ();
+            iq.result = o_handle ();
+            iq.kind = IO_GET;
+            hub_map (0);
         }
         break;
-    case IO_SHUT:                               /* (A lid, a tie, a stopper, a lock worked: part 4's) */
+    case IO_SHUT:                               /* (A lid, a tie, a stopper, a lock worked: part ui_requests's) */
+        slid = 0;
         iq.result = shut_work ();
+        changed = slid;                         /* (What was on its lid slid off: the look's) */
         break;
-    case IO_INSIDE:                             /* (What's in it, or on it: part 11's) */
+    case IO_INSIDE:                             /* (What's in it, or on it: part things_listed's) */
         iq.result = inside ();
         break;
     case IO_THROW:
@@ -2160,19 +2891,32 @@ unsigned char s_serve (void)
         inventory ();
         break;
     case IO_HANDS:
-        bar_hand ();                            /* (Part 4's: part 10's room) */
+        bar_hand ();                            /* (Part ui_requests's: part things's room) */
         break;
-    case IO_GEAR:                               /* (A denizen's things made out: part 61's) */
+    case IO_GEAR:                               /* (A denizen's things made out: part inside's) */
         iq.result = gear_words ();
         break;
-    case IO_SWAP:                               /* (What's in its hands changed over: part 48's) */
+    case IO_SWAP:                               /* (What's in its hands changed over: part work_done's) */
         iq.result = swap ();
         break;
     case IO_FETCH:                              /* (A thing for an ally to fetch, or a gift: slice 4.8's) */
         iq.result = fetch_find (iq.name);
         break;
-    case IO_USE:                                /* (A thing used up by its key: a bandage, first aid's, part 70's; by the
-                                                **   steps, got out for its use, a tool's, part 85's: IR_NO a step first) */
+    case IO_DRAG:                               /* (A heavy thing shoved, dragged; a thing tasted: part drag's, wdrag.c) */
+        changed = (iq.result = drag ()) == IR_OK && iq.to != DG_TASTE;
+        break;
+    case IO_BUILD:                              /* (A door hung, a way walled up, every actor's: part build's, wbuild.c) */
+        changed = (iq.result = build ()) == IR_OK;
+        break;
+    case IO_TREAT:                              /* (The character's tend planned: part feed's, every tender's, one18b's) */
+        iq.result = feed_act (0) ? IR_NO : IR_OK;
+        break;
+    case IO_EMPTY:                              /* (A thing's things put out, a thing put down on a square: part empty's, */
+    case IO_PLACE:                              /*   wempty.c, every actor's: P4, P5, 2026-11-18) */
+        changed = (iq.result = handout (0)) == IR_OK;
+        break;
+    case IO_USE:                                /* (A thing used up by its key: a bandage, first aid's, part tend's; by the
+                                                **   steps, got out for its use, a tool's, part reach_steps's: IR_NO a step first) */
         iq.result = rs_ok == 1 ? (tool_reach (iq.name) ? IR_NO : IR_OK) : rs_ok ? IR_OK : use_key (iq.name);
         break;
     case IO_WEAR:
@@ -2181,7 +2925,7 @@ unsigned char s_serve (void)
     case IO_SEARCH:
         changed = iq.result = search ();
         break;
-    case IO_SEEK:                               /* (A search's thing, for or on: part 46's) */
+    case IO_SEEK:                               /* (A search's thing, for or on: part seek's) */
         iq.result = seek ();
         break;
     case IO_DESCRIBE:
@@ -2191,7 +2935,7 @@ unsigned char s_serve (void)
         iq.result = hide (iq.name);
         break;
     case IO_FILL:
-        iq.result = fill ();                    /* (A light renewed: its time in the request's x, part 27's) */
+        iq.result = fill ();                    /* (A light renewed: its time in the request's x, part burning's) */
         break;
     case IO_THEME:
         theme_kinds ();
@@ -2199,14 +2943,27 @@ unsigned char s_serve (void)
     case IO_BEGIN:
         break;
     case IO_CUT:
-        pc_cut = 1;
+        act.cut = 1;
+        kst = KS_CUT;                           /* (Its end not asked: LW_ASK's; nor at the step's end, a fight's taken it
+                                                **   over, work_done's) */
         rs_for (RF_CUT);
+        break;
+    case IO_RIP:                                /* (A cloth torn up for bandages, washed: part worn's, wcloth.c) */
+    case IO_WASH:
+        iq.result = textile ();
         break;
     case IO_PUT:
         if (!strcmp (iq.into, "well") || !strcmp (iq.into, "shaft")) {   /* (Into a well, down a shaft or a hole: part
-                                                **   104's, read in first: 2026-11-06) */
+                                                **   104's, read in first: 2026-11-06; its words the trtext's, the
+                                                **   things' text begun empty, not the last answer's said again) */
+            text_new ();
             look_more (0, LM_ROPES);
             iq.result = well_put ();
+            break;
+        }
+    case IO_DOFF:                               /* (Worn in two places or more, by its word: which, asked by place, part
+                                                **   107's, 2026-11-10) */
+        if (iq.kind == IO_DOFF && (iq.result = worn_which ()) != 0) {
             break;
         }
     default:                                    /* (A thing handled: IO_HOLD ...) */
@@ -2219,18 +2976,18 @@ unsigned char s_serve (void)
             took = HUB->round;
         } else if (k >= IO_STOW && k <= IO_TAKE) {
             if ((iq.result = moved (k)) == IR_OK && k != IO_TAKE) {
+                lv_c = cont_c;
                 reach_to (cont);                /* (Stowed, put, taken from: one, or as many as it says; what it went
                                                 **   in reached into, once) */
             }
-        } else if (k == IO_DOFF && (n = hand_n ? hand_n : carried_named (iq.name)) != 0 && (item_at (n)->flags & I_WORN) &&
-            !(hand_free (n) & ~HF_FIXT)) {
-            iq.result = doff_feet (n);          /* (Taken off, no hand free: at its feet, not refused, nor the pack off for
-                                                **   it; a place said, "put the cloak in the sack", the put's) */
+        } else if (k == IO_LIGHT && wsel != SL_NEW && *iq.name && *iq.name != '#' && !*iq.into && (n = held_lit ()) != 0) {
+            text_new ();                        /* ("The torch is lit already.": held_lit's) */
+            strcpy (xn, kind_of (item_at (n)->kind)->name);
+            cat_map ();
+            iq.result = no (SA_LIT);
         } else {
             cat_map ();
-            if ((iq.result = o_handle ()) == IR_NO && k == IO_DOFF && last_sa == SA_HANDS && !rs_st) {
-                iq.result = doff_feet (handled);    /* (No hand free, no room in the pack: at its feet, as a drop) */
-            }
+            iq.result = o_handle ();           /* (Taken off, no hand free: at its feet, part handle's) */
         }
         hub_map (0);
         HUB->ireq.x = took;
@@ -2243,8 +3000,11 @@ unsigned char s_serve (void)
         }
         break;
     }
-    if (iq.result != IR_NOT_HERE && (iq.kind == IO_KIT || iq.kind == IO_GET || iq.kind == IO_DROP || iq.kind == IO_HIDE ||
-        iq.kind == IO_THROW || (iq.kind >= IO_HOLD && iq.kind <= IO_NAME))) {   /* (Out of reach: nothing's moved yet) */
+    if (iq.result != IR_NOT_HERE && iq.result != IR_WHICH &&
+        (iq.kind == IO_KIT || iq.kind == IO_GET || iq.kind == IO_DROP || iq.kind == IO_HIDE ||
+        iq.kind == IO_THROW || iq.kind == IO_PLACE || iq.kind == IO_EMPTY || (iq.kind >= IO_HOLD && iq.kind <= IO_NAME))) {   /* (Out of reach: nothing's moved yet; asked
+                                                **   which, nothing moved either: no light_now, nor its letters made again
+                                                **   and part tell_apart copied in, 260,000 cycles, even3's) */
         s_light_now ();                         /* (Its light: what it holds lit) */
         changed |= iq.result == IR_OK;
     } else if (iq.result == IR_OK && (iq.kind == IO_FILL || iq.kind == IO_SHUT || iq.kind == IO_USE)) {
@@ -2271,13 +3031,26 @@ unsigned char s_serve (void)
             HUB->ireq.x += n;
         }
     }
+    if (iq.result == IR_NOT_HERE && afar == 2) {   /* (Down in a pit, from its edge: said so, no walk over to it, the
+                                                **   user's, 2026-11-18, H10: climbing down reaches it) */
+        text_new ();
+        cat_map ();                             /* (The catalogue's bank's words) */
+        name_of (far_n, 1);
+        iq.result = no (SA_IN_PIT);
+    }
     rclear10 ();
     hand_n = 0;
     hub_map (0);
     HUB->ireq.result = iq.result;
-    if (rs_ok && reach_do (RO_REPLY)) {         /* (The reach's steps: part 83's, a step begun the reply's) */
-        return 0;
+    if (rs_ok && !(rs_pack | rs_using | naq | rs_st) && (HUB->ireq.qty != LT_DIP || !(rs_redo & RR_TWO))) {
+        rs_ok = rs_live = 0;                    /* (No step begun, the pack on, no tool out, nothing set aside: RO_REPLY's
+                                                **   end alone, as reach_do would; part reach_do not copied in for it nor
+                                                **   this one back, 67,000 cycles: a take's, a which's, even3's, even4's) */
+    } else if (rs_ok && reach_do (RO_REPLY)) {  /* (The reach's steps: part room_tests's, a step begun the reply's) */
+        changed = 0;
     }
+    hub_map (0);
+    ans_plan (k0, lit0);                            /* (Its time, the world's to spend as the reply's gone) */
     return changed && iq.kind != IO_KIT;
 }
 
@@ -2286,10 +3059,10 @@ unsigned char s_serve (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 13 (part 26's till 2026-10-28: overlay 9's room, the lights' burning's): the map making, as the light
+/* ==== Part item_store (part disengage's till 2026-10-28: overlay 9's room, the lights' burning's): the map making, as the light
 ** (slice 4.2's; the world's parts are 51 at most, swap.inc's table) */
-#pragma code-name (push, "SW13CODE")
-#pragma rodata-name (push, "SW13RODATA")
+#pragma code-name (push, "SW_item_store_CODE")
+#pragma rodata-name (push, "SW_item_store_RODATA")
 
 /* The character's map making (the hub's pc_chart and pc_map: DUNGEON.md, the map kept; HOUSE.md's), by what it
 ** carries: the things to draw a map with handy (in hand, or on the body, in nothing that isn't open to the hand:
@@ -2297,7 +3070,7 @@ unsigned char s_serve (void)
 ** map, "map"; a point that draws, "draw", or a quill, "quill", and ink, "ink"), and a hand to draw with (free, or
 ** holding one of them; its arm not useless); and the first map it carries (anywhere on it: shown).  Mapping as it goes
 ** with them, and no map, its first sheet is made the map (the kind keyed "map").  Not handy, what they're in (its kind
-** in pc_chart: CH_PACKED's, the UI's to tell).  Part 13's (its room), called as the light is (s_light_now's) */
+** in pc_chart: CH_PACKED's, the UI's to tell).  Part item_store's (its room), called as the light is (s_light_now's) */
 unsigned char ui_long (void);                   /* (dq0w.c's) */
 void s_chart_now (void)
 {
@@ -2366,9 +3139,9 @@ void s_chart_now (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 4 (store.c's, its room): a thing thrown */
-#pragma code-name (push, "SW88CODE")           /* (Part 4 full, 2026-11-03) */
-#pragma rodata-name (push, "SW88RODATA")
+/* ==== Part ui_requests (store.c's, its room): a thing thrown */
+#pragma code-name (push, "SW_hub_attach_CODE")  /* (Part ui_requests full, 2026-11-03) */
+#pragma rodata-name (push, "SW_hub_attach_RODATA")
 
 /* A thing thrown (the UI's IO_THROW, the character's: the same for every actor, as their minds come to throw), the
 ** one named that it carries ("": the first in its hands), at a mark (the request's x, y: a square it sees, a denizen's
@@ -2378,17 +3151,95 @@ void s_chart_now (void)
 ** less; thrown hard, twice as far, and 10 less), the referee's Throwing test (P_THROW, the band's steps): it lands on
 ** the mark, hit or missed (a miss falls there, by it), or short of it, beyond the extreme band (along the line to it:
 ** squares it sees); out of the thrower's hands.  IR_OK (how it went in the request's qty, TH_*; where it lies in x,
-** y), IR_NONE (none carried), IR_NO (not a thing to throw).  name 0, body bd's (2026-11-04: FE_THROW, wtake.c's): thing
-** tk_x, at the character; the referee's test by its sheet; its value TH_* (its reach's own, in hand or not: a denizen's
-** reach no steps, the lump's), or IR_NO's TH_SHORT, not a thing to throw, left held */
+** y), IR_NONE (none carried), IR_NO (not a thing to throw).  name 0, body bd's (2026-11-04: I_THROW, wtake.c's): thing
+** tk_x, at the mark its mind chose (the request's x, y and to, wtake.c's: its line walked and thrown hard as the
+** character's, every actor's, one17's: one-path.md 5's divergence 7); the referee's test by its sheet; its value TH_*
+** (its reach's own, in hand or not: a denizen's reach no steps, the lump's), or IR_NO's TH_SHORT, not a thing to throw,
+** left held */
 extern unsigned tk_x;
+static unsigned char reach, band, d, sn, who;
+static unsigned px, py, mx, my, lx, ly, qx, qy;
+static int dx, dy, ex, ey;
+
+/* A thing thrown's line from px, py toward tx, ty on sn (s_throw_at's): chk 0, stopped short on it by rock, a wall, a door
+** shut, glass (it falls on the last square it gets to, mx, my: ln_pass's, a missile's); chk 1, to where it comes down, the
+** bodies it passes (the user's, 2026-12-02: "A thing thrown or shot at a square may strike a body on its line: each body
+** it passes is struck as a stray, a fifth of the time (Combat 17's stray), and judged as a blow at that body"): each body
+** on a square between (the character, then the actors; never the thrower), struck a fifth of the time (the world's dice,
+** WD_LINE's, keyed by the line; the generator put back after, so no other roll moves for it): the first's entry (0xFE
+** the character), else 0xFF */
+extern unsigned long xs_seed;                   /* (xorshift.s's state) */
+static unsigned char __fastcall__ fly (unsigned tx, unsigned ty, unsigned char chk)
+{
+    unsigned char k, n, r = 0xFF;
+    struct actor* a;
+    unsigned long sv = xs_seed;
+
+    qx = px;
+    qy = py;
+    dx = tx - px;
+    dy = ty - py;
+    lx = dx < 0 ? -dx : dx;
+    ly = dy < 0 ? -dy : dy;
+    d = lx > ly ? (lx > 0xFF ? 0xFF : lx) : (ly > 0xFF ? 0xFF : ly);
+    if (chk) {
+        wkey (WD_LINE | ((px ^ py << 6) & 0x0FFF), tx ^ ty << 6);
+    }
+    for (ex = ey = 0, n = d; n > chk; --n) {
+        if ((ex += lx) * 2 >= d) {
+            ex -= d;
+            qx += dx < 0 ? -1 : 1;
+        }
+        if ((ey += ly) * 2 >= d) {
+            ey -= d;
+            qy += dy < 0 ? -1 : 1;
+        }
+        if (!chk) {
+            if (!ln_pass (sn, qx, qy, LN_FIRE)) {
+                break;
+            }
+            mx = qx;
+            my = qy;
+            continue;
+        }
+        hub_map (0);
+        if (who && HUB->pc.sn == sn && HUB->pc.x == qx && HUB->pc.y == qy && wroll (100) < 20) {
+            r = 0xFE;
+            break;
+        }
+        for (k = 0; k < NACTORS; ++k) {
+            a = &HUB->actor[k];
+            if (a->x == qx && a->y == qy && a->sn == sn && a->state && k + 1 != who && wroll (100) < 20) {
+                break;
+            }
+        }
+        if (k < NACTORS) {
+            r = k;
+            break;
+        }
+    }
+    xs_seed = sv;
+    hub_map (0);
+    return r;
+}
+
+/* Body bd's throw told as it's seen (before what it strikes on its way): at the character's square, "throws you its ...",
+** sh 1 it falls short; else "throws its ...", where it lands the look's (wtake.c's before, one17's) */
+static void __fastcall__ thrown_told (unsigned char sh)
+{
+    unsigned char* t = at (bd.sn, bd.x, bd.y);
+
+    if (t && (*t & T_VIS)) {
+        limb_news ((iq.x != bpx || iq.y != bpy ? WB_TOSSES : sh ? WB_FELL : WB_THREW) | (unsigned) rec.kind << 8, who);
+    }
+    hub_map (0);
+}
+
 unsigned char __fastcall__ s_throw_at (const char* name)
 {
-    static unsigned char reach, band, d, sn, who;
-    static unsigned px, py, mx, my;
-    static int dx, dy;
     static signed char steps, g;
     struct req* r;
+    unsigned char k;
     unsigned n = 0;
 
     who = name ? 0 : bk + 1;
@@ -2410,7 +3261,11 @@ unsigned char __fastcall__ s_throw_at (const char* name)
     cat_map ();
     reach = throws[rec.kind < KI_COUNT ? rec.kind : 0];
     if (!reach) {
-        return who ? TH_SHORT : IR_NO;
+        if (who) {
+            thrown_told (1);                    /* (Not a thing to throw: it falls short, left held) */
+            return TH_SHORT;
+        }
+        return IR_NO;
     }
     if (!who && reach_step (n, 0)) {
         return IR_NO;
@@ -2418,40 +3273,51 @@ unsigned char __fastcall__ s_throw_at (const char* name)
     hub_map (0);
     if (who) {
         sn = bd.sn;
-        px = bd.x;
-        py = bd.y;
-        mx = bpx;
-        my = bpy;
+        px = mx = bd.x;
+        py = my = bd.y;
     } else {
-        sn = HUB->pc_stratum;
-        px = HUB->pc_x;
-        py = HUB->pc_y;
-        mx = iq.x;
-        my = iq.y;
+        sn = HUB->pc.sn;
+        px = mx = HUB->pc.x;
+        py = my = HUB->pc.y;
     }
+    fly (iq.x, iq.y, 0);                        /* (Stopped short on its line: the mark the UI's squares along a way,
+                                                **   "throw the dagger north", the verbs plan's B1, 2026-11-10; a mark it
+                                                **   sees as before, its line clear.  Every actor's line walked, one17's) */
     dx = mx - px;
     dy = my - py;
     d = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
     steps = 0;
-    if (!who && (iq.to & MN_HARD)) {
+    if (iq.to & MN_HARD) {                      /* (Thrown hard, every actor's: one17's) */
         reach <<= 1;
         steps = -2;
     }
     for (band = 0; band < 4 && d > (reach << band); ++band) {
     }
-    g = TH_SHORT;
     if (band == 4) {                            /* (Too far: it falls at the extreme band's end, on the line) */
         mx = px + dx * (reach << 3) / d;
         my = py + dy * (reach << 3) / d;
-    } else {
+    }
+    if (who) {
+        thrown_told (band == 4);
+    }
+    g = TH_SHORT;
+    if ((k = fly (mx, my, 1)) != 0xFF) {        /* (A body it passes struck, a fifth of the time each (the user's,
+                                                **   2026-12-02): as a miss's stray is, part missile_fall's; it comes
+                                                **   down at its feet) */
+        mfall (sn, px, py, k, 0, MF_LINE, who, n);
+        hub_map (0);
+        mx = k == 0xFE ? HUB->pc.x : HUB->actor[k].x;
+        my = k == 0xFE ? HUB->pc.y : HUB->actor[k].y;
+        g = TH_STRAY;
+    } else if (band != 4) {
         r = &HUB->slot[SLOT_WORLD];
         r->kind = RS_TEST;
         r->actor = who;
-        r->a = P_THROW;
-        r->b = 0;
-        r->steps = steps - 4 * band;            /* (20 less a band: 4 steps of 5) */
+        RS_TEST_PURPOSE (*r) = P_THROW;
+        RS_TEST_HOW (*r) = 0;
+        RS_TEST_STEPS (*r) = steps - 4 * band;            /* (20 less a band: 4 steps of 5) */
         r = hub_ask (SLOT_WORLD);
-        g = r->grade;
+        g = RS_TEST_GRADE (*r);
         r->state = REQ_FREE;
         g = G_OK (g) ? TH_HIT : TH_MISS;
     }
@@ -2475,37 +3341,12 @@ unsigned char __fastcall__ s_throw_at (const char* name)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 4 (its room): a thing of several chosen (the user's, 2026-10-21: "There is also no way to disambiguate
+/* ==== Part ui_requests (its room): a thing of several chosen (the user's, 2026-10-21: "There is also no way to disambiguate
 ** between which item of multiple that you want to use"); things moved by the count ("drop two sacks", "take 4
 ** rations"), a lot split and joined again; what closes worked (a lid, a tie, a stopper, a lock: "open the chest") */
-#pragma code-name (push, "SW4CODE")
-#pragma rodata-name (push, "SW4RODATA")
+#pragma code-name (push, "SW_ui_requests_CODE")
+#pragma rodata-name (push, "SW_ui_requests_RODATA")
 #pragma static-locals (push, on)              /* (None called again before it's done: their code the less) */
-
-/* A name said: a word of the kind's ("key" an iron key; "sword" a broken one too), or its start; or that word made
-** plural ("sacks", "torches": "drop two sacks"; part 10's named, a copy: the chooser's, every record's, no swap) */
-static unsigned char __fastcall__ word_of4 (const char* k, const char* w, unsigned char n)
-{
-    for (;;) {
-        if (*k == *w && !strncmp (k, w, n)) {
-            return 1;
-        }
-        if (!(k = strchr (k, ' '))) {
-            return 0;
-        }
-        ++k;
-    }
-}
-
-static unsigned char __fastcall__ named4 (const char* k, const char* w)
-{
-    unsigned char n = strlen (w), m;
-
-    return word_of4 (k, w, n) || (n > 2 && w[n - 1] == 's' && (word_of4 (k, w, n - 1) ||
-        (w[n - 2] == 'e' && word_of4 (k, w, n - 2)))) || (n > 3 && (m = strlen (k)) > n && !strcmp (k + m - n, w));    /* (Or the end
-                                                **   of a name of one word and another: "pack" a backpack, "skin" a
-                                                **   waterskin, 2026-10-26) */
-}
 
 /* How thing i lies, for the chooser: how deep it is in others (0: in none), its outermost (on the character, on a
 ** square) in ctop; cnot, it's the one it mustn't be (wnot) or in it */
@@ -2528,6 +3369,17 @@ static unsigned char __fastcall__ chain (unsigned i)
     return d;
 }
 
+/* Whether thing i's shut in, at any level out to where it lies (pick_'s: the user's H17, 2026-11-21) */
+static unsigned char __fastcall__ shut_in_any (unsigned i)
+{
+    for (; item_at (i)->where == IW_ITEM; i = item_at (i)->x) {
+        if (in_shut (i)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* ---- The thing named (name; how: TH_*, carried, lying about that it sees, either, to hand, in win), of several: of
 ** those the name fits (and the selector's state, wsel's: lit, not lit, open, closed, empty), the one most to hand, held
 ** first, then worn or hanging from the belt, then in what it carries (the shallower first), then lying within reach,
@@ -2544,9 +3396,13 @@ static unsigned char look_q;                    /* (A look's asking: s_look_pick
 static unsigned char __fastcall__ unlike (unsigned i, const struct kind* k)
 {
     unsigned char e = rec.id && !rec.fuel;
+    unsigned j = 0;
 
     if ((k->flags & K_CONTAINER) || (k->keeps & KF_ON)) {
-        e = !items (0, IN_X | IN_ITEM, i);
+        while ((j = items (j, IN_X | IN_ITEM, i)) != 0 && ic_of (j)) {
+        }
+        e = !j;                                 /* (Nothing in its first compartment: a chest's inside, not its lid's
+                                                **   top, 2026-11-16) */
     } else if ((unsigned char) (rec.kind - KI_OIL) > KI_PITCH - KI_OIL && !(wsel == SL_SPENT && (k->flags & K_LIGHT))) {
         return 1;                               /* (Neither a container nor a fuel, nor a light said spent) */
     }
@@ -2554,6 +3410,13 @@ static unsigned char __fastcall__ unlike (unsigned i, const struct kind* k)
 }
 
 static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigned char* no);
+
+/* Compartment c of thing h (its row in crow) hidden and not found yet (CS_UNSEEN's: the chooser's, twice, part ui_requests's
+** room) */
+static unsigned char __fastcall__ unseen (unsigned h, unsigned char c)
+{
+    return CS_UNSEEN (crow.noun, item_at (h)->fuel, c);
+}
 #pragma static-locals (push, off)
 unsigned __fastcall__ s_pick (const char* name, unsigned char how)
 {
@@ -2566,55 +3429,90 @@ unsigned __fastcall__ s_pick (const char* name, unsigned char how)
 }
 #pragma static-locals (pop)
 
+/* The compartment of kind k name names, if it doesn't name the kind (the chooser's thing's: pick's wcomp; part ui_requests's, its
+** one caller's: the world's main RAM's room, speed9, 2026-11-22) */
+/* The compartment of kind k name names by its own name: its number, its row in crow; 0 none (part ui_requests's, its
+** only caller's: the main RAM's and the catalogue bank's room, one8's; comp_of leaves the catalogue's bank in the window,
+** the compartments' names there) */
+static unsigned char __fastcall__ comp_named (unsigned k, const char* name)
+{
+    unsigned char c;
+
+    for (c = 1; comp_of (k, c); ++c) {
+        if (*cnouns[crow.noun & CN_MASK] && named (cnouns[crow.noun & CN_MASK], name)) {
+            return c;
+        }
+    }
+    return 0;
+}
+
+static unsigned char __fastcall__ name_comp (unsigned char k, const char* name)
+{
+    hub_map (KIND_BANK);
+    return named (kinds[k].name, name) ? 0 : comp_named (k, name);
+}
+
+unsigned __fastcall__ pick_next (unsigned i);   /* (items.s's: the next record the chooser looks at, ip its record) */
+extern unsigned char* pk_no;
+extern unsigned pk_wid;
+extern unsigned char pk_hash;
+#pragma bss-name (push, "SW_ui_requests_RODATA") /* (pick_'s locals, static: part ui_requests's own, none of its calls swapping a
+                                                **   part in; the main RAM's room, 2026-11-18) */
+#pragma register-vars (push, on)                /* (Its record's pointer and the tile's in the zero page's register bank: each
+                                                **   look at a record a few cycles, not some thirty, even4's) */
 static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigned char* no)
 {
     struct { unsigned n; unsigned char r; } c[NCAND];
-    unsigned char* t;
-    const struct item* p;
+    register unsigned char* t;
+    register const struct item* p;
     const struct kind* k;
     unsigned i = 0, x, y, px, py, dx, dy, wid;
-    unsigned char m = 0, j, r, d, sn, s = wsel & 15, pw, ps, pk, all = wsel == SL_WHICH;
+    unsigned char m = 0, j, r, d, sn, s = wsel & 15, pw, ps, pk, pr;
 
-    if (all) {
-        s = 0;                                  /* (Every one: which's, part 35's) */
-    }
+    pr = 0xFE;                                  /* (The character's room, asked once a pass: none yet) */
     afar = 0;
     csum = 0;
     hand_n = 0;
+    wcomp = 0;
     if (wforce && !wnot) {
         return wforce;                          /* (A count's next, chosen already: a lot's part split off) */
     }
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     for (wid = 0, t = (unsigned char*) name + 1; *name == '#' && *t; ++t) {
         wid = wid * 10 + *t - '0';            /* (A thing by its id: a name given's, a letter's, the UI's "#" and the id;
                                                 **   the records' own looked at, none copied out, 2026-11-06) */
     }
-    p = 0;                                      /* (The store gone through here, not by items (): a kind passed over, or
-                                                **   a free record, some 70 cycles, not 1,400: a thing named answers the
-                                                **   sooner, the user's D17, 2026-11-03; p 0, its bank to be put back) */
-    for (i = 1; i < ihigh; ++i) {
-        if (!p || p == (const struct item*) 0x8000 + 0x2000 / sizeof (struct item)) {
-            p = item_at (i);
-        }
-        pk = p->kind;
-        ++p;
-        if (!pk || no[pk] || p[-1].where >= IW_DEN || (p[-1].flags & (I_HIDDEN | I_KNOWN)) == I_HIDDEN ||
-            (*name == '#' && p[-1].id != wid)) {
-            continue;
-        }
-        p = 0;
-        if (*name != '#') {                     /* (A kind's name asked where it lies, once a kind: nothing copied out,
-                                                **   a thing named its first letter the sooner, the user's D17) */
+    pk_no = no;                                 /* (The store gone through by pick_next, items.s's: a kind passed over,
+                                                **   a free record, a denizen's, one hidden, 40 cycles, not 300, its
+                                                **   records by their place; 1,400 by items () before 2026-11-03: a
+                                                **   thing named answers the sooner, the user's D17; even4's) */
+    pk_wid = wid;
+    pk_hash = *name == '#';
+    for (i = 0; (i = pick_next (i)) != 0; ) {
+        pk = ip->kind;
+        if (*name != '#' && !no[pk]) {          /* (A kind's name asked where it lies, once a kind: nothing copied out,
+                                                **   a thing named its first letter the sooner, the user's D17; a kind
+                                                **   it fits kept too, 2, not asked again of each of its things: a
+                                                **   dungeon's torches, each in its sconce, even4's) */
             hub_map (KIND_BANK);
-            if (!named4 ((const char*) kinds + ((unsigned) pk << 5) + ((unsigned) pk << 2) + pk, name)) {
-                no[pk] = 1;
-                continue;
+            if (*name ? !named ((const char*) kinds + ((unsigned) pk << 5) + ((unsigned) pk << 2) + pk, name) : how != HW_IN) {
+                                                /* (The main RAM's named, the one rule, no swap; "" names none here, but
+                                                **   any in a thing: "take all from the case", 2026-11-17) */
+                if (!wcn || !*name || !(j = comp_named (pk, name))) {
+                    no[pk] = 1;
+                    continue;
+                }
+                if (unseen (i, j)) {
+                    continue;                   /* (Named by a compartment of its, "the drawer": the user's, 2026-11-16;
+                                                **   a hidden one not found, none) */
+                }
+            } else {
+                no[pk] = 2;
             }
         }
-        fetch (&rec, i);
         if (d = chain (i), cnot && s != SL_NTH) {
             continue;                           /* (Not the first, nor in it, unless it's the nth said: "the second
                                                 **   sack" of them all, not of the rest) */
@@ -2627,12 +3525,21 @@ static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigne
         py = p->y;
         p = 0;
         if (ctop == rs_pack) {
-            pw = IW_ACTOR;                      /* (Off for a handling, at its feet: part 85's) */
+            pw = IW_ACTOR;                      /* (Off for a handling, at its feet: part reach_steps's) */
             px = 0;
         }
+        if (how != HW_IN && pw != IW_ACTOR && (how == HW_CARRIED || ps != sn || px - x + 20 > 40 || py - y + 20 > 40)) {
+            continue;                           /* (Lying about too far off, or in another stratum: passed by before
+                                                **   it's copied out, as the tests below pass it: a dungeon's every torch
+                                                **   in its sconce, even4's) */
+        }
+        fetch (&rec, i);
         if (how == HW_IN) {
-            if (rec.where != IW_ITEM || rec.x != win) {
-                continue;
+            if (rec.where != IW_ITEM || rec.x != win || (wcin && ic_of (i) != wcin) ||
+                (!*name && (j = icomp (i)) != 0 && unseen (win, j))) {
+                continue;                       /* (In it; in the compartment named, wcin's; any, "", not in a hidden
+                                                **   one not found yet: "take all from the case", a found one's too, the
+                                                **   user's, 2026-11-17) */
             }
             r = 0;
         } else if (rec.where == IW_ITEM && rec.x == win) {
@@ -2642,16 +3549,34 @@ static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigne
                 continue;                       /* (Another's: a denizen's) */
             }
             r = d ? 1 + (d > 6 ? 6 : d) : rec.flags & I_HELD ? 0 : 1;
+            if (iq.kind == IO_DON ? rec.flags & I_WORN : iq.kind == IO_DOFF && !(rec.flags & I_WORN)) {
+                r = 7;                          /* (To wear, one not worn first; to take off, one worn: the second
+                                                **   ring, 2026-11-10) */
+            }
         } else {
-            if (how == HW_CARRIED || d > 1 || ps != sn || (dx = px - x + 20) > 40 || (dy = py - y + 20) > 40 ||
-                (d && !(kind_of (pk)->keeps & KF_ON)) || !(t = at (sn, px, py)) || (!(*t & T_VIS) &&
-                (how < HW_HAND || !(*t & T_SEEN) || !rec.id || room_of (sn, px, py) != room_of (sn, x, y)))) {
+            if (how == HW_CARRIED || ps != sn || (dx = px - x + 20) > 40 || (dy = py - y + 20) > 40 ||
+                (d && (d > 1 || !(rec.y >= IC_MARK ? IC_PREP (rec.y) == CP_ON : kind_of (pk)->keeps & KF_ON)) &&   /* (On
+                                                **   a chest's lid too, its compartment's prep: lying's, 2026-11-16) */
+                (how != HW_HAND || !(rec.flags & I_KNOWN) || !(kind_flags (item_at (rec.x)->kind) & K_CONTAINER) ||
+                shut_in_any (i))) ||
+                                                /* (To hand, in an open container set down too, one it knows is in it:
+                                                **   the user's reach, 2026-10-23, "a backpack on the ground ... is more
+                                                **   readily available"; DECISIONS.md's "in a container set down":
+                                                **   dq0disarm's gambeson in the pack it dropped, hear2's; at any depth,
+                                                **   each level open, its reach a level's time more each (part reach's):
+                                                **   the user's H17, 2026-11-21) */
+                !(t = at (sn, px, py)) || (!(*t & T_VIS) &&
+                (how < HW_HAND || !(*t & T_SEEN) || !rec.id || room_of (sn, px, py) != (pr != 0xFE ? pr : (pr = room_of (sn, x, y)))))) {
                 continue;                       /* (Lying about, or on a surface there, in sight, or remembered there
-                                                **   in the room it's in, as HW_HAND and those after it ask; not in a thing) */
+                                                **   in the room it's in, as HW_HAND and those after it ask; not in a
+                                                **   thing, but to hand in an open one it knows of) */
             }
             dx = dx > 20 ? dx - 20 : 20 - dx;
             dy = dy > 20 ? dy - 20 : 20 - dy;
             r = 8 + (dx > dy ? dx : dy);
+            if ((px != x || py != y) && (t = at (sn, px, py)) != 0 && TILE (*t) == T_PIT) {
+                r = R_PIT;                      /* (Down in a pit: reached from inside it alone) */
+            }
         }
         k = kind_of (rec.kind);
         if (s == SL_LIT ? !(rec.flags & I_LIT) : wsel == SL_NEW ? rec.flags & (I_HELD | I_LIT) : s == SL_UNLIT ? (rec.flags &
@@ -2680,11 +3605,13 @@ static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigne
         }
     }
     look_q = 0;
-    if (all) {
-        for (j = 0; j < m; ++j) {               /* (Their numbers, the most to hand first, in tbuf: which's) */
+    if (wlist) {
+        for (j = 0; j < m; ++j) {               /* (Their numbers, the most to hand first, in tbuf, kept by a take's
+                                                **   own pass for which (wlist's): its one pass, even3's; SL_WHICH's
+                                                **   second pass before) */
             ((unsigned*) tbuf)[j] = c[j].n;
         }
-        return m;
+        wlist = 0x80 | m;
     }
     j = s == SL_NTH ? wsel >> 4 : s == SL_OTHER && !wnot ? 2 : 1;
     if (!j || j > m) {
@@ -2692,9 +3619,13 @@ static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigne
     }
     i = c[j - 1].n;
     r = c[j - 1].r;
+    if (wcn && *name != '#') {
+        wcomp = name_comp (item_at (i)->kind, name);   /* (Named by a compartment of its: which, for the verb) */
+    }
     seen_d = r < 8 ? 0 : r - 8;
-    if (how == HW_HAND && r >= 10) {            /* (Seen, but out of reach: where it lies, the UI's to walk to) */
-        afar = 1;
+    if (how == HW_HAND && r >= 10) {            /* (Seen, but out of reach: where it lies, the UI's to walk to; down in a
+                                                **   pit, s_serve's words, no walk) */
+        afar = r == R_PIT ? 2 : 1;
         far_n = i;
         chain (i);
         p = item_at (ctop);
@@ -2704,6 +3635,8 @@ static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigne
     }
     return i;
 }
+#pragma register-vars (pop)
+#pragma bss-name (pop)
 
 /* The first thing named that the character carries; that it sees lying about; that's to hand (carried, or seen within
 ** reach: afar, seen but out of reach) */
@@ -2730,29 +3663,34 @@ unsigned __fastcall__ s_at_hand (const char* name)
 }
 
 /* The thing a look's asked of (IO_LOOK: the request's to, LM_*): carried, or seen: the one most to hand, of several; all
-** but a plain look, remembered too, walked to; gone to: lying about.  The request read for part 39's s_look_on */
+** but a plain look, remembered too, walked to; gone to: lying about; or the holder of a compartment named by its own name
+** ("look at the drawer": wcomp, the user's, 2026-11-17).  The request read for part look_on's s_look_on */
 unsigned __fastcall__ s_look_pick (void)
 {
+    unsigned n;
+
     hub_map (0);
     memcpy (&iq, &HUB->ireq, sizeof iq);
     wsel = iq.sel;
     wnot = win = wforce = 0;
-    look_q = 1;
-    return s_pick (iq.name, iq.to == LM_AT ? HW_ANY : iq.to == LM_GO ? HW_GONE : HW_KNOWN);
+    look_q = wcn = 1;
+    n = s_pick (iq.name, iq.to == LM_AT ? HW_ANY : iq.to == LM_GO ? HW_GONE : HW_KNOWN);
+    wcn = 0;
+    return n;
 }
 
-/* A tool used, got out first (HOUSE.md's handy tools: its reach owed, part 10's; part 4's, its room): the first the
+/* A tool used, got out first (HOUSE.md's handy tools: its reach owed, part things's; part ui_requests's, its room): the first the
 ** character carries whose key (the catalogue's: the referee's to choose by) is one of keys ("pick\0shovel\0": each
 ** 0-ended, an empty one last: a dig begun, a lock's picking) */
-#pragma code-name (push, "SW72CODE")            /* (Part 72's since 2026-11-02: part 4's room, overlay 2's) */
-#pragma rodata-name (push, "SW72RODATA")
+#pragma code-name (push, "SW_errands_CODE")     /* (Part errands's since 2026-11-02: part ui_requests's room, overlay 2's) */
+#pragma rodata-name (push, "SW_errands_RODATA")
 unsigned char __fastcall__ s_tool_reach (const char* keys)
 {
     const char* k;
     unsigned i = 0;
 
-    if (!*keys) {                               /* (The door's key: the one that fits, part 80's) */
-        if ((i = door_key ()) != 0) {
+    if (!*keys) {                               /* (The door's key: the one that fits, part den_doors's) */
+        if ((i = tool_of (0, KI_KEY, 0)) != 0) {   /* (The work's door's key: wport.c's) */
             reach_from (i);
             return reach_step (i, RS_TOOL);
         }
@@ -2778,10 +3716,10 @@ unsigned char __fastcall__ s_tool_reach (const char* keys)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 35 (its own, slice 4.1's: the user's, 2026-10-21): things moved by the count ("drop two sacks", "take 4
+/* ==== Part by_count (its own, slice 4.1's: the user's, 2026-10-21): things moved by the count ("drop two sacks", "take 4
 ** rations"), a lot split and joined again */
-#pragma code-name (push, "SW35CODE")
-#pragma rodata-name (push, "SW35RODATA")
+#pragma code-name (push, "SW_by_count_CODE")
+#pragma rodata-name (push, "SW_by_count_RODATA")
 #pragma static-locals (push, on)
 
 /* ---- Taken up (n: seen, the chooser's): into the backpack if it fits (its room, its weight, what it keeps), else in
@@ -2797,14 +3735,19 @@ static unsigned char __fastcall__ get (unsigned n)
     }                                           /* (On a surface: the surface's square) */
     fetch (&rec, i);
     hub_map (0);
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     h = iq.count || (HUB->pc_lump & (PL_MORE | PL_ALL)) ? 0 : 2;   /* (In a hand, the pack with both full; by the count, "take all", the
                                                 **   pack first: the user's, 2026-11-06) */
     HUB->ireq.x = rec.x;                        /* (Where it is: IR_NOT_HERE's, IR_FIXED's; and which, I_TAKE's) */
     HUB->ireq.y = rec.y;
     HUB->ireq.item = n;
     if (rec.x - x + 1 > 2 || rec.y - y + 1 > 2) {
+        return IR_NOT_HERE;
+    }
+    if ((rec.x != x || rec.y != y) && TILE (*at (rec.sn, rec.x, rec.y)) == T_PIT) {
+        afar = 2;                               /* (Down in a pit, from its edge: s_serve's words, no walk; H10) */
+        far_n = n;
         return IR_NOT_HERE;
     }
     fetch (&rec, n);
@@ -2820,34 +3763,47 @@ static unsigned char __fastcall__ get (unsigned n)
 }
 
 /* The closed thing that thing n is in (or in what that's in: a sack tied shut in an open pack), or 0 (none: it's to
-** hand: part 35's, the catalogue's bank's code's through its stub) */
+** hand: part by_count's, the catalogue's bank's code's through its stub) */
+/* (Part grapple's, where the packer put it to make part by_count fit: there by its pragma now, part by_count its headroom kept,
+** 2026-11-18) */
+#pragma code-name (push, "SW_grapple_CODE")
+#pragma rodata-name (push, "SW_grapple_RODATA")
 unsigned __fastcall__ s_shut_in (unsigned n)
 {
-    const struct item* p;
+    unsigned c;
 
-    while ((p = item_at (n))->where == IW_ITEM) {
-        if (item_at (n = p->x)->shut & IS_CLOSED) {
-            return n;
+    while (item_at (n)->where == IW_ITEM) {
+        c = item_at (n)->x;
+        if (in_shut (n)) {
+            return c;                           /* (Its compartment closed: a chest's inside, not its lid's top) */
         }
+        n = c;
     }
     return 0;
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* A door's bar to hand (carried, or within reach: not one in another's brackets), the widest: its width (took's,
 ** the request's x) and IR_NO (nothing about it changed); or (iq's to 1) it set in the door's brackets, a portal's part
-** again on iq's square, the bar's side (the world's barred the door): part 35's, the catalogue's bank's room (its
+** again on iq's square, the bar's side (the world's barred the door): part by_count's, the catalogue's bank's room (its
 ** o_handle's through its stub) */
-#pragma code-name (push, "SW105CODE")           /* (Part 105's since 2026-11-06: part 4's room, the letters'; part 4's since
-                                                **   2026-11-03, part 35's room) */
-#pragma rodata-name (push, "SW105RODATA")
+#pragma code-name (push, "SW_inventory_CODE")   /* (Part inventory's since 2026-11-06: part ui_requests's room, the letters'; part ui_requests's since
+                                                **   2026-11-03, part by_count's room) */
+#pragma rodata-name (push, "SW_inventory_RODATA")
 unsigned char s_bar_hand (void)
 {
     unsigned n, best;
 
-    if (iq.kind == IO_HANDS) {                  /* (And what's in its hands, IO_HANDS's, below) */
+    if (iq.kind == IO_HANDS) {                  /* (And what's in its hands, IO_HANDS's, below: which are lights, mat's
+                                                **   bits 1 and 2, a door never battered with one, the UI's wield, the
+                                                **   user's, 2026-11-17) */
         held_kinds ();
+        n = (kind_flags (held_k[0]) & K_LIGHT ? 1 : 0) | (kind_flags (held_k[1]) & K_LIGHT ? 2 : 0);
+        hub_map (0);
         HUB->ireq.x = held_k[0];
         HUB->ireq.y = held_k[1];
+        HUB->ireq.mat = n;
         return 0;
     }
 
@@ -2877,9 +3833,7 @@ unsigned char s_bar_hand (void)
 ** why, IR_NO) */
 static unsigned char __fastcall__ put_down_here (unsigned n)
 {
-    struct item* p;
-    unsigned c, x, y;
-    unsigned char sn;
+    unsigned c;
 
     if ((c = s_shut_in (n)) != 0) {
         put ("The ");
@@ -2898,21 +3852,12 @@ static unsigned char __fastcall__ put_down_here (unsigned n)
         ++rsteps;
     }
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
-    p = item_at (n);
-    p->where = IW_SQUARE;
-    p->sn = sn;
-    p->x = x;
-    p->y = y;
-    p->flags &= ~(I_HELD | I_WORN);
+    t_down (n, HUB->pc.sn, HUB->pc.x, HUB->pc.y);   /* (At its feet; on a shaft's head it falls: tprim.c's) */
     dropped = n;
-    sky_ask (n);                                /* (On a shaft's head: it falls, part 17's) */
     return IR_OK;
 }
 
-/* Put down (hide's: part 13's, through its stub), by name */
+/* Put down (hide's: part item_store's, through its stub), by name */
 unsigned char __fastcall__ s_drop (const char* name)
 {
     unsigned n = pick (name, HW_CARRIED);
@@ -2951,7 +3896,7 @@ static unsigned __fastcall__ split (unsigned n, unsigned char k)
     return n;
 }
 
-static unsigned __fastcall__ join (unsigned n)
+unsigned __fastcall__ s_join (unsigned n)
 {
     struct item q;
     unsigned i = 0;
@@ -2964,9 +3909,12 @@ static unsigned __fastcall__ join (unsigned n)
         fetch (&rec, i);
         if (i != n && rec.kind == q.kind && !(rec.flags & (I_NAMED | I_HIDDEN)) && rec.qty + q.qty <= 250 &&
             (rec.flags & (I_HELD | I_WORN)) == (q.flags & (I_HELD | I_WORN)) &&
-            (q.where != IW_SQUARE || (rec.sn == q.sn && rec.y == q.y))) {
+            (q.where != IW_SQUARE || (rec.sn == q.sn && rec.y == q.y)) && (q.where != IW_ITEM || IC_OF (rec.y) ==
+            IC_OF (q.y)) && (q.kind != KI_BANDAGES ||  /* (In another, in the same compartment: step 6b's) */
+            (rec.wear == q.wear && rec.mat == q.mat))) {     /* (Bandages of a cloth and a cleanliness alone: theirs
+                                                **   each band's own wear, wcloth.c's; HOUSE.md's bandages) */
             if (rec.fuel != q.fuel || rec.size != q.size || rec.thick != q.thick) {
-                mix_join (i, n);                /* (Two piles of coins: their mints' groups merged, part 63's) */
+                mix_join (i, n);                /* (Two piles of coins: their mints' groups merged, part kit's) */
             }
             item_at (i)->qty += q.qty;
             item_at (n)->kind = 0;              /* (The lot moved, gone into the other) */
@@ -2982,9 +3930,6 @@ static unsigned __fastcall__ join (unsigned n)
 ** o_handle), joined to one alike where it went, and its time; their words by the count ("You take 4 rations."; fewer
 ** than asked: "There are only 3 rations."), the one's as they are (none for one taken up or put down: the UI's).  The
 ** result: IR_OK if any moved, else the first one's */
-static char take_nm[16];                        /* (A count to take up, walked over to first: its name, selector and
-                                                **   count, s_take_rest's) */
-static unsigned char take_sel, take_cnt;
 static void take_keep (void)
 {
     strcpy (take_nm, iq.name);
@@ -2992,72 +3937,20 @@ static void take_keep (void)
     take_cnt = iq.count;
 }
 
-/* ---- Which one (the user's playtest, 2026-11-06: "if all three are on the ground, I should get a prompt for which one,
-** with longer descriptions of each"; the designators' step 5): of those lying about that a take's name fits (none
-** chosen by a selector, a count, a letter, "take all"), all found in one pass (pick's SL_WHICH, their numbers in
-** tbuf), each one's kind, count and state as the inventory's words tell them (lit; spent, nearly spent, burning low; empty),
-** those alike once: two or more that differ, each one's id, kind, count and state (WS_*) into the text for the UI to
-** word and ask ("12 7 1 1|13 7 1 2|"), IR_WHICH; else 0 (one, or all alike: the chooser's, as ever) */
-#define NWHICH          4
-#pragma bss-name (push, "SW35RODATA")           /* (Its locals the part's own: the main RAM's room) */
-static unsigned char which (void)
-{
-    static unsigned id[NWHICH], q[NWHICH];
-    static unsigned char kd[NWHICH], st[NWHICH];
-    static unsigned char j, m, n, k, f;
-    static char b[6];
-
-    wsel = SL_WHICH;
-    n = (unsigned char) pick (iq.name, HW_GONE);
-    wsel = 0;                                   /* (As it was: none said, s_moved's; this part's data copied in again by
-                                                **   the chooser's call) */
-    for (j = m = 0; j < n; ++j) {
-        fetch (&rec, ((unsigned*) tbuf)[j]);
-        if (!rec.id) {
-            return 0;                           /* (One not its own yet: the chooser's) */
-        }
-        f = rec.flags & I_LIT ? WS_LIT : 0;
-        if (rec.fuel <= BURN_LOW && burn_of (rec.kind)) {   /* (A light or a fuel, low or burnt out: words.c's) */
-            f |= !(kind_of (rec.kind)->flags & K_LIGHT) ? (rec.fuel ? 0 : WS_EMPTY) : !rec.fuel ? WS_SPENT : f ? WS_LOW :
-                WS_NEARLY;
-        }
-        for (k = 0; k < m && (kd[k] != rec.kind || q[k] != rec.qty || st[k] != f); ++k) {
-        }
-        if (k == m && m < NWHICH) {             /* (Not alike one found already: a choice) */
-            id[m] = rec.id;
-            kd[m] = rec.kind;
-            q[m] = rec.qty;
-            st[m++] = f;
-        }
-    }
-    if (m < 2) {
-        return 0;
-    }
-    text_new ();
-    for (k = 0; k < m; ++k) {
-        put (utoa (id[k], b, 10));
-        put (" ");
-        put (utoa (kd[k], b, 10));
-        put (" ");
-        put (utoa (q[k], b, 10));
-        put (" ");
-        put (utoa (st[k], b, 10));
-        put ("|");
-    }
-    return IR_WHICH;
-}
-#pragma bss-name (pop)
 
 /* ---- Stowed, no place said (the user's, 2026-11-06: "when stowing something, it should ask where if there is more than
 ** one place it could go (pouch(es) or backpack), of course depending on size.  Stowing a weapon with a sheath should
 ** choose the sheath if worn."; the designators' step 7): of the containers the character wears (the pack, what hangs
 ** from its belt), not shut, that thing n fits in (its size, its weight, its family: fits'), a holder made for its family
-** (a sheath a knife's, a scabbard a sword's, a quiver arrows': its kind's slots) first, without asking; else two or more
-** that keep anything, IR_WHICH, the thing's id and each place's id in the text for the UI to ask where ("W12|30|31|");
-** one, that one (the request made a put into it, "#" and its id; the pack's, a stow as ever); none, as ever */
-#pragma code-name (push, "SW74CODE")            /* (Part 74's: part 35's room, overlay 19's; not dq0w.rop's, part 104's,
+** (a sheath a knife's, a scabbard a sword's, a quiver arrows': its kind's slots) first, without asking, and coins the
+** purse (s_purse's: the user's, 2026-11-17, "coins to the purse"); else two or more that keep anything, the pack's side
+** pocket a place of its own (the user's, 2026-11-17: open, its room, a thing no bigger than a pouch takes), IR_WHICH, the
+** thing's id and each place's id in the text for the UI to ask where ("W12|30|30p|31|": p, the side pocket of that one);
+** one, that one (the request made a put into it, "#" and its id, or "side pocket", the compartment by its own name; the
+** pack's, a stow as ever); none, as ever */
+#pragma code-name (push, "SW_waterskin_CODE")   /* (Part by_count's room, overlay 19's; not dq0w.rop's, part well_drop's,
                                                 **   read in only as a rope's first wanted) */
-#pragma rodata-name (push, "SW74RODATA")
+#pragma rodata-name (push, "SW_waterskin_RODATA")
 #pragma static-locals (push, off)               /* (Its locals the C stack's: the catalogue's o_fits calls parts, this one
                                                 **   copied in again after, its own data as it was) */
 unsigned char s_stow_where (void)
@@ -3065,7 +3958,7 @@ unsigned char s_stow_where (void)
     const struct item* p;
     const struct kind* k;
     unsigned c[NWHICH], n, i;
-    unsigned char m, f, s, z;
+    unsigned char m, f, s, z, q[NWHICH];
     char b[6];
 
     about ();                                   /* (Before the chooser: a part's call copies this one in again, its data
@@ -3073,29 +3966,47 @@ unsigned char s_stow_where (void)
     if (!(n = pick (iq.name, HW_HAND))) {
         return 0;
     }
+    if ((c[0] = purse (n)) != 0) {
+        m = 1;                                  /* (Coins: the purse, unasked) */
+        q[0] = 0;
+        goto one;
+    }
     f = kind_at (n)->slots;
     z = kind_at (n)->seen;                      /* (Its size, as it's made out: a pouch holds nothing much bigger than
                                                 **   itself, a sword not, whatever its pints) */
     for (m = 0, i = 1; i < ihigh; ++i) {
         p = item_at (i);
-        if (i == n || !p->kind || !p->id || (p->shut & IS_CLOSED) || (i != pack && (!belt || p->where != IW_ITEM ||
-            p->x != belt))) {
+        if (i == n || !p->kind || !p->id || (i != pack && (!belt || p->where != IW_ITEM || p->x != belt))) {
             continue;                           /* (Not the pack, nor hanging from its belt) */
         }
+        for (s = p->kind, ccomp = 0; comp_of (s, ccomp) && crow.prep != CP_IN; ++ccomp) {
+        }                                       /* (Its compartment a put goes in: its first that's in it, the world's
+                                                **   cfor's, 2026-11-16) */
         k = kind_at (i);
         s = k->slots;                           /* (Kept: the kind's copy o_fits's to use again) */
-        if (!(k->flags & K_CONTAINER) || (k->keeps & KF_ON) || (i != pack && !s && z > k->seen + 1) ||
-            (cat_map (), o_fits (n, i))) {
-            continue;
+        if (!((item_at (i)->shut & IS_SHUT_C (ccomp)) || !(k->flags & K_CONTAINER) || (k->keeps & KF_ON) || (i != pack &&
+            !s && z > k->seen + 1) || (cat_map (), o_fits (n, i)))) {
+            if (f && s == f) {                  /* (Made for its family, worn and free: first) */
+                m = 1;
+                c[0] = i;
+                q[0] = 0;
+                ccomp = 0;
+                break;
+            }
+            if (!s && m < NWHICH) {
+                q[m] = 0;
+                c[m++] = i;
+            }
         }
-        if (f && s == f) {                      /* (Made for its family, worn and free: first) */
-            m = 1;
-            c[0] = i;
-            break;
+        for (ccomp = 1; i == pack && z <= kind_of (KI_POUCH)->seen + 1 && comp_of (item_kind (i), ccomp); ++ccomp) {
+            if ((crow.noun & CN_MASK) == CN_POCKET && m < NWHICH && !(item_at (i)->shut & IS_SHUT_C (ccomp)) &&
+                (cat_map (), !o_fits (n, i))) {
+                q[m] = 1;                       /* (The pack's side pocket, open, room in it, a pouch's size: nothing much
+                                                **   bigger than one, as a pouch's: a place of its own) */
+                c[m++] = i;
+            }
         }
-        if (!s && m < NWHICH) {
-            c[m++] = i;
-        }
+        ccomp = 0;
     }
     if (m > 1) {
         text_new ();
@@ -3104,36 +4015,63 @@ unsigned char s_stow_where (void)
         for (f = 0; f < m; ++f) {
             put ("|");
             put (utoa (item_at (c[f])->id, b, 10));
+            if (q[f]) {
+                put ("p");
+            }
         }
         put ("|");
         return IR_WHICH;
     }
-    if (m && c[0] != pack) {
-        iq.kind = IO_PUT;                       /* (Into that one: a put, by its id) */
-        iq.into[0] = '#';
-        utoa (item_at (c[0])->id, iq.into + 1, 10);
+one:
+    if (m && (c[0] != pack || q[0])) {
+        iq.kind = IO_PUT;                       /* (Into that one: a put, by its id; the side pocket by its own name) */
+        if (q[0]) {
+            strcpy (iq.into, "side pocket");
+        } else {
+            iq.into[0] = '#';
+            utoa (item_at (c[0])->id, iq.into + 1, 10);
+        }
     }
     return 0;
 }
 #pragma static-locals (pop)
 #pragma rodata-name (pop)
 #pragma code-name (pop)
-unsigned char stow_where (void);                /* (Part 104's: its stub) */
+unsigned char stow_where (void);                /* (Part waterskin's: its stub) */
 
-#define STRIP_T         100
+#define TK_N            5                       /* (The kinds "take all from" names, at most: more, "everything") */
+extern unsigned char tk_n;                      /* (Part inventory's: the kinds taken, kept as they're taken; its stubs) */
+void __fastcall__ took_kind (unsigned n);
+void __fastcall__ took_list (char* b);
+static unsigned char __fastcall__ moved_ (unsigned char op);
 unsigned char __fastcall__ s_moved (unsigned char op)
+{
+    unsigned char r = moved_ (op);
+    unsigned a = wpend_a;
+
+    hmode = 0;
+    if (a) {
+        wpend_a = 0;
+        way_close (wpend_c, a);                 /* (A count's way closed at its last, after its words: Ac5's, told as a
+                                                **   take of one tells it, its time the count's) */
+    }
+    return r;
+}
+
+static unsigned char __fastcall__ moved_ (unsigned char op)
 {
     static unsigned want, got, t, c;
     static unsigned char r, mode, times, kind, sa, away, parted;
     unsigned n;
     char b[24];
+    char* mk;
 
     if (op == IO_STOW && !iq.count && stow_where ()) {
         return IR_WHICH;                        /* (Several places it fits: where, asked) */
     }
     want = iq.count == CT_ALL ? 0xFFFF : iq.count;
     got = t = 0;
-    times = away = 0;
+    times = away = tk_n = 0;
     kind = 0;
     win = 0;
     take_cnt = 0;
@@ -3146,17 +4084,17 @@ unsigned char __fastcall__ s_moved (unsigned char op)
     }
     mode = op == IO_GET ? HW_GONE : op == IO_DROP ? HW_CARRIED : op == IO_TAKE ? (win ? HW_IN : HW_HAND) : HW_HAND;
     text_new ();
+    hmode = iq.count && op >= IO_STOW && op <= IO_TAKE ? HQ_COUNT : 0;   /* (A count's handling: its ways kept open
+                                                **   till its last, their words kept, each thing's own cut, wend's) */
     for (;;) {
         wforce = 0;
-        n = op == IO_TAKE && !win ? 0 : pick (iq.name, mode);
-        if (op == IO_GET && !times && n && csum > item_at (n)->qty && !iq.count && !wsel && *iq.name != '#') {
-            hub_map (0);                        /* (Several of the name lying about, all told: which, perhaps; one, as
-                                                **   ever, no second pass of the store nor the parts' swaps for it: a
-                                                **   take's answer as quick as it was, 2026-11-06) */
-            if (!(HUB->pc_lump & (PL_MORE | PL_ALL)) && which ()) {
-                return IR_WHICH;                /* (Several that differ: which, asked) */
-            }
-            n = pick (iq.name, mode);           /* (All alike: the chooser's, as ever; rec and the rest its again) */
+        if (pre_n) {
+            n = pre_n - 1;                      /* (A take of one: chosen by part serve's take_which, asked which
+                                                **   there, its pass's choice: no second pass, nor part ui_requests copied
+                                                **   in again) */
+            pre_n = 0;
+        } else {
+            n = op == IO_TAKE && !win ? 0 : pick (iq.name, mode);
         }
         if (!times && iq.count == CT_HALF) {
             want = csum > 1 ? csum >> 1 : 1;    /* (Half of all there are: a lot's count, or the things alike) */
@@ -3172,8 +4110,16 @@ unsigned char __fastcall__ s_moved (unsigned char op)
         }
         wforce = n;
         handled = n;
+        mk = tp;
+        wend = 0;
         r = op == IO_GET ? (n ? get (n) : IR_NONE) : op == IO_DROP ? (n ? put_down_here (n) : IR_NONE) :
             (cat_map (), o_handle ());
+        if (hmode && (r == IR_OK || times)) {
+            hub_map (UI_BANK);                  /* (Its words cut but its way's: the count's told at its end) */
+            tp = wend > mk ? wend : mk;
+            *tp = 0;
+            hub_map (0);
+        }
         if (r != IR_OK) {
             if (parted) {
                 join (n);                       /* (Not moved: the part a lot with the rest again) */
@@ -3184,20 +4130,22 @@ unsigned char __fastcall__ s_moved (unsigned char op)
             }
             if (times) {
                 r = IR_OK;                      /* (Some moved: those told; this one's words not) */
-                text_new ();
+                if (!hmode) {
+                    text_new ();
+                }
             }
             break;
         }
         n = handled;
         kind = item_at (n)->kind;
         got += item_at (n)->qty;
-        rs_ok |= 4;                             /* (The rest by the lump, their levels paid: part 85's) */
+        if (op == IO_TAKE && !*iq.name) {
+            took_kind (n);                      /* (Each kind taken and its count: "take all from the case" names them,
+                                                **   the user's, 2026-11-17) */
+        }
+        rs_ok |= 4;                             /* (The rest by the lump, their levels paid: part reach_steps's) */
         sa = last_sa;
         t += took;
-        if (win && op == IO_TAKE && (item_at (win)->kind == KI_BODY || item_at (win)->kind == KI_BONES) &&
-            (kind_of (kind)->flags & K_WEAR)) {
-            t += STRIP_T;                       /* (Stripped from a body: twice a doff's 5 seconds, the user's, 2026-11-03) */
-        }
         join (n);
         ++times;
         if (*iq.name == '#' && !(kind_of (kind)->form & KF_COUNT)) {
@@ -3216,13 +4164,23 @@ unsigned char __fastcall__ s_moved (unsigned char op)
     took = t;
     rs_ok &= 3;
     if (r == IR_OK && (iq.count || times > 1)) {
-        text_new ();                            /* (Their words by the count: "You take 4 rations.") */
+        if (!hmode) {
+            text_new ();                        /* (Their words by the count: "You take 4 rations."; a count's
+                                                **   handling, its ways' words before them) */
+        }
         many (b, got, kind);
         if (want != 0xFFFF && got < want && !away) {
-            put (op == IO_DROP ? "You have only " : got == 1 ? "There is only " : "There are only ");
+            if (op == IO_DROP) {
+                put ("You drop ");           /* ("You have only one." the UI's first words, as it carries fewer than
+                                                **   it counted, its own view: sway.c's count20, 2026-11-18) */
+            } else {
+                put (got == 1 ? "There is only " : "There are only ");
+            }
             if (op <= IO_DROP || op == IO_TAKE) {   /* ("There are only 2 there; you take both.", the user's, 2026-11-06) */
-                put (got == 1 ? "one" : utoa (got, b, 10));
-                put (op == IO_DROP ? "; you put down " : " there; you take ");
+                if (op != IO_DROP) {
+                    put (got == 1 ? "one" : utoa (got, b, 10));
+                    put (" there; you take ");
+                }
                 put (got == 1 ? "it." : got == 2 ? "both." : "them all.");
                 return r;
             }
@@ -3231,7 +4189,11 @@ unsigned char __fastcall__ s_moved (unsigned char op)
         }
         if (op == IO_GET || op == IO_DROP || op == IO_TAKE) {
             put (op == IO_DROP ? "You put down " : "You take ");
-            put (b);
+            if (op == IO_TAKE && !*iq.name) {
+                took_list (b);                  /* ("You take a chisel and a key from the case.") */
+            } else {
+                put (b);
+            }
             if (op == IO_TAKE) {
                 put (" from the ");
                 put (kind_of (item_at (win)->kind)->name);
@@ -3247,10 +4209,10 @@ unsigned char __fastcall__ s_moved (unsigned char op)
 }
 
 /* How many of kind k, in words, into b: "a sack", "two sacks", "12 sacks"; a lot counted (KF_COUNT), its count in
-** digits, "4 rations"; one of a lot, "a ration", "a penny" (part 105's since 2026-11-06, part 35's room: through its
-** stub; an inventory's alike the quicker, part 105 the smaller to swap in) */
-#pragma code-name (push, "SW105CODE")
-#pragma rodata-name (push, "SW105RODATA")
+** digits, "4 rations"; one of a lot, "a ration", "a penny" (part inventory's since 2026-11-06, part by_count's room: through its
+** stub; an inventory's alike the quicker, part inventory the smaller to swap in) */
+#pragma code-name (push, "SW_inventory_CODE")
+#pragma rodata-name (push, "SW_inventory_RODATA")
 void __fastcall__ s_many (char* b, unsigned n, unsigned char k)
 {
     static const char* const few[11] = { "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
@@ -3258,6 +4220,11 @@ void __fastcall__ s_many (char* b, unsigned n, unsigned char k)
     const struct kind* p = kind_of (k);
     unsigned char i, c;
 
+    if (!*iq.name && iq.kind == IO_TAKE && tk_n > TK_N) {   /* ("Take all from the case", more kinds than its list names:
+                                                **   all of them, or all that would come, any left in it, pick's) */
+        strcpy (b, pick ("", HW_IN) ? "what you can" : "everything");
+        return;
+    }
     if (n == 1) {
         strcpy (b, p->flags & K_PLURAL && !(p->form & KF_COUNT) ? "some " : strchr ("aeiou", p->name[0]) ? "an " : "a ");
     } else if (n <= 10 && !(p->form & KF_COUNT)) {
@@ -3287,11 +4254,57 @@ void __fastcall__ s_many (char* b, unsigned n, unsigned char k)
     }
     strcat (b, p->name + i);
 }
+
+/* "Take all from the case" names what's taken in one list (the user's, 2026-11-17: "You take a chisel and a key from
+** the case."): each kind taken and its count, kept as it's taken (s_moved's: thing n; TK_N kinds at most, more
+** "everything", s_many's b), then said, each by its count's words (s_many's), into b and the text */
+unsigned char tk_n;                             /* (The main RAM's: kept across the parts' swaps) */
+static unsigned char tk_k[TK_N];
+static unsigned tk_q[TK_N];
+#pragma static-locals (push, off)
+void __fastcall__ s_took_kind (unsigned n)
+{
+    unsigned char j, k = item_at (n)->kind;
+
+    if (tk_n > TK_N) {
+        return;
+    }
+    for (j = 0; j < tk_n && tk_k[j] != k; ++j) {
+    }
+    if (j == TK_N) {
+        tk_n = TK_N + 1;
+        return;
+    }
+    if (j == tk_n) {
+        tk_k[tk_n++] = k;
+        tk_q[j] = 0;
+    }
+    tk_q[j] += item_at (n)->qty;
+}
+
+void __fastcall__ s_took_list (char* b)
+{
+    unsigned char j;
+
+    if (tk_n > TK_N) {
+        put (b);                                /* (More kinds than it names: "everything", s_many's) */
+        return;
+    }
+    for (j = 0; j < tk_n; ++j) {
+        s_many (b, tk_q[j], tk_k[j]);
+        put (b);
+        put (j + 2 == tk_n ? " and " : j + 1 < tk_n ? ", " : "");
+    }
+}
+#pragma static-locals (pop)
 #pragma rodata-name (pop)
 #pragma code-name (pop)
 
-/* (Part 16's: I_TAKE's walk over to a thing, a count taken up as it gets there: the request as it was, its count;
-** wgame.c's take_up) */
+/* (Part game_rules's: I_TAKE's walk over to a thing, a count taken up as it gets there: the request as it was, its count;
+** wgame.c's take_up, its one caller, in its part since 2026-11-18: part by_count's room, its call of s_moved the swap
+** take_up's call of it was) */
+#pragma code-name (push, "SW_game_rules_CODE")
+#pragma rodata-name (push, "SW_game_rules_RODATA")
 unsigned char s_take_rest (void)
 {
     if (!take_cnt) {
@@ -3304,14 +4317,16 @@ unsigned char s_take_rest (void)
     wnot = win = wforce = 0;
     return s_moved (IO_GET);
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 #pragma static-locals (pop)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 36 (its own, slice 4.1's): what closes worked; a tool's wear, a thing described (part 11's, its room) */
-#pragma code-name (push, "SW36CODE")
-#pragma rodata-name (push, "SW36RODATA")
+/* ==== Part shut_work (its own, slice 4.1's): what closes worked; a tool's wear, a thing described (part things_listed's, its room) */
+#pragma code-name (push, "SW_shut_work_CODE")
+#pragma rodata-name (push, "SW_shut_work_RODATA")
 #pragma static-locals (push, on)
 
 /* ---- What closes worked (IO_SHUT, the user's: "open the chest", "open the sack"; the catalogue's KF_CLOSES: a lid, a
@@ -3324,38 +4339,10 @@ unsigned char s_take_rest (void)
 ** time in the request's x (tenths); IR_NONE if there's no such thing.  Picking and forcing timed work (HOUSE.md's long
 ** tasks): begun (its long task's kind in qty, its thing's in item: its first words the UI's), its test made and its
 ** outcome told as it's done (IO_DONE, the UI's as its time's up) */
-static void __fastcall__ say3 (const char* a, const char* b, const char* c)
-{
-    put (a);
-    put (b);
-    put (c);
-}
+void __fastcall__ and_last (char* from);        /* (The list's last ", " made " and ": part inside's; its own copy here
+                                                **   till one7's, this part's room spread over the banks) */
 
-/* (The list's last ", " made " and ": part 61's and_last, its own copy) */
-static void __fastcall__ and_last36 (char* from)
-{
-    char* p;
-    char* l = 0;
-    unsigned char d = 0;
-
-    hub_map (UI_BANK);
-    for (p = from; *p; ++p) {                   /* (The list's last ", ", not in a thing's own "(in it: ...)") */
-        if (*p == '(') {
-            ++d;
-        } else if (*p == ')') {
-            --d;
-        } else if (!d && *p == ',' && p[1] == ' ') {
-            l = p;
-        }
-    }
-    if (l && tp + 4 < UIREC->things_text + sizeof UIREC->things_text) {
-        memmove (l + 5, l + 2, strlen (l + 2) + 1);
-        memcpy (l, " and ", 5);
-        tp += 3;
-    }
-    hub_map (0);
-}
-
+static unsigned char rv_c;                      /* (The compartment opened: shut_work's) */
 static void __fastcall__ reveal (unsigned n)
 {
     static const char* const full[6] = { ": it's empty.", ": it's nearly empty.", ": it's a quarter full.",
@@ -3370,7 +4357,12 @@ static void __fastcall__ reveal (unsigned n)
         put (full[!rec.fuel ? 0 : rec.fuel >= w ? 5 : 1 + rec.fuel * 4 / w]);
         return;
     }
-    if (!items (0, IN_X | IN_ITEM, n)) {
+    lst_c = comp_of (item_at (n)->kind, 1) ? rv_c : 0xFF;   /* (The compartment opened's alone: its inside, not what's
+                                                **   on its lid, step 6b's; a drawer's) */
+    for (w = 0; (w = items (w, IN_X | IN_ITEM, n)) != 0 && lst_c != 0xFF && icomp (w) != rv_c; ) {
+    }
+    if (!w) {
+        lst_c = 0xFF;
         put (": it's empty.");
         return;
     }
@@ -3379,73 +4371,34 @@ static void __fastcall__ reveal (unsigned n)
     t0 = tp;
     hub_map (0);
     listed (n);
-    and_last36 (t0);
+    lst_c = 0xFF;
+    and_last (t0);
     put (".");
 }
 
-static signed char __fastcall__ tested (unsigned char p, signed char steps)
-{
-    struct req* r;
-    signed char g;
+/* (The lid deed, every actor's: part robbery's, wfight.c's lid_deed; its key and lockpicks tool_of's, its tests act_test's,
+**   its noise and time act_noise's; things.c's key_fits, box_act and tested before, the character's own, one7's) */
+void __fastcall__ slide (unsigned n);          /* (Part inside's: what's on a lid slid off) */
+void __fastcall__ own_comps (struct item* q);  /* (Part inside's: a thing's compartments made its own) */
 
-    hub_map (0);
-    r = &HUB->slot[SLOT_UI];                    /* (The UI's: it waits on this request meanwhile) */
-    r->kind = RS_TEST;
-    r->actor = 0;
-    r->a = p;
-    r->b = 0;
-    r->steps = steps;
-    r = hub_ask (SLOT_UI);
-    g = r->grade;
-    if (r->result) {
-        g = -100;                               /* (No tools for it: lockpicks) */
-    }
-    r->state = REQ_FREE;
-    return g;
-}
-
-/* A key the character carries (in hand, on it, in what it carries) that fits the lock of thing number id (its number
-** in the key's size and thick: HOUSE.md's keys that fit, 2026-10-27): 1; 2, keys but none that fits; 0, none */
-static unsigned char __fastcall__ key_fits (unsigned id)
-{
-    unsigned i = 0, j;
-    unsigned char r = 0;
-    struct item* p;
-
-    while ((i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0) {
-        if (item_at (i)->kind != KI_KEY) {
-            continue;
-        }
-        for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
-        }
-        if (item_at (j)->where != IW_ACTOR || item_at (j)->x) {
-            continue;
-        }
-        p = item_at (i);
-        if ((p->size | p->thick << 8) == id) {
-            rs_tool = i;
-            return 1;
-        }
-        r = 2;
-    }
-    return r;
-}
+SAY_PUT (say36)
 
 unsigned char s_shut_work (void)
 {
-    static const char* const opened[3] = { "You open the ", "You untie the ", "You unstopper the " };
-    static const char* const closed[3] = { "You close the ", "You tie the ", "You stopper the " };
-    struct msg m;
     const struct kind* k;
-    unsigned n, t = 20;                         /* (Its time: a minute's picking, 600, past a char's 255: it was 88
+    unsigned n, t;                              /* (Its time: a minute's picking, 600, past a char's 255: it was 88
                                                 **   tenths, a char's, till 2026-10-22) */
-    unsigned char w = iq.to & ~IO_DONE, s, c, ok = IR_NO, d = iq.to & IO_DONE, lt = 0;
-    signed char g;
-    char nm[14];
+    unsigned char w = iq.to & ~IO_DONE, d = iq.to & IO_DONE, cc, r, lt, o, sl;
+    char nm[CN_LEN];
     unsigned st;
 
     text_new ();
-    if (!(n = at_hand (iq.name))) {
+    wcn = 1;                                    /* (Or a compartment of one by its own name: "open the drawer", the
+                                                **   user's, 2026-11-16) */
+    n = at_hand (iq.name);
+    wcn = 0;
+    cc = n ? wcomp : 0;
+    if (!n) {
         if (afar) {
             hub_map (0);
             HUB->ireq.x = far_x;
@@ -3461,125 +4414,56 @@ unsigned char s_shut_work (void)
         reach_from (n);                         /* (Its reach, as it's begun: HOUSE.md's) */
     }
     fetch (&rec, n);
-    st = rec.where == IW_ITEM ? rec.x : 0;      /* (What it's in: reached into first, past the refusals: part 85's) */
+    st = rec.where == IW_ITEM ? rec.x : 0;      /* (What it's in: reached into first, past the refusals: part reach_steps's) */
     k = kind_of (rec.kind);
     strcpy (nm, k->name);
-    c = (k->keeps & KF_CLOSES) >> 5;
-    s = rec.shut;
-    if (!c) {
-        if (k->flags & K_CONTAINER) {
-            say3 ("The ", nm, " has no lid.");
-        } else {
-            say3 (w == PA_CLOSE ? "You can't close the " : "You can't open the ", nm, ".");
-        }
-        return IR_NO;
+    if (cc && comp_of (rec.kind, cc) && (crow.noun & CN_MASK) == CN_LID) {
+        cc = 0;                                 /* ("Open the lid": its holder's, the chest's) */
     }
-    --c;
-    if ((w == PA_LOCK || w == PA_UNLOCK) && (s & (IS_LOCK | IS_BURST | IS_CLOSED)) == (IS_LOCK | IS_CLOSED) &&
-        ((s & IS_LOCKED) != 0) == (w == PA_UNLOCK) && (lt = key_fits (rec.id)) == 1) {
-        if (reach_step (rs_tool, RS_TOOL)) {
-            return IR_NO;                       /* (Its key got out: a tool's steps) */
+    rv_c = cc;                                  /* (What it shows opened: that compartment's, reveal's) */
+    if (!d) {                                   /* (The lid deed asked first: its reach, the character's, before it's
+                                                **   done; a key's got out, the lockpicks, what it's in reached into) */
+        lid_deed (0, n, cc, w | LD_PLAN);
+        if (wk.out == IR_OK && ((wk.link && reach_step (rs_tool, RS_TOOL)) || reach_step (0, st) ||
+            (wk.task == LT_PICK && (memcpy (yn, "picks\0", 7), tool_reach (yn))))) {
+            return IR_NO;                       /* (A step of the reach first: part reach_steps's; the lockpicks' keys
+                                                **   in the main RAM, this part gone as tool_reach's copied in) */
         }
-        s ^= IS_LOCKED;                         /* (With its own key: no test, a few seconds) */
-        say3 (w == PA_LOCK ? "You lock the " : "You unlock the ", nm, " with its key.");
-        t = 30;
-        lt = 0;
-        ok = IR_OK;
-        goto done;
     }
-    if (w == PA_LOCK) {
-        say3 ("The ", nm, !(s & IS_LOCK) ? " has no lock." : s & IS_BURST ? "'s lock is broken." : s & IS_LOCKED ?
-            " is locked already." : " has a lock, but you have no key to it.");
-        return IR_NO;
+    r = lid_deed (0, n, cc, w | (d ? LD_DONE : 0));   /* (The one lid deed, every actor's: part robbery's) */
+    lt = wk.task;
+    t = (unsigned) wk.tt;
+    o = wk.open;
+    sl = wk.climb;
+    if (cc && r != SA_SHUT) {
+        comp_of (rec.kind, cc);
+        strcpy (nm, cnouns[crow.noun & CN_MASK]);   /* (A compartment by its own name; its holder's, closed: "The case is
+                                                **   closed.") */
     }
-    if (w == PA_CLOSE) {
-        if (s & IS_CLOSED) {
-            say3 ("The ", nm, " is closed already.");
-            return IR_NO;
-        }
-        s |= IS_CLOSED;
-        say3 (closed[c], nm, c == 1 ? " shut." : ".");
-        ok = IR_OK;
-    } else if (!(s & IS_CLOSED)) {
-        say3 ("The ", nm, w == PA_UNLOCK && (s & IS_LOCK) ? " isn't locked: it's open." : " is open already.");
-        return IR_NO;
-    } else if (w == PA_UNLOCK) {
-        if (!(s & IS_LOCKED)) {
-            say3 ("The ", nm, s & IS_LOCK ? " isn't locked." : " has no lock.");
-            return IR_NO;
-        }
-        if ((g = tested (P_PICKLOCK, -1 - (signed char) (rec.quality / 3))) == -100) {
-            put (lt ? "Your key doesn't fit its lock." : "You have nothing to pick its lock with.");
-            return IR_NO;
-        }
-        lt = 0;
-        if (!d) {
-            memcpy (yn, "picks\0", 7);          /* (Its keys in the main RAM: this part gone as tool_reach's copied in) */
-            if (reach_step (0, st) || tool_reach (yn)) {
-                return IR_NO;
-            }
-            t = 600;                            /* (The means to hand: a minute a try, as a door's, a long task, its
-                                                **   test made again at its end; the lockpicks' reach first) */
-            lt = LT_PICK;
-        } else if (g > 0) {
-            s &= ~IS_LOCKED;
-            say3 ("You pick the lock of the ", nm, ".");
-        } else {
-            say3 ("You fail to pick the lock of the ", nm, ".");
-        }
-        ok = IR_OK;
-    } else if (s & IS_LOCKED) {
-        if (w != PA_FORCE) {
-            say3 ("The ", nm, " is locked.");
-            return IR_NO;
-        }
-        if (!d) {
-            if (reach_step (0, st)) {
-                return IR_NO;
-            }
-            hub_map (0);
-            m.kind = E_NOISE;                   /* (Loud: a lock burst, or a lid wrenched at, ten seconds' of it, its
-                                                **   test at its end) */
-            m.who = 0;
-            m.a = 6;
-            m.b = NZ_WORK;
-            m.w1 = HUB->pc_x;
-            m.w2 = HUB->pc_y;
-            m.t = HUB->now;
-            hub_event (&m);
-            t = 100;
-            lt = LT_FORCE;
-        } else if (tested (P_FORCE, (rec.mat == MT_WOOD ? 0 : -2) - (signed char) (rec.quality / 3)) > 0) {
-            s = (s & ~(IS_LOCKED | IS_CLOSED)) | IS_BURST;
-            say3 ("You force the ", nm, ", and its lock bursts open");
-            reveal (n);
-        } else {
-            say3 ("The ", nm, " holds: its lock doesn't give.");
-        }
-        ok = IR_OK;
-    } else {
-        s &= ~IS_CLOSED;                        /* (Opened; forced open, one not locked: what it shows told) */
-        say3 (opened[c], nm, "");
-        reveal (n);
-        ok = IR_OK;
+    if (r != LD_NONE) {
+        say36 (r, r == SA_SHUT || r == SA_NO_FIT || r == SA_NO_PICKS ? "" : nm, r == SA_SHUT ? nm : "");
     }
-done:
-    if (!d && !lt && reach_step (0, st)) {
-        return IR_NO;                           /* (What it's in reached into first: part 85's) */
+    if (o) {
+        reveal (n);                             /* (What it shows: its inside, alike told together) */
     }
-    item_at (n)->shut = s;
+    if (sl) {
+        slide (n);                              /* (Opened, forced open: what's on its lid slides off, told) */
+    }
     hub_map (0);
+    if (wk.out != IR_OK) {
+        return IR_NO;
+    }
     HUB->ireq.x = d ? 0 : t;                    /* (Done: its time spent already) */
     HUB->ireq.qty = lt;                         /* (Begun: its first words the UI's) */
     HUB->ireq.item = rec.kind;
-    return ok;
+    return IR_OK;
 }
 
 #pragma static-locals (pop)
 
-/* ==== Part 61: what's in a thing (part 36's, its room: the keys that fit, 2026-10-27) */
-#pragma code-name (push, "SW61CODE")
-#pragma rodata-name (push, "SW61RODATA")
+/* ==== Part inside: what's in a thing (part shut_work's, its room: the keys that fit, 2026-10-27) */
+#pragma code-name (push, "SW_inside_CODE")
+#pragma rodata-name (push, "SW_inside_RODATA")
 
 /* ---- What's in a thing, or on it (IO_INSIDE, the user's, 2026-10-21: "look in the sack", "look on the table", "look
 ** into the well"): the thing named (to hand: carried, or within reach; seen but out of reach, IR_NOT_HERE: the UI
@@ -3587,8 +4471,9 @@ done:
 ** candle and two chisels."; "The sack is empty."; "The chest is closed." (nothing in it seen); a well's shaft; a
 ** thing that holds nothing, "You can't see into the sword."  The request's to 1: as it's examined (it's named
 ** already: "In it lie ..."; a thing that holds nothing, no words); | 2, after the words there already (a look at it:
-** part 39's) */
-static void __fastcall__ and_last (char* from)
+** part look_on's); 8, a compartment looked at by its own name ("look at the drawer", part look_on's): its state, then what's in
+** it */
+void __fastcall__ s_and_last (char* from)
 {
     char* p;
     char* l = 0;
@@ -3616,15 +4501,21 @@ unsigned char s_inside (void)
 {
     const struct kind* k;
     unsigned n, j;
-    unsigned char f, kk, on, pl = 0, to = iq.to;
-    char nm[20];
+    unsigned char f, kk, on, pl, to = iq.to, w = iq.to & 4, cc = 0, hk, hs, multi, did = 0, ic;
+    unsigned hf;
+    char nm[CN_LEN + 4], hn[CN_LEN + 4];
     char* t0;
 
     if (!(to & 2)) {
         text_new ();
     }
     to &= 1;
-    if (!(n = at_hand (iq.name))) {
+    wcn = !to;                                  /* ("Look in the drawer": a compartment by its own name, the user's,
+                                                **   2026-11-16) */
+    n = at_hand (iq.name);
+    wcn = 0;
+    ic = n ? wcomp : 0;
+    if (!n) {
         if (afar) {
             hub_map (0);
             HUB->ireq.x = far_x;
@@ -3643,7 +4534,6 @@ unsigned char s_inside (void)
     if (!to) {
         strcat (nm, k->name);
     }
-    on = kk & KF_ON ? 1 : f & K_BELT ? 2 : 0;
     if (!(f & (K_CONTAINER | K_BELT)) && !(kk & KF_ON)) {
         if (!to) {
             put (rec.kind == KI_WELL ? "The well's shaft drops away into the dark." : "You can't see into ");
@@ -3654,46 +4544,131 @@ unsigned char s_inside (void)
         }
         return IR_OK;
     }
-    if (rec.shut & IS_CLOSED) {
-        put (to ? "It's closed." : "The ");
-        if (!to) {
-            put (nm + 4);
-            put (" is closed.");
+    hk = rec.kind;                              /* (Its compartments, step 6b's: "look on the chest" its lid's top, a
+                                                **   look in its inside, examined each that holds something) */
+    hs = rec.shut;
+    hf = rec.fuel;
+    if ((iq.to & 8) && ic) {                    /* (A compartment looked at, iq's to 8: itself, not its holder, the user's,
+                                                **   2026-11-17: "The drawer is closed and locked.", "The side pocket is
+                                                **   untied. In it lies a coin."; a lid's top its holder's lid's state) */
+        comp_of (hk, ic);
+        strcpy (hn, cnouns[crow.noun & CN_MASK]);   /* (Its name: the catalogue's bank's, in the window) */
+        put ("The ");
+        put (hn);
+        put (" is ");
+        f = crow.keeps & KF_CLOSES;
+        on = (hs & IS_SHUT_C (ic)) || ((crow.noun & CC_INNER) && (hs & IS_CLOSED));
+        did = (hf & CS_AT (ic, CS_LOCKED)) != 0;
+        if (!f) {
+            f = kk & KF_CLOSES;                 /* (A lid's top: its holder's lid, its lock; what's on it seen, the lid
+                                                **   shut or not) */
+            pl = hs & IS_CLOSED;
+            did = (hs & (IS_LOCKED | IS_BURST)) == IS_LOCKED;
+        } else {
+            pl = on;
         }
-        return IR_OK;
-    }
-    if (iq.kind == IO_INSIDE) {
-        if (reach_step (0, n)) {
-            return IR_NO;
+        put (f == KF_TIE ? (pl ? "tied shut" : "untied") : f == KF_STOPPER ? (pl ? "stoppered" : "unstoppered") : pl ?
+            "closed" : "open");
+        if (did) {
+            put (" and locked");
         }
-        reach_to (n);                           /* (Its reach, looked into: a pack worn taken off, HOUSE.md's) */
-    }
-    for (j = 0; (j = items (j, IN_X | IN_ITEM, n)) != 0; ) {
-        fetch (&rec, j);
-        pl += 1 + (rec.qty > 1 || (kind_of (rec.kind)->flags & K_PLURAL));
-    }
-    if (!pl) {
-        put (on == 1 ? "There's nothing on " : on == 2 ? "Nothing hangs from " : to ? "It's empty" : "The ");
-        if (on || !to) {
-            put (on ? nm : nm + 4);
+        put (".");
+        if (on) {
+            return IR_OK;                       /* (Closed: nothing in it seen) */
         }
-        put (on || to ? "." : " is empty.");
-        return IR_OK;
+        put (" ");
+        did = to = 1;                           /* (What's in it as examined, "In it lies ...", that one alone: no reach,
+                                                **   a look's) */
+        strcpy (hn, "it");
+    } else {
+        strcpy (hn, nm);
     }
-    put (on == 1 ? "On " : on == 2 ? "From " : "In ");
-    put (nm);
-    put (on == 2 ? (pl > 1 ? " hang " : " hangs ") : pl > 1 ? " lie " : " lies ");
-    hub_map (UI_BANK);
-    t0 = tp;
-    hub_map (0);
-    listed (n);
-    and_last (t0);
-    put (".");
-    return IR_OK;
+    multi = comp_of (hk, 1);
+    for (pl = 0; !ic && comp_of (hk, pl); ++pl) {
+        if (crow.prep == (w ? CP_ON : CP_IN) && !CS_UNSEEN (crow.noun, hf, pl)) {
+            cc = pl;                            /* (Its first that's on it, or in it, as said: a chest's lid's top, a
+                                                **   desk's drawer) */
+            break;
+        }
+    }
+    if (ic) {
+        cc = ic;                                /* (The one named: that one alone, its own name) */
+        w = 4;
+    }
+    for (;;) {
+        comp_of (hk, cc);
+        if (cc && CS_UNSEEN (crow.noun, hf, cc)) {
+            goto next;                          /* (Hidden, not found: not told) */
+        }
+        strcpy (nm, hn);
+        if (cc && crow.prep == CP_IN && (crow.noun & CN_MASK) && !(iq.to & 8)) {
+            strcpy (nm, to ? "its " : "the "); /* (One in it of its own name: "In the drawer lies a key.", "In its
+                                                **   side pocket lies a coin.") */
+            strcat (nm, cnouns[crow.noun & CN_MASK]);
+        }
+        on = crow.prep == CP_ON ? 1 : crow.prep == CP_HUNG ? 2 : 0;
+        pl = 0;
+        if (hs & IS_SHUT_C (cc)) {
+            if (!to || !multi) {
+                put (to ? "It's closed." : "The ");
+                if (!to) {
+                    put (nm + 4);
+                    put (" is closed.");
+                }
+            }
+            goto next;                          /* (Examined, said closed already: the look's) */
+        }
+        if (iq.kind == IO_INSIDE && !did) {
+            rs_cc = cc;
+            j = reach_step (0, n);
+            rs_cc = 0;
+            if (j) {
+                return IR_NO;
+            }
+            lv_c = cc;
+            reach_to (n);                       /* (Its reach, looked into: a pack worn taken off, HOUSE.md's) */
+            did = 1;
+        }
+        for (j = 0; (j = items (j, IN_X | IN_ITEM, n)) != 0; ) {
+            if (!multi || icomp (j) == cc) {
+                fetch (&rec, j);
+                pl += 1 + (rec.qty > 1 || (kind_of (rec.kind)->flags & K_PLURAL));
+            }
+        }
+        if (cc && to && !w) {
+            if (!pl) {
+                goto next;                      /* (Examined: another compartment told if it holds something) */
+            }
+            put (" ");
+        }
+        if (!pl) {
+            put (on == 1 ? "There's nothing on " : on == 2 ? "Nothing hangs from " : to ? "It's empty" : "The ");
+            if (on || !to) {
+                put (on ? nm : nm + 4);
+            }
+            put (on || to ? "." : " is empty.");
+            goto next;
+        }
+        put (on == 1 ? "On " : on == 2 ? "From " : "In ");
+        put (nm);
+        put (on == 2 ? (pl > 1 ? " hang " : " hangs ") : pl > 1 ? " lie " : " lies ");
+        hub_map (UI_BANK);
+        t0 = tp;
+        hub_map (0);
+        lst_c = multi ? cc : 0xFF;              /* (That compartment's alone) */
+        listed (n);
+        lst_c = 0xFF;
+        s_and_last (t0);
+        put (".");
+next:
+        if (!to || w || !comp_of (hk, ++cc)) {
+            return IR_OK;                       /* (A look in, or on: that one) */
+        }
+    }
 }
 
 /* The theme's kinds (the theme bank's, the UI's: theme.h) into the catalogue, after its own
-** (part 61's, part 13's room: 2026-10-27) */
+** (part inside's, part item_store's room: 2026-10-27) */
 void s_theme_kinds (void)
 {
     struct kind k;
@@ -3708,31 +4683,131 @@ void s_theme_kinds (void)
     hub_map (0);
 }
 
-/* Box b locked, key k made to fit it alone (the kit's, dq0 -k's "chest,iron key": outmake.c's rule, every making's;
-** HOUSE.md's keys that fit) */
-void __fastcall__ s_kit_lock (unsigned b, unsigned k)
+/* Thing q's compartments past its first made its own as it is (part item_store's s_make_own's, part inside's its room, the user's, 2026-11-16): one that closes
+** found closed, as its first is; one with a lock, locked one time in three; a hidden one there one time in two, by its
+** number, no dice: items.h's CS_* */
+void __fastcall__ s_own_comps (struct item* q)
 {
-    struct item* p;
-    unsigned id;
+    static unsigned char h, m, w;
+    static unsigned id;
 
-    make_own (b);
-    make_own (k);
-    p = item_at (b);
-    p->shut = IS_CLOSED | IS_LOCK | IS_LOCKED;
-    id = p->id;
-    p = item_at (k);
-    p->size = id;
-    p->thick = id >> 8;
+    id = q->id;
+    w = q->where == IW_SQUARE;
+    for (h = 1; comp_of (q->kind, h); ++h) {
+        m = crow.keeps & KF_CLOSES;
+        if (m && (w || m == KF_STOPPER)) {
+            q->shut |= IS_SHUT_C (h);
+        }
+        if ((crow.noun & CC_LOCK) && w && (unsigned char) (id * 53 + (id >> 2) + h) % 3 == 0) {
+            q->fuel |= CS_AT (h, CS_LOCKED);
+        }
+        if ((crow.noun & CC_HIDDEN) && ((unsigned char) (id * 37 + (id >> 3) + h) & 2)) {
+            q->fuel |= CS_AT (h, CS_NONE);
+        }
+    }
+}
+
+/* What's on its lid slid off as it's opened (the user's, 2026-11-16: "Things on a chest's lid slide off when it's opened"),
+** to the floor (its square's; a carried one's, the character's), told: "From the lid a chisel slides onto the floor."; the
+** world's look told it's changed (slid).  Every actor's opening (the user's, 2026-11-17: "a denizen opening a lid tips off
+** what lies on it"): n | SL_QUIET, a denizen's (wfight.c's den_pry), untold, as its opening is */
+void __fastcall__ s_slide (unsigned n)
+{
+    unsigned j, x, y;
+    unsigned char c, sn, pl = 0, q = n >> 15;
+    char* t0;
+
+    n &= ~SL_QUIET;
+    for (c = 1; comp_of (item_at (n)->kind, c) && (crow.noun & CN_MASK) != CN_LID; ++c) {
+    }
+    if (!comp_of (item_at (n)->kind, c)) {
+        return;                                 /* (No lid's top) */
+    }
+    for (j = 0; (j = items (j, IN_X | IN_ITEM, n)) != 0; ) {
+        if (ic_of (j) == c) {
+            pl += 1 + (item_at (j)->qty > 1 || (kind_at (j)->flags & K_PLURAL));
+        }
+    }
+    if (!pl) {
+        return;
+    }
+    if (!q) {
+        put (" From the lid ");              /* ("From the lid a chisel slides onto the floor.": its list the
+                                                **   UI's list renderer's, its words lower case) */
+        hub_map (UI_BANK);
+        t0 = tp;
+        hub_map (0);
+        lst_c = c;
+        listed (n);
+        lst_c = 0xFF;
+        s_and_last (t0);
+        put (pl > 1 ? " slide onto the floor." : " slides onto the floor.");
+    }
+    for (j = n; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
+    }
+    hub_map (0);
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
+    if ((ip = item_at (j))->where == IW_SQUARE) {
+        sn = ip->sn;                            /* (Where it stands; carried, the character's square) */
+        x = ip->x;
+        y = ip->y;
+    }
+    for (j = 0; (j = items (j, IN_X | IN_ITEM, n)) != 0; ) {
+        if (ic_of (j) == c) {
+            ip->where = IW_SQUARE;
+            ip->sn = sn;
+            ip->x = x;
+            ip->y = y;
+            sky_ask (j);
+            j = 0;                              /* (The list again: this one gone from it) */
+        }
+    }
+    slid = 1;
 }
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 62: a denizen's things made out (2026-10-27) */
-#pragma code-name (push, "SW62CODE")
-#pragma rodata-name (push, "SW62RODATA")
+/* Box b locked, key k made to fit it alone (the kit's, dq0 -k's "chest,iron key": outmake.c's rule, every making's;
+** HOUSE.md's keys that fit).  Part item_store's, the stock's (part inside's till 2026-11-17: its room, the headroom rule's, a
+** denizen's opening's slide) */
+#pragma code-name (push, "SW_item_store_CODE")
+#pragma rodata-name (push, "SW_item_store_RODATA")
+void __fastcall__ s_kit_lock (unsigned b, unsigned k)
+{
+    struct item* p;
+    unsigned id;
 
-/* (The list's last ", " made " and ": part 61's and_last, its own copy) */
+    unsigned char c;
+
+    make_own (b);
+    make_own (k);
+    for (c = 1; comp_of (item_at (b)->kind, c) && !(crow.noun & CC_LOCK); ++c) {
+    }
+    p = item_at (b);
+    if (comp_of (p->kind, c)) {
+        p = item_at (b);                        /* (A drawer's lock its holder's first: a desk's, 2026-11-16) */
+        p->shut |= IS_SHUT_C (c);
+        p->fuel |= CS_AT (c, CS_LOCKED);
+    } else {
+        p = item_at (b);
+        p->shut = IS_CLOSED | IS_LOCK | IS_LOCKED;
+    }
+    id = p->id;
+    p = item_at (k);
+    p->size = id;
+    p->thick = id >> 8;
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part gear_words: a denizen's things made out (2026-10-27) */
+#pragma code-name (push, "SW_gear_words_CODE")
+#pragma rodata-name (push, "SW_gear_words_RODATA")
+
+/* (The list's last ", " made " and ": part inside's and_last, its own copy) */
 static void __fastcall__ and_last62 (char* from)
 {
     char* p;
@@ -3767,43 +4842,100 @@ static void __fastcall__ and_last62 (char* from)
 ** the character's alone asks it yet */
 static const char gmake[10][9] = { "crude", "crude", "poor", "plain", "sound", "sound", "good", "fine", "fine",
     "master's" };                               /* (appraise.c's makes) */
-static unsigned char gd, geye, glv, gn, gfar;
+static unsigned char gd, geye, glv, gn, gfar, gfo;     /* (gfo: the denizen a person, "they": the hub's folk,
+                                                **   2026-11-17) */
 static struct item gr;
 
+/* Thing gr's words, n of them alike (gfine: assessed, near enough, its make and its condition too): "a dagger", "two
+** good pouches", "a good dagger (rusted)" (its condition in brackets, not a list's comma: "a good dagger and rusted" till
+** 2026-11-24, and_last62's) */
+static unsigned char gfine;
+static void __fastcall__ gwords (unsigned char n)
+{
+    const struct kind* k = kind_of (gr.kind);
+    unsigned char life, m;
+    char nm[28];
+    char* s;
+
+    if (n > 1) {
+        many (nm, n, gr.kind);                  /* ("two pouches": part inventory's) */
+        s = strchr (nm, ' ');
+        *s++ = 0;
+        put (nm);
+        put (" ");
+        if (gfine) {
+            put (gmake[gr.quality % 10]);
+            put (" ");
+        }
+        put (s);
+    } else {
+        strcpy (nm, k->name);
+        if (!(k->flags & K_PLURAL)) {
+            put (gfine ? (strchr ("aeiou", gmake[gr.quality % 10][0]) ? "an " : "a ") : strchr ("aeiou", nm[0]) ? "an " : "a ");
+        }
+        if (gfine) {
+            put (gmake[gr.quality % 10]);
+            put (" ");
+        }
+        put (nm);
+    }
+    if (gfine) {                                /* (Assessed, near enough: its condition) */
+        life = gr.dur_max ? (unsigned char) (gr.dur / (gr.dur_max / 10 + 1)) : 10;
+        if (life < 7) {
+            m = gr.mat;
+            put (life < 4 ? " (badly " : " (");
+            put (m == MT_IRON || m == MT_STEEL ? "rusted)" : m == MT_LEATHER ? "cracked)" : MT_TEXTILE (m) ? "frayed)" :
+                m == MT_WOOD ? "rotten)" : m == MT_SILVER || m == MT_BRONZE ? "tarnished)" : "worn down)");
+        }
+    }
+}
+
 /* Thing i's words, if the eyes make it out (gd its distance, geye the eyes, glv the level): a list's next, after
-** pre (the list's first) or ", "; in its carrier c (0 none): 1, or 0 (not made out: gfar) */
+** pre (the list's first) or ", "; in its carrier c (0 none): 1, or 0 (not made out: gfar).  One just like the list's
+** last, neither worn nor in a carrier, counted with it: "two pouches", not "a pouch and a pouch" (each thing its own,
+** told alike, as one look tells "Two giant rats": the invariants' twin, 2026-11-24) */
+static char* glast;                             /* (The list's last thing's words: where they begin, 0 none, how many */
+static unsigned char gcnt;                      /*   alike, their words) */
+static char gone[40];
 static unsigned char __fastcall__ gthing (unsigned i, const char* pre, unsigned c)
 {
     const struct kind* k;
-    unsigned char r, life, m;
-    char nm[14], cn[14];
+    unsigned char r, alone;
+    char cn[14];
+    char* w;
+    char* e;
 
     fetch (&gr, i);
     k = kind_of (gr.kind);
-    strcpy (nm, k->name);
     r = k->seen + (geye >> 1);
     if (gd > r) {
         gfar = 1;
         return 0;
     }
     put (gn++ ? ", " : pre);
-    if (!(k->flags & K_PLURAL)) {
-        put (glv == 2 && gd * 2 <= r ? (strchr ("aeiou", gmake[gr.quality % 10][0]) ? "an " : "a ") :
-            strchr ("aeiou", nm[0]) ? "an " : "a ");
-    }
-    if (glv == 2 && gd * 2 <= r) {              /* (Assessed, near enough: its make, its condition) */
-        put (gmake[gr.quality % 10]);
-        put (" ");
-        put (nm);
-        life = gr.dur_max ? (unsigned char) (gr.dur / (gr.dur_max / 10 + 1)) : 10;
-        if (life < 7) {
-            m = gr.mat;
-            put (life < 4 ? ", badly " : ", ");
-            put (m == MT_IRON || m == MT_STEEL ? "rusted" : m == MT_LEATHER ? "cracked" : m == MT_CLOTH ? "frayed" :
-                m == MT_WOOD ? "rotten" : m == MT_SILVER || m == MT_BRONZE ? "tarnished" : "worn");
+    gfine = glv == 2 && gd * 2 <= r;
+    alone = !c && (gr.flags & (I_WORN | I_HELD)) != I_WORN;
+    w = tp;
+    gwords (1);
+    if (alone) {
+        hub_map (UI_BANK);
+        e = tp;
+        if (glast && e - w < sizeof gone && !strcmp (w, gone)) {
+            tp = glast;                         /* (Its like's words and these taken back, said again counted) */
+            --gn;
+            hub_map (0);
+            gwords (++gcnt);
+            return 1;
         }
+        glast = w;
+        gcnt = 1;
+        strncpy (gone, w, sizeof gone - 1);
+        hub_map (0);
     } else {
-        put (nm);
+        glast = 0;
+    }
+    if ((gr.flags & (I_WORN | I_HELD)) == I_WORN) {
+        worn_put (i, gfo ? WH_THEY : WH_DEN);   /* (" on its left hand": part worn's, 2026-11-10; a person's "their") */
     }
     if (c) {
         strcpy (cn, kind_at (c)->name);
@@ -3883,11 +5015,11 @@ unsigned char s_gear_words (void)
     for (gd = 0xFF, k = 0; k < NACTORS; ++k) {  /* (The nearest of that name on its stratum) */
         hub_map (0);
         a = &HUB->actor[k];
-        if (!a->state || a->sn != HUB->pc_stratum || !strstr (a->name, iq.name)) {
+        if (!a->state || a->sn != HUB->pc.sn || !strstr (a->name, iq.name)) {
             continue;
         }
-        dx = a->x - HUB->pc_x;
-        dy = a->y - HUB->pc_y;
+        dx = a->x - HUB->pc.x;
+        dy = a->y - HUB->pc.y;
         dx = dx < 0 ? -dx : dx;
         dy = dy < 0 ? -dy : dy;
         d = dx > 250 || dy > 250 ? 250 : dx > dy ? dx : dy;
@@ -3895,6 +5027,7 @@ unsigned char s_gear_words (void)
             gd = d;
             best = k;
             did = a->did;
+            gfo = HUB->folk[k];
             strcpy (nm, a->name);
         }
     }
@@ -3909,6 +5042,7 @@ unsigned char s_gear_words (void)
     gfar = 0;
     for (part = 0; did && part < 3; ++part) {   /* (In hand, worn, at its belt) */
         gn = 0;
+        glast = 0;
         hub_map (UI_BANK);
         t0 = tp;
         for (i = 0; (i = items (i, IN_DEN, 0)) != 0; ) {
@@ -3917,12 +5051,12 @@ unsigned char s_gear_words (void)
             }
             fetch (&gr, i);
             if (part == 0 && (gr.flags & I_HELD)) {
-                gthing (i, any ? ". It holds " : " holds ", 0);
+                gthing (i, any ? gfo ? ". They hold " : ". It holds " : " holds ", 0);
             } else if (part == 1 && (gr.flags & (I_WORN | I_HIDDEN | I_HELD)) == I_WORN) {
                 if (kind_of (gr.kind)->flags & K_BELT) {
                     belt = i;
                 }
-                gthing (i, any ? ". It wears " : " wears ", 0);
+                gthing (i, any ? gfo ? ". They wear " : ". It wears " : " wears ", 0);
             }
         }
         if (part == 2 && belt) {
@@ -3932,7 +5066,8 @@ unsigned char s_gear_words (void)
                     continue;
                 }
                 j = kind_of (gr.kind)->slots ? items (0, IN_X | IN_ITEM, i) : 0;   /* (A carrier's: what's in it) */
-                gthing (j ? j : i, any ? ". At its belt: " : " has at its belt ", j ? i : 0);
+                gthing (j ? j : i, any ? gfo ? ". At their belt: " : ". At its belt: " : gfo ? " has at their belt " :
+                    " has at its belt ", j ? i : 0);
             }
         }
         if (gn) {
@@ -3940,7 +5075,8 @@ unsigned char s_gear_words (void)
             and_last62 (t0);
         }
     }
-    put (!any ? (did && gfar ? " is too far off for you to make out what it carries." : " carries nothing that you can see.") :
+    put (!any ? (did && gfar ? gfo ? " is too far off for you to make out what they carry." :
+        " is too far off for you to make out what it carries." : " carries nothing that you can see.") :
         gfar ? ". There's more you can't make out from here." : ".");
     return IR_OK;
 }
@@ -3948,22 +5084,20 @@ unsigned char s_gear_words (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* (Part 40's, its room: part 36's once, part 11's before it) */
-#pragma code-name (push, "SW40CODE")
-#pragma rodata-name (push, "SW40RODATA")
+/* (Part look_more's, its room: part shut_work's once, part things_listed's before it) */
+#pragma code-name (push, "SW_look_more_CODE")
+#pragma rodata-name (push, "SW_look_more_RODATA")
 
-/* The character's (on it, or in what it carries): part 10's on_pc, here too (wear's: a dig's every spell's, the
-** parts not swapped for it) */
+/* The character's (on it, or in what it carries): part things's on_pc, here too (wear's: a dig's every spell's, the
+** parts not swapped for it); or, wear_did not 0, an actor's own (its thing, or in one of its: the one-path plan's
+** digging, 2026-11-23) */
 static unsigned char __fastcall__ on_me (unsigned i)
 {
-    unsigned j;
-
-    for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
-    }
-    return item_at (j)->where == IW_ACTOR && !item_at (j)->x;
+    return t_holder (i) == (wear_did ? wear_did : T_PC);
 }
 
-/* A tool worn by a spell of work (the dig's: the referee's choice, by its key), by; its name in the request */
+/* A tool worn by a spell of work (the dig's: the referee's choice, by its key), by; its name in the request (the
+** character's; an actor's, wear_did its did, none: the UI's request left as it is) */
 void __fastcall__ s_wear (const char* key, unsigned char by)
 {
     char name[16];
@@ -3971,7 +5105,7 @@ void __fastcall__ s_wear (const char* key, unsigned char by)
     unsigned i = 0;
 
     strcpy (name, key);
-    while ((i = items (i, IN_ACTOR | IN_ITEM | IN_PORTAL, 0)) != 0) {
+    while ((i = items (i, wear_did ? IN_DEN | IN_ITEM : IN_ACTOR | IN_ITEM | IN_PORTAL, 0)) != 0) {
         fetch (&rec, i);
         if (!strcmp (kind_of (rec.kind)->tool, key) && on_me (i)) {
             p = item_at (i);
@@ -3981,7 +5115,9 @@ void __fastcall__ s_wear (const char* key, unsigned char by)
         }
     }
     hub_map (0);
-    strcpy (HUB->ireq.name, name);
+    if (!wear_did) {
+        strcpy (HUB->ireq.name, name);
+    }
 }
 
 #pragma code-name (pop)
@@ -3990,11 +5126,11 @@ void __fastcall__ s_wear (const char* key, unsigned char by)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 39 (its own, 2026-10-22, the user's: "look at the chest", "examine the sword", "check its condition"): a
-** thing looked at as anyone sees it, no test (IO_LOOK); its weight, its lock, it gone over for traps, part 40's, and a
-** thing described for the appraiser there too (IO_DESCRIBE: part 36's once, its room) */
-#pragma code-name (push, "SW39CODE")
-#pragma rodata-name (push, "SW39RODATA")
+/* ==== Part look_on (its own, 2026-10-22, the user's: "look at the chest", "examine the sword", "check its condition"): a
+** thing looked at as anyone sees it, no test (IO_LOOK); its weight, its lock, it gone over for traps, part look_more's, and a
+** thing described for the appraiser there too (IO_DESCRIBE: part shut_work's once, its room) */
+#pragma code-name (push, "SW_look_on_CODE")
+#pragma rodata-name (push, "SW_look_on_RODATA")
 #pragma static-locals (push, on)
 
 /* ---- A thing looked at (IO_LOOK: the request's to, LM_*), its words in the hub's text, as anyone sees it, no test:
@@ -4006,15 +5142,15 @@ void __fastcall__ s_wear (const char* key, unsigned char by)
 **             a simple one.")
 **   LM_COND   its wear and its damage alone ("Your sword is battered, its edge dulled.")
 **   LM_WEIGHT how heavy it is, felt in the hand or lifted where it lies ("The chest weighs about 30 pounds, with what's
-**             in it."), part 40's: out of reach, IR_NOT_HERE (walked over to first)
-**   LM_LOCK   its lock, its make, how hard it looks to pick (the picking is the test), part 40's
-**   LM_TRAPS  gone over for traps (a thing has none yet: "The chest shows no sign of a trap ..."), part 40's: out of
+**             in it."), part look_more's: out of reach, IR_NOT_HERE (walked over to first)
+**   LM_LOCK   its lock, its make, how hard it looks to pick (the picking is the test), part look_more's
+**   LM_TRAPS  gone over for traps (a thing has none yet: "The chest shows no sign of a trap ..."), part look_more's: out of
 **             reach, IR_NOT_HERE
 ** Too far off to make out (1 + sight / 2 + its kind's seen squares: HOUSE.md's noticing), its size alone; further
 ** off than NEAR_SQ, a look at it only (no closer look), and nothing in it */
-struct kind lk;                                 /* (The thing's kind, copied: its fields reached quickly, part 40's too) */
+struct kind lk;                                 /* (The thing's kind, copied: its fields reached quickly, part look_more's too) */
 unsigned char lpl, ld;                          /* (Its name a plural; how far off it is, in squares) */
-unsigned char lnw;                              /* (The words of a list said: part 42's too) */
+unsigned char lnw;                              /* (The words of a list said: part closer's too) */
 
 /* A word of a list ("lit, burning low": ", " before all but the first) */
 static void __fastcall__ word (const char* s)
@@ -4025,8 +5161,8 @@ static void __fastcall__ word (const char* s)
     put (s);
 }
 
-unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part 40's) */
-void __fastcall__ closer (unsigned char mode);  /* (Part 42's) */
+unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part look_more's) */
+void __fastcall__ closer (unsigned char mode);  /* (Part closer's) */
 
 static unsigned char __fastcall__ look_at (unsigned n);
 
@@ -4039,7 +5175,7 @@ void __fastcall__ s_look_on (unsigned n)
     r = look_at (n);
     hub_map (0);
     if (HUB->ropes) {
-        rope2 (RA_LOOK | n);                    /* (A rope in place: what it's tied to, how far it goes: part 98's) */
+        rope2 (RA_LOOK | n);                    /* (A rope in place: what it's tied to, how far it goes: part rope_untie's) */
     }
     if (rsteps | rbody) {
         n = reach_done (RD_SAID);               /* (Nothing owed after it) */
@@ -4064,18 +5200,21 @@ static unsigned char __fastcall__ look_at (unsigned n)
     text_new ();
     if (!n) {
         if (mode == LM_GO) {
-            closer (LM_GO);                     /* (A trap it knows of: part 42's room, its reply in ld) */
+            closer (LM_GO);                     /* (A trap it knows of: part closer's room, its reply in ld) */
             return ld;
         }
         return IR_NONE;
     }
     ld = seen_d > 99 ? 99 : seen_d;
     for (c = n, cl = 0; (p = item_at (c))->where == IW_ITEM; ) {
-        if (item_at (c = p->x)->shut & IS_CLOSED) {
-            cl = 1;                             /* (In a thing closed: not seen) */
-            px = c;
+        px = p->x;
+        if (in_shut (c)) {
+            cl = 1;                             /* (In a thing closed: not seen; on a chest's lid, seen) */
+            py = px;
         }
+        c = px;
     }                                           /* (Whose: the character's, on it or in what it carries; where it lies) */
+    px = py;
     if (cl) {
         put ("The ");
         put (kind_of (item_at (px)->kind)->name);
@@ -4104,6 +5243,11 @@ static unsigned char __fastcall__ look_at (unsigned n)
         put (lk.seen <= 2 ? "Something small" : lk.seen >= 5 ? "Something large" : "Something");
         goto off;
     }
+    if (wcomp && ld <= 1 && mode <= LM_CLOSE) {
+        iq.to = 8 | 2;                          /* (A compartment named, within reach: itself, open or closed, locked,
+                                                **   what's in it, not its holder: part inside's, the user's, 2026-11-17) */
+        return inside ();
+    }
     lpl = (lk.flags & K_PLURAL) || rec.qty > 1;
     put (mine ? "Your " : "The ");              /* What it is, and where */
     if (rec.qty > 1) {
@@ -4112,19 +5256,24 @@ static unsigned char __fastcall__ look_at (unsigned n)
     }
     put (lk.name);
     if (mode >= LM_WEIGHT) {
-        return look_more (n, mode);             /* (Its weight, its lock, it gone over for traps: part 40's) */
+        return look_more (n, mode);             /* (Its weight, its lock, it gone over for traps: part look_more's) */
     }
     put (lpl ? " are " : " is ");
     if (mode == LM_COND) {
-        closer (LM_COND);                       /* (Its condition alone: part 42's) */
+        closer (LM_COND);                       /* (Its condition alone: part closer's) */
         return IR_OK;
     }
     if (rec.where == IW_ACTOR) {
         put (where[rec.flags & I_HELD ? 2 + (rec.sn & IH_BOTH) : !(rec.flags & I_WORN)]);   /* (The hand it's in, its sn:
                                                 **   slice 4.1b's) */
+        if (rec.flags & I_WORN) {
+            worn_put (n, WH_LOOK);              /* (" on your left hand": part worn's, 2026-11-10) */
+        }
     } else if (rec.where == IW_ITEM) {
-        q = kind_of (item_at (rec.x)->kind);     /* (What it's in, or on) */
-        put (q->keeps & KF_ON || q->flags & K_BELT ? "on " : "in ");
+        sh = item_at (rec.x)->kind;             /* (What it's in, or on: its compartment's) */
+        sh = comp_of (sh, icomp (n)) && crow.prep != CP_IN;
+        q = kind_of (item_at (rec.x)->kind);
+        put (sh ? "on " : "in ");
         put (mine ? "your " : "the ");
         put (q->name);
     } else if (rec.where == IW_PORTAL) {
@@ -4169,15 +5318,19 @@ feet:
         }
         if (rec.wear >= 32) {
             word (!(lk.flags & K_BELT) && (lk.slots == FM_SWORD || lk.slots == FM_KNIFE) ?
-                (rec.wear >= 128 ? "dull" : "dulled") : "worn");
+                (rec.wear >= 128 ? "dull" : "dulled") : MT_TEXTILE (rec.mat) && rec.wear >= 128 ? (rec.wear ==
+                CL_BLOODY ? "bloody" : "soiled") : "worn");    /* (A cloth's cleanliness: HOUSE.md's bandages) */
         }
         if (sh & IS_LOCK) {
             word (sh & IS_BURST ? "its lock broken" : "with a lock");
         }
     }
-    c = (lk.flags & (K_CONTAINER | K_BELT) || lk.keeps & KF_ON) && !(sh & IS_CLOSED) && ld <= 1;
+    c = (lk.flags & (K_CONTAINER | K_BELT) || lk.keeps & KF_ON) && (!(sh & IS_CLOSED) || comp_of (rec.kind, 1)) &&
+        ld <= 1;                                /* (Closed, a chest's lid's top still told: step 6b's) */
     if (c && !items (0, IN_X | IN_ITEM, n)) {
-        word (lk.keeps & KF_ON ? "bare" : "empty");
+        if (!(sh & IS_CLOSED)) {
+            word (lk.keeps & KF_ON ? "bare" : "empty");
+        }
         c = 0;
     }
     tq = 0;
@@ -4189,10 +5342,10 @@ feet:
     if (mode) {
         if ((cl = (lk.form & (KF_SMALL | KF_COUNT)) == (KF_SMALL | KF_COUNT)) != 0) {
             rec.size = rec.thick = 0;           /* (A pile of coins: no measure, its size and thick its mints' shares;
-                                                **   its stamps told after, part 64's, 2026-10-28) */
+                                                **   its stamps told after, part mints's, 2026-10-28) */
         }
         handled = n;
-        closer (LM_CLOSE);                      /* (What a closer look shows besides: part 42's) */
+        closer (LM_CLOSE);                      /* (What a closer look shows besides: part closer's) */
         if (cl && ld <= NEAR_SQ) {
             mix_words (n);
         }
@@ -4209,10 +5362,10 @@ feet:
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 40 (its own, 2026-10-22): a thing's weight, its lock, it gone over for traps (part 39's look_at's: its
+/* ==== Part look_more (its own, 2026-10-22): a thing's weight, its lock, it gone over for traps (part look_on's look_at's: its
 ** name said already), and a thing described for the appraiser */
-#pragma code-name (push, "SW40CODE")
-#pragma rodata-name (push, "SW40RODATA")
+#pragma code-name (push, "SW_look_more_CODE")
+#pragma rodata-name (push, "SW_look_more_RODATA")
 #pragma static-locals (push, on)
 
 /* ---- A thing looked at closely (carried, or seen): what it truly is, in the request, for the appraiser's judgement
@@ -4244,7 +5397,7 @@ unsigned char __fastcall__ s_describe (const char* name)
     k = kind_of (rec.kind);
     if ((k->form & (KF_SMALL | KF_COUNT)) == (KF_SMALL | KF_COUNT)) {
         c = mix_worth (n);                      /* (A pile of coins: its worth as a local would take it, by its mints,
-                                                **   part 63's; no measure, its size and thick its mints' shares) */
+                                                **   part kit's; no measure, its size and thick its mints' shares) */
         fetch (&rec, n);
         rec.size = rec.thick = 0;
         rec.quality = 4;                        /* (A coin's worth its face, not its make's: the appraisal's middling
@@ -4278,11 +5431,11 @@ unsigned char __fastcall__ s_describe (const char* name)
     return IR_OK;
 }
 
-#pragma bss-name (push, "SW40RODATA")           /* (Its own data, wanted only while it runs: not the main RAM's) */
+#pragma bss-name (push, "SW_look_more_RODATA")  /* (Its own data, wanted only while it runs: not the main RAM's) */
 #pragma static-locals (push, on)
 /* The character's things as an outfit's list (outfit.h's struct ofit), its kit to carry on into a new dungeon (D8's,
-** slice 4.4's): kit.dat in the save folder, written with the game (wgame.c's, LM_KIT: part 40's, none of
-** the commands' path), read as a carried-on game's outfit (part 57's).  Each thing on it: what it wears and holds first
+** slice 4.4's): kit.dat in the save folder, written with the game (wgame.c's, LM_KIT: part look_more's, none of
+** the commands' path), read as a carried-on game's outfit (part outfit's).  Each thing on it: what it wears and holds first
 ** (worn, in its main hand, its other, both), then what's in each in turn, its container's entry before it (PL_IN;
 ** KQ things that hold others at most); how many, its make, its material, lit; NOFIT at most; not a key (its lock the old dungeon's), nor the old
 ** theme's own things (its kind's number another thing's in the next theme's: its puzzle's pieces) */
@@ -4320,7 +5473,8 @@ static void __fastcall__ kit_put (unsigned i, unsigned char in)
     ke.o.quality = kr.quality;
     ke.o.place = in ? PL_IN : !(kr.flags & I_HELD) ? PL_WORN : (kr.sn & IH_BOTH) == IH_BOTH ? PL_BOTH :
         kr.sn & kmh ? PL_HAND : PL_OFF;
-    ke.o.in = in;
+    ke.o.in = in ? in : (kr.flags & I_WORN) && (kr.sn & 0x30) == WP_AT ? WP_KIT | (kr.sn & (WP_LOC | WP_PAIR)) |
+        (kr.sn & WP_RIGHT ? 0x20 : 0) : 0;      /* (Worn, its place: WP_KIT's, 2026-11-10) */
     ke.o.flags = kr.flags & I_LIT ? TF_LIT : 0;
     ke.o.mat = kr.mat;
     memcpy (&ke.wear, &kr.wear, KIT_ITEM);      /* (Each thing as it is: the plan's step 3) */
@@ -4383,30 +5537,57 @@ static void kit_keep (void)
 #pragma bss-name (pop)
 
 /* Its weight, its lock, it gone over for traps (thing n, rec its record, lk its kind; its name said) */
-/* The last three overlays read in (dq0w.rop, ld65's, as they are: climbing, part 97; rope and grapples, parts 95, 96, 98; a denizen's weapon let fall, part 91; a tunneller's dig, part 79), as a climb, a
+/* The last three overlays read in (dq0w.rop, ld65's, as they are: climbing, part climb_on; rope and grapples, parts rope_set, rope_tie, rope_untie; a denizen's weapon let fall, part den_drop; a tunneller's dig, part den_dig), as a climb, a
 ** dig, a rope, a dropped weapon or a tunneller first wants them: none of a game's start's time, the card's, for what most games come to late or never (dq0starttime,
-** 2026-11-04); carried on with a rope in place, at once.  Once (the hub's rope_in), its time then, some 3M cycles */
+** 2026-11-04); carried on with a rope in place, at once.  Once (the hub's rope_in: 1, in; 2 + k, k pieces of RP_SIZE in,
+** the file open, rfd), its time then, some 8M cycles of the card's.  give: a denizen's own (a tunneller's kit, part
+** den_limbs's), giving way to a line in hand before each piece (ui_long's), the rest read as it's asked again: 1, in; 0,
+** given way (a denizen's dig's in a climb's first letter's window, 8,300,000 cycles, cmd2's, 2026-11-26); 2, the file
+** opened alone, none read (the world's start's: its open the card's 650,000 cycles, past any give-way) */
+#define RP_SIZE         512                     /* (A piece: the card's block) */
+static unsigned char rfd;                       /* (The file's fd plus 1 while it's read part way; 0 none) */
 #pragma static-locals (push, off)
-static void ropes_in (void)
+static unsigned char __fastcall__ ropes_in (unsigned char give)
 {
     char p[40];
     int fd;
     unsigned char k;
 
     hub_map (0);
+    if (HUB->rope_in == 1) {
+        return 1;
+    }
     if (!HUB->rope_in) {
+        if (give && ui_long ()) {
+            return 0;
+        }
         strcpy (p, HUB->ldir);
         strcat (p, "/dq0w.rop");
-        if ((fd = open (p, O_RDONLY)) >= 0) {
-            for (k = OVBANKS - 3; k < OVBANKS; ++k) {
-                hy_bank (ovbank[k]);
-                read (fd, (void*) 0x8000, 0x2000);
-            }
-            close (fd);
+        if ((fd = open (p, O_RDONLY)) < 0) {
+            hub_map (0);
+            HUB->rope_in = 1;
+            return 1;
         }
+        rfd = fd + 1;
         hub_map (0);
-        HUB->rope_in = 1;
+        HUB->rope_in = 2;
     }
+    if (give == 2) {
+        return 1;
+    }
+    while ((k = HUB->rope_in - 2) < 3 * (0x2000 / RP_SIZE)) {
+        if (give && ui_long ()) {
+            return 0;
+        }
+        hy_bank (ovbank[OVBANKS - 3 + k / (0x2000 / RP_SIZE)]);
+        read (rfd - 1, (void*) (0x8000 + (k % (0x2000 / RP_SIZE)) * RP_SIZE), RP_SIZE);
+        hub_map (0);
+        ++HUB->rope_in;
+    }
+    close (rfd - 1);
+    rfd = 0;
+    HUB->rope_in = 1;
+    return 1;
 }
 #pragma static-locals (pop)
 
@@ -4417,8 +5598,7 @@ unsigned char __fastcall__ s_look_more (unsigned n, unsigned char mode)
     char b[6];
 
     if (mode == LM_ROPES) {
-        ropes_in ();
-        return IR_OK;
+        return ropes_in (n) ? IR_OK : IR_NONE;  /* (n 1: a denizen's, giving way; 2, the start's open) */
     }
     if (mode == LM_KIT) {
         kit_keep ();                            /* (The character's things kept: the world's save, wgame.c's) */
@@ -4461,17 +5641,17 @@ unsigned char __fastcall__ s_look_more (unsigned n, unsigned char mode)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 42 (its own, 2026-10-22): what a closer look at a thing shows (part 39's look_at's: its name said, its
+/* ==== Part closer (its own, 2026-10-22): what a closer look at a thing shows (part look_on's look_at's: its name said, its
 ** state told): what it's made of, its thickness, its wear, what's left of a light, a fuel, a lock's make; and its
 ** condition alone */
-#pragma code-name (push, "SW42CODE")
-#pragma rodata-name (push, "SW42RODATA")
+#pragma code-name (push, "SW_closer_CODE")
+#pragma rodata-name (push, "SW_closer_RODATA")
 #pragma static-locals (push, on)
 
-static const char matname[NMATS][8] = { "", "wood", "iron", "steel", "bronze", "leather", "cloth", "bone", "clay",
-    "stone", "glass", "silver", "", "beeswax", "tallow", "gold" };
+static const char matname[NMATS][8] = { "", "wood", "iron", "steel", "bronze", "leather", "hemp", "bone", "clay",
+    "stone", "glass", "silver", "", "beeswax", "tallow", "gold", "linen", "wool", "silk" };
 
-/* A word of a list (part 39's word, its own copy) */
+/* A word of a list (part look_on's word, its own copy) */
 #define word            word42
 static void __fastcall__ word (const char* s)
 {
@@ -4500,13 +5680,14 @@ static void worn_words (void)
     }
     if (rec.wear >= 32) {                       /* (A blade dug with, dulled; a tool worn) */
         word (!(lk.flags & K_BELT) && (lk.slots == FM_SWORD || lk.slots == FM_KNIFE) ?
-            (rec.wear >= 128 ? "its edge dull" : "its edge dulled") : "worn with use");
+            (rec.wear >= 128 ? "its edge dull" : "its edge dulled") : MT_TEXTILE (rec.mat) && rec.wear >= 128 ?
+            (rec.wear == CL_BLOODY ? "bloody" : "soiled") : "worn with use");     /* (A cloth's cleanliness) */
     }
     if (rec.id && (b = burn_of (rec.kind)) != 0) {
         w = b->life * 10;                       /* (A whole one's minutes: the quarters left) */
         if ((lk.flags & K_LIGHT) && !b->fuels) {
             w = w / 6 * rec.thick * (rec.mat == MT_WAX ? 3 : 2) / 2 * (15 + rec.quality) / 19;   /* (A candle: its own, as
-                                                **   it was made, part 28's) */
+                                                **   it was made, part trace_store's) */
         }
         word (left[lk.flags & K_LIGHT ? rec.kind == KI_LANTERN : (b->fuels & FU_DRAW) && rec.kind != KI_INK ? 3 : 2]
             [!rec.fuel ? 0 : rec.fuel >= w ? 5 : 1 + rec.fuel * 4 / w]);
@@ -4518,7 +5699,7 @@ static void worn_words (void)
 ** (LM_COND: after its name, "... is battered, its edge dulled.") */
 /* Gone to a trap it knows of, the nearest in the chunk it's in ("go to the pit": the UI's resolve.c): where it is, as a
 ** thing's out of reach (the walk beside it, as near as it gets): ld the reply, IR_NOT_HERE; beside it, IR_OK; IR_NONE none */
-#pragma bss-name (push, "SW42RODATA")
+#pragma bss-name (push, "SW_closer_RODATA")
 static void spot_at (void)
 {
     static unsigned ox, oy;
@@ -4526,10 +5707,10 @@ static void spot_at (void)
     struct trap* t;
 
     hub_map (0);
-    ox = HUB->pc_x;
-    oy = HUB->pc_y;
+    ox = HUB->pc.x;
+    oy = HUB->pc.y;
     ld = IR_NONE;
-    if (*iq.name != 't' || !at (HUB->pc_stratum, ox, oy)) {
+    if (*iq.name != 't' || !at (HUB->pc.sn, ox, oy)) {
         return;
     }
     ox -= cx_;
@@ -4580,7 +5761,10 @@ void __fastcall__ s_closer (unsigned char mode)
     }
     put (lpl ? " They're made of " : " It's made of ");
     put (*matname[rec.mat] ? matname[rec.mat] : "something you can't name");
-    if ((k = rec.size) != 0) {                  /* (Its measure: a portal's part's, its opening's) */
+    if ((k = rec.size) != 0 && lk.craft != AP_WEAPON && !(lk.flags & K_WEAR)) {   /* (Its measure: a portal's part's, its
+                                                **   opening's; a wearable's its place on a denizen, part worn's, one8's; a
+                                                **   weapon's size its version, WV_*, not a measure: "1 feet long", a
+                                                **   light dagger's, till 2026-11-17, the soak's) */
         put (", ");
         put (utoa (k & 15, b, 10));
         if (k >> 4) {
@@ -4588,7 +5772,7 @@ void __fastcall__ s_closer (unsigned char mode)
             put (utoa (k >> 4, b, 10));
             put (" feet");
         } else {
-            put (" feet long");
+            put (k == 1 ? " foot long" : " feet long");     /* ("1 feet long" till 2026-11-17, the soak's dagger) */
         }
     }
     if ((k = rec.thick) != 0) {
@@ -4620,9 +5804,9 @@ void __fastcall__ s_closer (unsigned char mode)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 11: what's carried listed, a search, a thing described, a thing hidden */
-#pragma code-name (push, "SW11CODE")
-#pragma rodata-name (push, "SW11RODATA")
+/* ==== Part things_listed: what's carried listed, a search, a thing described, a thing hidden */
+#pragma code-name (push, "SW_things_listed_CODE")
+#pragma rodata-name (push, "SW_things_listed_RODATA")
 
 /* ---- What the character carries, worded into the hub's text (things_text): each thing, and what's in it */
 
@@ -4638,17 +5822,21 @@ static unsigned char lmode;                     /* (The words a list in a senten
                                                 **   chisels", not "(in it: ...)"; the inventory's, 2: one a line) */
 
 /* Thing i's letter (tw its record: hub.h's designators, the UI bank's low), "(c) ", put (letter.s's lput, in assembly:
-** part 11's room) */
+** part things_listed's room) */
 void __fastcall__ lput (unsigned key, unsigned* low);
 #define let_put(i)      (hub_map (UI_BANK), lput (tw.id ? tw.id : (i) | LT_REC, UIREC->low))
 
 /* A thing in words (tw, twk its kind's): its kind, how many, and what anyone can see of its state (its make and worth
-** are an appraiser's to judge) */
+** are an appraiser's to judge).  Coded, the UI's to word (items.h's SAY_LI: how its count is said, its noun's form, its
+** state, its count, its kind's name, SAY_SEP), by said.txt's LI.item: the list renderer's (the look's lists, the user's,
+** 2026-11-16; its words put here before, many's for a count, part inventory's) */
 static void words (void)
 {
-    static char b[6];
+    static char b[6];                           /* (Its id's digits: the world's BSS as it was, the step's cost with it,
+                                                **   dq0traces') */
     static unsigned char c;
     static unsigned q;
+    unsigned char f, s, w;
 
     c = twk->keeps & KF_CLOSES;
     if (tw.flags & I_NAMED) {                   /* (A name the character gave it: its id, marked for the UI, "#12 a
@@ -4658,48 +5846,46 @@ static void words (void)
         put (" ");
     }
     q = tw_sum ? tw_sum : tw.qty;
-    if (tw_n > 1 && tw_n < 4 && (tw.kind == KI_TORCH || tw.kind == KI_OIL)) {   /* (The kit's own spares: every character's list,
-                                                **   no part swapped for them, 50K cycles: dq0answer's D17, 2026-11-03) */
-        put (tw_n == 2 ? "two " : "three ");
-        put (tw.kind == KI_TORCH ? "torches" : "flasks of oil");
-    } else if (tw_n > 1 || (q == 1 && (twk->form & KF_COUNT))) {
-        many (tbuf, tw_n > 1 ? tw_n : 1, tw.kind);   /* (Alike, told together; one of a lot, "a ration") */
-        put (tbuf);
+    if (tw_n > 1 || (q == 1 && (twk->form & (KF_COUNT | KF_LIQUID)) == KF_COUNT)) {   /* (Alike, told together, "two sacks"; one of a lot, "a
+                                                **   ration": as many's words them) */
+        if ((q = tw_n > 1 ? tw_n : 1) == 1) {
+            f = (twk->flags & K_PLURAL && !(twk->form & KF_COUNT) ? LN_SOME : LN_A) | (twk->form & KF_COUNT ? LN_SINGLE :
+                0);
+        } else {
+            f = (q <= 10 && !(twk->form & KF_COUNT) ? LN_FEW : LN_COUNT) | (twk->flags & K_PLURAL ? 0 : LN_PLURAL);
+        }
     } else {
-        if (q > 1) {
-            put (utoa (q, b, 10));
-            put (tw.kind == KI_WATER ? " pints of " : " ");
-        } else if (!(twk->flags & K_PLURAL)) {
-            put (strchr ("aeiou", twk->name[0]) ? "an " : "a ");
-        }
-        put (twk->name);
+        f = twk->form & KF_LIQUID ? (q > 1 ? LN_PINTS : LN_PINT) : q > 1 ? LN_COUNT : twk->flags & K_PLURAL ? 0 : LN_A;   /* (Water's, lamp
+                                                **   oil's pints: H14, 2026-11-19; one "a pint of", a flask of oil's, H16) */
     }
-    if (tw.dur_max) {
-        if (tw.dur * 10 < tw.dur_max) {
-            put (" (nearly broken)");
-        } else if (tw.dur * 3 < tw.dur_max) {
-            put (" (battered)");
-        }
-    }
-    if (tw.flags & I_LIT) {
-        put (" (lit)");
-    }
+    s = !tw.dur_max ? 0 : tw.dur * 10 < tw.dur_max ? 1 : tw.dur * 3 < tw.dur_max ? 2 : 0;   /* (Nearly broken, battered) */
+    s |= tw.flags & I_LIT ? 4 : 0;
     if (tw.id && tw.fuel <= BURN_LOW && (tw.fuel || (twk->flags & K_LIGHT) || (unsigned char) (tw.kind - KI_OIL) <=
         KI_PITCH - KI_OIL) && burn_of (tw.kind)) {  /* (A light spent or low, a fuel empty: slice 4.1's; only a
                                                 **   light's or a fuel's spent, burn_of not asked of the rest) */
-        put (!(twk->flags & K_LIGHT) ? (tw.fuel ? "" : " (empty)") : !tw.fuel ? " (spent)" : tw.flags & I_LIT ? " (burning low)" : " (nearly spent)");
+        s |= (!(twk->flags & K_LIGHT) ? (tw.fuel ? 0 : 1) : !tw.fuel ? 2 : tw.flags & I_LIT ? 3 : 4) << 3;   /* (Empty,
+                                                **   spent, burning low, nearly spent) */
     }
-    if (tw.wear >= 32) {                        /* (Its wear: a blade dulled, a tool worn) */
-        put (!(twk->flags & K_BELT) && (twk->slots == FM_SWORD || twk->slots == FM_KNIFE) ? (tw.wear >= 128 ?
-            " (dull)" : " (dulled)") : " (worn)");
-    }
+    w = tw.wear < 32 ? 0 : !(twk->flags & K_BELT) && (twk->slots == FM_SWORD || twk->slots == FM_KNIFE) ? (tw.wear >= 128 ?
+        1 : 2) : MT_TEXTILE (tw.mat) && tw.wear >= 128 ? (tw.wear == CL_BLOODY ? 3 : 4) : 5;   /* (Its wear: a blade dull,
+                                                **   dulled; a cloth bloody, soiled (HOUSE.md's bandages, 2026-11-10);
+                                                **   worn) */
     if (c == KF_STOPPER ? tw.id && !(tw.shut & IS_CLOSED) : c && (tw.shut & IS_CLOSED)) {
-        put (c == KF_STOPPER ? " (unstoppered)" : " (closed)");    /* (What closes it: a lid, a tie, shut; a stopper
-                                                **   out) */
+        w |= c == KF_STOPPER ? 8 : 16;          /* (What closes it: a stopper out; a lid, a tie, shut) */
     }
+    tbuf[0] = SAY_LI;
+    tbuf[1] = f | 0x80;
+    tbuf[2] = s | 0x80;
+    tbuf[3] = w | 0x80;
+    tbuf[4] = q | 0x80;
+    tbuf[5] = q >> 7 | 0x80;
+    tbuf[6] = 0;
+    put (tbuf);
+    put (twk->name);
+    put ("\2");
 }
 
-/* A thing in words, any (part 11's to the others: its record copied, its words put as the text is going) */
+/* A thing in words, any (part things_listed's to the others: its record copied, its words put as the text is going) */
 void __fastcall__ s_thing_words (const struct item* q)
 {
     memcpy (&tw, q, sizeof tw);
@@ -4748,7 +5934,9 @@ static unsigned next_in (void)
 #pragma static-locals (pop)
 
 /* Each thing at where, x worded, and what's in it, or on it */
-static unsigned char lsig, lkf, lwo, ln, lin;
+static unsigned char lsig, lkf, lwo, ln, lin, lsn;
+static unsigned char lfilt;                     /* (The one compartment this pass tells, 0xFF all: contents' depth's) */
+unsigned char cprep = 0xFF;                     /* (A compartment told's words: "on it" 1, "in it" 0, by its kind 0xFF) */
 static const struct kind* cl_k;
 static struct item* cl_p;
 static struct got* gp;
@@ -4763,7 +5951,9 @@ static unsigned char __fastcall__ alike (unsigned i, unsigned* told, unsigned ch
     static unsigned char r;
 
     cl_p = item_at (jn);
-    r = cl_p->qty == 1 && (cl_p->flags & I_WORN) == lwo && !(cl_p->flags & (I_NAMED | I_HELD)) && sig (cl_p) == lsig;
+    r = cl_p->qty == 1 && (cl_p->flags & I_WORN) == lwo && !(cl_p->flags & (I_NAMED | I_HELD)) && sig (cl_p) == lsig &&
+        (!lwo || cl_p->sn == lsn) &&            /* (Worn in the same place: two rings on the left hand, 2026-11-10) */
+        (lfilt == 0xFF || ic_of (jn) == lfilt);    /* (In the one compartment listed: contents') */
     if (r && lin == 0xFF) {
         nx_n = 0;
         nx_w = IW_ITEM;
@@ -4788,11 +5978,17 @@ static void __fastcall__ contents (unsigned char where, unsigned x, unsigned cha
     static const char* const hands_in[4] = { ", in your hand", ", in your left hand", ", in your right hand",
         ", in both hands" };
     unsigned i = 0, told[8];
-    unsigned char first = 1, nt = 0, gk = 0;
+    unsigned char first = 1, nt = 0, gk = 0, c, lf = (depth >> 4) - 1;   /* (depth's high bits the one compartment
+                                                **   told plus 1, 0 all: comp_open's cfilt, listed's lst_c) */
+
+    depth &= 15;
 
     while (gcur = gk, nx_n = i, nx_w = where, nx_x = x, (i = next_in ()) != 0) {  /* (From its place: what's in it,
                                                 **   and alike's, looked elsewhere) */
         gk = gcur;
+        if ((lfilt = lf) != 0xFF && ic_of (i) != lf) {
+            continue;                           /* (Another compartment's: listed's lst_c, a chest's lid's top) */
+        }
         fetch (&tw, i);
         twk = kind_of (tw.kind);
         lkf = twk->flags;
@@ -4824,6 +6020,7 @@ static void __fastcall__ contents (unsigned char where, unsigned x, unsigned cha
         } else if (tw.qty == 1 && !(tw.flags & (I_NAMED | I_HELD))) {   /* (One that may have others alike: alike's) */
             lsig = sig (&tw);
             lwo = tw.flags & I_WORN;
+            lsn = tw.sn;
             lin = 0xFF;                         /* (Whether something's in it: alike's to ask) */
             if (ngot != 0xFF) {
                 hub_map (KIND_BANK);            /* (The list's bank in the window once, and again after alike's: an
@@ -4853,8 +6050,8 @@ static void __fastcall__ contents (unsigned char where, unsigned x, unsigned cha
         } else if (depth == 1) {
             put (first ? "" : ", ");
         } else {
-            put (first ? (cl_k = kind_at (x), cl_k->flags & K_BELT || cl_k->keeps & KF_ON) ? " (on it: " : " (in it: " :
-                ", ");
+            put (first ? (cprep != 0xFF ? cprep : (cl_k = kind_at (x), cl_k->flags & K_BELT || cl_k->keeps & KF_ON)) ?
+                " (on it: " : " (in it: " : ", ");      /* (A compartment's own: a chest's lid's top, on it) */
         }
         first = 0;
         tw_n = ln;
@@ -4869,12 +6066,19 @@ static void __fastcall__ contents (unsigned char where, unsigned x, unsigned cha
             put (!(jn = next_in ()) ? " (empty)" : item_at (jn)->qty >= twk->cap_bulk ? " (full)" : "");
         }
         if (!depth) {
-            put (tw.flags & I_HELD ? hands_in[tw.sn & IH_BOTH] : tw.flags & I_WORN ? ", worn" : "");  /* (The hand
-                                                **   it's in, its sn: slice 4.1b's) */
+            if (tw.flags & I_WORN) {
+                worn_put (i, WH_LIST);          /* (Where: ", on your left hand", part worn's, 2026-11-10) */
+            } else {
+                put (tw.flags & I_HELD ? hands_in[tw.sn & IH_BOTH] : "");  /* (The hand it's in, its sn: slice 4.1b's) */
+            }
         }
-        if (lkf && !(tw.shut & IS_CLOSED)) {    /* (Closed: what's in it not told) */
-            contents (IW_ITEM, i, depth + 1);
+        for (c = lkf ? 0 : 0xFF; c != 0xFF && (c = comp_open (i, c)) != 0xFF; ++c) {   /* (lkf the deeper call's after it) */   /* (Each of its compartments that's open (closed:
+                                                **   what's in it not told), a holder of several's each its own, "(in it:
+                                                **   a sack) (on it: a chisel)": the reader of a thing's place by its
+                                                **   compartment, the user's, 2026-11-16) */
+            contents (IW_ITEM, i, depth + 1 | cfilt);
         }
+        cprep = 0xFF;
     }
     if (!first && lmode == 1 && depth > 1) {
         put (")");
@@ -4898,9 +6102,9 @@ void s_list (void)
     put (" lb.");
 }
 
-#pragma code-name (push, "SW105CODE")
-#pragma rodata-name (push, "SW105RODATA")
-/* What the character carries listed (IO_LIST): gathered first, then worded by part 11's s_list (part 105's, part 11's
+#pragma code-name (push, "SW_inventory_CODE")
+#pragma rodata-name (push, "SW_inventory_RODATA")
+/* What the character carries listed (IO_LIST): gathered first, then worded by part things_listed's s_list (part inventory's, part things_listed's
 ** room: the letters, 2026-11-06; a part of its own, its swaps the shorter) */
 void s_inventory (void)
 {
@@ -4944,28 +6148,56 @@ void s_inventory (void)
 #pragma code-name (pop)
 
 /* What's in thing n (or on it, hanging from it) worded as a list, alike told together ("a candle, two chisels":
-** part 36's inside, its words in a sentence) */
+** part shut_work's inside, its words in a sentence) */
 void __fastcall__ s_listed (unsigned n)
 {
     lmode = 1;
     ngot = 0xFF;                                /* (No list gathered: next_in's passes) */
-    contents (IW_ITEM, n, 1);
+    contents (IW_ITEM, n, 1 | (unsigned char) ((lst_c + 1) << 4));
     lmode = 0;
 }
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 27 (dq0w.c's, the lights burning; its room): a light renewed */
-#pragma code-name (push, "SW100CODE")            /* (Part 100's since 2026-11-04, the swap study's: part 27's half, seldom run,
+/* ==== Part burning (dq0w.c's, the lights burning; its room): a light renewed */
+#pragma code-name (push, "SW_refill_CODE")      /* (Part refill's since 2026-11-04, the swap study's: part burning's half, seldom run,
                                                 **   that every minute's look copied) */
-#pragma rodata-name (push, "SW100RODATA")
+#pragma rodata-name (push, "SW_refill_RODATA")
 
-static void __fastcall__ put3 (const char* a, const char* b, const char* c)
+SAY_PUT (say100)
+
+/* ---- A light's fuel, one rule for every actor (one11's, the one-path rewrite's step 5: s_fill the character's adapter,
+** s_den_fill an actor's): whether thing f (a copy) is a fuel a light that takes (FU_*) takes: lamp oil, or a burnable
+** thing not a light (H14's) */
+static unsigned char __fastcall__ lt_takes (const struct item* f, unsigned char takes)
 {
-    put (a);
-    put (b);
-    put (c);
+    const struct burn* b;
+    unsigned char k = f->kind;
+
+    return k == KI_LAMP_OIL ? (takes & FU_OIL) != 0 : !(kind_of (k)->flags & K_LIGHT) && (b = burn_of (k)) != 0 &&
+        (b->fuels & takes);
+}
+
+/* Light n (whose room for more is room) filled from fuel c, as much as it has room for, the fuel the less (lamp oil its
+** pints as it's used, none left gone: H14's): 1 if the fuel's used up */
+static unsigned char __fastcall__ lt_give (unsigned n, unsigned c, unsigned room)
+{
+    struct item* p = item_at (c);
+    unsigned f = p->fuel, g = room < f ? room : f;
+
+    p->fuel = f - g;
+    if (p->kind == KI_LAMP_OIL && !(p->qty = (p->fuel + OIL_PINT - 1) / OIL_PINT)) {
+        p->kind = 0;
+    }
+    item_at (n)->fuel += g;
+    return g == f;
+}
+
+/* The fill row's time (a lantern filled with oil) or the dip row's (a torch dipped), the light's takes's */
+static unsigned __fastcall__ lt_fill_t (unsigned char takes)
+{
+    return act_t (takes == FU_OIL ? AC_FILL : AC_DIP);
 }
 
 /* ---- A light renewed (IO_FILL, slice 4.1's: "fill the lantern", "dip the torch in the oil"): the light named
@@ -4978,12 +6210,12 @@ unsigned char s_fill (void)
 {
     struct item l, f;                           /* (On the C stack: the main RAM's room) */
     const struct burn* b;
-    unsigned n, c, room, give, n2;
+    unsigned n, c, room, give, n2, h = 0;
     unsigned char takes, k, bk = 0;
     char ln[14], fn[14];
 
     if ((k = water (W_FILL)) != IR_NONE) {
-        return k;                               /* (A waterskin filled: part 74's, slice 4.9's) */
+        return k;                               /* (A waterskin filled: part waterskin's, slice 4.9's) */
     }
     text_new ();
     if (rs_redo & RR_DIP) {
@@ -5003,7 +6235,7 @@ unsigned char s_fill (void)
         }
         wsel = bk ? SL_NTH | bk << 4 : iq.sel;
         if (!(n = at_hand (iq.name))) {
-            put (*iq.name ? "You have no such thing." : "Fill what?");
+            say100 (*iq.name ? SA_NO_THING : SA_FILL_WHAT, "", "");
             return IR_NO;
         }
     }
@@ -5016,7 +6248,7 @@ unsigned char s_fill (void)
         return reach_do (RO_HONE);
     }
     if (!(b = burn_of (l.kind)) || !(takes = b->fuels)) {
-        put3 ("The ", ln, " takes no fuel: it burns away.");
+        say100 (SA_NO_FUEL, ln, "");
         return IR_NO;
     }
     room = (give = b->life * 10) > l.fuel ? give - l.fuel : 0;
@@ -5026,7 +6258,7 @@ unsigned char s_fill (void)
     } else {
         for (c = 0; (c = items (c, IN_ACTOR | IN_ITEM, 0)) != 0; ) {    /* (The first carried it takes, not empty) */
             fetch (&f, c);
-            if (f.fuel && (b = burn_of (f.kind)) != 0 && (b->fuels & takes) && !(kind_of (f.kind)->flags & K_LIGHT)) {
+            if (f.fuel && lt_takes (&f, takes)) {   /* (Lamp oil in what it carries too: H14's) */
                 for (n2 = c; item_at (n2)->where == IW_ITEM; n2 = ip->x) {
                 }
                 if (n2 == rs_pack || (ip->where == IW_ACTOR && !ip->x)) {
@@ -5036,42 +6268,54 @@ unsigned char s_fill (void)
         }
     }
     if (!c) {
-        put3 ("You have nothing to fill it with: ", takes & FU_PITCH ? "oil, or pitch" : "a flask of oil", ".");
+        say100 (SA_NO_FUELS, "", takes & FU_PITCH ? "oil, or pitch" : "a flask of oil");
         return IR_NO;
     }
     make_own (c);
     fetch (&f, c);
-    strcpy (fn, kind_of (f.kind)->name);
-    if ((kind_of (f.kind)->flags & K_LIGHT) || !(b = burn_of (f.kind)) || !(b->fuels & takes)) {
-        put3 ("The ", ln, " won't burn that.");
+    if ((takes & FU_OIL) && (kind_of (f.kind)->flags & K_CONTAINER)) {
+        for (n2 = 0; (n2 = items (n2, IN_X | IN_ITEM, c)) != 0 && (IC_OF (ip->y) || ip->kind != KI_LAMP_OIL); ) {
+        }
+        if (n2) {
+            c = n2;                             /* ("From the vial": the lamp oil in it, H14's) */
+            fetch (&f, c);
+        }
+    }
+    if (f.kind == KI_LAMP_OIL && f.where == IW_ITEM) {
+        h = f.x;                                /* (Its vessel: reached for, named) */
+    }
+    strcpy (fn, kind_of (h ? item_at (h)->kind : f.kind)->name);
+    if (!lt_takes (&f, takes)) {
+        say100 (SA_WONT_BURN, ln, "");
         return IR_NO;
     }
     if (!f.fuel) {
-        put3 ("The ", fn, " is empty.");
+        say100 (SA_EMPTY, "", fn);
         return IR_NO;
     }
     if (!room) {
-        put3 ("The ", ln, " has all it can take.");
+        say100 (SA_FULL, ln, "");
         return IR_NO;
     }
     if (!(iq.to & IO_DONE)) {
-        if (takes & FU_PITCH) {                 /* (A torch dipped: what comes first, part 86's) */
-            handled = n;
-            if (reach_do (RO_REDIP) != IR_OK) {
-                return IR_NO;
-            }
+        handled = n;                            /* (The light filled never put away to free a hand for its fuel: the
+                                                **   hands' rule's, part hands_free's, the user's, 2026-11-17) */
+        if ((takes & FU_PITCH) && reach_do (RO_REDIP) != IR_OK) {
+            return IR_NO;                       /* (A torch dipped: what comes first, part reach_do's) */
         }
-        if (reach_step (c, RS_TOOL)) {
+        if (reach_step (h ? h : c, RS_TOOL)) {
             return IR_NO;                       /* (Its fuel got out: a tool's steps; put away after the filling) */
         }
         reach_from (n);                         /* (The light and its fuel got out first: their reach, HOUSE.md's) */
-        reach_from (c);
+        reach_from (h ? h : c);
     }
     hub_map (0);
-    HUB->ireq.x = takes == FU_OIL ? 200 : 100;
+    give = lt_fill_t (takes);                   /* (The fill row's, the dip row's: every actor's, one11's) */
+    hub_map (0);
+    HUB->ireq.x = give;
     if (!(iq.to & IO_DONE)) {
         HUB->ireq.qty = takes & FU_PITCH ? LT_DIP : LT_FILL;   /* (Begun: its first words the UI's, a torch dipped, a lantern
-                                                **   filled; two torches, part 86's the old) */
+                                                **   filled; two torches, part reach_do's the old) */
         HUB->ireq.item = l.kind;
         return IR_OK;
     }
@@ -5080,23 +6324,107 @@ unsigned char s_fill (void)
     if (reach_do (RO_SPILL)) {
         return IR_OK;                           /* (In the dark, spilt: nothing filled) */
     }
-    give = room < f.fuel ? room : f.fuel;
-    item_at (n)->fuel = l.fuel + give;
-    item_at (c)->fuel = f.fuel - give;
-    put3 (takes == FU_OIL ? "You fill the " : "You soak the ", ln, takes == FU_OIL ? " from the " : " in the ");
-    put3 (fn, give == f.fuel ? ", and it's empty now" : "", ".");
+    say100 ((takes == FU_OIL ? SA_FILL : SA_SOAK) + lt_give (n, c, room), ln, fn);  /* (Its fuel used up: "and it's empty
+                                                **   now") */
     return IR_OK;
+}
+
+/* ---- Body bd's light filled (I_LIGHT LO_FILL, wlink.c's den_light; e its end, the world's own), by the character's rules
+** (s_fill's, one11's): its own light that takes fuel, not lit, the one with the most room (a spent one before one half
+** burnt); its own fuel, the first that light takes, not empty; got out, each into a hand (the one handler's hold: its
+** reach, its way, Ac5; no hand free, refused); its time the fill row's or the dip row's, its long task (the hub's dtask,
+** DT_FILL: at its fuel's vessel's home's kind), the fuel moved at its end (in the dark a fumble may spill it: the dark's
+** test of the hands, lt_try's; half the fuel's less, nothing filled), told seen (WB_FILLS), its vessel put back where
+** it came from.  Nothing to fill, nothing to fill it with: refused, no time (Ti1).  Its mind fills nothing yet (T5: no
+** outfit carries fuel; one11's) */
+void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);   /* (Part den_acts's: wthings.c) */
+void __fastcall__ s_den_fill (unsigned char e)
+{
+    const struct burn* b;
+    struct item* p;
+    unsigned n = 0, c = 0, i, room = 0, r, v;
+    unsigned char takes = 0, h, k, fl;
+
+    for (i = 0; (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
+        k = ip->kind;
+        fl = ip->flags;
+        r = ip->fuel;
+        if (!(fl & I_LIT) && (kind_of (k)->flags & K_LIGHT) && (b = burn_of (k)) != 0 && b->fuels &&
+            (v = b->life * 10) > r && v - r > room && t_holder (i) == bd.did) {
+            room = v - r;
+            takes = b->fuels;
+            n = i;
+        }
+    }
+    for (i = 0; n && (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
+        if (ip->fuel && lt_takes (ip, takes) && t_holder (i) == bd.did) {
+            c = i;
+            break;
+        }
+    }
+    hub_map (0);
+    h = HUB->dtask[bk].at;
+    if (e) {
+        if (HUB->dtask[bk].verb != DT_FILL) {
+            return;
+        }
+        HUB->dtask[bk].verb = 0;
+    } else if (HUB->dtask[bk].verb) {
+        return;                                 /* (At another long task) */
+    }
+    if (!c) {
+        return;                                 /* (Nothing to fill, or nothing to fill it with: refused, no time) */
+    }
+    p = item_at (c);
+    v = p->kind == KI_LAMP_OIL && p->where == IW_ITEM ? p->x : c;   /* (Its vessel) */
+    hwho = bk + 1;
+    if (!e) {
+        hub_map (0);
+        bd.ready = HUB->now;
+        p = item_at (v);
+        h = p->where == IW_ITEM ? item_at (p->x)->kind : 0;
+        for (i = n; ; i = v) {                  /* (The light, then its fuel: each into a hand) */
+            if (!(item_at (i)->flags & I_HELD) && handle (HV_HOLD, i) != IR_OK) {
+                hub_map (0);
+                return;                         /* (No hand for it: refused, what's got kept as it's got) */
+            }
+            if (i == v) {
+                break;
+            }
+        }
+        bd.ready += lt_fill_t (takes);
+        hub_map (0);
+        HUB->dtask[bk].verb = DT_FILL;
+        HUB->dtask[bk].at = h;
+        t_due (HUB->dtask[bk].end = (unsigned) bd.ready);
+        return;
+    }
+    if (unlit_at (bd.sn, bd.x, bd.y) && !lt_try (bk + 1, 0)) {
+        item_at (c)->fuel >>= 1;                /* (Spilt in the dark: nothing filled) */
+    } else {
+        lt_give (n, c, room);
+        limb_news (WB_FILLS | (unsigned) item_at (n)->kind << 8, bk + 1);   /* ("The bandit fills its lantern.": seen) */
+    }
+    for (i = 0; h && (item_at (v)->flags & I_HELD) && (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
+        if (ip->kind == h && t_holder (i) == bd.did) {
+            den_putin (v, i, 0);                /* (Its vessel put back where it came from, the put row's time: its reach
+            bd.ready += act_t (AC_PUT);         **   paid as it was got out, the character's SE_BACKIN's) */
+            break;
+        }
+    }
+    den_lsum (1);
+    hub_map (0);
 }
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 13: the store's rarer work: begun, kept, the kit, the theme's kinds, a chunk's things and the remains
+/* ==== Part item_store: the store's rarer work: begun, kept, the kit, the theme's kinds, a chunk's things and the remains
 ** put down */
-#pragma code-name (push, "SW13CODE")
-#pragma rodata-name (push, "SW13RODATA")
+#pragma code-name (push, "SW_item_store_CODE")
+#pragma rodata-name (push, "SW_item_store_RODATA")
 
-/* (Part 13's, with the kit that makes its things its own, ten at a time: once part 11's, the kit put out and in
+/* (Part item_store's, with the kit that makes its things its own, ten at a time: once part things_listed's, the kit put out and in
 ** again for each) The materials' toughness (items.h's MT_*) */
 static const unsigned char tough[NMATS] = MAT_TOUGH;
 
@@ -5113,6 +6441,8 @@ static unsigned char __fastcall__ rnd (unsigned char n)
 ** crudely), its durability's most (its material's toughness, its weight, its quality) and what's left of it (a thing
 ** found lying in the dungeon is the worse for its years there); a portal's part's material and quality the maker's
 ** already (its portal's) */
+static unsigned __fastcall__ put_down (unsigned char kind, unsigned char where, unsigned char sn, unsigned x,
+    unsigned y, unsigned char qty);
 void __fastcall__ s_make_own (unsigned i)
 {
     struct item q;
@@ -5144,6 +6474,9 @@ void __fastcall__ s_make_own (unsigned i)
             m = MT_WAX;                         /* (A fine candle beeswax, a common one tallow) */
         }
         q.mat = m;
+    }
+    if (q.where == IW_SQUARE && m >= MT_LINEN) {
+        q.wear = CL_SOILED;                     /* (A cloth found lying in the dungeon soiled: HOUSE.md's bandages) */
     }
     q.dur_max = tough[m] * (k->weight + 4) * (5 + q.quality) / 5;
     q.dur = q.dur_max;
@@ -5185,11 +6518,29 @@ void __fastcall__ s_make_own (unsigned i)
                                                 **   chest's lid locked one time in three, by its number, no dice; the
                                                 **   character's own open, but what's stoppered) */
         q.shut = q.where == IW_SQUARE || m == KF_STOPPER ? IS_CLOSED : 0;
-        if (q.kind == KI_CHEST) {
+        if (q.kind == KI_CHEST || q.kind == KI_CASE) {   /* (A case's lid a chest's: furniture's, 2026-11-16) */
             q.shut |= IS_LOCK | (q.where == IW_SQUARE && (unsigned char) (id * 53 + (id >> 2)) % 3 == 0 ? IS_LOCKED : 0);
         }
     }
+    if ((k = kind_of (q.kind))->flags & K_CONTAINER || k->keeps & KF_ON) {
+        own_comps (&q);                         /* (Its compartments past the first: part inside's) */
+    }
     memcpy (item_at (i), &q, sizeof q);
+    if (q.kind == KI_OIL) {                     /* (A flask of oil a vessel, its pint of lamp oil a liquid in it, as a
+                                                **   vial's: the user's H16, 2026-11-21.  Found lying, some of it dried,
+                                                **   a sixteenth less a century of its stratum's age, as its fuel was) */
+        life = OIL_PINT;
+        if (q.where == IW_SQUARE) {
+            a = STRATUM (q.sn).age;
+            h = (unsigned char) (id * 37 + (id >> 3)) % 12 + 2;
+            life = h > a ? OIL_PINT / 8 * (h - a) / 2 : 0;
+        }
+        if (life && (i = put_down (KI_LAMP_OIL, IW_ITEM, 0, i, 0, 1)) != 0) {
+            item_at (i)->fuel = life;
+            item_at (i)->mat = MT_OTHER;        /* (Its make none to roll: the things' own dice as they were) */
+            s_make_own (i);                     /* (Its oil its own too: its number) */
+        }
+    }
 }
 
 /* A free record taken, its thing put down (where, sn, x, y, qty: the rest none, not yet its own): its number, or 0
@@ -5197,13 +6548,17 @@ void __fastcall__ s_make_own (unsigned i)
 unsigned ilim = NITEMS;                         /* (The store's records used, at most: dq0 -C's fewer) */
 unsigned ihigh = NITEMS;                        /* (Every record from here on free: items ()'s end, items.s's, raised
                                                 **   as a record's taken, 2026-10-27) */
+static unsigned pd_from = 1;                    /* (put_down's first record looked at: s_stock_down's run, each thing
+                                                **   after the last put, the records before it taken; else 1.  A chunk's
+                                                **   things looked for from the first each, 545,000 cycles of item_at in
+                                                **   one stocking: lock2's, 2026-11-25) */
 static unsigned __fastcall__ put_down (unsigned char kind, unsigned char where, unsigned char sn, unsigned x,
     unsigned y, unsigned char qty)
 {
     struct item* p;
     unsigned i;
 
-    for (i = 1; i < ilim || it_room () && (i = 1); ++i) {   /* (Record 0 is never one: "none") */
+    for (i = pd_from; i < ilim || it_room () && (i = 1); ++i) {   /* (Record 0 is never one: "none") */
         p = item_at (i);
         if (!p->kind) {
             if (i >= ihigh) {
@@ -5222,7 +6577,6 @@ static unsigned __fastcall__ put_down (unsigned char kind, unsigned char where, 
     }
     return 0;
 }
-
 
 /* Cache slot k's chunk's things put down, as the maker listed them stocking it (the world bank's stock: a thing on a
 ** square of the chunk, concealed or not; a portal's part, in its portal or by it, its make the portal's; a sconce's
@@ -5252,6 +6606,7 @@ void __fastcall__ s_stock_down (unsigned char k)
             break;                              /* (The store full: no more) */
         }
         prev = i;
+        pd_from = i + 1;
         p = item_at (i);
         if (e.hide < ST_LIT) {
             p->flags = I_HIDDEN;
@@ -5272,7 +6627,7 @@ void __fastcall__ s_stock_down (unsigned char k)
             } else if (box) {
                 kit_lock (box, i);
             }
-        } else if (e.make && e.make < 16) {     /* (Coins of an era of old, the maker's: their mint, whole, part 63's
+        } else if (e.make && e.make < 16) {     /* (Coins of an era of old, the maker's: their mint, whole, part kit's
                                                 **   piles, 2026-10-28; a portal's part's make its material's above) */
             p->size = e.make << 4 | 15;
         } else if (e.make) {                    /* (A portal's part's make: the portal's) */
@@ -5282,6 +6637,7 @@ void __fastcall__ s_stock_down (unsigned char k)
             p->thick = e.kind == KI_PANE ? 2 : e.kind == KI_BARS ? 8 : m == MT_WOOD ? 24 : 12;
         }
     }
+    pd_from = 1;
     hub_map (0);
 }
 
@@ -5298,21 +6654,22 @@ unsigned __fastcall__ s_lay_body (unsigned char kind, unsigned char sn, unsigned
     return i;
 }
 
-/* (Part 13's: a rare command's) Hidden where the character stands (the user: hiding is a skill, Concealment; a thing's difficulty to find by the
+/* (Part item_store's: a rare command's) Hidden where the character stands (the user: hiding is a skill, Concealment; a thing's difficulty to find by the
 ** method's quality and the concealer's skill): its difficulty, in steps, the referee's test's (rs.h's P_CONCEAL: 12
 ** at a critical success, 6 a marginal one, 2 a marginal failure; at a critical failure 0, a floor's dust and corners
-** only); known to the character, who hid it */
+** only); known to the character, who hid it.  The act table's conceal row (the one-path plan's stage 2, 2026-11-21):
+** its minute, its test by the one sender (act_test: a robber's stash its own sheet's, wfight.c's), HIDE_OF's steps */
 unsigned char __fastcall__ drop (const char* name);
-#pragma code-name (push, "SW101CODE")
-#pragma rodata-name (push, "SW101RODATA")
+#pragma code-name (push, "SW_hide_thing_CODE")
+#pragma rodata-name (push, "SW_hide_thing_RODATA")
 unsigned char __fastcall__ s_hide (const char* name)
 {
-    struct req* r;
+    struct actq q;
     signed char g;
     unsigned char d;
     unsigned n;
 
-    if (iq.to & IO_ROPE) {                      /* (A rope's work, its shape this one's: part 96's) */
+    if (iq.to & IO_ROPE) {                      /* (A rope's work, its shape this one's: part rope_tie's) */
         look_more (0, LM_ROPES);
         return rope ();
     }
@@ -5327,24 +6684,18 @@ unsigned char __fastcall__ s_hide (const char* name)
         n = item_kind (n);
         hub_map (0);
         HUB->ireq.item = n;
-        HUB->ireq.qty = LT_HIDE;
-        HUB->ireq.x = 600;
+        act_get (q, AC_CONCEAL);
+        hub_map (0);
+        HUB->ireq.qty = q.r.task;
+        HUB->ireq.x = q.r.time;
         return IR_OK;
     }
     if (drop (name) != IR_OK) {
         return IR_NONE;
     }
-    hub_map (0);
-    r = &HUB->slot[SLOT_UI];                    /* (The UI's: it waits on this request meanwhile) */
-    r->kind = RS_TEST;
-    r->actor = 0;
-    r->a = P_CONCEAL;
-    r->b = 0;
-    r->steps = 0;
-    r = hub_ask (SLOT_UI);
-    g = r->grade;
-    r->state = REQ_FREE;
-    d = g == G_CS ? 12 : g == G_MS ? 6 : g == G_MF ? 2 : 0;
+    act_get (q, AC_CONCEAL);
+    g = act_test (0, q.r.test, q.r.steps);     /* (In the UI's slot: it waits on this request meanwhile) */
+    d = HIDE_OF (g);
     item_at (dropped)->flags |= I_HIDDEN | I_KNOWN;
     item_at (dropped)->hide = d;
     hub_map (0);
@@ -5360,7 +6711,7 @@ unsigned char __fastcall__ s_hide (const char* name)
 /* ==== In the catalogue's bank (dq0w.cfg's CAT: linked at $8000 after the kinds and their words, and run with that
 ** bank in the window, serve's o_handle and fits' o_fits): the things handled.  Its code never touches the window: a
 ** main-RAM function that does is called through m0, m1 or m2 (bank.s: the catalogue's bank put back after it; its
-** arguments 16 bits, its result a char's in the low byte), part 10's through its stub (part 10 in the area as it's
+** arguments 16 bits, its result a char's in the low byte), part things's through its stub (part things in the area as it's
 ** called: serve's), an item's record copied out (fetch) and back (store); the kinds read where they are (kinds.c's
 ** kinds) */
 #pragma code-name (push, "CATCODE")
@@ -5373,27 +6724,80 @@ unsigned __fastcall__ m2 (void* f, unsigned a, unsigned b);
 static struct item o;                           /* (A record copied out, for the code here) */
 
 #define B(v)            ((unsigned char) (v))   /* (A char's result) */
+
 #define KIND(i)         ((const struct kind*) m1 (kind_at, i))  /* (Item i's kind's, copied out: the kinds in their
                                                 **   own bank) */
 #define KIND_K(k)       ((const struct kind*) m1 (kind_of, k))
 #define KFLAGS(k)       B (m1 (kind_flags, k))
 #define FETCH(i)        m2 (fetch, (unsigned) &o, i)
 
+/* Kind k's compartment c copied out into crow (comp_of's, the main RAM's, here for its room): 1; 0 if it has none (c
+** past its last, or a kind that holds nothing); a kind with no rows (a theme's) its record's own, compartment 0 */
+unsigned char __fastcall__ o_comp_of (unsigned k, unsigned char c)
+{
+    static const struct comp* p;
+    static const struct kind* q;
+
+    for (p = comps; p->kind && p->kind != k; ++p) {
+    }
+    if (p->kind) {
+        for (; c && p->kind == k; ++p, --c) {
+        }
+        if (p->kind != k) {
+            return 0;
+        }
+        memcpy (&crow, p, sizeof crow);
+        return 1;
+    }
+    q = KIND_K (k);
+    if (c || (!(q->flags & (K_CONTAINER | K_BELT)) && !(q->keeps & KF_ON))) {
+        return 0;
+    }
+    crow.kind = k;
+    crow.prep = q->flags & K_BELT ? CP_HUNG : q->keeps & KF_ON ? CP_ON : CP_IN;
+    crow.keeps = q->keeps & ~(KF_ON | KF_FIXED);
+    crow.bulk = q->cap_bulk;
+    crow.weight = q->cap_weight;
+    crow.fam = q->slots;
+    crow.noun = 0;
+    return 1;
+}
+
+/* Thing i's first compartment from c on that's open, its row in crow (comp_open's): its number, 0xFF none; cfilt, a
+** list's filter for it (0 for a holder of one), cprep its words ("on it" 1, "in it" 0; a holder of one, 0xFF: by its
+** kind) */
+unsigned char __fastcall__ o_comp_open (unsigned i, unsigned char c)
+{
+    static unsigned char m;
+
+    FETCH (i);
+    m = o_comp_of (o.kind, 1);
+    for (; o_comp_of (o.kind, c); ++c) {
+        if (!(o.shut & IS_SHUT_C (c)) && !CS_UNSEEN (crow.noun, o.fuel, c)) {
+            cfilt = m ? c + 1 << 4 : 0;
+            cprep = m ? crow.prep != CP_IN : 0xFF;
+            return c;
+        }
+    }
+    return 0xFF;
+}
+
+/* Its words (SA_*: items.h's) put in the hub's text, as a code and the two names (said.txt's SA rows the UI's: narration
+** as data, stage 5, the user's, 2026-11-12; kinds.c's said[] the words before) */
 static void __fastcall__ say (unsigned char n)
 {
-    static const char* s;
     static char* d;
 
     last_sa = n;
     d = tbuf;
-    for (s = said[n]; *s; ++s) {                /* (Its words made in the main RAM, then put in the hub's text) */
-        if (*s == '%' || *s == '#') {
-            strcpy (d, *s == '%' ? xn : yn);
-            d += strlen (d);
-        } else {
-            *d++ = *s;
-        }
-    }
+    *d++ = n & 0x80 ? SAY_AT2 : SAY_AT;         /* (Past 127, SAY_AT2's: SA_NOT_ON, 2026-11-17) */
+    *d++ = n | 0x80;
+    strcpy (d, xn);
+    d += strlen (d);
+    *d++ = SAY_SEP;
+    strcpy (d, yn);
+    d += strlen (d);
+    *d++ = SAY_SEP;
     *d = 0;
     m1 (put, (unsigned) tbuf);
 }
@@ -5418,17 +6822,7 @@ static void __fastcall__ name_of (unsigned i, unsigned char x)
     m2 (name_apart, i, (unsigned) (x ? xn : yn));
 }
 
-/* Thing n put somewhere (where, x: items.h's), as it's flagged (held, worn, or neither), no longer hidden (nor
-** tended: a keepers' light, taken, burns down); its flags else (set, and cleared) */
-static void __fastcall__ o_place (unsigned n, unsigned char where, unsigned x, unsigned char flags)
-{
-    FETCH (n);
-    o.where = where;
-    o.x = x;
-    o.flags = (o.flags & ~(I_HELD | I_WORN | I_HIDDEN | I_TENDED)) | I_KNOWN | flags;
-    m2 (store, (unsigned) &o, n);
-}
-
+/* Thing n's flags set, and cleared */
 static void __fastcall__ o_flags (unsigned n, unsigned char set, unsigned char clear)
 {
     FETCH (n);
@@ -5436,14 +6830,15 @@ static void __fastcall__ o_flags (unsigned n, unsigned char set, unsigned char c
     m2 (store, (unsigned) &o, n);
 }
 
-/* Whether thing n can go in c (or on it: a surface; hung from it: a belt): 0, or the words why not (SA_*): its
-** form (a basket won't keep sand, nor water; a sack won't keep water), lit (a flame in a pack), its room (a belt's
-** slots), the weight it bears; never into itself, nor into what's in it */
+/* Whether thing n can go in c's compartment ccomp (in it, on it: a surface; hung from it: a belt): 0, or the words why
+** not (SA_*): its form (a basket won't keep sand, nor water; a sack won't keep water), lit (a flame in a pack), its room
+** (a belt's slots), the weight it bears, the compartment's own (crow, comp_of's: left for o_place); never into itself,
+** nor into what's in it, nor on a lid's top with its lid up */
 static unsigned char __fastcall__ o_fits (unsigned n, unsigned c)
 {
     static const struct kind* k;
-    static unsigned j, bear;
-    static unsigned char kf, form, lit, cf, keeps, room, slots, fam;
+    static unsigned j, bear, b, w;
+    static unsigned char kf, form, lit, cp, keeps, room, slots, fam, lid;
 
     k = KIND (n);
     kf = k->flags;
@@ -5451,43 +6846,56 @@ static unsigned char __fastcall__ o_fits (unsigned n, unsigned c)
     fam = k->slots;
     FETCH (n);
     lit = o.flags & I_LIT;
-    k = KIND (c);
-    cf = k->flags;
-    keeps = k->keeps;
-    room = k->cap_bulk;
-    bear = k->cap_weight;
-    slots = k->slots;
+    if (!B (m2 (comp_of, B (m1 (item_kind, c)), ccomp))) {
+        return SA_NOT_HOLDER;                   /* (It holds nothing) */
+    }
+    cp = crow.prep;
+    keeps = crow.keeps;
+    room = crow.bulk;
+    bear = crow.weight;
+    slots = crow.fam;
+    lid = (crow.noun & CN_MASK) == CN_LID;
     for (j = c; j; j = o.where == IW_ITEM ? o.x : 0) {
         if (j == n) {
             return SA_ITSELF;
         }
         FETCH (j);
     }
-    if (cf & K_BELT) {
+    if (cp == CP_HUNG) {
         m1 (bulk_in, c);
         return !(kf & K_HANG) ? SA_NO_HANG : nin >= slots ? SA_NO_SLOT : 0;
     }
-    if (!(cf & K_CONTAINER)) {
-        if (!(keeps & KF_ON)) {
-            return SA_NOT_HOLDER;
+    if (cp == CP_IN) {
+        if (!(keeps & form) || (slots && fam != slots)) {   /* (A carrier its family's alone: a scabbard a sword's, a
+                                                **   quiver arrows', outfits' kinds.md, 2026-10-27) */
+            return form == KF_SOLID || slots ? SA_WONT_GO : SA_RUN_OUT;
+        } else if (lit) {
+            return SA_PUT_OUT;
         }
-    } else if (!(keeps & form) || (slots && fam != slots)) {    /* (A carrier its family's alone: a scabbard a
-                                                **   sword's, a quiver arrows', outfits' kinds.md, 2026-10-27) */
-        return form == KF_SOLID || slots ? SA_WONT_GO : SA_RUN_OUT;
-    } else if (lit) {
-        return SA_PUT_OUT;
     }
     FETCH (c);
-    if (o.shut & IS_CLOSED) {
+    if (o.shut & IS_SHUT_C (ccomp)) {
         return SA_SHUT;                         /* (Closed: its lid down, its tie tied, its stopper in) */
     }
-    if (m1 (bulk_in, c) + m1 (bulk_of, n) > room) {
+    if (lid && !(o.shut & IS_CLOSED)) {
+        return SA_LID_OPEN;                     /* (A lid's top, its lid up: nothing would stay there, the user's,
+                                                **   2026-11-17) */
+    }
+    for (j = 0, b = w = 0; (j = m2 (items_in, j, c)) != 0; ) {
+        if (B (m1 (icomp, j)) == ccomp) {       /* (What's in that compartment alone) */
+            b += m1 (bulk_of, j);
+            w += m1 (weight_of, j);
+        }
+    }
+    if (b + m1 (bulk_of, n) > room) {
         return SA_NO_ROOM;
     }
-    return m2 (weight_in, IW_ITEM, c) + m1 (weight_of, n) > bear ? SA_TOO_HEAVY : 0;
+    return w + m1 (weight_of, n) > bear ? SA_TOO_HEAVY : 0;
 }
 
-/* The other thing (iq's into: carried, or within reach), named in yn: its number; else 0, its words why */
+/* The other thing (iq's into: carried, or within reach), named in yn: its number; else 0, its words why.  Named by
+** a compartment of its ("the drawer"), that one in ocomp, its own name in yn; else ocomp 0 */
+static unsigned char ocomp;
 static unsigned other (void)
 {
     static unsigned c, f;
@@ -5497,11 +6905,16 @@ static unsigned other (void)
     wsel = iq.osel;                             /* (Its own selector; of the same name, not the first, nor one in it:
                                                 **   "put the sack in the sack", the user's) */
     wnot = strcmp (iq.into, iq.name) ? 0 : handled;
+    wcn = 1;                                    /* (Or one of its compartments by its own name: "the side pocket") */
     c = m1 (at_hand, (unsigned) iq.into);
+    ocomp = c ? wcomp : 0;
+    wcn = 0;
     wsel = iq.sel;
     wnot = 0;
     wforce = f;
-    if (c) {
+    if (ocomp) {
+        strcpy (yn, cnouns[crow.noun & CN_MASK]);   /* ("You put the coin in the side pocket.") */
+    } else if (c) {
         name_of (c, 0);
     } else {
         strcpy (xn, iq.into);
@@ -5510,19 +6923,20 @@ static unsigned other (void)
     return c;
 }
 
-/* Into a hand (from anywhere on the character, or within reach): IO_HOLD's the one its to says, else the one that suits
-** it (part 48's, and its words) */
+/* The character's adapter (one9's): each verb its part handle's handler, every actor's (things.h's handle), who 0 */
+#define HANDLE(v, n)    (hwho = 0, B (m2 (handle, v, n)))
+
+/* Into a hand (from anywhere on the character, or within reach) */
 static unsigned char __fastcall__ hold (unsigned n)
 {
-    return B (m2 (hold_in, n, iq.kind == IO_HOLD ? iq.to : 0));
+    return HANDLE (HV_HOLD, n);
 }
 
 /* Put in the pack (put 0); or in the other thing, on it (iq's to 1: a surface's; a belt's: hung from it; none named:
-** the belt worn) */
+** the belt worn): which of its compartments, the one named, else in it, on it, as said (HC_IN, HC_ON) */
 static unsigned char __fastcall__ stow (unsigned n, unsigned char put)
 {
     static unsigned c;
-    static unsigned char r, cf;
 
     m0 (about);
     if (!put || !*iq.into) {
@@ -5533,22 +6947,9 @@ static unsigned char __fastcall__ stow (unsigned n, unsigned char put)
     } else if (!(c = other ())) {
         return IR_NO;
     }
-    FETCH (n);
-    if (o.where == IW_ITEM && o.x == c) {
-        return no (SA_THERE);
-    }
-    if ((r = o_fits (n, c)) != 0) {
-        return no (r);
-    }
-    if (B (m2 (reach_step, n, c))) {
-        return IR_NO;                           /* (A step of the reach first: part 85's) */
-    }
-    cf = KIND (c)->flags;
-    r = KIND (c)->keeps;
-    o_place (n, IW_ITEM, c, 0);
-    cont = c;
-    return yes (cf & K_BELT ? SA_HANG : (r & KF_ON) && B (m1 (item_kind, c)) != KI_SCONCE ? SA_PUT_ON : c == pack ?
-        SA_STOW : SA_PUT_IN, 20);               /* (A sconce's: in it) */
+    ccomp = put && *iq.into ? ocomp ? ocomp : iq.to & 1 ? HC_ON : HC_IN : 0;
+    hc = c;
+    return HANDLE (HV_PUT, n);
 }
 
 /* The thing named (iq's name) in the other thing (iq's into: other's, in c), or on it: its number, named in xn; else
@@ -5557,88 +6958,46 @@ static unsigned c;
 static unsigned in_other (void)
 {
     static unsigned n;
+    static unsigned char k;
 
     if (!(c = other ())) {
         return 0;
     }
-    FETCH (c);
-    if (o.shut & IS_CLOSED) {
-        no (SA_SHUT);
-        return 0;
-    }
-    win = c;                                    /* (In it, by name, of several the one the selector says) */
-    if (!(handled = n = m2 (pick, (unsigned) iq.name, HW_IN))) {
-        no (SA_NOT_IN);
+    k = B (m1 (item_kind, c));
+    win = c;                                    /* (In it, by name, of several the one the selector says; in the
+                                                **   compartment named, if one is) */
+    wcin = ocomp;
+    handled = n = m2 (pick, (unsigned) iq.name, HW_IN);
+    wcin = 0;
+    if (!n) {                                   /* (On a thing that holds things on it, a table's, a shelf's, a lid's
+                                                **   top named: "on the shelves", not "in", 2026-11-17) */
+        no ((ocomp ? (m2 (comp_of, k, ocomp), crow.prep == CP_ON) : !(KFLAGS (k) & K_CONTAINER)) ? SA_NOT_ON : SA_NOT_IN);
         return 0;
     }
     name_of (n, 1);
     return n;
 }
 
-/* Taken from the other thing: into the pack, else a hand (from what's on the character: into a hand) */
+/* Taken from the other thing (iq's into) */
 static unsigned char take_from (void)
 {
     static unsigned n;
-    static unsigned char r;
 
-    if (!(n = in_other ())) {
-        return IR_NO;
-    }
-    m1 (reach_from, n);
-    if (B (m1 (on_pc, c))) {
-        return hold (n);
-    }
-    if (!(r = B (m2 (carry, n, !iq.count)))) {   /* (In a hand, the pack only with both full or by the count: the user's, 2026-11-06) */
-        return rs_st ? IR_NO : no (SA_HANDS);   /* (A step of the reach first: part 85's) */
-    }
-    say (SA_TAKE);
-    name_of (pack, 0);                          /* (carry's about's) */
-    return yes (r == 1 ? SA_IN_PACK : SA_IN_HAND, 20);
+    return (n = in_other ()) != 0 ? HANDLE (HV_TAKE, n) : IR_NO;
 }
 
-/* Worn (a thing held in the hand, not worn: held) */
+/* Worn (a thing held in the hand, not worn: held, equip's; "wear"'s, to DN_WORN, refused, 2026-11-09) */
 static unsigned char __fastcall__ don (unsigned n)
 {
-    static unsigned i;
-    static unsigned char k, kf;
+    static unsigned char kf;
 
-    k = B (m1 (item_kind, n));
-    kf = KFLAGS (k);
-    if (!(kf & K_WEAR)) {
-        return kf & K_HAND ? hold (n) : no (SA_NO_WEAR);
-    }
-    for (i = 1; i < NITEMS; ++i) {              /* (One of a kind worn: a second pack, a second cloak, no) */
-        FETCH (i);
-        if (o.kind == k && o.where == IW_ACTOR && !o.x && (o.flags & I_WORN)) {
-            return no (i == n ? SA_WORN : SA_WEAR_ONE);
-        }
-    }
-    if (B (m2 (reach_step, n, 0))) {
-        return IR_NO;
-    }
-    o_place (n, IW_ACTOR, 0, I_WORN);
-    return yes (SA_DON, 50);
+    kf = KFLAGS (B (m1 (item_kind, n)));
+    return !(kf & K_WEAR) && (kf & K_HAND) && !(iq.to & DN_WORN) ? hold (n) : HANDLE (HV_DON, n);
 }
 
-/* Taken off: into a hand, else the pack */
-static unsigned char __fastcall__ doff (unsigned n)
-{
-    static unsigned char r;
-
-    FETCH (n);
-    if (!(o.flags & I_WORN)) {
-        return no (SA_NOT_WORN);
-    }
-    if (!(r = B (m2 (carry, n, 1)))) {
-        return rs_st ? IR_NO : no (SA_HANDS);
-    }
-    say (SA_DOFF);
-    name_of (pack, 0);
-    return yes (r == 1 ? SA_IN_PACK : SA_IN_HAND, 50);
-}
-
-/* ---- Light: a flame to hand (part 10's flame, its room) */
+/* ---- Light: a flame to hand (part things's flame, its room) */
 unsigned char flame (void);
+unsigned __fastcall__ act_t (unsigned char ac);    /* (Part den_lights: wlink.c, the act table's row ac's time) */
 
 /* A light spent (its fuel all burnt: a lantern dry, a torch burnt out; slice 4.1's): its words why it won't light, or
 ** 0 (o's) */
@@ -5652,15 +7011,15 @@ static unsigned char spent (void)
 
 /* Lit, or put out (on 0): the thing named, else the first carried that would be (one that would be first, of those
 ** named: a spare torch, not the one burnt out; or one within reach, named) */
-#define n               handled                 /* (The thing to light what's handled: not put away for its fire-maker, part 90's) */
+#define n               handled                 /* (The thing to light what's handled: not put away for its fire-maker, part hands_free's) */
 static unsigned char __fastcall__ light (unsigned char on)
 {
-    static unsigned c, nf;
-    static unsigned char r, x, fr, f, hh;
+    static unsigned c, nf, cs;
+    static unsigned char r, x, fr, f, hh, sh;
 
     c = 0;
-    fr = on && wsel == SL_NEW;                  /* ("Light a new torch", the user's, 2026-11-02: HOUSE.md's */
-    if (fr && (rs_redo & RR_NEW)) {             /*   a new light lit from the old one, its next step, part 86's) */
+    fr = on && wsel == SL_NEW;                 /* ("Light a new torch", the user's, 2026-11-02: HOUSE.md's */
+    if (fr && (rs_redo & RR_NEW)) {             /*   a new light lit from the old one, its next step, part reach_do's) */
         m0 (text_new);
         return B (m1 (reach_do, RO_NEWL));
     }
@@ -5712,7 +7071,7 @@ spare:
             return no (SA_NOT_LIT);
         }
         o_flags (n, 0, I_LIT);
-        return yes (SA_DOUSE, 10);              /* (A second, as the redip's: main.c's after) */
+        return yes (SA_DOUSE, B (m1 (act_t, AC_DOUSE)));   /* (The douse row's, every actor's: one11's) */
     }
     if (r) {
         return no (SA_LIT);
@@ -5727,10 +7086,9 @@ spare:
         name_of (rs_tool, 0);                   /* (Known empty: at once, no steps) */
         return no (SA_EMPTY);
     }
-    if ((c = m1 (shut_in, n)) != 0) {
-        name_of (c, 0);                         /* (In a thing closed: opened first) */
-        return no (SA_SHUT);
-    }
+    sh = (cs = m1 (shut_in, n)) != 0;           /* (In a thing closed: got out by its own way, opened and closed again,
+                                                **   the hold's (part handle's, Ac5, every actor's: one11's; refused
+                                                **   before, "The backpack is closed.") */
     if (fr) {                                   /* (The old one in a hand let fall first, a step of its own) */
         for (c = 1; c < NITEMS; ++c) {
             FETCH (c);
@@ -5739,19 +7097,19 @@ spare:
                 if ((o.flags & I_LIT) && o.fuel >= nf) {
                     return no (SA_NO_SPARE);
                 }
-                if ((o.flags & I_LIT) && rs_ok == 1) {  /* (Burning, by the steps: lit from it, part 86's) */
+                if ((o.flags & I_LIT) && rs_ok == 1) {  /* (Burning, by the steps: lit from it, part reach_do's) */
                     rs_old = c;
                     rs_tool = n;
                     rs_redo |= RR_NEW;
                     m0 (text_new);
                     return B (m1 (reach_do, RO_NEWL));
                 }
-                rs_c = c;
-                rs_do = RS_DROP;
+                rstep.thing = c;
+                rstep.edge = SE_DROP;
                 rs_hand = 0;
-                rs_k = o.flags & I_LIT ? LT_LETBURN : LT_LETFALL;
-                rs_what = o.kind;
-                rs_t = 1;
+                rstep.say = o.flags & I_LIT ? SV_LETBURN : SV_LETFALL;
+                rstep.what = o.kind;
+                rstep.time = 1;
                 if (B (m2 (reach_step, 0, RS_GO))) {
                     return IR_NO;
                 }
@@ -5760,6 +7118,10 @@ spare:
         }
     }
     x = !hh && (fr || (x && B (m1 (on_pc, n))));
+    if (sh && !x) {
+        name_of (cs, 0);                        /* (Not carried, in a thing closed: not got out, nor lit there) */
+        return no (SA_SHUT);
+    }
     if (x && B (m1 (hand_free, n)) && B (m2 (reach_step, n, 0))) {
         return IR_NO;                           /* (The spare got out first, past its hands' refusal, hold's) */
     }
@@ -5771,14 +7133,31 @@ spare:
             name_of (rs_tool, 0);               /* (Found empty as it's used: told, known from now on) */
             return no (SA_EMPTY);
         }
-        return IR_NO;                           /* (The fire-maker's steps first: part 85's) */
+        return IR_NO;                           /* (The fire-maker's steps first: part reach_steps's) */
     }
-    if (x && (m1 (reach_from, n), (r = hold (n)) != IR_OK)) {
-        return r;                               /* (Out of the pack first, into a hand: its reach) */
+    c = 0;
+    if (x) {
+        m1 (reach_from, n);
+        if ((r = hold (n)) != IR_OK) {
+            return r;                           /* (Out of the pack first, into a hand: its reach, the hold's time, its
+                                                **   way's) */
+        }
+        c = took;
+        if (sh) {
+            tbuf[0] = ' ';                      /* (Its way's words kept: "You open the backpack. ..."; the space the
+            tbuf[1] = 0;                        **   main RAM's, the catalogue's bank out of the window as it's put) */
+            m1 (put, (unsigned) tbuf);
+        }
     }
-    m0 (text_new);                              /* (Its words alone) */
+    if (!sh) {
+        m0 (text_new);                          /* (Its words alone) */
+    }
     o_flags (n, I_LIT, 0);
-    return yes (SA_LIGHT, 0);
+    yes (SA_LIGHT, 0);
+    took = c + (f == 1 ? m1 (act_t, AC_KINDLE) : 0);   /* (From a flame, one kindle's time; a fire-maker's tries spent as
+                                                **   they went: the kindle row's, every actor's, one11's; 3 steps more
+                                                **   before, dq0w.c's I_LIGHT) */
+    return IR_OK;
 }
 #undef n
 
@@ -5795,7 +7174,7 @@ static unsigned char o_handle (void)
     strcpy (xn, iq.name);
     strcpy (yn, iq.into);
     if (op == IO_BAR) {
-        return B (m0 (bar_hand));      /* (Part 35's) */
+        return B (m0 (bar_hand));      /* (Part by_count's) */
     }
     if (op == IO_LIGHT || op == IO_DOUSE) {
         return light (op == IO_LIGHT);
@@ -5813,7 +7192,11 @@ static unsigned char o_handle (void)
         o_flags (n, iq.to ? I_NAMED : 0, I_NAMED);
         return IR_OK;
     }
-    if (!(n = m1 (op == IO_DOFF ? (void*) carried_named : (void*) at_hand, (unsigned) xn))) {
+    wcn = op == IO_FIND;                        /* (The UI's other to hand: a compartment by its own name too, "put the
+                                                **   coin in the side pocket") */
+    n = m1 (op == IO_DOFF ? (void*) carried_named : (void*) at_hand, (unsigned) xn);
+    wcn = 0;
+    if (!n) {
         return no (op == IO_DOFF ? SA_NOT_WORN : afar ? SA_REACH : SA_NO_SUCH);
     }
     name_of (n, 1);
@@ -5834,9 +7217,11 @@ static unsigned char o_handle (void)
         m2 (store, (unsigned) &o, n);
         return IR_OK;
     }
-    m1 (reach_from, n);                         /* (Its reach: part 10's, HOUSE.md's) */
-    if ((c2 = m1 (shut_in, n)) != 0) {
-        name_of (c2, 0);                        /* (In a thing closed: "The backpack is closed.") */
+    m1 (reach_from, n);                         /* (Its reach: part things's, HOUSE.md's) */
+    if (hmode && (c2 = m1 (shut_in, n)) != 0) {
+        name_of (c2, 0);                        /* (A count's put, in a thing closed: "The backpack is closed."; its
+                                                **   holder's way kept open the count through, s_moved's.  One alone
+                                                **   got out by its own way, part handle's, every actor's: one10's) */
         return no (SA_SHUT);
     }
     if (KIND (n)->keeps & KF_FIXED) {
@@ -5849,7 +7234,7 @@ static unsigned char o_handle (void)
         return don (n);
     }
     if (op == IO_DOFF) {
-        return doff (n);
+        return HANDLE (HV_DOFF, n);
     }
     return op == IO_PUT && !*iq.into && !iq.to ? no (SA_WHERE) : stow (n, op == IO_PUT);
 }
@@ -5857,12 +7242,387 @@ static unsigned char o_handle (void)
 #pragma rodata-name (pop)
 #pragma code-name (pop)
 
-/* ==== Part 46 (its own, 2026-10-22, the user's: "search around for a dagger", "search the table", a search in the
-** dark by touch): the thing a search is for or on (IO_SEEK), and what a search turns up (IO_SEARCH, part 11's once), by
+/* ==== Part handle (one9's, the one-path rewrite's step 4: one-path.md's 3.3 and 3.4, the handlers merged): a thing
+** handled, one handler a verb for every actor (things.h's handle), over the shared rules: o_fits (the room, the form,
+** closed), Ac5's way (wfight.c's way_open and way_close, every level on the way), worn_at (part worn's), the receiver's
+** take rule (wtake.c's takes), the act table's rows.  Who handles is hwho: 0 the character (its adapter the catalogue's
+** o_handle: the names, xn and yn its words', the reach by its steps, part reach_steps's), else body bd (wthings.c's
+** s_den_things, wfetch.c's den_fetch: its slot, its reach in a lump, part reach's den_lvl, told as it's seen).  The
+** character's words told here, into the hub's text; an actor's by its adapter.  Refused, nothing done and no time (Ti1),
+** the character told why.  Through its stub, handle */
+#pragma code-name (push, "SW_handle_CODE")
+#pragma rodata-name (push, "SW_handle_RODATA")
+#pragma static-locals (push, off)
+
+unsigned __fastcall__ den_room (unsigned n, unsigned did);
+void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);
+void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
+unsigned __fastcall__ den_lvl (unsigned c, unsigned char from);
+unsigned char __fastcall__ den_carry (unsigned n, unsigned char hand_first);
+unsigned __fastcall__ den_tt (unsigned i);
+unsigned char __fastcall__ takes (unsigned n, const struct actor* a);   /* (Part take_rule's: wtake.c) */
+unsigned char __fastcall__ hand_free (unsigned n);  /* (Part work_done's) */
+
+/* The act table's row ac's time */
+static unsigned __fastcall__ h_row (unsigned char ac)
+{
+    struct actq q;
+
+    act_get (q, ac);
+    return q.r.time;
+}
+
+/* The character's words n (SA_*: the catalogue's say's, xn and yn its names); h_no refused, IR_NO; h_yes done, its time
+** t spent: the character's on its handling (took), an actor's on its ready */
+static void __fastcall__ h_say (unsigned char n)
+{
+    if (!hwho) {
+        last_sa = n;
+        tbuf[0] = n & 0x80 ? SAY_AT2 : SAY_AT;
+        tbuf[1] = n | 0x80;
+        tbuf[2] = 0;
+        put (tbuf);
+        put (xn);
+        put ("\2");
+        put (yn);
+        put ("\2");
+    }
+}
+
+static unsigned char __fastcall__ h_no (unsigned char n)
+{
+    h_say (n);
+    return IR_NO;
+}
+
+static unsigned char __fastcall__ h_yes (unsigned char n, unsigned t)
+{
+    if (hwho) {
+        bd.ready += t;
+    } else {
+        took = t;
+        h_say (n);
+    }
+    return IR_OK;
+}
+
+/* Whether what thing i's in is closed at any level out to where it lies (Ac5's way, every level's: wfight.c's way_open
+** asked only then, part lid not copied in for an open one's take or put: D17's things answers) */
+static unsigned char __fastcall__ h_shut (unsigned i)
+{
+    for (; item_at (i)->where == IW_ITEM; i = item_at (i)->x) {
+        if (in_shut (i)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Into a hand, from where it carries it: the character's by hold_in (part work_done's: the hand IO_HOLD's to says, else
+** the one that suits it, its words); an actor's its own, not held nor worn, a hand free; the hold row and its reach */
+static unsigned char __fastcall__ h_hold (unsigned n)
+{
+    if (!hwho) {
+        return hold_in (n, iq.kind == IO_HOLD ? iq.to : 0);
+    }
+    if (t_holder (n) != bd.did || (item_at (n)->flags & (I_HELD | I_WORN))) {
+        hub_map (0);
+        return IR_NO;
+    }
+    if (!den_grip (n, &bd)) {
+        return IR_FULL;                         /* (Its hands full: B5's, the one rule's, part den_acts's) */
+    }
+    bd.ready += den_lvl (n, 1);
+    den_hold (n, &bd, I_HELD);
+    return h_yes (0, h_row (AC_HOLD));
+}
+
+/* Put in holder hc's compartment ccomp (HC_IN, HC_ON: by the prep, its first in it or on it, else its first: cfor's,
+** every actor's), or stowed there (the adapter's holder: the pack, the purse, a carrier of its family): not where it is
+** already; o_fits' rule (its form, its room, the weight it bears, a lid up); closed at any level on the way, opened first
+** and closed after (Ac5's); the reach (the character's by its steps, rs_cc its way in; an actor's in a lump); the put
+** row.  In a thing not its own, no longer its */
+static unsigned char __fastcall__ h_put (unsigned n)
+{
+    struct item* p;
+    unsigned c = hc, w = 0, t = 0;
+    unsigned char cc = ccomp, k, r, i;
+
+    k = item_at (c)->kind;
+    if (cc >= HC_IN) {
+        for (r = cc, cc = i = 0; comp_of (k, i); ++i) {
+            if (crow.prep == (r == HC_ON ? CP_ON : CP_IN)) {
+                cc = i;
+                break;
+            }
+        }
+    }
+    p = item_at (n);
+    if (p->where == IW_ITEM && p->x == c && icomp (n) == cc) {
+        ccomp = 0;
+        return h_no (SA_THERE);
+    }
+    ccomp = cc;
+    cat_map ();
+    r = o_fits (n, c);
+    if (r == SA_SHUT || (!r && h_shut (c))) {
+        if ((w = way_open (c, hwho | cc << 4)) == WAY_NO) {
+            ccomp = 0;
+            return IR_NO;                       /* (Locked, its key not carried: nothing done, no time) */
+        }
+        ccomp = cc;
+        cat_map ();
+        r = o_fits (n, c);
+    }
+    ccomp = 0;
+    if (r) {
+        h_no (r);
+    } else if (!hwho) {
+        rs_cc = cc;                             /* (The reach's way in: that compartment's, part reach's) */
+        r = reach_step (n, c);
+        rs_cc = 0;
+    } else {
+        t = den_lvl (c, 0);
+    }
+    if (r) {
+        if (w) {
+            way_close (c, w);                   /* (Refused, or a step of the reach first: no time) */
+        }
+        return IR_NO;
+    }
+    comp_of (k, cc);                            /* (Its row, crow: its prep) */
+    p = item_at (n);
+    p->where = IW_ITEM;
+    p->x = c;
+    p->y = cc ? IC_MARK | crow.prep << 4 | cc : 0;
+    p->flags = (p->flags & ~(I_HELD | I_WORN | I_HIDDEN | I_TENDED | (hwho ? 0 : I_MAGIC))) | (hwho ? 0 : I_KNOWN);
+    if (t_holder (c) != TO_KEY (hwho)) {
+        p = item_at (n);
+        p->owner = p->hide = 0;                 /* (In a thing not its own: no longer its) */
+    }
+    hub_map (0);
+    cont = c;
+    cont_c = cc;
+    h_yes (crow.prep == CP_HUNG ? SA_HANG : crow.prep == CP_ON && k != KI_SCONCE ? SA_PUT_ON : c == pack ? SA_STOW :
+        SA_PUT_IN, h_row (AC_PUT) + t);         /* (A sconce's: in it) */
+    if (w) {
+        way_close (c, w | WAY_DONE);
+    }
+    return IR_OK;
+}
+
+/* Taken out of what it's in: the character's into a hand from what it carries, else carried (its pack, else a hand, by
+** the count: carry's); an actor's carried (den_carry's: coins its purse, a hand, its pack).  Closed at any level on the
+** way, opened first and closed after (Ac5's); the takeout row and its reach, a worn kind stripped from a body the strip
+** row more */
+static unsigned char __fastcall__ h_take (unsigned n)
+{
+    struct item* p = item_at (n);
+    unsigned c = p->x, w = 0, t;
+    unsigned char k = p->kind, r, b;
+
+    b = item_at (c)->kind;
+    hub_map (KIND_BANK);
+    b = (b == KI_BODY || b == KI_BONES) && (CATALOGUE[k].flags & K_WEAR);
+    hub_map (0);
+    if (h_shut (n) && (w = way_open (c, hwho | icomp (n) << 4)) == WAY_NO) {
+        return IR_NO;                           /* (In one locked, its key not carried: no way to it) */
+    }
+    if (hwho) {
+        t = den_tt (n);                         /* (The takeout row, its levels, a body's strip) */
+        if ((r = den_carry (n, 1)) != 0) {
+            bd.ready += t;
+        }
+        r = r ? IR_OK : IR_FULL;
+    } else {
+        reach_from (n);
+        if (on_pc (c)) {
+            r = hold_in (n, 0);
+        } else if ((r = carry (n, !iq.count)) == 0) {
+            r = rs_st ? IR_NO : h_no (SA_HANDS);   /* (A step of the reach first: part reach_steps's) */
+        } else {
+            h_say (SA_TAKE);
+            name_apart (cont, yn);              /* (Where carry put it: the pack, the purse) */
+            r = h_yes (r == 1 ? SA_IN_PACK : SA_IN_HAND, h_row (AC_TAKEOUT) + (b ? h_row (AC_STRIP) : 0));
+        }
+    }
+    if (w) {
+        way_close (c, r == IR_OK ? w | WAY_DONE : w);
+    }
+    return r;
+}
+
+/* Worn: a wearable alone, where it's worn by part worn's rule (worn_at: not worn already, one of a kind worn the one
+** way, a place with room for one worn in more than one; its place kept, the character's in its record's sn, a denizen's
+** in its size, its sn its home's stratum); got out first, its reach; the don row */
+static unsigned char __fastcall__ h_don (unsigned n)
+{
+    struct item* p;
+    unsigned t = 0;
+    unsigned char k = item_at (n)->kind;
+
+    hub_map (KIND_BANK);
+    k = CATALOGUE[k].flags & K_WEAR;
+    hub_map (0);
+    if (!k) {
+        return h_no (SA_NO_WEAR);
+    }
+    if ((k = worn_at (n, hwho)) != 0) {
+        return k == 0xFF || hwho ? IR_NO : h_no (k);
+    }
+    if (hwho) {
+        t = den_lvl (n, 1);
+        den_hold (n, &bd, I_WORN);
+        if (wplace != WP_NONE) {
+            item_at (n)->size = wplace;         /* (Its place: WP_AT and where, part worn's place_of's) */
+        }
+    } else {
+        if (reach_step (n, 0)) {
+            return IR_NO;                       /* (A step of the reach first) */
+        }
+        p = item_at (n);
+        p->where = IW_ACTOR;
+        p->x = 0;
+        if (p->y >= IC_MARK) {
+            p->y = 0;
+        }
+        p->flags = (p->flags & ~(I_HELD | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | I_WORN;
+        p->sn = wplace;                         /* (Its place: WP_NONE, one worn the one way) */
+    }
+    hub_map (0);
+    return h_yes (SA_DON, h_row (AC_DON) + t);
+}
+
+/* Taken off: into a hand if one's free, else set down at its feet (the character's rule, the user's playtest,
+** 2026-11-06: "take off the backpack" not refused with its hands full, nor the pack off for it; an actor's its pack
+** before, one9's); the doff row */
+static unsigned char __fastcall__ h_doff (unsigned n)
+{
+    unsigned char r;
+
+    if (!(item_at (n)->flags & I_WORN)) {
+        hub_map (0);
+        return h_no (SA_NOT_WORN);
+    }
+    if (hwho) {
+        if (den_grip (n, &bd)) {
+            item_at (n)->flags &= ~I_WORN;
+            den_carry (n, 1);
+            return h_yes (0, h_row (AC_DOFF));
+        }
+    } else if (hand_free (n) & ~HF_FIXT) {
+        if ((r = carry (n, 1)) == 0) {
+            return IR_NO;                       /* (A step of the reach first) */
+        }
+        h_say (SA_DOFF);
+        name_apart (cont, yn);
+        return h_yes (r == 1 ? SA_IN_PACK : SA_IN_HAND, h_row (AC_DOFF));
+    }
+    hub_map (0);
+    t_down (n, hwho ? bd.sn : HUB->pc.sn, hwho ? bd.x : HUB->pc.x, hwho ? bd.y : HUB->pc.y);   /* (At its feet; on
+                                                **   a shaft's head it falls: tprim.c's) */
+    if (!hwho) {
+        dropped = n;
+        text_new ();
+        strcpy (xn, kind_of (item_at (n)->kind)->name);
+        hub_map (0);
+        *yn = 0;
+    }
+    return h_yes (SA_DOFF_FEET, h_row (AC_DOFF));
+}
+
+/* Its thing in hand handed to receiver hc (0 the character; else an actor's entry plus 1: bd itself, a gift's, or
+** another beside it), by the receiver's take rule, every handing's: the character's its carry (a hand or its pack,
+** HC_KEPT the pack first); an actor's takes (what it lifts, its hands full and no room), into its hand, else put away
+** (its carry's room).  Refused alike, the giver's still (I_GIVE's set at the character's feet before, one9's).  The give
+** row, an actor giver's (the character's gift's the minds' wait: dq0d's s_gift, step 9's contest) */
+static unsigned char __fastcall__ h_hand (unsigned n)
+{
+    struct actor q;
+    const struct actor* a = &bd;
+    unsigned char r = hc;
+
+    if (!r) {
+        item_at (n)->flags &= ~I_HELD;
+        if (!carry (n, !(hc & HC_KEPT))) {
+            item_at (n)->flags |= I_HELD;       /* (No hand, no room: the giver's still) */
+            hub_map (0);
+            return IR_FULL;
+        }
+    } else {
+        if (r != bk + 1) {
+            hub_map (0);
+            memcpy (&q, &HUB->actor[r - 1], sizeof q);
+            a = &q;
+        }
+        if ((r = takes (n, a)) != IR_OK) {
+            return r;
+        }
+        if (a == &bd) {
+            den_carry (n, 1);                   /* (Its own carry: coins its purse, a hand, its pack) */
+        } else if (den_grip (n, &q)) {
+            den_hold (n, &q, I_HELD);
+        } else {
+            den_putin (n, den_room (n, q.did), 0);
+        }
+    }
+    hub_map (0);
+    return hwho ? h_yes (0, h_row (AC_GIVE)) : IR_OK;
+}
+
+/* Each verb's handler; a thing held, worn or put that's in a closed one at any level got out by its own way first
+** (Ac5's way for every getting out, P3, every actor's: opened, the handling, closed again; one10's: the character's
+** refused before, "The backpack is closed.", an actor's I_HOLD reached through), the way's time spent with the
+** handling's.  A put's own way into its holder within it (h_put's), its time its own */
+extern unsigned way_t;
+unsigned char __fastcall__ s_handle (unsigned v, unsigned n)
+{
+    unsigned c = 0, w = 0, t = 0;
+    unsigned char r = ccomp;
+
+    if ((v == HV_PUT || v == HV_DON || v == HV_HOLD) && h_shut (n)) {
+        c = item_at (n)->x;
+        if ((w = way_open (c, hwho | icomp (n) << 4)) == WAY_NO) {
+            ccomp = 0;
+            return IR_NO;                       /* (In one locked, its key not carried: refused, no time) */
+        }
+        t = way_t;
+        ccomp = r;                              /* (A put's compartment, kept across the lid deed) */
+    }
+    switch ((unsigned char) v) {
+    case HV_PUT:
+        r = h_put (n);
+        break;
+    case HV_TAKE:
+        return h_take (n);
+    case HV_DON:
+        r = h_don (n);
+        break;
+    case HV_DOFF:
+        return h_doff (n);
+    case HV_HOLD:
+        r = h_hold (n);
+        break;
+    default:
+        return h_hand (n);
+    }
+    if (w) {
+        way_t = t;                              /* (Its opening's time: a put's own way's spent already, its own) */
+        way_close (c, r == IR_OK ? w | WAY_DONE : w);
+    }
+    return r;
+}
+
+#pragma static-locals (pop)
+#pragma rodata-name (pop)
+#pragma code-name (pop)
+
+/* ==== Part seek (its own, 2026-10-22, the user's: "search around for a dagger", "search the table", a search in the
+** dark by touch): the thing a search is for or on (IO_SEEK), and what a search turns up (IO_SEARCH, part things_listed's once), by
 ** its form (the world's srch_form: SF_*, | SF_TOUCH in the dark: HOUSE.md's searching); what's on a thing or in it,
-** part 47's */
-#pragma code-name (push, "SW46CODE")
-#pragma rodata-name (push, "SW46RODATA")
+** part on_it's */
+#pragma code-name (push, "SW_seek_CODE")
+#pragma rodata-name (push, "SW_seek_RODATA")
 #pragma static-locals (push, on)
 
 extern unsigned char srch_form;                 /* (dq0w.c's: the search under way's form) */
@@ -5871,26 +7631,14 @@ static unsigned sitem;                          /* (The thing searched on, or th
 static unsigned char sd2;                       /*   (how far off, squared) */
 static const unsigned char d2_[7] = { 9, 4, 1, 0, 1, 4, 9 };   /* (A square's distance off, squared, by its offset) */
 #define SEARCH_R        3
-unsigned char __fastcall__ on_it (unsigned n, unsigned char touch);   /* (Part 47's) */
+unsigned char __fastcall__ on_it (unsigned n, unsigned char touch);   /* (Part on_it's) */
 
 /* The referee's search test of the thing in rec, its hiding the steps worse (2 more by touch; ease the better, 2 for a
-** heap poked through, all the search on it): 1 if it's found */
+** heap poked through, all the search on it): 1 if it's found.  The one sender's (act_test, actor 0: an actor's search
+** the same test by its sheet, wsearch.c's, the one-path plan's stage 2) */
 static unsigned char __fastcall__ turned_up (unsigned char touch, unsigned char ease)
 {
-    struct req* r;
-    signed char g;
-
-    hub_map (0);
-    r = &HUB->slot[SLOT_UI];                    /* (The UI's: it waits on this request meanwhile) */
-    r->kind = RS_TEST;
-    r->actor = 0;
-    r->a = P_SEARCH;
-    r->b = HIDE_MECHANICAL;
-    r->steps = ease - (signed char) rec.hide - (touch ? 2 : 0);
-    r = hub_ask (SLOT_UI);
-    g = r->grade;
-    r->state = REQ_FREE;
-    return g >= G_MS;
+    return act_test (0, P_SEARCH, ease - (signed char) rec.hide - (touch ? 2 : 0)) >= G_PASS;
 }
 
 /* The things lying on the squares within the search's reach (a square's distance off, squared, less than r) that the
@@ -5906,12 +7654,12 @@ static unsigned char __fastcall__ scan (unsigned char seek, unsigned char r, uns
     unsigned char* t;
 
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = b ? iq.x : HUB->pc_x;
-    y = b ? iq.y : HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = b ? iq.x : HUB->pc.x;
+    y = b ? iq.y : HUB->pc.y;
     while ((i = items (i, IN_SQUARE, 0)) != 0) {
         fetch (&rec, i);
-        if (rec.sn != sn || (rec.flags & I_MAGIC) || (dx = rec.x - x + SEARCH_R) > 2 * SEARCH_R ||
+        if (rec.sn != sn || (rec.flags & (I_HIDDEN | I_MAGIC)) == (I_HIDDEN | I_MAGIC) || (dx = rec.x - x + SEARCH_R) > 2 * SEARCH_R ||
             (dy = rec.y - y + SEARCH_R) > 2 * SEARCH_R || (d = d2_[dx] + d2_[dy]) >= r ||
             (!touch && !b && (!(t = at (sn, rec.x, rec.y)) || !(*t & T_VIS))) ||
             (seek ? d >= sd2 || !named (kind_of (rec.kind)->name, sname) :
@@ -6003,7 +7751,7 @@ unsigned char s_seek (void)
 /* A search's end (IO_SEARCH: the request's to its reach, the world's, wtrap.c's: a square searched if its distance off,
 ** squared, is less): what it turns up, in the hub's text, by its form; the number found (or 1: words, found or not).
 ** About the character, nearby, on the floor: scan's.  For a thing: the one IO_SEEK found, if the search's reach came to
-** it ("You find a dagger.", "You find no dagger here."); on or in one, part 47's on_it, a heap's poked; a wall's, none
+** it ("You find a dagger.", "You find no dagger here."); on or in one, part on_it's on_it, a heap's poked; a wall's, none
 ** (the walls' alone).  And a room searched whole's, by the request's to (IOS_*: the world's at a stop, wroom.inc's) */
 static unsigned char __fastcall__ poked (unsigned n, unsigned char touch);
 extern unsigned char rs_said;
@@ -6090,19 +7838,27 @@ static unsigned char __fastcall__ poked (unsigned n, unsigned char touch)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 47 (its own, 2026-10-22): what's on a thing, or in it, searched (part 46's search's SF_ON: thing n): its
+/* ==== Part on_it (its own, 2026-10-22): what's on a thing, or in it, searched (part seek's search's SF_ON: thing n): its
 ** things listed; closed, not looked into; a thing that holds nothing, nothing hidden about it.  No words of traps but
-** for a search said to be for them (by touch, SF_TRAPS: examine's, part 40's look_more: "The chest shows no sign of a
+** for a search said to be for them (by touch, SF_TRAPS: examine's, part look_more's look_more: "The chest shows no sign of a
 ** trap ..."; the user's playtest, 2026-11-02: "it says 'no sign of a trap', but I am not looking for traps").  A room
-** searched whole's look over a thing (IOS_THING), what a closer look shows besides (part 42's).  1 (its words) */
-#pragma code-name (push, "SW47CODE")
-#pragma rodata-name (push, "SW47RODATA")
+** searched whole's look over a thing (IOS_THING), what a closer look shows besides (part closer's).  1 (its words) */
+#pragma code-name (push, "SW_on_it_CODE")
+#pragma rodata-name (push, "SW_on_it_RODATA")
 #pragma static-locals (push, on)
+
+/* The referee's search test of a hidden compartment of the thing in rec (a false bottom, a secret drawer: the user's,
+** 2026-11-16), the steps worse the better it's made, 2 more by touch, as hidden things' (part seek's turned_up): 1 found */
+static unsigned char __fastcall__ found_c (unsigned char touch)
+{
+    return act_test (0, P_SEARCH, -(signed char) (rec.quality / 3) - (touch ? 2 : 0)) >= G_PASS;
+}
 
 unsigned char __fastcall__ s_on_it (unsigned n, unsigned char touch)
 {
     unsigned char on;
     unsigned j;
+    char cn[CN_LEN + 2];
 
     make_own (n);
     fetch (&rec, n);
@@ -6116,9 +7872,12 @@ unsigned char __fastcall__ s_on_it (unsigned n, unsigned char touch)
         }
     }
     on = (lk.keeps & KF_ON) != 0;
+    lst_c = comp_of (rec.kind, 1) ? 0 : 0xFF;   /* (Its compartments each, step 6b's: its inside, then its lid's top) */
+    for (j = 0; (j = items (j, IN_X | IN_ITEM, n)) != 0 && lst_c != 0xFF && icomp (j); ) {
+    }
     if (rec.shut & IS_CLOSED) {
         put (lpl ? "They're closed: you go over the outside of them." : "It's closed: you go over the outside of it.");
-    } else if (items (0, IN_X | IN_ITEM, n)) {
+    } else if (j) {
         put (touch ? "Your hands find " : on ? "On the " : "In the ");
         if (!touch) {
             put (lk.name);
@@ -6140,6 +7899,40 @@ unsigned char __fastcall__ s_on_it (unsigned n, unsigned char touch)
         put (".");
     }
     fetch (&rec, n);
+    for (on = 1; lst_c != 0xFF && (fetch (&rec, n), comp_of (rec.kind, on)); ++on) {   /* (Its other compartments,
+                                                **   each that holds something: a chest's lid's top, open to the hand) */
+        strcpy (cn, crow.prep == CP_IN && (crow.noun & CN_MASK) ? cnouns[crow.noun & CN_MASK] : lk.name);
+        if ((crow.noun & CC_INNER) && (rec.shut & IS_CLOSED)) {
+            continue;                           /* (Reached through its first, closed: a false bottom) */
+        }
+        if (CS_UNSEEN (crow.noun, rec.fuel, on)) {
+            if (!(rec.fuel & CS_AT (on, CS_NONE)) && found_c (touch)) {
+                item_at (n)->fuel |= CS_AT (on, CS_FOUND);  /* (A hidden one found, the referee's test: known from now
+                                                **   on, the user's, 2026-11-16) */
+                put (" You find a ");
+                put (cn);
+                put (" in the ");
+                put (lk.name);
+                put (".");
+            }
+            continue;
+        }
+        if (rec.shut & IS_SHUT_C (on)) {
+            continue;                           /* (Closed: a drawer shut, not looked in) */
+        }
+        for (j = 0; (j = items (j, IN_X | IN_ITEM, n)) != 0 && icomp (j) != on; ) {
+        }
+        if (j) {
+            comp_of (rec.kind, on);
+            put (crow.prep == CP_ON ? " On the " : " In the ");
+            put (cn);
+            put (" you find ");
+            lst_c = on;
+            listed (n);
+            put (".");
+        }
+    }
+    lst_c = 0xFF;
     if (iq.to & IOS_THING) {
         if (rec.mat != MT_OTHER) {
             if ((lk.form & (KF_SMALL | KF_COUNT)) == (KF_SMALL | KF_COUNT)) {
@@ -6152,7 +7945,7 @@ unsigned char __fastcall__ s_on_it (unsigned n, unsigned char touch)
     } else if (srch_form & SF_TRAPS) {
         put (" The ");
         put (lk.name);
-        look_more (n, LM_TRAPS);                /* (Its trap, asked: examine's check, part 40's) */
+        look_more (n, LM_TRAPS);                /* (Its trap, asked: examine's check, part look_more's) */
     }
     return 1;
 }
@@ -6161,7 +7954,7 @@ unsigned char __fastcall__ s_on_it (unsigned n, unsigned char touch)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 48 (dq0w.c's work and what came of it, and here, its room): the hands (slice 4.1b; the user's, 2026-10-21:
+/* ==== Part work_done (dq0w.c's work and what came of it, and here, its room): the hands (slice 4.1b; the user's, 2026-10-21:
 ** "is there handedness (right handed versus left versus ambidextrous) in the character profile?"): each thing held in
 ** the left hand, the right, or both (its sn, items.h's IH_*); the hand a thing taken up goes to, the one that suits it
 ** (a weapon or a tool the main hand, a shield or a light the other, a two-handed thing both, the one free if only one
@@ -6169,8 +7962,8 @@ unsigned char __fastcall__ s_on_it (unsigned n, unsigned char touch)
 ** hands"); a useless arm's hand holds nothing (the user's, 2026-10-22: "For an arm or hand, that means no picking things
 ** up with that hand"), nor a two-handed thing; what's in them changed over ("swap hands").  The main hand is the
 ** referee's (its summary's limbs: the medical traits', left-handed, ambidextrous) */
-#pragma code-name (push, "SW48CODE")
-#pragma rodata-name (push, "SW48RODATA")
+#pragma code-name (push, "SW_work_done_CODE")
+#pragma rodata-name (push, "SW_work_done_RODATA")
 
 static const char* const hword[4] = { "", "left", "right", "both" };
 static unsigned char hmain, hdead, hused, hcur;  /* (The main hand, the useless ones, those holding something else, its
@@ -6204,7 +7997,7 @@ void s_held_kinds (void)
     hub_map (0);
 }
 
-/* The hand that holds the thing that strikes (s, the hub's pc_strike: SK_OF its kind), for the hub's pc_shand: the
+/* The hand that holds the thing that strikes (s, the world's fstrike: SK_OF its kind), for the world's fshand: the
 ** main hand's, if it holds one of that kind, else the other's; 0 none (a part of it, or the best it holds: the
 ** referee's) */
 unsigned char __fastcall__ s_shand_of (unsigned char s)
@@ -6276,33 +8069,15 @@ static unsigned char __fastcall__ hand_for (unsigned n, unsigned char want)
     return hwhy ? 0 : h;
 }
 
-/* A thing worn taken off with no hand free and no room in the pack (the doff's SA_HANDS, the catalogue's bank's, its room none):
-** set down at the character's feet, said so, as "drop" would (the user's playtest, 2026-11-06: "take off the backpack" refused
-** with its hands full, "drop backpack" not): the pack, a cloak, a helm, a belt, a ring alike.  Its time the doff's */
-unsigned char __fastcall__ s_doff_feet (unsigned n)
-{
-    struct item* p;
-    unsigned x, y;
-    unsigned char sn;
+SAY_PUT (say48)
 
-    hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
-    p = item_at (n);
-    p->where = IW_SQUARE;
-    p->sn = sn;
-    p->x = x;
-    p->y = y;
-    p->flags &= ~(I_HELD | I_WORN);
-    dropped = n;
-    sky_ask (n);                                /* (On a shaft's head: it falls, part 17's) */
-    text_new ();
-    put ("Your hands are full: you take off the ");
-    put (kind_of (item_kind (n))->name);
-    put (" and set it down at your feet.");
-    took = 50;
-    return IR_OK;
+/* The act table's row ac's time (a handling's, every actor's: the one-path plan's stage 2, things and robbery) */
+static unsigned __fastcall__ row_t (unsigned char ac)
+{
+    struct actq q;
+
+    act_get (q, ac);
+    return q.r.time;
 }
 
 /* The hand thing n would go in, the one that suits it (carry's: a thing taken up, its hand first, else the pack); 0
@@ -6326,36 +8101,40 @@ static void __fastcall__ hand_words (unsigned char h)
     }
 }
 
+/* A hold's words (SA_HOLD, SA_SHIFT, SA_HELD), coded as the catalogue's say codes its own: the thing's name, then the
+** hand's words, h's, the other's (the UI's said.txt's SA rows: "You take the dagger in your right hand.") */
+static void __fastcall__ hold_said (unsigned char c, unsigned char h)
+{
+    tbuf[0] = SAY_AT;
+    tbuf[1] = c | 0x80;
+    tbuf[2] = 0;
+    put (tbuf);
+    put (xn);
+    put ("\2");
+    hand_words (h);
+    put ("\2");
+}
+
 /* Why not, in words (hwhy's) */
 static void why_not (void)
 {
     const struct kind* k;
 
-    if (hwhy == HW_FULL) {
-        put ("Your hands are full: stow something, or put it down.");
+    const char* h = hword[hside == IH_BOTH ? IH_LEFT : hside];
+
+    if (hwhy == HW_FULL || hwhy == HW_TWO) {
+        say48 (hwhy == HW_FULL ? SA_HANDS : SA_BOTH_HANDS, xn, "");   /* (SA.hands: the same words, one row) */
         return;
     }
-    if (hwhy == HW_TWO) {
-        put ("The ");
-        put (xn);
-        put (" takes both hands.");
-        return;
-    }
-    put ("Your ");
-    put (hword[hside == IH_BOTH ? IH_LEFT : hside]);
     if (hwhy == HW_LIMB) {
-        put (" arm is useless.");
+        say48 (SA_ARM, "", h);
         if (htwo) {
-            put (" You can't hold the ");
-            put (xn);
-            put (" in one hand.");
+            say48 (SA_ONE_HAND, xn, "");
         }
         return;
     }
     k = kind_of (hkind[hside == IH_RIGHT]);
-    put (" hand holds the ");
-    put (k->name);
-    put (".");
+    say48 (SA_HAND_HOLDS, k->name, h);
 }
 
 /* Thing n taken into a hand (IO_HOLD's, the catalogue's bank's hold: from anywhere on the character, or within reach;
@@ -6369,11 +8148,7 @@ unsigned char __fastcall__ s_hold_in (unsigned n, unsigned char want)
 
     s_hands_now (n);
     if (hcur && (!want || want == hcur || (want == IH_OTHER && hcur == IH_BOTH))) {
-        put ("You hold the ");              /* (Held already: in that hand, or none said) */
-        put (xn);
-        put (" in ");
-        hand_words (hcur);
-        put (" already.");
+        hold_said (SA_HELD, hcur);              /* (Held already: in that hand, or none said) */
         return IR_NO;
     }
     if (!(h = hand_for (n, want))) {
@@ -6383,26 +8158,22 @@ unsigned char __fastcall__ s_hold_in (unsigned n, unsigned char want)
             h = rs_more (0);
             rs_tool = hrs;
             if (h) {
-                return IR_NO;                   /* (Its hands made free first, a step at a time: A25's, part 90's) */
+                return IR_NO;                   /* (Its hands made free first, a step at a time: A25's, part hands_free's) */
             }
         }
         why_not ();
         return IR_NO;
     }
     if (reach_step (n, 0)) {
-        return IR_NO;                           /* (A step of the reach first: part 85's) */
+        return IR_NO;                           /* (A step of the reach first: part reach_steps's) */
     }
     p = item_at (n);
     p->where = IW_ACTOR;
     p->x = 0;
-    p->flags = (p->flags & ~(I_HELD | I_WORN | I_HIDDEN | I_TENDED)) | I_KNOWN | I_HELD;
+    p->flags = (p->flags & ~(I_HELD | I_WORN | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | I_HELD;
     p->sn = h;
-    put (hcur ? "You shift the " : "You take the ");
-    put (xn);
-    put (hcur ? " to " : " in ");
-    hand_words (h);
-    put (".");
-    took = 10;
+    hold_said (hcur ? SA_SHIFT : SA_HOLD, h);
+    took = row_t (AC_HOLD);
     return IR_OK;
 }
 #pragma register-vars (pop)
@@ -6410,9 +8181,11 @@ unsigned char __fastcall__ s_hold_in (unsigned n, unsigned char want)
 /* What's in the character's hands changed over, left to right and right to left (IO_SWAP's: "swap hands"), its words
 ** into the hub's text, its time in the request's x: IR_OK, or IR_NO (nothing held, a thing in both hands, a hand to go
 ** into useless) */
-void __fastcall__ hands_now (unsigned n);       /* (Its stub: part 48's) */
-#pragma code-name (push, "SW101CODE")
-#pragma rodata-name (push, "SW101RODATA")
+void __fastcall__ hands_now (unsigned n);       /* (Its stub: part work_done's) */
+#pragma code-name (push, "SW_hide_thing_CODE")
+#pragma rodata-name (push, "SW_hide_thing_RODATA")
+SAY_PUT (say101)
+
 unsigned char s_swap (void)
 {
     unsigned i = 0, l = 0, r = 0;
@@ -6424,10 +8197,7 @@ unsigned char s_swap (void)
         if (ip->flags & I_HELD) {
             h = ip->sn & IH_BOTH ? ip->sn & IH_BOTH : hmain;
             if (h == IH_BOTH) {
-                strcpy (xn, kind_of (ip->kind)->name);
-                put ("The ");
-                put (xn);
-                put (" takes both your hands.");
+                say101 (SA_BOTH_YOUR, kind_of (ip->kind)->name, "");
                 return IR_NO;
             }
             if (h == IH_LEFT) {
@@ -6438,11 +8208,11 @@ unsigned char s_swap (void)
         }
     }
     if (!l && !r) {
-        put ("Your hands are empty.");
+        say101 (SA_HANDS_EMPTY, "", "");
         return IR_NO;
     }
     if ((l && (hdead & IH_RIGHT)) || (r && (hdead & IH_LEFT))) {
-        put (hdead & IH_RIGHT ? "Your right arm is useless." : "Your left arm is useless.");
+        say101 (SA_ARM, "", hdead & IH_RIGHT ? "right" : "left");
         return IR_NO;
     }
     if (l) {
@@ -6452,15 +8222,10 @@ unsigned char s_swap (void)
         item_at (r)->sn = IH_LEFT;
     }
     if (l && r) {
-        put ("You change hands: the ");
-        put (kind_of (hkind[1])->name);
-        put (" in your left, the ");
-        put (kind_of (hkind[0])->name);
-        put (" in your right.");
+        strcpy (xn, kind_of (hkind[1])->name);  /* (Two names: the left's copied out first, kind_of's one copy) */
+        say101 (SA_CHANGE, xn, kind_of (hkind[0])->name);
     } else {
-        put ("You shift the ");
-        put (kind_of (hkind[!l])->name);
-        put (l ? " to your right hand." : " to your left hand.");
+        say101 (SA_SHIFT, kind_of (hkind[!l])->name, l ? "your right hand" : "your left hand");
     }
     hub_map (0);
     HUB->ireq.x = 10;
@@ -6472,12 +8237,12 @@ unsigned char s_swap (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 63 (2026-10-28: part 13's room, the coins'): the character's kit */
-#pragma code-name (push, "SW63CODE")
-#pragma rodata-name (push, "SW63RODATA")
+/* ==== Part kit (2026-10-28: part item_store's room, the coins'): the character's kit */
+#pragma code-name (push, "SW_kit_CODE")
+#pragma rodata-name (push, "SW_kit_RODATA")
 #pragma static-locals (push, on)
 
-/* A free record taken, its thing put down (part 13's put_down, a copy of its own) */
+/* A free record taken, its thing put down (part item_store's put_down, a copy of its own) */
 static unsigned __fastcall__ put_down63 (unsigned char kind, unsigned char where, unsigned char sn, unsigned x,
     unsigned y, unsigned char qty)
 {
@@ -6504,7 +8269,7 @@ static unsigned __fastcall__ put_down63 (unsigned char kind, unsigned char where
     return 0;
 }
 
-/* A name said (named's, part 10's: a copy of its own) */
+/* A name said (named's, part things's: a copy of its own) */
 static unsigned char __fastcall__ a_word (const char* k, const char* w)
 {
     unsigned char n = strlen (w);
@@ -6547,11 +8312,11 @@ static unsigned __fastcall__ item_new (unsigned char kind, unsigned char where, 
     if (!i) {
         return 0xFFFF;
     }
-    make_own (i);                               /* (Part 13's) */
+    make_own (i);                               /* (Part item_store's) */
     return i;
 }
 
-/* ---- The character's kit: its outfit (part 57's, outfit.c: the universal kit and its occupation's, as the referee
+/* ---- The character's kit: its outfit (part outfit's, outfit.c: the universal kit and its occupation's, as the referee
 ** says, the outfits' file's); or, dq0 -K's (the tests') or without the outfits, the kit as it was: a torch lit in hand,
 ** a backpack worn (rations, a tinderbox in it), a belt (a pouch of pennies, a dagger, a waterskin hanging from it), and
 ** a spare torch and a flask of oil in the pack after (D5: slice 4.1's); and things more (dq0 -k, commas between: in the
@@ -6567,7 +8332,9 @@ static const unsigned char kit_list[NKIT][4] = {
     { KI_DAGGER, 4, 1, 0 }, { KI_WATERSKIN, 4, 1, 0 }
 };
 
-unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part 40's: LM_KIT's kit_keep) */
+unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part look_more's: LM_KIT's kit_keep) */
+#pragma static-locals (push, off)               /* (Its locals on the C stack, once a game: 34 bytes of the main RAM,
+                                                **   blow_left's room, one19c's) */
 void s_kit (void)
 {
     unsigned made[NKIT];
@@ -6585,7 +8352,7 @@ void s_kit (void)
         hub_map (KIND_BANK);                    /* (The money: in the pouch, silver pennies in lots of 250 at most (a
                                                 **   lot's count a byte, joined to 250), all of it, told together; its
                                                 **   odd farthings farthings, cut pennies: the user's, 2026-10-28,
-                                                **   "Please keep farthings": part 57's till slice 4.4, its room) */
+                                                **   "Please keep farthings": part outfit's till slice 4.4, its room) */
         for (i = ost.budget >> 2; i && (off = OF_N) < NOFIT; i -= box) {
             box = i > 250 ? 250 : i;
             memset (OF_LIST + off, 0, sizeof *OF_LIST);
@@ -6605,7 +8372,9 @@ void s_kit (void)
         }
         box = 0;
         hub_map (0);
-        outmake (0);                            /* (Its outfit drawn: its things made) */
+        time_kept (POOL_MARK);
+        outmake (0);                            /* (Its outfit drawn: its things made; its flasks of oil filled, H16) */
+        time_kept (POOL_FILL);
         if (k == OF_CARRIED) {                  /* (Its kit carried on: each thing as it was, its wear, its life, its version,
                                                 **   its fuel, outfit.h's kitrec: it's the first made in the store, in the
                                                 **   file's order, what wasn't made passed over; coins as they're changed) */
@@ -6614,6 +8383,10 @@ void s_kit (void)
                     if (((struct kitrec*) tbuf)->dur_max && !(kind_at (i)->form & KF_SMALL)) {
                         item_at (i)->wear = ((struct kitrec*) tbuf)->wear;
                         memcpy (&item_at (i)->dur, &((struct kitrec*) tbuf)->dur, KIT_STATE);
+                    }
+                    if ((k = ((struct kitrec*) tbuf)->o.in) & WP_KIT && ((struct kitrec*) tbuf)->o.place == PL_WORN) {
+                        item_at (i)->sn = WP_AT | (k & (WP_LOC | WP_PAIR)) | (k & 0x20 ? WP_RIGHT : 0);   /* (Where it was
+                                                **   worn: kit_put's, 2026-11-10) */
                     }
                     if ((k = ((struct kitrec*) tbuf)->let - 1) < NLET) {
                         box = item_at (i)->id;  /* (Its letter as it was: hub.h's designators, by its id, or by its
@@ -6663,14 +8436,14 @@ void s_kit (void)
         if ((k = kind_named (more)) != 0 && (i = item_new (k, IW_ACTOR, 0, 1)) != 0xFFFF && !carry (i, 1)) {
             item_at (i)->where = IW_ACTOR;      /* (No room: held all the same) */
             item_at (i)->x = 0;
-            item_at (i)->flags = (item_at (i)->flags & ~(I_WORN | I_HIDDEN)) | I_KNOWN | I_HELD;
+            item_at (i)->flags = (item_at (i)->flags & ~(I_WORN | I_HIDDEN | I_MAGIC)) | I_KNOWN | I_HELD;
             kk = kind_at (i);
             k = TWO (kk) == 2 ? IH_BOTH : off ^ IH_BOTH;
             item_at (i)->sn = k;                /* (Its hand: both for a two-handed thing, else the main) */
         }
-        if (i != 0xFFFF && (k = item_at (i)->kind) == KI_CHEST) {
-            box = i;                            /* (A key after a chest locks it, and fits it alone: the outfits'
-                                                **   rule, every making's, HOUSE.md's keys that fit; part 61's) */
+        if (i != 0xFFFF && ((k = item_at (i)->kind) == KI_CHEST || k == KI_CASE || k == KI_DESK)) {
+            box = i;                            /* (A case's, a desk's drawer's too: furniture's, 2026-11-16) */                            /* (A key after a chest locks it, and fits it alone: the outfits'
+                                                **   rule, every making's, HOUSE.md's keys that fit; part inside's) */
         } else if (i != 0xFFFF && k == KI_KEY && box) {
             kit_lock (box, i);
             box = 0;
@@ -6686,12 +8459,13 @@ void s_kit (void)
         hub_map (0);
     }
 }
+#pragma static-locals (pop)
 
 #pragma static-locals (pop)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 64 (2026-10-28): the coins' mints (the user's: "each coin should include its provenance (where it was
+/* ==== Part mints (2026-10-28): the coins' mints (the user's: "each coin should include its provenance (where it was
 ** minted), with the local region mintage most common (80%) unless belonging to an historic/anchient hoard, which
 ** should, of course, be appropriately stocked", and "a single group of coins should have a mint, yes, but one "pile"
 ** may contain many different mintings"; HOUSE.md's money).  A pile of coins (a lot of pennies, of crowns: its kind's
@@ -6702,12 +8476,17 @@ void s_kit (void)
 ** no mix yet (its fuel 0) is given today's as it's first wanted (a purse, a hoard of now: four coins in five the
 ** region's own, the rest its neighbours' and the dwarves', the house's); an old era's coins are the maker's (its mint,
 ** whole: s_stock_down) */
-#pragma code-name (push, "SW64CODE")
-#pragma rodata-name (push, "SW64RODATA")
+#pragma code-name (push, "SW_mints_CODE")
+#pragma rodata-name (push, "SW_mints_RODATA")
 #pragma static-locals (push, on)
 
-static unsigned char cm_n, cm_era[TMINTS], cm_ways[TMINTS];    /* (The theme's mints: how many, each one's era, ways) */
-static unsigned cm_c[TMINTS + 1];               /* (A pile's coins by mint: counts) */
+static unsigned char cm_n, cm_era[TMINTS];      /* (The theme's mints: how many, each one's era) */
+/* (Each one's ways, and a pile's coins by mint, counts: part mints's own, each used with no part swapped in between, as
+** s_mix_words' puts do; the main RAM's room, 2026-11-18) */
+#pragma bss-name (push, "SW_mints_RODATA")
+static unsigned char cm_ways[TMINTS];
+static unsigned cm_c[TMINTS + 1];
+#pragma bss-name (pop)
 static unsigned char* cm_b;                     /* (Its groups: its size, thick and fuel's bytes, each a mint (the high
                                                 **   four bits: 0 none) and its share (the low four)) */
 static unsigned char cm_s;                      /* (Their shares' sum) */
@@ -6739,6 +8518,8 @@ static void __fastcall__ cm_at (unsigned i)
 
 /* The groups made from the counts (cm_c, by mint), the four greatest, in fifteenths of their sum (each at least one,
 ** the greatest the rest), put in the pile's bytes (cm_b) */
+#pragma bss-name (push, "SW_mints_RODATA")      /* (Its locals its part's own: no part swapped in while it runs;
+                                                **   the main RAM's room, 2026-11-18) */
 static void cm_groups (void)
 {
     unsigned t = 0, c;
@@ -6764,10 +8545,13 @@ static void cm_groups (void)
     }
     cm_b[0] += left;                            /* (The greatest the rest: fifteen in all) */
 }
+#pragma bss-name (pop)
 
 /* Thing i's mix, if it's a pile of coins with none yet: today's (its numbers', no die: four coins in five, a fifth more
 ** or less, the region's own, the rest another's of today, a neighbour's or the dwarves'; a crown the gold one's, the
 ** dwarves') */
+#pragma bss-name (push, "SW_mints_RODATA")      /* (Its locals its part's own: no part swapped in while it runs;
+                                                **   the main RAM's room, 2026-11-18) */
 void __fastcall__ s_mix_need (unsigned i)
 {
     struct item* p = item_at (i);
@@ -6801,6 +8585,7 @@ void __fastcall__ s_mix_need (unsigned i)
     cm_at (i);
     cm_groups ();
 }
+#pragma bss-name (pop)
 
 /* Pile n joined to pile i (alike, its count not yet added): their groups merged, each group's coins counted (its
 ** share of its pile) */

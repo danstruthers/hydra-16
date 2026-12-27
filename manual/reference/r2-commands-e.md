@@ -33,7 +33,7 @@ A program: the screen editor.
 #### Syntax
 
 ```text
-edit [+n] [file ...]
+edit [[+n] file ...]
 ```
 
 #### Arguments
@@ -43,7 +43,7 @@ edit [+n] [file ...]
   none, `edit` starts with an empty, unnamed buffer.
 
 `+`*n*
-: Start with the cursor on line *n*.
+: Start with the cursor on line *n* of the file named next. It can come before each file: `edit +5 a +20 b`.
 
 #### Description
 
@@ -69,13 +69,17 @@ A program: serves its namespace as 9P2000, for a PC to mount.
 
 ```text
 exportfs [-r root] [file]
+exportfs -n settings [file]
 ```
 
 #### Arguments
 
 `-r` *root*
 : The tree served: *root* and what is under it. Without it, `/`. A client's attach name (its `aname`) is a path
-  within it.
+  within it. Nothing a client sends reaches above *root*.
+
+`-n` *settings*
+: Several places served as one tree, as the file *settings* says (below).
 
 *file*
 : The file the 9P messages are read from and written to. Without it, `/dev/ser9p`: the serial line's, with the
@@ -96,15 +100,28 @@ It keeps 48 fids at once; the task's 16 file descriptors limit how many files ca
 A request that waits (a read of a window's `cons`, of an empty pipe) holds up the requests after it. The console's
 raw line, `/dev/ser`, is not served: its bytes are the 9P messages' own.
 
+With `-n`, the lines of *settings* say what is served. A word with spaces in it goes in single quotes, with `''` for a quote in it;
+`#`, at a line's start or after a space, starts a comment. There are at most 32 lines of `bind` and `allow`, and 2,048 bytes.
+
+| Line | What it says |
+|---|---|
+| `bind` *new* *old* | The Hydra's file or directory *new* is seen by clients at *old*. What isn't bound isn't there. The directories on the way to *old* are there, and hold only what is bound in them |
+| `allow` `anyone` *right* *path* | From *path* down, clients may `read`, `write`, or do `nothing`. The longest *path* that fits counts. Without one, `read` |
+
+What has the right `nothing`, and any name that starts with a dot, is not listed, and gets `No such file or directory`. With
+`write`, what is in a place can be made, changed, renamed and removed, but not the bound place itself. The lines for a host on a PC,
+`gridhost.js`, are the same (Appendix H).
+
 #### Exit status
 
 It runs until it is killed. The error's text, after a message that ends with it: `exportfs: /dev/ser9p: busy` (another
-program has it open), `exportfs: /nothing: not found` (no such *root*), or a failed read or write of *file*. `usage` for
+program has it open), `exportfs: /nothing: not found` (no such *root*), or a failed read or write of *file*. A mistake in
+*settings* ends it before anything is served, with the line's number: `exportfs: pub.txt: line 3: it's bind new old`. `usage` for
 bad arguments.
 
 #### See also
 
-`docs/design/plans/9P.md`; section 9.10.
+`textsurf`; `docs/design/plans/9P.md`; sections 9.10 and 26.8.
 
 ## forth
 
@@ -158,11 +175,12 @@ there are, and how much is free.
 The figures are for the machine, not for one program. To see what a task is using, look in `/proc` (section
 17.8).
 
-Arguments are ignored.
+`free` takes no options: one (a word starting with `-`) prints the usage line, `usage: free`. Other arguments are
+ignored.
 
 #### Exit status
 
-Empty.
+Empty. `usage` for an option.
 
 #### See also
 
@@ -391,8 +409,8 @@ hylang [-l] [file [argument ...]]
 #### Arguments
 
 *file*
-: A file of hylang to run. When it has been read to its end, hylang ends. The arguments after it are the program's own:
-  in it, `args` is a list of the file's name and them (section 21.14).
+: A file of hylang to run. When it has been read to its end, hylang ends. The arguments after it are the
+  program's own: in it, `args` is a list of the file's name and its arguments (section 21.14).
 
 `-l`
 : Start as a login shell: build the namespace and run the profile, `/lib/hylang/profile.hl`, first (section
@@ -513,8 +531,8 @@ ls [-ld] [name ...]
 #### Description
 
 For a directory, each entry in it is listed, one to a line, in the directory's own order, which is the order
-the entries were made in and not alphabetical. A directory's name has a `/` after it. For a file, its own name
-is listed.
+the entries were made in and not alphabetical. A directory's name has a `/` after it, except in the long form,
+where the mode says what it is. For a file, its own name is listed.
 
 The long form's line has five parts: the mode, the device, the length in bytes, the date and time the file was
 last changed, and the name.
@@ -523,9 +541,9 @@ last changed, and the name.
 d-rw-rw-rw- fr        0 2000-01-01 00:00 lib
 ```
 
-The mode's first character is `d` for a directory and `-` otherwise; the second is `a` for an append-only file.
-Then come three groups of `r`, `w` and `x`, for reading, writing and running, as Plan 9 lists them; HydraOS has
-no users, so the three groups are always alike. A file that can't be written, such as anything on the ROM disk,
+The mode's first character is `d` for a directory, `a` for an append-only file and `-` otherwise; the second is
+always `-`. Then come three groups of `r`, `w` and `x`, for reading, writing and running, as Plan 9 lists them;
+HydraOS has no users, so the three groups are always alike. A file that can't be written, such as anything on the ROM disk,
 has no `w`. The device is the letter of the driver the file belongs to, and the letter or digit of its disk if
 it has one: `fr` is the file system on the RAM disk, `fx` on the ROM disk, and `c-` the console.
 

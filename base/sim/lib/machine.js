@@ -23,8 +23,8 @@
 //
 // createMachine(opt): opt.osrom, opt.pagedrom (the images, Uint8Arrays) and the options hydrasim.js documents
 // (modules, sharedU, model, ramFault, u7Fault, aciaLine, stuckIrq, acia, paste, input, sd: block devices, rtc,
-// clock, trace, watches, pcWatches, marks, profile, ymLog, vera), and opt.log(text) for the watches and
-// marks.  opt.sound: the chips' sound made (audio.js: m.audio, its listeners given what each run made).  opt.pcHost: what the serial port sends goes through its push(byte, cycle), which gives back the bytes that
+// clock, trace, watches, pcWatches, marks, profile, profileTo, profileStep(task, page, pc, cycles, at): each instruction in the profile's window, ymLog, fmStraight (a board with the YM2151's left and right straight,
+// not V1.8D's crossed: ym2151.js), vera), and opt.log(text) for the watches and marks.  opt.sound: the chips' sound made (audio.js: m.audio, its listeners given what each run made).  opt.pcHost: what the serial port sends goes through its push(byte, cycle), which gives back the bytes that
 // are the console's (the rest are /pc's and 9P's frames: pchost.js, run.js --pc-dir and --9p), and its send(bytes) is what the PC
 // sends; its tick(cycle), if it has one, is called after each run.  opt.pcHist: count the instructions run at each page:PC (pcHist).  run(limit) runs to a cycle; the rest is
 // its state, for a report.  For a debugger: opt.breaks ({ pc, page, bank, banks }: -1 for any; bank, the first of
@@ -34,7 +34,18 @@
 // sharedBanks keys it; the offset in it, the byte; the task, T, writing it; the instruction's PC and BIOS page: the
 // test runner's hub writers' check, reborn/sim/lib/hubown.js); opt.calls (a Map: a jump table slot's
 // address -> its call's name), opt.errNames (code -> name) and opt.callFilter (a Set of names and "tN", or none):
-// each call a program makes logged, with its registers, and what it gives back as it returns.  The loop that runs each instruction allocates nothing, so the emulator runs as fast as the
+// each call a program makes logged, with its registers, and what it gives back as it returns.  opt.guard: the
+// guards (reborn/sim/lib/guards.js: a system's, which knows its programs), { flags (1 fetch, 2 store, 4 watch, 8 load;
+// all four if none), sync(m) (as each run starts: its tables made right for the tasks there), hit(m, kind, a, v) }, the
+// tables in m.guards ({ code, store, load, watch, hubKey }, the WebAssembly core's or the JS's): kind 0, an instruction
+// fetched at a in the bank window ($8000-$9FFF) whose page the code table doesn't mark for the task's slot v (its bank
+// $00-$EF, 256 + U * 16 + a shared bank's low four bits, or 512: none there), before it runs; 1, a write of v at a in
+// the window by an instruction the stores' table marks for the task (by its PC, below $8000), the window's bank not
+// the shared bank m.guards.hubKey names; 3, a read of v at a in the window by an instruction the loads' table marks
+// (the same: a read-modify-write's read is one, its write a 1); 2, a write of v to one of the task's four watched
+// bytes (watch: 4 bytes each, the address, a kind, 1 a most or 2 a least, and the limit; 3 any: the stores' and the
+// loads' tables follow it) past its limit, by the task's own code (its PC below $8000), the watches on with 2, 4 or 8.
+// hit may set m.cpu.halted (the run stops there; a fetch's instruction not run).  The loop that runs each instruction allocates nothing, so the emulator runs as fast as the
 // host can (with the WebAssembly core, core.js: some 90 MHz of the Hydra's cycles in a dq0 test on a 2019 desktop, 190 MHz
 // on plain code; the JS's alone about half that): keep it that way.
 'use strict';
@@ -48,7 +59,7 @@ const { createYm } = require('./ym2151.js');
 const { createMcp7940n } = require('./mcp7940n.js');
 const { createVera } = require('./vera.js');
 const { createAudio } = require('./audio.js');
-const { createCore, available: coreAvailable } = require('./core.js');
+const { createCore, available: coreAvailable, G_SLOTS } = require('./core.js');
 
 const hx = (v, n = 2) => v.toString(16).toUpperCase().padStart(n, '0');
 const LINES = 16;                                             // The IRQ lines (0 the highest priority)
@@ -97,6 +108,15 @@ function createMachine(opt) {
   const coreFlags = core ? new Uint8Array(core.buf, core.FLAGS, 16 * 256 + 256) : null;
   if (core && v20) { core.si[44] = 1; core.si[45] = osPages - 1; core.si[46] = j5 ? 1 : 0; core.si[47] = switches; }
   if (core) { new Uint8Array(core.buf, core.PROM, pagedrom.length).set(pagedrom); new Uint8Array(core.buf, core.OSROM, osrom.length).set(osrom); }
+  // The guards (opt.guard): their tables, the core's or the JS's, and the hub's header's shared bank (-1: not known)
+  const guard = opt.guard || null, gFlags = guard ? (guard.flags === undefined ? 15 : guard.flags) : 0;
+  const gFetch = (gFlags & 1) !== 0, gStoreOn = (gFlags & 2) !== 0, gWatchOn = (gFlags & 14) !== 0, gLoadOn = (gFlags & 8) !== 0;
+  const gCode = core ? new Uint32Array(core.buf, core.GCODE, 16 * G_SLOTS) : new Uint32Array(16 * G_SLOTS);
+  const gStore = core ? new Uint8Array(core.buf, core.GSTORE, 16 * 6144) : new Uint8Array(16 * 6144);   // (A task's
+  const gLoad = core ? new Uint8Array(core.buf, core.GLOAD, 16 * 6144) : new Uint8Array(16 * 6144);     //   32K PCs, then
+  const gWatch = core ? new Uint8Array(core.buf, core.GWATCH, 256) : new Uint8Array(256);              //   each's 16K in
+  const gRom = core ? new Uint8Array(core.buf, core.GROM, 32) : new Uint8Array(32);                    //   the paged ROM)
+  let gHubKey = -1, gw0 = -1, gw1 = -1, gw2 = -1, gw3 = -1;
 
   // ---- memory, the pseudo-registers, the devices (in this order: the power-up's random numbers)
   const taskRam = [];
@@ -119,24 +139,26 @@ function createMachine(opt) {
   let T = regT & 15, U = regU & 15, W = regW & wBits;
   const m = { out: '' };                                      // The serial output (the ACIA's)
   const smc = opt.smc ? createSmc(Object.assign({ log, now: () => cpu.cyc }, opt.smc === true ? {} : opt.smc)) : null;
-  const acia = createAcia({ clock, crystal: v20 ? 1843200 : undefined, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost,
+  const acia = createAcia({ clock, crystal: v20 ? 1843200 : undefined, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost || !!opt.serialOut, kbdDelay: opt.kbdDelay,
     keyboard: smc ? c => smc.type(c) : null,
     onTx: (v, t) => { for (const b of opt.pcHost ? opt.pcHost.push(v, t) : [v]) out(b, t); } });
+  // (opt.serialOut: the serial port's output in m.serial, m.out and a.shown another's: reborn/sim/lib/screen.js's)
   function out(v, t) {
+    if (opt.serialOut) { m.serial = (m.serial || '') + String.fromCharCode(v); return; }
     if (opt.pcHost) acia.shown(v, t); m.out += String.fromCharCode(v); for (const k of opt.marks || []) if (m.out.endsWith(k)) log('mark: ' + JSON.stringify(k) + ' at cycle ' + t);
     // (opt.termSize: [rows, columns]: the terminal answers the size asked, ESC [ 18 t, at once and at the line's rate,
     // as the PC tool does: ESC [ 8 ; rows ; columns t)
     if (opt.termSize && v === 0x74 && m.out.endsWith('\x1b[18t')) acia.send([...('\x1b[8;' + opt.termSize[0] + ';' + opt.termSize[1] + 't')].map(c => c.charCodeAt(0)));
   }
   if (opt.pcHost) opt.pcHost.send = bytes => acia.send(bytes);   // (The PC's replies: on the line, at its rate)
-  const spi = createSpi(opt.sd || [], opt.spiEcho || []);
+  const spi = createSpi(opt.sd || [], opt.spiEcho || [], () => cpu.cyc / (clock * 1000));
   const i2c = opt.i2c || smc || mcp ? createI2c({ devices: Object.assign({}, opt.i2c, smc ? { 0x42: smc } : {}, mcp ? { 0x6F: mcp } : {}) }) : null;   // (opt.i2c: { address: size }, memories)
   const via = createVia({ portB: spi.portB, miso: spi.miso, glue: board === '2.0A', portAIn: opt.gpioIn, i2c });
   // CA1's pulses (opt.ca1: cycles): low at each, high again 500 cycles on (its edges, in order)
   const ca1Edges = [];
   for (const t of (opt.ca1 || []).slice().sort((a, b) => a - b)) ca1Edges.push([t, 0], [t + 500, 1]);
   let ca1At = 0;
-  const ym = createYm({ clock, log: !!opt.ymLog, resetDelay: opt.ymResetDelay || 0 });
+  const ym = createYm({ clock, log: !!opt.ymLog, resetDelay: opt.ymResetDelay || 0, straight: !!opt.fmStraight });
   const vera = opt.vera ? createVera(Object.assign({ clock, rnd }, opt.vera === true ? {} : opt.vera)) : null;   // (Its VRAM: random)
   const audio = opt.sound ? createAudio({ ym, vera }) : null;   // (The sound: what each run makes, mixed)
 
@@ -145,17 +167,26 @@ function createMachine(opt) {
   const tsel = a => plain ? T : model === 'sharedlow' ? 0 : (model === 'zponly' && a >= 0x200) ? 0
     : (model === 'nostack' && a >= 0x100 && a < 0x200) ? 0
     : u7 ? (u7.high ? T | u7.mask : T & ~u7.mask) : T;
+  const fillEnv = typeof process === 'object' && process.env && process.env.HYDRA_BANKFILL;
+  const fillFn = typeof opt.bankFill === 'function' ? opt.bankFill : null;
+  const bankFill = typeof opt.bankFill === 'number' ? opt.bankFill & 255 : fillEnv && /^(0x[0-9a-f]+|\d+)$/i.test(fillEnv.trim()) ? Number(fillEnv.trim()) & 255 : null;
   const bankInstalled = b => b >= 0xF0 ? (model !== 'noshared' && U < opt.sharedU) : b < modules * 16;
   function bankMem(b) {
     if (b >= 0xF0) { const k = U * 16 + (b & 15); return sharedBank[k] || (sharedBanks_[k] = sharedBank[k] = newBank(1, k)); }
     const k = T * 256 + b; return taskBank[k] || (taskBanks[k] = taskBank[k] = newBank(0, k));
   }
   // A bank's bytes, first reached (shared: 1, k = U * 16 + its low four bits; a task's: k = T * 256 + b): the core's,
-  // marked reached there too
-  function newBank(shared, k) {
-    if (!core) return new Uint8Array(0x2000);
-    coreFlags[shared ? 16 * 256 + k : k] = 1;
-    return new Uint8Array(core.buf, shared ? core.SB + k * 0x2000 : core.TB + ((k >> 8) * coreBanks + (k & 255)) * 0x2000, 0x2000);
+  // marked reached there too.  Fresh (not a snapshot's restored), its bytes opt.bankFill's (or HYDRA_BANKFILL's, in
+  // Node: a byte, 0x.. or decimal) if it's given: the RAM's power-up, never 0s on the board, so a read of a bank's byte
+  // never written shows (winbyte's survey, 2026-12-16); none, 0s.  opt.bankFill a function (bytes, shared, k): a test's
+  // own power-up bytes, seeded as the bank's first reached, after HYDRA_BANKFILL's (trailclr's, 2026-12-17: the traces'
+  // journal as the board's RAM might hold it)
+  function newBank(shared, k, fresh = true) {
+    const b = !core ? new Uint8Array(0x2000) : (coreFlags[shared ? 16 * 256 + k : k] = 1,
+      new Uint8Array(core.buf, shared ? core.SB + k * 0x2000 : core.TB + ((k >> 8) * coreBanks + (k & 255)) * 0x2000, 0x2000));
+    if (fresh && bankFill !== null) b.fill(bankFill);
+    if (fresh && fillFn) fillFn(b, shared, k);
+    return b;
   }
   // A RAM fault: the offset in the window that the chip holding bank b actually sees
   const sameChip = (b, f) => b >= 0xF0 ? f >= 0xF0 && ((b ^ f) & 0x0C) === 0 : f < 0xF0 && (b >> 4) === (f >> 4);
@@ -180,21 +211,72 @@ function createMachine(opt) {
     lowWr = plain && !(opt.watches || []).length ? 0x8000 : 0;
     if (v20) { wBase = (W & (osPages - 1)) * 0x1000 - 0xE000; fBase = -0xF000; } else wBase = fBase = W * 0x2000 - 0xE000;
     sharedOn = model !== 'noshared' && U < opt.sharedU;
+    if (gWatchOn) {                                           // (The task's watched bytes: the guards', -1 none)
+      const o = T * 16, at = i => gWatch[o + i * 4 + 2] ? gWatch[o + i * 4] | gWatch[o + i * 4 + 1] << 8 : -1;
+      gw0 = at(0); gw1 = at(1); gw2 = at(2); gw3 = at(3);
+    }
+  }
+  // The guards' ways, for the JS's CPU (the core's are lib.rs's, the same): a fetch from the window, the slot's page
+  // not code (the guard asked); a write or a read in the window by a marked PC, not in the hub's header's bank; a
+  // watched byte written past its limit by the task's own code.  The task's own code: below $8000, and its code in the
+  // paged ROM ($A000-$DFFF) with its own bank there (gRom: the address of the byte that holds the bank, its _romb, 0
+  // none; the bank 0 not yet found), its marks after every task's main RAM's, 2048 bytes a task
+  function fetchCheck() {
+    const b = bankRam[0], slot = b >= 0xF0 ? (sharedOn ? 256 + U * 16 + (b & 15) : 512) : b < bankLimit ? b : 512;
+    if (!(gCode[T * G_SLOTS + slot] >>> ((cpu.PC >> 8) & 31) & 1)) guard.hit(m, 0, cpu.PC, slot);
+  }
+  // A jump or a call from the task's main RAM into the paged ROM (JSR, JMP), its bank there not its own code's, it
+  // having some (a routine the game's library called back, its bank at $A000, reaching the task's code in the ROM; or
+  // its code there called before its bank's found, _romb still 0): the guard's kind 4, a fetch's
+  function romCheck(pc) {
+    const at = gRom[T * 2] | gRom[T * 2 + 1] << 8;
+    if (!at) return;
+    const r = taskRam[T], k = r[at], op = r[cpu.lastPC];
+    if ((!k || r[1] !== k) && (op === 0x20 || op === 0x4C || op === 0x6C || op === 0x7C)) guard.hit(m, 4, pc, r[1]);
+  }
+  const markAt = pc => {                                      // (A PC's byte in the marks' tables, -1 not the task's)
+    if (pc < 0x8000) return T * 4096 + (pc >> 3);
+    if (pc < 0xA000 || pc >= 0xE000) return -1;
+    const at = gRom[T * 2] | gRom[T * 2 + 1] << 8, r = taskRam[T];
+    return at && r[at] && r[1] === r[at] ? 16 * 4096 + T * 2048 + ((pc - 0xA000) >> 3) : -1;
+  };
+  function storeCheck(a, v, b) {
+    const pc = cpu.lastPC, o = markAt(pc);
+    if (o < 0 || !(gStore[o] >> (pc & 7) & 1)) return;
+    if (b >= 0xF0 && sharedOn && U * 16 + (b & 15) === gHubKey) return;
+    guard.hit(m, 1, a, v);
+  }
+  function loadCheck(a, v, b) {
+    const pc = cpu.lastPC, o = markAt(pc);
+    if (o < 0 || !(gLoad[o] >> (pc & 7) & 1)) return v;
+    if (b >= 0xF0 && sharedOn && U * 16 + (b & 15) === gHubKey) return v;
+    guard.hit(m, 3, a, v);
+    return v;
+  }
+  function watchWrite(a, v) {
+    if (markAt(cpu.lastPC) < 0) return;
+    const o = T * 16;
+    for (let i = 0; i < 4; i++) {
+      if ((gWatch[o + i * 4] | gWatch[o + i * 4 + 1] << 8) !== a || !gWatch[o + i * 4 + 2]) continue;
+      const k = gWatch[o + i * 4 + 2], lim = gWatch[o + i * 4 + 3];
+      if ((k === 1 && v > lim) || (k === 2 && v < lim) || k === 3) guard.hit(m, 2, a, v);
+      return;
+    }
   }
   function rd(a) {
     if (a < lowRd) return ram[a];
     if (a >= 0x8000 && a < 0xA000 && !ramFault) {
       const b = bankRam[0];
       if (b >= 0xF0) {
-        if (!sharedOn) return a >> 8;
+        if (!sharedOn) return gLoadOn ? loadCheck(a, a >> 8, b) : a >> 8;
         const k = U * 16 + (b & 15); let mem = sharedBanks_[k];
         if (mem === null) mem = bankMem(b);
-        return mem[a - 0x8000];
+        return gLoadOn ? loadCheck(a, mem[a - 0x8000], b) : mem[a - 0x8000];
       }
-      if (!(b < bankLimit)) return a >> 8;
+      if (!(b < bankLimit)) return gLoadOn ? loadCheck(a, a >> 8, b) : a >> 8;
       let mem = taskBanks[T * 256 + b];
       if (mem === null) mem = bankMem(b);
-      return mem[a - 0x8000];
+      return gLoadOn ? loadCheck(a, mem[a - 0x8000], b) : mem[a - 0x8000];
     }
     if (a >= 0xA000 && a < 0xE000) { const off = romBase[bankRam[1]] + ((a - 0xA000) ^ 0x2000); return off < promLen ? pagedrom[off] : 0xFF; }
     if (a >= 0xE000 && a < 0xFF00) return osrom[(a < 0xF000 ? wBase : fBase) + a];
@@ -206,7 +288,7 @@ function createMachine(opt) {
         log('read: $' + hx(a, 4) + ' (task ' + hx(tsel(a), 1) + ') ' + hx(taskRam[tsel(a)][a]) + ' by ' + hx(W, 1) + ':' + hx(cpu.PC, 4) + ' at cycle ' + cpu.cyc);
       return taskRam[tsel(a)][a];
     }
-    if (a < 0xA000) { const b = taskRam[tsel(0)][0]; return bankInstalled(b) ? bankMem(b)[ramOfs(b, a)] : (a >> 8); }  // floating bus
+    if (a < 0xA000) { const b = taskRam[tsel(0)][0], v = bankInstalled(b) ? bankMem(b)[ramOfs(b, a)] : (a >> 8); return gLoadOn ? loadCheck(a, v, b) : v; }  // floating bus
     if (a < 0xE000) { const off = romBank(taskRam[tsel(1)][1]) * 0x4000 + ((a - 0xA000) ^ 0x2000); return off < pagedrom.length ? pagedrom[off] : 0xFF; }
     if (a >= 0xFF00 && a < 0xFFF0) { if (v20) ioWait(a); return ioRead(a); }
     if (a === 0xFFF0) return regT; if (a === 0xFFF1) return regU; if (a === 0xFFF2) return V; if (a === 0xFFF3) return regW;
@@ -243,9 +325,11 @@ function createMachine(opt) {
   }
   function wr(a, v) {
     v &= 0xFF;
+    if (gWatchOn && (a === gw0 || a === gw1 || a === gw2 || a === gw3)) watchWrite(a, v);
     if (a < lowWr) { ram[a] = v; return; }
     if (a >= 0x8000 && a < 0xA000 && !ramFault) {
       const b = bankRam[0];
+      if (gStoreOn) storeCheck(a, v, b);
       if (b >= 0xF0) {
         if (!sharedOn) return;
         const k = U * 16 + (b & 15);
@@ -269,6 +353,7 @@ function createMachine(opt) {
     }
     if (a < 0xA000) {
       const b = taskRam[tsel(0)][0];
+      if (gStoreOn) storeCheck(a, v, b);
       if (!bankInstalled(b)) return;
       if (sharedWrite && b >= 0xF0) sharedWrite(U * 16 + (b & 15), ramOfs(b, a), v, T, cpu.lastPC, W);
       bankMem(b)[ramOfs(b, a)] = v; return;
@@ -378,7 +463,9 @@ function createMachine(opt) {
 
   // Run until cycle limit (or a halt)
   const traceLen = opt.trace === undefined ? 25 : opt.trace, pcWatches = opt.pcWatches || [], profileFrom = opt.profile === undefined ? -1 : opt.profile,
-    profileTo = opt.profileTo === undefined ? Infinity : opt.profileTo;
+    profileTo = opt.profileTo === undefined ? Infinity : opt.profileTo, profileStep = opt.profileStep || null;
+  const profiling = limit => profileFrom >= 0 && limit > profileFrom && cpu.cyc < profileTo;   // (The profile's window met in this run: till it, the quick
+                                                                                              //   runs, the same step for step)
   const I = FLAGS.I;
   const ring = core ? new Uint16Array(core.buf, core.RING, Math.max(1, traceLen) * 8) : new Uint16Array(Math.max(1, traceLen) * 8);   // The trace: the last traceLen instructions, a ring
   let ringAt = 0, ringN = 0;                                  //   (W T PC A X Y S P each), m.trace's list
@@ -422,16 +509,17 @@ function createMachine(opt) {
     pendAt = (pendAt + 1) % pend.length; pendN++;
   }
   function run(limit) {
+    if (guard && guard.sync) guard.sync(m);                   // (The guards' tables, for the tasks there now)
     quick();
     flush();
-    if (core && cpu.step === coreStep && !breaks.length && !calls && !opt.pcHist && profileFrom < 0 && !(opt.watches || []).length && pcWatches.length <= 4) runWasm(limit);   // (A step of its own: a test's look at each, nprof.js's)
+    if (core && cpu.step === coreStep && !breaks.length && !calls && !opt.pcHist && !profiling(limit) && !(opt.watches || []).length && pcWatches.length <= 4) runWasm(limit);   // (A step of its own: a test's look at each, nprof.js's)
     else runTo(limit);
     flush();
     if (audio) audio.pump(cpu.cyc);
     if (opt.pcHost && opt.pcHost.tick) opt.pcHost.tick(cpu.cyc);   // (Its time looked at: the 9P bridge's resends)
   }
   function runTo(limit) {
-    if (!breaks.length && !calls && !traceLen && !opt.pcHist && profileFrom < 0) { runQuick(limit); return; }
+    if (!breaks.length && !calls && !traceLen && !opt.pcHist && !profiling(limit)) { runQuick(limit); return; }
     while (cpu.cyc < limit && !cpu.halted) {
       sync(cpu.cyc);
       if (irqDirty) { irqN = irqLine(); irqDirty = false; }
@@ -459,14 +547,17 @@ function createMachine(opt) {
         ring[o] = W; ring[o + 1] = T; ring[o + 2] = PC; ring[o + 3] = cpu.A; ring[o + 4] = cpu.X; ring[o + 5] = cpu.Y; ring[o + 6] = cpu.S; ring[o + 7] = P;
         ringAt = (ringAt + 1) % traceLen; if (ringN < traceLen) ringN++;
       }
-      if (pcWatches.length) for (const w of pcWatches) if (w.pc === PC && (w.page < 0 || w.page === W))
+      if (pcWatches.length) for (const w of pcWatches) if (w.pc === PC && (w.page < 0 || w.page === W)) if (w.on) w.on(); else
         log('pc: ' + hx(W, 1) + ':' + hx(PC, 4) + ' T=' + hx(T, 1) + ' A=' + hx(cpu.A) + ' X=' + hx(cpu.X) + ' Y=' + hx(cpu.Y) + ' S=' + hx(cpu.S) + ' P=' + hx(P) + ' at cycle ' + cpu.cyc);
+      if (gFetch && (PC & 0xE000) === 0x8000) { fetchCheck(); if (cpu.halted) break; }
+      else if (gFetch && PC >= 0xA000 && PC < 0xE000 && cpu.lastPC < 0x8000) { romCheck(PC); if (cpu.halted) break; }
       const pT = T, pW = W, c0 = cpu.cyc;                      // (The profile's: the instruction's task, page and cycles)
       cpu.step(irqVector);
       if (opt.pcHist) { const k = W * 65536 + cpu.PC; pcHist.set(k, (pcHist.get(k) || 0) + 1); }
       if (profileFrom >= 0 && c0 >= profileFrom && c0 < profileTo) {
         const pk = pT * 1048576 + pW * 65536 + cpu.lastPC, dc = cpu.cyc - c0;
         profHist.set(pk, (profHist.get(pk) || 0) + 1); profCyc.set(pk, (profCyc.get(pk) || 0) + dc); profTask[pT]++; profCount++; profCycles += dc;
+        if (profileStep) profileStep(pT, pW, cpu.lastPC, dc, c0);   // (A profiler's own look at each: sim/tools/lineprof.js)
       }
     }
   }
@@ -493,9 +584,11 @@ function createMachine(opt) {
       }
       if (nW) {
         const PC = cpu.PC;
-        for (let i = 0; i < nW; i++) { const w = pcWatches[i]; if (w.pc === PC && (w.page < 0 || w.page === W))
+        for (let i = 0; i < nW; i++) { const w = pcWatches[i]; if (w.pc === PC && (w.page < 0 || w.page === W)) if (w.on) w.on(); else
           log('pc: ' + hx(W, 1) + ':' + hx(PC, 4) + ' T=' + hx(T, 1) + ' A=' + hx(cpu.A) + ' X=' + hx(cpu.X) + ' Y=' + hx(cpu.Y) + ' S=' + hx(cpu.S) + ' P=' + hx(cpu.P) + ' at cycle ' + cyc); }
       }
+      if (gFetch && (cpu.PC & 0xE000) === 0x8000) { fetchCheck(); if (cpu.halted) return; }
+      else if (gFetch && cpu.PC >= 0xA000 && cpu.PC < 0xE000 && cpu.lastPC < 0x8000) { romCheck(cpu.PC); if (cpu.halted) return; }
       cpu.step(irqVector);
     }
   }
@@ -516,6 +609,7 @@ function createMachine(opt) {
     si[30] = sharedWrite ? 1 : 0;
     si[32] = opt.sharedU > 0 ? Math.min(16, Math.ceil(opt.sharedU)) : 0; si[33] = 0;
     for (let i = 0; i < 16; i++) si[48 + i] = stackLow[i];
+    si[28] = core.GWATCH; si[66] = gFlags; si[67] = core.GCODE; si[68] = core.GSTORE; si[69] = gHubKey; si[64] = core.GLOAD; si[65] = core.GROM;
     sf[0] = cpu.cyc; sf[1] = limit; sf[2] = devNext; sf[3] = devSeen; sf[4] = iOffAt; sf[5] = cpu.ioAt;
   }
   function fromCore() {
@@ -543,10 +637,17 @@ function createMachine(opt) {
       stack_low: (t, s) => { fromCore(); stackLow[t] = s; stackLowAt[t] = [W, cpu.lastPC, cpu.cyc]; afterImport(); },
       brk_vector: () => { fromCore(); const v = irqVector(); afterImport(); return v; },
       ioff_note: (n, from, to, at) => { fromCore(); iOffNote(n, from, to, at); afterImport(); },
-      pc_watch: pc => {
+      pc_watch: pc => {                                        // (A watch with a way of its own, w.on: that, no line)
         fromCore();
+        const own = pcWatches.filter(w => w.on && w.pc === pc && (w.page < 0 || w.page === W));
+        if (own.length) { for (const w of own) w.on(); afterImport(); return; }
         log('pc: ' + hx(W, 1) + ':' + hx(pc, 4) + ' T=' + hx(T, 1) + ' A=' + hx(cpu.A) + ' X=' + hx(cpu.X) + ' Y=' + hx(cpu.Y) + ' S=' + hx(cpu.S) + ' P=' + hx(cpu.P) + ' at cycle ' + cpu.cyc);
         afterImport();
+      },
+      guard_hit: (kind, a, v) => {                             // (The ring as it is: a fetch's is its own, written)
+        fromCore(); ringAt = core.si[17]; ringN = core.si[18];
+        guard.hit(m, kind, a, v);
+        core.si[69] = gHubKey; afterImport();
       },
     };
   }
@@ -591,7 +692,55 @@ function createMachine(opt) {
   const taskBankMem = (t, b) => taskBank[t * 256 + b];
   // (The shared segments' banks, as they are: { U * 16 + bank: its bytes }, those ever reached; the dq0 tests read the hub's)
   const sharedBanks = () => sharedBank;
-  Object.assign(m, { board, clock, cpu, acia, via, i2c, smc, ym, vera, audio, rtc: mcp, taskRam, vecRam, pcHist, iOffTop, stackLow, stackLowAt, profHist, profCyc, profTask, run, hwReset, rd, taskBankMem, sharedBanks });
+
+  // ---- A snapshot (the tests' scenes: reborn/sim/lib/scenes.js): state(), the whole machine as a run left it (between
+  // two runs: its devices brought up to date); restore(s), put back in a machine made with the same options (its
+  // images, its RAM modules, its cards), which then runs on as the first would have.  Not with what's kept outside it,
+  // or not here (the VERA, the input controller, an I2C memory, a time chip at a time given, the sound, a /pc host, CA1's pulses, a card
+  // whose blocks can't say their state, the debugger's and the profile's things): state() gives null then
+  const copy = v => Array.isArray(v) ? v.map(copy) : v instanceof Uint8Array ? v.slice() : v && typeof v === 'object' ? Object.assign({}, v) : v;
+  function state() {
+    if (vera || smc || opt.i2c || opt.rtc !== undefined || audio || opt.pcHost || ca1Edges.length || breaks.length || calls || opt.pcHist || profileFrom >= 0) return null;
+    const devs = { acia: acia.state(), via: via.state(), ym: ym.state(), spi: spi.state(), i2c: i2c && i2c.save(), mcp: mcp && mcp.state() };
+    if (!devs.ym || !devs.spi) return null;
+    let mem;
+    if (core) { const all = new Uint8Array(core.buf); mem = { low: all.slice(0, core.PROM), high: all.slice(core.VEC) }; }
+    else mem = { taskRam: taskRam.map(r => r.slice()), vec: vecRam.slice(), ring: ring.slice(),
+      task: Object.keys(taskBank).map(k => [+k, taskBank[k].slice()]), shared: Object.keys(sharedBank).map(k => [+k, sharedBank[k].slice()]) };
+    return { board, core: !!core, mem, regs: [regT, regU, V, regW],
+      cpu: { A: cpu.A, X: cpu.X, Y: cpu.Y, S: cpu.S, P: cpu.P, PC: cpu.PC, lastPC: cpu.lastPC, cyc: cpu.cyc, ioAt: cpu.ioAt, wait: cpu.wait, waiting: cpu.waiting, halted: cpu.halted },
+      dev: [devSeen, devNext, viaAt, viaNext, ymNext, veraNext, aciaAt, aciaNext, irqN, irqDirty, ca1At], iOff: [iOffAt, iOffFrom], ringAt: [ringAt, ringN],
+      iOffTop: copy(iOffTop), stackLow: stackLow.slice(), stackLowAt: copy(stackLowAt), out: m.out, devs };
+  }
+  function restore(s) {
+    if (s.board !== board) throw new Error('a snapshot of a ' + s.board + ' board\'s');
+    if (s.core !== !!core) throw new Error('a snapshot of the ' + (s.core ? 'WebAssembly' : 'JS') + ' core\'s');
+    if (core) {
+      const all = new Uint8Array(core.buf);
+      all.set(s.mem.low, 0); all.set(s.mem.high, core.VEC);
+      for (let k = 0; k < 16 * 256; k++) if (coreFlags[k] && !taskBank[k]) taskBanks[k] = taskBank[k] = newBank(0, k, false);
+      for (let k = 0; k < 256; k++) if (coreFlags[16 * 256 + k] && !sharedBank[k]) sharedBanks_[k] = sharedBank[k] = newBank(1, k, false);
+    } else {
+      s.mem.taskRam.forEach((r, i) => taskRam[i].set(r)); vecRam.set(s.mem.vec); ring.set(s.mem.ring);
+      for (const [k, b] of s.mem.task) taskBanks[k] = taskBank[k] = Uint8Array.from(b);
+      for (const [k, b] of s.mem.shared) sharedBanks_[k] = sharedBank[k] = Uint8Array.from(b);
+    }
+    [regT, regU, V, regW] = s.regs; T = regT & 15; U = regU & 15; setW(regW);
+    Object.assign(cpu, s.cpu);
+    [devSeen, devNext, viaAt, viaNext, ymNext, veraNext, aciaAt, aciaNext, irqN, irqDirty, ca1At] = s.dev;
+    [iOffAt, iOffFrom] = s.iOff; [ringAt, ringN] = s.ringAt;
+    iOffTop.splice(0, iOffTop.length, ...copy(s.iOffTop));
+    s.stackLow.forEach((v, i) => { stackLow[i] = v; }); s.stackLowAt.forEach((v, i) => { stackLowAt[i] = copy(v); });
+    m.out = s.out;
+    acia.restore(s.devs.acia); via.restore(s.devs.via); ym.restore(s.devs.ym); spi.restore(s.devs.spi);
+    if (i2c) i2c.restore(s.devs.i2c);
+    if (mcp) mcp.restore(s.devs.mcp);
+    quick();
+  }
+  // (The guards' tables and the hub's header's bank, for opt.guard's sync and hit)
+  const guards = { flags: gFlags, slots: G_SLOTS, code: gCode, store: gStore, load: gLoad, watch: gWatch, rom: gRom,
+    get hubKey() { return gHubKey; }, set hubKey(k) { gHubKey = k; if (core) core.si[69] = k; } };
+  Object.assign(m, { board, clock, cpu, acia, via, i2c, smc, ym, vera, audio, rtc: mcp, taskRam, vecRam, pcHist, iOffTop, stackLow, stackLowAt, profHist, profCyc, profTask, run, hwReset, rd, taskBankMem, sharedBanks, state, restore, guards });
   Object.defineProperties(m, {                                // (The pseudo-registers, the trace and the profile's count, as they are now)
     trace: { get: () => {                                     // (The ring, oldest first: [W, T, PC, A, X, Y, S, P] each)
       const out = [];
