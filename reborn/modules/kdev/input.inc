@@ -36,6 +36,12 @@
 ;     focuses the window clicked, and gives the reports to a program that asks for them (?1000).
 ;   * Its activity light (the SMC's LED, register 5: #i/ctl's act lights it, gpio.inc's) off as it's found, and after
 ;     each look once it's been on ACT_HOLD since the last act.
+;   The controller holds 15 codes, some five letters (a capital is four codes), and loses what comes after them: so with
+; one found, kdev's looks are in the foreground (TF_FORE: base/kernel/sched.s), and the drivers' work for them, vid's and
+; the console's.  A program there (dq0) works 8 ticks of 9, and the rest is shared by all the others: kdev, one of them,
+; looked as seldom as every 1,900,000 cycles, and keys typed ahead were lost (a Shift's release among them: capitals from
+; then on).  The flag alone, set here: TASKFORE is a program's (E_PERM for a driver), and tells the scheduler that there's
+; a foreground to look for first; kdev's isn't one by itself, so with no program in it the round robin's as it was.
 
 SMC_ADDR        = $42           ; The controller's address on the I2C bus
 LOOKS           = 3             ; Times the controller is looked for as kdev starts, before it's taken as not there
@@ -68,6 +74,7 @@ BS              = $08
 ESC             = $1B
 DEL             = $7F
 CTRL_RB         = $1D           ; Ctrl-]: the console's windows' key
+TK_FLAGS        = $82           ; This task's flags (the kernel's: base/include/layout.inc)
 
 .zeropage
 fd_kbd:     .res        1                                   ; #k/kbin ...
@@ -132,6 +139,8 @@ main:
 :
             rts
 @found:
+            lda         #TF_FORE                            ; (Looks and all in the foreground's turns: above)
+            tsb         TK_FLAGS
             lda         #$FF                                ; (No console's keyboard yet: kbd_open's, in the looks)
             sta         fd_kbd
             sta         fd_mouse

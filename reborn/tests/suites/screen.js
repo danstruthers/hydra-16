@@ -479,6 +479,14 @@ module.exports = {
       },
     },
     {
+      name: 'kbinahead', what: 'the console\'s keyboard (kdev\'s input writing #c/kbin) typed at while a program that reads nothing runs: a line of 115 keys, more than the window\'s queue once held (63: its end was dropped, its Enter too), some capitals (a key code each for Shift, down and up), read whole as the program ends; no key code lost on the SMC',
+      init: 'init', cycles: 300e6,
+      get machine() { return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'shellahd'),
+        input: '\u0100'.repeat(16) + '\u0102sleep 12\r\u0100' + 'echo ' + 'aBcdefghIj'.repeat(11) + '\r' + '\u0100'.repeat(20) + "\u0103\r\u0101cat '#k/text'\r" + '\u0101echo do^ne\r' }; },
+      expect: ['\n' + ('aBcdefghIj'.repeat(11)).slice(0, 80) + '\n' + ('aBcdefghIj'.repeat(11)).slice(80) + '\n', '\ndone\n'],
+      check(m) { return m.smc.lost ? [m.smc.lost + ' key codes lost on the SMC'] : []; },
+    },
+    {
       name: 'kbinstatus', what: 'the console\'s keyboard (kdev\'s input writing #c/kbin) typed at while a loop writes the window\'s status (wctl\'s status, its footer %s %t: each write\'s pump draws the chrome again, the time with it): the console, serving rc\'s write, read #t/time (a call to kdev) while kdev\'s input, busy with its look, waited to write /kbin to it, each waiting for the other for good (the second freeze, 2026-10-16: dq0\'s consctl write as hmchar began; the first, kbinclock\'s, the pump after the /kbin write itself); the time the kernel\'s now (TIME), no call to kdev at all',
       init: 'init', cycles: 400e6,
       get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 16, 15, 4, 0) / 1000, sd: shellCard('/bin/rc -l', 'shellsta'),

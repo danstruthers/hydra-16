@@ -173,7 +173,10 @@ With the card's **input controller**, the X16's SMC (an ATtiny861 running the X1
 mouse on it, on the I2C bus at `$42`), the screen is a computer of its own.  **`kdev`** reads it, between its calls
 (`SRV_NAP`: [the kernel](../03-base/kernel.md#tasks)): 67 times a second while keys or the mouse are coming, and 10
 times a second after 2 s of nothing (a look that finds nothing is one byte on the bus).  The controller is looked for
-as the system starts, three times a second apart; with none, `kdev` is an ordinary driver, `idle` in `ps`.
+as the system starts, three times a second apart; with none, `kdev` is an ordinary driver, `idle` in `ps`.  The
+controller holds only 15 key codes (some five letters), so these looks take the
+[foreground](../03-base/kernel.md#tasks)'s turns: a program that keeps the CPU busy there doesn't make it lose keys.
+A window keeps 127 keys typed ahead of its program; the rest are dropped.
 
 * **The keys go to the screen's console**, `#k`, and never to the serial port's: `kdev` writes them to `#k/kbin` as a PC
   terminal (xterm) sends them, so a program works the same at either console.  Ctrl-C is the window's interrupt; Ctrl-] and a

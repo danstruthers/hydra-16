@@ -379,16 +379,15 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   - **Scrolling the Vera X's window**: **done** 2026-12-26 (branch vidscroll, built/2026-12-26-vidscroll.md). vid
     copied the window's 55 rows for each line, about 110,000 cycles; now it moves the whole picture up a row by the
     card's own scroll and copies the few rows that stay, about 10,300 (vidregion).
-  - **First letters still late on the Vera X, on a 1.8D** (found by vidscroll): 18 of the game's tests there have a
-    first letter over D17's 720,000 (90 lines; the middle one 798,000, most under 920,000, the worst 1,830,000: a
-    "wait" typed in the character's own round). None on a 2.0A. In the one profiled ("empty the waterskin into the
-    iron pot", 831,000) the screen's two console tasks took about 167,000 and the keyboard's and mouse's polling
-    58,000; its scrolling, a few thousand. To do, if the user says so: find what the console's tasks do meanwhile.
-  - **Keys typed ahead at the Vera X's keyboard are lost while the game works** (found by veraplay; HydraOS's): kdev
-    reads the keyboard in the background, and waits up to 4M cycles (over a second on a 1.8D) while the game's tasks
-    are busy; the keyboard's own chip holds 15 codes, some five letters. A Shift's release lost leaves every letter
-    after it a capital. The serial port's keys are safe (its interrupt). To do, if the user says so: kdev's turn
-    at the CPU kept, or the keyboard read on the kernel's tick.
+  - **First letters still late on the Vera X** (found by vidscroll; the numbers vidkeys's): on a 1.8D 17 of the game's
+    tests there have a first letter over D17's 720,000 (81 lines; the middle one 763,000, the worst 1,426,000). On a
+    2.0A one line (dq0keptfirst's fourth inventory, 1,482,000 of 1,440,000). In the one profiled ("empty the waterskin
+    into the iron pot", 831,000) the screen's two console tasks took about 167,000 and the keyboard's and mouse's
+    polling 58,000; its scrolling, a few thousand. To do, if the user says so: find what the console's tasks do
+    meanwhile.
+  - **Keys typed ahead at the Vera X's keyboard**: **done** 2026-12-27 (branch vidkeys, built/2026-12-27-vidkeys.md).
+    kdev looks at the keyboard in the foreground's turns, with the game; a console window keeps 127 keys, not 63.
+    dq0verakeys and kbinahead test it.
   - **The Vera X's scrollback has none of the story** (a note): the window keeps the lines that leave its top row, and
     the game scrolls the rows below its status line.
   - **The character's blows and its foe's, at the real paces**: **done** 2026-12-26 (branch fightpace,
