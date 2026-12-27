@@ -9,7 +9,7 @@
 // as the screen.  Where a picture hasn't the colours for a scene, they're dithered (Floyd and Steinberg's way).
 'use strict';
 const fs = require('fs'), path = require('path');
-const { bmxOf, pngOf } = require('../../../tests/bmx.js'), { png2bmx } = require('../../../sim/tools/png2bmx.js');
+const { bmxOf, pngOf } = require('../../../tests/bmx.js'), { png2bmx } = require('../../../pc/png2bmx.js');
 const S = require('./scenes.js'), only = process.argv.slice(2), { floor, min, max, sin, cos, hypot, atan2, PI } = Math;
 let all = 0;
 const put = (name, make) => { if (only.length && !only.includes(name)) return; const b = make(); all += b.length; fs.writeFileSync(path.join(__dirname, name + '.bmx'), b); console.log(name + '.bmx: ' + b.length + ' bytes'); };

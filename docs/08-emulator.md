@@ -304,7 +304,7 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | `node sim/test.js -j 1` | One at a time |
 | `node sim/test.js --seed N` | The power-up's random RAM (1: the same each run) |
 | `node sim/test.js --dl` | In the danlang emulator ([below](#the-emulator-in-danlang)) |
-| `node sim/tools/boardcheck.js` | Not a test of the Hydra's software but of the emulator's 2.0A board: its cycles against U29's fuse map (`board/gal`), its ROM pages, the time chip, and random programs run in its two cores, on both boards, with the same result.  `--dl`: in danlang's too |
+| `node ../base/sim/boardcheck.js` | Not a test of the Hydra's software but of the emulator's 2.0A board: its cycles against U29's fuse map (`board/gal`), its ROM pages, the time chip, and random programs run in its two cores, on both boards, with the same result.  `--dl`: in danlang's too |
 | `node sim/test.js --modules 2` | Every test's machine with two RAM modules, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
 
 The tests are in suites: `base/tests/tests.js`'s, HydraOS's `hydra-os/tests/suites/*.js`, with their helpers in
@@ -335,7 +335,7 @@ the background's work.
 ## The benchmarks
 
 ```
-$ node sim/bench.js
+$ node sim/measure/bench.js
 ```
 
 runs the twenty benchmarks in HyForth, hylang and HyBASIC (and HyBASIC's inline assembly) in the emulator, checks every
@@ -347,17 +347,18 @@ result is the same, and prints a table of their times by kind ([how fast](06-lan
 
 | Tool | What it does |
 | :--- | :----------- |
-| `sim/tools/nprof.js DIR CMD --segs A,B,...` | A profiler by stretch: a program run at rc from a card made of DIR marks the stretches it wants measured by writing to a byte, and each stretch's cycles are counted by where they're spent (each module's labels, the kernel's, the RAM's; `--fl NAME,...`: a HyForth library's labels too), each library call timed |
-| `sim/speed.js` | The numbers' speed: `tests/speed`'s programs run, each stretch they mark timed (by `nprof.js`), in one table: BASIC's and hylang's number work and single operations, the math functions; `--vs TREE` beside another tree's build |
-| `sim/tools/callxcheck.js --base TREE` | BASIC's and hylang's `+ - * /` and order over random operands of every size and kind, in this build and another, compared line by line |
-| `sim/tools/fnumxcheck.js` | HyForth's number words (`numbers.fl`) over random operands, each result's bytes and every THROW, against another build's (`--base FL`) and a reference in JavaScript |
+| `sim/measure/nprof.js DIR CMD --segs A,B,...` | A profiler by stretch: a program run at rc from a card made of DIR marks the stretches it wants measured by writing to a byte, and each stretch's cycles are counted by where they're spent (each module's labels, the kernel's, the RAM's; `--fl NAME,...`: a HyForth library's labels too), each library call timed |
+| `sim/measure/speed.js` | The numbers' speed: `tests/speed`'s programs run, each stretch they mark timed (by `nprof.js`), in one table: BASIC's and hylang's number work and single operations, the math functions; `--vs TREE` beside another tree's build |
+| `tests/ref/callxcheck.js --base TREE` | BASIC's and hylang's `+ - * /` and order over random operands of every size and kind, in this build and another, compared line by line |
+| `tests/ref/fnumxcheck.js` | HyForth's number words (`numbers.fl`) over random operands, each result's bytes and every THROW, against another build's (`--base FL`) and a reference in JavaScript |
 | `base/tools/schedcheck.js` | A check of the scheduler, as a preload (`NODE_OPTIONS="--require base/tools/schedcheck.js"` on any run that makes machines, the tests too): each pick compared with a model of it |
 
 ---
 
 ## The PC tools
 
-In `hydra-os/sim/tools/`, but the two for cards, which are the base's, in `base/tools/`:
+In `hydra-os/pc/`, but the two for cards, which are the base's, in `base/tools/` (short files where they were,
+`hydra-os/sim/tools/`, still run `hydrapc.js`, `hydra9p.js` and the two for cards):
 
 | Tool | What it does |
 | :--- | :----------- |
@@ -367,19 +368,19 @@ In `hydra-os/sim/tools/`, but the two for cards, which are the base's, in `base/
 | `hydrafs.js` | **Card images**: make one, list it, put files in and get them out |
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
 | `hysong.js` | The score language into a ZSM song (and a VGM, to hear on the PC) |
-| `png2bmx.js` | A PNG into a BMX picture, for the grid's pages: `node sim/tools/png2bmx.js in.png out.bmx --bpp 2 --width 320` (1, 2, 4 or 8 bits a pixel; `--dither` for photographs) |
-| `pcfs.js` | `/pc`'s file server (the PC tool's, and the emulator's) |
+| `png2bmx.js` | A PNG into a BMX picture, for the grid's pages: `node pc/png2bmx.js in.png out.bmx --bpp 2 --width 320` (1, 2, 4 or 8 bits a pixel; `--dither` for photographs) |
+| `lib/` | What they share, and the emulator uses too: `pcfs.js`, `/pc`'s file server; `gridfs.js`, `/grid`'s; `ninep.js`, 9P; `p9bridge.js`; `pcproto.js`, the frames on the line |
 
 ### hydrapc.js: the terminal and /pc
 
 ```
-$ cd hydra-os/sim; npm install; cd ..                    # once: the serialport package
-$ node sim/tools/hydrapc.js --list                    # the PC's serial ports
-$ node sim/tools/hydrapc.js COM3 work                 # a terminal on COM3, and the folder work as /pc
-$ node sim/tools/hydrapc.js COM3 work --9p 5640       # and the Hydra's files for a 9P client on port 5640
-$ node sim/tools/hydrapc.js COM3                      # no /pc: a terminal, and the grid at /grid
-$ node sim/tools/hydrapc.js COM3 --9p 5640            # the same, and 9P
-$ node sim/tools/hydrapc.js COM3 --drives --read-only  # all the PC's drives: /pc/c, /pc/d ...
+$ cd hydra-os/pc; npm install; cd ..           # once: the serialport package
+$ node pc/hydrapc.js --list                    # the PC's serial ports
+$ node pc/hydrapc.js COM3 work                 # a terminal on COM3, and the folder work as /pc
+$ node pc/hydrapc.js COM3 work --9p 5640       # and the Hydra's files for a 9P client on port 5640
+$ node pc/hydrapc.js COM3                      # no /pc: a terminal, and the grid at /grid
+$ node pc/hydrapc.js COM3 --9p 5640            # the same, and 9P
+$ node pc/hydrapc.js COM3 --drives --read-only # all the PC's drives: /pc/c, /pc/d ...
 ```
 
 `--baud N` sets the rate (9600 as the Hydra starts), `--read-only` keeps the folder from being changed, `--drives` in
@@ -390,7 +391,7 @@ its extension: [PC.md](design/plans/PC.md)).  `--log` lists
 again: a bad line shows there; Ctrl-A l turns it on and off).  Ctrl-A s says the counts so far, and quitting says them too.  Ctrl-A x
 quits.  `--9p [HOST:]PORT` listens for a 9P client (one at a time; localhost's unless HOST is given: WSL 2 reaches
 the PC at its default route's address, so that one) and passes its messages to `exportfs` on the Hydra, as frames
-on the line (`sim/lib/p9bridge.js`; [9P.md](design/plans/9P.md)); `--log` lists them too, and Ctrl-A s counts
+on the line (`pc/lib/p9bridge.js`; [9P.md](design/plans/9P.md)); `--log` lists them too, and Ctrl-A s counts
 them.  It tells the Hydra its window's size, so the Hydra's windows fit it.  In Windows
 Terminal, `--win32-input` lets Ctrl-Tab reach the Hydra.
 
@@ -400,11 +401,11 @@ folder; `--no-grid` turns that off.
 ### hydra9p.js: the Hydra's files with no Linux
 
 ```
-$ node sim/tools/hydra9p.js 5640 ls -l /rom          # the PC tool's --9p port (exportfs & typed at the Hydra)
-$ node sim/tools/hydra9p.js 5640 cat /dev/time
-$ node sim/tools/hydra9p.js 5640 get /sram/notes.txt # into this folder (or get PATH LOCAL; LOCAL - is stdout)
-$ node sim/tools/hydra9p.js 5640 put notes.txt /sram # into /sram (put - PATH: stdin)
-$ node sim/tools/hydra9p.js 5640 mv /sram/notes.txt old.txt
+$ node pc/hydra9p.js 5640 ls -l /rom          # the PC tool's --9p port (exportfs & typed at the Hydra)
+$ node pc/hydra9p.js 5640 cat /dev/time
+$ node pc/hydra9p.js 5640 get /sram/notes.txt # into this folder (or get PATH LOCAL; LOCAL - is stdout)
+$ node pc/hydra9p.js 5640 put notes.txt /sram # into /sram (put - PATH: stdin)
+$ node pc/hydra9p.js 5640 mv /sram/notes.txt old.txt
 ```
 
 A 9P client in Node.js alone (no npm install), for a PC with no Linux to mount the Hydra: each run connects to the

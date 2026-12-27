@@ -83,7 +83,7 @@ function imageTools() {
 // /grid's options ({ dial }: tests/gridhost.js's hosts) }), made afresh in
 // obj/pc/NAME, its files stamped 2026-10-03 15:04:05; and the PC tool for it (sim/lib/pchost.js).  OUT: { dir, host }
 // With t.pc.image ({ mb, label }): the files in a HydraFS image instead, obj/pc/NAME.img, which the PC tool serves
-// as it does a folder (sim/tools/pcfs.js); what's written to it in the test is stamped the same.  OUT: { dir: the
+// as it does a folder (pc/lib/pcfs.js); what's written to it in the test is stamped the same.  OUT: { dir: the
 // image file, image: the same, host }
 function pcFolder(t, opt) {
   const dir = path.join(ROOT, 'obj', 'pc', t.name), when = new Date(2026, 9, 3, 15, 4, 5);

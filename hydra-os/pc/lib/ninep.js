@@ -213,7 +213,7 @@ function createClient(send) {
 // what's wrong (a check of what the steps before found, with what: its result kept; or something done) }, or { sends:
 // [msg, ...] (or fn(state) -> them): sent at once, one after another, each with a tag of its own (or msg.tag), and
 // check(replies, state, order) when all are answered (those with noreply: true not waited for: a message flushed) }, or
-// { task: fn(state, done, client): work of its own with the client (a program's, sim/tools/hydra9p.js's), done(fault)
+// { task: fn(state, done, client): work of its own with the client (a program's, pc/hydra9p.js's), done(fault)
 // when it's finished ('' good, or what's wrong; at once or later; what it throws a fault too) }, one after another;
 // then done(results, state).  results: each step's { what, reply, fault }
 function runScript(client, steps, done, state = {}) {

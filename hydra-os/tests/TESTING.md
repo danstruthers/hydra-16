@@ -14,7 +14,8 @@ from another branch that's well ahead of `main`, name that one, to run only what
 everything committed since the merge base, everything staged or not, and the new files git doesn't ignore.
 
 - Each file maps to areas through the table in `tests/areas.js` (`rules`: the first rule that matches the path).
-  For example, `base/kernel`, `hydra-os/modules/rc`, `hydra-os/sim` and `hydra-os/tools` run every test.
+  For example, `base/kernel`, `hydra-os/modules/rc`, `hydra-os/sim` (but its `measure/`, `web/` and `dl/`) and `hydra-os/tools` run every test.
+  `hydra-os/pc/hydra9p.js` runs its own.
   `games/` runs the game's tests (dq0..., hmchar...; its own rules, `games/dq0/tests/areas.js`). `hydra-os/modules/basic` runs BASIC's
   tests and those that see the ROM's layout. `tests/mod/t_task` runs the tests that boot `t_task`. The design
   documents (`*.md` in games/, docs/, manual/) run nothing.

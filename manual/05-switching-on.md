@@ -52,26 +52,26 @@ the Hydra, at `/grid` (Chapter 26). It needs Node.js, which you installed in
 Chapter 2. The first time, install the part it uses to talk to serial ports:
 
 ```text
-cd hydra-16/hydra-os/sim
+cd hydra-16/hydra-os/pc
 npm install
 ```
 
 Then, to see the PC's serial ports, type:
 
 ```text
-node tools/hydrapc.js --list
+node hydrapc.js --list
 ```
 
 To start the PC tool, give it the port and a folder on your PC for the Hydra to use:
 
 ```text
-node tools/hydrapc.js COM3 C:\hydra-files
+node hydrapc.js COM3 C:\hydra-files
 ```
 
 You can give it an SD card **image file** (section 2.6) in place of the folder:
 
 ```text
-node tools/hydrapc.js COM3 C:\hydra-files\mycard.img
+node hydrapc.js COM3 C:\hydra-files\mycard.img
 ```
 
 Then `/pc` is that card. The Hydra sees the files in the image, and what it writes there goes into the image. This

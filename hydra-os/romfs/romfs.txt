@@ -12,8 +12,8 @@ lib/shell           lib/shell           ; The shell init becomes in each window:
 lib/boot            lib/boot            ; What init starts at boot: the drivers, the console
 lib/windows         lib/windows         ; The windows' chrome (W4): init writes its lines to #c/wctl
 lib/edit/help       lib/edit/help       ; edit's keys (its ^G)
-lib/textsurf/help.idml ../surfer/textsurf.idml ; textsurf's keys (its ?)
-lib/surf/help.idml  ../surfer/surf.idml   ; ... and surf's
+lib/textsurf/help.idml ../lib/surfer/textsurf.idml ; textsurf's keys (its ?)
+lib/surf/help.idml  ../lib/surfer/surf.idml ; ... and surf's
 lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc ; as's include files (/lib/as: .include finds them there): the SDK's ...
 lib/as/hyx2.inc     ../../base/sdk/asm/hyx2.inc
 lib/as/macros.inc   ../../base/sdk/asm/macros.inc
@@ -128,7 +128,7 @@ bin/as              ../obj/programs/as.hyx
 bin/xmodem          ../obj/programs/xmodem.hyx
 bin/exportfs        ../obj/programs/exportfs.hyx ; The namespace served as 9P (the PC mounts it: docs/design/plans/9P.md)
 bin/hello           ../obj/programs/hello.hyx   ; init runs it as it starts (hello, from init)
-bin/new-window      ../obj/programs/newwin.hyx
+bin/new-window      ../obj/programs/new-window.hyx
 bin/hwtest          ../obj/programs/hwtest.hyx  ; (The hardware test itself is paged ROM bank 1's)
 bin/mkfs            ../obj/programs/mkfs.hyx    ; The disk tools: RAM programs (programs/), loaded from here
 bin/fsck            ../obj/programs/fsck.hyx

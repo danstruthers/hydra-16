@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
-const N9 = require('../../sim/lib/ninep.js');
+const N9 = require('../../pc/lib/ninep.js');
 const { createPcHost } = require('../../sim/lib/pchost.js');
 
 // Lines typed at rc, each when it waits for one; and what's expected: a line [typed, its output] with the prompts round

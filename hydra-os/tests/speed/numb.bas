@@ -1,4 +1,4 @@
-' numb.bas - BASIC's number work, by stretch (sim/speed.js: POKE &H6F, k starts the kth, 0 ends them)
+' numb.bas - BASIC's number work, by stretch (sim/measure/speed.js: POKE &H6F, k starts the kth, 0 ends them)
 POKE &H6F, 1: X = 0: FOR I = 1 TO 2000: X = X + 1: NEXT
 POKE &H6F, 2: X = 0: FOR I = 1 TO 500: X = X + 0.1: NEXT
 POKE &H6F, 3: X = 0: FOR I = 1 TO 300: X = X + I / 7: NEXT

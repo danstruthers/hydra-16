@@ -1,7 +1,7 @@
 {
-  "name": "hydraos-sim",
+  "name": "hydraos-pc",
   "private": true,
-  "description": "HydraOS's emulator, tests and PC tools; only tools/hydrapc.js (the PC tool for /pc) needs a package",
+  "description": "HydraOS's programs for the PC; only hydrapc.js (the PC tool: a terminal, and /pc) needs a package",
   "license": "UNLICENSED",
   "dependencies": {
     "serialport": "^13.0.0"

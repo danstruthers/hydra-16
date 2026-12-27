@@ -28,7 +28,7 @@
 'use strict';
 const N = require('./ninep.js');
 const { REQ_HDR2 } = require('./pcproto.js');
-const { ERR2, shorten, shortNames } = require('../tools/pcfs.js');
+const { ERR2, shorten, shortNames } = require('./pcfs.js');
 
 const PORT = 4743, FID_MIN = 128, MSIZE = 8216;               // (danlang's grid.port, and its messages' size)
 const T_CONNECT = 10, T_ANSWER = 30, IDLE = 60;               // Seconds: to connect and attach; an answer; a connection unused

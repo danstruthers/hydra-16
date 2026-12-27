@@ -1,5 +1,5 @@
 // bmx.js - the pictures of the tests of surf's (docs/design/plans/GRID.md, step 7), and the check of the PC tool that makes them,
-// sim/tools/png2bmx.js.  bmxOf(w, h, bpp, colours, at, wrong): a BMX file, whose pixel at x, y is the at(x, y)th of its colours
+// pc/png2bmx.js.  bmxOf(w, h, bpp, colours, at, wrong): a BMX file, whose pixel at x, y is the at(x, y)th of its colours
 // (12 bits, $RGB), its palette from entry 16 on; wrong's fields are put in its header in place of the right ones (start too, and
 // cut: the file's bytes at most).  pngOf(w, h, at, how): a PNG file of at(x, y) -> [r, g, b, a], how it's to be written: type (0 2 3
 // 4 6, the PNG's own numbers), bits, laced.  toolChecks(): what's wrong with the tool.
@@ -68,7 +68,7 @@ function read(b) {
 }
 
 function toolChecks() {
-  const f = [], { png2bmx } = require('../sim/tools/png2bmx.js');
+  const f = [], { png2bmx } = require('../pc/png2bmx.js');
   const same = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) f.push(name + ': ' + JSON.stringify(got) + ', not ' + JSON.stringify(want)); };
   const head = p => [p.right, p.w, p.h, p.bpp, p.start, p.count];
   const rgb = c => [(c >> 8) * 17, (c >> 4 & 15) * 17, (c & 15) * 17];

@@ -28,7 +28,7 @@
 //   obj/gen/numbers_jt.inc, math_jt.inc   each number library's jump table (its module includes it)
 //   obj/gen/pow10.inc     the powers of 10 to 10^24 the registers' r_pow10 copies (nmreg.inc)
 //   obj/gen/atantab.inc   atan(1/m) for m 2 to 15 at 192 bits, the math library's ATAN's (mttrig.inc)
-//   obj/gen/numconst.inc  the math library's constants (pi, log 2, log 10) at NC_BITS bits, from sim/tools/numref.js:
+//   obj/gen/numconst.inc  the math library's constants (pi, log 2, log 10) at NC_BITS bits, from tests/ref/numref.js:
 //                         the numbers library's INIT puts them in the state's cache (docs/design/plans/NUMSPEED.md)
 //
 // Usage: node tools/apigen.js [ROOT]       (ROOT: the hydra-os folder; default: this file's parent; the base's is ../base)
@@ -117,8 +117,8 @@ function numbersInc(nums) {
 // bits (cut toward 0, within an ulp): CONST_BYTES bytes each, least first
 const NC_BITS = 824, CONST_BYTES = 104;
 function numConst() {
-  const R = require('../sim/tools/numref.js');
-  let s = header(';', 'numconst.inc - the math library\'s constants, pi, log 2 and log 10, at NC_BITS bits (sim/tools/numref.js\'s)');
+  const R = require('../tests/ref/numref.js');
+  let s = header(';', 'numconst.inc - the math library\'s constants, pi, log 2 and log 10, at NC_BITS bits (tests/ref/numref.js\'s)');
   s += 'NC_BITS         = ' + NC_BITS + CRLF + 'nm_consts:' + CRLF;   // (Its segment the includer's: numbers.s's second bank)
   for (const [name, v] of [['pi', R.piFixed(NC_BITS)], ['log 2', R.ln2Fixed(NC_BITS)], ['log 10', R.ln10Fixed(NC_BITS)]]) {
     const b = [];
@@ -156,7 +156,7 @@ function pow10Inc() {
 // AT_BITS / 8 bytes each, least first
 const AT_BITS = 192;
 function atanTab() {
-  const R = require('../sim/tools/numref.js');
+  const R = require('../tests/ref/numref.js');
   let s = header(';', 'atantab.inc - atan(1/m) for m 2 to 15 at AT_BITS bits, for ATAN (modules/math/mttrig.inc)');
   s += 'AT_BITS         = ' + AT_BITS + CRLF + '            NM_RODATA' + CRLF + 'at_tab:' + CRLF;
   for (let m = 2; m <= 15; m++) {

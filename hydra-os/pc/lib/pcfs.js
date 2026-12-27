@@ -1,5 +1,5 @@
 // pcfs.js - /pc's file server: a folder on the PC, or a HydraFS image file (a card's image: hydrafs.js), served to
-// the Hydra, a request at a time, as its frames carry them (docs/design/plans/PC.md; the frames: lib/pcproto.js).
+// the Hydra, a request at a time, as its frames carry them (docs/design/plans/PC.md; the frames: pcproto.js).
 // The emulators (hydrasim.js --pc-dir, hydra-os/sim/run.js --pc-dir) and the PC tool (hydrapc.js) all use it.  It
 // speaks both versions of what the frames carry, the attach naming the Hydra's:
 //   1  the old system's H9 requests, answered the way its HydraFS does (old/docs/programming/io.md, "The files on a
@@ -34,7 +34,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { REQ_HDR, REQ_HDR2 } = require('../lib/pcproto.js');
+const { REQ_HDR, REQ_HDR2 } = require('./pcproto.js');
 const { Volume, MODE_DIR, MODE_RO } = require('../../../base/tools/hydrafs.js');
 
 const H9_OPEN = 1, H9_READ = 2, H9_WRITE = 3, H9_CLUNK = 4, H9_STAT = 5, H9_CTL = 6, H9_DUP = 7;

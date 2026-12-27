@@ -6,7 +6,7 @@
 // program; hylang runs the same file in the emulator, from a card (HydraOS's image as built: node build.js), its
 // console's output kept.
 //
-// Usage: node sim/tools/hyxcheck.js [-n N] [--seed S] [--keep DIR] [DANLANG]
+// Usage: node tests/ref/hyxcheck.js [-n N] [--seed S] [--keep DIR] [DANLANG]
 //   -n N       N expressions (default 2500)
 //   --seed S   the generator's seed (default 2100)
 //   --keep DIR the program and both outputs written to DIR (x.dl, danlang.out, hylang.out)
@@ -18,8 +18,8 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const hydrafs = require('../../../base/tools/hydrafs.js');
-const { boot } = require('../run.js');
-const { image } = require('../test.js');
+const { boot } = require('../../sim/run.js');
+const { image } = require('../../sim/test.js');
 
 const argv = process.argv.slice(2);
 const opt = { n: 2500, seed: 2100, keep: null, dl: null };

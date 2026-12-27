@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; mtcplx.inc - the math functions of a complex argument, in the third bank (sim/tools/numref.js's csqrt, cexp, clog,
+; mtcplx.inc - the math functions of a complex argument, in the third bank (tests/ref/numref.js's csqrt, cexp, clog,
 ; ctrig, catan, cpow and cabs): their principal values, as mathematics defines them (the argument of a number above -pi
 ; and to pi; atan odd), each part correctly rounded as a real result is.  SQRT, EXP, LOG, TRIG and ATAN come here when
 ; their argument is complex (mt_arg: c_go, .Y the function), RPOW when x or y is complex or x is below 0, and ABS

@@ -400,7 +400,7 @@ share files, which Linux understands. Start the PC tool with `--9p` and a number
 the PC connects to (section 5.2; the folder for `/pc` can be left out):
 
 ```text
-node tools/hydrapc.js COM3 C:\hydra-files --9p 5640
+node hydrapc.js COM3 C:\hydra-files --9p 5640
 ```
 
 On the Hydra, start `exportfs`, which serves the Hydra's files, in the background:
@@ -431,9 +431,9 @@ With no Linux at all, the PC tools have a 9P program of their own, `hydra9p.js`.
 run it, given the port:
 
 ```text
-node tools/hydra9p.js 5640 ls /rom
-node tools/hydra9p.js 5640 get /sram/notes.txt
-node tools/hydra9p.js 5640 put notes.txt /sram
+node hydra9p.js 5640 ls /rom
+node hydra9p.js 5640 get /sram/notes.txt
+node hydra9p.js 5640 put notes.txt /sram
 ```
 
 `ls` lists a directory (`ls -l` with each file's size and date), `cat` shows a file, `get` copies a file from

@@ -88,7 +88,7 @@ A number after the bits, 0 to 15, is the bitmap's **palette offset**: its colour
 the palette (`bitmap 640 2 1`: colours 1 to 3 are entries 17 to 19), so a picture of 1, 2 or 4 bits has colours of its own
 and the console's text keeps the first 16.  Colour 0 isn't moved, and the state shows the number when it isn't 0.
 
-The Commander X16's picture format, BMX, is what `surf` shows on the grid's pages; `sim/tools/png2bmx.js` makes one from a
+The Commander X16's picture format, BMX, is what `surf` shows on the grid's pages; `pc/png2bmx.js` makes one from a
 PNG on the PC ([The PC tools](../08-emulator.md#the-pc-tools)).
 
 ---

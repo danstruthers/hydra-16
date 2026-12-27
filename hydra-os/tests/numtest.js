@@ -1,13 +1,13 @@
 // ****************************************************************************
 // numtest.js - the numbers test's calls (tests.js, numbers): the card t_num reads them from (tests/mod/t_num: num.in,
-// a record for each call), and the check of what each gave back (num.out) against the references (sim/tools/numfmt.js,
+// a record for each call), and the check of what each gave back (num.out) against the references (tests/ref/numfmt.js,
 // numref.js).  The entries' slots and the constants are spec/numbers.def's.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../base/tools/hydrafs.js');
-const numfmt = require('../sim/tools/numfmt.js');
-const R = require('../sim/tools/numref.js');
+const numfmt = require('./ref/numfmt.js');
+const R = require('./ref/numref.js');
 const { readNumbers } = require('../tools/apigen.js');
 
 const ROOT = path.join(__dirname, '..');

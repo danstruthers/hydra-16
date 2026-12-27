@@ -367,7 +367,7 @@ echo 'C x35 4 x38 4 x35 4 x38 4 x35 4 x38 4 x35 4 x38 4' >>/ram/tune.mml
 While a song plays, `play` claims the channels it uses, so other programs can't spoil it. The SD card that comes
 with HydraOS has more songs, in `/sd/0/songs`.
 
-> **TIP:** On a PC, the `hysong.js` tool in `hydra-os/sim/tools` can turn a score into a ZSM file too. It can also
+> **TIP:** On a PC, the `hysong.js` tool in `hydra-os/pc` can turn a score into a ZSM file too. It can also
 > make a VGM file, which you can listen to on the PC.
 
 ## 15.8 Recorded sound

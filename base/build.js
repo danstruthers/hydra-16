@@ -45,7 +45,7 @@
 // VERSION.txt says how; tools/cc65/README.md how to make it again).  Elsewhere, cc65 built from the same source with
 // those patches (as the CI builds it), by CC65_HOME or the PATH.  Its ca65 knows WAI and STP as the W65C02's (--cpu
 // W65C02), not the 65C02's (Rockwell's) as 2.19's did.  hydra-os/build.js, old/build.js and the tools
-// (games/dq0/tests/lib/hubown.js, sim/tools/nprof.js) find the tools by tool () here, or the same way.
+// (games/dq0/tests/lib/hubown.js, sim/measure/nprof.js) find the tools by tool () here, or the same way.
 //
 // Usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]
 //   --acia: the chip whose build is the last, its objects left in obj/ for the tests (rockwell unless it's wdc: a WDC

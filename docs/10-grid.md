@@ -373,7 +373,7 @@ whatever the Hydra could: share a directory made for it, or use `-n`.
 ### gridhost.js: a PC's files
 
 ```
-$ node hydra-os/sim/tools/gridhost.js workshop.txt
+$ node hydra-os/pc/gridhost.js workshop.txt
 workshop.txt: grid!localhost/   for this PC's own programs   (Ctrl-C ends it)
   /           read     C:\source\club
   /in         write    C:\share\in

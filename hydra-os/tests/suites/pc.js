@@ -242,7 +242,7 @@ const FD_HOSTS = () => ({
 });
 const FD_LIST = '../[1]\n' + TS_FILE('index.idml', 2, FD_SIZE('/docs/index.idml')) + TS_FILE('old/', 3) + TS_FILE('a!b.txt', 4, 5) + TS_FILE('{q} "t"~.txt', 5, 7) + TS_FILE('pic.bmx', 6, 216) + TS_FILE('bad.bmx', 7, 13) + TS_FILE('tool.zip', 8, '1,234') +
   TS_FILE('big.zip', 9, '12,345,678') + TS_FILE(FD_31, 10, '1,000') + TS_FILE('empty/', 11);
-// A PC's folders (sim/tools/gridhost.js; gridhostcheck.js has the files): textsurf's lines, then rc's
+// A PC's folders (pc/gridhost.js; gridhostcheck.js has the files): textsurf's lines, then rc's
 const GH_SCRIPT = [
   ['1', '\ngrid!club/deep/.  (b: back)\n'], ['b', '\ngrid!club/.\n\nclub\n====\n\n' + ['deep/', 'docs/', 'in/', 'pictures/'].map((n, i) => TS_FILE(n, i + 1)).join('') + TS_FILE('big.txt', 5, '20,000')],
   ['g grid!club/', '\ngrid!club/index.idml  (b: back)\n\nThe club\n========\n\nPictures[1]\n'], ['1', '\ngrid!club/pictures/.  (b: back)\n\nclub/pictures\n=============\n\n../[1]\n' + TS_FILE('flag.bmx', 2, 3)],
@@ -328,7 +328,7 @@ function tfGot(m, want) {
   });
   return f;
 }
-// textsurf's pages with code (step 6: surfer/code.inc, romfs/lib/hylang/page.hl): danlang's demo site's three
+// textsurf's pages with code (step 6: lib/surfer/code.inc, romfs/lib/hylang/page.hl): danlang's demo site's three
 // (tests/grid/), what a page's code can do and can't, and code that never ends, or hogs memory, or asks and asks
 const TC_SITE = n => fs.readFileSync(path.join(TESTS, 'grid', n + '.idml'), 'utf8').replace(/\r\n/g, '\n');
 const TC_PAGE = (code, body) => '~idml{~metadata{~code{(fun {show x} {alert x}) (fun {tried code} {show (try (eval code) &err)})\n' + code + '}}~document{' + body + '}}';
@@ -613,7 +613,7 @@ const PC_RO_LINES = [
   ["ls -l /pc","--r--r--r-- P-        6 2026-10-03 15:04 hello.txt"],
 ];
 // The pc-long test's folder and lines: names on the PC too long for the Hydra's 31 bytes, each shown by a short name
-// of its own (the start of the name, ~, 6 hex digits of a hash of the whole name, its extension: sim/tools/pcfs.js)
+// of its own (the start of the name, ~, 6 hex digits of a hash of the whole name, its extension: pc/lib/pcfs.js)
 // that opens it, in a listing in the PC's order: three that start the same, one whose short name a real file has (so
 // the next hash), a directory; files read, added to, renamed and removed by their short names, a short name with no
 // file
@@ -719,15 +719,15 @@ function PC_SONG() {
 const XM_DATA = () => Buffer.from(Array.from({ length: 3000 }, (_, i) => i >= 1024 && i < 2048 ? 0x1A : i === 2999 ? 0x41 : (i * 7 + (i >> 8)) & 0xFF));
 
 // ---- 9P (docs/design/plans/9P.md): the PC mounts the Hydra.  A 9P test's PC: the emulator's PC tool with its
-// bridge (sim/lib/pchost.js, p9bridge.js), and a 9P client of the tests' own (sim/lib/ninep.js) at the bridge's TCP
+// bridge (sim/lib/pchost.js, pc/lib/p9bridge.js), and a 9P client of the tests' own (pc/lib/ninep.js) at the bridge's TCP
 // side, running steps once the console's output passes start (a function of its last 200 characters: by default
 // rc's prompt after "exportfs &") and delay cycles more; then it types done's line at the console (an echo of
 // 9p-done, which the test's expect waits for).  A step's keys (state.type(bytes, cycles)): typed at the console that
 // many cycles on.  p9Host(...).make() the PC tool, for the test's machine (pcHost); or attach(host) one that serves
 // a folder too (the test's pc, with ninep: its start(m), m.pc.host).  OUT: { host, results, faults() (the steps'
 // faults, and a script that didn't end), stats() (the bridge's) }
-const N9 = require('../../sim/lib/ninep.js');
-const PCP = require('../../sim/lib/pcproto.js');              // (RESET: the PC tool's first bytes, pc-reset's)
+const N9 = require('../../pc/lib/ninep.js');
+const PCP = require('../../pc/lib/pcproto.js');              // (RESET: the PC tool's first bytes, pc-reset's)
 const { createPcHost: createPcHost9 } = require('../../sim/lib/pchost.js');
 const P9_STARTED = text => /exportfs &\r?\n(.|\r|\n)*% $/.test(text);
 const P9_JS_ONLY = 'the 9P bridge runs on the emulator\'s clock (pchost.js\'s tick), which the danlang emulator doesn\'t give its PC host';
@@ -983,13 +983,13 @@ const P9_TWO_STEPS = () => [
   ...p9ReadAll(2, 'big', '/pc/big read'),
   { what: '/pc/big', run: s => s.big.equals(PC_BIG()) ? '' : s.big.length + ' bytes, not the same' },
 ];
-// A step that runs hydra9p (sim/tools/hydra9p.js, the PC's 9P client for Windows, with no Linux) on the test's client
+// A step that runs hydra9p (pc/hydra9p.js, the PC's 9P client for Windows, with no Linux) on the test's client
 // with argv (its words after [HOST:]PORT): a session of its own (its version and attach), its local files
 // state.files (a Map: hydra9p's memory, memCtx), then check({ code, out, err }, state) -> '' or what's wrong.  (Its
 // require in the step: tests.js loads without it)
 const p9Tool = (argv, check, what) => ({ what: what || 'hydra9p ' + argv.join(' '),
   task: (s, done, client) => {
-    const H = require('../../sim/tools/hydra9p.js'), ctx = H.memCtx(s.files || (s.files = new Map()));
+    const H = require('../../pc/hydra9p.js'), ctx = H.memCtx(s.files || (s.files = new Map()));
     H.run(argv, ctx, client.rpc, code => done(check({ code, out: ctx.outText(), err: ctx.errText() }, s) || ''));
   } });
 const p9Said = r => 'exit ' + r.code + ', ' + JSON.stringify(r.out.slice(0, 200)) + (r.err ? ', ' + JSON.stringify(r.err) : '');
@@ -1199,7 +1199,7 @@ module.exports = {
       },
     },
     {
-      name: 'pc-img', what: '/pc a HydraFS image file on the PC (the PC tool\'s folder can be an image: sim/tools/pcfs.js, hydrafs.js\'s Volume): its files read, a program run from it; files made, written, added to, made again shorter, copied (17K: several clusters), renamed, removed, a directory made and removed; its errors; then the image on the PC: the files as the Hydra left them, and its free map right (hydrafs.js check).  And the Volume\'s own: a length set, a write into a hole, a rename, the read-only bit, its errors\' codes',
+      name: 'pc-img', what: '/pc a HydraFS image file on the PC (the PC tool\'s folder can be an image: pc/lib/pcfs.js, hydrafs.js\'s Volume): its files read, a program run from it; files made, written, added to, made again shorter, copied (17K: several clusters), renamed, removed, a directory made and removed; its errors; then the image on the PC: the files as the Hydra left them, and its free map right (hydrafs.js check).  And the Volume\'s own: a length set, a write into a hole, a rename, the read-only bit, its errors\' codes',
       init: 't_rc', cycles: 400e6,
       pc: { image: { mb: 1, label: 'PCIMG' }, files: () => Object.assign({ big: Buffer.concat([PC_BIG(), PC_BIG(), PC_BIG(), PC_BIG()]) }, PC_FILES()) },
       get machine() { return { input: typed(PC_IMG_LINES) }; },
@@ -1313,7 +1313,7 @@ module.exports = {
       expect: ['% ls /pc\n\x1eA', 'ls: /pc: i/o error\n%', '% cat /pc/x\n\x1eA', 'cat: /pc/x: i/o error\n%', '% echo still here\nstill here\n%'],
     },
     {
-      name: 'grid', what: '/grid (#P with the spec grid; sim/lib/gridfs.js): documents of other hosts, the PC tool their 9P client: read, made, written again, removed, renamed, asked (a write, then a read of the same open file); a port of its own; names too long for the Hydra; no such host, one that refuses, one that hangs up, one that sends more than was asked, names that aren\'t; and /pc beside it',
+      name: 'grid', what: '/grid (#P with the spec grid; pc/lib/gridfs.js): documents of other hosts, the PC tool their 9P client: read, made, written again, removed, renamed, asked (a write, then a read of the same open file); a port of its own; names too long for the Hydra; no such host, one that refuses, one that hangs up, one that sends more than was asked, names that aren\'t; and /pc beside it',
       init: 't_rc', cycles: 900e6, pc: { files: { 'hello.txt': 'Hello from the PC\n', 'ask.hl': GRID_ASK }, grid: () => ({ dial: gridOf(GRID_HOSTS()) }) },
       get machine() { return { input: typed(GRID_LINES) }; },
       get expect() { return expected(GRID_LINES); },
@@ -1342,7 +1342,7 @@ module.exports = {
       },
     },
     {
-      name: 'textsurf', what: 'textsurf, the grid\'s browser (modules/textsurf; hydra-os/surfer), its commands a file\'s lines: links to a page, a directory, a text, a part of another host\'s page; a page of the grid\'s kept from the Hydra\'s own files; what can\'t be shown and what isn\'t there said; back; a form filled in and sent; a page that\'s wrong as it was sent',
+      name: 'textsurf', what: 'textsurf, the grid\'s browser (modules/textsurf; hydra-os/lib/surfer), its commands a file\'s lines: links to a page, a directory, a text, a part of another host\'s page; a page of the grid\'s kept from the Hydra\'s own files; what can\'t be shown and what isn\'t there said; back; a form filled in and sent; a page that\'s wrong as it was sent',
       init: 't_rc', cycles: 900e6,
       pc: { files: { 's.txt': TS_LINES.join('\n') + '\n' }, grid: () => ({ dial: gridOf(TS_HOSTS()) }) },
       machine: { input: 'āecho b115200 >/dev/serctl\rātextsurf home - /pc/s.txt; echo $status; ls /ram\rāecho after\r' },
@@ -1386,12 +1386,12 @@ module.exports = {
       },
     },
     {
-      name: 'gridhost', what: 'sim/tools/gridhost.js, a PC\'s folders published from a file of settings (tests/gridhostcheck.js: its settings, its rights, what a hostile client gets of it), and a Hydra that goes through them: with textsurf, a page, a folder\'s files, a copy kept; with the file tools, what may be written and what can\'t',
+      name: 'gridhost', what: 'pc/gridhost.js, a PC\'s folders published from a file of settings (tests/gridhostcheck.js: its settings, its rights, what a hostile client gets of it), and a Hydra that goes through them: with textsurf, a page, a folder\'s files, a copy kept; with the file tools, what may be written and what can\'t',
       init: 't_rc', cycles: 1500e6,
       get pc() {
         const G = require('../gridhostcheck.js'), folder = path.join(TESTS, '..', 'obj', 'gridhost-' + process.pid);
         this.folder = folder; this.faults = G.check(folder); G.make(folder);
-        return { files: { 's.txt': GH_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf({ 'club:4743': { reader: require('../../sim/tools/gridhost.js').publish(G.site(folder)).reader } }) }) };
+        return { files: { 's.txt': GH_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf({ 'club:4743': { reader: require('../../pc/gridhost.js').publish(G.site(folder)).reader } }) }) };
       },
       machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf club/. - /pc/s.txt; echo $status; ls /ram\r\u0101cd /grid/club\r' + GH_TOOLS.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101echo after\r' },
       expect: ['% echo after\nafter\n%'],
@@ -1517,7 +1517,7 @@ module.exports = {
       },
     },
     {
-      name: 'textsurf-code', what: 'pages\' code in textsurf (surfer/code.inc, /rom/lib/hylang/page.hl): danlang\'s demo site\'s form, answered in its page, and its notes, listed, made and deleted by a page; elements\' values and attributes; what a page can\'t have; hostile names, and code that never ends, takes all the memory or asks and asks; the task and its files gone after',
+      name: 'textsurf-code', what: 'pages\' code in textsurf (lib/surfer/code.inc, /rom/lib/hylang/page.hl): danlang\'s demo site\'s form, answered in its page, and its notes, listed, made and deleted by a page; elements\' values and attributes; what a page can\'t have; hostile names, and code that never ends, takes all the memory or asks and asks; the task and its files gone after',
       init: 't_rc', cycles: 2400e6,
       pc: { files: { 's.txt': TC_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf(TC_HOSTS()) }) },
       machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status; ls /ram\r\u0101ps\r\u0101echo after\r' },
@@ -1616,7 +1616,7 @@ module.exports = {
         '\n' + TS_HINT, 'echo th^en\nthen\n%'],
     },
     {
-      name: 'surf', what: 'surf, the grid\'s browser on the Vera X (modules/surf; hydra-os/surfer): a page in the text layer, its colours, its edges drawn as lines; the mouse: the pointer, a link clicked, an input clicked and typed in, a check, a button that sends a form, the wheel; m, 40 columns and back; the screen\'s mode, its console and the pointer as they were at the end; and at the serial port, said to be only for the Vera X\'s screen',
+      name: 'surf', what: 'surf, the grid\'s browser on the Vera X (modules/surf; hydra-os/lib/surfer): a page in the text layer, its colours, its edges drawn as lines; the mouse: the pointer, a link clicked, an input clicked and typed in, a check, a button that sends a form, the wheel; m, 40 columns and back; the screen\'s mode, its console and the pointer as they were at the end; and at the serial port, said to be only for the Vera X\'s screen',
       init: 'init', cycles: 1500e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_HOSTS()) }) },
       get machine() {
         const P = '\u0100', L = P.repeat(10), SNAP = '\u0500', M = sfMouse();
@@ -1963,7 +1963,7 @@ module.exports = {
       },
     },
     {
-      name: 'png2bmx', what: 'sim/tools/png2bmx.js, a PNG as a BMX picture: every kind of PNG, interlaced or not; the colours chosen; its size; what it refuses (tests/bmx.js)',
+      name: 'png2bmx', what: 'pc/png2bmx.js, a PNG as a BMX picture: every kind of PNG, interlaced or not; the colours chosen; its size; what it refuses (tests/bmx.js)',
       init: 'init', cycles: 3e6, expect: ['POST ok'],
       check() { return toolChecks(); },
     },
@@ -2143,13 +2143,13 @@ module.exports = {
       expect: ['% echo after\nafter\n%', '% echo b9\nb9\n%'],
     },
     {
-      name: 'pc-reset', what: 'the PC tool\'s first bytes (sim/lib/pcproto.js\'s RESET: a frame start whose length the Hydra refuses), right after a frame cut short: the frame dropped at once, the keys after them keys',
+      name: 'pc-reset', what: 'the PC tool\'s first bytes (pc/lib/pcproto.js\'s RESET: a frame start whose length the Hydra refuses), right after a frame cut short: the frame dropped at once, the keys after them keys',
       init: 't_rc', cycles: 100e6,
       get machine() { const r = String.fromCharCode(...PCP.RESET); return { input: 'ā' + PC_CUT + r + 'echo after\rā' + P9_CUT + r + 'echo b9\r' }; },
       expect: ['% echo after\nafter\n%', '% echo b9\nb9\n%'],
     },
     {
-      name: '9p', jsOnly: P9_JS_ONLY, what: '9P: the PC mounts the Hydra (docs/design/plans/9P.md): exportfs serving the namespace on #c/ser9p, its frames between the console\'s bytes, the PC tool\'s bridge, a 9P client of the tests\' (sim/lib/ninep.js): a version, an attach, walks (whole, stopped, ..), files opened, read, made, written, renamed, made shorter, removed, a directory listed (/rom/bin), made and removed, stats, the errors Linux needs (their strings), a flush, two messages at once; what it made seen at the console',
+      name: '9p', jsOnly: P9_JS_ONLY, what: '9P: the PC mounts the Hydra (docs/design/plans/9P.md): exportfs serving the namespace on #c/ser9p, its frames between the console\'s bytes, the PC tool\'s bridge, a 9P client of the tests\' (pc/lib/ninep.js): a version, an attach, walks (whole, stopped, ..), files opened, read, made, written, renamed, made shorter, removed, a directory listed (/rom/bin), made and removed, stats, the errors Linux needs (their strings), a flush, two messages at once; what it made seen at the console',
       init: 't_rc', cycles: 400e6,
       get machine() { this.p9 = p9Host(P9_STEPS(), { done: 'cat /sram/keep9p; echo 9p-done\r' }); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
       expect: ['made by 9P\n9p-done\n'],
@@ -2221,7 +2221,7 @@ module.exports = {
       check() { return this.p9.faults(); },
     },
     {
-      name: '9p-tool', jsOnly: P9_JS_ONLY, what: 'hydra9p (sim/tools/hydra9p.js), the PC\'s 9P client for Windows: ls and ls -l, cat, a file put and got back, stat, mv, mkdir, rm, each a session of its own through the bridge; its errors (a file not there, /rom read-only, a directory got, a command it doesn\'t know, a Windows path for the Hydra\'s)',
+      name: '9p-tool', jsOnly: P9_JS_ONLY, what: 'hydra9p (pc/hydra9p.js), the PC\'s 9P client for Windows: ls and ls -l, cat, a file put and got back, stat, mv, mkdir, rm, each a session of its own through the bridge; its errors (a file not there, /rom read-only, a directory got, a command it doesn\'t know, a Windows path for the Hydra\'s)',
       init: 't_rc', cycles: 400e6,
       get machine() { this.p9 = p9Host(P9_TOOL_STEPS()); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
       expect: ['\n9p-done\n'],

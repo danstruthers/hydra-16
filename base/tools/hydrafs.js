@@ -26,7 +26,7 @@
 //
 // As a module: require('./hydrafs.js') gives { mkfs, Volume }, e.g. for the tests' cards; setNow(s) stamps
 // everything with s (seconds since 2000) instead of the PC's time, for an image that builds the same each time.
-// A Volume also serves an image to a Hydra as /pc (HydraOS's sim/tools/pcfs.js: the PC tool's FOLDER can be an image): for that it
+// A Volume also serves an image to a Hydra as /pc (HydraOS's pc/lib/pcfs.js: the PC tool's FOLDER can be an image): for that it
 // reads and writes at any offset (into a hole too), sets a file's length, renames, and sets the read-only bit;
 // what it can't do it says with a Node.js error's code (ENOENT, ENOTDIR, EEXIST, ENOTEMPTY, ENOSPC, EINVAL,
 // ENAMETOOLONG, EPERM), which pcfs.js makes the Hydra's error.

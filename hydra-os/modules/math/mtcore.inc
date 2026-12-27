@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; mtcore.inc - the math library's way of working (danlang's NumMath.cs, as sim/tools/numref.js has it): a function's
+; mtcore.inc - the math library's way of working (danlang's NumMath.cs, as tests/ref/numref.js has it): a function's
 ; value worked in binary fixed point, an integer A in a register standing for A / 2^b, within E / 2^b of the true
 ; value (and that times 10^k), then rounded to the precision's significant digits only if everything within E rounds
 ; the same; else worked again with more bits (Ziv's way).  So the digits are the true value's, correctly rounded,

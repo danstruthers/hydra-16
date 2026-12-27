@@ -133,7 +133,7 @@ then).  Claiming a channel another task has gives `E_BUSY`, and claims nothing. 
 
 ## Scores
 
-A score is music as text, the language of the PC's score compiler too (`hydra-os/sim/tools/hysong.js`).  `play` plays
+A score is music as text, the language of the PC's score compiler too (`hydra-os/pc/hysong.js`).  `play` plays
 one as it is, compiling it as it goes into the same register writes at the same ticks as `hysong.js` would put in a ZSM
 file:
 

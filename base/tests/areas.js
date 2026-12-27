@@ -15,6 +15,7 @@ const rules = [
   ['base/samples/tinyos/', ['tinyos']],
   ['base/samples/counter/', ['mod:counter', 'tinyos']],       // (HydraOS's tools test has it too)
   ['base/tools/sdwrite.js', ['none']],                        // (The card writer: a person's)
+  ['base/sim/boardcheck.js', ['none']],                       // (The emulated 2.0A board's own check, run by hand)
   [/^base\/(README\.md|.*\.md)$/, ['none']],
   ['base/bin/', ['none']],                                    // (The build's images, from the sources: theirs the rules)
   ['base/', ['*']],

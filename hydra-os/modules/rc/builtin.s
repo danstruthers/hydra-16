@@ -1,6 +1,6 @@
 ; ****************************************************************************
 ; builtin.s - rc's built-ins: what changes rc itself (its directory, variables, input), and so can't be a program.
-; (bind, mount, unmount and newns are programs, which rc runs in its own task: ../../programs/nsctl.s)
+; (bind, mount, unmount and newns are programs, which rc runs in its own task: ../../lib/nsctl.s)
 ;   cd [dir]                    CHDIR (no dir: $home, else /)
 ;   exit [status]               rc ends ($status: the words given)
 ;   wait [task]                 the background tasks waited for (or one)

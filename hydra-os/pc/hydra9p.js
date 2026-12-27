@@ -37,7 +37,7 @@
 // promises: the emulator's tests run without the event loop).
 // ****************************************************************************
 'use strict';
-const N = require('../lib/ninep.js');
+const N = require('./lib/ninep.js');
 
 const MSIZE = 8192;                                      // The session's messages at most (the bridge's MSIZE_MAX)
 const WALK_MAX = 16;                                     // A Twalk's names at most (9P's MAXWELEM)
@@ -381,4 +381,4 @@ function main(argv) {
 
 if (require.main === module) main(process.argv);
 
-module.exports = { run, parse, drive, call, memCtx, fsCtx, modeText, timeText, USAGE, MSIZE };
+module.exports = { main, run, parse, drive, call, memCtx, fsCtx, modeText, timeText, USAGE, MSIZE };

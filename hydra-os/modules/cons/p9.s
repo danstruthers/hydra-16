@@ -1,7 +1,7 @@
 ; ****************************************************************************
 ; p9 - the console driver's 9P line, in its third bank (CODE3; the rest: cons.s, vt.s): 9P2000 messages in frames
 ; between the console's bytes (docs/design/plans/9P.md), for the PC to mount the Hydra's files.  The PC tool's
-; bridge (sim/lib/p9bridge.js) sends a T-message in a frame of type P9_T (cons.s's /pc frames: PC_MARK, the type,
+; bridge (pc/lib/p9bridge.js) sends a T-message in a frame of type P9_T (cons.s's /pc frames: PC_MARK, the type,
 ; the tag, the payload's length (2), the payload, a CRC-16; PC_MARK and PC_ESC stuffed), and exportfs, reading
 ; /dev/ser9p (#c/ser9p), gets it; what exportfs writes there, its R-message, goes back in a frame with the T's tag.
 ;   One T-message at a time, held (p9_st) from when its frame is whole till exportfs has written its answer; that

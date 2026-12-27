@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; t_idml - IDML's reader (idml/read.inc) tried: a RAM program.
+; t_idml - IDML's reader (lib/idml/read.inc) tried: a RAM program.
 ;   t_idml PREFIX      the documents PREFIX000, PREFIX001 ... till there's none: "== 000", then its elements, a line each:
 ;                      "<name", " attribute=value", "\"text", ">" (a character under 32 or past 126, or a \, as \ and two hex
 ;                      digits), as tests/idml/dump.dl writes danlang's; or "! what's wrong"
@@ -12,9 +12,9 @@
 
             HYX2_PROGRAM "t_idml", main
 
-.include "../../../idml/idml.inc"
-.include "../../../idml/common.inc"
-.include "../../../idml/read.inc"
+.include "../../../lib/idml/idml.inc"
+.include "../../../lib/idml/common.inc"
+.include "../../../lib/idml/read.inc"
 
 .zeropage
 dp:         .res        2

@@ -64,7 +64,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
   RTS still reaches the ACIA's ~CTS through J4 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)).
   Set the terminal to XON/XOFF, not to hardware flow control.
 * **Any terminal** works: a VT100 or xterm emulation, PuTTY, Tera Term, `screen`, `minicom`.  The PC tool
-  (`hydra-os/sim/tools/hydrapc.js`) is a terminal that also serves `/pc` ([below](#pc-a-folder-on-the-pc)).
+  (`hydra-os/pc/hydrapc.js`) is a terminal that also serves `/pc` ([below](#pc-a-folder-on-the-pc)).
 
 ---
 
@@ -300,12 +300,12 @@ no Vera X, `cons screen` can't start (`no such device`), and the serial port is 
 PC with `cp`:
 
 ```
-$ node sim/tools/hydrapc.js COM3 work               # the PC: a terminal, and the folder work as /pc
+$ node pc/hydrapc.js COM3 work               # the PC: a terminal, and the folder work as /pc
 /> ls /pc
 /> cp /pc/hello.hyx /ram/bin/hello
 ```
 
-* The PC tool needs Node's `serialport` package (`npm install` in `hydra-os/sim`); `--list` shows the PC's serial
+* The PC tool needs Node's `serialport` package (`npm install` in `hydra-os/pc`); `--list` shows the PC's serial
   ports, `--baud N` sets the rate, `--read-only` keeps the folder from being changed, `--drives` (in place of the
   folder) serves all the PC's drives, `/pc/c`, `/pc/d` ....  A name over 31 bytes is shown by a short name that opens it
   (`regid.2024-04.co~7B25B7.swidtag`).  Its own keys are Ctrl-A and a key: Ctrl-A x quits.
@@ -331,10 +331,10 @@ The other way round: a 9P client on the PC (Linux's `mount -t 9p`) mounts the Hy
 ([9P.md](../design/plans/9P.md)):
 
 ```
-$ node sim/tools/hydrapc.js COM3 work --9p 5640    # the PC: the terminal, /pc, and a TCP port for 9P
+$ node pc/hydrapc.js COM3 work --9p 5640    # the PC: the terminal, /pc, and a TCP port for 9P
 /> exportfs &                                      # the Hydra: its namespace served
 $ sudo mount -t 9p -o trans=tcp,port=5640,version=9p2000 127.0.0.1 /mnt/hydra    # Linux
-$ node sim/tools/hydra9p.js 5640 ls -l /rom        # or Windows with no Linux: the repository's own 9P client
+$ node pc/hydra9p.js 5640 ls -l /rom        # or Windows with no Linux: the repository's own 9P client
 ```
 
 * `#c/ser9p` (`/dev/ser9p`) is the line's 9P: a read gets the T-message the PC sent (or waits for one), a write
@@ -347,7 +347,7 @@ $ node sim/tools/hydra9p.js 5640 ls -l /rom        # or Windows with no Linux: t
 * `/pc`'s requests and 9P's messages share the line, a whole frame at a time; while `/dev/ser` is read raw
   (`xmodem`), neither goes, and the bridge's tries run out (its client gets an `Rerror`).
 * The emulator plays the PC tool's part with `--9p PORT` ([the emulator](../08-emulator.md)).
-* With no Linux, `sim/tools/hydra9p.js` is a 9P client for the command line, in Node.js alone: `ls`, `cat`,
+* With no Linux, `pc/hydra9p.js` is a 9P client for the command line, in Node.js alone: `ls`, `cat`,
   `stat`, `get`, `put`, `rm`, `mkdir`, `mv`, one each time it runs ([the emulator](../08-emulator.md#hydra9pjs-the-hydras-files-with-no-linux)).
 
 ---

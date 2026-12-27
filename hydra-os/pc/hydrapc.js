@@ -46,7 +46,7 @@
 // far (requests, attaches, frames from the Hydra that came damaged or stopped part-way, replies asked for again: said
 // at the end too) and 9P's (messages, frames sent again, waits, messages the Hydra didn't answer),
 // Ctrl-A Ctrl-A sends a Ctrl-A.  A typed $1E (Ctrl-^, /pc's frame mark) goes as $1E $1F, which the Hydra takes as the key.
-// As it starts it sends the Hydra a frame's start that the Hydra drops (sim/lib/pcproto.js's RESET), so a frame it
+// As it starts it sends the Hydra a frame's start that the Hydra drops (pc/lib/pcproto.js's RESET), so a frame it
 // was still reading when this tool last stopped is dropped too, not taking the first keys; as it stops, what's on its
 // way goes out first (a second at most), so it doesn't leave one.
 // The window's size: told to the Hydra as xterm answers ESC [ 18 t (ESC [ 8 ; rows ; columns t), as the tool starts
@@ -61,19 +61,18 @@
 // mustn't lock the keyboard for good.  Ctrl-C and Ctrl-\ never wait: the Hydra acts on them as they come, and the
 // program they stop may be the one that isn't reading.
 //
-// It needs the serialport package: npm install, in hydra-os/sim (its package.json).  It asserts RTS (and DTR) once the port
+// It needs the serialport package: npm install, in hydra-os/pc (its package.json).  It asserts RTS (and DTR) once the port
 // is open: the Hydra's ACIA sends only while its ~CTS is asserted, which is the PC's RTS (DE-9 pin 7), and serialport
 // leaves RTS off without hardware flow control.  (It doesn't wait on CTS itself: the Hydra's ACIA can't raise its RTS
 // without turning its own transmitter off, so its flow control is XON/XOFF.)
 // ****************************************************************************
 'use strict';
-const path = require('path');
-const P = require('../lib/pcproto.js');
-const W32 = require('../../../base/sim/lib/win32in.js');
-const { createPcFs } = require('./pcfs.js');
-const { createGrid } = require('../lib/gridfs.js');
-const { createPcServer } = require('../lib/pcserve.js');
-const B9 = require('../lib/p9bridge.js');
+const P = require('./lib/pcproto.js');
+const W32 = require('../../base/sim/lib/win32in.js');
+const { createPcFs } = require('./lib/pcfs.js');
+const { createGrid } = require('./lib/gridfs.js');
+const { createPcServer } = require('./lib/pcserve.js');
+const B9 = require('./lib/p9bridge.js');
 
 const QUIET_MS = 100;                                         // A frame that stops this long isn't one: its bytes show
 const QUIET_SETTLE_MS = 20;                                   //   (once the port's waiting bytes have been read: this long after)
@@ -108,7 +107,7 @@ for (let i = 0; i < argv.length; i++) {
 
 let SerialPort;
 try { ({ SerialPort } = require('serialport')); }
-catch (e) { console.error('hydrapc: the serialport package is missing: run npm install in ' + path.join(__dirname, '..')); process.exit(1); }
+catch (e) { console.error('hydrapc: the serialport package is missing: run npm install in ' + __dirname); process.exit(1); }
 
 if (opt.list) {
   SerialPort.list().then(ports => {

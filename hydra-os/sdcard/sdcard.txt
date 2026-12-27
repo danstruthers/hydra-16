@@ -31,7 +31,7 @@ songs/vera.mml      songs/vera.mml              ;   (os_rom/songs/test.mml), and
                                                 ;   with a Vera X); scom.zsm stays in the ROM (/rom/songs)
 songs/stress.mml    songs/stress.mml            ; A test of both chips together, as hard as a score can push them
                                                 ;   (all 24 channels, 80 s; play -o it, and play that from /ram)
-bench/bench.hl      bench/bench.hl      ; hylang's, HyForth's and BASIC's benchmarks (sim/bench.js compares them)
+bench/bench.hl      bench/bench.hl      ; hylang's, HyForth's and BASIC's benchmarks (sim/measure/bench.js compares them)
 bench/bench.fs      bench/bench.fs
 bench/bench.bas     bench/bench.bas
 bench/benchasm.bas  bench/benchasm.bas  ; BASIC's inline assembly's: bench.bas's twenty, each one's work in an ASM block

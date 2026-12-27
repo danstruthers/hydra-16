@@ -218,12 +218,12 @@ among them: `GOTO` a label never defined ran on (`ca_rd`'s flags), a `SUB` that 
 
 ## Against hylang and HyForth
 
-`sdcard/bench/bench.bas` has all twenty of the benchmarks (`sim/bench.js`), the same algorithms, sizes and results as
+`sdcard/bench/bench.bas` has all twenty of the benchmarks (`sim/measure/bench.js`), the same algorithms, sizes and results as
 hylang's (`bench.hl`) and HyForth's (`bench.fs`), each in BASIC's own way: a `FUNCTION` each, its parameters (by
 reference) and locals its own, recursion where they recurse, arrays where hylang has lists and HyForth memory, a
 `FUNCTION`'s call where they call a function given (`map`, `filter`, `foldl`; `EXECUTE`).  `basic bench.bas
 [reps [q|f [name...]]]` runs them (q: the bench test's quick sizes).  At 3.58 MHz, one run of each (`node
-sim/bench.js`, December 2026: hylang 1 rep each in a hylang of its own, HyForth 5, BASIC 1):
+sim/measure/bench.js`, December 2026: hylang 1 rep each in a hylang of its own, HyForth 5, BASIC 1):
 
 | Kind | Benchmark | Result | HyForth ms | hylang ms | BASIC ms | BASIC/HyForth | BASIC/hylang |
 | :--- | :-------- | -----: | ---------: | --------: | -------: | ------------: | -----------: |
@@ -271,7 +271,7 @@ finding each op's code are most of the interpreter's own time now; less than tha
 routine in an `ASM` block that `CALL ASM` calls, in 16 bits (every value of these sizes fits), with recursion where the
 others recurse (on the 6502's stack), a subroutine called where they call a function, a multiplication by shifts and
 adds, and the arrays bytes in the blocks' `.bss`.  Each benchmark's reps are a loop of their own around its `CALL ASM`.
-`sim/bench.js` runs it with the others, 50 reps each (`--asm-reps N`; `--no-asm` leaves it out), and the bench test
+`sim/measure/bench.js` runs it with the others, 50 reps each (`--asm-reps N`; `--no-asm` leaves it out), and the bench test
 checks its results at the quick sizes.  One run of each (December 2026, the same run's HyForth and BASIC):
 
 | Kind | Benchmark | Result | HyForth ms | BASIC ms | ASM ms | ASM/HyForth | BASIC/ASM |

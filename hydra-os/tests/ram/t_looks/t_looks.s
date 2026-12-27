@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; t_looks - IDML's looks (idml/looks.inc) tried: a RAM program.
+; t_looks - IDML's looks (lib/idml/looks.inc) tried: a RAM program.
 ;   t_looks PREFIX     the documents PREFIX000, PREFIX001 ... till there's none: "== 000", then what's come of their looks, as
 ;                      tests/idml/looks-dump.dl writes danlang's: some names' looks, each with nothing so, and with four choices of
 ;                      what is ("b text=0100": its values, in hex, colours and shares as text); some colours ("c leaf 2e8b57 8
@@ -13,11 +13,11 @@
 
             HYX2_PROGRAM "t_looks", main
 
-.include "../../../idml/idml.inc"
-.include "../../../idml/common.inc"
-.include "../../../idml/read.inc"
-.include "../../../idml/looks.inc"
-.include "../../../idml/look.inc"
+.include "../../../lib/idml/idml.inc"
+.include "../../../lib/idml/common.inc"
+.include "../../../lib/idml/read.inc"
+.include "../../../lib/idml/looks.inc"
+.include "../../../lib/idml/look.inc"
 
 .zeropage
 sp_:        .res        2

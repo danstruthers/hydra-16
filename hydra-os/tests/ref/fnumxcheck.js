@@ -10,7 +10,7 @@
 // outputs are compared line by line; and each result of the arithmetic is checked against numref.js too.  The base
 // build's n/trunc is n/ truncate (a word it hasn't).
 //
-// Usage: node sim/tools/fnumxcheck.js [--base FL] [--fl FL] [-n N] [--seed S] [--keep DIR]
+// Usage: node tests/ref/fnumxcheck.js [--base FL] [--fl FL] [-n N] [--seed S] [--keep DIR]
 //   --base FL  the other build's numbers.fl (none: numref.js's check alone)
 //   --fl FL    this build's (default: obj/forthlib/numbers.fl)
 //   -n N       the random cases (default 2000); --seed S their seed (default 1)

@@ -1,5 +1,5 @@
 // ****************************************************************************
-// layout-cases.js - the documents the layout's test reads (tests.js's layout; idml/layout.inc): danlang's own cases (its
+// layout-cases.js - the documents the layout's test reads (tests.js's layout; lib/idml/layout.inc): danlang's own cases (its
 // tests/grid/layout.dl) and where the two could differ.  What danlang's layout.dl makes of each is layout-expect.txt, by
 // make.js.  random(seed, n): more, for make.js --random
 'use strict';

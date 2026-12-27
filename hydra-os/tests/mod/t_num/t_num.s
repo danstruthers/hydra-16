@@ -1,6 +1,6 @@
 ; ****************************************************************************
 ; t_num - the numbers library (modules/numbers) and the math library (modules/math), run as init: its calls as a card's file has them (#f/0/num.in, made
-; by tests.js with sim/tools/numref.js), what each gave back written to another (#f/0/num.out), which the test's
+; by tests.js with tests/ref/numref.js), what each gave back written to another (#f/0/num.out), which the test's
 ; check compares with numref.js's answers.  Each call is made as a program makes it (XCALL, the library's bank from
 ; MODINFO, r13 a bank of this task's), and checked to keep what the rules say it keeps: the caller's bank at $8000,
 ; its zero page $70-$7F, r0-r3.

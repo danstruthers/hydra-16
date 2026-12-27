@@ -82,7 +82,7 @@ const psgVol = v => v <= 0 ? 0 : Math.max(0, 63 - atten(v) - (atten(v) >> 1));
 
 // ---- The sound driver's patches and drum map (modules/snd/patches.s: the old system's os_rom/sound/patches.s)
 function romPatches() {
-  const src = fs.readFileSync(path.join(__dirname, '../../modules/snd/patches.s'), 'latin1');
+  const src = fs.readFileSync(path.join(__dirname, '../modules/snd/patches.s'), 'latin1');
   const table = (from, to) => {
     const s = src.slice(src.indexOf(from), to ? src.indexOf(to) : undefined);
     return [...s.matchAll(/\$([0-9A-Fa-f]{2})\b/g)].map(m => parseInt(m[1], 16));
@@ -527,7 +527,7 @@ function romSource(song, scoreName) {
   };
   return `; ****************************************************************************
 ; sndtest's song, in paged ROM bank 2 (SND_SONG_BANK, at $A000: the song player reads it there, sound/player.s).
-; Made by sim/tools/hysong.js from ${scoreName}: don't edit it, edit the score.  ${song.length} bytes.
+; Made by pc/hysong.js from ${scoreName}: don't edit it, edit the score.  ${song.length} bytes.
 
 .segment "SONG_A"
 ${rows(song.slice(0, ROM_A))}

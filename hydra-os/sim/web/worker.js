@@ -23,7 +23,7 @@
 'use strict';
 const { createMachine, DEFAULT_MODULES, BOARDS } = require('../../../base/sim/lib/machine.js');
 const { createPointer } = require('../../../base/sim/lib/pointer.js');
-const P = require('../lib/pcproto.js');
+const P = require('../../pc/lib/pcproto.js');
 
 const now = () => performance.now() / 1000;
 let m = null, cps = BOARDS['2.0A'] * 1e6, timer = null, paused = false, speed = 1, baseT = 0, baseC = 0, sent = 0;

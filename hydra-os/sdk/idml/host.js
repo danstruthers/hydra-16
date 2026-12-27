@@ -12,10 +12,10 @@
 //   quiz.idml        a conversation: three questions, a page each.  The host keeps nothing: what's been said so far goes to and
 //                    fro in a hidden input               slow.idml      a page that takes five seconds
 //
-// dial(host, port, on), for the emulator's /grid in a test: this host as localhost, with no network (sim/lib/gridfs.js)
+// dial(host, port, on), for the emulator's /grid in a test: this host as localhost, with no network (pc/lib/gridfs.js)
 'use strict';
 const fs = require('fs'), path = require('path');
-const N = require('../../sim/lib/ninep.js');
+const N = require('../../pc/lib/ninep.js');
 const ROOT = __dirname, PORT = 4743, SLOW = 5;
 
 // What a form sent: (hash {:who "Ann"} {:big T}) as { who: 'Ann', big: 'T' }

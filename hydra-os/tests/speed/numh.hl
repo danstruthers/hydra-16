@@ -1,4 +1,4 @@
-; numh.hl - hylang's number work, by stretch (sim/speed.js: (poke 32767 k) starts the kth, 0 ends them)
+; numh.hl - hylang's number work, by stretch (sim/measure/speed.js: (poke 32767 k) starts the kth, 0 ends them)
 (fun {fact n} {if (< n 2) 1 (* n (fact (- n 1)))})
 (def {big1} (pow 2 100))
 (def {big2} 123456789012345678901234567890)

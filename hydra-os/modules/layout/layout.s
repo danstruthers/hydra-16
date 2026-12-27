@@ -11,11 +11,11 @@
             HYX2_LIBRARY "layout", "HEADER", "ROM"
 .include "layout_jt.inc"
 
-.include "../../idml/idml.inc"
-.include "../../idml/lib.inc"
-.include "../../idml/common.inc"
-.include "../../idml/look.inc"
-.include "../../idml/layout.inc"
+.include "../../lib/idml/idml.inc"
+.include "../../lib/idml/lib.inc"
+.include "../../lib/idml/common.inc"
+.include "../../lib/idml/look.inc"
+.include "../../lib/idml/layout.inc"
 
 .code
 ix_page:
