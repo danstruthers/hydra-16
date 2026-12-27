@@ -180,7 +180,9 @@ int main (int argc, char* argv[])
         fputs (lines[i], stdout);
     }
     if (fflush (stdout) || ferror (stdout)) {
-        fprintf (stderr, "sort: write error: %s\n", why ());
+        if (_oserror != HY_E_PIPE) {        /* (A pipe whose reader has gone, as head does: not said) */
+            fprintf (stderr, "sort: write error: %s\n", why ());
+        }
         hy_exits ("write error");
     }
     return failed;

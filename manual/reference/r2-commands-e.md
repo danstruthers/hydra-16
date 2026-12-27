@@ -123,6 +123,76 @@ bad arguments.
 
 `textsurf`; `docs/design/plans/9P.md`; sections 9.10 and 26.8.
 
+## fat
+
+A program: lists and copies the files on a card that a PC wrote.
+
+#### Syntax
+
+```text
+fat [-l] disk [path ...]
+fat -c disk path ... to
+```
+
+#### Arguments
+
+*disk*
+: The card's number, as in `/dev/sd`: `1` is the card in `/dev/sd/1`. Or the name of a file that is the image of a card.
+
+*path*
+: A file or a directory on the card. Capitals and small letters are the same. A name with spaces in it goes in quotes.
+
+`-l`
+: The long form of a list: each file's length, date and time before its name.
+
+`-c`
+: Copy each *path* to *to*, on the Hydra's own disks. `/` is all of the card.
+
+#### Description
+
+A card formatted by a PC or a camera has a FAT file system, which the Hydra's disks don't use. `fat` reads one directly:
+FAT12, FAT16 and FAT32. It never writes to the card.
+
+Without `-c`, a directory's names are listed, one a line, with a `/` after a directory's; with no *path*, those of the
+card's first directory. A file is written to standard output: `fat 1 notes.txt | more`.
+
+With `-c`, files and directories are copied as `cp -r` copies them. If *to* is a directory, each *path* goes into it.
+Otherwise there can be only one *path*, and its copy is named *to*. A name of more than 31 characters, which is as many as the
+Hydra allows, is copied under its short name, such as `LETTER~1.TXT`, and `fat` says so.
+
+If the card was put in while the system was running, `echo init >/dev/sd/1/ctl` makes the system look at it.
+
+#### Exit status
+
+Empty on success. `1` if something couldn't be read or copied. `not a FAT disk` if it isn't one. `usage` for bad arguments.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `exFAT: format it as FAT32` | The card has the file system that cards of 64 GB and more are sold with |
+| `past the first 2 GB` | The file is further into the card than the Hydra reads. Format the card, and copy only what is wanted to it |
+| `damaged` | The card's own tables make no sense there |
+
+#### Notes
+
+A name of one character is always a card's number. Write `./x` for an image called `x`.
+
+A copy's date is that of the copying.
+
+#### See also
+
+`cp`, `df`, `tar`.
+
+#### Example
+
+```text
+% fat -l 1
+      512 2026-12-25 13:45 notes.txt
+        0 2026-12-25 13:45 Photos/
+% fat -c 1 notes.txt /ram
+```
+
 ## forth
 
 A program: HyForth.
@@ -572,6 +642,55 @@ d/
 % ls -ld d nothere
 d-rw-rw-rw- fr        0 2000-01-01 00:00 d
 ls: nothere: not found
+```
+
+## man
+
+A program: shows a command's entry from this chapter.
+
+#### Syntax
+
+```text
+man [name ...]
+man -k word
+```
+
+#### Arguments
+
+*name*
+: A command. Without one, every command is listed, with a line about each.
+
+`-k` *word*
+: List the commands with *word* in their name or in the line about them. Capitals and small letters are the same.
+
+#### Description
+
+The entry is the one in this chapter, without its examples. The shell's own commands have entries too.
+
+The text is folded to the width of the window. At a console it is shown a screen at a time, as `more` does it:
+<kbd>RETURN</kbd> shows the next screen, and `q` then <kbd>RETURN</kbd> stops. Into a pipe or a file, all of it is written, in
+lines of up to 79 characters.
+
+#### Exit status
+
+Empty on success. `1` if there is no entry for a name. `no matches` if `-k` found nothing. `usage` for bad arguments.
+
+#### Files
+
+`/lib/man/commands` has the entries, packed so that they take less room. `man` is the only program that reads it.
+
+#### See also
+
+`whatis`, `more`.
+
+#### Example
+
+```session
+/> man -k disk
+df           lists the disks, with their sizes and the space free
+fsck         checks a disk's file system, and can repair it
+label        shows or sets a disk's label
+mkfs         makes a new, empty file system on a disk
 ```
 
 ## mkdir

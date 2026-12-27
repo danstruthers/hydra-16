@@ -28,7 +28,7 @@ node ../games/dq0/tools/soak.js     the game played at random, for faults (each 
 | `dq0c/` ... `dq0w/` | Its other tasks, and what runs between its dungeons ([the tasks](dq0/README.md#1-the-tasks)) |
 | `themegen/`, `themec/` | What makes a dungeon's history and theme, and what compiles one |
 | `hmchar/` | The character generator, in three languages |
-| `lib/` | HârnMaster's rules: `c/`, `harn.h` and its sources, in the C library (`hydra.lib`) and its samples when the games are there; `forth/` and `hylang/`, `harn.fs`, `harn.hl` and `harntest.hl` on the ROM disk |
+| `lib/` | HârnMaster's rules: `c/`, `harn.h` and its sources, in the C library (`hydra.lib`) and its samples when the games are there; `forth/` and `hylang/`, `harn.fs`, `harn.hl` and `harntest.hl` on the ROM disk (without their comments: whole on the card, in `games/lib/harn`) |
 | `hydraos.js` | What HydraOS is told of all this: the one file here it looks for |
 | `rom.txt`, `romfs.txt`, `sdcard.txt` | The games' lines of the paged ROM's list, the ROM disk's and the SD card's |
 | `where.js` | Where this folder and HydraOS's are, for the tools here |

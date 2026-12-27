@@ -304,8 +304,8 @@ main:
         lda r0+1
         sta $23
         lda #$01
-        sta B826D
-        sta B826E
+        sta B8271
+        sta B8272
         ldx #$00
         lda ($22)
         cmp #$2D
@@ -317,17 +317,17 @@ main:
         iny
         lda ($22),y
         bne L805B
-        stz B826D
+        stz B8271
         jsr L808D
 L805B:
         lda ($22)
         beq L807D
-        lda B826E
+        lda B8272
         bne L8069
         lda #$20
         jsr L80A0
 L8069:
-        stz B826E
+        stz B8272
         ldy #$00
 L806E:
         lda ($22),y
@@ -335,7 +335,7 @@ L806E:
 
 You can read it like a puzzle. First, `echo` keeps the address of its arguments (r0) on the zero page at $22. Then
 it checks for `-n`. Is the first argument's first character $2D (`-`), its second $6E (`n`), and then does it end? If
-so, it clears the variable at $8240, which says whether to print a new line at the end. Then it moves on to the next
+so, it clears the variable at $8271 (`B8271`), which says whether to print a new line at the end. Then it moves on to the next
 argument (`L808D`). At `L805B`, it prints each argument, with a space ($20) before each one except the first.
 `L80A0` is the routine that puts a character into its output.
 

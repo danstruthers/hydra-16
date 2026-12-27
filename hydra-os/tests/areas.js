@@ -42,6 +42,8 @@ const rules = [
   ['hydra-os/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
   ['hydra-os/tests/numtest.js', ['word:numtest']],
   ['hydra-os/tests/gridhost.js', ['word:gridOf']],
+  ['hydra-os/tests/fatimg.js', ['word:fatImage']],
+  ['hydra-os/tests/tarfile.js', ['word:tarfile']],
   ['hydra-os/tests/gridhostcheck.js', ['word:gridhostcheck']],
   // The references the number system's checked against (numref.js makes the math library's constants too), and what checks by them
   [/^hydra-os\/tests\/ref\/(numref|numfmt)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
@@ -61,6 +63,7 @@ const rules = [
   ['hydra-os/modules/sha/', ['word:sha', 'hylang', 'layout']],    // (SHA-256: hylang's seal)
   ['hydra-os/modules/unpack/', ['layout']],                       // (The unpack library: packed banks, a game's overlays say)
   ['hydra-os/lib/diskctl.s', ['word:mkfs', 'word:fsck', 'layout']],         // (What programs share: the disk tools, mkfs, fsck and label ...)
+  ['hydra-os/lib/regexp/', ['word:grep', 'word:sed', 'layout']],            // (... the regular expressions, grep's and sed's ...)
   ['hydra-os/lib/nsctl.s', ['word:bind', 'word:mount', 'word:unmount', 'layout']],   // (... and the namespace's)
   ['hydra-os/lib/surfer/', ['word:textsurf', 'word:surf', 'layout']],   // (The grid's browsers' sources: modules textsurf, surf)
   ['hydra-os/modules/textsurf/', ['word:textsurf', 'layout']],
@@ -117,6 +120,7 @@ const rules = [
   ...base.rules,
   ['old/', ['none']],
   ['docs/', ['none']],
+  [/^manual\/reference\/r2-commands[^/]*\.md$/, ['word:mantext', 'layout']],   // (man's text: tools/mantext.js)
   ['manual/', ['none']],
   ['board/', ['none']],
   ['README.md', ['none']],

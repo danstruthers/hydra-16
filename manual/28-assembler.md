@@ -88,7 +88,8 @@ directory. Now look at the source a piece at a time:
 * A `;` starts a **comment**. Everything after it on the line is for people, and `as` skips it.
 * `.include` reads in another file of source. `hydra.inc` gives the names of HydraOS's system calls and constants,
   such as `PUTC`. `hyx2.inc` has `HYX2_PROGRAM`. `macros.inc` has `LF`, and the macros that the next section's
-  program uses. They're all in `/lib/as`.
+  program uses. They're all in `/lib/as`, without their comments, to save room in the ROM. The sample card (Chapter 2)
+  has the same files with their comments, in `/sd/0/sample/as/lib`.
 * `HYX2_PROGRAM "stars", main` makes the program's **header**. It says the program's name is `stars`, and that it
   starts at `main`.
 * `ROWS = 5` makes a **constant**. From then on, `ROWS` means 5.

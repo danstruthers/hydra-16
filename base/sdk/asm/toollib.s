@@ -12,7 +12,8 @@
 ;               tl_nl; tl_dec tl_num (4 bytes: changed) in decimal, .A characters at least (spaces first).
 ;               Each keeps .X, .Y, r0 and r1
 ;   tl_flush    the output written.  A write that fails: "NAME: write error: why" on fd 2, and the tool ends
-;               ("write error"); one a note ended (a tool with a note handler: ed) drops what was left
+;               ("write error"), quietly if it's to a pipe whose reader has gone; one a note ended (a tool with a note
+;               handler: ed) drops what was left
 ;   tl_wrall    r1 bytes (some) at r0 written to fd .A, all of them: a WRITE an error cut short gives its count, and
 ;               the next one the error.  OUT: C = 0; or C = 1, .A = the error.  Changes r0, r1.  (With TL_SMALL defined,
 ;               for a module with no room, the output's written with one WRITE, and there's no tl_wrall)
@@ -276,6 +277,8 @@ tl_write:
 
 @failed:                                                    ; It can't be written: said, and the tool ends
             stz         tl_olen
+            cmp         #E_PIPE                             ; (A pipe whose reader has gone: it has all it wanted, as
+            beq         @quiet                              ;   head does.  Not said)
             pha
             LDR         r0, tl_s_werr
             jsr         tl_prefix
@@ -283,6 +286,7 @@ tl_write:
             jsr         tl_puts2
             pla
             jsr         tl_why
+@quiet:
             LDR         r0, tl_s_werr
             lda         #1
             jmp         EXITS

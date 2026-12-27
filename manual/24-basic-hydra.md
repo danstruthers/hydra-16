@@ -55,8 +55,8 @@ read: banana
 ```session
 > FILES "/rom/lib"
 as/             bank/           basic/          boot            edit/
-font/           forth/          hylang/         namespace       profile
-shell           surf/           textsurf/       windows
+font/           forth/          hylang/         man/            namespace
+profile         shell           surf/           textsurf/       windows
 ```
 
 ## 24.2 The terminal

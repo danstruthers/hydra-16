@@ -1133,8 +1133,8 @@ If *path$* is a file and not a directory, nothing is listed.
 ```session
 > FILES "/rom/lib"
 as/             bank/           basic/          boot            edit/
-font/           forth/          hylang/         namespace       profile
-shell           surf/           textsurf/       windows
+font/           forth/          hylang/         man/            namespace
+profile         shell           surf/           textsurf/       windows
 ```
 
 ## FIX

@@ -1141,6 +1141,7 @@ The system's own work since the parity release (the books brought up to date wit
 | The WebAssembly core | Done | 2026-10-29 (5722d040, 4493cc48).  The emulator's CPU and memory map in Rust (`base/sim/core65`), its bytes committed (`base/sim/lib/core65.js`, loaded by `lib/core.js`), so no Rust is needed to run it; the build makes it again when Rust is there and its source has changed.  `HYDRA_CORE=js` runs the JavaScript CPU alone |
 | Three RAM modules | Done | 2026-10-31 (aad42df1).  The emulator has three RAM modules by default, as the board has (48 banks, 384K a task): `HYDRA_MODULES=N`, or `--modules N` for a test suite |
 | The build's cache | Done | 2026-11-17 (25afc7c6).  The kernel built for each serial chip, the rest once; cc65's, ca65's and od65's runs kept in `obj/cache` (`base/tools/objcache.js`, a run taken only when everything it read is as it was), run side by side (`objjobs.js`); `--clean`, `--no-cache` |
+| Ten more tools | Done | 2026-12-27, the user's choice from the review ([REVIEW.md](plans/REVIEW.md), 7.2).  Bank programs: `xargs`, `walk`, `test`, `seq`, `basename`, `tar`, and `man`, whose text the build makes from the *Technical Reference* (`tools/mantext.js`: packed, 74K to 42K).  In C: `sed`, `diff`, `fat` (a PC's FAT12, 16 and 32 cards, read through `/dev/sd/N/data`).  `grep`'s expressions are `lib/regexp` now, `sed`'s too, and five times as fast on a word.  For the room, `/lib/as` and six large libraries in source are on the ROM disk without their comments (`romfs.txt`'s `bare`), and whole on the SD card |
 | The test runner's selector and tiers | Done | 2026-10-29 (35f36e40).  `sim/test.js --changed [REF]` runs only the tests the files changed since REF can affect (`base/sim/select.js`, each system's `tests/areas.js`), `--near AREA`, `--list`; `--tier` runs a set of steps one after another with one summary; each test's time kept (`obj/testtimes.json`) |
 
 ## Next
@@ -1166,8 +1167,8 @@ The system's own work since the parity release (the books brought up to date wit
 5. Small things left: the progress a long full format or check shows (3.4: HydraFS's `HFS_PG_*` are empty);
    hylang's `screen.hl` with HyForth's terminal words; the two budgets the WDC and 7.16 MHz builds miss (above).
    Full banks, where more means a second bank: hylang's first (98%), `as` (93%); `play`'s first (full: its
-   second, PCM's, has room); `cons`'s first (28 bytes left, since 9P's hooks: its third, where 9P's line went, has 13K).  The ROM disk's volume is nearly full
-   too: 2,085 of its 2,112 blocks (it grows by banks itself).
+   second, PCM's, has room); `cons`'s first (28 bytes left, since 9P's hooks: its third, where 9P's line went, has 13K).  The ROM disk's volume has 56 blocks (28K)
+   left of the 1,664 there's room for in three chips.
    HyForth's Floating-Point is left out (the user's choice, October 2026).
 6. Later: networking (9.4) when a W5500 card exists; the X16 migration utility (phase 10) at the end.  And
    NEXT_STEPS.md's, outside the plan: releases with ROM and card images (a starter card), a web emulator,

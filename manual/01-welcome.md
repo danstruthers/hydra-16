@@ -209,7 +209,7 @@ HydraOS gives you:
 * **Files**: folders and files on SD cards, in ROM and in RAM disks, all joined into one tree.
 * **Windows**: up to sixteen text windows on one screen, each with its own program. You switch between them with a
   couple of keys.
-* **About fifty commands**: for listing, copying and editing files, watching the programs that are running,
+* **About sixty commands**: for listing, copying and editing files, watching the programs that are running,
   calculating, playing music, and much more.
 * **Three programming languages**: **HyForth**, **hylang** and **HyBASIC**. There's also an **assembler**, a
   **disassembler** and a **debugger** for programming the 65C02 itself.

@@ -32,8 +32,8 @@ but the base on its own doesn't start it: a system that wants disks names it in 
 ```
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13316 KB    HYDRA-16
-x     rom    815 KB      1 KB        ROM
+0     sdhc   16380 KB    12968 KB    HYDRA-16
+x     rom    815 KB      12 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -50,7 +50,7 @@ The disks' file systems are mounted by the default namespace ([namespaces](../03
   card can carry programs and libraries of your own.
 * **`/rom`** is the ROM disk: the tools, which run from RAM (`/rom/bin`: `ls`, `cat`, `cp`, `ed`, `as`, `mkfs`, `grep`,
   `db`, `edit`, `calc` ...: [the tools](../07-tools.md)), the languages' libraries (`/rom/lib/forth`, `/rom/lib/hylang`, `/rom/lib/basic`), the
-  assembler's include files (`/rom/lib/as`), the system's files (`/rom/lib/namespace`, `profile`, `shell`, `windows`),
+  assembler's include files (`/rom/lib/as`), `man`'s text (`/rom/lib/man`), the system's files (`/rom/lib/namespace`, `profile`, `shell`, `windows`),
   a song, and the call reference (`/rom/doc/api.md`).
 * **`/ram`** is the shell's own area of the RAM disk (`r/N`, N its task): fast and private, gone when the power goes.
   `/ram/bin` comes first in `/bin`, so a program put there runs before the ROM's of the same name.
@@ -83,6 +83,7 @@ HyForth and hylang, its files in `/sd/0/games/lib`).
 `#d`, bound at `/dev/sd`: a directory for each disk started, each with two files.
 
 * **`data`**: the disk as a file of bytes (its first 4 GB), at the fd's offset.  `cat /dev/sd/0/data` reads the raw card.
+  (`SEEK` goes to its first 2 GB: an offset has a sign.)
 * **`ctl`**: reads as the disk and its file system, and, once a card has refused a command or a block's data or
   stayed busy after a write, an `errors` line counting each (the cards', all of them: a bad SPI contact or a bad card
   shows here); takes commands.  On a 2.0A board, a card that doesn't work with the VIA's shift register has the line
@@ -93,7 +94,7 @@ HyForth and hylang, its files in `/sd/0/games/lib`).
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13316 KB of 16380 KB
+free 12968 KB of 16380 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -167,6 +168,21 @@ block kept back: `sync` before taking the card out.
 | `label disk [text ...]` | The disk's label set, or said |
 
 `mkfs`, `fsck` and `label` are bank programs on the ROM disk, as most tools are; each writes the disk's `ctl`.
+
+### A PC's card
+
+The driver knows HydraFS alone.  A card that a PC, a camera or a phone wrote has a FAT file system, and `fat` (a program in
+C, `programs/fat`) reads that through the disk's `data`: FAT12, FAT16 and FAT32, in the card's first FAT partition or with none, long
+names and short, whichever case they're in.
+
+| Command | What it does |
+| :--- | :----------- |
+| `fat [-l] 1 [path ...]` | Card 1's files: a directory's list (`-l`: with lengths and times), a file's bytes |
+| `fat -c 1 path ... to` | Copied to the Hydra's own disks, a directory with all that's in it |
+
+In the card's number's place there can be a file: an image of a card (`/pc/card.img`).  It never writes to the card.  It reads the
+first 2 GB of it, which is where a card with little on it has its files.  A name longer than HydraFS's 31 characters is copied by its
+short one, and said.  exFAT (cards of 64 GB and more, as sold) it doesn't read: format the card as FAT32.
 
 ---
 

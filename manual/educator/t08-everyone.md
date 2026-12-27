@@ -95,7 +95,7 @@ it first appears, and again in Appendix J. For students working in a second lang
 
 * **The glossary first.** Appendix J is a word list as much as a glossary. A page of it for homework, before each
   part, helps more than anything.
-* **The Hydra's own words are few.** There are about fifty commands, each a short English word or an
+* **The Hydra's own words are few.** There are about sixty commands, each a short English word or an
   abbreviation. Card 2 has three dozen of them. With the student's own translations written beside them, it's
   enough for months.
 * **Error messages are the hard part**, because they're terse. Lab 3's table of mistakes, and the "When it goes

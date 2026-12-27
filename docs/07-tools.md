@@ -7,7 +7,7 @@ a command at rc's or HyForth's prompt runs one in the shell's own task, from a R
 loaded, so it starts at once the next time and takes no task; in a pipeline or the background it gets a task of its
 own, as any program does.  `as`, `new-window` and `tail` are bank programs that always get a task of their own (`as`'s
 library and `tail` use the task's RAM, `new-window` changes the environment); `ed`, `edit`, `dis`, `db`, `calc`, `grep`,
-`sort`, `start`, `exportfs` and `bankrun` are RAM programs, read into their task's RAM as they start (about 50 ms for one of 2.4K, at 3.58 MHz).  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
+`sed`, `sort`, `diff`, `fat`, `start`, `exportfs` and `bankrun` are RAM programs, read into their task's RAM as they start (about 50 ms for one of 2.4K, at 3.58 MHz).  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
 `/dev/mod/NAME`, bound into `/bin` by `#m/bin`).  `/bin` is a union, so a program of your own in `/ram/bin`,
 `/sram/bin` or a card's `/bin` comes before the ROM's of the same name.
 
@@ -21,6 +21,8 @@ They behave as Plan 9's do:
   with code 1.  A bad flag or too few names is `usage: ...`, and the status `usage` (but `rm`, `mkdir`, `rmdir` and `touch`
   with no names do nothing, and say nothing).
 * `$status` after a tool is its exit message, or its code; empty or `0` is success.
+* A tool that can't write its output says so (`cat: write error: disk full`) and ends with the status `write error`.  When
+  it's a pipe whose reader has ended, as in `walk / | head`, it ends the same way but says nothing.
 
 Every tool runs the same way at rc's prompt and at HyForth's.  At HyForth's prompt, a tool whose name is also a Forth
 word needs a `%` before it (`% free` when `memory.fl`'s `free` is loaded).
@@ -35,6 +37,8 @@ word needs a `%` before it (`% free` when `memory.fl`'s `free` is loaded).
 6. [dis: the disassembler](#dis-the-disassembler)
 7. [The system](#the-system)
 8. [Others](#others)
+
+`man NAME` shows a tool's entry in the *Technical Reference*, and `man -k WORD` finds one ([others](#others)).
 
 The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/storage.md#the-tools), and `play` in
 [sound](04-drivers/sound.md#play-songs-scores-and-wav-files).
@@ -56,6 +60,10 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | `du [-a] [name ...]` | The kilobytes each tree takes (its files' lengths rounded up to whole KB), a line a directory, the deepest first; `-a`: a line a file too |
 | `pwd` | The current directory |
 | `cmp file1 file2` | Compared byte by byte: the first that differs said (`file1 file2 differ: byte 5`), or nothing, and the status |
+| `diff [-bqr] file1 file2` | What's different, line by line, as Unix's `diff` says it (`2c2`, `<`, `>`): the changes that make file2 of file1.  `-b`: runs of blanks alike; `-q`: only that they differ; `-r`: two directories, their trees.  Status `differ` if they do.  At most 16,384 lines a file from the first difference on |
+| `walk [-df] [name ...]` | Every path in a directory's tree, a line each: `walk /pc \| grep '\.fs$'` finds files.  `-d`: directories only; `-f`: only the rest |
+| `tar c\|x\|t[v][f file] [name ...]` | Many files as one, a PC's ustar format: made, taken out into the current directory, or listed (`v`: each name said).  It reads GNU's and pax's long names; not compressed ones.  Without `f`, fd 0 and 1 |
+| `fat [-l] disk [path ...]`, `fat -c disk path ... to` | A PC's card (FAT12, 16 or 32), listed, read, or copied to the Hydra's disks (`-c`): [storage](04-drivers/storage.md#a-pcs-card) |
 
 ```
 /> mkdir /ram/notes
@@ -75,6 +83,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | `head [-N] [file ...]` | Each file's first N lines (10) |
 | `tail [-N] [file]` | The last N lines (10); the file's last 16K are what it looks at |
 | `grep [-chilnsv] [-e] pattern [file ...]` | The lines that match a regular expression, Plan 9's (`.`, `[a-z]`, `[^a]`, `^`, `$`, `*`, `+`, `?`, `\|`, `( )`): `-c` the count, `-l` the files' names, `-n` with line numbers, `-i` case ignored, `-v` the lines that don't, `-s` no messages, `-h` no file names; status `no matches` when none did |
+| `sed [-n] [-e script] [-f file] [script] [file ...]` | Lines changed on their way by a script, as Unix's `sed`: `s/re/text/` (`g`, a number, `p`, `i`), `d p q y = a i c n N P D h H g G x { } : b t`, with addresses (`3`, `$`, `/re/`, `a,b`, `!`).  Its expressions are `grep`'s (`lib/regexp`), so `( )` and `+` need no `\`.  Lines of up to 2,047 characters |
 | `sort [-bfnru] [file ...]` | The lines in order: by bytes; `-n` by the number each starts with; `-f` case folded; `-b` leading blanks ignored; `-r` reversed; `-u` one of each run of equal lines.  Stable; some 20K of lines at most |
 | `uniq [-c] [file]` | Each run of the same line once; `-c` with its count |
 | `tee [-a] [file ...]` | Fd 0 to fd 1 and to each file (`-a`: added to its end) |
@@ -87,11 +96,23 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 /> ls /rom/bin | sort -r | head -3
 xmodem
 xd
-wc
+xargs
 /> grep -n Hydra /rom/README
 1:The Hydra-16's ROM disk
 5:machine.  It's a HydraFS volume, as a card's is, in the paged ROM's banks after
 ```
+
+### For scripts
+
+| Tool | What it does |
+| :--- | :----------- |
+| `test expression` | Is it so?  Its status says: none, or `false`: `if(test -f notes) ...`.  Files: `-e -f -d -s -w`, `a -nt b`, `a -ot b`; words: `a = b`, `a != b`, `-z`, `-n`; whole numbers of 32 bits: `-eq -ne -lt -le -gt -ge`; `!`, `-a`, `-o`, `'(' ')'` |
+| `seq [-w] [first [step]] last` | The numbers from first (1) to last, a line each: ``for(i in `{seq 10}) ...``.  `-w`: as wide as each other, with zeros |
+| `basename name [ending]`, `basename -d name` | A path's last part, without the ending; `-d`: the directory's part |
+| `xargs [-n N] command [argument ...]` | The command run with fd 0's lines as arguments, as many each time as there's room for (176 bytes), or N; `{}` says where they go.  Its status is the last failing command's |
+
+rc gives a program no empty words: `test -z $x` with nothing in `x` is `test -z`, which is so; any other question of
+nothing isn't.
 
 ---
 
@@ -227,6 +248,8 @@ as - copy` makes a program from its own disassembly in one line.  `-l` needs a n
 
 The SDK's files are in `/lib/as`: `hydra.inc`, `hyx2.inc`, `macros.inc`, `toollib.inc` and `toollib.s`,
 `srvlib.inc` and `srvlib.s`, `nslib.s`, `numbers.inc` and `numlib.s`, `idmllib.inc` and `idmllib.s`, and `asmlib.inc`.
+They're there without their comments, for room (`as` reads them a third sooner so); the whole of each is on the card,
+in `/sd/0/sample/as/lib`.
 Its samples' sources are on the card, in `/sd/0/sample/as`: `hi.s`, `tick.s`, `upper.s` and `nsum.s`.  `.include`
 and `.incbin` find a file as it's named, then beside the file that names it, then in `/lib/as`.  A program made
 from the same source by ca65 and ld65 (`sdk/asm/hyx2.cfg`) is the same, byte for byte.
@@ -350,6 +373,7 @@ The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its las
 | `textsurf [surf]`, `textsurf [surf] - [file]` | A page of the grid, on any terminal: from another computer (`grid!host/path`) or a file here (`/ram/x.idml`); `?` has its keys.  With `-`, printed as text, 76 columns wide, and commands taken from `file` or fd 0, a line each ([the grid](10-grid.md#textsurf)) |
 | `surf [surf]` | The same on the Vera X's screen, with pictures and the mouse ([the grid](10-grid.md#surf)) |
 | `xmodem -r file`, `xmodem -s [-k] file` | A file received or sent with XMODEM over the serial line, with any terminal program on the PC: `-r` receives, `-s` sends (`-k`: 1K blocks) |
+| `man [name ...]`, `man -k word` | A command's entry in the *Technical Reference* (its chapter 2), folded to the window and a screen at a time; none: a line for each; `-k`: those with the word in their name or line.  The build makes its text (`/lib/man/commands`, packed) from the book: `hydra-os/tools/mantext.js` |
 | `calc [-b base] [-d digits] [expression ...]` | An expression worked out exactly, with the Hydra's numbers (the number libraries', hylang's), its value in decimal or in the base `-b` names (hylang's base strings: `x`, `#x`, `b`, `c`, `16r` ...): `calc 2/3 + 0.5` is `7/6`, `calc sqrt 2` `1.41421356237`, `calc -b x 255` `FF`.  Numbers are read in decimal (`0.5`, `2i`), or in a base by their own prefix (`#xFF`); `+ - * /` (exactly), `%` (an integer's remainder), `^`, parentheses; `sqrt exp log sin cos tan atan` (`-d` digits: 12), `abs floor round truncate fib numerator denominator re im rational random`, `gcd(a, b)`, `pow(a, b)`, `complex(a, b)`, `fixed(a, places)`; `pi`, `e`, `i`.  rc's `^ * ( ) #` need quotes: `calc '2^100'`.  With no expression, each line of its input |
 | `bankrun [-n N] file [arg ...]` | A child bank program (a `.bp` file, `/rom/lib/bank/hello.bp` say) loaded and its `run (argc, argv)` called, to try it ([the kernel](03-base/kernel.md#bank-programs)); its value is the status.  `-n N`: called N times, and the ticks they took (`N calls: T ticks`).  With no file, its usage and status 1.  `bankrun /rom/lib/bank/hello.bp one two` says its arguments back and returns their count |
 | `hello [word]` | `hello, word`, and its end with code 7 and the status `bye`: what init runs at the boot to show that programs run |

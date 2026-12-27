@@ -68,6 +68,7 @@ const { execFileSync } = require('child_process');
 const base = require('../base/build.js');
 const { addon, ...addons } = require('./tools/addon.js');   // (The games, if they're there: ../games)
 const apigen = require('./tools/apigen.js');
+const mantext = require('./tools/mantext.js');
 const romimg = require('./tools/romimg.js');
 const sdcard = require('./tools/sdcard.js');
 const forthlib = require('./tools/forthlib.js');
@@ -499,6 +500,7 @@ function build(opt = {}) {
   // The base: the kernel, its BIOS ROM's images (../base/bin/bios.bin, bios18.bin) ours too
   const baseBuilt = base.build(Object.assign({}, opt, { noReport: true }));
   apigen.generate(ROOT);
+  mantext.generate(ROOT);
   generated(say);                                         // (The game's numbers, before the test RAM programs (its t_rules
   mkdir(at('bin'));                                       //   reads hub.h) and the games)
   for (const f of ['bios.bin', 'bios18.bin']) fs.copyFileSync(atBase('bin', f), at('bin', f));

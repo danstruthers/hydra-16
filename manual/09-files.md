@@ -52,7 +52,7 @@ scom.zsm
 
 ```session
 /> ls -l /rom
---r--r--r-- fx     2833 2000-01-01 00:00 README
+--r--r--r-- fx     2977 2000-01-01 00:00 README
 d-r--r--r-- fx        0 2000-01-01 00:00 bin
 d-r--r--r-- fx        0 2000-01-01 00:00 doc
 d-r--r--r-- fx        0 2000-01-01 00:00 lib
@@ -65,7 +65,7 @@ Each line has five parts:
 |---|---|---|
 | The mode | `d-r--r--r--` | The first letter is `d` for a directory, `a` for an append-only file, whose writes always go on its end, or `-` for any other file. Then comes a `-`. Then come the letters for who may read (`r`), write (`w`) and run (`x`) the file. |
 | The device | `fx` | Which driver keeps the file (`f` is HydraFS), and which disk (`x` is the ROM disk) |
-| The length | `2833` | How many bytes it holds |
+| The length | `2977` | How many bytes it holds |
 | The time | `2000-01-01 00:00` | When it was last changed |
 | The name | `README` | |
 
@@ -103,8 +103,8 @@ isn't round! Each disk is part of the tree:
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13316 KB    HYDRA-16
-x     rom    815 KB      1 KB        ROM
+0     sdhc   16380 KB    12968 KB    HYDRA-16
+x     rom    815 KB      12 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -190,6 +190,7 @@ edit/
 font/
 forth/
 hylang/
+man/
 namespace
 profile
 shell

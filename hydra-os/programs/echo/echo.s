@@ -144,8 +144,11 @@ write:
 @none:                                                      ; (None, and no error)
             lda         #E_IO
 
-; A failed write (.A, the error): "echo: write error: why" on fd 2, and echo ends, "write error" (code 1)
+; A failed write (.A, the error): "echo: write error: why" on fd 2 (but for one to a pipe with no reader left), and
+; echo ends, "write error" (code 1)
 failed:
+            cmp         #E_PIPE
+            beq         @quiet
             pha
             LDR         r0, s_echo
             jsr         puts2
@@ -156,6 +159,7 @@ failed:
             jsr         puts2
             LDR         r0, s_nl
             jsr         puts2
+@quiet:
             LDR         r0, s_werr
             lda         #1
             jmp         EXITS

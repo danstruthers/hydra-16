@@ -307,7 +307,7 @@ Two more belong with it:
 | surf draws the whole page for a key that does nothing | `surfer.inc:3862-3876` | 0.5 s a key on a 1.8D | *Seen*; gain estimated |
 | hylang loads `events` and `page.hl` as text | `romfs/lib/hylang/` | 4.6 s and some 10 s on a 1.8D, to almost nothing, from a second snapshot | Estimate.  Do the next row first |
 | hylang's collector goes over its whole library each time | `modules/hylang/heap.inc:1066` | 0.34 s at the least to about half | Estimate; EVENTS.md suggests it too |
-| `grep` runs its whole machine for a plain word | `programs/grep/grep.c`, `match` | 8.5 s for a 21K file on a 2.0A; ten times less with a plain search first | *Seen*; gain estimated |
+| `grep` runs its whole machine for a plain word | `programs/grep/grep.c`, `match` | 8.5 s for a 21K file on a 2.0A; ten times less with a plain search first | *Seen*; gain estimated.  **Done** with `sed` ([7.2](#u2)): five times less |
 | `/pc` makes two calls for every byte that comes in | `modules/cons/cons.s:964-966` | Reading at 115200 takes 21% fewer cycles; 11 bytes | *Built*; `pc` and `9p` pass |
 | C's `putchar` | `sdk/c/lib/fwrite.c:12-26` | 1,523 to 483 cycles; 77 bytes | *Built* |
 | Every block from a card is copied once more than it need be | `modules/storage/storage.s:1905-2069` | About 14% of reading, up to 20% of writing | Measured cost; gain estimated |
@@ -409,7 +409,7 @@ trying it on real boards.
 | BIOS page 0 | 228 bytes | Boot code and `ROMREAD` to page 1 (*built*) | 504 |
 | HyBASIC's first bank | 573 bytes | Start-up and prompt to banks 4 and 5 | 1-1.7K (estimate) |
 | math's first and third banks | 79, 47 | Code only `numbers` uses goes to `numbers` (*built*) | 540, 508 |
-| The ROM disk | 37K before a fourth chip | **`/lib/as` without its comments: 192K to 48K** (*built*: `as` makes the same programs, a third faster); the full files on the SD card | some 175K |
+| The ROM disk | 37K before a fourth chip | **`/lib/as` without its comments: 192K to 48K** (*built*: `as` makes the same programs, a third faster); the full files on the SD card.  **Done**, with the new utilities, which took the room ([7.2](#u2)) | some 175K |
 
 "textsurf's RAM is nearly full" is no longer so: it has 16K since it became a module.  `docs/design/plans/GRID.md:434`
 still says 59 bytes.
@@ -586,12 +586,37 @@ the books, and nothing in the books is missing.
 | 7 | `tar` | Many files as one | 8K | One file over XMODEM; any PC opens it; how a program with its files is given out |
 | 8 | `fat` | List and read a PC's FAT card | 18K, C | Files from any PC, camera or phone, with no Node.js.  No driver changes: it reads the card's blocks as a file |
 
-All sizes are estimates, from tools of the same kind.  Together they're some 150K.  They fit the three chips once
+**All of them are built (27 December 2026):** `xargs` 4.2K, `walk` 3.4K, `man` 4.6K and its text 42K (packed: 74K as it's
+read), `test` 4.3K, `seq` 3.8K, `basename` 3.4K, `tar` 6.6K (bank programs, in assembly); `sed` 21K, `diff` 16K and
+`fat` 14K (in C).  A summary of what each does is in [the tools](../../07-tools.md).  Some things turned out otherwise than
+planned here:
+
+* **The room.**  With `/lib/as` stripped they were still 19K too much for three chips.  So `man`'s text is packed (its
+  commonest pairs of bytes, in one), and six large libraries in source (`events`, `page` and `talk`; HârnMaster's `harn.hl`,
+  `harn.fs` and `harntest.hl`) are on the ROM disk without their comments, and whole on the SD card.  28K is left, and a
+  test's ROM needs some of that.
+* **`grep`'s expressions** are a library of C sources, `lib/regexp`, which `sed` has too.  Before it starts on a line it looks
+  for a character that a match can begin with: a word in a 54K file takes 4 s on a 2.0A board, where it took 18.7; with `-i`, 6.
+* **`diff`** is Myers's, from both ends, each line a 16-bit sum in RAM banks (and compared in full when two sums are the same).
+  It shows a file with thousands of changes as one change: more would take minutes.
+* **`fat`** reads the first 2 GB of a card, not 4: `SEEK`'s offset has a sign.  exFAT it doesn't read.
+* **`tar`** and `fat` can't give a file its own date: there's no call that sets one.
+* **A pipe whose reader has gone** is no longer complained of: `walk / | head` ends quietly, for every tool.  With ten more
+  names in `/rom/bin`, `ls /rom/bin | sort -r | head -3` had begun to end in "broken pipe".
+* **rc gives no empty words** ([1.8](#f8)), so `test -z $x` with nothing in `x` is `test -z`; that's taken as so, and any
+  other question about nothing as not.
+
+The tests: `names`, `man`, `regexp`, `sed`, `diff`, `tar` and `fat`.  Where they can, they check against the PC: the
+expressions and `sed`'s `s` against JavaScript's on ones made up, `diff`'s output by making the second file from the first with it, and
+`tar`'s and `fat`'s against tar files and card images that the PC made.
+
+All sizes in the table are estimates, from tools of the same kind.  Together they're some 150K.  They fit the three chips once
 `/lib/as` is stripped of comments ([4.4](#r4)); without that, `man` alone takes a fourth.
 
 **Before any of them**, cheaper and worth more: the argument limit, `grep`'s speed, more history, `mv` for folders, `cp
 -u` (copy only what's newer or differs: that's a backup), `date` able to *set* the clock, and a tool that ends quietly
-when the pipe after it closes (`xd file | head -2` ends in "broken pipe" today).
+when the pipe after it closes (`xd file | head -2` ends in "broken pipe" today).  (Done:
+`grep`'s speed, and the pipe.)
 
 **Next after those:** `tr`; `time`; `sum` (a CRC as PCs show it, and SHA-256: the library is in ROM already); `mc`
 (columns: `/bin` is longer than a screen); `reboot`; `hylang -c '...'` from a script, which does `awk`'s work; `con` (a
@@ -978,7 +1003,7 @@ Asked and answered on 26 December 2026.
 | 8 | `path=(. /bin)` | **Kept**: the current folder first, as Plan 9 has it |
 | 9 | `bind`, `mount`, `unmount`, `newns` | Programs in `/rom/bin`, for the room rc needs |
 | 10 | `round` | **Halves away from zero everywhere**: the numbers library takes danlang's rule, and HyBASIC's `CINT` with it, though QuickBASIC's differs |
-| 11 | Utilities | All eight of [7.2](#u2), after the faults and the merge |
+| 11 | Utilities | All eight of [7.2](#u2), after the faults and the merge.  (Built, 27 December 2026) |
 | 12 | One C library in the ROM | A design to be written now, after the merge's plan; nothing built yet |
 | 13 | The emulator in danlang | To danlang's repository; new hardware isn't added to it here |
 
