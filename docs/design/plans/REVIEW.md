@@ -775,7 +775,7 @@ manual/              the four books
 board/               the boards
 ```
 
-`old/` goes from this tree ([10.4](#old)).
+`old/` would have gone from this tree; you kept it ([10.4](#old)).
 
 #### **10.3 Where each folder of today goes**
 
@@ -807,6 +807,11 @@ It was frozen at HydraOS 1.0, and the tag `hydraos-1.0` keeps it for good.  Kept
 checks (the one that has been failing), 218 files in every search, and doubt over which system is meant.  I'd take it
 out, with a line in the README saying where it is.  **Not yet, though:** two of today's tests read files in it
 (`old/sim/cards`, `old/os_rom/songs/test.mml`, `old/programs/songs/scom.mml`).  Those move to `hydra-os/tests` first.
+
+**Decided, 27 December 2026: it stays.**  Nothing in `base/`, `hydra-os/` or `games/` reads it any more (step 9), so it can go
+whenever you like: a copy of the tree without it built every image the same and passed the tests tried.  The tag hasn't all
+of it: the hardware test's changes of December came after 1.0 (`base/hwtest` has them), so what `old/` was at the end is in
+`main`'s history, not at the tag.
 
 ---
 
@@ -861,7 +866,7 @@ must come out byte for byte as before, which is the best check there is that a m
 | 6 | The packing, `prog` and the builder of programs in place into `base/build.js`; the folders of `/` and the prompts out of it; `samples/tinyos` in, tested, and the book's chapter on it | Same images but for `kdev` |
 | 7 | **The game out**: `games/`, with one hook in HydraOS's build ("also build this folder: its programs, card list, ROM modules, tests").  A build without it is then possible | Same images with the game; the system's tests without it |
 | 8 | `pc/`, `sim/measure`, `tests/ref`, `lib/`; short files at the three old names | Same images |
-| 9 | `old/`'s three test files moved, then `old/` removed; the old plans to `docs/design/old` | The whole suite |
+| 9 | `old/`'s three test files moved, the old plans to `docs/design/old` (then `old/` removed: not done, [it stays](#old)) | The whole suite |
 | 10 | With the next real change to the ROMs: the signature, the kernel's version line, the ROM disk's `README` (it counts 46 programs; there are 53), and the comments that name where step 8's files were (`romfs/lib/forth/pc.fs`, `romfs/lib/hylang/pc.hl`, `sdcard/songs/stress.mml` and `vera.mml`, `sdcard/bench/bench.bas`, `bench.fs`, `bench.hl` and `benchasm.bas`) | The whole suite |
 | 11 | Later: the C library's core into `base/sdk/c` | Same programs |
 
@@ -898,7 +903,11 @@ what those programs and the emulator share in its `lib` (`pcfs.js` too); the ben
 `idml` in `hydra-os/lib`.  `diskctl.s` went there too, not to the SDK as Part 10 has it, with `nsctl.s`, which had come
 since: only HydraOS's own programs use them.  `programs/newwin` is `new-window`.  `hydrapc.js`, `hydra9p.js`, `hydrafs.js`
 and `sdwrite.js` still run by their old names, but `npm install` is now done in `hydra-os/pc`.  Eight files that go onto the
-ROM disk or the card still name an old place in a comment; they wait for step 10.  9 is next.
+ROM disk or the card still name an old place in a comment; they wait for step 10.
+
+9 is done, but for the removal: `old/` stays, by your decision.  The old system's five plans are in `docs/design/old`, and
+`mml`'s two songs are in `hydra-os/tests/scores`, copies, since `old/`'s own build makes its ROM from them; they compile to
+the ZSMs on the card and the ROM disk byte for byte.  10 waits for the next change to the ROMs, and 11 is for later.
 
 **If step 1 can't come soon,** do step 2 and mend the faults, and move no files till it has: after the rename, that
 merge has 380 conflicts, or 34 with a Git setting that then leaves 19 files silently behind in `reborn/`.  The reviewer
@@ -949,7 +958,7 @@ Asked and answered on 26 December 2026.
 | 3 | The branch `reborn` | Work on `main` once the folder is renamed |
 | 4 | The disk driver, HydraFS and `toollib` into `base/` | Yes: this changes [BASE.md](BASE.md)'s decision |
 | 5 | The game | A top-level `games/`, in this repository |
-| 6 | `old/` | Out of the tree later, once its three test files have moved.  Till then its four stale tests are brought up to date |
+| 6 | `old/` | Out of the tree later, once its three test files have moved.  Till then its four stale tests are brought up to date.  (27 December 2026, with them moved: it stays) |
 | 7 | The PDFs and the web page | Committed only at releases.  The ROM images stay in Git |
 | 8 | `path=(. /bin)` | **Kept**: the current folder first, as Plan 9 has it |
 | 9 | `bind`, `mount`, `unmount`, `newns` | Programs in `/rom/bin`, for the room rc needs |

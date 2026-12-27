@@ -2,8 +2,7 @@
 
 How HydraOS came to be as it is: the plan it was built to, the design notes written along the way, and where each part
 stands.  These are the reasoning and the history, kept as they were written; what the system is now is [the
-book](../README.md).  Many notes were written for the old system (its files and documents as they were at
-[HydraOS 1.0](https://github.com/danstruthers/hydra-16/blob/hydraos-1.0/old/docs/README.md)), and parts
+book](../README.md).  Many notes were written for the old system (frozen in [old/](../../old/docs/README.md)), and parts
 of them are history, marked so.  Their links to documents that have since become the book's chapters lead to those
 chapters.
 

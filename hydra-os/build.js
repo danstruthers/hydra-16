@@ -17,7 +17,7 @@
 //                          then its heap with its library loaded, taken in the emulator), if rom.txt has it
 //   4. the paged ROM       modules/rom.txt (and the games' own, ../games/rom.txt) -> bin/prom0.bin, prom1.bin ... (../base/tools/romimg.js): a 512K image for
 //                          each socket it fills, in order, as many as it needs; with the hardware test in bank 1
-//                          (from ../os_rom/bin/paged_rom_C02.bin) and the ROMs' checksums for it, and the ROM
+//                          (../base/hwtest) and the ROMs' checksums for it, and the ROM
 //                          disk's volume after the modules (romfs/romfs.txt: ../base/tools/romfs.js), each file read back;
 //                          rom.txt's game modules in the game ROM chip, U36: bin/gamerom.bin (a game's change that
 //                          chip's alone)
