@@ -1,5 +1,10 @@
 ## **Merging the game's branch, `reborn-commands`**
 
+**Done on 27 December 2026**, by the steps below, with `reborn-commands` at 8877ed33: four commits more than was
+rehearsed (the Vera X's window scrolled by the card), and so one test more.  Git stopped at the same files, and all 771
+tests passed on both boards.  Still to come: `reborn` into `main`, and [Part 7](#after).  The rest of this page is the
+plan as it was approved.
+
 *A plan, for your yes* (26 December 2026).  Nothing in it has been done to either branch: no merge, no push.  It was
 rehearsed from start to finish in throwaway folders, with the review's faults mended and `reborn` as it is on GitHub
 today (4f9df420; `reborn-commands` at 907bde5f).  Once the merge is in, this page can go.
