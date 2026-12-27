@@ -79,6 +79,17 @@ board's. A cycle is then 7.16 MHz's: a test's limit (`cycles`) is doubled there,
 program is part way through its work. A test marked `skip20` (its reason) isn't run on a 2.0A board, and
 the run says so: `SKIP`.
 
+## The Vera X: `SCREEN=1`
+
+`SCREEN=1 node sim/test.js [NAME ...]` plays the game's tests on the Vera X, on whichever board the run's is
+(`--board both`: each). The machine has the card, a keyboard and a mouse. It boots HydraOS's own way, with rc as the
+screen's shell; the test's lines are typed at the keyboard, the mouse moves and clicks all the while, and the checks
+read what the screen's console sends the card in place of the serial port's bytes (`sim/lib/screen.js`). With no test
+named it runs every game test that can be played there; `SERIAL` in that file lists those that can't, each with its
+reason. A key code or a mouse packet lost fails the test. No scenes: each test runs from its boot, so a run takes
+longer. Until the two faults of HydraOS's that it found are mended (games/dq0/OPEN.md's W21: a slow scroll, keys typed
+ahead lost), some tests fail there, for those. A test marked `screen: true` (dq0vera, dq0veraplain, dq0verafull) is always played there.
+
 ## The machine's memory: `HYDRA_MODULES`
 
 Each test's machine has three RAM modules (48 banks, 384K a task), as the user's board has (`DEFAULT_MODULES` in

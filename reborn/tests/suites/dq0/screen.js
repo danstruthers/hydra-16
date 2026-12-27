@@ -2,15 +2,22 @@
 // screen.js - Dingus Quest Zero's tests: the screens: the Vera X, the prompt, the answer's time.  (tests.js, the index: the suites in
 // their order; ../../lib: the helpers they share)
 'use strict';
-const { typed } = require('../../lib/common.js');
+const { typed, clockOf } = require('../../lib/common.js');
 const fs = require('fs');
 const path = require('path');
-const { dq0StatusRows, dq0Typed, dq0Game, DQ0_MAKE, dq0Story, dq0Prose, dq0Scene } = require('../../lib/dq0.js');
+const { dq0StatusRows, dq0Typed, dq0TypedAsk, dq0Game, DQ0_MAKE, dq0Story, dq0Prose, dq0Scene } = require('../../lib/dq0.js');
 // (dq0played's lines: the play test's first game, 2026-11-16, review/play's g1.json, as typed, but its three "break the
 // door" with the lantern named, the tool the game chose for it till then: a bare "break the door" punches since the things
 // branch's nothing battered with a light, 2026-11-17, and the weak scribe's fists put it in shock before the door gives, the
 // rest of the game never played)
 const PLAYED = ['help', 'look', 'i', 'status', 'x room', 'map', 'l', 'z', 'x case', 'open the case', 'look in the case', 'take all from the case', 'get all', 'look under the bed', 'g', 'again', 'undo', 'examine the skylight', 'look at the stairs', 'climb the stairs', 'go to the door', 'open the door', 'look', 'go through the door', 'look', 'map', 'unlock the door', 'i', 'drop the case', 'pick the lock', 'force the door', 'kick the door', 'break the door with the lantern', 'search', 'search the room', 'look', 'x door', 'look around', 'turn around', 'look', 'break the door with the lantern', 'break the door with the lantern', 'status', 'break the door with the knife', 'look', 'go through the door', 'look', 'map', 'f', 'look', 'f', 'listen', 'smell', 'f', 'look', 'map', 'open the door', 'go through the door', 'look', 'f', 'look', 'go back', 'look', 'turn left', 'sw', 'look', 'sw', 'look', 'map', 'w', 'look', 'open the case', 'look in it', 'put the knife in the case', 'look in the case', 'take the knife from the case', 'close the case', 'take E', 'i', 'take C', 'x pit', 'look in the pit', 'go to the pit', 'look down', 'drop the candle stubs in the pit', 'i', 'look', 'drop the stubs into the pit', 'put the stubs in the pit', 'jump into the pit', 'climb down into the pit', 'enter the pit', 'go through the left door', 'look', 'f', 'look', 'open the door', 'go back', 'look', 'go through the right door', 'look', 'f', 'look', 'open the door', '1', 'take F', 'x it', 'break the door', 'go through the door', 'look', 'map'];
+
+const SNAP = '\u0500';                                        // (Typed at the Vera X's keyboard: a snapshot of the screen)
+// A label's address in the game's main program (its build's labels)
+const labelOf = name => {
+  const l = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1').split('\n').find(l => l.trim().endsWith(' .' + name));
+  return l ? parseInt(l.slice(3, 9), 16) : -1;
+};
 
 module.exports = {
   tests: [
@@ -31,119 +38,129 @@ module.exports = {
       },
       sdcard: true
     },
+    // ---- The Vera X (the user's, 2026-12-26: "Make sure DQ0 is tested both on V2.0A of the board, and with the Vera + kbd
+    // and mouse on both versions of the board"): the game at the screen's console, on whichever board the run's is
+    // (screen: true, sim/lib/screen.js; SCREEN=1 plays every other dq0 test there too).  SNAP (typed): the screen as it is
     {
-      name: 'dq0vera', skip: 'the consoles no longer mirror each other (CONSOLES.md): dq0\'s own work, later',what: 'Dingus Quest Zero on the Vera X (the user\'s, 2026-10-15: "If the Vera is available, this should be running there, and keyboard would come from the SMC"; 2026-10-16: "Full screen is fine"): started with the console\'s terminals both, the game takes the screen alone (consctl\'s terminal screen: its window 57 rows) and puts them back as it ends; typed at the SMC\'s keyboard: the status line reversed on the window\'s first row, the line typed on its last, the map, Backspace, Escape pausing and going on, the cursor key up recalling the last line, the help\'s word on the serial port\'s rates',
-      init: 't_rc', cycles: 1400e6,
-      // (Snapshots of the screen as the keyboard's typing comes to SNAP: smc.type's, wrapped; P a wait, W a prompt: the
-      // serial port's, so W only while it shows the window)
+      name: 'dq0vera', near: ['screen'], screen: true, what: 'Dingus Quest Zero on the Vera X, played at its keyboard, its mouse moving: the game in the whole of its window (57 rows below the bar and the header, the status line its first, reversed, the line typed its last), the map in its colours, Backspace, Escape\'s pause and its end, the cursor key up for the last line; the mouse\'s wheel, the window\'s scrollback, and Escape back to the game as it was (not paused); clicks and moves no keys; the serial port sent none of it',
+      init: 't_rc', cycles: 1200e6,
       start(m) {
         const type = m.smc.type, snaps = this.snaps = [];
-        m.smc.type = ch => ch === 'Ѐ' ? snaps.push({ text: m.vera.text(), cells: m.vera.cells() }) : type(ch);
-      },
-      get machine() {
-        const W = 'ā', P = 'Ā', SNAP = 'Ѐ', UP = String.fromCharCode(0x200 + 83), C = P.repeat(30);
-        return { vera: true, smc: true, input: W + 'bind -a /sd/0/games /bin\r' + W + 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm\r' + 'Ă' +
-          W + 'dq0 -p t -s 3 -c /ram/c.hm\r' + P.repeat(150) + 'look\r' + C + 'mapx\b\r' + C + SNAP + '\x1b' + P + SNAP + '\x1b' + P +
-          'lo' + UP + '\r' + C + SNAP + 'help\r' + C + SNAP + 'quit\r' + P.repeat(20) + 'ă' + 'cat /dev/consctl\r' + W + 'echo do^ne\r' };
-      },
-      expect: ['\ndone\n', 'terminal both'],
-      check(m, out) {
-        const f = [], s = this.snaps || [];
-        if (s.length < 4 || s.some(p => !p.cells)) return ['the screen snapshots: ' + s.length + ' (4 wanted, each with a text layer)'];
-        const row = (p, r) => p.text[r] || '', rev = (p, r) => Array.from(p.cells.attrs.subarray(r * 80, r * 80 + 80)).every(a => a === 0x70);
-        const [map, paused, again, help] = s;
-        // (The screen alone, as the game made it: the window rows 2-58 below the bar and the header, its footer row 59;
-        // the status line its first, the line typed its last)
-        if (!/^ Tordan +(?:torch \S+ +)?UP 0 +facing /.test(row(map, 2))) f.push('the status line (row 2): ' + JSON.stringify(row(map, 2)));
-        if (!rev(map, 2)) f.push('the status line isn\'t reversed all the way across');
-        if (row(map, 58) !== '>') f.push('the line typed (row 58): ' + JSON.stringify(row(map, 58)));
-        if (!map.text.some(l => l.startsWith('The map (you face'))) f.push('no map on the screen');
-        if (!map.text.some(l => l.startsWith('> map')) || map.text.some(l => l.startsWith('> mapx'))) f.push('Backspace: the line entered isn' + Q + 't "> map"');
-        if (!/PAUSED/.test(row(paused, 2))) f.push('Escape: the status line doesn' + Q + 't say PAUSED: ' + JSON.stringify(row(paused, 2)));
-        if (/PAUSED/.test(row(again, 2))) f.push('Escape again: still PAUSED');
-        if (again.text.filter(l => l.startsWith('The map (you face')).length < 2) f.push('the cursor key up: the last line ("map") not entered again');
-        const h = help.text.join(' ').replace(/ +/g, ' ');
-        if (!h.includes('19200 or 115200 baud')) f.push('the help doesn' + Q + 't give the serial port' + Q + 's rates');
-        if (!help.text.slice(27, 58).some(l => l.trim())) f.push('the screen alone: nothing below row 26 (the window not 57 rows)');
-        // (The map in colour on the screen, slice 4.2's: the character's @ and a floor it sees now each a colour of
-        // their own, neither the words' own)
-        const fg = (r, c) => map.cells.attrs[r * 80 + c] & 15, tr = map.text.findIndex(l => l.startsWith('The map (you face'));
-        const ar = map.text.findIndex((l, r) => r > tr && l.slice(0, 64).includes('@')), ac = ar < 0 ? -1 : map.text[ar].indexOf('@');
-        const dc = ar < 0 ? -1 : map.text[ar].slice(0, 64).search(/[.]/);
-        if (tr < 0 || ar < 0 || dc < 0) f.push('the map' + Q + 's @ or a floor beside it not found on the screen');
-        else if (fg(ar, ac) === fg(tr, 0) || fg(ar, dc) === fg(tr, 0) || fg(ar, ac) === fg(ar, dc))
-          f.push('the map not in its colours on the screen: @ ' + fg(ar, ac) + ', a floor seen now ' + fg(ar, dc) + ', the words ' + fg(tr, 0));
-        return f;
-      },
-      sdcard: true
-    },
-    {
-      name: 'dq0veraplain', skip: 'the consoles no longer mirror each other (CONSOLES.md): dq0\'s own work, later', what: 'Dingus Quest Zero on the Vera X as the browser page has it with its keyboard on (the user\'s, 2026-10-16: plain dq0 typed at the Vera X\'s keyboard "switched (on its own) back to the serial terminal"): the terminals chosen once as dq0 starts (terminal both, and consctl\'s keyboard screen: the screen alone) and kept through hmchar\'s questions and the game, put back (terminal both) only as it ends; typed at the SMC\'s keyboard, the normal pace',
-      meaning: true,
-      init: 't_rc', cycles: 2000e6,
-      // (SNAP: the screen and the serial port's output so far, as the keyboard's typing comes to it: smc.type's, wrapped)
-      start(m) {
-        const type = m.smc.type, snaps = this.snaps = [];
-        m.smc.type = ch => ch === 'Ѐ' ? snaps.push({ text: m.vera.text(), out: m.out }) : type(ch);
-      },
-      get machine() {
-        const P = 'Ā', SNAP = 'Ѐ', hm = ['k', '', 'glad', 'sw', 'shield', 'dag', 'climb', '', 'Dorn'];
-        return { vera: true, smc: true, input: 'ābind -a /sd/0/games /bin\rāĂdq0 -s 3\r' + P.repeat(60) + 'n\r' + P.repeat(60) +
-          SNAP + hm.map(l => l + '\r' + P.repeat(30)).join('') + P.repeat(150) + SNAP + 'look\r' + P.repeat(40) + SNAP + 'quit\r' + P.repeat(40) +
-          'ăcat /dev/consctl\rāecho do^ne\r' };
-      },
-      expect: ['\ndone\n', '\nterminal both\n'],
-      check(m, out) {
-        const f = [], s = this.snaps || [];
-        if (s.length < 3) return ['the snapshots: ' + s.length + ' (3 wanted)'];
-        const [hm, game, last] = s, at = out.indexOf('dq0 -s 3');
-        if (at < 0) return ['no "dq0 -s 3" on the serial port'];
-        // (hmchar's questions on the screen alone: none of them on the serial port, as it asks or after)
-        if (!hm.text.some(l => l.startsWith('Keep this character'))) f.push('hmchar\'s first question isn\'t on the screen');
-        const ser = last.out.slice(at);
-        if (/Keep this character|An occupation|Three weapon skills/.test(ser)) f.push('hmchar\'s questions went to the serial port (the terminals both again)');
-        if (/UP 0 +facing|> look/.test(ser)) f.push('the game went to the serial port (the terminals both again)');
-        // (The game on the screen alone: the window 57 rows, its status line the first, the line typed its last)
-        if (!/^ \S+ +(?:torch \S+ +)?UP 0 +facing /.test(game.text[2] || '')) f.push('the status line (row 2): ' + JSON.stringify(game.text[2]));
-        if ((game.text[58] || '') !== '>') f.push('the line typed (row 58), the screen alone: ' + JSON.stringify(game.text[58]));
-        // (Put back as it ends: the serial port's terminal painted again, consctl's terminal both)
-        if (!out.slice(at).includes('\nterminal both\n')) f.push('the terminals not both after the game');
-        return f;
-      },
-      sdcard: true
-    },
-    {
-      name: 'dq0veraserial', skip: 'the consoles no longer mirror each other (CONSOLES.md): dq0\'s own work, later', what: 'Dingus Quest Zero on the Vera X with no keyboard there (the browser page\'s defaults: the screen, no SMC), typed on the serial port: plain dq0 (hmchar inside it, the character it makes the one the game plays: dq0\'s, before) stays on both terminals (no consctl keyboard screen: the serial terminal, the only keyboard, isn\'t left blind), hmchar\'s questions and the game on the serial port and the screen, the terminals both as it ends',
-      init: 't_rc', cycles: 2000e6,
-      // (When the game's first question and hmchar's first came out on the serial port: the first as it was asked, not
-      // painted at once with what the window had as the serial port's terminal was turned on again for hmchar)
-      start(m) {
-        const run = m.run, at = this.at = {};
-        m.run = limit => {
-          run(limit);
-          if (!at.pace && m.out.includes('How fast does the dungeon move')) at.pace = m.cpu.cyc;
-          if (!at.hm && m.out.includes('Keep this character')) at.hm = m.cpu.cyc;
+        // (The wheel, the fourth snapshot's on to the sixth: the same words painted again, not told again)
+        m.smc.type = ch => {
+          if (ch !== SNAP) return type(ch);
+          snaps.push({ text: m.vera.text(), cells: m.vera.cells() });
+          m.unseen = snaps.length === 4 || snaps.length === 5;
         };
       },
       get machine() {
-        const P = 'Ā', hm = ['k', '', 'glad', 'sw', 'shield', 'dag', 'climb', '', 'Dorn'];
-        return { vera: true, input: 'ābind -a /sd/0/games /bin\rādq0 -s 3\r' + P.repeat(60) + 'n\r' + P.repeat(60) +
-          hm.map(l => l + '\r' + P.repeat(30)).join('') + P.repeat(150) + 'look\r' + P.repeat(40) + 'quit\r' + P.repeat(40) +
-          'cat /dev/consctl\rāecho do^ne\r' };
+        const P = '\u0100', W = '\u0101', C = P.repeat(20), UP = String.fromCharCode(0x200 + 83), MV = '\u0400';
+        return { smc: { moves: [[0, 0, 0, -3], [40, 10, 1], [0, 0, 0]] },
+          input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T', 'look', 'look', 'look', 'look', 'look'], end: false })) +
+            W + 'mapx\b\r' + C + SNAP + '\x1b' + C + SNAP + '\x1b' + C + SNAP + 'lo' + UP + '\r' + C + SNAP +
+            MV + C + SNAP + '\x1b' + C + SNAP + MV + P + MV + P + 'inventory\r' + C + SNAP + 'quit\r' + W + 'echo $status\r' };
       },
-      expect: ['\ndone\n', '\nterminal both\n'],
+      expect: ['% echo $status'],
+      check(m) {
+        const f = [], s = this.snaps || [];
+        if (s.length !== 7 || s.some(p => !p.cells)) return ['the screen snapshots: ' + s.length + ' (7 wanted, each with a text layer)'];
+        const row = (p, r) => p.text[r] || '', rev = (p, r) => Array.from(p.cells.attrs.subarray(r * 80, r * 80 + 80)).every(a => a === 0x70);
+        const [map, paused, on, again, back, home, inv] = s, q = JSON.stringify;
+        if (!/^ Tordan +(?:torch \S+ +)?UP 0 +facing /.test(row(map, 2))) f.push('the status line (row 2): ' + q(row(map, 2)));
+        if (!rev(map, 2)) f.push('the status line isn\'t reversed all the way across');
+        if (row(map, 58) !== '>') f.push('the line typed (row 58): ' + q(row(map, 58)));
+        if (!map.text.some(l => l.startsWith('The map (you face'))) f.push('no map on the screen');
+        if (!map.text.some(l => l.startsWith('> map')) || map.text.some(l => l.startsWith('> mapx'))) f.push('Backspace: the line entered isn\'t "> map"');
+        if (!/PAUSED/.test(row(paused, 2))) f.push('Escape: the status line doesn\'t say PAUSED: ' + q(row(paused, 2)));
+        if (/PAUSED/.test(row(on, 2))) f.push('Escape again: still PAUSED');
+        if (again.text.filter(l => l.startsWith('The map (you face')).length < 2) f.push('the cursor key up: the last line ("map") not entered again');
+        // (The map in colour, slice 4.2's: the character's @ and a floor it sees now each a colour of their own, neither the words')
+        const fg = (r, c) => map.cells.attrs[r * 80 + c] & 15, tr = map.text.findIndex(l => l.startsWith('The map (you face'));
+        const ar = map.text.findIndex((l, r) => r > tr && l.slice(0, 64).includes('@')), ac = ar < 0 ? -1 : map.text[ar].indexOf('@');
+        const dc = ar < 0 ? -1 : map.text[ar].slice(0, 64).search(/[.]/);
+        if (tr < 0 || ar < 0 || dc < 0) f.push('the map\'s @ or a floor beside it not found on the screen');
+        else if (fg(ar, ac) === fg(tr, 0) || fg(ar, dc) === fg(tr, 0) || fg(ar, ac) === fg(ar, dc))
+          f.push('the map not in its colours: @ ' + fg(ar, ac) + ', a floor seen now ' + fg(ar, dc) + ', the words ' + fg(tr, 0));
+        // (The wheel: the scrollback shown, then the game's screen as it was)
+        const body = p => p.text.slice(2, 58).join('\n');
+        if (!/scrollback/.test(row(back, 1)) || !/leave/.test(row(back, 59))) f.push('the wheel turned up: the window\'s scrollback not shown: ' + q(row(back, 1)));
+        if (/scrollback/.test(row(home, 1))) f.push('Escape: the scrollback still shown');
+        if (body(home) !== body(again)) f.push('Escape from the scrollback: the game\'s screen not as it was');
+        if (!inv.text.some(l => l === '> inventory') || !inv.text.some(l => l.startsWith('You carry'))) f.push('a click and a move, then "inventory": not told');
+        if (/facing|You carry/.test(m.serial || '')) f.push('the game\'s words on the serial port');
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0veraplain', near: ['screen'], screen: true, meaning: true, what: 'Dingus Quest Zero on the Vera X as a player starts it (the user\'s, 2026-10-16: plain dq0 typed at the Vera X\'s keyboard): from a shell of its own over the login shell, so no task is left for its sound (dq0s): plain dq0, its question of the pace, hmchar\'s questions, the game with the character made there; its words\' quiet reckoned from the screen (t_rate 1), not the serial port\'s rate',
+      init: 't_rc', cycles: 1800e6,
+      start(m) {
+        const type = m.smc.type, snaps = this.snaps = [], H = require('../../../games/dq0/hubgen.js').load();
+        m.smc.type = ch => {
+          if (ch !== SNAP) return type(ch);
+          const banks = m.sharedBanks(), k = Object.keys(banks).map(Number).sort((a, b) => a - b).find(k => banks[k][0] === 0x44 && banks[k][1] === 0x51);
+          const ui = k === undefined ? -1 : banks[k][H.off('hub', 'task')], at = labelOf('_t_rate');
+          snaps.push({ text: m.vera.text(), rate: ui < 0 ? -1 : m.taskRam[ui][at] | m.taskRam[ui][at + 1] << 8, tasks: k === undefined ? [] : Array.from(banks[k].subarray(H.off('hub', 'task'), H.off('hub', 'task') + 8)) });
+        };
+      },
+      get machine() {
+        const P = '\u0100', W = '\u0101', hm = ['k', '', 'glad', 'sw', 'shield', 'dag', 'climb', '', 'Dorn'];
+        return { input: W + 'bind -a /sd/0/games /bin\r' + W + 'rc\r' + W + 'dq0 -s 3 -a\r' + P.repeat(60) + 'n\r' + P.repeat(60) + SNAP +
+          hm.map(l => l + '\r' + P.repeat(30)).join('') + P.repeat(150) + SNAP + 'look\r' + P.repeat(40) + SNAP + 'quit\r' + W + 'echo $status\r' };
+      },
+      expect: ['% echo $status'],
       check(m, out) {
-        const f = [], at = out.indexOf('dq0 -s 3'), text = m.vera.text();
-        if (at < 0) return ['no "dq0 -s 3" on the serial port'];
-        const ser = out.slice(at);
-        const a = this.at || {};
-        if (!a.pace || !a.hm || a.hm - a.pace < 50e6) f.push('the game\'s first question not on the serial port as it was asked (the screen taken alone): at ' + a.pace + ', hmchar\'s at ' + a.hm);
-        if (!ser.includes('Keep this character')) f.push('hmchar\'s questions not on the serial port');
-        if (!/UP 0 +facing/.test(ser)) f.push('the game\'s status line not on the serial port');
-        if (!/> look/.test(ser)) f.push('the line typed not on the serial port');
-        if (!/Dorn, [A-Za-z/]+, enters the dungeon\./.test(ser.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ' ').replace(/\s+/g, ' '))) f.push('the character hmchar made in the game (Dorn) not the one it plays (dq0\'s, before)');
-        if (/keyboard screen/.test(ser)) f.push('consctl said keyboard screen with no keyboard');
-        if (!text.some(l => l.startsWith('> look'))) f.push('the game not on the screen too');
+        const f = [], s = this.snaps || [], q = JSON.stringify;
+        if (s.length !== 3) return ['the snapshots: ' + s.length + ' (3 wanted)'];
+        const [hm, game, last] = s;
+        if (!hm.text.some(l => l.startsWith('Keep this character'))) f.push('hmchar\'s first question isn\'t on the screen');
+        if (!/^ \S+ +(?:torch \S+ +)?UP 0 +facing /.test(game.text[2] || '')) f.push('the status line (row 2): ' + q(game.text[2]));
+        if ((game.text[58] || '') !== '>') f.push('the line typed (row 58): ' + q(game.text[58]));
+        if (!/Dorn, [A-Za-z/]+, enters the dungeon\./.test(dq0Prose(out))) f.push('the character hmchar made (Dorn) not the one the game plays');
+        if (!last.text.some(l => l === '> look')) f.push('"look" not on the screen');
+        if (last.rate !== 1) f.push('a byte\'s time on the screen (t_rate): ' + last.rate + ', not 1');
+        if (last.tasks[4]) f.push('a task for its sound (task ' + last.tasks[4] + '): one was free (this test\'s shells no longer take it)');
+        if (!last.tasks[2]) f.push('no task for its denizens');
+        if (/Keep this character|facing|> look/.test(m.serial || '')) f.push('the game on the serial port');
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0verafull', near: ['screen'], screen: true, what: 'Dingus Quest Zero on the Vera X with too few tasks left (the kernel\'s 16: the card\'s drivers and its console, two shells and a program in the background): said at once, on the screen, and the shell back; none of its tasks left behind (before vera\'s, 2026-12-26: "The dungeon is being made ready ..........", and the shell, nothing said)',
+      init: 't_rc', cycles: 700e6,
+      get machine() {
+        return { input: dq0Typed(dq0Game({ lines: ['rc', 'sleep 9999 &', 'dq0 -p t -s 3 -c /ram/c.hm -T', 'ps', 'echo $status'], end: false })) };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], s = dq0Prose(out), at = s.indexOf('% dq0 -p t'), a = s.slice(at, s.indexOf('% ps', at)), ps = s.slice(s.indexOf('% ps', at));
+        if (!a.includes('Too many programs are running for the game to start. Close a shell or a window, and try again.')) f.push('not said why: ' + JSON.stringify(a.slice(-300)));
+        if (/dq0[a-z]/.test(ps)) f.push('tasks of its left: ' + JSON.stringify(ps.match(/dq0[a-z]+/g)));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0veraserial', near: ['screen'], what: 'Dingus Quest Zero played at the serial port with a Vera X, its keyboard and its mouse on the card (its drivers\' tasks and its screen\'s console there, the mouse moving): the game whole on the serial port, none of it on the screen',
+      init: 't_rc', cycles: 900e6,
+      start(m) {                                // (The mouse moved every 3M cycles, a click now and then)
+        const run = m.run, step = 3e6 * clockOf(m);
+        let next = step, k = 0;
+        m.run = limit => { while (m.cpu.cyc < limit && !m.cpu.halted) { run(Math.min(limit, next)); if (m.cpu.cyc >= next) { next += step; ++k; m.smc.move(k & 1 ? 30 : -30, k & 2 ? 20 : -20, k % 9 === 8 ? 1 : 0); } } };
+      },
+      get machine() {
+        return { vera: true, smc: true, input: dq0TypedAsk(['start cons screen']) + dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T', 'look', 'inventory', 'quit', 'echo $status'] })) };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], s = dq0Prose(out), scr = m.vera.text();
+        if (!/facing /.test(dq0StatusRows(out))) f.push('no status line on the serial port');
+        if (!/> look You can see /.test(s)) f.push('"look" not answered on the serial port');
+        if (!/> inventory You carry/.test(s)) f.push('"inventory" not answered on the serial port');
+        if (scr.some(l => /facing|You carry|> look/.test(l))) f.push('the game on the screen');
+        if (m.smc.mouseLost) f.push('the mouse: ' + m.smc.mouseLost + ' packets lost');
         return f;
       },
       sdcard: true

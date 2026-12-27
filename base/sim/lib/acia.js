@@ -32,7 +32,7 @@ const KBD_DELAY = 150000;                                    // (A key at the ke
 function createAcia(env) {
   const wdc = !!env.wdc, paste = !!env.paste, clock = env.clock;
   const mult = Math.max(1, Math.round(clock / 3.579545));     // (The typist's cycles, against a 1.8D board's)
-  const KEY = 20000 * mult, KBD = KBD_DELAY * mult, WAIT = 2000000 * mult;
+  const KEY = 20000 * mult, KBD = (env.kbdDelay || KBD_DELAY) * mult, WAIT = 2000000 * mult;
   const ACIA_BAUD = RATES.map(r => r * (env.crystal || 14318180 / 8) / 1843200);
   const flow = env.flow !== 'none', flowLag = env.flowLag === undefined ? 2 : env.flowLag;
   const a = {

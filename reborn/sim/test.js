@@ -50,6 +50,7 @@ const scenes = require('./lib/scenes.js');
 const crypto = require('crypto');
 const dq0meaning = require('./lib/dq0meaning.js');
 const dq0inv = require('./lib/dq0inv.js');
+const screen = require('./lib/screen.js');
 
 const ROOT = path.join(__dirname, '..');
 const bin = (dir, n) => fs.readFileSync(path.join(ROOT, 'obj', dir, n + '.bin'));
@@ -70,7 +71,7 @@ function imageOf(t) {
     return fs.readFileSync(path.join(ROOT, '..', 'base', 'obj', b || 'modules', n + '.bin'));
   };
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), ...own.map(n => ({ file: n, data: own_(n) }))];
-  const hw = hwtest(), rf = romfs.manifest(path.join(ROOT, 'romfs', 'romfs.txt'));
+  const hw = hwtest(), rf = romfs.manifest(path.join(ROOT, 'romfs', 'romfs.txt')).map(f => t.onScreen && f.path === screen.SHELL.path ? screen.SHELL : f);
   const h = crypto.createHash('sha1').update(imageTools()).update(JSON.stringify([t.init, mods.map(x => [x.file, x.data.length]), rf.map(f => [f.path, f.data.length]), hw ? hw.length : -1]));
   for (const x of [...mods.map(x => x.data), ...(hw ? [hw] : []), ...rf.map(f => f.data)]) h.update(x);
   const file = path.join(ROOT, 'obj', 'imgcache', h.digest('hex') + '.bin');
@@ -143,7 +144,7 @@ function pcFolder(t, opt) {
 // f(t) a part, or null; sim/tools/lineprof.js's)
 const extra = [];
 function instrument(t) {
-  const parts = [dq0Instrument(t), guardInstrument(t), winargs.createCheck(t.name), ...extra.map(f => f(t))].filter(Boolean);
+  const parts = [t.onScreen ? screen.createScreen(image(t)) : null, dq0Instrument(t), guardInstrument(t), winargs.createCheck(t.name), ...extra.map(f => f(t))].filter(Boolean);
   if (!parts.length && !TRANSCRIPTS) return null;
   const shared = parts.map(p => p.boot && p.boot.sharedWrite).filter(Boolean);   // (Each part's look at a write to the hub's banks)
   return {
@@ -363,6 +364,10 @@ function duskOf(t) {
   } });
 }
 for (const t of tests) if (/^dq0/.test(t.name) && !t.hours) duskOf(t);
+// SCREEN=1: the dq0 tests played on the Vera X, at its keyboard, its mouse moving (sim/lib/screen.js), those that can be
+// (screen.why: a reason why not); with no test named, those alone.  A test marked screen: true, always
+const SCREEN = process.env.SCREEN === '1';
+for (const t of tests) if (t.screen || (SCREEN && /^dq0/.test(t.name) && !screen.why(t))) screen.put(t);
 // DQ0_ROLLS=N: every dq0 line typed with -R N (the dice's own offset: the same dungeon, other rolls), to find again
 // the rolls a test was written for when the dice change (the dice by who asks, 2026-10-30); a test's own -R kept.
 // DQ0_ROLLS=A-B: each dq0 test once more for each N from A to B, named NAME@N (node sim/test.js dq0cmd@1 dq0cmd@2 ...)
@@ -391,6 +396,7 @@ if (/^\d+-\d+$/.test(process.env.DQ0_ROLLS || '')) {
 }
 // RULES=NAME and no test named: of the list (all, or --near's), the meaning checks (the runner's restrict)
 function meaningOf(list) {
+  if (SCREEN) list = list.filter(t => t.onScreen);
   if (!RULES) return list;
   if (!tests.some(t => /^dq0/.test(t.name) && t.meaning)) { console.error('RULES=' + RULES + ': no dq0 test is a meaning check (meaning: true)'); process.exit(2); }
   return list.filter(t => /^dq0/.test(t.name) && t.meaning);

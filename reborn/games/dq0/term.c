@@ -198,12 +198,9 @@ unsigned char t_getkey (void)
     return c == '\r' ? '\n' : c;
 }
 
-/* The window's size: its consctl's size line (C R), else $COLUMNS and $LINES, else 80 by 24; and whether the console
-** shows its terminals both (the serial port's and the Vera X's screen: "terminal both"), and whether the screen has a
-** keyboard someone's typed at ("keyboard screen": the console's, the Vera X's) */
+/* The window's size: its consctl's size line (C R), else $COLUMNS and $LINES, else 80 by 24; and whether the console's
+** the Vera X's screen's ("terminal screen"; the serial port's another, "terminal serial": CONSOLES.md) */
 void size (void);                               /* (Part start_end's: its stub, bank.s) */
-static unsigned char both, kbd, whole;          /* (Both; the keyboard; the screen alone made so by the game, put
-                                                **   back as it ends) */
 #pragma code-name (push, "SW_start_end_CODE")   /* (The UI's part start_end: as the terminal's set up) */
 #pragma rodata-name (push, "SW_start_end_RODATA")
 
@@ -229,11 +226,10 @@ void s_size (void)
         if (*p == '\n') {
             ++p;
         }
-        if (!strncmp (p, "terminal both", 13)) {
-            both = 1;
-        }
-        if (!strncmp (p, "keyboard screen", 15)) {
-            kbd = 1;
+        if (!t_rate && !strncmp (p, "terminal sc", 11)) {
+            t_rate = 1;                         /* (The Vera X's: the words out as they're written, near enough, the
+                                                **   turns pace's quiet from then; the serial port's rate not theirs) */
+            t_begin ();
         }
         if (!strncmp (p, "size ", 5)) {
             tw = dnum (p + 5);
@@ -245,8 +241,8 @@ void s_size (void)
     if (!t_rate) {                              /* (A byte's time on the line, the turns pace's quiet's, hush.s's,
                                                 **   as the game starts: 256ths of a tick, rounded up, its 10 bits and
                                                 **   the driver's idle one, serial.inc's (two at 115200: the R65C51's);
-                                                **   9600's, the bring-up console's, else serctl's "bN"; 1 the Vera X's
-                                                **   screen alone, s_t_init's) */
+                                                **   9600's, the bring-up console's, else serctl's "bN"; the Vera X's
+                                                **   screen's 1, above) */
         t_begin ();                             /* (Its words out by now, the ticks' differences taken round
                                                 **   from here: hush.s's) */
         t_rate = 61;
@@ -286,23 +282,7 @@ void s_size (void)
 
 void s_t_init (void)
 {
-    static unsigned char once;
-
     size ();
-    if (!once) {                                /* (With a Vera X the game takes its whole screen, the user's: the
-                                                **   console's terminals both, as it starts, would make the window
-                                                **   the serial port's 80 by 24; put back as the game ends, t_end, not
-                                                **   before: hmchar's on it too.  Only if its keyboard's been typed
-                                                **   at: else the serial terminal's the only one, and stays on) */
-        once = 1;
-        if (both && kbd) {
-            consctl ("terminal screen");
-            whole = 1;
-            size ();
-            t_rate = 1;                         /* (The serial port's not the player's: the words out as they're
-                                                **   written, near enough, the turns pace's quiet from then) */
-        }
-    }
     if (tw < 40) {
         tw = 40;
     }
@@ -340,10 +320,6 @@ void t_away (void)
 void t_end (void)
 {
     t_away ();
-    if (whole) {
-        consctl ("terminal both");              /* (The console's terminals as they were) */
-        whole = 0;
-    }
 }
 
 /* The status line: only what's changed since it was last drawn (the clock's last digit, mostly), the cursor hidden

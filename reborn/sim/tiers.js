@@ -4,7 +4,8 @@
 //   report   before an agent reports: the suite's tests what's changed since REF can affect (--changed: the game's
 //            alone when only games/ changed; dq0answer at DQ0ANS_WAIT=0 among them), RULES=null's meaning tests of
 //            them, and the parser's checks when the grammar's changed (tests/areas.js's GRAMMAR's paths)
-//   lead     the lead's, once a round after all the merges: the whole suite on each board (dq0answer at 0), RULES=null's meaning
+//   lead     the lead's, once a round after all the merges: the whole suite on each board (dq0answer at 0), the game's tests
+//            on the Vera X on each board (SCREEN=1), RULES=null's meaning
 //            tests, the soaks (soak.js -n 200; -n 60 -fight 0.8; -n 20 -life 3 -same), dq0answer at DQ0ANS_WAIT=1 and 2, the parser's
 // Usage: node sim/test.js --tier report|lead [--changed REF] [-j N] [--seed N] [--list]
 //   --changed REF   report's REF (default: the repository's main branch, main, the merge base with it; else HEAD~1:
@@ -47,6 +48,7 @@ function steps(tier, o) {
   }
   if (tier === 'lead') return [
     suite('the whole suite on each board (dq0answer at DQ0ANS_WAIT=0)', { RULES: '', DQ0ANS_WAIT: '0' }, ['--board', 'both']),
+    suite('the game on the Vera X, its keyboard and mouse, on each board (SCREEN=1)', { RULES: '', DQ0ANS_WAIT: '0', SCREEN: '1' }, ['--board', 'both']),
     suite('RULES=null: the meaning tests', { RULES: 'null', DQ0ANS_WAIT: '0' }, []),
     { what: 'the soak: 200 seeds', env: { RULES: '' }, cmd: node('sim/tools/soak.js', '-n', '200', ...o.soak) },
     { what: 'the soak: 60 seeds, fights (-fight 0.8)', env: { RULES: '' }, cmd: node('sim/tools/soak.js', '-n', '60', '-fight', '0.8', ...o.soak) },
