@@ -38,14 +38,13 @@ hydra-os/tests/hyhydra/** -text
 # BASIC's suite (hydra-os/tests/basic): LF, its programs and scripts as BASIC reads them from the card, its outputs as
 # BASIC writes them (trailing spaces and all)
 hydra-os/tests/basic/** -text
+# HarnMaster's rules in HyForth and in hylang (games/lib), on the ROM disk byte for byte, as the rest of it: LF
+games/lib/forth/** -text
+games/lib/hylang/** -text
 # The numbers' speed programs (hydra-os/tests/speed): LF, as BASIC and hylang read them from the card
 hydra-os/tests/speed/** -text
 # The manual's shell tools (manual/tools: figures.sh, shot.sh): LF line ends on every checkout, as sh needs
 manual/tools/*.sh text eol=lf
-# Dingus Quest Zero's old save for the tests (hydra-os/tests/dq0/v7save: a version 7 save folder, as the game wrote it): bytes
-hydra-os/tests/dq0/v7save/** binary
-# And its version 8 save (hydra-os/tests/dq0/v8save: a version 8 save folder, kept by the game before move 2.8): bytes
-hydra-os/tests/dq0/v8save/** binary
 # cc65's fixes the build's cc65 has (base/tools/cc65, applied by the CI to upstream's source): cc65's own LF bytes
 base/tools/cc65/*.patch binary
 # The patched cc65 the build uses on Windows (base/tools/cc65/README.md): its files exactly as built, not converted
@@ -53,23 +52,23 @@ base/tools/cc65/win64_hydra/** -text
 # Dingus Quest Zero's text files the SD card has byte for byte (the stand-in themes, the inhabitants written by hand, hmchar in
 # hylang and in HyForth): CR LF on every checkout, as on Windows, where hydra-os/bin's images are made (a checkout with
 # LF line ends, Linux's, made another card)
-hydra-os/games/dq0d/inhabit.txt text eol=crlf
-hydra-os/games/dq0/themes/*.txt text eol=crlf
-hydra-os/games/hmchar/hmchar.hl text eol=crlf
-hydra-os/games/hmchar/hmchar.fs text eol=crlf
-hydra-os/games/hmchar/occupations.txt text eol=crlf
-hydra-os/games/dq0/town/scholar.txt text eol=crlf
-hydra-os/games/dq0/town/town.txt text eol=crlf
+games/dq0d/inhabit.txt text eol=crlf
+games/dq0/themes/*.txt text eol=crlf
+games/hmchar/hmchar.hl text eol=crlf
+games/hmchar/hmchar.fs text eol=crlf
+games/hmchar/occupations.txt text eol=crlf
+games/dq0/town/scholar.txt text eol=crlf
+games/dq0/town/town.txt text eol=crlf
 # surf's and textsurf's own pages (hydra-os/surfer), on the ROM disk byte for byte: the same
 hydra-os/surfer/*.idml text eol=crlf
 # Dingus Quest Zero's help, copied to the card as it is: CR LF everywhere
-hydra-os/games/dq0/help.txt text eol=crlf
+games/dq0/help.txt text eol=crlf
 # And its own shortcut words (the parser's commands.aliases), on the card as aliases.txt
-hydra-os/games/dq0/commands.aliases text eol=crlf
-# Dingus Quest Zero's swapped parts (hydra-os/games/*/parts.txt: a line a part, by name, its number its place, the
+games/dq0/commands.aliases text eol=crlf
+# Dingus Quest Zero's swapped parts (games/*/parts.txt: a line a part, by name, its number its place, the
 # build's): a merge keeps both sides' lines (git's union driver), so a part added on two branches merges with none
 # renumbered and no conflict; a part's line changed on both sides is kept twice, and the build names it (parts.js's read)
-hydra-os/games/*/parts.txt merge=union
+games/*/parts.txt merge=union
 
 # The board's GAL fuse maps (board/gal/*.jed): CR LF on every checkout, as CUPL wrote them on Windows; the transmission
 # checksum (the last line's) counts every byte from STX to ETX, so a checkout with LF line ends would not match it

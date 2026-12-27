@@ -15,15 +15,16 @@ everything committed since the merge base, everything staged or not, and the new
 
 - Each file maps to areas through the table in `tests/areas.js` (`rules`: the first rule that matches the path).
   For example, `base/kernel`, `hydra-os/modules/rc`, `hydra-os/sim` and `hydra-os/tools` run every test.
-  `hydra-os/games/` and `hydra-os/bank/` run the game's tests (dq0..., hmchar...). `hydra-os/modules/basic` runs BASIC's
+  `games/` runs the game's tests (dq0..., hmchar...; its own rules, `games/dq0/tests/areas.js`). `hydra-os/modules/basic` runs BASIC's
   tests and those that see the ROM's layout. `tests/mod/t_task` runs the tests that boot `t_task`. The design
   documents (`*.md` in games/, docs/, manual/) run nothing.
 - A path that no rule names runs **every** test. A `word:NAME` rule that matches no test runs every test too.
 - The tests are in suites, by area: `tests/suites/*.js` (the system's, BASIC's, HyForth's, hylang's, the sound's, the
-  PC tool's, the screen's, hmchar's, the numbers') and `tests/suites/dq0/*.js` (the game's, by subject: map, parser,
+  PC tool's, the screen's, the numbers') and `games/dq0/tests/suites/*.js` (the game's and hmchar's, by subject: map, parser,
   gear, fight, denizens, senses, body, time, save, theme, screen). Their shared helpers are in `tests/lib/common.js`
-  and `tests/lib/dq0.js` (dq0Typed, dq0Turns, dq0Ev, dq0Poke, dq0Check ...); a suite's own helpers are at its top.
-  `tests/tests.js` is the index: the suites in their order, and the exports `sim/test.js` and the tools use.
+  and `games/dq0/tests/lib/dq0.js` (dq0Typed, dq0Turns, dq0Ev, dq0Poke, dq0Check ...); a suite's own helpers are at its top.
+  `tests/tests.js` is the index: the suites in their order, the games' after the system's (`games/dq0/tests/tests.js`,
+  found by `tools/addon.js`), and the exports `sim/test.js` and the tools use.
 - A suite maps by its entries. A changed line inside a test's entry runs that test. A changed line in a helper (a
   top-level declaration, the suite's own or a helper module's) runs the tests whose entries use that helper, directly
   or through other helpers. A changed line in the requires or the exports runs every test. A changed comment outside
@@ -33,7 +34,7 @@ everything committed since the merge base, everything staged or not, and the new
   the languages' and libraries' (`basic`, `forth`, `hylang`, `asm`, `numbers`, `sound`: by the words in its entry
   and its helpers), `layout`, a test's own `area: [...]`, and the game's finer areas.
 - The game's finer areas are for `--near`: `fight`, `parser`, `map`, `gear`, `money`, `senses`, `denizens`, `theme`,
-  `time`, `body`, `save`, `screen` (`NEAR` in `tests/areas.js`, by the dq0 tests' names). A new dq0 test can go in
+  `time`, `body`, `save`, `screen` (`NEAR` in `games/dq0/tests/areas.js`, by the dq0 tests' names). A new dq0 test can go in
   one there, or take an entry tag `near: ['fight']`.
 
 `--near AREA,...` runs the tests of those areas, plus any tests named: `node sim/test.js dq0shield --near fight`.
@@ -54,7 +55,7 @@ once a build, not once a test.
 ## Scenes: a dq0 test taken up after its start
 
 Most dq0 tests boot, make a character and wait while the game grows its first dungeon (some 235M cycles at seed 1,
-310M at a generated theme's seed 123456789: several seconds) before their first command. `sim/lib/scenes.js` saves
+310M at a generated theme's seed 123456789: several seconds) before their first command. `games/dq0/tests/lib/scenes.js` saves
 the whole machine at two points of a test's input, the prompt waits just before and just after its first `dq0` line,
 in `obj/scenes`, and the next test whose input is the same up to there is taken up from it instead (its watchers
 given what the serial port gave before it). A scene's key is that input and the ROM's, the BIOS's and the SD card's
@@ -83,7 +84,7 @@ the run says so: `SKIP`.
 `SCREEN=1 node sim/test.js [NAME ...]` plays the game's tests on the Vera X, on whichever board the run's is
 (`--board both`: each). The machine has the card, a keyboard and a mouse. It boots HydraOS's own way, with rc as the
 screen's shell; the test's lines are typed at the keyboard, the mouse moves and clicks all the while, and the checks
-read what the screen's console sends the card in place of the serial port's bytes (`sim/lib/screen.js`). With no test
+read what the screen's console sends the card in place of the serial port's bytes (`games/dq0/tests/lib/screen.js`). With no test
 named it runs every game test that can be played there; `SERIAL` in that file lists those that can't, each with its
 reason. A key code or a mouse packet lost fails the test. No scenes: each test runs from its boot, so a run takes
 longer. A test marked `screen: true` (dq0vera, dq0verakeys, dq0veraplain, dq0verafull) is
@@ -127,7 +128,7 @@ stacks, 8 load). dq0guards makes each guard fire on purpose.
 rethought 2026-11-17: games/dq0/built/2026-11-17-d17.md), the RAM floors (the build's) and a silent start; and, as
 every test does, on a budget with a `max:` (the system's, the languages' and the other suites' budgets, and any of the
 game's not marked `trend: true`) and on the longest stretch with interrupts off past 200 cycles (`IRQ_OFF_MAX`,
-`tests/lib/common.js`; `../base/sim/test.js`). The targets, at 115,200 baud and 3.58 MHz (`tests/lib/trends.js`'s
+`tests/lib/common.js`; `../base/sim/test.js`). The targets, at 115,200 baud and 3.58 MHz (`games/dq0/tests/lib/trends.js`'s
 `D17`):
 
 - **A command's first letter** within a fifth of a second of its Enter, 720,000 cycles: every command, a look and
@@ -143,23 +144,23 @@ the rest hold their one run. A line is typed only once the character's free (dq0
 measure over its target is let off, by a list or by its trend.
 
 The trends are a budget marked `trend: true` and a measure a test keeps with `trends.js`'s `trend` (the game's
-timings), kept in `tests/trends.json`: a rise of more than 5% over it is noted in the
+timings), kept in `games/dq0/tests/trends.json`: a rise of more than 5% over it is noted in the
 test's report and after the tests, never failed. A target's measure is a trend too. After the tests, the summary lists
 the trends that rose, each target's measure over it (failed), and each past 90% of it (the headroom rule).
 
 To take a measure as it is now (a rise that's meant, a gain to keep, a new measure), run its test, then
 
-    node sim/tools/trends.js --update NAME ...
+    node ../games/dq0/tools/trends.js --update NAME ...
 
-and commit `tests/trends.json` with the reason. `node sim/tools/trends.js [NAME ...]` shows each measure beside its
+and commit `games/dq0/tests/trends.json` with the reason. `node ../games/dq0/tools/trends.js [NAME ...]` shows each measure beside its
 trend. A target's trend never lets it off its target.
 
 **Transcripts.** `TRANSCRIPTS=DIR node sim/test.js` saves each test's screen as `DIR/NAME.txt`. Run the suite before and
 after a change, then compare the two folders sentence by sentence:
 
-    node sim/tools/sentdiff.js BEFORE AFTER [NAME ...] [--quiet]
+    node ../games/dq0/tools/sentdiff.js BEFORE AFTER [NAME ...] [--quiet]
 
-Each sentence only in one run is shown with its counts. A test in `tests/noise.txt` (its words move with the tasks'
+Each sentence only in one run is shown with its counts. A test in `games/dq0/tests/noise.txt` (its words move with the tasks'
 timing, each with why), or a difference only in the list's noisy sentences, is marked as known noise; `--quiet`
 counts those without showing them. Any other difference is a change to what the player reads, to be meant.
 
@@ -169,7 +170,7 @@ first letter, the test's dq0Timer), then again with the machine's profile on fro
 first letter. The emulator is the same cycle for cycle at one build, so the window is exact (the second run says so
 if it isn't).
 
-    node sim/tools/lineprof.js TEST [LINE] [--nth N] [--list] [--top N] [--lead N] [--timeline N] [--out FILE]
+    node ../games/dq0/tools/lineprof.js TEST [LINE] [--nth N] [--list] [--top N] [--lead N] [--timeline N] [--out FILE]
 
 `--list` lists every line typed with its first letter; LINE (its first words) picks a line, the slowest of its
 typings unless `--nth N` (1 on: the test's own game, then the menacing and the played ones); no LINE, the slowest in
@@ -192,11 +193,11 @@ copied in) lands in it or not. Compare what a window holds, not one number again
 
 **The lag sweep** (speed10's sweeps, a tool since speed11, 2026-11-22). One suite run is one phase of each race between
 a line and the background's work. `SIM_PROMPT_LAG=N` (base/sim/lib/acia.js) types every line's first key N cycles
-later after its prompt, so the same test lands its lines at other phases (sim/lib/scenes.js keys a scene by the lag).
+later after its prompt, so the same test lands its lines at other phases (games/dq0/tests/lib/scenes.js keys a scene by the lag).
 The sweep runs each test once at each lag, side by side, and gathers every typing of every line in a game (not its dq0
 line or its quit, nor a soft question's yes or no unless `--all`):
 
-    node sim/tools/lineprof.js --sweep TEST ... [--lags L,L,...] [--jobs N] [--top N] [--seed N] [--all]
+    node ../games/dq0/tools/lineprof.js --sweep TEST ... [--lags L,L,...] [--jobs N] [--top N] [--seed N] [--all]
 
 For each test: its typings, their mean, how many are past 85%, 90% and 100% of D17's 720,000, and the worst; then the
 `--top` lines (15) by their worst, with the first letter at each lag. The lags are speed10's eight by default (0, 7000,
@@ -204,11 +205,11 @@ For each test: its typings, their mean, how many are past 85%, 90% and 100% of D
 once (the processors less one). A run whose test fails is said, with its failures. Lag 0 is not quite the suite's
 run: SIM_PROMPT_LAG unset and 0 are scenes of their own (scenes.js keys a scene by the variable as given), and the
 same line can land 30,000 cycles apart in them. The eight D17 tests at eight lags take some
-twenty minutes on eight processors. Profile a slow typing it finds with `SIM_PROMPT_LAG=N node sim/tools/lineprof.js
+twenty minutes on eight processors. Profile a slow typing it finds with `SIM_PROMPT_LAG=N node ../games/dq0/tools/lineprof.js
 TEST LINE --nth K` (the same lag, the same window).
 
 **A player's pause in a fight** (the user's T3, 2026-11-22: "the band of lines typed mid-fight is judged with a player's
-pause between lines, not back to back"). tests/lib/dq0.js's `dq0FightPause(m)`: a line typed at its prompt while the
+pause between lines, not back to back"). games/dq0/tests/lib/dq0.js's `dq0FightPause(m)`: a line typed at its prompt while the
 character's in a fight (its long task fighting on, or a denizen fighting) has its first key a second later
 (`PLAYER_PAUSE`, 3,579,545 cycles at 3.58 MHz: a quick player reading the fight's last words), not at once; and a test
 that types lines mid-round with no prompt waited for (dq0fightmid's and dq0felled's `MID_MARK`) types each once the
@@ -231,7 +232,7 @@ This runs, one step after another with one summary at the end:
   at DQ0ANS_WAIT=0 whenever the game changed.
 - `RULES=null node sim/test.js --changed=REF`: the meaning tests among those.
 - The parser's checks (`commandmatch-test.js`, `commandmatch-test.js --mean`, `commandcorpus.js`), when a grammar
-  file changed (`GRAMMAR` in `tests/areas.js`: `games/dq0/commands.*`, `games/dq0c/`, the command tools,
+  file changed (`GRAMMAR` in `games/dq0/tests/tiers.js`: `games/dq0/commands.*`, `games/dq0c/`, the command tools,
   `resolve.c`).
 
 `--tier report --changed REF` names the REF; without it the tier takes the same default as `--changed` (`main`, or
@@ -261,7 +262,7 @@ The selector errs on the side of running more. The lead's whole run each round c
 missed. The `tiers` test checks the selector itself:
 
 - The tests files read as entries.
-- Sample paths map to the tests they must run, and not to the tests they mustn't (`CASES` in `tests/areas.js`).
+- Sample paths map to the tests they must run, and not to the tests they mustn't (`CASES` in `tests/areas.js`, `cases` in the game's).
 - The suites' and the helper modules' lines map to their entries, their helpers' tests, or every test.
 - Every area a rule names is some test's.
 - `NEAR`'s names are tests.

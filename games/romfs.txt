@@ -1,0 +1,5 @@
+; romfs.txt - the games' files on HydraOS's ROM disk (/rom): put after hydra-os/romfs/romfs.txt's own (hydra-os/tools/
+; addon.js).  Each line: a path on the disk, then its source (from this folder).
+lib/forth/harn.fs   lib/forth/harn.fs           ; HarnMaster characters (lib harn), harn.h's for HyForth
+lib/hylang/harn.hl  lib/hylang/harn.hl          ; HarnMaster characters (use "harn"), harn.h's for hylang; its tests
+lib/hylang/harntest.hl lib/hylang/harntest.hl   ;   (use "harntest")

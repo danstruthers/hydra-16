@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const hyfuzz = require('../hyfuzz.js');
-const { MODULES, card, RC_LINES, shellCard, hylangCard, typed, clockOf, ticksAt } = require('../lib/common.js');
+const { MODULES, RC_LINES, shellCard, hylangCard, typed, clockOf, ticksAt } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 // hylang as the shell (hysh): the rc test's lines that stand alone at hylang -l's prompt (each runs in an rc of its own:

@@ -1,5 +1,5 @@
 // ****************************************************************************
-// objcache.js - the build's cache of what cc65, ca65 and od65 make (hydra-os/games/dq0/GAME-CRITIQUE.md's 7.2): a run
+// objcache.js - the build's cache of what cc65, ca65 and od65 make (games/dq0/GAME-CRITIQUE.md's 7.2): a run
 // whose every input is as it was at a run before gets that run's outputs, copied, instead of running the tool again.
 // A wrong hit is worse than a slow build, so a run is taken from the cache only when nothing it read can differ:
 //   - its key: the cache's format, the tool (its file's sha1: its version, however it was built), the folder it runs
@@ -63,7 +63,7 @@ const sha1 = (...parts) => { const h = crypto.createHash('sha1'); for (const p o
 const same = p => { const r = path.resolve(p); return WIN ? r.toLowerCase() : r; };   // (A path as the file system tells them apart)
 const kind = p => { try { const s = fs.statSync(p); return s.isFile() ? 1 : 2; } catch (e) { return 0; } };   // (0 none, 1 a file, 2 else)
 const under = (top, p) => { const r = path.relative(top, path.resolve(p)); return !r.startsWith('..') && !path.isAbsolute(r) ? r : null; };
-// A path as the records keep it: a file of the repository's from its top, "@/hydra-os/games/..."; another as it is
+// A path as the records keep it: a file of the repository's from its top, "@/hydra-os/programs/..."; another as it is
 const rel = (p, top = REPO) => { const r = under(top, p); return r === null ? path.resolve(p) : '@/' + r.split(path.sep).join('/'); };
 const abs = (r, top = REPO) => r.startsWith('@/') ? path.join(top, ...r.slice(2).split('/')) : r;
 

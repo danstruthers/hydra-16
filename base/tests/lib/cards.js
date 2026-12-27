@@ -1,6 +1,6 @@
 // ****************************************************************************
 // cards.js - SD cards for the tests' machines (sim/lib/sd.js): made in memory, or an image file's.  The base's tests' and
-// HydraOS's (hydra-os/tests/lib/common.js gives its suites imageCard).
+// HydraOS's (hydra-os/tests/lib/common.js gives its suites both).
 'use strict';
 const fs = require('fs');
 
@@ -19,7 +19,7 @@ function imageCard(dev, file, blocks) {
     read: n => written.get(n) || Buffer.concat([n * 512 < base.length ? base.subarray(n * 512, n * 512 + 512) : Buffer.alloc(0)], 512),
     write: (n, b) => written.set(n, Buffer.from(b)),
     save() { const fd = fs.openSync(file, 'r+'); for (const [n, b] of written) fs.writeSync(fd, b, 0, 512, n * 512); fs.closeSync(fd); },
-    // (Its blocks written, and put back: a test scene's, sim/lib/scenes.js, the machine's snapshot's)
+    // (Its blocks written, and put back: a test scene's, games/dq0/tests/lib/scenes.js, the machine's snapshot's)
     state: () => [...written].map(([n, b]) => [n, Uint8Array.from(b)]),
     restore(s) { written.clear(); for (const [n, b] of s) written.set(n, Buffer.from(b)); } };
 }

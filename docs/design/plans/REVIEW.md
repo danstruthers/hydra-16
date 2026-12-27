@@ -882,7 +882,15 @@ program (`program`), and has `node build.js prog DIR`; HydraOS's build calls the
 too.  `base/samples` has `counter`, moved, and `tinyos`: init with a shell, a driver, three programs on a ROM disk, in
 some 500 lines with its build and its test.  `load` and `runalarm` are the base's tests now, and `tinyos` is one: 40 in
 all.  `base/` copied out on its own builds and passes, and so does a copy of `tinyos` beside it with one line changed.  The
-[chapter](../../09-programming/your-own-os.md) walks through it.  7 is next.
+[chapter](../../09-programming/your-own-os.md) walks through it.
+
+7 is done: the games are in `games/` ([its README](../../../games/README.md)), and every ROM image and the card came out
+byte for byte the same.  HydraOS looks for the folder in one place, `hydra-os/tools/addon.js`, which reads
+`games/hydraos.js`: its programs, its lines of the ROM's, the ROM disk's and the card's lists, its steps of the build, its
+tests and what the emulator watches in them.  The game's tests, its tools and HârnMaster's rules (for C, HyForth and hylang)
+went with it.  `base/` and `hydra-os/` copied out without `games/` build, on three ROM chips and with no `gamerom.bin`, and
+the tests tried there pass (307 are left of 775).  Two things the game brought stay HydraOS's, being of use to any program:
+`dice`, and the library `unpack`.  8 is next.
 
 **If step 1 can't come soon,** do step 2 and mend the faults, and move no files till it has: after the rename, that
 merge has 380 conflicts, or 34 with a Git setting that then leaves 19 files silently behind in `reborn/`.  The reviewer

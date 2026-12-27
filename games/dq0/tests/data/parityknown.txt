@@ -1,0 +1,59 @@
+# parityknown.txt - the parity tests' known divergences (tests/suites/parity.js, phase C's generated parity tests, par1,
+# 2026-11-26): each a cell of the act x actor matrix that differs from the character's today, two paths that disagree (or one
+# the act table rules out that the world doesn't refuse).  The one-path rewrite (one-path.md 4.2) is to end each; a cell
+# listed here is its test's note, not its failure.  A divergence not listed fails its test, and so does one listed that no
+# longer differs: take it off as the step that ends it lands (the list only shrinks).
+#
+# CELL (acts.txt's row, /VARIANT a second scene of it)  TYPE (folk, beast, ally)  FIELDS (those that differ: t, noise, test,
+# effect, refusal, a comma's list sorted; path: no intent of an actor's does the act)  STEP (one-path.md 4.2's)  what
+
+# ---- Doors (dq0pardoor: wdoor.c, every actor's by wk.who; wport.c's den_portal): none left, a tool got out (a lock's lockpicks, its
+# key) its reach spent with the work that uses it, every actor's (B5, Ti1: one8's; the character's owed the next command before)
+
+# ---- A portcullis and a window (dq0parportal: wwin.c's portcullis and window, a window's shutters wdoor.c's): none left, the one
+# door deed (step 3) refuses a beast by the act table's hands
+
+# ---- Things (dq0parthing: things.c's, the character's; wthings.c's, wtake.c's, wfetch.c's, wdrag.c's, an actor's errands): a beast
+# refused by the act table's hands (its mouth a hand to carry, not to put, wear or drag: B8), a hold every actor's (FE_HOLD), the
+# take rule every handing's (one8's); none left, the gift's test the world's, every giver's (one17c's)
+
+# ---- A lid (dq0parlid2: the dagger taken from a shut case): none left, a closed one opened on a take's way and closed after
+# (WORLD-MODEL.md's Ac5, the user's, 2026-11-28: wfight.c's way_open, every actor's; its key turned, never picked nor forced;
+# locked with no key refused; a beast's mouth opens no lid, B8); the lid deed (wfight.c's lid_deed) every actor's, a robbery's reach too
+
+# ---- Lights (dq0parlight, dq0lightact: things.c's light and s_fill, the character's; wlink.c's den_light and things.c's s_den_fill, an
+# actor's): none left, one light verb (one11's): the kindle, douse and fill rows every actor's, a fire-maker's tries its long task, its
+# fire-maker held as it lights, a light got out of a closed pack by its way (Ac5); where an actor lights its mind's choice (no refusal)
+
+# ---- Search and hide (dq0parsearch: dq0w.c's door_work and s_hid_op, the character's; wsearch.c's den_search and hid_op, an actor's)
+search        folk   effect,noise                   3  the same minute and test (P_SEARCH -2); the character's find leaves the thing hidden and known to it alone (I_KNOWN), an actor's uncovers it for every looker; the character's search makes no noise of its own (the senses' busy noise), an actor's is told at the row's 2 (E_DEN DE_SEARCHES)
+search        ally   effect,noise                   3  as folk's
+search        beast  effect,noise,refusal,test      3  a beast's search (the row's minute, its noise) asks no test of a hidden thing and finds nothing; the character's tests it
+hide          folk   t                              2  neither hides here (no cover, wherever it's refused); an actor's refused hiding costs the row's 100 tenths, the character's nothing (its hiding the long task s_hid_op HO_GO, an actor's at once: one-path.md 5's 8)
+hide          beast  t                              2  as folk's
+hide          ally   t                              2  as folk's
+conceal       folk   path                           4  no intent of an actor's conceals a thing (a robber's stash at its home alone, wthings.c's FE_STASH)
+conceal       beast  path                           4  as folk's
+conceal       ally   path                           4  as folk's
+sniff         folk   path                           6  no intent of an actor's sniffs (a hunter by smell's sniff is its step's, wtrscent.c's STEP_SCENT): the step for every actor's
+sniff         beast  path                           6  as folk's
+sniff         ally   path                           6  as folk's
+track         folk   path                           6  no intent of an actor's follows tracks (the character's trace reading, wtrace.c's, its own)
+track         beast  path                           6  as folk's
+track         ally   path                           6  as folk's
+
+# ---- Digging and building (dq0pardig, par2: dq0w.c's start_dig and dig_on, the character's; wdig.c's s_den_dig, an actor's
+# I_KIT KT_DIG, the one dig_spell; wbuild.c's s_build, every actor's).  one-path.md 4.2 names no step for digging and building
+# (1.6 counts them done): their divergences are step 11's here (each act once, through the one code) till the plan names one
+digfound      beast  test                           11  a burrower's claws at a secret door in a masonry wall: B8's claws stand in for the dig row's hands and tool (the dig deed reads them, one10's), the referee asked (RS_DIG_QUERY) and nothing of them bites (DS_CANT): refused, no time (Ti1; half a spell given up before). The cell sets a pick against claws: their outcomes the referee's by the means, a data difference the cell can't compare (its own means' cell to come: the report's open question)
+dug           beast  noise,refusal,test             11  a burrower clears rubble with its claws (soil, the house's claws' rate: rf/dig.c), heard as every actor's dig (B8: its claws its means, the dig deed's, one10's); the cell compares it as a refusal (the dig row's two hands and tool), its means' cell to come: as digfound's
+dig           beast  test                           11  a burrower's claws at the rock (sandstone): refused, nothing bites (the referee's, by B8's means): as digfound's
+roof          beast  test                           11  a burrower's claws at shale ("too hard for them": rf/dig.c): refused, as dig's
+
+# ---- A flight (dq0parflight, par2: dq0w.c's s_climb, the character's "d"; wflight.c's s_den_flight, an actor's I_CLIMB)
+flight        folk   noise                          6  the same flight, the same time by each actor's own step (FLIGHT_T's form: a stairway down, 52 feet, half a step a foot) and the same end; an actor's coming out told at the flight row's 2 (E_DEN DE_MOVED), the character's crossing no noise of its own (the senses' busy noise, a walk's: as search's, dq0parsearch)
+flight        beast  noise                          6  as folk's
+flight        ally   noise                          6  as folk's
+
+# ---- A helpless body (dq0parrob, par2: a cloak taken from a body, things.c's and wtake.c's take; the character robbing a
+# bandit senseless, the minds' SW_ROB and SW_FILCH, the world's FE_ROBBED; an actor robbing the character senseless, FE_ROB)

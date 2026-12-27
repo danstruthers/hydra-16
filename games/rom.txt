@@ -1,0 +1,10 @@
+; rom.txt - the games' modules in the paged ROM, after hydra-os/modules/rom.txt's own (hydra-os/tools/addon.js).
+; "game NAME" is a game's module: in the game ROM chip, U36 (banks $60-$7F, bin/gamerom.bin), not the system's three,
+; and listed there, in U36's own list of the game's modules ($DF00 of bank $60), not in the module directory, which
+; names the system's alone: so every game change is that chip's alone, a new module or one grown into another bank
+; too (the user's, 2026-12-21, and 2026-12-09's before it: dq0/DECISIONS.md; base/tools/romimg.js's game and GD_*).
+; This file is the one place that says which modules are the game's.
+game        dq0lib      ; (Dingus Quest Zero's own library: its tasks' shared code, dq0/dq0lib.inc; dq0/modules/dq0lib)
+game        dq0wrom     ; (Dingus Quest Zero's world's code in the paged ROM: dq0w's link's ROM area, A1's, dq0/tools/task.js's modules)
+game        dq0rom      ; (Its UI's code in the paged ROM: dq0's link's ROM area, A1's stage 2)
+game        dq0prom     ; (Its senses' code in the paged ROM: dq0p's link's ROM area, farlook's, 2026-12-17)

@@ -1,7 +1,7 @@
 // ****************************************************************************
 // tests.js - the tests sim/test.js runs, in order: the index of the suites (suites/: the system's, the languages',
-// the sound's, the screen's ...; suites/dq0/: the game's, by subject), their helpers in lib/ (common.js, dq0.js).  Each boots a paged ROM of the system's modules and its own
-// (tests/mod), with one of them as init, and runs till init says "NAME: PASS" or "NAME: FAIL" (or the cycles run
+// the sound's, the screen's ...), their helpers in lib/ (common.js); then the games', if they're there (tools/addon.js:
+// ../../games/dq0/tests/tests.js).  Each boots a paged ROM of the system's modules and its own (tests/mod), with one of them as init, and runs till init says "NAME: PASS" or "NAME: FAIL" (or the cycles run
 // out).  A test module's lines are "ok - ..." or "not ok - ..." (tests/mod/testlib.inc).
 //
 //   name, what       the test
@@ -25,7 +25,7 @@
 // Every test also checks the longest IRQs-off stretch after the boot (IRQ_OFF_MAX).
 'use strict';
 const { IRQ_OFF_MAX, sdcardOf } = require('./lib/common.js');
-const { dq0Check, dq0Rec } = require('./lib/dq0.js');
+const { addon } = require('../tools/addon.js');
 
 // The suites, in their order (sim/test.js runs them so; the selector, ../../base/sim/select.js, reads each as a tests file:
 // files, its path from the repository's top -> the tests it makes; helpers, the modules whose helpers they use)
@@ -40,28 +40,14 @@ const SUITES = [
   'suites/numbers.js',
   'suites/sound.js',
   'suites/pc.js',
-  'suites/screen.js',
-  'suites/hmchar.js',
-  'suites/dq0/map.js',
-  'suites/dq0/parser.js',
-  'suites/dq0/gear.js',
-  'suites/dq0/fight.js',
-  'suites/dq0/denizens.js',
-  'suites/dq0/senses.js',
-  'suites/dq0/body.js',
-  'suites/dq0/time.js',
-  'suites/dq0/save.js',
-  'suites/dq0/theme.js',
-  'suites/dq0/screen.js',
-  'suites/dq0/guards.js',
-  'suites/dq0/scene.js',
-  'suites/dq0/parity.js'
+  'suites/screen.js'
 ];
 const files = {}, tests = [];
 for (const f of SUITES) { const list = require('./' + f).tests; files['hydra-os/tests/' + f] = list; tests.push(...list); }
+const its = addon.tests || { files: {}, helpers: [] };
+for (const [f, list] of Object.entries(its.files)) { files[f] = list; tests.push(...list); }
 
-module.exports = { IRQ_OFF_MAX, tests, files, helpers: ['base/tests/lib/cards.js', 'hydra-os/tests/lib/common.js', 'hydra-os/tests/lib/dq0.js'], dq0Check, sdcardOf,
-  dq0Rec };                                         // (sdcardOf: sim/tools/soak.js's games, the SD card's in device 0; dq0Rec: its scenes')
+module.exports = { IRQ_OFF_MAX, tests, files, helpers: ['base/tests/lib/cards.js', 'hydra-os/tests/lib/common.js', ...its.helpers] };
 
 // The tests that run a sample, or play a song of the SD card's: its image in SD device 0
 for (const t of tests) if (t.sdcard) sdcardOf(t);

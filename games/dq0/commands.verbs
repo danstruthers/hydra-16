@@ -1,0 +1,713 @@
+# commands.verbs - Dingus Quest Zero's verbs as data (the plan's "Verbs are data"): each verb, the words that say it,
+# the action it makes (commands.actions' VB_*: actions.h) by the phrase's shape, the thing it takes when none is said,
+# its own value for the game, the skill it tests and whether it's a long task.  The parser (games/dq0c, cmdmean.s)
+# reads them compiled (tools/commandwords.js's encode, a part of dq0c.dat, in a bank of dq0c's own) and gives the
+# UI a command (hub.h's struct cmd: the action and its roles); tools/commandwords.js is the host's reference.  A
+# new phrasing is a word or a field here; a new verb a line; a new action a line of commands.actions and the game's
+# code for it.
+#
+# [verbs]: a verb a line, its name, then its fields (name=value; none needed but one action):
+#   alone=VB_*     the action when nothing follows the verb (no thing, no way): the thing's, its default filling it,
+#                  if none's given
+#   thing=VB_*     with a thing ("look at the wall")
+#   way=VB_*       with a way and no thing ("look north"): the thing's, if none's given (the way where it lies)
+#   WORD=VB_*      with a thing, that word straight after the verb ("look through the window", "look around the
+#                  corner"): a preposition's own meaning for the verb
+#   unsaid=        the thing when none is said: place (where the character is), last (the last thing named), near
+#                  (the last thing named, else the things near: which, asked; none, said so), front (what's in
+#                  front), target (the target, else the nearest foe), hand (what's in hand), none (it must be said)
+#   aux=           the verb's own value for the game (struct cmd's aux): the things' request it is (IO_*), the
+#                  denizens' sway (SW_*), what a blow strikes with (SK_*), an ally's request (OR_*)
+#   skill=         the skill it tests (rs.h's P_*: the referee's)
+#   task=          a long task, of its kind (hub.h's LT_*: interruptible, "stop" ends it)
+#   aspects=1      a thing's aspects said after it are its aux (commands.words' [aspects]: "examine the value of the
+#                  sword", "search the chest for traps"), the verb's own aux if none is
+#
+# [words]: a word (or words: a verb of several, matched before one of one) = the verb it says, as a line's first;
+# each also as the root its alias gives (commands.aliases: "peer" is look's, "attack" fight's).  A line that begins
+# with none is a way, or a thing, alone: going there (move's).
+#
+# [turns]: a verb and a word = another verb: the verb made that one by its thing's name, the thing then none ("look at
+# the floor" the floor's look, "follow the tracks" a track), or by its own preposition, the grammar's ("look under the
+# table" a search of it), each of them in turn, anywhere in the line ("search around for": a grope, then a seek; "put
+# the goblin in a headlock": a hold).  (2026-11-17, phase B: the floor's, the wall's, the tracks' and the search's
+# phrase verbs gone)
+
+[verbs]
+move        way=VB_MOVE_DIRECTION thing=VB_MOVE_TOWARD alone=VB_MOVE_DIRECTION unsaid=none task=LT_WALK
+enter       thing=VB_ENTER unsaid=front
+approach    thing=VB_APPROACH_OBJECT unsaid=none task=LT_WALK
+look        alone=VB_OBSERVE_LOCALE thing=VB_OBSERVE_OBJECT way=VB_OBSERVE_DIRECTION through=VB_OBSERVE_THROUGH around=VB_OBSERVE_AROUND for=VB_FIND_OBJECT in=VB_OBSERVE_IN into=VB_OBSERVE_IN inside=VB_OBSERVE_IN on=VB_OBSERVE_IN unsaid=place skill=P_NOTICE_SIGHT
+examine     alone=VB_EXAMINE_LOCALE thing=VB_EXAMINE_OBJECT unsaid=place aspects=1
+assess      thing=VB_EXAMINE_OBJECT unsaid=last aux=EX_VALUE skill=P_APPRAISE aspects=1    # (new, 2026-10-22: a thing's
+judge       thing=VB_EXAMINE_OBJECT unsaid=last aux=EX_QUALITY skill=P_APPRAISE aspects=1  #   value judged, its quality,
+appraise    thing=VB_EXAMINE_OBJECT unsaid=last aux=EX_BOTH skill=P_APPRAISE aspects=1     #   both; its weight felt, its
+heft        thing=VB_EXAMINE_OBJECT unsaid=last aux=EX_WEIGHT aspects=1                    #   condition looked over)
+condition   thing=VB_EXAMINE_OBJECT unsaid=last aux=EX_COND aspects=1
+search      thing=VB_SEARCH unsaid=place skill=P_SEARCH task=LT_SEARCH aspects=1
+seek        thing=VB_SEARCH unsaid=place aux=SR_FOR skill=P_SEARCH task=LT_SEARCH aspects=1     # (new, 2026-10-22: a search
+grope       thing=VB_SEARCH unsaid=place aux=SR_NEAR skill=P_SEARCH task=LT_SEARCH aspects=1    #   for a thing; within reach)
+turn        way=VB_FACE_DIRECTION unsaid=none
+face        way=VB_FACE_DIRECTION unsaid=none
+climb       thing=VB_CLIMB way=VB_CLIMB alone=VB_CLIMB unsaid=front skill=P_CLIMB task=LT_CLIMB
+jump        thing=VB_JUMP way=VB_JUMP alone=VB_JUMP skill=P_JUMP
+open        thing=VB_OPEN_OBJECT unsaid=front aux=PA_OPEN
+close       thing=VB_CLOSE_OBJECT unsaid=front aux=PA_CLOSE
+slam        thing=VB_CLOSE_OBJECT unsaid=front aux=PA_SLAM      # (new, 2026-11-21: shut, louder, a fleeing denizen's
+                                                                #   own: the one-path plan's stage 2, closures)
+unlock      thing=VB_UNLOCK_OBJECT unsaid=front aux=PA_UNLOCK skill=P_PICKLOCK
+picklock    thing=VB_UNLOCK_OBJECT unsaid=front aux=PA_PICK skill=P_PICKLOCK     # (A lock picked, no key tried: "pick the
+                                                                     #   lock", the user's, 2026-11-17)
+lock        thing=VB_LOCK_OBJECT unsaid=front
+force       thing=VB_FORCE_OBJECT unsaid=front aux=PA_FORCE skill=P_FORCE
+raise       thing=VB_RAISE_OBJECT unsaid=front aux=PA_RAISE skill=P_LIFT
+lower       thing=VB_LOWER_OBJECT unsaid=front aux=PA_LOWER
+break       thing=VB_BREAK_OBJECT unsaid=front aux=PA_BREAK task=LT_BATTER
+bend        thing=VB_BEND_OBJECT unsaid=front aux=PA_BEND skill=P_FORCE
+disarm      thing=VB_DISARM_OBJECT unsaid=front aux=PA_DISARM skill=P_DISARM
+bar         thing=VB_BAR_OBJECT unsaid=front aux=PA_BAR
+unbar       thing=VB_BAR_OBJECT alone=VB_BAR_OBJECT unsaid=front aux=PA_LIFT     # (new, 2026-11-02: its bar lifted out, the door left shut)
+dig         thing=VB_DIG way=VB_DIG unsaid=none skill=P_DIG task=LT_DIG
+get         thing=VB_RETRIEVE_OBJECT unsaid=near aux=IO_GET
+drop        thing=VB_DROP_OBJECT unsaid=last aux=IO_DROP
+put         thing=VB_PUT_OBJECT unsaid=last aux=IO_PUT
+hang        thing=VB_HANG_OBJECT unsaid=last aux=IO_PUT
+tie         thing=VB_TIE_OBJECT unsaid=last                                      # (new, 2026-11-04: a rope tied off, let down;
+untie       thing=VB_UNTIE_OBJECT unsaid=last                                    #   untied; a sack's tie)
+don         thing=VB_EQUIP_OBJECT unsaid=last aux=IO_DON
+wear        thing=VB_EQUIP_OBJECT unsaid=last aux=IO_DON_WORN                    # (2026-11-09, the user's: worn only, a
+                                                                                 #   sword not held instead: DECISIONS.md's)
+wield       thing=VB_EQUIP_OBJECT unsaid=last aux=IO_HOLD
+hold        thing=VB_HOLD_OBJECT unsaid=last aux=IO_HOLD
+doff        thing=VB_UNEQUIP_OBJECT unsaid=last aux=IO_DOFF
+stow        thing=VB_UNEQUIP_OBJECT unsaid=last aux=IO_STOW
+light       thing=VB_LIGHT_OBJECT unsaid=hand aux=IO_LIGHT
+douse       thing=VB_EXTINGUISH_OBJECT unsaid=hand aux=IO_DOUSE
+hide        thing=VB_HIDE unsaid=none skill=P_CONCEAL
+read        thing=VB_READ_OBJECT unsaid=last
+copy        thing=VB_READ_OBJECT unsaid=last skill=P_DRAW     # (A writing copied onto a sheet: read.c's, the plan's step 9)
+use         thing=VB_USE_OBJECT unsaid=last
+combine     thing=VB_COMBINE_OBJECT unsaid=none
+wait        alone=VB_WAIT thing=VB_WAIT unsaid=none task=LT_WAIT
+map         alone=VB_META_MAP
+sheet       alone=VB_META_SHEET
+help        alone=VB_META_HELP
+pause       alone=VB_META_PAUSE
+quit        alone=VB_META_QUIT
+save        alone=VB_META_SAVE
+inventory   alone=VB_META_INVENTORY
+status      alone=VB_META_STATUS
+time        alone=VB_META_TIME                                       # (new, 2026-10-31: the time of day believed)
+attack      thing=VB_ATTACK_OBJECT unsaid=target aux=SK_BEST
+punch       thing=VB_ATTACK_OBJECT unsaid=target aux=SK_PUNCH
+kick        thing=VB_ATTACK_OBJECT unsaid=target aux=SK_KICK
+headbutt    thing=VB_ATTACK_OBJECT unsaid=target aux=SK_HEAD
+grapple     thing=VB_GRAPPLE_OBJECT unsaid=target aux=GM_HOLD            # (new, 2026-11-09: HarnMaster's grappling,
+letgo       alone=VB_GRAPPLE_OBJECT thing=VB_GRAPPLE_OBJECT aux=GM_LETGO #   HOUSE.md's: its move the word's, blows.c's
+                                                                         #   grapple (one verb: dq0c's records full); the
+                                                                         #   hold let go.  "Hold" and "throw" a denizen
+                                                                         #   beside a grapple's too: the handlers')
+defend      thing=VB_DEFEND unsaid=none aux=D_AUTO
+dodge       alone=VB_DEFEND thing=VB_DEFEND aux=D_DODGE
+block       alone=VB_DEFEND thing=VB_DEFEND aux=D_BLOCK
+talk        thing=VB_TELL_OBJECT unsaid=none aux=SW_TALK task=LT_TALK
+persuade    thing=VB_PERSUADE unsaid=none aux=SW_PERSUADE skill=P_PERSUADE task=LT_TALK
+deceive     thing=VB_DECEIVE unsaid=none aux=SW_DECEIVE skill=P_DECEIVE task=LT_TALK
+bluff       thing=VB_FAST_TALK unsaid=none aux=SW_DECEIVE skill=P_DECEIVE task=LT_TALK
+threaten    thing=VB_THREATEN unsaid=none aux=SW_THREATEN skill=P_INTIMIDATE
+intimidate  thing=VB_INTIMIDATE unsaid=none aux=SW_THREATEN skill=P_INTIMIDATE
+calm        thing=VB_CALM unsaid=none aux=SW_CALM skill=P_ANIMALS task=LT_TALK
+befriend    thing=VB_BEFRIEND unsaid=none aux=SW_BEFRIEND skill=P_ANIMALS task=LT_TALK
+tell        thing=VB_TELL_OBJECT unsaid=none aux=SW_ORDER
+command     thing=VB_ORDER unsaid=none aux=SW_ORDER
+come        alone=VB_ALLY_COME thing=VB_ALLY_COME aux=SW_ORDER
+stay        alone=VB_ALLY_STAY thing=VB_ALLY_STAY aux=SW_ORDER
+dismiss     thing=VB_ALLY_DISMISS unsaid=none aux=SW_ORDER
+name        thing=VB_NAME_OBJECT room=VB_NAME_PLACE place=VB_NAME_PLACE unsaid=none aux=SW_NAME
+throw       thing=VB_THROW_OBJECT unsaid=hand
+target      thing=VB_TARGET_SET alone=VB_TARGET_SHOW unsaid=none
+stop        alone=VB_STOP thing=VB_STOP
+step        way=VB_STEP_DIRECTION alone=VB_STEP_DIRECTION
+shoot       thing=VB_SHOOT_OBJECT unsaid=target
+load        thing=VB_LOAD_OBJECT unsaid=hand
+gather      thing=VB_GATHER_OBJECT alone=VB_GATHER_OBJECT unsaid=none
+say         alone=VB_SAY thing=VB_SAY
+cast        alone=VB_CAST_SPELL thing=VB_CAST_SPELL
+eat         thing=VB_EAT_OBJECT unsaid=none
+drink       alone=VB_DRINK thing=VB_DRINK
+swim        alone=VB_SWIM thing=VB_SWIM way=VB_SWIM skill=P_SWIM
+find        thing=VB_FIND_OBJECT unsaid=none
+where       alone=VB_WHERE
+listen      alone=VB_LISTEN thing=VB_LISTEN way=VB_LISTEN skill=P_NOTICE_SOUND
+smell       alone=VB_SMELL thing=VB_SMELL way=VB_SMELL skill=P_NOTICE_SMELL
+track       alone=VB_TRACK thing=VB_TRACK skill=P_TRACK task=LT_WALK aux=TRC_TRACK
+floorlook   alone=VB_TRACK thing=VB_TRACK aux=TRC_FLOOR    # (new, slice 4.1: the floor looked at, its traces seen)
+walllook    alone=VB_TRACK thing=VB_TRACK aux=TRC_WALL     # (new, slice 4.10: the wall ahead looked at, its rock)
+sleep       alone=VB_SLEEP thing=VB_SLEEP task=LT_SLEEP
+sit         alone=VB_SIT thing=VB_SIT
+stand       alone=VB_STAND
+crouch      alone=VB_CROUCH
+pretend     thing=VB_PRETEND unsaid=none
+leave       alone=VB_LEAVE thing=VB_LEAVE way=VB_LEAVE task=LT_WALK
+wake        alone=VB_WAKE thing=VB_WAKE
+sneak       alone=VB_SNEAK way=VB_SNEAK skill=P_STEALTH task=LT_WALK
+knock       thing=VB_KNOCK_OBJECT unsaid=front
+push        thing=VB_PUSH_OBJECT unsaid=front skill=P_FORCE
+pull        thing=VB_PULL_OBJECT unsaid=front skill=P_FORCE
+give        thing=VB_GIVE_OBJECT unsaid=last
+fill        thing=VB_FILL_OBJECT unsaid=last
+dip         thing=VB_FILL_OBJECT unsaid=last
+taste       thing=VB_TASTE_OBJECT unsaid=last
+touch       thing=VB_TOUCH_OBJECT unsaid=front
+flee        alone=VB_FLEE way=VB_FLEE task=LT_WALK
+follow      alone=VB_ALLY_COME thing=VB_FOLLOW_OBJECT aux=SW_ORDER   # (2026-11-10: "follow the rat" trailed; "follow me" the ally's still, hmove.c's)
+again       alone=VB_REPEAT
+engage      thing=VB_ENGAGE unsaid=target
+disengage   alone=VB_DISENGAGE way=VB_DISENGAGE
+pray        alone=VB_PRAY thing=VB_PRAY_FOR task=LT_WAIT
+charge      alone=VB_CHARGE
+dispel      thing=VB_DISPEL unsaid=none
+release     thing=VB_RELEASE_PRINCIPLE unsaid=none
+memorize    thing=VB_MEMORIZE unsaid=none
+possess     thing=VB_POSSESS unsaid=none
+taunt       thing=VB_TAUNT unsaid=none
+untarget    alone=VB_TARGET_CLEAR
+pace        alone=VB_PACE_SHOW thing=VB_SET_PACE
+double      alone=VB_SET_PACE
+liedown     alone=VB_LIE_DOWN
+pass        alone=VB_PASS
+intervene   alone=VB_CALL_INTERVENTION thing=VB_CALL_INTERVENTION
+invoke      alone=VB_INVOKE thing=VB_INVOKE
+learn       thing=VB_LEARN_SPELL divination=VB_LEARN_INVOCATION baptism=VB_LEARN_INVOCATION passage=VB_LEARN_INVOCATION consecration=VB_LEARN_INVOCATION exorcism=VB_LEARN_INVOCATION curse=VB_LEARN_INVOCATION blessing=VB_LEARN_INVOCATION balefire=VB_LEARN_INVOCATION unsaid=none
+fasting     alone=VB_FASTING
+unmemorize  thing=VB_UNMEMORIZE unsaid=none
+research    thing=VB_RESEARCH unsaid=none
+counter     thing=VB_COUNTER unsaid=none
+talent      alone=VB_USE_TALENT thing=VB_USE_TALENT
+link        thing=VB_LINK_MIND unsaid=none
+orate       alone=VB_ORATE thing=VB_ORATE
+swap        alone=VB_SWAP_HANDS thing=VB_SWAP_HANDS                  # (new, slice 4.1b: what's in the hands changed over)
+tend        alone=VB_TEND thing=VB_TEND unsaid=none skill=P_FIRST_AID task=LT_TEND   # (new, slice 4.3: first aid)
+buy         thing=VB_TRADE unsaid=none aux=SW_BUY                    # (new, 2026-11-02: the market, DENIZENS.md's
+sell        thing=VB_TRADE unsaid=last aux=SW_SELL                   #   trading: bought from one, sold to one, its
+quote       thing=VB_TRADE unsaid=last aux=SW_PRICE                  #   price asked, what it would give, haggled
+bid         thing=VB_TRADE unsaid=last aux=SW_OFFER                  #   over; one entertained: sung to, played
+haggle      thing=VB_TRADE alone=VB_TRADE unsaid=last aux=SW_HAGGLE  #   for, danced for, the verb said the skill)
+entertain   thing=VB_TRADE alone=VB_TRADE aux=SW_ENTERTAIN
+rip         thing=VB_RIP_OBJECT unsaid=last aux=IO_RIP               # (new, 2026-11-10: a cloth torn up for bandages,
+                                                                     #   HOUSE.md's bandages)
+# (2026-11-17, phase B: the verbs the UI read the line again for, each its own row, its value its aux: dq0c's records
+# no longer full, a word's verb its dictionary entry's)
+wash        thing=VB_RIP_OBJECT unsaid=last aux=IO_WASH              # (A cloth washed: the things' IO_WASH)
+sharpen     thing=VB_FILL_OBJECT unsaid=last aux=IO_SHARP            # (A blade sharpened: "sharpen", "hone", "whet")
+dive        alone=VB_SWIM thing=VB_SWIM way=VB_SWIM skill=P_SWIM aux=1   # (Under on purpose, as "swim down")
+climbout    thing=VB_CLIMB way=VB_CLIMB alone=VB_CLIMB unsaid=front skill=P_CLIMB task=LT_CLIMB aux=1   # (Up and out: "climb
+                                                                     #   out", "climb out of the well")
+getoff      thing=VB_CLIMB way=VB_CLIMB alone=VB_CLIMB unsaid=front skill=P_CLIMB task=LT_CLIMB aux=2   # (Down: "get off")
+unfast      alone=VB_FASTING aux=1                                   # (The vow ended: "break my fast")
+kneel       alone=VB_CROUCH aux=POS_KNEELING                         # (Kneeling, not crouching)
+rest        alone=VB_SLEEP thing=VB_SLEEP task=LT_SLEEP aux=1        # (A rest, not a sleep: its aux 1; a short one
+shortsleep  alone=VB_SLEEP thing=VB_SLEEP task=LT_SLEEP aux=2        #   2, half an hour)
+shortrest   alone=VB_SLEEP thing=VB_SLEEP task=LT_SLEEP aux=3
+retend      alone=VB_TEND thing=VB_TEND unsaid=none skill=P_FIRST_AID task=LT_TEND aux=1   # (A dressing changed: "change the
+                                                                     #   bandage on my arm")
+watch       alone=VB_WAIT thing=VB_WAIT unsaid=none task=LT_WAIT aux=15   # (The sky watched, its minutes: "watch the sun",
+watchstars  alone=VB_WAIT thing=VB_WAIT unsaid=none task=LT_WAIT aux=30   #   "the sky"; the stars half an hour)
+fastcharge  alone=VB_CHARGE aux=1                                    # (A sprint at the foe, not a run: "fast charge")
+yell        alone=VB_SAY thing=VB_SAY aux=6                          # (Its loudness: a yell's; a whisper's; say's 0, the
+whisper     alone=VB_SAY thing=VB_SAY aux=1                          #   speech's, 3)
+empty       thing=VB_EMPTY_OBJECT unsaid=last aux=IO_EMPTY           # (Its things put out, a liquid poured away: P4, 2026-11-18)
+rob         thing=VB_THREATEN unsaid=none aux=AX_ROB                 # (One helpless robbed, its coins filched: the
+filch       thing=VB_THREATEN from=VB_THREATEN unsaid=none aux=AX_FILCH skill=P_STEALTH   #   character's, the one-path plan's stage 2, 2026-11-23)
+hangdoor    alone=VB_BUILD thing=VB_BUILD unsaid=none aux=BD_HANG skill=P_TIMBER   # (A broken door's leaf mended and hung
+wallup      alone=VB_BUILD thing=VB_BUILD unsaid=none aux=BD_WALL skill=P_MASONRY  #   again: "hang the door"; a passage walled
+                                                                        #   up: "wall up the way": the user's, 2026-11-23)
+
+[words]
+change facing = face
+clear target = untarget
+slow walk = move
+double time = double
+fast charge = fastcharge
+fast talk = bluff
+tread water = swim
+break my fast = unfast
+short rest = shortrest
+short sleep = shortsleep
+get up = stand
+change hands = swap
+change my hands = swap
+lie down = liedown
+lay down = liedown
+go prone = liedown
+run away = flee
+back away = disengage
+back off = disengage
+break off = disengage
+pass the time = wait
+call on = intervene
+sense a lie = examine
+mental bolt = talent
+turn on = light
+turn off = douse
+take a gander = look
+take a look = look
+take a close look = examine
+head butt = headbutt
+look closely = examine
+look close = examine
+look in detail = examine
+close look = examine
+really look = examine
+pick up = get
+pick the lock = picklock
+pick its lock = picklock
+pick lock = picklock
+lie on = liedown
+lie down on = liedown
+put out = douse
+take off = doff
+put on = wear
+put down = drop
+set down = drop
+shrug off = drop
+shrug = drop
+put away = stow
+where is = find
+where am = where
+where = where
+aim at = target
+make use of = use
+make my way = move
+find my way = move
+move = move
+mv = move
+walk = move
+go = move
+trundle = move
+mosey = move
+saunter = move
+run = move
+crawl = move
+hop = move
+head = move
+m = map
+enter = enter
+approach = approach
+look = look
+peer = look
+peek = look                                 # (new, 2026-11-14: "peek through the spy-hole")
+gaze = look
+gander = look
+examine = examine
+inspect = examine
+x = examine
+check = examine                             # (new, 2026-10-22: a closer look, and a thing's aspects: "check its condition")
+study = examine
+determine = examine
+assess = assess
+value = assess
+price = assess
+worth = assess
+what is = assess
+appraise = appraise
+heft = heft
+weigh = heft
+weight = heft
+quality = judge
+how well made is = judge
+condition = condition
+search = search
+grope = grope
+turn = turn
+face = face
+climb = climb
+climb out = climbout
+get out of = climbout
+get on = climb
+get onto = climb
+get off = getoff
+get in = enter
+in = enter
+get out = leave
+out = leave
+jump = jump
+j = jump
+open = open
+o = open
+close = close
+shut = close
+slam = slam
+unlock = unlock
+pick = get
+lock = lock
+force = force
+dig = dig
+mine = dig
+don = wear
+wear = wear
+equip = don
+ready = wield
+wield = wield
+hold = hold
+grip = hold
+grasp = hold
+brandish = wield
+doff = doff
+remove = doff
+unequip = doff
+store = stow
+stow = stow
+pack = stow
+put = put
+place = put
+set = put
+lay = put
+hang = hang
+tie = tie
+fasten = tie
+let down = tie
+let = tie
+untie = untie
+unfasten = untie
+sheathe = hang
+get = get
+take = get
+grab = get
+acquire = get
+drop = drop
+light = light
+douse = douse
+extinguish = douse
+quench = douse
+wait = wait
+z = wait
+map = map
+sheet = sheet
+skills = sheet
+help = help
+? = help
+pause = pause
+quit = quit
+q = quit
+save = save
+inventory = inventory
+inv = inventory
+i = inventory
+status = status
+time = time
+what time is it = time
+how much will you give = bid
+what will you give = bid
+what would you give = bid
+how much = quote
+watch the sun = watch
+watch the sky = watch
+watch the stars = watchstars
+hide = hide
+conceal = hide
+stash = hide
+h = hide
+raise = raise
+lift = raise
+winch = raise
+lower = lower
+break = break
+smash = break
+batter = break
+bend = bend
+disarm = disarm
+disable = disarm
+bar = bar
+rebar = bar
+unbar = unbar
+unbolt = unbar
+read = read
+copy = copy
+transcribe = copy
+use = use
+apply = use
+try = use
+combine = combine
+join = combine
+fit = combine
+talk = talk
+speak = talk
+chat = talk
+greet = talk
+hail = talk
+persuade = persuade
+convince = persuade
+recruit = persuade
+reason = persuade
+win = persuade
+bargain = haggle
+haggle = haggle
+barter = haggle
+buy = buy
+purchase = buy
+sell = sell
+entertain = entertain
+sing = entertain
+play = entertain
+dance = entertain
+deceive = deceive
+trick = deceive
+fool = deceive
+bluff = bluff
+lie = bluff
+threaten = threaten
+scare = threaten
+frighten = threaten
+menace = threaten
+intimidate = intimidate
+calm = calm
+soothe = calm
+placate = calm
+pacify = calm
+befriend = befriend
+tame = befriend
+coax = befriend
+attack = attack
+fight = attack
+hit = attack
+strike = attack
+kill = attack
+slash = attack
+bash = attack
+stab = attack
+bite = attack
+elbow = attack
+knee = attack
+slap = attack
+punch = punch
+kick = kick
+headbutt = headbutt
+butt = headbutt
+grapple = grapple
+wrestle = grapple
+tackle = grapple
+pin = grapple
+choke = grapple
+strangle = grapple
+throttle = grapple
+let go of = letgo
+let go = letgo
+defend = defend
+dodge = dodge
+parry = block
+block = block
+duck = dodge
+tell = tell
+ask = tell
+order = tell
+command = command
+follow = follow
+come = come
+heel = come
+stay = stay
+halt = stop                                 # (2026-11-06: the stop's kind, the user's "acted on immediately"; an ally's stay, "tell the dog to halt" or "stay")
+dismiss = dismiss
+name = name
+call = name
+throw = throw
+t = throw
+sling = throw
+target = target
+stop = stop
+enough = stop                               # (2026-11-06: a stop, at once)
+step = step
+shoot = shoot
+fire = shoot
+draw = load
+load = load
+nock = load
+gather = gather
+collect = gather
+say = say
+yell = yell
+whisper = whisper
+cast = cast
+c = cast
+eat = eat
+drink = drink
+swim = swim
+dive = dive
+find = find
+listen = listen
+smell = smell
+sniff = smell
+track = track
+sleep = sleep
+rest = rest
+sit = sit
+stand = stand
+rise = stand
+swap = swap
+switch = swap
+tend = tend
+tend to = tend
+treat = tend
+bandage = tend
+dress = tend
+bind = tend
+staunch = tend
+first aid = tend
+first aid to = tend
+first aid for = tend
+crouch = crouch
+kneel = kneel
+squat = crouch
+pretend = pretend
+exit = leave
+go out = leave
+go outside = leave
+wake = wake
+rouse = wake
+awaken = wake
+sneak = sneak
+knock = knock
+push = push
+pull = pull
+give = give
+fill = fill
+dip = dip
+soak = dip
+taste = taste
+touch = touch
+feel = touch
+flee = flee
+escape = flee
+again = again
+g = again                                                        # (the user's, 2026-11-11: "g" again's, Infocom's; give spelt out)
+engage = engage
+disengage = disengage
+withdraw = disengage
+retreat = disengage
+pass = pass
+pray = pray
+charge = charge
+activate = use
+dispel = dispel
+release = release
+memorize = memorize
+possess = possess
+judge = judge
+taunt = taunt
+negotiate = persuade
+facing = face
+untarget = untarget
+pace = pace
+trot = move
+jog = move
+sprint = move
+dash = move                                 # (new, 2026-10-22: a sprint, "dash north": pace.c's)
+prone = liedown
+beseech = intervene
+invoke = invoke
+perform = invoke
+chant = invoke
+baptise = invoke
+baptize = invoke
+convert = invoke
+learn = learn
+fast = fasting
+unmemorize = unmemorize
+research = research
+counter = counter
+charm = talent
+clairvoyance = talent
+disembodiment = talent
+heal = talent
+healing = talent
+hex = talent
+medium = talent
+bolt = bar
+negation = talent
+negate = talent
+prescience = talent
+foresee = talent
+psychometry = talent
+pyrokinesis = talent
+ignite = light
+sensitivity = talent
+telekinesis = talent
+telepathy = talent
+transference = talent
+transmutation = talent
+transmute = talent
+link = link
+orate = orate
+address = orate
+rip = rip
+rip up = rip
+tear = rip
+tear up = rip
+cut up = rip
+wash = wash
+sharpen = sharpen
+hone = sharpen
+whet = sharpen
+change the bandage on = retend
+change the bandages on = retend
+change the dressing on = retend
+change my bandage on = retend
+change my dressing on = retend
+change the bandage = retend
+change the bandages = retend
+change the dressing = retend
+change my bandage = retend
+change my bandages = retend
+change my dressing = retend
+change bandage = retend
+change bandages = retend
+change dressing = retend
+empty = empty
+empty out = empty
+tip out = empty
+pour out = empty
+dump = empty
+dump out = empty
+pour = empty
+rob = rob
+filch = filch
+wall up = wallup
+brick up = wallup
+steal from = filch
+
+[turns]
+look floor = floorlook
+look ground = floorlook
+look dust = floorlook
+examine floor = floorlook
+examine ground = floorlook
+examine dust = floorlook
+look wall = walllook
+look walls = walllook
+look rock = walllook
+examine rock = walllook
+look tracks = track
+look prints = track
+look footprints = track
+examine tracks = track
+search tracks = track
+seek tracks = track
+read tracks = track
+follow tracks = track
+follow trail = track
+look under = search
+look behind = search
+search around = grope
+search about = grope
+search for = seek
+touch around = grope
+touch about = grope
+grope for = seek
+knock out = punch
+knock shit = punch
+knock living = punch
+knock daylights = punch
+knock crap = punch
+put headlock = hold
+put head = hold
+hang door = hangdoor

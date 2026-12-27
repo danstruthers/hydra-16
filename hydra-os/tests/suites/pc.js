@@ -9,8 +9,7 @@ const { createXmodemPeer } = require('../../sim/lib/xmpeer.js');
 const { gridOf } = require('../gridhost.js');               // (/grid's hosts, no network)
 const { bmxOf, read: readBmx, toolChecks } = require('../bmx.js');         // (surf's pictures, and the PC tool that makes them)
 const { VT } = require('../../../base/sim/lib/vt.js');
-const { card, typed, expected, pcReport, ROM_BIN, SDCARD, clockOf, shellCard, hylangCard, CARD_DIR, imageCard } = require('../lib/common.js');
-const { inTurn } = require('../lib/dq0.js');
+const { typed, expected, inTurn, pcReport, ROM_BIN, SDCARD, clockOf, shellCard, hylangCard, CARD_DIR, imageCard } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 // The /pc tests' folder (the emulator as the PC tool: sim/lib/pchost.js), and the pc test's lines (as the tools

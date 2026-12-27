@@ -3,16 +3,14 @@
 // ../base/tools/romfs.js's files }).
 // HydraOS's init runs /lib/boot, which starts the console and the other drivers.  With another init (a test's), nothing
 // would: the kernel starts them in that image (boot).
-// The game's modules, modules/rom.txt's "game" lines, go in the game ROM chip (U36) in every image made here: game().
+// The games' modules (addon.js: their rom.txt's "game" lines, none without them) go in the game ROM chip (U36) in every
+// image made here: game().
 'use strict';
-const path = require('path');
 const romimg = require('../../base/tools/romimg.js');
+const addons = require('./addon.js');
 
-// The game's modules' names: rom.txt's "game" lines (the one place that says them)
-function game() {
-  const { readManifest } = require('../../base/build.js');
-  return readManifest(path.join(__dirname, '..', 'modules', 'rom.txt')).game;
-}
+// The game's modules' names
+const game = () => addons.manifest().game;
 
 const STARTED = ['cons', 'snd', 'vid'];                       // (The drivers romfs/lib/boot starts)
 

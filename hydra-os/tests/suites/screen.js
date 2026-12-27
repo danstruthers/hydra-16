@@ -7,7 +7,7 @@ const path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
 const { VT, DEC_ASCII } = require('../../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../../base/sim/lib/win32in.js');
-const { card, CARD_DIR, OLD_CARDS, imageCard, hylangCard, typed, expected, pcReport, clockOf, shellCard } = require('../lib/common.js');
+const { card, CARD_DIR, imageCard, hylangCard, typed, expected, pcReport, clockOf, shellCard } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 // The screen's console (cons screen: vid's /term), started from rc on the serial port's: /dev/vid; each consctl's

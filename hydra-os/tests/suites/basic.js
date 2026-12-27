@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
-const { card, CARD_DIR, OLD_CARDS, imageCard, shellCard, typed, clockOf } = require('../lib/common.js');
+const { CARD_DIR, imageCard, shellCard, typed, clockOf } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 // BASIC's suite (the bsuite test's card): tests/basic's files, each as itself: the programs that check themselves
