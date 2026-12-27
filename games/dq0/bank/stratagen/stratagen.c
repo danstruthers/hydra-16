@@ -14,7 +14,7 @@
 ** (the ruin under it, the older layer's).
 */
 
-#include "../../games/dq0/hub.h"
+#include "../../hub.h"
 
 static unsigned long x;
 

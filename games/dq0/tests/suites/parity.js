@@ -18,13 +18,13 @@ const path = require('path');
 const {
   stratumRec, liveChunks, CHUNK_SIZE, CK_TILE, dq0Turns, dq0Typed, dq0Game, dq0Rec, dq0SceneNow, dq0Alone, dq0Intent, dq0PortalAt, dq0PcShock,
   dq0Act, dq0Prose
-} = require('../../lib/dq0.js');
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder)
-const ROOT = path.join(TESTS, '..');
-const dq0Acts = () => Object.fromEntries(require(path.join(ROOT, 'games', 'dq0w', 'acts.js')).read(require(path.join(ROOT, 'games', 'dq0', 'hubgen.js')).load()).map(r => [r.name, r]));
+} = require('../lib/dq0.js');
+const TESTS = path.join(__dirname, '..');   // (The tests' folder)
+const { OS, GAMES } = require('../../../where.js');
+const dq0Acts = () => Object.fromEntries(require(path.join(GAMES, 'dq0w', 'acts.js')).read(require(path.join(GAMES, 'dq0', 'hubgen.js')).load()).map(r => [r.name, r]));
 const TYPES = ['pc', 'folk', 'beast', 'ally'];
 const FIELDS = ['t', 'noise', 'test', 'effect', 'refusal'];
-const KNOWN = path.join(TESTS, 'dq0', 'parityknown.txt');
+const KNOWN = path.join(TESTS, 'data', 'parityknown.txt');
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];      // (DIR_N, DIR_E, DIR_S, DIR_W)
 const u16 = (b, o) => b[o] | b[o + 1] << 8, w16 = (b, o, v) => { b[o] = v & 255; b[o + 1] = v >> 8 & 255; };
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0, w32 = (b, o, v) => { for (let i = 0; i < 4; i++) b[o + i] = v >>> (8 * i) & 255; };
@@ -139,7 +139,7 @@ function parityTest(G) {
   return {
     name: G.name, outfit: true, near: ['denizens'], init: 't_rc', cycles: G.cycles, reach: !!G.reach,
     what: "Dingus Quest Zero's one path for every actor, generated (" + (G.by || 'par1') + ", 2026-11-26: tests-status.md's 4.1 item 6): " + G.what +
-      ": each act table row (acts.txt) done by the character (its command) and by folk (a bandit), a beast (a giant rat) and an ally (a bandit, allied) by the intent their mind would post, in the same scene with the same rigged dice; each cell's time, noise, tests asked, effect and refusal the character's, or refused alike where the act's hands or tool rule it out; a cell that differs is a known divergence (tests/dq0/parityknown.txt, naming the rewrite's step that should end it), or the test fails; and one listed that no longer differs fails too",
+      ": each act table row (acts.txt) done by the character (its command) and by folk (a bandit), a beast (a giant rat) and an ally (a bandit, allied) by the intent their mind would post, in the same scene with the same rigged dice; each cell's time, noise, tests asked, effect and refusal the character's, or refused alike where the act's hands or tool rule it out; a cell that differs is a known divergence (tests/data/parityknown.txt, naming the rewrite's step that should end it), or the test fails; and one listed that no longer differs fails too",
     machine: { input: R.input },
     expect: ['% echo $status'],
     start(m) {
@@ -230,7 +230,7 @@ function parityTest(G) {
       }
       for (const k of known) if (!diffs.some(d => d.cell === k.cell && d.type === k.type)) f.push('a known divergence gone (take it off parityknown.txt): ' + k.cell + ' ' + k.type + ' ' + k.fields + ' (step ' + k.step + ')');
       // (The matrix, for the report: obj/parity/NAME.json)
-      const dir = path.join(ROOT, 'obj', 'parity');
+      const dir = path.join(OS, 'obj', 'parity');
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, G.name + '.json'), JSON.stringify(S.cells.map(c => ({ cell: cellName(c.act), row: c.act.row, also: c.act.also || [], type: c.type, k: c.k,
         obs: pick(c.obs), diff: (diffs.find(d => d.c === c) || {}).fields || '', known: ((diffs.find(d => d.c === c) || {}).known || {}).step || '' })), null, 1));
@@ -854,7 +854,7 @@ const SEARCH = {
 // spell before it taken as done (its slot's end, and the world's soonest, t_end, made now: the world ends it, its feet
 // reckoned, before the next post; a spell's ten minutes not waited out); the hub's dig_t, the spell's start, set back
 // a spell before (the mind's second post reckoned it)
-const HL = require(path.join(ROOT, 'games', 'dq0', 'hubgen.js')).load();
+const HL = require(path.join(GAMES, 'dq0', 'hubgen.js')).load();
 const CK_ELEV = HL.off('chunk', 'elev'), CACHE0 = HL.C['CACHE_BANK (0)'], CSLOT_SIZE = HL.size('cslot'), CSLOT_AT = HL.off('wrec', 'cslot'), WORLD_BANK = HL.C.WORLD_BANK;
 // Square x, y of stratum sn in the live chunk cache, the scene's copy: { b its bank, i its tile's byte }, or null
 function sqAt(m, sn, x, y) {
@@ -883,7 +883,7 @@ function changesAt(m, L, sn, [x, y], link, fn) {
 // strata, the slot's: its main RAM's, by its label, the scene's copy), set to v if given
 const ST_SIZE = HL.size('stratum'), ST_DATUM = HL.off('stratum', 'datum');
 let WLBL = null;
-const wlab = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(WLBL || (WLBL = fs.readFileSync(path.join(ROOT, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1')))[1], 16);
+const wlab = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(WLBL || (WLBL = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1')))[1], 16);
 function datumOf(m, h, L, sn, v) {
   const ram = m.taskRam[h[L.task + 1]], o = wlab('strata') + (sn & ram[wlab('smask')]) * ST_SIZE + ST_DATUM;
   if (v !== undefined) { ram[o] = v & 255; ram[o + 1] = v >> 8 & 255; }
@@ -1476,7 +1476,7 @@ const HARMS = Object.assign({}, STEPS, {
 // minds' death).  One death a character's game: a group of its own, dq0harmact's second
 const CK_AIR = HL.off('chunk', 'air'), CK_AX = HL.off('chunk', 'ax'), CK_AY = HL.off('chunk', 'ay'), CK_AR = HL.off('chunk', 'ar'), CK_AAT = HL.off('chunk', 'aat');
 const FO_BLED = 0xFE;
-const wlabel = name => { const m = new RegExp('^al ([0-9A-F]+) \\._' + name + '$', 'm').exec(fs.readFileSync(path.join(ROOT, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1')); if (!m) throw new Error('dq0w.lbl: no _' + name); return parseInt(m[1], 16); };
+const wlabel = name => { const m = new RegExp('^al ([0-9A-F]+) \\._' + name + '$', 'm').exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1')); if (!m) throw new Error('dq0w.lbl: no _' + name); return parseInt(m[1], 16); };
 // (A bleeder's death in the world's own ask of the bodies' time (one15c, 2026-12-01: step 7's died (who), every cause's): the
 //   air's ask (dq0w.c's air_here, as the character's air changes) and the drowning's two let the referee's reply go, a
 //   bleeder dead of it never told (its body standing on, the referee's dead).  After the second game's cells: a bandit still

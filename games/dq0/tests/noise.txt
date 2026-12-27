@@ -1,6 +1,6 @@
 # ****************************************************************************
 # noise.txt - the transcripts' known noise: the tests whose words differ between two builds by the tasks' timing
-# alone, the game unchanged, and the sentences that do in any test, each with its reason.  sim/tools/sentdiff.js
+# alone, the game unchanged, and the sentences that do in any test, each with its reason.  tools/sentdiff.js
 # marks their differences as known noise; any other difference is a change to what the player reads, to be meant.
 # The turns pace is a lockstep (GAME-CRITIQUE.md's 6.4: lock1's, lock2's, 2026-11-25): its games are the same whatever
 # the tasks' timing, so a reason that begins "@real" makes a test's (or a sentence's) noise its games' at a real pace

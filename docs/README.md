@@ -67,7 +67,7 @@ they're history, and not needed to use the system.
 
 * **Names in `code`** are what you type, a file's path, or a name in the source: `ls /rom`, `base/kernel/sched.s`,
   `SPAWN`.  Paths without a folder at the front are in the repository: `base/` is the base, `hydra-os/` HydraOS,
-  `board/` the KiCad files, `docs/` this book.
+  `games/` the games, `board/` the KiCad files, `docs/` this book.
 * **Numbers with `$`** are hexadecimal, as the 6502's assemblers write them: `$FF00` is 65280.
 * **References like U7 or J18** are the schematic's: a chip (U, IC), a connector or jumper (J), a resistor (R) or
   capacitor (C).  The [board layout](02-hardware/layout.md) shows where each one is.

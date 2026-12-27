@@ -12,7 +12,7 @@ const path = require('path');
 
 // The headers' numbers (the build's, from the C as cc65 lays it out: hubgen.js), and struct theme's layout (its
 // fields' offsets: T ('file'))
-const B = require('../../tools/dq0build.js'), H = B.hub(), C = H.C;
+const B = require('./tools/dq0build.js'), H = B.hub(), C = H.C;
 const { THEME_SIZE } = C;                                           // theme.h's
 const HEAD = H.size('theme');                                       // (struct theme's bytes, its words after)
 const T = p => H.off('theme', p), LEN = (s, p) => H.size(s, p);

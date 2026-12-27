@@ -20,7 +20,7 @@
 
 #define REST_ENOUGH     3600                    /* (heal.c's: the watches here always rest) */
 
-#include "../../../sdk/c/lib/harnheal.c"
+#include "../../lib/c/lib/harnheal.c"
 
 /* (The library's harncmbt.c's two: none of the rest of it here) */
 unsigned char __fastcall__ harn_is_limb (unsigned char loc)

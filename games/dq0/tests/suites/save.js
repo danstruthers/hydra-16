@@ -4,11 +4,12 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { card, typed } = require('../../lib/common.js');
+const { OS, GAMES } = require('../../../where.js');
+const { card, typed } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   xdBytes, saidTheme, DQ0_MAKE, dq0Life, dq0Turns, dq0Rep, dq0Need, dq0Carried, dq0Here, dq0Holder, dq0View, dq0TypedAsk,
   dq0Typed, dq0Game, dq0Scene, dq0SceneNow, dq0Rec
-} = require('../../lib/dq0.js');
+} = require('../lib/dq0.js');
 
 // (A game with a save's folder: the rc variable dq0auto, so the time between two dungeons, dq0acct's, waits for nothing; dq0TypedAsk has it wait)
 // (LINETIME=1: each line typed's cycles, Enter to the next prompt: a carry-on's start, the board's cost: told on stdout)
@@ -868,7 +869,7 @@ module.exports = {
         'cmp /ram/k' + s + '/w1.dat /ram/k' + s + '/w2.dat', 'echo same ' + s + ' $status', 'rm -r /ram/k' + s]), 'echo $status'] })) },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], H = require('../../../games/dq0/hubgen.js').load(), o = n => H.off('wsave', n), z = n => H.size('wsave', n);
+        const T = dq0Turns(m), f = [], H = require('../../hubgen.js').load(), o = n => H.off('wsave', n), z = n => H.size('wsave', n);
         const num = (b, n) => { let v = 0; for (let i = z(n) - 1; i >= 0; i--) v = v * 256 + b[o(n) + i]; return v; };
         const KEPT = ['sn', 'x', 'y', 'face', 'pos', 'hid', 'gait', 'watch', 'skew', 'lost', 'ropes'];   // (Its hunger and thirst its referee's, kept in its file: step 12's, dq0pcwantkept's)
         const PC = { sn: 'sn', x: 'x', y: 'y', face: 'face', pos: 'pos', hid: 'hid', gait: 'gait', watch: 'watch', skew: 'skew', lost: 'lost' };
@@ -904,11 +905,11 @@ module.exports = {
       init: 't_rc', cycles: 2500e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/o', 'turn left', 'quit', 'dq0 -p t -d /ram/o', 'save', 'look', 'quit', 'echo $status'] })) },
       start(m) {
-        const lbl = () => fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', 'dq0harn', 'dq0harn.lbl'), 'latin1');
+        const lbl = () => fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0harn', 'dq0harn.lbl'), 'latin1');
         const ad = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl())[1], 16);
-        const H = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'sdk', 'c', 'include', 'harn.h'), 'latin1'), def = n => +new RegExp('#define\\s+' + n + '\\s+(\\d+)').exec(H)[1];
+        const H = fs.readFileSync(path.join(GAMES, 'lib', 'c', 'include', 'harn.h'), 'latin1'), def = n => +new RegExp('#define\\s+' + n + '\\s+(\\d+)').exec(H)[1];
         const STATE = 2 * 24 + 10 + def('HARN_MEDMAX') + 2 * def('HARN_PSYMAX') + 1 + def('HARN_MAXSKILLS') + 3;
-        const PCOUT = require('../../../games/dq0/hubgen.js').load().off('struct hub', 'pc.doing');   // (The world's: the character's body's doing, DO_DOWN as it lies senseless: step 12's)
+        const PCOUT = require('../../hubgen.js').load().off('struct hub', 'pc.doing');   // (The world's: the character's body's doing, DO_DOWN as it lies senseless: step 12's)
         const KOS = n => 0x1000 + 0x100 + 6 * n;   // (Sheet n's entry: dq0harn.h's KOS, by sheet; the bodies 16 bytes each since one19's)
         const ram = () => m.taskRam[m.dq0.bank(0)[12 + 3]], u32 = (r, a) => (r[a] | r[a + 1] << 8 | r[a + 2] << 16 | r[a + 3] << 24) >>> 0;
         const fbMem = () => { const r = ram(), t = m.dq0.bank(0)[12 + 3]; return m.taskBankMem(t, r[ad('fb')]); };
@@ -937,7 +938,7 @@ module.exports = {
         if (b.n !== a.n) f.push('its shock rolls made not read back as kept: ' + a.n + ' then ' + b.n);
         if (b.out !== a.out) f.push('its time out not read back as kept: ' + a.out + ' then ' + b.out);
         if (b.state !== 3) f.push('not senseless still, carried on: its state ' + b.state);
-        if (b.hubOut !== require('../../../games/dq0/hubgen.js').load().C.DO_DOWN) f.push('the world not holding it senseless, carried on (the doing of its body ' + b.hubOut + ')');
+        if (b.hubOut !== require('../../hubgen.js').load().C.DO_DOWN) f.push('the world not holding it senseless, carried on (the doing of its body ' + b.hubOut + ')');
         if (JSON.stringify(b.kos) !== JSON.stringify(a.kos)) f.push('a creature\'s fall and rolls (KOS) not read back from beasts.dat: ' + JSON.stringify(a.kos) + ' then ' + JSON.stringify(b.kos));
         return f;
       },
@@ -981,7 +982,7 @@ module.exports = {
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/wk', 'look', 'wait 1 minute', 'look', 'quit', 'dq0 -p t -d /ram/wk', 'look', 'quit', 'echo $status'] })) },
       start(m) {
         m.wk = [];
-        const H = require('../../../games/dq0/hubgen.js').load(), ATE = H.off('uirec', 'dwant'), MEAL = H.off('uirec', 'dmeal'), NOW = H.off('hub', 'now');
+        const H = require('../../hubgen.js').load(), ATE = H.off('uirec', 'dwant'), MEAL = H.off('uirec', 'dmeal'), NOW = H.off('hub', 'now');
         const rat = (h, L, at, named) => [...Array(L.nactors).keys()].find(k => h[at(k) + L.aState] && named(k) === 'giant rat' && (m.did === undefined || (h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8) === m.did));
         const read = when => (h, L, K, at, named) => {
           const k = rat(h, L, at, named), ui = m.dq0.bank(K.UI_BANK);
@@ -1017,11 +1018,11 @@ module.exports = {
         'dq0 -r null -p t -s 3 -T -d /ram/pn', 'wait 1 minute', 'look', 'wait 1 minute', 'look', 'quit', 'dq0 -p t -d /ram/pn', 'look', 'quit', 'echo $status'] })) },
       start(m) {
         m.pw = [];
-        const lbl = p => fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', p, p + '.lbl'), 'latin1');
+        const lbl = p => fs.readFileSync(path.join(OS, 'obj', 'games', p, p + '.lbl'), 'latin1');
         const ad = (p, n) => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl(p))[1], 16);
-        const H = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'sdk', 'c', 'include', 'harn.h'), 'latin1'), def = n => +new RegExp('#define\\s+' + n + '\\s+(\\d+)').exec(H)[1];
+        const H = fs.readFileSync(path.join(GAMES, 'lib', 'c', 'include', 'harn.h'), 'latin1'), def = n => +new RegExp('#define\\s+' + n + '\\s+(\\d+)').exec(H)[1];
         const FL = 2 * 24 + 10 + def('HARN_MEDMAX') + 2 * def('HARN_PSYMAX') + 1 + def('HARN_MAXSKILLS');   // (harn_char's fl: its volatiles' first)
-        const U = require('../../../games/dq0/hubgen.js').load(), PW = U.off('uirec', 'pcwant'), WDUE = U.off('uirec', 'wdue');
+        const U = require('../../hubgen.js').load(), PW = U.off('uirec', 'pcwant'), WDUE = U.off('uirec', 'wdue');
         const u16 = (b, a) => b[a] | b[a + 1] << 8;
         const read = (when, p) => (h, L, K) => {   // (The referee's own, its RAM's; the UI bank's copy)
           const r = m.taskRam[h[12 + 3]], ui = m.dq0.bank(K.UI_BANK), w = ad(p, 'want_pc');
@@ -1064,7 +1065,7 @@ module.exports = {
       machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'mkdir /ram/tk', "echo 'faction | Pack | arak | 0-0 | 4 | - | 0 | w | -' > /ram/tk/theme.txt",
         'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/tk', 'wait', 'wait 1 minute', 'wait', 'quit', 'dq0 -p t -d /ram/tk', 'look', 'wait 2 minutes', 'quit', 'echo $status'] })) },
       start(m) {
-        const H = require('../../../games/dq0/hubgen.js').load(), TP = H.off('uirec', 'tplan'), TPZ = H.size('tplan'), DT = H.off('hub', 'dtask'), DTZ = H.size('dtask');
+        const H = require('../../hubgen.js').load(), TP = H.off('uirec', 'tplan'), TPZ = H.size('tplan'), DT = H.off('hub', 'dtask'), DTZ = H.size('dtask');
         const nm = (h, L, at, k) => { let n = ''; for (let i = 0; h[at(k) + L.aName + i] && i < 12; i++) n += String.fromCharCode(h[at(k) + L.aName + i]); return n; };
         const did = (h, L, at, k) => h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8;
         const put = (h, L, at, k, d) => {          // (Actor k beside the character, heading d: the hub's and its record's)
@@ -1074,7 +1075,7 @@ module.exports = {
           h[at(k) + L.aSn] = R.mem[o + R.SN] = h[L.pcSn];
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
         };
-        const wl = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);
+        const wl = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);
         const bleeder = (h, L, K, at, n0, sc) => {   // (One bleeding beside the character, senseless, a fellow beside it)
           const [a, b] = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && nm(h, L, at, k) === 'small orc');
           if (a === undefined || b === undefined) return;
@@ -1104,7 +1105,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m) {
-        const T = dq0Turns(m), f = [], K = require('../../../sim/lib/dq0meaning.js').constants().names, R = m.tr || [], b = R.find(e => e.when === 'before'), a = R.find(e => e.when === 'after'), e = R.find(e => e.when === 'end');
+        const T = dq0Turns(m), f = [], K = require('../lib/dq0meaning.js').constants().names, R = m.tr || [], b = R.find(e => e.when === 'before'), a = R.find(e => e.when === 'after'), e = R.find(e => e.when === 'end');
         this.notes = [JSON.stringify({ tk: m.tk, tr: R })];
         if (!m.tk || !b || b.b === undefined || !a || a.b === undefined || !e) return ['the scene not set, or the fellow not an actor again: ' + JSON.stringify({ tk: m.tk, tr: R })];
         const DT_TEND = 0xFA;

@@ -5,8 +5,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { dq0Typed, dq0Game, dq0Scene, dq0SceneNow, dq0Prose } = require('../../lib/dq0.js');
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder)
+const { OS } = require('../../../where.js');
+const { dq0Typed, dq0Game, dq0Scene, dq0SceneNow, dq0Prose } = require('../lib/dq0.js');
 
 // dq0scene: a scene set while another task's copy of what it sets is in hand, put in place, where a poke is lost (OPEN.md's
 // G18 and X1).  Each scene in two games: one poked as the tests did till 2026-11-24, one a scene (dq0SceneNow), at the same
@@ -32,7 +32,7 @@ function dq0SceneTest() {
     start(m) {
       const r = this.r = { body: [], burn: [], minutes: 0 };
       dq0Scene(m, [1, 2].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true })));   // (The rat before it, fighting it)
-      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
+      const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
       const lab = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16), BURN = lab('_burn_job'), DUE = lab('_burn_due');
       const a = m.acia, read = a.read, cpu = m.cpu, step = cpu.step.bind(cpu);
       let g = 0, typed = '', armed = null, st = null, n = 0;

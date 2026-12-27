@@ -1,0 +1,75 @@
+; sdcard.txt - the games' files on HydraOS's SD card (bin/sdcard.img): put after hydra-os/sdcard/sdcard.txt's own
+; (hydra-os/tools/addon.js).  Each line: a path on the card, then its source (from this folder: what's built is in
+; hydra-os/obj).
+games/dq0           ../hydra-os/obj/games/dq0.hyx        ; The games (games/: not in the card's bin, which the books' labs
+games/lib/dq0/dq0.ovl ../hydra-os/obj/games/dq0.ovp      ;   have the reader make): Dingus Quest Zero, its overlays, and its
+games/lib/dq0/dq0t.dat ../hydra-os/obj/games/dq0t.dat
+games/lib/dq0/help.txt dq0/help.txt ;   the help's words (help, "?")
+games/lib/dq0/aliases.txt dq0/commands.aliases ;   the game's own shortcut words (alias)
+games/lib/dq0/dq0w  ../hydra-os/obj/games/dq0w.hyx       ;   tasks: its world, its rules (HarnMaster's referee) and its maker
+games/lib/dq0/dq0w.ovl ../hydra-os/obj/games/dq0w.ovp
+games/lib/dq0/dq0w.rop ../hydra-os/obj/games/dq0w.hyx.rop
+games/lib/dq0/dq0w.cat ../hydra-os/obj/games/dq0w.hyx.cat
+games/lib/dq0/dq0o.dat ../hydra-os/obj/games/dq0o.dat ;   the outfits (games/dq0/outfits.txt: the world's to draw)
+games/lib/dq0/dq0harn ../hydra-os/obj/games/dq0harn.hyx ;   (the dungeon grown); /sd/0/games/dq0, or dq0 with bind -a
+games/lib/dq0/dq0harn.ovl ../hydra-os/obj/games/dq0harn.ovp
+games/lib/dq0/dq0null ../hydra-os/obj/games/dq0null.hyx ;   (the null ruleset's referee, flat odds: dq0 -r null)
+games/lib/dq0/dq0m  ../hydra-os/obj/games/dq0m.hyx       ;   /sd/0/games /bin; and hmchar, a HarnMaster character made
+games/lib/dq0/dq0m.ovl ../hydra-os/obj/games/dq0m.ovp
+games/lib/dq0/dq0p  ../hydra-os/obj/games/dq0p.hyx
+games/lib/dq0/dq0p.ovl ../hydra-os/obj/games/dq0p.ovp
+games/lib/dq0/dq0d  ../hydra-os/obj/games/dq0d.hyx
+games/lib/dq0/dq0d.ovl ../hydra-os/obj/games/dq0d.ovp
+games/lib/dq0/dq0d.dat ../hydra-os/obj/games/dq0d.dat
+games/lib/dq0/dq0tr.dat ../hydra-os/obj/games/dq0tr.dat ;   the kinds' traces (their marks, their smells: the world's)
+games/lib/dq0/dq0d.exp ../hydra-os/obj/games/dq0d.exp ;   its exports, for its bank program: popgen, its
+games/lib/dq0/popgen.bp ../hydra-os/obj/bank/popgen.bp ;   populations from a theme's inhabitants
+games/lib/dq0/dq0g.dat ../hydra-os/obj/games/worlds/first/deities.dat ;   the worlds (games/dq0/WORLDS.md): the default's
+games/lib/dq0/dq0f.dat ../hydra-os/obj/games/worlds/first/peoples.dat ;   deities and peoples (lore.h) here as they were, its
+games/lib/worlds/bare/deities.dat ../hydra-os/obj/games/worlds/bare/deities.dat ;   history below; another's lib/worlds/NAME
+games/lib/worlds/bare/peoples.dat ../hydra-os/obj/games/worlds/bare/peoples.dat ;   (not in lib/dq0: its files' places, and so
+games/lib/worlds/bare/gods.txt ../hydra-os/obj/games/worlds/bare/gods.txt ;   the start's opens, as they were)
+games/lib/worlds/bare/history.dat ../hydra-os/obj/games/worlds/bare/history.dat
+games/lib/dq0/inhabit.txt dq0d/inhabit.txt ;   a theme file's inhabitants, by hand
+games/lib/dq0/dq0s  ../hydra-os/obj/games/dq0s.hyx
+games/lib/dq0/dq0s.dat ../hydra-os/obj/games/dq0s.dat
+games/lib/dq0/dq0c  ../hydra-os/obj/games/dq0c.hyx       ;   its command parser (assembly), and its tables
+games/lib/dq0/dq0c.dat ../hydra-os/obj/games/dq0c.dat
+games/hmchar        ../hydra-os/obj/games/hmchar.hyx
+games/lib/hmchar/hmocc.bp ../hydra-os/obj/bank/hmocc.bp ;   its bank program (the occupation), its exports for
+games/lib/hmchar/hmchar.exp ../hydra-os/obj/games/hmchar.exp ;   it, and the occupations (the book's)
+games/lib/hmchar/occupations.txt hmchar/occupations.txt
+games/themegen      ../hydra-os/obj/games/themegen.hyx   ; themegen, a region's history and its theme made (the game's, as a new
+games/lib/dq0/themegen.dat ../hydra-os/obj/games/worlds/first/history.dat ;   game begins: its world's words, its goal kinds, the bestiary),
+games/lib/dq0/themegen.exp ../hydra-os/obj/games/themegen.exp ;   its exports and its bank programs (the history, the
+games/lib/dq0/histgen.bp ../hydra-os/obj/bank/histgen.bp ;   goal, the lines, names); themec, a theme compiled into
+games/lib/dq0/goalgen.bp ../hydra-os/obj/bank/goalgen.bp ;   its record, the game's (theme.h), and checked; and the
+games/lib/dq0/linegen.bp ../hydra-os/obj/bank/linegen.bp ;   stand-in themes, to read (a game's from a small seed)
+games/lib/dq0/namegen.bp ../hydra-os/obj/bank/namegen.bp
+games/lib/dq0/stratagen.bp ../hydra-os/obj/bank/stratagen.bp ; (the maker's and themegen's: a stratum's layers planned)
+games/lib/dq0/dq0m.exp ../hydra-os/obj/games/dq0m.exp ;   (the maker's exports, for it)
+games/themec        ../hydra-os/obj/games/themec.hyx
+games/lib/dq0/bestiary.dat ../hydra-os/obj/games/bestiary.dat
+games/lib/dq0/styles.dat ../hydra-os/obj/games/styles.dat ; the styles' proportions, in sets (games/dq0/styles.txt: the maker's, a theme's set)
+games/lib/dq0/themes/1crypt.txt dq0/themes/1crypt.txt
+games/lib/dq0/themes/2temple.txt dq0/themes/2temple.txt
+games/lib/dq0/themes/3warren.txt dq0/themes/3warren.txt
+games/lib/dq0/dq0life ../hydra-os/obj/games/dq0life.hyx ; dq0life, the record of a life (life.dat): between its dungeons, run as a game begins
+games/hmchar.hl     hmchar/hmchar.hl ; hmchar in hylang (games/hmchar: /rom/lib/hylang/harn.hl's)
+games/hmchar.fs     hmchar/hmchar.fs ;   and in HyForth (/rom/lib/forth/harn.fs's)
+games/lib/acct/dq0acct ../hydra-os/obj/games/dq0acct.hyx ; dq0acct, the time between two dungeons told (dq0life's): the account, HarnMaster's link
+games/lib/acct/dq0acct.ovl ../hydra-os/obj/games/dq0acct.hyx.ovl ; (its overlays: the account's two, HarnMaster's four)
+games/lib/acct/dq0nacct ../hydra-os/obj/games/dq0nacct.hyx ; dq0nacct, the same account, the null ruleset's link
+games/lib/acct/dq0nacct.ovl ../hydra-os/obj/games/dq0nacct.hyx.ovl ; (its overlays: the account's two)
+games/lib/acct/dq0town ../hydra-os/obj/games/dq0town.hyx ; dq0town, the town between two dungeons (dq0acct's, as the player's asked): the town, HarnMaster's link
+games/lib/acct/dq0town.ovl ../hydra-os/obj/games/dq0town.hyx.ovl ; (its overlay: the plan's step 12)
+games/lib/acct/town.txt dq0/town/town.txt ; (its words)
+games/lib/acct/dq0schol ../hydra-os/obj/games/dq0schol.hyx ; dq0schol, the scholar's house (dq0town's: the plan's step 12), HarnMaster's link
+games/lib/acct/dq0schol.ovl ../hydra-os/obj/games/dq0schol.hyx.ovl ; (its overlay)
+games/lib/acct/scholar.txt dq0/town/scholar.txt ; (its words)
+games/lib/acct/dq0ntown ../hydra-os/obj/games/dq0ntown.hyx ; dq0ntown, the same town, the null ruleset's link (dq0nacct's)
+games/lib/acct/dq0ntown.ovl ../hydra-os/obj/games/dq0ntown.hyx.ovl ; (its overlay)
+games/lib/acct/dq0nschol ../hydra-os/obj/games/dq0nschol.hyx ; dq0nschol, the same scholar's house, the null ruleset's link (dq0ntown's)
+games/lib/acct/dq0nschol.ovl ../hydra-os/obj/games/dq0nschol.hyx.ovl ; (its overlay)
+games/lib/acct/dq0end ../hydra-os/obj/games/dq0end.hyx ; dq0end, the life's account as it dies
+sample/c/harn       ../hydra-os/obj/samples/c/harn.hyx ; A HarnMaster character and dice (harn.h, dice.h): lib/c/samples/harn

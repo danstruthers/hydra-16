@@ -24,7 +24,7 @@ const WORKS = ['keep', 'temple', 'mine', 'tomb', 'town', 'hold', 'deep'], ENDS =
 const BANK = 0x2000;
 
 // A data file's lines (the theme format's: ../../tools/dq0build.js's keyLines), each { key, v, n, f }
-const read = (dir, f) => require('../../tools/dq0build.js').keyLines(fs.readFileSync(path.join(dir, f), 'latin1'), f, { f });
+const read = (dir, f) => require('../dq0/tools/dq0build.js').keyLines(fs.readFileSync(path.join(dir, f), 'latin1'), f, { f });
 
 const SLOTS = { R: 'the Kharum Hills', P: 'the Khazrim', K: 'dwarves', N: 'Durnak', X: 'Orth', O: 'the Aldmar men',
   C: '31', W: 'they delved deep', A: 'the Horn of Durnak', a: 'silver horn', B: 'the altar of Durnak', b: 'black altar',
@@ -130,7 +130,7 @@ function build({ dir, objdir, bios, say = () => {} }) {
   });
   if (at >= 0) themes.push(checkGoal(goals[at], goals.slice(at + 1)));
   // The bestiary: each kind's key, styles, strata, group, lairs, faction; each faction's attitude and others
-  const lines = f => require('../../tools/dq0build.js').rows(path.join(dir, '..', 'dq0d', f));
+  const lines = f => require('../dq0/tools/dq0build.js').rows(path.join(dir, '..', 'dq0d', f));
   const best = [];
   for (const k of lines('kinds.txt')) best.push({ key: 'beast', v: [k[1], k[3], ...k[4].split('-'), ...k[5].split('-'), k[6], k[11]] });
   for (const x of lines('factions.txt')) best.push({ key: 'faction', v: [x[0], x[2], x[3]] });
@@ -144,7 +144,7 @@ function build({ dir, objdir, bios, say = () => {} }) {
   }
   writeData(best, path.join(objdir, '..', 'bestiary.dat'), 64);
   // The goal kinds' themes compiled and checked by themec (built before this; its checker's bestiary.dat just written)
-  require('../../tools/dq0build.js').themes(themes, { out: false, bios });
+  require('../dq0/tools/dq0build.js').themes(themes, { out: false, bios });
   say('history.dat: ' + Object.entries(made).map(([w, m]) => w + ' ' + m.lines + ' lines, ' + m.text + ' bytes of words').join('; '));
   return made;
 }

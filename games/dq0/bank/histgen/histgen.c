@@ -14,7 +14,7 @@
 #include <string.h>
 #include <dice.h>
 #define BANKPROG
-#include "../../games/themegen/themegen.h"
+#include "../../../themegen/themegen.h"
 
 /* The world's raiders (its raiders line: a people that comes only last, digs its own mines, keeps a prisoner and raids
 ** from them; their faction goalgen's): their name in raid; none, "" */

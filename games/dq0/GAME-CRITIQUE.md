@@ -26,8 +26,8 @@ Every finding was cited to a file and line or to a transcript, and the main ones
 - the test switches;
 - the lines quoted from play.
 
-Counts are close, not exact. Paths are relative to hydra-os/games, except tests/ and sim/, which are relative to
-hydra-os/.
+Counts are close, not exact. Paths are relative to games/, except sim/, which is hydra-os/'s, and tests/, which was
+hydra-os/'s (games/dq0/tests/ now).
 
 **Out of scope:** the between-dungeons work (the town, the scholar's house, the account, prices), which is on hold.
 Where a recommendation touches a decision the user has made, it says so and names the DECISIONS.md entry.
@@ -193,7 +193,7 @@ gives the same.
   stratum's closed doors locked or barred. The scribe's start room had one door, locked iron, and the scribe had no
   picks.
 - **No way down, no one met.** In two ordinary games of 206 commands, the play-tester found no way down and met no
-  denizen. The soak runner already notes that one game in forty meets anyone in sixty turns (sim/tools/soak.js:7-8).
+  denizen. The soak runner already notes that one game in forty meets anyone in sixty turns (tools/soak.js:7-8).
 - **Tension.** The only tension came from injuries the character caused itself.
 - **The journal.** The one piece on the top stratum is a journal. A sage with two scripts failed to read it, and the
   game didn't say what tongue it was in.
@@ -273,7 +273,7 @@ Three readings of the line run side by side, and none uses the others' structure
 
 - **The rules.**
   - The first noun phrase keeps its last word before a preposition; the second keeps its **first**. The code is
-    cmdmean.s:961-966, and its host twin sim/tools/commandwords.js:197-199 (`&& !word2`).
+    cmdmean.s:961-966, and its host twin tools/commandwords.js:197-199 (`&& !word2`).
   - Qualifiers are dropped, except for nameis.s's 13, which are read again from the raw line for the first noun phrase
     only.
   - A room-part word always sets the first noun phrase's kind, whichever phrase it was in (cmdmean.s:933). The second
@@ -377,7 +377,7 @@ handlers. Its columns are a word plus the sixteen kinds of room part. No column 
 - 97 cells say "... in this game yet".
 
 **The sweep can't see it.** The sweep test only checks that the thing's word appears in the reply
-(tests/suites/dq0/parser.js:440-443), so "Push the wall what?" passes. It never tries a line naming two things.
+(tests/suites/parser.js:440-443), so "Push the wall what?" passes. It never tries a line naming two things.
 
 **The same miss is worded five ways, by the kind of thing:**
 - "You see no X here." (things);
@@ -396,7 +396,7 @@ The side pocket gets the first on a look in, and the second on "go to".
 
 ### 2.7 Two semantics, one unused
 
-sim/tools/commandcompile.js (1,310 lines) holds a reading of the corpus by roles (phraseSem, 115 cases), and 669 corpus
+tools/commandcompile.js (1,310 lines) holds a reading of the corpus by roles (phraseSem, 115 cases), and 669 corpus
 cases are checked against it. The game doesn't use it; the game uses the scan.
 
 The two disagree:

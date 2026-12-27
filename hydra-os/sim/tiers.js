@@ -1,12 +1,10 @@
 // ****************************************************************************
 // tiers.js - the tiers of checks (tests/TESTING.md), each a list of steps run one after another, its output as it
 // comes and one summary at the end: sim/test.js --tier NAME.
-//   report   before an agent reports: the suite's tests what's changed since REF can affect (--changed: the game's
-//            alone when only games/ changed; dq0answer at DQ0ANS_WAIT=0 among them), RULES=null's meaning tests of
-//            them, and the parser's checks when the grammar's changed (tests/areas.js's GRAMMAR's paths)
-//   lead     the lead's, once a round after all the merges: the whole suite on each board (dq0answer at 0), the game's tests
-//            on the Vera X on each board (SCREEN=1), RULES=null's meaning
-//            tests, the soaks (soak.js -n 200; -n 60 -fight 0.8; -n 20 -life 3 -same), dq0answer at DQ0ANS_WAIT=1 and 2, the parser's
+//   report   before an agent reports: the suite's tests what's changed since REF can affect (--changed: the games'
+//            alone when only games/ changed)
+//   lead     the lead's, once a round after all the merges: the whole suite on each board
+// and after them the games' steps, if they're there (tools/addon.js: ../../games/dq0/tests/tiers.js)
 // Usage: node sim/test.js --tier report|lead [--changed REF] [-j N] [--seed N] [--list]
 //   --changed REF   report's REF (default: the repository's main branch, main, the merge base with it; else HEAD~1:
 //                   ../base/sim/select.js's defaultRef)
@@ -18,45 +16,14 @@ const cp = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const node = (...a) => [process.execPath, ...a];
-
-// The parser's checks: the matcher on sim65 (its default), what each line means (--mean), the grammar and corpus
-const PARSER = [
-  { what: 'the parser: commandmatch-test.js', cmd: node('sim/tools/commandmatch-test.js') },
-  { what: 'the parser: commandmatch-test.js --mean', cmd: node('sim/tools/commandmatch-test.js', '--mean') },
-  { what: 'the parser: commandcorpus.js', cmd: node('sim/tools/commandcorpus.js') },
-];
-
-// Has the grammar changed since ref (areas.js's GRAMMAR's paths)?  OUT: [the paths] (null: not known: say so, run)
-function grammarChanged(ref) {
-  try {
-    const sel = require('../../base/sim/select.js'), { GRAMMAR } = require('../tests/areas.js');
-    return sel.changedFiles(sel.topOf(ROOT), ref).files.filter(f => GRAMMAR.some(re => re.test(f)));
-  } catch (e) { return null; }
-}
+const its = require('../tools/addon.js').addon.tiers || { env: {}, steps: () => [], what: () => '' };   // (The games')
 
 // A tier's steps.  o: { ref, pass: the suite's options passed on (-j, --seed), soak: the soaks' (-j) }
 function steps(tier, o) {
-  const suite = (what, env, args) => ({ what, env, cmd: node('sim/test.js', ...args, ...o.pass), suite: true });
-  if (tier === 'report') {
-    const g = grammarChanged(o.ref);
-    return [
-      suite('the suite: the tests what\'s changed since ' + o.ref + ' can affect', { RULES: '', DQ0ANS_WAIT: '0' }, ['--changed=' + o.ref]),
-      suite('RULES=null: the meaning tests of them', { RULES: 'null', DQ0ANS_WAIT: '0' }, ['--changed=' + o.ref]),
-      ...(g === null || g.length ? PARSER.map(s => Object.assign({}, s, { what: s.what + (g ? ' (' + g.length + ' grammar file(s) changed)' : ' (the grammar\'s changes not known)') }))
-        : [{ what: 'the parser\'s: skipped, no grammar file changed since ' + o.ref, skip: true }]),
-    ];
-  }
-  if (tier === 'lead') return [
-    suite('the whole suite on each board (dq0answer at DQ0ANS_WAIT=0)', { RULES: '', DQ0ANS_WAIT: '0' }, ['--board', 'both']),
-    suite('the game on the Vera X, its keyboard and mouse, on each board (SCREEN=1)', { RULES: '', DQ0ANS_WAIT: '0', SCREEN: '1' }, ['--board', 'both']),
-    suite('RULES=null: the meaning tests', { RULES: 'null', DQ0ANS_WAIT: '0' }, []),
-    { what: 'the soak: 200 seeds', env: { RULES: '' }, cmd: node('sim/tools/soak.js', '-n', '200', ...o.soak) },
-    { what: 'the soak: 60 seeds, fights (-fight 0.8)', env: { RULES: '' }, cmd: node('sim/tools/soak.js', '-n', '60', '-fight', '0.8', ...o.soak) },
-    { what: 'the soak: 20 lives, three dungeons each, each played twice (-life 3 -same)', env: { RULES: '' }, cmd: node('sim/tools/soak.js', '-n', '20', '-life', '3', '-same', ...o.soak) },
-    suite('dq0answer at DQ0ANS_WAIT=1', { RULES: '', DQ0ANS_WAIT: '1' }, ['dq0answer']),
-    suite('dq0answer at DQ0ANS_WAIT=2', { RULES: '', DQ0ANS_WAIT: '2' }, ['dq0answer']),
-    ...PARSER,
-  ];
+  const suite = (what, env, args) => ({ what, env: Object.assign({}, its.env, env), cmd: node('sim/test.js', ...args, ...o.pass), suite: true });
+  const theirs = () => its.steps(tier, { ref: o.ref, soak: o.soak, suite, node });
+  if (tier === 'report') return [suite('the suite: the tests what\'s changed since ' + o.ref + ' can affect', {}, ['--changed=' + o.ref]), ...theirs()];
+  if (tier === 'lead') return [suite('the whole suite on each board' + its.what(tier), {}, ['--board', 'both']), ...theirs()];
   return null;
 }
 
@@ -114,4 +81,4 @@ async function main(tier, argv) {
   process.exit(bad.length ? 1 : 0);
 }
 
-module.exports = { main, steps, PARSER };
+module.exports = { main, steps };

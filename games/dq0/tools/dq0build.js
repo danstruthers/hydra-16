@@ -14,7 +14,7 @@
 //                              f: { key: values } }] (dq0d's kinds.txt and the others)
 //   rows (file, enc)           a file's lines but the blank ones and the notes, each its values between bars, trimmed
 // The generators:
-//   generate ({ say, cc65 })   the build's step before the games (build.js's hubNumbers): the headers' numbers, the
+//   generate ({ say, cc65 })   the build's step before the games (task.js's generate): the headers' numbers, the
 //                              messages' and the records' headers (hubgen.js: obj/gen's actions.h, dq0hub.json,
 //                              dq0msg.h, dq0rec.h, dq0hub_*.inc), then the phrase table (saidgen.js: dq0said.h) and the
 //                              styles file (styles, below: before the games, whose themes themec compiles with it).
@@ -49,7 +49,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const DQ0 = path.join(__dirname, '..', 'games', 'dq0');
+const DQ0 = path.join(__dirname, '..');
 
 function keyLines(text, f, extra = {}) {
   const out = [];
@@ -92,7 +92,7 @@ function generate({ say = () => {}, cc65 }) {
 }
 
 function styles(H, say = () => {}) {
-  const file = path.join(DQ0, 'styles.txt'), out = path.join(DQ0, '..', '..', 'obj', 'games', 'styles.dat');
+  const file = path.join(DQ0, 'styles.txt'), out = path.join(require('../../where.js').OS, 'obj', 'games', 'styles.dat');
   const ST = H.words('ST_BUILT').length, SIZE = H.size('style'), NAME = H.C.STYLE_NAME, MAX = H.C.STYLE_SETS;   // (theme.h's)
   const F = Object.entries(H.S.style.f).filter(([k]) => !k.includes('.')).map(([k, f]) => ({ k, at: f[0], n: f[2] ? f[1] / f[2] : 1 }));
   const sets = [];

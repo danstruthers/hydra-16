@@ -1,7 +1,7 @@
 /* cmdmean.c - the command's meaning (games/dq0c/cmdmean.s) on sim65, cc65's 6502 simulator: each line matched, then
    its roles and its struct cmd made (the character facing the line's number, modulo 8), printed with the cycles the two
    took (cmd_roles, cmd_mean), for
-   sim/tools/commandmatch-test.js --mean, which holds each to the host's (commandwords.js's scan).  The cmd_*.h files
+   tools/commandmatch-test.js --mean, which holds each to the host's (commandwords.js's scan).  The cmd_*.h files
    are commandmatch-gen.js's. */
 #include <stdio.h>
 #include <string.h>

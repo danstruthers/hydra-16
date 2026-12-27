@@ -1,7 +1,7 @@
 ; ****************************************************************************
 ; rom.s - (dq0) the UI's code in the paged ROM (A1's stage 2, 2026-12-08: games/dq0/OPEN.md's A1; the world's
 ; first, ../dq0w/rom.s): its module's header (a library's, HT_LIBRARY, as modules/dq0lib's: the build puts the link's
-; %O.rom, dq0.cfg's ROM area, in the paged ROM, build.js's gameRoms), named dq0rom.  The UI finds it as it starts
+; %O.rom, dq0.cfg's ROM area, in the paged ROM, task.js's modules), named dq0rom.  The UI finds it as it starts
 ; (dq0lib.inc's ROM_NAME: U36's list, its bank at $A000-$DFFF for the task's life) and calls its code (ROMCODE) as
 ; it calls the main RAM's, by jsr; code only.  No RAM of its own: its data and BSS the task's.
 
@@ -20,7 +20,7 @@
             .word       0, 0, 0, 0                          ; HX_MAIN, HX_SERVE, HX_IRQ, HX_STOP
             .byte       0                                   ; HX_DEVICE
             .byte       1                                   ; HX_BANKS
-            .word       __ROMSTAMP__                        ; HX_VERSION: its stamp (build.js's romStamp: its bytes'),
+            .word       __ROMSTAMP__                        ; HX_VERSION: its stamp (task.js's romStamp: its bytes'),
                                                             ;   the task's the same (dq0lib.inc's ovl_load)
             .byte       "dq0rom"                            ; HX_NAME (12 bytes)
             .res        12 - 6, 0

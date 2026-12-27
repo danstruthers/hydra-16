@@ -1,9 +1,9 @@
 // dq0inv.js - the invariants every Dingus Quest Zero test is held to, after every line it types (phase C's step 3,
 // N:/.claude/critique/DQ0-CRITIQUE.md's section 6: "invariants checked after every line, in every test, free"): the
-// world's state as the recorder kept it a line at a time (sim/lib/dq0meaning.js: m.dq0's snapshots, events and intents)
+// world's state as the recorder kept it a line at a time (tests/lib/dq0meaning.js: m.dq0's snapshots, events and intents)
 // and the words of every reply (the screen, m.out), each against the rules of games/dq0/WORLD-MODEL.md.  sim/test.js's
 // dq0 instrument calls check(name, m) in every dq0 test; a broken invariant fails the test, but one on the known list
-// (tests/dq0/invknown.txt: a bug the one-path rewrite is to end, two paths that disagree, each with its invariant and
+// (tests/data/invknown.txt: a bug the one-path rewrite is to end, two paths that disagree, each with its invariant and
 // why) is a note instead, never passed over silently.  INV=0: none checked.
 //
 // The state's (each line's snapshot, and the test's end):
@@ -35,9 +35,9 @@
 const fs = require('fs');
 const path = require('path');
 
-// ---- The known list (tests/dq0/invknown.txt): a line each, "INVARIANT TEST-REGEX /WHAT-REGEX/ why"; a broken
+// ---- The known list (tests/data/invknown.txt): a line each, "INVARIANT TEST-REGEX /WHAT-REGEX/ why"; a broken
 // invariant of that name, in a test the regex matches, its words matching WHAT, a note, not a failure
-const KNOWN_FILE = path.join(__dirname, '..', '..', 'tests', 'dq0', 'invknown.txt');
+const KNOWN_FILE = path.join(__dirname, '..', 'data', 'invknown.txt');
 let KNOWN = null;
 function known() {
   if (KNOWN) return KNOWN;

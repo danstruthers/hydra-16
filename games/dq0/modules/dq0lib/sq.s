@@ -12,7 +12,7 @@
 ; anything changed)
 
 .include "hydra.inc"
-            .include    "../games/dq0/lnzp.inc"
+            .include    "../../lnzp.inc"
             .include    "dq0hub_sq.inc"         ; (The headers' numbers: the build's, games/dq0/hubgen.js)
 
             .export     at_find, ck_made, ck_at, sq_at, sq_door, map

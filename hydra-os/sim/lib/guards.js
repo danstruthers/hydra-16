@@ -88,8 +88,9 @@ function programs() {
 function cfgOf(p) {
   const made = path.join(p.dir, p.name + '.cfg');
   if (fs.existsSync(made)) return fs.readFileSync(made, 'latin1');
-  for (const d of ['games', 'programs', path.join('tests', 'ram'), path.join('sdk', 'c', 'samples')]) {
-    const f = path.join(ROOT, d, p.name, p.name + '.cfg');
+  const { folder } = require('../../tools/addon.js');
+  for (const d of [...(folder ? [folder] : []), 'programs', path.join('tests', 'ram'), path.join('sdk', 'c', 'samples')]) {
+    const f = path.resolve(ROOT, d, p.name, p.name + '.cfg');
     if (fs.existsSync(f)) return fs.readFileSync(f, 'latin1');
   }
   return null;
@@ -186,26 +187,16 @@ const LOADS = new Set([0xAD, 0xBD, 0xB9, 0xAE, 0xBE, 0xAC, 0xBC,
   0x0D, 0x1D, 0x19, 0x2D, 0x3D, 0x39, 0x4D, 0x5D, 0x59, 0x6D, 0x7D, 0x79, 0xCD, 0xDD, 0xD9, 0xED, 0xFD, 0xF9,
   0xEC, 0xCC, 0x2C, 0x3C, 0x6C, 0x7C,
   0xEE, 0xFE, 0xCE, 0xDE, 0x0E, 0x1E, 0x2E, 0x3E, 0x4E, 0x5E, 0x6E, 0x7E, 0x0C, 0x1C]);
+// The program whose hub it is says what's in it (tools/addon.js: guards; none without the games): its header's bytes
+// (size), its magic, its banks, its fields (name -> [from, to)), fieldAt(offset), assembly's names of their offsets
+// (asm: name -> field), and the C headers' texts (texts), whose macros name them.
+const its = require('../../tools/addon.js').addon.guards || null;
 let hubFacts = null;
 function hub() {
   if (hubFacts) return hubFacts;
-  const H = require('../../games/dq0/hubgen.js').load();
-  const asm = new Map();                                      // (Assembly's names of the header's offsets: name -> field)
-  const gen = path.join(ROOT, 'obj', 'gen');
-  for (const f of fs.existsSync(gen) ? fs.readdirSync(gen).filter(n => /^dq0hub_.*\.inc$/.test(n)) : [])
-    for (const [, n, p] of fs.readFileSync(path.join(gen, f), 'latin1').matchAll(/^(\w+)\s*=.*;\s*\(hub\.(\w+)/gm)) asm.set(n, p);
-  // The header's fields (struct hub's own, its anonymous members' too): name -> [from, to)
-  const fields = new Map();
-  for (const [n, f] of Object.entries(H.S.hub.f)) if (!n.includes('.')) fields.set(n, [f[0], f[0] + f[1]]);
-  // The headers' macros that name the header (their bodies HUB->, or another such), every game's .h; and the fields
-  // each names
-  const defs = new Map();
-  for (const d of fs.readdirSync(path.join(ROOT, 'games'))) {
-    const dd = path.join(ROOT, 'games', d);
-    if (fs.statSync(dd).isDirectory()) for (const f of fs.readdirSync(dd).filter(n => n.endsWith('.h'))) macros(fs.readFileSync(path.join(dd, f), 'latin1'), defs);
-  }
-  const fieldAt = off => [...fields].filter(([n, [s, e]]) => off >= s && off < e && !/^_/.test(n)).map(([n]) => n).join(', ') || 'no field';
-  return (hubFacts = { size: H.size('hub'), magic: H.C.HUB_MAGIC, banks: H.C.HUB_BANKS, asm, fields, fieldAt, header: closure(defs, new Set()), named: named(defs, new Map()) });
+  const H = its.header(), defs = new Map();                   // (The headers' macros that name the header: their bodies
+  for (const text of H.texts) macros(text, defs);             //   HUB->, or another such; and the fields each names)
+  return (hubFacts = Object.assign({ header: closure(defs, new Set()), named: named(defs, new Map()) }, H));
 }
 // The fields of the header each macro names (its body's HUB->x, and the fields of the macros it names, theirs ...):
 // the headers' (known) and a file's own (defs) -> { name: Set of fields }
@@ -252,7 +243,7 @@ function listings(p, segs, mods, f) {
     let c = cfiles.get(file);                                 //   the fields each of its macros names)
     if (c) return c;
     let text = '';
-    const rel = /[\\/](hydra-os|base)[\\/](.*)$/.exec(file);   // (Its tree moved since the build: the file here.  A name not
+    const rel = /[\\/](hydra-os|base|games)[\\/](.*)$/.exec(file);   // (Its tree moved since the build: the file here.  A name not
     for (const f of [path.resolve(ROOT, file), ...(rel ? [path.join(ROOT, '..', rel[1], rel[2])] : [])]) {   //   absolute is
       try { text = fs.readFileSync(f, 'latin1'); break; } catch (e) { /* (Gone: none of its lines named) */ }   //   hydra-os/'s,
     }                                                         //   where the build runs cc65, since 2026-11-17)
@@ -290,7 +281,7 @@ function listings(p, segs, mods, f) {
   };
   const asmRe = H.asm.size ? new RegExp('\\b(' + [...H.asm.keys()].join('|') + ')\\b') : null;
   const out = { main: [], parts: {}, window: [], loads: { main: [], parts: {}, window: [] }, spans: [], lines: [], procs: [] };
-  const partOf = require('../../games/dq0/parts.js').names(p.dir).of;   // (A part's segment, SW_name_CODE: its number, swapped's)
+  const partOf = its.partOf(p.dir);                           // (A part's segment, SW_name_CODE: its number, swapped's)
   for (const lst of fs.readdirSync(p.dir).filter(n => n.endsWith('.lst')).sort()) {
     const offs = mods[lst.replace(/\.lst$/, '.o')];
     if (!offs) continue;
@@ -386,7 +377,7 @@ function make(p) {
   if (L._romb !== undefined) f.romb = L._romb;              // (Its code in the paged ROM: the byte its bank's in, dq0lib.inc's)
   const cfg = cfgOf(p);
   if (cfg) f.areas = areas(p, cfg, segs);
-  if (/^dq0/.test(p.name) && fs.existsSync(path.join(ROOT, 'obj', 'gen', 'dq0hub.json'))) {   // (The hub's: Dingus Quest Zero's)
+  if (its && its.its(p.name)) {                               // (The hub's: Dingus Quest Zero's)
     const s = listings(p, segs, mods, f);
     f.stores = { main: s.main, parts: s.parts, window: s.window };
     f.loads = s.loads;
@@ -517,7 +508,7 @@ function createGuard(opt = {}) {
     if (slot >= 256) {                                        // (The hub's: by its header's place, or its magic)
       const key = slot - 256, b = m.sharedBanks()[key];
       let h = m.guards.hubKey, H = null;
-      try { H = hub(); } catch (e) { /* (No hub: not Dingus Quest Zero's) */ }
+      try { H = its && hub(); } catch (e) { /* (No hub: not Dingus Quest Zero's) */ }
       if (H && h < 0 && b && b[0] === (H.magic & 255) && b[1] === H.magic >> 8) h = key;
       return 'shared bank ' + key + (H && h >= 0 && key >= h && key < h + H.banks ? ' (the hub\'s bank ' + (key - h) + (key === h ? ', its header' : '') + ')' : '');
     }

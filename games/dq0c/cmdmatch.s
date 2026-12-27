@@ -1,9 +1,9 @@
 ; ****************************************************************************
 ; cmdmatch.s - Dingus Quest Zero's command matcher, for the 65C02: does a line parse by the command grammar?  The
-; host's reference is sim/tools/commandcompile.js; the tables are sim/tools/commandtables.js's (the grammar, DQ0G
+; host's reference is tools/commandcompile.js; the tables are tools/commandtables.js's (the grammar, DQ0G
 ; version 10; its index, DQ0I version 4; the default aliases, DQ0A version 1); the test data, commandmatch-gen.js's.
 ;
-; Its calls (the parser's task, dq0c.s, makes them; C's cmdmatch.h, sim/tools/cmdmatch/cmdmatch_c.s, wraps them):
+; Its calls (the parser's task, dq0c.s, makes them; C's cmdmatch.h, tools/cmdmatch/cmdmatch_c.s, wraps them):
 ;   cm_init     the tables: cm_g the grammar, cm_i its index, cm_a the default aliases (each where it stays), then the
 ;               aliases read (cm_ainit's).  C = 0, or C = 1: one is not a dq0 table, they don't belong together, or one
 ;               is too large for the matcher.  cm_tables the same but the aliases; cm_ainit those alone (dq0c's: the
@@ -41,8 +41,8 @@
 ;
 ; Its size: 4.7K of code; 4.4K of RAM (the tokens, the cache, the working values' stack, the dictionary's marks and
 ; alias chains, the aliases, the rules' addresses) and 46 bytes of zero page.  The tables are read where they are: the
-; grammar may be in a RAM bank at $8000 while it matches (sim/tools/cmdmatch/cmdhy.c), the index and the aliases not.
-; Speed (sim/tools/commandmatch-test.js): about 50,000 cycles a command on the corpus (2026-10-29; 41,000 on
+; grammar may be in a RAM bank at $8000 while it matches (tools/cmdmatch/cmdhy.c), the index and the aliases not.
+; Speed (tools/commandmatch-test.js): about 50,000 cycles a command on the corpus (2026-10-29; 41,000 on
 ; 2026-10-19, the grammar the smaller); a command's round trip through dq0c (--task) about 64,000.  The rule room
 ; (2026-10-29): a rule's number two bytes (MAXRULES, its rows' bytes a page on through canfar), a name or a word
 ; alone two bytes in the table, the grammar's words not in dq0c's RAM; as fast as before within a half per cent.  The

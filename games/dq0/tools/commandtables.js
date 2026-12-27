@@ -18,15 +18,15 @@
 // 65C02's RAM), each rule's first words as a 64-bit Bloom filter: eight rows of a byte a rule, a word setting two bits
 // (bloomBits').
 // Alias layout: magic "DQ0A", version 1; the count; per alias: the word, the verb, and a flag (1: stands anywhere).
-//   node sim/tools/commandtables.js [grammar.bin] [aliases.bin] [index.bin]   write the tables and print their sizes
-//   node sim/tools/commandtables.js --check                       encode, decode, and run the corpus through the tables
+//   node games/dq0/tools/commandtables.js [grammar.bin] [aliases.bin] [index.bin]   write the tables and print their sizes
+//   node games/dq0/tools/commandtables.js --check                       encode, decode, and run the corpus through the tables
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { loadRules, Compiler, buildContext, DEFAULT_WORLD, checkCorpus, DEFAULT_ALIASES, DEFAULT_ANYWHERE, LEXICON, roleRules, roleWitness, ANYWIT } = require('./commandcompile.js');
 const words = require('./commandwords.js');
 
-const GAME = path.join(__dirname, '..', '..', 'games', 'dq0');
+const GAME = path.join(__dirname, '..');                      // (games/dq0)
 const MAGIC = [0x44, 0x51, 0x30, 0x47]; // "DQ0G"
 const MAGIC_ALIAS = [0x44, 0x51, 0x30, 0x41]; // "DQ0A"
 const VERSION = 10;

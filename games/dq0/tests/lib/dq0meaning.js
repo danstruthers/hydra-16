@@ -17,6 +17,8 @@
 // it a line at a time.
 'use strict';
 
+const { OS } = require('../../../where.js');
+
 // The layout, by name: the build's (games/dq0/hubgen.js, obj/gen/dq0hub.json: hub.h's structs as cc65 lays them out), a
 // field's offset (F), size (S), a struct's size (Z), a header's number (K)
 function layoutOf(H) {
@@ -139,7 +141,7 @@ function layoutOf(H) {
   ckKept: F('struct chunk', 'kept'), kQ: F('struct ckept', 'q'), kM: F('struct ckept', 'm'), kN: F('struct ckept', 'n'), kMap: F('struct ckept', 'map'),
   kDq: F('struct ckept', 'dq'), kDsk: F('struct ckept', 'dsk'), kSk: F('struct ckept', 'sk'), sMapfade: F('struct rs_summary', 'mapfade'),
   sMapmind: F('struct rs_summary', 'mapmind'),
-  // (The invariants', sim/lib/dq0inv.js's: an actor's body, a kind's keeps and the weight it bears, a chunk's squares)
+  // (The invariants', tests/lib/dq0inv.js's: an actor's body, a kind's keeps and the weight it bears, a chunk's squares)
   aBody: F('struct actor', 'body'), kKeeps: F('struct kind', 'keeps'), kCapWeight: F('struct kind', 'cap_weight'), ckTile: F('struct chunk', 'tile'),
   cw: K('CW'),
   };
@@ -148,7 +150,7 @@ function layoutOf(H) {
 // The headers' enums and #defines with a number: { names: { NAME: value }, blocks: [[NAME ...] an enum's members] }
 // (the build's: hubgen.js's load ())
 function constants() {
-  const H = require('../../games/dq0/hubgen.js').load();
+  const H = require('../../hubgen.js').load();
   return { names: H.C, blocks: H.enums };
 }
 
@@ -156,7 +158,7 @@ function constants() {
 let LAYOUT = null;
 function layout() {
   if (LAYOUT) return LAYOUT;
-  const H = require('../../games/dq0/hubgen.js').load(), j = { L: layoutOf(H), C: constants() };
+  const H = require('../../hubgen.js').load(), j = { L: layoutOf(H), C: constants() };
   const C = j.C, byName = C.names;
   // (A value's name in the enum a member of which is given, or the value: name('PO_NONE', 1) -> 'PO_OPENED')
   const blockOf = {};
@@ -226,7 +228,7 @@ function createRecorder() {
   let fightLbl = null;
   function fight(n) {
     if (!fightLbl) {
-      const t = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
+      const t = require('fs').readFileSync(require('path').join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
       fightLbl = {};
       for (const k of ['fstance', 'fstrike', 'fshand']) { const x = new RegExp('^al ([0-9A-F]+) \\._' + k + '$', 'm').exec(t); fightLbl[k] = x ? parseInt(x[1], 16) : null; }
     }
@@ -439,7 +441,7 @@ function createRecorder() {
     }
   }
   // (The denizens the character sees, by name, a line at a time (game.seen[line]: those in the senses' record as the line
-  // went, its look about and its looks one way, and those the world told seen): sim/lib/dq0inv.js's, no denizen named
+  // went, its look about and its looks one way, and those the world told seen): tests/lib/dq0inv.js's, no denizen named
   // that isn't seen)
   let sightDirty = false;
   function seenAdd(n) { if (!n) return; (game.seen[enters] || (game.seen[enters] = new Set())).add(n); }
@@ -484,7 +486,7 @@ function createRecorder() {
       return read(r, t);
     };
   }
-  // (Its state, and put back: a test scene's, sim/lib/scenes.js; games and lines kept the same arrays)
+  // (Its state, and put back: a test scene's, tests/lib/scenes.js; games and lines kept the same arrays)
   const state = () => ({ key0, enters, typed, game: game ? games.indexOf(game) : -1, games, lines });
   const restore = s => {
     key0 = s.key0; enters = s.enters; typed = s.typed;

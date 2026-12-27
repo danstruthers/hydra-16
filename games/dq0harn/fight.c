@@ -42,7 +42,7 @@
 #include "dq0harn.h"
 
 /* ---- The bestiary (beasts.c's, in overlay 5: dq0harn.h's struct bkind), an entry at a time copied out (bk) by bread,
-** its bank put in (build.js's partsChecked, bankcheck: banked bestiary) */
+** its bank put in (task.js's partsChecked, bankcheck: banked bestiary) */
 
 static struct bkind bk;
 

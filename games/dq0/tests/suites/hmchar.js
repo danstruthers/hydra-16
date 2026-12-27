@@ -4,13 +4,14 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
+const { GAMES } = require('../../../where.js');
+const { typed, expected } = require('../../../../hydra-os/tests/lib/common.js');
 
 // The hmchar tests' checks (hmcharhl, hmcharfs: games/hmchar's hylang and HyForth generators, C's hmchar's
 // companions): the last profile printed, and the file written (harnfile.c's lines), each as it should be and the two
 // agreeing (the skills' names, keys and which are automatic from harn.hl's Skill Data table, a line each): a list of
 // failures
-const HM_SKILLS = fs.readFileSync(path.join(TESTS, '..', 'romfs', 'lib', 'hylang', 'harn.hl'), 'latin1').split(/\r?\n/)
+const HM_SKILLS = fs.readFileSync(path.join(GAMES, 'lib', 'hylang', 'harn.hl'), 'latin1').split(/\r?\n/)
   .filter(l => l.length === 41 && /^[a-z]{3,4} +[A-Z]/.test(l) && l[27] === ' ' && l[36] === ' ')
   .map(l => ({ key: l.slice(0, 5).trim(), name: l.slice(5, 24).trim(), auto: l[38] === '1' }));
 const HM_NAMES = {
@@ -24,7 +25,7 @@ const HM_NAMES = {
 const HM_DEITIES = ['Agrik', 'Halea', 'Ilvir', 'Larani', 'Morgath', 'Naveh', 'Peoni', 'Sarajin', 'Save-K' + "'" + 'nor', 'Siem'];
 const HM_ATTRS = ['sp', 'sx', 'bd', 'ss', 'ht', 'fr', 'owt', 'wt', 'cml', 'str', 'sta', 'dex', 'agl', 'eye', 'hrg', 'sml', 'voi',
   'int', 'aur', 'wil', 'mor', 'dty', 'pty'];
-const HM_OCCS = fs.readFileSync(path.join(TESTS, '..', 'games', 'hmchar', 'occupations.txt'), 'latin1').split(/\r?\n/)
+const HM_OCCS = fs.readFileSync(path.join(GAMES, 'hmchar', 'occupations.txt'), 'latin1').split(/\r?\n/)
   .filter(l => /^[^;[\s][^|]*\|/.test(l)).map(l => l.split('|')[0].trim()).filter(n => n !== 'all');
 function hmcharCheck(out, file) {
   const f = [], end = out.lastIndexOf('\nWritten to ');
@@ -125,8 +126,34 @@ function hmRun(out, cmd) {
   return a < 0 || b < 0 || e < 0 ? null : { out: out.slice(a, b + 1), file: out.slice(b + 8, e) };
 }
 
+// The hmcharc test's lines: the C library's rules (harn.h) by their sample, harn, and by hmchar
+const HARN_LINES = [
+  ["/sd/0/sample/c/harn 99 | head -6", [
+    "Human Female, born 28 Nolus (Ahnu); Feudal Serf",
+    "2 of 4; Fostered, Favorite; clanhead: Distant Relation",
+    "71\", Medium, 165 lb (size 6); Attractive 13; Medium, Black hair, Hazel eyes",
+    "Strength 15, Stamina 11, Dexterity 7, Agility 6, Eyesight 9, Hearing 7, Smell 9, Voice 6",
+    "Intelligence 14, Aura 16, Will 11, Morality 10",
+    "Endurance 12, Move 6, Piety 19; medical: Parasites Hemophilia",
+  ].join('\n')],
+  ["/sd/0/sample/c/harn 99 | grep 'Automatic|broad|best|D&D'", [
+    "Automatic skills (SB/ML): Climbing 9/36 Condition 12/60 Jumping 9/36 Stealth 8/24 Throwing 10/40 Awareness 8/32 Intrigue 14/42 Oratory 11/22 Rhetoric 10/30 Singing 6/18 Language 10/60 Initiative 9/36 Unarmed 9/36 Dodge 6/30",
+    "A broadsword: A*1 on the left calf, effective impact 11: serious, 2 levels; UP 2",
+    "the best 3 of 5 d6: 15 (6 5 4)",
+    "D&D attributes: 14 (5 5 4 2) 14 (6 4 4 4) 13 (6 5 2 1) 13 (5 4 4 3) 12 (5 4 3 1) 9 (4 3 2 1)",
+  ].join('\n')],
+  ["bind -a /sd/0/games /bin", null],
+  ["hmchar -q -s 5 -u feudal -c hunter -o /ram/t.hm | head -2", "\nTordan, Human Male, born 28 Peonu (Aralius); Feudal Serf, Hunter/Trapper"],
+  ["grep -c '^ml ' /ram/t.hm; grep 'trk|bow|occupation|^fam' /ram/t.hm", "24\nfam 2 1 1 4 3 3 1\nml bow 36\nml trk 80\noccupation Hunter/Trapper"],
+];
+
 module.exports = {
   tests: [
+    {
+      name: 'hmcharc', what: 'the C library\'s HarnMaster rules (harn.h) at rc: the sample harn (a character, its skills, a blow, dice), and hmchar\'s character and its file',
+      init: 't_rc', cycles: 120e6, machine: { input: typed(HARN_LINES) }, expect: expected(HARN_LINES),
+      sdcard: true
+    },
     {
       name: 'hmchartongues', what: "hmchar's tongues and scripts (the plan for the game between dungeons, its step 8; occupations.txt's tongues N and scripts N) from its three makers: a Feudal scribe (seed 5) from C's hmchar and hmchar.fs the same, its profile and file as hmcharCheck has them (a 2nd Language, the native script ardic and two more, none twice); a Viking lexigrapher from both the same (two scripts, the native delvic, no second tongue); hmchar.hl's scribe (its dice its own, seeded: -s 5, random-seed's, the same scribe every run) a language line and three scripts, the native ardic, none twice",
       init: 't_rc', cycles: 1600e6,

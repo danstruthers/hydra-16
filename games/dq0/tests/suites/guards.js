@@ -1,12 +1,12 @@
 // ****************************************************************************
-// guards.js - the emulator's guards' own test (sim/lib/guards.js: GAME-CRITIQUE.md's 6.1, E1): each guard made to fire
+// guards.js - the emulator's guards' own test (hydra-os/sim/lib/guards.js: GAME-CRITIQUE.md's 6.1, E1): each guard made to fire
 // in a game, by a poke that does no harm, and heard (the test's guards: the kinds it makes fire, noted not failed, each
 // wanted).  (tests.js, the index: the suites in their order; ../../lib: the helpers they share)
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { dq0Typed, dq0Story, dq0Prose } = require('../../lib/dq0.js');
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder)
+const { OS } = require('../../../where.js');
+const { dq0Typed, dq0Story, dq0Prose } = require('../lib/dq0.js');
 
 // dq0guards: at seed 3, the turns pace, a few commands; as the world runs (its task by its name, its facts the
 // guards' own: guards.facts) each guard made to fire once, the game going on unharmed:
@@ -39,12 +39,12 @@ function dq0GuardsTest() {
     machine: { input: dq0Typed(lines) },
     expect: ['% echo $status'],
     start(m) {
-      const guards = require('../../../sim/lib/guards.js'), f = guards.facts('dq0w'), R = this.R = {};
-      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
+      const guards = require('../../../../hydra-os/sim/lib/guards.js'), f = guards.facts('dq0w'), R = this.R = {};
+      const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
       const swCall = parseInt(/^al ([0-9A-F]+) \.sw_call$/m.exec(lbl)[1], 16);
       const stores = new Set(f.stores.main), PLAIN = { 0x8D: 0, 0x8E: 0, 0x8C: 0, 0x9C: 0, 0x9D: 'X', 0x9E: 'X', 0x99: 'Y' };
       const loads = new Set(f.loads.main.map(e => e[0])), LOADS = { 0xAD: 'A', 0xAE: 'X', 0xAC: 'Y' }, RMW = { 0xEE: 1, 0xCE: -1 };
-      const cpu = m.cpu, step = cpu.step.bind(cpu), H = require('../../../games/dq0/hubgen.js').load().C;
+      const cpu = m.cpu, step = cpu.step.bind(cpu), H = require('../../hubgen.js').load().C;
       const nameOf = T => { let s = ''; for (let i = 0; i < 16 && m.taskRam[T][0x230 + i]; i++) s += String.fromCharCode(m.taskRam[T][0x230 + i]); return s; };
       let world = -1, incAt = -1;
       const SP_OPS = { 0x85: 'A', 0x86: 'X', 0x84: 'Y', 0xC6: -1, 0xE6: 1 };   // (Writes to sp + 1: the register, or a step)
@@ -190,7 +190,7 @@ function dq0RomStaleTest(mod, said, what, status) {
     init: 't_rc', cycles: 600e6,
     machine: { input: dq0Typed(['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -T', ...(status ? [] : ['quit']), 'echo $status']) },
     rom(img) {                                        // (Its stamp's low byte made another, in its bank: U36's list's)
-      const { GAME_CHIP, CHIP, gameList } = require('../../../tools/romimg.js');
+      const { GAME_CHIP, CHIP, gameList } = require('../../../../hydra-os/tools/romimg.js');
       if (!mod) {                                     // (U36 empty: its 512K all $FF)
         if (img.length >= (GAME_CHIP + 1) * CHIP) { img.fill(0xFF, GAME_CHIP * CHIP, (GAME_CHIP + 1) * CHIP); this.stamped = true; }
         return img;

@@ -4,7 +4,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { card, typed } = require('../../lib/common.js');
+const { OS, GAMES } = require('../../../where.js');
+const { card, typed } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, CK_TILE, CK_ROOM, liveChunks, stratumRec,
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Named, DQ0_I,
@@ -12,9 +13,8 @@ const {
   dq0Typed, dq0Portal, dq0Rec, dq0Scene, dq0SceneNow, dq0PcShock, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, dq0Alone, dq0Paces, dq0Own, dq0WhenFree,
   dq0Asks, dq0HeldPaces, dq0PlayLetters, dq0FightPause,
   dq0Ad, dq0Root, dq0Holder, dq0Intent, dq0Game
-} = require('../../lib/dq0.js');
-const { target, D17 } = require('../../lib/trends.js');   // (The user's targets, D17, at 115,200 baud: each measure kept, those over and past 90% listed after the tests)
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
+} = require('../lib/dq0.js');
+const { target, D17 } = require('../lib/trends.js');   // (The user's targets, D17, at 115,200 baud: each measure kept, those over and past 90% listed after the tests)
 // (dq0lockerrand's: each game's task slowed through its scene's line, its extra cycles an instruction: none; the minds by
 // 3 and 20; the world by 3, 8 and 20 (8 and 20 part the games at db6be65d))
 const LOCK_ERRAND_SLOW = [[null, 0], ['T_DENIZENS', 3], ['T_DENIZENS', 20], ['T_WORLD', 3], ['T_WORLD', 8], ['T_WORLD', 20]];
@@ -25,7 +25,7 @@ const RAT_WON = [{ kind: 'TEST', a: 'P_ANIMALS', actor: -1, uses: 1, grade: 'pas
 // way blocked by its mates come to watch the character, and fled for good; its mates sent off, it goes home now (its
 // fled and its ready the minds' and the hub's, poked): a scene's call)
 const robberHome = m => (h, L, K, at) => {
-  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
   const k = [...Array(L.nactors).keys()].find(j => h[at(j) + L.aState] && (ram[ad('akeep') + j] & 0x80));
   if (k === undefined) return;
   dq0Alone(m, h, L, K, at, k);
@@ -217,7 +217,7 @@ const faceTo = (a, b) => [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1
 function denTrack(m) {
   if (m.walkHook) return;
   m.walkHook = true;
-  const h0 = m.dq0.hook, ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+  const h0 = m.dq0.hook, ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
   m.dq0.hook = (b, off, v, T) => {
     h0(b, off, v, T);
     const w = m.walkCur;
@@ -245,14 +245,14 @@ function denTrack(m) {
 // (A scene's: actor k's home (the minds' ahx, ahy, set as it enters: step_for's leash, may's) square p, so the leash is
 // no bar to a walk where it's put)
 const walkHome = (m, k, p) => {
-  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
   ['ahx', 'ahy'].forEach((f, i) => { ram[ad(f) + 2 * k] = p[i] & 255; ram[ad(f) + 2 * k + 1] = p[i] >> 8; });
 };
 // (Kind name's leash for its walks toward a foe (step_for's lim, a fight's: twice its range and 8 squares from its home,
 // its range kinds.txt's feet in the map's squares, make.js's sq), or undefined)
 const walkLeash = name => {
-  const SQ_FT = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load().C.SQ_FT;
-  const f = fs.readFileSync(path.join(TESTS, '..', 'games', 'dq0d', 'kinds.txt'), 'latin1').split(/\r?\n/).filter(l => l && l[0] !== '#').map(l => l.split('|').map(s => s.trim())).find(r => r[0] === name);
+  const SQ_FT = require(path.join(GAMES, 'dq0', 'hubgen.js')).load().C.SQ_FT;
+  const f = fs.readFileSync(path.join(GAMES, 'dq0d', 'kinds.txt'), 'latin1').split(/\r?\n/).filter(l => l && l[0] !== '#').map(l => l.split('|').map(s => s.trim())).find(r => r[0] === name);
   return f ? 2 * (+f[7] / SQ_FT) + 8 : undefined;
 };
 // (A walk game's turns: the dq0 line's first, to the next's)
@@ -504,7 +504,7 @@ function featRun(m, h, L) {
 }
 // The world's act table's rows by name (games/dq0w/acts.txt, acts.js's read: the one-path plan's stage 1, 2026-11-19): each
 // act's time, test, noise (loud; nz the character's E_NOISE's what, de an actor's E_DEN's), the same for every actor
-const dq0Acts = () => Object.fromEntries(require(path.join(TESTS, '..', 'games', 'dq0w', 'acts.js')).read(require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load()).map(r => [r.name, r]));
+const dq0Acts = () => Object.fromEntries(require(path.join(GAMES, 'dq0w', 'acts.js')).read(require(path.join(GAMES, 'dq0', 'hubgen.js')).load()).map(r => [r.name, r]));
 // (Climbing and links, lights: the one-path plan's stage 2, 2026-11-23) A floor square (a room's or a passage's) at d
 // squares from the character on its stratum, no one on it: the way h (a heading) if it's given, else the first round
 // it from the north; [x, y] or null.  A stratum's datum, its floor's height (world.h's struct stratum's, at 5: the
@@ -581,7 +581,7 @@ function dq0Hour(m, list) {
         seen[typed] = (seen[typed] || 0) + 1;
         const h = m.dq0 && m.dq0.bank(0), p = list.find(q => q.g === g && q.line === typed && q.n === seen[typed]);
         if (h && p) dq0SceneNow(m, () => {      // (The minds' own: dq0LaterRam's)
-          const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+          const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
           dq0LaterRam(m)[parseInt(/^al ([0-9A-F]+) \._hour0$/m.exec(lbl)[1], 16)] = p.hour;
         }, null, 'dq0Hour\'s "' + typed + '"', true);
         typed = '';
@@ -641,7 +641,7 @@ function dq0DoorScene(m, on, who, how) {
             R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8;
             R.mem[q + R.SN] = sn;
             R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
-            const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+            const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
             const ad = dq0Ad(lbl), ram = dq0LaterRam(m);
             ram[ad('drawn') + k] = 8;
             ram[ad('lsx') + 2 * k] = px & 255; ram[ad('lsx') + 2 * k + 1] = px >> 8;
@@ -664,7 +664,7 @@ function dq0DoorScene(m, on, who, how) {
 // (who an actor's entry plus 1, 0 the character; snd 2 * SND_KINDS + WS_*, the world's: 64 dig, 65 open, 66 shut, 67 blow,
 // 68 smash, 69 chains; 73 click, 74 bar, quiet: a key's, a pick's, a bar's, 2026-11-17)
 function dq0Played(m) {
-  const w = m.ym.writes, push = w.push.bind(w), lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0s', 'dq0s.lbl'), 'latin1');
+  const w = m.ym.writes, push = w.push.bind(w), lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0s', 'dq0s.lbl'), 'latin1');
   const cs = parseInt(/^al ([0-9A-F]+) \._cs$/m.exec(lbl)[1], 16);
   m.played = [];
   w.push = e => {
@@ -819,7 +819,7 @@ module.exports = {
                   R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8;
                   R.mem[q + R.SN] = sn;
                   R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
-                  const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+                  const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
                   const ad = dq0Ad(lbl), ram = dq0LaterRam(m);
                   ram[ad('drawn') + k] = 8;
                   if (!m.portc) ram[ad('atry') + k] = ((f >> 1) + 2 & 3) | 3 << 2;   // (Its tries at the portcullis given up already (the minds'
@@ -876,7 +876,7 @@ module.exports = {
             if (c === 13) {
               if (typed === 'wait 2 hours' && !m.opened && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L) => {   // (The scene: the portcullis on the mine's way across raised)
                 const u16 = o => h[o] | h[o + 1] << 8;
-                const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ram = m.taskRam[h[12 + 2]];
+                const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ram = m.taskRam[h[12 + 2]];
                 const ad = dq0Ad(lbl), sn = h[L.pcSn];
                 const hx = ram[ad('ahx')] | ram[ad('ahx') + 1] << 8, hy = ram[ad('ahy')] | ram[ad('ahy') + 1] << 8, v = dq0Vein(u16(L.seed), hx, hy);
                 m.opened = [];
@@ -895,7 +895,7 @@ module.exports = {
                   for (let i = 0; h[at(k) + L.aName + i] && i < 12; i++) n += String.fromCharCode(h[at(k) + L.aName + i]);
                   return n;
                 };
-                const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+                const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
                 const ad = dq0Ad(lbl), ram = m.taskRam[h[12 + 2]];
                 const miners = [...Array(L.nactors).keys()].filter(k => named(k) === 'dwarf miner').map(k => ({ k,
                   hx: ram[ad('ahx') + 2 * k] | ram[ad('ahx') + 2 * k + 1] << 8, hy: ram[ad('ahy') + 2 * k] | ram[ad('ahy') + 2 * k + 1] << 8,
@@ -1001,7 +1001,7 @@ module.exports = {
                     m.door = { x, y, sn, seed: u16(L.seed) };
                   }
                 }
-                const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ram = m.taskRam[h[12 + 2]];
+                const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ram = m.taskRam[h[12 + 2]];
                 const ad = dq0Ad(lbl);
                 if (m.door) m.door.home = [ram[ad('ahx')] | ram[ad('ahx') + 1] << 8, ram[ad('ahy')] | ram[ad('ahy') + 1] << 8];
                 const v = m.door && dq0Vein(m.door.seed, m.door.home[0], m.door.home[1]);   // (The portcullis on the mine's way across raised, as dq0mine's)
@@ -1103,7 +1103,7 @@ module.exports = {
                   R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8;
                   R.mem[q + R.SN] = sn;
                   R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
-                  const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+                  const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
                   const ad = dq0Ad(lbl), ram = dq0LaterRam(m);
                   ram[ad('drawn') + k] = 8;
                   ram[ad('lsx') + 2 * k] = px & 255; ram[ad('lsx') + 2 * k + 1] = px >> 8;
@@ -1134,7 +1134,7 @@ module.exports = {
         }
         this.notes = ['the dwarf heard as: ' + [...new Set(m.played.filter(p => p.who === m.tun.k + 1).map(p => p.snd))].join(' ')];
         for (const e of dens.filter(e => dq0DoorAct(K, e))) if (e.w1 !== m.tun.door[0] || e.w2 !== m.tun.door[1]) f.push('a portal worked not the portcullis: ' + [dq0Act(K, e), e.w1, e.w2]);
-        const h = m.dq0.bank(0), lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+        const h = m.dq0.bank(0), lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
         if (!m.taskRam[h[12 + 2]][parseInt(/^al ([0-9A-F]+) \._rb$/m.exec(lbl)[1], 16)]) f.push('no way found (dq0d\'s rb: the ways\' bank never had)');
         if (f.length) f.push(JSON.stringify(dens.filter(e => dq0Act(K, e)).map(e => [dq0Act(K, e), e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> close the door'), s.indexOf('> close the door') + 1500));
         return f;
@@ -1169,7 +1169,7 @@ module.exports = {
                   R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8;
                   R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8;
                   h[o + L.aAttitude] = K.AT_UNFRIENDLY;
-                  const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+                  const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
                   const ad = dq0Ad(lbl), ram = dq0LaterRam(m);
                   ram[ad('fled') + k] = 8;
                   ram[ad('sgen') + k] = 0;
@@ -1652,7 +1652,7 @@ module.exports = {
                   if (G.free) w.seen = () => dq0SceneNow(m, (h, L, K, at) => {   // (Free: its look and its turn put off ten minutes, as the world first tells it it sees the sword)
                     const j = denSlot(h, L, w.den), far = 6000 + now32(h, L);
                     if (j === undefined) return;
-                    const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+                    const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
                     ram[ad('aloot') + j] = h[L.now + 1] + 100 & 255;
                     for (let i = 0; i < 4; i++) h[at(j) + L.aReady + i] = far >>> (8 * i) & 255;
                     w.frozen = now32(h, L);
@@ -1676,7 +1676,7 @@ module.exports = {
                   // would have them: the body, the scene the clock's step reads, put in at once at the turn's end it was
                   // told in, its first scene's moment, never raced by the step; the mind's after it, before its next turn)
                   Math.abs(G.put) > 4 && w.put && dq0SceneNow(m, (h, L) => {
-                    const j = denSlot(h, L, w.den), ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+                    const j = denSlot(h, L, w.den), ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
                     if (j !== undefined) ram[ad('aloot') + j] = h[L.now + 1];
                   }, null, 'the bandit\'s take\'s look due at once, its mind\'s, after its body\'s put', false));
                   m.walkCur = w;
@@ -1685,7 +1685,7 @@ module.exports = {
                 if (G.free && typed === 'tell the bandit to fetch the chalk' && w.frozen) dq0SceneNow(m, (h, L, K, at) => {   // (Won over: influence's, allied and following)
                   const j = denSlot(h, L, w.den), R = dq0Rec(m);
                   if (j === undefined) return;
-                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
                   h[at(j) + L.aAttitude] = R.mem[R.at(w.den) + R.ATTITUDE] = K.AT_ALLIED;
                   ram[ad('aorder') + j] = K.OR_FOLLOW;
                   w.won = now32(h, L);
@@ -1693,7 +1693,7 @@ module.exports = {
                 if (G.free && typed === 'wait 1 minute' && mins === 2 && w.won) dq0SceneNow(m, (h, L, K, at) => {   // (Let go: put two past the sword, its look due)
                   const j = denSlot(h, L, w.den), p = w.run[WALK_FREE], soon = 50 + now32(h, L);
                   if (j === undefined) return;
-                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), u = q => ram[q] | ram[q + 1] << 8;
+                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), u = q => ram[q] | ram[q + 1] << 8;
                   Object.assign(w, { relDig: h[L.digT + 2 * j] | h[L.digT + 2 * j + 1] << 8, relAf: [u(ad('afx') + 2 * j), u(ad('afy') + 2 * j)], relAtt: h[at(j) + L.aAttitude], relOrder: ram[ad('aorder') + j], relAlly: h[at(j) + L.aAttitude] === K.AT_ALLIED || ram[ad('aorder') + j] !== K.OR_NONE });
                   if (!BODY_AT(w.den, ...p)(h, L, K, at)) return;
                   h[at(j) + L.aFace] = faceTo(p, w.run[WALK_THING]);
@@ -1825,7 +1825,7 @@ module.exports = {
                   h[at(k) + L.aFace] = faceTo(w.run[WALK_AT], w.run[WALK_THING]);
                   sc.want(k, { h: 720, t: 0 });
                   w.vis = walkVis(m, h, L, w.run);
-                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
                   ram[ad('aloot') + k] = h[L.now + 1];   // (Its look for food due: not an hour hence, a beast fed's)
                   walkHome(m, k, w.run[WALK_AT]);
                   Object.assign(w, { k, from: now32(h, L) });
@@ -1891,7 +1891,7 @@ module.exports = {
                   const k = denSlot(h, L, w.den), soon = 50 + now32(h, L), P = w.run, dx = Math.sign(P[1][0] - P[0][0]), dy = Math.sign(P[1][1] - P[0][1]);
                   if (k === undefined) return;
                   const e = P[G.home < 0 ? 0 : P.length - 1], home = [e[0] + G.home * dx, e[1] + G.home * dy];
-                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
                   for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = soon >>> (8 * i) & 255;
                   h[at(k) + L.aFace] = faceTo(P[G.at], home);
                   walkHome(m, k, home);
@@ -1976,7 +1976,7 @@ module.exports = {
                 w16(o + L.aX, x); w16(o + L.aY, y); h[o + L.aSn] = sn; h[o + L.aAttitude] = K.AT_HOSTILE; h[o + L.aDoing] = 0;
                 const R = dq0Rec(m), q = R.at(h[o + L.aDen]);
                 R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = sn; R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
-                const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
+                const ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
                 ram[ad('drawn') + k] = 8;
                 ram[ad('atry') + k] = ((f >> 1) + 2 & 3) | 3 << 2;   // (Its tries at the portcullis given up already: dq0tunnel's)
                 ram[ad('lsx') + 2 * k] = px & 255; ram[ad('lsx') + 2 * k + 1] = px >> 8;
@@ -2069,7 +2069,7 @@ module.exports = {
         ...LAIR_ROOM.flatMap((G, i) => ['mkdir /ram/g' + i, 'cp /ram/g/theme.txt /ram/g' + i + '/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g' + i + ' -S /ram/s.sc', 'look', 'douse the torch', 'wait',
           ...Array(LAIR_N).fill('search'), 'quit', 'rm -r /ram/g' + i]), 'echo $status'] })) },
       start(m) {
-        const self = this, ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+        const self = this, ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
         self.games = LAIR_ROOM.map((G, i) => ({ g: i + 1, tr: [] }));
         dq0Scene(m, LAIR_ROOM.flatMap((G, i) => {
           const w = self.games[i];
@@ -2146,7 +2146,7 @@ module.exports = {
               if (b[o + L.iKind] === K.KI_RATIONS) w.at0 = [u16(b, o + L.iX), u16(b, o + L.iY)];
             }
             sc.want(k, { h: 720, t: 0 });
-            const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+            const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
             ram[ad('aloot') + k] = h[L.now + 1];
             for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = far >>> (8 * i) & 255;
             const p0 = [u16(h, at(k) + L.aX), u16(h, at(k) + L.aY)];
@@ -2210,7 +2210,7 @@ module.exports = {
           R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = S.top[0];
           h[o + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
           for (let i = 0; i < 4; i++) h[o + L.aReady + i] = h[L.hubNow + i];
-          const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
+          const ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
           ram[ad('drawn') + S.k] = 8; ram[ad('anear') + S.k] = 1;
           ram[ad('lsx') + 2 * S.k] = px & 255; ram[ad('lsx') + 2 * S.k + 1] = px >> 8;
           ram[ad('lsy') + 2 * S.k] = py & 255; ram[ad('lsy') + 2 * S.k + 1] = py >> 8;
@@ -2255,7 +2255,7 @@ module.exports = {
         const sq = () => {                                   // (The character's chunk's bank, its tiles' offset, its square in it)
           const h = m.dq0.bank(0), { L } = m.dq0.layout(), w = m.dq0.bank(WORLD_BANK_N), st = stratumRec(m, h[L.pcSn]);
           const px = h[L.pcX] | h[L.pcX + 1] << 8, py = h[L.pcY] | h[L.pcY + 1] << 8, ox = px - st.x0, oy = py - st.y0;
-          const [TILE] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, tile)']);
+          const [TILE] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, tile)']);
           for (let c = 0; c < 24; c++) {
             const sl = CSLOT_AT + c * 8, b = m.dq0.bank(5 + Math.floor(c / 3)), o = (c % 3) * 0xAA0;
             if (!w[sl] || !b || w[sl + 1] !== h[L.pcSn] || (w[sl + 2] | w[sl + 3] << 8) !== ox >> 5 || (w[sl + 4] | w[sl + 5] << 8) !== oy >> 5) continue;
@@ -2592,7 +2592,7 @@ module.exports = {
         inTurn(o, ['> examine the rat', 'The giant rat seems hostile.', '> search', 'The giant rat bites at you', '> quit',
           '% dq0 -d /ram/g', '> examine the rat', '> quit'], f);   // (Hostile, or unfriendly after it, the character helpless: the fight's dice since slice 4.5's hearing)
         if (!m.ratAtt || !m.ratAtt.length || !m.ratAtt.some(t => t <= 1)) f.push('the kept game\'s rats not hostile still (their records\' attitudes: ' + JSON.stringify(m.ratAtt) + ')');   // (Hostile, or unfriendly after it, the character helpless: the fight's dice since slice 4.5's hearing)
-        const want = Buffer.from(' \0\0' + fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0g.txt'), 'latin1') + '\0', 'latin1');
+        const want = Buffer.from(' \0\0' + fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0g.txt'), 'latin1') + '\0', 'latin1');
         if (!m.taskRam.some(r => Buffer.from(r.buffer, r.byteOffset, r.length).includes(want)))
           f.push('the deities\' names not the command parser\'s words (no task\'s RAM has them as CQ_WORLD\'s third list)');
         return f;
@@ -2695,7 +2695,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m) {
         const T = dq0Turns(m), f = [];
-        const { IC_MARK, CP_ON } = require('../../../games/dq0/hubgen.js').load().C;   // (items.h's)
+        const { IC_MARK, CP_ON } = require('../../hubgen.js').load().C;   // (items.h's)
         const p = T.of('put 2 rations on the chest').after, chest = p && p.items.find(i => i.name === 'chest');
         const on = p && chest ? p.items.filter(i => i.name === 'rations' && i.where === 'IW_ITEM' && i.x === chest.n) : [];
         if (on.length !== 1 || on[0].y !== (IC_MARK | CP_ON << 4 | 1)) f.push('the rations not on the chest\'s lid: ' + JSON.stringify(on));
@@ -2721,7 +2721,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out);
-        const { IC_MARK, CP_ON } = require('../../../games/dq0/hubgen.js').load().C;   // (items.h's)
+        const { IC_MARK, CP_ON } = require('../../hubgen.js').load().C;   // (items.h's)
         const [i1, i2] = T.filter(t => t.line === 'i'), p = i1 && i1.after, box = p && p.items.find(i => i.name === 'case');
         const dg = p && box ? p.items.filter(i => i.name === 'dagger' && i.where === 'IW_ITEM' && i.x === box.n) : [];
         if (!box || !dq0Carried(p).includes(box) || !(box.shut & 1)) return ['the case not carried, closed: ' + JSON.stringify(box)];
@@ -2799,7 +2799,7 @@ module.exports = {
         'hide the crowns', 'close the door', 'open the door', 'go through it', 'turn around', 'close the door ahead', 'put out the torch', 'turn around', 'go left', 'hide',
         'wait', 'wait 1 minute', 'wait 1 minute', 'wait', 'quit', 'echo $status'] })) },
       start(m) {
-        const lbl = () => fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+        const lbl = () => fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
         const S = m.srch = { door: {}, hid: {}, put: null, ready: [] };
         const u16 = (h, o) => h[o] | h[o + 1] << 8;
         // (The crowns at the character's feet unknown, hidden at 2; the door it faces kept to be made secret: game g's)
@@ -2868,7 +2868,7 @@ module.exports = {
         // (bd, bk) as its stub den_search is entered, the bandit's own, and as that call returns to its caller (its return
         // address, the stack as it was); the minds' catch-up can have it begin before the moment it's told, and what it
         // does after (its finds taken up) is its own time: the user's, 2026-11-24, build2's question 11)
-        const lbw = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
+        const lbw = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
         const lw = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbw)[1], 16), DS = lw('den_search'), BD = lw('bd'), BK = lw('bk');
         const cpu = m.cpu, step = cpu.step.bind(cpu), rdy = r => { const o = BD + S.rd; return (r[o] | r[o + 1] << 8 | r[o + 2] << 16 | r[o + 3] << 24) >>> 0; };
         let back = null;
@@ -3298,7 +3298,7 @@ module.exports = {
             if (c === 13 && m.dq0 && m.dq0.bank(0) && (typed === 'd' || (typed === 'quit' && m.fresh.was))) {
               const scene = typed === 'd', body = (h, L) => {   // (At 'd' a scene: the hub's copy, the minds' own later)
               const at = k => L.actor + k * L.actorSize, ram = scene ? dq0LaterRam(m) : m.taskRam[h[12 + 2]];
-              const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+              const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
               const ad = dq0Ad(lbl);
               const read = k => ({ k, den: h[at(k) + L.aDen], name: (() => { let n = ''; for (let i = 0; h[at(k) + L.aName + i] && i < 12; i++) n += String.fromCharCode(h[at(k) + L.aName + i]); return n; })(),
                 state: h[at(k) + L.aState], drawn: ram[ad('drawn') + k], fooled: ram[ad('fooled') + k], atry: ram[ad('atry') + k], pway: ram[ad('pway') + k],
@@ -3354,7 +3354,7 @@ module.exports = {
         'wait', 'wait 1 minute', 'wait 1 minute', 'wait', 'quit', 'echo $status'] })) },
       start(m) {
         m.found = { put: {}, digt: {} };
-        const lbl = () => fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+        const lbl = () => fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
         // (A bandit, the first actor of them, put on square x, y: its record too; the rest sent off; unhidden, standing)
         const put = (h, L, K, at, named, x, y, how) => {
           const u16 = o => h[o] | h[o + 1] << 8, w16 = (o, v) => { h[o] = v & 255; h[o + 1] = v >> 8 & 255; };
@@ -3467,7 +3467,7 @@ module.exports = {
           for (let i = 0; i < 4; i++) h[o + L.aReady + i] = h[L.hubNow + i];
           R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = sn;
           R.mem[q + R.ATTITUDE] = K.AT_ALLIED;
-          const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+          const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
           const ad = dq0Ad(lbl), ram = dq0LaterRam(m);
           ram[ad('aorder') + k] = 5;            // (OR_OPEN, hub.h's)
           ram[ad('afetch') + 2 * k] = 0; ram[ad('afetch') + 2 * k + 1] = 0;
@@ -3533,7 +3533,7 @@ module.exports = {
                   R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8;
                   R.mem[q + R.SN] = sn;
                   R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
-                  const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+                  const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
                   const ad = dq0Ad(lbl), ram = dq0LaterRam(m);
                   ram[ad('drawn') + k] = 8;
                   ram[ad('lsx') + 2 * k] = px & 255; ram[ad('lsx') + 2 * k + 1] = px >> 8;
@@ -3633,7 +3633,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names;
+        const T = dq0Turns(m), f = [], C = require('../lib/dq0meaning.js').constants().names;
         const sw = (t, want, what) => { if (!t || !dq0Rep(t, 'sway', want).length) f.push(what + ' (' + JSON.stringify(t && t.replies.filter(r => r.req === 'sway')) + ')'); };
         const d = T.filter(t => t.line === 'persuade the dwarf');
         sw(d[0], { result: 'SR_TONGUE' }, 'the dwarf reached with no khuzdul');
@@ -3865,7 +3865,7 @@ module.exports = {
         'open the door', 'close the door', 'look', 'ask the bandit to wait', 'ask the bandit to pick the door', 'wait', 'quit',
         'dq0 -p t -d /ram/g', 'wait 2 minutes', 'look', 'quit', 'echo $status'] })) },
       start(m) {
-        const H = require('../../../games/dq0/hubgen.js').load(), DT = H.off('hub', 'dtask'), DS = H.size('dtask');
+        const H = require('../../hubgen.js').load(), DT = H.off('hub', 'dtask'), DS = H.size('dtask');
         dq0ParScene(m, ['ask the bandit to wait', 'ask the bandit to pick the door'], (h, o, L, K) => {
           const f = h[L.pcFace], u16 = q => h[q] | h[q + 1] << 8;
           const x = u16(L.pcX) + [0, 1, 1, 1, 0, -1, -1, -1][f], y = u16(L.pcY) + [-1, -1, 0, 1, 1, 1, 0, -1][f];
@@ -4088,7 +4088,7 @@ module.exports = {
               self.fac = h[o + L.aFaction];
             }, null, 'Grub\'s "' + typed + '"', true);
             if (typed === 'give 1 ration to grub' || typed === 'quit') {
-              const tk = h[12 + 2], lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+              const tk = h[12 + 2], lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
               const hd = parseInt(/^al ([0-9A-F]+) \._hd$/m.exec(lbl)[1], 16);
               self.fatt[typed + seen[typed]] = [...Array(16).keys()].map(f => m.taskRam[tk][hd + 4 + f]);
             }
@@ -4126,7 +4126,7 @@ module.exports = {
         return dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'mkdir /ram/g', 'mkdir /ram/h', 'mkdir /ram/i', "echo 'faction | Guard | manarms | 0-0 | 12 | captain | 0 | u | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt', 'cp /ram/g/theme.txt /ram/i/theme.txt', ...game('g'), ...game('h'), ...game('i'), 'echo $status'] }));
       })() },
       start(m) {
-        const lbl = () => fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+        const lbl = () => fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
         const ad = dq0Ad(lbl());
         const ramOf = () => dq0LaterRam(m);   // (The minds' own, as the scene's in place)
         const place = (h, L, K, at, R, k, x, y, att, fac) => {
@@ -4194,7 +4194,7 @@ module.exports = {
         "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc -R 4',
         'open the door', 'go through it', 'turn around', 'close the door ahead', 'wait', 'wait', 'wait 1 minute', 'quit', 'echo $status'] })) },
       start(m) {
-        const lbl = () => fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+        const lbl = () => fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
         const ad = dq0Ad(lbl());
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: (h, L, K, at, named) => {
           const u16 = o => h[o] | h[o + 1] << 8, w16 = (o, v) => { h[o] = v & 255; h[o + 1] = v >> 8 & 255; };
@@ -4244,7 +4244,7 @@ module.exports = {
       })() },
       start(m) {
         const set = hungry => (h, L, K, at, named, sc) => {
-          const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ad = dq0Ad(lbl), ram = dq0LaterRam(m), px = h[L.pcX] | h[L.pcX + 1] << 8, py = h[L.pcY] | h[L.pcY + 1] << 8, nowU = h[L.now + 2] | h[L.now + 3] << 8, R = dq0Rec(m);
+          const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ad = dq0Ad(lbl), ram = dq0LaterRam(m), px = h[L.pcX] | h[L.pcX + 1] << 8, py = h[L.pcY] | h[L.pcY + 1] << 8, nowU = h[L.now + 2] | h[L.now + 3] << 8, R = dq0Rec(m);
           let n = 0;
           for (let k = 0; k < L.nactors; k++) if (h[at(k) + L.aName] && h[at(k) + L.aState]) {
             if (!n++) {
@@ -4433,7 +4433,7 @@ module.exports = {
           for (const k of named(h, L, at, 'cave bear')) sc.want(k, { h: 720, t: 0 });
         };
         const read = when => (h, L) => {           // (The world's poisoned bits as the line's typed: those with a toxin still)
-          const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'), p = parseInt(/^al ([0-9A-F]+) \._poisoned$/m.exec(lbl)[1], 16);
+          const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'), p = parseInt(/^al ([0-9A-F]+) \._poisoned$/m.exec(lbl)[1], 16);
           (m.pois || (m.pois = {}))[when] = m.taskRam[h[L.task + 1]][p];
         };
         dq0Scene(m, [
@@ -4466,7 +4466,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names;
+        const T = dq0Turns(m), f = [], C = require('../lib/dq0meaning.js').constants().names;
         const items = t => (t.after && t.after.items || []).filter(i => i.name === 'body' && i.where === 'IW_SQUARE');
         const eats = (t, k) => dq0Ev(t, 'E_BEAT', { beat: 'WB_EATS' }).filter(e => k === undefined || e.whose === k + 1);
         this.notes = [JSON.stringify({ bear: m.bear, prey: m.prey, pois: m.pois, fuels: m.fuels, folk: m.folk })];
@@ -4516,7 +4516,7 @@ module.exports = {
           h[at(k) + L.aSn] = R.mem[o + R.SN] = h[L.pcSn];
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
         };
-        const wl = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);
+        const wl = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);
         const bleeder = (g, kind, down) => (h, L, K, at, n0, sc) => {   // (One bleeding beside the character, a fellow beside it)
           const [a, b] = named(h, L, at, kind);
           if (a === undefined || b === undefined) return;
@@ -4551,7 +4551,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m) {
-        const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names, W = m.who || {}, E = m.end || {};
+        const T = dq0Turns(m), f = [], C = require('../lib/dq0meaning.js').constants().names, W = m.who || {}, E = m.end || {};
         const tends = g => T.filter(t => t.game === g).flatMap(t => t.intents).filter(i => i.kind === 'I_TEND');
         this.notes = [JSON.stringify({ who: W, end: E, tends: [0, 1, 2].map(g => tends(g).map(i => [i.who, i.raw.b])) })];
         if (!W[1] || !W[2] || !W[3]) return ['a scene not set: ' + JSON.stringify(W)];
@@ -4578,7 +4578,7 @@ module.exports = {
         'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/h -S /ram/t.sc', ...Array(4).fill('wait 20 minutes'), 'wait 10 minutes', 'wait 10 minutes', 'quit',
         'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/i -S /ram/t.sc -R 6', 'wait 1 minute', ...Array(25).fill('wait 1 hour'), 'quit', 'echo $status'] })) },
       start(m) {
-        const H = require('../../../games/dq0/hubgen.js').load(), HX = H.off('actor', 'hx'), HY = H.off('actor', 'hy'), DMEAL = H.off('uirec', 'dmeal');
+        const H = require('../../hubgen.js').load(), HX = H.off('actor', 'hx'), HY = H.off('actor', 'hy'), DMEAL = H.off('uirec', 'dmeal');
         const u16 = (b, o) => b[o] | b[o + 1] << 8, w16 = (b, o, v) => { b[o] = v & 255; b[o + 1] = v >> 8 & 255; };
         const nm = (h, L, at, k) => { let n = ''; for (let i = 0; h[at(k) + L.aName + i] && i < 12; i++) n += String.fromCharCode(h[at(k) + L.aName + i]); return n; };
         const soldiers = (h, L, at) => [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] === 1 && nm(h, L, at, k) === 'soldier');
@@ -4636,7 +4636,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m) {
-        const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names, M = m.meal || {}, O = m.fo || {};
+        const T = dq0Turns(m), f = [], C = require('../lib/dq0meaning.js').constants().names, M = m.meal || {}, O = m.fo || {};
         this.notes = [JSON.stringify({ meal: M, out: O })];
         // (The larder first, then what it carries)
         if (!M.lr || !M.r) f.push('no soldier with a larder and the character\'s rations: ' + JSON.stringify(M));
@@ -4718,13 +4718,13 @@ module.exports = {
                   w16(far + 8, u16(near + 21));
                   w16(far + 10, u16(near + 23));
                   R.mem[far + R.SN] = R.mem[near + R.SN];
-                  const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+                  const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
                   dq0LaterRam(m)[parseInt(/^al ([0-9A-F]+) \._unf$/m.exec(lbl)[1], 16) + (R.mem[far + 25] & 7)] = 1;
                   m.body = { fac: R.mem[far + 25] };
                 }
               }, null, 'a body of the garrison\'s', true);
               if (typed === 'wait 30 minutes' && m.dq0 && m.body) {   // (The faction's attitude to the character, the head's fatt)
-                const h = m.dq0.bank(0), lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+                const h = m.dq0.bank(0), lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
                 (m.body.fatt = m.body.fatt || []).push(m.taskRam[h[12 + 2]][parseInt(/^al ([0-9A-F]+) \._hd$/m.exec(lbl)[1], 16) + 4 + (m.body.fac & 7)]);
               }
               if (typed === 'look' && m.dq0) {
@@ -4814,7 +4814,7 @@ module.exports = {
             if (c === 13 && m.dq0 && m.dq0.bank(0) && /^wait/.test(typed)) {
               const scene = typed === 'wait 1 minute' && !m.body, body = () => {   // (The scene's line a scene: the records' copy, the minds' own later)
               const R = dq0Rec(m), h = m.dq0.bank(0), u16 = o => R.mem[o] | R.mem[o + 1] << 8, w16 = (o, v) => { R.mem[o] = v & 255; R.mem[o + 1] = v >> 8; };
-              const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+              const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
               const ad = dq0Ad(lbl), ram = scene ? dq0LaterRam(m) : m.taskRam[h[12 + 2]];
               const MANARMS = 28, all = [...Array(224).keys()].map(i => R.at(i)), out = all.filter(o => R.mem[o] && (R.mem[o + R.FLAGS] & 7) === 1);
               if (typed === 'wait 1 minute' && !m.body) {   // (A soldier with a post, dead at its lair's home, the rest away from it)
@@ -4903,7 +4903,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m) {
-        const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names, LEISURE = C.DO_LEISURE, PT = ['read', 'dice', 'game', 'talk', 'sing', 'drink', 'mend', 'whittle'];
+        const T = dq0Turns(m), f = [], C = require('../lib/dq0meaning.js').constants().names, LEISURE = C.DO_LEISURE, PT = ['read', 'dice', 'game', 'talk', 'sing', 'drink', 'mend', 'whittle'];
         const waits = T.filter(t => t.line === 'wait 30 minutes'), num = d => typeof d === 'number' ? d : C[d];
         const men = s => s ? s.actors.filter(a => a.state && a.name === 'soldier') : [], at = s => men(s).filter(a => num(a.doing) >= LEISURE);
         const show = s => JSON.stringify(men(s).map(a => [a.did, a.doing, a.x, a.y]));
@@ -4941,7 +4941,7 @@ module.exports = {
         const others = (h, L) => { for (let k = 0; k < L.nactors; k++) if (h[L.actor + k * L.actorSize + L.aName] && (!m.door || k !== m.door.k)) h[L.actor + k * L.actorSize + L.aAttitude] = 3; };
         dq0DoorScene(m, 'wait 1 minute', 'dwarf miner', (h, o, L, K) => {   // (Game 3's: the cell's door, shut, made secret; its search done)
           m.g2 = m.door;
-          const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ad = dq0Ad(lbl), ram = dq0LaterRam(m);
+          const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ad = dq0Ad(lbl), ram = dq0LaterRam(m);
           const k = (o - L.actor) / L.actorSize, f = h[L.pcFace], u16 = a => h[a] | h[a + 1] << 8;
           const x = u16(L.pcX) + [0, 1, 1, 1, 0, -1, -1, -1][f], y = u16(L.pcY) + [-1, -1, 0, 1, 1, 1, 0, -1][f], p = dq0Portal(m, h[L.pcSn], x, y);
           if (p) { p.b[p.state] |= 0x20; m.secret = { x, y, sn: h[L.pcSn] }; }
@@ -4952,7 +4952,7 @@ module.exports = {
             if (m.door && m.door !== m.g2) sc.rig([{ kind: 'ATTACK', actor: m.door.k, faces: [99, 2] }]);   //   (its d100 99, the character's 2), dice2:
           } }]);                                                                                                //   the character alive for the look
         dq0DoorScene(m, 'wait', 'dwarf miner', (h, o, L, K) => {
-          const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ad = dq0Ad(lbl), ram = dq0LaterRam(m);
+          const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ad = dq0Ad(lbl), ram = dq0LaterRam(m);
           const k = (o - L.actor) / L.actorSize, f = h[L.pcFace];
           ram[ad('atry') + k] = ((f >> 1) + 2 & 3) | 3 << 2;   // (Its tries at the portcullis given up already: dq0tunnel's)
         });
@@ -4960,7 +4960,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], A = dq0Acts(), { K } = m.dq0.layout(), s = dq0Prose(out);
-        const C = require('../../../sim/lib/dq0meaning.js').constants().names;
+        const C = require('../lib/dq0meaning.js').constants().names;
         const PICK = [2, 4, 2, 6, 4], rate = (g, k) => g === 2 ? 2 * k : g === 1 ? k : g === -1 ? k >> 1 : 0;
         const digs = list => list.filter(q => q.kind === K.RS_TEST && q.a === A.dig.p);
         // (The character's: dig north, its query and its spells)
@@ -5236,7 +5236,7 @@ module.exports = {
       start(m) {
         const S = m.step = { trap: {}, foe: undefined };
         const HEAD_X = [0, 1, 1, 1, 0, -1, -1, -1], HEAD_Y = [-1, -1, 0, 1, 1, 1, 0, -1];
-        const [TILE, NTRAPS, TRAP, TSIZE] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, ntraps)',
+        const [TILE, NTRAPS, TRAP, TSIZE] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, ntraps)',
           'offsetof (struct chunk, trap)', 'sizeof (struct trap)']);
         // (A covered pit, hidden at 20, 6 feet deep, on the square beside the character: its chunk's trap records, game g's;
         // the way it faces (game 1's, stepped onto), else the first of the four ways with floor two squares on (game 2's:
@@ -5272,7 +5272,7 @@ module.exports = {
           h[at(k) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_HOSTILE;
           h[at(k) + L.aDoing] = 0;
           const px = h[L.pcX] | h[L.pcX + 1] << 8, py = h[L.pcY] | h[L.pcY + 1] << 8;   // (Drawn on to the character's square,
-          const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);   //   dq0DoorScene's: the pit on its way)
+          const ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);   //   dq0DoorScene's: the pit on its way)
           ram[ad('drawn') + k] = 8;
           ram[ad('lsx') + 2 * k] = px & 255; ram[ad('lsx') + 2 * k + 1] = px >> 8;
           ram[ad('lsy') + 2 * k] = py & 255; ram[ad('lsy') + 2 * k + 1] = py >> 8;
@@ -5336,7 +5336,7 @@ module.exports = {
       start(m) {
         const S = m.tknow = { trap: {}, foe: {}, kb: {} };
         const HEAD_X = [0, 1, 1, 1, 0, -1, -1, -1], HEAD_Y = [-1, -1, 0, 1, 1, 1, 0, -1];
-        const [TILE, NTRAPS, TRAP, TSIZE, KNOW] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, ntraps)',
+        const [TILE, NTRAPS, TRAP, TSIZE, KNOW] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, ntraps)',
           'offsetof (struct chunk, trap)', 'sizeof (struct trap)', 'offsetof (struct trap, know)']);
         // (The pit beside the character, the first of the four ways with floor two squares on: dq0steptrap's game 2)
         const pit = g => (h, L) => {
@@ -5374,7 +5374,7 @@ module.exports = {
           h[at(k) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_HOSTILE;
           h[at(k) + L.aDoing] = 0;
           const px = h[L.pcX] | h[L.pcX + 1] << 8, py = h[L.pcY] | h[L.pcY + 1] << 8;
-          const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
+          const ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
           ram[ad('drawn') + k] = 8;
           ram[ad('lsx') + 2 * k] = px & 255; ram[ad('lsx') + 2 * k + 1] = px >> 8;
           ram[ad('lsy') + 2 * k] = py & 255; ram[ad('lsy') + 2 * k + 1] = py >> 8;
@@ -5471,7 +5471,7 @@ module.exports = {
           BANDIT_AT_K(m, h, L, K, at, a, near[0], near[1]);
           h[at(a) + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
           h[at(a) + L.aDoing] = 0;
-          const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
+          const ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
           ram[ad('drawn') + a] = 8;
           ram[ad('lsx') + 2 * a] = px & 255; ram[ad('lsx') + 2 * a + 1] = px >> 8;
           ram[ad('lsy') + 2 * a] = py & 255; ram[ad('lsy') + 2 * a + 1] = py >> 8;
@@ -5535,7 +5535,7 @@ module.exports = {
       start(m) {
         const S = m.theart = {};
         const HEAD_X = [0, 1, 1, 1, 0, -1, -1, -1], HEAD_Y = [-1, -1, 0, 1, 1, 1, 0, -1];
-        const [NTRAPS, TRAP, TSIZE] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, ntraps)', 'offsetof (struct chunk, trap)', 'sizeof (struct trap)']);
+        const [NTRAPS, TRAP, TSIZE] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, ntraps)', 'offsetof (struct chunk, trap)', 'sizeof (struct trap)']);
         const blade = (h, L) => {
           const w = m.dq0.bank(WORLD_BANK_N), sn = h[L.pcSn], st = stratumRec(m, sn), d = h[L.pcFace] & 7;
           const x = (h[L.pcX] | h[L.pcX + 1] << 8) + HEAD_X[d], y = (h[L.pcY] | h[L.pcY + 1] << 8) + HEAD_Y[d], ox = x - st.x0, oy = y - st.y0;
@@ -5696,7 +5696,7 @@ module.exports = {
       start(m) {
         const S = m.prob = { k: {}, did: {} };
         const u16 = (b, o) => b[o] | b[o + 1] << 8;
-        const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
+        const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
         const grip = parseInt(/^al ([0-9A-F]+) \._gh$/m.exec(lbl)[1], 16), gany = parseInt(/^al ([0-9A-F]+) \._gany$/m.exec(lbl)[1], 16);   // (The character's hold gh[0], and every hold's bits: one16b's holds per holder)
         const far = (h, L, k) => { const v = 3000 + (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16), o = L.actor + k * L.actorSize + L.aReady; for (let i = 0; i < 4; i++) h[o + i] = v >>> (8 * i) & 255; };
         const put = g => (h, L, K, at, named) => {
@@ -5775,7 +5775,7 @@ module.exports = {
         const rd = (h, L, k) => { const o = L.actor + k * L.actorSize + L.aReady; return (h[o] | h[o + 1] << 8 | h[o + 2] << 16 | h[o + 3] << 24) >>> 0; };
         const far = (h, L, k) => { const v = 3000 + (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16), o = L.actor + k * L.actorSize + L.aReady; for (let i = 0; i < 4; i++) h[o + i] = v >>> (8 * i) & 255; };
         const tileAt = (h, L, sn) => { const st = stratumRec(m, sn); return (x, y) => { const c = st && liveChunks(m, sn)[((x - st.x0) >> 5) + ',' + ((y - st.y0) >> 5)]; return c ? c[443 + ((y - st.y0) & 31) * 32 + ((x - st.x0) & 31)] & 15 : -1; }; };
-        const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ad = dq0Ad(lbl);
+        const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ad = dq0Ad(lbl);
         const ramOf = () => dq0LaterRam(m);   // (The minds' own, as the scene's in place)
         const here = g => (h, L) => { S.p0[g] = [u16(h, L.pcX), u16(h, L.pcY), h[L.pcSn]]; };
         // (An actor put on square x, y: the hub's and its record's)
@@ -6152,7 +6152,7 @@ module.exports = {
           R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = S.top[0];
           h[o + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
           for (let i = 0; i < 4; i++) h[o + L.aReady + i] = h[L.hubNow + i];
-          const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
+          const ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
           ram[ad('drawn') + S.k] = 8; ram[ad('anear') + S.k] = 1;
           ram[ad('lsx') + 2 * S.k] = px & 255; ram[ad('lsx') + 2 * S.k + 1] = px >> 8;
           ram[ad('lsy') + 2 * S.k] = py & 255; ram[ad('lsy') + 2 * S.k + 1] = py >> 8;
@@ -6192,7 +6192,7 @@ module.exports = {
         'look', 'd', 'put out the torch',
         'wait', 'wait', 'wait 2 minutes', 'wait 1 minute', 'wait 1 minute', 'wait 1 minute', 'light the torch', 'quit', 'echo $status'] })) },
       start(m) {
-        const S = m.lit = { al: [] }, H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), AL = H.off('struct hub', 'alight') + 1;   // (The actors' entries, by who: the character's first)
+        const S = m.lit = { al: [] }, H = require(path.join(GAMES, 'dq0', 'hubgen.js')).load(), AL = H.off('struct hub', 'alight') + 1;   // (The actors' entries, by who: the character's first)
         const own = (h, L, K, did) => {   // (The bandit's own things and what's in them: the store's records)
           const per = Math.floor(0x2000 / L.itemSize), rec = i => ({ b: m.dq0.bank(L.item0 + Math.floor(i / per)), o: (i % per) * L.itemSize });
           const top = [], inn = [];
@@ -6290,7 +6290,7 @@ module.exports = {
     },
     {
       // (A denizen's hands as it lights a light: one3's, 2026-11-26; one2's finding, a bandit holding three things in two)
-      name: 'dq0lighthands', hands: true, what: "Dingus Quest Zero's denizen's hand made free for a light, by the character's rule (WORLD-MODEL.md's B5: a hand holds one thing; to free a hand a body puts things home, the light last; P2, the character's things.c s_room): dq0lightden's scene (seed 1, an ally bandit, its tinderbox in its purse, the passage below dark) with three of its own things made a shortsword and a buckler in its hands and a sack its torch is in (the item store's records, I_HELD, as 'look' is typed: its torch got out of a carrier not at its belt).  The hands invariant (sim/lib/dq0inv.js) holds.  Its mind lights its torch where it's dark (wlink.c's den_light): the torch's hand, the left by its kind, holds the buckler, so the buckler is slung first (I_WORN, its time a sling's, told: E_BEAT WB_STOWS), then the torch got out into that hand and lit; the sword kept in the other.  At 525113b1 the torch came into a hand the buckler held: three things held in two hands.  And dq0lightden's checks of its lighting, its light and its burning out",
+      name: 'dq0lighthands', hands: true, what: "Dingus Quest Zero's denizen's hand made free for a light, by the character's rule (WORLD-MODEL.md's B5: a hand holds one thing; to free a hand a body puts things home, the light last; P2, the character's things.c s_room): dq0lightden's scene (seed 1, an ally bandit, its tinderbox in its purse, the passage below dark) with three of its own things made a shortsword and a buckler in its hands and a sack its torch is in (the item store's records, I_HELD, as 'look' is typed: its torch got out of a carrier not at its belt).  The hands invariant (tests/lib/dq0inv.js) holds.  Its mind lights its torch where it's dark (wlink.c's den_light): the torch's hand, the left by its kind, holds the buckler, so the buckler is slung first (I_WORN, its time a sling's, told: E_BEAT WB_STOWS), then the torch got out into that hand and lit; the sword kept in the other.  At 525113b1 the torch came into a hand the buckler held: three things held in two hands.  And dq0lightden's checks of its lighting, its light and its burning out",
     },
     {
       // (A door's trap, every actor's: the one-path plan's stage 2, the step and its hazards, 2026-11-23; the act audit's B9)
@@ -6303,7 +6303,7 @@ module.exports = {
       start(m) {
         const S = m.dtrap = {};
         const HEAD_X = [0, 1, 1, 1, 0, -1, -1, -1], HEAD_Y = [-1, -1, 0, 1, 1, 1, 0, -1];
-        const [NTRAPS, TRAP, TSIZE] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, ntraps)', 'offsetof (struct chunk, trap)', 'sizeof (struct trap)']);
+        const [NTRAPS, TRAP, TSIZE] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, ntraps)', 'offsetof (struct chunk, trap)', 'sizeof (struct trap)']);
         // (A scything blade on the door ahead of the character, hidden at 10, its power 4: its chunk's trap records, game g's)
         const blade = g => (h, L) => {
           const w = m.dq0.bank(WORLD_BANK_N), sn = h[L.pcSn], st = stratumRec(m, sn), d = h[L.pcFace] & 7;
@@ -6363,8 +6363,8 @@ module.exports = {
       start(m) {
         const S = m.build = { notes: [] };
         const HX = [0, 1, 1, 1, 0, -1, -1, -1], HY = [-1, -1, 0, 1, 1, 1, 0, -1];
-        const [TILE] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, tile)']);
-        const C = require('../../../sim/lib/dq0meaning.js').constants().names;
+        const [TILE] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, tile)']);
+        const C = require('../lib/dq0meaning.js').constants().names;
         const u16 = (h, o) => h[o] | h[o + 1] << 8, u32 = (h, o) => (h[o] | h[o + 1] << 8 | h[o + 2] << 16 | h[o + 3] << 24) >>> 0;
         const cell = (h, L, x, y) => {   // (Square x, y's tile byte in the chunks' cache: { b, i })
           const w = m.dq0.bank(WORLD_BANK_N), sn = h[L.pcSn], st = stratumRec(m, sn), ox = x - st.x0, oy = y - st.y0;
@@ -6438,7 +6438,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], A = dq0Acts(), s = dq0Prose(out), S = m.build;
-        const C = require('../../../sim/lib/dq0meaning.js').constants().names;
+        const C = require('../lib/dq0meaning.js').constants().names;
         const tests = (t, who, p) => t.replies.filter(q => q.kind === C.RS_TEST && q.actor === who && q.a === p);
         const changes = T.of('quit').at ? T.of('quit').at.changes : [];
         const at = (c, x, y, what) => c.what === what && c.x === x && c.y === y;

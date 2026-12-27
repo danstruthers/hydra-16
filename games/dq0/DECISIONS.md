@@ -2002,7 +2002,7 @@ answers, the interface trimmed, HarnMaster's lists behind the referee, and the m
   scene that holds the world while the line's parsed, or a pace that waits on a line entered.
   **The user's, 2026-11-11: accept either step.**  Game 2's check passes the stop landing in the step after the one
   it was typed in (the rations taken in hand, then "You stop there."), the pack still at its feet and nothing after it
-  done (tests/suites/dq0/gear.js); the game unchanged.
+  done (tests/suites/gear.js); the game unchanged.
   **The user's, 2026-11-12: game 7 the same.**  Its "stop" typed at "take all"'s first "Taken." may land one thing
   later (the record store's timing flipped it): the tinderbox reached for and taken, then the stop, the pack in hand,
   no third thing taken.

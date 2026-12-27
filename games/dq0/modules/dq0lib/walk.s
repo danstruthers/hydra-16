@@ -27,7 +27,7 @@
 ;               LZ_DIR the way, LZ_DZ its floor above u's, LZ_V8 its cell before: the world's times and traps)
 
 .include "hydra.inc"
-            .include    "../games/dq0/lnzp.inc"
+            .include    "../../lnzp.inc"
             .include    "dq0hub_walk.inc"       ; (world.h's CW, T_DOOR, T_STEPS, STEP_MAX, STAIR_MAX, PS_HIDDEN, PS_OPEN)
             .macpack    longbranch
             .export     wk_row, wk_seed, wk_search

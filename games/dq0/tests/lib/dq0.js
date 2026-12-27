@@ -3,17 +3,17 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { VT, DEC_ASCII } = require('../../../base/sim/lib/vt.js');
-const { typed, clockOf, FAST } = require('./common.js');
+const { OS, GAMES } = require('../../../where.js');
+const { VT, DEC_ASCII } = require('../../../../base/sim/lib/vt.js');
+const { typed, clockOf, FAST, inTurn } = require('../../../../hydra-os/tests/lib/common.js');
 const { trend, target, D17 } = require('./trends.js');
-const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 // A natural stratum's chunks (dq0m/caves.c), read from the hub's cache in the shared segments' banks (world.h's struct
 // chunk, three to a bank, CHUNK_SIZE apart): its chambers ragged (none its bounds filled, some with their rows'
 // ends uneven), its tunnels bending, every open square reached from every other, and a chunk's edges' open squares
 // met by its neighbours' (those in the cache); n chunks of stratum sn at least (CAVEDUMP=1: each one drawn)
 // (struct chunk's places, the cache's, a stratum's record: the build's layout, games/dq0/hubgen.js's, scene1, 2026-11-24)
-const HL = require('../../games/dq0/hubgen.js').load(), HO = (s, f) => HL.off(s, f);
+const HL = require('../../hubgen.js').load(), HO = (s, f) => HL.off(s, f);
 const CHUNK_SIZE = HL.C.CHUNK_SIZE, CK_TILE = HO('chunk', 'tile'), CK_ROOM = HO('chunk', 'room'), CK_ZONE = HO('chunk', 'zone'), CK_ELEV = HO('chunk', 'elev');
 const CK_NPORT = HO('chunk', 'nportals'), CK_PORTAL = HO('chunk', 'portal'), PORTAL_SIZE = HL.size('portal'), CK_NOPEN = HO('chunk', 'nopen'), CK_OPEN = HO('chunk', 'open');
 const CACHE0 = HL.C['CACHE_BANK (0)'], STRATUM_SIZE = HL.size('stratum'), CSLOT_SIZE = HL.size('cslot');
@@ -105,11 +105,11 @@ function saidTheme(out, cmd) {
   const o = out.replace(/\r/g, ''), at = o.indexOf('% ' + cmd + '\n'), end = o.indexOf('\n% ', at + 1);
   return at < 0 ? '' : o.slice(at + cmd.length + 3, end < 0 ? undefined : end + 1);
 }
-const DQ0_MAKE = () => require('../../games/dq0/make.js');
+const DQ0_MAKE = () => require('../../make.js');
 // A life's record (life.dat: records.def's struct life) from its bytes (xdBytes'): the build's decoder's { h: its head's
 // fields, d: [each dungeon's], ok: its magic and version }, or null short of the record; dq0Life.size () its bytes,
 // dq0Life.C (NAME) a number of the headers' (records.def's LF_*, LD_*; life.h's LO_*)
-const dq0Hub = () => require('../../games/dq0/hubgen.js').load();
+const dq0Hub = () => require('../../hubgen.js').load();
 function dq0Life(b) { const H = dq0Hub(); return b.length >= H.size('life') ? H.record('life', b) : null; }
 dq0Life.size = () => dq0Hub().size('life');
 dq0Life.C = name => { const v = dq0Hub().C[name]; if (v === undefined) throw new Error('dq0Life.C: no ' + name); return v; };
@@ -148,7 +148,7 @@ function builtChunks(m, sn) {
 // chunk's), by its place: { 'cx,cy': bytes }; the hub's banks the shared ones from its bank 0's (its magic "DQ") on
 // (struct chunk's traps and what's after them, world.h's by the build's layout: a trap's knowers, 2026-11-23, made it 8
 // bytes, pceil and kept the later; CH_NTRAPS its count, CH_TRAP the first, TR_SIZE each, TR_STATE, TR_HIDE in it)
-const [CH_NTRAPS, CH_TRAP, TR_SIZE, TR_STATE, TR_HIDE, CH_PCEIL, CHUNK_KEPT, CHUNK_BYTES] = require('../../sim/lib/hubown.js').evaluate([
+const [CH_NTRAPS, CH_TRAP, TR_SIZE, TR_STATE, TR_HIDE, CH_PCEIL, CHUNK_KEPT, CHUNK_BYTES] = require('./hubown.js').evaluate([
   'offsetof (struct chunk, ntraps)', 'offsetof (struct chunk, trap)', 'sizeof (struct trap)', 'offsetof (struct trap, state)',
   'offsetof (struct trap, hide)', 'offsetof (struct chunk, pceil)', 'offsetof (struct chunk, kept)', 'sizeof (struct chunk)']);
 const WORLD_BANK_N = HL.C.WORLD_BANK, CSLOT_AT = HO('wrec', 'cslot');
@@ -189,7 +189,7 @@ function stratumRec(m, sn) {
 // table slot: base/obj/gen/api.json's), its task and the hubs made by then (a game's themegen runs before its hub's
 // made, its maker after), in t.opens
 function dq0Made(t, m) {
-  const kl = require('../../../base/sim/run.js').labels(), cpu = m.cpu, step = cpu.step.bind(cpu);  // (The kernel's own OPEN:
+  const kl = require('../../../../base/sim/run.js').labels(), cpu = m.cpu, step = cpu.step.bind(cpu);  // (The kernel's own OPEN:
   const K_OPEN = kl.byName.get('K_OPEN'), K_OPEN_PAGE = kl.pageOf.get('K_OPEN');                //   its loader, BANK_LOAD, opens a
   const K_STAT = kl.byName.get('K_STAT'), K_STAT_PAGE = kl.pageOf.get('K_STAT');                //   child itself; a STAT's open,
   const games = t.games = [], opens = t.opens = [], statting = new Set();                       //   its cache's check, not counted)
@@ -237,8 +237,8 @@ function chunkDiff(a, b) {
   return d;
 }
 
-// The dq0 tests' story: the output with its escapes and the lines' wrapping taken out; and its words looked for each
-// in its turn (after the one before), what isn't found pushed on f (its name first)
+// The dq0 tests' story: the output with its escapes and the lines' wrapping taken out (its words looked for each in
+// its turn: common.js's inTurn)
 // The status line as the screen showed it after each of its draws (the game draws only from its first column changed:
 // "torch 15" of "torch 15m" when the m was there already), one a line, for a check of what it said
 const dq0StatusRows = out => { const v = new VT({ onlcr: true, rows: out.includes('\x1b[57;1H') ? 57 : 24 });   // (The Vera X's window 57 rows)
@@ -249,14 +249,6 @@ const dq0Story = out => out.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ' ').replace(/\s+
 // dq0follow's "[######....] torch 59m UP 0 facing W" between a follow's two sentences, its long task's bar drawn while it
 // was under way; the story itself keeps them, the checks of what the status line said read it there)
 const dq0Prose = out => dq0Story(out.replace(/\x1b\[7m[\s\S]*?\x1b\[0?m/g, ' '));
-function inTurn(o, want, f, name = '') {
-  let at = 0;
-  for (const w of want) {
-    const i = o.indexOf(w, at);
-    if (i < 0) { f.push(name + 'not found (in its turn): ' + w); return; }
-    at = i + w.length;
-  }
-}
 
 // Nothing told twice in one answer (the user's, 2026-10-17: "some messages are duplicated, like when describing a
 // trap, it is shown twice in the 'look' results"): every dq0 test's answers (dq0Answers: the story between one line
@@ -265,7 +257,7 @@ function inTurn(o, want, f, name = '') {
 // { test, cmd, sentence, n }), but those DQ0_REPEATS allows, each by its words (and the tests it's in, if only some),
 // with its reason; and the hub's live chunks (dq0Doubled) with no two portals or traps on one square (a door made
 // twice, its trap twice: the look told it twice).  sim/test.js's dq0 check, in every dq0 test (HUBOWN=0 too).  One list
-// with sim/lib/dq0inv.js's repeat invariant (fix3, 2026-11-25: its own list had none of the fight's words, "It falls
+// with tests/lib/dq0inv.js's repeat invariant (fix3, 2026-11-25: its own list had none of the fight's words, "It falls
 // senseless.", allowed here): an entry marked goes is told as it goes, each time, as often as it happens (the user's
 // decisions: a fight's blows, a dig's spells, a fire-maker's tries); the rest three times in one reply at most there
 const DQ0_REPEATS = [
@@ -309,7 +301,7 @@ const DQ0_REPEATS = [
     why: 'a walk by feel, its beats as it goes: a wall can end more than once along a winding way, more than one door felt, each its own (the soak\'s seeds 149, 200, by feel: told three times)' },
   { what: /^(The passage turns (left|right)|The passage bends away [a-z-]+|You go through a doorway|You go on down the passage|The way (rises|falls away))\.$/,
     why: 'a walk\'s beats as it goes (slice 4.0): a winding passage turns or bends the same way more than once (a bend\'s heading, 2026-11-01: the soak\'s seed 200), has more than one doorway, goes on quietly every 30 feet' },
-  { goes: true, what: /^The way (?:rises|falls away)\.$/, why: 'a walk\'s beats as it goes (slice 4.0\'s and 4.10\'s): an incline told four feet of rise at a time, dq0incline\'s two or more (the passage\'s other beats above, three at most in a reply: sim/lib/dq0inv.js\'s repeat)' },
+  { goes: true, what: /^The way (?:rises|falls away)\.$/, why: 'a walk\'s beats as it goes (slice 4.0\'s and 4.10\'s): an incline told four feet of rise at a time, dq0incline\'s two or more (the passage\'s other beats above, three at most in a reply: tests/lib/dq0inv.js\'s repeat)' },
   { what: /^(?:You go under!|You come up, gasping\.)$/,
     why: 'a swim\'s minutes as a walk goes on: under, up and under again, each told as it comes (the soak\'s seed 192)' },
   { goes: true, what: /^(?:It falls senseless|They fall senseless|It flees|They flee|The .+ falls dead|You finish the .+ where (?:it lies|they lie)|The .+ gets to (?:its|their) feet|You get to your feet|You turn to the .+|You fight back against the .+)\.$/,
@@ -418,7 +410,7 @@ function dq0Check(name, m) {
     ];
 }
 
-// What a dq0 test's lines did, by their meaning (Phase 3A: tests cut to meaning, not words): sim/lib/dq0meaning.js's
+// What a dq0 test's lines did, by their meaning (Phase 3A: tests cut to meaning, not words): tests/lib/dq0meaning.js's
 // record (m.dq0, in every dq0 test: the world's events, the denizens', the requests' replies, the state each line
 // found as it was entered), a line at a time.  dq0Turns(m): the lines typed (as the serial port gave them, each to its
 // CR), each { k, line, game (the game its events are in, 0 on), events, dens, replies, intents (the UI's and the
@@ -564,7 +556,7 @@ function dq0Portal(m, sn, x, y) {
     if (r[0] && r[1] === sn) S = { x0: u16(11), y0: u16(13) };
   }
   if (!S) return null;
-  const [PORTAL, PSIZE, PSTATE, NPORT, PKIND] = dq0PortalOff || (dq0PortalOff = require('../../sim/lib/hubown.js').evaluate([
+  const [PORTAL, PSIZE, PSTATE, NPORT, PKIND] = dq0PortalOff || (dq0PortalOff = require('./hubown.js').evaluate([
     'offsetof (struct chunk, portal)', 'sizeof (struct portal)', 'offsetof (struct portal, state)', 'offsetof (struct chunk, nportals)',
     'offsetof (struct portal, kind)']));
   const cx = (x - S.x0) >> 5, cy = (y - S.y0) >> 5, lx = (x - S.x0) & 31, ly = (y - S.y0) & 31;
@@ -584,7 +576,7 @@ function dq0Portal(m, sn, x, y) {
 // said to the game as ops, each fact done by its owner between its intents, so no copy of another task's writes it back
 // (OPEN.md's G18, X1).  A scene's built by a test's own code as the pokes were, on copies: the hub's banks (m.dq0.bank,
 // m.sharedBanks: each one read is a copy while it's built) and the minds' records (dq0Rec's mem); then each byte changed
-// is an op, its owner's by the hub's table of writers (hub.h's own lines, sim/lib/hubown.js's map): the world's SO_HUB,
+// is an op, its owner's by the hub's table of writers (hub.h's own lines, tests/lib/hubown.js's map): the world's SO_HUB,
 // the minds' SO_DHUB, the records' SO_REC; the referee's (a sheet, a body, the character out) and an intent posted, said
 // by name (sc.out, sc.hurt ... sc.intent, sc.due).  Posted at SCENE_AT in CMD_BANK and the hub's scene; in place as the
 // minds set scene_d (the UI's line waits for that); then what's to be read after it (m.hearts, the line's snapshot,
@@ -592,7 +584,7 @@ function dq0Portal(m, sn, x, y) {
 let SCN = null;
 function sceneLayout() {
   if (SCN) return SCN;
-  const H = dq0Hub(), C = H.C, M = require('../../sim/lib/hubown.js').map();
+  const H = dq0Hub(), C = H.C, M = require('./hubown.js').map();
   return (SCN = { H, C, M, world: H.tasks.indexOf('world'), dens: H.tasks.indexOf('denizens'), maker: H.tasks.indexOf('maker'), referee: H.tasks.indexOf('referee'),
     scene: H.off('hub', 'scene'), sceneW: H.off('hub', 'scene_w'), sceneD: H.off('hub', 'scene_d'), task: H.off('hub', 'task'),
     popDen: H.off('pop', 'den'), denSize: H.size('den') });
@@ -603,7 +595,7 @@ let SCTX = null;                                // (A scene being built: its cop
 // hub's actor's den): { mem, at(i), and its fields' offsets by name, den.h's }; a scene's copy as one's built
 let dq0RecPb = 0;
 function dq0Rec(m) {
-  const S = sceneLayout(), h = m.dq0.bank(0), t = h[S.task + S.dens], lbl = () => fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
+  const S = sceneLayout(), h = m.dq0.bank(0), t = h[S.task + S.dens], lbl = () => fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
   const pb = dq0RecPb || (dq0RecPb = parseInt(/^al ([0-9A-F]+) \._pb$/m.exec(lbl())[1], 16));
   let mem = m.taskBankMem(t, m.taskRam[t][pb]) || new Uint8Array(0x2000);
   if (SCTX) {                                   // (A scene's: its copy, the bytes changed its ops)
@@ -650,7 +642,7 @@ function msgOf(L, kind, who, f, x0) {
 const dq0NullAts = {};
 function dq0NullAt(name) {
   if (dq0NullAts[name] === undefined) {
-    const x = new RegExp('^al ([0-9A-F]+) \\._' + name + '$', 'm').exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0null', 'dq0null.lbl'), 'latin1'));
+    const x = new RegExp('^al ([0-9A-F]+) \\._' + name + '$', 'm').exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0null', 'dq0null.lbl'), 'latin1'));
     if (!x) throw new Error('dq0null.lbl: no _' + name);
     dq0NullAts[name] = parseInt(x[1], 16);
   }
@@ -802,7 +794,7 @@ function sceneSend(m, e, item) {
   if (process.env.DQ0SCENE) console.log('scene ' + item.seq + ' posted at ' + item.at + ': ' + item.why + ' ' + JSON.stringify(item.ops));
   e.cur = item;
   e.sent++;
-  if (process.env.DQ0SCENE_PROF) require(process.env.DQ0SCENE_PROF)(m, S.task, +process.env.DQ0SCENE_ROLE, process.env.DQ0SCENE_PROG, path.join(TESTS, '..'));   // (Debugging: a role's PCs as it's pending)
+  if (process.env.DQ0SCENE_PROF) require(process.env.DQ0SCENE_PROF)(m, S.task, +process.env.DQ0SCENE_ROLE, process.env.DQ0SCENE_PROG, OS);   // (Debugging: a role's PCs as it's pending)
   h[S.scene] = item.seq;
 }
 // A scene posted now: fn (h, L, K, at, named, sc), the test's own setting of it (h the hub's header's copy); after (), what's
@@ -993,7 +985,7 @@ function sceneTraps(m, T, h, L, K) {
 // (the clock) at 4.  (A scene sets one by sc.tire)
 let dq0BodyFb = 0;
 function dq0Body(m) {
-  const S = sceneLayout(), h = m.dq0.bank(0), t = h[S.task + S.referee], lbl = () => fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0harn', 'dq0harn.lbl'), 'latin1');
+  const S = sceneLayout(), h = m.dq0.bank(0), t = h[S.task + S.referee], lbl = () => fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0harn', 'dq0harn.lbl'), 'latin1');
   const fb = dq0BodyFb || (dq0BodyFb = parseInt(/^al ([0-9A-F]+) \._fb$/m.exec(lbl())[1], 16)), mem = m.taskBankMem(t, m.taskRam[t][fb]) || new Uint8Array(0x2000);
   return { mem, at: n => 16 * n };
 }
@@ -1160,7 +1152,7 @@ function dq0Timer(m) {
   const a = m.acia, read = a.read;
   const busy = () => {                          // (The UI's busy as a CR comes, the hub's T_UI its task; null with no game)
     try {
-      if (busyAt === null) busyAt = parseInt(/^al ([0-9A-F]+) \._busy$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16);
+      if (busyAt === null) busyAt = parseInt(/^al ([0-9A-F]+) \._busy$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16);
       const h = m.dq0 && m.dq0.bank(0), ui = h ? h[HO('hub', 'task')] : 0;
       return ui && m.taskRam[ui] ? m.taskRam[ui][busyAt] : null;
     } catch (e) { return null; }
@@ -1192,7 +1184,7 @@ function dq0Timer(m) {
   };
   const game = l => /^(?:\S*\/)?dq0( |$)/.test(l);
   timer.enters = enters;                        // (Each CR's: { t, pos, busy, line })
-  timer.at = i => measure({ line: enters[i].line, want: '*' }, enters[i], enters[i + 1]);   // (The ith CR's line timed, its answer's own words: sim/tools/lineprof.js's)
+  timer.at = i => measure({ line: enters[i].line, want: '*' }, enters[i], enters[i + 1]);   // (The ith CR's line timed, its answer's own words: tools/lineprof.js's)
   timer.game = (n, cmds) => {
     const res = [];
     let i = -1;
@@ -1363,7 +1355,7 @@ function dq0WhenFree(m) {
   let held = 0;
   const busy = () => {
     try {
-      if (busyAt === null) busyAt = parseInt(/^al ([0-9A-F]+) ._busy$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16);
+      if (busyAt === null) busyAt = parseInt(/^al ([0-9A-F]+) ._busy$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16);
       const h = m.dq0 && m.dq0.bank(0), ui = h ? h[HO('hub', 'task')] : 0;
       if (!h) return 0;
       const { L } = m.dq0.layout();             // (Fighting on, walking, any long task: the hub's pc_task, pc_going)
@@ -1581,7 +1573,7 @@ function dq0Ad(lbl) {
     const v = at(n);
     if (v !== null) return v;
     if (!dq0MindOff) {
-      const c = fs.readFileSync(path.join(__dirname, '..', '..', 'games', 'dq0d', 'dq0d.c'), 'latin1');
+      const c = fs.readFileSync(path.join(GAMES, 'dq0d', 'dq0d.c'), 'latin1');
       const s0 = c.indexOf('struct mind {'), body = c.slice(s0, c.indexOf('\n};', s0)).replace(/\/\*[^]*?\*\//g, '');
       const N = dq0Hub().value('NACTORS');
       dq0MindOff = {};

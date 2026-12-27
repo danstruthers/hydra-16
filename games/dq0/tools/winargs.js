@@ -14,7 +14,7 @@
 // lays them out (cc65's: the last in .A and .X, the rest on the C stack, a variadic call's all there, .Y their bytes).
 // A label's address followed through what cc65 makes of a pointer (an add, a copy to the C stack and back, a static
 // pointer) and lost where it reads through it.  A pointer only computed as it runs (a table's entry) isn't seen here:
-// the tests' runner checks the calls as they're made (sim/lib/winargs.js).
+// the tests' runner checks the calls as they're made (tests/lib/winargs.js).
 //
 // The functions that map (the hostile ones), and which of their arguments they use with the other bank there:
 //   - the assembly's copies (COPIES, below: hub_mem's to and from, bread's to, bwrite's from, the hub's rings ...);
@@ -25,10 +25,10 @@
 //     every pointer, unless its source says which it uses only with the caller's bank in the window, a
 //     "winargs: keeps NAME" in a comment in the function (NAME its argument's name, or "all").
 // A call that gives one of those an address in the window but the callee's own bank's is a fault.  Faults are
-// returned (build.js's winargsChecked throws them), each "file line N (function): callee's argument i, the address of
+// returned (task.js's winargsChecked throws them), each "file line N (function): callee's argument i, the address of
 // LABEL (segment, bank's): why".
 //
-// node tools/winargs.js TASK [-v]   the check of a built task (obj/games/TASK), its faults and its counts; -v each
+// node games/dq0/tools/winargs.js TASK [-v]   the check of a built task (obj/games/TASK), its faults and its counts; -v each
 //                                   call given a window address, hostile or not
 // ****************************************************************************
 'use strict';
@@ -430,11 +430,11 @@ function check(dir, objdir, cfg, include) {
 module.exports = { check };
 
 if (require.main === module) {
-  const task = process.argv[2], v = process.argv.includes('-v'), here = path.resolve(__dirname, '..');
-  const dir = path.join(here, 'games', task), objdir = path.join(here, 'obj', 'games', task);
+  const task = process.argv[2], v = process.argv.includes('-v'), { GAMES, OS } = require('../../where.js');
+  const dir = path.join(GAMES, task), objdir = path.join(OS, 'obj', 'games', task);
   const cfgf = fs.existsSync(path.join(objdir, task + '.cfg')) ? path.join(objdir, task + '.cfg') : path.join(dir, task + '.cfg');
-  const cc65 = path.resolve(path.dirname(require('../../base/build.js').tool('ca65')), '..');
-  const include = [path.join(here, 'sdk', 'c', 'include'), path.join(cc65, 'include'), path.join(here, 'obj', 'gen')];
+  const cc65 = path.resolve(path.dirname(require('../../../base/build.js').tool('ca65')), '..');
+  const include = [path.join(OS, 'sdk', 'c', 'include'), path.join(GAMES, 'lib', 'c', 'include'), path.join(cc65, 'include'), path.join(OS, 'obj', 'gen')];
   const t0 = Date.now(), r = check(dir, objdir, fs.readFileSync(cfgf, 'latin1'), include);
   console.log(task + ': ' + r.calls + ' calls followed, ' + r.unknown.length + ' not (' + [...new Set(r.unknown.map(c => c.name))].slice(0, 30).join(' ') + '), ' +
     r.hostile.size + ' hostile functions, ' + r.given.length + ' window addresses given, ' + r.faults.length + ' faults; ' + (Date.now() - t0) + ' ms');

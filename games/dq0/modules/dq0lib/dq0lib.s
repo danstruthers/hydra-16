@@ -62,7 +62,7 @@ BUF         = $9FE0                                         ; MODINFO's answer (
                                                             ;   after)
 
 ; OVL_LOAD: a task's overlays' file (its banks, each packed: games/dq0/ovlpack.js) read into n banks of its own, a run
-; (BANKS_ALLOC's), and unpacked there (the unpack library's UNPACK_BANKS: modules/unpack); the banks' numbers written
+; (BANKS_ALLOC's), and unpacked there (the unpack library's UNPACK_BANKS: hydra-os/modules/unpack); the banks' numbers written
 ; to the task's table, the first's first.  IN: r0 = the folder (a string), or, its high byte 0, its low byte an fd
 ; open on the file (the UI's: find_dirs' look for it); r1 = the file's name after the folder ("/dq0d.ovl"); r2 = a
 ; buffer for the path (the folder's and the name's lengths and one more); r3 = the task's table (n bytes); .X = n;

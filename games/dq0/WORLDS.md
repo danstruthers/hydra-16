@@ -19,7 +19,7 @@ plays as it did.  This is what a world supplies, who reads it, and what the game
     makes them **peoples.dat** and **deities.dat**, and the deities' names, spaces between, **gods.txt**);
   - **tongues.h**, if it has one: its tongues' sounds in C, for what names things with no world's data at hand (the
     first world's alone: below).  themegen's make.js holds it to the history's tongue lines.
-- **On the card:** lib/worlds/NAME/history.dat, peoples.dat, deities.dat and gods.txt (sdcard/sdcard.txt); the
+- **On the card:** lib/worlds/NAME/history.dat, peoples.dat, deities.dat and gods.txt (games/sdcard.txt); the
   default world's (theme.h's WORLD_DEFAULT, "first") lib/dq0's own as they were, themegen.dat, dq0f.dat and dq0g.dat
   (its gods.txt none: its names are the catalogue's).  So the card's lib/dq0 is as it was, its files' places and the
   start's opens with them: a first build with every world in lib/dq0/worlds (lib/dq0 three entries shorter, one folder
@@ -155,5 +155,5 @@ The first world's, left where they were (2026-11-21):
 ## Making a world
 
 A folder of games/dq0/worlds with its history.txt, peoples.txt and deities.txt (the bare world's are the least that
-build), its four files' lines in sdcard/sdcard.txt; the build checks the rest.  Then dq0 -w NAME, and themegen -w NAME
+build), its four files' lines in games/sdcard.txt; the build checks the rest.  Then dq0 -w NAME, and themegen -w NAME
 alone to see its histories (themegen -w NAME -s SEED); dq0world runs a game in the bare world.

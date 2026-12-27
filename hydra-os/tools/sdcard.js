@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ****************************************************************************
 // sdcard.js - HydraOS's SD card image (bin/sdcard.img): the files sdcard/sdcard.txt lists (the samples, the sample
-// songs: romfs.js's manifest format), on a HydraFS of SIZE_MB megabytes in a partition (a partition table in block 0,
+// songs: romfs.js's manifest format) and the games' (addon.js), on a HydraFS of SIZE_MB megabytes in a partition (a partition table in block 0,
 // the volume from block 2048, as ../base/tools/hydrafs.js's mkfs -p 0 makes it), so a PC sees a card it knows and leaves
 // alone.  Stamped at STAMP, so each build makes the same image, byte for byte; every file read back as its source.
 // The build (build.js) makes it after the samples; the tests that run a sample have it as their card (SD device 0:
@@ -14,14 +14,14 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const hydrafs = require('../../base/tools/hydrafs.js');
-const romfs = require('../../base/tools/romfs.js');
+const addons = require('./addon.js');
 
 const SIZE_MB = 16;                                          // The volume (the image is 1M more: the partition's start)
 const LABEL = 'HYDRA-16';
 const STAMP = (Date.UTC(2026, 0, 1) - Date.UTC(2000, 0, 1)) / 1000;   // 2026-01-01 00:00:00, in seconds since 2000 (the Hydra's)
 
 function build(root, out = path.join(root, 'bin', 'sdcard.img')) {
-  const files = romfs.manifest(path.join(root, 'sdcard', 'sdcard.txt'));
+  const files = addons.card(root);
   const tmp = path.join(os.tmpdir(), 'hydraos-sdcard-' + process.pid + '.img');
   try {
     hydrafs.setNow(STAMP);

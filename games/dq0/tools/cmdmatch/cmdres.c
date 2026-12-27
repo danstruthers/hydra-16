@@ -1,5 +1,5 @@
 /* cmdres.c - the phrasing test's harness on sim65 (cc65's 6502 simulator): a case's lines (its arguments, from
-   sim/tools/commandmatch-test.js --phrases: cmdmatch/phrases.txt's cases and the corpus's), each matched by the grammar
+   tools/commandmatch-test.js --phrases: cmdmatch/phrases.txt's cases and the corpus's), each matched by the grammar
    (games/dq0c/cmdmatch.s), made a command (cmdmean.s: hub.h's struct cmd) and resolved by the UI's resolver
    (games/dq0/resolve.c, compiled here as it is in the game, its overlay's segments in the main RAM: cmdres.cfg),
    among the things and denizens the case says the character perceives (a struct sight of the case's), as main.c's

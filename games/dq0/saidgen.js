@@ -1,7 +1,7 @@
 // saidgen.js - Dingus Quest Zero's phrase table, made by the build (ENGINE-CRITIQUE.md's §3.2, narration as data): its
 // source games/dq0/said.txt (its head says its form) packed into obj/gen/dq0said.h, for the UI's one renderer (said.c,
 // overlay 27, the table its #include's: SAID_TABLE defined; its rows in overlay 28's bank, read a byte at a time by
-// bank.s's said_b) and the names of the UI's own outcomes (SAID_KIND_NAME, any file's).  build.js's hubNumbers calls
+// bank.s's said_b) and the names of the UI's own outcomes (SAID_KIND_NAME, any file's).  task.js's generate calls
 // generate (H) after hubgen.js's: the outcome events (H.outcome: msgs.def's kinds that include E_OUTCOME; and the
 // kinds said.txt names with their own outcome field, its `kind` lines), their fields' places in struct msg (H.msgs, as
 // cc65 lays them out) and the headers' names (H.C, H.enums) its own.  Made again only when said.txt, this file or the
@@ -43,7 +43,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = require('../where.js').OS;                        // (hydra-os/)
 const SRC = path.join(__dirname, 'said.txt'), OUT = path.join(ROOT, 'obj', 'gen', 'dq0said.h');
 
 // The codes (said.c's, the same: its SC_*)

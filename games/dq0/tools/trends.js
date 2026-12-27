@@ -7,12 +7,12 @@
 // rise taken as it is now, a measure new, a gain kept.  A D17 target's measure is a trend too, its rise said; its
 // trend never lets it off its target (tests/lib/trends.js's target: over it, the test fails, since 2026-11-17).
 //
-// Usage: node sim/tools/trends.js [NAME ...]                    the measures and their trends
-//        node sim/tools/trends.js --update [NAME ...]
+// Usage: node games/dq0/tools/trends.js [NAME ...]                    the measures and their trends
+//        node games/dq0/tools/trends.js --update [NAME ...]
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { FILE, DIR, RISE, trends } = require('../../tests/lib/trends.js');
+const { FILE, DIR, RISE, trends } = require('../tests/lib/trends.js');
 
 const n = v => v === null || v === undefined ? '-' : Math.round(v).toLocaleString('en-US');
 

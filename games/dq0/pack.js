@@ -380,11 +380,11 @@ module.exports = { useParts, objectSizes, readListing, readAsm, pieces, route, d
 
 if (require.main === module) {                          // (The report: node games/dq0/pack.js TASK [-v])
   const { execFileSync } = require('child_process');
-  const task = process.argv[2], root = path.join(__dirname, '..', '..'), od = path.join(root, 'obj', 'games', task), dir = path.join(root, 'games', task);
+  const task = process.argv[2], { OS, GAMES, BASE } = require('../where.js'), od = path.join(OS, 'obj', 'games', task), dir = path.join(GAMES, task);
   const src = fs.readdirSync(dir), lsts = src.filter(f => f.endsWith('.c')).map(f => path.join(od, f.replace(/\.c$/, '.lst')));
   const asm = src.filter(f => f.endsWith('.s') && f !== 'bank.s').map(f => path.join(dir, f));
   useParts(require('./parts.js').read(path.join(dir, 'parts.txt')).num);
-  const od65 = path.join(root, '..', 'base', 'tools', 'cc65', 'win64_hydra', 'bin', 'od65');
+  const od65 = path.join(BASE, 'tools', 'cc65', 'win64_hydra', 'bin', 'od65');
   const sizes = objectSizes(execFileSync(od65, ['--dump-segsize', ...lsts.map(f => f.replace(/\.lst$/, '.o'))], { encoding: 'latin1' }));
   const r = pieces({ lsts, asm, sizes });
   let free = 0, pinned = 0;

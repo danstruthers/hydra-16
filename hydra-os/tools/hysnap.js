@@ -21,7 +21,6 @@
 const fs = require('fs');
 const path = require('path');
 const romimg = require('./romimg.js');
-const romfs = require('../../base/tools/romfs.js');
 
 const BANK = 0x4000, WINDOW = 0xA000, MAX_BANKS = 8;
 const HX = { TYPE: 5, FLAGS: 6, ABI: 7, LOAD: 8, LENGTH: 10, BANKS: 33, VERSION: 34, NAME: 36, SIZE: 48 };
@@ -136,7 +135,7 @@ function build({ root, modules, names, rc, hwtest, bios }) {
   fs.writeFileSync(at('obj', 'modules', 'hylang.bin'), modules.hylang);
   modules.hywire.writeUInt16LE(id, labels.wire_id - WINDOW);
   fs.writeFileSync(at('obj', 'modules', 'hywire.bin'), modules.hywire);
-  const snap = take({ modules, names, rc, hwtest, bios, files: romfs.manifest(at('romfs', 'romfs.txt')), labels, id });
+  const snap = take({ modules, names, rc, hwtest, bios, files: require('./addon.js').romDisk(), labels, id });
   const data = makeModule({ id, ...snap });
   modules.hysnap = data;
   fs.writeFileSync(at('obj', 'modules', 'hysnap.bin'), data);

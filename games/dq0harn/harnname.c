@@ -1,5 +1,5 @@
 /*
-** harnname.c - (dq0harn, swapped part names: ../dq0/swap.inc) the C library's names (sdk/c/lib/harnname.c: an
+** harnname.c - (dq0harn, swapped part names: ../dq0/swap.inc) the C library's names (../lib/c/lib/harnname.c: an
 ** attribute's, a species', a sex's, a month's, a sunsign's ...), compiled here into the part, the library's taken no
 ** more; those the sheet's words call (sheet.c: overlay 1's) named s_*, each through its stub (bank.s's).  What they
 ** give is in the part (but a sunsign's, in the main RAM): used before another part's called
@@ -16,4 +16,4 @@
 #define harn_sunsign_name   s_harn_sunsign_name
 #define harn_deity_name     s_harn_deity_name
 
-#include "../../sdk/c/lib/harnname.c"
+#include "../lib/c/lib/harnname.c"

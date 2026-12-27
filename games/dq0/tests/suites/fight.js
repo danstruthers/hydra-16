@@ -4,13 +4,14 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { typed, FAST } = require('../../lib/common.js');
+const { OS, GAMES } = require('../../../where.js');
+const { typed, FAST } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   liveChunks, stratumRec, dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never,
   dq0Carried, dq0Named, dq0Thing, DQ0_I, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0Body, dq0PcShock, dq0Grow,
   dq0Aware, dq0OnWords, WORN, dq0Ad, dq0Timer, dq0Asks, dq0Paces, dq0HeldPaces, dq0FightPause, dq0Root
-} = require('../../lib/dq0.js');
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
+} = require('../lib/dq0.js');
+const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 const MID_MARK = '\u0104', NO_ROUND = 60e6 * FAST, MID_GAP = 3e6;   // (dq0fightmid's: a line typed as the character's own blow is being worked, 3M cycles after the line before at least; none in 60M cycles, typed anyway)
 const RATS_MISS = [{ kind: 'ATTACK', actor: -1, faces: [] }, { kind: 'ATTACK', faces: [99, 99] }];   // (A scene's rig: the character's blows as keyed, every other's a marginal failure against the defender's, blocked or missed: a real-time fight's foe that can't fell the character, rt2's)
 const NO_ROUND_MID = 400e6 * FAST;   // (dq0fightmid's own wait for a round, 2026-11-21, the coordinator's: its rat fights on, so a round comes; 60M let a line go with none met as the tasks' timing moved)
@@ -101,7 +102,7 @@ module.exports = {
     {
       name: 'dq0rules', what: 'Dingus Quest Zero\'s referee\'s unit tests (Phase 3A: tests/ram/t_rules, its cases in rules.txt beside it): the HarnMaster referee (dq0harn) asked rs.h\'s requests by a program playing the world\'s part, its dice fixed (RS_DICE: dice.h\'s hook), each answer held to the book\'s rules and HOUSE.md\'s, and the dice each rolled to the book\'s: the tests\' grades at their edges (critical and marginal, the 5-95 clamp, the penalty each skill takes), noticing by pace and state, falls by height and ground (a landing on the feet, a hold grabbed), injuries by impact, aspect, location and armour (Combat 13-14), the kill, amputation, shock and stumble rolls, senselessness and coming round, bleeding, encumbrance by load, fatigue by exertion and rest, digging and appraising, the bearings underground (P_BEARING: Awareness, or Mining if higher, by the bends and the dark; one of the Khuzdul never tested; its own dice, the others rolling as they did)',
       init: 't_rc', cycles: 2300e6,
-      pc: { files: () => ({ 't_rules.hyx': fs.readFileSync(path.join(TESTS, '..', 'obj', 'tests', 't_rules.hyx')),
+      pc: { files: () => ({ 't_rules.hyx': fs.readFileSync(path.join(OS, 'obj', 'tests', 't_rules.hyx')),
         'rules.txt': fs.readFileSync(path.join(TESTS, 'ram', 't_rules', 'rules.txt')) }) },
       machine: { input: '\u0101cp /pc/t_rules.hyx /ram/t_rules.hyx; cp /pc/rules.txt /ram/rules.txt\r\u0101/ram/t_rules.hyx /ram/rules.txt\r' },
       expect: ['t_rules: PASS'],
@@ -166,7 +167,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), C = require('../../../sim/lib/dq0meaning.js').constants().names, f = [], MR_FACED = 4;
+        const T = dq0Turns(m), C = require('../lib/dq0meaning.js').constants().names, f = [], MR_FACED = 4;
         const seen = new Set(), tests = T.flatMap(t => dq0Rep(t, 'dslot', { kind: C.RS_MORALE })).filter(r => r.a === MR_FACED).filter(r => { const k = JSON.stringify(r); return !seen.has(k) && seen.add(k); });
         this.notes = [tests.map(r => r.actor + ':' + r.steps + ':' + r.result).join(' ')];
         if (!tests.length) f.push('no test of courage as it first engaged (MR_FACED)');
@@ -193,7 +194,7 @@ module.exports = {
             if (c === 13) {
               const h = m.dq0 && m.dq0.bank(0);
               if (h) {
-                const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0harn', 'dq0harn.lbl'), 'latin1'), at = parseInt(/^al ([0-9A-F]+) \._A$/m.exec(lbl)[1], 16), ram = m.taskRam[h[12 + 3]];
+                const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0harn', 'dq0harn.lbl'), 'latin1'), at = parseInt(/^al ([0-9A-F]+) \._A$/m.exec(lbl)[1], 16), ram = m.taskRam[h[12 + 3]];
                 const at2 = parseInt(/^al ([0-9A-F]+) \._D$/m.exec(lbl)[1], 16), s = ram[at + 2] ? at2 : at;   // (Whichever side's the character's: who, 0)
                 m.edges.push({ line: typed, edge: ram[s + 11] << 24 >> 24 });
               }
@@ -261,7 +262,7 @@ module.exports = {
       machine: { input: dq0Typed(dq0Game({ lines: ['echo ml dge 95 >> /ram/c.hm', 'echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm', 'mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | h | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc', 'look', 'wait', 'wait', 'wait', 'wait', 'wait', 'quit', 'echo $status'] })) },
       start(m) {
-        const lbl = n => dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'))(n);
+        const lbl = n => dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'))(n);
         const broken = (h, L, K, at) => {
           const ram = m.taskRam[h[12 + 2]];
           dq0Alone(m, h, L, K, at, 0);
@@ -273,7 +274,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m) {
-        const T = dq0Turns(m), C = require('../../../sim/lib/dq0meaning.js').constants().names, f = [], waits = T.filter(t => t.line === 'wait');
+        const T = dq0Turns(m), C = require('../lib/dq0meaning.js').constants().names, f = [], waits = T.filter(t => t.line === 'wait');
         const tests = waits.flatMap(t => dq0Rep(t, 'dslot', { kind: C.RS_MORALE })).filter(r => r.actor === 1), blows = waits.flatMap(t => t.dens).filter(e => e.kind === 'E_FIGHT' && e.def === 0 && e.who === 1);
         this.notes = ['tests of its courage ' + tests.length + ', its blows ' + blows.length + ', its turns of flight left of 40 after them: ' + this.left];
         if (this.left === undefined) f.push('the second wait not given: the scene not played');
@@ -764,7 +765,7 @@ module.exports = {
           // turn up is the fight's (O_RISE), not a flight on its own legs)
           { g: 1, line: 'go south', n: 2, rig: [{ kind: 'ATTACK', actor: -1, faces: [] }, { kind: 'ATTACK', uses: 1, faces: [] }, { kind: 'ATTACK', uses: 1, faces: [100, 99, 6, 6] }] },
           { g: 2, line: 'talk to the bandit', n: 2, rig: [{ kind: 'ROUSE', faces: [1, 1, 1, 1] }], call: (h, L, K, at, named, sc) => {
-            const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = m.taskRam[h[12 + 2]];
+            const ad = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = m.taskRam[h[12 + 2]];
             for (let k = 0; k < L.nactors; k++) if (named(k) === 'bandit' && h[at(k) + L.aDoing] === K.DO_DOWN) { ram[ad('fled') + k] = 0; sc.hurt(k, 2); }
           } }]);
         dq0OnWords(m, Array.from({ length: 15 }, (_, i) => ({ g: 2, line: 'wait', n: i + 2, words: 'They fall senseless.', text: 'talk to the bandit\r' })));
@@ -867,7 +868,7 @@ module.exports = {
         if (/: a [a-z ]+ to its [a-z ]+ \([MSG]\d+\)/.test(b)) f.push('a bandit\'s wound "to its"');
         if (!/keeping its distance/.test(r)) f.push('a giant rat not "keeping its distance" (seed 3): ' + JSON.stringify(r.slice(0, 400)));
         // (One source, the hub's folk: the referee's bestiary no flag of its own, its words by the requests', 2026-11-17)
-        if (/BF_THEY/.test(fs.readFileSync(path.join(TESTS, '..', 'games', 'dq0harn', 'beasts.c'), 'latin1'))) f.push('the referee\'s bestiary keeps a flag of its own, BF_THEY');
+        if (/BF_THEY/.test(fs.readFileSync(path.join(GAMES, 'dq0harn', 'beasts.c'), 'latin1'))) f.push('the referee\'s bestiary keeps a flag of its own, BF_THEY');
         return f;
       },
       sdcard: true
@@ -1793,7 +1794,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m) {
-        const T = dq0Turns(m), C = require('../../../sim/lib/dq0meaning.js').constants().names, f = [], MR_FELL = 1, MR_LEADER = 2, NONE = 0xFF;
+        const T = dq0Turns(m), C = require('../lib/dq0meaning.js').constants().names, f = [], MR_FELL = 1, MR_LEADER = 2, NONE = 0xFF;
         const tests = g => { const seen = new Set(); return T.filter(t => t.game === g).flatMap(t => dq0Rep(t, 'dslot', { kind: C.RS_MORALE }).map(r => Object.assign({ cmd: t.line, at: t.k }, r)))
           .filter(r => { const k = JSON.stringify(r); return !seen.has(k) && seen.add(k); }); };
         const games = [...new Set(T.map(t => t.game).filter(g => g >= 0))].sort((a, b) => a - b);
@@ -1896,7 +1897,7 @@ module.exports = {
         if (!felled) f.push('no punch felled a rat (' + dq0Evs(p) + ')');
         // (Its kin that heard it fall tested and fleeing; those out of their hearing of a fight's din, 15 squares, not
         // tested: the fall unfelt till it's known, HOUSE.md's morale, 2026-10-30)
-        const C = require('../../../sim/lib/dq0meaning.js').constants().names, tested = new Set(dq0Rep(p, 'dslot', { kind: C.RS_MORALE }).map(r => r.actor));
+        const C = require('../lib/dq0meaning.js').constants().names, tested = new Set(dq0Rep(p, 'dslot', { kind: C.RS_MORALE }).map(r => r.actor));
         const down = p.after && p.after.actors.find(a => a.k + 1 === rat), kin = p.after ? p.after.actors.filter(a => a.k + 1 !== rat) : [];
         const heard = kin.filter(a => tested.has(a.k + 1)), far = a => !down || Math.max(Math.abs(a.x - down.x), Math.abs(a.y - down.y)) > 15;
         if (!heard.length || heard.some(a => a.doing !== 'DO_FLEE')) f.push('its kin not fleeing: ' + kin.map(a => a.doing + (tested.has(a.k + 1) ? ' (tested)' : '')).join(', '));
@@ -1937,7 +1938,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), C = require('../../../sim/lib/dq0meaning.js').constants().names, f = [];
+        const T = dq0Turns(m), C = require('../lib/dq0meaning.js').constants().names, f = [];
         const contests = t => t.replies.filter(r => r.req === 'slot0' && r.kind === C.RS_CONTEST);
         const ans = dq0Answers(out), said = (t, w) => { const n = T.filter(u => u.k < t.k && u.line === t.line).length, x = ans.filter(y => y.cmd === t.line)[n]; if (!x || !x.text.includes(w)) f.push(t.line + ': not "' + w + '" (' + (x ? x.text.slice(0, 160) : 'no answer') + ')'); };
         const actor = (t, n) => t.at && t.at.actors.find(x => x.name === n);
@@ -2202,7 +2203,7 @@ module.exports = {
       start(m) {
         dq0Scene(m, [1, 2, 3].flatMap(g => [{ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0) },   // (dq0fightmid's rat, no blow of either's a wound)
           { g, line: 'inventory', n: 1, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] }]));
-        const H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
+        const H = require(path.join(GAMES, 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
         const o = p => H.off('hub', p), ST = o('slot.state'), KD = o('slot.kind'), AC = o('slot.actor'), NOW = o('now'), RD = o('round'), SG = o('starting');
         const RDY = o('bodies[2].ready'), NEXT = RDY - o('bodies[1].ready');   // (The second denizen's, and from one to the next)
         const w = (h, i, n) => { let v = 0; while (n--) v = v * 256 + h[i + n]; return v; };
@@ -2268,7 +2269,7 @@ module.exports = {
                                                 //   of the black-out the tasks' timing's), the lines after it never typed)
         // (Each line marked MID_MARK typed only as the world's referee slot holds the character's own blow: posted, not yet
         // answered; or, none come in NO_ROUND_MID cycles, typed anyway and said so)
-        const H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
+        const H = require(path.join(GAMES, 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
         const ST = H.off('hub', 'slot.state'), KD = H.off('hub', 'slot.kind'), AC = H.off('hub', 'slot.actor');
         let since = -1;
         const P = dq0FightPause(m);             // (A player's pause between lines mid-fight, the user's T3, 2026-11-22: a line
@@ -2309,8 +2310,8 @@ module.exports = {
       start(m) {
         this.timer = dq0Timer(m);
         dq0Asks(m, [3]);
-        const D_DODGE = require('../../../sim/lib/dq0meaning.js').constants().names.D_DODGE;
-        const fstance = parseInt(/^al ([0-9A-F]+) ._fstance$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);   // (The character's stance, the world's own: step 12's)
+        const D_DODGE = require('../lib/dq0meaning.js').constants().names.D_DODGE;
+        const fstance = parseInt(/^al ([0-9A-F]+) ._fstance$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);   // (The character's stance, the world's own: step 12's)
         dq0Scene(m, [1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, hurt: 8,   // (A rat before it, fighting it, its every shock roll failed)
           call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] })));
         const FELL = [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99, 1] }, { kind: 'ATTACK', faces: [99, 99] }];
@@ -2320,7 +2321,7 @@ module.exports = {
         // kill it.  And the rat's bites before it nothing: a marginal failure dodged by a marginal failure, a miss (the character's
         // stance a dodge, the rat untouched by its defence).  As keyed, a bite the sword fended off struck the rat back, hurt so that
         // any wound fells it: in the 37-byte layout the normal game's rat fell so before a line was typed (even1's, 2026-11-25))
-        const H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
+        const H = require(path.join(GAMES, 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
         const ST = H.off('hub', 'slot.state'), KD = H.off('hub', 'slot.kind'), AC = H.off('hub', 'slot.actor');
         const MIDS = FELLED.filter(l => l[0] === MID_MARK).length + 1;   // (And each game's quit)
         let since = -1, arm = 0;                 // (arm: each game's first marked line's FELL, 1 posted, 2 in place, 3 no blow under way since: the next is its)
@@ -2400,7 +2401,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0numb', near: ['fight', 'time'], what: "Dingus Quest Zero's long task stopped as the character lies senseless, untold (WORLD-MODEL.md's B3: the senseless sense nothing; dice2's find, dq0hoard's \"You stop waiting.\" three times after the black-out, fix3, 2026-11-25): dq0pcfelled's way to the rats at seed 5, the character frail (any wound's shock roll fails), waiting a minute as a rat is put before it, hostile, its bites rigged to land: felled as it waits (\"Everything goes black.\"), its wait stopped by the world (E_TASK's stop, the command dropped), and no stop told after the black-out (sim/lib/dq0inv.js's numb, every test's)",
+      name: 'dq0numb', near: ['fight', 'time'], what: "Dingus Quest Zero's long task stopped as the character lies senseless, untold (WORLD-MODEL.md's B3: the senseless sense nothing; dice2's find, dq0hoard's \"You stop waiting.\" three times after the black-out, fix3, 2026-11-25): dq0pcfelled's way to the rats at seed 5, the character frail (any wound's shock roll fails), waiting a minute as a rat is put before it, hostile, its bites rigged to land: felled as it waits (\"Everything goes black.\"), its wait stopped by the world (E_TASK's stop, the command dropped), and no stop told after the black-out (tests/lib/dq0inv.js's numb, every test's)",
       init: 't_rc', cycles: 1500e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo att str 1 >> /ram/c.hm', 'echo att sta 1 >> /ram/c.hm', 'echo att wil 1 >> /ram/c.hm', 'echo att end 1 >> /ram/c.hm',
         'dq0 -p t -s 5 -c /ram/c.hm -k sword -T', 'd', 'wait', 'go right', 'wait 1 minute', 'wait 1 minute', 'quit', 'echo $status'] })) },

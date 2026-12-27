@@ -1,12 +1,12 @@
 // commandcorpus.js - checks Dingus Quest Zero's command grammar and its test corpus (games/dq0/commands.*).
 // It doesn't parse commands yet: it checks that the grammar is well formed (every nonterminal defined or open, rules
 // with balanced brackets), that the corpus is well formed (five fields a line, known actions and result codes), and that
-// every action in the catalogue has at least one case. Run: node sim/tools/commandcorpus.js  (from hydra-os/).
+// every action in the catalogue has at least one case. Run: node games/dq0/tools/commandcorpus.js  (from hydra-os/).
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
-const dir = path.join(__dirname, '..', '..', 'games', 'dq0');
+const dir = path.join(__dirname, '..');                       // (games/dq0)
 const read = f => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
 const errors = [], warnings = [];
 const fail = (f, n, msg) => errors.push(`${f}${n ? ':' + n : ''}: ${msg}`);

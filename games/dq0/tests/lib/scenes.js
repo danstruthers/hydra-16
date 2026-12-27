@@ -37,8 +37,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const v8 = require('v8');
 
-const ROOT = path.join(__dirname, '..', '..');
-const DIR = path.join(ROOT, 'obj', 'scenes');
+const { TOP, OS, BASE } = require('../../../where.js');
+const DIR = path.join(OS, 'obj', 'scenes');
 const FORMAT = 1;
 const KEEP = +(process.env.SCENES_KEEP || 400);
 const sha1 = (...parts) => { const h = crypto.createHash('sha1'); for (const p of parts) h.update(p); return h.digest('hex'); };
@@ -47,16 +47,16 @@ const sha1 = (...parts) => { const h = crypto.createHash('sha1'); for (const p o
 // watchers of its own: theirs)
 let code = null, testsCode = null;
 const sources = dirs => dirs.flatMap(d => fs.existsSync(d) ? fs.statSync(d).isDirectory() ? fs.readdirSync(d).filter(n => n.endsWith('.js')).sort().map(n => path.join(d, n)) : [d] : []);
-const hashOf = files => sha1(...files.flatMap(f => [path.relative(ROOT, f), fs.readFileSync(f)]));
+const hashOf = files => sha1(...files.flatMap(f => [path.relative(TOP, f), fs.readFileSync(f)]));
 function codeHash() {
-  return code || (code = hashOf(sources([path.join(ROOT, '..', 'base', 'sim', 'lib'), path.join(ROOT, '..', 'base', 'sim', 'run.js'),
-    path.join(ROOT, '..', 'base', 'sim', 'test.js'), path.join(ROOT, 'sim', 'test.js'), path.join(__dirname, 'dq0meaning.js'), path.join(__dirname, 'hubown.js'), path.join(__dirname, 'guards.js'),
-    __filename, path.join(ROOT, 'obj', 'gen', 'dq0hub.json')])));
+  return code || (code = hashOf(sources([path.join(BASE, 'sim', 'lib'), path.join(BASE, 'sim', 'run.js'),
+    path.join(BASE, 'sim', 'test.js'), path.join(OS, 'sim', 'test.js'), path.join(OS, 'sim', 'lib', 'guards.js'), path.join(__dirname, '..', 'runner.js'), path.join(__dirname, 'dq0meaning.js'), path.join(__dirname, 'hubown.js'),
+    __filename, path.join(OS, 'obj', 'gen', 'dq0hub.json')])));
 }
 function testsHash(name) {
-  const t = path.join(ROOT, 'tests'), idx = require('../../tests/tests.js');
+  const t = path.join(__dirname, '..'), idx = require('../tests.js');
   const suite = Object.keys(idx.files).find(f => idx.files[f].some(x => x.name === name));
-  return testsCode || (testsCode = hashOf(sources([path.join(t, 'tests.js'), path.join(t, 'lib'), ...(suite ? [path.join(ROOT, '..', suite)] : [path.join(t, 'suites'), path.join(t, 'suites', 'dq0')])])));
+  return testsCode || (testsCode = hashOf(sources([path.join(t, 'tests.js'), path.join(t, 'lib'), path.join(OS, 'tests', 'lib'), suite ? path.join(TOP, suite) : path.join(t, 'suites')])));
 }
 // A file's sha1, once a process (the SD card's image: 17 MB)
 const files = new Map();

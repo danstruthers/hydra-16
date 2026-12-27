@@ -1,7 +1,7 @@
 ; ****************************************************************************
 ; cmdmatch_c.s - the command matcher's calls (games/dq0c/cmdmatch.s) for C (cmdmatch.h): cc65's calling convention
 ; (the last argument in .A/.X, the others on the C stack) to the matcher's (its tables' and lists' pointers in cm_g,
-; cm_i and cm_a).  For the tests' harnesses (sim/tools/cmdmatch); the game's parser (dq0c) is assembly throughout.
+; cm_i and cm_a).  For the tests' harnesses (tools/cmdmatch); the game's parser (dq0c) is assembly throughout.
 ; ****************************************************************************
 
             .setcpu     "65C02"

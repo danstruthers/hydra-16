@@ -4,15 +4,16 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { typed, clockOf } = require('../../lib/common.js');
+const { OS } = require('../../../where.js');
+const { typed, clockOf } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   CHUNK_SIZE, CK_TILE, CK_ROOM, caveReport, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec,
   dq0StatusRows, dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried,
   dq0Here, DQ0_I, passings, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0OnWords, dq0Timer, dq0PortalAt, dq0Waits, dq0Held,
   DQ0_PLAYED, dq0Asks, dq0Intent
-} = require('../../lib/dq0.js');
-const { trend, target, D17 } = require('../../lib/trends.js');
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
+} = require('../lib/dq0.js');
+const { trend, target, D17 } = require('../lib/trends.js');
+const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 const SOUNDKEPT = ['d', 'douse the torch', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory'];   // (dq0soundkept's lines: dq0heard's dark,
 const QUIET_CYC = 49 * 17898;   // (dq0soundkept's: a quarter second's quiet, NEWS_QUIET's 50 ticks of 17,898 cycles, less a tick's grain, rt2's)
 const SOUNDKEPT_T =['d', 'douse the torch', 'wait', 'inventory'];   //   each inventory typed as a rat's heard; the turns pace's its wait)
@@ -69,7 +70,7 @@ function YM_KEYPANS(m) {
 // its-hash sight-hash sn:cx,cy=hash ...", game the games' count of "> quit" told before it.  looks.ref is a 1.8D board's:
 // on a 2.0A, twice as fast, a look may be asked for once more or less, the requests' numbers with it, so there what's
 // seen is compared (looksSeen): each line less its request, one the same as the last left out
-const LOOKS_REF = path.join(TESTS, 'dq0', 'looks.ref');
+const LOOKS_REF = path.join(TESTS, 'data', 'looks.ref');
 const looksSeen = lines => lines.map(l => l.split(' ').filter((_, i) => i !== 1 && i !== 2).join(' ')).filter((l, i, a) => l !== a[i - 1]);
 const lookHash = b => require('crypto').createHash('sha1').update(b).digest('hex').slice(0, 8);
 function lookSnap(m, ptr, game) {
@@ -85,7 +86,7 @@ function lookSnap(m, ptr, game) {
     for (let r = 0; r < 6; r++) t[1024 + r] = b[o + CK_ROOM + r * 8 + 4] & 1;
     if (t.some(v => v)) ch.push(w[s + 1] + ':' + (w[s + 2] | w[s + 3] << 8) + ',' + (w[s + 4] | w[s + 5] << 8) + '=' + lookHash(t));
   }
-  const { L } = require('../../../sim/lib/dq0meaning.js').layout(), n = ptr - 0x8000 === L.dsenseAt ? L.dsenseSize : 16;   // (The
+  const { L } = require('../lib/dq0meaning.js').layout(), n = ptr - 0x8000 === L.dsenseAt ? L.dsenseSize : 16;   // (The
   // denizens' senses' request its own bytes: the hub's ui_cmd after it, 2026-10-20)
   const what = ptr - 0x8000 === L.dsenseAt ? 'dsense' : ptr - 0x8000 === L.lookAt ? 'look' : ptr.toString(16);   // (The request by
   // its name, not its place in the hub, which a layout change moves: ONE-PATH.md's stage 1, actor 0, 2026-11-17)
@@ -120,7 +121,7 @@ function jcSeed(b, shared, k) {
   JC.seeded = { k, n: JC_COUNT };
 }
 function jcStore(m) {
-  const { L } = m.dq0.layout(), h = m.dq0.bank(0), wb = m.dq0.bank(L.worldBank), root = path.join(TESTS, '..', 'obj', 'games', 'dq0w');
+  const { L } = m.dq0.layout(), h = m.dq0.bank(0), wb = m.dq0.bank(L.worldBank), root = path.join(OS, 'obj', 'games', 'dq0w');
   if (!h || !wb) return { err: 'no hub' };
   const t = h[L.task + 1], ob = parseInt(/^al ([0-9A-F]+) \._ovbank$/m.exec(fs.readFileSync(path.join(root, 'dq0w.lbl'), 'latin1'))[1], 16);
   const nov = (fs.readFileSync(path.join(root, 'dq0w.cfg'), 'latin1').match(/^\s*OV\d+\s*:/gm) || []).length;   // (OVBANKS: the world's own banks after its overlays')
@@ -195,7 +196,7 @@ function dq0LookFarTest(turns) {
     start(m) {
       this.timer = dq0Timer(m);
       dq0Asks(m, [games.length]);               // (The game as played: its soft questions, if any, answered)
-      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0m', 'dq0m.lbl'), 'latin1');
+      const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0m', 'dq0m.lbl'), 'latin1');
       const sym = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16), make = sym('_make_chunk'), grow = sym('_grow'), reply = sym('_hub_reply');
       const ahK = sym('_ah_k'), ahF = sym('_ah_f'), nSn = sym('_nsn'), nCx = sym('_ncx'), nCy = sym('_ncy'), csp = sym('sp');
       const cpu = m.cpu, step = cpu.step.bind(cpu), made = this.made = [], grown = this.grown = [], growK = this.growK = [], asked = this.asked = [], put = this.put = {}, put2 = this.put2 = {};
@@ -353,7 +354,7 @@ function dq0LookKeysTest() {
           a.promptFrom = -1;
         }
       };
-      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0m', 'dq0m.lbl'), 'latin1');
+      const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0m', 'dq0m.lbl'), 'latin1');
       const sym = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16);
       const ahK = sym('_ah_k'), ahF = sym('_ah_f'), nSn = sym('_nsn'), nCx = sym('_ncx'), nCy = sym('_ncy'), put = this.put = {};
       // (The chunks the maker's made ahead and not finished, and the one it's making or chose last: ahead.c's, its own RAM)
@@ -507,12 +508,12 @@ function dq0LookStirTest(V = {}) {
     expect: ['% echo $status'],
     start(m) {
       this.timer = dq0Timer(m);
-      const H = require('../../../games/dq0/hubgen.js').load(), a = m.acia;
-      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
+      const H = require('../../hubgen.js').load(), a = m.acia;
+      const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
       const STIR = lab('stir_held'), TASK = H.off('struct hub', 'task'), UICMD = H.off('hub', 'ui_cmd'), S = this.S = { looks: [], k: [] };
       const ui = () => { const h = m.dq0 && m.dq0.bank(0), t = h ? h[TASK] : 0; return t && m.taskRam[t]; };
       const D = n => H.off('den', n), LR = n => H.off('lair', n), LAIR = H.off('pop', 'lair'), LSIZE = H.size('lair');
-      const dlbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), OWE = parseInt(/^al ([0-9A-F]+) \._owe$/m.exec(dlbl)[1], 16);
+      const dlbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), OWE = parseInt(/^al ([0-9A-F]+) \._owe$/m.exec(dlbl)[1], 16);
       dq0Scene(m, KF_PACES.flatMap((p, i) => {  // (The minute's wait's: one of the theme's rats, its lair not placed yet (none
         const near = { g: i + 1, line: 'wait 1 minute', n: 1 };   //   is near the hall at Eyesight 7), put out beside the
         near.call = (h, L) => {                 //   character to its left as the minds' s_place would put it, its lair
@@ -543,7 +544,7 @@ function dq0LookStirTest(V = {}) {
         return [{ g: i + 1, line: 'open the door behind me', n: 1, rig }, near, s];
       }));
       if (V.whole) {                            // (The bodies' time, the world's minute's, begun: part tend's stub entered, none
-        const bled = parseInt(/^al ([0-9A-F]+) \._bled$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);
+        const bled = parseInt(/^al ([0-9A-F]+) \._bled$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);
         const cpu = m.cpu, step = cpu.step.bind(cpu), W = TASK + H.tasks.indexOf('world');   //   from the look's Enter to its parts posted)
         cpu.step = v => {
           if (cpu.PC === bled && m.dq0 && m.dq0.bank(0) && m.T === m.dq0.bank(0)[W]) {
@@ -815,7 +816,7 @@ module.exports = {
         'dq0 -p t -s 3 -c /ram/c.hm -T', 'quit', 'echo $status'] })), bankFill: jcSeed },
       start(m) {      // (The seed's hook, the store read at each game's first line, and dq0scent's second scene: the rats at the far end, held)
         JC.m = m; JC.seeded = null;
-        JC.cur = parseInt(/^al ([0-9A-F]+) \._hub_cur$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16);
+        JC.cur = parseInt(/^al ([0-9A-F]+) \._hub_cur$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16);
         this.jc = { stores: [] };
         const a = m.acia, read = a.read;
         let typed = '', last = '';
@@ -1210,8 +1211,8 @@ module.exports = {
       };
     })(),
     {
-      scene: false,   // (Its watchers keep the looks' replies from the game's first: none taken up, sim/lib/scenes.js)
-      name: 'dq0looks', what: 'Dingus Quest Zero\'s looks the same as they were (the look quickened, reborn-game-look: its grid kept and moved, its marks put only where they reach, the store gone through once): eight games at the turns pace (seeds 3, 5, 7, 12, 4, 517: turns, steps, walks, a walk\'s chosen door, a stairway down, a torch put out and lit again, one put down and taken up, a portcullis lowered and raised, a window broken (punched bare-handed, as the old code\'s run struck it: the torch in hand would strike it now, the user\'s, 2026-10-22) and climbed through, a weak-eyed character; each dungeon dry, dq0 -W: the looks before the water, slice 4.9\'s), every look of the character\'s with the same request, the same record of what the character perceives and the same squares seen and visible in every live chunk as tests/dq0/looks.ref, in order (DQ0LOOKS=write: written afresh from this run); the denizens\' senses (their number and place the minds\' timing\'s, since the hearing, 2026-11-20) each asked by a live denizen of the character or another live one, answered with the SN_* kinds alone, and every one asked answered',
+      scene: false,   // (Its watchers keep the looks' replies from the game's first: none taken up, tests/lib/scenes.js)
+      name: 'dq0looks', what: 'Dingus Quest Zero\'s looks the same as they were (the look quickened, reborn-game-look: its grid kept and moved, its marks put only where they reach, the store gone through once): eight games at the turns pace (seeds 3, 5, 7, 12, 4, 517: turns, steps, walks, a walk\'s chosen door, a stairway down, a torch put out and lit again, one put down and taken up, a portcullis lowered and raised, a window broken (punched bare-handed, as the old code\'s run struck it: the torch in hand would strike it now, the user\'s, 2026-10-22) and climbed through, a weak-eyed character; each dungeon dry, dq0 -W: the looks before the water, slice 4.9\'s), every look of the character\'s with the same request, the same record of what the character perceives and the same squares seen and visible in every live chunk as tests/data/looks.ref, in order (DQ0LOOKS=write: written afresh from this run); the denizens\' senses (their number and place the minds\' timing\'s, since the hearing, 2026-11-20) each asked by a live denizen of the character or another live one, answered with the SN_* kinds alone, and every one asked answered',
       init: 't_rc', cycles: 4100e6,
       machine: { input: 'ābind -a /sd/0/games /bin\rāhmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm\rāecho furn 0 >> /ram/s.sc\rācp /ram/c.hm /ram/w.hm\rāecho att eye 4 >> /ram/w.hm\r' +
         [['dq0 -p t -s 3 -c /ram/c.hm -T -W -k sword',['look','turn left','turn right','walk to the door ahead to my left','2','look','turn around','turn left','turn right','map','d','look','sw','look']],['dq0 -p t -s 5 -c /ram/c.hm -T -W',['d','wait','go right','turn left','look','turn around','wait','look']],['dq0 -p t -s 7 -c /ram/w.hm -W',['open the door behind me','s','move south 4 squares','face north','look','douse the torch','z','z','z','look','light the torch','z','look','turn around','n']],['dq0 -p t -s 3 -c /ram/c.hm -T -W',['drop the torch','turn around','step forward','look','turn around','step forward','get torch','look']],['dq0 -p t -s 12 -c /ram/c.hm -T -W',['e','wait','e','wait','e','turn around','lower portcullis','w','look','raise portcullis','w','turn left']],['dq0 -p t -s 12 -c /ram/c.hm -W',['n','turn around','punch the window','climb through window','turn around','look','turn right']],['dq0 -p t -s 4 -c /ram/c.hm -W',['open door','3','look','go through the door','look','turn left']],['dq0 -p t -s 517 -c /ram/c.hm -W',['look','turn left','turn right','turn around','look']]].map(([g, c]) => 'ā' + g + ' -S /ram/s.sc\r' + c.concat('quit').map(l => 'ā' + l + '\r').join('')).join('') + 'āecho $status\r' },
@@ -1219,10 +1220,10 @@ module.exports = {
       // (The senses' task found by its code, dq0p.hyx's at its main; its hub_reply's calls snapped, as the game it's in
       // the quits told so far)
       start(m) {
-        const dir = path.join(TESTS, '..', 'obj', 'games'), hyx = fs.readFileSync(path.join(dir, 'dq0p.hyx'));
+        const dir = path.join(OS, 'obj', 'games'), hyx = fs.readFileSync(path.join(dir, 'dq0p.hyx'));
         const lbl = fs.readFileSync(path.join(dir, 'dq0p', 'dq0p.lbl'), 'latin1'), at = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16);
         const main = at('_main'), reply = at('_hub_reply'), lines = this.lines = [], senses = this.senses = [], cpu = m.cpu, step = cpu.step.bind(cpu);
-        const { L } = require('../../../sim/lib/dq0meaning.js').layout(), posts = this.posts = [];
+        const { L } = require('../lib/dq0meaning.js').layout(), posts = this.posts = [];
         let lastT = -1, isP = false, game = 0, qpos = 0, out = m.out, was = 0;
         const hubBank = () => { const b = m.sharedBanks(); return Object.keys(b).map(Number).sort((a, c) => a - c).map(k => b[k]).find(x => x[0] === 0x44 && x[1] === 0x51); };
         cpu.step = v => {
@@ -1247,7 +1248,7 @@ module.exports = {
         Object.defineProperty(m, 'out', { get: () => out, set: v => { let i; while ((i = v.indexOf('> quit', qpos)) >= 0) { game++; qpos = i + 6; } out = v; } });
       },
       // (The character's looks (each look reply: its request, the record of what the character perceives, the squares
-      // seen and visible in every live chunk) compared with tests/dq0/looks.ref in order, exactly.  The denizens' senses'
+      // seen and visible in every live chunk) compared with tests/data/looks.ref in order, exactly.  The denizens' senses'
       // replies vary in number and place with when the denizens hear (the minds' timing, hear1 and hear2, 2026-11-20): each
       // held to what it must say instead: asked by a live denizen, of the character or another live one, its answer of
       // the SN_* kinds alone; and every request posted answered, each game)
@@ -1259,7 +1260,7 @@ module.exports = {
           return [];
         }
         const now = same(its), ref = same(fs.readFileSync(LOOKS_REF, 'utf8').split(/\r?\n/).filter(l => l));
-        if (now.length !== ref.length) f.push(now.length + ' looks, ' + ref.length + ' in tests/dq0/looks.ref');
+        if (now.length !== ref.length) f.push(now.length + ' looks, ' + ref.length + ' in tests/data/looks.ref');
         for (let i = 0; i < Math.min(now.length, ref.length) && f.length < 4; i++) {
           if (now[i] !== ref[i]) f.push('look ' + i + ': ' + now[i].slice(0, 120) + ' (looks.ref: ' + ref[i].slice(0, 120) + ')');
         }
@@ -1290,8 +1291,8 @@ module.exports = {
       start(m) {
         this.timer = dq0Timer(m);
         dq0Asks(m, [4]);
-        const H = require('../../../games/dq0/hubgen.js').load(), L = m.dq0.layout().L, a = m.acia, read = a.read, cpu = m.cpu, step = cpu.step.bind(cpu);
-        const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1');
+        const H = require('../../hubgen.js').load(), L = m.dq0.layout().L, a = m.acia, read = a.read, cpu = m.cpu, step = cpu.step.bind(cpu);
+        const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1');
         const kl = /^al ([0-9A-F]+) \._snd_kept$/m.exec(lbl), KEPT = kl ? parseInt(kl[1], 16) : -1, TASK = H.off('struct hub', 'task');
         const S = this.S = { lines: [], kept: [], keys: [] };   // (lines: each inventory held for a sound { g, n, at, sound, key, enter }; kept: each sound kept { g, at, told }; keys: each key's cycle)
         let typed = '', g = -1, n = 0, last = '', w = null, was = 0;
@@ -1387,8 +1388,8 @@ module.exports = {
       machine: { input: dq0Typed(dq0Game({ lines: [...KF_PRE, ...KF_GAMES, 'echo $status'] })) },
       start(m) {
         this.timer = dq0Timer(m);
-        const H = require('../../../games/dq0/hubgen.js').load(), a = m.acia, read = a.read;
-        const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
+        const H = require('../../hubgen.js').load(), a = m.acia, read = a.read;
+        const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
         const KEPT = lab('snd_kept'), STIR = lab('stir_held'), TASK = H.off('struct hub', 'task');
         const S = this.S = { cells: [], why: [], map: null };
         const ui = () => { const h = m.dq0 && m.dq0.bank(0), t = h ? h[TASK] : 0; return t && m.taskRam[t]; };
@@ -1522,7 +1523,7 @@ module.exports = {
           dig: { acts: [['E_DIG', /The bandit sets to digging\./], ['DE_FIGHTS', /The giant rat closes with the bandit\./]], blow: /The giant rat bites at the bandit/ },
           you: { acts: [['DE_CLOSES', /The giant rat closes with you\./]], blow: /The giant rat bites at you/ }
         };
-        const DE = n => n === 'E_DIG' ? KF_DIGACT : K[n] !== undefined ? K[n] : require('../../../games/dq0/hubgen.js').load().C[n];
+        const DE = n => n === 'E_DIG' ? KF_DIGACT : K[n] !== undefined ? K[n] : require('../../hubgen.js').load().C[n];
         S.cells.forEach((c, i) => {
           const id = KF_PACES_NAME[c.g] + ' ' + c.cell, A = ACTS[c.cell], next = S.cells[i + 1];
           const p = dq0Prose(m.out.slice(c.pos, next ? next.pos : undefined));   // (m.out's: the cells' places in it)
@@ -1569,8 +1570,8 @@ module.exports = {
       machine: { input: dq0Typed(dq0Game({ lines: [...KF_PRE, ...KA_GAMES, 'echo $status'] })).split('\u0101' + KA_AHEAD).join('').split('\u0101' + KA_LATE).join('\u0100'.repeat(70)) },
       start(m) {
         this.timer = dq0Timer(m);
-        const H = require('../../../games/dq0/hubgen.js').load(), a = m.acia, read = a.read, cpu = m.cpu, step = cpu.step.bind(cpu);
-        const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
+        const H = require('../../hubgen.js').load(), a = m.acia, read = a.read, cpu = m.cpu, step = cpu.step.bind(cpu);
+        const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
         const KEPT = [lab('snd_kept'), lab('stir_held'), lab('rest_kept')], WHAT = ['sound', 'stir', 'look\'s rest'], TASK = H.off('struct hub', 'task');
         const S = this.S = { takes: [], why: [], keys: [], eps: [], group: [] };   // (takes: each wait begun (its E_TIME) { g, at }; eps: each thing kept { g, what, at, pos, told })
         let typed = '', g = -1, n = 0, on = false, j = 0, was = [0, 0, 0];
@@ -1790,7 +1791,7 @@ module.exports = {
           if (r === 0 && a.rdrf) {
             if (a.rx === 13) { if (typed === 'blinded') on = 1; if (/^quit/.test(typed)) on = 0; typed = ''; } else if (a.rx >= 32) typed += String.fromCharCode(a.rx);
             const h = on && m.dq0 && m.dq0.bank(0);
-            if (h) { const { L } = m.dq0.layout(); h[L.pcsum + L.sCond + 1] |= require('../../../games/dq0/hubgen.js').load().C.C_BLINDED >> 8; }   // (rs.h's C_BLINDED, its high byte: held on, as dq0blind's)
+            if (h) { const { L } = m.dq0.layout(); h[L.pcsum + L.sCond + 1] |= require('../../hubgen.js').load().C.C_BLINDED >> 8; }   // (rs.h's C_BLINDED, its high byte: held on, as dq0blind's)
           }
           return read(r, t);
         };
@@ -2192,7 +2193,7 @@ module.exports = {
             if (a.rx === 13) { if (typed === 'blinded') on = 1; typed = ''; } else if (a.rx >= 32) typed += String.fromCharCode(a.rx);
           }
           const h = on && m.dq0 && m.dq0.bank(0);
-          if (h) { const { L } = m.dq0.layout(); h[L.pcsum + L.sCond + 1] |= require('../../../games/dq0/hubgen.js').load().C.C_BLINDED >> 8; }   // (rs.h's C_BLINDED, its high byte)
+          if (h) { const { L } = m.dq0.layout(); h[L.pcsum + L.sCond + 1] |= require('../../hubgen.js').load().C.C_BLINDED >> 8; }   // (rs.h's C_BLINDED, its high byte)
           return rd.call(a, r, t);
         };
       },
@@ -2255,7 +2256,7 @@ module.exports = {
         'quit', 'echo $status'] })) },
       start(m) {
         dq0Scene(m, [{ g: 1, line: 'open the door', n: 1, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, []) }]);   // (The rats incidental: sent off)
-        const a = m.acia, read = a.read, [FEAT, BAR, STATE, PARTS] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct portal, feat)',
+        const a = m.acia, read = a.read, [FEAT, BAR, STATE, PARTS] = require('../lib/hubown.js').evaluate(['offsetof (struct portal, feat)',
           'offsetof (struct portal, bar)', 'offsetof (struct portal, state)', 'offsetof (struct portal, parts)']), PF_GRILLE = 1, PF_PEEP = 2;
         let typed = '', n = 0;
         a.read = (r, t) => {

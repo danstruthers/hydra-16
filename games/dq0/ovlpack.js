@@ -2,12 +2,12 @@
 // file (obj/games/NAME.hyx.ovl: each overlay filled out to 8K with $FF) cut after the last overlay that has code, each
 // bank's fill at its end left out and the rest packed (LZ4's block format, a bank on its own): obj/games/NAME.ovp, a
 // bank after another, each its 4 bytes' header (L, its bytes, 0-8192; C, their packed length, 0 if they're stored as
-// they are: two bytes each, low first) then its C bytes (or its L).  The unpack library (modules/unpack: the format's
+// they are: two bytes each, low first) then its C bytes (or its L).  The unpack library (hydra-os/modules/unpack: the format's
 // told there) reads a bank's packed bytes to its end and unpacks them in place from its start, then fills the rest
 // with $FF, so the bank's the same as ld65 made it; a bank whose unpacking would write over a byte it hasn't read yet
 // (or that doesn't pack smaller) is stored.  The card's read the fewer bytes (the start's time is the card's, some
 // 270 cycles a byte; unpacking about 40): 2026-10-31.  Each file's checked here as it's made: unpacked as the library
-// does it, in place, every bank the same as ld65's.  The card's file is lib/dq0/NAME.ovl (sdcard/sdcard.txt).
+// does it, in place, every bank the same as ld65's.  The card's file is lib/dq0/NAME.ovl (games/sdcard.txt).
 // A match's offset is sixteen bits back from where it goes, and the library's pointers plain addresses: so a match may
 // reach below the window into the task's own main RAM, its code and read-only data, there and unchanged as the overlays
 // are read (each task's first act; only its DATA changes before it, measured: 2026-11-03, the margins' pass): some 10%

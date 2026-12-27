@@ -11,13 +11,13 @@
 const fs = require('fs');
 const path = require('path');
 const outfits = require('./outfits.js');
-const tables = require('../../sim/tools/commandtables.js');
-const { loadRules } = require('../../sim/tools/commandcompile.js');
+const tables = require('../dq0/tools/commandtables.js');
+const { loadRules } = require('../dq0/tools/commandcompile.js');
 
-const B = require('../../tools/dq0build.js'), H = B.hub(), C = H.C;  // (The headers' numbers, the build's: ../dq0/hubgen.js)
+const B = require('../dq0/tools/dq0build.js'), H = B.hub(), C = H.C;  // (The headers' numbers, the build's: ../dq0/hubgen.js)
 const KIND = H.size('kind'), NAME = H.size('kind', 'name'), CAP_WEIGHT = H.off('kind', 'cap_weight');   // (items.h's struct kind)
 
-// The overlays' count one, the build's (OVLS, dq0w.cfg's OV1 ...: build.js's overlaysCounted): things.h's OVBANKS and
+// The overlays' count one, the build's (OVLS, dq0w.cfg's OV1 ...: task.js's overlaysCounted): things.h's OVBANKS and
 // bank.s's it, and the world's six banks after them in _ovbank's room and ovbank[] (a 22nd overlay with bank.s's
 // table left at 25 overran it, 2026-10-31: "Nearly ready" hung)
 function checkOverlays(dir) {

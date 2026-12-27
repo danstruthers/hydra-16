@@ -16,7 +16,7 @@
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
-#include "../../games/dq0d/pop.h"
+#include "../../../dq0d/pop.h"
 
 #pragma static-locals (on)
 

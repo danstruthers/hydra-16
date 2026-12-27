@@ -1,5 +1,5 @@
 /*
-** hfile.c - (HarnMaster's part of the account, its sheet overlay) the library's hmchar files (sdk/c/lib/harnfile.c, harnkey.c) compiled into the overlay, so none of it is in
+** hfile.c - (HarnMaster's part of the account, its sheet overlay) the library's hmchar files (../../lib/c/lib/harnfile.c, harnkey.c) compiled into the overlay, so none of it is in
 ** the main RAM (games/dq0harn/harnfile.c's way)
 */
 
@@ -8,5 +8,5 @@
 #pragma bss-name ("SHEETRODATA")
 #pragma local-strings (on)
 
-#include "../../../sdk/c/lib/harnkey.c"
-#include "../../../sdk/c/lib/harnfile.c"
+#include "../../lib/c/lib/harnkey.c"
+#include "../../lib/c/lib/harnfile.c"

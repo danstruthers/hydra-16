@@ -1,7 +1,7 @@
 ; ****************************************************************************
 ; dq0c.s - Dingus Quest Zero's command parser: a task of its own, started by the UI (dq0c SEG ROLE LIBDIR: the hub's
 ; segment, its role there, hub.h, and the game's lib folder).  As it starts it reads its tables (LIBDIR/dq0c.dat,
-; made by make.js: the grammar, its index and the default aliases, sim/tools/commandtables.js's; the game's words and
+; made by make.js: the grammar, its index and the default aliases, tools/commandtables.js's; the game's words and
 ; verbs, commandwords.js's): the grammar's rules into a RAM bank of its own, the words and verbs into another, the rest
 ; into its RAM.  Then it answers the UI's requests (the hub's cq, hub.h's protocol: posted, the parser's doorbell rung;
 ; answered, the asker's rung) as they come: a line matched, its words' roles, and the command it makes (CQ_MATCH: the

@@ -6,8 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const hydrafs = require('../../../base/tools/hydrafs.js');
-const { MODULES, SHELL_KEYS, CARD_DIR, imageCard, RC_LINES, shellCard, typed, ROM_BIN, defaultBoard, bootCard, feventsCard, FEVENTS_LINES, feBudget, ticksAt } = require('../lib/common.js');
-const { inTurn } = require('../lib/dq0.js');
+const { MODULES, SHELL_KEYS, CARD_DIR, imageCard, RC_LINES, shellCard, typed, ROM_BIN, defaultBoard, bootCard, feventsCard, FEVENTS_LINES, feBudget, ticksAt, inTurn } = require('../lib/common.js');
+const addons = require('../../tools/addon.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 const S1_BYTES = 2000;
@@ -43,11 +43,8 @@ function stepCard() {
 // /bin's programs in the rc and tools tests: the ROM's program modules (their headers' type, HT_PROGRAM), the ROM
 // disk's bin, and t_rc (init)
 function BIN_COUNT() {
-  const root = path.join(TESTS, '..'), { readManifest } = require('../../build.js');
-  const mods = readManifest(path.join(root, 'modules', 'rom.txt')).modules
-    .filter(n => fs.readFileSync(path.join(root, 'obj', 'modules', n + '.bin'))[5] === 1);
-  const disk = fs.readFileSync(path.join(root, 'romfs', 'romfs.txt'), 'latin1').split(/\r?\n/).filter(l => /^bin\//.test(l));
-  return mods.length + disk.length + 1;
+  const mods = addons.manifest().modules.filter(n => fs.readFileSync(path.join(TESTS, '..', 'obj', 'modules', n + '.bin'))[5] === 1);
+  return mods.length + ROM_BIN().length + 1;
 }
 
 const START_LINES = [
@@ -196,24 +193,7 @@ const C_LINES = [
   ["echo hello there | /sd/0/sample/c/upper","HELLO THERE"],
   ["/sd/0/sample/c/code 3; echo $status","3"],
   ["/sd/0/sample/c/code oops; echo $status","oops"],
-  ["/sd/0/sample/c/harn 99 | head -6", [
-    "Human Female, born 28 Nolus (Ahnu); Feudal Serf",
-    "2 of 4; Fostered, Favorite; clanhead: Distant Relation",
-    "71\", Medium, 165 lb (size 6); Attractive 13; Medium, Black hair, Hazel eyes",
-    "Strength 15, Stamina 11, Dexterity 7, Agility 6, Eyesight 9, Hearing 7, Smell 9, Voice 6",
-    "Intelligence 14, Aura 16, Will 11, Morality 10",
-    "Endurance 12, Move 6, Piety 19; medical: Parasites Hemophilia",
-  ].join('\n')],
-  ["/sd/0/sample/c/harn 99 | grep 'Automatic|broad|best|D&D'", [
-    "Automatic skills (SB/ML): Climbing 9/36 Condition 12/60 Jumping 9/36 Stealth 8/24 Throwing 10/40 Awareness 8/32 Intrigue 14/42 Oratory 11/22 Rhetoric 10/30 Singing 6/18 Language 10/60 Initiative 9/36 Unarmed 9/36 Dodge 6/30",
-    "A broadsword: A*1 on the left calf, effective impact 11: serious, 2 levels; UP 2",
-    "the best 3 of 5 d6: 15 (6 5 4)",
-    "D&D attributes: 14 (5 5 4 2) 14 (6 4 4 4) 13 (6 5 2 1) 13 (5 4 4 3) 12 (5 4 3 1) 9 (4 3 2 1)",
-  ].join('\n')],
   ["cd /ram; /sd/0/sample/c/ctest a 'b c'","ok - arguments",true],
-  ["bind -a /sd/0/games /bin", null],
-  ["hmchar -q -s 5 -u feudal -c hunter -o /ram/t.hm | head -2", "\nTordan, Human Male, born 28 Peonu (Aralius); Feudal Serf, Hunter/Trapper"],
-  ["grep -c '^ml ' /ram/t.hm; grep 'trk|bow|occupation|^fam' /ram/t.hm", "24\nfam 2 1 1 4 3 3 1\nml bow 36\nml trk 80\noccupation Hunter/Trapper"],
   ["for(w in pear apple fig Apple banana 10 9 07) echo $w >>/ram/s; sort /ram/s", [
     "07",
     "10",
@@ -524,7 +504,7 @@ module.exports = {
     ...[['hwtestrom', 'with the game ROM chip (U36) in its socket', null],
       ['hwtestnogame', 'with U36 empty (a board built before it, or with no game: its banks all $FF)', img => {
         const { GAME_CHIP, CHIP } = require('../../tools/romimg.js');
-        return img.fill(0xFF, GAME_CHIP * CHIP, (GAME_CHIP + 1) * CHIP);
+        return img.length > GAME_CHIP * CHIP ? img.fill(0xFF, GAME_CHIP * CHIP, (GAME_CHIP + 1) * CHIP) : img;   // (None: no game built)
       }]].map(([name, how, rom]) => ({
       name, what: 'the hardware test\'s paged ROM test (8) ' + how + ': each bank of the system\'s chips (U31, U32, U34: every bank used, ' +
         'since 2026-12-18; its steps shown as it goes, bank 00 on, then erased) as its ' +
@@ -544,55 +524,6 @@ module.exports = {
         return f;
       },
     })),
-    {
-      name: 'promgamefree', what: "prom0 names no game module (the user's, 2026-12-21): the module directory in bank 0 the system's " +
-        "modules alone, U36's own list (romimg.js's GD_*, at $DF00 of bank $60) the game's, as games/dq0/dq0lib.inc reads it; and " +
-        "the system's chips (prom0, prom1, prom2) the same bytes with a game module more (a copy of dq0lib named dq0xtra), one grown " +
-        "into another bank (dq0wrom of two) or the first grown over the list's page (dq0lib, so the game's modules start at $61)",
-      init: 'init', cycles: 3e6, expect: ['POST ok'],
-      check() {
-        const root = path.join(TESTS, '..'), romimg = require('../../tools/romimg.js'), { readManifest, hwtest } = require('../../build.js');
-        const images = require('../../../base/tools/images.js'), romfs = require('../../../base/tools/romfs.js');
-        const m = readManifest(path.join(root, 'modules', 'rom.txt')), game = romimg.game(), out = [];
-        const bin = n => fs.readFileSync(path.join(root, 'obj', 'modules', n + '.bin'));
-        const opt = { init: m.init, hwtest: hwtest(), bios: images.bios(root, images.built(root)), romfs: romfs.manifest(path.join(root, 'romfs', 'romfs.txt')) };
-        const make = (mods, g) => romimg.build(Object.assign({ modules: mods, game: g }, opt));
-        const mods = m.modules.map(n => ({ file: n, data: bin(n) }));
-        const grown = (data, length, banks) => {           // (A module's image of so many banks, its last so long)
-          const d = Buffer.alloc((banks - 1) * 0x4000 + length, 0xEA);
-          data.copy(d, 0, 0, Math.min(data.length, d.length));
-          d.writeUInt16LE(length, 10); d[33] = banks;
-          return d;
-        };
-        const was = make(mods, game), sys = was.image.subarray(0, was.sysChips * romimg.CHIP);
-        const dir = [];                                   // (The directory's names: bank 0's, as the kernel reads it)
-        for (let e = 0; e < romimg.read(was.image, 0, 0xA205); e++) {
-          let n = '';
-          for (let i = 4; i < 15 && romimg.read(was.image, 0, 0xA208 + e * 16 + i); i++) n += String.fromCharCode(romimg.read(was.image, 0, 0xA208 + e * 16 + i));
-          dir.push(n);
-        }
-        if (dir.some(n => game.includes(n))) out.push('the module directory names a game module: ' + dir.filter(n => game.includes(n)).join(', '));
-        const said = (romimg.gameList(was.image) || []).map(e => e.name + '@' + e.bank.toString(16) + '+' + e.page);
-        const want = was.entries.filter(e => e.game).map(e => e.name + '@' + e.bank.toString(16) + '+' + e.page);
-        if (said.join() !== want.join()) out.push('U36\'s list says ' + (said.join(', ') || 'nothing') + ', its modules are ' + want.join(', '));
-        const inc = fs.readFileSync(path.join(root, 'games', 'dq0', 'dq0lib.inc'), 'latin1');
-        const k = n => { const x = new RegExp('^' + n + '\\s*=\\s*\\$([0-9A-F]+)', 'm').exec(inc); return x ? parseInt(x[1], 16) : -1; };
-        if (k('GD_BANK') !== romimg.GD_BANK || k('GD_BASE') !== romimg.GD_BASE) out.push('dq0lib.inc\'s GD_BANK and GD_BASE aren\'t romimg.js\'s');
-        const xtra = Buffer.from(bin(game[0])); xtra.fill(0, 36, 48); xtra.write('dq0xtra', 36, 'latin1');
-        const cases = [['a game module more (dq0xtra)', [...mods, { file: 'dq0xtra', data: xtra }], [...game, 'dq0xtra']],
-          ['dq0wrom grown into another bank', mods.map(x => x.file === 'dq0wrom' ? { file: x.file, data: grown(x.data, 256, 2) } : x), game],
-          ['the first game module grown over the list\'s page', mods.map(x => x.file === game[0] ? { file: x.file, data: grown(x.data, 0x3F00, 1) } : x), game]];
-        for (const [how, ms, g] of cases) {
-          const r = make(ms, g);
-          if (r.sysChips !== was.sysChips || !r.image.subarray(0, r.sysChips * romimg.CHIP).equals(sys))
-            out.push(how + ': the system\'s chips changed' + [...Array(was.sysChips)].map((_, c) => r.image.subarray(c * romimg.CHIP, (c + 1) * romimg.CHIP).equals(sys.subarray(c * romimg.CHIP, (c + 1) * romimg.CHIP)) ? '' : ' (prom' + c + ')').join(''));
-          const l = (romimg.gameList(r.image) || []).map(e => e.name);
-          if (l.join() !== g.join()) out.push(how + ': U36\'s list says ' + l.join(', '));
-        }
-        this.notes = ['the game\'s modules: ' + said.join(', ') + '; the directory\'s ' + dir.length + ' modules, none the game\'s'];
-        return out;
-      },
-    },
     {
       name: 'hwtool', what: 'hwtest at rc: the system starts again (REBOOT), and POST takes REBOOT_HWTEST\'s word as a T',
       init: 'init', cycles: 60e6, get machine() { return { sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' }; },
@@ -663,11 +594,11 @@ module.exports = {
       },
     },
     {
-      name: 'rom', what: 'the ROM disk: /rom (#f, spec x) walked on the Hydra, every file read back against its source (romfs/romfs.txt)',
+      name: 'rom', what: 'the ROM disk: /rom (#f, spec x) walked on the Hydra, every file read back against its source (romfs/romfs.txt, the games\' too)',
       init: 't_rom', cycles: 410e6,                         // (the walk takes some 300M, and grows with the disk)
       check(m, out) {
-        const romfs = require('../../../base/tools/romfs.js'), { crc16 } = require('../../tools/romimg.js');
-        const files = romfs.manifest(path.join(TESTS, '..', 'romfs', 'romfs.txt')), seen = new Map(), f = [];
+        const { crc16 } = require('../../tools/romimg.js');
+        const files = addons.romDisk(), seen = new Map(), f = [];
         for (const l of out.split('\n')) {
           const k = l.match(/^rom: (\S+) ([0-9A-F]{4}) ([0-9A-F]{4})$/);
           if (k) seen.set(k[1], { size: parseInt(k[2], 16), crc: parseInt(k[3], 16) });

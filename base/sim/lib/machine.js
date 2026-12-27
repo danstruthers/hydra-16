@@ -32,7 +32,7 @@
 // time; opt.readWatches ({ addr, task }), as opt.watches are for writes; opt.sharedWrite(id, offset, value, task,
 // pc, page): called with each write to a shared bank before it's made (its ID, U * 16 + the bank's low four bits, as
 // sharedBanks keys it; the offset in it, the byte; the task, T, writing it; the instruction's PC and BIOS page: the
-// test runner's hub writers' check, hydra-os/sim/lib/hubown.js); opt.calls (a Map: a jump table slot's
+// test runner's hub writers' check, games/dq0/tests/lib/hubown.js); opt.calls (a Map: a jump table slot's
 // address -> its call's name), opt.errNames (code -> name) and opt.callFilter (a Set of names and "tN", or none):
 // each call a program makes logged, with its registers, and what it gives back as it returns.  opt.guard: the
 // guards (hydra-os/sim/lib/guards.js: a system's, which knows its programs), { flags (1 fetch, 2 store, 4 watch, 8
@@ -142,7 +142,7 @@ function createMachine(opt) {
   const acia = createAcia({ clock, crystal: v20 ? 1843200 : undefined, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, prompts: opt.prompts, consoleOnly: !!opt.pcHost || !!opt.serialOut, kbdDelay: opt.kbdDelay,
     keyboard: smc ? c => smc.type(c) : null,
     onTx: (v, t) => { for (const b of opt.pcHost ? opt.pcHost.push(v, t) : [v]) out(b, t); } });
-  // (opt.serialOut: the serial port's output in m.serial, m.out and a.shown another's: hydra-os/sim/lib/screen.js's)
+  // (opt.serialOut: the serial port's output in m.serial, m.out and a.shown another's: games/dq0/tests/lib/screen.js's)
   function out(v, t) {
     if (opt.serialOut) { m.serial = (m.serial || '') + String.fromCharCode(v); return; }
     if (opt.pcHost) acia.shown(v, t); m.out += String.fromCharCode(v); for (const k of opt.marks || []) if (m.out.endsWith(k)) log('mark: ' + JSON.stringify(k) + ' at cycle ' + t);
@@ -557,7 +557,7 @@ function createMachine(opt) {
       if (profileFrom >= 0 && c0 >= profileFrom && c0 < profileTo) {
         const pk = pT * 1048576 + pW * 65536 + cpu.lastPC, dc = cpu.cyc - c0;
         profHist.set(pk, (profHist.get(pk) || 0) + 1); profCyc.set(pk, (profCyc.get(pk) || 0) + dc); profTask[pT]++; profCount++; profCycles += dc;
-        if (profileStep) profileStep(pT, pW, cpu.lastPC, dc, c0);   // (A profiler's own look at each: sim/tools/lineprof.js)
+        if (profileStep) profileStep(pT, pW, cpu.lastPC, dc, c0);   // (A profiler's own look at each: games/dq0/tools/lineprof.js)
       }
     }
   }
@@ -693,7 +693,7 @@ function createMachine(opt) {
   // (The shared segments' banks, as they are: { U * 16 + bank: its bytes }, those ever reached; the dq0 tests read the hub's)
   const sharedBanks = () => sharedBank;
 
-  // ---- A snapshot (the tests' scenes: hydra-os/sim/lib/scenes.js): state(), the whole machine as a run left it
+  // ---- A snapshot (the tests' scenes: games/dq0/tests/lib/scenes.js): state(), the whole machine as a run left it
   // (between two runs: its devices brought up to date); restore(s), put back in a machine made with the same options
   // (its images, its RAM modules, its cards), which then runs on as the first would have.  Not with what's kept outside
   // it, or not here (the VERA, the input controller, an I2C memory, a time chip at a time given, the sound, a /pc host,

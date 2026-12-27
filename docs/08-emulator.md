@@ -259,7 +259,7 @@ it uses the one in Git.
 | `node build.js --both` | The whole build once for each chip, not the kernel alone: the check that nothing but the BIOS ROM depends on it |
 | `node build.js --no-cache`, `--clean` | Every tool run, nothing kept; or the cache emptied first (every tool run, and kept) |
 | `node build.js --quiet` | No progress, only what's wrong |
-| `node build.js games` | Only what the games on the card are made of, on the last whole build (for a change in `games/` or `bank/`); the whole build if there's none, or a module of the paged ROM has changed |
+| `node build.js games` | Only what the games on the card are made of, on the last whole build (for a change in `games/`); the whole build if there's none, or a module of the paged ROM has changed |
 | `node build.js prog DIR` | A program of your own: `DIR/*.s` (or `*.c`) into `DIR/NAME.hyx` ([programming](09-programming/README.md)) |
 | `node ../base/build.js` | The base alone (from `hydra-os/`), or `node build.js` in `base/` |
 
@@ -307,21 +307,21 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | `node sim/tools/boardcheck.js` | Not a test of the Hydra's software but of the emulator's 2.0A board: its cycles against U29's fuse map (`board/gal`), its ROM pages, the time chip, and random programs run in its two cores, on both boards, with the same result.  `--dl`: in danlang's too |
 | `node sim/test.js --modules 2` | Every test's machine with two RAM modules, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
 
-The tests are in suites: `base/tests/tests.js`'s, and HydraOS's `hydra-os/tests/suites/*.js`, with their helpers in
-`hydra-os/tests/lib`; `hydra-os/tests/tests.js` is their index, and `hydra-os/tests/areas.js` the table `--changed` and
+The tests are in suites: `base/tests/tests.js`'s, HydraOS's `hydra-os/tests/suites/*.js`, with their helpers in
+`hydra-os/tests/lib`, and the games' (`games/dq0/tests`); `hydra-os/tests/tests.js` is their index, and `hydra-os/tests/areas.js` the table `--changed` and
 `--near` choose by.  HyForth's (the Forth 2012 suite), hylang's (danlang's suite) and HyBASIC's suites run among them.
 
 **Budgets and trends.**  A budget with a maximum fails its test when it's passed, as the longest stretch with interrupts
 off does past 200 cycles.  A budget marked `trend: true` never fails: its measure is kept in
-`hydra-os/tests/trends.json`, and a rise of more than 5% over it is noted in the test's report and after the tests.
-`node sim/tools/trends.js` shows each measure beside its trend, and `--update [NAME ...]` takes the measures as they are
+`games/dq0/tests/trends.json`, and a rise of more than 5% over it is noted in the test's report and after the tests.
+`node ../games/dq0/tools/trends.js` shows each measure beside its trend, and `--update [NAME ...]` takes the measures as they are
 now.
 
 **What a run leaves.**  `obj/testtimes.json` is each test's time (the next run starts the longest first), and
 `obj/imgcache` the tests' ROM images (the newest 64), made again only when what's in them changes.  `TRANSCRIPTS=DIR`
-saves each test's screen, the bytes the serial line sent, in `DIR/NAME.txt`; `node sim/tools/sentdiff.js BEFORE AFTER
+saves each test's screen, the bytes the serial line sent, in `DIR/NAME.txt`; `node ../games/dq0/tools/sentdiff.js BEFORE AFTER
 [NAME ...]` compares two such folders sentence by sentence, the known noise told apart (`--noise FILE`:
-`tests/noise.txt` by default).
+`games/dq0/tests/noise.txt` by default).
 
 **The guards.**  Every test runs with the bank window guarded (`hydra-os/sim/lib/guards.js`): an instruction fetched
 from `$8000`-`$9FFF` where no code is (a program's code linked there, or a bank program the kernel loaded) stops the

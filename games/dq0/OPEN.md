@@ -11,7 +11,7 @@ WORLD-MODEL.md:
 - 11 that are the user's became the five questions below;
 - 16 that are engineering or tests are in the backlog.
 
-The old entries and their sources: `git show d35194df:hydra-os/games/dq0/OPEN.md`.
+The old entries and their sources: `git show d35194df:games/dq0/OPEN.md`.
 
 **Keeping it.** When a question is answered, the user's answer goes in DECISIONS.md, and the question leaves this
 file. A new question comes here only if AGENTS.md's Scope rules say to ask it, under the rule it would add or change.
@@ -213,7 +213,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **W16. After newsnow** (built/2026-12-16-newsnow.md sections 10 and 11):
   - (Two base bugs, an overlay's byte copied through hub_mem: **fixed** in winbyte, 2026-12-17,
     built/2026-12-16-winbyte.md, with a third (the account's reward thing), a build check (tools/winargs.js) and a
-    runtime check (sim/lib/winargs.js). The look's hold of 2026-11-18 now takes effect. Its follow-ups are W17.)
+    runtime check (tests/lib/winargs.js). The look's hold of 2026-11-18 now takes effect. Its follow-ups are W17.)
   - **The two rings' order** (its question 1; decided by section 7, not asked: news is told in the world's order at
     the turns pace, and kept news never after news that came after it at the real paces, across the rings as within
     one; not built): a stamp on every event in one count (struct msg's 16 bytes are all used: a message-format change)
@@ -375,7 +375,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     the mirrored terminals is gone; on a Vera X's screen the game times its words by the screen, not by the serial
     port's speed; it starts from rc over the screen's shell too, silent when only one task is left for it, and says so
     when there are too few. dq0vera, dq0veraplain, dq0verafull and dq0veraserial test it, and `SCREEN=1` plays the
-    game's other tests on the card, at its keyboard, its mouse moving (tests/TESTING.md).
+    game's other tests on the card, at its keyboard, its mouse moving (hydra-os/tests/TESTING.md).
   - **Scrolling the Vera X's window**: **done** 2026-12-26 (branch vidscroll, built/2026-12-26-vidscroll.md). vid
     copied the window's 55 rows for each line, about 110,000 cycles; now it moves the whole picture up a row by the
     card's own scroll and copies the few rows that stay, about 10,300 (vidregion).
@@ -448,7 +448,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   - the minds' part 14 split (door_way, take_way, about 31K a door).
 
   Source: room8 1-5. A1 (2026-12-08, built/2026-12-08-a1.md) gives the last three a second way: a task's ROM module
-  (its link's ROM area, a rom.s, bank.s's ROM_MODULE and a line in modules/rom.txt, a bank of the 13 left): dq0harn's
+  (its link's ROM area, a rom.s, bank.s's ROM_MODULE and a line in games/rom.txt, a bank of the 13 left): dq0harn's
   and dq0p's room by main code moved there instead of the stubs; s_pace_cmd's and part 14's copies ended by their
   code in the ROM, wherever romChecked allows (nothing the library calls back). Each costs the board a flash of the
   ROM when that code changes.
@@ -456,7 +456,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   **Decided and built** (a1, 2026-12-08, built/2026-12-08-a1.md): the paged ROM, for good. The world and the UI each
   have a ROM module (dq0wrom, dq0rom), its bank at $A000 for the task's life; a function goes there by
   `#pragma code-name "ROMCODE"`, called by jsr as before (no copy). Code only, never main nor anything the game's
-  library calls back (build.js's romChecked fails the build); a ROM of another build is caught by its stamp and said.
+  library calls back (task.js's romChecked fails the build); a ROM of another build is caught by its stamp and said.
   Main RAM free: the world 2,156 -> 5,458, the UI 3,306 -> 7,551, the room RT1's stage 3 asked for (5,478
   and 7,567 since a1b's shorter messages). Its open
   question 1, the board's flashing, **answered by the user** (2026-12-09, DECISIONS.md) **and built** (a1b, the

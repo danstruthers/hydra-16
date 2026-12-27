@@ -14,7 +14,7 @@ second ruleset comes in Phase 8.
   role (dq0NAME SEG ROLE DIR), answering rs.h's requests in the hub's three referee slots (the world's, the UI's, the
   denizens' task's), the asker rung with the reply (hub.h's protocol).  It writes the hub's pcsum (the character's
   summary) and pcstatus (its words on the status line), and nothing else of the hub's but its slots' replies (hub.h's
-  owners' table; sim/lib/hubown.js checks it in every dq0 test).
+  owners' table; tests/lib/hubown.js checks it in every dq0 test).
 - **The ruleset is chosen at the start:** dq0 -r NAME (harn if none's given: HarnMaster's), kept in the save
   (game.dat's referee): a game carried on keeps its own.  The UI knows the referee's program only by that name.
 - **Its character generator,** if it has one, is named by its referee's RS_HELLO (the reply's second line: hmchar);
@@ -196,10 +196,10 @@ The programs between dungeons (dq0life, dq0acct, dq0town, dq0schol) talk to the 
 
 RULES=null node sim/test.js runs the dq0 tests with the null referee (dq0 -r null added to each dq0 line typed); with
 no test named, those marked meaning: true in tests.js (their checks are about what happened, not the ruleset's words
-or numbers).  The soak too: RULES=null node sim/tools/soak.js.
+or numbers).  The soak too: RULES=null node games/dq0/tools/soak.js.
 
 On 2026-10-19 (Phase 3A) the 57 dq0 tests ran with it, 33 passing.  Then the tests were cut to meaning (each system's
-tests check what happened, read from the hub: tests.js's dq0Turns, sim/lib/dq0meaning.js; the game's sentences held to
+tests check what happened, read from the hub: tests.js's dq0Turns, tests/lib/dq0meaning.js; the game's sentences held to
 in three tests about wording alone, dq0words, dq0wordsfix and dq0wordsthings), 48 dq0 tests (dq0cmd, the command
 interpreter's, among them) and the referee's unit tests, dq0rules.  These 29 pass with it, and are marked: dq0,
 dq0deep, dq0dig, dq0talk, dq0items, dq0equip, dq0save, dq0vast, dq0soak, dq0names, dq0denizens, dq0prompt, dq0answer,

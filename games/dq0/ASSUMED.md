@@ -8,7 +8,7 @@ Made 2026-11-24 (branch docs2) by triaging OPEN.md as at d35194df against WORLD-
 here. OPEN.md keeps the questions that are the user's (section 9), asked as rules, and an engineering backlog. Each
 entry gives the old id, the question in a line, the answer at the generality the rule implies, and the rule. Entries
 are grouped by the rule that settles them; a second rule is named in the answer. The old entries, with their sources,
-are in `git show d35194df:hydra-os/games/dq0/OPEN.md`.
+are in `git show d35194df:games/dq0/OPEN.md`.
 
 ## P1. Realism first
 

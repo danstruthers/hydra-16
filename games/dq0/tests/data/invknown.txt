@@ -1,4 +1,4 @@
-# invknown.txt - the invariants' known breaks (sim/lib/dq0inv.js, in every dq0 test): each a bug the one-path rewrite is
+# invknown.txt - the invariants' known breaks (tests/lib/dq0inv.js, in every dq0 test): each a bug the one-path rewrite is
 # to end (two paths that disagree), kept short; a break listed here is a test's note, not its failure, and never passed
 # over silently: each names its invariant, the tests it's in (a regex of their names), what it says (a regex of the
 # failure's words), and the bug.  A break not listed fails its test.

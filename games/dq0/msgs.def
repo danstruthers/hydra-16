@@ -1,7 +1,7 @@
 # msgs.def - Dingus Quest Zero's messages' payloads: each kind's fields, where they sit in its struct (ENGINE-CRITIQUE.md's
 # §2, step 3's second stage; DECISIONS.md's "The messages' payloads, declared").  Read by the build (games/dq0/hubgen.js),
 # which writes from it obj/gen/dq0msg.h (hub.h includes it) and the payloads in obj/gen/dq0hub.json (the tests'
-# decoders: hubgen's load ().decode, sim/lib/dq0meaning.js's).  What each field means at length is hub.h's, beside its
+# decoders: hubgen's load ().decode, tests/lib/dq0meaning.js's).  What each field means at length is hub.h's, beside its
 # kind; this is where it sits.  The layout is hub.h's struct msg as it was: nothing here moves a byte.
 #
 #   struct NAME                         the struct the kinds after it travel in (hub.h's: struct msg; struct req)
@@ -158,7 +158,7 @@ I_TREAD         < I_DEN                                 # (Under water, made for
 # ---- The events (E_*: the world's, what's happened; to the UI's ring (the hub's eq) and the denizens' (dq: E_DEN,
 # E_FIGHT, the limbs' E_BEAT); who 0 the character's).  A kind of many meanings has a form for each, chosen by a field's
 # value (FIELD==CONST: E_TASK's by its TE_*, E_BEAT's by its WB_*), the kind's own its fields for any other value.  The
-# tests' event records keep the slots raw beside the fields (e.a, e.b, e.w1, e.w2, e.t, e.x: sim/lib/dq0meaning.js's),
+# tests' event records keep the slots raw beside the fields (e.a, e.b, e.w1, e.w2, e.t, e.x: tests/lib/dq0meaning.js's),
 # so no field of an event is named as a slot is, nor kind, who, line or den.  A square's x and y are sx and sy.
 #
 # The outcome events (ENGINE-CRITIQUE.md's §3.2, narration as data): what came of an action, its kind the action (E_DIG,

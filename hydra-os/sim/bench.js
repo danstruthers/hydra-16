@@ -66,7 +66,8 @@ function rom(tree) {
   const bin = (d, n) => fs.readFileSync(path.join(tree, 'obj', d, n + '.bin'));
   const sys = readManifest(path.join(tree, 'modules', 'rom.txt')).modules;
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), { file: 't_rc', data: bin('tests', 't_rc') }];
-  const files = romfs.manifest(path.join(tree, 'romfs', 'romfs.txt'));
+  const has = path.join(tree, 'tools', 'addon.js');            // (Its games' files too: theirs in lists of their own since then)
+  const files = fs.existsSync(has) ? require(has).romDisk() : romfs.manifest(path.join(tree, 'romfs', 'romfs.txt'));
   const images = require(path.join(__dirname, '..', '..', 'base', 'tools', 'images.js'));   // (An older tree's bin/bios.bin too)
   return romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree), require('../../base/sim/lib/machine.js').defaultBoard()),
     romfs: files }).image;

@@ -2,10 +2,11 @@
 // screen.js - Dingus Quest Zero's tests: the screens: the Vera X, the prompt, the answer's time.  (tests.js, the index: the suites in
 // their order; ../../lib: the helpers they share)
 'use strict';
-const { typed, clockOf } = require('../../lib/common.js');
+const { typed, clockOf } = require('../../../../hydra-os/tests/lib/common.js');
 const fs = require('fs');
 const path = require('path');
-const { dq0StatusRows, dq0Typed, dq0TypedAsk, dq0Game, DQ0_MAKE, dq0Story, dq0Prose, dq0Scene } = require('../../lib/dq0.js');
+const { OS, GAMES } = require('../../../where.js');
+const { dq0StatusRows, dq0Typed, dq0TypedAsk, dq0Game, DQ0_MAKE, dq0Story, dq0Prose, dq0Scene } = require('../lib/dq0.js');
 // (dq0played's lines: the play test's first game, 2026-11-16, review/play's g1.json, as typed, but its three "break the
 // door" with the lantern named, the tool the game chose for it till then: a bare "break the door" punches since the things
 // branch's nothing battered with a light, 2026-11-17, and the weak scribe's fists put it in shock before the door gives, the
@@ -17,7 +18,7 @@ const SNAP = '\u0500';                                        // (Typed at the V
 const KEYS_AHEAD = ['Look', 'INVENTORY', 'look North', 'Status', 'look at the Floor', 'Look South', 'inventory'];
 // A label's address in the game's main program (its build's labels)
 const labelOf = name => {
-  const l = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1').split('\n').find(l => l.trim().endsWith(' .' + name));
+  const l = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1').split('\n').find(l => l.trim().endsWith(' .' + name));
   return l ? parseInt(l.slice(3, 9), 16) : -1;
 };
 
@@ -42,7 +43,7 @@ module.exports = {
     },
     // ---- The Vera X (the user's, 2026-12-26: "Make sure DQ0 is tested both on V2.0A of the board, and with the Vera + kbd
     // and mouse on both versions of the board"): the game at the screen's console, on whichever board the run's is
-    // (screen: true, sim/lib/screen.js; SCREEN=1 plays every other dq0 test there too).  SNAP (typed): the screen as it is
+    // (screen: true, tests/lib/screen.js; SCREEN=1 plays every other dq0 test there too).  SNAP (typed): the screen as it is
     {
       name: 'dq0vera', near: ['screen'], screen: true, what: 'Dingus Quest Zero on the Vera X, played at its keyboard, its mouse moving: the game in the whole of its window (57 rows below the bar and the header, the status line its first, reversed, the line typed its last), the map in its colours, Backspace, Escape\'s pause and its end, the cursor key up for the last line; the mouse\'s wheel, the window\'s scrollback, and Escape back to the game as it was (not paused); clicks and moves no keys; the serial port sent none of it',
       init: 't_rc', cycles: 1200e6,
@@ -124,7 +125,7 @@ module.exports = {
       name: 'dq0veraplain', near: ['screen'], screen: true, meaning: true, what: 'Dingus Quest Zero on the Vera X as a player starts it (the user\'s, 2026-10-16: plain dq0 typed at the Vera X\'s keyboard): from a shell of its own over the login shell, so no task is left for its sound (dq0s): plain dq0, its question of the pace, hmchar\'s questions, the game with the character made there; its words\' quiet reckoned from the screen (t_rate 1), not the serial port\'s rate',
       init: 't_rc', cycles: 1800e6,
       start(m) {
-        const type = m.smc.type, snaps = this.snaps = [], H = require('../../../games/dq0/hubgen.js').load();
+        const type = m.smc.type, snaps = this.snaps = [], H = require('../../hubgen.js').load();
         m.smc.type = ch => {
           if (ch !== SNAP) return type(ch);
           const banks = m.sharedBanks(), k = Object.keys(banks).map(Number).sort((a, b) => a - b).find(k => banks[k][0] === 0x44 && banks[k][1] === 0x51);
@@ -201,7 +202,7 @@ module.exports = {
         'echo $status'] })) },
       expect: ['% echo $status'],
       check(m, out) {
-        const f = [], parts = DQ0_MAKE().helpParts(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'games', 'dq0', 'help.txt'), 'latin1'));
+        const f = [], parts = DQ0_MAKE().helpParts(fs.readFileSync(path.join(GAMES, 'dq0', 'help.txt'), 'latin1'));
         const o = out.replace(/\r/g, ''), at = o.indexOf('> help\n'), end = at < 0 ? -1 : o.indexOf('\x1b', at);
         if (end < 0) return ['no help said'];
         const said = o.slice(at + 7, end).split('\n'), want = [];

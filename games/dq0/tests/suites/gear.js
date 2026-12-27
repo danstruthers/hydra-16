@@ -4,13 +4,14 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { typed, FAST, clockOf } = require('../../lib/common.js');
+const { OS, GAMES } = require('../../../where.js');
+const { typed, FAST, clockOf } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Here, dq0Thing,
   dq0Holder, DQ0_I, dq0Typed, dq0Rec, dq0Scene, dq0SceneNow, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, WORN, dq0Paces, dq0Own, dq0Asks, dq0PlayLetters,
   dq0HeldPaces, dq0Alone, dq0Game, dq0DenWord
-} = require('../../lib/dq0.js');
-const { target, D17 } = require('../../lib/trends.js');   // (The user's targets, D17, at 115,200 baud: each measure kept, those over and past 90% listed after the tests)
+} = require('../lib/dq0.js');
+const { target, D17 } = require('../lib/trends.js');   // (The user's targets, D17, at 115,200 baud: each measure kept, those over and past 90% listed after the tests)
 // (dq0stopsweep's stops: 0.5M, 1.5M ... 23.5M cycles after the reach's Enter, its whole sequence, a step at a time)
 const STOPS = Array.from({ length: 24 }, (_, i) => 500000 + i * 1000000);
 // (dq0stephold's: a line typed into a short task's step at the turns pace, its first key so many cycles after the step's
@@ -39,7 +40,6 @@ const STEP_GAMES = [
   ...[4, 7].flatMap(r => [{ at: 0 }, { at: STEP_MID }, { at: STEP_EDGE }, { at: STEP_EDGE, slow: 1 }, { at: 0, past: 1 }].map(x => ({ scene: 'list', r, ...x }))),
   { scene: 'lookref', r: 4, at: 0 }, { scene: 'look', r: 4, at: 0 }
 ];
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
 
 const TORCHX = ['inventory', 'drop torch', 'take torch', 'inventory', 'wait 2 hours', 'light a new torch', 'take the spent torch from the ground', 'drop the spent torch',
   'drop the lit torch', 'take the spent torch from the floor', 'drop torch', 'take the lit torch', 'hold the tinderbox', 'take torch', 'inventory', 'douse the torch', 'light the torch',
@@ -89,7 +89,7 @@ const ASKED = [{ after: 'stow the dagger', line: 'f', pause: 1500000, said: /You
 const LETTERX = [['inventory', 'drop the pick', 'inventory', 'take the pick', 'inventory', 'quit'],   // (dq0letters' lines: a game, carried on, the
   ['inventory', 'drop the hatchet', 'combine the sunstone with the moonstone', 'use the seal on the way out', 'u'], ['inventory', 'quit']];   //   next dungeon)
 
-// dq0gearknown: dq0kit's game, scene and checks, every write of the hub's agear watched (m.dq0Watch, sim/lib/dq0meaning.js's)
+// dq0gearknown: dq0kit's game, scene and checks, every write of the hub's agear watched (m.dq0Watch, tests/lib/dq0meaning.js's)
 function gearKnown(tests) {
   const base = tests.find(t => t.name === 'dq0kit'), i = tests.findIndex(t => t.name === 'dq0gearknown');
   tests[i] = Object.assign({}, base, tests[i], {
@@ -97,7 +97,7 @@ function gearKnown(tests) {
     machine: Object.assign({}, base.machine, { input: base.machine.input.replace('\u0101echo sky 0 >> /ram/s.sc\r', '\u0101echo sky 0 >> /ram/s.sc\r\u0101echo gearknown > /ram/gk\r') }),   // (Its own run, not dq0kit's taken again)
     start(m) {
       if (base.start) base.start.call(this, m);
-      const H = require('../../../games/dq0/hubgen.js').load(), AG = H.off('struct hub', 'agear'), DT = H.off('struct hub', 'dtask'), AL = H.off('struct hub', 'alight') + 1;   // (The actors' entries, by who: the character's first)
+      const H = require('../../hubgen.js').load(), AG = H.off('struct hub', 'agear'), DT = H.off('struct hub', 'dtask'), AL = H.off('struct hub', 'alight') + 1;   // (The actors' entries, by who: the character's first)
       const N = H.C.NACTORS, KNOWN = H.C.AG_KNOWN, W = m.gearW = { seq: [], bad: [], made: 0, entries: 0 }, last = [], al = [], dt = [];
       m.dq0Watch = (k, off, v, T) => {   // (The world's writes alone: the UI's making of a new game's hub not the gear's)
         const h = m.dq0 && m.dq0.bank(0);
@@ -119,7 +119,7 @@ function gearKnown(tests) {
       };
     },
     check(m, out) {
-      const f = base.check.call(this, m, out), W = m.gearW, H = require('../../../games/dq0/hubgen.js').load();
+      const f = base.check.call(this, m, out), W = m.gearW, H = require('../../hubgen.js').load();
       if (H.C.AG_KNOWN === undefined) f.push('no AG_KNOWN (hub.h): an actor\'s gear can\'t be told made from unmade');
       if (!W || !W.made) f.push('no actor\'s gear ever made (the hub\'s agear never written)');
       else f.push(...W.bad.slice(0, 6));
@@ -256,7 +256,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], I = DQ0_I;
-        const cat = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w.hyx.cat'));
+        const cat = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w.hyx.cat'));
         const kinds = new Map();                        // (The catalogue's names and values (farthings, 2026-10-28), as the world has them)
         for (let k = 1; k < 120; k++) { const r = cat.subarray(k * 37, k * 37 + 37), n = r.subarray(0, 14); kinds.set(n.subarray(0, n.indexOf(0) < 0 ? 14 : n.indexOf(0)).toString('latin1'), { value: r.readUInt16LE(33), form: r[36] }); }
         const price = i => { const k = kinds.get(i.name) || { value: 0, form: 0 }; return Math.floor(k.value * (2 + i.quality) / 6) * (k.form & 0x40 ? i.qty : 1); };
@@ -1611,7 +1611,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, '');
-        const { IS_CLOSED, IS_LOCK } = require('../../../games/dq0/hubgen.js').load().C;   // (items.h's IS_*)
+        const { IS_CLOSED, IS_LOCK } = require('../../hubgen.js').load().C;   // (items.h's IS_*)
         const thing = (st, n) => st && (dq0Carried(st).find(i => i.name === n) || st.items.find(i => i.name === n && i.sn === st.pc.sn));
         const g = T.of('dq0 -p t -s 3 -c /ram/c.hm -T -k \'table,chisel,chisel,sack,chest,iron pot\'');
         if (!g.after) return ['the first game not begun'];
@@ -1679,7 +1679,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, '');
-        const { IC_MARK, CP_ON } = require('../../../games/dq0/hubgen.js').load().C;   // (items.h's)
+        const { IC_MARK, CP_ON } = require('../../hubgen.js').load().C;   // (items.h's)
         const p = T.after(T.of('close the chest'), 'put the chisel on the chest'), st = p.after;
         const chest = st && st.items.find(i => i.name === 'chest' && i.where === 'IW_SQUARE');
         const on = st && chest ? st.items.filter(i => i.name === 'chisel' && i.where === 'IW_ITEM' && i.x === chest.n) : [];
@@ -1751,7 +1751,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, '');
-        const { IC_MARK, CP_IN } = require('../../../games/dq0/hubgen.js').load().C;   // (items.h's)
+        const { IC_MARK, CP_IN } = require('../../hubgen.js').load().C;   // (items.h's)
         const st = T.of('put the chisel in the side pocket').after, pk = st && st.items.find(i => i.name === 'backpack');
         const ch = st && pk && st.items.find(i => i.name === 'chisel' && i.where === 'IW_ITEM' && i.x === pk.n);
         if (!ch || ch.y !== (IC_MARK | CP_IN << 4 | 1)) f.push('the chisel not in the side pocket, the backpack\'s compartment 1: ' + JSON.stringify(ch));
@@ -1780,7 +1780,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, '');
-        const { IC_MARK, CP_IN } = require('../../../games/dq0/hubgen.js').load().C;   // (items.h's)
+        const { IC_MARK, CP_IN } = require('../../hubgen.js').load().C;   // (items.h's)
         const st = T.of('put the chisel in the side pocket').after, pk = st && st.items.find(i => i.name === 'backpack');
         const ch = st && pk && st.items.find(i => i.name === 'chisel' && i.where === 'IW_ITEM' && i.x === pk.n);
         if (!ch || ch.y !== (IC_MARK | CP_IN << 4 | 1)) f.push('the chisel not in the side pocket, the backpack\'s compartment 1: ' + JSON.stringify(ch));
@@ -1954,7 +1954,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Story(out).replace(/\([A-Z]{1,2}\) /g, '').replace(/\[?[#.]{2,}\]? ?/g, ' ').replace(/\s+/g, ' ');
-        const { IC_MARK, CP_IN } = require('../../../games/dq0/hubgen.js').load().C;   // (items.h's)
+        const { IC_MARK, CP_IN } = require('../../hubgen.js').load().C;   // (items.h's)
         inTurn(s, ['> stow the tinderbox', 'Stow it where? (b) the backpack, the side pocket, (f) the pouch', '> pocket', 'You stow the tinderbox in your side pocket.',
           '> stow the flask', 'Stow it where?', 'the side pocket', '> side pocket', 'You stow the flask of oil in your side pocket.', '> look in the side pocket',
           'In the side pocket lie a tinderbox and a flask of oil (full).', '> close the pocket', 'You tie the side pocket shut.'], f, 'the words: ');
@@ -1983,7 +1983,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, '');
-        const { CS_LOCKED, IS_SHUT_C1 } = Object.assign({ IS_SHUT_C1: 0x20 }, require('../../../games/dq0/hubgen.js').load().C);   // (items.h's)
+        const { CS_LOCKED, IS_SHUT_C1 } = Object.assign({ IS_SHUT_C1: 0x20 }, require('../../hubgen.js').load().C);   // (items.h's)
         const st = T.of('lock the drawer').after, dk = st && st.items.find(i => i.name === 'desk');
         if (!dk || !(dk.fuel & CS_LOCKED) || !(dk.shut & IS_SHUT_C1)) f.push('the desk\'s drawer not closed and locked: ' + JSON.stringify(dk));
         const ta = T.of('take all from the desk').after, dk2 = ta && ta.items.find(i => i.name === 'desk');   // (Left as found after the take, Ac5's)
@@ -2010,7 +2010,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, '');
-        const { CS_FOUND } = require('../../../games/dq0/hubgen.js').load().C;   // (items.h's)
+        const { CS_FOUND } = require('../../hubgen.js').load().C;   // (items.h's)
         const st = T.of('look in the bottom').after, cs = st && st.items.find(i => i.name === 'case');
         if (!cs || !(cs.fuel >> 4 & CS_FOUND)) f.push('the case\'s false bottom not found, its record\'s: ' + JSON.stringify(cs));
         inTurn(s, ['> close the case', 'You close the case.', '> put the rope on the case', 'There\'s no room there for the rope.', '> put the chisel on the case',
@@ -2031,7 +2031,7 @@ module.exports = {
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, ''), games = s.split('dq0 -p t -s 14').slice(1);
-        const { KI_CASE, KI_DESK, KI_CABINET, KI_SHELVES } = require('../../../games/dq0/hubgen.js').load().C;   // (items.h's)
+        const { KI_CASE, KI_DESK, KI_CABINET, KI_SHELVES } = require('../../hubgen.js').load().C;   // (items.h's)
         const furn = st => st ? st.items.filter(i => [KI_CASE, KI_DESK, KI_CABINET, KI_SHELVES].includes(i.kind)) : [];
         const looks = T.filter(t => t.line === 'look');
         const a = furn(looks[0] && looks[0].after), b = furn(looks[1] && looks[1].after);
@@ -2254,7 +2254,7 @@ module.exports = {
           ...[1, 2, 3, 4, 5].map(n => ({ g: 17, line: 'fill the lantern', n, fuel: { lantern: 10 } }))]);
         dq0OnWords(m, [{ g: 14, line: 'dig down', n: 1, words: 'You dig', text: 'stop working\r' }]);
         // (walk_ahead's mark, sampled as the console's used: a far thing's walk told before the world's asked)
-        const ad = parseInt(/^al ([0-9A-F]+) \._said_ahead$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16), c = m.acia, w0 = c.write;
+        const ad = parseInt(/^al ([0-9A-F]+) \._said_ahead$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16), c = m.acia, w0 = c.write;
         m.ahead = 0;
         c.write = function (r, v, t) { const h = m.dq0 && m.dq0.bank(0), u = h && m.taskRam[h[12]]; if (u && u[ad]) m.ahead++; return w0.call(c, r, v, t); };
       },
@@ -2708,7 +2708,7 @@ module.exports = {
         // (A fire-maker from the pack: an ordinary line after the torch lit and the pack on)
         order(9, 'light the torch', ['You strike a spark.', 'turn left', 'You light the torch.', 'You put away the tinderbox.', 'You put on the backpack.', 'You turn to face']);
         // (The class by the parser's meanings: every word for stop, flee or disengage taken at once ahead of a list's parts, parts.c's)
-        const root = path.join(TESTS, '..', 'games', 'dq0'), verbs = fs.readFileSync(path.join(root, 'commands.verbs'), 'latin1'), pc = fs.readFileSync(path.join(root, 'parts.c'), 'latin1');
+        const root = path.join(GAMES, 'dq0'), verbs = fs.readFileSync(path.join(root, 'commands.verbs'), 'latin1'), pc = fs.readFileSync(path.join(root, 'parts.c'), 'latin1');
         const said = ['stop', 'flee', 'disengage'];
         for (const l of verbs.slice(verbs.indexOf('[words]')).split(/\r?\n/)) { const w = /^([a-z ]+?) = (stop|flee|disengage)\b/.exec(l); if (w && !said.includes(w[1])) said.push(w[1]); }
         const list = n => { const r = new RegExp('static const char ' + n + '\\[\\] = "([^"]*)"').exec(pc); return r ? r[1].split('\\0').filter(Boolean) : []; };
@@ -2848,7 +2848,7 @@ module.exports = {
       machine: { input: dq0Typed(dq0Game({ lines: STEP_GAMES.flatMap(p => ['dq0 -p t -s 3 -c /ram/c.hm -T -R ' + p.r, ...STEP_SCENE[p.scene].lines, 'inventory', 'quit']).concat('echo $status') })) },
       start(m) {
         const a = m.acia, read = a.read, shown = a.shown, G = STEP_GAMES, norm = x => x.replace(/\s+/g, ' ');
-        const WANT = require('../../../games/dq0/hubgen.js').load().off('struct hub', 'ui_want');
+        const WANT = require('../../hubgen.js').load().off('struct hub', 'ui_want');
         let typed = '', g = -1, armed = null, story = '', esc = 0, first = 0, rearm = 0, slow = 0, sent = [], scr = '', past = null;
         m.dq0Watch = (k, off) => {              // (Just past the quiet: the stop's keys as the UI gives its next step, its ui_want moved)
           if (!past || off !== WANT || m.sharedBanks()[k] !== (m.dq0 && m.dq0.bank(0))) return;

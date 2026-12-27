@@ -1,5 +1,5 @@
 /* cmdtask.c - the command parser's task (games/dq0c) under HydraOS, timed through the hub's protocol as the UI uses
-   it (sim/tools/commandmatch-test.js --task builds it and runs it in the emulator, its files in /pc).  It plays the
+   it (tools/commandmatch-test.js --task builds it and runs it in the emulator, its files in /pc).  It plays the
    UI's part with a hub of its own, two banks (bank 0, its header: struct hub; bank 1, the commands' text), starts
    /pc/dq0c in role T_COMMANDS, and times the round trips: dq0c's first answer (its start: its tables read from
    /pc), empty requests (CQ_NONE: the protocol alone), and the corpus's commands (CQ_MATCH, the world's words before

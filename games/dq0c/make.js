@@ -1,5 +1,5 @@
 // make.js - the command parser's data file, after its build (build.js calls build): obj/games/dq0c.dat, the grammar,
-// its index and the default aliases as sim/tools/commandtables.js makes them and the game's words as commandwords.js
+// its index and the default aliases as tools/commandtables.js makes them and the game's words as commandwords.js
 // does, behind the header dq0c.s reads ("DQ0C", its version, the five parts' lengths: two bytes each): the grammar's
 // counts and its words' length (the words themselves not: the index has them, and the RAM's room is short), the index, the aliases, the words' table (dq0c's RAM's, no more than dq0c.s's TABLES_MAX with
 // the header), then the grammar's kinds and rules (its bank's, RULES_MAX at most).  (The hub's places dq0c reads, and
@@ -7,9 +7,9 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const tables = require('../../sim/tools/commandtables.js');
-const { loadRules } = require('../../sim/tools/commandcompile.js');
-const words = require('../../sim/tools/commandwords.js');
+const tables = require('../dq0/tools/commandtables.js');
+const { loadRules } = require('../dq0/tools/commandcompile.js');
+const words = require('../dq0/tools/commandwords.js');
 
 const DAT_VERSION = 5;                                            // (dq0c.s's DAT_VERSION)
 

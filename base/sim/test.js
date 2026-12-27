@@ -42,7 +42,7 @@
 // their entries use: [path from the top]: select.js's testTexts), ref (--changed's default; none, select.js's defaultRef),
 // restrict(list, opt) (the list when no NAME's given, the system's narrowing of it: HydraOS's RULES=NAME, the meaning
 // checks), trend(t, what, value) (a budget marked trend: true, a measure kept, never a failure: its note or null,
-// HydraOS's tests/lib/trends.js) }; then main(argv).  After the tests, obj/testtimes.json: each one's wall time and
+// the game's games/dq0/tests/lib/trends.js) }; then main(argv).  After the tests, obj/testtimes.json: each one's wall time and
 // cycles.
 // The emulator runs as fast as the host can, never paced to the Hydra's clock (run.js -i is): the cycles a test
 // reports, and its budgets, are the emulated machine's.

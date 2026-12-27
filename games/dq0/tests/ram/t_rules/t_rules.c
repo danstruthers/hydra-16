@@ -41,7 +41,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <hydra.h>
-#include "../../../games/dq0/hub.h"
+#include "../../../hub.h"
 
 /* (The HarnMaster referee's strike locations, its effects' x[0]: harn.h's, the book's order, its own since
 ** 2026-11-11, rs.h's once; named here for the cases) */

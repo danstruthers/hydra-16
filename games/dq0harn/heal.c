@@ -2,7 +2,7 @@
 ** heal.c - (overlay 6, the referee's: called through bank.s's stubs) wounds over time (slice 4.3): the book's
 ** bleeding, a venom's course, shock's recovery and the healing of wounds as time passes (RS_TIME), a wound treated
 ** (RS_TREAT: first aid, the Treatment table), for the character and for every creature's sheet alike (Combat 14,
-** Physician 2-4; the HarnWorld Bestiary's venomous bites).  The library's healing (sdk/c/lib/harnheal.c: the Treatment
+** Physician 2-4; the HarnWorld Bestiary's venomous bites).  The library's healing (../lib/c/lib/harnheal.c: the Treatment
 ** table, the five-day healing roll, the infection's daily roll, the shock's four-hour roll) compiled here, into the
 ** overlay, so none of it is in the main RAM.
 **
@@ -34,7 +34,7 @@
 #include "../dq0/rs.h"
 #include "dq0harn.h"
 
-#include "../../sdk/c/lib/harnheal.c"
+#include "../lib/c/lib/harnheal.c"
 
 signed char __fastcall__ test_sk (harn_char* c, unsigned char sk, signed char steps);    /* (Overlay 5's) */
 

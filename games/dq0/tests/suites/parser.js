@@ -4,12 +4,13 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { typed } = require('../../lib/common.js');
+const { OS } = require('../../../where.js');
+const { typed } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, PK_PORTCULLIS, T_DOOR, T_STEPS, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N,
   CSLOT_AT, liveChunks, stratumRec, dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never,
   dq0Carried, dq0Here, dq0Thing, DQ0_I, dq0Typed, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0OnWords, dq0AnswerTest, dq0Game, dq0Ad
-} = require('../../lib/dq0.js');
+} = require('../lib/dq0.js');
 
 // The action x kind sweep (COMMANDS-CRITIQUE.md, 4.6): every verb typed at every kind of thing in one scene, the
 // kitchen at seed 3 (the pot and the well on the floor, the sconce on the wall, the stairs up, the wall; the backpack
@@ -212,7 +213,7 @@ function dq0LineTest() {
         R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8;
         R.mem[q + R.SN] = h[L.pcSn];
         R.mem[q + R.ATTITUDE] = K.AT_WARY;
-        const ad = m.lineAd || (m.lineAd = dq0Ad(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')));
+        const ad = m.lineAd || (m.lineAd = dq0Ad(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')));
         const ram = m.taskRam[h[L.task + 2]];         // (The minds' own: its home there too, so it has no walk home)
         ram[ad('ahx') + 2 * k] = x & 255; ram[ad('ahx') + 2 * k + 1] = x >> 8; ram[ad('ahy') + 2 * k] = y & 255; ram[ad('ahy') + 2 * k + 1] = y >> 8;
         h[L.denSeq] = h[L.denSeq] + 1 & 255;
@@ -268,7 +269,7 @@ function dq0RouteTest() {
       "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -k lantern -T -d /ram/g -S /ram/s.sc',
       ...lines, 'quit', 'echo $status'] })) },
     start(m) {
-      const [AIR, AX, AY, AR, TILE] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, air)',
+      const [AIR, AX, AY, AR, TILE] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, air)',
         'offsetof (struct chunk, ax)', 'offsetof (struct chunk, ay)', 'offsetof (struct chunk, ar)', 'offsetof (struct chunk, tile)']);
       const u16 = (h, o) => h[o] | h[o + 1] << 8;
       // (The chunk of square x, y of stratum sn in the hub's cache: its bank's bytes, its offset there, and the square's)
@@ -622,7 +623,7 @@ function dq0ParseAnswersTest() {
   };
 }
 // Every command of the grammar typed once mid-game in some test (savecrash's, 2026-11-19: "save" went untested four
-// weeks, the suite's only "save" the quit's).  sim/tools/cmdcover.js lists the actions (actions.h's VB_*, as the parser
+// weeks, the suite's only "save" the quit's).  tools/cmdcover.js lists the actions (actions.h's VB_*, as the parser
 // makes a line's: commands.verbs) and the verbs no other test types; this one types each, at seed 3 (-T), mid-game:
 // each answered (some words, not "I don't understand"), the game on to its quit (the guards on, as every test's).  The
 // actions no line makes (VB_THROW_DIRECTION, VB_ATTACK_SPLIT, VB_SEQUENCE, VB_ACTIVATE, VB_NEGOTIATE,
@@ -635,7 +636,7 @@ const COVER_SAID = [['double time', /^Pace: a jog\b/, 'no jog set (the state sho
   ['call on', /^You know no invocations\b/, 'not the powers\' refusal (read as a name: bugs1\'s fault)']];   //   words the jog's; the call the powers' refusal)
 function dq0CoverTest() {
   return {
-    name: 'dq0cover', near: ['parser'], what: 'Dingus Quest Zero\'s commands no other test types (sim/tools/cmdcover.js), each typed ' +
+    name: 'dq0cover', near: ['parser'], what: 'Dingus Quest Zero\'s commands no other test types (tools/cmdcover.js), each typed ' +
       'once mid-game at seed 3 (-T): ' + COVER_LINES.join(', ') + ' (then Esc, the pause\'s end): each answered, not "I don\'t ' +
       'understand", and the game on to its quit; "double time" a jog set, "call on" the powers\' refusal (not a name\'s); "pause" pauses ("PAUSED" on the status line)',
     init: 't_rc', cycles: 600e6 + COVER_LINES.length * 120e6,

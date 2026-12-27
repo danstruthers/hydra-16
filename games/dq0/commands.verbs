@@ -1,8 +1,8 @@
 # commands.verbs - Dingus Quest Zero's verbs as data (the plan's "Verbs are data"): each verb, the words that say it,
 # the action it makes (commands.actions' VB_*: actions.h) by the phrase's shape, the thing it takes when none is said,
 # its own value for the game, the skill it tests and whether it's a long task.  The parser (games/dq0c, cmdmean.s)
-# reads them compiled (sim/tools/commandwords.js's encode, a part of dq0c.dat, in a bank of dq0c's own) and gives the
-# UI a command (hub.h's struct cmd: the action and its roles); sim/tools/commandwords.js is the host's reference.  A
+# reads them compiled (tools/commandwords.js's encode, a part of dq0c.dat, in a bank of dq0c's own) and gives the
+# UI a command (hub.h's struct cmd: the action and its roles); tools/commandwords.js is the host's reference.  A
 # new phrasing is a word or a field here; a new verb a line; a new action a line of commands.actions and the game's
 # code for it.
 #

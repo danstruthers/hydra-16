@@ -3,7 +3,7 @@
 ; CRITIQUE.md's §1.4, 2026-11-09), each task's bank.s includes it: the library found as the task starts (U36's own list
 ; of the game's modules, not the module directory, which names none of them: the user's, 2026-12-21; the module named
 ; dq0lib, its bank and page kept), its overlays read in by it (ovl_load: DQ_OVL_LOAD, which calls the
-; unpack library: modules/unpack), and each other call an XCALL of its entry (dq0x: some 120 cycles, so nothing called
+; unpack library: hydra-os/modules/unpack), and each other call an XCALL of its entry (dq0x: some 120 cycles, so nothing called
 ; in a tight loop).  Its main RAM some 130 bytes, for each task's own ovl_load and num before (and the C library's
 ; open, strcat ... that they brought in: 88 to 687 bytes of a task's main RAM freed).
 ;
@@ -26,10 +26,10 @@
 ; code in the paged ROM found as the library is, in U36's list (its module of that name: the link's ROM area, NAME.cfg's
 ; ROMHDR and ROMCODE) and its bank put at $A000-$DFFF ($01) for the task's life: its code called as the main RAM's is, by jsr; an
 ; XCALL puts it back as it returns (the kernel's K_XCALL).  _romb its bank (0: none found).  The module's HX_VERSION
-; the ROM's stamp (__ROMSTAMP__, build.js's romStamp: its bytes' and dq0lib's), the task's the same, else ovl_load 2:
+; the ROM's stamp (__ROMSTAMP__, task.js's romStamp: its bytes' and dq0lib's), the task's the same, else ovl_load 2:
 ; a ROM and a card of two builds (the game ROM chip, U36, where the game's modules are, not programmed again, a1b's;
 ; or no chip there, its banks $FF: no list, its count $FF), checked before any call of the library.  Nothing the game's library calls back (lnzp.inc's vectors, at.s's
-; ats, a store's keep) may be in it or reach it, the library's bank at $A000 then: build.js's romChecked
+; ats, a store's keep) may be in it or reach it, the library's bank at $A000 then: task.js's romChecked
 
             .export     _ovl_load, _num, dq0x, _lib_x
             .import     __SWAP_START__

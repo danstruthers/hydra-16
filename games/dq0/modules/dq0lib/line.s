@@ -26,7 +26,7 @@
 ;   LN_PORTAL   ln_portal (o, mode): portal r0, the same
 
 .include "hydra.inc"
-            .include    "../games/dq0/lnzp.inc"
+            .include    "../../lnzp.inc"
             .include    "dq0hub_line.inc"       ; (world.h's squares, T_*; struct portal's kind, state, parts; PK_*, PP_*,
                                                 ;   PS_*: the build's, games/dq0/hubgen.js)
             .macpack    longbranch

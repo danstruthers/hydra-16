@@ -29,9 +29,9 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const guards = require('./guards.js');
+const guards = require('../../../../hydra-os/sim/lib/guards.js');
 
-const ROOT = path.join(__dirname, '..', '..');                // (hydra-os/)
+const ROOT = require('../../../where.js').OS;                // (hydra-os/)
 const REF = 'dq0' + (process.env.RULES || 'harn');            // (The referee's program, the ruleset's: hubown.js's)
 const hx = (v, n = 4) => '$' + v.toString(16).toUpperCase().padStart(n, '0');
 const inWin = a => a >= 0x8000 && a < 0xA000;

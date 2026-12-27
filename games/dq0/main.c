@@ -213,7 +213,7 @@ static int find_dirs (void)
 /* ---- The overlays: libdir/dq0.ovl (fd, find_dirs'), an 8K bank each (dq0.cfg's OV1 ...; the file cut after the
 ** last one used: make.js), read into banks of the game's own.  Each bank's bytes in the file as make.js packs them
 ** (ovlpack.js): packed, a bank on its own (LZ4's block), read and unpacked in place by the unpack library
-** (modules/unpack: 2026-10-31), the linker's fill ($FF) put back after its bytes, so each bank's as ld65 made it; all
+** (hydra-os/modules/unpack: 2026-10-31), the linker's fill ($FF) put back after its bytes, so each bank's as ld65 made it; all
 ** of it the game's library's (modules/dq0lib's OVL_LOAD, dq0lib.inc's ovl_load: 2026-11-09), the file closed, the
 ** window's bank put back.  The game's start's first words before it (the screen not made yet: 2026-10-30, the start's
 ** progress shown), and a dot halfway (the overlays read in two runs, a dot after the first twelve banks, bank.s's

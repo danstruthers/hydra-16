@@ -2373,7 +2373,7 @@ struct wsave {
 ** it; another changes it by asking the owner (an intent, a request), never by writing it.  The test runner holds the
 ** game to it: every write to the hub's banks in a dq0 test, by the task that made it, checked against these lines
 ** (the table: the lines between "own:" and "own." below, read by the build, games/dq0/hubgen.js, which works out
-** each region's bytes into obj/gen/dq0hub.json for sim/lib/hubown.js; sim/test.js, HUBOWN=1 for every violation and a
+** each region's bytes into obj/gen/dq0hub.json for tests/lib/hubown.js; sim/test.js, HUBOWN=1 for every violation and a
 ** summary).  A line, its words apart (a line in the table that isn't one stops the build):
 **   own REGION OWNER [+TASK ...] [2.N:TASK,...] (words)
 ** REGION: hub.FIELD (bank 0's struct hub; FIELD as offsetof takes it, [*] each element), sight.FIELD, uirec.FIELD,

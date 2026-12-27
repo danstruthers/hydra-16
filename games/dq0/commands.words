@@ -1,6 +1,6 @@
 # commands.words - Dingus Quest Zero's words, for what a command means to the game: the parser (games/dq0c, dq0c.s)
 # makes the game's command (hub.h's struct cmd) by them and the verbs (commands.verbs: each verb's words, its actions),
-# from the words of a line the grammar (commands.ebnf) has taken, and sim/tools/commandwords.js does the same on the
+# from the words of a line the grammar (commands.ebnf) has taken, and tools/commandwords.js does the same on the
 # host (the tests' reference).  They began as the old parser's tables (games/dq0/parse.c, 2026-10-19), word for word;
 # what changed is marked "(new)".
 #

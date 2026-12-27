@@ -1,4 +1,4 @@
-# parityknown.txt - the parity tests' known divergences (tests/suites/dq0/parity.js, phase C's generated parity tests, par1,
+# parityknown.txt - the parity tests' known divergences (tests/suites/parity.js, phase C's generated parity tests, par1,
 # 2026-11-26): each a cell of the act x actor matrix that differs from the character's today, two paths that disagree (or one
 # the act table rules out that the world doesn't refuse).  The one-path rewrite (one-path.md 4.2) is to end each; a cell
 # listed here is its test's note, not its failure.  A divergence not listed fails its test, and so does one listed that no

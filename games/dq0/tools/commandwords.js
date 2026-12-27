@@ -3,7 +3,7 @@
 // game's command (hub.h's struct cmd: an action of actions.h's, VB_*, and its roles), as the parser's task does it
 // (games/dq0c, cmdmean.s, from the line's tokens: each as typed and as its alias's root), so the host has the
 // reference the 65C02's is held to; and their tables, for dq0c.dat.
-//   node sim/tools/commandwords.js "a line" ...     each line's struct cmd (facing north)
+//   node games/dq0/tools/commandwords.js "a line" ...     each line's struct cmd (facing north)
 // From Node: load() the words and verbs; tokens(line) the line's tokens as dq0c makes them; scan(toks, words) its
 // struct cmd as dq0c gives it (ways as the character faces kept relative: REL | n); finish(c, face) as the UI makes it
 // of that (the ways made the compass's, a half turn: main.c's cq_cmd); encode(words, entries) the tables for dq0c.dat
@@ -12,8 +12,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const GAME = path.join(__dirname, '..', '..', 'games', 'dq0');
-const HUB = require('../../games/dq0/hubgen.js').load();     // (hub.h's numbers, the build's: obj/gen/dq0hub.json)
+const GAME = path.join(__dirname, '..');                      // (games/dq0)
+const HUB = require('../hubgen.js').load();     // (hub.h's numbers, the build's: obj/gen/dq0hub.json)
 const REL = HUB.C.CQ_REL, PART = 0x80, NONE = 0xFF;           // (A way as the character faces: hub.h's CQ_REL)
 const { CF_NOVERB, CF_HALF, CF_UNSAID, CF_STRANGE } = HUB.C;  // (hub.h's struct cmd's flags)
 const CF_WORN = HUB.C.CF_WORN || 0x20, CF_LIST = HUB.C.CF_LIST || 0x40;   // (A place on the body; a list's later thing)
@@ -517,7 +517,7 @@ let WORLD = null;
 function worldWords() {
   if (WORLD) return WORLD;
   WORLD = new Set();
-  const f = path.join(GAME, '..', '..', 'obj', 'games', 'dq0w.hyx.cat');
+  const f = path.join(require('../../where.js').OS, 'obj', 'games', 'dq0w.hyx.cat');
   if (!fs.existsSync(f)) return WORLD;
   const cat = fs.readFileSync(f), at = HUB.C.NKINDS * HUB.size('kind'), end = cat.indexOf(0, at);
   for (const x of cat.subarray(at, end < 0 ? at : end).toString('latin1').split(' ')) if (x) WORLD.add(x);

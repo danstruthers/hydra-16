@@ -18,8 +18,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, '..', '..');                // (hydra-os/)
-const hubgen = require('../../games/dq0/hubgen.js');
+const ROOT = require('../../../where.js').OS;                // (hydra-os/)
+const hubgen = require('../../hubgen.js');
 const PROGS = ['dq0', 'dq0w', 'dq0d', 'dq0' + (process.env.RULES || 'harn'), 'dq0s', 'dq0m', 'dq0p', 'dq0c'];  // (Each
                                                               //   role's program, hub.h's T_* order: the referee's
                                                               //   the ruleset's, RULES)
@@ -169,7 +169,7 @@ function createCheck(M) {
     }).sort((x, y) => x.line - y.line || x.region.localeCompare(y.region, undefined, { numeric: true }) || x.writer.localeCompare(y.writer));
     return { writes, found: key0 >= 0, regions, stray: [...stray.values()] };
   }
-  // (Its state, and put back: a test scene's, sim/lib/scenes.js)
+  // (Its state, and put back: a test scene's, tests/lib/scenes.js)
   const state = () => ({ key0, dirty, writes, roles: Array.from(roles), names: names.slice(), viol: [...viol], stray: [...stray] });
   const restore = s => {
     key0 = s.key0; dirty = s.dirty; writes = s.writes; roles.set(s.roles); names.splice(0, names.length, ...s.names);

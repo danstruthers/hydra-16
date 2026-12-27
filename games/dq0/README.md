@@ -17,8 +17,8 @@ This file is a newcomer's map:
 - a glossary;
 - how to add a verb, a sentence, a kind of thing, a fixture and a denizen kind.
 
-Paths are relative to hydra-os/games, and a bare file name is games/dq0's own; build.js, sim/, tests/, tools/ and
-modules/ are relative to hydra-os/.
+Paths are relative to games/, and a bare file name, bank/, modules/, tests/ and tools/ are games/dq0's own; build.js and
+sim/ are hydra-os/'s, where the build and the tests are run from (games/README.md: how HydraOS takes the games in).
 A file:line is the line at the time of writing (2026-11-17, commit a46c5c38); lines move, so search for the name
 given beside it.
 
@@ -39,7 +39,7 @@ given beside it.
 - **OPEN.md**: the questions still the user's, asked as rules, and an engineering backlog.
 - **ASSUMED.md**: open questions a rule of WORLD-MODEL.md answers, with the answers taken; the user may veto them.
 - **AGENTS.md**: the working rules for anyone, person or agent, who changes the game.
-- **../../tests/TESTING.md**: the test tiers and how to pick the tests a change can affect.
+- **../../hydra-os/tests/TESTING.md**: the test tiers and how to pick the tests a change can affect.
 
 ---
 
@@ -92,11 +92,11 @@ Their roles are hub.h's `enum { T_UI, T_WORLD, T_DENIZENS, T_REFEREE, T_SOUND, T
 
 Each task is started with the hub's segment, its role and the lib folder (hub.c:315-334).
 
-**The other programs** in hydra-os/games:
+**The other programs** in games/:
 - **dq0life** keeps a life's record (life.dat). `dq0 -d DIR` runs it when no game is going in the folder; it runs
   themegen's rumours, the account and dq0end in turn.
 - **dq0end** tells the life's account at a death.
-- **themegen** makes a region's history and theme from a seed, with the bank programs in hydra-os/bank (histgen,
+- **themegen** makes a region's history and theme from a seed, with the bank programs in games/dq0/bank (histgen,
   goalgen, linegen, namegen, stratagen). It writes theme.txt, then runs themec. dq0 runs it for a seed of 65,536 or
   more, or with `-t FILE`.
 - **themec** is the one theme compiler and checker: every goal reachable, every faction placed. themegen runs it, and
@@ -128,7 +128,7 @@ Each task is started with the hub's segment, its role and the lib folder (hub.c:
 - **One writer for each region.** hub.h's "Who writes what" (from hub.h:1836) is a table of lines
   `own REGION OWNER [+TASK ...]`.
   - hubgen.js turns each region into byte ranges in obj/gen/dq0hub.json.
-  - sim/lib/hubown.js checks every write to the hub in every dq0 test. `HUBOWN=1` lists every violation;
+  - tests/lib/hubown.js checks every write to the hub in every dq0 test. `HUBOWN=1` lists every violation;
     `HUBOWN=0` turns the check off.
   - Another task changes a region by asking its owner (an intent, a request), never by writing it.
 - **Rings.** Each ring has one writer and one reader, so nothing needs a lock: an entry is written whole, then its
@@ -246,8 +246,8 @@ Each task is started with the hub's segment, its role and the lib folder (hub.c:
   - commands.actions, the abstract actions (VB_*) with their roles, from which hubgen.js makes obj/gen/actions.h;
   - commands.corpus, 669 test lines: the input, the action expected, its roles, the context and a note.
 
-  dq0c/make.js builds dq0c.dat from them, with sim/tools/commandtables.js and commandwords.js. The corpus is for the
-  checks (sim/tools/commandcorpus.js, commandcompile.js).
+  dq0c/make.js builds dq0c.dat from them, with tools/commandtables.js and commandwords.js. The corpus is for the
+  checks (tools/commandcorpus.js, commandcompile.js).
 - **msgs.def, records.def**: section 2.
 - **outfits.txt**: the denizens' gear, in [role KEY], [lair KEY], [purse KEY] and [standing N] sections. Its header
   defines the format every outfits file uses. dq0w/outfits.js compiles it into dq0o.dat, after each referee's own.
@@ -286,7 +286,7 @@ peoples.txt and deities.txt.
 - **themegen/goals.txt** (the six goal kinds): with each world's history.txt they make its history.dat; and
   bestiary.dat.
 - **hmchar/occupations.txt**: the book's occupations, for hmchar.
-- **tests/dq0/looks.ref**: dq0looks' hashes of the senses' replies. `DQ0LOOKS=write` makes it again.
+- **tests/data/looks.ref**: dq0looks' hashes of the senses' replies. `DQ0LOOKS=write` makes it again.
 
 **Generated, never edited by hand** (obj/ isn't in git; the build makes it all):
 - obj/gen/actions.h, dq0hub.json, dq0msg.h, dq0rec.h, dq0ver.h (HUB_VERSION, SAVE_VER) and dq0hub_*.inc (hubgen.js);
@@ -295,7 +295,7 @@ peoples.txt and deities.txt.
 - each task's parts.inc, ovfn.inc (its overlays' stubs), parts.json, link config and placed.txt (parts.js, pack.js);
 - the .dat files above.
 
-bin/prom*.bin, bin/gamerom.bin and bin/sdcard.img are build outputs that are kept in git: rebuild and commit them with a change to
+hydra-os/bin's prom*.bin, gamerom.bin and sdcard.img are build outputs that are kept in git: rebuild and commit them with a change to
 what's in them (hydra-os/.gitignore:1-2).
 
 ## 4. Build, run and test
@@ -314,7 +314,7 @@ machine's load allows.
 - Then each game folder is compiled, and its make.js run.
 - A folder with a parts.txt gets its parts numbered, its stubs (SWFN and OVFN) and its link config made by parts.js
   (tools/dq0build.js's swappedParts).
-- **The floors** (build.js:259): every dq0 task must keep 2,048 bytes of main RAM free (HEADROOM), or the build
+- **The floors** (tools/task.js's room): every dq0 task must keep 2,048 bytes of main RAM free (HEADROOM), or the build
   fails; themec and themegen 512. An overlay or a part under 512 bytes free only warns. The UI's own floor of 3,000 is
   a rule the build doesn't check yet (AGENTS.md).
 - A failed build leaves obj/build.failed, and the tests won't run on it.
@@ -360,13 +360,13 @@ machine's load allows.
 **Test.**
 - `node sim/test.js` runs all 460 tests: ten minutes or more alone, so run it in the background.
 - `node sim/test.js NAME ...` runs some; `-v` shows a test's output.
-- `--near AREA`, `--changed REF` and `--tier report|lead` choose the tests a change can affect: tests/TESTING.md.
-- The game's tests are tests/suites/dq0/*.js, by subject (map, parser, gear, fight, denizens, senses, body, time,
+- `--near AREA`, `--changed REF` and `--tier report|lead` choose the tests a change can affect: hydra-os/tests/TESTING.md.
+- The game's tests are tests/suites/*.js, by subject (map, parser, gear, fight, denizens, senses, body, time,
   save, theme, screen). Their helpers are tests/lib/dq0.js.
 - `RULES=null` runs the meaning tests (`meaning: true`: what happened in the hub, not the words) with the null
   referee.
 - **The test switches.** The runner adds `-a -I -J -N -K -F -E` to every dq0 line unless a test opts out
-  (sim/test.js:176-249). So the tests play a slightly different game from the player's (GAME-CRITIQUE.md, section
+  (tests/runner.js). So the tests play a slightly different game from the player's (GAME-CRITIQUE.md, section
   7.1).
 - **Transcripts.** A behaviour change is checked sentence by sentence against the transcripts of the build before:
   AGENTS.md.
@@ -379,7 +379,7 @@ machine's load allows.
 - **The activity, the step planner** (dq0w/activity.h's struct pc_activity): the character's long task now
   (pc_task), and a stack of what follows it (AK_*), pushed by act_plan and popped by dq0w/dq0w.c's act_next.
 - **Bank programs** (.bp): small programs loaded into a RAM bank and called like functions: popgen, histgen and the
-  others (sdk/c/include/bankprog.h).
+  others (hydra-os/sdk/c/include/bankprog.h).
 - **The bank window**: $8000-$9FFF in every task. The bank register ($00) chooses what's there: a hub bank, an
   overlay, or one of the task's own banks. A call that moves it must put the hub back for its caller. Nothing checks
   this yet; wrong-bank bugs are the commonest class (GAME-CRITIQUE.md, section 6.1).
@@ -449,8 +449,8 @@ machine's load allows.
   SAVE_FORMAT, life.h's, is bumped by hand only for a change no layout shows (what's written, in what order, what a
   number means). A struct written whole to a file that SAVED doesn't list fails the build.
 - **Scenes**: the whole machine saved at a dq0 test's first prompt, and taken up by the next test with the same start.
-  It skips the start's 235M cycles or so (sim/lib/scenes.js; tests/TESTING.md).
-- **The soak** (sim/tools/soak.js): many seeds played by a random player at the turns pace, looking for crashes,
+  It skips the start's 235M cycles or so (tests/lib/scenes.js; hydra-os/tests/TESTING.md).
+- **The soak** (tools/soak.js): many seeds played by a random player at the turns pace, looking for crashes,
   hangs, a clock standing still, owner violations and sentences told twice. `-fight`, `-life` and `-same` vary it.
 - **Strata**: a stratum is one level of the dungeon, numbered from 0 at the top, with its own bounds, seed, style
   (built, natural, mine or mixed), purpose and plan (dq0w/world.h; DUNGEON.md).
@@ -466,7 +466,7 @@ machine's load allows.
 - **Themes**: what a dungeon is about, as data: its name, story, strata, room words, bestiary, eight kinds of its
   own, the puzzle's pieces and rules, mission, endings, history and inhabitants (theme.h). A game's own theme comes
   from themegen; the stand-ins from dq0/themes/.
-- **Tiers**: the test runs for while working, before reporting and for the lead (tests/TESTING.md).
+- **Tiers**: the test runs for while working, before reporting and for the lead (hydra-os/tests/TESTING.md).
 - **The turns pace**: section 2.
 - **The zero-page block**: section 2.
 
@@ -489,7 +489,7 @@ show the handler half only.
 3. **commands.verbs**: a [verbs] row (:187, `rip thing=VB_RIP_OBJECT unsaid=last aux=IO_RIP`; the fields are
    described at :9-24), and its [words] (:643-648, `rip = rip` ... `wash = rip`).
 4. **commands.corpus**: test cases (:588, `rip the cloak<TAB>VB_RIP_OBJECT<TAB>object=cloak<TAB>near=cloak<TAB>...`).
-5. **sim/tools/commandcompile.js**: phraseSem's case for the rule (:873, `case 'rip': return
+5. **tools/commandcompile.js**: phraseSem's case for the rule (:873, `case 'rip': return
    withTool('VB_RIP_OBJECT');`).
 6. **actions.c**: the dispatch row, in actions.h's order (:203, `ROWP (VB_RIP_OBJECT, H_HANDLE, 0, 0, U_CANT,
    M_NONE, IO_RIP)`). The build fails if the rows and actions.h differ (dq0/make.js:32).
@@ -507,11 +507,11 @@ show the handler half only.
     a case in dq0w/dq0w.c's switch). Add the minds and both referees when the rules are theirs (9b13e40f, grappling).
 12. **Words**: refusals through say_no and said.txt's NO rows; the world's sentences as SA codes (next recipe). A help
     line in help.txt if wanted.
-13. **Tests**: an entry in tests/suites/dq0/*.js (dq0rip is in gear.js), its name in tests/areas.js's NEAR lists, and
-    a verb that takes a thing in the sweep's lists (tests/suites/dq0/parser.js:21-22, 38-39).
+13. **Tests**: an entry in tests/suites/*.js (dq0rip is in gear.js), its name in tests/areas.js's NEAR lists, and
+    a verb that takes a thing in the sweep's lists (tests/suites/parser.js:21-22, 38-39).
 
 **The catch: the meaning records are full.** dq0c.dat holds at most 255 meaning records, and all 255 are used
-(GAME-CRITIQUE.md, section 2.4). A record is one combination of a word's meanings (sim/tools/commandwords.js:356-361),
+(GAME-CRITIQUE.md, section 2.4). A record is one combination of a word's meanings (tools/commandwords.js:356-361),
 so one more one-word verb fails the build with "dq0c.dat: too many of the game's words". Today a new verb is often a
 [words] synonym of an old one that its handler tells apart by reading the raw line (`wash = rip`, then hthings.c's
 `strstr (cl, "wash")`), or a phrase of several words, which takes no record (commands.verbs:95-99, 187-190). The
@@ -520,11 +520,11 @@ user has chosen to have the grammar record roles (DECISIONS.md, 2026-11-17, phas
 **The checks:**
 - **The build:** commandwords.js (an action missing, a verb unknown, too many records), dq0c/make.js (the tables'
   room), dq0/make.js (actions.c's rows), the floors.
-- **The parser's checks** (sim/tiers.js; `--tier report` runs them when a grammar file changed):
+- **The parser's checks** (tests/tiers.js; `--tier report` runs them when a grammar file changed):
   - commandcorpus.js: an action with no case fails;
   - commandmatch-test.js: the 65C02 matcher against the host's grammar;
   - commandmatch-test.js --mean: the 65C02 meaning against commandwords.js.
-- **By hand:** `node sim/tools/commandcompile.js` holds the corpus to phraseSem (not all pass).
+- **By hand:** `node games/dq0/tools/commandcompile.js` holds the corpus to phraseSem (not all pass).
 - **Only a game test catches** a verb missing from commands.ebnf ("I don't understand that."), a word in the grammar
   but not in commands.verbs ("You can't ... in this game yet."), or a missing handler case.
 
@@ -560,7 +560,7 @@ The narration is data: every sentence the player reads should be a row of said.t
    duplicate row fails the build.
 
 The worked example is 943f386b (2026-11-13): the row NO.A_OUT in said.txt, A_OUT in dq0.h, `say_no (A_OUT, 0)` in
-main.c, and the test dq0outcold (tests/suites/dq0/fight.js). For the world's SA path, 3f8ab7c8 (2026-11-15) moved
+main.c, and the test dq0outcold (tests/suites/fight.js). For the world's SA path, 3f8ab7c8 (2026-11-15) moved
 the world's own sentences about cloth, water and things into SA rows (items.h, said.txt, dq0w/wcloth.c, wwater.c,
 things.c), and put overlay 30 in for them (saidgen.js, bank.s, dq0.cfg).
 
@@ -619,7 +619,7 @@ The worked examples are d1bf52b3 (the furniture's kinds and compartments) and 45
    furniture changed 98 transcripts.
 5. **What's in it**: nothing yet; the maker puts nothing in furniture. The user wants containers stocked (2026-11-17,
    phase D).
-6. **Tests**: dq0furniture, dq0compdesk, dq0compcase, dq0comppocket and dq0lidslide (tests/suites/dq0/gear.js).
+6. **Tests**: dq0furniture, dq0compdesk, dq0compcase, dq0comppocket and dq0lidslide (tests/suites/gear.js).
 
 Windows, portcullises and traps are the map's fixtures, not things: dq0m/place.c's rows call dq0m/fixtures.c's
 hooks.
@@ -644,7 +644,7 @@ The worked example is 1a0d12cb (2026-10-29), which added twelve.
 7. **Into a dungeon**: a stand-in theme names its kinds in a `denizens` line or its `faction` lines
    (dq0/themes/1crypt.txt:126); a game folder's theme.txt in inhabit.txt's format; or, for a generated history, the
    kind's strata and styles (themegen/make.js copies them into each world's history.dat). themec rejects an unknown key.
-8. **Tests**: dq0peoples (tests/suites/dq0/denizens.js) and dq0peoplegen (theme.js).
+8. **Tests**: dq0peoples (tests/suites/denizens.js) and dq0peoplegen (theme.js).
 
 **Limits:** 31 kinds at most (SND_KINDS, 32: hub.h:116), and 29 are used. The referee's overlay 5, where beasts.c
 lives, was full at the last build.

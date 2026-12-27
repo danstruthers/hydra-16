@@ -11,9 +11,9 @@
 // which overlay or part each C function is in, from the cc65 output's segments, obj/games/TASK/*.s: speed11's); and
 // each part a task copied into its swap area (swload, ../games/dq0/swap.inc) with its cycle and the cycles the copy took.
 //
-// Usage: node sim/tools/lineprof.js TEST [LINE] [--nth N] [--list] [--top N] [--seed N] [--out FILE] [--lead N]
-//        node sim/tools/lineprof.js --sweep TEST ... [--lags L,L,...] [--jobs N] [--top N] [--seed N] [--all]
-//   TEST       a test that times its lines (a D17 test: this.timer = dq0Timer(m), tests/suites/dq0/*.js)
+// Usage: node games/dq0/tools/lineprof.js TEST [LINE] [--nth N] [--list] [--top N] [--seed N] [--out FILE] [--lead N]
+//        node games/dq0/tools/lineprof.js --sweep TEST ... [--lags L,L,...] [--jobs N] [--top N] [--seed N] [--all]
+//   TEST       a test that times its lines (a D17 test: this.timer = dq0Timer(m), tests/suites/*.js)
 //   LINE       the line typed, as the test types it (its first letters enough: "go left" for MID_MARK's "go left";
 //              "d$" that line alone);
 //              without it, the slowest first letter in the run
@@ -41,7 +41,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, '..', '..'), BASE = path.join(ROOT, '..', 'base');
+const { OS: ROOT, BASE } = require('../../where.js');
 const PROGS = ['dq0', 'dq0w', 'dq0d', 'dq0harn', 'dq0s', 'dq0m', 'dq0p', 'dq0c'];   // (hub.h's T_UI ... T_COMMANDS)
 const CONS_T = 15;                                     // (The console's task: its module's code in the window)
 
@@ -110,7 +110,7 @@ function profiler(name, from, to) {
     const at = n => { const x = lab[p].find(y => y[1] === n); return x ? x[0] : -1; };
     const sa = (/^al ([0-9A-F]+) \.__SWAP_START__$/m.exec(fs.existsSync(path.join(ROOT, 'obj', 'games', p, p + '.lbl')) ? fs.readFileSync(path.join(ROOT, 'obj', 'games', p, p + '.lbl'), 'latin1') : '') || [])[1];
     parts[p] = Object.assign(byPart(lab[p], segsOf(path.join(ROOT, 'obj', 'games', p)), sa ? parseInt(sa, 16) : 0x8000,
-      require('../../games/dq0/parts.js').names(path.join(ROOT, 'obj', 'games', p))), { ovbank: at('_ovbank'), swapped: at('swapped'), swap: sa ? parseInt(sa, 16) : 0x8000,
+      require('../parts.js').names(path.join(ROOT, 'obj', 'games', p))), { ovbank: at('_ovbank'), swapped: at('swapped'), swap: sa ? parseInt(sa, 16) : 0x8000,
       romb: at('_romb'), rom: lab[p].filter(x => x[0] >= 0xA000 && x[0] < 0xE000) });   // (Its code in the paged ROM, A1's: the bank its
   }                                                   //   _romb names, dq0lib.inc's)
   const bios = dbgBanks(path.join(BASE, 'obj', 'kernel', 'bios.dbg'), s => { const b = /bank=(\d+)/.exec(s); return b ? +b[1] : null; });
@@ -267,19 +267,19 @@ async function main(argv) {
     else if (argv[i] === '--lead') opt.lead = +argv[++i];
     else if (argv[i] === '--pause') opt.pause = true;
     else if (argv[i] === '--timeline') opt.timeline = +argv[++i];
-    else if (argv[i].startsWith('-')) { console.error('usage: node sim/tools/lineprof.js TEST [LINE] [--nth N] [--list] [--top N] [--seed N] [--out FILE] [--lead N] [--timeline N]\n' +
-      '       node sim/tools/lineprof.js --sweep TEST ... [--lags L,L,...] [--jobs N] [--top N] [--seed N] [--all]'); process.exit(2); }
+    else if (argv[i].startsWith('-')) { console.error('usage: node games/dq0/tools/lineprof.js TEST [LINE] [--nth N] [--list] [--top N] [--seed N] [--out FILE] [--lead N] [--timeline N]\n' +
+      '       node games/dq0/tools/lineprof.js --sweep TEST ... [--lags L,L,...] [--jobs N] [--top N] [--seed N] [--all]'); process.exit(2); }
     else opt.names.push(argv[i]);
   }
   if (opt.sweep) {
-    const T = require('../test.js');
+    const T = require('../../../hydra-os/sim/test.js');
     for (const n of opt.names) if (!T.tests.find(x => x.name === n)) { console.error('lineprof: no test ' + n); process.exit(2); }
     opt.top = opt.top || 15;
     process.exit(await sweep(opt.names, opt));
   }
   opt.top = opt.top || 60;
   const [name, want] = opt.names;
-  const T = require('../test.js');
+  const T = require('../../../hydra-os/sim/test.js');
   const t = T.tests.find(x => x.name === name);
   if (!t) { console.error('lineprof: no test ' + name); process.exit(2); }
   const ro = { seed: opt.seed, verbose: false };

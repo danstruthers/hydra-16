@@ -1,14 +1,14 @@
 // commandcompile.js - the reference command compiler for Dingus Quest Zero (host side, in node).
 // It reads games/dq0/commands.ebnf, parses a typed line by backtracking over the grammar, turns the parse into an
 // abstract action (games/dq0/commands.actions) with its roles, and checks the corpus (commands.corpus).
-//   node sim/tools/commandcompile.js               check the corpus; prints each failure and a summary
-//   node sim/tools/commandcompile.js look north    compile one line with no context
+//   node games/dq0/tools/commandcompile.js               check the corpus; prints each failure and a summary
+//   node games/dq0/tools/commandcompile.js look north    compile one line with no context
 // The 65C02 compiler will be built from this design; this file is the behaviour to match.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
-const GAME = path.join(__dirname, '..', '..', 'games', 'dq0');
+const GAME = path.join(__dirname, '..');                      // (games/dq0)
 
 // The default aliases (commands.aliases): each word and the verb it means, added to every player's list.
 function loadAliases(file) {

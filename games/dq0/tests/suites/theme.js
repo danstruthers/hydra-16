@@ -4,12 +4,12 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { card, typed } = require('../../lib/common.js');
+const { OS } = require('../../../where.js');
+const { card, typed } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   xdBytes, saidTheme, PK_PORTCULLIS, DQ0_MAKE, dq0Life, THEMEC, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, O_WAY_OUT, O_NOWHERE, stratumRec,
   dq0Made, dq0Story, dq0Prose, dq0Turns, dq0Ev, dq0Rep, dq0Need, dq0Carried, dq0Here, DQ0_I, dq0Typed, dq0Game, dq0Scene, dq0SceneNow
-} = require('../../lib/dq0.js');
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
+} = require('../lib/dq0.js');
 const CUT_SEEDS = [271828, 1000003, ...Array.from({ length: 22 }, (_, k) => 70000 + k)];   // (dq0cut's: the clock-sized, the play test's)
 
 module.exports = {
@@ -305,7 +305,7 @@ module.exports = {
       expect: ['the Crypt of the Dead King: ', 'the Drowned Temple: ', 'the Kobold Warren: ', 'the theme checker: no rule that opens the way out can be done', 'the theme checker: no way out: neither wayin nor wayout', 'the theme checker: no ending for leaving',
         'the theme checker: kobolds: none of its kinds lives in its strata', '% echo $status\n1\n'],
       check(m, out) {
-        const f = [], built = DQ0_MAKE().standIns(path.join(TESTS, '..', 'obj', 'games'));
+        const f = [], built = DQ0_MAKE().standIns(path.join(OS, 'obj', 'games'));
         for (const [k, n] of ['1crypt', '2temple', '3warren'].entries()) {
           const r = built[k];
           const dat = xdBytes(out, 'xd /ram/' + n + '.dat');
@@ -406,7 +406,7 @@ module.exports = {
         const roof = ft => () => {                       // (The roof of the character's chunk's rooms: a shaft's mouth in reach)
           const h = m.dq0.bank(0), { L } = m.dq0.layout(), w = m.dq0.bank(WORLD_BANK_N), st = stratumRec(m, h[L.pcSn]);
           const ox = (h[L.pcX] | h[L.pcX + 1] << 8) - st.x0, oy = (h[L.pcY] | h[L.pcY + 1] << 8) - st.y0;
-          const [ZONE, ZSIZE, CMID, NZ] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, zone)', 'sizeof (struct zone)', 'offsetof (struct zone, cmid)', 'offsetof (struct chunk, nzones)']);
+          const [ZONE, ZSIZE, CMID, NZ] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, zone)', 'sizeof (struct zone)', 'offsetof (struct zone, cmid)', 'offsetof (struct chunk, nzones)']);
           for (let c = 0; c < 24; c++) {
             const sl = CSLOT_AT + c * 8, b = m.dq0.bank(5 + Math.floor(c / 3)), o = (c % 3) * 0xAA0;
             if (w[sl] && b && w[sl + 1] === h[L.pcSn] && (w[sl + 2] | w[sl + 3] << 8) === ox >> 5 && (w[sl + 4] | w[sl + 5] << 8) === oy >> 5) {

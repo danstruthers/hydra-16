@@ -2,11 +2,11 @@
 // body.js - Dingus Quest Zero's tests: the body: harm, limbs, tending.  (tests.js, the index: the suites in
 // their order; ../../lib: the helpers they share)
 'use strict';
-const { typed } = require('../../lib/common.js');
+const { typed } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   liveChunks, stratumRec, dq0Story, dq0Prose, inTurn, dq0Turns, dq0Ev, dq0Need, dq0Carried, dq0Thing, DQ0_I, dq0Typed, dq0Game, dq0Rec,
   dq0Scene, dq0SceneNow, dq0PcShock, dq0Grow, dq0OnWords, dq0AnswerTest
-} = require('../../lib/dq0.js');
+} = require('../lib/dq0.js');
 
 module.exports = {
   tests: [
@@ -23,7 +23,7 @@ module.exports = {
       },
       expect: ['% echo $status'], sdcard: true,
       start(m) {
-        const [TILE, ELEV, WET] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, elev)', 'offsetof (struct chunk, wet)']);
+        const [TILE, ELEV, WET] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, elev)', 'offsetof (struct chunk, wet)']);
         const sq = (sn, x, y) => {                    // (A square of the cache's: its kind, its floor, its water bit; null not there)
           const st = stratumRec(m, sn), c = st && liveChunks(m, sn)[((x - st.x0) >> 5) + ',' + ((y - st.y0) >> 5)];
           if (!c || x - st.x0 >= st.w || y - st.y0 >= st.h) return null;
@@ -159,7 +159,7 @@ module.exports = {
                 const { L } = m.dq0.layout();
                 const wb = m.dq0.bank(L.worldBank);   // (The character's water: the world's dwater[0])
                 m.wet.push({ line: typed, wet: wb[L.pcWet], swim: wb[L.pcSwim], breath: wb[L.pcBreath] });
-                if (typed === 'wait 2 minutes') dq0SceneNow(m, (h, L) => { h[L.pcsum + L.sCond] |= require('../../../games/dq0/hubgen.js').load().C.C_BLEEDING; }, null, 'dq0swim\'s bleeding', true);   // (The referee's summary: a scene's, RS_SCENE SCN_HUB)   // (rs.h's C_BLEEDING: its time told as it goes, a minute at a time)
+                if (typed === 'wait 2 minutes') dq0SceneNow(m, (h, L) => { h[L.pcsum + L.sCond] |= require('../../hubgen.js').load().C.C_BLEEDING; }, null, 'dq0swim\'s bleeding', true);   // (The referee's summary: a scene's, RS_SCENE SCN_HUB)   // (rs.h's C_BLEEDING: its time told as it goes, a minute at a time)
               }
               typed = '';
             } else if (c >= 32) typed += String.fromCharCode(c);

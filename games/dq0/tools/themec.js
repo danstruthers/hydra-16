@@ -7,11 +7,11 @@
 // (games/themegen/make.js: each one's theme held to a theme's), and the tests for what was compiled on the Hydra.
 //
 // compile (themes, opt): each theme ({ name, text }) compiled and checked by themec, all in one machine: a paged ROM of
-// the modules (modules/rom.txt's, but hysnap) and t_rc (its init), the ROM disk's files, booted with an SD card of
+// the modules (HydraOS's and the games', but hysnap) and t_rc (its init), the ROM disk's files, booted with an SD card of
 // themec, bestiary.dat, styles.dat (the styles' sets: a theme's styles line) and the themes' texts; "themec -l /sd/0
 // -o tN.dat tN.txt" typed for each.  OUT: for each,
 // { name, status (themec's: 0, or 1 its faults said), said (what it said: its faults, else its name and its words'
-// bytes), data (its record, THEME_SIZE bytes; null if it failed), words (its words' bytes) }.  opt: { root (hydra-os/),
+// bytes), data (its record, THEME_SIZE bytes; null if it failed), words (its words' bytes) }.  opt: {
 // out (false: only checked, no record), bios (the BIOS image: default, the built one) }.  Each answer is kept
 // (obj/themec, by the hash of themec, the bestiary, the styles, the image's modules and the text), so a test asking
 // again doesn't boot the machine.
@@ -20,17 +20,17 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const { OS } = require('../../where.js');
 
 const CYCLES = 3000e6;                                        // (A machine's run at most: a theme some 30M cycles)
 
 function compile(themes, opt = {}) {
-  const ROOT = opt.root || path.join(__dirname, '..'), at = (...p) => path.join(ROOT, ...p);
+  const at = (...p) => path.join(OS, ...p);
   const themec = fs.readFileSync(at('obj', 'games', 'themec.hyx')), beasts = fs.readFileSync(at('obj', 'games', 'bestiary.dat'));
   const styles = fs.readFileSync(at('obj', 'games', 'styles.dat'));
-  const { readManifest } = require('../../base/build.js');
-  const m = readManifest(at('modules', 'rom.txt'));
-  const names = m.modules.filter(n => n !== 'hysnap' && !(m.game.includes(n) && !fs.existsSync(at('modules', n))));   // (Not the
-                                                                //   games' code in the paged ROM, build.js's gameRoms: not made yet)
+  const m = require('../../../hydra-os/tools/addon.js').manifest();
+  const names = m.modules.filter(n => n !== 'hysnap' && !(m.game.includes(n) && !fs.existsSync(path.join(__dirname, '..', 'modules', n))));   // (Not the
+                                                                //   games' code in the paged ROM, task.js's modules: not made yet)
   const mods = [...names.map(n => ({ file: n, data: fs.readFileSync(at('obj', 'modules', n + '.bin')) })),
     { file: 't_rc', data: fs.readFileSync(at('obj', 'tests', 't_rc.bin')) }];
   const key = crypto.createHash('sha1').update(themec).update(beasts).update(styles).update(opt.out === false ? 'check' : 'out');
@@ -44,7 +44,7 @@ function compile(themes, opt = {}) {
     } catch (e) { return null; }
   });
   const todo = themes.map((t, i) => i).filter(i => !out[i]);
-  if (todo.length) run(todo.map(i => themes[i]), opt, { ROOT, at, themec, beasts, styles, mods }).forEach((r, k) => {
+  if (todo.length) run(todo.map(i => themes[i]), opt, { themec, beasts, styles, mods }).forEach((r, k) => {
     const i = todo[k];
     out[i] = r;
     try {
@@ -58,12 +58,12 @@ function compile(themes, opt = {}) {
 }
 
 // The machine run on themes (not kept yet): its answers, as compile's
-function run(themes, opt, { ROOT, at, themec, beasts, styles, mods }) {
-  const romimg = require('./romimg.js'), romfs = require('../../base/tools/romfs.js'), hydrafs = require('../../base/tools/hydrafs.js');
-  const { hwtest } = require('../../base/build.js'), images = require('../../base/tools/images.js');
-  const { boot } = require('../sim/run.js');
-  const bios = opt.bios || images.bios(ROOT, images.built(ROOT), '1.8D');
-  const { image } = romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
+function run(themes, opt, { themec, beasts, styles, mods }) {
+  const romimg = require('../../../hydra-os/tools/romimg.js'), addons = require('../../../hydra-os/tools/addon.js'), hydrafs = require('../../../base/tools/hydrafs.js');
+  const { hwtest } = require('../../../base/build.js'), images = require('../../../base/tools/images.js');
+  const { boot } = require('../../../hydra-os/sim/run.js');
+  const bios = opt.bios || images.bios(OS, images.built(OS), '1.8D');
+  const { image } = romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios, romfs: addons.romDisk() });
   const img = path.join(os.tmpdir(), 'themec-' + process.pid + '-' + Date.now() + '.img');
   hydrafs.mkfs(img, 1, 'THEMEC', undefined, true);
   let v = new hydrafs.Volume(img);

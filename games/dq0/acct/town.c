@@ -27,7 +27,7 @@
 #define roll    ng_roll                         /* (The name maker: themegen's bank program, its code here, its names its own) */
 #define name    ng_name
 #define run     ng_run
-#include "../../../bank/namegen/namegen.c"
+#include "../bank/namegen/namegen.c"
 #undef roll
 #undef name
 #undef run

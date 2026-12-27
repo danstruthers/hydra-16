@@ -53,7 +53,7 @@ dungeon's explored is a cache in the banks of what's near, the rest in files on 
 ### Who keeps what
 
 Every piece of the hub's state has one task that writes it (hub.h's "Who writes what" lines; the tests' writer
-check, sim/lib/hubown.js, fails a test on any write those lines don't allow).  The others read it, or ask its owner
+check, tests/lib/hubown.js, fails a test on any write those lines don't allow).  The others read it, or ask its owner
 by a request or an intent.
 
 - **The maker** (dq0m) is generation only: the same seed always makes the same chunk.  It grows a stratum's plan and
@@ -1454,7 +1454,7 @@ packed, not the game on the ROM disk (2026-10-31, DECISIONS.md).  Now: 208M cycl
   the bits as they were (SPI_BIT_IN, 18 cycles each, as proven on the board), only the gap between bytes the shorter:
   some 164 cycles a byte, not 197 (a file read whole, 305 cycles a byte to 270).  229M and 311M (64 s and 87 s).
 - **The overlays packed** (2026-10-31): each bank on its own in LZ4's block format (ovlpack.js, each task's make.js:
-  421K of bytes to 278K), read and unpacked in place by the unpack library (modules/unpack, a library module of the
+  421K of bytes to 278K), read and unpacked in place by the unpack library (hydra-os/modules/unpack, a library module of the
   paged ROM: one copy for every task, none of their main RAM but the call's; called by the game's own library,
   modules/dq0lib's OVL_LOAD, since 2026-11-09, games/dq0/dq0lib.inc, ovunpack.inc's in each task before): a bank's packed
   bytes read to its end and unpacked from its start, the fill put back after them, so each bank's as ld65 made it (a

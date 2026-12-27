@@ -13,7 +13,7 @@
 // A sentence listed with a reason that begins "@real" (lock2's, 2026-11-25) is noise in a test's real-pace games
 // alone, the same way: its count in the test's turns-pace games held exactly.
 //
-// Usage: node sim/tools/sentdiff.js BEFORE AFTER [NAME ...] [--noise FILE] [--quiet]
+// Usage: node games/dq0/tools/sentdiff.js BEFORE AFTER [NAME ...] [--noise FILE] [--quiet]
 //   BEFORE, AFTER  two TRANSCRIPTS folders (a test missing from AFTER said; one only in AFTER, new)
 //   NAME     only these tests
 //   --noise FILE   the noise list (default: tests/noise.txt)
@@ -23,7 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const NOISE = path.join(__dirname, '..', '..', 'tests', 'noise.txt');
+const NOISE = path.join(__dirname, '..', 'tests', 'noise.txt');
 
 // The noise list: { tests: Map(name -> why), sentences: Map(sentence -> why) } (a line: NAME and its reason, or
 // "A SENTENCE." and its reason; # a comment)
@@ -97,7 +97,7 @@ function main(argv) {
     else if (opt.dirs.length < 2) opt.dirs.push(argv[i]);
     else opt.names.push(argv[i]);
   }
-  if (opt.dirs.length < 2) { console.error('usage: node sim/tools/sentdiff.js BEFORE AFTER [NAME ...] [--noise FILE] [--quiet]'); process.exit(2); }
+  if (opt.dirs.length < 2) { console.error('usage: node games/dq0/tools/sentdiff.js BEFORE AFTER [NAME ...] [--noise FILE] [--quiet]'); process.exit(2); }
   const [A, B] = opt.dirs, noise = noiseList(opt.noise), want = n => !opt.names.length || opt.names.includes(n);
   const names = [...new Set([...fs.readdirSync(A), ...fs.readdirSync(B)].filter(f => f.endsWith('.txt')).map(f => f.slice(0, -4)))].filter(want).sort();
   let real = 0, known = 0;

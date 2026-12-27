@@ -2,7 +2,7 @@
 // them (ENGINE-CRITIQUE.md's §2, step 3's first stage: nothing written twice).  The headers (hub.h and those it
 // includes: rs.h, level.h, ../dq0w/world.h, items.h, theme.h; and dq0.h, the UI's, and life.h, for the command tools;
 // and ../dq0d/den.h, the minds' records, for the tests' scenes)
-// are the one place a number is stated; build.js calls generate() before it builds the games (hubNumbers), and
+// are the one place a number is stated; tools/task.js calls generate() before the games are built, and
 // everything else reads what it writes:
 //   - obj/gen/actions.h: the actions' enum (VB_NONE, the catalogue's actions in its order, NACTIONS), from
 //     commands.actions, the one list of them (the C's #include "actions.h", found there: build.js's -I obj/gen);
@@ -10,7 +10,7 @@
 //     enum's members in order), every named struct's layout (S: NAME -> { size, f: PATH -> [offset, size, then each
 //     array dimension's element size] }, PATH its fields and theirs, "tb.at", "door.rel": an array's first element),
 //     a few function-like macros' values (EXTRA), and the writers' table (own: hub.h's owners block, its regions'
-//     bytes, for sim/lib/hubown.js).  load() reads it: { C, enums, off (struct, path), size (struct, path), dims,
+//     bytes, for tests/lib/hubown.js).  load() reads it: { C, enums, off (struct, path), size (struct, path), dims,
 //     words (an enum's members as words), value (an ASM spec), own, tasks }; the make.js files (dq0's theme compiler,
 //     dq0w's, dq0d's, dq0s's), sim/lib's recorder and writers' check, tests.js's offsets (hubown.evaluate) and the
 //     command tools (commandwords.js) use it;
@@ -30,7 +30,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
-const ROOT = path.join(__dirname, '..', '..');                  // (hydra-os/)
+const ROOT = require('../where.js').OS;                        // (hydra-os/)
 const DQ0 = __dirname;
 const GEN = path.join(ROOT, 'obj', 'gen');
 const JSON_OUT = path.join(GEN, 'dq0hub.json');

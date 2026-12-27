@@ -2,7 +2,7 @@
 // (ENGINE-CRITIQUE.md's step 2; names, not numbers, names1, 2026-11-24): a task's parts.txt names each part, says
 // where it wishes its image kept (a bank, a group of banks, or the packer's choice) and what it's for; the C says
 // which part a function is in by the part's name (#pragma code-name "SW_name_CODE", rodata-name "SW_name_RODATA"),
-// and the build (build.js's cprog, for a folder with a parts.txt) makes the rest from what the compiler made of it:
+// and the build (tools/task.js's task, for a folder with a parts.txt) makes the rest from what the compiler made of it:
 //   - the parts' numbers: their order in parts.txt (swap.inc's records' index, a stub's part), the build's alone:
 //     nothing typed names one, so a part added on two branches merges with none renumbered (.gitattributes's union
 //     merge keeps both lines);
@@ -418,7 +418,7 @@ function segsizes(dump) {
 // The build's: a task with a parts.txt, its C compiled (compiled: OBJDIR's .s of each .c), its parts.inc and its
 // config made in objdir, each part in its bank (banks(): sizes, its objects' segments but bank.s's; parts.txt's
 // wishes as they are without).  The parts put in banks other than their wishes are written to OBJDIR/placed.txt (a
-// line each, "name from to size", for the room table: build.js's headroom); the parts' names in their order to
+// line each, "name from to size", for the room table: task.js's room); the parts' names in their order to
 // OBJDIR/parts.json (names()).  OUT: the config's path
 function make({ dir, objdir, compiled, own, sizes }) {
   const task = path.basename(dir), src = path.join(dir, task + '.cfg'), out = path.join(objdir, task + '.cfg'), text = fs.readFileSync(src, 'latin1');
@@ -447,7 +447,7 @@ function make({ dir, objdir, compiled, own, sizes }) {
 }
 
 // A task's parts' numbers by name, as its build made them (OBJDIR/parts.json: make's): Map name → n, and a function of
-// a segment's name giving its part's number (0: no part's).  The emulator's tools' (sim/lib/guards.js, lineprof.js:
+// a segment's name giving its part's number (0: no part's).  The emulator's tools' (hydra-os/sim/lib/guards.js, lineprof.js:
 // swap.inc's swapped, a part's number)
 function names(objdir) {
   let list = [];

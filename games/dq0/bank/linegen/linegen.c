@@ -13,7 +13,7 @@
 #include <string.h>
 #include <dice.h>
 #define BANKPROG
-#include "../../games/themegen/themegen.h"
+#include "../../../themegen/themegen.h"
 
 #define WMAX            300                     /* (w's bytes: the longest clue, an era's words in a clue's, some 271) */
 

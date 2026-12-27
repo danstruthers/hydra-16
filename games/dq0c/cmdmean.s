@@ -5,8 +5,8 @@
 ; verb's words, the action it makes by the phrase's shape, the thing it takes unsaid, its own value): the verb, the
 ; old parser's rules (o_parse: games/dq0/parse.c's, till dq0c replaced it) on the tokens after it, each word as typed
 ; and as its alias's root, then the action its verb makes of what was said.  The host's reference is
-; sim/tools/commandwords.js (scan), and its tables are commandwords.js's (encode: DQ0W, in dq0c.dat); this is held to
-; it (sim/tools/commandmatch-test.js --mean).
+; tools/commandwords.js (scan), and its tables are commandwords.js's (encode: DQ0W, in dq0c.dat); this is held to
+; it (tools/commandmatch-test.js --mean).
 ;
 ; Its calls (the parser's task, dq0c.s, makes them, the words' table in the window: it may be in a bank of its own):
 ;   cm_winit    the words' table (cm_w, where it stays): C = 0; or C = 1, not one, or not the index's (cm_init's first)

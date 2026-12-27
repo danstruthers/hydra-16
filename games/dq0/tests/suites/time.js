@@ -4,14 +4,15 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { card, typed, clockOf } = require('../../lib/common.js');
+const { OS, GAMES } = require('../../../where.js');
+const { card, typed, clockOf } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec, chunkDiff, dq0Story, dq0Prose, inTurn, dq0Turns,
   dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Thing, DQ0_I, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0Timer, DQ0_PLAYED,
   dq0DenWord
-} = require('../../lib/dq0.js');
-const { trend, target, D17 } = require('../../lib/trends.js');
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
+} = require('../lib/dq0.js');
+const { trend, target, D17 } = require('../lib/trends.js');
+const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 // (dq0lockstep's lines: the rats about the way down at seed 3 moving as the character waits, turns and looks)
 // (dq0lockwake's: dq0wakeblow's sleeper among the cultists, put to sleep in the dark; each game's lines' lag)
 const LOCK_WAKE = ['douse the torch', 'sleep'], LOCK_WAKE_LAGS = [0, 9000, 37000, 211000];
@@ -27,10 +28,10 @@ const LOCK_LINES = ['look', 'wait 1 minute', 'turn around', 'wait 30 seconds', '
 
 // Dingus Quest Zero's tasks' overlays as they are in their banks (at the first prompt: dq0starttime's), each the same as
 // ld65 made it (obj/games/NAME.hyx.ovl, each bank filled out to 8K with $FF): read from the card packed and unpacked
-// in place by the unpack library (modules/unpack, games/dq0/ovlpack.js, 2026-10-31).  Each task by its name (its task
+// in place by the unpack library (hydra-os/modules/unpack, games/dq0/ovlpack.js, 2026-10-31).  Each task by its name (its task
 // RAM's TA_NAME), its banks by its _ovbank (its labels).  OUT: a line a task, "ok ..." or what's wrong
 function dq0OvlBanks(m) {
-  const out = [], root = path.join(TESTS, '..');
+  const out = [];
   for (const name of ['dq0', 'dq0w', 'dq0m', 'dq0harn', 'dq0p', 'dq0d']) {
     let t = -1;
     for (let k = 1; k < 16 && t < 0; k++) {
@@ -39,15 +40,15 @@ function dq0OvlBanks(m) {
       if (n === name) t = k;
     }
     if (t < 0) { out.push(name + ': no task'); continue; }
-    const lbl = /^al ([0-9A-F]+) \._ovbank$/m.exec(fs.readFileSync(path.join(root, 'obj', 'games', name, name + '.lbl'), 'latin1'));
-    const ovl = fs.readFileSync(path.join(root, 'obj', 'games', name + '.hyx.ovl'));
+    const lbl = /^al ([0-9A-F]+) \._ovbank$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', name, name + '.lbl'), 'latin1'));
+    const ovl = fs.readFileSync(path.join(OS, 'obj', 'games', name + '.hyx.ovl'));
     let n = Math.ceil(ovl.length / 0x2000), bad = 0;
     const want = k => { const b = Buffer.alloc(0x2000, 0xFF); ovl.copy(b, 0, k * 0x2000, Math.min(ovl.length, (k + 1) * 0x2000)); return b; };
     while (n > 1 && want(n - 1).every(x => x === 0xFF)) n--;
     for (let k = 0; k < n; k++) {
       const b = m.taskBankMem(t, m.taskRam[t][parseInt(lbl[1], 16) + k]), w = want(k);
       let d = -1;
-      const data = name === 'dq0' && new RegExp('^OV' + (k + 1) + 'BSS\\s+00([89A-F][0-9A-F]{3})', 'm').exec(fs.readFileSync(path.join(root, 'obj', 'games', name, name + '.map'), 'latin1'));
+      const data = name === 'dq0' && new RegExp('^OV' + (k + 1) + 'BSS\\s+00([89A-F][0-9A-F]{3})', 'm').exec(fs.readFileSync(path.join(OS, 'obj', 'games', name, name + '.map'), 'latin1'));
       const end = name === 'dq0' && k === 4 ? 0x1000 : data ? parseInt(data[1], 16) - 0x8000 : 0x2000;  // (dq0's fifth: its second half the theme's, read in
                                                 // as it starts: theme.h's THEME_PLACE; its 22nd's and 23rd's data, OV22BSS, OV23BSS, last: the designators', written as it goes)
       for (let i = 0; i < end && d < 0; i++) if (!b || b[i] !== w[i]) d = i;
@@ -84,7 +85,7 @@ function dq0JobsTest() {
     expect: ['% echo $status'],
     start(m) {
       this.timer = dq0Timer(m);
-      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
+      const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
       const at = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16);
       const burn = at('_burn_job'), flush = at('_tr_flush');
       const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), ran = this.ran = { burn: 0, trace: 0, burnWant: 0, traceWant: 0 }, read = a.read;
@@ -176,7 +177,7 @@ function dq0HoldTest() {
     expect: ['% echo $status'],
     start(m) {
       this.timer = dq0Timer(m);
-      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
+      const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
       const at = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16);
       const burn = at('_burn_job'), flush = at('_tr_flush');
       const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, R = this.R = {}, mult = this.mult = clockOf(m);
@@ -190,7 +191,7 @@ function dq0HoldTest() {
       // out: counted all the same.  And the kits (part kit_run, through its own stub) weren't counted at all.  Not den_held's
       // answers to the loops' looks either: a loop without its look would be counted nothing (round 6's scratch build).  The
       // stub's entries are kept as a note)
-      const atIn = (p, n) => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', p, p + '.lbl'), 'latin1'))[1], 16);
+      const atIn = (p, n) => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(fs.readFileSync(path.join(OS, 'obj', 'games', p, p + '.lbl'), 'latin1'))[1], 16);
       const BG = [['decide', 'dq0d', 2, '_decide'], ['sense', 'dq0p', 6, '_sense_actor'], ['intents', 'dq0w', 1, null]].map(([k, p, t, n]) => ({ k, t, pc: n ? atIn(p, n) : -1 }));
       const runs = this.runs = { decide: [], sense: [], intents: [] }, stub = this.stub = [], IB = BG[2], gw = atIn('dq0d', '_gmind'), gen = atIn('dq0d', '_sense_gen'), kfree = at('_kfree');
       const stubAt = at('_den_intents'), copy = at('_memcpy'), csp = at('sp');   // (cc65's memcpy, and its C stack's pointer)
@@ -564,7 +565,7 @@ module.exports = {
       // (The budgets (the lead's, 2026-10-30): the start's cycles as measured then, 282M and 372M, with a tenth more;
       // 252M and 338M since the overlays' files are packed, each bank read straight into its bank, dq0.ovl opened once;
       // 229M and 311M with the storage driver's quicker block reads; 208M and 289M with the overlays packed (LZ4's
-      // block, the unpack library's: modules/unpack, 2026-10-31), so 229M and 318M, a tenth more; 232M for seed 1 since the tunnellers' work and builders, 2026-11-02: some 3K of packed code more, 270 cycles a byte off the card and 40 unpacking; 234M since the character's (slice 4.4): some 3.5K more, the catalogue, dq0d.dat and a theme read straight into their banks giving back 2.5M.  The silence's:
+      // block, the unpack library's: hydra-os/modules/unpack, 2026-10-31), so 229M and 318M, a tenth more; 232M for seed 1 since the tunnellers' work and builders, 2026-11-02: some 3K of packed code more, 270 cycles a byte off the card and 40 unpacking; 234M since the character's (slice 4.4): some 3.5K more, the catalogue, dq0d.dat and a theme read straight into their banks giving back 2.5M.  The silence's:
       // 36M cycles, 10 s at 3.58 MHz; 25M now, the longest (the UI's overlays read, before the screen's made).  The
       // help's line: after the first look's words, only the status line's and the prompt after it.  And every task's
       // overlays in their banks at the first prompt as ld65 made them (dq0OvlBanks))
@@ -620,7 +621,7 @@ module.exports = {
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 5 -c /ram/c.hm -k sword -T', 'quit',
         DQ0_PLAYED + 'dq0 -p n -s 5 -c /ram/c.hm -k sword -T', 'quit', 'dq0 -p n -s 3 -c /ram/c.hm -T', 'quit', 'echo $status'] })) },
       start(m) {
-        const H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), CSLOT = H.off('wrec', 'cslot'), CSZ = H.size('cslot'),
+        const H = require(path.join(GAMES, 'dq0', 'hubgen.js')).load(), CSLOT = H.off('wrec', 'cslot'), CSZ = H.size('cslot'),
           LEFT = H.off('hub', 'pc_left'), a = m.acia, read = a.read, self = this;
         let typed = '', game = '';
         this.seen = [];
@@ -886,7 +887,7 @@ module.exports = {
         const roof = ft => () => {                       // (The roof of the character's chunk's rooms: a shaft's mouth in reach)
           const h = m.dq0.bank(0), { L } = m.dq0.layout(), w = m.dq0.bank(WORLD_BANK_N), st = stratumRec(m, h[L.pcSn]);
           const ox = (h[L.pcX] | h[L.pcX + 1] << 8) - st.x0, oy = (h[L.pcY] | h[L.pcY + 1] << 8) - st.y0;
-          const [ZONE, ZSIZE, CMID, NZ] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, zone)', 'sizeof (struct zone)', 'offsetof (struct zone, cmid)', 'offsetof (struct chunk, nzones)']);
+          const [ZONE, ZSIZE, CMID, NZ] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, zone)', 'sizeof (struct zone)', 'offsetof (struct zone, cmid)', 'offsetof (struct chunk, nzones)']);
           for (let c = 0; c < 24; c++) {
             const sl = CSLOT_AT + c * 8, b = m.dq0.bank(5 + Math.floor(c / 3)), o = (c % 3) * 0xAA0;
             if (w[sl] && b && w[sl + 1] === h[L.pcSn] && (w[sl + 2] | w[sl + 3] << 8) === ox >> 5 && (w[sl + 4] | w[sl + 5] << 8) === oy >> 5) {
@@ -899,7 +900,7 @@ module.exports = {
           const h = m.dq0.bank(0), { L } = m.dq0.layout(), k = stratumRec(m, 0).links.find(l => l.kind === 6 && l.dug === 2);
           if (k) { h[L.pcX] = k.x & 255; h[L.pcX + 1] = k.x >> 8; h[L.pcY] = k.y & 255; h[L.pcY + 1] = k.y >> 8; }
         };
-        dq0Scene(m, [rec(1), rec(2), { g: 2, line: 'd', n: 1, call: goto_head }, { g: 3, line: 'look', n: 2, call: () => { const h = m.dq0.bank(0), [A,B] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct hub, tb.nsky)', 'offsetof (struct hub, tb.sun)']); m.dbg = [h[A], h[B]]; } }, rec(5), { g: 6, line: 'u', n: 1, call: roof(8) }]);
+        dq0Scene(m, [rec(1), rec(2), { g: 2, line: 'd', n: 1, call: goto_head }, { g: 3, line: 'look', n: 2, call: () => { const h = m.dq0.bank(0), [A,B] = require('../lib/hubown.js').evaluate(['offsetof (struct hub, tb.nsky)', 'offsetof (struct hub, tb.sun)']); m.dbg = [h[A], h[B]]; } }, rec(5), { g: 6, line: 'u', n: 1, call: roof(8) }]);
       },
       check(m, out) {
         const f = [], G = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, '').split('enters the dungeon'), ok = (g, re, what) => { if (!re.test(G[g] || '')) f.push(what); };

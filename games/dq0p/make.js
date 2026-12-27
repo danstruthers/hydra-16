@@ -3,4 +3,4 @@
 // out), so the task reads no more than it needs as it starts (../../tools/dq0build.js's packOnly).
 'use strict';
 
-module.exports = require('../../tools/dq0build.js').packOnly('dq0p');
+module.exports = require('../dq0/tools/dq0build.js').packOnly('dq0p');

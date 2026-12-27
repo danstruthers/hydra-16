@@ -3,7 +3,7 @@
 # expected: a VB_* action from commands.actions, or ERROR:/QUESTION:/ALIAS: codes from its [results].
 # roles: key=value pairs separated by ';' ('-' for none). context: key=value pairs separated by ';':
 #   last=<thing>  near=<a,b,...>  facing=<N|E|S|W|...>  pending=<kind:...>  ('-' for none).
-# The checker (sim/tools/commandcorpus.js) checks the format, the actions and codes, and coverage.
+# The checker (tools/commandcorpus.js) checks the format, the actions and codes, and coverage.
 
 # --- looking ---
 look	VB_OBSERVE_LOCALE	place=here	-	bare look

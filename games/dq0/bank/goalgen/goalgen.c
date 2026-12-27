@@ -14,7 +14,7 @@
 #include <string.h>
 #include <dice.h>
 #define BANKPROG
-#include "../../games/themegen/themegen.h"
+#include "../../../themegen/themegen.h"
 
 static char rfac[12];
 

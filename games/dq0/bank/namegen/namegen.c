@@ -21,7 +21,7 @@ struct nq {
 };
 enum { NG_PERSON, NG_PLACE, NG_PEOPLE };
 
-#include "../../games/dq0/worlds/first/tongues.h"   /* (The first world's: bankrun's, and the programs between dungeons') */
+#include "../../worlds/first/tongues.h"   /* (The first world's: bankrun's, and the programs between dungeons') */
 
 static unsigned long x;                         /* (Its dice: xorshift32, as dice.h's) */
 

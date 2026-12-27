@@ -7,7 +7,7 @@
 //   cause, the turns lived), a start never left (no other room come into), the lines the grammar refused.
 // The player: commands drawn from the game's verbs, weighted toward moving and looking, its things and denizens the
 // ones the game's words have named (a thing seen lying, a denizen in sight), by a random stream of the seed's own.
-//   [RULES=NAME] node sim/tools/soak.js [-n SEEDS] [-from FIRST] [-seeds A,B,...] [-turns N] [-fight P] [-life D] [-power N] [-same] [-j N] [-v]
+//   [RULES=NAME] node games/dq0/tools/soak.js [-n SEEDS] [-from FIRST] [-seeds A,B,...] [-turns N] [-fight P] [-life D] [-power N] [-same] [-j N] [-v]
 //     -n 20, -from 1: seeds FIRST to FIRST + SEEDS - 1; -turns 60: the commands a game is given before it's quit;
 //     -fight P: the fights soaked.  A plain game hardly ever meets a denizen in its 60 turns (2026-11-04: 1 game in 40 told of
 //     one), so each seed's game is a scene: hostile folk or beasts of the seed's choosing at the way down where it begins (a
@@ -32,7 +32,7 @@ const path = require('path');
 const cp = require('child_process');
 const os = require('os');
 
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = require('../../where.js').OS;
 const OUT = path.join(ROOT, 'obj', 'soak');
 const TURN_CYCLES = 60e6;                       // (A turn's most: a walk across a large room, a fight's round, a look)
 const STILL = 40;                               // (Turns with the clock's minutes the same: it's standing still)
@@ -127,7 +127,7 @@ function fightScene(s) {
 
 // Foes brought to the character, as none has come for a while (a plain game's denizens hardly ever do): up to n of the denizens'
 // records still in their lairs put on squares it's walked in the last turns, or of the room it's in, its own stratum's; a scene's
-// poke (tests.js's dq0Rec's, between two commands, the turns pace waiting), the minds going on from there.  D_* as dq0d.c's
+// poke (tests/lib/dq0.js's dq0Rec's, between two commands, the turns pace waiting), the minds going on from there.  D_* as dq0d.c's
 function summon(m, r, n, wr) {
   const D_OUT = 1, D_ACTOR = 2, D_DEAD = 4, g = m.dq0.games[m.dq0.games.length - 1], h = m.dq0.bank(0);
   if (!g || !h) return 0;
@@ -171,9 +171,9 @@ function fightLine(r, seen, things, foe, since) {
 
 // The record's head and its dungeons, from an xd's lines since a prompt (records.def's struct life, the build's decoder:
 // hubgen.js's record; a record cut short its dungeons' lines past it 0)
-const LIFE = { get C () { return require('../../games/dq0/hubgen.js').load().C; } };   // (Its flags, its outcomes: the headers')
+const LIFE = { get C () { return require('../hubgen.js').load().C; } };   // (Its flags, its outcomes: the headers')
 function lifeRecord(text) {
-  const b = [], H = require('../../games/dq0/hubgen.js').load(), size = H.size('life');
+  const b = [], H = require('../hubgen.js').load(), size = H.size('life');
   for (const m of text.matchAll(/^\s*[0-9A-Fa-f]{4,8}:?((?: +[0-9A-Fa-f]{2}){1,16})/gm)) for (const x of m[1].trim().split(/ +/)) b.push(parseInt(x, 16));
   if (b.length < H.size('life_head')) return null;
   const { h, d } = H.record('life', Buffer.concat([Buffer.from(b.slice(0, size)), Buffer.alloc(Math.max(0, size - b.length))]));
@@ -220,9 +220,9 @@ function sameGame(a, b, s) {
 let dq0Rec = null;
 // One game (or life) played by that player and judged.  OUT: its report, as one()'s, with the fights' and the life's counts
 function driven(s, turns, verbose, o) {
-  const { runTest } = require('../test.js');
-  const { sdcardOf, dq0Rec: rec } = require('../../tests/tests.js');
-  dq0Rec = rec;
+  const { runTest } = require('../../../hydra-os/sim/test.js');
+  const { sdcardOf } = require('../../../hydra-os/tests/lib/common.js');
+  dq0Rec = require('../tests/lib/dq0.js').dq0Rec;
   const r = stream(s), typed = [], folder = '/ram/g', problems = [];
   const scene = o.fight || r.chance(0.5) ? fightScene(s) : { lines: ['mkdir /ram/g'], kit: '', things: [] };
   const hard = !!o.life && r.chance(0.4) ? ' -H' : '', fight = o.fight || (scene.kit || scene.lines.length > 1 ? 0.7 : 0);
@@ -404,8 +404,8 @@ function driven(s, turns, verbose, o) {
 
 // One game (seed s), played and judged.  OUT: its report { seed, ok, problems: [...], end, turns, refused: [...], left }
 function one(s, turns, verbose, fight, power, same) {
-  const { runTest } = require('../test.js');
-  const { sdcardOf } = require('../../tests/tests.js');
+  const { runTest } = require('../../../hydra-os/sim/test.js');
+  const { sdcardOf } = require('../../../hydra-os/tests/lib/common.js');
   const r = stream(s);
   const typed = [];
   let quitting = false, pushed = 0;
@@ -449,7 +449,7 @@ function one(s, turns, verbose, fight, power, same) {
     problems.push('hung: no prompt after ' + JSON.stringify(typed[typed.length - 1] || '(the start)') + ' (turn ' + typed.length + ')');
   if (shellAt >= 0 && (quitAt < 0 || shellAt < quitAt) && !dead) problems.push('the game ended by itself after ' + JSON.stringify(typed[typed.length - 1] || '(the start)'));
   // (The start, as the first command finds it: in a room by the stairs up to the way out, what the character perceives
-  // says, sim/lib/dq0meaning.js's; a passage's dead end is a dead-end start: tests.js's dq0start0 and dq0start1 hold
+  // says, tests/lib/dq0meaning.js's; a passage's dead end is a dead-end start: tests.js's dq0start0 and dq0start1 hold
   // twelve of the seeds that were, the soak the rest)
   const s0 = res.m.dq0 && res.m.dq0.games.length ? res.m.dq0.games[0].snaps[0] : null;
   if (s0 && s0.sight && (s0.sight.where !== 0 || !s0.sight.open.some(w => w.kind === 'O_WAY_OUT' && w.rel === 255)))
@@ -538,7 +538,7 @@ function main(argv) {
 }
 
 if (require.main === module) {
-  const bad = require('../../build.js').lastBuildFailed();
+  const bad = require('../../../hydra-os/build.js').lastBuildFailed();
   if (bad) { console.error('the last build failed (' + bad + '): build again (node build.js) before a soak'); process.exit(2); }
   main(process.argv.slice(2));
 }

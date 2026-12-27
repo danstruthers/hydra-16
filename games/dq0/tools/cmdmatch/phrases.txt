@@ -1,4 +1,4 @@
-# phrases.txt - the phrasing test (sim/tools/commandmatch-test.js --phrases): what a line makes, in a context, as the
+# phrases.txt - the phrasing test (tools/commandmatch-test.js --phrases): what a line makes, in a context, as the
 # game makes it on the 65C02 (games/dq0c's meaning, cmdmean.s, then the UI's resolver, games/dq0/resolve.c: on sim65,
 # cmdres.c).  With them the corpus's own cases (games/dq0/commands.corpus: its context's things perceived, its last
 # thing named), each held to the grammar's reference (commandcompile.js's action and its object).

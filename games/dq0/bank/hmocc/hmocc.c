@@ -15,7 +15,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <dice.h>
-#include "../../games/hmchar/hmchar.h"
+#include "../../../hmchar/hmchar.h"
 
 #define same(a, b)  (!strnicmp ((a), (b), 255))  /* (Two names the same, case ignored: strnicmp, which hmchar has) */
 

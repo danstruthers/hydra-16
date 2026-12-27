@@ -4,15 +4,15 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { typed } = require('../../lib/common.js');
+const { OS, GAMES } = require('../../../where.js');
+const { typed } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   CHUNK_SIZE, CK_TILE, CK_ROOM, T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, cacheBanks, cacheChunks, caveReport,
   PK_PORTCULLIS, T_DOOR, T_STEPS, builtChunks, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks,
   O_WAY_OUT, O_NOWHERE, stratumRec, dq0Made, chunkDiff, dq0StatusRows, dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev,
   dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Here, dq0Named, dq0Thing, dq0View, passings, dq0Typed, dq0Portal,
   dq0Rec, dq0Scene, dq0SceneNow, dq0OnWords, dq0Game
-} = require('../../lib/dq0.js');
-const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
+} = require('../lib/dq0.js');
 
 // The chunks of stratum sn in the hub's cache, as cacheChunks, with their floors' elevations (elev, signed) too
 // (dq0cavern's: a great cavern's parts, slice 4.10's)
@@ -116,7 +116,7 @@ function dq0CarveStairs(m, p) {
         seen[typed] = (seen[typed] || 0) + 1;
         if (!r.done && g === p.g && typed === p.line && seen[typed] === p.n) dq0SceneNow(m, () => { const w = carve(); r.done = !w; r.why = w; }, () => {
           // (Once the steps are in place, the senses' grid made again: dq0p's lgen, its own RAM's; no scene op for it)
-          const h = m.dq0.bank(0), lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0p', 'dq0p.lbl'), 'latin1');
+          const h = m.dq0.bank(0), lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0p', 'dq0p.lbl'), 'latin1');
           const lg = parseInt(/^al ([0-9A-F]+) \._lgen$/m.exec(lbl)[1], 16), ram = h && r.done && m.taskRam[h[12 + 6]];
           if (ram) ram[lg] = (ram[lg] + 1) & 255;
         }, 'dq0CarveStairs\' steps', true);
@@ -148,16 +148,16 @@ function dq0AheadTest() {
   const lines = [...pre, ...plays.flatMap(p => game(p.s)), 'echo $status'];
   return {
     name: 'dq0ahead', near: ['map', 'time'], meaning: true, scene: false,   // (Its watchers see the game's start: the chunks
-    // its start asks for, finished before a scene's point, sim/lib/scenes.js)
+    // its start asks for, finished before a scene's point, tests/lib/scenes.js)
     what: 'Dingus Quest Zero\'s chunks made ahead of the eyes the chunks made on demand (the user\'s, 2026-11-17: generation deterministic, the same seed the same chunk whenever it\'s made): at seeds 3 and 70001 the same game twice at the turns pace, the character put at an edge of the ground made and a look ahead after a pause, six times; the first as the game is (the maker making ahead in the pauses), the second with the making ahead off: every chunk the maker finished for a reader, its bytes and its things, the same in the same order; the first game\'s made ahead in part, the second\'s none',
     init: 't_rc', cycles: 4000e6,
     machine: { input: lines.map(l => '\u0101' + (l === 'look ahead' || l === 'inventory' ? '\u0100'.repeat(W) : '') + l + '\r').join('') },
     expect: ['% echo $status'],
     start(m) {
-      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0m', 'dq0m.lbl'), 'latin1');
+      const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0m', 'dq0m.lbl'), 'latin1');
       const sym = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16);
       const REPLY = sym('_hub_reply'), NEXT = sym('_way_next'), MAKE = sym('_make_chunk'), GROW = sym('_grow');
-      const H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), MREQ = H.off('hub', 'mreq'), WWST = H.off('hub', 'way_want.st'), MSZ = H.size('mreq'), STOCK = H.off('wrec', 'stock'), SSZ = H.size('stock');
+      const H = require(path.join(GAMES, 'dq0', 'hubgen.js')).load(), MREQ = H.off('hub', 'mreq'), WWST = H.off('hub', 'way_want.st'), MSZ = H.size('mreq'), STOCK = H.off('wrec', 'stock'), SSZ = H.size('stock');
       const cpu = m.cpu, step = cpu.step.bind(cpu), games = this.games = [], a = m.acia, read = a.read, used = new Set();
       let mk = null, look = 0, grew = true, typed = '', g = -1;
       // (The character put at an edge of the ground made, as each inventory's typed: dq0lookfar's put, a chunk not put
@@ -290,7 +290,7 @@ function dq0AheadDenTest() {
         t.put = { sn, pc: [px - S.x0, py - S.y0], rat: [x - S.x0, y - S.y0], w: S.w, h: S.h };
       } }]);
       // (The maker's table of the chunks made ahead, read as "time" is typed, before its turn)
-      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0m', 'dq0m.lbl'), 'latin1');
+      const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0m', 'dq0m.lbl'), 'latin1');
       const sym = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16), AK = sym('_ah_k'), AF = sym('_ah_f');
       const a = m.acia, read = a.read;
       let typed = '';
@@ -304,7 +304,7 @@ function dq0AheadDenTest() {
               t.live = Object.keys(liveChunks(m, t.put ? t.put.sn : 0));
               // (And the hub's record of them, the world record's ahead: the maker's table published, 2026-11-18)
               const B = m.sharedBanks(), hk = Object.keys(B).map(Number).sort((x, y) => x - y).find(k => B[k][0] === 0x44 && B[k][1] === 0x51), w = B[hk + WORLD_BANK_N];
-              const AO = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load().off('wrec', 'ahead');
+              const AO = require(path.join(GAMES, 'dq0', 'hubgen.js')).load().off('wrec', 'ahead');
               t.hubAhead = [];
               for (let k = 0; w && k < 24; k++) if (w[AO + 8 * k] & 0x80) t.hubAhead.push([w[AO + 8 * k + 1], w[AO + 8 * k + 2] | w[AO + 8 * k + 3] << 8, w[AO + 8 * k + 4] | w[AO + 8 * k + 5] << 8].join(','));
             }
@@ -334,7 +334,7 @@ function dq0AheadDenTest() {
 module.exports = {
   tests: [
     {
-      name: 'dq0', meaning: true, what: 'Dingus Quest Zero (games/dq0) at rc, its turns pace, by what happens (the hub\'s events and state: sim/lib/dq0meaning.js, tests.js\'s dq0Turns): a character from hmchar\'s file (-c) begins in a room by the way out; commands typed ahead (each waits for its prompt): the way out shut, a shut door in the way, a door opened (turned to first), walked through to a passage, another opened and a room come into the first time, crossed, no stairs there, back to the first room; west and go west the same (no way there); the map, the help, a word the game doesn\'t know and a look taking no time, a wait a round; quit, the game\'s end (the ledges: dq0harm; the game running hmchar itself: dq0veraserial)',
+      name: 'dq0', meaning: true, what: 'Dingus Quest Zero (games/dq0) at rc, its turns pace, by what happens (the hub\'s events and state: tests/lib/dq0meaning.js, tests.js\'s dq0Turns): a character from hmchar\'s file (-c) begins in a room by the way out; commands typed ahead (each waits for its prompt): the way out shut, a shut door in the way, a door opened (turned to first), walked through to a passage, another opened and a room come into the first time, crossed, no stairs there, back to the first room; west and go west the same (no way there); the map, the help, a word the game doesn\'t know and a look taking no time, a wait a round; quit, the game\'s end (the ledges: dq0harm; the game running hmchar itself: dq0veraserial)',
       init: 't_rc', cycles: 800e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm', 'look', 'u', 'go through the door behind me on my right', 'turn around',
         'open the door behind me on my right', 'go through it', 'open', 'go through it', 'e', 'u', 'go back to where I came in', 'w', 'go west', 'map', 'help', 'foo', 'look', 'wait', 'quit',
@@ -572,7 +572,7 @@ module.exports = {
       init: 't_rc', cycles: 1000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -k pick,lantern -T -R 1', 'light the lantern', 'dig south', 'quit', 'echo $status'] })) },
       start(m) {
-        const H = require('../../../games/dq0/hubgen.js').load(), a = m.acia, read = a.read, HUB = H.size('struct hub');
+        const H = require('../../hubgen.js').load(), a = m.acia, read = a.read, HUB = H.size('struct hub');
         let typed = '', last = '';
         this.seeded = null;
         a.read = (r, t) => {                    // (At "dig south"'s first key: bank 0 past the hub, the lantern's kind)
@@ -827,7 +827,7 @@ module.exports = {
         'echo $status'] })) },
       expect: ['% echo $status'],
       start(m) {
-        const H = require('../../../games/dq0/hubgen.js').load(), NP = H.off('chunk', 'nportals'), PO = H.off('chunk', 'portal'), PS = H.size('portal');
+        const H = require('../../hubgen.js').load(), NP = H.off('chunk', 'nportals'), PO = H.off('chunk', 'portal'), PS = H.size('portal');
         const a = m.acia, read = a.read, seen = {}, t = this;
         let typed = '', g = 0;
         t.planted = [];
@@ -1099,7 +1099,7 @@ module.exports = {
         dq0Scene(m, [{ g: 1, line: 'drop the candle stubs into the pit', n: 2, call: () => {   // (The square east of it a pit, dq0rope's way)
           const h = m.dq0.bank(0), { L } = m.dq0.layout(), w = m.dq0.bank(WORLD_BANK_N), st = stratumRec(m, h[L.pcSn]);
           const ox = (h[L.pcX] | h[L.pcX + 1] << 8) - st.x0, oy = (h[L.pcY] | h[L.pcY + 1] << 8) - st.y0;
-          const [TILE] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, tile)']);
+          const [TILE] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, tile)']);
           for (let c = 0; c < 24; c++) {
             const sl = CSLOT_AT + c * 8, b = m.dq0.bank(5 + Math.floor(c / 3)), o = (c % 3) * 0xAA0, x = (ox & 31) + 1, y = oy & 31;
             if (!w[sl] || !b || x > 31 || w[sl + 1] !== h[L.pcSn] || (w[sl + 2] | w[sl + 3] << 8) !== ox >> 5 || (w[sl + 4] | w[sl + 5] << 8) !== oy >> 5) continue;
@@ -1142,7 +1142,7 @@ module.exports = {
         const drop = (ft, pit) => () => {                 // (A floor square beside the character made a drop, or a pit)
           const h = m.dq0.bank(0), { L } = m.dq0.layout(), w = m.dq0.bank(WORLD_BANK_N), st = stratumRec(m, h[L.pcSn]);
           const ox = (h[L.pcX] | h[L.pcX + 1] << 8) - st.x0, oy = (h[L.pcY] | h[L.pcY + 1] << 8) - st.y0;
-          const [TILE, ELEV] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, elev)']);
+          const [TILE, ELEV] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, elev)']);
           for (let c = 0; c < 24; c++) {
             const sl = CSLOT_AT + c * 8, b = m.dq0.bank(5 + Math.floor(c / 3)), o = (c % 3) * 0xAA0;
             if (!w[sl] || !b || w[sl + 1] !== h[L.pcSn] || (w[sl + 2] | w[sl + 3] << 8) !== ox >> 5 || (w[sl + 4] | w[sl + 5] << 8) !== oy >> 5) continue;
@@ -1250,7 +1250,7 @@ module.exports = {
         const poke = pick => () => {                       // (Squares about the character: rock, floor, a drop of ft feet)
           const h = m.dq0.bank(0), { L } = m.dq0.layout(), w = m.dq0.bank(WORLD_BANK_N), st = stratumRec(m, h[L.pcSn]);
           const ox = (h[L.pcX] | h[L.pcX + 1] << 8) - st.x0, oy = (h[L.pcY] | h[L.pcY + 1] << 8) - st.y0;
-          const [TILE, ELEV] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, elev)']);
+          const [TILE, ELEV] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, tile)', 'offsetof (struct chunk, elev)']);
           for (let c = 0; c < 24; c++) {
             const sl = CSLOT_AT + c * 8, b = m.dq0.bank(5 + Math.floor(c / 3)), o = (c % 3) * 0xAA0;
             if (!w[sl] || !b || w[sl + 1] !== h[L.pcSn] || (w[sl + 2] | w[sl + 3] << 8) !== ox >> 5 || (w[sl + 4] | w[sl + 5] << 8) !== oy >> 5) continue;
@@ -1300,7 +1300,7 @@ module.exports = {
       start(m) {
         const doors = () => {                             // (Every cached chunk's doors: their squares, states)
           const h = m.dq0.bank(0), { L } = m.dq0.layout(), w = m.dq0.bank(WORLD_BANK_N), r = [];
-          const [PORTAL, PSIZE, NPORT, KIND, STATE, LOCK] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, portal)', 'sizeof (struct portal)', 'offsetof (struct chunk, nportals)', 'offsetof (struct portal, kind)', 'offsetof (struct portal, state)', 'offsetof (struct portal, lock)']);
+          const [PORTAL, PSIZE, NPORT, KIND, STATE, LOCK] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, portal)', 'sizeof (struct portal)', 'offsetof (struct chunk, nportals)', 'offsetof (struct portal, kind)', 'offsetof (struct portal, state)', 'offsetof (struct portal, lock)']);
           const st = stratumRec(m, h[L.pcSn]);
           for (let c = 0; c < 24; c++) {
             const sl = CSLOT_AT + c * 8, b = m.dq0.bank(5 + Math.floor(c / 3)), o = (c % 3) * 0xAA0;
@@ -1347,7 +1347,7 @@ module.exports = {
           } },
           { g: 1, line: 'wait', n: 2, call: () => {     // (Beside its door, on a floor: a look, then it faced)
             const k = m.found[1][0], h = m.dq0.bank(0), { L } = m.dq0.layout(), w = m.dq0.bank(WORLD_BANK_N), st = stratumRec(m, h[L.pcSn]);
-            const [TILE] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, tile)']);
+            const [TILE] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, tile)']);
             if (!k || !k.door) return;
             const ox = k.door.x - st.x0, oy = k.door.y - st.y0;
             for (let c = 0; c < 24; c++) {
@@ -1443,7 +1443,7 @@ module.exports = {
         'dq0 -p t -s 17 -c /ram/c.hm -T', 'd', 'quit', 'dq0 -p t -s 2 -c /ram/c.hm -T', 'd', 'quit', 'echo $status'] })) },
       start(m) {
         m.runs = [];
-        const [WRUNS, WLEV0, NROOMS] = require('../../../sim/lib/hubown.js').evaluate(['offsetof (struct chunk, wruns)', 'offsetof (struct chunk, wlev)', 'NROOMS']), WLEV = WLEV0 + NROOMS;   // (Its passages' running bit, their water: world.h's, the build's)
+        const [WRUNS, WLEV0, NROOMS] = require('../lib/hubown.js').evaluate(['offsetof (struct chunk, wruns)', 'offsetof (struct chunk, wlev)', 'NROOMS']), WLEV = WLEV0 + NROOMS;   // (Its passages' running bit, their water: world.h's, the build's)
         const scan = () => { const r = []; for (let c = 0; c < 24; c++) { const b = m.dq0.bank(5 + Math.floor(c / 3)); if (!b) continue; const o = (c % 3) * 0xAA0; if (b[o + WRUNS] & 0x40) r.push(b[o + WLEV]); } m.runs.push(r); };
         dq0Scene(m, [{ g: 1, line: 'quit', n: 1, call: scan }, { g: 2, line: 'quit', n: 1, call: scan }]);
       },
@@ -2268,7 +2268,7 @@ module.exports = {
       sdcard: true
     },
     {
-      scene: false,   // (Its watchers count the loads as the game begins: none taken up, sim/lib/scenes.js)
+      scene: false,   // (Its watchers count the loads as the game begins: none taken up, tests/lib/scenes.js)
       name: 'dq0layers', meaning: true, what: 'Dingus Quest Zero\'s dungeon made from its history (Phase 3D, games/dq0/HISTORY.md; D12, the user\'s: "A temple could sit over the ruin of an older keep, say.  I just want the things on the same strata to make sense"): at seed 70018 (a region of its own, themegen\'s) the top stratum the tombs the hill-men built, fallen in, and the temple the sun-priests made of them after (its layers: built, ruined, reused): by the way in (those who came after came in that way) the chunks the maker made the temple\'s (a kitchen or a pantry among them, no main room a crypt), and by the way down (dq0 -T, the far side) the old tombs\' (each main room a crypt, no kitchen nor pantry); stratagen (bank/stratagen, a bank program: a stratum\'s layers chunk by chunk) loaded by themegen (its checker) and by the maker, once for all the maker\'s chunks, and with dq0 -C (the bank programs given up after each request) again and again; then at seed 70008 a keep the conquerors made of an older temple: in a guardroom of the keep\'s by the way in, the temple\'s chapel\'s candle stubs (the older layer\'s mark: a guardroom\'s own use leaves none)',
       init: 't_rc', cycles: 1600e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 70018 -c /ram/c.hm', 'quit',

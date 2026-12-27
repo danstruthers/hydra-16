@@ -1,18 +1,18 @@
 // commandmatch-test.js - Dingus Quest Zero's command matcher (games/dq0c/cmdmatch.s, 65C02 assembly) against the
 // host's results on the corpus (commandcompile.js's, as commandmatch-gen.js writes them):
-//   node sim/tools/commandmatch-test.js           on sim65, cc65's 6502 simulator (cmdmatch/cmdtest.c): each command's
+//   node games/dq0/tools/commandmatch-test.js           on sim65, cc65's 6502 simulator (cmdmatch/cmdtest.c): each command's
 //                                                 result and cycles, the slowest, cmd_init's and cmd_world's
-//   node sim/tools/commandmatch-test.js --hydra   on the Hydra emulator under HydraOS (cmdmatch/cmdhy.c): the grammar
+//   node games/dq0/tools/commandmatch-test.js --hydra   on the Hydra emulator under HydraOS (cmdmatch/cmdhy.c): the grammar
 //                                                 in a RAM bank, the index and the aliases in the main RAM, the corpus
 //                                                 read from /pc, timed by the tick (the system's interrupts with it)
-//   node sim/tools/commandmatch-test.js --mean    what each line means (games/dq0c/cmdmean.s, on sim65: cmdmean.c), the
+//   node games/dq0/tools/commandmatch-test.js --mean    what each line means (games/dq0c/cmdmean.s, on sim65: cmdmean.c), the
 //                                                 corpus's lines and cmdmatch/lines.txt's, each struct cmd the host's
 //                                                 (commandwords.js's scan), the character facing the line's number mod 8
-//   node sim/tools/commandmatch-test.js --phrases the phrasing test: cmdmatch/phrases.txt's cases and the corpus's with a
+//   node games/dq0/tools/commandmatch-test.js --phrases the phrasing test: cmdmatch/phrases.txt's cases and the corpus's with a
 //                                                 context, each line made a command as the game makes it on the 65C02
 //                                                 (dq0c's meaning, then the UI's resolver, games/dq0/resolve.c: on
 //                                                 sim65, cmdmatch/cmdres.c), held to what each case expects
-//   node sim/tools/commandmatch-test.js --task    the parser's task (games/dq0c) under HydraOS, through the hub's
+//   node games/dq0/tools/commandmatch-test.js --task    the parser's task (games/dq0c) under HydraOS, through the hub's
 //                                                 protocol (cmdmatch/cmdtask.c the UI's part): its start, an empty
 //                                                 request's round trip, a command's, each result the host's
 // Its files go in obj/cmdmatch.  Exit status 0 if every command agrees.
@@ -22,11 +22,11 @@ const path = require('path');
 const cp = require('child_process');
 const { tool } = require('../../../base/build.js');
 
-const REB = path.join(__dirname, '..', '..');
-const OUT = path.join(REB, 'obj', 'cmdmatch');
-const GAME = path.join(REB, 'games', 'dq0c');
+const { GAMES, OS } = require('../../where.js');
+const OUT = path.join(OS, 'obj', 'cmdmatch');
+const GAME = path.join(GAMES, 'dq0c');
 const HERE = path.join(__dirname, 'cmdmatch');
-const GEN = path.join(REB, 'obj', 'gen');                       // (The build's: actions.h, dq0hub_*.inc)
+const GEN = path.join(OS, 'obj', 'gen');                       // (The build's: actions.h, dq0hub_*.inc)
 const run = (exe, args, opt = {}) => cp.execFileSync(exe, args, Object.assign({ encoding: 'utf8', maxBuffer: 1 << 26 }, opt));
 
 // The test data, and the corpus from it: each command, its world, and the host's result
@@ -143,7 +143,7 @@ function prog(name, files, pc, env = {}) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   for (const f of files) fs.copyFileSync(f, path.join(dir, path.basename(f)));
-  run(process.execPath, ['build.js', 'prog', dir], { cwd: REB, env: Object.assign({}, process.env, env) });
+  run(process.execPath, ['build.js', 'prog', dir], { cwd: OS, env: Object.assign({}, process.env, env) });
   fs.copyFileSync(path.join(dir, name + '.hyx'), path.join(pc, name));
 }
 
@@ -151,7 +151,7 @@ function prog(name, files, pc, env = {}) {
 function emulate(pc, name) {
   const B = String.fromCharCode(92), keys = B + 'w' + B + 'w' + B + 'w/pc/' + name + B + 'r';   // (Typed once the shell is up)
   const r = cp.spawnSync(process.execPath, ['sim/run.js', '--pc-dir', pc, '--input', keys, '--cycles', '900000000'],
-    { cwd: REB, encoding: 'utf8', maxBuffer: 1 << 26 });
+    { cwd: OS, encoding: 'utf8', maxBuffer: 1 << 26 });
   const o = r.stdout || '', at = o.indexOf('/pc/' + name), end = o.indexOf('\n/>', at);
   const said = o.slice(at, end < 0 ? at + 4000 : end).split('\n').slice(1).filter(l => /^[ -~]*$/.test(l));
   console.log(said.join('\n') || '(nothing: ' + (o.split('\n').find(l => /stopped/.test(l)) || 'no run') + ')');
@@ -175,7 +175,7 @@ function task() {
   require(path.join(GAME, 'make.js')).build({ dir: GAME, objdir: path.join(pc, 'dq0c-obj') });   // (pc/dq0c.dat)
   corpusFile(pc);
   prog('dq0c', ['dq0c.s', 'cmdmatch.s', 'cmdmean.s'].map(f => path.join(GAME, f)), pc);
-  prog('cmdtask', [path.join(HERE, 'cmdtask.c')], pc, { HYC_CFLAGS: '-I ' + path.join(REB, 'games', 'dq0') });
+  prog('cmdtask', [path.join(HERE, 'cmdtask.c')], pc, { HYC_CFLAGS: '-I ' + path.join(GAMES, 'dq0') });
   return emulate(pc, 'cmdtask').some(l => / 0 differ$/.test(l));
 }
 
@@ -189,7 +189,7 @@ const DENS = new Set(['goblin', 'goblins', 'rat', 'rats', 'orc', 'troll', 'drago
 const KNOWN = new Set(['put the apple under the table', 'follow the goblin', 'attack the rat and the goblin']);
 function phraseCases() {
   const cc = require('./commandcompile.js');
-  const comp = new cc.Compiler(cc.loadRules(path.join(REB, 'games', 'dq0', 'commands.ebnf')));
+  const comp = new cc.Compiler(cc.loadRules(path.join(GAMES, 'dq0', 'commands.ebnf')));
   const read = f => fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(l => l.trim() && !l.startsWith('#'));
   const cases = [];
   for (const l of read(path.join(HERE, 'phrases.txt'))) {
@@ -204,7 +204,7 @@ function phraseCases() {
     }), want: want.trim() });
   }
   // The corpus's: a context of things near (denizens by their names) and the last thing named (said first: "x" it)
-  for (const l of read(path.join(REB, 'games', 'dq0', 'commands.corpus'))) {
+  for (const l of read(path.join(GAMES, 'dq0', 'commands.corpus'))) {
     const [input, expect, roles, context] = l.split('\t');
     if (!context || context === '-' || /engaged=|pending=|aliases=|names=|person=|target=|distances=|deities=/.test(context) ||
       !/^VB_/.test(expect) || expect === 'VB_SEQUENCE' || /[A-Za-z]+=[a-z]/.test(context.replace(/(near|last|facing)=[^;]*/g, ''))) continue;
@@ -228,8 +228,8 @@ function phrases() {
   const cases = phraseCases();
   const bin = path.join(OUT, 'cmdres.bin');
   run(tool('cl65'), ['--cpu', '65C02', '-t', 'sim65c02', '-C', path.join(HERE, 'cmdres.cfg'), '-O', '-I', OUT, '-I', HERE, '-I', GEN, '--asm-include-dir', GEN, '-I',
-    path.join(REB, 'games', 'dq0'), '-o', bin, path.join(HERE, 'cmdres.c'), path.join(GAME, 'cmdmatch.s'), path.join(GAME, 'cmdmean.s'),
-    path.join(REB, 'games', 'dq0', 'resolve.c'), path.join(HERE, 'cmdmatch_c.s'), path.join(HERE, 'cmdmean_c.s')],
+    path.join(GAMES, 'dq0'), '-o', bin, path.join(HERE, 'cmdres.c'), path.join(GAME, 'cmdmatch.s'), path.join(GAME, 'cmdmean.s'),
+    path.join(GAMES, 'dq0', 'resolve.c'), path.join(HERE, 'cmdmatch_c.s'), path.join(HERE, 'cmdmean_c.s')],
     { cwd: OUT, stdio: ['ignore', 'pipe', 'pipe'] });
   const N = (k, n) => n === undefined ? undefined : /^\d+$/.test(n) ? +n : V[n] !== undefined ? V[n] : NaN;
   let bad = 0, mine = 0;

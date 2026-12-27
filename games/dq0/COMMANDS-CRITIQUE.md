@@ -5,7 +5,7 @@ design, where it breaks, why, and a design that would make every verb behave the
 It ends with a migration path that doesn't need a rewrite.
 
 Sources: commands.ebnf / .verbs / .words / .actions / .aliases / .corpus, dq0c (cmdmatch.s, cmdmean.s and its host
-reference sim/tools/commandwords.js), main.c's `s_command` and its overflow handlers (chores, words.c's `o_more`,
+reference tools/commandwords.js), main.c's `s_command` and its overflow handlers (chores, words.c's `o_more`,
 `s_rarer`, `s_missiles`, theme.c's `o_puzzle`), resolve.c, choose.c, way.c, the world's item store (dq0w/things.c),
 the denizens' `meant` (dq0d.c), and DECISIONS.md / HOUSE.md / DUNGEON.md. The behaviour quoted is from two games I
 played in the emulator (seed 3, a hunter, the kitchen at the start). The command lists are at the end.
@@ -900,7 +900,7 @@ redesign rather than one more naming mechanism.
 ## 7. The probes
 
 Seed 3, `hmchar -q -s 5 -u feudal -c hunter`, `dq0 -p t -s 3`, the first game with `-k sack`. The probe script plays
-a fixed list of lines through `sim/test.js`'s `runTest` (it's modelled on sim/tools/soak.js's one-game runner).
+a fixed list of lines through `sim/test.js`'s `runTest` (it's modelled on tools/soak.js's one-game runner).
 
 - Game 1: look/examine/push/touch/knock/climb/use/unlock/kick/search/light/put against "the door behind me on my
   right", the torch, the backpack and the sack. It ended at `open it`, when the door's scything blade killed the

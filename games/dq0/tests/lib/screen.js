@@ -1,4 +1,4 @@
-// screen.js - a Dingus Quest Zero test played on the Vera X (sim/test.js's SCREEN=1): the same lines typed at the card's keyboard
+// screen.js - a Dingus Quest Zero test played on the Vera X (../runner.js's SCREEN=1): the same lines typed at the card's keyboard
 // (the SMC's: smc.js), at the screen's console (cons screen, #k), its mouse moving as they're played; and what the
 // screen's terminal was sent (vid's /term, a byte at a time as vid shows it) in the serial port's place, so a test's
 // checks read it as they read the serial port's:
@@ -12,9 +12,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const { romBank } = require('../../../base/sim/lib/machine.js');
+const { romBank } = require('../../../../base/sim/lib/machine.js');
 
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = require('../../../where.js').OS;                // (hydra-os/)
 const SHELL = { path: '/lib/shell', src: 'screen.js', data: Buffer.from('/bin/rc -l\n') };   // (The ROM disk's in its place, the tests': the screen's shell rc)
 const MOUSE = 2.5e6;                                           // (The mouse moved each this many cycles, a 1.8D's)
 const TOP = 2;                                                 // (The bar and the window's header, above it)
@@ -157,6 +157,7 @@ function why(t) {
 function put(t) {
   const d = Object.getOwnPropertyDescriptor(t, 'machine');
   t.onScreen = true;
+  t.romDisk = files => files.map(f => f.path === SHELL.path ? SHELL : f);
   t.init = 'init';
   t.cycles = t.cycles * 1.5 + 200e6;                           // (The boot's time, and the keyboard's: a key 150,000 cycles, not 20,000)
   Object.defineProperty(t, 'machine', { configurable: true, enumerable: true, get() {
@@ -165,4 +166,4 @@ function put(t) {
   } });
 }
 
-module.exports = { createScreen, why, put, SHELL, TOP, ROWS };
+module.exports = { createScreen, why, put, TOP, ROWS };

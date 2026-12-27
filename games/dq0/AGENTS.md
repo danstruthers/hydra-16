@@ -1,7 +1,7 @@
 # DQ0: working rules
 
 The rules for anyone, person or agent, who changes the game. They hold whatever the task. README.md says how the game
-is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which tests a change can affect.
+is built; OPEN.md holds the open questions; ../../hydra-os/tests/TESTING.md says which tests a change can affect.
 
 ## Scope
 
@@ -47,14 +47,14 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
   - 512 bytes in themec and themegen.
 
   At names1 (2026-11-24): dq0 3,262; dq0w 2,326; dq0d 2,406; dq0p 2,290; dq0m 2,208; dq0harn 2,182. The build
-  fails a task below its floor (build.js's FLOORS). At a1 (2026-12-08): dq0 7,551 and dq0w 5,458, the room A1 made
+  fails a task below its floor (tools/task.js's FLOORS). At a1 (2026-12-08): dq0 7,551 and dq0w 5,458, the room A1 made
   for RT1's stage 3 (built/2026-12-08-a1.md section 9): keep it for that. Put new code in overlays, swapped parts or
   the paged ROM, not in main RAM.
 - **The headroom rule** (the user's, 2026-11-17): a part or bank under 64 bytes free, or a measure past 90% of its
   target, has its room or time won back before the next feature. The build lists the first (its "headroom" lines),
   the suite the second (after the tests).
 - **Overlays** are 8K banks, each an OVn line of its task's .cfg; the build counts them (OVLS: bank.s's OVMAX,
-  OVBANKS in the world, and ovbank[]), and fails a count kept by hand (build.js's overlaysCounted). A function goes in
+  OVBANKS in the world, and ovbank[]), and fails a count kept by hand (task.js's overlaysCounted). A function goes in
   overlay n by `#pragma code-name ("OVnCODE")`; one named o_NAME and called as NAME gets its OVFN stub from the build
   (parts.js's ovstubs: obj/games/TASK/ovfn.inc). Write no stub.
 - **Code in the paged ROM** (A1, 2026-12-08: built/2026-12-08-a1.md). The world, the UI and the senses each have a ROM
@@ -63,7 +63,7 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
   `#pragma code-name (push, "ROMCODE")`: called by jsr as before, a part's code with no stub and no copy. Only code:
   its rodata, data and BSS stay in RAM. Never main or what runs before ovl_load, nor anything the game's library calls
   back or reaches (at.s's imports, ln_way's and wk_reach's functions, a struct rpt's keep), nor a file another task
-  compiles (level.c): build.js's romChecked fails the build and names it. The ROM modules are the game's (rom.txt's
+  compiles (level.c): task.js's romChecked fails the build and names it. The ROM modules are the game's (rom.txt's
   "game" lines), in a chip of their own, U36 (bin/gamerom.bin, banks $60-$7F; a1b, 2026-12-09): a card whose game
   changed needs that chip programmed again, never prom0-2 (the hardware test's checksums leave U36 out). U36 keeps
   its own list of the game's modules (romimg.js's GD_*: $DF00 of bank $60, 15 at most), where dq0lib.inc finds them;
@@ -86,7 +86,7 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
   number means) bumps life.h's SAVE_FORMAT; a new struct written whole to a save goes in hubgen.js's SAVED (the build
   fails at one it doesn't list).
 - **The bank window.** A call between an overlay and a part, or from an overlay into code that maps the hub, can
-  return with the wrong bank in the window. It is the commonest bug class. The emulator's guards (sim/lib/guards.js,
+  return with the wrong bank in the window. It is the commonest bug class. The emulator's guards (hydra-os/sim/lib/guards.js,
   in every test) stop a test at an instruction fetched from the window with no code there, and at a store or a load
   that names the hub's header with another bank in the window; but only where a test goes. Before adding such a
   call, read GAME-CRITIQUE.md's section 6.1 and the fix in 79083a98 (way.c's look_ov: the window kept, the hub put
@@ -96,7 +96,7 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
 
 - **Every behaviour change is checked by transcripts.** Run the suite before and after your change with
   `TRANSCRIPTS=DIR` (each dq0 test's screen saved in DIR), then compare the two folders sentence by sentence with
-  `node sim/tools/sentdiff.js BEFORE AFTER`.
+  `node games/dq0/tools/sentdiff.js BEFORE AFTER`.
 - **Every sentence that differs must be intended, or known noise.** tests/noise.txt lists each noisy test and why:
   the real-time fights, "Something stirs." and "Time passes.", denizens met at other moments, the accepted races (a
   stop landing a step or a thing later in dq0reachstop and dq0tiring), dq0peoplegen's last prompt. A difference
@@ -114,13 +114,13 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
 - **The other cycle budgets are trends** (the user's, 2026-11-17): dq0answer's per-command budgets, dq0traces' step,
   the start's 245M and 325M, and the rest (tests/trends.json). They move with memory layout alone. Don't reshape code
   to pass one. A rise of more than 5% is noted, not failed: say it in your report. Take a measure as the new trend
-  only on purpose (`node sim/tools/trends.js --update NAME`, ../../tests/TESTING.md), with the reason.
+  only on purpose (`node games/dq0/tools/trends.js --update NAME`, ../../hydra-os/tests/TESTING.md), with the reason.
 
 ## Tests
 
 - `node sim/test.js` runs every test (542 at ae74df17), ten minutes or more alone, longer while others build: run it in the
   background. `node sim/test.js NAME ...` runs a few; `--near AREA` and `--changed REF` choose them
-  (../../tests/TESTING.md).
+  (../../hydra-os/tests/TESTING.md).
 - Run the relevant tests while you work, and the whole suite at the end. All must pass, the trends apart.
 - **Loosen no check.** Change an expected string only where your change means it to change.
 - **Add tests for what you build.**

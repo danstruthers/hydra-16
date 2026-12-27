@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 
 const FILE = path.join(__dirname, 'acts.txt');
-const GEN = path.join(__dirname, '..', '..', 'obj', 'gen');
+const GEN = path.join(require('../where.js').OS, 'obj', 'gen');
 const ACT_SIZE = 12;            // (struct act's bytes: time 2, test, steps, loud, noise, den, fatigue, task, tool, hands, told)
 const ACT_STEP = 0x8000;        // (time's flag: so many of the actor's step)
 

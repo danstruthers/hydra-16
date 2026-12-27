@@ -20,15 +20,15 @@
 //                               its target (the headroom rule: time won back before the next feature), and over it,
 //                               listed after the tests (sim/test.js's summary)
 // A test's measures are named by the test (its line, its pace ...).  The file is made again only on purpose, from the
-// last run's measures: node sim/tools/trends.js --update [NAME ...] (sim/tools/trends.js: the measures and their
+// last run's measures: node games/dq0/tools/trends.js --update [NAME ...] (tools/trends.js: the measures and their
 // trends, each rise).  TRENDS_RUN (sim/test.js's: the run's start) marks a run's records, for its summary.
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { defaultBoard } = require('../../../base/sim/lib/machine.js');
+const { defaultBoard } = require('../../../../base/sim/lib/machine.js');
 
-const ROOT = path.join(__dirname, '..', '..');
-const FILE = path.join(ROOT, 'tests', 'trends.json'), DIR = path.join(ROOT, 'obj', 'trends');
+const { OS } = require('../../../where.js');
+const FILE = path.join(__dirname, '..', 'trends.json'), DIR = path.join(OS, 'obj', 'trends');
 const RISE = 0.05, HEADROOM = 0.9;
 const FAST = defaultBoard() === '2.0A' ? 2 : 1;               // (The tests' board's clock against a 1.8D's)
 const D17 = { first: 720000 * FAST, pause: 1790000 * FAST };                // (The user's targets: a command's first letter, a reading's longest pause)
@@ -92,7 +92,7 @@ function summary(names, say = console.log) {
       else if (v > max * HEADROOM) near.push(s);
     }
   }
-  if (rose.length) say('trends: ' + rose.length + ' measure(s) more than ' + RISE * 100 + '% over their trend (tests/trends.json; to take one as it is now: node sim/tools/trends.js --update NAME):\n  ' + rose.join('\n  '));
+  if (rose.length) say('trends: ' + rose.length + ' measure(s) more than ' + RISE * 100 + '% over their trend (tests/trends.json; to take one as it is now: node games/dq0/tools/trends.js --update NAME):\n  ' + rose.join('\n  '));
   if (over.length) say('the D17 targets: ' + over.length + ' measure(s) over their target (failed: time to win back):\n  ' + over.join('\n  '));
   if (near.length) say('the D17 targets: ' + near.length + ' measure(s) past ' + HEADROOM * 100 + '% of their target (the headroom rule: time won back before the next feature):\n  ' + near.join('\n  '));
 }

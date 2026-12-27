@@ -221,6 +221,15 @@ function hylangCard(test, files = {}) {
 // A test's lines typed, each at its prompt, and its expect (as the tools test's)
 const typed = lines => lines.map(l => 'ā' + l[0] + '\r').join('');
 const expected = lines => lines.map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%'));
+// Words looked for in o, each in its turn (after the one before): the first not found pushed on f (name first)
+function inTurn(o, want, f, name = '') {
+  let at = 0;
+  for (const w of want) {
+    const i = o.indexOf(w, at);
+    if (i < 0) { f.push(name + 'not found (in its turn): ' + w); return; }
+    at = i + w.length;
+  }
+}
 // The PC host's report (its note), checked: attaches, damaged frames, repeats
 function pcReport(m, attaches, naks, repeats) {
   const h = m.pc.host, f = [];
@@ -231,13 +240,10 @@ function pcReport(m, attaches, naks, repeats) {
 }
 
 // The ROM disk's bin (/rom/bin): its programs' names, as ls lists them
-function ROM_BIN() {
-  return fs.readFileSync(path.join(TESTS, '..', 'romfs', 'romfs.txt'), 'latin1').split(/\r?\n/).filter(l => /^bin\//.test(l))
-    .map(l => l.split(/\s+/)[0].slice(4)).sort();
-}
+const ROM_BIN = () => require('../../tools/addon.js').romBin();
 
 module.exports = {
   MODULES, IRQ_OFF_MAX, CARD_DIR, SDCARD, sdcardOf, imageCard, RC_LINES, shellCard, hylangCard, clockOf, FAST, defaultBoard,
   bootCard, feventsCard, FEVENTS_LINES, SHELL_KEYS, feBudget, ticksAt,
-  typed, expected, pcReport, ROM_BIN,
+  typed, expected, inTurn, pcReport, ROM_BIN,
 };

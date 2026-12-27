@@ -1,5 +1,5 @@
 # lines.txt - lines the 65C02 meaning (games/dq0c/cmdmean.s) is tried on beside the corpus's, held to the host's
-# (sim/tools/commandwords.js): the lines the old parser (parse.c) was tried on, and the game's commands (its tests'
+# (tools/commandwords.js): the lines the old parser (parse.c) was tried on, and the game's commands (its tests'
 # and its help's).  One a line; # a comment.
 look
 u
