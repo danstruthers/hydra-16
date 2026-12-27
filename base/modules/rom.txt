@@ -5,3 +5,5 @@ init        wozmon
 module      ser         ; (task F: the console's driver)
 module      kdev        ; (task E: the kernel's devices: #m, #n, #p, #|, #e, #s, #t, #r)
 module      wozmon      ; (task 1: the monitor)
+; storage (the disks: #S, #d, #f and HydraFS) is built with them, for a system that names it: the base on its own needs
+; no disk.  HydraOS's rom.txt does, and the base's tests of it add it to this image.

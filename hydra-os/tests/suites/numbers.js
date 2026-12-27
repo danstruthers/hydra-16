@@ -2,7 +2,7 @@
 // numbers.js - the numbers' tests (the library, C's).  (tests.js, the index: the suites in
 // their order; ../lib: the helpers they share)
 'use strict';
-const hydrafs = require('../../sim/tools/hydrafs.js');
+const hydrafs = require('../../../base/tools/hydrafs.js');
 const numtest = require('../numtest.js');
 const { card, imageCard, typed } = require('../lib/common.js');
 

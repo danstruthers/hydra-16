@@ -35,11 +35,11 @@ const fs = require('fs');
 const path = require('path');
 const runner = require('../../base/sim/test.js');
 const { createPcHost } = require('./lib/pchost.js');
-const hydrafs = require('./tools/hydrafs.js');
+const hydrafs = require('../../base/tools/hydrafs.js');
 const romimg = require('../tools/romimg.js');
 const images = require('../../base/tools/images.js');
 const { defaultBoard } = require('../../base/sim/lib/machine.js');
-const romfs = require('../tools/romfs.js');
+const romfs = require('../../base/tools/romfs.js');
 const { readManifest, hwtest } = require('../build.js');
 const { tests, files: testFiles, helpers: testHelpers, IRQ_OFF_MAX, dq0Check } = require('../tests/tests.js');
 const hubown = require('./lib/hubown.js');
@@ -89,7 +89,7 @@ function imageOf(t) {
 // The image tools' sources (an image kept is theirs: a change to them, every image made again)
 let toolsHash = null;
 function imageTools() {
-  return toolsHash || (toolsHash = crypto.createHash('sha1').update(['tools/romimg.js', '../base/tools/romimg.js', 'tools/romfs.js', 'sim/tools/hydrafs.js',
+  return toolsHash || (toolsHash = crypto.createHash('sha1').update(['tools/romimg.js', '../base/tools/romimg.js', '../base/tools/romfs.js', '../base/tools/hydrafs.js',
     'modules/rom.txt']
     .map(f => fs.readFileSync(path.join(ROOT, f), 'latin1')).join('\0')).digest('hex'));
 }

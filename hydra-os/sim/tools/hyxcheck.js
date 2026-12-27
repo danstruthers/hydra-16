@@ -17,7 +17,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const hydrafs = require('./hydrafs.js');
+const hydrafs = require('../../../base/tools/hydrafs.js');
 const { boot } = require('../run.js');
 const { image } = require('../test.js');
 

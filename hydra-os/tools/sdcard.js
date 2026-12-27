@@ -2,10 +2,10 @@
 // ****************************************************************************
 // sdcard.js - HydraOS's SD card image (bin/sdcard.img): the files sdcard/sdcard.txt lists (the samples, the sample
 // songs: romfs.js's manifest format), on a HydraFS of SIZE_MB megabytes in a partition (a partition table in block 0,
-// the volume from block 2048, as sim/tools/hydrafs.js's mkfs -p 0 makes it), so a PC sees a card it knows and leaves
+// the volume from block 2048, as ../base/tools/hydrafs.js's mkfs -p 0 makes it), so a PC sees a card it knows and leaves
 // alone.  Stamped at STAMP, so each build makes the same image, byte for byte; every file read back as its source.
 // The build (build.js) makes it after the samples; the tests that run a sample have it as their card (SD device 0:
-// /sd/0); sim/tools/sdwrite.js writes it to a card on the PC.
+// /sd/0); ../base/tools/sdwrite.js writes it to a card on the PC.
 //
 // Usage: node tools/sdcard.js [OUT]        (after a build: OUT, default bin/sdcard.img)
 // From Node: build(root, out) gives { files, bytes, written } (written: false if the image was already that)
@@ -13,8 +13,8 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const hydrafs = require('../sim/tools/hydrafs.js');
-const romfs = require('./romfs.js');
+const hydrafs = require('../../base/tools/hydrafs.js');
+const romfs = require('../../base/tools/romfs.js');
 
 const SIZE_MB = 16;                                          // The volume (the image is 1M more: the partition's start)
 const LABEL = 'HYDRA-16';

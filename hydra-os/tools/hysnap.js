@@ -21,7 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const romimg = require('./romimg.js');
-const romfs = require('./romfs.js');
+const romfs = require('../../base/tools/romfs.js');
 
 const BANK = 0x4000, WINDOW = 0xA000, MAX_BANKS = 8;
 const HX = { TYPE: 5, FLAGS: 6, ABI: 7, LOAD: 8, LENGTH: 10, BANKS: 33, VERSION: 34, NAME: 36, SIZE: 48 };

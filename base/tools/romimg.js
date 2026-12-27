@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // ****************************************************************************
 // romimg.js - the paged ROM image: the module directory in bank 0, the modules, run in place
-// (docs/design/reimplementation-from-scratch.md, §11), and a ROM disk's volume after them, if the system has one
-// (HydraOS's: its tools/romfs.js, given as romfsLib; hydra-os/tools/romimg.js gives it).
+// (docs/design/reimplementation-from-scratch.md, §11), and a ROM disk's volume after them (romfs.js), if the
+// system has one.
 //
 //   bank 0, $A000-$A1FF   block 0: a signature line, and the ROM disk's partition table (romfs.js)
 //   bank 0, $A200-$A9FF   the module directory (include/layout.inc: MD_*, ME_*): "HYMD", its version (2), the count,
@@ -41,15 +41,15 @@
 // is its 512K from k * 512K (build.js writes each to bin/promK.bin, the game's chip to bin/gamerom.bin: images.js's
 // chipFile).
 //
-// Usage: node tools/romimg.js OUT.bin --init NAME [--hwtest HWTEST.bin] [--romfs MANIFEST
-//        --romfs-lib ROMFS.js] [--game NAME ...] MODULE.bin ...  (--list: what's where)
-// From Node: build({ modules: [Buffer, ...], init: 'name', hwtest, romfs: romfs.js's files, romfsLib: romfs.js,
+// Usage: node tools/romimg.js OUT.bin --init NAME [--hwtest HWTEST.bin] [--romfs MANIFEST]
+//        [--game NAME ...] MODULE.bin ...  (--list: what's where)
+// From Node: build({ modules: [Buffer, ...], init: 'name', hwtest, romfs: romfs.js's files,
 // game: [the game's modules' names] }) gives { image, entries, disk, banks, chips, sysChips } (disk: the ROM disk,
 // its files read back from the image: romfs.js's readBack, or null; banks: the system's banks used, in socket order;
 // chips: the image's 512K chips, U36's with a game; sysChips: the system's, from chip 0).
 'use strict';
 const fs = require('fs');
-const path = require('path');
+const romfs = require('./romfs.js');
 
 const BANK = 0x4000, WINDOW = 0xA000, PAGE = 0x2000;
 const MD_BASE = 0xA200, MD_VERSION = 2, MD_MAX = 127, ME_SIZE = 16, NAME_LEN = 12, ME_PAGE = 15, DIR_NAME_MAX = 10;
@@ -170,8 +170,7 @@ function put(image, bank, addr, bytes) {
 // boot: names of drivers the kernel is to start at boot, as if their headers had HF_BOOT (a test's image, whose init
 // isn't the one that would start them), or none.
 // hwtest: the hardware test (build.js's hwtest()), or none
-function build({ modules, init, boot = [], hwtest, romfs: files, romfsLib: romfs, game = [] }) {
-  if (files && !romfs) throw new Error('a ROM disk needs its builder (romfsLib: HydraOS\'s tools/romfs.js)');
+function build({ modules, init, boot = [], hwtest, romfs: files, game = [] }) {
   const entries = modules.map((m, i) => readHeader(m.data || m, m.file || 'module ' + i));
   for (const e of entries) e.game = game.includes(e.name);
   const games = entries.some(e => e.game), top = games ? GAME_BANK : ROM_BANKS;   // (The system's banks end at U36's)
@@ -272,21 +271,19 @@ function gameList(image) {
 
 function main(argv) {
   const out = argv[0], mods = [];
-  let init = null, list = false, hwtest = null, files = null, romfs = null;
+  let init = null, list = false, hwtest = null, files = null;
   const game = [];
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--init') init = argv[++i];
     else if (argv[i] === '--list') list = true;
     else if (argv[i] === '--hwtest') hwtest = fs.readFileSync(argv[++i]);
     else if (argv[i] === '--romfs') files = argv[++i];
-    else if (argv[i] === '--romfs-lib') romfs = require(path.resolve(argv[++i]));
     else if (argv[i] === '--game') game.push(argv[++i]);
     else mods.push(argv[i]);
   }
-  if (!out || !mods.length) { console.error('usage: romimg.js OUT.bin [--init NAME] [--hwtest HWTEST.bin] [--romfs MANIFEST --romfs-lib ROMFS.js] [--game NAME ...] [--list] MODULE.bin ...'); process.exit(2); }
-  if (files && !romfs) throw new Error('--romfs: with --romfs-lib (HydraOS\'s tools/romfs.js)');
+  if (!out || !mods.length) { console.error('usage: romimg.js OUT.bin [--init NAME] [--hwtest HWTEST.bin] [--romfs MANIFEST] [--game NAME ...] [--list] MODULE.bin ...'); process.exit(2); }
   const { image, entries, disk } = build({ modules: mods.map(f => ({ file: f, data: fs.readFileSync(f) })), init, hwtest,
-    romfs: files && romfs.manifest(files), romfsLib: romfs, game });
+    romfs: files && romfs.manifest(files), game });
   fs.writeFileSync(out, image);
   if (list) for (const e of entries)
     console.log('bank ' + e.bank.toString(16).padStart(2, '0') + (e.page ? ' +$' + (e.page * 256).toString(16).toUpperCase().padStart(4, '0') : '       ') + '  ' + TYPES[e.type].padEnd(8) + e.name.padEnd(12) + e.data.length + ' bytes' + (e.name === init ? '  (init)' : '') + (e.game ? '  (U36\'s list, not the directory)' : ''));

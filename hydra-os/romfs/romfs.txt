@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; romfs.txt - the ROM disk's files (tools/romfs.js): a line a file, its path on the ROM disk (/rom), then its source,
+; romfs.txt - the ROM disk's files (../base/tools/romfs.js): a line a file, its path on the ROM disk (/rom), then its source,
 ; relative to this folder; ';' starts a comment.  The build makes a read-only HydraFS volume of them in the paged ROM,
 ; in the banks after the modules (the disk x: mount '#f' /rom x), and reads every file back from the image to check
 ; it.  The directories are made for the paths.  "bare" after the source: without the comments in its code (its header
@@ -17,8 +17,8 @@ lib/surf/help.idml  ../surfer/surf.idml   ; ... and surf's
 lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc ; as's include files (/lib/as: .include finds them there): the SDK's ...
 lib/as/hyx2.inc     ../../base/sdk/asm/hyx2.inc
 lib/as/macros.inc   ../../base/sdk/asm/macros.inc
-lib/as/toollib.inc  ../sdk/asm/toollib.inc
-lib/as/toollib.s    ../sdk/asm/toollib.s bare
+lib/as/toollib.inc  ../../base/sdk/asm/toollib.inc
+lib/as/toollib.s    ../../base/sdk/asm/toollib.s bare
 lib/as/srvlib.inc   ../../base/sdk/asm/srvlib.inc
 lib/as/srvlib.s     ../../base/sdk/asm/srvlib.s bare
 lib/as/nslib.s      ../sdk/asm/nslib.s bare

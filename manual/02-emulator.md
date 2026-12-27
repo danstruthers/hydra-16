@@ -325,7 +325,7 @@ When you start the terminal emulator without any `--sd` option, it uses HydraOS'
 a card of your own that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
 
 ```text
-node hydra-os/sim/tools/hydrafs.js mkfs mycard.img 32 MYCARD
+node base/tools/hydrafs.js mkfs mycard.img 32 MYCARD
 node hydra-os/sim/run.js -i --sd mycard.img
 ```
 
@@ -346,9 +346,9 @@ save there stays in `mycard.img`.
 | `import IMAGE FOLDER [PATH]` | Copies a whole folder from your PC onto the card |
 | `check IMAGE` | Checks the card for errors |
 
-To put an image onto a real SD card for a real Hydra, use `hydra-os/sim/tools/sdwrite.js`, or any "disk imager"
-program. First, `node hydra-os/sim/tools/sdwrite.js --list` lists your PC's disks, so you can find the card. Then
-`node hydra-os/sim/tools/sdwrite.js IMAGE DISK` writes the image. Before it writes anything, it checks that the disk
+To put an image onto a real SD card for a real Hydra, use `base/tools/sdwrite.js`, or any "disk imager"
+program. First, `node base/tools/sdwrite.js --list` lists your PC's disks, so you can find the card. Then
+`node base/tools/sdwrite.js IMAGE DISK` writes the image. Before it writes anything, it checks that the disk
 really is a removable card, and asks you to confirm.
 
 > **CAUTION:** Writing an image to a disk erases everything that was on the disk. Make very sure you choose the SD

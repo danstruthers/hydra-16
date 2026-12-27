@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const hydrafs = require('../../sim/tools/hydrafs.js');
+const hydrafs = require('../../../base/tools/hydrafs.js');
 const { VT, DEC_ASCII } = require('../../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../../base/sim/lib/win32in.js');
 const { card, CARD_DIR, OLD_CARDS, imageCard, hylangCard, typed, expected, pcReport, clockOf, shellCard } = require('../lib/common.js');

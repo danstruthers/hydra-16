@@ -250,7 +250,7 @@ fractions and decimals, in any base.
 | `docs/` | This book; `docs/design/` the design notes and plans |
 | `manual/` | The four books for users, students and teachers: the User's and Builder's Manual, the Student Companion, the Educator's Course Guide and the Technical Reference |
 | `board/` | The KiCad 9 schematics and PCBs: the main board (revision 2.0A), the memory card (and 1.8D's memory daughter card), the bus breakout card, the Vera X glue board |
-| `base/` | The base: the kernel (`kernel/`), the system calls' specification (`spec/`), `ser`, `kdev` and `wozmon` (`modules/`), the emulator (`sim/`), its tests, its ROM images (`bin/`) |
+| `base/` | The base: the kernel (`kernel/`), the system calls' specification (`spec/`), `ser`, `kdev`, `storage` and `wozmon` (`modules/`), the emulator (`sim/`), its tests, its ROM images (`bin/`) |
 | `hydra-os/` | HydraOS: its modules, its ROM disk (`romfs/`) and SD card (`sdcard/`), the SDKs (`sdk/`), its tests, its ROM images (`bin/`) |
 | `old/` | The Hydra's first operating system (the 1.8C software), kept as it was |
 
@@ -399,7 +399,7 @@ upper
 hello from C, world
 ```
 
-On a board, write the same card to a real SD card with `node sim/tools/sdwrite.js` (see
+On a board, write the same card to a real SD card with `node ../base/tools/sdwrite.js` (see
 [chapter 8](08-emulator.md)).
 
 ### Tasks and windows

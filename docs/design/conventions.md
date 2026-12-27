@@ -171,7 +171,7 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   change the runtime's scratch (`ptr1`-`ptr4`, `tmp1`-`tmp4`); one that cc65's own assembly calls (`_cputc`,
   `_fgetc`) keeps what that code keeps across it (`ptr1`-`ptr4`, `tmp1`), so it's in assembly, or saves them
   around its C.
-* **The tools** (`modules/NAME`, or `programs/NAME` for the ROM disk) are built on `sdk/asm/toollib.s`
+* **The tools** (`modules/NAME`, or `programs/NAME` for the ROM disk) are built on the base's `sdk/asm/toollib.s`
   (`toollib.inc` at the top, for its zero page; `toollib.s` at the end), and behave as Plan 9's: flags first
   (`-abc`), then names; a name that fails is said on fd 2 as `tool: name: why` and the rest go on, the tool ending
   with code 1; a write to fd 1 that fails is `tool: write error: why`, and the tool ends with `write error`; a bad

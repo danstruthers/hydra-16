@@ -59,7 +59,7 @@ function compile(themes, opt = {}) {
 
 // The machine run on themes (not kept yet): its answers, as compile's
 function run(themes, opt, { ROOT, at, themec, beasts, styles, mods }) {
-  const romimg = require('./romimg.js'), romfs = require('./romfs.js'), hydrafs = require('../sim/tools/hydrafs.js');
+  const romimg = require('./romimg.js'), romfs = require('../../base/tools/romfs.js'), hydrafs = require('../../base/tools/hydrafs.js');
   const { hwtest } = require('../../base/build.js'), images = require('../../base/tools/images.js');
   const { boot } = require('../sim/run.js');
   const bios = opt.bios || images.bios(ROOT, images.built(ROOT), '1.8D');

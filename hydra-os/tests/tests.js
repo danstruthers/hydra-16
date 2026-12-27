@@ -60,7 +60,7 @@ const SUITES = [
 const files = {}, tests = [];
 for (const f of SUITES) { const list = require('./' + f).tests; files['hydra-os/tests/' + f] = list; tests.push(...list); }
 
-module.exports = { IRQ_OFF_MAX, tests, files, helpers: ['hydra-os/tests/lib/common.js', 'hydra-os/tests/lib/dq0.js'], dq0Check, sdcardOf,
+module.exports = { IRQ_OFF_MAX, tests, files, helpers: ['base/tests/lib/cards.js', 'hydra-os/tests/lib/common.js', 'hydra-os/tests/lib/dq0.js'], dq0Check, sdcardOf,
   dq0Rec };                                         // (sdcardOf: sim/tools/soak.js's games, the SD card's in device 0; dq0Rec: its scenes')
 
 // The tests that run a sample, or play a song of the SD card's: its image in SD device 0

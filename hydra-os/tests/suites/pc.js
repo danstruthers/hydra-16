@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const hydrafs = require('../../sim/tools/hydrafs.js');
+const hydrafs = require('../../../base/tools/hydrafs.js');
 const { createXmodemPeer } = require('../../sim/lib/xmpeer.js');
 const { gridOf } = require('../gridhost.js');               // (/grid's hosts, no network)
 const { bmxOf, read: readBmx, toolChecks } = require('../bmx.js');         // (surf's pictures, and the PC tool that makes them)

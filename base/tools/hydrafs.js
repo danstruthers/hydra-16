@@ -26,7 +26,7 @@
 //
 // As a module: require('./hydrafs.js') gives { mkfs, Volume }, e.g. for the tests' cards; setNow(s) stamps
 // everything with s (seconds since 2000) instead of the PC's time, for an image that builds the same each time.
-// A Volume also serves an image to a Hydra as /pc (pcfs.js: the PC tool's FOLDER can be an image): for that it
+// A Volume also serves an image to a Hydra as /pc (HydraOS's sim/tools/pcfs.js: the PC tool's FOLDER can be an image): for that it
 // reads and writes at any offset (into a hole too), sets a file's length, renames, and sets the read-only bit;
 // what it can't do it says with a Node.js error's code (ENOENT, ENOTDIR, EEXIST, ENOTEMPTY, ENOSPC, EINVAL,
 // ENAMETOOLONG, EPERM), which pcfs.js makes the Hydra's error.
@@ -527,7 +527,9 @@ function main(argv) {
   } finally { v.close(); }
 }
 
-if (require.main === module) {
-  try { main(process.argv.slice(2)); } catch (e) { console.error('hydrafs: ' + e.message); process.exit(1); }
+// (hydra-os/sim/tools/hydrafs.js, where it was, runs this too)
+function cli(argv) {
+  try { main(argv); } catch (e) { console.error('hydrafs: ' + e.message); process.exit(1); }
 }
-module.exports = { mkfs, Volume, MODE_DIR, MODE_APPEND, MODE_RO, PART_TYPE, mbrParts, mbrMake, stampText, HOLE, setNow };
+if (require.main === module) cli(process.argv.slice(2));
+module.exports = { cli, mkfs, Volume, MODE_DIR, MODE_APPEND, MODE_RO, PART_TYPE, mbrParts, mbrMake, stampText, HOLE, setNow };

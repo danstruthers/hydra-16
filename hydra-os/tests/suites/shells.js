@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const hydrafs = require('../../sim/tools/hydrafs.js');
+const hydrafs = require('../../../base/tools/hydrafs.js');
 
 // Lines typed at a prompt, each once the prompt before it is out; and what each prints, for expect
 const typed = lines => lines.map(l => '\u0101' + l[0] + '\r').join('');

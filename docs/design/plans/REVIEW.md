@@ -868,7 +868,13 @@ must come out byte for byte as before, which is the best check there is that a m
 **How far it's got (27 December 2026):** 1 and 3 are done, and so is 4, but for the PDFs, which are made at the next
 release with `docpdf.js --tag`.  All 1,521 of the books' examples were run again on the merged system.  The
 whole suite passed on both boards with the folder renamed (the game's keyboard fix, merged after it, has had its own
-tests only); 2 is done when GitHub's own checks have a green run.  5 is next.
+tests only); 2 is done when GitHub's own checks have a green run.
+
+5 is done too: every ROM image and the card came out byte for byte the same, `base/` copied out on its own builds and
+passes, and `spi`, `disk` and `fs` are its tests now (37 in all, on a ROM of its own with `storage` in it).  `load` and
+`runalarm` stay in HydraOS until step 6, since the base can't build programs that run from RAM yet.  The two card
+images from the first system that `fs` reads are copied to `base/tests/cards`, so step 9 has only the two songs left to
+move.  6 is next.
 
 **If step 1 can't come soon,** do step 2 and mend the faults, and move no files till it has: after the rename, that
 merge has 380 conflicts, or 34 with a Git setting that then leaves 19 files silently behind in `reborn/`.  The reviewer

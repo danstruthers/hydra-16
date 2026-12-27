@@ -354,7 +354,7 @@ result is the same, and prints a table of their times by kind ([how fast](06-lan
 
 ## The PC tools
 
-In `hydra-os/sim/tools/`:
+In `hydra-os/sim/tools/`, but the two for cards, which are the base's, in `base/tools/`:
 
 | Tool | What it does |
 | :--- | :----------- |
@@ -417,12 +417,12 @@ it.  In Git Bash, which makes a Windows path of a word that starts with `/`, lea
 ### hydrafs.js: card images
 
 ```
-$ node sim/tools/hydrafs.js mkfs card.img 16 MYCARD   # a new 16 MB HydraFS image, labelled
-$ node sim/tools/hydrafs.js put card.img hello.hyx bin # a PC file into the image's /bin
-$ node sim/tools/hydrafs.js import card.img myfolder   # a whole folder tree
-$ node sim/tools/hydrafs.js ls card.img -l bin
-$ node sim/tools/hydrafs.js get card.img notes.txt notes.txt
-$ node sim/tools/hydrafs.js check card.img
+$ node ../base/tools/hydrafs.js mkfs card.img 16 MYCARD   # a new 16 MB HydraFS image, labelled
+$ node ../base/tools/hydrafs.js put card.img hello.hyx bin # a PC file into the image's /bin
+$ node ../base/tools/hydrafs.js import card.img myfolder   # a whole folder tree
+$ node ../base/tools/hydrafs.js ls card.img -l bin
+$ node ../base/tools/hydrafs.js get card.img notes.txt notes.txt
+$ node ../base/tools/hydrafs.js check card.img
 ```
 
 `mkfs ... -p FATMB` puts the HydraFS in a partition after a FAT one, so the card works in a PC too.  Paths start at the
@@ -432,8 +432,8 @@ emulator, and what `sdwrite.js` writes to a card.
 ### sdwrite.js: an image onto a card
 
 ```
-$ node sim/tools/sdwrite.js --list                    # the PC's disks; the removable ones marked
-$ node sim/tools/sdwrite.js bin/sdcard.img 3          # the image onto disk 3 (Windows' number)
+$ node ../base/tools/sdwrite.js --list                # the PC's disks; the removable ones marked
+$ node ../base/tools/sdwrite.js bin/sdcard.img 3      # the image onto disk 3 (Windows' number)
 ```
 
 It writes the image to the card's first blocks, raw, then reads them back and compares.  It asks for the disk's number

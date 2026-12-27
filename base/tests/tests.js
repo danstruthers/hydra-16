@@ -1,6 +1,7 @@
 // ****************************************************************************
 // tests.js - the base's regression tests (sim/test.js runs them; HydraOS's runner too, before its own): each boots
-// the base's paged ROM image (modules/rom.txt: ser, wozmon; less its without, with its own modules: tests/mod's), its
+// the base's paged ROM image (modules/rom.txt: ser, kdev, wozmon; less its without, with its own modules: tests/mod's, or one the base has and
+// rom.txt doesn't name, storage; and a ROM disk of its romfs files, if it has any), its
 // init, and is judged on its output (expect: every one of these in it; or its init's "PASS"/"FAIL" line, and its "ok"
 // and "not ok" lines), its budgets, and its own checks (check).  Input: machine.input, as run.js --input's: ā waits
 // for a prompt (the output ending with "> "), Ā for 2M cycles.
@@ -9,6 +10,8 @@ const fs = require('fs');
 const path = require('path');
 
 const BIOS_JS_ONLY = 'its BIOS ROM is bytes made here, and the danlang emulator reads a file';
+const hydrafs = require('../tools/hydrafs.js');
+const { card, imageCard } = require('./lib/cards.js');
 const images = require('../tools/images.js'), ROOT = require('path').join(__dirname, '..');
 const bios20 = () => images.bios(ROOT, images.built(ROOT), '2.0A');   // (A 2.0A board's BIOS ROM, for the chip the tests' machines have)
 const IRQ_OFF_MAX = 200;                                      // The longest IRQs-off stretch after the boot, in cycles
@@ -44,6 +47,48 @@ const hwtShows = (out, lines) => lines.filter(l => !shown(out).includes(l)).map(
 // A BIOS ROM's image with W line bit n stuck low, its pages of size bytes; or with a bad byte at a place
 const wStuck = (b, n, size) => Buffer.concat([...Array(b.length / size).keys()].map(p => b.subarray((p & ~(1 << n)) * size, ((p & ~(1 << n)) + 1) * size)));
 const badByte = (b, at) => { b[at] ^= 0x10; return b; };
+
+// The disk tests' (storage: the disk driver, which their image has beside the base's own modules): its ROM disk's files,
+// and its cards
+const ROM_FILES = [{ path: '/README', src: 'tests.js', data: Buffer.from('The Hydra-16\'s ROM disk (a test\'s)\n') }];
+const CARD_DIR = path.join(ROOT, 'obj', 'cards'), OLD_CARDS = path.join(__dirname, 'cards');
+const DISK_CARDS = [card(0, 2048, false, (n, i) => n * 7 + i), card(1, 4096, true, (n, i) => n * 13 + i + 1)];
+
+// The fs test's cards: 0, a HydraFS made by the PC tool (hello.txt, games/star.txt, big.bin: byte i is i * 7); 1, blank;
+// 2 and 3, cards made long ago (cards/: a version 1 volume, a version 2 one), copies; 4, partitioned (a FAT
+// partition first, the PC's, then the HydraFS: part.txt); 5, the version 1 card with a cluster marked in use that
+// nothing uses (a lost one, for the check to find); 6, a blank 1 GB card
+function fsCards() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f0 = path.join(CARD_DIR, 'fs0.img'), f1 = path.join(CARD_DIR, 'fs1.img');
+  const f2 = path.join(CARD_DIR, 'fs2.img'), f3 = path.join(CARD_DIR, 'fs3.img');
+  hydrafs.mkfs(f0, 8, 'TESTS', undefined, true);
+  const v = new hydrafs.Volume(f0);
+  v.put('hello.txt', Buffer.from('hello, hydrafs\n'));
+  v.mkdir('games');
+  v.put('games/star.txt', Buffer.from('a star\n'));
+  v.put('big.bin', Buffer.from(Array.from({ length: 9000 }, (_, i) => (i * 7) & 0xFF)));
+  v.close();
+  fs.writeFileSync(f1, Buffer.alloc(512));
+  fs.copyFileSync(path.join(OLD_CARDS, 'tests-v1.img'), f2);
+  fs.copyFileSync(path.join(OLD_CARDS, 'quick-v2.img'), f3);
+  const f4 = path.join(CARD_DIR, 'fs4.img'), f5 = path.join(CARD_DIR, 'fs5.img'), f6 = path.join(CARD_DIR, 'fs6.img');
+  hydrafs.mkfs(f4, 8, 'PART', undefined, true, 1);
+  const v4 = new hydrafs.Volume(f4);
+  v4.put('part.txt', Buffer.from('in a partition\n'));
+  v4.close();
+  fs.copyFileSync(path.join(OLD_CARDS, 'tests-v1.img'), f5);
+  const v5 = new hydrafs.Volume(f5);
+  let lost = 1000;
+  while (v5.used(lost)) lost++;
+  v5.setUsed(lost, true);
+  v5.freeCount = v5.freeCount - 1;
+  v5.close();
+  fs.writeFileSync(f6, Buffer.alloc(512));
+  return [imageCard(0, f0, 16384), imageCard(1, f1, 8192), imageCard(2, f2, 131072), imageCard(3, f3, 131072),
+    imageCard(4, f4, 16384), imageCard(5, f5, 131072), imageCard(6, f6, 2097152)];
+}
 
 module.exports = {
   IRQ_OFF_MAX,
@@ -249,6 +294,67 @@ module.exports = {
       name: 'kcopy', what: 'spike S2: copying between tasks',
       init: 't_kcopy', cycles: 40e6,
       budgets: [{ what: 'kcopy, 4096 bytes (DBG_KCOPY)', from: '<kc', to: 'kc>', per: 4096, max: 40.1 }],
+    },
+    {
+      name: 'spi', what: 'SPI and #S (storage): transactions, kept bytes, modes 0 and 3, one open at a time, the time a byte takes',
+      init: 't_spi', modules: ['storage'], cycles: 30e6, machine: { spiEcho: [3, 9] },
+      // (The bit loops, on either board: 18 cycles a bit in, 33 out; the rest is the request and the copy to or from the client.  At
+      // 7.16 MHz the receive loop is padded, 8 cycles a bit, to keep SCLK under an SD card's 400 kHz)
+      budgets: [{ what: 'SPI, 256 bytes clocked in (READ), a byte', from: '<rx', to: 'rx>', minus: ['<b0', 'b0>'], per: 256,
+        max: o => o.clock === 2 ? 280 + 64 : 280 },
+        { what: 'SPI, 256 bytes sent (WRITE), a byte', from: '<tx', to: 'tx>', minus: ['<b0', 'b0>'], per: 256, max: 430 }],
+    },
+    {
+      // (A card: the bit loops, 144 cycles a byte in; the old system's was 298 cycles a byte, in 256-byte reads.  A 2.0A's
+      // shift register, 24)
+      name: 'disk', what: 'the disks (storage): #d, the ROM disk, SD cards (SDHC and SDSC), RAM disks, their ctl files, the time a byte takes',
+      init: 't_disk', modules: ['storage'], romfs: ROM_FILES, cycles: 60e6, machine: { sd: DISK_CARDS, spiEcho: [3] },
+      // (A card's block read is kept in the storage driver's cache too: about 16 cycles a byte more)
+      budgets: [{ what: 'a card, 4096 bytes read (8 blocks), a byte', from: '<card', to: 'card>', minus: ['<b0', 'b0>'], per: 4096,
+        max: o => o.clock === 2 ? 115 : 300 },
+        { what: 'the same again, from the cache, a byte', from: '<hit', to: 'hit>', minus: ['<b0', 'b0>'], per: 4096, max: 80 },
+        { what: 'a RAM disk, 4096 bytes read, a byte', from: '<ram', to: 'ram>', minus: ['<b0', 'b0>'], per: 4096, max: 70 }],
+      check() {
+        const f = [], c0 = DISK_CARDS[0].data, c1 = DISK_CARDS[1].data;
+        const has = (d, at, text) => [...text].every((ch, i) => d[at + i] === ch.charCodeAt(0));
+        if (!has(c0, 508, '0123456789')) f.push('card 0: not 0123456789 at 508 (across blocks 0 and 1)');
+        if (!c0.subarray(4096, 4608).every(b => b === 0x5A)) f.push('card 0: block 8 not all Z');
+        if (!has(c0, 2048 * 512 - 2, 'en')) f.push('card 0: not "en" at its end');
+        if (c0[512 + 10] !== ((7 + 10) & 0xFF)) f.push('card 0: block 1 changed past the write');
+        if (!has(c1, 5 * 512 + 10, 'sdsc')) f.push('card 1: not sdsc at byte 10 of block 5');
+        return f;
+      },
+    },
+    {
+      name: 'fs', what: 'HydraFS (#f): files and directories, create, write, holes, remove, rename, a length, format, label, check, old cards, mounts',
+      init: 't_fs', modules: ['storage'], romfs: ROM_FILES, cycles: 600e6,
+      get machine() { this.cards = fsCards(); return { sd: this.cards }; },
+      budgets: [{ what: 'a HydraFS file, 8192 bytes read from a card (512 a READ), a byte', from: '<file', to: 'file>', minus: ['<b0', 'b0>'],
+        per: 8192, max: o => o.clock === 2 ? 110 : 290 }],
+      check() {
+        const f = [];
+        for (const c of this.cards) c.save();
+        const text = (v, p) => { const e = v.tryWalk(p); return e ? v.read(e).toString('latin1') : null; };
+        const each = (i, what) => { const v = new hydrafs.Volume(this.cards[i].file); for (const p of v.check()) f.push('card ' + i + ': ' + p); what(v); v.close(); };
+        each(0, v => {
+          if (text(v, 'renamed.txt') !== 'trunc') f.push('card 0: renamed.txt isn\'t "trunc"');
+          if (v.tryWalk('new.txt') || v.tryWalk('dir')) f.push('card 0: new.txt or dir is still there');
+          if (text(v, 'hello.txt') !== 'hello, hydrafs\n') f.push('card 0: hello.txt changed');
+        });
+        each(1, v => {
+          if (v.label !== 'NEW NAME') f.push('card 1: its label is "' + v.label + '"');
+          if (v.version !== 1) f.push('card 1: version ' + v.version + ' (a full format makes version 1)');
+          if (text(v, 'a.txt') !== 'on card 1') f.push('card 1: a.txt isn\'t "on card 1"');
+        });
+        for (const i of [2, 3]) each(i, v => { if (text(v, 'hydra.txt') !== 'from reborn') f.push('card ' + i + ': hydra.txt isn\'t "from reborn"'); });
+        each(4, () => {});
+        each(5, () => {});
+        each(6, v => {
+          if (v.label !== 'BIG' || v.version !== 2) f.push('card 6: label "' + v.label + '", version ' + v.version + ' (BIG, 2)');
+          if (text(v, 'big.txt') !== 'on a big card') f.push('card 6: big.txt isn\'t "on a big card"');
+        });
+        return f;
+      },
     },
   ],
 };

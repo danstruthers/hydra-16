@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const hydrafs = require('../sim/tools/hydrafs.js');
+const hydrafs = require('../../base/tools/hydrafs.js');
 const numfmt = require('../sim/tools/numfmt.js');
 const R = require('../sim/tools/numref.js');
 const { readNumbers } = require('../tools/apigen.js');

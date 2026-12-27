@@ -56,6 +56,10 @@ The base is:
 * **The board's emulator and a test runner**, so the base builds and tests on its own (below).
 * **Its documents**: the kernel's reference and how to build an OS on it.
 
+*(Since 27 December 2026 the disk driver, HydraFS with it, is the base's too: [REVIEW.md](REVIEW.md), 8.2.  The kernel's
+loader is in the base and had nothing to load without a disk.  The base on its own still leaves it out of its ROM; a
+system that wants disks names it.  Its PC tools and `toollib` came with it.)*
+
 Everything else is HydraOS's and stays in `/reborn`: the other drivers (storage, kdev, snd, gpio, vid, input), init,
 the shells and languages, the tools, the ROM disk, the C SDK, the numbers and asm libraries, the window system.
 

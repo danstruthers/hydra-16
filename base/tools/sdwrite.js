@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // ****************************************************************************
-// sdwrite.js - an SD card image onto a card in the PC's reader: HydraOS's (bin/sdcard.img: the samples, songs and benchmarks), or
-// any (sim/tools/hydrafs.js makes them; one read from a card, the run.js --sd file a test left).  It writes the image
+// sdwrite.js - an SD card image onto a card in the PC's reader: HydraOS's (hydra-os/bin/sdcard.img: the samples, songs and
+// benchmarks), or any (hydrafs.js makes them; one read from a card, the run.js --sd file a test left).  It writes the image
 // to the card's first blocks, raw, as a disk imager would, then reads them back and compares.  For the card's own
 // files, without writing it whole, hydrafs.js puts and gets them in an image.
 //
-// Usage: node sim/tools/sdwrite.js --list
-//        node sim/tools/sdwrite.js IMAGE DISK [--yes] [--force] [--no-verify] [--dry-run]
+// Usage (from the repository's top): node base/tools/sdwrite.js --list
+//        node base/tools/sdwrite.js IMAGE DISK [--yes] [--force] [--no-verify] [--dry-run]
 //   --list        the PC's disks: number or device, size, bus, model, and what it's mounted as; the removable ones
 //                 marked (an SD card in a reader is one)
-//   IMAGE         the image (bin/sdcard.img)
+//   IMAGE         the image (hydra-os/bin/sdcard.img)
 //   DISK          the card: on Windows its disk number (--list's 3, or \\.\PhysicalDrive3); on Linux its device
 //                 (/dev/sdb, /dev/mmcblk0); on macOS its disk (/dev/disk4).  Or a file (another image), to try it
 //   --yes         don't ask (it asks for the disk's number, or its name, typed again)
@@ -79,7 +79,7 @@ function list() {
   for (const d of all)
     console.log((d.id + (d.removable ? ' *' : '')).padEnd(18) + gb(d.size).padStart(10) + '  ' + d.bus.padEnd(10) + d.model +
       (d.mounts.length ? '  (' + d.mounts.join(' ') + ')' : '') + (d.system ? '  [the system\'s]' : ''));
-  console.log('* removable: a card in a reader is one.  Write one: node sim/tools/sdwrite.js IMAGE ' + (win ? 'NUMBER' : 'DEVICE'));
+  console.log('* removable: a card in a reader is one.  Write one: node base/tools/sdwrite.js IMAGE ' + (win ? 'NUMBER' : 'DEVICE'));
 }
 
 // ---- Writing
@@ -146,10 +146,10 @@ async function main(argv) {
     else if (a === '--force') opt.force = true;
     else if (a === '--no-verify') opt.verify = false;
     else if (a === '--dry-run') opt.dry = true;
-    else if (a.startsWith('--')) throw new Error(a + '?  (see the top of sim/tools/sdwrite.js)');
+    else if (a.startsWith('--')) throw new Error(a + '?  (see the top of base/tools/sdwrite.js)');
     else args.push(a);
   }
-  if (args.length !== 2) throw new Error('usage: node sim/tools/sdwrite.js --list, or IMAGE DISK [--yes] [--force] [--no-verify] [--dry-run]');
+  if (args.length !== 2) throw new Error('usage: node base/tools/sdwrite.js --list, or IMAGE DISK [--yes] [--force] [--no-verify] [--dry-run]');
   const img = fs.readFileSync(args[0]);
   if (!img.length || img.length % 512) throw new Error(args[0] + ': not a disk image (its length isn\'t whole 512-byte blocks)');
   console.log(args[0] + ': ' + mb(img.length) + ', ' + describe(img));
@@ -168,7 +168,7 @@ async function main(argv) {
   // A disk: the checks
   const id = win ? target.replace(/^\\\\\.\\PhysicalDrive/i, '') : target;
   const d = disks().find(x => x.id === id || x.dev === target);
-  if (!d) throw new Error('no disk ' + target + ' (node sim/tools/sdwrite.js --list)');
+  if (!d) throw new Error('no disk ' + target + ' (node base/tools/sdwrite.js --list)');
   const what = d.id + ': ' + gb(d.size) + ', ' + (d.bus + ' ' + d.model).trim() + (d.mounts.length ? ' (' + d.mounts.join(' ') + ')' : '');
   if (d.system) throw new Error(what + ' is the disk the system is on: never');
   if (!d.removable && !opt.force) throw new Error(what + ' isn\'t removable (an SD card in a reader is): --force, if you mean it');
@@ -186,5 +186,7 @@ async function main(argv) {
   console.log('done: ' + d.id + (mac ? ' (diskutil eject ' + d.id + ' before you take it out)' : ' (eject it before you take it out)'));
 }
 
-if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error('sdwrite: ' + e.message); process.exit(1); });
-module.exports = { disks, describe };
+// (hydra-os/sim/tools/sdwrite.js, where it was, runs this too)
+const cli = argv => main(argv).catch(e => { console.error('sdwrite: ' + e.message); process.exit(1); });
+if (require.main === module) cli(process.argv.slice(2));
+module.exports = { cli, disks, describe };

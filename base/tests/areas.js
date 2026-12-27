@@ -8,7 +8,10 @@
 const rules = [
   ['base/tests/tests.js', ['entries', 'tiers']],
   ['base/tests/areas.js', ['*']],
+  ['base/tests/lib/', ['entries', 'tiers']],
+  ['base/tests/cards/', ['word:OLD_CARDS']],                  // (The fs test's old cards)
   [/^base\/tests\/mod\/([^/]+)\//, ['mod:$1']],
+  ['base/tools/sdwrite.js', ['none']],                        // (The card writer: a person's)
   [/^base\/(README\.md|.*\.md)$/, ['none']],
   ['base/bin/', ['none']],                                    // (The build's images, from the sources: theirs the rules)
   ['base/', ['*']],

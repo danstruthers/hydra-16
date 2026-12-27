@@ -117,8 +117,8 @@ $ node sim/run.js -i --pc-dir path/to/hello         # then: /pc/hello
 or on a card image:
 
 ```
-$ node sim/tools/hydrafs.js mkfs card.img 8 MINE
-$ node sim/tools/hydrafs.js put card.img path/to/hello/hello.hyx hello
+$ node ../base/tools/hydrafs.js mkfs card.img 8 MINE
+$ node ../base/tools/hydrafs.js put card.img path/to/hello/hello.hyx hello
 $ node sim/run.js -i --sd card.img                  # then: /sd/0/hello
 ```
 

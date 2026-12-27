@@ -35,7 +35,8 @@ Tasks 2 to D are free for whatever runs on it.  The paged ROM image (`base/bin/p
 the hardware test, and the three modules; it fills one chip.
 
 **HydraOS uses the same kernel**, byte for byte: its BIOS ROM is the base's.  It replaces `ser` with `cons` (the same
-files and more: windows), adds its own drivers, and starts `init` instead of the monitor ([chapter
+files and more: windows), adds the base's disk driver (`storage`, which the base on its own leaves out) and drivers of its
+own, and starts `init` instead of the monitor ([chapter
 4](../04-drivers/README.md)).  A program written for the base runs on HydraOS as it is.
 
 ## The base's tree
@@ -45,10 +46,10 @@ files and more: windows), adds its own drivers, and starts `init` instead of the
 | `base/kernel/` | The kernel: `bios.cfg` (the BIOS ROM's pages: page 0 fixed at `$F000`, 4K pages at `$E000`, page 1 the resident one), `reset.s` (the reset stub, the vectors, the boot), `common.s` (the IRQ entry and exit, the far call), `sched.s`, `irq.s`, `call.s` (SCALL, KCALL, kcopy), `task.s`, `load.s` (SPAWN and the loader), `run.s` (bank programs: pages 8 and 9), `mem.s`, `sem.s`, `notes.s`, `time.s`, `rtc.s` (the time chip), `file.s`, `ns.s`, `env.s`, `info.s`, `debug.s`, `cons.s` (the bring-up console), `sys.s`, `post.s`, `far.s` |
 | `base/include/` | `hw.inc` (the board as the software sees it: every register's name) and `layout.inc` (where every piece of the kernel's state is) |
 | `base/spec/` | `api.def` (the system calls: the jump table, `hydra.inc` and the [reference](../09-programming/calls-reference.md) are made from it) and `errors.def` (the error codes and their texts) |
-| `base/modules/` | The base's modules, a folder each (`ser`, `kdev`, `wozmon`); `rom.txt`, the paged ROM's list and its init; `module.cfg` ... `module8.cfg`, a module's link (one bank to eight) |
+| `base/modules/` | The base's modules, a folder each (`ser`, `kdev`, `wozmon`; and `storage`, the [disks](../04-drivers/storage.md) and HydraFS, for a system whose `rom.txt` names it); `rom.txt`, the paged ROM's list and its init; `module.cfg` ... `module8.cfg`, a module's link (one bank to eight) |
 | `base/lib/` | Sources shared with HydraOS's modules: `serial.inc` (the serial port's layer: `ser`'s and `cons`'s), `dis.inc` and `w65c02.inc` (the disassembler) |
-| `base/sdk/asm/` | The assembly SDK's core: `hydra.inc` (the calls, the errors, the constants: made from `spec/`, and in Git), `hyx2.inc` and `hyx2.cfg` (a program's header and link), `macros.inc`, `srvlib.inc` and `srvlib.s` (the server library) |
-| `base/tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`), `romimg.js` (a paged ROM image), `biosimg.js` (the BIOS ROM's images), `images.js` (the images in `bin/` for the two serial chips and the two boards, one file where they're the same), `check.js`, `budget.js`, `bankcheck.js` (no direct use of another bank's labels, in a module of two banks or more, nor of another page's in the kernel), `objcache.js` and `objjobs.js` (the build's cache, and its tool runs side by side), `schedcheck.js` (the scheduler's check), `cc65/` (cc65 for Windows, with the project's fixes) |
+| `base/sdk/asm/` | The assembly SDK's core: `hydra.inc` (the calls, the errors, the constants: made from `spec/`, and in Git), `hyx2.inc` and `hyx2.cfg` (a program's header and link), `macros.inc`, `srvlib.inc` and `srvlib.s` (the server library), `toollib.inc` and `toollib.s` (what a system's tools share) |
+| `base/tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`), `romimg.js` (a paged ROM image), `biosimg.js` (the BIOS ROM's images), `images.js` (the images in `bin/` for the two serial chips and the two boards, one file where they're the same), `check.js`, `budget.js`, `bankcheck.js` (no direct use of another bank's labels, in a module of two banks or more, nor of another page's in the kernel), `objcache.js` and `objjobs.js` (the build's cache, and its tool runs side by side), `schedcheck.js` (the scheduler's check), `romfs.js` (a ROM disk), `hydrafs.js` (card images) and `sdwrite.js` (one onto a card: [the PC tools](../08-emulator.md#the-pc-tools)), `cc65/` (cc65 for Windows, with the project's fixes) |
 | `base/hwtest/` | The hardware test ([building it](../02-hardware/building.md)) |
 | `base/sim/` | The emulator, cycle by cycle ([chapter 8](../08-emulator.md)) |
 | `base/tests/` | The base's tests and their modules |

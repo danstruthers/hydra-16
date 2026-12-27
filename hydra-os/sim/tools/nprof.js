@@ -44,7 +44,8 @@ function profile(o) {
   const hydrafs = require(path.join(tree, 'sim', 'tools', 'hydrafs.js'));
   const { boot, labels } = require(path.join(tree, 'sim', 'run.js'));
   const romimg = require(path.join(tree, 'tools', 'romimg.js'));
-  const romfs = require(path.join(tree, 'tools', 'romfs.js'));
+  const older = path.join(tree, 'tools', 'romfs.js');           // (The base's since December 2026; an older tree's own)
+  const romfs = require(fs.existsSync(older) ? older : path.join(tree, '..', 'base', 'tools', 'romfs.js'));
   const { readManifest, hwtest } = require(path.join(tree, 'build.js'));
   const { romBank } = require(path.join(tree, '..', 'base', 'sim', 'lib', 'machine.js'));
   const images = require(path.join(__dirname, '..', '..', '..', 'base', 'tools', 'images.js'));   // (An older tree's bios.bin too)
@@ -64,7 +65,8 @@ function profile(o) {
     if (LBL.has(name)) return LBL.get(name);
     const r = { banks: [], ram: [], ramAt: [] };                // (ramAt: its RAM code's places: DATA's, DATA4's ...)
     LBL.set(name, r);
-    const od = path.join(tree, 'obj', 'modules', name), md = path.join(tree, 'modules', name);
+    const at = fs.existsSync(path.join(tree, 'modules', name)) ? tree : path.join(tree, '..', 'base');   // (Or a module of the base's)
+    const od = path.join(at, 'obj', 'modules', name), md = path.join(at, 'modules', name);
     if (!LABELS || !fs.existsSync(od) || !fs.existsSync(md)) return r;
     const objs = fs.readdirSync(od).filter(f => f.endsWith('.o')).map(f => path.join(od, f));
     const srcs = fs.readdirSync(md).filter(f => /\.(s|inc)$/.test(f)).map(f => fs.readFileSync(path.join(md, f), 'latin1'));

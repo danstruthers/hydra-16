@@ -3,8 +3,9 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const hydrafs = require('../../sim/tools/hydrafs.js');
+const hydrafs = require('../../../base/tools/hydrafs.js');
 const { defaultModules, defaultBoard } = require('../../../base/sim/lib/machine.js');
+const { imageCard } = require('../../../base/tests/lib/cards.js');
 const FAST = defaultBoard() === '2.0A' ? 2 : 1;                // (The tests' board's, before there's a machine: 1, or 2)
 const clockOf = m => Math.round(m.clock / 3.579545);           // (A machine's clock against a 1.8D board's: 1, or 2 on a 2.0A)
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
@@ -12,15 +13,8 @@ const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixture
 const MODULES = defaultModules();                              // (The tests' RAM modules: 3, the board's, or HYDRA_MODULES's)
 
 const IRQ_OFF_MAX = 200;                                      // (docs/design/reimplementation-from-scratch.md, §8: 115200)
-// An SD card for the emulator (sim/lib/sd.js) on SPI device dev, its blocks in memory: byte i of block n is fill(n, i)
-function card(dev, blocks, sdsc, fill) {
-  const data = new Uint8Array(blocks * 512);
-  for (let n = 0; n < blocks; n++) for (let i = 0; i < 512; i++) data[n * 512 + i] = fill(n, i) & 0xFF;
-  return { dev, blocks, sdsc, data, read: n => data.slice(n * 512, n * 512 + 512), write: (n, b) => data.set(b, n * 512) };
-}
-// An SD card on SPI device dev from an image file, claiming blocks (those past the file's end read as zeros); its
-// writes kept, and save() puts them in the file (for the PC tool to look at)
-const CARD_DIR = path.join(TESTS, '..', 'obj', 'cards'), OLD_CARDS = path.join(TESTS, '..', '..', 'old', 'sim', 'cards');
+// The folder the tests make their cards' images in
+const CARD_DIR = path.join(TESTS, '..', 'obj', 'cards');
 // The SD card's image (bin/sdcard.img: the samples, the songs, the benchmarks: tools/sdcard.js), for the tests that run a sample
 // (sdcard: true): in SD device 0, its writes kept apart (imageCard's), so the image stays as it was built
 const SDCARD = path.join(TESTS, '..', 'bin', 'sdcard.img');
@@ -31,17 +25,6 @@ function sdcardOf(t) {
     if ((m.sd || []).some(c => c.dev === 0)) throw new Error(t.name + ': its own card in SD device 0, and sdcard');
     return Object.assign({}, m, { sd: [imageCard(0, SDCARD, fs.statSync(SDCARD).size / 512), ...(m.sd || [])] });
   } });
-}
-
-function imageCard(dev, file, blocks) {
-  const base = fs.readFileSync(file), written = new Map();
-  return { dev, blocks, file,
-    read: n => written.get(n) || Buffer.concat([n * 512 < base.length ? base.subarray(n * 512, n * 512 + 512) : Buffer.alloc(0)], 512),
-    write: (n, b) => written.set(n, Buffer.from(b)),
-    save() { const fd = fs.openSync(file, 'r+'); for (const [n, b] of written) fs.writeSync(fd, b, 0, 512, n * 512); fs.closeSync(fd); },
-    // (Its blocks written, and put back: a test scene's, sim/lib/scenes.js, the machine's snapshot's)
-    state: () => [...written].map(([n, b]) => [n, Uint8Array.from(b)]),
-    restore(s) { written.clear(); for (const [n, b] of s) written.set(n, Buffer.from(b)); } };
 }
 
 // The runalarm test's: t_alprog (tests/ram), a bank program
@@ -266,7 +249,7 @@ function ROM_BIN() {
 }
 
 module.exports = {
-  MODULES, IRQ_OFF_MAX, card, CARD_DIR, OLD_CARDS, SDCARD, sdcardOf, imageCard, RC_LINES, shellCard, hylangCard, alarmCard, clockOf, FAST, defaultBoard,
+  MODULES, IRQ_OFF_MAX, CARD_DIR, SDCARD, sdcardOf, imageCard, RC_LINES, shellCard, hylangCard, alarmCard, clockOf, FAST, defaultBoard,
   bootCard, feventsCard, FEVENTS_LINES, SHELL_KEYS, feBudget, ticksAt,
   typed, expected, pcReport, ROM_BIN,
 };

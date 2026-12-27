@@ -1,6 +1,6 @@
 ; sdcard.txt - the files of HydraOS's SD card (bin/sdcard.img, tools/sdcard.js makes it at the build): the samples,
 ; the sample songs, the benchmarks and the IDML tour, which aren't the system's, so they're not in the ROM.  Each line: a path on
-; the card, then its source (from this folder).  In SD device 0 the card is /sd/0: /sd/0/sample/c/race.  sim/tools/sdwrite.js writes
+; the card, then its source (from this folder).  In SD device 0 the card is /sd/0: /sd/0/sample/c/race.  ../base/tools/sdwrite.js writes
 ; the image to a card on the PC; the tests that run a sample have the image as their card.
 sample/hi           ../obj/samples/hi.hyx       ; The assembly SDK's samples, built (sdk/asm/samples/)
 sample/upper        ../obj/samples/upper.hyx

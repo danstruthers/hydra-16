@@ -60,7 +60,8 @@ const BASIC = BENCH.map(b => b[0]);                                // (bench.bas
 
 // The paged ROM of a tree's build (its modules, its ROM disk); the benchmarks are this tree's SD card's (card())
 function rom(tree) {
-  const romimg = require(path.join(tree, 'tools', 'romimg.js')), romfs = require(path.join(tree, 'tools', 'romfs.js'));
+  const romimg = require(path.join(tree, 'tools', 'romimg.js')), older = path.join(tree, 'tools', 'romfs.js');
+  const romfs = require(fs.existsSync(older) ? older : path.join(tree, '..', 'base', 'tools', 'romfs.js'));   // (The base's since December 2026)
   const { readManifest, hwtest } = require(path.join(tree, 'build.js'));
   const bin = (d, n) => fs.readFileSync(path.join(tree, 'obj', d, n + '.bin'));
   const sys = readManifest(path.join(tree, 'modules', 'rom.txt')).modules;

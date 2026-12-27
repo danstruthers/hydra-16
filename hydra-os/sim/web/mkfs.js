@@ -1,8 +1,8 @@
-// mkfs.js - a new HydraFS card's image in memory, for the browser emulator's page (web/page.js): as sim/tools/hydrafs.js's
+// mkfs.js - a new HydraFS card's image in memory, for the browser emulator's page (web/page.js): as base/tools/hydrafs.js's
 // mkfs makes one, without a partition table (web.js --check holds the two against each other).  No Node.js.
 'use strict';
 
-// A new HydraFS card of mb megabytes, as sim/tools/hydrafs.js's mkfs makes one (no partition table): the
+// A new HydraFS card of mb megabytes, as base/tools/hydrafs.js's mkfs makes one (no partition table): the
 // superblock in block 0, the free map after it (all free), its root directory empty
 function mkfs(mb, label = '', stamp = null) {
   const BLOCK = 512, SHIFT = 3, CB = 1 << SHIFT, blocks = Math.floor(mb * 1024 * 1024 / BLOCK);

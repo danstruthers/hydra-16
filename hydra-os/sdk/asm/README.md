@@ -4,7 +4,8 @@ Programs for the Hydra-16 in 65C02 assembly, with the cc65 tools (`ca65`, `ld65`
 48-byte header, then its code and data, which `SPAWN` reads into a task's RAM at `$0800` and starts.  Put it on a
 card or a RAM disk, and rc runs it by its path, or by its name from `.` or `/bin`.
 
-The SDK is this folder; `node build.js` also copies it, with the generated `hydra.inc` and the samples, to
+The SDK is this folder and the base's (`base/sdk/asm`: `hydra.inc`, `hyx2`, `macros.inc`, `srvlib`, `toollib`);
+`node build.js` also copies them, with the generated `hydra.inc` and the samples, to
 `bin/sdk/asm`, to take elsewhere.
 
 | File | What it is |
@@ -97,8 +98,8 @@ Copy it to a card, or to the RAM disk, and type its path (`/sd/0/hello`), or its
 (`$path` is `(. /bin)`; a card's `/bin` is part of `/bin`).  In the emulator, from `hydra-os/`:
 
 ```
-node sim/tools/hydrafs.js mkfs card.img 8 MINE           # an empty card image, 8 MB
-node sim/tools/hydrafs.js put card.img path/to/hello/hello.hyx hello
+node ../base/tools/hydrafs.js mkfs card.img 8 MINE       # an empty card image, 8 MB
+node ../base/tools/hydrafs.js put card.img path/to/hello/hello.hyx hello
 node sim/run.js -i --sd card.img                            # then, at the % prompt: /sd/0/hello
 ```
 

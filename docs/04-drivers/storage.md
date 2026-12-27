@@ -1,8 +1,8 @@
 # Storage
 
-**storage** (`hydra-os/modules/storage/`, task F) owns the SPI bus and every disk, and the file system on them, HydraFS.
-One driver for all of it, so an SD card's transfer never meets another device's on the bus.  It's HydraOS's; the base
-has no storage.
+**storage** (`base/modules/storage/`, task F in HydraOS) owns the SPI bus and every disk, and the file system on them,
+HydraFS.  One driver for all of it, so an SD card's transfer never meets another device's on the bus.  It's the base's,
+but the base on its own doesn't start it: a system that wants disks names it in its `rom.txt`, as HydraOS does.
 
 ## Contents
 
@@ -122,9 +122,10 @@ Any SD card (SDSC or SDHC) works, on an SD card module with its own 3.3 V regula
 ([the devices](../02-hardware/devices.md#the-spi-bus)).  HydraFS isn't a PC's file system, so a card is made one of two
 ways:
 
-* **On the PC**: write HydraOS's card image to it, `node sim/tools/sdwrite.js bin/sdcard.img DISK` from `hydra-os/`
+* **On the PC**: write HydraOS's card image to it, `node base/tools/sdwrite.js hydra-os/bin/sdcard.img DISK`
   (`--list` shows the PC's disks first: it refuses the system's disk, and one that isn't removable without
-  `--force`).  `sim/tools/hydrafs.js` makes images of your own from a folder ([the PC tools](../08-emulator.md#the-pc-tools)).
+  `--force`).  `base/tools/hydrafs.js` makes images of your own from a folder ([the PC
+  tools](../08-emulator.md#the-pc-tools)).
 * **On the Hydra**: `mkfs 0 MYCARD` makes an empty HydraFS on card 0.  With `-p`, it goes in a partition of its own
   after the card's others, so a card can keep a PC partition too.
 

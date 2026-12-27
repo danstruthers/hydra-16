@@ -2,8 +2,8 @@
 ; t_fs - HydraFS (phase 3.4: #f, in the storage driver's second bank), run as init.  Its fds 0-2 stay closed (its
 ; lines go out on the bring-up console, and its marks are timed as they're made; the files it opens are moved to fds
 ; 5 and up).  The emulator's cards (tests.js makes them with the PC tool, and checks them afterwards): 0, a HydraFS
-; (hello.txt, games/star.txt, big.bin: byte i is i * 7); 1, blank; 2 and 3, the old system's fixture cards
-; (tests-v1, a version 1 volume; quick-v2, a version 2 one); 4, partitioned (a FAT partition first); 5, tests-v1 with
+; (hello.txt, games/star.txt, big.bin: byte i is i * 7); 1, blank; 2 and 3, two cards made by the Hydra's first system
+; (tests/cards: tests-v1, a version 1 volume; quick-v2, a version 2 one); 4, partitioned (a FAT partition first); 5, tests-v1 with
 ; a lost cluster planted; 6, a blank 1 GB card.  The cards' directory; reading files and directories; stat; create,
 ; write, read back; a write past the end (a hole); mkdir, a directory not empty, remove; a rename; a file open can't
 ; be removed; O_TRUNC; read-only; a length cut short and made longer; a full format and a label on a blank card;

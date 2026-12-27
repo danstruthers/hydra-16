@@ -12,7 +12,7 @@
 //   --out FILE      the page (default bin/hydra-16.html, as build.js makes it)
 //   --serve [PORT]  then serve it at http://localhost:PORT (8017), till Ctrl-C
 //   --check         then run the page's worker (the bundle, as the page starts it) in Node: boot HydraOS in it, type at
-//                   its console, and see the answer, and nothing of its requests to a PC tool; hold web/mkfs.js's new card against sim/tools/hydrafs.js's; and
+//                   its console, and see the answer, and nothing of its requests to a PC tool; hold web/mkfs.js's new card against ../base/tools/hydrafs.js's; and
 //                   web/keys.js against key events as browsers give them (a US layout's, a US-International one's)
 // Build first (node build.js): the images are bin/'s.
 //   The scripts are bundled as CommonJS modules (each require('./x.js') a path relative to its file, named by its
@@ -196,7 +196,7 @@ function checkKeys() {
 
 // web/mkfs.js's card against hydrafs.js's, the same stamp
 function checkMkfs() {
-  const hfs = require('./tools/hydrafs.js'), { mkfs } = require('./web/mkfs.js'), os = require('os');
+  const hfs = require('../../base/tools/hydrafs.js'), { mkfs } = require('./web/mkfs.js'), os = require('os');
   const f = path.join(os.tmpdir(), 'hydra-web-mkfs-' + process.pid + '.img');
   hfs.setNow(123456789);
   hfs.mkfs(f, 4, 'LABEL');

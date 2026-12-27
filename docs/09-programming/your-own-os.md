@@ -91,7 +91,8 @@ The quickest way is the base's own build: put a module in a folder, `base/module
 For a system of your own beside the base, do what HydraOS's `hydra-os/build.js` does:
 
 * `require('../base/build.js')`: its `build()` for the kernel and the base's modules, its `buildModule()` for yours;
-* its `tools/romimg.js` for your paged ROM (the module directory, the hardware test in bank 1, your modules);
+* its `tools/romimg.js` for your paged ROM (the module directory, the hardware test in bank 1, your modules, and a ROM
+  disk if you give it files);
 * `sim/run.js`'s `main(argv, { root })` and `sim/test.js`'s `setup({ root, tests, image })` run your tree's images and
   tests, as HydraOS's `sim/run.js` and `sim/test.js` do.
 
@@ -104,6 +105,13 @@ For a system of your own beside the base, do what HydraOS's `hydra-os/build.js` 
 * **The console** (`ser`): `#c/cons` (a line at a time, cooked; or raw with `#c/consctl`'s `rawon`), `#c/ser` and
   `#c/serctl` (the serial port raw, its rate).  HydraOS's console (`cons`) serves the same files and more, on the same
   serial layer (`base/lib/serial.inc`): write your own on it, or keep `ser` ([the serial console](../04-drivers/serial.md)).
+* **The disks** (`storage`): SD cards, RAM disks and a ROM disk, and HydraFS, the file system on them.  The base builds it
+  but doesn't start it: with `module storage` in your `rom.txt` it has a task from the boot on, and serves `#S`, `#d`
+  and `#f` ([storage](../04-drivers/storage.md)).  Mount `#f` at `/sd` in your init, and card 0's files are in `/sd/0`, where
+  `SPAWN` can start a program from.  On the PC, `base/tools/hydrafs.js` makes a card's image and puts files in it, and
+  `sdwrite.js` writes one to a card ([the PC tools](../08-emulator.md#the-pc-tools)).
+* **The tools' library** (`toollib`, in `sdk/asm`): flags, errors, buffered output and directories, for commands of
+  your own ([the tools' library](assembly.md#the-tools-library)).
 * **The monitor** (`wozmon`): to poke at the machine while you bring your system up ([the monitor](../03-base/monitor.md)).
 * **The emulator**: the board, cycle by cycle, with a monitor of its own, the system calls traced by name, breaks on a
   module's labels ([the emulator](../08-emulator.md)).

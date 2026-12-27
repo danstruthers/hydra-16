@@ -53,7 +53,7 @@ How it was designed, and where it stands: [the plan and the design notes](docs/d
 
 | Folder | What |
 | :----- | :--- |
-| `base/` | The base: the kernel (the BIOS ROM), the system calls' specification, the console driver `ser`, the kernel's devices `kdev`, the monitor `wozmon`, the assembly SDK's core, the board's emulator and the tests' runner |
+| `base/` | The base: the kernel (the BIOS ROM), the system calls' specification, the console driver `ser`, the kernel's devices `kdev`, the disk driver `storage` (with HydraFS), the monitor `wozmon`, the assembly SDK's core, the board's emulator and the tests' runner |
 | `hydra-os/` | HydraOS, on the base: its modules, the SDKs, the ROM disk, the SD card's image, its tests |
 | `docs/` | The book (its chapters, `docs/build`: the tools that make its parts list, layout drawings, call reference and PDF), and the design notes (`docs/design`) |
 | `board/` | KiCad schematics and PCBs: the main board (revision 2.0A, routed, not made yet: `board/CHANGES-2.0A.md` says what changed from 1.9A, a design never made, and `board/CHANGES-1.9A.md` what changed from 1.8D), the memory card, 1.8D's memory daughter card, the bus breakout card, the Vera X's glue board.  `board/1.8C`, `board/1.8D` and `board/2.0A` are copies of each main board and its cards, to look at: 1.8C is the one that's been made and is in use, 1.8D a design never made (its layout there isn't routed to the end) |

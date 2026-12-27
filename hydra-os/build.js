@@ -19,7 +19,7 @@
 //   4. the paged ROM       modules/rom.txt -> bin/prom0.bin, prom1.bin ... (../base/tools/romimg.js): a 512K image for
 //                          each socket it fills, in order, as many as it needs; with the hardware test in bank 1
 //                          (from ../os_rom/bin/paged_rom_C02.bin) and the ROMs' checksums for it, and the ROM
-//                          disk's volume after the modules (romfs/romfs.txt: tools/romfs.js), each file read back;
+//                          disk's volume after the modules (romfs/romfs.txt: ../base/tools/romfs.js), each file read back;
 //                          rom.txt's game modules in the game ROM chip, U36: bin/gamerom.bin (a game's change that
 //                          chip's alone)
 //   5. the budgets         sizes, and room left (../base/tools/budget.js); and the games' room (headroom: each C
@@ -68,7 +68,7 @@ const { execFileSync } = require('child_process');
 const base = require('../base/build.js');
 const apigen = require('./tools/apigen.js');
 const romimg = require('./tools/romimg.js');
-const romfs = require('./tools/romfs.js');
+const romfs = require('../base/tools/romfs.js');
 const sdcard = require('./tools/sdcard.js');
 const forthlib = require('./tools/forthlib.js');
 const hysnap = require('./tools/hysnap.js');
@@ -785,15 +785,15 @@ function readExports(file) {
   return names;
 }
 
-// The paged ROM's modules (modules/NAME) made again in place, as the whole build makes them (base.buildModule's
+// The paged ROM's modules (modules/NAME, and the base's) made again in place, as the whole build makes them (base.buildModule's
 // assemble: their objects from the cache, or made anew), and held to what that build left: the first whose objects
 // aren't the same byte for byte (an object made anew carries the time of its making), or null.  dq0lib's sources
 // .include games/dq0's lnzp.inc and the hub's numbers (obj/gen/dq0hub_*.inc): a change in games/ can change it
 function moduleChanged(defines) {
-  for (const d of fs.readdirSync(at('modules'), { withFileTypes: true }).filter(d => d.isDirectory())) {
-    const dir = at('modules', d.name), od = at('obj', 'modules', d.name), files = sources(dir);
+  for (const [where, inc] of [[at, INCLUDES], [atBase, base.INCLUDES]]) for (const d of fs.readdirSync(where('modules'), { withFileTypes: true }).filter(d => d.isDirectory())) {
+    const dir = where('modules', d.name), od = where('obj', 'modules', d.name), files = sources(dir);
     const objs = files.map(f => path.join(od, path.basename(f, '.s') + '.o')), was = objs.map(o => fs.existsSync(o) ? fs.readFileSync(o) : null);
-    base.assemble(files, od, [...INCLUDES, dir, path.dirname(dir)], defines);
+    base.assemble(files, od, [...inc, dir, path.dirname(dir)], defines);
     if (objs.some((o, i) => !was[i] || !was[i].equals(fs.readFileSync(o)))) return d.name;
   }
   return null;
@@ -904,10 +904,13 @@ function build(opt = {}) {
   clib();
   const ram = (dir, objdir) => ramProgram(dir, objdir, defines);
   const modules = {}, tests = {}, programs = {}, samples = {};
-  mkdir(at('obj', 'modules'));                          // The base's modules (kdev, ser, wozmon) as HydraOS's too: in
-  for (const [n, data] of Object.entries(baseBuilt.modules)) {  //   obj/modules with its own, for the tools that read them there
-    modules[n] = data;
+  mkdir(at('obj', 'modules'));                          // The base's modules (storage, kdev, ser, wozmon) as HydraOS's too:
+  for (const [n, data] of Object.entries(baseBuilt.modules)) {  //   in obj/modules with its own, for the tools that read them
+    modules[n] = data;                                          //   there, each one's labels and map with it
     fs.writeFileSync(at('obj', 'modules', n + '.bin'), data);
+    fs.rmSync(at('obj', 'modules', n), { recursive: true, force: true });
+    mkdir(at('obj', 'modules', n));
+    for (const x of ['.lbl', '.map', '.dbg']) fs.copyFileSync(atBase('obj', 'modules', n, n + x), at('obj', 'modules', n, n + x));
   }
   for (const d of fs.readdirSync(at('modules'), { withFileTypes: true }).filter(d => d.isDirectory()))
     modules[d.name] = buildModule(at('modules', d.name), at('obj', 'modules'), defines, false, modules);

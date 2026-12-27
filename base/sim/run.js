@@ -48,7 +48,7 @@
 // instructions, each shown; r the registers; t the tasks; m ADDR [N] [T] N bytes (64) at ADDR in task T's view (the
 // task running's); b [SPEC] a break (none: the list); d N the Nth break gone; w ADDR[:T] a write watch; x quit
 //   --bios FILE, --prom FILE   other images (--prom: the whole paged ROM, its sockets' images one after another)
-//   --sd FILE           a card image (sim/tools/hydrafs.js makes them), SD device 0, then 1 ...: read and
+//   --sd FILE           a card image (tools/hydrafs.js makes them), SD device 0, then 1 ...: read and
 //                       written in the file itself, as the Hydra reads and writes it.  With none, the system's own
 //                       card if it has one (HydraOS's: bin/sdcard.img, the samples, songs and benchmarks), its writes kept in
 //                       memory (the file as it was); --no-sd: no card

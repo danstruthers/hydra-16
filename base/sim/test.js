@@ -75,14 +75,14 @@ const multOf = board => Math.round(BOARDS[board] / BOARDS['1.8D']);
 const bin = (dir, n) => fs.readFileSync(path.join(BASE, 'obj', dir, n + '.bin'));
 
 // A base test's image: the base's modules (modules/rom.txt's, less its without), its own (obj/tests, or the base's
-// obj/modules), its init.  A system's test: the system's image(t)
+// obj/modules), its init, and a ROM disk of its files, if it has any (t.romfs: tools/romfs.js's).  A system's test: the system's image(t)
 function baseImage(t) {
   const sys = readManifest(path.join(BASE, 'modules', 'rom.txt')).modules.filter(n => !(t.without || []).includes(n));
   const own = [...(t.modules || [])];
   if (!sys.includes(t.init) && !own.includes(t.init)) own.unshift(t.init);
   const own_ = n => bin(fs.existsSync(path.join(BASE, 'obj', 'tests', n + '.bin')) ? 'tests' : 'modules', n);
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), ...own.map(n => ({ file: n, data: own_(n) }))];
-  return romimg.build({ modules: mods, init: t.init, hwtest: hwtest() }).image;
+  return romimg.build({ modules: mods, init: t.init, hwtest: hwtest(), romfs: t.romfs }).image;
 }
 const image = t => t.system === 'base' || !env.image ? baseImage(t) : env.image(t);
 
@@ -271,7 +271,7 @@ const USAGE = 'usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA
 function selectorOf(tests, opt) {
   const sel = require('./select.js'), top = sel.topOf(env.root);
   const files = env.testFiles || { [path.relative(top, path.join(BASE, 'tests', 'tests.js')).split(path.sep).join('/')]: tests };
-  return { sel, o: { top, tests, files, helpers: env.testHelpers || [], areas: env.areas || require('../tests/areas.js'), dl: !!opt.dl } };
+  return { sel, o: { top, tests, files, helpers: env.testHelpers || [path.relative(top, path.join(BASE, 'tests', 'lib', 'cards.js')).split(path.sep).join('/')], areas: env.areas || require('../tests/areas.js'), dl: !!opt.dl } };
 }
 
 // The tests to run: the NAMEs and --near's (or all), the system's narrowing (restrict) when no NAME's given, then of

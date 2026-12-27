@@ -66,7 +66,7 @@ const rules = [
   ['hydra-os/idml/', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
   ['hydra-os/modules/idml/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
   ['hydra-os/modules/layout/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
-  ['hydra-os/modules/', ['*']],                                 // (init, rc, cons, kdev, storage, snd, vid, rom.txt)
+  ['hydra-os/modules/', ['*']],                                 // (init, rc, cons, snd, vid, rom.txt)
   ['hydra-os/spec/asm.def', ['asm', 'basic', 'forth']],
   ['hydra-os/spec/idml.def', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['hydra-os/spec/sha.def', ['word:sha', 'hylang']],
@@ -115,7 +115,6 @@ const rules = [
   ['hydra-os/', ['*']],                                         // (build.js, package.json ...)
   // The base's (its kernel, modules, emulator: every test), and the rest of the repository
   ...base.rules,
-  ['old/sim/cards/', ['word:OLD_CARDS']],                     // (The fs test's fixture cards)
   ['old/', ['none']],
   ['docs/', ['none']],
   ['manual/', ['none']],

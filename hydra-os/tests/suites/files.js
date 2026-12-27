@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const hydrafs = require('../../sim/tools/hydrafs.js');
+const hydrafs = require('../../../base/tools/hydrafs.js');
 const N9 = require('../../sim/lib/ninep.js');
 const { createPcHost } = require('../../sim/lib/pchost.js');
 

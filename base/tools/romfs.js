@@ -2,9 +2,9 @@
 // romfs.js - the ROM disk (docs/design/reimplementation-from-scratch.md, §8.3; phase 3.5): the paged ROM as one disk (x, the
 // storage driver's), with a partition table in its block 0, the system's banks (the module directory, the hardware
 // test, the modules) a partition of their own, and a read-only HydraFS volume in the banks after the modules, which
-// init mounts at /rom (mount '#f' /rom x).  Its files come from a manifest (romfs/romfs.txt); the volume is made with
-// the HydraFS PC tool (sim/tools/hydrafs.js), stamped 2000-01-01, so each build makes the same; tools/romimg.js puts
-// it in the paged ROM image, then reads every file back as the CPU sees it (readBack).
+// a system mounts where it likes (HydraOS at /rom: mount '#f' /rom x).  Its files come from a manifest (HydraOS's:
+// hydra-os/romfs/romfs.txt); the volume is made with the HydraFS PC tool (hydrafs.js), stamped 2000-01-01, so each
+// build makes the same; romimg.js puts it in the paged ROM image, then reads every file back as the CPU sees it (readBack).
 //
 //   block 0               bank 0's first block: romimg.js's signature line, then the partition table (an MBR)
 //   blocks 1 ... S-1      partition 1, type $DA (not a file system): the module directory, the hardware test, the
@@ -21,7 +21,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const hydrafs = require('../sim/tools/hydrafs.js');
+const hydrafs = require('./hydrafs.js');
 
 const BLOCK = 512, LABEL = 'ROM', PART_SYSTEM = 0xDA;
 const CLUSTER_SHIFT = 1;                                      // Its clusters: 1K (a card's 4K left half of each file's last

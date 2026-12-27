@@ -9,7 +9,8 @@
 //                          board's, 512K) and bios18.bin (a 1.8D's, 128K), with the map, labels and debug information in
 //                          obj/kernel/ (the same for both, but for those values; the 2.0A's own in obj/kernel20/)
 //   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin: ser (the console's driver, task F), kdev (the
-//                          kernel's devices, task E), wozmon (the monitor, init: task 1); and the test modules,
+//                          kernel's devices, task E), wozmon (the monitor, init: task 1), and storage (the disks
+//                          and HydraFS: for a system whose rom.txt names it); and the test modules,
 //                          tests/mod/NAME/*.s -> obj/tests/NAME.bin
 //   4. the paged ROM       modules/rom.txt -> bin/prom0.bin (tools/romimg.js): the module directory, the hardware
 //                          test in bank 1, the modules (one 512K chip, as few banks as it needs; the rest $FF)

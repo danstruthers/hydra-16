@@ -137,7 +137,7 @@ cards.
 **hydrafs.js** makes and changes SD card images (section 2.6):
 
 ```text
-node hydra-os/sim/tools/hydrafs.js COMMAND IMAGE [ARGS]
+node base/tools/hydrafs.js COMMAND IMAGE [ARGS]
 ```
 
 | Command | What it does |
@@ -158,8 +158,8 @@ the first `/`.
 **sdwrite.js** writes an image onto a real SD card in your PC's card reader (section 2.6):
 
 ```text
-node hydra-os/sim/tools/sdwrite.js --list
-node hydra-os/sim/tools/sdwrite.js IMAGE DISK [--yes] [--force] [--no-verify] [--dry-run]
+node base/tools/sdwrite.js --list
+node base/tools/sdwrite.js IMAGE DISK [--yes] [--force] [--no-verify] [--dry-run]
 ```
 
 | Option | What it does |

@@ -35,7 +35,7 @@
 const fs = require('fs');
 const path = require('path');
 const { REQ_HDR, REQ_HDR2 } = require('../lib/pcproto.js');
-const { Volume, MODE_DIR, MODE_RO } = require('./hydrafs.js');
+const { Volume, MODE_DIR, MODE_RO } = require('../../../base/tools/hydrafs.js');
 
 const H9_OPEN = 1, H9_READ = 2, H9_WRITE = 3, H9_CLUNK = 4, H9_STAT = 5, H9_CTL = 6, H9_DUP = 7;
 const H9_CREATE = 8, H9_REMOVE = 9, H9_WSTAT = 10;
