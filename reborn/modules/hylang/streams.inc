@@ -683,7 +683,8 @@ bi_open:
             rts
 
 ; (close s): the stream closed (closing it again does nothing); NIL, or a command's (sh-open's), its exit code, waited
-; for (one still writing has the error of a pipe no one reads, and most end)
+; for (one still writing has the error of a pipe no one reads, and most end); an error if something written to it was
+; lost
 bi_close:
             jsr         y_enter
             ldy         #0
@@ -700,10 +701,16 @@ bi_close:
             bne         :+
             lda         y_sfd
             jsr         CLOSE
+            php
+            pha
             jsr         y_drop
             lda         y_sfl
             ora         #SM_SHUT
             jsr         y_setfl
+            pla
+            plp
+            bcc         :+
+            jmp         y_syserr0
 :
             lda         y_sfl
             and         #SM_PROG
@@ -1378,9 +1385,17 @@ bi_save:
             pha
             lda         y_fd
             jsr         CLOSE
+            tax                                             ; (.X, .Y: CLOSE's error, if the writes had none)
+            lda         #0
+            rol
+            tay
             pla
             plp
-            bcc         :+
+            bcs         :+
+            txa
+            cpy         #1
+            bcc         :++
+:
             jmp         y_syserr1
 :
             jmp         y_nil

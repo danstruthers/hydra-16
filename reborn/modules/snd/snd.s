@@ -438,6 +438,10 @@ ctl_mask:
             ldx         z:srv_fid
             lda         srv_fid_aux,X
             sta         owner
+            lda         srv_nan                             ; (N a byte, P any number)
+            and         #%00000010
+            ora         srv_arg + 1
+            bne         @inval
             lda         srv_arg
             sta         mask
             stz         mask + 1
@@ -463,6 +467,7 @@ c_volume:
             lda         z:srv_argn
             beq         @inval
             lda         srv_arg + 1                         ; (Past 255: 200, as past 200)
+            bmi         @inval                              ; (Not a number, or less than 0)
             beq         :+
             lda         #255
             bra         :++
@@ -539,12 +544,7 @@ c_pan:
             inx
             cpx         #6
             bcc         @word
-            lda         (srv_p)                             ; A number, 0-3 (not a word that reads as 0)
-            cmp         #'0'
-            bcc         @inval
-            cmp         #'9' + 1
-            bcs         @inval
-            lda         srv_arg + 3
+            lda         srv_arg + 3                         ; A number, 0-3
             bne         @inval
             lda         srv_arg + 2
             cmp         #4
@@ -626,6 +626,9 @@ c_freq:
             lda         z:srv_argn
             cmp         #2
             bcc         @inval
+            lda         srv_nan
+            and         #%00000010
+            bne         @inval
             lda         srv_arg + 2
             sta         shadow + SND_R_FREQ_LO
             lda         srv_arg + 3
@@ -710,12 +713,7 @@ c_wave:
             inx
             cpx         #8
             bcc         @word
-            lda         (srv_p)                             ; A number, 0-3 (not a word that reads as 0)
-            cmp         #'0'
-            bcc         @inval
-            cmp         #'9' + 1
-            bcs         @inval
-            lda         srv_arg + 3
+            lda         srv_arg + 3                         ; A number, 0-3
             bne         @inval
             lda         srv_arg + 2
             cmp         #4
@@ -795,14 +793,11 @@ c_noise:
             sta         r3 + 1
             jsr         srv_same
             beq         @off
+            lda         srv_nan                             ; (A number?)
+            bne         @inval
             lda         srv_arg + 1
             bmi         @off
             bne         @inval
-            lda         (srv_p)                             ; (A number: not a word that reads as 0)
-            cmp         #'0'
-            bcc         @inval
-            cmp         #'9' + 1
-            bcs         @inval
             lda         srv_arg
             cmp         #32
             bcs         @inval

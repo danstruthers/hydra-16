@@ -945,12 +945,12 @@ Make a file or a directory, and open it.
 | :-- | :-- |
 | **In** | .A = an fd |
 | **Out** | - |
-| **Errors** | E_BADF (not open) |
+| **Errors** | E_BADF (not open), E_MEDIA (something written to the file was lost), E_IO (the same) |
 | **Waits** | yes |
 | **HyForth** | `sys-close ( .A -- ior )` |
 | **hylang** | `sys-close .A=n ->` |
 
-Close an fd.  The last fd naming a channel (DUP, SPAWN share them) tells its server.
+Close an fd.  The last fd naming a channel (DUP, SPAWN share them) tells its server, which writes what it has kept of the file (its last block, its length): an error there is this call's.  The fd is closed all the same: don't close it again.
 
 ### READ
 

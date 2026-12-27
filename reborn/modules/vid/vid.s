@@ -2086,11 +2086,11 @@ pcm_num:
             lda         srv_argp + 1
             sta         z:srv_p + 1
             lda         (srv_p)
-            cmp         #'0'
-            bcc         @inval
-            cmp         #'9' + 1
+            cmp         #'-'
+            beq         @inval
+            lda         srv_nan
+            lsr
             bcs         @inval
-            clc
             rts
 
 @inval:
@@ -2488,30 +2488,16 @@ h_mouse:
             jmp         tput11
 
 @write:                                                     ; m X Y
-            lda         TASK_INBOX + RQ_COUNT + 1
-            bne         @inval
-            lda         TASK_INBOX + RQ_COUNT
-            cmp         #SRV_CTL_MAX + 1
-            bcs         @inval
-            sta         r2
-            stz         r2 + 1
-            pha
-            LDR         r0, srv_ctl
-            MOVR        r1, TASK_INBOX + RQ_BUF
-            jsr         CLIENT_READ
-            plx
-            stz         srv_ctl,X
-            jsr         srv_words
-            bcs         @done
-            lda         (srv_p)                             ; (m, alone)
-            cmp         #'m'
-            bne         @inval
-            ldy         #1
-            lda         (srv_p),Y
-            bne         @inval
+            lda         #<mouse_cmds
+            ldx         #>mouse_cmds
+            jmp         srv_commands
+m_move:
             lda         z:srv_argn
             cmp         #2
             bcc         @inval
+            lda         srv_nan
+            and         #%00000011
+            bne         @inval
             ldx         #3
 :
             lda         srv_arg,X
@@ -2519,11 +2505,7 @@ h_mouse:
             dex
             bpl         :-
             jsr         m_changed
-            lda         TASK_INBOX + RQ_COUNT
-            sta         TASK_INBOX + RQ_DONE
-            stz         TASK_INBOX + RQ_DONE + 1
             clc
-@done:
             rts
 
 @inval:
@@ -2595,6 +2577,10 @@ mi_move:
             lda         z:srv_argn
             cmp         #3
             bcc         @inval
+            lda         srv_nan
+            and         #%00000011
+            ora         srv_arg + 5                         ; (B: a byte)
+            bne         @inval
             clc
             lda         mx
             adc         srv_arg
@@ -3565,6 +3551,10 @@ ctl_cmds:
             .word       s_reset, c_reset
             .word       s_output, c_output
             .word       s_text, c_textlayer
+            .word       0
+
+mouse_cmds:                                                 ; (h_mouse's: mouse, written)
+            .word       s_m, m_move
             .word       0
 
 mousein_cmds:

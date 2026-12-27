@@ -109,6 +109,14 @@ const FTH_BLOCKS = [
   ['forth -l'], ['lib block'], ['1 block 1023 + c@ emit', 'b'], ['bye'], ['rm blocks.fb'],
 ];
 
+// ---- Something written and lost as its file's closed (1.1): rc's > and >>, and HyForth's close-file
+
+const LOST = [
+  ['{echo a; echo b} >>/sd/0/c'], ['echo status $status'],
+  ['forth -l'], ['s" /sd/0/f" w/o create-file . constant f', '0 '], ['s" hi" f write-file drop f close-file .', '-560 '], ['f close-file .', '-549 '],
+  ['echo zz >/sd/0/c'], ['status .', '1 '], ['bye'],
+];
+
 module.exports = {
   tests: [
     {
@@ -146,6 +154,16 @@ module.exports = {
       init: 't_rc', cycles: 200e6,
       machine: { input: typed(FTH_BLOCKS) },
       expect: FTH_BLOCKS.filter(l => l[1]).map(l => '> ' + l[0] + '\n' + l[1] + '\n'),
+    },
+    {
+      name: 'lostwrites', jsOnly: 'the danlang emulator\'s cards don\'t go wrong', what: 'something written to a file and lost as it\'s closed (a card that refuses its data): rc\'s > and >> say so, and $status; HyForth\'s close-file gives the error, and closes it; its shell\'s status',
+      init: 't_rc', cycles: 200e6,
+      get machine() {
+        const [c] = globCard();
+        c.fault = (op, n) => (op === 'w' && n > 1000 ? 'refuse' : 0);   // (The files' blocks: not the folders' or the map's)
+        return { sd: [c], input: typed(LOST) };
+      },
+      expect: LOST.filter(l => l[1]).map(l => '> ' + l[0] + '\n' + l[1] + '\n').concat(['rc: write error: medium error\n% echo status $status\nstatus write error\n%']),
     },
   ],
 };

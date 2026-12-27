@@ -47,7 +47,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | :--- | :----------- |
 | `ls [-ld] [name ...]` | A directory's entries, a line each (a `/` after a directory's); a file's own name.  `-l`: the mode, the device letter and instance, the length, the time, the name: `--rw-rw-rw- fr       13 2000-01-01 00:00 a`.  `-d`: a directory itself, not its entries.  None: the current directory |
 | `cat [file ...]` | Each file to fd 1 (none: fd 0) |
-| `cp [-r] from to`, `cp [-r] from ... dir` | Each file copied to a file made (one there already is emptied first), or into a directory by its own name.  `-r`: a directory's whole tree.  A file isn't copied onto itself |
+| `cp [-r] from to`, `cp [-r] from ... dir` | Each file copied to a file made (one there already is emptied first), or into a directory by its own name.  `-r`: a directory's whole tree.  A file isn't copied onto itself, nor a directory into itself |
 | `mv from to`, `mv from ... dir` | Moved, or renamed: in its own directory a rename (a file there by the new name goes first); to another, a file is copied then removed, and a directory can't be moved |
 | `rm [-rf] name ...` | Each file removed, or empty directory.  `-r`: a directory's tree too, the deepest first; `-f`: quiet about what can't be |
 | `mkdir [-p] dir ...` | Each directory made.  `-p`: the directories it's in too, as needed, and no complaint about one there (each looked for first, so a mount point, as `/sram` or a card's `/sd/0`, counts as there) |

@@ -129,7 +129,7 @@ function createMachine(opt) {
     if (opt.termSize && v === 0x74 && m.out.endsWith('\x1b[18t')) acia.send([...('\x1b[8;' + opt.termSize[0] + ';' + opt.termSize[1] + 't')].map(c => c.charCodeAt(0)));
   }
   if (opt.pcHost) opt.pcHost.send = bytes => acia.send(bytes);   // (The PC's replies: on the line, at its rate)
-  const spi = createSpi(opt.sd || [], opt.spiEcho || []);
+  const spi = createSpi(opt.sd || [], opt.spiEcho || [], () => cpu.cyc / (clock * 1000));
   const i2c = opt.i2c || smc || mcp ? createI2c({ devices: Object.assign({}, opt.i2c, smc ? { 0x42: smc } : {}, mcp ? { 0x6F: mcp } : {}) }) : null;   // (opt.i2c: { address: size }, memories)
   const via = createVia({ portB: spi.portB, miso: spi.miso, glue: board === '2.0A', portAIn: opt.gpioIn, i2c });
   // CA1's pulses (opt.ca1: cycles): low at each, high again 500 cycles on (its edges, in order)

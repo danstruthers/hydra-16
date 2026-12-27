@@ -87,6 +87,8 @@ nse:        .res        NS_N * NI_SIZE                      ; A task's mount ent
 nsn:        .res        1                                   ;   how many ...
 nsbuf:      .res        NSBUF_MAX                           ;   and its ns, the text
 nslen:      .res        2
+nsfile:     .res        1                                   ;   which file's it is, ns's or fd's (its entry) ...
+nstask:     .res        1                                   ;   and whose
 nsseq:      .res        1                                   ; (ns_union's: the last member's place ...
 nsfirst:    .res        1                                   ;   0 for the union's first ...
 nsi:        .res        1                                   ;   the entries it's looking at ...
@@ -2980,12 +2982,25 @@ h_fd:
             bcc         ns_send
             rts
 
-; Z = 1 if the read is from the file's start
+; Is the text to be made: the read's from the file's start, or nsbuf's text is another task's or file's (two read at
+; once)?  OUT: Z = 1 yes
 at_start:
+            lda         z:srv_e
+            ldx         z:srv_id
+            cmp         nsfile
+            bne         @other
+            cpx         nstask
+            bne         @other
             lda         TASK_INBOX + RQ_OFFSET
             ora         TASK_INBOX + RQ_OFFSET + 1
             ora         TASK_INBOX + RQ_OFFSET + 2
             ora         TASK_INBOX + RQ_OFFSET + 3
+            rts
+
+@other:
+            sta         nsfile
+            stx         nstask
+            lda         #0
             rts
 
 ; nsbuf's text (nslen bytes), from the read's offset, to the client

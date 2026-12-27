@@ -16,6 +16,7 @@ ofd:        .res        1                                   ;   and its fd
 intr:       .res        1                                   ; $80: Ctrl-C (the note handler's)
 look:       .res        1                                   ; $80: Ctrl-C or the events: looked at after a jump
 of_at:      .res        1                                   ; (out_flush's: the bytes written)
+of_err:     .res        1                                   ; (Its error, when there's one, not Ctrl-C: a file's to look at)
 fbuf:       .res        FBUF                                ; (far_copy's)
 fk:         .res        1
 
@@ -290,10 +291,13 @@ out_flush:
             bra         @more
 @error:
             cmp         #E_INTR
-            bne         @written
+            bne         @failed
 @more:
             bit         intr                                ; (Ctrl-C: the rest dropped)
             bpl         @write
+            bra         @written
+@failed:
+            sta         of_err
 @written:
             stz         olen
             pla

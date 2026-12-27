@@ -243,6 +243,12 @@ h_tick:
 
 ; ---- /ctl's commands
 c_add:
+            lda         srv_nan
+            beq         :+
+            lda         #E_INVAL
+            sec
+            rts
+:
             clc
             lda         count
             adc         srv_arg

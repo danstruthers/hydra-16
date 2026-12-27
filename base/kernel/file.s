@@ -154,8 +154,9 @@ K_PIPE:
             sec
             rts
 
-; CLOSE: close an fd.  IN: .A = the fd.  OUT: C = 0; or C = 1, .A = E_BADF.  The last fd to close its channel
-; clunks the server's fid
+; CLOSE: close an fd.  IN: .A = the fd.  OUT: C = 0; or C = 1, .A = E_BADF, or the server's error: something written
+; to the file was lost (its last block, its length).  The fd is closed whatever's answered.  The last fd to close its
+; channel clunks the server's fid, and gets the error
 K_CLOSE:
             jsr         f_fd
             bcc         :+
@@ -182,7 +183,16 @@ f_release:                                                  ; (Channel F_CH: one
             jsr         f_chload                            ; The last: the server forgets the fid
             lda         #R_CLUNK
             sta         TA_REQ + RQ_TYPE
+            lda         F_SRV
+            cmp         #TASKS                              ; (Its server has ended: nothing to tell)
+            bcc         :+
+            clc
+            bra         :++
+:
             jsr         f_send
+:
+            pha                                             ; (Its answer, kept)
+            php
             lda         F_CH                                ; (A union directory's namespace: one user fewer)
             KCALL_FAR   K_NS_UREL_K
             jsr         f_chfree                            ; Free only now.  (A count of 0 is a free channel,
@@ -190,6 +200,10 @@ f_release:                                                  ; (Channel F_CH: one
                                                             ;   task may be switched out before f_chload: the
                                                             ;   clunk was that channel's then, and this one's
                                                             ;   never sent, a pipe's reader waiting for ever)
+            plp
+            pla                                             ; (C kept)
+            rts
+
 @kept:
             clc
             rts
@@ -757,16 +771,21 @@ f_stat:
             ldx         F_TOTAL
             jsr         f_fstat
             plx                                             ; (The fd)
-            php
+            bcs         @failed
+            txa
+            jmp         K_CLOSE
+
+@failed:                                                    ; (Its error, whatever CLOSE's)
             pha
             txa
             jsr         K_CLOSE
             pla
-            plp
+            sec
 @done:
             rts
 
-; WSTAT: change a file from a stat record, by name.  IN: r0 = the path; r1 = the record.  OUT: as STAT's
+; WSTAT: change a file from a stat record, by name.  IN: r0 = the path; r1 = the record.  OUT: as STAT's, or CLOSE's
+; error (the zeros of a file made longer)
 K_WSTAT:
             ldx         #R_WSTAT
             bra         f_stat

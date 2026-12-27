@@ -2,7 +2,9 @@
 ; toollib.inc - toollib.s's constants and zero page: included at the top of a tool's source (after hydra.inc),
 ; so the tool's own code addresses them as zero page; toollib.s goes at its end.
 
-TL_DEPTH        = 16            ; tl_walk's directories, one in another, at most
+.ifndef TL_DEPTH
+TL_DEPTH        = 16            ; tl_walk's directories, one in another, at most (a tool may say more: rm)
+.endif
 
 .pushseg
 

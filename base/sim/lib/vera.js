@@ -111,7 +111,7 @@ function createVera(env) {
   let sink = null, made = 0, readySample = 0, psgNoiseState = 1, pcmL = 0, pcmR = 0;
   const psgPhase = new Int32Array(16), psgNoise = new Uint8Array(16);
   let ss = 0, autotx = 0, slow = 0, spiBusyTo = 0, spiIn = 0xFF;
-  const card = env.sd ? createCard(env.sd) : null;            // (The SD card on the SPI port, if there's one)
+  const card = env.sd ? createCard(env.sd, () => spiBusyTo / (clock * 1000)) : null;   // (The SD card on the SPI port, if there's one; its time)
   const spiByte = b => (card && ss ? card.xfer(b) : 0xFF);   // A byte clocked: what comes back
   // The scan: units (a VGA line, or half an NTSC one) since t0, the cycle it started at; lastU the last unit done
   let readyAt = configCycles, t0 = configCycles, unitLen = 800, perFrame = 525, lastU = -1, nextU = 0, nextCyc = 0;

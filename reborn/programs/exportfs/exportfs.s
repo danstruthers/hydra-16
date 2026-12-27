@@ -1075,7 +1075,7 @@ t_write:
             lda         #R_WRITE9
             jmp         send
 
-; Tclunk fid[4]: Rclunk (ORCLOSE: removed)
+; Tclunk fid[4]: Rclunk (ORCLOSE: removed), or the Rerror of something written to it lost (the fid gone as well)
 t_clunk:
             jsr         getfid
             jsr         find
@@ -1086,6 +1086,9 @@ t_clunk:
             jsr         fclose
             ldx         slot
             stz         f_used,X
+            bcc         :+
+            jmp         rerr
+:
             lda         f_flg,X
             and         #FL_RCLOSE
             beq         :+
@@ -1116,16 +1119,17 @@ t_remove:
             lda         #R_REMOVE9
             jmp         send
 
-; The fid's fd (slot's) closed, if it's open
+; The fid's fd (slot's) closed, if it's open.  OUT: C, .A: CLOSE's
 fclose:
             ldx         slot
             lda         f_fd,X
             cmp         #$FF
+            clc
             beq         :+
             jsr         CLOSE
             ldx         slot
-            lda         #$FF
-            sta         f_fd,X
+            stz         f_fd,X                              ; ($FF; keeps C and .A)
+            dec         f_fd,X
 :
             rts
 

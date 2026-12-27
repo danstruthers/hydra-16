@@ -4430,9 +4430,17 @@ from_client:
             sta         r1 + 1
             jmp         CLIENT_READ
 
-; A reader's call ended by a note (R_FLUSH): the line the shown window was typing, gone
+; A client's call ended by a note (R_FLUSH): the line being typed in a window whose keys it was the last to read,
+; gone.  (Not another window's, nor one another program's reading: the call may have been any)
 flush:
-            lda         w_in
+            ldx         #WIN_MAX - 1
+@window:
+            lda         TASK_INBOX + RQ_CLIENT
+            inc         a
+            cmp         w_rdr,X
+            bne         @next
+            phx
+            txa
             jsr         load
             lda         ln_ready
             bne         :+
@@ -4443,6 +4451,10 @@ flush:
             stz         esc_wait
             jsr         nap_set
 :
+            plx
+@next:
+            dex
+            bpl         @window
             clc
             rts
 
@@ -5917,7 +5929,7 @@ cr_date:                                                    ; %d: the date (YYYY
 cr_tm:
             sta         n
             sty         n + 1
-            FARN        1, tm_get
+            jsr         tm_get
             lda         #1
             sta         clk_on
             FARN        1, nap_set
@@ -6137,8 +6149,6 @@ cr_progx:                                                   ; Window .X's progra
 @none:
             rts
 
-.code
-
 ; tm_buf: the time ("2026-10-07 20:41:05"), once a drawing (chr_pass), from the kernel's clock (TIME: seconds since
 ; 2000), the calendar kdev's #t/time has (a leap year every fourth, but 2100; 2000-2199); clk_due, the next minute's
 ; tick.  Not #t/time itself: kdev's input, busy with its look, writes /kbin, and a call to kdev then (from the pump
@@ -6322,6 +6332,10 @@ tm_two:
             sta         tm_buf,Y
             plx
             rts
+
+.segment "RODATA3"
+s_tm_none:  .byte       "????-??-?? ??:??:??"                ; (tm_get's separators)
+tm_mdays:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 
 .code
 
@@ -7365,17 +7379,27 @@ c_float:
             stz         w_fl,X
             bra         @done
 @at:
+            lda         srv_arg + 1
+            ora         srv_arg + 3
+            bne         @inval
+@size:
+            lda         srv_arg + 1,Y
+            ora         srv_arg + 3,Y
+            bne         @inval
+            lda         srv_arg,Y
+            beq         @inval
+            lda         srv_arg + 2,Y
+            beq         @inval
+            sta         w_fr,X                              ; (Each a byte, C and R not 0: taken)
+            lda         srv_arg,Y
+            sta         w_fc,X
+            tya
+            beq         :+
             lda         srv_arg
             sta         w_fx,X
             lda         srv_arg + 2
             sta         w_fy,X
-@size:
-            lda         srv_arg,Y
-            beq         @inval
-            sta         w_fc,X
-            lda         srv_arg + 2,Y
-            beq         @inval
-            sta         w_fr,X
+:
             lda         #1
             cpy         #0
             bne         :+
@@ -8800,8 +8824,6 @@ s_head_def: .byte       "%[1]%n %l%=%w"
 s_foot_def: .byte       "%s"
             .res        FMT_SIZE - (* - s_foot_def), 0
 .rodata
-s_tm_none:  .byte       "????-??-?? ??:??:??"                ; (tm_get's separators)
-tm_mdays:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 .segment "RODATA3"
 cr_codes:   .byte       "nglpswGcrmtdL=[%y"                 ; chr_render's codes, and theirs
 CRC_N       = * - cr_codes

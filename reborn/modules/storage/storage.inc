@@ -16,13 +16,16 @@ DS_ROM          = 3                                         ;   the ROM disk ...
 DS_RAM          = 4                                         ;   a RAM disk ...
 DS_SRAM         = 5                                         ;   the shared one
 BLOCK           = 512
+BLK_DISK        = 33                                        ; blk_keep's: 1-32, HydraFS's open file's (its fid + 1);
+                                                            ;   this + the disk, #d's data file's (0: no file's)
 
 ; ---- storage.s's, for HydraFS
 .globalzp   dk, lba, bufp, src, dst, n, pos, done           ; (HydraFS's SD_DEV, SD_LBA, SD_BUF ...)
 .global     blk, c_ok, d_state, d_blocks, d_open
 .global     blk_get, blk_read, blk_write, disk_start        ; (FAR1)
 .global     blk_part, blk_plen                              ; (A data write's part of its block: blk_write's)
-.global     blk_keep, blk_flush                             ; (A data write's block kept back: a card's; FAR1)
+.global     blk_keep, blk_flush                             ; (A data write's block kept back: a card's; FAR1) ...
+.global     blk_err                                         ;   and each file's error, writing one of its later
 .globalzp   srv_tlen, srv_argn                              ; srvlib's: a ctl file's text, and a ctl command's
 .global     srv_text, srv_ctl, srv_argp                     ;   words
 .globalzp   hyx2_to, hyx2_a                                 ; The trampolines between the banks (hyx2.inc)

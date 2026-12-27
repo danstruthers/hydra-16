@@ -390,7 +390,7 @@ of the clock gives.
 
 Without `-r`, a *from* that is a directory is reported and skipped. With `-r`, the directory is made at the
 destination (one already there is used as it is), and then everything in it is copied in the same way, down to
-16 directories deep.
+16 directories deep. A directory is not copied into itself, or into a directory inside it.
 
 #### Exit status
 

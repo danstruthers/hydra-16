@@ -31,6 +31,7 @@ main:
             jsr         CREATE
             bcs         @failed
             jsr         CLOSE
+            bcs         @failed
             bra         @next
 
 @there:

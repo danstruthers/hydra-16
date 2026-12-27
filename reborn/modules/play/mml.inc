@@ -5021,10 +5021,15 @@ mml_out:
             jsr         @write
             bra         @stage
 @end:
+            lda         snd                                 ; (The last of it can fail as late as this)
+            jsr         CLOSE
+            bcc         :+
+            jmp         @fail
+:
             jmp         tl_end
 @write:
             lda         snd
-            jsr         WRITE
+            jsr         tl_wrall
             bcc         :+
             jmp         @fail
 :

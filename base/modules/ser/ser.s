@@ -58,7 +58,8 @@ ctls:       .res        1                                   ; consctl's fids
 ser_rd:     .res        1                                   ; /ser's fids for reading (with any, the line is /ser's)
 ln_len:     .res        1                                   ; The line being typed: its length ...
 ln_ready:   .res        1                                   ;   ended: its length with its LF (0: not yet) ...
-ln_off:     .res        1                                   ;   how much of it the reads have had ...
+ln_off:     .res        1                                   ;   how much of it the reads have had, by whom last ...
+ln_rdr:     .res        1
 was_cr:     .res        1                                   ;   and <> 0: the last key was CR (an LF after it: the same end)
 was_lf:     .res        1                                   ; A write's: $80, each LF as CR LF (/cons's) ...
 tx_last:    .res        1                                   ;   and the last byte it sent (an LF after a CR: as it is)
@@ -181,8 +182,11 @@ clunked:
             clc
             rts
 
-; A reader's call ended by a note (R_FLUSH): the line being typed, gone
+; Client .Y's call ended by a note (R_FLUSH): the line being typed, gone, if it was the last to read (the call may
+; have been any)
 flush:
+            cpy         ln_rdr
+            bne         :+
             lda         ln_ready
             bne         :+
             stz         ln_len
@@ -205,6 +209,8 @@ h_cons:
 
 ; A read: raw, the bytes there are; cooked, the line (the keys taken, and echoed, till Enter)
 r_cons:
+            lda         TASK_INBOX + RQ_CLIENT
+            sta         ln_rdr
             lda         raw
             beq         @cooked
             jmp         r_raw

@@ -1602,9 +1602,13 @@ write_out:
 @chunk:
             lda         oleft                               ; A bank's part at a time
             ora         oleft + 1
-            bne         :+
-            jmp         oclose
+            bne         @some
+            jsr         oclose                              ; (The last of it can fail as late as this)
+            bcc         :+
+            jmp         @fail
 :
+            rts
+@some:
             lda         ooff + 1                            ; Its bank
             lsr         a
             lsr         a
@@ -1679,13 +1683,14 @@ write_out:
             stx         r0 + 1
             jmp         lib_err
 
-; The output closed (fd 1: left as it is)
+; The output closed (fd 1: left as it is).  OUT: C = 1, .A = the error: something written to it lost
 oclose:
             lda         ostd
             bne         @std
             lda         ofd
             jmp         CLOSE
 @std:
+            clc
             rts
 
 ; The file named at r0 opened to write, emptied (made if it's not there).  OUT: C = 0, .A = its fd; or C = 1, .A =
@@ -1744,7 +1749,9 @@ write_labels:
             ldx         #>lbl_one
             jsr         sym_each
             lda         ofd
-            jmp         CLOSE
+            jsr         CLOSE
+            bcs         @fail
+            rts
 @fail:
             pha
             LDR         r0, path

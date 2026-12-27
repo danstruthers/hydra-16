@@ -75,7 +75,8 @@ ctl_cmds:                                                   ; Its commands: the 
 
 A text file's handler makes its text each time it's read (srvlib slices it at the read's offset, so the server keeps
 nothing between reads); a ctl command's handler gets the words after it, parsed (`srv_argn` of them, `srv_argp` their
-places, `srv_arg` their numbers: decimal, or `$hex`):
+places, `srv_arg` their numbers: decimal, `$hex` or `0xhex`; one that isn't a number of 16 bits is `SRV_NAN`, $8000,
+and has its bit in `srv_nan`):
 
 ```
 gen_count:
@@ -88,8 +89,10 @@ gen_count:
             rts
 
 c_add:
-            lda         z:srv_argn                          ; (No number: E_INVAL)
+            lda         z:srv_argn                          ; (No word, or not a number: E_INVAL)
             beq         @inval
+            lda         srv_nan
+            bne         @inval
             clc
             lda         count
             adc         srv_arg
@@ -127,8 +130,8 @@ c_add:
 | :--- | :--------- |
 | `SK_DIR` | A directory: the entries whose parent it is, read as stat records |
 | `SK_TEXT` | A text file: its handler makes the text (`srv_tputs`, `srv_tputc`, `srv_tputdec`, `srv_tputhex`), 255 bytes at most |
-| `SK_CTL` | A ctl file: a table of commands (`.word name, handler`, ending with 0); a write is split into words and the command's handler called; a bad command is `E_INVAL` and changes nothing.  Its aux: the entry of a text file it reads as (its state) |
-| `SK_DATA` | Anything else: the handler gets each request (`.A` = `R_OPEN`, `R_READ`, `R_WRITE`, `R_CLUNK`, `R_DUP`; `.X` the fid), moves the data itself (`CLIENT_READ`, `CLIENT_WRITE`), sets the count done (`RQ_DONE`), and answers C = 0, or C = 1 and an error |
+| `SK_CTL` | A ctl file: a table of commands (`.word name, handler`, ending with 0); each line of a write is split into words and the command's handler called; a bad command is `E_INVAL` and changes nothing.  Its aux: the entry of a text file it reads as (its state) |
+| `SK_DATA` | Anything else: the handler gets each request (`.A` = `R_OPEN`, `R_READ`, `R_WRITE`, `R_CLUNK`, `R_DUP`; `.X` the fid), moves the data itself (`CLIENT_READ`, `CLIENT_WRITE`), sets the count done (`RQ_DONE`), and answers C = 0, or C = 1 and an error (its error for `R_CLUNK` is the client's `CLOSE`'s only if the server defines `SRV_CLUNK_ERR`) |
 | `SK_DYN` | A directory whose children a handler makes as it's read (the tasks in `/proc`, the modules in `#m`): the handler names its children (`DYN_NAME`), finds one by name (`DYN_FIND`), and names one by its id (`DYN_IDNAME`); its aux is the entry each child is, so a child can be a directory of its own |
 | `SK_RAW` | A device whose every request goes to one handler, its fids its own (a file system: `#f`) |
 
