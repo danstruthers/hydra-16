@@ -268,7 +268,7 @@ its zero page `$22` up, its relocations kept) after a HYX2 header with `HF_BANK`
   program, a module) is `SPAWN`ed.
 
 **Children** are bank programs of a program's own: modules whose functions the program calls itself, on its own C
-stack (`sdk/c/include/bankprog.h`).  `BANK_LOAD` puts one in the same code cache, its
+stack (`base/sdk/c/include/bankprog.h`).  `BANK_LOAD` puts one in the same code cache, its
 imports found by name in the caller's exports file (`NAME.exp`, the build's), its zero page where the caller says,
 and tells the caller its bank and directory entry; the caller maps the bank (`$00` alone), calls the entry and maps
 its own bank back, checking first that the entry is still the same load.  As it loads a child the kernel borrows a

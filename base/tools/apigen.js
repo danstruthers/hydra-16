@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ****************************************************************************
 // apigen.js - the kernel's half of the system calls' specification (spec/api.def, spec/errors.def): what the BIOS ROM
-// and a program in assembly need, so the calls are written down once (docs/design/reimplementation-from-scratch.md,
+// and a program in assembly or C need, so the calls are written down once (docs/design/reimplementation-from-scratch.md,
 // principle P9):
 //   obj/gen/jumptable.s   the jump table on BIOS ROM page 0 ($F800 up), a jmp per slot (spare slots: K_NOSYS)
 //   obj/gen/errors.inc    the error codes, for the kernel
@@ -9,9 +9,12 @@
 //   sdk/asm/hydra.inc     the calls' addresses, the error codes and the constants, for programs in assembly (the
 //                         SDK's: in Git, so a program, a module or an OS can be built against it without a build;
 //                         the build makes it again, the same unless spec/ changed)
+//   sdk/c/include/hydracalls.h   the same for programs in C (HY_ before each name: cc65's headers have some of them)
+//   sdk/c/lib/oserrmap.inc   the C library's map from the error codes to errno (errors.def's last column)
+//                         (Both in Git, as hydra.inc is)
 //   obj/gen/api.json      the calls and errors as data (the emulator names calls with it: sim/run.js --trace-calls)
 // HydraOS's tools/apigen.js (hydra-os/) reads the same spec with readApi and readErrors and makes the rest: the languages'
-// bindings (HyForth's, hylang's, BASIC's, C's) and the reference, api.md.
+// bindings (HyForth's, hylang's, BASIC's) and the reference, api.md.
 //
 // Usage: node tools/apigen.js [ROOT]       (ROOT: the base folder; default: this file's parent)
 // From Node: require('./apigen.js').generate(root) gives { calls, errors, consts, groups }; readApi(file),
@@ -156,6 +159,34 @@ function sdkInc(api, errors) {
   return s;
 }
 
+// C: the calls (their slots: hy_call), the error codes and the constants, each name with HY_ before it
+function cHeader(api, errors) {
+  const cx = v => '0x' + v.toString(16).toUpperCase();
+  const def = (name, value, doc) => ('#define ' + pad('HY_' + name, 24) + pad(value, 10) + (doc ? '/* ' + doc.replace(/\*\//g, '* /') + ' */' : '')).trimEnd() + CRLF;
+  let s = '/*' + CRLF + '** hydracalls.h - the Hydra-16\'s system calls, error codes and constants, for C (cc65).  Made by tools/apigen.js' + CRLF;
+  s += '** from spec/: don\'t edit.  hydra.h includes it.  A call\'s name is its slot in the jump table, for hy_call; the' + CRLF;
+  s += '** registers are in spec/api.def and the reference (/rom/doc/api.md).  Each name has HY_ before it (cc65\'s' + CRLF;
+  s += '** headers have some of them: O_RDWR, say).' + CRLF + '*/' + CRLF + CRLF + '#ifndef _HYDRACALLS_H' + CRLF + '#define _HYDRACALLS_H' + CRLF;
+  for (const g of api.groups) {
+    if (!g.calls.length) continue;
+    s += CRLF + '/* ---- ' + g.name + ': ' + g.doc + ' */' + CRLF;
+    for (const c of g.calls) s += def(c.name, cx(c.addr), '');
+  }
+  s += CRLF + '/* ---- error codes (_oserror) */' + CRLF;
+  for (const e of errors) s += def(e.name, cx(e.code), e.text);
+  s += CRLF + '/* ---- constants */' + CRLF;
+  for (const k of api.consts) s += def(k.name, k.text.startsWith('$') ? '0x' + k.text.slice(1) : k.text, k.doc);
+  s += CRLF + '#endif' + CRLF;
+  return s;
+}
+
+// The C library's errno for each error code (oserror.s includes it: .byte code, errno)
+function oserrMap(errors) {
+  let s = header(';', 'oserrmap.inc - the error codes\' errno, for the C library\'s __osmaperrno');
+  for (const e of errors) s += '            .byte       ' + pad(e.name + ',', 16) + e.errno + CRLF;
+  return s;
+}
+
 function generate(root) {
   const api = readApi(path.join(root, 'spec', 'api.def'));
   const errors = readErrors(path.join(root, 'spec', 'errors.def'));
@@ -165,6 +196,8 @@ function generate(root) {
   write(path.join(gen, 'errors.inc'), errorsInc(errors));
   write(path.join(gen, 'errtext.s'), errText(errors));
   write(path.join(root, 'sdk', 'asm', 'hydra.inc'), sdkInc(api, errors));
+  write(path.join(root, 'sdk', 'c', 'include', 'hydracalls.h'), cHeader(api, errors));
+  write(path.join(root, 'sdk', 'c', 'lib', 'oserrmap.inc'), oserrMap(errors));
   write(path.join(gen, 'api.json'), JSON.stringify({
     calls: api.calls.map(c => ({ name: c.name, addr: c.addr, group: c.group, in: c.in.join(' '), out: c.out.join(' '), errors: c.errors, blocks: c.blocks })),
     errors, consts: api.consts.map(k => ({ name: k.name, value: k.value })),

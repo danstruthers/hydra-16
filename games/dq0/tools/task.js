@@ -20,7 +20,7 @@ const DQ0 = path.join(__dirname, '..');
 function generate(kit, say = () => {}) {
   const home = kit.cc65Home(), own = d => fs.existsSync(path.join(home, d)) ? ['-I', path.join(home, d)] : [];
   return require('./dq0build.js').generate({ say, cc65: { bin: kit.CC65, flags: ['-t', 'none', '--cpu', '65C02',
-    '-I', kit.at('sdk', 'c', 'include'), '-I', path.join(GAMES, 'lib', 'c', 'include'), ...own('include'), '-I', DQ0, '-I', kit.at('obj', 'gen')] } });
+    '-I', kit.at('sdk', 'c', 'include'), '-I', path.join(GAMES, 'lib', 'c', 'include'), '-I', kit.atBase('sdk', 'c', 'include'), ...own('include'), '-I', DQ0, '-I', kit.at('obj', 'gen')] } });
 }
 
 // A game's swapped parts and overlays checked in its sources: the compiler's output (objdir's .s of each .c) and its
@@ -279,14 +279,14 @@ const TASK_FLOOR = 2048, FLOORS = { dq0: 3000, themec: 512, themegen: 512, hmcha
 const floorOf = name => FLOORS[name] !== undefined ? FLOORS[name] : TASK_FLOOR;
 const floored = name => /^dq0/.test(name) || FLOORS[name] !== undefined;     // (Below its floor, the build fails)
 function room(kit, names) {
-  const { at, isC } = kit;
+  const { at, atBase, isC } = kit;
   const rows = [], faults = [], warns = [], lows = [], hex = n => '$' + n.toString(16).toUpperCase();
   const byNumber = (a, b) => parseInt(a[0].slice(2)) - parseInt(b[0].slice(2));
   for (const name of names) {
     const map = at('obj', 'games', name, name + '.map'), made = at('obj', 'games', name, name + '.cfg'),   // (A task's made
       own = fs.existsSync(path.join(GAMES, name, 'parts.txt')) && fs.existsSync(made) ? made : path.join(GAMES, name, name + '.cfg');   //   config, parts.js's)
     if (!fs.existsSync(map) || !isC(path.join(GAMES, name))) continue;   // (An assembly program's room: its own, hyx2.cfg's)
-    const m = fs.readFileSync(map, 'latin1'), cfg = fs.readFileSync(fs.existsSync(own) ? own : at('sdk', 'c', 'hydra.cfg'), 'latin1');
+    const m = fs.readFileSync(map, 'latin1'), cfg = fs.readFileSync(fs.existsSync(own) ? own : atBase('sdk', 'c', 'hydra.cfg'), 'latin1');
     const seg = {}, sym = {}, size = {}, load = {}, run = {};
     const list = (m.split('Segment list:')[1] || '').split('Exports list')[0];
     for (const [, n, e, z] of list.matchAll(/^(\w+)\s+[0-9A-F]{6}\s+([0-9A-F]{6})\s+([0-9A-F]{6})/gm)) seg[n] = { end: parseInt(e, 16), size: parseInt(z, 16) };

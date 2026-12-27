@@ -16,8 +16,8 @@ the rules as built.
   `base/spec/errors.def` (each with its text, and the C library's `errno` for it).
 * A call may change `.A`, `.X`, `.Y`, `r0`-`r15` and the flags; it never touches `$22`-`$7F`.
 * Everything outside the kernel runs with `W = 1` (the BIOS ROM's resident page at `$E000`).
-* Never edit what's made from `spec/` (`obj/gen/*`; and the SDK's, in Git: `base/sdk/asm/hydra.inc`, `sdk/asm/numbers.inc`, `asmlib.inc` and `shalib.inc`, `sdk/c/include/hydracalls.h` and
-  `oserrmap.inc`): change the specification and build.
+* Never edit what's made from `spec/` (`obj/gen/*`; and the SDK's, in Git: `base/sdk/asm/hydra.inc`, `sdk/asm/numbers.inc`, `asmlib.inc` and `shalib.inc`, `base/sdk/c`'s
+  `include/hydracalls.h` and `lib/oserrmap.inc`): change the specification and build.
 
 ## Memory
 
@@ -164,10 +164,11 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   is the core's, headerless, and the library's header is a `jmp` to it.  A library is for the core it was built
   with (its id); the build makes both together.  New words go in a library unless the core can't work without them.
 * A C program is a folder of `.c` files (and `.s` files, if it has any) in the same places (`sdk/c/samples/NAME/`
-  for `/sd/0/sample/c`), compiled by cc65 for its target `none` and linked by `sdk/c/hydra.cfg` with the C library,
-  `obj/sdk/c/hydra.lib`: cc65's `none.lib` with `sdk/c/lib`'s modules in place of cc65's, each named as the module
-  it replaces (a cc65 module whose functions the library has under another name is dropped: `build.js`'s
-  `CC65_DROPPED`).  cc65's runtime has the zero page from `$22` (26 bytes).  A library routine that C calls may
+  for `/sd/0/sample/c`), compiled by cc65 for its target `none` and linked by `base/sdk/c/hydra.cfg` with the C library,
+  `obj/sdk/c/hydra.lib`: cc65's `none.lib` with the modules of `base/sdk/c/lib`, then of HydraOS's `sdk/c/lib`, in place
+  of cc65's, each named as the module it replaces (a cc65 module whose functions the library has under another name is
+  dropped: `CC65_DROPPED` in `base/tools/ctarget.js`).  What any system on the base could use goes in the base's, and
+  names nothing of HydraOS's; the rest in HydraOS's.  cc65's runtime has the zero page from `$22` (26 bytes).  A library routine that C calls may
   change the runtime's scratch (`ptr1`-`ptr4`, `tmp1`-`tmp4`); one that cc65's own assembly calls (`_cputc`,
   `_fgetc`) keeps what that code keeps across it (`ptr1`-`ptr4`, `tmp1`), so it's in assembly, or saves them
   around its C.

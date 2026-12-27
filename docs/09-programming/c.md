@@ -19,22 +19,26 @@ standard C (stdio, files, `malloc`, `printf`, `system`, `signal`, conio) works o
 
 ## The SDK
 
-The C SDK is `hydra-os/sdk/c`; the build makes its library and copies it, with the generated headers and the samples, to
-`hydra-os/bin/sdk/c`, to take anywhere.
+The C SDK is two folders.  `base/sdk/c` ([its README](../../base/sdk/c/README.md)) has what a C program needs on any system
+on the base: the start-up, the links, the Hydra's calls, files and stdio.  `hydra-os/sdk/c` has what HydraOS adds.  The
+build makes one library of them, and puts the whole, with the generated headers and the samples, in `hydra-os/bin/sdk/c`,
+to take anywhere.  In the table, (base) marks what's in `base/sdk/c`; a program for a system of your own has only that
+([programs in C there](your-own-os.md#programs-in-c)).
 
 | File | What it is |
 | :--- | :--------- |
-| `include/hydra.h` | The Hydra's own calls (tasks and exit statuses, the namespace, the tick, RAM banks, semaphores, shared segments, the windows, any call by `hy_call`), and what cc65's headers leave to a target: `setenv`, `fstat`, `isatty`, conio's colours and keys |
-| `include/hydracalls.h` | Every system call's address, error code and constant, each with `HY_` before its name.  Made from `base/spec/` by the build, kept in Git: never edit it |
+| `include/hydra.h` | The one to include for the Hydra's own calls: the base's (`hydrabase.h`), and HydraOS's: the windows' (`hy_wnew` ...), conio's colours and keys |
+| `include/hydrabase.h` (base) | Tasks and exit statuses, the namespace, the tick, RAM banks, semaphores, shared segments, any call by `hy_call`, and what cc65's headers leave to a target: `setenv`, `fstat`, `isatty` |
+| `include/hydracalls.h` (base) | Every system call's address, error code and constant, each with `HY_` before its name.  Made from `base/spec/` by the build, kept in Git: never edit it |
 | `include/snd.h` | Sound: the YM2151 and the Vera X's PSG through the sound driver: claims, patches, notes, volumes, bends, drums, waveforms, MML, songs |
 | `include/vera.h` | The Vera X: the bitmap and drawing on it, VRAM, the palette, sprites, frames, the mouse; the chip claimed and its registers; `hydra_tgi`, cc65's TGI's driver |
 | `include/num.h`, `numdefs.h` | The Hydra's numbers ([below](#numbers)) |
 | `include/asm.h`, `asmdefs.h` | The asm library: `dis_insn` (an instruction disassembled), symbol files (`lbl_load` ...) |
 | `include/dice.h` | Dice for games: a die and dice summed, with a modifier, open-ended dice, the best (or worst) of several rolls, and the random numbers they're rolled with (xorshift32, as hylang's and HyForth's; `rseed` seeds them): danlang's `lib/dice.dl` in C |
 | `include/harn.h` | HârnMaster's rules for a character, on `dice.h`'s dice: a character made at random (or from a template), its skills and their tests, the combat tables, falling, healing: danlang's `lib/harn.dl` in C.  The card's `hmchar` is written on it.  (Its source is the games', `games/lib/c`: in the library when HydraOS is built with them) |
-| `include/bankprog.h`, `child.cfg` | A program's own bank programs, its **children** ([the kernel](../03-base/kernel.md#bank-programs)): `bank_fn` has one loaded and gives a handle to an entry, `bank_call` calls it; `child.cfg` is a child's link (an o65 module at `$8000`) |
-| `hydra.cfg` | The link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
-| `lib/` | The library's sources, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c`, `hyspawn.c` and `hyspeed.c` the rest, and `hyregs.c` the registers they share |
+| `include/bankprog.h`, `child.cfg` (base) | A program's own bank programs, its **children** ([the kernel](../03-base/kernel.md#bank-programs)): `bank_fn` has one loaded and gives a handle to an entry, `bank_call` calls it; `child.cfg` is a child's link (an o65 module at `$8000`) |
+| `hydra.cfg` (base) | The link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
+| `lib/` | The library's sources, in both folders, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c`, `hyspawn.c` and `hyspeed.c` the rest, and `hyregs.c` the registers they share |
 | `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `ctest`, `ntest`, `harn` (a character made and a blow struck at it: `harn.h`), and the multitasking demos |
 
 ---

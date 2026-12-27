@@ -84,6 +84,7 @@ const rules = [
   ['hydra-os/romfs/README', ['none']],
   ['hydra-os/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)
   // The SDKs: the assembly one's includes every module's; the C one's library the C programs'
+  ['base/sdk/c/', ['c', 'cbase', 'tinyos']],                    // (Its core: the base's)
   ['hydra-os/sdk/c/', ['c']],
   ['hydra-os/sdk/idml/', ['word:tourSaid', 'word:GALLERY']],    // (The IDML tour's pages, its gallery's, and their host)
   ['hydra-os/sdk/', ['*']],
@@ -188,7 +189,9 @@ const CASES = [
   ['hydra-os/tests/numtest.js', { has: ['numbers'], not: ['boot'] }],
   ['hydra-os/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['basic'] }],
   ['hydra-os/sdk/idml/text.idml', { has: ['textsurf-tour', 'textsurf-tour-code', 'surf-gallery'], not: ['boot', 'surf'] }],
-  ['hydra-os/sdk/c/lib/dice.c', { has: ['race', 'c'], not: ['boot', 'forth'] }],
+  ['hydra-os/sdk/c/lib/dice.c', { has: ['race', 'c'], not: ['boot', 'forth', 'cbase'] }],
+  ['base/sdk/c/lib/fileio.s', { has: ['race', 'c', 'cbase', 'tinyos'], not: ['boot', 'forth'] }],
+  ['base/tests/bank/t_ckid/t_ckid.c', { has: ['cbase'], not: ['boot', 'tinyos'] }],
   ['hydra-os/sdcard/songs/vera.mml', { has: ['race', 'tools'], not: ['boot', 'forth'] }],
   ['hydra-os/bin/sdcard.img', 'none'], ['hydra-os/bin/prom0.bin', 'none'], ['base/bin/bios_rockwell.bin', 'none'],
   ['hydra-os/sim/lib/pchost.js', { has: ['pc', 'pc-img'], not: ['boot'] }],

@@ -36,6 +36,7 @@ const rules = [
   ['games/lib/', ['hmchar', 'layout']],                         // (HyForth's and hylang's rules: on the ROM disk)
   ['games/', ['dq0', 'hmchar']],
   // HydraOS's that the game's made of: the C library, the unpack library (its overlays read as it starts)
+  ['base/sdk/c/', ['c', 'cbase', 'tinyos', 'dq0', 'hmchar']],
   ['hydra-os/sdk/c/', ['c', 'dq0', 'hmchar']],
   ['hydra-os/modules/unpack/', ['dq0', 'layout']],
 ];
@@ -97,6 +98,7 @@ const cases = [
   ['hydra-os/programs/edit/edit.s', { has: [], not: ['dq0fight'] }],
   ['hydra-os/sdk/idml/text.idml', { has: [], not: ['dq0*'] }],
   ['hydra-os/sdk/c/lib/dice.c', { has: ['dq0*'], not: [] }],
+  ['base/sdk/c/lib/fileio.s', { has: ['dq0*'], not: [] }],
   ['hydra-os/sdcard/songs/vera.mml', { has: ['dq0*'], not: [] }],
   ['games/dq0/tests/lib/dq0meaning.js', { has: ['dq0*'], not: ['boot', 'race'] }],
   ['hydra-os/sim/lib/pchost.js', { has: ['dq0rules'], not: [] }],

@@ -379,7 +379,7 @@ machine's load allows.
 - **The activity, the step planner** (dq0w/activity.h's struct pc_activity): the character's long task now
   (pc_task), and a stack of what follows it (AK_*), pushed by act_plan and popped by dq0w/dq0w.c's act_next.
 - **Bank programs** (.bp): small programs loaded into a RAM bank and called like functions: popgen, histgen and the
-  others (hydra-os/sdk/c/include/bankprog.h).
+  others (base/sdk/c/include/bankprog.h).
 - **The bank window**: $8000-$9FFF in every task. The bank register ($00) chooses what's there: a hub bank, an
   overlay, or one of the task's own banks. A call that moves it must put the hub back for its caller. Nothing checks
   this yet; wrong-bank bugs are the commonest class (GAME-CRITIQUE.md, section 6.1).

@@ -14,14 +14,16 @@ const { imageCard } = require(path.join(BASE, 'tests', 'lib', 'cards.js'));
 // Each line typed at the prompt ('ā' in a test's input), and what it says
 const LINES = [
   ['ls', 'bin/\ndev/\nenv/\nproc/\nram/\nrom/\nsd/\n'],
-  ['ls /bin', 'cat\nls\nput\ninit\n'],
-  ['cat /rom/readme', 'tinyos: init, a driver of its own and three programs, on the Hydra-16\'s base.\n'],
+  ['ls /bin', 'cat\nls\nput\nwc\ninit\n'],
+  ['cat /rom/readme', 'tinyos: init, a driver of its own and four programs, on the Hydra-16\'s base.\n'],
   ['cat /dev/counter/count', '0\n'],
   ['put /dev/counter/ctl add 40', ''],
   ['  put  /dev/counter/ctl  add  2 ', ''],
   ['/sd/0/show /dev/counter/count', '42\n'],                   // (cat, on the card, by another name)
   ['put /sd/0/note a line kept', ''],
   ['cat /sd/0/note /rom/nothing', 'a line kept\ncat: /rom/nothing: not found\n'],
+  ['wc /sd/0/note /rom/readme /rom/nothing', '      1       3      12 /sd/0/note\n      1      14      77 /rom/readme\n' +
+    'wc: /rom/nothing: not found\n'],                           // (In C)
   ['nosuch', 'nosuch: not found\n'],
   ['', ''],
 ];

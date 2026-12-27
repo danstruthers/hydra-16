@@ -661,7 +661,7 @@ the tiny system **unchanged**, and so did `ps`, `df`, `free`, `ns`, `pwd`, `mods
 | `nslib.s` (a new task's folders) | Three paths | **Move** once its caller gives the paths |
 | A pipe's length (`modules/kdev/kdevx.inc:36-57`) | None | **Move**: pipes are the base's, and it answers 0 without this |
 | The counter sample; a tiny system, whole, with its build and tests | - | **Add**, as `base/samples`, tested with the base, and have the book's chapter walk through it |
-| The C library's core (start-up, files, stdio, calls, notes, time) | None but a few words | **Beside it, later**: `base/sdk/c`.  HydraOS keeps sound, video, windows, conio, `system` and numbers.  `printf` needs [6.4](#c)'s hook first |
+| The C library's core (start-up, files, stdio, calls, notes, time) | None but a few words | **Beside it, later**: `base/sdk/c`.  HydraOS keeps sound, video, windows, conio, `system` and numbers.  (Built, 27 December 2026.  `printf` needed no hook: the base has cc65's own, and HydraOS's library its own in that one's place) |
 | `numbers` and `math` | None | Beside it, later, as an optional pair |
 | Common tools (`cat echo xd ps kill mods free`) | None | As source to copy from; each system has its own idea of its commands |
 | GPIO and I2C, `/dev/ask` | Little | Later, as options of the base's `kdev` |
@@ -773,7 +773,7 @@ base/                the kernel, and what any system on it needs; builds and tes
   kernel/  include/  spec/  lib/  hwtest/
   modules/           ser  kdev  wozmon  storage
   sdk/asm/           hyx2, macros, srvlib, toollib, later nslib
-  sdk/c/             (later) the C library's core
+  sdk/c/             the C library's core
   samples/           counter; tinyos, a whole small system
   sim/               the emulator, its test runner
   tools/             cc65, apigen, romimg, romfs, hydrafs, sdwrite ...
@@ -947,7 +947,19 @@ Two faults came to light and are mended:
   and `keptback`; `rcglob` and `lostwrites`), so one could take it away from another run at the same moment.  Each has its
   own now.
 
-11 is for later.
+11 is done too, though it was for later: every program, every ROM image and the card came out byte for byte the same.
+`base/sdk/c` has 48 of the SDK's files (the start-up, the links, files and stdio, the environment, `signal`, the time,
+bank programs, the Hydra's calls), and `base/tools/ctarget.js` the steps of the build that compile C.  HydraOS's `sdk/c`
+has what's its own (sound, the Vera X, the windows, conio, `system`, dice, the numbers and their `printf`), and its library is
+the base's with those laid over it, as cc65's is with the base's.  `hydra.h` is two files: the base's calls
+(`hydrabase.h`), and in HydraOS the windows' calls and conio's keys with them.
+
+The hook that [8.2](#b2) says `printf` needs first, it didn't: the base has cc65's own `printf`, without `%N`, and HydraOS's
+takes its place.  The 940 bytes that [6.4](#c) would save a program that prints no big number are still there to be saved.
+
+`tinyos` has a program in C now, `wc`, and `cbase`, a new test, tries each part of the library on the base alone, 31
+checks: with it the base has 41 tests.  The [chapter](../../09-programming/your-own-os.md#programs-in-c) says how a system
+has C, and adds to the library.
 
 **If step 1 can't come soon,** do step 2 and mend the faults, and move no files till it has: after the rename, that
 merge has 380 conflicts, or 34 with a Git setting that then leaves 19 files silently behind in `reborn/`.  The reviewer

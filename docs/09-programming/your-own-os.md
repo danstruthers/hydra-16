@@ -16,10 +16,11 @@ copied.
 5. [Init: the console and the namespace](#init-the-console-and-the-namespace)
 6. [The shell](#the-shell)
 7. [Programs](#programs)
-8. [Building it](#building-it)
-9. [Running and testing it](#running-and-testing-it)
-10. [A system of your own from it](#a-system-of-your-own-from-it)
-11. [What else the base has](#what-else-the-base-has)
+8. [Programs in C](#programs-in-c)
+9. [Building it](#building-it)
+10. [Running and testing it](#running-and-testing-it)
+11. [A system of your own from it](#a-system-of-your-own-from-it)
+12. [What else the base has](#what-else-the-base-has)
 
 ---
 
@@ -46,6 +47,7 @@ $ ls /bin
 cat
 ls
 put
+wc
 init
 $ put /dev/counter/ctl add 5
 $ cat /dev/counter/count
@@ -57,11 +59,12 @@ $ cat /dev/counter/count
 | `rom.txt` | 7 | The paged ROM's modules, and which is init |
 | `init/init.s` | 225 | Init, and the shell |
 | `programs/ls`, `cat`, `put` | 162 | Its programs, on the ROM disk |
-| `build.js` | 55 | Its build, on the base's |
-| `run.js`, `test.js` | 74 | The emulator with its ROM, and its test |
+| `programs/wc` | 52 | Another, in C |
+| `build.js` | 56 | Its build, on the base's |
+| `run.js`, `test.js` | 76 | The emulator with its ROM, and its test |
 
 Its driver is the base's sample, `base/samples/counter` ([servers and drivers](servers.md#a-server-walked-through) walks
-through that).  The whole system is 6 banks of the paged ROM, of a chip's 32.
+through that).  The whole system is 7 banks of the paged ROM, of a chip's 32.
 
 ---
 
@@ -211,7 +214,7 @@ has them ([the system calls](../03-base/calls.md)).
 
 ## Programs
 
-A program can be a module, as init is, or a **file**: on the ROM disk, on an SD card, on a RAM disk.  tinyos's three are
+A program can be a module, as init is, or a **file**: on the ROM disk, on an SD card, on a RAM disk.  tinyos's four are
 files on the ROM disk, which is where most of a system's programs belong: a file takes 1K at a time and no place in the
 module directory.  A file's source is the same as a module's; the build makes it one of two kinds:
 
@@ -219,7 +222,7 @@ module directory.  A file's source is the same as a module's; the build makes it
 * **a bank program**, if its folder has a file named `bank`: loaded into a RAM bank, and it may run in its caller's own task
   ([bank programs](../03-base/kernel.md#bank-programs)).
 
-`ls`, `cat` and `put` are RAM programs built on the tools' library, `toollib`, which has the flags, the errors, the
+`ls`, `cat` and `put` are RAM programs in assembly, built on the tools' library, `toollib`, which has the flags, the errors, the
 buffered output and the reading of folders ([the tools' library](assembly.md#the-tools-library)).  `cat` is nearly all
 library:
 
@@ -245,9 +248,60 @@ calls and find the files they open.
 
 ---
 
+## Programs in C
+
+`wc`, which counts lines, words and characters, is in C.  Its folder has a `.c` file, so the build compiles it (with cc65)
+and links it with the base's C library, `base/sdk/c`; nothing else about it differs.  Here's its `main`, and what it says:
+
+```
+int main (int argc, char* argv[])
+{
+    int i, failed = 0;
+    FILE* f;
+
+    if (argc < 2) {
+        return count (stdin, "");
+    }
+    for (i = 1; i < argc; ++i) {
+        f = fopen (argv[i], "r");
+        if (f == 0) {
+            fprintf (stderr, "wc: %s: %s\n", argv[i], _stroserror (_oserror));
+            failed = 1;
+            continue;
+        }
+        failed |= count (f, argv[i]);
+        fclose (f);
+    }
+    return failed;
+}
+```
+
+```
+$ wc /rom/readme /rom/nothing
+      1      14      77 /rom/readme
+wc: /rom/nothing: not found
+```
+
+The library gives a program its arguments and exit code, files and stdio, directories, `malloc`, the environment, the time,
+`signal`, and by `hydra.h` the kernel's calls: tasks, the namespace, semaphores, shared segments, RAM banks, and [bank
+programs](../03-base/kernel.md#bank-programs) of its own.  [Programs in C](c.md) has it all; what's HydraOS's there, and not
+here, is sound, the Vera X, the windows, `conio.h`, `system`, and the Hydra's numbers.
+
+C costs room: `wc` is 7K, where `cat` is 2K, most of it `printf` and the files.
+
+A system can add to the library, or replace any of it, with modules and headers of its own, as HydraOS does.  Its build
+asks for a C target with its folders, and builds its programs with that one's `program` ([the library](../../base/sdk/c/README.md#the-library)):
+
+```
+  const C = base.cTarget({ root: __dirname, gen: path.join(BASE, 'obj', 'gen'), out: at('obj', 'sdk', 'c'),
+    include: [at('sdk', 'include')], lib: [at('sdk', 'lib')] });
+```
+
+---
+
 ## Building it
 
-`build.js` is a script of 55 lines on the base's own, `base/build.js`, which gives a system these:
+`build.js` is a script of 56 lines on the base's own, `base/build.js`, which gives a system these:
 
 | Function | What it does |
 | :------- | :----------- |
@@ -255,7 +309,8 @@ calls and find the files they open.
 | `readManifest(file)` | Reads a `rom.txt`: `init`, and `modules` in their order |
 | `buildModule(dir, objdir, defines)` | A module from `dir/*.s`, with the base's includes (`sdk/asm`, `include`, `obj/gen`, `lib`) |
 | `pack(modules, names, where, outdir)` | Puts the small modules together, several to a bank, each linked again at its place |
-| `program(dir, objdir)` | A program that's a file, a RAM program or a bank program |
+| `program(dir, objdir)` | A program that's a file, in assembly (a RAM program or a bank program) or in C |
+| `cTarget(places)` | A C target of the system's own, on the base's: its headers, its additions to the library |
 | `hwtest()` | The hardware test, for the ROM's bank 1 |
 
 and `base/tools/romimg.js`'s `build` makes the ROM image from the modules and, if it's given files, a ROM disk of them.

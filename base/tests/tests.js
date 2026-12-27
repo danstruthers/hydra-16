@@ -123,6 +123,20 @@ function alarmCard() {
   return [imageCard(0, f, 16384)];
 }
 
+// The cbase test's: t_c, a C program (tests/ram), its exports, and its bank program (tests/bank/t_ckid)
+function cCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'c0.img');
+  hydrafs.mkfs(f, 8, 'C', undefined, true);
+  const v = new hydrafs.Volume(f);
+  v.put('t_c', fs.readFileSync(path.join(ROOT, 'obj', 'tests', 't_c.hyx')));
+  for (const n of ['t_c.exp', 't_ckid.bp']) v.put(n, fs.readFileSync(path.join(ROOT, 'obj', 'tests', n)));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+const C_CHECKS = 31;                                          // (t_c's)
+
 module.exports = {
   IRQ_OFF_MAX,
   tests: [
@@ -414,6 +428,18 @@ module.exports = {
           per: 1, max: o => o.clock === 2 ? 48000 : 45000 },
         { what: 'the same by /bin/t_child (the card\'s bin first, then #m/bin)', from: '<sp', to: 'sp>', minus: ['<b0', 'b0>'], per: 1,
           max: 80000 }];
+      },
+    },
+    {
+      name: 'cbase', area: 'cbase', what: 'the C library\'s core (sdk/c) on the base alone (tests/ram/t_c, from a card, on samples/tinyos): arguments, printf and ' +
+        'scanf, files, directories, errors, the heap, the time, the environment, tasks, semaphores, the namespace, a signal, RAM banks, a bank program, a segment',
+      jsOnly: TINYOS_JS_ONLY, init: 'init', cycles: 120e6,
+      image: () => fs.readFileSync(path.join(ROOT, 'samples', 'tinyos', 'bin', 'prom0.bin')),
+      get machine() { return { prompts: ['$ '], sd: cCard(), input: '\u0101/sd/0/t_c a bc\r\u0101' }; },
+      expect: ['\nt_c: 0 failed\n$ '],
+      check: (m, out) => {
+        const t = out.replace(/\r/g, ''), n = (t.match(/^ok - /gm) || []).length, bad = t.match(/^not ok - .*/gm) || [];
+        return [...bad, ...(n === C_CHECKS ? [] : [n + ' checks passed, not ' + C_CHECKS])];
       },
     },
     ...require('../samples/tinyos/test.js').tests.map(t => Object.assign(t, { jsOnly: TINYOS_JS_ONLY })),   // (The sample system: its own ROM, its test)
