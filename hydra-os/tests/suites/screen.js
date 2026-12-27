@@ -1046,6 +1046,11 @@ module.exports = {
       },
     },
     {
+      name: 'kbinwake', what: 'the screen\'s console waking a task by a key (consctl\'s wake) as it comes: cons screen, its window\'s keys raw and ringing a doorbell; keys written to its /kbin, as kdev writes the keyboard\'s, while nothing\'s asked of the console, a few ticks further apart each time: each rings within 3 ticks, not at the console\'s next look at the time (20 ticks), and is there to read; two in one write ring once; none after wake off',
+      init: 't_kbwake', cycles: 40e6,
+      machine: { vera: true },
+    },
+    {
       name: 'mouse', what: 'the mouse (VIDEO.md step 6): vid\'s /mouse, /mousein and /mousectl (its state; /mouse\'s first read at once, Plan 9\'s 49 bytes; a non-blocking read\'s E_AGAIN; moves, the pointer\'s sprite at them, kept on the screen; swap; the buttons\' changes queued and read in turn; the pointer off and on; a write to /mouse; bad lines; a claim and its release; mode 40x30\'s size), then the input controller (kdev\'s, on the emulator\'s SMC): a move, a click and the wheel from its PS/2 packets',
       init: 't_mouse', cycles: 45e6,
       // (The SMC's mouse: a move, then the left button pressed and let go, then the wheel up, each 2M cycles apart,

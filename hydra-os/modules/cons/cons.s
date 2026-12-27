@@ -2976,6 +2976,11 @@ w_room:
 ; terminals painted (vt.s: the serial port's as the send ring has room, not while a frame's going out; the screen's,
 ; and its bytes to #v/term).  None while the line is /ser's
 pump:
+            ldx         ki_tail                             ; (Keys just written to /kbin: handed to their window now,
+            cpx         ki_head                             ;   its wake rung below; at the next request, or the
+            beq         :+                                  ;   nap's end, a program asleep on them and asking for
+            jsr         distribute                          ;   nothing had them that much later)
+:
             lda         wk_any                              ; (Keys come for a window whose keys wake a task)
             beq         :+
             jsr         wk_ring
