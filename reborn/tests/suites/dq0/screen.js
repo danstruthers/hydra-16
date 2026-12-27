@@ -13,6 +13,8 @@ const { dq0StatusRows, dq0Typed, dq0TypedAsk, dq0Game, DQ0_MAKE, dq0Story, dq0Pr
 const PLAYED = ['help', 'look', 'i', 'status', 'x room', 'map', 'l', 'z', 'x case', 'open the case', 'look in the case', 'take all from the case', 'get all', 'look under the bed', 'g', 'again', 'undo', 'examine the skylight', 'look at the stairs', 'climb the stairs', 'go to the door', 'open the door', 'look', 'go through the door', 'look', 'map', 'unlock the door', 'i', 'drop the case', 'pick the lock', 'force the door', 'kick the door', 'break the door with the lantern', 'search', 'search the room', 'look', 'x door', 'look around', 'turn around', 'look', 'break the door with the lantern', 'break the door with the lantern', 'status', 'break the door with the knife', 'look', 'go through the door', 'look', 'map', 'f', 'look', 'f', 'listen', 'smell', 'f', 'look', 'map', 'open the door', 'go through the door', 'look', 'f', 'look', 'go back', 'look', 'turn left', 'sw', 'look', 'sw', 'look', 'map', 'w', 'look', 'open the case', 'look in it', 'put the knife in the case', 'look in the case', 'take the knife from the case', 'close the case', 'take E', 'i', 'take C', 'x pit', 'look in the pit', 'go to the pit', 'look down', 'drop the candle stubs in the pit', 'i', 'look', 'drop the stubs into the pit', 'put the stubs in the pit', 'jump into the pit', 'climb down into the pit', 'enter the pit', 'go through the left door', 'look', 'f', 'look', 'open the door', 'go back', 'look', 'go through the right door', 'look', 'f', 'look', 'open the door', '1', 'take F', 'x it', 'break the door', 'go through the door', 'look', 'map'];
 
 const SNAP = '\u0500';                                        // (Typed at the Vera X's keyboard: a snapshot of the screen)
+// (dq0verakeys's lines, typed on without a wait: 71 keys, 14 of them with Shift)
+const KEYS_AHEAD = ['Look', 'INVENTORY', 'look North', 'Status', 'look at the Floor', 'Look South', 'inventory'];
 // A label's address in the game's main program (its build's labels)
 const labelOf = name => {
   const l = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1').split('\n').find(l => l.trim().endsWith(' .' + name));
@@ -88,6 +90,30 @@ module.exports = {
         if (body(home) !== body(again)) f.push('Escape from the scrollback: the game\'s screen not as it was');
         if (!inv.text.some(l => l === '> inventory') || !inv.text.some(l => l.startsWith('You carry'))) f.push('a click and a move, then "inventory": not told');
         if (/facing|You carry/.test(m.serial || '')) f.push('the game\'s words on the serial port');
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0verakeys', near: ['screen'], screen: true, what: 'Dingus Quest Zero\'s keys typed ahead on the Vera X, at the normal pace, as it answers (the user\'s "fix the lost keys", 2026-12-27): seven lines typed on without a wait, capitals among them (a Shift\'s release lost left capitals from then on); each entered as it was typed, in its turn; no key code lost on the SMC, nor waiting there long: kdev looks at it in the foreground\'s turns with the game (kdev\'s input.inc)',
+      init: 't_rc', cycles: 900e6,
+      start(m) {        // (The longest the SMC held a key code, once the lines typed ahead begin)
+        const s = m.smc, addr = s.addr, key = s.key;
+        const put = [];                                        // (When each key code it holds came)
+        this.wait = 0;
+        s.key = (n, down) => { const k = s.keys.length; key(n, down); if (s.keys.length > k) put.push(m.cpu.cyc); };
+        s.addr = rw => { const r = addr(rw); while (put.length > s.keys.length) this.wait = Math.max(this.wait, m.cpu.cyc - put.shift()); return r; };
+      },
+      get machine() {
+        return { input: dq0Typed(dq0Game({ lines: ['dq0 -p n -s 3 -c /ram/c.hm -T'], end: false })) +
+          '\u0101' + KEYS_AHEAD.map(l => l + '\r').join('') + '\u0101' + '\u0100'.repeat(20) + 'quit\r\u0101echo $status\r' };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], s = dq0Story(out);
+        let at = 0;
+        for (const l of KEYS_AHEAD) { const i = s.indexOf('> ' + l + ' ', at); if (i < 0) f.push('"' + l + '" not entered as it was typed, in its turn'); else at = i + 1; }
+        if (!(this.wait > 0 && this.wait < 0.15e6 * m.clock)) f.push('a key code waited ' + this.wait + ' cycles on the SMC (0.15 s at most: ' + 0.15e6 * m.clock + ')');
         return f;
       },
       sdcard: true

@@ -1480,7 +1480,7 @@ module.exports = {
       },
     },
     {
-      name: 'winwheel', what: 'the wheel turned down at the screen, sixty times, while a program that reads no keys runs, and a line typed amid it: the mouse\'s reports take no room among the window\'s keys (64), so what\'s typed is all there, and no part of a report comes out as keys; an arrow amid them is still one',
+      name: 'winwheel', what: 'the wheel turned down at the screen, sixty times, while a program that reads no keys runs, and a line typed amid it: the mouse\'s reports take no room among the window\'s keys (127), so what\'s typed is all there, and no part of a report comes out as keys; an arrow amid them is still one',
       init: 'init', cycles: 700e6,
       get machine() {
         const P = '\u0100', L = P.repeat(10), turns = '\u0400'.repeat(30);

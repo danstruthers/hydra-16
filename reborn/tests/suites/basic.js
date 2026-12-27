@@ -203,13 +203,13 @@ module.exports = {
     {
       name: 'unread', what: 'consctl\'s unread: keys (their codes, four at most) put back at the head of the window\'s keys, the next line read having them, the first one first, ahead of those typed since (a program that read them raw and didn\'t use them: BASIC\'s, bevents); its queue full, the last one typed makes room; none, a code over 255, one that isn\'t a number: refused, and none of them put back',
       init: 't_rc', cycles: 120e6,
-      // (\u0104: 2M cycles, for a key or two put back to come to the prompt, or for sleep to have begun)
+      // (The queue full: 127 keys, two lines' while sleep runs, the last four of them giving way.  \u0104: 2M cycles, for a key or two put back to come to the prompt, or for sleep to have begun)
       machine: { input: 'āecho unread 101 \'$63\' 104 111 >/dev/consctl\r' + '\u0104\u0104 back\r' + 'āsleep 1; echo unread 101 99 104 >/dev/consctl\r' + '\u0104o ahead\r' +
         'āecho unread >/dev/consctl; echo unread 65 256 >/dev/consctl; echo unread 65 x >/dev/consctl\r' + 'āecho none\r' +
-        'āsleep 2; echo unread 101 99 104 111 >/dev/consctl\r' + '\u0104 ' + '0123456789'.repeat(6) + 'zz' + '\u0100\u0100\u0100\r' + 'āecho last\r' },
+        'āsleep 2; echo unread 101 99 104 111 >/dev/consctl\r' + '\u0104 ' + '9876543210'.repeat(6) + 'ab\r' + 'echo ' + '0123456789'.repeat(5) + '012345zz' + '\u0100\u0100\u0100\r' + 'āecho last\r' },
       expect: ['>/dev/consctl\n% echo back\nback\n% ', '>/dev/consctl\n% echo ahead\nahead\n% ',
         'x >/dev/consctl\n' + 'echo: write error: invalid argument\n'.repeat(3) + '% echo none\nnone\n% ',
-        '111 >/dev/consctl\n% echo ' + '0123456789'.repeat(5) + '01234567\n' + '0123456789'.repeat(5) + '01234567\n% echo last\nlast\n% '],
+        '111 >/dev/consctl\n% echo ' + '9876543210'.repeat(6) + 'ab\n' + '9876543210'.repeat(6) + 'ab\n% echo ' + '0123456789'.repeat(5) + '0123\n' + '0123456789'.repeat(5) + '0123\n% echo last\nlast\n% '],
     },
     {
       name: 'bintr', what: 'Ctrl-C at BASIC\'s prompt: a new one, with nothing typed and with part of a line (dropped: not run), the program and its variables kept; three at once; one that comes before the prompt\'s read (the line before sends it to itself) doesn\'t stop the next program; in INPUT Break as ever; basic -l\'s the same; Ctrl-D still its end, and Ctrl-C the end of one that reads a pipe',
