@@ -56,7 +56,7 @@ module.exports = [
     name: 'hwtest', about: 'the hardware test (paged ROM bank 1) from HyForth\'s hwtest: all its tests pass (an SD card on device 0), then R resets into POST and the OS',
     sd: true,
     args: ['--cycles', '90000000', '--input', BOOT + 'hwtest\\r' + P + 'AR'],
-    expect: ['Hydra-16 hardware test', 'CPU ................ ok', 'T U V W registers .. ok', 'shared RAM ......... ok',
+    shown: true, expect: ['Hydra-16 hardware test', 'CPU ................ ok', 'T U V W registers .. ok', 'shared RAM ......... ok',
       'RAM bank registers . ok', 'task RAM ........... ok', 'RAM modules ........ 0 1 2 ok', 'BIOS ROM ........... ok',
       'paged ROM .......... ok', /interrupts \.+ +ok/,'VIA ................ ok', 'sound chip (YM2151) . ok',
       /CPU clock \.+ 3\.58 MHz \(first \d+, next \d+\) ok/,'serial port (ACIA) .    9600 baud ok', 'SPI devices ........ SD cards 0 ok',
@@ -67,7 +67,7 @@ module.exports = [
   {
     name: 'hwtest-faults', about: 'the hardware test from POST (a T typed) finds faults: a shared RAM address line, the ACIA on the wrong IRQ line, the CPU clock (and so the serial timing)',
     args: ['--cycles', '40000000', '--input', 'T' + P + '3IKS', '--acia-line', '3', '--clock', '7.16', '--ram-fault', 'F4:A3:high'],
-    expect: ['Hydra-16 hardware test', 'shared RAM ......... FAIL bank 04 8000 bits 08\n',
+    shown: true, expect: ['Hydra-16 hardware test', 'shared RAM ......... FAIL bank 04 8000 bits 08\n',
       /interrupts \.+ +FAIL ACIA IRQ on line 3 +all at once: ACIA IRQ on line 3\n/,          // (Its spaces: the ACIA's test)
       /CPU clock \.+ 7\.16 MHz \(first \d+, next \d+\) FAIL \(the ROM's built for 3\.58 MHz\)\n/,
       /serial port \(ACIA\) \. +FAIL a character took 76\d\d cycles\n/],
@@ -75,11 +75,11 @@ module.exports = [
   {
     name: 'hwtest-u7', about: 'the hardware test from POST with task RAM line A17 stuck low at U7 (tasks F and B one): test 5 says which, and the pin',
     args: ['--cycles', '20000000', '--input', 'T' + P + '5', '--u7-fault', 'A17:low'],
-    expect: ['task RAM ........... FAIL task F has task B\'s mark: U7 A17 (pin 30)\n'],
+    shown: true, expect: ['task RAM ........... FAIL task F has task B\'s mark: U7 A17 (pin 30)\n'],
   },
   {
     name: 'hwtest-irq', about: 'the hardware test from POST with IRQ line 9 held active (the OS can\'t run): the interrupts test says so',
     args: ['--cycles', '20000000', '--input', 'T' + P + 'I', '--stuck-irq', '9'],
-    expect: ['interrupts ......... FAIL an IRQ line is held active\n', 'hwtest: failed: 1\n'],
+    expect: ['interrupts ......... FAIL an IRQ line is held active: IRQ on line 9\n', 'hwtest: failed: 1\n'],
   },
 ];
