@@ -707,7 +707,7 @@ For example:
 8
 /> lib random
 /> 6 random 1+ .
-6
+5
 /> 6 random 1+ .
 6
 ```

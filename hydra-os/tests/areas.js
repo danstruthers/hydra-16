@@ -35,7 +35,7 @@ const rules = [
   ['hydra-os/tests/forth/', ['forth']],
   ['hydra-os/tests/hylang/', ['hylang']],
   ['hydra-os/tests/hyhydra/', ['hylang']],
-  ['hydra-os/tests/scores/', ['word:PSG_SCORES']],
+  ['hydra-os/tests/scores/', ['word:PSG_SCORES', 'word:MML_SCORES']],
   ['hydra-os/tests/speed/', ['none']],                          // (sim/measure/speed.js's, not the suite's)
   ['hydra-os/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['hydra-os/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
@@ -198,6 +198,7 @@ const CASES = [
   ['hydra-os/tests/ref/fnumxcheck.js', { has: ['fnumquick'], not: ['boot', 'numbers'] }],
   ['hydra-os/tests/gridhost.js', { has: ['gridhost'], not: ['boot', 'pc'] }],
   ['hydra-os/pc/gridhost.js', { has: ['gridhost'], not: ['boot', 'pc'] }],
+  ['hydra-os/tests/scores/test.mml', { has: ['mml', 'psgmml'], not: ['boot', 'forth'] }],
   ['hydra-os/lib/diskctl.s', { has: ['tools', 'rom'], not: ['basic', 'pc'] }],
   ['hydra-os/lib/surfer/code.inc', { has: ['surf', 'textsurf'], not: ['basic', 'pc'] }],
   ['hydra-os/sim/lib/guards.js', '*'],

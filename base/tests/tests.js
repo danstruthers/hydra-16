@@ -129,7 +129,7 @@ module.exports = {
     {
       name: 'base', what: 'the base boots: POST, ser in task F, wozmon (the monitor) in task 1 as init, its prompt',
       init: 'wozmon', cycles: 20e6,
-      expect: ['Hydra-16: kernel 0.1, ABI 2', 'POST ok', 'task F: ser', 'task 1: wozmon', 'Hydra-16 monitor (Woz\'s)', '\nT1 00> '],
+      expect: ['Hydra-16: kernel ABI 2', 'POST ok', 'task F: ser', 'task 1: wozmon', 'Hydra-16 monitor (Woz\'s)', '\nT1 00> '],
     },
     {
       name: 'post-15', what: 'POST and the kernel\'s count with fifteen RAM modules (a 2.0A board\'s four memory cards), each one\'s first bank tested',

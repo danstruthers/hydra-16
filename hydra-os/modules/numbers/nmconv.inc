@@ -95,7 +95,7 @@ nm_gcd:
 ; ---- The conversions
 
 ; TRUNCATE, FLOOR, ROUND: r0 = x, a real number; its integer part toward 0, the greatest integer not above it, or the
-; nearest integer (a half to the even one), at r2.  NE_REAL: it's complex
+; nearest integer (a half away from 0, as danlang's round), at r2.  NE_REAL: it's complex
 nm_truncate:
             ldy         #0
             bra         nm_whole
@@ -200,16 +200,9 @@ nm_whole:
             bmi         @made
             bra         @up
 @half:
-            lda         #2                                  ; (A half: to the even one)
-            RPAGE
-            sta         na + 1
-            stz         na
-            ldx         #2
-            lda         r_len,x
-            beq         @made
-            lda         (na)
-            lsr
-            bcc         @made
+            ldx         #2                                  ; (A half: away from 0, so the floor if it's below 0)
+            lda         r_neg,x
+            bne         @made
 @up:
             lda         #4
             sta         nrc

@@ -1,0 +1,17 @@
+; ****************************************************************************
+; The first sndtest tune (the old system's ROM's until the test song, test.mml, took its place): "Sweet Child o'
+; Mine"'s opening riff on two overdriven guitars (the ROM's patch 29), tuned down a half step as Slash plays it.
+; Channel A holds each bar's root; B plays the riff over it.  A demo of the score language.
+; romfs/songs/scom.zsm is made from it (/rom/bin/scom plays it):
+;     node hydra-os/pc/hysong.js hydra-os/tests/scores/scom.mml scom.zsm
+
+#title  The riff
+#tempo  120
+
+@guitar { gm 29 }
+
+A @guitar p c v110 k-1 o4 l1 q8
+A d d e e g g d d
+
+B @guitar p c v100 k-1 o4 l8 q8
+B [d >d< a g >g< a >f+< a]8

@@ -27,7 +27,7 @@ sample/c/philo      ../obj/samples/c/philo.hyx
 sample/c/prodcons   ../obj/samples/c/prodcons.hyx
 sample/c/round      ../obj/samples/c/round.hyx
 songs/test.zsm      songs/test.zsm              ; Songs (play /sd/0/songs/test.zsm): the old system's test song
-songs/vera.mml      songs/vera.mml              ;   (os_rom/songs/test.mml), and a score for both chips (the PSG's
+songs/vera.mml      songs/vera.mml              ;   (tests/scores/test.mml), and a score for both chips (the PSG's
                                                 ;   with a Vera X); scom.zsm stays in the ROM (/rom/songs)
 songs/stress.mml    songs/stress.mml            ; A test of both chips together, as hard as a score can push them
                                                 ;   (all 24 channels, 80 s; play -o it, and play that from /ram)

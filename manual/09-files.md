@@ -52,7 +52,7 @@ scom.zsm
 
 ```session
 /> ls -l /rom
---r--r--r-- fx     2624 2000-01-01 00:00 README
+--r--r--r-- fx     2833 2000-01-01 00:00 README
 d-r--r--r-- fx        0 2000-01-01 00:00 bin
 d-r--r--r-- fx        0 2000-01-01 00:00 doc
 d-r--r--r-- fx        0 2000-01-01 00:00 lib
@@ -65,7 +65,7 @@ Each line has five parts:
 |---|---|---|
 | The mode | `d-r--r--r--` | The first letter is `d` for a directory, `a` for an append-only file, whose writes always go on its end, or `-` for any other file. Then comes a `-`. Then come the letters for who may read (`r`), write (`w`) and run (`x`) the file. |
 | The device | `fx` | Which driver keeps the file (`f` is HydraFS), and which disk (`x` is the ROM disk) |
-| The length | `2624` | How many bytes it holds |
+| The length | `2833` | How many bytes it holds |
 | The time | `2000-01-01 00:00` | When it was last changed |
 | The name | `README` | |
 

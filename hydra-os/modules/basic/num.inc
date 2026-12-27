@@ -513,7 +513,7 @@ n_arith:
 n_neg:
             NUMCALL     NUM_NEG
             jmp         n_result1
-; \ and MOD: each operand rounded to an integer first (QuickBASIC's), then the quotient (toward 0) or remainder
+; \ and MOD: each operand rounded to an integer first (as QuickBASIC), then the quotient (toward 0) or remainder
 n_idiv:
 n_mod:
             jsr         round_ops
@@ -523,8 +523,8 @@ n_mod:
             bcc         @lb904
             jmp         n_fail
 @lb904:
-            lda         n_op
-            cmp         #OP_MOD
+            ldy         n_op                                ; (Not .A: the quotient's length, .A/.X)
+            cpy         #OP_MOD
             beq         @lb903
             jmp         n_result
 @lb903:
@@ -588,7 +588,7 @@ n_imp:
             NUMCALL     NUM_BITS
             jmp         n_result
 
-; The operands made integers (ROUND: a half to the even), each over itself in the scratch bank (an integer's bytes
+; The operands made integers (ROUND: a half away from 0), each over itself in the scratch bank (an integer's bytes
 ; in the RAM: as they are)
 round_ops:
             jsr         round_one
@@ -810,7 +810,7 @@ num_isfix32:
             sec
             rts
 
-; The value at vt made an integer in place (VT_INT), rounded if it isn't one (a half to the even); past 32 bits:
+; The value at vt made an integer in place (VT_INT), rounded if it isn't one (a half away from 0); past 32 bits:
 ; Illegal function call
 num_to_int:
             ldy         #0

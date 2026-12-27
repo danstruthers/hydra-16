@@ -438,7 +438,7 @@ departs from that:
 | :-- | :-- | :-- |
 | `unmount` | rc, HyForth and C: `[new] old`.  hylang: `old [new]` (`hydrabi.inc:1106`) | hylang takes rc's order |
 | A song's repeats | `play song 2`: the loop *two more* times in rc and C, *twice in all* in HyForth and hylang; 0 is once, for ever, or an error | "In all, 0 for ever" in both languages, and a table in `sound.md` |
-| `round 5/2` | 3 in hylang (danlang's), 2 in HyForth, HyBASIC and C | Yours: one answer, or say so where they share numbers |
+| `round 5/2` | 3 in hylang (danlang's), 2 in HyForth, HyBASIC and C | Yours: one answer, or say so where they share numbers.  (Done, 27 December 2026: 3 in all of them) |
 | `lib sound` | `snd` in hylang, C, the driver and `/dev` | Make `lib snd` work, keep `sound` |
 | The random numbers | "The same generator" in two headers, but it's two: 32 bits in HyForth's `random` and C's `dice.h`, 16 in the numbers library.  hylang can't set the seed | Mend the headers; give hylang `random-seed`; later, 32 bits for all |
 | The same failure | "not found", "file not found", "No such file or directory"; and HyBASIC and C lose the reason (a read-only disk is "permission denied") | The kernel's text where QuickBASIC's or C's says less.  C: `hy_why ()` in place of five programs' own copies |
@@ -446,7 +446,7 @@ departs from that:
 | ctl files | Some commands ignore extra words, some refuse them; `wctl` can't be read back as settings | One rule in `srvlib`; settings in a file of their own |
 | hylang's screen words | 8 colours, `at` from 1 | 16, and the attributes HyForth has.  The 1 is hylang's idiom; say so beside HyForth's 0 |
 | Units of time | Seconds, milliseconds or ticks, by language and by word | No renaming: one table in the languages' README |
-| Versions | The kernel says "0.1" on both sides of an incompatible change; HyBASIC says nothing | The release, or only the ABI; a line of one shape for each language |
+| Versions | The kernel says "0.1" on both sides of an incompatible change; HyBASIC says nothing | The release, or only the ABI; a line of one shape for each language.  (The kernel's done: `Hydra-16: kernel ABI 2`, from the constant programs are checked against) |
 
 **Documents that have fallen behind:** `/rom/README`, the machine's only help file (**rewritten in `reborn-commands`**);
 `reborn/README.md`'s table of folders, which lists `kernel/` and `include/`, gone since October; hylang's own figures (a
@@ -501,7 +501,7 @@ other languages' names, would mend that.
   the way and a file in the way all print "Permission denied".
 * **Change:** the SDK's own `limits.h`, `stdio.h`, `time.h`, `dirent.h`, `errno.h`, `unistd.h` and `sys/stat.h`.
   They're found first, travel with the SDK, and cc65 needn't change.  An earlier review asked for this
-  (`CODE_REVIEW.md:211`), and it was lost.
+  (`docs/design/old/CODE_REVIEW.md:211`), and it was lost.
 * **Risk:** `errno`'s numbers are in cc65's assembly too: add new ones, renumber none.
 
 #### **6.3 The build throws every warning away**
@@ -660,7 +660,7 @@ Little, and most only in comments.  What's real:
 | `sim/lib/acia.js:51`, `130` | "Wait for a prompt" knows only HydraOS's prompts | A list the system gives |
 | `sim/run.js:55-70`, `454-498` | Options for `/pc`, the grid and 9P | HydraOS's own `run.js` gives them |
 | `sim/test.js:55` | `self`: why the book's recipe fails with two tests | Take the program that was started |
-| `tools/romimg.js:44` | "Hydra-16 reborn paged ROM", in every image | With the next change to the ROMs |
+| `tools/romimg.js:44` | "Hydra-16 reborn paged ROM", in every image | With the next change to the ROMs (done: "Hydra-16 paged ROM") |
 | `spec/api.def:1226-1327` | The window system's keys, the sound driver's commands | A definitions file of HydraOS's, merged by the build |
 
 Thirteen system calls, `RUN`, `BANK_LOAD` and `WSTAT` among them, are used by nothing in the base, so its own tests
@@ -775,7 +775,7 @@ manual/              the four books
 board/               the boards
 ```
 
-`old/` goes from this tree ([10.4](#old)).
+`old/` would have gone from this tree; you kept it ([10.4](#old)).
 
 #### **10.3 Where each folder of today goes**
 
@@ -808,6 +808,11 @@ checks (the one that has been failing), 218 files in every search, and doubt ove
 out, with a line in the README saying where it is.  **Not yet, though:** two of today's tests read files in it
 (`old/sim/cards`, `old/os_rom/songs/test.mml`, `old/programs/songs/scom.mml`).  Those move to `hydra-os/tests` first.
 
+**Decided, 27 December 2026: it stays.**  Nothing in `base/`, `hydra-os/` or `games/` reads it any more (step 9), so it can go
+whenever you like: a copy of the tree without it built every image the same and passed the tests tried.  The tag hasn't all
+of it: the hardware test's changes of December came after 1.0 (`base/hwtest` has them), so what `old/` was at the end is in
+`main`'s history, not at the tag.
+
 ---
 
 <a id="touches"></a>
@@ -829,7 +834,7 @@ checks on Linux, the PDFs.
 | Commands printed in the books | about 45 lines | `node reborn/sim/run.js` ... |
 | **Links inside a PDF** | 5, in `docs/hydra-16.pdf` | They lead to `blob/main/reborn/...` and will be dead in copies already given out: GitHub doesn't forward a moved file.  Have `docpdf.js:23` link to a release's tag from now on |
 | All five PDFs | built again | |
-| ROM images | none | The words "Hydra-16 reborn" in `prom0.bin` change with the next ROM change |
+| ROM images | none | The words "Hydra-16 reborn" in `prom0.bin` changed with the next ROM change (step 10) |
 | The release and tag `hydraos-1.0` | nothing | They keep their own tree |
 | Your main checkout, after it pulls | an old `reborn/` stays, with what Git doesn't track | `obj/`, `node_modules`, and **`reborn/games/dq0/DesignIdeas.md`**: move that by hand first |
 | Worktrees `books`, `v19a`, `v20a` | nothing unmerged in `reborn/` | |
@@ -861,7 +866,7 @@ must come out byte for byte as before, which is the best check there is that a m
 | 6 | The packing, `prog` and the builder of programs in place into `base/build.js`; the folders of `/` and the prompts out of it; `samples/tinyos` in, tested, and the book's chapter on it | Same images but for `kdev` |
 | 7 | **The game out**: `games/`, with one hook in HydraOS's build ("also build this folder: its programs, card list, ROM modules, tests").  A build without it is then possible | Same images with the game; the system's tests without it |
 | 8 | `pc/`, `sim/measure`, `tests/ref`, `lib/`; short files at the three old names | Same images |
-| 9 | `old/`'s three test files moved, then `old/` removed; the old plans to `docs/design/old` | The whole suite |
+| 9 | `old/`'s three test files moved, the old plans to `docs/design/old` (then `old/` removed: not done, [it stays](#old)) | The whole suite |
 | 10 | With the next real change to the ROMs: the signature, the kernel's version line, the ROM disk's `README` (it counts 46 programs; there are 53), and the comments that name where step 8's files were (`romfs/lib/forth/pc.fs`, `romfs/lib/hylang/pc.hl`, `sdcard/songs/stress.mml` and `vera.mml`, `sdcard/bench/bench.bas`, `bench.fs`, `bench.hl` and `benchasm.bas`) | The whole suite |
 | 11 | Later: the C library's core into `base/sdk/c` | Same programs |
 
@@ -898,7 +903,26 @@ what those programs and the emulator share in its `lib` (`pcfs.js` too); the ben
 `idml` in `hydra-os/lib`.  `diskctl.s` went there too, not to the SDK as Part 10 has it, with `nsctl.s`, which had come
 since: only HydraOS's own programs use them.  `programs/newwin` is `new-window`.  `hydrapc.js`, `hydra9p.js`, `hydrafs.js`
 and `sdwrite.js` still run by their old names, but `npm install` is now done in `hydra-os/pc`.  Eight files that go onto the
-ROM disk or the card still name an old place in a comment; they wait for step 10.  9 is next.
+ROM disk or the card still named an old place in a comment, till step 10.
+
+9 is done, but for the removal: `old/` stays, by your decision.  The old system's five plans are in `docs/design/old`, and
+`mml`'s two songs are in `hydra-os/tests/scores`, copies, since `old/`'s own build makes its ROM from them; they compile to
+the ZSMs on the card and the ROM disk byte for byte.
+
+10 is done, with `round` (decision 10) the change to the ROMs it waited for.  `NUM_ROUND` sends a half away from 0, and
+so do HyForth's `nround`, C's `num_round`, `calc`'s `round` and all that HyBASIC rounds: `CINT`, `CLNG`, the operands of
+`\`, `MOD` and the bitwise operators, and arguments that must be whole.  The paged ROM's signature is "Hydra-16 paged
+ROM", the kernel's line `Hydra-16: kernel ABI 2`, and `/rom/README` counts no programs, so it can't fall behind again.
+Two faults came to light and are mended:
+
+* **HyBASIC's `a \ b` was wrong when the quotient was past 45 bytes** (some 104 digits): `10 ^ 120 \ 7` lost its top
+  bytes, and a shorter one past 32 bits carried stray bytes after its own, which `MKN$` showed.  Its length was written
+  over by the operator's number.  The table `bdivs` reads had those bytes in it; the reference works those columns out now.
+* Three groups of tests each made one card file between them (`bsuite`, `bdivs` and `bgfx`; `closelost`, `closelost9p`
+  and `keptback`; `rcglob` and `lostwrites`), so one could take it away from another run at the same moment.  Each has its
+  own now.
+
+11 is for later.
 
 **If step 1 can't come soon,** do step 2 and mend the faults, and move no files till it has: after the rename, that
 merge has 380 conflicts, or 34 with a Git setting that then leaves 19 files silently behind in `reborn/`.  The reviewer
@@ -949,7 +973,7 @@ Asked and answered on 26 December 2026.
 | 3 | The branch `reborn` | Work on `main` once the folder is renamed |
 | 4 | The disk driver, HydraFS and `toollib` into `base/` | Yes: this changes [BASE.md](BASE.md)'s decision |
 | 5 | The game | A top-level `games/`, in this repository |
-| 6 | `old/` | Out of the tree later, once its three test files have moved.  Till then its four stale tests are brought up to date |
+| 6 | `old/` | Out of the tree later, once its three test files have moved.  Till then its four stale tests are brought up to date.  (27 December 2026, with them moved: it stays) |
 | 7 | The PDFs and the web page | Committed only at releases.  The ROM images stay in Git |
 | 8 | `path=(. /bin)` | **Kept**: the current folder first, as Plan 9 has it |
 | 9 | `bind`, `mount`, `unmount`, `newns` | Programs in `/rom/bin`, for the room rc needs |
@@ -1014,4 +1038,4 @@ otherwise.  Nothing here has been tried on a board.
 * Some of HyForth's libraries close files they've written without a look at the answer.
 * C: `O_EXCL` and append are two steps each, so two tasks can still come between them.
 
-`round` (decision 10) isn't a fault, and waits till after the merge, as do Parts 2 to 10.
+`round` (decision 10) isn't a fault, and waited till after the merge, as did Parts 2 to 10.

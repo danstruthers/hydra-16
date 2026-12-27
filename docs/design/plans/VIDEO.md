@@ -283,7 +283,7 @@ With a keyboard, the Hydra is a standalone computer: switch on, get a prompt on 
 
 **Seeing it:**
 * **In tests:** `--screen` prints the text layer as text in the report, so regression tests check the screen just as they check serial output, with no image comparison.  `--frame-png FILE` saves the last frame as a PNG (Node's zlib does the compression) for tests that need pixels and for documentation.
-* **Live:** the emulator's core gets separated from Node's terminal and file system (see the [code review](CODE_REVIEW.md#the-emulator)), so the same core runs in a web page: a canvas for the VERA, a terminal (xterm.js) for the serial port, and keys for the input controller.  That page is also how most people will first try the Hydra.
+* **Live:** the emulator's core gets separated from Node's terminal and file system (see the [code review](../old/CODE_REVIEW.md#the-emulator)), so the same core runs in a web page: a canvas for the VERA, a terminal (xterm.js) for the serial port, and keys for the input controller.  That page is also how most people will first try the Hydra.
 
 **Tests:** detection (with and without the card); the console's text, colours and scrolling (`--screen`); `/dev/vid`'s files; a claim and its release (the console coming back); the frame interrupt waking `/dev/vid/frame`; the PSG voices (writes counted, as the YM2151's are); a ZSM's PSG part played; the emulator's own interrupt timing.
 
@@ -295,7 +295,7 @@ With a keyboard, the Hydra is a standalone computer: switch on, get a prompt on 
 * **Reset time:** the FPGA reloading after `RESB` must be waited for (POST), and a VERA `CTRL` reset (bit 7) does the same.
 * **The CPU at 7.16 MHz:** the VERA is fine (the X16 runs at 8 MHz); the YM2151 still isn't (no wait states on V1).
 * **Audio level** into the board's mixer: measure, and size the divider.
-* **ROM space:** the driver and terminal fit BIOS page E (8K).  Fonts, the logo and help text go in `/rom`.  Page 0 and COMMON are full, so the driver uses gates.  A fast interrupt path (for raster effects at line rate) would need a stub in COMMON (1 byte free).  Merging `PEEK_D_XAM` and `FP_PEEK_PAGE` into one routine would make room ([code review](CODE_REVIEW.md#rom-space)).
+* **ROM space:** the driver and terminal fit BIOS page E (8K).  Fonts, the logo and help text go in `/rom`.  Page 0 and COMMON are full, so the driver uses gates.  A fast interrupt path (for raster effects at line rate) would need a stub in COMMON (1 byte free).  Merging `PEEK_D_XAM` and `FP_PEEK_PAGE` into one routine would make room ([code review](../old/CODE_REVIEW.md#rom-space)).
 * **The namespace:** `/dev/vid` lives under `/dev` (no mount), so it costs no namespace entries.
 * **Which gateware:** v0.9 from this repository first.  Later X16 releases add features but must still fit the module's flash and the Hydra's expectations.
 

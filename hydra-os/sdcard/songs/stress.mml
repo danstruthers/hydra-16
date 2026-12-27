@@ -14,7 +14,7 @@
 ; the RAM disk (from a card, the card's reads take a fifth of the CPU, and section 4 runs late):
 ;   play -o /sd/0/songs/stress.mml /ram/stress.zsm        (about 2 minutes)
 ;   play /ram/stress.zsm
-; (With a Vera X; without one the PSG's part is silent.)  sim/tools/hysong.js makes the same ZSM on the PC at once.
+; (With a Vera X; without one the PSG's part is silent.)  pc/hysong.js makes the same ZSM on the PC at once.
 #tempo 120
 #title Stress
 

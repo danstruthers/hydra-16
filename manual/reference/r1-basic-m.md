@@ -26,7 +26,7 @@ MID$(v$, start [, length]) = new$
 *new$*
 : A string expression.
 
-Numbers that aren't integers are rounded to the nearest, a half going to the even one.
+Numbers that aren't integers are rounded to the nearest, a half going away from zero.
 
 #### Result
 
@@ -170,7 +170,7 @@ a \ b
 
 #### Result
 
-Both operands are first rounded to the nearest integer, a half going to the even one. Then `a \ b` is the
+Both operands are first rounded to the nearest integer, a half going away from zero. Then `a \ b` is the
 quotient with its fraction dropped, which rounds toward zero, and `a MOD b` is what is left over:
 `a - (a \ b) * b`. The remainder has the sign of *a*, or is 0.
 
@@ -870,7 +870,7 @@ registers are reached through the drivers' files (Chapter 12), not through `POKE
 
 ```session
 > BANK 40 : POKE &H8000, 65 : POKE &H8001, 66.5 : PRINT PEEK(&H8000); PEEK(&H8001); PEEK(-32768)
- 65  66  65
+ 65  67  65
 > POKE &H8000, 256
 illegal function call
 ```
@@ -1159,9 +1159,9 @@ A number's field is a picture of the number:
 | `**` | At the start: fill the spaces before the number with `*` |
 
 The number is **rounded** to the field's decimal places, a half going away from zero: 2.5 in `###` is 3, and
-−3.145 in `###.##` is −3.15. (This is not `CINT`'s rule, which sends a half to the even integer.) A minus sign
-takes a place. If the number needs more places than the field has, it is written in full with a `%` before it
-to show that the column is broken.
+−3.145 in `###.##` is −3.15, as `CINT` rounds. A minus sign takes a place. If the
+number needs more places than the field has, it is written in full with a `%` before it to show that the column
+is broken.
 
 A string's field is one of three:
 

@@ -295,11 +295,11 @@ function playCard() {
 }
 
 // The mml test's card: scores (play's: modules/play/mml.inc, hysong.js's language) and hysong.js's ZSMs of them (the
-// PC's compiler, pc/hysong.js): the old system's test song (os_rom/songs/test.mml: all 8 channels and
+// PC's compiler, pc/hysong.js): the old system's test song (scores/test.mml: all 8 channels and
 // algorithms, the LFO's 4 waveforms, noise, slides, legato, drums, repeats, the timers) as t.mml and tpc.zsm, the
-// riff scom (programs/songs) as s.mml and spc.zsm; and two that are wrong (a note before an instrument, a line
+// riff scom (scores/scom.mml) as s.mml and spc.zsm; and two that are wrong (a note before an instrument, a line
 // that isn't one)
-const MML_SCORES = { t: path.join(TESTS, '..', '..', 'old', 'os_rom', 'songs', 'test.mml'), s: path.join(TESTS, '..', '..', 'old', 'programs', 'songs', 'scom.mml') };
+const MML_SCORES = { t: path.join(TESTS, 'scores', 'test.mml'), s: path.join(TESTS, 'scores', 'scom.mml') };
 function mmlCard() {
   fs.mkdirSync(CARD_DIR, { recursive: true });
   hydrafs.setNow(0x1000);

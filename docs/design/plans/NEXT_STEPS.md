@@ -1,6 +1,6 @@
 ## **Next steps: making the Hydra fun and useful**
 
-What the Hydra-16 has, what's missing for hobbyists and programmers, and an order to do it in.  It builds on [IDEAS.md](IDEAS.md) (the running list), [VIDEO.md](VIDEO.md) (the Vera X card) and the [code review](CODE_REVIEW.md).
+What the Hydra-16 has, what's missing for hobbyists and programmers, and an order to do it in.  It builds on [IDEAS.md](IDEAS.md) (the running list), [VIDEO.md](VIDEO.md) (the Vera X card) and the [code review](../old/CODE_REVIEW.md).
 
 ### **Contents**
 1. [Where it stands](#where-it-stands)
@@ -37,7 +37,7 @@ What's missing is mostly **on-ramps** (ways to start without the author's setup)
 | Build it on Linux or macOS | Windows `.bat` files only | **`build.js`** for any OS; CI; release images |
 | Plug in a monitor and keyboard | A serial terminal is the only console | **Vera X** video and a keyboard ([VIDEO.md](VIDEO.md)) |
 | Get programs onto it | Take the SD card out and copy with `hydrafs.js` | **A PC folder as a filesystem over serial** (`/pc`: built), then XMODEM |
-| Type a first Forth program | `: x 65 . ;` silently breaks, and `.` prints hex | **HyForth fixes**: literals compiled, decimal output, history ([review](CODE_REVIEW.md#hyforth)) |
+| Type a first Forth program | `: x 65 . ;` silently breaks, and `.` prints hex | **HyForth fixes**: literals compiled, decimal output, history ([review](../old/CODE_REVIEW.md#hyforth)) |
 | Write BASIC | No BASIC | **hy-basic**, adapted to run as a program |
 | Blink an LED, read a sensor | The VIA's port A and I2C are on a header, but there's no driver | **`/dev/i2c`, `/dev/spi`, `/dev/gpio`** |
 | Make a game | No graphics, no joystick | Vera X sprites and tiles, pads, a small game library |
@@ -51,7 +51,7 @@ Sizes are rough: **S** a few days, **M** a few weeks, **L** longer.
 
 #### **1. Easy to try and to build**
 
-* **A web emulator (M).**  `hydrasim.js` is JavaScript already.  Separate its core from Node ([review](CODE_REVIEW.md#the-emulator)), and serve:
+* **A web emulator (M).**  `hydrasim.js` is JavaScript already.  Separate its core from Node ([review](../old/CODE_REVIEW.md#the-emulator)), and serve:
   * the ROM images and a sample card image in a static page, with xterm.js as the terminal;
   * later, the VERA's canvas.
 
@@ -88,12 +88,12 @@ Sizes are rough: **S** a few days, **M** a few weeks, **L** longer.
 
 #### **3. Languages and tools on the machine**
 
-* **HyForth fixes (S-M):** *(Done: [CODE_REVIEW.md](CODE_REVIEW.md#what-was-done).)*
+* **HyForth fixes (S-M):** *(Done: [CODE_REVIEW.md](../old/CODE_REVIEW.md#what-was-done).)*
   * numbers compiled inside definitions;
   * decimal output (`decimal`, `hex`, `u.`);
   * line history and editing;
   * readable error messages;
-  * `syscall` fixed ([review](CODE_REVIEW.md#bugs)).
+  * `syscall` fixed ([review](../old/CODE_REVIEW.md#bugs)).
 * **BASIC: EhyBASIC (M).**  What most hobbyists expect, and there's one already: EhyBASIC ([burntcouch/ehybasic](https://github.com/burntcouch/ehybasic)), Microsoft BASIC from the mist64/msbasic and Ben Eater line with Applesoft touches, built today as a paged ROM image started from WOZMON (`A000R`) against the 1.8Ce ROM.  To be adapted to the system as it is now: its zero page into what a program has (`$E0-$FF`: Microsoft BASIC uses well over 100 bytes, `CHRGET` among them), its calls through the current thunks, and `EXIT` back to the shell.  As a `.hyx`:
   * `INPUT`/`PRINT` through stdio (so it works in pipelines and from scripts);
   * `LOAD`/`SAVE` on HydraFS files (and `/pc`'s, once it's there);
@@ -152,7 +152,7 @@ From [IDEAS.md](IDEAS.md), still open:
 * **`rename`** across directories.
 
 New:
-* **`/dev/sysname` and a version** (the build's stamp: [review](CODE_REVIEW.md#the-build));
+* **`/dev/sysname` and a version** (the build's stamp: [review](../old/CODE_REVIEW.md#the-build));
 * **`/dev/proc/N/ctl`** (`kill`, `stop`, `start`), on the way to the debugger above;
 * **memory statistics** for `top`.
 
@@ -173,7 +173,7 @@ New:
 Each milestone leaves the project in a state worth showing.
 
 **1. Easy to start** (mostly software, no new hardware):
-1. *(Done with the code review's fixes: [CODE_REVIEW.md](CODE_REVIEW.md#what-was-done).)*  HyForth's fixes and `syscall`; `build.js` and CI; the ROM budget report and room on every page; the emulator in modules, with no Node.js in its core; the first tutorial ([tutorial.md](../../../old/docs/tutorial.md)).
+1. *(Done with the code review's fixes: [CODE_REVIEW.md](../old/CODE_REVIEW.md#what-was-done).)*  HyForth's fixes and `syscall`; `build.js` and CI; the ROM budget report and room on every page; the emulator in modules, with no Node.js in its core; the first tutorial ([tutorial.md](../../../old/docs/tutorial.md)).
 2. Releases with ROM and card images (a starter card), once the CI runs on GitHub.
 3. The web emulator with the starter card.
 4. `CONTRIBUTING.md`.

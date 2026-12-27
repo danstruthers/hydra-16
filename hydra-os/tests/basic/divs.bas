@@ -1,8 +1,10 @@
 ' divs.bas - integers' division and product, worked by the interpreter where it can (FIX(a / b) and INT(a / b) of
 ' two integers, a / b that's whole, a * b of 16 bits, a \ b, a MOD b) and by the numbers library past that: each
 ' result's bytes (MKN$) as the build before those (7dfff75a) gave them, errors too ("E11": division by zero), in
-' divs.dat: a, b, then the six results, a line each.  Made by a generator from that build's output: integers of every
-' size (0, 1, -1, -2^31, past 32 bits), fixed decimals, fractions, complex numbers
+' divs.dat: a, b, then the six results, a line each (since 27 December 2026 a \ b and a MOD b by the reference,
+' tests/ref/numref.js: a half rounded away from 0, a long quotient's own bytes and no more).  Made by a
+' generator from that build's output: integers of every size (0, 1, -1, -2^31, past 32 bits), fixed decimals,
+' fractions, complex numbers
 DIM SHARED checks, failed
 FUNCTION hx$ (x)
     m$ = MKN$(x): h$ = ""

@@ -3,8 +3,8 @@
 ' each, "bench basic NAME RESULT TICKS REPS": its value, and the ticks the reps took (200 a second).  q: smaller sizes
 ' (the regression test's); names: those alone.  Each in BASIC's own way: a FUNCTION each, its parameters (by
 ' reference) and locals its own; recursion where hylang and HyForth recurse; arrays where hylang has lists and
-' HyForth memory; a FUNCTION's call where they call a function given (map, filter, foldl; EXECUTE).  sim/bench.js runs
-' the three languages' and compares them.
+' HyForth memory; a FUNCTION's call where they call a function given (map, filter, foldl; EXECUTE).
+' sim/measure/bench.js runs the three languages' and compares them.
 
 DIM SHARED qcol(15), qd1(31), qd2(31), qn
 reps = VAL(ARG$(1)): IF reps < 1 THEN reps = 1

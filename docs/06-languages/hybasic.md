@@ -117,8 +117,8 @@ the same as hylang's, HyForth's and C's.
   precision.
 * QuickBASIC's number types are all this one: the suffixes `%`, `&`, `!` and `#` are taken and dropped (`x%`, `x&`,
   `x!`, `x#` and `x` are one variable), `AS INTEGER`, `AS LONG`, `AS SINGLE`, `AS DOUBLE` and `AS NUMBER` are the
-  same, and `DEFINT`, `DEFLNG`, `DEFSNG`, `DEFDBL` change nothing.  `CINT` and `CLNG` round to an integer (a half to
-  the even one); `CSNG` and `CDBL` leave a number as it is.
+  same, and `DEFINT`, `DEFLNG`, `DEFSNG`, `DEFDBL` change nothing.  `CINT` and `CLNG` round to an integer (a half away
+  from 0, as the other languages; QuickBASIC sends it to the even one); `CSNG` and `CDBL` leave a number as it is.
 * True is -1, false 0; any number not 0 is true.
 
 ---
@@ -528,7 +528,7 @@ runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk'
 | Numbers | |
 | :--- | :--- |
 | `ABS(x)`, `SGN(x)` | A real number's size; -1, 0 or 1 |
-| `INT(x)`, `FIX(x)`, `CINT(x)`, `CLNG(x)` | Down to an integer; toward 0; to the nearest (a half to the even) |
+| `INT(x)`, `FIX(x)`, `CINT(x)`, `CLNG(x)` | Down to an integer; toward 0; to the nearest (a half away from 0) |
 | `CSNG(x)`, `CDBL(x)` | x as it is |
 | `SQR`, `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN`, `PI` | The math functions, in radians, to `DIGITS` digits (exact when they can be) |
 | `RND`, `RND(x)` | A number from 0 up to 1, of `DIGITS` digits (`RND(0)`: the last again); `RANDOMIZE [n]` seeds it (none: from the clock) |

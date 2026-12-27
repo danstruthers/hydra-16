@@ -71,7 +71,7 @@ int __fastcall__ num_sign (const num_t* a);                 /* -1, 0 or 1 (a com
 
 int __fastcall__ num_truncate (num_t* dst, unsigned room, const num_t* a);      /* Toward 0 */
 int __fastcall__ num_floor (num_t* dst, unsigned room, const num_t* a);
-int __fastcall__ num_round (num_t* dst, unsigned room, const num_t* a);         /* A half to the even one */
+int __fastcall__ num_round (num_t* dst, unsigned room, const num_t* a);         /* A half away from 0 */
 int __fastcall__ num_to_fixed (num_t* dst, unsigned room, const num_t* a, unsigned places);   /* Cut, not rounded */
 int __fastcall__ num_to_rational (num_t* dst, unsigned room, const num_t* a);
 int __fastcall__ num_numerator (num_t* dst, unsigned room, const num_t* a);

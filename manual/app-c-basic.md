@@ -46,7 +46,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `CDBL`, `CSNG` | `CDBL(x)` | *x*, unchanged, as there's only one kind of number |
 | `CHDIR` | `CHDIR d$` | Change directory |
 | `CHR$` | `CHR$(n)` | The character with code *n* |
-| `CINT`, `CLNG` | `CINT(x)` | The nearest whole number (a half goes to the even one) |
+| `CINT`, `CLNG` | `CINT(x)` | The nearest whole number (a half goes away from zero) |
 | `CIRCLE` | `CIRCLE [STEP](x, y), r [, c [, start [, end [, aspect [, F]]]]]` | A circle (`F`: filled) |
 | `CLEAR` | `CLEAR` | Forget the variables (at the prompt) |
 | `CLOSE` | `CLOSE [[#]f, ...]` | Close files (all, if none named) |
@@ -225,7 +225,7 @@ Each of these was typed into HyBASIC, as it is here. The ones with line numbers 
 > PRINT FIXED(22 / 7, 4), RATIONAL(0.75)
  3.1428        3/4
 > PRINT INT(-2.5); FIX(-2.5); CINT(2.5); SGN(-9); ABS(-9)
--3 -2  2 -1  9
+-3 -2  3 -1  9
 > PRINT SQR(16); SQR(-16); GCD(12, 18); FIB(30)
  4  4i  6  832040
 > PRINT HEX$(255); " "; OCT$(8); " "; STR$(255, "b")

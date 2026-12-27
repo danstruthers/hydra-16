@@ -173,7 +173,7 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.8     0  kernel
-   1  ready   -          0.2     1  forth
+   1  ready   -          0.3     1  forth
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
@@ -194,7 +194,7 @@ Hydra find? What should the group check? *(3 marks)*
 -->
 
 ```session
-Hydra-16: kernel 0.1, ABI 2
+Hydra-16: kernel ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000
 POST ok
@@ -205,12 +205,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 00004F kernel
-1 01 00 FF 000011 init
-C 08 01 FF 00001A cons
+0 01 00 FF 00004D kernel
+1 01 00 FF 000013 init
+C 08 01 FF 000019 cons
 D 04 01 FF 000002 snd
-E 06 01 FF 00000E kdev
-F 04 01 FF 00006E storage
+E 06 01 FF 00000D kdev
+F 04 01 FF 000070 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end

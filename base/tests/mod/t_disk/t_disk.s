@@ -89,9 +89,9 @@ main:
             READ_       fd, 16
             EXPECT_A    16, "a read of 16"
             lda         buf
-            EXPECT_A    'H', "block 0: the paged ROM's signature (Hydra-16 reborn ...)"
+            EXPECT_A    'H', "block 0: the paged ROM's signature (Hydra-16 paged ROM ...)"
             lda         buf + 9
-            EXPECT_A    'r', "... r"
+            EXPECT_A    'p', "... p"
             WRITE_      fd, s_abc, 3
             EXPECT_ERR  E_ROFS, "a write: read only (E_ROFS)"
             SEEK_       fd, 8192 * 512 - 16

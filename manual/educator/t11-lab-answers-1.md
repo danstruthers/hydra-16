@@ -236,7 +236,7 @@ Sam
 ```session
 /> cat /dev/kmesg | head -6
 
-Hydra-16: kernel 0.1, ABI 2
+Hydra-16: kernel ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
@@ -251,8 +251,8 @@ with other cards.
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.2     0  kernel
-   1  ready   -          0.2     1  forth
-  12  event   -          0.2    12  cons
+   1  ready   -          0.3     1  forth
+  12  event   -          0.1    12  cons
   13  idle    -          0.0    13  snd
   14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
@@ -281,7 +281,7 @@ ps
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.8     0  kernel
-   1  ready   -          0.2     1  forth
+   1  ready   -          0.3     1  forth
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
@@ -292,7 +292,7 @@ task  state   parent     cpu group  name
 task  state   parent     cpu group  name
    0  ready   -          3.4     0  kernel
    1  ready   -          0.3     1  forth
-  12  event   -          0.3    12  cons
+  12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
   14  idle    -          0.1    14  kdev
   15  idle    -          1.0    15  storage
@@ -592,12 +592,12 @@ is the `songs` beside `lib`, in `/rom`.
 **2.** `/` is at the top, with `rom` under it. `lib` and `songs` are side by side under `rom`, and `forth` is
 under `lib`.
 
-**3.** A directory's line starts with `d`. The only file there is `README`, of 2,624 bytes. The directories show a
+**3.** A directory's line starts with `d`. The only file there is `README`, of 2,833 bytes. The directories show a
 length of 0.
 
 ```session
 /> ls -l /rom
---r--r--r-- fx     2624 2000-01-01 00:00 README
+--r--r--r-- fx     2833 2000-01-01 00:00 README
 d-r--r--r-- fx        0 2000-01-01 00:00 bin
 d-r--r--r-- fx        0 2000-01-01 00:00 doc
 d-r--r--r-- fx        0 2000-01-01 00:00 lib

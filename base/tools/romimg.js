@@ -56,7 +56,7 @@ const MD_BASE = 0xA200, MD_VERSION = 2, MD_MAX = 127, ME_SIZE = 16, NAME_LEN = 1
 const PAGES = 64, MD_PAGES = Math.ceil((MD_BASE + 8 + MD_MAX * ME_SIZE - 0xA000) / 256);   // (A bank's 256-byte pages; bank 0's the directory's)
 const HX = { MAGIC: 0, HSIZE: 4, TYPE: 5, FLAGS: 6, ABI: 7, LOAD: 8, LENGTH: 10, BANKS: 33, NAME: 36, SIZE: 48 };
 const TYPES = { 1: 'program', 2: 'driver', 3: 'library' };
-const SIGNATURE = 'Hydra-16 reborn paged ROM: block 0 this and the ROM disk\'s partition table, then the module directory; ' +
+const SIGNATURE = 'Hydra-16 paged ROM: block 0 this and the ROM disk\'s partition table, then the module directory; ' +
   'bank 1 the hardware test; the modules from bank 2, then the ROM disk\'s volume\r\n';
 const BLOCKS_PER_BANK = BANK / 512, ROM_BANKS = 256, CHIP = 32 * BANK;
 const HWT_BANK = 1, HWT_SUMS = 0xDF00, HWT_SUMS_SIZE = 256, FIRST_MODULE_BANK = 2;
