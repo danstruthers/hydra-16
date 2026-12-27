@@ -252,7 +252,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -420,7 +420,7 @@ Press <kbd>Y</kbd>, then <kbd>RETURN</kbd> to keep the file's name (or type anot
 ## exportfs: share the Hydra's files
 
 ```text
-exportfs [-r root] [file]
+exportfs [-r root | -n settings] [file]
 ```
 
 Shares the Hydra's files with your PC, so that a program there can use them as its own (section 9.10). It
@@ -430,6 +430,7 @@ the background, with `&`: it keeps going until you kill it.
 | Option | What it does |
 |---|---|
 | `-r` *root* | Share only the directory *root* and what's in it (normally the whole tree, from `/`) |
+| `-n` *settings* | Share the places that the file *settings* names, to be read only unless it says otherwise (section 26.8) |
 | *file* | Where the messages come from (normally `/dev/ser9p`, the serial port's) |
 
 It shares the tree that its shell sees, so a `bind` or a `mount` typed first is shared too. Only one `exportfs` at
@@ -681,7 +682,7 @@ card before you use it with the Hydra (Chapter 14). The words after the disk's n
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -1059,8 +1060,8 @@ out, `textsurf` asks for it. Press `?` for its keys, and `q` to leave. Chapter 2
 pages for it.
 
 With a `-`, it prints the page as plain text. Then it takes its orders from the file, or from its standard input, one to a
-line: a number to follow that link or press that button, `b` to go back, `g` and a page to go to it. Use `/dev/null` for no
-orders:
+line: a number to follow that link or press that button, `b` to go back, `u` to go up to the list of files, `g` and a page to go
+to it, `s` and a name to keep a copy. Use `/dev/null` for no orders:
 
 <!-- session
 cd /ram

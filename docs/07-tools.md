@@ -345,7 +345,7 @@ The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its las
 
 | Tool | What it does |
 | :--- | :----------- |
-| `exportfs [-r root] [file]` | The task's namespace served as 9P2000 (from `root`, `/` unless given) on `file` (`/dev/ser9p`, the serial line's 9P, unless given), for a 9P client on the PC to mount through the PC tool's `--9p` ([9P.md](design/plans/9P.md)): runs till it's killed, so `exportfs &`.  Owners `hydra`; errors as Unix's strings; one request at a time.  Nothing above `root` can be reached |
+| `exportfs [-r root \| -n settings] [file]` | The task's namespace served as 9P2000 (from `root`, `/` unless given) on `file` (`/dev/ser9p`, the serial line's 9P, unless given), for a 9P client on the PC to mount through the PC tool's `--9p` ([9P.md](design/plans/9P.md)): runs till it's killed, so `exportfs &`.  Owners `hydra`; errors as Unix's strings; one request at a time.  Nothing above `root` can be reached.  `-n` publishes the places a settings file binds: [below](#exportfs-publishing-several-places) |
 | `textsurf [surf]`, `textsurf [surf] - [file]` | A page of the grid, on any terminal: from another computer (`grid!host/path`) or a file here (`/ram/x.idml`); `?` has its keys.  With `-`, printed as text, 76 columns wide, and commands taken from `file` or fd 0, a line each ([the grid](10-grid.md#textsurf)) |
 | `surf [surf]` | The same on the Vera X's screen, with pictures and the mouse ([the grid](10-grid.md#surf)) |
 | `xmodem -r file`, `xmodem -s [-k] file` | A file received or sent with XMODEM over the serial line, with any terminal program on the PC: `-r` receives, `-s` sends (`-k`: 1K blocks) |
@@ -354,5 +354,27 @@ The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its las
 | `hello [word]` | `hello, word`, and its end with code 7 and the status `bye`: what init runs at the boot to show that programs run |
 | `scom [-l \| n]` | A song, an rc script: `play /rom/songs/scom.zsm` |
 | `forth`, `hylang`, `basic`, `rc` | The languages and the shell: [HyForth](06-languages/hyforth.md), [hylang](06-languages/hylang.md), [HyBASIC](06-languages/hybasic.md), [rc](05-rc.md) |
+
+### exportfs: publishing several places
+
+`exportfs -n FILE &` shows others what the lines of `FILE` say, and nothing else of the Hydra's:
+
+```
+# what this Hydra shows
+bind /sd/0/club      /              # its index.idml is the front page
+bind /sd/0/photos    /pictures
+bind /sd/0/rules.txt /rules.txt     # a file by itself
+bind /sd/0/in        /in
+allow anyone write   /in            # everything else can only be read
+```
+
+* **`bind new old`**: what's at `new` is seen at `old`.  The directories on the way to `old` are there, and hold only what's
+  bound in them; nothing is made on a disk for it.  What's bound hides a file of the same name.
+* **`allow who right path`**: `read`, `write` or `nothing`, from `path` down.  The longest path that fits counts; with none,
+  anyone may read and nobody may write.  `who` can only be `anyone`: a name a client gives proves nothing.
+* **`nothing`** isn't listed, and asked for it's not there; nor are names that start with a dot.
+* **`write`** lets what's in a place be made, changed, renamed and removed, but not the bound place itself.
+* A word with spaces goes in single quotes, as in rc; `#` starts a comment.  32 lines of `bind` and `allow` at most, and 2,048 bytes.
+* A mistake stops it before it serves anything: `exportfs: pub.txt: line 3: it's bind new old`.
 
 `play` is [sound](04-drivers/sound.md#play-songs-scores-and-wav-files)'s.

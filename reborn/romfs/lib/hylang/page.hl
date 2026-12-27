@@ -365,10 +365,10 @@
   =(r (try (p.put fd text) (list &err &code)))
   (sys-close fd)
   (if r (error (fst r) (snd r)) NIL)})
-(fun {p.select surf path} {
-  if (hash-get (stat path) :dir)
-    (try (p.file (+ path "/index.idml")) (if (eq &code :noent) (p.listing surf path) (error &err &code)))
-    (p.file path)})
+(fun {p.select surf path} {cond
+  {(not (hash-get (stat path) :dir)) (if (ends-with? surf "/.") (error (errstr :notdir) :notdir) (p.file path))}
+  {(ends-with? surf "/.") (p.listing (substring surf 0 (1- (len surf))) path)}    ; (/. : its files, whatever it has)
+  {T (try (p.file (+ path "/index.idml")) (if (eq &code :noent) (p.listing surf path) (error &err &code)))}})
 (fun {p.listing surf path} {do
   =(dir (if (ends-with? surf "/") surf (+ surf "/")))
   =(items (map (fn {n} {list :item NIL (list :link (list (list :surf (+ dir n))) n)}) (ls path)))

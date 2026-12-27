@@ -25,5 +25,5 @@
 <text x="28.8" y="263" fill="#62d47c" xml:space="preserve">+--------------------------------------------------------------------------+</text>
 <text x="12.0" y="297" fill="#6b6b6b" xml:space="preserve">Back to the club</text>
 <line x1="12.0" y1="299" x2="146.4" y2="299" stroke="#6b6b6b"/>
-<text x="12.0" y="416" fill="#6b6b6b" xml:space="preserve">Tab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit</text>
+<text x="12.0" y="416" fill="#6b6b6b" xml:space="preserve">Tab: choose  Enter: act  g: go to  b: back  u: up  ?: keys  q: quit</text>
 </svg>

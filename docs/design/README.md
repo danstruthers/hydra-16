@@ -53,6 +53,8 @@ chapters.
   text, and back.
 * [GRID.md](plans/GRID.md): the grid's browsers for the Hydra and the PC, `textsurf` (a terminal) and `surf` (the Vera X's
   graphics): their libraries, keys and events, in nine steps, all built.
+* [BROWSE.md](plans/BROWSE.md): a host's folders in both, as an FTP site's in a web browser: a listing, copies kept, and
+  what a host shows (`gridhost.js`, `exportfs -n`).
 * [DISKS.md](plans/DISKS.md): RAM and ROM disks as HydraFS volumes, with program caches.
 * [TASKS.md](plans/TASKS.md): fewer standing tasks: init becomes the shell, the kernel starts init for each window,
   a driver's own work between its calls (`SRV_NAP`), and GPIO, I2C and the input controller in `kdev`.

@@ -297,10 +297,11 @@ file!/ram/p.idml
 
 file!/rom/songs/  (b: back)
 
-file!/rom/songs/
-================
+/rom/songs
+==========
 
-* scom.zsm[1]
+../[1]
+scom.zsm[2]                               838
 
 ```
 
@@ -328,7 +329,8 @@ A function: asks a host for something.
 
 #### Result
 
-`:select`: the document, a string; for a directory, its `index.idml`, or a page in IDML with a link for each name in it.
+`:select`: the document, a string; for a directory, its `index.idml`, or a page in IDML with a link for each name in it. With
+`/.` at the end of *surf*, a directory gives those links though it has an `index.idml`.
 `:submit`: the host's answer, a string. The others: `NIL`.
 
 #### Description

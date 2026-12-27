@@ -1,7 +1,7 @@
 ; ****************************************************************************
-; exportfs [-r root] [file] - the task's namespace served as 9P2000 (docs/design/plans/9P.md), for the PC to mount:
-; each T-message read from file (by default /dev/ser9p: the console's 9P line, the PC tool's bridge at its other
-; end), done with the file calls, and its R-message written back, one at a time.  -r root: the tree served is
+; exportfs [-r root | -n settings] [file] - the task's namespace served as 9P2000 (docs/design/plans/9P.md), for the
+; PC to mount: each T-message read from file (by default /dev/ser9p: the console's 9P line, the PC tool's bridge at its
+; other end), done with the file calls, and its R-message written back, one at a time.  -r root: the tree served is
 ; root's (by default /), and an attach's aname a path in it: nothing a client sends reaches above it.  Plan 9's
 ; exportfs, small:
 ;   Tversion    9P2000 (another version: "unknown"); msize the client's, MSIZE at most (under MSIZE_MIN: an Rerror);
@@ -29,6 +29,15 @@
 ; to create), or ERRSTR's; a message whose fields go past its end "Invalid argument".  NF fids at most; a path PATH_MAX
 ; characters at most (else "File name too long").  A read
 ; or write of an fd that fails ends it ("exportfs: file: why", code 1).
+;
+; -n settings: several places published, for readers, from a file of lines (words as rc's: quotes, # a comment):
+;   bind new old           what new is now, seen at old
+;   allow who right path   who (anyone, for now) may read, write or do nothing, from path down: the longest path counts
+; What isn't bound isn't there, nor what starts with a dot; what has the right nothing neither, but as a directory on the
+; way to what may be seen.  With no allow line that fits, it can be read and not written ("Permission denied", no w in its
+; mode); written, but a bind's place and the directories on the way to it stay.  A mistake in the file: said, with its
+; line's number, and nothing served.  The rights are right's to give, asked by seen (a walk, a listing, a stat), canwrite
+; (an open, a wstat, a mode) and mustchange (a create, a remove, a rename).
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -43,6 +52,20 @@ SMAX            = 95            ; A stat entry at most (its name 31 characters: 
 MAXWELEM        = 16            ; A walk's names at most
 FL_RCLOSE       = $01           ; A fid's flags: ORCLOSE ...
 FL_DIR          = $02           ;   open, a directory
+OPT_R           = $01           ; The options: -r ...
+OPT_N           = $02           ;   -n
+PUB             = $2B2F         ; -n's tree's root in this task's namespace: "/+"
+PUBLEN          = 2
+TEXT_MAX        = 2048          ; -n's settings file at most ...
+WMAX            = 4             ;   a line's words ...
+NT              = 32            ;   its bind and allow lines
+K_NOTHING       = 0             ; A line's kind: an allow's right ...
+K_READ          = 1
+K_WRITE         = 2
+K_BIND          = $80           ;   or a bind
+ANYCASE         = <~$20         ; (cmask: letters the same in either case)
+SR_NAMELEN      = 32            ; (A name's characters, and its 0)
+QUOTE           = $27           ; '
 T_VERSION       = 100           ; The messages (each R- the T- + 1)
 R_VERSION       = 101
 R_AUTH          = 103
@@ -69,6 +92,8 @@ sp:         .res        2                                   ; A string
 fp:         .res        2                                   ; A fid's path
 tp:         .res        2                                   ; (Scratch)
 nptr:       .res        2                                   ; A string's characters
+pa:         .res        2                                   ; Two paths, compared
+pb:         .res        2
 
 .bss
 inb:        .res        MSIZE                               ; The T-message
@@ -84,6 +109,7 @@ f_off0:     .res        NF                                  ;   the offset its f
 f_off1:     .res        NF                                  ;   the 9P offset its next entry is at) ...
 f_off2:     .res        NF
 f_off3:     .res        NF
+f_syn:      .res        NF                                  ;   a directory's next line of the table to list (-n) ...
 f_path:     .res        NF * 128                            ;   and its path
 root:       .res        PATH_MAX + 1                        ; The tree served
 rootlen:    .res        1
@@ -116,8 +142,28 @@ estart:     .res        2                                   ; (A directory read'
 want:       .res        2                                   ; (readn's)
 at:         .res        2
 msg:        .res        32                                  ; (ERRSTR's)
+opts:       .res        1                                   ; OPT_*
 top:        .res        1                                   ; The stack's top, between messages
 end:        .res        2                                   ; The message's end
+wmask:      .res        1                                   ; A stat entry's mode's bits
+why:        .res        2                                   ; A mistake (err 0) ...
+line:       .res        1                                   ;   and its line (0: none) ...
+num:        .res        4                                   ;   in digits
+setf:       .res        2                                   ; -n's settings file's name ...
+pub:        .res        1                                   ;   $80: it's done, and what's in it is what's served
+text:       .res        TEXT_MAX + 1                        ;   what's in it ...
+nwords:     .res        1                                   ;   a line's words * 2 ...
+w:          .res        WMAX * 2                            ;   and where they are
+nt:         .res        1                                   ; The table: how many lines ...
+t_lo:       .res        NT                                  ;   each one's path (in text; the root's: nothing) ...
+t_hi:       .res        NT
+t_kind:     .res        NT                                  ;   K_* ...
+t_line:     .res        NT                                  ;   and its number in the file
+kind:       .res        1                                   ; (A kind looked for)
+best:       .res        1                                   ; (right's: the longest path's kind ...
+bestlen:    .res        1                                   ;   and its length + 1)
+cmask:      .res        1                                   ; (within's: the bits that count)
+way:        .res        1                                   ; seen's: only on the way to something
 
 .code
 ; ****************************************************************************
@@ -131,19 +177,26 @@ main:
             sta         rootlen
 @arg:
             lda         (arg)
-            beq         @go
+            bne         :+
+            jmp         @go
+:
             cmp         #'-'
             bne         @file
             ldy         #1
             lda         (arg),Y
-            cmp         #'r'
-            bne         @usage
+            tax
             iny
             lda         (arg),Y
             bne         @usage
             jsr         next
             lda         (arg)
             beq         @usage
+            cpx         #'n'
+            beq         @settings
+            cpx         #'r'
+            bne         @usage
+            lda         #OPT_R
+            tsb         opts
             ldy         #0                                  ; root: the next, its last / gone
 :
             lda         (arg),Y
@@ -172,6 +225,13 @@ main:
             jsr         next
             bra         @arg
 
+@settings:
+            lda         #OPT_N
+            tsb         opts
+            MOVR        setf, arg
+            jsr         next
+            bra         @arg
+
 @usage:
             LDR         r0, s_usage
             jsr         puts2
@@ -182,6 +242,13 @@ main:
 @go:
             tsx
             stx         top
+            lda         opts
+            cmp         #OPT_R | OPT_N                      ; (One or the other)
+            beq         @usage
+            cmp         #OPT_N
+            bne         :+
+            jsr         settings
+:
             LDR         r0, root                            ; The root there?
             LDR         r1, sr
             jsr         STAT
@@ -200,6 +267,10 @@ main:
 :
             sta         fd9
             LDR         msize, MSIZE
+            bit         pub
+            bpl         loop
+            lda         #1                                  ; (-n: from here on, nothing but the tree)
+            jsr         nsdrop
 
 ; ---- Each message: its size, the rest, then what it asks
 loop:
@@ -332,7 +403,8 @@ send:
             sta         err
             MOVR        sp, chan
 
-; "exportfs: name: why" (the name at sp, the error err) on fd 2, and the end (code 1)
+; "exportfs: name: why", or "exportfs: name: line N: why", on fd 2, and the end (code 1): the name at sp; the line
+; line, if it isn't 0; why the error err, or the string at why if that's 0
 fatal:
             LDR         r0, s_me
             jsr         puts2
@@ -340,14 +412,47 @@ fatal:
             jsr         puts2
             LDR         r0, s_colon
             jsr         puts2
+            lda         line
+            beq         @why
+            LDR         r0, s_line
+            jsr         puts2
+            lda         line                                ; (Its digits, from the last)
+            ldx         #3
+@digit:
+            ldy         #$FF
+            sec
+:
+            iny
+            sbc         #10
+            bcs         :-
+            adc         #10 + '0'
+            dex
+            sta         num,X
+            tya
+            bne         @digit
+            txa
+            clc
+            adc         #<num
+            sta         r0
+            lda         #>num
+            adc         #0
+            sta         r0 + 1
+            jsr         puts2
+            LDR         r0, s_colon
+            jsr         puts2
+@why:
+            lda         err
+            beq         @said
             LDR         r0, msg
+            LDR         why, msg
             lda         err
             jsr         ERRSTR
-            LDR         r0, msg
+@said:
+            MOVR        r0, why
             jsr         puts2
             LDR         r0, s_nl
             jsr         puts2
-            LDR         r0, msg
+            MOVR        r0, why
             lda         #1
             jmp         EXITS
 
@@ -423,6 +528,9 @@ rerr_open:
 rerr_inval:
             lda         #E_INVAL
             bra         rerr
+denied:
+            LDR         sp, s_denied
+            bra         rerrs
 
 ; ****************************************************************************
 ; The messages
@@ -650,7 +758,11 @@ t_open:
             jsr         omode
             and         #FL_RCLOSE                          ; (To be removed: as a remove)
             beq         :+
-            jsr         notroot
+            jsr         mustchange
+:
+            lda         hmode                               ; (Any mode but a read alone: it's to be written)
+            beq         :+
+            jsr         mustwrite
 :
             MOVR        r0, fp
             lda         hmode
@@ -693,6 +805,7 @@ t_create:
             bcc         :+
             jmp         rerr
 :
+            jsr         mustchange
             LDR         r0, wp
             ldx         #0
             bit         perm3
@@ -701,7 +814,13 @@ t_create:
 :
             lda         hmode
             jsr         CREATE
-            bcc         :+
+            bcc         :++
+            bit         pub                                 ; (-n: in an empty directory of the kernel's)
+            bpl         :+
+            cmp         #E_NOSYS
+            bne         :+
+            jmp         denied
+:
             jmp         rerr
 :
             pha
@@ -746,6 +865,7 @@ opened:
             stz         f_off1,X
             stz         f_off2,X
             stz         f_off3,X
+            stz         f_syn,X
             LDR         r0, sr
             lda         f_fd,X
             jsr         FSTAT
@@ -876,6 +996,7 @@ r_dir:
             stz         f_off1,X
             stz         f_off2,X
             stz         f_off3,X
+            stz         f_syn,X
             bra         @room
 @on:
             ldx         slot
@@ -908,18 +1029,12 @@ r_dir:
             cmp         #SMAX
             bcc         @end
 :
-            LDR         r0, sr
-            LDR         r1, SR_SIZE
-            ldx         slot
-            lda         f_fd,X
-            jsr         READ
+            jsr         dirnext
             bcc         :+
+            beq         @end
             jmp         rerr
 :
-            cmp         #SR_SIZE
-            bne         @end
             MOVR        estart, opp
-            LDR         sp, sr + SR_NAME
             jsr         o_stat
             sec
             lda         opp
@@ -1036,7 +1151,7 @@ t_remove:
             ldx         slot
             jsr         fpath
             jsr         fp_wp
-            jsr         notroot
+            jsr         mustchange
             MOVR        r0, fp
             jsr         REMOVE
             bcc         :+
@@ -1103,6 +1218,7 @@ t_wstat:
             jsr         getf
             jsr         fpath
             jsr         fp_wp
+            jsr         mustwrite
             clc                                             ; Past n[2] and its size[2], type[2], dev[4], qid[13]
             lda         np
             adc         #2 + 2 + 2 + 4 + 13
@@ -1199,7 +1315,16 @@ t_wstat:
             lda         (nptr),Y
             bra         :-
 :
-            jsr         notroot
+            jsr         mustchange                          ; (Not the root)
+            lda         #ANYCASE                            ; (Nor a directory an allow's path is in: what's there would
+            sta         cmask                               ;   have the rights of its new path)
+            lda         #K_NOTHING
+            jsr         onway
+            ldy         #$FF
+            sty         cmask
+            bcs         :+
+            jmp         denied
+:
             ldx         wplen                               ; (The old path, for the fids under it)
 :
             lda         wp,X
@@ -1209,6 +1334,7 @@ t_wstat:
             jsr         up
             jsr         app
             bcs         @long
+            jsr         mustchange
             lda         #2
             sta         chg
 @do:
@@ -1518,12 +1644,19 @@ step:
             rts
 
 ; wp, then a / and the name at nptr (len characters).  OUT: C = 1 (wp as it was), .A = E_NAMETOOLONG; or E_NOENT, a name
-; no file has: an empty one, or one with a / or a 0 in it (it would be another path: ../../x)
+; no file has: an empty one, one with a / or a 0 in it (it would be another path: ../../x), or (-n) one that starts with
+; a dot
 app:
             lda         len + 1
             bne         @long
             lda         len
             beq         @none
+            bit         pub
+            bpl         :+
+            lda         (nptr)
+            cmp         #'.'
+            beq         @none
+:
             ldx         wplen
             cpx         #1                                  ; (No / after "/")
             bne         :+
@@ -1570,7 +1703,7 @@ app:
             rts
 
 ; The name at nptr (len characters), a new file's: or its Rerror, not back here: an empty one, . and .., one with a / or
-; a control character in it
+; a control character in it; (-n) one that starts with a dot
 newname:
             lda         len + 1                             ; (Too long: app's)
             bne         @ok
@@ -1582,12 +1715,15 @@ newname:
             cpy         #1
             beq         @inval
             cpy         #2
-            bne         @char
+            bne         :+
             dey
             lda         (nptr),Y
             iny
             cmp         #'.'
             beq         @inval
+:
+            bit         pub
+            bmi         @denied
 @char:
             dey
             bmi         @ok
@@ -1600,15 +1736,9 @@ newname:
             bne         @char
 @inval:
             jmp         rerr_inval
+@denied:
+            jmp         denied
 @ok:
-            rts
-
-; wp may be removed, or its name be another's; or, the root, its Rerror, not back here
-notroot:
-            jsr         isroot
-            bne         :+
-            jmp         rerr_inval
-:
             rts
 
 ; sp = wp's last name ("/" at the root)
@@ -1636,11 +1766,29 @@ lastname:
             sta         sp + 1
             rts
 
-; sr = wp's stat record.  OUT: C = 1, .A = the error
+; sr = wp's stat record, if it may be seen.  OUT: C = 1, .A = the error (E_NOENT: it mayn't)
 stat_wp:
+            jsr         seen
+            bcs         noent
+stat_raw:
             LDR         r0, wp
             LDR         r1, sr
-            jmp         STAT
+            jsr         STAT
+            bcs         waydone
+; (seen found it only on the way to something: then it's there if it's a directory)
+waydir:
+            lda         way
+            beq         :+
+            lda         sr + SR_QTYPE
+            bpl         noent
+:
+            clc
+waydone:
+            rts
+noent:
+            lda         #E_NOENT
+            sec
+            rts
 
 ; Seek the fid's fd (slot's) to off, if it isn't there.  OUT: C = 1, .A = the error
 seekto:
@@ -1829,8 +1977,9 @@ o_str:
 :
             rts
 
-; sr's qid[13]: its type (QTDIR, QTAPPEND), version, path (the record's, its device letter and instance)
+; sr's qid[13] (wp's): its type (QTDIR, QTAPPEND), version, path (the record's, its device letter and instance)
 o_qid:
+            jsr         wayqid
             lda         sr + SR_MODE + 1
             and         #DM_APPEND
             sta         tmp
@@ -1859,10 +2008,16 @@ o_qid:
             jsr         o_byte
             jmp         o_byte
 
-; sr as a stat entry (its name the string at sp): size[2] type[2] dev[4] qid[13] mode[4] atime[4] mtime[4]
+; sr, wp's record, as a stat entry (its name the string at sp): size[2] type[2] dev[4] qid[13] mode[4] atime[4] mtime[4]
 ; length[8] name[s] uid[s] gid[s] muid[s]
 o_stat:
             MOVR        tp, opp                             ; (Its size: at the end)
+            jsr         canwrite                            ; (Its mode's w bits: none, if it can't be written)
+            lda         #$FF
+            bcc         :+
+            lda         #<~$92
+:
+            sta         wmask
             lda         #0
             jsr         o_byte
             jsr         o_byte
@@ -1879,6 +2034,7 @@ o_stat:
             jsr         o_qid
             jsr         dirx                                ; mode: the permissions (a directory's x wherever it's r),
             ora         sr + SR_MODE                        ;   DMDIR, DMAPPEND
+            and         wmask
             jsr         o_byte
             lda         sr + SR_MODE + 1
             and         #1
@@ -1963,9 +2119,825 @@ o_time:
             adc         #$38
             jmp         o_byte
 
+; ****************************************************************************
+; What's published (-n): the settings file's lines, and the tree they make.  The tree is binds in this task's own
+; namespace, under PUB (its root).  A bind's mount point needn't be there, so what's made for the directories on the way
+; to one is a bind too, of an empty directory of the kernel's: nothing's made on a disk, and nothing's left when this ends
+
+; The settings file (setf) read, and done a line at a time: the tree bound, its root in root, and who may do what in the
+; table (t_*).  A mistake: said, with its line's number, and the end (code 1)
+settings:
+            LDR         root, PUB                           ; (Its two characters, and a 0)
+            lda         #PUBLEN
+            sta         rootlen
+            lda         #$FF
+            sta         cmask
+            lda         #0                                  ; (What the shell has under PUB, if anything)
+            jsr         nsdrop
+            MOVR        r0, setf
+            lda         #O_READ
+            jsr         OPEN
+            bcs         @error
+            sta         fd9
+            LDR         r0, text                            ; All of it: its end at at
+            LDR         r1, TEXT_MAX + 1
+            jsr         readn
+            bcc         @big
+            cmp         #E_EOF
+            bne         @error
+            lda         fd9
+            jsr         CLOSE
+            LDR         np, text
+@line:
+            lda         np
+            cmp         at
+            lda         np + 1
+            sbc         at + 1
+            bcs         @ways
+            lda         line
+            inc         a
+            beq         @many
+            sta         line
+            jsr         words
+            lda         nwords
+            beq         @line
+            jsr         setting
+            bra         @line
+
+@big:
+            lda         #E_TOOBIG
+@error:
+            jmp         mistake
+
+@many:
+            jmp         toomany
+
+@ways:                                                      ; The root, and each directory on the way to a bind: there,
+            LDR         r0, s_kroot                         ;   or an empty one bound there (the kernel's root's mnt)
+            LDR         r1, s_kat
+            lda         #MREPL
+            jsr         BIND
+            bcs         @error
+            jsr         rootwp
+            jsr         empty
+            stz         slot
+@bind:
+            ldx         slot
+            cpx         nt
+            bcs         @done
+            inc         slot
+            lda         t_kind,X
+            bpl         @bind
+            lda         t_line,X
+            sta         line
+            jsr         path_a
+            jsr         pubwp
+            ldy         #PUBLEN
+@part:
+            iny
+            lda         wp,Y
+            beq         @bind
+            cmp         #'/'
+            bne         @part
+            lda         #0
+            sta         wp,Y
+            phy
+            jsr         empty
+            ply
+            lda         #'/'
+            sta         wp,Y
+            bra         @part
+
+@done:
+            stz         line
+            lda         #$80
+            sta         pub
+            rts
+
+; wp, a directory on the way to a bind: an empty one bound there, unless there's a directory
+empty:
+            jsr         stat_raw
+            bcs         :+
+            lda         sr + SR_QTYPE
+            bpl         :+
+            rts
+:
+            LDR         pa, wp + PUBLEN                     ; (A file bound there itself: a mistake)
+            lda         #K_BIND
+            jsr         intable
+            lda         #E_NOTDIR
+            bcc         wrong
+            LDR         r0, s_empty
+bind_wp:
+            LDR         r1, wp
+            lda         #MREPL
+            jsr         BIND
+            bcs         wrong
+            rts
+wrong:
+            jmp         mistake
+
+; A line's words done (nwords of them * 2, w)
+setting:
+            LDR         pb, s_bind
+            ldx         #0
+            jsr         wordis
+            beq         @bind
+            LDR         pb, s_allow
+            jsr         wordis
+            beq         @allow
+            LDR         pb, s_listen
+            jsr         wordis
+            beq         @listen
+            lda         #<s_unword
+            ldx         #>s_unword
+            jmp         mistake_s
+@listen:
+            lda         #<s_address
+            ldx         #>s_address
+            jmp         mistake_s
+
+@bind:                                                      ; bind new old
+            lda         nwords
+            cmp         #3 * 2
+            bne         @asbind
+            ldx         #2 * 2
+            lda         #K_BIND
+            jsr         enter
+            MOVR        r0, w + 2                           ; (New: there?  And a directory, for the root)
+            LDR         r1, sr
+            jsr         STAT
+            bcs         mistake
+            lda         (pa)
+            bne         :+
+            lda         sr + SR_QTYPE
+            bmi         :+
+            lda         #E_NOTDIR
+            jmp         mistake
+:
+            MOVR        r0, w + 2
+            jmp         bind_wp
+
+@asbind:
+            lda         #<s_asbind
+            ldx         #>s_asbind
+            jmp         mistake_s
+
+@allow:                                                     ; allow who right path
+            lda         nwords
+            cmp         #4 * 2
+            bne         @asallow
+            LDR         pb, s_anyone
+            ldx         #1 * 2
+            jsr         wordis
+            bne         @who
+            ldx         #2 * 2
+            LDR         pb, s_nothing
+            jsr         wordis
+            beq         @right                              ; (.A: 0, K_NOTHING)
+            LDR         pb, s_read
+            jsr         wordis
+            beq         @read
+            LDR         pb, s_write
+            jsr         wordis
+            bne         @asallow
+            lda         #K_WRITE
+            bra         @right
+@read:
+            lda         #K_READ
+@right:
+            ldx         #3 * 2
+            jmp         enter
+
+@asallow:
+            lda         #<s_asallow
+            ldx         #>s_asallow
+            jmp         mistake_s
+@who:
+            lda         #<s_who
+            ldx         #>s_who
+
+; "exportfs: the settings file: line N: why", and the end: why the string at .X.A (mistake_s), or the error .A
+mistake_s:
+            sta         why
+            stx         why + 1
+            lda         #0
+mistake:
+            sta         err
+            MOVR        sp, setf
+            jmp         fatal
+
+toomany:
+            lda         #<s_lines
+            ldx         #>s_lines
+            jmp         mistake_s
+
+; Word .X (its number * 2) the string at pb?  OUT: Z = 1 (.A = 0) it is.  Keeps .X
+wordis:
+            lda         w,X
+            sta         pa
+            lda         w + 1,X
+            sta         pa + 1
+
+; The strings at pa and pb the same?  OUT: Z = 1 (.A = 0) they are.  Keeps .X
+same:
+            jsr         within
+            bcs         :+
+            ora         #0
+            rts
+:
+            lda         #1
+            rts
+
+; A line of the table: kind .A (K_*), its path word .X (its number * 2), made clean in its place: no / at its end (the
+; root: nothing) or after another.  OUT: wp the path in the tree, pa the word.  Or a mistake: not from the root, a name
+; that starts with a dot or is too long, there already, or no room
+enter:
+            pha
+            lda         w,X
+            sta         pa
+            sta         nptr
+            sta         tp
+            lda         w + 1,X
+            sta         pa + 1
+            sta         nptr + 1
+            sta         tp + 1
+            lda         (pa)
+            cmp         #'/'
+            bne         @root
+@elem:
+            lda         (nptr)
+            beq         @end
+            cmp         #'/'
+            bne         @name
+            jsr         @on
+            bra         @elem
+
+@name:
+            cmp         #'.'
+            beq         @dot
+            lda         #'/'
+            jsr         put
+            ldx         #SR_NAMELEN
+@char:
+            lda         (nptr)
+            beq         @end
+            cmp         #'/'
+            beq         @elem
+            jsr         put
+            jsr         @on
+            dex
+            bne         @char
+@long:
+            lda         #E_NAMETOOLONG
+            jmp         mistake
+@full:
+            jmp         toomany
+
+@root:
+            lda         #<s_root
+            ldx         #>s_root
+            jmp         mistake_s
+@dot:
+            lda         #<s_dot
+            ldx         #>s_dot
+            jmp         mistake_s
+@twice:
+            lda         #<s_twice
+            ldx         #>s_twice
+            jmp         mistake_s
+
+@on:
+            inc         nptr
+            bne         :+
+            inc         nptr + 1
+:
+            rts
+
+@end:
+            lda         #0
+            sta         (tp)
+            pla
+            sta         kind
+            jsr         intable
+            bcc         @twice
+            ldx         nt
+            cpx         #NT
+            bcs         @full
+            lda         pa
+            sta         t_lo,X
+            lda         pa + 1
+            sta         t_hi,X
+            lda         kind
+            sta         t_kind,X
+            lda         line
+            sta         t_line,X
+            inc         nt
+            jsr         pubwp
+            bcs         @long
+            rts
+
+; Has the table the path at pa, as kind .A (a bind; or any allow)?  OUT: C = 0 it has
+intable:
+            sta         kind
+            ldx         nt
+@entry:
+            dex
+            bmi         @none
+            lda         t_kind,X
+            eor         kind
+            bmi         @entry
+            jsr         path_b
+            jsr         same
+            bne         @entry
+            clc
+            rts
+@none:
+            sec
+            rts
+
+; wp = the root and the path at pa.  OUT: C = 1, too long
+pubwp:
+            jsr         rootwp
+            ldy         #0
+:
+            lda         (pa),Y
+            sta         wp,X
+            beq         :+
+            iny
+            inx
+            cpx         #PATH_MAX + 1
+            bne         :-
+            rts                                             ; (C = 1)
+:
+            stx         wplen
+            clc
+            rts
+
+; The next line's words: nwords (how many * 2), and where each is, ending in a 0, in its place in the text (w).  What's
+; in quotes is as it is, and '' in them one quote; a # that starts a word, a comment
+words:
+            stz         nwords
+@blank:
+            jsr         getc
+            cmp         #' '
+            beq         @blank
+            cmp         #LF
+            beq         @done
+            cmp         #'#'
+            beq         @comment
+            ldx         nwords
+            cpx         #WMAX * 2
+            bcs         @many
+            tay
+            sec
+            lda         np
+            sbc         #1
+            sta         tp
+            sta         w,X
+            lda         np + 1
+            sbc         #0
+            sta         tp + 1
+            sta         w + 1,X
+            inx
+            inx
+            stx         nwords
+            tya
+@char:
+            cmp         #QUOTE
+            beq         @quote
+            cmp         #' '
+            beq         @end
+            cmp         #LF
+            beq         @end
+            jsr         put
+            jsr         getc
+            bra         @char
+
+@quote:
+            jsr         getc
+            cmp         #LF
+            beq         @open
+            cmp         #QUOTE
+            bne         :+
+            jsr         getc
+            cmp         #QUOTE
+            bne         @char
+:
+            jsr         put
+            bra         @quote
+
+@end:
+            tax
+            lda         #0
+            sta         (tp)
+            cpx         #LF
+            bne         @blank
+@done:
+            rts
+
+@comment:
+            jsr         getc
+            cmp         #LF
+            bne         @comment
+            rts
+
+@many:
+            lda         #<s_words
+            ldx         #>s_words
+            bra         :+
+@open:
+            lda         #<s_quote
+            ldx         #>s_quote
+:
+            jmp         mistake_s
+
+; .A = the text's next character: a tab or a CR a space, its end an LF (np left there); any other control character is a
+; mistake.  Keeps .X, .Y
+getc:
+            lda         np
+            cmp         at
+            bne         :+
+            lda         np + 1
+            cmp         at + 1
+            beq         @end
+:
+            lda         (np)
+            inc         np
+            bne         :+
+            inc         np + 1
+:
+            cmp         #' '
+            bcs         @done
+            cmp         #TAB
+            beq         @space
+            cmp         #CR
+            beq         @space
+            cmp         #LF
+            beq         @done
+            lda         #<s_char
+            ldx         #>s_char
+            jmp         mistake_s
+@space:
+            lda         #' '
+@done:
+            rts
+@end:
+            lda         #LF
+            rts
+
+; .A at tp, and tp on.  Keeps .X, .Y
+put:
+            sta         (tp)
+            inc         tp
+            bne         :+
+            inc         tp + 1
+:
+            rts
+
+; Mount points dropped from this task's namespace: .A = 1, all but the tree's (PUB, and what's under it), so there's no
+; other name to reach a file by; or 0, the tree's
+nsdrop:
+            sta         kind
+            stz         nq
+@entry:
+            LDR         r0, inb
+            ldx         nq
+            lda         #$FF
+            jsr         NSINFO
+            bcs         @done                               ; (No more)
+            LDR         pa, root
+            LDR         pb, inb + NI_FROM
+            jsr         within
+            lda         #0
+            rol
+            eor         kind
+            lsr                                             ; (C = 1: kept)
+            bcc         :+
+            inc         nq
+            bra         @entry
+:
+            stz         r0
+            stz         r0 + 1
+            LDR         r1, inb + NI_FROM
+            jsr         UNMOUNT
+            bcc         @entry
+            jmp         mistake
+@done:
+            rts
+
+; ****************************************************************************
+; Who may do what (-n).  The one who asks is anyone, whatever name an attach gives.  Without -n the table's empty, and
+; anyone may do anything (canwrite, seen)
+
+; What may be done with wp: .A = K_NOTHING, K_READ or K_WRITE, the longest path of an allow that it's at or under (none:
+; K_READ).  If another has it with letters of the other case, the less of the two: a folder of a PC's takes either
+right:
+            lda         #ANYCASE
+            sta         cmask
+            jsr         @longest
+            pha
+            lda         #$FF
+            sta         cmask
+            jsr         @longest
+            pla
+            cmp         best
+            bcc         :+
+            lda         best
+:
+            ora         #0
+            rts
+
+@longest:
+            lda         #K_READ
+            sta         best
+            stz         bestlen
+            ldx         nt
+@entry:
+            dex
+            bmi         @done
+            lda         t_kind,X
+            bmi         @entry
+            jsr         path_a
+            LDR         pb, wp + PUBLEN
+            jsr         within
+            bcs         @entry
+            iny
+            cpy         bestlen
+            bcc         @entry
+            sty         bestlen
+            lda         t_kind,X
+            sta         best
+            bra         @entry
+@done:
+            lda         best
+            rts
+
+; May wp be written?  OUT: C = 0 it may
+canwrite:
+            bit         pub
+            bpl         :+
+            jsr         right
+            cmp         #K_WRITE
+            bcc         @no
+:
+            clc
+            rts
+@no:
+            sec
+            rts
+
+; wp may be written, or an Rerror, not back here
+mustwrite:
+            jsr         canwrite
+            bcs         :+
+            rts
+:
+            jmp         denied
+
+; May wp be made, removed or renamed (its name be another's)?  Or an Rerror, not back here: the root; (-n) a bind's place
+; or a directory on the way to one; if it, or the directory it's in, can't be written.  wp as it was
+mustchange:
+            jsr         isroot
+            beq         @no
+            bit         pub
+            bpl         @done
+            lda         #ANYCASE                            ; (A PC's folder has its names in either case)
+            sta         cmask
+            ldx         nt
+            jsr         onbind
+            ldy         #$FF
+            sty         cmask
+            bcc         @no
+            jsr         mustwrite
+            lda         wplen
+            pha
+            jsr         up
+            jsr         mustwrite
+            ldx         wplen
+            lda         #'/'
+            sta         wp,X
+            pla
+            sta         wplen
+@done:
+            rts
+@no:
+            bit         pub
+            bmi         :+
+            jmp         rerr_inval
+:
+            jmp         denied
+
+; May wp be seen?  OUT: C = 0 it may; way <> 0: only as a directory on the way to something that may
+seen:
+            stz         way
+            bit         pub
+            bpl         :+
+            jsr         right
+            bne         :+
+            inc         way
+            lda         #K_READ
+            jmp         onway
+:
+            clc
+            rts
+
+; Is wp a directory on the way to the path of an allow of .A or more?  OUT: C = 0 it is
+onway:
+            sta         kind
+            ldx         nt
+@entry:
+            dex
+            bmi         @none
+            lda         t_kind,X
+            bmi         @entry
+            cmp         kind
+            bcc         @entry
+            jsr         wpwithin
+            bcs         @entry
+            beq         @entry
+            rts
+@none:
+            sec
+            rts
+
+; Is wp a bind's place, or on the way to it, of the .X first in the table?  OUT: C = 0 it is, .X = which (the last), Z = 1
+; its place itself, .Y = wp's length in the tree
+onbind:
+            dex
+            bmi         :+
+            lda         t_kind,X
+            bpl         onbind
+            jsr         wpwithin
+            bcs         onbind
+            rts
+:
+            sec
+            rts
+
+; Is table line .X's path at wp, or under it?  OUT: as within's
+wpwithin:
+            jsr         path_b
+            LDR         pa, wp + PUBLEN
+
+; Is the path at pb the one at pa, or under it (whole names)?  Bits not in cmask don't count.  OUT: C = 0 it is: .A = 0
+; (Z = 1) the same, or a /; .Y = pa's length.  Keeps .X
+within:
+            ldy         #0
+:
+            lda         (pa),Y
+            beq         :+
+            eor         (pb),Y
+            and         cmask
+            bne         @no
+            iny
+            bra         :-
+:
+            lda         (pb),Y
+            beq         @yes
+            cmp         #'/'
+            bne         @no
+@yes:
+            clc
+            ora         #0
+            rts
+@no:
+            sec
+            rts
+
+; pa, or pb, = table line .X's path.  Keeps .X, .Y
+path_a:
+            lda         t_lo,X
+            sta         pa
+            lda         t_hi,X
+            sta         pa + 1
+            rts
+path_b:
+            lda         t_lo,X
+            sta         pb
+            lda         t_hi,X
+            sta         pb + 1
+            rts
+
+; The directory (slot's fid) read: its next entry's record in sr, wp its path, sp its name.  OUT: C = 0; or C = 1, .A
+; (Z) = 0 no more, or an error.  With -n, first what the binds put in it, then what's there but what they hide, and
+; nothing that mayn't be seen
+dirnext:
+            LDR         sp, sr + SR_NAME
+            bit         pub
+            bpl         @read
+            ldx         slot
+            jsr         fpath
+@bind:
+            jsr         fp_wp
+            ldx         slot
+            lda         f_syn,X
+            cmp         nt
+            bcs         @read
+            inc         f_syn,X
+            tax
+            lda         t_kind,X
+            bpl         @bind
+            jsr         wpwithin
+            bcs         @bind
+            beq         @bind
+            phx
+            tya                                             ; (The name after wp and its /)
+            sec
+            adc         pb
+            sta         nptr
+            lda         pb + 1
+            adc         #0
+            sta         nptr + 1
+            jsr         @app
+            plx
+            jsr         onbind                              ; (Not one a line before it put there)
+            bcc         @bind
+            jsr         stat_wp
+            bcc         @name
+            cmp         #E_MFILE
+            bne         @bind
+@failed:
+            sec
+            rts
+
+@read:
+            LDR         r0, sr
+            LDR         r1, SR_SIZE
+            ldx         slot
+            lda         f_fd,X
+            jsr         READ
+            bcs         @failed
+            eor         #SR_SIZE
+            beq         :+
+            lda         #0
+            sec
+            rts
+:
+            bit         pub
+            bpl         @done
+            LDR         nptr, sr + SR_NAME
+            jsr         @app
+            bcs         @skip
+            ldx         nt
+            jsr         onbind
+            bcc         @skip
+            jsr         seen
+            bcs         @skip
+            jsr         waydir
+            bcc         @name
+@skip:
+            jsr         fp_wp
+            bra         @read
+
+@name:
+            jsr         lastname
+@done:
+            clc
+            rts
+
+@app:                                                       ; wp on by the name at nptr (to its 0, or a /)
+            ldy         #$FF
+:
+            iny
+            lda         (nptr),Y
+            beq         :+
+            cmp         #'/'
+            bne         :-
+:
+            sty         len
+            stz         len + 1
+            jmp         app
+
+; sr's qid, if wp is an empty directory bound on the way to something: one of its own, not the one they're all binds of
+; (its path: the last such bind's number, and wp's length)
+wayqid:
+            bit         pub
+            bpl         @done
+            lda         sr + SR_DEV
+            cmp         #'/'
+            bne         @done
+            ldx         nt
+            jsr         onbind
+            bcs         @done
+            stx         tmp
+:
+            beq         @done                               ; (A bind's place: what's bound)
+            jsr         onbind
+            bcc         :-
+            lda         tmp
+            sta         sr + SR_QPATH
+            lda         wplen
+            sta         sr + SR_QPATH + 1
+            stz         sr + SR_QPATH + 2
+            lda         #$80
+            sta         sr + SR_QPATH + 3
+@done:
+            rts
+
 .rodata
 s_chan:     .byte       "/dev/ser9p", 0
-s_usage:    .byte       "usage: exportfs [-r root] [file]", LF, 0
+s_usage:    .byte       "usage: exportfs [-r root | -n settings] [file]", LF, 0
 s_ustat:    .byte       "usage", 0
 s_me:       .byte       "exportfs: ", 0
 s_colon:    .byte       ": ", 0
@@ -1975,6 +2947,30 @@ s_unknown:  .byte       "unknown", 0
 s_hydra:    .byte       "hydra", 0
 s_slash:    .byte       "/", 0
 s_ser:      .byte       "ser", 0
+s_kroot:    .byte       "#/", 0                             ; (The kernel's root, a moment ...
+s_kat:      .byte       "/-", 0                             ;   here ...
+s_empty:    .byte       "/-/mnt", 0                         ;   for the empty directory in it)
+s_line:     .byte       "line ", 0
+s_bind:     .byte       "bind", 0
+s_allow:    .byte       "allow", 0
+s_listen:   .byte       "listen", 0
+s_anyone:   .byte       "anyone", 0
+s_nothing:  .byte       "nothing", 0
+s_read:     .byte       "read", 0
+s_write:    .byte       "write", 0
+s_unword:   .byte       "it starts with bind or allow", 0
+s_asbind:   .byte       "it's bind new old", 0
+s_asallow:  .byte       "it's allow anyone read, write or nothing, path", 0
+s_who:      .byte       "it's anyone: there's no way yet to know who's asking", 0
+s_address:  .byte       "listen: the address is the PC's --9p's", 0
+s_root:     .byte       "a path here starts with a /", 0
+s_dot:      .byte       "no names that start with a dot", 0
+s_twice:    .byte       "that path has a line already", 0
+s_lines:    .byte       "too many lines", 0
+s_words:    .byte       "too many words", 0
+s_quote:    .byte       "a quote isn't closed", 0
+s_char:     .byte       "a control character", 0
+s_denied:   .byte       "Permission denied", 0
 s_noauth:   .byte       "authentication not required", 0
 s_small:    .byte       "version: message size too small", 0
 s_nofid:    .byte       "unknown fid", 0

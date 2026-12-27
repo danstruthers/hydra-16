@@ -69,6 +69,7 @@ A program: serves its namespace as 9P2000, for a PC to mount.
 
 ```text
 exportfs [-r root] [file]
+exportfs -n settings [file]
 ```
 
 #### Arguments
@@ -76,6 +77,9 @@ exportfs [-r root] [file]
 `-r` *root*
 : The tree served: *root* and what is under it. Without it, `/`. A client's attach name (its `aname`) is a path
   within it. Nothing a client sends reaches above *root*.
+
+`-n` *settings*
+: Several places served as one tree, as the file *settings* says (below).
 
 *file*
 : The file the 9P messages are read from and written to. Without it, `/dev/ser9p`: the serial line's, with the
@@ -96,15 +100,28 @@ It keeps 48 fids at once; the task's 16 file descriptors limit how many files ca
 A request that waits (a read of a window's `cons`, of an empty pipe) holds up the requests after it. The console's
 raw line, `/dev/ser`, is not served: its bytes are the 9P messages' own.
 
+With `-n`, the lines of *settings* say what is served. A word with spaces in it goes in single quotes, with `''` for a quote in it;
+`#`, at a line's start or after a space, starts a comment. There are at most 32 lines of `bind` and `allow`, and 2,048 bytes.
+
+| Line | What it says |
+|---|---|
+| `bind` *new* *old* | The Hydra's file or directory *new* is seen by clients at *old*. What isn't bound isn't there. The directories on the way to *old* are there, and hold only what is bound in them |
+| `allow` `anyone` *right* *path* | From *path* down, clients may `read`, `write`, or do `nothing`. The longest *path* that fits counts. Without one, `read` |
+
+What has the right `nothing`, and any name that starts with a dot, is not listed, and gets `No such file or directory`. With
+`write`, what is in a place can be made, changed, renamed and removed, but not the bound place itself. The lines for a host on a PC,
+`gridhost.js`, are the same (Appendix H).
+
 #### Exit status
 
 It runs until it is killed. The error's text, after a message that ends with it: `exportfs: /dev/ser9p: busy` (another
-program has it open), `exportfs: /nothing: not found` (no such *root*), or a failed read or write of *file*. `usage` for
+program has it open), `exportfs: /nothing: not found` (no such *root*), or a failed read or write of *file*. A mistake in
+*settings* ends it before anything is served, with the line's number: `exportfs: pub.txt: line 3: it's bind new old`. `usage` for
 bad arguments.
 
 #### See also
 
-`docs/design/plans/9P.md`; section 9.10.
+`textsurf`; `docs/design/plans/9P.md`; sections 9.10 and 26.8.
 
 ## forth
 

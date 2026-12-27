@@ -264,7 +264,8 @@ The user went through a list of things to try, and all of it worked:
   (`reborn/sdk/idml`); a page from a host on the PC, through `/grid`; and a sealed conversation at `/dev/ask`.
 
 Not on that list, so shown in the emulator alone: a stopped hylang program gone on with after a restart, paths longer than
-63 characters, and Dingus Quest Zero on 2.0.
+63 characters, and Dingus Quest Zero on 2.0.  Newer than that try, and not yet on a board: a host's folders in `textsurf` and
+`surf`, with `gridhost.js` and `exportfs -n` ([BROWSE.md](plans/BROWSE.md)).
 
 The 2.0A's GALs' fuse maps are checked over every input (`board/gal/verify.js`: the decode, the encoder and the SPI's glue
 against the 1.8D logic, U27 against the ROM's pages and the strobes, U29 tick by tick), and its schematic's ERC and

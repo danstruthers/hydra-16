@@ -156,6 +156,8 @@ function folderStore(root, drives) {
   // A name in a directory as the PC's: the file of that name if there is one, else the one it's the short name of
   function lookup(dir, name) {
     const file = path.join(dir, name);
+    // (Windows's own short name for a file, SECRET~1, isn't one its folder lists: exportfs -n couldn't tell whose it is)
+    if (/~\d/.test(name) && !SHORT.test(name) && fs.existsSync(file) && !fs.readdirSync(dir).some(n => n.toLowerCase() === name.toLowerCase())) throw 'NOT_FOUND';
     if (!SHORT.test(name) || fs.existsSync(file)) return file;
     try { for (const [n, s] of shortNames(names(dir))) if (s !== n && s.toLowerCase() === name.toLowerCase()) return path.join(dir, n); } catch (e) {}
     return file;

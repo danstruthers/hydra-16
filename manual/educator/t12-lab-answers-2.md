@@ -115,7 +115,7 @@ free 13580 KB of 16380 KB
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1344
-free 5 KB of 831 KB
+free 3 KB of 831 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -149,7 +149,7 @@ rc: /rom/test: read-only
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -158,7 +158,7 @@ s     sram   511 KB      510 KB      SRAM
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13576 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -181,7 +181,7 @@ segment 15
 201     /sd/0/sample/c
 221     /sd/0/sample
 /> du /rom/bin
-277     /rom/bin
+279     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
@@ -212,7 +212,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13580 KB    HYDRA-16
-x     rom    831 KB      5 KB        ROM
+x     rom    831 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free

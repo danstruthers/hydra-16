@@ -12,7 +12,7 @@
 ;   the grid (it's refused).
 ; A page's code, and its reader's own (/sram/grid/surfer.hl), run in a task of hylang's beside it: code.inc.
 ; The file is here: grid!host:port/path is /grid/host!port/path, 127 characters at most.
-; What isn't IDML is made so, in a file of /ram: a text, as a ~pre; a directory, a list of links.
+; What isn't IDML is made so, in a file of /ram: a text, as a ~pre; a folder, its files (files.inc).
 
 SURF_MAX    = 118                                           ; A SURF's characters (its file's name, hpath, is PATH_MAX at most then)
 PART_MAX    = 64
@@ -72,6 +72,7 @@ pfd:        .res        1                                   ;   its document, st
 dfd:        .res        1                                   ;   and that as a text, if it's shown so ($FF: it isn't)
 have:       .res        1                                   ;   <> 0: there's a page
 istext:     .res        1                                   ;   <> 0: it wasn't IDML
+islist:     .res        1                                   ;   <> 0: it's a folder's files
 answer:     .res        1                                   ;   <> 0: a form's answer
 source:     .res        1                                   ;   <> 0: it's shown as it was sent
 top:        .res        2                                   ;   the first row on the screen
@@ -97,6 +98,7 @@ new_at:     .res        1                                   ; Where its path sta
 hpath:      .res        PATH_MAX + 2                        ; Its file here (and a / at its end, a moment)
 nfd:        .res        1
 ntext:      .res        1
+nlist:      .res        1
 onlyidml:   .res        1                                   ; <> 0: a text isn't wanted (fetch: looks)
 quiet:      .res        1                                   ; <> 0: errors aren't said (a link's looked at)
 bypage:     .res        1                                   ; <> 0: a page asked, not its reader
@@ -131,13 +133,18 @@ button:     .res        2
 
 said_n:     .res        1                                   ; What's said, in the last line
 said:       .res        256
-asking:     .res        1                                   ; 0, or what the last line asks for: the letter (g / or a digit's #)
+asking:     .res        1                                   ; 0, or what the last line asks for: the letter (g / s y or a digit's #)
 ask:        .res        VAL_MAX + 2
 ask_n:      .res        1
 editing:    .res        1                                   ; <> 0: an input's typed in ...
 ed_rec:     .res        2
 ed_its:     .res        1                                   ;   <> 0: nothing had been typed in it
 ed_old:     .res        VAL_MAX + 2                         ;   and what was in it
+
+offer:      .res        1                                   ; <> 0: keep_s is what couldn't be shown (till another key)
+keep_s:     .res        SURF_MAX + 2                        ; What a copy's wanted of (files.inc) ...
+keep_f:     .res        VAL_MAX + 2                         ;   the file it goes in ...
+keep_n:     .res        4                                   ;   and how long it is
 
 find:       .res        VAL_MAX + 2                         ; The text last looked for ...
 find_n:     .res        1
@@ -714,7 +721,7 @@ parse:
             bcc         @add
             bra         @long
 
-; abuf's path as new's, without its . and .. and empty names
+; abuf's path as new's, without its . and .. and empty names; but the last ., which asks for a folder's files, stays: /docs/.
 @normal:
             ldx         new_at
             ldy         #0
@@ -732,7 +739,7 @@ parse:
             cmp         #'.'
             bne         @add_name
             lda         abuf + 1,y
-            beq         @dot
+            beq         @here
             cmp         #'/'
             beq         @dot
             cmp         #'.'
@@ -755,6 +762,9 @@ parse:
             lda         #1
             sta         t1
             bra         @name
+@here:                                                      ; (The last: the folder's files)
+            lda         #2
+            sta         t1
 @add_name:
             lda         #'/'
             sta         new,x
@@ -778,6 +788,12 @@ parse:
             beq         :++
 :
             lda         #'/'
+            sta         new,x
+            inx
+            lda         t1
+            cmp         #2
+            bne         :+
+            lda         #'.'
             sta         new,x
             inx
 :
@@ -974,14 +990,21 @@ to_path:
             bne         @char
             bra         @long
 @end:
-            cpy         #2                                  ; (Its last /: not in a file's name here)
-            bcc         :+
+            cpy         #2                                  ; (Its last / or /. : not in a file's name here)
+            bcc         :++
             lda         hpath - 1,y
             cmp         #'/'
-            bne         :+
+            beq         :+
+            cmp         #'.'
+            bne         :++
+            lda         hpath - 2,y
+            cmp         #'/'
+            bne         :++
+:
             dey
             lda         #0
             sta         hpath,y
+            bra         @end
 :
             cpy         #PATH_MAX + 1
             bcs         @long
@@ -1266,98 +1289,7 @@ as_text:
             sec
             rts
 
-; The directory hpath as a document, a list of links: nfd.  C = 1: .A, why not
-as_list:
-            jsr         temp_make
-            bcc         * + 5
-            jmp         @rts
-            LDR         r0, hpath
-            lda         #O_READ
-            jsr         OPEN
-            bcc         * + 5
-            jmp         @bad
-            sta         nfd
-            OPUTS       s_list1
-            ldx         #<new
-            ldy         #>new
-            jsr         oputq
-            OPUTS       s_list2
-            ldx         #<new
-            ldy         #>new
-            jsr         oputq
-            OPUTS       s_list3
-@entry:
-            LDR         r0, statbuf
-            LDR         r1, SR_SIZE
-            lda         nfd
-            jsr         READ
-            bcs         @close
-            cmp         #SR_SIZE
-            bne         @end
-            OPUTS       s_item1                             ; (Its name in quotes: the SURF's)
-            ldx         #<statbuf
-            ldy         #>statbuf
-            jsr         @name
-            OPUTS       s_item2
-            ldx         #<statbuf
-            ldy         #>statbuf
-            jsr         oputq
-            jsr         @slash
-            OPUTS       s_item3
-            bra         @entry
-@end:
-            OPUTS       s_list4
-            lda         nfd
-            jsr         CLOSE
-            jsr         oflush
-            bcs         @bad
-            lda         sfd
-            sta         nfd
-            jsr         rewind
-            clc
-@rts:
-            rts
-@close:
-            pha
-            lda         nfd
-            jsr         CLOSE
-            pla
-@bad:
-            pha
-            lda         sfd
-            jsr         CLOSE
-            pla
-            sec
-            rts
-@name:
-            stx         p
-            sty         p + 1
-            ldy         #0
-:
-            lda         (p),y
-            beq         @slash
-            cmp         #'"'
-            beq         @esc
-            cmp         #$5C
-            bne         :+
-@esc:
-            pha
-            lda         #$5C
-            jsr         oput
-            pla
-:
-            jsr         oput
-            iny
-            bne         :--
-@slash:
-            lda         statbuf + SR_QTYPE
-            bpl         :+
-            lda         #'/'
-            jsr         oput
-:
-            rts
-
-; What new is, by its name's end: C = 0: ntext 0 IDML, 1 a text, 2 a picture (surf's); C = 1: it can't be shown (said)
+; What new is, by its name's end: C = 0: ntext 0 IDML, 1 a text, 2 a picture (surf's); C = 1: it can't be shown
 type_of:
 .if DRAWN
             lda         #2
@@ -1425,6 +1357,9 @@ type_of:
             clc
             rts
 @bad:
+            sec
+            rts
+; ": it isn't a text, and can't be shown"
 cant:
             jsr         say_new
             LDR         r0, new
@@ -1435,23 +1370,50 @@ cant:
 
 ; new's document: C = 0: nfd, and ntext <> 0 if it's made of a text; C = 1: there's none (said)
 fetch:
+            stz         nlist
             jsr         to_path
-            bcs         @rts
+            bcc         * + 3
+            rts
             lda         noted                               ; (Ctrl-C, before there was a wait for it to end)
-            bne         @stop
+            beq         * + 5
+            jmp         @stop
             LDR         r0, hpath
             LDR         r1, statbuf
             jsr         STAT
-            bcs         @why
+            bcc         * + 5
+            jmp         @why
+            ldx         #0                                  ; (.X: new's end.  t1 = 0: that's /. , a folder's files)
+:
+            lda         new,x
+            beq         :+
+            inx
+            bra         :-
+:
+            lda         new - 1,x
+            eor         #'.'
+            bne         :+
+            lda         new - 2,x
+            eor         #'/'
+:
+            sta         t1
             lda         statbuf + SR_QTYPE
             bmi         @directory
+            ldx         t1
+            bne         :+
+            lda         #E_NOTDIR
+            jmp         say_why
+:
             jsr         type_of
-            bcs         @rts
-            lda         ntext
-            and         onlyidml
-            beq         :+
+            bcc         :+
+            lda         onlyidml
+            bne         @cant
+            jmp         no_show                             ; (... but a copy can be kept)
+@cant:
             jmp         cant
 :
+            lda         ntext
+            and         onlyidml
+            bne         @cant
             LDR         r0, hpath
             lda         #O_READ
             jsr         OPEN
@@ -1483,14 +1445,11 @@ fetch:
             rts
 :
             jmp         say_why
-@directory:                                                 ; Its index.idml, or a list of it
-            ldx         #0
-:
-            lda         new,x
-            beq         :+
-            inx
-            bra         :-
-:
+@directory:                                                 ; Its index.idml, or its files
+            stz         ntext
+            stx         t0
+            lda         t1
+            beq         @list
             lda         new - 1,x
             cmp         #'/'
             beq         :+
@@ -1500,7 +1459,6 @@ fetch:
             stz         new,x
 :
             stx         t0
-            stz         ntext
             cpx         #SURF_MAX - 10 + 1                  ; (No room in new for index.idml: a list of it)
             bcs         @list
             ldy         #0
@@ -1532,6 +1490,7 @@ fetch:
             jsr         to_path
             jsr         as_list
             bcs         @why
+            inc         nlist
             rts
 
 ; new gone to, as how says.  C = 1: the page is as it was
@@ -1610,6 +1569,8 @@ arrived:
             stz         nvals
             lda         ntext
             sta         istext
+            lda         nlist
+            sta         islist
             lda         #1
             sta         have
             stz         answer
@@ -2658,14 +2619,17 @@ submit:
             jsr         to_path
             bcs         @rts
             jsr         type_of
-            bcs         @rts
 .if DRAWN
+            bcs         @cant
             lda         ntext
             cmp         #2
             bne         :+
+@cant:
+.else
+            bcc         :+
+.endif
             jmp         cant
 :
-.endif
             jsr         say_fetching
             lda         noted
             bne         @stop
@@ -3751,6 +3715,12 @@ last_line:
             ldx         #s_find - s_asks
             cmp         #'/'
             beq         :+
+            ldx         #s_keep - s_asks
+            cmp         #'s'
+            beq         :+
+            ldx         #s_over - s_asks
+            cmp         #'y'
+            beq         :+
             ldx         #s_number - s_asks
 :
             clc
@@ -4149,6 +4119,11 @@ on_key:
             rts
 :
             stz         said_n
+            lda         key                                 ; (s: a copy of what's just been said not to be shown)
+            cmp         #'s'
+            beq         :+
+            stz         offer
+:
             lda         asking
             beq         :+
             jmp         key_ask
@@ -4244,6 +4219,10 @@ KEYS_ANY    = * - keys
             .addr       k_find
             .byte       'b'
             .addr       back
+            .byte       'u'
+            .addr       k_files
+            .byte       's'
+            .addr       k_keep
             .byte       'r'
             .addr       again
             .byte       'n'
@@ -4354,8 +4333,164 @@ is_rub:
 :
             rts
 
+; ---- A copy of a file kept (files.inc has the rest): keep_s in keep_f
+
+; keep_f's there already: written over, if the key's a y
+keep_over:
+            stz         asking
+            lda         key
+            jsr         lower
+            cmp         #'y'
+            bne         keep_no
+            jsr         keep_from                           ; (But not over itself: it'd be empty before it's read)
+            bcs         keep_no
+            jsr         @file
+            bcs         keep_copy
+            ldx         #SR_SIZE - 1
+:
+            lda         statbuf,x
+            sta         abuf,x
+            dex
+            bpl         :-
+            LDR         r0, keep_f
+            jsr         @file
+            bcs         keep_copy
+            ldx         #SR_INST - SR_QPATH
+:
+            lda         statbuf + SR_QPATH,x
+            cmp         abuf + SR_QPATH,x
+            bne         keep_copy
+            dex
+            bpl         :-
+            lda         #E_EXIST
+            jmp         keep_why
+@file:
+            LDR         r1, statbuf
+            jmp         STAT
+; Where keep_s is: hpath, and r0.  C = 1: said
+keep_from:
+            COPYS       new, keep_s
+            jsr         find_at
+            jsr         to_path
+            LDR         r0, hpath
+            rts
+keep_copy:
+            jsr         keep_from
+            bcc         :+
+keep_no:
+            rts
+:
+            jsr         say_fetching
+            LDR         r0, hpath
+            LDR         r1, statbuf
+            jsr         STAT
+            bcs         @why
+            lda         #E_ISDIR
+            ldx         statbuf + SR_QTYPE
+            bmi         @why
+            LDR         r0, hpath
+            lda         #O_READ
+            jsr         OPEN
+            bcs         @why
+            sta         nfd
+            LDR         r0, keep_f
+            lda         #O_WRITE | O_TRUNC
+            jsr         OPEN
+            bcc         @open
+            cmp         #E_NOENT
+            bne         @none
+            LDR         r0, keep_f
+            lda         #O_WRITE
+            ldx         #0
+            jsr         CREATE
+            bcc         @open
+@none:
+            pha
+            lda         nfd
+            jsr         CLOSE
+            pla
+            jmp         keep_why
+@why:
+            cmp         #E_INTR
+            beq         @stop
+            jmp         say_why
+@stop:
+            jsr         unnote
+            LDR         r0, s_stopped
+            jmp         say
+@open:
+            sta         sfd
+            stz         ob_bad
+            stz         keep_n
+            stz         keep_n + 1
+            stz         keep_n + 2
+            stz         keep_n + 3
+@more:
+            LDR         r0, ob
+            LDR         r1, 256
+            lda         nfd
+            jsr         READ
+            bcs         @cut
+            sta         ob_n
+            stx         t1
+            ora         t1
+            beq         @end
+            clc
+            lda         keep_n
+            adc         ob_n
+            sta         keep_n
+            lda         keep_n + 1
+            adc         t1
+            sta         keep_n + 1
+            bcc         :+
+            inc         keep_n + 2
+            bne         :+
+            inc         keep_n + 3
+:
+            lda         ob_n
+            ldx         t1
+            jsr         owrite
+            lda         ob_bad
+            bne         @full
+            lda         noted
+            beq         @more
+            lda         #E_INTR
+@cut:                                                       ; (What there is of it goes)
+            jsr         @drop
+            jmp         @why
+@full:
+            jsr         @drop
+            cmp         #E_INTR
+            bne         :+
+            jmp         @stop
+:
+            jmp         keep_why
+@drop:
+            pha
+            jsr         @close
+            LDR         r0, keep_f
+            jsr         REMOVE
+            pla
+            rts
+@close:
+            lda         nfd
+            jsr         CLOSE
+            lda         sfd
+            jmp         CLOSE
+@end:
+            jsr         @close
+            bcs         :+
+            jmp         kept_it
+:
+            jmp         keep_why
+
 ; Typing in the last line
 key_ask:
+            lda         asking
+            cmp         #'y'
+            bne         :+
+            jmp         keep_over
+:
             jsr         is_rub
             beq         @rub
             jsr         is_letter
@@ -4395,6 +4530,10 @@ key_ask:
             lda         raw_n
             beq         @rts
             jmp         visit_raw
+:
+            cmp         #'s'
+            bne         :+
+            jmp         keep_to
 :
             cmp         #'/'
             beq         :+
@@ -4594,10 +4733,13 @@ ed_drop:
             ldx         ed_rec + 1
             jmp         val_drop
 
+.if .not DRAWN
 ; ---- As a program of lines (textsurf - [file]), its answers plain text:
 ;   N              link N followed, button N pressed, or box N ticked
 ;   N text         text put in input N
 ;   b  r  g SURF   back, the page again, another page
+;   u              the files of the folder it's in, or of the one above
+;   s FILE         a copy kept: of what couldn't be shown, just now, or of the page.  s N FILE, of link N
 ;   t  l           the page as it was sent; its looks off, or on
 ;   q              the end
 by_lines:
@@ -4674,7 +4816,12 @@ by_lines:
             bra         @line
 command:
             lda         raw
-            beq         @rts
+            bne         * + 3
+            rts
+            cmp         #'s'
+            beq         :+
+            stz         offer
+:
             cmp         #'0'
             bcc         @letter
             cmp         #'9' + 1
@@ -4689,14 +4836,17 @@ command:
 @letter:
             cmp         #'g'
             bne         :+
-            lda         raw + 1
-            cmp         #' '
-            bne         @usage
-            LDR         s, raw + 1
-            jsr         set_raw
-            lda         raw_n
-            beq         @usage
+            jsr         @rest
+            bcs         @usage
             jmp         visit_raw
+:
+            cmp         #'s'
+            bne         :+
+            lda         have
+            beq         @usage
+            jsr         @rest
+            bcs         @usage
+            jmp         keep_line
 :
             ldx         raw + 1                             ; (The others are alone)
             bne         @usage
@@ -4712,6 +4862,10 @@ command:
             bne         :+
             jmp         back
 :
+            cmp         #'u'
+            bne         :+
+            jmp         k_files
+:
             cmp         #'r'
             bne         :+
             jmp         again
@@ -4726,6 +4880,17 @@ command:
 @usage:
             LDR         r0, s_usage
             jmp         tl_puts
+@rest:                                                      ; What's after the letter and a space, as raw.  C = 1: nothing
+            lda         raw + 1
+            cmp         #' '
+            sec
+            bne         :+
+            LDR         s, raw + 1
+            jsr         set_raw
+            lda         #0
+            cmp         raw_n
+:
+            rts
 ; The page, if it isn't as it was last
 show:
             lda         have
@@ -4775,6 +4940,7 @@ show:
             bne         @row
             inc         row + 1
             bra         @row
+.endif
 
 .bss
 ch_was:     .res        2
@@ -4820,13 +4986,6 @@ s_pair:     .byte       " {:", 0
 s_true:     .byte       "T}", 0
 
 s_pre:      .byte       "~pre{", 0
-s_list1:    .byte       "~idml{~metadata{~title{", 0
-s_list2:    .byte       "}}~document{~h1{", 0
-s_list3:    .byte       "}~list{", 0
-s_item1:    .byte       "~item{~link(surf: ", $22, 0
-s_item2:    .byte       $22, "){", 0
-s_item3:    .byte       "}}", 0
-s_list4:    .byte       "}}}", 0
 
 s_colon:    .byte       ": ", 0
 s_bad:      .byte       "it isn't a SURF: grid!host/path", 0
@@ -4851,19 +5010,23 @@ s_onpage:   .byte       " on the page", 0
 s_fetching: .byte       "Fetching ...  Ctrl-C: stop", 0
 s_thegrid:  .byte       "The grid", 0
 .if DRAWN
-s_hint:     .byte       "Click, or Tab and Enter  g: go to  b: back  ?: keys  q: quit", 0
+s_hint:     .byte       "Click, or Tab and Enter  g: go to  b: back  u: up  ?: keys  q: quit", 0
 s_dec:      .byte       ESC, "(0", 0
 s_ascii:    .byte       ESC, "(B", 0
 .else
-s_hint:     .byte       "Tab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit", 0
+s_hint:     .byte       "Tab: choose  Enter: act  g: go to  b: back  u: up  ?: keys  q: quit", 0
 .endif
 s_edhint:   .byte       "Enter: done  Tab: the next  Esc: as it was", 0
 s_asks:     .byte       "Go to: ", 0
 s_find:     .byte       "Find: ", 0
 s_number:   .byte       "Number: ", 0
+s_keep:     .byte       "Keep as: ", 0
+s_over:     .byte       "There's one already.  Write over it?  y: yes ", 0
+.if .not DRAWN
 s_prompt:   .byte       LF, "> ", 0
 s_bback:    .byte       "  (b: back)", 0
-s_usage:    .byte       "? N: follow, press or tick; N text: put it in; b back, r again, g SURF, t text, l looks, q quit", LF, 0
+s_usage:    .byte       "? N: follow, press or tick; N text: put it in; b back, u up, r again, g SURF, s [N] FILE: keep a copy, t text, l looks, q quit", LF, 0
+.endif
 s_two:      .byte       "  ", 0
 
 s_csi:      .byte       ESC, "[", 0

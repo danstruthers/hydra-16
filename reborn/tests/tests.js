@@ -1317,20 +1317,23 @@ const TS_HOSTS = () => ({
   'far:4743': { tree: { '/a.idml': '~p{top}~p(id: end){the end} ~link(surf: "' + 'x'.repeat(70) + '"){long}' } },
   'deaf:4743': { silent: true },
 });
+// (A line of a folder's files: its name, its link's number, or 0 for none shown, its size (a folder: none) and its date)
+const TS_FILE = (name, n, size = '', when = '2026-10-03') => name + (n ? '[' + n + ']' : '') + ' '.repeat(Math.max(1, 32 - name.length)) + String(size).padStart(10) + '  ' + when + '\n';
 // (Each line, then what it's answered: its page's text, or what's said)
 const TS_HOME = 'grid!home/index.idml  (b: back)\n\nHome\n====\n\nSee Two[1], notes[2], far[3], mine[4], a[5] and caf\u00c3\u00a9.\n';
 const TS_TWO = 'grid!home/two.idml  (b: back)\n\nHome[1] Gone[2] Cat[3] Ask[4]\n';
 const TS_ASK = (who, say, big) => 'grid!home/ask.idml  (b: back)\n\nWho: [' + who + '][1]\nSay: [' + say + '][2]\nBig: [' + big + '][3]\nNo: [x][4]\n<Send>[5]\n';
 const TS_BAD = '* grid!home/bad.idml: line 2: ~p{ isn\'t closed\n\ngrid!home/bad.idml  (b: back)\n\nGood\n~p{never closed\n';
+const TS_USAGE = '? N: follow, press or tick; N text: put it in; b back, u up, r again, g SURF, s [N] FILE: keep a copy, t text, l looks, q quit\n';
 const TS_SCRIPT = [
   ['1', '\n' + TS_TWO],
   ['2', '* grid!home/gone.idml: not found\n'],
-  ['3', '* grid!home/cat.gif: it isn\'t a text, and can\'t be shown\n'],
+  ['3', '* grid!home/cat.gif: it isn\'t a text, and can\'t be shown; s keeps a copy\n'],
   ['4', '\n' + TS_ASK('Ann', '', ' ')],
   ['b', '\n' + TS_TWO],
   ['1', '\n' + TS_HOME],
-  ['2', '\ngrid!home/notes/  (b: back)\n\ngrid!home/notes/\n================\n\n* 1.txt[1]\n* sub/[2]\n'],
-  ['1', '\ngrid!home/notes/1.txt  (b: back)\n\none ~b{not bold}\n  two }\n'],
+  ['2', '\ngrid!home/notes/  (b: back)\n\nhome/notes\n==========\n\n../[1]\n' + TS_FILE('1.txt', 2, 25) + TS_FILE('sub/', 3)],
+  ['2', '\ngrid!home/notes/1.txt  (b: back)\n\none ~b{not bold}\n  two }\n'],
   ['b', '\ngrid!home/notes/  (b: back)\n'],
   ['b', '\n' + TS_HOME],
   ['3', '\ngrid!home/far.txt  (b: back)\n\nfar away\n'],
@@ -1345,7 +1348,7 @@ const TS_SCRIPT = [
   ['3', '\n' + TS_LONG.slice(0, -6) + '  (b: back)\n'],
   ['b', '\n' + TS_LONG + '  (b: back)\n'],
   ['4', '\n' + TS_LONG.slice(0, -6) + 'more/  (b: back)\n'],
-  ['1', '\n' + TS_LONG.slice(0, -6) + 'more/z  (b: back)\n\nz\n'],
+  ['2', '\n' + TS_LONG.slice(0, -6) + 'more/z  (b: back)\n\nz\n'],
   ['g grid!home/ask.idml', '\n' + TS_ASK('Ann', '', ' ')],
   ['1 D"q', '\n' + TS_ASK('D"q', '', ' ')],
   ['3', '\n' + TS_ASK('D"q', '', 'x')],
@@ -1357,7 +1360,7 @@ const TS_SCRIPT = [
   ['b', '\n' + TS_ASK('Ann', '', ' ')],
   ['g bad.idml', TS_BAD],
   ['9 x', '* There\'s no 9 on the page\n'],
-  ['g', '? N: follow, press or tick; N text: put it in; b back, r again, g SURF, t text, l looks, q quit\n'],
+  ['g', TS_USAGE],
   ['g nowhere!x', '* nowhere!x: it isn\'t a SURF: grid!host/path\n'],
   ['g file!/rom/lib/shell', '\nfile!/rom/lib/shell  (b: back)\n'],
   ['q', '\nbin/\nlib/\n%'],                                      // (/ram: its files gone)
@@ -1365,18 +1368,73 @@ const TS_SCRIPT = [
 const TS_LINES = TS_SCRIPT.map(l => l[0]);
 const TS_WANT = ['\n' + TS_HOME.replace('  (b: back)', ''), ...TS_SCRIPT.map(l => '\n> ' + l[0] + '\n' + l[1])];
 // (The keys': each screen's lines, those that have something in them, in their turn)
-const TS_HINT = 'Tab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit', TS_EDIT = 'Enter: done  Tab: the next  Esc: as it was';
+const TS_HINT = 'Tab: choose  Enter: act  g: go to  b: back  u: up  ?: keys  q: quit', TS_EDIT = 'Enter: done  Tab: the next  Esc: as it was';
 const TS_KEY_ASK = (who, say, end, big = ' ', no = '') => 'grid!home/ask.idml\n' + (no ? 'Who: [' + who + '][1]\nSay: [' + say + '][2]\nBig: [' + big + '][3]\nNo: [x][4]\n<Send>[5]\n' :
   'Who: [' + who + ']\nSay: [' + say + ']\nBig: [' + big + ']\nNo: [x]\n<Send>\n') + end;
 const TS_KEY_HOME = 'grid!home/index.idml  Home\nHome\n====\nSee Two, notes, far, mine, a and caf\u00c3\u00a9.\n';
 const TS_SCREENS = [
   'The grid\nFetching ...  Ctrl-C: stop', TS_KEY_HOME + TS_HINT,
-  'grid!home/notes/  grid!home/notes/\ngrid!home/notes/\n================\n* 1.txt\n* sub/\n' + TS_HINT, TS_KEY_HOME + TS_HINT,
+  'grid!home/notes/\nhome/notes\n==========\n../\n' + TS_FILE('1.txt', 0, 25) + TS_FILE('sub/', 0) + TS_HINT, TS_KEY_HOME + TS_HINT,
   'Find:', TS_KEY_HOME + TS_HINT, 'Go to:', 'grid!home/two.idml\nHome Gone Cat Ask\n' + TS_HINT, 'Number: 4', TS_KEY_ASK('Ann', '', TS_HINT),
   TS_KEY_ASK('Anny', '', TS_EDIT), TS_KEY_ASK('Ann', '', TS_HINT), TS_KEY_ASK('Annz', '', TS_HINT), TS_KEY_ASK('Annz', 'hi', TS_EDIT),
   'grid!home/answer\nGot (hash {:who "Annz"} {:say "hi"} {:no T} {:h "a \\" b"})\n' + TS_HINT, TS_KEY_ASK('Ann', '', TS_HINT),
   TS_KEY_ASK('Ann', '', TS_HINT, ' ', 1), 'grid!home/ask.idml\n~form(id: f, surf: answer, method: submit)', TS_KEY_ASK('Ann', '', TS_HINT, ' ', 1),
   'The page\'s looks are off', 'file!/rom/lib/textsurf/help.idml  Keys\nKeys\n====\n', '\nStopped',
+];
+// A host's folders (docs/design/plans/BROWSE.md): one with an index.idml and one without, names a SURF has to be careful with, sizes, files that
+// can't be shown, one that ends before its length, and the lines that go through them
+const FD_BMX = Buffer.concat([Buffer.from([0x42, 0x4D, 0x58, 1, 2, 1, 200, 0, 0x40, 1, 4, 0, 32, 0, 0, 0]), Buffer.alloc(200)]), FD_ZIP = Buffer.from(Array.from({ length: 1234 }, (_, i) => i * 7 & 255));
+const FD_31 = 'a-name-of-just-31-character.txt', FD_SIZE = p => FD_HOSTS()['site:4743'].tree[p].length;
+const FD_HOSTS = () => ({
+  'site:4743': { lengths: { '/docs/big.zip': 12345678 }, tree: {
+    '/index.idml': '~p{front ~link(surf: docs/){docs} ~link(surf: .){files} ~link(surf: docs/.){docs\' files} ~link(surf: docs/index.idml/.){wrong}}~form(surf: ask, method: submit){~input(type: button, action: submit){Send}}',
+    '/ask': { ask: () => 'Answered' },
+    '/docs': {}, '/docs/index.idml': '~p{the docs ~link(surf: .){all}}', '/docs/old': {}, '/docs/old/deeper': {}, '/docs/old/deeper/x.txt': 'x\n', '/docs/a!b.txt': 'bang\n', '/docs/{q} "t"~.txt': 'quoted\n',
+    '/docs/pic.bmx': FD_BMX, '/docs/bad.bmx': 'not a picture', '/docs/tool.zip': FD_ZIP, '/docs/big.zip': 'x', ['/docs/' + FD_31]: 'y'.repeat(1000), '/docs/empty': {},
+  } },
+});
+const FD_LIST = '../[1]\n' + TS_FILE('index.idml', 2, FD_SIZE('/docs/index.idml')) + TS_FILE('old/', 3) + TS_FILE('a!b.txt', 4, 5) + TS_FILE('{q} "t"~.txt', 5, 7) + TS_FILE('pic.bmx', 6, 216) + TS_FILE('bad.bmx', 7, 13) + TS_FILE('tool.zip', 8, '1,234') +
+  TS_FILE('big.zip', 9, '12,345,678') + TS_FILE(FD_31, 10, '1,000') + TS_FILE('empty/', 11);
+// A PC's folders (sim/tools/gridhost.js; gridhostcheck.js has the files): textsurf's lines, then rc's
+const GH_SCRIPT = [
+  ['1', '\ngrid!club/deep/.  (b: back)\n'], ['b', '\ngrid!club/.\n\nclub\n====\n\n' + ['deep/', 'docs/', 'in/', 'pictures/'].map((n, i) => TS_FILE(n, i + 1)).join('') + TS_FILE('big.txt', 5, '20,000')],
+  ['g grid!club/', '\ngrid!club/index.idml  (b: back)\n\nThe club\n========\n\nPictures[1]\n'], ['1', '\ngrid!club/pictures/.  (b: back)\n\nclub/pictures\n=============\n\n../[1]\n' + TS_FILE('flag.bmx', 2, 3)],
+  ['s 2 /ram/flag.bmx', '* Kept: /ram/flag.bmx, 3 bytes\n'], ['g grid!club/docs/secret/key.txt', '* grid!club/docs/secret/key.txt: not found\n'], ['g grid!club/docs/secret/.', '\ngrid!club/docs/secret/.  (b: back)\n\nclub/docs/secret\n================\n\n../[1]\n' + TS_FILE('open/', 2)],
+  ['g grid!club/docs/.', '\ngrid!club/docs/.  (b: back)\n\nclub/docs\n=========\n\n../[1]\n' + TS_FILE('draft/', 2) + TS_FILE('secret/', 3)], ['4', '\ngrid!club/docs/a document whose nam~E9661C.txt  (b: back)\n\nlong\n'], ['q', '\nbin/\nlib/\nflag.bmx\n%'],
+];
+const GH_TOOLS = [
+  ['echo a note >in/note.txt; cat in/note.txt', 'a note\n'], ['mv in/note.txt in/n2.txt; ls in', 'd/\nkeep.txt\nn2.txt\nx.txt\n'], ['rm in/n2.txt; ls in', 'd/\nkeep.txt\nx.txt\n'],
+  ['echo no >in/keep.txt', 'rc: in/keep.txt: not allowed\n'], ['echo no >new.txt', 'rc: new.txt: not allowed\n'], ['rm rules.txt', 'rm: rules.txt: not allowed\n'], ['cat in/hid.txt', 'cat: in/hid.txt: not found\n'],
+];
+const FD_DIAL = () => ({ dial: gridOf({ ...FD_HOSTS(), 'gone:4743': { tree: { '/x.zip': 'x' }, hangup: 'Tread' } }) });
+const FD_FRONT = 'grid!site/index.idml  (b: back)\n\nfront docs[1] files[2] docs\' files[3] wrong[4]\n\n<Send>[5]\n', FD_DOCS = 'grid!site/docs/.  (b: back)\n\nsite/docs\n=========\n\n' + FD_LIST;
+const FD_TOP = 'grid!site/.  (b: back)\n\nsite\n====\n\n' + TS_FILE('index.idml', 1, FD_SIZE('/index.idml')) + TS_FILE('ask', 2, 0) + TS_FILE('docs/', 3);
+const FD_SCRIPT = [
+  ['2', '\n' + FD_TOP], ['u', '* This is the top: there\'s nothing above it\n'],
+  ['3', '\n' + FD_DOCS], ['u', '\n' + FD_TOP], ['b', '\n' + FD_DOCS], ['r', '\n' + FD_DOCS],
+  ['3', '\ngrid!site/docs/old/.  (b: back)\n\nsite/docs/old\n=============\n\n../[1]\n' + TS_FILE('deeper/', 2)],
+  ['2', '\ngrid!site/docs/old/deeper/.  (b: back)\n'], ['2', '\ngrid!site/docs/old/deeper/x.txt  (b: back)\n\nx\n'],
+  ['u', '\ngrid!site/docs/old/deeper/.  (b: back)\n'], ['u', '\ngrid!site/docs/old/.  (b: back)\n'], ['1', '\n' + FD_DOCS],
+  ['2', '\ngrid!site/docs/index.idml  (b: back)\n\nthe docs all[1]\n'], ['u', '\n' + FD_DOCS], ['b', '\ngrid!site/docs/index.idml  (b: back)\n'], ['1', '\n' + FD_DOCS],
+  ['4', '\ngrid!site/docs/a!b.txt  (b: back)\n\nbang\n'], ['b', '\n' + FD_DOCS], ['5', '\ngrid!site/docs/{q} "t"~.txt  (b: back)\n\nquoted\n'], ['b', '\n' + FD_DOCS],
+  ['10', '\ngrid!site/docs/' + FD_31 + '  (b: back)\n'], ['b', '\n' + FD_DOCS],
+  ['11', '\ngrid!site/docs/empty/.  (b: back)\n\nsite/docs/empty\n===============\n\n../[1]\n'], ['b', '\n' + FD_DOCS],
+  ['g grid!site', '\n' + FD_FRONT], ['1', '\ngrid!site/docs/index.idml  (b: back)\n'], ['b', '\n' + FD_FRONT], ['4', '* grid!site/docs/index.idml/.: not a directory\n'],
+  ['g file!/rom/lib/.', '\nfile!/rom/lib/.  (b: back)\n\n/rom/lib\n========\n\n../[1]\n'], ['u', '\nfile!/rom/.  (b: back)\n\n/rom\n====\n\n../[1]\n'], ['u', '\nfile!/.  (b: back)\n\n/\n=\n\n'], ['u', '* This is the top: there\'s nothing above it\n'],
+  ['q', '\nbin/\nlib/\n%'],
+];
+// Copies kept: of what can't be shown, of a link by its number, of the page; what can't be kept, and where one can't be
+const FD_CANT = n => '* grid!site/docs/' + n + ': it isn\'t a text, and can\'t be shown; s keeps a copy\n', FD_KEPT = (n, size) => '* Kept: ' + n + ', ' + size + ' bytes\n';
+const FD_KEEP = [
+  ['6', '* grid!site/docs/pic.bmx: a picture, 200 by 320, which surf shows; s keeps a copy\n'], ['s /ram/p.bmx', FD_KEPT('/ram/p.bmx', 216)],
+  ['7', FD_CANT('bad.bmx')], ['8', FD_CANT('tool.zip')], ['s /ram/t.zip', FD_KEPT('/ram/t.zip', '1,234')],
+  ['s /ram/x', '* grid!site/docs/.: is a directory\n'], ['s 3 /ram/x', '* grid!site/docs/old/.: is a directory\n'],
+  ['s 8 /ram/t.zip', '* /ram/t.zip: already exists\n'], ['s  8  /ram/u.zip', FD_KEPT('/ram/u.zip', '1,234')], ['s 4 /ram', '* /ram: is a directory\n'], ['s 4 /ram/nodir/x', '* /ram/nodir/x: not found\n'],
+  ['s 99 /ram/x', '* There\'s no 99 on the page\n'], ['s 0 /ram/x', '* There\'s no 0 on the page\n'], ['s', TS_USAGE], ['s 4 ' + '/ram/' + 'z'.repeat(130), '* it\'s too long\n'],
+  ['2', '\ngrid!site/docs/index.idml  (b: back)\n'], ['s /ram/page.idml', FD_KEPT('/ram/page.idml', FD_SIZE('/docs/index.idml'))], ['s /ram/9', FD_KEPT('/ram/9', FD_SIZE('/docs/index.idml'))],
+  ['g /', '\n' + FD_FRONT], ['5', '\ngrid!site/ask  (b: back)\n\nAnswered\n'], ['s /ram/a', '* A form\'s answer can\'t be kept\n'], ['b', '\n' + FD_FRONT], ['s 5 /ram/a', '* It isn\'t a link\n'],
+  ['g grid!gone/x.zip', '* grid!gone/x.zip: it isn\'t a text, and can\'t be shown; s keeps a copy\n'], ['s /ram/g.zip', '* grid!gone/x.zip: i/o error\n'],
+  ['q', '\nbin/\nlib/\np.bmx\nt.zip\nu.zip\npage.idml\n9\n'],
 ];
 // textsurf's forms with values longer than it can type (a server's conversation, kept in a hidden input: danlang's talk.dl), of
 // every kind of character, as the host gets them.  What's sent is danlang's hash, as its freeze writes it: TF_HASH
@@ -1445,6 +1503,9 @@ const TC_HOSTS = () => ({
     '/dots.idml': TC_PAGE('(tried {grid :select "../../rom/README"}) (tried {grid :select "/a/../../../x.txt"}) (tried {grid :select "grid!../rom/README"}) (tried {grid :select "grid!./home/x.txt"})',
       '~link(surf: "../../rom/README"){A} ~link(surf: "grid!../rom/README"){B} ~link(surf: "grid!./home/x.txt"){C} ~form(surf: "grid!../ram/x"){~input(type: button, action: submit){D}}'),
     '/loop.idml': TC_PAGE('(while 1 1)', '~p{loops}'), '/hog.idml': TC_PAGE('(def {l} NIL) (while 1 (def {l} (cons (str-repeat "x" 2000) l)))', '~p{hogs}'),
+    '/has': {}, '/has/index.idml': '~p{its page}', '/has/b.txt': 'b', '/has/in': {},      // (A folder as code has it: its page, or with /. a link for each name)
+    '/names.idml': TC_PAGE('(fun {names s} {map (fn {l} {list (idml-text l) (idml-attr l :surf)}) (idml-find (idml-read (grid :select s)) :link)})\n' +
+      '(tried {grid :select "has/"}) (tried {names "has/."}) (tried {names "notes/"}) (tried {names "/notes/."}) (tried {grid :select "x.txt/."})', '~p{names}'),
     '/asks.idml': TC_PAGE('(dotimes {i 30} (grid :select "x.txt"))', '~p{asks}'), '/go.idml': TC_PAGE('(go "other.idml")', '~p{goes}'),
     '/stuck.idml': TC_PAGE('(set-value :s "begun") (while 1 1)', '~p(id: s){-}~input(name: i){In} ~link(surf: two.idml){Two}' + '~p{line}'.repeat(30)),
     '/two.idml': TC_PAGE('(on :keys :press (fn {s k} {set-value :s (list "key " (repr k))})) (on :page :scroll (fn {s d} {set-value :t (repr d)}))', '~p(id: s){two}~p(id: t){-}' + '~p{line}'.repeat(30)),
@@ -1467,6 +1528,8 @@ const TC_SCRIPT = [
   ['g dots.idml', ['grid!home/rom/README: /grid/home/rom/README: not found', 'x', 'It isn\'t a SURF, or it\'s too long for the Hydra', 'It isn\'t a SURF, or it\'s too long for the Hydra'].map(s => '* The page says: ' + s + '\n')],
   ['1', ['* grid!home/rom/README: not found\n']], ['2', ['* grid!../rom/README: it isn\'t a SURF']], ['3', ['* grid!./home/x.txt: it isn\'t a SURF']], ['4', ['* grid!../ram/x: it isn\'t a SURF']],
   ['g pick.idml', ['\nA: [][1]\n']], ['1 tea for two', ['* The page says: :a\n', '\nA: [tea for two][1]\n']], ['2 x y', ['* The page says: a left\n', '\nA: [tea for two][1]\n', '\nB: [x y][2]\n']], ['3 z', ['* The page says: z\n', '\nC: [z][3]\n']],
+  ['g names.idml', ['~p{its page}', '{{"b.txt" "grid!home/has/b.txt"} {"in" "grid!home/has/in"} {"index.idml" "grid!home/has/index.idml"}}', '{{"a.txt" "grid!home/notes/a.txt"}}',
+    '{{"a.txt" "grid!home/notes/a.txt"}}', 'grid!home/x.txt/.: not a directory'].map(s => '* The page says: ' + s + '\n')],
   ['g loop.idml', ['* Out of time: more than 10000 ms. The page\'s code has been stopped\n', '\nloops\n']],
   ['g hog.idml', ['* Out of memory: more than 40 KB. The page\'s code has been stopped\n', '\nhogs\n']],
   ['g asks.idml', ['* The page says: The page has asked too much (20 times since its reader did anything)\n', '\nasks\n']],
@@ -1703,7 +1766,7 @@ function sfStyled(t, f) {
   };
   return { is, page, blinks, same: i => { if (!s[i].font.equals(font)) f.push('the font isn\'t as it was at the end'); } };
 }
-const SF_HINT = 'Click, or Tab and Enter  g: go to  b: back  ?: keys  q: quit';
+const SF_HINT = 'Click, or Tab and Enter  g: go to  b: back  u: up  ?: keys  q: quit';
 // The grid-wait test's: a host slow to answer, one that never connects, one that connects and never answers
 const GRID_WAIT_HOSTS = () => ({ 'slow:4743': { delay: 1.5, tree: { '/x': 'slow but sure\n' } }, 'dead:4743': { dead: true }, 'silent:4743': { silent: true, tree: {} },
   'home:4743': { tree: { '/x': 'at home\n' } } });
@@ -1734,6 +1797,7 @@ const PC_LONG_LINES = [
   ["echo more >>/pc/a-file-whose-name-is~F9AC06.txt; cat /pc/a-file-whose-name-is~F9AC06.txt","long one\nmore"],
   ["mv '/pc/NTUSER.DAT{b3615014-d183~1BBD6C' /pc/renamed; rm '/pc/NTUSER.DAT{b3615014-~E45A99.blf'; cat /pc/renamed","one"],
   ["cat /pc/a-file-whose-name-is~000000.txt","cat: /pc/a-file-whose-name-is~000000.txt: not found"],
+  ["cat /pc/A-FILE~1.TXT","cat: /pc/A-FILE~1.TXT: not found"],                          // (Windows's own short name for it, where it makes them)
   ["ls /pc","NTUSER.DAT{b3615014-d183~4D6C95\na-file-whose-name-is~F9AC06.txt\ncollides-with-a-real~341AD5.txt\ncollides-with-a-real~CC359C.txt\ndirectory-with-a-name-to~50DD3F/\nrenamed\nshort.txt"],
 ];
 // The paths test's: a directory of 98 characters on /sram (HydraFS), three deep, so a name of 28 there makes a path of
@@ -3022,6 +3086,94 @@ function p9Card(test, files) {
 }
 const p9CardOf = sd => { sd[0].save(); return new hydrafs.Volume(sd[0].file); };
 const p9Names = (v, dir) => v.entries(v.walk(dir)).filter(e => !e.free).map(e => e.name).sort().join(' ');
+// The 9p-publish test's: exportfs -n's settings, on a card, and what a client finds, may do and mayn't.  site has a file a bind hides
+// (pictures) and not the way to another (deep/down); docs/Secret is hidden with docs/secret: on a PC they'd be the one folder
+const P9_PUB = [
+  '# what this Hydra shows', '',
+  'bind /sd/0/site /            # its index.idml is the front page',
+  'bind /sd/0/photos/  /pictures',
+  "\tbind '/sd/0/it''s # here'\t/deep/down/here//",
+  'bind /sd/0/rules.txt /rules.txt', 'bind /sd/0/in /in',
+  'allow anyone write /in', 'allow anyone read /in/keep.txt', "allow anyone nothing '/in/hid.txt'", 'allow anyone nothing /in/d/priv',
+  'allow anyone nothing /docs/secret', 'allow anyone read /docs/secret/open', 'allow anyone nothing /docs/secret/open/not.txt',
+  'allow anyone write /docs/draft', 'allow anyone write /rules.txt', 'allow anyone nothing /nowhere'];
+const P9_PUB_FILES = () => ({
+  'pub.txt': P9_PUB.join('\r\n'), 'out.txt': 'out\n', 'rules.txt': 'rules\n', 'photos/flag.bmx': 'a flag\n', "it's # here/h.txt": 'here\n',
+  'site/index.idml': '~p{hi}\n', 'site/pictures': 'hidden\n', 'site/.dot': 'no\n', 'site/.dots/x': 'no\n', 'site/deep/own.txt': 'own\n',
+  'site/docs/a.txt': 'a\n', 'site/docs/secret/key.txt': 'key\n', 'site/docs/secret/open/pub.txt': 'pub\n', 'site/docs/secret/open/not.txt': 'not\n',
+  'site/docs/Secret/key.txt': 'key\n', 'site/docs/draft/': '', 'in/x.txt': 'x\n', 'in/keep.txt': 'keep\n', 'in/hid.txt': 'hid\n', 'in/d/priv/p': 'p\n', 'in/d/q': 'q\n', 'in/.rc': 'no\n' });
+const P9_N_STARTED = t => /exportfs -n \S+ &\r?\n(.|\r|\n)*% $/.test(t);
+// A file or directory's mode (its last 9 bits)
+const p9Mode = (names, mode) => [p9Walk(0, 23, names), { what: '/' + names.join('/') + '\'s mode', send: { type: 'Tstat', fid: 23 }, check: p9Want('Rstat', r => (r.stat.mode & 0o777) !== mode ? (r.stat.mode & 0o777).toString(8) : '') }, p9Clunk(23)];
+const P9_WAYS = [N9.OWRITE, N9.ORDWR, N9.OREAD | N9.OTRUNC, N9.OREAD | N9.ORCLOSE, N9.OWRITE | N9.OTRUNC];
+const p9ReadOnly = names => [...P9_WAYS.flatMap(m => p9NoOpen(names, m, P9_DENIED)), ...p9NoRemove(names, P9_DENIED), ...p9NoWstat(names, { name: 'new' }, P9_DENIED),
+  ...p9NoWstat(names, { mode: 0o666 }, P9_DENIED), ...p9NoWstat(names, { length: 0 }, P9_DENIED), ...p9NoWstat(names, { mtime: 5 }, P9_DENIED)];
+const p9Kept = names => [...p9NoRemove(names, P9_DENIED), ...p9NoWstat(names, { name: 'new' }, P9_DENIED), ...p9NoOpen(names, N9.OREAD | N9.ORCLOSE, P9_DENIED)];
+const p9Hidden = (dir, name, more) => [dir.length ? { ...p9Walk(0, 20, [...dir, name], dir.length), what: '/' + [...dir, name].join('/') + ' isn\'t there' } : p9No([name]),
+  ...(more || [])];
+const P9_PUBLISH_STEPS = () => [
+  { send: { type: 'Tversion', msize: 8192, version: '9P2000' }, check: p9Want('Rversion') },
+  { what: 'an attach by a name that means nothing here', send: { type: 'Tattach', fid: 0, afid: N9.NOFID, uname: 'root', aname: '' }, check: p9Want('Rattach', (r, s) => { s.root = r.qid; return r.qid.type & N9.QTDIR ? '' : 'not a directory'; }) },
+  // What's listed: a bind first, once; no dots, nothing hidden
+  ...p9List([], 'pictures deep rules.txt in index.idml docs'), ...p9List(['pictures'], 'flag.bmx'), ...p9List(['deep'], 'down own.txt'), ...p9List(['deep', 'down'], 'here'),
+  ...p9List(['deep', 'down', 'here'], 'h.txt'), ...p9List(['docs'], 'a.txt secret draft'), ...p9List(['docs', 'secret'], 'open'), ...p9List(['docs', 'secret', 'open'], 'pub.txt'),
+  ...p9List(['in'], 'x.txt keep.txt d'), ...p9List(['in', 'd'], 'q'),
+  ...p9Text(['pictures', 'flag.bmx'], 'a flag\n'), ...p9Text(['rules.txt'], 'rules\n'), ...p9Text(['deep', 'own.txt'], 'own\n'), ...p9Text(['deep', 'down', 'here', 'h.txt'], 'here\n'),
+  ...p9Text(['docs', 'secret', 'open', 'pub.txt'], 'pub\n'), ...p9Text(['pictures', '..', 'docs', '.', 'a.txt'], 'a\n'),
+  // What isn't there
+  ...p9Hidden([], '.dot'), ...p9Hidden([], '.dots'), ...p9Hidden(['in'], '.rc'), ...p9Hidden([], 'sd'), ...p9Hidden([], 'dev'), ...p9Hidden([], 'nowhere'), ...p9Hidden([], 'nosuch'),
+  ...p9Hidden(['docs', 'secret'], 'key.txt'), ...p9Hidden(['docs', 'secret'], 'nosuch'), ...p9Hidden(['docs', 'secret', 'open'], 'not.txt'), ...p9Hidden(['docs'], 'Secret'), ...p9Hidden(['in'], 'hid.txt'), ...p9Hidden(['in', 'd'], 'priv'),
+  p9No(['../out.txt']), p9No(['in/x.txt']), p9Attach(9, '/.dots/x', P9_NOENT), p9Attach(9, 'docs/secret/key.txt', P9_NOENT), p9Attach(9, 'docs/secret', undefined), p9Clunk(9),
+  p9Attach(9, '../../../sd/0/out.txt', P9_NOENT),
+  { what: 'the root\'s ..', send: { type: 'Twalk', fid: 0, newfid: 9, names: ['..'] }, check: p9Want('Rwalk', (r, s) => r.qids[0].path === s.root.path ? '' : N9.summary(r)) }, p9Clunk(9),
+  // What's only to be read
+  ...p9Mode([], 0o555), ...p9Mode(['docs', 'a.txt'], 0o444), ...p9Mode(['in'], 0o777), ...p9Mode(['in', 'x.txt'], 0o666), ...p9Mode(['in', 'keep.txt'], 0o444), ...p9Mode(['deep', 'down'], 0o555),
+  ...p9ReadOnly(['index.idml']), ...p9ReadOnly(['in', 'keep.txt']), ...p9ReadOnly(['pictures', 'flag.bmx']),
+  ...['new', 'pictures', 'index.idml', '.new'].flatMap(n => p9NoCreate([], n, P9_DENIED)), ...p9NoCreate(['docs', 'secret'], 'key.txt', P9_DENIED), ...p9NoCreate(['deep', 'down'], 'new', P9_DENIED),
+  ...p9NoCreate(['docs'], 'new', P9_DENIED, (N9.DMDIR | 0o777) >>> 0, N9.OREAD),
+  // What's to be written: but what's bound, or on the way to it, stays where it is; and what's hidden stays hidden
+  ...p9Kept(['in']), ...p9Kept(['deep', 'down']), ...p9Kept(['deep']), ...p9Kept(['pictures']), ...p9Kept([]), ...p9Kept(['rules.txt']),
+  ...['.new', 'hid.txt', 'keep.txt', 'HID.txt'].flatMap(n => [...p9NoCreate(['in'], n, P9_DENIED), ...p9NoWstat(['in', 'x.txt'], { name: n }, P9_DENIED)]),
+  ...p9NoWstat(['in', 'd'], { name: 'e' }, P9_DENIED), ...p9NoWstat(['docs', 'draft'], { name: 'e' }, P9_DENIED),
+  ...p9NoCreate(['in'], 'a/b', P9_INVAL), ...p9NoWstat(['in', 'x.txt'], { name: '..' }, P9_INVAL),
+  p9Walk(0, 1, ['in']), { what: 'a file made in /in', send: { type: 'Tcreate', fid: 1, name: 'made', perm: 0o644, mode: N9.ORDWR }, check: p9Want('Rcreate') },
+  { send: { type: 'Twrite', fid: 1, offset: 0, data: Buffer.from('made\n') }, check: p9Want('Rwrite', r => r.count !== 5 ? r.count + ' written' : '') },
+  { what: 'renamed', send: { type: 'Twstat', fid: 1, stat: P9_DONT({ name: 'made2' }) }, check: p9Want('Rwstat') }, p9Clunk(1),
+  p9Walk(0, 1, ['in']), { what: 'a directory made in /in', send: { type: 'Tcreate', fid: 1, name: 'dir', perm: (N9.DMDIR | 0o777) >>> 0, mode: N9.OREAD }, check: p9Want('Rcreate') }, p9Clunk(1),
+  p9Walk(0, 1, ['in', 'dir']), { what: 'and one in it', send: { type: 'Tcreate', fid: 1, name: 'gone', perm: 0o644, mode: N9.OWRITE | N9.ORCLOSE }, check: p9Want('Rcreate') }, p9Clunk(1), ...p9List(['in', 'dir'], ''),
+  p9Walk(0, 1, ['in', 'dir']), { what: 'the directory renamed', send: { type: 'Twstat', fid: 1, stat: P9_DONT({ name: 'dir2' }) }, check: p9Want('Rwstat') },
+  { what: 'and removed', send: { type: 'Tremove', fid: 1 }, check: p9Want('Rremove') },
+  p9Walk(0, 1, ['in', 'x.txt']), { what: 'a file removed', send: { type: 'Tremove', fid: 1 }, check: p9Want('Rremove') },
+  p9Walk(0, 1, ['rules.txt']), { what: 'the file bound, written', send: { type: 'Topen', fid: 1, mode: N9.OWRITE | N9.OTRUNC }, check: p9Want('Ropen') },
+  { send: { type: 'Twrite', fid: 1, offset: 0, data: Buffer.from('new\n') }, check: p9Want('Rwrite') }, p9Clunk(1),
+  ...p9List(['in'], 'keep.txt d made2'),
+];
+// The 9p-tree test's: binds with none at the root, so the root and the directories on the way are empty ones; one listed though
+// two lines put it there, each with a qid of its own; a program's directory of many (a union: /bin) as it is
+const P9_TREE = ['bind /sd/0/a /x/y/a', 'bind /sd/0/b.txt /x/b.txt', 'bind /rom /z', 'bind /bin /x/y/bin', 'allow anyone write /'];
+const P9_TREE_STEPS = () => [
+  ...P9_HELLO,
+  ...p9List([], 'x z'), ...p9List(['x'], 'y b.txt'), ...p9List(['x', 'y'], 'a bin'), ...p9List(['x', 'y', 'a'], 'one'), ...p9Text(['x', 'b.txt'], 'b\n'), ...p9Text(['x', 'y', 'bin', 'exportfs', '..', '..', 'a', 'one'], '1\n'),
+  { what: 'the directories\' qids', send: { type: 'Twalk', fid: 0, newfid: 5, names: ['x', 'y', '..', '..', 'z'] }, check: p9Want('Rwalk', (r, s) => {
+    const q = r.qids.map(x => x.path);
+    return q[0] !== q[2] || q[3] !== s.root.path || new Set(q).size !== 4 ? N9.summary(r) : ''; }) }, p9Clunk(5),
+  { what: 'x\'s qid, its stat\'s and its open\'s the same', sends: [{ type: 'Twalk', fid: 0, newfid: 6, names: ['x'] }, { type: 'Tstat', fid: 6 }, { type: 'Topen', fid: 6, mode: N9.OREAD }, { type: 'Tstat', fid: 6 }],
+    check: rs => { const q = [rs[0].qids[0], rs[1].stat.qid, rs[2].qid, rs[3].stat.qid].map(x => x.path); return new Set(q).size === 1 ? '' : q.join(' '); } }, p9Clunk(6),
+  ...p9Kept(['x']), ...p9Kept(['x', 'y']), ...p9Kept(['x', 'y', 'a']), ...p9NoCreate(['x', 'y'], 'a', P9_DENIED), ...p9NoCreate([], 'new', P9_DENIED),
+  p9Walk(0, 1, ['x', 'y', 'a']), { what: 'a file made', send: { type: 'Tcreate', fid: 1, name: 'two', perm: 0o644, mode: N9.OWRITE }, check: p9Want('Rcreate') }, p9Clunk(1),
+  p9Walk(0, 20, ['x', 'y', 'bin', 'nosuch'], 3, 'no program nosuch'),
+];
+// The 9p-settings test's: settings files with a mistake each, and what's said
+const P9_SETTINGS = [
+  ['share /sd/0 /', 1, 'it starts with bind or allow'], ['# one\n\nbind /sd/0', 3, "it's bind new old"], ['bind /sd/0 / now', 1, "it's bind new old"], ['bind a b c d', 1, 'too many words'],
+  ['bind /sd/0/nosuch /', 1, 'not found'], ['bind /sd/0 pub', 1, 'a path here starts with a /'], ['bind /rom /a\nbind /sram /b\nbind /sd/0 /a/', 3, 'that path has a line already'],
+  ['bind /rom /a\nbind /sd/0/pub1 /b\nbind /sram /b/c', 3, 'not a directory'], ['bind /sd/0/pub1 /', 1, 'not a directory'], ['bind /rom /a/../b', 1, 'no names that start with a dot'],
+  ['bind /rom /' + 'n'.repeat(32), 1, 'name too long'], ['bind /rom /' + ('n'.repeat(20) + '/').repeat(3), 1, 'name too long'], ["bind '/rom /", 1, "a quote isn't closed"],
+  ['bind /rom /\nallow anyone read', 2, "it's allow anyone read, write or nothing, path"], ['allow anyone all /', 1, "it's allow anyone read, write or nothing, path"],
+  ['allow ann read /private', 1, "it's anyone: there's no way yet to know who's asking"], ['allow anyone read a', 1, 'a path here starts with a /'], ['allow anyone read /a\nallow anyone write /a', 2, 'that path has a line already'],
+  ['listen localhost:5640', 1, "listen: the address is the PC's --9p's"], ['bind /rom /\nallow anyone read /a\x01', 2, 'a control character'],
+  [Array.from({ length: 33 }, (_, i) => 'allow anyone read /a' + i).join('\n'), 33, 'too many lines'], ['\n'.repeat(300), 255, 'too many lines'], ['#' + 'x'.repeat(2048), 0, 'too big'],
+];
 // A natural stratum's chunks (dq0m/caves.c), read from the hub's cache in the shared segments' banks (world.h's struct
 // chunk, three to a bank, CHUNK_SIZE apart): its chambers ragged (none its bounds filled, some with their rows'
 // ends uneven), its tunnels bending, every open square reached from every other, and a chunk's edges' open squares
@@ -17213,6 +17365,59 @@ module.exports = {
       check: (m, out) => { const f = []; inTurn(out, TS_WANT, f); return f; },
     },
     {
+      name: 'textsurf-files', what: 'a host\'s folders in textsurf: a folder\'s files, by a SURF that ends in /. and by u, up to the host\'s top; their sizes and dates; a folder opened from a list as its files, though it has an index.idml; names with !, quotes and braces; the Hydra\'s own folders',
+      init: 't_rc', cycles: 1500e6,
+      pc: { files: { 's.txt': FD_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf(FD_HOSTS()) }) },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf site - /pc/s.txt; echo $status; ls /ram\r\u0101echo after\r' },
+      expect: ['% echo after\nafter\n%'],
+      check: (m, out) => { const f = []; inTurn(out, ['\n' + FD_FRONT.replace('  (b: back)', ''), ...FD_SCRIPT.map(l => '\n> ' + l[0] + '\n' + l[1])], f); return f; },
+    },
+    {
+      name: 'textsurf-keep', what: 'copies of files kept by textsurf (s): of one that can\'t be shown, once that\'s been said, of a link by its number, of the page; the same bytes; not over a file that\'s there, nor a folder, nor a form\'s answer; one whose host goes away leaves no file',
+      init: 't_rc', cycles: 1500e6,
+      pc: { files: { 's.txt': FD_KEEP.map(l => l[0]).join('\n') + '\n', 'tool.zip': FD_ZIP, 'pic.bmx': FD_BMX, 'page.idml': FD_HOSTS()['site:4743'].tree['/docs/index.idml'] }, grid: FD_DIAL },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf site/docs/. - /pc/s.txt; echo $status; ls /ram\r\u0101for (f in t.zip u.zip) { cmp /ram/$f /pc/tool.zip && echo same $f }\r' +
+        '\u0101cmp /ram/p.bmx /pc/pic.bmx && cmp /ram/page.idml /pc/page.idml && echo same both\r\u0101echo after\r' },
+      expect: ['% echo after\nafter\n%', '\nsame t.zip\nsame u.zip\n', '\nsame both\n'],
+      check: (m, out) => { const f = []; inTurn(out, FD_KEEP.map(l => '\n> ' + l[0] + '\n' + l[1]), f); return f; },
+    },
+    {
+      name: 'textsurf-keep-keys', what: 'textsurf\'s keys for a host\'s folders: up, a folder\'s files; s asks for the copy\'s name, the file\'s own if it isn\'t changed, and again before it writes over a file that\'s there',
+      init: 't_rc', cycles: 1500e6,
+      pc: { files: { 'tool.zip': FD_ZIP, 'club': 'the club\'s\n' }, grid: FD_DIAL },
+      get machine() {
+        const W = 'Ā', L = W.repeat(8), E = '\x1b';
+        return { input: 'āecho b115200 >/dev/serctl\rācd /ram; echo old >tool.zip\rātextsurf site/docs/old/deeper/x.txt\r' + L + 'u' + L + 'u' + L + 'u' + L + 's' + L + '8' + W + '\r' + L + 's' + W + '\r' + W + 'n' + W + 's' + W + '\r' + W + 'y' + L +
+          's' + W + '\b\b\b' + W + 'club\r' + L + 's' + W + E + W + W + 'gfile!/ram/tool.zip\r' + L + 's' + W + '\r' + W + 'y' + L + 'q' + W + 'ācmp /ram/tool.zip /pc/tool.zip && cmp tool.club /pc/tool.zip && echo same both; ls\rāecho after\r' };
+      },
+      expect: ['% echo after\nafter\n%', '\nsame both\nbin/\nlib/\ntool.zip\ntool.club\n'],
+      check(m, out) {
+        const f = [], list = FD_LIST.replace(/\[\d+\]/g, ''), docs = end => 'grid!site/docs/.\nsite/docs\n=========\n' + list + end, s = drawn(out);
+        inTurn(s, ['grid!site/docs/old/deeper/x.txt\nx\n' + TS_HINT, 'grid!site/docs/old/deeper/.\nsite/docs/old/deeper\n====================\n../\n' + TS_FILE('x.txt', 0, 2) + TS_HINT,
+          'grid!site/docs/old/.\n', docs(TS_HINT), 'grid!site/docs/.: is a directory', 'Number: 8', 'grid!site/docs/tool.zip: it isn\'t a text, and can\'t be shown; s keeps a copy', 'Keep as: tool.zip',
+          'There\'s one already.  Write over it?  y: yes', TS_HINT, 'Keep as: tool.zip', 'There\'s one already.  Write over it?  y: yes', 'Kept: tool.zip, 1,234 bytes', 'Keep as: tool.zip', 'Keep as: tool.', 'Kept: tool.club, 1,234 bytes',
+          'Keep as: tool.zip', TS_HINT, 'file!/ram/tool.zip: it isn\'t a text, and can\'t be shown; s keeps a copy', 'Keep as: tool.zip', 'There\'s one already.  Write over it?  y: yes', 'tool.zip: already exists'], f);
+        return f;
+      },
+    },
+    {
+      name: 'gridhost', what: 'sim/tools/gridhost.js, a PC\'s folders published from a file of settings (tests/gridhostcheck.js: its settings, its rights, what a hostile client gets of it), and a Hydra that goes through them: with textsurf, a page, a folder\'s files, a copy kept; with the file tools, what may be written and what can\'t',
+      init: 't_rc', cycles: 1500e6,
+      get pc() {
+        const G = require('./gridhostcheck.js'), folder = path.join(__dirname, '..', 'obj', 'gridhost-' + process.pid);
+        this.folder = folder; this.faults = G.check(folder); G.make(folder);
+        return { files: { 's.txt': GH_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf({ 'club:4743': { reader: require('../sim/tools/gridhost.js').publish(G.site(folder)).reader } }) }) };
+      },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf club/. - /pc/s.txt; echo $status; ls /ram\r\u0101cd /grid/club\r' + GH_TOOLS.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101echo after\r' },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = this.faults.slice();
+        inTurn(out, [...GH_SCRIPT.map(l => '\n> ' + l[0] + '\n' + l[1]), ...GH_TOOLS.map(l => '% ' + l[0] + '\n' + l[1])], f);
+        fs.rmSync(this.folder, { recursive: true, force: true });
+        return f;
+      },
+    },
+    {
       name: 'textsurf-first', what: 'the first page textsurf shows with its commands a file\'s, a link on it: its code\'s first question of an element answered, and its first change made; set-look changes one property of a look, and leaves its others',
       init: 't_rc', cycles: 900e6,
       pc: { files: { 'v.txt': '' }, grid: () => ({ dial: gridOf({ 'home:4743': { tree: {
@@ -17423,7 +17628,7 @@ module.exports = {
         return got === 'it b, di 8, bo f, li 80' ? [] : ['colours: ' + got];
       },
       expect: ['\nit \x9f\x9e di bo li\n\nhere\n',                 // (un: letters of the font's own, underlined)
-        '\nTab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit', 'echo th^en\nthen\n%'],
+        '\n' + TS_HINT, 'echo th^en\nthen\n%'],
     },
     {
       name: 'surf', what: 'surf, the grid\'s browser on the Vera X (modules/surf; reborn/surfer): a page in the text layer, its colours, its edges drawn as lines; the mouse: the pointer, a link clicked, an input clicked and typed in, a check, a button that sends a form, the wheel; m, 40 columns and back; the screen\'s mode, its console and the pointer as they were at the end; and at the serial port, said to be only for the Vera X\'s screen',
@@ -17762,6 +17967,36 @@ module.exports = {
       check() { return toolChecks(); },
     },
     {
+      name: 'surf-files', what: 'a host\'s folders in surf: a folder\'s files, their sizes and dates, in 80 columns and in 40; a picture opened from the list by a click, and back; u, to the host\'s top; a copy kept of one that can\'t be shown, and of a picture that\'s chosen',
+      init: 'init', cycles: 3000e6, pc: { files: { 'tool.zip': FD_ZIP, 'pic.bmx': sfBmx('eight') }, grid: () => { const h = FD_HOSTS(); h['site:4743'].tree['/docs/pic.bmx'] = sfBmx('eight'); return { dial: gridOf(h) }; } },
+      get machine() {
+        const P = '\u0100', L = P.repeat(12), SNAP = '\u0500', M = sfMouse();
+        const input = P.repeat(12) + '\r' + '\u0101\u0102' + L + 'cd /sram; surf site/docs/.\r' + L.repeat(4) + SNAP +    // 0 the list
+          M.click(3, 11) + L.repeat(4) + SNAP + ' ' + L + SNAP +               // 1 pic.bmx clicked: alone; 2 back
+          's' + P + SNAP + '\r' + L.repeat(2) + SNAP +                         // 3 it's chosen: its copy's name; 4 kept
+          M.click(3, 13) + L.repeat(2) + SNAP + 's' + P + '\r' + L.repeat(2) + SNAP +    // 5 tool.zip: it can't be shown; 6 kept
+          'u' + L.repeat(3) + SNAP + 'u' + L + SNAP +                          // 7 the host's top; 8 no further
+          'b' + L.repeat(3) + 'm' + L.repeat(2) + 'r' + L.repeat(3) + SNAP + 'q' + L +    // 9 in 40 columns
+          '\u0103' + '\r\u0101cmp /sram/tool.zip /pc/tool.zip && cmp /sram/pic.bmx /pc/pic.bmx && echo same both\r\u0101echo after\r';
+        return { vera: true, smc: { moves: M.moves }, sd: shellCard('/bin/rc -l', 'surffd'), input };
+      },
+      start(m) { sfStart(this)(m); },
+      expect: ['% echo after\nafter\n%', '\nsame both\n'],
+      check(m, out) {
+        const f = [], s = this.shots, pic = sfBmx('eight').length.toLocaleString('en'), docs = FD_LIST.replace(/\[\d+\]/g, '').replace(/(pic\.bmx +)216/, (x, a) => a.slice(0, a.length - pic.length + 3) + pic).trimEnd().split('\n').map(l => l.trimEnd());
+        if (s.length !== 10) return ['the screens: ' + s.length + ' (10 wanted)'];
+        const list = (i, end) => { if (!s[i].rows[2].startsWith('grid!site/docs/.')) f.push('screen ' + i + ': ' + s[i].rows[2]); sfSame(f, 'screen ' + i, sfRows(s[i]).slice(1), ['site/docs', '=========', ...docs, end]); };
+        list(0, SF_HINT); list(2, SF_HINT); list(3, 'Keep as: pic.bmx'); list(4, 'Kept: pic.bmx, ' + pic + ' bytes');
+        list(5, 'grid!site/docs/tool.zip: it isn\'t a text, and can\'t be shown; s keeps a copy'); list(6, 'Kept: tool.zip, 1,234 bytes');
+        sfPic(f, 'pic.bmx', Object.assign(s[1], { big: 2 }), 'eight', [60, 70]);
+        for (const [i, end] of [[7, SF_HINT], [8, 'This is the top: there\'s nothing above it']]) sfSame(f, 'screen ' + i, sfRows(s[i]).slice(1), ['site', '====', ...FD_TOP.replace(/\[\d+\]/g, '').split('\n').slice(5, -1), end]);
+        const narrow = sfRows(s[9]).slice(3).filter(l => /^(old|tool|big|a-name| .*1,000)/.test(l));
+        if (s[9].cols !== 40) f.push('m: ' + s[9].cols + ' columns');
+        sfSame(f, 'in 40 columns', narrow, ['old/' + ' '.repeat(25) + '2026-10-03', 'tool.zip' + ' '.repeat(14) + '1,234  2026-10-03', 'big.zip' + ' '.repeat(10) + '12,345,678  2026-10-03', FD_31, ' '.repeat(22) + '1,000  2026-10-03']);
+        return f;
+      },
+    },
+    {
       name: 'surf-pic', what: 'pictures in surf (~img, BMX files): of 1 and 2 bits on the page in 80 columns, one of 8 by its content, all in 40; scrolled, cut by the window\'s top and its bottom; clicked: alone, and back; one in a link; one gone to; the text\'s colours never touched, and the screen, its palette and its layers as they were at the end',
       init: 'init', cycles: 3000e6, pc: { files: {}, grid: () => ({ dial: gridOf(SF_PIC_HOSTS()) }) },
       get machine() {
@@ -18009,6 +18244,44 @@ module.exports = {
         v.close();
         return f;
       },
+    },
+    {
+      name: '9p-publish', jsOnly: P9_JS_ONLY, what: '9P: exportfs -n: several places published, by a settings file (binds, one in another, a file\'s, quotes and comments; allow lines): what\'s listed, once, what isn\'t there (dots, nothing), what\'s only to be read, what may be written and what stays though it may; nothing made or changed in what\'s published',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { this.p9 = p9Host(P9_PUBLISH_STEPS(), { start: P9_N_STARTED }); this.sd = p9Card(this.name, P9_PUB_FILES()); return { sd: this.sd, pcHost: this.p9.make(), input: '\u0101exportfs -n /sd/0/pub.txt &\r' }; },
+      expect: ['\n9p-done\n'],
+      check() {
+        const f = this.p9.faults(), v = p9CardOf(this.sd);
+        for (const [d, want] of [['', 'in it\'s # here out.txt photos pub.txt rules.txt site'], ['site', '.dot .dots deep docs index.idml pictures'], ['site/deep', 'own.txt'], ['site/docs', 'Secret a.txt draft secret'], ['in', '.rc d hid.txt keep.txt made2'], ['in/d', 'priv q'], ['photos', 'flag.bmx']])
+          if (p9Names(v, d) !== want) f.push('/sd/0/' + d + ': ' + p9Names(v, d) + ', not ' + want);
+        if (P9_TEXT(v.read(v.walk('rules.txt'))) !== 'new\n' || P9_TEXT(v.read(v.walk('site/pictures'))) !== 'hidden\n') f.push('rules.txt or site/pictures');
+        v.close();
+        return f;
+      },
+    },
+    {
+      name: '9p-tree', jsOnly: P9_JS_ONLY, what: '9P: exportfs -n with nothing bound at the root: the root and the directories on the way listed, with qids of their own, a union (/bin) bound; -n\'s namespace with nothing else in it, and nothing left in it or in /ram when it\'s killed',
+      init: 't_rc', cycles: 800e6,
+      get machine() { this.p9 = p9Host(P9_TREE_STEPS(), { start: P9_N_STARTED, done: 'cat /proc/$apid/ns; kill $apid; sleep 1; ls /ram /sram; ns >/sram/ns2; cmp /sram/ns1 /sram/ns2 && echo 9p-done\r' }); return { sd: p9Card(this.name, { 'tree': P9_TREE.join('\n') + '\n', 'a/one': '1\n', 'b.txt': 'b\n' }), pcHost: this.p9.make(), input: '\u0101ns >/sram/ns1\r\u0101exportfs -n /sd/0/tree &\r' }; },
+      expect: ['\n9p-done\n'],
+      check(m, text) {
+        const f = this.p9.faults(), ns = /\/ns; kill[^\n]*\n((?:(?:bind|mount) [^\n]*\n)*)/.exec(text.replace(/\r/g, ''));
+        const at = ns ? ns[1].split('\n').filter(l => l).filter(l => !/ \/\+(\/\S*)?( \S+)?$/.test(l)) : ['none'];
+        if (!ns || !ns[1] || at.length) f.push('its namespace: ' + at.join('; '));
+        return f;
+      },
+    },
+    {
+      name: '9p-settings', what: 'exportfs -n\'s settings with a mistake: each said, with its line\'s number and as its status, and nothing served; -n and -r together, -n alone, a file that isn\'t there',
+      init: 't_rc', cycles: 400e6,
+      get machine() {
+        return { sd: p9Card(this.name, Object.fromEntries(P9_SETTINGS.map(([text], i) => ['pub' + i, text + '\n']))),
+          input: '\u0101cd /sd/0\r\u0101for(i in ' + P9_SETTINGS.map((_, i) => i).join(' ') + '){ exportfs -n pub$i /rom/README; echo $status }\r' +
+            '\u0101exportfs -n pub0 -r /rom\r\u0101exportfs -n\r\u0101exportfs -n nosuch; echo $status\r\u0101ls /ram\r' };
+      },
+      expect: [P9_SETTINGS.map(([, line, why], i) => 'exportfs: pub' + i + ': ' + (line ? 'line ' + line + ': ' : '') + why + '\n' + why.slice(0, 31) + '\n').join('') + '%',
+        ...['-n pub0 -r /rom', '-n'].map(a => '% exportfs ' + a + '\nusage: exportfs [-r root | -n settings] [file]\n%'),
+        'exportfs: nosuch: not found\nnot found\n%', '% ls /ram\nbin/\nlib/\n%'],
     },
     {
       name: 'xmodem', what: 'xmodem: a file received (1K blocks, a CRC; one damaged, one sent twice) and sent back (128-byte blocks, a checksum, one NAKed; 1K ones), the same; Ctrl-C at its start; the PC cancelling; 115200',

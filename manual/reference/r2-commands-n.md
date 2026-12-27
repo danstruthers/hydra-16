@@ -706,7 +706,11 @@ textsurf [surf] - [file]
 #### Description
 
 A page is a file in IDML (Chapter 6 of this book). A file of text is shown too, and so is a directory: its `index.idml`,
-or a list of what is in it.
+or a list of its files. A directory's path with `/.` after it is always the list: `grid!host/.`. The list has each file's name, a
+link to it, its size and its date, and a link `../` to the files of the directory above. A directory's link in it leads to its
+files too.
+
+A file that is none of these is not shown. A BMX picture's size is said.
 
 `file!` pages come from the Hydra's own files. The grid's come through the PC, as files under `/grid`, which needs the
 PC tool or the emulator's `--grid` (Appendix H).
@@ -722,7 +726,9 @@ The page fills the screen, with its SURF and title in the top row and the keys i
 | `n` | Shows the numbers, or hides them |
 | `b` | Back to the page before, up to 64 pages |
 | `r` | Fetches the page again |
+| `u` | Up: shows the files of the directory the page is in; from those, the files of the one above |
 | `g` | Goes to a SURF. Here a name is beside the page shown, as in a link |
+| `s` | Keeps a copy of a file: of one that couldn't be shown, if that has just been said; else of what the chosen link leads to; else of the page. It asks for the copy's name, with the file's own filled in, and asks again before it writes over a file |
 | `/` | Finds a text. With none, the same one again |
 | `t` | Shows the page as it was sent, or as a page again |
 | `l` | Leaves out the page's own looks, or puts them back |
@@ -739,7 +745,9 @@ thing that can be acted on there is its number in brackets:
 | *N* | Follows, presses or ticks thing *N* |
 | *N* *text* | Puts *text* in input *N* |
 | `g` *surf* | As the key |
-| `b`, `r`, `t`, `l`, `q` | As the keys |
+| `s` *file* | Keeps a copy in *file*: of the file that couldn't be shown just before, or of the page. It never writes over a file |
+| `s` *N* *file* | Keeps a copy of what thing *N* leads to |
+| `b`, `r`, `u`, `t`, `l`, `q` | As the keys |
 
 The program ends after the last line. A line it doesn't know gets a line that starts with `? ` and lists them.
 
@@ -760,7 +768,14 @@ in Chapter 6 of this book have those of their own. The others:
 |---|---|
 | `Stopped` | <kbd>CTRL</kbd>-<kbd>C</kbd>, while waiting |
 | `This is the first page` | `b`, with no page to go back to |
+| `This is the top: there's nothing above it` | `u`, in the files of the host's first directory |
 | `Not found: ` *text* | `/` found nothing |
+| *surf*`: it isn't a text, and can't be shown; s keeps a copy` | |
+| *surf*`: a picture, ` *W* ` by ` *H*`, which surf shows; s keeps a copy` | |
+| `Kept: ` *file*`, ` *N* ` bytes` | After `s` |
+| `It isn't a link` | `s`, with a button or an input chosen |
+| `A form's answer can't be kept` | `s`, on a page that answered a form |
+| *file*`: already exists` | `s` *file*, in a script |
 | `There's no` *N* `on the page` | |
 | `/sram/grid/looks.idml isn't IDML` | It has a mistake, and isn't used |
 | `The page's looks are off`, `on` | After `l` |

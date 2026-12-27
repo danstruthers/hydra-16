@@ -8,8 +8,9 @@
   ~row{~head{Enter}~cell{Follow it, press it, tick it, or type in it (Enter again when done, Esc to undo)}}
   ~row{~head{A number, Enter}~cell{Act on the thing of that number; with a text after it, put that in}}
   ~row{~head{n}~cell{Show the numbers, or not}}
-  ~row{~head{b, r}~cell{Back; the page again}}
-  ~row{~head{g}~cell{Go to a SURF: grid!host/path, or a file here: /ram/x.idml}}
+  ~row{~head{b, r, u}~cell{Back; again; up, to the folder's files}}
+  ~row{~head{g}~cell{Go to: grid!host/path, or /ram/x.idml}}
+  ~row{~head{s}~cell{Keep a copy of the link's file, or this}}
   ~row{~head{/}~cell{Find a text; Enter alone, the same again}}
   ~row{~head{t, l}~cell{The page as it was sent, or as it is; its looks off, or on}}
   ~row{~head{m}~cell{40 columns by 30 lines, or 80 by 60}}
