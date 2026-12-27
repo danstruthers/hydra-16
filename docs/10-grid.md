@@ -42,9 +42,13 @@ A SURF is a page's address:
 After it may come `#part`: the element with that `id`.
 
 In a page, a SURF can be short, and is then worked out from the page's own: `two.idml` (beside it), `../two.idml` (a
-directory up), `/two.idml` (from the top of the same host), `#part` (in the same page).  At a program's command line there's
-no page yet, so there a path that starts with `/` is a file, and any other name starts with a host: `textsurf mars/club`
-is `grid!mars/club`, and `textsurf club.idml` looks for a host called `club.idml`.
+directory up), `/two.idml` (from the top of the same host), `#part` (in the same page).
+
+A directory's SURF is its page, `index.idml`, or its files when it has none: `grid!mars/club/`.  With a dot after it, it's always
+[its files](#a-hosts-folders): `grid!mars/club/.`.  So a page can lead to them: `~link(surf: .){All the files}`.
+
+At a program's command line there's no page yet, so there a path that starts with `/` is a file, and any other name starts with a
+host: `textsurf mars/club` is `grid!mars/club`, and `textsurf club.idml` looks for a host called `club.idml`.
 
 ---
 
@@ -78,8 +82,8 @@ textsurf [SURF] - [FILE]
 ```
 
 It shows a page on the whole of its window.  Pages in IDML are laid out; a text file (`.txt`, `.md`, `.dl`, `.hy`, `.hl`, `.fs`,
-`.bas`, `.s`, `.c`, `.h`, `.js`, or a name with no ending) is shown as it is; a directory is its `index.idml`, or a list of what's
-in it.  With no SURF, it asks for one.
+`.bas`, `.s`, `.c`, `.h`, `.js`, or a name with no ending) is shown as it is; a directory is its `index.idml`, or
+[its files](#a-hosts-folders).  With no SURF, it asks for one.
 
 | Key | What it does |
 | :-- | :----------- |
@@ -89,7 +93,9 @@ in it.  With no SURF, it asks for one.
 | A number, Enter | Act on the thing with that number; with a text after it, put that in |
 | `n` | Show the numbers, or not |
 | `b`, `r` | Back (64 pages at most); fetch the page again |
+| `u` | Up: the files of the directory it's in, and from those, the files of the one above |
 | `g` | Go to a SURF |
+| `s` | Keep a copy, in a file: of the link that's chosen, or of the page if none is ([below](#a-hosts-folders)) |
 | `/` | Find a text; Enter alone, the same again |
 | `t`, `l` | The page as it was sent, or as a page; its looks off, or on |
 | Ctrl-L | Draw the screen again |
@@ -97,8 +103,8 @@ in it.  With no SURF, it asks for one.
 | `?`, `q` | The keys; the end |
 
 **In a script**, `-` in place of the screen prints the page as text, 76 columns wide, with a number after everything that can be
-acted on, and takes commands from FILE (or fd 0), a line each: `N`, `N text`, `b`, `r`, `g SURF`, `t`, `l`, `q`.  `/dev/null` for
-none:
+acted on, and takes commands from FILE (or fd 0), a line each: `N`, `N text`, `b`, `r`, `u`, `g SURF`, `s FILE` (the page kept in
+FILE), `s N FILE` (what thing N links to), `t`, `l`, `q`.  `/dev/null` for none:
 
 ```
 /ram> textsurf /ram/club.idml - /dev/null
@@ -116,6 +122,35 @@ We meet every Saturday, up the old oak. Bring a snack.
 
 What's said to the reader is a line that starts with `* `, also when there's no such page: `$status` is empty even then.  It's `1`
 when FILE can't be read, and `usage` for a command line that's wrong.
+
+### A host's folders
+
+`textsurf mars/.` shows what's on a host, and goes through it as a web browser goes through an FTP site.  `surf` does too.
+
+```
+grid!mars/docs/.
+
+mars/docs
+=========
+
+../
+old/                                        2026-11-02
+club.idml                            4,102  2026-12-20
+flag.bmx                             3,880  2026-12-24
+rules.txt                              912  2026-10-31
+```
+
+* A name leads to the file: a page or a text is shown, and a picture is in `surf`.
+* A directory leads to its files, though it has an `index.idml`: that's in the list, to be opened.  `../` and `u` go up, and
+  `b` goes back.
+* The order is the host's.  A name over 31 characters is a short one here, as on all of `/grid`.
+* What can't be shown is said, and `s` keeps it: `textsurf` says of a picture how large it is, and that `surf` shows it.
+
+`s` asks for the copy's name, with the file's own filled in; it's a name in the directory the program was started in, or a whole
+path.  It asks again before it writes over a file that's there; in a script it doesn't ask, and never writes over one.  Only
+the reader can keep a copy: a page can't, and nor can its code.
+
+What's kept is the file as the host has it.  A page that was sent as a form's answer isn't a file, so it can't be kept.
 
 ---
 
@@ -279,7 +314,7 @@ itself for an event, the function takes its place unless its value is `T`.
 | `alert` | Something said in the bottom row |
 | `after`, `every`, `cancel` | Timers |
 | `await`, `await-any`, `nap`, `start` | Waiting in the middle of the code |
-| `grid` | `(grid :select surf)`, `:create`, `:update`, `:delete`, `:submit`: files of the page's own host |
+| `grid` | `(grid :select surf)`, `:create`, `:update`, `:delete`, `:submit`: files of the page's own host.  A directory with no `index.idml`, or with `/.` after it, is a page with a link for each name |
 | `go`, `surf` | To another page; this one's SURF |
 | `idml-read`, `idml-write`, `idml-find`, `idml-text`, `idml-attr` | IDML as lists |
 
@@ -320,17 +355,57 @@ Two files of the reader's own, in the shared RAM disk (so keep copies of them on
 
 ## Being a host
 
-Any 9P server is a host.  Three that can be had:
+Any 9P server is a host.  Four that can be had:
 
+* **`gridhost.js`**, on a PC: several of its folders and files, as a file of settings says ([below](#gridhostjs-a-pcs-files)).
 * **Another Hydra.** `exportfs -r /ram/site &` there, with its PC passing 9P on at the grid's port: `hydrapc.js PORT --9p 4743`, or
   in the emulator `run.js -i --9p 4743`.  Then `textsurf localhost` on a second Hydra of the same PC shows it.  The port is
-  open to that PC alone unless an address is given (`--9p HOST:4743`), and serves one reader at a time.
+  open to that PC alone unless an address is given (`--9p HOST:4743`), and serves one reader at a time.  `exportfs -n FILE &`
+  shows several places, that can only be read unless FILE says more, with the settings below
+  ([exportfs](07-tools.md#exportfs-publishing-several-places)).
 * **danlang's demonstration site**, on the PC: `dotnet run -- grid/serve.dl` in danlang's folder.  It's at `grid!localhost/`, with
   a clock, notes that visitors write, a guessing game and a form that answers.
 * **A program of yours** in danlang, whose `grid` library serves a tree, and answers forms.
 
-What's shared can be read by anyone who can reach the port, and written where the server lets them.  `exportfs` lets them write
-whatever the Hydra could: share a directory made for it.
+What's shared can be read by anyone who can reach the port, and written where the server lets them.  `exportfs -r` lets them write
+whatever the Hydra could: share a directory made for it, or use `-n`.
+
+### gridhost.js: a PC's files
+
+```
+$ node reborn/sim/tools/gridhost.js workshop.txt
+workshop.txt: grid!localhost/   for this PC's own programs   (Ctrl-C ends it)
+  /           read     C:\source\club
+  /in         write    C:\share\in
+  /pictures   read     C:\photos\hydra
+  /rules.txt  read     C:\docs\rules.txt
+```
+
+`workshop.txt` says what's shown, a line for each thing:
+
+```
+# what this PC shows on the grid
+bind C:/source/club        /            # its index.idml is the host's front page
+bind C:/photos/hydra       /pictures
+bind C:/docs/rules.txt     /rules.txt   # a file by itself
+bind C:/share/in           /in
+allow anyone write /in                  # everything else can only be read
+```
+
+| Line | What it says |
+| :--- | :----------- |
+| `bind new old` | The PC's `new`, a file or a folder, is seen at `old`.  The words are in the order `bind` has them on the Hydra.  A `new` that isn't a whole path starts at the settings file's folder |
+| `allow who right path` | Who may do what, from `path` down: `read`, `write` or `nothing`.  The longest path that fits counts; with none, it's `read` |
+| `listen host:port` | Where it's reached.  Without the line, `localhost` at 4743: this PC's own programs, the PC tool and the emulator among them.  `listen 0.0.0.0` lets other computers in |
+
+* `who` can only be `anyone`.  Any name may be sent with a request, so a name proves nothing; there's no way to log in yet.
+* What isn't bound isn't there.  What has the right `nothing` isn't listed, and asked for by its name it's `not found`; and so are
+  names that start with a dot, links, and the settings file itself.
+* `write` lets visitors make, change, rename and remove what's in a place, but not the bound place itself.
+* A word with spaces goes in single quotes.  A mistake in the file stops it before it serves anything, with the line's number.
+* The files are as they are when they're read: a change on the PC is there at once.  `--log` prints each request.
+
+> **Note:** what's sent isn't encrypted, and with `0.0.0.0` anyone who can reach the PC can read what's bound.
 
 ---
 
@@ -341,6 +416,7 @@ A page may come from anyone.  So:
 * Its code has no files, devices or commands, and `grid` reaches only the host the page is from.  In a page that's one of the
   Hydra's own files, `grid` doesn't work at all.
 * A page from the grid can't use a `file!` SURF, in a link, a form, a picture or its looks.
+* A copy of a file is kept only when its reader presses `s`, under the name they give.
 * Its looks and pictures from another host aren't fetched, since that host would learn who reads the page.  A picture is, when
   it's chosen.
 * Its code is stopped when it runs for too long or takes too much, and by Ctrl-C.

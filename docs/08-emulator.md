@@ -298,6 +298,7 @@ In `reborn/sim/tools/`:
 | :--- | :----------- |
 | `hydrapc.js` | **The PC tool**: a terminal on the Hydra's serial port that also serves a folder of the PC as `/pc` ([/pc](04-drivers/serial.md#pc-a-folder-on-the-pc)), fetches the grid's pages for it ([/grid](10-grid.md#grid-the-grid-as-files)), and with `--9p` lets a 9P client on the PC mount the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)) |
 | `hydra9p.js` | **A 9P client for the command line**, Windows' with no Linux: the Hydra's files listed, read, copied each way, made, renamed and removed through the PC tool's `--9p` port (or the emulator's) |
+| `gridhost.js` | **A host of the grid**: the PC's folders and files that a settings file names, for `textsurf` and `surf` to go through ([being a host](10-grid.md#gridhostjs-a-pcs-files)) |
 | `hydrafs.js` | **Card images**: make one, list it, put files in and get them out |
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
 | `hysong.js` | The score language into a ZSM song (and a VGM, to hear on the PC) |

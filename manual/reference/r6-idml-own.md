@@ -201,10 +201,11 @@ Songs[1]
 
 file!/rom/songs/  (b: back)
 
-file!/rom/songs/
-================
+/rom/songs
+==========
 
-* scom.zsm[1]
+../[1]
+scom.zsm[2]                               838
 
 ```
 

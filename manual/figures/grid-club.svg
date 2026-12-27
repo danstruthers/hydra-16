@@ -19,5 +19,5 @@
 <text x="12.0" y="297" fill="#d9d9d9" xml:space="preserve">* </text>
 <text x="28.8" y="297" fill="#64d2e6" xml:space="preserve">A guessing game</text>
 <line x1="28.8" y1="299" x2="154.8" y2="299" stroke="#64d2e6"/>
-<text x="12.0" y="416" fill="#6b6b6b" xml:space="preserve">Tab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit</text>
+<text x="12.0" y="416" fill="#6b6b6b" xml:space="preserve">Tab: choose  Enter: act  g: go to  b: back  u: up  ?: keys  q: quit</text>
 </svg>

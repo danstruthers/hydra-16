@@ -431,7 +431,8 @@ What a page or `surfer.hl` hasn't got yet:
 Two more things of `surfer.hl`'s own: `(surfer-say text)`, in the bottom row, and `(surfer-go surf)`.
 
 Tests `idmlsave`, `textsurf-code` (its commands as lines), `textsurf-live` (keys beside a clock, and beside code that never ends) and
-`textsurf-surfer`.  Pages' code was tried on a board on 26 December 2026, but not a `surfer.hl`.  textsurf has 59 bytes of its RAM left (114 before paths of 127 characters): what `surf` shares with it goes in a library.
+`textsurf-surfer`.  Pages' code was tried on a board on 26 December 2026, but not a `surfer.hl`.  The browsers' first ROM
+banks are nearly full, `surf`'s most of all, so what's added goes in the second, as a host's folders did ([BROWSE.md](BROWSE.md)).
 
 Found on the way:
 

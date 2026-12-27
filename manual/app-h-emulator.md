@@ -221,6 +221,24 @@ It ends with status 0 if everything worked, 1 if something didn't (it says what,
 command line is wrong. Only one 9P program can use the port at a time. In PowerShell, copy a file that isn't text
 with `get`, not `cat` and `>`, which would make text of it.
 
+**gridhost.js** makes the PC a host of the grid (section 26.8): the Hydra's `textsurf` and `surf` can go through the folders that
+a settings file names. It needs nothing but Node.js:
+
+```text
+node reborn/sim/tools/gridhost.js SETTINGS [--log]
+```
+
+| Line in SETTINGS | What it does |
+|---|---|
+| `bind NEW OLD` | Show NEW, a folder or a file of the PC, at OLD, a path such as `/pictures` |
+| `allow anyone RIGHT PATH` | What visitors may do from PATH down: `read`, `write` or `nothing`. The longest path that fits counts. Without a line, it's `read` |
+| `listen HOST[:PORT]` | Where it can be reached. Without the line, only programs on this PC can. `0.0.0.0` lets in other computers. The port is 4743 unless you say |
+| `#` | The rest of the line is a comment |
+
+A name with spaces in it goes in single quotes. Files whose names start with a dot, and links to other folders (such as those
+that Windows' `mklink` makes), are never shown. `--log` prints what visitors ask for. <kbd>CTRL</kbd>-<kbd>C</kbd> ends it. If there's a mistake in the
+file, it says which line, and shows nothing.
+
 **png2bmx.js** makes a picture for the grid's pages (section 26.7): a BMX file, from a PNG:
 
 ```text

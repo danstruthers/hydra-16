@@ -8,5 +8,5 @@
 <rect x="12.0" y="114" width="117.6" height="17" fill="#d9d9d9"/>
 <text x="12.0" y="127" fill="#14181c" xml:space="preserve">Your guess: []</text>
 <text x="12.0" y="161" fill="#ffffff" font-weight="bold" xml:space="preserve">Too big.</text>
-<text x="12.0" y="416" fill="#6b6b6b" xml:space="preserve">Tab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit</text>
+<text x="12.0" y="416" fill="#6b6b6b" xml:space="preserve">Tab: choose  Enter: act  g: go to  b: back  u: up  ?: keys  q: quit</text>
 </svg>

@@ -7,7 +7,8 @@
 // directories a visitor may change), delay: seconds before each answer, slow: { '/path': seconds before each part of that file },
 // lengths: { '/path': what its stat says } (not so), silent: true (it connects, and never
 // answers), dead: true (it never connects), refused: true, hangup: 'Tread' (it's gone at the first such message),
-// raw: fn(msg) -> bytes to answer with in place of its own (a hostile host's), msize }.  A name not there: no such host.
+// raw: fn(msg) -> bytes to answer with in place of its own (a hostile host's), msize }.  Or { reader: fn() -> answer(msg) }, a server that
+// isn't this one's (sim/tools/gridhost.js's publish).  A name not there: no such host.
 'use strict';
 const N = require('../sim/lib/ninep.js');
 const WHEN = () => Math.floor(new Date(2026, 9, 3, 15, 4, 5).getTime() / 1000);
@@ -104,7 +105,7 @@ function gridOf(hosts) {
     if (!h) later(0, () => end('ENOTFOUND'));
     else if (h.refused) later(0, () => end('ECONNREFUSED'));
     else if (!h.dead) later(0, () => { if (open) on.open(); });
-    const answer = h && (servers.get(h) || (servers.set(h, () => fileServer(h)), servers.get(h)))();
+    const answer = h && (servers.get(h) || (servers.set(h, () => h.reader ? Object.assign(h.reader(), { slow: () => 0 }) : fileServer(h)), servers.get(h)))();
     let buf = Buffer.alloc(0);
     return {
       write(b) {
