@@ -2206,12 +2206,14 @@ module.exports = {
         const H = require(path.join(GAMES, 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
         const o = p => H.off('hub', p), ST = o('slot.state'), KD = o('slot.kind'), AC = o('slot.actor'), NOW = o('now'), RD = o('round'), SG = o('starting');
         const RDY = o('bodies[2].ready'), NEXT = RDY - o('bodies[1].ready');   // (The second denizen's, and from one to the next)
+        const PX = o('pc.x'), PY = o('pc.y');
         const w = (h, i, n) => { let v = 0; while (n--) v = v * 256 + h[i + n]; return v; };
         this.fights = [];
         this.began = [];                        // (Each game's clock as its start ends)
-        let was = false, fight = null, asked = -1, starting = 0;
+        let was = false, fight = null, asked = -1, starting = 0, sq = '', came = 0;   // (came: the clock as the character came to its square)
         a.tick = (d, t) => {
           const h = m.dq0 && m.dq0.bank(0);
+          if (h) { const s = w(h, PX, 2) + ' ' + w(h, PY, 2); if (s !== sq) { sq = s; came = w(h, NOW, 4); } }
           if (h && starting && !h[SG]) self.began.push(w(h, NOW, 4));
           starting = h ? h[SG] : 0;
           if (!h || a.rxQueue[0] !== MID_MARK) { fight = null; asked = -1; return tick(d, t); }
@@ -2222,8 +2224,9 @@ module.exports = {
             if (w(h, i, 4) < now + 500) for (let b = 0, v = now + 3000; b < 4; b++) h[i + b] = v >>> 8 * b & 255;
           }
           if (on && !was && h[AC] < 2) {        // (The character's, or the rat's before it: entry 0)
-            if (!fight) self.fights.push(fight = { round, from: now, to: now, pc: 0, foe: 0 });
-            ++fight[h[AC] ? 'foe' : 'pc'];
+            if (!fight) self.fights.push(fight = { round, from: now, to: now, pc: 0, foe: 0, owed: now });
+            if (h[AC] && !fight.foe) fight.owed = Math.min(now, Math.max(came, w(h, RDY - NEXT, 4)));   // (The rat's time, from its own ready or
+            ++fight[h[AC] ? 'foe' : 'pc'];                                                              //   the character's coming, the later)
           }
           was = on;
           if (fight) fight.to = now;
@@ -2239,10 +2242,12 @@ module.exports = {
         if (this.began.length !== 3) f.push(this.began.length + ' games\' starts seen, not 3');
         this.began.forEach((n, i) => { if (n > 10) f.push(names[i] + ': the clock at ' + n + ' tenths as the game starts'); });
         this.fights.forEach((x, i) => {
-          const n = Math.floor((x.to - x.from) / x.round);
-          notes.push(names[i] + ': ' + n + ' rounds, the character ' + x.pc + ' blows, the rat ' + x.foe);
+          // (The rat's rounds from its time's start, not its first blow: that comes as the Hydra gets to it, up to four rounds on
+          // at a 1.8D's menacing pace, and the time owed is struck in full, a blow a round: WORLD-MODEL.md's Ti1, 2026-12-27)
+          const n = Math.floor((x.to - x.from) / x.round), r = Math.floor((x.to - x.owed) / x.round);
+          notes.push(names[i] + ': ' + n + ' rounds, the character ' + x.pc + ' blows; the rat ' + x.foe + ' in its ' + r);
           if (n < ROUNDS) f.push(names[i] + ': only ' + n + ' rounds fought');
-          for (const [who, b] of [['character', x.pc], ['rat', x.foe]]) if (Math.abs(b - n) > 2) f.push(names[i] + ': the ' + who + ' struck ' + b + ' blows in ' + n + ' rounds');
+          for (const [who, b, c] of [['character', x.pc, n], ['rat', x.foe, r]]) if (Math.abs(b - c) > 2) f.push(names[i] + ': the ' + who + ' struck ' + b + ' blows in ' + c + ' rounds');
         });
         return f;
       },
@@ -2313,7 +2318,8 @@ module.exports = {
         const D_DODGE = require('../lib/dq0meaning.js').constants().names.D_DODGE;
         const fstance = parseInt(/^al ([0-9A-F]+) ._fstance$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);   // (The character's stance, the world's own: step 12's)
         dq0Scene(m, [1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, hurt: 8,   // (A rat before it, fighting it, its every shock roll failed)
-          call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] })));
+          call: (h, L, K, at) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; dq0Alone(m, h, L, K, at, 0); }, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] })));
+        // (The others far off, dq0fightmid's: one closing in met the character's quicker blow, FELL's one use spent on it: a 2.0A's, 2026-12-27)
         const FELL = [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99, 1] }, { kind: 'ATTACK', faces: [99, 99] }];
         // (The character's blows a miss till the first look's ready to be typed, a player's pause after the line before; then its next, the
         // look's, FELL's (a.tick's): its first as the rat's put before it came before the look on a 2.0A, the pause twice the cycles there)

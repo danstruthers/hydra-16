@@ -516,10 +516,19 @@ function createGuard(opt = {}) {
     if (f && f.ovbank !== null) for (let i = 0; i < 48; i++) if (m.taskRam[T][f.ovbank + i] === slot) { what += ' (_ovbank[' + i + ']: overlay ' + (i + 1) + '\'s)'; break; }
     return what;
   }
+  // A write of v at a past the limit of one of task T's watched bytes (machine.js's watchWrite)
+  function watched(T, a, v) {
+    const W = m.guards.watch;
+    for (let o = T * 16; o < T * 16 + 16; o += 4) if (W[o + 2] && (W[o] | W[o + 1] << 8) === a) return W[o + 2] === 1 ? v > W[o + 3] : W[o + 2] === 2 ? v < W[o + 3] : true;
+    return false;
+  }
   function hit(mm, kind, a, v) {
     m = mm;
     const T = m.T;
-    if (nameOf(T) !== names[T]) load(T);
+    if (nameOf(T) !== names[T]) {                             // (A program come since the run started, in the task of one
+      load(T);                                                //   ended: a watched byte's write judged by its own watches,
+      if (kind === 2 && !watched(T, a, v)) return;            //   not the one's before it: nsum's own $23, ntest's sp)
+    }
     const f = progs[T], prog = names[T] || 'task ' + T, partAt = pc => f && f.swap && f.swapped !== null && pc >= f.swap[0] && pc < f.swap[1] ? m.taskRam[T][f.swapped] : 0;
     if (kind === 0) {                                         // (A fetch: the window's page code?)
       const mem = bankOf(T, v), own = v < 256 && KNOWN.some(e => e.kind === 'fetch' && e.prog === prog && e.banks === 'own');
