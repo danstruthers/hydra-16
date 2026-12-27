@@ -3,9 +3,9 @@
 ** doesn't have).  Each fd has a buffer, made at a FILE's first read or write on it: FB_SIZE bytes (malloc), or one
 ** byte (stderr's: unbuffered; or no memory).  A console's is line buffered: what's written goes out at each LF;
 ** and stdout's waiting output goes out before any read (a prompt before its answer).  What's waiting goes out at
-** fflush, fclose, a seek and the program's end (atexit).  cc65's stdio modules that read or write are the
-** library's own for them: fgetc.s, fread.c, fwrite.c (fputc, fwrite, fputs, puts), fseek.c (fseek, ftell),
-** fclose.c (fclose, freopen) and fmisc.c (fflush, clearerr, feof, ferror, fileno).
+** fflush, fclose, a seek, an ftell and the program's end (hyfbuf.s: after atexit's functions).  cc65's stdio modules
+** that read or write are the library's own for them: fgetc.s, fread.c, fwrite.c (fputc, fwrite, fputs, puts), fseek.c
+** (fseek, ftell), fclose.c (fclose, freopen) and fmisc.c (fflush, clearerr, feof, ferror, fileno).
 */
 
 #ifndef _HYFILE_H
@@ -52,7 +52,8 @@ extern struct hy_fbuf _hy_fbuf[HY_FD_MAX];
 
 int __fastcall__ _hy_read (FILE* f, void* p, unsigned n);  /* A read for f (stdout's waiting output out first,
                                                             **   if it's a console's): the bytes; 0 (EOF:
-                                                            **   _FEOF set); -1 (_FERROR set) */
+                                                            **   _FEOF set); -1 (_FERROR set, but for EINTR) */
+int __fastcall__ _hy_write (FILE* f, const void* p, unsigned n);    /* All n bytes written: 0, or -1 (_FERROR set) */
 int __fastcall__ _hy_fill (FILE* f);                        /* f's buffer filled: as _hy_read */
 int __fastcall__ _hy_towrite (FILE* f);                     /* Ready to write (the buffer made, read-ahead given
                                                             **   back): 0, or -1 */

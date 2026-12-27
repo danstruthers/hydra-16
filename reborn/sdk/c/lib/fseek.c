@@ -45,13 +45,14 @@ long __fastcall__ ftell (register FILE* f)
         _seterrno (EINVAL);
         return -1L;
     }
+    if (b->mode == FB_WRITE && _hy_flush (f)) {         /* (Written: an append's place is the file's end) */
+        return -1L;
+    }
     if ((pos = lseek (f->f_fd, 0L, SEEK_CUR)) < 0) {
         return -1L;
     }
     if (b->mode == FB_READ) {
         pos -= b->n - b->at;
-    } else if (b->mode == FB_WRITE) {
-        pos += b->n;
     }
     if (f->f_flags & _FPUSHBACK) {
         --pos;

@@ -4,7 +4,7 @@
 ; out.  0 (C = 0); or the error code (C = 1), _oserror and errno set (___mappederrno).
 
             .export     _hy_call
-            .import     popax, ___mappederrno
+            .import     popax, ___mappederrno, __hy_vec
 
             .include    "zeropage.inc"
             .include    "hydra.inc"
@@ -79,5 +79,4 @@ _hy_call:
 go:
             jmp         (vec)
 
-            .bss
-vec:        .res        2
+vec         = __hy_vec                                      ; (hyregs.s's: a signal's handler keeps it)

@@ -5,12 +5,14 @@
 ; note's default (the task ends, the note's name its status); SIG_IGN: it goes on; a handler: it runs, then the
 ; task goes on where it was (where the note found it: never in the middle of a system call).  The runtime's zero
 ; page is kept around the handler, and it has a C stack of its own, so the code the note stopped finds both as it
-; left them; a handler is best kept small (a flag set).  Any other note: its default.  (It takes the place of
-; cc65's signal module: signal() is the same.)
+; left them; and so are errno, _oserror and what a call is given (r0-r3, hyregs.s's), so a handler can make calls:
+; hydra.h's (but hy_spawn and hy_exec), read, write.  Not stdio, malloc, nor the numbers: main may be in the middle of
+; one.  It's best kept small (a flag set).  Any other note: its default.  (It takes the place of cc65's signal module:
+; signal() is the same.)
 
             .export     _signal, ___sig_dfl, ___sig_ign
             .constructor initnotes, 20
-            .import     sigtable, popax, ___seterrno
+            .import     sigtable, popax, ___seterrno, __hy_r, ___oserror
 
             .include    "zeropage.inc"
             .include    "signal.inc"
@@ -18,6 +20,7 @@
             .include    "hydra.inc"
 
 SIGSTACK        = 256           ; A handler's C stack
+HYSTATE         = 13            ; hyregs.s's bytes
 
             .segment    "ONCE"
 
@@ -102,12 +105,24 @@ handler:
             rts
 
 @call:
-            ldx         #zpspace - 1                        ; The runtime's zero page kept ...
-:
+            ldx         #zpspace - 1                        ; The runtime's zero page kept, and r0 ... (r0-r3 are
+:                                                           ;   what's wanted: the one loop) ...
             lda         sp,X
             sta         zpkeep,X
+            lda         r0,X
+            sta         rkeep,X
             dex
             bpl         :-
+            ldx         #HYSTATE - 1                        ;   what a call was being given ...
+:
+            lda         __hy_r,X
+            sta         hykeep,X
+            dex
+            bpl         :-
+            lda         ___errno                            ;   the errors ...
+            pha
+            lda         ___oserror
+            pha
             lda         #<(stack + SIGSTACK)                ;   a C stack of its own ...
             sta         sp
             lda         #>(stack + SIGSTACK)
@@ -115,10 +130,22 @@ handler:
             lda         sig                                 ;   the handler (int sig) ...
             ldx         #0
             jsr         go
-            ldx         #zpspace - 1                        ;   and the zero page as it was
+            pla                                             ;   and all of it as it was
+            sta         ___oserror
+            pla
+            sta         ___errno
+            ldx         #HYSTATE - 1
+:
+            lda         hykeep,X
+            sta         __hy_r,X
+            dex
+            bpl         :-
+            ldx         #zpspace - 1
 :
             lda         zpkeep,X
             sta         sp,X
+            lda         rkeep,X
+            sta         r0,X
             dex
             bpl         :-
             clc
@@ -136,4 +163,6 @@ signals:    .byte       SIGINT, SIGTERM, SIGILL
 vec:        .res        2
 sig:        .res        1
 zpkeep:     .res        zpspace
+rkeep:      .res        zpspace
+hykeep:     .res        HYSTATE
 stack:      .res        SIGSTACK

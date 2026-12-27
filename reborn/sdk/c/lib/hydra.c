@@ -7,7 +7,7 @@
 
 #include <hydra.h>
 
-extern struct hy_regs _hy_r;                           /* (hyregs.c's: the calls' registers, shared) */
+extern struct hy_regs _hy_r;                           /* (hyregs.s's: the calls' registers, shared) */
 
 /* ---- The tick */
 

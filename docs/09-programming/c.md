@@ -50,15 +50,20 @@ int main (int argc, char* argv[])
 }
 ```
 
-* `argv[0]` is its name: its file's (`/sd/0/sample/c/hello`'s is `hello`); its arguments are rc's words.
+* `argv[0]` is its name: its file's (`/sd/0/sample/c/hello`'s is `hello`); its arguments are rc's words,
+  all of them (175 bytes at most, one more for each word: the kernel's limit).
 * `main`'s value, or `exit`'s, is its exit code (0 is success); `hy_exits ("why")` ends it with a message and
   code 1, as Plan 9's `exits` does.  rc's `$status` is the message if there is one, else the code.
 * Its fds 0, 1 and 2 are stdin, stdout and stderr: its window's console, or what rc gave it (`<`, `>`, `|`).
   stdio is buffered: a file's bytes are read and written 255 at a time, a console's output a line at a time
-  (and before any read), stderr's at once; it all goes out at `fflush`, `fclose` and the program's end.
+  (and before any read), stderr's at once; it all goes out at `fflush`, `fclose` and the program's end
+  (after `atexit`'s functions, five at most).
 * Files: `fopen`, `open`, `read`, `write`, `lseek`, `stat`, `fstat`, `remove`, `rename`, `mkdir`, `rmdir`,
   `chdir`, `getcwd`, and `opendir`/`readdir` (`hy_dirstat`: an entry's whole stat record).  Names go through its
-  namespace, as rc's do; `hy_bind`, `hy_mount` and `hy_unmount` change it.
+  namespace, as rc's do; `hy_bind`, `hy_mount` and `hy_unmount` change it.  `rename` gives a file a new name in its own
+  directory: another directory is refused (`EINVAL`; `mv` copies the file, then removes it).  With `O_APPEND` (and
+  `fopen`'s `"a"`) each write goes to the file's end first.  A `close` or `fclose` that fails has closed the file all
+  the same: something written to it was lost.
 * A failed call returns -1 (or NULL) and sets `errno` (cc65's: `ENOENT` ...) and `_oserror` (the kernel's own
   code, `HY_E_NOENT` ...; `_stroserror` and `hy_errstr` give its text, the kernel's).
 * Its environment is a copy of rc's variables: `getenv`, `setenv`, `putenv`, `unsetenv`.
@@ -74,7 +79,9 @@ int main (int argc, char* argv[])
   `hy_seg_attach` (another task, given the number), `hy_seg_map` (a bank of it at `HY_BANK_WINDOW`, `$8000`),
   `hy_seg_detach`.  The last task attached to go frees it.
 * `signal (SIGINT, f)`: Ctrl-C at its window (the interrupt note) runs `f`; `SIG_IGN` ignores it; the default
-  ends the program.
+  ends the program.  Then the program goes on: a read that was waiting gives -1 (`errno` is `EINTR`; `getchar` and
+  `fgets` give `EOF` and `NULL`, with `feof` and `ferror` both 0), and the next one reads.  `f` may make `hydra.h`'s calls (but
+  `hy_spawn` and `hy_exec`), `read` and `write`; not stdio, `malloc` or numbers, which the program may be in the middle of.
 * conio (`conio.h`) works the console as an ANSI terminal: `clrscr`, `gotoxy`, `textcolor`, `revers`, `cursor`;
   `cgetc` reads keys raw (no echo, each as it's typed, the cursor and function keys as one code each: `CH_*` in
   `hydra.h`) until the program ends.  `screensize` is the window's size (its `consctl`'s `size` line); `cgetc`
@@ -217,4 +224,5 @@ if (hy_call (HY_TASKINFO, &r) != 0) ...     /* 0, or the error code (and errno, 
   the kernel's codes) and `_oserror` (the kernel's own, `HY_E_NOENT` ...).
 * **The zero page**: cc65's runtime has `$22` up (26 bytes), and the program's own goes after it, to `$7F`.  A library
   routine that cc65's own assembly calls (`_cputc`, `_fgetc`) keeps the runtime's scratch registers it relies on.
-* **Notes**: `signal (SIGINT, f)` is a note handler for Ctrl-C's note; the default ends the program.
+* **Notes**: `signal (SIGINT, f)` is a note handler for Ctrl-C's note; the default ends the program.  `lib/signal.s` keeps
+  what the program was in the middle of round `f`: the runtime's zero page, `r0`-`r3`, `hy_call`'s registers, the errors.

@@ -41,8 +41,7 @@ FILE* __fastcall__ freopen (const char* name, const char* mode, register FILE* f
         return 0;
     }
     done (f);
-    if (close (f->f_fd) < 0) {
-        return 0;
-    }
+    f->f_flags = _FCLOSED;                              /* (Closed even if close fails: what it had is lost) */
+    close (f->f_fd);
     return _fopen (name, mode, f);
 }
