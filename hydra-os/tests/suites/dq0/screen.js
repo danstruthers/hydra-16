@@ -113,7 +113,9 @@ module.exports = {
         const f = [], s = dq0Story(out);
         let at = 0;
         for (const l of KEYS_AHEAD) { const i = s.indexOf('> ' + l + ' ', at); if (i < 0) f.push('"' + l + '" not entered as it was typed, in its turn'); else at = i + 1; }
-        if (!(this.wait > 0 && this.wait < 0.15e6 * m.clock)) f.push('a key code waited ' + this.wait + ' cycles on the SMC (0.15 s at most: ' + 0.15e6 * m.clock + ')');
+        // (Half a second: kdev, its keyboard quiet for 2 s, looks each tenth of one, and is then in turn with the game's
+        // tasks: 0.25 s seen on a 1.8D.  The SMC holds 15 codes, more than anyone types in that; the fault was 0.7 s and more)
+        if (!(this.wait > 0 && this.wait < 0.5e6 * m.clock)) f.push('a key code waited ' + this.wait + ' cycles on the SMC (0.5 s at most: ' + 0.5e6 * m.clock + ')');
         return f;
       },
       sdcard: true
