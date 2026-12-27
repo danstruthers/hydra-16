@@ -371,12 +371,24 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   dq0prom 66 -> 99, the UI and dq0rom as before. D17: the suite's worst first letter 606,450 (84%), its worst pause
   1,508,207 (84%); the sweep's worsts 560,580 / 557,964 / 562,661 (77-78%).
 - **W21. After HydraOS 2.0** (reborn merged in, 2026-12-26: the 2.0A board beside the 1.8D, ABI 2, two consoles):
-  - **The game on the new consoles**: a Vera X's screen and keyboard are a console of their own now, and the serial
-    port's another; no console mirrors the other, so `consctl` never says `terminal both`, and what the game does then
-    (the screen alone taken, the serial terminal left be) is never reached. The game plays at its own console, at that
-    console's size. The user left it out of that work (docs/design/plans/CONSOLES.md, its end), and its three tests of
-    the mirrored terminals (dq0vera, dq0veraplain, dq0veraserial) are skipped, and say so, till it's taken up: the
-    unreachable code taken out or put to use, the three tests made the new consoles'.
+  - **The game on the new consoles**: **done** 2026-12-26 (branch veraplay, built/2026-12-26-veraplay.md). The code for
+    the mirrored terminals is gone; on a Vera X's screen the game times its words by the screen, not by the serial
+    port's speed; it starts from rc over the screen's shell too, silent when only one task is left for it, and says so
+    when there are too few. dq0vera, dq0veraplain, dq0verafull and dq0veraserial test it, and `SCREEN=1` plays the
+    game's other tests on the card, at its keyboard, its mouse moving (tests/TESTING.md).
+  - **Scrolling the Vera X's window is slow** (found by veraplay; HydraOS's, not the game's): vid's region_up copies
+    the window's 55 rows for each line, about 110,000 cycles on a 1.8D and 150,000 on a 2.0A. An answer scrolls about three
+    times before its first letter, so on a 1.8D most answers' first letters are over D17's 720,000 (typically 800,000
+    to 1,200,000; a look ahead up to 2,900,000). A 2.0A meets it but for some looks ahead (up to 2,250,000 of
+    1,440,000). To do, if the user says so: when the region is most of the screen, move the whole picture up a row by
+    the card's own scroll (VSCROLL) and copy back the few rows that stay. It changes the system's ROM.
+  - **Keys typed ahead at the Vera X's keyboard are lost while the game works** (found by veraplay; HydraOS's): kdev
+    reads the keyboard in the background, and waits up to 4M cycles (over a second on a 1.8D) while the game's tasks
+    are busy; the keyboard's own chip holds 15 codes, some five letters. A Shift's release lost leaves every letter
+    after it a capital. The serial port's keys are safe (its interrupt). To do, if the user says so: kdev's turn
+    at the CPU kept, or the keyboard read on the kernel's tick.
+  - **The Vera X's scrollback has none of the story** (a note): the window keeps the lines that leave its top row, and
+    the game scrolls the rows below its status line.
   - **The character's blows and its foe's, at the real paces**: **done** 2026-12-26 (branch fightpace,
     built/2026-12-26-fightpace.md). The character's round was right; its foe struck too often, up to 46 bites in 16
     rounds, paying off time from before the fight. The clock had leapt by the Hydra's time since power-up as a game

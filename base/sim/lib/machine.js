@@ -139,10 +139,12 @@ function createMachine(opt) {
   let T = regT & 15, U = regU & 15, W = regW & wBits;
   const m = { out: '' };                                      // The serial output (the ACIA's)
   const smc = opt.smc ? createSmc(Object.assign({ log, now: () => cpu.cyc }, opt.smc === true ? {} : opt.smc)) : null;
-  const acia = createAcia({ clock, crystal: v20 ? 1843200 : undefined, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost,
+  const acia = createAcia({ clock, crystal: v20 ? 1843200 : undefined, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost || !!opt.serialOut, kbdDelay: opt.kbdDelay,
     keyboard: smc ? c => smc.type(c) : null,
     onTx: (v, t) => { for (const b of opt.pcHost ? opt.pcHost.push(v, t) : [v]) out(b, t); } });
+  // (opt.serialOut: the serial port's output in m.serial, m.out and a.shown another's: reborn/sim/lib/screen.js's)
   function out(v, t) {
+    if (opt.serialOut) { m.serial = (m.serial || '') + String.fromCharCode(v); return; }
     if (opt.pcHost) acia.shown(v, t); m.out += String.fromCharCode(v); for (const k of opt.marks || []) if (m.out.endsWith(k)) log('mark: ' + JSON.stringify(k) + ' at cycle ' + t);
     // (opt.termSize: [rows, columns]: the terminal answers the size asked, ESC [ 18 t, at once and at the line's rate,
     // as the PC tool does: ESC [ 8 ; rows ; columns t)
@@ -545,7 +547,7 @@ function createMachine(opt) {
         ring[o] = W; ring[o + 1] = T; ring[o + 2] = PC; ring[o + 3] = cpu.A; ring[o + 4] = cpu.X; ring[o + 5] = cpu.Y; ring[o + 6] = cpu.S; ring[o + 7] = P;
         ringAt = (ringAt + 1) % traceLen; if (ringN < traceLen) ringN++;
       }
-      if (pcWatches.length) for (const w of pcWatches) if (w.pc === PC && (w.page < 0 || w.page === W))
+      if (pcWatches.length) for (const w of pcWatches) if (w.pc === PC && (w.page < 0 || w.page === W)) if (w.on) w.on(); else
         log('pc: ' + hx(W, 1) + ':' + hx(PC, 4) + ' T=' + hx(T, 1) + ' A=' + hx(cpu.A) + ' X=' + hx(cpu.X) + ' Y=' + hx(cpu.Y) + ' S=' + hx(cpu.S) + ' P=' + hx(P) + ' at cycle ' + cpu.cyc);
       if (gFetch && (PC & 0xE000) === 0x8000) { fetchCheck(); if (cpu.halted) break; }
       else if (gFetch && PC >= 0xA000 && PC < 0xE000 && cpu.lastPC < 0x8000) { romCheck(PC); if (cpu.halted) break; }
@@ -582,7 +584,7 @@ function createMachine(opt) {
       }
       if (nW) {
         const PC = cpu.PC;
-        for (let i = 0; i < nW; i++) { const w = pcWatches[i]; if (w.pc === PC && (w.page < 0 || w.page === W))
+        for (let i = 0; i < nW; i++) { const w = pcWatches[i]; if (w.pc === PC && (w.page < 0 || w.page === W)) if (w.on) w.on(); else
           log('pc: ' + hx(W, 1) + ':' + hx(PC, 4) + ' T=' + hx(T, 1) + ' A=' + hx(cpu.A) + ' X=' + hx(cpu.X) + ' Y=' + hx(cpu.Y) + ' S=' + hx(cpu.S) + ' P=' + hx(cpu.P) + ' at cycle ' + cyc); }
       }
       if (gFetch && (cpu.PC & 0xE000) === 0x8000) { fetchCheck(); if (cpu.halted) return; }
@@ -635,8 +637,10 @@ function createMachine(opt) {
       stack_low: (t, s) => { fromCore(); stackLow[t] = s; stackLowAt[t] = [W, cpu.lastPC, cpu.cyc]; afterImport(); },
       brk_vector: () => { fromCore(); const v = irqVector(); afterImport(); return v; },
       ioff_note: (n, from, to, at) => { fromCore(); iOffNote(n, from, to, at); afterImport(); },
-      pc_watch: pc => {
+      pc_watch: pc => {                                        // (A watch with a way of its own, w.on: that, no line)
         fromCore();
+        const own = pcWatches.filter(w => w.on && w.pc === pc && (w.page < 0 || w.page === W));
+        if (own.length) { for (const w of own) w.on(); afterImport(); return; }
         log('pc: ' + hx(W, 1) + ':' + hx(pc, 4) + ' T=' + hx(T, 1) + ' A=' + hx(cpu.A) + ' X=' + hx(cpu.X) + ' Y=' + hx(cpu.Y) + ' S=' + hx(cpu.S) + ' P=' + hx(cpu.P) + ' at cycle ' + cpu.cyc);
         afterImport();
       },

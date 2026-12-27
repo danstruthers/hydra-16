@@ -697,6 +697,24 @@ static void __fastcall__ waited (void* q)
 
 static void world_words (void);
 
+/* The tasks the kernel has free, of its 16 (a Vera X's drivers, its console and each shell and program running have
+** theirs: vera's, 2026-12-26) */
+static unsigned char tasks_free (void)
+{
+    struct hy_regs q;
+    unsigned char b[HY_TI_SIZE];
+    unsigned char t, k = 0;
+
+    for (t = 1; t < 16; ++t) {
+        q.a = t;
+        q.r[0] = (unsigned) b;
+        if (hy_call (HY_TASKINFO, &q) || !b[HY_TI_STATE]) {
+            ++k;
+        }
+    }
+    return k;
+}
+
 static void __fastcall__ start_world (unsigned long seed, const char* file, unsigned char made)
 {
     struct req* r;
@@ -706,6 +724,13 @@ static void __fastcall__ start_world (unsigned long seed, const char* file, unsi
     char* l;
     char* p[4];
 
+    k = tasks_free ();
+    if (k < NTASKS - 2) {                       /* (All but the UI's own and the sound's: said now, on the screen, not
+                                                **   once the dungeon's half made, in the shell's $status alone) */
+        msg ("Too many programs are running for the game to start. Close a shell or a window, and try again.");
+        t_end ();
+        hy_exits ("dq0: too many tasks");
+    }
     if (hub_create (HUB_BANKS)) {
         t_end ();
         hy_exits ("dq0: no shared segment or semaphores");
@@ -719,7 +744,10 @@ static void __fastcall__ start_world (unsigned long seed, const char* file, unsi
     HUB->gear = gear;                           /* (The sounds' words none till the sound task's put them there, the
                                                 **   places kept lit none: their bank cleared as the hub's made) */
     start ("dq0c", T_COMMANDS, libdir);         /* (Its command parser: its tables read as the others start) */
-    start ("dq0s", T_SOUND, libdir);            /* (Its sound: SOUND.md) */
+    if (k > NTASKS - 2) {                       /* (Its sound: SOUND.md; the last task there is not taken for it, the
+                                                **   denizens' then: the game goes on silent) */
+        start ("dq0s", T_SOUND, libdir);
+    }
     start (sv.referee, T_REFEREE, libdir);      /* (Its rules, the ruleset's referee: its folder, for its overlay) */
     r = &HUB->slot[SLOT_UI];                    /* (The referee's hello: its first request, the rest of it 0 as the
                                                 **   hub's made; waited for with the start's dots) */

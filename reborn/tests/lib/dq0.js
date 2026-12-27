@@ -241,7 +241,8 @@ function chunkDiff(a, b) {
 // in its turn (after the one before), what isn't found pushed on f (its name first)
 // The status line as the screen showed it after each of its draws (the game draws only from its first column changed:
 // "torch 15" of "torch 15m" when the m was there already), one a line, for a check of what it said
-const dq0StatusRows = out => { const v = new VT({ onlcr: true }); return out.split('\x1b[0m').map(c => v.write(c + '\x1b[0m').lines()[0]).join('\n'); };
+const dq0StatusRows = out => { const v = new VT({ onlcr: true, rows: out.includes('\x1b[57;1H') ? 57 : 24 });   // (The Vera X's window 57 rows)
+  return out.split('\x1b[0m').map(c => v.write(c + '\x1b[0m').lines()[0]).join('\n'); };
 const dq0Story = out => out.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ' ').replace(/\s+/g, ' ');
 // The story's prose alone: the status line's draws left out (drawn in reverse video on its own row, wherever they fall
 // among an answer's words, as dq0Timer's story has it), for a check of what an answer said in order (2026-11-18:

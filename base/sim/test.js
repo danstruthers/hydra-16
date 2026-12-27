@@ -241,6 +241,8 @@ function parallel(list, opt) {
           let cpu;                                              // (Its CPU time: its last line, taken off)
           const k = text.lastIndexOf(CPU_MARK);
           if (k >= 0) { cpu = +text.slice(k + CPU_MARK.length); text = text.slice(0, k).replace(/\r?\n$/, ''); }
+          const log = /^(?: {2}\[pc\] .*\r?\n)+/.exec(text);     // (-v: the PC's log, written as the test runs, comes before its report: put after it)
+          if (log) text = text.slice(log[0].length) + '\n' + log[0].replace(/\r?\n$/, '');
           if (!/^(PASS|FAIL) /.test(text)) text = 'FAIL ' + (t.name + ' ').padEnd(8) + t.what + '\n       ! its process ended (code ' + code + ')' + (text ? '\n' + text : '');
           else if (code !== 0 && text.startsWith('PASS ')) text = 'FAIL' + text.slice(4) + '\n       ! its process ended (code ' + code + ') after its report';   // (Its exit failed)
           done[i] = { ok: code === 0 && text.startsWith('PASS '), text };
