@@ -14,9 +14,12 @@
 ; key code (0: none) and a mouse packet (0: none).  With nothing to give, it doesn't answer its address (E_IO here),
 ; so a look that finds nothing costs an address byte.  Its key codes are the IBM PC/AT's key numbers (bit 7: a
 ; release), its packets the PS/2 mouse's.
-;   Every POLL ticks (67 times a second) it's read till it has nothing (DRAIN reads at most); after QUIET looks with
-; nothing (2 s), every POLL_IDLE (10 times a second), till something comes, so the first key after a quiet spell
-; waits a tenth of a second at most.  A look that finds nothing costs an address byte on the bus.  Then:
+;   It's read till it has nothing (DRAIN reads at most), every POLL ticks (100 times a second) while someone's at it: for
+; QUIET looks after a key (2 s), QUIET_MOUSE after a move (1/4 s).  After those, and at once after an Enter, every
+; POLL_IDLE (20 times a second), till something comes: a line's given then, and the program's at work on it (its first
+; words the sooner: a look costs it some 2,000 cycles, more than half the scheduler's); the next key waits a twentieth of a
+; second at most, and the controller holds five letters.  A look that finds nothing costs an address byte on the bus.
+; Then:
 ;   * The keys go to the console's keyboard, #k/kbin, as a PC terminal (xterm) sends them: the characters (the US
 ;     layout: km_plain, km_shift), with Shift and Caps Lock; Ctrl (a letter's control character; Ctrl-Space and
 ;     Ctrl-2 NUL, Ctrl-3 to Ctrl-7 ESC to US, Ctrl-8 and Ctrl-? DEL, Ctrl-/ US); Alt, either, an ESC first; Enter CR,
@@ -46,12 +49,13 @@
 SMC_ADDR        = $42           ; The controller's address on the I2C bus
 LOOKS           = 3             ; Times the controller is looked for as kdev starts, before it's taken as not there
                                 ;   (half a second, 1.5 and 2.5 seconds on: done before the first prompt)
-POLL            = 3             ; Ticks between looks (67 a second) ...
-POLL_IDLE       = 20            ;   and after QUIET of them with nothing (10 a second)
-QUIET           = 134           ; (2 s of looks)
+POLL            = 2             ; Ticks between looks (100 a second) ...
+POLL_IDLE       = 10            ;   and after QUIET of them with nothing, or an Enter (20 a second)
+QUIET           = 200           ; (2 s of looks: a key's) ...
+QUIET_MOUSE     = 25            ;   (1/4 s: a mouse's move's)
 KBD_WAIT        = 50            ; Ticks between looks for the console's keyboard, till there is one
 DRAIN           = 16            ; Reads at most a look (a key code and a packet each)
-MOUSE_POLLS     = 34            ; Looks before the mouse's mode is read (half a second: it resets itself)
+MOUSE_POLLS     = 50            ; Looks before the mouse's mode is read (half a second: it resets itself)
 KOUT_MAX        = 64            ; The keys' bytes, a write to #k/kbin at most
 R_MOUSE_MODE    = $20           ; The controller's registers: the mouse's mode asked for (0, 3 a wheel, 4 five
 R_MOUSE_ID      = $22           ;   buttons) ... and given ...
@@ -68,6 +72,8 @@ M_SHIFT         = $03           ; The modifiers (km_mod's bits, left and right):
 M_CTRL          = $0C           ;   Ctrl ...
 M_ALT           = $30           ;   Alt
 K_CAPS          = 30            ; Key numbers: Caps Lock ...
+K_ENTER         = 43            ;   Enter ...
+K_PAD_ENTER     = 108           ;   the keypad's ...
 K_NUM           = 90            ;   Num Lock ...
 K_SCROLL        = 125           ;   Scroll Lock
 BS              = $08
@@ -211,7 +217,8 @@ kbd_open:
 ; The controller
 
 ; A look: read till there's nothing (DRAIN reads at most), each key and packet acted on; then the keys and the
-; mouse's moves sent.  Something read: QUIET looks more at POLL; nothing: one less.  (The mouse's mode read
+; mouse's moves sent.  A key pressed: QUIET looks more at POLL, or none (Enter); a move: QUIET_MOUSE at least; nothing
+; (or a key let go): one less.  (The mouse's mode read
 ; MOUSE_POLLS looks on)
 look:
             lda         mwait
@@ -229,16 +236,30 @@ look:
 @read:
             jsr         fetch
             bcs         @sent
-            lda         #QUIET
-            sta         quiet
             lda         ibuf
-            beq         :+
-            jsr         key
+            beq         @packet
+            bmi         @key
+            ldx         #QUIET
+            cmp         #K_ENTER
+            beq         @enter
+            cmp         #K_PAD_ENTER
+            bne         :+
+@enter:
+            ldx         #0
 :
+            stx         quiet
+@key:
+            jsr         key
+@packet:
             lda         msize
             beq         :+
             lda         ibuf + 1
             beq         :+
+            lda         #QUIET_MOUSE
+            cmp         quiet
+            bcc         @moved
+            sta         quiet
+@moved:
             jsr         packet
 :
             dec         drains

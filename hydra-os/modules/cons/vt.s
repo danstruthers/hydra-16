@@ -899,6 +899,7 @@ vt_write:
             bne         :+
             jsr         vt_byte
             inc         vw_k
+            jsr         vt_run                              ; (The letters after it, if it's as plain as that)
             bra         @byte
 :
             ldy         v_y                                 ; (A tile's: its rows changed kept)
@@ -911,6 +912,139 @@ vt_write:
 @done:
             jsr         tile_mark
             lda         vw_k
+            rts
+
+; The letters from iobuf's byte vw_k on, all at once: a run of them on one row, put where the cursor is as the ones before
+; were, with the screen (vid's) alone following and its cursor and colours the window's: into the row, its colours and
+; its rendition, and the screen's buffer, some 80 cycles a letter where vt_byte takes 380 (a game's sentence shows when
+; all of it's done).  Anything else (a control, the last column, a wrap, a double row, insert mode, another character
+; set, the buffer's end): nothing done, or no more: vt_byte's
+vt_run:
+            ldx         vw_k                                ; (A letter next?)
+            cpx         cnt
+            bcs         @none
+            lda         iobuf,X
+            cmp         #$20
+            bcc         @none
+            cmp         #DEL
+            bne         :+
+@none:
+            rts
+:
+            lda         fw_scr                              ; (The screen follows, and the serial port doesn't ...
+            beq         @no
+            lda         fw_ser
+            ora         v_state                             ;   no sequence, status line, wrap or DEC graphics ...
+            ora         v_sasd
+            ora         v_wrap
+            ora         scr_dec
+            ora         scr_fail
+            bne         @no
+            lda         v_mode
+            and         #VM_IRM | VM_SCNM
+            bne         @no
+            lda         v_y                                 ;   vid's cursor and colours the window's ...
+            cmp         scr_y
+            bne         @no
+            lda         v_x
+            cmp         scr_x
+            bne         @no
+            lda         v_col
+            cmp         scr_c
+            bne         @no
+            lda         v_fl
+            cmp         scr_f
+            bne         @no
+            ldx         v_gl                                ;   ASCII ...
+            lda         v_g0,X
+            cmp         #'B'
+            bne         @no
+            jsr         cur_dw                              ;   and a single row, not blank before the cursor)
+            bne         @no
+            lda         vb0
+            sta         $00
+            ldy         #META
+            lda         (vrp),Y
+            cmp         v_x
+            bcc         @no
+            lda         #SCR_BUF - 1                        ; As many as the buffer has room for (not its last: that
+            sec                                             ;   writes it), and the row, but for its last column
+            sbc         scr_n
+            clc
+            adc         v_x
+            bcs         :+
+            cmp         v_cols
+            bcc         :++
+:
+            lda         v_cols
+            dec         a
+:
+            sta         vt_n                                ; (vt_n: the column to stop before)
+            ldy         v_x
+            cpy         vt_n
+            bcc         :+
+@no:
+            rts
+:
+            ldx         vw_k
+@char:
+            lda         iobuf,X                             ; The letters into the row
+            cmp         #$20
+            bcc         @end
+            cmp         #DEL
+            beq         @end
+            sta         (vrp),Y
+            sta         v_last
+            inx
+            iny
+            cpy         vt_n
+            bcs         @end
+            cpx         cnt
+            bcc         @char
+@end:
+            sty         vt_n                                ; (Now the column after them ...
+            stx         vt_j                                ;   and the byte)
+            tya
+            ldy         #META                               ; The row's blank end, moved on if they go past it
+            cmp         (vrp),Y
+            bcc         :+
+            sta         (vrp),Y
+:
+            lda         vb1                                 ; Their colours ...
+            sta         $00
+            ldy         v_x
+            lda         v_col
+:
+            sta         (vrp),Y
+            iny
+            cpy         vt_n
+            bcc         :-
+            lda         vb2                                 ;   and rendition
+            sta         $00
+            ldy         v_x
+            lda         v_fl
+:
+            sta         (vrp),Y
+            iny
+            cpy         vt_n
+            bcc         :-
+            ldx         vw_k                                ; And to the screen
+            ldy         scr_n
+:
+            lda         iobuf,X
+            sta         scr_buf,Y
+            iny
+            inx
+            cpx         vt_j
+            bcc         :-
+            sty         scr_n
+            stx         vw_k
+            lda         vt_n
+            sta         v_x
+            sta         scr_x
+            lda         #1
+            sta         out_t
+            sta         scr_sync
             rts
 
 ; Scroll jump: the shown window written to while the serial port's painted, which is to paint it again after
@@ -4085,28 +4219,24 @@ scroll_up:
             sta         v_rbase
             bra         @in
 @move:
-            lda         su_f                                ; Else its entries moved: the first round to the last
-            sta         su_i
-            jsr         map_row
-            sta         su_r
+            lda         su_f                                ; Else its entries moved: the first round to the last, and
+            jsr         map_row                             ;   each to the one before, from the last back (vt_a: the
+            sta         vt_a                                ;   one moving; vt_a + 1: the first's place)
+            sty         vt_a + 1
+            lda         su_l
+            jsr         map_y
 @step:
-            lda         su_i
-            cmp         su_l
-            beq         @last
-            inc         a
-            jsr         map_y
             lda         (vmap),Y
-            pha
-            lda         su_i
-            jsr         map_y
-            pla
+            tax
+            lda         vt_a
             sta         (vmap),Y
-            inc         su_i
+            stx         vt_a
+            cpy         vt_a + 1
+            beq         @in
+            dey
+            bpl         @step
+            ldy         #POOL - 1                           ; (The ring's start: round to its end)
             bra         @step
-@last:
-            jsr         map_y
-            lda         su_r
-            sta         (vmap),Y
 @in:
             lda         su_l                                ; The row in at the bottom, blank
             jsr         map_row

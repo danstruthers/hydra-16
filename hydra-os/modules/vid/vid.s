@@ -155,6 +155,7 @@ attr:       .res        1                                   ; The colours writte
 wrap:       .res        1                                   ; <> 0: the last column written (the next goes below)
 vok:        .res        1                                   ; <> 0: ADDR0 is at the cursor's cell
 st:         .res        1                                   ; A sequence coming in: 0 none, 1 ESC, 2 CSI
+pend:       .res        1                                   ; The rows most of the screen's yet to be scrolled up (region_up's)
 p:          .res        2                                   ; A pointer
 t:          .res        2                                   ; Scratch (the terminal's)
 n:          .res        2                                   ; A count (the terminal's)
@@ -947,6 +948,7 @@ put_char:
             pha
             stz         cx
             jsr         line_feed
+            jsr         scroll_now
             pla
 :
             ldx         vok
@@ -1058,13 +1060,27 @@ region_most:
             cmp         t
             rts
 
-; The region's rows (stop to sbot) scrolled up a row, its last blanked.  Most of the screen: the map turned on a row
-; (VSCROLL), the rows outside it copied to the next first, the last of them first (the last row's to the one hidden
-; below the screen; the one just above the region onto its first, which goes off); a console window's 55 rows of 60,
-; some 11,000 cycles, not 110,000.  Modifies .A, .X, .Y, n, t
+; The region's rows (stop to sbot) scrolled up a row, its last blanked.  Most of the screen: only counted here (pend), so
+; that a few in a row (ESC D, ESC D: a console window's) are done as one, scroll_now, before anything else that's written
+; (w_term's) or as soon as there's no more room below the screen.  Modifies .A, .X, .Y, n, t
 region_up:
             jsr         region_most
-            bcs         @copy
+            bcs         region_copy
+            inc         pend
+            lda         rows
+            clc
+            adc         pend
+            cmp         #MAP_ROWS
+            bcs         scroll_now
+            rts
+
+; The scrolls counted (pend), if any: the map turned on as many rows (VSCROLL), the rows outside the region copied as many
+; on first, the last of them first (the screen's last to one hidden below it; the one just above the region onto its
+; first rows, which go off); a console window's 55 rows of 60, some 9,000 cycles whether it's one or four, not 110,000
+; each.  Modifies .A, .X, .Y, n, t
+scroll_now:
+            lda         pend
+            beq         @none
             lda         rows                                ; The rows below the region ...
             dec         a
 @below:
@@ -1081,11 +1097,25 @@ region_up:
             jsr         row_on
             bra         @next
 :
-            ldy         sbot                                ; (The row after its last, copied on: its new last)
+            ldy         sbot                                ; (The rows after its last, copied on: its new last ones)
+            stz         t
+@blank:
             iny
-            jmp         map_up
+            jsr         blank_row
+            inc         t
+            lda         t
+            cmp         pend
+            bcc         @blank
+            adc         top                                 ; (C = 1: + pend, less the 1)
+            dec         a
+            and         #MAP_ROWS - 1
+            sta         top
+            stz         pend
+            jmp         scroll_set
+@none:
+            rts
 
-@copy:
+region_copy:
             lda         stop
 @row:
             sta         t + 1                               ; (To this row, from the one below)
@@ -1101,10 +1131,11 @@ region_up:
             ldy         sbot
             jmp         blank_row
 
-; Screen row .A copied to the next.  OUT: .A = the row before it, N its sign.  Modifies .X, .Y, t
+; Screen row .A copied to the one pend on.  OUT: .A = the row before it, N its sign.  Modifies .X, .Y, t
 row_on:
             sta         t
-            inc         a
+            clc
+            adc         pend
             sta         t + 1
             jsr         copy_row
             lda         t
@@ -1163,7 +1194,7 @@ region_down:
             ldy         stop
             jmp         blank_row
 
-; Screen row t's cells (COLS_MAX: characters and colours) copied to row t + 1, through the data ports: 1 reads, 0
+; Screen row t's cells (COLS_MAX: characters and colours) copied to row (t + 1), through the data ports: 1 reads, 0
 ; writes (CTRL's ADDRSEL 1 a moment; DCSEL 0 all along, for the irq entry's DC_VIDEO).  Modifies .A, .X, .Y
 copy_row:
             lda         blinking                            ; (ADDR1 borrowed: the blink stopped meanwhile)
@@ -1178,16 +1209,12 @@ copy_row:
             ldx         #0
             ldy         t + 1
             jsr         cell_at
-            ldx         #COLS_MAX / 2                       ; (Two cells a time)
+            ldx         #COLS_MAX / 8                       ; (Eight cells a time)
 :
+            .repeat     16
             lda         VERA_DATA1
             sta         VERA_DATA0
-            lda         VERA_DATA1
-            sta         VERA_DATA0
-            lda         VERA_DATA1
-            sta         VERA_DATA0
-            lda         VERA_DATA1
-            sta         VERA_DATA0
+            .endrepeat
             dex
             bne         :-
 a1_back:
@@ -1721,6 +1748,22 @@ w_term:
 @byte:
             phx
             lda         iobuf,X
+            ldy         pend                                ; (Scrolls counted: done now, but at an ESC and the D after
+            beq         @put                                ;   it, maybe one more)
+            ldy         st
+            bne         :+
+            cmp         #ESC
+            beq         @put
+:
+            cpy         #1
+            bne         @now
+            cmp         #'D'
+            beq         @put
+@now:
+            pha
+            jsr         scroll_now
+            pla
+@put:
             jsr         putc
             plx
             inx
@@ -1730,6 +1773,7 @@ w_term:
             bra         @part
 
 @end:
+            jsr         scroll_now
             jsr         cursor_show
             clc
             rts

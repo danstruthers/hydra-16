@@ -489,37 +489,41 @@ check:
             lda         TK_PICKS
             bne         look
 
-; The foreground's look: task .X, if it's in the foreground, or serving a call (SCALL, not BUSY_NOSERVE) for a
-; caller in it, or the server a foreground task called last (K0_FSRV, till a foreground task calls another: the
-; work its call left it, the console's words painted, done with its caller's); and it can run (look's, but if it's
-; stopped).  IN, OUT: T = this task (.Y).  OUT: C = 1, it's picked.  Keeps .X, .Y
+; The foreground's look: task .X, if it's in the foreground, or the server a foreground task called last (K0_FSRV,
+; till a foreground task calls another: the work its call left it, the console's words painted, done with its
+; caller's), or serving a call (SCALL, not BUSY_NOSERVE) for a caller that counts the same way, however many calls
+; down (the console's words on the Vera's screen: the screen's driver, called by the console, called by a program in
+; the foreground: 2026-12-27; one call down alone before, and the driver, a tick come in its call, waited for the
+; background's turn); and it can run (look's, but if it's stopped).  IN, OUT: T = this task (.Y).  OUT: C = 1, it's
+; picked.  Keeps .X, .Y
 fore_ok:
             stx         T_REGISTER                          ; ---- The candidate
+@up:
             lda         TK_FLAGS
             and         #TF_FORE
             bne         @look
+            lda         T_REGISTER                          ; The server a foreground task called last?
+            stz         T_REGISTER                          ; ---- The kernel task's
+            cmp         K0_FSRV
+            sta         T_REGISTER                          ; ---- The one looked at
+            beq         @look
             lda         TK_BUSY                             ; Serving a call (not BUSY_NOSERVE) ...
             beq         @fno
             bmi         @fno
-            lda         TK_INCALLER
+            lda         TK_INCALLER                         ;   ... (not the kernel task's)
+            beq         @fno
             sta         T_REGISTER                          ; ---- Its caller
             lda         TK_STATE
-            cmp         #ST_CALL                            ;   ... for a caller in the foreground?
-            bne         @fno
-            lda         TK_FLAGS
-            and         #TF_FORE
-            beq         @fno
+            cmp         #ST_CALL                            ;   ... for a caller that's in it, or serves one that is?
+            beq         @up
+@fno:
+            sty         T_REGISTER                          ; ---- This task
+            clc
+            rts
+
 @look:
             lda         #TF_STOPPED
             bra         look
-
-@fno:                                                       ; Not in it: the server a foreground task called last?
-            stz         T_REGISTER                          ; ---- The kernel task's
-            cpx         K0_FSRV
-            sty         T_REGISTER                          ; ---- This task
-            beq         @look
-            clc
-            rts
 
 ; Can task .X run?  Not if it has any of the flags .A (TF_STOPPED: it's stopped; TF_FORE: the round robin's first
 ; time round).  If it's ST_READY; or a sleeper whose time has come; or blocked on a call to a task that's free now;

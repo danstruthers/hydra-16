@@ -672,10 +672,8 @@ void __fastcall__ o_walk_ahead (const char* name)
             goto told;
         }
         if (!away) {
-            if (s->dark) {
-                return;
-            }
-            v = FV_LOOK_FOR;
+            v = s->dark ? FV_FEEL_FOR : FV_LOOK_FOR;    /* (In the dark too, at its feet or nowhere: nothing said there
+                                                **   till 2026-12-27, a take's answer 1.2M cycles off and more) */
         } else if (away == 1) {                 /* (Out of reach only: walked to) */
             if (!(cmd.obj.sel | cmd.obj.n)) {
                 walk_says (name);

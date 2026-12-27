@@ -276,12 +276,14 @@ static unsigned char __fastcall__ kind_flags (unsigned char k)
 static unsigned char take_one (void);
 unsigned char take_prep (void);                 /* (Part take_which's: their stubs) */
 unsigned char take_first (void);
+#define LOOK_NONE       0xFFFF                  /* (s_look_pick's: nothing of the name, answered) */
 
 /* The UI's request answered (serve's, part things's; but what's carried listed, and a tool's wear, by their own part,
 ** 11, alone: an inventory's, a dig's every spell's) */
 unsigned char things_req (void)
 {
     unsigned char k;
+    unsigned n;
 
     hub_map (0);
     if ((k = HUB->ireq.kind) == IO_WEAR) {
@@ -295,7 +297,9 @@ unsigned char things_req (void)
     } else if ((k & ~IO_STEPS) == IO_GET && take_prep () && take_one ()) {
         return 0;                               /* (A take of one asked which, chosen here: take_one) */
     } else if (k == IO_LOOK) {
-        look_on (look_pick ());                 /* (A thing looked at: part ui_requests's chooser, then part look_on's words, with no
+        if ((n = look_pick ()) != LOOK_NONE) {
+            look_on (n);
+        }                                       /* (A thing looked at: part ui_requests's chooser, then part look_on's words, with no
                                                 **   part things to come back to, four swaps less before its first letter:
                                                 **   the user's D17, 2026-11-03) */
         return 0;
@@ -3000,11 +3004,12 @@ unsigned char s_serve (void)
         }
         break;
     }
-    if (iq.result != IR_NOT_HERE && iq.result != IR_WHICH &&
+    if (iq.result != IR_NOT_HERE && iq.result != IR_WHICH && iq.result != IR_NONE &&
         (iq.kind == IO_KIT || iq.kind == IO_GET || iq.kind == IO_DROP || iq.kind == IO_HIDE ||
         iq.kind == IO_THROW || iq.kind == IO_PLACE || iq.kind == IO_EMPTY || (iq.kind >= IO_HOLD && iq.kind <= IO_NAME))) {   /* (Out of reach: nothing's moved yet; asked
-                                                **   which, nothing moved either: no light_now, nor its letters made again
-                                                **   and part tell_apart copied in, 260,000 cycles, even3's) */
+                                                **   which, or none there, nothing moved either: no light_now, nor its
+                                                **   letters made again and part tell_apart copied in, 260,000 cycles,
+                                                **   even3's; none, 2026-12-27) */
         s_light_now ();                         /* (Its light: what it holds lit) */
         changed |= iq.result == IR_OK;
     } else if (iq.result == IR_OK && (iq.kind == IO_FILL || iq.kind == IO_SHUT || iq.kind == IO_USE)) {
@@ -3467,7 +3472,7 @@ static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigne
     register const struct item* p;
     const struct kind* k;
     unsigned i = 0, x, y, px, py, dx, dy, wid;
-    unsigned char m = 0, j, r, d, sn, s = wsel & 15, pw, ps, pk, pr;
+    unsigned char m = 0, j, r, d, sn, s = wsel & 15, pw, ps, pk, pr, cn = 0;
 
     pr = 0xFE;                                  /* (The character's room, asked once a pass: none yet) */
     afar = 0;
@@ -3476,6 +3481,13 @@ static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigne
     wcomp = 0;
     if (wforce && !wnot) {
         return wforce;                          /* (A count's next, chosen already: a lot's part split off) */
+    }
+    if (wcn && *name) {                         /* (A compartment's name at all?  Else no kind in the store's asked for its
+                                                **   own by it: "look at the moon" 200,000 cycles of that before its
+                                                **   first letter, 2026-12-27) */
+        cat_map ();
+        for (cn = NCN; --cn && !named (cnouns[cn], name); ) {
+        }
     }
     hub_map (0);
     sn = HUB->pc.sn;
@@ -3501,7 +3513,7 @@ static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigne
             if (*name ? !named ((const char*) kinds + ((unsigned) pk << 5) + ((unsigned) pk << 2) + pk, name) : how != HW_IN) {
                                                 /* (The main RAM's named, the one rule, no swap; "" names none here, but
                                                 **   any in a thing: "take all from the case", 2026-11-17) */
-                if (!wcn || !*name || !(j = comp_named (pk, name))) {
+                if (!cn || !(j = comp_named (pk, name))) {
                     no[pk] = 1;
                     continue;
                 }
@@ -3676,6 +3688,14 @@ unsigned __fastcall__ s_look_pick (void)
     look_q = wcn = 1;
     n = s_pick (iq.name, iq.to == LM_AT ? HW_ANY : iq.to == LM_GO ? HW_GONE : HW_KNOWN);
     wcn = 0;
+    if (!n && iq.to != LM_GO && !(rsteps | rbody)) {
+        hub_map (0);
+        if (!HUB->ropes) {
+            text_new ();                        /* (None: look_on's answer, made here, its part not copied in for it) */
+            HUB->ireq.result = IR_NONE;
+            n = LOOK_NONE;
+        }
+    }
     return n;
 }
 

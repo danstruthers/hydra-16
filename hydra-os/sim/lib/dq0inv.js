@@ -59,7 +59,9 @@ function known() {
 // The replies: the story after each of the game's prompts ("> ", not rc's "% "), as tests/lib/dq0.js's dq0Answers
 // (the status line, the escapes and the line typed out, its wrapping undone), each { cmd, text, game: its prompt's }
 function replies(out) {
-  const s = out.replace(/\r/g, '').replace(/\x1b\[7m[\s\S]*?\x1b\[0m/g, '')
+  // (A line typed on as the last one's answered: its new letters put where the cursor's shown again, no part of the
+  // story: dq0verakeys's "... some bones." then "Floor", its "nventory" before "> inventory", 2026-12-27)
+  const s = out.replace(/\r/g, '').replace(/(\x1b\[\?25h(?:\x1b\[0m)?)\x1b\[\d+;\d+H[^\x1b\n]*/g, '$1').replace(/\x1b\[7m[\s\S]*?\x1b\[0m/g, '')
     .replace(/\x1b\[\d+;1H\x1b\[K(?:\x1b\[\?25h)?[^\x1b\n]*/g, '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
   const res = [];
   let cmd = '', ans = [], game = false;

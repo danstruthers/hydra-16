@@ -46,6 +46,14 @@ ACT_REG         = $05           ;   its activity light's register (bit 7: on) ..
 ACT_ON          = $80
 ACT_HOLD        = TICK_HZ * 3 / 10 ;   and the light on after an act (0.3 seconds: longer than storage's ACT_PING)
 
+; The half-bit delay, in the bits' loops as it is (no call: at 40 kHz a half bit is 45 cycles on a 1.8D)
+.macro      HALF_BIT
+            ldy         delay
+            beq         *+5                                 ; (Past the loop)
+            dey
+            bne         *-1
+.endmacro
+
 .zeropage
 edges:      .res        2                                   ; CA1's edges counted (the irq entry's)
 p:          .res        2                                   ; A pointer
@@ -614,7 +622,7 @@ scl_high:
             sec
             rts
 :
-            jsr         wait
+            HALF_BIT
             clc
             rts
 
@@ -624,7 +632,7 @@ scl_low:
             tsb         VIA_DDRA
             jmp         wait
 
-; The half-bit delay
+; The half-bit delay (HALF_BIT), called
 wait:
             ldy         delay
             beq         :++
@@ -634,7 +642,8 @@ wait:
 :
             rts
 
-; The byte .A sent, MSB first, and the device's ack read.  OUT: C = 0 (acked); or C = 1 (not: .A = E_IO)
+; The byte .A sent, MSB first, and the device's ack read.  A bit: SCL low for a half (SDA set at its start), high for
+; a half.  OUT: C = 0 (acked); or C = 1 (not: .A = E_IO)
 send:
             sta         bits
             ldx         #8
@@ -647,21 +656,22 @@ send:
 :
             tsb         VIA_DDRA                            ; (0: low)
 :
-            jsr         wait
+            HALF_BIT
             jsr         scl_high
             bcs         @io
-            jsr         scl_low
+            lda         #SCL
+            tsb         VIA_DDRA
             dex
             bne         @bit
             lda         #SDA                                ; Its ack: SDA let go, the device pulls it low
             trb         VIA_DDRA
-            jsr         wait
+            HALF_BIT
             jsr         scl_high
             bcs         @io
-            lda         VIA_PORTA_NH
-            pha
-            jsr         scl_low
-            pla
+            ldx         VIA_PORTA_NH
+            lda         #SCL
+            tsb         VIA_DDRA
+            txa
             and         #SDA
             bne         @io
             clc
@@ -675,20 +685,31 @@ send:
 ; A byte read, MSB first, into .A; then an ack (C = 0: more to come) or not (C = 1: the last)
 receive:
             php
+            jsr         receive8
+            plp
+            bra         ack
+
+; Its 8 bits, into bits (and .A)
+receive8:
             lda         #SDA                                ; (SDA the device's)
             trb         VIA_DDRA
             ldx         #8
 @bit:
-            jsr         wait
+            HALF_BIT
             jsr         scl_high
             lda         VIA_PORTA_NH
             lsr                                             ; (SDA, bit 1, into C)
             lsr
             rol         bits
-            jsr         scl_low
+            lda         #SCL
+            tsb         VIA_DDRA
             dex
             bne         @bit
-            plp
+            lda         bits
+            rts
+
+; ... and its ack (C = 0), or none (C = 1).  OUT: .A = the byte
+ack:
             lda         #SDA
             bcs         :+                                  ; The last: no ack (SDA let go)
             tsb         VIA_DDRA                            ; More: an ack (SDA low)
@@ -840,7 +861,9 @@ i2c_put:
             sec
             rts
 
-; .Y bytes (1 or more) read from the device at address .A into iobuf, no register first.  OUT: as i2c_put's
+; .Y bytes (1 or more) read from the device at address .A into iobuf, no register first: the input controller's answers
+; (a key code, and a mouse packet if it's asked for one: a 0 there says there's none, and is the last byte of the
+; answer, so no more are read).  OUT: as i2c_put's
 i2c_get:
             sta         addr
             sty         cnt
@@ -854,16 +877,25 @@ i2c_get:
             jsr         send
             bcs         @fail
             ldy         #0
-:
+@byte:
             phy
-            iny
-            cpy         cnt                                 ; (C = 1: the last)
-            jsr         receive
+            jsr         receive8
             ply
             sta         iobuf,Y
             iny
-            cpy         cnt
-            bne         :-
+            cpy         #2                                  ; (No packet: the last)
+            bne         :+
+            cmp         #1                                  ; (C = 0: a 0)
+            bcs         :+
+            sty         cnt
+:
+            cpy         cnt                                 ; (C = 1: the last, no ack)
+            php
+            phy
+            jsr         ack
+            ply
+            plp
+            bcc         @byte
             jsr         stop
             clc
             rts
@@ -1100,8 +1132,8 @@ c_speed:
             sec
             rts
 
-; The speed .A kHz: delay = 358 / .A - 6 loops (a half bit at .A kHz is 1790 / .A cycles; a loop is 5, and the
-; bit-banging's own is about 30), at most 255, at least 0; on a 2.0A board, at 7.16 MHz, 716 / .A - 6
+; The speed .A kHz: delay = 358 / .A - 7 loops (a half bit at .A kHz is 1790 / .A cycles; a loop is 5, and the
+; bit-banging's own is about 40), at most 255, at least 0; on a 2.0A board, at 7.16 MHz, 716 / .A - 7
 SPEED_K         = CPU_CPS_18 / 10000 + 1
 SPEED_K_20      = CPU_CPS_20 / 10000 + 1
 speed_set:
@@ -1132,7 +1164,7 @@ speed_set:
 @done:
             txa
             sec
-            sbc         #6
+            sbc         #7
             bcs         :+
             lda         #0
 :

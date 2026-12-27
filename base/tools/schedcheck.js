@@ -68,15 +68,15 @@ function oldPick(R, Y) {
           if (ok(x, TF_STOPPED)) { k0[K0.FPICK] = x; return x; }
           k0[K0.FSEEN] = TF_FORE; continue;
         }
-        const b = r[TK_BUSY];
-        if (b && b < 0x80) {
-          const c = R[r[TK_INCALLER] & 15];
-          if (c[TK_STATE] === ST.CALL && (c[TK_FLAGS] & TF_FORE)) {
-            if (ok(x, TF_STOPPED)) { k0[K0.FPICK] = x; return x; }
-            continue;
-          }
+        // (Serving, however many calls down, a caller in the foreground, or the server a foreground task called
+        // last: 2026-12-27; one call down alone before)
+        let up = x, fore = x === k0[K0.FSRV];
+        while (!fore) {
+          const b = R[up][TK_BUSY];
+          if (!b || b >= 0x80 || !(up = R[up][TK_INCALLER] & 15) || R[up][TK_STATE] !== ST.CALL) break;
+          fore = !!(R[up][TK_FLAGS] & TF_FORE) || up === k0[K0.FSRV];
         }
-        if (x === k0[K0.FSRV]) { if (ok(x, TF_STOPPED)) { k0[K0.FPICK] = x; return x; } }
+        if (fore && ok(x, TF_STOPPED)) { k0[K0.FPICK] = x; return x; }
       }
       if (!k0[K0.FSEEN]) k0[K0.FORES] = 0;
       k0[K0.FTICK] = k0[K0.TICKS];

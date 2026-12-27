@@ -263,14 +263,15 @@ function dq0AheadTest() {
 // put 4 squares into the next chunk east, facing east, not to stir for minutes (dq0Alone's way); then the game
 // left a while: the chunk east of the rat's, its nearest square past the character's reach but within the rat's (its
 // sight the most a kind's: 22 squares and its steps), made ahead (the maker's own table, ah_k and ah_f), as the rat's
-// own chunk is
+// own chunk is.  (A while: 160M cycles, not 120M: a 1.8D's maker, the game at the Vera X's console, its mouse moving, has
+// the rat's east chunk made some 129M on, its seventh of eight; 110M on at the serial port's: 2026-12-27)
 function dq0AheadDenTest() {
   const lines = ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -T', 'inventory', 'time', 'quit', 'echo $status'];
   return {
     name: 'dq0aheadden', near: ['map', 'denizens'], meaning: true,
     what: 'Dingus Quest Zero\'s chunks made ahead for the denizens too (the user\'s, 2026-11-17: made for whoever needs them, the denizens\' walks included): at seed 3 the character\'s sight made 0 and a giant rat put four squares into the next chunk east, facing east; the game left a while: the chunk east of the rat\'s, past the character\'s reach, made ahead as the rat\'s own is',
     init: 't_rc', cycles: 1500e6,
-    machine: { input: lines.map(l => '\u0101' + (l === 'time' ? '\u0100'.repeat(60) : '') + l + '\r').join('') },
+    machine: { input: lines.map(l => '\u0101' + (l === 'time' ? '\u0100'.repeat(80) : '') + l + '\r').join('') },
     expect: ['% echo $status'],
     start(m) {
       const t = this;
