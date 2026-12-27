@@ -719,8 +719,8 @@ void __fastcall__ o_walk_ahead (const char* name)
                                                 **   another named, "the torch in the sconce", "the sack in the sack",
                                                 **   the world's, but a put's of another name) */
     }
-    if (op == IO_EMPTY && e != 0xFF && cmd.other.word[0] && ix_pick (cmd.other.word, cmd.other.sel | cmd.other.n << 4, 0, 0) ==
-        e) {
+    if (op == IO_EMPTY && e != 0xFF && cmd.other.word[0] && name_is (kname (e), cmd.other.word) &&
+        ix_pick (cmd.other.word, cmd.other.sel | cmd.other.n << 4, 0, 0) == e) {
         exact = 1;                              /* ("Pour the oil into the flask of oil": the oil, not the flask, the
                                                 **   world's too: wpour.c's liquid_named, H14, 2026-11-19) */
         e = ix_pick (name, sel, op, in);

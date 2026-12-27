@@ -969,6 +969,8 @@ module.exports = {
         if (!L[0]['a pick'] || L[1]['a pick'] || L[2]['a pick'] !== L[0]['a pick']) f.push('the pick put down and taken up again not its letter back: ' + [0, 1, 2].map(i => L[i]['a pick']).join(', '));
         same(0, 2, 'taken up again');
         same(2, 3, 'carried on (the save)');
+        // (The first words of a game carried on know what's carried, the theme's things too: 2026-12-27)
+        if (!/> combine the sunstone with the moonstone\s+You reach for your backpack\./.test(raw)) f.push('carried on: the sunstone in its hand not known to the first words: ' + JSON.stringify((raw.split('> combine the sunstone with the moonstone\n')[1] || '').slice(0, 80)));
         if (Object.keys(L[3]).length < 10) f.push('the save\'s inventory short: ' + invs[3].slice(0, 300));
         same(3, 4, 'the next dungeon (kit.dat)', ['a pick', 'clothes', 'a backpack', 'a belt', 'a pouch', 'a tinderbox', 'a rope', 'a sack']);
         if (!['a pick', 'clothes', 'a backpack'].every(k => L[4][k])) f.push('the next dungeon\'s inventory not the kit: ' + invs[4].slice(0, 300));

@@ -2683,6 +2683,24 @@ tput11:
             stx         mt
 @digit:
             ldx         #32                                 ; num / 10: the remainder in .A
+@high:
+            lda         num + 3                             ; (Its high bytes 0, eight bits at a time passed over: a
+            bne         @bits                               ;   mouse's place 6,000 cycles of its report's 14,600 less)
+            cpx         #9
+            bcc         @bits
+            lda         num + 2
+            sta         num + 3
+            lda         num + 1
+            sta         num + 2
+            lda         num
+            sta         num + 1
+            stz         num
+            txa
+            sbc         #8                                  ; (C = 1: cpx's)
+            tax
+            bra         @high
+
+@bits:
             lda         #0
 @bit:
             asl         num

@@ -9176,11 +9176,13 @@ int main (int argc, char* argv[])
             things ();                          /* (The UI's: the things; after the clock's moved on for an intent,
                                                 **   so the denizens see it moved, as before the things were here) */
         }
-        hub_sleep (uf ? 8 : move.on || was_busy ? 2 : 4);  /* (Nothing under way: asleep on the doorbell, an intent
+        hub_sleep (uf || (!HUB->tpr && HUB->ui_cmd && !move.on && !was_busy) ? 8 : move.on || was_busy ? 2 : 4);
+                                                /* (Nothing under way: asleep on the doorbell, an intent
                                                 **   waking it at once; the clock on from the ticks gone.  The UI's
                                                 **   command in hand at the real paces: its jobs and its steps held
                                                 **   (ui_first's), the longer, its requests and intents waking it as
-                                                **   ever: fewer passes of its own in the answer's time, 2026-11-06) */
+                                                **   ever: fewer passes of its own in the answer's time, 2026-11-06; at
+                                                **   the turns pace too, as nothing's under way, 2026-12-27) */
     }
     event (E_BYE, 0, 0);
     return 0;

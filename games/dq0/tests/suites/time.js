@@ -179,7 +179,7 @@ function dq0HoldTest() {
       this.timer = dq0Timer(m);
       const lbl = fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
       const at = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16);
-      const burn = at('_burn_job'), flush = at('_tr_flush');
+      const burn = at('_burn_job'), flush = at('_tr_flush'), ask = at('_burn_ask');
       const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, R = this.R = {}, mult = this.mult = clockOf(m);
       // (The background's own work, each run's cycle at the normal pace: a mind deciding, the senses answering a mind's ask,
       // by their first addresses in their tasks (dq0d, dq0p); and the denizens' intents carried out, the world's: each one
@@ -229,6 +229,10 @@ function dq0HoldTest() {
           R[p.name] = { made: c, ran: 0, keys: m.dq0.bank(0)[m.dq0.layout().L.uiKeys] };
           wants[p.what] = p.name;
         }
+        // (The let go line's job due from when the world has it so, its burn_ask: a scene's taken at a pass's top alone, and
+        // a pass at the denizens' work held behind the keys may be a second long: the wait for that no hold of the job's,
+        // 2026-12-27)
+        if (R.letgo && !R.letgo.due && m.taskRam[world][ask] & 1) R.letgo.due = c;
         if (m.T === world && (cpu.PC === burn || cpu.PC === flush)) {
           const w = cpu.PC === burn ? 'burn' : 'trace', n = wants[w];
           if (n) {
@@ -265,8 +269,8 @@ function dq0HoldTest() {
         if (!(l !== null && l <= LIMIT)) f.push(n + ': run ' + l + ' cycles after it was due: held too long (at most ' + LIMIT + ')');
         if (R[n] && R[n].ran > R.letgo1) f.push(n + ': run only after the line was let go, not as the keys went on');
       }
-      const g = late('letgo');
-      notes.push('the line let go: run ' + g + ' cycles after it was due');
+      const g = R.letgo && R.letgo.ran && R.letgo.due ? R.letgo.ran - R.letgo.due : null;
+      notes.push('the line let go: run ' + g + ' cycles after it was due, ' + late('letgo') + ' after its scene was posted');
       if (!(g !== null && g <= FREE)) f.push('no keys on the line: a job ' + g + ' cycles late (at most ' + FREE + ')');
       const t = late('turns');
       notes.push('the turns pace: run ' + t + ' cycles after it was due, keys on the line');

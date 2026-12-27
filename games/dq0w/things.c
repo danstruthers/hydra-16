@@ -2943,6 +2943,12 @@ unsigned char s_serve (void)
         break;
     case IO_THEME:
         theme_kinds ();
+        hub_map (0);
+        if (HUB->resume) {                      /* (Carried on: its light and the UI's first words made as the store was
+                                                **   read in, before the theme's kinds had names: "You look for the
+                                                **   sunstone.", in its hand, till 2026-12-27) */
+            s_light_now ();
+        }
         break;
     case IO_BEGIN:
         break;
