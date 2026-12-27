@@ -44,7 +44,7 @@ const LOST_LINES = [
   ['basic </sd/0/end', 'medium error'],
   ['hylang </sd/0/hy | grep Err', 'hylang> => Error: <stream>: medium error\nhylang> => Error: /sd/0/s: medium error'],
 ];
-const lostCard = n => card(n, 'lost' + n, {
+const lostCard = name => card(0, name + '0', {                  // (name: the test's)
   'a.txt': ('a'.repeat(59) + '\n').repeat(10),
   'h.s': ' .res 600, 1\n',
   save: [1, 2, 3].map(i => i + ' REM ' + 'x'.repeat(200) + '\n').join('') + 'SAVE "/sd/0/p.bas"\n',
@@ -161,14 +161,14 @@ module.exports = {
       name: 'closelost', jsOnly: FAULTS_JS, what: 'a write the disk loses after the program\'s last WRITE (a file\'s last block, kept back till it\'s closed) is its CLOSE\'s error: cp says it and ends with 1, mv leaves the source, tee, ed, as, BASIC (SAVE, CLOSE, a program\'s end) and hylang (close, save) say it',
       init: 't_rc', cycles: 400e6,
       get machine() {
-        return { sd: [lostCard(0)], input: typed(LOST_LINES) };
+        return { sd: [lostCard('closelost')], input: typed(LOST_LINES) };
       },
       get expect() { return expected(LOST_LINES); },
     },
     {
       name: 'closelost9p', jsOnly: FAULTS_JS, what: 'the same through exportfs: a 9P client\'s Tclunk of a file whose last block the disk lost gets the error (Rerror), and the fid is gone',
       init: 't_rc', cycles: 200e6,
-      get machine() { this.nine = nineHost(LOST_9P); return { sd: [lostCard(0)], pcHost: this.nine.host, input: '\u0101exportfs &\r' }; },
+      get machine() { this.nine = nineHost(LOST_9P); return { sd: [lostCard('closelost9p')], pcHost: this.nine.host, input: '\u0101exportfs &\r' }; },
       expect: ['\n9p-done\n'],
       check() { return this.nine.results ? this.nine.results.filter(x => x.fault).map(x => x.what + ': ' + x.fault) : ['the 9P messages didn\'t end']; },
     },
@@ -185,7 +185,7 @@ module.exports = {
       name: 'keptback', jsOnly: FAULTS_JS, what: 'a block kept back for one file that can\'t be written when another file needs the buffer: the loss is the first file\'s, not the other\'s, which is written whole',
       init: 't_rc', cycles: 100e6,
       get machine() {
-        return { sd: [lostCard(0), card(1, 'kept1', { big: '0123456789abcdef'.repeat(512) })], input: typed(KEPT_LINES) };
+        return { sd: [lostCard('keptback'), card(1, 'keptback1', { big: '0123456789abcdef'.repeat(512) })], input: typed(KEPT_LINES) };
       },
       get expect() { return expected(KEPT_LINES); },
     },

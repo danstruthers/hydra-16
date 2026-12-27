@@ -74,10 +74,10 @@ const BEVENTS = [
 ];
 const BEVENTS_RUNS = BEVENTS.flatMap(t => t.runs.map(([keys, out, line], i) => ({ keys, out, line: line === undefined ? 'RUN' : line, before: i ? [] : ['NEW', ...t.p] })));
 
-function basicCard() {
+function basicCard(name) {                                  // (name: the test's, its card a file of its own)
   fs.mkdirSync(CARD_DIR, { recursive: true });
   hydrafs.setNow(0x1000);
-  const f = path.join(CARD_DIR, 'basic0.img');
+  const f = path.join(CARD_DIR, name + '0.img');
   fs.rmSync(f, { force: true });
   hydrafs.mkfs(f, 8, 'BASIC', undefined, true);
   const v = new hydrafs.Volume(f);
@@ -179,7 +179,7 @@ module.exports = {
       name: 'bsuite', what: 'BASIC\'s suite (tests/basic, docs/06-languages/hybasic.md), from a card: programs that check themselves, each its checks and none failed (arithmetic: the operators and their order, exact numbers, complex numbers, literals: E notation, &H, the # forms, .5; suffixes; a base; the number functions: exact when they can be, else DIGITS digits, RND, fractions\' and complex numbers\' parts, GCD, FIB, shifts, VAL, STR$ in a base, MKN$; comparisons, the bitwise operators on big integers, IF\'s forms, SELECT CASE; strings: their functions, MID$ =, fixed lengths, past 255, the garbage collector; arrays: TO, dimensions, used before DIM, REDIM PRESERVE, ERASE, LBOUND, SWAP; FOR\'s exact steps, DO, WHILE, EXIT, GOTO, GOSUB, RETURN label, ON, line numbers, _; the statements joined into one op, against the same worked out another way; SUBs and FUNCTIONs: by reference and by value, recursion, STATIC, SHARED, CONST, a call among a call\'s arguments, one calling another, INCLUDE; TYPE: nested records, arrays of them, copies, a field by reference, SWAP of records and elements; the places a value can be in, given to SWAP, MID$ = and procedures: fixed-length strings, arrays of them, fields, records in records, an element whose array is REDIMmed meanwhile; DATA, READ, RESTORE, CONST, OPTION BASE, DEFSTR; ON ERROR, RESUME\'s forms, ERR, ERL, ERR$, the system\'s errors; files: OPEN\'s modes, PRINT #, WRITE #, INPUT #, LINE INPUT #, INPUT$, LOF, LOC, SEEK, GET, PUT, FREEFILE, directories; the Hydra\'s: SYS and RREG, a bank of its own, machine code, FRE, SLEEP, TIMER, DATE$, TIME$, ENV$, ARG$, COMMAND$, SHELL, SHELL$, STATUS; inline assembly: ASM blocks, CALL ASM\'s labels and registers, the program\'s variables and CONSTs by name, data, a block in a SUB, a later block\'s label, a macro, .if, cheap and unnamed labels, .include and a system call, the blocks\' own bank and .bss); scripts piped into basic, their output tests/basic\'s: the errors\' messages (at the prompt, a typed program\'s by its line numbers; ASM\'s: the assembler\'s at its line, a label not there, a block not ended, past 8K, ASM at the prompt; CALL ASM at the prompt), PRINT\'s layout (zones, TAB, SPC, POS, numbers\' forms, PRINT USING\'s pictures and {} fields, WRITE, a base), the prompt (lines typed, replaced, taken out; LIST\'s ranges, labels; DELETE, CLEAR, SAVE, LOAD, RUN "f", STOP, CONT, SYSTEM), INPUT\'s answers (Redo from start, quotes, an empty line, LINE INPUT, INPUT ;)',
       init: 't_rc', cycles: 780e6,
       get machine() {
-        return { sd: basicCard(), input: 'ācd /sd/0\r' + Object.keys(BSUITE_PROGS).map(n => 'ā' + bsuiteLine(n) + '\r').join('') +
+        return { sd: basicCard('bsuite'), input: 'ācd /sd/0\r' + Object.keys(BSUITE_PROGS).map(n => 'ā' + bsuiteLine(n) + '\r').join('') +
           BSUITE_SCRIPTS.map(n => 'ābasic <' + n + '.txt\r').join('') };
       },
       get expect() {
@@ -225,13 +225,13 @@ module.exports = {
     {
       name: 'bgfx', what: 'BASIC\'s graphics on a Vera X (tests/basic/gfx.bas, from a card: it checks itself, by POINT): SCREEN 13, PSET, LINE (a line, B a box, BF a filled one), CIRCLE (and F a disc); the same through a WINDOW, which kept none of their kinds (every LINE a filled box, every CIRCLE a disc: the scale\'s slot took the statement\'s scratch), and GPRINT\'s whole text through one (4 characters of it)',
       init: 't_rc', cycles: 400e6,
-      get machine() { return { vera: true, sd: basicCard(), input: 'ācd /sd/0\r' + 'ābasic gfx.bas\r' }; },
+      get machine() { return { vera: true, sd: basicCard('bgfx'), input: 'ācd /sd/0\r' + 'ābasic gfx.bas\r' }; },
       expect: ['gfx: 21 checks, 0 failed'],
     },
     {
       name: 'bdivs', what: 'BASIC\'s division and product of integers (tests/basic/divs.bas and divs.dat, from a card: it checks itself): FIX(a / b), INT(a / b), a / b, a * b, a \\ b and a MOD b over 876 pairs (every pair of 26 integers: 0, 1, -1, the bytes\' edges, -2^31, 2^31 and past 32 bits; and 200 random pairs of every kind: integers to 30 digits, fixed decimals, fractions, complex numbers), each result\'s bytes (MKN$) as the numbers library gave them before the interpreter took the integers\' cases (7dfff75a), division by zero\'s error and FIX\'s of a complex number too',
       init: 't_rc', cycles: 1200e6,
-      get machine() { return { sd: basicCard(), input: 'ācd /sd/0\r' + 'ābasic divs.bas\r' }; },
+      get machine() { return { sd: basicCard('bdivs'), input: 'ācd /sd/0\r' + 'ābasic divs.bas\r' }; },
       expect: ['divs: 5256 checks, 0 failed'],
     },
     {

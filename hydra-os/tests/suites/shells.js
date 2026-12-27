@@ -51,9 +51,10 @@ const RC_NS = [
   ["/rom/bin/unmount /bin; '#fx/bin/newns'; ls /mnt; cat /ram/k; whatis cat", 'kept\n/bin/cat'],
 ];
 
-// A card with folders to glob: many (300 files), long (300 with names of 31), and tree (three folders of 20, and a file)
-function globCard() {
-  const dir = path.join(__dirname, '..', '..', 'obj', 'cards'), f = path.join(dir, 'rcglob0.img');
+// A card with folders to glob: many (300 files), long (300 with names of 31), and tree (three folders of 20, and a file).
+// name: the test's, its card a file of its own
+function globCard(name) {
+  const dir = path.join(__dirname, '..', '..', 'obj', 'cards'), f = path.join(dir, name + '0.img');
   fs.mkdirSync(dir, { recursive: true });
   hydrafs.setNow(0x1000);
   hydrafs.mkfs(f, 8, 'GLOB', undefined, true);
@@ -134,7 +135,7 @@ module.exports = {
     {
       name: 'rcglob', what: 'rc\'s wildcards in big folders: 300 names all there and in order, $#x and $x(n) past 255; folders in a folder, a file among them not read as one; more names than fit an error, the command not run',
       init: 't_rc', cycles: 1200e6,
-      get machine() { return { sd: globCard(), input: typed(RC_GLOB) }; },
+      get machine() { return { sd: globCard('rcglob'), input: typed(RC_GLOB) }; },
       expect: said(RC_GLOB),
     },
     {
@@ -159,7 +160,7 @@ module.exports = {
       name: 'lostwrites', jsOnly: 'the danlang emulator\'s cards don\'t go wrong', what: 'something written to a file and lost as it\'s closed (a card that refuses its data): rc\'s > and >> say so, and $status; HyForth\'s close-file gives the error, and closes it; its shell\'s status',
       init: 't_rc', cycles: 200e6,
       get machine() {
-        const [c] = globCard();
+        const [c] = globCard('lostwrites');
         c.fault = (op, n) => (op === 'w' && n > 1000 ? 'refuse' : 0);   // (The files' blocks: not the folders' or the map's)
         return { sd: [c], input: typed(LOST) };
       },
