@@ -58,8 +58,8 @@ hydra-os/games/dq0/themes/*.txt text eol=crlf
 hydra-os/games/hmchar/hmchar.hl text eol=crlf
 hydra-os/games/hmchar/hmchar.fs text eol=crlf
 hydra-os/games/hmchar/occupations.txt text eol=crlf
-hydra-os/games/dq0schol/scholar.txt text eol=crlf
-hydra-os/games/dq0town/town.txt text eol=crlf
+hydra-os/games/dq0/town/scholar.txt text eol=crlf
+hydra-os/games/dq0/town/town.txt text eol=crlf
 # surf's and textsurf's own pages (hydra-os/surfer), on the ROM disk byte for byte: the same
 hydra-os/surfer/*.idml text eol=crlf
 # Dingus Quest Zero's help, copied to the card as it is: CR LF everywhere
