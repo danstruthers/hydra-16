@@ -2746,8 +2746,10 @@ module.exports = {
         //  that step stopped, "You stop taking off the backpack.", the other of the two words, the rule's too)  (The
         //  flight's 2.5M since farlook's, 2026-12-17: the senses' look out of the parts, the denizens' turn after the
         //  torch's step ends sooner, its quiet some 2.75M cycles on at layout 0 (2.7M inside it, 2.8M past), not 3.1M;
-        //  2.0M to 2.7M give the words of 2.9M before, on the base's code too)
-        const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), LATER = [2500000, 4500000];
+        //  2.0M to 2.7M give the words of 2.9M before, on the base's code too)  (2.0M since kdev's change of 2026-12-27
+        //  (31290a57), which moved the tasks' turns: on a 2.0A the quiet ends between 2.4M and 2.5M now, on a 1.8D between
+        //  2.5M and 2.6M, and from 0.1M on till then the words are the same)
+        const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), LATER = [2000000, 4500000];
         let due = 0, text = '';
         cpu.step = v => { step(v); if (due && cpu.cyc >= due) { due = 0; a.rxQueue.unshift(...text); a.promptFrom = -1; } };
         const later = (t, c) => () => { due = cpu.cyc + c; text = t; };
