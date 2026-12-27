@@ -7,7 +7,12 @@
             .export     _ovbank
 
             .include    "zeropage.inc"
-            .include    "../dq0/ovunpack.inc"    ; (The overlays read and unpacked: ovl_unpack)
+OVL_BANKS   = OVLS                  ; (dq0p.cfg's overlays, the build's count) (The game's library, ../dq0/dq0lib.inc: ovl_load, num)
+OVL_DOT     = 0
+.define     OVL_FILE "/dq0p.ovl"
+ROM_MODULE  = 1                     ; (Its code in the paged ROM, rom.s's module: found as the library is, A1's;
+.define     ROM_NAME "dq0prom"      ;   farlook's, 2026-12-17)
+            .include    "../dq0/dq0lib.inc"
 
 BANKREG     = $00                   ; The task's RAM bank register (written: the bank at $8000; read: that bank)
 SWDEPTH     = 4                     ; Swapped parts' calls in calls, at most
@@ -18,28 +23,23 @@ ova:        .res        1           ; (.A and .X kept through a stub)
 ovx:        .res        1
 
             .bss
-_ovbank:    .res        4           ; The parts' images' banks (dq0p.cfg's OV1 ...)
+_ovbank:    .res        OVLS        ; The parts' images' banks (dq0p.cfg's OV1 ...)
 
             .include    "../dq0/swap.inc"
 
-            SWPART      1, 1                ; A look's squares seen (view.c, cast.s), its walk felt, its lamps (things.c)
-            SWPART      2, 2                ; What the character perceives made (sight.c)
-            SWPART      3, 3                ; A look one way's own record (way.c)
-            SWPART      4, 3                ; What the character keeps of a look (view.c's kept: slice 4.2's)
-            SWPART      5, 4                ; The sound layer's pulse (sound.c, pulse.s: slice 4.5's)
-            SWPART      6, 4                ; The denizens' senses answered, the sound layer read (sense.c, sound.c)
+            .include    "parts.inc"         ; (The parts and their stubs, the build's: parts.txt, ../dq0/parts.js)
 
-            SWFN        view, 1
-            SWFN        felt, 4
-            SWFN        things_lamps, 1
-            SWFN        lamp_on, 1
-            SWFN        perceive, 2
-            SWFN        way_seen, 3
-            SWFN        kept, 4
-            SWFN        pulse, 5
-            SWFN        sense_actor, 6
-            SWFN        snd_mask, 6
-            SWFN        zones_seen, 6
-            SWFN        num, 3              ; (An argument's number: the main RAM's room, 2026-11-01)
-            SWFN        light_init, 3       ; (The light layer begun: the main RAM's room, 2026-11-01)
-            SWFN        hub_attach, 3       ; (The hub attached, as it starts: the main RAM's room, 2026-11-06)
+; void __fastcall__ hub_map (unsigned char bank): the hub's bank at $8000 (hub.c's, HUB_MAP_ASM: its U, then the bank
+; register, as hub_u and hub_x have them, the bank kept in hub_cur; the world's since cmd1's, the senses' since farlook's,
+; 2026-12-17: its C some 65 cycles a call to some 25, some 400 calls in a look one way's)
+            .export     _hub_map
+            .import     _hub_cur, _hub_u, _hub_x
+            .code
+_hub_map:
+            sta         _hub_cur
+            tay
+            lda         _hub_u,y
+            sta         $FFF1
+            lda         _hub_x,y
+            sta         $00
+            rts

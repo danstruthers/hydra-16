@@ -1,386 +1,177 @@
 // make.js - Dingus Quest Zero's data files, after its build (build.js calls build): its overlays' file packed
 // (obj/games/dq0.ovp, ovlpack.js's: ld65's cut after the last overlay that has code, each bank's fill left out), so
-// the game reads no more than it needs as it starts; and its stand-in themes (themes/*.txt, in their files' order:
-// the format's in the first) made obj/games/dq0t.dat, THEME_SIZE bytes a theme (theme.h's struct theme, then its
-// words), each one checked first (the theme checker: every goal reachable, every faction placed).  A game's own theme,
-// its history's, is themegen's (games/themegen), made as the game begins in the same format and into the same record:
-// themegen's compiler is this one's, in C, and the tests hold them to the same bytes (compile, here, is theirs).
+// the game reads no more than it needs as it starts; and once every game's built (build.js calls after), its stand-in
+// themes (themes/*.txt, in their files' order: the format's in the first) made obj/games/dq0t.dat, THEME_SIZE bytes a
+// theme (theme.h's struct theme, then its words), each one compiled and checked by the game's one theme compiler,
+// themec (games/themec, C: the theme checker's every goal reachable, every faction placed), in the emulator
+// (tools/themec.js).  A game's own theme, its history's, is themegen's (games/themegen), made as the game begins in
+// the same format and compiled by the same themec into the same record.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
-const THEME_SIZE = 0x1000, HEAD = 1739, EXIT_AT = 1594, TONGUE_AT = 1595, FILE_AT = 1305, MINT_AT = 1321, TMINTS = 8, NTKINDS = 8, NPIECES = 8, NRULES = 8, TSTRATA = 8;   // theme.h's
-const TLAYERS = 3, TERAS = 6, TFACTIONS = 8, TPEOPLES = 8;
-const KIND = 37;                                                    // items.h's struct kind
-const WT_LB = 4, SQ_FT = 5;                                         // rs.h's units: a pound's quarters, a square's feet
-const STYLES = { b: 0, n: 1, m: 2, x: 3 };                          // level.h's ST_*
-const WAYS = { c: [0, 0x01], h: [0, 0x10], t: [0, 0x90], w: [0, 0x08], g: [0, 0x20], p: [0, 0x40],
-  s: [1, 0x10], f: [1, 0x80] };                                     // items.h's K_* (0), KF_* (1: its keeps)
-const MATS = ['none', 'wood', 'iron', 'steel', 'bronze', 'leather', 'cloth', 'bone', 'clay', 'stone', 'glass', 'silver',
-  'other'];                                                         // items.h's MT_*
-const CRAFTS = ['weapon', 'armour', 'metal', 'wood', 'hide', 'cloth', 'pottery', 'jewel', 'book', 'food', 'bone',
-  'stone', 'glass'];                                                // rs.h's AP_*
-const TR = ['read', 'combine', 'put', 'out', 'take'], TE = { '-': 0, open: 1, rule: 2 };   // theme.h's TR_*, TE_*
-const ENDS = { left: 0, escaped: 1, ruled: 2, died: 3 };           // theme.h's END_* and 3
-const PURPOSES = ['halls', 'keep', 'temple', 'cellars', 'crypt', 'works'];   // theme.h's P_*
-const USES = ['kitchen', 'pantry', 'barracks', 'armoury', 'chapel', 'bedchamber', 'solar', 'well room', 'cistern',
-  'gatehouse', 'guardroom', 'workshop'];                            // (The uses' words, the theme's if it has them)
-const DID = ['built', 'ruined', 'reused'];                          // theme.h's TL_*
-const ENDINGS = ['abandoned', 'conquered', 'collapsed', 'flooded', 'cursed', 'held'];   // EN_*
-const WORKS = ['keep', 'temple', 'mine', 'tomb', 'town', 'hold'];   // W_*
-const GOALS = ['none', 'artifact', 'evil', 'prisoner', 'through', 'lore', 'scourge'];  // G_*
-const AT = { h: 0, u: 1, w: 2, i: 3, f: 4 };                        // hub.h's AT_*
+// The headers' numbers (the build's, from the C as cc65 lays it out: hubgen.js), and struct theme's layout (its
+// fields' offsets: T ('file'))
+const B = require('../../tools/dq0build.js'), H = B.hub(), C = H.C;
+const { THEME_SIZE } = C;                                           // theme.h's
+const HEAD = H.size('theme');                                       // (struct theme's bytes, its words after)
+const T = p => H.off('theme', p), LEN = (s, p) => H.size(s, p);
 
 // A theme's file read: its lines, each its key and its values (a line begun with a space goes on with the last: its
-// last value, or with a bar first, more values)
-function lines(text, f) {
-  const out = [];
-  text.split(/\r?\n/).forEach((l, i) => {
-    if (!l.trim() || l.startsWith('#')) return;
-    if (/^\s/.test(l)) {
-      if (!out.length) throw new Error(`${f}: line ${i + 1}: goes on with nothing`);
-      const v = out[out.length - 1].v, t = l.trim();
-      if (t.startsWith('|')) v.push(...t.slice(1).split('|').map(s => s.trim()));   // (More values)
-      else v[v.length - 1] += ' ' + t;
-      return;
+// last value, or with a bar first, more values: ../../tools/dq0build.js's keyLines)
+const lines = (text, f) => B.keyLines(text, f);
+
+// The dispatch table's rows (actions.c's ROW (VB_*, ...)) held to actions.h's actions (the build's, from
+// commands.actions): one a verb, in its order
+function rowsSame(dir) {
+  const want = H.enums.find(e => e[0] === 'VB_NONE').filter(n => n !== 'NACTIONS');
+  const c = fs.readFileSync(path.join(dir, 'actions.c'), 'latin1').replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const have = [...c.matchAll(/\bROW[RP]?\s*\(\s*(VB_\w+)/g)].map(m => m[1]);   // (ROWR: a row with its refusals, stage 2;
+                                                                                //   ROWP: and its request, stage 3)
+  const at = want.findIndex((n, k) => have[k] !== n);
+  if (at >= 0 || have.length !== want.length) throw new Error('games/dq0/actions.c\'s rows and actions.h differ' +
+    (at >= 0 ? ': ' + want[at] + ' (actions.c has ' + (have[at] || 'none') + ')' : ': ' + have.length + ' rows'));
+}
+
+// The dispatch table's coverage report (COMMANDS-CRITIQUE.md's §4.4, step L's last, 2026-11-15): every verb's cell for
+// each kind of thing a command may name, read from its row (actions.c's ROW, ROWR, ROWP): a thing by its word, each part
+// of the place (OB_*, dq0.h).  A cell is the row's handler's (H, the verb does it: its row's takes,
+// masks[], say which parts), refused by the row (U_*, refuse.c's words, before the handler's asked), or the handler's
+// own (-: the table says nothing, the handler answers as it will; the cells the table doesn't cover yet).  Written to
+// obj/games/dq0cover.txt, a line a verb; the build's log the sums.  Nothing fails on it: a report
+function coverage(dir, objdir) {
+  const src = fs.readFileSync(path.join(dir, 'actions.c'), 'latin1').replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const OB = H.enums.find(e => e[0] === 'OB_NONE'), U = H.enums.find(e => e[0] === 'U_VERB');
+  const bits = t => /^0x/i.test(t.trim()) ? parseInt(t, 16) : [...t.matchAll(/BIT\s*\(\s*(OB_\w+)\s*\)/g)].reduce((m, x) => m | 1 << OB.indexOf(x[1]), 0);
+  const defs = {};
+  for (const m of src.matchAll(/#define\s+(\w+)\s+(\(BIT[^\n]*\)|0x[0-9A-Fa-f]+)u?/g)) defs[m[1]] = bits(m[2]);
+  const masks = /masks\[\]\s*=\s*\{([^}]*)\}/.exec(src)[1].split(',').map(t => t.trim()).map(t => t in defs ? defs[t] : bits(t));
+  const M = /enum\s*\{\s*(M_NONE[^}]*)\}/.exec(src)[1].split(',').map(t => t.trim());
+  const W = { W_CLIMB: 0x80, W_PART: 0x40 };
+  const val = t => { t = (t || '0').trim(); let v = 0;   // (A row's field: names or'd, a refusal shifted)
+    for (const p of t.split('|')) { const q = p.replace(/[()]/g, '').trim(), sh = /^(\w+)\s*>>\s*(\d+)$/.exec(q);
+      v |= sh ? (W[sh[1]] || 0) >> +sh[2] : /^\d+$/.test(q) ? +q : U.includes(q) ? U.indexOf(q) : M.includes(q) ? M.indexOf(q) : 0; }
+    return v; };
+  const rows = [...src.matchAll(/\bROW[RP]?\s*\((.*)\)[\s,]*$/gm)].map(m => m[1].split(',').map(t => t.trim())).filter(r => /^VB_/.test(r[0]));
+  const names = ['word', ...OB.slice(1).map(n => n.slice(3).toLowerCase())], u = n => U[n].slice(2).toLowerCase();
+  const sum = { H: 0, U: 0, '-': 0 }, out = ['# The dispatch table\'s cells (games/dq0/make.js\'s coverage): a verb a line, its handler, then each kind',
+    '# of thing named: H its handler\'s; yet, cant, note refused by its row (U_YET, U_CANT, U_NOTE); - the handler\'s own',
+    '# ' + names.join(' ')];
+  for (const [a, h, t, w, k, m] of rows) {
+    const cells = [];
+    if (h === 'H_POWERS' || h === 'H_NOTHING') {   // (Refused whatever's named; or seen to before the table)
+      out.push(a + ' ' + h + ' ' + (h === 'H_POWERS' ? 'refused, whatever\'s named' : 'seen to before the table'));
+      continue;
     }
-    const v = l.split('|').map(s => s.trim());
-    out.push({ key: v.shift(), v, n: i + 1 });
+    const wv = val(w) & 3, kv = val(k), mask = masks[val(m)] || 0;
+    cells.push(wv ? u(wv) : '-');
+    for (let o = 1; o < names.length; ++o) cells.push(mask >> o & 1 ? 'H' : kv ? u(kv) : '-');
+    for (const c of cells) sum[c === 'H' || c === '-' ? c : 'U']++;
+    out.push(a + ' ' + h + ' ' + cells.join(' '));
+  }
+  fs.writeFileSync(path.join(objdir, '..', 'dq0cover.txt'), out.join('\n') + '\n');
+  return 'the dispatch table: ' + rows.length + ' verbs, ' + (sum.H + sum.U + sum['-']) + ' cells: ' + sum.H + ' its handlers\', ' + sum.U +
+    ' refused by their rows, ' + sum['-'] + ' the handlers\' own (obj/games/dq0cover.txt)';
+}
+
+// The help's lines (help.txt) held to what help.c's o_help can print whole: a line read into lb (LB bytes, the last its
+// 0) a part at a time, a line longer than that said to its last space and the rest after it, the paragraph going on
+// (2026-11-17: three lines past 400 bytes were said as two paragraphs, two cut mid-word).  The parts as o_help makes
+// them; a line fails if a part has no space to end at (a word of LB - 1 letters), or "@own " (the ruleset's stance's
+// word) is cut by a part's end.  The parts (a line's, each said on after the one before) for the tests
+function helpParts(text) {
+  const LB = 400, out = [], lines = text.split('\n');
+  lines.forEach((l, n) => {
+    if (l.startsWith('#') || (!l && n === lines.length - 1)) return;
+    const parts = [], at = 'games/dq0/help.txt:' + (n + 1) + ': ';
+    let rest = l + (n < lines.length - 1 ? '\n' : '');
+    for (;;) {                                  // (o_help's parts: lb holds LB - 1 bytes of the line, the newline found
+      const nl = rest.indexOf('\n');            //   at LB - 2 at most; else said to the last space before LB - 1, not
+      if (nl >= 0 && nl < LB - 1) { parts.push(rest.slice(0, nl).replace(/\r$/, '')); break; }    // the first byte)
+      if (nl < 0 && rest.length < LB - 1) { parts.push(rest.replace(/\r$/, '')); break; }
+      const sp = rest.lastIndexOf(' ', LB - 2);
+      if (sp <= 0) throw new Error(at + 'a word ' + (LB - 1) + ' letters long, or longer: the help can\'t print it whole');
+      parts.push(rest.slice(0, sp));
+      rest = rest.slice(sp);
+    }
+    if (parts.slice(0, -1).some(p => p.endsWith('@own')) || parts.some(p => (p.match(/@own /g) || []).length > 1))
+      throw new Error(at + '"@own " cut where its parts meet, or twice in a part: the help can\'t print it whole');
+    out.push(parts);
   });
   return out;
 }
-
-// The bestiary (dq0d/kinds.txt): each kind's key, the styles it lives in, its strata (for the checker)
-function bestiary(dir) {
-  return fs.readFileSync(path.join(dir, '..', 'dq0d', 'kinds.txt'), 'latin1').split(/\r?\n/)
-    .filter(l => l.trim() && !l.startsWith('#')).map(l => l.split('|').map(s => s.trim()))
-    .map(f => ({ key: f[1], styles: f[3], strata: f[4].split('-').map(Number) }));
+function helpWhole(dir) {
+  return helpParts(fs.readFileSync(path.join(dir, 'help.txt'), 'latin1'));
 }
 
-// A theme's text compiled into its record (theme.h's struct theme, then its words: THEME_SIZE bytes): OUT { data,
-// used (its words' end), t (what it says, for the checker) }.  Throws, its line, at what's wrong
-function compile(text, f, beasts, count) {
-  const keys = beasts.map(k => k.key);
-  const b = Buffer.alloc(THEME_SIZE);
-  let words = HEAD;
-  const bad = (l, why) => { throw new Error(`${f}: line ${l.n}: ${why}`); };
-  const text_ = (l, s) => {                                         // Its words put after the record: their offset
-    const at = words;
-    if (at + s.length + 1 > THEME_SIZE) bad(l, 'more words than the theme has room for');
-    b.write(s, at, 'latin1');
-    words += s.length + 1;
-    return at;
-  };
-  const str = (l, s, at, max) => {
-    if (s.length >= max) bad(l, `"${s}" is longer than ${max - 1}`);
-    b.write(s, at, 'latin1');
-  };
-  const num = (l, s, per, max, what) => {                           // A value in rs.h's unit: the data's (pounds,
-    const n = +(s || 0) * per;                                      //   feet, pints, steps) made the game's, once
-    if (!Number.isInteger(n) || n < 0) bad(l, `${what}: ${s}?`);
-    return Math.min(n, max);
-  };
-  const range = (l, s) => {                                         // "first-last" (or one): [first, last]
-    const d = String(s || '').split('-').map(Number);
-    if (d.length === 1) d.push(d[0]);
-    if (d.length !== 2 || !d.every(Number.isInteger) || d[0] > d[1] || d[1] > 255) bad(l, `strata ${s}: first-last`);
-    return d;
-  };
-  const kinds = [], strata = [], uses = USES.slice(), peoples = [], eras = [], factions = [], layers = [];
-  const t = { mission: 0, kinds: [], pieces: [], rules: [], factions, strata, goal: null, eras };
-  let npieces = 0, nrules = 0, dens = null;
-  b[0] = count;
-  for (const l of lines(text, f)) {
-    const v = l.v;
-    switch (l.key) {
-      case 'theme': str(l, v[0], 4, 32); break;
-      case 'mission':
-        t.mission = v[0] === 'both' ? 3 : v[0] === 'rule' ? 2 : v[0] === 'escape' ? 1 : bad(l, 'escape, rule or both');
-        b[1] = b[1] & 0xC0 | t.mission;
-        break;
-      case 'start':                                                 // (How the character came in: theme.h's TM_FELL)
-        if (v[0] !== 'walked' && v[0] !== 'fell') bad(l, 'walked or fell');
-        b[1] |= v[0] === 'fell' ? 0x80 : 0;
-        break;
-      case 'wayin':                                                 // (The way in open behind it: theme.h's TM_OPEN)
-        if (v[0] !== 'open') bad(l, 'open, or no line');
-        b[1] |= 0x40;
-        t.wayin = true;
-        break;
-      case 'wayout':                                                // (Another way out's stratum: theme.h's exit_sn)
-        if (!(+v[0] >= 1 && +v[0] <= 63)) bad(l, 'another way out\'s stratum: 1 to 63');
-        t.exitSn = b[EXIT_AT] = +v[0];
-        break;
-      case 'story': b.writeUInt16LE(text_(l, v[0]), 776); break;
-      case 'stratum':
-        if (strata.length >= TSTRATA || !/^[bnmx]{1,2}$/.test(v[1] || '')) bad(l, 'a name, and one or two styles');
-        if (v[2] && !/^(halls|keep|temple|cellars|crypt|works)( fortified| open)?$/.test(v[2])) {
-          bad(l, 'a purpose: halls, keep, temple, cellars, crypt or works, maybe fortified or open');
-        }
-        strata.push(v);
-        break;
-      case 'rooms':
-        if (v.length !== 8) bad(l, 'eight words for rooms');
-        v.forEach((w, k) => str(l, w, 212 + 16 * k, 16));
-        break;
-      case 'uses':
-        if (v.length !== USES.length) bad(l, `${USES.length} words for the uses`);
-        v.forEach((w, k) => { uses[k] = w; });
-        break;
-      case 'light': str(l, v[0], 340, 40); break;
-      case 'denizens': {
-        let m = 0;
-        for (const k of v[0].split(/\s+/)) {
-          if (k === '*') m = 0xFFFFFFFE;
-          else if (keys.indexOf(k) < 0) bad(l, `no denizen ${k} in dq0d/kinds.txt`);
-          else m |= 1 << (keys.indexOf(k) + 1);
-        }
-        dens = m >>> 0;
-        break;
-      }
-      case 'kind': {
-        if (kinds.length >= NTKINDS || v.length < 8) bad(l, 'a kind: name, ways, weight, bulk, how far seen, ...');
-        const at = 384 + KIND * kinds.length, mat = MATS.indexOf(v[5]), craft = CRAFTS.indexOf(v[6]);
-        if (mat < 0 || craft < 0) bad(l, 'its material or its craft');
-        str(l, v[0], at, 14);
-        let flags = 0, keeps = 0;
-        for (const c of v[1] === '-' ? '' : v[1]) {
-          if (!WAYS[c]) bad(l, `a way ${c}`);
-          if (WAYS[c][0]) keeps |= WAYS[c][1]; else flags |= WAYS[c][1];
-        }
-        if (v[8] && !(keeps & 0x10)) {          // (Room: a container's, keeping things whole and small)
-          flags |= 0x01;
-          keeps |= 0x03;
-        }
-        if (+v[4] % SQ_FT) bad(l, `how far off it's made out: feet, a square's ${SQ_FT} each`);
-        b[at + 14] = flags;
-        b[at + 15] = num(l, v[2], WT_LB, 255, 'its weight, pounds (to a quarter)');
-        b[at + 16] = num(l, v[3], 1, 255, 'its bulk, pints');
-        b[at + 17] = num(l, v[8], 1, 255, 'its room, pints');
-        b.writeUInt16LE(num(l, v[9], WT_LB, 0xFFFF, 'the weight it bears, pounds (to a quarter)'), at + 18);
-        b[at + 22] = num(l, v[4], 1, 15 * SQ_FT, 'how far off it\'s made out, feet') / SQ_FT;   // (Squares)
-        b[at + 31] = mat;
-        b[at + 32] = craft;
-        b.writeUInt16LE(num(l, v[7], 4, 0xFFFF, 'its worth, pennies (to a farthing: 2.25)'), at + 33);   // (Farthings)
-        b[at + 35] = keeps;
-        kinds.push(v[0]);
-        t.kinds.push({ name: v[0], fixed: (keeps & 0x80) !== 0 });
-        break;
-      }
-      case 'piece': {
-        const k = kinds.indexOf(v[0]), d = (v[1] || '').split('-').map(Number), at = 680 + 5 * npieces;
-        if (npieces >= NPIECES || k < 0 || d.length !== 2 || !(d[0] <= d[1])) bad(l, 'a piece: kind, strata ...');
-        [k, d[0], d[1], v[2] === '-' ? 0xFF : num(l, v[2], 1, 30, 'concealed, steps'), +(v[3] || 1)]
-          .forEach((x, i) => { b[at + i] = x; });
-        const era = v[4] && v[4] !== '-' ? +v[4] : 0;
-        if (!Number.isInteger(era) || era > TERAS) bad(l, `its era ${v[4]}`);
-        b[1112 + npieces] = era;
-        t.pieces.push({ kind: k, d0: d[0], d1: d[1], qty: +(v[3] || 1), era, guard: v[5] && v[5] !== '-' ? v[5] : null, l, i: npieces });
-        ++npieces;
-        break;
-      }
-      case 'rule': {
-        const verb = TR.indexOf(v[0]), at = 720 + 7 * nrules, kind = s => {
-          const k = kinds.indexOf(s);
-          if (k < 0) bad(l, `no kind ${s} of the theme's`);
-          return k;
-        };
-        let a, bb = 0xFF, c = 0xFF, effect = 0, w;
-        if (nrules >= NRULES || verb < 0) bad(l, 'a rule: read, combine, put, out or take');
-        if (verb === 0) [a, w] = [kind(v[1]), v[2]];
-        else if (verb === 1) {
-          const m = /^(.+?)\s*\+\s*(.+?)\s*=\s*(.+)$/.exec(v[1]) || bad(l, 'combine X + Y = Z');
-          [a, bb, c, w] = [kind(m[1]), kind(m[2]), kind(m[3]), v[2]];
-        } else if (verb === 2) [a, bb, effect, w] = [kind(v[1]), kind(v[2]), TE[v[3]], v[4]];
-        else [a, effect, w] = [kind(v[1]), TE[v[2]], v[3]];
-        if (effect === undefined || !w) bad(l, 'its effect (- open rule) and its words');
-        [verb, a, bb, c, effect].forEach((x, i) => { b[at + i] = x; });
-        b.writeUInt16LE(text_(l, w), at + 5);
-        t.rules.push({ verb, a, b: bb, c, effect });
-        ++nrules;
-        break;
-      }
-      case 'lock': b.writeUInt16LE(text_(l, v[0]), 778); break;
-      case 'opened': b.writeUInt16LE(text_(l, v[0]), 780); break;
-      case 'ending':
-        if (ENDS[v[0]] === undefined) bad(l, 'an ending: escaped, ruled, died or left');
-        b.writeUInt16LE(text_(l, v[1]), 782 + 2 * ENDS[v[0]]);
-        if (v[0] === 'left') t.leftWords = true;
-        break;
-      // ---- The history (HISTORY.md): the record keeps what the engine builds by; the rest is the file's to read
-      case 'seed': case 'region': break;
-      // ---- Why the character came, and what solving brings (the plan's step 7): the file's to read (dq0acct's), not the record's
-      case 'why':
-        if (GOALS.indexOf(v[0]) < 1 || !v[1]) bad(l, 'why: its goal kind, its reason, its patron');
-        break;
-      case 'reward':
-        if (v.length < 4 || !/^\d+$/.test(v[0]) || +v[0] > 9999 || !/^-?\d$/.test(v[1]) || !v[2] || !v[3]) {
-          bad(l, 'a reward: its pennies (9999 at most), its standing (-9 to 9), a thing (a kind of the catalogue\'s, or -), its words');
-        }
-        break;
-      case 'people':
-        if (peoples.length >= TPEOPLES || v.length < 4 || !(+v[2] >= 1 && +v[2] <= 8)) bad(l, 'a people: name, what, tongue (1-8), builds');
-        if (v.slice(4, 6).some(w => !/^[a-z]{1,8}$/.test(w))) bad(l, 'a people\'s tongue and script: a word each, 8 letters at most');
-        [4, 5].forEach((k, i) => { if (v[k]) b.write(v[k], TONGUE_AT + 72 * i + 9 * peoples.length, 'latin1'); });   // (Its tongue's and script's words: reading's)
-        peoples.push({ name: v[0], tongue: +v[2] });
-        break;
-      case 'era': {
-        const p = peoples.findIndex(x => x.name === v[0]), w = WORKS.indexOf(v[1]), e = ENDINGS.indexOf(v[2]);
-        if (eras.length >= TERAS || p < 0 || w < 0 || e < 0 || !(+v[3] >= 0 && +v[3] <= 255)) {
-          bad(l, 'an era: a people of the theme\'s, what they made, how it ended, how long ago (centuries)');
-        }
-        const at = 1082 + 5 * eras.length;
-        [p, peoples[p].tongue, w, e, +v[3]].forEach((x, i) => { b[at + i] = x; });
-        eras.push({ people: p, work: w, end: e, ago: +v[3] });
-        break;
-      }
-      case 'layer': {
-        const sn = +v[0], era = +v[1], did = DID.indexOf(v[2]);
-        if (!(sn >= 0 && sn < TSTRATA) || !(era >= 0 && era <= eras.length) || did < 0) bad(l, 'a layer: stratum, era, built ruined or reused, ...');
-        if ((layers[sn] = layers[sn] || []).length >= TLAYERS) bad(l, `more than ${TLAYERS} layers for stratum ${sn}`);
-        let work;
-        if (did === 1) work = ENDINGS.indexOf(v[3]);
-        else {
-          const p = String(v[3] || '').split(' ');
-          work = PURPOSES.indexOf(p[0]) | (p[1] === 'fortified' || (p[0] === 'keep' && p[1] !== 'open') ? 0x80 : 0);
-        }
-        if (work < 0 || (did !== 1 && (work & 0x7F) >= PURPOSES.length)) bad(l, did === 1 ? 'how it was ruined: ' + ENDINGS.join(', ') : 'its purpose');
-        layers[sn].push({ era, did, work });
-        break;
-      }
-      case 'faction': {
-        if (factions.length >= TFACTIONS || v.length < 7 || v[0].length > 11) bad(l, 'a faction: name, kinds, strata, number, leader, lair, attitude, others');
-        const ks = v[1].split(/\s+/).map(k => keys.indexOf(k));
-        if (ks.some(k => k < 0)) bad(l, `no kind ${v[1]} in dq0d/kinds.txt`);
-        const [d0, d1] = range(l, v[2]), lead = v[4] === '-' ? 0 : keys.indexOf(v[4]) + 1;
-        if (lead < 0 || !(+v[3] >= 0 && +v[3] <= 255) || !(+v[5] >= 0 && +v[5] <= 255) || !(v[6] in AT)) bad(l, 'its number, its leader (a kind, or -), its lair (a stratum), its attitude (h u w i f)');
-        const at = 1129 + 22 * factions.length;
-        b.write(v[0], at, 'latin1');
-        b.writeUInt32LE(ks.reduce((m, k) => m | 1 << (k + 1), 0) >>> 0, at + 12);
-        [d0, d1, +v[5], +v[3], lead, AT[v[6]]].forEach((x, i) => { b[at + 16 + i] = x; });
-        factions.push({ name: v[0], kinds: ks, d0, d1, lair: +v[5], leader: lead, l });
-        break;
-      }
-      case 'mint': {                                                // (2026-10-28: who struck the coins found here)
-        const era = v[2] === 'now' ? 0 : +v[2], ways = v[3] === undefined || v[3] === '-' ? '' : v[3];
-        if (b[MINT_AT] >= TMINTS || !v[0] || v[0].length > 15 || !v[1] || v[1].length > 15 || !(Number.isInteger(era) && era >= 0 && era <= TERAS) ||
-            [...ways].some(c => !'lgph'.includes(c))) {
-          bad(l, 'a mint: its name and its word (15 letters at most each), now or its era, its ways (l g p h, or -)');
-        }
-        const at = MINT_AT + 1 + 34 * b[MINT_AT]++;
-        b.write(v[0], at, 'latin1');
-        b.write(v[1], at + 16, 'latin1');
-        b[at + 32] = era;
-        b[at + 33] = [...ways].reduce((m, c) => m | 1 << 'lgph'.indexOf(c), 0);
-        break;
-      }
-      case 'goal': {
-        const g = GOALS.indexOf(v[0]);
-        if (g < 1 || !v[1] || !(+v[2] >= 0 && +v[2] <= 255)) bad(l, 'a goal: ' + GOALS.slice(1).join(', ') + '; its name; its stratum; its guardians');
-        t.goal = { kind: g, name: v[1], sn: +v[2], guard: v[3] && v[3] !== '-' ? v[3] : null, l };
-        break;
-      }
-      default: bad(l, `no key ${l.key}`);
+// pace.c's pl[] (o_pacing's: each first letter's words' lengths, a bit each) held to its pace_words (speed12, 2026-11-22:
+// a table of the build's to keep, not made as the game runs, its overlay's bank as ld65 made it)
+function paceTable(dir) {
+  const s = fs.readFileSync(path.join(dir, 'pace.c'), 'latin1');
+  const w = /static const char pace_words\[\] =([^;]*);/.exec(s), t = /static const unsigned pl\[32\] = \{[\s\S]*?\*\/([^}]*)\}/.exec(s);
+  if (!w || !t) throw new Error('games/dq0/pace.c: no pace_words or pl[32]');
+  const str = [...w[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(x => x[1]).join('').replace(/\\([0-7]{1,3})/g, (x, o) => String.fromCharCode(parseInt(o, 8)));
+  const want = new Array(32).fill(0);
+  for (let i = 0; i < str.length; i += str.charCodeAt(i) + 1) want[str.charCodeAt(i + 1) & 31] |= 1 << str.charCodeAt(i);
+  const have = t[1].split(',').map(x => x.trim()).filter(Boolean).map(x => parseInt(x, 16));
+  const at = want.findIndex((v, k) => have[k] !== v);
+  if (at >= 0 || have.length !== 32) throw new Error('games/dq0/pace.c: pl[] not pace_words\' (letter ' + at + ': 0x' +
+    want[at].toString(16).toUpperCase().padStart(4, '0') + ')');
+  // (And its po[], where each first letter's words begin, its words of a letter together, in the letters' order: o_pacing
+  // looks for a word among its letter's alone, from there till another letter's: room8, 2026-11-24)
+  const o = /static const unsigned po\[32\] = \{[\s\S]*?\*\/([^}]*)\}/.exec(s);
+  if (!o) throw new Error('games/dq0/pace.c: no po[32]');
+  const wantPo = new Array(32).fill(0), seen = new Set();
+  let last = -1;
+  for (let i = 0; i < str.length; i += str.charCodeAt(i) + 1) {
+    const c = str.charCodeAt(i + 1) & 31;
+    if (c !== last) {
+      if (seen.has(c) || c < last) throw new Error('games/dq0/pace.c: pace_words\' words of a letter not together, in the letters\' order (' + str.substr(i + 1, str.charCodeAt(i)) + ')');
+      seen.add(c);
+      wantPo[c] = i;
+      last = c;
     }
   }
-  if (!strata.length || !b[4] || !(b[1] & 3)) throw new Error(`${f}: no name, mission or strata`);
-  const faction = (l, name) => {                                    // (A faction's number, 1 ...)
-    const k = factions.findIndex(x => x.name === name);
-    if (k < 0) bad(l, `no faction ${name} of the theme's`);
-    return k + 1;
-  };
-  for (let k = 0; k < TSTRATA; ++k) {                               // (Past the last stratum, the last again)
-    const s = strata[Math.min(k, strata.length - 1)], ls = layers[k] || [];
-    b.write(s[0], 52 + 20 * k, 'latin1');
-    b[36 + 2 * k] = STYLES[s[1][0]];
-    b[37 + 2 * k] = STYLES[s[1][s[1].length - 1]];
-    const p = (s[2] || 'halls').split(' ');                         // (Its purpose: a keep fortified, unless open)
-    let purpose = PURPOSES.indexOf(p[0]) | (p[1] === 'fortified' || (p[0] === 'keep' && p[1] !== 'open') ? 0x80 : 0);
-    for (const y of ls) if (y.did !== 1) purpose = y.work;          // (Its layers' last built or reused, if it has any)
-    b[982 + k] = purpose;
-    b[1001 + k] = ls.length;
-    ls.forEach((y, i) => { [y.era, y.did, y.work].forEach((x, j) => { b[1009 + 9 * k + 3 * i + j] = x; }); });
-    const old = ls.find(y => y.era);                                // (Its age: its oldest layer's era's, else the dice)
-    b[993 + k] = old ? Math.min(255, eras[old.era - 1].ago + 1) : 0;
-  }
-  uses.forEach((w, k) => {
-    if (w.length >= 16) throw new Error(`${f}: "${w}" is longer than 15`);
-    b.write(w, 790 + 16 * k, 'latin1');
-  });
-  b[2] = npieces;
-  b[3] = nrules;
-  if (t.goal) {
-    b[990] = t.goal.kind;
-    b[991] = t.goal.sn;
-    if (t.goal.kind === 4) t.exitSn = b[EXIT_AT] = t.goal.sn;      // (A far exit: the way out that is the goal)
-    b[992] = t.goal.guard ? faction(t.goal.l, t.goal.guard) : 0;
-  }
-  for (const p of t.pieces) b[1120 + p.i] = p.guard ? faction(p.l, p.guard) : 0;
-  b[1081] = eras.length;
-  b[1128] = factions.length;
-  if (dens === null) dens = factions.reduce((m, x) => x.kinds.reduce((a, k) => a | 1 << (k + 1), m), 0) >>> 0;
-  b.writeUInt32LE(dens, 380);
-  return { data: b, used: words, t };
-}
-
-// The theme checker (HISTORY.md): every goal reachable (its mission's ending a rule can bring about, each rule's
-// things to be had: a piece put down somewhere, or a thing a rule makes from things to be had, carried if it's to be
-// carried; a far exit's stratum one there is), a way out a character can use with nothing but its legs (Q1: the way in open, or
-// another way out, a stair the maker always puts on its stratum; a sky shaft isn't counted, by dice and maybe out of reach; and
-// words for leaving), every faction placed (each of its kinds able to live somewhere in its
-// strata, by the bestiary's styles and strata, its lair among them; a piece's guardians where the piece may lie).
-// OUT: the faults, each a sentence
-function check(t, beasts, f) {
-  const faults = [], have = new Set(), made = new Set();
-  for (const p of t.pieces) if (p.qty > 0) have.add(p.kind);
-  const can = r => r.verb === 0 ? have.has(r.a) :
-    r.verb === 1 ? have.has(r.a) && have.has(r.b) && !t.kinds[r.a].fixed && !t.kinds[r.b].fixed :
-    r.verb === 2 ? have.has(r.a) && have.has(r.b) && !t.kinds[r.a].fixed : have.has(r.a) && !t.kinds[r.a].fixed;
-  for (let more = true; more;) {                                    // (What the rules make from what's to be had)
-    more = false;
-    for (const r of t.rules) if (r.verb === 1 && can(r) && !have.has(r.c)) { have.add(r.c); made.add(r.c); more = true; }
-  }
-  const ends = new Set(t.rules.filter(r => r.verb !== 0 && can(r)).map(r => r.effect));   // (Proved unread: no read rule counted, step 9's)
-  const through = t.goal && t.goal.kind === 4;
-  if ((t.mission & 1) && !ends.has(1) && !through) faults.push('its way out can\'t be opened: no rule that opens it has its things to be had');
-  if ((t.mission & 2) && !ends.has(2)) faults.push('the place can\'t be ruled: no rule that rules it has its things to be had');
-  if (through && t.goal.sn >= 255) faults.push('its far exit is on no stratum');
-  if (!t.wayin && !t.exitSn) faults.push('no way out to be had: the way in shut, and no other way out (wayin, wayout)');
-  if (!t.leftWords) faults.push('no words for leaving it unsolved (ending | left)');
-  t.rules.forEach((r, i) => { if (r.verb === 0 && r.effect) faults.push(`rule ${i + 1}: a writing read solves nothing (no puzzle needs reading: a writing's a hint)`); });
-  t.rules.forEach((r, i) => { if (!can(r)) faults.push(`rule ${i + 1} can't be done: its things aren't all to be had`); });
-  const styleOf = sn => { const s = t.strata[Math.min(sn, t.strata.length - 1)]; return s[1]; };
-  const lives = (k, sn) => sn >= beasts[k].strata[0] && sn <= beasts[k].strata[1] && [...styleOf(sn)].some(c => beasts[k].styles.includes(c));
-  for (const x of t.factions) {
-    const where = [];
-    for (let sn = x.d0; sn <= x.d1 && sn < 64; sn++) if (x.kinds.some(k => lives(k, sn))) where.push(sn);
-    if (!where.length) faults.push(`faction ${x.name}: none of its kinds lives in its strata ${x.d0}-${x.d1}`);
-    else if (!where.includes(x.lair)) faults.push(`faction ${x.name}: its lair (stratum ${x.lair}) isn't where its kinds live (${where.join(' ')})`);
-    if (x.leader && !lives(x.leader - 1, x.lair)) faults.push(`faction ${x.name}: its leader doesn't live in its lair's stratum`);
-  }
-  const guard = (name, d0, d1, what) => {
-    const x = t.factions.find(y => y.name === name);
-    if (x && (x.d1 < d0 || x.d0 > d1)) faults.push(`${what}'s guardians, ${name}, don't live where it lies (${d0}-${d1})`);
-  };
-  for (const p of t.pieces) if (p.guard) guard(p.guard, p.d0, p.d1, t.kinds[p.kind].name);
-  if (t.goal && t.goal.guard) guard(t.goal.guard, t.goal.sn, t.goal.sn, 'the goal');
-  for (const p of t.pieces) if (p.era > t.eras.length) faults.push(`${t.kinds[p.kind].name}: no era ${p.era}`);
-  return faults.map(s => f + ': ' + s);
+  const havePo = o[1].split(',').map(x => x.trim()).filter(Boolean).map(Number);
+  const bad = wantPo.findIndex((v, k) => havePo[k] !== v);
+  if (bad >= 0 || havePo.length !== 32) throw new Error('games/dq0/pace.c: po[] not pace_words\' (letter ' + bad + ': ' + wantPo[bad] + ')');
 }
 
 function build({ dir, objdir, say = () => {} }) {
-  const n = require('./ovlpack.js').pack(objdir, 'dq0').banks;
-  const beasts = bestiary(dir);
-  const files = fs.readdirSync(path.join(dir, 'themes')).filter(t => t.endsWith('.txt')).sort();
-  const themes = files.map(t => compile(fs.readFileSync(path.join(dir, 'themes', t), 'latin1'), t, beasts, files.length));
-  themes.forEach((t, i) => {                                       // (Its file's name, for popgen to read it: theme.h's file)
-    if (files[i].length > 15) throw new Error(files[i] + ': a stand-in\'s name, 15 letters at most');
-    t.data.write(files[i], FILE_AT, 'latin1');
-  });
-  const faults = themes.flatMap((t, i) => check(t.t, beasts, files[i]));
-  if (faults.length) throw new Error('the theme checker:\n  ' + faults.join('\n  '));
-  fs.writeFileSync(path.join(objdir, '..', 'dq0t.dat'), Buffer.concat(themes.map(t => t.data)));
-  return { overlays: n, themes: themes.length, words: themes.map(t => t.used) };
+  rowsSame(dir);
+  paceTable(dir);
+  const help = helpWhole(dir);
+  say('help.txt: ' + help.length + ' paragraphs, each printed whole (' + help.filter(p => p.length > 1).length + ' in parts, at a space)');
+  say(coverage(dir, objdir));
+  return { overlays: B.pack(objdir, 'dq0') };
 }
 
-module.exports = { build, compile, check, bestiary, lines, THEME_SIZE, HEAD };
+// The stand-in themes, by themec in the emulator (tools/themec.js: once every game's built, themec too), each with its
+// file's name (for popgen to read it: theme.h's file) and the count (the file's first's)
+function after({ dir, objdir, bios, say = () => {} }) {
+  const files = fs.readdirSync(path.join(dir, 'themes')).filter(t => t.endsWith('.txt')).sort();
+  const made = B.themes(files.map(t => ({ name: t, text: fs.readFileSync(path.join(dir, 'themes', t), 'latin1') })), { bios }, THEME_SIZE);
+  made.forEach((t, i) => {
+    if (files[i].length >= LEN('theme', 'file')) throw new Error(files[i] + ': a stand-in\'s name, 15 letters at most');
+    t.data[T('count')] = files.length;
+    t.data.write(files[i], T('file'), 'latin1');
+  });
+  fs.writeFileSync(path.join(objdir, '..', 'dq0t.dat'), Buffer.concat(made.map(t => t.data)));
+  say('dq0t.dat: ' + files.length + ' stand-in themes, by themec in the emulator (' + made.map(t => t.words).join(', ') + ' bytes of words)');
+  return { themes: files.length, words: made.map(t => t.words) };
+}
+
+// The stand-ins as themec makes each alone (dq0t.dat's records, their count 1 and no file's name: the tests', to hold
+// a theme compiled on the Hydra to the build's)
+function standIns(objdir) {
+  const all = fs.readFileSync(path.join(objdir, 'dq0t.dat')), out = [];
+  for (let k = 0; k < all.length; k += THEME_SIZE) {
+    const r = Buffer.from(all.subarray(k, k + THEME_SIZE));
+    r[T('count')] = 1;
+    r.fill(0, T('file'), T('file') + LEN('theme', 'file'));
+    out.push(r);
+  }
+  return out;
+}
+
+module.exports = { build, after, standIns, lines, helpParts, THEME_SIZE, HEAD };

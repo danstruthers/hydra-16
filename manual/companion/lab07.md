@@ -1,19 +1,30 @@
 # Lab 7. The Tree of Files
 
-> **THIS LAB:** Manual: Chapter 9. About 45 minutes. You need a Hydra at its `/>` prompt.
+> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 9. You need a Hydra at its `/>` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * move around the Hydra's tree of files, and say where you are;
+> * read a device through its file;
+> * make a directory appear in a second place, and take it away again.
+>
+> **Words to know:** The **tree** is the Hydra's one set of names for every disk and device, with `/` at the top.
+> A **path** is the way to a file, from directory to directory, like `/rom/lib/forth`. `..` means the directory above
+> the one you're in.
+
 ### Do
 
-1. Walk around the tree. After each line, write where you are (the prompt tells you, and so does `pwd`).
+1. Walk around the tree. First, guess where each line will take you. Then type it, and write where you really
+   are. The prompt tells you, and so does `pwd`.
 
-| I typed | Where I am now |
-|---|---|
-| `cd /rom/lib/forth` | |
-| `cd ..` | |
-| `cd ../songs` | |
-| `cd /` | |
+| I typed | My guess | Where I am now |
+|---|---|---|
+| `cd /rom/lib/forth` | | |
+| `cd ..` | | |
+| `cd ../songs` | | |
+| `cd /` | | |
 
 2. ✎ Draw the part of the tree you just walked through: `/`, `rom`, `lib`, `forth` and `songs`.
 
@@ -38,7 +49,7 @@
 |---|---|
 | `cat /dev/time` | |
 | `cat /dev/ticks` | |
-| `ls /dev` (how many names?) | |
+| `ls /dev`, and count the names | |
 
 6. `bind` makes one directory appear in another place. Try it, and undo it:
 
@@ -73,26 +84,36 @@
 
 <div class="write l2"></div>
 
-4. ✎ `/bin` is a **union**: several directories seen as one. Name two of them. If two of them have a program with
+4. ✎ `/bin` is a **union**, which means several directories seen as one. Name two of them. If two of them have a program with
    the same name, which one runs?
 
 <div class="write l2"></div>
 
 5. ✎ Each task has a **namespace** of its own. You typed `bind` at one prompt. Would a program in another window
-   see `/mnt` change? (Section 9.5 has the experiment.)
+   see `/mnt` change? Section 9.5 has the experiment.
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** Is `/dev/time` a file? Why do you think so?
+
+<div class="write"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | move around the tree with `cd`, with full paths and with `..` |
-| ☐ | read a long listing |
-| ☐ | say which disk a path is on, and how full the disks are |
-| ☐ | read a device through its file |
-| ☐ | bind one directory onto another, and take it away again |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | move around the tree with `cd`, with full paths and with `..` | 1 |
+| ☐ | draw part of the tree | 2 |
+| ☐ | read a long listing, and tell a directory from a file | 3 |
+| ☐ | say how big each disk is, and how full | 4 |
+| ☐ | read a device through its file | 5 |
+| ☐ | bind one directory onto another, and take it away again | 6 |
+| ☐ | find out with `ns` which directories make `/bin` | 7 |
 
-> **CHALLENGE:** ★ Make a directory `/ram/mybin`, put a script in it, and bind it *after* `/bin` with
+> **CHALLENGE:** ★ Make a directory `/ram/mybin`, and put a script in it. Then bind it *after* `/bin` with
 > `bind -a /ram/mybin /bin`. Can you now run the script by its name alone? Use `ns` to see your change, and
 > explain what `-a` did. What would `-b` have done?
+
+</div>

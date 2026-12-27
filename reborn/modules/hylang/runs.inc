@@ -763,7 +763,7 @@ fz_rpartial:
             bcc         fz_the
             lda         ex
             ldx         ex + 1
-            FARN        3, w_isbridge
+            FARN        8, w_isbridge
             bcs         @bound
             ldy         #0
             jsr         cell_get

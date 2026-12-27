@@ -1,5 +1,5 @@
 /*
-** search.c - (swapped part 10) a search, by its form (HOUSE.md's traps, searching and hiding; the user's, 2026-10-22):
+** search.c - (swapped part search) a search, by its form (HOUSE.md's traps, searching and hiding; the user's, 2026-10-22):
 ** "search" (about the character, as far as it sees), "search nearby", "search around" (within reach: its own square and
 ** the eight round it), "search the east wall", "search the wall ahead" (that wall's squares, for what's hidden in it),
 ** "search the floor", "search around on the floor" (the floor nearby), "search for the key", "search around for a
@@ -21,8 +21,8 @@
 #include "tell.h"
 
 #pragma local-strings (on)
-#pragma code-name ("SW10CODE")
-#pragma rodata-name ("SW10RODATA")
+#pragma code-name ("SW_search_CODE")
+#pragma rodata-name ("SW_search_RODATA")
 
 extern unsigned char finds, busy;               /* (main.c's: a search's end awaited; the character busy) */
 unsigned char __fastcall__ things (unsigned char op, const char* name);    /* (main.c's) */
@@ -66,10 +66,10 @@ unsigned char s_search_go (void)
         finds = 0;
         m.kind = I_PORTAL;
         m.who = 0;
-        m.a = PA_SEARCH;
-        m.b = SF_ROOM;
-        m.w1 = m.w2 = 0;
-        m.x[0] = m.x[1] = 0;
+        I_PORTAL_ACT (m) = PA_SEARCH;
+        I_PORTAL_WHICH (m) = I_PORTAL_SEARCH_B (SF_ROOM, 0);
+        I_PORTAL_TENTHS (m) = m.w2 = 0;
+        I_PORTAL_BAR (m) = I_PORTAL_STRIKE (m) = 0;
         if (hub_send (&m)) {
             busy = 1;
             t_prompt (0);
@@ -82,7 +82,7 @@ unsigned char s_search_go (void)
     }
     if (k == OB_WALL) {
         f = SF_WALL;
-        h = cmd.obj.lies <= H_NW ? cmd.obj.lies : HUB->pc_face;   /* (Unsaid, the wall ahead) */
+        h = cmd.obj.lies <= H_NW ? cmd.obj.lies : HUB->pc.face;   /* (Unsaid, the wall ahead) */
     } else if (!*w) {
         f = a & SR_NEAR || d ? SF_NEAR : SF_ABOUT;
     } else if (among ("floor\0ground\0", w)) {
@@ -101,18 +101,26 @@ unsigned char s_search_go (void)
     }
     if (f >= SF_FOR) {                          /* (The thing: the things' to find, and keep) */
         HUB->ireq.to = f | (d ? SF_TOUCH : 0);
-        k = things (IO_SEEK | IO_STEPS, w);
-        if (k == IR_NOT_HERE && reach_go ()) {
-            return 0;                           /* (Out of reach: walked over to it first, then again) */
+        if (reach == 12) {                      /* (Got at by the reach's steps first, the world's end of them its answer:
+                                                **   the UI bank's ans, main.c's s_kept_end) */
+            reach = 6;
+            hub_mem (UI_BANK, &m, UIREC->ans, 4);
+            hub_map (0);
+            HUB->ireq.x = m.who | (unsigned) m.a << 8;   /* (Its result, x, craft, in its first four bytes) */
+            HUB->ireq.craft = m.b;
+            k = m.kind;
+        } else {
+            k = things (IO_SEEK | IO_STEPS | IO_GO, w);
         }
-        if (k == IR_NO) {
-            return 0;                           /* (A step of the reach first: part 19's) */
+        if (k == IR_GONE || k == IR_NO) {
+            return 0;                           /* (Out of reach: walked over to it first, then again, the one path for
+                                                **   things; a step of the reach first: part reach_steps's) */
         }
         if (k != IR_OK) {
             if (d) {
                 sayf ("\nYou feel about you, but there's no %s within reach.", w);
             } else {
-                tell (T_YOU_SEE_NONE);
+                say_no (A_SEE_NO, w);
             }
             return 0;
         }
@@ -127,11 +135,11 @@ unsigned char s_search_go (void)
     finds = 0xFF;                               /* (Its end awaited: what it finds told, E_PORTAL's) */
     m.kind = I_PORTAL;
     m.who = 0;
-    m.a = PA_SEARCH;
-    m.b = f | h << 4;
-    m.w1 = t;
+    I_PORTAL_ACT (m) = PA_SEARCH;
+    I_PORTAL_WHICH (m) = I_PORTAL_SEARCH_B (f, h);
+    I_PORTAL_TENTHS (m) = t;
     m.w2 = 0;
-    m.x[0] = m.x[1] = 0;
+    I_PORTAL_BAR (m) = I_PORTAL_STRIKE (m) = 0;
     if (hub_send (&m)) {
         busy = 1;
         t_prompt (0);
@@ -154,19 +162,19 @@ void __fastcall__ s_search_said (const struct msg* m)
         "\nYou feel over the walls and the floor about you." };
     static const char* const thing[4] = { "\nYou look over the %s.", "\nYou poke through the %s.", "\nYou go through the %s.",
         "\nYou go through the %s." };
-    unsigned char w = m->w1 >> 8, t = m->b, s = w >> 4;
+    unsigned char w = E_BEAT_SEARCH_RSW (*m), t = E_BEAT_SEARCH_TOUCH (*m), s = w >> 4;
     const char* q;
 
     w &= 15;
     if (w == RSW_CORNER) {                      /* (By the north it believes in: each wall its own) */
         sayf (t ? "\nYou turn the corner, and feel along the %s wall." : "\nYou turn the corner, and work along the %s wall.",
-            head_name[believed (m->w2 << 1)]);
+            head_name[believed (E_BEAT_SEARCH_DETAIL (*m) << 1)]);
     } else if (w < RSW_END) {
         say (t ? felt[w] : lit[w]);
     } else if (w == RSW_DONE) {
         msg ("You've been over the whole room.");
     } else if (w == RSW_THING) {
-        hub_mem (KIND_BANK, lb, CATALOGUE[(unsigned char) m->w2].name, sizeof CATALOGUE[0].name);
+        hub_mem (KIND_BANK, lb, CATALOGUE[(unsigned char) E_BEAT_SEARCH_DETAIL (*m)].name, sizeof CATALOGUE[0].name);
         q = strstr (lb, " of ");
         if (t) {
             sayf (s == RC_PLAIN ? "\nYou feel over the %s." : "\nYou feel through the %s.", q && s == RC_HEAP ? q + 4 : lb);
@@ -175,8 +183,8 @@ void __fastcall__ s_search_said (const struct msg* m)
         }
     } else {
         HUB->ireq.to = (w == RSW_END ? IOS_THING : IOS_FLOOR) | (t ? SF_TOUCH : 0);
-        HUB->ireq.item = HUB->ireq.x = m->w2;
-        HUB->ireq.y = m->x[0] | (unsigned) m->x[1] << 8;
+        HUB->ireq.item = HUB->ireq.x = E_BEAT_SEARCH_DETAIL (*m);
+        HUB->ireq.y = E_BEAT_SEARCH_MX (*m) | (unsigned) E_BEAT_SEARCH_MY (*m) << 8;
         if (things (IO_SEARCH, "")) {
             q = tt ();
             msg (*q == ' ' ? q + 1 : q);

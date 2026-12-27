@@ -111,7 +111,7 @@ K_SEM_WAIT:
 @wait:
             bit         TK_NOTED
             bmi         @intr
-            FARCALL     K_TPAUSE                            ; Till a release wakes it, a note, or the time
+            jsr         K_TPAUSE                            ; Till a release wakes it, a note, or the time
             bcc         @time
             bit         TK_NOTED
             bmi         @intr

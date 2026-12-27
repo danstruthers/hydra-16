@@ -60,7 +60,7 @@ lists the parts of a 1.8D board that differ.
 | ☐ | U22 | 8 pins | MCP7940N-I/P |
 | ☐ | U25 | 16 pins | 74ACT157 |
 | ☐ | U26 | 16 pins | 74F139 |
-| ☐ | U30 to U37 | 32 pins, wide | SST39SF040 (U31, U32 and U34 programmed; the rest empty) |
+| ☐ | U30 to U37 | 32 pins, wide | SST39SF040 (U31, U32, U34 and U36 programmed; the rest empty) |
 | ☐ | U38 | 24 pins, wide | YM2151 |
 | ☐ | U41 | 16 pins | YM3012 |
 | ☐ | U42 | 14 pins | TL074 |
@@ -104,9 +104,9 @@ one of 28 (wide), nine of 32 (wide), two of 40 (wide), and one PLCC-32.
 The electrolytic capacitors must be rated for 16 V or more, and the six on the 12-volt supplies, C53, C56, C79, C80,
 C95 and C97, for 25 V.
 
-**Jumpers** (section 4.6): one on J4 (pins 1 and 2), and one on J5. J8 and J9 get none.
+**Jumpers** (section 4.6): fit one on J4 across pins 1 and 2, and one on J5. J8 and J9 get none.
 
-In all, the main board has 220 parts and 2,133 soldered joints, and every one of them goes through a hole: there's
+In all, the main board has 220 parts and 2,133 soldered joints. Every one of them goes through a hole, so there's
 nothing surface-mount on it.
 
 ## I.2 What each chip does
@@ -196,7 +196,7 @@ above. A 1.8D board has 216 parts and 2,234 joints.
 | ☐ | Parts | What |
 |---|---|---|
 | ☐ | C1 to C5 | 100 nF ceramic capacitors (104) |
-| ☐ | U1 | 74F139 (a 16-pin socket) |
+| ☐ | U1 | 74F139 (soldered straight to the card, or in a 16-pin socket if you have one) |
 | ☐ | IC1 to IC4 | HM628512BLP-5 or AS6C4008-55 RAM chips (55 ns), in 32-pin wide sockets |
 | ☐ | J1, J2 | 32-pin and 24-pin headers, under the card: they plug into the main board |
 | ☐ | J3 | 2 × 15 header: the module number's jumper |
@@ -212,26 +212,26 @@ A surface-mount card is two RAM modules:
 | ☐ | J3 | 2 × 15 header: the first module's number (IC1 to IC4) |
 | ☐ | J4 | 15-pin header: with J3, the second module's number (IC5 to IC8) |
 
-Every module needs its own number, from 0 to 14, set by its card's jumper: the design documents' page about the
+Every module needs its own number, from 0 to 14, set by its card's jumper. The design documents' page about the
 cards, `docs/02-hardware/cards.md`, shows how.
 
 ## I.6 A 1.8C board
 
 The revision before 1.8D, 1.8C, is almost the same board. Its memory, its chips' addresses and its connections are the
 same, so it runs the same HydraOS as a 1.8D board, from the same ROM files. Wherever this book has a note for a 1.8D
-board, follow it for a 1.8C board too, but for these differences:
+board, follow it for a 1.8C board too, except for these differences:
 
 | What | On a 1.8C board |
 |---|---|
 | The kernel ROM, U6 | `bios18_wdc.bin` or `bios18_rockwell.bin`, for your serial chip, as on a 1.8D board (section 4.4). |
-| Jumpers | One on **J7** (3.58 MHz), and one on **J4**, which keeps the processor's RDY line on. Without J4's jumper, the processor may never start. |
+| Jumpers | One on J7 (3.58 MHz), and one on J4, which keeps the processor's RDY line on. Without J4's jumper, the processor may never start. |
 | The serial cable | It must have the wire for pin 7. There's no CTS jumper (1.8D's J30), so with a three-wire cable the terminal stays blank. |
-| The sound | The headphones' left and right are the wrong way round. That's how the board is wired: nothing is broken. All six slots' sound reaches the jack, not only slot 0's. |
-| The power light | It's lit by a signal from the power supply, so with some supplies it's dim, or doesn't light at all, though the Hydra works. |
+| The sound | The headphones' left and right are the wrong way round. That's how the board is wired, so nothing is broken. All six slots' sound reaches the jack, not only slot 0's. |
+| The power light | It's lit by a signal from the power supply. So with some supplies it's dim, or doesn't light at all, though the Hydra works. |
 | Parts it doesn't have | R22 to R33, RN4, C80 to C93 and J30. |
 | Parts of its own | J4, and R8 to R12 and R14 to R18 (10 kΩ, 103), for the other slots' sound. |
 | Chips of another kind | U11 is a 74F08, U22 a 74F240, U59 a 74F245, and IC9 an LF353. |
-| The hardware test | Its `M`, for a RAM module that isn't there, may say that all eight data lines are wrong, not that nothing answers. |
+| The hardware test | For a RAM module that isn't there, its `M` may say that all eight data lines are wrong, not that nothing answers. |
 
 > **TIP:** If a 1.8C board starts only now and then, try 1.8D's chips in the same sockets: a 74ACT08 in U11, a 74ACT240
 > in U22 and a 74ACT245 in U59. They give the processor a stronger clock. An NJM4556A in IC9 makes headphones sound

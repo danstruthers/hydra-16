@@ -43,27 +43,6 @@ main:
             MOVW        argp, r0
             LDR         r0, notes
             jsr         NOTIFY
-            lda         argp                                ; (-l: a login shell)
-            ora         argp + 1
-            beq         @opts
-            lda         (argp)
-            cmp         #'-'
-            bne         @opts
-            ldy         #2
-            lda         (argp),y
-            bne         @opts
-            dey
-            lda         (argp),y
-            cmp         #'l'
-            bne         @opts
-            inc         login
-            lda         argp
-            clc
-            adc         #3
-            sta         argp
-            bcc         @opts
-            inc         argp + 1
-@opts:
             FARN        4, num_init                         ; The libraries
             bcc         :+
             LDR         r0, s_nolib
@@ -88,19 +67,7 @@ main:
             stz         cbase + 1
             FARN        5, heap_init
             FARN        2, prog_init
-            FARN        5, text_init
-            LDR         r0, sr_buf                          ; (stdin the console?)
-            lda         #0
-            jsr         FSTAT
-            bcs         :+
-            lda         sr_buf + SR_DEV
-            cmp         #'k'                                ; (The screen's)
-            beq         @tty
-            cmp         #'c'
-            bne         :+
-@tty:
-            inc         interactive
-:
+            FARN        5, start_up                         ; (The text; -l; stdin the console?; the banner)
             lda         login                               ; (basic -l: the login, the profile opened)
             beq         :+
             FARN        4, sh_login
@@ -361,6 +328,7 @@ getc_in:
 ; ---- Errors: .A/.X the code, from b_error (any bank, this one at $A000 again)
 
 err_entry:
+            stz         n_inpl                              ; (num.inc's operand: an error between its two calls)
             sta         err_code
             stx         err_code + 1
             jsr         code_sel

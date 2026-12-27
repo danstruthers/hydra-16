@@ -26,7 +26,7 @@
 ** capitals (CW_DEN), given before the things' in a look, so those seen first are A, B ...
 **
 ** Its code: the main RAM's what the main code reads (ldes, capb); overlay 22's the rest of the line's
-** (o_letters_in, o_what_ask, o_des_find, o_des_low, o_des_req) and the capitals' (o_cap_of, o_around); part 22's the
+** (o_letters_in, o_what_ask, o_des_find, o_des_low, o_des_req) and the capitals' (o_cap_of, o_around); part dungeon_dir's the
 ** save's.  A line's letters made its things' names as it's posted to the parser and only then (main.c's cq_st): a line
 ** with no word that may be a letter (one letter, or two an a's, a count before perhaps) let be at once.
 */
@@ -50,8 +50,12 @@
 /* ==== The main RAM's: the line's letters, made its things' names (o_letters_in's), for the requests and the resolver */
 struct ldes ldes[NDES];
 unsigned char ndes;
-unsigned char which_on;                         /* (A take's which asked, caps.c's o_which_ask: the next line its answer
-                                                **   perhaps, which_in) */
+unsigned it_id;                                 /* (The last thing named's id, "it"'s: 0 not known; resolve.c's, sway.c's
+                                                **   bind) */
+unsigned char which_on;                         /* (A question put, dq0.h's: a take's which asked, caps.c's o_which_ask, the
+                                                **   next line its answer perhaps, which_in; the letters', the shortcuts';
+                                                **   Q_HOLD, its answer's line begun, main's ui_keys: one4's, 2026-11-26) */
+unsigned q_at;
 unsigned char den_meant;                        /* (The actor a capital named, plus 1, | SWA_MEANT; 0 none: the sway's,
                                                 **   main.c's deal: "talk to B") */
 char capb[6];                                   /* (A capital's words, "(C) ": o_cap_of's, for overlay 12's look) */
@@ -126,14 +130,64 @@ unsigned char __fastcall__ o_des_thing (struct cthing* t)
     return 2;
 }
 
+/* Thing t, one the character sees lying about, chosen by the resolver (resolve.c's found: by a selector, "the closest
+** torch"; an answer to its question; a default): its id made the line's as a letter's is, so each request of the world
+** names that one ("#" and its id, des_req), not its word for the world to choose again by its own rules (the chooser
+** survey's first disagreement, COMMANDS-CRITIQUE.md's handles travel: 2026-11-07).  A denizen's, or one with no id
+** yet, let be */
+void __fastcall__ o_des_seen (const struct cthing* t)
+{
+    static const struct sitem* q;
+    static struct item it;
+
+    if (ndes >= NDES || o_des_find (t->word, 0)) {
+        return;
+    }
+    for (q = sight_copy.item; q < sight_copy.item + sight_copy.nitems; ++q) {
+        if (q->x == t->x && q->y == t->y && !strcmp (q->name, t->word)) {
+            from_hub (ITEM_BANK (q->n), &it, ITEM_AT (q->n), sizeof it);
+            if (it.id) {
+                ldes[ndes].id = it.id;
+                ldes[ndes].low = 0;
+                strcpy (ldes[ndes].word, t->word);
+                ++ndes;
+            }
+            return;
+        }
+    }
+}
+
 /* Is word w a lower-case letter's, its thing carried, for a command done with it (resolve.c's tool_ok: to hand, the world not
-** asked; but a blow's, a dig's, which want its kind)? */
+** asked; but a blow's, a dig's, which want its kind)?  Or, no letter, no state nor count said, the name of one kind and
+** one only of those it carries (the world's own copy, ix_make's uirec.ixks): carried, so to hand, the world's IO_FIND's
+** answer known, its kind in othings_x as IO_FIND gives it (| 256, carried); the first words at once, not some
+** 700,000 cycles on (the user's D17, "unlock the chest with the lockpicks", 2026-11-18).  None, or two kinds of the
+** name: the world's to find, as ever */
+#pragma static-locals (push, off)               /* (Its locals on the C stack: the UI bank's bytes copied by way of it) */
 unsigned char __fastcall__ o_des_low (const char* w)
 {
-    unsigned char k = o_des_find (w, 0);
+    struct cixk c;
+    unsigned char k = o_des_find (w, 0), n, f = 0;
 
-    return k && ldes[k - 1].low && cmd.action != VB_ATTACK_OBJECT && cmd.action != VB_BREAK_OBJECT && cmd.action != VB_DIG;
+    if (k) {
+        return ldes[k - 1].low && cmd.action != VB_ATTACK_OBJECT && cmd.action != VB_BREAK_OBJECT && cmd.action != VB_DIG;
+    }
+    if (w == cmd.obj.word ? cmd.obj.sel | cmd.obj.n : cmd.other.sel | cmd.other.n) {
+        return 0;
+    }
+    hub_mem (UI_BANK, &n, &UIREC->ixk, 1);
+    for (k = 0; k < n && k < NIXK; ++k) {
+        hub_mem (UI_BANK, &c, &UIREC->ixks[k], sizeof c);
+        if (name_is (c.name, w)) {
+            if (f++) {
+                return 0;
+            }
+            othings_x = c.kind | 0x100;
+        }
+    }
+    return f;
 }
+#pragma static-locals (pop)
 
 /* Word w the thing's own if a letter made it, from ldes[k] on: "#" and its id, as a name given is (the world chooses
 ** that one: things.c's chooser), into the hub's to (its request's); desk the letter's place plus 1, or 0 */
@@ -270,14 +324,16 @@ static unsigned char __fastcall__ line_put (char* l)
 
     a = strlen (l) + 1;
     b = olen ? olen : strlen (o) + 1;
-    olen = 0;
     if (b > INMAX + 1 || (l == queue && qlen + b - a > QMAX)) {
-        return 0;
+        return 0;                               /* (olen none: the caller's, as it's given up) */
     }
     if (l == queue) {
+        parts_in (olen ? PO_SPLIT : PO_FRONT);  /* (A list's lines kept right, parts.c's: a line kept stays kept, and one
+                                                **   made several a list, its later lines its parts, let go by a stop) */
         memmove (queue + b, queue + a, qlen - a);
         qlen += b - a;
     }
+    olen = 0;
     memcpy (l, o, b);
     return 1;
 }
@@ -287,13 +343,22 @@ static unsigned char __fastcall__ line_put (char* l)
 ** one's capital where its thing's word was ("take the torch": "take the F"), its letters made names as any line's, 1;
 ** else 0, the question let go */
 typedef char which_fits[sizeof UIREC->which_l == INMAX + 1 ? 1 : -1];
+
 void __fastcall__ o_letters_in (char* l);
 static unsigned char __fastcall__ which_in (char* l)
 {
     static char* p;
     static unsigned char n, k, i, j, len;
+    static unsigned wx, wy;
 
     for (p = l; *p == ' '; ++p) {
+    }
+    if (!strncmp (p, "the ", 4)) {
+        for (p += 4; *p == ' '; ++p) {          /* ("the shield", "the closest") */
+        }
+    }
+    if (!strncmp (p, "side ", 5)) {
+        p += 5;                                 /* ("side pocket": "pocket", a stow's place, 2026-11-17) */
     }
     for (len = 0; p[len] && p[len] != ' '; ++len) {
     }
@@ -304,9 +369,16 @@ static unsigned char __fastcall__ which_in (char* l)
     }
     from_ui (&n, &UIREC->which_n, 1);
     k = 0xFF;
-    j = len <= 2 && (n & 0x80 ? islower (*p) : isupper (*p)) ? let_at (p, len) : NLET;   /* (Stowed, where: a lower-case
+    j = len <= 2 && (n & WN_STOW ? islower (*p) : isupper (*p)) ? let_at (p, len) : NLET;   /* (Stowed, where: a lower-case
                                                 **   letter; which, a capital) */
-    for (i = 0; i < (n & 0x7F); ++i) {
+    if (n & (WN_SEEN | WN_PLACE)) {
+        k = which_way (p, len, n & 0x1F);          /* (The resolver's, of things seen; choose.c's, of doors: "left",
+                                                **   "north", "closest") */
+        if (k < 0xFE) {
+            goto chosen;
+        }
+    }
+    for (i = 0; i < (n & 0x1F); ++i) {
         from_ui (o, UIREC->which_w[i], sizeof UIREC->which_w[0]);
         if (j < NLET ? (unsigned char) o[sizeof UIREC->which_w[0] - 1] == j : len == 1 && *p == '1' + i) {
             k = i;                              /* ("F", "2") */
@@ -314,13 +386,24 @@ static unsigned char __fastcall__ which_in (char* l)
             k = k == 0xFF ? i : 0xFE;           /* ("spent": the one whose words have it, it alone) */
         }
     }
-    if (k >= (n & 0x7F)) {
+    if (k >= (n & 0x1F)) {
         return 0;
     }
+chosen:
     from_ui (o, UIREC->which_w[k], sizeof UIREC->which_w[0]);
     j = o[sizeof UIREC->which_w[0] - 1];
+    wx = *(unsigned*) (o + 15);                 /* (A door's or an opening's square: WN_PLACE's) */
+    wy = *(unsigned*) (o + 17);
     from_ui (o, UIREC->which_l, INMAX + 1);
-    if (n & 0x80) {                             /* ("put j in" and its letter: "put j in f") */
+    if (n & WN_PLACE) {
+        goto put;                               /* (The line as it was, its door chosen: pick_x, pick_y) */
+    }
+    if (n & WN_STOW) {                          /* ("put j in" and its letter: "put j in f"; the pack's side pocket by its
+                                                **   name, "put j in the side pocket", 2026-11-17) */
+        if (j == WN_POCKET) {
+            strcat (o, " the side pocket");
+            goto put;
+        }
         if (j >= NLET) {
             return 0;
         }
@@ -329,6 +412,10 @@ static unsigned char __fastcall__ which_in (char* l)
     }
     from_ui (w, UIREC->which_o, sizeof w);
     w[sizeof w - 1] = 0;
+    if (!*w && j < NLET) {                      /* (Its thing unsaid, "take": the capital after it, "take E") */
+        let_text (strcat (o, " ") + strlen (o), j, 'A');
+        goto put;
+    }
     len = strlen (w);
     for (p = o + strlen (o); p > o && (strncmp (p, w, len) || (p[-1] != ' ') || (p[len] && p[len] != ' ')); --p) {
     }
@@ -343,11 +430,29 @@ put:
         return 0;
     }
     o_letters_in (l);                           /* (Its letter made its thing's name, as any line's) */
+    if (n & WN_PLACE) {
+        pick_x = wx;                            /* (For o_pick, as the line's carried out: choose.c's) */
+        pick_y = wy;
+    }
     return 1;
 }
 
 /* Line l's letters made its things' names (its every line's, as it's posted, before the parser has it); the answer to
 ** the question asked (a letter alone, one it offered) made its command ("d": "drop d") first */
+/* Each line's own hold in the one give-way from its Enter, and a held line's as it's taken up again (the hub's
+** ui_enter: gw2's; here, the overlay's, not the main RAM's, gw3's).  Its byte on the C stack: the overlay's own
+** statics are in the bank window, the hub's as it's copied */
+#pragma static-locals (push, off)
+static void enter_count (void)
+{
+    unsigned char e;
+
+    hub_mem (0, &e, (const void*) &HUB->ui_enter, 1);
+    ++e;
+    hub_mem (0, (void*) &HUB->ui_enter, &e, 1);
+}
+#pragma static-locals (pop)
+
 void __fastcall__ o_letters_in (char* l)
 {
     static const char joins[] = "in\0into\0inside\0on\0onto\0from\0with\0at\0to\0and\0then\0under\0over\0down\0up\0off\0"
@@ -359,16 +464,19 @@ void __fastcall__ o_letters_in (char* l)
     static unsigned char nt, i, j, e, n, c, nd, loaded, up, ok, ns;
     static unsigned id;
 
+    enter_count ();
     if (cq_st) {
         return;                                 /* (Posted already: its letters made names then) */
     }
     den_meant = 0;
-    if (which_on) {
+    pick_x = 0;                                 /* (A door chosen: for the line made again only, which_in's) */
+    if (which_on & 1) {
         which_on = 0;
         if (which_in (l)) {
             return;                             /* (The answer: the command asked about, on that one) */
         }
     }
+    which_on = 0;                               /* (Another question's answer come, or not: this line its own as ever) */
     for (ns = nd = nt = 0, p = l; *p && nt < sizeof ts; ) {  /* (Its words; nd, one after the first that may be a letter) */
         if (*p == ' ') {
             ++p;
@@ -534,7 +642,7 @@ unsigned char o_what_ask (void)
             continue;
         }
         f = ix[e].flags;
-        if (a == IO_DON) {
+        if (a == IO_DON || a == IO_DON_WORN) {  /* (Equip's, wear's: one worn not, of a kind that's worn) */
             from_ui (&f, &UIREC->ixks[ix[e].kind].flags, 1);
             f = (f & K_WEAR) && !(ix[e].flags & CX_WORN);
         } else {
@@ -556,6 +664,7 @@ unsigned char o_what_ask (void)
     }
     strcpy (p, "]");
     strcpy (asked, cl);
+    ask_put (2);                                /* (A question put: its answer's line begun, main's ui_keys) */
     msg (o);
     return 1;
 }
@@ -566,10 +675,82 @@ unsigned char o_what_ask (void)
 #pragma rodata-name (pop)
 #pragma code-name (pop)
 
-/* ==== Part 22's (seldom: the save, its start) */
-#pragma code-name (push, "SW22CODE")
-#pragma rodata-name (push, "SW22RODATA")
-#pragma bss-name (push, "SW22RODATA")
+/* ==== Overlay 24's (its room: COMMANDS-CRITIQUE.md's 5.1, step B, 2026-11-07): "it" and "take all" by their things'
+** ids, the line's handles as a letter's are */
+#pragma code-name (push, "OV24CODE")
+#pragma rodata-name (push, "OV24RODATA")
+#pragma data-name (push, "OV24BSS")
+#pragma bss-name (push, "OV24BSS")
+
+#pragma static-locals (push, off)
+/* The store's record n's thing's id (by way of the C stack: the store's bank in the window as it's read) */
+static unsigned __fastcall__ rec_id (unsigned n)
+{
+    unsigned id;
+
+    hub_mem (ITEM_BANK (n), &id, &ITEM_AT (n)->id, sizeof id);
+    return id;
+}
+
+/* Is id n a letter's, its thing carried (the UI bank's low)? */
+static unsigned char __fastcall__ carried (unsigned n)
+{
+    unsigned low[NLET];
+    unsigned char k;
+
+    hub_mem (UI_BANK, low, UIREC->low, sizeof low);
+    for (k = 0; k < NLET && low[k] != n; ++k) {
+    }
+    return k < NLET;
+}
+#pragma static-locals (pop)
+
+/* Word w's thing made the line's handle, as a letter's is (its "#" and id in the world's requests, des_req), by n: an id,
+** if that thing's still carried or in sight ("it": resolve.c's it_id); or, | LT_REC, the store's record n's ("take all"'s:
+** each one's id as it's listed); not if the word has a handle already, or there's no room.  Its id (0: none, or gone; by
+** its name, the world's to choose, as ever).  n 0: the id of the word's handle, a thing's (0 none: resolve.c's it_id) */
+unsigned __fastcall__ o_des_add (const char* w, unsigned n)
+{
+    static const struct sitem* q;
+    static struct ldes* d;
+    static unsigned id;
+    static unsigned char k, h;
+
+    for (d = ldes, h = ndes; h && strcmp (d->word, w); --h, ++d) {   /* (The word's handle, if it has one: h) */
+    }
+    if (!n) {
+        return h && d->id < CAP_DEN (0) ? d->id : 0;
+    }
+    id = 0;
+    if (n & LT_REC) {
+        id = rec_id (n & ~LT_REC);
+    } else if (carried (n)) {
+        id = n;
+    } else {
+        for (q = sight_copy.item, k = sight_copy.nitems; k; --k, ++q) {   /* (Lying in sight) */
+            if (rec_id (q->n) == n) {
+                id = n;
+            }
+        }
+    }
+    if (id && !h && ndes < NDES && strlen (w) < sizeof d->word) {
+        d->id = id;
+        d->low = 0;
+        strcpy (d->word, w);
+        ++ndes;
+    }
+    return id;
+}
+
+#pragma bss-name (pop)
+#pragma data-name (pop)
+#pragma rodata-name (pop)
+#pragma code-name (pop)
+
+/* ==== Part dungeon_dir's (seldom: the save, its start) */
+#pragma code-name (push, "SW_dungeon_dir_CODE")
+#pragma rodata-name (push, "SW_dungeon_dir_RODATA")
+#pragma bss-name (push, "SW_dungeon_dir_RODATA")
 
 #define LETS        (offsetof (struct uirec, cap) + sizeof UIREC->cap - offsetof (struct uirec, low))
 typedef char lets_fit[offsetof (struct uirec, lowt) == offsetof (struct uirec, low) + sizeof UIREC->low &&
@@ -604,7 +785,7 @@ void __fastcall__ s_letters_keep (int fd, unsigned char back)
 }
 
 /* The names given, the shortcuts and the letters read back from the save (after its header; fd -1: none, a new game's:
-** main.c's, part 1's room) */
+** main.c's, part start_end's room) */
 void __fastcall__ s_keeps_back (int fd)
 {
     names_keep (fd, 1);

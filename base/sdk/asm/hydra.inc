@@ -12,7 +12,7 @@ KMESG           = $F806       ; r0 = a buffer; r1 = its size, the most it copies
                               ; -> .A/.X = the bytes held, KMESG_SIZE at most; the buffer has those from r2, r1 at most
 REBOOT          = $F809       ; .A = 0, or REBOOT_HWTEST
                               ; -> (doesn't return)
-XCALL           = $F80C       ; r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13: the routine's
+XCALL           = $F80C       ; r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13 go to the routine
                               ; -> .A, .X, .Y, the flags and r0-r15 as the routine leaves them
 KLOG            = $F80F       ; .A = a byte
                               ; -> C = 0; .A, .X, .Y as they were
@@ -287,7 +287,6 @@ TF_DRIVER       = $01         ; TI_FLAGS: a driver
 TF_STOPPED      = $80         ; TI_FLAGS: stopped (/proc's ctl: TASKSTOP)
 TF_FORE         = $02         ; TI_FLAGS: in the foreground (TASKFORE): the scheduler picks it first
 FORE_RUN        = 8           ; The foreground's turn at most, in ticks (TASKFORE): then the background has the rest of a tick
-FORE_SRV        = 2           ; A driver's time in the foreground from a foreground task's call to it, in ticks (TASKFORE)
 TI_PARENT       = 2           ; TASKINFO: its parent ($FF: none)
 TI_CPU          = 3           ; TASKINFO: its CPU time, in ticks (3 bytes)
 TI_BANK         = 6           ; TASKINFO: its module's paged ROM bank ($FF: none)

@@ -327,7 +327,7 @@ silkscreen with a square pad.
 | BT1 | The time chip's battery holder (a CR2032, + side up) | [The devices](devices.md) |
 
 On a 1.8D board J1 and J2 are the memory card connectors (1 x 32 and 1 x 24 pin sockets), J5-J8 the CPU clock jumpers
-(fit J7, 3.58 MHz), J29 the mixer's line input (pin 1 left, pin 2 right), and J30 the CTS jumper; it has no switch
+(fit J7, 3.58 MHz), J29 the mixer's line input (pin 1 left, pin 2 right, no ground pin), and J30 the CTS jumper; it has no switch
 register header.
 
 **The jumpers to fit** on a new board: **J4 1-2** and **J5** (on a 1.8D board, J30 1-2 and J7).  Nothing on J8

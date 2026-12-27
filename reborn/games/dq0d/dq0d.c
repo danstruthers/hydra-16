@@ -34,20 +34,20 @@
 ** Its records (the lairs, the denizens) are in a bank of its own, a record at a time copied out, a cache (move 2.8:
 ** no fixed count of them): each region's (the frame's, 256 squares each way: a lair's by its chunk's first square, a
 ** denizen's by its square, or, not placed yet, its lair's; no stratum's record wanted to find it) all in it or none, those round the character's always (one each way), the rest in
-** the save folder (dnSXXYY.dat, a version each time it's written: ../dq0/vfile.inc's), read in as they're wanted,
-** put out (the one least lately wanted) as a record's wanted and there's none free; each denizen and each lair known
+** the save folder (dnSXXYY.dat, a version each time it's written), read in as they're wanted, put out (the one least
+** lately wanted: the record store's, ../dq0/rp.h, its table's too) as a record's wanted and there's none free; each denizen and each lair known
 ** by a number of its own, never another's (a name given, a denizen's lair), its record's place the cache's.  Kept
 ** with the game (dq0 -d: the UI asks, the hub's dsave), the save folder's dens.dat: the bank as it is, its regions'
 ** table in its head.
 **
 ** Its code that's seldom called is in swapped parts (../dq0/swap.inc: run in the main RAM's top, a part at a time,
-** copied there from the overlays' file's banks, LIBDIR/dq0d.ovl, as it's called; bank.s's stubs): part 1, the
-** populations, the records paged; part 2, the character's ways with a denizen, and harmed; part 3, the placing; part
+** copied there from the overlays' file's banks, LIBDIR/dq0d.ovl, as it's called; bank.s's stubs): part populations, the
+** populations, the records paged; part sway, the character's ways with a denizen, and harmed; part placing, the placing; part
 ** 4, the records kept, the task's start (the kinds read in, popgen loaded),
 ** and what its actors seldom do (one made an actor or no longer one, killed, an ally come along, a cornered one's
-** dart); part 5, the senses' own (a hunter's stalk, a scent followed, one drawn on); part 6, morale (HOUSE.md's: the
+** dart); part senses, the senses' own (a hunter's stalk, a scent followed, one drawn on); part morale, morale (HOUSE.md's: the
 ** field about an actor and its bonds to its leaders, reckoned as it engages and as one near it falls; its kin
-** dismayed, a leader's loss known); part 7, succession, and the bonds aged by the clock (a dead leader's
+** dismayed, a leader's loss known); part succession, succession, and the bonds aged by the clock (a dead leader's
 ** post taken by the most influential of those below it).
 ** The blows its actors strike and take are the world's, told as the denizens' events (E_FIGHT): it takes them to heart
 ** (fought: fleeing, dismay, harmed, a death recorded).
@@ -66,30 +66,33 @@
 #include "../dq0w/world.h"
 #include "lore.h"
 #include "pop.h"
+#include "den.h"
+#include "../dq0/rp.h"
+#include "../dq0/lnzp.h"
 
 #pragma static-locals (on)                      /* (Its locals static: quicker, and nothing here is reentered) */
 #pragma local-strings (on)                      /* (A function's strings beside it: a swapped part's in it) */
 
 /* ---- The swapped parts' stubs (bank.s's) */
 
-void __fastcall__ populate (unsigned char n);   /* Part 1 */
+void __fastcall__ populate (unsigned char n);   /* Part populations */
 void __fastcall__ place (unsigned char i);
-void __fastcall__ keep (unsigned char back);    /* Part 3 */
+void __fastcall__ keep (unsigned char back);    /* Part records */
 unsigned char __fastcall__ rec_new (unsigned char lair);
-unsigned char __fastcall__ s_reg_need (unsigned char sn, unsigned char rx, unsigned char ry);   /* (Part 1's own calls) */
+unsigned char __fastcall__ s_reg_need (unsigned char sn, unsigned char rx, unsigned char ry);   /* (Part populations's own calls) */
 unsigned char __fastcall__ s_rec_new (unsigned char lair);
 void dneed (void);
-void __fastcall__ harmed (unsigned char k);     /* Part 2 */
+void __fastcall__ harmed (unsigned char k);     /* Part sway */
 unsigned char __fastcall__ stalks (unsigned char k);
 unsigned char __fastcall__ scent (unsigned char k);
 unsigned char __fastcall__ draw_on (unsigned char k);
 void sway (void);
-int __fastcall__ start (char** argv);          /* Part 4 */
+int __fastcall__ start (char** argv);          /* Part start */
 void __fastcall__ enlist (unsigned char i, unsigned char k);
 void __fastcall__ retire (unsigned char k);
 void __fastcall__ killed (unsigned char k);
 unsigned char __fastcall__ along (unsigned char k);
-unsigned char __fastcall__ dart (unsigned char k);    /* Part 8 (its bodies, 2026-10-31; part 4's room) */
+unsigned char __fastcall__ dart (unsigned char k);    /* Part bodies_rare (its bodies, 2026-10-31; part records's room) */
 unsigned char __fastcall__ hungry (unsigned char k);
 unsigned char __fastcall__ home_room (unsigned char k, unsigned char sn, unsigned ox, unsigned oy);
 void __fastcall__ rob_to (unsigned char k);
@@ -98,59 +101,149 @@ unsigned char __fastcall__ name_of (unsigned id);
 void __fastcall__ kept_file (int fd, unsigned char back);
 unsigned char depth (void);
 unsigned char __fastcall__ rests (unsigned char k);
+unsigned char __fastcall__ homes (unsigned char k);   /* Part bodies_rare (a robber's takings home, 2026-11-23) */
 unsigned char __fastcall__ fends (unsigned char lim);
-unsigned char __fastcall__ want_fl (unsigned char k);
-signed char __fastcall__ fed (unsigned char k, unsigned char ate);
-void __fastcall__ dismay (unsigned char k);    /* Part 6 (morale) */
+void __fastcall__ dismay (unsigned char k);    /* Part morale (morale) */
 void __fastcall__ heart (unsigned char k);
+unsigned char __fastcall__ foes (unsigned char k);   /* Part foes (one16's): its target an actor, at it; 0xFE none */
+void __fastcall__ two (unsigned char k);        /* Part foes: a blow between two actors taken to heart */
 void age (void);
-void __fastcall__ succeed (unsigned char x);   /* Part 7 */
-unsigned char __fastcall__ ally (unsigned char k);   /* Part 5 (slice 4.8's: an ally's turn, its errands) */
+void __fastcall__ succeed (unsigned char x);   /* Part succession */
+unsigned char __fastcall__ ally (unsigned char k);   /* Part senses (slice 4.8's: an ally's turn, its errands) */
+unsigned char __fastcall__ lit_want (unsigned char k, unsigned char al);   /* Part senses (a light of its own lit: one11's) */
 void __fastcall__ aside (unsigned char k);
 void __fastcall__ gift (unsigned char k);
 void __fastcall__ regard (unsigned char f, unsigned char pts);
-unsigned char __fastcall__ daily (unsigned char k);  /* Part 9 (the day's, 2026-10-31) */
+unsigned char __fastcall__ daily (unsigned char k);  /* Part day_kept (the day's, 2026-10-31) */
 unsigned char __fastcall__ wander (unsigned char lim);
 unsigned char __fastcall__ sched (unsigned char k, unsigned id);
-void __fastcall__ coarse (unsigned char k, unsigned lim);   /* Part 10 */
-void rfound (void);                             /* Part 19: a record's rounds finding a body (2026-11-02) */
-void __fastcall__ told (unsigned char j);      /* Part 6's hook: a loss told (a body found, the day's) */
+void __fastcall__ coarse (unsigned char k, unsigned lim);   /* Part day_kept */
+void rfound (void);                             /* Part body_found: a record's rounds finding a body (2026-11-02) */
+void __fastcall__ told (unsigned char j);      /* Part morale's hook: a loss told (a body found, the day's) */
 unsigned char __fastcall__ found (unsigned char k);
 void hour (void);
-void enlist_near (void);                        /* Part 11 (the main RAM's room, 2026-10-31) */
-unsigned char __fastcall__ plan (unsigned char k);   /* Part 9's: an actor's day and its place (leisure's, 2026-10-31) */
-void __fastcall__ roused (unsigned char k, unsigned char was);   /* Part 10's: a pastime let go */
-unsigned char __fastcall__ hid_mind (unsigned char k);   /* Part 20: hiding oneself (HM_*: HOUSE.md's) */
+unsigned char enlist_near (void);               /* Part enlist_near (the main RAM's room, 2026-10-31): 1, broken off */
+unsigned char __fastcall__ plan (unsigned char k);   /* Part day's: an actor's day and its place (leisure's, 2026-10-31) */
+void __fastcall__ roused (unsigned char k, unsigned char was);   /* Part day_kept's: a pastime let go */
+unsigned char __fastcall__ hid_mind (unsigned char k);   /* Part hiding: hiding oneself (HM_*: HOUSE.md's) */
 #define HM_LOOK         0x00                    /* (hid_mind's k |: senses', a look at the character hidden: is it sensed; */
 #define HM_LURK         0x40                    /*   decide's, one hidden, what it does; */
 #define HM_AMBUSH       0x80                    /*   one sensing the character, whether it lies in wait instead; */
 #define HM_FILCH        0xC0                    /*   a foe beside the character at rest: a robber robs it as it lies) */
 #define LURK_T          1200                    /* (Tenths: how long it lies in wait, two minutes) */
-unsigned char __fastcall__ dig_way (unsigned char k);   /* Part 12 (the tunnellers', slice 4.11's) */
-unsigned char __fastcall__ work_dig (unsigned char k);  /* Part 15 (their work's digs, the builders', slice 4.11's rest) */
-unsigned char nearby (void);                    /* Part 13: the lairs near placed (the main RAM's room, 2026-11-01) */
-unsigned char __fastcall__ door_way (unsigned char k);  /* Part 14: a door worked (Phase 3C's one path, 2026-11-02) */
+unsigned char __fastcall__ dig_way (unsigned char k);   /* Part tunnellers (the tunnellers', slice 4.11's) */
+unsigned char __fastcall__ work_dig (unsigned char k);  /* Part tunnel_work (their work's digs, the builders', slice 4.11's rest) */
+unsigned char nearby (void);                    /* Part lairs_near: the lairs near placed (the main RAM's room, 2026-11-01) */
+unsigned char __fastcall__ door_way (unsigned char k);  /* Part doors: a door worked (Phase 3C's one path, 2026-11-02) */
 unsigned char __fastcall__ take_way (unsigned char k);  /*   a thing taken up */
-void __fastcall__ robs (unsigned char k);       /* Part 8 (its foe helpless: robbed, or left) */
+void __fastcall__ robs (unsigned char k);       /* Part bodies (its foe helpless: robbed, or left) */
 unsigned char __fastcall__ shies (unsigned char k);
-void __fastcall__ feel (unsigned char k);       /* Part 8 (2026-11-02: the main RAM's room, the ways'; with hungry: no copies
+void __fastcall__ feel (unsigned char k);       /* Part bodies_rare (2026-11-02: the main RAM's room, the ways'; with hungry: no copies
                                                 **   back and forth each decision, dq0dig's 6,700) */
-unsigned char __fastcall__ way (unsigned char k);   /* Part 17: a way followed (2026-11-02) */
-unsigned char __fastcall__ wfind (unsigned char k);     /* Part 18: a way found (2026-11-02) */
-static unsigned char aroute[NACTORS];           /* (Each one's way, way's: 1 following one found; 0 none; else none
+unsigned char __fastcall__ way (unsigned char k);   /* Part ways: a way followed (2026-11-02) */
+unsigned char __fastcall__ idle (unsigned char k);  /* Part idle: its idle choice (leash's round 2) */
+unsigned char __fastcall__ wfind (unsigned char k);     /* Part way_find: a way found (2026-11-02) */
+/* ---- Each denizen's mind, one record (GAME-CRITIQUE.md's E15, ONE-PATH.md's 2.6, 2026-11-19): who it is, what it
+** knows, what it wants and what it's doing, an entry for each actor (its body the world's, the hub's
+** actor; its sheet the referee's).  Laid out by field (md.lsx[k], not md[k].lsx): the 6502 indexes an array of bytes
+** in one instruction, a record's field by a multiply, so each field's an array and the record is the struct whole.
+** Made fresh as a denizen's enlisted into the entry (mind_fresh: every field, so none is a last actor's; then what
+** s_enlist and enlist_near set).  Ready for what's to come: searching by each one's nature (the user's "searching
+** is anyone's": its target, here), and talk that remembers (what it knows) */
+struct mind {
+    /* ---- Who it is (its record's, set as it's enlisted) */
+    unsigned char akind[NACTORS];            /* Each actor's kind, and its lair's home */
+    unsigned ahx[NACTORS], ahy[NACTORS];
+    unsigned ahr[NACTORS];                   /* (A lair keeper's lair's room, its squares across (the low byte) and
+                                                **   down: its record's, s_place's; 0 none.  apart.s's fromhome reads it:
+                                                **   leash's round 2) */
+    unsigned char awater[NACTORS];           /* (Each actor's, its kind's: enlist's; | WA_WINGS, a winged body's) */
+    unsigned char akb[NACTORS];              /* (Each actor's faction's bit in a trap's knowers: world.h's TRAP_KB) */
+    /* ---- What it knows (its senses' last, the character as it last sensed it) */
+    unsigned char sgen[NACTORS], sres[NACTORS];  /* (Each actor's senses as they were last: of sense_gen, there) */
+    unsigned sax[NACTORS], say[NACTORS];
+    unsigned long alert[NACTORS];            /* (Each actor still and facing a noise it heard till then) */
+    unsigned lsx[NACTORS], lsy[NACTORS];     /* (Where each last sensed the character: an ally follows it there) */
+    unsigned char fooled[NACTORS];
+    unsigned char seenfoe[NACTORS];          /* (Each one's seen the character with an enemy of its faction's) */
+    unsigned char drawn[NACTORS];
+    unsigned char intr[NACTORS];             /* (Each one's lair intruded on, not yet left: its attitude fallen) */
+    unsigned char anear[NACTORS];            /* (Each one beside the character as it last acted: an ally comes
+                                                **   along as the character goes up or down) */
+    unsigned long sniffed[NACTORS];
+    unsigned char shat[NACTORS];             /* (Where the character was as each last shot, or meant to: AG_NOSHOT's
+                                                **   worth while it's there still, slice 4.7's) */
+    /* ---- What it wants (an ally's request, its errand, a thing to loot) */
+    unsigned char aorder[NACTORS];           /* (Each one's request, an ally's: its record's while it's an actor) */
+    unsigned afetch[NACTORS];                /* (Each one's errand, slice 4.8's: the thing it's to fetch, its item, |
+                                                **   FETCH_TRIED as it's taken up or tried, 0 none; where it lay; the
+                                                **   squares it follows at, 0 beside the character) */
+    unsigned afx[NACTORS], afy[NACTORS];
+    unsigned char akeep[NACTORS];            /* (| AK_TAKE: one carrying a robbery's takings home, till it's there or
+                                                **   gone from the character's reach, the user's C10, 2026-11-23; the
+                                                **   rest an ally's errand's distance) */
+    unsigned char aloot[NACTORS];            /* (Each one's next look for a thing it wants: the clock's, NOW_T) */
+    /* ---- What it's doing (its way, its steps, its day, its tries) */
+    unsigned char aroute[NACTORS];           /* (Each one's way, way's: 1 following one found; 0 none; else none
                                                 **   looked for till the clock's NOW_T comes to it, WAY_HOLD: so a
                                                 **   stuck one copies in no part each decision) */
+    unsigned char lstep[NACTORS];            /* (The square of each actor's last step meant: decide's) */
+    unsigned char steps[NACTORS];            /* (Each one's steps: a noise of its own every eighth) */
+    unsigned char stalk[NACTORS];            /* (Each one stalking the character: its steps' loudness plus 1) */
+    unsigned char stq[NACTORS], stn[NACTORS];   /* (Each one's square, its x and 16 times its y (a step's
+                                                **   always another), and the TQ its stay there last journalled) */
+    unsigned char fled[NACTORS];             /* (Each one fleeing the character: its turns of it left) */
+    unsigned upto[NACTORS];                  /* (Each one up till then, woken or sensing the character: the clock's
+                                                **   high bytes, 25.6 seconds each; part bodies's sleeper up meanwhile) */
+    unsigned char aact[NACTORS];             /* (Each one's day's doing, SC_* (SC_LEISURE + its pastime), and
+                                                **   where it does it, till aday: part day's plan, 2026-10-31) */
+    unsigned atx[NACTORS], aty[NACTORS];
+    unsigned drunk[NACTORS];                 /* (Each one's last cup, the clock's high bytes: AM_DRUNK a while
+                                                **   after, DRUNK_T) */
+    unsigned aday[NACTORS];                  /* (Each one's day not asked again till then, its time about: as
+                                                **   upto, part day's) */
+    unsigned char asrch[NACTORS];            /* (Each one's searched there, the character gone: a robber's, take_way's
+                                                **   TW_SEARCH; 0 as it senses it again) */
+    unsigned char slk[NACTORS];
+    unsigned char atry[NACTORS];             /* (Each one's tries at a door: its way, the low two bits; the stage,
+                                                **   times 4 (0 none, 1 its key tried, 2 forcing, 3 battering); how
+                                                **   many, times 16) */
+    unsigned char pway[NACTORS];            /* (Each one's room on its rounds, the next it walks to: its lair's
+                                                **   chunk's rooms in turn) */
+    unsigned char hsrc[NACTORS];             /* (The actor it last heard by the senses (0 none, 1 the character,
+                                                **   another's entry + 2), and when (the
+                                                **   clock's low 16 bits): its next noise within a second heard as that
+                                                **   was, not asked again, a fellow's every step a storm of asks, gw2's) */
+    unsigned hat[NACTORS];
+    /* ---- Its target (2026-11-19) */
+    unsigned char   target[NACTORS];            /* (Who it's after: 0 the character, k + 1 actor k; set as it's
+                                                **   enlisted, the character, the minds' one target so far) */
+    unsigned char   alit[NACTORS];              /* (Each one's next ask to light a light it carries, where it's dark to
+                                                **   it: the clock's NOW_T; the one-path plan's lights, 2026-11-23) */
+    unsigned char   aflight[NACTORS];           /* (Each one crossing a flight, its time on its ready the world's: not
+                                                **   roused, its legs on the stairs; till it decides again) */
+    unsigned char   areach[NACTORS];            /* (Each one's idle reach of home: its kind's range; a lair keeper's
+                                                **   half its lair's room's length, the room its haunt (its record's,
+                                                **   s_place's: part idle's); set as it's enlisted, leash's round 2) */
+};
+struct mind md;                                 /* (Not static: apart.s's leash, wayleash, homeref read ahx, ahy) */
+typedef char leash_md[offsetof (struct mind, ahx) == 8 && offsetof (struct mind, ahy) == 24 &&
+    offsetof (struct mind, ahr) == 40 && offsetof (struct mind, aloot) == 328 && offsetof (struct mind, aroute) == 336 ?
+    1 : -1];                                    /* (apart.s's MD_AHX, MD_AHY, MD_AHR, MD_ALOOT, MD_AROUTE) */
+#define AK_TAKE         0x80
 #define WAY_HOLD(t)     ((unsigned char) (NOW_T + (t)) | 2)
-static unsigned wlim;                           /* (step_for's lim, for way's) */
+unsigned wlim;                                  /* (step_for's lim, the walk's own, for way's: leash's, apart.s's, sets
+                                                **   it) */
+unsigned char wbias;                            /* (1: a lair keeper's leash its lair's room, as it idles or is drawn on
+                                                **   (s_idle's, s_draw_on's): apart.s's fromhome, a square out of it past
+                                                **   the walk's lim, wlim; leash's round 2) */
 static unsigned char wayj = 0xFF;               /* (A shut door on its way: the way to it, the four's; door_way's) */
-static unsigned char rb;                        /* (The ways' bank plus 1: 0 none yet, part 17's) */
-static unsigned char aloot[NACTORS];            /* (Each one's next look for a thing it wants: the clock's, NOW_T) */
+static unsigned char rb;                        /* (The ways' bank plus 1: 0 none yet, part ways's) */
 #define NOW_T           (((unsigned char*) &now)[1])    /* (The clock's 25.6-second ticks, a byte: now >> 8's) */
 static unsigned char door_by (void);            /* (Below) */
 static unsigned char nonear;                    /* (None left near to place: nearby's, till the character moves) */
-extern unsigned char ovbank[7];
-static unsigned char __fastcall__ wades (unsigned char w, unsigned char sn, unsigned x, unsigned y);  /* (Below) */
-extern char _SWAP_START__[];
+extern unsigned char ovbank[];                  /* (bank.s's: OVLS, the build's count of dq0d.cfg's) */
+static unsigned char __fastcall__ wades (unsigned w, unsigned char sn, unsigned x, unsigned y);  /* (Below) */
 
 /* ---- The kinds: the data file's (make.js's, from kinds.txt: the game's bestiary), in a bank of their own */
 
@@ -203,7 +296,6 @@ typedef char dkind_fits[sizeof (struct dkind) == 40 ? 1 : -1];     /* (make.js's
 /* The factions (factions.txt's: a stand-in theme's, after the kinds in the data file, the first none): each one's
 ** tongue, its attitude to the character as it first meets it, how it stands with each other one (AT_HOSTILE,
 ** AT_WARY, AT_INDIFFERENT, AT_FRIENDLY), copied out into the main RAM as it starts */
-#define NFACT           8
 struct faction {
     char            name[12];
     char            tongue[9];                  /* ("": none; 8 letters, 2026-10-29: "sindarin") */
@@ -216,100 +308,14 @@ static unsigned char nfacts;
 static char ftongue[NFACT][9];
 static unsigned char fatt0[NFACT], frel[NFACT][NFACT];
 
-/* ---- The records: the lairs and the denizens, in a bank of their own (a cache: its records' places free, kind 0,
-** or a region's that's in it) */
-
-#define NLAIRS          64
-#define NDENS           224                     /* (240 till their want, 2026-10-31: two bytes each more) */
-struct lair {
-    unsigned char   sn, kind, n;                /* Its stratum, its kind, its denizens */
-    unsigned char   flags;                      /* L_* */
-    unsigned char   link;                       /* The stratum's link it's by, or 0xFF (a room of its chunk) */
-    unsigned        id;                         /* Its number (1 on: the order the lairs were decided in) */
-    unsigned        cx, cy;                     /* Its chunk (from the stratum's x0, y0) */
-    unsigned        hx, hy;                     /* Its home square (placed) */
-    unsigned char   rx, ry;                     /* Its region (its chunk's first square's, the frame's) */
-};
-#define L_PLACED        0x01                    /* Its denizens placed */
-#define L_LEADER        0x02                    /* Its faction's leader with them (a theme's home: popgen's, 2026-10-29), its
-                                                **   faction the high bits (L_FAC) */
-#define L_FAC(f)        (((f) >> 4) & 7)
-struct den {
-    unsigned char   kind;
-    unsigned char   flags;                      /* D_* */
-    unsigned char   sn, face;
-    unsigned        id, lid;                    /* Its number (1 on), its lair's */
-    unsigned        x, y;                       /* Its square (placed) */
-    unsigned long   ready;                      /* When it can act again */
-    unsigned char   attitude;                   /* To the character (hub.h's AT_*) */
-    unsigned char   order;                      /* An ally's request (hub.h's OR_*) */
-    unsigned char   lsn, lrx, lry;              /* Its lair's stratum, and its region (its own, not placed yet: the
-                                                **   lair's rx, ry) */
-    unsigned        hx, hy;                     /* Its lair's home square (placed) */
-    unsigned char   fac;                        /* Its faction (its kind's, the stand-in's; or the theme's) */
-    unsigned char   serve;                      /* The weeks it had served its leaders as the game began (a leader's,
-                                                **   it had led: its band's age), */
-    unsigned char   contact;                    /*   and how much it's with them, 0-255 (part 6's: its bonds' growth) */
-    unsigned char   ate, drank;                 /* The clock (NOW_U's) it last ate, and drank (its want: 2026-10-31) */
-};
-#define D_OUT           0x01                    /* On a square of its own */
-#define D_ACTOR         0x02                    /* An actor now (the hub's entry the truth while it is) */
-#define D_DEAD          0x04                    /* Dead (its body left where it fell: an item) */
-#define D_MET           0x08                    /* Met (made an actor once: its personal things made, I_KIT's KT_PURSE,
-                                                **   the outfits' phase 3, 2026-10-27) */
-#define D_LOST          0x10                    /* It knows a leader of its is lost (dead): no bond to a dead one after
-                                                **   (part 6's; one it doesn't know of holds), and of the one after it */
-#define D_RANK(f)       ((f) >> 5 & 3)          /* A successor's rank, its post's (RK_*: its kind's the less; part 6's
-                                                **   succession, 2026-10-30), */
-#define D_PROM          0x80                    /*   a successor: its serve the week it took its post (its tenure) */
+/* ---- The records (den.h's): their head kept in the main RAM, the regions' table */
 #define NOW_U           ((unsigned char) ((unsigned*) &now)[1])    /* (The want's clock: their bodies', below) */
-#define NNAMES          8
-#define NDREG           32
-#define GIVE_WAY        30                      /* (Tenths the minds wait for the UI's command in hand, at most: its
-                                                **   answer's first words before anything they do, its parsing a
-                                                **   second or so as the tasks share the CPU; by the clock, not
-                                                **   their rounds, every event waking them.  The game's tenths:
-                                                **   0.9 of a second at the normal pace) */
-static unsigned char gw;                        /* (Waiting for it: main's, and tend's between actors) */
-static unsigned long gwt;                       /* (Since when: a command's; a line's keys', the hub's ui_kt) */
-static unsigned char gsq, gcm, gks;             /* (Its command line's: the parser's request's seq, each line's own;
-                                                **   the UI's ui_cmd as it began: a command's answer begun, the next
-                                                **   line's keys a hold of their own) */
-#define UI_HOLD         (HUB->ui_cmd | HUB->ui_keys)    /* (A command in hand, or a line being typed from its first key
-                                                **   (dq0hold's, the world's long jobs' too, 2026-11-06: a mind's
-                                                **   deciding no longer under way as its Enter comes), KEYS_OUT's
-                                                **   three seconds at most while the keys go on, then the command its
-                                                **   own GIVE_WAY) */
-#define DN_MAGIC        0x4E44                  /* "DN": dens.dat's */
-struct head {
-    unsigned        magic;
-    unsigned char   nlairs, ndens;              /* The records' places used, up to the last in use */
-    unsigned char   fatt[NFACT];                /* Each faction's attitude to the character now (its newcomers') */
-    unsigned char   deeds[NFACT];               /* Each faction's regard: the points of the deeds it knows of, towards
-                                                **   its next step (slice 4.8's reputation: regard) */
-    struct { unsigned id; char name[12]; } names[NNAMES];    /* The names the character's given (a denizen's
-                                                **   number; 0: none) */
-    unsigned        ids, lids;                  /* The denizens' and the lairs' numbers given */
-    unsigned char   done[32];                   /* Each stratum's populations decided (a bit each: DONE) */
-    struct {
-        unsigned char sn, rx, ry;
-        unsigned    stamp;
-    }               reg[NDREG];                 /* The regions whose records are in the cache (sn its stratum plus 1:
-                                                **   0 the entry free) */
-    unsigned        rstamp;
-};
+static unsigned char wa, wd;                    /* (An actor's want as the ruleset keeps it (one19's: WORLD-MODEL.md's B9),
+                                                **   read where the world puts it, WANT_GET's: the clock's high word as
+                                                **   its hunger was none, and its thirst) */
+#define WANT_GET(k)     (hub_map (UI_BANK), wa = UIREC->dwant.ate[k], wd = UIREC->dwant.drank[k], hub_map (0))
+static struct gw gmind;                         /* (The minds' give-way, the library's: held's) */
 #define DONE(n)         (hd.done[(n) >> 3] & 1 << ((n) & 7))
-struct pop {
-    struct head     h;
-    struct lair     lair[NLAIRS];
-    struct den      den[NDENS];
-    unsigned char   nowork[32];                 /* (A lair's number's, its low bits: the clock's high byte plus 1 when
-                                                **   its diggers last found no dig to do, part 9's target: not asked
-                                                **   again till it moves, near enough two hours: part 15's a dearer
-                                                **   swap than a record's move) */
-};
-#define POP             ((struct pop*) 0x8000)
-typedef char pop_fits[sizeof (struct pop) <= 0x2000 ? 1 : -1];
 
 static unsigned char kb, pb;                    /* Its banks: the kinds', the records' */
 static unsigned char knose[SND_KINDS];          /* Each kind's nose (kinds.txt's, dq0d.dat's end: the traces'), and the
@@ -369,18 +375,23 @@ struct dkx {
     unsigned char   body;                       /* Its body (hub.h's BD_*: how it gets up, and falls, worded) */
     unsigned char   rank;                       /* Its rank in its faction (RK_*: kinds.txt's, 2026-10-30) */
     unsigned char   water;                      /* Its way with water (WA_*: kinds.txt's, 2026-10-31) */
-    unsigned char   day;                        /* Its day (DY_*: kinds.txt's, 2026-10-31: part 9's), */
+    unsigned char   day;                        /* Its day (DY_*: kinds.txt's, 2026-10-31: part day's), */
     unsigned char   work;                       /*   and the room it works in (world.h's U_*; 0xFF none) */
     unsigned char   past;                       /* Its pastimes at leisure (a bit each, level.h's PT_*: kinds.txt's,
                                                 **   2026-10-31: 0 no leisure) */
 };
 enum { KP_BODY, KP_OPEN, KP_HIDDEN, KP_BOX, KP_TO_LEADER, KP_LEADER };
+#define PY_LEAST(p)     ((p) & 7)               /* (A beast's prey, kinds.txt's, a byte a kind after the dkx records: the */
+#define PY_MOST(p)      ((p) >> 3 & 7)          /*   least size, the most, folk among it; 0 none: the user's, 2026-12-04, */
+#define PY_FOLK         0x40                    /*   one19b's) */
+#define PC_FORM         (4 | NA_FOLK << 3)      /* (The character's form as prey: a man's size, folk) */
 enum { DY_ALWAYS, DY_DAY, DY_NIGHT, DY_TWILIGHT, DY_WATCHES };   /* (Its day: never asleep, diurnal, nocturnal,
                                                 **   crepuscular, keeping watches; kinds.txt's -dncw) */
-enum { SC_ABOUT, SC_SLEEP, SC_MEAL, SC_WORK, SC_WATCH, SC_LEISURE };   /* (SC_LEISURE + its pastime, PT_*) */   /* (What it does by its day now, sched's: about its
+enum { SC_ABOUT, SC_SLEEP, SC_MEAL, SC_WORK, SC_WATCH, SC_LEISURE };
+#define SC_ATE          (SC_MEAL | 0x80)        /* (An actor's aact: at its meal, had, s_daily's) */   /* (SC_LEISURE + its pastime, PT_*) */   /* (What it does by its day now, sched's: about its
                                                 **   range, asleep, at a meal, at work, on watch; DO_SLEEP on in order) */
 enum { RK_FILE, RK_CAPTAIN, RK_LORD };          /* (The rank and file; a band's head; a chieftain or a spiritual
-                                                **   leader: part 6's morale) */
+                                                **   leader: part morale's morale) */
 static struct dkx X;
 static void __fastcall__ kx_get (unsigned char k)
 {
@@ -391,10 +402,10 @@ static void __fastcall__ kx_get (unsigned char k)
 
 /* The room of the chunk at ox, oy (stratum sn: a lair's, kind k's) its home's in: one of the uses its kind likes best
 ** (its home's, kinds.txt's: of the first of them the chunk has, one by the dice), else any; the chunk in the window */
-#pragma code-name (push, "SW8CODE")             /* (Part 8's since 2026-10-31: the main RAM's room) */
-#pragma rodata-name (push, "SW8RODATA")
-#pragma code-name (push, "SW22CODE")
-#pragma rodata-name (push, "SW22RODATA")
+#pragma code-name (push, "SW_bodies_CODE")      /* (Part bodies's since 2026-10-31: the main RAM's room) */
+#pragma rodata-name (push, "SW_bodies_RODATA")
+#pragma code-name (push, "SW_bodies_rare_CODE")
+#pragma rodata-name (push, "SW_bodies_rare_RODATA")
 unsigned char __fastcall__ s_home_room (unsigned char k, unsigned char sn, unsigned ox, unsigned oy)
 {
     unsigned char u, r, n, j;
@@ -418,12 +429,12 @@ unsigned char __fastcall__ s_home_room (unsigned char k, unsigned char sn, unsig
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "SW4CODE")
-#pragma rodata-name (push, "SW4RODATA")
+#pragma code-name (push, "SW_records_CODE")
+#pragma rodata-name (push, "SW_records_RODATA")
 
-/* The kinds read in (dir/dq0d.dat): 0, or -1 (part 4's: the start's) */
-#pragma code-name (push, "SW23CODE")
-#pragma rodata-name (push, "SW23RODATA")
+/* The kinds read in (dir/dq0d.dat): 0, or -1 (part records's: the start's) */
+#pragma code-name (push, "SW_start_CODE")
+#pragma rodata-name (push, "SW_start_RODATA")
 static int __fastcall__ kinds_load (const char* dir)
 {
     static char path[64];
@@ -465,7 +476,7 @@ static int __fastcall__ kinds_load (const char* dir)
 
 /* ---- The character, as the hub has it (each time round) */
 
-static unsigned long now;
+unsigned long now;                              /* (Not static: apart.s's homeward reads its ticks, NOW_T) */
 static unsigned pcx, pcy;
 static unsigned char pcs, pclit, pcbusy, pcdead;
 static unsigned char pcrest;                    /* (The character in a long wait or asleep, not asked of: the actors'
@@ -474,6 +485,10 @@ static unsigned char pclie;                     /* (At rest: asleep, or a long w
                                                 **   not asked of: robbers come for it, 2026-11-06) */
 static unsigned char pchelp;                    /* (Helpless: in shock, or senseless as it lies, busy till it comes
                                                 **   round; the referee's conditions) */
+/* (Dead or asleep feigned, 2026-11-10: lying still where it lay down to it, in its wait, pretend's; begun as it's seen
+** so, over as it isn't: then those fooled, by their Acting contest, part minds_swayed's crowd, take it for helpless, HOUSE.md's) */
+static unsigned char pcfeign, fgon;
+static unsigned fgx, fgy;
 static unsigned char pcstay;                    /* (Its stay where it stands, since it came onto the square: its
                                                 **   scent's points more, hub.h's TR_MORE of a passing each TQ) */
 static unsigned char nowq, pcq;                 /* (The TQs gone by, the traces' clock: its low byte; and as the
@@ -482,12 +497,13 @@ static unsigned long nextq;                     /* (When the next TQ's gone by) 
 
 unsigned __fastcall__ apart (int dx, int dy);  /* |dx| or |dy|, the more (apart.s: in assembly, asked of every
                                                 **   square the minds weigh) */
+unsigned __fastcall__ toward (int dx, int dy);  /* |dx| and |dy| together (apart.s's: the main RAM's room, leash's) */
 
 /* ---- Populations: stratum n's decided as its plan is grown (its record and links whole: the hub's STRATUM (n),
 ** copied): for each kind that lives in its style at its depth, its lairs (by the stratum's ways, if it lairs there;
 ** else in a region of halls, a chunk of it), and the denizens in each, a record each */
-#pragma code-name (push, "SW1CODE")
-#pragma rodata-name (push, "SW1RODATA")
+#pragma code-name (push, "SW_populations_CODE")
+#pragma rodata-name (push, "SW_populations_RODATA")
 
 /* Stratum n's plan's region idx's kind: in its plan bank, or (a big plan: more regions than PLAN_MAX, the maker's
 ** paged to the save folder) in its file there, plSS0000.dat, its regions in order */
@@ -532,7 +548,7 @@ static unsigned char __fastcall__ plan_kind (unsigned char n, unsigned idx)
 ** had there (its ways all taken, but lspill puts it in the halls then; no room for its records), else 1 (made, or no
 ** halls found for it).  Its numbers the stratum's seed's, in turn */
 static unsigned char lf, ln, ll, lspill;
-#pragma bss-name (push, "SW1RODATA")
+#pragma bss-name (push, "SW_populations_RODATA")
 static const struct link* lq;                   /* (Its own, wanted only as it runs) */
 #pragma bss-name (pop)
 
@@ -585,7 +601,7 @@ static unsigned char __fastcall__ lair_add (unsigned char n, unsigned char k, un
     D.lrx = L.rx;
     D.lry = L.ry;
     D.attitude = hd.fatt[lf & (NFACT - 1)];    /* (Its faction's, as the character stands with it) */
-    D.contact = ll ? 200 : 64;                  /* (With its leader in its lair, often; else seldom: part 6's bonds) */
+    D.contact = ll ? 200 : 64;                  /* (With its leader in its lair, often; else seldom: part morale's bonds) */
     rx = 8 + ((unsigned char) (L.id * 5 ^ L.id >> 1) & 127);  /* (The band's age, weeks: by its number, not the dice, so the
                                                 **   populations' dice are as they were) */
     for (i = 0; i < L.n + (ll != 0) && (u = s_rec_new (0)) != 0xFF; ++i) {
@@ -684,6 +700,15 @@ void __fastcall__ s_populate (unsigned char n)
 extern unsigned long xs_seed;                   /* (xorshift.s's state) */
 static unsigned long minds;
 
+/* The minds' keyed dice (phase C, dice2, 2026-11-24: mkey.s): each decision's dice a function of its key alone, so
+** no other denizen's, and no roll elsewhere, moves them: the game's seed and its dice offset (mbase, as the minds
+** begin), the denizen's number (the hub's actor's did; MK_* the minds' own work, no one's), the moment it decides at
+** (its ready, not when the minds come to it).  The dice after it the generator's as before */
+#define MK_MINDS        0xFFFF                  /* (The minds' own work at a moment: what they hear, the fights, the
+                                                **   character's ways with one, the UI's) */
+extern unsigned long mbase;
+void __fastcall__ mkey (unsigned id, unsigned long t);
+
 static void grow (void)
 {
     static unsigned char ms[MAXSTRATA], ns[MAXSTRATA];
@@ -722,18 +747,19 @@ static unsigned char __fastcall__ open_sq (unsigned char* p)
 
 static struct msg im;                           /* (Its intents: below) */
 static void __fastcall__ post (unsigned char kind, unsigned char who);
+void scene (void);                              /* (Part scene's: a test's scene, the minds' part) */
 static void trodden (void);
 static void kitted (void);
 
-#pragma code-name (push, "SW3CODE")             /* (Part 3's since 2026-11-04: part 1's half that isn't populate's) */
-#pragma rodata-name (push, "SW3RODATA")
+#pragma code-name (push, "SW_placing_CODE")     /* (Part placing's since 2026-11-04: part populations's half that isn't populate's) */
+#pragma rodata-name (push, "SW_placing_RODATA")
 
 void __fastcall__ s_place (unsigned char i)
 {
     struct stratum* s;
     struct room* q;
     unsigned x0, y0, x, y, ox, oy;
-    unsigned char w = 7, h = 7, j, t, k, kd = 0, wk;
+    unsigned char w = 7, h = 7, j, t, k, kd = 0, wk, kf = 0;
 
     lair_get (i);
     s = &STRATUM (L.sn);
@@ -779,49 +805,67 @@ void __fastcall__ s_place (unsigned char i)
         }
         den_get (k);
         kd = D.kind;
+        kf = D.fac;
         D.hx = L.hx;                            /* (Its home, its record's own: its lair's may be out of the cache) */
         D.hy = L.hy;
         if (t < 32) {
             D.x = x;
             D.y = y;
             D.flags |= D_OUT;
+            D.lrx = w;
+            D.lry = h;                          /* (Its haunt, a lair keeper's: its lair's room, w by h squares about its
+                                                **   home, the room's middle; the box round a link, 7 by 7; 16 by 16 about
+                                                **   a chunk's middle.  Its region not wanted once placed: den_region's,
+                                                **   its square's.  Leash's round 2, by WORLD-MODEL.md's P1: a lair
+                                                **   keeper's haunt its lair) */
             D.face = random (4) * 2;
             D.ready = now + random (50);
         }
         den_put (k);
-        im.a = (j && kd == L.kind ? 0 : KT_LAIR) | ((kind_get (kd), KF_NATURE (K.form)) >= NA_FOLK ? KT_ROLE : 0);  /* (Its
+        I_KIT_DRAW (im) = (j && kd == L.kind ? 0 : KT_LAIR) | ((kind_get (kd), KF_NATURE (K.form)) >= NA_FOLK ? KT_ROLE : 0);   /* (Its
                                                 **   lair's own with its first: its stores, its hoard; a beast's den's,
                                                 **   the dead's lair's, 2026-10-29; folk's and the dead's roles; a
                                                 **   theme's leader with its home its own too, its hoard, 2026-10-29) */
-        if (im.a == KT_LAIR && (hub_map (0), HUB->gear & GE_OLD)) {
-            im.a = 0;                           /* (dq0 -K's, the tests': a beast's den none, as before, not even asked
+        if (I_KIT_DRAW (im) == KT_LAIR && (hub_map (0), HUB->gear & GE_OLD)) {
+            I_KIT_DRAW (im) = 0;                /* (dq0 -K's, the tests': a beast's den none, as before, not even asked
                                                 **   of the world) */
         }
-        if (im.a) {                             /* (Its things made, the world's draw by its kind's role and its
+        if (I_KIT_DRAW (im)) {                  /* (Its things made, the world's draw by its kind's role and its
                                                 **   lair's, filed at its home, the outfits' gear) */
-            im.b = K.faction;
-            im.x[0] = 0;
-            im.x[1] = kd;
-            im.x[2] = L.sn;
-            im.w1 = L.hx;
-            im.w2 = L.hy;
-            im.t = D.id;
+            I_KIT_FACTION (im) = K.faction;
+            I_KIT_STANDING (im) = 0;
+            I_KIT_DKIND (im) = kd;
+            I_KIT_SN (im) = L.sn;
+            I_KIT_X (im) = L.hx;
+            I_KIT_Y (im) = L.hy;
+            I_KIT_ID (im) = D.id;
             kitted ();
         }
-        im.x[1] = kd;                           /* (Its scent where it lives, at its lair's home: a passing, its comings
+        I_TROD_TKIND (im) = kd;                 /* (Its scent where it lives, at its lair's home: a passing, its comings
                                                 **   and goings, and its stays, the most: the world's traces told) */
-        im.x[2] = L.sn;
-        im.w1 = L.hx;
-        im.w2 = L.hy;
-        im.a = 0;
-        im.b = 255;
+        I_TROD_SN (im) = L.sn;
+        I_TROD_X (im) = L.hx;
+        I_TROD_Y (im) = L.hy;
+        I_TROD_HOW (im) = 0;
+        I_TROD_STAY (im) = 255;
         trodden ();
     }
+    if (kd && (kind_get (kd), KF_NATURE (K.form) == NA_FOLK) && kf) {
+        I_KIT_DRAW (im) = KT_TRAPS;             /* (Folk's: the traps in its lair's chunk its faction's, known to it from
+                                                **   now on, the world's own_traps; the user's, 2026-11-23: each faction
+                                                **   knows its own traps; a beast's lair, the dead's, sets none: no
+                                                **   one's) */
+        I_KIT_FACTION (im) = kf;
+        I_KIT_SN (im) = L.sn;
+        I_KIT_X (im) = L.hx;
+        I_KIT_Y (im) = L.hy;
+        kitted ();
+    }
     if (kd && (kind_get (kd), K.flags & K_SWEEPS)) {
-        im.x[2] = L.sn;                         /* (A kind that sweeps its floors: the lair's chunk kept swept, the
+        I_SWEPT_SN (im) = L.sn;                 /* (A kind that sweeps its floors: the lair's chunk kept swept, the
                                                 **   world's traces told) */
-        im.w1 = L.hx;
-        im.w2 = L.hy;
+        I_SWEPT_X (im) = L.hx;
+        I_SWEPT_Y (im) = L.hy;
         post (I_SWEPT, 0);
     }
     L.flags |= L_PLACED;
@@ -832,24 +876,10 @@ void __fastcall__ s_place (unsigned char i)
 #pragma rodata-name (pop)
 
 /* The lairs on the character's stratum whose chunks are its own or beside it, and made (the character's
-** surroundings detailed: this task never makes a chunk to place a lair), placed: 1 if any was.  Part 13 (2026-11-01:
+** surroundings detailed: this task never makes a chunk to place a lair), placed: 1 if any was.  Part lairs_near (2026-11-01:
 ** the main RAM's room, the tunnellers'; alone, small: cheap to swap in, as it's called each time round after a move) */
-#pragma code-name (push, "SW13CODE")
-#pragma rodata-name (push, "SW13RODATA")
-
-/* Chunk (cx, cy) of stratum sn made already (in the cache: its table the world bank's; the hub's header in the
-** window after).  Part 13's, and part 9's own copy, made9 (the main RAM's room, 2026-11-02) */
-static unsigned char __fastcall__ made (unsigned char sn, unsigned cx, unsigned cy)
-{
-    struct cslot* q = WREC->cslot;
-    unsigned char k;
-
-    hub_map (WORLD_BANK);
-    for (k = NCSLOTS; k && !(q->used && q->sn == sn && q->cx == cx && q->cy == cy); --k, ++q) {
-    }
-    hub_map (0);
-    return k != 0;
-}
+#pragma code-name (push, "SW_lairs_near_CODE")
+#pragma rodata-name (push, "SW_lairs_near_RODATA")
 
 unsigned char s_nearby (void)
 {
@@ -861,7 +891,7 @@ unsigned char s_nearby (void)
     for (i = 0; i < hd.nlairs; ++i) {
         lair_get (i);
         if (L.kind && L.sn == pcs && !(L.flags & L_PLACED) && L.cx + 1 - cx <= 2 && L.cy + 1 - cy <= 2 &&
-            (nonear = 0, made (L.sn, L.cx, L.cy))) {
+            (nonear = 0, ck_made (L.sn, L.cx, L.cy))) {
             minds = xs_seed;
             place (i);                          /* (By the lair's own numbers, the minds' kept: their dice, grow's) */
             xs_seed = minds;
@@ -878,48 +908,61 @@ unsigned char s_nearby (void)
 #define ACT_R           24                      /* Squares from the character a denizen's an actor */
 #define NEAR            16
 
-static struct actor a;
-static unsigned char akind[NACTORS];            /* Each actor's kind, and its lair's home */
-static unsigned ahx[NACTORS], ahy[NACTORS];
+struct actor a;                                 /* (Not static: apart.s's leash reads its square) */
 
 /* ---- Their bodies (2026-10-31, every actor's: HOUSE.md's the denizens' bodies).  Water: each kind's way with it
 ** (kinds.txt's water, the dkx's: the deepest it wades, feet, WA_DEEP; and whether it swims deeper, or flies over), the
 ** water's depth on a square the chunk's (the maker's, world.h's: as the world's s_water_at has the character's): it
 ** goes into no water deeper than it wades unless it swims (its steps, its coarse moves, its placing, its roaming: so it
 ** goes round), its step in water the longer (a wade to half its depth half again, deeper twice; a swim twice).  Its
-** want (hunger and thirst, those that eat: not the dead), kept cheaply in its record (ate, drank: the clock's high
-** word, NOW_U, 65536 tenths, near enough 1.8 hours, as it last ate and drank), reckoned as it's wanted, never ticked */
+** want (hunger and thirst, those that eat: not the dead) the ruleset's while it's an actor (one19's: WORLD-MODEL.md's B9,
+** its levels, the fatigue they bring, death of them the referee's), read where the world puts it (the UI bank's dwant:
+** the clock's high word, NOW_U, 65536 tenths, near enough 1.8 hours, as its hunger and its thirst were none), its
+** record's while it's away (ate, drank, the same: its fending's, no body in the world), given the referee as it's enlisted
+** and back as it leaves; when to eat and drink, and how much, its mind's by it (Ac4) */
 #define WA_DEEP         0x0F
 #define WA_SWIMS        0x10
 #define WA_FLIES        0x20
-static unsigned char awater[NACTORS];           /* (Each actor's, its kind's: enlist's) */
-static unsigned char aate[NACTORS], adrank[NACTORS];   /* (Each actor's want: its record's ate and drank, the truth
-                                                **   while it's an actor, enlist's and write_back's; the dead's never
-                                                **   hungry, as if fed now and then: enlist's) */
-#define W_HUNGRY        5                       /* (Its want's levels, in NOW_U's units: hungry about 9 hours on, very */
-#define W_VERY          13                      /*   about a day, starving three days, wasting ten; thirsty about 9 */
-#define W_STARVE        40                      /*   hours, very 16, parched a day, dying two; past W_MAX held there: */
-#define W_WASTE         132                     /*   one unseen a long while has fended for itself, the house's) */
-#define T_THIRSTY       5
-#define T_VERY          9
-#define T_PARCHED       13
-#define T_DYING         26
-#define W_MAX           200
+#define WA_WINGS        0x80                    /* (Not the kind's: a winged body's (hub.h's BD_WINGS), enlist's: over a
+                                                **   floor's traps, the user's, 2026-11-23) */
+#define WALKER(k)       (md.awater[k] | (unsigned) md.akb[k] << 8)   /* (Actor k's ways: wet_ok's w) */
+#define W_HUNGRY        5                       /* (Its want as its mind reads it, in NOW_U's units: hungry about 9 hours */
+#define W_VERY          13                      /*   on, very about a day; thirsty about 9 hours; a record's past W_MAX */
+#define T_THIRSTY       5                       /*   held there: one unseen a long while has fended for itself, the */
+#define W_MAX           200                     /*   house's) */
+#define W_OUT           9                       /* (Folk past a sitting missed, some 16 hours: none at their larder nor
+                                                **   on them, out for food: Ac4's Hungry, one19's) */
+#define MEAL_U          4                       /* (A meal's measure, in NOW_U's units: eight hours of hunger off, the
+                                                **   character's, WANT_MEAL's; a pint's six of thirst: one18's) */
+#define PINT_U          3
+#define FILL(k, how, w, n)  (I_EAT_THING (im) = 0, I_EAT_PINTS (im) = ((unsigned char) (w) + (n) - 1) / (n), act ((how), (k)))   /* (Actor k eats or drinks its fill (how I_EAT, I_DRINK; w its
+                                                **   want, n its measure): its intent, the world's act (one18's), its
+                                                **   want fed by it, the referee's (one19's); the world's to choose what from) */
 
 static unsigned char __fastcall__ deep_at (unsigned char sn, unsigned x, unsigned y)
 {
-    return at (sn, x, y) && WET_BIT (C, cx_, cy_) ? depth () : 0;     /* (Dry, at once: the water's depth part 8's) */
+    return at (sn, x, y) && WET_BIT (C, cx_, cy_) ? depth () : 0;     /* (Dry, at once: the water's depth part bodies's) */
 }
 
 /* Whether one of water ways w may go onto square x, y of stratum sn (no deeper than it wades, or it swims, flies; not
 ** into its chunk's pocket of bad air, 2026-10-31: HOUSE.md's bad air, the maker's air_pocket: the denizens know where
-** the air's bad, and keep out of it), its chunk looked at once */
-static unsigned char __fastcall__ wades (unsigned char w, unsigned char sn, unsigned x, unsigned y)
+** the air's bad, and keep out of it), its chunk looked at once; wet_ok, the square at () found (C, cx_, cy_: a way's
+** search's, route's, as it reads the squares in: walk.h's, 2026-11-09) */
+static unsigned char __fastcall__ wet_ok (unsigned w);
+static unsigned char __fastcall__ wades (unsigned w, unsigned char sn, unsigned x, unsigned y)
+{
+    return !at (sn, x, y) || wet_ok (w);
+}
+unsigned char __fastcall__ known_trap (unsigned char kb);   /* (ktrap.s's) */
+static unsigned char __fastcall__ wet_ok (unsigned w)  /* (w's high byte the walker's faction's knowers' bit: WALKER's) */
 {
     signed char dx, dy;
 
-    if (!at (sn, x, y)) {
-        return 1;
+    if (!(w & WA_WINGS) && known_trap (w >> 8)) {   /* (Nor a trap its faction knows of (its own, or one found by one
+                                                **   of it; one in plain sight), underfoot: gone round, as the
+                                                **   character's walk goes round one it knows of; a winged body over
+                                                **   them all, the user's, 2026-11-23) */
+        return 0;
     }
     if (C->air) {
         dx = cx_ - C->ax;
@@ -935,18 +978,7 @@ static unsigned char nnear;                     /* The denizens out near the cha
                                                 **   there are entries for): their squares, each time round */
 static unsigned nearx[NEAR], neary[NEAR];
 static unsigned char sense_gen = 1;            /* (Bumped as the character changes: where it is, its light, busy) */
-static unsigned char lstep[NACTORS];            /* (The square of each actor's last step meant: decide's) */
-static unsigned char sgen[NACTORS], sres[NACTORS];  /* (Each actor's senses as they were last: of sense_gen, there) */
-static unsigned sax[NACTORS], say[NACTORS];
-static unsigned long alert[NACTORS];            /* (Each actor still and facing a noise it heard till then) */
-static unsigned char steps[NACTORS];            /* (Each one's steps: a noise of its own every eighth) */
-static unsigned char stalk[NACTORS];            /* (Each one stalking the character: its steps' loudness plus 1) */
-static unsigned char stq[NACTORS], stn[NACTORS];   /* (Each one's square, its x and 16 times its y (a step's
-                                                **   always another), and the TQ its stay there last journalled) */
-static unsigned char fled[NACTORS];             /* (Each one fleeing the character: its turns of it left) */
-unsigned char __fastcall__ shoots (unsigned char k, unsigned char ag);   /* (Part 2's: slice 4.7's) */
-static unsigned char shat[NACTORS];             /* (Where the character was as each last shot, or meant to: AG_NOSHOT's
-                                                **   worth while it's there still, slice 4.7's) */
+unsigned char __fastcall__ shoots (unsigned char k, unsigned char ag);   /* (Part sway's: slice 4.7's) */
 static unsigned wt;                             /* (The wait an actor's decided on, tenths) */
 static unsigned char dnow;                      /* (What it's decided on: roused's) */
 static unsigned dsx, dsy;                       /* (The square a cornered one darts to) */
@@ -1040,33 +1072,33 @@ static void settle (void)
 ** 2026-10-29, its theme's faction the robber's) placed on its stratum (RB_HOARD: the world puts the takings in the
 ** hoard there, b its kind's faction); else its own home, hidden there if its kind hides its things (RB_HIDE), else
 ** lying there (HOUSE.md's the robbers' takings, 2026-10-27); K its own again after */
-#pragma code-name (push, "SW8CODE")             /* (Part 8's since 2026-10-31: the main RAM's room) */
-#pragma rodata-name (push, "SW8RODATA")
-#pragma code-name (push, "SW22CODE")
-#pragma rodata-name (push, "SW22RODATA")
+#pragma code-name (push, "SW_bodies_CODE")      /* (Part bodies's since 2026-10-31: the main RAM's room) */
+#pragma rodata-name (push, "SW_bodies_RODATA")
+#pragma code-name (push, "SW_bodies_rare_CODE")
+#pragma rodata-name (push, "SW_bodies_rare_RODATA")
 void __fastcall__ s_rob_to (unsigned char k)
 {
     unsigned char i, f = K.faction;
 
-    im.a = FE_ROB;                              /* (A robbery, not an errand: slice 4.8's I_ROB a) */
-    im.x[3] = 0;                                /* (One helpless: what it holds too; at rest, hid_mind's RB_PURSE after) */
-    im.w1 = ahx[k];
-    im.w2 = ahy[k];
-    im.b = f;
-    kx_get (akind[k]);
-    im.x[2] = X.keeps == KP_HIDDEN ? RB_HIDE : 0;
+    I_ROB_PURSE (im) = 0;                       /* (One helpless: what it holds too; at rest, hid_mind's RB_PURSE after) */
+    I_ROB_VICTIM (im) = 0;                      /* (The character; an actor its target, foes's after: one17's) */
+    I_ROB_X (im) = md.ahx[k];
+    I_ROB_Y (im) = md.ahy[k];
+    I_ROB_FACTION (im) = f;
+    kx_get (md.akind[k]);
+    I_ROB_KEEP (im) = X.keeps == KP_HIDDEN ? RB_HIDE : 0;
     for (i = 0; i < hd.nlairs; ++i) {
         lair_get (i);
         if (L.kind && (L.flags & L_PLACED) && L.sn == a.sn && ((L.flags & L_LEADER) ?
             L_FAC (L.flags) == HUB->actor[k].faction :
             (kx_get (L.kind), X.keeps == KP_LEADER) && (kind_get (L.kind), K.faction == f))) {
-            im.w1 = L.hx;
-            im.w2 = L.hy;
-            im.x[2] = RB_HOARD;
+            I_ROB_X (im) = L.hx;
+            I_ROB_Y (im) = L.hy;
+            I_ROB_KEEP (im) = RB_HOARD;
             break;
         }
     }
-    kind_get (akind[k]);
+    kind_get (md.akind[k]);
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -1075,56 +1107,40 @@ void __fastcall__ s_rob_to (unsigned char k)
 
 static void __fastcall__ act (unsigned char kind, unsigned char k)
 {
-    im.x[0] = a.doing;
-    im.x[1] = a.face;
+    I_DEN_DOING (im) = a.doing;
+    I_DEN_FACE (im) = a.face;
+    if (kind == I_STEP) {
+        I_STEP_WHEN (im) = a.ready;             /* (A step's time, when it means it: taken no sooner, 2026-11-19; a step's
+                                                **   alone, t another kind's thing, step or ready) */
+    }
     post (kind, k + 1);
 }
 
 /* Actor k roused: free w tenths from now at the latest (| ROUSE_SET: then, whenever it was), facing rface; asleep,
-** woken (up a while: upto, part 9's) */
-static unsigned upto[NACTORS];                  /* (Each one up till then, woken or sensing the character: the clock's
-                                                **   high bytes, 25.6 seconds each; part 8's sleeper up meanwhile) */
+** woken (up a while: upto, part day's) */
 #define UP_T            24                      /* (Some ten minutes) */
 static unsigned char unf[NFACT];                /* (Each faction's bodies not found yet, since the task began: the
-                                                **   rounds look for them only while there are any, part 10's found) */
-static unsigned char aact[NACTORS];             /* (Each one's day's doing, SC_* (SC_LEISURE + its pastime), and
-                                                **   where it does it, till aday: part 9's plan, 2026-10-31) */
-static unsigned atx[NACTORS], aty[NACTORS];
-static unsigned drunk[NACTORS];                 /* (Each one's last cup, the clock's high bytes: AM_DRUNK a while
-                                                **   after, DRUNK_T) */
+                                                **   rounds look for them only while there are any, part day_kept's found) */
 #define DRUNK_T         140                     /* (Some hour) */
-static unsigned aday[NACTORS];                  /* (Each one's day not asked again till then, its time about: as
-                                                **   upto, part 9's) */
 static void __fastcall__ rouse (unsigned char k, unsigned w)
 {
-    upto[k] = (unsigned) (now >> 8) + UP_T;
-    im.x[0] = 0xFF;
-    im.x[1] = rface;
+    md.upto[k] = (unsigned) (now >> 8) + UP_T;
+    I_ROUSE_DOING (im) = 0xFF;
+    I_ROUSE_FACE (im) = rface;
     rface = 0xFF;
-    im.w1 = w & ~ROUSE_SET;
-    im.w2 = w >> 15;
+    I_ROUSE_TENTHS (im) = w & ~ROUSE_SET;
+    I_ROUSE_WHENEVER (im) = w >> 15;
     post (I_ROUSE, k + 1);
 }
 
-static unsigned char aorder[NACTORS];           /* (Each one's request, an ally's: its record's while it's an actor) */
-static unsigned afetch[NACTORS];                /* (Each one's errand, slice 4.8's: the thing it's to fetch, its item, |
-                                                **   FETCH_TRIED as it's taken up or tried, 0 none; where it lay; the
-                                                **   squares it follows at, 0 beside the character) */
-static unsigned afx[NACTORS], afy[NACTORS];
-static unsigned char akeep[NACTORS];
 #define FETCH_TRIED     0x8000
-static unsigned lsx[NACTORS], lsy[NACTORS];     /* (Where each last sensed the character: an ally follows it there) */
 #define DRAWN_N         8                       /* (A hostile one drawn on there, its decisions: drawn) */
-static unsigned char drawn[NACTORS];
-static unsigned char intr[NACTORS];             /* (Each one's lair intruded on, not yet left: its attitude fallen) */
-static unsigned char seenfoe[NACTORS];          /* (Each one's seen the character with an enemy of its faction's) */
-static unsigned char anear[NACTORS];            /* (Each one beside the character as it last acted: an ally comes
-                                                **   along as the character goes up or down) */
-static unsigned refx, refy;                     /* (The square step_for's S_AWAY and S_TOWARD go by: the character's,
-                                                **   a foe's, the one an ally follows to) */
+unsigned refx, refy;                            /* (The square step_for's S_AWAY and S_TOWARD go by: the character's,
+                                                **   a foe's, the one an ally follows to; not static: apart.s's
+                                                **   wayleash, homeref) */
 
 /* The name the character gave denizen number id (its entry in the head's names; id 0: a free one), or NNAMES */
-#pragma code-name (push, "SW8CODE")             /* (Part 8's since 2026-10-31: the main RAM's room) */
+#pragma code-name (push, "SW_bodies_CODE")      /* (Part bodies's since 2026-10-31: the main RAM's room) */
 unsigned char __fastcall__ s_name_of (unsigned id)
 {
     unsigned char n;
@@ -1138,8 +1154,8 @@ unsigned char __fastcall__ s_name_of (unsigned id)
 /* Denizen D (its kind's record K) first met, as it's first made an actor: its personal things made (I_KIT's
 ** KT_PURSE, the world's draw: its purse, its trinkets, its valuables by its standing, the user's answer 6: made as it's
 ** first met, then kept), folk's only, if it has any standing (kinds.txt's) */
-#pragma code-name (push, "SW8CODE")             /* (Part 8's since 2026-10-31: the main RAM's room) */
-#pragma rodata-name (push, "SW8RODATA")
+#pragma code-name (push, "SW_bodies_CODE")      /* (Part bodies's since 2026-10-31: the main RAM's room) */
+#pragma rodata-name (push, "SW_bodies_RODATA")
 void s_met (void)
 {
     unsigned char k = D.kind, f = K.faction;
@@ -1147,21 +1163,21 @@ void s_met (void)
     if (KF_NATURE (K.form) != NA_FOLK || (kx_get (k), !X.standing)) {
         return;
     }
-    im.a = KT_PURSE;
-    im.b = f;
-    im.x[0] = X.standing;
-    im.x[1] = k;
-    im.x[2] = D.lsn;
-    im.w1 = D.hx;
-    im.w2 = D.hy;
-    im.t = D.id;
+    I_KIT_DRAW (im) = KT_PURSE;
+    I_KIT_FACTION (im) = f;
+    I_KIT_STANDING (im) = X.standing;
+    I_KIT_DKIND (im) = k;
+    I_KIT_SN (im) = D.lsn;
+    I_KIT_X (im) = D.hx;
+    I_KIT_Y (im) = D.hy;
+    I_KIT_ID (im) = D.id;
     kitted ();
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "SW4CODE")
-#pragma rodata-name (push, "SW4RODATA")
+#pragma code-name (push, "SW_records_CODE")
+#pragma rodata-name (push, "SW_records_RODATA")
 
 /* Actor k's place, time, attitude and request written back to its record */
 static void __fastcall__ write_back (unsigned char k)
@@ -1175,11 +1191,13 @@ static void __fastcall__ write_back (unsigned char k)
     D.face = a.face;
     D.ready = a.ready;
     D.attitude = a.attitude;
-    D.order = aorder[k];
-    D.serve = a.serve;                          /* (Its bonds: part 6's) */
+    D.order = md.aorder[k];
+    D.serve = a.serve;                          /* (Its bonds: part morale's) */
     D.contact = a.contact;
-    D.ate = aate[k];                            /* (Its want) */
-    D.drank = adrank[k];
+    WANT_GET (k);
+    D.ate = wa;                                 /* (Its want, the ruleset's: its record's again, its fending's while it's
+                                                **   away, one19's) */
+    D.drank = wd;
 }
 
 /* Actor k no longer one (far from the character): its record its own again, its body gone from the world's keeping
@@ -1187,12 +1205,19 @@ static void __fastcall__ write_back (unsigned char k)
 void __fastcall__ s_retire (unsigned char k)
 {
     write_back (k);
+    if (md.akeep[k] & AK_TAKE) {                          /* (Its takings home as it goes: put by there, I_STASH, the user's
+                                                **   C10, 2026-11-23) */
+        kind_get (md.akind[k]);
+        rob_to (k);
+        I_STASH_DOING (im) = I_STASH_FACE (im) = 0xFF;
+        post (I_STASH, k + 1);
+    }
     D.flags &= ~D_ACTOR;
     if (D.attitude == AT_ALLIED && D.order == OR_WAIT) {
         D.ready = now + 36000;                  /* (An ally left waiting: it waits an hour, then goes its own way) */
     }
     den_put (a.den);
-    im.x[0] = im.x[1] = 0xFF;
+    I_LEAVE_DOING (im) = I_LEAVE_FACE (im) = 0xFF;
     post (I_LEAVE, k + 1);
     settle ();
     HUB->actor[k].name[0] = 0;
@@ -1201,10 +1226,12 @@ void __fastcall__ s_retire (unsigned char k)
 /* Denizen i made an actor, in free entry k (its time from now: the coarse moves have kept it while it wasn't one):
 ** its mind's fields written, its body given the world (I_ENTER: its place, its step, its time, bleeding or not); its
 ** sheet the referee's (RS_NEW_ACTOR, by its kind's key: made the first time, the same one after) */
-static unsigned char esl;                       /* (Asleep by its day as it comes: enlist_near's, part 9's) */
+static unsigned char esl;                       /* (Asleep by its day as it comes: enlist_near's, part day's) */
+static void __fastcall__ fresh (unsigned char k);  /* (Part records's, after the arrays: below) */
 void __fastcall__ s_enlist (unsigned char i, unsigned char k)
 {
-    struct rs_summary* s = (struct rs_summary*) rq.x;
+    struct rs_summary* s = (struct rs_summary*) RS_NEW_ACTOR_SUMMARY (rq);
+    unsigned char j;
 
     k |= D.flags & D_MET ? 0 : 0x80;          /* (First met: its personal things, met's) */
     D.flags |= D_ACTOR | D_MET;
@@ -1214,10 +1241,16 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
         k &= 0x7F;
         met ();
     }
-    akind[k] = D.kind;
-    stn[k] = nowq;                              /* (Its stay from now, if it's the square the entry's last was on) */
-    ahx[k] = D.hx;
-    ahy[k] = D.hy;
+    fresh (k);                                  /* (The whole entry's: nothing of its last one's, below) */
+    for (j = 0; j < NACTORS; ++j) {
+        if (md.target[j] == k + 1) {
+            md.target[j] = 0;                   /* (No one's target the last one's: one16's) */
+        }
+    }
+    md.akind[k] = D.kind;
+    md.stn[k] = nowq;                              /* (Its stay from now, if it's the square the entry's last was on) */
+    md.ahx[k] = D.hx;
+    md.ahy[k] = D.hy;
     memset (&a, 0, sizeof a);
     a.den = i;
     a.sn = D.sn;
@@ -1229,46 +1262,61 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
     a.step = K.step;
     a.attitude = D.attitude;
     a.faction = D.fac;
-    a.did = KF_NATURE (K.form) >= NA_FOLK ? D.id : 0;  /* (Its things': filed at its lair's home, the outfits' gear;
-                                                **   folk's and the dead's, s_place's I_KIT; a beast none) */
+    a.did = KF_NATURE (K.form) >= NA_FOLK ? D.id : D.id | DID_BEAST;  /* (Its things': filed at its lair's home, the
+                                                **   outfits' gear, folk's and the dead's, s_place's I_KIT; a beast's
+                                                **   its own too, what it takes up, but no outfit: DID_BEAST) */
     a.hx = D.hx;
     a.hy = D.hy;
     a.hsn = D.lsn;
-    aorder[k] = D.order;
-    sgen[k] = 0;
-    alert[k] = 0;
-    intr[k] = seenfoe[k] = anear[k] = 0;
-    lsx[k] = lsy[k] = 0;
-    fled[k] = 0;
+    md.aorder[k] = D.order >= OR_FETCH ? OR_FOLLOW : D.order;   /* (An errand isn't carried with it: a door's, its
+                                                **   square not in its record, following again) */
     strcpy (rq.text, K.key);
-    rq.w1 = i;
-    rq.c = want_fl (k);                         /* (Its want, and its fatigue levels, part 8's: the referee's) */
+    RS_NEW_ACTOR_RECORD (rq) = i;
+    RS_NEW_ACTOR_RATE (rq) = D.ate;             /* (Its want, its record's (its fending's while it was away): the ruleset's */
+    RS_NEW_ACTOR_RDRANK (rq) = D.drank;         /*   while it's an actor, its fatigue by it, the dead none; one19's) */
+    RS_NEW_ACTOR_NONE (rq) = KF_NATURE (K.form) >= NA_DEAD;
     ask (RS_NEW_ACTOR, k + 1, 0);
+    hub_map (UI_BANK);
+    UIREC->dwant.ate[k] = RS_NEW_ACTOR_ATE (rq);     /* (The ruleset's want of it, and its meals left of a ration begun:
+                                                **   where the minds and the world read them) */
+    UIREC->dwant.drank[k] = RS_NEW_ACTOR_DRANK (rq);
+    DMEAL[k] = RS_NEW_ACTOR_MEALS (rq);
+    hub_map (0);
     a.lead = s->lead;                           /* (Its influence and might, the referee's; its bonds its record's: part
                                                 **   6's morale) */
     a.power = s->power;
     a.serve = D.serve;
     a.contact = D.contact;
-    im.b = (s->cond & C_BLEEDING) != 0;
+    I_ENTER_BODY (im) = ((s->cond & C_BLEEDING) != 0) | ((s->cond & C_POISONED) ? 2 : 0);    /* (Bleeding; a toxin in
+                                                **   it, one15b's) */
     strcpy (a.name, (i = name_of (D.id)) < NNAMES ? hd.names[i].name : K.name);
     a.kind = D.kind;
     kx_get (D.kind);
     a.body = X.body;                            /* (The words for its getting up and falling: the UI's) */
-    awater[k] = X.water;
+    md.awater[k] = X.water | (X.body == BD_WINGS ? WA_WINGS : 0);
+    md.akb[k] = TRAP_KB (D.fac);                /* (Its faction's traps it knows: the walks', wet_ok's, 2026-11-23) */
     a.remains = K.flags & K_BONES ? KI_BONES : KI_BODY;
     a.timid = (K.flags & K_SHY) | (K_HELP (K) & H_KILLS ? RS_KILLER : 0);   /* (K_SHY the referee's 1) */
     a.mood = K.flags & K_NOSE ? AM_STALKS : 0;  /* (A hunter by smell comes on stalking, at a walk: decide's stalk) */
     hub_map (0);
     memcpy (HUB->actor[k].name, a.name, sizeof a - offsetof (struct actor, name));
-    im.x[0] = s->cond & C_UNCONSCIOUS ? DO_DOWN : esl ? DO_SLEEP : 0;   /* (Left senseless, and senseless still: it lies
+    HUB->folk[k] = KF_NATURE (K.form) == NA_FOLK;  /* (A person, "they"; a beast, the dead, "it": the words', 2026-11-17) */
+    HUB->gwel[k] = (K.mind == M_MINDLESS ? GW_MINDLESS : K.sway < -4 ? 0 : K.sway > 2 ? 6 : K.sway + 4) |   /* (Its
+                                                **   welcome to a gift, the world's to read: one17c's) */
+        (K.mind == M_BEAST ? GW_BEAST : (X.standing < 5 ? X.standing : 4) << 3);   /* (Its hunger its first look's, s_hungry's) */
+    I_ENTER_DOING (im) = s->cond & C_UNCONSCIOUS ? DO_DOWN : esl ? DO_SLEEP : 0;   /* (Left senseless, and senseless still: it lies
                                                 **   there) */
-    im.x[1] = a.face;
-    im.x[2] = a.sn;
-    im.x[3] = s->cond >> 12 & 7;                /* (Its legs, the referee's C_MOVE: slice 4.1b's) */
-    im.w1 = a.x;
-    im.w2 = a.y;
-    im.a = a.step;
-    im.t = a.ready;
+    hub_map (WORLD_BANK);                       /* (The depth it's out of: the world's water rule, every actor's, one13's) */
+    memset (&DWATER[k], 0, sizeof DWATER[k]);
+    DWATER[k].out = (X.water & WA_DEEP) + 1;
+    hub_map (0);
+    I_ENTER_FACE (im) = a.face;
+    I_ENTER_SN (im) = a.sn;
+    I_ENTER_LEGS (im) = s->cond >> 12 & 7;      /* (Its legs, the referee's C_MOVE: slice 4.1b's) */
+    I_ENTER_X (im) = a.x;
+    I_ENTER_Y (im) = a.y;
+    I_ENTER_STEP (im) = a.step;
+    I_ENTER_READY (im) = a.ready;
     post (I_ENTER, k + 1);
     settle ();
 }
@@ -1277,9 +1325,14 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
 #pragma rodata-name (pop)
 
 /* The denizens out near the character made actors, as there are entries free; those left over noted (nearx ...) */
-#pragma code-name (push, "SW11CODE")          /* (Part 11's, 2026-10-31: the main RAM's room) */
-#pragma rodata-name (push, "SW11RODATA")
-void s_enlist_near (void)
+static unsigned char held (void);
+
+#pragma code-name (push, "SW_enlist_near_CODE") /* (2026-10-31: the main RAM's room) */
+#pragma rodata-name (push, "SW_enlist_near_RODATA")
+/* (1: broken off, a command come in hand at the real paces as it went (held's): asked again from the start, those
+** enlisted already actors now; part day's 3,500 bytes copied in for the next one's day, and the part back after it,
+** were 53,000 cycles of the command's first letter's window, dq0pcfelled's "d", F1: even2's, 2026-11-25) */
+unsigned char s_enlist_near (void)
 {
     struct den* q = POP->den;
     unsigned char i, k = 0;
@@ -1296,19 +1349,38 @@ void s_enlist_near (void)
         }
         den_get (i);
         if (k < NACTORS && apart (D.x - pcx, D.y - pcy) <= ACT_R) {
-            afetch[k] = akeep[k] = 0;           /* (No errand of its own: an errand isn't carried with it) */
-            aday[k] = upto[k] = (unsigned) (now >> 8);   /* (Its day asked as it first decides: part 9's; asleep by
-                                                **   it, it comes asleep) */
-            aact[k] = SC_ABOUT;
             kind_get (D.kind);
+            if (held () && HUB->tpr) {
+                return 1;                       /* (Its day not asked, part day's not copied in: the rest after
+                                                **   the answer) */
+            }
             esl = sched (D.kind, D.id) == SC_SLEEP;
-            enlist (i, k);
+            if (held () && HUB->tpr) {
+                return 1;                       /* (Held as its day was asked, a line begun or a question put meanwhile
+                                                **   (its day a million cycles and more, part day's copied in): not
+                                                **   enlisted under its answer, the referee's sheet for it too, half a
+                                                **   million more; asked again after it, its day the same.  dq0letwhich's
+                                                **   "2", menacing, 91% as built at one lag: one4's, 2026-11-26) */
+            }
+            enlist (i, k);                      /* (Its mind made fresh whole as it begins: then, as it's come near) */
+            md.areach[k] = K.range;             /* (Its idle reach: its kind's range; a lair keeper's half its lair's
+                                                **   room's length, the room itself its haunt, ahr: part idle's, apart.s's
+                                                **   fromhome.  Leash's round 2) */
+            if (K.flags & K_LAIR) {
+                md.areach[k] = (D.lrx > D.lry ? D.lrx : D.lry) >> 1;
+                md.ahr[k] = *(unsigned*) &D.lrx;    /* (lrx, lry: den.h's) */
+            }
+            md.aday[k] = md.upto[k] = (unsigned) (now >> 8);   /* (Its day asked as it first decides: part day's; asleep by
+                                                **   it, it comes asleep; no errand of its own, afetch and akeep fresh:
+                                                **   an errand isn't carried with it) */
+            md.aact[k] = SC_ABOUT;
         } else if (nnear < NEAR) {
             nearx[nnear] = D.x;
             neary[nnear++] = D.y;
         }
     }
     hub_map (0);
+    return 0;
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -1338,7 +1410,7 @@ static unsigned char __fastcall__ taken (unsigned char me, unsigned x, unsigned 
 }
 
 /* A sleeper's senses dulled (actor q, its kind's record K, copied: the book's, Skills 11's Awareness at half asleep;
-** its eyes shut): its hearing halved, no sight (2026-10-31, part 9's day); one at leisure, not paying attention (the
+** its eyes shut): its hearing halved, no sight (2026-10-31, part day's day); one at leisure, not paying attention (the
 ** book's half Awareness, Skills 19's Legerdemain), its sight and hearing halved, at its cups quartered (the house's:
 ** HOUSE.md's leisure) */
 static void __fastcall__ doze (const struct actor* q)
@@ -1360,7 +1432,6 @@ static void __fastcall__ doze (const struct actor* q)
 /* Its senses: whether actor k (the copy a, its kind K's) senses the character: the senses asked (the hub's dsense:
 ** DUNGEON.md's perception as layers, the senses answering for every actor): seen by the light layer and its eyes,
 ** heard, as they find it; and how far it may go with the answer standing (slk: a far one's, the coarse answer) */
-static unsigned char slk[NACTORS];
 static unsigned char loud;                      /* (A noise of the character's asked of: hear's) */
 static unsigned char __fastcall__ senses (unsigned char k)
 {
@@ -1370,32 +1441,61 @@ static unsigned char __fastcall__ senses (unsigned char k)
     HUB->dsense.dark = K.dark;
     HUB->dsense.hear = K.hear;
     HUB->dsense.eyes = K.eyes;
-    HUB->dsense.nose = (knose[akind[k] % SND_KINDS] + pcstay) / 3;  /* (Its smell's reach in still air: a third of
+    HUB->dsense.nose = (knose[md.akind[k] % SND_KINDS] + pcstay) / 3;  /* (Its smell's reach in still air: a third of
                                                 **   its nose, squares, the character's stay a point or two more) */
     HUB->dsense.noise = loud;                   /* (0: the character as it is; a noise of its: heard, hear's) */
     hub_call (&HUB->dsense, T_SENSES);
     HUB->dsense.state = REQ_FREE;
     if (!loud) {
-        slk[k] = HUB->dsense.slack;
-        if (HUB->pc_hid) {
-            return hid_mind (k);                /* (The character hidden: its look tested, part 20's) */
+        md.slk[k] = HUB->dsense.slack;
+        if (ST_HID (HUB->pc.state)) {
+            return hid_mind (k);                /* (The character hidden: its look tested, part hiding's) */
         }
     }
     return (HUB->dsense.res & (SN_SEEN | SN_HEARD | SN_SMELT)) != 0;
 }
 
-/* A step for actor k (the copy): a way it can walk to a square no one's on, within lim squares of its home; how:
+/* A step for actor k (the copy): a way it can walk to a square no one's on, within lim squares of its home (or no
+** further from it than it stands: leash's); how:
 ** S_ANY (the way it faces, or another), S_AWAY (only one that takes it further from refx, refy (the character, or a
 ** foe): the furthest; close by it, cornered, one no nearer: a way round it, out), S_TOWARD (only one that takes it
 ** nearer, by the squares across and down together, so a step that's no nearer as the crow flies still counts: the
 ** nearest).  Its direction (4 to 7: a diagonal way's, dir_x's), or 0xFF */
 enum { S_ANY, S_AWAY, S_TOWARD };
-static unsigned __fastcall__ toward (int dx, int dy)
+
+/* A walk's leash, lim squares of actor k's home (the copy a's), never short of how far it stands from it: the leash
+** bounds how far it goes out, never whether it can come home (OPEN.md's W11, decided by WORLD-MODEL.md's P1; leash's,
+** 2026-12-14).  One past it (a flight's end, an ally let go far off, a walk to a thing it saw, one drawn out of its
+** lair's room) steps nowhere further from home than it stands: nearer, or round it on its ring (round what's in its
+** way), never further out; within it, lim as ever.  Coming home is never refused (round 2): a walk whose mark is home,
+** or within its leash, follows its way wherever it goes, out round a bend too (wayleash's, way's); one past it with
+** nothing else to do walks home (part idle's).  Every leash's test (may's, step_for's and the ways' by it, the coarse
+** moves', a tunneller's dig) by this one measure, the squares apart (apart's).  Its home on another stratum: the strata
+** share one frame (a link up under each link down, the world's s_grow_below), so the measure is from the square above
+** or below it, as ever (short of P1, which has it go back across a flight: a follow-up).  apart.s's (the main RAM's
+** room) */
+unsigned __fastcall__ leash (unsigned char k, unsigned lim);
+unsigned __fastcall__ wayleash (unsigned char k);   /* (way's: its mark home or within wlim, none; else leash's) */
+unsigned __fastcall__ fromhome (unsigned char k, unsigned x, unsigned y);   /* (How far x, y is from its home: may's,
+                                                **   leash's; wbias, a lair keeper's room's) */
+void __fastcall__ homeref (unsigned char k);    /* (refx, refy: its home; part bodies_rare's) */
+unsigned char __fastcall__ homeward (unsigned char k);   /* (refx, refy: its home; its high bit, its look for a thing it
+                                                **   wants not due, take_way's aloot, nor its way held; part idle's) */
+
+/* step_for's measure of square x, y from refx, refy (wmeas: 0 the squares apart; 1 the squares across and down
+** together, S_TOWARD's; 2 both added, S_TOWARD's diagonal ways'): one copy of it, the main RAM's room for leash's */
+static unsigned char wmeas;
+static unsigned __fastcall__ gauge (unsigned x, unsigned y)
 {
-    return (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+    static int dx, dy;
+
+    dx = x - refx;
+    dy = y - refy;
+    x = wmeas != 1 ? apart (dx, dy) : 0;
+    return wmeas ? x + toward (dx, dy) : x;
 }
 
-/* Actor a's diagonal d (4 to 7, dir_x's) worth slant's look (part 11's): within its own chunk, one of its corners
+/* Actor a's diagonal d (4 to 7, dir_x's) worth slant's look (part enlist_near's): within its own chunk, one of its corners
 ** cut, read there (the cheap tests first, the caller's: its cost on the commands' path) */
 static unsigned char __fastcall__ cut_by (unsigned char d)
 {
@@ -1403,6 +1503,20 @@ static unsigned char __fastcall__ cut_by (unsigned char d)
 
     return !(((unsigned char) (cx_ + dir_x[d]) | (unsigned char) (cy_ + dir_y[d])) & ~(CW - 1)) &&
         (TILE (p[dir_x[d]]) == T_CUT || TILE (dir_y[d] < 0 ? p[-CW] : p[CW]) == T_CUT);
+}
+
+/* The one test of actor k's (the copy a's) step d (0-7, dir_x's), the minds' (step_for's, the coarse moves', a way's
+** followed; 2026-11-09: each had its own): the step itself by the world's rule (legal: step_ok's, a diagonal a
+** diagonal way's, slant's: walk.h's rule, a step at a time), and the square it comes to x, y its own (may: within
+** lim squares of its home by fromhome (its walk's leash, its callers' by leash: never short of where it stands; a lair
+** keeper's, as it idles, its lair's room, wbias's), no one on it, no deeper water than it wades nor bad air, wades's) */
+static unsigned char __fastcall__ legal (unsigned char d)
+{
+    return d < 4 ? step_ok (a.sn, a.x, a.y, d) : cut_by (d) && slant (a.sn, a.x, a.y, DH (d));
+}
+static unsigned char __fastcall__ may (unsigned char k, unsigned x, unsigned y, unsigned lim)
+{
+    return fromhome (k, x, y) <= lim && !taken (k, x, y) && wades (WALKER (k), a.sn, x, y);
 }
 
 #pragma static-locals (push, on)               /* (Its locals static: the main RAM's room, 2026-10-31) */
@@ -1413,33 +1527,31 @@ static unsigned char __fastcall__ step_for (unsigned char k, unsigned lim, unsig
 
     best = 0xFF;
     s = random (2) ? a.face >> 1 : random (4);
-    wlim = lim;
-    if (how == S_TOWARD && aroute[k] == 1 && (d = way (k)) != 0xFF) {
-        return d;                               /* (On a way found: its field's step, part 17's; the dice as ever) */
+    lim = leash (k, lim);                       /* (Past its leash: no further out than it stands, leash's; wlim its
+                                                **   own, for way's) */
+    if (how == S_TOWARD && md.aroute[k] == 1 && (d = way (k)) != 0xFF) {
+        return d;                               /* (On a way found: its field's step, part ways's; the dice as ever) */
     }
-    bf = how == S_TOWARD ? toward (a.x - refx, a.y - refy) : apart (a.x - refx, a.y - refy);
+    wmeas = how == S_TOWARD;
+    bf = gauge (a.x, a.y);
 
     for (j = 0; j < 8; ++j) {
         if (j == 4) {
             if (best != 0xFF) {
                 break;                          /* (The diagonal ways only where the four give none: their cost) */
             }
-            if (how == S_TOWARD) {
-                bf += apart (a.x - refx, a.y - refy);   /* (A diagonal nearer as the crow flies too, as near across
-                                                **   and down: past a corner, round a door, a tunneller's way dug
-                                                **   round it, slice 4.11's) */
-            }
+            wmeas <<= 1;
+            bf = gauge (a.x, a.y);              /* (S_TOWARD's: a diagonal nearer as the crow flies too, as near
+                                                **   across and down: past a corner, round a door, a tunneller's way
+                                                **   dug round it, slice 4.11's; the others' as they were) */
         }
         d = j < 4 ? (s + j) & 3 : j;            /* (The four, then the diagonal ways: slant's, within its own chunk,
                                                 **   no other made for it) */
         nx = a.x + dir_x[d];
         ny = a.y + dir_y[d];
-        f = how == S_TOWARD ? toward (nx - refx, ny - refy) + (j >= 4 ? apart (nx - refx, ny - refy) : 0) :
-            apart (nx - refx, ny - refy);       /* (The walk's own test last: it's the dearest) */
-        if (apart (nx - ahx[k], ny - ahy[k]) > lim || (how == S_AWAY && (f < bf || (f == bf && bf > 2))) ||
-            (how == S_TOWARD && f >= bf) || taken (k, nx, ny) || !(d < 4 ? step_ok (a.sn, a.x, a.y, d) :
-            cut_by (d) && slant (a.sn, a.x, a.y, DH (d))) ||
-            !wades (awater[k], a.sn, nx, ny)) {
+        f = gauge (nx, ny);                     /* (The walk's own test last: it's the dearest) */
+        if ((how == S_AWAY && (f < bf || (f == bf && bf > 2))) || (how == S_TOWARD && f >= bf) ||
+            !may (k, nx, ny, lim) || !legal (d)) {
             continue;
         }
         if (how == S_ANY) {
@@ -1448,7 +1560,7 @@ static unsigned char __fastcall__ step_for (unsigned char k, unsigned lim, unsig
         bf = f;
         best = d;
     }
-    return best == 0xFF && how == S_TOWARD && (aroute[k] < 2 || (signed char) (NOW_T - aroute[k]) >= 0) ? way (k | 0x80) :
+    return best == 0xFF && how == S_TOWARD && (md.aroute[k] < 2 || (signed char) (NOW_T - md.aroute[k]) >= 0) ? way (k | 0x80) :
         best;    /* (No step nearer: a way found round, part
                                                 **   15's, 2026-11-02) */
 }
@@ -1456,9 +1568,9 @@ static unsigned char __fastcall__ step_for (unsigned char k, unsigned lim, unsig
 
 /* Actor a (the copy), out of the character's sight and not sensing it, moved coarsely (the turns pace's, catching
 ** up): a few squares' wander at a time, each a step of no time (I_STEP's STEP_COARSE: the world's), a while for them
-** after (stopped as it comes into the character's sight).  Part 10's (2026-10-31: the main RAM's room) */
-#pragma code-name (push, "SW10CODE")
-#pragma rodata-name (push, "SW10RODATA")
+** after (stopped as it comes into the character's sight).  Part day_kept's (2026-10-31: the main RAM's room) */
+#pragma code-name (push, "SW_day_kept_CODE")
+#pragma rodata-name (push, "SW_day_kept_RODATA")
 void __fastcall__ s_coarse (unsigned char k, unsigned lim)
 {
     unsigned char t, d;
@@ -1467,19 +1579,20 @@ void __fastcall__ s_coarse (unsigned char k, unsigned lim)
 
     for (t = 0; t < 4; ++t) {
         d = random (4);
-        if (!step_ok (a.sn, a.x, a.y, d) && (!cut_by (d += 4) || !slant (a.sn, a.x, a.y, DH (d)))) {
+        if (!legal (d) && !legal (d += 4)) {
             continue;                           /* (The four's step closed: the diagonal way an eighth round from it, if
                                                 **   one of its corners is cut, step_for's; the same dice, 2026-11-01) */
         }
         x = a.x + dir_x[d];
         y = a.y + dir_y[d];
-        if (apart (x - ahx[k], y - ahy[k]) > lim || taken (k, x, y) || !wades (awater[k], a.sn, x, y)) {
-            continue;
+        if (!may (k, x, y, leash (k, lim))) {
+            continue;                           /* (Past its leash: no further out than it stands, each step's; a lair
+                                                **   keeper's out of its lair's room, wbias's) */
         }
         a.x = x;
         a.y = y;
-        im.w1 = (a.face = DH (d)) | STEP_COARSE;
-        im.w2 = 1;
+        I_STEP_WAY (im) = I_STEP_DEN_W1 (a.face = DH (d), 1, 0);
+        I_STEP_SENSE (im) = I_STEP_DEN_W2 (1, 0);
         act (I_STEP, k);
         if ((p = at (a.sn, x, y)) != 0 && (*p & T_VIS)) {
             break;
@@ -1492,50 +1605,144 @@ void __fastcall__ s_coarse (unsigned char k, unsigned lim)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "SW8CODE")             /* (Part 8's since 2026-10-31: part 4's room) */
-#pragma rodata-name (push, "SW8RODATA")
-
-/* Actor a (the copy), shy and cornered beside the character: it darts past it, to the square beyond (open, no one
-** on it, no deeper water than it wades: dsx, dsy), a moment's dash; 1 if it can */
-#pragma code-name (push, "SW22CODE")
-#pragma rodata-name (push, "SW22RODATA")
-unsigned char __fastcall__ s_dart (unsigned char k)
+/* Actor k's (the copy a's) idle choice, irng its reach (decide's: nothing else to do).  A lair keeper not out for food
+** keeps to its lair's room (wbias, apart.s's fromhome: its leash's measure its room's while it idles; leash's round 2,
+** by WORLD-MODEL.md's P1: a lair keeper's haunt its lair).  Past its leash (a lair keeper out of its room): home, by its
+** way (a step at a time, seen or not: its greedy step nearer home, else its way's, round a bend too, way's), not round
+** and round its ring (leash's round 2, P1: a creature away from its haunt makes its way back).  But as its look for a
+** thing it wants comes due (take_way's aloot), while its way's held (none found lately: way's WAY_HOLD, five minutes),
+** and with no step home to be had (its way blocked, a body in it, a door it can't get past, or none: walled off, its
+** squares not made), an idler's choice, as within its leash: unseen at the turns pace, a coarse move; else its idle
+** wander, the character not resting (no idle wandering in its sight then: the base's); then decide's take (a thing it
+** saw walked to, idle) and door.  So what it saw it goes to first, and a stuck one decides as seldom as an idler and
+** asks its way no more often than any walk.  Its step, 0xF8 (a door on its way home worked), 0xFE (coarse moves made),
+** or 0xFF (none).  Part idle's (leash's round 2: the main RAM's room; small, cheap to swap in; homeward its own) */
+static unsigned char irng;                      /* (Its idle reach: decide's, its wandering's) */
+static unsigned char istep;                     /* (Its step: s_idle's, s_draw_on's) */
+#pragma code-name (push, "SW_idle_CODE")
+#pragma rodata-name (push, "SW_idle_RODATA")
+unsigned char __fastcall__ s_idle (unsigned char k)
 {
-    dsx = pcx + (pcx - a.x);
-    dsy = pcy + (pcy - a.y);
-    return open_sq (at (a.sn, dsx, dsy)) && wades (awater[k], a.sn, dsx, dsy) && !taken (k, dsx, dsy);
+    wbias = (K.flags & K_LAIR) && irng == md.areach[k];   /* (Not out for food: hungry's reach twice its own) */
+    if (leash (k, irng) <= irng || !(homeward (k) & 0x80) || (istep = step_for (k, 0xFFFF, S_TOWARD)) == 0xFF) {
+                                                /* (Home: no lim, so wbias no matter, no square past it) */
+        istep = 0xFE;                           /* (Unseen, unaware: a coarse move) */
+        if (turns && !(*at (a.sn, a.x, a.y) & T_VIS)) {
+            coarse (k, irng);
+        } else {
+            istep = !pcrest && (K.flags & K_LAIR ? !random (4) : random (3)) ? step_for (k, irng, S_ANY) : 0xFF;
+        }
+    }
+    wbias = 0;
+    return istep;
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* Actor k (the copy a, its kind K's) hungry or thirsty (wh, wd: its record's want now, decide's): it drinks standing
-** in water, or at its lair (folk: their lair's water); eats at its lair (folk: their larder; and their meals, a slot in the
-** day: part 9's); a beast unaware of the character finds prey now and then (by its number and the clock, as
-** roam's), else ranges twice as far for it; a very hungry hunter (a nose for prey, or a killer) that senses the
-** character hunts it (hostile).  Its record's want kept; its wandering's reach back */
-unsigned char __fastcall__ s_hungry (unsigned char k)
-{
-    unsigned char r = K.flags & K_LAIR ? 2 : K.range, f = KF_NATURE (K.form) == NA_FOLK, u = NOW_U,
-        home = apart (a.x - ahx[k], a.y - ahy[k]) <= 2, wh = u - aate[k];
+#pragma code-name (push, "SW_bodies_CODE")      /* (Part bodies's since 2026-10-31: part records's room) */
+#pragma rodata-name (push, "SW_bodies_RODATA")
 
-    if (KF_NATURE (K.form) >= NA_DEAD) {
-        aate[k] = adrank[k] = u;                /* (The dead want nothing) */
-        return r;
+/* Actor a (the copy), shy and cornered beside the character: it darts past it, to the square beyond (open, no one
+** on it, no deeper water than it wades: dsx, dsy), a moment's dash; 1 if it can */
+#pragma code-name (push, "SW_bodies_rare_CODE")
+#pragma rodata-name (push, "SW_bodies_rare_RODATA")
+unsigned char __fastcall__ s_dart (unsigned char k)
+{
+    dsx = pcx + (pcx - a.x);
+    dsy = pcy + (pcy - a.y);
+    return open_sq (at (a.sn, dsx, dsy)) && wades (WALKER (k), a.sn, dsx, dsy) && !taken (k, dsx, dsy);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ---- A beast's prey (the user's, 2026-12-04: "Each beast kind lists what it preys on, by size: no bigger than itself,
+** and folk only where its nature says so (a wolf pack yes, a rat no)"; WORLD-MODEL.md's B9, one19b's): kind kd's prey
+** (kinds.txt's, make.js's byte a kind after the dkx records: PY_*; 0 none), and whether a body of form f (its size, its
+** nature: lore.h's KF_*) is among it (a living one: the dead no meat) */
+#pragma static-locals (push, off)               /* (On the C stack: the main RAM's none) */
+static unsigned char __fastcall__ prey_of (unsigned char kd)
+{
+    unsigned char p;
+
+    hy_bank (kb);
+    p = ((unsigned char*) ((struct dkx*) ((struct faction*) (KINDS + nkinds) + KINDS[0].styles) + nkinds))[kd < nkinds ?
+        kd : 0];
+    hub_map (0);
+    return p;
+}
+
+static unsigned char __fastcall__ preys (unsigned char p, unsigned char f)
+{
+    return p && KF_NATURE (f) < NA_DEAD && (KF_NATURE (f) != NA_FOLK || (p & PY_FOLK)) && KF_SIZE (f) >= PY_LEAST (p) &&
+        KF_SIZE (f) <= PY_MOST (p);
+}
+
+/* Actor k (the copy a), a beast hungry, its prey p (prey_of's): the character its prey, sensed, and it not friendly to it,
+** it hunts it (hostile, as ever: the minds' own fight with the character); else the nearest actor of its prey (by its
+** kind's size and nature) of another faction, standing on its stratum within reach of its senses (six squares, the
+** actors' fights', part foes's), its target, hunted (AM_HUNTS: its kill finished, a killer or not, part foes's; its kill
+** a blow by strike's rules, P2) */
+static void __fastcall__ hunt (unsigned char k, unsigned char p)
+{
+    struct actor* q;
+    unsigned char j, b = 7, t = 0, f;
+
+    if (md.sres[k] && a.attitude > AT_HOSTILE && a.attitude < AT_FRIENDLY && preys (p, PC_FORM)) {
+        a.attitude = AT_HOSTILE;                /* (Hunting: the character its prey) */
+        return;
     }
-    if ((unsigned char) (u - adrank[k]) >= T_THIRSTY && (deep_at (a.sn, a.x, a.y) || (f && home))) {
-        adrank[k] = u;
+    if (md.target[k]) {
+        return;
     }
-    if (wh >= W_HUNGRY) {
-        if (f ? home && a.attitude < AT_ALLIED : !sres[k] && !((unsigned char) (a.den * 5 + u) & 7)) {
-            aate[k] = u;
-        } else if (!f) {
-            r <<= 1;
-            if (wh >= W_VERY && ((K.flags & K_NOSE) || (K_HELP (K) & H_KILLS)) && sres[k] && a.attitude > AT_HOSTILE &&
-                a.attitude < AT_FRIENDLY) {
-                a.attitude = AT_HOSTILE;        /* (Hunting: the character its prey) */
-            }
+    for (j = 0; j < NACTORS; ++j) {
+        hub_map (0);
+        q = &HUB->actor[j];
+        if (j == k || q->state != 1 || q->sn != a.sn || q->faction == a.faction || (f = apart (q->x - a.x, q->y - a.y)) >=
+            b) {
+            continue;
+        }
+        f = q->kind;                            /* (Its kind's form: the kinds' bank in the window, the hub's not) */
+        hy_bank (kb);
+        f = KINDS[f < nkinds ? f : 0].form;
+        hub_map (0);
+        if (preys (p, f)) {
+            b = apart (q->x - a.x, q->y - a.y);
+            t = j + 1;
         }
     }
+    if (t) {
+        md.target[k] = t;
+    }
+}
+#pragma static-locals (pop)
+
+/* Actor k (the copy a, its kind K's) hungry or thirsty (its want the ruleset's, read: one19's, WANT_GET's): standing in
+** water, it drinks its fill (its intent, I_DRINK: the world's act, one18's; its want fed by it, the referee's);
+** folk eat and drink at their lair's larder and water at their meals (a slot in the day: part day_kept's s_daily, the
+** world's act), and range twice as far past a sitting missed, out for food; a beast hungry ranges twice as far, and hunts
+** its prey (hunt's: the character, or an actor), a kill's meat eaten where it lies (part doors's take_way, the world's).
+** Its wandering's reach back */
+unsigned char __fastcall__ s_hungry (unsigned char k)
+{
+    unsigned char r = md.areach[k], f = KF_NATURE (K.form) == NA_FOLK, u = NOW_U, wh;
+
+    WANT_GET (k);                               /* (Its want the ruleset's, read: one19's; the dead's none) */
+    wh = u - wa;
+    if ((unsigned char) (u - wd) >= T_THIRSTY && deep_at (a.sn, a.x, a.y)) {
+        FILL (k, I_DRINK, u - wd, PINT_U);   /* (Its fill where it stands: the world's act, one18's) */
+    }
+    if (wh >= (f ? W_OUT : W_HUNGRY)) {
+        r <<= 1;                                /* (Out for food: folk past a sitting missed, a beast for prey) */
+        if (!f && a.attitude < AT_ALLIED && (f = prey_of (a.kind)) != 0) {
+            a.mood |= AM_HUNTS;                 /* (Hunting: its prey by its kind's list, meat where it lies, take_way's;
+                                                **   its kill finished, s_foes's: one19b's) */
+            hunt (k, f);
+        }
+    }
+    hub_map (0);
+    HUB->gwel[k] = (HUB->gwel[k] & ~GW_HUNGER) | (wh >= W_VERY ? GW_VERY : wh >= W_HUNGRY ? GW_HUNGRY : 0);   /* (Its hunger
+                                                **   as it is now, its welcome to a gift's, the world's to read: one17c's) */
     return r;
 }
 
@@ -1565,27 +1772,63 @@ unsigned char __fastcall__ s_fends (unsigned char lim)
 
 /* Actor k (the copy a) hurt, nothing after it (decide's): home to its lair (its home square), there to rest a minute at
 ** a time (wt).  The step, or 0xFE */
-#pragma code-name (push, "SW22CODE")
-#pragma rodata-name (push, "SW22RODATA")
+#pragma code-name (push, "SW_bodies_rare_CODE")
+#pragma rodata-name (push, "SW_bodies_rare_RODATA")
 unsigned char __fastcall__ s_rests (unsigned char k)
 {
     unsigned char d = 0xFE;
 
-    refx = ahx[k];
-    refy = ahy[k];
-    if (apart (a.x - refx, a.y - refy) <= 1 || (d = step_for (k, 0xFFFF, S_TOWARD)) == 0xFF) {
+    homeref (k);                                /* (Its home, how far it stands from it: apart.s's, the parts' room) */
+    if (leash (k, 0) <= 1 || (d = step_for (k, 0xFFFF, S_TOWARD)) == 0xFF) {
         d = 0xFE;
         wt = 600;
     }
     return d;
+}
+
+/* Actor k (the copy a, its kind K) with a robbery's takings on its body (md.akeep's AK_TAKE: the user's C10, 2026-11-23, carried
+** home, so one killed on the way gives them back): home to its lair (its home square, on its own stratum), there to put
+** them by (I_STASH: its faction's hoard, hidden, or lying there, rob_to's; the world's).  The step, 0xFE there,
+** or 0xFF: its way blocked (it flees a while first, FLEE_T, as a robber did, then home again), its home on another
+** stratum (it goes about as it would, and puts them by as it's gone from the character's reach) */
+unsigned char __fastcall__ s_homes (unsigned char k)
+{
+    unsigned char d;
+
+    hub_map (0);
+    if (HUB->dig_t[k] == TW_CAUGHT) {           /* (Caught at its filch, the world's: nothing taken, its foe awake beside
+                                                **   it; no takings home, it stands to it, one17's) */
+        HUB->dig_t[k] = 0;
+        md.akeep[k] &= ~AK_TAKE;
+        a.attitude = AT_HOSTILE;
+        a.doing = DO_WATCH;
+        return 0xFF;
+    }
+    homeref (k);                                /* (Its home, how far it stands from it: apart.s's, the parts' room) */
+    if (a.sn != a.hsn) {
+        return 0xFF;
+    }
+    if (leash (k, 0) > 1) {
+        if ((d = step_for (k, 0xFFFF, S_TOWARD)) != 0xFF) {
+            return d;
+        }
+        md.fled[k] = 24;                           /* (FLEE_T, below: its way home blocked (the character in it): off away a
+                                                **   while first, as a robber went before, then home again) */
+        return 0xFF;
+    }
+    s_rob_to (k);
+    act (I_STASH, k);
+    md.akeep[k] &= ~AK_TAKE;
+    wt = 20;
+    return 0xFE;
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
 /* The water's depth on the square at () found (C, cx_, cy_; under water: deep_at's), feet: a still pool's surface over
 ** its floor, or a stream's depth where it runs (the chunk's, the maker's: as the world's s_water_at has it) */
-#pragma code-name (push, "SW22CODE")
-#pragma rodata-name (push, "SW22RODATA")
+#pragma code-name (push, "SW_bodies_rare_CODE")
+#pragma rodata-name (push, "SW_bodies_rare_RODATA")
 unsigned char s_depth (void)
 {
     unsigned char r, n;
@@ -1610,39 +1853,6 @@ unsigned char s_depth (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* Record D (its kind K's) made actor k: its want the actor's (aate, adrank), and its want's fatigue levels back (the
-** referee's, RS_NEW_ACTOR's c: HarnMaster's, the character's rswant.h's): none hungry or thirsty, then 1, 2 and 4 for
-** each of hunger and thirst; the dead none */
-unsigned char __fastcall__ s_want_fl (unsigned char k)
-{
-    unsigned char h = NOW_U - D.ate, t = NOW_U - D.drank;
-
-    aate[k] = D.ate;
-    adrank[k] = D.drank;
-    if (KF_NATURE (K.form) >= NA_DEAD) {
-        aate[k] = adrank[k] = NOW_U;
-        return 0;
-    }
-    return (h >= W_WASTE ? 4 : h >= W_STARVE ? 2 : h >= W_VERY) + (t >= T_DYING ? 4 : t >= T_PARCHED ? 2 : t >= T_VERY);
-}
-
-/* Food given actor k (a gift: s_gift's): ate 0, the steps more it's welcome by its hunger (hungry 2, very hungry 4);
-** ate 1, it's eaten it */
-#pragma code-name (push, "SW22CODE")
-#pragma rodata-name (push, "SW22RODATA")
-signed char __fastcall__ s_fed (unsigned char k, unsigned char ate)
-{
-    unsigned char h;
-
-    h = NOW_U - aate[k];
-    if (ate) {
-        aate[k] = NOW_U;
-    }
-    return h >= W_VERY ? 4 : h >= W_HUNGRY ? 2 : 0;
-}
-#pragma code-name (pop)
-#pragma rodata-name (pop)
-
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
@@ -1660,27 +1870,40 @@ static void hear (void)
 {
     static struct msg m;
     static struct actor* q;
-    static unsigned char k, src, sn;
+    static unsigned char k, src, sn, c;
+    static unsigned wend, dend;
 
+    hub_map (0);
+    wend = HUB->eq_head;                        /* (The noises made by now: those after, the next time round; each
+                                                **   another's heard by the senses, a round trip, the world on meanwhile,
+                                                **   its noises after it never ending the loop: dq0letsight's inventory
+                                                **   never answered at the turns pace, sense1's, 2026-11-19) */
+    dend = HUB->dq_head;
     for (;;) {
         hub_map (0);
-        if (hub_next (&wplace, &m)) {           /* (The world's: a noise of the character's, on its stratum) */
-            if (m.kind == E_NOWAY && (unsigned char) m.w1 == N_DEN) {
-                aside (m.w1 >> 8 & 7);          /* (One in its way: aside, if it will: D10's) */
+        if (wplace != wend && hub_next (&wplace, &m)) {           /* (The world's: a noise of the character's, on its stratum) */
+            if (m.kind == E_NOWAY && E_NOWAY_WHY (m) == N_DEN) {
+                aside (E_NOWAY_ACTOR (m));              /* (One in its way: aside, if it will: D10's.  Its
+                                                **   actor 0 to 7, the unseen bit apart: no mask more) */
             }
             if (m.kind != E_NOISE) {
                 continue;
             }
             src = 0;
             sn = pcs;
-            loud = m.a;
-        } else if (hub_dnext (&dplace, &m)) {   /* (The denizens': an actor's, not heard by itself) */
-            if (m.kind != E_DEN || !m.b) {
-                continue;
+            loud = E_NOISE_LOUD (m);
+        } else if (dplace != dend && hub_dnext (&dplace, &m)) {   /* (The denizens': an actor's, not heard by itself) */
+            if (m.kind == E_FIGHT || m.kind == E_BEAT || !E_DEN_LOUD (m) || E_DEN_DE (m) >= DE_CLOSES) {   /* (E_DEN, or an
+                                                **   act of the one set's, its den form, E_DEN's witness frame (its a
+                                                **   under DE_CLOSES): the ring's rest.  A cry of pain, a disengage, a
+                                                **   fight, an aim, an attitude: the character's to hear alone, as a
+                                                **   blow is: hub.h's DE_CLOSES on) */
+                continue;                       /* (A closing-in the character's words alone, the world's den_close:
+                                                **   no sound of its own, its steps heard as they're taken) */
             }
             src = m.who;
-            sn = m.x[0];
-            loud = m.b;
+            sn = E_DEN_SN (m);
+            loud = E_DEN_LOUD (m);
         } else {
             break;
         }
@@ -1694,18 +1917,44 @@ static void hear (void)
                                                 **   sleeper by its senses dulled, doze's, and not by its fellows'
                                                 **   sounds, their steps, their words, their snores: the day's) */
             }
-            kind_get (akind[k]);
+            kind_get (md.akind[k]);
             doze (q);
-            if (src ? apart (q->x - m.w1, q->y - m.w2) > K.hear * loud / 2 : !(senses (k) & 1)) {
-                continue;                       /* (The character's: the senses' to say, loud as it is) */
+            if (apart (q->x - m.w1, q->y - m.w2) > (unsigned) K.hear * loud * 19 / 32) {
+                continue;                       /* (Past the most it could carry, downwind in the strongest draught
+                                                **   too (the senses' reach, loudness times hearing times (32 + 2 x
+                                                **   air_s, 3 at most) / 32, twice the squares): no need to ask, the
+                                                **   character's noise or another's, the one rule, the user's,
+                                                **   2026-11-20) */
+            }
+            if (md.hsrc[k] == src + 1 && (unsigned) now - md.hat[k] < 10) {
+                goto heard;                     /* (The same one heard within a second: heard again, its steps on;
+                                                **   the character's or another's alike, the user's, 2026-11-20) */
             }
             hub_map (0);
+            HUB->dsense_whom = src;             /* (Whoever's it is, the senses' one rule to say, loud as it is:
+                                                **   the background, the way it goes; another's, along the straight
+                                                **   line, the user's, 2026-11-17: ONE-PATH.md's 2.2; sense1's) */
+            c = senses (k) & 1;
+            hub_map (0);
+            HUB->dsense_whom = 0;
+            if (!c) {
+                continue;
+            }
+            md.hsrc[k] = src + 1;
+            md.hat[k] = (unsigned) now;
+heard:
+            hub_map (0);
             rface = bearing (m.w1 - q->x, m.w2 - q->y);
-            alert[k] = now + 100;
+            md.alert[k] = now + 100;
             if (!src) {
-                sgen[k] = 0;                    /* (It senses again: the character, if it's there to be sensed; not
+                md.sgen[k] = 0;                    /* (It senses again: the character, if it's there to be sensed; not
                                                 **   at another's noise, a fellow's every step: the senses' work
                                                 **   for each, slice 4.5's, a rat's steps a storm of it) */
+                if ((unsigned char) (E_NOISE_WHAT (m) - NZ_VOICE) < 2) {
+                    md.lsx[k] = m.w1;              /* (Words, a yell, a knock: a foe comes to look, drawn on to it, */
+                    md.lsy[k] = m.w2;              /*   2026-11-10; a key's click, a bar's: turned to, as work's) */
+                    md.drawn[k] = DRAWN_N;
+                }
             }
             rouse (k, 1);
         }
@@ -1716,7 +1965,7 @@ static void hear (void)
 
 /* ---- Fights (the referee's, RS_ATTACK: the ruleset's melee): the world's to strike, every blow.  A hostile actor
 ** beside the character, sensing it, strikes at it a round at a time (its intent, I_ATTACK: the referee's round), as
-** the character strikes at one (the world's own, I_ATTACK: the hub's pc_foe); each blow told (E_FIGHT, in the
+** the character strikes at one (the world's own, I_ATTACK: the world's ffoe); each blow told (E_FIGHT, in the
 ** denizens' events: its words in their ring, FIGHT_AT, the world's, for the UI; played, the sound task's) and what it
 ** left the body in kept (senseless, fleeing, holding back, bleeding, dead: its remains the world's to put down); and
 ** here taken to heart (fought): one broken flees a while (or a shy one shaken), and fights after only if it's
@@ -1725,8 +1974,8 @@ static void hear (void)
 
 #define FLEE_T          24                      /* Turns a broken one flees for (a step each, or a moment) */
 
-#pragma code-name (push, "SW4CODE")
-#pragma rodata-name (push, "SW4RODATA")
+#pragma code-name (push, "SW_records_CODE")
+#pragma rodata-name (push, "SW_records_RODATA")
 
 /* Actor k dead (the hub's entry as it is: its body the world's, gone): its record so, the entry free; its lair's
 ** keeping one keeper the fewer (none left: gone, kept no longer, the world's to see to its torches) */
@@ -1764,25 +2013,34 @@ static unsigned char fought (void)
             continue;
         }
         n = 1;
-        f = m.x[2];
-        att = m.a;                              /* (The one struck an actor: the character's blow, or a stray's
+        f = E_FIGHT_FF (m);
+        att = E_FIGHT_DEF (m);                              /* (The one struck an actor: the character's blow, or a stray's
                                                 **   between two actors, 2026-10-30; else the one striking) */
         k = ((att ? att : m.who) - 1) & 7;      /* (The actor in it: the character fights them one at a time) */
-        if (m.x[1] != FO_BLED && (f & FF_FLEES)) {
-            fled[k] = FLEE_T;                   /* (Broken: it flees, and won't seek the fight again) */
-            HUB->actor[k].attitude = AT_UNFRIENDLY;
+        if (E_FIGHT_OUT (m) != FO_BLED && (f & FF_FLEES)) {
+            md.fled[k] = FLEE_T;                   /* (Broken: it flees, and won't seek the fight again; hurt by the
+                                                **   world, a trap, a fall, its courage broken alike, its attitude
+                                                **   to the character not, 2026-11-23) */
+            if (E_FIGHT_OUT (m) != FO_HURT && (!att || !m.who)) {
+                HUB->actor[k].attitude = AT_UNFRIENDLY;   /* (Not one broken by another actor: its attitude to the
+                                                **   character none of it, one16's) */
+            }
         }
         if ((g = f & (att ? FF_D_DEAD | FF_D_DOWN : FF_A_DEAD | FF_A_DOWN)) != 0) {
-            dismay (k | g << 4);                /* (Its kin's courage, how it fell in the high bits: part 6's; bled to
+            dismay (k | g << 4);                /* (Its kin's courage, how it fell in the high bits: part morale's; bled to
                                                 **   death too, a fall all the same) */
         }
-        if (m.x[1] != FO_BLED && !m.who) {
-            harmed (k);                         /* (Its own, and their foes, think again of the character; its
+        if (E_FIGHT_OUT (m) != FO_BLED && E_FIGHT_OUT (m) != O_LETGO && !m.who) {   /* (Not a hold let go: HOUSE.md's
+                                                **   grappling, 2026-11-09) */
+            harmed (k);                       /* (Its own, and their foes, think again of the character; its
                                                 **   wound seen) */
         }
         if (f & (att ? FF_D_DEAD : FF_A_DEAD)) {
             killed (k);
-            ++unf[HUB->actor[k].faction & (NFACT - 1)];   /* (A body of its faction's to be found: part 9's rounds) */
+            ++unf[HUB->actor[k].faction & (NFACT - 1)];   /* (A body of its faction's to be found: part day's rounds) */
+        }
+        if (att && m.who) {
+            two (k);                            /* (A blow between two actors, one16's: part foes's) */
         }
     }
     return n;
@@ -1810,11 +2068,11 @@ static unsigned char __fastcall__ feels (unsigned char k)
     unsigned char j;
 
     hub_map (0);
-    u = apart (pcx - ahx[k], pcy - ahy[k]);
-    if ((K.flags & K_LAIR) && (u > 4) == intr[k]) {
+    u = apart (pcx - md.ahx[k], pcy - md.ahy[k]);
+    if ((K.flags & K_LAIR) && (u > 4) == md.intr[k]) {
         return 1;
     }
-    if (!seenfoe[k] && a.attitude > AT_HOSTILE && a.attitude < AT_ALLIED) {
+    if (!md.seenfoe[k] && a.attitude > AT_HOSTILE && a.attitude < AT_ALLIED) {
         for (j = NACTORS; j; --j, ++q) {
             if (q->attitude == AT_ALLIED) {
                 return 1;
@@ -1824,10 +2082,10 @@ static unsigned char __fastcall__ feels (unsigned char k)
     return 0;
 }
 
-/* Actor k's (the copy's) attitude moved by what it senses of the character (it senses it now).  Part 8's (2026-11-02:
+/* Actor k's (the copy's) attitude moved by what it senses of the character (it senses it now).  Part bodies's (2026-11-02:
 ** the main RAM's room, the ways'; asked as feels has it) */
-#pragma code-name (push, "SW8CODE")
-#pragma rodata-name (push, "SW8RODATA")
+#pragma code-name (push, "SW_bodies_CODE")
+#pragma rodata-name (push, "SW_bodies_RODATA")
 /* Actor k (the copy), shy, the character too near (meets'): a step away; cornered beside it, past it (dart's square) */
 unsigned char __fastcall__ s_shies (unsigned char k)
 {
@@ -1842,37 +2100,43 @@ unsigned char __fastcall__ s_shies (unsigned char k)
 
 void __fastcall__ s_robs (unsigned char k)
 {
+    if (md.akeep[k] & AK_TAKE) {
+        return;                                 /* (Its takings on it already: home with them first, homes') */
+    }
     if (!(K_HELP (K) & H_ROBS) || dist <= 1) {
+        a.attitude = AT_UNFRIENDLY;
+        md.fled[k] = FLEE_T;
         if (K_HELP (K) & H_ROBS) {
-            a.doing = DO_FLEE;                  /* (Off with what it takes, to its lair: the world's) */
+            a.doing = DO_FLEE;                  /* (Off with what it takes, to its lair, on its body (the world's): home
+                                                **   with it, not fleeing further, homes', the user's C10, 2026-11-23) */
             rob_to (k);
             act (I_ROB, k);
+            md.akeep[k] |= AK_TAKE;
+            md.fled[k] = 0;
         }
-        a.attitude = AT_UNFRIENDLY;
-        fled[k] = FLEE_T;
     }
 }
 
-#pragma code-name (push, "SW22CODE")
-#pragma rodata-name (push, "SW22RODATA")
+#pragma code-name (push, "SW_bodies_rare_CODE")
+#pragma rodata-name (push, "SW_bodies_rare_RODATA")
 void __fastcall__ s_feel (unsigned char k)
 {
     struct actor* q = HUB->actor;
     unsigned char j;
 
-    if ((K.flags & K_LAIR) && apart (pcx - ahx[k], pcy - ahy[k]) <= 2) {
-        if (!intr[k] && a.attitude > AT_HOSTILE && a.attitude < AT_FRIENDLY) {
+    if ((K.flags & K_LAIR) && apart (pcx - md.ahx[k], pcy - md.ahy[k]) <= 2) {
+        if (!md.intr[k] && a.attitude > AT_HOSTILE && a.attitude < AT_FRIENDLY) {
             --a.attitude;                       /* (Its lair intruded on) */
         }
-        intr[k] = 1;
-    } else if (apart (pcx - ahx[k], pcy - ahy[k]) > 4) {
-        intr[k] = 0;
+        md.intr[k] = 1;
+    } else if (apart (pcx - md.ahx[k], pcy - md.ahy[k]) > 4) {
+        md.intr[k] = 0;
     }
     hub_map (0);
-    for (j = 0; j < NACTORS && !seenfoe[k] && a.attitude > AT_HOSTILE && a.attitude < AT_ALLIED; ++j, ++q) {
+    for (j = 0; j < NACTORS && !md.seenfoe[k] && a.attitude > AT_HOSTILE && a.attitude < AT_ALLIED; ++j, ++q) {
         if (j != k && q->name[0] && q->attitude == AT_ALLIED && q->sn == pcs && apart (q->x - pcx, q->y - pcy) <= 3 &&
             REL (a.faction, q->faction) == AT_HOSTILE) {
-            seenfoe[k] = 1;                     /* (Seen with an enemy: once) */
+            md.seenfoe[k] = 1;                     /* (Seen with an enemy: once) */
             --a.attitude;
         }
     }
@@ -1882,8 +2146,14 @@ void __fastcall__ s_feel (unsigned char k)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* Actor k (the copy) near an actor of a faction hostile to its own (its foe: the nearest, within 4 squares): kept off
-** it, a step away while it's within 3.  The step, or 0xFF */
+unsigned char __fastcall__ foes (unsigned char k);   /* (Part foes's, one16's: below; k | FOES_KEEP keep_off's) */
+#define FOES_KEEP       0x80                    /* (foes's k: keep_off's, its doing foes's to set, as keep_off's) */
+unsigned char __fastcall__ aim_of (unsigned char k);    /* (Part foes's, one16b's: below) */
+
+/* Actor k (the copy) near an actor of a faction hostile to its own (its foe: the nearest, within 4 squares): faced by
+** morale, or fighting an actor already, its target (foes's: a blow posted, 0xF9, or a step toward it); else kept off it, a
+** step away while it's within 3.  The step, or 0xFF; with no target, its doing the watch's (sensing the character) or
+** the roam's, but out of bad air (foes's: a beast fleeing it) */
 static unsigned char __fastcall__ keep_off (unsigned char k)
 {
     struct actor* q = HUB->actor;
@@ -1901,13 +2171,260 @@ static unsigned char __fastcall__ keep_off (unsigned char k)
             refy = q->y;
         }
     }
-    if (a.foe && best <= 3) {
-        d = step_for (k, a.attitude == AT_ALLIED ? 0xFFFF : 2 * K.range, S_AWAY);
+    if ((md.target[k] || best <= 3 || (a.move & (BM_AIR | BM_WET))) && (d = foes (k | FOES_KEEP)) != 0xFE) {
+                                                /* (Its target an actor: at it; out of bad air: part foes's, its doing
+                                                **   too) */
+    } else if (best <= 3 && (d = step_for (k, a.attitude == AT_ALLIED ? 0xFFFF : 2 * K.range, S_AWAY)) != 0xFF) {
+        if (!md.target[k]) {
+            a.doing = md.sres[k] ? DO_WATCH : DO_ROAM;
+        }
+    } else {
+        d = 0xFF;
     }
     refx = pcx;
     refy = pcy;
     return d;
 }
+
+/* ---- Part foes (one16, 2026-12-01: the one-path rewrite's step 8, a target field for the minds): actor k's target
+** another actor (md.target, k + 1 an actor; 0 none, the character the minds' own as ever), by its nature and its
+** allegiance (the user's, 2026-11-17: "Allies fight beside the character and rival factions fight each other, by
+** morale"; ONE-PATH.md's 2.3), but one hostile to the character sensing it, set on it first: one struck by another
+** actor turns on it (fought's: not one of its own faction's, a stray from a fellow's shot); an ally takes the character's foe,
+** the one it fights (its fight's target), else one fighting it beside it; an actor of a faction hostile to its own near
+** (keep_off's a.foe, within 3) faced by morale, its heart for it (its field and bonds as last reckoned: more than even),
+** its courage tested as it first faces it as it is facing the character
+** (heart's MR_FACED: broken, or shaken and shy, it flees; else it comes on).  Its target alive, standing on its stratum
+** within reach of its senses (6 squares), not helpless unless it's a killer (K_HELP's H_KILLS, the minds' rule for the
+** character too): beside it, its blow (I_ATTACK at it: 0xF9, posted); else a step toward it (none, 0xFF).  0xFE none:
+** kept off as before */
+#pragma code-name (push, "SW_foes_CODE")
+#pragma rodata-name (push, "SW_foes_RODATA")
+/* ---- Short of air (the user's, 2026-12-07: WORLD-MODEL.md's Ac4, "A body under water makes for the surface once half
+** its breath is held, folk and beasts alike (a swimming kind's nature apart); a body in bad air leaves it by its nature,
+** and is exposed while it's there"): actor k (the copy a), its body's marks the world's (BM_WET, BM_AIR: in water, in bad
+** air as it last stepped; its water's record the world bank's DWATER).  Under water, half its breath held or more, not a
+** swimming kind (its own swim its nature's, its minute's test the world's): it makes for the surface, its swim tested now
+** (I_TREAD, the character's tread: the world's swim_still), 0xF8.  In its chunk's pocket of bad air (the maker's, the
+** world's: its reach of its middle): a step out of it, to a square it can walk to further from the middle than its own
+** (the minds' walks keep out of a pocket altogether, wet_ok's: the way out the one way in), the furthest, or out of it;
+** none, 0xFF.  The dead neither (the user's Ac4, "The dead don't breathe: ... they neither leave bad air nor make for
+** the surface", 2026-12-08: the world marks them in neither, its breathes (); nor their minds, by their nature).
+** Part foes's, keep_off's foes asked first (the main RAM's room: nothing new in decide ()) */
+#pragma static-locals (push, off)               /* (On the C stack: the main RAM's none) */
+static unsigned __fastcall__ in_air (unsigned x, unsigned y)
+{
+    int dx, dy;
+    unsigned r;
+
+    if (!at (a.sn, x, y) || !C->air) {
+        return 0;
+    }
+    dx = cx_ - C->ax;
+    dy = cy_ - C->ay;
+    r = C->ar * C->ar + 1;
+    return (unsigned) (dx * dx + dy * dy) < r ? r - (dx * dx + dy * dy) : 0;   /* (Within it: the deeper, the more) */
+}
+
+static unsigned char __fastcall__ air_out (unsigned char k)
+{
+    unsigned char d, best = 0xFF, u, b;
+    unsigned x, y, f, bf, w = WALKER (k);
+
+    if (KF_NATURE (K.form) >= NA_DEAD) {
+        return 0xFF;
+    }
+    if (a.move & BM_WET) {
+        hub_map (WORLD_BANK);
+        u = DWATER[k].under;
+        b = DWATER[k].breath;
+        hub_map (0);
+        if (u && u != 0xFF && u >= b >> 1 && !(w & WA_SWIMS)) {
+            act (I_TREAD, k);
+            return 0xF8;
+        }
+    }
+    if (!(a.move & BM_AIR) || !(bf = in_air (a.x, a.y))) {
+        return 0xFF;
+    }
+    for (d = 0; d < 8; ++d) {
+        x = a.x + dir_x[d];
+        y = a.y + dir_y[d];
+        if ((f = in_air (x, y)) < bf && at (a.sn, x, y) && ((w & WA_WINGS) || !known_trap (w >> 8)) &&
+            ((w & (WA_SWIMS | WA_FLIES)) || !WET_BIT (C, cx_, cy_) || depth () <= (w & WA_DEEP)) && !taken (k, x, y) &&
+            legal (d)) {
+            bf = f;                             /* (Its water, a trap its faction knows: wet_ok's, the pocket apart) */
+            best = d;
+        }
+    }
+    return best;
+}
+#pragma static-locals (pop)
+
+unsigned char __fastcall__ s_foes (unsigned char k)
+{
+    struct actor* q = HUB->actor;
+    unsigned char t, j, d, o = k & FOES_KEEP;
+    int dx, dy;
+
+    k &= ~FOES_KEEP;
+    t = md.target[k];
+    if (a.move & (BM_AIR | BM_WET)) {           /* (Short of air: out of it first, step 12's; else on as ever, if there's
+                                                **   a target or a foe within 3, keep_off's) */
+        if ((d = air_out (k)) != 0xFF) {
+            goto kept;
+        }
+        if (!t && (!a.foe || apart (refx - a.x, refy - a.y) > 3)) {
+            return 0xFE;
+        }
+    }
+    hub_map (0);
+    if (a.attitude == AT_HOSTILE && md.sres[k] && !pcdead) {
+        a.mood &= ~AM_FOE;                      /* (Set on the character, sensing it: its foe the character first, as
+                                                **   ever (meets', the fights'); another actor's its own after) */
+        return 0xFE;
+    }
+    if (!t && a.attitude == AT_ALLIED && HUB->pc_task.kind == LT_FIGHT) {
+        t = HUB->pc_task.foe;                   /* (The character's foe, the one it fights) */
+        for (j = 0; !t && j < NACTORS; ++j, ++q) {
+            if (q->name[0] && q->state == 1 && q->doing == DO_FIGHT && q->attitude == AT_HOSTILE && q->sn == pcs &&
+                apart (q->x - pcx, q->y - pcy) <= 1) {
+                t = j + 1;                      /* (One fighting it beside it) */
+            }
+        }
+    }
+    if (!t && a.foe && !md.fled[k] && a.heart > 0) {
+        heart (k);                              /* (By morale: its heart for it, the field about it and its bonds as last
+                                                **   reckoned (one's own the stronger), else kept off it as before; its
+                                                **   courage as it first faces it, MR_FACED, part morale's) */
+        if (md.fled[k]) {
+            return 0xFE;
+        }
+        t = a.foe;
+    }
+    if (!t || t == k + 1) {
+        a.mood &= ~AM_FOE;
+        return 0xFE;
+    }
+    hub_map (0);
+    q = &HUB->actor[(t - 1) & 7];
+    dx = q->x - a.x;
+    dy = q->y - a.y;
+    if (q->name[0] && q->state == 1 && q->sn == a.sn && apart (dx, dy) <= 1 && q->doing == DO_DOWN &&
+        (K_HELP (K) & H_ROBS) && !(md.akeep[k] & AK_TAKE) && HUB->folk[(t - 1) & 7]) {
+        rob_to (k);                             /* (Its target helpless beside it, folk (one with things to take: a beast
+                                                **   carries none), a robber: robbed, as the character helpless is (robs'),
+                                                **   and off home with it; the world's to judge, one17's) */
+        I_ROB_VICTIM (im) = t;
+        act (I_ROB, k);
+        md.akeep[k] |= AK_TAKE;
+        md.target[k] = 0;
+        a.doing = DO_FLEE;
+        a.mood &= ~AM_FOE;
+        d = 0xF9;
+        goto kept;
+    }
+    if (!q->name[0] || q->state != 1 || q->sn != a.sn || apart (dx, dy) > 6 ||
+        (q->doing == DO_DOWN && !(K_HELP (K) & H_KILLS) && !(a.mood & AM_HUNTS))) {
+        md.target[k] = 0;                       /* (Gone, dead, away, or helpless and it no killer: let be; a hungry
+                                                **   beast hunting finishes it all the same, AM_HUNTS: a kill, part
+                                                **   bodies's, one19b's) */
+        a.mood &= ~AM_FOE;
+        return 0xFE;
+    }
+    md.target[k] = t;
+    a.mood |= AM_FOE;                           /* (Its target an actor: the look's "fighting.", not "fighting you") */
+    a.face = bearing (dx, dy);
+    if (apart (dx, dy) <= 1) {
+        a.doing = DO_FIGHT;
+        I_ATTACK_FOE (im) = t;
+        I_ATTACK_AIM (im) = aim_of (k);
+        act (I_ATTACK, k);
+        return 0xF9;
+    }
+    j = (unsigned char) (q->x + 7 * q->y);    /* (Further off, a shot at it if it has one to be had, as at the character
+                                                **   (shoots's: its launcher or a thing to throw, AG_SHOOTS; none from here,
+                                                **   the world's AG_NOSHOT, till its mark moves): one17's, any actor's mark) */
+    d = HUB->agear[k];
+    if (md.shat[k] != j) {
+        d &= ~AG_NOSHOT;
+    }
+    if ((d & (AG_SHOOTS | AG_NOSHOT)) == AG_SHOOTS) {
+        md.shat[k] = j;
+        a.doing = DO_FIGHT;
+        I_ATTACK_FOE (im) = t;
+        I_ATTACK_AIM (im) = Z_MID | AIM_SHOT;
+        act (I_ATTACK, k);
+        return 0xF9;
+    }
+    a.doing = DO_COMING;
+    dx = refx;
+    dy = refy;
+    refx = q->x;
+    refy = q->y;
+    d = step_for (k, 2 * K.range + 8, S_TOWARD);
+    refx = dx;
+    refy = dy;
+    return d;
+kept:                                           /* (Out of bad air, or robbed: asked by keep_off, no target, its doing
+                                                **   the watch's (sensing the character) or the roam's, keep_off's as
+                                                **   ever; a beast's step out of bad air fleeing it, hurried (the world's,
+                                                **   wbody.c's), folk walking out of it: the user's Ac4, "A beast leaves
+                                                **   bad air as it flees a foe, hurried; folk walk out of it", 2026-12-08) */
+    if (o && !md.target[k]) {
+        a.doing = md.sres[k] ? DO_WATCH : DO_ROAM;
+    }
+    if (d < 8 && KF_NATURE (K.form) < NA_FOLK) {
+        a.doing = DO_FLEE;
+    }
+    return d;
+}
+
+/* Actor k's (the copy a, its kind K) way to come at a foe beside it (the user's, 2026-12-01: "A creature grapples by its
+** nature: kinds that seize (the bestiary's constrictors and grapplers, folk fighting unarmed or bent on taking one alive)
+** try a hold instead of a blow; the rest never grapple"): one that crushes (kinds.txt's arms crush), and folk with no
+** weapon (its things its own, known, none in hand nor at its belt: AG_ARMED; nor a pick, a mattock or a spade, its
+** strikers as the referee has them, a miner's pick swung, not let go for a hold: AG_PICK, AG_SPADE, one16c's; none let fall in its reach to take up first;
+** with none of their own, dq0 -K's, the bestiary's arms its), seize it (AIM_GRAPPLE GM_SEIZE: the world's a hold,
+** a pin, a choke, as its hold stands); the rest a blow at its middle */
+unsigned char __fastcall__ s_aim_of (unsigned char k)
+{
+    hub_map (0);
+    return (K.arms & AR_CRUSH) || (HUB->folk[k] && !(HUB->gear & GE_OLD) && (HUB->agear[k] & (AG_KNOWN | AG_ARMED | AG_PICK | AG_SPADE)) == AG_KNOWN &&
+        !HUB->actor[k].arm) ?
+        AIM_GRAPPLE | GM_SEIZE : Z_MID;
+}
+
+/* A blow between two actors taken to heart (fought's, the blow fm): the one struck (k, not fleeing, standing) turns on its
+** attacker (its target); the attacker's own outcome, its flight, its fall, its death */
+void __fastcall__ s_two (unsigned char k)
+{
+    unsigned char f = E_FIGHT_FF (fm), g;
+
+    if ((unsigned char) (fm.x[1] - FO_BLEEDS) <= FO_GIFT - FO_BLEEDS) {
+        gift (k | 0x80);                        /* (A gift from another actor, or its own meal or drink, or its bleeding
+                                                **   still: no blow, part gifts's, one17c's, one18's, one18b's) */
+        return;
+    }
+
+    if (!md.fled[k] && !(f & (FF_D_DEAD | FF_D_DOWN)) && HUB->actor[k].faction != HUB->actor[(fm.who - 1) & 7].faction) {
+        md.target[k] = fm.who;                  /* (Not one of its own's: a stray's from a fellow's shot no cause) */
+        rouse (k, 0);
+    }
+    k = (fm.who - 1) & 7;
+    if (E_FIGHT_WORDS (fm) & EF_A_FLEES) {
+        md.fled[k] = FLEE_T;
+    }
+    if ((g = f & (FF_A_DEAD | FF_A_DOWN)) != 0) {
+        dismay (k | g << 4);
+    }
+    if (f & FF_A_DEAD) {
+        killed (k);
+        ++unf[HUB->actor[k].faction & (NFACT - 1)];
+    }
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* What actor k (the copy) does as it senses the character, by its attitude and its kind.  The step, 0xFD (darting
 ** past it: dart's square), or 0xFF (none) */
@@ -1923,7 +2440,7 @@ static unsigned char __fastcall__ meets (unsigned char k, unsigned char was)
             a.doing = DO_COMING;                /* (At it, or to threaten it) */
         }
     } else if ((K.flags & K_SHY) && t <= AT_INDIFFERENT && dist < (was == DO_SHY ? 7 : 5)) {
-        d = shies (k);                          /* (Part 8's, 2026-11-02: the main RAM's room) */
+        d = shies (k);                          /* (Part bodies's, 2026-11-02: the main RAM's room) */
     } else if (t == AT_UNFRIENDLY && dist < 3) {
         a.doing = DO_SHY;                       /* (A few squares off, threatening) */
         d = step_for (k, 2 * K.range, S_AWAY);
@@ -1938,10 +2455,9 @@ static unsigned char __fastcall__ meets (unsigned char k, unsigned char was)
 ** on along it to the next: the step toward that (step_for's); or, an older trail, the world's to find (STEP_SCENT:
 ** the traces' store, which keeps it all, each square's scent the longer for its passings and the character's stays
 ** there: hub.h's TR_MORE), 0xFB, at once if the last one led it on, else once each ten seconds (sniffed: till then);
-** 0xFF, neither (part 5's, the main RAM's room: slice 4.5's) */
-static unsigned long sniffed[NACTORS];
-#pragma code-name (push, "SW5CODE")
-#pragma rodata-name (push, "SW5RODATA")
+** 0xFF, neither (part senses's, the main RAM's room: slice 4.5's) */
+#pragma code-name (push, "SW_senses_CODE")
+#pragma rodata-name (push, "SW_senses_RODATA")
 unsigned char __fastcall__ s_scent (unsigned char k)
 {
     struct tstep* e;
@@ -1949,7 +2465,7 @@ unsigned char __fastcall__ s_scent (unsigned char k)
     unsigned long life;
     unsigned char d = 0xFF;
 
-    life = (unsigned long) SCENT_LIFE (pcsmell, knose[akind[k] % SND_KINDS]) * TQ;
+    life = (unsigned long) SCENT_LIFE (pcsmell, knose[md.akind[k] % SND_KINDS]) * TQ;
     hub_map (DEN_BANK);
     n = TJ_AT->pn;
     for (i = 0; i < NTRAIL && i < n; ++i) {     /* (The newest first) */
@@ -1970,11 +2486,32 @@ unsigned char __fastcall__ s_scent (unsigned char k)
         }
     }
     hub_map (0);
-    if (d == 0xFF && (now >= sniffed[k] || (HUB->actor[k].doing == DO_COMING && !sres[k]))) {
-        sniffed[k] = now + 100;
+    if (d == 0xFF && (now >= md.sniffed[k] || (HUB->actor[k].doing == DO_COMING && !md.sres[k]))) {
+        md.sniffed[k] = now + 100;
         d = 0xFB;                               /* (The store sniffed: an older trail, if there's one) */
     }
     return d;
+}
+
+/* Actor k (the copy a, its kind's K) to light a light of its own (al its lights, the world's alight): one that wants light
+** (kinds.txt's l, folk that carry their own), a light of its own unlit and a flame to be had, awake and on its feet, not
+** asked these 25 seconds: its I_LIGHT posted, if its square is dark to it (I_LIGHT_DARK, its condition: what it
+** perceives as the deed's done, its senses' light where it stands; the world refused where it wasn't lit before, a rule
+** the character hasn't: one11's), its deed: 1.  The world lights it by the character's rules, its tries its long task
+** (wlink.c's) */
+unsigned char __fastcall__ s_lit_want (unsigned char k, unsigned char al)
+{
+    if ((al & (AL_KIT | AL_REACH | AL_NOFIRE)) != AL_KIT || KF_LIGHT (K.form) != LI_LIGHT || a.doing == DO_SLEEP ||
+        a.doing == DO_DOWN || a.pos == POS_PRONE || (signed char) (NOW_T - md.alit[k]) < 0) {
+        return 0;
+    }
+    md.alit[k] = NOW_T + 1;
+    I_LIGHT_DOING (im) = I_LIGHT_FACE (im) = 0xFF;
+    I_LIGHT_LIT (im) = LO_LIT;
+    I_LIGHT_DARK (im) = 1;                      /* (Only if it's dark to it) */
+    I_LIGHT_END (im) = 0;
+    post (I_LIGHT, k + 1);
+    return 1;
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -1986,17 +2523,17 @@ static void __fastcall__ stayed (unsigned char k)
     unsigned char q, c;
 
     q = (unsigned char) a.x + ((unsigned char) a.y << 4);
-    if (stq[k] != q) {
-        stq[k] = q;                             /* (Come onto it: its stay begun) */
-        stn[k] = nowq;
-    } else if ((c = nowq - stn[k]) != 0) {
-        stn[k] = nowq;
-        im.x[1] = akind[k];
-        im.x[2] = a.sn;
-        im.w1 = a.x;
-        im.w2 = a.y;
-        im.a = TS_STAY;
-        im.b = c;
+    if (md.stq[k] != q) {
+        md.stq[k] = q;                             /* (Come onto it: its stay begun) */
+        md.stn[k] = nowq;
+    } else if ((c = nowq - md.stn[k]) != 0) {
+        md.stn[k] = nowq;
+        I_TROD_TKIND (im) = md.akind[k];
+        I_TROD_SN (im) = a.sn;
+        I_TROD_X (im) = a.x;
+        I_TROD_Y (im) = a.y;
+        I_TROD_HOW (im) = TS_STAY;
+        I_TROD_STAY (im) = c;
         trodden ();
     }
 }
@@ -2004,20 +2541,20 @@ static void __fastcall__ stayed (unsigned char k)
 /* Whether actor k shoots at the character it senses further off than beside it (slice 4.7's): a launcher of its own
 ** and its missiles (the world's agear, AG_SHOOTS) and a shot to be had (AG_NOSHOT, the world's: none from where it
 ** stands, but the character's moved since it last shot or meant to, shat's); 1, facing it, the world's to say if it
-** can.  Part 2's (the main RAM's room) */
-#pragma code-name (push, "SW2CODE")
-#pragma rodata-name (push, "SW2RODATA")
+** can.  Part sway's (the main RAM's room) */
+#pragma code-name (push, "SW_sway_CODE")
+#pragma rodata-name (push, "SW_sway_RODATA")
 unsigned char __fastcall__ s_shoots (unsigned char k, unsigned char ag)
 {
     unsigned char h = (unsigned char) (pcx + 7 * pcy);
 
-    if (shat[k] != h) {
+    if (md.shat[k] != h) {
         ag &= ~AG_NOSHOT;
     }
     if ((ag & (AG_SHOOTS | AG_NOSHOT)) != AG_SHOOTS) {
         return 0;
     }
-    shat[k] = h;
+    md.shat[k] = h;
     a.face = bearing (ddx, ddy);
     return 1;
 }
@@ -2031,11 +2568,15 @@ unsigned char __fastcall__ s_shoots (unsigned char k, unsigned char ag)
 ** will be free, as the world will have it) */
 static unsigned char __fastcall__ decide (unsigned char k)
 {
-    unsigned char d = 0xFF, was, foe, ag, w, rng;
+    unsigned char d = 0xFF, was, foe, ag, w, of, al;
 
-    kind_get (akind[k]);
+    __asm__ ("jsr %w", HY_PREEMPT_ON);           /* (tend's, held looked at as it began) */
+    kind_get (md.akind[k]);
     memcpy (&a, &HUB->actor[k], sizeof a);
+    of = a.face;
     ag = HUB->agear[k];                         /* (Its things, the world's: a launcher, a shot, slice 4.7's) */
+    al = DLIGHT[k];                             /* (Its lights, the world's: the one-path plan's, 2026-11-23) */
+    md.aflight[k] = 0;                          /* (Across, if it was crossing a flight) */
     stayed (k);
     wt = 0;
     wayj = 0xFF;
@@ -2046,99 +2587,109 @@ static unsigned char __fastcall__ decide (unsigned char k)
     ddy = pcy - a.y;
     dist = apart (ddx, ddy);
     a.doing = DO_ROAM;
-    doze (&HUB->actor[k]);                      /* (Asleep, or at leisure: its senses dulled, part 9's day's) */
-    if (sgen[k] != sense_gen || apart (a.x - sax[k], a.y - say[k]) > slk[k]) {
-        sgen[k] = sense_gen;                    /* (Sensed again only as the character has changed, or it's gone
+    doze (&HUB->actor[k]);                      /* (Asleep, or at leisure: its senses dulled, part day's day's) */
+    if (md.sgen[k] != sense_gen || apart (a.x - md.sax[k], a.y - md.say[k]) > md.slk[k]) {
+        md.sgen[k] = sense_gen;                    /* (Sensed again only as the character has changed, or it's gone
                                                 **   further than the senses' answer stands for) */
-        sax[k] = a.x;
-        say[k] = a.y;
-        sres[k] = senses (k);
+        md.sax[k] = a.x;
+        md.say[k] = a.y;
+        md.sres[k] = senses (k);
     }
     foe = !pcdead && (a.attitude == AT_HOSTILE || (a.attitude == AT_UNFRIENDLY && dist <= 1));
-    if (sres[k]) {
-        lsx[k] = pcx;
-        lsy[k] = pcy;
-        drawn[k] = DRAWN_N;
-        upto[k] = (unsigned) (now >> 8) + UP_T; /* (Up: not back to sleep a while, part 9's) */
+    if (md.sres[k]) {
+        md.lsx[k] = pcx;
+        md.lsy[k] = pcy;
+        md.asrch[k] = 0;
+        md.drawn[k] = DRAWN_N;
+        md.upto[k] = (unsigned) (now >> 8) + UP_T; /* (Up: not back to sleep a while, part day's) */
         if (feels (k)) {
             feel (k);
         }
     }
-    anear[k] = a.sn == pcs && dist <= 3;
-    rng = K.flags & K_LAIR ? 2 : K.range;       /* (Its wandering's reach) */
-    if ((unsigned char) (NOW_U - aate[k]) >= W_HUNGRY || (unsigned char) (NOW_U - adrank[k]) >= T_THIRSTY) {
-        rng = hungry (k);                       /* (Its want, those that eat: hungry or thirsty, part 8's, its eating,
+    md.anear[k] = a.sn == pcs && dist <= 3;
+    irng = md.areach[k];                        /* (Its wandering's reach: a lair keeper's its lair's room) */
+    WANT_GET (k);
+    if ((unsigned char) (NOW_U - wa) >= W_HUNGRY || (unsigned char) (NOW_U - wd) >= T_THIRSTY) {
+        irng = hungry (k);                      /* (Its want, those that eat: hungry or thirsty, part bodies's, its eating,
                                                 **   drinking, hunting, ranging further) */
     }
-    if (foe && pchelp && !(K_HELP (K) & H_KILLS)) {
+    if (foe && (pchelp || (pcfeign && md.fooled[k])) && !(K_HELP (K) & H_KILLS)) {   /* (Fooled: as helpless, 2026-11-10) */
         foe = 0;                                /* (Its foe down, helpless: by its nature (the user's, 2026-10-21), a
                                                 **   killer strikes on (the referee finishes one senseless); a robber
                                                 **   comes up to it and robs it, then goes; one that only defended
                                                 **   itself goes, unfriendly after: kinds.txt's ways) */
-        if (sres[k] && !fled[k]) {
-            robs (k);                           /* (Part 8's, 2026-11-02: the main RAM's room) */
+        if (md.sres[k] && !md.fled[k]) {
+            robs (k);                           /* (Part bodies's, 2026-11-02: the main RAM's room) */
         }
     }
     if (a.state > 1) {
-        d = hid_mind (k | HM_LURK);             /* (Hidden: still, or a blow from hiding, or out: part 20's) */
-    } else if (fled[k]) {
-        --fled[k];
+        d = hid_mind (k | HM_LURK);             /* (Hidden: still, or a blow from hiding, or out: part hiding's) */
+    } else if (md.fled[k]) {
+        --md.fled[k];
         a.doing = DO_FLEE;                      /* (Fleeing: away; cornered beside the character, it fights, unless
                                                 **   it's helpless) */
-        if ((d = step_for (k, 4 * K.range + 8, S_AWAY)) == 0xFF && dist == 1 && sres[k] && !pcdead && !pchelp) {
+        if ((d = step_for (k, 4 * K.range + 8, S_AWAY)) == 0xFF && dist == 1 && md.sres[k] && !pcdead && !pchelp) {
             d = 0xFC;
         }
-    } else if (sres[k] && foe && dist == 1) {
+    } else if ((md.akeep[k] & AK_TAKE) && (d = homes (k)) != 0xFF) {
+                                                /* (Its takings home first: part bodies_rare's, 2026-11-23) */
+    } else if (md.sres[k] && foe && dist == 1) {
         a.face = bearing (ddx, ddy);            /* (A foe beside it: it strikes; the character at rest, unnoticed, a
-                                                **   robber robs it as it lies: part 20's) */
+                                                **   robber robs it as it lies: part hiding's) */
         d = pclie ? hid_mind (k | HM_FILCH) : 0xFC;
-    } else if (sres[k] && foe && (ag & AG_SHOOTS) && a.sn == pcs && shoots (k, ag)) {
-        d = 0xFA;                               /* (A foe it senses further off, a shot: part 2's, slice 4.7's; asked
+    } else if (md.sres[k] && foe && (ag & AG_SHOOTS) && a.sn == pcs && shoots (k, ag)) {
+        d = 0xFA;                               /* (A foe it senses further off, a shot: part sway's, slice 4.7's; asked
                                                 **   only of one with a launcher, the part's copy the dearer) */
     } else if ((d = keep_off (k)) != 0xFF) {
-        a.doing = sres[k] ? DO_WATCH : DO_ROAM;
-    } else if (sres[k] && DO_UNAWARE (was) && (K_HELP (K) & H_ROBS) && hid_mind (k | HM_AMBUSH)) {
-        d = 0xFE;                               /* (A robber that's heard it coming lies in wait: part 20's) */
+                                                /* (Its doing keep_off's: watching, at its target, out of bad air) */
+    } else if (md.sres[k] && DO_UNAWARE (was) && (K_HELP (K) & H_ROBS) && hid_mind (k | HM_AMBUSH)) {
+        d = 0xFE;                               /* (A robber that's heard it coming lies in wait: part hiding's) */
         wt = 10;
     } else if (a.attitude == AT_ALLIED) {
         d = ally (k);
-    } else if (sres[k]) {
+    } else if (md.sres[k]) {
         d = meets (k, was);
     } else if (foe && was != DO_SLEEP && (K.flags & K_NOSE) && (d = scent (k)) != 0xFF) {
         a.doing = DO_COMING;                    /* (Its nose to the character's trail: after it, the way the scent
                                                 **   goes; the world's, an older trail: DO_ROAM, if there's none) */
-    } else if (foe && !(K.flags & K_SHY) && drawn[k] && ((d = draw_on (k)) != 0xFF ||
+    } else if (foe && !(K.flags & K_SHY) && md.drawn[k] && ((d = draw_on (k)) != 0xFF ||
         (door_by () && (d = door_way (k | 0x80)) != 0xFF) || ((K.styles & (K_DIGS | K_MINES)) &&
-        (d = dig_way (k)) != 0xFF))) {          /* (A shut door the way nearer: worked, part 14's, Phase 3C's) */
-        a.doing = DO_COMING;                    /* (No way nearer: a tunneller digs one, part 12's, slice 4.11's) */                    /* (Drawn on to where it last sensed the character, heard it, a while:
-                                                **   slice 4.5's, HOUSE.md's: part 5's) */
+        (d = dig_way (k)) != 0xFF))) {          /* (A shut door the way nearer: worked, part doors's, Phase 3C's) */
+        a.doing = DO_COMING;                    /* (No way nearer: a tunneller digs one, part tunnellers's, slice 4.11's) */                    /* (Drawn on to where it last sensed the character, heard it, a while:
+                                                **   slice 4.5's, HOUSE.md's: part senses's) */
     } else if ((a.mood & AM_HURT) && a.attitude < AT_ALLIED && !foe) {
-        d = rests (k);                          /* (Hurt, and nothing after it: home to its lair, to rest: part 8's) */
-    } else if (alert[k] > now) {
+        d = rests (k);                          /* (Hurt, and nothing after it: home to its lair, to rest: part bodies's) */
+    } else if (md.alert[k] > now) {
         d = 0xFE;                               /* (A noise heard: still, facing the way it came, a while) */
         wt = 10 + random (20);
-    } else if ((aact[k] || (int) (aday[k] - (unsigned) (now >> 8)) <= 0) && (d = daily (k)) != 0xFF) {
+    } else if ((md.aact[k] || (int) (md.aday[k] - (unsigned) (now >> 8)) <= 0) && (d = daily (k)) != 0xFF) {
                                                 /* (Its day's: to bed and asleep, at a meal, at work, on watch: part
                                                 **   8's, 2026-10-31) */
-    } else if (turns && !(*at (a.sn, a.x, a.y) & T_VIS)) {
-        coarse (k, rng);
-        d = 0xFE;                               /* (Unseen, unaware: a coarse move) */
-    } else if (!pcrest && (K.flags & K_LAIR ? !random (4) : random (3))) {
-        d = step_for (k, rng, S_ANY);
-    }                                           /* (The character resting: no idle wandering in its sight) */
-    if ((signed char) (NOW_T - aloot[k]) >= 0 && (w = take_way (d == 0xFF ? k | 0x80 : k)) != 0xFF) {
+    } else {
+        d = idle (k);                           /* (Nothing else to do: past its leash, home by its way; unseen, a
+                                                **   coarse move; else its idle wander: part idle's) */
+    }
+    if ((d < 8 || d == 0xFB || d >= 0xFE) && (al & (AL_KIT | AL_REACH | AL_NOFIRE)) == AL_KIT && lit_want (k, al)) {
+        d = 0xF8;                               /* (A light of its own lit where it finds it dark: its deed (part
+                                                **   senses's), its tries the world's long task, nothing else meant
+                                                **   meanwhile (a step would break it off); not in a fight, nor with
+                                                **   another deed posted already: a door's, a dig's) */
+        wt = 0;
+    } else {
+    if ((signed char) (NOW_T - md.aloot[k]) >= 0 && (w = take_way (d == 0xFF ? k | 0x80 : k)) != 0xFF) {
         d = w;                                  /* (A thing it wants lying in its reach taken up, the world's, as it
-                                                **   goes on with what it decided; idle, to one it saw: part 14's,
+                                                **   goes on with what it decided; idle, to one it saw: part doors's,
                                                 **   Phase 3C's; looked for once in four 25-second ticks at most) */
     }
     if ((d == 0xFF || d < 8) && door_by () && (w = door_way (d == 0xFF ? k | 0x80 : k)) != 0xFF) {
         d = w;                                  /* (A door beside it worked: opened toward its foe, shut against it,
-                                                **   one left open shut on its rounds: part 14's, Phase 3C's) */
+                                                **   one left open shut on its rounds: part doors's, Phase 3C's) */
     }
-    if (d == 0xFF && foe && sres[k] && (K.styles & (K_DIGS | K_MINES))) {
+    }
+    if (d == 0xFF && foe && md.sres[k] && (K.styles & (K_DIGS | K_MINES))) {
         d = dig_way (k);                        /* (A tunneller kept from the character it senses by rock, a wall,
-                                                **   rubble: it digs its way through, part 12's, slice 4.11's; drawn
-                                                **   on, part 5's draw_on asks too.  Beside it, it struck, above: no
+                                                **   rubble: it digs its way through, part tunnellers's, slice 4.11's; drawn
+                                                **   on, part senses's draw_on asks too.  Beside it, it struck, above: no
                                                 **   dig) */
     }
     if (d == 0xFF) {                            /* (Watching: a while, unless it changes; fleeing, a moment; the
@@ -2149,67 +2700,81 @@ static unsigned char __fastcall__ decide (unsigned char k)
             wt *= 30;                           /* (A watcher's three to six minutes, an idler's one or two) */
         }
     }
+    if (d < 8) {
+        a.face = md.sres[k] && a.doing != DO_FLEE && dist ? bearing (ddx, ddy) : DH (d);   /* (Its face its mind's,
+                                                **   gw2's, 2026-11-19: the senses see only before its eyes, as the
+                                                **   character's look does.  A step: its way; sensing the character, not
+                                                **   fleeing, its eyes on it, coming on or keeping its distance) */
+    } else if (md.sres[k] && dist && d != 0xFB) {
+        a.face = bearing (ddx, ddy);            /* (The character sensed, heard or smelt, not seen behind it: turned
+                                                **   to it) */
+    } else if (!md.sres[k] && d == 0xFF && md.alert[k] <= now && a.doing != DO_SLEEP && a.doing != DO_DOWN &&
+        !(((unsigned char) (now >> 4) + k) % 3)) {
+        a.face = a.face + 3 & 7;                /* (Nothing sensed, idle: a glance about now and then, by the clock, not
+                                                **   the minds' dice: every roll after it the same) */
+    }
+    if (a.face != of) {
+        md.sgen[k] = 0;                         /* (Turned: sensed again, the way it faces now) */
+    }
     hub_map (0);
     HUB->actor[k].attitude = a.attitude;        /* (Its mind's own, as it decides) */
-    HUB->actor[k].foe = a.foe;
+    HUB->actor[k].foe = md.target[k] ? md.target[k] : a.foe;   /* (Its foe the world's to know, its zone's: the actor it's
+                                                **   fighting, else a rival faction's met: one16b's) */
     if (!foe || a.doing != DO_COMING || !((K.flags & K_NOSE) || (pclie && K.mind))) {
-        stalk[k] = 0;                           /* (A hunter coming at the character stalks it: its Stealth tested as
+        md.stalk[k] = 0;                           /* (A hunter coming at the character stalks it: its Stealth tested as
                                                 **   it begins, D15's, every actor's; its grade the steps' loudness,
                                                 **   no noise of its own: HOUSE.md's sound and stealth; and any with a
                                                 **   mind coming at it as it rests or sleeps, 2026-11-06) */
-    } else if (!stalk[k]) {
-        stalk[k] = stalks (k);
+    } else if (!md.stalk[k]) {
+        md.stalk[k] = stalks (k);
     }
     if (was >= DO_LEISURE) {
         dnow = d;
-        roused (k, was);                        /* (Its pastime let go if it rises to act, told: part 10's) */
+        roused (k, was);                        /* (Its pastime let go if it rises to act, told: part day_kept's) */
     }
     if (d < 8 || d == 0xFB) {                   /* (A step, now and then a noise of its own; its kind with no
                                                 **   darkvision, feeling its way in the dark: the world's, STEP_FEELS;
                                                 **   the way the scent goes, the world's to find; hurried or at a walk,
                                                 **   by what it's doing and its heart, the world's: wbody.c's) */
         w = (unsigned char) a.x + ((unsigned char) a.y << 4);
-        if (pcrest && lstep[k] == w) {
+        if (pcrest && md.lstep[k] == w) {
             wt = 300;                           /* (A step meant from this square last time too, the world refusing it (a
                                                 **   hunter stuck on a scent, asking again each second at 440,000 cycles
                                                 **   a time); the character resting: thirty times the while, as a
                                                 **   watcher's: such a one kept an eight-hour rest to ten seconds a slice,
                                                 **   seed 136's soak) */
         }
-        lstep[k] = w;
-        im.w1 = d == 0xFB ? STEP_SCENT : DH (d);
-        im.w2 = K.dark ? 1 : 1 | STEP_FEELS;
+        md.lstep[k] = w;
+        I_STEP_WAY (im) = d == 0xFB ? I_STEP_DEN_W1 (0, 0, 1) : I_STEP_DEN_W1 (DH (d), 0, 0);
+        I_STEP_SENSE (im) = K.dark ? I_STEP_DEN_W2 (1, 0) : I_STEP_DEN_W2 (1, 1);
         if (d == 0xFB) {
-            im.x[2] = knose[akind[k] % SND_KINDS];
-        } else if (!(awater[k] & WA_FLIES) && (w = deep_at (a.sn, a.x + dir_x[d], a.y + dir_y[d])) != 0) {
-            wt = 2 * w > (awater[k] & WA_DEEP) ? K.step : K.step >> 1;    /* (Into water: a wade to half its
-                                                **   depth its step half again, deeper (a swim too) twice: a wait
-                                                **   after it, the world's) */
-        }
-        im.a = ++steps[k] & 7 || stalk[k] ? DE_MOVED : DE_NOISE;
-        im.b = stalk[k] ? stalk[k] - 1 : steps[k] & 7 ? 1 : 3;
+            I_STEP_NOSE (im) = knose[md.akind[k] % SND_KINDS];
+        }                                       /* (Into water: its time the world's, every actor's, one13's) */
+        I_STEP_HEARD (im) = ++md.steps[k] & 7 || md.stalk[k] ? DE_MOVED : DE_NOISE;
+        I_STEP_LOUD (im) = md.stalk[k] ? md.stalk[k] - 1 : md.steps[k] & 7 ? 1 : 3;
         act (I_STEP, k);
     } else if (d == 0xFD) {                     /* (A dash past the character, louder) */
-        im.w1 = dsx;
-        im.w2 = dsy;
-        im.a = DE_MOVED;
-        im.b = 2;
+        I_GOTO_X (im) = dsx;
+        I_GOTO_Y (im) = dsy;
+        I_GOTO_HEARD (im) = DE_MOVED;
+        I_GOTO_LOUD (im) = 2;
         act (I_GOTO, k);
     } else if (d == 0xFA || d == 0xFC) {        /* (A round's blow, or a shot: outnumbering it, later) */
-        w = fled[k];                            /* (Fleeing and cornered: at bay, it fights, its courage not asked again) */
+        w = md.fled[k];                            /* (Fleeing and cornered: at bay, it fights, its courage not asked again) */
         if (was != DO_FIGHT && !w) {
             heart (k);                          /* (Its heart as it engages: the field about it, its bonds; a beast's a
-                                                **   foe's might and its fellows' falls; part 6's.  Its courage tested on
+                                                **   foe's might and its fellows' falls; part morale's.  Its courage tested on
                                                 **   it, the user's, 2026-11-03: broken, no blow) */
         }
-        if (w || !fled[k]) {
+        if (w || !md.fled[k]) {
             a.doing = DO_FIGHT;
-            im.a = 0;
-            im.b = d == 0xFA ? Z_MID | AIM_SHOT : Z_MID;
+            a.mood &= ~AM_FOE;
+            I_ATTACK_FOE (im) = 0;
+            I_ATTACK_AIM (im) = d == 0xFA ? Z_MID | AIM_SHOT : aim_of (k);   /* (A blow, or a hold: part foes's) */
             act (I_ATTACK, k);
         }
     } else if (a.doing != DO_SLEEP && a.doing != DO_DOWN && HUB->actor[k].pos == POS_PRONE) {
-        im.w1 = POS_STANDING;                   /* (Lying, and up to something else that isn't a step nor a blow (they
+        I_RISE_POS (im) = POS_STANDING;         /* (Lying, and up to something else that isn't a step nor a blow (they
                                                 **   get it up as theirs): up first, the world's Rise, 2026-11-02) */
         act (I_RISE, k);
     }
@@ -2224,7 +2789,7 @@ static unsigned char __fastcall__ decide (unsigned char k)
                                                 **   gone: a broken one's no blow, above; 2026-11-04) */
     }
     if (wt) {
-        im.w1 = wt;
+        I_WAIT_TENTHS (im) = wt;
         act (I_WAIT, k);
     }
     if (!stirs) {
@@ -2257,12 +2822,9 @@ static unsigned char door_by (void)
 ** sensed, no one in the doorway): it shuts it (fleeing, slammed).  On its rounds (on watch), a door the character has
 ** handled (PP_KNOWN) left open: it shuts it, and stands alert a while.  Each actor's tries at a door kept in atry (its
 ** way, the stage, the count); a door's lock or bar it can't get past turns it round, its steps' own way (greedy, as
-** yet).  k's high bit: no step was found.  0xF8 (the intent posted), or 0xFF.  Part 14's */
-static unsigned char atry[NACTORS];             /* (Each one's tries at a door: its way, the low two bits; the stage,
-                                                **   times 4 (0 none, 1 its key tried, 2 forcing, 3 battering); how
-                                                **   many, times 16) */
-#pragma code-name (push, "SW14CODE")
-#pragma rodata-name (push, "SW14RODATA")
+** yet).  k's high bit: no step was found.  0xF8 (the intent posted), or 0xFF.  Part doors's */
+#pragma code-name (push, "SW_doors_CODE")
+#pragma rodata-name (push, "SW_doors_RODATA")
 #pragma static-locals (push, off)               /* (On the C stack: the main RAM's none) */
 unsigned char __fastcall__ s_door_way (unsigned char k)
 {
@@ -2273,12 +2835,12 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
     int dx, dy;
 
     k &= 7;
-    mode = a.doing == DO_FLEE || a.doing == DO_SHY ? 2 : a.attitude == AT_HOSTILE ? (sres[k] || drawn[k] ? 1 : 0) :
+    mode = a.doing == DO_FLEE || a.doing == DO_SHY ? 2 : a.attitude == AT_HOSTILE ? (md.sres[k] || md.drawn[k] ? 1 : 0) :
         a.doing == DO_FOLLOW || a.doing == DO_COMING ? 1 : a.doing == DO_WATCH ? 2 : a.doing == DO_GUARD ? 3 : 0;
     if (wayj < 4 && mode != 2) {
         mode = 1;                               /* (A shut door on its way, way's: through it, 2026-11-02) */
     }
-    if (!mode || (mode == 1 && !none) || (mode != 1 && a.body != BD_TWO) || (mode == 2 && !sres[k])) {
+    if (!mode || (mode == 1 && !none) || (mode != 1 && a.body != BD_TWO) || (mode == 2 && !md.sres[k])) {
         return 0xFF;
     }
     for (j = 0; j < 4; ++j) {
@@ -2294,30 +2856,39 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
         by = y + dir_y[j];
         what = 0xFF;
         if (mode == 1) {                        /* (Toward its foe, or the one it follows: shut, the way nearer) */
-            if ((s & PS_OPEN) || toward (bx - refx, by - refy) >= toward (a.x - refx, a.y - refy)) {
+            if (s & PS_OPEN) {
+                if ((md.atry[k] & 3) == j) {
+                    md.atry[k] = j;             /* (Open now: its tries at it begun again) */
+                }
                 continue;
             }
-            st = atry[k];
+            if (toward (bx - refx, by - refy) >= toward (a.x - refx, a.y - refy)) {
+                continue;
+            }
+            st = md.atry[k];
             if ((st & 3) != j) {
                 st = j;                         /* (Another door: begun again) */
             }
             n = st >> 4;
             st = st >> 2 & 3;
+            I_PORTAL_STEP (im) = 0;             /* (A timed work posted once, a try: its end the world's, the hub's
+                                                **   dtask; a begun and a done posted before, the one-path plan's step 2,
+                                                **   2026-11-26) */
             if (pc) {                           /* (Down: raised by its winch on its side, else heaved up from the
-                                                **   far side, two tries each a begun and a done; then, hostile, its
-                                                **   bars bent, two tries; then given up, round as its steps can) */
+                                                **   far side, two tries; then, hostile, its bars bent, two tries; then
+                                                **   given up, round as its steps can) */
                 if (a.body != BD_TWO || st > 2) {
                     return 0xFF;
                 }
-                if (st < 2 && n >= 4) {
+                if (st < 2 && n >= 2) {
                     st = 2;
                     n = 0;
                 }
-                if (st == 2 && (n >= 4 || a.attitude != AT_HOSTILE)) {
+                if (st == 2 && (n >= 2 || a.attitude != AT_HOSTILE)) {
                     return 0xFF;
                 }
                 what = st == 2 ? PA_BEND : PA_RAISE;
-                im.t = n++ & 1;
+                ++n;
             } else if (a.body != BD_TWO) {             /* (No hands: a large hostile beast batters it, the house's) */
                 if (a.attitude != AT_HOSTILE || KF_SIZE (K.form) < 5) {
                     return 0xFF;
@@ -2328,17 +2899,18 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
                 }
             } else if ((s & PS_BARRED) && q->bar == ((j + 2) & 3)) {
                 what = PA_LIFT;                 /* (Its bar on its side: lifted out first) */
-            } else if (!(s & (PS_LOCKED | PS_BARRED))) {
-                what = PA_OPEN;
-                st = n = 0;
+            } else if (!(s & (PS_LOCKED | PS_BARRED)) && (st || n < 2)) {
+                what = PA_OPEN;                 /* (Twice: one that won't open, neither locked nor barred (a heavy
+                                                **   thing against it, wdrag.c's braced: PO_BLOCKED), forced as a locked
+                                                **   one is, hostile; else given up, round: held there for ever before,
+                                                **   the act audit's B8, 2026-11-21) */
+                n = st ? 1 : n + 1;
+                st = 0;
             } else if (!st && (s & PS_LOCKED)) {
-                what = PA_UNLOCK;               /* (Its key, if it has one: the world's) */
-                im.t = 0;
+                what = PA_UNLOCK;               /* (Its key, if it has one, else its lockpicks, picked once: the world's,
+                                                **   every actor's one unlock, the one-path plan's step 3, 2026-11-27; a
+                                                **   robber's kind's PA_PICK after it before, its picking's one try) */
                 st = 1;
-            } else if (st == 1 && (s & PS_LOCKED) && (K_HELP (K) & H_ROBS) && n < 2) {
-                what = PA_UNLOCK;               /* (Picked, a robber's kind's: begun, then done, t 2 | 1, the world's
-                                                **   test by its sheet; 2026-11-02, the house's) */
-                im.t = 2 | n++;
             } else if (a.attitude != AT_HOSTILE) {
                 return 0xFF;                    /* (Locked or barred against it: no further, round, as it can) */
             }
@@ -2346,35 +2918,38 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
                 st = 2;
                 n = 0;
             }
-            if (what == 0xFF && st == 2) {      /* (Forced: its strain begun, then its test, twice at most) */
-                if (n < 4) {
+            if (what == 0xFF && st == 2) {      /* (Forced: its strain, its test at its end, twice at most) */
+                if (n < 2) {
                     what = PA_FORCE;
-                    im.t = n++ & 1;
+                    ++n;
                 } else {
                     st = 3;
                     n = 0;
                 }
             }
-            if (what == 0xFF) {                 /* (Battered, a blow at a time, a dozen at most) */
-                if (n >= 12) {
+            if (what == 0xFF) {                 /* (Battered: the world's long task, a blow at a time till the
+                                                **   character's own rules give it up (wblow.c's: a dozen, four that make
+                                                **   no mark); its blows counted by its mind before, the one-path plan's
+                                                **   step 2, 2026-11-26.  Then given up, round) */
+                if (n) {
                     return 0xFF;
                 }
                 what = PA_BREAK;
-                im.t = n++;
+                ++n;
             }
-            atry[k] = j | st << 2 | n << 4;
-            if (drawn[k] && drawn[k] < DRAWN_N) {
-                ++drawn[k];                     /* (Drawn on still: working its way through spends none of it, as
+            md.atry[k] = j | st << 2 | n << 4;
+            if (md.drawn[k] && md.drawn[k] < DRAWN_N) {
+                ++md.drawn[k];                     /* (Drawn on still: working its way through spends none of it, as
                                                 **   digging doesn't, 2026-11-02) */
             }
         } else {                                /* (Shut against the character: it's beyond the door, sensed; or one
                                                 **   left open, the character's handling, found on its rounds) */
-            if (!(s & PS_OPEN) || taken (k, x, y)) {
-                continue;
-            }
-            if (pc && (mode != 2 || q->bar != ((j + 2) & 3))) {
+            if (!(s & PS_OPEN) || (pc && (mode != 2 || q->bar != ((j + 2) & 3))) ||
+                (mode != 2 && !(q->parts & PP_KNOWN)) || taken (k, x, y)) {
                 continue;                       /* (A portcullis let fall only from its winch's side, against the
-                                                **   character) */
+                                                **   character.  The door's read before taken (), which leaves the
+                                                **   hub's header in the window: its bar read after it was the hub's
+                                                **   bytes, not the chunk's, an outcome the layout's: one21c's) */
             }
             if (mode == 2) {
                 dx = pcx - x;
@@ -2382,20 +2957,27 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
                 if (dx * dir_x[j] + dy * dir_y[j] <= 0 || apart (dx, dy) > 8) {
                     continue;                   /* (The character on its own side, or far: left open) */
                 }
-            } else if (!(q->parts & PP_KNOWN)) {
-                continue;
             } else {
-                alert[k] = now + 600;           /* (Alert a while: still, looking about, a minute) */
+                md.alert[k] = now + 600;           /* (Alert a while: still, looking about, a minute) */
             }
-            what = pc ? PA_LOWER : PA_CLOSE;
-            im.t = 0;
+            what = pc ? PA_LOWER : a.doing == DO_FLEE ? PA_SLAM : PA_CLOSE;   /* (Fleeing: slammed, the
+                                                **   character's own "slam the door", 2026-11-21) */
+            I_PORTAL_STEP (im) = 0;
         }
-        im.a = what;
-        im.b = PW_DOOR;
-        im.w1 = x;
-        im.w2 = y;
+        I_PORTAL_ACT (im) = what;
+        I_PORTAL_WHICH (im) = PW_DOOR;
+        I_PORTAL_X (im) = x;
+        I_PORTAL_Y (im) = y;
         a.face = DH (j);
         act (I_PORTAL, k);
+        if ((what == PA_CLOSE || what == PA_SLAM) && a.body == BD_TWO) {
+                   /* (Shut against the character: braced, a heavy thing beside it dragged
+                                                **   against it, if there's one (the world's, wdrag.c's brace), the
+                                                **   user's, 2026-11-23) */
+            I_DRAG_THING (im) = 0;
+            I_DRAG_PULL (im) = 1;
+            act (I_DRAG, k);
+        }
         return 0xF8;
     }
     return 0xFF;
@@ -2406,8 +2988,23 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
 ** if there's one, and nothing else changes: the actor goes on with what it decided, its doing and its face kept): a
 ** weapon, a folk denizen with none (its agear's AG_ARMED); food, hungry; coins and jewels, a robber (kinds.txt's ways r).
 ** None in its reach, the world tells it the nearest it sees within four squares (the hub's dig_t, TW_SEEN | its
-** offsets): idle (k's high bit: no step decided), it steps toward it, and asks again beside it.  Not an ally (its
-** errands its own), nor a tunneller at its digging (dig_t its spell's).  Its step, or 0xFF */
+** offsets from the square it asked from, kept in afx, afy, an ally's errand's, so the square is the thing's own
+** wherever it's gone since): idle (k's high bit: no step decided), it steps toward that square, and asks
+** again beside it (the world's take: taken if it's still there and sensed).  It asks again too where it can't get
+** nearer (no step nearer: a wall, a body), and where it's walked off since (a fight, a flight, its rounds) further than
+** its sight's four squares from it: what it knows is what it sensed (the user's, 2026-11-17), so it goes back for one
+** it saw near, and looks again from where it stands for one further off.  Its walk there not on its home's leash (a
+** creature goes a few squares past its haunt for a thing it wants and sees: WORLD-MODEL.md's P1, aim's second round;
+** kept near by those four squares alone).  What it senses alone,
+** the world's: seen by light or by its darkvision (I_TAKE's b, its kind's), a line clear between, or underfoot; what's
+** hidden found only by its own search (TW_SEARCH: a robber, or one hostile hunting it, come to where it last sensed the
+** character, the character gone, searches there once, a minute's, the character's own search, wsearch.c's; the user's,
+** 2026-11-17, 2026-11-21).  Not an ally (its errands its own, their square afx, afy: what it saw before it was won
+** over forgotten at its first look as one, a take of nothing, and as an errand's given, order's: never read from an
+** errand's square; nor a hunter, s_hungry's AM_HUNTS its decision's own, never an ally's), nor a tunneller at its
+** digging (dig_t its spell's); a
+** flight crossed, the world forgets it (wflight.c's: a square of the stratum left).  Its step, or 0xFF */
+typedef char afy_follows[offsetof (struct mind, afy) == offsetof (struct mind, afx) + sizeof md.afx ? 1 : -1];
 unsigned char __fastcall__ s_take_way (unsigned char k)
 {
     unsigned char want = 0, d, idle = k & 0x80;
@@ -2415,80 +3012,146 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
 #define q ((struct actor*) x)                   /* (x's room: no local more, a runtime part less in the main RAM) */
 
     k &= 7;
-    aloot[k] = NOW_T + 4;                       /* (Looked for again in a hundred seconds) */
+    md.aloot[k] = NOW_T + 4;                       /* (Looked for again in a hundred seconds) */
     if (a.doing == DO_DIG || a.doing == DO_FIGHT) {
         return 0xFF;
     }
     hub_map (0);
+    if (a.mood & AM_HUNTS) {                    /* (A beast hungry, one with prey, s_hungry's: meat lying, a kill's or any
+                                                **   carcass's, eaten where it lies (the world's take: the nearest it sees
+                                                **   told it, it goes to it), rotten or not ("A beast eats it all the
+                                                **   same", the user's, 2026-12-04: B9, one19b's); nothing else taken up.
+                                                **   Never an ally's: s_hungry sets it on the copy as it decides, not
+                                                **   for one allied, and the hub's mood never has it, so a hunt's over as
+                                                **   it's won over, by any way (aim's second round) */
+        WANT_GET (k);
+        if ((unsigned char) (NOW_U - wa) >= W_HUNGRY) {
+            md.aloot[k] = NOW_T + 40;              /* (Looked for once in some seventeen minutes; one seen, on to it) */
+            want = TW_FOOD;
+            if ((w = HUB->dig_t[k]) == TW_ATE) {
+                want = 0;
+            }
+            goto seen;
+        }
+        a.mood &= ~AM_HUNTS;                    /* (Fed: its hunt over) */
+    }
+    w = HUB->dig_t[k];
     if (a.attitude == AT_ALLIED || a.body != BD_TWO || KF_NATURE (K.form) != NA_FOLK) {
-        aloot[k] = NOW_T + 120;                 /* (Not folk, or an ally: none, asked again */
-        return 0xFF;                            /*   in an hour: a beast takes nothing up) */
+        md.aloot[k] = NOW_T + 120;                 /* (Not folk, or an ally: none, asked again */
+        if (w >> 8 == TW_SEEN >> 8) {           /*   in an hour: a beast takes nothing up) */
+            goto tell;                          /* (A thing it saw before, an ally's before it was won over, a beast's
+                                                **   as it hunted: forgotten, a take of nothing, the world's (its dig_t
+                                                **   cleared, as after a meal); afx, afy an ally's errand's, kept) */
+        }
+        return 0xFF;
     }
     if (!(HUB->agear[k] & AG_ARMED)) {
         want = TW_ARMS;
     }
-    if ((unsigned char) (NOW_U - aate[k]) >= W_HUNGRY) {
+    WANT_GET (k);
+    if ((unsigned char) (NOW_U - wa) >= W_HUNGRY) {
         want |= TW_FOOD;
     }
     if (K_HELP (K) & H_ROBS) {
         want |= TW_LOOT;
     }
-    w = HUB->dig_t[k];
-    if (w == TW_ATE) {                          /* (It's eaten what it held: fed, and the world told so) */
-        fed (k, 1);
+    if (w == TW_ATE) {                          /* (It's eaten what it held: fed by the world's act, the referee's) */
         want = 0;
-        goto ask;
+        goto seen;
     }
-    if (fled[k]) {                              /* (Broken, in flight: what it holds that's no weapon nor light let fall, by
+    if (md.fled[k]) {                              /* (Broken, in flight: what it holds that's no weapon nor light let fall, by
                                                 **   the character's let fall: 2026-11-04, the house's) */
-        im.a = FE_DROP;
-        im.x[0] = im.x[1] = 0xFF;
-        post (I_ROB, k + 1);
+        I_DROP_DOING (im) = I_DROP_FACE (im) = 0xFF;
+        post (I_DROP, k + 1);
         return 0xFF;
     }
-    if (!(want & TW_FOOD)) {                    /* (Not hungry, a hungry fellow of its faction beside it: the food it holds
-                                                **   handed over, if it holds any, the world's) */
-        for (d = 0; d < NACTORS; ++d) {
-            if ((unsigned char) (NOW_U - aate[d]) < W_HUNGRY) {
-                continue;                       /* (First: this looked at once in a hundred seconds, a long wait's time) */
-            }
-            x = (unsigned) &HUB->actor[d];
-            if (d != k && q->state && q->faction == a.faction && q->sn == a.sn && apart (q->x - a.x, q->y - a.y) <= 1) {
-                im.a = FE_PASS;
-                im.b = d + 1;
-                im.x[0] = im.x[1] = 0xFF;
-                post (I_ROB, k + 1);
-                break;
-            }
+    I_DON_DOING (im) = I_DON_FACE (im) = 0xFF;  /* (A thing it wanted taken up (the world's TW_GOT): seen to, the world's
+                                                **   to choose (t 0), nothing done if there's nothing: the armour it
+                                                **   carries that's better than it wears worn; a robber's loot held put
+                                                **   away; the user's, 2026-11-23) */
+    I_DON_THING (im) = 0;
+    if (w == TW_GOT) {
+        post (I_DON, k + 1);
+        if (want & TW_LOOT) {
+            post (I_STOW, k + 1);
         }
+    }
+    if (!(HUB->agear[k] & AG_MAIL) && a.doing < DO_DOWN) {
+        want |= TW_ARMOUR;                      /* (Armour better than it wears, lying about, one in no mail, about and
+                                                **   not at its day's doings: the world's to judge) */
+    }
+    for (d = 0; d < NACTORS; ++d) {             /* (A fellow of its faction beside it in need: food (hungry, it not), a
+                                                **   weapon (none), a light (none of its own, a kind that keeps lights):
+                                                **   a spare of its own handed over, if it has one, the world's) */
+        x = (unsigned) &HUB->actor[d];
+        if (d == k || !q->state || !(HUB->agear[d] & AG_KNOWN) || q->faction != a.faction || q->sn != a.sn ||
+            apart (q->x - a.x, q->y - a.y) > 1) {   /* (Its fellow's things not yet made: none read, AG_KNOWN) */
+            continue;
+        }
+        WANT_GET (d);
+        y = (unsigned char) (NOW_U - wa) >= W_HUNGRY && !(want & TW_FOOD) ? 0 : !HUB->folk[d] || a.doing >= DO_DOWN ? 0xFF :
+            !(HUB->agear[d] & AG_ARMED) ? PN_ARMS : (K.flags & K_LIGHTS) && !(DLIGHT[d] & (AL_REACH | AL_KIT)) ?
+            PN_LIGHT : 0xFF;
+        if (y != 0xFF) {
+            I_PASS_FELLOW (im) = d + 1;
+            I_PASS_NEED (im) = y;
+            post (I_PASS, k + 1);
+            md.aloot[k] = NOW_T + 40;              /* (A fellow's need seen to (or no spare to give it): not asked again
+                                                **   for some seventeen minutes, food too (one18's: a hungry fellow's
+                                                **   asked every hundred seconds before, folk hungrier between their
+                                                **   meals now, dq0mine's six hours 199 handings of nothing) */
+            break;
+        }
+    }
+    if (((want & TW_LOOT) || a.attitude == AT_HOSTILE) && !md.asrch[k] && !md.sres[k] && (md.lsx[k] | md.lsy[k]) &&
+        apart (a.x - md.lsx[k], a.y - md.lsy[k]) <= 1) {
+        md.asrch[k] = 1;                           /* (A robber, or one hostile hunting it, come to where it last sensed the
+                                                **   character, the character gone: it searches there, its own (the
+                                                **   user's, 2026-11-17: what's hidden found only so; searching is
+                                                **   anyone's, by its nature: tailing the character, the one-path plan's
+                                                **   stage 2, 2026-11-21), once till it senses it again; the world's, a
+                                                **   minute, the character's own search: its hidden doors, traps,
+                                                **   things, and one hiding there) */
+        want |= TW_SEARCH;
+        idle = 0;                               /* (Its search asked for, no walk to a thing seen) */
+        goto seen;
     }
     if (!want) {
         return 0xFF;
     }
-    if (idle && w >> 8 == TW_SEEN >> 8) {       /* (One seen out of its reach, the world's: to it) */
-        x = a.x + (w & 15) - 8;
-        y = a.y + (w >> 4 & 15) - 8;
-        if (apart (x - a.x, y - a.y) > 1) {
-            refx = x;
-            refy = y;
-            d = step_for (k, 2 * K.range + 8, S_TOWARD);
-            refx = pcx;
-            refy = pcy;
+seen:
+    x = (unsigned) &md.afx[k];                  /* (Every ask's way: its square kept there) */
+    if (idle && w >> 8 == TW_SEEN >> 8) {       /* (One seen out of its reach, the world's: to its square, its offsets
+                                                **   from where it asked, afx, afy, wherever it's gone since) */
+        refx = *(unsigned*) x + (w & 15) - 8;
+        refy = ((unsigned*) x)[NACTORS] + (w >> 4 & 15) - 8;   /* (afy's) */
+        d = 0xFF;
+        if (apart (refx - a.x, refy - a.y) - 2 < 3) {   /* (Beside it: asked again, taken; walked off since further than
+                                                **   its sight's four squares: asked again, what it sees from here) */
+            d = step_for (k, 0xFFFF, S_TOWARD);   /* (No leash: a few squares past its haunt for a thing it sees,
+                                                **   WORLD-MODEL.md's P1, aim's second round; a fight's walk's
+                                                **   2 * K.range + 8 before) */
             a.doing = DO_ROAM;
-            if (d != 0xFF) {
-                aloot[k] = NOW_T;               /* (On to it as it decides next; no way nearer, tried */
-            }                                   /*   again later: the world's dig_t its own) */
-            return d;
         }
+        refx = pcx;
+        refy = pcy;
+        if (d != 0xFF) {
+            md.aloot[k] = NOW_T;                   /* (On to it as it decides next) */
+            return d;
+        }                                       /* (No step nearer, a wall or a body: asked again from where it stands,
+                                                **   tried again at its next look if it's told it still) */
     }
 #undef q
-ask:
-    im.a = want;
-    im.b = 0;
-    im.t = 0;
-    im.w1 = a.x;
-    im.w2 = a.y;
-    im.x[0] = im.x[1] = 0xFF;                   /* (Its doing and its face as they are) */
+    *(unsigned*) x = I_TAKE_X (im) = a.x;       /* (The square it asks from, afx and afy: what it's told it sees, by */
+    ((unsigned*) x)[NACTORS] = I_TAKE_Y (im) = a.y;   /*   its offsets, is gone to from here; not an ally's, its
+                                                **   errand's square these) */
+tell:                                           /* (A take of nothing's: its square no matter, the world's take from
+                                                **   where it stands) */
+    I_TAKE_WANT (im) = want;
+    I_TAKE_DARK (im) = K.dark;                  /* (What it sees by in the dark, its kind's: the world's to know what it
+                                                **   sees, 2026-11-17) */
+    I_TAKE_THING (im) = 0;
+    I_TAKE_DOING (im) = I_TAKE_FACE (im) = 0xFF;   /* (Its doing and its face as they are) */
     post (I_TAKE, k + 1);
     return 0xFF;
 }
@@ -2496,14 +3159,14 @@ ask:
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-static unsigned rhx, rhy, tx, ty;               /* (Part 9's room_at's: the home whose chunk it looks in, the square
-                                                **   found; part 12's dig at work, its face's stand) */
+static unsigned rhx, rhy, tx, ty;               /* (Part day's room_at's: the home whose chunk it looks in, the square
+                                                **   found; part tunnellers's dig at work, its face's stand) */
 static unsigned char dsn;
 #define SPELL           6000                    /* (Tenths: a spell of digging, ten minutes, the world's) */
 
 /* ---- The minds' other reasons to dig, and the builders (slice 4.11's rest, 2026-11-02: DENIZENS.md's tunnellers and
-** builders; HOUSE.md's tunnellers and builders, for review): a digger at its work (part 9's sched, SC_WORK, by the
-** clock: never polled) works on its lair's own ways, within its home's chunk (made: part 9's target asks).  A miner
+** builders; HOUSE.md's tunnellers and builders, for review): a digger at its work (part day's sched, SC_WORK, by the
+** clock: never polled) works on its lair's own ways, within its home's chunk (made: part day's target asks).  A miner
 ** (K_MINES), its faction's builder, first puts up again a door broken down there; then walls up a way dug into a room
 ** there by others (way_in below); then, a pick among its things (an actor's the world's agear; a record's, its kind's
 ** miners' if they work, the house's), digs its faction's mine: from its lair's home straight across to the vein of its
@@ -2517,15 +3180,15 @@ static unsigned char dsn;
 ** portcullis let down, the chunk's edge) or runs out.  k: the actor, NACTORS a record (D, its kind's K); | 0x40, the
 ** face alone: its stand in tx, ty, its heading; | 0x80, the work posted there (I_KIT's KT_DIG, a spell of digging, or
 ** KT_BUILD, w1 w2 its face: an actor's by its own test, the world's wdig.c; a record's coarse, untested), an actor
-** stepped toward its stand first (a shut door on the way opened, part 14's), else 0xF9; a record beside a stand that's
-** another's 0xF8; 0xFF none.  Part 15's: its statics in the part, not the main RAM's (read again from its image as a
+** stepped toward its stand first (a shut door on the way opened, part doors's), else 0xF9; a record beside a stand that's
+** another's 0xF8; 0xFF none.  Part tunnel_work's: its statics in the part, not the main RAM's (read again from its image as a
 ** call of another part comes back: none used after it) */
 #define MINE_LEN        64                      /* (Squares a mine goes, its way across and along, at most) */
 #define BURROW          8                       /* (Squares a burrow goes from its home) */
-#pragma code-name (push, "SW15CODE")
-#pragma rodata-name (push, "SW15RODATA")
-#pragma data-name (push, "SW15RODATA")         /* (rock.h's statics in the part, used only within a call) */
-#pragma bss-name (push, "SW15RODATA")
+#pragma code-name (push, "SW_tunnel_work_CODE")
+#pragma rodata-name (push, "SW_tunnel_work_RODATA")
+#pragma data-name (push, "SW_tunnel_work_RODATA")         /* (rock.h's statics in the part, used only within a call) */
+#pragma bss-name (push, "SW_tunnel_work_RODATA")
 #define ROCK_VEIN
 #define ROCK_LEAN
 #include "../dq0/rock.h"
@@ -2587,8 +3250,8 @@ unsigned char __fastcall__ s_work_dig (unsigned char k)
     if (i < NACTORS) {
         den_get (a.den);                        /* (Its record: its lair's number, its kind) */
         sn = a.sn;
-        wox = ahx[i];
-        why = ahy[i];
+        wox = md.ahx[i];
+        why = md.ahy[i];
     } else {
         sn = D.sn;
         wox = D.hx;
@@ -2596,6 +3259,9 @@ unsigned char __fastcall__ s_work_dig (unsigned char k)
     }
     kx_get (D.kind);                            /* (The hub's header in the window after) */
     sd = (unsigned) HUB->seed;
+    if (i < NACTORS && !(HUB->agear[i] & AG_KNOWN)) {
+        return 0xFF;                            /* (Its things not yet made: none read, AG_KNOWN) */
+    }
     t = i < NACTORS ? HUB->agear[i] : X.work != 0xFF ? AG_PICK : 0;   /* (Away from the character, a miner that
                                                 **   works digs as its kind's miners are outfitted: the house's) */
     if (sn != D.lsn) {
@@ -2700,17 +3366,17 @@ stand:
         if (!(k & 0x80)) {
             return h;
         }
-        im.a = t;
-        im.b = h;
-        im.w1 = tx + head_x[h];                 /* (Its face: the square dug, the door put up, the way walled up) */
-        im.w2 = ty + head_y[h];
+        I_KIT_DRAW (im) = t;
+        I_KIT_HEAD (im) = h;
+        I_KIT_X (im) = tx + head_x[h];          /* (Its face: the square dug, the door put up, the way walled up) */
+        I_KIT_Y (im) = ty + head_y[h];
         if (i < NACTORS) {
             if (a.x != tx || a.y != ty) {       /* (To its stand first) */
                 refx = tx;
                 refy = ty;
                 h = step_for (i, 2 * K.range + 8, S_TOWARD);
                 if (h == 0xFF && door_by ()) {
-                    a.doing = DO_COMING;        /* (A shut door the way to it: opened, the doors' own, part 14's) */
+                    a.doing = DO_COMING;        /* (A shut door the way to it: opened, the doors' own, part doors's) */
                     if ((h = door_way (i | 0x80)) == 0xFF) {
                         a.doing = SC_WORK + DO_SLEEP - SC_SLEEP;
                     }
@@ -2728,15 +3394,15 @@ stand:
             if (t == KT_DIG) {
                 a.doing = DO_DIG;
             }
-            im.x[2] = g;
+            I_KIT_WITH (im) = g;
             act (I_KIT, i);
             return 0xF9;
         }
         if (D.x != tx || D.y != ty) {
             return 0xF8;                        /* (Beside it, its stand another's: due again a spell on) */
         }
-        im.x[0] = g;                            /* (A record's spell, coarse: the world's, untested) */
-        im.x[2] = sn;
+        I_KIT_TOOLS (im) = g;                   /* (A record's spell, coarse: the world's, untested) */
+        I_KIT_SN (im) = sn;
         kitted ();
         return 0xF9;
     }
@@ -2754,10 +3420,10 @@ stand:
 ** that brings it nearest (the four first, a diagonal only where it's nearer still: the diagonal ways' rules, its corners
 ** the world's to cut), within its reach of its home; the one it's digging kept while it's as near.  Posted (I_KIT's
 ** KT_DIG: a spell at a time, by the character's rules, the world's: dq0w/wdig.c, which judges what it's into): 0xF9;
-** 0xFF, none.  Part 12's */
-#pragma code-name (push, "SW12CODE")
-#pragma rodata-name (push, "SW12RODATA")
-#pragma bss-name (push, "SW12RODATA")          /* (Its locals in the part: the main RAM's room, 2026-11-02) */
+** 0xFF, none.  Part tunnellers's */
+#pragma code-name (push, "SW_tunnellers_CODE")
+#pragma rodata-name (push, "SW_tunnellers_RODATA")
+#pragma bss-name (push, "SW_tunnellers_RODATA") /* (Its locals in the part: the main RAM's room, 2026-11-02) */
 /* Whether a burrower's claws bite tile t just looked at (C the chunk's): the stuff of a chunk's rock, or of a room's wall (a
 ** wall's room the first in the chunk with one of earth: the maker's walls are stone or masonry today): earth or soil,
 ** no rock of any kind (rubble is its caller's) */
@@ -2778,13 +3444,26 @@ static unsigned char __fastcall__ s_claws_bite (unsigned char t)
     return m == MAT_EARTH || m == MAT_SOIL;
 }
 
+/* The tile a digger takes square p (just looked at, C its chunk's) for: a hidden door the wall it seems (the
+** character's, HOUSE.md's digging: found as its facing comes off, the world's dig_spell; the one-path plan's digging,
+** 2026-11-23) */
+static unsigned char __fastcall__ dug_as (const unsigned char* p)
+{
+    const struct portal* q;
+    unsigned char t = TILE (*p);
+
+    return t == T_DOOR && (q = portal_at (cx_, cy_)) != 0 && (q->state & PS_HIDDEN) ? T_WALL : t;
+}
+
 unsigned char __fastcall__ s_dig_way (unsigned char k)
 {
     unsigned char j, best = 0xFF, g, t, h;
-    unsigned nx, ny, f, bf, b0;
+    unsigned nx, ny, f, bf, b0, r;
     unsigned char* p;
 
     hub_map (0);
+    r = leash (k, 2 * K.range + 8);             /* (Its reach of home, a fight's: past it, no further out than it
+                                                **   stands, leash's) */
     t = HUB->agear[k];
     g = (K.styles & K_DIGS ? DG_CLAWS : 0) | (K.styles & K_MINES ? (t & AG_PICK ? DG_PICK : 0) |
         (t & AG_SPADE ? DG_SPADE : 0) : 0);
@@ -2801,9 +3480,9 @@ unsigned char __fastcall__ s_dig_way (unsigned char k)
     for (j = 0; g && j < 8; ++j) {
         nx = a.x + dir_x[j];
         ny = a.y + dir_y[j];
-        if ((f = toward (nx - refx, ny - refy) + apart (nx - refx, ny - refy)) >= (DH (j) == h ? b0 : bf) || apart (nx - ahx[k], ny - ahy[k]) >
-            2 * K.range + 8 || !(p = at (a.sn, nx, ny)) ||
-            ((t = TILE (*p)) != T_WALL && t != T_ROCK && t != T_RUBBLE) || (t != T_RUBBLE && g == DG_CLAWS &&
+        if ((f = toward (nx - refx, ny - refy) + apart (nx - refx, ny - refy)) >= (DH (j) == h ? b0 : bf) || apart (nx - md.ahx[k], ny - md.ahy[k]) >
+            r || !(p = at (a.sn, nx, ny)) ||
+            ((t = dug_as (p)) != T_WALL && t != T_ROCK && t != T_RUBBLE) || (t != T_RUBBLE && g == DG_CLAWS &&
             !s_claws_bite (t))) {
             continue;                           /* (No nearer, too far from home, not a thing it digs: claws alone
                                                 **   rubble, earth and soil, the one rule at work and coming at prey,
@@ -2819,14 +3498,14 @@ unsigned char __fastcall__ s_dig_way (unsigned char k)
     if (best == 0xFF) {
         return 0xFF;
     }
-    if (drawn[k] && drawn[k] < DRAWN_N) {
-        ++drawn[k];                             /* (Drawn on still: digging spends none of it) */
+    if (md.drawn[k] && md.drawn[k] < DRAWN_N) {
+        ++md.drawn[k];                             /* (Drawn on still: digging spends none of it) */
     }
     a.face = DH (best);
     a.doing = DO_DIG;
-    im.a = KT_DIG;
-    im.b = a.face;
-    im.x[2] = g;
+    I_KIT_DRAW (im) = KT_DIG;
+    I_KIT_HEAD (im) = a.face;
+    I_KIT_WITH (im) = g;
     act (I_KIT, k);
     return 0xF9;
 }
@@ -2837,10 +3516,12 @@ unsigned char __fastcall__ s_dig_way (unsigned char k)
 /* ---- Ways (2026-11-02: DENIZENS.md's way-finding; HOUSE.md's ways found, for review): an actor's way to a place its
 ** steps can't reach greedily (round a corner, out of a dead end, through a door, along a patrol's rounds, back to the
 ** character an ally lost): found once, a field over the squares about it and its mark (RW_W each way, in the chunks
-** made: never one made for it), each square's step toward the mark (a search outward from the mark, the four ways and
-** the diagonal ways past their corners, a rise or a fall a step can take; a shut door a way for hands, not a beast's),
-** kept in a bank of the ways' own (NFIELDS fields), shared by every actor bound for the same mark (the character: within four squares
-** of it) and followed a step at a time (way's: step_for's, so every S_TOWARD of the minds goes by it, the other
+** made: never one made for it), each square's step toward the mark (a search outward from the mark: the world's own
+** way-finder, walk.h's, by the rule its steps go by, 2026-11-09: the four ways and the diagonal ways past their
+** corners, a rise or a fall a step can take; a shut door a way for hands, not a beast's; no water deeper than it
+** wades, nor bad air, wades's), kept in a bank of the ways' own (NFIELDS fields), shared by every actor bound for the
+** same mark (the character: within four squares of it) whose rules are the same (its water's, its hands: WKEY) and
+** followed a step at a time (way's: step_for's, so every S_TOWARD of the minds goes by it, the other
 ** agents' too).  A mark beyond the field's reach: the edge of it nearest the mark, a way on found from there.  A shut
 ** door on the way worked by door_way (wayj).  None to be had (walled off, or its squares not made): tried again ten
 ** seconds on, the greedy step meanwhile, and a tunneller's dig after (dig_way's) */
@@ -2850,6 +3531,7 @@ unsigned char __fastcall__ s_dig_way (unsigned char k)
 #define RQ_N            512                     /* The search's ring (two of its fronts at most: 4 * RW_W each) */
 struct rfield {
     unsigned char   sn, used;                   /* (Its stratum; used: a stamp, 0 none) */
+    unsigned        who;                        /* (The rules it was found by: WKEY's) */
     unsigned        tx, ty;                     /* Its mark */
     unsigned        ox, oy;                     /* Its northwest square */
 };
@@ -2865,24 +3547,25 @@ struct rhead {
 };
 #define RHEAD           ((struct rhead*) 0x8000)
 #define RBASE           0x8080                  /* (The fields after the head) */
-#define RCELL(f)        ((unsigned char*) RBASE + (f) * RW_N)  /* A square's step toward the mark (0-7, dir_x's; 8 the
-                                                **   mark; | RC_STEPS); unreached, RC_OPEN | its corner (cornk's) |
-                                                **   RC_STEPS; RC_SOLID | its corner */
+#define RCELL(f)        ((unsigned char*) RBASE + (f) * RW_N)  /* A square's cell, walk.h's: the way it was come
+                                                **   into from the mark (0-7, dir_x's: its step toward the mark the
+                                                **   opposite, ^ 2; 8 the mark) | its steps, its corner; unreached,
+                                                **   RC_SOLID (walk.h's WC_NEW) and more */
 #define RELEV           ((signed char*) RBASE + NFIELDS * RW_N)    /* (The search's: each square's floor) */
 #define RQUEUE          ((unsigned*) (RBASE + (NFIELDS + 1) * RW_N))
-#define RC_STEPS        0x10
-#define RC_OPEN         0xC0
-#define RC_SOLID        0x80
+#define RC_SOLID        0x80                    /* (walk.h's WC_NEW: no step from it) */
+#define WKEY(k)         (WALKER (k) | (a.body == BD_TWO ? 0x40 : 0))  /* (Actor k's rules (the copy a's): its water's,
+                                                **   its wings, its hands (walk.h's WK_HANDS); its faction's traps known,
+                                                **   the high byte: its fields its own, 2026-11-23) */
 typedef char rhead_fits[sizeof (struct rhead) <= RBASE - 0x8000 && RBASE - 0x8000 + (NFIELDS + 1) * RW_N + 2 * RQ_N <= 0x2000 ?
     1 : -1];
-extern const unsigned char cornk[16];           /* (slant.s's: a diagonal's corner by its kind, 0 stood on, 1 not, 2 cut) */
 
-/* Actor k's (the copy a's) step on its way to refx, refy (step_for's: wlim its reach of home; S_TOWARD's): its own
-** field's, if it's for that mark and reaches it; else (part 18's wfind) another's that does, or (k's high bit: no
+/* Actor k's (the copy a's) step on its way to refx, refy (step_for's: wlim its walk's leash; S_TOWARD's): its own
+** field's, if it's for that mark and reaches it; else (part way_find's wfind) another's that does, or (k's high bit: no
 ** greedy step nearer) one found, if it may have one now.  The step (0-7), 0xF8 (a shut door on it worked: door_way's
 ** I_PORTAL), or 0xFF (none: the greedy step's) */
-#pragma code-name (push, "SW17CODE")
-#pragma rodata-name (push, "SW17RODATA")
+#pragma code-name (push, "SW_ways_CODE")
+#pragma rodata-name (push, "SW_ways_RODATA")
 unsigned char __fastcall__ s_way (unsigned char k)
 {
     struct rfield* r;
@@ -2892,7 +3575,7 @@ unsigned char __fastcall__ s_way (unsigned char k)
 
     d = k;
     k &= 7;
-    aroute[k] = WAY_HOLD (1);                   /* (There, or on the field's edge: asked again in half a minute) */
+    md.aroute[k] = WAY_HOLD (1);                   /* (There, or on the field's edge: asked again in half a minute) */
     if (apart (a.x - refx, a.y - refy) <= 1) {
         return 0xFF;                            /* (There) */
     }
@@ -2903,27 +3586,33 @@ unsigned char __fastcall__ s_way (unsigned char k)
             x = a.x - r->ox;
             y = a.y - r->oy;
             if (r->sn == a.sn && apart (r->tx - refx, r->ty - refy) <= (refx == pcx && refy == pcy ? 4 : 0) && x < RW_W &&
-                y < RW_W) {
+                y < RW_W && r->who == WKEY (k)) {
                 c = RCELL (f)[y * RW_W + x];    /* (Its own: the step there) */
             }
         }
         hub_map (0);
     }
     if ((c & RC_SOLID) && (c = wfind (d)) & RC_SOLID) {
-        aroute[k] = d & 0x80 ? WAY_HOLD (12) : 0;   /* (None reaches it: five minutes; only its mark changed: at
+        md.aroute[k] = d & 0x80 ? WAY_HOLD (12) : 0;   /* (None reaches it: five minutes; only its mark changed: at
                                                 **   need, now) */
         return 0xFF;
     }
     if ((d = c & 0x0F) > 7) {
         return 0xFF;                            /* (At the mark, or the field's edge toward it: a new one from there) */
     }
-    aroute[k] = 1;
+    d ^= 2;                                     /* (The way it was come into from the mark: back, toward it) */
+    md.aroute[k] = 1;
     x = a.x + dir_x[d];
     y = a.y + dir_y[d];
-    if (apart (x - ahx[k], y - ahy[k]) > wlim || taken (k, x, y) || !wades (awater[k], a.sn, x, y)) {
-        return 0xFF;
+    if (!may (k, x, y, wayleash (k))) {
+        return 0xFF;                            /* (Its mark home, or within its walk's leash (wlim, step_for's): its
+                                                **   way followed wherever it goes, out round a bend too (the leash
+                                                **   bounds how far it goes out, never whether it can come home:
+                                                **   WORLD-MODEL.md's P1, OPEN.md's W11, leash's round 2); else past
+                                                **   its leash, no step further out than it stands, as its greedy
+                                                **   steps) */
     }
-    if (d < 4 ? step_ok (a.sn, a.x, a.y, d) : cut_by (d) && slant (a.sn, a.x, a.y, DH (d))) {
+    if (legal (d)) {
         return d;
     }
     if (d < 4 && (p = at (a.sn, x, y)) != 0 && TILE (*p) == T_DOOR) {
@@ -2938,7 +3627,7 @@ unsigned char __fastcall__ s_way (unsigned char k)
         if (d == 0xF8) {
             return d;
         }
-        aroute[k] = WAY_HOLD (12);              /* (A door it can't get past: given up, five minutes; its steps' own
+        md.aroute[k] = WAY_HOLD (12);              /* (A door it can't get past: given up, five minutes; its steps' own
                                                 **   way meanwhile, a day's or a tunneller's) */
     }
     return 0xFF;
@@ -2946,15 +3635,13 @@ unsigned char __fastcall__ s_way (unsigned char k)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* Part 18's: a field found for actor k (the copy a) to refx, refy on its stratum (route), and wfind, the way's square
+/* Part way_find's: a field found for actor k (the copy a) to refx, refy on its stratum (route), and wfind, the way's square
 ** where it stands (way's: its own field no longer for its mark) */
-#pragma code-name (push, "SW18CODE")
-#pragma rodata-name (push, "SW18RODATA")
-#pragma bss-name (push, "SW18RODATA")          /* (A row of it read in, and the rows' offsets: the part's own, while it
-                                                **   runs) */
-static unsigned char rrow[RW_W];
+#pragma code-name (push, "SW_way_find_CODE")
+#pragma rodata-name (push, "SW_way_find_RODATA")
+#pragma bss-name (push, "SW_way_find_RODATA")   /* (A row of it read in: the part's own, while it runs) */
+static unsigned char rrow[RW_W], rdoor[RW_W];
 static signed char rerow[RW_W];
-static unsigned rofs[RW_W];
 #pragma bss-name (pop)
 static unsigned char __fastcall__ route (unsigned char k);
 
@@ -2987,7 +3674,7 @@ unsigned char __fastcall__ s_wfind (unsigned char k)
         x = a.x - r->ox;
         y = a.y - r->oy;
         if (r->used && r->sn == a.sn && apart (r->tx - refx, r->ty - refy) <= (refx == pcx && refy == pcy ? 4 : 0) &&
-            x < RW_W && y < RW_W &&
+            x < RW_W && y < RW_W && r->who == WKEY (k) &&
             !((c = RCELL (f)[y * RW_W + x]) & RC_SOLID)) {
             RHEAD->act[k].f = f;                /* (A field for that mark that reaches it) */
             hub_map (0);
@@ -3009,20 +3696,6 @@ unsigned char __fastcall__ s_wfind (unsigned char k)
     hub_map (0);
     return c;
 }
-static const unsigned char rback[8] = { DIR_S, DIR_W, DIR_N, DIR_E, 6, 7, 4, 5 };   /* (The way back: the opposite) */
-
-static unsigned char __fastcall__ made16 (unsigned char sn, unsigned cx, unsigned cy)   /* (Part 13's made) */
-{
-    struct cslot* q = WREC->cslot;
-    unsigned char k;
-
-    hub_map (WORLD_BANK);
-    for (k = NCSLOTS; k && !(q->used && q->sn == sn && q->cx == cx && q->cy == cy); --k, ++q) {
-    }
-    hub_map (0);
-    return k != 0;
-}
-
 /* A field's first square, one way: the actor's and the mark's between them, near enough; else the actor near its edge */
 static unsigned __fastcall__ rorg (unsigned ax, unsigned tx)
 {
@@ -3031,23 +3704,25 @@ static unsigned __fastcall__ rorg (unsigned ax, unsigned tx)
     return d >= -(RW_W - 2) && d <= RW_W - 2 ? ax + d / 2 - (RW_W / 2 - 1) : d > 0 ? ax - 1 : ax - (RW_W - 2);
 }
 
+/* (The one way-finder, walk.h's, the game's library's: in the ways' bank, the field's cells, RELEV the floors, RQUEUE
+** its queue) */
+#include "../dq0w/walk.h"
+typedef char rq_fits[RQ_N == WK_RN ? 1 : -1];
+
 static unsigned char __fastcall__ route (unsigned char k)
 {
     static struct stratum* s;
     static struct rfield* r;
-    static struct portal* q;
-    static unsigned char* cl;
     static unsigned char* p;
-    static unsigned char f, i, j, e, c, u8, v8, mk, hands, ux, uy, vx, vy, lim, ex, ey;
-    static unsigned ox, oy, x, y, u, v, ai, qh, qt;
+    static struct portal* o;
+    static unsigned char f, i, j, t, d, mk;
+    static unsigned w;
+    static unsigned ox, oy, x, y, v;
     static int tx, ty;
-    static signed char eu, dz;
 
     s = &STRATUM (a.sn);
-    hands = a.body == BD_TWO;
-    for (j = 0, u = 0; j < RW_W; ++j, u += RW_W) {
-        rofs[j] = u;
-    }
+    w = WALKER (k);
+    wk_rules = WKEY (k) & WK_HANDS;             /* (A shut door a way for hands, not a beast's) */
     hy_bank (rb - 1);
     for (f = 0, j = 1; j < NFIELDS; ++j) {     /* (The oldest, its stamp the lowest, not its own) */
         if (RHEAD->act[k].f == f || (RHEAD->act[k].f != j && RHEAD->f[j].used < RHEAD->f[f].used)) {
@@ -3069,89 +3744,64 @@ static unsigned char __fastcall__ route (unsigned char k)
     }
     ox = rorg (a.x, refx);
     oy = rorg (a.y, refy);
-    cl = RCELL (f);
     for (j = 0; j < RW_W; ++j) {                /* (Its squares read in, a row at a time: the chunk's bank, then the
-                                                **   ways') */
+                                                **   ways'), each by the rule, the actor's (walk.h's wk_row; no
+                                                **   water deeper than it wades, nor bad air: wades's) */
         y = oy + j;
         mk = 0;
         for (i = 0; i < RW_W; ++i) {
             x = ox + i;
-            c = RC_SOLID | 1;
+            t = T_ROCK;                         /* (Past the stratum, or a chunk not made: none, as rock) */
+            d = WD_NONE;
             rerow[i] = 0;
             if (x - s->x0 < s->w && y - s->y0 < s->h) {
                 if (!i || !((x - s->x0) & (CW - 1))) {
-                    mk = made16 (a.sn, (x - s->x0) >> CW_BITS, (y - s->y0) >> CW_BITS);
+                    mk = ck_made (a.sn, (x - s->x0) >> CW_BITS, (y - s->y0) >> CW_BITS);
                 }
                 if (mk && (p = at (a.sn, x, y)) != 0) {
-                    e = TILE (*p);
                     rerow[i] = C->elev[cy_][cx_];
-                    c = (T_PASS (*p) ? RC_OPEN : RC_SOLID) | cornk[e] | (e == T_STEPS ? RC_STEPS : 0);
-                    if (e == T_DOOR && (q = portal_at (cx_, cy_)) != 0 && ((q->state & PS_HIDDEN) ||
-                        (!hands && !(q->state & (PS_OPEN | PS_WRECKED))))) {
-                        c = RC_SOLID | 1;       /* (Hidden, or shut against a beast) */
+                    t = *p;
+                    if (TILE (t) == T_DOOR) {
+                        o = portal_at (cx_, cy_);
+                        d = WD_PORTAL (o);
+                    }
+                    if (T_PASS (t) && !wet_ok (w)) {
+                        d |= WD_NO;
                     }
                 }
             }
-            rrow[i] = c;
+            rrow[i] = t;
+            rdoor[i] = d;
         }
+        wk_row (rrow, rdoor, RW_W);
         hy_bank (rb - 1);
-        memcpy (cl + rofs[j], rrow, RW_W);
-        memcpy (RELEV + rofs[j], rerow, RW_W);
+        memcpy (RCELL (f) + (j << CW_BITS), rrow, RW_W);
+        memcpy (RELEV + (j << CW_BITS), rerow, RW_W);
     }
-    qh = qt = 0;                                /* (The mark, or the edges nearest it, first) */
+    wk_cl = RCELL (f);
+    wk_el = RELEV;
+    wk_ring = RQUEUE;
+    wk_reach = 0;
+    wk_qh = wk_qt = 0;                          /* (The mark, or the edges nearest it, first) */
     tx = (int) (refx - ox);
     ty = (int) (refy - oy);
-    ex = tx < 0 ? 0 : RW_W - 1;                 /* (The edges toward a mark beyond the field) */
-    ey = ty < 0 ? 0 : RW_W - 1;
-    for (v = 0, vy = 0; vy < RW_W; ++vy) {
-        for (vx = 0; vx < RW_W; ++vx, ++v) {
-            if ((unsigned) tx < RW_W && (unsigned) ty < RW_W ? vx == tx && vy == ty : (cl[v] & RC_OPEN) == RC_OPEN &&
-                ((unsigned) tx < RW_W || vx == ex) && ((unsigned) ty < RW_W || vy == ey)) {
-                cl[v] = 8 | (cl[v] & RC_STEPS);
-                RQUEUE[qt++] = vx | vy << 8;
+    if ((unsigned) tx < RW_W && (unsigned) ty < RW_W) {
+        wk_seed ((unsigned) ty << CW_BITS | tx);
+    } else {
+        for (v = 0; v < RW_N; ++v) {            /* (The edges toward a mark beyond the field) */
+            if ((wk_cl[v] & (WC_NEW | WC_OPEN)) == (WC_NEW | WC_OPEN) &&
+                ((unsigned) tx < RW_W || (v & (RW_W - 1)) == (tx < 0 ? 0 : RW_W - 1)) &&
+                ((unsigned) ty < RW_W || (v >> CW_BITS) == (ty < 0 ? 0 : RW_W - 1))) {
+                wk_seed (v);
             }
         }
     }
-    ai = rofs[a.y - oy] + (a.x - ox);
-    while (qh != qt) {
-        u = RQUEUE[qh];
-        qh = (qh + 1) & (RQ_N - 1);
-        ux = (unsigned char) u;
-        uy = u >> 8;
-        u = rofs[uy] + ux;
-        if (u == ai) {
-            break;                              /* (The actor reached: no further) */
-        }
-        u8 = cl[u];
-        eu = RELEV[u];
-        for (e = 0; e < 8; ++e) {
-            vx = ux + dir_x[e];
-            vy = uy + dir_y[e];
-            if (vx >= RW_W || vy >= RW_W) {
-                continue;
-            }
-            v = rofs[vy] + vx;
-            if (((v8 = cl[v]) & RC_OPEN) != RC_OPEN) {
-                continue;                       /* (Reached already, or not to be stood on) */
-            }
-            if (e >= 4) {                       /* (A diagonal way: its corners neither stood on, one cut) */
-                c = cl[rofs[uy] + vx];
-                i = cl[v - vx + ux];
-                if (!(c & i & RC_SOLID) || !(c & 3) || !(i & 3) || !((c | i) & 2)) {
-                    continue;
-                }
-            }
-            lim = (u8 | v8) & RC_STEPS ? STAIR_MAX : STEP_MAX;
-            dz = RELEV[v] - eu;
-            if (dz > (signed char) lim || dz < -(signed char) lim) {
-                continue;
-            }
-            cl[v] = rback[e] | (v8 & RC_STEPS);
-            RQUEUE[qt] = vx | vy << 8;
-            qt = (qt + 1) & (RQ_N - 1);
-        }
-    }
+    wk_x0 = wk_y0 = 0;
+    wk_w = wk_h = RW_W;
+    wk_stop = (a.y - oy) << CW_BITS | (a.x - ox);
+    wk_search ();                               /* (Stopped as it comes to the actor) */
     r->sn = a.sn;
+    r->who = WKEY (k);
     r->tx = refx;
     r->ty = refy;
     r->ox = ox;
@@ -3163,6 +3813,22 @@ static unsigned char __fastcall__ route (unsigned char k)
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
+
+/* The minds held for the UI at the real paces: the library's one give-way (gw.s's GW_HELD, hub.h's GW_CMD real
+** ticks for a command in hand, GW_KEYS while a line's keys go on, each line's own; 2026-11-19: the minds' own copy
+** before, its command's hold 30 tenths of the game's clock).  1, held.  Asked by main each time round and by tend
+** between its actors, the line looked at each time */
+extern unsigned char sw_busy;                   /* (<> 0: a request waits on the minds, or a scene, or the hub not yet
+                                                **   attached, the start's copies: swap.inc's sw_slice) */
+static unsigned char held (void)
+{
+    hub_map (0);
+    return (HUB->scene != HUB->scene_d && (HUB->tpr || (HUB->scene & SCENE_LINE) || HUB->scene_w == HUB->scene)) ||
+        gw_held (&gmind, 0);                    /* (A test's scene to put in place: its pass broken off, round to it at
+                                                **   the top: part scene's.  At the turns pace one no line waits for only
+                                                **   once the world's put its part, between the turns, dq0w.c's SC_DUE:
+                                                **   not a turn broken off undecided where its words fell, lock3's) */
+}
 
 /* ---- The denizens away from the character (out, but not actors): moved coarsely, a while at a time, each to a
 ** square of its range about its lair (in a chunk that's made: never made for them), so the dungeon goes on where
@@ -3191,7 +3857,7 @@ static unsigned char __fastcall__ rec_on (unsigned char sn, unsigned x, unsigned
 static unsigned long roam_at;                   /* (The soonest one's due) */
 #define NOW_HI          (((unsigned*) &now)[1]) /* (The clock's high word: 65536 tenths, near enough two hours) */
 #define DAY_HI          13                      /* (A day of them, near enough) */
-static unsigned aged;                           /* (The bonds aged to then, the high word: part 6's age) */
+static unsigned aged;                           /* (The bonds aged to then, the high word: part morale's age) */
 
 static unsigned char roam (void)
 {
@@ -3202,7 +3868,7 @@ static unsigned char roam (void)
         return 0;
     }
     if (NOW_HI - aged >= DAY_HI) {
-        age ();                                 /* (The bonds aged by the clock, a day at a time: part 7's) */
+        age ();                                 /* (The bonds aged by the clock, a day at a time: part succession's) */
     }
     roam_at = now + ROAM_T;
     for (i = 0; i < hd.ndens; ++i, ++q) {
@@ -3216,9 +3882,9 @@ static unsigned char roam (void)
             }
             continue;
         }
-        if (hub_map (0), !turns && UI_HOLD && gw != 2) {
+        if (held ()) {
             roam_at = now;                      /* (The UI's command in hand: the rest after its answer, as tend's
-                                                **   actors; their days are part 9's) */
+                                                **   actors; their days are part day's) */
             break;
         }
         den_get (i);
@@ -3227,12 +3893,13 @@ static unsigned char roam (void)
             D.order = OR_NONE;                  /* (Left waiting an hour: it goes its own way, an ally no more) */
             D.attitude = AT_FRIENDLY;
         }
-        lim = D.sn == D.lsn ? (K.flags & K_LAIR ? 2 : K.range) : 0;  /* (Come along with the character off its
-                                                **   lair's stratum: it stays where it is) */
+        lim = D.sn == D.lsn ? (K.flags & K_LAIR ? D.lrx : K.range) : 0;    /* (Come along with the character off its
+                                                **   lair's stratum: it stays where it is.  A lair keeper's its lair's
+                                                **   room's width: its room, wander's) */
         if ((unsigned char) (NOW_U - D.ate) >= W_HUNGRY || (unsigned char) (NOW_U - D.drank) >= T_THIRSTY) {
-            lim = fends (lim);                  /* (Its want, as it goes about its lair: part 8's) */
+            lim = fends (lim);                  /* (Its want, as it goes about its lair: part bodies's) */
         }
-        n |= wander (lim);                      /* (By its day: part 9's, 2026-10-31) */
+        n |= wander (lim);                      /* (By its day: part day's, 2026-10-31) */
         if (D.ready < roam_at) {
             roam_at = D.ready;
         }
@@ -3242,8 +3909,8 @@ static unsigned char roam (void)
     return n;
 }
 
-#pragma code-name (push, "SW4CODE")
-#pragma rodata-name (push, "SW4RODATA")
+#pragma code-name (push, "SW_records_CODE")
+#pragma rodata-name (push, "SW_records_RODATA")
 
 /* Ally k come along with the character, up or down: on a square beside it, open, no one's on it (its intent,
 ** I_CLIMB: the world puts it there).  1 if it is */
@@ -3256,13 +3923,14 @@ unsigned char __fastcall__ s_along (unsigned char k)
         x = pcx + head_x[h];
         y = pcy + head_y[h];
         if (open_sq (at (pcs, x, y)) && !taken (k, x, y)) {
-            im.x[0] = im.x[1] = 0xFF;
-            im.x[2] = pcs;
-            im.w1 = x;
-            im.w2 = y;
+            I_CLIMB_DOING (im) = I_CLIMB_FACE (im) = 0xFF;
+            I_CLIMB_SN (im) = pcs;
+            I_CLIMB_X (im) = x;
+            I_CLIMB_Y (im) = y;
             post (I_CLIMB, k + 1);
             settle ();
-            sgen[k] = 0;
+            md.sgen[k] = 0;
+            md.aflight[k] = 1;                  /* (Its crossing's time its own: not roused from it) */
             return HUB->actor[k].sn == pcs;
         }
     }
@@ -3304,9 +3972,9 @@ static void tend (void)
         fresh = 10;
         nonear = 0;
     }
-    if (fresh && !nonear && (hub_map (0), turns || !UI_HOLD || gw == 2)) {
+    if (fresh && !nonear && !held ()) {
         --fresh;
-        again |= nearby ();                     /* (Part 13's: not while the UI's command is in hand at the real
+        again |= nearby ();                     /* (Part lairs_near's: not while the UI's command is in hand at the real
                                                 **   paces; none left near to place, not asked again till the
                                                 **   character moves: no swap, the commands' answers' time, 2026-11-01) */
     }
@@ -3318,34 +3986,50 @@ static void tend (void)
     }
     lnow = now;
     for (k = 0, q = HUB->actor; k < NACTORS; ++k, ++q) {
-        hub_map (0);
-        if (!turns && UI_HOLD && gw != 2) {
+        if (held ()) {
             break;                              /* (The UI's command come in meanwhile, as they decide, though not
-                                                **   seen yet: the rest decide next time round, its answer first) */
+                                                **   seen yet, or a line typed again: the rest decide next time round,
+                                                **   its answer first) */
         }
-        if (!q->name[0]) {
-            continue;
+        if (!q->name[0] || HUB->dtask[k].verb || !(HUB->agear[k] & AG_KNOWN)) {
+            continue;                           /* (At a long task, the world's: left be till it's done or broken off,
+                                                **   the hub's dtask, the one-path plan's step 2, 2026-11-26; its things
+                                                **   not yet made, the world's den_enter: none decided on them, one3's) */
         }
-        if (woke && (q->doing || up) && q->doing < DO_FIGHT && q->ready > now + 10) {
+        if (woke && (q->doing || up) && q->doing < DO_FIGHT && q->ready > now + 10 && !md.aflight[k]) {
+            mkey (q->did, now);
             rouse (k, 1 + random (10));         /* (The character's changed: a watcher sees to it soon; not one
                                                 **   fighting, fleeing or senseless: its own time) */
             settle ();
         }
-        if (q->sn != pcs && anear[k] && q->attitude == AT_ALLIED && aorder[k] != OR_WAIT && !along (k) && fresh) {
-            continue;                           /* (An ally beside the character as it went up or down: with it,
-                                                **   as soon as there's a square beside it) */
+        if (q->sn != pcs && md.anear[k] && ((q->attitude == AT_ALLIED && md.aorder[k] != OR_WAIT) ||
+            (q->attitude == AT_HOSTILE && (q->doing == DO_COMING || q->doing == DO_FIGHT))) && !along (k) && fresh) {
+            continue;                           /* (An ally beside the character as it went up or down: with it, as
+                                                **   soon as there's a square beside it; a foe after it, or fighting
+                                                **   it: after it (its mind's, the one-path plan's links, 2026-11-23),
+                                                **   up or down the flight by the character's own rule, the world's) */
         }
         if (q->sn != pcs || apart (q->x - pcx, q->y - pcy) > ACT_R + 8) {
             retire (k);
             again = 1;
             continue;
         }
-        for (n = 0, r = q->ready; r <= now && q->name[0] && n < (turns ? 64 : 1); ++n) {
+        for (n = 0, r = q->ready; r <= now && q->name[0] && n < 64; ++n) {
+            mkey (q->did, r);                   /* (Its dice its own, by the moment it decides at) */
+            __asm__ ("jsr %w", HY_PREEMPT_OFF);   /* (The look for a line and the decision begun one step: a key
+                                                **   come between them, the UI run on it, let one decide by under
+                                                **   the line's keys, dq0hold's, cmd2's, 2026-11-26; decide lets go) */
+            if (held ()) {
+                __asm__ ("jsr %w", HY_PREEMPT_ON);
+                break;
+            }
             if (decide (k) && (r = a.ready) > now) {
                 break;                          /* (A wait only, the world's to carry out with the rest) */
             }
             settle ();                          /* (Its record the world's, as it is now) */
-            r = q->ready;
+            r = q->ready;                       /* (Late, it decides again, at every pace: caught up in full, the user's,
+                                                **   2026-11-19; one decision a pass at the real paces before, the world's
+                                                **   CATCHUP a few seconds at most) */
         }
     }
     if (again) {
@@ -3358,10 +4042,10 @@ static void tend (void)
         }
         owe = 1;
     }
-    if (owe && (hub_map (0), turns || !UI_HOLD || gw == 2)) {
+    if (owe && !held ()) {
         owe = 0;                                /* (The denizens near made actors: not while the UI's command is in hand
-                                                **   at the real paces, part 11's swap off its answer's path) */
-        enlist_near ();
+                                                **   at the real paces, part enlist_near's swap off its answer's path) */
+        owe = enlist_near ();                   /* (Broken off by a command come in hand: owed still) */
     }
 }
 
@@ -3371,44 +4055,44 @@ static void tend (void)
 
 static struct sway sw;
 
-#pragma code-name (push, "SW2CODE")
-#pragma rodata-name (push, "SW2RODATA")
+#pragma code-name (push, "SW_sway_CODE")
+#pragma rodata-name (push, "SW_sway_RODATA")
 
-#pragma code-name (push, "SW5CODE")
-#pragma rodata-name (push, "SW5RODATA")
+#pragma code-name (push, "SW_senses_CODE")
+#pragma rodata-name (push, "SW_senses_RODATA")
 
 /* A hunter's stalk begun (decide's, slices 4.5 and 4.6: HOUSE.md's sound, the air and moving quietly): its Stealth
 ** tested (the referee's, by its sheet, in the denizens' slot), its steps' loudness plus 1 by the grade: a success 0,
 ** a marginal failure 1, a critical one 2 */
 unsigned char __fastcall__ s_stalks (unsigned char k)
 {
-    rq.a = P_STEALTH;
-    rq.steps = 0;
+    RS_TEST_PURPOSE (rq) = P_STEALTH;
+    RS_TEST_STEPS (rq) = 0;
     ask (RS_TEST, k + 1, 0);
-    return (signed char) rq.grade > 0 ? 1 : rq.grade == G_MF ? 2 : 3;
+    return (signed char) RS_TEST_GRADE (rq) > 0 ? 1 : RS_TEST_GRADE (rq) == G_FAIL ? 2 : 3;
 }
 
 /* ---- Hiding oneself (A12, 2026-11-04: HOUSE.md's hiding oneself; the book's Stealth, Skills 9), a look at one hidden
-** by every actor's one test, part 20's.  A test of the hider's Stealth (the referee's, on the minds' own dice, a
+** by every actor's one test, part hiding's.  A test of the hider's Stealth (the referee's, on the minds' own dice, a
 ** creature's by its sheet) at its cover's steps and how near the looker is; a success
 ** hides it; a critical failure's found; a marginal failure tests the looker's Awareness (the book's) */
-#pragma code-name (push, "SW20CODE")
-#pragma rodata-name (push, "SW20RODATA")
+#pragma code-name (push, "SW_hiding_CODE")
+#pragma rodata-name (push, "SW_hiding_RODATA")
 #pragma static-locals (push, off)
 
 static unsigned char __fastcall__ h_found (unsigned char hider, unsigned char looker, unsigned char hid, unsigned char lv)
 {
-    rq.a = P_STEALTH;
-    rq.b = 0;
-    rq.steps = (signed char) (hid - 1 + 4 - 2 * lv);    /* (Its cover's steps; far off 2 easier, near 2 harder, beside it 4) */
+    RS_TEST_PURPOSE (rq) = P_STEALTH;
+    RS_TEST_HOW (rq) = 0;
+    RS_TEST_STEPS (rq) = (signed char) (hid - 1 + 4 - 2 * lv);    /* (Its cover's steps; far off 2 easier, near 2 harder, beside it 4) */
     ask (RS_TEST, hider, RS_ASKER);             /* (Each look its own die) */
-    if (rq.grade != G_MF) {
-        return rq.grade == G_CF;
+    if (RS_TEST_GRADE (rq) != G_FAIL) {
+        return RS_TEST_GRADE (rq) == G_BADLY;
     }
-    rq.a = P_NOTICE_SIGHT;
-    rq.steps = 0;
+    RS_TEST_PURPOSE (rq) = P_NOTICE_SIGHT;
+    RS_TEST_STEPS (rq) = 0;
     ask (RS_TEST, looker, looker ? RS_ASKER : 0);
-    return G_OK (rq.grade);
+    return G_OK (RS_TEST_GRADE (rq));
 }
 
 /* How near: 4 beside it, 3 within three squares, 2 within seven, 1 further */
@@ -3433,49 +4117,37 @@ unsigned char __fastcall__ s_hid_mind (unsigned char k)
             HUB->hlook[k] = 0;                  /* (Out of its sight: a fresh look, next) */
         } else if ((lv = h_near (dist)) > HUB->hlook[k]) {
             HUB->hlook[k] = lv;                 /* (Once each nearer: not every step of its) */
-            g = HUB->pc_hid + (DO_UNAWARE (HUB->actor[k].doing) ? 2 : 0);    /* (About its business, 2 easier) */
+            g = ST_HID (HUB->pc.state) + (DO_UNAWARE (HUB->actor[k].doing) ? 2 : 0);    /* (About its business, 2 easier) */
             if (h_found (0, k + 1, g, lv)) {
-                im.w1 = POS_HIDE | HD_FOUND;
+                I_RISE_POS (im) = POS_HIDE | HD_FOUND;
                 act (I_RISE, k);
                 return 1;
             }
             hub_map (0);
         }
         if (res & SN_HEARD) {                   /* (Heard: drawn to the place; not found) */
-            lsx[k] = pcx;
-            lsy[k] = pcy;
-            drawn[k] = DRAWN_N;
+            md.lsx[k] = pcx;
+            md.lsy[k] = pcy;
+            md.drawn[k] = DRAWN_N;
         }
         return (res & SN_SMELT) != 0;           /* (A nose isn't fooled) */
     }
     if (op == HM_FILCH) {                       /* (A foe beside the character at rest, unnoticed (a rest's or a sleep's,
-                                                **   not asked): a robber robs it as it lies, the book's Legerdemain, its
-                                                **   Stealth the house's for it; the character's Awareness against it, at
-                                                **   half asleep (the referee's): the better, caught at it, nothing taken,
-                                                **   the rest stopped; else its coins taken, and off it goes, as a robber
-                                                **   goes from one helpless (robs'); any other strikes.  2026-11-06, the
-                                                **   user's: robbers come and rob a resting character) */
+                                                **   not asked): a robber robs it as it lies, its coins (2026-11-06, the
+                                                **   user's: robbers come and rob a resting character), and off it goes,
+                                                **   as a robber goes from one helpless (robs'); any other strikes.  Its
+                                                **   try judged by the world (one17's: the robber's Legerdemain against
+                                                **   the character's hearing, the world's for every robber); caught at it,
+                                                **   the world's TW_CAUGHT, homes') */
         if (!(K_HELP (K) & H_ROBS)) {
             return 0xFC;
         }
-        rq.a = P_STEALTH;
-        rq.b = 0;
-        rq.steps = 0;
-        ask (RS_TEST, k + 1, RS_ASKER);
-        g = rq.grade;
-        rq.a = P_NOTICE_SOUND;
-        rq.steps = 0;
-        ask (RS_TEST, 0, 0);
         rob_to (k);
         hub_map (0);
-        a.doing = DO_WATCH;                     /* (Caught: beside its foe, awake now) */
-        im.x[3] = RB_PURSE | RB_CAUGHT;
-        if ((signed char) rq.grade <= (signed char) g) {
-            im.x[3] = RB_PURSE;
-            a.doing = DO_FLEE;                  /* (Off with what it takes, to its lair: robs') */
-            a.attitude = AT_UNFRIENDLY;
-            fled[k] = FLEE_T;
-        }
+        I_ROB_PURSE (im) = RB_PURSE;
+        a.doing = DO_FLEE;                      /* (Off with what it takes, to its lair: robs', homes') */
+        a.attitude = AT_UNFRIENDLY;
+        md.akeep[k] |= AK_TAKE;
         act (I_ROB, k);
         return 0xFF;
     }
@@ -3487,27 +4159,27 @@ unsigned char __fastcall__ s_hid_mind (unsigned char k)
             return 0;
         }
         hub_map (0);
-        im.w1 = POS_HIDE | HD_IN;
+        I_RISE_POS (im) = POS_HIDE | HD_IN;
         a.doing = DO_WATCH;                     /* (Tried once: no cover, it comes on as it would) */
-        alert[k] = 0;                           /* (Its two minutes from its first turn hidden) */
+        md.alert[k] = 0;                           /* (Its two minutes from its first turn hidden) */
         act (I_RISE, k);
         return 1;
     }
     /* Hidden: it strikes one beside it; gives it up after a while, or as it's no foe, or seen to, or the character
     ** lies down to rest (it won't come by: it comes on); the character's look at it the same test as anyone's, as the
     ** character sees its square */
-    if (!alert[k]) {
-        alert[k] = now + LURK_T;
+    if (!md.alert[k]) {
+        md.alert[k] = now + LURK_T;
     }
-    if (a.attitude != AT_HOSTILE || now > alert[k] || pcdead || pclie) {
-        alert[k] = 0;
-        im.w1 = POS_HIDE | HD_OUT;
+    if (a.attitude != AT_HOSTILE || now > md.alert[k] || pcdead || pclie) {
+        md.alert[k] = 0;
+        I_RISE_POS (im) = POS_HIDE | HD_OUT;
         a.doing = DO_WATCH;                     /* (Out, it knows the character's there: it comes on, not lying in wait
                                                 **   again at once, two minutes a time for hours, 2026-11-06) */
         act (I_RISE, k);
         return 0xFF;
     }
-    if (sres[k] && dist == 1) {
+    if (md.sres[k] && dist == 1) {
         a.face = bearing (ddx, ddy);
         return 0xFC;                            /* (A blow from hiding: the world's, the book's Ignore) */
     }
@@ -3517,7 +4189,7 @@ unsigned char __fastcall__ s_hid_mind (unsigned char k)
         if ((lv = h_near (dist)) > HUB->hlook[k]) {
             HUB->hlook[k] = lv;
             if (h_found (k + 1, 0, ST_HID (a.state), lv)) {
-                im.w1 = POS_HIDE | HD_SPOT;
+                I_RISE_POS (im) = POS_HIDE | HD_SPOT;
                 act (I_RISE, k);
                 return 0xFF;
             }
@@ -3534,45 +4206,70 @@ unsigned char __fastcall__ s_hid_mind (unsigned char k)
 #pragma rodata-name (pop)
 
 /* Actor k (the copy a), hostile, drawn on to where it last sensed the character (decide's: heard it, seen it, smelt
-** it, and lost it), a while (DRAWN_N decisions): its step that way, or 0xFF (there, or no way nearer) */
+** it, and lost it), a while (DRAWN_N decisions): its step that way, or 0xFF (there, or no way nearer).  A lair keeper
+** keeps to its lair's room (wbias: not far from its lair; leash's round 2) */
 unsigned char __fastcall__ s_draw_on (unsigned char k)
 {
-    --drawn[k];
-    refx = lsx[k];
-    refy = lsy[k];
-    return step_for (k, K.flags & K_LAIR ? 2 : 2 * K.range + 8, S_TOWARD);   /* (Not far from its lair: one that
-                                                **   keeps to it, a step or two) */
+    --md.drawn[k];
+    refx = md.lsx[k];
+    refy = md.lsy[k];
+    if (!md.asrch[k] && apart (a.x - refx, a.y - refy) <= 1) {
+        md.aloot[k] = NOW_T;                       /* (There, the character gone: it searches as it decides, take_way's
+                                                **   TW_SEARCH, 2026-11-17: a robber's then, anyone's hunting it now,
+                                                **   2026-11-21; folk, with hands, take_way's) */
+    }
+    istep = step_for (k, (wbias = K.flags & K_LAIR) ? md.areach[k] : 2 * K.range + 8, S_TOWARD);
+    wbias = 0;
+    return istep;
 }
 
 
 /* ---- An ally's errands and the character's gifts (slice 4.8, 2026-10-30: DENIZENS.md's fetching and influence;
-** HOUSE.md's fetching, gifts and reputation): part 5's */
+** HOUSE.md's fetching, gifts and reputation): part senses's */
 
 /* An ally's (actor k's, the copy's) turn: waiting where it was asked; fetching a thing (OR_FETCH: walked to where it
-** lay, taken up there, the world's I_ROB FE_TAKE; brought back to where it last sensed the character, handed over
-** beside it, FE_GIVE: the world's to tell how it went, E_TASK TE_FETCHED; none to be had, or no way nearer, tried
+** lay, taken up there, the world's I_FETCH; brought back to where it last sensed the character, handed over
+** beside it, I_GIVE: the world's to tell how it went, E_TASK TE_FETCHED; none to be had, or no way nearer, tried
 ** from where it is: the world's to refuse; then following again); else following the character, to where it last
 ** sensed it, till it's within the distance it's told (keep: beside it, unless "follow me at 3 squares").  The step,
 ** or 0xFE (its wait, wt) */
+static const unsigned char or_pa[] = { PA_OPEN, PA_CLOSE, PA_UNLOCK, PA_LOCK, PA_BAR, PA_LIFT, PA_FORCE, PA_PICK };
+                                                /* (A door's errand's act, by its order: OR_OPEN ...) */
 unsigned char __fastcall__ s_ally (unsigned char k)
 {
-    unsigned char d = 0xFE, n = 1 + akeep[k], w = 0;
-    unsigned x = lsx[k], y = lsy[k], i = afetch[k] & ~FETCH_TRIED;
+    unsigned char d = 0xFE, n = 1 + (md.akeep[k] & ~AK_TAKE), w = 0;
+    unsigned x = md.lsx[k], y = md.lsy[k], i = md.afetch[k] & ~FETCH_TRIED;
 
-    if (sres[k]) {
+    if (HUB->pc_task.kind == LT_FIGHT && md.aorder[k] != OR_WAIT && (w = foes (k)) != 0xFE) {
+        return w;                               /* (Beside the character in its fight: its foe the ally's, part foes's,
+                                                **   one16's; the user's, 2026-11-17, "Allies fight beside the character") */
+    }
+    w = 0;
+    if (md.sres[k]) {
         a.face = bearing (ddx, ddy);
     }
-    if (aorder[k] == OR_WAIT) {
+    if ((HUB->pcsum.cond & C_BLEEDING) && HUB->folk[k] && pcs == a.sn && apart (pcx - a.x, pcy - a.y) <= 1 &&
+        HUB->dtask[k].verb != DT_TEND) {
+        /* (The character bleeding beside it: an ally binds it, its act (I_TEND
+                                                **   at the character, the world's: waid.c's), and waits its minute;
+                                                **   Ac4's Tending, the user's, 2026-12-03: one19's) */
+        I_TEND_PATIENT (im) = 0;
+        I_TEND_TN (im) = 0;
+        act (I_TEND, k);
+        wt = 600;
+        return 0xFE;
+    }
+    if (md.aorder[k] == OR_WAIT) {
         a.doing = DO_WAIT;
         wt = 20 + random (20);
         return d;
     }
     a.doing = DO_FOLLOW;
-    if (aorder[k] >= OR_OPEN) {                 /* (A door's errand, 2026-11-02: walked to beside it, the four ways,
+    if (md.aorder[k] >= OR_OPEN) {                 /* (A door's errand, 2026-11-02: walked to beside it, the four ways,
                                                 **   then its work, the character's code for every actor: the world's
                                                 **   I_PORTAL, wport.c's; following again) */
-        x = afx[k];
-        y = afy[k];
+        x = md.afx[k];
+        y = md.afy[k];
         if ((a.x > x ? a.x - x : x - a.x) + (a.y > y ? a.y - y : y - a.y) != 1) {
             refx = x;
             refy = y;
@@ -3582,43 +4279,50 @@ unsigned char __fastcall__ s_ally (unsigned char k)
             if (d < 4) {
                 return d;
             }
-            aorder[k] = OR_FOLLOW;              /* (No way to it: given up) */
+            md.aorder[k] = OR_FOLLOW;              /* (No way to it: given up) */
             return 0xFE;
         }
-        im.a = aorder[k] == OR_OPEN ? PA_OPEN : aorder[k] == OR_CLOSE ? PA_CLOSE : PA_UNLOCK;
-        im.b = PW_DOOR;
-        im.w1 = x;
-        im.w2 = y;
-        im.t = 0;
+        w = or_pa[md.aorder[k] - OR_OPEN];         /* (Its act, the character's own: the one-path plan's stage 2,
+                                                **   closures, 2026-11-21) */
+        I_PORTAL_ACT (im) = w;
+        I_PORTAL_WHICH (im) = PW_DOOR;
+        I_PORTAL_X (im) = x;
+        I_PORTAL_Y (im) = y;
+        I_PORTAL_STEP (im) = 0;
         a.face = bearing (x - a.x, y - a.y);
         act (I_PORTAL, k);
-        aorder[k] = OR_FOLLOW;
         wt = 5;
+        md.aorder[k] = OR_FOLLOW;               /* (Timed work (a portcullis raised, 2026-11-17: DECISIONS.md's "Opening
+                                                **   a portcullis", its question 1; a door forced, a lock picked, a
+                                                **   window's pane worked out, its bars bent, 2026-11-21) the world's
+                                                **   long task, done at its end, the hub's dtask, as the character's is: its
+                                                **   mind leaves it be meanwhile, then it follows again (posted again,
+                                                **   done, before: the one-path plan's step 2, 2026-11-26)) */
         return 0xFE;
     }
-    if (aorder[k] == OR_FETCH) {
+    if (md.aorder[k] == OR_FETCH) {
         n = 1;
         hub_map (ITEM_BANK (i));
-        w = afetch[k] & FETCH_TRIED && ITEM_AT (i)->where == IW_DEN;   /* (Taken up: its own, the item store's) */
+        w = md.afetch[k] & FETCH_TRIED && ITEM_AT (i)->where == IW_DEN;   /* (Taken up: its own, the item store's) */
         hub_map (0);
         if (w) {                                /* (Brought back: handed over beside the character) */
             if (a.sn == pcs && dist <= 1) {
-                im.a = FE_GIVE;
-                im.t = i;
-                im.w1 = im.w2 = 0;              /* (Whole, into its hand first) */
-                act (I_ROB, k);
-                afetch[k] = 0;
-                aorder[k] = OR_FOLLOW;
+                I_GIVE_TO (im) = 0;                      /* (To the character: no test, one17c's) */
+                I_GIVE_THING (im) = i;
+                I_GIVE_COUNT (im) = I_GIVE_KEPT (im) = 0;   /* (Whole, into its hand first) */
+                act (I_GIVE, k);
+                md.afetch[k] = 0;
+                md.aorder[k] = OR_FOLLOW;
                 wt = 5;
                 return d;
             }
-        } else if (!i || (afetch[k] & FETCH_TRIED)) {
-            afetch[k] = 0;                      /* (Not taken up: gone, too heavy, its hands full, out of its reach,
+        } else if (!i || (md.afetch[k] & FETCH_TRIED)) {
+            md.afetch[k] = 0;                      /* (Not taken up: gone, too heavy, its hands full, out of its reach,
                                                 **   the world's to tell; following again) */
-            aorder[k] = OR_FOLLOW;
+            md.aorder[k] = OR_FOLLOW;
         } else {
-            x = afx[k];
-            y = afy[k];
+            x = md.afx[k];
+            y = md.afy[k];
             if (apart (a.x - x, a.y - y) > 1) {
                 refx = x;
                 refy = y;
@@ -3627,12 +4331,11 @@ unsigned char __fastcall__ s_ally (unsigned char k)
                 refy = pcy;
             }
             if (d >= 4) {                       /* (Beside it, or no way nearer: taken up, or tried) */
-                im.a = FE_TAKE;
-                im.w1 = x;
-                im.w2 = y;
-                im.t = i;
-                act (I_ROB, k);
-                afetch[k] |= FETCH_TRIED;
+                I_FETCH_X (im) = x;
+                I_FETCH_Y (im) = y;
+                I_FETCH_THING (im) = i;
+                act (I_FETCH, k);
+                md.afetch[k] |= FETCH_TRIED;
                 wt = 5;
                 return 0xFE;
             }
@@ -3649,12 +4352,16 @@ unsigned char __fastcall__ s_ally (unsigned char k)
     }
     if (d >= 4) {
         if (w && a.sn == pcs && (*at (a.sn, a.x, a.y) & T_VIS)) {
-            im.a = FE_THROW;                    /* (The thing brought back, no way nearer, in the character's sight: thrown
+            /* (The thing brought back, no way nearer, in the character's sight: thrown
                                                 **   over, by the character's throw: the world's, 2026-11-04, the house's) */
-            im.t = i;
-            act (I_ROB, k);
-            afetch[k] = 0;
-            aorder[k] = OR_FOLLOW;
+            I_THROW_THING (im) = i;
+            I_THROW_X (im) = pcx;                 /* (At the character's square, its mind's mark: the world's throw at a
+                                                **   square, every actor's, one17's) */
+            I_THROW_Y (im) = pcy;
+            I_THROW_HOW (im) = 0;
+            act (I_THROW, k);
+            md.afetch[k] = 0;
+            md.aorder[k] = OR_FOLLOW;
         }
         wt = 5 + random (10);
         d = 0xFE;
@@ -3673,11 +4380,11 @@ void __fastcall__ s_aside (unsigned char k)
     signed char sx, sy;
 
     hub_map (0);
-    if (!q->name[0] || q->attitude < AT_FRIENDLY || aorder[k] == OR_WAIT || q->doing >= DO_FIGHT || q->sn != pcs) {
+    if (!q->name[0] || q->attitude < AT_FRIENDLY || md.aorder[k] == OR_WAIT || q->doing >= DO_FIGHT || q->sn != pcs) {
         return;
     }
     memcpy (&a, q, sizeof a);
-    kind_get (akind[k]);
+    kind_get (md.akind[k]);
     sx = a.x > pcx ? 1 : a.x < pcx ? -1 : 0;
     sy = a.y > pcy ? 1 : a.y < pcy ? -1 : 0;
     for (j = random (4), d = 0; d < 4; ++d, j = (j + 1) & 3) {
@@ -3686,10 +4393,10 @@ void __fastcall__ s_aside (unsigned char k)
             continue;
         }
         rouse (k, ROUSE_SET);                   /* (At once, whatever it was about) */
-        im.w1 = H_OF (j);
-        im.w2 = K.dark ? 1 : 1 | STEP_FEELS;
-        im.a = DE_MOVED;
-        im.b = 1;
+        I_STEP_WAY (im) = I_STEP_DEN_W1 (H_OF (j), 0, 0);
+        I_STEP_SENSE (im) = K.dark ? I_STEP_DEN_W2 (1, 0) : I_STEP_DEN_W2 (1, 1);
+        I_STEP_HEARD (im) = DE_MOVED;
+        I_STEP_LOUD (im) = 1;
         a.face = H_OF (j);
         a.doing = DO_FOLLOW;
         act (I_STEP, k);
@@ -3725,17 +4432,13 @@ void __fastcall__ s_regard (unsigned char f, unsigned char pts)
     hub_map (0);
 }
 
-/* A gift to actor k (sw's: its worth, ix, in farthings, the appraisal's as a local takes it; iy 1 if it's food): by its
-** mind (nothing sways the mindless; a beast takes only food), within reach; its steps by its worth to one of its kind's
-** means (kinds.txt's standing: HOUSE.md's gifts), the book's Rhetoric (a beast's Animalcraft) in the target's
-** interest, at steps by its attitude and its kind too; a critical success two steps, a success one, a critical failure
-** an insult (a step back, the gift refused: grade G_CF), as far as friendly (a gift doesn't make an ally); taken (but
-** refused), the world's to hand over (the UI's), and its faction's regard the more (reputation) */
-#pragma code-name (push, "SW16CODE")            /* (Part 16's since 2026-11-02: part 5's room, the market's beside it;
+/* A gift taken to heart by actor k (k | 0x80: the world's event, the gift's test the world's since one17c's, wfetch.c's
+** gift, every giver's: the receiver's welcome its mind's, the hub's gwel); else the market and entertaining
+** with actor k (sw's: the UI's sway) */
+#pragma code-name (push, "SW_gifts_CODE")       /* (Part gifts's since 2026-11-02: part senses's room, the market's beside it;
                                                 **   a part of its own, seldom called) */
-#pragma rodata-name (push, "SW16RODATA")
+#pragma rodata-name (push, "SW_gifts_RODATA")
 #pragma static-locals (push, off)               /* (On the C stack: the main RAM's none) */
-static const unsigned means[5] = { 4, 16, 48, 192, 960 };   /* (Farthings: a penny, 4d, 12d, 48d, 240d) */
 
 /* Actor k a leader of its people (kinds.txt's rank: an elder, a king, a captain, a warden): it knows common too, so each
 ** people has someone to talk to (the house's, the user's, 2026-11-03).  The hub's header in the window after */
@@ -3763,11 +4466,11 @@ static signed char __fastcall__ words_test (unsigned char k, unsigned char p, un
     }
     r->kind = RS_TEST;
     r->actor = 0;
-    r->a = p;
-    r->b = b;
-    r->steps = st;
+    RS_TEST_PURPOSE (*r) = p;
+    RS_TEST_HOW (*r) = b;
+    RS_TEST_STEPS (*r) = st;
     r = hub_call (r, T_REFEREE);
-    g = r->result == 2 ? 0x7F : r->grade;
+    g = RS_TEST_CANT (*r) == 2 ? 0x7F : RS_TEST_GRADE (*r);
     r->state = REQ_FREE;
     return g;
 }
@@ -3790,7 +4493,7 @@ static void __fastcall__ entertain (unsigned char k)
     }
     g = sw.grade = words_test (k, P_APPRAISE, NAP + sw.order, (signed char) t - 3 + K.sway, 1);
     sw.t = 600;
-    t = g == G_CS ? t + 2 : g == G_MS ? t + 1 : g == G_CF && t ? t - 1 : t;
+    t = g == G_WELL ? t + 2 : g == G_PASS ? t + 1 : g == G_BADLY && t ? t - 1 : t;
     hub_map (0);
     HUB->actor[k].attitude = sw.now = t < AT_FRIENDLY ? t : AT_FRIENDLY;
 }
@@ -3806,8 +4509,8 @@ static void __fastcall__ entertain (unsigned char k)
 ** selling down), under a penny in farthings, a farthing at least (the user's: SW_FARTHINGS on sw.ix the reply's).  A
 ** price asked within earshot; the deal within reach, the money there (the payer's pennies; a price in farthings its
 ** farthings, a character with none a whole penny, the trader none then no deal), then its intents, the character's own
-** way with things for every actor (the world's wfetch.c: the payer's coins or the goods sold taken, FE_GIFT, kept; its
-** own handed over, FE_GIVE) */
+** way with things for every actor (the world's wfetch.c: the payer's coins or the goods sold taken, I_RECEIVE, kept; its
+** own handed over, I_GIVE) */
 static unsigned __fastcall__ pct (unsigned v, unsigned char q)   /* (v's q in a hundred, sixteen bits: no long
                                                 **   arithmetic, the main RAM's room) */
 {
@@ -3843,13 +4546,13 @@ static void __fastcall__ trade (unsigned char k)
             return;
         }
         sw.t = 300;
-        if (g == G_CF) {
+        if (g == G_BADLY) {
             sw.result = SR_SPURNED;
             hub_map (0);
             HUB->actor[k].attitude = sw.now = t - 1;
             return;
         }
-        q = g == G_CS ? 25 : g == G_MS ? 10 : 0;
+        q = g == G_WELL ? 25 : g == G_PASS ? 10 : 0;
         p = pct (p, sell ? 100 + q : 100 - q);
     }
     q = 66 + !sell;                             /* (No pump: bought at two thirds or more, sold at two thirds or less) */
@@ -3874,103 +4577,118 @@ static void __fastcall__ trade (unsigned char k)
         sw.result = sell ? SR_BROKE : SR_POOR;
         return;
     }
-    im.a = FE_GIFT;                             /* (The payer's coins, or the goods sold: taken, kept) */
-    im.t = sell ? sw.item : c ? SW_FCOIN (&sw) : SW_COIN (&sw);
-    im.w1 = sell ? sw.iy >> 8 : n;
-    im.w2 = 1;
-    im.x[0] = im.x[1] = 0xFF;
-    post (I_ROB, k + 1);
-    im.a = FE_GIVE;                             /* (Its own handed over: the goods bought, or its coins) */
-    im.t = sell ? (c ? SW_FITS (&sw) : SW_ITS (&sw)) : sw.item;
-    im.w1 = sell ? n : sw.iy >> 8;
-    im.w2 = 1;
-    im.x[0] = im.x[1] = 0xFF;
-    post (I_ROB, k + 1);
+    I_RECEIVE_THING (im) = sell ? sw.item : c ? SW_FCOIN (&sw) : SW_COIN (&sw);   /* (The payer's coins, or the goods sold: taken, kept) */
+    I_RECEIVE_COUNT (im) = sell ? sw.iy >> 8 : n;
+    I_RECEIVE_KEPT (im) = 1;
+    I_RECEIVE_DOING (im) = I_RECEIVE_FACE (im) = 0xFF;
+    post (I_RECEIVE, k + 1);
+    I_GIVE_TO (im) = 0;                      /* (Its own handed over: the goods bought, or its coins; to the character: no test, one17c's) */
+    I_GIVE_THING (im) = sell ? (c ? SW_FITS (&sw) : SW_ITS (&sw)) : sw.item;
+    I_GIVE_COUNT (im) = sell ? n : sw.iy >> 8;
+    I_GIVE_KEPT (im) = 1;
+    I_GIVE_DOING (im) = I_GIVE_FACE (im) = 0xFF;
+    post (I_GIVE, k + 1);
     settle ();
 }
 
 static unsigned char __fastcall__ leads (unsigned char k)
 {
-    kx_get (akind[k]);
-    kind_get (akind[k]);
+    kx_get (md.akind[k]);
+    kind_get (md.akind[k]);
     return X.rank != RK_FILE || (K.key[0] == 's' && K.key[4] == 'w');   /* (A warden: sindwar, its kind) */
 }
 
 void __fastcall__ s_gift (unsigned char k)
 {
-    struct req* r;
-    signed char st, g;
-    unsigned char t = sw.was, m;
-    unsigned w = sw.ix, v;
+    struct actor* q;
+    signed char g;
+    unsigned char t, m;
 
+    if (k & 0x80) {                           /* (A gift taken or spurned, the world's (E_FIGHT FO_GIFT, fm: the minds'
+                                                **   fought), every giver's, one17c's: food eaten, it's fed; the
+                                                **   character's, its attitude moved by the giver's grade, a critical
+                                                **   success two steps, a success one, as far as friendly (a gift
+                                                **   doesn't make an ally), a critical failure an insult, a step back;
+                                                **   taken, its faction's regard the more by its band (reputation); its
+                                                **   attitude shown as it moves, seen (DE_SEEM0 + it: "The bandit seems
+                                                **   friendly now.", robbed_by's way).  Another actor's gift: its attitude
+                                                **   to the character none of it */
+        k &= 7;
+        hub_map (0);
+        q = &HUB->actor[k];
+        if (fm.x[1] == FO_BLEEDS) {             /* (Bleeding still, a minute gone, the world's: folk bind it, their act
+                                                **   (I_TEND at themselves: heal.c's binding with no act before, a
+                                                **   folk creature's nature, Ac4, one18b's), not fighting, fleeing or
+                                                **   senseless, nor once at it, its long task) */
+            struct actor* p;                    /* (The tender: the block's, so the function's own locals stay five
+                                                **   bytes: the runtime's decsp7 kept out of the main RAM, one19b's) */
+
+            if (q->doing == DO_FIGHT || q->doing == DO_FLEE) {
+                return;                         /* (Not while it fights or flees) */
+            }
+            for (t = 0xFF, m = 0; m <= NACTORS; ++m) {   /* (Itself first, as able; else a fellow beside it, folk, not
+                                                **   fighting: "Folk bind a fellow's bleeding as their own when beside
+                                                **   it and not fighting", Ac4's Tending, the user's, 2026-12-03,
+                                                **   one19's; beasts tend none) */
+                t = m ? m - 1 : k;
+                p = &HUB->actor[t];
+                if (HUB->folk[t] && p->state && p->doing != DO_FIGHT && p->doing != DO_FLEE && p->doing != DO_DOWN &&
+                    HUB->dtask[t].verb != DT_TEND && (t == k || (p->faction == q->faction && p->sn == q->sn &&
+                    apart (p->x - q->x, p->y - q->y) <= 1))) {
+                    break;
+                }
+            }
+            if (m <= NACTORS) {
+                I_DEN_DOING (im) = p->doing;
+                I_DEN_FACE (im) = p->face;
+                I_TEND_PATIENT (im) = k + 1;
+                I_TEND_TN (im) = 0;
+                post (I_TEND, t + 1);
+            }
+            return;
+        }
+        g = E_FIGHT_GIFT_GRADE (fm);            /* (Food taken: eaten, its want fed by the world's act, the ruleset's,
+                                                **   one19's) */
+        if (fm.who) {
+            return;
+        }
+        hub_map (0);
+        q = &HUB->actor[k];
+        t = q->attitude;
+        if (g == G_BADLY) {
+            m = t > AT_HOSTILE ? t - 1 : t;
+        } else {
+            m = g == G_WELL ? 2 : g == G_PASS ? 1 : 0;
+            m = t >= AT_FRIENDLY ? t : t + m < AT_FRIENDLY ? t + m : AT_FRIENDLY;
+            if ((g = (signed char) E_FIGHT_GIFT_BAND (fm)) >= 2) {
+                regard (q->faction, g - 1);     /* (Part senses's, its stub: part lairs_near's since 2026-11-02) */
+                hub_map (0);
+            }
+        }
+        if (m != t) {
+            q->attitude = m;
+            I_GOTO_DOING (im) = I_GOTO_FACE (im) = 0xFF;
+            I_GOTO_X (im) = q->x;
+            I_GOTO_Y (im) = q->y;
+            I_GOTO_HEARD (im) = DE_SEEM0 + m;
+            I_GOTO_LOUD (im) = 1;
+            post (I_GOTO, k + 1);
+        }
+        return;
+    }
     if (K.mind == M_MINDLESS) {
         sw.result = SR_MINDLESS;
         return;
     }
-    if (sw.kind > SW_GIVE) {                    /* (The market, entertaining: within earshot, 2026-11-02) */
-        if (sw.beast) {
-            sw.result = SR_BEAST;
-        } else if (dist > 12) {
-            sw.result = SR_FAR;
-        } else if (sw.kind == SW_ENTERTAIN) {
-            entertain (k);
-        } else {
-            trade (k);
-        }
-        return;
-    }
-    if (dist > 1) {
+    if (sw.beast) {                             /* (The market, entertaining: within earshot, 2026-11-02) */
+        sw.result = SR_BEAST;
+    } else if (dist > 12) {
         sw.result = SR_FAR;
-        return;
-    }
-    if (sw.beast && !(sw.iy & 1)) {
-        sw.result = SR_CANT;                    /* (A beast has no use for it) */
-        return;
-    }
-    kx_get (akind[k]);
-    v = means[X.standing < 5 ? X.standing : 4];
-    for (g = -1, w = w < 0x4000 ? w << 2 : 0xFFFF; g < 4 && w >= v; ++g, v <<= 1) {
-    }                                           /* (Under a quarter of its means a paltry gift, -1; a quarter 0, a half
-                                                **   1, its means 2, twice 3, four times 4) */
-    if (sw.iy & 1) {
-        g += 2 + fed (k, 0);                    /* (Food: to a beast, or the hungry, the more welcome; the hungrier
-                                                **   the more, part 8's) */
-    }
-    st = (signed char) t - 3 + K.sway + g;      /* (Its attitude's steps, as words': hostile -3 ... friendly +1) */
-    hub_map (0);
-    r = DSLOT;
-    r->text[0] = 0;
-    r->kind = RS_TEST;
-    r->actor = 0;
-    r->a = sw.beast ? P_ANIMALS : P_PERSUADE;
-    r->b = 0;
-    r->steps = st;
-    r = hub_call (r, T_REFEREE);
-    sw.grade = r->grade;
-    r->state = REQ_FREE;
-    sw.t = 20;
-    m = sw.grade == G_CS ? 2 : sw.grade == G_MS ? 1 : 0;
-    if (sw.grade == G_CF) {
-        sw.now = t > AT_HOSTILE ? t - 1 : t;    /* (Insulted: refused) */
+    } else if (sw.kind == SW_ENTERTAIN) {
+        entertain (k);
     } else {
-        sw.now = t >= AT_FRIENDLY ? t : t + m < AT_FRIENDLY ? t + m : AT_FRIENDLY;
-        im.a = FE_GIFT;                         /* (Taken: the world's to hand over, a count of a lot split off) */
-        im.t = sw.item;
-        im.w1 = sw.iy >> 8;
-        im.w2 = 0;
-        im.x[0] = im.x[1] = 0xFF;
-        post (I_ROB, k + 1);
-        settle ();
-        if (sw.iy & 1) {
-            fed (k, 1);                         /* (Food taken: it eats it) */
-        }
-        if (g >= 2) {
-            hub_map (0);
-            regard (HUB->actor[k].faction, g - 1);   /* (Part 5's, its stub: part 13's since 2026-11-02) */
-        }
+        trade (k);
     }
-    hub_map (0);
-    HUB->actor[k].attitude = sw.now;
 }
 #pragma static-locals (pop)
 #pragma code-name (pop)
@@ -3982,7 +4700,7 @@ void __fastcall__ s_gift (unsigned char k)
 
 /* Whether name n (an actor's, or a kind's) is meant by w (the parser's word, in lower case): the start of one of its
 ** words ("rat", "giant", "grub") */
-#pragma bss-name (push, "SW2RODATA")           /* (Its buffer the part's own: the main RAM's room, 2026-11-02) */
+#pragma bss-name (push, "SW_sway_RODATA")       /* (Its buffer the part's own: the main RAM's room, 2026-11-02) */
 static unsigned char __fastcall__ called (const char* n, const char* w)
 {
     static char b[12];
@@ -4001,30 +4719,39 @@ static unsigned char __fastcall__ called (const char* n, const char* w)
 }
 #pragma bss-name (pop)
 
-/* The actor meant by w ("": any): the nearest of them on the character's stratum, on a square it sees or within four
-** of it; its distance in dist.  The actor, or 0xFF */
+/* The actor meant by w ("": any): the nearest of them the character perceives, the senses' record's (what the UI names
+** it by: only seen names used, a social verb's hearer perceived, WORLD-MODEL.md's S1), or an ally of its own in
+** earshot (twelve squares, as an order to every ally reaches: one it named, known by its name); on a square it saw or within
+** four of it, seen or not, till fix3, 2026-11-25: "You look for the rat." then "The giant rat seems wary of you
+** already", dq0cover's); its distance in dist.  The actor, or 0xFF */
 static unsigned char __fastcall__ meant (const char* w)
 {
     struct actor* q;
-    unsigned char k, best = 0xFF;
-    unsigned char* p;
-    unsigned f, x, y;
+    unsigned char k, j, d, best = 0xFF;
+    unsigned f;
 
     dist = 0xFFFF;
     for (k = 0; k < NACTORS; ++k) {
         hub_map (0);
         q = &HUB->actor[k];
         if (!q->name[0] || q->sn != pcs || (f = apart (q->x - pcx, q->y - pcy)) >= dist ||
-            (*w && !called (q->name, w) && (kind_get (akind[k]), !called (K.name, w)))) {
+            (*w && !called (q->name, w) && (kind_get (md.akind[k]), !called (K.name, w)))) {
             continue;
         }
-        x = q->x;
-        y = q->y;
-        if (f > 4 && ((p = at (pcs, x, y)) == 0 || !(*p & T_VIS))) {
-            continue;
+        hub_map (0);
+        d = q->den;
+        if (q->attitude == AT_ALLIED && f <= 12) {
+            j = 1;                              /* (An ally of its own in earshot, known by its name, as every
+                                                **   ally's asked in earshot is, s_sway's) */
+        } else {
+            hub_map (SIGHT_BANK);
+            for (j = SIGHT->ndens; j && SIGHT->den[j - 1].den != d; --j) {
+            }
         }
-        dist = f;
-        best = k;
+        if (j) {
+            dist = f;
+            best = k;
+        }
     }
     hub_map (0);
     return best;
@@ -4033,6 +4760,7 @@ static unsigned char __fastcall__ meant (const char* w)
 /* Actor k harmed by the character (a blow: the fights', and the stand-in's): it's hostile, an ally no more; its own
 ** turn against it, its lair's two steps, the rest of its faction one (and the faction's newcomers); those of factions
 ** hostile to its own that sense it think the better of it, a step (to friendly at most) */
+void __fastcall__ minded (unsigned char k);    /* (Part minds_swayed's, below) */
 void __fastcall__ s_harmed (unsigned char k)
 {
     struct actor* q = HUB->actor;
@@ -4041,8 +4769,17 @@ void __fastcall__ s_harmed (unsigned char k)
     unsigned l;
 
     hub_map (0);
+    if (fm.x[1] == FO_GIFT) {
+        gift (k | 0x80);                        /* (A gift taken or spurned: part gifts's, one17c's) */
+        return;
+    }
+    if (fm.x[1] == FO_CAUGHT) {
+        minded (k | 0x80);                      /* (Caught robbing it, by the character: part minds_swayed's robbed_by,
+                                                **   one17b's) */
+        return;
+    }
     if ((fm.x[1] == O_HIT || fm.x[1] == O_BOTH_HIT) && !(fm.x[2] & FF_STOPPED)) {
-        q[k].mood |= AM_HURT;                   /* (Wounded, as its fellows see it: part 6's field) */
+        q[k].mood |= AM_HURT;                   /* (Wounded, as its fellows see it: part morale's field) */
     }
     f = q[k].faction;
     den_get (q[k].den);
@@ -4057,20 +4794,20 @@ void __fastcall__ s_harmed (unsigned char k)
             den_get (q->den);
             n = D.lid == l ? 2 : 1;
             q->attitude = q->attitude > n ? q->attitude - n : AT_HOSTILE;
-        } else if (REL (f, q->faction) == AT_HOSTILE && sres[j] && q->attitude < AT_FRIENDLY) {
+        } else if (REL (f, q->faction) == AT_HOSTILE && md.sres[j] && q->attitude < AT_FRIENDLY) {
             ++q->attitude;
             wit |= 1 << (q->faction & (NFACT - 1));   /* (Its faction's regard the more: reputation, slice 4.8's) */
         } else {
             continue;
         }
         if (q->attitude < AT_ALLIED) {
-            aorder[j] = OR_NONE;
+            md.aorder[j] = OR_NONE;
         }
         if ((unsigned char) (q->doing - DO_FIGHT) >= 3 && q->ready > now) {
             rouse (j, 0);                       /* (At once: not one fighting, its own time; not put off; asleep,
                                                 **   woken) */
         }
-        sgen[j] = 0;
+        md.sgen[j] = 0;
     }
     settle ();
     for (j = 0; j < hd.ndens; ++j, ++r) {
@@ -4096,8 +4833,8 @@ void __fastcall__ s_harmed (unsigned char k)
 
 static unsigned char __fastcall__ leads2 (unsigned char k)
 {
-    kx_get (akind[k]);
-    kind_get (akind[k]);
+    kx_get (md.akind[k]);
+    kind_get (md.akind[k]);
     return X.rank != RK_FILE || (K.key[0] == 's' && K.key[4] == 'w');   /* (A warden: sindwar, its kind) */
 }
 
@@ -4107,8 +4844,10 @@ static unsigned char __fastcall__ leads2 (unsigned char k)
 ** swaying goes (a critical success two steps, a success one, a critical failure a step back: a lie found out two, a
 ** threat laughed at hostile) */
 static const signed char att_steps[AT_ALLIED + 1] = { -3, -2, -1, 0, 1, 2 };
-static const unsigned char cap[SW_BEFRIEND + 1] = {
-    0, AT_FRIENDLY, AT_ALLIED, AT_FRIENDLY, AT_WARY, AT_INDIFFERENT, AT_ALLIED
+static const unsigned char cap[SW_TAUNT + 1] = {
+    0, AT_FRIENDLY, AT_ALLIED, AT_FRIENDLY, AT_WARY, AT_INDIFFERENT, AT_ALLIED,
+    0, 0                                        /* (SW_WAKE, SW_TAUNT: not influence's, part minds_swayed's provoke: a sleeper
+                                                **   woken, no test; one goaded only down, to hostile, 2026-11-10) */
 };
 
 static void __fastcall__ influence (unsigned char k)
@@ -4152,12 +4891,12 @@ static void __fastcall__ influence (unsigned char k)
     }
     r->kind = RS_TEST;
     r->actor = 0;
-    r->a = p;
-    r->b = 0;
-    r->steps = st;
+    RS_TEST_PURPOSE (*r) = p;
+    RS_TEST_HOW (*r) = 0;
+    RS_TEST_STEPS (*r) = st;
     r = hub_call (r, T_REFEREE);
-    sw.grade = r->grade;
-    p = r->result;
+    sw.grade = RS_TEST_GRADE (*r);
+    p = RS_TEST_CANT (*r);
     r->state = REQ_FREE;
     if (p == 2) {
         sw.result = SR_TONGUE;                  /* (Not one the character speaks) */
@@ -4165,14 +4904,14 @@ static void __fastcall__ influence (unsigned char k)
         return;
     }
     sw.t = h == SW_THREATEN ? 50 : 100;
-    m = sw.grade == G_CS ? 2 : sw.grade == G_MS ? 1 : sw.grade != G_CF ? 0 : h == SW_DECEIVE ? -2 :
+    m = sw.grade == G_WELL ? 2 : sw.grade == G_PASS ? 1 : sw.grade != G_BADLY ? 0 : h == SW_DECEIVE ? -2 :
         h == SW_THREATEN ? -AT_ALLIED : -1;
     m += t;
     t = m < 0 ? AT_HOSTILE : m > cap[h] ? cap[h] : m;
     hub_map (0);
     HUB->actor[k].attitude = sw.now = t;
     if (t == AT_ALLIED) {
-        aorder[k] = OR_FOLLOW;                  /* (Won over: it comes with the character) */
+        md.aorder[k] = OR_FOLLOW;                  /* (Won over: it comes with the character) */
     }
 }
 
@@ -4194,22 +4933,317 @@ static void __fastcall__ order (unsigned char k)
     }
     sw.t = 20;
     if (sw.order == OR_FOLLOW) {
-        akeep[k] = sw.ix < 8 ? sw.ix : 8;       /* (Its distance, if it's told one: slice 4.8's) */
+        md.akeep[k] = (md.akeep[k] & AK_TAKE) | (sw.ix < 8 ? sw.ix : 8);       /* (Its distance, if it's told one: slice 4.8's) */
     } else if (sw.order >= OR_FETCH) {
-        afetch[k] = sw.item;                    /* (A thing to fetch: the UI's, where it lay; a door's errand, its */
-        afx[k] = sw.ix;                         /*   square: 2026-11-02) */
-        afy[k] = sw.iy;
+        md.afetch[k] = sw.item;                    /* (A thing to fetch: the UI's, where it lay; a door's errand, its */
+        md.afx[k] = sw.ix;                         /*   square: 2026-11-02) */
+        md.afy[k] = sw.iy;
+        I_TAKE_WANT (im) = 0;                      /* (What it saw lying before forgotten, a take of nothing, the world's:
+                                                **   its dig_t cleared, its offsets from a square of its own take's in
+                                                **   afx, afy, its errand's now; however it's let go after, never read
+                                                **   from its errand's square: take_way's, aim's second round) */
+        I_TAKE_THING (im) = 0;
+        I_TAKE_DOING (im) = I_TAKE_FACE (im) = 0xFF;
+        post (I_TAKE, k + 1);
     }
     if (sw.order == OR_HOME) {
         q->attitude = sw.now = AT_FRIENDLY;
-        aorder[k] = OR_NONE;
+        md.aorder[k] = OR_NONE;
     } else {
-        aorder[k] = sw.order;
+        md.aorder[k] = sw.order;
     }
 }
 
-/* A name given actor k (sw's word2, capitalised): a friend's or an ally's, kept in the head's names */
-static void __fastcall__ give_name (unsigned char k)
+void __fastcall__ give_name (unsigned char k);  /* (Part minds_swayed's, below: s_sway's, part sway's room, 2026-11-23) */
+void __fastcall__ minded (unsigned char k);    /* (Part minds_swayed's, below: woken, goaded; to all in earshot) */
+
+/* The UI's request answered */
+void s_sway (void)
+{
+    struct actor* q;
+    unsigned char k, n = 0;
+
+    hub_map (0);
+    memcpy (&sw, &HUB->sway, sizeof sw);
+    if (sw.kind >= SW_BUY || (sw.actor & SWA_MEANT)) {
+        n = sw.actor & ~SWA_MEANT;              /* (The market's: its actor found, plus 1, 2026-11-02; or the one a
+                                                **   capital named, the user's designators, 2026-11-06: "talk to B") */
+    }
+    sw.result = SR_OK;
+    sw.grade = 0;
+    sw.t = 0;
+    sw.name[0] = 0;
+    sw.beast = 0;
+    sw.actor = 0;
+    if (sw.kind == SW_ORDER && !sw.word[0]) {   /* (To every ally in earshot) */
+        for (k = 0; k < NACTORS; ++k) {
+            hub_map (0);
+            q = &HUB->actor[k];
+            if (q->name[0] && q->attitude == AT_ALLIED && q->sn == pcs && apart (q->x - pcx, q->y - pcy) <= 12 &&
+                q->doing != DO_DOWN && (!n || sw.order < OR_FETCH)) {   /* (A thing fetched, a door seen to, by one: the first) */          /* (Not one lying senseless: it hears nothing) */
+                strcpy (sw.name, ++n == 1 ? q->name : "");
+                order (k);
+                rouse (k, 1 | ROUSE_SET);
+            }
+        }
+        sw.result = n ? sw.result : SR_NONE;
+    } else if (sw.order & SWO_ALL) {
+        minded (NACTORS);                       /* (To all in earshot: a speech, a pretence: part minds_swayed's crowd, 2026-11-10) */
+    } else if ((k = n ? n - 1 : meant (sw.word)) == 0xFF) {   /* (The market's: the one the goods were found on) */
+        sw.result = SR_NONE;
+    } else {
+        q = &HUB->actor[k];
+        if (n) {
+            dist = apart (q->x - pcx, q->y - pcy);
+        }
+        strcpy (sw.name, q->name);
+        sw.was = sw.now = q->attitude;
+        kind_get (md.akind[k]);
+        sw.beast = K.mind == M_BEAST;
+        sw.actor = k + 1;
+        if (sw.kind != SW_LOOK && ST_HID (HUB->pc.state)) {
+            I_RISE_POS (im) = POS_HIDE | HD_FOUND;   /* (Words to one: it knows where it is, HOUSE.md's hiding oneself) */
+            I_RISE_DOING (im) = q->doing;
+            I_RISE_FACE (im) = q->face;
+            post (I_RISE, k + 1);
+        }
+        switch (q->doing == DO_DOWN && sw.kind ? 0xFF : sw.kind) {
+        case 0xFF:
+            sw.result = SR_DOWN;                /* (Senseless: it hears nothing, it takes no request, till it comes
+                                                **   round, 2026-10-29) */
+        case SW_LOOK:
+            break;
+        case SW_NAME:
+            give_name (k);
+            break;
+        case SW_ORDER:
+            order (k);
+            break;
+        case SW_WAKE:                           /* (A sleeper woken, one goaded: part minds_swayed's provoke, */
+        case SW_TAUNT:                          /*   2026-11-10) */
+            minded (k);
+            break;
+        default:
+            if (sw.kind >= SW_BUY) {
+                gift (k);                       /* (The market, entertaining: part gifts's, 2026-11-02) */
+            } else {
+                influence (k);
+            }
+            break;
+        }
+        rouse (k, 1 | ROUSE_SET);               /* (It sees to what's changed at once) */
+        md.sgen[k] = 0;
+    }
+    settle ();
+    memcpy (&HUB->sway, &sw, sizeof sw);       /* (The reply whole, then the state that shows it) */
+    hub_reply (&HUB->sway);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ---- The minds, the verbs plan's batch B3 (2026-11-10, DECISIONS.md's "Words said, a knock, the minds swayed"):
+** s_sway's, part minds_swayed's (its own: part sway's room, part gifts's swap area full) */
+#pragma code-name (push, "SW_minds_swayed_CODE")
+#pragma rodata-name (push, "SW_minds_swayed_RODATA")
+#pragma static-locals (push, off)               /* (On the C stack: the main RAM's none) */
+
+/* A test of the character's in the denizens' slot (purpose p, steps st), its words in tongue tg ("": none wanted): the
+** grade, or 0x7F (a tongue it doesn't speak) */
+static signed char __fastcall__ said_test (unsigned char p, signed char st, const char* tg)
+{
+    struct req* r;
+    signed char g;
+
+    hub_map (0);
+    r = DSLOT;
+    strcpy (r->text, tg);
+    r->kind = RS_TEST;
+    r->actor = 0;
+    RS_TEST_PURPOSE (*r) = p;
+    RS_TEST_HOW (*r) = 0;
+    RS_TEST_STEPS (*r) = st;
+    r = hub_call (r, T_REFEREE);
+    g = RS_TEST_CANT (*r) == 2 ? 0x7F : RS_TEST_GRADE (*r);
+    r->state = REQ_FREE;
+    return g;
+}
+
+/* The tongue actor k is spoken to in: common to a leader of its people (kinds.txt's rank, a warden: part gifts's leads),
+** else its faction's ("" none) */
+static const char* __fastcall__ tongue_of (unsigned char k)
+{
+    unsigned char f;
+
+    hub_map (0);
+    f = HUB->actor[k].faction & (NFACT - 1);
+    kx_get (md.akind[k]);
+    kind_get (md.akind[k]);
+    return X.rank != RK_FILE || (K.key[0] == 's' && K.key[4] == 'w') ? "common" : ftongue[f];
+}
+
+/* A sleeper woken (SW_WAKE: one beside it, the UI's walk over first): shaken awake, up and watching, turned to the
+** character, its mind after it as its attitude has it (a foe beside it strikes; drawn on to it); not asleep, SR_CANT.
+** One goaded (SW_TAUNT: within earshot, as words are): the book's Rhetoric (a beast's Animalcraft), no tongue wanted
+** (jeers carry), at steps the easier the less it likes the character (hostile already, as far as that goes), by its kind's
+** sway and its mind (the low the easier, the cunning the harder); a success makes it hostile, an ally no more, drawn on
+** to the character from its post; a failure leaves it as it was.  Its kind in K (s_sway's) */
+static void __fastcall__ provoke (unsigned char k)
+{
+    struct actor* q;
+
+    hub_map (0);
+    q = &HUB->actor[k];
+    if (sw.kind == SW_WAKE) {
+        if (q->doing != DO_SLEEP) {
+            sw.result = SR_CANT;
+            return;
+        }
+        if (dist > 1) {
+            sw.result = SR_FAR;
+            return;
+        }
+        I_ROUSE_DOING (im) = DO_WATCH;          /* (Awake: s_sway's rouse after, up a while) */
+        I_ROUSE_FACE (im) = bearing (pcx - q->x, pcy - q->y);
+        I_ROUSE_TENTHS (im) = 1;
+        I_ROUSE_WHENEVER (im) = 1;
+        post (I_ROUSE, k + 1);
+        sw.t = 20;
+    } else {
+        if (K.mind == M_MINDLESS) {
+            sw.result = SR_MINDLESS;
+            return;
+        }
+        if (dist > (sw.beast ? 8 : 12)) {
+            sw.result = SR_FAR;
+            return;
+        }
+        if (sw.was == AT_HOSTILE) {
+            sw.result = SR_AS_FAR;
+            return;
+        }
+        sw.grade = said_test (sw.beast ? P_ANIMALS : P_PERSUADE, (signed char) (AT_INDIFFERENT - sw.was) + K.sway +
+            (K.mind == M_LOW) - (K.mind == M_CUNNING), "");
+        sw.t = 50;
+        if (!G_OK (sw.grade)) {
+            return;
+        }
+        hub_map (0);
+        HUB->actor[k].attitude = sw.now = AT_HOSTILE;
+        md.aorder[k] = OR_NONE;
+    }
+    md.lsx[k] = pcx;                               /* (Drawn on to the character: woken by it, goaded) */
+    md.lsy[k] = pcy;
+    md.drawn[k] = DRAWN_N;
+}
+
+/* Whether actor k hears the character's words to all (sw's: a speech, minded, awake, its faction a tongue; a pretence,
+** a foe awake that senses it), within earshot (twelve squares, as words): how far, or 0xFF.  Its kind in K */
+static unsigned char __fastcall__ hearer (unsigned char k)
+{
+    struct actor* q;
+    unsigned d;
+
+    hub_map (0);
+    q = &HUB->actor[k];
+    if (!q->name[0] || q->sn != pcs || q->doing == DO_DOWN || q->doing == DO_SLEEP ||
+        (d = apart (q->x - pcx, q->y - pcy)) > 12) {
+        return 0xFF;
+    }
+    kind_get (md.akind[k]);
+    if (sw.kind == SW_DECEIVE) {
+        if (q->attitude > AT_UNFRIENDLY) {
+            return 0xFF;
+        }
+        doze (q);
+        return senses (k) ? d : 0xFF;
+    }
+    return K.mind < M_LOW || !ftongue[q->faction & (NFACT - 1)][0] ? 0xFF : d;
+}
+
+/* To all in earshot (sw.order SWO_ALL), the nearest named in the reply: a speech (SW_PERSUADE, orate): one test of the
+** book's Oratory in the nearest one's tongue, its grade each listener's who speaks that tongue as a persuasion's (a
+** critical success two steps, a success one, a critical failure a step back), as far as friendly (a speech wins no
+** ally); its tongue not the character's, SR_TONGUE; half a minute.  Dead or asleep feigned (SW_DECEIVE, pretend): an
+** Acting test against each foe awake that senses the character (the cunning two steps the harder, the low one the
+** easier, the mindless two), each fooled taking it for helpless while it lies still in its wait where it lay down
+** (pcfeign, decide's: HOUSE.md's helpless rule).  The reply's ix those swayed or fooled, iy those it reached */
+static void crowd (void)
+{
+    struct actor* q;
+    unsigned char k, j = 0xFF, d, t = 0xFF, orate = sw.kind == SW_PERSUADE;
+    signed char g = 0;
+
+    sw.ix = sw.iy = 0;
+    sw.word2[0] = 0;
+    if (!orate) {
+        memset (md.fooled, 0, sizeof md.fooled);
+        fgx = pcx;
+        fgy = pcy;
+        fgon = 0;
+    }
+    for (k = 0; k < NACTORS; ++k) {
+        if ((d = hearer (k)) < t) {
+            t = d;
+            j = k;
+        }
+    }
+    if (j == 0xFF) {
+        sw.result = SR_NONE;
+        return;
+    }
+    hub_map (0);
+    strcpy (sw.name, HUB->actor[j].name);
+    sw.was = sw.now = HUB->actor[j].attitude;
+    if (orate) {
+        strcpy (sw.word2, tongue_of (j));
+        g = sw.grade = said_test (P_ORATE, 0, sw.word2);
+        if (g == 0x7F) {
+            sw.result = SR_TONGUE;
+            sw.grade = 0;
+            return;
+        }
+        sw.t = 300;
+    }
+    for (k = 0; k < NACTORS; ++k) {
+        if (hearer (k) == 0xFF) {
+            continue;
+        }
+        if (!orate) {
+            ++sw.iy;
+            if ((md.fooled[k] = G_OK (said_test (P_ACT, K.mind == M_CUNNING ? -2 : K.mind == M_LOW ? 1 :
+                K.mind == M_MINDLESS ? 2 : 0, ""))) != 0 && !sw.ix++) {
+                hub_map (0);
+                strcpy (sw.name, HUB->actor[k].name);   /* (The first fooled named) */
+            }
+            continue;
+        }
+        if (strcmp (tongue_of (k), sw.word2)) {
+            continue;                           /* (Not its tongue: the words not understood) */
+        }
+        ++sw.iy;
+        hub_map (0);
+        q = &HUB->actor[k];
+        t = q->attitude;
+        d = g == G_WELL ? t + 2 : g == G_PASS ? t + 1 : g == G_BADLY && t ? t - 1 : t;
+        if (d > AT_FRIENDLY) {
+            d = t > AT_FRIENDLY ? t : AT_FRIENDLY;
+        }
+        if (d != t) {
+            ++sw.ix;
+            q->attitude = d;
+            if (k == j) {
+                sw.now = d;
+            }
+            rouse (k, 1 | ROUSE_SET);
+            md.sgen[k] = 0;
+        }
+    }
+}
+
+/* A name given actor k (sw's word2, capitalised): a friend's or an ally's, kept in the head's names (s_sway's, part sway's
+** till 2026-11-23: its room, the character's robbery's) */
+void __fastcall__ s_give_name (unsigned char k)
 {
     struct actor* q = &HUB->actor[k];
     unsigned char n;
@@ -4233,124 +5267,70 @@ static void __fastcall__ give_name (unsigned char k)
     strcpy (q->name, sw.word2);
 }
 
-/* The UI's request answered */
-void s_sway (void)
+/* Actor k caught robbing it, by the character (the world's: wfight.c's s_den_rob, one17b's; the user's, 2026-11-23, its
+** mind's to decide): its attitude moved against it by its own nature, not always to hostile: a shy kind's a step (it
+** keeps off), a bold one's or a killer's to hostile (it comes at it), any other's two steps, a mindless one's not at all;
+** an ally's requests gone, one no more; drawn on to it, roused; its attitude shown, seen (DE_SEEM0 + it: "The bandit
+** seems hostile now.") */
+static void __fastcall__ robbed_by (unsigned char k)
 {
-    struct actor* q;
-    unsigned char k, n = 0;
+    struct actor* q = &HUB->actor[k];
+    unsigned char j;
 
     hub_map (0);
-    memcpy (&sw, &HUB->sway, sizeof sw);
-    if (sw.kind > SW_GIVE || (sw.actor & SWA_MEANT)) {
-        n = sw.actor & ~SWA_MEANT;              /* (The market's: its actor found, plus 1, 2026-11-02; or the one a
-                                                **   capital named, the user's designators, 2026-11-06: "talk to B") */
+    kind_get (md.akind[k]);
+    if (K.mind != M_MINDLESS) {
+        j = K.flags & K_SHY ? 1 : (K.flags & K_BOLD) || (K_HELP (K) & H_KILLS) ? AT_ALLIED : 2;
+        q->attitude = q->attitude > j ? q->attitude - j : AT_HOSTILE;
     }
-    sw.result = SR_OK;
-    sw.grade = 0;
-    sw.t = 0;
-    sw.name[0] = 0;
-    sw.beast = 0;
-    sw.actor = 0;
-    if (sw.kind == SW_ORDER && !sw.word[0]) {   /* (To every ally in earshot) */
-        for (k = 0; k < NACTORS; ++k) {
-            hub_map (0);
-            q = &HUB->actor[k];
-            if (q->name[0] && q->attitude == AT_ALLIED && q->sn == pcs && apart (q->x - pcx, q->y - pcy) <= 12 &&
-                q->doing != DO_DOWN && (!n || sw.order < OR_FETCH)) {   /* (A thing fetched, a door seen to, by one: the first) */          /* (Not one lying senseless: it hears nothing) */
-                strcpy (sw.name, ++n == 1 ? q->name : "");
-                order (k);
-                rouse (k, 1 | ROUSE_SET);
-            }
-        }
-        sw.result = n ? sw.result : SR_NONE;
-    } else if ((k = n ? n - 1 : meant (sw.word)) == 0xFF) {   /* (The market's: the one the goods were found on) */
-        sw.result = SR_NONE;
-    } else {
-        q = &HUB->actor[k];
-        if (n) {
-            dist = apart (q->x - pcx, q->y - pcy);
-        }
-        strcpy (sw.name, q->name);
-        sw.was = sw.now = q->attitude;
-        kind_get (akind[k]);
-        sw.beast = K.mind == M_BEAST;
-        sw.actor = k + 1;
-        if (sw.kind != SW_LOOK && HUB->pc_hid) {
-            im.w1 = POS_HIDE | HD_FOUND;        /* (Words to one: it knows where it is, HOUSE.md's hiding oneself) */
-            im.x[0] = q->doing;
-            im.x[1] = q->face;
-            post (I_RISE, k + 1);
-        }
-        switch (q->doing == DO_DOWN && sw.kind ? 0xFF : sw.kind) {
-        case 0xFF:
-            sw.result = SR_DOWN;                /* (Senseless: it hears nothing, it takes no request, till it comes
-                                                **   round, 2026-10-29) */
-        case SW_LOOK:
-            break;
-        case SW_NAME:
-            give_name (k);
-            break;
-        case SW_ORDER:
-            order (k);
-            break;
-        default:
-            if (sw.kind >= SW_GIVE) {
-                gift (k);                       /* (A gift; the market, entertaining: part 13's, 2026-11-02) */
-            } else {
-                influence (k);
-            }
-            break;
-        }
-        rouse (k, 1 | ROUSE_SET);               /* (It sees to what's changed at once) */
-        sgen[k] = 0;
+    if (q->attitude < AT_ALLIED) {
+        md.aorder[k] = OR_NONE;
     }
-    settle ();
-    memcpy (&HUB->sway, &sw, sizeof sw);       /* (The reply whole, then the state that shows it) */
-    hub_reply (&HUB->sway);
+    md.lsx[k] = pcx;
+    md.lsy[k] = pcy;
+    md.drawn[k] = DRAWN_N;
+    md.sgen[k] = 0;
+    I_GOTO_DOING (im) = I_GOTO_FACE (im) = 0xFF;
+    I_GOTO_X (im) = q->x;
+    I_GOTO_Y (im) = q->y;
+    I_GOTO_HEARD (im) = DE_SEEM0 + q->attitude;
+    I_GOTO_LOUD (im) = 1;
+    post (I_GOTO, k + 1);
+    rouse (k, 0);
 }
 
+/* s_sway's: actor k woken or goaded (SW_WAKE, SW_TAUNT); NACTORS, words to all in earshot (sw.order SWO_ALL); k | 0x80, it
+** caught the character robbing it (the minds' fought, s_harmed's).  (The
+** character's robbery the world's since one17b's: its intent, wfight.c's s_den_rob; caught, taken to heart, s_harmed's) */
+void __fastcall__ s_minded (unsigned char k)
+{
+    if (k == NACTORS) {
+        crowd ();
+    } else if (k & 0x80) {
+        robbed_by (k & 7);
+    } else {
+        provoke (k);
+    }
+}
+#pragma static-locals (pop)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* The swapped parts' images read into banks of its own (dir/dq0d.ovl: dq0d.cfg's OV1 ... OV6, as make.js packs
+/* The swapped parts' images read into banks of its own (dir/dq0d.ovl: dq0d.cfg's OV1 ... OV7, as make.js packs
 ** them, ../dq0/ovlpack.js: each bank packed, read and unpacked in place by the unpack library, the linker's fill ($FF)
-** put back after its bytes: ../dq0/ovunpack.inc): 0, or -1 */
-unsigned char __fastcall__ ovl_unpack (unsigned fb);   /* (../dq0/ovunpack.inc: the file's fd, the banks at most) */
-static int __fastcall__ ovl_load (const char* dir)
-{
-    unsigned char* b = (unsigned char*) _SWAP_START__;  /* (Its path in the parts' area: none in it yet) */
-    int fd, n;
+** put back after its bytes), all of it the game's library's (modules/dq0lib, ../dq0/dq0lib.inc: 2026-11-09): 0, or
+** not 0; and a number's digits, its NUM (the task's arguments) */
+unsigned char __fastcall__ ovl_load (const char* dir);
+unsigned char __fastcall__ num (const char* s);
 
-    strcpy ((char*) b, dir);
-    strcat ((char*) b, "/dq0d.ovl");
-    if ((fd = open ((char*) b, O_RDONLY)) < 0 || (n = hy_banks_alloc (7)) < 0) {
-        return -1;
-    }
-    ovbank[0] = n;                              /* (The rest after it: ovl_unpack's) */
-    n = ovl_unpack (fd | (7 << 8));
-    close (fd);
-    return -n;
-}
-
-#pragma code-name (push, "SW4CODE")
-#pragma rodata-name (push, "SW4RODATA")
+#pragma code-name (push, "SW_records_CODE")
+#pragma rodata-name (push, "SW_records_RODATA")
 
 /* The task begun (argv: its hub, the world's task, its library's directory, dir; main's, the main RAM's room, 2026-11-06),
 ** its banks had, the hub attached: the kinds read in (dir's), the theme's denizens, the records new or the game's kept
 ** ones read back: 0, or -1 */
-#pragma code-name (push, "SW23CODE")
-#pragma rodata-name (push, "SW23RODATA")
-
-/* A number's digits (the task's arguments) */
-static unsigned char __fastcall__ num (const char* s)
-{
-    unsigned char n = 0;
-
-    while (*s >= '0' && *s <= '9') {
-        n = n * 10 + *s++ - '0';
-    }
-    return n;
-}
+#pragma code-name (push, "SW_start_CODE")
+#pragma rodata-name (push, "SW_start_RODATA")
 
 int __fastcall__ s_start (char** argv)
 {
@@ -4365,6 +5345,7 @@ int __fastcall__ s_start (char** argv)
     kb = fd;
     pb = fd + 1;
     rseed (HUB->seed ^ 0x2B7E1516UL ^ (unsigned long) HUB->dice << 16);          /* (The minds' dice, their own: grow's) */
+    mbase = xs_seed;                            /* (Their keys' base: mkey's) */
     if (kinds_load (dir)) {
         return -1;
     }
@@ -4424,7 +5405,7 @@ int main (int argc, char* argv[])
     static unsigned char gone, g, act;
     unsigned char* p;
 
-    if (argc < 4 || ovl_load (argv[3]) || start (argv)) {   /* (Its banks, the hub, the kinds: part 23's) */
+    if (argc < 4 || ovl_load (argv[3]) || start (argv)) {   /* (Its banks, the hub, the kinds: part start's) */
         return 1;
     }
     wplace = HUB->eq_head;                      /* (Its events from now on) */
@@ -4432,7 +5413,16 @@ int main (int argc, char* argv[])
     while (hub_map (0), !HUB->quit) {
         while (hy_sem_try (HUB->sem[T_DENIZENS]) == 0) {
         }
+        if (HUB->scene_m != HUB->scene_d) {
+            scene ();                           /* (A test's scene, the minds' part after the world's, no actor's
+                                                **   copy in hand: part scene's) */
+        }
         settle ();                              /* (Its intents the world's, as it goes on) */
+        sw_busy = hub_posted (&HUB->sway) | hub_posted (&HUB->dsave) | (HUB->scene != HUB->scene_d);   /* (Something
+                                                **   waits on the minds: a copy of theirs doesn't wait for the UI's
+                                                **   line, swap.inc's sw_slice; rt1's) */
+        ++HUB->beat[T_DENIZENS];                /* (Round to its loop's top, settled: the world's lockstep's quiet waits
+                                                **   on that, not on its growing a stratum below; lock2's, D17's) */
         if (hub_posted (&HUB->dsave)) {         /* (The UI's asked for a save) */
             keep (0);
             hub_reply (&HUB->dsave);
@@ -4440,46 +5430,36 @@ int main (int argc, char* argv[])
         turns = !HUB->tpr;
         g = HUB->den_go;
         act = !turns || g != gone;              /* (At the turns pace, only in its turn: the world's word, den_go) */
-        if (HUB->cq.seq != gsq || HUB->ui_cmd != gcm || HUB->ui_keys != gks) {
-            gks = HUB->ui_keys;                 /* (A line typed again: its own hold, hub.h's ui_keys) */
-            gsq = HUB->cq.seq;                  /* (A new line: given way to again, though the last's outlasted
-                                                **   the wait, its command not let go in between; the next line's
-                                                **   keys as the last's answer's begun) */
-            gcm = HUB->ui_cmd;
-            gw = 0;
-        }
-        if (!turns && UI_HOLD && gw != 2) {
-            if (!gw) {
-                gw = 1;                         /* (At the real paces, the UI's command in hand answered first: the
-                                                **   minds wait, GIVE_WAY at most; or a line being typed, three
-                                                **   seconds at most from its first key) */
-                gwt = hub_now ();
-            }
-            if (HUB->ui_cmd ? hub_now () - gwt > GIVE_WAY : KEYS_OUT) {
-                gw = 2;                         /* (Waited long enough: on, till the command's let go) */
-            }
-            act = gw == 2;
-        } else if (!UI_HOLD) {
-            gw = 0;
+        if (held ()) {
+            act = 0;                            /* (The UI's first: held's) */
         }
         if (act || hub_posted (&HUB->sway)) {
             now = hub_now ();
-            pcx = HUB->pc_x;
-            pcy = HUB->pc_y;
-            if (pcs != HUB->pc_stratum) {
-                pcs = HUB->pc_stratum;
+            mkey (MK_MINDS, now);               /* (The minds' own dice at this moment, and the UI's ways with one) */
+            pcx = HUB->pc.x;
+            pcy = HUB->pc.y;
+            if (pcs != HUB->pc.sn) {
+                pcs = HUB->pc.sn;
                 sync_strata ();                 /* (Its stratum's record in its slot: the world may have made way for
                                                 **   it there) */
                 hub_map (0);
             }
-            pcbusy = HUB->pc_ready > now;       /* (Busy: not pc_noise + 1, 0 as it's 0xFF, the senses' to reckon by
+            pcbusy = HUB->pc.ready > now;       /* (Busy: not pc_noise + 1, 0 as it's 0xFF, the senses' to reckon by
                                                 **   its pace, slice 4.5's fault: a busy character taken for idle,
                                                 **   one senseless not helpless, struck on, never robbed) */
             pcrest = pcbusy && (HUB->pc_task.kind == LT_WAIT || HUB->pc_task.kind == LT_SLEEP) && !HUB->pc_task.asking;
-            pclie = pcrest && (HUB->pc_task.kind == LT_SLEEP || (HUB->pc_pos & ~POS_CROUCHED));
+            pclie = pcrest && (HUB->pc_task.kind == LT_SLEEP || (HUB->pc.pos & ~POS_CROUCHED));
             pcdead = (HUB->pcsum.cond & C_DEAD) != 0;
-            pchelp = (HUB->pcsum.cond & C_STUNNED) || ((HUB->pcsum.cond & C_UNCONSCIOUS) && pcbusy);
-            if (!(pclit = HUB->pc_light != 0) && DONE (pcs) && (p = at (pcs, pcx, pcy)) != 0) {
+            pchelp = (HUB->pcsum.cond & C_STUNNED) || ((HUB->pcsum.cond & C_UNCONSCIOUS) && (pcbusy || HUB->pc.doing)) ||
+                (pcbusy && HUB->pc.doing);        /* (Or knocked out by no wound, the world's alone: a gas's, one15's) */
+                                                /* (Senseless, as the world has it (DO_DOWN) though its busy time's only
+                                                **   its next shock roll's, a round on: felled1, 2026-11-21) */
+            if ((pcfeign = pcx == fgx && pcy == fgy && HUB->pc.pos == POS_PRONE && HUB->pc_task.kind == LT_WAIT) != 0) {
+                fgon = 1;                       /* (Feigning, seen so: its pretence over as it isn't, 2026-11-10) */
+            } else if (fgon || pcx != fgx || pcy != fgy) {
+                fgx = fgon = 0;
+            }
+            if (!(pclit = HUB->alight[0] != 0) && DONE (pcs) && (p = at (pcs, pcx, pcy)) != 0) {
                 pclit = (*p & T_VIS) != 0;      /* (Lit where it stands: a room's light, a lamp put down) */
             }
             hub_map (0);
@@ -4498,7 +5478,8 @@ int main (int argc, char* argv[])
                 pcstay = TR_MORE ((unsigned char) (nowq - pcq + 1));
             }
         }
-        ln = pclit | pcstay << 1 | (HUB->pc_going != 0) << 3 | (HUB->pc_task.kind == LT_SLEEP) << 4 | (HUB->pc_hid != 0) << 5;
+        ln = pclit | pcstay << 1 | (HUB->pc_going != 0) << 3 | (HUB->pc_task.kind == LT_SLEEP) << 4 |
+            ((HUB->pc.state + 0x1E) & 0x20);    /* (Hidden: its state's ST_HID not 0, the state 3 to 17, | 0x20) */
         if (act && (pcx != lpx || pcy != lpy || ln != lpl ||
             (HUB->pc_going && HUB->pc_noise != lpn))) {   /* (Moving or not, and how loud: what the senses hear of
                                                 **   it, asleep the quieter, slice 4.5's; not its being busy, a turn's, a word's: its
@@ -4526,52 +5507,52 @@ int main (int argc, char* argv[])
                 gone = g;                       /* (Its turn done, its intents in: the turns pace goes on; at the
                                                 **   others, now and then, the world's bleeding seen to) */
                 done_at = now;
-                im.w1 = g;
-                im.t = now;
+                I_DONE_TURN (im) = g;
+                I_DONE_NOW (im) = now;
                 post (I_DONE, 0);
             }
         }
         hub_map (0);
         ++HUB->beat[T_DENIZENS];
-        hub_sleep (10);                         /* (Asleep on the doorbell: a request, an event, the clock moved on
-                                                **   at the turns pace, wakes it at once) */
+        hub_sleep (HUB->tpr && HUB->ui_cmd ? 40 : 10);  /* (Asleep on the doorbell: a request, an event, the clock
+                                                **   moved on at the turns pace, wakes it at once; a command's answer in
+                                                **   hand at the real paces, four times as long, the answer's tasks the
+                                                **   CPU, its minds held meanwhile anyway: 2026-11-18) */
     }
     return 0;
 }
 
-/* ==== The records paged (see its head), what every call wants: part 1's, with populate that calls them most (part
-** 3's till 2026-11-04, the swap study's: parts 1 and 3 and 4 put each other out, a third of this task's copies, a
-** tenth of part 3's bytes run); a region not in the table, and one put out to make room, part 21's */
-#pragma code-name (push, "SW1CODE")
-#pragma rodata-name (push, "SW1RODATA")
+/* ==== The records paged (see its head), what every call wants: part populations's, with populate that calls them most (part
+** 3's till 2026-11-04, the swap study's: parts populations and placing and records put each other out, a third of this task's copies, a
+** tenth of part placing's bytes run); a region not in the table, and one put out to make room, part regions's */
+#pragma code-name (push, "SW_populations_CODE")
+#pragma rodata-name (push, "SW_populations_RODATA")
 
 unsigned char rsn, rrx, rry;                    /* (A region: found, written, read) */
 static unsigned char ksn, krx, kry;             /* (The region at hand: not put out to make room for its own) */
 char vpth[56];
-static struct vfh vf;
 
-/* Region rsn, rrx, rry's entry in the table, or 0xFF (a free one, rfree: 0xFF none) */
+/* Region rsn, rrx, rry's entry in the table, or 0xFF (a free one, rfree: 0xFF none: the record store's) */
+#pragma data-name (push, "SW_populations_RODATA")
+static struct rpt drt = { RP_FIND, NDREG, sizeof hd.reg[0], 0x07, hd.reg, 3 /* (its stamp) */ };
+#pragma data-name (pop)
 unsigned char rfree;
 unsigned char s_reg_find (void)
 {
-    unsigned char k, f = 0xFF, rlim;
+    unsigned char f;
 
     hub_map (0);
-    rlim = HUB->small ? 2 : NDREG;              /* (dq0 -C: two, the tests' put out soon) */
-    for (k = 0, rfree = 0xFF; k < NDREG; ++k) {
-        if (!hd.reg[k].sn) {
-            if (rfree == 0xFF && k < rlim) {
-                rfree = k;
-            }
-        } else if (hd.reg[k].sn == rsn + 1 && hd.reg[k].rx == rrx && hd.reg[k].ry == rry) {
-            f = k;
-        }
-    }
+    drt.nf = HUB->small ? 2 : NDREG;            /* (dq0 -C: two, the tests' put out soon) */
+    drt.k[0] = rsn + 1;
+    drt.k[1] = rrx;
+    drt.k[2] = rry;
+    f = rp_x (&drt);
+    rfree = drt.free;
     return f;
 }
 
-unsigned char reg_find (void);                  /* (Its stub: part 21's) */
-unsigned char make_room (void);                 /* (Part 21's) */
+unsigned char reg_find (void);                  /* (Its stub: part populations's) */
+unsigned char make_room (void);                 /* (Part regions's) */
 unsigned char __fastcall__ reg_load (unsigned char sn, unsigned char rx, unsigned char ry);
 
 /* A free record's place (lair 1: a lair's, else a denizen's), the first: its place (the records used up to it), or
@@ -4599,7 +5580,7 @@ unsigned char __fastcall__ s_rec_new (unsigned char lair)
 }
 
 /* Region sn, rx, ry wanted: in the cache (its file's records read in, if it has one, and it's not in the cache yet;
-** an entry for it in the table, one put out for it if it must: part 21's), its stamp the newest: 1, or 0 (no room) */
+** an entry for it in the table, one put out for it if it must: part regions's), its stamp the newest: 1, or 0 (no room) */
 unsigned char __fastcall__ s_reg_need (unsigned char sn, unsigned char rx, unsigned char ry)
 {
     unsigned char k;
@@ -4631,12 +5612,18 @@ void s_dneed (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 21: a region not in the table, read in; one put out to make room (part 3's till 2026-11-04) */
-#pragma code-name (push, "SW21CODE")
-#pragma rodata-name (push, "SW21RODATA")
+/* ==== Part regions: a region not in the table, read in; one put out to make room (part placing's till 2026-11-04) */
+#pragma code-name (push, "SW_regions_CODE")
+#pragma rodata-name (push, "SW_regions_RODATA")
 
-#define VF_STATIC       static
-#include "../dq0/vfile.inc"
+#pragma bss-name (push, "BSS")
+static struct rpk dn_kind;                      /* (Its versions counted: the main RAM's) */
+#pragma bss-name (pop)
+#pragma bss-name (push, "SW_regions_RODATA")    /* (rp.inc's block, the part's own) */
+#define RP_STATIC       static
+#define RP_KIND         dn_kind
+#include "../dq0/rp.inc"
+#pragma bss-name (pop)
 
 /* The region of the denizen in D (its square's; not placed, its lair's) into rsn, rrx, rry */
 static void den_region (void)
@@ -4677,7 +5664,7 @@ static unsigned char __fastcall__ reg_out (unsigned char k)
             return 0;                           /* (An actor's: kept) */
         }
     }
-    if (!vf_name (vpth, "dn", sn, rx, ry) || (fd = vf_make (vpth, 2)) < 0) {
+    if (!rp_name (vpth, "dn", sn, rx, ry) || (fd = rp_make (vpth, 2)) < 0) {
         return 0;
     }
     for (i = 0, tag = 0; i < hd.nlairs; ++i) {
@@ -4701,7 +5688,7 @@ static unsigned char __fastcall__ reg_out (unsigned char k)
             den_put (i);
         }
     }
-    vf_done (fd, n);
+    rp_done (fd, n);
     hd.reg[k].sn = 0;
     return 1;
 }
@@ -4711,23 +5698,23 @@ static unsigned char __fastcall__ reg_out (unsigned char k)
 /* (make_room's: the lair and the denizen at hand kept, the records put out read through L and D) */
 static struct lair sl;
 static struct den sd;
+#pragma data-name (push, "SW_regions_RODATA")
+static struct rpt dro = { RP_OLDEST, NDREG, sizeof hd.reg[0], 0x07, hd.reg, 3 /* (its stamp) */, RTF_HAND, 0, { 0 }, 0, 0, 0, 0, 0, 1, 2 };   /* (The table: the one made way for) */
+#pragma data-name (pop)
 unsigned char s_make_room (void)
 {
-    unsigned char k, b = 0xFF, cx = pcx >> 8, cy = pcy >> 8, r;
-    unsigned t;
+    unsigned char b;
 
     hub_map (0);
-    r = !HUB->small;                            /* (Those one each way kept; dq0 -C, its own alone) */
-    for (k = 0; k < NDREG; ++k) {
-        if (hd.reg[k].sn && (hd.reg[k].sn != pcs + 1 || (unsigned char) (hd.reg[k].rx - cx + r) > 2 * r ||
-            (unsigned char) (hd.reg[k].ry - cy + r) > 2 * r) &&
-            (hd.reg[k].sn != ksn + 1 || hd.reg[k].rx != krx || hd.reg[k].ry != kry) &&
-            (b == 0xFF || hd.reg[k].stamp - t > 0x8000U)) {
-            b = k;
-            t = hd.reg[k].stamp;
-        }
-    }
-    if (b == 0xFF) {
+    dro.r = !HUB->small;                        /* (Those one each way kept; dq0 -C, its own alone: the record
+                                                **   store's) */
+    dro.vsn = pcs + 1;
+    dro.vx = pcx >> 8;
+    dro.vy = pcy >> 8;
+    dro.k[0] = ksn + 1;
+    dro.k[1] = krx;
+    dro.k[2] = kry;
+    if ((b = rp_x (&dro)) == 0xFF) {
         return 0;
     }
     memcpy (&sl, &L, sizeof L);
@@ -4755,7 +5742,7 @@ unsigned char __fastcall__ s_reg_load (unsigned char sn, unsigned char rx, unsig
     rrx = rx;
     rry = ry;
     reg_add (k);
-    if (vf_name (vpth, "dn", sn, rx, ry) && (fd = vf_open (vpth, 2, &vf)) >= 0) {
+    if (rp_name (vpth, "dn", sn, rx, ry) && (fd = rp_open (vpth, 2)) >= 0) {
         while (read (fd, &tag, 1) == 1) {
             if (tag) {
                 if (read (fd, &D, sizeof D) != sizeof D || (i = rec_new (0)) == 0xFF) {
@@ -4779,11 +5766,11 @@ unsigned char __fastcall__ s_reg_load (unsigned char sn, unsigned char rx, unsig
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 4: the regions round the character wanted, and the records kept */
-#pragma code-name (push, "SW4CODE")
-#pragma rodata-name (push, "SW4RODATA")
+/* ==== Part records: the regions round the character wanted, and the records kept */
+#pragma code-name (push, "SW_records_CODE")
+#pragma rodata-name (push, "SW_records_RODATA")
 
-/* (Part 3's, a copy of its own) */
+/* (Part placing's, a copy of its own) */
 /* The region of the denizen in D (its square's; not placed, its lair's) into rsn, rrx, rry */
 static void den_region4 (void)
 {
@@ -4798,41 +5785,12 @@ static void den_region4 (void)
     }
 }
 
-/* Region rsn, rrx, rry's entry in the table, or 0xFF (a free one, rfree: 0xFF none) */
-unsigned char rfree;
-static unsigned char reg_find4 (void)
-{
-    unsigned char k, f = 0xFF, rlim;
-
-    hub_map (0);
-    rlim = HUB->small ? 2 : NDREG;              /* (dq0 -C: two, the tests' put out soon) */
-    for (k = 0, rfree = 0xFF; k < NDREG; ++k) {
-        if (!hd.reg[k].sn) {
-            if (rfree == 0xFF && k < rlim) {
-                rfree = k;
-            }
-        } else if (hd.reg[k].sn == rsn + 1 && hd.reg[k].rx == rrx && hd.reg[k].ry == rry) {
-            f = k;
-        }
-    }
-    return f;
-}
-
-/* The table's entry for region rsn ... made (its stamp the newest) */
-static void __fastcall__ reg_add4 (unsigned char k)
-{
-    hd.reg[k].sn = rsn + 1;
-    hd.reg[k].rx = rrx;
-    hd.reg[k].ry = rry;
-    hd.reg[k].stamp = ++hd.rstamp;
-}
-
-/* (Part 8's since 2026-10-31: part 4's room, then the main RAM's) The places kept lit (the hub's KEPT_AT) written to the
+/* (Part bodies's since 2026-10-31: part records's room, then the main RAM's) The places kept lit (the hub's KEPT_AT) written to the
 ** save's dens.dat, after the records' bank (fd), a piece at a time through the main RAM; or read back (back: nothing
 ** there, none) */
-#pragma code-name (push, "SW8CODE")
-#pragma code-name (push, "SW22CODE")
-#pragma rodata-name (push, "SW22RODATA")
+#pragma code-name (push, "SW_bodies_CODE")
+#pragma code-name (push, "SW_bodies_rare_CODE")
+#pragma rodata-name (push, "SW_bodies_rare_RODATA")
 void __fastcall__ s_kept_file (int fd, unsigned char back)
 {
     unsigned off, n;
@@ -4920,7 +5878,7 @@ void __fastcall__ s_keep (unsigned char back)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 6: morale (HOUSE.md's morale, for review; DECISIONS.md's the user's of 2026-10-29: "any intelligent
+/* ==== Part morale: morale (HOUSE.md's morale, for review; DECISIONS.md's the user's of 2026-10-29: "any intelligent
 ** creature should modify the morale field around itself").  Each intelligent actor (a mind low, average or cunning:
 ** no beast, nothing mindless) sways the courage of those about it by its influence: its rank in its faction (kinds.txt's:
 ** the rank and file, a captain, a lord or a spiritual leader) and its influence skill (the referee's summary's lead:
@@ -4938,9 +5896,9 @@ void __fastcall__ s_keep (unsigned char back)
 ** (hears the fight's din: its hearing, a fight as loud as the world's blows; not one senseless) tests at once (not one
 ** fleeing already), the fallen's influence gone, its bond to it gone if it was its leader (dead: known lost from then,
 ** its record's D_LOST; one that doesn't know of it keeps its bond, the fall unfelt till it's known: told, the hook). */
-#pragma code-name (push, "SW6CODE")
-#pragma rodata-name (push, "SW6RODATA")
-#pragma bss-name (push, "SW6RODATA")            /* (Its locals the part's own: the main RAM's room) */
+#pragma code-name (push, "SW_morale_CODE")
+#pragma rodata-name (push, "SW_morale_RODATA")
+#pragma bss-name (push, "SW_morale_RODATA")     /* (Its locals the part's own: the main RAM's room) */
 #pragma register-vars (push, on)                /* (Its records' pointers in the zero page) */
 
 #define FIELD_R         8                       /* Squares an actor's influence reaches (all of it beside one, half at
@@ -5124,7 +6082,7 @@ static signed char reckon (void)
     js = tpart (tp.serve);
     jc = tp.contact >> 1;
     jq = (js + jc) >> 1;                        /* (Its bonds about it: how familiar its band is) */
-    kind_get (akind[rj]);
+    kind_get (md.akind[rj]);
     l1 = l2 = 0xFF;
     if ((smart = K.mind >= M_LOW) != 0) {
         chain (tp.den);
@@ -5139,7 +6097,7 @@ static signed char reckon (void)
         if (gi == rj || !tq.name[0] || tq.sn != tp.sn || (fd = apart (tq.x - tp.x, tq.y - tp.y)) > FIELD_R) {
             continue;
         }
-        kind_get (akind[gi]);
+        kind_get (md.akind[gi]);
         fw = smart && K.mind >= M_LOW ? rankw[rrank (tq.den)] + (tq.lead >> 4) : 0;   /* (A mind
                                                 **   sways a mind: a beast feels only a foe's might, and its fellows'
                                                 **   falls) */
@@ -5149,8 +6107,8 @@ static signed char reckon (void)
         if (tq.mood & AM_HURT) {
             fw >>= 1;
         }
-        b = gi == rfallen || tq.doing == DO_DOWN ? 2 : tq.doing == DO_FLEE || fled[gi];   /* (Fallen, 2; fleeing) */
-        if (tq.faction == tp.faction || (akind[gi] == akind[rj] && REL (tp.faction, tq.faction) != AT_HOSTILE)) {
+        b = gi == rfallen || tq.doing == DO_DOWN ? 2 : tq.doing == DO_FLEE || md.fled[gi];   /* (Fallen, 2; fleeing) */
+        if (tq.faction == tp.faction || (md.akind[gi] == md.akind[rj] && REL (tp.faction, tq.faction) != AT_HOSTILE)) {
             if (b == 2) {
                 ++ndown;                        /* (A friend fallen: its influence gone, the book's bad situation) */
             } else {
@@ -5191,7 +6149,7 @@ static signed char reckon (void)
         rf -= nfr ? SEEN_SLAIN : DESPERATE;     /* (A friend fallen: the book's bad situation; none left standing about
                                                 **   it, desperate: beyond the field's band) */
     }
-    kind_get (akind[rj]);
+    kind_get (md.akind[rj]);
     return tp.mood & AM_STEADY ? FIELD_MAX : rf;   /* (Steady: whole) */
 }
 
@@ -5210,19 +6168,19 @@ static void hearts (void)
 ** (or shaken, a shy kind), it flees; berserk, so its fellows see it */
 static void __fastcall__ courage (unsigned char why)
 {
-    HUB->actor[rj].heart = rq.steps = reckon () / 5;
+    HUB->actor[rj].heart = RS_MORALE_STEPS (rq) = reckon () / 5;
     if (tp.mood & AM_STEADY) {
         return;                                 /* (Steady: untested) */
     }
-    rq.a = why;
-    rq.b = mf;
-    rq.c = mb;
-    rq.w1 = rgone != 0xFF ? rgone : rfallen;
-    rq.w2 = l1 | l2 << 8;
+    RS_MORALE_WHY (rq) = why;
+    RS_MORALE_FIELD (rq) = mf;
+    RS_MORALE_BONDS (rq) = mb;
+    RS_MORALE_FALLEN (rq) = rgone != 0xFF ? rgone : rfallen;
+    RS_MORALE_LEADERS (rq) = RS_MORALE_W2 (l1, l2);
     ask (RS_MORALE, rj + 1, 0);
-    if (rq.result == M_BROKEN || (rq.result == M_CAUTIOUS && (K.flags & K_SHY))) {
-        fled[rj] = FLEE_T;                      /* (Its doing and its attitude its next turn's: fleeing) */
-    } else if (rq.result == M_BERSERK) {
+    if (RS_MORALE_STATE (rq) == M_BROKEN || (RS_MORALE_STATE (rq) == M_CAUTIOUS && (K.flags & K_SHY))) {
+        md.fled[rj] = FLEE_T;                      /* (Its doing and its attitude its next turn's: fleeing) */
+    } else if (RS_MORALE_STATE (rq) == M_BERSERK) {
         HUB->actor[rj].mood |= AM_BERSERK;
     }
 }
@@ -5245,8 +6203,8 @@ void __fastcall__ s_dismay (unsigned char k)
     for (j = 0; j < NACTORS; ++j) {
         gi = j;
         grab (&tp);
-        if (j == rfallen || !tp.name[0] || (akind[j] != akind[rfallen] && tp.faction != f.faction) || tp.sn != f.sn ||
-            tp.doing == DO_DOWN || (kind_get (akind[j]), apart (tp.x - f.x, tp.y - f.y) > (unsigned) K.hear * FALL_LOUD / 2)) {
+        if (j == rfallen || !tp.name[0] || (md.akind[j] != md.akind[rfallen] && tp.faction != f.faction) || tp.sn != f.sn ||
+            tp.doing == DO_DOWN || (kind_get (md.akind[j]), apart (tp.x - f.x, tp.y - f.y) > (unsigned) K.hear * FALL_LOUD / 2)) {
             continue;                           /* (Unheard, or senseless: unfelt, its bond to it holding, till it's
                                                 **   known) */
         }
@@ -5261,7 +6219,7 @@ void __fastcall__ s_dismay (unsigned char k)
                 }
             }
         }
-        if (!fled[j]) {
+        if (!md.fled[j]) {
             rj = j;                             /* (Fleeing already: it knows, and flees on) */
             rgone = f.den;
             courage (why);
@@ -5274,7 +6232,7 @@ void __fastcall__ s_dismay (unsigned char k)
         succeed (f.den);                        /* (Its post taken, if it held one: the new leader's from now) */
     }
     hearts ();
-    kind_get (akind[rfallen]);
+    kind_get (md.akind[rfallen]);
 }
 
 
@@ -5327,7 +6285,7 @@ void __fastcall__ s_told (unsigned char j)
         den_put (d);
         courage (MR_TOLD);
     }
-    kind_get (akind[j]);
+    kind_get (md.akind[j]);
 }
 
 
@@ -5336,10 +6294,10 @@ void __fastcall__ s_told (unsigned char j)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 7 again: the bonds aged (part 6's room, 2026-10-30; not part 5, the hunters' own, copied in at every scent) */
-#pragma code-name (push, "SW7CODE")
-#pragma rodata-name (push, "SW7RODATA")
-#pragma bss-name (push, "SW7RODATA")
+/* ==== Part succession again: the bonds aged (part morale's room, 2026-10-30; not part senses, the hunters' own, copied in at every scent) */
+#pragma code-name (push, "SW_succession_CODE")
+#pragma rodata-name (push, "SW_succession_RODATA")
+#pragma bss-name (push, "SW_succession_RODATA")
 #pragma register-vars (push, on)
 
 /* The bonds aged by the clock (roam's, a day or more gone since they last were): each record not an actor (an
@@ -5387,10 +6345,10 @@ void s_age (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 7: succession (the user's, 2026-10-30: part 6's room) */
-#pragma code-name (push, "SW7CODE")
-#pragma rodata-name (push, "SW7RODATA")
-#pragma bss-name (push, "SW7RODATA")
+/* ==== Part succession: succession (the user's, 2026-10-30: part morale's room) */
+#pragma code-name (push, "SW_succession_CODE")
+#pragma rodata-name (push, "SW_succession_RODATA")
+#pragma bss-name (push, "SW_succession_RODATA")
 
 /* A leader dead (record x, its rank above the rank and file): its post taken by the most influential of those
 ** directly below it (the user's, 2026-10-30): of its faction's next rank down if it was the faction's highest (none
@@ -5401,10 +6359,10 @@ void s_age (void)
 ** bonds, but to its own band); an actor at its post rallies its fellows, told (I_GOTO where it stands: DE_RALLY, a
 ** shout, the UI's words).  The post a successor left (a captain's made king) is filled the same way, from its own
 ** band, and so on down the chain.  Those who know of the death know of the successors; those who don't, not till
-** they're told.  Part 7's (part 6's room): its kinds' ranks its own */
+** they're told.  Part succession's (part morale's room): its kinds' ranks its own */
 void __fastcall__ s_succeed (unsigned char x)
 {
-    static const unsigned char rankw7[3] = { 2, 5, 10 };   /* (Part 6's rankw) */
+    static const unsigned char rankw7[3] = { 2, 5, 10 };   /* (Part morale's rankw) */
     static unsigned char i, r, n, ob, lev, llev, fac, top, best, ba, k, key, bkey, mt, bmt, ties, pass, kmind[SND_KINDS], kr[SND_KINDS];
     static unsigned lid;
 
@@ -5446,10 +6404,11 @@ next:                                           /* (Post r, left by x: its facti
             mt = 0;
             for (k = 0; k < NACTORS; ++k) {
                 if (HUB->actor[k].name[0] && HUB->actor[k].den == i) {
-                    key += (HUB->actor[k].lead >> 4) - ((unsigned char) (HUB->actor[k].doing - DO_FLEE) < 2 || fled[k] ? 64 : 0);   /* (Met:
+                    key += (HUB->actor[k].lead >> 4) - ((unsigned char) (HUB->actor[k].doing - DO_FLEE) < 2 || md.fled[k] ? 64 : 0);   /* (Met:
                                                 **   its own, the referee's; one broken or senseless only if none's
                                                 **   fit) */
-                    mt = HUB->actor[k].power + (HUB->agear[k] & (AG_ARMED | AG_ARMOUR | AG_MAIL)) * 2;
+                    mt = HUB->actor[k].power + (HUB->agear[k] & AG_KNOWN ? (HUB->agear[k] & (AG_ARMED | AG_ARMOUR |
+                        AG_MAIL)) * 2 : 0);     /* (Its things as made: none read before, AG_KNOWN) */
                     break;
                 }
             }
@@ -5480,11 +6439,11 @@ next:                                           /* (Post r, left by x: its facti
                                                 **   actor) */
     }
     if (ba < NACTORS && HUB->actor[ba].doing < DO_FLEE) {
-        im.x[0] = im.x[1] = 0xFF;               /* (At its post: it rallies its fellows, a shout where it stands) */
-        im.w1 = HUB->actor[ba].x;
-        im.w2 = HUB->actor[ba].y;
-        im.a = DE_RALLY;
-        im.b = RALLY_LOUD;
+        I_GOTO_DOING (im) = I_GOTO_FACE (im) = 0xFF;   /* (At its post: it rallies its fellows, a shout where it stands) */
+        I_GOTO_X (im) = HUB->actor[ba].x;
+        I_GOTO_Y (im) = HUB->actor[ba].y;
+        I_GOTO_HEARD (im) = DE_RALLY;
+        I_GOTO_LOUD (im) = RALLY_LOUD;
         post (I_GOTO, ba + 1);
     }
     if (ob) {
@@ -5501,7 +6460,7 @@ next:                                           /* (Post r, left by x: its facti
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part 9: the day (DENIZENS.md's daily life, 2026-10-31; HOUSE.md's, for review): what each denizen does by the
+/* ==== Part day: the day (DENIZENS.md's daily life, 2026-10-31; HOUSE.md's, for review): what each denizen does by the
 ** game's clock and its kind's day (kinds.txt's day and work: a diurnal one asleep at night, a nocturnal one by day, a
 ** crepuscular one at midday and midnight; a lair that keeps watches by thirds, each third on watch four hours,
 ** asleep four, about four, by turns, so a third's always on watch, walking its rounds, relieved by the next as the
@@ -5510,7 +6469,7 @@ next:                                           /* (Post r, left by x: its facti
 ** (roam's: a sleeper's due as it wakes, a meal's as it ends, so none's looked at meanwhile), an actor as it decides
 ** (decide's, as it's free and about nothing else); one made an actor asleep comes asleep (s_enlist's).  The day's
 ** hour the clock's and the hour the game began at (hour0: the house's, the character goes down at dusk; a test's
-** scene the environment's dq0hour, or a poke, the label's: 0x80 and more, no day, every one about as ever).  And the actors' coarse moves and a cornered
+** scene's hour (dq0 -S, the hub's sc_hour): 0x80 and more, no day, every one about as ever).  And the actors' coarse moves and a cornered
 ** one's dart (the main RAM's room) */
 
 #define DAY_START       18                      /* The hour the game begins (the house's: at dusk) */
@@ -5519,16 +6478,45 @@ static unsigned smins;                          /* (sched's: the minutes till wh
 static unsigned long snow;                      /* (sched's: the clock it last reckoned the day's minute at, m0, and
                                                 **   the day's number, dday) */
 static unsigned m0, dday;
-static unsigned char pway[NACTORS];            /* (Each one's room on its rounds, the next it walks to: its lair's
-                                                **   chunk's rooms in turn) */
+
+/* Entry k made fresh for the denizen enlisted into it (s_enlist's, as it begins, part records's; GAME-CRITIQUE.md's 3.5 and
+** E15, 2026-11-19): every field of its mind (struct mind's, MIND_FIELDS: a field left out of it, and the build stops),
+** so nothing's its last actor's; then s_enlist and enlist_near set what's its record's and its enlisting's.  Its
+** target the character; its next look for a thing to loot as it first decides.  Before, a list of the arrays made fresh, the rest each set by hand */
+#define MIND_FIELDS(X)  X (akind) X (ahx) X (ahy) X (awater) X (akb) X (sgen) X (sres) X (sax) X (say) \
+                        X (alert) X (lsx) X (lsy) X (fooled) X (seenfoe) X (drawn) X (intr) X (anear) X (sniffed) \
+                        X (shat) X (aorder) X (afetch) X (afx) X (afy) X (akeep) X (aloot) X (aroute) X (lstep) \
+                        X (steps) X (stalk) X (stq) X (stn) X (fled) X (upto) X (aact) X (atx) X (aty) X (drunk) \
+                        X (aday) X (asrch) X (slk) X (atry) X (pway) X (target) X (hsrc) X (hat) X (alit) X (aflight) \
+                        X (areach) X (ahr)
+#define MF(f)           { offsetof (struct mind, f), sizeof md.f[0] },
+#define MS(f)           + sizeof md.f[0]
+typedef char mind_all[sizeof (struct mind) == NACTORS * (0 MIND_FIELDS (MS)) ? 1 : -1];
+#pragma code-name (push, "SW_records_CODE")
+#pragma rodata-name (push, "SW_records_RODATA")
+static const struct { unsigned off; unsigned char n; } mfield[] = { MIND_FIELDS (MF) };
+#pragma static-locals (push, on)
+static void __fastcall__ fresh (unsigned char k)
+{
+    unsigned char i;
+
+    for (i = 0; i < sizeof mfield / sizeof mfield[0]; ++i) {
+        memset ((char*) &md + mfield[i].off + k * mfield[i].n, 0, mfield[i].n);
+    }
+    md.aloot[k] = NOW_T;
+}
+#pragma static-locals (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
 #define TALK_LOUD       3                       /* (Those on watch talking as they go: heard as a squeak is) */
 #define SNORE_LOUD      2
 #define ALARM_LOUD      6                       /* (A body found: the alarm's shout, as loud as a rally) */
 static unsigned char __fastcall__ pastime (unsigned id);   /* (Below) */
 #define SOCIAL          0x3E                    /* (The pastimes a lair's at leisure share: dice to drink, PT_SOCIAL's) */
 
-#pragma code-name (push, "SW9CODE")
-#pragma rodata-name (push, "SW9RODATA")
+#pragma code-name (push, "SW_day_CODE")
+#pragma rodata-name (push, "SW_day_RODATA")
 
 static const unsigned cyc[3][3] = {             /* (A day's period, its waking and its waking hours, minutes from
                                                 **   midnight: diurnal, nocturnal, crepuscular) */
@@ -5544,7 +6532,7 @@ unsigned char __fastcall__ s_sched (unsigned char k, unsigned id)
 
     kx_get (k);
     if (!hset) {
-        hour ();                                /* (The hour the game began, its first: part 10's) */
+        hour ();                                /* (The hour the game began, its first: part day_kept's) */
     }
     if (hour0 & 0x80) {
         return SC_ABOUT;                        /* (No day: a test's scene, every one about as ever) */
@@ -5558,13 +6546,22 @@ unsigned char __fastcall__ s_sched (unsigned char k, unsigned id)
     m = (m0 + 1440 - (id * 13 & 31)) % 1440;
     smins = 240;
     if (X.day == DY_ALWAYS) {
-        return X.work != 0xFF || ((K.styles & (K_DIGS | K_MINES)) && (id & 1)) ? SC_WORK : SC_ABOUT;
+        goto busy;                              /* (Its work, or about: below; leash's round 2, part day's room) */
     }
     if (X.day == DY_WATCHES) {                  /* (Its third: id's, on watch the watches of its own, 0-4 and 12-16
                                                 **   o'clock the first's, asleep the next, about the next) */
-        t = (m + 720 - 240 * (id % 3)) % 720;
+        t = (m + 1440 - 240 * (id % 3)) % 1440;
+        p = t >= 720;                           /* (Its day's second turn of its watches) */
+        t %= 720;
+        if (p && t >= 120 && t < 180 && KF_NATURE (K.form) == NA_FOLK) {
+            smins = 180 - t;                    /* (A watch-keeper's third sitting, at its larder: its second watch's
+                                                **   middle hour, so three meals a day as other folk's, as evenly as its
+                                                **   watches allow (its meal as it wakes twice a day, and this, six hours
+                                                **   after the one and before the other): Ac4's Hungry, one19b's) */
+            return SC_MEAL;
+        }
         if (t < 480) {
-            smins = 240 - t % 240;
+            smins = (p && t < 120 ? 120 : 240) - t % 240;   /* (Its watch till that sitting) */
             return t < 240 ? SC_WATCH : SC_SLEEP;
         }
         t -= 480;
@@ -5580,6 +6577,13 @@ unsigned char __fastcall__ s_sched (unsigned char k, unsigned id)
     if (t < 60 && KF_NATURE (K.form) == NA_FOLK) {   /* (Its meal as it wakes, an hour; and halfway through a long
                                                 **   day: folk's, at their larder; a beast's its prey, its want's) */
         smins = 60 - t;
+        return SC_MEAL;
+    }
+    m = p - (X.past ? 180 : 0);                 /* (Its supper's end: m no longer wanted) */
+    if (p >= 720 && KF_NATURE (K.form) == NA_FOLK && t >= m - 60 && t < m) {
+        smins = m - t;                          /* (Its supper, its leisure's first hour or its day's last: three meals
+                                                **   a day, folk's, at their larder (Ac4's Hungry, the user's, 2026-12-03:
+                                                **   one19's)) */
         return SC_MEAL;
     }
     if (X.past && (p == 240 ? t < 180 : t >= p - 240)) {   /* (Its leisure: a watch-keeper's two hours after its free
@@ -5599,6 +6603,7 @@ unsigned char __fastcall__ s_sched (unsigned char k, unsigned id)
         }
     }
     smins = p - t;
+busy:
     return X.work != 0xFF || ((K.styles & (K_DIGS | K_MINES)) && (id & 1)) ? SC_WORK : SC_ABOUT;
 }
 
@@ -5636,18 +6641,6 @@ static unsigned char __fastcall__ pastime (unsigned id)
 /* A room of the chunk home (rhx, rhy, on stratum dsn) is in: of use u, else (u 0xFF) its j'th, round; its square v (a
 ** denizen's number's: each its own place in it; 0xFF its middle) in tx, ty.  0 if there's none, or the chunk isn't
 ** made (never made for it) */
-static unsigned char __fastcall__ made9 (unsigned char sn, unsigned cx, unsigned cy)   /* (Part 13's made) */
-{
-    struct cslot* q = WREC->cslot;
-    unsigned char k;
-
-    hub_map (WORLD_BANK);
-    for (k = NCSLOTS; k && !(q->used && q->sn == sn && q->cx == cx && q->cy == cy); --k, ++q) {
-    }
-    hub_map (0);
-    return k != 0;
-}
-
 static unsigned char __fastcall__ room_at (unsigned char u, unsigned char j, unsigned char v)
 {
     struct stratum* s = &STRATUM (dsn);
@@ -5655,7 +6648,7 @@ static unsigned char __fastcall__ room_at (unsigned char u, unsigned char j, uns
     unsigned ox = rhx - s->x0, oy = rhy - s->y0;
     unsigned char n;
 
-    if (!made9 (dsn, ox >> CW_BITS, oy >> CW_BITS)) {
+    if (!ck_made (dsn, ox >> CW_BITS, oy >> CW_BITS)) {
         return 0;
     }
     ox = rhx - (ox & (CW - 1));
@@ -5680,19 +6673,18 @@ static unsigned char __fastcall__ room_at (unsigned char u, unsigned char j, uns
 ** guardroom, barracks or quarters, the first it has; else its home); else its home.  0 if there's no such room (work,
 ** rounds: about instead) */
 static const unsigned char gather[4] = { U_HALL, U_GUARDROOM, U_BARRACKS, U_QUARTERS };
-static unsigned char __fastcall__ made_at (unsigned char sn, unsigned x, unsigned y);   /* (Below) */
 static unsigned char __fastcall__ target (unsigned char s, unsigned char j, unsigned char v)
 {
     tx = rhx;
     ty = rhy;
     if (s == SC_WORK) {                         /* (A digger's work its lair's dig, if it has one to go on with: its
-                                                **   face's, part 12's, j the actor or NACTORS, a record, its home's
+                                                **   face's, part tunnellers's, j the actor or NACTORS, a record, its home's
                                                 **   chunk made; else its work's room) */
         if (K.styles & (K_DIGS | K_MINES)) {
             hy_bank (pb);
             s = POP->nowork[D.lid & 31];
             hub_map (0);
-            if (s != (unsigned char) (NOW_U + 1) && made_at (dsn, rhx, rhy)) {
+            if (s != (unsigned char) (NOW_U + 1) && ck_at (dsn, rhx, rhy)) {
                 if (work_dig (0x40 | j) != 0xFF) {
                     return 1;
                 }
@@ -5714,66 +6706,92 @@ static unsigned char __fastcall__ target (unsigned char s, unsigned char j, unsi
 }
 
 /* Actor k (the copy a; D its record) on its lair's stratum: its day's doing (aact: SC_*) and its place (atx, aty), till
-** what it does changes (aday), its rounds' room by its pway; else about.  Part 10's daily asks it (as its day changes,
+** what it does changes (aday), its rounds' room by its pway; else about.  Part day_kept's daily asks it (as its day changes,
 ** and at each room of its rounds) */
 unsigned char __fastcall__ s_plan (unsigned char k)
 {
     unsigned char s = SC_ABOUT;
 
-    aday[k] = (unsigned) (now >> 8) + 4;        /* (About a while: its day asked again) */
-    if ((unsigned) (aday[k] - drunk[k]) > DRUNK_T + 4) {
+    md.aday[k] = (unsigned) (now >> 8) + 4;        /* (About a while: its day asked again) */
+    if ((unsigned) (md.aday[k] - md.drunk[k]) > DRUNK_T + 4) {
         HUB->actor[k].mood &= ~AM_DRUNK;        /* (Its drink worn off, an hour after its last cup) */
     }
     if (a.sn == D.lsn) {
-        s = s_sched (akind[k], D.id);
+        s = s_sched (md.akind[k], D.id);
         dsn = a.sn;
-        rhx = ahx[k];
-        rhy = ahy[k];
-        if (!s || target (s, s == SC_WORK ? k : pway[k], D.id)) {
-            aday[k] += (unsigned) ((unsigned long) smins * 600 >> 8) - 4;
+        rhx = md.ahx[k];
+        rhy = md.ahy[k];
+        if (!s || target (s, s == SC_WORK ? k : md.pway[k], D.id)) {
+            md.aday[k] += (unsigned) ((unsigned long) smins * 600 >> 8) - 4;
         } else {
             s = SC_ABOUT;
         }
     }
-    atx[k] = tx;
-    aty[k] = ty;
-    return aact[k] = s;
+    md.atx[k] = tx;
+    md.aty[k] = ty;
+    return md.aact[k] = s;
 }
 
-/* Denizen D (a record, or actor k's: NACTORS none), folk, sits down to a meal, its day's (as it begins it: once a
-** meal): fed, at its larder (its want's: the record's ate, an actor's aate, now) */
-static void __fastcall__ meal (unsigned char k)
+/* Record D, folk, sits down to a meal, its day's, away from the character (as it begins it: once a meal): fed, its
+** want's (the record's ate, now; no body to act, its larder's the world's: an actor's meal its act, s_daily's) */
+static void meal (void)
 {
-    if (k < NACTORS) {
-        aate[k] = NOW_U;
-    } else {
-        D.ate = NOW_U;
-    }
+    D.ate = NOW_U;
 }
 
-/* The hour the game began at (hour0), as the day's first asked (sched's): the environment's dq0hour, a test's scene,
-** else by the game's seed (the user's, 2026-11-03: "vary by game"), dq0 -E's dusk, the tests'.  Part 3's (part 9's room,
+/* The hour the game began at (hour0), as the day's first asked (sched's): a test's scene's (dq0 -S, the hub's sc_hour),
+** else by the game's seed (the user's, 2026-11-03: "vary by game"), dq0 -E's dusk, the tests'.  Part placing's (part day's room,
 ** and 10's) */
-#pragma code-name (push, "SW3CODE")
-#pragma rodata-name (push, "SW3RODATA")
+#pragma code-name (push, "SW_placing_CODE")
+#pragma rodata-name (push, "SW_placing_RODATA")
 void s_hour (void)
 {
-    static struct hy_regs r;
-    static char b[4];
-    char* p;
-
     hset = 1;
-    hour0 = HUB->pc_lump & PL_DUSK ? DAY_START : (unsigned) HUB->seed % 24;
-    r.a = 0xFF;
-    r.r[0] = (unsigned) "dq0hour";
-    r.r[1] = (unsigned) b;
-    r.r[2] = 3;                                 /* (r.r[3] 0: BSS) */
-    if (!hy_call (HY_ENV_GET, &r)) {
-        for (hour0 = 0, p = b; *p >= '0' && *p <= '9'; ++p) {
-            hour0 = hour0 * 10 + *p - '0';
+    hour0 = HUB->sc_said & SC_HOUR ? HUB->sc_hour : HUB->pc_lump & PL_DUSK ? DAY_START : (unsigned) HUB->seed % 24;
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part scene: a test's scene, the minds' part of it (../dq0/hub.h's scene: phase C's scene builder, scene1,
+** 2026-11-24), after the world's and the maker's (scene_m), at the top of the main loop (no actor's copy in hand): the hub's bytes that
+** are the minds' (SO_DHUB: an actor's mind's fields), their own records' (SO_REC: den.h's struct pop, in pb), an intent
+** posted as a mind would (SO_INTENT); then scene_d, the scene in place */
+#pragma code-name (push, "SW_scene_CODE")
+#pragma rodata-name (push, "SW_scene_RODATA")
+#pragma bss-name (push, "SW_scene_RODATA")
+void s_scene (void)
+{
+    static unsigned at;
+    static unsigned char s, k, n;
+    static unsigned char b[80];                 /* (An op's payload, copied out of CMD_BANK) */
+
+    hub_map (0);
+    s = HUB->scene_m;
+    for (at = SCENE_AT; at < SCENE_AT + SCENE_SIZE - 2; at += 2 + n) {
+        hub_map (CMD_BANK);
+        k = HUB_WINDOW[at];
+        n = HUB_WINDOW[at + 1];
+        if (k == SO_END || n > sizeof b) {
+            break;
+        }
+        memcpy (b, HUB_WINDOW + at + 2, n);
+        if (k == SO_DHUB) {                     /* (Its bank, its offset, the bytes) */
+            hub_map (b[0]);
+            memcpy (HUB_WINDOW + (b[1] | b[2] << 8), b + 3, n - 3);
+        } else if (k == SO_REC) {               /* (The records' offset, the bytes) */
+            hy_bank (pb);
+            memcpy ((char*) 0x8000 + (b[0] | b[1] << 8), b + 2, n - 2);
+        } else if (k == SO_INTENT) {
+            memcpy (&im, b, sizeof im);
+            post (im.kind, im.who);
+        } else if (k == SO_DRAM) {              /* (Its own main RAM: the address, the bytes) */
+            memcpy ((char*) (b[0] | b[1] << 8), b + 2, n - 2);
         }
     }
+    hub_map (0);
+    HUB->scene_d = s;
 }
+#pragma bss-name (pop)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
@@ -5781,12 +6799,12 @@ void s_hour (void)
 ** on its stratum, within 4 squares), not found before (its record's D_MET, every dead one's as it was an actor,
 ** cleared), found: 1, the alarm raised (the caller's shout).  Its faction's attitude to the character a step worse
 ** (the house's: the intruder suspected), and each of its faction's actors' too, each woken, alerted (facing the
-** shout, sensing again: a while still); a leader's body, each told of its leaders' deaths (part 6's hook, told: known
-** lost, its courage tested).  K its own after.  Part 10's (asked only while its faction has a body not found: unf) */
-#pragma code-name (push, "SW10CODE")
-#pragma rodata-name (push, "SW10RODATA")
-#pragma code-name (push, "SW19CODE")
-#pragma rodata-name (push, "SW19RODATA")
+** shout, sensing again: a while still); a leader's body, each told of its leaders' deaths (part morale's hook, told: known
+** lost, its courage tested).  K its own after.  Part day_kept's (asked only while its faction has a body not found: unf) */
+#pragma code-name (push, "SW_day_kept_CODE")
+#pragma rodata-name (push, "SW_day_kept_RODATA")
+#pragma code-name (push, "SW_body_found_CODE")
+#pragma rodata-name (push, "SW_body_found_RODATA")
 unsigned char __fastcall__ s_found (unsigned char k)
 {
     struct den* r = POP->den;
@@ -5809,8 +6827,8 @@ unsigned char __fastcall__ s_found (unsigned char k)
                     if (q->attitude > AT_HOSTILE && q->attitude < AT_ALLIED) {
                         --q->attitude;
                     }
-                    alert[i] = now + 100;
-                    sgen[i] = 0;
+                    md.alert[i] = now + 100;
+                    md.sgen[i] = 0;
                     if (i != k) {
                         rface = bearing (a.x - q->x, a.y - q->y);
                         rouse (i, 1);
@@ -5822,7 +6840,7 @@ unsigned char __fastcall__ s_found (unsigned char k)
             }
             a.attitude = HUB->actor[k].attitude;
             settle ();
-            kind_get (akind[k]);
+            kind_get (md.akind[k]);
             return 1;
         }
     }
@@ -5841,28 +6859,11 @@ unsigned char __fastcall__ s_found (unsigned char k)
 ** it's no actor), each of its faction's records about the body (RF_R squares, out, not actors) roused and gathered to
 ** it, on a square of its own about it, each a step less well disposed to the character, staying there a while
 ** (RF_STAY), their day after; a leader's body (its rank), each known lost to them (D_LOST: their bonds to it gone as
-** they next reckon, part 6's), the finder's too.  Part 19's (part 10's room; asked only while its faction has a body not found: unf) */
+** they next reckon, part morale's), the finder's too.  Part body_found's (part day_kept's room; asked only while its faction has a body not found: unf) */
 #define RF_R            24                      /* (The gathering's reach: an actor's, ACT_R) */
 #define RF_STAY         6000                    /* (Ten minutes there, at least) */
-#pragma code-name (push, "SW19CODE")
-#pragma rodata-name (push, "SW19RODATA")
-static unsigned char __fastcall__ made10 (unsigned char sn, unsigned x, unsigned y)   /* (Part 9's made_at) */
-{
-    struct stratum* s = &STRATUM (sn);
-    struct cslot* q = WREC->cslot;
-    unsigned char k;
-
-    if (x - s->x0 >= s->w || y - s->y0 >= s->h) {
-        return 0;
-    }
-    hub_map (WORLD_BANK);
-    for (k = NCSLOTS; k && !(q->used && q->sn == sn && q->cx == (x - s->x0) >> CW_BITS && q->cy == (y - s->y0) >> CW_BITS);
-        --k, ++q) {
-    }
-    hub_map (0);
-    return k != 0;
-}
-
+#pragma code-name (push, "SW_body_found_CODE")
+#pragma rodata-name (push, "SW_body_found_RODATA")
 void s_rfound (void)
 {
     struct den* r = POP->den;
@@ -5918,7 +6919,7 @@ void s_rfound (void)
         for (j = 0; j < 8; ++j) {               /* (A square about the body, its own) */
             x = bx + head_x[(j + i) & 7];
             y = by + head_y[(j + i) & 7];
-            if (made10 (D.sn, x, y) && open_sq (at (D.sn, x, y)) && !taken (0xFF, x, y) && !rec_on (D.sn, x, y)) {
+            if (ck_at (D.sn, x, y) && open_sq (at (D.sn, x, y)) && !taken (0xFF, x, y) && !rec_on (D.sn, x, y)) {
                 hy_bank (pb);
                 r->x = x;
                 r->y = y;
@@ -5931,15 +6932,6 @@ void s_rfound (void)
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
-
-/* Square x, y of stratum sn in a chunk that's made already (wander's alone: part 9's since 2026-11-02, the main RAM's
-** room) */
-static unsigned char __fastcall__ made_at (unsigned char sn, unsigned x, unsigned y)
-{
-    struct stratum* s = &STRATUM (sn);
-
-    return x - s->x0 < s->w && y - s->y0 < s->h && made9 (sn, (x - s->x0) >> CW_BITS, (y - s->y0) >> CW_BITS);
-}
 
 /* Record D (its kind's K), out but not an actor, moved by its day as it's due (roam's: lim squares about its home it
 ** may go, 0 none, off its lair's stratum): asleep at its bed or at its meal (its lair's home, or a square beside it),
@@ -5960,27 +6952,34 @@ unsigned char __fastcall__ s_wander (unsigned char lim)
     x = tx;
     y = ty;
     if (s == SC_ABOUT) {
-        x = D.hx + random (2 * lim + 1) - lim;
-        y = D.hy + random (2 * lim + 1) - lim;
+        j = n = 2 * lim + 1;                    /* (Its squares across and down, about its home) */
+        if ((K.flags & K_LAIR) && lim == D.lrx) {
+            j = D.lrx;
+            n = D.lry;                          /* (A lair keeper's: its lair's room, s_place's; out for food, fends's,
+                                                **   twice its width about it.  Leash's round 2) */
+        }
+        x = D.hx + random (j) - (j >> 1);
+        y = D.hy + random (n) - (n >> 1);
+        n = 0;
     } else if (s == SC_MEAL && apart (D.x - x, D.y - y) > 1) {
-        meal (NACTORS);
+        meal ();
     }
     for (j = s == SC_ABOUT ? 8 : 0; lim && j < 9; ++j) {   /* (Its place, or a square beside it) */
         if (x == D.x && y == D.y) {
             break;                              /* (There already) */
         }
-        if (made_at (D.sn, x, y) && open_sq (at (D.sn, x, y)) && (!deep_at (D.sn, x, y) ||
+        if (ck_at (D.sn, x, y) && open_sq (at (D.sn, x, y)) && (!deep_at (D.sn, x, y) ||
             (kx_get (D.kind), wades (X.water, D.sn, x, y))) && !taken (0xFF, x, y) && !rec_on (D.sn, x, y)) {
             D.x = x;
             D.y = y;
             D.face = random (4) * 2;
             n = D.sn == pcs && apart (x - pcx, y - pcy) <= ACT_R + 16;    /* (Near the character now) */
-            im.x[1] = D.kind;                   /* (Its passing: the world's traces, kept where it holds the chunk) */
-            im.x[2] = D.sn;
-            im.w1 = x;
-            im.w2 = y;
-            im.a = D.face;
-            im.b = 0;                           /* (A passing, no stay) */
+            I_TROD_TKIND (im) = D.kind;         /* (Its passing: the world's traces, kept where it holds the chunk) */
+            I_TROD_SN (im) = D.sn;
+            I_TROD_X (im) = x;
+            I_TROD_Y (im) = y;
+            I_TROD_HOW (im) = D.face;
+            I_TROD_STAY (im) = 0;               /* (A passing, no stay) */
             trodden ();
             break;
         }
@@ -5988,14 +6987,14 @@ unsigned char __fastcall__ s_wander (unsigned char lim)
         y = ty + head_y[(j + D.id) & 7];
     }
     if (s == SC_WATCH && unf[D.fac & (NFACT - 1)]) {
-        rfound ();                              /* (A body of its faction's on its rounds: part 10's, 2026-11-02) */
+        rfound ();                              /* (A body of its faction's on its rounds: part day_kept's, 2026-11-02) */
     }
     x = pcrest ? 10 * ROAM_T : ROAM_T;          /* (The character resting: ten times the while, the long durations'
                                                 **   coarser ticks) */
     D.ready = now + (s == SC_SLEEP || s == SC_MEAL || s >= SC_LEISURE ? (unsigned long) smins * 600 : x + random (x));
     if (s == SC_WORK && (K.styles & (K_DIGS | K_MINES)) && work_dig (0x80 | NACTORS) != 0xFF) {
         D.ready = now + SPELL;                  /* (At its lair's dig's face: a spell of it, the world's, coarse:
-                                                **   part 12's) */
+                                                **   part tunnellers's) */
     }
     return n;
 }
@@ -6005,8 +7004,8 @@ unsigned char __fastcall__ s_wander (unsigned char lim)
 ** to its work's room and at work; on watch, walking its rounds (its lair's chunk's rooms in turn, a fellow on watch
 ** near talked to as it gets to each); out of the character's sight at the turns pace, coarsely, a few squares at a
 ** time.  Its step, 0xFE a wait (wt), or 0xFF (about: decide's own idle ways, as ever) */
-#pragma code-name (push, "SW10CODE")
-#pragma rodata-name (push, "SW10RODATA")
+#pragma code-name (push, "SW_day_kept_CODE")
+#pragma rodata-name (push, "SW_day_kept_RODATA")
 unsigned char __fastcall__ s_daily (unsigned char k)
 {
     struct actor* q;
@@ -6015,16 +7014,27 @@ unsigned char __fastcall__ s_daily (unsigned char k)
     hub_map (0);
     q = &HUB->actor[k];
     was = q->doing;
-    if ((int) (aday[k] - (unsigned) (now >> 8)) <= 0) {
+    if ((int) (md.aday[k] - (unsigned) (now >> 8)) <= 0) {
         den_get (a.den);
-        plan (k);                               /* (Its day, and its place: part 9's, as it changes) */
+        plan (k);                               /* (Its day, and its place: part day's, as it changes) */
     }
-    if ((s = aact[k]) == SC_ABOUT || (s == SC_SLEEP && (int) (upto[k] - (unsigned) (now >> 8)) > 0)) {
+    if ((s = md.aact[k]) == SC_ABOUT || (s == SC_SLEEP && (int) (md.upto[k] - (unsigned) (now >> 8)) > 0)) {
         return 0xFF;                            /* (About; or woken a while, up) */
+    }
+    if (s == SC_ATE) {
+        s = SC_MEAL;                            /* (At its meal, had: no more of it this sitting) */
+        was = DO_EAT;
+    }
+    WANT_GET (k);
+    if (s != SC_SLEEP && s != SC_MEAL && (unsigned char) (NOW_U - wa) >= W_OUT) {
+        return 0xFF;                            /* (Folk past a sitting missed, none at their larder nor on them: out for
+                                                **   food, about and ranging the further (s_hungry's): forage (food lying
+                                                **   taken up and eaten, s_take_way's), rob (a robber's, its nature, as it's
+                                                **   about), by their nature; Ac4's Hungry, one19's) */
     }
     if (s == SC_LEISURE + PT_DRINK) {
         q->mood |= AM_DRUNK;                    /* (At its cups: in drink a while after, doze's) */
-        drunk[k] = (unsigned) (now >> 8);
+        md.drunk[k] = (unsigned) (now >> 8);
     }
     a.doing = s + DO_SLEEP - SC_SLEEP;
     if (s == SC_WORK && (K.styles & (K_DIGS | K_MINES)) && (d = work_dig (0x80 | k)) != 0xFF) {
@@ -6032,19 +7042,19 @@ unsigned char __fastcall__ s_daily (unsigned char k)
                                                 **   12's) */
     }
     d = 0xFF;
-    if (apart (a.x - atx[k], a.y - aty[k]) > 1 + (s >= SC_WORK && s != SC_WATCH)) {
+    if (apart (a.x - md.atx[k], a.y - md.aty[k]) > 1 + (s >= SC_WORK && s != SC_WATCH)) {
         if (s != SC_WATCH) {
             a.doing = DO_ROAM;                  /* (On its way: about its business) */
         }
-        refx = atx[k];
-        refy = aty[k];
+        refx = md.atx[k];
+        refy = md.aty[k];
         if (turns && !(*at (a.sn, a.x, a.y) & T_VIS)) {
             for (j = 0; j < 4 && (d = step_for (k, 2 * K.range + 8, S_TOWARD)) < 8; ++j) {
                 a.x += dir_x[d];                /* (Unseen: a few squares at once, of no time, as coarse's) */
                 a.y += dir_y[d];
                 a.face = DH (d);
-                im.w1 = DH (d) | STEP_COARSE;
-                im.w2 = 1;
+                I_STEP_WAY (im) = I_STEP_DEN_W1 (DH (d), 1, 0);
+                I_STEP_SENSE (im) = I_STEP_DEN_W2 (1, 0);
                 act (I_STEP, k);
             }
             d = j || d == 0xF8 ? 0xFE : 0xFF;   /* (A door on its way worked: way's, 2026-11-02) */
@@ -6062,14 +7072,14 @@ unsigned char __fastcall__ s_daily (unsigned char k)
     }
     hub_map (0);
     if (s == SC_SLEEP && HUB->actor[k].pos == POS_STANDING) {
-        im.w1 = POS_PRONE;                      /* (At its bed: lain down to sleep, prone, the world's; 2026-11-02) */
+        I_RISE_POS (im) = POS_PRONE;            /* (At its bed: lain down to sleep, prone, the world's; 2026-11-02) */
         act (I_RISE, k);
     }
     if (s == SC_WATCH && unf[a.faction & (NFACT - 1)] && found (k)) {
         d = DE_ALARM;                           /* (A body found: the alarm raised) */
     } else if (s == SC_WATCH) {
-        ++pway[k];                              /* (On to the next room: its place asked again) */
-        aday[k] = (unsigned) (now >> 8);
+        ++md.pway[k];                              /* (On to the next room: its place asked again) */
+        md.aday[k] = (unsigned) (now >> 8);
         hub_map (0);
         for (j = 0, q = HUB->actor; j < NACTORS; ++j, ++q) {
             if (j != k && q->name[0] && q->doing == DO_GUARD && q->faction == a.faction && q->sn == a.sn &&
@@ -6078,18 +7088,27 @@ unsigned char __fastcall__ s_daily (unsigned char k)
             }
         }
     } else if (s == SC_MEAL && was != DO_EAT) {
-        aate[k] = NOW_U;                        /* (Fed, at its larder: its want's) */
+        if ((unsigned char) (NOW_U - wa) >= 2) {
+            md.aact[k] = SC_ATE;                /* (A meal a sitting: none again as its sitting's begun again, its doing
+                                                **   turned and back, one19b's) */
+            FILL (k, I_EAT, 1, 1);             /* (A meal, one of its three a day (Ac4's Hungry, one19's), hungry at all:
+                                                **   the world's act, at its larder first, else what it carries (wfeed.c's
+                                                **   choice), the larder used up as any food is (T3), its want fed by it) */
+        }
+        if ((unsigned char) (NOW_U - wd) >= PINT_U) {
+            FILL (k, I_DRINK, NOW_U - wd, PINT_U);   /* (And its lair's water) */
+        }
     } else if (s == SC_SLEEP && !random (4)) {
         d = DE_SNORE;
     } else if (s > SC_LEISURE + PT_READ && s < SC_LEISURE + PT_MEND && !random (3)) {
         d = s - SC_LEISURE + DE_PASTIME;        /* (Its pastime heard: dice rattling, a song, voices ...) */
     }
     if (d != 0xFF) {                            /* (Heard, or seen: where it stands, as a rally's, the world's) */
-        im.x[0] = im.x[1] = 0xFF;
-        im.w1 = a.x;
-        im.w2 = a.y;
-        im.a = d;
-        im.b = d == DE_ALARM ? ALARM_LOUD : d == DE_TALK || d >= DE_PASTIME + PT_TALK ? TALK_LOUD : SNORE_LOUD;
+        I_GOTO_DOING (im) = I_GOTO_FACE (im) = 0xFF;
+        I_GOTO_X (im) = a.x;
+        I_GOTO_Y (im) = a.y;
+        I_GOTO_HEARD (im) = d;
+        I_GOTO_LOUD (im) = d == DE_ALARM ? ALARM_LOUD : d == DE_TALK || d >= DE_PASTIME + PT_TALK ? TALK_LOUD : SNORE_LOUD;
         post (I_GOTO, k + 1);
     }
     wt = (s == SC_SLEEP ? 150 : s == SC_WATCH ? 20 : 100) + random (100);
@@ -6107,11 +7126,11 @@ void __fastcall__ s_roused (unsigned char k, unsigned char was)
     if ((unsigned char) (a.doing - DO_WATCH) >= DO_DOWN - DO_WATCH && dnow != 0xFC && dnow != 0xFA) {
         return;
     }
-    im.x[0] = im.x[1] = 0xFF;
-    im.w1 = a.x;
-    im.w2 = a.y;
-    im.a = was - DO_LEISURE + DE_UP;
-    im.b = 1;
+    I_GOTO_DOING (im) = I_GOTO_FACE (im) = 0xFF;
+    I_GOTO_X (im) = a.x;
+    I_GOTO_Y (im) = a.y;
+    I_GOTO_HEARD (im) = was - DO_LEISURE + DE_UP;
+    I_GOTO_LOUD (im) = 1;
     post (I_GOTO, k + 1);
 }
 #pragma code-name (pop)

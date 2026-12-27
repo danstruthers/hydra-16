@@ -109,7 +109,7 @@ The ROM images are already built, in the repository:
 
 | System | BIOS ROM (U6, SST39SF040) | Paged ROM (SST39SF040) |
 | :----- | :------------------------ | :--------------------- |
-| **HydraOS** (`reborn/bin/`) | `bios_wdc.bin` or `bios_rockwell.bin` | `prom0.bin` in **U31**, `prom1.bin` in **U32**, `prom2.bin` in **U34** |
+| **HydraOS** (`reborn/bin/`) | `bios_wdc.bin` or `bios_rockwell.bin` | `prom0.bin` in **U31**, `prom1.bin` in **U32**, `prom2.bin` in **U34**, and the game's `gamerom.bin` in **U36** |
 | **The base alone** (`base/bin/`) | `bios_wdc.bin` or `bios_rockwell.bin` | `prom0.bin` in **U31** |
 
 The BIOS ROM is the one image that depends on the serial chip in U3: `bios_wdc.bin` for a **WDC W65C51N**, the part
@@ -134,7 +134,8 @@ ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chi
   and the hardware test checks every chip against the checksums the build stored.  (The BIOS ROM's pages carry their own:
   two bytes in each that make its checksum 0.  So the test passes any good BIOS image, for either serial chip or board.)
 * So must **all the paged ROM chips**: after a new build, burn every `prom` file again, not just the one whose code
-  changed.  The checksums of all of them are in `prom0.bin`, and the system's modules and ROM disk run across the
+  changed.  (A change to the game alone changes `gamerom.bin` alone: only U36 is burned again, and
+  the hardware test doesn't check it.)  The checksums of all of them are in `prom0.bin`, and the system's modules and ROM disk run across the
   chips.  An older chip shows in the hardware test as `U32: 31 of 32 banks wrong`.
 * **HydraOS's SD card goes with its ROMs**: write `sdcard.img`, from the same `bin/`, to the card when you burn a
   new build ([sdwrite.js](../08-emulator.md#sdwritejs-an-image-onto-a-card)).  It replaces all that's on the card, so
@@ -182,8 +183,8 @@ With the power off:
    of J5-J8, ever.  On a 1.8C board: **J7**, and **J4**, which is its RDY pull-up.
 4. **The memory card** in memory slot 0 (J1), which must have one ([the cards](cards.md#the-memory-card)); more cards
    in memory slots 1-3 (J2, J6, J7), in any of them.  Mind which way round each goes: a card put in backwards won't
-   work.  (On a 1.8D board, daughter cards on J1 and J2, the first set to **module 0**, more as modules 1, 2, and so
-   on: [the cards](cards.md#the-memory-daughter-card).)
+   work.  (On a 1.8D board, daughter cards on J1 and J2, the first set to **module 0**, more modules as 1, 2, and so
+   on, a surface-mount card carrying two, each with its own number: [the cards](cards.md#the-memory-daughter-card).)
 5. **An SD card module** on J18 (device 0), with a card, if you have one.
 6. **The serial cable** from J3 to the terminal.
 
@@ -362,7 +363,7 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | `P` | SPI devices | Information: each of devices 0-7 is sent an SD card's reset (CMD0); the SD cards that answer are shown | |
 | `C` | I2C bus | SCL and SDA high when released and each low alone when pulled low; then information: the devices that answer, at `$08-$77`.  `$6F` is the time chip, U22, which a 2.0A must have: it's shown running, or stopped (never set) | the lines' levels; `no time chip at 6F (U22)`; `the time chip's oscillator doesn't run (its crystal)` |
 | `X` | slot cards | Information: the slot ports (`1A` = slot 1, select A) that don't read as empty | |
-| `H` | hold a task (probe) | Not a test, and not in `A`, `F` or `L`: every task's RAM bank register set to `$F0` + the task, then the task you type (0-F) held in `T`, its bank read over and over until a key.  Meanwhile, measure T0-T3 (U16 and U39 pins 21, 23, 24, 25) and `RAMB0-7` (U16 pins 11, 12, 13, 15, 16, 17, 18, 19) with a probe; on a 1.8D board, T0-T3 at 1.8D's IC1-IC4 pins 1, 15, 14, 13 and `RAMB0-7` at IC1 and IC2 pins 5, 7, 9, 11 | |
+| `H` | hold a task (probe) | Not a test, and not in `A`, `F` or `L`: every task's RAM bank register set to `$F0` + the task, then the task you type (0-F) held in `T`, its bank read over and over until a key.  Meanwhile, measure T0-T3 (U16 and U39 pins 21, 23, 24, 25) and `RAMB0-7` (U16 pins 11, 12, 13, 15, 16, 17, 18, 19) with a probe; on a 1.8D board, T0-T3 at 1.8D's IC1-IC4 pins 1, 15, 14, 13 and `RAMB0-7` at IC1 and IC2 (IC1's pins 5, 7, 11 and 9 are `RAMB0-3`, IC2's the same pins `RAMB4-7`) | |
 | `M` | probe a RAM module | Not a test, and not in `A`, `F` or `L`: the module you type (0-E), on its card.  Its data lines (bank `$m0`'s first byte written and read back: walking ones and zeros, `$00`, `$FF`, `$55`, `$AA`); its address lines A0-A12, as POST tests them; its bank lines (`RAMB0-3`: banks `$m8`, `$m4`, `$m2` and `$m1` each their own); its task lines (`T0-T3`: tasks 8, 4, 2 and 1 each their own).  Then bank `$m0` read over and over until a key: the module's select (`nBRCm_S`, its chip's ~CE: contact 32, 34, 36 or 38 of its memory slot) stays low, and `nWOE` (contact 22) pulses with each read.  A module that works in one slot but not another is the slot's contacts or joints | each bad line and its memory slot contact: `D3 (contact 10) reads 1`, `A5 (contact 13)`, `RAMB3 (contact 30)` (bank bit 2: [the crossed bits](quirks.md#the-crossed-bank-bits)), `T1 (contact 31)`; or `nothing answers: it reads 80 whatever is written` (no chip drives the data lines, and the bus keeps the address's high byte: the card in its slot, its select, `nWOE` and `nWWE` (contacts 22 and 37), +5 V (1, 40) and GND (2, 20, 39)).  On a 1.8D board the pins are the card headers': J1 pin 18 + m the select, pulsing on every card in the stack it reaches; J2 pins 1-8 the data lines, 12-24 the address lines; J1 pins 9-12 the bank lines, 5-8 the task lines |
 
 The CPU clock and serial tests time things with VIA timer 1, so a bad VIA shows up there too: run the tests in order

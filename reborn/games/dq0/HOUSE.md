@@ -242,7 +242,7 @@ hands, a denizen's as a shovel is (its agear's AG_SPADE).
   for what it's into is told as the dig's begun, once, not each spell ("Your pick would do this better, but you set to it
   with the knife as you said.").  *(The house's, for review:)* what's named no use on it, or no digger at all, no time
   spent, the better told of ("Your knife won't dig stone. Your pick would.").  None named, the best to hand, as ever.  (The
-  referee's P_DIG, its text the name, both referees: rshouse.h's RS_HOUSE_DIG_TOOL; the world's part 84.)  **The kind**
+  referee's P_DIG, its text the name, both referees: rshouse.h's house_dig_tool; the world's part 84.)  **The kind**
   (the user's: any tool named where a better's carried): the others swept 2026-11-03: a dig is the one task the game
   chooses among tools by how well they do.  A blow strikes with what's named already (Fights).  Sharpening has the
   whetstone alone, a lock its key or its lockpicks: another thing named is refused, not passed over for them ("You have
@@ -529,8 +529,8 @@ course, first aid and healing (Wounds over time); courage in a fight (Morale).
     a blade dulled (wear 32 up, "its edge dulled") a point less of its edge's impact, dull (128 up, "its edge dull") two, never under nothing; every actor's, its blows and thrusts as they were.
     **A weapon may break** (the book's Weapon Damage, Combat 12, every actor's): on a Block, weapon against weapon or shield (a bare part struck instead, H2, as ever), the lower Weapon Quality tested first (the attacker's at a tie), the other only if
     that holds: three dice over it and it's destroyed; on a blow at something hard (iron, stone: what its edge can't bite, the door's wood not; the character's, a creature's own is never hurt by it) the same, the weapon alone.  Quality: the book's table (a sword's 12, a dagger's 11, a club's 9, a kite shield's 14)
-    *(new, for review: and its make, its quality 0-9 read as the book's table's �4 about 5; a tool, none: no test)*; by their own die, the game's others roll as they did; none on the book's optional partial damage.  **Broken**: "Your sword breaks!", "The bandit's sword breaks!"; it falls as a "broken weapon" (useless: soft to swing, a farthing's scrap), so no blow's made with it; a creature to its fists.  (gear.c's row_of, o_pc_side, o_pc_wield;
-    rshouse.h's RS_HOUSE_SWING; choose.c's wield; resolve.c's tool_ok; dq0w.c's door_work, swatted, in_hand.)
+    *(new, for review: and its make, its quality 0-9 read as the book's table's ±4 about 5; a tool, none: no test)*; by their own die, the game's others roll as they did; none on the book's optional partial damage.  **Broken**: "Your sword breaks!", "The bandit's sword breaks!"; it falls as a "broken weapon" (useless: soft to swing, a farthing's scrap), so no blow's made with it; a creature to its fists.  (gear.c's row_of, o_pc_side, o_pc_wield;
+    rshouse.h's HOUSE_SWING; choose.c's wield; resolve.c's tool_ok; dq0w.c's door_work, swatted, in_hand.)
 - **A creature defends** by dodging, or by counterstriking if it's better at that, as the book advises for animals;
   one holding a shield blocks with it if that's the best of the three, once a round (2026-10-29: the denizens' gear's,
   below; fight.c's defence).
@@ -580,7 +580,11 @@ course, first aid and healing (Wounds over time); courage in a fight (Morale).
   flee from.": the same words and no run whether a foe it can't see is near or none is, nothing given away; the words the
   house's, the rule the user's, 2026-11-03).  "pass" a round given up, defending (engaged, a round of the fight's tiring: fighting on's).  A walk as it's engaged goes as a disengage does: its first
   square stopping it if it's still in the zone, then on.  As it fights, either takes the fight over, its round out
-  first.  Prone, it gets up first, the move a round the later (the book's: Hands and limbs, below).  No foe's free blow (the book has none).  (dq0w.c's part
+  first.  Prone, it gets up first, the move a round the later (the book's: Hands and limbs, below).  No foe's free blow (the book has none).
+  Every actor the same (one16b's, 2026-12-01): its step out of an enemy's zone is its disengage's square, at its walk
+  (not hurried), told seen by the character's own words the other way round ("The bandit backs away from you.", fleeing
+  "breaks away from"); its half-move more its next steps, its mind's.  A weapon drawn or taken up by an actor engaged is a
+  grope as the character's ("The bandit fumbles for their sword.": its round wasted).  (dq0w.c's part
   26.)
 - **The fatigue rates** (the user's, 2026-10-21: running more than strenuous work, sprinting more again; the book's,
   Combat 6 and Skills 6): Moving and tiring, above.
@@ -638,6 +642,47 @@ course, first aid and healing (Wounds over time); courage in a fight (Morale).
 - **Health in words,** for every ruleset: fine with no injuries; hurt while the injury points are under a third of
   the Endurance; badly hurt under two thirds; critical past that; down when senseless or in shock.  (dq0harn.c's
   health_of.)
+
+## Grappling *(2026-11-09: the user's "full HarnMaster grappling rules: grapple attacks, holds, throws, pins, chokes, breaking free"; as built, for review: DECISIONS.md's)*
+
+- **A grapple is an unarmed attack at a denizen beside the character** (the book's, Combat 8-10: a melee attack at
+  one engaged): "grapple the goblin", "wrestle it", "hold the goblin" (a denizen beside of that name: else a thing
+  held, as ever), "tackle it" and "throw the goblin" (a throw), "pin it", "choke it" ("strangle", "throttle"); one
+  out of reach, "go up to it first".  Its bare hands, its Unarmed skill (opened by it, as a weapon's is).  Each
+  is a round, fought on as a blow is till its move is done: a hold first if it doesn't hold it already, then the move.
+  Holding one, the character doesn't fight on by itself (a hostile one striking at it isn't fought back unasked): its
+  next move is the player's.  Of several of a name beside it, the one it grappled last ("choke the rat": the one pinned).
+  "Let go" ("let go of the goblin") lets go; so does moving off (a walk, a step, a climb, a flight, closing with
+  another: "You let go of the goblin.").  (blows.c's grapple; the world's wfight.c; the referee's grapple.c,
+  RS_ATTACK's RS_GRAPPLE.)
+- **Every move an opposed test,** the attacker's against the defender's: the attacker wins only by a success better
+  than the defender's level (the defender has the ties); a size's difference two steps (the bigger the better: the
+  character's 4, a giant rat's 2); one that can't resist (senseless, in shock, asleep, unaware) doesn't test.
+  - **A hold:** Unarmed against the defender's Unarmed or Dodge, the better (a prone one four steps the easier, as a
+    blow's).  "You seize the giant rat and hold it fast." or "...but it twists free."
+  - **From a hold, a throw, a pin or a choke:** Unarmed against its Unarmed or Strength (five times), the better.
+    Thrown: it falls (its next turn getting up, the book's Rise), and the fall hurts it, two dice of blunt impact
+    (the sizes' difference a point a die) at a place the middle's strike table gives, its armour off it; the hold's
+    let go as it's thrown.  Pinned: it's laid down and held there.  Choked (a pinned one two steps the easier): its
+    Endurance tested (three times it), ten less each round it's been choked before in this hold; failed, it falls
+    senseless (the book's shock rolls till it comes round, a minute at least), and the hold's let go.  Bones that move have no breath
+    to stop.  Failed: "The giant rat resists your hold.", still held.
+- **Held, a denizen can't move:** anything its mind sends but a wait or a blow (a step, a dash, getting up, a climb,
+  a door, a thing taken) is instead its try to break free, its round: its Unarmed or Strength, the better, against
+  the holder's Unarmed (pinned, four steps the worse, and a blow too is a try): "The giant rat struggles in your
+  grip." or "...breaks free of your grip."  Held but not pinned, it strikes as it would, four steps the worse.
+- **Let go as either falls senseless or dies,** or the held one's gone or apart (it can't walk away; the character
+  can).  A hold isn't kept in a saved game.
+- **Any body holds and is held by the same rules** (one16b's, 2026-12-01: the one-path rewrite's step 8, WORLD-MODEL.md's
+  Ac6): a creature grapples by its nature (the user's: kinds that seize, the bestiary's constrictors and grapplers (its
+  arms crush), folk fighting unarmed (their own things, none a weapon, none let fall in reach) try a hold instead of a
+  blow; the rest never): a hold first, then a pin, then a choke, as its hold stands (the world's GM_SEIZE).  Held, the
+  character's walk, a step, a climb, a door, a thing taken (anything but a wait, a look, a turn, a noise or a blow) is its
+  try to break free, its round, as a held denizen's is; pinned, a blow too.  Every hold one per holder, let go as either
+  falls senseless or dies, or moves off: "The lindworm seizes you and holds you fast.", "You break free of the lindworm's
+  grip.", "The bandit lets go of you.".  A creature down gets up first, a hold's round its rise, as a blow's.
+- **The null ruleset's,** simply: a flat test at the steps for every move (the held one's, pinned, four steps the
+  worse); a throw and a pin lay it down unhurt; the third round of a choke leaves it senseless a minute.
 
 ## Throwing
 
@@ -814,14 +859,14 @@ more.  Those that can stop part way do (a denizen's things between sections, the
 between their passes, the senses' sound pulse for an Enter), and the first of them all look at the keys as they fall due.  *(2026-11-06, new, for review: the denizens held too.)*  The denizens' own work holds back from the first key as
 well, so none of it shares the CPU with an Enter's parse: a denizen's intents (its steps and blows, not only its things),
 the minds deciding (dq0d), and the senses' answer to a mind's ask (dq0p; it had copied its part 6 in as an Enter came,
-90,000 cycles of an answer's first letter).  All three from the line's first key (the hub's ui_kt, hub.h's KEYS_OUT), 600
+90,000 cycles of an answer's first letter).  All three from the line's first key (the hub's ui_kt, the one give-way's, gw.s), 600
 ticks at most *(2026-12-24: each had its own three seconds from when it next looked, the minds 30 of the game's tenths,
 under a second at the normal pace, so a mind waited for its own and then for the senses': seven seconds)*; the Enter's command then
 holds them again, 30 of the game's tenths for the minds (GIVE_WAY's: 0.9 of a second at the normal pace), half a second for the senses, a quarter second for the intents.
 The character's walk doesn't wait for keys: its next step waits only from an Enter till that line's command is given, a
 quarter second at most (ui_first's), and never for a blow; its own look is the answer.  So typing holds the denizens still
 three seconds at most.  A long line typed slowly or a steady typist can't starve them: three seconds at most (600 ticks,
-KEY_HOLD, from the first one held back), then a pass of the world's loop goes free and whatever's due runs through, the keys not
+GW_KEYS, from the line's first key), then a pass of the world's loop goes free and whatever's due runs through, the keys not
 stopping it.  An Enter does, its answer first, but once: the next free pass runs through an Enter too (that one answer behind
 it), or a steady typist's Enters would stop a denizen's things every time, drawn again from the start.  Then they hold back again.  A line emptied (Ctrl-U, Backspace) lets them go at once.  At the turns pace nothing holds back: that
 game turns on its seed and commands alone.  A line that takes longer than the three seconds to type may still meet a job
@@ -913,7 +958,7 @@ world's answer follows.  The word is said before the world's asked, and holds wh
   small").  The denizens (the plan's step 4) take theirs from the same capitals, given before the things' in a look.
 - **A capital where a thing's name goes**: "take D", "take D from C", "take 5C" (its count): fewer there than asked, told
   and the rest taken ("There are only 3 there; you take them all.", "...; you take both.", "There is only one there; you
-  take it."), as for a count of any name ("take 5 rations"); put down, "You have only 2; you put down both."  A count by
+  take it."), as for a count of any name ("take 5 rations"); put down, "You have only 2; you drop both."  A count by
   the letter of one of several alike (not a lot) takes that one, then others of its kind, the most to hand.
 - **Denizens lettered first** (the user's: "capital letters for in-the-environment things (items and denizens ...) with
   denizens numbered first (designators only for seen items or creatures)"; the plan's step 4): each denizen seen (not one
@@ -975,7 +1020,7 @@ world's answer follows.  The word is said before the world's asked, and holds wh
   twice, last of all (after the timesense), so the rest of the character's dice fall as they did; any of the six may
   come, the kobolds' clawmark too.  hmchar says them after the profile ("Tongues: common 62, khuzdul 12. Scripts: ardic
   83, delvic 83, sunglyph 83."; one with none open, "Scripts: none."); C's hmchar, hmchar.fs and hmchar.hl alike (the
-  same dice from C and HyForth; hylang's can't be seeded).  The referee keeps them (dq0harn.h's tongues), says them on
+  same dice from C and HyForth; hylang's its own: hmchar.hl -s seeds them, random-seed).  The referee keeps them (dq0harn.h's tongues), says them on
   the sheet at their ML (the line after its skills), and writes them back into the save; the account reads them and
   writes them back, and practises them (Between dungeons, below).  **Eight past its own at most** *(new, for review:
   2026-11-06, the plan's step 12)*: the book's most is six (a Save-K'nor cleric's church tongue, a second and a third
@@ -1185,7 +1230,11 @@ climb's test to hold on).
   engaged.  A blow's close-in ends in its target's zone, beside it, and the blow is struck; engaged by another first,
   no blow, and the player says what next (a hostile one fought: Fights' fighting on).  Engaged already, a blow at
   one out of reach isn't closed with (the user's).  The denizens move by the same rule: one coming at the character
-  stops in its zone.  Not used: the book's
+  stops in its zone; and every mover's square has zones (one16b's, 2026-12-01): an actor's step into the zone of an enemy
+  of its (the character, if it's hostile or unfriendly to it; another actor, its foe or one whose foe it is: the minds'
+  target, or a rival faction's met) is the engage initiative test between the two, any pair; its attack begun at another
+  actor told seen as the character's ("The bandit closes with the giant rat."), heard at a bout's start alone ("You hear
+  fighting ahead.", the user's, 2026-12-01).  Not used: the book's
   long-reach weapons' two squares (not built) and its reaction zones (the game's 30 feet stands for
   them: a hostile seen that near stops a long task).  As built: a close-in's target
   struck at the character as it comes beside it is no stop (it's the fight it went for: the character's blow follows);
@@ -1489,6 +1538,17 @@ words):
   "You unstopper the flask of oil.").  Closed: nothing put in it or taken out, nor out of anything in it ("The sack is
   closed."); what's in it not seen, nor listed in what's carried ("a sack (closed)"), but weighed with it.  A lantern
   filled from a stoppered flask: unstoppered as it's poured and stoppered again, nothing asked (the fill's own time).
+- **A flask of oil is a vessel** *(the user's H16, 2026-11-21)*: a pint of lamp oil in it as it's made, a liquid as a
+  vial's (found lying, some of it dried, as its fuel was); emptied, filled with anything a vessel holds, a lantern filled
+  from the oil in it.  The flask alone under a quarter pound (nothing to the load: the old flask's pound its oil's), its pint of oil a pound; its worth as it's bought, full (2 pennies:
+  the outfits', the market's), empty or not.
+- **Lamp oil poured out lies on the floor** *(the user's H15, 2026-11-21, for review: its times the house's)*: a pool
+  where it's poured ("You pour the oil out of the vial: it pools on the floor."), an hour, then soaked away.  Slippery:
+  every actor stepping into it keeps its feet by the book's stumble roll (P_STUMBLE, as a thing in the way in the dark:
+  4 steps), or falls, prone ("The bandit slips in the oil on the floor, and falls."); one fallen in it carrying a naked
+  flame (a torch, a candle: not a lantern's, behind its glass) sets it alight, as a naked flame lying in it does, looked
+  at each minute.  Alight, it burns two minutes, then it's gone: the character in it, or stepping into it, burnt (a
+  burn, 2d6, the firedamp's harm).  At most three pools at once, the oldest's room the newest's.
 - **Locks:** a chest has one (its lid's); a found chest is locked one time in three (by its number, no dice).  Picked
   with lockpicks to hand (P_PICKLOCK, as a door's lock: a minute a try, 1 step harder and 1 more for every 3 of its
   make; no picks, refused), or forced (P_FORCE: a wooden one at no steps, another 2 harder, and 1 more for every 3 of
@@ -1788,6 +1848,29 @@ hand's (Combat 3), the fumble and stumble rolls (Skills 21-22) and a grievous li
   in your left, the torch in your right."), refused if a thing's in both, or a hand to go to is useless.  A second's
   work each (10 tenths).  What's carried, a look and an examine say which hand ("a torch (lit), in your left hand",
   "Your spear is in both hands.").  (things.c's part 48; main.c's hand_said, limbs_cmd.)
+- **Where a thing's worn** *(the user's, 2026-11-10: "Wearing should extend to rings, necklaces, earrings, and other
+  jewelry, as well as scarves, and should keep track of where worn (as should all worn items that can be worn in more
+  than one place)"; rings by the hand, four a hand, the user's; the rest new, for review: DECISIONS.md's)*: a thing of
+  a kind worn in more than one place is worn at one, a HarnMaster location (and its side; earrings a pair), its item's
+  own (its sn: items.h's WP_*).  The kinds and their places (kinds.c's wplaces), the first each one's place unsaid: a
+  ring the hand; a brooch the breast, a shoulder, the neck; a necklace and a pendant the neck; a talisman the neck, a
+  wrist; a scarf the neck, the head, the face, the waist; earrings the ears.  How many one place holds, of all of them
+  worn there (kinds.c's wroom): a hand four, the neck three, the breast two, a wrist two, the head, the face, the
+  waist, a shoulder and the ears one (the ears a pair).  A ring with no hand said goes on the off hand, then the main
+  hand once that's full ("There's no room left on your hands for the ring."); a place said that's full, or one the
+  thing isn't worn at, refused ("There's no room left on your left hand for the ring.", "You can't wear the ring
+  about your neck.").  Said with wear, don, put on, or put on a part of the body: "wear the ring on my left hand",
+  "don the brooch at my left shoulder", "put the scarf on my head", "wear the scarf over my face", "put the necklace
+  around my neck", "wear the earrings in my ears" (the parts read after "my": head, ears, face, neck, throat,
+  shoulder, breast, chest, waist, hand, finger, wrist; "put the ring on my pack" still a put).  Told by place: the
+  inventory "(j) four rings, on your left hand", "(p) a scarf, over your face"; a look "Your scarf is worn on your
+  head."; a denizen examined "earrings in its ears, a ring on its right hand" (a denizen's place drawn by the thing's
+  own number from those its kind's worn at: the sn of a denizen's thing is the stratum it's filed in); "take off the
+  ring", rings on both hands, asks which by place ("Which one? (E) a ring, on your left hand, (F) a ring, on your right
+  hand"; "right" answers).  Wearing a ring picks one not worn; taking one off, one worn.  Everything else worn (clothes,
+  armour, a cloak, a pack, a belt, a slung shield or bow) is worn the one way, one of a kind, as before.  The place is
+  kept in the save (the item's own) and into the next dungeon (kit.dat's).  No armour: a ring under a gauntlet, a
+  scarf under a helm.  (things.c's don, wworn.c, part 107; worn.c, the UI's.)
 - **The main hand** is the referee's (its summary's limbs: HarnMaster's by the medical traits): the right, the left if
   it's left-handed; ambidextrous, the right, with no off hand.  The book's arm missing or deformed (Character 9: no
   work that needs both hands) makes its off arm the useless one, the house's choice of which.  (gear.c's limbs_of.)
@@ -1796,7 +1879,7 @@ hand's (Combat 3), the fumble and stumble rolls (Skills 21-22) and a grievous li
   better of two" (an earlier draft): a sword in the off hand and a torch in the main, the torch strikes, till
   the player says "with the sword".  A thing named strikes in the hand that holds it (the main hand's first, if both
   hold one of its kind), or the hand said ("attack the rat with the dagger in my left hand": taken into that hand
-  first, if it isn't there).  (choose.c's wield, RS_WIELD's x[0] the main hand's; the hub's pc_shand.)
+  first, if it isn't there).  (choose.c's wield, RS_WIELD's x[0] the main hand's; the world's fshand, RS_ATTACK's hand.)
 - **A thing in one hand, the book's one-handed penalty** (Combat 3's HM: a spear's and a staff's 10; the game's tools
   none, a pick or a shovel always in both); **a weapon in the off hand, the book's 10 more**, but a shield's, and none
   if it's ambidextrous.  (gear.c's hand_pen.)
@@ -1907,7 +1990,7 @@ the game (world.dat).  Every ruleset's but the test itself (the referee's).  Eac
 - **The test** (rs.h's P_BEARING): Awareness, or Mining if the character's is the higher (a miner knows tunnels).  The
   book has no skill of direction: an Intelligence roll was the other candidate, but keeping count of the turns is
   attention more than reasoning; Survival is the outdoors' (the sun, the stars), of no use below.  Its dice the
-  bearings' own (rshouse.h's RS_HOUSE_BEARING), so the game's other tests roll as they would without it.  (dq0harn's
+  bearings' own (rshouse.h's bdice), so the game's other tests roll as they would without it.  (dq0harn's
   bearing.c; dq0null's flat odds.)
 - **When it's asked:** at a move's end, after a walk along a passage that bent (each turn between two of the
   passage's squares a bend: the walk's beats' WB_TURN), or across a room in the dark (felt across, not seen: two of
@@ -2396,7 +2479,8 @@ table, the healing roll, the infection's and the shock's rolls); what the house 
   bonus with the treatment to hand.  *The house's*: bandages for a dressing; a knife or a dagger and bandages for
   surgery (no needle and thread in the catalogue yet: the blade and the bandages stand for them); a compress's cold
   water and a splint's stick taken as found; the tourniquet anything to hand (a strip of cloth, a belt), its +50
-  always.  A dressing and surgery use a bandage up if it has one (the things' IO_USE).  The wound's healing rate after
+  always.  A dressing and surgery use a bandage up if it has one (the things' IO_USE), the bonus by the bandage's
+  grade, and the dressing's kept on its wound: Bandages and dressings, below.  The wound's healing rate after
   it (the sheet's "tended"), told plainly ("It's well tended.", "It's tended, roughly.", "It's badly done."); the book's
   one treatment roll a wound.
 - **Treating itself** (Physician 2: one not in shock may treat its own minor and serious wounds, not its grievous
@@ -2447,6 +2531,59 @@ table, the healing roll, the infection's and the shock's rolls); what the house 
 - **The null ruleset's simple way** (dq0null.c): no bleeding, no shock, no venom; first aid five minutes a wound, each
   tended once ("You clean and bind a wound."); a wound healed each seven hours' rest if it's tended, each twenty-one
   hours' if not ("A wound has healed.").
+
+### Bandages and dressings *(2026-11-10: the user's "A bandage's location should be known, and different material should have different suitability as bandage material", "differing effectiveness (for material type and cleanliness)"; dressings soil over days and are changed; wash, not boil.  As built, for review: DECISIONS.md's)*
+
+The book says only that a dressing wants bandages (Physician 3's Treatment table, its bonus the treatment's); what
+the bandage is, and where it goes, are the house's.  (The referee's dq0harn/dress.c, overlay 9: first aid moved there
+from heal.c whole; the world's dq0w/wcloth.c, part 107.)
+
+- **Cloth** (items.h's materials): linen, wool, silk, and hemp and sacking (MT_CLOTH: rope, a sack, paper, clothes,
+  a gambeson).  Linen: a shroud, bandages, a surcoat; wool: a cloak, a blanket, a robe.  The look's words "made of
+  linen"; a cloth's wear "frayed".
+- **A cloth's cleanliness** is its wear (its record's byte, no room more): under 32 clean (bought, the kit), 32-127
+  worn, 128-254 soiled, 255 bloody.  The inventory's "(worn)", "(soiled)", "(bloody)"; a look's the same.  Where it
+  comes from: linen, wool and silk found lying in the dungeon are soiled as they're first made out (make_own's); a
+  garment torn up is worn at best (it's been worn); a shroud, and a denizen's bedding (a faction's, not worn), soiled.
+  Bandages' lots join only of one cloth and one cleanliness (join's: each band's own wear, 0, 64, 192, 255).
+- **A bandage's grade** (0-9, the referee's tool digit, the world's s_tools: "+bandage9"): its cloth's suitability,
+  linen 9, silk 7, wool 5, hemp 3, the rest none, by its cleanliness, clean the whole, worn 0.7, soiled 0.3, bloody
+  none (a linen one worn 6, soiled 2; a wool one clean 5, worn 3; hemp clean 3, worn 2).
+- **The treatment's bonus** (a dressing's, surgery's): the table's, scaled by the best bandage to hand, of 9 (linen
+  the whole, hemp a third, none or bloody nothing).  The dressing uses up a bandage of that grade (the reply's
+  "bandage9", the world's use_key: a lot of that grade).  A tourniquet, a compress, a splint want none.
+- **The dressing kept on its wound** (the referee's pc_dr, a grade a wound and its cloth, in step with the wounds; its
+  file's "dressed" line, each dressing's grade, where it is and its cloth, read back onto the first wound there): the
+  sheet names the cloth and how clean it is *(the user's, 2026-11-11)*, "left forearm S2 (stab), tended, dressed in
+  linen, clean" (its grade the cloth's whole), "dressed in linen, worn" (0.7 of it or more), "dressed in linen,
+  soiled" (less: as it went on, or by the days); the cloth is the bandage's, the world's tools' letter after its grade
+  ("+bandage9S": R hemp, S linen, T wool, U silk), the first lot of the best grade, the one the world uses up.  A
+  dressing kept from before its cloth was (an old file's) is said by its grade as it was: "dressed, clean" (7-9),
+  "dressed" (4-6), "dressed, poorly" (0-3), "dressed, soiled" (the days').  Not an inventory item.  The days between
+  dungeons soil it as the dungeon's do *(the user's, 2026-11-11)*: the account's each day (dq0acct's body.c, at rest,
+  on the road, in town), the line read and written back by the account; no word of it in the account, the sheet says
+  so; a fresh one is put on in the next dungeon ("change the bandage", bandages bought in town).
+- **Soiling** *(the user's)*: at each day's mark a dressing on a serious or grievous wound loses three grades (after
+  that day's rolls), told once it's soiled ("The dressing on the serious stab to your left forearm (S2) is soiled: it
+  wants changing."); a minor wound's never.  The healing roll's bonus (the book's none) by the dressing: +5 clean
+  (7-9), none fair, -10 soiled or poor (0-3), so the infection's critical failure the likelier.  Creatures have no
+  dressings kept: their treatment's bonus alone, never infected (as before).
+- **Changing it**: "change the bandage on my arm" ("change the dressing", "change my bandage"; commands.verbs' words
+  for tend, the line's "change" the referee's * on the part said): five minutes as a tend, no new treatment roll, the
+  wound tended that wants a dressing at the part said, one dressed first; the fresh bandage's grade on it ("The fresh
+  dressing is on."); the old one kept, a bloody bandage of its own where the fresh one came from (at its feet, if that
+  was in hand).  None clean to hand: "You have no clean bandage to put on it."
+- **Tearing cloth up** ("rip", "tear", "tear up", "rip up", "cut up" X [with Y]: one verb, VB_RIP_OBJECT, the world's
+  IO_RIP): the cloth made bandages where it is (its kind made bandages, a lot: its material, its make and its
+  cleanliness kept).  How many: a sheet's or a blanket's or a robe's 8, a gambeson's 8, a shroud's, clothes' or a
+  cloak's 6, a surcoat's 4, a towel's 3, a scarf's or a sack's 2, never more than its weight (a quarter pound each).
+  A minute a bandage with a blade (a knife's, a sword's: the one said, else any carried), two by hand; wool and a
+  gambeson only with one ("too stout to tear by hand"); leather refused ("Leather won't do"); rope, net, paper not; one
+  worn, or with things in it, refused ("You'd have to take off the robe first.").  A timed wait, not a long task.
+- **Washing** ("wash X": rip's verb, its request the word's, IO_WASH) at running water or a well beside (not still
+  water: "too foul"), three minutes: a soiled or bloody cloth worn again, never clean ("fit to use again, if not new");
+  of those of its name carried, a soiled one first.  *(The user's: no boiling till there are fires.)*  Wet things aren't
+  kept.
 
 ## Outfits *(2026-10-27: drafted for the user to review)*
 
@@ -2791,7 +2928,7 @@ roll (SOUND.md's rule, D9: tuned by ear later), and tests Stealth where the book
   critical success 0 (no one hears it), a marginal one 1, a marginal failure 2 (as a walk), a critical failure 3.
   Low the easier: crouched a step, prone two (the book's cover).  The grade is secret, as the GM's roll; nothing's
   told of it.  The null ruleset's flat odds the same way.  The test has dice of its own (rshouse.h's
-  RS_HOUSE_QUIET, as the
+  rshouse.h's QUIET_IN, as the
   bearings' have), so the game's other tests roll as they did whether anyone creeps or stalks.
 - **The denizens' stealth** *(for review)*: a hostile hunter by smell (its nose 6 or more, kinds.txt's: K_NOSE)
   coming at the character stalks it: its Stealth tested as it begins (the denizens' slot, RS_TEST with the actor:
@@ -3048,17 +3185,20 @@ The book has an ally fetch nothing and says little of gifts: Rhetoric "in the ta
 - **Drowning** *(the book's)*: the breath held Endurance times 10 seconds (the null ruleset's two minutes); under
   longer than that, it drowns: dead (the bodies' time, RS_TIME's x[2] 3: "You drown.").  The house's: there's no one
   to revive it, so it's death at once rather than the book's Endurance times 20 seconds.  Coming up again is told
-  ("You come up, gasping.").
+  ("You come up, gasping.").  The dead hold no breath and never drown (the user's, 2026-12-08: "The dead don't
+  breathe: bad air and deep water don't harm them, and they neither leave bad air nor make for the surface").
 - **Hunger and thirst** *(every ruleset's: the book has none; the user's of 2026-10-21, DECISIONS.md's)*: counted in
-  minutes of want as the bodies' time goes (the referee's, every one's the same rules, rswant.h: the world tells it the
+  minutes of want as the bodies' time goes (the referee's, every one's the same rules, rf/want.c: the world tells it the
   minutes gone, a minute at a time while anything's to tell, else as its next level could come; twice as fast at
-  vigorous work: running, fighting, swimming (whatever its pace: wtend.c's pc_swim), digging, climbing).  Thirst: thirsty at 8 hours, very thirsty at 16, parched at 24, dying of it
+  vigorous work: running, fighting, swimming (whatever its pace: wtend.c's, its dwater's swim), digging, climbing).  Thirst: thirsty at 8 hours, very thirsty at 16, parched at 24, dying of it
   at 48, dead at 72.  Hunger: hungry at 8 hours, very hungry at 24, starving at 3 days, wasting away at 10, dead at
   30.  Each told as it comes ("You're getting thirsty."), a long task (a wait, a sleep, a walk) asked about then, soft
   ("Keep waiting?"), as another soft interruption is, shown on the status line once it matters ("thirsty",
   "hungry"; the referee's news, RS_DESCRIBE b 4's).  The want's fatigue (HarnMaster's): no level at the first, then 1, 2 and 4 fatigue
   levels for each of hunger and thirst, not rested off until it eats or drinks (HarnMaster's: a fatigue level the
-  universal penalty's, in every test; the null ruleset none).
+  universal penalty's, in every test; the null ruleset none).  Kept with the game by the referee, in the character's
+  file (its levels as last told and their fatigue with them: a game carried on tells neither again; step 12's); a
+  dungeon begun with none (fed between, the account's).
 - **Eating** *(every ruleset's)*: a day's rations is three meals; "eat" takes a meal (five minutes), eight hours of
   hunger off; a new day's ration begun (one of the lot used up) when the last one's meals are eaten.  Not hungry
   (under two hours of want), refused.
@@ -3377,7 +3517,7 @@ incubation, a universal penalty of 20 till healed).  What the house adds, every 
   factions to say who uses them); food that's spoiled (the book's critical failure tasting it: food found, the market's).
 - **The diseases** *(for review)*: the flux (still water drunk where it stands: a pool, a puddle, a cistern; or from a
   waterskin filled from it, the same risk at each drinking: the user's, 2026-11-03, the skin's water marked, and a skin
-  topped up with it foul all through, *the house's*; a stream's running water and a well's clean; C5/H4, a day's incubation), rat-bite fever (a giant rat's bite that wounds: C5/H4,
+  topped up with it foul all through, *the house's*; a stream's running water and a well's clean; a sip of it, "taste the water", a tenth of a drink's dose: the Contagion test only one time in ten (d100 10 or under), *the user's, 2026-11-11*; C5/H4, a day's incubation), rat-bite fever (a giant rat's bite that wounds: C5/H4,
   two days), grave rot (a ghoul's bite or claws that wound, the bestiary's grave-wight's: C4/H4, seven hours).  Caught,
   nothing's told (the character doesn't know it's caught something) till its incubation's over: "Your belly gripes and
   cramps: you have the flux.", "A fever's on you, and the old bite throbs.", "A wound the ghoul gave you festers: a
@@ -3388,7 +3528,7 @@ incubation, a universal penalty of 20 till healed).  What the house adds, every 
 - **A remedy** *(for review; built 2026-11-02: the market, entertaining and remedies, below)*: an antidote taken makes
   the toxin's rate the better by its power (a theriac 2), the lindworm's numbing venom only by a strong one (afflict.c's
   o_aff_cure, by remedy: "drink the antidote"); a remedy the disease's.
-- **The air** *(every ruleset's, rsair.h; its figures for review)*: blackdamp (stale air, too little in it to breathe:
+- **The air** *(every ruleset's, rf/air.c; its figures for review)*: blackdamp (stale air, too little in it to breathe:
   choke-damp, a mine's CO2), whitedamp (a fire's or a blast's smoke: carbon monoxide, poison that gives no warning),
   firedamp (marsh gas, in the coal and shale beds: it burns).  Strength 1 a little to 3 much.  Blackdamp felt at once:
   1 short of breath (a fatigue level; stale air never kills), 2 gasping (2 levels), dizzy at ten minutes (4), the legs
@@ -3416,12 +3556,13 @@ incubation, a universal penalty of 20 till healed).  What the house adds, every 
   dig into a pocket's rock comes into it as it steps there.  *Not yet*: old mines' own (their works still to come), the
   angles' diagonal ways and the draughts meeting.
 - **The denizens** *(for review)*: they know where the air's bad and keep out of it (the minds' steps, their placing,
-  their roaming: dq0d.c's wades), the dead too.  *Not yet*: one that blunders in (hunting the character into it) choking
-  or dying of it; their own poisons and diseases (none bites another; a lair's sickness spreading among its folk, by
+  their roaming: dq0d.c's wades), the dead too.  One in it is exposed as the character is and leaves it first, a beast
+  fleeing it hurried, folk walking out (the user's, 2026-12-07 and 2026-12-08: step 12's).  The dead don't breathe:
+  bad air doesn't harm them, and they don't leave it (the user's, 2026-12-08).  *Not yet*: their own poisons and diseases (none bites another; a lair's sickness spreading among its folk, by
   the clock, at need, the plan's); the explosion's harm to those near.
 - **The null ruleset's simple way** (dq0null.c): a poison sickens it a while (a dart's or a smear's half an hour a point
   of its dose, spoiled food's two hours: "You feel sick: there was poison in it.", "The sickness passes."), the flux
-  caught on a flat test shows a day on and lasts three; neither kills; the air rsair.h's, its levels none.
+  caught on a flat test shows a day on and lasts three; neither kills; the air rf/air.c's, its levels none.
 - **What it costs** *(the emulator)*: the air's looked at only as the character steps in a chunk that has a pocket, or
   out of one (part 73's, the water's, swapped in as wading is); the minds' steps a chunk's pocket's test each.
 
@@ -3580,6 +3721,22 @@ through most soil; the Khuzdul and the Gargun dig their halls.  It gives no rate
   to corner seven, rubble two; the hole kept as it goes (the change record DUG, the character's: the character can
   go on with a hole a denizen began, and the other way about); through, the square a passage (a diagonal's corners
   cut, as the character's).
+- **One code** *(the one-path plan's stage 2, digging, 2026-11-23: the user's "the player and any agent's interaction
+  with the world are handled the same, in all cases")*: each spell, the character's and a tunneller's, is the world's
+  one spell (dq0w.c's dig_spell): the act table's dig row its time (ten minutes) and its noise; the referee's test by
+  the digger (actor 0 the character, else the actor's own sheet) with the tool that suits best among what it has, the
+  referee's rate and wear (rshouse.h's house_dig: the world's own copy of the rates is gone, so a swapped referee's
+  rates reach the denizens too); the rock's hardness; poor rock coming down; the tool worn (a denizen's own pick
+  dulls as the character's does). What a denizen has to dig with is its own things (a pick, a shovel, a spade, a
+  mattock, a knife or a blade; a chisel only with a hammer to drive it) and a burrower's claws (the referee's table's
+  claws row, the house's numbers above), told the referee by their keys; bare hands too, in soft soil, as the
+  character's. It's asked, as its dig begins, whether anything it has bites (the character's own question as a dig's
+  begun), and gives up for five minutes if nothing does. A hidden door is dug at as the wall it seems, by any
+  digger, and found as its facing comes off: found for every one ("The dwarf miner strikes a door behind the
+  facing.", or heard as its digging); the character's own find is handled as a search's. A builder's work reads the
+  act table too (its hang and wallup rows: a spell, an hour). *Not yet*: a denizen tiring by its spells (the one body
+  clock, to come), the roof's harm on a denizen (the world's harm for an actor, the step's branch), a denizen digging
+  down (when a mind wants a shaft: ASSUMED.md's G1).
 - **A creature's test** *(the house's, both referees)*: the bestiary has no Mining, so a creature's dig is its
   Strength times five (HarnMaster's, its sheet's: as its Stealth is its Agility times five), its injuries' penalty off
   it, on dice of its own (moving quietly's: the game's other rolls as they were); the null ruleset's flat odds.
@@ -3637,6 +3794,17 @@ through most soil; the Khuzdul and the Gargun dig their halls.  It gives no rate
   passage, only on a dig's face, so it would change nothing), the materials as things (timber, a door's leaf, stone
   carried), the spoil as a thing (rubble beside the way: no such thing in the catalogue yet), harm from rock falling
   on a denizen, a mine past its home's chunk.
+- **Building, every actor's** *(the user's, 2026-11-23: "The character builds anywhere, with materials"; the house's
+  reading of it, for review)*: the character and a builder hang a door and wall up a way by one code (dq0w/wbuild.c).
+  "hang the door": the door it faces, broken down, its leaf mended and hung again (shut, its lock and bar whole, its
+  harm gone): the world has no door's leaf to carry yet, so a door is hung only where a broken one's leaf is.  "wall up"
+  (or "brick up"): the passage square it faces, no one on it and nothing lying there, a wall again; its stones the
+  spoil of that square's own digging (a way dug), else a square of rubble beside it (its stones taken, that square a
+  clear passage).  Each wants a hammer carried (a record's, away from the character, its kind's outfit, as its
+  digging's tools are), and the referee's test: Timbercraft for a door, Masonry for a wall (by the actor's own sheet;
+  a record's untested).  Gone badly, its time is spent and nothing's done ("The work goes badly: you leave it as it
+  was."; a builder's heard, not told as done).  Its time and noise the act table's hang row (ten minutes) and wallup
+  row (an hour, six of its spells): the character's a wait, its work done as it begins; a builder's on its ready.
 
 ## Denizens and doors *(2026-11-02: Phase 3C's one path; drafted for the user to review)*
 
@@ -3645,15 +3813,19 @@ These are the house's.
 
 - **The character's rules, every actor's:** a denizen opens, shuts, bars and unbars a door, forces it (its Strength,
   its own sheet's, against the door as the character's is) and batters it (each blow the character's attack at a thing
-  the door ignores, by its own weapon or body, off the door's body), by the character's code; its time its own.  The
-  code would let it set a bar and lock a door with its key too; no mind asks that yet.
+  the door ignores, by its own weapon or body, off the door's body), by the character's code; its time its own.  It
+  sets a bar as the character does (the widest it carries or has within reach), locks a door with its key, works a
+  window's shutters, bends its bars and works its pane out, and slams a door; an ally does any of them asked (lock,
+  bar, unbar, force, pick: 2026-11-21, the one-path plan's stage 2).
 - **No trap sprung** *(the house's; left for now, the user's, 2026-11-03)*: a denizen never sets off a door's trap as it opens it, as it never sets
-  off one underfoot.  A faction knowing its own traps (and being caught by another's) is a planned item; till then
-  none is.
+  off one underfoot.  (Built since, step1 and step2, 2026-11-23: every actor sets off a trap underfoot and a door's;
+  each faction knows its own traps underfoot, those in a lair of its folk's chunk, as the lair's placed, and another's
+  once one of it finds it (noticed, searched for); a winged body passes over a floor's traps, pits and spilt oil.)
 - **A lock picked** *(2026-11-02, the house's)*: a robber's kind (kinds.txt's ways r: a bandit, a kobold, a brown orc,
   their leaders) with no key to a
   locked door picks its lock, by the character's code (a minute a try, its test the lock's steps worse), two tries,
-  before it forces it; its tools its own (none in its things: the house's), its test by its sheet (the bestiary has no
+  before it forces it; only with lockpicks, as the character (2026-11-21: a bandit's purse holds a set; a kobold or an
+  orc has none, and forces), its test by its sheet (the bestiary has no
   Lockcraft: its Dexterity times five, as a creature's other tests; the null ruleset's flat odds).  Heard working at
   the lock 1 ("a faint scratching"), picked 1 ("a lock clicking").  Other kinds pick none.
 - **Hands** *(the house's)*: only a denizen with hands (a two-legged body, kinds.txt's) opens, shuts, bars or unlocks
@@ -3668,8 +3840,8 @@ These are the house's.
   far side (a round, its test by its sheet, P_LIFT six steps worse), two tries; then, hostile, it bends the bars
   apart (ten seconds' straining each, the bars' thickness the harder), two tries; then it gives up (and a tunneller
   digs round).  Against the character (fleeing, shy, or watching it, beyond the portcullis), from its winch's side it
-  lets it fall (no one under it).  Beasts work none.  Heard: winding and heaving 7, raised or let fall 8, bars bent 8.
-  Windows are left alone (to come: shutters, glass, a climb through).
+  lets it fall (no one under it).  Beasts work none.  Heard, every actor's (the act table's, 2026-11-21): winding 5,
+  heaving 7, raised or let fall 8, bars strained at 7, bent 8.  A window's climb through, to come.
 - **Shut against the character** *(the house's)*: one fleeing, shy, or watching the character shuts an open door
   between them (the character beyond it, within eight squares, no one in the doorway); fleeing, it slams it, louder
   (5, a door shut 3).
@@ -3720,7 +3892,9 @@ These are the house's.
 - **Lying down to sleep** *(the house's)*: a denizen asleep at its bed lies prone (a moment's), and gets up as it
   next acts (a step's or a blow's Rise, the referee's or the world's round, as one knocked down; else a Rise alone).
 - **A sleeper struck at** *(the book's Ignore, Combat 9; the null ruleset's two steps easier)*: a creature asleep
-  doesn't defend the blow that wakes it; prone, it's the easier struck as any prone.
+  doesn't defend the blow that wakes it; prone, it's the easier struck as any prone.  The first blow alone: it wakes
+  on it (a creature up and watching, the character's sleep stopped), every actor alike, the character as a creature
+  *(the user's K11, 2026-11-21)*.
 - **A body found on a record's rounds** *(the house's)*: one away from the character (not an actor), on watch at its
   rounds' place, that finds a body of its faction's not found yet within four squares: its faction's attitude to the
   character a step worse (as an actor's finding); the alarm raised out of the character's hearing: each of its
@@ -3944,7 +4118,7 @@ work, no figures).
 
 ### The town *(new, for review: the plan's step 11, 2026-11-06; the user's Q8, "A menu"; DUNGEON.md's the town)*
 
-The words (games/dq0town/town.txt) and every number are the house's; the book has the skills (Rhetoric, Intrigue: Skills 11) and the
+The words (games/dq0/town/town.txt) and every number are the house's; the book has the skills (Rhetoric, Intrigue: Skills 11) and the
 calendar, no town.  (games/dq0town, a program of its own; dq0acct's town.c.)
 
 - **When:** as the character comes into town after a dungeon, its account's first lines told (the days between, the walk, what it's
@@ -3976,6 +4150,22 @@ calendar, no town.  (games/dq0town, a program of its own; dq0acct's town.c.)
 - **The smith:** what wants seeing to, at the account's prices (mending a tenth of the price a tenth of its life, at most half; whetting
   a hundredth of its price a month), rounded up to the penny: "mend my sword", "whet the dagger", "mend all"; a new blade, town.txt's
   blades at their whole worth, haggled as the market's.
+- **The town's sellers** *(the user's, 2026-11-13: "Town prices should be determined by local availability, loosely based on what
+  the ruleset dictates (so if there is lots of local competition, maybe the range of prices is larger than you would get in a smaller
+  market where the range is limited)"; as built, for review: games/dq0/town/price.h)*: a town has as many traders, smiths, scribes,
+  sages and masters as its size gives: a big town (town.txt's kind) 4 to 6 of each, another 1 to 3, by the life's seed and the
+  dungeon's number.  Each asks its own price, its hundredths of the base drawn round 100, five either way for each of its kind there
+  (one: 95-105; three: 85-115; six: 70-130): where there's more to choose from, the prices go wider.  One of each is at hand a day (by
+  the town's days so far: another day, maybe another), so shopping round is going back another day (each visit a day, and its keep).
+  The market and the smith: "Today you deal with the second of Velmor's four traders." ("... smiths.": only where there's more than
+  one), the goods' worth (the catalogue's) and the smith's mending and whetting (the account's) as that one asks them, never under 85
+  hundredths: what the market gives, at most 63 hundredths of the worth haggled, stays under what any trader asks haggled (75 of its
+  own), so nothing's made buying of one and selling to another.  What the market gives for a thing is as before (the account's, half
+  its worth by its condition), and haggling works on the day's price as before.  The scholar's house: the ruleset's base (rsmeta.h's
+  meta_price: HarnMaster's the book's, below; the null's the same figures) as the day's scribe, sage or master asks it, to the penny,
+  a penny at least; the library's day its base alone (one library).  All of it by the life's seed and the dungeon's number, never the
+  dice: the same life, the same sellers, and every roll of the town's as before.  The account's own selling, restocking and mending
+  (for the character that goes straight on, or what the player left) at the base, as before.
 - **The inn:** what's said there: the rumours (step 7's), each its place and its road; once a town, the book's Intrigue test (its EML)
   listening a while: a success hears one more (the next themegen would have made: a place and a goal kind not heard yet, made then,
   about 13M cycles); a failure nothing more.  A rest: the days typed ("3", "a week").
@@ -4059,14 +4249,15 @@ dq0life's clues carried out.)
 The user's words (the plan's section 4): "collect clues and take them back to a library or to a scholar ... Each clue might be in a
 unique script that needs a specialist to help decipher, or time in the library if the character is literate", and "that makes scribes
 and scholars viable character classes".  The rest, and every number, is the house's unless it's marked the book's.  The words are
-games/dq0schol/scholar.txt's and the program's.  (games/dq0schol, a program of its own run by the town: HOUSE.md's town above.)
+games/dq0/town/scholar.txt's and the program's.  (games/dq0/town/schol.c, a program of its own run by the town, linked once per ruleset: HOUSE.md's town above.)
 
 - **Its writings:** as it comes in, the house tells what it has to show and what it knows of, the latest nine: "Your writings: 1 the
   journal; 2 a copy of the grave slab; 3 the worn plaque, left where you read it."  A writing is shown by its number or a word of it
   ("read 1", "have the journal read").  Only what's carried can be read here (the old writing, or a copy: the better condition of the
   two); one left behind can still be asked of (the other skills, below).  A visit is a day, as every place in town; what's done in it
   takes its own days on top, days at rest as the town's are.
-- **A scribe reads it** ("read 1"): a scribe's day is 3d (the book's scribe's 66d a month, Character 13, over its 24 working days),
+- **A scribe reads it** ("read 1"): a scribe's day is 3d (the book's scribe's 66d a month, Character 13, over its 24 working days;
+  the base: each of the town's scribes asks its own, the town's sellers above),
   for 1 to 3 days (a d3).  A writing in a dead tongue (its era 10 centuries ago or more: the book's Ancient column, Treasure 8, its
   tongue's old form, whoever speaks it now) wants a sage: three times the day, 9d, for 2d4 days, and only in a big town ("No one in
   Samvind reads the old ostari of the journal: the sages of a bigger town might.").  Its mastery 45 + 4d10 (a sage 50 + 4d10), the
@@ -4096,7 +4287,7 @@ games/dq0schol/scholar.txt's and the program's.  (games/dq0schol, a program of i
 - **A master's month** ("learn delvic", "learn sindarin"): the book's, Skills 11: a new script is opened at 70 + its skill base after
   a month's teaching by a master (the book's ML 90 or more), the month's 30 points spent on it; a foreign tongue after a month's
   teaching, all other development forfeit, at its skill base once (an alien family's, as hmchar's second tongue: the game's tongues
-  have no families).  So the month's practice is forfeit for each month with a master.  The price a sage's month, 84d (Character 13).
+  have no families).  So the month's practice is forfeit for each month with a master.  The price a sage's month, 84d (Character 13; the base: each master its own, the town's sellers above).
   "You study starric for a month with Master Selmen (84d): you can read and write it now (starric 82)."; a tongue, "You learn sindarin
   for a month from Hedrin, who was raised speaking it (84d): you speak a little of it now (sindarin 11)."  A big town's masters teach
   the game's six scripts and its tongues (scholar.txt's); another town's, ardic alone.  Two masters a stay at most, and eight past its

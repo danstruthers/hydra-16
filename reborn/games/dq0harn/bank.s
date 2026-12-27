@@ -11,16 +11,20 @@
             .import     popa, popax
 
             .include    "zeropage.inc"
-            .include    "../dq0/ovunpack.inc"    ; (The overlays read and unpacked: ovl_unpack)
+OVL_BANKS   = OVMAX                 ; (The game's library, ../dq0/dq0lib.inc: ovl_load, num)
+OVL_DOT     = 0
+.define     OVL_FILE "/dq0harn.ovl"
+            .include    "../dq0/dq0lib.inc"
 
 BANKREG     = $00                   ; The task's RAM bank register (written: the bank at $8000; read: that bank)
-OVMAX       = 8                     ; dq0harn.cfg's overlays (the 4th and 5th the swapped parts' images; the 8th afflict.c's)
+OVMAX       = OVLS                  ; dq0harn.cfg's overlays, the build's count (the 4th and 5th the swapped parts' images; the 8th afflict.c's; the 9th grapple.c's; the 10th a strike's and a fall's)
 SWDEPTH     = 8                     ; Swapped parts' calls in calls, at most
 DEPTH       = 16                    ; Overlay calls in calls, at most
 
             .zeropage
 ova:        .res        1           ; (.A and .X kept through a stub)
 ovx:        .res        1
+ovip:       .res        2           ; (Where a stub's numbers are: ovcall's)
 
             .bss
 _ovbank:    .res        OVMAX       ; Overlay n's bank: _ovbank[n - 1] (dq0harn.c's ovl_load sets them)
@@ -137,100 +141,80 @@ ovl_out:
             ldx         ovx
             rts
 
+; A stub's call (its jsr's: its number after it): the overlay put in, its function called, the bank put back, its
+; arguments and its value as they are.  The stub's overlay and its function's address are in three tables of a byte a
+; stub (the config's segments OVSTO, OVSTL, OVSTH) in overlay OVSTOV's bank, read with it in the window: a stub 4
+; bytes, not 6, the main RAM's room (fix2, 2026-11-24: the 59 stubs 118 bytes, ovcall 7 more), some 14 cycles a call
+; more.  (6 bytes: 11 before, its own ldy, jsr ovl_in, jsr and jmp ovl_out; some 30 cycles a call more for the main
+; RAM's room, 2026-11-11: ../dq0/bank.s's)
+OVSTOV      = 9                     ; (The stubs' tables in overlay 9's bank: dq0harn.cfg's OVSTO ...)
+            .import     __OVSTO_LOAD__, __OVSTL_LOAD__, __OVSTH_LOAD__
+ovcall:
+            sta         ova
+            stx         ovx
+            pla                             ; (The stub's jsr: its number follows it)
+            sta         ovip
+            pla
+            sta         ovip + 1
+            ldx         ovsp                ; (ovl_in's, here: the bank there kept)
+            lda         BANKREG
+            sta         ovstk,x
+            inc         ovsp
+            ldy         #1
+            lda         (ovip),y            ; (Its number)
+            tay
+            lda         _ovbank + OVSTOV - 1    ; (The tables' bank in the window meanwhile)
+            sta         BANKREG
+            lda         __OVSTL_LOAD__,y    ; (Its function)
+            sta         @go + 1
+            lda         __OVSTH_LOAD__,y
+            sta         @go + 2
+            ldx         __OVSTO_LOAD__,y    ; (Its overlay, put in)
+            lda         _ovbank - 1,x
+            sta         BANKREG
+            lda         ova
+            ldx         ovx
+@go:        jsr         $FFFF
+            jmp         ovl_out
+
 ; A stub: name() calls overlay ov's o_name(), its arguments and its value as they are (.Y isn't an argument of a
-; function that isn't variadic)
+; function that isn't variadic): its call and its number, its overlay and its function in the tables
+ovstubs     .set        0
 .macro      OVFN        name, ov
             .export     .ident(.concat("_", .string(name)))
             .import     .ident(.concat("_o_", .string(name)))
 .ident(.concat("_", .string(name))):
-            ldy         #ov
-            jsr         ovl_in
-            jsr         .ident(.concat("_o_", .string(name)))
-            jmp         ovl_out
+.if ovstubs > 255
+            .error      "More than 256 overlay stubs: ovcall reads one page of each table"
+.endif
+            jsr         ovcall
+            .byte       <ovstubs
+            .pushseg
+            .segment    "OVSTO"
+            .byte       ov
+            .segment    "OVSTL"
+            .byte       <.ident(.concat("_o_", .string(name)))
+            .segment    "OVSTH"
+            .byte       >.ident(.concat("_o_", .string(name)))
+            .popseg
+ovstubs     .set        ovstubs + 1
 .endmacro
 
 ; The overlays' functions (dq0harn.h has them with their overlays)
-            OVFN        sheet, 1
-            OVFN        outfit_of, 7        ; (Overlay 1's room, slice 4.4's)
-            OVFN        brief, 1
-            OVFN        state, 1
-            OVFN        spent, 1
-            OVFN        noticing, 1
-            OVFN        harm, 1
-            OVFN        wound, 1
-            OVFN        wound_words, 1
-            OVFN        knocked_out, 1
-            OVFN        fight, 2
-            OVFN        pc_armour, 3
-            OVFN        den_equip, 3
-            OVFN        den_side, 3
-            OVFN        den_armour, 3
-            OVFN        pc_side, 3
-            OVFN        pc_defence, 3
-            OVFN        pc_wield, 3
-            OVFN        limbs_of, 5
-            OVFN        cond_of, 5
-            OVFN        rise_of, 5
-            OVFN        hit_thing, 5
-            OVFN        health_of, 5
-            OVFN        fumbled, 5
-            OVFN        wq_of, 3            ; (A weapon's quality: the book's Weapon Damage, 2026-11-03)
-            OVFN        w_damage, 3
-            OVFN        wound_drops, 5
-            OVFN        test_sk, 5
-            OVFN        draw_test, 5
-            OVFN        bearing_of, 5
-            OVFN        beast_flags, 2
-            OVFN        body_req, 6
-            OVFN        envenom, 8          ; (The afflictions, 2026-10-31: afflict.c)
-            OVFN        body_state, 8
-            OVFN        aff_time, 8
-            OVFN        body_line, 8
-            OVFN        shot, 7             ; (A missile's attack, slice 4.7's: missile.c, heal.c's overlay)
-            OVFN        want, 7             ; (Hunger and thirst, slice 4.9's: want.c)
-            OVFN        tire, 7             ; (A creature's fatigue, 2026-10-31: tire.c)
-            OVFN        worked, 7
-            OVFN        want_fl, 7
-            OVFN        skill_used, 7       ; (Skills by use, the load's free pounds, slice 4.4's: skills.c)
-            OVFN        develop, 7
-            OVFN        skill_line, 7       ; (Its growth's lines in its file: 2026-11-03)
-            OVFN        set_load, 7
-            OVFN        equip, 7            ; (The main RAM's room, D13's)
-            OVFN        heft, 7             ; (A weapon's version, D13's: skills.c)
+            .include    "ovfn.inc"          ; (Each o_NAME an overlay's C defines and something calls: its stub, NAME,
+                                            ;   the build's: ../dq0/parts.js's ovstubs)
 
 ; ---- The swapped parts (../dq0/swap.inc: code run in the main RAM's top, dq0harn.cfg's SWAP, a part at a time,
 ; copied there from overlay 4's bank as it's called)
 
             .include    "../dq0/swap.inc"
 
-            SWPART      1, 4                ; hmchar's file read and written (harnfile.c), the creatures' sheets kept
-            SWPART      2, 5                ; The names (harnname.c), the tool a dig takes, a test's dice fixed
-            SWPART      3, 4                ; A dig's tool, the tests' own (part 2's room, 2026-11-03)
-            SWPART      4, 8                ; A writing read (the plan's step 9, 2026-11-06)
+            .include    "parts.inc"         ; (The parts and their stubs, the build's: parts.txt, ../dq0/parts.js)
 
-            SWFN        load_pc, 1
-            SWFN        save_pc, 1
-            SWFN        beasts, 2
-            SWFN        harn_attr_name, 2
-            SWFN        harn_species_name, 2
-            SWFN        harn_sex_name, 2
-            SWFN        harn_month_name, 2
-            SWFN        harn_sunsign_name, 2
-            SWFN        dig_answer, 3
-            SWFN        dice_set, 2
-            SWFN        fixed, 2            ; (A test's dice hook, 2026-10-31: the main RAM's room)
-            SWFN        stress, 3           ; (What a skill's used under, 2026-11-03)
-            SWFN        pace_set, 3         ; (The main RAM's room for it)
-            SWFN        side, 3
-            SWFN        age_get, 3          ; (Its age, the sheet's: the plan for the game between dungeons, step 8)
-            SWFN        read_test, 4        ; (A writing read: the plan's step 9)
-
-; The dice by who asks (rshouse.h's RS_HOUSE_DICE: ../dq0/dice.inc), overlay 7's, through its stub (OVFN's, by hand)
-            .export     _dice_to
-_dice_to:   ldy         #7
-            jsr         ovl_in
-            jsr         dice_entry
-            jmp         ovl_out
-DICE_OVL    = 1
-.define     DICE_SEG    "OV7CODE"
+; The keyed dice (referee.h's dice_key: ../dq0/dice.inc), overlay 9's, its stub and its reader of the hub the main
+; RAM's (dice.inc's own)
+DICE_OVL    = 9
+DICE_RIG    = 1                     ; (A test's rigged dice: hub.h's struct rig, the RS_DICE hook's faces)
+.define     DICE_SEG    "OV9CODE"
+.define     DICE_RO     "OV9RODATA"
             .include    "../dq0/dice.inc"

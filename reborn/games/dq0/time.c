@@ -13,6 +13,7 @@
 #include <string.h>
 #include "dq0.h"
 #include "hub.h"
+#include "dq0said.h"
 
 #pragma code-name ("OV16CODE")
 #pragma rodata-name ("OV16RODATA")
@@ -26,15 +27,6 @@ static const char* const hname[12] = {
 static const char* const part[8] = {            /* (The day's parts, three hours each from midnight) */
     "the middle of the night", "the small hours", "early morning", "morning", "midday", "afternoon", "evening",
     "night"
-};
-static const char* const sky[] = {              /* (The sky seen, by its phase: SKP_DAWN ...) */
-    "Grey light shows above: it's dawn, or near it.", "Daylight shows above: it's day.",
-    "The light above is fading: it's dusk.", "Above, it's dark: it's night.",
-    "You see the sun in the sky: it's %s, you judge.", "You see the stars: it's %s, you judge.",
-    "You see the sun high overhead: it's about midday.",
-    "You see the sun low in the sky, but you can't tell east from west: you take it for %s.",
-    "You watch the sun a while, its slow way across the sky: it's %s, and you know which way north lies now.",
-    "You watch the stars a while as they wheel: it's %s, and you know which way north lies now."
 };
 static const char untils[] = "midnight\0dawn\0daybreak\0sunrise\0morning\0noon\0midday\0afternoon\0dusk\0sunset\0"
     "evening\0nightfall\0night\0";
@@ -75,44 +67,44 @@ static const char* __fastcall__ clock_words (unsigned m, unsigned char q)
     return cw;
 }
 
-/* "time", "what time is it": told as believed, as sure as it is */
+/* "time", "what time is it": told as believed, as sure as it is (its words said.txt's SELF rows, time and lost: v how
+** sure, or how it lost track, TG_*; text the time in words, cw) */
 static void time_told (void)
 {
     struct tbelief t;
+    struct msg c;
     unsigned b;
+    unsigned char v;
 
     hub_mem (0, &t, &HUB->tb, sizeof t);
     b = day_believed (&t);
-    if (t.unc >= TB_LOST) {
-        sayf (t.how == TG_SLEEP ? "\nYou've no idea how long you slept: it could be %s." : t.how == TG_OUT ?
-            "\nYou've no idea how long you lay senseless: it could be %s." :
-            "\nYou've lost all track of the time down here: it could be %s.", part[b / 180]);
-    } else if (t.unc <= 10) {
-        sayf ("\nIt's %s.", clock_words (b, 1));
-    } else if (t.unc <= 45) {
-        sayf ("\nIt's about %s, you think.", clock_words (b, 0));
-    } else if (t.unc <= 150) {
-        sayf ("\nIt's some time around %s, you'd guess.", clock_words (b, 0));
+    v = t.unc <= 10 ? 0 : t.unc <= 45 ? 1 : t.unc <= 150 ? 2 : 3;
+    if (t.unc >= TB_LOST || v == 3) {
+        strcpy (cw, part[b / 180]);
     } else {
-        sayf ("\nIt must be %s, you'd guess, but you can't be sure.", part[b / 180]);
+        clock_words (b, !v);
     }
+    said_s[2] = cw;                             /* (The main RAM's) */
+    c.kind = UK_SELF;
+    c.who = 0;
+    c.w1 = t.unc >= TB_LOST ? MY_LOST << 8 | t.how : MY_TIME << 8 | v;
+    outcome_words (&c);
 }
 
-/* A wait's length by the line (cl): "until dawn" (the minutes till the hour it names, as it believes the time now: the
-** next one, a day on if it's that hour now), "watch the sun", "the sky", "the stars" (watched a while, a quarter of an
-** hour, the stars' half an hour): minutes, or 0 (none said) */
+/* A wait's length by the command: "until dawn" (the minutes till the hour it names, the thing's word, as it believes the
+** time now: the next one, a day on if it's that hour now), "watch the sun", "the sky", "the stars" (watched a while, its
+** verb's own minutes, its aux: a quarter of an hour, the stars' half an hour): minutes, or 0 (none said) */
 static unsigned until (void)
 {
     struct tbelief t;
-    const char* p = strstr (cl, "until ");
     const char* w = untils;
     unsigned char k;
     unsigned m;
 
-    if (!p) {
-        return strstr (cl, "watch") ? (strstr (cl, "star") ? 30 : 15) : 0;
+    if (cmd.aux >= 15) {
+        return cmd.aux;
     }
-    for (p += 6, k = 0; *w && strncmp (p, w, strlen (w)); w += strlen (w) + 1, ++k) {
+    for (k = 0; *w && strcmp (cmd.obj.word, w); w += strlen (w) + 1, ++k) {
     }
     if (!*w) {
         return 0;
@@ -122,10 +114,47 @@ static unsigned until (void)
     return m < 5 ? m + 1440 : m;
 }
 
+/* The theme's words in lb (theme.c's words_at: an ending, the way out opened), each choice by the light outside
+** ("{the light of day/the dark of night/the grey light of dawn/the last light of day}": day, night, dawn, dusk; of two,
+** day and night, dawn and dusk the first's) made its words by the true hour, as the sky shows it (the world's
+** wtime.c's: night before five and from seven in the evening, dawn till seven, dusk from five), said (2026-11-17: the
+** play test's "Above, it's dark: it's night.", then "You climb the stair into the light of day") */
+#pragma register-vars (push, on)
+static void light_words (void)
+{
+    struct tbelief t;
+    register char* p;
+    register char* q;
+    unsigned m;
+    unsigned char k, n, i;
+
+    hub_mem (0, &t, &HUB->tb, sizeof t);
+    t.skew = 0;
+    m = day_believed (&t);                      /* (Its belief's skew none: the true minute) */
+    k = m < 300 || m >= 1140 ? 1 : m < 420 ? 2 : m < 1020 ? 0 : 3;
+    while ((p = strchr (lb, '{')) != 0 && strchr (p, '}')) {
+        for (n = 0, q = p; *q != '}'; ++q) {    /* (Its alternatives less one) */
+            n += *q == '/';
+        }
+        for (n = k > n ? 0 : k, q = p + 1; n; --n) {
+            q = strchr (q, '/') + 1;
+        }
+        for (i = 0; q[i] != '/' && q[i] != '}'; ++i) {
+        }
+        memmove (p, q, i);                      /* (The one chosen in its place, the rest after it: its brace found
+                                                **   past it, the bytes moved before it its own) */
+        q = strchr (q + i, '}') + 1;
+        memmove (p + i, q, strlen (q) + 1);
+    }
+    msg (lb);
+}
+#pragma register-vars (pop)
+
 /* The UI's ask (w's low byte, TU_*; its high, the sky's phase): told, the sky's words, a wait's length */
 unsigned __fastcall__ o_time_ui (unsigned w)
 {
     struct tbelief t;
+    struct msg c;
     unsigned char p = w >> 8, k;
 
     switch ((unsigned char) w) {
@@ -136,66 +165,27 @@ unsigned __fastcall__ o_time_ui (unsigned w)
         hub_mem (0, &t, &HUB->tb, sizeof t);
         k = p >> 4;
         p &= 15;
-        say ("\n");
-        if (p > SKP_STARS_WATCHED || !p) {
-            sky_words (p, k, cw);               /* (A shaft's refusal, a rope's: SKP_GAVE ..., a phase of none) */
-        } else {
+        if (!p) {                               /* (A rope's: SKP_GAVE, SKP_NO_ROPE, a phase of none) */
+            p = !k ? SKP_NONE : k == 1 ? SAID_SKY_TORE : SAID_SKY_FAR;
+        } else if (p <= SKP_STARS_WATCHED) {
             if (p == SKP_LOW) {
                 strcpy (cw, part[day_believed (&t) / 180]);
             } else {
                 clock_words (day_believed (&t), 0);
             }
-            if (k) {
-                sky_words (p, k, cw);
-            } else {
-                sayf (sky[p - SKP_DAWN], cw);
-            }
         }
+        said_s[2] = cw;                         /* (The main RAM's) */
+        c.kind = UK_SKY;                        /* (Its words said.txt's SKY rows, the UI's own kind, 2026-11-12: what
+                                                **   shows it, k, SKS_*; a shaft's refusals, p past SKP_STARS_WATCHED) */
+        c.who = 0;
+        c.w1 = p << 8 | k;
+        outcome_words (&c);
         break;
     case TU_UNTIL:
         return until ();
+    case TU_LIGHT:
+        light_words ();
+        break;
     }
     return 0;
 }
-
-/* The sky seen by a window on the surface, a skylight, a shaft (k, SKS_*; w, the time in words), a shaft's refusals
-** (p past SKP_STARS_WATCHED): overlay 1's, 16's room (HOUSE.md's what shows the sky) */
-#pragma code-name (push, "OV1CODE")
-#pragma rodata-name (push, "OV1RODATA")
-void __fastcall__ o_sky_words (unsigned char p, unsigned char k, const char* w)
-{
-    static const char* const sky2[] = {             /* (The same, shown by a window, a skylight, a shaft: the first of its
-                                                    **   %s's, the place's words, HOUSE.md's what shows the sky) */
-        "Grey light %s: it's dawn, or near it.", "Pale daylight %s: it's day.", "Fading light %s: it's dusk.",
-        "Stars show %s: it's night.", "The sun shows %s: it's %s, you judge.", "Stars show %s: it's %s, you judge.",
-        "The sun stands high %s: it's about midday.",
-        "The sun shows low %s, but you can't tell east from west: you take it for %s.",
-        "You watch the sun a while %s, its slow way across the sky: it's %s, and you know which way north lies now.",
-        "You watch the stars a while %s as they wheel: it's %s, and you know which way north lies now."
-    };
-    static const char* const fall[4] = {            /* (SKS_WINDOW on: the light's) */
-        "comes in at the window", "falls from the skylight above", "falls from the shaft above", "falls from far up the shaft above"
-    };
-    static const char* const where[4] = {           /* (The sky's) */
-        "at the window", "in the skylight above", "at the top of the shaft above", "far up the shaft above"
-    };
-    static const char* const shafts[] = {           /* (SKP_TOO_HIGH on) */
-        "The shaft's mouth is too high to reach.",
-        "The shaft is choked with fallen rock a little way down.", "It falls away down the shaft, and you hear it land far below.",
-        "You take hold of the rope.", "You put your weight on the rope: the grapple tears loose and comes clattering down.",
-        "The rope's end hangs out of reach."
-    };
-    if (!p) {
-        if (!k) {
-            return;
-        }
-        p = SKP_ROPE + k;
-    }
-    if (p > SKP_STARS_WATCHED) {
-        say (shafts[p - SKP_TOO_HIGH]);
-    } else {
-        sayf (sky2[p - SKP_DAWN], p <= SKP_DUSK ? fall[k - 1] : where[k - 1], w);
-    }
-}
-#pragma code-name (pop)
-#pragma rodata-name (pop)

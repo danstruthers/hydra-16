@@ -1,5 +1,5 @@
 /*
-** names.c - (parts 5, 6) the names the character gives (the user, 2026-10-16: "I would like to be able to reference
+** names.c - (parts names_given, names_said) the names the character gives (the user, 2026-10-16: "I would like to be able to reference
 ** items by aliases, as long as the alias doesn't clash with something else"): a thing it carries or sees ("name my
 ** sword Linda", "name the sword as Linda", "call the dagger Sting"), the room it's in ("call this room the Mausoleum",
 ** "name this room "The Mausoleum""), an ally (the denizens' task's: "name the rat Grub", recorded here too); and a
@@ -16,7 +16,7 @@
 ** ("You are in the Mausoleum, a small crypt": names_look's).  A room's name is the way to it: room_named finds one
 ** in a line's words (DUNGEON.md's names, for the orientation's travel).
 **
-** Its table's reading the main code's; its commands a swapped part's (part 5: swap.inc), its words another's (part
+** Its table's reading the main code's (in the paged ROM, dq0rom: OPEN.md's A1); its commands a swapped part's (part names_given: swap.inc), its words another's (part
 ** 6), called through bank.s's stubs; their data and BSS the main RAM's.  A line's first look, whether it may be
 ** either part's (names_in: so an ordinary command copies neither in), is overlay 10's.
 */
@@ -52,6 +52,9 @@ static unsigned char nw;
 static char dn[NAME_LEN];                       /* A name as it's said */
 
 #define NM_ANY          0xFF                    /* (find's: any entry in use) */
+
+#pragma code-name (push, "ROMCODE")    /* (The UI's code in the paged ROM, dq0rom: A1's, 2026-12-08: the
+                                        **   main RAM's room, called by jsr as it was) */
 
 /* ---- The table */
 
@@ -137,10 +140,12 @@ static void count (void)
     }
 }
 
-/* Text t begun with key k (the case aside) up to a word's end there: its length, or 0 (part 6's alone: the main RAM's
+#pragma code-name (pop)
+
+/* Text t begun with key k (the case aside) up to a word's end there: its length, or 0 (part names_said's alone: the main RAM's
 ** room, 2026-11-01) */
-#pragma code-name (push, "SW6CODE")
-#pragma rodata-name (push, "SW6RODATA")
+#pragma code-name (push, "SW_names_said_CODE")
+#pragma rodata-name (push, "SW_names_said_RODATA")
 static unsigned char __fastcall__ at_key (const char* t, const char* k)
 {
     unsigned char n = strlen (k);
@@ -167,7 +172,9 @@ unsigned char __fastcall__ o_names_in (const char* l)
     for (v = "name\0call\0rename\0dub\0forget\0unname\0"; *v; v += n + 1) {
         n = strlen (v);
         if (!strnicmp (l, v, n) && (!l[n] || l[n] == ' ')) {
-            r = NI_LINE;
+            if (*v != 'c' || strnicmp (l + 4, " on", 3) || (l[7] && l[7] != ' ')) {
+                r = NI_LINE;                    /* ("Call on", the intervention's: not a name's, 2026-11-21) */
+            }
             break;
         }
     }
@@ -184,8 +191,8 @@ unsigned char __fastcall__ o_names_in (const char* l)
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
-#pragma code-name (push, "SW5CODE")            /* ---- Part 5: the commands */
-#pragma rodata-name (push, "SW5RODATA")
+#pragma code-name (push, "SW_names_given_CODE") /* ---- Part names_given: the commands */
+#pragma rodata-name (push, "SW_names_given_RODATA")
 
 /* A free entry (np, e cleared), or 0, told */
 static struct tname* free_one (void)
@@ -492,7 +499,8 @@ static void forget (void)
         return;
     }
     if (e.what == NM_DEN) {
-        sayf ("\n%s keeps the name you gave it.", e.name);
+        sayf ("\n%s keeps the name: it can't be taken back.", e.name);  /* ("...you gave it." till 2026-11-17: a person
+                                                **   "them", the one named not always to hand, its words the name's) */
         return;
     }
     sayf ("\nYou forget the name %s.", e.name);
@@ -516,7 +524,8 @@ unsigned char __fastcall__ s_names_line (char* l)
     }
     if (one_of (wd[0], "name\0\0\0call\0\0\0rename\0dub\0\0\0\0", 7)) {
         if (nw < 2) {
-            msg ("Name what?");
+            cl = l;                             /* ("Name what?": this line's, not the last command's, 2026-11-17) */
+            unknown (U_WHAT);
             return NL_DONE;
         }
         return give (l);
@@ -530,8 +539,8 @@ unsigned char __fastcall__ s_names_line (char* l)
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
-#pragma code-name (push, "SW6CODE")            /* ---- Part 6: the words */
-#pragma rodata-name (push, "SW6RODATA")
+#pragma code-name (push, "SW_names_said_CODE")  /* ---- Part names_said: the words */
+#pragma rodata-name (push, "SW_names_said_RODATA")
 
 /* ---- The words */
 

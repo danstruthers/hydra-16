@@ -1,5 +1,5 @@
 /*
-** wrope.h - (dq0w) what rope and grapples' two parts share (wrope.c, part 96's; wrope2.c, part 98's; a copy each): a drop's
+** wrope.h - (dq0w) what rope and grapples' two parts share (wrope.c, part rope_tie's; wrope2.c, part rope_untie's; a copy each): a drop's
 ** place, in the request's copy's own fields (things.c's iq: its reply's, not used by these requests, the main RAM's, so
 ** they last across a stub's swap and cost no room there), and the small things said and looked for.
 */
@@ -29,7 +29,7 @@ extern struct ireq iq;
 #define R_END           iq.osel                 /* (Its end, feet above the foot) */
 #define R_SLIP          iq.count                /* (Its grapple to give) */
 
-unsigned char __fastcall__ on_pc (unsigned i);  /* (Part 10's) */
+unsigned char __fastcall__ on_pc (unsigned i);  /* (Part things's) */
 void __fastcall__ put (const char* s);          /* (tlist.s's: its words after the text) */
 extern char* tp;
 extern char* tpe;
@@ -46,10 +46,24 @@ static void rp_new (void)
     hub_map (0);
 }
 
-static unsigned char __fastcall__ rp_no (const char* s)
+/* A sentence put coded (items.h's SAY_AT, SAY_AT2 past 127; its SA_* | 0x80, the thing's name a, SAY_SEP, none,
+** SAY_SEP): said.txt's SA rows word it, the UI's (narration as data's rest, 2026-11-15) */
+static void __fastcall__ rp_say (unsigned char sa, const char* a)
+{
+    char c[3];
+
+    c[0] = sa & 0x80 ? SAY_AT2 : SAY_AT;
+    c[1] = sa | 0x80;
+    c[2] = 0;
+    put (c);
+    put (a);
+    put ("\2\2");
+}
+
+static unsigned char __fastcall__ rp_no (unsigned char sa)
 {
     rp_new ();
-    put (s);
+    rp_say (sa, "");
     hub_map (0);
     HUB->ireq.qty = 0;
     return IR_NO;
@@ -65,14 +79,13 @@ static unsigned char __fastcall__ rp_done (unsigned t)
 }
 
 #ifndef RP_THROWN
-/* Its kind's name, after the text */
-static void __fastcall__ rp_name (unsigned char k)
+#define PILLAR_K        0                       /* (The kind a rope's tied to, its hide: a pillar, the place's own, no thing's:
+                                                **   the user's, 2026-11-17, "Pillars and a window's bars are tie points") */
+/* Its kind's name, into b (14 bytes) */
+static void __fastcall__ rp_name (unsigned char k, char* b)
 {
-    char b[14];
-
     hub_map (KIND_BANK);
-    strcpy (b, CATALOGUE[k].name);
-    put (b);
+    strcpy (b, k != PILLAR_K ? CATALOGUE[k].name : "pillar");
 }
 #endif
 
@@ -84,10 +97,10 @@ static void __fastcall__ rp_noise (unsigned char loud)
     hub_map (0);
     m.kind = E_NOISE;
     m.who = 0;
-    m.a = loud;
-    m.b = NZ_WORK;
-    m.w1 = HUB->pc_x;
-    m.w2 = HUB->pc_y;
+    E_NOISE_LOUD (m) = loud;
+    E_NOISE_WHAT (m) = NZ_WORK;
+    E_NOISE_SX (m) = HUB->pc.x;
+    E_NOISE_SY (m) = HUB->pc.y;
     m.t = HUB->now;
     hub_event (&m);
 }

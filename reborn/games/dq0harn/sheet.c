@@ -53,7 +53,7 @@ static const char* const wound_word[4 + BY_VENOM][3] = {
 
 static const char* __fastcall__ noun (unsigned char by, unsigned char aspect, unsigned char sev)
 {
-    by &= ~BY_ITS;
+    by &= ~(BY_ITS | BY_THEIR);
     return wound_word[by && by <= BY_VENOM ? 3 + by : aspect & 3][sev > HARN_GRIEVOUS ? 2 : sev ? sev - 1 : 0];
 }
 
@@ -75,7 +75,7 @@ void __fastcall__ o_wound_words (char* w, unsigned char sev, unsigned char loc, 
     strcat (w, harn_severity_name (sev));
     strcat (w, " ");
     strcat (w, noun (by, aspect, sev));
-    strcat (w, by & BY_ITS ? " to its " : " to your ");
+    strcat (w, by & BY_ITS ? (by & BY_THEIR ? " to their " : " to its ") : " to your ");
     cat_loc (w, loc);
     if (sev <= HARN_GRIEVOUS) {
         strcat (w, sev == HARN_MINOR ? " (M" : sev == HARN_SERIOUS ? " (S" : " (G");
@@ -119,10 +119,12 @@ static void __fastcall__ room (harn_char* c, unsigned char n)
         memcpy (j, &c->inj[c->ninj], sizeof *j);
         if (c == &pc) {
             pc_by[least] = pc_by[c->ninj];
+            pc_dr[least] = pc_dr[c->ninj];      /* (Its dressing with it: dress.c's) */
         }
     }
     if (c == &pc) {
         memset (pc_by + c->ninj, 0, HARN_INJMAX - c->ninj);
+        memset (pc_dr + c->ninj, 0, HARN_INJMAX - c->ninj);
     }
 }
 
@@ -145,27 +147,132 @@ unsigned char __fastcall__ o_wound (harn_char* c, unsigned char loc, unsigned ch
     return w;
 }
 
-/* Knocked senseless (its shock roll failed): the rounds till c comes round, by the book's shock rolls, a round each,
-** within an hour (then anyway: the character's last shock roll the book's, in shock or not), in tenths */
-static unsigned __fastcall__ wake (harn_char* c)
+#pragma code-name (push, "OV10CODE")            /* (Overlay 10's, beside fight.c's strike and xsjump.c: overlay 1's room, the
+                                                **   rounds out, ref1, 2026-11-20) */
+/* A shock roll (harn_shock_roll's: up d6 over e) failed: 1.  Its dice the same and the generator moved on the same, a
+** number each (random's, or rand16's once the sum's over e: it can't come back under), its universal penalty and its
+** Endurance the caller's (the same each round as it lies senseless) */
+static unsigned char __fastcall__ shock_fails (unsigned char up, unsigned char e)
 {
-    unsigned k;
+    static unsigned s;
 
-    for (k = 1; k < 360 && harn_wake (c) == HARN_UNCONSCIOUS; ++k) {
+    if (dice_hook) {
+        return dice (up, 6) > e;                /* (A test's dice: each its own) */
     }
-    if (c == &pc && c->state == HARN_UNCONSCIOUS) {
-        c->state = harn_shock_roll (c) ? HARN_SHOCK : HARN_CONSCIOUS;
+    for (s = 0; up; --up) {
+        if (s <= e) {
+            s += 1 + random (6);
+        } else {
+            rand16 ();
+        }
     }
-    return k * 100;
+    return s > e;
 }
 
-/* A fight's (fight.c's strike, through bank.s's stub): c knocked senseless, its tenths out (wake's); *o its time out
-** (a creature's bs.out, the character's pc_out) the later of its own and that (out already, struck again as it lies:
-** AF_AGAIN in *f, its black-out told once); a creature lies there till then (its sheet's state), the character comes
-** round as the UI waits it out (it can't defend meanwhile) */
+/* Each senseless one's fall (the clock's) and the shock rolls made since, by its index (0 the character, an actor's
+** entry plus 1): rouse's.  Kept with the game (the user's K16, 2026-11-21): the character's in its file (its "rolls"
+** line, dq0harn.c's), a creature's by its sheet in fb (KOS: kept, below, read back as it's an actor again, fight.c's) */
+unsigned long ko_at[NACTORS + 1];
+unsigned ko_n[NACTORS + 1];
+
+/* A creature's (i, an actor's entry plus 1) fall and rolls kept by its sheet (KOS); the character's its file's */
+static void __fastcall__ kept (unsigned char i)
+{
+    static unsigned char* p;
+
+    if (i) {
+        p = KOS + aden[(i - 1) & 7] * 6;
+        bwrite (fb, p, &ko_at[i], 4);
+        bwrite (fb, p + 4, &ko_n[i], 2);
+    }
+}
+
+/* The character not senseless, none of its shock rolls kept: its file read (load_pc's, here for overlay 4's room) */
+void o_unrouse (void)
+{
+    pc_out = ko_at[0] = 0;
+}
+
+/* c senseless (its index i: ko_at's), its time out (*o: a creature's bs.out, the character's pc_out) the clock its next
+** shock roll's: the book's shock rolls, a round each, as the game's time passes (the user's, 2026-11-21: not an hour of
+** rolls at once as it falls; the same rule and the same odds, the dice in another order).  Each round's due by now
+** (tnow) rolled, as harn_wake's: one not over Endurance wakes it, one more says whether it's in shock (its shock five
+** hours, H5); within an hour of its fall (its 359 rolls failed, it comes round anyway: the character's last shock roll
+** the book's, in shock or not, a creature as it is).  None before *o (a choke's minute: grapple.c's).  Its rolls all
+** sure to fail (its least, UP, over Endurance) passed over at once (xsjump.c's: the dice after them the same).  *o after:
+** its next roll's, or the round it came round in */
+void __fastcall__ o_rouse (harn_char* c, unsigned long* o, unsigned char i)
+{
+    static unsigned n, m;
+    static unsigned char up, e;
+
+    if (c->state != HARN_UNCONSCIOUS) {
+        return;
+    }
+    if (!ko_at[i]) {                            /* (Its fall not known: a game loaded, a sheet senseless; from its time
+                                                **   out, its next roll's, or, none, as if it fell now) */
+        ko_n[i] = 0;
+        if (!*o) {
+            ko_at[i] = tnow;
+            *o = tnow + 100;
+            goto keep;
+        }
+        ko_at[i] = *o >= 100 ? *o - 100 : 0;
+    }
+    if (tnow < *o) {
+        goto keep;
+    }
+    n = (unsigned) ((tnow - ko_at[i]) / 100);
+    if (n > 360) {
+        n = 360;
+    }
+    up = harn_get_up (c);
+    e = harn_end (c);
+    if (up > e && ko_n[i] < 359 && n > ko_n[i]) {
+        m = (n < 359 ? n : 359) - ko_n[i];      /* (Every roll a failure: their numbers passed over; under a test's
+                                                **   dice hook too, where it forces none of them: the game's code) */
+        if (!dice_hook || dice_pass (m * up)) {
+            xs_jump ((unsigned long) m * up);
+            ko_n[i] += m;
+        }
+    }
+    while (ko_n[i] < n) {
+        if (++ko_n[i] >= 360) {                 /* (An hour: come round) */
+            if (c == &pc) {
+                c->state = harn_shock_roll (c) ? HARN_SHOCK : HARN_CONSCIOUS;
+            } else {
+                c->state = HARN_CONSCIOUS;
+            }
+            break;
+        }
+        if (!shock_fails (up, e)) {
+            if (shock_fails (up, e)) {
+                c->state = HARN_SHOCK;
+                c->shockhr = 5;
+            } else {
+                c->state = HARN_CONSCIOUS;
+            }
+            break;
+        }
+    }
+    *o = ko_at[i] + (unsigned long) ko_n[i] * 100 + (c->state == HARN_UNCONSCIOUS ? 100 : 0);
+    if (c->state != HARN_UNCONSCIOUS) {
+        ko_at[i] = 0;
+    }
+keep:
+    kept (i);
+}
+
+/* A fight's (fight.c's strike, through bank.s's stub), the harm's: c knocked senseless (its index the character's, 0,
+** or the creature unpacked's, crw): its fall now, its first shock roll a round on (rouse's, as its time comes); *o its
+** time out (a creature's bs.out, the character's pc_out) the later of its own and that (out already, struck again as
+** it lies: AF_AGAIN in *f, its black-out told once); the tenths till then.  A creature lies there, the character
+** comes round as the UI waits it out (it can't defend meanwhile), each round's roll asked as its time comes (the
+** world's RS_ROUSE, or any ask of it) */
 unsigned __fastcall__ o_knocked_out (harn_char* c, unsigned long* o, unsigned char* f)
 {
-    unsigned w = wake (c);
+    unsigned w = 100;
+    unsigned char i = c == &pc ? 0 : crw;
 
     if (*o > tnow) {
         *f |= AF_AGAIN;
@@ -174,13 +281,16 @@ unsigned __fastcall__ o_knocked_out (harn_char* c, unsigned long* o, unsigned ch
         }
     }
     *o = tnow + w;
+    ko_at[i] = tnow;
+    ko_n[i] = 0;
+    kept (i);
     if (c != &pc) {
-        bs.state = c->state == HARN_SHOCK ? bs.state | BS_SHOCKED : bs.state & ~BS_SHOCKED;  /* (Its last shock
-                                                **   roll's: it comes round in shock, fight.c's unpack) */
-        c->state = HARN_UNCONSCIOUS;
+        bs.state &= ~BS_SHOCKED;
     }
+    c->state = HARN_UNCONSCIOUS;
     return w;
 }
+#pragma code-name (pop)
 
 /* An injury told (sev HARN_KILL: a death): its effect, at e, and its words ("a serious fracture to your left thigh
 ** (S2)"), by what dealt it */
@@ -193,7 +303,7 @@ static void __fastcall__ told (const harn_injury* j, unsigned char sev, struct r
     e->band = sev;
     e->phrase = 1;
     e->cond = conditions ();
-    e->x[0] = j->loc;                           /* (rs.h's BP_* and AS_* are the book's order) */
+    e->x[0] = j->loc;                           /* (Its own location, harn.h's; rs.h's AS_* the book's order) */
     e->x[1] = j->aspect;
     if (hurt[0]) {
         put ("; ");
@@ -219,13 +329,13 @@ static unsigned char __fastcall__ part_levels (unsigned char part)
 void __fastcall__ o_harm (struct req* r)
 {
     static harn_injury d;
-    struct rs_effect* e = (struct rs_effect*) r->x;
-    unsigned char how = 0, aspect, zone = HARN_MID, n = pc.ninj, w, loc = 0xFF;
+    struct rs_effect* e = (struct rs_effect*) RS_HARM_EFFECTS (*r);
+    unsigned char how = 0, aspect, zone = HARN_MID, n = pc.ninj, w, loc = 0xFF, g = 0;
     int impact;
 
-    memset (r->x, 0, sizeof r->x);
+    memset (RS_HARM_EFFECTS (*r), 0, sizeof RS_HARM_EFFECTS (*r));
     tend = hurt + sizeof hurt - 1;
-    if (r->a == HC_STRUCK && r->w2) {
+    if (RS_HARM_CAUSE (*r) == HC_STRUCK && RS_HARM_RUN (*r)) {
         tp = hurt + strlen (hurt);              /* (A run of blows: the part's words added to) */
     } else {
         tp = hurt;
@@ -235,13 +345,13 @@ void __fastcall__ o_harm (struct req* r)
         r->result = 1;                          /* (Only the character has a sheet, so far) */
         return;
     }
-    switch (r->a) {
+    switch (RS_HARM_CAUSE (*r)) {
     case HC_FALL:
         room (&pc, 2);                          /* (A wrenched arm's room too: the library's own harn_wound's) */
         n = pc.ninj;
-        impact = harn_fall (&pc, r->w1, r->b, (r->c & HF_CLEAR ? HARN_FALL_CLEAR : 0) |
-            (r->c & HF_HOLDS ? HARN_FALL_HOLDS : 0), &how);
-        r->result = (how & HARN_FALL_CAUGHT) != 0;
+        impact = harn_fall (&pc, RS_HARM_FEET (*r), RS_HARM_GROUND (*r), (RS_HARM_HOW (*r) & HF_CLEAR ? HARN_FALL_CLEAR : 0) |
+            (RS_HARM_HOW (*r) & HF_HOLDS ? HARN_FALL_HOLDS : 0), &how);
+        RS_HARM_CAUGHT (*r) = (how & HARN_FALL_CAUGHT) != 0;
         if ((how & HARN_FALL_WRENCHED) && pc.state == HARN_SHOCK && harn_shock_roll (&pc)) {
             pc.state = HARN_UNCONSCIOUS;        /* (In shock, the wrench's shock roll: o_wound's) */
         }
@@ -251,33 +361,33 @@ void __fastcall__ o_harm (struct req* r)
         aspect = HARN_BLUNT;
         break;
     case HC_STRUCK:                             /* (Its own part, by its blow at a thing: c which, a limb either one) */
-        impact = r->w1;
+        impact = RS_HARM_IMPACT (*r);
         aspect = HARN_BLUNT;
-        loc = r->c | (harn_is_limb (r->c) && dice (1, 2) == 2 ? HARN_RIGHT : 0);
+        loc = RS_HARM_PART (*r) | (harn_is_limb (RS_HARM_PART (*r)) && dice (1, 2) == 2 ? HARN_RIGHT : 0);
         break;
     default:                                    /* (A strike, or fire: its dice, and more, where it's aimed) */
-        impact = dice (r->c, 6) + (int) r->w1;
-        aspect = r->a == HC_FIRE ? HARN_FIRE : r->b & 3;
-        zone = r->w2 == Z_HIGH ? HARN_HIGH : r->w2 == Z_LOW ? HARN_LOW : HARN_MID;
+        impact = dice (RS_HARM_DICE (*r), 6) + (int) RS_HARM_IMPACT (*r);
+        aspect = RS_HARM_CAUSE (*r) == HC_FIRE ? HARN_FIRE : RS_HARM_ASPECT (*r) & 3;
+        zone = RS_HARM_ZONE (*r) == Z_HIGH ? HARN_HIGH : RS_HARM_ZONE (*r) == Z_LOW ? HARN_LOW : HARN_MID;
         break;
     }
-    r->b = 0;
-    r->w2 = 0;
+    RS_HARM_BAND (*r) = 0;
+    RS_HARM_OUT (*r) = 0;
     if (how & HARN_FALL_WRENCHED) {             /* (Grabbing a hold: an arm wrenched, its injury taken) */
         told (&pc.inj[n], HARN_MINOR, e++, BY_ASPECT);
     }
     d.loc = loc != 0xFF ? loc : harn_strike_location (zone);
     d.aspect = aspect;
-    if (r->a == HC_STRIKE || r->a == HC_FIRE) {
+    if (RS_HARM_CAUSE (*r) == HC_STRIKE || RS_HARM_CAUSE (*r) == HC_FIRE) {
         impact -= pc_armour (d.loc, aspect);    /* (The armour there) */
     }
     w = o_wound (&pc, d.loc, aspect, impact, BY_ASPECT);
     if (w & HARN_W_DEAD) {
         told (&d, HARN_KILL, e, BY_ASPECT);
-        r->b = HARN_KILL;
+        RS_HARM_BAND (*r) = HARN_KILL;
     } else if (w & HARN_W_INJURED) {
         told (&pc.inj[pc.ninj - 1], pc.inj[pc.ninj - 1].sev, e, BY_ASPECT);
-        r->b = e->band;
+        RS_HARM_BAND (*r) = e->band;
         if ((w & HARN_W_STUMBLE) && ((w & HARN_W_LIMB) || harn_stumble_roll (&pc, 0))) {
             e->cond |= C_PRONE;                 /* (A leg's: fallen; a grievous one at once, Combat 14) */
         }
@@ -289,13 +399,13 @@ void __fastcall__ o_harm (struct req* r)
             e[1].x[0] = n;
         }
     } else if (how & HARN_FALL_WRENCHED) {
-        r->b = HARN_MINOR;
+        RS_HARM_BAND (*r) = HARN_MINOR;
     }
-    if (pc.state == HARN_UNCONSCIOUS) {         /* (Senseless: a shock roll a round to come round) */
-        r->w2 = wake (&pc);
+    if (pc.state == HARN_UNCONSCIOUS) {         /* (Senseless: a shock roll a round to come round, as its time comes) */
+        RS_HARM_OUT (*r) = knocked_out (&pc, &pc_out, &g);
     }
-    if (r->a == HC_STRUCK) {                    /* (Enough: the referee's say) */
-        r->result = pc.state != HARN_CONSCIOUS || r->w2 || r->b >= HARN_SERIOUS || part_levels (HARN_LOC (loc)) >= 3;
+    if (RS_HARM_CAUSE (*r) == HC_STRUCK) {                    /* (Enough: the referee's say) */
+        RS_HARM_STOP (*r) = pc.state != HARN_CONSCIOUS || RS_HARM_OUT (*r) || RS_HARM_BAND (*r) >= HARN_SERIOUS || part_levels (HARN_LOC (loc)) >= 3;
     }
 }
 
@@ -341,7 +451,9 @@ static void tongues_said (void)
 
 void o_sheet (void)
 {
-    unsigned char k;
+    static const char* const cloth[4] = { "hemp", "linen", "wool", "silk" };    /* (DM_*'s, dq0harn.h's: its */
+    static const unsigned char suit[4] = { 3, 9, 5, 7 };                        /*   suitability, items.h's CL_SUIT) */
+    unsigned char k, d, g, m;
     const harn_injury* j;
     char b[20];
 
@@ -359,7 +471,7 @@ void o_sheet (void)
     put (" (");
     put (harn_sunsign_name (pc.att[HARN_SS]));
     put (")");
-    if (age) {                                  /* (Its age: the life's record, part 3's age_get) */
+    if (age) {                                  /* (Its age: the life's record, part dig_tool's age_get) */
         put (", aged ");
         putn (age);
     }
@@ -419,6 +531,25 @@ void o_sheet (void)
         }
         put (j->flags & HARN_IF_BLEEDER ? "), bleeding" : j->flags & HARN_IF_INFECTED ? "), infected" : j->flags &
             HARN_IF_TREATED ? "), tended" : ")");
+        if ((d = pc_dr[k]) != 0) {              /* (Its dressing: its cloth and how clean it is, "dressed in linen,
+                                                **   soiled" (the user's, 2026-11-11: clean, worn or soiled by its
+                                                **   grade, its cloth's whole, 0.7 or less, items.h's CL_GRADE, as it
+                                                **   went on or as the days soiled it, three grades a day: linen
+                                                **   worn after a day, soiled after two); a cloth not known (a file's
+                                                **   from before it was kept), by its grade alone: "dressed, clean",
+                                                **   "dressed", "dressed, poorly", "dressed, soiled" (HOUSE.md's
+                                                **   bandages, 2026-11-10) */
+            put (", dressed");
+            g = (d & DR_GRADE) - 1;
+            if ((m = (d & DR_MAT) >> 4) != 0) {
+                put (" in ");
+                put (cloth[m - 1]);
+                m = suit[m - 1];
+                put (g < m * 7 / 10 ? ", soiled" : g < m ? ", worn" : ", clean");
+            } else {
+                put (g >= 7 ? ", clean" : g >= 4 ? "" : d & DR_SOILED ? ", soiled" : ", poorly");
+            }
+        }
     }
     if (pc.bl) {
         put ("; bloodloss ");
@@ -467,12 +598,14 @@ void o_brief (void)
 ** shock four worse (the book's universal penalty, its injuries' and its fatigue's, is in every test already) (r a
 ** copy; the hub's pace and watchfulness in ps) */
 
-#define RS_HOUSE_NOTICE                         /* (The pace's and the watchfulness's: every referee's) */
-#define RS_HOUSE_STATE
-#include "../dq0/rshouse.h"
+#include "../dq0/rshouse.h"                   /* (The pace's and the watchfulness's, every referee's: hnotice.c's,
+                                                **   this overlay's) */
 
 signed char __fastcall__ o_noticing (const struct req* r)
 {
+    if (r->actor) {
+        return house_notice (r, ps.go, 0);     /* (An actor's: its going alone, its own state its sheet's, one13's) */
+    }
     return house_notice (r, ps.go, ps.watch) - (pc.state == HARN_SHOCK ? 4 : 0) -
         (ps.go == 0xFF ? pc.ml[HARN_AWA] / 10 : 0);    /* (Asleep (the referee's 0xFF), at half its Awareness:
                                                 **   the book's, Skills 11, in steps of 5 points; 2026-11-06) */
@@ -493,6 +626,8 @@ signed char __fastcall__ o_noticing (const struct req* r)
 #define LEVEL   6000
 #define WORK    2                               /* (Strenuous work's exertion a tenth: a level each five minutes) */
 
+#pragma code-name (push, "OV9CODE")             /* (Overlay 9's: overlay 1's room, the dressings', 2026-11-10) */
+#pragma rodata-name (push, "OV9RODATA")
 void __fastcall__ o_spent (unsigned t)
 {
     static const unsigned char rate[NGAITS] = { 0, 0, 0, 2, 5, 10 };
@@ -553,6 +688,8 @@ void __fastcall__ o_spent (unsigned t)
         }
     }
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* ---- The character's state (the status command's: RS_DESCRIBE b 3, ps's): its pace, what it's held to and its feet
 ** a round (the book's rates of its Move, Combat 6; the game's two slower), its watchfulness; then (all of it) its

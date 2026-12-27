@@ -9,10 +9,10 @@
 ** about it); one in two of those and one in three of the rest with a way on, a passage up out of the water to the halls
 ** nearest along one of the four ways, the water standing at their floor; in the halls (a room's floor, a passage's) a
 ** pool two feet deep where it comes out in the roof; anything else under it (a wall, a stair), choked.  The climb is any
-** shaft's (dq0w.c's parts 89 and 97: the rope's help, a slip, a fall), a fall into the water at its foot (the book's
+** shaft's (dq0w.c's parts shaft and climb_on: the rope's help, a slip, a fall), a fall into the water at its foot (the book's
 ** landing in water), the words its own (here, and the UI's E_ARRIVE O_WELL).
 **
-** All of it swapped part 103's (../dq0/swap.inc: dq0w.cfg's SW103), in dq0w.rop's last overlay (things.c's ropes_in: the
+** All of it swapped part well's (../dq0/swap.inc: dq0w.cfg's SW_well), in dq0w.rop's last overlay (things.c's ropes_in: the
 ** caller reads it in first), through its stub, well (WL_*).  What it keeps across the stubs it calls (change, its
 ** records; stratum_in, grow_below, it_need) is in the things' request's copy (things.c's iq), the fields a rope's drop
 ** uses (wrope.h's R_*: the same meanings, the curb's square and its strata), the main RAM's at no cost.
@@ -29,13 +29,13 @@
 #include "things.h"
 
 #pragma local-strings (on)
-#pragma code-name ("SW103CODE")
-#pragma rodata-name ("SW103RODATA")
-#pragma bss-name ("SW103RODATA")               /* (Its statics its own, good only within a call that calls no stub) */
+#pragma code-name ("SW_well_CODE")
+#pragma rodata-name ("SW_well_RODATA")
+#pragma bss-name ("SW_well_RODATA")               /* (Its statics its own, good only within a call that calls no stub) */
 
-void __fastcall__ grow_below (unsigned char n);     /* (Part 3's) */
+void __fastcall__ grow_below (unsigned char n);     /* (Part dungeon_begin's) */
 void __fastcall__ put (const char* s);          /* (tlist.s's: the things' words, after those so far) */
-unsigned __fastcall__ at_hand (const char* name);   /* (Part 4's) */
+unsigned __fastcall__ at_hand (const char* name);   /* (Part ui_requests's) */
 unsigned __fastcall__ seen_named (const char* name);
 extern struct ireq iq;                          /* (things.c's) */
 
@@ -74,9 +74,9 @@ static unsigned near_well (void)
     static unsigned i, px, py;
 
     hub_map (0);
-    W_B = (W_SN = HUB->pc_stratum) + 1;
-    px = HUB->pc_x;
-    py = HUB->pc_y;
+    W_B = (W_SN = HUB->pc.sn) + 1;
+    px = HUB->pc.x;
+    py = HUB->pc.y;
     i = 0;
     while ((i = items (i, IN_SQUARE, 0)) != 0) {
         if (ip->kind == KI_WELL && ip->sn == W_SN && ip->x - px + 1 <= 2 && ip->y - py + 1 <= 2) {
@@ -152,21 +152,17 @@ static unsigned char __fastcall__ wl_way (signed char* z)
     return 0;
 }
 
-/* A test's scene, the environment's dq0well (rc's): its numbers' first, h, as it says ("0" a sump, "1" a cistern, "2" a sump
-** with a way on, "3" a cistern with one: wsaid 1); none wsaid, h as it was */
+/* A test's scene, its start's well (dq0 -S, the hub's sc_well): its numbers' first, h, as it says (0 a sump, 1 a cistern, 2 a
+** sump with a way on, 3 a cistern with one: wsaid 1); none wsaid, h as it was */
 static unsigned char wsaid;
 static unsigned char __fastcall__ scene (unsigned char h)
 {
-    static struct hy_regs ar;
-    static char v[4];
+    unsigned char v;
 
-    ar.a = 0xFF;
-    ar.r[0] = (unsigned) "dq0well";
-    ar.r[1] = (unsigned) v;
-    ar.r[2] = 3;
-    ar.r[3] = 0;
-    if ((wsaid = !hy_call (HY_ENV_GET, &ar)) != 0) {
-        h = (h & 0xC7) | (v[0] & 1 ? 0x18 : 0) | (v[0] & 2 ? 0x20 : 0);
+    hub_map (0);
+    v = HUB->sc_well;
+    if ((wsaid = HUB->sc_said & SC_WELL) != 0) {
+        h = (h & 0xC7) | (v & 1 ? 0x18 : 0) | (v & 2 ? 0x20 : 0);
     }
     return h;
 }
@@ -273,14 +269,14 @@ static unsigned char shaft_of (void)
 }
 
 /* (Its stub's: WL_DOWN the shaft of the well within reach, to climb down: its link, 0xFF none there, 0xFE choked (told);
-** WL_ROPE a rope's drop down it, the R_*'s (wrope.h's: 2, or 0 none); WL_NEAR, WL_SHAFT, WL_FOOT part 104's: near_well's,
+** WL_ROPE a rope's drop down it, the R_*'s (wrope.h's: 2, or 0 none); WL_NEAR, WL_SHAFT, WL_FOOT part well_drop's: near_well's,
 ** shaft_of's, footed's) */
 unsigned char __fastcall__ s_well (unsigned w)
 {
     static struct msg m;
     unsigned char k;
 
-    switch (w) {                                /* (wwell2.c's, part 104's: a thing let fall down it) */
+    switch (w) {                                /* (wwell2.c's, part well_drop's: a thing let fall down it) */
     case WL_NEAR:
         return near_well () != 0;
     case WL_SHAFT:
@@ -302,10 +298,14 @@ unsigned char __fastcall__ s_well (unsigned w)
     }
     if (k == 0xFF) {                            /* (Told as the traces' words are, E_VIEW's V_TRACED: the UI bank's trtext) */
         hub_map (UI_BANK);
-        strcpy (UIREC->trtext, "Far down, the well's shaft narrows to a crack the water seeps through: there's no climbing down it.");
+        UIREC->trtext[0] = SAY_AT2;             /* (Its sentence coded, no names: said.txt's SA rows, the UI's reader
+                                                **   of the traces' words, the user's, 2026-11-16) */
+        UIREC->trtext[1] = SA_WELL_CHOKED | 0x80;
+        UIREC->trtext[2] = UIREC->trtext[3] = SAY_SEP;
+        UIREC->trtext[4] = 0;
         hub_map (0);
         m.kind = E_VIEW;
-        m.w1 = V_TRACED;
+        E_VIEW_WHY (m) = V_TRACED;
         m.t = HUB->now;
         hub_event (&m);
         return 0xFE;

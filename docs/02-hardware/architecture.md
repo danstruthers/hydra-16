@@ -88,7 +88,7 @@ all 8 bits last written.
 
 | Address | Register | Chip | The bits the hardware uses |
 | :------ | :------- | :--- | :------------------------- |
-| `$FFF0` | `T`, the task | U12 | T0-T3: which task's RAM (U7's A15-A18; the memory slots' task lines) |
+| `$FFF0` | `T`, the task | U12 | T0-T3: which task's RAM (through U21, as `T_M0-3`: U7's A15-A18 and the memory slots' task lines) |
 | `$FFF1` | `U`, the shared macro-page | U13 | U0-U3: the shared RAM's A13-A16 (through U25) |
 | `$FFF2` | `V`, the vector select | U14 | V0-V3: the vector RAM's entry when no IRQ line is active.  V4-V7 go nowhere: the kernel keeps a software interrupt's number there |
 | `$FFF3` | `W`, the BIOS ROM page and the speed | U15 | W0-W6: the BIOS ROM's page at `$E000-$EFFF` (through U27: 128 pages of 4K on the '040).  W7: the CPU's speed, 1 for slow mode, 3.58 MHz (U29) |
@@ -115,11 +115,12 @@ A13-A18, for 8K pages, and `W6` and `W7` drive nothing.
 **Task RAM** is one 512K static RAM (U7, an HM628512) on the main board:
 
 * CPU A0-A14 go straight to it; CPU A15 is its chip enable, low for `$0000-$7FFF`.
-* `T0-T3` drive its A15-A18, so each value of `T` selects a different 32K.
+* `T0-T3`, buffered by U21 as `T_M0-3`, drive its A15-A18, so each value of `T` selects a different 32K.
 * Page zero and the stack page are part of it, so every task has its own zero page and stack, and a task switch is a
   single write to `$FFF0`.
 * Its writes and reads are timed by `RWB_M` (low only while PHI2 is high in a write, from U8) and `!RWB_M` (low only
-  while PHI2 is high in a read, from U9), its ~WE and ~OE, as the vector RAM's are.
+  while PHI2 is high in a read, from U9), its ~WE and ~OE, as the vector RAM's are.  (On a 1.8D board they're R/W and its
+  inverse, buffered by U61: levels that don't wait for PHI2 ([the quirks](quirks.md#task-ram-isnt-timed-by-phi2)).)
 
 **The bank registers `$00` and `$01`** are two static RAMs (CY7C199C, 32K x 8, of which 16 bytes are used), addressed
 by `T0-T3`: so each task has its own pair of registers, a byte each.
@@ -194,12 +195,13 @@ banks only on those.
 **On a 1.8D board** the window has the same bank IDs and shared bank IDs, from other parts:
 
 * The modules are memory daughter cards, stacked on the board's memory card headers, J1 (1 x 32) and J2 (1 x 24)
-  ([the cards](cards.md#the-memory-daughter-card)): four HM628512 a module, `RAMB_M2-3` picking the chip, `RAMB_M0-1`
-  on its A17-A18 and `T_M0-3` on A13-A16.
+  ([the cards](cards.md#the-memory-daughter-card)): four HM628512 a module, one or two modules to a card,
+  `RAMB_M2-3` picking the chip, `RAMB_M0-1` on its A17-A18 and `T_M0-3` on A13-A16.
 * The shared RAM is four HM628512 on the board (1.8D's U25, U27, U28 and U29, surface mount, in SOP-32), one picked
   by `RAMB_M2-3` through a 74F139 (U26) enabled by `nBRC15`, with `RAMB_M0-1` on their A17-A18 and `U0-U3` on A13-A16.
 * U23 is enabled by the window's select (`nBRA_S`: `$8000-$9FFF`, gated with PHI2) and by PHI1, and every RAM's ~WE and
-  ~OE are R/W and its inverse.
+  ~OE are R/W and its inverse (`RWB_M` and `!RWB_M`, through U61's buffers): levels, not strobes, so it's the module
+  select that PHI2 times.
 
 | Bank IDs (`$00`) | 1.8D's shared RAM chip | Shared bank IDs |
 | :--------------- | :--------------------- | :-------------- |
@@ -253,7 +255,7 @@ task's `$01`:
 | 0 | U31 | `bin/prom0.bin` |
 | 1 | U32 | `bin/prom1.bin` |
 | 2 | U34 | `bin/prom2.bin` |
-| 3 | U36 | |
+| 3 | U36 | `bin/gamerom.bin`, the game ROM chip: the game's modules alone |
 | 4 | U30 | |
 | 5 | U33 | |
 | 6 | U35 | |
@@ -262,10 +264,11 @@ task's `$01`:
 * **The images are the chips' view, not the CPU's.**  Two things on the board shuffle the banks: each bank's two 8K
   halves are swapped (CPU `$A000` reads the chip's offset `$2000` in the bank, and `$C000` its offset `$0000`), and the
   bank number's bits 2 and 3 are crossed.  The build allows for both (`base/tools/romimg.js`), so you burn
-  each `promN.bin` whole, at offset 0, in the socket the table gives, and never think about it.  [The
+  each `promN.bin` (and `gamerom.bin`) whole, at offset 0, in the socket the table gives, and never think about it.  [The
   quirks](quirks.md#the-paged-roms-swapped-halves) explain.
-* **Only the sockets that are used need chips.**  HydraOS fills three (U31, U32, U34); the base alone fills one
-  (U31).  The others can stay empty.
+* **Only the sockets that are used need chips.**  HydraOS fills three (U31, U32, U34), and a game's code a
+  fourth (U36: the modules `reborn/modules/rom.txt` names with `game`, so a change to the game reprograms that
+  chip alone); the base alone fills one (U31).  The others can stay empty.
 * **A card can take the window over.**  `nBROMD`, a slot pin pulled up on the board, disables the whole paged ROM when
   a card pulls it low, so the card can answer `$A000-$DFFF` itself.
 * **The ROMs can't be written in circuit.**  Their ~WE is tied high: program them in a programmer ([building
@@ -303,7 +306,9 @@ writes `W` has its next instruction fetched from the new page: [the quirks](quir
 A0-A12 and `W0-W5` to A13-A18, and the vectors are on every page.  So the build gives every
 8K page the same upper half, the fixed page's 4K: `$F000-$FFFF`, with the reset stub and the vectors, is the same
 whatever `W` holds, and only `$E000-$EFFF` changes, as on a 2.0A.  Its images are `bin/bios18_wdc.bin` and
-`bin/bios18_rockwell.bin`.
+`bin/bios18_rockwell.bin`.  An '020A (32 pages of 8K) or '040 (64) fits its socket too, but only with the 128K image
+repeated to fill the chip: twice in an '020A, four times in an '040.  `W4` and `W5` power up random, so the CPU may
+start in any copy.
 
 ---
 
@@ -325,7 +330,7 @@ Ports 0-14 are for devices; port 15 is the system port.
 | 1 | `$FF10-$FF1F` | ACIA (65C51, U3): 4 registers, repeated every 4 bytes | slow |
 | 2 | `$FF20-$FF2F` | Slot 0, select A (the Vera X: its registers 0-15) | slow; fast with J5 |
 | 3 | `$FF30-$FF3F` | Slot 0, select B (the Vera X: its registers 16-31) | slow; fast with J5 |
-| 4 | `$FF40-$FF4F` | YM2151 (U38): `$FF40` address and status, `$FF41` data (repeated) | slow |
+| 4 | `$FF40-$FF4F` | YM2151 (U38): `$FF40` address, `$FF41` data and status (repeated) | slow |
 | 5-9 | `$FF50-$FF9F` | Slots 1-5, select A | slow |
 | 10-14 | `$FFA0-$FFEF` | Slots 1-5, select B | slow |
 | 15 | `$FFF0-$FFFF` | The system port (below) | fast |
@@ -461,12 +466,14 @@ clock from 0.89, 1.79, 3.58 (J7, as built) and 7.16 MHz, and every device runs o
   grade, 55 ns task RAM and ROMs, the memory cards' 10 ns chips, the WDC VIA's 14 MHz figures): each has some time to
   spare.  No 2.0A board has run yet.  On a 1.8D board, 3.58 MHz is the fastest speed shown to work: at J8's 7.16 MHz the
   bank registers, the decoders and the RAMs don't make the shorter cycle, and the power-on self test fails nearly
-  every RAM test (measured 2026-10-13); nor could its YM2151 keep up, with no slow accesses to give it its cycle.
+  every RAM test (measured); nor could its YM2151 keep up, with no slow accesses to give it its cycle.
 * **DMA stops the CPU.**  The CPU's PHI0 input is `PHI2` gated by `DMAB` (U11A), so a card pulling `DMAB` low stops
   the CPU (the W65C02S is fully static).  During DMA, PHI2 follows `IO_PHI2`, 3.58 MHz, and after it the CPU's first
   cycle is a slow one.
-* **The selects are gated with PHI2**, inside the GALs: each is active only while PHI2 is high, but for the RAM
-  window's and the paged ROM chips' (above), whose RAMs and ROMs wait for their strobes instead, and the VIA's.
+* **The selects are gated with PHI2**, inside the GALs: each is active only while PHI2 is high, but for task
+  RAM's (CPU A15 itself), the RAM window's and the paged ROM chips' (above), whose RAMs and ROMs wait for their strobes
+  instead, and the VIA's.  (On a 1.8D board task RAM's strobes don't wait for PHI2 either: [the
+  quirks](quirks.md#task-ram-isnt-timed-by-phi2).)
 * **`PHI1`**, the inverse of `PHI2`, is made by U29 on the same tick, for the slots alone: nothing on the board uses
   it.  It's a GAL's output, so its highs are TTL levels (2.4 V at least).  (On a 1.8D board 1.8D's U22, a 74ACT240,
   makes it, and it qualifies the decoding.)
@@ -485,7 +492,7 @@ clock from 0.89, 1.79, 3.58 (J7, as built) and 7.16 MHz, and every device runs o
   (0.5 A) the slots' +12 V (pin 17, `+12VF`), and F2 (0.7 A) the +5 V that goes out on cables (`+5VF`: the SPI
   headers' pin 5, J27 pin 2, the SP720 and the front panel's J10 pin 8).  A short on a card or a cable trips its fuse,
   which resets itself once the short's gone.  The op-amps take their +12 V before F3.
-* +5 V standby is brought out as `+5VA`.
+* +5 V standby is brought out as `+5VA`, but it only reaches a capacitor, C51: nothing uses it.
 * **BT1**, a CR2032 cell in a holder, keeps the time chip (U22) counting while the power's off.
 * ATX pin 20 (-5 V, on older ATX 1.x supplies) isn't connected.  **On a 1.8D board** it feeds the slots' pin 9, where
   2.0A has +3.3 V; and 1.8D has no fuses.  So a card that takes -5 V from pin 9 must not go in a 2.0A slot.

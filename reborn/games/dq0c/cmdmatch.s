@@ -1,18 +1,21 @@
 ; ****************************************************************************
 ; cmdmatch.s - Dingus Quest Zero's command matcher, for the 65C02: does a line parse by the command grammar?  The
 ; host's reference is sim/tools/commandcompile.js; the tables are sim/tools/commandtables.js's (the grammar, DQ0G
-; version 8; its index, DQ0I version 3; the default aliases, DQ0A version 1); the test data, commandmatch-gen.js's.
+; version 10; its index, DQ0I version 4; the default aliases, DQ0A version 1); the test data, commandmatch-gen.js's.
 ;
 ; Its calls (the parser's task, dq0c.s, makes them; C's cmdmatch.h, sim/tools/cmdmatch/cmdmatch_c.s, wraps them):
-;   cm_init     the tables: cm_g the grammar, cm_i its index, cm_a the default aliases (each where it stays).  C = 0,
-;               or C = 1: one is not a dq0 table, they don't belong together, or one is too large for the matcher.
+;   cm_init     the tables: cm_g the grammar, cm_i its index, cm_a the default aliases (each where it stays), then the
+;               aliases read (cm_ainit's).  C = 0, or C = 1: one is not a dq0 table, they don't belong together, or one
+;               is too large for the matcher.  cm_tables the same but the aliases; cm_ainit those alone (dq0c's: the
+;               aliases' table in a bank of its own, the words', 2026-11-17)
 ;               The grammar may be in two parts: cm_r (not 0) its rules, where they are (with the kinds before them),
 ;               cm_g its counts and, for its words, only their bytes' length (two bytes after the counts: the words
 ;               themselves are the index's; the rules are read as the lines are matched)
 ;   cm_world    the world's words, when they change: cm_g the words the world names things by, cm_i the names
 ;               given, cm_a the deities' names (space-separated lists, each to stay as it is till the next cm_world)
 ;   cm_match    a line (.A/.X, zero-ended): .A 1 if it parses, 0 if not, $FF (and .X $FF) if it is too long or
-;               nests too deep.  Its tokens stay till the next (what the line means is cmdmean.s's, from them): each
+;               nests too deep: cm_tokens (its tokens, the aliases' table read), then cm_parse (matched; dq0c's the
+;               rules' bank in the window for this, the words' for that).  Its tokens stay till the next (what the line means is cmdmean.s's, from them): each
 ;               its letters as typed (tokoff, toklen in tbuf), its entry as typed (toktl, tokth: $FFFF none), its
 ;               entry (tokel, tokeh: an alias's root, if one began there), and whether that alias was several words
 ;               (tokmu); quoted text tokq
@@ -24,12 +27,15 @@
 ;   are compared.  Each entry has its lexicon flags (LX_*: the words the open names look for), the world's marks
 ;   (W_*: cm_world, when the world changes), and heads the chain of the aliases that begin with its word: the
 ;   aliases are a trie of words, the first by the hash, the rest compared.
-; - A rule is entered only if the token can begin it: its first words as a 64-bit Bloom filter, and its first kinds.
+; - A rule is entered only if the token can begin it: its first words as a 64-bit Bloom filter (two bits a word; its
+;   rows after the rules, in their bank: 2026-11-17), and its first kinds.
 ;   An alternation of many options (the phrases) tries only the options the token begins: its first words, sorted, by
 ;   a binary search; and its options that begin with an open name the token fits, or can match nothing.
-; - A rule's ends are kept in a cache (128 entries, a line's), not a memo of every rule at every position: the grammar
+; - A rule's ends are kept in a cache (256 entries, a line's), not a memo of every rule at every position: the grammar
 ;   has no left recursion (commandtables.js says so as it builds the index), so nothing needs a "being matched" mark.
-; - A word, an open name and quoted text are checked where they stand in a sequence or alternation, without a call.
+; - A word, an open name and quoted text are checked where they stand in a sequence or alternation, without a call; a
+;   rule there goes straight to the cache, an option to its child's (child's quick ways, 2026-11-17).  A sequence of one
+;   item is in the table as that item (commandtables.js).
 ; The return addresses go on the 6502's stack (two bytes a level, the grammar's nesting at most); a composite node's
 ; working values on a stack of their own (fstk).  A line that would nest deeper than either allows gives -1.
 ;
@@ -39,13 +45,15 @@
 ; Speed (sim/tools/commandmatch-test.js): about 50,000 cycles a command on the corpus (2026-10-29; 41,000 on
 ; 2026-10-19, the grammar the smaller); a command's round trip through dq0c (--task) about 64,000.  The rule room
 ; (2026-10-29): a rule's number two bytes (MAXRULES, its rows' bytes a page on through canfar), a name or a word
-; alone two bytes in the table, the grammar's words not in dq0c's RAM; as fast as before within a half per cent.
+; alone two bytes in the table, the grammar's words not in dq0c's RAM; as fast as before within a half per cent.  The
+; parse's time won back (2026-11-17, after the roles): about 42,000 cycles a command on the corpus (54,000 before).
 ; ****************************************************************************
 
             .setcpu     "65C02"
             .macpack    longbranch
-            .export     cm_init, cm_world, cm_match, cm_g, cm_i, cm_a, cm_r
+            .export     cm_init, cm_tables, cm_ainit, cm_world, cm_match, cm_tokens, cm_parse, cm_roles, cm_g, cm_i, cm_a, cm_r
             .export     ntok, tokoff, toklen, tokq, toktl, tokth, tokel, tokeh, tokmu, tbuf, nent, lmark   ; (cmdmean.s's)
+            .export     tokrole, qat, cm_ok
 
 ; Node tags in the grammar table
 T_SEQ       = 1
@@ -54,8 +62,8 @@ T_OPT       = 3
 T_REP       = 4
 T_TERM      = 6                     ; (Words: two or more)
 T_QUOTE     = 7
-T_NAME      = $40                   ; A rule's name: $40 | its number's top five bits, then its low byte
-T_OPEN      = $60                   ; An open name: $60, then its number among them (its kind's in pkind)
+T_NAME      = $40                   ; A rule's name: $40 | its role << 1 | its number's top bit, then its low byte
+T_OPEN      = $60                   ; An open name: $60 | its role, then its number among them (its kind's in pkind)
 T_WORD      = $80                   ; A word alone: $80 | its number's top seven bits, then its low byte
 
 ; The open-name kinds, a bit each in a token's mask (tokmlo: kinds 0-7, tokmhi: 8-11)
@@ -79,6 +87,7 @@ LX_ORDINAL  = 4
 LX_NUMBER   = 8
 LX_NOTSPELL = 16
 LX_NOTOBJECT = 32
+LX_WITNESS  = 64                    ; (One of the walk's witnesses: commandtables.js's, cm_roles')
 W_WORLD     = 1                     ; The world names a thing by the word
 W_NAME      = 2                     ; A name given to a thing
 W_DEITY     = 4                     ; A deity's name
@@ -90,8 +99,9 @@ MAXDYN      = 16                    ; The world's own words: deities' names that
 MAXALIAS    = 160                   ; (The default aliases: 134 now)
 MAXINDEX    = 24
 ALTMIN      = 8                     ; commandtables.js's ALT_INDEX_MIN: an alternation this large may be indexed
-CACHE       = 128                   ; The rules' ends kept, a line's (a power of two)
+CACHE       = 256                   ; The rules' ends kept, a line's (a page: the walk's rules found again, 2026-11-17)
 MAXREP      = 12
+R_MINE      = 8                     ; A token's role's mine (commandcompile.js's ROLES.mine: "my left arm")
 FSTKMAX     = 240                   ; The working values' stack: a page, and a little room
 HWMIN       = $30                   ; The 6502's stack: at least this much left for interrupts
 TBUFMAX     = 180                   ; A line's letters kept
@@ -126,6 +136,11 @@ pklo1:      .res        2           ; (The same, a page on: rules 256 on)
 pkhi1:      .res        2
 lnp:        .res        2           ; tokenize's line; cm_world's list; cm_init's aliases
 te:         .res        2           ; lookup: the bucket's end
+dn:         .res        2           ; cm_roles: the node walked, a child
+dc:         .res        2
+wset:       .res        2           ; cm_roles: a rule's witnesses (its set's 8 bytes); the words, in order; each
+pww:        .res        2           ;   rule's set (cm_tables')
+pwrule:     .res        2
 
             .bss
 gbase:      .res        2           ; The grammar table
@@ -194,6 +209,8 @@ tokmlo:     .res        MAXTOK + 1
 tokmhi:     .res        MAXTOK + 1
 tokbk:      .res        MAXTOK + 1
 tokbb:      .res        MAXTOK + 1
+tokbk2:     .res        MAXTOK + 1  ; (Its second Bloom byte and bit: commandtables.js's bloomBits)
+tokbb2:     .res        MAXTOK + 1
 ckr:        .res        CACHE       ; The cache: rule (low, high), position ($FF: empty), ends
 ckh:        .res        CACHE
 ckp:        .res        CACHE
@@ -207,6 +224,22 @@ posg:       .res        1
 li:         .res        1           ; tokenize: where in the line, where in tbuf, a word's start
 nb:         .res        1
 tstart:     .res        1
+tokrole:    .res        MAXTOK + 1  ; Each token's role (cm_roles': commandcompile.js's ROLES; R_MINE with it)
+cm_ok:      .res        1           ; cm_roles' verdict: 1, the line parses (its roles); else none
+nww:        .res        1           ; The walk's witnesses (the index's, commandtables.js's): the words (their numbers,
+pwset:      .res        2           ;   in order: pww), the sets (8 bytes, a bit a word), each rule's set (0 none:
+                                    ;   pwrule); each token's witness word, + 1 (0 none)
+wtid:       .res        MAXTOK + 1
+qat:        .res        1           ; The first quoted text's first letter's place in the line, + 1 (0: none)
+dp:         .res        1           ; cm_roles: the node's tokens from dp to de; a child's end, dt; a position, dq;
+de:         .res        1           ;   its items or rounds, dk; positions, dm; fsp as a repeat began, rf
+dt:         .res        1
+dq:         .res        1
+dk:         .res        1
+dm:         .res        2
+rf:         .res        1
+di:         .res        1           ;   an indexed alternation's option tried, the first that fits
+dbn:        .res        2
 cm_a:       .res        2           ; cm_init's tables, cm_world's lists (their callers')
 cm_i:       .res        2
 cm_g:       .res        2
@@ -235,7 +268,8 @@ kindtab:
             .repeat     32, F
             .byte       K_TEXT | ((F & LX_NOTSPELL) ^ LX_NOTSPELL) * 2 | (F & LX_ADJ) * 2 | (F & LX_TASK) * 8 | (F & LX_ORDINAL) * 2 | (F & LX_NUMBER) / 2
             .endrepeat
-posmix:     .byte       0, 37, 74, 111, 20, 57, 94, 3, 40, 77, 114, 23, 60, 97, 6, 43   ; A position's part of the cache's hash
+; A position's part of the cache's hash (37 a position, over the page)
+posmix:     .byte       0, 37, 74, 111, 148, 185, 222, 3, 40, 77, 114, 151, 188, 225, 6, 43
 thenword:   .byte       "then"
 
             .code
@@ -543,10 +577,11 @@ yes:        sec
 
 ; tokenize: the line at lnp into tokens: words (lower case, with ' and - after the first letter), ! and =, and quoted
 ; text (a w or y directly before the quote is part of it); anything else between them.  Each word is looked up as it
-; is read.  Then the aliases, then each token's kinds and Bloom bit.
+; is read.  Then the aliases, then each token's kinds and Bloom bits.
 .proc tokenize
             stz         ntok
             stz         toolong
+            stz         qat
             stz         hasthen
             stz         nb
             stz         li
@@ -591,6 +626,12 @@ quote:      ldx         ntok
             cpx         #MAXTOK
             bcs         long
             inc         li
+            lda         qat             ; (The first's place: its first letter's, + 1)
+            bne         :+
+            lda         li
+            ina
+            sta         qat
+:
             lda         #1
             sta         tokq,x
             lda         #$FF
@@ -913,8 +954,9 @@ done:       lda         ntok
             rts
 .endproc
 
-; kinds: what open names each token fits (the host's openOK), from its lexicon flags and the world's marks; and its
-; Bloom byte and bit (its grammar word's bits 3-5 and 0-2)
+; kinds: what open names each token fits (the host's openOK), from its lexicon flags and the world's marks; its Bloom
+; bytes and bits (commandtables.js's bloomBits); and whether it's one of the walk's witnesses (wtid: $FF, its number
+; cm_roles' to find; else 0)
 .proc kinds
             ldx         #0
 loop:       cpx         ntok
@@ -1023,13 +1065,19 @@ store:      lda         t3              ; A noun: a name's word, but no adjectiv
             sta         tokmlo,x
             lda         th
             sta         tokmhi,x
-bloom:      lda         tokwh,x
+bloom:      lda         t1              ; (one of the walk's witnesses?)
+            and         #LX_WITNESS
+            beq         :+
+            lda         #$FF
+:           sta         wtid,x
+            lda         tokwh,x
             cmp         #$FF
             bne         hasw
             stz         tokbk,x
             stz         tokbb,x
             bra         nexttok
-hasw:       lda         tokwl,x
+hasw:       sta         t1              ; (its high byte)
+            lda         tokwl,x         ; its first bit: w & 63
             lsr         a
             lsr         a
             lsr         a
@@ -1040,6 +1088,30 @@ hasw:       lda         tokwl,x
             tay
             lda         bitb,y
             sta         tokbb,x
+            lda         tokwl,x         ; its second: (w >> 3) + 2 (w >> 6), mod 64 (commandtables.js's bloomBits)
+            lsr         t1
+            ror         a
+            lsr         t1
+            ror         a
+            lsr         t1
+            ror         a
+            sta         t2              ; (w >> 3: the words fewer than 2048)
+            lsr         a
+            lsr         a
+            and         #$FE
+            clc
+            adc         t2
+            and         #63
+            tay
+            lsr         a
+            lsr         a
+            lsr         a
+            sta         tokbk2,x
+            tya
+            and         #7
+            tay
+            lda         bitb,y
+            sta         tokbb2,x
 nexttok:    inx
             jmp         loop
 .endproc
@@ -1137,7 +1209,7 @@ no:         lda         #$FF
             rts
 nt:         cmp         #T_OPEN         ; a rule: its number (quoted-text a leaf)
             bcs         open
-            and         #$1F
+            and         #$01
             sta         ridh
             ldy         #1
             lda         (lfp),y
@@ -1230,6 +1302,16 @@ gate:       lda         (pkhi),y
             ldy         t1
             lda         (tq),y
             and         tokbb,x
+            beq         kinds
+            lda         tokbk2,x        ; (and its second bit)
+            tay
+            lda         brlo,y
+            sta         tq
+            lda         brhi,y
+            sta         tq+1
+            ldy         t1
+            lda         (tq),y
+            and         tokbb2,x
             bne         yes
 kinds:      ldy         t1              ; or a kind of the token's among its first kinds?
             lda         (pklo),y
@@ -1268,6 +1350,16 @@ gate:       lda         (pkhi1),y
             ldy         t1
             lda         (tq),y
             and         tokbb,x
+            beq         kinds
+            lda         tokbk2,x        ; (and its second bit)
+            tay
+            lda         brlo,y
+            sta         tq
+            lda         brhi1,y
+            sta         tq+1
+            ldy         t1
+            lda         (tq),y
+            and         tokbb2,x
             bne         yes
 kinds:      ldy         t1              ; or a kind of the token's among its first kinds?
             lda         (pklo1),y
@@ -1379,7 +1471,8 @@ body:       lda         pos
 over:       jmp         abort
 .endproc
 
-; A child (cp) from position wp: a leaf where it stands, anything else by ends; its ends into wo
+; A child (cp) from position wp: a leaf where it stands, a rule from e_nt's cache (or its body), an option the position
+; and its child's, anything else by ends; its ends into wo
 .proc child
             lda         cp
             sta         lfp
@@ -1396,8 +1489,12 @@ over:       jmp         abort
             lda         bithi,y
             tsb         wo+1
 done:       rts
-call:       lda         (cp)            ; a sequence: can its first item begin here?
-            cmp         #T_SEQ
+call:       lda         (cp)
+            cmp         #T_NAME         ; a rule (leaf's rid, ridh): straight to e_nt's cache, as ends would go
+            bcs         rule
+            cmp         #T_OPT
+            beq         opt
+            cmp         #T_SEQ          ; a sequence: can its first item begin here?
             bne         really
             ldy         #1
             lda         (cp),y
@@ -1433,11 +1530,50 @@ really:     lda         cp
             sta         np+1
             lda         wp
             jsr         ends
-            lda         res
+got:        lda         res
             tsb         wo
             lda         res+1
             tsb         wo+1
             rts
+rule:       tsx                         ; (ends' depth test, as if called)
+            cpx         #HWMIN + 2
+            bcc         deep
+            lda         wp
+            sta         pos
+            jsr         e_nt::rule
+            bra         got
+deep:       jmp         abort
+opt:        ldx         wp              ; an option: the position (empty), and its child's ends: a leaf's, a rule's,
+            lda         bitlo,x         ;   else the option's by ends
+            tsb         wo
+            lda         bithi,x
+            tsb         wo+1
+            ldy         #1
+            lda         (cp),y
+            bmi         :+
+            lda         #2
+            bra         :++
+:           lda         #3
+:           clc
+            adc         cp
+            sta         lfp
+            lda         cp+1
+            adc         #0
+            sta         lfp+1
+            jsr         leaf
+            bcc         :+
+            cmp         #$FF           ; (a leaf: where it ends)
+            beq         odone
+            tay
+            lda         bitlo,y
+            tsb         wo
+            lda         bithi,y
+            tsb         wo+1
+odone:      rts
+:           lda         (lfp)
+            cmp         #T_NAME
+            bcs         rule
+            bra         really
 .endproc
 
 ; scan: each position in wm (from wq up) through child, wm emptied, the ends into wo
@@ -1587,10 +1723,59 @@ out:        ldx         fsp
 over:       jmp         abort
 .endproc
 
-; alt_ix: indexed alternation .X from position pos: the options its first word begins (a binary search of the sorted
-; words), and those that begin with an open name the token fits or can match nothing, gathered on fstk, then each
-; tried.  (e_alt keeps cp, wn, wo and wp for it.)
+; alt_ix: indexed alternation .X from position pos: the options gather_ix gathers, each tried.  (e_alt keeps cp, wn, wo
+; and wp for it.)
 .proc alt_ix
+            jsr         gather_ix
+try:        lda         wn              ; each option gathered
+            beq         fin
+            dec         wn
+            ldx         fsp
+            dex
+            lda         fstk,x
+            stx         fsp
+            jsr         optnode
+            lda         wp
+            jsr         ends
+            lda         res
+            tsb         wo
+            lda         res+1
+            tsb         wo+1
+            bra         try
+fin:        lda         wo
+            sta         res
+            lda         wo+1
+            sta         res+1
+            rts
+.endproc
+
+; optnode: option .A of the indexed alternation whose options' offsets are at cp, its node into np
+.proc optnode
+            stz         tq+1            ; np: the grammar + offsets[option]
+            asl         a
+            rol         tq+1
+            clc
+            adc         cp
+            sta         tq
+            lda         tq+1
+            adc         cp+1
+            sta         tq+1
+            ldy         #0
+            clc
+            lda         (tq),y
+            adc         gbase
+            sta         np
+            iny
+            lda         (tq),y
+            adc         gbase+1
+            sta         np+1
+            rts
+.endproc
+
+; gather_ix: indexed alternation .X from position pos: the options its first word begins (a binary search of the sorted
+; words), and those that begin with an open name the token fits or can match nothing, gathered on fstk (wn of them; cp
+; its options' offsets, wp the position, wo nothing)
+.proc gather_ix
             stx         t3
             lda         pos
             sta         wp
@@ -1727,7 +1912,7 @@ wild:       ldx         t3              ; the options that begin with an open na
             sta         tp+1
             lda         ixpn,x
             sta         t1
-            beq         try
+            beq         gdone
 wloop:      ldy         #2
             lda         (tp),y
             bmi         take
@@ -1750,43 +1935,7 @@ wnext:      clc
             inc         tp+1
 :           dec         t1
             bne         wloop
-try:        lda         wn              ; each option gathered
-            beq         fin
-            dec         wn
-            ldx         fsp
-            dex
-            lda         fstk,x
-            stx         fsp
-            stz         tq+1            ; np: the grammar + offsets[option]
-            asl         a
-            rol         tq+1
-            clc
-            adc         cp
-            sta         tq
-            lda         tq+1
-            adc         cp+1
-            sta         tq+1
-            ldy         #0
-            clc
-            lda         (tq),y
-            adc         gbase
-            sta         np
-            iny
-            lda         (tq),y
-            adc         gbase+1
-            sta         np+1
-            lda         wp
-            jsr         ends
-            lda         res
-            tsb         wo
-            lda         res+1
-            tsb         wo+1
-            bra         try
-fin:        lda         wo
-            sta         res
-            lda         wo+1
-            sta         res+1
-            rts
+gdone:      rts
 .endproc
 
 ; gather: option .A onto fstk, for alt_ix
@@ -1906,16 +2055,620 @@ done:       lda         ws
 over:       jmp         abort
 .endproc
 
+; ---- The roles (2026-11-17, phase B: the grammar records them; commandcompile.js's rolesOf the host's) -------------
+
+; cm_roles: the roles of the line cm_match has just read, its verdict .A (1: it parses), each token's (tokrole:
+; commandcompile.js's ROLES, 0 none: the thing's; R_MINE with it, "my left arm"): the grammar walked from "line" over its
+; tokens as ends says they can go, the tokens of each name with a role given its role, the innermost the last; into the
+; rules that hold one (the index's pkhi, bit 6) alone.  Where it could go several ways: an alternation's first option
+; that can end there; a sequence's items each begun as late as can be, from its end back; an option taken if it can; a
+; repeat's fewest rounds, each begun as late as can be.  None, the line not parsed; the walk short of its deepest, the
+; stacks near full (its roles as far as it got)
+.proc cm_roles
+            sta         cm_ok
+            ldx         #MAXTOK
+:           stz         tokrole,x
+            dex
+            bpl         :-
+            cmp         #1
+            bne         done
+            ldx         ntok            ; Each token's witness word (+ 1; 0 none): of those the tokenizer marked one
+wid:        dex                     ;   ($FF), a binary search of the words
+            bmi         wdone
+            lda         wtid,x
+            beq         wid
+            stz         wtid,x
+            lda         tokwh,x
+            cmp         #$FF
+            beq         wid
+            stz         t1              ; (t1 .. t2: the words still in the running)
+            lda         nww
+            sta         t2
+wbin:       lda         t1
+            cmp         t2
+            bcs         wid
+            clc
+            adc         t2
+            ror         a
+            sta         wq
+            asl         a
+            tay
+            iny
+            lda         (pww),y         ; (its number's high byte first)
+            cmp         tokwh,x
+            bne         :+
+            dey
+            lda         (pww),y
+            cmp         tokwl,x
+            beq         whit
+:           bcc         wlow
+            lda         wq              ; (the word's above: the lower half)
+            sta         t2
+            bra         wbin
+wlow:       lda         wq
+            ina
+            sta         t1
+            bra         wbin
+whit:       lda         wq
+            ina
+            sta         wtid,x
+            bra         wid
+wdone:      tsx
+            stx         savedsp
+            stz         fsp
+            lda         #<linenode
+            sta         dn
+            lda         #>linenode
+            sta         dn+1
+            stz         dp
+            lda         ntok
+            sta         de
+            jmp         dwalk
+done:       rts
+.endproc
+
+; dwalk: node dn, over tokens dp to de (it can match them): its roles
+.proc dwalk
+            tsx
+            cpx         #HWMIN + 80     ; (Room for ends' calls below it, else no deeper)
+            bcc         out
+            lda         (dn)
+            bmi         out             ; (A word alone)
+            cmp         #T_OPEN
+            bcs         open
+            cmp         #T_NAME
+            bcs         name
+            cmp         #T_ALT
+            jeq         alt
+            cmp         #T_SEQ
+            jeq         seq
+            cmp         #T_OPT
+            jeq         opt
+            cmp         #T_REP
+            jeq         rep
+out:        rts
+open:       and         #$1F            ; An open name: its role its token's
+            jmp         label
+name:       pha                         ; A rule: its role its tokens'; then its body, if a role's in it
+            lsr         a
+            and         #$0F
+            jsr         label
+            pla
+            and         #$01
+            sta         ridh
+            ldy         #1
+            lda         (dn),y
+            sta         rid
+            cmp         rquoted         ; (Quoted text: a leaf)
+            bne         :+
+            lda         ridh
+            cmp         rquoted+1
+            beq         out
+:           ldy         rid
+            lda         ridh
+            bne         far
+            lda         (pkhi),y
+            and         #$40
+            beq         out
+            lda         (pwrule),y      ; (Gone into only if its span holds one of its witnesses)
+            beq         go
+            dea
+            stz         t2              ; (its set: 8 bytes)
+            asl         a
+            rol         t2
+            asl         a
+            rol         t2
+            asl         a
+            rol         t2
+            clc
+            adc         pwset
+            sta         wset
+            lda         t2
+            adc         pwset+1
+            sta         wset+1
+            ldx         dp
+wtok:       cpx         de
+            bcs         out
+            lda         wtid,x
+            beq         wnext
+            dea
+            pha
+            lsr         a
+            lsr         a
+            lsr         a
+            tay
+            pla
+            and         #7
+            phx
+            tax
+            lda         bitb,x          ; (its bit)
+            plx
+            and         (wset),y
+            bne         wgo
+wnext:      inx
+            bra         wtok
+wgo:        ldy         rid
+go:         lda         rplo,y
+            sta         dn
+            lda         rphi,y
+            sta         dn+1
+            jmp         dwalk
+far:        lda         (pkhi1),y
+            and         #$40
+            jeq         out
+            lda         rplo + 256,y
+            sta         dn
+            lda         rphi + 256,y
+            sta         dn+1
+            jmp         dwalk
+alt:        lda         dn              ; An alternation: the first option that can end at de (an indexed one's
+            sta         np              ;   among those its index gathers); words alone, none walked
+            lda         dn+1
+            sta         np+1
+            jsr         seq_head
+            sta         dk
+            jsr         bare
+            jcs         out
+            lda         de
+            sta         dt
+            lda         dk
+            cmp         #ALTMIN
+            bcc         aloop
+            ldx         nindex
+afind:      dex
+            bmi         aloop
+            lda         ixnlo,x
+            cmp         dn
+            bne         afind
+            lda         ixnhi,x
+            cmp         dn+1
+            bne         afind
+            lda         dp
+            sta         pos
+            jsr         gather_ix
+            lda         #$FF            ; (The first that fits: none yet)
+            sta         dq
+iloop:      lda         wn
+            beq         ibest
+            dec         wn
+            ldx         fsp
+            dex
+            lda         fstk,x
+            stx         fsp
+            cmp         dq
+            bcs         iloop
+            sta         di
+            jsr         optnode
+            lda         np
+            sta         dc
+            lda         np+1
+            sta         dc+1
+            lda         dp
+            jsr         reach
+            bcc         iloop
+            lda         di
+            sta         dq
+            lda         dc
+            sta         dbn
+            lda         dc+1
+            sta         dbn+1
+            bra         iloop
+ibest:      lda         dq
+            cmp         #$FF
+            jeq         out
+            lda         dbn
+            sta         dn
+            lda         dbn+1
+            sta         dn+1
+            jmp         dwalk
+aloop:      lda         dk
+            jeq         out
+            lda         cp
+            sta         dc
+            lda         cp+1
+            sta         dc+1
+            lda         dp
+            jsr         reach
+            bcs         taken
+            lda         dc
+            sta         cp
+            lda         dc+1
+            sta         cp+1
+            jsr         skip
+            dec         dk
+            bra         aloop
+opt:        lda         dp              ; An option: taken if it has tokens (its child can match them, as the
+            cmp         de              ;   option can)
+            jeq         out
+            lda         dn
+            sta         np
+            lda         dn+1
+            sta         np+1
+            jsr         opt_head
+            lda         np
+            sta         dn
+            lda         np+1
+            sta         dn+1
+            jmp         dwalk
+taken:      lda         dc
+            sta         dn
+            lda         dc+1
+            sta         dn+1
+            jmp         dwalk
+seq:        lda         dn              ; A sequence: each item and the positions it can begin at, kept (fstk);
+            sta         np              ;   then from the last back, each one's start (the latest from which it
+            lda         dn+1            ;   can end at the next's), kept (the 6502's stack); then each walked
+            sta         np+1
+            jsr         seq_head
+            sta         dk
+            tay
+            jeq         out
+            jsr         bare            ;   (words alone: not walked)
+            jcs         out
+            ldy         dk
+            ldx         dp
+            lda         bitlo,x
+            sta         wm
+            lda         bithi,x
+            sta         wm+1
+fwd:        ldx         fsp
+            lda         cp
+            sta         fstk,x
+            inx
+            lda         cp+1
+            sta         fstk,x
+            inx
+            lda         wm
+            sta         fstk,x
+            inx
+            lda         wm+1
+            sta         fstk,x
+            inx
+            stx         fsp
+            cpx         #FSTKMAX
+            jcs         abort
+            dey
+            beq         back
+            phy
+            lda         dp
+            sta         wq
+            jsr         scan            ; (wo: where it can end, from any of wm)
+            lda         wo
+            sta         wm
+            lda         wo+1
+            sta         wm+1
+            jsr         skip
+            ply
+            bra         fwd
+back:       lda         de
+            sta         dt
+            pha
+            ldy         dk
+bloop:      ldx         fsp
+            dex
+            lda         fstk,x
+            sta         dm+1
+            dex
+            lda         fstk,x
+            sta         dm
+            dex
+            lda         fstk,x
+            sta         dc+1
+            dex
+            lda         fstk,x
+            sta         dc
+            stx         fsp
+            phy
+            jsr         latest
+            ply
+            sta         dt
+            lda         dc
+            pha
+            lda         dc+1
+            pha
+            lda         dt
+            pha
+            dey
+            bne         bloop
+walk:       ldy         dk              ; (Each walked, the first first: its start, its node, its end the next's start)
+wloop:      pla
+            sta         dp
+            pla
+            sta         dn+1
+            pla
+            sta         dn
+            pla
+            sta         de
+            pha
+            phy
+            jsr         dwalk
+            ply
+            dey
+            bne         wloop
+            pla
+            rts
+rep:        lda         dp              ; A repeat: each round's new positions (fstk), from dp, till de's among them;
+            cmp         de              ;   then from de back, each round's start, as a sequence's
+            jeq         out
+            lda         fsp
+            sta         rf
+            lda         dn
+            sta         np
+            lda         dn+1
+            sta         np+1
+            jsr         opt_head
+            lda         (np)            ; (words alone: not walked)
+            jmi         out
+            cmp         #T_TERM
+            jeq         out
+            lda         np
+            sta         dc
+            lda         np+1
+            sta         dc+1
+            ldx         dp
+            lda         bitlo,x
+            sta         wm
+            sta         dm
+            lda         bithi,x
+            sta         wm+1
+            sta         dm+1
+            stz         dk
+round:      ldx         fsp
+            lda         wm
+            sta         fstk,x
+            inx
+            lda         wm+1
+            sta         fstk,x
+            inx
+            stx         fsp
+            cpx         #FSTKMAX
+            jcs         abort
+            ldx         de
+            lda         bitlo,x
+            and         wm
+            bne         rback
+            lda         bithi,x
+            and         wm+1
+            bne         rback
+            lda         dk
+            cmp         #MAXREP
+            bcs         none
+            inc         dk
+            lda         dc
+            sta         cp
+            lda         dc+1
+            sta         cp+1
+            lda         dp
+            sta         wq
+            jsr         scan
+            lda         dm
+            eor         #$FF
+            and         wo
+            sta         wm
+            lda         dm+1
+            eor         #$FF
+            and         wo+1
+            sta         wm+1
+            ora         wm
+            beq         none
+            lda         wm
+            tsb         dm
+            lda         wm+1
+            tsb         dm+1
+            bra         round
+none:       lda         rf
+            sta         fsp
+            rts
+rback:      ldx         fsp             ; (The last round's: de's)
+            dex
+            dex
+            stx         fsp
+            lda         de
+            sta         dt
+            pha
+            ldy         dk
+rbloop:     ldx         fsp
+            dex
+            lda         fstk,x
+            sta         dm+1
+            dex
+            lda         fstk,x
+            sta         dm
+            stx         fsp
+            phy
+            jsr         latest
+            ply
+            sta         dt
+            lda         dc
+            pha
+            lda         dc+1
+            pha
+            lda         dt
+            pha
+            dey
+            bne         rbloop
+            jmp         walk
+.endproc
+
+; bare: the .A nodes from cp each a word alone or a list of words (no name in them, so no role)?  C set if so.  (cp
+; kept: tr the one looked at)
+.proc bare
+            tax
+            beq         yes
+            lda         cp
+            sta         tr
+            lda         cp+1
+            sta         tr+1
+loop:       lda         (tr)
+            bmi         word
+            cmp         #T_TERM
+            bne         no
+            ldy         #1              ; (a list: 2, and 2 a word)
+            lda         (tr),y
+            asl         a
+            clc
+            adc         #2
+            bra         add
+word:       lda         #2
+add:        clc
+            adc         tr
+            sta         tr
+            bcc         :+
+            inc         tr+1
+:           dex
+            bne         loop
+yes:        sec
+            rts
+no:         clc
+            rts
+.endproc
+
+; label: tokens dp to de given role .A (R_MINE added to theirs; another in place of theirs, R_MINE kept); 0, nothing
+.proc label
+            beq         done
+            ldx         dp
+            cmp         #R_MINE
+            beq         mine
+            sta         t1
+loop:       cpx         de
+            bcs         done
+            lda         tokrole,x
+            and         #R_MINE
+            ora         t1
+            sta         tokrole,x
+            inx
+            bra         loop
+mine:       cpx         de
+            bcs         done
+            lda         tokrole,x
+            ora         #R_MINE
+            sta         tokrole,x
+            inx
+            bra         mine
+done:       rts
+.endproc
+
+; latest: the latest position of dm's from which node dc can end at dt: .A (none: dp).  One of dm's at dt or before
+; alone: that one, no reach tried (the derivation's: dt is where the node can end from one of dm's)
+.proc latest
+            ldx         dt              ; (dm's up to dt: dm and the bits below dt + 1's)
+            lda         bitlo+1,x
+            sec
+            sbc         #1
+            and         dm
+            sta         t1
+            lda         bithi+1,x
+            sbc         #0
+            and         dm+1
+            sta         t2
+            lda         t1              ; (one alone: m and m - 1 nothing in common)
+            sec
+            sbc         #1
+            and         t1
+            sta         t3
+            lda         t2
+            sbc         #0
+            and         t2
+            ora         t3
+            bne         some
+            lda         dt              ; (that one: from dt down)
+            sta         dq
+one:        ldx         dq
+            lda         bitlo,x
+            and         t1
+            bne         found
+            lda         bithi,x
+            and         t2
+            bne         found
+            lda         dq
+            beq         none
+            dec         dq
+            bra         one
+some:       lda         dt
+            sta         dq
+loop:       ldx         dq
+            lda         bitlo,x
+            and         dm
+            bne         try
+            lda         bithi,x
+            and         dm+1
+            beq         next
+try:        lda         dq
+            jsr         reach
+            bcs         found
+next:       lda         dq
+            beq         none
+            dec         dq
+            bra         loop
+found:      lda         dq
+            rts
+none:       lda         dp
+            rts
+.endproc
+
+; reach: can node dc, from position .A, end at dt?  C set if so
+.proc reach
+            pha
+            lda         dc
+            sta         np
+            lda         dc+1
+            sta         np+1
+            pla
+            jsr         ends
+            ldx         dt
+            lda         bitlo,x
+            and         res
+            bne         yes
+            lda         bithi,x
+            and         res+1
+            bne         yes
+            clc
+            rts
+yes:        sec
+            rts
+.endproc
+
 ; ---- The calls -----------------------------------------------------------------------------------------------------
 
-; cm_match: line .A/.X: 1 if it parses, 0 if not, -1 ($FF, .X $FF) if it is too long or nests too deep
+; cm_match: line .A/.X: 1 if it parses, 0 if not, -1 ($FF, .X $FF) if it is too long or nests too deep (cm_tokens, then
+; cm_parse)
 .proc cm_match
+            jsr         cm_tokens
+            jmp         cm_parse
+.endproc
+
+; cm_tokens: line .A/.X made its tokens (the default aliases' table, cm_a's, read)
+.proc cm_tokens
             sta         lnp
             stx         lnp+1
+            jmp         tokenize
+.endproc
+
+; cm_parse: cm_tokens' tokens matched: 1 if they parse, 0 if not, -1 ($FF, .X $FF) if too long or nesting too deep
+.proc cm_parse
             tsx
             stx         savedsp
             stz         fsp
-            jsr         tokenize
             lda         toolong
             bne         long
             clc                         ; the line's generation: the cache emptied every 16 lines
@@ -1924,10 +2677,10 @@ over:       jmp         abort
             sta         gen
             bne         :++
             lda         #$FF
-            ldx         #CACHE - 1
+            ldx         #0              ; (a page)
 :           sta         ckp,x
-            dex
-            bpl         :-
+            inx
+            bne         :-
 :
             lda         #<linenode
             sta         np
@@ -2051,8 +2804,15 @@ mark:       clc                         ; lmark[entry] |= the flag
 .endproc
 
 ; cm_init: the tables (cm_g, cm_i, cm_a) read: C = 0; or C = 1 if a table is not a dq0 table, they don't belong
-; together, or one is too large for the matcher
+; together, or one is too large for the matcher.  cm_tables: the grammar and the index alone (dq0c's: then cm_ainit, the
+; aliases' bank in the window)
 .proc cm_init
+            jsr         cm_tables
+            bcs         fail
+            jmp         cm_ainit
+fail:       rts
+.endproc
+.proc cm_tables
             jsr         rdgrammar
             bcs         fail
             jsr         rdindex
@@ -2063,14 +2823,12 @@ mark:       clc                         ; lmark[entry] |= the flag
             sta         tp+1
             jsr         zeroent
             stz         ndyn
-            jsr         rdaliases
-            bcs         fail
             stz         gen             ; the cache empty
             lda         #$FF
-            ldx         #CACHE - 1
+            ldx         #0              ; (a page)
 :           sta         ckp,x
-            dex
-            bpl         :-
+            inx
+            bne         :-
             clc
             rts
 fail:       sec
@@ -2114,7 +2872,7 @@ no:         sec
             sta         tp+1
             sta         gbase+1
             lda         #'G'
-            ldx         #8
+            ldx         #10
             jsr         magic
             jcs         bad
             ldy         #5              ; rules (MAXRULES at most) and names (their open names 255 at most)
@@ -2249,21 +3007,38 @@ one:        lda         cp
             bne         rules
             inc         ridh
             bra         rules
-ok:         clc
+ok:         ldx         #0              ; The rules' first words: the Bloom filter's rows, after them (in their bank)
+rows:       lda         cp
+            sta         brlo,x
+            lda         cp+1
+            sta         brhi,x
+            ina
+            sta         brhi1,x
+            clc
+            lda         cp
+            adc         nrules
+            sta         cp
+            lda         cp+1
+            adc         nrules+1
+            sta         cp+1
+            inx
+            cpx         #8
+            bne         rows
+            clc
             rts
 bad:        sec
             rts
 .endproc
 
-; rdindex: the counts (the grammar's), the rules treated by name, the dictionary's parts, the Bloom rows, the first
-; kinds, and each indexed alternation's parts; "then" found, and the line's node made
+; rdindex: the counts (the grammar's), the rules treated by name, the dictionary's parts, the first kinds, each
+; indexed alternation's parts and the walk's witnesses; "then" found, and the line's node made
 .proc rdindex
             lda         cm_i
             sta         tp
             lda         cm_i+1
             sta         tp+1
             lda         #'I'
-            ldx         #3
+            ldx         #4
             jsr         magic
             jcs         bad
             ldy         #5
@@ -2336,25 +3111,14 @@ bad:        sec
             lda         (tq),y
             adc         drec+1
             sta         dflags+1
-            clc                         ; the Bloom rows, after the flags
+            clc                         ; the first kinds, after the flags
             lda         dflags
             adc         nent
             sta         tp
             lda         dflags+1
             adc         nent+1
             sta         tp+1
-            ldx         #0
-rows:       lda         tp
-            sta         brlo,x
-            lda         tp+1
-            sta         brhi,x
-            ina
-            sta         brhi1,x
-            jsr         pastrules
-            inx
-            cpx         #8
-            bne         rows
-            lda         tp              ; the first kinds
+            lda         tp
             sta         pklo
             lda         tp+1
             sta         pklo+1
@@ -2374,16 +3138,49 @@ rows:       lda         tp
             jsr         pastrules
             lda         (tp)            ; the indexed alternations
             cmp         #MAXINDEX + 1
-            bcs         bad
+            jcs         bad
             sta         nindex
             ldy         #1
             jsr         pasty
             ldx         #0
 alts:       cpx         nindex
-            bcs         then
+            bcs         wit
             jsr         rdalt
             inx
             bra         alts
+wit:        lda         (tp)            ; The walk's witnesses: the words, the sets, each rule's set
+            sta         nww
+            ldy         #1
+            jsr         pasty
+            lda         tp
+            sta         pww
+            lda         tp+1
+            sta         pww+1
+            lda         nww
+            stz         t2
+            asl         a
+            rol         t2
+            jsr         past16
+            lda         (tp)            ; (the sets: 8 bytes each)
+            sta         t1
+            ldy         #1
+            jsr         pasty
+            lda         tp
+            sta         pwset
+            lda         tp+1
+            sta         pwset+1
+            lda         t1
+            stz         t2
+            ldx         #3
+:           asl         a
+            rol         t2
+            dex
+            bne         :-
+            jsr         past16
+            lda         tp
+            sta         pwrule
+            lda         tp+1
+            sta         pwrule+1
 then:       lda         #<thenword
             sta         tp
             lda         #>thenword
@@ -2510,8 +3307,9 @@ bad:        sec
             rts
 .endproc
 
-; rdaliases: each default alias: its first word's entry heads its chain; the rest of its key, whether it stands
-; anywhere, and its verb's entry kept
+; cm_ainit (rdaliases): each default alias (cm_a's table, after cm_tables): its first word's entry heads its chain; the
+; rest of its key, whether it stands anywhere, and its verb's entry kept.  C = 0; C = 1 not an aliases' table
+cm_ainit    = rdaliases
 .proc rdaliases
             lda         cm_a
             sta         tp

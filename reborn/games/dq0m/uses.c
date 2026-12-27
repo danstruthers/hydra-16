@@ -8,8 +8,8 @@
 ** builders'); and what their use left lying about, as the stock asks (a kitchen's pots and bones, a chapel's candle
 ** stubs), the stratum's age rotting what rots.  No dice of the grower's: its layout never moves for them.
 **
-** And the styles' proportions (struct style: a stand-in for the theme's data), the chunk's stratum's copied into
-** make.c's sty (SP) as each chunk is made.
+** And the styles' proportions (theme.h's struct style: the set the theme names, from the styles file), the chunk's
+** stratum's copied into make.c's sty (SP) as each chunk is made.
 **
 ** And the history's layers (theme.h, HISTORY.md): which of its stratum's layers a chunk is now (stratagen's, a bank
 ** program), its purpose that layer's work (a temple's rooms over an older keep's), the older layer under it (its
@@ -22,42 +22,55 @@
 #pragma code-name ("OV7CODE")
 #pragma rodata-name ("OV7RODATA")
 
+#include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include <bankprog.h>
 #include "../dq0/hub.h"
 #include "../dq0w/world.h"
 #include "grow.h"
 
-unsigned char ufort, uwater;                    /* (The chunk's stratum fortified, the chunk's water: US_PLAN's) */
-unsigned char ulayer, uruin;                    /* (The chunk's layer, SG_*, and a ruin after it, EN_* or 0xFF) */
-static unsigned char unl, upurpose, uage, uring, ua;    /* (Its stratum's layers, the older one's purpose, its
-                                                **   age; the chunk's ring, its main room: US_UNDER's) */
+struct ustate us;                               /* (The chunk's stratum fortified, the chunk's water: US_PLAN's; the
+                                                **   chunk's layer, SG_*, and a ruin after it, EN_* or 0xFF; its
+                                                **   stratum's layers, the older one's purpose, its age; the chunk's
+                                                **   ring, its main room: US_UNDER's.  One struct: kept whole with a
+                                                **   chunk made ahead, make.c's, for its stock as it's first found) */
+#define unl             us.nl
+#define upurpose        us.purpose
+#define uage            us.age
+#define uring           us.ring
+#define ua              us.a
 
-/* The styles' proportions (a stand-in for the theme's data): purpose-built (rooms and doors, most closed); natural
-** (caves: no doors, unless sentient hands have been at them: the mixed style's); mines (galleries, few doors,
-** timbered: built's, for now); mixed (built into natural) */
-static const struct style styles[4] = {
-    /* lit zones z3 slope  ceilings: flat barrel dome cathedral sloped rough   doors open lock bar  hid mag  wood ib
-    ** chambers wide glow  things hidden h_lo h_span  kinds  hide_kinds
-    ** earth: floors passages  masonry: walls ceilings  windows slits glass shutters bars  portcullises  traps pits
-    ** hidden magic  door traps */
-    { 5, 4, 1, 1, { 6, 4, 3, 2, 2, 3 }, 20, 8, 4, 2, 1, 1, 6, 3, 3, 1, 1,      /* built */
-      6, 3, 2, 6, { KI_POTSHERDS, KI_BONES, KI_SKULL, KI_CANDLE, KI_BROKEN_SWORD, KI_SACK, KI_ROPE, KI_PENNIES },
-      { KI_PENNIES, KI_KEY, KI_LOCKPICKS, KI_POUCH },
-      6, 8, 20, 14, 6, 6, 2, 2, 2, 2, 3, 1, 8, 1, 2 },
-    { 1, 0, 0, 1, { 0, 0, 0, 0, 0, 20 }, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1, 1,      /* natural */
-      4, 2, 0, 4, { KI_BONES, KI_BONES, KI_SKULL, KI_POTSHERDS, KI_BROKEN_SWORD, KI_PENNIES, KI_ROPE, KI_BONES },
-      { KI_PENNIES, KI_PENNIES, KI_POUCH, KI_KEY },
-      8, 6, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 0, 0, 0 },
-    { 2, 2, 0, 1, { 12, 4, 0, 0, 2, 2 }, 8, 12, 2, 2, 1, 0, 9, 1, 2, 1, 0,     /* mine */
-      5, 2, 2, 4, { KI_PICK, KI_SHOVEL, KI_ROPE, KI_CANDLE, KI_LANTERN, KI_SACK, KI_BONES, KI_POTSHERDS },
-      { KI_PENNIES, KI_CHISEL, KI_POUCH, KI_KEY },
-      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 6, 0, 1 },
-    { 4, 3, 1, 1, { 4, 3, 2, 1, 2, 8 }, 10, 8, 3, 2, 1, 1, 6, 3, 3, 1, 1,      /* mixed */
-      6, 3, 2, 6, { KI_POTSHERDS, KI_BONES, KI_SKULL, KI_CANDLE, KI_BROKEN_SWORD, KI_SACK, KI_ROPE, KI_PENNIES },
-      { KI_PENNIES, KI_KEY, KI_LOCKPICKS, KI_POUCH },
-      6, 8, 12, 8, 3, 6, 2, 2, 2, 1, 3, 2, 8, 1, 2 },
-};
+/* The styles' proportions (theme.h's struct style): the set the theme names (its mission's TM_STYLES: 0 the first, the
+** house's), read from the game's lib folder's styles.dat (the build's, from games/dq0/styles.txt: its head, the
+** sets' names, then each set's four) as the first chunk's made, the theme in the hub by then; a set past the file's, its
+** first.  (No file, or not of this struct's size: every chance nil, a broken install's) */
+static struct style styles[4];
+static unsigned char sread;
+static char spath[48];
+
+static void styles_in (void)
+{
+    unsigned char h[4], k;
+    int fd;
+
+    sread = 1;
+    hub_get (THEME_BANK, &THEME->mission, &k, 1);
+    strcpy (spath, libpath);
+    strcat (spath, "/styles.dat");
+    if ((fd = open (spath, O_RDONLY)) < 0) {
+        return;
+    }
+    if (read (fd, h, 4) == 4 && h[1] == sizeof (struct style) && h[2] == 4) {
+        if ((k = TM_STYLE_SET (k)) >= h[0]) {
+            k = 0;
+        }
+        lseek (fd, 4 + h[0] * STYLE_NAME + k * sizeof styles, SEEK_SET);
+        read (fd, styles, sizeof styles);
+    }
+    close (fd);
+}
 
 /* ---- The plan: a chunk's role by its ring from the way in, and the suite of uses a role is */
 
@@ -192,7 +205,7 @@ static void plan (void)
 
     hub_get (THEME_BANK, &THEME->purpose[L->sn < TSTRATA ? L->sn : TSTRATA - 1], &purpose, 1);
     purpose = layered (purpose);                /* (Its layer's work, a stratum of more than one) */
-    ufort = purpose & P_FORT;
+    ufort = purpose & SP_FORT;
     in = way_in (s);
     ring = 2;
     if (in != 0xFF) {                           /* (Its ring: chunks from the way in's, the farther way) */
@@ -203,7 +216,7 @@ static void plan (void)
         dx = dx > dy ? dx : dy;
         ring = dx > 4 ? 4 : dx;
     }
-    if (ring && ring < 4 && !((L->cx * 7 + L->cy * 13 + (unsigned char) s->seed) & 3)) {
+    if (ring && ring < 4 && !(dhash (DH_RING, s->seed, L->cx, L->cy, 0) & 3)) {
         ++ring;                                 /* (A few in four the next ring's, for variety) */
     }
     uwater = E->water & RW_WELL;                /* (The water under its region: the plan's, slice 4.9's) */
@@ -212,6 +225,7 @@ static void plan (void)
         k = R_GATE;
     }
     q = suites[k];
+    ahead_cut ();                               /* (A slice's end, made ahead: RT1's stage 3) */
     /* The main room: the largest (a gate's, the room the way in comes out in) */
     for (r = a = 0, best = 0; r < L->nrooms; ++r) {
         p = &L->room[r];
@@ -270,6 +284,7 @@ static void floors (void)
 
     L->pceil = std;
     for (r = 0; r < L->nrooms; ++r) {
+        ahead_check ();
         p = &L->room[r];
         area = (unsigned) p->w * p->h;
         across = p->w >= p->h;                  /* (Its zones side by side along its length: zones () in built.c) */
@@ -278,6 +293,7 @@ static void floors (void)
                 z->gx = z->gy = 0;
                 z->z = base + (p->kind == U_HALL && i && i + 1 == p->z0 + p->nz ? 2 : 0);
                 for (y = z->y; y < z->y + z->h; ++y) {
+                    ahead_cut ();               /* (A row a slice, made ahead: RT1's stage 3) */
                     for (x = z->x; x < z->x + z->w; ++x) {
                         L->tile[y][x] = T_FLOOR;
                         L->elev[y][x] = z->z;
@@ -297,7 +313,7 @@ static void floors (void)
                 continue;                       /* (The style's, as it was grown: a mine's timbering) */
             }
             h = std + ceils[p->kind][1] + (ceils[p->kind][2] ? area / ceils[p->kind][2] : 0);
-            if (c == C_BARREL && p->kind == U_HALL && area >= 40 && (L->cx + L->cy + r) % 3) {
+            if (c == C_BARREL && p->kind == U_HALL && area >= 40 && dhash (DH_VAULT, 0, L->cx, L->cy, r) % 3) {
                 c = C_CATHEDRAL;                /* (A great hall's pointed vault) */
             } else if (c == C_CATHEDRAL && p->w == p->h && z->w >= 3 && z->h >= 3) {
                 c = C_DOME;                     /* (A square chapel's dome) */
@@ -344,20 +360,20 @@ static unsigned char __fastcall__ rots (unsigned char k)
 }
 
 /* What room r (arg's low three bits; its die, 0-7, the rest) has lying about: a kind, 0 nothing (rotted away); or
-** (US_SIGN) its use's mark, and (arg's 0x80) a kitchen's well, where there's water */
+** (US_SIGN) its use's mark (a kitchen's well: place.c's row) */
 static unsigned char __fastcall__ thing (unsigned char sign, unsigned char arg)
 {
     unsigned char r = arg & 7, u = L->room[r].kind, k;
 
     if (sign) {
-        k = arg & 0x80 ? (u == U_KITCHEN && uwater ? KI_WELL : 0) : signs[u];
+        k = signs[u];
     } else {
         k = leavings[u][arg >> 3 & 7];
         if (!k) {
             return SP->kinds[arg >> 3 & 7];     /* (A chamber's, a cave's: the style's) */
         }
     }
-    if (k && rots (k) && (unsigned char) (L->cx * 5 + L->cy * 3 + arg * 7) % 40 < STRATUM (L->sn).age) {
+    if (k && rots (k) && (unsigned char) dhash (DH_ROT, 0, L->cx, L->cy, arg) % 40 < STRATUM (L->sn).age) {
         k = 0;                                  /* (Gone to dust) */
     }
     return k;
@@ -372,7 +388,7 @@ static unsigned char __fastcall__ under (unsigned char r)
         U_CHAMBER), k = signs[u];
 
     if (!k || k == KI_WELL || u == L->room[r].kind ||
-        (rots (k) && (unsigned char) (L->cx * 3 + L->cy * 5 + r * 11) % 40 < uage)) {
+        (rots (k) && (unsigned char) dhash (DH_ROTU, 0, L->cx, L->cy, r) % 40 < uage)) {
         return 0;
     }
     return k;
@@ -382,6 +398,9 @@ unsigned char __fastcall__ o_uses (unsigned char step, unsigned char arg)
 {
     switch (step) {
     case US_STYLE:                              /* (arg: the style, the hub's gear times 4: the tests' flags) */
+        if (!sread) {
+            styles_in ();
+        }
         memcpy (&sty, &styles[arg & 3], sizeof sty);
         if (arg & GE_DRY << 2) {
             me.water = 0xFF;                    /* (dq0 -W's, the tests': no water) */

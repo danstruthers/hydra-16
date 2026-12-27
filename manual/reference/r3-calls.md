@@ -2975,7 +2975,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-`SEM_ACQUIRE` with a time limit: take one of a semaphore's count; if there's none, wait (using no CPU) till `SEM_RELEASE` gives one back or the ticks have passed, whichever comes first. A doorbell with a timeout: a task with work of its own to do every so often (a clock to keep) sleeps on its semaphore, and is woken at once when it's rung.
+`SEM_ACQUIRE` with a time limit: take one of a semaphore's count; if there's none, wait (using no CPU) till `SEM_RELEASE` gives one back or the ticks have passed, whichever comes first. A doorbell with a timeout: a task with work of its own to do every so often (a clock to keep) sleeps on its semaphore, and is woken at once when it's rung. A window's keys can ring it too (consctl's wake: the console releases it as keys come).
 
 #### Errors
 
@@ -3368,7 +3368,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Put a task in the foreground, or take it out. The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and for `FORE_SRV` ticks from the call (the work it left the driver: a console's words out at once). For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after). It can't starve the rest: the foreground has `FORE_RUN` ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn. A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU). `TASKINFO`'s `TI_FLAGS` has `TF_FORE` while it's in. It goes with the task: gone when the task ends, or EXECs another program.
+Put a task in the foreground, or take it out. The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and after it, whenever it can run, till a foreground task calls another (the work it left the driver: a console's words out as they're written, not behind the background's). For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after). It can't starve the rest: the foreground has `FORE_RUN` ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn. A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU). `TASKINFO`'s `TI_FLAGS` has `TF_FORE` while it's in. It goes with the task: gone when the task ends, or EXECs another program.
 
 #### Errors
 
@@ -3891,7 +3891,7 @@ r15
 r14 (its low byte)
 : The paged ROM bank it's in.
 
-A, X, Y, the flags and r0-r13: the routine's.
+A, X, Y, the flags and r0-r13 go to the routine.
 
 #### Result
 
@@ -4043,7 +4043,6 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `TF_ROM` | 11 | `TR_FRAME`'s: its paged ROM bank register ($01) |
 | `TF_SIZE` | 12 |  |
 | `FORE_RUN` | 8 | The foreground's turn at most, in ticks (`TASKFORE`): then the background has the rest of a tick |
-| `FORE_SRV` | 2 | A driver's time in the foreground from a foreground task's call to it, in ticks (`TASKFORE`) |
 | `NOTE_INTERRUPT` | 1 | Notes: Ctrl-C (default: the end, 130) |
 | `NOTE_KILL` | 2 | Notes: kill, never caught (137) |
 | `NOTE_HANGUP` | 3 | Notes: hangup (129) |

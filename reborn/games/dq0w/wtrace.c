@@ -20,7 +20,7 @@
 ** the store never fills).  Its chunks in a directory (the world's own paging bank's, after ipage.c's table): those it
 ** holds, each wanted as a passing's or a reading's chunk (the nine round the character's always, as it comes into
 ** one), the one least lately wanted that isn't round the character put out to make room for another: its records
-** written to its region's file in the save folder (trSXXYY.dat, a version of it each time: ../dq0/vfile.inc's, each
+** written to its region's file in the save folder (trSXXYY.dat, a version of it each time: the record store's, each
 ** chunk a group of its own there: its place in the region, its flags, its count) and freed; read again as it's
 ** wanted.  The save writes every chunk changed since (tr_flush's keep); a game carried on begins with none, and reads
 ** them as they're wanted; without a folder, a chunk put out is lost.  A chunk is kept swept (TC_SWEPT) as its keepers
@@ -36,9 +36,9 @@
 ** (the world's, as the things' are), E_VIEW V_TRACED.  Each kind's numbers and words are the denizens' data's
 ** (kinds.txt's tread, marks, smell, scent: dq0d/make.js's dq0tr.dat, its first record the character's own).
 **
-** Swapped part 28's (the store: wtrace.c), 29's (the reading: wtrace.c), 30's (its files: wtrfile.c), 31's (its words:
+** Swapped part trace_store's (the store: wtrace.c), 29's (the reading: wtrace.c), 30's (its files: wtrfile.c), 31's (its words:
 ** wtrword.c) and 32's (a hunter's way along the character's trail: wtrscent.c; ../dq0/swap.inc, bank.s's stubs); each
-** passing journalled in the part that makes it (trod.inc's trod: dq0w.c's part 23, wbody.c's part 14).
+** passing journalled in the part that makes it (trod.inc's trod: dq0w.c's part long_task, wbody.c's part den_bodies).
 */
 
 #include <fcntl.h>
@@ -51,8 +51,11 @@
 #include "world.h"
 #include "work.h"
 #include "things.h"
+#include "line.h"
 #include "trace.h"
+#include "acts.h"
 #include "tstore.h"
+#include "../dq0/rp.h"
 
 #pragma local-strings (on)                      /* (A function's strings beside it: a swapped part's in it) */
 #pragma static-locals (on)
@@ -61,14 +64,14 @@
 
 unsigned char tr_n;                             /* (The journalling parts' own: trod.inc) */
 
-/* ==== Part 28: the store, the journal taken in */
-#pragma code-name (push, "SW28CODE")
-#pragma rodata-name (push, "SW28RODATA")
-#pragma bss-name (push, "SW28RODATA")           /* (Its own data, what's wanted only while it runs: the main RAM's room) */
+/* ==== Part trace_store: the store, the journal taken in */
+#pragma code-name (push, "SW_trace_store_CODE")
+#pragma rodata-name (push, "SW_trace_store_RODATA")
+#pragma bss-name (push, "SW_trace_store_RODATA") /* (Its own data, what's wanted only while it runs: the main RAM's room) */
 
 #include "tput.inc"
 
-/* (What's wanted through a call of part 30's, tr_file: the main RAM's, or the C stack's, this part's own data its
+/* (What's wanted through a call of part trace_files's, tr_file: the main RAM's, or the C stack's, this part's own data its
 ** image's again after it, as ../dq0/swap.inc has it) */
 #pragma bss-name (push, "BSS")
 static unsigned char rsn, lim, pcs, smoke;      /* (The chunk at hand: its stratum, its place; the chunks the store
@@ -82,50 +85,53 @@ static void own (void)
     hy_bank (ovbank[OVBANKS]);
 }
 
+#pragma data-name (push, "SW_trace_store_RODATA")
+static struct rpt tct = { RP_FIND, NTCH, sizeof (struct tch), 0xF2, THD->ch, offsetof (struct tch, stamp), RTF_FREE | RTF_WIDE,
+    &THD->stamp, { 0 }, 0, 0, 0, 1, 1, 4, 6 };   /* (The directory, the record store's: a chunk found, its stamp the
+                                                **   newest; the one made way for, but the nine round the character) */
+#pragma data-name (pop)
+
+/* The directory asked (op: RP_FIND, RP_OLDEST) of its first n entries, the chunk at hand its key: the entry plus 1, or
+** 0 (the directory in the window after) */
+static unsigned char __fastcall__ ask (unsigned char op, unsigned char n)
+{
+    tct.op = op;
+    tct.n = n;
+    tct.k[1] = rsn;
+    *(unsigned*) &tct.k[4] = rcx;
+    *(unsigned*) &tct.k[6] = rcy;
+    own ();
+    return rp_x (&tct) + 1;
+}
+
 /* The chunk at hand's entry plus 1, or 0 (the directory in the window after) */
 static unsigned char find (void)
 {
-    struct tch* e;
-    unsigned char h;
-
-    own ();
-    for (h = 0, e = THD->ch; h < NTCH; ++h, ++e) {
-        if (e->used && e->sn == rsn && e->cx == rcx && e->cy == rcy) {
-            e->stamp = ++THD->stamp;
-            return h + 1;
-        }
-    }
-    return 0;
+    return ask (RP_FIND, NTCH);
 }
 
 /* The chunk at hand's entry plus 1: found, or made (a place for it: a free one, or the one least lately wanted that
-** isn't round the character put out, its records written to its region's file; its own read in from it: part 30's);
+** isn't round the character put out, its records written to its region's file; its own read in from it: part trace_files's);
 ** 0 if it can't be */
 static unsigned char need (void)
 {
     struct tch* e;
     unsigned char h, best;
-    unsigned st = 0;
 
     if ((h = find ()) != 0) {
         return h;
     }
-    for (best = 0, h = 1, e = THD->ch; h <= lim; ++h, ++e) {
-        if (!e->used) {
-            best = h;
-            break;
-        }
-        if ((e->sn != pcs || e->cx - pcx + 1 > 2 || e->cy - pcy + 1 > 2 || lim < 9) && (!best || e->stamp - st > 0x8000U)) {
-            best = h;
-            st = e->stamp;
-        }
-    }
-    if (!best) {
+    tct.r = lim < 9 ? 0xFF : 1;                 /* (A free one, or the least lately wanted but the nine round the
+                                                **   character's: dq0 -C's, none kept) */
+    tct.vsn = pcs;
+    tct.vx = pcx;
+    tct.vy = pcy;
+    if (!(best = ask (RP_OLDEST, lim))) {
         return 0;
     }
     own ();
     if (THD->ch[best - 1].used) {
-        tr_file (best, TF_OUT);                 /* (Its records out, freed: part 30's) */
+        tr_file (best, TF_OUT);                 /* (Its records out, freed: part trace_files's) */
         own ();
     }
     e = &THD->ch[best - 1];
@@ -258,9 +264,9 @@ void __fastcall__ s_tr_flush (unsigned char keep)
     }
     hub_map (0);
     lim = HUB->small ? 3 : NTCH;                /* (dq0 -C: a few, the tests' write-backs) */
-    pcs = HUB->pc_stratum;
-    pcx = (HUB->pc_x - STRATUM (pcs).x0) >> CW_BITS;
-    pcy = (HUB->pc_y - STRATUM (pcs).y0) >> CW_BITS;
+    pcs = HUB->pc.sn;
+    pcx = (HUB->pc.x - STRATUM (pcs).x0) >> CW_BITS;
+    pcy = (HUB->pc.y - STRATUM (pcs).y0) >> CW_BITS;
     smoke = memcmp (HUB->pc_lamp, "torch", 5) ? 2 : 5;     /* (A torch smokes; a lantern, a candle a little) */
     own ();
     if (THD->lsn != pcs + 1 || THD->lcx != pcx || THD->lcy != pcy) {
@@ -269,6 +275,17 @@ void __fastcall__ s_tr_flush (unsigned char keep)
         THD->lcy = pcy;
         for (h = lim < 9, y = -1 + h; y <= 1 - h; ++y) {    /* (dq0 -C: its own alone) */
             for (x = -1 + h; x <= 1 - h; ++x) {
+                if (keep == TF_SOME && (hub_map (0), ui_long ())) {
+                    own ();
+                    THD->lsn = 0;               /* (A command come: its answer first, the nine looked at again as it's
+                                                **   answered, as the journal's ring gives way: dq0answer's "sit", played,
+                                                **   737,320 at lag 67,000 as built, 90,000 of the region pages' finds in
+                                                **   its window, one15c's) */
+                    hub_map (0);
+                    tr_n = TR_FLUSH;
+                    return;
+                }
+                own ();
                 rsn = pcs;
                 rcx = pcx + x;
                 rcy = pcy + y;
@@ -295,10 +312,10 @@ void __fastcall__ s_tr_flush (unsigned char keep)
 #pragma rodata-name (pop)
 #pragma bss-name (pop)
 
-/* ==== Part 29: the traces read (I_TRACE's, the UI's: HOUSE.md's light and traces) */
-#pragma code-name (push, "SW29CODE")
-#pragma rodata-name (push, "SW29RODATA")
-#pragma bss-name (push, "SW29RODATA")
+/* ==== Part traces_read: the traces read (I_TRACE's, the UI's: HOUSE.md's light and traces) */
+#pragma code-name (push, "SW_traces_read_CODE")
+#pragma rodata-name (push, "SW_traces_read_RODATA")
+#pragma bss-name (push, "SW_traces_read_RODATA")
 
 #define NFOUND          6                       /* (The kinds read about the character, at most) */
 #define SR              6                       /* (A smell's reach one way, squares) */
@@ -417,7 +434,7 @@ static void __fastcall__ found (unsigned x, unsigned y, unsigned char d)
             }
             continue;
         }
-        hy_bank (ovbank[OVBANKS]);              /* (Its kind's numbers: part 28's) */
+        hy_bank (ovbank[OVBANKS]);              /* (Its kind's numbers: part trace_store's) */
         if (k >= TKN->n || (how == TRC_SMELL && !k)) {
             continue;                           /* (Its own sweat the character doesn't smell) */
         }
@@ -451,25 +468,9 @@ static void __fastcall__ found (unsigned x, unsigned y, unsigned char d)
     }
 }
 
-/* Square x, y lets the air through (a smell carried): not rock nor a wall; a door open (or broken down), a
-** portcullis, a grating, an arrow slit, a window its shutters open and no glass in it */
-static unsigned char __fastcall__ airy (unsigned x, unsigned y)
-{
-    static unsigned char* p;
-    static struct portal* q;
-    static unsigned char t;
-
-    if (!(p = at (ws, x, y)) || (t = TILE (*p)) == T_ROCK || t == T_WALL) {
-        return 0;
-    }
-    if ((t == T_DOOR || t == T_WINDOW) && (q = portal_at (cx_, cy_)) != 0) {
-        t = q->kind;
-        return t == PK_PORTCULLIS || t == PK_GRATE || t == PK_SLIT ? 1 : t == PK_WINDOW ?
-            !(q->parts & PP_GLASS) && (!(q->parts & PP_SHUTTERS) || (q->state & PS_OPEN)) :
-            (q->state & (PS_OPEN | PS_WRECKED)) != 0;
-    }
-    return 1;
-}
+/* Square x, y lets the air through (a smell carried: the air's line's, line.inc's): not rock nor a wall; a door open
+** (or broken down), a portcullis, a grating, an arrow slit, a window its shutters open and no glass in it */
+#define airy(x, y)      ln_pass (ws, (x), (y), LN_AIR)
 
 /* The smell about the character: carried from the squares the air reaches, along each way from it as far as the
 ** air goes (SR one way, and half that the ways beside it; about it, SR / 3 every way), each one's records taken in by
@@ -513,22 +514,24 @@ static const unsigned char feet_tread[5] = { 2, 4, 3, 3, 6 };
 
 unsigned __fastcall__ s_traced (const struct msg* m)
 {
-    static const unsigned took[3] = { 50, 600, 30 };   /* (TRC_*'s time: a look; a minute's study; a sniff) */
     static const unsigned char clear[3] = { 4, 2, 1 };  /* (How clearly a trail shows, at least, to be told) */
+    static struct actq aq;
     static struct trail* t;
     static unsigned w;
-    static signed char st, dx, dy;
+    static signed char dx, dy;
     static unsigned char i, j, k, best;
 
-    ptread = feet_tread[feet ()];               /* (Part 31's) */
-    how = (unsigned char) m->w1;                /* (The journal taken in first, the chunks round the character too:
+    ptread = feet_tread[feet ()];               /* (Part trace_words's) */
+    how = I_TRACE_HOW (*m);                     /* (The journal taken in first, the chunks round the character too:
                                                 **   the caller's, tr_flush) */
-    way = m->w1 >> 8;
-    w = m->w2 ? m->w2 : took[how];
+    way = I_TRACE_SNIFF (*m);
+    act_get (aq, how == TRC_SMELL ? AC_SNIFF : AC_TRACK);   /* (Its time: a look's five seconds; a track's, a sniff's
+                                                **   the act table's, every actor's: a hunter's sniff, wtrscent.c's) */
+    w = I_TRACE_TENTHS (*m) ? I_TRACE_TENTHS (*m) : how == TRC_FLOOR ? 50 : aq.r.time;
     hub_map (0);
-    ws = HUB->pc_stratum;
-    wx = HUB->pc_x;
-    wy = HUB->pc_y;
+    ws = HUB->pc.sn;
+    wx = HUB->pc.x;
+    wy = HUB->pc.y;
     now = (unsigned) (HUB->now / TQ);
     pnose = HUB->pcsum.smell >> 2;              /* (The character's nose: a quarter of its smell sense, the
                                                 **   referee's) */
@@ -549,7 +552,7 @@ unsigned __fastcall__ s_traced (const struct msg* m)
         R.result = TRR_NOSE;
         goto done;
     }
-    k = HUB->pc_light;                          /* (Its own flame's smoke about it: no other's told) */
+    k = HUB->alight[0];                          /* (Its own flame's smoke about it: no other's told) */
     if (how == TRC_SMELL) {
         sniff ();
     } else {
@@ -573,19 +576,18 @@ unsigned __fastcall__ s_traced (const struct msg* m)
     if (smk > best) {
         best = smk;
     }
-    R.grade = G_MS;
+    R.grade = G_PASS;
     if (how != TRC_FLOOR) {                     /* (The referee's test, the world's slot: Tracking, or a smell noticed,
                                                 **   at steps by the clearest) */
-        st = how == TRC_SMELL ? 2 * best - 6 : best - 4;
-        wsteps = st < -8 ? -8 : st > 6 ? 6 : st;
+        wsteps = TRACE_STEPS (how == TRC_SMELL, best);  /* (A hunter's sniff the same: wtrscent.c's) */
         R.grade = ask_w (RS_TEST, how == TRC_SMELL ? P_NOTICE_SMELL : P_TRACK, 0);
     }
     R.trod = best >= 4;
-    if (how == TRC_SMELL && R.grade == G_CF) {
+    if (how == TRC_SMELL && R.grade == G_BADLY) {
         nf = smk = 0;                           /* (Nothing noticed) */
     }
     while (R.ntr < NTRAILS) {                   /* (The clearest first: whose, its words, its passings, how long since,
-                                                **   its way, part 31's to word) */
+                                                **   its way, part trace_words's to word) */
         for (best = 0, k = 0xFF, j = 0; j < nf; ++j) {
             if (fc[j] > best && fc[j] >= clear[how]) {
                 best = fc[j];
@@ -611,7 +613,7 @@ unsigned __fastcall__ s_traced (const struct msg* m)
     }
 done:
     hub_map (UI_BANK);
-    memcpy (&UIREC->tread, &R, sizeof R);       /* (The reply, its words to come: part 31's, then the event) */
+    memcpy (&UIREC->tread, &R, sizeof R);       /* (The reply, its words to come: part trace_words's, then the event) */
     hub_map (0);
     return tr_words (w);
 }

@@ -317,6 +317,27 @@ static void __fastcall__ swap_letters (const char* l)
     msg (o);
 }
 
+/* Denizen n of those in sight by the name it has now (the hub's: one the player named since the senses' record was made,
+** by that name, as dens.c's tell it, fix5's) */
+#pragma static-locals (push, off)               /* (On the C stack, the main RAM: hub_mem's, with the hub in the window) */
+static void __fastcall__ den_now (struct sden* n)
+{
+    char m[sizeof n->name];
+    unsigned char k;
+
+    for (k = 0; k < NACTORS; ++k) {
+        hub_mem (0, m, &HUB->actor[k].den, 1);
+        if ((unsigned char) m[0] == n->den) {
+            hub_mem (0, m, HUB->actor[k].name, sizeof m - 1);
+            if (m[0] >= 'A' && m[0] <= 'Z') {   /* (A given name only: dens.c's folk_of) */
+                strncpy (n->name, m, sizeof m - 1);
+            }
+            return;
+        }
+    }
+}
+#pragma static-locals (pop)
+
 /* What's in sight listed, one a line, its capital and where it is ("around", the user's "a list of all in sight"): the
 ** denizens seen first, "(A) a giant rat, ahead to your left, 15 feet away", "(B) Grub, behind you, 5 feet away", one too
 ** far off to make out "(C) something, ahead, 40 feet away"; then the things, "(D) a torch (lit), at your feet", "(E) an
@@ -325,7 +346,7 @@ static void __fastcall__ swap_letters (const char* l)
 void __fastcall__ o_around (const char* l)
 {
     static const struct sitem* q;
-    static const struct sden* n;
+    static struct sden* n;
     static unsigned char i, k, sz;
 
     if (l[6]) {
@@ -335,6 +356,7 @@ void __fastcall__ o_around (const char* l)
     sight_get ();
     caps_load ();
     for (any = 0, n = sight_copy.den; n < sight_copy.den + sight_copy.ndens; ++n) {
+        den_now (n);
         if (!den_eyed (n)) {
             continue;
         }
@@ -383,28 +405,25 @@ void __fastcall__ o_around (const char* l)
 /* (Overlay 9's till 2026-11-06: its room for the denizens' capitals) A denizen heard, not seen (main.c's heard: one of the denizens' events), into lb, in its sound's words (the sound
 ** task's, SOUND.md: heard_what) if it has them: "You hear a scurrying to your right.", "You hear a muffled squeak
 ** behind you." (what | 0x80: walls or a door between); else "You hear something moving behind you to your left." */
+#pragma static-locals (push, off)               /* (Its event on the C stack, the main RAM: the words' overlay reads it) */
 void __fastcall__ o_heard_words (unsigned char what, unsigned char rel_)
 {
-    if (heard_what[0]) {
-        strcpy (lb, "You hear ");
-        if (what & 0x80) {
-            if (heard_what[0] == 'a' && heard_what[1] == ' ') {
-                strcat (lb, "a muffled ");      /* ("a muffled squeak") */
-                strcat (lb, heard_what + 2);
-            } else {
-                strcat (lb, "muffled ");
-                strcat (lb, heard_what);
-            }
-        } else {
-            strcat (lb, heard_what);
-        }
-        strcat (lb, " ");
-    } else {
-        strcpy (lb, (what & 0x7F) == DE_NOISE ? "You hear a noise " : "You hear something moving ");
-    }
-    strcat (lb, rel[rel_ & 7]);
-    strcat (lb, ".");
+    struct msg c;
+
+    said_s[2] = heard_what;                     /* (Its words said.txt's SELF.noise, left in lb: v its sound's words, as
+                                                **   they are, muffled ("a muffled squeak": w4 past its "a "), or none,
+                                                **   a noise or a thing moving; n2 its way, 2026-11-15) */
+    said_s[3] = heard_what + 2;
+    c.kind = UK_SELF;
+    c.who = 0;
+    c.b = rel_ & 7;
+    c.w1 = MY_NOISE << 8 | (!heard_what[0] ? ((what & 0x7F) == DE_NOISE ? 3 : 4) : !(what & 0x80) ? 0 :
+        heard_what[0] == 'a' && heard_what[1] == ' ' ? 1 : 2);
+    said_q = 1;
+    outcome_words (&c);
+    said_q = 0;
 }
+#pragma static-locals (pop)
 
 /* The number at p (its digits; the library's atoi in the main RAM): its value; p past it and the space after */
 static const char* np;
@@ -472,6 +491,14 @@ static char* __fastcall__ low_text (char* b, unsigned char j)
     return e;
 }
 
+/* A thing's capital, or a denizen's (cap_give's, the capitals loaded first): which.c's o_which_seen, the resolver's
+** question (2026-11-07).  Its place, or NLET */
+unsigned char __fastcall__ o_cap_index (unsigned id, unsigned char what, unsigned char kind)
+{
+    caps_load ();
+    return cap_give (id, what, kind);
+}
+
 void o_which_ask (void)
 {
     static char* p;
@@ -479,10 +506,15 @@ void o_which_ask (void)
     static unsigned id, n;
     static unsigned char k, kd, f;
 
-    sight_get ();
-    caps_load ();
     from_ui (o, UIREC->things_text, sizeof o);
     o[sizeof o - 1] = 0;
+    msg (*o == 'W' ? "Stow it where?" : "Which one?");
+    t_flush ();                                 /* (Its first words at once, before the capitals and the choices' words are
+                                                **   made: dq0letwhich's "take the torch", menacing, 90% as built, the
+                                                **   copies of the UI bank's records 70,000 cycles before them; one4's,
+                                                **   2026-11-26) */
+    sight_get ();
+    caps_load ();
     if (*o == 'W') {                            /* (Stowed: where, the designators' step 7) */
         np = o + 1;
         kd = low_of (num ());                   /* ("put j in", the answer's letter after it) */
@@ -494,20 +526,27 @@ void o_which_ask (void)
         }
         strcat (lb, " in");
         to_ui (UIREC->which_l, lb, strlen (lb) + 1);
-        strcpy (lb, "Stow it where?");
+        *lb = 0;
         for (k = 0, p = (char*) np; k < 4 && (e = strchr (p, '|')) != 0; ++k, p = e + 1) {
             np = p;
             let_name (kd = low_of (num ()));    /* (Each place carried, by its letter: its kind's name) */
-            strcat (lb, k ? ", (" : " (");
-            low_text (lb + strlen (lb), kd);
-            strcat (strcat (lb, ") the "), wb);
+            if (np[-1] == 'p') {                /* (The pack's side pocket, a place of its own, named, not lettered: the
+                                                **   user's, 2026-11-17; "pocket" its answer, letters.c's which_in) */
+                strcat (lb, k ? ", the side pocket" : " the side pocket");
+                strcpy (wb, "side pocket");
+                kd = WN_POCKET;
+            } else {
+                strcat (lb, k ? ", (" : " (");
+                low_text (lb + strlen (lb), kd);
+                strcat (strcat (lb, ") the "), wb);
+            }
             wb[sizeof UIREC->which_w[0] - 1] = kd;
             to_ui (UIREC->which_w[k], wb, sizeof UIREC->which_w[0]);
         }
         k |= 0x80;
         goto asked;
     }
-    strcpy (lb, "Which one?");
+    *lb = 0;
     for (k = 0, p = o; k < 4 && (e = strchr (p, '|')) != 0; ++k, p = e + 1) {
         np = p;
         id = num ();
@@ -515,6 +554,10 @@ void o_which_ask (void)
         n = num ();
         f = num ();
         thing_said (kd, n, f);
+        if (f & WS_AT) {                        /* (Worn, its place's words after it: "a ring, on your left hand") */
+            *e = 0;
+            strncat (wb, np, sizeof wb - 2 - strlen (wb));
+        }
         cap_text (strcat (lb, k ? ", " : " ") + strlen (lb), kd = cap_give (id, CW_THING, kd));
         strcat (lb, wb);
         wb[sizeof UIREC->which_w[0] - 2] = 0;
@@ -525,33 +568,52 @@ void o_which_ask (void)
     to_ui (UIREC->which_o, cmd.obj.word, sizeof UIREC->which_o);
 asked:
     to_ui (&UIREC->which_n, &k, 1);
-    which_on = 1;
-    msg (lb);
+    ask_put (1);
+    say (lb);                                   /* (The choices after the question's words, as one sentence) */
 }
 
 /* A denizen's sound (an E_DEN: main.c's heard, the main RAM's room, 2026-11-06) weighed: heard (how far, the walls and
 ** doors between, the background masking it, its hearing; listened for that way, twice as far), not so soon again from the
-** same way: its way (REL8), main.c's to tell (part 14's noise_told, from the main code: a part's hub_map leaves the hub in
+** same way: its way (REL8), main.c's to tell (part positions's noise_told, from the main code: a part's hub_map leaves the hub in
 ** the window, not this bank); else 0xFF */
+#pragma code-name (push, "OV15CODE")     /* (Overlay 15's, one16b's: overlay 23's room) */
+#pragma rodata-name (push, "OV15RODATA")
 #pragma static-locals (push, off)
 unsigned char __fastcall__ o_den_heard (const struct msg* m)
 {
     unsigned pc[2], dx, dy;
     unsigned char mask, hear, rel;
 
-    hub_mem (0, pc, &HUB->pc_x, sizeof pc);
+    hub_mem (0, pc, &HUB->pc.x, sizeof pc);
     hub_mem (0, &mask, &HUB->pc_mask, 1);
     hub_mem (0, &hear, &HUB->pcsum.hearing, 1);
-    dx = m->w1 - pc[0];
-    dy = m->w2 - pc[1];
+    dx = E_DEN_SX (*m) - pc[0];
+    dy = E_DEN_SY (*m) - pc[1];
     rel = (bearing ((int) dx, (int) dy) - pc_face) & 7;
     dx = (int) dx < 0 ? -dx : dx;
     dy = (int) dy < 0 ? -dy : dy;
-    dx = (dx > dy ? dx : dy) + 4 * (m->x[3] & 15) + 2 * (m->x[3] >> 4);
+    dx = (dx > dy ? dx : dy) + 4 * (E_DEN_BETWEEN (*m) & 15) + 2 * (E_DEN_BETWEEN (*m) >> 4);
     if ((lsn & 1) && ((rel + 1) & 7) < 3) {
         dx >>= 1;                               /* (Listened for, that way: twice as far) */
     }
-    if (dx * 2 > (m->b > mask ? m->b - mask : 0) * (hear + 3) ||   /* (The background masking it: slice 4.5's) */
+    if (m->kind != E_DEN) {
+        goto weigh;                             /* (An act of the one set's, its den form: weighed as any act heard) */
+    }
+    if (E_DEN_DE (*m) == DE_AIMS && !(E_DEN_SEEN (*m) & 1)) {
+        return 0xFF;                            /* (A shot's aim unseen: its shot heard as it comes, not its aim) */
+    }
+    if (E_DEN_DE (*m) >= DE_BACKS && (E_DEN_SEEN (*m) & 15) != DX_BOUT) {   /* (A disengage, an attack begun at another
+                                                **   actor, one16b's: seen, told by name, whatever's heard; unseen, a
+                                                **   disengage's step heard as a step, a fight at its bout's start
+                                                **   alone, the user's, 2026-12-01: DX_BOUT, its foe's bits apart) */
+        return E_DEN_SEEN (*m) & 1 ? rel : 0xFF;
+    }
+    if ((unsigned char) (E_DEN_DE (*m) - DE_CLOSES) <= DE_AIMS - DE_CLOSES && (E_DEN_SEEN (*m) & 1)) {
+        return rel;                             /* (One seen closing with the character: told as its blow is, whatever's
+                                                **   heard, the user's, 2026-11-17) */
+    }
+weigh:
+    if (dx * 2 > (E_DEN_LOUD (*m) > mask ? E_DEN_LOUD (*m) - mask : 0) * (hear + 3) ||   /* (The background masking it: slice 4.5's) */
         m->t < heard_at + (rel == heard_rel ? 300 : 50)) {
         return 0xFF;
     }
@@ -560,3 +622,5 @@ unsigned char __fastcall__ o_den_heard (const struct msg* m)
     return rel;
 }
 #pragma static-locals (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)

@@ -325,7 +325,7 @@ hylang> ((task-env (pid)) "prog")
 hylang> (fst (task-ns (pid)))
 => "bind '#/' /"
 hylang> (hex ((task-regs 1) :pc) 4)
-=> "F69B"
+=> "F5BE"
 ```
 
 ## pc library

@@ -1,13 +1,22 @@
 # Lab 25. Your First Machine Code
 
-> **THIS LAB:** Manual: Chapter 28, sections 28.1 to 28.9, and 28.18. About an hour. You need a Hydra, and Lab 24
-> done. Work in `/ram` while you experiment, and copy what you want to keep to `/sd/0/work`.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 24. Manual: Chapter 28, sections 28.1 to 28.9,
+> and 28.18. You need a Hydra. Work in `/ram` while you experiment, and copy what you want to keep to `/sd/0/work`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * type in a program in assembly language, assemble it, and run it;
+> * read the assembler's messages, and fix what they point at;
+> * say why a program can be correctly written and still wrong.
+>
+> **Words to know:** The **source** is the file you type, which the assembler reads. A **label** is a name for a
+> place in a program, like `main:`. A **constant** is a name for a number that doesn't change, like `ROWS`.
+
 ### Do
 
-1. Type in `stars.s` from section 28.1, with `edit`. Assemble it, and run it:
+1. Use `edit` to type in `stars.s` from section 28.1. Assemble it, and run it:
 
 ```text
 /ram> as stars.s
@@ -29,21 +38,32 @@
 | A system call | |
 | The instruction that ends the program | |
 
-3. Change `ROWS` to 8, assemble, and run. Then change the `'*'` to another character. ✎ How many lines did you
-   have to change each time? Why is `ROWS` a constant, and not just a 5 in the code?
+3. Change `ROWS` to 8, then assemble and run the program. Then change the `'*'` to another character. ✎ How many
+   lines did you have to change each time? Why is `ROWS` a constant, and not just a 5 in the code?
 
 <div class="write l2"></div>
 
-4. Break it on purpose, one mistake at a time, and see what `as` says. (Put each one right before the next.)
+4. Break it on purpose, one mistake at a time. First, guess what `as` will say to each. Then make the mistake,
+   assemble, and write what `as` really said. Put each mistake right before you make the next.
 
-| The mistake | What `as` said |
-|---|---|
-| Spell `lda` as `lad` | |
-| Take the `#` off `lda #1` | (It assembles! What does the program do now, and why?) |
-| Jump to a label that isn't there: `jsr lime` | |
-| Leave out `.include "hydra.inc"` | |
+| The mistake | My guess | What `as` said |
+|---|---|---|
+| Spell `lda` as `lad` | | |
+| Take the `#` off `lda #1` | | It assembles! What does the program do now, and why? |
+| Jump to a label that isn't there: `jsr lime` | | |
+| Leave out `.include "hydra.inc"` | | |
 
-5. Ask for a labels file, and look at it:
+> **SAVE YOUR WORK:** Keep `/ram/stars.s` for next time. Before you stop, copy it to the SD card with
+> `cp /ram/stars.s /sd/0/work/stars.s`. Next time, copy it back with `cp /sd/0/work/stars.s /ram/stars.s`. On the
+> web emulator, also open **Setup…** and press **Save card** before you close the page. At the start of the next
+> lesson, press **Load…** there, choose your card, and press **Power cycle with these**. Section 6.7 says how
+> other Hydras keep the card.
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, copy `stars.s` back, as the box above says,
+> and start at step 5.
+
+5. Ask `as` for a labels file, and look at it:
 
 ```text
 /ram> as -l stars.s
@@ -54,12 +74,12 @@
 
 <div class="write l2"></div>
 
-6. ✎ How big is the program `stars`, in bytes (`ls -l`)? How big is its source, `stars.s`? What's in the source
-   that isn't in the program?
+6. ✎ How big is the program `stars`, in bytes? `ls -l` tells you. How big is its source, `stars.s`? What's in the
+   source that isn't in the program?
 
 <div class="write l2"></div>
 
-7. Make it your own: change `stars.s` so that the triangle points the other way, with the longest row first.
+7. Make it your own. Change `stars.s` so that the triangle points the other way, with the longest row first.
    ✎ Write the lines you changed.
 
 <div class="write l5"></div>
@@ -74,12 +94,12 @@
 
 <div class="write l2"></div>
 
-3. ✎ `row` and `count` are on the zero page. How does the source say so? Where exactly do they end up? (Your
-   labels file knows.)
+3. ✎ **Extra.** `row` and `count` are on the zero page. How does the source say so? Where exactly do they end
+   up? Your labels file knows.
 
 <div class="write l2"></div>
 
-4. ✎ What's a system call? Which one does `stars` use, and what does it need in which register?
+4. ✎ What's a system call? Which one does `stars` use? What does it need, and in which register?
 
 <div class="write l2"></div>
 
@@ -87,16 +107,27 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** What's in `stars.s` that isn't in the program `stars`?
+
+<div class="write"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | type in a source file, assemble it and run it |
-| ☐ | read `as`'s error messages, and fix what they point at |
-| ☐ | make and read a labels file |
-| ☐ | use constants, variables, labels and a subroutine |
-| ☐ | call HydraOS to print a character |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | type in a source file, assemble it and run it | 1 |
+| ☐ | find a comment, a constant, a variable, a label and a system call in a source file | 2 |
+| ☐ | change a constant, and assemble the program again | 3 |
+| ☐ | read `as`'s error messages, and fix what they point at | 4 |
+| | **Extra steps** | |
+| ☐ | make and read a labels file | 5 |
+| ☐ | compare a program's size with its source's | 6 |
+| ☐ | change what a program does | 7 |
 
-> **CHALLENGE:** ★ Write `count.s`, which prints the digits 0 to 9 on one line. (A digit's character code is $30
-> plus the digit.) Then make it print 00 to 99, ten to a line. You'll want a subroutine that prints one digit,
-> and two counters.
+> **CHALLENGE:** ★ Write `count.s`, which prints the digits 0 to 9 on one line. The character code of a digit is
+> $30 plus the digit. Then make it print 00 to 99, ten to a line. You'll want two counters, and a subroutine that
+> prints one digit.
+
+</div>

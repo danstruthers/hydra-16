@@ -1,24 +1,34 @@
 # Lab 19. hylang: Lists, Decisions and Programs
 
-> **THIS LAB:** Manual: Chapter 21, sections 21.6 to 21.16. About an hour. You need a Hydra, and Lab 18 done.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 18. Manual: Chapter 21, sections 21.6 to 21.16.
+> You need a Hydra.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * make a list, take it apart, and work on all of it at once;
+> * choose between two values with `if`;
+> * write a function that calls itself, and say why it stops.
+>
+> **Words to know:** A **list** is values in braces, like `{5 3 8 1}`. A function that calls itself is
+> **recursive**.
+
 ### Do
 
-1. A list is values in braces. ✎ What does each of these give?
+1. A list is values in braces. First, guess what each of these gives. Then type it, and write what it really gave.
 
-| The expression | Its value |
-|---|---|
-| `(def {l} {5 3 8 1})` | |
-| `(len l)` | |
-| `(fst l)` | |
-| `(tail l)` | |
-| `(sort l)` | |
-| `(reverse l)` | |
-| `(sum l)` | |
-| `(range 5)` | |
-| `(range 1 11)` | |
+| The expression | My guess | Its value |
+|---|---|---|
+| `(def {l} {5 3 8 1})` | | |
+| `(len l)` | | |
+| `(fst l)` | | |
+| `(tail l)` | | |
+| `(sort l)` | | |
+| `(reverse l)` | | |
+| `(sum l)` | | |
+| `(range 5)` | | |
+| `(range 1 11)` | | |
 
 2. `map` does something to every item, and `filter` keeps some of them. ✎ What does each give?
 
@@ -28,11 +38,13 @@
 | `(filter (fn {n} {> n 2}) {1 2 3 4})` | |
 | `(sum (map (fn {n} {* n n}) (range 1 11)))` | |
 
-3. ✎ In one expression each: the sum of the numbers from 1 to 100; and the even numbers from 2 to 20, as a list.
+3. ✎ Write one expression for each of these. The first gives the sum of the numbers from 1 to 100. The second
+   gives the even numbers from 2 to 20, as a list.
 
 <div class="write l2"></div>
 
-4. A decision: `if` takes a test, then a value for true and a value for false.
+
+4. Now make a decision. `if` takes a test, then a value for true, and then a value for false.
 
 ```text
 hylang> (fun {size n} {if (> n 100) "big" "small"})
@@ -54,6 +66,9 @@ hylang> (map size {5 500 50 5000})
 | `(fun {fact n} {if (< n 2) 1 (* n (fact (- n 1)))})`, then `(fact 5)` | |
 | `(fact 30)` | |
 
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, type `hylang`, and start at step 6.
+
 6. A hash keeps values under names:
 
 ```text
@@ -67,8 +82,9 @@ hylang> (hash-keys pet)
 
 <div class="write l2"></div>
 
-7. Put a program in a file, `/sd/0/work/lab19.hl`, with `edit`: two functions from this lab, and a line that
-   prints something with them. Run it from the shell with `hylang /sd/0/work/lab19.hl`. ✎ Write your program here.
+7. Use `edit` to put a program in a file, `/sd/0/work/lab19.hl`. Give it two functions from this lab, and a line
+   that uses them to print something. Run it from the shell with `hylang /sd/0/work/lab19.hl`. ✎ Write your
+   program here.
 
 <div class="write l6"></div>
 
@@ -90,21 +106,32 @@ hylang> (hash-keys pet)
 
 <div class="write"></div>
 
-5. ✎ In FizzBuzz (section 21.16), the function `fizz` *gives* a value, and doesn't print anything. Why is that the
-   better way?
+5. ✎ In the FizzBuzz program in section 21.16, the function `fizz` *gives* a value, and doesn't print anything.
+   Why is that the better way?
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** In step 3 you wrote no loop. Where did the loop go?
+
+<div class="write l2"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | make a list, and take it apart |
-| ☐ | use `map` and `filter` with a function of my own |
-| ☐ | choose with `if` and `cond` |
-| ☐ | write a function that calls itself, and say why it stops |
-| ☐ | keep a program in a file, and run it |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | make a list, and take it apart | 1 |
+| ☐ | use `map` and `filter`, and work on a whole list in one expression | 2, 3 |
+| ☐ | choose with `if` | 4 |
+| ☐ | repeat with `dotimes` and `each` | 5 |
+| ☐ | write a function that calls itself, and say why it stops | 5 |
+| | **Extra steps** | |
+| ☐ | keep values under names in a hash | 6 |
+| ☐ | keep a program in a file, and run it | 7 |
 
-> **CHALLENGE:** ★ Write `(primes n)`, which gives a list of the prime numbers up to *n*. One way: write
-> `(prime? n)` first, using `any?` or `filter` over `(range 2 n)`, and then `filter` the numbers from 2 to *n* with
-> it. How long does `(primes 100)` take? Compare with your HyForth version from Lab 17.
+> **CHALLENGE:** ★ Write `(primes n)`, which gives a list of the prime numbers up to *n*. Here's one way. First
+> write `(prime? n)`, using `any?` or `filter` over `(range 2 n)`. Then use it to `filter` the numbers from 2 to
+> *n*. How long does `(primes 100)` take? If you did Lab 17, compare it with your HyForth version.
+
+</div>

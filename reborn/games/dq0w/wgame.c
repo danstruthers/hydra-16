@@ -10,7 +10,7 @@
 ** its body's position, its bearings, the puzzle's, the strata's records), written with the game (WQ_SAVE) and read
 ** back as it's carried on.
 **
-** All of it swapped part 16's (../dq0/swap.inc: dq0w.cfg's SW16), called through its stubs (bank.s's).
+** All of it swapped part game_rules's (../dq0/swap.inc: dq0w.cfg's SW_game_rules), called through its stubs (bank.s's).
 */
 
 #include <fcntl.h>
@@ -22,6 +22,7 @@
 #include "hub0.h"
 #include "world.h"
 #include "things.h"
+#include "wbody.h"                              /* (The body, bd: s_den_keep's) */
 
 extern unsigned char pmode;                     /* (dq0w.c's: the legs' way said) */
 extern unsigned char go_near;                   /* (dq0w.c's: a walk's end as near as it gets, or beside it, 2) */
@@ -32,17 +33,20 @@ extern unsigned handled;                        /* (things.c's: the thing a requ
 
 #pragma local-strings (on)
 
-unsigned take_n;                                /* (things.h's: I_TAKE's thing, its item; 0 none) */
 static unsigned take_x, take_y;                 /*   its square, */
 static unsigned take_fx, take_fy;               /*   and where the walk to it began */
 static unsigned char tk_hand;                   /* (carry's: 2 a hand first, said if it goes in the pack; 0 "take all"'s, the pack first) */
-static unsigned char take_only;                 /*   1: walked over to alone (I_TAKE's a: the UI's command again) */
+static unsigned char take_only;                 /*   1: walked over to alone (I_TAKE's a: the UI's command again); 2
+                                                **   gone to; TK_SQUARE, a square walked to (I_GOTO's: a feature's, a
+                                                **   place's), TK_NEAR its a (as near as it gets) */
+#define TK_SQUARE       4
+#define TK_NEAR         8
 static unsigned char done_;                     /* (The rules done, a bit each: the save's, the UI's quest) */
 extern unsigned char bold_;                     /* (dq0w.c's: a pace said outright, for the dark) */
 static char an[16], bn[16];                     /* (The things named) */
 
-#pragma code-name ("SW16CODE")
-#pragma rodata-name ("SW16RODATA")
+#pragma code-name ("SW_game_rules_CODE")
+#pragma rodata-name ("SW_game_rules_RODATA")
 
 /* ---- The theme's puzzle */
 
@@ -84,7 +88,7 @@ static unsigned char __fastcall__ rule (unsigned char verb, unsigned char a, uns
 static unsigned char near_out (void)
 {
     hub_map (0);
-    return !HUB->pc_stratum && STRATUM (0).link[0].x - HUB->pc_x + 2 <= 4 && STRATUM (0).link[0].y - HUB->pc_y + 2 <= 4;
+    return !HUB->pc.sn && STRATUM (0).link[0].x - HUB->pc.x + 2 <= 4 && STRATUM (0).link[0].y - HUB->pc.y + 2 <= 4;
 }
 
 /* Rule r done: kept, and its effect: the way out opened, the mission's, whichever it is (E_LEFT as it goes up) */
@@ -98,11 +102,11 @@ static void __fastcall__ rule_done (unsigned char r)
     hub_map (0);
     if (k) {
         HUB->way_open = 1;
-        burn_ask |= TS_ASK;                     /* (The sky through it: the time it believes, part 76's) */
+        burn_ask |= TS_ASK;                     /* (The sky through it: the time it believes, part time_believed's) */
     }
 }
 
-/* Thing of the theme's kind k come into the character's hands (the item store's place: part 10's): its take rule, the first
+/* Thing of the theme's kind k come into the character's hands (the item store's place: part things's): its take rule, the first
 ** time, done and told (E_LEFT's EL_RULE on: the UI's words).  The artifact's: it's found what it came for (Q2) */
 static void __fastcall__ took (unsigned char k)
 {
@@ -114,7 +118,7 @@ static void __fastcall__ took (unsigned char k)
         rule_done (r);
         m.kind = E_LEFT;
         m.who = m.a = m.b = 0;
-        m.w1 = EL_RULE + r;
+        E_LEFT_END (m) = EL_RULE + r;
         m.t = HUB->now;
         hub_event (&m);
     }
@@ -124,17 +128,17 @@ static void __fastcall__ took (unsigned char k)
 ** HOUSE.md's reading and clues): a sheet ("sheet": paper, parchment; its number in sheet_n), and a point that draws ("draw":
 ** charcoal, a pencil, chalk) or a quill and ink: 1, or 0 */
 static unsigned sheet_n;
+#pragma bss-name (push, "SW_game_rules_RODATA") /* (Its locals its part's own: no part swapped in while it runs;
+                                                **   the main RAM's room, 2026-11-21) */
 static unsigned char copy_with (void)
 {
-    static unsigned i, j;
+    static unsigned i;
     static unsigned char has, k;
     static const char* t;
 
     sheet_n = has = 0;
     for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
-        for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
-        }
-        if (item_at (j)->where != IW_ACTOR || item_at (j)->x) {
+        if (!on_pc (i)) {
             continue;                           /* (Another's: a denizen's, or in a thing that lies about) */
         }
         k = item_at (i)->kind;
@@ -149,6 +153,7 @@ static unsigned char copy_with (void)
     }
     return sheet_n && ((has & 2) || (has & 12) == 12);
 }
+#pragma bss-name (pop)
 
 /* The hub's ireq, IO_PUZZLE's, answered (but its state, the caller's): its verb's rule for the things named looked
 ** for, by their kinds, and done (its result PZ_*, x the rule); 1 if what lies about has changed (a thing put) */
@@ -221,8 +226,20 @@ unsigned char s_puzzle (void)
             res = HUB->ireq.result == IR_OK ? PZ_DONE : PZ_NO;
         }
     }
+    hub_map (0);
     if (res == PZ_DONE && r != 0xFF) {
         rule_done (r);
+        if (v != TR_READ) {                     /* (Its time the world's, spent as the reply's gone, after what the put's
+                                                **   light rule says: the UI's wait till the one-path plan's step 2,
+                                                **   2026-11-26; a reading's, read.c's) */
+            if (!ans_op) {
+                ans_op = ANS_WAIT;
+                ans_w2 = I_WAIT_W2 (0, 0, 1);
+            }
+            ans_t = PUZZLE_T;
+            hub_map (0);
+            HUB->ireq.kind |= IO_SPENT;
+        }
     }
     hub_map (0);
     HUB->ireq.result = res;
@@ -237,34 +254,63 @@ unsigned char s_puzzle (void)
 
 /* ---- A thing walked over to and taken up (I_TAKE's, as the walk's done and the character's free): 0 if it wasn't
 ** (E_TAKEN told: none, out of reach still, a portal's part or a thing fixed where it stands, its hands full; E_READY
-** after), 1 if it was (told: the UI's to ask the time it took, its light, as for any thing handled), 2 if it's walking
-** on to it (nearer than it was: a denizen moved out of its way, the walk cut short) */
+** after), 2 if it was (told, its time spent: ans_go's, the light rule's, as for any thing handled) or if it's walking
+** on to it (nearer than it was: a denizen moved out of its way, the walk cut short).  A walk cut short at a body in its
+** way walks on only if the way has cleared since the stop (a way to it that no body stands on, go_to's); a body still in
+** the way ends the take, told once ("A giant rat is in the way."), the take's own words not after it: the user's,
+** 2026-12-10, every walk over to a thing (the UI's command kept, let go: E_TAKEN's out of reach).  A square walked to
+** (I_GOTO's: a feature's, the UI's command kept walked up to it first; a place's) the same: its one walk, and on after a
+** stop at a body only if the way has cleared (the user's rule's "cleared", one rule for every walk: bw's, 2026-12-11) */
+extern unsigned char way_told, walk_on, way_den;    /* (dq0w.c's: a body in its way told; go_to's walk on; go_to's
+                                                **   refusal for a body in its way) */
+
+/* On again to its square, from where it's got to (take_up's: nearer than it was as it last set out): 2 if it's on its
+** way (or refused, told: done as it's free again, no nearer); 1 if its walk was cut short at a body still in its way
+** (told once: go_to's way_den); 0 if its walk's done, as near as it gets (a later leg of a walk gone to) */
+static unsigned char take_walk (void)
+{
+    unsigned char r;
+
+    hub_map (0);
+    take_fx = HUB->pc.x;
+    take_fy = HUB->pc.y;
+    walk_on = way_told != 0;                    /* (Cut short at a body, told: on only if the way's cleared) */
+    go_to (take_x, take_y);
+    r = way_den ? 1 : go_near == 0xFF ? 0 : 2;
+    go_near = walk_on = 0;
+    return r;
+}
+
 unsigned char s_take_up (void)
 {
-    unsigned n = take_n;
+    unsigned n = act.take;
     unsigned char r, was, k, w;
     const struct item* p;
 
+    hub_map (0);
+    was = HUB->alight[0];
     if (take_only) {                            /* (Walked over to alone: within reach of its square, or as near as
                                                 **   it gets; the UI's command again, as the character's free) */
-        hub_map (0);
-        if (((unsigned) (take_x - HUB->pc_x + 1) > 2 || (unsigned) (take_y - HUB->pc_y + 1) > 2) &&
-            (HUB->pc_x != take_fx || HUB->pc_y != take_fy)) {
-            take_fx = HUB->pc_x;
-            take_fy = HUB->pc_y;
-            go_near = take_only & 2 ? 3 : 0;    /* (Gone to: beside it, as near as it gets, and on as it gets nearer) */
-            go_to (take_x, take_y);
-            r = go_near;
-            go_near = 0;
-            if (r != 0xFF) {
-                return 2;
+        if ((unsigned) (take_x - HUB->pc.x + 1) > 2 || (unsigned) (take_y - HUB->pc.y + 1) > 2) {
+            if (way_told || ((HUB->pc.x != take_fx || HUB->pc.y != take_fy) && !(take_only & TK_SQUARE))) {
+                go_near = take_only & 2 ? 3 : take_only >> 3;   /* (Gone to: beside it, as near as it gets, and on as it
+                                                **   gets nearer; a square walked to, one walk; either, cut short at a
+                                                **   body, nearer or not, on only if the way's cleared: its own go_near,
+                                                **   TK_NEAR's) */
+                if (take_walk () == 2) {
+                    return 2;
+                }
+            }
+            if (way_told) {
+                r = IR_NOT_HERE;                /* (A body still in its way, told (its walk cut short, or refused as it
+                                                **   set out): the take's end, nothing more told, the UI's command kept
+                                                **   let go, not "You can't get near enough to it.") */
+                goto told;
             }
         }
-        take_n = 0;
+        act.take = 0;
         return 0;
     }
-    hub_map (0);
-    was = HUB->pc_light;
     p = item_at (n);
     k = p->kind;
     w = p->where;
@@ -272,11 +318,8 @@ unsigned char s_take_up (void)
         r = IR_NONE;
     } else if (!in_reach (n)) {
         hub_map (0);
-        if (HUB->pc_x != take_fx || HUB->pc_y != take_fy) {
-            take_fx = HUB->pc_x;                /* (Nearer: on again) */
-            take_fy = HUB->pc_y;
-            go_to (take_x, take_y);
-            return 2;
+        if ((way_told || HUB->pc.x != take_fx || HUB->pc.y != take_fy) && take_walk () == 2) {
+            return 2;                           /* (Nearer: on again; cut short at a body, on if the way's cleared) */
         }
         r = IR_NOT_HERE;
     } else {
@@ -297,39 +340,57 @@ unsigned char s_take_up (void)
         if (rs_st) {
             r = rs_st == 2 ? IR_FUMBLED : IR_FIXED;
             rs_st = 0;
-            lwork = 0;
+            act.work = 0;
         }
         if (r == IR_OK) {
             reach_done (0);                     /* (Its reach owed, things.c's: the UI's wait for it after) */
         }
         light_now ();                           /* (Its light: what it holds lit) */
     }
-    take_n = 0;
+told:
+    act.take = 0;
     hub_map (0);
     wk.m.kind = E_TAKEN;                        /* (Told: the work's event record) */
     wk.m.a = 0;
-    wk.m.w1 = r;
-    wk.m.w2 = was;
+    E_TAKEN_IR (wk.m) = r;
+    E_TAKEN_LIT (wk.m) = was;
     wk.m.t = HUB->now;
     hub_event (&wk.m);
-    return r == IR_OK || r == IR_FUMBLED;      /* (A fumble's round the UI's to wait, as a thing taken's time) */
+    if (r != IR_OK && r != IR_FUMBLED) {
+        return 0;
+    }
+    ans_op = (r == IR_OK ? IO_GET : ANS_WAIT) | ANS_SEE;    /* (Its time the world's, as a thing taken up's is, things.c's ans_plan: a
+                                                **   fumble's round wasted; looked about first, act_next's 1 once) */
+    ans_t = r == IR_OK ? TAKE_T : HUB->round;
+    ans_w2 = I_WAIT_W2 (0, 0, 1);
+    ans_was = was;
+    ans_go ();
+    return 2;                                   /* (Busy with it: its E_READY as it's free) */
 }
 
-/* I_TAKE's walk begun (its intent: the square the thing lies on, its item) */
+/* I_TAKE's walk begun (its intent: the square the thing lies on, its item); I_GOTO's, a square walked to (a feature's,
+** a place's: its a, as near as it gets), the same */
 void __fastcall__ s_take_go (const struct msg* m)
 {
     if ((unsigned) m < NTKINDS) {
         took ((unsigned char) m);               /* (things.h's: its one stub) */
         return;
     }
-    take_only = m->a;
-    take_n = m->t ? (unsigned) m->t : 1;        /* (Walked over to alone: its square's, perhaps no thing's) */
-    take_x = m->w1;
-    take_y = m->w2;
+    if (m->kind == I_GOTO) {
+        take_only = I_GOTO_NEAR (*m) ? TK_SQUARE | TK_NEAR : TK_SQUARE;
+        act.take = 1;                           /* (Its square's alone) */
+    } else {
+        take_only = I_TAKE_ALONE (*m);
+        act.take = I_TAKE_THING (*m) ? (unsigned) I_TAKE_THING (*m) : 1;   /* (Walked over to alone: its square's, perhaps no thing's) */
+    }
+    act_plan (AK_TAKE);
+    take_x = I_TAKE_X (*m);                     /* (I_GOTO's the same: its w1, w2) */
+    take_y = I_TAKE_Y (*m);
     hub_map (0);
-    take_fx = HUB->pc_x;
-    take_fy = HUB->pc_y;
-    go_near = take_only & 2;                    /* (a 2: gone to, "go to the pot", stopping beside it: the UI's way.c) */
+    take_fx = HUB->pc.x;
+    take_fy = HUB->pc.y;
+    go_near = take_only & TK_SQUARE ? take_only >> 3 : take_only & 2;   /* (a 2: gone to, "go to the pot", stopping beside
+                                                **   it: the UI's way.c; a square's, its own) */
     go_to (take_x, take_y);
     go_near = 0;
 }
@@ -356,48 +417,109 @@ static int __fastcall__ world_dat (unsigned char out)
 }
 
 
-unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part 40's: its LM_KIT, kit.dat) */
+unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part look_more's: its LM_KIT, kit.dat) */
 
-/* The world's part of the game kept (WQ_SAVE's, after the change records) */
+/* The world's part of the game kept (WQ_SAVE's, after the change records): struct wsave, the strata's records, then each
+** actor's long task (the hub's dtask, by its denizen's number: struct dkeep's; one2's, SAVE_FORMAT 47) and a wound it's
+** binding (the UI bank's tplan, its patient by its denizen's number: one21's, SAVE_FORMAT 49) */
+#pragma code-name (push, "SW_world_keep_CODE")  /* (Part world_keep's: part game_rules's room, one2's) */
+#pragma rodata-name (push, "SW_world_keep_RODATA")
 void s_world_keep (void)
 {
     struct wsave w;
-    int fd = world_dat (1);
+    struct dkeep d[NACTORS];
+    char p[56];
+    unsigned char k;
+    int fd;
 
-    if (fd < 0) {
+    hub_map (0);
+    if (!HUB->savedir[0]) {
+        return;
+    }
+    strcpy (p, HUB->savedir);                   /* (world_dat's, its part's: this one's own) */
+    strcat (p, "/world.dat");
+    if ((fd = open (p, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0) {
         return;
     }
     hub_map (0);
     w.magic = WSAVE_MAGIC;
     w.version = 4;
-    w.sn = HUB->pc_stratum;
-    w.face = HUB->pc_face;
-    w.pos = HUB->pc_pos;
-    w.hid = HUB->pc_hid;
-    w.x = HUB->pc_x;
-    w.y = HUB->pc_y;
-    w.gait = HUB->gait;
+    w.sn = HUB->pc.sn;
+    w.face = HUB->pc.face;
+    w.pos = HUB->pc.pos;
+    w.hid = ST_HID (HUB->pc.state);
+    w.x = HUB->pc.x;
+    w.y = HUB->pc.y;
+    w.gait = HUB->pc.gait;
     w.watch = HUB->watch;
     w.open = HUB->way_open;
     w.done = done_;
     w.now = HUB->now;
     w.skew = HUB->pc_skew;
     w.lost = HUB->pc_lost;
-    w.hunger = HUB->pc_hunger;
-    w.thirst = HUB->pc_thirst;
-    w.meals = HUB->pc_meals;
     w.ropes = HUB->ropes;
     memcpy (&w.tb, &HUB->tb, sizeof w.tb);
     write (fd, &w, sizeof w);
     hub_map (WORLD_BANK);                       /* (The strata's records, the world bank's) */
     write (fd, WREC->strata, sizeof WREC->strata);
     hub_map (0);
+    for (k = 0; k < NACTORS; ++k) {
+        hub_map (UI_BANK);
+        memcpy (&d[k].p, &UIREC->tplan[k + 1], sizeof d[k].p);
+        hub_map (0);
+        d[k].did = HUB->dtask[k].verb && HUB->actor[k].state ? HUB->actor[k].did : 0;
+        memcpy (&d[k].t, &HUB->dtask[k], sizeof d[k].t);
+        d[k].pdid = (d[k].p.pat & 0x7F) ? HUB->actor[(d[k].p.pat - 1) & 7].did : 0;
+    }
+    write (fd, d, sizeof d);
     close (fd);
-    look_more (0, LM_KIT);                      /* (Its things, kit.dat: to carry on, part 40's, slice 4.4's) */
+    look_more (0, LM_KIT);                      /* (Its things, kit.dat: to carry on, part look_more's, slice 4.4's) */
 }
+
+/* Body bd come again (wlimbs.c's den_enter), a game carried on: its long task as the game kept it (the UI bank's dkept,
+** world_back's), the hub's dtask again, its end at its time (Ti3: the save is the whole state; one2's); a wound it was
+** binding, its plan the UI bank's tplan again, its patient by its denizen's number among the actors here (the character
+** 0; not come again yet, the plan the referee's gone: its wound none, the referee's own check, one21's) */
+void s_den_keep (void)
+{
+    struct dtask t;
+    struct tplan pl;
+    unsigned pd;
+    unsigned char k, j;
+
+    for (k = 0; k < NACTORS; ++k) {
+        hub_map (UI_BANK);
+        if (UIREC->dkept[k].did == bd.did && UIREC->dkept[k].t.verb) {
+            memcpy (&t, &UIREC->dkept[k].t, sizeof t);
+            memcpy (&pl, &UIREC->dkept[k].p, sizeof pl);
+            pd = UIREC->dkept[k].pdid;
+            UIREC->dkept[k].t.verb = 0;
+            if (t.verb == DT_TEND) {
+                hub_map (0);
+                for (j = 0; pd && j < NACTORS && (j == bk ? bd.did : HUB->actor[j].state ? HUB->actor[j].did : 0) != pd;
+                     ++j) {                     /* (Its own, bd's, the body come: its entry's not written back yet) */
+                }
+                pl.pat = (pl.pat & TP_TOLD) | (pd && j < NACTORS ? j + 1 : 0);
+                if (pd && j == NACTORS) {
+                    pl.b = 0xFF;                /* (Its patient not here: no such wound, the plan gone) */
+                }
+                hub_map (UI_BANK);
+                memcpy (&UIREC->tplan[bk + 1], &pl, sizeof pl);
+            }
+            hub_map (0);
+            memcpy (&HUB->dtask[bk], &t, sizeof t);
+            t_due (t.end);
+            break;
+        }
+    }
+    hub_map (0);
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* A game carried on: the world's part of its save read back (the clock, the character's place, state and bearings, the
 ** puzzle's, the strata's records: the world begins from them, s_begin) */
+extern unsigned char pc_down;                   /* (dq0w.c's) */
 static void world_back (void)
 {
     struct wsave w;
@@ -413,29 +535,36 @@ static void world_back (void)
         HUB->now = w.now;
         ++HUB->tick;
         __asm__ ("jsr %w", HY_PREEMPT_ON);
-        HUB->pc_stratum = w.sn;
-        HUB->pc_x = w.x;
-        HUB->pc_y = w.y;
-        HUB->pc_face = w.face;
-        HUB->pc_pos = w.pos;
-        HUB->pc_hid = w.hid;
-        HUB->gait = w.gait;
+        HUB->pc.sn = w.sn;
+        HUB->pc.x = w.x;
+        HUB->pc.y = w.y;
+        HUB->pc.face = w.face;
+        HUB->pc.pos = w.pos;
+        HUB->pc.state = 1 | w.hid << 1;
+        HUB->pc.gait = w.gait;
         HUB->watch = w.watch;
         HUB->way_open = w.open;
         HUB->pc_skew = w.skew;                  /* (Its bearings as they were: slice 4.2's) */
         HUB->pc_lost = w.lost;
-        HUB->pc_hunger = w.hunger;              /* (Its hunger and thirst: slice 4.9's) */
-        HUB->pc_thirst = w.thirst;
-        HUB->pc_meals = w.meals;
         HUB->ropes = w.ropes;
         if (w.ropes) {
             look_more (0, LM_ROPES);            /* (Its parts read in, to climb it: things.c's) */
             hub_map (0);
         }
-        memcpy (&HUB->tb, &w.tb, sizeof w.tb); /* (The time of day it believes: part 76's) */
+        memcpy (&HUB->tb, &w.tb, sizeof w.tb); /* (The time of day it believes: part time_believed's) */
         done_ = w.done;
+        if (HUB->pcsum.cond & C_UNCONSCIOUS) {  /* (Kept senseless, the referee's file read: out still, its shock
+                                                **   rolls asked as main goes round, its bearings off already (the
+                                                **   user's K16, 2026-11-21) */
+            pc_down = 1;
+            HUB->pc.doing = DO_DOWN;
+            HUB->pc.ready = HUB->now;
+        }
         hub_map (WORLD_BANK);
         read (fd, WREC->strata, sizeof WREC->strata);
+        hub_map (UI_BANK);
+        dkeep_n = read (fd, UIREC->dkept, sizeof UIREC->dkept) == sizeof UIREC->dkept;   /* (Each actor's long task, as
+                                                **   its actor comes again: wlimbs.c's den_enter, s_den_keep) */
     }
     hub_map (0);
     close (fd);
@@ -456,8 +585,10 @@ void s_pc_asked (void)
         HUB->tpr = tprs[HUB->wreq.y & 3];
         HUB->nolurk = noinit = (HUB->wreq.y & WY_NO_INIT) != 0;   /* (dq0 -I: the tests') */
         nobear = (HUB->wreq.y & WY_NO_BEAR) != 0;   /* (dq0 -N: the tests') */
-        HUB->gait = HUB->wreq.a;
+        HUB->pc.gait = HUB->wreq.a;
         HUB->watch = HUB->wreq.b;
+        HUB->pc.state = 1;                      /* (Its body in the dungeon: actor 0's, the bodies' first, as a
+                                                **   denizen's is as it comes in, not hidden: ST_HID 0) */
         if (HUB->resume) {
             world_back ();
         }
@@ -466,12 +597,12 @@ void s_pc_asked (void)
     switch (HUB->wreq.a) {
     case WS_PACE:
         if (x != 0xFF) {
-            HUB->gait = x & 7;
-            pmode = x & (GA_CRAWL | GA_HOP);    /* (The legs' way said: dq0w.c's part 50, slice 4.1b's) */
+            HUB->pc.gait = x & 7;
+            pmode = x & (GA_CRAWL | GA_HOP);    /* (The legs' way said: dq0w.c's part legs, slice 4.1b's) */
             bold_ = 0;
             if (x & GA_SAID) {                  /* (Said outright in the dark, or blind: gone at there, its dangers,
                                                 **   dq0w.c's paced; said in the light, the dark's walk cautious) */
-                x = *at (HUB->pc_stratum, HUB->pc_x, HUB->pc_y) & T_VIS;
+                x = *at (HUB->pc.sn, HUB->pc.x, HUB->pc.y) & T_VIS;
                 hub_map (0);
                 bold_ = !x || (HUB->pcsum.cond & C_BLINDED) != 0;
             }
@@ -484,7 +615,7 @@ void s_pc_asked (void)
         }
         break;
     case WS_STANCE:
-        HUB->pc_stance = x;
+        fstance = x;
         break;
     case WS_AUTO:
         HUB->pc_auto = x;                       /* (The auto-target range, the player's: 2026-10-30) */

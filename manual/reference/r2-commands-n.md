@@ -52,11 +52,14 @@ ns [task]
 #### Description
 
 The namespace is printed as the `bind` and `mount` commands that would build it, in the order they were made
-(section 9.8). It is read from the task's file in `/proc`.
+(section 9.8). It is read from the task's file in `/proc`. Arguments after the first are ignored.
+
+A number from 0 to 15 that no task has is reported as the file that isn't there: `ns: #p/9/ns: not found`.
 
 #### Exit status
 
-Empty on success. `usage` for more than one argument, or a number that is no task's.
+Empty on success. `1` for a task that isn't there. `usage` for an option, or for an argument that isn't a number
+from 0 to 15.
 
 #### See also
 
@@ -143,7 +146,7 @@ One line is printed for each task in use, under a heading:
 | Column | Meaning |
 |---|---|
 | `task` | The task's number, 0 to 15 |
-| `state` | `ready` to run; `wait`ing for something, such as a child to end; `call`ing a driver, and waiting for its answer; `blocked`, waiting for a driver that is busy; `sleep`ing; waiting for an `event`; `idle`, a driver with nothing asked of it; or `stopped`, by a debugger |
+| `state` | `ready` to run; `wait`ing for something, such as a child to end; `sleep`ing; waiting for an `event`; in a `call` to a driver, waiting for its answer; `blocked`, waiting to call a driver that is busy; `new`, being set up; `idle`, a driver with nothing asked of it; or `stopped`, by the debugger or its `/proc` file, whatever it was doing |
 | `parent` | The task that started it; `-` for those the kernel started |
 | `cpu` | The processor time it has had, in seconds to a tenth |
 | `group` | Its note group: the tasks a <kbd>CTRL</kbd>-<kbd>C</kbd> reaches together |
@@ -153,11 +156,11 @@ Task 0 is the kernel. The drivers are the tasks at the top of the range, and the
 given the lowest free numbers. `ps` typed at a prompt runs in the shell's own task (chapter 2's introduction),
 so it isn't in its own list; in a pipeline it is.
 
-Arguments other than `-a` are ignored.
+An option other than `-a` prints the usage line, `usage: ps [-a]`. Other arguments are ignored.
 
 #### Exit status
 
-Empty.
+Empty. `usage` for an option other than `-a`.
 
 #### See also
 
@@ -325,7 +328,7 @@ Empty on success. `1` if any could not be removed: `directory not empty`, `not a
 
 ## scom
 
-A script of rc's: plays a short song.
+A script: plays the song that comes with HydraOS.
 
 #### Syntax
 
@@ -339,12 +342,13 @@ scom [-l | n]
 : Play the song's repeating part this many more times.
 
 `-l`
-: Play again and again, until <kbd>CTRL</kbd>-<kbd>C</kbd>.
+: Play it again and again, until <kbd>CTRL</kbd>-<kbd>C</kbd>.
 
 #### Description
 
-`scom` runs `play` on `/rom/songs/scom.zsm`, with the argument it was given. It is a file of two commands in
-`/rom/bin`, and an example of a script that is run by its name (section 8.13).
+`scom` is an rc script (`cat /bin/scom` shows it), which runs `play` on the ROM's song, `/rom/songs/scom.zsm`: the
+first tune the Hydra ever played. With no argument it plays the song once. The script is two commands long, and an
+example of a script that is run by its name (section 8.13).
 
 #### Exit status
 
@@ -352,7 +356,7 @@ scom [-l | n]
 
 #### See also
 
-`play`, `rc`.
+`play`, `rc`; Chapter 15.
 
 ## slay
 
@@ -454,14 +458,17 @@ All the lines of all the files (or of standard input) are read into memory, sort
 output. The order is that of the bytes' values, so every capital comes before every small letter, and digits
 before both, unless `-f` is given.
 
-With `-n`, lines are in the order of the whole numbers they start with, which may have a sign, so 9 comes before 10,
-where plain sorting puts `10` first. Lines with the same whole number are in the order of their text, so 2.15 comes
-before 2.5, but -2.1 before -2.5 too. A line that starts with no number counts as 0.
+With `-n`, lines are in the order of the whole numbers they start with, so 9 comes before 10, where plain
+sorting puts `10` first. The number is an integer, perhaps with spaces before it and a sign; its digits stop
+at anything else, a decimal point too, so `2.5` counts as 2. A line that doesn't start with a number counts as
+0. Lines whose numbers are the same are put in the order of their bytes, so 2.15 comes before 2.5, but -2.1 comes
+before -2.5 too.
 
 #### Exit status
 
-Empty on success. `1` if a file can't be read; the others are still sorted. `too big` if the lines don't fit in memory,
-and then nothing is printed. `write error` if the output can't be written. `usage` for an unknown option.
+Empty on success. `1` if a file can't be read; the others are still sorted. `too big` if the lines don't fit in
+memory (`sort: too big: out of memory`), and then nothing is printed. `write error` if the output can't be written.
+`usage` for an unknown option.
 
 #### Notes
 
@@ -621,9 +628,10 @@ tail [-N] [file]
 
 The file's last *N* lines are written to standard output, or all of it if it has fewer.
 
-The file is read through to its end, with the most recent 16K of it kept in memory, and the lines are found
-there. What `tail` prints can therefore never be more than the last 16K of the file, however many lines are
-asked for.
+The file is read through to its end into 16K of memory; when that is full, the older half of it is let go to
+make room. So at the end between the last 8K and the last 16K of the file is kept, and the lines are found there.
+What `tail` prints can therefore be no more than that, however many lines are asked for: for a long file, count
+on the last 8K.
 
 #### Exit status
 
@@ -1048,9 +1056,11 @@ When it has finished it prints the file's name and its length.
 
 #### Exit status
 
-Empty when the file has been transferred. `1` otherwise, after a message: `too many errors` (a block failed ten
-times), `cancelled` (the other end, or <kbd>CTRL</kbd>-<kbd>C</kbd> before the first block), `no answer`
-(nothing for a minute). `usage` for bad arguments.
+Empty when the file has been transferred. A transfer that failed is reported as `xmodem: file: why`, and the
+status is the *why* itself: `too many errors` (a block failed ten times), `cancelled` (the other end, or
+<kbd>CTRL</kbd>-<kbd>C</kbd> before the first block), `no answer` (nothing for a minute), `out of step` (a block
+came that was neither the next one nor the last one again). `1` if the file can't be read or written. `usage` for
+bad arguments.
 
 #### Notes
 

@@ -66,11 +66,18 @@ void __fastcall__ o_theme_load (unsigned char t)
     Q.theme = own ? 0xFF : t;                   /* (Its kinds the world's to put in the catalogue: IO_THEME) */
 }
 
-/* Its words at offset w (0: none), said on a line of their own */
+/* Its words at offset w (0: none), said on a line of their own; words with a choice by the light outside
+** ("{the light of day/the dark of night}": the theme format's, 1crypt.txt's head) copied into lb and said by the hour,
+** time.c's (2026-11-17: "Above, it's dark: it's night.", then "You climb the stair into the light of day") */
 static void __fastcall__ words_at (unsigned w)
 {
-    if (w) {
-        msg ((const char*) T + w);
+    const char* s = (const char*) T + w;
+
+    if (w && strchr (s, '{') && strlen (s) < sizeof lb) {
+        strcpy (lb, s);
+        time_ui (TU_LIGHT);
+    } else if (w) {
+        msg (s);
     }
 }
 
@@ -114,7 +121,7 @@ void o_way_words (void)
     unsigned char o, sn;
 
     hub_mem (0, &o, (const void*) &HUB->way_open, 1);   /* (The world's: the puzzle's rules) */
-    hub_mem (0, &sn, (const void*) &HUB->pc_stratum, 1);
+    hub_mem (0, &sn, (const void*) &HUB->pc.sn, 1);
     if (sn) {
         msg ("A stair climbs to the open air: go up to leave.");
     } else {
@@ -199,11 +206,7 @@ unsigned char __fastcall__ o_puzzle (struct cmd* c)
     } else if ((v == VB_PUT_OBJECT || v == VB_HANG_OBJECT || v == VB_USE_OBJECT) && c->obj.word[0] && c->other.word[0]) {
         t = TR_PUT;
     } else {
-        if (v == VB_USE_OBJECT) {
-            msg ("Use what, and on what? (use the key on the way out ...)");
-            return Q_TOLD;
-        }
-        return Q_NONE;
+        return Q_NONE;                          /* (A use of one thing: hthings.c's, by its kind, the verbs plan's B4) */
     }
     if (t != TR_OUT) {
         walk_op = IO_PUT;                       /* (Its first words before this asking: walk_ahead's, sway.c) */
@@ -219,15 +222,14 @@ unsigned char __fastcall__ o_puzzle (struct cmd* c)
     if (r == PZ_FAR) {
         reach_go ();                            /* (Walked over to it first, then again) */
     } else if (r == PZ_NONE) {
-        if (t == TR_PUT && v != VB_USE_OBJECT) {
-            return Q_NONE;                      /* (A thing put as any other) */
+        if (t == TR_PUT) {
+            return Q_NONE;                      /* (A thing put as any other; a use on another the puzzle has no rule
+                                                **   for, hthings.c's, by its kind: the verbs plan's B4) */
         }
         if (t == TR_COMBINE) {
             msg ("Those don't go together.");
         } else {
-            sayf (t == TR_OUT ?
-                "\nNothing comes of trying the %s on it." : "\nNothing comes of using the %s on the %s.", c->obj.word,
-                c->other.word);
+            sayf ("\nNothing comes of trying the %s on it.", c->obj.word);
         }
     }
     return Q_TOLD;

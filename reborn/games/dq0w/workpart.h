@@ -2,7 +2,8 @@
 ** workpart.h - (dq0w) what each of the world's work's parts (wdoor.c, wblow.c, wwin.c, wtrap.c) has of its own: each
 ** part includes it after its #pragma code-name, so each has its copy in its own code (../dq0/swap.inc's rule: no
 ** part's code called from another's but through a stub), only what it says it wants (W_TRAPS, W_HARM, W_PARTS,
-** W_FRONT, W_SPRING): the portal's square in the window, its record and its trap, an event told, the referee's harm,
+** W_FRONT, W_SPRING): the portal's square in the window, its record and its trap, an event told (an actor's kept: the
+** sender dq0w.c's), the referee's harm,
 ** a portal's part moved, a trap set off.
 */
 
@@ -20,12 +21,8 @@
 /* A portal's state kept (handled: a walk may open it again, the user's) */
 static void __fastcall__ door_state (unsigned char st)
 {
-#ifdef W_FRONT
     keep (wk.px, wk.py, st, wk.pq.parts | (wk.who ? 0 : PP_KNOWN), PORTAL_STATE);  /* (An actor's handling not the
-                                                **   character's: wport.c's) */
-#else
-    keep (wk.px, wk.py, st, wk.pq.parts | PP_KNOWN, PORTAL_STATE);
-#endif
+                                                **   character's: wport.c's, wsearch.c's) */
 }
 
 #ifdef W_TRAPS
@@ -35,47 +32,46 @@ static void __fastcall__ trap_state (unsigned char st)
 }
 #endif
 
-/* An event, the world's (the hub's header in the window after) */
+/* An event, the world's (the hub's header in the window after): its one sender's, dq0w.c's work_told (each part's copy
+** of it gone, 2026-11-11); a part that works an actor's door too keeps only the actor's outcome, untold */
+#ifdef W_FRONT
 static void __fastcall__ told (unsigned char kind, unsigned w1, unsigned char a)
 {
-#ifdef W_FRONT
-    if (wk.who) {                               /* (An actor's work: its outcome kept, the rest wport.c's to tell) */
+    if (wk.who && kind != E_TRAP) {             /* (An actor's work: its outcome kept, the rest wport.c's to tell; a
+                                                **   trap it set off told as it's seen, wstep.c's) */
         if (kind == E_PORTAL) {
-            wk.out = w1;
+            wk.out = w1 >> 8;                   /* (E_PORTAL's po) */
         }
         return;
     }
-#endif
-    hub_map (0);
-    wk.m.kind = kind;
-    wk.m.a = a;
-    wk.m.w1 = kind == E_NOISE ? HUB->pc_x : w1;
-    wk.m.w2 = HUB->pc_y;
-    wk.m.t = HUB->now;
-    hub_event (&wk.m);
+    work_told (kind, w1, a);
 }
+#else
+#define told            work_told
+#endif
 
 #define noise(loud)     told (E_NOISE, 0, (loud))
 #define trap_told(o)    told (E_TRAP, (o) << 8 | wk.tq.kind | wk.tq.trigger << 4, 0)
-void __fastcall__ bearings_off (unsigned feet); /* (Part 52's: dq0w.c, wbody.h's) The character's bearings shaken */
+void __fastcall__ bearings_off (unsigned feet); /* (Part bearings's: dq0w.c, wbody.h's) The character's bearings shaken */
 #ifndef BO_OUT
 #define BO_OUT          0xFFFFU                 /* (Knocked senseless: wbody.h's) */
 #endif
 
 #ifdef W_HARM
-void harm_fx (void);                            /* (Part 49's: wlimbs.c) */
-
-/* The referee's harm (rs.h's RS_HARM: cause a, and b, c, w1, w2 by it), the UI told (E_HARM), the time it's out for
-** taken */
+unsigned __fastcall__ body_harm (unsigned char who, unsigned char by);  /* (Part harm's: wstep.c, wbody.h's) */
+void __fastcall__ knocked (unsigned char who, unsigned t);
+#ifndef BH_WORK
+#define BH_WORK         0x80                    /* (wbody.h's) */
+#endif
+/* The referee's harm (rs.h's RS_HARM: cause a, and b, c, w1, w2 by it) to the worker (wk.who), every actor's: part
+** harm's body_harm (step 7's, one15's), the character's time out taken with the work's */
 static void __fastcall__ harm (unsigned char a, unsigned char b, unsigned char c, unsigned char w1)
 {
     struct req* r;
+    unsigned t;
 
     hub_map (0);
     r = &HUB->slot[SLOT_WORLD];
-    r->kind = RS_HARM;
-    r->actor = 0;
-    r->other = 0;
     r->a = a;
     r->b = b;
     r->c = c;
@@ -83,12 +79,10 @@ static void __fastcall__ harm (unsigned char a, unsigned char b, unsigned char c
     r->w2 = b >> 5;                             /* (A strike's: where, trap_harm's) */
     r->b &= a == HC_STRIKE ? 3 : 0xFF;
     r->text[0] = 0;
-    r = hub_ask (SLOT_WORLD);
-    wk.tt += r->w2;
-    told (E_HARM, a | r->b << 8 | (r->w2 ? E_OUT : 0), 0);
-    harm_fx ();                                 /* (What it dropped, fallen prone: part 49's, slice 4.1b's) */
-    hub_map (0);
-    r->state = REQ_FREE;
+    t = body_harm (wk.who, wk.tq.kind | BH_WORK);
+    if (!wk.who && t != 0xFFFF) {
+        wk.tt += t;
+    }
 }
 #endif
 
@@ -147,17 +141,18 @@ static void front (void)
     for (k = 0; k < C->nportals && (C->portal[k].x != cx_ || C->portal[k].y != cy_); ++k) {
     }
     wk.pq = C->portal[k];
-    wk.armed = !wk.who && trap_on (wk.px, wk.py, 1) ? 1 | (wk.tq.state & TS_HIDDEN) : 0;  /* (An actor's: never
-                                                **   sprung, the house's: wport.c's) */
-    wk.through = 0;
-    wk.hb = 0;
-    wk.hw = 0;
+    wk.armed = trap_on (wk.px, wk.py, 1) ? 1 | (wk.tq.state & TS_HIDDEN) : 0;  /* (Every actor's: the one path's
+                                                **   step, 2026-11-23) */
+    wk.through = 0;                             /* (The striker's hurt, hb and hw, s_work's: a battering's next blow its
+                                                **   carry, else none) */
 }
 #endif
 
 #ifdef W_SPRING
 /* ---- A trap set off */
 
+#define CHOKE_T         300                     /* (A gas choked on: senseless half a minute a point of its power, the
+                                                **   house's; every actor's, one15's) */
 #define TH(a, z)        ((a) | (z) << 5)
 static const unsigned char trap_harm[TK_GAS] = {    /* A strike's aspect (AS_*) and where (Z_*), by kind; its dice */
     0, 0, TH (AS_POINT, Z_LOW), TH (AS_BLUNT, Z_HIGH), TH (AS_EDGE, Z_MID), TH (AS_POINT, Z_MID)
@@ -189,18 +184,25 @@ static void __fastcall__ spring (unsigned char on)
         o = k == TK_GAS ? TO_RESISTED : TO_DODGED;
     } else if (k == TK_GAS) {
         o = TO_CHOKED;
-        wk.tt += wk.tq.power * 300;             /* (Senseless, half a minute a point of its power) */
-        bearings_off (BO_OUT);                  /* (Its bearings astray as it comes round: part 52's, slice 4.2's) */
+        wk.tt += CHOKE_T * wk.tq.power;         /* (Senseless, half a minute a point of its power, the house's: B3, a
+                                                **   knockout every cause's the same state, every actor's: part harm's) */
+        knocked (wk.who, CHOKE_T * wk.tq.power);
     }
     trap_told (o);
     if (o == TO_SPRUNG && k < TK_GAS) {
         harm (HC_STRIKE, trap_harm[k], trap_dice[k], wk.tq.power);
 #ifdef W_POISON
-        if (k == TK_DARTS && HUB->slot[SLOT_WORLD].b && !((wk.tx ^ wk.ty) & 3)) {
-            HUB->pc_aff = AK_DART;              /* (Poisoned, one dart trap in four by its square, a wound drawn: the
+        if (k == TK_DARTS && hband && !((wk.tx ^ wk.ty) & 3)) {
+            hub_map (0);                        /* (Poisoned, one dart trap in four by its square, a wound drawn: the
                                                 **   referee told with the bodies' time, at its next minute, part
-                                                **   70's; a door's needle not yet: part 5's room) */
-            HUB->pc_dose = 2;
+                                                **   tend's; every body's, one15b's: B4, an actor's daff, its course
+                                                **   the character's rules; a door's needle not yet: part doors's room) */
+            if (!wk.who || bd.state) {
+                daff[wk.who] = TB (AK_DART, 2, 0);  /* (Every body's, by who: step 12's) */
+                if (wk.who) {
+                    poisoned |= 1 << bk;
+                }
+            }
         }
 #endif
     }
@@ -218,7 +220,7 @@ static void __fastcall__ tail (unsigned char out)
                                                 **   dq0w.c's revealed, the user's, 2026-10-22) */
         return;
     }
-    told (E_PORTAL, out | wk.pq.kind << 8, 0);
+    told (E_PORTAL, (unsigned) out << 8 | wk.pq.kind, 0);
     if (wk.hb || wk.hw) {
         told (E_HARM, HC_STRUCK | wk.hb << 8 | wk.hw, 0);
     }

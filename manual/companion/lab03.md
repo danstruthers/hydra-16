@@ -1,20 +1,30 @@
 # Lab 3. First Steps
 
-> **THIS LAB:** Manual: Chapter 6. About an hour. You need a Hydra at its `/>` prompt.
+> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 6. You need a Hydra at its `/>` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * type a command, and read what the Hydra says when something goes wrong;
+> * stop a program, and tell from the prompt which program is listening;
+> * make a file, and keep it on the SD card.
+>
+> **Words to know:** A **command** is a line that tells the Hydra to do something. Its first word names a program,
+> and the words after it are the program's **arguments**. A **prompt**, like `/>`, shows that a program is waiting
+> for you to type. A **directory** is a folder of files.
+
 ### Do
 
-1. Type each command, and write down what the Hydra says.
+1. First, guess what the Hydra will say to each command. Then type it, and write down what it really said.
 
-| I typed | The Hydra said |
-|---|---|
-| `date` | |
-| `echo Hello, Hydra!` | |
-| `ls /sd/0` | |
-| `2 3 + .` | |
-| `free` | |
+| I typed | My guess | The Hydra said |
+|---|---|---|
+| `date` | | |
+| `echo Hello, Hydra!` | | |
+| `ls /sd/0` | | |
+| `2 3 + .` | | |
+| `free` | | |
 
 2. Now make these mistakes on purpose. Write down each message, and what it's telling you.
 
@@ -26,6 +36,9 @@
 | `2 3+ .` | | |
 | `cat /ram/nothing` | | |
 
+   Then bring back a line and fix it. Press <kbd>↑</kbd> until `LS` comes back, change it to `ls`, and press
+   <kbd>RETURN</kbd>.
+
 3. Type `sleep 100`. ✎ How do you get the prompt back without waiting?
 
 <div class="write"></div>
@@ -33,6 +46,9 @@
 4. Type `cat`, with nothing after it. Type a few lines. ✎ What does it do with them? How do you make it stop?
 
 <div class="write l2"></div>
+
+> **END OF LESSON ONE:** That's the first half of this lab. Before you go, answer question 4 in the Questions below.
+> Nothing needs saving yet. In the second lesson, start at step 5.
 
 5. Start each program, look at its prompt, and leave it again.
 
@@ -48,7 +64,7 @@
 
 <div class="write"></div>
 
-7. Show your file with `cat`. Then keep it: make a directory for your work, and copy the file there.
+7. Show your file with `cat`. Then keep it. Make a directory for your work, and copy the file there.
 
 ```text
 /> mkdir /sd/0/work
@@ -60,6 +76,10 @@
 
 <div class="write l2"></div>
 
+> **SAVE YOUR WORK:** Your file is on the SD card, in `/sd/0/work`, so it's kept. On the web emulator, also open
+> **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…**
+> there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras keep the card.
+
 8. Run `/sd/0/sample/c/chorus`. ✎ What goes wrong the first time, and what puts it right?
 
 <div class="write l3"></div>
@@ -70,7 +90,8 @@
 
 <div class="write l2"></div>
 
-2. ✎ `echo one >/ram/f` and then `echo two >/ram/f`. What's in the file? What if the second had been `>>`?
+2. ✎ You type `echo one >/ram/f`, and then `echo two >/ram/f`. What's in the file? What if the second line had used
+   `>>`?
 
 <div class="write l2"></div>
 
@@ -86,17 +107,27 @@
 
 <div class="write"></div>
 
+> **BEFORE YOU GO:** You've typed a command, and nothing happens. What three things do you try?
+
+<div class="write l2"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | type a command with arguments, and fix a line before I send it |
-| ☐ | bring back the last line with <kbd>↑</kbd>, and change it |
-| ☐ | stop a program, and end my typing |
-| ☐ | tell from the prompt which program is listening, and leave it |
-| ☐ | make a file with `edit`, look at it, copy it and remove it |
-| ☐ | keep my work on the SD card |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | type a command, and say what the Hydra told me | 1 |
+| ☐ | read an error message, and say what went wrong | 2 |
+| ☐ | bring back a line with <kbd>↑</kbd>, and fix it | 2 |
+| ☐ | stop a program, and end my typing | 3, 4 |
+| ☐ | tell from the prompt which program is listening, and leave it | 5 |
+| ☐ | make a file with `edit`, save it, and leave the editor | 6 |
+| ☐ | look at a file, copy it, and keep it on the SD card | 7 |
+| ☐ | run a program that has several tasks, and say why its output was mixed up | 8 |
 
 > **CHALLENGE:** ★ In HyForth, define a word that prints your name: `: me ." ..." ;`. In HyBASIC, write a
 > two-line program that prints your name five times. In hylang, make it print your name with `(print ...)`.
 > Which felt most natural?
+
+</div>

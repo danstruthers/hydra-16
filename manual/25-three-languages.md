@@ -1,8 +1,8 @@
 # Chapter 25. One Program, Three Languages
 
-You've now met three programming languages. Which one is best? None of them: each has its own way of thinking
-about a problem, and a problem that's awkward in one is easy in another. The clearest way to see the difference is
-to write the same program in all three, and put them side by side. That's what this chapter does.
+You've now met three programming languages. Which one is best? None of them. Each has its own way of thinking about
+a problem, and a problem that's awkward in one is easy in another. The clearest way to see the difference is to
+write the same program in all three, and put them side by side. That's what this chapter does.
 
 > **IN THIS CHAPTER:** You'll read one small game written three times, compare how each language does the same seven
 > jobs, measure how fast each one runs, and get some help in choosing between them. **You need:** the "Learning"
@@ -12,18 +12,19 @@ to write the same program in all three, and put them side by side. That's what t
 ## 25.1 The game
 
 The Hydra thinks of a number from 1 to 100, and you try to guess it. After each guess, it tells you whether you
-were too small or too big, and when you get it right, it tells you how many guesses you took.
+were too small or too big. When you get it right, it tells you how many guesses you took.
 
 It's a small game, but it has a bit of everything. Whatever the language, the program has to:
 
-1. choose a number by chance, and remember it;
-2. print a message;
-3. read a number that you type;
-4. compare two numbers, and decide what to say;
-5. go round again until you're right;
-6. count the guesses.
+1. choose a number by chance;
+2. remember it;
+3. print a message;
+4. read a number that you type;
+5. compare two numbers, and decide what to say;
+6. go round again until you're right;
+7. count the guesses.
 
-Each program is in a file. Type in the one for your language (in `/ram`, with `edit`), or all three.
+Each program is in a file. Type in the one for your language, or all three. Do it in `/ram`, with `edit`.
 
 ## 25.2 In HyBASIC
 
@@ -71,12 +72,13 @@ Your guess? 81
 Right! You took 7 guesses.
 ```
 
-HyBASIC's version reads from top to bottom, like a recipe: do this, then this, then go back and do it again
-`UNTIL` the guess is right. `INPUT` does three jobs in one: it prints the question, waits for you, and turns what
-you typed into a number. The values live in **variables** that any line can change: `TRIES = TRIES + 1` means "work
-out `TRIES + 1`, and put the answer back in `TRIES`".
+HyBASIC's version reads from top to bottom, like a recipe. Do this, then this, then go back and do it again `UNTIL`
+the guess is right. `INPUT` does three jobs in one. It prints the question, waits for you, and turns what you typed
+into a number. The values live in **variables** that any line can change. `TRIES = TRIES + 1` means "work out
+`TRIES + 1`, and put the answer back in `TRIES`".
 
-(Your secret number will be different from the book's: `RANDOMIZE TIMER` starts the random numbers from the clock.)
+Your secret number will be different from the book's, because `RANDOMIZE TIMER` starts the random numbers from the
+clock.
 
 ## 25.3 In hylang
 
@@ -119,18 +121,22 @@ Too big.
 Your guess? 12
 Too big.
 Your guess? 6
+Too small.
+Your guess? 9
 Too big.
-Your guess? 3
-Right! You took 5 guesses.
+Your guess? 7
+Too small.
+Your guess? 8
+Right! You took 7 guesses.
 ```
 
 hylang's version is made of **functions**. `ask` prints the question, reads a line, and gives back its value as a
-number. `play` plays one turn: it asks, counts, and then `cond` picks one of three cases. Look at how it goes
-round again: there's no loop. When the guess is wrong, `play` simply calls `play`, to play another turn. That's
+number. `play` plays one turn. It asks, counts, and then `cond` picks one of three cases. Look at how it goes round
+again, because there's no loop. When the guess is wrong, `play` simply calls `play`, to play another turn. That's
 **recursion** (section 21.9), and it's the way a Lisp programmer says "again".
 
-`=(guess (ask))` makes a name that belongs to this turn only. The count has to last for the whole game, so
-`tries` is a global name, made with `def`, and changed with `set!`.
+`=(guess (ask))` makes a name that belongs to this turn only. The count has to last for the whole game, so `tries`
+is a global name, made with `def` and changed with `set!`.
 
 ## 25.4 In HyForth
 
@@ -174,25 +180,25 @@ Too small.
 Your guess? 75
 Too big.
 Your guess? 62
-Too big.
-Your guess? 56
 Too small.
-Your guess? 59
+Your guess? 68
 Too small.
-Your guess? 60
+Your guess? 71
+Too small.
+Your guess? 73
 Right! You took 6 guesses.
 ```
 
-HyForth's version is made of small **words**, each built on the ones before, and each passing its values to the
-next on the stack. `ask` leaves a number on the stack. `judge` takes it, says how the guess did, and leaves a
-flag, which is just what `until` wants: so the loop in `play` reads almost like a sentence, "begin: ask, count,
-judge, until right".
+HyForth's version is made of small **words**. Each is built on the ones before, and each passes its values to the
+next on the stack. `ask` leaves a number on the stack. `judge` takes it, says how the guess did, and leaves a flag,
+which is just what `until` wants. So the loop in `play` reads almost like a sentence: "begin: ask, count, judge,
+until right".
 
 Forth has no `INPUT`, so `ask` does the job in two steps. `pad 8 accept` reads up to eight characters that you type
 into a scratch area called `pad`, and leaves how many there were. `>number` then turns those characters into a
-number. (Its stack diagram is in Appendix A; the `0 0` gives it a zero to start from, and the `2drop drop` throws
-away the parts of its answer that this program doesn't need.) Every Forth programmer writes a word like `ask`
-once, and keeps it.
+number. Its stack diagram is in Appendix A. The `0 0` gives it a zero to start from, and the `2drop drop` throws
+away the parts of its answer that this program doesn't need. Every Forth programmer writes a word like `ask` once,
+and keeps it.
 
 ## 25.5 Side by side
 
@@ -215,7 +221,7 @@ And here's what the differences come to:
 | A program is | A list of **statements**, done in order | **Expressions**, each with a value | **Words**, each made from other words |
 | Values are kept | In variables | In names, and passed to functions | On the stack |
 | It's written | Like a sentence: `PRINT A + B` | Function first: `(print (+ a b))` | Function last: `a b + .` |
-| Its numbers | The Hydra's: hundreds of digits, exact fractions | The Hydra's: hundreds of digits, exact fractions | 16 bits; the Hydra's with a library |
+| Its numbers | The Hydra's: hundreds of digits, exact fractions | The Hydra's: hundreds of digits, exact fractions | 16 bits, or the Hydra's with a library |
 | It's best at | Getting something working quickly, and being read by someone else | Lists, text and anything that's built up from pieces | Speed, small size, and getting close to the machine |
 | The hard part | Big programs get tangled, unless you use `SUB`s | Counting the parentheses | Keeping track of the stack |
 
@@ -232,7 +238,7 @@ HyBASIC's `TIMER` is the number of seconds since midnight:
 > 40 NEXT I
 > 50 PRINT C; "in"; TIMER - T; "seconds"
 > RUN
- 10000 in 0.685 seconds
+ 10000 in 0.675 seconds
 ```
 
 hylang's `(clock)` is the number of seconds since hylang started. `timed` reads it before the count and after, and gives
@@ -245,10 +251,10 @@ hylang> (fun {timed n} {do =(t0 (clock)) (print (count-up n)) (- (clock) t0)})
 => NIL
 hylang> (timed 10000)
 10000
-=> 0.445
+=> 0.44
 ```
 
-And HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks**: there are 200 in a second.
+HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks**. There are 200 in a second.
 
 ```session
 /> lib hydra
@@ -258,19 +264,19 @@ And HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks*
 10000 19 ticks
 ```
 
-HyForth takes about a tenth of a second, hylang more than four times as long, and HyBASIC some seven times as long.
-(On a 1.8D board, at 3.58 MHz, or in slow mode, every one takes about twice as long.) That's the price of
+HyForth takes about a tenth of a second. hylang takes more than four times as long, and HyBASIC some seven times as
+long. On a 1.8D board, which runs at 3.58 MHz, or in slow mode, every one takes about twice as long. That's the price of
 their numbers. Each time HyBASIC or hylang adds 1, it's working with a number that could have a hundred digits, or
 be a fraction, and it has to check. HyForth just adds two 16-bit cells, which the 65C02 can do in a few
 instructions.
 
-Counting is also the race that suits HyForth best, because there's so little to do at each step. HydraOS's twenty
-benchmark programs (on the SD card, in `/sd/0/bench`) do more varied work: sorting, text, arrays, calls. Over all of
-them, hylang takes about twice as long as HyForth, on average, and HyBASIC about four times as long.
+Counting is also the race that suits HyForth best, because there's so little to do at each step. HydraOS has twenty
+benchmark programs on the SD card, in `/sd/0/bench`. They do more varied work: sorting, text, arrays and calls. Over
+all of them, hylang takes about twice as long as HyForth, on average, and HyBASIC about four times as long.
 
-But don't choose a language by one race. For most programs, all three are fast enough, and the time that matters
-is *yours*: how long the program takes to write, and to get right. And when a program really does need speed,
-there's something faster than all three: the processor's own language, which is the subject of Part Five. A loop
+But don't choose a language by one race. For most programs, all three are fast enough. The time that matters is
+*yours*: how long the program takes to write, and to get right. When a program really does need speed, there's
+something faster than all three. That's the processor's own language, which is the subject of Part Five. A loop
 like this one, in machine code, takes a fortieth of a second.
 
 ## 25.7 Choosing
@@ -283,12 +289,12 @@ like this one, in machine code, takes a fortieth of a second.
 | To work on lists, words and text | hylang |
 | To build something big out of small, tested pieces | hylang or HyForth |
 | Speed, without learning machine code | HyForth |
-| To control the Hydra's devices as you type | HyForth: it's the shell, so it's always there |
+| To control the Hydra's devices as you type | HyForth. It's the shell, so it's always there |
 | To understand how a computer really runs a program | HyForth, then Part Five |
 
 All three can read and write files, run other programs, play music, draw on the Vera X's screen, and wait for keys and
-times together: the second chapter of each (Chapters 20, 22 and 24) shows how. (For one more program in all three, read
-the egg timers of sections 20.10, 22.9 and 24.9 side by side.) And you don't have to choose only one. Programmers who know
-several languages write better programs in each of them, because each language teaches a different habit: HyBASIC,
-to say plainly what happens next; hylang, to think in values and functions; HyForth, to build big things from
-small ones.
+times together. The second chapter of each (Chapters 20, 22 and 24) shows how. For one more program in all three, read
+the egg timers of sections 20.10, 22.9 and 24.9 side by side. And you don't have to choose only one. Programmers who
+know several languages write better programs in each of them, because each language teaches a different habit. HyBASIC
+teaches you to say plainly what happens next. hylang teaches you to think in values and functions, and HyForth to
+build big things from small ones.

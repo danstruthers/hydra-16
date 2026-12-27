@@ -15,14 +15,14 @@
 ** sheet), RS_EXERT (fatigue, by the pace moved at or strenuous work, and rest); RS_DESCRIBE b 3 (its state,
 ** the status command's, the hub's pace and watchfulness); RS_WIELD (what the character would strike with, nothing
 ** named: of what it holds, else the best it carries, gear.c's); P_BEARING, the bearings underground (bearing.c's,
-** overlay 3: its own dice).  A thing named that strikes (the hub's pc_strike,
+** overlay 3: its own dice).  A thing named that strikes (RS_ATTACK's strike,
 ** SK_OF) its kind read from the hub's catalogue (kind_in: wk).  Its summary gives each pace's step, and the notice
 ** tests go by the character's pace and state.  The sheet's words and the harm are overlay 1's (sheet.c), the
 ** fights overlay 2's (fight.c): DIR/dq0harn.ovl, read into banks of its own as it starts.  Its slots: the hub's
 ** three (the world's, the UI's, and the denizens' task's: DSLOT, a short one), each rung for, answered in place, the
-** asker rung with the reply (hub.h's protocol).  hmchar's file read and written, and the creatures' sheets kept, are swapped part 1's (../dq0/swap.inc: run
+** asker rung with the reply (hub.h's protocol).  hmchar's file read and written, and the creatures' sheets kept, are swapped part sheets's (../dq0/swap.inc: run
 ** in the main RAM's top, a part at a time, copied there from overlay 4's bank as it's called; harnfile.c), the names
-** part 2's (harnname.c), with the tool a dig takes.  And a test's, RS_DICE: its dice fixed (its unit tests').
+** part names's (harnname.c), with the tool a dig takes.  And a test's, RS_DICE: its dice fixed (its unit tests').
 **
 ** The game's own choices in using the book (not the book's rules): a purpose names the skill (or attribute times 5)
 ** a GM would call for; a skill not opened is tested at its OML, as if opened on first use.
@@ -39,15 +39,27 @@
 #include "../dq0/rs.h"
 #include "../dq0/life.h"
 #include "dq0harn.h"
+#include "../dq0/rshouse.h"
+
+/* The engine's places on the body (items.h's PB_*: where a thing's worn) as HarnMaster's strike locations (harn.h's):
+** the ruleset's mapping, the identity, the places in its locations' order (the head its skull, the wrist its forearm,
+** the breast its thorax, the waist its abdomen), a limb's right side its HARN_RIGHT; checked here, for any reading of
+** a place worn as a location (what's struck, what's covered) */
+#define PB_HARN(p)      (p)
+typedef char pb_harn_fit[PB_HEAD == HARN_SKULL && PB_FACE == HARN_FACE && PB_NECK == HARN_NECK && PB_SHOULDER ==
+    HARN_SHOULDER && PB_UPPERARM == HARN_UPPERARM && PB_ELBOW == HARN_ELBOW && PB_WRIST == HARN_FOREARM && PB_HAND ==
+    HARN_HAND && PB_BREAST == HARN_THORAX && PB_WAIST == HARN_ABDOMEN && PB_GROIN == HARN_GROIN && PB_HIP == HARN_HIP &&
+    PB_THIGH == HARN_THIGH && PB_KNEE == HARN_KNEE && PB_CALF == HARN_CALF && PB_FOOT == HARN_FOOT && NPB ==
+    HARN_NLOCATIONS && WP_RIGHT == HARN_RIGHT ? 1 : -1];
 
 #pragma local-strings (on)                      /* (A function's strings beside it: a swapped part's in it) */
 
-void __fastcall__ load_pc (struct req* r);      /* (Part 1's stubs: bank.s's) */
+void __fastcall__ load_pc (struct req* r);      /* (Part sheets's stubs: bank.s's) */
 void __fastcall__ save_pc (struct req* r);
-void __fastcall__ beasts (unsigned char back);
-void __fastcall__ dig_answer (struct req* r);   /* (Part 3's) */
+void __fastcall__ dig_answer (struct req* r);   /* (Part dig_tool's) */
 void __fastcall__ dice_set (struct req* r);
-void __fastcall__ read_test (struct req* r);    /* (Part 4's: a writing read) */
+void __fastcall__ read_test (struct req* r);    /* (Part read_tongues's: a writing read) */
+void hello_words (void);                        /* (Part read_tongues's: RS_HELLO's words) */
 void __fastcall__ outfit_of (struct req* r);    /* (Overlay 1's: outfit.c, RS_OUTFIT) */
 signed char __fastcall__ test_sk (harn_char* c, unsigned char sk, signed char steps);    /* (Overlay 3's) */
 signed char __fastcall__ draw_test (signed char steps);     /* (Overlay 3's: a map drawn, slice 4.2's) */
@@ -63,93 +75,13 @@ char tongues[TONGUES_N] = " common";            /* The tongues it speaks, a spac
                                                 **   and the scripts it reads and writes, each a * before it, its file's
                                                 **   "script" lines (dq0harn.h's) */
 
-/* ---- Words into a reply (from the overlay too: s may be in the window, where the hub is, so each character's
-** taken with s's bank in, and put with the hub's) */
+/* ---- The words into a reply (put, putn) and what's to hand (tools, equip_all, has): the skeleton's (../dq0/rf/rf.c,
+** rf.c's).  Digging judged by what's to hand: a skill used, the one versed in it takes out the tool that suits the job
+** best (the user's: a shovel in earth, a pick in stone; a sword digs earth too, poorly, and dulls).  The book has no
+** rules for digging: the game's own, every referee's (../dq0/rshouse.h's table: a tool's feet a spell of work by what
+** it's into, and its wear) */
 
-char* tp;                                       /* Where the next goes, */
-char* tend;                                     /*   and the end */
-
-void __fastcall__ put (const char* s)
-{
-    unsigned char b = getbank (), h, c;
-
-    hub_map (0);
-    h = getbank ();
-    for (;;) {
-        setbank (b);
-        c = *s++;
-        setbank (h);
-        if (!c || tp >= tend) {
-            break;
-        }
-        *tp++ = c;
-    }
-    *tp = 0;
-    setbank (b);
-}
-
-void __fastcall__ putn (int v)
-{
-    char b[8];
-
-    put (itoa (v, b, 10));
-}
-
-/* ---- What's to hand (the keys of the tools the character carries, all of them: the UI's, from the things), and
-** digging judged by it: a skill used, the one versed in it takes out the tool that suits the job best (the user's: a
-** shovel in earth, a pick in stone; a sword digs earth too, poorly, and dulls).  The book has no rules for digging:
-** the game's own, every referee's (../dq0/rshouse.h's table: a tool's feet a spell of work by what it's into, and
-** its wear) */
-
-char tools[NTOOLS][8];
-unsigned char tflag[NTOOLS], tqual[NTOOLS];
 unsigned wealth;                                /* (The family's wealth, its file's "wealth" line: 0 none) */
-
-/* All that's to hand, anew: the keys in the text, each after its mark (held: < in the left hand, > the right, * both;
-** + worn; a space neither) and its quality after it (a digit), a weapon's version after that (L light, H heavy, none
-** average: tqual's high bits, TQ_*, D13's) */
-static void __fastcall__ equip_all (const char* keys)
-{
-    unsigned char k = 0, n, f, j;
-
-    memset (tools, 0, sizeof tools);
-    while (*keys) {
-        j = NTOOLS;
-        f = *keys == '*' ? T_HELD | T_LEFT | T_RIGHT : *keys == '<' ? T_HELD | T_LEFT : *keys == '>' ? T_HELD | T_RIGHT :
-            *keys == '+' ? T_WORN : 0;
-        if (*keys < 'a') {
-            ++keys;
-        }
-        for (n = 0; keys[n] >= 'a'; ++n) {
-        }
-        if (n && n < sizeof tools[0]) {
-            if (k < NTOOLS) {
-                j = k++;
-            } else {                            /* (Full, an outfit's many things: what's held or worn in the place of
-                                                **   a thing carried, what fights first, 2026-10-27) */
-                for (j = NTOOLS; j && tflag[j - 1]; --j) {
-                }
-                j = f && j ? j - 1 : NTOOLS;
-            }
-            if (j < NTOOLS) {
-                memset (tools[j], 0, sizeof tools[j]);
-                memcpy (tools[j], keys, n);
-                tflag[j] = f;
-                tqual[j] = keys[n] >= '0' && keys[n] <= '9' ? keys[n] - '0' : 4;
-            }
-        }
-        keys += n;
-        if (*keys >= '0' && *keys <= '9') {
-            ++keys;
-        }
-        while (*keys >= 'A' && *keys <= 'Z') {
-            if (j < NTOOLS) {
-                tqual[j] |= *keys == 'L' ? TQ_LIGHT : *keys == 'H' ? TQ_HEAVY : *keys == 'D' ? TQ_DULL : *keys == 'E' ? TQ_DULLED : 0;
-            }
-            ++keys;
-        }
-    }
-}
 
 /* The load the character carries, its equipment as harn.h has it (skills.c's set_load: one entry, its encumbering
 ** part, past its free pounds, D13's), so its encumbrance (EP) is the book's on it; and its skills used since their
@@ -160,20 +92,7 @@ unsigned char nobreak;                          /* (dq0 -I's, the tests': no wea
 unsigned char pc_might;
 unsigned char fresh;
 
-/* A tool equipped (Lockcraft's picks) */
-unsigned char __fastcall__ has (const char* key)
-{
-    unsigned char k;
-
-    for (k = 0; k < NTOOLS; ++k) {
-        if (!strcmp (tools[k], key)) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-/* A thing's kind, the catalogue's (in the hub's bank: the thing that strikes, the hub's pc_strike's; RS_WIELD's, each
+/* A thing's kind, the catalogue's (in the hub's bank: the thing that strikes, RS_ATTACK's strike's; RS_WIELD's, each
 ** held in turn), copied into wk; the window put back (gear.c's, the overlay's, too) */
 struct kind wk;
 
@@ -186,17 +105,12 @@ void __fastcall__ kind_in (unsigned char k)
     setbank (b);
 }
 
-#pragma code-name (push, "SW3CODE")
-#pragma rodata-name (push, "SW3RODATA")
+#pragma code-name (push, "SW_dig_tool_CODE")
+#pragma rodata-name (push, "SW_dig_tool_RODATA")
 
-/* The tool to hand that suits the material best (rshouse.h's, s_dig_tool: its digger's number); the table part 2's
-** alone (the main RAM's room, 2026-10-27) */
-static signed char __fastcall__ test (harn_char* c, unsigned char p, signed char steps);
-#define RS_HOUSE_DIG
-#define RS_HOUSE_DIG_TOOL   s_dig_tool
-#define RS_HOUSE_QUIET                          /* (Moving quietly's own dice: s_quiet_test's) */
-#define RS_HOUSE_DICE                           /* (The dice by who asks: main's) */
-#include "../dq0/rshouse.h"
+/* The tool to hand that suits the material best (rshouse.h's house_dig_tool: its digger's number); it and the table part
+** 3's, hdig.c (the main RAM's room, 2026-10-27) */
+signed char __fastcall__ test (harn_char* c, unsigned char p, signed char steps);  /* (Overlay 10's o_test, its stub) */
 
 /* A dig's test (RS_TEST's P_DIG): judged by the tool to hand that suits it best, its rate a spell at a marginal
 ** success (earth's untested: the tool's rate), its key and its wear in the reply */
@@ -205,7 +119,7 @@ static void __fastcall__ dig_of (struct req* r);
 
 /* The skill that knows a thing (rs.h's AP_*): weapons and armour Weaponcraft, metal Metalcraft, wood Timbercraft,
 ** hide Hideworking, cloth Textilecraft, pottery Ceramics, jewels Jewelcraft, books and bones Lore, food Cookery, stone
-** Masonry, glass Glassworking, the rock where it lies Mining (part 2's, the main RAM's room, 2026-10-29) */
+** Masonry, glass Glassworking, the rock where it lies Mining (part names's, the main RAM's room, 2026-10-29) */
 static const unsigned char appraiser[NAP + 4] = {
     HARN_WPN, HARN_WPN, HARN_MET, HARN_TIM, HARN_HID, HARN_TEX, HARN_CER, HARN_JEW, HARN_LOR, HARN_COO, HARN_LOR,
     HARN_MSN, HARN_GLA, HARN_MIN,
@@ -215,47 +129,47 @@ static const unsigned char appraiser[NAP + 4] = {
 
 /* RS_TEST's own tests, through one stub (the main RAM's room): a dig's, moving quietly's, an appraisal's (by the
 ** craft that knows the thing) */
-static unsigned char __fastcall__ speaks (const char* t);
+unsigned char __fastcall__ speaks (const char* t);    /* (Part read_tongues's: part dig_tool's room, the one-path plan's digging, 2026-11-23) */
 void __fastcall__ s_dig_answer (struct req* r)
 {
     unsigned char sk, m;
     int e;
 
-    if (r->a == P_STEALTH || r->actor) {       /* (Moving quietly; or a creature's own test, a tunneller's dig: its
-                                                **   grade by its sheet, the world's the rest, slice 4.11's) */
+    if (RS_TEST_PURPOSE (*r) == P_STEALTH || (r->actor && RS_TEST_PURPOSE (*r) != P_DIG)) {   /* (Moving quietly; or a
+                                                **   creature's own test by its sheet; a dig, every actor's: dig_of) */
         s_quiet_test (r);
-    } else if (r->a == P_APPRAISE) {
-        sk = appraiser[r->b < NAP + 4 ? r->b : 0];
-        if (r->b < NAP) {                       /* (A thing judged, the first answer kept; a performance, a new die) */
-            r->w2 = pc.ml[sk];
-            JUDGE_IN (r->w1, pc.ml[sk])
-            r->grade = test_sk (&pc, sk, r->steps);
+    } else if (RS_TEST_PURPOSE (*r) == P_APPRAISE) {
+        sk = appraiser[RS_TEST_CRAFT (*r) < NAP + 4 ? RS_TEST_CRAFT (*r) : 0];
+        if (RS_TEST_CRAFT (*r) < NAP) {                       /* (A thing judged, the first answer kept; a performance, a new die) */
+            RS_TEST_MASTERY (*r) = pc.ml[sk];
+            JUDGE_IN (RS_TEST_ITEM (*r), pc.ml[sk])
+            RS_TEST_GRADE (*r) = test_sk (&pc, sk, RS_TEST_STEPS (*r));
             JUDGE_OUT
         } else {
-            r->grade = test_sk (&pc, sk, r->steps);
+            RS_TEST_GRADE (*r) = test_sk (&pc, sk, RS_TEST_STEPS (*r));
         }
-    } else if (r->a == P_READ) {
-        read_test (r);                          /* (A writing read: part 4's, step 9's) */
-    } else if (r->a != P_DIG && r->a != P_SWIM) {   /* (Persuading, intimidating, deceiving: main.c's) */
+    } else if (RS_TEST_PURPOSE (*r) == P_READ) {
+        read_test (r);                          /* (A writing read: part read_tongues's, step 9's) */
+    } else if (RS_TEST_PURPOSE (*r) != P_DIG && RS_TEST_PURPOSE (*r) != P_SWIM) {   /* (Persuading, intimidating, deceiving: main.c's) */
         if (!(sk = speaks (r->text))) {         /* (Words in a tongue it doesn't speak: nothing) */
-            r->result = 2;
+            RS_TEST_CANT (*r) = 2;
         } else {
-            m = r->a == P_DECEIVE ? HARN_NTR : HARN_RHE;
+            m = RS_TEST_PURPOSE (*r) == P_DECEIVE ? HARN_NTR : HARN_RHE;
             e = pc.ml[m] ? harn_eml (&pc, m) : harn_get_oml (&pc, m) + harn_eml (&pc, m);
-            e += STEP_PCT * (signed char) r->steps;
+            e += STEP_PCT * (signed char) RS_TEST_STEPS (*r);
             if (e > sk) {                       /* (Its EML never past its mastery of the tongue: the book's, Skills 11) */
-                r->steps -= (e - sk + STEP_PCT - 1) / STEP_PCT;
+                RS_TEST_STEPS (*r) -= (e - sk + STEP_PCT - 1) / STEP_PCT;
             }
-            r->grade = test (&pc, r->a, r->steps);
+            RS_TEST_GRADE (*r) = test (&pc, RS_TEST_PURPOSE (*r), RS_TEST_STEPS (*r));
         }
-    } else if (r->a == P_SWIM) {                /* (A minute's swimming, the book's, Skills 10: its squares, by the
+    } else if (RS_TEST_PURPOSE (*r) == P_SWIM) {                /* (A minute's swimming, the book's, Skills 10: its squares, by the
                                                 **   grade's yards (calm water) times its skill index; it sinks at
                                                 **   a critical failure; its breath held Endurance times 10 seconds) */
-        r->grade = test_sk (&pc, HARN_SWI, r->steps);
+        RS_TEST_GRADE (*r) = test_sk (&pc, HARN_SWI, RS_TEST_STEPS (*r));
         r->result = pc.ml[HARN_SWI] < 10 ? 1 : pc.ml[HARN_SWI] / 10;
-        r->w1 = (r->grade == G_CS ? 9 : r->grade == G_MS ? 7 : r->grade == G_MF ? 2 : 0) * r->result * 3 / SQ_FT;
+        RS_TEST_SQUARES (*r) = (RS_TEST_GRADE (*r) == G_WELL ? 9 : RS_TEST_GRADE (*r) == G_PASS ? 7 : RS_TEST_GRADE (*r) == G_FAIL ? 2 : 0) * r->result * 3 / SQ_FT;
         r->result = harn_end (&pc);
-        r->w2 = (r->result << 3) + (r->result << 1);    /* (Times ten: no multiplying, the main RAM's) */
+        RS_TEST_BREATH (*r) = (r->result << 3) + (r->result << 1);    /* (Times ten: no multiplying, the main RAM's) */
         r->result = 0;
     } else {
         dig_of (r);
@@ -264,26 +178,20 @@ void __fastcall__ s_dig_answer (struct req* r)
 
 static void __fastcall__ dig_of (struct req* r)
 {
-    unsigned char m = r->b > MAT_SOIL ? MAT_STONE : r->b, t = s_dig_tool (m, r->text), k = digger[t].rate[m],
-        b = s_dig_tool (m, "");
+    unsigned char m = RS_TEST_MAT (*r) > MAT_SOIL ? MAT_STONE : RS_TEST_MAT (*r), k;
 
-    if (r->text[0] && !t) {
-        k = 0;                                  /* (Named, and no digger) */
+    if (!(k = house_dig (r)) || RS_TEST_STEPS (*r) == RS_DIG_QUERY) {
+        return;                                 /* (Nothing bites; or only the tool and its rate asked: rshouse.h's,
+                                                **   every actor's, the one-path plan's digging, 2026-11-23) */
     }
-    strcpy (r->text + DIG_BETTER, r->text[0] && digger[b].rate[m] > k ? digger[b].key : "");
-    strcpy (r->text, digger[t].key);
-    r->w2 = digger[t].wear[m];
-    if (!k) {
-        r->result = 1;
-        r->w1 = 0;
-        r->w2 = 0;
-        return;
+    if (!DIG_TESTED (m)) {
+        RS_TEST_GRADE (*r) = G_PASS;
+    } else if (r->actor) {
+        s_quiet_test (r);                       /* (A creature's by its sheet, on dice of its own: slice 4.11's) */
+    } else {
+        RS_TEST_GRADE (*r) = test (&pc, RS_TEST_PURPOSE (*r), RS_TEST_STEPS (*r));
     }
-    if (r->steps == RS_DIG_QUERY) {
-        return;
-    }
-    r->grade = DIG_TESTED (m) ? test (&pc, r->a, r->steps) : G_MS;
-    r->w1 = r->grade == G_CS ? 2 * k : r->grade == G_MS ? k : r->grade == G_MF ? k / 2 : 0;
+    RS_TEST_RATE (*r) = RS_TEST_GRADE (*r) == G_WELL ? 2 * k : RS_TEST_GRADE (*r) == G_PASS ? k : RS_TEST_GRADE (*r) == G_FAIL ? k / 2 : 0;
 }
 
 #pragma code-name (pop)
@@ -292,6 +200,7 @@ static void __fastcall__ dig_of (struct req* r)
 /* ---- A purpose: the skill a GM would call for, or an attribute (an attribute | 0x80: tested times 5) */
 
 #define ATTR    0x80
+#pragma rodata-name (push, "OV10RODATA")       /* (With o_test, overlay 10's: the main RAM's room, speed12) */
 static const unsigned char purpose[P_THEME] = {
     HARN_AWA, HARN_AWA, HARN_AWA, HARN_AWA,                             /* Sight, sound, smell, search */
     HARN_STL, HARN_CLI, HARN_JMP, HARN_SWI, HARN_ACR, ATTR | HARN_STR, ATTR | HARN_STR,
@@ -314,7 +223,16 @@ static const unsigned char purpose[P_THEME] = {
                                                                         **   first, overlay 3's draw_test) */
     HARN_AWA,                                                           /* Bearings: Awareness, or Mining if
                                                                         **   higher (bearing.c's) */
+    HARN_ACT,                                                           /* Feigning: Acting */
+    HARN_ORA,                                                           /* A speech: Oratory */
+    HARN_RAGR,                                                          /* A prayer: the deity's own Ritual
+                                                                        **   (test's: Agrik's the first) */
+    HARN_LEG,                                                           /* A thing filched: Legerdemain (the
+                                                                        **   user's, 2026-11-23) */
+    HARN_TIM,                                                           /* A door hung: Timbercraft */
+    HARN_MSN,                                                           /* A way walled up: Masonry */
 };
+#pragma rodata-name (pop)
 
 /* The referee's own skill (harn.h's a program's own, after the book's: its file's "ml 91 N" line): Drawing's
 ** specialty Cartography (Skills 14: poetic maps; a specialty chosen at 40 or more, opened at the skill's mastery,
@@ -327,12 +245,12 @@ unsigned char drawn_new;                        /* (A skill opened by a map draw
 
 signed char __fastcall__ grade (unsigned char level)
 {
-    static const signed char g[4] = { G_CF, G_MF, G_MS, G_CS };
+    static const signed char g[4] = { G_BADLY, G_FAIL, G_PASS, G_WELL };
 
     return g[level & 3];
 }
 
-#pragma code-name (push, "OV5CODE")            /* (Overlay 5's, beside part 2's image: 2026-10-27) */
+#pragma code-name (push, "OV5CODE")            /* (Overlay 5's, beside part names's image: 2026-10-27) */
 #pragma rodata-name (push, "OV5RODATA")
 
 /* A skill's test (or an attribute's: ATTR), at the steps (a skill not learnt: its opening level, less its group's
@@ -383,7 +301,11 @@ unsigned char o_draw_learn (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-static signed char __fastcall__ test (harn_char* c, unsigned char p, signed char steps)
+/* A purpose's test (RS_TEST's, part dig_tool's): overlay 10's, its stub test (the main RAM's room, speed12, 2026-11-22: no hub in
+** it) */
+#pragma code-name (push, "OV10CODE")
+#pragma rodata-name (push, "OV10RODATA")
+signed char __fastcall__ o_test (harn_char* c, unsigned char p, signed char steps)
 {
     if (p >= P_THEME) {
         return grade (harn_test (50 + STEP_PCT * steps));   /* (A theme's own: till themes say, an even chance) */
@@ -391,24 +313,36 @@ static signed char __fastcall__ test (harn_char* c, unsigned char p, signed char
     if (p == P_STUMBLE) {                       /* (The book's stumble roll, Skills 22: 3d6, the physical penalty and
                                                 **   the circumstances, over Agility a fall; a point of the roll two
                                                 **   steps, the book's darkness 2 points, a heavy obstruction's 2) */
-        return harn_stumble_roll (c, -(int) steps / 2) ? G_MF : G_MS;
+        return harn_stumble_roll (c, -(int) steps / 2) ? G_FAIL : G_PASS;
     }
     if (p == P_RISE) {
         return rise_of (c);                     /* (Getting up: the house's test, if any, gear.c's) */
     }
+    if (p == P_RITUAL) {                        /* (A prayer: its deity's Ritual, Agrik's ... Siem's in harn.h's order;
+                                                **   none worshipped, a critical failure: the UI's to ask first, its
+                                                **   RD_DEITY) */
+        if (c->att[HARN_DTY] >= HARN_NODEITY) {
+            return G_BADLY;
+        }
+        return test_sk (c, HARN_RAGR + c->att[HARN_DTY], steps);
+    }
     return test_sk (c, purpose[p], steps);
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* ---- The character's state, in the hub's header: the UI's status line, and its summary (rs.h's: what the world
 ** needs often, its senses first: what it sees and hears is through them) */
 
 /* A sense, 0-9, from its attribute (3-18 as rolled: 10 or 11 an average 4 or 5); what hurts it comes later (an
 ** eye's or a head's wounds, a helm) */
+static const unsigned char sense_of[18] = { 0, 0, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 6, 6, 7, 7, 8 };  /* ((v - 3) * 3 / 5,
+                                                **   none under 4: a blow's summary's divisions, speed10's) */
 static unsigned char __fastcall__ sense (unsigned char a)
 {
     unsigned v = pc.att[a];
 
-    return v <= 3 ? 0 : v >= 18 ? 9 : (v - 3) * 3 / 5;
+    return v >= 18 ? 9 : sense_of[v];
 }
 
 /* ---- Fatigue (sheet.c's spent: the book's movement fatigue) */
@@ -421,24 +355,41 @@ unsigned char lhurt[4];
 unsigned char cplan = BF_BIPED;
 unsigned char hheld;                            /* (The hands that hold something: RS_EQUIP 2's w2, DH_*) */
 
-static void status (void)
+static unsigned char pc_ep;                     /* (Its encumbrance penalty, as the summary's rest last reckoned it: its
+                                                **   load and its endurance, which no blow, harm or time changes) */
+
+/* The character's summary in the hub, in two halves (the user's T4, 2026-11-22: the referee skeleton's rf_later).  Its
+** own fields of what a blow, a harm, time or exertion changes, which the world reads as the reply comes (rs.h's cond,
+** health, limbs, limp, step and gstep: wfight.c's knockout latch, fight_on's shock and health, a walk's pace), and the
+** status line: before the reply (status_now) */
+static unsigned char sk, sl, ss, sw;            /* (The steps last worked out by: its walk's k, its limp, in shock; the
+                                                **   step: status_now's, k never 0) */
+static void status_now (void)
 {
     static const char* const word[4] = { "", " OUT", " SHOCK", " DEAD" };
     char b[8];
     struct rs_summary* s = &HUB->pcsum;
     static const unsigned char rate[3] = { 100, 50, 33 };
-    unsigned char ep = harn_get_pp (&pc) - harn_get_up (&pc), k, w, g, v, l;
+    unsigned char up = harn_get_up (&pc), pp = up + pc_ep, k, w, g, v, l;
 
-    strcpy (HUB->pcstatus, "UP ");
-    strcat (HUB->pcstatus, utoa (harn_get_up (&pc), b, 10));
+    strcpy (HUB->pcstatus, "UP ");             /* (Its PP once: the load's sum each time, room6's) */
+    strcat (HUB->pcstatus, utoa (up, b, 10));
+    tnow = HUB->now;
+    if (pc.state == HARN_UNCONSCIOUS) {
+        rouse (&pc, &pc_out, 0);                /* (Senseless: its shock rolls due by now, as its time comes) */
+    }
     s->cond = conditions ();
-    if (pc_out > (tnow = HUB->now)) {
+    if (pc_out > tnow) {
         s->cond |= C_UNCONSCIOUS;               /* (Senseless till it comes round: the minds' to know it helpless) */
     }
     strcat (HUB->pcstatus, s->cond & C_UNCONSCIOUS ? word[1] : pc.state ? word[pc.state & 3] : s->cond & C_BLEEDING ?
         " BLEEDING" : "");
+    if (ko_at[0] && pc.state == HARN_DEAD) {
+        s->cond |= C_UNCONSCIOUS;               /* (Its fall's time kept till it comes round: dead as it lay, the world's
+                                                **   senseless still, no turn of its own after; its status as it was) */
+    }
     s->health = health_of (&pc);
-    k = harn_move (&pc);                       /* (Walking: half its Move, squares a round: Combat 6; in shock, half
+    k = pc.att[HARN_AGL] > pp ? pc.att[HARN_AGL] - pp : 1;  /* (harn_move's: walking: half its Move, squares a round: Combat 6; in shock, half
                                                 **   that, and no faster: Skills 22's walk or crawl at half move) */
     if (pc.state == HARN_SHOCK) {
         ++k;
@@ -448,17 +399,39 @@ static void status (void)
                                                 **   house's: each level of the injuries to the legs it walks on a
                                                 **   fifth more time a square, slice 4.1b's) */
     s->limp = l = (v & LB_LEG_L ? 0 : lhurt[2]) + (v & LB_LEG_R ? 0 : lhurt[3]);
+    v = pc.state == HARN_SHOCK;
+    if (k == sk && l == sl && v == ss && s->step == sw) {
+        return;                                 /* (Its steps by the same: as they were, their divisions spared; a blow's
+                                                **   as most leave them, speed11's) */
+    }
+    sk = k;
+    sl = l;
+    ss = v;
     w = k < 4 ? 50 : 200 / k;
-    s->step = w = (unsigned) w * (5 + l) / 5 > 255 ? 255 : (unsigned) w * (5 + l) / 5;
+    if (l) {                                    /* (A limp's: its fifths; none, the same, its divisions spared) */
+        w = (unsigned) w * (5 + l) / 5 > 255 ? 255 : (unsigned) w * (5 + l) / 5;
+    }
+    s->step = sw = w;
     s->gstep[GA_CREEP] = w > 85 ? 255 : w + (w << 1);   /* (The game's: a sixth of its Move, a quarter; the book's: a
                                                 **   jog its Move, a run twice, a sprint three times) */
     s->gstep[GA_SLOW] = w > 127 ? 255 : w << 1;
     s->gstep[GA_WALK] = w;
     for (g = GA_JOG; g < NGAITS; ++g) {
         v = rate[g - GA_JOG] / k;
-        v = (unsigned) v * (5 + l) / 5 > 255 ? 255 : (unsigned) v * (5 + l) / 5;
+        if (l) {
+            v = (unsigned) v * (5 + l) / 5 > 255 ? 255 : (unsigned) v * (5 + l) / 5;
+        }
         s->gstep[g] = pc.state == HARN_SHOCK ? w : !v ? 1 : v < w ? v : w;
     }
+}
+
+/* And the rest (its encumbrance first, the steps' by it), after the reply: rf_after's; or before the half above, the
+** whole summary at once (status) */
+static void status_rest (void)
+{
+    struct rs_summary* s = &HUB->pcsum;
+    unsigned char ep = pc_ep = harn_get_ep (&pc);
+
     s->attacks = 1;
     s->sight = sense (HARN_EYE);
     s->hearing = sense (HARN_HRG) + (HUB->watch & WA_LISTEN ? 2 : 0);  /* (Listening as it goes: two better) */
@@ -485,8 +458,20 @@ static void status (void)
     s->mapfade = 2 * (pc.att[HARN_INT] + pc.att[HARN_WIL]);
 }
 
-#pragma code-name (push, "SW1CODE")
-#pragma rodata-name (push, "SW1RODATA")
+static void status (void)
+{
+    status_rest ();
+    status_now ();
+}
+
+/* (The skeleton's: after a reply that left the summary's rest, rf_later's) */
+void rf_after (void)
+{
+    status_rest ();
+}
+
+#pragma code-name (push, "SW_sheets_CODE")
+#pragma rodata-name (push, "SW_sheets_RODATA")
 
 /* ---- hmchar's file: its own lines, the name and the occupation (and the game's: its pace, its watchfulness and its
 ** exertion toward the next fatigue level, "pace 2 1 1200": the pace and the watchfulness the world's, said in the reply
@@ -494,28 +479,32 @@ static void status (void)
 ** a digit each in order, "dealt 0100": pc_by's, sheet.c's BY_*) */
 
 static unsigned char gait = GA_WALK, watch;
+static const char k_name[] = "name ", k_occ[] = "occupation ", k_dealt[] = "dealt ", k_dressed[] = "dressed ",
+    k_time[] = "timesense";                    /* (Its lines' keys, read and written: once, part sheets's room, 2026-11-18) */
 
 static void __fastcall__ own_line (char* l)
 {
     unsigned char k;
 
-    if (!strncmp (l, "dealt ", 6)) {
+    if (!strncmp (l, k_dealt, 6)) {
         for (k = 0; k < HARN_INJMAX && l[k + 6]; ++k) {
             pc_by[k] = l[k + 6] & 7;            /* (A digit: BY_* are 0-4) */
         }
+    } else if (!strncmp (l, k_dressed, 8)) {
+        dress_line (l + 8, 0);                  /* (Its dressings: dress.c's pc_dr, overlay 9's) */
     } else if (!strncmp (l, "pace ", 5) && strlen (l) >= 10) {
         gait = l[5] - '0' < NGAITS ? l[5] - '0' : GA_WALK;
         watch = l[7] - '0';
         tired = atoi (l + 9);
-    } else if (!strncmp (l, "name ", 5)) {
+    } else if (!strncmp (l, k_name, 5)) {
         strncpy (name, l + 5, sizeof name - 1);
-    } else if (!strncmp (l, "occupation ", 11)) {
+    } else if (!strncmp (l, k_occ, 11)) {
         strncpy (calling, l + 11, sizeof calling - 1);
     } else if (!strncmp (l, "body ", 5)) {
         body_line (l + 5, 1);                   /* (Its venom, its rest toward its healing rolls: heal.c's) */
     } else if (!strncmp (l, "wealth ", 7)) {
         wealth = atoi (l + 7);                  /* (Its family's, hmchar's: RS_OUTFIT's) */
-    } else if (!strcmp (l, "timesense")) {
+    } else if (!strcmp (l, k_time)) {
         HUB->pcsum.timesense = 1;               /* (Absolute timesense: hmchar's, the house's rare trait, 2026-10-31:
                                                 **   the world's, the hub's tb; the hub in the window as the file's
                                                 **   read, its request's) */
@@ -524,29 +513,33 @@ static void __fastcall__ own_line (char* l)
     }
 }
 
-static char path[64];                           /* (The file's path read, and a line of it written: s_save_pc's line too, the
-                                                **   main RAM's room for the tongues, the plan's step 12) */
+static char path[132];                          /* (The file's path read, and a line of it written: s_save_pc's line too, the
+                                                **   main RAM's room for the tongues, the plan's step 12; its "body" line
+                                                **   21 numbers, five digits at most) */
 
 void __fastcall__ s_load_pc (struct req* r)
 {
     int fd;
 
     if (r->kind == RS_HELLO) {
-        r->w1 = 100;                            /* (A round: 10 seconds, Combat 7) */
-        put ("HarnMaster 3.5\nhmchar");         /* (Its character generator: hmchar's files, RS_LOAD_PC's) */
+        RS_HELLO_ROUND (*r) = 100;                            /* (A round: 10 seconds, Combat 7) */
+        put ("HarnMaster 3.5\nhmchar");         /* (Its character generator: hmchar's files, RS_LOAD_PC's; its
+                                                **   words after them, part read_tongues's: rf_answer's) */
         return;
     }
-    r->a = gait;                                /* (Its file's pace and watchfulness: the world's to set) */
-    r->b = watch;
+    RS_LOAD_PC_GAIT (*r) = gait;                                /* (Its file's pace and watchfulness: the world's to set) */
+    RS_LOAD_PC_WATCH (*r) = watch;
     strncpy (path, r->text, sizeof path - 1);
-    r->result = 1;
+    RS_LOAD_PC_BAD (*r) = 1;
+    memset (pc_dr, 0, sizeof pc_dr);           /* (No dressings: its file's "dressed" line's) */
+    unrouse ();                                 /* (Not senseless: its shock rolls none, felled1's) */
     pv.hr = pd.hr = afffl = 0;                 /* (No venom, no sickness, no rest yet: its file's "body" line's; */
     body_line (path, 3);                       /*   no skills used yet, its "body u" lines') */
     rest_m = HUB->pcsum.timesense = 0;
     if ((fd = open (path, O_RDONLY)) < 0) {
         return;
     }
-    r->result = harn_read (fd, &pc, own_line) < 0 ? 1 : *tongues == '!' ? 2 : 0;   /* (2: more tongues and scripts
+    RS_LOAD_PC_BAD (*r) = harn_read (fd, &pc, own_line) < 0 ? 1 : *tongues == '!' ? 2 : 0;   /* (2: more tongues and scripts
                                                 **   than it can hold, refused, the UI's to say so) */
     close (fd);
     develop (0);                                /* (Its might, by its skills) */
@@ -555,8 +548,8 @@ void __fastcall__ s_load_pc (struct req* r)
     put ("\n");
     put (calling);
     status ();
-    r->a = gait;
-    r->b = watch;
+    RS_LOAD_PC_GAIT (*r) = gait;
+    RS_LOAD_PC_WATCH (*r) = watch;
 }
 
 /* The character's sheet written (r's text a path): 0, or 1 */
@@ -564,18 +557,18 @@ void __fastcall__ s_load_pc (struct req* r)
 void __fastcall__ s_save_pc (struct req* r)
 {
     char b[12];
-    unsigned char g = HUB->gait, w = HUB->watch;
+    unsigned char g = HUB->pc.gait, w = HUB->watch;
     int fd;
 
-    r->result = 1;
+    RS_SAVE_FAILED (*r) = 1;
     if ((fd = open (r->text, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0) {
         return;
     }
     harn_write (fd, &pc);
-    strcpy (line, "name ");
+    strcpy (line, k_name);
     strcat (line, name);
     harn_write_line (fd, line);
-    strcpy (line, "occupation ");
+    strcpy (line, k_occ);
     strcat (line, calling);
     harn_write_line (fd, line);
     strcpy (line, "pace 0 0 ");                 /* (The game's: its pace, its watchfulness, its exertion) */
@@ -589,17 +582,22 @@ void __fastcall__ s_save_pc (struct req* r)
                                                 **   and its scripts, "language" and "script" lines: afflict.c's) */
         harn_write_line (fd, line);
     }
-    strcpy (line, "dealt ");                    /* (What dealt each injury: its words') */
+    strcpy (line, k_dealt);                    /* (What dealt each injury: its words') */
     for (g = 0; g < pc.ninj; ++g) {
         line[g + 6] = '0' | pc_by[g];
     }
     line[g + 6] = 0;
     harn_write_line (fd, line);
+    strcpy (line, k_dressed);                  /* (Its dressings: dress.c's pc_dr, HOUSE.md's bandages) */
+    dress_line (line + 8, 1);
+    if (line[8]) {
+        harn_write_line (fd, line);
+    }
     if (HUB->pcsum.timesense) {
-        harn_write_line (fd, "timesense");      /* (Its trait, kept: the house's) */
+        harn_write_line (fd, k_time);      /* (Its trait, kept: the house's) */
     }
     close (fd);
-    r->result = 0;
+    RS_SAVE_FAILED (*r) = 0;
 }
 #undef line
 
@@ -610,7 +608,7 @@ void __fastcall__ s_save_pc (struct req* r)
 ** denizens' task's), kept in the save folder's beasts.dat with the game's other records (read back as the first
 ** creature's asked for, a game carried on) */
 
-static unsigned char sb;                        /* Their bank */
+unsigned char sb;                               /* Their bank (dq0harn.h's: a creature's toxin there too, TOX) */
 unsigned char fb;                               /* (Their bodies' bank: each one's fatigue, struct bbody, 2026-10-31) */
 static unsigned char piece[256];                /* (The bank through the main RAM, a piece at a time) */
 struct beast bs;
@@ -629,31 +627,46 @@ void __fastcall__ sheet_put (unsigned char n)
     bwrite (sb, (struct beast*) 0x8000 + n, &bs, sizeof bs);
 }
 
-#pragma code-name (push, "SW2CODE")             /* (Part 2's: part 1's room, 2026-10-27) */
-#pragma rodata-name (push, "SW2RODATA")
+#pragma code-name (push, "SW_names_CODE")       /* (Part sheets's room, 2026-10-27) */
+#pragma rodata-name (push, "SW_names_RODATA")
 
-/* The bank written to the save folder's beasts.dat (back 1: read from it, or cleared: none there; 2: cleared) */
-void __fastcall__ s_beasts (unsigned char back)
+/* The bank written to the save folder's beasts.dat (back 1: read from it, or cleared: none there; 2: cleared): the
+** skeleton's rf_sheets (../dq0/referee.h's; the file opened by its sheets_open, rfsheets.c's, part names's too) */
+void __fastcall__ s_rf_sheets (unsigned char back)
 {
-    static char path[56];
     unsigned off;
-    int fd = -1;
+    char* p;
+    int fd;
+    unsigned char k;
 
     memset (piece, 0, sizeof piece);
-    if (back < 2 && HUB->savedir[0]) {
-        strcpy (path, HUB->savedir);
-        strcat (path, "/beasts.dat");
-        fd = back ? open (path, O_RDONLY) : open (path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    fd = back < 2 ? sheets_open (back) : -1;
+    for (k = 0; !back && k < NACTORS; ++k) {    /* (The actors' falls and shock rolls, K16's, kept in the sheets past
+                                                **   the denizens' records (KOSAVE): beasts.dat no bigger) */
+        piece[0] = aden[k];
+        memcpy (piece + 1, &ko_at[k + 1], 4);
+        memcpy (piece + 5, &ko_n[k + 1], 2);
+        bwrite (sb, KOSAVE + 7 * k, piece, 7);
     }
-    for (off = 0; off < 0x2000 + BBODIES; off += sizeof piece) {     /* (The sheets, then their bodies: fb's) */
+    for (off = 0; off < 0x2000 + BBODIES + (back == 2 ? KOSZ : 0); off += sizeof piece) {  /* (The sheets, then their
+                                                **   bodies, fb's; cleared, the falls and rolls by sheet too, fb's past
+                                                **   the skills' growth: KOS, K16's, not kept but the actors') */
+        p = (char*) 0x8000 + (off & 0x1FFF) + (off >= 0x2000 + BBODIES ? 0x100 : 0);
         if (!back) {
-            bread (off < 0x2000 ? sb : fb, (char*) 0x8000 + (off & 0x1FFF), piece, sizeof piece);
+            bread (off < 0x2000 ? sb : fb, p, piece, sizeof piece);
             write (fd, piece, sizeof piece);
         } else {
             if (fd < 0 || read (fd, piece, sizeof piece) != sizeof piece) {
                 memset (piece, 0, sizeof piece);
             }
-            bwrite (off < 0x2000 ? sb : fb, (char*) 0x8000 + (off & 0x1FFF), piece, sizeof piece);
+            bwrite (off < 0x2000 ? sb : fb, p, piece, sizeof piece);
+        }
+    }
+    for (k = 0; back == 1 && k < NACTORS; ++k) {    /* (Read back: the actors' falls and rolls by their sheets, KOS,
+                                                **   as RS_NEW_ACTOR finds them) */
+        bread (sb, KOSAVE + 7 * k, piece, 7);
+        if (piece[1] | piece[2] | piece[3] | piece[4]) {
+            bwrite (fb, KOS + piece[0] * 6, piece + 1, 6);
         }
     }
     if (fd >= 0) {
@@ -664,11 +677,12 @@ void __fastcall__ s_beasts (unsigned char back)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* Whether it speaks tongue t (a word of tongues, a space before it, =its mastery after it if it isn't its own, its file's: part 2's,
-** the main RAM's room, 2026-10-31): 0, or its mastery in it (its own its Language's; 100 if it has none open) */
-#pragma code-name (push, "SW3CODE")
-#pragma rodata-name (push, "SW3RODATA")
-static unsigned char __fastcall__ speaks (const char* t)
+/* Whether it speaks tongue t (a word of tongues, a space before it, =its mastery after it if it isn't its own, its file's: part names's,
+** the main RAM's room, 2026-10-31; part read_tongues's since the one-path plan's digging, 2026-11-23, part dig_tool's room): 0, or its
+** mastery in it (its own its Language's; 100 if it has none open) */
+#pragma code-name (push, "SW_read_tongues_CODE")
+#pragma rodata-name (push, "SW_read_tongues_RODATA")
+unsigned char __fastcall__ s_speaks (const char* t)
 {
     char* p = tongues;
     unsigned char n = strlen (t);
@@ -685,9 +699,16 @@ static unsigned char __fastcall__ speaks (const char* t)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ---- A writing read (RS_TEST's P_READ, rs.h's: the plan for the game between dungeons, its step 9): part 4's */
-#pragma code-name (push, "SW4CODE")
-#pragma rodata-name (push, "SW4RODATA")
+/* ---- A writing read (RS_TEST's P_READ, rs.h's: the plan for the game between dungeons, its step 9): part read_tongues's */
+#pragma code-name (push, "SW_read_tongues_CODE")
+#pragma rodata-name (push, "SW_read_tongues_RODATA")
+
+/* RS_HELLO's words after its generator's (rs.h's): the state C_STUNNED is, the book's shock (Combat 14); its own stance,
+** D_OWN, the counterstrike, and that stance told (part sheets's s_load_pc's, its room's: 2026-11-12) */
+void s_hello_words (void)
+{
+    put ("\nin shock\ncounter\nYou will strike back first.");
+}
 
 /* Its mastery of a tongue or a script (t: "khuzdul", "*delvic": a word of tongues, dq0harn.h's): 0 none; its own (no ML said)
 ** the Language skill's, a script's the Script skill's */
@@ -716,10 +737,10 @@ void __fastcall__ s_read_test (struct req* r)
     *strchr (r->text, ' ') = 0;
     t = known (r->text);
     s = known (r->text + strlen (r->text) + 1);
-    r->result = !strchr (tongues, '*') ? 1 : !t ? 2 : !s ? 3 : 0;
-    if (!r->result) {
-        e = ((t + s) >> 1) - 5 * harn_get_pp (&pc) + STEP_PCT * (signed char) r->steps;
-        r->grade = grade (harn_test (e));
+    RS_TEST_CANT (*r) = !strchr (tongues, '*') ? 1 : !t ? 2 : !s ? 3 : 0;
+    if (!RS_TEST_CANT (*r)) {
+        e = ((t + s) >> 1) - 5 * harn_get_pp (&pc) + STEP_PCT * (signed char) RS_TEST_STEPS (*r);
+        RS_TEST_GRADE (*r) = grade (harn_test (e));
     }
 }
 
@@ -733,13 +754,13 @@ struct pstate ps;
 void __fastcall__ pace_set (unsigned char a);
 void __fastcall__ stress (struct req* r);
 void age_get (void);
-#pragma code-name (push, "SW3CODE")             /* (Part 3's: the main RAM's room, 2026-11-03) */
-#pragma rodata-name (push, "SW3RODATA")
+#pragma code-name (push, "SW_dig_tool_CODE")    /* (The main RAM's room, 2026-11-03) */
+#pragma rodata-name (push, "SW_dig_tool_RODATA")
 
 /* Its age, for the sheet (the plan for the game between dungeons, its step 8): by the life's record (life.h's, at the
 ** top of the save's folder: the year it was born, the day this dungeon began: its age as the dungeon began, LIFE_AGE's),
 ** its birthday its sheet's; 0 without a record (no save's folder, dq0 -d's).  The record read into piece, the creatures'
-** sheets' (s_beasts' alone); the days since its birth year began in 16 bits (no long division's code in the main RAM) */
+** sheets' (s_rf_sheets' alone); the days since its birth year began in 16 bits (no long division's code in the main RAM) */
 unsigned char age;
 
 void s_age_get (void)
@@ -768,9 +789,9 @@ void s_age_get (void)
 void __fastcall__ s_pace_set (unsigned char a)
 {
     status ();                                  /* (Listening: its hearing) */
-    ps.gait = HUB->gait;
+    ps.gait = HUB->pc.gait;
     ps.watch = HUB->watch;
-    ps.light = HUB->pc_light;
+    ps.light = HUB->alight[0];
     ps.full = !a;
     memcpy (ps.lamp, HUB->pc_lamp, sizeof ps.lamp);
     a = HUB->pc_going & GOING_BOLD;             /* (A pace said outright in the dark: held to nothing there) */
@@ -786,18 +807,18 @@ void __fastcall__ s_pace_set (unsigned char a)
 void __fastcall__ s_stress (struct req* r)
 {
     struct actor* q = HUB->actor;
-    unsigned char k, n = r->kind == RS_TEST && (r->a == P_DISARM || r->a == P_DODGE_HAZARD);
+    unsigned char k, n = r->kind == RS_TEST && (RS_TEST_PURPOSE (*r) == P_DISARM || RS_TEST_PURPOSE (*r) == P_DODGE_HAZARD);
     unsigned dx, dy;
 
     for (k = NACTORS; k; --k, ++q) {
-        dx = q->x > HUB->pc_x ? q->x - HUB->pc_x : HUB->pc_x - q->x;
-        dy = q->y > HUB->pc_y ? q->y - HUB->pc_y : HUB->pc_y - q->y;
-        if (q->state && q->attitude == AT_HOSTILE && q->sn == HUB->pc_stratum && q->doing != DO_SLEEP && dx <= 6 && dy <= 6) {
+        dx = q->x > HUB->pc.x ? q->x - HUB->pc.x : HUB->pc.x - q->x;
+        dy = q->y > HUB->pc.y ? q->y - HUB->pc.y : HUB->pc.y - q->y;
+        if (q->state && q->attitude == AT_HOSTILE && q->sn == HUB->pc.sn && q->doing != DO_SLEEP && dx <= 6 && dy <= 6) {
             ++n;
             break;
         }
     }
-    if (!HUB->pc_light) {
+    if (!HUB->alight[0]) {
         hub_map (SIGHT_BANK);
         n += SIGHT->dark != 0;
         hub_map (0);
@@ -812,16 +833,17 @@ void __fastcall__ s_stress (struct req* r)
 ** first, rolls every die after it, the faces given first (then the generator's), and keeps what each was (its sides) */
 
 #define DFIX    sizeof ((struct req*) 0)->x
-static char dface[DFIX + 1];                    /* The faces forced, to a 0, */
-static unsigned char dk, drep;                  /*   the next, and the face after them (0: the generator's) */
+char dface[DFIX + 1];                           /* The faces forced, to a 0, */
+unsigned char dk, drep;                         /*   the next, and the face after them (0: the generator's): a test's
+                                                **   rigged dice's too (../dq0/dice.inc's, hub.h's struct rig) */
 static unsigned char dlog[DFIX], dl;            /* The sides of the first dice rolled, how many kept */
 static unsigned drolled;                        /* The dice rolled */
 
-int __fastcall__ fixed (unsigned sides);        /* (Its stub, bank.s's: part 2's since 2026-10-31, the main RAM's room;
+int __fastcall__ fixed (unsigned sides);        /* (Its stub, bank.s's: part names's since 2026-10-31, the main RAM's room;
                                                 **   a test's alone) */
 
-#pragma code-name (push, "SW2CODE")
-#pragma rodata-name (push, "SW2RODATA")
+#pragma code-name (push, "SW_names_CODE")
+#pragma rodata-name (push, "SW_names_RODATA")
 
 int __fastcall__ s_fixed (unsigned sides)
 {
@@ -837,15 +859,16 @@ int __fastcall__ s_fixed (unsigned sides)
 
 void __fastcall__ s_dice_set (struct req* r)
 {
-    if (r->a & 1) {
-        rseed (r->w1);
+    if (RS_DICE_SEEDED (*r)) {
+        rseed (RS_DICE_SEED (*r));
+        HUB->dkey.own = 1;                      /* (The test's own stream from here on: no keys, dice.inc's) */
     }
-    r->w1 = drolled;
-    r->c = strlen (dface + dk);
-    memcpy (dface, r->x, DFIX);
+    RS_DICE_ROLLED (*r) = drolled;
+    RS_DICE_UNROLLED (*r) = strlen (dface + dk);
+    memcpy (dface, RS_DICE_FACES (*r), DFIX);
     dk = 0;
-    drep = r->b;
-    memcpy (r->x, dlog, DFIX);
+    drep = RS_DICE_REST (*r);
+    memcpy (RS_DICE_SIDES (*r), dlog, DFIX);
     memset (dlog, 0, DFIX);
     dl = 0;
     drolled = 0;
@@ -855,206 +878,288 @@ void __fastcall__ s_dice_set (struct req* r)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
+#pragma code-name (push, "SW_names_CODE")      /* (Part names's, with s_fixed: in as a test's dice are rolled, one15c's; part scene's, one15b's) */
+#pragma rodata-name (push, "SW_names_RODATA")
+
+/* n d6 passed over unrolled (rouse's leap over shock rolls sure to fail, xs_jump's): none forced (no face to come,
+** none after them), counted and their sides kept as s_fixed's would have been, 1 (the leap the game's own); else 0,
+** each rolled */
+unsigned char __fastcall__ s_dice_pass (unsigned n)
+{
+    if (dface[dk] || drep) {
+        return 0;
+    }
+    drolled += n;
+    while (n-- && dl < DFIX) {
+        dlog[dl++] = 6;
+    }
+    return 1;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
 /* ---- A request answered */
 
 static unsigned char rq[offsetof (struct req, text)];  /* (A request's copy, for the overlay: but its text) */
-static unsigned tlim = REQ_TEXT;                /* (Its text's room: the denizens' slot's DTEXT) */
-static unsigned char restored;                  /* (The creatures' sheets read back, a game carried on) */
-
-static void sheets_in (void)
-{
-    if (HUB->resume && !restored) {
-        restored = 1;
-        beasts (1);
-    }
-}
-
+#define RQ              (*(struct req*) rq)
 /* One side of two actors' tests (RS_CONTEST): who's test of purpose p, at the steps: the character's here (one
 ** senseless, or in shock, tests nothing: a critical failure), a creature's by its sheet (overlay 2's, in a copy) */
 signed char __fastcall__ side (unsigned char who, unsigned char p, signed char steps);
-#pragma code-name (push, "SW3CODE")             /* (Part 3's: the main RAM's room, 2026-11-03) */
-#pragma rodata-name (push, "SW3RODATA")
+#pragma code-name (push, "SW_dig_tool_CODE")    /* (The main RAM's room, 2026-11-03) */
+#pragma rodata-name (push, "SW_dig_tool_RODATA")
 signed char __fastcall__ s_side (unsigned char who, unsigned char p, signed char steps)
 {
     struct req* q = (struct req*) rq;
 
     tnow = HUB->now;
     if (!who) {
-        return pc.state != HARN_CONSCIOUS || pc_out > tnow ? G_CF : test (&pc, p, steps);
+        return pc.state != HARN_CONSCIOUS || pc_out > tnow ? G_BADLY : test (&pc, p, steps);
     }
     q->kind = RS_CONTEST;
     q->actor = who;
-    q->a = p;
-    q->steps = steps;
+    RS_CONTEST_PURPOSE (*q) = p;
+    RS_CONTEST_STEPS (*q) = steps;
     fight (q);
-    return q->grade;
+    return RS_CONTEST_GRADE (*q);
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* Moving quietly's test (RS_TEST's P_STEALTH: slice 4.6's), by its own dice (rshouse.h's RS_HOUSE_QUIET's: the game's
+/* Moving quietly's test (RS_TEST's P_STEALTH: slice 4.6's), by its own dice (rshouse.h's QUIET_IN's: the game's
 ** as they stand, mixed, and put back after), so the game's other tests roll as they did: the character's, or a
-** creature's by its sheet (a hunter's stalk, the denizens'); part 2's, the main RAM's room */
-#pragma code-name (push, "SW3CODE")
-#pragma rodata-name (push, "SW3RODATA")
+** creature's by its sheet (a hunter's stalk, the denizens'); part names's, the main RAM's room */
+#pragma code-name (push, "SW_dig_tool_CODE")
+#pragma rodata-name (push, "SW_dig_tool_RODATA")
 void __fastcall__ s_quiet_test (struct req* r)
 {
     if (r->other == RS_ASKER) {
-        r->grade = side (r->actor, r->a, r->steps);
-        return;
+        RS_TEST_GRADE (*r) = side (r->actor, RS_TEST_PURPOSE (*r), RS_TEST_STEPS (*r));
+    } else {
+        QUIET_IN
+        RS_TEST_GRADE (*r) = side (r->actor, RS_TEST_PURPOSE (*r), RS_TEST_STEPS (*r));  /* (The character's, or a creature's by its
+                                                **   sheet: a tunneller's dig too, slice 4.11's) */
+        QUIET_OUT
     }
-    QUIET_IN
-    r->grade = side (r->actor, r->a, r->steps);  /* (The character's, or a creature's by its sheet: a tunneller's
-                                                **   dig too, slice 4.11's) */
-    QUIET_OUT
+    if (r->actor && RS_TEST_PURPOSE (*r) == P_SWIM) {
+        RS_TEST_SQUARES (*r) = ((struct req*) rq)->w1;  /* (A creature's swim: its squares and its breath, fight.c's tested,
+                                                **   one13b's: the world's water rule's, as the character's) */
+        RS_TEST_BREATH (*r) = ((struct req*) rq)->w2;
+    }
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-static void __fastcall__ answer (struct req* r)
+/* A request answered (the skeleton's rf_answer, ../dq0/referee.h's: tp and tend at its text, its result 0; the
+** creatures' sheets read back before a creature's asked for, written after the character's, the skeleton's) */
+void __fastcall__ scene_rs (struct req* r);   /* (Part scene's: hscene.c) */
+void __fastcall__ rf_answer (struct req* r)
 {
     unsigned char k, m, t;
     signed char g;
 
-    tp = r->text;
-    tend = r->text + tlim - 1;
-    r->result = 0;
     stress_lv = 0;                              /* (A skill's use here routine, but as it's found below: skills.c's) */
+    if (pc.state == HARN_UNCONSCIOUS && r->kind != RS_DICE && r->kind != RS_SCENE) {
+        tnow = HUB->now;
+        rouse (&pc, &pc_out, 0);                /* (The character senseless: its shock rolls due by now first, whatever's
+                                                **   asked, as its time comes; its time out the next's, 2026-11-21) */
+    }
     switch (r->kind) {
     case RS_NEW_ACTOR:                          /* (The fights': overlay 2's, in a copy, as the harm's) */
-        sheets_in ();
         strncpy (bkey, r->text, sizeof bkey - 1);
     case RS_ATTACK:
     case RS_MORALE:
     case RS_WIELD:                              /* (What it would strike with: gear.c's, through fight's) */
-        tnow = HUB->now;
+    case RS_ROUSE:                              /* (A senseless one's shock rolls due: fight.c's) */
+fights:
+        tnow = r->kind == RS_ATTACK && RS_ATTACK_WHEN (*r) ? RS_ATTACK_WHEN (*r) : HUB->now;   /* (A blow at its
+                                                **   moment, the world's: a denizen's its intent's, 2026-11-13) */
         nobreak = HUB->pc_lump & PL_NOFACE;
-        stance = HUB->pc_stance;
-        pc_way = HUB->pc_strike;
-        pc_hand = HUB->pc_shand;
+        memcpy (rq, r, sizeof rq);
+        pc_way = pc_hand = stance = 0;          /* (SK_BEST, D_AUTO; a blow's its own: the character's side's choices,
+                                                **   its defender's if it defends, and its stance, RS_ATTACK's, every
+                                                **   body's: step 12's) */
+        if (RQ.kind == RS_ATTACK) {
+            if (!RQ.actor) {
+                pc_way = RS_ATTACK_STRIKE (RQ);
+                pc_hand = RS_ATTACK_HAND (RQ);
+            } else if (!RQ.other) {
+                pc_way = RS_ATTACK_DSTRIKE (RQ);
+                pc_hand = RS_ATTACK_DHAND (RQ);
+            }
+            stance = RS_ATTACK_STANCE (RQ);
+        }
         if (SK_IS_KIND (pc_way)) {
             kind_in (SK_KIND (pc_way));            /* (The thing named that strikes: its kind, for the overlay) */
         }
         gseed = HUB->seed;
-        memcpy (rq, r, sizeof rq);
+        harn_ep_kept = harn_get_ep (&pc);       /* (Its encumbrance once for the blow's dozen tests: no blow */
+        harn_ep_of = &pc;                       /*   changes its load or its endurance; speed12, 2026-11-22) */
         fight ((struct req*) rq);
+        if (fbegun) {                           /* (A creature's blow at the character sure to strike: marked so at the
+                                                **   real paces, the UI rung to tell its first words as the rest's worked
+                                                **   out, fight.c's attack_on; one19d) */
+            if (HUB->tpr) {
+                r->result = O_BEGUN;
+                hub_ring (T_UI);
+            }
+            fight ((struct req*) rq);
+        }
+        harn_ep_of = 0;
         memcpy (r, rq, sizeof rq);
-        status ();
+        if (r->kind != RS_WIELD) {              /* (What it would strike with changes nothing of it: no summary,
+                                                **   some 40,000 cycles a fight-back spared, fix2, 2026-11-24) */
+            status_now ();                      /* (The blow's own summary in the reply, the rest after it: */
+            rf_later = 1;                       /*   rf_after's, the skeleton's, the user's T4, 2026-11-22) */
+        }
         break;
     case RS_HARM:                               /* (Harm, wounds over time, first aid: overlay 6's, heal.c, in a */
     case RS_TIME:                               /*   copy, the part said copied for it; the harm overlay 1's, its */
     case RS_TREAT:                              /*   words a line) */
+        if (r->kind == RS_HARM && r->actor) {
+            goto fights;                        /* (A creature's harm: its sheet's, the fights' overlay's, 2026-11-23) */
+        }
         tnow = HUB->now;
-        if (r->kind == RS_TREAT) {
-            stress (r);
+        if (r->kind == RS_TREAT && !r->actor) {
+            stress (r);                         /* (The character's circumstances: an actor tender's none, one18b's) */
         }
         strncpy (tpart, r->text, sizeof tpart - 1);
         memcpy (rq, r, sizeof rq);
-        memcpy (rq + offsetof (struct req, x) + WANT_X, &HUB->pc_hunger, 6);    /* (The hub's want: slice 4.9's) */
         memcpy (rq + offsetof (struct req, x) + 16, &r->w1, 2);     /* (Its minutes, the reply's w1 after) */
         body_req ((struct req*) rq);
         if (r->kind == RS_TIME) {
-            want ((struct req*) rq);            /* (Hunger and thirst: overlay 7's, want.c) */
-            memcpy (&HUB->pc_hunger, rq + offsetof (struct req, x) + WANT_X, 6);
+            want ((struct req*) rq);            /* (Hunger and thirst: overlay 11's, want.c; the character's its own,
+                                                **   rf/want.c's want_pc, told in the reply: step 12's) */
         }
         memcpy (r, rq, sizeof rq);
-        status ();
+        status_now ();                          /* (Its own summary in the reply, the rest after it) */
+        rf_later = 1;
         break;
-    case RS_HELLO:                              /* (Part 1's, as the game's begun: the main RAM's room, 2026-11-02) */
-    case RS_LOAD_PC:
+    case RS_HELLO:                              /* (Part sheets's, as the game's begun: the main RAM's room, 2026-11-02;
+                                                **   its words part read_tongues's, part sheets's room) */
         load_pc (r);
+        hello_words ();
+        break;
+    case RS_LOAD_PC:
+        k = RS_LOAD_PC_KEPT (*r);
+        load_pc (r);
+        if (!k) {                               /* (Its hunger and thirst none, a dungeon begun: fed between, the
+                                                **   account's; a game carried on, its file's: step 12's) */
+            memset (&want_pc, 0, sizeof want_pc);
+            wantfl = 0;
+        }
+        memcpy (RS_LOAD_PC_WANT (*r), &want_pc, sizeof want_pc);   /* (Told the UI: its copy's, the UI bank's pcwant) */
         break;
     case RS_TEST:
-        if (!r->actor && r->a > P_NOTICE_SMELL) {
+        if (!r->actor && RS_TEST_PURPOSE (*r) > P_NOTICE_SMELL) {
             stress (r);                         /* (A glance's, a sound's, a smell's routine: they're many) */
         }
-        if (r->actor || r->a == P_DIG || r->a == P_STEALTH || r->a == P_APPRAISE || r->a == P_SWIM) {   /* (A creature's
+        if (RS_TEST_PURPOSE (*r) <= P_NOTICE_SMELL) {           /* (By its state: its pace, its shock; overlay 1's, in a copy;
+                                                **   an actor's by its going alone, every actor's: one13's) */
+            ps.go = r->actor ? HUB->dgo : HUB->pc_task.kind == LT_SLEEP ? 0xFF : HUB->pc_going;   /* (0xFF asleep: at half, sheet.c's) */
+            ps.watch = HUB->watch;
+            memcpy (rq, r, sizeof rq);
+            RS_TEST_STEPS (*r) += noticing ((struct req*) rq);
+        }
+        if (r->actor || RS_TEST_PURPOSE (*r) == P_DIG || RS_TEST_PURPOSE (*r) == P_STEALTH || RS_TEST_PURPOSE (*r) == P_APPRAISE || RS_TEST_PURPOSE (*r) == P_SWIM) {   /* (A creature's
                                                 **   by its sheet, any test (Phase 3C's: a door forced); judged by the tool to hand that
                                                 **   suits it best; moving quietly, by its own dice; by the craft that
-                                                **   knows the thing: part 3's) */
+                                                **   knows the thing: part dig_tool's) */
 parted:
             dig_answer (r);
             break;
         }
-        if (r->a == P_BEARING) {                /* (Its bearings, and the time it keeps (rs.h's TIME_STEPS), by
+        if (RS_TEST_PURPOSE (*r) == P_BEARING) {                /* (Its bearings, and the time it keeps (rs.h's TIME_STEPS), by
                                                 **   their own dice: overlay 5's, bearing.c) */
-            r->grade = bearing_of (r->steps);
-            r->result = bway;
+            RS_TEST_GRADE (*r) = bearing_of (RS_TEST_STEPS (*r));
+            RS_TEST_DRIFT (*r) = bway;
             break;
         }
-        if ((r->a == P_SEARCH || r->a == P_DISARM) && r->b == HIDE_MAGICAL) {   /* (Only by magic: its spells
+        if ((RS_TEST_PURPOSE (*r) == P_SEARCH || RS_TEST_PURPOSE (*r) == P_DISARM) && RS_TEST_HOW (*r) == HIDE_MAGICAL) {   /* (Only by magic: its spells
                                                 **   to come) */
-            r->result = 1;
+            RS_TEST_CANT (*r) = 1;
             break;
         }
-        if (r->a == P_PICKLOCK && !has ("picks")) {    /* (Lockcraft wants its tools: Skills 23) */
-            r->result = 1;
+        if (RS_TEST_PURPOSE (*r) == P_PICKLOCK && !has ("picks")) {    /* (Lockcraft wants its tools: Skills 23) */
+            RS_TEST_CANT (*r) = 1;
             break;
         }
-        if (((unsigned char) (r->a - P_READ) <= P_INTIMIDATE - P_READ || r->a == P_DECEIVE) && r->text[0]) {   /* (Words in a
+        if (((unsigned char) (RS_TEST_PURPOSE (*r) - P_READ) <= P_INTIMIDATE - P_READ || RS_TEST_PURPOSE (*r) == P_DECEIVE) && r->text[0]) {   /* (Words in a
                                                 **   tongue: one it speaks, or nothing; a writing read, its tongue and
-                                                **   its script (P_READ, P_LORE with words; P_TRACK never has any): part 3's) */
+                                                **   its script (P_READ, P_LORE with words; P_TRACK never has any): part dig_tool's) */
             goto parted;
         }
-        if (r->a <= P_NOTICE_SMELL) {           /* (By its state: its pace, its shock; overlay 1's, in a copy) */
-            ps.go = HUB->pc_task.kind == LT_SLEEP ? 0xFF : HUB->pc_going;   /* (0xFF asleep: at half, sheet.c's) */
-            ps.watch = HUB->watch;
-            memcpy (rq, r, sizeof rq);
-            r->steps += noticing ((struct req*) rq);
-        }
-        r->grade = r->a == P_DRAW ? draw_test (r->steps) : test (&pc, r->a, r->steps);
+        RS_TEST_GRADE (*r) = RS_TEST_PURPOSE (*r) == P_DRAW ? draw_test (RS_TEST_STEPS (*r)) : test (&pc, RS_TEST_PURPOSE (*r), RS_TEST_STEPS (*r));
         if (drawn_new) {
-            r->result = 1;                      /* (Drawing opened by it: the first map drawn) */
+            RS_TEST_OPENED (*r) = 1;            /* (Drawing opened by it: the first map drawn) */
             drawn_new = 0;
         }
         break;
     case RS_EXERT:                              /* (Its fatigue: its summary anew; result 1, a level more: a long
                                                 **   task's soft question, the world's) */
-        spent_at = r->a;
+        spent_at = RS_EXERT_PACE (*r);
         k = pc.fl;
-        spent (r->w1);
-        r->result = pc.fl > k;
-        status ();
+        spent (RS_EXERT_TENTHS (*r));
+        RS_EXERT_TIRED (*r) = pc.fl > k;
+        if (pc.fl != k || pc.state != HARN_CONSCIOUS || conditions () != HUB->pcsum.cond) {
+            status_now ();                      /* (Its steps in the reply, the rest after it; its fatigue as it was,
+                                                **   awake, its conditions too (tiring), its summary as it was: none worked out again, a fight's
+                                                **   round's some 40,000 cycles, fix2, 2026-11-24) */
+            rf_later = 1;
+        }
         break;
     case RS_EQUIP:
-        if (r->a == 2 && !r->actor) {
+        if (RS_EQUIP_HOW (*r) == 2 && !r->actor) {
             equip_all (r->text);
-            hheld = r->w2;                      /* (The hands that hold something, any thing: slice 4.1b's) */
-            set_load (r->w1);                   /* (And its load: its summary anew) */
+            hheld = RS_EQUIP_HELD (*r);                      /* (The hands that hold something, any thing: slice 4.1b's) */
+            set_load (RS_EQUIP_LOAD (*r));                   /* (And its load: its summary anew) */
             status ();
             break;
         }
         strncpy (dtext, r->text, sizeof dtext - 1);
         if (r->actor) {                         /* (An actor's things held and worn: the outfits' gear, gear.c's) */
-            den_equip ((r->actor - 1) & 7);
+            den_equip (k = (r->actor - 1) & 7);
+            if (dwr[k]) {                       /* (A weapon in hand again, drawn or taken up: its fists no longer, its
+                                                **   own let fall or broken left behind; dq0shield's bandit, its dagger
+                                                **   broken and its sword drawn, struck with its fists till 2026-11-24) */
+                sheet_get (aden[k]);
+                bs.state &= ~BS_DISARMED;
+                sheet_put (aden[k]);
+            }
         } else {
-            equip (dtext, r->a);                /* (A tool to hand, or not: skills.c's, the main RAM's room) */
+            equip (dtext, RS_EQUIP_HOW (*r));                /* (A tool to hand, or not: skills.c's, the main RAM's room) */
         }
         break;
 
     case RS_SAVE:                               /* (The sheet into the save: hmchar's format, its own lines; and the
                                                 **   creatures', beasts.dat) */
-        save_pc (r);
-        sheets_in ();
-        beasts (0);
+        save_pc (r);                            /* (The creatures', after it: the skeleton's) */
         break;
     case RS_DESCRIBE:
-        if (r->b == 1) {
+        if (RS_DESCRIBE_WHAT (*r) == 1) {
             brief ();
-        } else if (r->b == 2) {
+        } else if (RS_DESCRIBE_WHAT (*r) == 2) {
             put (hurt);
-        } else if (r->b == 3) {
-            pace_set (r->a);
-        } else if (r->b == 4) {
+        } else if (RS_DESCRIBE_WHAT (*r) == 3) {
+            pace_set (RS_DESCRIBE_BRIEF (*r));
+        } else if (RS_DESCRIBE_WHAT (*r) == 4) {
             put (news);                         /* (What time did to it: heal.c's, told once) */
             news[0] = 0;
+        } else if (RS_DESCRIBE_WHAT (*r) == RD_DEITY) {
+            *tp = 0;                            /* (None worshipped: "") */
+            if (pc.att[HARN_DTY] < HARN_NODEITY) {
+                put (harn_deity_name (pc.att[HARN_DTY]));   /* (Its deity's name: part names's, harnname.c) */
+            }
         } else {
-            age_get ();                         /* (Its age: part 3's, the life's record) */
+            age_get ();                         /* (Its age: part dig_tool's, the life's record) */
             sheet ();
         }
         break;
     case RS_DICE:                               /* (A test's: its dice fixed) */
         dice_set (r);
+        break;
+    case RS_SCENE:                              /* (A test's scene: an actor's sheet set, part scene's: hscene.c) */
+        scene_rs (r);
         break;
     case RS_OUTFIT:                             /* (Its outfit's makings: overlay 1's, outfit.c, in a copy) */
         memcpy (rq, r, sizeof rq);
@@ -1063,11 +1168,11 @@ parted:
         break;
     case RS_CONTEST:                            /* (Each one's test, the actor's first: who did better) */
         stress_lv = 1;                          /* (Two meeting: a foe near) */
-        g = side (r->actor, r->a, r->steps);
-        k = side (r->other, r->b, r->c);
-        r->grade = g;
-        r->c = k;
-        r->result = g > (signed char) k ? 1 : g < (signed char) k ? 2 : 0;
+        g = side (r->actor, RS_CONTEST_PURPOSE (*r), RS_CONTEST_STEPS (*r));
+        k = side (r->other, RS_CONTEST_AGAINST (*r), RS_CONTEST_OSTEPS (*r));
+        RS_CONTEST_GRADE (*r) = g;
+        RS_CONTEST_OGRADE (*r) = k;
+        RS_CONTEST_BETTER (*r) = g > (signed char) k ? 1 : g < (signed char) k ? 2 : 0;
         break;
     default:
         r->result = 0xFF;                       /* (Not yet) */
@@ -1078,23 +1183,14 @@ parted:
 
 /* The overlays: dir/dq0harn.ovl, an 8K bank each (dq0harn.cfg's OV1 ...; the file cut after the last one used, each
 ** bank packed: make.js, ../dq0/ovlpack.js), read and unpacked in place into banks of its own by the unpack library,
-** the linker's fill ($FF) put back after its bytes (../dq0/ovunpack.inc); and a bank for the creatures' sheets
-** (cleared): 0, or -1 */
-unsigned char __fastcall__ ovl_unpack (unsigned fb);   /* (../dq0/ovunpack.inc: the file's fd, the banks at most) */
-static int __fastcall__ ovl_load (const char* dir)
+** the linker's fill ($FF) put back after its bytes, all of it the game's library's (modules/dq0lib, ../dq0/dq0lib.inc:
+** 2026-11-09); and a bank for the creatures' sheets (cleared): 0, or -1.  (And its arguments' numbers, its NUM) */
+unsigned char __fastcall__ ovl_load (const char* dir);
+static int __fastcall__ ovl_in (const char* dir)
 {
-    static char path[64];
-    int fd, first, n;
+    int n;
 
-    strcpy (path, dir);
-    strcat (path, "/dq0harn.ovl");
-    if ((fd = open (path, O_RDONLY)) < 0 || (first = hy_banks_alloc (OVLS)) < 0) {
-        return -1;
-    }
-    ovbank[0] = first;                          /* (The rest after it: ovl_unpack's) */
-    n = ovl_unpack (fd | (OVLS << 8));
-    close (fd);
-    if (n || (n = hy_banks_alloc (2)) < 0) {
+    if (ovl_load (dir) || (n = hy_banks_alloc (2)) < 0) {
         return -1;
     }
     sb = n;
@@ -1102,45 +1198,15 @@ static int __fastcall__ ovl_load (const char* dir)
     return 0;
 }
 
-/* The denizens' task's request (its own slot, DSLOT), if it's posted: answered (DTEXT of its text) */
-static void den_slot (void)
+/* Its start (the skeleton's rf_start: its arguments SEG ROLE DIR, its overlays read in, the creatures' banks had), and
+** its beginning, its dice seeded (rf_begin: its own skill, the creatures' sheets cleared) */
+unsigned char __fastcall__ rf_start (int argc, char* argv[])
 {
-    hub_map (0);
-    if (hub_posted (DSLOT)) {
-        tlim = DTEXT;
-        answer (DSLOT);
-        tlim = REQ_TEXT;
-        hub_reply (DSLOT);
-    }
+    return argc < 4 || ovl_in (argv[3]);
 }
 
-int main (int argc, char* argv[])
+void rf_begin (void)
 {
-    unsigned char s;
-
-    if (argc < 4 || ovl_load (argv[3]) || hub_attach (atoi (argv[1]), atoi (argv[2]))) {
-        return 1;
-    }
-    rseed (HUB->seed ^ 0x5245);                 /* (Its own dice: the game's seed, and its role) */
     harn_own_skills (own, 1);                   /* (Its own skill: Cartography) */
-    beasts (2);
-    hub_map (0);
-    DICE_BEGIN
-    for (;;) {
-        hy_sem_acquire (HUB->sem[T_REFEREE]);   /* (Waiting costs nothing) */
-        hub_map (0);
-        if (HUB->quit) {
-            break;
-        }
-        for (s = 0; s < NSLOTS; ++s) {
-            if (hub_posted (&HUB->slot[s])) {
-                DICE_IN (s)
-                answer (&HUB->slot[s]);
-                hub_reply (&HUB->slot[s]);
-            }
-        }
-        DICE_IN (NSLOTS)
-        den_slot ();
-    }
-    return 0;
+    rf_sheets (2);
 }

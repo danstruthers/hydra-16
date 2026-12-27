@@ -9,13 +9,18 @@
 //   Its sound, if it's asked for (sound(fn): audio.js's): opm.js's samples, one every 64 of its clocks (55,930 a
 // second), each given to fn(left, right) as it's made: up to the cycle each register write comes at (before the
 // write changes what it sounds), and up to soundTo(t)'s.  The writes lost while it's busy are lost to it too.
+//   Left and right are the board's, which swaps them: the YM3012's CH1 (the chip's left, register $20's L bit, bit 6)
+// is wired to the jack's right, and CH2 (R, bit 7) to its left (sheet Sound; docs/02-hardware/quirks.md).  So
+// opm.js's left (the chip's) is given as the right, and its right as the left, and a program sounds the same here
+// as on the board.  env.straight (run.js --fm-straight): a board with them straight, as a later one may be (the chip's
+// left the left); y.straight, changed as it runs, changes it from the next sample.
 'use strict';
 const { createOpm } = require('./opm.js');
 
 function createYm(env) {
   const clock = env.clock;
   const BUSY = Math.round(64 * clock / 3.579545);
-  const y = { regs: new Uint8Array(256), reg: 0, busyUntil: 0, lost: 0, status: 0, aNext: -1, bNext: -1, keyOns: [], writes: [],
+  const y = { straight: !!env.straight, regs: new Uint8Array(256), reg: 0, busyUntil: 0, lost: 0, status: 0, aNext: -1, bNext: -1, keyOns: [], writes: [],
     resetAt: -1, resetMask: 0 };
   const aPeriod = () => Math.round(64 * (1024 - ((y.regs[0x10] << 2) | (y.regs[0x11] & 3))) * clock / 3.579545);
   const bPeriod = () => Math.round(1024 * (256 - y.regs[0x12]) * clock / 3.579545);
@@ -38,7 +43,7 @@ function createYm(env) {
   y.soundTo = t => {
     if (!opm) return;
     const n = Math.floor(t / perSample);
-    for (; made < n; made++) { opm.sample(so); sink(so[0], so[1]); }
+    for (; made < n; made++) { opm.sample(so); if (y.straight) sink(so[0], so[1]); else sink(so[1], so[0]); }   // (V1.8D's swap: CH1 right, CH2 left)
   };
   y.select = v => { y.reg = v; };
   y.write = (v, t) => {
@@ -65,6 +70,10 @@ function createYm(env) {
     if (y.resetAt >= 0) n = Math.min(n, Math.max(1, y.resetAt - devCyc));
     return n;
   };
+  // Its state, and put back (machine.js's snapshot): not while it's sounding (opm.js's: none then)
+  y.state = () => opm ? null : { regs: y.regs.slice(), reg: y.reg, busyUntil: y.busyUntil, lost: y.lost, status: y.status, aNext: y.aNext, bNext: y.bNext,
+    keyOns: y.keyOns.slice(), writes: y.writes.map(w => w.slice()), resetAt: y.resetAt, resetMask: y.resetMask };
+  y.restore = s => { Object.assign(y, s, { regs: y.regs, keyOns: s.keyOns.slice(), writes: s.writes.map(w => w.slice()) }); y.regs.set(s.regs); };
   y.reset = () => { y.busyUntil = 0; y.regs.fill(0); y.status = 0; y.aNext = -1; y.bNext = -1; y.resetAt = -1; y.resetMask = 0; if (opm) opm.reset(); };
   return y;
 }

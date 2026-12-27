@@ -58,8 +58,9 @@
 ;             signed, 16 bits little-endian, stereo left first
 ; VRAM, shared by agreement (VIDEO.md): $00000-$1AFFF a program's; $1B000-$1EFFF the console's text map (128 x 64
 ; cells of 2 bytes: its 64 rows a ring, the screen's top at map row top, so a scroll is a VSCROLL write and a row
-; blanked); $1F000-$1F7FF its font; $1F800 the cursor's image (8 x 8, 4 bits a pixel); $1F9C0 on the chip's
-; registers.  Layer 1 is the console's text (16 colours: a cell's background 0 lets layer 0 show through).
+; blanked; a region's, if it's most of the screen, that and the few rows outside it copied); $1F000-$1F7FF its font;
+; $1F800 the cursor's image (8 x 8, 4 bits a pixel); $1F9C0 on the chip's registers.  Layer 1 is the console's text
+; (16 colours: a cell's background 0 lets layer 0 show through).
 ;   Claims: a task that writes claim to ctl has the chip to itself, its registers its to write, till it writes
 ; release or its last file of #v closes (its end).  Meanwhile the driver leaves the chip alone (another task's
 ; /vram, /pal, /sprites, /font and /term reads, the commands that change the chip, and any task's /term writes:
@@ -225,6 +226,7 @@ mt:         .res        2                                   ; Scratch (the mouse
 init:
             stz         claimer
             stz         t_stale
+            stz         top                                 ; (The map's first row at the screen's top)
             stz         bitmap
             stz         textoff
             stz         mode
@@ -974,7 +976,8 @@ put_char:
             rts
 
 ; LF: down a row; at the scrolling region's bottom, the region scrolled up a row (the whole screen: the map's next
-; row blanked, then VSCROLL on a row; part of it: its rows copied up, its last blanked).  Below the region, down to
+; row blanked, then VSCROLL on a row; most of it: the same, the rows that stay copied a row on first; a smaller part:
+; its rows copied up, its last blanked).  Below the region, down to
 ; the screen's last row and no further.  Modifies .A, .X, .Y, n, t
 line_feed:
             stz         wrap
@@ -991,8 +994,11 @@ line_feed:
 
 @scroll:
             jsr         region_whole
-            bne         region_up
+            beq         :+
+            jmp         region_up
+:
             ldy         rows                                ; (The row below the screen: hidden till the scroll)
+map_up:                                                     ; (Row .Y blanked, the region's new last; the map on a row)
             jsr         blank_row
             lda         top
             inc         a
@@ -1001,7 +1007,7 @@ line_feed:
             jmp         scroll_set
 
 ; ESC M (RI): up a row; at the scrolling region's top, the region scrolled down a row (the whole screen: the map's
-; row above blanked, then VSCROLL back a row; part of it: its rows copied down, its first blanked).  Above the
+; row above blanked, then VSCROLL back a row; part of it: as LF's, the other way).  Above the
 ; region, up to the screen's top and no further.  Modifies .A, .X, .Y, n, t
 rev_index:
             stz         wrap
@@ -1017,8 +1023,11 @@ rev_index:
 
 @scroll:
             jsr         region_whole
-            bne         region_down
+            beq         :+
+            jmp         region_down
+:
             ldy         #$FF                                ; (The row above the screen: hidden till the scroll)
+map_down:                                                   ; (Row .Y blanked, the region's new first; the map back a row)
             jsr         blank_row
             lda         top
             dec         a
@@ -1036,8 +1045,47 @@ region_whole:
 :
             rts
 
-; The region's rows (stop to sbot) scrolled up a row, its last blanked.  Modifies .A, .X, .Y, n, t
+; Is the region most of the screen: fewer rows outside it than it has to copy (rows - 1 < 2 * (sbot - stop))?  OUT:
+; C = 0 yes.  Modifies .A, t
+region_most:
+            lda         sbot
+            sec
+            sbc         stop
+            asl
+            sta         t
+            lda         rows
+            dec         a
+            cmp         t
+            rts
+
+; The region's rows (stop to sbot) scrolled up a row, its last blanked.  Most of the screen: the map turned on a row
+; (VSCROLL), the rows outside it copied to the next first, the last of them first (the last row's to the one hidden
+; below the screen; the one just above the region onto its first, which goes off); a console window's 55 rows of 60,
+; some 11,000 cycles, not 110,000.  Modifies .A, .X, .Y, n, t
 region_up:
+            jsr         region_most
+            bcs         @copy
+            lda         rows                                ; The rows below the region ...
+            dec         a
+@below:
+            cmp         sbot
+            beq         @above
+            jsr         row_on
+            bra         @below
+
+@above:
+            lda         stop                                ;   and above it (.A = $FF: none left)
+            dec         a
+@next:
+            bmi         :+
+            jsr         row_on
+            bra         @next
+:
+            ldy         sbot                                ; (The row after its last, copied on: its new last)
+            iny
+            jmp         map_up
+
+@copy:
             lda         stop
 @row:
             sta         t + 1                               ; (To this row, from the one below)
@@ -1053,8 +1101,52 @@ region_up:
             ldy         sbot
             jmp         blank_row
 
-; The region's rows scrolled down a row, its first blanked.  Modifies .A, .X, .Y, n, t
+; Screen row .A copied to the next.  OUT: .A = the row before it, N its sign.  Modifies .X, .Y, t
+row_on:
+            sta         t
+            inc         a
+            sta         t + 1
+            jsr         copy_row
+            lda         t
+            dec         a
+            rts
+
+; Screen row .A copied to the one before.  OUT: .A = the row after it.  Modifies .X, .Y, t
+row_back:
+            sta         t
+            dec         a
+            sta         t + 1
+            jsr         copy_row
+            lda         t
+            inc         a
+            rts
+
+; The region's rows scrolled down a row, its first blanked; most of the screen: as region_up, the other way.  Modifies
+; .A, .X, .Y, n, t
 region_down:
+            jsr         region_most
+            bcs         @copy
+            lda         #0                                  ; The rows above the region (the first to the one hidden
+@above:                                                     ;   above the screen) ...
+            cmp         stop
+            beq         @under
+            jsr         row_back
+            bra         @above
+
+@under:
+            lda         sbot                                ;   and below it (the first of them onto its last)
+            inc         a
+@next:
+            cmp         rows
+            bcs         :+
+            jsr         row_back
+            bra         @next
+:
+            ldy         stop                                ; (The row before its first, copied back: its new first)
+            dey
+            jmp         map_down
+
+@copy:
             lda         sbot
 @row:
             sta         t + 1                               ; (To this row, from the one above)

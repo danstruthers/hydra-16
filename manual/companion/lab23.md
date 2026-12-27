@@ -1,14 +1,27 @@
 # Lab 23. Three Languages
 
-> **THIS LAB:** Manual: Chapter 25. About an hour. You need a Hydra, and the Learning chapter of at least one
-> language behind you.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 17, 19 or 21. Manual: Chapter 25. You need a
+> Hydra, and the Learning chapter of at least one language behind you.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * type in a program, and run it;
+> * read a small program in a language you haven't learned, and say roughly what each line does;
+> * give a reason for choosing one language over another.
+>
+> **Words to know:** HydraOS counts time in **ticks**. A tick is a two-hundredth of a second. A **benchmark** is
+> a small program that you time, to compare one language or computer with another.
+
 ### Do
 
-1. Type in the guessing game in your language (section 25.2, 25.3 or 25.4), as a file in `/sd/0/work`, and run
-   it. Play five games. ✎ Write how many guesses each took.
+1. Type in the guessing game in your language, as a file in `/sd/0/work`, and run it. It's in section 25.2, 25.3
+   or 25.4. ✎ Before you play, guess: if you play as well as you can, what's the most guesses a game will ever need?
+
+<div class="write"></div>
+
+   Then play five games. ✎ Write how many guesses each took.
 
 | Game | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
@@ -19,12 +32,7 @@
 
 <div class="write l3"></div>
 
-3. Change the game: give the player only seven guesses. If they run out, say what the number was. ✎ Write the
-   lines you changed or added.
-
-<div class="write l6"></div>
-
-4. Now read the game in the two languages you *didn't* type. For each, find the line that does each job, and copy
+3. Now read the game in the two languages you *didn't* type. For each, find the line that does each job, and copy
    it.
 
 | The job | In (language) | In (language) |
@@ -35,7 +43,19 @@
 | Goes round again | | |
 | Counts the guesses | | |
 
-5. The race (section 25.6). Run the counting race in all three languages on *your* Hydra. ✎ Write the times.
+> **SAVE YOUR WORK:** Your game is on the SD card, in `/sd/0/work`, so it's kept. On the web emulator, also open
+> **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…**
+> there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras keep the card.
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 4.
+
+4. Change the game, so that the player has only seven guesses. If they run out, say what the number was. ✎ Write
+   the lines you changed or added.
+
+<div class="write l6"></div>
+
+5. Section 25.6 has a counting race. Run it in all three languages on *your* Hydra. ✎ Write the times.
 
 | Language | Time to count to 10,000 | Times slower than the fastest |
 |---|---|---|
@@ -43,9 +63,9 @@
 | hylang | | |
 | HyBASIC | | |
 
-6. ✎ Change each race to count to 40,000 instead. Predict the times first. Were you right? (One of the three will
-   surprise you with the number it prints. Which, and why? Section 19.3's note has the reason.)
-   hylang's `dotimes` counts to 16,383 at most, so in hylang, count to 10,000 four times and add up the times:
+6. ✎ Change each race to count to 40,000 instead. Predict the times first. Were you right? One of the three will
+   surprise you with the number it prints. Which one, and why? The note in section 19.3 has the reason.
+   hylang's `dotimes` counts to 16,383 at most. So in hylang, count to 10,000 four times, and add up the times:
    `(dotimes {k 4} (print (timed 10000)))`.
 
 <div class="write l3"></div>
@@ -61,27 +81,41 @@
 
 <div class="write l2"></div>
 
-3. ✎ Why is HyForth so much quicker in the race? What do you give up for that speed?
+3. ✎ **Extra.** Why is HyForth so much quicker in the race? What do you give up for that speed?
 
 <div class="write l2"></div>
 
-4. ✎ "The time that matters is yours." What does the manual mean by that?
+4. ✎ **Extra.** "The time that matters is yours." What does the manual mean by that?
 
 <div class="write l2"></div>
 
-5. ✎ Which language would you choose for each of these, and why: a quiz for your class; working out the 200th
-   Fibonacci number; flashing a light a thousand times a second?
+5. ✎ Which language would you choose for each of these jobs, and why?
+   * a quiz for your class
+   * working out the 200th Fibonacci number
+   * flashing a light a thousand times a second
 
 <div class="write l4"></div>
 
+> **BEFORE YOU GO:** Is there a best programming language? Give a reason.
+
+<div class="write l2"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | read a small program in a language I haven't learned, and say roughly what each line does |
-| ☐ | time a piece of a program |
-| ☐ | give a reason for choosing one language over another |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | type in a program from the manual, run it, and test it | 1 |
+| ☐ | work out the best way to play, and why it never needs more than seven guesses | 2 |
+| ☐ | read a small program in a language I haven't learned, and find the line that does each job | 3 |
+| | **Extra steps** | |
+| ☐ | change a program, to add a rule | 4 |
+| ☐ | time a piece of a program | 5 |
+| ☐ | predict a time, and explain a surprise | 6 |
 
-> **CHALLENGE:** ★ Turn the game round: *you* think of a number, and the Hydra guesses. After each guess you type
-> `s` (too small), `b` (too big) or `r` (right). The Hydra should never need more than seven guesses. Write it in
-> your language.
+> **CHALLENGE:** ★ Turn the game round. *You* think of a number, and the Hydra guesses. After each guess, you type
+> `s` for too small, `b` for too big or `r` for right. The Hydra should never need more than seven guesses. Write it
+> in your language.
+
+</div>

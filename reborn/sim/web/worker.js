@@ -5,7 +5,7 @@
 //   The page's messages (each { type, ... }):
 //     boot { bios, prom, opt, cards }   a new machine (power on): bios and prom the images (ArrayBuffers: the
 //                                       paged ROM's chips one after another), opt createMachine's (board, vera, smc, modules,
-//                                       rtc, seed), cards { sd0, verasd } (ArrayBuffers: card images, or none)
+//                                       rtc, seed, fmStraight), cards { sd0, verasd } (ArrayBuffers: card images, or none)
 //     keys { s }          bytes typed at the serial console (a string, a byte a character)
 //     key { n, down }     a key (its IBM number: lib/keynum.js) pressed or let go at the Vera X's keyboard (--smc's)
 //     mouse { x, y, b, w }   where the mouse is on the Vera X's screen (its 640 x 480), its buttons and wheel: the Hydra's
@@ -56,7 +56,7 @@ function boot(msg) {
   cps = clock * 1e6;
   m = createMachine({ board, modules: opt.modules || DEFAULT_MODULES, sharedU: 16, aciaLine: 1, stuckIrq: -1, acia: 'rockwell', clock, trace: 0,
     pcWatches: [], watches: [], marks: [], log: () => {}, seed: opt.seed, rtc: opt.rtc ? 'now' : undefined,
-    vera, smc: !!(opt.vera && opt.smc), sound: true, sd,
+    vera, smc: !!(opt.vera && opt.smc), sound: true, sd, fmStraight: !!opt.fmStraight,
     osrom: new Uint8Array(msg.bios), pagedrom: new Uint8Array(msg.prom) });
   if (m.vera) m.vera.live = true;                            // (Each line drawn as its time comes: raster effects)
   pointer = m.smc ? createPointer(m.smc, m.vera) : null;

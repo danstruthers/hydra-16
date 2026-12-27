@@ -22,6 +22,7 @@ fd:         .res        1
 
 .bss
 buf:        .res        96
+sem:        .res        1                                   ; (wake's doorbell)
 info:       .res        TI_SIZE
 w1:         .res        1                                   ; Window 1's cons
 saved:      .res        1                                   ; Fd 0, kept
@@ -288,6 +289,47 @@ main:
             READ_       ctl, 64
             lda         buf + 4
             EXPECT_A    'f', "rawon, consctl closed: raw ends with it (rawoff)"
+
+; ---- wake N (rt1's, 2026-11-27): a key into the window's queue releases semaphore N, so a task asleep on it
+; (SEM_WAIT, a doorbell with a timeout) is woken by the key, not its time; wake off: a key rings nothing; a number
+; past SEM_MAX refused
+            lda         #0
+            ldx         #0
+            jsr         SEM_NEW
+            sta         sem
+            EXPECT_OK   "SEM_NEW: a doorbell"
+            WRITE_      ctl, s_rawon, 5
+            EXPECT_OK   "consctl: rawon"
+            jsr         wake_n
+            sta         r1
+            stz         r1 + 1
+            LDR         r0, buf
+            lda         ctl
+            jsr         WRITE
+            EXPECT_OK   "consctl: wake N (the doorbell)"
+            PRINT       s_pwk
+            lda         sem
+            ldx         #200                                ; (A second at most: the key comes a tick on)
+            jsr         SEM_WAIT
+            EXPECT_OK   "wake: the key rang the doorbell (SEM_WAIT woken by it, not its time)"
+            READ_       #0, 1
+            lda         buf
+            EXPECT_A    'w', "wake: the key read after it"
+            WRITE_      ctl, s_wakeoff, 8
+            EXPECT_OK   "consctl: wake off"
+            PRINT       s_pwo
+            READ_       #0, 1
+            lda         buf
+            EXPECT_A    'v', "wake off: the key read"
+            lda         sem
+            jsr         SEM_TRY
+            EXPECT_ERR  E_AGAIN, "wake off: the key rang nothing"
+            WRITE_      ctl, s_wake99, 7
+            EXPECT_ERR  E_INVAL, "consctl: wake 99 refused (no such semaphore)"
+            WRITE_      ctl, s_rawoff, 6
+            EXPECT_OK   "consctl: rawoff"
+            lda         sem
+            jsr         SEM_FREE
 
 ; ---- Ctrl-C: the foreground group's note.  A child reading (in this task's group) ends, 130; this task's
 ; handler keeps it
@@ -608,6 +650,29 @@ nap:
             ldx         #0
             jmp         SLEEP
 
+; buf: "wake N", N the doorbell (sem, below 20).  OUT: .A = its length
+wake_n:
+            ldx         #4
+:
+            lda         s_wake,X
+            sta         buf,X
+            dex
+            bpl         :-
+            lda         sem
+            ldx         #5
+            cmp         #10
+            bcc         :+
+            ldy         #'1'
+            sty         buf + 5
+            inx
+            sbc         #10
+:
+            ora         #'0'
+            sta         buf,X
+            inx
+            txa
+            rts
+
 .rodata
 s_cons:     .byte       "#c/cons", 0
 s_consctl:  .byte       "#c/consctl", 0
@@ -674,6 +739,11 @@ s_p7:       .byte       "7> ", 0
 s_p8:       .byte       "8> ", 0
 s_p9:       .byte       "9> ", 0
 s_pr:       .byte       "r> ", 0
+s_pwk:      .byte       "wk> ", 0
+s_pwo:      .byte       "wo> ", 0
+s_wake:     .byte       "wake "
+s_wakeoff:  .byte       "wake off"
+s_wake99:   .byte       "wake 99"
 s_pg1:      .byte       "g1> ", 0
 s_pg2:      .byte       "g2> ", 0
 s_pg3:      .byte       "g3> ", 0

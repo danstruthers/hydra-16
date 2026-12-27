@@ -1,17 +1,17 @@
 /*
-** wrope3.c - (dq0w) rope and grapples (wrope.c's the rest, HOUSE.md's), swapped part 95's: the drop a rope goes down or a
+** wrope3.c - (dq0w) rope and grapples (wrope.c's the rest, HOUSE.md's), swapped part rope_set's: the drop a rope goes down or a
 ** grapple's thrown up, a rope put in place by the R_*'s (wrope.h's), a grapple tied on, thrown up.
 */
 
 #pragma local-strings (on)
-#pragma code-name ("SW95CODE")
-#pragma rodata-name ("SW95RODATA")
+#pragma code-name ("SW_rope_set_CODE")
+#pragma rodata-name ("SW_rope_set_RODATA")
 
 #define RP_THROWN
 #include "wrope.h"
 
-void __fastcall__ make_own (unsigned i);        /* (Part 13's) */
-void __fastcall__ grow_below (unsigned char n); /* (Part 3's) */
+void __fastcall__ make_own (unsigned i);        /* (Part item_store's) */
+void __fastcall__ grow_below (unsigned char n); /* (Part dungeon_begin's) */
 unsigned __fastcall__ lay_body (unsigned char kind, unsigned char sn, unsigned x, unsigned y);
 
 #define ROPE_REACH      9                       /* (Feet: an end hanging lower than that's in reach, dq0w.c's SHAFT_REACH) */
@@ -35,7 +35,7 @@ static unsigned char rp_pit (void)
 /* The drop down from where the character stands (up: the height above it), the R_*'s: a shaft on its own square (the top of
 ** one going down; going up, one open to the sky its hold at the roof, no top on any stratum); in a pit, up, its edge; a
 ** ledge, or down a pit, beside it, the four ways, the way it faces first.  1, or 0 none */
-#pragma bss-name (push, "SW95RODATA")
+#pragma bss-name (push, "SW_rope_set_RODATA")
 #pragma static-locals (push, on)
 static unsigned char __fastcall__ rp_scan (unsigned char up)
 {
@@ -49,10 +49,10 @@ static unsigned char __fastcall__ rp_scan (unsigned char up)
 
     k = up;
     hub_map (0);
-    R_TSN = R_FSN = sn = HUB->pc_stratum;
-    R_TX = R_FX = x = HUB->pc_x;
-    R_TY = R_FY = y = HUB->pc_y;
-    h = HUB->pc_face & 6;
+    R_TSN = R_FSN = sn = HUB->pc.sn;
+    R_TX = R_FX = x = HUB->pc.x;
+    R_TY = R_FY = y = HUB->pc.y;
+    h = HUB->pc.face & 6;
     R_HEAD = 0;
     z = elev_at (sn, x, y);
     p = at (sn, x, y);
@@ -157,13 +157,13 @@ static unsigned char __fastcall__ rp_drop (unsigned char up)
     int d;
 
     if (!r && !up) {
-        r = well (WL_ROPE);                     /* (Down a well within reach: part 103's, 2026-11-06) */
+        r = well (WL_ROPE);                     /* (Down a well within reach: part well's, 2026-11-06) */
     }
     if (r == 2) {
         r = up ? R_TSN : R_FSN;
         if (!stratum_in (r)) {
             hub_map (0);
-            grow_below (HUB->pc_stratum);
+            grow_below (HUB->pc.sn);
         }
         d = STRATUM (R_TSN).datum;
         d -= STRATUM (R_FSN).datum;
@@ -222,26 +222,28 @@ static unsigned char rp_up (void)
     R_N = rp_carried (KI_ROPE);
     R_M = rp_carried (KI_GRAPPLE);              /* (Tied on, or not) */
     if (!R_N) {
-        return rp_no ("\nYou have no rope.");
+        return rp_no (SA_HAVE_NO_ROPE);
     }
     if (!R_M) {
-        return rp_no ("\nA rope alone won't catch: it wants a grapple.");
+        return rp_no (SA_ROPE_ALONE);
     }
     if (!rp_drop (1)) {
-        return rp_no ("\nThere's nothing above you here to catch on.");
+        return rp_no (SA_NOTHING_ABOVE);
     }
     if (R_HOW == RK_SKY && R_FEET <= ROPE_REACH) {
-        return rp_no ("\nIts mouth's in reach: climb up.");
+        return rp_no (SA_CLIMB_UP);
     }
     if ((R_HOW != RK_SKY && rp_on (R_TSN, R_TX, R_TY)) || rp_on (R_FSN, R_FX, R_FY)) {
-        return rp_no ("\nThere's a rope there already.");
+        return rp_no (SA_ROPE_THERE);
     }
     d = R_FEET * 2 / 5;
     for (band = 0; band < 4 && d > (GRAPPLE_THROWS << band); ++band) {
     }
     if (band == 4 || R_FEET > ROPE_FEET + ROPE_REACH) {
-        return rp_no ("\nThat's too high to throw it.");
+        return rp_no (SA_TOO_HIGH);
     }
+    handled = R_M;                              /* (The grapple never put away to free a hand for its rope: the hands'
+                                                **   rule's, part hands_free's, 2026-11-17) */
     if (reach_step (R_N, RS_TOOL)) {
         return IR_NO;
     }
@@ -252,11 +254,11 @@ static unsigned char rp_up (void)
     r = &HUB->slot[SLOT_WORLD];
     r->kind = RS_TEST;
     r->actor = 0;
-    r->a = P_THROW;
-    r->b = 0;
-    r->steps = -4 * (signed char) band;         /* (20 less a band) */
+    RS_TEST_PURPOSE (*r) = P_THROW;
+    RS_TEST_HOW (*r) = 0;
+    RS_TEST_STEPS (*r) = -4 * (signed char) band;         /* (20 less a band) */
     r = hub_ask (SLOT_WORLD);
-    g = r->grade;
+    g = RS_TEST_GRADE (*r);
     r->state = REQ_FREE;
     rp_noise (G_OK (g) ? 4 : 5);
     rp_new ();
@@ -264,11 +266,11 @@ static unsigned char rp_up (void)
         R_RUN = 0;
         R_AK = KI_GRAPPLE;
         hub_map (0);
-        R_SLIP = g != G_CS && !((unsigned char) HUB->now & 3);
+        R_SLIP = g != G_WELL && !((unsigned char) HUB->now & 3);
         rp_hang ();
-        put ("\nThe grapple flies up and catches, with a clang.");
+        rp_say (SA_CATCHES, "");
     } else {
-        put ("\nThe grapple flies up, finds nothing to bite on, and clatters back down.");
+        rp_say (SA_NO_CATCH, "");
     }
     hub_map (0);
     return rp_done (HUB->round);

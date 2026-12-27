@@ -71,8 +71,10 @@ songs/
 ```
 
 HydraOS's own card (`reborn/bin/sdcard.img`) has the SDK's samples (`/sd/0/sample`, the C ones in `/sd/0/sample/c`, the
-assembler's sources in `/sd/0/sample/as`), the games (`/sd/0/games`), the sample songs (`/sd/0/songs`),
-the benchmarks (`/sd/0/bench`) and the IDML tour (`/sd/0/pages`).
+assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among them
+the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers), the IDML
+tour (`/sd/0/pages`) and the games, programs that aren't the system's (`/sd/0/games`: with them `hmchar`, a HarnMaster character made, in C,
+HyForth and hylang, its files in `/sd/0/games/lib`).
 
 ---
 

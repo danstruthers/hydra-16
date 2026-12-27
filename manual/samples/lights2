@@ -1,0 +1,15 @@
+#!/bin/rc
+# lights2 - a traffic light whose order is a list at the top.  Each item is the
+# seconds to wait, then the pins to light: 2 is red, 3 amber, 4 green
+seq=('4 2' '1 2 3' '4 4' '1 3')
+fn on { echo 0 >/dev/gpio/$1 }
+fn off { echo 1 >/dev/gpio/$1 }
+fn step {
+	secs=$1
+	shift
+	for(p in 2 3 4) off $p
+	for(p in $*) on $p
+	sleep $secs
+}
+for(p in 2 3 4) { echo out $p >/dev/gpio/ctl; off $p }
+while(~ 1 1) for(s in $seq) step `{echo $s}

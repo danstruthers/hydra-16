@@ -9,29 +9,35 @@ the modules (the disk x: mount '#f' /rom x).
   lib/namespace   the default namespace: what's bound and mounted where.
                   init runs it as it starts, and a card's /lib/namespace
                   after it
-  lib/profile     what each shell runs as it starts (and a card's
-                  /lib/profile after it)
-  lib/forth       HyForth's libraries (REQUIRE finds them): its word sets,
-                  pre-compiled (REQUIRE tools.fl): coreext.fl, exception.fl,
-                  file.fl, facility.fl, string.fl, search.fl, tools.fl,
-                  double.fl, and hydra.fl (the sys- words, SH, RUN, banks);
-                  hydra.fs, the system's constants and error codes;
-                  startup.fs, what forth loads as it starts; and harn.fs,
-                  HarnMaster's characters and rules (lib harn)
+  lib/profile     what rc runs as it starts (rc -l): always this one
+  lib/shell       the shell init starts in each window (HyForth's, forth -l)
+  lib/windows     the windows' chrome, which init writes to #c/wctl
+  lib/forth       HyForth's libraries (lib and REQUIRE find them): its word
+                  sets, pre-compiled (coreext.fl ... numbers.fl, shell.fl);
+                  hydra.fs, the system's constants and error codes; the
+                  devices' libraries, in source (gpio.fs ... video.fs);
+                  startup.fs and profile.fs, what forth and forth -l run as
+                  they start; and harn.fs, HarnMaster's characters and rules
   lib/hylang      hylang's library (load finds a bare name there):
                   danlang's, globals.hl (in hylang as it starts, from its
-                  snapshot in the paged ROM), dice.hl and screen.hl; and
-                  harn.hl and harntest.hl, HarnMaster's characters and
-                  rules (use "harn")
+                  snapshot in the paged ROM), dice.hl, screen.hl, video.hl;
+                  the devices' (use "gpio" ...); login.hl and profile.hl,
+                  hylang -l's; and harn.hl, HarnMaster's (use "harn")
+  lib/basic       profile.bas, what basic -l runs as it starts
+  lib/as          as's include files: the SDK's, the number libraries' and
+                  the asm library's (the samples' sources are on the card,
+                  in /sd/0/sample/as)
+  lib/edit        help, edit's keys (its ^G)
+  lib/font        the screen's fonts, for /dev/vid/font
+  lib/bank        bankrun's exports, and hello.bp, a bank program to try
+                  with it (bankrun /rom/lib/bank/hello.bp one two)
   doc/api.md      the system calls, their registers and their errors
-  bin             programs read into RAM to run: mkfs, fsck, label, and
-                  grep and sort (in C); scom, a song (an rc script); bound
-                  at /bin after the RAM disks'
-  songs           songs for play: ZSM files, the Commander X16's (play
-                  /sd/0/songs/test.zsm)
-  sample          the SDKs' samples: hi, upper and tick in assembly; in
-                  sample/c, hello, upper, code, keys, tones, jukebox and
-                  ctest in C
+  bin             the tools, 46: 37 bank programs, 8 RAM programs (ed,
+                  edit, dis, db, calc, grep, sort and bankrun) and scom, a
+                  song (an rc script); bound at /bin after the RAM disks'
+                  and a card's
+  songs           scom.zsm, scom's song (play /rom/songs/scom.zsm); the
+                  others are on the card, in /sd/0/songs
 
 The modules in the paged ROM (the drivers, init, the programs) are under
 /dev/mod (#m), a file each.  Cards are under /sd (/sd/0 ... /sd/f), the RAM

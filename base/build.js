@@ -17,11 +17,17 @@
 // Only the kernel is built for a board: the modules ask the BIOS (BIOS_BOARD: hw.inc), so the paged ROM is one for both.
 // And first, once, the emulator's WebAssembly core (sim/core65/make.js: sim/lib/core65.js, in Git), built again only
 // when its source has changed and Rust is here (cargo, with the wasm32-unknown-unknown target); else the committed one.
-// All of it twice, once for each serial chip U3 can be (ACIA_CHIP, the kernel's alone: Rockwell's R65C51, WDC's
-// W65C51N), and the images named for the chip where the two builds' differ (tools/images.js): the BIOS ROM's,
-// bin/bios_rockwell.bin and bios_wdc.bin (a 1.8D board's bios18_rockwell.bin and bios18_wdc.bin).  The paged ROM comes out the same for both (its drivers ask the BIOS, and
-// the BIOS's checksums are fixed at 0: tools/biosimg.js), one file, bin/prom0.bin.  obj/ is the last build's: the Rockwell
-// one's, unless --acia wdc.
+// The kernel for each serial chip U3 can be (ACIA_CHIP, the kernel's alone: Rockwell's R65C51, WDC's W65C51N), the
+// rest once (since 2026-11-17, GAME-CRITIQUE.md's 7.2: the modules, the tests' and the paged ROM aren't told the
+// chip, and the paged ROM came out the same for both: its drivers ask the BIOS, and the BIOS's checksums are fixed
+// at 0, tools/biosimg.js), and the images named for the chip where they differ (tools/images.js): the BIOS ROM's,
+// bin/bios_rockwell.bin and bios_wdc.bin (a 1.8D board's bios18_rockwell.bin and bios18_wdc.bin); the paged ROM one
+// file, bin/prom0.bin.  --both builds everything for each
+// chip, as before, and names any other image that differs.  obj/ is the last build's: the Rockwell one's, unless
+// --acia wdc.
+// The assembler's runs are kept in obj/cache (tools/objcache.js: by a hash of everything each read), and a run whose
+// inputs are all as they were isn't run again: --no-cache runs every one (and keeps none), --clean empties the cache
+// first.
 // HydraOS (../reborn/build.js) runs this first, and builds its modules, its paged ROM and its SDKs with what this
 // gives: buildModule (a module, or a RAM program, with the base's includes: sdk/asm, include, obj/gen, lib),
 // assemble, the cc65 tools, the hardware test, readManifest (a rom.txt).
@@ -34,10 +40,12 @@
 // W65C02), not the 65C02's (Rockwell's) as 2.19's did.  reborn/build.js, old/build.js and the tools (sim/lib/hubown.js,
 // sim/tools/nprof.js) find the tools by tool () here, or the same way.
 //
-// Usage: node build.js [--acia rockwell|wdc] [--quiet]
-//   --acia: the chip whose build is the last, its objects left in obj/ for the tests (rockwell unless it's wdc: a WDC W65C51N, with its TDRE bug's workaround)
+// Usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]
+//   --acia: the chip whose build is the last, its objects left in obj/ for the tests (rockwell unless it's wdc: a WDC
+//   W65C51N, with its TDRE bug's workaround)
 // From Node: require('./build.js').buildBoth(opts) does the same, and gives what the last build made; build(opts)
-// builds for opts.acia alone, its images bin/bios.bin, bios18.bin, prom0.bin ... (buildBoth names them).
+// builds for opts.acia alone, its images bin/bios.bin, bios18.bin, prom0.bin ... (buildBoth names them); kernels(opts)
+// the BIOS ROMs alone.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -49,6 +57,7 @@ const bankcheck = require('./tools/bankcheck.js');
 const romimg = require('./tools/romimg.js');
 const images = require('./tools/images.js');
 const biosimg = require('./tools/biosimg.js');
+const objcache = require('./tools/objcache.js');
 
 const ROOT = __dirname;
 const at = (...p) => path.join(ROOT, ...p);
@@ -65,9 +74,23 @@ function tool(name) {
 }
 const CA65 = tool('ca65'), LD65 = tool('ld65');
 
+// A tool run; its errors thrown.  cc65 and ca65 are given the repository's files by their names from cwd (so what
+// they make names them so: the same wherever the tree is, objcache.js's relative), and run through the cache in
+// use, if there's one
 function run(exe, args, cwd = ROOT) {
-  try { execFileSync(exe, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] }); }
-  catch (e) { throw new Error(path.basename(exe) + ' ' + args.filter(a => /\.(s|c|cfg)$/.test(a)).join(' ') + ':\n' + ((e.stderr || '') + (e.stdout || '')).toString().trim()); }
+  const cache = objcache.current(), own = objcache.knows(exe), a = own ? objcache.relative(args, cwd) : args;
+  try {
+    if (cache && own) cache.run(exe, a, cwd);
+    else execFileSync(exe, a, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) { throw new Error(path.basename(exe) + ' ' + args.filter(a => /\.(s|c|cfg)$/.test(a)).join(' ') + ':\n' + ((e.stderr || '') + (e.stdout || '') || e.message).toString().trim()); }
+}
+// A tool's runs (each its arguments), in turn; those the cache in use hasn't run first side by side (objcache.js's
+// ahead: the runs then taken from it)
+function runAll(exe, list, cwd = ROOT) {
+  const cache = objcache.current();
+  if (cache && objcache.knows(exe) && list.length > 1)
+    try { cache.ahead(list.map(a => ({ exe, args: objcache.relative(a, cwd), cwd }))); } catch (e) { /* (Each run in turn, as ever) */ }
+  for (const a of list) run(exe, a, cwd);
 }
 const mkdir = d => fs.mkdirSync(d, { recursive: true });
 const sources = dir => fs.readdirSync(dir).filter(f => f.endsWith('.s')).sort().map(f => path.join(dir, f));
@@ -75,12 +98,10 @@ const sources = dir => fs.readdirSync(dir).filter(f => f.endsWith('.s')).sort().
 // Assemble files into objdir.  OUT: the objects
 function assemble(files, objdir, includes, defines) {
   mkdir(objdir);
-  return files.map(f => {
-    const o = path.join(objdir, path.basename(f, '.s') + '.o');
-    run(CA65, ['--cpu', 'W65C02', '-g', ...includes.flatMap(i => ['-I', i]), ...defines.flatMap(d => ['-D', d]),
-      '-l', o.replace(/\.o$/, '.lst'), '-o', o, f]);
-    return o;
-  });
+  const objs = files.map(f => path.join(objdir, path.basename(f, '.s') + '.o'));
+  runAll(CA65, files.map((f, i) => ['--cpu', 'W65C02', '-g', ...includes.flatMap(i => ['-I', i]), ...defines.flatMap(d => ['-D', d]),
+    '-l', objs[i].replace(/\.o$/, '.lst'), '-o', objs[i], f]));
+  return objs;
 }
 
 // The base's includes, for a module or a program: the SDK's (hydra.inc, made from spec/, and its core), the
@@ -107,9 +128,9 @@ function buildModule(dir, objdir, defines, ram = false, libs = {}, includes = IN
   const data = fs.readFileSync(bin);
   check.checkModule(name, data, ram ? 0x0800 : 0xA000);       // (Only the kernel writes T, V and W)
   if (!ram) {                                                   // (A module of banks: none uses another's directly)
-    const bad = bankcheck.check(fs.readFileSync(dbg, 'latin1'));
+    const bad = bankcheck.check(fs.readFileSync(dbg, 'latin1'), { root: ROOT });   // (Its sources named from here: run's)
     if (bad.length) throw new Error(name + ': an instruction in one bank uses a label in another (tools/bankcheck.js):\n' +
-      bad.map(b => '  ' + path.relative(ROOT, b.file) + ':' + b.line + ': bank ' + b.from + ', ' + b.label + ' bank ' + b.to + ': ' + b.text).join('\n'));
+      bad.map(b => '  ' + path.relative(ROOT, path.resolve(ROOT, b.file)) + ':' + b.line + ': bank ' + b.from + ', ' + b.label + ' bank ' + b.to + ': ' + b.text).join('\n'));
   }
   if (cfg === own) for (const [, lib] of fs.readFileSync(own, 'latin1').matchAll(/"%O\.(\w+)"/g)) {
     const file = path.join(objdir, lib + '.bin');               // (A library module of its own: NAME.bin, as any module)
@@ -156,16 +177,18 @@ function buildHwtest() {
 }
 const hwtest = () => fs.readFileSync(HWTEST_IMAGE);
 
-// A rom.txt: { init, modules: [names] }
+// A rom.txt: { init, modules: [names], game: [names] } ("game NAME": a game's module, in modules too, in its own
+// chip, U36: romimg.js's game)
 function readManifest(file) {
-  const m = { init: null, modules: [] };
+  const m = { init: null, modules: [], game: [] };
   fs.readFileSync(file, 'latin1').split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/;.*/, '').trim();
     if (!line) return;
     const [what, name] = line.split(/\s+/);
     if (what === 'init') m.init = name;
     else if (what === 'module') m.modules.push(name);
-    else throw new Error(file + ':' + (i + 1) + ': "init NAME" or "module NAME"');
+    else if (what === 'game') { m.modules.push(name); m.game.push(name); }
+    else throw new Error(file + ':' + (i + 1) + ': "init NAME", "module NAME" or "game NAME"');
   });
   return m;
 }
@@ -178,26 +201,32 @@ function kernel(opt, board, name) {
   const objs = assemble(kfiles, kobj, [at('include'), at('obj', 'gen'), at('kernel')], ['ACIA_CHIP=' + (opt.acia === 'wdc' ? 1 : 0), 'BOARD=' + board]);
   const link = path.join(kobj, 'pages.bin'), kdbg = path.join(kobj, 'bios.dbg'), lbl = path.join(kobj, 'bios.lbl');
   run(LD65, ['-C', at('kernel', 'bios.cfg'), '-o', link, '-m', path.join(kobj, 'bios.map'), '-Ln', lbl, '--dbgfile', kdbg, ...objs]);
-  const bad = bankcheck.kernelCheck(fs.readFileSync(kdbg, 'latin1'));      // (No page uses another's directly)
+  const bad = bankcheck.kernelCheck(fs.readFileSync(kdbg, 'latin1'), { root: ROOT });   // (No page uses another's directly)
   if (bad.length) throw new Error('the kernel: an instruction on one BIOS ROM page uses a label on another (tools/bankcheck.js; 100: the fixed page):\n' +
-    bad.map(b => '  ' + path.relative(ROOT, b.file) + ':' + b.line + ': page ' + b.from + ', ' + b.label + ' page ' + b.to + ': ' + b.text).join('\n'));
+    bad.map(b => '  ' + path.relative(ROOT, path.resolve(ROOT, b.file)) + ':' + b.line + ': page ' + b.from + ', ' + b.label + ' page ' + b.to + ': ' + b.text).join('\n'));
   return { link: fs.readFileSync(link), labels: fs.readFileSync(lbl, 'latin1') };
 }
 
 // A label file's addresses in the ROM (its constants, a board's values, left out)
 const romLabels = text => text.split(/\r?\n/).filter(l => /^al 00[EF]/.test(l) && !/ \.(TICK_LATCH|CHAR_CYCLES)$/.test(l)).sort().join('\n');
 
-function build(opt = {}) {
-  const say = opt.quiet ? () => {} : s => console.log(s);
+// The kernel for opt.acia's chip, for each board: the same addresses, so the tests and the tools read either's labels
+// (obj/kernel's).  OUT: the BIOS ROMs' images, by their files' names in bin/, written there too
+function kernels(opt = {}) {
   apigen.generate(ROOT);
   mkdir(at('bin'));
-
-  // The kernel, for each board: the same addresses, so the tests and the tools read either's labels (obj/kernel's)
   const k20 = kernel(opt, 0x80, 'kernel20'), k18 = kernel(opt, 0, 'kernel');
   if (romLabels(k20.labels) !== romLabels(k18.labels)) throw new Error('the kernel: its addresses are not the same for the two boards (BOARD: values may depend on it, no routine\'s length)');
-  const bios = biosimg.image18(k18.link);                     // (The 1.8D's: the checksums' table is its, the same for every BIOS)
-  fs.writeFileSync(at('bin', 'bios.bin'), biosimg.image20(k20.link));
-  fs.writeFileSync(at('bin', 'bios18.bin'), bios);
+  const out = { 'bios.bin': biosimg.image20(k20.link), 'bios18.bin': biosimg.image18(k18.link) };
+  for (const f of Object.keys(out)) fs.writeFileSync(at('bin', f), out[f]);
+  return out;
+}
+
+function build(opt = {}) {
+  const say = opt.quiet ? () => {} : s => console.log(s);
+
+  // The kernel, for each board (the 1.8D's: the checksums' table is its, the same for every BIOS)
+  const bios = kernels(opt)['bios18.bin'];
   fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ acia: opt.acia || 'rockwell' }) + '\n');
 
   buildHwtest();
@@ -231,30 +260,65 @@ const IMAGE_NAMES = /^(bios(18)?|prom\d+)(_(rockwell|wdc))?\.bin$/;
 function takeImages(dir, names) {
   const out = {};
   for (const f of fs.readdirSync(dir).filter(f => names.test(f) && !/_(rockwell|wdc)\./.test(f))) {
-    out[f] = fs.readFileSync(path.join(dir, f));
-    fs.rmSync(path.join(dir, f));
+    out[f] = images.retry(() => fs.readFileSync(path.join(dir, f)));
+    images.retry(() => fs.rmSync(path.join(dir, f)));
   }
   return out;
 }
 
-// The two builds, one for each serial chip, the other's first and opts.acia's (rockwell's) last, and the images
-// written for both (images.js).  dirs: each folder of images (the base's bin; HydraOS's adds its own) and its names.
-// OUT: the last build's result
+// The builds for both serial chips, the other's first and opts.acia's (rockwell's) last, and the images written for
+// both (images.js).  The other's is its BIOS ROMs alone (kernels: the kernel's alone is told the chip), its other
+// images the last's; with opt.both, a whole build for each, as before 2026-11-17 (each image the chip's own: the
+// check that the rest doesn't depend on the chip, any that differs named).  dirs: each folder of images (the base's
+// bin; HydraOS's adds its own) and its names; each one's bios.bin and bios18.bin are the BIOS ROMs'.  OUT: the last build's result
 function buildBoth(opt = {}, buildOne = build, dirs = [[at('bin'), IMAGE_NAMES]]) {
   const core = require('./sim/core65/make.js').make();         // (The emulator's core: said when it was built, or couldn't be)
   if (core) console.log(core);
   const last = opt.acia || 'rockwell';
   if (!images.ACIAS.includes(last)) throw new Error('--acia rockwell or wdc');
-  const order = [images.ACIAS.find(a => a !== last), last], made = dirs.map(() => ({}));
+  const other = images.ACIAS.find(a => a !== last), made = dirs.map(() => ({}));
+  const chip = a => a === 'wdc' ? 'WDC W65C51N' : 'Rockwell R65C51';
   let result;
-  for (const acia of order) {
-    if (!opt.quiet && acia !== last) console.log('(Built for the ' + (acia === 'wdc' ? 'WDC W65C51N' : 'Rockwell R65C51') + ' first: its images only)');
-    result = buildOne(Object.assign({}, opt, { acia, quiet: opt.quiet || acia !== last }));
-    dirs.forEach(([dir, names], i) => { made[i][acia] = takeImages(dir, names); });
+  if (opt.both) {
+    for (const acia of [other, last]) {
+      if (!opt.quiet && acia !== last) console.log('(Built for the ' + chip(acia) + ' first: its images only)');
+      result = buildOne(Object.assign({}, opt, { acia, quiet: opt.quiet || acia !== last }));
+      dirs.forEach(([dir, names], i) => { made[i][acia] = takeImages(dir, names); });
+    }
+    const differ = dirs.flatMap(([dir], i) => Object.keys(made[i][last]).filter(f => !/^bios(18)?\.bin$/.test(f) && made[i][other][f] &&
+      !made[i][other][f].equals(made[i][last][f])).map(f => (path.relative(process.cwd(), dir) || '.').split(path.sep).join('/') + '/' + f));
+    if (!opt.quiet) console.log(differ.length ? 'The chips\' builds differ past the BIOS ROM: ' + differ.join(', ') : 'The chips\' builds the same but the BIOS ROM');
+  } else {
+    if (!opt.quiet) console.log('(The kernel built for the ' + chip(other) + ' first: its BIOS ROM; the rest once, the same for both)');
+    const bios = kernels(Object.assign({}, opt, { acia: other }));
+    result = buildOne(Object.assign({}, opt, { acia: last }));
+    dirs.forEach(([dir, names], i) => {
+      made[i][last] = takeImages(dir, names);
+      made[i][other] = Object.assign({}, made[i][last], made[i][last]['bios.bin'] ? bios : {});
+    });
   }
   const files = dirs.map(([dir, names], i) => images.write(dir, made[i], names).map(f => (path.relative(process.cwd(), dir) || '.').split(path.sep).join('/') + '/' + f));
   if (!opt.quiet) console.log('Images (R65C51 and W65C51N): ' + files.flat().join(', '));
   return result;
+}
+
+// The cache the build's runs use (objcache.js): dir's (the one in use already, if it's dir's), emptied first if
+// opt.clean; none if opt.cache is false, or the environment's HYDRA_BUILD_CACHE is 0.  OUT: it, or null
+function useCache(dir, opt = {}) {
+  const off = opt.cache === false || process.env.HYDRA_BUILD_CACHE === '0', now = objcache.current();
+  if (!off && !opt.clean && now && path.resolve(now.dir) === path.resolve(dir)) return now;
+  const c = objcache.use(off ? null : dir);
+  if (c && opt.clean) c.clear();
+  return c;
+}
+// After a build: the cache held to its size; a line of what it did (or null, none)
+function cacheDone(c) {
+  if (!c) return null;
+  const s = c.stats;
+  let pruned = '';
+  try { const p = c.prune(); if (p.removed) pruned = '; ' + p.removed + ' old files of it removed'; } catch (e) { pruned = '; not pruned (' + e.message + ')'; }
+  return 'The cache (' + path.relative(process.cwd(), c.dir).split(path.sep).join('/') + '): ' + s.hits + ' runs taken from it, ' + s.runs + ' run (' + s.kept + ' kept' +
+    (s.unkept ? ', ' + s.unkept + ' not: HYDRA_BUILD_CACHE_DEBUG=1 says why' : '') + '), ' + s.plain + ' run outside it' + pruned;
 }
 
 if (require.main === module) {
@@ -262,8 +326,14 @@ if (require.main === module) {
   for (let i = 0; i < a.length; i++) {
     if (a[i] === '--acia') opt.acia = a[++i];
     else if (a[i] === '--quiet') opt.quiet = true;
-    else { console.error('usage: node build.js [--acia rockwell|wdc] [--quiet]'); process.exit(2); }
+    else if (a[i] === '--both') opt.both = true;
+    else if (a[i] === '--no-cache') opt.cache = false;
+    else if (a[i] === '--clean') opt.clean = true;
+    else { console.error('usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]'); process.exit(2); }
   }
+  const c = useCache(at('obj', 'cache'), opt);
   try { buildBoth(opt); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
+  const said = cacheDone(c);
+  if (said && !opt.quiet) console.log(said);
 }
-module.exports = { build, buildBoth, takeImages, IMAGE_NAMES, buildModule, packable, relinkModule, assemble, run, tool, sources, readManifest, hwtest, moduleCfg, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };
+module.exports = { build, buildBoth, kernels, takeImages, IMAGE_NAMES, buildModule, packable, relinkModule, assemble, run, tool, sources, readManifest, hwtest, moduleCfg, useCache, cacheDone, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };

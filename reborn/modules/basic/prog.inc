@@ -46,6 +46,62 @@ erl_has:    .res        1
 
 .segment "CODE5"
 
+; BASIC's start, what's its own but once (main.inc's: the first bank's room): the text's memory; -l; whether stdin is the
+; console; the banner, the console's, not a script's (as forth's and hylang's)
+start_up:
+            jsr         text_init
+            lda         argp                                ; (-l: a login shell)
+            ora         argp + 1
+            beq         @opts
+            lda         (argp)
+            cmp         #'-'
+            bne         @opts
+            ldy         #2
+            lda         (argp),y
+            bne         @opts
+            dey
+            lda         (argp),y
+            cmp         #'l'
+            bne         @opts
+            inc         login
+            lda         argp
+            clc
+            adc         #3
+            sta         argp
+            bcc         @opts
+            inc         argp + 1
+@opts:
+            LDR         r0, sr_buf                          ; (stdin the console?)
+            lda         #0
+            jsr         FSTAT
+            bcs         :+
+            lda         sr_buf + SR_DEV
+            cmp         #'k'                                ; (The screen's)
+            beq         @tty
+            cmp         #'c'
+            bne         :+
+@tty:
+            inc         interactive
+:
+            lda         interactive
+            beq         @done
+            lda         argp                                ; (A script's: none)
+            ora         argp + 1
+            beq         @greet
+            lda         (argp)
+            bne         @done
+@greet:
+            ldx         #0
+:
+            lda         s_banner,x
+            beq         @done
+            jsr         out_byte
+            inx
+            bra         :-
+@done:
+            rts
+s_banner:   .byte       "HyBASIC (QuickBASIC's kind), BYE to end", LF, 0
+
 ; The text emptied
 text_init:
             stz         t0

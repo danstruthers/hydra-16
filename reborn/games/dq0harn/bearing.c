@@ -10,7 +10,7 @@
 ** the other, or a north astray anywhere).
 */
 
-#pragma code-name ("OV5CODE")                 /* (Overlay 5's, beside part 2's image: 2026-10-27, overlay 3's room */
+#pragma code-name ("OV5CODE")                 /* (Overlay 5's, beside part names's image: 2026-10-27, overlay 3's room */
 #pragma rodata-name ("OV5RODATA")             /*   for the denizens' gear) */
 
 #include <dice.h>
@@ -19,12 +19,10 @@
 #include "../dq0/rs.h"
 #include "dq0harn.h"
 
-unsigned long bseed;                            /* (The bearings' dice: rshouse.h's) */
 unsigned char bway;                             /* (A failure's d8 less one, 0-7: the world's, a drift's way, or where
                                                 **   a north astray lies) */
 
-#define RS_HOUSE_BEARING
-#include "../dq0/rshouse.h"
+#include "../dq0/rshouse.h"                   /* (The bearings' dice, bdice: hbdice.c's, this overlay's) */
 
 /* A skill's mastery for its test (test_sk's, dq0harn.c's: one not opened at its opening level, less its penalty) */
 static int __fastcall__ level (unsigned char sk)
@@ -57,7 +55,7 @@ signed char __fastcall__ o_bearing_of (signed char steps)
         return g;
     }
     if (pc.att[HARN_SP] == HARN_KHU) {
-        return G_CS;                            /* (It knows north: no test) */
+        return G_WELL;                            /* (It knows north: no test) */
     }
     bdice ();
     g = grade (harn_test ((a > m ? a : m) + STEP_PCT * steps));

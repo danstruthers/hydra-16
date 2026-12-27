@@ -2,7 +2,8 @@
 ** dq0life.c - Dingus Quest Zero between its dungeons (DUNGEON.md's a character's life): run by the game (main.c's s_life) as
 ** it starts with a save's folder and no dungeon going on in it, before anything of the game's.  It keeps the record of the
 ** life (../dq0/life.h; the program's in lib/dq0): a life begun, or the last dungeon's end recorded and the next one begun: its seed, its date, its
-** folder.  What passes between dungeons is dq0acct's, the program beside it (the plan's steps 4 to 6), run from here; the life's
+** folder.  What passes between dungeons is the account's (../dq0/rsmeta.h's table: the engine's account linked
+** with the ruleset's part of it, HarnMaster's dq0acct, the null ruleset's dq0nacct; the plan's steps 4 to 6), run from here; the life's
 ** account, as it ends, dq0end's.  It's a program of its own, in no task's way, and small: every new life with a folder reads it.
 **
 ** dq0life -d folder [-s seed] [-l libdir]
@@ -27,6 +28,7 @@
 #include "../dq0/hub.h"
 #include "../dq0/life.h"
 #include "../dq0/theme.h"
+#include "../dq0/rsmeta.h"                   /* (The rulesets' table: each one's program for the time between) */
 #include "../dq0w/outfit.h"                 /* (kit.dat's struct kitrec: the clues carried out) */
 
 #define TOP_MAX         31                      /* (The hub's savedir holds 38: this, then "/d65535") */
@@ -41,47 +43,24 @@ static char path[56], dir[40];
 static char buf[256];
 static const char* top;
 
-static void __fastcall__ die (const char* why)
-{
-    write (2, "dq0life: ", 9);
-    write (2, why, strlen (why));
-    write (2, "\n", 1);
-    exit (1);
-}
-
-static const char* __fastcall__ in_ (const char* folder, const char* name)
-{
-    strcpy (path, folder);
-    strcat (path, "/");
-    strcat (path, name);
-    return path;
-}
-
-static unsigned long __fastcall__ num (const char* s)
-{
-    unsigned long n = 0;
-
-    for (; *s >= '0' && *s <= '9'; ++s) {
-        n = n * 10 + *s - '0';
-    }
-    return n;
-}
-
-/* Dungeon n's seed, by the life's: the life's own the first's (a game begun with dq0 -s has that seed's dungeon); a seed under
-** 65,536 goes on with seeds under it (the stand-in themes': main.c's history), one over goes on over it */
-static unsigned long __fastcall__ seed_of (unsigned long s, unsigned n)
-{
-    unsigned long x;
-
-    if (n <= 1) {
-        return s;
-    }
-    x = s + n * 2654435761UL;
-    x ^= x >> 15;
-    x *= 40503UL;
-    x ^= x >> 13;
-    return s < 65536UL ? x & 0xFFFF : x | 0x10000UL;
-}
+/* The meta programs' library (../dq0/meta/meta.c): the fault said, a path, a number, dungeon n's seed by the life's, a
+** program run and its arguments */
+#define META_NAME       "dq0life"
+#define META_FAIL
+#define META_PATH
+#define META_NUM
+#define META_SEED
+#define META_RUN
+#define META_ARG
+#define META_ARGN
+#include "../dq0/meta/meta.c"
+#undef META_FAIL
+#undef META_PATH
+#undef META_NUM
+#undef META_SEED
+#undef META_RUN
+#undef META_ARG
+#undef META_ARGN
 
 /* A theme written by hand left in the save's folder (theme.txt: dq0d's THEME_FILE, the factions' lines) is the new dungeon's, and
 ** so is the rumour followed (quest.txt, dq0acct's: a part-written theme, themegen's to fill out): moved into its folder */
@@ -93,7 +72,7 @@ static void __fastcall__ theme_in (const char* name)
         return;
     }
     if ((out = open (in_ (dir, name), O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0) {
-        die ("can't write the dungeon's theme");
+        fail ("can't write the dungeon's theme");
     }
     while ((n = read (in, buf, sizeof buf)) > 0) {
         write (out, buf, n);
@@ -128,7 +107,7 @@ static unsigned char next_is (void)
     if ((fd = open (in_ (dir, "game.dat"), O_RDONLY)) < 0) {
         return L.h.dungeon > 1 ? WH_AGAIN : WH_LIFE;
     }
-    y = read (fd, &sv, sizeof sv) == sizeof sv && sv.magic == SAVE_MAGIC && sv.version == SAVE_VER && sv.q.done &&
+    y = read (fd, &sv, sizeof sv) == sizeof sv && SAVE_IS (sv) && sv.q.done &&
         sv.q.done != END_DIED;
     close (fd);
     return y ? WH_NEXT : WH_LIFE;
@@ -139,7 +118,7 @@ static void record_write (void)
     int fd;
 
     if ((fd = open (in_ (top, LIFE_FILE), O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0 || write (fd, &L, sizeof L) != sizeof L) {
-        die ("can't write the record of the life");
+        fail ("can't write the record of the life");
     }
     close (fd);
 }
@@ -149,43 +128,41 @@ static void record_write (void)
 static int __fastcall__ run (const char* lib, const char* name, unsigned char with_lib)
 {
     static char p[64], a[128];
-    static struct hy_regs r;
     char* q = a;
 
     strcpy (p, lib);
     strcat (p, name);
-    if (with_lib == 2) {
-        strcpy (q, "-q");
-        strcpy (q += 3, "-p");                  /* (Its dots: no silence, as the game's start has none) */
-        strcpy (q += 3, "-r");
-        strcpy (q += 3, "3");
-        strcpy (q += 2, "-s");
-        ultoa (seed_of (L.h.seed, L.h.dungeon) ^ 0x52554D52UL, q += 3, 10);
-        q += strlen (q) + 1;
+    if (with_lib == 2) {                        /* (Its dots: no silence, as the game's start has none) */
+        q = argn (arg (arg1 (arg1 (q, "-q"), "-p"), "-r", "3"), "-s", seed_of (L.h.seed, L.h.dungeon) ^ 0x52554D52UL);
+        if (*sv.world) {                        /* (In the last dungeon's world: ../dq0/WORLDS.md's) */
+            q = arg (q, "-w", sv.world);
+        }
     }
-    strcpy (q, with_lib == 2 ? "-o" : "-d");
-    q += 3;
-    strcpy (q, top);
-    q += strlen (q) + 1;
+    q = arg (q, with_lib == 2 ? "-o" : "-d", top);
     if (with_lib) {
-        strcpy (q, "-l");
-        q += 3;
-        strcpy (q, lib);
-        q += strlen (q) + 1;
+        q = arg (q, "-l", lib);
     }
     *q = 0;
-    r.a = 0;                                    /* (Its fds: this one's 0, 1 and 2) */
-    r.r[0] = (unsigned) p;
-    r.r[1] = (unsigned) a;
-    if (hy_call (HY_SPAWN, &r)) {
-        return -1;
-    }
-    r.r[0] = 0;
-    return hy_call (HY_WAIT, &r) ? -1 : r.x;
+    return meta_run (p, a);
 }
 
-/* The time between: dq0acct run on the record as it's been written, the record read again: its date on, or the life over */
-static void __fastcall__ between (const char* lib)
+/* The program a ruleset has for the time between (rsmeta.h's table, by its referee: game.dat's), 0 none */
+static const char* __fastcall__ accounts_of (const char* referee)
+{
+    static const struct rsmeta rs[] = RULESETS;
+    unsigned char k;
+
+    for (k = 0; k < sizeof rs / sizeof rs[0]; ++k) {
+        if (!strcmp (rs[k].referee, referee)) {
+            return rs[k].accounts;
+        }
+    }
+    return 0;
+}
+
+/* The time between: the ruleset's own program for it (accounts_of's: dq0acct, dq0nacct) run on the record as it's been
+** written, the record read again: its date on, or the life over */
+static void __fastcall__ between (const char* lib, const char* acct)
 {
     int t, fd;
 
@@ -194,9 +171,9 @@ static void __fastcall__ between (const char* lib)
     if (L.h.seed >= 65536UL) {
         run (lib, "/../../themegen", 2);
     }
-    t = run (lib, "/../acct/dq0acct", 1);
+    t = run (lib, acct, 1);
     if (t != 0 && t != 2) {
-        die ("the time between failed");
+        fail ("the time between failed");
     }
     if ((fd = open (in_ (top, LIFE_FILE), O_RDONLY)) >= 0) {
         read (fd, &L, sizeof L);
@@ -213,7 +190,7 @@ static void __fastcall__ between (const char* lib)
 static void ended (void)
 {
     unsigned n = L.h.dungeon;
-    unsigned long t = 0;
+    unsigned long t = 0, b;
     int fd;
 
     dungeon_dir (n);
@@ -230,8 +207,17 @@ static void ended (void)
     if (sv.pace >> 7) {
         L.h.flags |= LF_HARD;                   /* (Hard mode goes on with the life, the fight soak's: dq0 -H said once) */
     }
-    L.h.date += (t + ((unsigned) L.h.dseed % 24) * 36000UL) / TENTHS_DAY + 1;
+    t += ((unsigned) L.h.dseed % 24) * 36000UL; /* (The end, after the midnight that began its date) */
+    b = (t / TENTHS_DAY + 1) * TENTHS_DAY;      /*   and the next date's midnight */
+    L.h.date += t / TENTHS_DAY + 1;
     L.h.dungeon = n + 1;
+    L.h.fast = 0;                               /* (A vow of fasting it kept as it ended (its save's plain, life.h's): its
+                                                **   end after the new date's midnight, if it's past it: the user's,
+                                                **   2026-11-11) */
+    t += (sv.plain >> 1) * FAST_STEP;
+    if (sv.plain >> 1 && t > b) {
+        L.h.fast = (unsigned char) ((t - b + FAST_STEP - 1) / FAST_STEP);
+    }
 }
 
 /* ---- The clues carried out (the plan's step 10; life.h's): dungeon n's (its folder's clues.dat, the UI's, a record a rule) that
@@ -273,10 +259,10 @@ static void __fastcall__ clues_out (unsigned n)
 
     remove (in_ (top, "heard.txt"));          /* (The last time's rumour, heard then: a new one only of a clue read now) */
     dungeon_dir (n);
-    if ((fd = open (in_ (dir, CLUES_FILE), O_RDONLY)) < 0) {
+    if ((fd = open (in_ (dir, CLUE_FILE), O_RDONLY)) < 0) {
         return;
     }
-    if ((tf = open (in_ (top, CLUES_FILE), O_RDWR | O_CREAT, 0644)) < 0) {
+    if ((tf = open (in_ (top, CLUE_FILE), O_RDWR | O_CREAT, 0644)) < 0) {
         close (fd);
         return;
     }
@@ -362,9 +348,10 @@ static void __fastcall__ clues_out (unsigned n)
 
 int main (int argc, char* argv[])
 {
-    unsigned long seed = 0;
+    unsigned long seed = 0, b;
     unsigned char i, given = 0;
     const char* lib = 0;
+    const char* acct;
     int fd;
 
     for (i = 1; i < argc; ++i) {
@@ -376,11 +363,11 @@ int main (int argc, char* argv[])
         } else if (!strcmp (argv[i], "-l") && i + 1 < argc) {
             lib = argv[++i];
         } else {
-            die ("usage: dq0life -d folder [-s seed] [-l libdir]");
+            fail ("usage: dq0life -d folder [-s seed] [-l libdir]");
         }
     }
     if (!top || strlen (top) > TOP_MAX) {
-        die ("the save's folder's name is too long");
+        fail ("the save's folder's name is too long");
     }
     mkdir (top, 0755);                          /* (It may be there already) */
     i = next_is ();
@@ -394,9 +381,13 @@ int main (int argc, char* argv[])
             L.h.flags |= LF_BETWEEN;
             record_write ();
         }
-        /* (The time between, HarnMaster's alone: a game of another ruleset's goes on, as it did) */
-        if (lib && !strcmp (sv.referee, "dq0harn")) {
-            between (lib);
+        /* (The time between, the ruleset's own program's: a ruleset with none, its game goes on, as it did) */
+        if (lib && (acct = accounts_of (sv.referee)) != 0) {
+            b = L.h.date;
+            between (lib, acct);
+            if (L.h.date != b) {
+                L.h.fast = 0;                   /* (A day or more between: a vow of fasting's day is up, life.h's) */
+            }
         }
         L.h.flags &= ~LF_BETWEEN;
     } else {                                    /* (A new life: no kit to take up, its outfit's drawn) */
@@ -406,7 +397,7 @@ int main (int argc, char* argv[])
             close (fd);
         }
         remove (in_ (top, "kit0.dat"));
-        remove (in_ (top, CLUES_FILE));         /* (The clues and the rumour of the life that's over) */
+        remove (in_ (top, CLUE_FILE));         /* (The clues and the rumour of the life that's over) */
         remove (in_ (top, "heard.txt"));
         remove (in_ (top, "quest.txt"));        /* (A rumour followed by the life that's over) */
         if (!given) {

@@ -2,13 +2,13 @@
 ** gear.c - (overlay 3, the referee's: called through bank.s's stubs) the character's gear in a fight (and since
 ** 2026-10-27 the denizens', their things told: the outfits' gear, below): what it strikes
 ** with and blocks with (what it holds: RS_EQUIP's marks, the tools' keys; its own hands, feet and head, the Unarmed
-** skill's, as it's asked: the hub's pc_strike), and the armour it wears.
+** skill's, as it's asked: RS_ATTACK's strike), and the armour it wears.
 **
 ** Its weapons are the book's where it has them (Combat 3: a knife the dagger, a blade the broadsword, a torch a
 ** stick; a hand, a foot, a head the book's unarmed rows, by Unarmed), the tools' the game's; the best it holds by its
 ** attack mastery (its skill's EML and the weapon's attack class), its fists if it holds none.  A punch is the better
 ** for gauntlets, a kick for hobnailed boots (a point of impact: the book's "enhanced", Skills 18; the game's
-** numbers).  A thing named (the hub's pc_strike, SK_OF: the user's, 2026-10-22, "A bar should just be treated as a
+** numbers).  A thing named (RS_ATTACK's strike, SK_OF: the user's, 2026-10-22, "A bar should just be treated as a
 ** club or stick, no?") strikes and no other: a weapon of the table's as itself (by its kind's key), anything else as
 ** the book treats a thing swung that isn't a melee weapon (Combat 8: a bow in melee a stick, a staff or a club), by its
 ** kind's data (rshouse.h's, the house's): a light thing the book's stick, a hefty one its club; nothing named, what it
@@ -16,7 +16,7 @@
 ** (pc_wield's).  Armour (Combat 4-5) by its pieces: each one's material's protection where it covers, a poor piece
 ** (quality 0-2) a point less, a fine one (7-9) a point more; footwear's soles their own (what a kick at a thing does
 ** to the foot: the game's).  Each thing it holds the worse for its hand (slice 4.1b's: RS_EQUIP's marks, the hub's
-** pc_shand for the thing that strikes): in one hand, the book's one-handed penalty (Combat 3's HM: a spear's, a staff's
+** RS_ATTACK's hand for the thing that strikes): in one hand, the book's one-handed penalty (Combat 3's HM: a spear's, a staff's
 ** 10); in the off hand a weapon's special penalty, 10, but a shield's, none if it's ambidextrous (Combat 3); its arm's
 ** hurt, the house's (each level of the injuries to that arm a step, in both hands the worse arm's); a useless arm's
 ** thing none of its (the world's to put down).
@@ -106,7 +106,6 @@ static int __fastcall__ eml (harn_char* c, unsigned char sk)
 }
 
 /* What a thing swung does, by its kind's data (rshouse.h's: the house's, every ruleset's) */
-#define RS_HOUSE_SWING  swing
 #include "../dq0/rshouse.h"
 
 /* The weapon a thing is (its kind, wk): the table's by its key; else what the book treats a thing swung as, by the
@@ -120,7 +119,7 @@ static unsigned char row_of (void)
             return j;
         }
     }
-    j = swing (&wk);
+    j = HOUSE_SWING (&wk);
     return j == IM_SOFT ? SOFT : j == IM_LIGHT ? STICK : CLUB;
 }
 
@@ -270,13 +269,13 @@ unsigned char __fastcall__ o_wq_of (const struct side* s, unsigned char att)
 
     if (s->b) {
         k = (s->who - 1) & 7;
-        if (s->part != 0xFF && (att || !(R->c & AF_SHIELD))) {
+        if (s->part != 0xFF && (att || !(RS_ATTACK_AF (*R) & AF_SHIELD))) {
             return 0;
         }
         if (dwr[k] == 0xFF) {
             return 0;
         }
-        if (!att && (R->c & AF_SHIELD)) {
+        if (!att && (RS_ATTACK_AF (*R) & AF_SHIELD)) {
             j = dsh[k];
             q = dsq[k];
         } else {
@@ -303,6 +302,8 @@ unsigned char __fastcall__ o_wq_of (const struct side* s, unsigned char att)
 /* A block's Weapon Damage, weapon against weapon (the book's, Combat 12: the lower quality tested first, the attacker's at a tie, the
 ** other only if that holds; three dice over it, destroyed; fight.c's sides A and D): by a die of its own, so the game's others roll as
 ** they would.  1 the attacker's broken, 2 the defender's, 0 none */
+#pragma code-name (push, "OV6CODE")             /* (Overlay 6's: overlay 3's room, fix3, 2026-11-25) */
+#pragma rodata-name (push, "OV6RODATA")
 static unsigned ws;
 
 static unsigned char __fastcall__ over (unsigned char q)
@@ -318,7 +319,7 @@ static unsigned char __fastcall__ over (unsigned char q)
 
 unsigned char o_w_damage (void)
 {
-    unsigned char a = o_wq_of (&A, 1), d = o_wq_of (&D, 0);
+    unsigned char a = wq_of (&A, 1), d = wq_of (&D, 0);
 
     if (!a || !d || nobreak) {
         return 0;
@@ -328,6 +329,8 @@ unsigned char o_w_damage (void)
     }
     return over (a) ? 1 : over (d) ? 2 : 0;
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* Actor k's blow, its things told (fight.c's beast_side: s's aml its kind's own weapon's, s's word its word): the
 ** weapon it holds (none, or let fall: its fists, ten less); and the shield it holds, if it does (its row in s's dslot,
@@ -383,6 +386,11 @@ unsigned char __fastcall__ o_den_armour (unsigned char k, unsigned char loc, uns
 ** the thing named, its kind in wk, and no other, its words its name, a soft one its fists (the world never asks it);
 ** else that part of it), its block (the best of what it holds, its weapon or its shield; else a bare arm) and each
 ** thing that blocks (a round's defences, fight.c's: each blocks one foe a round), its dodge */
+#pragma bss-name (push, "OV3RODATA")           /* (Its bank's, kept: the main RAM's room) */
+static unsigned char rok, rgen, trow[NTOOLS];   /* (Each slot's row in weapons, NWEAPONS none, 0xFF not yet found: as
+                                                **   what's to hand was at tgen, the skeleton's; a blow's sides the
+                                                **   table searched once, not each round, speed11's) */
+#pragma bss-name (pop)
 void __fastcall__ o_pc_side (struct side* s)
 {
     const struct weapon* w;
@@ -403,7 +411,15 @@ void __fastcall__ o_pc_side (struct side* s)
         if (!tools[k][0] || !(tflag[k] & T_HELD) || ((h = tflag[k] & (T_LEFT | T_RIGHT)) & dead)) {
             continue;
         }
-        for (j = NUNARMED; j < NWEAPONS && strcmp (weapons[j].key, tools[k]); ++j) {
+        if (!rok || rgen != tgen) {             /* (What's to hand changed since: every slot's row to find again) */
+            rok = 1;
+            rgen = tgen;
+            memset (trow, 0xFF, sizeof trow);
+        }
+        if ((j = trow[k]) == 0xFF) {
+            for (j = NUNARMED; j < NWEAPONS && strcmp (weapons[j].key, tools[k]); ++j) {
+            }
+            trow[k] = j;
         }
         if (j == NWEAPONS) {
             continue;
@@ -428,7 +444,7 @@ void __fastcall__ o_pc_side (struct side* s)
         named = 1;
         best = j;
         att = eml (&pc, weapons[j].sk) + weapons[j].wac - hand_pen ((pc_hand & IH_LEFT ? T_LEFT : 0) |
-            (pc_hand & IH_RIGHT ? T_RIGHT : 0), j);    /* (In the hand that holds it, the hub's pc_shand) */
+            (pc_hand & IH_RIGHT ? T_RIGHT : 0), j);    /* (In the hand that holds it, RS_ATTACK's hand) */
         for (s->aslot = BARE_ARM, k = 0; k < NTOOLS; ++k) {
             if (wk.tool[0] && !strcmp (tools[k], wk.tool)) {
                 s->aslot = k;
@@ -470,21 +486,21 @@ void __fastcall__ o_pc_side (struct side* s)
 ** mastery; at a thing the tool that hits it hardest, not a weapon a thing would spoil), put in the reply's words */
 void __fastcall__ o_pc_wield (struct req* q)
 {
-    unsigned char k, j, at = q->b, soft = 2;
+    unsigned char k, j, at = RS_WIELD_THING (*q), soft = 2;
     int v, top;
     const char* key = 0;
 
-    q->result = 0;
+    RS_WIELD_WHICH (*q) = 0;
     for (k = 0; k < 2; ++k) {
-        if (q->x[k]) {
-            kind_in (q->x[k]);
+        if (RS_WIELD_HELD (*q)[k]) {
+            kind_in (RS_WIELD_HELD (*q)[k]);
             if ((j = row_of () == SOFT) < soft) {
                 soft = j;
-                q->result = k + 1;
+                RS_WIELD_WHICH (*q) = k + 1;
             }
         }
     }
-    if (q->result) {
+    if (RS_WIELD_WHICH (*q)) {
         return;
     }
     top = worth (0, at);                        /* (Its bare hands': a fist's) */
@@ -500,10 +516,10 @@ void __fastcall__ o_pc_wield (struct req* q)
     put (key ? key : "");                       /* (Its words: "" none, the reply's text cleared) */
 }
 
-#pragma code-name (push, "OV5CODE")             /* (Overlay 5's: overlay 3's room, 2026-11-03) */
-#pragma rodata-name (push, "OV5RODATA")
+#pragma code-name (push, "OV7CODE")             /* (Overlay 7's: overlay 5's room for part names's, one15c's; overlay 3's room, 2026-11-03) */
+#pragma rodata-name (push, "OV7RODATA")
 /* The hands that let go of what side s fumbled (the melee table's fumble: rs.h's DH_*, the referee's X_DROP's; 0 none):
-** the character's attack's thing (its slot's hand; a thing named, the hub's pc_shand's) or its block's (att 0); a
+** the character's attack's thing (its slot's hand; a thing named, RS_ATTACK's hand's) or its block's (att 0); a
 ** creature's weapon, held, in its right; a part of it (a fist, a bite) none */
 unsigned char __fastcall__ o_fumbled (const struct side* s, unsigned char att)
 {
@@ -533,7 +549,7 @@ unsigned char __fastcall__ o_wound_drops (const struct side* t, unsigned char lo
 
 /* The character's defences in a round (the user's, 2026-10-20; HOUSE.md's): each thing that blocks blocks one foe a
 ** round (a shield one, a sword another), a bare arm's too, the dodge one; a counterstrike only on command (its stance,
-** D_COUNTER), what it strikes with then spent for the round as a block would be; a foe met this round meets the
+** D_OWN), what it strikes with then spent for the round as a block would be; a foe met this round meets the
 ** same again.  To whom each went (the foe's who, 0 none yet), by the slot in tools of what blocked (BARE_ARM a bare
 ** arm's), the dodge last; and how (HARN_*).  The round from the first blow at it after the last one ended */
 #define DODGED          (BARE_ARM + 1)
@@ -563,8 +579,15 @@ unsigned char __fastcall__ o_pc_defence (struct side* d, unsigned char f, unsign
     }
     for (s = 0; s <= DODGED && used[s] != f; ++s) {
     }
+    if (s < NTOOLS && !(tflag[s] & T_HELD)) {   /* (A foe met this round by a thing it no longer holds (let fall, put
+                                                **   away): that defence gone, another chosen from what it holds now;
+                                                **   not the thing's skill marked for a bare arm's block, its torch let
+                                                **   fall: Ac3, dq0grapple's "Club", fix3, 2026-11-25) */
+        used[s] = 0;
+        s = DODGED + 1;
+    }
     if (s > DODGED) {                           /* (A foe not met yet this round) */
-        if (stance == D_COUNTER && !used[d->aslot]) {
+        if (stance == D_OWN && !used[d->aslot]) {
             s = d->aslot;
             how = HARN_COUNTER;
         } else {
@@ -645,11 +668,11 @@ void __fastcall__ o_hit_thing (struct req* q, struct side* s)
 {
     static unsigned char hq[offsetof (struct req, text)];   /* (The harm's request: but its text) */
 #define h   (*(struct req*) hq)
-    unsigned char res[4], k, lv, n, asp = 0, run = q->c, a, pull = q->w2 & RS_SHORT;
+    unsigned char res[4], k, lv, n, asp = 0, run = RS_ATTACK_RUN (*q), a, pull = RS_ATTACK_FLAGS (*q) & RS_SHORT;
     int imp, v, top = -100;
 
-    memcpy (res, q->x, sizeof res);
-    memset (q->x, 0, sizeof q->x);
+    memcpy (res, RS_ATTACK_RESIST (*q), sizeof res);
+    memset (RS_ATTACK_EFFECTS (*q), 0, sizeof RS_ATTACK_EFFECTS (*q));
     if (q->actor) {
         s->part = 0xFF;                         /* (A creature's: its own weapon or body, never hurt by it, the
                                                 **   house's: fight.c's beast_side) */
@@ -665,33 +688,33 @@ void __fastcall__ o_hit_thing (struct req* q, struct side* s)
     lv = harn_test (s->aml);
     n = s->part != 0xFF && lv <= HARN_MF ? 0 : HARN_R_DICE (harn_melee_result (HARN_IGNORE, lv, 0));
     imp = n ? dice (n, 6) + s->imp[asp] : 0;
-    q->w1 = imp > res[asp] ? imp - res[asp] : 0;
-    q->b = asp;
-    q->c = 0;
-    q->w2 = 0;
-    q->result = s->part != 0xFF ? 2 : 0;
+    RS_ATTACK_HARM (*q) = imp > res[asp] ? imp - res[asp] : 0;
+    RS_ATTACK_ASPECT (*q) = asp;
+    RS_ATTACK_WORST (*q) = 0;
+    RS_ATTACK_OUT (*q) = 0;
+    RS_ATTACK_STRUCK (*q) = s->part != 0xFF ? 2 : 0;
     if (!q->actor && !nobreak && n && res[0] && res[1] >= 4 && (v = wq_of (s, 1)) != 0 && dice (3, 6) > v) {
-        q->a = fumbled (s, 1);                  /* (A weapon on something hard (a thing that stands up to blows, iron or
+        RS_ATTACK_DROP (*q) = fumbled (s, 1);                  /* (A weapon on something hard (a thing that stands up to blows, iron or
                                                 **   stone): the book's Weapon Damage, the dice over its quality: broken) */
-        q->result |= 8;
+        RS_ATTACK_STRUCK (*q) |= 8;
     }
     put (s->word);
     if (s->part != 0xFF && lv == HARN_CF) {     /* (Gone wrong: the part hurt; a bare one stopped short of it, asked) */
         a = s->part == HARN_FOOT ? pc_armour (SOLE, 0) : pc_armour (s->part, HARN_BLUNT);
         v = dice (2, 6) + res[0] / 2 - a;
         if (v > 0 && pull && !a) {
-            q->result |= 4;
+            RS_ATTACK_STRUCK (*q) |= 4;
         } else if (v > 0) {
             memset (hq, 0, sizeof hq);
             h.kind = RS_HARM;
-            h.a = HC_STRUCK;
-            h.c = s->part;
-            h.w1 = v;
-            h.w2 = run;
+            RS_HARM_CAUSE (h) = HC_STRUCK;
+            RS_HARM_PART (h) = s->part;
+            RS_HARM_IMPACT (h) = v;
+            RS_HARM_RUN (h) = run;
             harm (&h);
-            q->c = h.b;
-            q->w2 = h.w2;
-            q->result |= h.result;
+            RS_ATTACK_WORST (*q) = RS_HARM_BAND (h);
+            RS_ATTACK_OUT (*q) = RS_HARM_OUT (h);
+            RS_ATTACK_STRUCK (*q) |= RS_HARM_STOP (h);
         }
     }
 #undef h

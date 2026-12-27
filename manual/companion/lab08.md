@@ -1,10 +1,20 @@
 # Lab 8. Windows
 
-> **THIS LAB:** Manual: Chapter 10, sections 10.1 to 10.4, 10.7 and 10.8. About 45 minutes. You need a Hydra, on a
-> terminal at least 80 columns wide. The **window key** is <kbd>CTRL</kbd>-<kbd>]</kbd>: press it, let go, and then
+> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 10, sections 10.1 to 10.4, 10.7 and 10.8. You need a Hydra, on
+> a terminal at least 80 columns wide. The **window key** is <kbd>CTRL</kbd>-<kbd>]</kbd>: press it, let go, and then
 > press the next key.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * open windows, go between them, and close them;
+> * show two windows side by side;
+> * explain why a program goes on running in a window you can't see.
+>
+> **Words to know:** A **window** is a screen of its own, with its own shell. A window's **group** is the windows
+> that are shown together. The **chrome** is the extra lines that the console can show around the windows. It's a
+> bar, and a heading for each window.
 
 ### Do
 
@@ -12,8 +22,8 @@
 
 <div class="write"></div>
 
-2. Press <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>. ✎ What happened? Which window are you in now? (<kbd>CTRL</kbd>-<kbd>]</kbd>
-   <kbd>W</kbd> lists the windows; <kbd>Q</kbd> puts the list away.)
+2. Press <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>. ✎ What happened? Which window are you in now? <kbd>CTRL</kbd>-<kbd>]</kbd>
+   <kbd>W</kbd> lists the windows, and <kbd>Q</kbd> puts the list away.
 
 <div class="write l2"></div>
 
@@ -26,12 +36,13 @@
 | <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd> | |
 | <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>N</kbd> | |
 
-4. In window 0, start something slow: `sleep 30`. While it's running, go to the other window and type `ps`.
-   ✎ Is `sleep` still running? What does that tell you about windows and tasks?
+4. In window 0, start something slow: `sleep 30`. ✎ First, guess. Will `sleep` go on running while you're in
+   another window? Then go to the other window and type `ps`. Is `sleep` still running? What does that tell you
+   about windows and tasks?
 
 <div class="write l2"></div>
 
-5. A window's **group** can have several windows, shown together. In one window, type:
+5. A window's group can have several windows, shown together. In one window, type:
 
 ```text
 /> new-window
@@ -54,8 +65,8 @@
 /> cat /dev/label; echo
 ```
 
-   The serial terminal starts with its **chrome** off: no bar, and no headings (section 10.7). Turn it on, and look
-   again:
+   The serial terminal starts with its chrome off, so there's no bar and there are no headings (section 10.7). Turn
+   it on, and look again:
 
 ```text
 /> echo chrome serial on >/dev/wctl
@@ -65,7 +76,7 @@
 
 <div class="write"></div>
 
-8. Close the extra windows: type `bye` in each one's shell (or press <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>X</kbd>).
+8. Close the extra windows. Type `bye` in the shell of each one, or press <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>X</kbd>.
    ✎ What happens if you type `bye` in window 0?
 
 <div class="write"></div>
@@ -88,15 +99,25 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** You have two windows. How many shells are running? How could you check?
+
+<div class="write"></div>
+
+<div class="keep">
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | open a new window, and go between windows |
-| ☐ | list the windows, and close one |
-| ☐ | show two windows side by side |
-| ☐ | explain that each window has its own shell, and they all run at once |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | show the window key's list of commands, and put it away | 1 |
+| ☐ | open a new window, go between windows, and list them | 2, 3 |
+| ☐ | show that a program goes on running in a window I'm not looking at | 4 |
+| ☐ | show two windows side by side, in different layouts | 5, 6 |
+| ☐ | give a window a name, and turn on the chrome to see it | 7 |
+| ☐ | close a window | 8 |
 
-> **CHALLENGE:** ★ Set up a "workbench": `edit` in one window and a shell in another, side by side. Write a
-> three-line rc script in the first, save it (without leaving the editor), and run it in the second. Change it,
+> **CHALLENGE:** ★ Set up a "workbench", with `edit` in one window and a shell in another, side by side. Write a
+> three-line rc script in the first, save it without leaving the editor, and run it in the second. Change it,
 > save it, run it again. How many keys does one round trip take?
+
+</div>

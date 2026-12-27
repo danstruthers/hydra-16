@@ -5388,6 +5388,33 @@ symmetric, as HyForth's `/mod` is: the quotient is rounded toward zero, and the 
 -3 -1
 ```
 
+## n/trunc
+
+Numbers; in the `numbers` library (`lib numbers`).
+
+#### Stack
+
+```text
+n/trunc   ( N: x y -- q )
+```
+
+#### Description
+
+Divides *x* by *y* and cuts the answer to a whole number, toward zero: `n/` and then `truncate`, in one word,
+and much quicker for whole numbers. *x* and *y* can be integers, fractions or fixed decimals; for two integers
+*q* is `n/mod`'s quotient. So `-7 s>n 2 s>n n/trunc` leaves -3, and `7/2 1/3 n/trunc` leaves 10.
+
+#### Errors
+
+| Throw code | Message | Cause |
+|---|---|---|
+| −24 | `invalid numeric argument` | A complex number |
+| −10 | `division by zero` | *y* is zero |
+
+#### See also
+
+`n/`, `n/mod`, `truncate`.
+
 ## n=, n<, n>, n0=, n0<
 
 Numbers; in the `numbers` library (`lib numbers`).
@@ -5685,7 +5712,8 @@ The **number stack** is the numbers library's own: it holds the Hydra's numbers 
 by itself: `2/3`, `1.25`, `#xFF`, `2i`, `100000000000000000000`. A number that fits a cell, such as `42`,
 still goes on the data stack, and `s>n` moves it across.
 
-The number stack holds 64 numbers, or fewer if they are enormous: they share a RAM bank of 8K.
+The number stack is in a RAM bank of 8K. It holds 64 numbers at most, and fewer if they are enormous ones:
+all of them must fit in the 8K.
 Unlike the data stack, it is not emptied when an error returns HyForth to the prompt: what was on it is
 still there.
 
@@ -5693,7 +5721,7 @@ still there.
 
 | Throw code | Message | Cause |
 |---|---|---|
-| −44 | `number stack overflow` | No room for another number (any word that adds one) |
+| −44 | `number stack overflow` | No room for another number (any word that adds one): a 65th, or one the 8K has no room for |
 | −45 | `number stack underflow` | A word took more numbers than there were |
 
 #### See also
@@ -5877,7 +5905,10 @@ n!          ( addr -- ) N: ( x -- )
 The number stack's forms of `literal`, `constant`, `variable`, `value`, `@` and `!`. A number written inside a
 definition is compiled by itself, as a cell's is; `nliteral`, which is immediate and compile only, compiles one
 that was worked out while compiling. An `nvariable` holds one number of any size, which `n@` copies to the
-number stack and `n!` stores from it. An `nvalue` is changed with `to`.
+number stack and `n!` stores from it; a new one holds 0. A whole number from −16383 to 16383 is kept in the
+variable's own cell; any other is kept in memory the library allocates for it (with `allocate`), which a
+later `n!` uses again if the new number fits, and makes larger if it doesn't. An `nvalue` is changed with `to`,
+which is its `n!`.
 
 #### Example
 
@@ -8047,7 +8078,9 @@ snd-pan      ( ch pan -- )
 #### Description
 
 `snd-level` sets one channel's volume, 0 to 127. `snd-volume` sets the master volume for all sound, 0 to
-200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both.
+200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both. (The
+board crosses the YM2151's left and right; the sound driver crosses them back, its `fmswap` on: the manual's
+section 15.1.)
 
 `snd-vol` is `snd-level`'s old name, and still works.
 

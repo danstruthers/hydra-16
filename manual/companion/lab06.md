@@ -1,9 +1,17 @@
 # Lab 6. Scripts
 
-> **THIS LAB:** Manual: Chapter 8, sections 8.11 to 8.14, and section 9.7. About an hour. You need a Hydra, and
-> Lab 5 done. Type `rc` first: this lab is typed at rc's `%` prompt.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 5. Manual: Chapter 8, sections 8.11 to 8.14, and
+> section 9.7. You need a Hydra. Type `rc` first, because this lab is typed at rc's `%` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * make rc repeat a command, and choose whether to run one;
+> * keep commands in a function, or in a script that you can run again tomorrow.
+>
+> **Words to know:** A **loop** runs the same commands again and again. A **function** is a new command made of
+> others. rc keeps it until rc ends. A **script** is a file of commands.
 
 ### Do
 
@@ -26,11 +34,12 @@
 % if not echo you are not Ann
 ```
 
-   ✎ Which lines printed something?
+   ✎ First, guess. Which of the lines will print something? Write your guess. Then type them all. Which really
+   printed something?
 
 <div class="write l2"></div>
 
-3. A function is a new command, made of others. `$1` is its first argument, and `$*` all of them.
+3. A function is a new command, made of others. `$1` is its first argument, and `$*` is all of them.
 
 ```text
 % fn greet { echo Hello, $1! }
@@ -43,7 +52,7 @@
 
 <div class="write l2"></div>
 
-4. A **script** is a file of commands. Make this one with `edit /ram/tour`:
+4. A script is a file of commands. Make this one with `edit /ram/tour`:
 
 ```text
 #!/bin/rc
@@ -58,7 +67,17 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write l2"></div>
 
-5. Make your script a command of its own, by copying it into `/bin`. Then run it by its name, from anywhere:
+> **SAVE YOUR WORK:** Keep `/ram/tour` for next time. Before you stop, copy it to the SD card with
+> `cp /ram/tour /sd/0/work/tour`. Next time, copy it back with `cp /sd/0/work/tour /ram/tour`. On the web
+> emulator, also open **Setup…** and press **Save card** before you close the page. At the start of the next lesson,
+> press **Load…** there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras
+> keep the card.
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, type `rc` first, copy `tour` back, and start
+> at step 5.
+
+5. Copy your script into `/bin`, to make it a command of its own. Then run it by its name, from anywhere:
 
 ```text
 % cp /ram/tour /bin/tour
@@ -66,14 +85,16 @@ for(d in /rom /ram /sd/0) {
 % tour
 ```
 
-   ✎ `/bin` is a union of several directories (section 9.7). Which real directory did your script go into? (Look
-   with `ls /ram/bin`. The sample card has no `bin` directory yet: `mkdir /sd/0/bin` makes one, and it joins `/bin`
-   the next time the Hydra starts, or at once with `newns`.)
+   ✎ `/bin` is a union of several directories (section 9.7). Which real directory did your script go into? Look
+   with `ls /ram/bin`.
+
+   The sample card has no `bin` directory yet. `mkdir /sd/0/bin` makes one. It joins `/bin` the next time the
+   Hydra starts, or at once if you type `newns`.
 
 <div class="write"></div>
 
 6. Scripts take arguments too. Change `tour` so that it tours the directories you name, and all three if you name
-   none. (`$#*` is the number of arguments, and `$*` is the list of them.) ✎ Write your new script here.
+   none. `$#*` is the number of arguments, and `$*` is the list of them. ✎ Write your new script here.
 
 <div class="write l6"></div>
 
@@ -87,24 +108,35 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write"></div>
 
-3. ✎ Your script is in `/ram/bin`. What happens to it when the Hydra is switched off? Where should a script you
-   want to keep go?
+3. ✎ **Extra.** Your script is in `/ram/bin`. What happens to it when the Hydra is switched off? Where should a
+   script you want to keep go?
 
 <div class="write l2"></div>
 
-4. ✎ What does `while(! ~ $i 0)` mean, word by word? (Section 8.11.)
+4. ✎ What does `while(! ~ $i 0)` mean, word by word? Section 8.11 explains it.
 
 <div class="write l2"></div>
+
+> **BEFORE YOU GO:** When is a script better than a function?
+
+<div class="write"></div>
+
+<div class="keep">
 
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | write a `for` loop over a list, or over files |
-| ☐ | test a word with `~`, and act on the answer |
-| ☐ | write a function with arguments |
-| ☐ | write a script, run it, and make it a command |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | write a `for` loop over a list, and over files | 1 |
+| ☐ | test a word with `~`, and act on the answer with `if` | 2 |
+| ☐ | write a function with arguments | 3 |
+| ☐ | write a script in a file, and run it | 4 |
+| | **Extra steps** | |
+| ☐ | make a script a command of my own, in `/bin` | 5 |
+| ☐ | give a script arguments, with `$*` and `$#*` | 6 |
 
 > **CHALLENGE:** ★ Write a script `countdown` that counts down from the number it's given to 1, and then prints
-> "Lift off!". You'll need `while`, and `calc` to take 1 away: `` i=`{calc $i - 1} ``. Then make it wait a second
+> "Lift off!". You'll need `while`. To take 1 away, use `calc`: `` i=`{calc $i - 1} ``. Then make it wait a second
 > between numbers.
+
+</div>

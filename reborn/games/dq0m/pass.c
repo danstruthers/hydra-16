@@ -21,10 +21,14 @@ static unsigned char pn;
 /* The stratum's ground at a square of the chunk: its corners', evenly between (built.c has its own) */
 static int __fastcall__ gz (unsigned char x, unsigned char y)
 {
-    long top = (long) E->ground[0] * (CW - 1 - x) + (long) E->ground[1] * x;
-    long bottom = (long) E->ground[2] * (CW - 1 - x) + (long) E->ground[3] * x;
+    long top = (long) E->ground[0] * (CW - 1 - x) + (long) E->ground[1] * x, bottom;
 
-    return (int) ((top * (CW - 1 - y) + bottom * y) / ((CW - 1) * (CW - 1)));
+    ahead_cut ();                               /* (Its long sums in slices, made ahead: RT1's stage 3, 2026-12-06) */
+    bottom = (long) E->ground[2] * (CW - 1 - x) + (long) E->ground[3] * x;
+    ahead_cut ();
+    top = top * (CW - 1 - y) + bottom * y;
+    ahead_cut ();
+    return (int) (top / ((CW - 1) * (CW - 1)));
 }
 
 static signed char __fastcall__ clampz (int z)
@@ -39,6 +43,12 @@ static unsigned char __fastcall__ dig (unsigned char x, unsigned char y)
 {
     unsigned char t;
 
+    if (!(pn & 15)) {
+        ahead_check ();                         /* (Made ahead: a checkpoint each 16 squares dug, 2026-11-18: a
+                                                **   join's leg and lay ran 30,000-60,000 cycles without one) */
+    } else {
+        ahead_cut ();                           /* (And a line's keys looked at each square: RT1's stage 3) */
+    }
     if (x < E->x0 || x > E->x1 || y < E->y0 || y > E->y1) {
         return 0;
     }
@@ -142,6 +152,11 @@ static unsigned char __fastcall__ lay (int za, int zb)
     int dz;
 
     for (k = 0; k < pn; ++k) {
+        if (!(k & 15)) {
+            ahead_check ();                     /* (Each 16 squares laid, made ahead) */
+        } else {
+            ahead_cut ();                       /* (A line's keys each square) */
+        }
         pz[k] = clampz (za + (zb - za) * k / pn);
         t = TILE (L->tile[py[k]][px[k]]);
         if (t != T_ROCK) {
@@ -153,12 +168,18 @@ static unsigned char __fastcall__ lay (int za, int zb)
         }
     }
     for (k = 0; k <= pn; ++k) {
+        if (!(k & 7)) {
+            ahead_cut ();                       /* (A line's keys each 8 squares) */
+        }
         dz = (k < pn ? pz[k] : zb) - (k ? pz[k - 1] : za);
         if (dz > STAIR_MAX || dz < -STAIR_MAX) {
             return 0;
         }
     }
     for (k = 0; k < pn; ++k) {
+        if (!(k & 3)) {
+            ahead_cut ();                       /* (A line's keys each 4 squares) */
+        }
         t = TILE (L->tile[py[k]][px[k]]);
         L->elev[py[k]][px[k]] = pz[k];
         if (t == T_ROCK) {
@@ -196,18 +217,6 @@ static void __fastcall__ door_in (unsigned char r, unsigned char d)
     dzr = L->elev[dyr - dir_y[d]][dxr - dir_x[d]];
 }
 
-/* A door at (x, y): its square, and its portal (most closed; some locked, some barred from inside the room; wood
-** mostly, some iron-bound, a few iron) */
-/* A door's own dice: from its square and its chunk's place, not the grower's (so its details never move the layout) */
-static unsigned long dh;
-static unsigned char __fastcall__ dr (unsigned char n)
-{
-    dh ^= dh << 13;
-    dh ^= dh >> 17;
-    dh ^= dh << 5;
-    return (unsigned char) ((dh >> 8) % n);
-}
-
 /* The door at (x, y) is a way out of a room a link comes out in (a stairway's, a ladder's: the way in's): never hidden,
 ** so nobody begins shut in */
 static unsigned char __fastcall__ by_link (unsigned char x, unsigned char y)
@@ -216,6 +225,7 @@ static unsigned char __fastcall__ by_link (unsigned char x, unsigned char y)
     const struct room* p;
 
     for (d = 0; d < 4; ++d) {
+        ahead_cut ();                           /* (A way a slice, made ahead: RT1's stage 3) */
         nx = x + dir_x[d];
         ny = y + dir_y[d];
         for (r = 0, p = L->room; r < L->nrooms; ++r, ++p) {
@@ -232,6 +242,9 @@ static unsigned char __fastcall__ by_link (unsigned char x, unsigned char y)
     return 0;
 }
 
+/* A door at (x, y): its square, and its portal (most closed; some locked, some barred from inside the room; wood
+** mostly, some iron-bound, a few iron).  Its own dice (place.c's, DP_DOOR's: from its square and its chunk's place, not
+** the grower's, so its details never move the layout) */
 static void __fastcall__ door (unsigned char x, unsigned char y, int z)
 {
     struct portal* p;
@@ -249,7 +262,7 @@ static void __fastcall__ door (unsigned char x, unsigned char y, int z)
     if (L->nportals >= NPORTALS) {
         return;
     }
-    dh =((unsigned long) L->cx << 20 ^ (unsigned long) L->cy << 8 ^ (unsigned) x << 5 ^ y) * 2654435761UL + 1;
+    dkey (DP_DOOR, x << 5 | y);
     k = dr (20);
     p = &L->portal[L->nportals++];
     p->x = x;
@@ -302,6 +315,7 @@ unsigned char __fastcall__ o_join (unsigned char a, unsigned char b)
     unsigned char da, db, ax, ay;
     int za;
 
+    ahead_check ();
     da = facing (a, B->x + B->w / 2, B->y + B->h / 2);
     db = (da + 2) & 3;
     door_in (a, da);
@@ -325,6 +339,7 @@ static unsigned char __fastcall__ cross (unsigned char d, unsigned char sx, unsi
     unsigned dist, bd = 0xFFFF;
     int zs = gz (sx, sy);
 
+    ahead_check ();
     for (r = 0; r < L->nrooms; ++r) {
         dist = (unsigned) (sx > L->room[r].x ? sx - L->room[r].x : L->room[r].x - sx) +
             (sy > L->room[r].y ? sy - L->room[r].y : L->room[r].y - sy);

@@ -7,8 +7,8 @@
 ** request and reply areas), and a character generator (hmchar ...) whose files it reads, the referee's RS_HELLO
 ** naming it (RULESETS.md: what a ruleset answers, and what the game assumes of it).
 **
-** Converting a character between rulesets goes through a neutral character (struct rs_neutral): each ruleset can
-** make one of its own characters (RS_EXPORT) and make its own from one (RS_IMPORT).
+** Only the requests the game makes are here (ENGINE-CRITIQUE.md's section 8, 2026-11-11: ten never asked, and the neutral
+** character for converting between rulesets, gone).
 */
 
 #ifndef _RS_H
@@ -33,12 +33,14 @@
 #define SQ_FT           5
 #define TH_IN           8
 
-/* ---- Grades: how a test went (HarnMaster's levels one for one; a d20's: a natural 1 CF, a miss MF, a hit MS, a
-** natural 20 or a hit by 10 or more CS) */
-#define G_CF            (-2)
-#define G_MF            (-1)
-#define G_MS            1
-#define G_CS            2
+/* ---- Grades: how a test went, the game's own scale of four (2026-11-11: once HarnMaster's levels' names): failed
+** badly, failed, passed, passed well; a ruleset maps its own outcomes onto it, in its referee (HarnMaster's levels one
+** for one, dq0harn's grade (): a critical failure, a marginal failure, a marginal success, a critical success; a d20's
+** a natural 1, a miss, a hit, a natural 20 or a hit by 10 or more) */
+#define G_BADLY         (-2)
+#define G_FAIL          (-1)
+#define G_PASS          1
+#define G_WELL          2
 #define G_OK(g)         ((signed char) (g) > 0)
 
 /* ---- Purposes: what a test is for (the ruleset picks its skill, attribute or save).  A notice (P_NOTICE_*) is the
@@ -92,7 +94,19 @@ enum {
                                                 **   its dice the referee's own, apart from its other tests', so they
                                                 **   roll as they did; one whose species knows north (its summary's
                                                 **   northsense) isn't asked, and never fails */
-    P_THEME,                                    /* A theme's own, P_THEME + n (named in its data) */
+    P_ACT,                                      /* Acting: dead or asleep feigned, a contest against each that senses
+                                                **   it (the plan for the verbs not done yet, 2026-11-09: pretend) */
+    P_ORATE,                                    /* Oratory: a speech to all in earshot (orate) */
+    P_RITUAL,                                   /* The character's own deity's Ritual: a prayer (HarnMaster's the
+                                                **   deity's own skill; none worshipped, the referee's to refuse) */
+    P_FILCH,                                    /* Legerdemain: a thing filched from one beside, unfelt (a purse cut,
+                                                **   one robbed asleep: the user's, 2026-11-23), against its hearing
+                                                **   (P_NOTICE_SOUND); a creature's by its sheet (HarnMaster's house: its
+                                                **   Dexterity, the bestiary having no Legerdemain) */
+    P_TIMBER,                                   /* A door hung (HarnMaster's Timbercraft), */
+    P_MASONRY,                                  /*   a way walled up (Masonry): building, every actor's (the user's,
+                                                **   2026-11-23; the world's wbuild.c) */
+    P_THEME,                                   /* A theme's own, P_THEME + n (named in its data) */
 };
 #define P_READ          P_LORE                  /* A writing read (the plan for the game between dungeons, its step 9):
                                                 **   P_LORE with words, its text "TONGUE *SCRIPT" (the theme's people's:
@@ -145,7 +159,8 @@ enum { GA_CREEP, GA_SLOW, GA_WALK, GA_JOG, GA_RUN, GA_SPRINT, NGAITS };
 #define C_PRONE         0x0001
 #define C_UNCONSCIOUS   0x0002
 #define C_DEAD          0x0004
-#define C_STUNNED       0x0008                  /* (HarnMaster's shock) */
+#define C_STUNNED       0x0008                  /* (Stunned: in no state to do more than rest or walk slowly away, as the
+                                                **   ruleset says when: HarnMaster's shock, its referee's) */
 #define C_BLEEDING      0x0010
 #define C_FATIGUED      0x0020                  /* (Tired, or tiring: rest owed it, RS_EXERT's) */
 #define C_ARM_USELESS   0x0040                  /* (An arm useless, either: the summary's limbs say which) */
@@ -169,19 +184,29 @@ enum { GA_CREEP, GA_SLOW, GA_WALK, GA_JOG, GA_RUN, GA_SPRINT, NGAITS };
 enum { H_FINE, H_HURT, H_BADLY, H_CRITICAL, H_DOWN, H_DEAD };
 
 /* ---- How an attack came out, for the words (O_DISPATCH: a helpless one finished; O_RISE: the attacker, fallen,
-** only got to its feet, or tried, a 1, and is still down; O_REARM: the attacker took up its weapon again, RS_REARM) */
+** only got to its feet, or tried, a 1, and is still down; O_REARM: the attacker took up its weapon again, RS_REARM).
+** A grapple's (RS_GRAPPLE, 2026-11-09): O_HOLD the defender seized and held, O_SLIP not (it twisted free); O_THROWN
+** thrown down (prone, its hurt the effects'), O_PINNED pinned (prone, held), O_CHOKED choked (senseless, if it is, the
+** effects'), O_RESISTS the throw, pin or choke failed (still held); the held one's try: O_FREE broken free,
+** O_STRUGGLES still held; O_LETGO the world's own, no referee's (the hold let go: the player's, or moved apart) */
 enum { O_MISS, O_DODGED, O_BLOCKED, O_HIT, O_BOTH_HIT, O_COUNTER_HIT, O_FUMBLE, O_STUMBLE, O_ADVANTAGE, O_CRIT,
-    O_DISPATCH, O_RISE, O_REARM };
+    O_DISPATCH, O_RISE, O_REARM, O_HOLD, O_SLIP, O_THROWN, O_PINNED, O_CHOKED, O_RESISTS, O_FREE, O_STRUGGLES,
+    O_LETGO };
+#define O_BEGUN         0xFE                    /* (RS_ATTACK's result while the referee works a creature's blow at the
+                                                **   character out at the real paces, its strike sure: the UI's to tell its
+                                                **   first words meanwhile, blows.c's fight_begin, one19d.  A referee's to set
+                                                **   if it will, none's needed: its final outcome over it as it replies) */
 
-/* ---- Defences: the stance the player sets (the ruleset decides what each means; auto: its best; HarnMaster's: a
-** round's defences, a block or a dodge each once a round, a counterstrike only on D_COUNTER: HOUSE.md) */
-enum { D_AUTO, D_BLOCK, D_DODGE, D_COUNTER, D_NONE };
+/* ---- Defences: the stance the player sets (the ruleset decides what each means; auto: its best; D_OWN the ruleset's
+** own stance, the player's word for it "counter" (HarnMaster's counterstrike: a round's defences, a block or a dodge
+** each once a round, a counterstrike only on D_OWN, HOUSE.md; a ruleset with none of its own takes it as D_AUTO) */
+enum { D_AUTO, D_BLOCK, D_DODGE, D_OWN, D_NONE };
 
 /* ---- An attack (RS_ATTACK): actor strikes at other (0 the character, else an actor's entry plus 1) with what it has
 ** in hand (the character's: RS_EQUIP's, the best weapon held; else its fists) or its own (a creature's claws, bite
 ** ...): a its aim (Z_*), b its aspect (AS_*, AS_BEST: what it does best), c the others engaged with the defender
 ** besides the attacker (outnumbered), steps the circumstances.  The defence is the ruleset's: the character's by its
-** stance (the hub's pc_stance, D_*), a creature's by its nature; one senseless is finished (the character by a
+** stance (RS_ATTACK's stance, D_*), a creature's by its nature; one senseless is finished (the character by a
 ** killer alone, RS_KILLER: no blow, result 0xFF, else).  The reply: result how it
 ** came out (O_*; 0xFF: none struck), a whose a fumble or a stumble was (1 the attacker's, 2 the defender's, 3
 ** both's), b the defence (D_*), c AF_*, its effects (x: X_WOUND, X_DEATH, X_COND_ON: C_PRONE, C_UNCONSCIOUS;
@@ -196,15 +221,15 @@ enum { D_AUTO, D_BLOCK, D_DODGE, D_COUNTER, D_NONE };
 ** C_PRONE effect, the world's to lay it down); the reply's grade what it left
 ** them in (hub.h's FF_*: the creature's courage tested if it was wounded and stands, RS_MORALE's: FF_FLEES, or
 ** AF_CAUTIOUS).  The character strikes with what the
-** hub's pc_strike says (SK_*: the best it holds, a fist, a foot, the head: Unarmed's, the book's hand, foot and head;
+** RS_ATTACK's strike says (SK_*: the best it holds, a fist, a foot, the head: Unarmed's, the book's hand, foot and head;
 ** SK_OF a kind, that thing and no other, the catalogue's (items.h's struct kind, in the hub's CAT_BANK: the
 ** referee's to read), a weapon of the ruleset's as itself, anything else as the ruleset treats a thing swung, by its
-** kind's data, its words the kind's name; a soft one never asked of, the world's: rshouse.h's RS_HOUSE_SWING), in the
-** hand the hub's pc_shand says (its hand's own: the off hand's penalty, one-handed, an arm hurt: slice 4.1b's).
+** kind's data, its words the kind's name; a soft one never asked of, the world's: rshouse.h's HOUSE_SWING), in the
+** hand RS_ATTACK's hand says (its hand's own: the off hand's penalty, one-handed, an arm hurt: slice 4.1b's).
 **
 ** At a thing (other RS_THING: a door, a portcullis's bars, a window's shutters or glass; the maker's), which ignores it
 ** (the book's Ignore defence): x[0..3] the thing's resistance to blunt, edge, point and fire (its armour), c the blow's
-** number in a run of them; struck with what the hub's pc_strike says, as at a denizen.  The reply: w1 the harm the
+** number in a run of them; struck with what RS_ATTACK's strike says, as at a denizen.  The reply: w1 the harm the
 ** thing takes (the impact past its resistance, its aspect the best against it: b), result 2 if a part of the striker
 ** struck it (its words in the text, the striker's weapon), and its own hurt if the
 ** blow went wrong (a part only, the house's Unarmed test, HOUSE.md's battering: a marginal failure harms neither, a
@@ -218,11 +243,18 @@ enum { D_AUTO, D_BLOCK, D_DODGE, D_COUNTER, D_NONE };
                                                 **   where it lies; else the blow held: the minds', by its nature) */
 #define RS_ASKER        0xFE                    /* (RS_TEST's other, moving quietly's and a creature's: by the asker's own
                                                 **   dice, moved on: not moving quietly's, the same till the game's move:
-                                                **   a look at one hidden, each look its own, HOUSE.md's hiding oneself) */
+                                                **   a look at one hidden, each look its own, HOUSE.md's hiding oneself.
+                                                **   Since the keyed dice, dice2's, each request's own either way: no
+                                                **   two the same roll but the same act at the same moment) */
 #define RS_ASLEEP       0x80                    /* (RS_ATTACK's w2: the defender, a creature, asleep: it ignores the
                                                 **   blow, the book's Ignore (Combat 9: one unaware); 2026-11-02) */
 #define RS_REARM        0x20                    /* (RS_ATTACK's w2: the attacker, its weapon let fall, takes it up again,
                                                 **   its turn: O_REARM, slice 4.1b's) */
+#define RS_THEY         0x10                    /* (RS_ATTACK's w2 at an actor: the creature in it (the one struck: the
+                                                **   defender if it's an actor, else the attacker) one of the speaking
+                                                **   peoples, the hub's folk, the world's: its words "their", the user's,
+                                                **   2026-11-17, one source; RS_SHORT's bit, which a thing's blow alone
+                                                **   has) */
 #define RS_SHORT        0x10                    /* (RS_ATTACK at RS_THING's w2: a bare part (no armour on it: the
                                                 **   fists, the feet, the head) that would be hurt stopped short of it,
                                                 **   unhurt, result | 4: the first time at a door, HOUSE.md's) */
@@ -242,6 +274,35 @@ enum { D_AUTO, D_BLOCK, D_DODGE, D_COUNTER, D_NONE };
                                                 **   effects take its place: the creature's heart, its morale's
                                                 **   steps (the hub's actor's: the denizens' field and bonds, HOUSE.md's
                                                 **   morale), its courage tested with them as it's wounded) */
+#define RS_GRAPPLE      0x1000                  /* (RS_ATTACK's w2: a grapple, not a blow (HarnMaster's grappling,
+                                                **   2026-11-09: HOUSE.md's grappling): a the move (GM_*), c the hold
+                                                **   as it stands (GH_PIN | the rounds it's been choked); a hold the
+                                                **   attacker's Unarmed against the defender's Dodge or Unarmed; a
+                                                **   throw, a pin, a choke (from a hold), and the held one's try to
+                                                **   break free (GM_BREAK: the holder the defender), against its
+                                                **   Unarmed or Strength.  The reply a blow's: its outcome O_HOLD ...
+                                                **   O_STRUGGLES, a throw's hurt and fall, a pin's fall (X_COND_ON
+                                                **   C_PRONE), a choke's senselessness (C_UNCONSCIOUS, w2 the tenths
+                                                **   out), its words the same four lines, the third a throw's hurt) */
+enum { GM_NONE, GM_HOLD, GM_THROW, GM_PIN, GM_CHOKE, GM_LETGO, GM_BREAK, GM_SEIZE };   /* (A grapple's move:
+                                                **   commands.verbs' aux, the hub's I_ATTACK's b with AIM_GRAPPLE; GM_LETGO
+                                                **   the world's own, no referee's; GM_SEIZE the minds', a creature that
+                                                **   seizes (the user's, 2026-12-01): the world's a hold, then a pin, then
+                                                **   a choke, as the hold stands, one16b's) */
+#define GH_PIN          0x80                    /* (RS_GRAPPLE's c: the defender pinned, not only held) */
+/* A blow between any two (one16, 2026-12-01: the one-path rewrite's step 8, strike (att, def) for every pair; the
+** referees open to actor against actor): the attacker and the defender both actors, the defender's the creature's
+** fields above (RS_THEY, the shy bit, RS_HEART), the attacker's these; the reply's what it left the attacker in, its
+** a's AW_* (FF_FLEES, AF_CAUTIOUS and AF_BLEEDING the defender's then).  And the defender senseless as the world has it
+** (a gas's knockout, B3: every cause's the same state), the referee's own or not: finished where it lies (a killer's, the
+** character's), any other's blow held */
+#define RS_DOWN_D       0x2000                  /* (RS_ATTACK's w2: the defender senseless, the world's) */
+#define RS_THEY_A       0x4000                  /* (The attacker one of the speaking peoples, both actors) */
+#define RS_SHY_A        0x8000                  /* (The attacker shy, both actors) */
+#define RS_HEART_A(r)   ((signed char) (r)->x[1])  /* (The attacker's heart, both actors: x[1], RS_HEART's beside) */
+#define AW_FLEES        0x04                    /* (The reply's a, both actors: the attacker flees now, */
+#define AW_CAUTIOUS     0x08                    /*   holds back a round, */
+#define AW_BLEEDING     0x10                    /*   bleeds) */
 #define MS_UNAWARE      0x100
 #define MS_COVER        0x200
 #define MS_STRAY        0x400
@@ -277,14 +338,12 @@ struct rs_effect {
     unsigned char   x[2];
 };
 enum { X_NONE, X_WOUND, X_HEAL, X_COND_ON, X_COND_OFF, X_DEATH, X_DROP, X_EXTRA_ACTION, X_IMPROVED };
-/* (An X_WOUND's cond: the conditions it leaves the actor in; its x[0] where it is, BP_*, and x[1] its aspect, AS_*.
+/* (An X_WOUND's cond: the conditions it leaves the actor in; its x[0] where it is, the ruleset's own (HarnMaster's
+** harn.h's locations; the null ruleset's 0: the game reads only its words), and x[1] its aspect, AS_*.
 ** An X_DROP's x[0] the hands that let go what they held, DH_*: the character's, what it holds there, the world's to put
 ** down, a neighbouring square or the same one; a creature's, its weapon, held in its right) */
 #define DH_LEFT         0x01                    /* (items.h's IH_* the same) */
 #define DH_RIGHT        0x02
-enum { BP_SKULL, BP_FACE, BP_NECK, BP_SHOULDER, BP_UPPER_ARM, BP_ELBOW, BP_FOREARM, BP_HAND, BP_CHEST, BP_BELLY,
-    BP_GROIN, BP_HIP, BP_THIGH, BP_KNEE, BP_CALF, BP_FOOT };
-#define BP_RIGHT        0x80                    /* (A limb's right side) */
 
 /* ---- Harm (RS_HARM): its cause (the request's a), and the rest by cause:
 **   HC_FALL     w1 its height in feet; b the ground it lands on (GR_*); c HF_* (a clear fall; holds to grab)
@@ -292,7 +351,7 @@ enum { BP_SKULL, BP_FACE, BP_NECK, BP_SHOULDER, BP_UPPER_ARM, BP_ELBOW, BP_FOREA
 **               (AS_*), c its dice (d6s), w1 impact more, w2 where it strikes (Z_*)
 **   HC_FIRE     a burn: c its dice, w1 more, w2 where
 **   HC_STRUCK   the actor's own part hurt by its blow at a thing (an RS_ATTACK at RS_THING's: the referee's own):
-**               c the part (BP_HAND, BP_FOOT, BP_SKULL), w1 its impact (its armour off it), w2 the blow's number in a
+**               c the part (the ruleset's own: HarnMaster's harn.h's hand, foot, skull), w1 its impact (its armour off it), w2 the blow's number in a
 **               run of them (0: its words begun anew, else added to); a blunt hit on it, and the reply's result 1 if
 **               it's hurt badly enough to stop (the referee's say)
 ** The reply: its effects (x: up to RS_EFFECTS, X_NONE after the last), b the worst wound's band (0: unhurt), w2 the
@@ -314,6 +373,13 @@ enum { AK_NONE, AK_DART, AK_CONTACT, AK_FOOD, AK_FLUX, NAK };
 #define AK_REMEDY       0x20                    /*   antidote, against the toxin; | 2 a remedy, against the disease; the
                                                 **   null ruleset's x[18] these: HOUSE.md's remedies) */
 #define RT_TAKEN        0x40
+/* An actor's body as the bodies' time tells it (RS_TIME's x[23 + k], the world's, one15b, 2026-12-01: B4, poison every
+** body's): what it's exposed to now (AK_*, 0 none), its dose (1 slight ... 3 strong), what it's about (as the
+** character's a: 0 at rest, 1 about, 2 at vigorous work) */
+#define TB(aff, dose, about)    ((aff) | (dose) << 3 | (about) << 5)
+#define TB_AFF(b)       ((b) & 7)
+#define TB_DOSE(b)      ((b) >> 3 & 3)
+#define TB_ABOUT(b)     ((b) >> 5 & 3)
 /* The air (the world's, as it moves: the hub's pc_air, RS_TIME's x[20]): its kind times 16, and its strength (1 a little
 ** ... 3 much: the draught's thinned it): blackdamp (stale air: too little to breathe, choke-damp), whitedamp (the
 ** smoke of fire and of a blast: poisonous, giving no warning), firedamp (marsh gas, in the coal and shale beds: it burns,
@@ -321,6 +387,11 @@ enum { AK_NONE, AK_DART, AK_CONTACT, AK_FOOD, AK_FLUX, NAK };
 enum { AQ_GOOD, AQ_BLACK, AQ_WHITE, AQ_FIRE };
 #define AQ_KIND(q)      ((q) >> 4)
 #define AQ_STR(q)       ((q) & 3)
+/* Each actor's air in RS_TIME's airs[] (x[4-7], the world's: step 12's, every body exposed to the air it breathes, the
+** user's Ac4, 2026-12-07), four bits each, actor k's in airs[k / 2]'s low four bits (k even) or high: its kind times 4,
+** its strength */
+#define AIRS_PUT(q, k)  ((AQ_KIND (q) << 2 | AQ_STR (q)) << ((k) & 1) * 4)
+#define AIRS_GET(a, k)  ((a)[(k) >> 1] >> ((k) & 1) * 4 << 2 & 0x30 | (a)[(k) >> 1] >> ((k) & 1) * 4 & 3)
 #define FLM_LIT         0x01                    /* (RS_TIME's x[21]: a naked flame lit, carried (a torch, a candle), */
 #define FLM_LAMP        0x02                    /*   a lantern lit, */
 #define FLM_NEW         0x80                    /*   the air changed as it came there (its words told: a flame's way in
@@ -378,17 +449,20 @@ enum {
     RS_HELLO,                                   /* -> its name, its round (tenths), its standard action times; its
                                                 **   text a line its name, a line its character generator (a
                                                 **   program in the game's folder, run NAME -o FILE -s SEED; none:
-                                                **   "", RS_LOAD_PC's path empty, the referee's own character) */
-    RS_LOAD_PC,                                 /* A character file -> its name, calling, summary; a and b the pace
-                                                **   and the watchfulness its file says (GA_WALK and 0 if none: the
-                                                **   world's to set, a new game's) */
+                                                **   "", RS_LOAD_PC's path empty, the referee's own character); then
+                                                **   the ruleset's words, a line each: the state C_STUNNED is ("in
+                                                **   shock"), the word for its own stance, D_OWN ("counter": "" none),
+                                                **   and that stance told ("You will strike back first.") */
+    RS_LOAD_PC,                                 /* A character file (a 1: a game carried on, its hunger and thirst the
+                                                **   file's; else none, a dungeon begun) -> its name, calling, summary;
+                                                **   a and b the pace and the watchfulness its file says (GA_WALK and 0
+                                                **   if none: the world's to set, a new game's); x[8-13] its want, the
+                                                **   referee's own (step 12's: the UI bank's pcwant its copy) */
     RS_NEW_ACTOR,                               /* A creature by key (and its tier, size, kind) -> its summary:
                                                 **   actor its entry plus 1, the key in the text, w1 its record (the
                                                 **   denizens' task's: its sheet's, kept and saved with the game; made
                                                 **   the first time, the same one after) */
-    RS_DROP_ACTOR,
     RS_TEST,                                    /* An actor, a purpose, steps -> a grade */
-    RS_TEST_MANY,                               /* The same for several (perception) */
     RS_CONTEST,                                 /* Two actors' tests (actor and other: 0 the character, else an
                                                 **   actor's entry plus 1), each its purpose (a the actor's, b the
                                                 **   other's), steps the actor's circumstances, c the other's (a
@@ -418,7 +492,6 @@ enum {
     RS_EXERT,                                  /* Time passed (w1 tenths) moving at a pace (a: GA_*), at strenuous
                                                 **   work (GA_WORK), or standing still (GA_REST): fatigue gained, or
                                                 **   rested off (its summary anew; result 1, a level more) */
-    RS_REST,                                    /* Hours resting: healing, advancement -> effects, words */
     RS_TREAT,                                   /* First aid, a wound treated (slice 4.3's): the character the healer,
                                                 **   other the patient (0 itself, else an actor's entry plus 1), its
                                                 **   text the part said ("left arm", "" any); a 0, planned: b the wound,
@@ -438,17 +511,14 @@ enum {
                                                 **   load, its step) and its tests; an actor's (actor its entry
                                                 **   plus 1, a 2: the world's, its things held and worn, the
                                                 **   outfits' gear, 2026-10-27), its blow and its armour by them */
-    RS_INITIATIVE,                              /* Actors -> each one's delay as a fight starts */
     RS_MORALE,
-    RS_EXPERIENCE,                              /* Something that counts to advancement */
     RS_DESCRIBE,                                /* An actor's sheet, wounds, or a line -> words (b 3: its state, the
                                                 **   hub's pace and watchfulness its first lines; a 1, those only; b 4,
                                                 **   what time did to its body since it was last told: RS_TIME's news,
-                                                **   slice 4.3's) */
-    RS_POWER,                                   /* (Later: spells and psionics, a generic power) */
-    RS_EXPORT,                                  /* The character as a neutral one (struct rs_neutral) */
-    RS_IMPORT,                                  /* A neutral character made one of this ruleset's */
-    RS_SAVE, RS_RESTORE, RS_QUIT,
+                                                **   slice 4.3's; b RD_DEITY, the deity it worships, its name: "" none,
+                                                **   2026-11-09) */
+    RS_SAVE,                                    /* The character written (the text its path), and its creatures' sheets
+                                                **   (the save folder's beasts.dat) */
     RS_DICE,                                    /* (A test's: the referee's unit tests, tests/ram/t_rules) Its dice
                                                 **   fixed: x the faces the next dice show, in turn, to a 0, and b
                                                 **   every die's after them (0: the dice as they fall); a 1, its dice
@@ -464,32 +534,44 @@ enum {
                                                 **   the key of the best it carries for such a blow, if it does better
                                                 **   than its bare hands, in the text ("" none: the UI's to ask) */
     RS_OUTFIT,                                  /* The character's outfit (the world's, a new game's kit: 2026-10-27,
-                                                **   games/dq0/outfits.txt) -> w1 the money it has to spend (its
+                                                **   the ruleset's games/REFEREE/outfits.txt) -> w1 the money it has to spend (its
                                                 **   family's wealth, the ruleset's: farthings, 2026-10-28), w2 a seed for its draw (the
                                                 **   character's own numbers), a its wealth (0 poor, 1 average, 2
-                                                **   rich), x[0] and x[1] its tags (OT_*: its culture, its class, its
-                                                **   wealth, its sex, a bit each), the text a line its occupation's
+                                                **   rich), x[0] and x[1] its tags (the bits of its outfits.txt's tags
+                                                **   line's words, in that order: its culture, its class, its
+                                                **   wealth, its sex, a bit each, the ruleset's to set: dq0harn.h's
+                                                **   OT_*), the text a line its occupation's
                                                 **   name (its outfit's section), then a line each its open skills'
                                                 **   names, the highest first (each its section's: weapons, tools);
                                                 **   result 0, or 0xFF none (the kit as it was) */
+    RS_ROUSE,                                   /* A senseless one (actor: 0 the character, else its entry plus 1),
+                                                **   its time out come: its shock rolls due by now rolled, a round each
+                                                **   as the game's time passes (the user's, 2026-11-21) -> w2 the tenths
+                                                **   it's senseless still (its next roll's), 0 come round (a referee
+                                                **   with no such rolls: 0, the world's w2 as it asked; dead as it
+                                                **   lay, 0xFFFF: it never comes round) */
+    RS_SCENE                                    /* (A test's: hub.h's scene, the world's SO_RS) An actor's sheet set as
+                                                **   the scene says (a: SCN_*), in the ruleset's own terms -> result 0;
+                                                **   0xFF one it hasn't (the null referee's all but SCN_OUT) */
 };
-enum { OT_FEUDAL, OT_IMPERIAL, OT_VIKING, OT_TRIBAL, OT_SINDARIN, OT_KHUZAN, OT_SLAVE, OT_SERF, OT_UNGUILDED,
-    OT_GUILDED, OT_NOBLE, OT_POOR, OT_AVERAGE, OT_RICH, OT_FEMALE, OT_MALE };    /* (RS_OUTFIT's tags: outfits.txt's,
-                                                **   outfits.js's TAGS, in order) */
-
-/* A neutral character: what carries over between rulesets.  Attributes on a 3-18 scale (HarnMaster's as they are; a
-** d20's: Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma mapped to the nearest); its abilities as
-** purposes, each a chance in percent; its calling as a word the other ruleset maps to its nearest (warrior, rogue,
-** hunter, healer, scholar, miner ...) */
-struct rs_neutral {
-    char            name[16];
-    char            calling[12];
-    unsigned char   species, female;
-    unsigned char   str, sta, dex, agl, per, intl, wil, cha;    /* 3-18 */
-    unsigned char   ability[P_THEME];           /* Each purpose's chance, percent (0: untrained) */
-    unsigned char   weapon[8];                  /* Weapon families' chances: sword, axe, club, dagger, spear, bow,
-                                                **   sling, unarmed */
-    unsigned char   level;                      /* Experience: 1 a beginner ... (HarnMaster's from its skills) */
-};
+#define SCN_OUT         1                       /* (RS_SCENE's a: senseless till x[4-7], the clock's tenths (a creature
+                                                **   out; the character out and come round in shock as its rolls fall); */
+#define SCN_WELL        2                       /*   unhurt: awake, no blood lost, no wound; */
+#define SCN_HURT        3                       /*   a minor wound of b levels, every test the worse; */
+#define SCN_LAME        4                       /*   lamed: a serious wound, its agility 1 (its getting up a test failed); */
+#define SCN_ATT         5                       /*   its attribute c (the ruleset's order) b; */
+#define SCN_TIRE        6                       /*   its body's fatigue: b levels, w1 its exertion, x[4-7] when last
+                                                **   reckoned; */
+#define SCN_RAM         7                       /*   (any actor's) the referee's own main RAM at w1, c bytes of x[4-7]
+                                                **   (4 at most); */
+#define SCN_HUB         8                       /*   (any actor's) the hub's header's bytes the referee writes, at w1:
+                                                **   its summary, pcsum ...; */
+#define SCN_BLEED       9                       /*   (a creature's) bleeding: a serious wound a bleeder, b its blood
+                                                **   lost already (one15c's: a bleeder's death in the bodies' time)); */
+#define SCN_WANT        10                      /*   (any body's) its want (one19's: the ruleset's): w1 its hunger's minutes,
+                                                **   x[4-5] its thirst's, b its meals left of a ration begun; the
+                                                **   character's c its levels as last told (step 12's: the referee's
+                                                **   want_pc; the UI bank's copy the scene's)) */
+#define RD_DEITY        5                      /* (RS_DESCRIBE's b: the deity the character worships, its name) */
 
 #endif

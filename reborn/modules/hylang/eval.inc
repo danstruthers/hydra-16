@@ -1137,9 +1137,9 @@ ev_bpartial:
 bi_jump:
             jmp         (ev_jv)
 
-; bx_min ... = the second table's built-in .X's entry (builtins.inc's bi_xinfo, in the second bank).  Keeps .A, .X, .Y
+; bx_min ... = the second table's built-in .X's entry (builtins.inc's bi_xinfo, in the eighth bank).  Keeps .A, .X, .Y
 ev_xinfo:
-            FARN        2, bi_xinfo
+            FARN        8, bi_xinfo
             rts
 
 ; A built-in of the second table (cf: BUILTIN2 and up; .A its high byte) applied to its values: ev_bapply's way, for

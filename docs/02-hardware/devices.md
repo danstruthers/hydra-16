@@ -136,8 +136,11 @@ The serial port is the Hydra's console: everything in this book is typed at a te
   about 9,320.  Terminals and USB serial adapters accept that.
 * The rates the board has are the ACIA's table's: 300, 600, 1200, 2400, 4800, 9600, 19200, and 115200 (the ACIA's
   clock divided by 16).  Both the base and HydraOS start at **9600 baud, 8 data bits, no parity, 1 stop bit**.
-  HydraOS can change the rate (`echo b115200 >/dev/serctl`), and its flow control is **XON/XOFF**
-  ([the serial console](../04-drivers/serial.md#the-serial-line)).
+  HydraOS can change the rate (`echo b115200 >/dev/serctl`).
+* **Flow control** is **XON/XOFF**, HydraOS's console's ([the serial
+  console](../04-drivers/serial.md#the-serial-line)): with 96 bytes unread it sends XOFF, and at 32 XON (`/serctl`'s
+  `x1`, as it starts; `x0` turns it off).  The base's driver has none.  It isn't RTS/CTS: the ACIA's ~CTS (J4, below)
+  only lets the terminal stop the Hydra's own sending.
 * DCD and DSR are tied active (to ground).
 * **~RTS is always on** (low): the drivers never raise it, because the 65C51 turns its transmitter off while its ~RTS
   is high.  So the Hydra holds a terminal back with XOFF, not with RTS, and a terminal should be set to XON/XOFF, not
@@ -177,14 +180,14 @@ at either CPU speed.
 ---
 
 ## The YM2151 and the audio path
-*U38, a Yamaha YM2151 (OPM).  Port 4: `$FF40` address and status, `$FF41` data (repeated through `$FF4F`); IRQ line
-4.  A slow port.  Sheet `Sound`.*
+*U38, a Yamaha YM2151 (OPM).  Port 4: `$FF40` address, `$FF41` data and status (repeated through `$FF4F`); IRQ line
+4.  A slow port.  Sheet `Sound`, the mixer too.*
 
 **The chip.**  The YM2151 is an 8-channel, 4-operator FM synthesizer, the chip in many 1980s arcade machines and the
 Commander X16.  It's clocked by `SND_CLK`, 3.58 MHz, its design frequency, and each CPU access to it is a slow one,
 a 3.58 MHz cycle, which it's fast enough for: it couldn't keep up with a 7.16 MHz cycle.
 
-* Writing `$FF40` selects a register; writing `$FF41` writes it.  Reading `$FF40` gives the status: bit 7 is busy,
+* Writing `$FF40` selects a register; writing `$FF41` writes it.  Reading `$FF41` gives the status: bit 7 is busy,
   bits 0 and 1 are timer A's and timer B's flags.
 * After a data write the chip is busy for 64 of its clocks, about 18 µs, and a write while it's busy is lost: so the
   driver checks bit 7 before each write.
@@ -211,7 +214,14 @@ a 3.58 MHz cycle, which it's fast enough for: it couldn't keep up with a 7.16 MH
   the YM3012's channel and **slot 0's** audio (`SND_CL0`, `SND_CR0`: the Vera X's PSG and PCM), which R28 and R29
   hold at 0 V while the slot is empty.  The other slots' audio pins aren't connected; 1.8C mixed all six slots ([the
   quirks](quirks.md#only-slot-0s-audio-is-mixed)).  **On a 1.8D board** the mixer is 1.8D's IC9, and each summer has a
-  third input, the line input on **J29** (pin 1 left, pin 2 right), which 2.0A doesn't have.
+  third input, the line input on **J29** (pin 1 left, pin 2 right; it has no ground pin), which 2.0A
+  doesn't have.
+* **Left and right are swapped** for the YM2151: the YM3012's CH1, the chip's left (bit 6, L, of register
+  `$20 + ch`), goes to the mixer's right channel, and CH2, its right (bit 7, R), to the left.  So a channel the chip
+  plays on the left is heard on the right: `$40` in bits 7-6 is the right speaker and `$80` the left.  The sound
+  driver makes up for it (its `fmswap`, on by default, crosses the bits it writes), so its `pan CH left` is the left
+  speaker.  Slot 0's audio (and 1.8D's line input) isn't swapped
+  ([the quirks](quirks.md#the-ym2151s-left-and-right-swapped)).
 * **The output:** through R8/R9 (33 ohms, which keep the op-amp stable into a cable and safe from a shorted plug), and
   C59/C65 (220 µF, non-polar), to the 3.5 mm stereo jack **J26**: left on the tip, right on the ring.  R10 and R11
   hold the jack's side at 0 V so a plug going in doesn't click.  The NJM4556A drives headphones (16-32 ohms) directly.

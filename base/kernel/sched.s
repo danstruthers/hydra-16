@@ -24,6 +24,19 @@
 ; tick (its tasks by the round robin), so the others always have theirs.
 ; For a program whose answer runs through several tasks (a game's: the UI, its parser, its world) while others
 ; work in the background.  With none in it, the scheduler is the round robin alone, as it was.
+;
+; The candidates (K0_CANDLO/HI, 2026-11-21): the pick looks only at the tasks that may be in a state it runs or ends
+; (ST_READY, ST_SLEEP, ST_BLOCKED, ST_EVENT), in the order it always looked at every task, so it picks as it did
+; (a task out of the set is one its look would have passed by, changing nothing), for some 650 cycles a tick where
+; it took some 1,240 with one program busy, the console waiting for a key and four drivers idle.  The set may hold
+; more: a task goes in as it's switched out (it ran, whatever state it left in), as another task makes it ready
+; (WAKE, a note, its start: CAND_SET), and leaves it only as a look finds it in none of those states and serving
+; no call (a call's end puts back the state the task had before it, a wait the pick ends maybe).
+; The known sleepers (K_SLP, K_SLPT, even3's, 2026-11-25): a task switched out asleep goes in a second set, the earliest
+; of their times kept; till it comes the looks pass them by (a sleeper whose time's to come: its look would pass it
+; by), some five of a pick's seven candidates with one program busy, 950 cycles a tick.  Its time come, the set's walked
+; at the next pick, those whose time has come taken out (looked at as ever), the earliest of the rest found; a task
+; another makes ready leaves it (CAND_SET).  docs/03-base/kernel.md, "The scheduler".
 
 .include "kdefs.inc"
 
@@ -56,7 +69,11 @@ K_SCHED_SWITCH:
             cli                                             ;   mustn't start a switch of its own.  A moment for
             nop                                             ;   interrupts: the frame is whole)
             sei
-            jsr         K_SCHED_PICK                        ; .A = the next task
+            lda         W_REGISTER                          ; (The pick is on the resident page: the frame has this
+            and         #W_SLOW                             ;   task's own, put back as it goes on)
+            ora         #W_RES
+            sta         W_REGISTER
+            jsr         K_SCHED_PICK                        ; .A = the next task (bankcheck: resident)
             dec         TK_PREEMPT
             stz         TK_DUE                              ; (A switch that came due meanwhile: this one)
             tay
@@ -96,6 +113,9 @@ K_SCHED_NOTED:
             sta         W_REGISTER
             jmp         K_NOTE_TRAMP                        ; (bankcheck: resident)
 
+.segment "KCODE"
+
+; (On the resident page: the switch puts it in)
 ; The next task to run.  The foreground first (TF_FORE: TASKFORE's), while there may be some (K0_FORES), in its turn
 ; (K0_FMODE 0: FORE_RUN ticks at most, from the tick it began, K0_FTICK; a pick with none of it able to run begins
 ; it again): the next foreground task after this one that can run (this one last), a task serving a call (SCALL) for
@@ -103,24 +123,85 @@ K_SCHED_NOTED:
 ; Else the round robin: the next task that can run after its place (1-15, its place last), the foreground's passed
 ; by unless nobody else can run, that place this task unless the foreground's last pick was this one; else the
 ; kernel task (to idle).  A task can run when it's ST_READY, or it's waiting for what's come (a sleeper's time, a
-; call's task free, an event: pick_ok's, which makes it ST_READY).  With no foreground task it's the round robin
+; call's task free, an event: look's, which makes it ST_READY).  With no foreground task it's the round robin
 ; after this one alone, as it always was.  The round robin's place goes on round: so every task that can run has its
-; turn, a foreground task busy or not.  IN, OUT: IRQs off (a moment on between its looks at each task).  OUT: .A =
-; the task.  Modifies .X, .Y
+; turn, a foreground task busy or not.
+;
+; The looks go only to the candidates (K0_CANDLO/HI: every task in a state the pick runs or ends, ST_READY, ST_SLEEP,
+; ST_BLOCKED or ST_EVENT, and maybe others), in the order they always went to every task: a task out of the set is
+; one whose look would have passed it by and changed nothing.  A task goes in as it's switched out (here: it ran,
+; whatever state it left in) and as another makes it ready (WAKE, a note, its start: CAND_SET); out as a look finds
+; it in no candidate's state.  Whether any task is in the foreground at all (none: K0_FORES cleared) is the same
+; (K_FMASK: TASKFORE puts a task in; fseen takes out one that's left it).
+; T is this task's at every JSR, RTS and moment for interrupts (T chooses the stack page too); the kernel task's
+; only between.  IN, OUT: IRQs off (a moment on between its looks).  OUT: .A = the task.  Modifies .X, .Y
 K_SCHED_PICK:
             ldy         T_REGISTER                          ; .Y = this task, throughout
+            ldx         TK_STATE                            ; (Its state as it's switched out)
             stz         T_REGISTER                          ; ---- The kernel task's
+            lda         cand_lo,Y                           ; This task a candidate, maybe (it ran)
+            tsb         K0_CANDLO
+            lda         cand_hi,Y
+            tsb         K0_CANDHI
+            cpx         #ST_SLEEP                           ; Gone to sleep: a known sleeper, its time the earliest
+            bne         @awake                              ;   if it's before theirs (its time - theirs < 0)
+            lda         K_SLP
+            ora         K_SLP + 1
+            beq         @earliest
+            lda         K_WAKE_LO,Y
+            cmp         K_SLPT
+            lda         K_WAKE_HI,Y
+            sbc         K_SLPT + 1
+            bpl         @slept
+@earliest:
+            lda         K_WAKE_LO,Y
+            sta         K_SLPT
+            lda         K_WAKE_HI,Y
+            sta         K_SLPT + 1
+@slept:
+            lda         cand_lo,Y
+            tsb         K_SLP
+            lda         cand_hi,Y
+            tsb         K_SLP + 1
+            sty         T_REGISTER                          ; ---- This task
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's
+            bra         @known
+
+@awake:                                                     ; Not asleep: not a known sleeper (a sleeper called,
+            lda         cand_lo,Y                           ;   ST_READY as the call runs in it: call.s)
+            trb         K_SLP
+            lda         cand_hi,Y
+            trb         K_SLP + 1
+@known:
+            lda         K_SLP                               ; The earliest's time come?  (Now - it >= 0)  Then
+            ora         K_SLP + 1                           ;   those whose time has come aren't known sleepers
+            beq         @place                              ;   any more (looked at as ever), and the earliest of
+            lda         K0_TICKS                            ;   the rest found
+            cmp         K_SLPT
+            lda         K0_TICKS + 1
+            sbc         K_SLPT + 1
+            bmi         @place
+            sty         T_REGISTER                          ; ---- This task (its JSR and RTS)
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
+            jsr         slp_walk
+            stz         T_REGISTER                          ; ---- The kernel task's
+@place:
             cpy         K0_FPICK                            ; (The round robin's place: this task, unless the
             beq         :+                                  ;   foreground picked it)
             sty         K0_RR
 :
             lda         K0_FORES
-            beq         @tor
+            beq         @robin
             lda         K0_TICKS                            ; (Its turns by the ticks: .A = the tick now)
             ldx         K0_FMODE
             beq         @fturn
             cmp         K0_FTICK                            ; The background's turn: the rest of its tick
-            beq         @tor
+            beq         @robin
             stz         K0_FMODE                            ; (Over: the foreground's turn, from this tick)
             sta         K0_FTICK
             bra         @fpass
@@ -133,29 +214,290 @@ K_SCHED_PICK:
             inc         K0_FMODE                            ; (Over: the background's turn, this tick)
             lda         K0_TICKS
             sta         K0_FTICK
-@tor:
-            jmp         @robin
+@robin:                                                     ; The round robin's pick (T: the kernel task's)
+            lda         #$FF
+            sta         K0_FPICK
+            ldx         K0_RR
+            lda         K0_FORES                            ; The round's first time round: the foreground passed
+            sty         T_REGISTER                          ; ---- This task
+            beq         @all                                ;   by, if there may be any; then with it
+            lda         #TF_STOPPED | TF_FORE
+            jsr         round
+            bcs         @found
+            stz         T_REGISTER                          ; ---- The kernel task's
+            ldx         K0_RR
+            sty         T_REGISTER                          ; ---- This task
+@all:
+            lda         #TF_STOPPED
+            jsr         round
+            bcs         @found
+            ldx         #KERNEL_TASK                        ; Nobody: the idle task
+@found:
+            txa
+            rts
 
-@fpass:
-            stz         K0_FSEEN
+@fpass:                                                     ; The foreground's looks, after this task
             sty         T_REGISTER                          ; ---- This task
             tya
-            tax                                             ; .X = the candidate
-            lda         #TASKS
-            sta         TK_PICKS
-@fnext:
+            tax
+            lda         #0
+            jsr         round
+            bcc         @fnone
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's: the foreground's pick
+            stx         K0_FPICK
+            sty         T_REGISTER                          ; ---- This task
+            bra         @found
+
+@fnone:
+            jsr         fseen                               ; None in the foreground at all: none till TASKFORE
+            stz         T_REGISTER                          ; ---- The kernel task's
+            bne         :+
+            stz         K0_FORES
+:
+            lda         K0_TICKS                            ; (None of it could run: its turn from this tick)
+            sta         K0_FTICK
+            bra         @robin
+
+; A round of looks: the candidates after task .X, from .X + 1 to 15, then (the round robin's) the kernel task's place,
+; then from 1 to .X; each by the round robin's look (.A: the flags it passes by) or the foreground's (.A = 0), till one
+; can run.  The kernel task is in the round robin's only while it has notes queued to post (notes.s: K_NOTE_QUEUED,
+; from its idle loop).  IN, OUT: T = this task (.Y), IRQs off (a moment on before each look).  OUT: C = 1, .X = the
+; task; C = 0, none.  Keeps .Y
+round:
+            sta         TK_PICKS                            ; (The look: this task's, in its zero page)
+            stz         T_REGISTER                          ; ---- The kernel task's
+            stx         K_START                             ; (Bit 7: from 1 on, the second part)
+            lda         #$FF                                ; (From .X + 1 to 15)
+            sta         K_LIM
+            sta         K_LIM + 1
+            sty         T_REGISTER                          ; ---- This task
+@next:
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
+            jsr         next
+            bcs         @wrap
             cli                                             ; (A moment for interrupts, before each look)
             nop
             sei
-            inx
-            txa
-            and         #TASKS - 1
+            jsr         check
+            bcc         @next
+            rts
+
+@wrap:                                                      ; Past 15 (or, the second time, past the start)
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's
+            ldx         K_START
+            bmi         @no
+            sty         T_REGISTER                          ; ---- This task
+            lda         TK_PICKS                            ; The kernel task's place (the round robin's)
+            stz         T_REGISTER                          ; ---- The kernel task's
+            beq         :+
+            lda         K0_NQ_ANY
+            beq         :+
+            ldx         #KERNEL_TASK
+            sec
+            bra         @back
+
+:
+            lda         above_lo,X                          ; From 1 to the start: not past it
+            eor         #$FF
+            sta         K_LIM
+            lda         above_hi,X
+            eor         #$FF
+            sta         K_LIM + 1
+            lda         #$80
+            tsb         K_START
+            ldx         #0
+            sty         T_REGISTER                          ; ---- This task
+            bra         @next
+
+@no:
+            clc
+@back:
+            sty         T_REGISTER                          ; ---- This task
+            rts
+
+; The next candidate after task .X, within K_LIM, as they are now (a WAKE in a moment for interrupts counts).  IN,
+; OUT: T = this task (.Y).  OUT: C = 1, none; else C = 0, .X = it.  Modifies .A
+; The known sleepers (K_SLP) are passed by while the earliest of their times hasn't come (K_SLPT): each is asleep,
+; its time to come, so its look would pass it by and change nothing (even3's, 2026-11-25: some five of a pick's seven
+; candidates as one task works and the rest wait, 950 cycles a tick)
+next:
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         K0_TICKS                            ; (Now - the earliest < 0: none's time come)
+            cmp         K_SLPT
+            lda         K0_TICKS + 1
+            sbc         K_SLPT + 1
+            bpl         @all
+            lda         K_SLP
+            eor         #$FF
+            and         K0_CANDLO
+            and         K_LIM
+            and         above_lo,X
+            bne         @lo
+            lda         K_SLP + 1
+            eor         #$FF
+            and         K0_CANDHI
+            bra         @hi
+@all:
+            lda         K0_CANDLO
+            and         K_LIM
+            and         above_lo,X
+            bne         @lo
+            lda         K0_CANDHI
+@hi:
+            and         K_LIM + 1
+            and         above_hi,X
+            beq         none
             tax
-            beq         @fskip                              ; (The kernel task: never the foreground's)
+            lda         lsb8,X
+            ora         #8
+            bra         got
+@lo:
+            tax
+            lda         lsb8,X
+got:
+            tax
+            sty         T_REGISTER                          ; ---- This task
+            clc
+            rts
+
+; The first task in the set K_M (bit = task).  IN, OUT: T = this task (.Y).  OUT: C = 1, none; else C = 0, .X =
+; it.  Modifies .A
+first:
+            stz         T_REGISTER                          ; ---- The kernel task's
+            ldx         K_M
+            beq         :+
+            lda         lsb8,X
+            bra         got
+:
+            ldx         K_M + 1
+            beq         none
+            lda         lsb8,X
+            ora         #8
+            bra         got
+
+none:
+            sty         T_REGISTER                          ; ---- This task
+            sec
+            rts
+
+; The known sleepers walked, the earliest's time come: those whose time has come taken out (looked at as ever), the
+; earliest of the rest's time in K_SLPT (none: K_SLP empty).  IN, OUT: T = this task (.Y), IRQs off (a moment on after
+; each).  Modifies .A, .X
+slp_walk:
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         K_SLP
+            sta         K_M
+            lda         K_SLP + 1
+            sta         K_M + 1
+            stz         K_SLPF
+@next:
+            sty         T_REGISTER                          ; ---- This task
+            jsr         first
+            bcs         @done
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         cand_lo,X                           ; (Looked at)
+            trb         K_M
+            lda         cand_hi,X
+            trb         K_M + 1
+            lda         K0_TICKS                            ; Its time come?  (Now - its time >= 0)
+            cmp         K_WAKE_LO,X
+            lda         K0_TICKS + 1
+            sbc         K_WAKE_HI,X
+            bmi         @later
+            lda         cand_lo,X                           ; Not a known sleeper: its look's
+            trb         K_SLP
+            lda         cand_hi,X
+            trb         K_SLP + 1
+            bra         @moment
+
+@later:
+            lda         K_SLPF                              ; The earliest yet?  (Its time - that one's < 0)
+            beq         @new
+            lda         K_WAKE_LO,X
+            cmp         K_SLPN
+            lda         K_WAKE_HI,X
+            sbc         K_SLPN + 1
+            bpl         @moment
+@new:
+            lda         K_WAKE_LO,X
+            sta         K_SLPN
+            lda         K_WAKE_HI,X
+            sta         K_SLPN + 1
+            inc         K_SLPF
+@moment:
+            sty         T_REGISTER                          ; ---- This task
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
+            bra         @next
+
+@done:
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         K_SLPN
+            sta         K_SLPT
+            lda         K_SLPN + 1
+            sta         K_SLPT + 1
+            sty         T_REGISTER                          ; ---- This task
+            rts
+
+; Is any task in the foreground (TF_FORE)?  The tasks in K_FMASK looked at, one that's left it taken out.  IN, OUT:
+; T = this task (.Y), IRQs off.  OUT: Z = 0, there is.  Modifies .A, .X
+fseen:
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         K_FMASK
+            sta         K_M
+            lda         K_FMASK + 1
+            sta         K_M + 1
+            sty         T_REGISTER                          ; ---- This task
+            jsr         first
+            bcs         @none
+            stx         T_REGISTER                          ; ---- The task: a quick look
+            lda         TK_FLAGS
+            sty         T_REGISTER                          ; ---- This task
+            and         #TF_FORE
+            bne         @yes
+            stz         T_REGISTER                          ; ---- The kernel task's: it's left it
+            lda         cand_lo,X
+            trb         K_FMASK
+            lda         cand_hi,X
+            trb         K_FMASK + 1
+            sty         T_REGISTER                          ; ---- This task
+            bra         fseen
+
+@none:
+            lda         #0
+@yes:
+            rts
+
+.segment "KFIX"
+
+; (The fixed page: with the tables of the tasks' bits, which every page uses)
+; Task .X looked at by the round's look: the round robin's (TK_PICKS: the flags it passes by), or the foreground's
+; (TK_PICKS = 0).  IN, OUT: T = this task (.Y).  OUT: C = 1, it's picked.  Keeps .X, .Y
+check:
+            lda         TK_PICKS
+            bne         look
+
+; The foreground's look: task .X, if it's in the foreground, or serving a call (SCALL, not BUSY_NOSERVE) for a
+; caller in it, or the server a foreground task called last (K0_FSRV, till a foreground task calls another: the
+; work its call left it, the console's words painted, done with its caller's); and it can run (look's, but if it's
+; stopped).  IN, OUT: T = this task (.Y).  OUT: C = 1, it's picked.  Keeps .X, .Y
+fore_ok:
             stx         T_REGISTER                          ; ---- The candidate
             lda         TK_FLAGS
             and         #TF_FORE
-            bne         @fore
+            bne         @look
             lda         TK_BUSY                             ; Serving a call (not BUSY_NOSERVE) ...
             beq         @fno
             bmi         @fno
@@ -167,174 +509,66 @@ K_SCHED_PICK:
             lda         TK_FLAGS
             and         #TF_FORE
             beq         @fno
-            sty         T_REGISTER                          ; ---- This task
+@look:
             lda         #TF_STOPPED
-            jsr         pick_ok
-            bcs         @fpick
-            bra         @fskip
+            bra         look
 
-@fore:
-            sty         T_REGISTER                          ; ---- This task
-            lda         #TF_STOPPED
-            jsr         pick_ok
-            bcs         @fpick
-            stz         T_REGISTER                          ; ---- The kernel task's: the foreground's not empty
-            lda         #TF_FORE
-            sta         K0_FSEEN
-            bra         @fself
-@fno:                                                       ; Not in it: the server a foreground task called last
-            stz         T_REGISTER                          ; ---- The kernel task's (K0_FSRV, FORE_SRV ticks at most
-            cpx         K0_FSRV                             ;   since: the work its call left it, the console's
-            bne         @fself                              ;   words, done with its caller's)
-            lda         K0_TICKS
-            sec
-            sbc         K0_FSRVT
-            cmp         #FORE_SRV
-            bcs         @fself
-            sty         T_REGISTER                          ; ---- This task
-            lda         #TF_STOPPED
-            jsr         pick_ok
-            bcs         @fpick
-            bra         @fskip
-@fself:
-            sty         T_REGISTER                          ; ---- This task
-@fskip:
-            dec         TK_PICKS
-            bne         @fnext
-            cli                                             ; (A moment for interrupts: the last look could be a long
-            nop                                             ;   one)
-            sei
+@fno:                                                       ; Not in it: the server a foreground task called last?
             stz         T_REGISTER                          ; ---- The kernel task's
-            lda         K0_FSEEN                            ; None in the foreground at all: none till TASKFORE
-            bne         :+
-            stz         K0_FORES
-:
-            lda         K0_TICKS                            ; (None of it could run: its turn from this tick)
-            sta         K0_FTICK
-            bra         @robin
-
-@fpick:
-            cli                                             ; (A moment for interrupts)
-            nop
-            sei
-            stz         T_REGISTER                          ; ---- The kernel task's: the foreground's pick
-            stx         K0_FPICK
+            cpx         K0_FSRV
             sty         T_REGISTER                          ; ---- This task
-            txa
-            rts
-
-@robin:                                                     ; (T: the kernel task's)
-            lda         #$FF                                ; The round robin's pick
-            sta         K0_FPICK
-            ldx         K0_RR                               ; .X = the candidate: after the place
-            lda         K0_FORES                            ; The round's first time round: the foreground passed
-            sty         T_REGISTER                          ;   by, if there may be any; then with it
-            beq         @all
-            lda         #TASKS
-            sta         TK_PICKS
-@next:
-            cli                                             ; (A moment for interrupts, before each look)
-            nop
-            sei
-            inx
-            txa
-            and         #TASKS - 1
-            tax
-            beq         @kernel
-            lda         #TF_STOPPED | TF_FORE
-            jsr         pick_ok
-            bcs         @found
-@skip:
-            dec         TK_PICKS
-            bne         @next
-            stz         T_REGISTER                          ; ---- The kernel task's
-            ldx         K0_RR
-            sty         T_REGISTER                          ; ---- This task
-@all:
-            lda         #TASKS
-            sta         TK_PICKS
-@next2:
-            cli                                             ; (A moment for interrupts, before each look)
-            nop
-            sei
-            inx
-            txa
-            and         #TASKS - 1
-            tax
-            beq         @kernel2
-            lda         #TF_STOPPED
-            jsr         pick_ok
-            bcs         @found
-@skip2:
-            dec         TK_PICKS
-            bne         @next2
-            lda         #KERNEL_TASK                        ; Nobody: the idle task
-            rts
-
-@kernel:                                                    ; The kernel task is in the round only while it has
-            jsr         kernel_ok                           ;   notes queued to post (notes.s: K_NOTE_QUEUED, from
-            beq         @skip                               ;   its idle loop)
-@found:
-            cli                                             ; (A moment for interrupts)
-            nop
-            sei
-            txa
-            rts
-
-@kernel2:
-            jsr         kernel_ok
-            beq         @skip2
-            txa                                             ; (KERNEL_TASK)
-            rts
-
-; Has the kernel task notes queued to post?  IN: IRQs off, .Y and T = this task.  OUT: Z = 0, it has
-kernel_ok:
-            stz         T_REGISTER
-            lda         K0_NQ_ANY
-            sty         T_REGISTER
+            beq         @look
+            clc
             rts
 
 ; Can task .X run?  Not if it has any of the flags .A (TF_STOPPED: it's stopped; TF_FORE: the round robin's first
 ; time round).  If it's ST_READY; or a sleeper whose time has come; or blocked on a call to a task that's free now;
-; or waiting for an event count that's changed: then it's made ST_READY.  IN: IRQs off, .Y and T = this task.
-; OUT: C = 1, it can.  Keeps .X, .Y
-pick_ok:
-            stx         T_REGISTER                          ; A quick look at it
+; or waiting for an event count that's changed: then it's made ST_READY.  A task in none of those states (ST_FREE,
+; ST_WAIT, ST_CALL, ST_IDLE, ST_NEW) leaves the candidates, unless it's serving a call.  IN: IRQs off.  OUT: C = 1,
+; it can; T = this task (.Y).  Keeps .X, .Y
+look:
+            stx         T_REGISTER                          ; ---- The candidate: a quick look
             and         TK_FLAGS
-            bne         @not
+            bne         @no
             lda         TK_STATE
-            sty         T_REGISTER
+            stz         T_REGISTER                          ; ---- The kernel task's
             cmp         #ST_READY
             beq         @yes
             cmp         #ST_SLEEP
+            bcc         @drop                               ; (ST_FREE, ST_WAIT, ST_CALL, ST_IDLE, ST_NEW)
             beq         @sleeper
             cmp         #ST_BLOCKED
             beq         @blocked
             cmp         #ST_EVENT
             beq         @event
+@drop:
+            stx         T_REGISTER                          ; (Serving a call, waiting in it: a candidate still,
+            lda         TK_BUSY                             ;   as the call's end puts back the state it had
+            stz         T_REGISTER                          ;   before, a wait the pick ends maybe)
+            beq         :+
+            bpl         @no
+:
+            lda         cand_lo,X                           ; No candidate
+            trb         K0_CANDLO
+            lda         cand_hi,X
+            trb         K0_CANDHI
 @no:
-            clc
-            rts
-
-@not:
-            sty         T_REGISTER
+            sty         T_REGISTER                          ; ---- This task
             clc
             rts
 
 @sleeper:                                                   ; Has its time come?  (Now - its time >= 0)
-            stz         T_REGISTER                          ; (The kernel task's: the ticks, the wake times)
             lda         K0_TICKS
             cmp         K_WAKE_LO,X
             lda         K0_TICKS + 1
             sbc         K_WAKE_HI,X
-            sty         T_REGISTER
             bmi         @no
 @ready:
             stx         T_REGISTER                          ; It can run: ready
             lda         #ST_READY
             sta         TK_STATE
-            sty         T_REGISTER
 @yes:
+            sty         T_REGISTER                          ; ---- This task
             sec
             rts
 
@@ -347,7 +581,7 @@ pick_ok:
             lda         TK_INCALLER                         ; Busy: the caller it's serving gives way as its call ends
             sta         T_REGISTER                          ;   (call.s; it may not be the one this task found there:
             sta         TK_DUE                              ;   another got in first).  ---- That caller
-            bra         @not
+            bra         @no
 
 @event:                                                     ; Has its server's event count changed?  (Or the server
             stx         T_REGISTER                          ;   gone: it asks again, and finds out)
@@ -359,7 +593,6 @@ pick_ok:
             lda         TK_EVENT
             stx         T_REGISTER                          ; ---- The waiter
             cmp         TK_EVV
-            sty         T_REGISTER                          ; ---- Back
             bne         @ready
             bra         @no
 
@@ -371,6 +604,9 @@ pick_ok:
             lda         K0_TICKS + 1
             sbc         K_WAKE_HI,X
             sty         T_REGISTER                          ; ---- This task
+            cli                                             ; (A moment for interrupts: the switch to it after this,
+            nop                                             ;   its alarm on maybe, is long enough.  N kept)
+            sei
             bpl         @ready
             txa
             tay                                             ; .Y = the waiter from here
@@ -412,6 +648,38 @@ pick_ok:
             ldy         K0_PTHIS
             sty         T_REGISTER                          ; ---- This task
             rts
+
+.segment "KFIXDATA"
+
+; Each task's bit in a set of tasks (low byte, high byte: the kernel task's none: CAND_SET's too); the tasks after
+; each (above_lo, above_hi); the lowest bit set in each byte (lsb8: a set's first task in one look, even3's)
+cand_lo:    .byte       $00, $02, $04, $08, $10, $20, $40, $80, $00, $00, $00, $00, $00, $00, $00, $00
+cand_hi:    .byte       $00, $00, $00, $00, $00, $00, $00, $00, $01, $02, $04, $08, $10, $20, $40, $80
+
+.segment "KRODATA"
+
+above_lo:   .byte       $FE, $FC, $F8, $F0, $E0, $C0, $80, $00, $00, $00, $00, $00, $00, $00, $00, $00
+above_hi:   .byte       $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FE, $FC, $F8, $F0, $E0, $C0, $80, $00
+lsb8:
+            .byte       $00, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $04, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $05, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $04, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $06, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $04, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $05, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $04, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $07, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $04, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $05, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $04, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $06, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $04, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $05, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+            .byte       $04, $00, $01, $00, $02, $00, $01, $00, $03, $00, $01, $00, $02, $00, $01, $00
+
+
+.segment "KFIX"
 
 ; ****************************************************************************
 ; PREEMPT_OFF: hold the CPU (no task switch: interrupts go on).  They nest.  Keeps everything
@@ -459,38 +727,6 @@ K_PAUSE:
             plp
             rts
 
-; TPAUSE: PAUSE till a time: wait until woken (WAKE), or till the wake time in the kernel task's table (K_WAKE_LO/HI,
-; as SLEEP_UNTIL's: the caller's, set already); at once if a wake came since the last.  A sleep the scheduler ends at
-; the time, and WAKE too (TF_TIMED: set and cleared by TSB and TRB, a byte others change too).  OUT: C = 1 if it's
-; still before the time (woken).  Modifies .A, .Y
-K_TPAUSE:
-            php
-            sei
-            lda         TK_WOKEN
-            bne         @woken
-            lda         #TF_TIMED
-            tsb         TK_FLAGS
-            lda         #ST_SLEEP
-            sta         TK_STATE
-            jsr         K_YIELD
-@woken:
-            stz         TK_WOKEN
-            plp
-            lda         #TF_TIMED
-            trb         TK_FLAGS
-            php
-            sei
-            ldy         T_REGISTER
-            stz         T_REGISTER                          ; ---- The kernel task's: the wake time, and now
-            lda         K0_TICKS
-            cmp         K_WAKE_LO,Y
-            lda         K0_TICKS + 1
-            sbc         K_WAKE_HI,Y
-            sty         T_REGISTER                          ; ---- Back
-            plp
-            cmp         #$80                                ; (Now - the time below 0: C = 1)
-            rts
-
 ; WAKE: task .A, if it's waiting, can run; if it isn't, its next PAUSE won't wait (TK_WOKEN).  A task asleep in a
 ; timed wait (TF_TIMED: TPAUSE's) is waiting too.  From any task, or an irq entry.  Keeps everything
 K_WAKE:
@@ -516,6 +752,7 @@ K_WAKE:
 @ready:
             lda         #ST_READY
             sta         TK_STATE
+            CAND_SET                                        ; (A candidate)
             bra         @back
 @not:
             lda         #1
@@ -656,3 +893,38 @@ K_SLEEP_UNTIL:
             lda         #E_INTR
             sec
             jmp         K_NOTE_RETURN                       ; (bankcheck: resident)
+
+; ****************************************************************************
+.segment "KCODE_P2"
+
+; TPAUSE: PAUSE till a time: wait until woken (WAKE), or till the wake time in the kernel task's table (K_WAKE_LO/HI,
+; as SLEEP_UNTIL's: the caller's, set already); at once if a wake came since the last.  A sleep the scheduler ends at
+; the time, and WAKE too (TF_TIMED: set and cleared by TSB and TRB, a byte others change too).  OUT: C = 1 if it's
+; still before the time (woken).  Modifies .A, .Y.  On page 2, with its caller (sem.s: SEM_WAIT's)
+K_TPAUSE:
+            php
+            sei
+            lda         TK_WOKEN
+            bne         @woken
+            lda         #TF_TIMED
+            tsb         TK_FLAGS
+            lda         #ST_SLEEP
+            sta         TK_STATE
+            jsr         K_YIELD
+@woken:
+            stz         TK_WOKEN
+            plp
+            lda         #TF_TIMED
+            trb         TK_FLAGS
+            php
+            sei
+            ldy         T_REGISTER
+            stz         T_REGISTER                          ; ---- The kernel task's: the wake time, and now
+            lda         K0_TICKS
+            cmp         K_WAKE_LO,Y
+            lda         K0_TICKS + 1
+            sbc         K_WAKE_HI,Y
+            sty         T_REGISTER                          ; ---- Back
+            plp
+            cmp         #$80                                ; (Now - the time below 0: C = 1)
+            rts

@@ -266,7 +266,7 @@ static void __fastcall__ hollow (const struct room* p)
 #pragma code-name (push, "OV8CODE")            /* (Overlay 8's, its own: 3 full) */
 #pragma rodata-name (push, "OV8RODATA")
 struct cav {
-    unsigned        seed;
+    unsigned long   sd;                         /* (Its stratum's seed: dhash's DH_CAVERN) */
     int             x, y;                       /* Its middle, in the chunk's squares (off it as it may be) */
     unsigned char   hw, hh, deep, roof;
     unsigned char   nz[7][7];                   /* The wander's lattice, from 8 squares before the chunk's corner */
@@ -289,11 +289,7 @@ extern unsigned char sx[], sy[];                /* (built.c's stack: idle as a c
 
 static unsigned char __fastcall__ ch (unsigned a, unsigned b)
 {
-    unsigned h = a * 40503U + b * 2654U + V.seed;
-
-    h ^= h >> 7;
-    h *= 0x2F1B;
-    return (unsigned char) (h >> 8);
+    return dhash (DH_CAVERN, V.sd, a, b, 0);
 }
 
 /* Chunk L's region's great cavern: 1 if it has one that reaches the chunk (or a square past its edges), V its
@@ -310,7 +306,7 @@ static unsigned char cv_find (void)
     W.oy = (unsigned) W.ry << 8;
     hub_get (0, &HUB->gear, &V.f, 1);
     V.f &= GE_CAVERN;
-    V.seed = (unsigned) W.s->seed ^ (unsigned) (W.s->seed >> 16) ^ 0x3C5D;
+    V.sd = W.s->seed;
     W.lx = 0xFFFF;
     for (W.i = W.s->nlinks, W.l = W.s->link; W.i; --W.i, ++W.l) {  /* (A way between strata into the region: a dug
                                                 **   one the records', none) */
@@ -401,6 +397,7 @@ static void cav_part (void)
     W.x0 = W.y0 = W.best = 0xFF;
     W.x1 = W.y1 = 0;
     for (W.y = 0; W.y < CW; ++W.y) {
+        ahead_check ();
         for (W.x = 0; W.x < CW; ++W.x) {
             if (((W.c = cav_at (W.x, W.y)) & 0x7F) < 64) {
                 L->elev[W.y][W.x] = -(signed char) ((unsigned) V.deep * (64 - (W.c & 0x7F)) >> 6);
@@ -476,6 +473,7 @@ static unsigned char __fastcall__ cut (const struct room* p, unsigned char i, un
 static void diamonds (void)
 {
     for (W.c = 0, W.p = L->room; W.c < L->nrooms; ++W.c, ++W.p) {
+        ahead_check ();
         if (W.p->w < 4 || W.p->h < 4) {
             continue;
         }
@@ -545,13 +543,14 @@ static unsigned char __fastcall__ inc_rock (signed char a, signed char b)
 static void incline (void)
 {
     W.s = &STRATUM (L->sn);
-    V.seed = (unsigned) W.s->seed ^ (unsigned) (W.s->seed >> 16) ^ 0x3C5D;
+    V.sd = W.s->seed;
     hub_get (0, &HUB->gear, &V.f, 1);
     if ((!(V.f & GE_RAMP) && (E->nland || ch (L->cx + 0x77, L->cy ^ 0x1234) & 7)) || L->nrooms >= NROOMS ||
         L->nzones >= NZONES) {
         return;
     }
     for (V.gx = 0; V.gx < 48; ++V.gx) {         /* (Tries: a passage's square, a way off it) */
+        ahead_check ();
         V.n = ch (L->cx + V.gx, L->cy + 0x4141);
         W.x = 3 + V.n % (CW - 6);
         W.y = 3 + ch (L->cx + V.gx, L->cy + 0x4242) % (CW - 6);
@@ -639,7 +638,7 @@ unsigned char __fastcall__ o_cavern (unsigned char m)
 {
     if (m == 2) {
         hub_get (0, &HUB->gear, &V.f, 1);
-        if ((V.f & GE_DIAMOND) || !(((const unsigned char*) &STRATUM (L->sn).seed)[3] % 5)) {
+        if ((V.f & GE_DIAMOND) || !(dhash (DH_DIAMOND, STRATUM (L->sn).seed, 0, 0, 0) % 5)) {
             diamonds ();                        /* (Its passages' strata, pass.c's leg's: a fifth, by the seed) */
         }
         if (cstyle == ST_MINE) {
@@ -659,6 +658,7 @@ unsigned char __fastcall__ o_cavern (unsigned char m)
         return 1 + L->nrooms;                   /* (1: none in the chunk, only beside it; 2: its part) */
     }
     for (W.y = 0; W.y < CW; ++W.y) {
+        ahead_check ();
         for (W.x = 0; W.x < CW; W.x += W.y && W.y < CW - 1 ? CW - 1 : 1) {    /* (The edges' squares) */
             for (W.i = 0; W.i < 9 && L->tile[W.y][W.x] == T_ROCK; ++W.i) {
                 if (cav_at (W.x - 1 + W.i % 3, W.y - 1 + W.i / 3) & 0x80) {
@@ -672,8 +672,8 @@ unsigned char __fastcall__ o_cavern (unsigned char m)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "OV1CODE")            /* (Overlay 1's: 3's room, the air's) */
-#pragma rodata-name (push, "OV1RODATA")
+#pragma code-name (push, "OV2CODE")            /* (Overlay 2's: 3's room, the air's; 1's, its checkpoints, 2026-11-17) */
+#pragma rodata-name (push, "OV2RODATA")
 static const int o8[8] = { -CW, 1 - CW, 1, CW + 1, CW, CW - 1, -1, -CW - 1 };    /* (The eight ways, as offsets in
                                                 **   the chunk: N, NE ... NW) */
 /* A tunnel's zigzag made the diagonal it is (the user's, 2026-10-31: tunnels off the compass): a tunnel's square in no
@@ -689,6 +689,9 @@ void o_slants (void)
     static struct room* p;
 
     for (i = CW + 1; i < CW * (CW - 1) - 1; ++i) {
+        if (!(i & (CW - 1))) {
+            ahead_cut ();                       /* (A row a slice, made ahead: RT1's stage 3) */
+        }
         x = i & (CW - 1);
         y = i >> CW_BITS;
         if (!x || x == CW - 1 || TILE (L->tile[0][i]) != T_CORR) {
@@ -724,7 +727,7 @@ void o_slants (void)
 #pragma static-locals (pop)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
-void slants (void);                             /* (Overlay 1's, its stub) */
+void slants (void);                             /* (Overlay 2's, its stub) */
 
 void __fastcall__ o_grow_caves (struct chunk* c, const struct edges* e, unsigned long seed)
 {
@@ -746,6 +749,7 @@ void __fastcall__ o_grow_caves (struct chunk* c, const struct edges* e, unsigned
         L->zone[0].z = floor_at (mx, my);
     }
     for (i = 0; i < e->nland; ++i) {            /* (The links: each in a chamber, a tunnel to the middle) */
+        ahead_check ();
         chamber (e->lx[i], e->ly[i], 2 + random (2), 1 + random (2));
         tunnel (e->lx[i], e->ly[i], random (2));
     }
@@ -763,6 +767,7 @@ void __fastcall__ o_grow_caves (struct chunk* c, const struct edges* e, unsigned
         tunnel (CW - 1, e->way[DIR_E], random (3) < SP->wide);
     }
     for (k = random (SP->chambers ? SP->chambers : 1); k; --k) {   /* (Chambers more, along the tunnels) */
+        ahead_check ();
         for (n = 0; n < 40; ++n) {
             x = 2 + random (CW - 4);
             y = 2 + random (CW - 4);
@@ -774,12 +779,14 @@ void __fastcall__ o_grow_caves (struct chunk* c, const struct edges* e, unsigned
     }
     /* The floors, the chambers' hollows, and the walls: the rock beside what's open */
     for (y = 0; y < CW; ++y) {
+        ahead_check ();
         for (x = 0; x < CW; ++x) {
             L->elev[y][x] = L->tile[y][x] != T_ROCK ? floor_at (x, y) + L->elev[y][x] : 0;   /* (A cavern's hollow
                                                 **   in it: cav_part's) */
         }
     }
     for (i = 0; i < L->nrooms; ++i) {
+        ahead_check ();
         if (!(L->room[i].flags & R_CAVERN)) {
             hollow (&L->room[i]);
         }
@@ -787,6 +794,7 @@ void __fastcall__ o_grow_caves (struct chunk* c, const struct edges* e, unsigned
     cavern (3);                                 /* (A sloping tunnel, its floors laid: overlay 8's) */
     slants ();
     for (y = 0; y < CW; ++y) {
+        ahead_check ();
         for (x = 0; x < CW; ++x) {
             if (L->tile[y][x] != T_ROCK) {
                 continue;
@@ -835,32 +843,18 @@ void __fastcall__ o_grow_caves (struct chunk* c, const struct edges* e, unsigned
 ** middle, its reach the room's half and a square: firedamp where the rock's poor (shale at its middle: the coal
 ** measures' gas) one chunk in four; blackdamp (stale air pooled where nothing stirs it) 100 feet down or more, one
 ** chunk in eight, 200 feet one in four; strength 1, 2 from 200 feet, a step more one time in four; none where there's
-** a way between strata in the chunk (the air moves there).  A test's scene (the environment's dq0air, rc's, read
-** once: "0" no bad air; "KS" every chunk a pocket of kind K, rs.h's AQ_*, strength S, from end to end) */
-static unsigned char tair = 0xFF;               /* (The environment's: 0x80 | kind times 16 | strength; 0 none said) */
+** a way between strata in the chunk (the air moves there).  A test's start (dq0 -S, the hub's sc_air:
+** 0 no bad air; KS every chunk a pocket of kind K, rs.h's AQ_*, strength S, from end to end) */
 
 void __fastcall__ o_air_pocket (struct chunk* c, const struct edges* e)
 {
-#define AR  (*(struct hy_regs*) sy)            /* (The built grower's stack's room, idle: built.c's) */
-#define b   ((char*) sy + sizeof (struct hy_regs))
-    unsigned h = (c->cx * 57 + c->cy * 23 + c->sn * 101) ^ 0x2C6B, s;
+    unsigned h, s;
     unsigned char k;
     struct room* p;
+    unsigned char tair = sc_said & SC_AIR ? 0x80 | (sc_air / 10 & 3) << 4 | (sc_air % 10 & 3) : 0;   /* (0x80 | kind times 16
+                                                **   | strength; 0 none said) */
 
-    if (tair == 0xFF) {
-        tair = 0;
-        AR.a = 0xFF;
-        AR.r[0] = (unsigned) "dq0air";
-        AR.r[1] = (unsigned) b;
-        AR.r[2] = 3;
-        AR.r[3] = 0;                            /* (From the value's start: the scratch room isn't cleared) */
-        if (!hy_call (HY_ENV_GET, &AR)) {
-            tair = 0x80 | (b[0] & 3) << 4 | (b[1] & 3);
-        }
-    }
-    h ^= h >> 7;
-    h *= 0x2F1B;
-    h >>= 8;
+    h = dhash (DH_AIR, 0, c->cx, c->cy, c->sn);
     if (!c->nrooms || tair == 0x80) {
         return;
     }
@@ -885,19 +879,13 @@ void __fastcall__ o_air_pocket (struct chunk* c, const struct edges* e)
     c->ay = p->y + (p->h >> 1);
     c->ar = tair ? 100 : ((p->w > p->h ? p->w : p->h) >> 1) + 1;     /* (A test's: the whole chunk) */
 }
-#undef AR
-#undef b
 
 #pragma code-name (push, "OV6CODE")           /* (Overlay 6's: 3 full) */
 #pragma rodata-name (push, "OV6RODATA")
 
 static unsigned char __fastcall__ wh (unsigned char k)
 {
-    unsigned h = (L->cx * 31 + L->cy * 17 + k * 101) ^ 0x5A5A;
-
-    h ^= h >> 7;
-    h *= 0x2F1B;
-    return (unsigned char) (h >> 8);
+    return dhash (DH_WET, 0, L->cx, L->cy, k);
 }
 
 /* Square x, y of the chunk (L) a passage's that may fall in: a passage's, every square beside it a passage's or the
@@ -940,6 +928,7 @@ static void __fastcall__ rubble (unsigned char poor)
     }
     n = (n > 10 ? 10 : n) << poor;
     for (i = 0; i < 6; ++i) {
+        ahead_cut ();                           /* (A try a slice, made ahead: RT1's stage 3) */
         x = wh (40 + i) & (CW - 1);
         y = wh (50 + i) & (CW - 1);
         if (!fallen_ok (x, y) || wh (60 + i) % 20 >= n) {
@@ -969,6 +958,7 @@ void __fastcall__ o_wet_chunk (struct chunk* c, const struct edges* e)
     }
     memset (c->wlev, WL_NONE, sizeof c->wlev);
     for (r = 0; r < c->nrooms && w; ++r) {
+        ahead_cut ();                           /* (A room a slice, made ahead: RT1's stage 3) */
         p = &c->room[r];
         k = wh (r);
         d = p->kind == U_CISTERN ? 5 + (k & 3) : p->kind != U_CAVE || (p->flags & R_CAVERN) ? 0 : w & RW_LAKE ? 4 + (k & 7) : w & RW_STREAM ?
@@ -1004,6 +994,7 @@ void __fastcall__ o_wet_chunk (struct chunk* c, const struct edges* e)
                                                 **   current's: the user's, 2026-11-03) */
         c->wruns = 1 << NROOMS;
         for (y = 0; y < CW; ++y) {
+            ahead_cut ();
             for (x = 0; x < CW; ++x) {
                 if (TILE (c->tile[y][x]) == T_CORR) {
                     c->wet[y][x >> 3] |= 1 << (x & 7);

@@ -33,24 +33,25 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 
 ## The serial line
 
-* **9600 baud, 8 data bits, no parity, 1 stop bit**, and in `cons` XON/XOFF (below), as the system starts.  The rates
-  are 300, 600, 1200, 2400, 4800, 9600, 19200 and 115200
+* **9600 baud, 8 data bits, no parity, 1 stop bit**, as the system starts, with XON/XOFF flow control in `cons`
+  (below).  The rates are 300, 600, 1200, 2400, 4800, 9600, 19200 and 115200
   ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)): `echo b115200 >/dev/serctl`, then set
-  the terminal to match.  `cat /dev/serctl` says the rate and the flow control
-  (`x1`, `x0`), then two lines of counts for chasing an unreliable line: `/pc`'s requests, and how many of their
+  the terminal to match.  `cat /dev/serctl` says the rate (`ser`'s, the rate alone); `cons`'s says the flow control
+  too (`x1`, `x0`), then two lines of counts for chasing an unreliable line: `/pc`'s requests, and how many of their
   replies were cut short, unanswered or damaged, how many requests the PC had damaged (its NAK), and how often the PC
   was given up; and the ACIA's receive **overruns** (the system was late taking a byte: another came first) and
-  **framing errors** (noise, or a rate the terminal doesn't match), and the bytes **dropped** because the receive ring
-  was full (nothing was reading, and the terminal didn't stop).  The PC tool's Ctrl-A s has the PC's side: the
-  frames from the Hydra that came damaged or stopped part-way, and the replies it was asked for again.  An
-  `unanswered` here with a reply `asked for again` there is a reply that was lost or late on its way to the Hydra;
-  with a frame `stopped part-way` there, a request cut short on its way to the PC.
+  **framing errors** (noise, or a rate the terminal doesn't match; a parity error counts as one), and the bytes
+  **dropped** because the receive ring was full (nothing was reading, and the terminal didn't stop).  The PC tool's
+  Ctrl-A s has the PC's side: the frames from the Hydra that came damaged or stopped part-way, and the replies it was
+  asked for again.  An `unanswered` here with a reply `asked for again` there is a reply that was lost or late on its
+  way to the Hydra; with a frame `stopped part-way` there, a request cut short on its way to the PC.
 * **Every byte sent is paced** by VIA timer 2: a character's time and a margin (two idle bits at 115200, one at the
   other rates), so the MAX232's edges never lose a character.  The ACIA's own clock, Y2 (1.8432 MHz), makes every
   rate exact, and timer 2 counts the VIA's steady 7.16 MHz, so the pacing doesn't change with W7.  (On a 1.8D board the
   ACIA's clock is OSC/8, 1.78977 MHz, so its rates are 2.9% slow, and the VIA counts the CPU's 3.58 MHz.)
 * **Bytes received** go into a 256-byte ring as they come (the ACIA's interrupt).  A byte that arrives when the ring is
-  full is dropped.
+  full is dropped; in `cons`, so is one that comes with an overrun, framing or parity error (counted: a damaged byte is
+  no use).
 * **Flow control** is XON/XOFF, `cons`'s (the base's `ser` has none).  With `x1`, as the system starts, the driver sends
   the terminal an XOFF ($13) when 96 bytes are unread in the ring, and an XON ($11) when a program has read them down
   to 32; the 159 bytes above the mark hold what the terminal sends before it has heard.  So a terminal set to XON/XOFF
@@ -75,9 +76,9 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 | File | `ser` | `cons` | What it is |
 | :--- | :---: | :----: | :--------- |
 | `cons` | yes | yes | The console: a read gets a line (or keys, raw), a write goes to the terminal |
-| `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, `unread`, scrolling, the terminal's size |
+| `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, `unread`, scrolling, the terminal's size, `wake` ([below](#woken-by-a-key)) |
 | `ser` | yes | yes | The serial port, raw: bytes in and out as they are |
-| `serctl` | yes | yes | The rate: `b300` ... `b115200`; in `cons` the flow control too: `x1`, `x0`.  Reads as its settings, and in `cons` the counts (above) |
+| `serctl` | yes | yes | The rate: `b300` ... `b115200`, and reads as it; `cons` adds the flow control, `x1`, `x0`, and reads with it and the counts (above) |
 | `ser9p` | | yes | The line's 9P: a read gets the T-message the PC sent, a write sends the R-message back; one opener ([below](#9p-the-pc-mounts-the-hydra)) |
 | `wctl` | | yes | The windows: new ones, which is shown, their chrome, layouts, the keys |
 | `label` | | yes | The window's title |
@@ -138,6 +139,17 @@ full, one put back takes the place of the last one typed.
 The window's screen answers a program's queries into its keys, as a VT100 does (where the cursor is, what the terminal
 is, its size: `CSI 18 t`).  With **`?1000`** set (and `?1006`), the mouse's presses and releases come as xterm's reports
 too, at the window's cells.
+
+### Woken by a key
+
+A program that sleeps on a semaphore between its jobs (`SEM_WAIT`, a doorbell with a timeout) can have the window's
+keys ring it: **`wake` *n*** to `consctl` makes `cons` release semaphore *n* (`SEM_RELEASE`) when keys come into the
+window's queue, once for the keys it hands out at a time (none for keys the window's reader has already taken).  The
+program wakes as a key comes, as it would for any other ring, and needn't look for keys every so often (a read with
+`HY_O_NONBLOCK` each nap: a call of the console's a time).  Meanwhile the console's interrupt asks for a task switch
+when a key comes in, so the keys are handed out at once, not at the next tick.  **`wake off`** stops it; like raw mode,
+it lasts until the last fd open on `consctl` closes.  It works in either mode; a game's UI uses it (Dingus Quest Zero:
+a line's first key seen as it's typed).
 
 ---
 
@@ -345,16 +357,18 @@ $ node sim/tools/hydra9p.js 5640 ls -l /rom        # or Windows with no Linux: t
 * **One module, run twice**: `cons`'s argument says which terminal it serves.  Its state is all in its own task's RAM
   and banks, so the second needs no code to keep the two apart.  The screen's has no interrupts: `kdev` writes its keys
   to `kbin`, and its output is writes of `#v/term`.  The rest of this section is the serial port's.
-* **Receiving**: the ACIA's interrupt puts each byte into the receive ring and adds 1 to the driver's event count, so
-  the clients waiting look again.  Before each request, the driver hands the keys to the windows' queues, acting on
-  Ctrl-] and the key after it there.  Ctrl-C and Ctrl-\\ are sent as notes from the interrupt entry itself
-  (`NOTE_QUEUE`), so they work even when the system's busy.
+* **Receiving**: the ACIA's interrupt finds each byte's kind at one look, in a 256-byte table (a key, Ctrl-C's or
+  Ctrl-\\'s note, or the prefix, Ctrl-]), puts it into the receive ring and adds 1 to the driver's event count, so the
+  clients waiting look again.  Before each request, the driver hands the keys to the windows' queues, acting on Ctrl-]
+  and the key after it there.  Ctrl-C and Ctrl-\\ are sent as notes from the interrupt entry itself (`NOTE_QUEUE`), so
+  they work even when the system's busy.
 * **Sending**: the shown window's output goes into a send ring as there's room; VIA timer 2 runs a character's time,
   and its interrupt sends the next byte.  The interrupts' work is a few dozen cycles each.
 * **The screens**: `vt.s` (the driver's second bank) is the VT100: it writes each window's cells into the driver's RAM
   banks (a pool of 64 rows of 128 cells, three planes: characters, attributes, colours), and the terminal follows the
   window shown as its output is parsed.  Showing another window paints it from its cells.
-* **The irq entry is in RAM**: `cons` is three banks, so its interrupt entry (and what that calls) lives in its RAM, as
-  the rule for a module of several banks says ([assembly](../09-programming/assembly.md)).
+* **The irq entry is in RAM**: `cons` is three banks (the third has the windows' list, the keys' popup and the chrome's
+  drawing), so its interrupt entry (and what that calls) lives in its RAM, as the rule for a module of several banks
+  says ([assembly](../09-programming/assembly.md)).
 * **`ser`** is the same without windows, screens or `/pc`: a receive ring, a send ring, the line editor, and the four
   files.
