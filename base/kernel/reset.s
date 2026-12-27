@@ -197,5 +197,5 @@ BOOT_DONE:                                                  ; (The tests' IRQs-o
 .segment "KRODATA"
 K_STR_KERNEL:   .byte   "kernel", 0
 K_STR_KERNEL_END:
-K_STR_BANNER:   .byte   CR, LF, "Hydra-16: kernel 0.1, ABI 2", 0
+K_STR_BANNER:   .byte   CR, LF, "Hydra-16: kernel ABI ", '0' + ABI_VERSION, 0
 K_STR_MODULES:  .byte   "RAM modules: ", 0

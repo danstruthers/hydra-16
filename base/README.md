@@ -19,7 +19,7 @@ disk, and HydraFS on them: `#S`, `#d`, `#f`), is built with these and left out o
 wants disks names it in its `rom.txt`, as HydraOS and `samples/tinyos` do.
 
 ```
-Hydra-16: kernel 0.1, ABI 2
+Hydra-16: kernel ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok

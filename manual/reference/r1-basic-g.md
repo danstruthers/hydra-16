@@ -11,8 +11,8 @@ GCD(a, b)
 #### Arguments
 
 *a*, *b*
-: Numeric expressions whose values are real. Each is rounded to the nearest integer, a half going to the even
-  one.
+: Numeric expressions whose values are real. Each is rounded to the nearest integer, a half going away
+  from zero.
 
 #### Result
 
@@ -784,7 +784,7 @@ The largest integer that is not more than *x*. For a negative number that isn't 
 #### Notes
 
 The three ways to make an integer differ only for numbers that aren't whole: `INT` rounds down, `FIX` rounds
-toward zero, and `CINT` rounds to the nearest.
+toward zero, and `CINT` rounds to the nearest (a half away from zero).
 
 #### See also
 
@@ -949,7 +949,7 @@ RIGHT$(s$, n)
 
 *n*
 : A numeric expression, 0 to 32,767: how many bytes. One that isn't an integer is rounded to the nearest, a half
-  going to the even one.
+  going away from zero.
 
 #### Result
 

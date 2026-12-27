@@ -1,8 +1,8 @@
 ' benchasm.bas - the benchmarks in BASIC's inline assembly: bench.bas's twenty (the same algorithms, sizes and
 ' results), each one's work in an ASM block, called with CALL ASM; the program around them is bench.bas's.  basic
 ' benchasm.bas [reps [q|f [name ...]]]: each run reps times (1), a line for each, "bench basm NAME RESULT TICKS REPS".
-' sim/bench.js runs it beside bench.bas, bench.hl and bench.fs; each benchmark's reps are a loop of their own, so a
-' rep's time is its code's and the CALL ASM's (bench.bas's SELECT CASE in the loop, its strings compared, would be
+' sim/measure/bench.js runs it beside bench.bas, bench.hl and bench.fs; each benchmark's reps are a loop of their own,
+' so a rep's time is its code's and the CALL ASM's (bench.bas's SELECT CASE in the loop, its strings compared, would be
 ' more than some of them).  The code works in 16 bits (every value of these sizes fits): a size in .A (its low byte)
 ' and .X (its high), the result back in .A and .X; r0-r15 its zero page; recursion where the others recurse (fib, tak,
 ' ack, queens: the 6502's stack), a subroutine called where they call a function (calls, mapf, fold), a multiplication

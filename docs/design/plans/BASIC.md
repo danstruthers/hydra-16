@@ -77,7 +77,7 @@ END FUNCTION
 | A fixed-length string | `AS STRING * n` | Exactly n characters (padded with spaces, or cut, as it's stored) |
 | A record | `TYPE point` ... `END TYPE`, then `AS point` | Fields, each a number, a string or a record (`p.x`); records in records; arrays of records (`pts(i).x`) |
 
-* **One number type**: every number is the tower's, exact, and stored in the compact format ([NUMBERS.md](NUMBERS.md)); nothing rounds a number as it's stored.  `a / b` is a fraction when it isn't whole; `\` (integer division) and `MOD` are QuickBASIC's; `CINT` and `CLNG` round to an integer (a half to the even one, QuickBASIC's), `CSNG` and `CDBL` leave a number as it is.
+* **One number type**: every number is the tower's, exact, and stored in the compact format ([NUMBERS.md](NUMBERS.md)); nothing rounds a number as it's stored.  `a / b` is a fraction when it isn't whole; `\` (integer division) and `MOD` are QuickBASIC's; `CINT` and `CLNG` round to an integer (a half away from 0, as danlang's `round`, since 27 December 2026; QuickBASIC's goes to the even one), `CSNG` and `CDBL` leave a number as it is.
 * **Shown exactly**: `PRINT`, `STR$` and the rest show every number as it is, never rounded: `1/3` as `1/3`, `2 ^ 100` whole, in the current base.  They write it with the numbers library's `num_display`, and `VAL` and `INPUT` read with its `num_parse`, in the base `BASE` selects (the library's: [NUMBERS.md](NUMBERS.md), "The base"); `STR$(X, "x")` in a base named.
 * **A suffix, and a number's text**: `x#` is a number's name, `#xFF` a number in base x, `#1` a file (after `PRINT`, `INPUT`, `OPEN ... AS` and the rest); `x&` a name, `&HFF` a number.
 

@@ -132,10 +132,10 @@ function pow(x, n) {
 
 const truncate = x => { const f = frac(x); return f.n / f.d; };   // (BigInt division truncates toward zero)
 function floor(x) { const f = frac(x), q = f.n / f.d; return (f.n % f.d !== 0n && f.n < 0n) ? q - 1n : q; }
-// The nearest integer, a half to the even one
+// The nearest integer, a half away from 0 (danlang's round)
 function round(x) {
   const f = frac(x), q = floor(x), r2 = 2n * (f.n - q * f.d);
-  return r2 > f.d || (r2 === f.d && (q & 1n)) ? q + 1n : q;
+  return r2 > f.d || (r2 === f.d && q >= 0n) ? q + 1n : q;
 }
 // x as a fixed decimal of that many places (10), cut short: danlang's Rat.ToFix (Truncate)
 function toFixed(x, places = 10) {

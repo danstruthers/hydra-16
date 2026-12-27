@@ -588,7 +588,7 @@ middle of the bitmap. Any `WINDOW` and `VIEW` are cancelled. `SCREEN 0` takes th
 
 **Coordinates.** A point is written `(x, y)`. Unless `WINDOW` says otherwise, *x* counts pixels from the left
 edge, starting at 0, and *y* counts them down from the top: in a 320 × 240 mode the corners are (0, 0) and
-(319, 239). A coordinate that isn't an integer is rounded to the nearest, a half going to the even one.
+(319, 239). A coordinate that isn't an integer is rounded to the nearest, a half going away from zero.
 
 **The last point referenced** is where the most recent drawing statement finished. `STEP (dx, dy)` means the
 point that far from it, and `LINE -(x, y)` starts from it.

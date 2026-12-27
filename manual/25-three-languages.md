@@ -118,15 +118,15 @@ Your guess? 50
 Too big.
 Your guess? 25
 Too big.
-Your guess? 12
-Too big.
-Your guess? 6
-Too small.
-Your guess? 9
+Your guess? 13
 Too big.
 Your guess? 7
+Too big.
+Your guess? 4
+Too big.
+Your guess? 2
 Too small.
-Your guess? 8
+Your guess? 3
 Right! You took 7 guesses.
 ```
 
@@ -177,18 +177,14 @@ cd /ram
 I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too small.
-Your guess? 75
-Too small.
-Your guess? 88
+Your guess? 76
 Too big.
-Your guess? 81
+Your guess? 63
 Too small.
-Your guess? 84
+Your guess? 70
 Too small.
-Your guess? 86
-Too big.
-Your guess? 85
-Right! You took 7 guesses.
+Your guess? 73
+Right! You took 5 guesses.
 ```
 
 HyForth's version is made of small **words**. Each is built on the ones before, and each passes its values to the

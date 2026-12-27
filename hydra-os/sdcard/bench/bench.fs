@@ -5,8 +5,8 @@
 \ its value, and the ticks the reps took (200 a second).  q: smaller sizes (the regression test's); names: those
 \ alone.  Each is written the language's own way: DO LOOP or BEGIN WHILE REPEAT here, a tail call, while, dotimes
 \ or each in hylang; an array and EXECUTE here where hylang has lists, map, filter and foldl.  Every value stays
-\ under 16,384, so a cell never overflows and hylang's integers are its fixnums.  sim/bench.js runs both and
-\ compares them.
+\ under 16,384, so a cell never overflows and hylang's integers are its fixnums.
+\ sim/measure/bench.js runs both and compares them.
 
 require hydra.fl                                  \ sys-ticks, argc, arg
 

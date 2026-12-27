@@ -8942,7 +8942,7 @@ nround     ( N: x -- n )
 
 Make a real number whole. `truncate` drops what follows the point, which rounds toward zero. `nfloor` rounds
 down, toward minus infinity. `nround` rounds to the nearest whole number, and a number exactly halfway
-between two goes to the even one: 0.5 to 0, 1.5 and 2.5 to 2, 3.5 to 4.
+between two goes away from zero: 0.5 to 1, 2.5 to 3, −2.5 to −3.
 
 #### See also
 
@@ -8956,8 +8956,8 @@ between two goes to the even one: 0.5 to 0, 1.5 and 2.5 to 2, 3.5 to 4.
 2 -2
 /> -2.7 nfloor n.
 -3
-/> 2.5 nround n. 3.5 nround n.
-2 4
+/> 2.5 nround n. -2.5 nround n.
+3 -3
 ```
 
 ## tune

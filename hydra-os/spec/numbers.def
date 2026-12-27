@@ -248,7 +248,7 @@ entry ROUND numbers impl=nm_round
   out:    .A/.X = the result's length
   errors: NE_REAL NE_ROOM NE_NOTNUM
   names:  hl - | bas CINT CLNG | fs nround | c num_round
-  doc:    The nearest integer, a half to the even one.
+  doc:    The nearest integer, a half away from 0 (danlang's round).
 
 entry TO_FIXED numbers impl=nm_to_fixed
   in:     r0 = x, real; .A/.X = places (0 to 10000; $FFFF: 10)

@@ -71,8 +71,8 @@ An integer. Each bit of it is 1 where the same bit is 1 in both *a* and *b*, and
 #### Description
 
 Both operands are evaluated, always: there is no short cut when the first is 0. Each is then rounded to the
-nearest integer, a half going to the even one (1.5 and 2.5 both become 2), and the two integers are combined bit
-by bit.
+nearest integer, a half going away from zero (2.5 becomes 3, and −2.5 becomes −3), and the two integers are
+combined bit by bit.
 
 The integers can be as long as a number can (255 bytes). A negative one is taken in two's complement with as many sign bits as are
 needed, so −1 is all ones, and `-1 AND x` is *x* for every integer *x*.
@@ -102,7 +102,7 @@ though both of its operands count as true.
 > PRINT 12 AND 10; -1 AND 255; (1 < 2) AND (3 < 2); 1 AND 2
  8  255  0  0
 > PRINT 2.5 AND 3; 1.5 AND 3; 2 ^ 40 + 5 AND 2 ^ 40 + 3
- 2  2  1099511627777
+ 3  2  1099511627777
 > PRINT 0 AND (1 / 0)
 division by zero
 ```
@@ -527,7 +527,7 @@ BIT(x, n)
 #### Arguments
 
 *x*
-: A numeric expression whose value is real. It is rounded to the nearest integer, a half going to the even one.
+: A numeric expression whose value is real. It is rounded to the nearest integer, a half going away from zero.
 
 *n*
 : A numeric expression: which bit. Bit 0 is the lowest, worth 1; bit *n* is worth 2 to the power *n*.
@@ -737,8 +737,8 @@ CHR$(n)
 #### Arguments
 
 *n*
-: A numeric expression from 0 to 255. One that isn't an integer is rounded to the nearest, a half going to the
-  even one.
+: A numeric expression from 0 to 255. One that isn't an integer is rounded to the nearest, a half going away
+  from zero.
 
 #### Result
 
@@ -766,7 +766,7 @@ escape sequence (section 13.7).
 
 ```session
 > PRINT CHR$(72) + CHR$(105); LEN(CHR$(0)); ASC(CHR$(65.5)); ASC(CHR$(66.5))
-Hi 1  66  66
+Hi 1  66  67
 > PRINT CHR$(256)
 illegal function call
 ```
@@ -789,8 +789,9 @@ CLNG(x)
 
 #### Result
 
-The integer nearest to *x*. A value exactly half way between two integers goes to the even one: 2.5 gives 2,
-3.5 gives 4, and −2.5 gives −2. This is the rounding QuickBASIC's `CINT` does.
+The integer nearest to *x*. A value exactly half way between two integers goes away from zero: 2.5 gives 3,
+3.5 gives 4, and −2.5 gives −3. All of the Hydra's languages round this way. QuickBASIC's `CINT` differs only
+there: it sends a half to the even integer, so it gives 2 for 2.5.
 
 The two functions are the same. An integer here can be as long as a number can (255 bytes), so there is no smaller
 range to pass, where QuickBASIC's `CINT` overflows beyond 32,767.
@@ -810,9 +811,9 @@ range to pass, where QuickBASIC's `CINT` overflows beyond 32,767.
 
 ```session
 > PRINT CINT(2.5); CINT(3.5); CINT(-2.5); CINT(7/2); CINT(2.4); CINT(-2.6)
- 2  4 -2  4  2 -3
+ 3  4 -3  4  2 -3
 > PRINT CLNG(2 ^ 40 + 1/2)
- 1099511627776
+ 1099511627777
 ```
 
 ## CIRCLE

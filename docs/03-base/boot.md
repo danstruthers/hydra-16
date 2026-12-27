@@ -70,7 +70,7 @@ It can't use the stack while it does this: changing `T` changes the stack page u
   W65C51N's, whose status always says its transmitter is empty, is timed instead: a character's time after each byte).
   Once a driver has the ACIA's receive interrupt on, a Rockwell build times its bytes too and leaves the status register
   alone: reading it clears the interrupt, and one that had come but not yet been taken would be lost.
-* **The banner**: `Hydra-16: kernel 0.1, ABI 2`.  The ABI is the version of the system calls and of what programs share
+* **The banner**: `Hydra-16: kernel ABI 2`.  The ABI is the version of the system calls and of what programs share
   with the kernel: a program or a module built for ABI 2 runs on any kernel that says 2, and on no other (`E_NOEXEC`).
 * **POST** (`post.s`): it checks that the tasks' RAM is kept apart (the `T` lines), that the shared RAM is shared,
   the `W` lines, and every RAM bank chip's lines, and finds the modules: the 2 MB chips on the memory cards, up to 15

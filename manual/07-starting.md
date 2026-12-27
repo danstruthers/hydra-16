@@ -148,7 +148,7 @@ Next the kernel starts a simple way of printing on the serial port, called the *
 greeting:
 
 ```text
-Hydra-16: kernel 0.1, ABI 2
+Hydra-16: kernel ABI 2
 ```
 
 *ABI 2* is the version of the way programs call HydraOS. The kernel runs only the programs built for its own version.
@@ -212,7 +212,7 @@ From here on, the kernel keeps a copy of everything it prints. You can read it a
 ```session
 /> cat /dev/kmesg
 
-Hydra-16: kernel 0.1, ABI 2
+Hydra-16: kernel ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
@@ -375,8 +375,8 @@ The `ps` command lists the tasks. It's friendlier than init's table, and shows t
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.2     0  kernel
-   1  ready   -          0.2     1  forth
-  12  event   -          0.2    12  cons
+   1  ready   -          0.3     1  forth
+  12  event   -          0.1    12  cons
   13  idle    -          0.0    13  snd
   14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage

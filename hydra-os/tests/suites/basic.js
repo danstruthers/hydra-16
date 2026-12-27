@@ -14,7 +14,7 @@ const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixture
 // reads rc's $greet (hi) and its arguments (one two); files.bas and errors.bas write their files on the card;
 // procs.bas INCLUDEs inc.bas, prompt.txt LOADs lab.bas; asm.bas's ASM blocks .include /lib/as's hydra.inc
 const BASIC_DIR = path.join(TESTS, 'basic');
-const BSUITE_PROGS = { arith: 66, funcs: 82, logic: 64, strings: 55, arrays: 37, flow: 34, procs: 28, records: 46, data: 27,
+const BSUITE_PROGS = { arith: 68, funcs: 82, logic: 64, strings: 55, arrays: 37, flow: 34, procs: 28, records: 46, data: 27,
   errors: 30, files: 24, hydra: 32, asm: 23, events: 88, joined: 55, places: 66 };
 const BSUITE_SCRIPTS = ['errors', 'print', 'prompt', 'input', 'asm'];
 const bsuiteLine = n => (n === 'hydra' ? 'greet=hi; ' : '') + 'basic ' + n + '.bas' + (n === 'hydra' ? ' one two' : '');

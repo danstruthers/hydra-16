@@ -83,7 +83,7 @@ int main (void)
     /* ---- Conversions */
     make (a, "-2.5");
     check (is (num_truncate (c, ROOM, a), c, "-2") && is (num_floor (c, ROOM, a), c, "-3")
-           && is (num_round (c, ROOM, a), c, "-2"), "num_truncate, num_floor, num_round");
+           && is (num_round (c, ROOM, a), c, "-3"), "num_truncate, num_floor, num_round");
     make (a, "1/3");
     check (is (num_to_fixed (c, ROOM, a, 5), c, "0.33333"), "num_to_fixed");
     make (a, "0.25");

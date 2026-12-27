@@ -11,6 +11,8 @@ the modules (the disk x: mount '#f' /rom x).
                   after it
   lib/profile     what rc runs as it starts (rc -l): always this one
   lib/shell       the shell init starts in each window (HyForth's, forth -l)
+  lib/boot        what init starts at boot: the drivers, the console (a
+                  card's /lib/boot runs in its place)
   lib/windows     the windows' chrome, which init writes to #c/wctl
   lib/forth       HyForth's libraries (lib and REQUIRE find them): its word
                   sets, pre-compiled (coreext.fl ... numbers.fl, shell.fl);
@@ -27,15 +29,16 @@ the modules (the disk x: mount '#f' /rom x).
   lib/as          as's include files: the SDK's, the number libraries' and
                   the asm library's (the samples' sources are on the card,
                   in /sd/0/sample/as)
-  lib/edit        help, edit's keys (its ^G)
+  lib/edit        help, edit's keys (its ^G); lib/textsurf and lib/surf,
+                  theirs (their ?)
   lib/font        the screen's fonts, for /dev/vid/font
   lib/bank        bankrun's exports, and hello.bp, a bank program to try
                   with it (bankrun /rom/lib/bank/hello.bp one two)
   doc/api.md      the system calls, their registers and their errors
-  bin             the tools, 46: 37 bank programs, 8 RAM programs (ed,
-                  edit, dis, db, calc, grep, sort and bankrun) and scom, a
-                  song (an rc script); bound at /bin after the RAM disks'
-                  and a card's
+  bin             the tools: bank programs, but for the RAM programs
+                  (bankrun, calc, db, dis, ed, edit, exportfs, grep, sort
+                  and start) and scom, a song (an rc script); bound at /bin
+                  after the RAM disks' and a card's
   songs           scom.zsm, scom's song (play /rom/songs/scom.zsm); the
                   others are on the card, in /sd/0/songs
 
