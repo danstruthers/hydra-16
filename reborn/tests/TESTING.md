@@ -87,8 +87,8 @@ screen's shell; the test's lines are typed at the keyboard, the mouse moves and 
 read what the screen's console sends the card in place of the serial port's bytes (`sim/lib/screen.js`). With no test
 named it runs every game test that can be played there; `SERIAL` in that file lists those that can't, each with its
 reason. A key code or a mouse packet lost fails the test. No scenes: each test runs from its boot, so a run takes
-longer. Until the two faults of HydraOS's that it found are mended (games/dq0/OPEN.md's W21: a slow scroll, keys typed
-ahead lost), some tests fail there, for those. A test marked `screen: true` (dq0vera, dq0veraplain, dq0verafull) is always played there.
+longer. Until the two faults it still shows are mended (games/dq0/OPEN.md's W21: keys typed ahead lost, and on a 1.8D
+some first letters late), some tests fail there, for those. A test marked `screen: true` (dq0vera, dq0veraplain, dq0verafull) is always played there.
 
 ## The machine's memory: `HYDRA_MODULES`
 

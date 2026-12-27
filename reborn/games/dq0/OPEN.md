@@ -376,12 +376,14 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     port's speed; it starts from rc over the screen's shell too, silent when only one task is left for it, and says so
     when there are too few. dq0vera, dq0veraplain, dq0verafull and dq0veraserial test it, and `SCREEN=1` plays the
     game's other tests on the card, at its keyboard, its mouse moving (tests/TESTING.md).
-  - **Scrolling the Vera X's window is slow** (found by veraplay; HydraOS's, not the game's): vid's region_up copies
-    the window's 55 rows for each line, about 110,000 cycles on a 1.8D and 150,000 on a 2.0A. An answer scrolls about three
-    times before its first letter, so on a 1.8D most answers' first letters are over D17's 720,000 (typically 800,000
-    to 1,200,000; a look ahead up to 2,900,000). A 2.0A meets it but for some looks ahead (up to 2,250,000 of
-    1,440,000). To do, if the user says so: when the region is most of the screen, move the whole picture up a row by
-    the card's own scroll (VSCROLL) and copy back the few rows that stay. It changes the system's ROM.
+  - **Scrolling the Vera X's window**: **done** 2026-12-26 (branch vidscroll, built/2026-12-26-vidscroll.md). vid
+    copied the window's 55 rows for each line, about 110,000 cycles; now it moves the whole picture up a row by the
+    card's own scroll and copies the few rows that stay, about 10,300 (vidregion).
+  - **First letters still late on the Vera X, on a 1.8D** (found by vidscroll): 18 of the game's tests there have a
+    first letter over D17's 720,000 (90 lines; the middle one 798,000, most under 920,000, the worst 1,830,000: a
+    "wait" typed in the character's own round). None on a 2.0A. In the one profiled ("empty the waterskin into the
+    iron pot", 831,000) the screen's two console tasks took about 167,000 and the keyboard's and mouse's polling
+    58,000; its scrolling, a few thousand. To do, if the user says so: find what the console's tasks do meanwhile.
   - **Keys typed ahead at the Vera X's keyboard are lost while the game works** (found by veraplay; HydraOS's): kdev
     reads the keyboard in the background, and waits up to 4M cycles (over a second on a 1.8D) while the game's tasks
     are busy; the keyboard's own chip holds 15 codes, some five letters. A Shift's release lost leaves every letter

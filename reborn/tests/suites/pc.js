@@ -1645,7 +1645,11 @@ module.exports = {
         sfPic(f, 'of 640 by 480', Object.assign(s[12], { big: 1 }), 'wide', [0, 0]);
         for (const i of [1, 2, 4, 5, 6, 7, 9, 10, 11]) if (!s[i].pal.subarray(0, 32).equals(s[0].pal.subarray(0, 32))) f.push('screen ' + i + ': the text\'s colours changed');
         if (!s[13].pal.equals(s[0].pal)) f.push('the palette isn\'t as it was');
-        if (s[13].layers[1] !== s[0].layers[1] || s[13].video !== s[0].video) f.push('the layers: ' + s[13].layers + ' ' + s[13].video + ', not ' + s[0].layers + ' ' + s[0].video);
+        // (The text's layer as it was, but for its VSCROLL: a window scrolls by it (vid.s), so it's any whole row of the map's 64)
+        const still = i => s[i].layers[1].split(',').slice(0, 5).join(), vs = i => { const l = s[i].layers[1].split(','); return +l[5] + 256 * l[6]; };
+        if (still(13) !== still(0) || s[13].video !== s[0].video) f.push('the layers: ' + s[13].layers + ' ' + s[13].video + ', not ' + s[0].layers + ' ' + s[0].video);
+        s.forEach((x, i) => { if (vs(i) % 8 || vs(i) >= 64 * 8) f.push('screen ' + i + ': its VSCROLL ' + vs(i) + ', no row of the map'); });
+        if (s[13].lines !== s[0].lines || !s[13].rows[0].startsWith(' 0 rc') || s[13].rows[1] !== s[0].rows[1] || s[13].rows[2] !== '%' || s[13].rows.slice(3).some(r => r)) f.push('the screen at the end: ' + JSON.stringify(s[13].rows));
         return f;
       },
     },
