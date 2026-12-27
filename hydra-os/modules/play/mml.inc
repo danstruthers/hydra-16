@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; mml.inc - play's scores (play song.mml): sim/tools/hysong.js's score language, compiled as the song plays into the
+; mml.inc - play's scores (play song.mml): pc/hysong.js's score language, compiled as the song plays into the
 ; stream hysong.js would write to a ZSM file (the same register writes at the same ticks; play -o writes it as one),
 ; which the player plays as it plays a file's.  Included by play.s.
 ;   A score (hysong.js's header has it whole): ';' a comment; #tempo N (quarter notes a minute; 120), #rate N (its

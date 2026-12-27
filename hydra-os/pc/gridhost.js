@@ -30,7 +30,7 @@
 // ****************************************************************************
 'use strict';
 const fs = require('fs'), path = require('path');
-const N = require('../lib/ninep.js');
+const N = require('./lib/ninep.js');
 
 const PORT = 4743, MSIZE = 8216, FIDS = 256, READERS = 200, WALK_MAX = 16;
 const AHEAD = 1 << 20;                                         // (A write can't start further past a file's end: one message would fill the disk)

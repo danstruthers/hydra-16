@@ -1,5 +1,5 @@
 // ****************************************************************************
-// looks-cases.js - the documents the looks' test reads (tests.js's looks; idml/looks.inc): the first looks alone,
+// looks-cases.js - the documents the looks' test reads (tests.js's looks; lib/idml/looks.inc): the first looks alone,
 // danlang's own cases (its tests/grid/looks.dl) and where the two could differ.  What danlang's looks.dl makes of each is
 // looks-expect.txt, by make.js.  random(seed, n): more, for make.js --random
 'use strict';

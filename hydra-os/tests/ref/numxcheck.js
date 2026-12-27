@@ -5,7 +5,7 @@
 // too); some 12,000 cases
 // from a fixed seed, run by danlang in one program.
 //
-// Usage: node sim/tools/numxcheck.js [DANLANG]     danlang's program (default: $DANLANG, or the Release build of
+// Usage: node tests/ref/numxcheck.js [DANLANG]     danlang's program (default: $DANLANG, or the Release build of
 //                                                 ../danlang); its branch with the numbers (feature/numbers on)
 'use strict';
 const { execFileSync } = require('child_process');

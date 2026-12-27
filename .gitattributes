@@ -59,8 +59,8 @@ games/hmchar/hmchar.fs text eol=crlf
 games/hmchar/occupations.txt text eol=crlf
 games/dq0/town/scholar.txt text eol=crlf
 games/dq0/town/town.txt text eol=crlf
-# surf's and textsurf's own pages (hydra-os/surfer), on the ROM disk byte for byte: the same
-hydra-os/surfer/*.idml text eol=crlf
+# surf's and textsurf's own pages (hydra-os/lib/surfer), on the ROM disk byte for byte: the same
+hydra-os/lib/surfer/*.idml text eol=crlf
 # Dingus Quest Zero's help, copied to the card as it is: CR LF everywhere
 games/dq0/help.txt text eol=crlf
 # And its own shortcut words (the parser's commands.aliases), on the card as aliases.txt

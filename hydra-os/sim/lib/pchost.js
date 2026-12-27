@@ -1,10 +1,10 @@
 // pchost.js - the PC tool's part of /pc and of 9P, played in the emulator (sim/run.js --pc-dir and --9p, a test's pc
 // and ninep): the frames the Hydra sends on its serial port are taken out of its output and answered, /pc's by the PC
-// tool's own file server (sim/tools/pcfs.js; the frames: sim/lib/pcproto.js), 9P's by its bridge (sim/lib/p9bridge.js,
-// docs/design/plans/9P.md), as the PC tool (sim/tools/hydrapc.js) does on a real PC; the rest of the output is the
+// tool's own file server (pc/lib/pcfs.js; the frames: pc/lib/pcproto.js), 9P's by its bridge (pc/lib/p9bridge.js,
+// docs/design/plans/9P.md), as the PC tool (pc/hydrapc.js) does on a real PC; the rest of the output is the
 // console's.  Its frames go back on the serial port at the line's rate.
 //
-// With grid ({ dial, or none: TCP }), /grid too: documents of other hosts (sim/lib/gridfs.js, pcserve.js).
+// With grid ({ dial, or none: TCP }), /grid too: documents of other hosts (pc/lib/gridfs.js, pcserve.js).
 //
 // createPcHost({ dir, drives, readOnly, log, damage, now, ninep, grid, clock }) (dir: the folder, or a HydraFS image file, or none:
 // no /pc; drives: in its place, the PC's drives at /pc by their letters (true), or a test's ({ letter: folder }); now: an image's stamps, a test's; ninep: the 9P bridge's options ({ log, wait, baud }), or none: no 9P;
@@ -17,11 +17,11 @@
 // the Nth reply (the Hydra asks again, and the PC tool answers from its last reply, not doing it twice); 'tN', the
 // Nth 9P frame the PC sends (the Hydra's N: sent again).
 'use strict';
-const P = require('./pcproto.js');
-const { createPcFs } = require('../tools/pcfs.js');
-const { createGrid } = require('./gridfs.js');
-const { createPcServer } = require('./pcserve.js');
-const { createBridge, listenTcp, isNine, T_9P, T_9NAK, T_9WAIT } = require('./p9bridge.js');
+const P = require('../../pc/lib/pcproto.js');
+const { createPcFs } = require('../../pc/lib/pcfs.js');
+const { createGrid } = require('../../pc/lib/gridfs.js');
+const { createPcServer } = require('../../pc/lib/pcserve.js');
+const { createBridge, listenTcp, isNine, T_9P, T_9NAK, T_9WAIT } = require('../../pc/lib/p9bridge.js');
 
 // A byte damaged (bit 6 flipped; bit 0 if that makes a byte the console acts on as it comes in, or a frame's mark)
 const hurt = b => [0x03, 0x1C, 0x1D, 0x1E, 0x1F].includes(b ^ 0x40) ? b ^ 0x01 : b ^ 0x40;

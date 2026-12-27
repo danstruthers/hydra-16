@@ -535,7 +535,7 @@ To use a picture from your PC, save it as a PNG and turn it into a BMX file ther
 (Appendix H):
 
 ```text
-node hydra-os/sim/tools/png2bmx.js cat.png cat.bmx --bpp 2 --width 320
+node hydra-os/pc/png2bmx.js cat.png cat.bmx --bpp 2 --width 320
 ```
 
 `--bpp` is the bits for each dot: 1 or 2 bits (2 or 4 colours) can be shown in the page with small letters or big ones. With
@@ -686,7 +686,7 @@ the second is where visitors find it. `allow` says what they may do. If there's 
 there and change nothing. The other words are `read`, and `nothing`, for something in a folder that nobody should see.
 
 ```text
-node hydra-os/sim/tools/gridhost.js site.txt
+node hydra-os/pc/gridhost.js site.txt
 ```
 
 It says what it shows and where. Then `textsurf localhost/.`, on a Hydra whose PC tool runs on that same PC, shows the lot. Only

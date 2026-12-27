@@ -24,7 +24,7 @@ with a shell of its own: click on it and type.
 
 **On a board**, whose serial port is COM3, say:
 
-    node hydra-os/sim/tools/hydrapc.js COM3 hydra-os/sdk/idml
+    node hydra-os/pc/hydrapc.js COM3 hydra-os/sdk/idml
 
 **Make the line faster first**: it starts at 9600 baud, and a page takes ten seconds or more at that, but two to four at
 115200. At the terminal:

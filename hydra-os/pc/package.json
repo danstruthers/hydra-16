@@ -1,0 +1,9 @@
+{
+  "name": "hydraos-pc",
+  "private": true,
+  "description": "HydraOS's programs for the PC; only hydrapc.js (the PC tool: a terminal, and /pc) needs a package",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "serialport": "^13.0.0"
+  }
+}

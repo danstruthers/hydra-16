@@ -36,11 +36,17 @@ const rules = [
   ['hydra-os/tests/hylang/', ['hylang']],
   ['hydra-os/tests/hyhydra/', ['hylang']],
   ['hydra-os/tests/scores/', ['word:PSG_SCORES']],
-  ['hydra-os/tests/speed/', ['none']],                          // (sim/speed.js's, not the suite's)
+  ['hydra-os/tests/speed/', ['none']],                          // (sim/measure/speed.js's, not the suite's)
   ['hydra-os/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['hydra-os/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
   ['hydra-os/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
   ['hydra-os/tests/numtest.js', ['word:numtest']],
+  ['hydra-os/tests/gridhost.js', ['word:gridOf']],
+  ['hydra-os/tests/gridhostcheck.js', ['word:gridhostcheck']],
+  // The references the number system's checked against (numref.js makes the math library's constants too), and what checks by them
+  [/^hydra-os\/tests\/ref\/(numref|numfmt)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
+  ['hydra-os/tests/ref/fnumxcheck.js', ['word:FNUMQ']],
+  [/^hydra-os\/tests\/ref\/(callxcheck|hyxcheck|numxcheck)\.js$/, ['none']],   // (Run by hand)
   ['hydra-os/tests/', ['*']],
   // HydraOS's ROM: the modules every boot runs (init, the shell, the drivers' tasks) every test's; the languages and
   // the libraries their tests', and the layout's
@@ -54,10 +60,12 @@ const rules = [
   ['hydra-os/modules/play/', ['sound', 'layout']],
   ['hydra-os/modules/sha/', ['word:sha', 'hylang', 'layout']],    // (SHA-256: hylang's seal)
   ['hydra-os/modules/unpack/', ['layout']],                       // (The unpack library: packed banks, a game's overlays say)
-  ['hydra-os/surfer/', ['word:textsurf', 'word:surf', 'layout']],   // (The grid's browsers' sources: modules textsurf, surf)
+  ['hydra-os/lib/diskctl.s', ['word:mkfs', 'word:fsck', 'layout']],         // (What programs share: the disk tools, mkfs, fsck and label ...)
+  ['hydra-os/lib/nsctl.s', ['word:bind', 'word:mount', 'word:unmount', 'layout']],   // (... and the namespace's)
+  ['hydra-os/lib/surfer/', ['word:textsurf', 'word:surf', 'layout']],   // (The grid's browsers' sources: modules textsurf, surf)
   ['hydra-os/modules/textsurf/', ['word:textsurf', 'layout']],
   ['hydra-os/modules/surf/', ['word:surf', 'layout']],
-  ['hydra-os/idml/', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
+  ['hydra-os/lib/idml/', ['word:textsurf', 'word:surf', 'word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
   ['hydra-os/modules/idml/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
   ['hydra-os/modules/layout/', ['word:textsurf', 'word:surf', 'word:t_layout', 'layout']],
   ['hydra-os/modules/', ['*']],                                 // (init, rc, cons, snd, vid, rom.txt)
@@ -83,22 +91,24 @@ const rules = [
   // The emulator and its tools: the PC tool's, the danlang emulator (--dl's)
   ['base/sim/lib/pointer.js', ['word:createPointer']],
   ['hydra-os/sim/lib/pchost.js', ['pc', 'word:pcHost']],
-  ['hydra-os/tests/gridhost.js', ['word:gridOf']],
-  ['hydra-os/sim/lib/gridfs.js', ['word:gridOf']],
-  ['hydra-os/sim/lib/pcserve.js', ['pc', 'word:pcHost']],
-  ['hydra-os/sim/lib/pcproto.js', ['pc', 'word:pcHost']],
+  ['hydra-os/pc/lib/gridfs.js', ['word:gridOf']],
+  ['hydra-os/pc/lib/pcserve.js', ['pc', 'word:pcHost']],
+  ['hydra-os/pc/lib/pcproto.js', ['pc', 'word:pcHost']],
   ['hydra-os/sim/lib/xmpeer.js', ['word:createXmodemPeer']],
-  [/^hydra-os\/sim\/lib\/(ninep|p9bridge)\.js$/, ['word:p9Host']],         // (9P: the tests' client, the bridge)
-  ['hydra-os/sim/tools/pcfs.js', ['pc', 'word:pcHost']],
-  ['hydra-os/sim/tools/hydrapc.js', ['pc']],
-  ['hydra-os/sim/tools/hydra9p.js', ['word:p9Tool']],         // (9P's client for Windows: its test's steps)
-  ['hydra-os/sim/tools/hysong.js', ['sound', 'word:hysong']],
-  ['hydra-os/sim/tools/png2bmx.js', ['word:toolChecks']],
-  [/^hydra-os\/sim\/tools\/(numref|numfmt|numxcheck)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
-  [/^hydra-os\/sim\/tools\/(sdwrite|nprof|boardcheck)\.js$/, ['none']],   // (The card writer; the profiler; the emulator's own check)
+  [/^hydra-os\/pc\/lib\/(ninep|p9bridge)\.js$/, ['word:p9Host']],         // (9P: the tests' client, the bridge)
+  ['hydra-os/pc/lib/pcfs.js', ['pc', 'word:pcHost']],
+  ['hydra-os/pc/hydrapc.js', ['pc']],
+  ['hydra-os/pc/hydra9p.js', ['word:p9Tool']],                 // (9P's client for Windows: its test's steps)
+  ['hydra-os/pc/hysong.js', ['sound', 'word:hysong']],
+  ['hydra-os/pc/png2bmx.js', ['word:toolChecks']],
+  ['hydra-os/pc/gridhost.js', ['word:gridhostcheck', 'word:gridOf']],
+  [/^hydra-os\/pc\/package.*\.json$/, ['none']],
+  ['hydra-os/pc/', ['pc', 'word:pcHost', 'word:p9Host']],
+  ['hydra-os/sim/tools/', ['none']],                          // (Short files at the PC tools' old names)
+  ['hydra-os/sim/measure/', ['none']],                        // (The benchmarks and the profilers)
   ['hydra-os/sim/tiers.js', ['none']],                         // (The tiers' steps: --tier's, no test's)
   ['hydra-os/sim/dl/', ['dl']],                                 // (--dl's: every test then)
-  [/^hydra-os\/sim\/(web\.js|web\/|bench\.js|speed\.js|consbench\.js|run\.js)/, ['none']],   // (Not the tests')
+  [/^hydra-os\/sim\/(web\.js|web\/|run\.js)/, ['none']],   // (Not the tests')
   ['hydra-os/sim/', ['*']],
   ['hydra-os/tools/', ['*']],
   [/^hydra-os\/[^/]+\.md$/, ['none']],
@@ -171,7 +181,7 @@ const CASES = [
   ['hydra-os/tests/basic/arith.bas', { has: ['bsuite'], not: [] }],
   ['hydra-os/tests/hylang/x.hl', { has: ['hysuite1'], not: [] }],
   ['hydra-os/tests/bmx.js', { has: ['png2bmx', 'surf-pic', 'surf-pic-bad', 'surf-pic-stop', 'surf-pic-more'], not: ['boot', 'surf-code'] }],
-  ['hydra-os/sim/tools/png2bmx.js', { has: ['png2bmx'], not: ['boot', 'surf'] }],
+  ['hydra-os/pc/png2bmx.js', { has: ['png2bmx'], not: ['boot', 'surf'] }],
   ['hydra-os/tests/numtest.js', { has: ['numbers'], not: ['boot'] }],
   ['hydra-os/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['basic'] }],
   ['hydra-os/sdk/idml/text.idml', { has: ['textsurf-tour', 'textsurf-tour-code', 'surf-gallery'], not: ['boot', 'surf'] }],
@@ -179,11 +189,17 @@ const CASES = [
   ['hydra-os/sdcard/songs/vera.mml', { has: ['race', 'tools'], not: ['boot', 'forth'] }],
   ['hydra-os/bin/sdcard.img', 'none'], ['hydra-os/bin/prom0.bin', 'none'], ['base/bin/bios_rockwell.bin', 'none'],
   ['hydra-os/sim/lib/pchost.js', { has: ['pc', 'pc-img'], not: ['boot'] }],
-  ['hydra-os/sim/lib/p9bridge.js', { has: ['9p', '9p-two', '9p-none'], not: ['boot', 'pc'] }],
+  ['hydra-os/pc/lib/p9bridge.js', { has: ['9p', '9p-two', '9p-none'], not: ['boot', 'pc'] }],
   ['hydra-os/programs/exportfs/exportfs.s', { has: ['9p', '9p-damage'], not: ['pc'] }],
-  ['hydra-os/sim/tools/hydra9p.js', { has: ['9p-tool'], not: ['9p', '9p-two', 'pc', 'boot'] }],
-  ['hydra-os/sim/lib/ninep.js', { has: ['9p', '9p-tool', '9p-none'], not: ['pc', 'boot'] }],
-  ['hydra-os/sim/dl/cpu.dl', 'none'], ['hydra-os/sim/tiers.js', 'none'],
+  ['hydra-os/pc/hydra9p.js', { has: ['9p-tool'], not: ['9p', '9p-two', 'pc', 'boot'] }],
+  ['hydra-os/pc/lib/ninep.js', { has: ['9p', '9p-tool', '9p-none'], not: ['pc', 'boot'] }],
+  ['hydra-os/sim/dl/cpu.dl', 'none'], ['hydra-os/sim/tiers.js', 'none'], ['base/sim/boardcheck.js', 'none'], ['hydra-os/sim/measure/nprof.js', 'none'], ['hydra-os/tests/ref/hyxcheck.js', 'none'],
+  ['hydra-os/tests/ref/numref.js', { has: ['numbers', 'cnum'], not: ['boot'] }],
+  ['hydra-os/tests/ref/fnumxcheck.js', { has: ['fnumquick'], not: ['boot', 'numbers'] }],
+  ['hydra-os/tests/gridhost.js', { has: ['gridhost'], not: ['boot', 'pc'] }],
+  ['hydra-os/pc/gridhost.js', { has: ['gridhost'], not: ['boot', 'pc'] }],
+  ['hydra-os/lib/diskctl.s', { has: ['tools', 'rom'], not: ['basic', 'pc'] }],
+  ['hydra-os/lib/surfer/code.inc', { has: ['surf', 'textsurf'], not: ['basic', 'pc'] }],
   ['hydra-os/sim/lib/guards.js', '*'],
 ];
 function selfCheck() {

@@ -128,7 +128,7 @@ function psgScoreCard() {
   const v = new hydrafs.Volume(f);
   for (const [n, score] of Object.entries(PSG_SCORES)) {
     const zsm = path.join(CARD_DIR, 'psgmml-' + n + '.zsm');
-    require('child_process').execFileSync(process.execPath, [path.join(TESTS, '..', 'sim', 'tools', 'hysong.js'), score, zsm, '--quiet']);
+    require('child_process').execFileSync(process.execPath, [path.join(TESTS, '..', 'pc', 'hysong.js'), score, zsm, '--quiet']);
     v.put(n + '.mml', fs.readFileSync(score));
     v.put(n + 'pc.zsm', fs.readFileSync(zsm));
   }
@@ -295,7 +295,7 @@ function playCard() {
 }
 
 // The mml test's card: scores (play's: modules/play/mml.inc, hysong.js's language) and hysong.js's ZSMs of them (the
-// PC's compiler, sim/tools/hysong.js): the old system's test song (os_rom/songs/test.mml: all 8 channels and
+// PC's compiler, pc/hysong.js): the old system's test song (os_rom/songs/test.mml: all 8 channels and
 // algorithms, the LFO's 4 waveforms, noise, slides, legato, drums, repeats, the timers) as t.mml and tpc.zsm, the
 // riff scom (programs/songs) as s.mml and spc.zsm; and two that are wrong (a note before an instrument, a line
 // that isn't one)
@@ -309,7 +309,7 @@ function mmlCard() {
   const v = new hydrafs.Volume(f);
   for (const [n, score] of Object.entries(MML_SCORES)) {
     const zsm = path.join(CARD_DIR, 'mml-' + n + '.zsm');
-    require('child_process').execFileSync(process.execPath, [path.join(TESTS, '..', 'sim', 'tools', 'hysong.js'), score, zsm, '--quiet']);
+    require('child_process').execFileSync(process.execPath, [path.join(TESTS, '..', 'pc', 'hysong.js'), score, zsm, '--quiet']);
     v.put(n + '.mml', fs.readFileSync(score));
     v.put(n + 'pc.zsm', fs.readFileSync(zsm));
   }
@@ -683,7 +683,7 @@ module.exports = {
         [null, null, null], [null, null, null], [null, null, null], [null, null, null], [null, null, 0xBF]],
       check(m) {
         const f = [], p = m.vera.psg, hx = v => '$' + v.toString(16).toUpperCase();
-        const { psgWord } = require('../../sim/tools/hysong.js');
+        const { psgWord } = require('../../pc/hysong.js');
         this.voices.forEach(([note, vol, wave], v) => {
           const w = p[v * 4] | p[v * 4 + 1] << 8;
           if (note !== null && w !== psgWord(note * 64)) f.push('voice ' + v + ': frequency word ' + w + ', not ' + psgWord(note * 64));

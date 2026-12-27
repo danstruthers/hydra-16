@@ -837,7 +837,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'idml', what: 'IDML\'s reader (idml/read.inc, in t_idml, tests/ram): tests/idml\'s documents, each the elements, the text or the error that danlang\'s idml-read gives (expect.txt, by make.js); one nested too deep; and one read again and again, by -t',
+      name: 'idml', what: 'IDML\'s reader (lib/idml/read.inc, in t_idml, tests/ram): tests/idml\'s documents, each the elements, the text or the error that danlang\'s idml-read gives (expect.txt, by make.js); one nested too deep; and one read again and again, by -t',
       init: 't_rc', cycles: 1500e6,
       pc: {
         files: () => {
@@ -853,7 +853,7 @@ module.exports = {
       })()
     },
     {
-      name: 'looks', what: 'IDML\'s looks (idml/looks.inc, in t_looks, tests/ram): tests/idml/looks-cases.js\'s documents, each the looks, the colours and the ~looks asked for that danlang\'s looks.dl gives (looks-expect.txt, by make.js); and one\'s again and again, by -t',
+      name: 'looks', what: 'IDML\'s looks (lib/idml/looks.inc, in t_looks, tests/ram): tests/idml/looks-cases.js\'s documents, each the looks, the colours and the ~looks asked for that danlang\'s looks.dl gives (looks-expect.txt, by make.js); and one\'s again and again, by -t',
       init: 't_rc', cycles: 2500e6,
       pc: {
         files: () => {
@@ -890,7 +890,7 @@ module.exports = {
       })()
     },
     {
-      name: 'idmlsave', what: 'the IDML libraries\' SAVE (hydra-os/idml/save.inc), by t_layout: tests/idml/layout-cases.js\'s documents, each written out and that read, laid out as the first was (what can be acted on has an id then, auto-N, if it had none); one as hylang\'s list, with an element\'s content another, and an attribute\'s value, or none; an element\'s text and the document\'s code',
+      name: 'idmlsave', what: 'the IDML libraries\' SAVE (hydra-os/lib/idml/save.inc), by t_layout: tests/idml/layout-cases.js\'s documents, each written out and that read, laid out as the first was (what can be acted on has an id then, auto-N, if it had none); one as hylang\'s list, with an element\'s content another, and an attribute\'s value, or none; an element\'s text and the document\'s code',
       init: 't_rc', cycles: 4500e6,
       pc: {
         files: () => {
@@ -1201,7 +1201,7 @@ module.exports = {
         { what: 'a collection, 9000 cells live, a cell', from: '<gc9k', to: 'gc9k>', per: 9000, max: 255 }],
     },
     {
-      name: 'bench', what: 'hylang\'s, HyForth\'s and BASIC\'s benchmarks (sdcard/bench, on the SD card: bench.hl and hl/NAME.hl, bench.fs, bench.bas, and benchasm.bas, BASIC\'s inline assembly: all twenty in each; sim/bench.js times them against each other) at their quick sizes, all of hylang\'s in one hylang: each language\'s result of each the same (calls, fib, tak, ack; loop, while, dotimes, nested; gcd, collatz, hash; sieve, sort, matrix, queens; mapf, fold, each; chars, digits)',
+      name: 'bench', what: 'hylang\'s, HyForth\'s and BASIC\'s benchmarks (sdcard/bench, on the SD card: bench.hl and hl/NAME.hl, bench.fs, bench.bas, and benchasm.bas, BASIC\'s inline assembly: all twenty in each; sim/measure/bench.js times them against each other) at their quick sizes, all of hylang\'s in one hylang: each language\'s result of each the same (calls, fib, tak, ack; loop, while, dotimes, nested; gcd, collatz, hash; sieve, sort, matrix, queens; mapf, fold, each; chars, digits)',
       init: 't_rc', cycles: 360e6,
       machine: { input: '\u0101hylang /sd/0/bench/bench.hl 1 q\r\u0101forth /sd/0/bench/bench.fs 1 q\r\u0101basic /sd/0/bench/bench.bas 1 q\r' +
         '\u0101basic /sd/0/bench/benchasm.bas 1 q\r' },

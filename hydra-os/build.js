@@ -127,7 +127,7 @@ function assemble(files, objdir, includes, defines) {
 
 // HydraOS's includes, then the base's (its hydra.inc, the SDK's core, the hardware's, errors.inc): a module's, a
 // program's; a test module's, the base's testlib.inc too
-const INCLUDES = [at('sdk', 'asm'), ...base.INCLUDES, at('obj', 'gen'), atBase('tests', 'mod')];
+const INCLUDES = [at('sdk', 'asm'), at('lib'), ...base.INCLUDES, at('obj', 'gen'), atBase('tests', 'mod')];
 
 // A module or a RAM program (the base's buildModule: ../base/modules/moduleN.cfg, ../base/sdk/asm/hyx2.cfg), with
 // HydraOS's includes and the base's, and what apigen makes (forth's sys- words: obj/gen/forthsys.inc); a test RAM

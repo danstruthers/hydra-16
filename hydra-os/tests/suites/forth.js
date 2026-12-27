@@ -97,7 +97,7 @@ function fnumCard() {
 }
 
 // The fnumquick test's card: fq.fs, fnumxcheck.js's cases (seed 1, 400 random ones) after REQUIRE numbers.fl
-const FNUMQ = require('../../sim/tools/fnumxcheck.js').gen(1, 400);
+const FNUMQ = require('../ref/fnumxcheck.js').gen(1, 400);
 function fnumqCard() {
   fs.mkdirSync(CARD_DIR, { recursive: true });
   hydrafs.setNow(0x1000);
@@ -373,7 +373,7 @@ module.exports = {
         '#x255 -#x1 #xFFFF 255 \n0 errors in the number word tests\n\n%'],
     },
     {
-      name: 'fnumquick', what: 'HyForth\'s numbers done in numbers.fl itself (small integers, of 4 bytes or fewer; n/trunc; a variable\'s small integer in its cell, its block used again): sim/tools/fnumxcheck.js\'s cases (seed 1), random operands of every size and kind through n+ n- n* n/ n/mod n/trunc, the comparisons, n0= n0<, nnegate nabs, truncate nfloor nround, s>n d>n, n! n@ and TO, each result\'s bytes (nbytes) as numref.js has them; the errors and the stack\'s edges (64 numbers, 0 to 12 bytes of its 8K left) run, as fnumxcheck.js --base compares with another build',
+      name: 'fnumquick', what: 'HyForth\'s numbers done in numbers.fl itself (small integers, of 4 bytes or fewer; n/trunc; a variable\'s small integer in its cell, its block used again): tests/ref/fnumxcheck.js\'s cases (seed 1), random operands of every size and kind through n+ n- n* n/ n/mod n/trunc, the comparisons, n0= n0<, nnegate nabs, truncate nfloor nround, s>n d>n, n! n@ and TO, each result\'s bytes (nbytes) as numref.js has them; the errors and the stack\'s edges (64 numbers, 0 to 12 bytes of its 8K left) run, as fnumxcheck.js --base compares with another build',
       init: 't_rc', cycles: 400e6,
       get machine() {
         return { sd: fnumqCard(), input: '\u0101cd /sd/0; forth fq.fs; echo $status\r' };

@@ -1,6 +1,6 @@
 ; ****************************************************************************
 ; unmount [new] old - what was bound or mounted at old taken away (UNMOUNT): all of it, or new alone; in the namespace of
-; the task it runs in: a shell's, run by one (../nsctl.s).
+; the task it runs in: a shell's, run by one (../../lib/nsctl.s).
 
 .include "hydra.inc"
 .include "hyx2.inc"

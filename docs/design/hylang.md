@@ -174,7 +174,7 @@ the language's own way (a tail call, `while`, `dotimes` or `each` in hylang, `DO
 HyForth; lists, `map`, `filter` and `foldl` in hylang where HyForth loops over an array and `EXECUTE`s a word), every
 value under 16,384 (hylang's fixnums, a cell that doesn't overflow), as deep as HyForth's data stack (32 cells)
 takes.  Each prints a line a benchmark, `bench LANGUAGE NAME RESULT TICKS REPS` (`hylang /sd/0/bench/bench.hl [reps
-[q|f [name...]]]`, `forth /sd/0/bench/bench.fs [reps [q|f [name...]]]`, on the board too).  `node sim/bench.js` runs
+[q|f [name...]]]`, `forth /sd/0/bench/bench.fs [reps [q|f [name...]]]`, on the board too).  `node sim/measure/bench.js` runs
 both in the emulator and prints them by kind (calls, loops, arithmetic, bytes, lists, text), with each kind's
 geometric mean: `--quick` (the small sizes), `--only` and `--kind` (some of them), `--hylang-reps` and
 `--forth-reps` (1 and 5), `--together`, `--vs TREE` (another tree's build beside this one's, the same benchmarks
@@ -225,7 +225,7 @@ with four banks the arena filled by `sort`'s and the rest were evaluated (then 1
 script that fills it gets it emptied between its items: with an arena of one bank, a script of all twenty's files
 took 62 million cycles, against 58 with eight banks and 204 when it stayed full.
 
-BASIC has the same benchmarks too (`bench.bas`, and `benchasm.bas` in its inline assembly), which `sim/bench.js` and
+BASIC has the same benchmarks too (`bench.bas`, and `benchasm.bas` in its inline assembly), which `sim/measure/bench.js` and
 the `bench` test run with these two: the four side by side are in docs/basic.md, "Against hylang and HyForth".
 
 ## The design

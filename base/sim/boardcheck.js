@@ -11,13 +11,13 @@
 //                 the JS core and the WebAssembly one, on both boards: the same registers, RAM, cycles and devices
 //   --dl          and by danlang's (hydra-os/sim/dl: $DANLANG, or ../danlang's build): the same cycles, output and devices
 //
-// Usage: node sim/tools/boardcheck.js [--dl] [--runs N] [--seed N]      (from hydra-os; N random programs, 60, 12 of them in danlang)
+// Usage: node ../base/sim/boardcheck.js [--dl] [--runs N] [--seed N]      (from hydra-os; N random programs, 60, 12 of them in danlang)
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const os = require('os');
-const BASE = path.join(__dirname, '..', '..', '..', 'base'), GAL = path.join(BASE, '..', 'board', 'gal');
+const BASE = path.join(__dirname, '..'), GAL = path.join(BASE, '..', 'board', 'gal');
 const { createMachine } = require(path.join(BASE, 'sim', 'lib', 'machine.js'));
 const { createVia } = require(path.join(BASE, 'sim', 'lib', 'via.js')), { createSpi } = require(path.join(BASE, 'sim', 'lib', 'sd.js'));
 const { createMcp7940n } = require(path.join(BASE, 'sim', 'lib', 'mcp7940n.js'));
@@ -279,7 +279,9 @@ function firstIo(m, limit) {
   return at || limit + 100;
 }
 async function danlang() {
-  const bridge = require('../dl/bridge.js'), jobs = [], dir = path.join(BASE, '..', 'hydra-os', 'obj', 'dl', 'boardcheck');
+  const its = path.join(BASE, '..', 'hydra-os', 'sim', 'dl', 'bridge.js');   // (The danlang emulator is HydraOS's)
+  if (!fs.existsSync(its)) { console.error('boardcheck: --dl needs HydraOS beside the base (hydra-os/sim/dl)'); process.exit(1); }
+  const bridge = require(its), jobs = [], dir = path.join(BASE, '..', 'hydra-os', 'obj', 'dl', 'boardcheck');
   fs.mkdirSync(dir, { recursive: true });
   for (const board of ['2.0A', '1.8D']) for (let k = 0; k < Math.min(RUNS, 12); k++) jobs.push([board, SEED + k]);
   const one = async ([board, seed]) => {

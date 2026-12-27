@@ -8,7 +8,7 @@
 // library call (an XCALL) is timed from its call to its return, and inside it by label; and every routine the
 // program's task calls is timed inclusive of what it calls (a shadow stack of its JSRs).
 //
-// Usage: node sim/tools/nprof.js DIR CMD --segs A,B,... [--mark HEX] [--top N] [--entries] [--inside N] [--tree N]
+// Usage: node sim/measure/nprof.js DIR CMD --segs A,B,... [--mark HEX] [--top N] [--entries] [--inside N] [--tree N]
 //                                [--local] [--only SEG,...] [--build TREE] [--fl NAME,...]
 //   DIR          the folder whose files go on the card
 //   CMD          the line typed at rc (its first word is the program's module: its marks count, its RAM code's labels)
@@ -291,7 +291,7 @@ if (require.main === module) {
     inside: +opt('--inside', 0), routines: +opt('--tree', 0), only: opt('--only', '').split(',').filter(Boolean),
     local: flag('--local'), entries: flag('--entries'), tree: opt('--build', ''), fl: opt('--fl', '').split(',').filter(Boolean) };
   const [dir, cmd] = args;
-  if (!dir || !cmd) { console.error('usage: node sim/tools/nprof.js DIR CMD --segs A,B,... (see its head)'); process.exit(2); }
+  if (!dir || !cmd) { console.error('usage: node sim/measure/nprof.js DIR CMD --segs A,B,... (see its head)'); process.exit(2); }
   o.files = {};
   for (const n of fs.readdirSync(dir)) if (fs.statSync(path.join(dir, n)).isFile()) o.files[n] = fs.readFileSync(path.join(dir, n));
   o.cmd = cmd;

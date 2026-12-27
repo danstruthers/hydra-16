@@ -311,5 +311,5 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
 * The ROM images in `bin/` (`bios_rockwell.bin`, `bios_wdc.bin`, a 1.8D board's `bios18_*.bin`, `prom0.bin` ...), and HydraOS's web emulator made from them
   (`hydra-16.html`), are in Git, for programming the chips and running the emulator without a toolchain:
   a change to what's in them is committed with them rebuilt (a merge's conflict in one: rebuild).  The rest of
-  `bin/`, and `obj/`, are the build's.  `../old/` is the old system, frozen: HydraOS's own copies of its PC tools are
-  `sim/tools/`.
+  `bin/`, and `obj/`, are the build's.  `../old/` is the old system, frozen: HydraOS's programs for the PC are in
+  `pc/`.

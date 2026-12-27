@@ -11,12 +11,12 @@
             HYX2_LIBRARY "idml", "HEADER", "ROM"
 .include "idml_jt.inc"
 
-.include "../../idml/idml.inc"
-.include "../../idml/lib.inc"
-.include "../../idml/common.inc"
-.include "../../idml/read.inc"
-.include "../../idml/looks.inc"
-.include "../../idml/save.inc"
+.include "../../lib/idml/idml.inc"
+.include "../../lib/idml/lib.inc"
+.include "../../lib/idml/common.inc"
+.include "../../lib/idml/read.inc"
+.include "../../lib/idml/looks.inc"
+.include "../../lib/idml/save.inc"
 
 .code
 ; The state all 0: no banks yet, no document

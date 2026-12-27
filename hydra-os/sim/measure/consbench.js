@@ -6,7 +6,7 @@
 // the serial port, paced by the line).  --vs TREE runs the same in another tree's build (another branch's worktree,
 // built), a column of its.
 //
-// Usage: node sim/consbench.js [--vs TREE] [-v]
+// Usage: node sim/measure/consbench.js [--vs TREE] [-v]
 // Build first (node build.js).
 'use strict';
 const fs = require('fs');
@@ -55,7 +55,7 @@ function run(root, verbose) {
 
 function main(argv) {
   const vs = argv.includes('--vs') ? argv[argv.indexOf('--vs') + 1] : null, verbose = argv.includes('-v');
-  const here = run(path.join(__dirname, '..'), verbose), there = vs ? run(path.resolve(vs, ['hydra-os', 'reborn'].find(d => fs.existsSync(path.join(vs, d))) || ''), verbose) : null;
+  const here = run(path.join(__dirname, '..', '..'), verbose), there = vs ? run(path.resolve(vs, ['hydra-os', 'reborn'].find(d => fs.existsSync(path.join(vs, d))) || ''), verbose) : null;
   const row = (what, f) => console.log(what.padEnd(58) + String(f(here)).padStart(12) + (there ? String(f(there)).padStart(12) : ''));
   console.log(''.padEnd(58) + 'this tree'.padStart(12) + (there ? 'the other'.padStart(12) : ''));
   for (const [k, , what] of STEPS) row(what + ' (cycles)', t => t[k] === undefined ? '-' : t[k]);

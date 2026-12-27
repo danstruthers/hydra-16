@@ -92,7 +92,7 @@ const cases = [
   ['hydra-os/tests/basic/arith.bas', { has: [], not: ['dq0*'] }],
   ['hydra-os/tests/hylang/x.hl', { has: [], not: ['dq0*'] }],
   ['hydra-os/tests/bmx.js', { has: [], not: ['dq0*'] }],
-  ['hydra-os/sim/tools/png2bmx.js', { has: [], not: ['dq0*'] }],
+  ['hydra-os/pc/png2bmx.js', { has: [], not: ['dq0*'] }],
   ['hydra-os/tests/numtest.js', { has: [], not: ['dq0*'] }],
   ['hydra-os/programs/edit/edit.s', { has: [], not: ['dq0fight'] }],
   ['hydra-os/sdk/idml/text.idml', { has: [], not: ['dq0*'] }],

@@ -862,7 +862,7 @@ must come out byte for byte as before, which is the best check there is that a m
 | 7 | **The game out**: `games/`, with one hook in HydraOS's build ("also build this folder: its programs, card list, ROM modules, tests").  A build without it is then possible | Same images with the game; the system's tests without it |
 | 8 | `pc/`, `sim/measure`, `tests/ref`, `lib/`; short files at the three old names | Same images |
 | 9 | `old/`'s three test files moved, then `old/` removed; the old plans to `docs/design/old` | The whole suite |
-| 10 | With the next real change to the ROMs: the signature, the kernel's version line, the ROM disk's `README` (it counts 46 programs; there are 53) | The whole suite |
+| 10 | With the next real change to the ROMs: the signature, the kernel's version line, the ROM disk's `README` (it counts 46 programs; there are 53), and the comments that name where step 8's files were (`romfs/lib/forth/pc.fs`, `romfs/lib/hylang/pc.hl`, `sdcard/songs/stress.mml` and `vera.mml`, `sdcard/bench/bench.bas`, `bench.fs`, `bench.hl` and `benchasm.bas`) | The whole suite |
 | 11 | Later: the C library's core into `base/sdk/c` | Same programs |
 
 **How far it's got (27 December 2026):** 1 and 3 are done, and so is 4, but for the PDFs, which are made at the next
@@ -890,7 +890,15 @@ byte for byte the same.  HydraOS looks for the folder in one place, `hydra-os/to
 tests and what the emulator watches in them.  The game's tests, its tools and HârnMaster's rules (for C, HyForth and hylang)
 went with it.  `base/` and `hydra-os/` copied out without `games/` build, on three ROM chips and with no `gamerom.bin`, and
 the tests tried there pass (307 are left of 775).  Two things the game brought stay HydraOS's, being of use to any program:
-`dice`, and the library `unpack`.  8 is next.
+`dice`, and the library `unpack`.
+
+8 is done: every ROM image and the card came out byte for byte the same.  What's run on the PC is in `hydra-os/pc`, with
+what those programs and the emulator share in its `lib` (`pcfs.js` too); the benchmarks and the profilers are in
+`sim/measure`, the number system's references and checkers in `tests/ref`, `boardcheck.js` in `base/sim`, and `surfer` and
+`idml` in `hydra-os/lib`.  `diskctl.s` went there too, not to the SDK as Part 10 has it, with `nsctl.s`, which had come
+since: only HydraOS's own programs use them.  `programs/newwin` is `new-window`.  `hydrapc.js`, `hydra9p.js`, `hydrafs.js`
+and `sdwrite.js` still run by their old names, but `npm install` is now done in `hydra-os/pc`.  Eight files that go onto the
+ROM disk or the card still name an old place in a comment; they wait for step 10.  9 is next.
 
 **If step 1 can't come soon,** do step 2 and mend the faults, and move no files till it has: after the rename, that
 merge has 380 conflicts, or 34 with a Git setting that then leaves 19 files silently behind in `reborn/`.  The reviewer

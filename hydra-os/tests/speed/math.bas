@@ -1,4 +1,4 @@
-' math.bas - the math functions, 20 calls each, after a first SIN and EXP (sim/speed.js)
+' math.bas - the math functions, 20 calls each, after a first SIN and EXP (sim/measure/speed.js)
 POKE &H6F, 1: Y = SIN(1)
 POKE &H6F, 2: Y = EXP(1)
 POKE &H6F, 3: FOR I = 1 TO 20: Y = EXP(I / 10): NEXT

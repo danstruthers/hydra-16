@@ -63,7 +63,7 @@ up to 4 bytes) and hands them to the libraries past that.
 ## How fast
 
 Twenty benchmarks are written in each language (`/sd/0/bench` on HydraOS's card: `bench.fs`, `bench.hl`, `bench.bas`),
-the same algorithms, sizes and results, each in the language's own way.  `node sim/bench.js` runs them in the emulator.
+the same algorithms, sizes and results, each in the language's own way.  `node sim/measure/bench.js` runs them in the emulator.
 At 7.16 MHz, in December 2026, the time for all twenty, and the geometric means of the ratios:
 
 | | HyForth | hylang | HyBASIC |

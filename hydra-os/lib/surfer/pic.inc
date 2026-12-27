@@ -4,7 +4,7 @@
 ;
 ; BMX is the Commander X16's: "BMX", 1, the bits a pixel, those as the VERA has them (0-3), the width and the height (2 bytes each), how
 ; many colours (0: 256), the first one's palette entry, where the pixels are (2 bytes), their compression (0: none), the border's
-; colour, 16 zeros; the colours, $GB $0R each; and the rows, each in whole bytes.  (PNG to it: sim/tools/png2bmx.js.)
+; colour, 16 zeros; the colours, $GB $0R each; and the rows, each in whole bytes.  (PNG to it: pc/png2bmx.js.)
 ;
 ; What's asked for once a page is shown, one thing at a time between two keys (pic_step): each picture's header first, all of
 ; them, so the page is laid out again only once (LAYOUT_DO asks pic_ask how many rows each has); then their pixels.

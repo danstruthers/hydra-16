@@ -1,5 +1,5 @@
 // ****************************************************************************
-// cases.js - the documents the IDML reader's test reads (tests.js's idml; idml/read.inc): danlang's own
+// cases.js - the documents the IDML reader's test reads (tests.js's idml; lib/idml/read.inc): danlang's own
 // (its tests/grid/idml.dl), what's wrong in every way, and where the reader could go astray (a chunk's end, a bank's).
 // What danlang's idml-read makes of each is expect.txt, by make.js.  random(seed, n): more, for make.js --random.
 'use strict';

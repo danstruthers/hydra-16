@@ -1,6 +1,6 @@
 ; ****************************************************************************
 ; bind [-abc] new old - new, a file or a directory, at old too (BIND), in the namespace of the task it runs in: a
-; shell's, run by one (../nsctl.s).  -a: after what's at old, a union; -b: before it; -c: files made there go to new.
+; shell's, run by one (../../lib/nsctl.s).  -a: after what's at old, a union; -b: before it; -c: files made there go to new.
 
 .include "hydra.inc"
 .include "hyx2.inc"

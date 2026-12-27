@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // ****************************************************************************
 // speed.js - the numbers' speed (docs/design/plans/NUMSPEED.md): tests/speed's programs run in the emulator, each
-// stretch they mark timed (sim/tools/nprof.js), one table: BASIC's number work (ms a stretch), its single operations
+// stretch they mark timed (sim/measure/nprof.js), one table: BASIC's number work (ms a stretch), its single operations
 // (cycles a pass of a loop of 200), the math functions (cycles a call), hylang's number work (ms) and single
 // operations (cycles a pass).  Every stretch's time is the machine's, all tasks' (the program's and the system's).
 //
-// Usage: node sim/speed.js [--build TREE] [--vs TREE | --base FILE] [--prev FILE] [--save FILE] [--only NAME,...]
+// Usage: node sim/measure/speed.js [--build TREE] [--vs TREE | --base FILE] [--prev FILE] [--save FILE] [--only NAME,...]
 //   --build TREE   that tree's build (its hydra-os folder), not this one's
 //   --vs TREE      another tree's build beside it (the baseline), and the ratio of the two
 //   --base FILE    a table saved before (--save) as the baseline
@@ -15,10 +15,10 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { profile } = require('./tools/nprof.js');
-const { BOARDS, defaultBoard } = require('../../base/sim/lib/machine.js');
+const { profile } = require('./nprof.js');
+const { BOARDS, defaultBoard } = require('../../../base/sim/lib/machine.js');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const SPEED = path.join(ROOT, 'tests', 'speed');
 // Each program: its stretches, each [name, how it's shown: 'ms' the whole, or n: cycles a pass (or a call) of n]
 const PROGS = [

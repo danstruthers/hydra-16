@@ -120,13 +120,13 @@
 ; there all at once.  With the serial port off (consctl's screen), the shown window takes its writes whole, as a
 ; hidden one does: nothing paces it but the screen.
 ;
-; /pc (#P, docs/design/plans/PC.md): a folder on the PC, served by the PC tool (sim/tools/hydrapc.js, which is the
-; terminal too) over the serial port, in frames between the console's bytes (sim/lib/pcproto.js): PC_MARK, then the
+; /pc (#P, docs/design/plans/PC.md): a folder on the PC, served by the PC tool (pc/hydrapc.js, which is the
+; terminal too) over the serial port, in frames between the console's bytes (pc/lib/pcproto.js): PC_MARK, then the
 ; type, the tag, the payload's length (2) and the payload, and a CRC-16 of those, PC_MARK and PC_ESC stuffed (PC_ESC,
 ; then the byte ^ $20; the PC's frames stuff Ctrl-C, Ctrl-\ and Ctrl-] too, which the irq entry acts on).  Version
 ; 2 of what they carry: a request is its request block (RQ_SIZE bytes) and its data (a name, a write's bytes, a stat
 ; record); the reply its status (0, or an error), the fid, the count done, the qid type, and its data (a read's, a
-; stat record).  So the PC tool does each request as HydraFS's #f would (sim/tools/pcfs.js).
+; stat record).  So the PC tool does each request as HydraFS's #f would (pc/lib/pcfs.js).
 ;   A request goes out as a frame (the send ring's, ahead of the windows' text), and its client waits (E_AGAIN);
 ; the frame back is taken out of the receive ring as the keys are handed out, and the client, asking again, gets
 ; its answer from it.  One request at a time: another client waits for it (the event count changes as it ends).

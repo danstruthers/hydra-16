@@ -10,7 +10,7 @@
 // mean and all of them's.  Each of hylang's benchmarks runs in a hylang of its own (--together: all in one, where
 // the functions of all of them share the machine's room for code).
 //
-// Usage: node sim/bench.js [--quick] [--only NAME,...] [--kind KIND,...] [--hylang-reps N] [--forth-reps N]
+// Usage: node sim/measure/bench.js [--quick] [--only NAME,...] [--kind KIND,...] [--hylang-reps N] [--forth-reps N]
 //                          [--basic-reps N] [--asm-reps N] [--no-asm] [--together] [--vs TREE] [--json FILE] [-v]
 //   --quick           the small sizes (the bench test's)
 //   --only NAME,...   those benchmarks alone; --kind KIND,...: those kinds' (calls, loops, arith, bytes, lists, text)
@@ -31,7 +31,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 // The benchmarks, in the programs' order: their kinds, what each measures
 const BENCH = [
   ['calls', 'calls', 'calls of a function of two arguments, in a tail call\'s loop'],
@@ -68,8 +68,8 @@ function rom(tree) {
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), { file: 't_rc', data: bin('tests', 't_rc') }];
   const has = path.join(tree, 'tools', 'addon.js');            // (Its games' files too: theirs in lists of their own since then)
   const files = fs.existsSync(has) ? require(has).romDisk() : romfs.manifest(path.join(tree, 'romfs', 'romfs.txt'));
-  const images = require(path.join(__dirname, '..', '..', 'base', 'tools', 'images.js'));   // (An older tree's bin/bios.bin too)
-  return romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree), require('../../base/sim/lib/machine.js').defaultBoard()),
+  const images = require(path.join(__dirname, '..', '..', '..', 'base', 'tools', 'images.js'));   // (An older tree's bin/bios.bin too)
+  return romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree), require('../../../base/sim/lib/machine.js').defaultBoard()),
     romfs: files }).image;
 }
 
@@ -115,7 +115,7 @@ function main(argv) {
     else if (a === '--json') opt.json = argv[++i];
     else if (a === '-v') opt.verbose = true;
     else {
-      console.error('usage: node sim/bench.js [--quick] [--only NAME,...] [--kind KIND,...] [--hylang-reps N] [--forth-reps N] ' +
+      console.error('usage: node sim/measure/bench.js [--quick] [--only NAME,...] [--kind KIND,...] [--hylang-reps N] [--forth-reps N] ' +
         '[--basic-reps N] [--asm-reps N] [--no-asm] [--together] [--vs TREE] [--json FILE] [-v]');
       process.exit(2);
     }
@@ -133,7 +133,7 @@ function main(argv) {
   const got = run(ROOT, [...hyLines, 'forth /sd/0/bench/bench.fs ' + opt.fo + ' ' + sz + names, ...baLines, ...asLines], opt.verbose);
   const vs = opt.vs ? run(opt.vs, hyLines, opt.verbose) : null;
 
-  const { BOARDS, defaultBoard } = require('../../base/sim/lib/machine.js');   // (HYDRA_BOARD's, or a 2.0A)
+  const { BOARDS, defaultBoard } = require('../../../base/sim/lib/machine.js');   // (HYDRA_BOARD's, or a 2.0A)
   const ms = r => r ? r.ticks * 5 / r.reps : NaN;
   const fmt = (v, w) => String(v).padStart(w);
   const x = r => isFinite(r) ? r.toFixed(1) + 'x' : '-';
