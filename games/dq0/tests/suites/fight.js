@@ -2313,7 +2313,9 @@ module.exports = {
         const D_DODGE = require('../lib/dq0meaning.js').constants().names.D_DODGE;
         const fstance = parseInt(/^al ([0-9A-F]+) ._fstance$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);   // (The character's stance, the world's own: step 12's)
         dq0Scene(m, [1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, hurt: 8,   // (A rat before it, fighting it, its every shock roll failed)
-          call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] })));
+          call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] }))
+          .concat([1, 2, 3].map(g => ({ g, line: 'go left', n: 1, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0) }))));   // (The other rats far off as it
+        //   sets off: one in its way took the walk's search 4.25M cycles, a 2.0A's third game, 2026-12-27; no felling's, OPEN.md's)
         const FELL = [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99, 1] }, { kind: 'ATTACK', faces: [99, 99] }];
         // (The character's blows a miss till the first look's ready to be typed, a player's pause after the line before; then its next, the
         // look's, FELL's (a.tick's): its first as the rat's put before it came before the look on a 2.0A, the pause twice the cycles there)
