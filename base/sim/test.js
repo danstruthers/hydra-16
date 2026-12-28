@@ -8,7 +8,7 @@
 // its own (tests/mod's: obj/tests), its init.  A test with an image() of its own boots that (samples/tinyos/test.js's).
 //
 // Usage: node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...] [--list] [--build] [-v] [--seed N] [-j N] [--emulator FILE] [--modules N] [--board B]
-//   NAME      only these tests (default: all)
+//   NAME      only these tests (default: all).  One that's no test's stops the run before it starts
 //   --changed [REF]  of those, only the ones what's changed since REF can affect (sim/select.js: the files changed
 //             since REF's merge base with HEAD, committed or not, and the new ones, each mapped to areas by the
 //             system's tests/areas.js; a path it doesn't know runs every test).  REF: the system's (none set:
@@ -285,8 +285,9 @@ function selectorOf(tests, opt) {
 // The tests to run: the NAMEs and --near's (or all), the system's narrowing (restrict) when no NAME's given, then of
 // those --changed's.  OUT: { list, why: Map (name -> [why]) or null, changes: forChanges's or null }
 function choose(tests, opt) {
+  const none = opt.names.filter(n => !tests.some(t => t.name === n));
+  if (none.length) { console.error('no such test: ' + none.join(', ') + ' (--list names them all)'); process.exit(2); }   // (Any of them: the rest aren't run without it)
   let named = opt.names.length ? tests.filter(t => opt.names.includes(t.name)) : tests;
-  if (opt.names.length && !named.length && !opt.near.length) { console.error('no such test: ' + opt.names.join(' ')); process.exit(2); }
   const why = new Map(named === tests ? [] : named.map(t => [t.name, ['named']]));
   let S = null;
   if (opt.near.length || opt.changed !== undefined) S = selectorOf(tests, opt);

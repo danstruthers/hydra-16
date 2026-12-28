@@ -294,7 +294,7 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | Command | What it does |
 | :------ | :----------- |
 | `node sim/test.js` | All of them |
-| `node sim/test.js irq -v` | One test, with its output (`-v`: each test's output, and its `ok` lines) |
+| `node sim/test.js irq -v` | One test, with its output (`-v`: each test's output, and its `ok` lines).  A name that's no test's stops the run before it starts |
 | `node sim/test.js --changed [REF]` | Only the tests what's changed since REF can affect (the files changed since REF's merge base with HEAD, committed or not, and the new ones, each mapped to its areas; a path no rule knows runs every test).  REF: `main`, else `HEAD~1` |
 | `node sim/test.js --near AREA,...` | The tests of these areas, or of these names, as well as any named |
 | `node sim/test.js --list` | What would run, and why, without running it |
