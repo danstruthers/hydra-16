@@ -245,7 +245,11 @@ number as it does any text.  An integer's zeros go between its sign or `0x` and 
 
 Both links have it, and none of the table's addresses moved: the C programs in `/rom/bin` and the samples are the same,
 byte for byte.  A program with a copy of its own is 255 bytes bigger, if it prints with `printf`.  The tests are
-`cprintf` and `cprintfrom`.  The base's own `printf` is cc65's as it was, for a system that hasn't one of its own.
+`cprintf` and `cprintfrom`.
+
+The base has it too (`base/sdk/c/lib/printf.inc`), in place of cc65's, for a system that hasn't a `printf` of its own.
+HydraOS's `_printf.s` is that file and the Hydra's numbers, so there's one `printf` to mend.  The test `cbase` has the
+base's.
 
 **Step 4, as built:**
 

@@ -1,7 +1,7 @@
 /*
 ** t_c.c - the C library's core (sdk/c) on the base alone (tests/tests.js's cbase runs it on samples/tinyos, from a
-** card): its arguments, printf and scanf (cc65's own), stdio and files, errors, directories, the heap, the time, the
-** environment, tasks and their exit statuses, semaphores, the namespace, a note as a signal, RAM banks, a bank program
+** card): its arguments, printf (t_printf has more), scanf, stdio and files, errors, directories, the heap, the time,
+** the environment, tasks and their exit statuses, semaphores, the namespace, a note as a signal, RAM banks, a bank program
 ** (t_ckid), a shared segment.  HydraOS's ctest and t_clib have more of each, there.
 **   Each check prints "ok - " or "not ok - " and its name; the last line is "t_c: N failed", its exit status the count.
 ** Run as /sd/0/t_c a bc.  (t_c end: ends with a message; t_c exec: runs t_c end in its place.)

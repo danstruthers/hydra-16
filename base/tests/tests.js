@@ -123,7 +123,7 @@ function alarmCard() {
   return [imageCard(0, f, 16384)];
 }
 
-// The cbase test's: t_c, a C program (tests/ram), its exports, and its bank program (tests/bank/t_ckid)
+// The cbase test's: t_c, a C program (tests/ram), its exports, and its bank program (tests/bank/t_ckid); and t_printf
 function cCard() {
   fs.mkdirSync(CARD_DIR, { recursive: true });
   hydrafs.setNow(0x1000);
@@ -131,6 +131,7 @@ function cCard() {
   hydrafs.mkfs(f, 8, 'C', undefined, true);
   const v = new hydrafs.Volume(f);
   v.put('t_c', fs.readFileSync(path.join(ROOT, 'obj', 'tests', 't_c.hyx')));
+  v.put('t_printf', fs.readFileSync(path.join(ROOT, 'obj', 'tests', 't_printf.hyx')));
   for (const n of ['t_c.exp', 't_ckid.bp']) v.put(n, fs.readFileSync(path.join(ROOT, 'obj', 'tests', n)));
   v.close();
   return [imageCard(0, f, 16384)];
@@ -432,11 +433,11 @@ module.exports = {
     },
     {
       name: 'cbase', area: 'cbase', what: 'the C library\'s core (sdk/c) on the base alone (tests/ram/t_c, from a card, on samples/tinyos): arguments, printf and ' +
-        'scanf, files, directories, errors, the heap, the time, the environment, tasks, semaphores, the namespace, a signal, RAM banks, a bank program, a segment',
-      jsOnly: TINYOS_JS_ONLY, init: 'init', cycles: 120e6,
+        'scanf, files, directories, errors, the heap, the time, the environment, tasks, semaphores, the namespace, a signal, RAM banks, a bank program, a segment; printf\'s width, precision and flags as C has them (tests/ram/t_printf)',
+      jsOnly: TINYOS_JS_ONLY, init: 'init', cycles: 160e6,
       image: () => fs.readFileSync(path.join(ROOT, 'samples', 'tinyos', 'bin', 'prom0.bin')),
-      get machine() { return { prompts: ['$ '], sd: cCard(), input: '\u0101/sd/0/t_c a bc\r\u0101' }; },
-      expect: ['\nt_c: 0 failed\n$ '],
+      get machine() { return { prompts: ['$ '], sd: cCard(), input: '\u0101/sd/0/t_c a bc\r\u0101/sd/0/t_printf\r\u0101' }; },
+      expect: ['\nt_c: 0 failed\n$ ', '/t_printf\nt_printf: 0 wrong\n$ '],
       check: (m, out) => {
         const t = out.replace(/\r/g, ''), n = (t.match(/^ok - /gm) || []).length, bad = t.match(/^not ok - .*/gm) || [];
         return [...bad, ...(n === C_CHECKS ? [] : [n + ' checks passed, not ' + C_CHECKS])];
