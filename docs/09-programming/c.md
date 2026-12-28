@@ -69,6 +69,7 @@ int main (int argc, char* argv[])
   directory: another directory is refused (`EINVAL`; `mv` copies the file, then removes it).  With `O_APPEND` (and
   `fopen`'s `"a"`) each write goes to the file's end first.  A `close` or `fclose` that fails has closed the file all
   the same: something written to it was lost.
+* `stdio` given the NULL of a failed `fopen` does nothing, and gives an error as for a closed file.
 * A failed call returns -1 (or NULL) and sets `errno` (cc65's: `ENOENT` ...) and `_oserror` (the kernel's own
   code, `HY_E_NOENT` ...; `_stroserror` and `hy_errstr` give its text, the kernel's).
 * Its environment is a copy of rc's variables: `getenv`, `setenv`, `putenv`, `unsetenv`.

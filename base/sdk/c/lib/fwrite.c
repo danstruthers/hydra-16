@@ -13,7 +13,7 @@ int __fastcall__ fputc (int c, register FILE* f)
 {
     register struct hy_fbuf* b;
 
-    if ((f->f_flags & (_FOPEN | _FERROR)) != _FOPEN || _hy_towrite (f)) {
+    if ((_hy_fflags (f) & (_FOPEN | _FERROR)) != _FOPEN || _hy_towrite (f)) {
         return EOF;
     }
     b = FBUF (f);
@@ -29,7 +29,7 @@ size_t __fastcall__ fwrite (const void* buf, size_t size, size_t count, register
     register struct hy_fbuf* b;
     unsigned want, room;
 
-    if ((f->f_flags & (_FOPEN | _FERROR)) != _FOPEN) {
+    if ((_hy_fflags (f) & (_FOPEN | _FERROR)) != _FOPEN) {
         _seterrno (EINVAL);
         return 0;
     }

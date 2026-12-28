@@ -33,7 +33,8 @@
 // map, labels, link config (NAME.cfg: its areas at $8000, their files, their segments' places), listings (bank.lst's
 // SWDEPTH, DEPTH; every .lst's stores and loads, their C lines), overlay files; the kernel's (base/include/layout.inc: a
 // task's name, its code cache); the hub's (obj/gen/dq0hub.json: struct hub's fields).  A task's program is known by its
-// name (TA_NAME).  The stores' and loads' tables a task's swap area's PCs are its part's in use (swap.inc's swapped,
+// name (TA_NAME); two builds of one program (linked with the C library's own copy, and with the paged ROM's: obj/clib),
+// by which of them the test runs (its clib: createGuard's).  The stores' and loads' tables a task's swap area's PCs are its part's in use (swap.inc's swapped,
 // watched: each part copied in, its own put there); its code's in the paged ROM, its own, only as its own bank's there
 // (its _romb's: machine.js's markAt).  The store, load and stack guards' instructions are the task's own code's: its
 // main RAM's, and its code's in the ROM with its own bank there.
@@ -46,7 +47,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');                // (hydra-os/)
 const BASE = path.join(ROOT, '..', 'base');
-const VERSION = 5;                                            // (The facts' form: a change, all made again)
+const VERSION = 6;                                            // (The facts' form: a change, all made again)
 const KNOWN = [
   { kind: 'fetch', prog: 'hylang', banks: 'own', why: 'hylang compiles a function\'s bytecode to the 65C02\'s own code in its arena, banks of its own (modules/hylang/vmx.inc), and runs it there: code made as it runs, no build output says where' },
   { kind: 'fetch', prog: 'forth', banks: 'own', why: 'HyForth is subroutine threaded: a colon definition is 65C02 code, compiled into its code banks (modules/forth/fcomp.inc) and run there' },
@@ -68,10 +69,18 @@ function kernel() {
 }
 
 // ---- The programs the build linked (a map and labels): name -> { name, dir, out: its image }; a name two have, null
-let index = null;
-function programs() {
-  if (index) return index;
-  index = new Map();
+// clib: 'rom' or 'own', the programs of that name linked so instead (obj/clib/KIND: build.js's clibTests)
+const indexes = new Map();
+function programs(clib = '') {
+  if (indexes.has(clib)) return indexes.get(clib);
+  const index = new Map(clib ? programs() : []);
+  indexes.set(clib, index);
+  if (clib) {
+    const d = path.join(ROOT, 'obj', 'clib', clib);
+    for (const n of fs.existsSync(d) ? fs.readdirSync(d) : [])
+      if (fs.existsSync(path.join(d, n, n + '.map'))) index.set(n, { name: n, dir: path.join(d, n), out: path.join(d, n + '.hyx') });
+    return index;
+  }
   for (const r of ['games', 'programs', 'samples', path.join('samples', 'c'), 'tests']) {
     const d = path.join(ROOT, 'obj', r);
     if (!fs.existsSync(d)) continue;
@@ -338,10 +347,11 @@ function listings(p, segs, mods, f) {
 
 // ---- A program's facts, made (OUT: what the guards use) or the cache's
 const facts_ = new Map();
-function facts(name) {
-  if (facts_.has(name)) return facts_.get(name);
-  const p = programs().get(name);
-  if (!p) { facts_.set(name, null); return null; }
+function facts(name, clib = '') {
+  const id = clib + '/' + name;
+  if (facts_.has(id)) return facts_.get(id);
+  const p = programs(clib).get(name);
+  if (!p) { facts_.set(id, null); return null; }
   const map = path.join(p.dir, name + '.map'), lbl = path.join(p.dir, name + '.lbl'), file = path.join(p.dir, name + '.guards.json');
   const key = [VERSION, ...[map, lbl].map(x => { const s = fs.statSync(x); return s.size + ':' + Math.round(s.mtimeMs); })].join(' ');
   let f = null;
@@ -352,7 +362,8 @@ function facts(name) {
     try { fs.writeFileSync(file + '.' + process.pid, JSON.stringify(f)); fs.renameSync(file + '.' + process.pid, file); } catch (e) { /* (Made again next time) */ }
   }
   f.out = p.out;
-  facts_.set(name, f);
+  f.dir = p.dir;
+  facts_.set(id, f);
   return f;
 }
 function make(p) {
@@ -366,9 +377,10 @@ function make(p) {
   const eq = n => { const m = bank.match(new RegExp('^[0-9A-F]{6}[r ]\\s*\\d+\\s+' + n + '\\s*=\\s*(\\$?[0-9A-Fa-f]+)\\b', 'm')); return m ? num(m[1]) : null; };
   if (L.__SWAP_START__ !== undefined) f.swap = [L.__SWAP_START__, L.__SWAP_START__ + (L.__SWAPSIZE__ || 0)];
   if (L.sp !== undefined && L.__RAMTOP__ !== undefined && L.__STACKMIN__ !== undefined && segs.BSS) {   // (The C stack's floor)
-    const heap = /\((_heap|malloc|calloc|realloc|_heapadd)\.o\)/.test(text);
-    f.sp = L.sp;
-    f.floor = f.swap ? L.__RAMTOP__ - L.__STACKMIN__ : heap && L.__STACKSIZE__ !== undefined ? L.__RAMTOP__ - L.__STACKSIZE__ : segs.BSS.start + segs.BSS.size;
+    const heap = /\((_heap|malloc|calloc|realloc|_heapadd)\.o\)/.test(text), end = segs.BSS.start + segs.BSS.size;
+    f.sp = L.sp;                                            // (The C library in the ROM's, __HXTOP__: always a heap)
+    f.floor = f.swap ? L.__RAMTOP__ - L.__STACKMIN__ : L.__HXTOP__ !== undefined ? Math.max(end, L.__RAMTOP__ - L.__STACKSIZE__) :
+      heap && L.__STACKSIZE__ !== undefined ? L.__RAMTOP__ - L.__STACKSIZE__ : end;
   }
   if (L.swsp !== undefined && eq('SWDEPTH') !== null) { f.swsp = L.swsp; f.swdepth = eq('SWDEPTH'); }
   if (L.ovsp !== undefined && eq('DEPTH') !== null) { f.ovsp = L.ovsp; f.depth = eq('DEPTH'); }
@@ -399,14 +411,15 @@ function where(f, pc, part) {
   if (f.procs.length) {                                       // (A swapped part's, its own; the window's, its own)
     for (const e of f.procs) { if (e[0] > pc) break; if (e[2] === part && (e[0] >= 0x8000) === (pc >= 0x8000)) best = e; }
   } else {
-    if (!f.labels) f.labels = labelsOf(path.join(programs().get(f.name).dir, f.name + '.lbl')).list.filter(e => !/^__/.test(e[1])).sort((x, y) => x[0] - y[0]);
+    if (!f.labels) f.labels = labelsOf(path.join(f.dir, f.name + '.lbl')).list.filter(e => !/^__/.test(e[1])).sort((x, y) => x[0] - y[0]);
     for (const e of f.labels) { if (e[0] > pc) break; best = e; }
   }
   return best ? best[1] + (pc > best[0] ? '+' + (pc - best[0]) : '') + ' (' + hx(pc) + (part ? ', part ' + part : '') + ')' : hx(pc) + (part ? ' (part ' + part + ')' : '');
 }
 
 // ---- The guard: createGuard({ mode: 'stop' (the first new hit halts the machine) or 'note', expect: [kinds] (a test
-// of the guards: the kinds it makes fire on purpose, noted, each wanted) }).  OUT: machine.js's opt.guard ({ flags:
+// of the guards: the kinds it makes fire on purpose, noted, each wanted), clib: which build of a program linked two ways
+// it runs (programs') }).  OUT: machine.js's opt.guard ({ flags:
 // GUARDS_FLAGS's (1 fetch, 2 store, 4 the stacks, 8 load), all four if none set, sync, hit }), and attach(m), judge(m)
 // -> { failures, notes }, hits(), state(), restore(s)
 function createGuard(opt = {}) {
@@ -422,7 +435,7 @@ function createGuard(opt = {}) {
   // watched bytes (the stacks', and the part's in use: swapped); its code slots forgotten
   const markOf = (T, pc) => pc < 0x8000 ? T * 4096 + (pc >> 3) : pc >= 0xA000 && pc < 0xE000 ? 16 * 4096 + T * 2048 + ((pc - 0xA000) >> 3) : -1;
   function load(T) {
-    const G = m.guards, f = facts(names[T] = nameOf(T));
+    const G = m.guards, f = facts(names[T] = nameOf(T), opt.clib);
     progs[T] = f;
     parts[T] = null;
     G.store.fill(0, T * 4096, T * 4096 + 4096);

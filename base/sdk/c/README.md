@@ -18,7 +18,7 @@ node build.js prog path/to/hello          # In base/: path/to/hello/hello.hyx, f
 | `hydra.cfg` | A program's link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
 | `child.cfg` | A bank program's link (an o65 module at `$8000`) |
 | `lib/` | The library's sources: the start and the end (`crt0.s`, `mainargs.s`), files and buffered stdio (`fileio.s`, `open.s`, `fopen.s`, `hyfile.h` ...), directories, errors, the environment, `signal`, the time, and `hydrabase.h`'s calls, split by call so that a program links only those it makes |
-| `clib/` | For a system with its C library in the paged ROM: the library's start there and its bank's link.  The system's own list, `clib.def`, says what goes in, and `base/tools/romlib.js` makes it (HydraOS's: [the plan](../../../docs/design/plans/CLIB.md)).  The base alone has none |
+| `clib/` | For a system with its C library in the paged ROM: the library's start there and its bank's link, and the start of a program that uses it (`crt0.s`).  The system's own list, `clib.def`, says what goes in, and `base/tools/romlib.js` makes it (HydraOS's: [the plan](../../../docs/design/plans/CLIB.md)).  The base alone has none |
 
 ## The library
 

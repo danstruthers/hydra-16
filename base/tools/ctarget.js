@@ -17,6 +17,7 @@
 //   task      (dir, objdir, extra): a program's folder with a link of its own (NAME.cfg) built some other way (a game's,
 //             in parts): { objs, cfg, again (out): more of the link's options, to link it once more, or null }; or null
 //   def       the list of what its library has in its paged ROM (clib.def: romlib.js), for rom; none: it has none
+// A program has its own copy of what it uses of the library, or uses the one in the paged ROM: program's kind.
 // It gives { cflags, compile, objects, named, lib, rom, program, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources,
 // isC, CC65, LIB }: each below.
 'use strict';
@@ -38,12 +39,13 @@ const CC65_DROPPED = ['fputc', 'fputs', 'puts', 'ftell', 'freopen'];
 
 // A C program's exports by name, for the bank programs it calls (bankprog.h: their imports found in them as they're
 // loaded): NAME.exp beside NAME.hyx, from its link's map: "BX", 1, then each its name's length, its name and its
-// address (two bytes), a 0 after the last.  OUT: the names
-function writeExports(map, out) {
+// address (two bytes), a 0 after the last.  more: [name, address] of others it has, after its map's (the C library's in
+// the ROM: all of it, so a child can call what its caller doesn't).  OUT: the names
+function writeExports(map, out, more = []) {
   const t = fs.readFileSync(map, 'latin1'), a = t.indexOf('Exports list by name:'), b = t.indexOf('Exports list by value:');
   const parts = [Buffer.from([0x42, 0x58, 1])], names = new Set();
-  for (const [, n, v] of t.slice(a, b).matchAll(/([A-Za-z_.][\w.]*)\s+([0-9A-F]{6})\s+R\w*/g)) {
-    const x = parseInt(v, 16);
+  const its = [...t.slice(a, b).matchAll(/([A-Za-z_.][\w.]*)\s+([0-9A-F]{6})\s+R\w*/g)].map(([, n, v]) => [n, parseInt(v, 16)]);
+  for (const [n, x] of [...its, ...more]) {
     if (names.has(n) || n.length > 31 || x > 0xFFFF) continue;
     names.add(n);
     parts.push(Buffer.from([n.length]), Buffer.from(n, 'latin1'), Buffer.from([x & 255, x >> 8]));
@@ -93,7 +95,7 @@ function childRelocs(bp) {
 
 module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include = [], asm = [], lib: LIBS = [], core = null, task = null, def = null }) => {
   const CC65 = tool('cc65'), CA65 = tool('ca65'), LD65 = tool('ld65'), AR65 = tool('ar65'), OD65 = tool('od65');
-  const LIB = path.join(OUT, 'hydra.lib');
+  const LIB = path.join(OUT, 'hydra.lib'), ROMLIB = path.join(OUT, 'hydra-rom.lib'), ROMCFG = path.join(OUT, 'hydra-rom.cfg');
   const od65 = args => objcache.current() ? objcache.current().output(OD65, args) : execFileSync(OD65, args, { encoding: 'latin1' });   // (Its stdout, the cache's too)
   const exportsOf = new Map(), rooms = new Map();        // (Each C program's exports, for its children's check; each child's room left)
 
@@ -176,21 +178,35 @@ module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include
       Object.assign({ def, parts, lib: LIB, out: OUT, prelink: path.join(SDK, 'hydra.cfg') }, its));
   }
 
+  // Which C library a program has: its own copy of what it uses ("own": hydra.lib), or the one in the paged ROM ("rom":
+  // hydra-rom.lib).  Its folder's file clib says so (one of those words); without one, usual
+  function clibOf(dir, usual) {
+    const f = path.join(dir, 'clib');
+    if (!fs.existsSync(f)) return usual;
+    const kind = fs.readFileSync(f, 'latin1').trim().split(/\s+/)[0];
+    if (kind !== 'own' && kind !== 'rom') throw new Error(f + ': "own" or "rom", not "' + kind + '"');
+    return kind;
+  }
+
   // A C program: dir's .c and .s files, linked with the library (made, if it isn't there) and sdk/c/hydra.cfg into out (a
   // RAM program; its map and labels in objdir, its exports beside it: NAME.exp); or with the folder's own NAME.cfg, if it
   // has one (its overlays, say: files beside out that the cfg names), and then maybe built the system's way (task).
-  // extra: more options for cc65.  OUT: its image
-  function program(dir, objdir, out, extra = []) {
+  // extra: more options for cc65.  kind: which library, "own" or "rom" (clibOf: the folder's, if not given).  OUT: its
+  // image
+  function program(dir, objdir, out, extra = [], kind = clibOf(dir, 'own')) {
     if (!fs.existsSync(LIB)) lib();
-    const name = path.basename(out).replace(/\.hyx$/, ''), own = path.join(dir, path.basename(dir) + '.cfg'), has = fs.existsSync(own);
+    const name = path.basename(out).replace(/\.hyx$/, ''), own = path.join(dir, path.basename(dir) + '.cfg'), has = fs.existsSync(own), inRom = kind === 'rom';
+    if (inRom && !def) throw new Error(name + ': this system has no C library in its paged ROM');
+    if (inRom && has) throw new Error(name + ': a program with a link of its own (' + path.basename(own) + ') can\'t use the C library in the paged ROM');
+    if (inRom && !fs.existsSync(ROMLIB)) rom();
     const its = has && task ? task(dir, objdir, extra) : null;
-    const objs = its ? its.objs : compile(csources(dir), objdir, extra), cfg = its ? its.cfg : has ? own : path.join(SDK, 'hydra.cfg');
+    const objs = its ? its.objs : compile(csources(dir), objdir, extra), cfg = its ? its.cfg : has ? own : inRom ? ROMCFG : path.join(SDK, 'hydra.cfg');
     const link = more => run(LD65, ['-C', cfg, '-o', out, '-m', path.join(objdir, name + '.map'),
-      '-Ln', path.join(objdir, name + '.lbl'), ...more, ...objs, LIB], root);
+      '-Ln', path.join(objdir, name + '.lbl'), ...more, ...objs, inRom ? ROMLIB : LIB], root);
     link([]);
     const more = its && its.again(out);
     if (more) link(more);
-    exportsOf.set(name, writeExports(path.join(objdir, name + '.map'), out.replace(/\.hyx$/, '') + '.exp'));
+    exportsOf.set(name, writeExports(path.join(objdir, name + '.map'), out.replace(/\.hyx$/, '') + '.exp', inRom ? romlib.gives(def) : []));
     const data = fs.readFileSync(out);
     check.checkModule(name, data, 0x0800);
     return data;

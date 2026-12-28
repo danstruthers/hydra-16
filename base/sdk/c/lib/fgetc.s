@@ -20,6 +20,8 @@ FB_READ         = 1
             .code
 
 _fgetc:
+            cpx         #0                                  ; (A FILE* of 0, a failed fopen's: hyfflags.s)
+            beq         @eof
             sta         ptr1
             stx         ptr1 + 1
 @again:

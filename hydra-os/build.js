@@ -8,7 +8,7 @@
 //                          asm.def, idml.def, sha.def)
 //   3. the modules         the C library in the ROM, sdk/c/clib.def -> obj/modules/clib.bin, and obj/sdk/c/hydra-rom.lib and
 //                          hydra-rom.cfg, a C program's link with it (../base/tools/romlib.js; docs/design/plans/CLIB.md:
-//                          nothing is linked with it yet);
+//                          only the C library's tests are linked with it yet, clibTests);
 //                          modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
 //                          the test RAM programs, tests/ram/NAME/*.s -> obj/tests/NAME.hyx (sdk/asm/hyx2.cfg); the
 //                          ROM disk's programs (its bin), programs/NAME/*.s -> obj/programs/NAME.hyx; the SDK's
@@ -57,7 +57,8 @@
 //   build instead if there's none, or a module of the paged ROM changed (dq0lib is the game's)
 //        node build.js prog DIR
 //   a RAM program from DIR/*.s (with the SDK: sdk/asm/README.md), or DIR/*.c and *.s (a C program: sdk/c/README.md),
-//   into DIR/NAME.hyx, NAME the folder's
+//   into DIR/NAME.hyx, NAME the folder's; with a file clib in DIR that says rom, a C program that uses the C library in
+//   the paged ROM (docs/design/plans/CLIB.md: only on a ROM with this one or a later), not a copy of its own
 // The cc65 tools: the base's (../base/build.js's tool (): $CC65_BIN, else $CC65_HOME/bin, else its CC65_DIR's bin on
 // Windows, ../base/tools/cc65/win64_hydra/bin in the repository, else the PATH); cc65's own folders (include, asminc,
 // lib): $CC65_HOME, else the folder above its tools'.  The assembler's CPU is the W65C02 (WAI, STP), the compiler's the 65C02.
@@ -199,6 +200,17 @@ function testPrograms(defines) {
   for (const d of [at('tests', 'ram'), ...(addon.ram || [])].flatMap(inside)) progs[path.basename(d)] = ramProgram(d, at('obj', 'tests'), defines);
   return progs;
 }
+// The C library's tests' programs linked with its copy in the paged ROM too (obj/clib/rom/NAME.hyx: tests/suites/clib.js runs
+// both), each as its folder's own build is but for that
+const CLIB_TESTS = [at('tests', 'ram', 't_clib'), at('tests', 'ram', 't_bank'), ...['ctest', 'ntest'].map(n => at('sdk', 'c', 'samples', n))];
+function clibTests() {
+  const out = at('obj', 'clib', 'rom');
+  for (const d of CLIB_TESTS) {
+    const n = path.basename(d), own = exportsOf.get(n);
+    cprog(d, path.join(out, n), path.join(out, n + '.hyx'), [], 'rom');
+    if (own) exportsOf.set(n, new Set([...own].filter(x => exportsOf.get(n).has(x))));   // (Its children have to suit both)
+  }
+}
 // The games (the add-on's programs, ../games/NAME: on the SD card), each a C program, and its make.js's data files, if it has one; then each
 // make.js's after, if it has one: what wants another game built (dq0's themes, themec's).  bios: the 1.8D board's
 // BIOS ROM, which the make.js files run themec on.  OUT: { NAME: its image }
@@ -281,6 +293,7 @@ function buildGames(opt = {}) {
   const rom = at('obj', 'modules', 'clib.bin'), had = fs.existsSync(rom) ? fs.readFileSync(rom) : null;
   if (!had || !clibRom(() => {}).equals(had)) return whole('the C library in the paged ROM (clib) isn\'t what the last whole build made it of');
   testPrograms(defines);
+  clibTests();
   for (const dir of ['programs', 'games', 'tests'].map(d => at('obj', d)))   // (The callers the bank programs name:
     for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.exp')) : [])   //   the whole
       if (!exportsOf.has(f.slice(0, -4))) exportsOf.set(f.slice(0, -4), C.readExports(path.join(dir, f)));   //   build's)
@@ -370,6 +383,7 @@ function build(opt = {}) {
     samples[d.name] = ram(at('sdk', 'asm', 'samples', d.name), at('obj', 'samples'));
   }
   for (const s of csamples()) samples['c/' + path.basename(s)] = ram(s, at('obj', 'samples', 'c'));
+  clibTests();
   // What the ROM disk has of the build's (romfs/romfs.txt: HyForth's libraries, obj/forthlib; the bank programs whose
   // callers are built, tests/bank's hello) before the games: themec boots a ROM with it to compile their themes (a
   // clean tree's build failed there, 2026-11-19)

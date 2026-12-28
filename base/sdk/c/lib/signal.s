@@ -9,10 +9,16 @@
 ; hydra.h's (but hy_spawn and hy_exec), read, write.  Not stdio, malloc, nor the numbers: main may be in the middle of
 ; one.  It's best kept small (a flag set).  Any other note: its default.  (It takes the place of cc65's signal module:
 ; signal() is the same.)
+;   A program that uses the C library in the paged ROM has this one assembled with HY_CLIB (tools/romlib.js): a note may
+; come while another library's bank is at $A000 (the numbers', called by XCALL), and the handler's calls are to the C
+; library's, so its bank is put there for the handler, and the other put back after it.
 
             .export     _signal, ___sig_dfl, ___sig_ign
             .constructor initnotes, 20
             .import     sigtable, popax, ___seterrno, __hy_r, ___oserror
+            .ifdef      HY_CLIB
+            .import     __clib_bank
+            .endif
 
             .include    "zeropage.inc"
             .include    "signal.inc"
@@ -105,6 +111,12 @@ handler:
             rts
 
 @call:
+            .ifdef      HY_CLIB
+            lda         $01                                 ; The C library's bank at $A000, the one there kept
+            pha
+            lda         __clib_bank
+            sta         $01
+            .endif
             ldx         #zpspace - 1                        ; The runtime's zero page kept, and r0 ... (r0-r3 are
 :                                                           ;   what's wanted: the one loop) ...
             lda         sp,X
@@ -148,6 +160,10 @@ handler:
             sta         r0,X
             dex
             bpl         :-
+            .ifdef      HY_CLIB
+            pla
+            sta         $01
+            .endif
             clc
             rts
 

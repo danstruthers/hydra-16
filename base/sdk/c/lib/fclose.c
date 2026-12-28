@@ -26,7 +26,7 @@ int __fastcall__ fclose (register FILE* f)
 {
     int r;
 
-    if ((f->f_flags & _FOPEN) == 0) {
+    if (_hy_fflags (f) == 0) {
         return _directerrno (EINVAL);
     }
     r = done (f);
@@ -36,7 +36,7 @@ int __fastcall__ fclose (register FILE* f)
 
 FILE* __fastcall__ freopen (const char* name, const char* mode, register FILE* f)
 {
-    if ((f->f_flags & _FOPEN) == 0) {
+    if (_hy_fflags (f) == 0) {
         _seterrno (EINVAL);
         return 0;
     }

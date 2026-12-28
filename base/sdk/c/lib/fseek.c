@@ -11,7 +11,7 @@ int __fastcall__ fseek (register FILE* f, long offset, int whence)
 {
     register struct hy_fbuf* b = FBUF (f);
 
-    if ((f->f_flags & _FOPEN) == 0) {
+    if (_hy_fflags (f) == 0) {
         _seterrno (EINVAL);
         return -1;
     }
@@ -41,7 +41,7 @@ long __fastcall__ ftell (register FILE* f)
     register struct hy_fbuf* b = FBUF (f);
     long pos;
 
-    if ((f->f_flags & _FOPEN) == 0) {
+    if (_hy_fflags (f) == 0) {
         _seterrno (EINVAL);
         return -1L;
     }

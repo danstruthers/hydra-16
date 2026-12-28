@@ -3,12 +3,14 @@
 ; its start and end in a program's task.  tools/romlib.js links it with the library's parts that a system's clib.def
 ; names (HydraOS's: hydra-os/sdk/c/clib.def), and makes the table's entries, which come after this one's TABLE.
 ;   A C program finds the module by its name, sets its own paged ROM bank register ($01) to the module's bank, and leaves
-; it there: the library's functions are then at the addresses in the table, called with a jsr.  What it calls first
-; and last is at the table's head, at addresses that never change:
+; it there (crt0.s): the library's functions are then at the addresses in the table, called with a jsr.  What it calls
+; first and last is at the table's head, at addresses that never change:
 ;   $A030   clib_start   IN: r0 = its arguments (TASK_ARGS), r1 = where its heap starts, r2 = its C stack's size,
 ;                        r3 = its _exit; sp = its C stack's top.  The library's RAM is cleared and set, and its
-;                        constructors run: argc and argv made (on the C stack), the heap's end found
-;   $A033   clib_end     The library's destructors: atexit's functions, the files' buffers written
+;                        constructors run: argc and argv made (on the C stack), the heap's end found.  OUT: argc and
+;                        argv pushed, for main
+;   $A033   clib_end     IN: .A = the exit status's low byte.  The library's destructors run (atexit's functions, the
+;                        files' buffers written), and the task ends, with the status and hy_exits's message
 ;   $A036   (a word)     How many entries the table has
 ;   $A038   __hextab     The hex digits, 16 bytes, in place of cc65's _hextab.o: parts outside the ROM read them too
 ;   $A048   the entries, a jmp each
@@ -23,7 +25,8 @@
 
             .export     __clib_bank, __argc, __argv, __hy_exitmsg
             .export     __hy_args, _exit, __hextab          ; (The library's own, and the table's)
-            .import     initlib, donelib, ___heaporg, ___heapptr, ___heapend
+            .export     __clib_condes                       ; (An entry, for crt0.s)
+            .import     initlib, donelib, condes, pushax, ___heaporg, ___heapptr, ___heapend
             .import     __DATA_LOAD__, __DATA_RUN__, __DATA_SIZE__
             .import     __CLIB_COUNT__                      ; (The entries: romlib.js's)
 
@@ -93,10 +96,31 @@ clib_start:
             lda         sp + 1
             sbc         tmp2
             sta         ___heapend + 1
-            rts
+            lda         __argc                              ; main's (int argc, char* argv[])
+            ldx         __argc + 1
+            jsr         pushax
+            lda         __argv
+            ldx         __argv + 1
+            jmp         pushax
 
 clib_end:
-            jmp         donelib
+            pha
+            jsr         donelib
+            lda         __hy_exitmsg
+            sta         r0
+            lda         __hy_exitmsg + 1
+            sta         r0 + 1
+            pla
+            jmp         EXITS
+
+; A table of a program's own constructors or destructors run (condes, whose code is in the library's DATA).  IN: .A/.X =
+; the table, .Y = its bytes (0: none)
+__clib_condes:
+            cpy         #0
+            beq         @none
+            jmp         condes
+@none:
+            rts
 
 ; void __fastcall__ _exit (int status): the program's own, for the library's parts that end it (exit, abort)
 _exit:

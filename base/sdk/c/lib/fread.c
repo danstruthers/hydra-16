@@ -14,7 +14,7 @@ size_t __fastcall__ fread (void* buf, size_t size, size_t count, register FILE* 
     unsigned want, got = 0, k;
     int n;
 
-    if ((f->f_flags & (_FOPEN | _FERROR)) != _FOPEN) {
+    if ((_hy_fflags (f) & (_FOPEN | _FERROR)) != _FOPEN) {
         _seterrno (EINVAL);
         return 0;
     }

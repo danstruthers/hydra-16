@@ -457,6 +457,14 @@ entry $A447 umul8x16r24m
 entry $A44A callax
 entry $A44D callptr4
 
+# ---- Files: an open FILE's flags, or 0 (for ungetc)
+
+entry $A450 __hy_fflags
+
+# ---- The start: a table of the program's own constructors or destructors run (crt0.s's)
+
+entry $A453 __clib_condes
+
 # ---- The library's own names, for nobody outside: its parts' for each other
 
 # The start and the end

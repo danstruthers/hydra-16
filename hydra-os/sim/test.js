@@ -154,7 +154,8 @@ const GUARDS = process.env.GUARDS || '1';
 const guardDir = path.join(ROOT, 'obj', 'guards');
 function guardInstrument(t) {
   if (GUARDS === '0') return null;
-  const g = guards.createGuard({ mode: GUARDS === 'note' ? 'note' : 'stop', expect: t.guards });   // (t.guards: a test of them)
+  const g = guards.createGuard({ mode: GUARDS === 'note' ? 'note' : 'stop', expect: t.guards, clib: t.clib });   // (t.guards: a test of them;
+                                                              //   t.clib: which build of a program linked two ways it runs)
   const judge = m => {
     const r = g.judge(m);
     if (GUARDS === 'note') try { fs.mkdirSync(guardDir, { recursive: true }); fs.writeFileSync(path.join(guardDir, t.name + '.json'), JSON.stringify(g.hits())); } catch (e) { /* (No summary) */ }

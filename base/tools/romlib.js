@@ -17,8 +17,9 @@
 //
 // hydra-rom.lib is hydra.lib with each part that's in the ROM replaced by one of the same name that only says where
 // its names are; so a program that has a function of its own by a library's name links as it does with hydra.lib.
-// (The compiler's own routines are one part, clib.o.)  The parts start.s stands in for (cc65's callmain.o and _hextab.o,
-// crt0.o) are in neither: the start of a program that uses it is still to come (CLIB.md's step 2), and none links yet.
+// (The compiler's own routines are one part, clib.o.)  Of the parts start.s stands in for, cc65's callmain.o and _hextab.o
+// are gone from it, and crt0.o is the one for a program that uses the ROM's (sdk/c/clib/crt0.s); and signal.o is
+// sdk/c/lib's assembled for one (HY_CLIB).
 //
 // The build fails here if the list's rules are broken (an entry out of its place, a variable not at its address, a
 // name of a part's not in the list, a name kept from the parts outside that one of them uses), or if the bank or the
@@ -172,6 +173,11 @@ module.exports = ({ run, od65, compile, LD65, AR65 }, { def, parts, lib, out, pr
   w(src('clib.o'), [...own('start.s', gives([...starts])), '            .export     __CLIB_COUNT__ : absolute = ' + entries.length,
     ...inOne.flatMap(p => own(p, gives(exps.get(p))))]);
   const objs = compile([...apart, 'clib.o'].map(src), at('names'));
+  objs.push(...compile([path.join(SRC, 'crt0.s')], dir));
+  if (parts.has('signal.o')) {                            // (In a bank it would be the ROM's, set up in every program)
+    if (rom.has('signal.o')) fail('signal.o is in the ROM: it has to be the program\'s own');
+    objs.push(...compile([path.join(SRC, '..', 'lib', 'signal.s')], dir, [], ['-D', 'HY_CLIB=1']));
+  }
   const romlib = path.join(out, 'hydra-rom.lib');
   fs.copyFileSync(lib, romlib);
   run(AR65, ['d', romlib, ...gone, ...inOne]);
@@ -191,3 +197,5 @@ module.exports = ({ run, od65, compile, LD65, AR65 }, { def, parts, lib, out, pr
   return Object.assign(it, { lib: romlib, cfg });
 };
 module.exports.readDef = readDef;
+// What a list gives the parts and programs outside the ROM: [name, address] each
+module.exports.gives = file => [...readDef(file)].filter(([, d]) => d.at).map(([n, d]) => [n, d.at]);

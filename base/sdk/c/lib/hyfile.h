@@ -5,7 +5,8 @@
 ** and stdout's waiting output goes out before any read (a prompt before its answer).  What's waiting goes out at
 ** fflush, fclose, a seek, an ftell and the program's end (hyfbuf.s: after atexit's functions).  cc65's stdio modules
 ** that read or write are the library's own for them: fgetc.s, fread.c, fwrite.c (fputc, fwrite, fputs, puts), fseek.c
-** (fseek, ftell), fclose.c (fclose, freopen) and fmisc.c (fflush, clearerr, feof, ferror, fileno).
+** (fseek, ftell), fclose.c (fclose, freopen), ungetc.s and fmisc.c (fflush, clearerr, feof, ferror, fileno).
+** All of them take a FILE* of 0 for one that's closed (_hy_fflags).
 */
 
 #ifndef _HYFILE_H
@@ -50,6 +51,8 @@ extern struct hy_fbuf _hy_fbuf[HY_FD_MAX];
 #define FBUF(f)         (&_hy_fbuf[(unsigned char) (f)->f_fd])
 #define FBSIZE(b)       ((b)->flags & FB_ONE ? 1 : FB_SIZE)
 
+unsigned char __fastcall__ _hy_fflags (FILE* f);            /* Its flags; 0 if it's closed, or f is 0
+                                                            **   (hyfflags.s) */
 int __fastcall__ _hy_read (FILE* f, void* p, unsigned n);  /* A read for f (stdout's waiting output out first,
                                                             **   if it's a console's): the bytes; 0 (EOF:
                                                             **   _FEOF set); -1 (_FERROR set, but for EINTR) */

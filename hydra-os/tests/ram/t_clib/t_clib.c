@@ -11,6 +11,12 @@
 **   out         lines printed while signals come (as note)
 **   in          a line read, Ctrl-C (caught), a line read
 **   sys         system, a signal coming as its command runs
+**   none        a FILE* of 0 (fopen's, for a file that isn't there) given to all of stdio: an error from each, no harm
+**   mine        a putchar of its own: its calls are to it, and printf goes on as ever
+**   heap        the heap used up, in blocks: each kept, and the C stack's room not in it
+**   num         signals while main works with the numbers (their library's bank at $A000), and a handler that prints
+**   abort       abort: the library ends the program
+** The build links it with the C library's copy in the paged ROM too (obj/clib/rom), and the tests run both.
 ** "ok - " or "not ok - " a check, as ctest's.
 */
 
@@ -23,10 +29,15 @@
 #include <signal.h>
 #include <sys/stat.h>
 #include <hydra.h>
+#include <num.h>
+
+#define ROM_BANK        (*(volatile unsigned char*) 1)      /* $01: the task's paged ROM bank */
 
 static unsigned char failed;
 static char line[80];
-static volatile unsigned notes;
+static volatile unsigned notes, other;
+static unsigned char home;              /* (ROM_BANK as main has it) */
+static unsigned mine;
 
 static void check (int good, const char* what)
 {
@@ -161,6 +172,64 @@ static void closes (const char* name)
     printf ("fputs %d, fclose %d, errno %d, closed %d\n", w, r, errno, f && fclose (f) == EOF && errno == EINVAL);
 }
 
+static void none (void)
+{
+    FILE* g = fopen ("/ram/nosuch", "r");
+
+    check (g == 0 && errno == ENOENT, "fopen: no such file");
+    check (fgetc (g) == EOF && fgets (line, sizeof line, g) == 0 && fread (line, 1, 5, g) == 0, "read from");
+    check (fputc ('x', g) == EOF && fputs ("x", g) == EOF && fwrite ("x", 1, 1, g) == 0, "written to");
+    check (fprintf (g, "%d", 12) < 0, "fprintf");
+    check (ungetc ('x', g) == EOF, "ungetc");
+    check (feof (g) == 0 && ferror (g) == 0 && fileno (g) < 0, "feof, ferror, fileno");
+    clearerr (g);
+    check (fseek (g, 0, SEEK_SET) < 0 && ftell (g) < 0, "fseek, ftell");
+    check (freopen ("/ram/nosuch", "r", g) == 0, "freopen");
+    errno = 0;
+    check (fclose (g) == EOF && errno == EINVAL, "fclose");
+    check (ROM_BANK == home, "its paged ROM bank as it was");
+}
+
+/* The program's own putchar, in place of the library's */
+int __fastcall__ putchar (int c)
+{
+    ++mine;
+    return fputc (c, stdout);
+}
+
+static void heap (void)
+{
+    unsigned* first = 0;
+    unsigned* p;
+    unsigned n = 0, wrong = 0, i;
+    char here;
+
+    while ((p = malloc (500)) != 0) {           /* (Each: the one before it, then its number) */
+        if ((char*) p + 500 > &here - 1024) {
+            ++wrong;
+        }
+        for (i = 1; i < 250; ++i) {
+            p[i] = n;
+        }
+        p[0] = (unsigned) first;
+        first = p;
+        ++n;
+    }
+    printf ("heap: %s", n > 10 ? "used up" : "too small");
+    while (first) {
+        --n;
+        for (i = 1; i < 250; ++i) {
+            if (first[i] != n) {
+                ++wrong;
+            }
+        }
+        p = first;
+        first = (unsigned*) p[0];
+        free (p);
+    }
+    printf (", %u wrong\n", wrong);
+}
+
 static void bye (void)
 {
     printf ("bye\n");
@@ -175,6 +244,43 @@ static void noted (int sig)
     m = hy_ticks ();
     hy_sem_try (0xFF);                                  /* (One that fails: errno, _oserror) */
     write (-1, &m, 1);
+}
+
+static int noter (const char* n, const char* ticks);
+
+/* num's: it prints (main isn't in stdio meanwhile), and says when the bank there isn't main's */
+static void printed (int sig)
+{
+    ++notes;
+    if (ROM_BANK != home) {
+        ++other;
+    }
+    sprintf (line, "%u %s %d", notes, "signals", sig);
+    if (atoi (line) != notes || strstr (line, " signals ") == 0) {
+        ++failed;
+    }
+}
+
+static void numbers (void)
+{
+    static num_t a[40], b[40], c[90], d[90];
+    unsigned i, wrong = 0;
+    int t;
+
+    num_parse (a, sizeof a, "123456789012345678901234567890/7", 0, 0);
+    num_parse (b, sizeof b, "98765432109876543210/11", 0, 0);
+    t = noter ("150", "0");
+    signal (SIGINT, printed);
+    for (i = 0; i < 60 || (notes < 150 && i < 2000); ++i) {
+        num_mul (c, sizeof c, a, b);
+        num_div (d, sizeof d, c, b);
+        if (num_cmp (d, a) != 0) {
+            ++wrong;
+        }
+    }
+    hy_wait (t, 0);
+    printf ("num: %u wrong, %u of the handler's; %s; %s\n", wrong, failed, notes >= 100 ? "signals" : "few signals",
+            other > 50 ? "in the numbers' bank" : other ? "some in the numbers' bank" : "in main's bank");
 }
 
 /* n interrupts to this task, from another (noter), ticks from now */
@@ -195,6 +301,7 @@ int main (int argc, char* argv[])
     unsigned char me = hy_task (), sem;
     int t, c;
 
+    home = ROM_BANK;
     if (!strcmp (what, "args")) {
         printf ("argc %d, the last %s, NULL %d\n", argc, argv[argc - 1], argv[argc] == 0);
     } else if (!strcmp (what, "files")) {
@@ -242,6 +349,20 @@ int main (int argc, char* argv[])
         c = system ("sleep 2; exit 3");
         printf ("sys: %d, notes %u\n", c, notes);
         hy_wait (t, 0);
+    } else if (!strcmp (what, "none")) {
+        none ();
+        printf ("none: %u failed\n", failed);
+    } else if (!strcmp (what, "mine")) {
+        putchar ('x');
+        putchar ('\n');
+        printf ("mine: %u\n", mine);
+    } else if (!strcmp (what, "heap")) {
+        heap ();
+    } else if (!strcmp (what, "num")) {
+        numbers ();
+    } else if (!strcmp (what, "abort")) {
+        atexit (bye);
+        abort ();
     } else if (!strcmp (what, "in")) {
         signal (SIGINT, noted);
         printf ("[%d]", getchar ());
