@@ -9106,7 +9106,14 @@ int main (int argc, char* argv[])
         }
         if ((was_busy || (act.fight & 1) || HUB->pc.doing) && !move.on && ready_now () && !HUB->pc_task.asking &&
             !pc_held ()) {
-            HUB->pc.doing = DO_ROAM;                    /* (Come round, if it was out: told as it's free, E_READY) */
+            if (HUB->pc.doing) {
+                HUB->pc.doing = DO_ROAM;        /* (Come round: told as it's free, E_READY, always, idle or not as it fell:
+                                                **   the UI's busy from the blow that felled it.  Felled at its prompt, a
+                                                **   hostile beside it (act.fight), and come round in shock, it was taken for
+                                                **   idle still (fight_on's 3) and never told: every line after held for good,
+                                                **   the quit too, dq0pcfelled's, 2026-12-27) */
+                was_busy = 1;
+            }
             if (pc_waited & 1) {
                 pc_waited = 2;                  /* (2: its body's time owed as it's free, below) */
                 tsense ();                      /* (Its time believed: woken, part time_believed's, before it's free) */

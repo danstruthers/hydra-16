@@ -1130,6 +1130,65 @@ module.exports = {
       sdcard: true
     },
     {
+      name: 'dq0stironce', near: ['senses', 'denizens'], what: "Dingus Quest Zero's stir told as a look waits to be taken, once (the user's \"nothing told twice\"; dq0throwheld's find, 2026-12-27: \"> look\" answered \"Something stirs. (D) A giant rat is ahead to your left, 5 feet away, fighting you. The giant rat scrabbles, but can't get up.\", then the look, saying the first again: the stir kept while the line was typed, told as its Enter came before what's told at once, the told list begun again as the line was taken; main.c's ans): at the normal pace, every denizen far off but a rat before the character, held still; its doing changed at a look's first key, the line's other keys held till the world's stir is posted, then an event told at once (an E_TIME, \"Time passes.\") put in at its Enter: the stir told after the look's echo, before the look, whose words don't say the rat again",
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: dq0Typed(dq0Game({ lines: [...KF_PRE, 'dq0 -p n -s 1 -c ' + KF_DIRS[1][1] + ' -T -d ' + KF_DIRS[1][0], 'look', 'wait 1 minute', 'inventory', 'look', 'quit', 'echo $status'] })) },
+      start(m) {
+        const H = require('../../hubgen.js').load(), a = m.acia, HOLD = LS_HOLD * clockOf(m), AFTER = LS_AFTER * clockOf(m);
+        let typed = '', looks = 0, held = false, rat = -1;
+        // (The first rat there a square ahead of the character, doing what's given, friendly, not free for ten minutes)
+        const put = (h, L, K, at, doing) => {
+          const R = dq0Rec(m), o = R.at(h[at(rat) + L.aDen]), t = (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16) + 6000, d = h[L.pcFace] & 7;
+          const x = (h[L.pcX] | h[L.pcX + 1] << 8) + [0, 1, 1, 1, 0, -1, -1, -1][d], y = (h[L.pcY] | h[L.pcY + 1] << 8) + [-1, -1, 0, 1, 1, 1, 0, -1][d];
+          h[at(rat) + L.aX] = R.mem[o + R.X] = x & 255; h[at(rat) + L.aX + 1] = R.mem[o + R.X + 1] = x >> 8;
+          h[at(rat) + L.aY] = R.mem[o + R.Y] = y & 255; h[at(rat) + L.aY + 1] = R.mem[o + R.Y + 1] = y >> 8;
+          h[at(rat) + L.aSn] = R.mem[o + R.SN] = h[L.pcSn];
+          h[at(rat) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_FRIENDLY; h[at(rat) + L.aDoing] = doing; h[at(rat) + L.aPos] = K.POS_STANDING;
+          for (let i = 0; i < 4; i++) h[at(rat) + L.aReady + i] = t >>> (8 * i) & 255;
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        };
+        dq0Scene(m, [{ g: 1, line: 'inventory', n: 1, call: (h, L, K, at, named) => {
+          rat = [...Array(L.nactors).keys()].findIndex(k => named(k) === 'giant rat' && h[at(k) + L.aState]);
+          dq0Alone(m, h, L, K, at, rat);
+          if (rat >= 0) put(h, L, K, at, K.DO_ROAM);
+        } }, { g: 1, line: 'look', n: 2, call: (h, L, K, at, named, sc) => sc.event(H.C.E_TIME, { w1: 100 }) }]);
+        const read = a.read;
+        a.read = (r, t) => {
+          let hold = false;
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) typed = ''; else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+            if (typed === 'l' && m.dq0.games.length && ++looks === 2 && rat >= 0) {
+              dq0SceneNow(m, (h, L, K, at) => put(h, L, K, at, K.DO_WATCH), null, 'dq0stironce\'s stir', false);
+              hold = held = true;
+            }
+          }
+          const v = read(r, t);
+          if (hold) a.rxDelay = HOLD;
+          return v;
+        };
+        m.dq0Watch = (k, off, v) => {             // (The stir posted, the world's E_VIEW: the line's other keys, once the UI's kept it)
+          const h = m.dq0 && m.dq0.bank(0), { L } = m.dq0.layout();
+          if (!held || !h || m.sharedBanks()[k] !== h || off !== L.eqHead) return;
+          const o = L.eq + ((v - 1) & (L.eqSize - 1)) * L.msg;
+          if (h[o] !== H.C.E_VIEW || h[o + 1] || h[o + L.mW1] !== H.C.V_STIR) return;
+          held = false;
+          a.rxDelay = AFTER;
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], look = dq0Answers(m.out).filter(x => x.cmd === 'look').pop(), t = look ? look.text : '', at = t.indexOf('You are '), said = t.match(/A giant rat is /g) || [];
+        void out;
+        this.notes = [t.slice(0, 500)];
+        if (at < 0) f.push('the look not told: ' + t);
+        else if (!/Something stirs\.[^.]*A giant rat is .*Time passes/.test(t.slice(0, at))) f.push('no stir told as the look waited: the case not met: ' + t);
+        else if (said.length !== 1) f.push('the rat told ' + said.length + ' times in the look\'s answer: ' + t);
+        return f;
+      },
+      sdcard: true
+    },
+    {
       name: 'dq0stirtyped', near: ['senses', 'denizens'], what: "Dingus Quest Zero's stir as a line's being typed at the turns pace (the life soak's seed 5, 2026-11-04: \"> look at the rat\" answered \"Something stirs.  A giant rat is to your right, 5 feet away, keeping its distance.\" then the look, saying it again: the stir's words after the echo, the told list begun again as the line was taken): its doing changed as the line's first keys come: held for the answer, the look saying it once; a line that doesn't say it (inventory) gets the stir after its answer",
       init: 't_rc', cycles: 1500e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',

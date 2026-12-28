@@ -2313,7 +2313,9 @@ module.exports = {
         const D_DODGE = require('../lib/dq0meaning.js').constants().names.D_DODGE;
         const fstance = parseInt(/^al ([0-9A-F]+) ._fstance$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);   // (The character's stance, the world's own: step 12's)
         dq0Scene(m, [1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, hurt: 8,   // (A rat before it, fighting it, its every shock roll failed)
-          call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] })));
+          call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] }))
+          .concat([1, 2, 3].map(g => ({ g, line: 'go left', n: 1, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0) }))));   // (The other rats far off as it
+        //   sets off: one in its way took the walk's search 4.25M cycles, a 2.0A's third game, 2026-12-27; no felling's, OPEN.md's)
         const FELL = [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99, 1] }, { kind: 'ATTACK', faces: [99, 99] }];
         // (The character's blows a miss till the first look's ready to be typed, a player's pause after the line before; then its next, the
         // look's, FELL's (a.tick's): its first as the rat's put before it came before the look on a 2.0A, the pause twice the cycles there)
@@ -2396,6 +2398,29 @@ module.exports = {
         const after = (r, i) => r.pos === undefined ? blacks.some(b => b > starts[i] && (i + 1 >= starts.length || b < starts[i + 1])) :
           blacks.some(b => b < r.pos && !starts.some(s => s > b && s < r.pos));   // (Or none, its keys let go as the game ended: drop)
         dq0HeldPaces(this, f, notes, this.timer, [0, 1, 2], PCFELLED.map(l => ({ line: l, want: '*' })), after);
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0pcround', near: ['fight', 'denizens'], what: "Dingus Quest Zero's character felled at its prompt, nothing in hand, and come round in shock: free again (dq0pcfelled's find, 2026-12-27: a hostile rat beside it, too shocked to fight on, the world took it for idle still and never told the UI it was free, its E_READY; every line after was held for good, the quit too): dq0pcfelled's way to the rats at seed 5, the menacing pace, the character frail (any wound's shock roll fails), one rat put before it hostile as inventory's typed, its first bite rigged to land and every other to miss; no line typed till the black-out's told, then a look at the prompt that comes as it's come round, answered, and the quit taken",
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo att str 1 >> /ram/c.hm', 'echo att sta 1 >> /ram/c.hm', 'echo att wil 1 >> /ram/c.hm', 'echo att end 1 >> /ram/c.hm',
+        'dq0 -p m -s 5 -c /ram/c.hm -k sword -T', 'd', 'wait', 'go right', 'inventory'] })) },
+      start(m) {
+        dq0Scene(m, [{ g: 1, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0),   // (A rat before it, the others
+          rig: [{ kind: 'ATTACK', actor: -1, faces: [99, 1] }, { kind: 'ATTACK', uses: 1, faces: [1, 99, 3, 60] }, { kind: 'ATTACK', faces: [99, 99] },   //   far off: its first bite a minor
+            { kind: 'ROUSE', actor: -1, faces: [1, 6] }] }]);   //   wound, every other a miss; come round at its first shock roll, in shock by the next)
+        dq0OnWords(m, [{ g: 1, line: 'inventory', n: 1, words: 'Everything goes black.', call: () => m.acia.type(dq0Typed(['look', 'quit', 'echo $status'])) }]);   // (Each at a prompt from then on)
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], A = dq0Answers(m.out), inv = A.find(x => x.cmd === 'inventory'), look = A.find(x => x.cmd === 'look'), s = dq0Story(out);
+        const at = s.indexOf('goes black.');
+        if (!inv || !/Everything goes black\./.test(inv.text)) f.push('not felled at the prompt after its inventory: ' + (inv ? inv.text.slice(-300) : 'none'));
+        else if (/You (?:turn to|strike|fight back)/.test(inv.text.slice(0, inv.text.indexOf('Everything goes black')))) f.push('fighting as it was felled, not idle at its prompt: the case not met: ' + inv.text.slice(-300));
+        if (at >= 0 && !/ SHOCK/.test(s.slice(at))) f.push('not in shock as it came round: the case not met');
+        if (!look || !/You can see|You are /.test(look.text)) f.push('come round, its look not answered: ' + (look ? look.text.slice(0, 300) : 'no prompt for it'));
         return f;
       },
       sdcard: true

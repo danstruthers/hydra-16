@@ -3782,6 +3782,8 @@ int main (int argc, char* argv[])
     unsigned shown = 0, t;
     unsigned long next = 0;
     unsigned char quick = 0;
+    unsigned char ans = 0;                      /* (The first line entered: 0 none as the last pass looked, 1 one behind
+                                                **   the answer before it, 2 its own answer begun, what's told told once in it) */
     unsigned char k, f;
     char* l;
 
@@ -3790,6 +3792,9 @@ int main (int argc, char* argv[])
     while (!quit) {
         hub_map (0);                            /* (The hub at $8000 again: a call may have moved the window) */
         t_look ();                              /* (The look at the keys begun: its tick, the turns pace's quiet's) */
+        if (!t_next ()) {
+            ans = 0;
+        }
         while (!begun && t_haskey () && !kgate ()) {   /* (Not as a blow's begun: its sentence ended first, a line's
                                                 **   echo not in it, blows.c's fight_begin; nor at the turns pace before
                                                 **   the news before the line's told, kgate's) */
@@ -3816,6 +3821,17 @@ int main (int argc, char* argv[])
                     break;                      /* (A line entered: taken up at once, the keys after it next time) */
                 }
             }
+        }
+        if (t_next () && ans != 2 && !held && pace != PACE_TURNS && (!ans || !(busy | HUB->ui_cmd))) {
+            ans = 2;                            /* (Its answer begun as its words are in the story: as it's entered, or,
+                                                **   typed ahead, as the one before it is answered.  The news told from then
+                                                **   till it's taken (a stir kept, told before a blow's words or in a
+                                                **   quiet) its answer's too: a look typed doesn't tell it again, the user's
+                                                **   "nothing told twice" (dq0throwheld's rat, 2026-12-27; begun as it was
+                                                **   taken before, that news forgotten).  Not at the turns pace: its news
+                                                **   waits for the answer's end, or its question's, told in it (lock2's),
+                                                **   and a line typed ahead's words come as it's taken) */
+            ntold = harm_told = 0;
         }
         if (t_next () && line_free ()) {
             if ((HUB->scene & SCENE_LINE) && HUB->scene != sc_seen) {
@@ -3927,10 +3943,13 @@ int main (int argc, char* argv[])
             letters_in (l);                     /* (Its letters made its things' names first: letters.c's) */
             cq_post (l);                        /* (The command parser at work on it meanwhile) */
             if (!held) {
-                ntold = 0;                      /* (Its answer: no look's sentence said yet, no harm's state; a
-                                                **   line held for the character, taken again, the same answer:
-                                                **   what its task's end told meanwhile not told again) */
-                harm_told = 0;
+                if (ans != 2) {
+                    ntold = harm_told = 0;      /* (Its answer: no look's sentence said yet, no harm's state; begun
+                                                **   already at the real paces, above; a line held for the character,
+                                                **   taken again, the same answer: what its task's end told meanwhile
+                                                **   not told again) */
+                }
+                ans = 1;                        /* (The next's, if one's typed ahead: begun as this one's answered) */
             }
             asked = 0;                          /* (Its long task, if it's one: not asked of a sound yet) */
             hub_map (0);
