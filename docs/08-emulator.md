@@ -443,7 +443,9 @@ $ node ../base/tools/sdwrite.js bin/sdcard.img 3      # the image onto disk 3 (W
 It writes the image to the card's first blocks, raw, then reads them back and compares.  It asks for the disk's number
 again before writing; it **refuses** the disk the system is on, one smaller than the image, and one that isn't removable
 (without `--force`).  It needs an administrator's prompt on Windows, root on Linux (`/dev/sdb`, the card's partitions
-unmounted), an administrator on macOS (`/dev/disk4`).  `--dry-run` shows what it would do.
+unmounted), an administrator on macOS (`/dev/disk4`).  `--dry-run` shows what it would do.  On Windows it takes the card
+offline for the write; where Windows can't do that, it locks the card's drive letter instead, so close any window that
+shows the card first.
 
 ---
 
