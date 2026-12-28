@@ -209,7 +209,8 @@ ld65 -C sdk/c/hydra-rom.cfg -o hello.hyx hello.o sdk/c/lib/hydra-rom.lib
 ```
 
 * **It runs on a ROM with this C library or a later one.**  On another it prints `needs a newer ROM's C library` and ends.
-  Until a release says the library's functions keep their addresses, link it again when you change the ROMs.
+  Since HydraOS 2.0 its functions keep their addresses, so a program linked with it needs no linking again when the ROMs
+  change (`clib.def`, the list of them, says how that's held to).
 * **`$A000-$DFFF` is the library's**: a program that needs it for something else has its own copy.
 * **A `NOTIFY` handler in assembly** that calls the library puts its bank (`__clib_bank`) in `$01` first, and what was
   there back after.  `signal` does it for you.

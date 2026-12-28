@@ -895,9 +895,9 @@ must come out byte for byte as before, which is the best check there is that a m
 | 10 | With the next real change to the ROMs: the signature, the kernel's version line, the ROM disk's `README` (it counts 46 programs; there are 53), and the comments that name where step 8's files were (`romfs/lib/forth/pc.fs`, `romfs/lib/hylang/pc.hl`, `sdcard/songs/stress.mml` and `vera.mml`, `sdcard/bench/bench.bas`, `bench.fs`, `bench.hl` and `benchasm.bas`) | The whole suite |
 | 11 | Later: the C library's core into `base/sdk/c` | Same programs |
 
-**How far it's got (27 December 2026):** 1 and 3 are done, and so is 4, but for the PDFs, which are made at the next
-release with `docpdf.js --tag`.  All 1,521 of the books' examples were run again on the merged system.  The
-whole suite passed on both boards with the folder renamed (the game's keyboard fix, merged after it, has had its own
+**How far it's got (27 December 2026):** 1 and 3 are done, and so is 4: its
+PDFs were made for the release 2.0, with `docpdf.js --tag`, and `reborn/`'s two-line note went with it.  All 1,521 of the
+books' examples were run again on the merged system.  The whole suite passed on both boards with the folder renamed (the game's keyboard fix, merged after it, has had its own
 tests only); 2 is done when GitHub's own checks have a green run.
 
 5 is done too: every ROM image and the card came out byte for byte the same, `base/` copied out on its own builds and
@@ -1016,7 +1016,7 @@ Asked and answered on 26 December 2026.
 | 9 | `bind`, `mount`, `unmount`, `newns` | Programs in `/rom/bin`, for the room rc needs |
 | 10 | `round` | **Halves away from zero everywhere**: the numbers library takes danlang's rule, and HyBASIC's `CINT` with it, though QuickBASIC's differs |
 | 11 | Utilities | All eight of [7.2](#u2), after the faults and the merge.  (Built, 27 December 2026) |
-| 12 | One C library in the ROM | A design to be written now, after the merge's plan; nothing built yet.  (Written: [CLIB.md](CLIB.md); tried on a copy of the tree, 27 December 2026; built 28 December, all but its last step, which waits for a release: the library is in the ROM, and the C programs of `/rom/bin` and the samples use it) |
+| 12 | One C library in the ROM | A design to be written now, after the merge's plan; nothing built yet.  (Written: [CLIB.md](CLIB.md); tried on a copy of the tree, 27 December 2026; built 28 December, and its addresses fixed by HydraOS 2.0: the library is in the ROM, and the C programs of `/rom/bin` and the samples use it) |
 | 13 | The emulator in danlang | To danlang's repository; new hardware isn't added to it here.  (Done, 27 December 2026: its folder `hydra/`; the Hydra's tests still run in it, by `sim/test.js --emulator`) |
 
 The faults were fixed on a branch of their own from `reborn`, a commit for each group ([Part 15](#mended)).

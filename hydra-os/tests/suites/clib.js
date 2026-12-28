@@ -65,12 +65,15 @@ function sdkMade() {
 // OUT: { failures, notes }
 function clibLists() {
   const HERE = path.join(__dirname, '..', '..'), OUT = path.join(HERE, 'obj', 'clibrom'), failures = [], notes = [];
-  const build = require('../../build.js'), list = fs.readFileSync(path.join(HERE, 'sdk', 'c', 'clib.def'), 'latin1').split('\r\n');
+  const build = require('../../build.js'), list = fs.readFileSync(path.join(HERE, 'sdk', 'c', 'clib.def'), 'latin1').split(/\r?\n/);   // (LF on a Linux checkout)
   const was = fs.readFileSync(path.join(HERE, 'obj', 'modules', 'clib.bin'));
   const ends = list.map(l => /^entry \$(\w+)/.exec(l)).filter(Boolean), next = parseInt(ends[ends.length - 1][1], 16) + 3;
+  const open = list.filter(l => !/^release /.test(l));   // (The list with nothing fixed yet: the other rules, each tried)
   const more = names => [...list, ...names.map((n, i) => 'entry $' + (next + 3 * i).toString(16).toUpperCase() + ' ' + n)];
-  const at = re => { const i = list.findIndex(l => re.test(l)); if (i < 0) throw new Error('clibrom: clib.def has no line like ' + re); return i; };
-  const but = (re, line) => list.flatMap((l, i) => i !== at(re) ? [l] : line === null ? [] : [line]);
+  const at = (re, from) => { const i = from.findIndex(l => re.test(l)); if (i < 0) throw new Error('clibrom: clib.def has no line like ' + re); return i; };
+  const but = (re, line, from = list) => from.flatMap((l, i) => i !== at(re, from) ? [l] : line === null ? [] : [line]);
+  const swapped = [/ _strlen$/, / _strcpy$/].map(re => list[at(re, list)]), other = l => swapped[1 - swapped.indexOf(l)].replace(/\$\w+/, /\$\w+/.exec(l)[0]);
+  const FIXED = /the names above aren't those that release 2\.0 fixed: their sum is [0-9A-F]{8}, not [0-9A-F]{8} /;
   const make = (name, lines) => {
     const def = path.join(OUT, name, 'clib.def');
     fs.mkdirSync(path.dirname(def), { recursive: true });
@@ -89,10 +92,13 @@ function clibLists() {
     ['gone', but(/ _close$/, null), /the entry _read is at \$A04E, and its place in the table is \$A04B/],
     ['skip', [...list, 'entry $' + (next + 3).toString(16).toUpperCase() + ' _strstr'], /the entry _strstr is at .*, and its place/],
     ['twice', more(['_open']), /_open is in the list twice/],
-    ['moved', but(/ ___errno$/, 'ram   $7C82 ___errno'), /names that have moved[^]*___errno is at \$7C81, and the list has it at \$7C82/],
+    ['moved', but(/ ___errno$/, 'ram   $7C82 ___errno', open), /names that have moved[^]*___errno is at \$7C81, and the list has it at \$7C82/],
     ['none', more(['_nosuch']), /no part of the library has _nosuch/],
     ['unlisted', list.map(l => l.replace(/^(own .*) __filetab/, '$1')), /names not in clib\.def, of parts that are in the ROM: __filetab \(_file\.o\)/],
-    ['kept', but(/ __hy_r$/, 'own   __hy_r'), /own in clib\.def, and used by parts outside the ROM: .*__hy_r/],
+    ['kept', but(/ __hy_r$/, 'own   __hy_r', open), /own in clib\.def, and used by parts outside the ROM: .*__hy_r/],
+    ['fixed', list.map(l => swapped.includes(l) ? other(l) : l), FIXED],   // (Two entries' names swapped: each address right, and every program wrong)
+    ['fixedram', but(/ ___errno$/, 'ram   $7C82 ___errno'), FIXED],
+    ['fixedname', but(/^name /, null), FIXED],
     ['full', more(['_qsort', '_strstr', '_strtol', '_strtok']), /overflows memory area .+ROM.+ by \d+ bytes/],
     ['ram', more(['_getenv']), /overflows memory area .+RAM[DB].+ by \d+ bytes/],
   ]) {
@@ -200,7 +206,7 @@ module.exports = {
       ...at(REFUSED, 'rom')
     },
     {
-      name: 'clibrom', what: 'the C library in the paged ROM (sdk/c/clib.def, ../base/tools/romlib.js; CLIB.md): the module made again from the list, the same as the build\'s; one more entry, at the table\'s end; and lists the build must refuse: an entry taken away or out of its place, a variable not at its address, a name no part has, a name of a part in the ROM not listed, a name kept from the parts outside that one of them uses, more than the bank holds, more than its RAM holds; and the module second in rom.txt',
+      name: 'clibrom', what: 'the C library in the paged ROM (sdk/c/clib.def, ../base/tools/romlib.js; CLIB.md): the module made again from the list, the same as the build\'s; one more entry, at the table\'s end; and lists the build must refuse: an entry taken away or out of its place, a variable not at its address, a name no part has, a name of a part in the ROM not listed, a name kept from the parts outside that one of them uses, a name that release 2.0 fixed changed, moved or gone, more than the bank holds, more than its RAM holds; and the module second in rom.txt',
       init: 'init', cycles: 3e6, expect: ['POST ok'],
       check() {
         const r = clibLists();

@@ -27,6 +27,7 @@ node sim/test.js                   the regression tests
 ```
 
 The ROM images are in Git (`hydra-os/bin/`) and on each GitHub release, so the chips can be programmed without a toolchain.
+**HydraOS 2.0** is the release now: [what's new, and which file goes where](docs/RELEASES.md).
 
 ### **Documentation**
 

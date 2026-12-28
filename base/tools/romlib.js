@@ -22,17 +22,23 @@
 // sdk/c/lib's assembled for one (HY_CLIB).
 //
 // The build fails here if the list's rules are broken (an entry out of its place, a variable not at its address, a
-// name of a part's not in the list, a name kept from the parts outside that one of them uses), or if the bank or the
-// library's RAM is full (ld65 says by how much).
+// name of a part's not in the list, a name kept from the parts outside that one of them uses, a name that a release
+// fixed changed or gone), or if the bank or the library's RAM is full (ld65 says by how much).
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { createHash } = require('crypto');
 const check = require('./check.js');
 
 const SRC = path.join(__dirname, '..', 'sdk', 'c', 'clib');
 const TABLE = 0xA048, ENTRY = 3, BANK = 0x4000;           // (The entries' table: after start.s's head of it)
 const hx = (v, n = 4) => '$' + v.toString(16).toUpperCase().padStart(n, '0');
 const mkdir = d => fs.mkdirSync(d, { recursive: true });
+
+// What a release fixed, as eight hex digits: each name so far that a program can have in it (all but "own"), with its
+// kind and its address, in the list's order
+const sumOf = names => createHash('sha256').update([...names].filter(([, d]) => d.kind !== 'own')
+  .map(([n, d]) => d.kind + ' ' + hx(d.at) + ' ' + n + '\n').join(''), 'latin1').digest('hex').slice(0, 8).toUpperCase();
 
 // The list read.  OUT: a Map, each name's { kind, at (its address), line }, in the list's order
 function readDef(file) {
@@ -49,6 +55,12 @@ function readDef(file) {
     };
     if (kind === 'own' && w.length > 1) { for (const n of w.slice(1)) add(n, null); return; }
     if (kind === 'name' && w.length === 2) { add(w[1], 0); return; }
+    if (kind === 'release' && w.length === 3) {
+      const sum = sumOf(names);
+      if (w[2] !== sum) fail('the names above aren\'t those that release ' + w[1] + ' fixed: their sum is ' + sum + ', not ' + w[2] +
+        ' (programs linked since that release have their addresses: change none of them; a new name goes after this line)');
+      return;
+    }
     if (!['entry', 'ram', 'zp', 'rom'].includes(kind) || w.length !== 3 || !/^\$[0-9A-Fa-f]{2,4}$/.test(w[1])) fail('not a line of the list\'s: ' + text.trim());
     const at = parseInt(w[1].slice(1), 16);
     if (kind === 'entry') {

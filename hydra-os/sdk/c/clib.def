@@ -1,6 +1,7 @@
 # ****************************************************************************
 # clib.def - the C library in the paged ROM (docs/design/plans/CLIB.md): what the module clib gives a C program, and
-# where.  A program linked with obj/sdk/c/hydra-rom.lib has these addresses in it, so none of them ever changes.
+# where.  A program linked with obj/sdk/c/hydra-rom.lib has these addresses in it, so none of them ever changes: HydraOS
+# 2.0 is the first release that says so.
 # base/tools/romlib.js makes the module, its table of entries and that library from this list.
 #
 # The names are the linker's: C's printf is _printf here, and its _errno is __errno.  The lines:
@@ -10,13 +11,17 @@
 #   rom ADDRESS NAME       read-only data at a set place, before the table
 #   name NAME              a name that a program's link has to find, and nothing uses
 #   own NAME ...           names the library's parts have for each other: a program that uses one doesn't link
+#   release VERSION SUM    a release came here: SUM is worked out from every line above but the "own" ones, their names,
+#                          kinds and addresses, in order, so a change to any of them stops the build
 # The parts of the library that have the names above "own" go in the ROM whole, and so does every part they use.  The
 # other parts stay in hydra-rom.lib, for the programs that use them.
 #
 # The rules:
-#   - A new entry goes after the last one, whatever its kind.  None is moved or taken away.
+#   - A new name goes after the last "release" line, and an entry after the last entry, whatever its kind.  None is
+#     moved or taken away.
 #   - A ram, zp or rom name keeps its address.  The parts that have the ram names are linked first, in this order.
 #   - Every name of a part in the ROM is in this list, as something or as "own" (all but _exit: a program has its own).
+#   - A release that adds names gets a line of its own after them.  (Write any sum: the build says what it should be.)
 # The build fails if one is broken, if the bank (16K) or the library's RAM is full, or if a part outside the ROM uses
 # a name that's "own".
 
@@ -464,6 +469,10 @@ entry $A450 __hy_fflags
 # ---- The start: a table of the program's own constructors or destructors run (crt0.s's)
 
 entry $A453 __clib_condes
+
+# ---- Everything above, fixed for good
+
+release 2.0 45C1AE72
 
 # ---- The library's own names, for nobody outside: its parts' for each other
 

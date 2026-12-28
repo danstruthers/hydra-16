@@ -4,8 +4,9 @@ HydraOS is the Hydra-16's operating system, rebuilt from the ground up by the pl
 [docs/design/reimplementation-from-scratch.md](../docs/design/reimplementation-from-scratch.md): one kernel in the BIOS ROM,
 everything else modules in the paged ROM run in place in tasks of their own, one way to call the system (a
 jump table made from a specification), one interrupt path, and every performance-critical mechanism measured
-in the emulator before anything depends on it.  Its first release, 1.0, is the plan's parity release (October 2026);
-the old system is beside it in [../old](../old), frozen since (`old/os_rom/`, its programs, emulator and documents).
+in the emulator before anything depends on it.  **The release now is 2.0** (December 2026: [what each release
+brought](../docs/RELEASES.md)).  The first, 1.0, was the plan's parity release (October 2026); the old system is beside it in
+[../old](../old), frozen since (`old/os_rom/`, its programs, emulator and documents).
 
 **The documentation is the book**, [../docs](../docs/README.md): the board, the kernel, the drivers, the shell, the
 languages, the tools, the emulator and the programming guide, in order (and [as a PDF](../docs/hydra-16.pdf), to print).

@@ -1,0 +1,93 @@
+# The releases
+
+What each release of HydraOS brought, the newest first.  A release is a tag in Git (`hydraos-2.0`) and a page on
+[GitHub](https://github.com/danstruthers/hydra-16/releases) with the files to program the chips and to write an SD card.
+
+## HydraOS 2.0 (December 2026)
+
+2.0 is a new system rather than a repair of 1.0: more than 3,000 changes in twelve weeks.
+
+> **Change the ROMs and the SD card together.**  A program says which version of the system calls it was built for: 1.0's
+> were version 1, and these are version 2.  So 1.0's programs don't run on 2.0, nor 2.0's on 1.0.  Build your own again.
+
+### The files
+
+| File | Where it goes |
+| :--- | :------------ |
+| `bios_wdc.bin`, `bios_rockwell.bin` | The BIOS ROM (U6) of a **2.0A** board, an SST39SF040: the first for a WDC W65C51N serial chip, the second for a Rockwell R65C51 |
+| `bios18_wdc.bin`, `bios18_rockwell.bin` | The BIOS ROM of a **1.8C or 1.8D** board, an SST39SF010A, for the same two chips |
+| `prom0.bin`, `prom1.bin`, `prom2.bin` | The paged ROM, the same for every board: SST39SF040s in U31, U32 and U34 |
+| `gamerom.bin` | The game's ROM, in U36: only for Dingus Quest Zero |
+| `sdcard.img` | An SD card's contents: the samples, the songs, the pages, the games.  `node base/tools/sdwrite.js` writes it to a card |
+| `hydra-16.html` | The whole computer in one web page: open it in a browser, with nothing to install |
+
+[Building the board](02-hardware/building.md) says how to program the chips.  The books are PDFs beside these files.
+
+### What's new
+
+**The computer**
+
+* **The 2.0A board** is supported: 7.16 MHz, up to 15 RAM modules, a clock chip with a battery.  The board is designed
+  and routed, and none has been made yet.  1.8C and 1.8D boards run the same system.
+* **The Vera X card** is a second console: its screen, its keyboard and mouse, graphics and sprites, and its sound.  The
+  serial port and the screen each have a shell of their own, at the same time.
+* **Windows** do more, on both: tiles, popups, lines that have scrolled away, copy and paste, the mouse.
+
+**The system**
+
+* **A base of its own** (`base/`): the kernel, a serial console, the disks and Woz's monitor start without HydraOS, so
+  you can [write a system of your own](09-programming/your-own-os.md) on them.
+* **Bank programs**: most commands run inside the shell's own task and stay loaded, so they start at once the second time.
+* **Events** in HyForth, hylang and HyBASIC: a program waits for keys, timers and files together, without a loop that
+  asks.
+* **Paths** can be 127 characters long, up from 63.  A file `/lib/boot` on the card says what starts with the system.
+* **The PC and the Hydra share files both ways**: the PC's folder is `/pc` on the Hydra, and `exportfs` with
+  `hydra9p.js` gives the Hydra's files to the PC.
+
+**The languages**
+
+* **One kind of number** in HyForth, hylang, HyBASIC, C and `calc`: whole numbers of any size, exact decimals and
+  fractions, and complex numbers, in any base.
+* **HyBASIC** is new, written from nothing: QuickBASIC's kind, with functions, records, events, graphics and assembly in
+  the middle of a program.
+* **hylang** can keep a program's place in a file and go on from it later, even after a restart, and two programs can
+  talk in messages that nobody can change on the way.
+* **C**: the library is in the ROM.  HydraOS's own C programs have 5K to 11K more RAM for it and start in half to three
+  quarters of the time.  From this release on its addresses are fixed: a program you link with it today runs on every
+  later ROM with the same version of the system calls.  Your own programs still get a copy of their own unless they ask for the ROM's
+  ([which to choose](09-programming/c.md#which-c-library)).
+* **Assembly**: `dis` is new, and `as`, `dis`, the debugger `db` and HyBASIC's assembly blocks all speak one language.
+
+**The programs**
+
+* **The grid**: pages with links, forms, pictures and programs, on the Hydra or a PC.  `textsurf` shows them on a
+  terminal and `surf` on the Vera X's screen; [chapter 10](10-grid.md) says how to write your own.
+* **New commands**: `man`, `sed`, `diff`, `tar`, `xargs`, `walk`, `test`, `seq`, `basename`, and `fat`, which reads a PC's
+  SD cards.
+* **Dingus Quest Zero**, an adventure in words, still being written.
+
+**On the PC**
+
+* **The emulator** runs a 2.0A or a 1.8D board, with the Vera X and sound, in a terminal or a browser.
+* **Four books**: the *User's and Builder's Manual*, the *Student Companion*, the *Educator's Course Guide* and the
+  *Technical Reference*, all of whose examples were run on this system.
+
+### Mended
+
+The faults found in 1.0 and since are too many to list.  Two that a C program may notice: `printf` puts a number's zeros
+after its minus sign (`%05d` of -42 is `-0042`), and takes its flags in any order.
+
+### What hasn't been tried on a real board
+
+HydraOS 2.0 has run on a 1.8C board: the start, the hardware test, an SD card, the serial port at 115200, the languages'
+events, the grid on both screens, and the PC tools.  These have run only in the emulator:
+
+* the 2.0A board, as none has been made;
+* the C library in the ROM, and C's `printf` as it is now;
+* a hylang program gone on with after a restart, paths longer than 63 characters, and `exportfs -n`.
+
+## HydraOS 1.0 (October 2026)
+
+The first release of the system rebuilt from the ground up: what the old one did, it did too.  The old system is in
+[`old/`](../old/docs/README.md).  [Its page](https://github.com/danstruthers/hydra-16/releases/tag/hydraos-1.0) has
+its notes and its files.

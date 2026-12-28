@@ -209,9 +209,10 @@ needn't know which is which.
 * **A copy of its own**, for a program you'll give to someone whose ROMs may be older, and for one that needs `$A000` for
   itself: code of its own in the paged ROM, say.  It's what a program gets if you don't choose, and what the games have.
 
-**The ROM's library can still change.**  Its functions keep their addresses once a release says so, and none has yet.
-Until then, link such a program again when you change the ROMs, and use the SD card made with them: its C samples are
-such programs.
+**The ROM's library keeps its place.**  Since HydraOS 2.0 its functions' addresses, and those of its variables in your
+program's RAM, are fixed: a later ROM can mend a function or add new ones, and moves none.  So a program linked with it
+runs on 2.0's ROMs and on later ones, for as long as the version of the [system calls](../03-base/calls.md) stays the same.  One
+that uses a function added later needs a ROM that has it, and says so if it doesn't.
 
 **To choose**, put a file named `clib` in the program's folder, with one word in it: `rom`, or `own`.  `node build.js
 prog` goes by it, and so does the whole build.  (A program with a link of its own, a `NAME.cfg` in its folder, can only

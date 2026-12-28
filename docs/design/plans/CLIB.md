@@ -1,6 +1,6 @@
 ## **One C library, in the ROM**
 
-*Built: steps 1 to 4 of 5 are done, and the fifth waits for a release* (28 December 2026; the design was written on 26 December and tried on a copy
+*Built, and its addresses fixed since HydraOS 2.0* (28 December 2026; the design was written on 26 December and tried on a copy
 on the 27th, [section 8](#trial)).  The module `clib` is in the paged ROM, and **the ten C programs of `/rom/bin` and the
 C samples use it** ([section 7](#steps)).  How to use it is in [the C chapter](../../09-programming/c.md#which-c-library).  Every size and time here is measured, in the emulator, on the same programs
 linked both ways; none of it has run on a board yet.  "Today", further on, is as they were before step 3.
@@ -177,7 +177,7 @@ The library's variables must be at one address in every program, for good.  They
 ### **5. What's fixed for good**
 
 HydraOS's own C programs are in the same ROM as the library, so they always agree.  A program on an SD card may be older
-or newer than the ROM.  **None of this binds us until a release says programs may rely on it.**  From then on:
+or newer than the ROM.  **HydraOS 2.0 is the release that says programs may rely on it.**  From it on:
 
 * **Entries are added at the end and never moved or taken away**, as with the system calls.  A list, `clib.def`, says
   which, as `api.def` does.  The build makes the table and the library of names from it, and stops if an entry isn't in
@@ -231,7 +231,20 @@ Each can be stopped after, and leaves the build and the tests passing.
 | 2 | *Done, 28 December.*  `stdio` refusing a `FILE*` of 0; the second `crt0`, with its check and messages; `signal.s`'s six lines; exports with the whole table.  The C library's tests linked both ways | The tests' programs run both ways on both boards; the signals of section 3, and a ROM with an older `clib` and with none, as tests | Medium |
 | 3 | *Done, 28 December.*  The ten programs of `/rom/bin` and the samples | Their tests, and the RAM and times of section 1 | Small |
 | 4 | *Done, 28 December.*  The documents: how to choose, the five places, the RAM's map; `hydra-rom.lib` and `hydra-rom.cfg` in the SDK, `bin/sdk/c` | The books' own checks | Small |
-| 5 | Later: say in a release that the table is fixed, and make it the usual way for your own programs | A checksum of the released table, in `clib.def` | Small |
+| 5 | *Done, 28 December, but for one choice.*  HydraOS 2.0 says that the table is fixed.  To make it the usual way for your own programs is for a later release | A checksum of the released names and addresses, in `clib.def`: the build stops if one changes | Small |
+
+**Step 5, as built:**
+
+* **A line `release 2.0 45C1AE72` in `clib.def`**, after the last entry.  The number is worked out from every name above
+  it that a program can have in it, with its kind and its address, in order.  `romlib.js` works it out again at each build,
+  and stops if it isn't the same.
+* **It finds what the rules before it didn't**: two entries whose names are exchanged.  Every address is then in its place,
+  and every program linked before calls the wrong function.
+* **New names go after that line**, and a release that adds some gets a line of its own.
+* **The test `clibrom`** tries a released name exchanged, moved and taken away, and each is refused.
+* **Your own programs still get a copy of their own** if they don't choose, as section 6 advises for the first release with
+  a `clib` in it.
+* The ROM images are the same, byte for byte, as before it.
 
 **`printf`'s zeros, mended after step 4** (28 December).  `printf ("%05d", -42)` printed `00-42`: cc65's `printf` pads a
 number as it does any text.  An integer's zeros go between its sign or `0x` and its digits now, as C has them.  With it:
@@ -254,14 +267,14 @@ base's.
 **Step 4, as built:**
 
 * **[The C chapter](../../09-programming/c.md#which-c-library)** has the choice, what to look out for, and a program's RAM
-  with either library.  The SDK's README has a shorter one, as it goes with the SDK folder.  It says too that the table can
-  still change, so a program linked with it is linked again when the ROMs change.
+  with either library.  The SDK's README has a shorter one, as it goes with the SDK folder.  It said too that the table could
+  still change, until step 5.
 * **The SDK folder** (`hydra-os/bin/sdk/c`) has `hydra-rom.cfg` and `lib/hydra-rom.lib`.  The test `csdkfolder` makes a
   program from that folder alone, with the chapter's own commands, linked each way, and runs both.
 * **The books**: all 1,539 examples were typed again in the emulator, and 30 differed: `mods`, the disks' sizes, and a few
   times and banks that moved.  They're put right, with the answers in the course guide that count or quote them.  The
   manual says why a sample needs the ROMs it came with (section 28.16), and the course guide lists the message.
-* **The PDFs** are made at the next release, as they always are.
+* **The PDFs** were made at the next release, 2.0, as they always are.
 
 **Step 3, as built:**
 
@@ -347,6 +360,7 @@ changed.
 ### **10. Yours to decide**
 
 1. **Build it now?**  *Yes (28 December): steps 1 to 4 are built.*
-2. **The set**: 222 parts with 669 bytes free, as built and with `printf` mended, or fewer parts and more room.  It can still change until a
-   release fixes it.
-3. **The usual way to link your own programs**: as today at first, or the ROM at once.
+2. **The set**: 222 parts with 669 bytes free, as built and with `printf` mended, or fewer parts and more room.  *HydraOS 2.0
+   has it as it is: names can be added to it, and none taken away.*
+3. **The usual way to link your own programs**: as today at first, or the ROM at once.  *As today in 2.0; a later release
+   can change it.*
