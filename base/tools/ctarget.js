@@ -16,14 +16,17 @@
 //   core      the base's target (what this gives), whose objects its library takes; none: this is the base's
 //   task      (dir, objdir, extra): a program's folder with a link of its own (NAME.cfg) built some other way (a game's,
 //             in parts): { objs, cfg, again (out): more of the link's options, to link it once more, or null }; or null
-// It gives { cflags, compile, objects, lib, program, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources,
+//   def       the list of what its library has in its paged ROM (clib.def: romlib.js), for rom; none: it has none
+// It gives { cflags, compile, objects, named, lib, rom, program, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources,
 // isC, CC65, LIB }: each below.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { createHash } = require('crypto');
 const check = require('./check.js');
 const objcache = require('./objcache.js');
+const romlib = require('./romlib.js');
 
 const BASE = path.join(__dirname, '..'), SDK = path.join(BASE, 'sdk', 'c');
 const mkdir = d => fs.mkdirSync(d, { recursive: true });
@@ -88,7 +91,7 @@ function childRelocs(bp) {
   return Buffer.concat([head, ...tables, bp.subarray(p)]);
 }
 
-module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include = [], asm = [], lib: LIBS = [], core = null, task = null }) => {
+module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include = [], asm = [], lib: LIBS = [], core = null, task = null, def = null }) => {
   const CC65 = tool('cc65'), CA65 = tool('ca65'), LD65 = tool('ld65'), AR65 = tool('ar65'), OD65 = tool('od65');
   const LIB = path.join(OUT, 'hydra.lib');
   const od65 = args => objcache.current() ? objcache.current().output(OD65, args) : execFileSync(OD65, args, { encoding: 'latin1' });   // (Its stdout, the cache's too)
@@ -121,21 +124,56 @@ module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include
     return files.map(f => path.join(objdir, name(f) + '.o'));
   }
 
-  // The library's own modules, compiled once: the base's, or the system's.  OUT: the objects
+  // The library's own modules, compiled once: the base's, or the system's.  OUT: the objects (named: where they are,
+  // made or not)
   let made = null;
-  const objects = () => made = made || compile((core ? LIBS : [path.join(SDK, 'lib')]).flatMap(csources), path.join(OUT, 'lib'));
+  const own = () => (core ? LIBS : [path.join(SDK, 'lib')]).flatMap(csources);
+  const objects = () => made = made || compile(own(), path.join(OUT, 'lib'));
+  const named = () => own().map(f => path.join(OUT, 'lib', path.basename(f).replace(/\.[cs]$/, '.o')));
 
   // The library (LIB), made: cc65's none.lib, the base's modules and the system's put in it in their names' order,
   // whosever they are; less cc65's CC65_DROPPED.  OUT: its file
-  function lib() {
-    const own = objects(), by = f => path.basename(f), names = new Set(own.map(by));
-    const objs = [...(core ? core.objects().filter(o => !names.has(by(o))) : []), ...own].sort((a, b) => by(a) < by(b) ? -1 : 1);
+  const both = (own, base) => {
+    const by = f => path.basename(f), names = new Set(own.map(by));
+    return [...base.filter(o => !names.has(by(o))), ...own].sort((a, b) => by(a) < by(b) ? -1 : 1);
+  };
+  function noneLib() {
     const none = [path.join(cc65Home(), 'lib'), '/usr/share/cc65/lib', '/usr/local/share/cc65/lib'].map(d => path.join(d, 'none.lib')).find(fs.existsSync);
     if (!none) throw new Error('cc65\'s none.lib not found: set CC65_HOME to cc65\'s folder');
-    fs.copyFileSync(none, LIB);
+    return none;
+  }
+  function lib() {
+    const objs = both(objects(), core ? core.objects() : []);
+    fs.copyFileSync(noneLib(), LIB);
     run(AR65, ['d', LIB, ...CC65_DROPPED.map(m => m + '.o')], root);
     run(AR65, ['r', LIB, ...objs], root);
     return LIB;
+  }
+
+  // cc65's own parts of the library, each a file (ar65's: OUT/cc65), taken out of none.lib when it isn't the one they
+  // were taken from last.  OUT: a Map, each one's name and its file
+  function cc65Parts(none) {
+    const dir = path.join(OUT, 'cc65'), mark = path.join(dir, 'none.sha1'), sum = createHash('sha1').update(fs.readFileSync(none)).digest('hex');
+    const names = execFileSync(AR65, ['t', none], { encoding: 'latin1' }).split(/\r?\n/).filter(Boolean);
+    mkdir(dir);
+    if (!fs.existsSync(mark) || fs.readFileSync(mark, 'latin1') !== sum || names.some(n => !fs.existsSync(path.join(dir, n)))) {
+      for (let i = 0; i < names.length; i += 200) run(AR65, ['x', none, ...names.slice(i, i + 200)], dir);
+      fs.writeFileSync(mark, sum);
+    }
+    return new Map(names.map(n => [n, path.join(dir, n)]));
+  }
+
+  // The library in the paged ROM (romlib.js), of LIB's parts as they were made last, from what def lists: the module
+  // clib, and hydra-rom.lib and hydra-rom.cfg, beside LIB, that a program is linked with to use it.  its: another list
+  // or place (def, out), or the module alone (bank).  OUT: romlib.js's, or null (a system with no list)
+  function rom(its = {}) {
+    if (!def) return null;
+    if (!fs.existsSync(LIB)) lib();
+    const parts = cc65Parts(noneLib());
+    for (const m of CC65_DROPPED) parts.delete(m + '.o');
+    for (const o of both(named(), core ? core.named() : [])) parts.set(path.basename(o), o);
+    return romlib({ run: (exe, args) => run(exe, args, root), od65, compile, LD65, AR65 },
+      Object.assign({ def, parts, lib: LIB, out: OUT, prelink: path.join(SDK, 'hydra.cfg') }, its));
   }
 
   // A C program: dir's .c and .s files, linked with the library (made, if it isn't there) and sdk/c/hydra.cfg into out (a
@@ -203,5 +241,5 @@ module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include
     return fs.readFileSync(out);
   }
 
-  return { cflags, compile, objects, lib, program, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources, isC, CC65, LIB };
+  return { cflags, compile, objects, named, lib, rom, program, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources, isC, CC65, LIB };
 };

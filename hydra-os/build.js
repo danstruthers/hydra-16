@@ -6,7 +6,10 @@
 //                          ../base/bin/bios.bin, copied to bin/bios.bin (the same BIOS ROM, byte for byte)
 //   2. tools/apigen.js     the languages' bindings to the calls, the reference, the libraries' (spec/numbers.def,
 //                          asm.def, idml.def, sha.def)
-//   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
+//   3. the modules         the C library in the ROM, sdk/c/clib.def -> obj/modules/clib.bin, and obj/sdk/c/hydra-rom.lib and
+//                          hydra-rom.cfg, a C program's link with it (../base/tools/romlib.js; docs/design/plans/CLIB.md:
+//                          nothing is linked with it yet);
+//                          modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
 //                          the test RAM programs, tests/ram/NAME/*.s -> obj/tests/NAME.hyx (sdk/asm/hyx2.cfg); the
 //                          ROM disk's programs (its bin), programs/NAME/*.s -> obj/programs/NAME.hyx; the SDK's
 //                          samples (its sample), sdk/asm/samples/NAME/*.s -> obj/samples/NAME.hyx; each checked:
@@ -112,8 +115,21 @@ function buildModule(dir, objdir, defines, ram = false, libs = {}) {
 const CLIB = addon.clib || {};
 const C = base.cTarget({ root: ROOT, gen: at('obj', 'gen'), out: at('obj', 'sdk', 'c'), asm: [at('sdk', 'asm')],
   include: [at('sdk', 'c', 'include'), CLIB.include].filter(Boolean), lib: [at('sdk', 'c', 'lib'), CLIB.lib].filter(Boolean),
+  def: at('sdk', 'c', 'clib.def'),
   task: (dir, objdir, extra) => addon.build && ofAddon(dir) ? addon.build.task(KIT, dir, objdir, extra) : null });
 const { isC, csources, exportsOf, rooms: childRooms, CHILD_ROOM, program: cprog, child: buildChild, lib: clib } = C;
+
+// The C library in the paged ROM (sdk/c/clib.def: ../base/tools/romlib.js), the module clib: into obj/modules, its map
+// and labels too, as any module's.  OUT: its image
+function clibRom(say) {
+  const r = C.rom(), dir = at('obj', 'modules', 'clib'), { data, bss } = r.ram;
+  mkdir(dir);
+  fs.writeFileSync(at('obj', 'modules', 'clib.bin'), r.data);
+  for (const [f, x] of [[r.map, '.map'], [r.lbl, '.lbl']]) fs.copyFileSync(f, path.join(dir, 'clib' + x));
+  say('The C library in the ROM (clib): ' + r.entries + ' entries, ' + r.parts.length + ' of the library\'s parts, ' + r.used + ' bytes (' + r.free +
+    ' of its bank free); its RAM ' + (data.used + bss.used) + ' bytes (free: ' + data.free + ' of its data\'s, ' + bss.free + ' of its BSS\'s)');
+  return r.data;
+}
 
 // What the add-on's steps use of this (tools/addon.js: build)
 const KIT = { at, atBase, run, runAll, od65: C.od65, CC65: C.CC65, cc65Home: C.cc65Home, cflags: C.cflags, compileC: C.compile, csources, isC,
@@ -262,6 +278,8 @@ function buildGames(opt = {}) {
   const moved = moduleChanged(defines);
   if (moved) return whole('the paged ROM\'s ' + moved + ' isn\'t what the last whole build made it of');
   clib();
+  const rom = at('obj', 'modules', 'clib.bin'), had = fs.existsSync(rom) ? fs.readFileSync(rom) : null;
+  if (!had || !clibRom(() => {}).equals(had)) return whole('the C library in the paged ROM (clib) isn\'t what the last whole build made it of');
   testPrograms(defines);
   for (const dir of ['programs', 'games', 'tests'].map(d => at('obj', d)))   // (The callers the bank programs name:
     for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.exp')) : [])   //   the whole
@@ -339,6 +357,7 @@ function build(opt = {}) {
     mkdir(at('obj', 'modules', n));
     for (const x of ['.lbl', '.map', '.dbg']) fs.copyFileSync(atBase('obj', 'modules', n, n + x), at('obj', 'modules', n, n + x));
   }
+  modules.clib = clibRom(say);
   for (const d of [at('modules'), ...(addon.modules || [])].flatMap(inside)) modules[path.basename(d)] = buildModule(d, at('obj', 'modules'), defines, false, modules);
   if (fs.existsSync(at('tests', 'mod')))
     for (const d of fs.readdirSync(at('tests', 'mod'), { withFileTypes: true }).filter(d => d.isDirectory()))
@@ -448,4 +467,4 @@ if (require.main === module) {
   failed(null);
 }
 
-module.exports = { build, buildBoth, buildGames, buildModule, readManifest, hwtest, prog, clib, cprog, lastBuildFailed };
+module.exports = { build, buildBoth, buildGames, buildModule, readManifest, hwtest, prog, clib, clibRom: C.rom, cprog, lastBuildFailed };

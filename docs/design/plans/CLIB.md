@@ -1,8 +1,8 @@
 ## **One C library, in the ROM**
 
-*A design, tried on a copy, not built* (written 26 December 2026; tried and brought up to date 27 December).  Every size
-and time here is measured, in the emulator, with today's programs linked both ways.  Nothing of it is in the system:
-the trial's files were made outside the repository ([section 8](#trial)).
+*Being built: step 1 of 5 is done* (28 December 2026; the design was written on 26 December and tried on a copy on the
+27th, [section 8](#trial)).  Every size and time here is measured, in the emulator, with today's programs linked both
+ways.  The module `clib` is in the paged ROM, and **no program uses it yet** ([section 7](#steps)).
 
 Every C program carries its own copy of the library.  `hello` is 5.9K, of which 148 bytes are its own.  A C program has
 30K of RAM for everything, so the 4K to 14K of library in nearly every one is what stops the larger ones growing.  This
@@ -17,12 +17,12 @@ puts one copy in the paged ROM, where every C program can see it.
 * **What it costs**: a program's own work is some 3% slower.  The library's entries, and 768 bytes of a program's RAM,
   are fixed for good once programs outside the ROM rely on them.  And a second way to link has to be tested.
 * **It works**: all ten programs, the samples tried and the C library's own tests ran with it on both boards, with the
-  same results as today.  The one real danger, a signal that comes while another library's bank is at `$A000`, was made
+  same results as today.  The danger looked for, a signal that comes while another library's bank is at `$A000`, was made
   to happen: it breaks a program with today's `signal.s`, and does nothing wrong with six lines added to it.
 * **Who can't use it**: programs that need `$A000` for something else, as some of Dingus Quest Zero's do.  They're
   linked as today.
-* **My recommendation**: build it.  It needn't wait for the C library's own list any more (missing calls, a lighter
-  `printf`): new calls go at the table's end, and there's room for them ([section 2](#what)).
+* **One danger found since**: a program that goes on with the `FILE*` 0 of a failed `fopen` gets away with it today, and
+  crashes with `clib`.  Step 2 has to mend that first ([section 3](#call), the fifth place).
 
 ---
 
@@ -79,6 +79,7 @@ order until the bank was full enough.
 | :-- | --: | --: | --: | --: |
 | As much as fits | 234 | 365 | 16,361 | 23 |
 | **Chosen**: without `qsort`, `strstr`, `hy_banks` and eleven of the compiler's least used | 220 | 350 | 15,467 | 917 |
+| *As built* (step 1): the same set, the names that nothing outside uses not entries | 221 | 344 | 15,445 | 939 |
 
 A bank with 23 bytes free couldn't take the first fault mended, so the second.  It costs a program that uses `qsort`
 its 645 bytes, and the others nothing.
@@ -93,11 +94,12 @@ part like anything else: `scanf`, `strtol`, `qsort`, dates, `conio`, the numbers
 folders (`chdir`, `rename`, `remove`), `getenv` and `signal` (their variables would cost every program 256 and 324
 bytes), and bank programs.
 
-**The 917 bytes free** are for faults mended, and for the calls [REVIEW.md](REVIEW.md) (6.1) says are missing.  A
+**The 939 bytes free** are for faults mended, and for the calls [REVIEW.md](REVIEW.md) (6.1) says are missing.  A
 `printf` with `%N` on a hook (6.4) would give some 900 more.
 
 ---
 
+<a id="call"></a>
 ### **3. How a call gets there**
 
 * The module starts with its header.  At `$A030` come its start, its end and its number of entries, then the one
@@ -113,7 +115,7 @@ bytes), and bank programs.
 * **System calls** with a pointer into the bank work as they do for the programs that run in the ROM now.
 * **`XCALL`**, for the numbers and the others, puts the caller's bank back.
 
-**Four places need care.**  All four were tried:
+**Five places need care.**  The first four were tried in the trial; the fifth was found in step 1:
 
 1. **A signal handler.**  A note can come while the numbers library is at `$A000`, and the handler then calls `printf`
    in the wrong bank.  `signal.s` must put `clib`'s bank in `$01` before the handler, and put back what was there after.
@@ -129,6 +131,12 @@ bytes), and bank programs.
 4. **A program with its own `putchar` or `malloc`.**  Today the linker uses the program's everywhere.  *Tried: the
    program's calls use its own, and the ROM's `printf` goes on using the ROM's.*  No program of HydraOS's has
    one, but the manual has to say it.
+5. **A `FILE*` of 0**, as `fopen` gives for a file it can't open, used all the same.  Its flags are then read at address
+   1, which is `$01`, the task's paged ROM bank.  Today that's 0, "not open", so each call gives an error and no harm is
+   done.  With `clib` it's the library's bank, 35 now, whose bits say "open": `fputs` prints on the console, and `fclose`
+   writes 0 there, which takes the library away.  *Tried: a small program with both links.  Today's gives -1 each time
+   and ends as it should; the other stops with `brk`.  The sample `ctest` stops there too, run in a folder it can't
+   write in.*  So the library's `stdio` has to refuse 0 itself.
 
 ---
 
@@ -147,9 +155,12 @@ The library's variables must be at one address in every program, for good.  They
 * **Where:** at the top, `$7C00` to `$7EFF` (768 bytes), with the C stack starting below it.  Above it nothing moves
   when a program grows, and the loader needn't put zeros in each file.  `clib`'s start clears it and puts the starting
   values in.
-* **26 of its names are used by programs or by the parts left out** (`errno`, `stdin`, the file table, the calls'
+* **18 of its names are used by programs or by the parts left out** (`errno`, `stdin`, the files' buffers, the calls'
   registers).  They come first, in a set order, so that a change to the library's private variables moves none of them.
-* **Room to grow:** 51 bytes.  `hy_spawn`'s 176 could come down.
+  (The trial counted 26.  The others turned out to be used only inside.)
+* **Two parts, each with a set start:** what has a starting value from `$7C00`, 128 bytes, and what starts as 0 from
+  `$7C80`, 640.  Without that, one more starting value would move every address after it.
+* **Room to grow:** 14 bytes in the first and 37 in the second.  `hy_spawn`'s 176 could come down.
 * **The zero page:** the compiler's 26 bytes are at `$22` to `$3B`, and a program's own start at `$3C`.  They are at
   `$22` today only because the linker puts them there; the link file has to say it.
 * **A program that prints nothing** pays for variables it doesn't use, and still gains: `code`, the smallest, 125 bytes.
@@ -162,9 +173,9 @@ HydraOS's own C programs are in the same ROM as the library, so they always agre
 or newer than the ROM.  **None of this binds us until a release says programs may rely on it.**  From then on:
 
 * **Entries are added at the end and never moved or taken away**, as with the system calls.  A list, `clib.def`, says
-  which, as `api.def` does.  The build makes the table, the library of names and the document from it, and a test fails
-  if an old entry has moved.
-* **The 26 names in RAM and the hex digits' table** have the same rule.  The table comes before the jumps, where a
+  which, as `api.def` does.  The build makes the table and the library of names from it, and stops if an entry isn't in
+  its place.
+* **The 18 names in RAM and the hex digits' table** have the same rule.  The table comes before the jumps, where a
   change of code doesn't move it.
 * **The program knows how many entries its library had.**  A ROM with fewer makes it end with a message, not crash, and
   so does a ROM with no `clib`.  *Tried, both.*  The message is the task's status, which keeps 31 characters: "needs a
@@ -200,21 +211,35 @@ not to the base:
 
 ---
 
+<a id="steps"></a>
 ### **7. The steps**
 
 Each can be stopped after, and leaves the build and the tests passing.
 
 | Step | What | How it's checked | Size |
 | --: | :-- | :-- | :-- |
-| 1 | `clib.def`; the build makes the bank, the table, `hydra-rom.lib` and its link file, with `clib` second in `rom.txt`.  No program uses it yet | Every other file as it was, byte for byte; the build fails if the bank or its RAM overflows, or an old entry or name has moved | Medium |
-| 2 | The second `crt0`, with its check and messages; `signal.s`'s six lines; exports with the whole table.  The C library's tests linked both ways | The tests' programs run both ways on both boards; the signals of section 3, and a ROM with an older `clib` and with none, as tests | Medium |
+| 1 | *Done, 28 December.*  `clib.def`; the build makes the bank, the table, `hydra-rom.lib` and its link file, with `clib` second in `rom.txt`.  No program uses it yet | Every other file as it was, byte for byte; the build fails if the bank or its RAM overflows, or an old entry or name has moved | Medium |
+| 2 | `stdio` refusing a `FILE*` of 0; the second `crt0`, with its check and messages; `signal.s`'s six lines; exports with the whole table.  The C library's tests linked both ways | The tests' programs run both ways on both boards; the signals of section 3, and a ROM with an older `clib` and with none, as tests | Medium |
 | 3 | The ten programs of `/rom/bin` and the samples | Their tests, and the RAM and times of section 1 | Small |
 | 4 | The documents: how to choose, the four places, the RAM's map | The books' own checks | Small |
-| 5 | Later: say in a release that the table is fixed, and make it the usual way for your own programs | | Small |
+| 5 | Later: say in a release that the table is fixed, and make it the usual way for your own programs | A checksum of the released table, in `clib.def` | Small |
 
-**One thing for the build:** the library of names has a part for each name, so that a program with a `putchar` of its
-own can still be linked.  The trial made its 400 one after the other, in 40 seconds.  The build has to make them many at
-a time, and only when `clib.def` or the library changed.
+**Step 1, as built:**
+
+* [`hydra-os/sdk/c/clib.def`](../../../hydra-os/sdk/c/clib.def) is the list, and says its own rules.
+  `base/tools/romlib.js` makes the rest from it, and `base/sdk/c/clib` has the library's start and the bank's link.
+* **Nothing else changed.**  Of 2,303 files the build makes, the programs, the bank programs, the SD card's image and the
+  game's ROM are the same byte for byte, and so are the 22 modules that were in the ROM before.  Only the ROM's three
+  images differ (and a date inside a few of the build's own files).
+* **The build stops**, and says which line, when an entry is gone or out of its place, a variable has moved, a name isn't
+  the library's, a part in the ROM has a name the list doesn't, or the bank or its RAM is too full.  The test `clibrom`
+  tries each with a changed list.
+* **It adds about a second** to a build.  The names' parts are made many at a time, and kept until the list or the
+  library changes.  There's one for each part of the library, so that a program with a `putchar` of its own can still be
+  linked, and one for all of the compiler's own.
+* **The ROM is fuller until step 3**: 94 of its 96 banks, from 93.  The programs' own copies go then.
+* **One thing the build can't see**: two entries' names swapped in the list by hand, both still in their places.  Hence
+  the checksum in step 5, when the table is fixed.
 
 ---
 
@@ -254,6 +279,7 @@ changed.
 
 ### **10. Yours to decide**
 
-1. **Build it now?**  I'd say yes, steps 1 to 4, before the C library's missing calls: those then go at the table's end.
-2. **The set**: 220 parts with 917 bytes free, as above, or fewer parts and more room.
+1. **Build it now?**  *Yes (28 December): step 1 is built.*
+2. **The set**: 221 parts with 939 bytes free, as built, or fewer parts and more room.  It can still change until a
+   release fixes it.
 3. **The usual way to link your own programs**: as today at first, or the ROM at once.

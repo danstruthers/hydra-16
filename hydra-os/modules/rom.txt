@@ -6,6 +6,7 @@
 ; bin/gamerom.bin), not the system's three.
 init        init
 module      init
+module      clib        ; (the C library: sdk/c/clib.def; second, as every C program linked with it looks for it as it starts)
 module      cons
 module      storage
 module      kdev
