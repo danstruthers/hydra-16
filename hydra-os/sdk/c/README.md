@@ -24,8 +24,9 @@ and the samples, in `bin/sdk/c`, to take elsewhere.  The files marked (base) are
 | `include/hydracalls.h` (base) | Every system call's address, error code and constant, each with `HY_` before its name.  Made from `base/spec/` by the build, and kept in Git; never edit it.  `hydra.h` includes it |
 | `include/bankprog.h`, `child.cfg` (base) | A program's own bank programs, and their link ([below](#bank-programs)) |
 | `hydra.cfg` (base) | The link: the header, code and data from `$0800`, the BSS after them, the heap, and the C stack (2K) down from `$7F00`; a program whose BSS ends within `__STACKMIN__` (768 bytes) of `$7F00` fails to link, rather than its stack running over its BSS |
+| `hydra-rom.cfg`, `lib/hydra-rom.lib` | The link, and the library, for a program that uses the C library in the paged ROM ([below](#which-c-library)).  The build makes both from `clib.def`, and puts them in `bin/sdk/c` |
 | `lib/hydra.lib` | The library: cc65's `none.lib`, with the modules of `lib/` in place of cc65's that a target gives (the build: `obj/sdk/c/hydra.lib`) |
-| `clib.def` | What of the library is in the paged ROM too, the module `clib`, and at which addresses.  `/rom/bin`'s C programs and the samples use it ([the plan](../../../docs/design/plans/CLIB.md)).  Another program does if its folder has a file `clib` with the word `rom` in it, and `own` there gives a program its own copy.  One that uses the ROM's runs on no older ROM: it says so and stops |
+| `clib.def` | What of the library is in the paged ROM too, the module `clib`, and at which addresses ([below](#which-c-library)) |
 | `lib/` | Its sources, in the two folders.  The base's: `crt0.s` (the header, the start, `exit`); `hydra.h`'s calls split by call, so a program links only those it makes (`hydra.c` the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`; `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyspawn.c`, `hyfore.c` (`hy_taskfore`) and `hysemw.c` (`hy_sem_wait`) the rest; `hyregs.c` the registers they share); the files and stdio's buffers, the environment, `system`, `signal`, `time` and `clock`, conio, errors; `num.h`'s functions (`num.s`, and `numcall.s`, which finds the libraries); `asm.h`'s (`dis.s`, `lbl.c`); `dice.h`'s (`xorshift.s`, `diceseed.c` its first seed, `dice.c`, `dicemore.c`, `dicebest.c`) and, from the games' folder, `harn.h`'s (`harn.c` the skills and penalties, `harnname.c` the names, `harnkey.c` the skills' keys, `harnsp.c` their specialties, `harnfile.c` a character's file, `harngen.c` a character made, `harntest.c` the tests, `harncmbt.c` the combat tables and wounds, `harnarm.c` armour, `harnwpn.c` weapons, `harnheal.c` healing, `harnfall.c` falling: each part a file, so a program links only what it uses); `printf`'s and `scanf`'s cores, cc65's `_printf.s` and `_scanf.c` with the Hydra's numbers added |
 | `samples/` | `hello` (arguments), `upper` (a filter), `code` (exit statuses), `keys` (conio: the screen and raw keys), `tones` (sound: `snd.h`), `jukebox` (a song in the background: `snd_play`), `sketch` (the screen and the mouse: `vera.h`), `shapes` (cc65's TGI), `ctest` (the library's test), `harn` (a HârnMaster character made and shown as a Character Profile has it, a blow struck at it, and some dice: `harn.h`, `dice.h`); the multitasking demos (below): `race`, `chorus`, `philo`, `prodcons`, `round`, `ntest` (`num.h`'s test: numbers, and `printf`'s and `scanf`'s) |
 
@@ -194,6 +195,28 @@ cc65 -t none --cpu 65C02 -O -I sdk/c/include hello.c
 ca65 --cpu 65C02 hello.s
 ld65 -C sdk/c/hydra.cfg -o hello.hyx hello.o sdk/c/lib/hydra.lib
 ```
+
+## Which C library
+
+Built so, a program has a copy of the library of its own.  It can use the one in the paged ROM instead, which `/rom/bin`'s
+C programs and the samples do: `hello` is 379 bytes then, not 5,984, a program usually has 5K to 10K more RAM, and it
+starts in half to three quarters of the time.  Its source is the same.  To choose, put a file named `clib` in the program's folder
+with one word in it, `rom` (or `own`).  With `bin/sdk/c` alone, link it so:
+
+```
+ld65 -C sdk/c/hydra-rom.cfg -o hello.hyx hello.o sdk/c/lib/hydra-rom.lib
+```
+
+* **It runs on a ROM with this C library or a later one.**  On another it prints `needs a newer ROM's C library` and ends.
+  Until a release says the library's functions keep their addresses, link it again when you change the ROMs.
+* **`$A000-$DFFF` is the library's**: a program that needs it for something else has its own copy.
+* **A `NOTIFY` handler in assembly** that calls the library puts its bank (`__clib_bank`) in `$01` first, and what was
+  there back after.  `signal` does it for you.
+* **A `malloc`, or another of its functions, of your own** is for your program's calls only: the library's own go on to
+  the ROM's.
+* **Its RAM ends at `$7C00`**, not `$7F00`: the library's variables are above it.
+
+The book's chapter on C (`docs/09-programming/c.md`) has the whole of it, with a program's RAM.
 
 ## Bank programs
 

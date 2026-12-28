@@ -297,6 +297,11 @@ asks for a C target with its folders, and builds its programs with that one's `p
     include: [at('sdk', 'include')], lib: [at('sdk', 'lib')] });
 ```
 
+A system can also have one copy of the library in its paged ROM, for all its C programs, as HydraOS does ([which C
+library](c.md#which-c-library)).  It gives `cTarget` a list of what goes in (`def`: HydraOS's is `hydra-os/sdk/c/clib.def`),
+and puts the module it gets from `C.rom ()` in its ROM; `base/tools/romlib.js` says how.  It's worth a bank of ROM once
+there are several C programs.
+
 ---
 
 ## Building it

@@ -281,8 +281,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12968 KB    HYDRA-16
-x     rom    815 KB      12 KB       ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -356,7 +356,7 @@ the current directory.
 ```session
 /> du /rom/lib
 54      /rom/lib/as
-6       /rom/lib/bank
+7       /rom/lib/bank
 1       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
@@ -365,7 +365,7 @@ the current directory.
 43      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-350     /rom/lib
+351     /rom/lib
 ```
 
 ## echo: print words
@@ -810,8 +810,8 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12968 KB    HYDRA-16
-x     rom    815 KB      12 KB       ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -832,30 +832,32 @@ disk in `/rom/bin`.
 /> mods
 bank   type     name
   8+1B program  init
+ 35    library  clib
   2- 4 driver   cons
   5- 6 boot     storage
  33    boot     kdev
   4+10 driver   snd
   0+0A driver   vid
- 35    program  rc
+ 36    program  rc
   7- 8 program  play
- 36    program  forth
+ 37    program  forth
   9-13 program  basic
  14-21 program  hylang
  22-23 library  hysnap
- 38    library  hywire
+ 39    library  hywire
  24-25 library  numbers
  26-28 library  math
  34    library  asm
- 39    library  idml
- 37    library  layout
+ 40    library  idml
+ 38    library  layout
  29-30 program  textsurf
  31-32 program  surf
- 40    library  sha
- 41    library  unpack
+ 41    library  sha
+ 42    library  unpack
 ```
 
-The last one is a library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
+`clib` is a library for programs written in the language C, as some of the tools and samples are. The last one is a
+library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
 program's RAM banks. A game's own code isn't listed. It's on the game ROM chip, in banks 96 and up (section 4.4), and
 that chip keeps its own list of it. This book doesn't cover it.
 
@@ -966,7 +968,7 @@ task  state   parent     cpu group  name
    1  ready   -          0.2     1  forth -l
   12  event   -          0.2    12  cons serial
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 

@@ -71,6 +71,6 @@ chapters.
 * [REVIEW.md](plans/REVIEW.md): the review of December 2026: faults, speed, the C interface, the utilities, and the folders
   (`reborn/` became `hydra-os/`), with what was decided and how far it's got.
 * [MERGE.md](plans/MERGE.md): (done) the game's branch, `reborn-commands`, merged into `reborn`, and that into `main`.
-* [CLIB.md](plans/CLIB.md): one copy of the C library in the paged ROM, for every C program: being built (steps 1 to 3 of 5
-  done: `/rom/bin`'s C programs and the samples use it).
+* [CLIB.md](plans/CLIB.md): one copy of the C library in the paged ROM, for every C program: built, and used by `/rom/bin`'s
+  C programs and the samples ([how to use it](../09-programming/c.md#which-c-library)); its last step waits for a release.
 * [IDEAS.md](plans/IDEAS.md): ideas for later (wait states for board V2, ...).

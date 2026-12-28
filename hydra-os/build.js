@@ -31,7 +31,8 @@
 //   6. the SDK             bin/sdk/asm: the assembly SDK whole, to take away (sdk/asm, the generated hydra.inc and
 //                          numbers.inc, asmlib.inc, idmllib.inc, shalib.inc, the samples' sources); the C library, obj/sdk/c/hydra.lib (cc65's none.lib
 //                          with sdk/c/lib's modules), and bin/sdk/c: the C SDK whole (sdk/c, the generated
-//                          hydracalls.h, numdefs.h and asmdefs.h, the library, the samples' sources)
+//                          hydracalls.h, numdefs.h and asmdefs.h, the library, and the link with the one in the paged
+//                          ROM, the samples' sources)
 // What's in ../games is built with it if it's there (tools/addon.js: programs, bank programs, modules, a library for the
 // SDK, files for the ROM disk and the card); without that folder, HydraOS alone.
 // A program's folder (programs/, tests/ram/, a sample's) with a .c in it is a C program: its .c and .s files compiled
@@ -150,14 +151,16 @@ function sdk() {
     for (const f of sources(s)) fs.copyFileSync(f, path.join(out, 'samples', path.basename(s), path.basename(f)));
   }
   // bin/sdk/c: the C SDK (its README, the links, the headers, the base's and then HydraOS's (whose hydra.h takes the
-  // place of the base's), lib/hydra.lib, samples)
+  // place of the base's), lib/hydra.lib, samples; hydra-rom.cfg and lib/hydra-rom.lib, the link with the C library in
+  // the paged ROM)
   const c = at('bin', 'sdk', 'c');
   fs.rmSync(c, { recursive: true, force: true });
   for (const d of ['include', 'lib', 'samples']) mkdir(path.join(c, d));
   fs.copyFileSync(at('sdk', 'c', 'README.md'), path.join(c, 'README.md'));
   for (const f of ['hydra.cfg', 'child.cfg']) fs.copyFileSync(atBase('sdk', 'c', f), path.join(c, f));
   for (const d of [atBase('sdk', 'c', 'include'), at('sdk', 'c', 'include'), CLIB.include].filter(Boolean)) for (const f of fs.readdirSync(d)) fs.copyFileSync(path.join(d, f), path.join(c, 'include', f));
-  fs.copyFileSync(at('obj', 'sdk', 'c', 'hydra.lib'), path.join(c, 'lib', 'hydra.lib'));
+  for (const f of ['hydra.lib', 'hydra-rom.lib']) fs.copyFileSync(at('obj', 'sdk', 'c', f), path.join(c, 'lib', f));
+  fs.copyFileSync(at('obj', 'sdk', 'c', 'hydra-rom.cfg'), path.join(c, 'hydra-rom.cfg'));
   for (const s of csamples()) {
     mkdir(path.join(c, 'samples', path.basename(s)));
     for (const f of csources(s)) fs.copyFileSync(f, path.join(c, 'samples', path.basename(s), path.basename(f)));
@@ -481,4 +484,4 @@ if (require.main === module) {
   failed(null);
 }
 
-module.exports = { build, buildBoth, buildGames, buildModule, readManifest, hwtest, prog, clib, clibRom: C.rom, cprog, lastBuildFailed };
+module.exports = { build, buildBoth, buildGames, buildModule, readManifest, hwtest, prog, clib, clibRom: C.rom, cprog, CC65: C.CC65, cc65Home: C.cc65Home, lastBuildFailed };

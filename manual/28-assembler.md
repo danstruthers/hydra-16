@@ -745,7 +745,10 @@ press <kbd>CTRL</kbd>-<kbd>C</kbd>. Then, instead of just stopping, it says how 
 
 **Programs in C.** The SDK has a C side too. With the cc65 compiler on your PC (section 2.7), `hydra-os/sdk/c` builds C
 programs for the Hydra. The samples in `/sd/0/sample/c`, such as `chorus`, `race` and `jukebox`, were made that way.
-Its `README.md` says how.
+Its `README.md` says how. The samples, and the tools in `/rom/bin` that are written in C, share one **C library**, which
+is in the paged ROM. It's a set of ready-made functions, like the one that prints. That keeps the programs small. But it
+means that a sample needs the ROMs it was made with, or newer ones. With older ROMs, it prints `needs a newer ROM's C
+library` and stops, so use an SD card and ROMs from the same release.
 
 ## 28.17 as's options and the labels file
 

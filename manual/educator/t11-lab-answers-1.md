@@ -251,7 +251,7 @@ with other cards.
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.2     0  kernel
-   1  ready   -          0.2     1  forth
+   1  ready   -          0.3     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
   14  idle    -          0.1    14  kdev
@@ -281,7 +281,7 @@ ps
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.8     0  kernel
-   1  ready   -          0.2     1  forth
+   1  ready   -          0.3     1  forth
    2  sleep    1         0.0     2  sleep
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
@@ -330,7 +330,7 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 6. A timer in the VIA interrupts the processor 200 times a second. On each tick, the kernel can stop the task
    that's running and give another its turn. It also counts the time.
 
-**Challenge.** `mods | wc -l` says 23, which is a heading and twenty-two modules. `forth` is in 1 bank (bank 36),
+**Challenge.** `mods | wc -l` says 24, which is a heading and twenty-three modules. `forth` is in 1 bank (bank 37),
 `basic` in 5 (banks 9 to 13), and `hylang` in 8 (banks 14 to 21). hylang is by far the biggest language to
 *implement*, and Forth the smallest. That's one reason Forth was so popular on small machines.
 
@@ -613,8 +613,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12968 KB    HYDRA-16
-x     rom    815 KB      12 KB       ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

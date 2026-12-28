@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12968 KB of 16380 KB
+free 13080 KB of 16380 KB
 /> cat /dev/time
 2000-01-01 00:00:05
 ```
@@ -114,12 +114,12 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12968 KB of 16380 KB
+free 13080 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1344
-free 12 KB of 815 KB
+partition at block 1376
+free 13 KB of 735 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -135,7 +135,7 @@ segment 15
 | Disk | What kind | Its size | Seen at |
 |---|---|---|---|
 | `0` | An SD card (`sdhc`) | 17 MB, on the manual's Hydra | `/sd/0` |
-| `x` | The ROM disk | 815 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
+| `x` | The ROM disk | 735 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
 | `r` | A RAM disk, in RAM banks | 256 KB | `/ram` |
 | `s` | A RAM disk, in a shared segment | 512 KB | `/sram` |
 
@@ -153,8 +153,8 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12968 KB    HYDRA-16
-x     rom    815 KB      12 KB       ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -162,8 +162,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12964 KB    HYDRA-16
-x     rom    815 KB      12 KB       ROM
+0     sdhc   16380 KB    13076 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -184,12 +184,12 @@ segment 15
 /> du /sd/0/sample
 199     /sd/0/sample/as/lib
 213     /sd/0/sample/as
-202     /sd/0/sample/c
+94      /sd/0/sample/c
 50      /sd/0/sample/hylang/lib
 50      /sd/0/sample/hylang
-471     /sd/0/sample
+363     /sd/0/sample
 /> du /rom/bin
-375     /rom/bin
+293     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
@@ -219,8 +219,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> echo start 16 >/dev/sd/s/ctl
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12968 KB    HYDRA-16
-x     rom    815 KB      12 KB       ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -394,7 +394,7 @@ can give out.
 
 ```session
 /> cat /proc/1/status
-forth call - 57 1
+forth call - 59 1
 /> cat /proc/1/fd
 /
 0 rw #c 367 #c/cons
@@ -462,13 +462,13 @@ Without a real Hydra, do the task names instead:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 401 0
-forth wait - 57 1
-cons event - 60 12
+kernel ready - 398 0
+forth wait - 59 1
+cons event - 62 12
 snd idle - 3 13
-kdev ready - 33 14
-storage idle - 199 15
-rc call 1 11 1
+kdev ready - 34 14
+storage idle - 196 15
+rc call 1 12 1
 ```
 
 ## Lab 15. Numbers and Bases

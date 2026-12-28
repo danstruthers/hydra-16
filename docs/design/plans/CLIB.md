@@ -1,8 +1,8 @@
 ## **One C library, in the ROM**
 
-*Being built: steps 1 to 3 of 5 are done* (28 December 2026; the design was written on 26 December and tried on a copy
+*Built: steps 1 to 4 of 5 are done, and the fifth waits for a release* (28 December 2026; the design was written on 26 December and tried on a copy
 on the 27th, [section 8](#trial)).  The module `clib` is in the paged ROM, and **the ten C programs of `/rom/bin` and the
-C samples use it** ([section 7](#steps)).  Every size and time here is measured, in the emulator, on the same programs
+C samples use it** ([section 7](#steps)).  How to use it is in [the C chapter](../../09-programming/c.md#which-c-library).  Every size and time here is measured, in the emulator, on the same programs
 linked both ways; none of it has run on a board yet.  "Today", further on, is as they were before step 3.
 
 Every C program carried its own copy of the library.  `hello` was 5.9K, of which 148 bytes were its own.  A C program has
@@ -135,7 +135,7 @@ tests now ([section 7](#steps)):
    can call all of the library, not only what its parent uses.  It's some 4.7K then (`t_bank`'s was 1.6K).
 4. **A program with its own `putchar` or `malloc`.**  Today the linker uses the program's everywhere.  *Tried: the
    program's calls use its own, and the ROM's `printf` goes on using the ROM's.*  No program of HydraOS's has
-   one, but the manual has to say it.
+   one, and the C chapter says it.
 5. **A `FILE*` of 0**, as `fopen` gives for a file it can't open, used all the same.  Its flags were then read at address
    1, which is `$01`, the task's paged ROM bank.  For a program with its own library that's 0, "not open", so each call
    gave an error and no harm was done.  With `clib` it's the library's bank, 35 now, whose bits say "open": `fputs`
@@ -229,8 +229,20 @@ Each can be stopped after, and leaves the build and the tests passing.
 | 1 | *Done, 28 December.*  `clib.def`; the build makes the bank, the table, `hydra-rom.lib` and its link file, with `clib` second in `rom.txt`.  No program uses it yet | Every other file as it was, byte for byte; the build fails if the bank or its RAM overflows, or an old entry or name has moved | Medium |
 | 2 | *Done, 28 December.*  `stdio` refusing a `FILE*` of 0; the second `crt0`, with its check and messages; `signal.s`'s six lines; exports with the whole table.  The C library's tests linked both ways | The tests' programs run both ways on both boards; the signals of section 3, and a ROM with an older `clib` and with none, as tests | Medium |
 | 3 | *Done, 28 December.*  The ten programs of `/rom/bin` and the samples | Their tests, and the RAM and times of section 1 | Small |
-| 4 | The documents: how to choose, the five places, the RAM's map; `hydra-rom.lib` and `hydra-rom.cfg` in the SDK, `bin/sdk/c` | The books' own checks | Small |
+| 4 | *Done, 28 December.*  The documents: how to choose, the five places, the RAM's map; `hydra-rom.lib` and `hydra-rom.cfg` in the SDK, `bin/sdk/c` | The books' own checks | Small |
 | 5 | Later: say in a release that the table is fixed, and make it the usual way for your own programs | A checksum of the released table, in `clib.def` | Small |
+
+**Step 4, as built:**
+
+* **[The C chapter](../../09-programming/c.md#which-c-library)** has the choice, what to look out for, and a program's RAM
+  with either library.  The SDK's README has a shorter one, as it goes with the SDK folder.  It says too that the table can
+  still change, so a program linked with it is linked again when the ROMs change.
+* **The SDK folder** (`hydra-os/bin/sdk/c`) has `hydra-rom.cfg` and `lib/hydra-rom.lib`.  The test `csdkfolder` makes a
+  program from that folder alone, with the chapter's own commands, linked each way, and runs both.
+* **The books**: all 1,539 examples were typed again in the emulator, and 30 differed: `mods`, the disks' sizes, and a few
+  times and banks that moved.  They're put right, with the answers in the course guide that count or quote them.  The
+  manual says why a sample needs the ROMs it came with (section 28.16), and the course guide lists the message.
+* **The PDFs** are made at the next release, as they always are.
 
 **Step 3, as built:**
 
@@ -244,7 +256,6 @@ Each can be stopped after, and leaves the build and the tests passing.
 * **The tests**: the 111 that run one of these programs or see the ROM's layout, on both boards.  Between them they run
   all ten programs and all sixteen samples.  The test `csdkrom` became `csdkown`: the card's `ctest` and `ntest` have the
   ROM's library now, so it's the copy with its own that's linked besides (`obj/clib/own`).
-* **The books are behind** until step 4: `mods`, `df` and `du /rom/lib` show other numbers now.
 
 **Step 2, as built:**
 
@@ -316,7 +327,7 @@ changed.
 
 ### **10. Yours to decide**
 
-1. **Build it now?**  *Yes (28 December): steps 1 to 3 are built.*
+1. **Build it now?**  *Yes (28 December): steps 1 to 4 are built.*
 2. **The set**: 222 parts with 906 bytes free, as built, or fewer parts and more room.  It can still change until a
    release fixes it.
 3. **The usual way to link your own programs**: as today at first, or the ROM at once.

@@ -32,8 +32,8 @@ but the base on its own doesn't start it: a system that wants disks names it in 
 ```
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12968 KB    HYDRA-16
-x     rom    815 KB      12 KB       ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -94,7 +94,7 @@ HyForth and hylang, its files in `/sd/0/games/lib`).
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12968 KB of 16380 KB
+free 13080 KB of 16380 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM

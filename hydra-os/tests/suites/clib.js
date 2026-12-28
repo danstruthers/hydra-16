@@ -46,6 +46,21 @@ const REFUSED = [
   ['./t_clib args >o; wc -c o', 'needs a newer ROM\'s C library\n      0 o'],
 ];
 
+// A C program made from bin/sdk/c alone, as docs/09-programming/c.md says to (its three commands, but for the paths),
+// linked each way: obj/sdkc/sdkown.hyx and sdkrom.hyx.  OUT: { NAME: its image }
+function sdkMade() {
+  const HERE = path.join(__dirname, '..', '..'), OUT = path.join(HERE, 'obj', 'sdkc'), SDK = path.join(HERE, 'bin', 'sdk', 'c');
+  const { CC65, cc65Home } = require('../../build.js'), { execFileSync } = require('child_process'), env = Object.assign({}, process.env, { CC65_HOME: cc65Home() });
+  const run = (tool, ...args) => execFileSync(CC65.replace(/cc65(?=(\.exe)?$)/, tool), args, { cwd: OUT, env, stdio: 'pipe' });
+  fs.mkdirSync(OUT, { recursive: true });
+  fs.copyFileSync(path.join(SDK, 'samples', 'hello', 'hello.c'), path.join(OUT, 'hello.c'));
+  run('cc65', '-t', 'none', '--cpu', '65C02', '-O', '-I', path.join(SDK, 'include'), 'hello.c');
+  run('ca65', '--cpu', '65C02', 'hello.s');
+  run('ld65', '-C', path.join(SDK, 'hydra.cfg'), '-o', 'sdkown.hyx', 'hello.o', path.join(SDK, 'lib', 'hydra.lib'));
+  run('ld65', '-C', path.join(SDK, 'hydra-rom.cfg'), '-o', 'sdkrom.hyx', 'hello.o', path.join(SDK, 'lib', 'hydra-rom.lib'));
+  return Object.fromEntries(['sdkown.hyx', 'sdkrom.hyx'].map(f => [f, fs.readFileSync(path.join(OUT, f))]));
+}
+
 // The list of the C library in the ROM (sdk/c/clib.def) as it is, and changed: the module made from each (obj/clibrom).
 // OUT: { failures, notes }
 function clibLists() {
@@ -133,6 +148,17 @@ module.exports = {
       machine: { input: ['cp /pc/ctest.hyx /ram/ctest; cp /pc/ntest.hyx /ram/ntest; cd /ram; echo copied', './ctest a \'b c\'', './ntest'].map(l => '\u0101' + l + '\r').join('') },
       expect: ['\nctest: 0 failed\n%', '\nntest: 0 failed\n%'],
       sdcard: true
+    },
+    {
+      name: 'csdkfolder', what: 'a C program made from the SDK\'s folder alone (bin/sdk/c), by the commands in docs/09-programming/c.md: with a copy of the C library of its own, and with the one in the paged ROM, which is much smaller',
+      init: 't_rc', cycles: 200e6,
+      pc: { files: () => sdkMade() },
+      machine: { input: ['cp /pc/sdkown.hyx /ram/o; cp /pc/sdkrom.hyx /ram/r; cd /ram; echo copied', './o Ann; ./r Bob'].map(l => '\u0101' + l + '\r').join('') },
+      expect: ['% ./o Ann; ./r Bob\nhello from C, Ann\nhello from C, Bob\n%'],
+      check() {
+        const size = n => fs.statSync(path.join(__dirname, '..', '..', 'obj', 'sdkc', n)).size, own = size('sdkown.hyx'), rom = size('sdkrom.hyx');
+        return rom < 600 && own > 5000 ? [] : ['hello.hyx: ' + own + ' bytes with its own library, ' + rom + ' with the ROM\'s'];
+      }
     },
     {
       name: 'cbankrom', what: 'bank programs (the test bankprog\'s, t_bank) whose caller is linked with the C library in the paged ROM: the children as they were built for the other, their calls of the library\'s in its bank; and the caller\'s exports file, which has all the library gives (clib.def), not only what the caller uses',
