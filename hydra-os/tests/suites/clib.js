@@ -4,15 +4,14 @@
 const fs = require('fs');
 const path = require('path');
 
-// t_clib (tests/ram: the library at its edges), copied to /ram first, then each of lines typed at rc: [the line, what's
+// t_clib (tests/ram: the library at its edges; or t_printf, prog), copied to /ram first, then each of lines typed at rc: [the line, what's
 // under it (null: nothing), and keys typed after it (else none)].  clib 'rom': the one linked with the library in the
 // paged ROM (obj/clib/rom: build.js's clibTests), else with its own copy
-const COPY = 'cp /pc/t_clib.hyx /ram/t_clib; cd /ram; echo copied';
 const built = (n, clib) => () => fs.readFileSync(path.join(__dirname, '..', '..', 'obj', ...(clib ? ['clib', clib] : ['tests']), n));
-const at = (lines, clib) => ({
+const at = (lines, clib, prog = 't_clib') => ({
   init: 't_rc', clib,
-  pc: { files: { 't_clib.hyx': built('t_clib.hyx', clib) } },
-  machine: { input: [[COPY], ...lines].map(l => '\u0101' + l[0] + '\r' + (l[2] || '')).join('') },
+  pc: { files: { [prog + '.hyx']: built(prog + '.hyx', clib) } },
+  machine: { input: [['cp /pc/' + prog + '.hyx /ram/' + prog + '; cd /ram; echo copied'], ...lines].map(l => '\u0101' + l[0] + '\r' + (l[2] || '')).join('') },
   expect: lines.map(l => '% ' + l[0] + '\n' + (l[1] === null ? '' : l[1] + '\n') + '%')
 });
 
@@ -21,6 +20,7 @@ const ARGS = [
   ['./t_clib args', 'argc 2, the last args, NULL 1'],
   ['x=(a b c d e f g h i j k l m n o p q r s t u v w x y z); ./t_clib args $x $x $x', 'argc 80, the last z, NULL 1'],
 ];
+const PRINTF = [['./t_printf', 't_printf: 0 wrong']];
 const FILES = [
   ['./t_clib files | grep -v \'^ok\'', 'files: 0 failed'],
   ['./t_clib close z', 'write 10, close 0, errno 0, closed 1\nfputs 0, fclose 0, errno 0, closed 1'],
@@ -120,6 +120,16 @@ module.exports = {
       name: 'cfiles', what: 'the C library\'s files at their edges: open\'s O_EXCL leaves a file that\'s there alone (O_TRUNC emptied it), rename refuses another directory (it renamed in the old one), what\'s appended goes at the end after a seek and from two writers, fopen with the table full leaves main\'s variables alone, a FILE whose close fails is closed all the same; what atexit\'s functions print, and main before them, however many there are; a FILE* of 0 (a failed fopen\'s) refused by all of stdio; a putchar of the program\'s own; the heap used up; abort',
       cycles: 300e6,
       ...at(FILES)
+    },
+    {
+      name: 'cprintf', what: 'printf\'s width, precision and flags as C has them: a number\'s zeros (0\'s, a precision\'s) between its sign or 0x and its digits, for C\'s integers and for the Hydra\'s numbers (%N, %{base}d); - before 0; the flags in any order; a width or a precision below 0 from the arguments; %#o of 0 (the program ended there); a text\'s precision of 0',
+      cycles: 200e6,
+      ...at(PRINTF, undefined, 't_printf')
+    },
+    {
+      name: 'cprintfrom', what: 'cprintf\'s, linked with the C library in the paged ROM: its printf',
+      cycles: 200e6,
+      ...at(PRINTF, 'rom', 't_printf')
     },
     {
       name: 'csignal', what: 'a C program goes on after a signal it catches: a handler that makes calls of its own leaves main\'s calls, errno and _oserror alone (400 signals); what\'s printed as signals come is all there; standard input is read on after Ctrl-C (the read it stopped: -1 and EINTR, no error kept); system waits for its command to the end; a handler that prints, its signals come as main works with the numbers',

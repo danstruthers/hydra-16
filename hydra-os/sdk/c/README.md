@@ -171,8 +171,9 @@ int main (void)
 * `printf` (`fprintf`, `sprintf`, `snprintf` and their `v` forms) writes a number with `%N` (a `num_t*`), in the
   base; and with a base in braces right after the `%`, for `%N` and C's integers alike: `%{x}N`, `%{#b}d`
   (`#b101`), `%{c}ld`, `%{16r}u`; `%{}N` the base, and `%{*}N` the base from the arguments, a string (before a `*`
-  width's).  The width, `-` and `0` pad the whole text, a `+` or a space goes before a number not below 0, and a
-  precision is passed over: a number is written whole, however long (2^1000's 302 digits; its text 8K at most).
+  width's).  The width, `-` and `0` pad the whole text (`0`'s zeros go after a minus sign), a `+` or a space goes
+  before a number not below 0, and a precision is passed over: a number is written whole, however long (2^1000's 302
+  digits; its text 8K at most).
   Without braces, `%d` and `%x` are C's own.
 * `scanf` (`fscanf`, `sscanf`) reads them the same way: `%N` a number into a place and its room, two arguments
   (`scanf ("%N", n, sizeof n)`), and `%{x}d` an `int` in base x.  Such a conversion reads a word: up to white
@@ -199,7 +200,7 @@ ld65 -C sdk/c/hydra.cfg -o hello.hyx hello.o sdk/c/lib/hydra.lib
 ## Which C library
 
 Built so, a program has a copy of the library of its own.  It can use the one in the paged ROM instead, which `/rom/bin`'s
-C programs and the samples do: `hello` is 379 bytes then, not 5,984, a program usually has 5K to 10K more RAM, and it
+C programs and the samples do: `hello` is 379 bytes then, not 6,239, a program usually has 5K to 10K more RAM, and it
 starts in half to three quarters of the time.  Its source is the same.  To choose, put a file named `clib` in the program's folder
 with one word in it, `rom` (or `own`).  With `bin/sdk/c` alone, link it so:
 

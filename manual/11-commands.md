@@ -832,7 +832,7 @@ disk in `/rom/bin`.
 /> mods
 bank   type     name
   8+1B program  init
- 35    library  clib
+ 34    library  clib
   2- 4 driver   cons
   5- 6 boot     storage
  33    boot     kdev
@@ -847,7 +847,7 @@ bank   type     name
  39    library  hywire
  24-25 library  numbers
  26-28 library  math
- 34    library  asm
+ 35    library  asm
  40    library  idml
  38    library  layout
  29-30 program  textsurf

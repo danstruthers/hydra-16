@@ -204,9 +204,9 @@ function testPrograms(defines) {
   for (const d of [at('tests', 'ram'), ...(addon.ram || [])].flatMap(inside)) progs[path.basename(d)] = ramProgram(d, at('obj', 'tests'), defines);
   return progs;
 }
-// The C library's tests' programs linked the other way too (tests/suites/clib.js runs both): t_clib and t_bank with the
-// library in the paged ROM (obj/clib/rom/NAME.hyx), the samples ctest and ntest with a copy of their own (obj/clib/own)
-const CLIB_TESTS = [['rom', at('tests', 'ram', 't_clib')], ['rom', at('tests', 'ram', 't_bank')], ...['ctest', 'ntest'].map(n => ['own', at('sdk', 'c', 'samples', n)])];
+// The C library's tests' programs linked the other way too (tests/suites/clib.js runs both): t_clib, t_printf and t_bank
+// with the library in the paged ROM (obj/clib/rom/NAME.hyx), the samples ctest and ntest with a copy of their own (obj/clib/own)
+const CLIB_TESTS = [...['t_clib', 't_printf', 't_bank'].map(n => ['rom', at('tests', 'ram', n)]), ...['ctest', 'ntest'].map(n => ['own', at('sdk', 'c', 'samples', n)])];
 function clibTests() {
   for (const [kind, d] of CLIB_TESTS) {
     const n = path.basename(d), out = at('obj', 'clib', kind), had = exportsOf.get(n);

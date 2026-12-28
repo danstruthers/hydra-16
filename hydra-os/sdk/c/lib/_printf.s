@@ -6,11 +6,16 @@
 ; Altered for the Hydra-16 (the C SDK, sdk/c/README.md): the Hydra's numbers (num.h), written by the numbers
 ; library (DISPLAY).  %N, a number (a num_t*: its bytes in the stored format), in the base; and a base in braces
 ; right after the %, for %N and C's integers (d i u o x X) alike: %{x}N, %{#b}d, %{c}ld, %{16r}u; %{}N the base;
-; %{*}N, the base a string from the arguments (before a * width's).  The width, - and 0 pad the whole text, a + or a
-; space is put before a number not below 0, and a precision is passed over (a number is written whole).  Without
-; braces C's own conversions are cc65's.  The text is written into printf's bank (numcall.s's: 8K at most) and
+; %{*}N, the base a string from the arguments (before a * width's).  The width, - and 0 pad the whole text (0's zeros
+; after its sign), a + or a space is put before a number not below 0, and a precision is passed over (a number is
+; written whole).  The text is written into printf's bank (numcall.s's: 8K at most) and
 ; out from there 20 bytes at a time, so a number of any length is written; its number must be below $8000.  A
 ; number that can't be written (a base that isn't one, bytes that aren't a number): nothing written for it.
+;
+; Without braces C's own conversions are cc65's, but for an integer's zeros, which are C's (HaveInt): 0's and a
+; precision's go between its sign or 0x and its digits (cc65 put them before the sign, and cut the digits to the
+; precision); a precision turns 0 off, and so does -.  The flags may come in any order.  A width from the arguments
+; below 0 is a - and the width, and a precision below 0 none.  (%#x of 0 is 0x0, as cc65's was, where C has 0.)
 
         .include        "zeropage.inc"
         .include        "hydra.inc"
@@ -18,7 +23,7 @@
 
         .export         __printf
 
-        .import         popax, pushax, pusheax, decsp6, push1, axlong, axulong
+        .import         popax, pushax, pusheax, decsp6, push1, axlong, axulong, negax
         .import         _ltoa, _ultoa
         .import         _strlower, _strlen
         .import         __num_ready, __num_xcall, __num_entry, __num_tbank
@@ -211,16 +216,35 @@ PushOutData:
         jmp     pushax
 
 ; ----------------------------------------------------------------------------
-; Output Width pad characters
-;
+; Width or Prec (.Y = 0 or Prec - Width) less .AX, 0 at the least
+
+Less:   sta     ptr1
+        stx     ptr1+1
+        lda     Width,y
+        sub     ptr1
+        tax
+        lda     Width+1,y
+        sbc     ptr1+1
+        bcs     @L1
+        lda     #0
+        tax
+@L1:    sta     Width+1,y
+        txa
+        sta     Width,y
+        rts
+
+; ----------------------------------------------------------------------------
+; Output Width pad characters (Width is 0 after)
 
 PadLoop:
+        dec     Width
         jsr     OutputPadChar
 OutputPadding:
-        inc     Width
+        lda     Width
         bne     PadLoop
-        inc     Width+1
-        bne     PadLoop
+        dec     Width+1                 ; (Below 0: that was all)
+        bpl     PadLoop
+        stz     Width+1
         rts
 
 ; ----------------------------------------------------------------------------
@@ -447,19 +471,18 @@ ReadFlags:
         bne     ReadPadding
         stx     AltForm
 
-@L4:    jsr     IncFormatPtr
-        jmp     ReadFlags               ; ...and start over
+@L4:
+NextFlag:
+        jsr     IncFormatPtr
+        bra     ReadFlags               ; ...and start over
 
-; Done with flags, read the pad char. .Y is still zero if we come here.
+; A 0 is a flag too. .Y is still zero if we come here.
 
 ReadPadding:
-        ldx     #' '                    ; PadChar
         cmp     #'0'
-        bne     @L1
-        tax                             ; PadChar is '0'
-        jsr     IncFormatPtr
-        lda     (Format),y              ; Read current for later
-@L1:    stx     PadChar
+        bne     ReadWidth
+        sta     PadChar
+        bra     NextFlag
 
 ; Read the width. Even here, .Y is still zero. .A contains the current character
 ; from the format string.
@@ -469,16 +492,31 @@ ReadWidth:
         bne     @L1
         jsr     IncFormatPtr
         jsr     GetIntArg               ; Width is an additional argument
-        jmp     @L2
+        cpx     #$80
+        bcc     @L2
+        dec     LeftJust                ; Below 0: a - and the width
+        jsr     negax
+        bra     @L2
 
 @L1:    jsr     ReadInt                 ; Read integer from format string...
 @L2:    sta     Width
         stx     Width+1                 ; ...and remember in Width
 
+; The pad char: a space, or 0 with no -
+
+        lda     PadChar
+        beq     @L3
+        lda     LeftJust
+        beq     @L4
+@L3:    lda     #' '
+        sta     PadChar
+@L4:
+
 ; Read the precision. Even here, .Y is still zero.
 
-        sty     Prec                    ; Assume Precision is zero
-        sty     Prec+1
+        dey
+        sty     Prec+1                  ; Below 0: no precision given
+        iny
         lda     (Format),y              ; Load next format string char
         cmp     #'.'                    ; Precision given?
         bne     ReadMod                 ; Branch if no precision given
@@ -489,8 +527,8 @@ ReadPrec:
         cmp     #'*'                    ; Variable precision?
         bne     @L1
         jsr     IncFormatPtr            ; Skip the '*'
-        jsr     GetIntArg               ; Get integer argument
-        jmp     @L2
+        jsr     GetIntArg               ; Get integer argument (below 0: none)
+        bra     @L2
 
 @L1:    jsr     ReadInt                 ; Read integer from format string
 @L2:    sta     Prec
@@ -601,7 +639,7 @@ CheckInt:
 
 @Int1:  ldy     #10                     ; Base
         jsr     ltoa                    ; Push arguments, call _ltoa
-        jmp     HaveArg
+        jmp     HaveInt
 
 ; Is it a count pseudo format?
 
@@ -636,24 +674,22 @@ CheckOctal:
 
 ; Integer in octal representation
 
-        jsr     GetSignedArg            ; Get argument as a long
+        jsr     GetUnsignedArg          ; Get argument as an unsigned long
         ldy     AltForm                 ; Alternative form?
         beq     @Oct1                   ; Jump if no
         pha                             ; Save low byte of value
         stx     tmp1
         ora     tmp1
         ora     sreg
-        ora     sreg+1
-        ora     Prec
-        ora     Prec+1                  ; Check if value or Prec != 0
-        beq     @Oct1
+        ora     sreg+1                  ; Check if value != 0 (0 is a 0 already)
+        beq     @Oct0
         lda     #'0'
         jsr     PutBuf
-        pla                             ; Restore low byte
+@Oct0:  pla                             ; Restore low byte
 
 @Oct1:  ldy     #8                      ; Load base
-        jsr     ltoa                    ; Push arguments, call _ltoa
-        jmp     HaveArg
+        jsr     ultoa                   ; Push arguments, call _ultoa
+        jmp     HaveInt
 
 ; Check for a pointer specifier (%p)
 
@@ -694,7 +730,7 @@ CheckUnsigned:
         jsr     GetUnsignedArg          ; Get argument as unsigned long
         ldy     #10                     ; Load base
         jsr     ultoa                   ; Push arguments, call _ultoa
-        jmp     HaveArg
+        jmp     HaveInt
 
 ; Check for a hexadecimal integer (%x)
 
@@ -724,12 +760,103 @@ IsHex:  pha                             ; Save the format spec
         lda     Str
         ldx     Str+1
         jsr     _strlower               ; Make characters lower case
-@L2:    jmp     HaveArg
+@L2:    jmp     HaveInt
 
 ; Unknown format character, skip it
 
 UnknownFormat:
         jmp     MainLoop
+
+; An integer, its text in Buf: the zeros of a precision, or of 0, go between what's before its digits and them.  With
+; neither, it's as any text
+
+HaveInt:
+        bit     Prec+1
+        bpl     @L1
+        lda     PadChar
+        cmp     #'0'
+        beq     @L1
+        jmp     HaveArg
+
+@L1:    ldx     #0                      ; What's before its digits: a sign (all below '0'), 0x, or nothing
+        lda     Buf
+        cmp     #'0'
+        bcc     @L2
+        lda     Buf+1
+        and     #$DF
+        cmp     #'X'
+        bne     @L3
+        inx
+@L2:    inx
+@L3:    stx     BufIdx                  ; Its length
+        txa
+        ldx     #0
+        ldy     #0
+        jsr     Less                    ; The width's for the digits
+
+        lda     #<Buf                   ; Str the digits, ArgLen how many
+        ldx     #>Buf
+        add     BufIdx
+        bcc     @L4
+        inx
+@L4:    sta     Str
+        stx     Str+1
+        jsr     _strlen
+        sta     ArgLen
+        stx     ArgLen+1
+
+        lda     Prec                    ; (A precision of 0: no digits for 0, but #o's)
+        ora     Prec+1
+        ora     AltForm
+        bne     @L5
+        ldx     BufIdx
+        lda     Buf,x
+        cmp     #'0'
+        bne     @L5
+        stz     ArgLen
+
+@L5:    bit     Prec+1                  ; Prec = the zeros: up to the precision, or the width for 0
+        bpl     @L6
+        lda     Width
+        sta     Prec
+        lda     Width+1
+        sta     Prec+1
+@L6:    lda     ArgLen
+        ldx     #0
+        ldy     #Prec - Width
+        jsr     Less
+        lda     Prec                    ; Width = the spaces
+        ldx     Prec+1
+        ldy     #0
+        jsr     Less
+        lda     ArgLen
+        ldx     #0
+        jsr     Less
+
+        lda     #' '
+        sta     PadChar
+        lda     LeftJust
+        bne     @L7
+        jsr     OutputPadding
+@L7:    lda     BufIdx                  ; The sign, or 0x
+        beq     @L8
+        lda     Buf
+        jsr     Output1
+        lda     BufIdx
+        lsr     a
+        beq     @L8
+        lda     Buf+1
+        jsr     Output1
+
+@L8:    lda     Prec                    ; The zeros
+        bne     @L9
+        lda     Prec+1
+        beq     ArgOut                  ; Then the digits, and a -'s spaces
+        dec     Prec+1
+@L9:    dec     Prec
+        lda     #'0'
+        jsr     Output1
+        bra     @L8
 
 ; We have the argument, do argument string formatting
 
@@ -744,11 +871,10 @@ HaveArg1:                               ; Jumped into here from %c handling
         sta     ArgLen
         stx     ArgLen+1
 
-; if (Prec && Prec < ArgLen) ArgLen = Prec;
+; if (Prec >= 0 && Prec < ArgLen) ArgLen = Prec;
 
-        lda     Prec
-        ora     Prec+1
-        beq     @L1
+        bit     Prec+1
+        bmi     @L1
         ldx     Prec
         cpx     ArgLen
         lda     Prec+1
@@ -763,22 +889,11 @@ HaveArg1:                               ; Jumped into here from %c handling
 ;  } else {
 ;      Width = 0;
 ;  }
-; Since width is used as a counter below, calculate -(width+1)
 
-@L1:    sec
-        lda     Width
-        sbc     ArgLen
-        tax
-        lda     Width+1
-        sbc     ArgLen+1
-        bcs     @L2
-        lda     #0
-        tax
-@L2:    eor     #$FF
-        sta     Width+1
-        txa
-        eor     #$FF
-        sta     Width
+@L1:    lda     ArgLen
+        ldx     ArgLen+1
+        ldy     #0
+        jsr     Less
 
 ;  /* Do padding on the left side if needed */
 ;  if (!leftjust) {
@@ -790,12 +905,12 @@ HaveArg1:                               ; Jumped into here from %c handling
 ;  }
 
         lda     LeftJust
-        bne     @L3
+        bne     ArgOut
         jsr     OutputPadding
 
 ; Output the argument itself
 
-@L3:    jsr     OutputArg
+ArgOut: jsr     OutputArg
 
 ;  /* Output right padding bytes if needed */
 ;  if (leftjust) {
@@ -955,43 +1070,48 @@ NumShow:
         jsr     __num_xcall
         sta     NumLeft
         stx     NumLeft+1
+        ldy     $8000                   ; (Its first character)
         lda     NumBank
         sta     RAM_BANK
         bcc     @L1
         jmp     MainLoop                ; (Nothing written)
 
-@L1:    lda     NumLeft                 ; Its length: the text's, and the + or space
-        sta     ArgLen
-        lda     NumLeft+1
-        sta     ArgLen+1
-        lda     Leader
-        beq     @L2
-        inc     ArgLen
-        bne     @L2
-        inc     ArgLen+1
-@L2:    sec                             ; The padding: as HaveArg's, its count -(width - ArgLen + 1)
-        lda     Width
-        sbc     ArgLen
-        tax
-        lda     Width+1
-        sbc     ArgLen+1
-        bcs     @L3
-        lda     #0
-        tax
-@L3:    eor     #$FF
-        sta     Width+1
-        txa
-        eor     #$FF
-        sta     Width
-        lda     LeftJust
-        bne     @L4
-        jsr     OutputPadding
-@L4:    lda     Leader
-        beq     @L5
-        jsr     Output1
-@L5:    stz     NumAt                   ; The text, from $8000
+@L1:    stz     NumAt                   ; The text, from $8000
         lda     #$80
         sta     NumAt+1
+        lda     PadChar
+        cmp     #'0'
+        bne     @L3
+        cpy     #'-'                    ; 0's zeros go after a -: it's the leader, and the text what's past it
+        bne     @L3
+        sty     Leader
+        inc     NumAt
+        lda     NumLeft
+        bne     @L2
+        dec     NumLeft+1
+@L2:    dec     NumLeft
+
+@L3:    lda     NumLeft                 ; The padding: the width less the text and its leader
+        ldx     NumLeft+1
+        ldy     #0
+        jsr     Less
+        lda     Leader
+        beq     @L4
+        lda     #1
+        ldx     #0
+        jsr     Less
+@L4:    lda     PadChar                 ; Spaces, the leader, or 0's zeros after it
+        cmp     #'0'
+        beq     @L5
+        lda     LeftJust
+        bne     @L5
+        jsr     OutputPadding
+@L5:    lda     Leader
+        beq     @L10
+        jsr     Output1
+@L10:   lda     LeftJust
+        bne     @Chunk
+        jsr     OutputPadding           ; (Width is 0 if they were spaces)
 
 @Chunk: lda     NumLeft
         ora     NumLeft+1
@@ -1041,9 +1161,9 @@ NumShow:
         bra     @Chunk
 
 @Done:  lda     LeftJust
-        beq     @L10
+        beq     @L11
         jsr     OutputPadding
-@L10:   jmp     MainLoop
+@L11:   jmp     MainLoop
 
 ; Leader = a + (AddSign) or a space (AddBlank), or 0
 
@@ -1078,7 +1198,7 @@ AddBlank:       .byte   0
 AltForm:        .byte   0
 PadChar:        .byte   0
 Width:          .word   0
-Prec:           .word   0
+Prec:           .word   0       ; (Below 0: none)
 IsLong:         .byte   0
 Leader:         .byte   0
 BufIdx:         .byte   0       ; Argument string pointer

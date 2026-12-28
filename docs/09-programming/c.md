@@ -149,8 +149,9 @@ int main (void)
 * `printf` (`fprintf`, `sprintf`, `snprintf` and their `v` forms) writes a number with `%N` (a `num_t*`), in the
   base; and with a base in braces right after the `%`, for `%N` and C's integers alike: `%{x}N`, `%{#b}d`
   (`#b101`), `%{c}ld`, `%{16r}u`; `%{}N` the base, and `%{*}N` the base from the arguments, a string (before a `*`
-  width's).  The width, `-` and `0` pad the whole text, a `+` or a space goes before a number not below 0, and a
-  precision is passed over: a number is written whole, however long (2^1000's 302 digits; its text 8K at most).
+  width's).  The width, `-` and `0` pad the whole text (`0`'s zeros go after a minus sign), a `+` or a space goes
+  before a number not below 0, and a precision is passed over: a number is written whole, however long (2^1000's 302
+  digits; its text 8K at most).
   Without braces, `%d` and `%x` are C's own.
 * `scanf` (`fscanf`, `sscanf`) reads them the same way: `%N` a number into a place and its room, two arguments
   (`scanf ("%N", n, sizeof n)`), and `%{x}d` an `int` in base x.  Such a conversion reads a word: up to white
@@ -188,7 +189,7 @@ There are two ways for a program to have the C library.  The source is the same 
 | | A copy of its own | The ROM's |
 | :- | :---------------- | :-------- |
 | What's in the program | Every part of the library it uses | A short start, and only the parts it uses that aren't in the ROM |
-| `hello`'s file | 5,984 bytes | 379 bytes |
+| `hello`'s file | 6,239 bytes | 379 bytes |
 | `sed`'s file, and the RAM it has left | 21,891 bytes, 5.9K | 13,486 bytes, 13.6K |
 | `$A000-$DFFF` | The program's to use | The library's |
 | It runs on | Any HydraOS that has the system calls it makes | A HydraOS with this C library in its ROM, or a later one |
@@ -252,7 +253,7 @@ With the library in the ROM:
 | `$7F00-$7FFF` | A page to spare, which `PAGES_ALLOC` can give | The same |
 
 The 768 bytes at `$7C00` are taken whatever the program uses, and it still comes out ahead: `code`, the smallest sample,
-by 234 bytes, and `bankrun` by 10,775.
+by 234 bytes, and `bankrun` by 11,012.
 
 ---
 

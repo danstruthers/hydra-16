@@ -83,6 +83,7 @@ order until the bank was full enough.
 | As much as fits | 234 | 365 | 16,361 | 23 |
 | **Chosen**: without `qsort`, `strstr`, `hy_banks` and eleven of the compiler's least used | 220 | 350 | 15,467 | 917 |
 | *As built* (steps 1 and 2): the same set, the names that nothing outside uses not entries | 222 | 346 | 15,478 | 906 |
+| *Now*, with `printf`'s zeros mended (28 December) | 222 | 346 | 15,715 | 669 |
 
 A bank with 23 bytes free couldn't take the first fault mended, so the second.  It costs a program that uses `qsort`
 its 645 bytes, and the others nothing.
@@ -97,7 +98,7 @@ part like anything else: `scanf`, `strtol`, `qsort`, dates, `conio`, the numbers
 folders (`chdir`, `rename`, `remove`), `getenv` and `signal` (their variables would cost every program 256 and 324
 bytes), and bank programs.
 
-**The 906 bytes free** are for faults mended, and for the calls [REVIEW.md](REVIEW.md) (6.1) says are missing.  A
+**The 669 bytes free** are for faults mended, and for the calls [REVIEW.md](REVIEW.md) (6.1) says are missing.  A
 `printf` with `%N` on a hook (6.4) would give some 900 more.
 
 ---
@@ -232,6 +233,20 @@ Each can be stopped after, and leaves the build and the tests passing.
 | 4 | *Done, 28 December.*  The documents: how to choose, the five places, the RAM's map; `hydra-rom.lib` and `hydra-rom.cfg` in the SDK, `bin/sdk/c` | The books' own checks | Small |
 | 5 | Later: say in a release that the table is fixed, and make it the usual way for your own programs | A checksum of the released table, in `clib.def` | Small |
 
+**`printf`'s zeros, mended after step 4** (28 December).  `printf ("%05d", -42)` printed `00-42`: cc65's `printf` pads a
+number as it does any text.  An integer's zeros go between its sign or `0x` and its digits now, as C has them.  With it:
+
+* A precision gives an integer at least so many digits (`%.3d` of 42 is `042`); it cut them off (`%.1d` of 42 was `4`).
+* `-` wins over `0` (`%-05d` of 42 was `42000`), and the flags come in any order (`%0+5d` printed `5d`).
+* `%#o` of 0 ended the program with `brk`: a byte was left on the 6502's stack.  `%o` of a negative `int` is its
+  16 bits (it was written as a `long`).
+* A width below 0 from the arguments (`%*d`) is a `-` and the width; a text's precision can be 0 (`%.*s`).
+* For the Hydra's numbers (`%N`, `%{x}d`), `0`'s zeros go after a minus sign too.
+
+Both links have it, and none of the table's addresses moved: the C programs in `/rom/bin` and the samples are the same,
+byte for byte.  A program with a copy of its own is 255 bytes bigger, if it prints with `printf`.  The tests are
+`cprintf` and `cprintfrom`.  The base's own `printf` is cc65's as it was, for a system that hasn't one of its own.
+
 **Step 4, as built:**
 
 * **[The C chapter](../../09-programming/c.md#which-c-library)** has the choice, what to look out for, and a program's RAM
@@ -328,6 +343,6 @@ changed.
 ### **10. Yours to decide**
 
 1. **Build it now?**  *Yes (28 December): steps 1 to 4 are built.*
-2. **The set**: 222 parts with 906 bytes free, as built, or fewer parts and more room.  It can still change until a
+2. **The set**: 222 parts with 669 bytes free, as built and with `printf` mended, or fewer parts and more room.  It can still change until a
    release fixes it.
 3. **The usual way to link your own programs**: as today at first, or the ROM at once.
