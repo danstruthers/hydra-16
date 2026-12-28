@@ -2178,10 +2178,14 @@ module.exports = {
       start(m) {
         this.timer = dq0Timer(m);
         dq0Asks(m, [3]);
-        dq0Scene(m, [1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true,   // (A rat put before the character, hostile and fighting it, as the first command's typed)
-          rig: [{ kind: 'ATTACK', actor: -1, faces: [] }, { kind: 'ATTACK', faces: [99, 1] }] })));   // (The rats' bites a marginal failure
-        //   met by a marginal success, dodged, dice2; the character's blows as the keys have them: at the menacing pace a run of
-        //   bites felled the character, its shock rolls an hour's, and the played game's start ran out of the test's cycles)
+        // (The first rat living put before the character, hostile and fighting it, as the first inventory's typed, and as the
+        // first look's; every fight's bites a miss, the character's blows three misses, then each a kill, so it lasts a line
+        // or more and ends of itself.  As keyed, the tasks' timing chose the fight: bites felled the character,
+        // its shock rolls an hour's; or, 2026-12-27, a 2.0A's played game, a second rat wounded it till it couldn't rise, the
+        // fight without end, and the test ran out of its cycles)
+        const RIG = [{ kind: 'ATTACK', actor: -1, uses: 3, faces: [99] }, { kind: 'ATTACK', actor: -1, faces: [5, 99, 6, 6] }, { kind: 'ATTACK', faces: [99, 99] }];
+        dq0Scene(m, [1, 2, 3].flatMap(g => [{ g, line: 'attack the rat', n: 1, rig: RIG }].concat(['inventory', 'look'].map(line => ({ g, line, n: 1, beside: 'face', engage: true, rig: RIG,
+          call(h, L, K, at, named) { this.k = [...Array(L.nactors).keys()].find(k => h[at(k) + L.aState] === 1 && named(k) === 'giant rat'); } })))));
         dq0FightPause(m);                       // (A player's pause before a line typed in the fight: the user's T3, 2026-11-22)
       },
       expect: ['% echo $status'],
@@ -2189,7 +2193,7 @@ module.exports = {
         const T = dq0Turns(m), f = [], notes = this.notes = [];
         const mid = T.filter(t => ['inventory', 'look'].includes(t.line) && t.at && t.at.actors.some(a => a.doing === 'DO_FIGHT'));
         if (!T.some(t => dq0Ev(t, 'E_FIGHT', { def: 0 }).length)) f.push('no blow struck at the character: no fight');
-        if (!mid.length) f.push('no command typed as a rat fought the character (none fighting as inventory or look was typed): the test proves nothing');
+        for (const g of [0, 1, 2]) if (!mid.some(t => t.game === g)) f.push('game ' + (g + 1) + ': no command typed as a rat fought the character (none fighting as inventory or look was typed): it proves nothing');
         dq0HeldPaces(this, f, notes, this.timer, [0, 1, 2], FIGHTCMD.map(l => ({ line: l, want: '*' })));
         return f;
       },
@@ -2315,7 +2319,7 @@ module.exports = {
         dq0Scene(m, [1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, hurt: 8,   // (A rat before it, fighting it, its every shock roll failed)
           call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] }))
           .concat([1, 2, 3].map(g => ({ g, line: 'go left', n: 1, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0) }))));   // (The other rats far off as it
-        //   sets off: one in its way took the walk's search 4.25M cycles, a 2.0A's third game, 2026-12-27; no felling's, OPEN.md's)
+        //   sets off: one in its way stopped it, slow to say so then, a 2.0A's third game, 2026-12-27; no felling's: dq0waysoon's)
         const FELL = [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99, 1] }, { kind: 'ATTACK', faces: [99, 99] }];
         // (The character's blows a miss till the first look's ready to be typed, a player's pause after the line before; then its next, the
         // look's, FELL's (a.tick's): its first as the rat's put before it came before the look on a 2.0A, the pause twice the cycles there)

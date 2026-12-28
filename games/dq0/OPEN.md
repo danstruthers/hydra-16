@@ -405,12 +405,12 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     had its minute told in the look's way. Now a pass of its own at the real paces, after the line in hand:
     dq0lookwhole's worst pause 1,825,840 to 1,691,495 (94%) over the lag sweep, some 1,500,000 as a rule. The 94%:
     keys held past three seconds, the Enter just after the referee's asked; some one look in a hundred.
-  - **A walk with a denizen in its way is slow to say so** (found by felledfree, on a 2.0A): "> go left" down a cave's
-    passage a rat stood in answered "A giant rat is in the way." 4,604,080 cycles after its Enter (D17's first letter
-    there is 1,440,000). 4.25M of them are the world's: the way searched for with the bodies in it, through all the cave,
-    then again without them to say whose fault it is (dq0w.c's in_way). To do, if the user says so: look at the step
-    asked for first, or search without the bodies first. dq0felled's third game met it as its timing moved, and has its
-    other rats sent off now.
+  - **A walk with a denizen in its way is slow to say so** (found by felledfree, on a 2.0A): **done** 2026-12-27
+    (built/2026-12-27-waysoon.md). "> go left" with a rat there answered "A giant rat is in the way." 4,604,080 cycles
+    after its Enter (D17's first letter there is 1,440,000). It wasn't the way's search, as this said: the character
+    turned and looked before the words, and that look slept half a second for a UI that was waiting for the words. Now
+    the words come first, and a look sleeps only for a UI with something in hand: some 520,000 cycles, 560,000 on a
+    1.8D. A shut door beside the character was as slow, and is mended with it. dq0waysoon tests both.
   - **Two rings, one order** (found by slowlook, on a 2.0A): the world's news for the character (eq) and the denizens'
     (dq: blows, falls, a thing dropped) are read by the UI one ring after the other, so two sentences posted one to
     each, close together, can come out in either order by when the UI looks: against Ti4 at the turns pace. A fight's
