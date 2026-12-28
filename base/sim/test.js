@@ -322,6 +322,12 @@ function listing(tests, c, opt) {
   console.log(c.list.length + ' of ' + tests.length + ' tests would run' + (process.env.RULES ? ' (RULES=' + process.env.RULES + ')' : ''));
 }
 
+// The process ended with this status, once all it has printed is out: a pipe's writes can wait (on Linux, when it's
+// full), and process.exit drops those that do.  OUT: a promise never kept: nothing after it runs
+function leave(code) {
+  return new Promise(() => process.stdout.write('', () => process.stderr.write('', () => process.exit(code))));
+}
+
 async function main(argv) {
   const tests = [...(env.base ? baseTests() : []), ...(env.tests || [])];
   const opt = { seed: 1, verbose: false, names: [], jobs: require('os').cpus().length, one: null, near: [], changed: undefined };
@@ -355,12 +361,12 @@ async function main(argv) {
   if (opt.one) {
     const t = tests.find(x => x.name === opt.one), r = report(t, await (opt.emulator ? runTestOther : runTest)(t, opt), opt, labels());
     console.log(r.text + '\n' + CPU_MARK + cpuMs());           // (Its CPU time: parallel's, taken off)
-    process.exit(r.ok ? 0 : 1);
+    await leave(r.ok ? 0 : 1);
   }
   if (opt.build) (env.build || (() => require('../build.js').buildBoth({ quiet: true })))();
   const c = choose(tests, opt), named = c.list;
-  if (opt.list) { listing(tests, c, opt); process.exit(0); }
-  if (!named.length) { console.log('no test to run: ' + (opt.changed !== undefined ? 'none depends on what\'s changed' : 'none of these')); process.exit(0); }
+  if (opt.list) { listing(tests, c, opt); await leave(0); }
+  if (!named.length) { console.log('no test to run: ' + (opt.changed !== undefined ? 'none depends on what\'s changed' : 'none of these')); await leave(0); }
   const cant = opt.emulator && emulatorOf(opt).skips || (() => null);
   const whyNot = new Map(named.map(t => [t, t.skip || (opt.emulator ? t.jsOnly || cant(t) : null)]));
   const list = named.filter(t => !whyNot.get(t));
@@ -374,7 +380,7 @@ async function main(argv) {
     for (const t of list) if (!its.includes(t)) skipped(t, t.skip20);
     if (await runAll(its, opt, board)) bad++;
   }
-  process.exit(bad ? 1 : 0);
+  await leave(bad ? 1 : 0);
 }
 
 // The tests run on a board, reported, their times noted.  OUT: (a promise) how many failed
@@ -410,4 +416,4 @@ function isRef(r) {
 }
 
 if (require.main === module) main(process.argv.slice(2));
-module.exports = { setup, main, runTest, image, baseImage, choose, selectorOf };
+module.exports = { setup, main, runTest, image, baseImage, choose, selectorOf, leave };
