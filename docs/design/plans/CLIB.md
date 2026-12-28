@@ -3,7 +3,7 @@
 *Built, and its addresses fixed since HydraOS 2.0* (28 December 2026; the design was written on 26 December and tried on a copy
 on the 27th, [section 8](#trial)).  The module `clib` is in the paged ROM, and **the ten C programs of `/rom/bin` and the
 C samples use it** ([section 7](#steps)).  How to use it is in [the C chapter](../../09-programming/c.md#which-c-library).  Every size and time here is measured, in the emulator, on the same programs
-linked both ways; and it has run on the user's board, a 1.8C (28 December, with the release's images).  "Today", further on, is as they were before step 3.
+linked both ways; and it has run on the user's board, a 1.8C (28 December, with the release's first images).  "Today", further on, is as they were before step 3.
 
 Every C program carried its own copy of the library.  `hello` was 5.9K, of which 148 bytes were its own.  A C program has
 30K of RAM for everything, so the 4K to 14K of library in nearly every one is what stops the larger ones growing.  This
@@ -254,7 +254,7 @@ number as it does any text.  An integer's zeros go between its sign or `0x` and 
 * `%#o` of 0 ended the program with `brk`: a byte was left on the 6502's stack.  `%o` of a negative `int` is its
   16 bits (it was written as a `long`).
 * A width below 0 from the arguments (`%*d`) is a `-` and the width; a text's precision can be 0 (`%.*s`).
-* `%#x` of 0 is `0`, as C has it (it was `0x0`: mended after 2.0).  `%p` of a null pointer is still `0x0`.
+* `%#x` of 0 is `0`, as C has it (it was `0x0`: mended a few hours after 2.0 came out, and in its files since).  `%p` of a null pointer is still `0x0`.
 * For the Hydra's numbers (`%N`, `%{x}d`), `0`'s zeros go after a minus sign too.
 
 Both links have it, and none of the table's addresses moved: the C programs in `/rom/bin` and the samples are the same,

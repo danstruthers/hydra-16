@@ -269,7 +269,7 @@ Not on that list, so shown in the emulator alone: a stopped hylang program gone 
 `surf`, with `gridhost.js` and `exportfs -n` ([BROWSE.md](plans/BROWSE.md)).
 
 **The release's own images** ran there too (28 December 2026), the C library in the paged ROM with them: the user's word
-before it was published.
+before it was published.  `prom0.bin` and `prom1.bin` were made again that day, for `printf`'s `%#x` of 0, and those haven't.
 
 The 2.0A's GALs' fuse maps are checked over every input (`board/gal/verify.js`: the decode, the encoder and the SPI's glue
 against the 1.8D logic, U27 against the ROM's pages and the strobes, U29 tick by tick), and its schematic's ERC and

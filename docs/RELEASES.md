@@ -23,6 +23,10 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 
 [Building the board](02-hardware/building.md) says how to program the chips.  The books are PDFs beside these files.
 
+`prom0.bin` and `prom1.bin` were made again a few hours after 2.0 came out (28 December 2026), to mend one small fault in
+C's `printf` ([below](#mended)).  Chips programmed with the first ones are fine as they are: nothing else in them has
+changed, and they work with the same cards and programs.
+
 ### What's new
 
 **The computer**
@@ -75,7 +79,8 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 ### Mended
 
 The faults found in 1.0 and since are too many to list.  Two that a C program may notice: `printf` puts a number's zeros
-after its minus sign (`%05d` of -42 is `-0042`), and takes its flags in any order.
+after its minus sign (`%05d` of -42 is `-0042`), and takes its flags in any order.  And `%#x` of 0 is `0`, not `0x0`: that's
+the one mended in the second `prom0.bin` and `prom1.bin`.
 
 ### What hasn't been tried on a real board
 
@@ -84,6 +89,7 @@ with the ROM's library, the languages' events, the grid on both screens, and the
 emulator:
 
 * the 2.0A board, as none has been made;
+* the second `prom0.bin` and `prom1.bin`: it was the first ones that ran on the board;
 * a hylang program gone on with after a restart, paths longer than 63 characters, and `exportfs -n`.
 
 ## HydraOS 1.0 (October 2026)
