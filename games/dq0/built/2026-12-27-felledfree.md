@@ -64,5 +64,5 @@ Not run: the whole suite, and nothing on a board.
 
 ## Found, not mended
 
-A walk with a denizen in its way is slow to say so: the world searches the way through all the cave twice, 4.25 million
-cycles there. That code is as it was. In OPEN.md, with the speeds.
+A walk with a denizen in its way is slow to say so. This said the world searches the way through all the cave twice; that
+was a guess, and wrong. It was the look before the words: mended the same day, 2026-12-27-waysoon.md.
