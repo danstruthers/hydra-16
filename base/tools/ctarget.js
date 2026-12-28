@@ -17,8 +17,9 @@
 //   task      (dir, objdir, extra): a program's folder with a link of its own (NAME.cfg) built some other way (a game's,
 //             in parts): { objs, cfg, again (out): more of the link's options, to link it once more, or null }; or null
 //   def       the list of what its library has in its paged ROM (clib.def: romlib.js), for rom; none: it has none
-// A program has its own copy of what it uses of the library, or uses the one in the paged ROM: program's kind.
-// It gives { cflags, compile, objects, named, lib, rom, program, clibOf, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home,
+// A program has its own copy of what it uses of the library, or uses the one in the paged ROM: program's kind.  Either is made
+// again first if its sources have changed since it was made (hydra.lib.sum, hydra-rom.lib.sum: current).
+// It gives { cflags, compile, objects, named, inputs, lib, rom, program, clibOf, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home,
 // csources, isC, CC65, LIB }: each below.
 'use strict';
 const fs = require('fs');
@@ -145,11 +146,38 @@ module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include
     return none;
   }
   function lib() {
+    const sum = libSum();                                 // (Before it's made: a change while it is makes it out of date)
+    fs.rmSync(LIB + '.sum', { force: true });
     const objs = both(objects(), core ? core.objects() : []);
     fs.copyFileSync(noneLib(), LIB);
     run(AR65, ['d', LIB, ...CC65_DROPPED.map(m => m + '.o')], root);
     run(AR65, ['r', LIB, ...objs], root);
+    fs.writeFileSync(LIB + '.sum', sum);
+    fresh.lib = true;
     return LIB;
+  }
+
+  // What the library is made of: its sources, all that's in the folders they include from, cc65's own library and the
+  // tools; and this file.  OUT: the files (the base's too)
+  const under = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? under(path.join(d, x.name)) : [path.join(d, x.name)]) : [];
+  function inputs() {
+    const fl = cflags(), dirs = [...fl.cc, ...fl.as].filter((a, i, all) => all[i - 1] === '-I');
+    return [...new Set([...own(), ...dirs.flatMap(under), noneLib(), CC65, CA65, AR65, __filename, ...(core ? core.inputs() : [])])].filter(f => fs.existsSync(f)).sort();
+  }
+  const sumOf = files => { const h = createHash('sha1'); for (const f of files) h.update(path.relative(root, f) + '\0').update(createHash('sha1').update(fs.readFileSync(f)).digest()); return h.digest('hex'); };
+  const libSum = () => sumOf(inputs());
+  const romSum = () => sumOf([...inputs(), def, path.join(SDK, 'hydra.cfg'), ...under(path.join(SDK, 'clib')), LD65, OD65, require.resolve('./romlib.js')].filter(f => fs.existsSync(f)));
+  const isSum = (file, sum) => { try { return fs.existsSync(file) && fs.readFileSync(file + '.sum', 'latin1') === sum(); } catch (e) { return false; } };
+
+  // The library a program's linked with (kind: "own" or "rom") made again if it isn't there, or isn't what its sources are
+  // now: looked at once a run of the build, which makes them first (a `prog` alone after a change to one, say)
+  const fresh = { lib: false, rom: false };
+  function current(kind) {
+    if (!fresh.lib && !isSum(LIB, libSum)) lib();
+    fresh.lib = true;
+    if (kind !== 'rom') return;
+    if (!fresh.rom && !isSum(ROMLIB, romSum)) rom();
+    fresh.rom = true;
   }
 
   // cc65's own parts of the library, each a file (ar65's: OUT/cc65), taken out of none.lib when it isn't the one they
@@ -174,8 +202,12 @@ module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include
     const parts = cc65Parts(noneLib());
     for (const m of CC65_DROPPED) parts.delete(m + '.o');
     for (const o of both(named(), core ? core.named() : [])) parts.set(path.basename(o), o);
-    return romlib({ run: (exe, args) => run(exe, args, root), od65, compile, LD65, AR65 },
+    const usual = !Object.keys(its).length, sum = usual && romSum();
+    if (usual) fs.rmSync(ROMLIB + '.sum', { force: true });
+    const r = romlib({ run: (exe, args) => run(exe, args, root), od65, compile, LD65, AR65 },
       Object.assign({ def, parts, lib: LIB, out: OUT, prelink: path.join(SDK, 'hydra.cfg') }, its));
+    if (usual) { fs.writeFileSync(ROMLIB + '.sum', sum); fresh.rom = true; }
+    return r;
   }
 
   // Which C library a program has: its own copy of what it uses ("own": hydra.lib), or the one in the paged ROM ("rom":
@@ -188,17 +220,16 @@ module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include
     return kind;
   }
 
-  // A C program: dir's .c and .s files, linked with the library (made, if it isn't there) and sdk/c/hydra.cfg into out (a
+  // A C program: dir's .c and .s files, linked with the library (current's) and sdk/c/hydra.cfg into out (a
   // RAM program; its map and labels in objdir, its exports beside it: NAME.exp); or with the folder's own NAME.cfg, if it
   // has one (its overlays, say: files beside out that the cfg names), and then maybe built the system's way (task).
   // extra: more options for cc65.  kind: which library, "own" or "rom" (clibOf: the folder's, if not given).  OUT: its
   // image
   function program(dir, objdir, out, extra = [], kind = clibOf(dir, 'own')) {
-    if (!fs.existsSync(LIB)) lib();
     const name = path.basename(out).replace(/\.hyx$/, ''), own = path.join(dir, path.basename(dir) + '.cfg'), has = fs.existsSync(own), inRom = kind === 'rom';
     if (inRom && !def) throw new Error(name + ': this system has no C library in its paged ROM');
     if (inRom && has) throw new Error(name + ': a program with a link of its own (' + path.basename(own) + ') can\'t use the C library in the paged ROM');
-    if (inRom && !fs.existsSync(ROMLIB)) rom();
+    current(kind);
     const its = has && task ? task(dir, objdir, extra) : null;
     const objs = its ? its.objs : compile(csources(dir), objdir, extra), cfg = its ? its.cfg : has ? own : inRom ? ROMCFG : path.join(SDK, 'hydra.cfg');
     const link = more => run(LD65, ['-C', cfg, '-o', out, '-m', path.join(objdir, name + '.map'),
@@ -257,5 +288,5 @@ module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include
     return fs.readFileSync(out);
   }
 
-  return { cflags, compile, objects, named, lib, rom, program, clibOf, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources, isC, CC65, LIB };
+  return { cflags, compile, objects, named, inputs, lib, rom, program, clibOf, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources, isC, CC65, LIB };
 };

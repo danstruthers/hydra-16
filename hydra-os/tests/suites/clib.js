@@ -111,6 +111,34 @@ function clibLists() {
   return { failures, notes };
 }
 
+// A program linked again after its library's source, or a header of it, changes (../base/tools/ctarget.js's current): a C
+// target of its own (obj/clibstale), its library the base's as built and one function more; opened afresh for each
+// link, as each build.js prog opens it.  OUT: { failures, notes }
+function clibStale() {
+  const OUT = path.join(__dirname, '..', '..', 'obj', 'clibstale'), base = require('../../../base/build.js'), failures = [], LIB = path.join(OUT, 'out', 'hydra.lib');
+  const put = (f, text) => { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.writeFileSync(path.join(OUT, f), text); };
+  const link = () => base.cTarget({ root: OUT, gen: path.join(OUT, 'gen'), out: path.join(OUT, 'out'), include: [path.join(OUT, 'include')], lib: [path.join(OUT, 'lib')],
+    core: { objects: base.C.named, named: base.C.named, inputs: () => [] } }).program(path.join(OUT, 'prog'), path.join(OUT, 'obj'), path.join(OUT, 'prog.hyx'));
+  const gives = n => Buffer.from([0xA2, n >> 8, 0xA9, n & 255]);   // (ldx #>n, lda #<n)
+  const is = (what, n) => { if (!link().includes(gives(n))) failures.push(what + ': the program hasn\'t the library\'s function as it is now'); };
+  fs.rmSync(OUT, { recursive: true, force: true });
+  put('include/stale.h', '#define STALE 0x1234\n');
+  put('lib/stale.c', '#include "stale.h"\nint stale (void) { return STALE; }\n');
+  put('prog/prog.c', 'int stale (void);\nint main (void) { return stale (); }\n');
+  is('made', 0x1234);
+  const time = () => fs.statSync(LIB).mtimeMs, was = time();
+  is('linked again', 0x1234);
+  if (time() !== was) failures.push('nothing changed, and the library was made again');
+  put('include/stale.h', '#define STALE 0x5678\n');
+  is('a header changed', 0x5678);
+  put('lib/stale.c', '#include "stale.h"\nint stale (void) { return STALE + 0x0101; }\n');
+  is('its source changed', 0x5779);
+  fs.rmSync(LIB + '.sum', { force: true });
+  is('not known when it was made', 0x5779);
+  if (!fs.existsSync(LIB + '.sum')) failures.push('a library with no sum of its sources wasn\'t made again');
+  return { failures, notes: [] };
+}
+
 module.exports = {
   tests: [
     {
@@ -213,6 +241,11 @@ module.exports = {
         this.notes = r.notes;
         return r.failures;
       },
+    },
+    {
+      name: 'clibstale', what: 'a C program linked with the library as its sources are now: made again when a source or a header of it has changed since (node build.js prog linked the old one), and not when nothing has',
+      init: 'init', cycles: 3e6, expect: ['POST ok'],
+      check: () => clibStale().failures,
     },
   ],
 };

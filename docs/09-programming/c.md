@@ -178,7 +178,7 @@ ld65 -C sdk/c/hydra.cfg -o hello.hyx hello.o sdk/c/lib/hydra.lib
 ```
 
 `node build.js prog` and these lines give the program a copy of the library of its own.  It can use the one in the ROM
-instead, and be much smaller.
+instead, and be much smaller.  If the library's own sources have changed since it was built, `prog` builds it again first.
 
 ---
 
