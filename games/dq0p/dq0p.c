@@ -473,14 +473,19 @@ static void look_rest (void)
 /* The look giving way to the UI's command in hand at the real paces (the hub's ui_cmd: its answer, the world's, the
 ** UI's words; half a second a look at most; at the turns pace the game waits for the look as it is), a tick at a
 ** time; but not to one waiting for the world's answer that waits for the look
-** (a request of the things but what's carried, the tools, a tool's wear; the world's own, wreq: dq0w.c's waiting);
-** the hub's header in the window after */
+** (a request of the things but what's carried, the tools, a tool's wear; the world's own, wreq: dq0w.c's waiting),
+** nor with the UI done with it but for the world's answer (its command given, all the news told: ui_giving, a line not
+** taken yet ui_keys 2, ui_eq, ui_dq): the world waits on this look for it, the look on the UI, the UI on the world,
+** half a second asleep, all three (a way refused as the character turned to face what's in it, 4.6M cycles,
+** 2026-12-27); the hub's header in the window after */
 unsigned char gw;                               /* (Reset as a look begins: its ticks given) */
 static unsigned char gk;
 void give_way (void)
 {
     hub_map (0);
-    while (HUB->tpr && HUB->ui_cmd && gw < GIVE_WAY && HUB->wreq.state != REQ_POSTED && (HUB->ireq.state != REQ_POSTED ||
+    while (HUB->tpr && HUB->ui_cmd && gw < GIVE_WAY && (HUB->ui_giving || HUB->ui_keys == 2 ||
+           HUB->ui_eq != (unsigned char) HUB->eq_head || HUB->ui_dq != (unsigned char) HUB->dq_head) &&
+           HUB->wreq.state != REQ_POSTED && (HUB->ireq.state != REQ_POSTED ||
            (gk = HUB->ireq.kind) == IO_LIST || gk == IO_TOOLS || gk == IO_WEAR)) {
         ++gw;
         hy_sleep_ticks (1);
