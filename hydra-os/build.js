@@ -8,7 +8,7 @@
 //                          asm.def, idml.def, sha.def)
 //   3. the modules         the C library in the ROM, sdk/c/clib.def -> obj/modules/clib.bin, and obj/sdk/c/hydra-rom.lib and
 //                          hydra-rom.cfg, a C program's link with it (../base/tools/romlib.js; docs/design/plans/CLIB.md:
-//                          only the C library's tests are linked with it yet, clibTests);
+//                          the ROM disk's C programs and the C samples use it, clibTests has a program each way);
 //                          modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
 //                          the test RAM programs, tests/ram/NAME/*.s -> obj/tests/NAME.hyx (sdk/asm/hyx2.cfg); the
 //                          ROM disk's programs (its bin), programs/NAME/*.s -> obj/programs/NAME.hyx; the SDK's
@@ -189,9 +189,10 @@ const generated = say => addon.build && addon.build.generate(KIT, say);
 const { hwtest, readManifest } = base;
 
 // A program's folder built into objdir: a C program, or one in assembly (the base's program: a RAM program, or a bank
-// program if its folder has a file bank).  OUT: its image
-function ramProgram(dir, objdir, defines) {
-  return isC(dir) ? cprog(dir, path.join(objdir, path.basename(dir)), path.join(objdir, path.basename(dir) + '.hyx'))
+// program if its folder has a file bank).  usual: the C library a C program has if its folder doesn't say (ctarget.js's
+// clibOf): "rom" for the ROM disk's and the samples, which are made with the ROM they run on.  OUT: its image
+function ramProgram(dir, objdir, defines, usual = 'own') {
+  return isC(dir) ? cprog(dir, path.join(objdir, path.basename(dir)), path.join(objdir, path.basename(dir) + '.hyx'), [], C.clibOf(dir, usual))
     : base.program(dir, objdir, defines, [...INCLUDES, at('tests', 'mod')]);
 }
 // The test RAM programs (tests/ram/NAME, the add-on's too: obj/tests/NAME.hyx).  OUT: { NAME: its image }
@@ -200,15 +201,14 @@ function testPrograms(defines) {
   for (const d of [at('tests', 'ram'), ...(addon.ram || [])].flatMap(inside)) progs[path.basename(d)] = ramProgram(d, at('obj', 'tests'), defines);
   return progs;
 }
-// The C library's tests' programs linked with its copy in the paged ROM too (obj/clib/rom/NAME.hyx: tests/suites/clib.js runs
-// both), each as its folder's own build is but for that
-const CLIB_TESTS = [at('tests', 'ram', 't_clib'), at('tests', 'ram', 't_bank'), ...['ctest', 'ntest'].map(n => at('sdk', 'c', 'samples', n))];
+// The C library's tests' programs linked the other way too (tests/suites/clib.js runs both): t_clib and t_bank with the
+// library in the paged ROM (obj/clib/rom/NAME.hyx), the samples ctest and ntest with a copy of their own (obj/clib/own)
+const CLIB_TESTS = [['rom', at('tests', 'ram', 't_clib')], ['rom', at('tests', 'ram', 't_bank')], ...['ctest', 'ntest'].map(n => ['own', at('sdk', 'c', 'samples', n)])];
 function clibTests() {
-  const out = at('obj', 'clib', 'rom');
-  for (const d of CLIB_TESTS) {
-    const n = path.basename(d), own = exportsOf.get(n);
-    cprog(d, path.join(out, n), path.join(out, n + '.hyx'), [], 'rom');
-    if (own) exportsOf.set(n, new Set([...own].filter(x => exportsOf.get(n).has(x))));   // (Its children have to suit both)
+  for (const [kind, d] of CLIB_TESTS) {
+    const n = path.basename(d), out = at('obj', 'clib', kind), had = exportsOf.get(n);
+    cprog(d, path.join(out, n), path.join(out, n + '.hyx'), [], kind);
+    if (had) exportsOf.set(n, new Set([...had].filter(x => exportsOf.get(n).has(x))));   // (Its children have to suit both)
   }
 }
 // The games (the add-on's programs, ../games/NAME: on the SD card), each a C program, and its make.js's data files, if it has one; then each
@@ -360,7 +360,7 @@ function build(opt = {}) {
 
   // The C library (the C programs need it), the modules, the test modules and the test RAM programs
   clib();
-  const ram = (dir, objdir) => ramProgram(dir, objdir, defines);
+  const ram = (dir, objdir) => ramProgram(dir, objdir, defines, 'rom');
   const modules = {}, tests = {}, programs = {}, samples = {};
   mkdir(at('obj', 'modules'));                          // The base's modules (storage, kdev, ser, wozmon) as HydraOS's too:
   for (const [n, data] of Object.entries(baseBuilt.modules)) {  //   in obj/modules with its own, for the tools that read them

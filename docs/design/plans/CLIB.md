@@ -1,22 +1,24 @@
 ## **One C library, in the ROM**
 
-*Being built: steps 1 and 2 of 5 are done* (28 December 2026; the design was written on 26 December and tried on a copy
-on the 27th, [section 8](#trial)).  Every size and time here is measured, in the emulator, with today's programs linked both
-ways.  The module `clib` is in the paged ROM and programs can be linked with it, but **only the C library's own tests
-are yet** ([section 7](#steps)).
+*Being built: steps 1 to 3 of 5 are done* (28 December 2026; the design was written on 26 December and tried on a copy
+on the 27th, [section 8](#trial)).  The module `clib` is in the paged ROM, and **the ten C programs of `/rom/bin` and the
+C samples use it** ([section 7](#steps)).  Every size and time here is measured, in the emulator, on the same programs
+linked both ways; none of it has run on a board yet.  "Today", further on, is as they were before step 3.
 
-Every C program carries its own copy of the library.  `hello` is 5.9K, of which 148 bytes are its own.  A C program has
+Every C program carried its own copy of the library.  `hello` was 5.9K, of which 148 bytes were its own.  A C program has
 30K of RAM for everything, so the 4K to 14K of library in nearly every one is what stops the larger ones growing.  This
 puts one copy in the paged ROM, where every C program can see it.
 
 **In short:**
 
 * **A library module, `clib`**, one 16K bank.  A C program keeps that bank at `$A000` for as long as it runs, and calls
-  it with a plain `jsr`.  C programs use neither that address nor their paged ROM bank register today.
-* **What it gives**: 4.8K to 10.6K more RAM in each of HydraOS's ten C programs; 84K less on the ROM disk, so the ROM
-  takes four banks fewer with `clib`'s own counted; and programs that start in half to three quarters of the time.
-* **What it costs**: a program's own work is some 3% slower.  The library's entries, and 768 bytes of a program's RAM,
-  are fixed for good once programs outside the ROM rely on them.  And a second way to link has to be tested.
+  it with a plain `jsr`.  C programs used neither that address nor their paged ROM bank register before.
+* **What it gives**: 4.9K to 10.8K more RAM in each of HydraOS's ten C programs; 85,000 bytes less on the ROM disk, so
+  the ROM takes four banks fewer with `clib`'s own counted; and programs that start in half to three quarters of the
+  time.
+* **What it costs**: a program's own work is some 3% slower, which its quicker start makes up for in a job of up to 2 or 3
+  seconds.  The library's entries, and 768 bytes of a program's RAM, are fixed for good once programs outside the ROM
+  rely on them.  And a second way to link has to be tested.
 * **It works**: all ten programs, the samples tried and the C library's own tests ran with it on both boards, with the
   same results as today.  The danger looked for, a signal that comes while another library's bank is at `$A000`, was made
   to happen: it breaks a program with today's `signal.s`, and does nothing wrong with six lines added to it.
@@ -31,41 +33,41 @@ puts one copy in the paged ROM, where every C program can see it.
 
 "File" is the program as loaded.  "RAM" is what's left for its heap and its C stack, from the end of its variables.
 
-| Program | File today | File then | RAM today | RAM then | More |
+| Program | File before | File now | RAM before | RAM now | More |
 | :-- | --: | --: | --: | --: | --: |
-| `bankrun` | 14,069 | 3,037 | 15,874 | 26,521 | 10,647 |
-| `calc` | 13,617 | 6,759 | 2,847 | 9,319 | 6,472 |
-| `db` | 20,382 | 9,841 | 8,404 | 18,769 | 10,365 |
-| `diff` | 16,837 | 8,434 | 9,287 | 17,329 | 8,042 |
-| `dis` | 21,464 | 11,527 | 6,593 | 16,178 | 9,585 |
-| `edit` | 25,597 | 20,217 | 2,307 | 7,147 | 4,840 |
-| `fat` | 14,748 | 6,664 | 11,667 | 19,390 | 7,723 |
-| `grep` | 14,243 | 6,277 | 13,920 | 21,533 | 7,613 |
-| `sed` | 21,912 | 13,603 | 6,024 | 13,790 | 7,766 |
-| `sort` | 11,596 | 3,135 | 18,186 | 26,293 | 8,107 |
-| Samples: `hello` | 5,966 | 488 | 24,137 | 29,208 | 5,071 |
-| `philo` | 14,354 | 5,623 | 14,788 | 23,334 | 8,546 |
-| `jukebox` | 8,591 | 1,276 | 21,322 | 28,420 | 7,098 |
-| `ctest` | 22,335 | 12,143 | 6,266 | 16,282 | 10,016 |
-| `code` (calls the system itself) | 1,264 | 412 | 29,159 | 29,284 | 125 |
+| `bankrun` | 14,088 | 2,928 | 15,855 | 26,630 | 10,775 |
+| `calc` | 13,639 | 6,650 | 2,825 | 9,428 | 6,603 |
+| `db` | 20,370 | 9,732 | 8,416 | 18,878 | 10,462 |
+| `diff` | 16,823 | 8,325 | 9,301 | 17,438 | 8,137 |
+| `dis` | 21,484 | 11,418 | 6,573 | 16,287 | 9,714 |
+| `edit` | 25,597 | 20,108 | 2,307 | 7,256 | 4,949 |
+| `fat` | 14,734 | 6,555 | 11,681 | 19,499 | 7,818 |
+| `grep` | 14,231 | 6,168 | 13,932 | 21,642 | 7,710 |
+| `sed` | 21,891 | 13,486 | 6,045 | 13,907 | 7,862 |
+| `sort` | 11,584 | 3,026 | 18,198 | 26,402 | 8,204 |
+| Samples: `hello` | 5,984 | 379 | 24,119 | 29,317 | 5,198 |
+| `philo` | 14,340 | 5,514 | 14,802 | 23,443 | 8,641 |
+| `jukebox` | 8,577 | 1,167 | 21,336 | 28,529 | 7,193 |
+| `ctest` | 22,321 | 12,032 | 6,280 | 16,393 | 10,113 |
+| `code` (calls the system itself) | 1,264 | 303 | 29,159 | 29,393 | 234 |
 
-`calc`, `edit`, `sed` and `dis` are the ones near their limit today.  The ten together go from 174K to 89K, the sixteen
-samples from 200K to 90K.
+`calc`, `edit`, `sed` and `dis` were the ones near their limit.  The ten together went from 174,441 bytes to 88,396, and
+the sixteen samples from 200,015 to 87,997.
 
 **Times**, from Return to the next prompt, in milliseconds.  27 of them (2.0A) are the shell's own.
 
-| Typed at `rc` | 2.0A today | 2.0A then | 1.8D today | 1.8D then |
+| Typed at `rc` | 2.0A before | 2.0A now | 1.8D before | 1.8D now |
 | :-- | --: | --: | --: | --: |
-| `hello` | 96 | 46 | 196 | 95 |
-| `sort` of an empty file | 181 | 105 | 371 | 216 |
-| `grep` of an empty file | 208 | 138 | 429 | 283 |
-| `dis -h` (its usage) | 266 | 177 | 545 | 362 |
-| `sort` of 300 lines, 9.3K | 1,409 | 1,364 | 2,893 | 2,800 |
-| `grep` of the same | 1,315 | 1,281 | 2,700 | 2,629 |
-| `sed` of the same | 2,275 | 2,265 | 4,669 | 4,648 |
+| `hello` | 97 | 47 | 199 | 96 |
+| `sort` of an empty file | 178 | 99 | 365 | 205 |
+| `grep` of an empty file | 207 | 134 | 424 | 275 |
+| `dis -h` (its usage) | 266 | 176 | 546 | 360 |
+| `sort` of 300 lines, 9.3K | 1,415 | 1,369 | 2,906 | 2,811 |
+| `grep` of the same | 1,322 | 1,291 | 2,713 | 2,647 |
+| `sed` of the same | 2,278 | 2,277 | 4,676 | 4,671 |
 
 A program that starts and stops gains the most.  In a long job the extra jump on each call shows: 2 to 3% on `sort`,
-`grep`, `sed` and `diff`, so a job of more than 2 to 3 seconds (2.0A) ends a little later than today.
+`grep`, `sed` and `diff`, so a job of more than 2 to 3 seconds (2.0A) ends a little later than before.
 
 ---
 
@@ -137,9 +139,9 @@ tests now ([section 7](#steps)):
 5. **A `FILE*` of 0**, as `fopen` gives for a file it can't open, used all the same.  Its flags were then read at address
    1, which is `$01`, the task's paged ROM bank.  For a program with its own library that's 0, "not open", so each call
    gave an error and no harm was done.  With `clib` it's the library's bank, 35 now, whose bits say "open": `fputs`
-   prints on the console, and `fclose` writes 0 there, which takes the library away.  *Tried: a small program with both links.  The first gave -1 each time
-   and ended as it should; the other stopped with `brk`.*  So the library's `stdio` refuses 0 itself, in both links
-   (`hyfflags.s`), with an `ungetc` of its own in place of cc65's.  Of the 27 programs
+   prints on the console, and `fclose` writes 0 there, which takes the library away.  *Tried: a small program with both
+   links.  The first gave -1 each time and ended as it should; the other stopped with `brk`.*  So the library's `stdio`
+   refuses 0 itself, in both links (`hyfflags.s`), with an `ungetc` of its own in place of cc65's.  Of the 27 programs
    whose size that changed, 17 came out 12 to 21 bytes smaller and 10 came out 18 to 22 larger.
 
 ---
@@ -199,7 +201,7 @@ or newer than the ROM.  **None of this binds us until a release says programs ma
 | `$A000` | The program's | The library's |
 | For | Programs that use `$A000`; other systems | Everything else |
 
-The build is to use the second for `/rom/bin` and the samples (step 3) unless a program's folder says otherwise: a file
+The build uses the second for `/rom/bin` and the samples unless a program's folder says otherwise: a file
 `clib` in it, with the word `own` or `rom`.  `node build.js prog DIR` goes by that file too, and links with `hydra.lib`
 without one.  A program with a link of its own (`NAME.cfg`) can't have `rom`, and the build says so.  **For your own
 programs I'd keep `hydra.lib` the default for the first release**, so that a program you give someone runs on their
@@ -226,21 +228,36 @@ Each can be stopped after, and leaves the build and the tests passing.
 | --: | :-- | :-- | :-- |
 | 1 | *Done, 28 December.*  `clib.def`; the build makes the bank, the table, `hydra-rom.lib` and its link file, with `clib` second in `rom.txt`.  No program uses it yet | Every other file as it was, byte for byte; the build fails if the bank or its RAM overflows, or an old entry or name has moved | Medium |
 | 2 | *Done, 28 December.*  `stdio` refusing a `FILE*` of 0; the second `crt0`, with its check and messages; `signal.s`'s six lines; exports with the whole table.  The C library's tests linked both ways | The tests' programs run both ways on both boards; the signals of section 3, and a ROM with an older `clib` and with none, as tests | Medium |
-| 3 | The ten programs of `/rom/bin` and the samples | Their tests, and the RAM and times of section 1 | Small |
-| 4 | The documents: how to choose, the four places, the RAM's map | The books' own checks | Small |
+| 3 | *Done, 28 December.*  The ten programs of `/rom/bin` and the samples | Their tests, and the RAM and times of section 1 | Small |
+| 4 | The documents: how to choose, the five places, the RAM's map; `hydra-rom.lib` and `hydra-rom.cfg` in the SDK, `bin/sdk/c` | The books' own checks | Small |
 | 5 | Later: say in a release that the table is fixed, and make it the usual way for your own programs | A checksum of the released table, in `clib.def` | Small |
+
+**Step 3, as built:**
+
+* **The change is one word** in `hydra-os/build.js`: which library a folder has if it doesn't say.  It's the ROM's for
+  `hydra-os/programs` and the C samples (the games' `harn` too), and its own copy for the rest: the tests' programs, the
+  games, and `node build.js prog`.  No program's source changed, and none needed a file `clib`.
+* **The ROM is 89 of its 96 banks**, from 94.  The ROM disk's files are 642,919 bytes, from 728,356.
+* **The ROM and the card go together from here.**  The new card's C samples need a ROM with `clib`; on an older one they
+  say so and stop.  The old card's work with the new ROM.  *Tried, both:* `hello`, `ctest` and `race` of each kind, with
+  the ROMs of this step, of steps 1 and 2, and of the day before.
+* **The tests**: the 111 that run one of these programs or see the ROM's layout, on both boards.  Between them they run
+  all ten programs and all sixteen samples.  The test `csdkrom` became `csdkown`: the card's `ctest` and `ntest` have the
+  ROM's library now, so it's the copy with its own that's linked besides (`obj/clib/own`).
+* **The books are behind** until step 4: `mods`, `df` and `du /rom/lib` show other numbers now.
 
 **Step 2, as built:**
 
 * `base/sdk/c/clib/crt0.s` is the second start, 231 bytes with its header.  `hello` is 379 bytes with it (the trial's was
   488), and 5,984 with its own library.
 * `signal.s` is one source for both links; `romlib.js` assembles it a second time for the ROM's.
-* **The C library's tests run both ways**: the build links `t_clib`, `t_bank`, `ctest` and `ntest` with the ROM's library
-  too (`obj/clib/rom`), from the same sources.  The tests are `cargsrom`, `cfilesrom`, `csignalrom`, `csdkrom` and
-  `cbankrom`, beside `cargs`, `cfiles`, `csignal`, `c`, `cnum` and `bankprog`.
+* **The C library's tests run both ways**: the build links `t_clib`, `t_bank`, `ctest` and `ntest` both ways, from the
+  same sources.  The tests are `cargs`, `cfiles`, `csignal`, `bankprog` and `csdkown` with a program's own copy, and
+  `cargsrom`, `cfilesrom`, `csignalrom`, `cbankrom`, `c` and `cnum` with the ROM's.
 * **The five places**, each in one of those: 150 signals to a program working with the numbers, whose handler prints
   (with the `signal.s` of the other link, that test fails: 1,024 wrong results); `atexit`'s functions and `abort`;
-  children in banks, with an exports file that lists the whole table; a `putchar` of the program's own; and a `FILE*` of 0 given to all of `stdio`.
+  children in banks, with an exports file that lists the whole table; a `putchar` of the program's own; and a `FILE*` of
+  0 given to all of `stdio`.
 * **The ROMs that can't run one**: `cromnone` (no `clib`) and `cromold` (one entry fewer).
 * The emulator's guards know both builds of a program, so they watch the C stack in either.
 
@@ -248,16 +265,16 @@ Each can be stopped after, and leaves the build and the tests passing.
 
 * [`hydra-os/sdk/c/clib.def`](../../../hydra-os/sdk/c/clib.def) is the list, and says its own rules.
   `base/tools/romlib.js` makes the rest from it, and `base/sdk/c/clib` has the library's start and the bank's link.
-* **Nothing else changed** in that step.  Of 2,303 files the build makes, the programs, the bank programs, the SD card's image and the
-  game's ROM are the same byte for byte, and so are the 22 modules that were in the ROM before.  Only the ROM's three
-  images differ (and a date inside a few of the build's own files).
+* **Nothing else changed** in that step.  Of 2,303 files the build makes, the programs, the bank programs, the SD card's
+  image and the game's ROM are the same byte for byte, and so are the 22 modules that were in the
+  ROM before.  Only the ROM's three images differ (and a date inside a few of the build's own files).
 * **The build stops**, and says which line, when an entry is gone or out of its place, a variable has moved, a name isn't
   the library's, a part in the ROM has a name the list doesn't, or the bank or its RAM is too full.  The test `clibrom`
   tries each with a changed list.
 * **It adds about a second** to a build.  The names' parts are made many at a time, and kept until the list or the
   library changes.  There's one for each part of the library, so that a program with a `putchar` of its own can still be
   linked, and one for all of the compiler's own.
-* **The ROM is fuller until step 3**: 94 of its 96 banks, from 93.  The programs' own copies go then.
+* **The ROM was fuller until step 3**: 94 of its 96 banks, from 93.
 * **One thing the build can't see**: two entries' names swapped in the list by hand, both still in their places.  Hence
   the checksum in step 5, when the table is fixed.
 
@@ -299,7 +316,7 @@ changed.
 
 ### **10. Yours to decide**
 
-1. **Build it now?**  *Yes (28 December): steps 1 and 2 are built.*
+1. **Build it now?**  *Yes (28 December): steps 1 to 3 are built.*
 2. **The set**: 222 parts with 906 bytes free, as built, or fewer parts and more room.  It can still change until a
    release fixes it.
 3. **The usual way to link your own programs**: as today at first, or the ROM at once.

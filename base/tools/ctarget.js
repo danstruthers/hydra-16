@@ -18,8 +18,8 @@
 //             in parts): { objs, cfg, again (out): more of the link's options, to link it once more, or null }; or null
 //   def       the list of what its library has in its paged ROM (clib.def: romlib.js), for rom; none: it has none
 // A program has its own copy of what it uses of the library, or uses the one in the paged ROM: program's kind.
-// It gives { cflags, compile, objects, named, lib, rom, program, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources,
-// isC, CC65, LIB }: each below.
+// It gives { cflags, compile, objects, named, lib, rom, program, clibOf, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home,
+// csources, isC, CC65, LIB }: each below.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -257,5 +257,5 @@ module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include
     return fs.readFileSync(out);
   }
 
-  return { cflags, compile, objects, named, lib, rom, program, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources, isC, CC65, LIB };
+  return { cflags, compile, objects, named, lib, rom, program, clibOf, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources, isC, CC65, LIB };
 };

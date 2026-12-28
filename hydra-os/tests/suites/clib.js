@@ -127,9 +127,9 @@ module.exports = {
       ...at(signals('main\'s'), 'rom')
     },
     {
-      name: 'csdkrom', what: 'the C SDK\'s test (ctest) and the numbers\' (ntest) linked with the C library in the paged ROM',
-      init: 't_rc', cycles: 600e6, clib: 'rom',
-      pc: { files: { 'ctest.hyx': built('ctest.hyx', 'rom'), 'ntest.hyx': built('ntest.hyx', 'rom') } },
+      name: 'csdkown', what: 'the C SDK\'s test (ctest) and the numbers\' (ntest) linked with a copy of the C library of their own (obj/clib/own), as the SD card\'s aren\'t (the tests c and cnum run those)',
+      init: 't_rc', cycles: 600e6, clib: 'own',
+      pc: { files: { 'ctest.hyx': built('ctest.hyx', 'own'), 'ntest.hyx': built('ntest.hyx', 'own') } },
       machine: { input: ['cp /pc/ctest.hyx /ram/ctest; cp /pc/ntest.hyx /ram/ntest; cd /ram; echo copied', './ctest a \'b c\'', './ntest'].map(l => '\u0101' + l + '\r').join('') },
       expect: ['\nctest: 0 failed\n%', '\nntest: 0 failed\n%'],
       sdcard: true
