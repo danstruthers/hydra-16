@@ -268,6 +268,9 @@ Not on that list, so shown in the emulator alone: a stopped hylang program gone 
 63 characters, and Dingus Quest Zero on 2.0.  Newer than that try, and not yet on a board: a host's folders in `textsurf` and
 `surf`, with `gridhost.js` and `exportfs -n` ([BROWSE.md](plans/BROWSE.md)).
 
+**The release's own images** ran there too (28 December 2026), the C library in the paged ROM with them: the user's word
+before it was published.
+
 The 2.0A's GALs' fuse maps are checked over every input (`board/gal/verify.js`: the decode, the encoder and the SPI's glue
 against the 1.8D logic, U27 against the ROM's pages and the strobes, U29 tick by tick), and its schematic's ERC and
 netlist are checked; its PCB and the memory card's (`board/MemoryModuleCard`) are routed (2026-12-22).  None has been

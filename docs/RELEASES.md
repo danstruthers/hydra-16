@@ -79,11 +79,11 @@ after its minus sign (`%05d` of -42 is `-0042`), and takes its flags in any orde
 
 ### What hasn't been tried on a real board
 
-HydraOS 2.0 has run on a 1.8C board: the start, the hardware test, an SD card, the serial port at 115200, the languages'
-events, the grid on both screens, and the PC tools.  These have run only in the emulator:
+HydraOS 2.0 has run on a 1.8C board: the start, the hardware test, an SD card, the serial port at 115200, C programs
+with the ROM's library, the languages' events, the grid on both screens, and the PC tools.  These have run only in the
+emulator:
 
 * the 2.0A board, as none has been made;
-* the C library in the ROM, and C's `printf` as it is now;
 * a hylang program gone on with after a restart, paths longer than 63 characters, and `exportfs -n`.
 
 ## HydraOS 1.0 (October 2026)
