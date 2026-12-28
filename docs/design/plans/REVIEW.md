@@ -1016,7 +1016,7 @@ Asked and answered on 26 December 2026.
 | 9 | `bind`, `mount`, `unmount`, `newns` | Programs in `/rom/bin`, for the room rc needs |
 | 10 | `round` | **Halves away from zero everywhere**: the numbers library takes danlang's rule, and HyBASIC's `CINT` with it, though QuickBASIC's differs |
 | 11 | Utilities | All eight of [7.2](#u2), after the faults and the merge.  (Built, 27 December 2026) |
-| 12 | One C library in the ROM | A design to be written now, after the merge's plan; nothing built yet |
+| 12 | One C library in the ROM | A design to be written now, after the merge's plan; nothing built yet.  (Written: [CLIB.md](CLIB.md); tried on a copy of the tree, 27 December 2026) |
 | 13 | The emulator in danlang | To danlang's repository; new hardware isn't added to it here.  (Done, 27 December 2026: its folder `hydra/`; the Hydra's tests still run in it, by `sim/test.js --emulator`) |
 
 The faults were fixed on a branch of their own from `reborn`, a commit for each group ([Part 15](#mended)).
