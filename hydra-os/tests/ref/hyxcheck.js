@@ -10,7 +10,7 @@
 //   -n N       N expressions (default 2500)
 //   --seed S   the generator's seed (default 2100)
 //   --keep DIR the program and both outputs written to DIR (x.dl, danlang.out, hylang.out)
-//   DANLANG    danlang's program (default: $DANLANG, or the Release build of ../danlang): its branch with the
+//   DANLANG    danlang's program (default: $DANLANG, or the newest build of ../danlang: danlang.js): one with the
 //              numbers (feature/numbers on)
 'use strict';
 const { execFileSync } = require('child_process');
@@ -29,7 +29,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (argv[i] === '--keep') opt.keep = argv[++i];
   else opt.dl = argv[i];
 }
-const dl = opt.dl || process.env.DANLANG || path.join(__dirname, '..', '..', '..', '..', 'danlang', 'bin', 'Release', 'net6.0', process.platform === 'win32' ? 'danlang.exe' : 'danlang');
+const dl = require('./danlang.js').program(opt.dl);
 const dir = opt.keep || fs.mkdtempSync(path.join(os.tmpdir(), 'hyx'));
 fs.mkdirSync(dir, { recursive: true });
 

@@ -48,7 +48,7 @@ const rules = [
   // The references the number system's checked against (numref.js makes the math library's constants too), and what checks by them
   [/^hydra-os\/tests\/ref\/(numref|numfmt)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
   ['hydra-os/tests/ref/fnumxcheck.js', ['word:FNUMQ']],
-  [/^hydra-os\/tests\/ref\/(callxcheck|hyxcheck|numxcheck)\.js$/, ['none']],   // (Run by hand)
+  [/^hydra-os\/tests\/ref\/(callxcheck|danlang|hyxcheck|numxcheck)\.js$/, ['none']],   // (Run by hand)
   ['hydra-os/tests/', ['*']],
   // HydraOS's ROM: the modules every boot runs (init, the shell, the drivers' tasks) every test's; the languages and
   // the libraries their tests', and the layout's

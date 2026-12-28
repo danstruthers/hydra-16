@@ -742,7 +742,7 @@ can't catch a fault in them.  With the disk there, HydraOS's tests of them can m
 | Tests of the game that wrap the processor lose the fast core | 341 s of 5,094 | Not done: eight files there |
 | The two processor cores are never compared by a machine | `reborn/sim/tools/boardcheck.js`, 48 s; they agree today | Not done.  Add it to the checks on GitHub |
 | hylang's speed budgets are 6 to 26 times too loose: they'd pass with no compiled code at all | `reborn/tests/tests.js:18180` | Not done |
-| Two number checkers look for danlang's old build, and report false differences | `numxcheck.js:16`, `hyxcheck.js:32` | Not done |
+| Two number checkers look for danlang's old build, and report false differences | `numxcheck.js:16`, `hyxcheck.js:32` | **Done** (28 December 2026): `tests/ref/danlang.js` finds danlang's newest build, and refuses one older than its source |
 | The emulator in danlang is run by nobody | `reborn/sim/dl`, 2,590 lines | Yours to decide: keep it here, or move it to danlang as an example.  **Moved** (27 December 2026): danlang's `hydra/` |
 
 HydraOS's own tests, without the game's, would take about 80 seconds.
