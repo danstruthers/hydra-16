@@ -23,6 +23,9 @@ static const struct { const char* format; int value; const char* want; } ints[] 
     { "%+.3d", 42, "+042" },          { "%.4x", 0xFF, "00ff" },         { "%#8.4x", 0xFF, "  0x00ff" },
     { "%.2u", 7, "07" },              { "%#o", 8, "010" },              { "%#o", 0, "0" },
     { "%o", -42, "177726" },          { "%05c", 'x', "0000x" },
+    { "%#x", 0, "0" },                { "%#X", 0, "0" },                { "%#06x", 0, "000000" },
+    { "%#4x", 0, "   0" },            { "%#.4x", 0, "0000" },           { "%#.0x|", 0, "|" },
+    { "%#x", 256, "0x100" },          { "%p", 0, "0x0" },               { "%p", 0x7F00, "0x7f00" },
 };
 static char s[340];
 static unsigned bad;
@@ -52,6 +55,8 @@ int main (void)
              3, -42, -1, -42);
     is ("longs, and * for a width or a precision", -42,
         "-2147483648 -00000000001 -0000000042   -42 -42   -42  | -042 -42");
+    sprintf (s, "%#lx %#lx %#lX", 0L, 0x10000L, 0xAB000000L);
+    is ("longs, %#lx", 0, "0 0x10000 0XAB000000");
     sprintf (s, "%5s|%-5s|%.2s|%.0s|%.*s|%.*s|%5.1s", "abc", "abc", "abc", "abc", 0, "abc", -1, "abc", "abc");
     is ("text", 0, "  abc|abc  |ab|||abc|    a");
     i = sprintf (s, "%0300d", -42);                     /* (More zeros than a byte counts) */

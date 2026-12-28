@@ -31,7 +31,8 @@ HydraOS's `printf` is one: it's the base's (`lib/printf.inc`), and writes the Hy
 there are none of those, and, as in cc65 anywhere, no floating point.
 
 The base's `printf` is cc65's, with an integer's zeros put right: `%05d` of -42 is `-0042` (cc65 has `00-42`), a
-precision gives at least so many digits, `-` wins over `0`, and the flags come in any order.  `scanf` is cc65's.
+precision gives at least so many digits, `-` wins over `0`, and the flags come in any order.  `%#x` of 0 is `0` (cc65 has
+`0x0`).  `scanf` is cc65's.
 
 There's no console screen for `conio.h` (a program that uses it doesn't link), and no shell for `system` to give a line to
 (it always gives -1): `hy_spawn` starts a program.

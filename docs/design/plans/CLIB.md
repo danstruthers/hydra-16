@@ -254,6 +254,7 @@ number as it does any text.  An integer's zeros go between its sign or `0x` and 
 * `%#o` of 0 ended the program with `brk`: a byte was left on the 6502's stack.  `%o` of a negative `int` is its
   16 bits (it was written as a `long`).
 * A width below 0 from the arguments (`%*d`) is a `-` and the width; a text's precision can be 0 (`%.*s`).
+* `%#x` of 0 is `0`, as C has it (it was `0x0`: mended after 2.0).  `%p` of a null pointer is still `0x0`.
 * For the Hydra's numbers (`%N`, `%{x}d`), `0`'s zeros go after a minus sign too.
 
 Both links have it, and none of the table's addresses moved: the C programs in `/rom/bin` and the samples are the same,

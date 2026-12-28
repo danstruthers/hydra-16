@@ -6,8 +6,8 @@
 ; Altered for the Hydra-16 (the C library, sdk/c/README.md).  C's conversions are cc65's, but for an integer's zeros,
 ; which are C's (HaveInt): 0's and a precision's go between its sign or 0x and its digits (cc65 put them before the
 ; sign, and cut the digits to the precision); a precision turns 0 off, and so does -.  The flags may come in any order.
-; A width from the arguments below 0 is a - and the width, and a precision below 0 none.  (%#x of 0 is 0x0, as cc65's
-; was, where C has 0.)
+; A width from the arguments below 0 is a - and the width, and a precision below 0 none.  %#x of 0 is 0 (cc65 had 0x0);
+; %p of a null pointer is still 0x0.
 ;
 ; _printf.s is this, and a system's own _printf.s can be this and more: with PRINTF_NUMBERS set before it's included, a
 ; base in braces after the % (ReadBase), %N (NumArg) and an integer in a base (IntSigned, IntUnsigned) go to routines
@@ -695,7 +695,7 @@ CheckPointer:
         cmp     #'p'
         bne     CheckString
 
-; It's a pointer. Use %#x conversion
+; It's a pointer. Use %#x conversion (AltForm's 1 here, $FF for a #: IsHex)
 
         ldx     #0
         stx     IsLong                  ; IsLong = 0;
@@ -741,15 +741,25 @@ CheckHex:
 ; Hexadecimal integer
 
 IsHex:  pha                             ; Save the format spec
-        lda     AltForm
-        beq     @L1
-        lda     #'0'
+        jsr     GetUnsignedArg          ; Get argument as an unsigned long
+        ldy     AltForm                 ; Alternative form?
+        beq     @L1                     ; Jump if no
+        pha                             ; Save low byte of value
+        bpl     @Pre                    ; (%p's: 0x whatever the value)
+        stx     tmp1
+        ora     tmp1
+        ora     sreg
+        ora     sreg+1                  ; Check if value != 0
+        bne     @Pre
+        stz     AltForm                 ; 0 has no 0x: it's %x of it
+        beq     @Low                    ; Branch always
+@Pre:   lda     #'0'
         jsr     PutBuf
         lda     #'X'
         jsr     PutBuf
+@Low:   pla                             ; Restore low byte
 
-@L1:    jsr     GetUnsignedArg          ; Get argument as an unsigned long
-        ldy     #16                     ; Load base
+@L1:    ldy     #16                     ; Load base
         jsr     ultoa                   ; Push arguments, call _ultoa
 
         pla                             ; Get the format spec
