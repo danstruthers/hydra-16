@@ -2401,6 +2401,29 @@ module.exports = {
       sdcard: true
     },
     {
+      name: 'dq0pcround', near: ['fight', 'denizens'], what: "Dingus Quest Zero's character felled at its prompt, nothing in hand, and come round in shock: free again (dq0pcfelled's find, 2026-12-27: a hostile rat beside it, too shocked to fight on, the world took it for idle still and never told the UI it was free, its E_READY; every line after was held for good, the quit too): dq0pcfelled's way to the rats at seed 5, the menacing pace, the character frail (any wound's shock roll fails), one rat put before it hostile as inventory's typed, its first bite rigged to land and every other to miss; no line typed till the black-out's told, then a look at the prompt that comes as it's come round, answered, and the quit taken",
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo att str 1 >> /ram/c.hm', 'echo att sta 1 >> /ram/c.hm', 'echo att wil 1 >> /ram/c.hm', 'echo att end 1 >> /ram/c.hm',
+        'dq0 -p m -s 5 -c /ram/c.hm -k sword -T', 'd', 'wait', 'go right', 'inventory'] })) },
+      start(m) {
+        dq0Scene(m, [{ g: 1, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0),   // (A rat before it, the others
+          rig: [{ kind: 'ATTACK', actor: -1, faces: [99, 1] }, { kind: 'ATTACK', uses: 1, faces: [1, 99, 3, 60] }, { kind: 'ATTACK', faces: [99, 99] },   //   far off: its first bite a minor
+            { kind: 'ROUSE', actor: -1, faces: [1, 6] }] }]);   //   wound, every other a miss; come round at its first shock roll, in shock by the next)
+        dq0OnWords(m, [{ g: 1, line: 'inventory', n: 1, words: 'Everything goes black.', call: () => m.acia.type(dq0Typed(['look', 'quit', 'echo $status'])) }]);   // (Each at a prompt from then on)
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], A = dq0Answers(m.out), inv = A.find(x => x.cmd === 'inventory'), look = A.find(x => x.cmd === 'look'), s = dq0Story(out);
+        const at = s.indexOf('goes black.');
+        if (!inv || !/Everything goes black\./.test(inv.text)) f.push('not felled at the prompt after its inventory: ' + (inv ? inv.text.slice(-300) : 'none'));
+        else if (/You (?:turn to|strike|fight back)/.test(inv.text.slice(0, inv.text.indexOf('Everything goes black')))) f.push('fighting as it was felled, not idle at its prompt: the case not met: ' + inv.text.slice(-300));
+        if (at >= 0 && !/ SHOCK/.test(s.slice(at))) f.push('not in shock as it came round: the case not met');
+        if (!look || !/You can see|You are /.test(look.text)) f.push('come round, its look not answered: ' + (look ? look.text.slice(0, 300) : 'no prompt for it'));
+        return f;
+      },
+      sdcard: true
+    },
+    {
       name: 'dq0numb', near: ['fight', 'time'], what: "Dingus Quest Zero's long task stopped as the character lies senseless, untold (WORLD-MODEL.md's B3: the senseless sense nothing; dice2's find, dq0hoard's \"You stop waiting.\" three times after the black-out, fix3, 2026-11-25): dq0pcfelled's way to the rats at seed 5, the character frail (any wound's shock roll fails), waiting a minute as a rat is put before it, hostile, its bites rigged to land: felled as it waits (\"Everything goes black.\"), its wait stopped by the world (E_TASK's stop, the command dropped), and no stop told after the black-out (tests/lib/dq0inv.js's numb, every test's)",
       init: 't_rc', cycles: 1500e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo att str 1 >> /ram/c.hm', 'echo att sta 1 >> /ram/c.hm', 'echo att wil 1 >> /ram/c.hm', 'echo att end 1 >> /ram/c.hm',

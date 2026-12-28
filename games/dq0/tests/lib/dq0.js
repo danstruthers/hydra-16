@@ -1119,6 +1119,8 @@ function dq0OnWords(m, list) {
           a.rxQueue.splice(0, k + 1);           //   rc after the game's end, cmd1's)
           a.rxQueue.unshift('\x15');
           typed = '';
+          a.rxDelay = Math.min(a.rxDelay, 20000 * clockOf(m));   // (Not after what's left of that line's pause, a player's: 12M cycles
+          //   behind the words, the character come round by then, dq0pcfelled's, 2026-12-27)
         }
         a.rxQueue.unshift(...(armed.drop && a.rxQueue[0] === '\x15' ? [a.rxQueue.shift(), ...armed.text] : armed.text));
         a.promptFrom = -1;
