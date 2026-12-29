@@ -40,7 +40,7 @@ build copies both, with the samples, to `hydra-os/bin/sdk/asm`, to take anywhere
 | `asmlib.inc` | The asm library's calls: the disassembler and the assembler ([libraries](libraries.md#the-asm-library)) |
 | `shalib.inc` | The sha library's calls: SHA-256, and HMAC-SHA256 with a key ([libraries](libraries.md#the-sha-library)) |
 | `idmllib.inc`, `idmllib.s` | The IDML libraries' calls: a page of the grid read, and laid out in rows ([libraries](libraries.md#the-idml-libraries)) |
-| `samples/` | `hi`, `upper`, `tick`, `nsum`; and `counter`, the base's (`base/samples`) |
+| `samples/` | `hi`, `upper`, `tick`, `either`, `nsum`; and `counter`, the base's (`base/samples`) |
 
 ---
 
@@ -125,7 +125,8 @@ $ node sim/run.js -i --sd card.img                  # then: /sd/0/hello
 ```
 
 The samples are on HydraOS's card: `/sd/0/sample/hi Ann Bob`, `echo hi | /sd/0/sample/upper`, `/sd/0/sample/nsum 1/3 0.5
-2`, `/sd/0/sample/tick` (Ctrl-C stops it).
+2`, `/sd/0/sample/tick` (Ctrl-C stops it), `/sd/0/sample/either` (`q` ends it: a key and a time waited for at once,
+with [`FD_WAIT`](../03-base/files.md#waiting-for-several-files)).
 
 ---
 

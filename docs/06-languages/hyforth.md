@@ -215,6 +215,7 @@ hello
 | `output-of` | `( xt -- c-addr u )` | What a word writes, as a string |
 | `\|` | `( xt "line" -- )` | A word's output into the rest of the line: `' words \| wc -l` |
 | `piped` | `( xt c-addr u -- )` | The same, the command line a string |
+| `sh-open` | `( c-addr u -- task fileid )` | An rc line started, not waited for: its output read from fileid as it comes (`read-line`, or [an event](#events)); then `close-file`, and `wait` |
 | `spawn` | `( c-addr u -- task )` | A program not waited for |
 | `send` | `"n line"` | The line typed in window n, as if at its keyboard |
 
@@ -329,6 +330,7 @@ What the system signals itself:
 | Source and event | Comes | Data |
 | :--- | :--- | :--- |
 | `keys ev-press` | At a key | The key, as `key` gives it |
+| `fileid ev-ready` | When there's something to read there: a command's output (`sh-open`'s), a device's file, a pipe | How many bytes, 128 at most, already read, at `ev-buf`; 0 at its end (or an error), the last time |
 | `n ev-note` | At note n: 1 is Ctrl-C, 16-31 a program's own | 0 |
 | `source ev-error` | When a handler of that source's fails (a timer's source is the timer) | The `throw` code; `error-event` gives the event it was handling |
 
@@ -344,6 +346,23 @@ An event of your own, with a number (1) as its source (`clear-events` first: wit
 /> ann 1 door-open signal run-events
 Ann is at the door
 ```
+
+A command's output, as it comes, with whatever else the program waits for beside it:
+
+```
+/> require shell.fl
+/> variable job
+/> : said ( file n -- ) dup if nip ev-buf swap type else drop close-file drop job @ wait stop-events then ;
+/> s" echo one; sleep 1; echo two" sh-open ' said over ev-ready on-event drop job !
+/> run-events
+one
+two
+```
+
+**Everything has its turn.**  What's signalled goes in rounds, those waiting now, in their order; between two rounds, at each new
+tick, a timer whose time has come, a key or a file has one.  So a long job can be done a piece at a time, by a word that signals
+its own event again, and nothing else is kept waiting.  There's room for 24 handlers, 31 events waiting, 16 timers, and 14 files
+beside the keys; one more is a `throw`.  `/sd/0/sample/events` has examples: `metro.fs`, `stamp.fs`.
 
 A handler runs to its end before the next is called, and only inside `run-events` or `await-event`.  Its error ends the
 run, unless you asked for that source's `ev-error`.  Ctrl-C stops the program as ever; with a handler for `1 ev-note` it's

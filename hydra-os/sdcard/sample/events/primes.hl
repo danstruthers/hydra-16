@@ -1,0 +1,24 @@
+; primes.hl - a long job that doesn't get in the way: a little done at a time, by a handler that signals itself again
+;   0:/> hylang /sd/0/sample/events/primes.hl [up to]
+; Between two pieces the rest has its turn: a line each second, p for the last one found, q to end it
+(use "events")
+(def {most} (if (tail args) (val (snd args)) 2000))
+(def {n found last} 2 0 0)
+
+(fun {prime? n} {do =({d yes} 2 T)
+  (while (and yes (<= (* d d) n)) (if (zero? (mod n d)) (set! {yes} NIL) (set! {d} (1+ d))))
+  yes})
+
+(on :job :more (fn {s d} {do
+  (dotimes {i 10} (do                           ; ten numbers a piece
+    (if (and (<= n most) (prime? n)) (set! {found last} (1+ found) n))
+    (set! {n} (1+ n))))
+  (if (<= n most) (signal :job :more) (stop-events))}))
+(on :keys :press (fn {s key} {cond
+  {(eq key \p) (print (format "the last one: {}" last))}
+  {(eq key \q) (stop-events)}}))
+(every 1 (fn {} {print (format "at {}: {} so far" n found)}))
+
+(signal :job :more)
+(run-events)
+(print (format "{} primes up to {}" found (min n most)))

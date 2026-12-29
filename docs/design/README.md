@@ -75,4 +75,6 @@ chapters.
   C programs and the samples ([how to use it](../09-programming/c.md#which-c-library)); its addresses fixed by HydraOS 2.0.
 * [HYBASE.md](plans/HYBASE.md): (a plan) HyBase, a database as a folder tree: a driver, its questions names, its
   transactions private copies of the tree.
+* [EVENTLIB.md](plans/EVENTLIB.md): the review of the events (December 2026): its two faults, what was made quicker, events in
+  C, the tests and the samples.
 * [IDEAS.md](plans/IDEAS.md): ideas for later (wait states for board V2, ...).

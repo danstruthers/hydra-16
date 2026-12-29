@@ -7,10 +7,12 @@ sample/hi           ../obj/samples/hi.hyx       ; The assembly SDK's samples, bu
 sample/upper        ../obj/samples/upper.hyx
 sample/tick         ../obj/samples/tick.hyx
 sample/nsum         ../obj/samples/nsum.hyx
+sample/either       ../obj/samples/either.hyx
 sample/as/hi.s      ../sdk/asm/samples/hi/hi.s  ;   and their sources, for as (as /sd/0/sample/as/hi.s /ram/hi)
 sample/as/tick.s    ../sdk/asm/samples/tick/tick.s
 sample/as/upper.s   ../sdk/asm/samples/upper/upper.s
 sample/as/nsum.s    ../sdk/asm/samples/nsum/nsum.s
+sample/as/either.s  ../sdk/asm/samples/either/either.s
 sample/as/lib/hydra.inc     ../../base/sdk/asm/hydra.inc     ; as's include files, whole: the ROM's (/lib/as) have no comments
 sample/as/lib/hyx2.inc      ../../base/sdk/asm/hyx2.inc
 sample/as/lib/macros.inc    ../../base/sdk/asm/macros.inc
@@ -42,6 +44,15 @@ sample/c/chorus     ../obj/samples/c/chorus.hyx
 sample/c/philo      ../obj/samples/c/philo.hyx
 sample/c/prodcons   ../obj/samples/c/prodcons.hyx
 sample/c/round      ../obj/samples/c/round.hyx
+sample/c/stamp      ../obj/samples/c/stamp.hyx  ; Events (event.h): a pipe, the keys and timers at once
+sample/events/stopwatch.hl  sample/events/stopwatch.hl     ; Events in each language: keys, timers, files, tasks, a program's own
+sample/events/jobs.hl       sample/events/jobs.hl
+sample/events/react.hl      sample/events/react.hl
+sample/events/primes.hl     sample/events/primes.hl
+sample/events/metro.fs      sample/events/metro.fs
+sample/events/stamp.fs      sample/events/stamp.fs
+sample/events/lights.bas    sample/events/lights.bas
+sample/events/snake.bas     sample/events/snake.bas
 songs/test.zsm      songs/test.zsm              ; Songs (play /sd/0/songs/test.zsm): the old system's test song
 songs/vera.mml      songs/vera.mml              ;   (tests/scores/test.mml), and a score for both chips (the PSG's
                                                 ;   with a Vera X); scom.zsm stays in the ROM (/rom/songs)
@@ -51,6 +62,9 @@ bench/bench.hl      bench/bench.hl      ; hylang's, HyForth's and BASIC's benchm
 bench/bench.fs      bench/bench.fs
 bench/bench.bas     bench/bench.bas
 bench/benchasm.bas  bench/benchasm.bas  ; BASIC's inline assembly's: bench.bas's twenty, each one's work in an ASM block
+bench/events.hl     bench/events.hl     ; The events' (sim/measure/evbench.js compares them)
+bench/events.fs     bench/events.fs
+bench/events.bas    bench/events.bas
 bench/hl/calls.hl   bench/hl/calls.hl
 bench/hl/fib.hl     bench/hl/fib.hl
 bench/hl/tak.hl     bench/hl/tak.hl
