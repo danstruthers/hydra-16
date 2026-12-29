@@ -594,7 +594,7 @@ function headers(buf) {
   return { all, good };
 }
 
-// ---- Whether a database is sound: { problems, notes, tables, records, used, pages }.  It reads the pages for itself, by the
+// ---- Whether a database is sound: { problems, notes, tables, records, used, pages, nodes (its trees' pages) }.  It reads the pages for itself, by the
 // format alone, and takes anything as a file: whatever is wrong with it, the answer is a problem and not an error.
 // A header that isn't good is only a note when the other one is: a save cut short leaves it so
 function check(buf) {
@@ -668,7 +668,7 @@ function check(buf) {
       if (want.size) problems.push(t.name + '\'s index of ' + c.name + ' is without ' + want.size + ' of its records');
     });
   }
-  out.used = used.size + 2;
+  out.used = used.size + 2; out.nodes = [...used.keys()];
   return out;
 }
 

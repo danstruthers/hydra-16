@@ -194,7 +194,7 @@ const FULL_LINES = [
 // last, opened, written and closed by HyForth, which prints the ticks of each kind; and then as the PC's tool does the same
 const FAST_KEYS = Array.from({ length: 25 }, (_, i) => (i * 1777 + 40) % MANY);
 const FAST = [                                              // (What, the budget in ms: a 2.0A's, a 1.8's; its line for key k; the PC's tool's)
-  ['a value', 65, 300, k => 's" /db/m/people/' + k + ':name" s" new-' + k + '" put', (db, k) => db.put('people', k, { name: 'new-' + k }, true)],
+  ['a value', 60, 300, k => 's" /db/m/people/' + k + ':name" s" new-' + k + '" put', (db, k) => db.put('people', k, { name: 'new-' + k }, true)],
   ['a value in an index', 120, 650, k => 's" /db/m/people/' + k + ':grade" s" ' + (k % 50 + 200) + '" put', (db, k) => db.put('people', k, { grade: k % 50n + 200n }, true)],
   ['a record removed', 200, 900, k => 's" /db/m/people/' + k + '" delete-file throw', (db, k) => db.remove('people', k)],
   ['a record made', 200, 900, k => 's" /db/m/people/' + k + ':name,grade" s\\" back\\t9" make', (db, k) => db.put('people', k, { name: 'back', grade: 9n }, true)],
@@ -209,6 +209,7 @@ const FAST_LINES = [
 ];
 
 module.exports = {
+  randomly, iors, CHANGE_FS, REFUSED_FS,
   tests: [
     {
       name: 'hybase-saves', what: 'HyBase: how long a change takes, saved, in 5,000 records (docs/design/plans/HYBASE.md, section 13): a value, one with an index, a record removed and made; then an index made; and as the PC\'s tool has it all',

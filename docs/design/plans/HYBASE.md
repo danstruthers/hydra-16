@@ -1,6 +1,6 @@
 ## **HyBase: a database that is a folder tree**
 
-*A plan* (28 December 2026): approved, and [its questions](#decide) decided; [steps 1 to 4](#steps) done.  Times marked *measured* are
+*A plan* (28 December 2026): approved, and [its questions](#decide) decided; [steps 1 to 5](#steps) done.  Times marked *measured* are
 the emulator's, with C programs; the emulator adds no write delay of the card's own, so a real card is slower.  The rest
 are estimates, and the steps check them.  2.0A is the board at 7.16 MHz; 1.8 is a 1.8C or 1.8D.
 
@@ -322,16 +322,20 @@ blocks reach the card in the order they were written, and the header last.  The 
 last page's refusal would otherwise come to light in the header's write, which itself succeeds (*found* in step 4, by a card
 in the emulator that refuses writes now and then: a saved database with a page missing).
 
-**If the power goes** before the header is whole, its checksum is wrong and the other one is the database, as it was.
+**If the power goes** before the header is whole, its checksum is wrong and the other one is the database, as it was.  So
+it is if the card won't read the block it was writing.
 
 **Pages the last save let go of** can be used by the next.  The header that still names them is the one the next save
 writes over, and if that's cut short the newer one stands.
 
-**When the file must grow** it grows 32 pages at once, with an `FWSTAT` of its new length *before* anything is written there, so a full
-disk is known before the change has begun to be.  This matters: HydraFS keeps a growing file's
-length in RAM until its last close, unless it's told.  *Tried*: with the power cut after 1,124 bytes and a `sync`, the file's length on the card
-was 0; after an `FWSTAT` that changes nothing it was 1,124, with every byte right.  (In that record the name's first byte
-must be 0, not `$FF`, or the file is renamed.)
+**When the file must grow** it grows 32 pages at once, written with zeros at its end, and then an `FWSTAT` of its new length,
+*before* the change writes anything there, so a full disk is known before the change has begun to be.  With room for fewer pages it
+gets those.
+* The `FWSTAT` matters: HydraFS keeps a growing file's length in RAM until its last close, unless it's told.  *Tried*: with the power
+  cut after 1,124 bytes and a `sync`, the file's length on the card was 0; after an `FWSTAT` that changes nothing it was 1,124, with
+  every byte right.  (In that record the name's first byte must be 0, not `$FF`, or the file is renamed.)
+* So do the zeros.  Step 4 grew it by the `FWSTAT` alone, which leaves a hole, and [HydraFS fills one](HYDRAFS.md#sparse-files) in more
+  than one write: a cut between them moved or lost what's after it (*found* in step 5).
 
 *Measured*: pages written at random places, then the header and a `sync`:
 
@@ -343,7 +347,7 @@ must be 0, not `$FF`, or the file is renamed.)
 | The file grown by 32 pages | 290 ms | 1.6 s |
 
 One value changed in a table of 5,000 is 3 pages: some 42 ms, and 222 on a 1.8.  If its column has an index, some 8
-pages: 95 ms and 515.  (*As built*, with the opening, the reading and the close: 60 ms and 235; 113 and 540.)  A hundred changes in a transaction share their branches and the one header.
+pages: 95 ms and 515.  (*As built*, with the opening, the reading and the close: 54 ms and 212; 90 and 380.)  A hundred changes in a transaction share their branches and the one header.
 
 **If the header's write fails**, or the `sync`, which of the two the card has isn't known.  Nothing more is written to
 that database (`E_IO`) until it's closed and opened again, which reads what's there.
@@ -474,6 +478,16 @@ card as it was after **every** block is checked on the PC: the database must be 
 after.  Also with a header half written.  It's done on the PC from one run's notes, so it takes seconds, not thousands of
 starts.
 *Done:* every point passes.  **Writing is trusted from here.**
+*It is* (29 December 2026; tests `hybase-cut1`, `hybase-cut2` and `hybase-cut-again`).  Two runs from an empty card, with caches of 8 banks
+and 1, made a database and changed it 420 times each: 626 saves, 2,602 blocks.  The card was looked at after each block, and with that block's first half
+written, its second half, and (the database's own) nonsense in it: 10,196 cuts, and each had the database as it was before that save or after it, with every
+change in it that had been said to be done, and a sound file system but for clusters lost.  In the third the Hydra itself goes on: 205 times the card is cut short and
+started again, some of the headers half written or not to be read, and HyBase opens what's there and makes the next changes on it.  The driver
+broken on purpose in seven ways failed them each time.
+*Found:* the hole, above; a header the card couldn't read stopped the database opening, though the other was good; and the next
+save couldn't write over that block, as HydraFS read it first.  It no longer reads a block that's all to be written, which made every
+save quicker: in 5,000 records, a value 54 ms (212 on a 1.8), one with an index 90 (380), a record removed 67 (284), made 72 (296); an index
+of 5,000 texts 38 s (153).
 
 **Step 6: transactions, and `log`.**  `new`, the private tree, `save`, the undo at a close or a crash, writing in bulk (and an index
 made in its own order, others being answered as it is); the log and its waits.

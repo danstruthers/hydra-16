@@ -44,6 +44,7 @@ db_spages:  .res        2                                   ;   and its pages
 chg:        .res        1                                   ; <> 0: something has changed since
 mend:       .res        2                                   ; The end of its pages, in a map
 gpages:     .res        2                                   ; The file's pages, once it's grown
+gleft:      .res        1                                   ; (How many more it's to have)
 gst:        .res        SR_SIZE                             ;   and the stat record that says so
 opn:        .res        2                                   ; pg_own: the page as it was
 pb:         .res        PAGE_SIZE                           ; A page being divided, or joined to another
@@ -312,26 +313,66 @@ pg_forget:
 :
             rts
 
-; The file GROW pages longer: its length on the disk too, before anything's written there (HydraFS keeps a file's length in
-; RAM until its last close, unless it's told).  OUT: C = 0; or C = 1, .A = the error (E_NOSPC)
+; The file GROW pages longer, or as many as there's room for: they're written, with zeros, at its end.  (Not by its length
+; alone: that leaves a hole, which HydraFS fills later by moving the file's extents after it, in more than one block: with the
+; power gone between them, pages after the hole aren't where they were.)  Then its length on the disk, before anything's saved
+; there (HydraFS keeps a file's length in RAM until its last close, unless it's told).  OUT: C = 0; or C = 1, .A = the error
+; (E_NOSPC).  Modifies .A, .X, .Y, r0, r1, win
 db_grow:
+            lda         #GROW
+            sta         gleft
             lda         db
             asl
             tax
             lda         db_pages,X
-            ora         db_pages + 1,X
-            beq         @full                               ; (65536)
-            clc
-            lda         db_pages,X
-            adc         #GROW
             sta         gpages
             lda         db_pages + 1,X
-            adc         #0
             sta         gpages + 1
-            bcc         :+
-            lda         gpages                              ; (65536 just)
-            bne         @full
+            ora         gpages
+            beq         @full                               ; (65536)
+            ldx         #0
 :
+            stz         win,X
+            stz         win + 256,X
+            inx
+            bne         :-
+            lda         gpages
+            ldx         gpages + 1
+            ldy         db
+            jsr         pg_seek
+            bcs         @done
+@page:
+            LDR         r0, win
+            LDR         r1, PAGE_SIZE
+            ldy         db
+            lda         db_fd,Y
+            jsr         WRITE
+            bcs         @stop
+            cpx         #>PAGE_SIZE
+            bne         @full
+            inc         gpages
+            bne         :+
+            inc         gpages + 1
+            beq         @length                             ; (65536 just)
+:
+            dec         gleft
+            bne         @page
+            bra         @length
+
+@stop:
+            cmp         #E_NOSPC
+            bne         @error
+@full:
+            lda         gleft                               ; What there was room for will do
+            cmp         #GROW
+            bne         @length
+            lda         #E_NOSPC
+@error:
+            sec
+@done:
+            rts
+
+@length:
             ldx         #SR_SIZE - 1                        ; Its new length, nothing else
             lda         #$FF
 :
@@ -368,12 +409,6 @@ db_grow:
             lda         gpages + 1
             sta         db_pages + 1,X
             clc
-@done:
-            rts
-
-@full:
-            lda         #E_NOSPC
-            sec
             rts
 
 ; ---- Pages to change

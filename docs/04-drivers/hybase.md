@@ -208,7 +208,7 @@ A database's `ctl` takes a command a line, each done, and saved, as its line end
   refused is its write's error, with those before it done and those after it not.
 * **A name** of a table or a column is a letter, then letters, digits, `_` and `-`, 15 in all; a table's isn't `ctl`, `ask`, `log` or `new`.
 * **`drop TABLE` is `busy`** while a record of that database is being written.
-* **Make an index before the records**, if you can: an index of a big table takes a while (5,000 records, 50 s; 200 on a 1.8), and
+* **Make an index before the records**, if you can: an index of a big table takes a while (5,000 records, 40 s; 150 on a 1.8), and
   HyBase answers nobody meanwhile.
 
 ---
@@ -224,7 +224,7 @@ A database's `ctl` takes a command a line, each done, and saved, as its line end
   A folder being read keeps the last key it gave, and goes on after it.
 * **Nothing that's been saved is written over.**  A page that changes goes to a free place in the file, and so do the branches above it.
   Then one block, the file's header, names the new pages, and the old ones are free for the next change.  So a save is whole, or the
-  database is what it was.  After a write the card has refused (`medium error`), the database takes no more changes until it's closed and opened again; then
+  database is what it was: the tests cut the power at every block of 626 saves.  After a write the card has refused (`medium error`), the database takes no more changes until it's closed and opened again; then
   it's as it was before the change that couldn't be saved.
 * **Two maps** of a bit a page, a RAM bank each, have the pages in use, and those a change has taken.  They're made at a database's first
   change, from its trees' branches.
@@ -240,9 +240,9 @@ A database's `ctl` takes a command a line, each done, and saved, as its line end
 
 | A change in the same, opened, written, closed and saved | 2.0A | 1.8 |
 | :--- | --: | --: |
-| A value | 61 ms | 235 ms |
-| A value in a column with an index | 113 ms | 540 ms |
-| A record removed; made (one index) | 85 ms; 91 ms | 405 ms; 415 ms |
+| A value | 54 ms | 212 ms |
+| A value in a column with an index | 90 ms | 380 ms |
+| A record removed; made (one index) | 67 ms; 72 ms | 285 ms; 295 ms |
 
 By an index, each record is a page of its own to read: 550 of them took 4.8 s (19.6).  So an index is for finding a few among
 many; for a tenth of the table, its order costs about half of reading everything.

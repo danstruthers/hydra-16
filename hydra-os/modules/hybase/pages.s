@@ -61,6 +61,7 @@ cu_hi:      .res        DEPTH_MAX
 cu_i:       .res        DEPTH_MAX                           ;   and which cell (a branch's: 0 its page before the first)
 t_err:      .res        1                                   ; A comparison's error (0: none)
 h_best:     .res        1                                   ; hdr_load's: <> 0, a good header found
+h_error:    .res        1                                   ;   and what to say if there's none
 
 .segment "CODE2"
 
@@ -410,9 +411,11 @@ pg_check:
 ; The headers
 
 ; Database db's file (db_fd) opened: the good header with the higher generation gives its pages, its generation and
-; its trees' roots.  Both are read through win.  OUT: C = 0; or C = 1, .A = the error (E_INVAL: it isn't a database)
+; its trees' roots.  Both are read through win.  OUT: C = 0; or C = 1, .A = the error (E_INVAL: it isn't a database; E_MEDIA)
 hdr_load:
             stz         h_best
+            lda         #E_INVAL
+            sta         h_error
             stz         lev                                 ; (Which header)
 @header:
             stz         r0
@@ -431,7 +434,7 @@ hdr_load:
             ldy         db
             lda         db_fd,Y
             jsr         READ
-            bcs         @done
+            bcs         @unread
             cpx         #>PAGE_SIZE                         ; (A file with less isn't one)
             bne         @next
             jsr         hdr_good
@@ -444,9 +447,16 @@ hdr_load:
             bcc         @header
             lda         h_best
             bne         @ok
-            lda         #E_INVAL
+            lda         h_error
             sec
 @done:
+            rts
+
+@unread:                                                    ; One the card can't read, as a write cut short can leave it, is
+            sta         h_error                             ;   as one that isn't good: the other will do
+            cmp         #E_MEDIA
+            beq         @next
+            sec
             rts
 
 @ok:

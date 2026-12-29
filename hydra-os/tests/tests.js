@@ -43,6 +43,7 @@ const SUITES = [
   'suites/pc.js',
   'suites/hybase.js',
   'suites/hybase-write.js',
+  'suites/hybase-cut.js',
   'suites/screen.js',
   'suites/events.js'
 ];
