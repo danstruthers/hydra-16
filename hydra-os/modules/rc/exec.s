@@ -1083,7 +1083,6 @@ script_args:
             jsr         arena_mark
             sta         p2
             stx         p2 + 1
-            ldx         #0                                  ; (.X: the bytes, for aput)
             ldy         #0
 :
             lda         pathbuf,Y                           ; The script's path, and its 0
@@ -1091,16 +1090,18 @@ script_args:
             iny
             cmp         #0
             bne         :-
-            ldy         #0                                  ; Then its own, to the empty one that ends them
-            lda         (p0)
+            lda         (p0)                                ; Then its own, to the empty one that ends them
             beq         @end
 @byte:
-            lda         (p0),Y
+            lda         (p0)
             jsr         aput
-            iny
+            inc         p0
+            bne         :+
+            inc         p0 + 1
+:
             cmp         #0
             bne         @byte
-            lda         (p0),Y
+            lda         (p0)
             bne         @byte
 @end:
             lda         #0
@@ -1117,7 +1118,6 @@ args_block:
             jsr         list_next                           ; (Past the name)
             sta         p0
             stx         p0 + 1
-            ldx         #0                                  ; (.X: the bytes, ARGS_MAX at most)
 @word:
             lda         (p0)
             cmp         #LIST_END
@@ -1136,12 +1136,10 @@ args_block:
             lda         #0
             jsr         aput
             lda         p0
-            phx
             ldx         p0 + 1
             jsr         list_next
             sta         p0
             stx         p0 + 1
-            plx
             bra         @word
 
 @empty:
@@ -1157,9 +1155,9 @@ args_block:
 
 @end:
             lda         #0                                  ; (The empty one that ends them)
-; .A onto the arguments (a byte of the arena), counted in .X (ARGS_MAX at most: an error past it).  Keeps .Y
+; .A onto the arguments (a byte of the arena; as many as there's room for: a program run in rc's task has them there,
+; and SPAWN and EXEC say it if they're too long for a task of its own: E_TOOBIG).  Keeps .A, .Y
 aput:
-            phx
             phy
             pha
             lda         #1
@@ -1170,16 +1168,7 @@ aput:
             pla
             sta         (p1)
             ply
-            plx
-            inx
-            cpx         #ARGS_MAX + 1
-            bcs         @big
             rts
-
-@big:
-            lda         #<s_args
-            ldx         #>s_args
-            jmp         rc_error_ax
 
 ; The child .A waited for: $status its exit (a note ending the wait: waited for again)
 wait_child:
@@ -1232,7 +1221,8 @@ status_word:
             lda         #6
             jmp         var_set
 
-; $status = error .A's text (and said, on fd 2: "rc: name: text"); .A = 0: one that's been said, its $status set
+; $status = error .A's text (and said, on fd 2: "rc: name: text"); .A = 0: one that's been said, its $status set.
+; E_TOOBIG is the arguments' (SPAWN's, EXEC's): "args too long"
 status_error:
             tax
             beq         status_said
@@ -1240,11 +1230,17 @@ status_error:
             jsr         say_name
             LDR         r0, msgbuf
             pla
+            pha
             jsr         ERRSTR
-            LDR         r0, msgbuf
-            jsr         rc_say2
-            LDR         p0, msgbuf
             LDR         p1, msgbuf
+            pla
+            cmp         #E_TOOBIG
+            bne         :+
+            LDR         p1, s_args
+:
+            MOVR        r0, p1
+            jsr         rc_say2
+            MOVR        p0, p1
             jsr         str_len
             bra         status_word
 
@@ -1353,11 +1349,11 @@ spawn_rc:
             sta         p2
             stx         p2 + 1
             lda         #'-'
-            jsr         aput0
+            jsr         aput
             lda         #'c'
-            jsr         aput0
+            jsr         aput
             lda         #0
-            jsr         aput0
+            jsr         aput
             MOVR        p0, xs
 @text:
             lda         p0
@@ -1366,7 +1362,7 @@ spawn_rc:
             sbc         xe + 1
             bcs         @end
             lda         (p0)
-            jsr         aput0
+            jsr         aput
             inc         p0
             bne         @text
             inc         p0 + 1
@@ -1374,37 +1370,14 @@ spawn_rc:
 
 @end:
             lda         #0
-            jsr         aput0
-            lda         #0
-            jsr         aput0
+            jsr         aput
+            jsr         aput
             LDR         r0, s_rcpath
             MOVR        r1, p2
             LDR         r2, fdmap
             lda         xf
             ora         #SPAWN_FDMAP
             jmp         SPAWN
-
-; .A appended to the arena (an argument block's byte: ARGS_MAX at most, counted from p2)
-aput0:
-            pha
-            sec                                             ; (Room?)
-            lda         ap
-            sbc         p2
-            cmp         #ARGS_MAX
-            bcs         @big
-            lda         #1
-            ldx         #0
-            jsr         arena_alloc
-            sta         p1
-            stx         p1 + 1
-            pla
-            sta         (p1)
-            rts
-
-@big:
-            lda         #<s_args
-            ldx         #>s_args
-            jmp         rc_error_ax
 
 ; C_PIPE: each stage started (left to right, each's output the next one's input), then each waited for:
 ; $status the last one's (if that one couldn't start, why).  A pipe is made only as the stage that writes it starts,

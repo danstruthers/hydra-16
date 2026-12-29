@@ -29,10 +29,15 @@ start:
             sta         __hy_args                           ;   and argv from them)
             lda         r0 + 1
             sta         __hy_args + 1
-            lda         #<__RAMTOP__                        ; The C stack, down from the top of its RAM
-            sta         sp
-            lda         #>__RAMTOP__
-            sta         sp + 1
+            ldy         #<__RAMTOP__                        ; The C stack, down from the top of its RAM; or from its
+            ldx         #>__RAMTOP__                        ;   arguments, a long list of them there (the kernel's
+            cmp         #>TASK_ARGS                         ;   load.s: l_place)
+            beq         :+
+            ldy         r0
+            tax
+:
+            sty         sp
+            stx         sp + 1
             jsr         initlib                             ; The constructors: argc and argv, the current
             jsr         callmain                            ;   directory ...; then main (argc, argv)
 

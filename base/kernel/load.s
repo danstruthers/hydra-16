@@ -11,10 +11,12 @@
 
 .include "kdefs.inc"
 
+ARGS_CUT        = TA_ARGS_MAX - 1                           ; A long list's bytes in TA_ARGS, before the two 0s
+
 .segment "KCODE_P5"
 
 ; SPAWN: start a program.  IN: r0 = its path; r1 = its arguments (zero-terminated strings, ended by an empty one:
-; 176 bytes at most), or 0; .A = flags (SPAWN_*); with SPAWN_FDMAP, r2 = an fd map (a count, SPAWN_FDS at most,
+; ARGS_LONG bytes at most), or 0; .A = flags (SPAWN_*); with SPAWN_FDMAP, r2 = an fd map (a count, SPAWN_FDS at most,
 ; then the caller's fd for each of the child's from 0, $FF for none; without it, fds 0, 1 and 2).  OUT: C = 0, .A =
 ; the task; or C = 1, .A = E_TOOBIG, E_INVAL, E_NOEXEC, E_NOTASK, or OPEN's and READ's errors
 K_SPAWN:
@@ -64,6 +66,10 @@ K_SPAWN:
             bcc         :+
             rts
 :
+            jsr         l_place                             ; L_AT: its arguments' place
+            bcc         :+
+            jmp         l_close
+:
             lda         L_FLAGS                             ; The map's fds: none is the file (it took the lowest
             and         #SPAWN_FDMAP                        ;   free fd, which the map may name: closed, as it
             bne         :+                                  ;   was before the open; rc's <[0=]).  The default
@@ -99,27 +105,71 @@ K_SPAWN:
 :
             sta         L_TASK
 
-; Task L_TASK gets its arguments, L_ARGS (none: it has none, as it was set up), and runs.  OUT: C = 0, .A = the task
+; Task L_TASK gets its arguments, L_ARGS (none: it has none, as it was set up), at L_AT, and runs.  OUT: C = 0, .A =
+; the task
 l_go:
-            lda         L_ARGLEN
+            lda         L_LEFT
+            ora         L_LEFT + 1
             beq         @go
+            lda         L_AT + 1
+            cmp         #>TA_ARGS
+            beq         @all
+            lda         #ARGS_CUT                           ; A long list: its first bytes in TA_ARGS too (TASKREAD's:
+            jsr         @args                               ;   ps), ended there ...
+            lda         #<TA_ARGS
+            ldx         #>TA_ARGS
+            jsr         @copy
+            stz         TA_SCRATCH
+            stz         TA_SCRATCH + 1
+            lda         #<TA_SCRATCH
+            ldx         #>TA_SCRATCH
+            jsr         @two
+            lda         #<(TA_ARGS + ARGS_CUT)
+            ldx         #>(TA_ARGS + ARGS_CUT)
+            jsr         @copy
+            lda         #<L_AT                              ;   and where it is, for its start (mem.s: K_MEM_START)
+            ldx         #>L_AT
+            jsr         @two
+            lda         #<L_ARGS
+            ldx         #>L_ARGS
+            jsr         @copy
+@all:
+            lda         L_LEFT
+            jsr         @args
+            lda         L_LEFT + 1
+            sta         K_CNT + 1
+            lda         L_AT
+            ldx         L_AT + 1
+            jsr         @copy
+@go:
+            lda         L_TASK
+            FARCALL     K_TASK_GO
+            clc
+            rts
+
+@args:                                                      ; The next copy: .A bytes from L_ARGS
             sta         K_CNT
             stz         K_CNT + 1
             lda         L_ARGS
             sta         K_PTR
             lda         L_ARGS + 1
             sta         K_PTR + 1
-            lda         #<TA_ARGS
+            rts
+
+@two:                                                       ; Two bytes from .A/.X
+            sta         K_PTR
+            stx         K_PTR + 1
+            lda         #2
+            sta         K_CNT
+            stz         K_CNT + 1
+            rts
+
+@copy:                                                      ; It, to the task's .A/.X
             sta         K_PTR2
-            lda         #>TA_ARGS
-            sta         K_PTR2 + 1
+            stx         K_PTR2 + 1
             lda         L_TASK
             clc
             FARCALL     K_KCOPY
-@go:
-            lda         L_TASK
-            FARCALL     K_TASK_GO
-            clc
             rts
 
 ; DRIVER_START: the paged ROM's driver named at r0 (a path: its last part), started with the arguments at r1 (or none:
@@ -130,6 +180,10 @@ K_DRIVER_START:
             jsr         l_args
             bcc         :+
             rts
+:
+            jsr         l_short                             ; (A driver's: TA_ARGS's room and no more)
+            bcc         :+
+            FAIL        E_TOOBIG
 
 @noent:
             FAIL        E_NOENT
@@ -178,38 +232,147 @@ K_DRIVER_START:
 @done:
             rts
 
-; The arguments at r1 (or none: 0): L_ARGS, and their length, L_ARGLEN (each string and its 0, and the empty one
-; that ends them; 0: none).  OUT: C = 0; or C = 1, .A = E_TOOBIG.  Modifies .Y
+; The arguments at r1 (or none: 0): L_ARGS, and their length, L_LEFT (each string and its 0, and the empty one that
+; ends them; 0: none).  OUT: C = 0; or C = 1, .A = E_TOOBIG.  Modifies .X, .Y, K_PTR
 l_args:
+            stz         L_LEFT
+            stz         L_LEFT + 1
             lda         r1
             sta         L_ARGS
+            sta         K_PTR
             lda         r1 + 1
             sta         L_ARGS + 1
-            stz         L_ARGLEN
+            sta         K_PTR + 1
             ora         r1
             beq         @none
             ldy         #0
 @arg:
-            lda         (r1),Y                              ; (Empty: the end)
+            lda         (K_PTR),Y                           ; (Empty: the end)
             beq         @end
 @char:
             iny
-            cpy         #TA_ARGS_MAX
-            bcs         @toobig
-            lda         (r1),Y
+            beq         @page
+@next:
+            lda         (K_PTR),Y
             bne         @char
             iny
+            bne         @arg
+            jsr         @more
             bra         @arg
+
+@page:
+            jsr         @more
+            bra         @next
+
+@more:                                                      ; Another 256 bytes: ARGS_LONG at most
+            inc         K_PTR + 1
+            inc         L_LEFT + 1
+            lda         L_LEFT + 1
+            cmp         #>ARGS_LONG
+            bcs         @toobig
+            rts
+
+@toobig:
+            pla                                             ; (@more's caller)
+            pla
+            FAIL        E_TOOBIG
+
+@end:
+            iny                                             ; (The empty one's 0)
+            sty         L_LEFT
+            bne         @none
+            inc         L_LEFT + 1
+@none:
+            clc
+            rts
+
+.assert     <ARGS_LONG = 0 .and ARGS_LONG <= PROG_RAM_TOP - PROG_LOAD, error, "ARGS_LONG: whole pages, in a task's RAM"
+
+; Do the arguments fit in TA_ARGS (L_LEFT bytes: ARGS_MAX at most)?  OUT: C = 0 and L_AT = TA_ARGS; or C = 1
+l_short:
+            lda         #<TA_ARGS
+            sta         L_AT
+            lda         #>TA_ARGS
+            sta         L_AT + 1
+            lda         L_LEFT + 1
+            cmp         #1
+            bcs         :+
+            lda         L_LEFT
+            cmp         #TA_ARGS_MAX + 2
+:
+            rts
+
+; L_AT = where the program whose header is in TA_PATH has its arguments (L_LEFT bytes): in TA_ARGS if they fit there;
+; else in its own memory, a list as long as may be: at its top (HX_TOP), its break then past them (mem.s: K_MEM_START); a
+; bank program's, which has none, at PROG_LOAD; a C program's just below its C stack (HX_ARGTOP, the stack's top,
+; which its start then puts under them).  OUT: C = 0; or C = 1, .A = E_TOOBIG: no room there.  Modifies .X, K_PTR
+l_place:
+            jsr         l_short
+            bcc         @done
+            lda         TA_PATH + HX_FLAGS
+            and         #HF_BANK
+            bne         @bank
+            lda         TA_PATH + HX_ARGTOP + 1
+            bne         @below
+            lda         TA_PATH + HX_TOP                    ; From HX_TOP on: to the end of its RAM at most
+            sta         L_AT
+            clc
+            adc         L_LEFT
+            tax
+            lda         TA_PATH + HX_TOP + 1
+            sta         L_AT + 1
+            adc         L_LEFT + 1
+            cpx         #1                                  ; (Past a whole page: the next)
+            adc         #0
+            cmp         #>PROG_RAM_TOP + 1
+            bcs         @toobig
+@done:
+            rts
+
+@bank:
+            lda         #<PROG_LOAD
+            sta         L_AT
+            lda         #>PROG_LOAD
+            sta         L_AT + 1
+            clc
+            rts
+
+@below:                                                     ; Up to HX_ARGTOP
+            sec
+            lda         TA_PATH + HX_ARGTOP
+            sbc         L_LEFT
+            sta         L_AT
+            lda         TA_PATH + HX_ARGTOP + 1
+            sbc         L_LEFT + 1
+            sta         L_AT + 1
+            clc                                             ; K_PTR: its BSS's end, and the least left under them:
+            lda         TA_PATH + HX_BSS                    ;   the C stack's, and argv's (2 bytes for each
+            adc         TA_PATH + HX_BSS_LEN                ;   argument, which has 2 at least)
+            sta         K_PTR
+            lda         TA_PATH + HX_BSS + 1
+            adc         TA_PATH + HX_BSS_LEN + 1
+            clc
+            adc         #>ARGS_STACK
+            sta         K_PTR + 1
+            clc
+            lda         K_PTR
+            adc         L_LEFT
+            sta         K_PTR
+            lda         K_PTR + 1
+            adc         L_LEFT + 1
+            sta         K_PTR + 1
+            lda         L_AT
+            cmp         K_PTR
+            lda         L_AT + 1
+            sbc         K_PTR + 1
+            bcc         @toobig
+            clc
+            rts
 
 @toobig:
             FAIL        E_TOOBIG
 
-@end:
-            iny
-            sty         L_ARGLEN
-@none:
-            clc
-            rts
+.assert     <ARGS_STACK = 0 .and >TA_ARGS < >PROG_LOAD, error, "l_place: ARGS_STACK is whole pages, TA_ARGS below a program"
 
 ; The program's name (its header's, in TA_PATH; none there, a C program's: its file's, the path's last part) into
 ; TA_SCRATCH + SP_NAME, zero-padded and ended
@@ -230,7 +393,7 @@ l_spname:
             rts
 
 ; EXEC's half on this page (task.s: K_EXEC): the program at r0 found and checked as SPAWN's is, its arguments (r1)
-; into TA_ARGS, its name into TA_SCRATCH + SP_NAME, a RAM program's file at fd LOAD_FD, and what was the old
+; put in their place (l_place), its name into TA_SCRATCH + SP_NAME, a RAM program's file at fd LOAD_FD, and what was the old
 ; program's released (task.s: K_EXEC_K).  OUT: C = 0, .A = its module's bank ($FF: a RAM program), the old program
 ; gone from here on; or C = 1, .A = the error, and nothing changed (the file closed)
 K_EXEC_PREP:
@@ -247,9 +410,13 @@ K_EXEC_PREP:
             bcc         :+
             rts
 :
+            jsr         l_place                             ; L_AT: its arguments' place
+            bcc         :+
+            jmp         l_close
+:
             jsr         l_spname
             lda         TA_PATH + HX_LOAD + 1               ; (A module's header's page, where it loads: EXEC's
-            sta         L_AT                                ;   TA_MODBASE)
+            sta         L_ARGLEN                            ;   TA_MODBASE)
             lda         TA_PATH + HX_FLAGS
             and         #HF_INPLACE
             bne         :+
@@ -262,20 +429,35 @@ K_EXEC_PREP:
             jmp         l_close
 :
             sta         L_TASK                              ; ---- From here on, the old program is going
+            lda         L_LEFT
+            ora         L_LEFT + 1
+            bne         :+
+            stz         TA_ARGS                             ; (None)
+            bra         @placed
+:
             ldy         #0                                  ; Its arguments, into TA_ARGS (forward: they may be
-            ldx         L_ARGLEN                            ;   there already, never below it)
-            beq         @noargs
+            ldx         L_LEFT                              ;   there already, never below it) ...
+            lda         L_AT + 1
+            cmp         #>TA_ARGS
+            beq         :+
+            ldx         #ARGS_CUT                           ;   (a long list's first bytes, ended there)
+            stz         TA_ARGS + ARGS_CUT
+            stz         TA_ARGS + ARGS_CUT + 1
 :
             lda         (L_ARGS),Y
             sta         TA_ARGS,Y
             iny
             dex
             bne         :-
-            bra         @file
-
-@noargs:
-            stz         TA_ARGS
-@file:
+            lda         L_AT + 1
+            cmp         #>TA_ARGS
+            beq         @placed
+            jsr         l_move                              ;   ... and the long list to its place
+@placed:
+            lda         L_AT                                ; (Where they are, for its start: mem.s, K_MEM_START)
+            sta         L_ARGS
+            lda         L_AT + 1
+            sta         L_ARGS + 1
             lda         L_FLAGS                             ; A RAM program's file: fd LOAD_FD (K_TASK_LOAD's)
             beq         @close
             lda         L_FD
@@ -291,6 +473,77 @@ K_EXEC_PREP:
             KCALL_FAR   K_EXEC_K
             lda         L_TASK
             clc
+@done:
+            rts
+
+; L_LEFT bytes from L_ARGS to L_AT, which may overlap: from the start if they go down, else from the end.  Modifies .A, .X,
+; .Y, K_PTR, K_PTR2
+l_move:
+            lda         L_ARGS
+            sta         K_PTR
+            lda         L_ARGS + 1
+            sta         K_PTR + 1
+            lda         L_AT
+            sta         K_PTR2
+            lda         L_AT + 1
+            sta         K_PTR2 + 1
+            ldx         L_LEFT + 1                          ; (.X: its whole pages)
+            lda         L_ARGS
+            cmp         L_AT
+            lda         L_ARGS + 1
+            sbc         L_AT + 1
+            bcc         @up
+            ldy         #0
+            cpx         #0
+            beq         @part
+@page:
+            lda         (K_PTR),Y
+            sta         (K_PTR2),Y
+            iny
+            bne         @page
+            inc         K_PTR + 1
+            inc         K_PTR2 + 1
+            dex
+            bne         @page
+@part:
+            cpy         L_LEFT
+            beq         @done
+            lda         (K_PTR),Y
+            sta         (K_PTR2),Y
+            iny
+            bra         @part
+
+@up:                                                        ; From the end: the part page, then the whole ones
+            clc
+            txa
+            adc         K_PTR + 1
+            sta         K_PTR + 1
+            clc
+            txa
+            adc         K_PTR2 + 1
+            sta         K_PTR2 + 1
+            ldy         L_LEFT
+            beq         @pages
+:
+            dey
+            lda         (K_PTR),Y
+            sta         (K_PTR2),Y
+            tya
+            bne         :-
+@pages:                                                     ; (.Y = 0)
+            cpx         #0
+            beq         @done
+            dex
+            dec         K_PTR + 1
+            dec         K_PTR2 + 1
+:
+            dey
+            lda         (K_PTR),Y
+            sta         (K_PTR2),Y
+            tya
+            bne         :-
+            bra         @pages
+
 @done:
             rts
 

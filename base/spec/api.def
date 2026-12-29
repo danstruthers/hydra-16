@@ -126,18 +126,20 @@ call WAIT task impl=K_WAIT
 
 call SPAWN task impl=K_SPAWN0
   in:     r0 = the program's path (through the namespace: /bin/NAME; or #m/NAME, a module in the paged ROM);
-  in:     r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0;
+  in:     r1 = its arguments (zero-terminated strings, an empty one after the last: ARGS_LONG bytes at most), or 0;
   in:     .A = flags (SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_FDMAP, SPAWN_NOENV, SPAWN_STOPPED, SPAWN_RUN, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP)
   out:    .A = the new task (SPAWN_RUN: this one, if the program ran in it)
   errors: E_NOENT (no such file), E_NOEXEC (not a program this kernel runs), E_NOTASK (no free task), E_TOOBIG
-  errors: (the arguments), E_INVAL (the map), E_MFILE, E_INTR (and what else OPEN and READ give)
+  errors: (the arguments: past ARGS_LONG, or more than the program has room for), E_INVAL (the map), E_MFILE, E_INTR (and what else OPEN and READ give)
   blocks: yes
   hl:     r0=s r1=args? .A=n? r2=map? -> .A
   doc:    Start a program in a task of its own.  SPAWN opens the file and reads its HYX2 header (HX_*): a module of
   doc:    the paged ROM (HF_INPLACE: #m's files) runs in place, in its bank (the module directory's of its name); any
   doc:    other program is read into the new task's RAM at its load address ($0800), by the task itself as it
   doc:    starts, and its BSS cleared (one that can't be read ends at once, with the error as its exit code).  It
-  doc:    starts at its entry point with r0 pointing to its arguments (at TASK_ARGS: the list), its name the header's.  Its
+  doc:    starts at its entry point with r0 pointing to its arguments: at TASK_ARGS, a list of ARGS_MAX bytes or fewer; a
+  doc:    longer one in its own memory, past its data (its break then starts after them; a C program's, above its
+  doc:    stack; a bank program's, at $0800).  So a program reads them from r0.  Its name is the header's.  Its
   doc:    fds: the caller's 0, 1 and 2; or with SPAWN_FDMAP, the map's: a count (SPAWN_FDS at most), then for each
   doc:    of the child's fds from 0 the caller's fd that becomes it ($FF, or a closed one: closed).  Each shares the
   doc:    caller's channel and offset; the rest are closed.  Its parent is
@@ -282,7 +284,7 @@ call ENV_NAME task impl=K_ENV_NAME far
   doc:    The variables of an environment, one at a time, in the order they were made.
 
 call TASKREAD task impl=K_TASKREAD far
-  in:     .A = a task ($FF: this one); .X = what: TR_ARGS (its arguments: ARGS_MAX bytes), TR_CWD (its current
+  in:     .A = a task ($FF: this one); .X = what: TR_ARGS (its arguments, a long list's first: ARGS_MAX bytes), TR_CWD (its current
   in:     directory: PATH_MAX + 1 bytes), TR_ENV (its environment's first variables, whole, and a 0: ENV_SIZE bytes
   in:     at most), TR_FRAME (its state and the frame it left as it was switched out: TF_SIZE bytes, TF_*) or
   in:     TR_ENVAT (part of its environment), or TR_FD (its fd r2: FI_SIZE bytes, FI_*); r0 = a buffer that big;
@@ -353,7 +355,7 @@ call SEM_FREE task impl=K_SEM_FREE far
   doc:    holds.
 
 call EXEC task impl=K_EXEC
-  in:     r0 = the program's path (as SPAWN's); r1 = its arguments (as SPAWN's: 176 bytes at most), or 0
+  in:     r0 = the program's path (as SPAWN's); r1 = its arguments (as SPAWN's: ARGS_LONG bytes at most), or 0
   out:    (doesn't return, once the program is found: it runs in this task's place)
   errors: E_NOENT (no such file), E_NOEXEC (not a program this kernel runs), E_TOOBIG (the arguments),
   errors: E_PERM (a driver), E_INTR (and what else OPEN and READ give)
@@ -1105,8 +1107,9 @@ const BL_EXPORTS      5        "BANK_LOAD's why (.X): the caller's exports' file
 const BL_IMPORT       6        "BANK_LOAD's why (.X): an import the caller hasn't (its name in TA_SCRATCH)"
 const BL_BANK         7        "BANK_LOAD's why (.X): no bank, or no room in one"
 const TA_SCRATCH      $0280    "A task's call scratch (32 bytes): an exit message, BANK_LOAD's missing import"
-const TASK_ARGS       $0350    "A task's arguments: zero-terminated strings, an empty one after the last (176 bytes at most)"
-const ARGS_MAX        176      "SPAWN's arguments: their bytes at most (each string's 0, and the empty one that ends them)"
+const TASK_ARGS       $0350    "A task's arguments, if they're ARGS_MAX bytes or fewer (a program's given their address: r0): zero-terminated strings, an empty one after the last"
+const ARGS_MAX        176      "The arguments TASK_ARGS has room for, in bytes (each string's 0, and the empty one that ends them): DRIVER_START's at most, and TASKREAD's"
+const ARGS_LONG       4096     "The arguments SPAWN and EXEC take, in bytes, at most (each string's 0, and the empty one that ends them)"
 const TASK_NAME       $0230    "A task's name, zero-terminated"
 const IRQ_RESCHED     $80      "An irq entry's answer: a task switch, please"
 const LINE_VIA_T2     16       "IRQ_OWN's line for VIA timer 2 (the hardware's lines: hw.inc)"
@@ -1136,6 +1139,7 @@ const HX_MAIN         24       "HYX2: entry: main (a program), init (a driver)"
 const HX_SERVE        26       "HYX2: entry: serve (a driver)"
 const HX_IRQ          28       "HYX2: entry: irq (a driver)"
 const HX_STOP         30       "HYX2: entry: stop (a driver)"
+const HX_ARGTOP       30       "HYX2: where a long argument list ends (a RAM program's, 2; 0: it starts at HX_TOP): a C program's stack's top"
 const HX_DEVICE       32       "HYX2: its device letter (a driver)"
 const HX_BANKS        33       "HYX2: the banks it spans (in place)"
 const HX_VERSION      34       "HYX2: its version (2)"

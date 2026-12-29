@@ -22,7 +22,7 @@ cat: nothing: not found
 | 8 | $08 | `E_RANGE` | out of range | A number outside the range allowed |
 | 9 | $09 | `E_FAULT` | bad address | An address a call can't use |
 | 10 | $0A | `E_NAMETOOLONG` | name too long | A path longer than 127 characters, a name longer than 31, or a place to `bind` or `mount` at longer than 63 |
-| 11 | $0B | `E_TOOBIG` | too big | Too big: a program's arguments longer than 176 bytes in all, or a program too big for its task's memory |
+| 11 | $0B | `E_TOOBIG` | too big | Too big: a program's arguments longer than 4,096 bytes in all, or a program too big for its task's memory |
 | 32 | $20 | `E_NOENT` | not found | There's no file, directory, program or variable of that name. Check the spelling, and use `ls` |
 | 33 | $21 | `E_EXIST` | already exists | Something of that name is there already |
 | 34 | $22 | `E_NOTDIR` | not a directory | A part of the path isn't a directory |

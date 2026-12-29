@@ -86,7 +86,9 @@ int __fastcall__ hy_spawn (const char* path, char* const* argv, unsigned char fl
                                                             /* A program (its path through the namespace: /bin/ls)
                                                             **   in a new task, argv its arguments (NULL-ended;
                                                             **   argv[0] isn't one: the name), flags HY_SPAWN_*:
-                                                            **   its task (then hy_wait), or -1 */
+                                                            **   its task (then hy_wait), or -1 (errno ERANGE:
+                                                            **   the arguments too long, HY_ARGS_LONG bytes in all
+                                                            **   at most, one more for each and one) */
 int __fastcall__ hy_exec (const char* path, char* const* argv);
                                                             /* A program run in this task, in this one's place
                                                             **   (Plan 9's exec), argv as hy_spawn's: its fds, its

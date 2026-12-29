@@ -43,7 +43,7 @@ to take anywhere.  In the table, (base) marks what's in `base/sdk/c`; a program 
 | `hydra.cfg` (base) | The link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
 | `hydra-rom.cfg`, `lib/hydra-rom.lib` | The link, and the library, for a program that uses the C library in the paged ROM ([below](#which-c-library)).  The build makes both, from `clib.def`: they're in `bin/sdk/c`, not in the sources |
 | `clib.def` | What of the library is in the paged ROM, and at which addresses |
-| `lib/` | The library's sources, in both folders, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c`, `hyspawn.c`, `hyspeed.c` and `hywait.c` the rest, and `hyregs.c` the registers they share |
+| `lib/` | The library's sources, in both folders, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c`, `hyspawn.s`, `hychild.c` (`hy_wait`), `hyspeed.c` and `hywait.c` the rest, and `hyregs.c` the registers they share |
 | `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `ctest`, `ntest`, `harn` (a character made and a blow struck at it: `harn.h`), `stamp` ([events](#events)), and the multitasking demos |
 
 ---
@@ -61,7 +61,8 @@ int main (int argc, char* argv[])
 ```
 
 * `argv[0]` is its name: its file's (`/sd/0/sample/c/hello`'s is `hello`); its arguments are rc's words,
-  all of them (175 bytes at most, one more for each word: the kernel's limit).
+  all of them (4,096 bytes at most, counting one more for each word and one at the end: the kernel's limit).  A long
+  list takes room from the heap.
 * `main`'s value, or `exit`'s, is its exit code (0 is success); `hy_exits ("why")` ends it with a message and
   code 1, as Plan 9's `exits` does.  rc's `$status` is the message if there is one, else the code.
 * Its fds 0, 1 and 2 are stdin, stdout and stderr: its window's console, or what rc gave it (`<`, `>`, `|`).

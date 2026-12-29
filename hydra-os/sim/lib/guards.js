@@ -26,7 +26,8 @@
 //          overlays' calls past theirs (bank.s's ovsp past DEPTH).
 //   stack  cc65's C stack pointer below its floor: __RAMTOP__ - __STACKMIN__ in a task with a swap area (the part in
 //          use under it), else its BSS's end (its heap's room's top, __RAMTOP__ - __STACKSIZE__, with one); a C stack
-//          of the C library's own put in it not (signal.s's handler's, in its BSS).  The canary is the stack pointer
+//          of the C library's own put in it not (signal.s's handler's, in its BSS).  A program given a long list of
+//          arguments has its C stack under them (crt0.s): its floor is lower by as much (longArgs).  The canary is the stack pointer
 //          itself, watched: the bytes under the floor are a part's, rewritten by every swap, so no byte planted there
 //          could tell.  Its high byte is what's watched (the floors are page-aligned).
 // A program's facts are the build's (each the first time it's met, cached in NAME.guards.json beside its map): its
@@ -381,6 +382,10 @@ function make(p) {
     f.sp = L.sp;                                            // (The C library in the ROM's, __HXTOP__: always a heap)
     f.floor = f.swap ? L.__RAMTOP__ - L.__STACKMIN__ : L.__HXTOP__ !== undefined ? Math.max(end, L.__RAMTOP__ - L.__STACKSIZE__) :
       heap && L.__STACKSIZE__ !== undefined ? L.__RAMTOP__ - L.__STACKSIZE__ : end;
+    if (!f.swap) {                                            // (For longArgs)
+      f.stack = [end, L.__RAMTOP__];
+      f.args = L.__hy_args !== undefined ? L.__hy_args : labelsOf(path.join(ROOT, 'obj', 'modules', 'clib', 'clib.lbl')).by.__hy_args;
+    }
   }
   if (L.swsp !== undefined && eq('SWDEPTH') !== null) { f.swsp = L.swsp; f.swdepth = eq('SWDEPTH'); }
   if (L.ovsp !== undefined && eq('DEPTH') !== null) { f.ovsp = L.ovsp; f.depth = eq('DEPTH'); }
@@ -537,6 +542,18 @@ function createGuard(opt = {}) {
     }
     return false;
   }
+  // Task T's C stack's floor under a long list of arguments: its C stack starts at them (their address in r0 as crt0.s
+  // puts it in sp, in __hy_args after), not at __RAMTOP__.  Its watch's limit and OUT: that floor; the program's own if
+  // its arguments aren't there
+  function longArgs(T, f, v) {
+    const r = m.taskRam[T], w = a => r[a] | r[a + 1] << 8, r0 = w(2);
+    if (!f.stack) return f.floor;
+    const top = [r0 === (v << 8 | r[f.sp]) ? r0 : 0, f.args ? w(f.args) : 0].find(x => x > f.stack[0] && x < f.stack[1]);
+    if (!top) return f.floor;
+    const floor = Math.max(f.stack[0], f.floor - (f.stack[1] - top));
+    m.guards.watch[T * 16 + 3] = floor >> 8;                  // (load's first watch)
+    return floor;
+  }
   function hit(mm, kind, a, v) {
     m = mm;
     const T = m.T;
@@ -608,6 +625,7 @@ function createGuard(opt = {}) {
     if (f && a === f.sp + 1) {                                // (A C stack of the library's own put in sp: not under the floor)
       const sp = v << 8 | m.taskRam[T][f.sp];
       if (f.alt.some(([s, e]) => sp >= s && sp <= e)) return;
+      if (sp >= (longArgs(T, f, v) & 0xFF00)) return;
     }
     const what = f && a === f.sp + 1 ? 'the C stack below its floor ' + hx(f.floor) + ' (sp\'s high byte ' + hx(v, 2) + ')'
       : f && a === f.swsp ? 'the swap stack ' + v + ' deep, past its ' + f.swdepth + ' entries (swsp)'

@@ -82,6 +82,31 @@ const RC_GLOB = [
   ['echo $x; cd; echo /rom/s*/*', 'kept\n/rom/songs/scom.zsm'],
 ];
 
+// ---- Long lists of arguments (ARGS_LONG: 4096 bytes for a program in a task of its own)
+
+// Programs in tasks of their own (a pipeline's, the background's, an exec's, a C program's, a script)
+const LONG_ARGS = [
+  ['cd /sd/0/many; echo f* | wc', '      1     300    1500'],
+  ['x=(f0[0-4]*); echo $#x; grep -l x $x | wc -l; sort $x | wc; cat $x >/ram/n & wait; wc -c /ram/n', '50\n     50\n     50      50     100\n     50 /ram/n'],
+  ['rc -c \'exec cat f0[0-4]*\' | wc -c; rc -c \'exec grep x f0[0-4]*\' | wc -l', '     50\n     50'],
+  ['echo \'#!/bin/rc\' >/ram/s; echo \'echo $#* $1 $300\' >>/ram/s; /ram/s f*; /ram/s f* | cat; rc /ram/s f*', '300 f000 f299\n300 f000 f299\n300 f000 f299'],
+  // 120 names of 31: 3846 bytes; 130: 4166, refused, but by a program in a task of its own only
+  // HyForth and HyBASIC, whose own memory starts past the list
+  ['echo \'require hydra.fl argc . 299 arg type 300 arg type bye\' >/ram/g.fs; forth /ram/g.fs f* ok', '302 f298f299'],
+  ['echo \'print arg$(299); arg$(300); arg$(302); len(command$)\' >/ram/b.bas; basic /ram/b.bas f* ok', 'f298f299 255 '],
+  ['cd /sd/0/long; cat 0* 1[01]* | wc -c; x=(0* 1[01]*); grep -l x $x | wc -l', '    120\n    120'],
+  ['cat 0* 1[0-2]* | wc -c; grep x 0* 1[0-2]*', 'rc: cat: args too long\n      0\nrc: grep: args too long'],
+  ['echo $status; echo 0* 1[0-2]* >/ram/n; wc /ram/n', 'args too long\n      1     130    4160 /ram/n'],
+];
+// Programs in the shell's task, with more names than a byte counts (cp's and mv's last the directory); tar has room for 254
+const LONG_LISTS = [
+  ['cd /ram; echo x >a; echo y >b; x=(a a a a a a a a a a); x=($x $x $x $x $x $x $x $x $x $x); x=($x $x $x); echo $#x', '300'],
+  ['mkdir d e; cp $x b d; echo $status; ls d; cd d; mv $x b ../e >[2]../n; echo $status; cd ..; wc -l n; ls d; ls e', '\na\nb\n1\n    299 n\na\nb'],
+  ['tar -cf t.tar a b; tar -tf t.tar $x b; echo $status; tar -tf t.tar b', 'tar: t.tar: too many names (254 at most)\n1\nb'],
+  ['cd /sd/0/many; ls * | wc -l; wc -c * | tail -1', '    300\n    300 total'],
+  ['cd /ram; rm -f $x b; echo $status; ls', '\nbin/\nlib/\nd/\ne/\nn\nt.tar'],
+];
+
 // ---- HyForth's faults of the same review (1.4, 1.5 and 1.10), at its shell's prompt
 
 const FTH_FAULTS = [
@@ -194,6 +219,18 @@ module.exports = {
       init: 't_rc', cycles: 1200e6,
       get machine() { return { sd: globCard('rcglob'), input: typed(RC_GLOB) }; },
       expect: said(RC_GLOB),
+    },
+    {
+      name: 'longargs', what: 'long lists of arguments for programs in tasks of their own: 300 names, and 120 long ones, given to ones in pipelines, the background, C programs, rc -c\'s, a script; a list longer than 4096 bytes refused, though a program in the shell\'s task has it',
+      init: 't_rc', cycles: 3500e6,
+      get machine() { return { sd: globCard('longargs'), input: typed(LONG_ARGS) }; },
+      expect: said(LONG_ARGS),
+    },
+    {
+      name: 'longlists', what: 'more names than a byte counts: 301 copied and moved by one cp and mv, 301 removed by one rm, 300 files listed and counted by one ls and wc; tar\'s more than 254 names refused',
+      init: 't_rc', cycles: 2500e6,
+      get machine() { return { sd: globCard('longlists'), input: typed(LONG_LISTS) }; },
+      expect: said(LONG_LISTS),
     },
     {
       name: 'fthfaults', what: 'HyForth\'s faults of the review: to, is, defer! and defer@ on the wrong kind of word say so and change nothing; quit and an error in a word whose output is taken (output-of, piped); a note for on-note\'s word while the prompt waits, taken by the next word; Ctrl-C at the prompt a new prompt',

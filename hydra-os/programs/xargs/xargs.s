@@ -1,9 +1,9 @@
 ; ****************************************************************************
 ; xargs [-n N] command [argument ...] - the lines of fd 0, each an argument, given to command after its own arguments:
-; as many at a time as a program's arguments have room for (ARGS_MAX bytes), and command run again for the next, till
+; as many at a time as there's room for (ARGS_ROOM bytes, its own arguments with them), and command run again for the next, till
 ; there are no more (none at all: it isn't run).  ls | grep '\.txt$' | xargs rm removes any number of files.  -n: N of
 ; them at a time at most.  An argument that's {} is where they go, if that isn't the end: ... | xargs cp '{}' /sd/1.
-;   A line is one argument, its spaces and all; an empty one is none.  command is a program, found as rc finds one
+;   A line is one argument, its spaces and all (254 characters at most); an empty one is none.  command is a program, found as rc finds one
 ; ($path), with its input empty (/dev/null: fd 0 is the lines'); it runs in this task if it's a bank program.  One that
 ; ends with a status doesn't stop the rest: xargs ends with the last such status, or 1 if an argument was too long.
 
@@ -15,6 +15,8 @@
             HYX2_PROGRAM "xargs", main
 
 F_N             = $01           ; -n
+ARGS_ROOM       = 1024          ; A command's arguments, in bytes: each one's 0, and the empty one that ends them
+LINE_MAX        = 254           ; A line's characters, at most
 
 ; What the kernel's given, in memory past the break (a program run in this task can't take its own bank's): ...
 BK_MAP          = 0                                         ; The fd map: a count, and three fds ...
@@ -27,16 +29,16 @@ cmd:        .res        2                                   ; The command's name
 after:      .res        2                                   ; Its arguments past the {} (none: an empty list)
 block:      .res        2                                   ; The memory past the break ...
 path:       .res        2                                   ;   its path in it ...
-args:       .res        2                                   ;   and its arguments: ARGS_MAX bytes
+args:       .res        2                                   ;   and its arguments: ARGS_ROOM bytes ...
+pos:        .res        2                                   ;     where the next goes in them ...
+own:        .res        2                                   ;     where the first does (past the command's own) ...
+limit:      .res        2                                   ;     and the end of their room (the rest after it)
 dirs:       .res        2                                   ; ($path's words)
 
 .bss
 most:       .res        1                                   ; -n's N (0: as many as fit)
-count:      .res        1                                   ; How many there are now ...
-pos:        .res        1                                   ;   where the next goes in args ...
-own:        .res        1                                   ;   where the first does (past the command's own) ...
-limit:      .res        1                                   ;   and the end of their room (the rest after it)
-len:        .res        1                                   ; The line's length (255: longer than any that fits)
+count:      .res        1                                   ; How many there are now (256 are run, room or not)
+len:        .res        1                                   ; The line's length (LINE_MAX + 1: longer than that)
 end:        .res        1                                   ; <> 0: the input's end
 found:      .res        1                                   ; <> 0: path is the command's (it has been run)
 code:       .res        1                                   ; The last status that wasn't a success: its code ...
@@ -126,10 +128,10 @@ memory:
             sta         args + 1
             clc
             lda         args
-            adc         #ARGS_MAX
+            adc         #<ARGS_ROOM
             sta         r0
             lda         args + 1
-            adc         #0
+            adc         #>ARGS_ROOM
             sta         r0 + 1
             jsr         BREAK
             bcc         :+
@@ -188,7 +190,26 @@ fds:
 
 ; The command's own arguments into args, up to a {} (after: those past it), and the room there is between them
 owns:
-            stz         pos
+            MOVR        pos, args
+            clc                                             ; limit: the room's end, less the last 0 ...
+            lda         args
+            adc         #<(ARGS_ROOM - 1)
+            sta         limit
+            lda         args + 1
+            adc         #>(ARGS_ROOM - 1)
+            sta         limit + 1
+            MOVR        r0, tl_arg                          ;   and less all of them, for a start: do they fit?
+            jsr         room
+            sec
+            lda         limit
+            sbc         args
+            lda         limit + 1
+            sbc         args + 1
+            bpl         :+
+            lda         #E_TOOBIG
+            jmp         cant
+
+:
 @arg:
             lda         (tl_arg)
             beq         @end
@@ -212,40 +233,53 @@ owns:
 
 @end:
             MOVR        after, tl_arg
-            lda         pos
-            sta         own
+            MOVR        own, pos
             stz         count
-            sec                                             ; The room's end: the rest's bytes, and the last 0, off
-            lda         #ARGS_MAX - 1                       ;   the whole
+            clc                                             ; The room's end: the rest's bytes, and the last 0, off
+            lda         args                                ;   the whole
+            adc         #<(ARGS_ROOM - 1)
             sta         limit
-@rest:
-            lda         (tl_arg)
+            lda         args + 1
+            adc         #>(ARGS_ROOM - 1)
+            sta         limit + 1
+            MOVR        r0, after
+
+; limit less the bytes of the strings from r0 on (each one's 0 too), to the empty one
+room:
+            lda         (r0)
             beq         @done
-            ldy         #$FF
+@byte:
+            lda         limit
+            bne         :+
+            dec         limit + 1
 :
-            iny
             dec         limit
-            lda         (tl_arg),Y
-            bne         :-
-            jsr         tl_next
-            bra         @rest
+            lda         (r0)
+            inc         r0
+            bne         :+
+            inc         r0 + 1
+:
+            cmp         #0
+            bne         @byte
+            bra         room
 
 @done:
             rts
 
-; The string at r0, its 0 too, into args at pos
+; The string at r0, its 0 too, into args at pos.  OUT: r0 and pos past it
 put:
-            ldy         #0
-@byte:
-            lda         (r0),Y
-            phy
-            ldy         pos
-            sta         (args),Y
+            lda         (r0)
+            sta         (pos)
             inc         pos
-            ply
-            iny
+            bne         :+
+            inc         pos + 1
+:
+            inc         r0
+            bne         :+
+            inc         r0 + 1
+:
             cmp         #0
-            bne         @byte
+            bne         put
             rts
 
 ; The next line, without its new line: line, len; end <> 0 if it's the last
@@ -256,7 +290,7 @@ get:
             bcs         @eof
             cmp         #LF
             beq         @got
-            cpx         #255                                ; (Past what fits: dropped)
+            cpx         #LINE_MAX + 1                       ; (Past what fits: dropped)
             beq         @byte
             sta         line,X
             inx
@@ -271,6 +305,9 @@ get:
 
 ; The line, an argument more: the command's run first if there's no room for it with those there are
 add:
+            lda         len
+            cmp         #LINE_MAX + 1
+            bcs         @long
             jsr         fits
             bcs         @put
             lda         count
@@ -297,14 +334,14 @@ fits:
             sec
             lda         pos
             adc         len
-            bcs         @no
-            sta         tl_t
+            sta         r0
+            lda         pos + 1
+            adc         #0
+            sta         r0 + 1
             lda         limit
-            cmp         tl_t
-            rts
-
-@no:
-            clc
+            cmp         r0
+            lda         limit + 1
+            sbc         r0 + 1
             rts
 
 ; The command run with the arguments there are, and waited for; then none again
@@ -314,19 +351,11 @@ go:
             lda         (r0)
             beq         :+
             jsr         put
-            tya                                             ; (The next: past its 0)
-            clc
-            adc         r0
-            sta         r0
-            bcc         @rest
-            inc         r0 + 1
             bra         @rest
 
 :
-            ldy         pos
-            sta         (args),Y
-            lda         own
-            sta         pos
+            sta         (pos)
+            MOVR        pos, own
             stz         count
             jsr         start
             bcs         cant

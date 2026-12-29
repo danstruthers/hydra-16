@@ -1042,18 +1042,19 @@ st_environ:
 ; ARG$(n): a script's argument n (0: its name); "" past the last
 f_arg:
             jsr         pop_int16
-            lda         t0 + 1
-            bne         @none
             jsr         arg_first
             bcs         @none
-            ldx         t0
 @next:
             lda         (t4)
             beq         @none
-            txa
+            lda         t0
+            bne         :+
+            lda         t0 + 1
             beq         @have
+            dec         t0 + 1
+:
+            dec         t0
             jsr         arg_past
-            dex
             bra         @next
 @have:
             ldy         #0
