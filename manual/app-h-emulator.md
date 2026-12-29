@@ -122,7 +122,7 @@ and takes commands:
 | `w` ADDR[:T] | Stop when ADDR is written (by task T) |
 | `x` | Quit the emulator |
 
-The debugger, `db` (Chapter 32), is for debugging a program. The monitor is for when you need to watch HydraOS
+The debugger, `db` (Chapter 33), is for debugging a program. The monitor is for when you need to watch HydraOS
 itself.
 
 ## H.4 The web emulator

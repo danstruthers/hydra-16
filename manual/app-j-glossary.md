@@ -5,13 +5,13 @@ explained in full.
 
 **9P.** The way Plan 9 computers share files, by which a PC can use the Hydra's (11.10).
 
-**Accumulator.** The 65C02's A register, where its arithmetic and logic are done (29.3).
+**Accumulator.** The 65C02's A register, where its arithmetic and logic are done (30.3).
 
 **ACIA.** Asynchronous Communications Interface Adapter: the 65C51 chip, U3, that runs the serial port (9.2).
 
 **Address.** The number of a byte in memory. The 65C02's addresses go from $0000 to $FFFF (9.2).
 
-**Addressing mode.** The way an instruction says which byte it works on: `#$41`, `$22,x`, `($22),y` ... (29.6).
+**Addressing mode.** The way an instruction says which byte it works on: `#$41`, `$22,x`, `($22),y` ... (30.6).
 
 **Argument.** A word given to a command after its name: in `ls -l /rom`, `-l` and `/rom` are arguments (10.2).
 
@@ -19,17 +19,17 @@ explained in full.
 
 **ASCII.** The standard code for characters, from 0 to 127: `A` is 65 (Appendix E).
 
-**Assembler.** A program that turns assembly language into machine code. The Hydra's is `as` (Chapter 30).
+**Assembler.** A program that turns assembly language into machine code. The Hydra's is `as` (Chapter 31).
 
 **Assembly language.** A program written with the processor's instruction names, like `LDA`, instead of numbers
-(29.1).
+(30.1).
 
 **Background.** Where a program runs that the shell doesn't wait for: a command with `&` after it (10.3, 9.5).
 
 **Bank.** A piece of a bigger memory that can be shown through a window in the 65C02's 64K. A RAM bank is 8K, seen
 at $8000, and a ROM bank is 16K, seen at $A000 (9.2).
 
-**Bank program.** A program that runs from a RAM bank, inside the shell's own task, as most commands do (31.6).
+**Bank program.** A program that runs from a RAM bank, inside the shell's own task, as most commands do (32.6).
 
 **Base.** How many digits a way of writing numbers uses: 10 for decimal, 2 for binary, 16 for hex (1.6, 20.3).
 
@@ -59,11 +59,11 @@ switched off (5.5).
 **Boot script.** The file `/lib/boot`: the commands init runs as the Hydra starts, which start most of the drivers
 (9.4).
 
-**Breakpoint.** A place in a program where the debugger stops it (32.5).
+**Breakpoint.** A place in a program where the debugger stops it (33.5).
 
-**BSS.** The part of a program for variables that start as zero. It isn't stored in the program's file (30.8).
+**BSS.** The part of a program for variables that start as zero. It isn't stored in the program's file (31.8).
 
-**Bug.** A mistake in a program. Finding bugs is **debugging** (Chapter 32).
+**Bug.** A mistake in a program. Finding bugs is **debugging** (Chapter 33).
 
 **Bus.** The wires that carry addresses, data and control signals between the processor and the other chips (1.2).
 
@@ -80,7 +80,7 @@ smooth out its power (3.4).
 **Carrier card.** A card whose main job is to hold another board. The Vera X's joins the VERA X module to slot 0
 (7.1).
 
-**Carry.** The C flag: the bit carried out of an addition, or shifted out of a byte (29.8).
+**Carry.** The C flag: the bit carried out of an addition, or shifted out of a byte (30.8).
 
 **Cell.** In HyForth, one item on the stack: 16 bits (21.2).
 
@@ -127,9 +127,12 @@ inside; Y3 is a bare crystal, whose beats the time chip counts (3.4).
 
 **Cursor.** The mark on the screen that shows where the next character you type will go (8.3).
 
-**Cycle.** One tick of the processor's clock (29.12).
+**Cycle.** One tick of the processor's clock (30.12).
 
-**Debugger.** A program that runs another one step by step, to find its bugs: `db` (Chapter 32).
+**Database.** A file of records, kept in tables, that can be searched and changed safely. The Hydra's are HyBase's
+(29.1).
+
+**Debugger.** A program that runs another one step by step, to find its bugs: `db` (Chapter 33).
 
 **Decimal.** Base 10, the usual way of writing numbers (1.6).
 
@@ -142,11 +145,11 @@ inside; Y3 is a bare crystal, whose beats the time chip counts (3.4).
 
 **DIP.** Dual in-line package: a chip with two rows of legs, the kind that fits a socket (3.4).
 
-**Directive.** An instruction to the assembler itself, starting with a dot: `.byte` (30.4).
+**Directive.** An instruction to the assembler itself, starting with a dot: `.byte` (31.4).
 
 **Directory.** A file that holds other files: a folder (11.1).
 
-**Disassembler.** A program that turns machine code back into assembly language: `dis` (Chapter 31).
+**Disassembler.** A program that turns machine code back into assembly language: `dis` (Chapter 32).
 
 **Driver.** A program that looks after a device, and gives other programs files to use it with (Chapter 14).
 
@@ -170,11 +173,11 @@ do when it comes (22.10, 24.9, 26.9), and so can a page of the grid (28.5).
 
 **File.** A named piece of data on a disk. In HydraOS, devices are files too (Chapter 11).
 
-**File descriptor (fd).** A small number that stands for a file a program has open (30.13).
+**File descriptor (fd).** A small number that stands for a file a program has open (31.13).
 
 **Firmware.** A program that lives inside a chip, like the one in the Vera X card's U3 (4.7).
 
-**Flag.** A bit that says yes or no, like the 65C02's N, V, D, I, Z and C flags (29.3). In Forth, a true or false
+**Flag.** A bit that says yes or no, like the 65C02's N, V, D, I, Z and C flags (30.3). In Forth, a true or false
 value (21.7). Also an option, like `-l`.
 
 **Flash ROM.** ROM that can be erased and programmed again electrically (4.1).
@@ -212,7 +215,7 @@ tasks: see **Note**.
 
 **Hash.** In hylang, a table that finds a value by its name, which is called its key (23.12).
 
-**Header.** A row of metal pins on a board (3.4). Also the first 48 bytes of a program file, which describe it (30.8).
+**Header.** A row of metal pins on a board (3.4). Also the first 48 bytes of a program file, which describe it (31.8).
 
 **Hexadecimal (hex).** Base 16: the digits 0 to 9 and A to F. $FF is 255 (1.6).
 
@@ -228,22 +231,24 @@ tasks: see **Note**.
 
 **IDML.** The language the grid's pages are written in: words, with marks such as `~b{bold}` (28.2).
 
-**Index register.** X or Y: registers for counting, and for stepping through tables (29.3).
+**Index.** In a database, a list kept of one column, in order, which makes searching it quick (29.12).
 
-**Instruction.** One step the processor can do (29.1).
+**Index register.** X or Y: registers for counting, and for stepping through tables (30.3).
+
+**Instruction.** One step the processor can do (30.1).
 
 **Integer.** A whole number (20.1).
 
-**Interrupt.** A signal from a chip that makes the processor stop what it's doing to deal with it (29.11).
+**Interrupt.** A signal from a chip that makes the processor stop what it's doing to deal with it (30.11).
 
 **Jumper.** A small cap that connects two pins of a header (5.6).
 
 **Kernel.** The heart of HydraOS, which runs the tasks, the files and the namespaces (9.3).
 
-**Key.** A button of the keyboard. Also the name that finds a value in a hash (23.12), and the secret that a seal is
-made with (24.15).
+**Key.** A button of the keyboard. Also the name that finds a value in a hash (23.12), or a record in a database
+(29.1), and the secret that a seal is made with (24.15).
 
-**Label.** A name for a place in an assembly language program (30.5).
+**Label.** A name for a place in an assembly language program (31.5).
 
 **LED.** Light-emitting diode: a small coloured light. It lights only one way round (5.8, 19.1).
 
@@ -254,7 +259,7 @@ made with (24.15).
 **List.** In hylang, values in order, written in braces or parentheses. Lists are the language's main way to keep
 things together (23.6).
 
-**Little-endian.** Keeping a 16-bit number with its low byte first, as the 65C02 does (29.2).
+**Little-endian.** Keeping a 16-bit number with its low byte first, as the 65C02 does (30.2).
 
 **Login shell.** The shell each window starts with (10.16).
 
@@ -263,9 +268,9 @@ things together (23.6).
 **Loop.** A part of a program that's done again and again: until a count runs out, or while something stays true
 (21.9, 23.9, 25.8).
 
-**Machine code.** A program as the processor reads it: bytes (29.1).
+**Machine code.** A program as the processor reads it: bytes (30.1).
 
-**Macro.** A named piece of source that is put in wherever its name is used (30.11).
+**Macro.** A named piece of source that is put in wherever its name is used (31.11).
 
 **Memory card.** A small board with four RAM chips of 2 MB each, which plugs into a memory slot. The card in memory
 slot 0 holds the shared RAM and RAM modules 0 to 2 (5.7).
@@ -281,7 +286,7 @@ note numbers (60 is middle C) and its lists of instruments and drums (17.2, 17.4
 **MML.** Music Macro Language: a tune written as text, like `cdefg`. `play` and all three languages can play it
 (17.6).
 
-**Mnemonic.** An instruction's short name, like `LDA` (29.1).
+**Mnemonic.** An instruction's short name, like `LDA` (30.1).
 
 **Module.** A program or driver kept in the paged ROM (9.4). Also a **RAM module**: 2 MB of RAM, one chip on a memory
 card, which gives each task 16 banks of its own (5.7).
@@ -303,9 +308,9 @@ get a note together (9.5).
 
 **Octal.** Base 8: the digits 0 to 7 (20.3).
 
-**Opcode.** The number of an instruction (29.1).
+**Opcode.** The number of an instruction (30.1).
 
-**Operand.** What an instruction works on: a number, or an address (29.1).
+**Operand.** What an instruction works on: a number, or an address (30.1).
 
 **Operating system.** The program that runs a computer, and the other programs on it (1.5).
 
@@ -314,7 +319,7 @@ get a note together (9.5).
 **Oscillator.** A part that makes a steady beat. The Hydra's two, Y1 and Y2, are each a crystal and its circuit in a
 metal can: Y1 gives the beat for its clocks, and Y2 the serial port's (1.4, 3.4).
 
-**Page.** 256 bytes of memory, from $xx00 to $xxFF (29.5). Also one 4K page of the kernel's ROM (9.2).
+**Page.** 256 bytes of memory, from $xx00 to $xxFF (30.5). Also one 4K page of the kernel's ROM (9.2).
 
 **Page (of the grid).** A file of text in IDML, shown by `textsurf` and `surf` (28.1).
 
@@ -339,7 +344,7 @@ patterns of its own, for lines (Chapter 13).
 
 **PLCC.** Plastic leaded chip carrier: a square chip with legs on all four sides, like the kernel ROM, U6 (3.4).
 
-**Pointer.** An address kept in memory, which points at something else (29.6).
+**Pointer.** An address kept in memory, which points at something else (30.6).
 
 **Port.** A group of 16 addresses for a chip (9.2); or a connector.
 
@@ -348,7 +353,7 @@ patterns of its own, for lines (Chapter 13).
 **Principal value.** The answer a function gives when there's more than one it could give. For a square root, it's
 the one whose real part is above 0. For a logarithm, it's the one whose angle is above -pi and at most pi (20.2).
 
-**Processor.** The chip that runs programs: the W65C02S (Chapter 29).
+**Processor.** The chip that runs programs: the W65C02S (Chapter 30).
 
 **Profile.** The file of commands that a login shell runs as it starts (10.16).
 
@@ -364,11 +369,14 @@ the one whose real part is above 0. For a logarithm, it's the one whose angle is
 
 **Raw mode.** The console's mode in which a program gets each key as it's pressed (15.3).
 
+**Record.** In a database, everything kept about one thing: a row of a table (29.1). In HyBASIC, a variable with named
+fields (26.4).
+
 **Recursion.** A function (or word) that calls itself (21.14).
 
 **Redirection.** Sending a program's output to a file, or taking its input from one: `>` and `<` (10.6).
 
-**Register.** A small memory inside the processor, like A, X and Y (29.3). Also a chip's control location, or one of
+**Register.** A small memory inside the processor, like A, X and Y (30.3). Also a chip's control location, or one of
 the Hydra's own registers, T, U, V and W (9.2).
 
 **Reset.** Starting the processor again from the beginning, as the reset button does (9.1).
@@ -395,7 +403,7 @@ the Hydra's own registers, T, U, V and W (9.2).
 
 **Seat.** One of the two places to type at a Hydra with a Vera X: its own screen and keyboard, or the PC (8.12).
 
-**Segment.** A part of an assembly language program: `CODE`, `DATA`, `BSS` ... (30.8). Also a shared memory segment
+**Segment.** A part of an assembly language program: `CODE`, `DATA`, `BSS` ... (31.8). Also a shared memory segment
 (19.9).
 
 **Serial port.** The connector J3, which sends and receives data one bit at a time: the Hydra's console (15.6).
@@ -422,18 +430,18 @@ Each task has its own speed.
 
 **Sprite.** A small picture that can move over the screen without changing what's under it (18.5).
 
-**Stack.** A pile of values where the last one put on is the first taken off. The 65C02 has one (29.10), and so
+**Stack.** A pile of values where the last one put on is the first taken off. The 65C02 has one (30.10), and so
 does Forth (21.2).
 
 **Standard input, output and error.** A program's file descriptors 0, 1 and 2. They're usually the keyboard and the
-screen (30.13).
+screen (31.13).
 
 **Status.** What a program reports when it ends. It's an exit code, which is 0 for success, and sometimes a
 message that says what went wrong (10.9).
 
 **String.** Text, as a value in a program.
 
-**Subroutine.** A piece of code that's called with `JSR` and returns with `RTS` (29.10).
+**Subroutine.** A piece of code that's called with `JSR` and returns with `RTS` (30.10).
 
 **SURF.** The address of a page of the grid, such as `grid!mars/club.idml` (28.1).
 
@@ -442,7 +450,9 @@ message that says what went wrong (10.9).
 
 **Switch register.** The byte at $FFF4 that reads the eight switches on J8 (5.6).
 
-**System call.** A request from a program to HydraOS: open a file, start a program, wait (30.13).
+**System call.** A request from a program to HydraOS: open a file, start a program, wait (31.13).
+
+**Table.** In a database, a set of records with the same columns (29.1).
 
 **Task.** One of the sixteen programs the Hydra can run at once, each with its own 32K of memory (9.3).
 
@@ -456,7 +466,7 @@ board's parts are (3.5).
 **Time chip.** U22, an MCP7940N, which keeps the date and time by counting the beats of its crystal, Y3, and runs on
 its battery while the Hydra is off (5.5, 19.5).
 
-**Two's complement.** The way a byte holds a negative number: $FF is -1 (29.2).
+**Two's complement.** The way a byte holds a negative number: $FF is -1 (30.2).
 
 **Union directory.** A directory made of several directories, which are searched in turn (11.7).
 
@@ -466,7 +476,7 @@ square brackets (8.10).
 **Variable.** A name for a value that can change.
 
 **Vector.** An address, kept at a known place in memory, that tells the processor where to go: when it's reset (9.1),
-or for an interrupt (29.11).
+or for an interrupt (30.11).
 
 **VERA.** The video chip on the Vera X card (18.1).
 
@@ -483,6 +493,6 @@ and XON ($11) asks it to go on (15.6).
 **YM2151.** The Hydra's sound chip: a Yamaha FM synthesizer with eight voices (17.1).
 
 **Zero page.** The first 256 bytes of memory, $0000 to $00FF, which the 65C02 reaches with shorter, quicker
-instructions (29.5).
+instructions (30.5).
 
 **ZSM.** The kind of song file that `play` plays: the sound chips' settings, moment by moment (17.7).

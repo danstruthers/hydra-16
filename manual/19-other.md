@@ -244,7 +244,7 @@ PC=CEE2 A=E5 X=D5 Y=FE S=D9 P=49 W=04 U=CE RAM=00 ROM=27
 | `note` *n* | Send it note *n* |
 | `stop` | Stop it: it isn't given any more turns until it's started again |
 | `start` | Start it again |
-| `step`, `next`, `break`, `nobreak` | For the debugger, `db` (Chapter 32) |
+| `step`, `next`, `break`, `nobreak` | For the debugger, `db` (Chapter 33) |
 
 `cat` ran in task 1, HyForth's own (section 9.5), so it was looking at itself. Task 1 was in the `call` state,
 because `cat` was asking `/proc`'s driver for the file. The file on fd 3 is the one `cat` had open. The registers

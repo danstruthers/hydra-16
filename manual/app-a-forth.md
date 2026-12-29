@@ -696,7 +696,7 @@ These words are described in section 22.6:
 | `rand`, `rand32` | ( -- *u* ), ( -- *ud* ) | A random number (`random`) |
 | `random` | ( *u1* -- *u2* ) | One from 0 to *u1* - 1 |
 | `rseed` | ( *ud* -- ) | Start the random numbers |
-| `disasm` | ( *addr u* -- ) | Disassemble *u* instructions from *addr* (`disasm`: Chapter 31) |
+| `disasm` | ( *addr u* -- ) | Disassemble *u* instructions from *addr* (`disasm`: Chapter 32) |
 
 For example:
 

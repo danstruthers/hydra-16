@@ -1,4 +1,4 @@
-# Chapter 32. The Debugger
+# Chapter 33. The Debugger
 
 A **bug** is a mistake in a program, and **debugging** is finding it. The hardest part is usually seeing what the
 program is really doing, rather than what you meant it to do. A **debugger** shows you. It runs a program an
@@ -6,7 +6,7 @@ instruction at a time, or up to a place you choose. On the way, it lets you look
 memory, and change them. The Hydra's debugger is `db`.
 
 > **IN THIS CHAPTER:** You'll run a program an instruction at a time, set breakpoints, look at its registers and
-> memory and change them, and hunt down a real bug. **You need:** Chapters 29 and 30, because this chapter uses their
+> memory and change them, and hunt down a real bug. **You need:** Chapters 30 and 31, because this chapter uses their
 > programs `stars` and `show`.
 
 ```text
@@ -18,7 +18,7 @@ db -p task
 first instruction. `db` looks for a name with no `/` in it in `/bin`, so for a program in this directory, type
 `./name`. `db -p task` stops a task that's already running, wherever it is, and debugs that.
 
-## 32.1 The commands
+## 33.1 The commands
 
 `db` shows the registers, then waits at its prompt, `db>`, for a command:
 
@@ -43,9 +43,9 @@ An **address** is a number in hex, with or without a `$` in front, or a name fro
 `-` and a distance in hex after it. So `0842`, `$0842`, `line` and `main+9` are all addresses. A count, *n*, is in
 decimal.
 
-## 32.2 Starting
+## 33.2 Starting
 
-This chapter debugs Chapter 30's `stars`. Assemble it with `-l`, so that there's a labels file, and start it in
+This chapter debugs Chapter 31's `stars`. Assemble it with `-l`, so that there's a labels file, and start it in
 `db`:
 
 <!-- session
@@ -72,7 +72,7 @@ db> l stars.lbl
 | `PC=0830` | The program counter. The next instruction is at $0830 |
 | `A=30 X=03 Y=00` | The registers A, X and Y |
 | `S=FD` | The stack pointer |
-| `P=nv--dizc` | The flags. A capital letter is a flag that's 1, and a small one a flag that's 0 (section 29.3) |
+| `P=nv--dizc` | The flags. A capital letter is a flag that's 1, and a small one a flag that's 0 (section 30.3) |
 | `W=1 U=0` | The Hydra's W and U registers, as the task sees them. W is 1 while a program's own code runs (section 9.2) |
 | `RAM=00 ROM=00` | The task's RAM bank and ROM bank registers ($00 and $01) |
 
@@ -81,7 +81,7 @@ Under it is the next instruction: its address, its bytes, and what it is.
 `l` loads names. `/lib/as/hydra.inc` has the names of the system calls and the call registers. `stars.lbl` has the
 program's own labels. With both, `db` can write `jsr PUTC` and `sta row` instead of `jsr $F950` and `sta $22`.
 
-## 32.3 Looking at the program
+## 33.3 Looking at the program
 
 `d` disassembles. Here is all of `stars`:
 
@@ -120,7 +120,7 @@ db> d main 19
 After each instruction, `db` says where it is, by the nearest label before it. The last two lines aren't code. `d`
 doesn't know where the program ends, and the bytes after the last `rts` are whatever was in memory.
 
-## 32.4 Stepping
+## 33.4 Stepping
 
 `s` runs one instruction, and shows the registers after it:
 
@@ -155,7 +155,7 @@ PC=0844 A=01 X=03 Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 * `s 3` ran three instructions, showing each one as it went: `lda row`, the `jsr`, and `sta count` inside `line`.
   S went from $FD to $FB, because the `jsr` pushed its return address, two bytes, on the stack.
 
-## 32.5 Breakpoints
+## 33.5 Breakpoints
 
 Stepping through a whole program would take forever. A **breakpoint** stops the program when it gets to a place:
 
@@ -189,7 +189,7 @@ row.
 You can have 16 breakpoints, but only in RAM. `db` makes a breakpoint by putting a `BRK` instruction in the program
 while it runs, and taking it out again when the program stops. It can't do that in ROM.
 
-## 32.6 Until, and next
+## 33.6 Until, and next
 
 `u` runs the program, a step at a time, until it reaches an address. `u main+9` runs to the instruction after
 `jsr line`, which finishes this call of `line`:
@@ -241,7 +241,7 @@ HydraOS's jump table.
 `u` steps as `n` does. So it only stops at an address in the same subroutine, or in one it returns to. From `main`,
 `u line` would run straight past, because `n` runs `line` whole.
 
-## 32.7 Changing the program
+## 33.7 Changing the program
 
 `w` writes bytes into the program's memory while it's stopped. The star is the operand of `lda #$2A`, the byte at
 $0845. Write $23, the code of `#`, there, and let the program run on:
@@ -276,10 +276,10 @@ The last two rows are made of `#`. The program ended, and so did `db`. The chang
 `stars` is just as it was. When you've found a fix this way, put it in the source, and assemble it again. `db` can
 change memory, but not the registers.
 
-## 32.8 Finding a bug
+## 33.8 Finding a bug
 
-Here's a real bug. Chapter 30's `show` was first written without its `pha` and `pla`. That first version is
-`show1.s`, and section 32.12 shows how to make it. It worked, except when the file wasn't there:
+Here's a real bug. Chapter 31's `show` was first written without its `pha` and `pla`. That first version is
+`show1.s`, and section 33.12 shows how to make it. It worked, except when the file wasn't there:
 
 <!-- session
 cd /ram
@@ -339,7 +339,7 @@ The fix keeps A safe on the stack while `LDR` works, with `pha` before it and `p
 bugs are like this one. Something changed that you didn't expect to change, and the debugger shows you exactly
 where.
 
-## 32.9 Stopping a running program
+## 33.9 Stopping a running program
 
 `c` runs until something stops the program. If nothing ever does, <kbd>CTRL</kbd>-<kbd>C</kbd> will. The program runs
 in a note group of its own, so the note goes to `db` and not to the program. Then `db` stops the program wherever it
@@ -376,7 +376,7 @@ subroutine that `n` is running. If the program stops in a subroutine of its own,
 with `s`, `n` or `c`. If it stops inside a system call that you were stepping over, `s` or `n` lets the call finish
 and stops after it, and `c` runs on.
 
-## 32.10 Debugging a running task
+## 33.10 Debugging a running task
 
 `db -p` stops a task that's already running, so you can look at it. Here a `sleep` runs in the background, and
 `ps` gives its task number, 3:
@@ -410,7 +410,7 @@ db> q
 > **CAUTION:** Use the number that your own `ps` shows for `sleep`. Here, task 2 is the shell on the Vera X's screen.
 > `db -p 2` would stop that shell, and nobody could type there until you typed `q`.
 
-## 32.11 How db works
+## 33.11 How db works
 
 `db` uses the files in `/proc` (section 19.8):
 
@@ -424,9 +424,9 @@ HydraOS keeps a stopped task's registers where `db` can read them.
 So `db` is an ordinary program with no special powers. It uses only files and system calls that any program can use.
 That's the Plan 9 way of doing things, which HydraOS follows (Chapter 11).
 
-## 32.12 Making show1.s
+## 33.12 Making show1.s
 
-`show1.s` is `show.s` (section 30.14) with three small changes, so you don't need to type it all again. Copy
+`show1.s` is `show.s` (section 31.14) with three small changes, so you don't need to type it all again. Copy
 `show.s` to `show1.s`, and open the copy in `edit`:
 
 1. In the first line's comment, and in the `HYX2_PROGRAM` line, change `show` to `show1`:
@@ -453,4 +453,4 @@ and make them one line, without the `pha` and the `pla`:
 @fail:      LDR r0, msg         ; The error's text
 ```
 
-That missing pair is the bug that section 32.8 hunts down.
+That missing pair is the bug that section 33.8 hunts down.

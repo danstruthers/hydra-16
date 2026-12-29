@@ -222,7 +222,7 @@ same HydraOS, from the same `bios18` files. These are the differences:
 ## L.7 For programmers
 
 A program sees the same memory and the same addresses on every board. These are the differences behind them, for
-Chapter 9, Chapter 29 and Appendix F.
+Chapter 9, Chapter 30 and Appendix F.
 
 * **The kernel ROM.** U6 is 16 pages of 8K, not 128 of 4K. W chooses which page is at $E000-$FFFF, reset vector and
   all, so only W0 to W3 matter. The lower half of each page is one of the kernel's pages. The upper half, at

@@ -3,8 +3,9 @@
 The Hydra has three programming languages built in: **HyForth**, **hylang** and **HyBASIC**. This part starts with
 the numbers that all three share. Then it teaches each language in two chapters. The first is for learning the
 language. The second shows you how to use it to work the Hydra's devices, files and sound. Then one chapter writes
-one program in all three languages, side by side. The last chapter is about the grid: pages with links between them,
-and programs of hylang inside them. Appendices A, B and C are the complete reference for each language.
+one program in all three languages, side by side. The next is about the grid: pages with links between them, and
+programs of hylang inside them. The last is about HyBase, which keeps records in a database that you can use from the
+shell or from any of the languages. Appendices A, B and C are the complete reference for each language.
 
 **Which language first?** If you've never programmed, start with **HyBASIC** (Chapter 25). It reads almost like
 English. **HyForth** (Chapter 21) is the Hydra's shell, so it's the one you'll use every day. It's also the best
@@ -21,3 +22,4 @@ the others. Whichever you choose, read sections 20.1 to 20.3 first, because all 
 * Chapter 26. Programming the Hydra in HyBASIC
 * Chapter 27. One Program, Three Languages
 * Chapter 28. The Grid
+* Chapter 29. HyBase: Keeping Records

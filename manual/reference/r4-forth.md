@@ -2909,7 +2909,7 @@ code bank, the token's address holds only the call that leads there.
 
 #### See also
 
-`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 31.
+`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 32.
 
 #### Example
 
@@ -8582,7 +8582,7 @@ keep clear of it. (The system's calls are easier to make with the `sys-` words.)
 
 #### See also
 
-`sys-`, `c,`, `disasm`; section 30.21.
+`sys-`, `c,`, `disasm`; section 31.21.
 
 #### Example
 

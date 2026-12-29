@@ -2,7 +2,7 @@
 
 This appendix lists every instruction of the W65C02S, the way the assembler `as` writes it. For each one, it gives
 what the instruction does, the flags it changes, and its opcode and cycles in each of its addressing modes. Chapter
-29 explains the instructions. WDC's data sheet for the W65C02S has the chip's own tables.
+30 explains the instructions. WDC's data sheet for the W65C02S has the chip's own tables.
 
 ## D.1 The addressing modes
 
@@ -29,7 +29,7 @@ The tables give each addressing mode a short name:
 
 ## D.2 The flags and the cycles
 
-The **Flags** column lists the flags an instruction changes (section 29.3): **N** negative, **V** overflow, **B**
+The **Flags** column lists the flags an instruction changes (section 30.3): **N** negative, **V** overflow, **B**
 break, **D** decimal, **I** interrupt disable, **Z** zero, **C** carry. A `-` means it changes none.
 
 The number in brackets after each opcode is how many **cycles** the instruction takes. At 7.16 MHz, a cycle is about
@@ -42,7 +42,7 @@ The number in brackets after each opcode is how many **cycles** the instruction 
 
 ## D.3 The instructions
 
-In the table, *M* is the byte the instruction works on, which is called its operand (section 29.6).
+In the table, *M* is the byte the instruction works on, which is called its operand (section 30.6).
 
 <!-- generated: tools/opcodes.js -->
 

@@ -16,13 +16,13 @@ actually know?"
 
 | The idea | Where the manual teaches it | The labs that make it real |
 |---|---|---|
-| **A computer is a machine that follows instructions**, made of a few kinds of part: a processor, memory, and ways in and out | Chapters 1, 29 | 1, 24 |
-| **Everything is numbers**, and the same number can be written in many ways | Sections 1.6, 29.2; Chapter 20 | 1, 15, 24 |
+| **A computer is a machine that follows instructions**, made of a few kinds of part: a processor, memory, and ways in and out | Chapters 1, 30 | 1, 24 |
+| **Everything is numbers**, and the same number can be written in many ways | Sections 1.6, 30.2; Chapter 20 | 1, 15, 24 |
 | **An operating system shares one machine among many programs** | Chapters 9, 12 | 4, 8; Project 5 |
 | **Naming things, and one tree for everything**: files, devices, even running programs | Chapters 11, 14, 19 | 7, 10, 14 |
 | **Small tools join up.** A program does one thing, and pipes and scripts combine them | Chapters 10, 13 | 5, 6, 9; Project 4 |
 | **A language is a way of thinking.** The same problem looks different in each | Chapters 21 to 27 | 16 to 23 |
-| **Layers.** Each level of a computer is built from the one below, and you can open any of them | Chapters 29 to 32 | 24 to 26; Project 7 |
+| **Layers.** Each level of a computer is built from the one below, and you can open any of them | Chapters 30 to 33 | 24 to 26; Project 7 |
 
 Under all seven runs an eighth, which is not about computers: **when it doesn't work, there's a reason, and you
 can find it.** Watch carefully, change one thing at a time, and write down what happened. The build log and the
@@ -48,12 +48,12 @@ For mapping to a curriculum, here's what the Hydra covers under the headings mos
 
 | Strand | What the Hydra offers | Where |
 |---|---|---|
-| **Computing systems**: hardware, and how hardware and software work together | Its strongest suit: every component named and handled, from memory, the bus and the processor to drivers and fault finding | Chapters 1, 3 to 9, 14 to 19, 29 |
-| **Data and its representation** | Binary and hex, character codes, exact and inexact numbers, and files as bytes | Sections 1.6, 29.2; Chapter 20; Appendix E; Lab 9's hex dump |
-| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, events, decomposition, testing and debugging, in HyBASIC and in machine code. Two contrasting languages are there as extras | Chapters 25, 26 and 29 to 32; 21 to 24 for the extras |
+| **Computing systems**: hardware, and how hardware and software work together | Its strongest suit: every component named and handled, from memory, the bus and the processor to drivers and fault finding | Chapters 1, 3 to 9, 14 to 19, 30 |
+| **Data and its representation** | Binary and hex, character codes, exact and inexact numbers, and files as bytes | Sections 1.6, 30.2; Chapter 20; Appendix E; Lab 9's hex dump |
+| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, events, decomposition, testing and debugging, in HyBASIC and in machine code. Two contrasting languages are there as extras | Chapters 25, 26 and 30 to 33; 21 to 24 for the extras |
 | **Operating systems**, which are often missing below university | Tasks and scheduling, memory protection, file systems, namespaces, devices as files, and shared resources and locks | Chapters 9, 11, 12, 14, 16, 19; the `race`, `chorus` and `philo` samples |
 | **Networks and the Internet** | A little. The Hydra has no network of its own, but its PC can fetch for it. The grid has hosts, addresses, pages and links. One computer can use another's files, with 9P. There's also serial communication, baud rates and a protocol, XMODEM. No lab uses the grid yet | Chapter 28; sections 6.1, 6.2, 11.10, 15.6, 16.7 |
-| **Impacts and history of computing** | The 1980s home computer, and why its design still matters. Open designs, and making versus buying | Chapters 1, 21, 23, 25, 29 (their openings) |
+| **Impacts and history of computing** | The 1980s home computer, and why its design still matters. Open designs, and making versus buying | Chapters 1, 21, 23, 25, 30 (their openings) |
 | **Electronics and making**, or design and technology | Soldering, reading parts, power, measuring, and working safely and to a standard | Chapters 3 to 6; the Team Build Log |
 | **Music, art and mathematics** | Notes as numbers, music as text, coordinates, turtle geometry, exact fractions, and bases | Chapters 17, 18, 20; Labs 12, 13, 15; Projects 2, 3 |
 
@@ -67,7 +67,7 @@ code you don't trust, and on seals. The Hydra complements a mainstream course. I
 |---|---|
 | **Ages 14 to 18** | Everything. The year in Topic 2 is for them: teams of four, a build, HyBASIC as the main language, and a taste of the others. |
 | **Ages 12 and 13** | A shorter course on the emulator, with HyBASIC. Topic 18 has the plans, and some advice. |
-| **University, first or second year** | A lab companion to a course in computer organisation or operating systems. It uses Chapters 9, 11, 14, 19 and 29 to 32, with the system's source code as the further reading. Topic 18 has a plan, and Topic 19 its tasks. |
+| **University, first or second year** | A lab companion to a course in computer organisation or operating systems. It uses Chapters 9, 11, 14, 19 and 30 to 33, with the system's source code as the further reading. Topic 18 has a plan, and Topic 19 its tasks. |
 | **Adults and hobbyists** | The manual on its own. The Team Build Log is worth having, even for a team of one. |
 
 ## What students need first

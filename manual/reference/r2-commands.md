@@ -67,7 +67,7 @@ as [-bl] {file.s | -} [out | -]
 
 #### Description
 
-The source is in ca65's assembly language (Chapter 30). Without `-b` the output is a program in the form the
+The source is in ca65's assembly language (Chapter 31). Without `-b` the output is a program in the form the
 system loads and runs: `as hi.s` makes `hi`, which `./hi` runs. The assembler is the same code that assembles
 the `ASM` blocks of a HyBASIC program.
 
@@ -78,7 +78,7 @@ message`, or if its name doesn't end `.s` and there is no *out*. `usage` for bad
 
 #### See also
 
-`dis`, `db`; Chapter 30.
+`dis`, `db`; Chapter 31.
 
 #### Example
 
@@ -133,7 +133,7 @@ usage line, and the status is `1`.
 
 #### See also
 
-`BANK_LOAD` and `RUN` (Chapter 3 of this book); section 31.6.
+`BANK_LOAD` and `RUN` (Chapter 3 of this book); section 32.6.
 
 #### Example
 
@@ -578,7 +578,7 @@ db -p task
 #### Description
 
 `db` shows a program's registers and memory, runs it an instruction or a call at a time, and stops it at
-breakpoints. Its own commands are typed at its `db>` prompt (Chapter 32).
+breakpoints. Its own commands are typed at its `db>` prompt (Chapter 33).
 
 #### Exit status
 
@@ -588,7 +588,7 @@ number; `not stopped` if a running task couldn't be stopped.
 
 #### See also
 
-`as`, `dis`, `ps`; Chapter 32.
+`as`, `dis`, `ps`; Chapter 33.
 
 ## df
 
@@ -719,7 +719,7 @@ dis [-cnw] [-l labels] [-o addr] file
 
 *file*
 : A program, as `as` makes one; a bank program, like most of those in `/rom/bin`, which is shown as it runs, at
-  $8000 (section 31.6); or with `-o` a file of raw bytes. Any other file is refused, as `not a HYX2 RAM program
+  $8000 (section 32.6); or with `-o` a file of raw bytes. Any other file is refused, as `not a HYX2 RAM program
   nor a bank program`.
 
 `-l` *labels*
@@ -741,8 +741,8 @@ dis [-cnw] [-l labels] [-o addr] file
 #### Description
 
 The program is written to standard output as assembly language that `as` accepts: `dis prog | as - copy` makes
-a copy that is byte for byte the same (Chapter 31). That isn't so of a bank program, as most of those in `/bin` are:
-`dis` shows it as it is at $8000, to be read and not assembled again (section 31.6).
+a copy that is byte for byte the same (Chapter 32). That isn't so of a bank program, as most of those in `/bin` are:
+`dis` shows it as it is at $8000, to be read and not assembled again (section 32.6).
 
 #### Exit status
 
@@ -750,7 +750,7 @@ Empty on success. `1` if the file can't be read, and for bad arguments, after th
 
 #### See also
 
-`as`, `db`, `xd`; Chapter 31.
+`as`, `db`, `xd`; Chapter 32.
 
 ## du
 
