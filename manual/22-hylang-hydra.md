@@ -231,7 +231,8 @@ hylang> (tune {{"C4" 1} {"E4" 1} {"G4" 2}})
 * and `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `mouse` and
   `mouse-wait`.
 
-If you type at the serial terminal, `(text-off)` hides the screen's own text, so you see the picture alone:
+If you type at the serial terminal, `(text-off)` hides the screen's own text, so you see the picture alone, and
+`(text-on)` brings the text back. At the screen itself, leave `(text-off)` out, because you couldn't see what you type:
 
 ```text
 (use "video")
@@ -801,4 +802,5 @@ it to a file, because without it you can't open what you've sealed.
 
 `hylang -l` makes hylang a login shell (section 8.16). Any line that doesn't start with `(`, `{`, `[` or a prefix is
 a command for rc. The prompt shows where you are, like HyForth's. To make hylang your shell, put `/bin/hylang -l` in
-`/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/hylang/profile.hl`.
+`/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/hylang/profile.hl`. (`mkdir -p /sd/0/lib/hylang` makes both
+directories, if the card hasn't got them.)

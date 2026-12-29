@@ -346,7 +346,8 @@ a.txt
 b.txt
 ```
 
-The Hydra has no `test` command, so "is it there already?" is answered by trying, and hiding the error.
+`mkdir` complains when the directory is there already, so the script hides its errors. A student may ask first instead,
+with `test`: `if(test ! -d $dir) mkdir -p $dir`. That's as good, and it doesn't hide other errors.
 
 ## Project 5. A Program in the Background
 

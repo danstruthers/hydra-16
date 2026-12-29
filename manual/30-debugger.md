@@ -360,8 +360,8 @@ task 3
 PC=0830 A=30 X=FF Y=02 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  9C 95 08  stz $0895
 db> c
-........PC=F670 A=06 X=0D Y=03 S=FA P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
-F670  24 A2     bit $A2
+........PC=F672 A=06 X=0D Y=03 S=FA P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
+F672  24 A2     bit $A2
 db> q
 
 />
@@ -378,22 +378,34 @@ and stops after it, and `c` runs on.
 
 ## 30.10 Debugging a running task
 
-`db -p` stops a task that's already running, so you can look at it. Here a `sleep` runs in the background. It's
-task 2, as `ps` would tell you:
+`db -p` stops a task that's already running, so you can look at it. Here a `sleep` runs in the background, and
+`ps` gives its task number, 2:
 
 <!-- session
 -->
 
 ```session
 /> sleep 100 &
+/> ps
+task  state   parent     cpu group  name
+   0  ready   -          1.8     0  kernel
+   1  ready   -          0.3     1  forth
+   2  sleep    1         0.0     2  sleep
+  12  event   -          0.2    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.0    14  kdev
+  15  idle    -          0.9    15  storage
 /> db -p 2
 task 2
-PC=F670 A=06 X=50 Y=02 S=F9 P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
-F670  24 A2     bit $A2
+PC=F672 A=06 X=50 Y=02 S=F9 P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
+F672  24 A2     bit $A2
 db> q
 ```
 
 `q` lets a task that `db` stopped run on, as if nothing had happened.
+
+> **CAUTION:** Use the number that your own `ps` shows for `sleep`. On a Hydra with a Vera X, task 2 may be the other
+> console's shell. Then `db -p 2` stops that shell, and nobody can type there until you type `q`.
 
 ## 30.11 How db works
 

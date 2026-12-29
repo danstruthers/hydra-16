@@ -136,7 +136,8 @@ name (like `COM3`) and the speed. Then set *Connection → Serial → Flow contr
 ## 5.3 Switching on
 
 Start the terminal program first, and then switch on the Hydra. The power light comes on, and in about a second
-the Hydra starts to talk:
+the Hydra starts to talk. This is a Hydra with no Vera X. If yours has one, the terminal shows less, and that isn't a
+fault: "With a Vera X", below, has both of its screens.
 
 <!-- session --boot
 -->
@@ -153,12 +154,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 00004C kernel
-1 01 00 FF 000014 init
-C 08 01 FF 000019 cons
+0 01 00 FF 00004D kernel
+1 01 00 FF 000012 init
+C 08 01 FF 00001A cons
 D 04 01 FF 000003 snd
-E 06 01 FF 000010 kdev
-F 04 01 FF 00006B storage
+E 06 01 FF 00000F kdev
+F 04 01 FF 000069 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -184,9 +185,50 @@ Congratulations: you've built a computer! Here's what the messages mean. Chapter
 > **NOTE:** The numbers in the `CPU` column may be a little different on your Hydra. They count how much work each
 > task has done so far.
 
-> **NOTE:** If your Hydra has a Vera X card, its own screen is the main console, and the messages after
-> `task 1: init` are there. If it has a keyboard too, your terminal then says `press Enter for a shell`: press
-> <kbd>RETURN</kbd> to have a shell there as well (section 16.2).
+### With a Vera X
+
+A Vera X's own screen is the main console. If the Vera X has its keyboard, the terminal shows only the first few
+messages, and then waits for you:
+
+<!-- session --boot --vera --smc
+!end press Enter for a shell
+-->
+
+```session
+Hydra-16: kernel ABI 2
+POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
+POST ok
+RAM modules: 03
+task F: storage
+task E: kdev
+task 1: init
+press Enter for a shell
+```
+
+The Vera X's screen shows those messages too, and then the rest:
+
+```text
+HydraOS 2.0 for the Hydra-16
+init: up in task 01
+T ST FL PA CPU    NAME
+0 01 00 FF 000050 kernel
+1 01 00 FF 000015 init
+A 06 01 FF 00002E cons
+B 08 01 FF 00000E cons
+C 04 01 FF 000014 vid
+D 04 01 FF 000002 snd
+E 06 03 FF 00000E kdev
+F 04 01 FF 00006F storage
+hello, from init
+init: hello ended: code $07 (bye)
+HyForth (Forth 2012), bye to end
+/>
+```
+
+There are two more drivers: `vid`, for the screen, and a second `cons`, because the Hydra now has two consoles. Press
+<kbd>RETURN</kbd> at the terminal, and you have a prompt there as well. If the Vera X has no keyboard, the terminal
+shows its prompt without waiting (section 16.2).
 
 ## 5.4 Is it all there?
 
@@ -327,7 +369,8 @@ HydraOS has a **hardware test** that checks each part of the Hydra in turn. Ther
 
 * Hold down the <kbd>T</kbd> key in the terminal program, and press and let go of the reset button. Keep holding
   <kbd>T</kbd> until the test's menu appears. This works even if HydraOS can't start.
-* Or, at the prompt, type `hwtest`.
+* Or type `hwtest` at the prompt in the terminal program. Don't type it at a Vera X's own keyboard. The test's menu
+  comes only to the terminal, so the Vera X's screen would seem to have stopped.
 
 The test shows a menu. Press <kbd>A</kbd> to run all its quick tests:
 

@@ -681,7 +681,8 @@ hello, there
 hwtest
 ```
 
-Starts the Hydra again, into the hardware test (section 5.7). Everything running stops.
+Starts the Hydra again, into the hardware test (section 5.7). Everything running stops, at both consoles. Type it at the
+serial terminal, because the test's menu comes only there, and not to a Vera X's screen.
 
 ## hylang: hylang
 
@@ -798,7 +799,8 @@ c/
 mkfs [-fp] disk [label ...]
 ```
 
-Makes a new, empty HydraFS on a disk, ready for files. Everything that was on the disk is lost! Use `mkfs` on a new
+Makes a new, empty HydraFS on a disk, ready for files. Everything that was on the disk is lost, and `mkfs` doesn't ask
+you first! Use `mkfs` on a new
 SD card before you use the card with the Hydra (Chapter 14). The words after the disk's name are its label.
 
 | Option | What it does |
@@ -964,11 +966,11 @@ list.
 ```session
 /> ps -a
 task  state   parent     cpu group  name
-   0  ready   -          1.2     0  kernel
+   0  ready   -          1.3     0  kernel
    1  ready   -          0.2     1  forth -l
   12  event   -          0.2    12  cons serial
   13  idle    -          0.0    13  snd
-  14  idle    -          0.1    14  kdev
+  14  idle    -          0.0    14  kdev
   15  idle    -          0.9    15  storage
 ```
 

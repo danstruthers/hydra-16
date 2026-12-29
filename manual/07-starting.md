@@ -346,9 +346,10 @@ So no task is used up just waiting. The kernel does the two jobs that a waiting 
 > for you to press <kbd>RETURN</kbd> at the terminal; if it hasn't, both start (section 16.2).
 
 > **CHANGING WHAT STARTS:** To change what the Hydra starts, put a `boot` file of your own in your SD card's `lib`
-> directory: init runs it *in place of* the ROM disk's. Begin with a copy: `cp /rom/lib/boot /sd/0/lib/boot`, and
-> change that. `start` (Chapter 11) starts a driver. If your script goes wrong, take the card out, or hold
-> <kbd>S</kbd> down on the terminal's keyboard while the Hydra starts, and the ROM disk's is used.
+> directory: init runs it *in place of* the ROM disk's. If the card has no `lib` directory yet, make it, with
+> `mkdir -p /sd/0/lib`. Begin with a copy: `cp /rom/lib/boot /sd/0/lib/boot`, and change that. `start` (Chapter 11)
+> starts a driver. If your script goes wrong, take the card out, or hold <kbd>S</kbd> down on the terminal's keyboard
+> while the Hydra starts, and the ROM disk's is used.
 
 ### Step 8: The shell starts
 
@@ -375,10 +376,10 @@ The `ps` command lists the tasks. It's friendlier than init's table, and shows t
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.2     0  kernel
-   1  ready   -          0.3     1  forth
+   1  ready   -          0.2     1  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.1    14  kdev
+  14  idle    -          0.0    14  kdev
   15  idle    -          0.9    15  storage
 ```
 

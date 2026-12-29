@@ -29,7 +29,9 @@
    screen's `draw` file.
 
    The screen has a shell of its own, and its text would be in front of your picture, so the first line hides it.
-   (If you're typing at the screen's own keyboard, leave that line out, and type `clear` first.)
+   Nobody can see what they type there while it's hidden, so tell whoever is using the screen. When you've finished,
+   `echo text on >/dev/vid/ctl` brings the text back. (If you're typing at the screen's own keyboard, leave the first
+   line out, and type `clear` first.)
 
 ```text
 /> echo text off >/dev/vid/ctl

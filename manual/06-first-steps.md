@@ -424,42 +424,6 @@ and press <kbd>Q</kbd> to leave (Chapter 26 has the rest):
 > nothing to keep them apart. Then watch the same four take turns. Chapter 7 explains what a task is, and why
 > sharing takes care.
 
-**A character for a game.** In `/sd/0/games`, `hmchar` makes a character for a **role-playing game** of the
-HarnMaster kind. In such a game, each player plays one person in an imagined world, and that person's strengths and
-skills are numbers. `hmchar` rolls the character's **attributes**, such as Strength, Eyesight and Intelligence, as
-dice would, and shows them. Then it asks you, in turn:
-
-1. Keep this character, or roll again? A human's culture (feudal, imperial, viking or tribal) is rolled with it.
-2. Which deity? Choose any of the ten it lists, using the Morality each one favours as a guide. Or press
-   <kbd>RETURN</kbd> alone for none.
-3. Which occupation? Choose one that the character's class and sex allow. A serf can be a ratter, but only a noble
-   can be a knight. Or make your own, by spending 11 points on its skills.
-4. Spend five more points on skills, and give a name.
-
-Last of all, it rolls the family's wealth, the tongues the character speaks and the scripts it writes. Then it
-writes the character to a text file, *name*`.hm`, with a line for each fact, for a game to read. `att str 5` is a
-Strength of 5, `ml cli 30` is the Climbing skill at 30, and lines such as `name`, `occupation` and `wealth` say the
-rest.
-
-```text
-hmchar [-s seed] [-o file] [-q] [-p species] [-c occupation] [-u culture]
-```
-
-| Option | What it does |
-|---|---|
-| `-s` *seed* | Rolls from the number *seed*, so the same seed makes the same character every time |
-| `-o` *file* | Writes the character to *file*, instead of to *name*`.hm` in the current directory |
-| `-q` | Asks nothing. It keeps the first roll, takes no deity, chooses an occupation and spends the points at random, and makes up a name. |
-| `-p` *species* | Sets the species instead of rolling it: `human`, `elf` or `dwarf`. The first letter is enough. |
-| `-c` *occupation* | Sets this occupation, by its name or the start of it, whatever the character's class or sex |
-| `-u` *culture* | Sets a human's culture instead of rolling it: `feudal`, `imperial`, `viking` or `tribal` |
-
-The same program is there in HyForth and in hylang, as `hmchar.fs` and `hmchar.hl`, with the same questions,
-options and file. Go to the directory and run whichever you like: `cd /sd/0/games`, then `hmchar -q`, `hmchar.fs
--q` or `hmchar.hl -q`. From the same seed, `hmchar.fs` makes the same character as `hmchar`, but `hmchar.hl` rolls
-its own. What they share is in `/sd/0/games/lib/hmchar`, including the list of occupations, `occupations.txt`,
-which you can read. The other files in `/sd/0/games` belong to a game that this book doesn't cover.
-
 **Races.** `/sd/0/bench` holds **benchmarks**. These are programs that do the same work in each language and time
 it, to see which language is quickest. `mandel.bas`, `mandel.fs` and `mandel.hl` draw the same picture, a
 Mandelbrot set made of letters, using whole numbers. `mandel-ex.bas`, `mandel-ex.fs` and `mandel-ex.hl` draw it

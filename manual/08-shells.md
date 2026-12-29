@@ -230,10 +230,11 @@ tee
 
 And `|[2]` pipes standard error instead of standard output.
 
-> **NOTE:** Each program in a pipeline is a task, and the Hydra has sixteen tasks for everything. `ps` shows them.
-> On the book's Hydra, that leaves room for nine programs in one pipeline. A tenth isn't started. rc says `no free
-> task` for it, and the others run without it. For a longer job, put the half-way result in a file in `/ram`, and
-> carry on from there.
+> **NOTE:** Each program in a pipeline is a task, and the Hydra has sixteen tasks for everything. `ps` shows them. So a
+> pipeline can have only as many programs as there are free tasks. On the book's Hydra that's nine. With a Vera X and
+> its keyboard, it's six once both consoles have a shell, because the second console needs tasks too. One program more
+> isn't started. rc says `no free task` for it, and the others run without it. For a longer job, put the half-way
+> result in a file in `/ram`, and carry on from there.
 
 ## 8.8 A command's output as words
 
@@ -505,10 +506,11 @@ The file `/lib/shell` names the shell that init becomes in each window. On the R
 /bin/forth -l
 ```
 
-To choose another, put a file called `shell` in the `lib` directory of your SD card, as `/sd/0/lib/shell`. Give it
-one line, such as `/bin/hylang -l` or `/bin/rc -l`. The first word must be the program's whole path. init runs it
-as it is, without looking along `$path` as a shell does, so a plain `rc -l` isn't found. Then init says so, and
-starts rc as a login shell instead. It does that whenever the file's program won't start.
+To choose another, put a file called `shell` in the `lib` directory of your SD card, as `/sd/0/lib/shell`. If the card
+has no `lib` directory yet, make it first, with `mkdir -p /sd/0/lib`. Give the file one line, such as `/bin/hylang -l`
+or `/bin/rc -l`. The first word must be the program's whole path. init runs it as it is, without looking along `$path`
+as a shell does, so a plain `rc -l` isn't found. Then init says so, and starts rc as a login shell instead. It does
+that whenever the file's program won't start.
 
 The card's file is found first because `/lib` is a **union**. A union is several directories seen as one, here with
 the card's before the ROM disk's. Chapter 9 shows how it's made. init reads the file again each time it starts a

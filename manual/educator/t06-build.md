@@ -139,7 +139,8 @@ A board that doesn't start is the best teaching material you'll have all year. T
 * **When it starts but `POST` reports faults,** the numbers on the `POST` and `RAM` lines point at a chip. The
   manual's section 5.7 has the table, and section 7.4 explains every field. This is where the students who read
   Chapter 7 properly get to be the experts.
-* **Then the hardware test.** Type `hwtest`, or hold <kbd>T</kbd> at reset. It tests each part in turn, and names
+* **Then the hardware test.** Type `hwtest` at the serial terminal, or hold <kbd>T</kbd> there at reset. Its menu
+  never comes to a Vera X's screen. It tests each part in turn, and names
   what fails.
 
 Budget two sessions for faults. If the board works first time, spend them on the SD card reader and Lab 14.

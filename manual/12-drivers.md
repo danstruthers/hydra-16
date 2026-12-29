@@ -155,6 +155,6 @@ ones you'll see most from devices are:
 
 Some devices can only do one thing at a time, so a program can **claim** them. It can claim the sound driver's
 channels, the Vera X's chip or an SPI device, for example. While a program has a claim, the driver refuses other
-programs' requests with `busy`. The sound driver quietly ignores them instead. The claim ends when the program
-releases it, or when it closes the device's files. That happens anyway when the program ends, so a program that
-crashes can never leave a device stuck.
+programs' requests with `busy`. The sound driver says `busy` to the commands written to `sndctl`, but it quietly
+ignores what's written to its other files. The claim ends when the program releases it, or when it closes the device's
+files. That happens anyway when the program ends, so a program that crashes can never leave a device stuck.

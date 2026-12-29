@@ -128,9 +128,10 @@ names only spelling has the idea. One who also names capitals, or a missing path
 **Open with** the terminal emulator at the projector, and <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd>: every task and
 what it's doing, live. Or with `top` on any Hydra.
 
-**Watch for** the task numbers in step 4. The lab says `kill 2`, but the number is whatever *their* `ps` shows,
-and killing the wrong one is instructive. Kill the shell, task 1, and another starts: the kernel starts `init`
-again, and `init` becomes the new shell. Let it happen, and then ask why.
+**Watch for** the task numbers in step 4. The number to kill is whatever *their* `ps` shows for `sleep`. It's 2 on the
+manual's Hydra. On one with a Vera X, task 2 may be the other console's shell. Killing that does no lasting harm: the
+kernel starts `init` again, and `init` becomes a new shell. But whoever was typing there loses the words they'd
+defined. If you have a Vera X, show it once at the front, on your own Hydra, and ask why another shell came.
 
 The reading, Chapter 7, is the hardest in Part Two. Don't set section 7.4 for everyone. The lab and its questions
 need only 7.1 to 7.3 and 7.5.
@@ -159,8 +160,9 @@ second (step 6). And `ps` listed only a few tasks, not sixteen, most of them idl
 * Spaces around `=`. `pets = (cat dog)` isn't an assignment.
 * The backquote in `` `{date} ``. It's the key at the top left of most keyboards, and half the class will type
   an apostrophe.
-* **The nine-program limit** on pipes, in the manual's section 8.7. Each program in a pipeline is a task, and there
-  are sixteen tasks for everything, so a tenth program gets `no free task`. Nothing breaks: the rest of the
+* **The limit on pipes,** in the manual's section 8.7. Each program in a pipeline is a task, and there are sixteen
+  tasks for everything. That leaves nine on the manual's Hydra, and six on one with a Vera X and a shell at each
+  console. One program more gets `no free task`. Nothing breaks: the rest of the
   line runs without it, and the answer is wrong or missing. It's a good moment to run `ps` and count.
 
 **Close with** "what's the difference between `>` and `|`?"
@@ -239,7 +241,7 @@ new-window
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          2.1     0  kernel
-   1  event   -          0.3     1  forth
+   1  event   -          0.2     1  forth
    3  ready   -          0.1     3  forth
   12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
@@ -535,10 +537,10 @@ the answer back with a `FUNCTION`.
 The lab's programs have no line numbers. They're kept in files, and run from the shell with `basic file.bas`. Make
 that the class's habit from this lab on.
 
-**Close with** "what does a `SUB` give you that a `GOSUB` doesn't?"
+**Close with** "what does a `SUB` give you that copying out the same lines each time doesn't?"
 
-**Exit ticket:** the same question. The answer: a name of its own, values passed in when it's called (`BOX 3, 5`),
-and variables of its own, which can't spoil the rest of the program's.
+**Exit ticket:** the same question. The answer: one place to mend it or change it, values passed in when it's
+called (`BOX 3, 5`), and variables of its own, which can't spoil the rest of the program's.
 
 The core is the three programs in files: a `DO` loop, an array filled from `DATA`, and a `SUB`. The string
 functions and the `FUNCTION` are extra. Students who type slowly can be given the three files on a card image

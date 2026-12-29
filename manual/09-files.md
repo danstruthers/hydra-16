@@ -338,9 +338,9 @@ subdirectories: `ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
 
 `ns 5` shows the namespace of task 5.
 
-To change every shell's namespace, write your own namespace file, and put it on your SD card as
-`/sd/0/lib/namespace`. Each shell reads it after the ROM's, and does its lines too. For example, a card with this
-file:
+To change every shell's namespace, write your own namespace file, and put it on your SD card as `/sd/0/lib/namespace`.
+(If the card has no `lib` directory, `mkdir -p /sd/0/lib` makes it.) Each shell reads it after the ROM's, and does its
+lines too. For example, a card with this file:
 
 ```text
 bind -a /sd/0/games /bin
