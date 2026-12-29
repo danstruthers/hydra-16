@@ -1,7 +1,7 @@
 # Part Four. Reference Cards
 
 These are single sheets to keep open beside the keyboard. Each one is a short version of part of the manual. It's
-enough to jog your memory, and it names the section to turn to when it isn't.
+enough to jog your memory, and it names the section to turn to when it isn't. Card 10 folds up for your pocket.
 
 * Card 1. Keys
 * Card 2. Everyday Commands
@@ -12,3 +12,4 @@ enough to jog your memory, and it names the section to turn to when it isn't.
 * Card 7. The 65C02
 * Card 8. Numbers and Memory
 * Card 9. Devices as Files
+* Card 10. Sharing One Hydra

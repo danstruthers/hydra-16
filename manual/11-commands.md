@@ -253,9 +253,8 @@ To set the clock, write the date and time to `/dev/time`, in the same form:
 /> echo 2026-10-12 09:41:00 >/dev/time
 ```
 
-This sets the time chip's clock too (section 4.5), and the Hydra remembers the time when it's switched off. (A
-1.8D board has no time chip, so it forgets.) `cat /dev/rtc` says whether there's a time chip: `running`,
-`stopped` (its clock needs setting), or `none`.
+This sets the time chip's clock too (section 4.5), and the Hydra remembers the time when it's switched off. `cat
+/dev/rtc` says how the time chip is: `running`, `stopped` (its clock needs setting), or `none`, if there isn't one.
 
 No crystal is perfect, so after a week the time chip may be a few seconds out. `date trim` followed by a number
 corrects its speed, and the chip remembers the number. Each step is about a tenth of a second a day: more than 0
@@ -710,6 +709,9 @@ this way (`not allowed`).
 kill: 99: no such task
 ```
 
+> **CAUTION:** Look at the task's name in `ps` before you stop it. If you share the Hydra, it might be a program at the
+> other seat, or the other seat's shell (section 6.12).
+
 ## label: a disk's name
 
 ```text
@@ -1135,7 +1137,8 @@ In rc, it makes a loop that counts (section 8.11): `` for(i in `{seq 10}) echo $
 slay [-i] name ...
 ```
 
-Like `kill`, but stops every task running a program of that name.
+Like `kill`, but stops every task running a program of that name. If you share the Hydra, that means the other seat's
+too (section 6.12).
 
 ```session
 /> sleep 30 &
@@ -1654,8 +1657,7 @@ fast
 fast
 ```
 
-The other tasks keep their own speeds. A 1.8D board has only the one speed, 3.58 MHz, so there `speed` always says
-`slow`.
+The other tasks keep their own speeds.
 
 ### whatis: what is this name?
 

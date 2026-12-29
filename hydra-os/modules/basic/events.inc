@@ -129,21 +129,11 @@ ev_can:
 
 ; The clock looked at, the keys and the files if it's time to: an event to handle?  OUT: C = 1, .X its place
 ev_look:
-            jsr         ev_clock
-            lda         ev_soon
-            stz         ev_soon
-            and         #EV_POLL
-            bne         @poll
-            sec
-            lda         ev_tick
-            sbc         ev_polled
-            cmp         #EV_LOOK
-            bcc         @pick
-@poll:
-            jsr         ev_poll
-@pick:
+            jsr         ev_new
             jsr         sq_next                             ; (The signals first, then the others in turn)
-            bcs         @have
+            bcs         ev_have
+; One of the others, the next after the last one handled first
+ev_others:
             ldy         ev_n
             beq         @none
             ldx         ev_last
@@ -154,13 +144,28 @@ ev_look:
             ldx         #0
 :
             jsr         ev_ready
-            bcs         @have
+            bcs         ev_have
             dey
             bne         @each
 @none:
             clc
-@have:
+ev_have:
             rts
+
+; What's new: the clock's, and the keys' and the files' if it's time to look
+ev_new:
+            jsr         ev_clock
+            lda         ev_soon
+            stz         ev_soon
+            and         #EV_POLL
+            bne         @poll
+            sec
+            lda         ev_tick
+            sbc         ev_polled
+            cmp         #EV_LOOK
+            bcc         ev_have
+@poll:
+            jmp         ev_poll
 
 ; Has event .X something for its handler, and is it ON?  OUT: C = 1 yes.  Keeps .X, .Y
 ev_ready:
@@ -559,7 +564,7 @@ ev_key:
 
 ; ---- The signals
 
-; The first signal whose event is ON.  OUT: C = 1, .X its event, ev_q its place in the queue
+; The first signal whose event is ON, and has a handler (else kept till it has).  OUT: C = 1, .X its event, ev_q its place in the queue
 sq_next:
             ldy         #0
 @each:
@@ -567,7 +572,11 @@ sq_next:
             bcs         @none
             ldx         sq_ev,y
             lda         ev_state,x
-            bmi         @yes
+            bpl         @next
+            lda         ev_hi,x
+            cmp         #NO_EVENT
+            bne         @yes
+@next:
             iny
             bra         @each
 @yes:
@@ -676,13 +685,15 @@ ev_enter:
 
 ; RETURN in a handler (pop_gos's: its mark at (vt), taken off): back to where the program was; RETURN label: there, out
 ; of any procedure that was running.  The signals sent meanwhile are handled first, the rest at the next jump (so the
-; program goes on, whatever's always ready)
+; program goes on, whatever's always ready).  Between two signals' handlers, one of the rest at each new tick: a handler
+; that signals its own event again doesn't keep the timer and the keys out
 ev_return:
             lda         ev_fsl
             sta         fsl
             lda         #EV_NOW
             ldx         ev_cur
             ldy         ev_kind,x
+            sty         ev_k
             cpy         #EK_INPUT                           ; (A file's: is there more?)
             bne         :+
             ora         #EV_POLL
@@ -711,6 +722,19 @@ ev_return:
             bcs         @next
             jsr         sq_next
             bcc         @next
+            lda         ev_k                                ; (Signal after signal: the others' turn?)
+            cmp         #EK_SIGNAL
+            bne         @enter
+            jsr         TICKS
+            cmp         ev_tick
+            beq         @again
+            jsr         ev_new
+            jsr         ev_others
+            bcs         @enter
+@again:
+            jsr         sq_next
+            bcc         @next
+@enter:
             jmp         ev_enter
 @next:
             jmp         next
@@ -1008,42 +1032,66 @@ ev_arrows:  .byte       KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_DOWN
 
 ; .X = the place of the event ev_k, ev_v (SIGNAL's: its name, on top of the stack).  OUT: C = 1 none
 ev_find:
-            ldx         ev_n
-@each:
-            dex
-            bmi         @none
-            jsr         ev_free
-            beq         @each
-            lda         ev_kind,x
-            cmp         ev_k
-            bne         @each
-            cmp         #EK_SIGNAL
-            beq         @name
-            lda         ev_num,x
-            cmp         ev_v
-            bne         @each
-@yes:
-            clc
+            FARN        5, ev_search
             rts
-@name:
-            phx
-            jsr         ev_valp
-            sec
+
+.segment "CODE5"
+; ev_find's: a SIGNAL's name's hash made ev_v first, so that few names are compared
+ev_search:
+            sec                                             ; (vu: the top value)
             lda         vsp
             sbc         #VAL_SIZE
             sta         vu
             lda         vsp + 1
             sbc         #0
             sta         vu + 1
-            FARN        5, str_order
-            jsr         code_sel
+            lda         ev_k
+            cmp         #EK_SIGNAL
+            bne         :+
+            jsr         str_hash
+            sta         ev_v
+:
+            ldx         ev_n
+@each:
+            dex
+            bmi         @none
+            lda         ev_num,x
+            cmp         ev_v
+            bne         @each
+            lda         ev_kind,x
+            cmp         ev_k
+            bne         @each
+            lda         ev_state,x                          ; (Its place free: ev_free)
+            bne         :+
+            lda         ev_hi,x
+            cmp         #NO_EVENT
+            beq         @each
+:
+            lda         ev_k
+            cmp         #EK_SIGNAL
+            bne         @yes
+            phx
+            stx         vt                                  ; (Its name, at ev_val + 5 * .X)
+            txa
+            asl         a
+            asl         a
+            adc         vt
+            adc         #<ev_val
+            sta         vt
+            lda         #>ev_val
+            adc         #0
+            sta         vt + 1
+            jsr         str_order
             plx
             lda         t4
-            beq         @yes
-            bra         @each
+            bne         @each
+@yes:
+            clc
+            rts
 @none:
             sec
             rts
+.code
 
 ; Is event .X's place free: OFF, and no handler (GOSUB 0)?  OUT: Z = 1 yes
 ev_free:
@@ -1157,6 +1205,15 @@ ev_count:
             lda         #$80
             tsb         look
 :
+; The keys and the files read again at the next look, whatever their servers' counts say: a count's a byte, so one taken
+; before a time with no looks (another program's; the keys', with none asked for) can have gone right round since, the
+; same again with a key typed there: SLEEP missed it, till another came
+ev_undry:
+            ldx         #FMAX
+:
+            stz         ev_dry,x
+            dex
+            bpl         :-
             rts
 
 ; No events: a run's start and its end (the keys not taken yet are still there, for the prompt after it).  Its output
@@ -1234,6 +1291,7 @@ ev_sleep:
             bcc         @cons
             stz         sl_key
 @start:
+            jsr         ev_undry
             jsr         TICKS
             sta         sl_last
             stx         sl_last + 1

@@ -460,7 +460,7 @@ have 55, 54 and 22 marks.
 * for each board: an ATX power supply, a USB to RS-232 adapter, an SD card module and card, and a PC as its terminal;
 * for each group: four LEDs (one for Lab 14, and a red, an amber and a green), four 2.2K resistors, and wire;
 * 24 computers with the emulator, and 24 pairs of headphones;
-* printing: the whole Companion for each student (235 pages), or each part as it's needed; and one copy of Units 2
+* printing: the whole Companion for each student (237 pages), or each part as it's needed; and one copy of Units 2
   to 5 for each board, kept with it (Topic 6).
 
 <div class="pagebreak"></div>

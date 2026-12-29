@@ -250,7 +250,7 @@ The SDK's files are in `/lib/as`: `hydra.inc`, `hyx2.inc`, `macros.inc`, `toolli
 `srvlib.inc` and `srvlib.s`, `nslib.s`, `numbers.inc` and `numlib.s`, `idmllib.inc` and `idmllib.s`, and `asmlib.inc`.
 They're there without their comments, for room (`as` reads them a third sooner so); the whole of each is on the card,
 in `/sd/0/sample/as/lib`.
-Its samples' sources are on the card, in `/sd/0/sample/as`: `hi.s`, `tick.s`, `upper.s` and `nsum.s`.  `.include`
+Its samples' sources are on the card, in `/sd/0/sample/as`: `hi.s`, `tick.s`, `either.s`, `upper.s` and `nsum.s`.  `.include`
 and `.incbin` find a file as it's named, then beside the file that names it, then in `/lib/as`.  A program made
 from the same source by ca65 and ld65 (`sdk/asm/hyx2.cfg`) is the same, byte for byte.
 

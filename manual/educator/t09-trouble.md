@@ -27,7 +27,10 @@ faults in a board you've built are in the manual's section 5.7 and in Topic 6. T
 | "It says not found" | A misspelling or a capital, or the file is in another directory | "Read me what you typed." Then `ls`, to see what *is* there |
 | "My prompt looks different" | They're in rc (`%`), HyBASIC (`>`), hylang, `ed` (`*`) or `db` | Card 1's table: each prompt, and how to leave |
 | "It printed a question mark" | HyForth doesn't know a word: usually a missing space | Look for two things run together: `3+`, `."Hello` |
-| "My program has gone" | It was in `/ram` when the Hydra was reset, or only in HyBASIC's memory and never saved | Sympathy, and then the rule: `/sd/0/work` |
+| "My file has gone back to an old version" | On a shared Hydra, both seats had it open, and the other one saved last. Or the weekly copy was put back over it | Look in last week's copy, on the PC. Then the rule: change files in your own directory, and one person at a time in `team` |
+| "My file isn't in `/ram`" | On a shared Hydra, it was made at the other seat, which has a `/ram` of its own | Go back to that seat, and copy it to the student's own directory |
+| "It stopped by itself" | On a shared Hydra, the other seat used `kill` or `slay`, or pressed reset | The rule: say it before you do it |
+| "My program has gone" | It was in `/ram` when the Hydra was reset, or only in HyBASIC's memory and never saved | Sympathy, and then the rule: `/sd/0/work`, or their own directory on a shared Hydra |
 | "`edit` won't let me out" | <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't leave the editor, on purpose | <kbd>CTRL</kbd>-<kbd>X</kbd>, then <kbd>Y</kbd> or <kbd>N</kbd> |
 | "The screen is a mess" | A program printed binary, or two tasks wrote at once | <kbd>CTRL</kbd>-<kbd>L</kbd> redraws the editor. Otherwise open a new window (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>), or reset. A reset cures everything |
 | "It says `no free task`" | All sixteen tasks are in use, by a pipeline of seven programs or more (section 8.7) or by programs left running in other windows | `ps` shows them. Use fewer programs in the line, or end what's still running with `kill` |

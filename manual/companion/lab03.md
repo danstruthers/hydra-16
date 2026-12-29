@@ -66,6 +66,7 @@
 <div class="write"></div>
 
 7. Show your file with `cat`. Then keep it. Make a directory for your work, and copy the file there.
+   If you share a Hydra, use your own name in place of `work`, here and in every sheet after this (section 6.12).
 
 ```text
 /> mkdir /sd/0/work
@@ -78,8 +79,9 @@
 <div class="write l2"></div>
 
 > **SAVE YOUR WORK:** Your file is on the SD card, in `/sd/0/work`, so it's kept. On the web emulator, also open
-> **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…**
-> there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras keep the card.
+> **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…** there,
+> choose your card, and press **Power cycle with these**. On a shared Hydra, keep it in your own directory. Card 10 has
+> the steps for the end of the lesson.
 
 8. Run `/sd/0/sample/c/chorus`. ✎ What goes wrong the first time, and what puts it right?
 

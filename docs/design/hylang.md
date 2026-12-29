@@ -246,8 +246,8 @@ The plan has it whole; in short:
   fills, as what's nested hundreds deep still can; a free list per kind; the blobs nothing owns dropped and the rest
   slid down.  A symbol stays till hylang ends; an atom goes once nothing has it, so any word of the module's own that keeps
   one must be a root (`gc_more`).  Banks are taken as they're
-  needed (up to 16 for cells, 16 for blobs, 4 for the stack; after a collection, cell banks more till as many
-  pages are free as are used, and after one a blob made, blob banks more till as much of their room is free as is
+  needed (up to 16 for cells, 16 for blobs, 4 for the stack; after a collection, cell banks more till three times as
+  many pages are free as are used, and after one a blob made, blob banks more till as much of their room is free as is
   used, so a collection's cost, which is what's live, is shared by as many cells and bytes made; each of those
   banks taken only while 8 more are left free, for what must be had: the machine's arenas, the stack's spills, a
   program's banks, the heap's own when it's full), and a collection while the prompt waits too.  The collector's code is in the sixth bank, entered by a far call.
@@ -439,7 +439,8 @@ The plan has it whole; in short:
   built-in with a fixnum way (`+`, `-`, `1+`, `1-`, `zero?`, `one?`, the comparisons) given fixnums or names
   of them, worked where they're met (an argument, `if`'s condition, a call), no frame and no far call; an ordinary
   built-in's arguments counted as they're evaluated; a global's symbol read once; `pop`, `cell_get` and the
-  lookups' derefs quicker; and a cell bank more after a collection while fewer pages are free than used.
+  lookups' derefs quicker; and a cell bank more after a collection while fewer pages are free than used
+  (since 28 December 2026, than three times those used: half the time in collections again).
 
 ## The phases (phase 7, again; now its phase 8)
 

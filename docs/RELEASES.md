@@ -9,6 +9,8 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
   Before, the shell stayed where it was.
 * **`rm -r` keeps to its own tree**: it says and keeps a disk's root and anything mounted or bound, named or met on the
   way.  Before, `rm -r *` in `/` emptied the SD card and the RAM disks.
+* **HyBASIC's `SLEEP` with an event on** always sees a key typed before it.  Before, about one time in 256 it waited for
+  another, or for the event.
 
 ## HydraOS 2.0 (December 2026)
 

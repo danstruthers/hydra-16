@@ -379,6 +379,8 @@ the Hydra's own registers, T, U, V and W (7.2).
 
 **Seal.** In hylang, 64 characters in front of a text, which show whether anybody has changed it (22.15).
 
+**Seat.** One of the two places to type at a Hydra with a Vera X: its own screen and keyboard, or the PC (6.12).
+
 **Segment.** A part of an assembly language program: `CODE`, `DATA`, `BSS` ... (28.8). Also a shared memory segment
 (17.9).
 

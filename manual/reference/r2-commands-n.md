@@ -1674,8 +1674,7 @@ or `slow`, sets it, for the shell and what it starts from then on. With a comman
 built-in), runs that command at that speed and then puts the shell's back, also after Ctrl-C; the status is the
 command's. The other tasks' speeds don't change.
 
-Any other word prints `rc: speed: invalid argument`, and the status is `invalid argument`. A 1.8D board has the one
-speed, 3.58 MHz: every form works there, and the speed is always `slow`.
+Any other word prints `rc: speed: invalid argument`, and the status is `invalid argument`.
 
 ### unmount
 

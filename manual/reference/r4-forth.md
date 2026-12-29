@@ -7975,8 +7975,6 @@ slow?   ( -- flag )
 HyForth's own speed. `slow` puts its task in slow mode, 3.58 MHz; `fast` puts it at 7.16 MHz; and `slow?` is true in slow
 mode. A program HyForth starts has its speed; the other tasks keep theirs. The tick and the clock don't change.
 
-A 1.8D board has the one speed, 3.58 MHz: there `slow?` is always true, and `fast` changes nothing.
-
 #### See also
 
 `sys-speed`; the shell's command `speed`.

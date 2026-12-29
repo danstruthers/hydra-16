@@ -23,8 +23,8 @@ It assumes the manual has been read, and it says the same thing about every entr
 | 5. hylang forms | The special forms, the functions and the libraries: 177 entries |
 | 6. The grid's pages: IDML | The elements, the looks' properties, and a page's code and events |
 
-The manual's other reference appendices (the 65C02's instructions, the character sets, the memory map) are
-not repeated here.
+The manual's other reference appendices (the 65C02's instructions, the character sets, the memory map) are not
+repeated here. This book's Hydra is a 2.0A board. The manual's Appendix L says what's different on an older one.
 
 ## How to read an entry
 
