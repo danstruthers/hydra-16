@@ -137,6 +137,7 @@ alan	12
 | `name=a*` | Text that starts with `a` |
 | `grade=` | Every record that has a grade |
 
+* **A dot at an end of a range** is written `%2E`: names from `Jr.` on are `name=Jr%2E..`.
 * **A comma is "and"**: `grade=11..,name=a*`.  So is a question in a question's folder: `grade=11../name=a*`.  "Or" is two
   questions.
 * **The first condition gives the order**, if its column is the key or has an index, and only the records it's true of are looked

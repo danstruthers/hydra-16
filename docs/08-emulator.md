@@ -464,7 +464,7 @@ $ node pc/hybase.js dump school.hdb                              # all of it, as
 $ node pc/hybase.js check school.hdb                             # whether it's sound
 ```
 
-The text `make` takes is commands, then each table's records (a tab between columns):
+The text `make` takes is commands, then each table's records (a tab between columns), then its links, if it has any:
 
 ```
 table students name:text grade:number year:number
@@ -478,6 +478,11 @@ bob	72.5	1
 A name is what it will be under `/db/school` on the Hydra ([the plan](design/plans/HYBASE.md#names) has them all):
 `students/ann` is a record, `students/grade=90..` the keys of those at 90 or above, `students/:` the whole table.  Put quotes
 round a name with a `*` in it.  The key `half/day` is `half%2Fday` in a name.
+
+**Links** between tables are this tool's alone so far: the driver on the Hydra says that a file with links isn't a database it knows.
+`link marks student ../students cascade` makes the column `student` of `marks` a link.  Its values are then records of `students`, read as
+`../students/ann`, and `marks/:student.name,student.grade` follows them.  With `cascade`, removing a student removes her marks too; without it, that's
+refused while she has any ([the plan](design/plans/HYBASE.md#links)).
 
 ---
 
