@@ -1,0 +1,6 @@
+# book - add a book: rc book NUMBER TITLE AUTHOR YEAR
+{
+    echo title=$2
+    echo author=$3
+    echo year=$4
+} >/db/library/books/$1

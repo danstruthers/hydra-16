@@ -29,7 +29,7 @@ Hydra to time it. While you time it, nobody at the other seat runs anything.
 
 ### The starting point
 
-A HyBASIC program can hold assembly language between `ASM` and `END ASM`, as section 30.20
+A HyBASIC program can hold assembly language between `ASM` and `END ASM`, as section 31.20
 shows. This program counts to ten thousand twice, once in HyBASIC and once in machine code. Type it into
 `fast.bas`, in your own directory.
 
@@ -107,7 +107,7 @@ works, and write its owner's initials beside it.
 |---|---|
 | ☐ | Count to 30,000 in both. Predict both times first. What's the most that X and Y can count to? |
 | ☐ | Pass the number to count to *into* the routine. `CALL ASM count, 0, LOW, HIGH` puts values in X and Y. Then count *down* from it to 0 |
-| ☐ | Write a routine that prints a row of *X* stars, and use it to draw a triangle. Section 30.20 has one |
+| ☐ | Write a routine that prints a row of *X* stars, and use it to draw a triangle. Section 31.20 has one |
 | ☐ | Write a routine that adds up the numbers 1 to *X* in A, and check it against HyBASIC for X = 10 |
 | ☐ | Find the biggest X that routine gets right. What goes wrong after that, and which flag would tell you? |
 | ☐ | My own idea: |

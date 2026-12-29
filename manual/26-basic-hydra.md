@@ -256,7 +256,7 @@ HyBASIC's numbers are Chapter 20's. You can write a number in a program in any o
 | `SYS addr [, a [, x [, y]]]` | Call machine code at *addr*, with the processor's A, X and Y registers set |
 | `SYS "NAME" [, a [, x [, y]]]` | Make a system call by its name (Appendix K) |
 | `RREG a, x, y, p` | The registers after the last `SYS` |
-| `ASM` ... `END ASM` | Assembly language, inside the program (Chapter 30) |
+| `ASM` ... `END ASM` | Assembly language, inside the program (Chapter 31) |
 | `CALL ASM label`, `CALL ABSOLUTE (addr)` | Call an `ASM` block's code, or machine code |
 
 ## 26.9 Waiting for several things: events

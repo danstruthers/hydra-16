@@ -265,9 +265,9 @@ this table always give the same lessons and reading.
 | 21 HyBASIC: Bigger Programs | 1 | 2 | 25.8-25.14 | A Hydra | 20 |
 | 22 HyBASIC Meets the Hydra | 1 | 2 | Ch 26 | A Hydra, with sound for the extra steps, and a Vera X for step 8 | 6, 12 and 21 |
 | 23 Three Languages (an extra) | 1 | 2 | Ch 27 | A Hydra | 21 |
-| 24 The 65C02, on Paper | 1 | 2 | Ch 29 | A pencil, the manual, and Appendix D | 1 and 15 |
-| 25 Your First Machine Code | 1 | 2 | 30.1-30.9, 30.18 | A Hydra | 24 |
-| 26 Taking Programs Apart | 1 | 2 | 31.1-31.3; 32.1-32.7 | A Hydra, and `stars.s` from Lab 25 | 25 |
+| 24 The 65C02, on Paper | 1 | 2 | Ch 30 | A pencil, the manual, and Appendix D | 1 and 15 |
+| 25 Your First Machine Code | 1 | 2 | 31.1-31.9, 31.18 | A Hydra | 24 |
+| 26 Taking Programs Apart | 1 | 2 | 32.1-32.3; 33.1-33.7 | A Hydra, and `stars.s` from Lab 25 | 25 |
 | **Total, without the extras** | **22** | **35** | | | |
 
 Labs 16, 17, 18, 19 and 23 are extras, which a course can leave out. They come to 10 lessons, and the totals leave them out. For the other 21 labs, every lab's core is one lesson, except Lab 3's, which is two, so the cores come to 22 lessons. Of the 21 labs, 13 have extra steps, for a second lesson where a course has time. With all of them, the labs come to 35 lessons.

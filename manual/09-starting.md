@@ -406,7 +406,7 @@ sends to a task. <kbd>CTRL</kbd>-<kbd>C</kbd> is one. It sends the note `interru
 the window you're typing in, and that's how it stops the program you're running. A program starts in the group of
 the shell that started it. But a program started in the background, with `&` (Chapter 10), has a group of its own,
 and <kbd>CTRL</kbd>-<kbd>C</kbd> leaves it alone. Most notes end the program they're sent to, but a program can
-catch them and carry on. Sections 22.10, 24.9, 26.9 and 30.16 show how, each in its own language.
+catch them and carry on. Sections 22.10, 24.9, 26.9 and 31.16 show how, each in its own language.
 
 > **TRY THIS:** Run `ps` again. Has anything changed? Which task do you think did most of the work while the Hydra
 > started?

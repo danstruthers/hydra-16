@@ -1219,7 +1219,7 @@ code bank, the token's address holds only the call that leads there.
 
 #### See also
 
-`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 31.
+`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 32.
 
 #### Example
 

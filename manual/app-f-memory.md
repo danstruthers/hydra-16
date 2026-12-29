@@ -31,7 +31,7 @@ registers of each chip. Chapter 9 explains how it all fits together.
 | $0200-$03FF | HydraOS's area for the task: its open files, its name, its arguments ... |
 | $0400-$7FFF | The program's memory. A program from a file is loaded at $0800: its header (48 bytes), code, data, BSS, then free memory up to its break. A program in the paged ROM runs there, in place, and has its data and BSS here from $0400 |
 
-The tools and samples that are written in C use the C library in the paged ROM (section 30.16). In such a program,
+The tools and samples that are written in C use the C library in the paged ROM (section 31.16). In such a program,
 $7C00-$7EFF holds the library's own variables, and the library's bank stays at $A000 while the program runs.
 
 ## F.3 The RAM banks

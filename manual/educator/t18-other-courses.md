@@ -342,12 +342,12 @@ the rubric for the tasks that are this shape's own.
 
 | Session | Theme | Read | Do |
 |---|---|---|---|
-| 1 | A small machine, whole | Ch 1, 9, 29 | Labs 4 and 24, with Lab 24's extras. Then trace the reset sequence in section 9.4 against the boot log |
+| 1 | A small machine, whole | Ch 1, 9, 30 | Labs 4 and 24, with Lab 24's extras. Then trace the reset sequence in section 9.4 against the boot log |
 | 2 | Banked memory, and what protects a task | Sections 9.2 and 9.3; Appendix F; section 19.8 | Map a task's address space by experiment, through `/proc`'s `mem` and `regs`. Explain what keeps one task out of another's RAM, and what doesn't |
 | 3 | Tasks, scheduling and shared state | Ch 9; sections 19.9 and K.2 | Run the samples `race`, `chorus`, `philo` and `prodcons`, and measure the scheduler's time slice. Read `race`'s source, and explain the lost adds and the mutex that stops them |
 | 4 | Names: everything is a file | Ch 11, 14, 19 | Labs 7, 10 and 14 Part B. Build a private namespace, and compare it with Unix mount tables and with Plan 9 |
-| 5 | The machine interface | Ch 30; Appendix K | Lab 25, with its extras. Then write a filter, like the sample `upper`, directly against the system calls |
-| 6 | Seeing inside | Ch 31, 32 | Lab 26, with its extras, and the bug hunt of section 32.8. Then read how `db` is itself only a user of `/proc` (32.11) |
+| 5 | The machine interface | Ch 31; Appendix K | Lab 25, with its extras. Then write a filter, like the sample `upper`, directly against the system calls |
+| 6 | Seeing inside | Ch 32, 33 | Lab 26, with its extras, and the bug hunt of section 33.8. Then read how `db` is itself only a user of `/proc` (33.11) |
 | 7, if you like | Shared state in assembly | Sections 19.9, K.2 and K.3 | The race of session 3, and its fix, written in assembly |
 | 8, if you like | The essay | | Each student argues their essay's case in five minutes, and answers questions |
 

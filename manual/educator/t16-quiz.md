@@ -94,7 +94,7 @@ The set has 23 marks.
 
 The set has 25 marks.
 
-## Set 5. Machine language (Chapters 29 to 32; Labs 24 to 26)
+## Set 5. Machine language (Chapters 30 to 33; Labs 24 to 26)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -384,7 +384,7 @@ db> d main 9
 ```
 
 *Answer.* `d main 9`, which disassembles nine instructions from `main`. `d 0830 9` gets the mark too. `d main` alone
-doesn't: it lists twelve, as section 32.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
+doesn't: it lists twelve, as section 33.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
 when `row` is 6, from `cmp #$06`. `row` starts at 1, so `line` is called five times, for rows 1 to 5 (1). `jsr line`
 is three bytes, `20 42 08`, because the next instruction starts three bytes on, at 0839 (1).
 

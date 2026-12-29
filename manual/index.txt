@@ -70,7 +70,7 @@ OPM2151 (a YM2151 replacement): 3.8
 programming the chips: 4.4, 4.5, 4.7
 sockets, fitted at the factory: 5.1, 5.2
 reference book (the `docs` folder): 2.3
-C, programs in: 30.16
+C, programs in: 31.16
 
 # Programming: the same idea in each language
 arithmetic, in HyForth: 21.3
@@ -134,3 +134,16 @@ programs in a page: 28.5
 mouse, the: 18.8, 28.7
 guest book: 28.9
 conversation with a reader: 28.10
+
+# Databases
+database, making a: 29.2
+records, adding and changing: 29.3
+questions, asking a database: 29.4
+searching a database: 29.4
+spreadsheet, a list from a: 29.6
+backing up a database: 29.6
+saving changes together: 29.7
+databases, in HyBASIC: 29.8
+databases, in hylang: 29.9
+databases, in HyForth: 29.10
+`/db`: 29.2
