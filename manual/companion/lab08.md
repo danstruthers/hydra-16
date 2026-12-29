@@ -1,6 +1,6 @@
 # Lab 8. Two Consoles, and Windows
 
-> **THIS LAB:** One lesson, after Lab 4. Manual: section 16.2, and Chapter 10, sections 10.1 to 10.4, 10.7 and 10.8.
+> **THIS LAB:** One lesson, after Lab 4. Manual: section 18.2, and Chapter 12, sections 12.1 to 12.4, 12.7 and 12.8.
 > You need a Hydra with a Vera X, on a terminal at least 80 columns wide. The **window key** is
 > <kbd>CTRL</kbd>-<kbd>]</kbd>: press it, let go, and then press the next key.
 
@@ -76,7 +76,7 @@
 ```
 
    The Vera X's screen always has its chrome on. The PC's terminal starts with it off, so there's no bar and there are
-   no headings (section 10.7). At the PC, turn it on, and look again:
+   no headings (section 12.7). At the PC, turn it on, and look again:
 
 ```text
 /> echo chrome serial on >/dev/wctl

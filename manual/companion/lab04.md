@@ -1,6 +1,6 @@
 # Lab 4. From Power to Prompt
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 7, sections 7.1 to 7.3 and
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 9, sections 9.1 to 9.3 and
 > 7.5 (dip into 7.4 for the messages). You need a Hydra at its prompt.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
@@ -36,7 +36,7 @@
 
    Then type `ps`, and fill in the table for every task it lists.
 
-| Task | Name | State | What it's for (sections 7.4 and 7.5) |
+| Task | Name | State | What it's for (sections 9.4 and 9.5) |
 |---|---|---|---|
 | | | | |
 | | | | |
@@ -51,7 +51,7 @@
 
 3. If there are two tasks called `forth`, one is your shell, and the other belongs to the other seat. ✎ Which one is
    yours? How can you tell from its state? And `ps` was running when it made its list, so why isn't it in your table?
-   Section 7.5 has the answers.
+   Section 9.5 has the answers.
 
 <div class="write l2"></div>
 

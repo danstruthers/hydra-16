@@ -22,6 +22,17 @@ step 6 --color 'Connectors:#6b4f2a:J3,J11,J12-J17,J26' --color 'Memory slots:#2a
 $B "$(dirname "$PCB")/MemoryModuleCard/MemoryModuleCard.kicad_pcb" "$D/figures/memmodule.svg" --both --key --names all \
  --color 'RAM chips:#3fa046:U1-U4' --color 'Resistors:#e23d28:R1-R8' --color 'Capacitors:#f2c12e:C1-C22' \
  --color 'Gold fingers:#2a62b8:J1'
+# The Vera X carrier card (Chapter 7): its steps, and where the module sits
+V=$(dirname "$PCB")/2.0A/HydraVeraXCard/HydraVeraXCard.kicad_pcb
+card() { n=$1; shift; $B "$V" "$D/figures/card-$n.svg" --pins J2 --fade --key --names colored "$@"; }
+card 1 --color 'Step 1, resistors:#e23d28:R1-R7' --color 'Step 2, diodes:#2a62b8:D1-D3'
+card 2 --color 'Resistor network:#f08a24:RN1' --color 'Chip sockets:#3fa046:U1-U3'
+card 3 --color 'Step 4, ceramic capacitors:#f2c12e:C2-C7,C11' --color 'Step 5, LEDs:#9b59b6:D8,D9' \
+ --color 'Step 5, pin headers:#2a62b8:J5,J6,JP1-JP4'
+card 4 --color 'Step 6, header J2:#2a62b8:J2' --color 'Step 6, polarized:#e23d28:C1,C10' --color 'Step 6, either way:#f2c12e:C8,C9,F1' \
+ --color 'Step 7, PS/2 sockets:#6b4f2a:J3,J4'
+$B "$V" "$D/figures/card-top.svg" --pins J2 --fade --names colored --color 'J2:#2a62b8:J2' --color 'PS/2 sockets:#6b4f2a:J3,J4' \
+ --area '114.6,47.8,169.6,144:#b8321f:The VERA X module, 19 mm|above the card. Its SD card|slot is at the top edge, and|its VGA socket at the right.'
 # 1.8D's memory daughter cards (their layout files beside the main board's)
 M=$(dirname "$PCB")/MemoryDaughterCard
 $B "$M/MemDaughterCard.kicad_pcb" "$D/figures/memcard.svg" --key --names all \

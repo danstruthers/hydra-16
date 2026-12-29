@@ -7,6 +7,9 @@
 //        [--key] [--names all|colored|none] [--fade] [--both]
 //   --color   the parts to colour: REFs (U1), ranges (C80-C85) or patterns (C*); GROUP the key's name for them
 //   --fade    the rest drawn pale (a building step's figure: what to fit now stands out)
+//   --pins    the parts whose colour covers their pins alone (one whose outline is a whole module's)
+//   --area    X0,Y0,X1,Y1:COLOR:LABEL  a dashed rectangle over the front, in the layout's millimetres, its label at its
+//             middle (a module that stands over the card)
 //   --both    the board's front and, below it, its back as seen when it's turned over (a card with parts on both
 //             sides); without it, the front alone: the parts and pads on the front, and the holes
 // The output keeps the line ends the file it replaces has (CR LF in a Windows checkout).
@@ -157,9 +160,15 @@ function view(board, opt, side, b, out) {
     const faded = opt.fade && !c;
     const ink = faded ? '#c8c6bd' : '#1a1a1a', padInk = faded ? '#d8d6ce' : '#7a7a7a';
     // A coloured part: its fab outline's box filled
-    const pts = [];
-    for (const l of fp.lines) for (const k of ['start', 'end', 'center', 'mid']) { const p = find(l.e, k); if (p) pts.push(xf(fp, num(p[1]), num(p[2]))); }
-    for (const p of fp.pads) pts.push(xf(fp, p.x, p.y));
+    const pts = [], pinsOnly = opt.pins && opt.pins(fp.ref);
+    if (!pinsOnly) for (const l of fp.lines) {
+      for (const k of ['start', 'end', 'center', 'mid']) { const p = find(l.e, k); if (p) pts.push(xf(fp, num(p[1]), num(p[2]))); }
+      if (l.kind === 'fp_circle') {   // (a round part: its whole circle)
+        const ce = find(l.e, 'center'), en = find(l.e, 'end'), r = Math.hypot(num(en[1]) - num(ce[1]), num(en[2]) - num(ce[2]));
+        const [cx, cy] = xf(fp, num(ce[1]), num(ce[2])); pts.push([cx - r, cy - r], [cx + r, cy + r]);
+      }
+    }
+    for (const p of fp.pads) if (!pinsOnly || p.num) pts.push(xf(fp, p.x, p.y));
     if (c && pts.length) {
       const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
       const bx0 = Math.min(...xs) - 0.6, by0 = Math.min(...ys) - 0.6, bx1 = Math.max(...xs) + 0.6, by1 = Math.max(...ys) + 0.6;
@@ -190,6 +199,11 @@ function view(board, opt, side, b, out) {
       const vertical = ht > wd * 1.6 && wd < 9;
       out.push(textAt(side, cx, cy, `font-size="${f(size)}" font-weight="bold" fill="${faded ? '#bdbab0' : '#000'}" text-anchor="middle" dominant-baseline="middle"`, fp.ref, vertical ? 90 : 0));
     }
+  }
+  if (side === 'front') for (const a of opt.areas || []) {
+    const [x0, y0, x1, y1] = a.box;
+    out.push(`<rect x="${f(x0)}" y="${f(y0)}" width="${f(x1 - x0)}" height="${f(y1 - y0)}" rx="1.5" fill="${a.color}" fill-opacity="0.12" stroke="${a.color}" stroke-width="0.8" stroke-dasharray="3 1.6"/>`);
+    a.label.split('|').forEach((s, i) => out.push(textAt(side, (x0 + x1) / 2, (y0 + y1) / 2 + i * 4.6, `font-size="3.4" font-weight="bold" fill="${a.color}" stroke="#fff" stroke-width="0.9" paint-order="stroke" text-anchor="middle"`, s)));
   }
 }
 
@@ -227,11 +241,13 @@ function arcPath(a, m, b, ink, sw) {
 
 if (require.main === module) {
   const argv = process.argv.slice(2);
-  const opt = { colors: [], key: false, names: 'all', fade: false, title: '', noLabels: false, both: false };
+  const opt = { colors: [], key: false, names: 'all', fade: false, title: '', noLabels: false, both: false, areas: [] };
   const files = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--color') { const [name, color, refs] = argv[++i].split(':'); opt.colors.push({ name, color, match: matcher(refs) }); }
+    else if (a === '--pins') opt.pins = matcher(argv[++i]);
+    else if (a === '--area') { const [box, color, label] = argv[++i].split(':'); opt.areas.push({ box: box.split(',').map(Number), color, label }); }
     else if (a === '--key') opt.key = true;
     else if (a === '--fade') opt.fade = true;
     else if (a === '--both') opt.both = true;

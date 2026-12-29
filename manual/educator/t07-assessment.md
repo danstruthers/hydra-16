@@ -1,8 +1,9 @@
 # Topic 7. Assessment
 
-Three kinds of work come out of a Hydra course: lab sheets, projects, and perhaps a build. Each wants a
-different kind of marking. This topic has a way to do each, with rubrics you can copy. Topic 16 has a bank of quiz
-questions with answers and marks, and Topic 18 has a markbook and the exit tickets, ready to print.
+Three kinds of work come out of a Hydra course: lab sheets, projects, and perhaps a build. Each wants a different kind
+of marking. This topic has a way to do each, with rubrics you can copy. Topic 16 has a bank of quiz questions with
+answers and marks, and Topic 17 has a markbook and the exit tickets, ready to print. Topic 2 has the year's calendar,
+which says what's marked in which week.
 
 ## What to assess, and what not to
 
@@ -15,6 +16,26 @@ happened to start.
 
 **Don't assess speed.** The fast typists aren't the deep thinkers, and the labs' times are guides.
 
+## Team work, and each student's own mark
+
+Four students share a Hydra, a log and a program. A report is about one of them. So nearly every mark in this course is
+a student's own, and it comes from something that only they did:
+
+| What the team does together | What each student is marked on |
+|---|---|
+| A lab, with four jobs | Their own lab sheet. Two questions are marked **Alone**, and the exit ticket is theirs too |
+| The build | The rows with their initials, and a question at the bench |
+| A project | Their own part, whether it can be read, and how well they explain it. Only "It works" is the team's |
+| Practical skills | Their own Passport, signed for what they showed somebody |
+| The quiz papers | Their own paper |
+
+Tell the class this in week 1. It's fair to the student whose team has a slow board, and it leaves nobody a reason to
+do everything themselves.
+
+**What it costs you.** One lab question for each of 24 students is about 20 minutes a week, and the exit tickets are
+another five. A project marked in full takes about three minutes a student for the interview, so one lesson for the
+class. The year has four of those, and three projects where you only ask whether it works.
+
 ## Lab sheets
 
 Marking twenty-six labs for thirty students in full is not possible, and not needed. Do this instead:
@@ -23,14 +44,14 @@ Marking twenty-six labs for thirty students in full is not possible, and not nee
   the answers? Tick the sheet. This takes seconds, and it's what keeps the habit alive.
 * **Every lab: the exit ticket.** Each sheet's core ends with one short question, "Before you go". Read the
   tickets after the lesson. Topic 5 has each answer. Sorting them into "has it", "nearly" and "not yet" takes a
-  minute, and tells you how to open the next lesson. Topic 18 has every lab's ticket on one page, to cut into slips,
+  minute, and tells you how to open the next lesson. Topic 17 has every lab's ticket on one page, to cut into slips,
   so you can sort them without collecting the sheets.
 * **Every lab: self-checking.** Students tick their own "check yourself" lists. Each tick names the step it
   comes from, so an unticked box points at a step. Collect the unticked boxes, on a show of hands: they tell you
   what to reteach.
 * **A sample, marked properly.** Mark one question from each lab for every student, or the whole of one lab in
-  four, in rotation. Part Three has the answers. Choose from the questions that aren't marked **Extra**, which every
-  student will have answered. The table below suggests one for each lab, and Topic 18's markbook has a column for
+  four, in rotation. Part Three has the answers. The table below suggests one for each lab. They're all marked
+  **Alone**, so nobody helped with them, and Topic 17's markbook has a column for
   it.
 
 A four-level scale is enough for a written answer:
@@ -222,7 +243,7 @@ who haven't seen it: another class, parents, the head. It isn't marked. It's wha
 
 A build is group work on a single object, so assess each student's own part in it, from the records and from
 questions at the bench. The rubric has a row for each part of the work. Mark each row 0 to 3, as you would a
-written answer. Topic 18's markbook for Shape D has a column for each row.
+written answer. The year's markbook in Topic 17 has a column for each row.
 
 | | 3 | 2 | 1 | 0 |
 |---|---|---|---|---|
@@ -240,11 +261,11 @@ The evidence for each row is in the Team Build Log and the student's own logbook
 
 | Row | The evidence |
 |---|---|
-| Care and safety | Your own observation, the signed rules, and the signed power test in Unit 3 |
+| Care and safety | Your own observation, the signed rules, and the signed power test in Unit 4 |
 | Following the manual | The student's own practice board, their column in Unit 1's practice and parts tables, and the rows they initialled under "Fitted by" and "Checked by" in Units 2 and 3. A question at the bench, such as "What is this part for?" or "What would happen if it were in backwards?" |
-| Checking with the meter | The readings with their initials under "Measured by" in Unit 3. A question at the bench, such as "What did that test rule out?" |
-| Finding and fixing faults | The fault diary in Unit 5, whose "Who" column names them, and the student's logbook |
-| Keeping the log | The initials all through Units 1 to 5, the shift log, the student's own logbook, and your initials in its "Seen" column |
+| Checking with the meter | The readings with their initials under "Measured by" in Unit 4. A question at the bench, such as "What did that test rule out?" |
+| Finding and fixing faults | The fault diary in Unit 6, whose "Who" column names them, and the student's logbook |
+| Keeping the log | The initials all through Units 1 to 7, the shift log, the student's own logbook, and your initials in its "Seen" column |
 
 A board that starts the first time leaves no faults to find. Then mark that row from the repairs on the student's
 practice board in Unit 1, such as a bridge mended or a part taken out. Never mark a student down because the
@@ -253,13 +274,15 @@ group's board didn't start. Mark what they did about it.
 ## A written test
 
 If you must have one, Topic 16 has seventy-one questions, in seven sets of about ten, with answers and marks. Set 7's
-questions each show what the Hydra printed, and ask what it means. Topic 2 has a paper for each course shape, chosen
-from them. They're short-answer questions, not multiple choice. A student who can write "the kernel gives each
-task a turn, two hundred times a second" has shown something that choosing (c) doesn't.
+questions each show what the Hydra printed, and ask what it means. Topic 2 has the year's three papers, chosen from
+them, and Topic 18 has one for each shorter course. They're short-answer questions, not multiple choice. A student who
+can write "the kernel gives each task a turn, two hundred times a second" has shown something that choosing (c)
+doesn't.
 
 If your timetable allows, **a practical** is better than a test. Students have twenty minutes at a Hydra, with the
-manual allowed, and five tasks on a card. Here is the practical for the end of Shape B. Its marks are in Shape B's
-plan in Topic 2.
+manual allowed, and five tasks on a card. Here is one that suits any course once Lab 21 is done. Topic 18 has its
+marks, in Shape B's plan. With one Hydra to a team, two students take it at a time, while the others write a quiz
+paper.
 
 1. Make a directory `/sd/0/test`, and in it a file with your name in it.
 2. How many lines in `/sd/0/sample/as/tick.s` contain the word `SLEEP`? Write the command and the answer.

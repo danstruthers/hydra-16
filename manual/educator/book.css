@@ -23,3 +23,8 @@ section.one-page:has(h1#sharing-one-hydra) td { padding: 2.5pt 5pt; }
 section.one-page:has(h1#sharing-one-hydra) td:nth-child(odd) { white-space: nowrap; }
 section.one-page:has(h1#sharing-one-hydra) li { margin-bottom: 1pt; }
 section.one-page:has(h1#sharing-one-hydra) :is(ul, ol) { margin: 4pt 0 6pt; }
+/* The order form and the cover lesson: a page each */
+section.one-page:has(h1#materials-and-bookings) table { font-size: 8.2pt; margin-bottom: 5pt; }
+section.one-page:has(h1#materials-and-bookings) td { padding: 2.2pt 5pt; }
+section.one-page:has(h1#materials-and-bookings) :is(td, th):nth-child(-n+2) { width: 8%; }
+section.one-page:has(h1#a-lesson-for-a-cover-teacher) { line-height: 1.3; }

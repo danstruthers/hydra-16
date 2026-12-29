@@ -1,6 +1,6 @@
 # Lab 10. Devices Are Files
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 7. Manual: Chapter 12, and sections 13.4, 13.6
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 7. Manual: Chapter 14, and sections 15.4, 15.6
 > and 13.7. You need a Hydra at its `/>` prompt. You'll type a few lines of HyForth exactly as they're printed. You
 > don't need to know Forth yet.
 
@@ -21,7 +21,7 @@
 
 ### Do
 
-1. Type `ls /dev`. ✎ Pick four names, and say which device you think each belongs to. The table in section 12.3
+1. Type `ls /dev`. ✎ Pick four names, and say which device you think each belongs to. The table in section 14.3
    tells you whether you're right.
 
 <div class="write l3"></div>
@@ -61,7 +61,7 @@
 <div class="write"></div>
 
 5. The screen is a device too. It takes its commands *inside* the text sent to it, as escape sequences
-   (section 13.7). Type these three lines of HyForth, and then run them:
+   (section 15.7). Type these three lines of HyForth, and then run them:
 
 ```text
 /> : esc 27 emit ;
@@ -79,7 +79,7 @@
 > The steps below are for a second lesson, if you have one. In it, type the first line of step 5 again, because a word
 > that you define goes when its shell ends. Then start at step 6.
 
-6. ✎ Using the tables in section 13.7, write the escape sequence that does each job.
+6. ✎ Using the tables in section 15.7, write the escape sequence that does each job.
 
 | The job | The sequence |
 |---|---|
@@ -112,7 +112,7 @@
 
 <div class="write l3"></div>
 
-5. ✎ Section 5.5 sped up the serial line with `echo b115200 >/dev/serctl`. What else has to change when you do
+5. ✎ Section 6.5 sped up the serial line with `echo b115200 >/dev/serctl`. What else has to change when you do
    that, and why?
 
 <div class="write l2"></div>
@@ -136,7 +136,7 @@
 | ☐ | find the escape sequence for a job in the manual's tables | 6 |
 | ☐ | put escape sequences together in a word of my own | 7 |
 
-> **CHALLENGE:** ★ Make your `banner` flash, with the blinking from the table in section 13.7. Last, draw a box round
-> your name with the line-drawing characters of DEC Special Graphics, under "Character sets" in section 13.7.
+> **CHALLENGE:** ★ Make your `banner` flash, with the blinking from the table in section 15.7. Last, draw a box round
+> your name with the line-drawing characters of DEC Special Graphics, under "Character sets" in section 15.7.
 
 </div>

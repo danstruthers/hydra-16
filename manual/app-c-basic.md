@@ -12,7 +12,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 * **Names.** A name is made of letters, digits, `_` and `.`, and starts with a letter. It has 40 characters at most.
   Capitals and small letters are the same. A name ending in `$` holds a string, and any other name holds a number. The
   endings `%`, `&`, `!` and `#` are allowed, and mean a number.
-* **Numbers.** You can write a number in any of Chapter 18's forms, and in `&H`, `&O`, `&B` and `E` notation.
+* **Numbers.** You can write a number in any of Chapter 20's forms, and in `&H`, `&O`, `&B` and `E` notation.
   Every number variable can hold any kind of number, so `INTEGER`, `LONG`, `SINGLE`, `DOUBLE` and `NUMBER` all
   mean "a number".
 * **Strings.** A string goes in double quotes. `+` joins two strings.
@@ -32,7 +32,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `ARG$` | `ARG$(n)` | A program's argument *n*. Argument 0 is its file's name |
 | `AS` | | In `DIM`, `OPEN`, `NAME` and `TYPE` |
 | `ASC` | `ASC(s$)` | The code of the first character |
-| `ASM` | `ASM` ... `END ASM` | Assembly language in the program (Chapter 28); `CALL ASM` *label* calls it |
+| `ASM` | `ASM` ... `END ASM` | Assembly language in the program (Chapter 30); `CALL ASM` *label* calls it |
 | `ATN` | `ATN(x)` | The arctangent |
 | `BANK` | `BANK n`, `BANK()` | Which RAM bank `PEEK` and `POKE` see at $8000 |
 | `BASE` | `BASE b$`; `OPTION BASE 0` \| `1` | The base numbers are read and shown in; arrays' lowest index |
@@ -69,7 +69,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `DIM` | `DIM [SHARED]` *name*[`(`*bounds*`)`] [`AS` *type*], ... | Arrays, and variables of a type |
 | `DIR$` | `DIR$(path$)`, `DIR$` | A directory's first name; the next |
 | `DO` | `DO [WHILE` \| `UNTIL` *c*`]` ... `LOOP [WHILE` \| `UNTIL` *c*`]` | A loop |
-| `DRAW` | `DRAW s$` | Draw with moves (section 24.6) |
+| `DRAW` | `DRAW s$` | Draw with moves (section 26.6) |
 | `EDIT` | `EDIT [label]` | Edit the program in the screen editor |
 | `ELSE`, `ELSEIF` | | In `IF` |
 | `END` | `END [n]`; `END IF` \| `SELECT` \| `SUB` \| `FUNCTION` \| `TYPE` \| `ASM` | End the program (status *n*); end a block |
@@ -138,7 +138,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `OCT$` | `OCT$(x)` | Its digits in octal |
 | `OFF` | | After an event, and in `SPRITE n OFF` |
 | `ON` | `ON n GOTO` \| `GOSUB` *lines*; `ON ERROR GOTO` *line* | Jump to the *n*th line; catch errors (`GOTO 0`: stop catching) |
-| `ON` *event* | `ON TIMER(s)` \| `KEY(n)` \| `NOTE(n)` \| `INPUT(#f)` \| `SIGNAL(name$) GOSUB` *line* | Do a `GOSUB` each time that event comes (`GOSUB 0`: don't any more): section 24.9 |
+| `ON` *event* | `ON TIMER(s)` \| `KEY(n)` \| `NOTE(n)` \| `INPUT(#f)` \| `SIGNAL(name$) GOSUB` *line* | Do a `GOSUB` each time that event comes (`GOSUB 0`: don't any more): section 26.9 |
 | `OPEN` | `OPEN path$ FOR INPUT \| OUTPUT \| APPEND \| BINARY AS [#]f [LEN = n]` | Open a file |
 | `OPTION` | `OPTION BASE 0` \| `1` | Arrays' lowest index |
 | `OR` | *a* `OR` *b* | True if either is |
@@ -167,7 +167,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `RREG` | `RREG [a] [, x] [, y] [, p]` | The registers after the last `SYS` |
 | `RUN` | `RUN ["file"]` | Run the program (or load one, and run it) |
 | `SAVE` | `SAVE ["file"]` | Keep the program (with no name, in its own file) |
-| `SCREEN` | `SCREEN n` | A graphics mode: 0, 1, 2, 7, 12 or 13 (section 24.6) |
+| `SCREEN` | `SCREEN n` | A graphics mode: 0, 1, 2, 7, 12 or 13 (section 26.6) |
 | `SEEK` | `SEEK [#]f, pos`; `SEEK(f)` | The place in a file |
 | `SELECT` | `SELECT CASE` *x* | See `CASE` |
 | `SGN` | `SGN(x)` | -1, 0 or 1 |

@@ -4,7 +4,7 @@
 
 Dear parent or carer,
 
-In this course, your child will help to build a computer, in a small group, by **soldering**. Soldering joins
+In this course, your child will help to build a computer, in a team of four, by **soldering**. Soldering joins
 the parts to a circuit board with a little melted metal. Schools and clubs do it safely every day, because they
 manage it on purpose. This is how we will:
 
@@ -16,8 +16,8 @@ manage it on purpose. This is how we will:
 | Some kinds of solder have lead in them | We use lead-free solder. No one eats or drinks at the bench, and hands are washed before leaving |
 | The power supply works from the mains | Its case is never opened, and it's unplugged whenever hands are on the board |
 
-One adult who can solder watches over every eight students at the benches. With students of 12 and 13, an adult
-does the riskiest part, which is the first time the power goes on.
+One adult who can solder watches over every eight students at the benches. That adult is beside the team the first time
+its computer's power goes on.
 
 A student who doesn't solder still has a real part in the build. They can read out the steps and check them, inspect
 the joints, look after the parts, test with the meter, or keep the record of faults.

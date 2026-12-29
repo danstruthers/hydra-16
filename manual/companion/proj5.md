@@ -1,6 +1,6 @@
 # Project 5. A Program in the Background
 
-> **THIS PROJECT:** Two lessons, after Labs 4 and 6. Manual: sections 7.5 and 8.3, and Lab 8 for the windows. You
+> **THIS PROJECT:** Two lessons, after Labs 4 and 6. Manual: sections 9.5 and 10.3, and Lab 8 for the windows. You
 > need a Hydra with an SD card. You'll start an rc script that keeps running while you do other things. Running many
 > things at once is what the Hydra-16 is named for.
 
@@ -56,7 +56,7 @@ back at once.
 ```
 
 ✎ Copy the line of `ps` that belongs to your ticker. What state is it in? The script runs `date` and `sleep`. So
-why is there no task for either of them? Section 7.5 tells you.
+why is there no task for either of them? Section 9.5 tells you.
 
 <div class="write l3"></div>
 
@@ -92,7 +92,7 @@ works, and write its owner's initials beside it.
 | ☐ | Write an alarm: `alarm 60 Tea is ready` waits that many seconds, then rings the bell and prints the message |
 | ☐ | My own idea: |
 
-✎ What did you find when two tasks wrote to one file? The sample program `chorus`, from section 6.8, is about
+✎ What did you find when two tasks wrote to one file? The sample program `chorus`, from section 8.8, is about
 exactly this.
 
 <div class="write l4"></div>

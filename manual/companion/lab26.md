@@ -1,7 +1,7 @@
 # Lab 26. Taking Programs Apart
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 25. Manual: Chapter 29, sections 29.1 to 29.3;
-> and Chapter 30, sections 30.1 to 30.7. You need a Hydra, and `stars.s` from Lab 25. If it isn't in `/ram`, copy it
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 25. Manual: Chapter 31, sections 31.1 to 31.3;
+> and Chapter 32, sections 32.1 to 32.7. You need a Hydra, and `stars.s` from Lab 25. If it isn't in `/ram`, copy it
 > back from your own directory, with `cp /sd/0/bob/stars.s /ram` and your name. Work in `/ram`, so type `cd /ram`
 > first.
 
@@ -130,7 +130,7 @@ db> c
 
 <div class="write l2"></div>
 
-4. ✎ **Extra.** What is a breakpoint? How does `db` make the program stop there? Section 30.11 tells you.
+4. ✎ **Extra.** What is a breakpoint? How does `db` make the program stop there? Section 32.11 tells you.
 
 <div class="write l2"></div>
 
@@ -159,8 +159,8 @@ db> c
 | ☐ | set a breakpoint, and continue to it | 7 |
 | ☐ | change a stopped program's memory, and leave the debugger | 8, 9 |
 
-> **CHALLENGE:** ★ Section 30.8 hunts a real bug in `show1`. Section 30.12 shows how to make `show1.s` from
-> `show.s` in Chapter 28. Make it, and run `./show1 nothing`. Then find the bug yourself with `db`, *before* you
+> **CHALLENGE:** ★ Section 32.8 hunts a real bug in `show1`. Section 32.12 shows how to make `show1.s` from
+> `show.s` in Chapter 30. Make it, and run `./show1 nothing`. Then find the bug yourself with `db`, *before* you
 > read how the manual found it.
 
 </div>

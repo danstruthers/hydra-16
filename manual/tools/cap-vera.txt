@@ -1,4 +1,4 @@
-## Chapter 16's pictures of the Vera X's screen (node manual/tools/capture.js manual/tools/cap-vera.txt)
+## Chapter 18's pictures of the Vera X's screen (node manual/tools/capture.js manual/tools/cap-vera.txt)
 #! --vera --rtc
 !quiet
 !png vera-console

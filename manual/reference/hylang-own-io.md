@@ -774,7 +774,7 @@ empty file.
 #### Description
 
 The file is opened, written and closed in the one call. Devices are files, so this is also how a command is
-sent to a device's control file (Chapter 12 of the manual).
+sent to a device's control file (Chapter 14 of the manual).
 
 The values' text can be 8,184 bytes at most in one call, as any string can. With more, nothing is written, and a file
 that is there stays as it was. Write a long list in parts, with `append-file`, or to an open stream with `print-to`.

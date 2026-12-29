@@ -15,7 +15,7 @@ takes, what goes wrong, how to keep a room safe, and how to tell whether anyone 
 | **The Team Build Log** | One for each Hydra that's being built | A record of who fitted and checked each part, the measurements, the fault diary and the shifts. |
 | **The Educator's Course Guide** | You | Course plans, notes on each lesson, safety, assessment, and the answers. |
 
-When this guide says "Chapter 6" or "section 6.4", it means the manual's. Labs, projects and cards, such as Lab 3 or
+When this guide says "Chapter 8" or "section 8.4", it means the manual's. Labs, projects and cards, such as Lab 3 or
 Card 5, are the Companion's. Units are the Team Build Log's. This guide's own chapters are called **Topics**. Part
 Four, Pages to Copy, lists every page in the workbooks and this guide that is meant for copying, and says how to print
 any one of them on its own.
@@ -27,20 +27,24 @@ a chapter ahead of a class. But do these three things before the first lesson:
 
 1. **Do Labs 1 to 3 yourself**, on the same computers the students will use. They take four lessons in class, and
    less time alone. You'll meet every snag the students will.
-2. **Read the manual's Chapter 6** properly. Everything else stands on it.
+2. **Read the manual's Chapter 8** properly. Everything else stands on it.
 3. **Decide how the Hydra will be in the room**: emulated, built already, or built by the class. That decision
    shapes everything else, and Topic 3 compares the three.
 
 If you're going to build, solder something yourself too, and read Topics 4 and 6 before you order anything.
 
-**To plan a course, start at Topic 2.** It has six ready-made plans, from a week to a year. Each fits on a page or
-two that you can copy, with a grid of lessons, the outcomes, the assessment, a quiz paper and the materials. Its
-last section fits any of them to your own periods and terms.
+**To plan a course, start at Topic 2.** It's a whole school year for teams of four, who build a Hydra-16 and then use
+it. It has the grid of lessons, the bench time, the assessment and the materials. This guide is written around that
+course. If you have less time, no workshop, or older or younger students, Part Five has five other plans, from a week
+to a semester.
 
 ## What this guide won't tell you
 
 **What a kit costs, and where to get one.** That changes, and it isn't in the Hydra's repository. Topic 3 lists
-what a kit is made of, so that you can price it. The manual's Appendix I is the full parts list.
+what a kit is made of, so that you can price it. The manual's Appendix I has every part of the main board.
+
+**How long it really takes.** Nobody has taught this year yet. The labs' lengths come from their steps, and the bench
+times from counting joints. Keep your own times, and trust them over ours.
 
 **Which standards your course meets.** Those are yours to map. To make it quick, Topic 1 lists what the Hydra
 teaches, grouped the way most computing curricula group things.

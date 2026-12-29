@@ -1,6 +1,6 @@
 # Lab 21. HyBASIC: Bigger Programs
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 20. Manual: Chapter 23, sections 23.8 to 23.14.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 20. Manual: Chapter 25, sections 25.8 to 25.14.
 > You need a Hydra. The programs in this lab have no line numbers. Write each one in a file with `edit`. Run it from
 > the shell by typing `basic` and the file's name.
 

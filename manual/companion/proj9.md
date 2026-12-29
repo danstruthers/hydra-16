@@ -1,7 +1,7 @@
 # Project 9. Secret Codes
 
-> **THIS PROJECT:** Two lessons, after Labs 18 and 19, and one more for the challenge. Manual: Chapter 21, and
-> section 22.2. You need a Hydra. In hylang, you'll use characters and strings, `map` over a list, functions that
+> **THIS PROJECT:** Two lessons, after Labs 18 and 19, and one more for the challenge. Manual: Chapter 23, and
+> section 24.2. You need a Hydra. In hylang, you'll use characters and strings, `map` over a list, functions that
 > give values instead of printing them, and a program's arguments.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
@@ -100,7 +100,7 @@ hylang> (encode "Zebra" 1)
 <div class="write l2"></div>
 
 3. ✎ `encode` doesn't print anything. It gives back a string, and the last lines print it. Why is that more useful?
-   The times table in section 21.16 has a hint.
+   The times table in section 23.16 has a hint.
 
 <div class="write l2"></div>
 
@@ -109,7 +109,7 @@ hylang> (encode "Zebra" 1)
 <div class="write l2"></div>
 
 5. ✎ What's in `args` when you type `hylang codes.hl 3 'Hi there'`? Why does the program use `(val (snd args))`,
-   and not just `(snd args)`? Section 21.14 tells you.
+   and not just `(snd args)`? Section 23.14 tells you.
 
 <div class="write l2"></div>
 
@@ -121,8 +121,8 @@ works, and write its owner's initials beside it.
 | ☐ | Change |
 |---|---|
 | ☐ | Add a function `decode`, so that you never need a minus sign: `hylang codes.hl -d 3 'Phhw'` |
-| ☐ | With no message, ask for the key and the message. Use `read-line`, from section 22.2 |
-| ☐ | Put a whole file into code, and write the code into another file. Use `read-file` and `write-file`, from section 22.2 |
+| ☐ | With no message, ask for the key and the message. Use `read-line`, from section 24.2 |
+| ☐ | Put a whole file into code, and write the code into another file. Use `read-file` and `write-file`, from section 24.2 |
 | ☐ | Make a code breaker. Print the message moved back by every key from 1 to 25, and spot the one that's English |
 | ☐ | Write the code the way code clerks did. Use capitals in groups of five, and leave out the spaces and commas: `PHHWP HDWQR` |
 | ☐ | The key 13 is its own undo. The same key puts a message into code and takes it out again. Show it, and say why |
@@ -160,6 +160,6 @@ you think fits.
 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
 > **CHALLENGE:** ★ Break a code without trying every key. The commonest letter in English is E. Count how often
-> each letter comes in a long secret message. A hash will help, as in section 21.12. Find the commonest letter, and
+> each letter comes in a long secret message. A hash will help, as in section 23.12. Find the commonest letter, and
 > work out how far it is from E. That's probably the key. How short can a message be before your breaker gets it
 > wrong?

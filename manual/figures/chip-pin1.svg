@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 215" font-family="Arial, Helvetica, sans-serif" font-size="13">
+  <rect width="720" height="215" fill="#fff"/>
+  <!-- a DIP chip -->
+  <g transform="translate(30,30)">
+    <g fill="#b9bdc4" stroke="#555"><rect x="8" y="0" width="8" height="120" fill="none" stroke="none"/>
+      <path d="M18 -8h7v10h-7zM41 -8h7v10h-7zM64 -8h7v10h-7zM87 -8h7v10h-7zM110 -8h7v10h-7zM133 -8h7v10h-7zM156 -8h7v10h-7z"/>
+      <path d="M18 78h7v10h-7zM41 78h7v10h-7zM64 78h7v10h-7zM87 78h7v10h-7zM110 78h7v10h-7zM133 78h7v10h-7zM156 78h7v10h-7z"/></g>
+    <rect x="4" y="0" width="174" height="80" fill="#333" stroke="#111"/><path d="M4 30 a10 10 0 0 1 0 20 z" fill="#fff" stroke="#111"/>
+    <circle cx="21" cy="67" r="3.5" fill="#fff"/>
+    <rect x="44" y="22" width="118" height="36" fill="#fff" stroke="#999"/><text x="103" y="37" text-anchor="middle" font-size="12" font-weight="bold">prom1 &#8594; U32</text><text x="103" y="52" text-anchor="middle" font-size="11">2.0  AB</text>
+    <path d="M21 90 L21 108" stroke="#111"/><text x="21" y="122" text-anchor="middle">pin 1</text>
+    <text x="95" y="150" text-anchor="middle" font-weight="bold">A DIP chip, and its label</text>
+    <text x="95" y="167" text-anchor="middle">Pin 1 is below the notch, often with a dot</text>
+  </g>
+  <!-- a PLCC chip -->
+  <g transform="translate(320,22)">
+    <g fill="#b9bdc4" stroke="#555"><path d="M24 -5h6v8h-6zM36 -5h6v8h-6zM48 -5h6v8h-6zM60 -5h6v8h-6zM72 -5h6v8h-6zM24 97h6v8h-6zM36 97h6v8h-6zM48 97h6v8h-6zM60 97h6v8h-6zM72 97h6v8h-6z"/>
+      <path d="M3 24h8v6h-8zM3 36h8v6h-8zM3 48h8v6h-8zM3 60h8v6h-8zM3 72h8v6h-8zM91 24h8v6h-8zM91 36h8v6h-8zM91 48h8v6h-8zM91 60h8v6h-8zM91 72h8v6h-8z"/></g>
+    <path d="M22 2 H92 V98 H10 V14 Z" fill="#333" stroke="#111"/><circle cx="51" cy="12" r="3.5" fill="#fff"/>
+    <path d="M51 -8 L51 6" stroke="#fff"/><text x="51" y="-9" text-anchor="middle">pin 1</text>
+    <path d="M-18 20 L10 10" stroke="#b8321f" stroke-width="1.5"/><text x="-22" y="26" text-anchor="end" fill="#b8321f" font-weight="bold">cut</text><text x="-22" y="41" text-anchor="end" fill="#b8321f" font-weight="bold">corner</text>
+    <text x="51" y="158" text-anchor="middle" font-weight="bold">The PLCC chip</text>
+    <text x="51" y="175" text-anchor="middle">Pin 1 is in the middle of a side</text>
+  </g>
+  <!-- the programmer's socket -->
+  <g transform="translate(520,30)">
+    <rect x="0" y="0" width="172" height="104" rx="6" fill="#e9e7de" stroke="#777"/>
+    <rect x="12" y="22" width="148" height="58" fill="#2a62b8" stroke="#123"/>
+    <g fill="#fff"><path d="M20 28h4v8h-4zM32 28h4v8h-4zM44 28h4v8h-4zM56 28h4v8h-4zM68 28h4v8h-4zM80 28h4v8h-4zM92 28h4v8h-4zM104 28h4v8h-4zM116 28h4v8h-4zM128 28h4v8h-4zM140 28h4v8h-4zM150 28h4v8h-4z"/>
+      <path d="M20 66h4v8h-4zM32 66h4v8h-4zM44 66h4v8h-4zM56 66h4v8h-4zM68 66h4v8h-4zM80 66h4v8h-4zM92 66h4v8h-4zM104 66h4v8h-4zM116 66h4v8h-4zM128 66h4v8h-4zM140 66h4v8h-4zM150 66h4v8h-4z"/></g>
+    <path d="M8 24 L-14 -6" stroke="#777" stroke-width="6" stroke-linecap="round"/><circle cx="-15" cy="-8" r="6" fill="#444"/>
+    <text x="4" y="-6">lever up: open</text>
+    <text x="86" y="150" text-anchor="middle" font-weight="bold">The programmer&#8217;s socket</text>
+    <text x="86" y="167" text-anchor="middle">Its lever lets go of the chip</text>
+  </g>
+</svg>

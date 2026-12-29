@@ -1,6 +1,6 @@
 # Card 4. HyForth
 
-Chapter 19 teaches it, and Appendix A lists every word. The stack diagrams read ( *before* -- *after* ), with the
+Chapter 21 teaches it, and Appendix A lists every word. The stack diagrams read ( *before* -- *after* ), with the
 top of the stack on the right.
 
 ### The stack
@@ -58,7 +58,7 @@ create row 10 , 20 , 30 ,             \ row 1 cells + @  is 20
 Use `?do` for a loop that might go round no times, and `leave` to leave a loop early. `exit` leaves a word, and
 `recurse` lets a word call itself. `begin` ... `again` loops for ever.
 
-### Waiting for several things at once (section 20.10)
+### Waiting for several things at once (section 22.10)
 
 ```text
 lib events
@@ -79,7 +79,7 @@ Use `after` in place of `every` to do something once.
 | `see` *word* | Show a word's definition |
 | `forth`, `bye` | Start a plain HyForth, where every line is Forth, or leave it |
 
-### Turtle pictures (`lib video`, section 20.7)
+### Turtle pictures (`lib video`, section 22.7)
 
 | Word | What it does |
 |---|---|
@@ -98,11 +98,11 @@ Use `after` in place of `every` to do something once.
 | `>r`, `r@`, `r>` | ( *n* -- ), ( -- *n* ), ( -- *n* ) Put a number aside on the return stack, copy it back, or take it back |
 | `s" f" r/o open-file throw` | ( -- *fileid* ) Open a file to read (`w/o` to write). `throw` stops with an error if it failed |
 | `read-file`, `write-file` | ( *addr u fileid* -- *u2 ior* ), ( *addr u fileid* -- *ior* ) Read up to *u* bytes, or write *u* bytes |
-| `close-file` | ( *fileid* -- *ior* ) Close it. Section 20.3 has the rest |
+| `close-file` | ( *fileid* -- *ior* ) Close it. Section 22.3 has the rest |
 | `sys-ticks` | ( -- *ticks* ) The ticks since the Hydra started, 200 a second. Needs `lib hydra` |
-| `sys` | ( *addr a x y* -- *a x y p* ) Call machine code at *addr*, with A, X and Y. Needs `lib hydra` (section 28.21) |
+| `sys` | ( *addr a x y* -- *a x y p* ) Call machine code at *addr*, with A, X and Y. Needs `lib hydra` (section 30.21) |
 
-### When it goes wrong (section 19.15)
+### When it goes wrong (section 21.15)
 
 | You see | It means |
 |---|---|

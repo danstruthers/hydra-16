@@ -1,6 +1,6 @@
 # Project 10. A Game for Two: Who's Quickest?
 
-> **THIS PROJECT:** Two lessons, after Labs 18, 19 and 22, and one more for the challenge. Manual: sections 22.9 and
+> **THIS PROJECT:** Two lessons, after Labs 18, 19 and 22, and one more for the challenge. Manual: sections 24.9 and
 > 22.11. You need a Hydra, and two players. Any terminal will do, and you don't need a Vera X. In
 > hylang, you'll use **events**, so that a program can wait for a key and for a time at once. You'll use `nap` and
 > `await-any`, which wait in the middle of a game.
@@ -131,10 +131,10 @@ works, and write its owner's initials beside it.
 | ☐ | Ask for the players' names when the game begins, and use them instead of `A` and `L`. Use `read-line` |
 | ☐ | Remember the quickest time of the game, and say at the end whose it was |
 | ☐ | Now and then, print `STOP!` instead of `GO!`. Whoever presses then loses a point |
-| ☐ | Make a sound at `GO!`, and a different one for "too soon". Section 22.6 shows how |
-| ☐ | Use colours for the two players, and clear the screen between rounds, with the library `screen` from section 22.5 |
+| ☐ | Make a sound at `GO!`, and a different one for "too soon". Section 24.6 shows how |
+| ☐ | Use colours for the two players, and clear the screen between rounds, with the library `screen` from section 24.5 |
 | ☐ | Add a third player, with a key in the middle of the keyboard |
-| ☐ | Keep the best time ever in a file, and say when it's been beaten. Section 22.2 shows how |
+| ☐ | Keep the best time ever in a file, and say when it's been beaten. Section 24.2 shows how |
 | ☐ | Press <kbd>X</kbd> while the dots are being printed. What goes wrong? Find out why, and mend it |
 | ☐ | My own idea: |
 
@@ -166,4 +166,4 @@ you think fits.
 
 > **CHALLENGE:** ★ Let a match be stopped, and finished tomorrow. When <kbd>Q</kbd> is pressed, turn the points into
 > text with `freeze`, and write it to a file. When the game starts, look for that file, and `thaw` what's in it.
-> Section 22.14 explains both.
+> Section 24.14 explains both.

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // labtable.js - the course guide's table of labs, from the lab sheets themselves.  Each lab's core fits one lesson,
 // except where a sheet says it takes two.  A sheet's box gives that, the labs before it, its reading and what it
-// needs: "> **THIS LAB:** One lesson, after Lab 4. Manual: Chapter 7. You need a Hydra. ...", or, for a lab with
+// needs: "> **THIS LAB:** One lesson, after Lab 4. Manual: Chapter 9. You need a Hydra. ...", or, for a lab with
 // extra steps for a second lesson, "One lesson, and a second for the extra steps, after Lab 5. Manual: ...".  Such
 // a sheet's "> **EXTRA STEPS:**" box comes after its last core step, and says "start at step N".  A core of two
 // lessons (Lab 3's) has a box that starts "Two lessons, after ...", and an "> **END OF LESSON ONE:**" box after the
 // first lesson's last step, which says "start at step N".  It has no extra steps.  From them:
-//   - Topic 2's table of labs (educator/t02-shapes.md, between its markers): each lab's core lessons, its lessons
+//   - Topic 2's table of labs (educator/t02-year.md, between its markers): each lab's core lessons, its lessons
 //     with the extra steps, and the totals;
 //   - each lab's "**Lessons:**" line in Topic 5 (educator/t05-lessons.md), just after the lab's heading, which says
 //     which steps are core.
@@ -22,7 +22,7 @@ const path = require('path');
 
 const BOOK = path.join(__dirname, '..');
 const SHEETS = path.join(BOOK, 'companion');
-const T02 = path.join(BOOK, 'educator', 't02-shapes.md');
+const T02 = path.join(BOOK, 'educator', 't02-year.md');
 const T05 = path.join(BOOK, 'educator', 't05-lessons.md');
 const TAG = 'tools/labtable.js';
 
@@ -78,9 +78,9 @@ function sheet(file) {
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
-// A sheet's reading, the table's short way: "Chapter 8, sections 8.11 to 8.14, and section 9.7" is "8.11-8.14, 9.7"
+// A sheet's reading, the table's short way: "Chapter 10, sections 10.11 to 10.14, and section 11.7" is "8.11-8.14, 9.7"
 function compact(r) {
-  // (A choice, "the second chapter of your language: Chapter 20 (HyForth), ...": the chapters alone)
+  // (A choice, "the second chapter of your language: Chapter 22 (HyForth), ...": the chapters alone)
   let s = r.includes(': ') ? r.slice(r.indexOf(': ') + 2).replace(/ \([^)]*\)/g, '') : r;
   return s.replace(/\bsections? ([\d.]+) to ([\d.]+)/g, '$1-$2').replace(/\bsections? /g, '')
     .replace(/\bChapter (\d+), (?=\1\.)/g, '')                  // (Its sections name the chapter)
@@ -136,9 +136,9 @@ function update(check) {
   let t = fs.readFileSync(T02, 'utf8').replace(/\r\n/g, '\n');
   const a = '<!-- generated: ' + TAG + ' -->\n\n', b = '\n<!-- end generated: ' + TAG + ' -->';
   const p = t.indexOf(a), q = t.indexOf(b, p);
-  if (p < 0 || q < 0) throw new Error('t02-shapes.md: no markers for ' + TAG);
+  if (p < 0 || q < 0) throw new Error('t02-year.md: no markers for ' + TAG);
   t = t.slice(0, p + a.length) + table(labs) + t.slice(q);
-  if (write(T02, t, check)) changed.push('t02-shapes.md');
+  if (write(T02, t, check)) changed.push('t02-year.md');
   // Topic 5: a "**Lessons:**" paragraph after each lab's heading
   let u = fs.readFileSync(T05, 'utf8').replace(/\r\n/g, '\n');
   for (const l of labs) {
@@ -173,14 +173,14 @@ function checkProjects(t02) {
     const n = NUM[m[1].toLowerCase()] || fail(f + ': "' + m[1] + '" lessons');
     base += n; all += n + (m[3] ? 1 : 0);
     const row = new RegExp('^\\| ' + h[1] + ' ([^|]+?) \\| ([^|]+?) \\| [^|]+? \\| [^|]+? \\| ([^|]+?) \\|$', 'm').exec(t02) ||
-      fail('t02-shapes.md: no row for Project ' + h[1] + ' in the table of projects');
-    if (row[1] !== h[2].trim()) fail('t02-shapes.md: Project ' + h[1] + ' is "' + row[1] + '", and its sheet says "' + h[2].trim() + '"');
+      fail('t02-year.md: no row for Project ' + h[1] + ' in the table of projects');
+    if (row[1] !== h[2].trim()) fail('t02-year.md: Project ' + h[1] + ' is "' + row[1] + '", and its sheet says "' + h[2].trim() + '"');
     const want = n + (m[3] ? ', and 1 for the challenge' : '');
-    if (row[2] !== want) fail('t02-shapes.md: Project ' + h[1] + ' has "' + row[2] + '" lessons, and its box says "' + want + '"');
-    if (nums(row[3]) !== nums(m[2])) fail('t02-shapes.md: Project ' + h[1] + ' comes after "' + row[3] + '", and its box says "' + m[2] + '"');
+    if (row[2] !== want) fail('t02-year.md: Project ' + h[1] + ' has "' + row[2] + '" lessons, and its box says "' + want + '"');
+    if (nums(row[3]) !== nums(m[2])) fail('t02-year.md: Project ' + h[1] + ' comes after "' + row[3] + '", and its box says "' + m[2] + '"');
   }
-  const sum = /The projects come to (\d+) lessons, or (\d+) with every challenge/.exec(t02) || fail('t02-shapes.md: no "The projects come to N lessons, or M with every challenge"');
-  if (+sum[1] !== base || +sum[2] !== all) fail('t02-shapes.md: the projects come to ' + base + ' lessons, or ' + all + ' with every challenge, not ' + sum[1] + ' and ' + sum[2]);
+  const sum = /The projects come to (\d+) lessons, or (\d+) with every challenge/.exec(t02) || fail('t02-year.md: no "The projects come to N lessons, or M with every challenge"');
+  if (+sum[1] !== base || +sum[2] !== all) fail('t02-year.md: the projects come to ' + base + ' lessons, or ' + all + ' with every challenge, not ' + sum[1] + ' and ' + sum[2]);
 }
 
 if (require.main === module) {

@@ -1,6 +1,6 @@
 # Lab 23. Three Languages
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 17, 19 or 21. Manual: Chapter 25. You need a
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 17, 19 or 21. Manual: Chapter 27. You need a
 > Hydra, and the Learning chapter of at least one language behind you.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
@@ -20,7 +20,7 @@
 
 ### Do
 
-1. Type in the guessing game in your language, as a file in your own directory, and run it. It's in section 25.2, 25.3
+1. Type in the guessing game in your language, as a file in your own directory, and run it. It's in section 27.2, 25.3
    or 25.4. ✎ Before you play, guess: if you play as well as you can, what's the most guesses a game will ever need?
 
 <div class="write"></div>
@@ -59,7 +59,7 @@
 
 <div class="write l6"></div>
 
-5. Section 25.6 has a counting race. Run it in all three languages on *your* Hydra. ✎ Write the times.
+5. Section 27.6 has a counting race. Run it in all three languages on *your* Hydra. ✎ Write the times.
 
 | Language | Time to count to 10,000 | Times slower than the fastest |
 |---|---|---|
@@ -68,7 +68,7 @@
 | HyBASIC | | |
 
 6. ✎ Change each race to count to 40,000 instead. Predict the times first. Were you right? One of the three will
-   surprise you with the number it prints. Which one, and why? The note in section 19.3 has the reason.
+   surprise you with the number it prints. Which one, and why? The note in section 21.3 has the reason.
    hylang's `dotimes` counts to 16,383 at most. So in hylang, count to 10,000 four times, and add up the times:
    `(dotimes {k 4} (print (timed 10000)))`.
 

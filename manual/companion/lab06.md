@@ -1,7 +1,7 @@
 # Lab 6. Scripts
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 5. Manual: Chapter 8, sections 8.11 to 8.14, and
-> section 9.7. You need a Hydra. Type `rc` first, because this lab is typed at rc's `%` prompt.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 5. Manual: Chapter 10, sections 10.11 to 10.14,
+> and section 11.7. You need a Hydra. Type `rc` first, because this lab is typed at rc's `%` prompt.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -87,7 +87,7 @@ for(d in /rom /ram /sd/0) {
 % tour
 ```
 
-   ✎ `/bin` is a union of several directories (section 9.7). Which real directory did your script go into? Look
+   ✎ `/bin` is a union of several directories (section 11.7). Which real directory did your script go into? Look
    with `ls /ram/bin`.
 
    The sample card has no `bin` directory yet. `mkdir /sd/0/bin` makes one. It joins `/bin` the next time the
@@ -115,7 +115,7 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write l2"></div>
 
-4. ✎ **Alone.** What does `while(! ~ $i 0)` mean, word by word? Section 8.11 explains it.
+4. ✎ **Alone.** What does `while(! ~ $i 0)` mean, word by word? Section 10.11 explains it.
 
 <div class="write l2"></div>
 

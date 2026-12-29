@@ -11,7 +11,7 @@ The same shape works for nearly all of them, in a 50-minute lesson:
 |---|---|---|
 | 5 | **Open** with a demonstration or a question, at the front. Each lab's notes suggest one | To give the lab a reason |
 | 5 | **Predict.** Students read the first table of the lab, and fill in the "guess" column, in pencil, before touching a key | The guess is where the learning is. A wrong guess, corrected by the machine, sticks |
-| 25 | **Do.** Students work through the steps. You circulate | |
+| 25 | **Do.** Students work through the steps. You circulate, and call a change of jobs at about 12 minutes | So that nobody watches for a whole lesson |
 | 10 | **Questions**, in writing. Two are marked **Alone**, for each student in silence. The team shares out the rest, one each, and explains them to each other | To find out who understood, and who only typed |
 | 5 | **Close.** One student shows one thing, you ask the closing question, and students write the exit ticket | To hear it said aloud, and to see who has it |
 
@@ -142,7 +142,7 @@ manual's Hydra, where tasks 1 and 2 are the two consoles' shells. With two pairs
 starts `init` again, and `init` becomes a new shell. But whoever was typing there loses the words they'd defined. Show
 it once at the front, on your own Hydra, and ask why another shell came.
 
-The reading, Chapter 7, is the hardest in Part Two. Don't set section 7.4 for everyone. The lab and its questions
+The reading, Chapter 9, is the hardest in Part Two. Don't set section 9.4 for everyone. The lab and its questions
 need only 7.1 to 7.3 and 7.5.
 
 **Close with** "is the Hydra really doing sixteen things at once?" (No. It does one thing at a time, with two
@@ -150,7 +150,7 @@ hundred turns a second.)
 
 **Exit ticket:** "Is the Hydra really doing sixteen things at once? How do you know?" The answer: no. It has one
 processor, which runs one task at a time, and the kernel can give another task its turn on every tick, 200 times a
-second (section 7.3). And `ps` listed only a few tasks, not sixteen, most of them idle.
+second (section 9.3). And `ps` listed only a few tasks, not sixteen, most of them idle.
 
 ### Lab 5. Talking to the Shell
 
@@ -169,7 +169,7 @@ second (section 7.3). And `ps` listed only a few tasks, not sixteen, most of the
 * Spaces around `=`. `pets = (cat dog)` isn't an assignment.
 * The backquote in `` `{date} ``. It's the key at the top left of most keyboards, and half the class will type
   an apostrophe.
-* **The limit on pipes,** in the manual's section 8.7. Each program in a pipeline is a task, and there are sixteen
+* **The limit on pipes,** in the manual's section 10.7. Each program in a pipeline is a task, and there are sixteen
   tasks for everything. That leaves six on the manual's Hydra, with a shell at each console, and nine on one with
   no Vera X. One program more gets `no free task`. Nothing breaks: the rest of the line runs without it, and the answer is wrong or missing. It's a good moment to run `ps` and count.
 
@@ -235,7 +235,7 @@ other.
 
 **Watch for** the window key, too. <kbd>CTRL</kbd>-<kbd>]</kbd> is awkward on some keyboard layouts. On many European
 layouts, `]` needs another modifier key. A few terminal programs also take the key for themselves, so try it on the
-students' machines first. Pressing it twice sends one through to the program (section 10.3).
+students' machines first. Pressing it twice sends one through to the program (section 12.3).
 
 Students with small browser windows can't see tiled windows properly. Set the console's size to at least 80
 columns first.
@@ -253,16 +253,16 @@ new-window
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.8     0  kernel
+   0  ready   -         18.7     0  kernel
    1  event   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
    4  ready   -          0.1     4  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          2.0    15  storage
+  15  idle    -          2.1    15  storage
 ```
 
 ### Lab 9. A Command Hunt
@@ -357,7 +357,7 @@ file: a description, and a list of events.)
 **Exit ticket:** "What's the difference between writing a tune down and recording it?" The answer: writing it
 down, in MML or a score, describes the music: which notes, how long, and on which instrument. A recording keeps
 what happened, moment by moment. The Hydra's kind is a ZSM file, which holds every value written to the sound
-chips, and when (section 15.7).
+chips, and when (section 17.7).
 
 ### Lab 13. Pictures
 
@@ -398,7 +398,7 @@ system through its own files.
   In the next lesson they swap, so that everybody has wired the LED once.
 * The wiring. Keep the power *off* while wiring. Check each circuit before its power goes on, for an LED straight
   across a pin and ground with no resistor, or a wire that shorts +5 V to ground. The manual's caution in section
-  17.1 is not decoration.
+  19.1 is not decoration.
 * "It lights when I write 0." Yes. The LED is wired from +5 V to the pin, so the pin has to go *low* to light it.
   The manual explains why: a pin can sink more current than it can supply. It's worth five minutes at the board.
 * On an emulator, Part A stops at step 2. Those students go straight to Part B, and do all of it in the core.
@@ -418,7 +418,8 @@ emulator, who did Part B, can name `/proc` and `/env`.
 
 ### Choosing the languages
 
-Few courses have time for all three. Some advice:
+Few courses have time for all three. The year in Topic 2 is in HyBASIC, with Lab 16 for a taste of HyForth. Some advice
+for choosing your own:
 
 * **One language, for everybody: HyBASIC.** It's the gentlest start, with readable programs, and exact fractions
   that delight mathematics teachers. Labs 20 and 21.
@@ -427,8 +428,8 @@ Few courses have time for all three. Some advice:
 * **hylang** for a class that already programs, or one with a mathematical bent. Its ideas, such as functions as
   values, lists and recursion, are the ones a later computer science course will build on. Labs 18 and 19.
 
-If you let students choose, do it after a taster of each. The manual's section 6.9 takes ten minutes, and Chapter
-25 sets the three side by side.
+If you let students choose, do it after a taster of each. The manual's section 8.9 takes ten minutes, and Chapter
+27 sets the three side by side.
 
 ### Lab 15. Numbers and Bases
 
@@ -563,7 +564,7 @@ never been given one. `PRINT "A"` prints the letter A.
 **Open with** the question "how many times do you have to double 1 to pass a million?" Take guesses. (Twenty.)
 
 **Watch for** whose variable it is. The variables of a `SUB` or a `FUNCTION` are its own (the manual's section
-23.12). So a student who adds to `TOTAL` inside a `SUB` finds the main program's `TOTAL` unchanged, and decides
+25.12). So a student who adds to `TOTAL` inside a `SUB` finds the main program's `TOTAL` unchanged, and decides
 that HyBASIC is broken. `SHARED TOTAL` in the `SUB` is one cure. The better one is to pass the value in, and give
 the answer back with a `FUNCTION`.
 
@@ -707,3 +708,55 @@ one *is* the program?"
 and obeys. The source and `dis`'s listing are ways of writing those bytes for people, and running is what the
 bytes do. A student who answers "all of them, seen in different ways" has a good answer too, if they say which
 one the processor uses.
+
+## A workshop with no lab sheet: the mouse and sprites
+
+**Lessons:** one 90-minute workshop, after Lab 20. The year's plan has it in week 20. Manual: sections 18.8, 18.9 and
+26.6. Each team needs its own Hydra, with its mouse.
+
+**It's for** the idea that a mouse is only numbers. The picture that moves is something a program does with them.
+
+**A pair at each seat, for 30 minutes.** At the screen, one pair types `cat /dev/vid/mouse` and moves the mouse. They
+work out what each of the five numbers means, and what the buttons do to the fourth. At the PC, the other pair starts
+HyBASIC, and shows a sprite. This makes a square, 16 dots each way, and puts it at 100 across and 80 down. They change
+its place, its colour and its number:
+
+```text
+SPRITE 2, 100, 80, STRING$(256, CHR$(2))
+```
+
+**Then swap, and explain** for 10 minutes. Each pair shows the other what it found.
+
+**Then join the two, for 30 minutes.** Everybody types this in, or you give it out on the card. The square follows the
+mouse, until somebody presses the left button:
+
+<!-- listing educator/samples/follow.bas -->
+
+```text
+' follow.bas - a square that follows the mouse; press the left button to stop
+SPRITE 2, 0, 0, STRING$(256, CHR$(2))
+OPEN "/dev/vid/mouse" FOR BINARY AS #1
+M$ = SPACE$(49)
+DO
+  GET #1, , M$
+  X = VAL(MID$(M$, 2, 12)) : Y = VAL(MID$(M$, 14, 12)) : B = VAL(MID$(M$, 26, 12))
+  SPRITE 2, X + 8, Y + 8
+LOOP UNTIL B = 1
+SPRITE 2 OFF
+CLOSE #1
+PRINT "Clicked at"; X; Y
+```
+
+Ask the team to explain the line with three `VAL`s. Each number is 11 characters wide, with a space after it, and
+`MID$` cuts one out. Then let them change something: a sprite of their own design, a square that stays a long way from
+the mouse, or one that jumps to where they click.
+
+**Watch for** three things:
+
+* **Sprite 1 is the pointer.** A team that uses number 1 loses its mouse pointer. That's why these use 2.
+* **The program waits for the mouse.** `GET` doesn't come back until the mouse moves, or a button changes. So a game
+  that has to keep moving by itself can't read the mouse like this.
+* **`FOR BINARY`, not `FOR INPUT`.** A file opened for `INPUT` is read in large pieces. The program would sit there
+  until the mouse had moved many times.
+
+**Close with** "where is the mouse pointer kept?" It's in the video driver, and any program can ask, by reading a file.

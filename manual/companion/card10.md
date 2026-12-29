@@ -1,6 +1,6 @@
 # Card 10. Sharing One Hydra
 
-Section 6.12 has the whole story. Cut round the edge, and fold the card twice, with the print outside. Then it fits a
+Section 8.12 has the whole story. Cut round the edge, and fold the card twice, with the print outside. Then it fits a
 pocket.
 
 <div class="pocket">

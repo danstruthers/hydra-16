@@ -1,10 +1,11 @@
 # Topic 16. A Bank of Questions
 
-This topic has seventy-one short-answer questions, in seven sets, with answers and marks. Set 4 has eleven
-questions, and the others have ten. Each of the first six sets goes with a stretch of the course. Its first few
-questions test recall, and its last few ask for an explanation. Set 7 runs through the whole course. Each of its questions shows what the Hydra printed, and asks what
-it means. Use the questions as a starter, an exit ticket, a homework or a test. Topic 7 says how they fit, and
-Topic 2 gives each course shape its own paper, by question number. "2.4" means Set 2, question 4.
+This topic has seventy-one short-answer questions, in seven sets, with answers and marks. Set 4 has eleven questions,
+and the others have ten. Each of the first six sets goes with a stretch of the course. Its first few questions test
+recall, and its last few ask for an explanation. Set 7 runs through the whole course. Each of its questions shows what
+the Hydra printed, and asks what it means. Use the questions as a starter, an exit ticket, a homework or a test. Topic
+7 says how they fit, and Topic 2 has the year's three papers, by question number, and Topic 18 has one for each shorter
+course. "2.4" means Set 2, question 4.
 
 ## How to mark them
 
@@ -22,9 +23,9 @@ the same understanding is right, in the student's own words.
   of 40 marks takes about half an hour.
 
 The table at the end of this topic tags every question. It gives the lab or chapter the question needs, its
-Passport skill, its kind, and the shapes that teach it and use it.
+Passport skill, its kind, and the courses that teach it and use it.
 
-## Set 1. The machine (Chapters 1 and 7; Labs 1 and 4)
+## Set 1. The machine (Chapters 1 and 9; Labs 1 and 4)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -37,11 +38,11 @@ Passport skill, its kind, and the shapes that teach it and use it.
 | 7 | The 65C02 can address 64K. How does the Hydra give it megabytes? | 3 | On the scale. Parts of the 64K are windows onto bigger memories, and a register chooses which piece, or bank, shows through each. "It uses banks", with no register, is a 2. "It switches memory somehow" is a 1. |
 | 8 | What is the kernel, and where is it kept? | 2 | The heart of HydraOS, which runs the other programs and shares the machine between them (1). In the kernel ROM, U6 (1). "In ROM" gets the mark. |
 | 9 | What does the first program, `init`, do? | 2 | It sets the system up, such as the console, the RAM disks or the namespace. Naming any one of them earns the mark (1). Then it becomes the shell (1). The kernel starts `init` again if that shell ends, and for each new window, but that isn't needed for the marks. |
-| 10 | What stops one task from spoiling another's memory? | 3 | On the scale. The T register chooses which 32K of the task RAM the processor sees, so no ordinary address in one task reaches another task's RAM. The kernel changes T at each switch, and HydraOS's own programs never write it. "Each task has its own memory" is a 2. Some students add that nothing in the hardware stops a program writing T at $FFF0 on purpose. That goes beyond the course, and it's a 3. Topic 17 says more. |
+| 10 | What stops one task from spoiling another's memory? | 3 | On the scale. The T register chooses which 32K of the task RAM the processor sees, so no ordinary address in one task reaches another task's RAM. The kernel changes T at each switch, and HydraOS's own programs never write it. "Each task has its own memory" is a 2. Some students add that nothing in the hardware stops a program writing T at $FFF0 on purpose. That goes beyond the course, and it's a 3. Topic 19 says more. |
 
 The set has 21 marks.
 
-## Set 2. Using HydraOS (Chapters 6 and 8 to 11; Labs 3 and 5 to 9)
+## Set 2. Using HydraOS (Chapters 8 and 10 to 13; Labs 3 and 5 to 9)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -58,7 +59,7 @@ The set has 21 marks.
 
 The set has 22 marks.
 
-## Set 3. Devices (Chapters 12 to 17; Labs 10 to 14)
+## Set 3. Devices (Chapters 14 to 19; Labs 10 to 14)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -75,7 +76,7 @@ The set has 22 marks.
 
 The set has 23 marks.
 
-## Set 4. Numbers and programming (Chapters 18 to 25; Labs 15 to 23)
+## Set 4. Numbers and programming (Chapters 20 to 27; Labs 15 to 23)
 
 Questions 3 to 8 come in pairs, one pair for each language. A student who learned two languages answers their two
 pairs, and each pair has 4 marks.
@@ -91,12 +92,12 @@ pairs, and each pair has 4 marks.
 | 7 | In HyBASIC, what does `A = A + 1` mean? | 2 | Work out `A + 1` (1), and put the answer back in `A` (1). "Add one to `A`" gets both. "A equals A plus one", read as algebra, gets nothing. That's the point of the question. |
 | 8 | What's the difference between a `FOR` loop and a `DO` loop? | 2 | `FOR` counts a known number of times (1). `DO` goes on while, or until, a test is true (1). |
 | 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | 3 | One mark for each line that would really run. For example, in HyBASIC, `N = 5`, then `FOR I = 1 TO 10 : PRINT I : NEXT`, then `IF N > 3 THEN PRINT "big"`. |
-| 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. HyBASIC's numbers can be any size, or fractions, so every sum has to check what it has (section 25.6). The cost is that HyForth has no big numbers or fractions without extra work. A 3 needs both the reason and the cost. |
+| 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. HyBASIC's numbers can be any size, or fractions, so every sum has to check what it has (section 27.6). The cost is that HyForth has no big numbers or fractions without extra work. A 3 needs both the reason and the cost. |
 | 11 | An egg timer has to count the seconds and watch the keys. Why can't it just wait for a key? What does it do instead? | 3 | While it waits for the key, it can't count (1). It asks for both as events, and waits for whichever comes first (1). Then it calls that one's handler (1). |
 
 The set has 25 marks.
 
-## Set 5. Machine language (Chapters 27 to 30; Labs 24 to 26)
+## Set 5. Machine language (Chapters 29 to 32; Labs 24 to 26)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -113,7 +114,7 @@ The set has 25 marks.
 
 The set has 21 marks.
 
-## Set 6. Building (Chapters 3 to 5; the Team Build Log)
+## Set 6. Building (Chapters 3 to 6; the Team Build Log)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -155,7 +156,7 @@ rc: dat: not found
 cat: /ram/notes.txt: not found
 ```
 
-*Answer.* One mark for each line (section 6.4):
+*Answer.* One mark for each line (section 8.4):
 
 * There's no program called `dat`. It's `date`, mistyped.
 * HyForth doesn't know a word `3+`. The space between `3` and `+` is missing, so it read them as one word.
@@ -172,9 +173,9 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.5     0  kernel
+   0  ready   -         18.4     0  kernel
    1  ready   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
    3  sleep    1         0.0     3  sleep
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
@@ -187,7 +188,7 @@ task  state   parent     cpu group  name
 *Answer.* `ps`, which lists the tasks (1). Task 3, and `kill 3` stops it (1). Both halves are needed for the mark.
 <kbd>CTRL</kbd>-<kbd>C</kbd> goes only to the group of the window you're typing in. That's the group of the shell,
 task 1, `forth`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 3 (1). "Because it's
-in the background" gets the mark. Section 7.5 explains groups.
+in the background" gets the mark. Section 9.5 explains groups.
 
 **3.** A group has just built its Hydra. Its one memory card has three RAM modules, and its Vera X isn't in
 yet. When they switched it on, it printed this, and then they typed `free`. Did the power-on self test find a fault?
@@ -208,12 +209,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 00004B kernel
-1 01 00 FF 000012 init
+0 01 00 FF 000049 kernel
+1 01 00 FF 000017 init
 C 08 01 FF 000019 cons
 D 04 01 FF 000003 snd
 E 06 01 FF 000011 kdev
-F 04 01 FF 00006B storage
+F 04 01 FF 000068 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -224,7 +225,7 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 
 *Answer.* There's no fault. It says `POST ok`, and every number on the `POST` and `RAM` lines is 0 (1). It found
 two modules, as `RAM modules: 02` and `free` both show (1). So one module isn't being found. Take the
-card out, check that its gold contacts are clean, and push it in again, fully down (section 5.7). Any one of those
+card out, check that its gold contacts are clean, and push it in again, fully down (section 6.7). Any one of those
 checks gets the mark (1). A student who hasn't built a Hydra gets it for saying that one module isn't working, or
 that the card isn't fully in.
 
@@ -269,7 +270,7 @@ ca2 in
 
 *Answer.* The pins' driver refused both, and `echo` only reported that its write had failed (1). The driver doesn't
 know a command `fly`, and a pin can only be set to 0 or 1, so 9 is out of range. Both reasons are needed for the
-mark (1). Pin 2 is an output, and it's on, because its line says `2 out 1` (1). Sections 12.5 and 17.2 have more.
+mark (1). Pin 2 is an output, and it's on, because its line says `2 out 1` (1). Sections 14.5 and 19.2 have more.
 
 **6.** A student made a tiny file on the SD card, and looked at the free space before and after. How long is the
 file? How much less free space is there on the card? Why aren't the two the same? *(3 marks)*
@@ -278,7 +279,7 @@ file? How much less free space is there on the card? Why aren't the two the same
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      11 KB       ROM
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -287,14 +288,14 @@ s     sram   511 KB      510 KB      SRAM
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13016 KB    HYDRA-16
-x     rom    735 KB      11 KB       ROM
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
-*Answer.* Two bytes, the `x` and the end of the line (1). There's 4 KB less: the free columns of the two `df`
-lines differ by 4 KB (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 14.5). "The
-disk gives out space in whole pieces" gets the mark (1).
+*Answer.* Two bytes, the `x` and the end of the line (1). There's 4 KB less: the free columns of the two `df` lines
+differ by 4 KB (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 16.5).
+"The disk gives out space in whole pieces" gets the mark (1).
 
 **7.** *HyForth.* What does `<3>` mean? What did `*` do? Why did the last line say `stack underflow`? *(3 marks)*
 
@@ -383,7 +384,7 @@ db> d main 9
 ```
 
 *Answer.* `d main 9`, which disassembles nine instructions from `main`. `d 0830 9` gets the mark too. `d main` alone
-doesn't: it lists twelve, as section 30.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
+doesn't: it lists twelve, as section 32.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
 when `row` is 6, from `cmp #$06`. `row` starts at 1, so `line` is called five times, for rows 1 to 5 (1). `jsr line`
 is three bytes, `20 42 08`, because the next instruction starts three bytes on, at 0839 (1).
 
@@ -394,87 +395,88 @@ The table's columns are these.
 - **Needs** is the lab, unit or chapter section a student must have done.
 - **Kind** is recall, reading a transcript, predicting, explaining, or writing. Reading a transcript means saying
   what something the Hydra shows means. Predicting means saying what a line will do.
-- **Taught in** is the shapes whose plans teach what the question needs. "By language" means only for students who
-  learned that language. Shape E isn't in that column, because its routes between them reach every lab.
-- **Papers** is the shapes whose papers in Topic 2 use the question. "C0" is Shape C's start-of-course check, "C1"
-  its first paper, and "D2" Shape D's second.
+- **Taught in** is the courses whose plans teach what the question needs. "Y" is the year in Topic 2. A, B, C and E are
+  the shapes in Topic 18. "By language" means only for students who learned that language. Shape D, the club, isn't in
+  that column, because its routes between them reach every lab.
+- **Papers** is the papers that use the question. "Y1", "Y2" and "Y3" are the year's three. "C0" is Shape C's
+  start-of-course check, and "C1" its first paper.
 
 | Q | Needs | Passport | Kind | Marks | Taught in | Papers |
 |---|---|---|---|---|---|---|
-| 1.1 | Lab 1 | Understanding 1 | Recall | 1 | A B C D F | A B C0 C1 D1 E |
-| 1.2 | Lab 1 | Programming 1 | Recall | 2 | A B C D F | B C0 C1 D1 |
-| 1.3 | Labs 1, 15 | Programming 1 | Recall | 2 | A B C D F | A B C1 D1 E |
-| 1.4 | Lab 1 | Understanding 1 | Recall | 2 | A B C D F | B C0 C1 D1 |
-| 1.5 | Labs 1, 4 | Understanding 2 | Recall | 2 | A B C D F | B C1 D1 F |
-| 1.6 | Lab 1 | Understanding 1 | Recall | 2 | A B C D F | |
-| 1.7 | Lab 4; 7.2 | Understanding 1 | Explaining | 3 | B C D F | C1 D1 F |
-| 1.8 | Labs 1, 4 | Understanding 3 | Recall | 2 | A B C D F | |
-| 1.9 | Lab 4; 7.5 | Understanding 6 | Recall | 2 | B C D F | C1 D1 |
-| 1.10 | Lab 4; 7.3 | Understanding 2 | Explaining | 3 | B C D F | C1 D1 |
-| 2.1 | Lab 3 | Using 3 | Reading a transcript | 2 | A B C D | A B C0 C1 D1 |
-| 2.2 | Lab 3 | Using 3 | Recall | 2 | A B C D | A B C1 D1 E |
-| 2.3 | Labs 2, 3 | Using 6 | Explaining | 2 | A B C D | A B C1 D1 E |
-| 2.4 | Labs 3, 5 | Using 9 | Recall | 2 | A B C D | |
-| 2.5 | Lab 5 | Using 9 | Predicting | 2 | A B C D | A B C1 D1 |
-| 2.6 | Lab 5 | | Predicting | 2 | A B C D | C1 D1 |
-| 2.7 | Lab 5 | | Recall | 2 | A B C D | D1 |
-| 2.8 | Lab 7 | Using 4 | Recall | 3 | A B C D F | A B C1 D1 |
-| 2.9 | Lab 4 | Using 11 | Recall | 2 | A B C D F | |
-| 2.10 | Lab 6's extras, or Project 4 | Using 10 | Recall | 3 | B C D, and A with Project 4 | A B C1 D1 |
-| 3.1 | Lab 10 | Devices 1 | Recall | 2 | B C D F | B C1 D2 |
-| 3.2 | Lab 10 | Devices 1 | Recall | 2 | B C D F | B C1 |
-| 3.3 | Lab 10 | Devices 1 | Reading a transcript | 1 | B C D F | |
-| 3.4 | Lab 11 | Devices 2 | Recall | 3 | C D | C1 D2 |
-| 3.5 | Lab 11 | Devices 2 | Recall | 2 | C D | |
-| 3.6 | Lab 12 | Devices 3 | Recall | 2 | A C D | A C1 D2 E |
-| 3.7 | Lab 12 | Devices 3 | Recall | 3 | A C D | A C1 |
-| 3.8 | Lab 13 | Devices 4 | Recall | 2 | A C D | A C1 D2 E |
-| 3.9 | Lab 14 | Devices 5 | Explaining | 3 | C D F | C1 D2 |
-| 3.10 | Labs 10, 14 | Understanding 4 | Explaining | 3 | B C D F | C1 D2 |
-| 4.1 | Lab 15 | | Predicting | 2 | B C D | B C2 D2 |
-| 4.2 | Labs 1, 15 | Programming 1 | Recall | 2 | A B C D F | B C0 C2 |
-| 4.3 | Lab 16 | Programming 3 | Predicting | 1 | C D, by language | C2 D2 E |
-| 4.4 | Lab 16 | Programming 3 | Recall | 3 | C D, by language | C2 D2 |
-| 4.5 | Lab 18 | Programming 4 | Predicting | 1 | C D, by language | C2 D2 E |
-| 4.6 | Lab 19 | Programming 4 | Explaining | 3 | C D, by language | C2 D2 |
-| 4.7 | Lab 20 | Programming 2 | Explaining | 2 | A B, and C D by language | A B C2 D2 E |
-| 4.8 | Lab 21 | Programming 2 | Recall | 2 | A B, and C D by language | B C2 D2 |
-| 4.9 | Lab 17, 19 or 21 | Programming 5 | Writing | 3 | A B C D | C2 D2 |
-| 4.10 | Lab 23's extras; 25.6 | Understanding 5 | Explaining | 3 | C D | C2 D2 |
-| 4.11 | Lab 22's extras, or Project 10; 20.10, 22.9 or 24.9 | Programming 7 | Explaining | 3 | D, and C with Project 10 | |
-| 5.1 | Lab 24 | Machine language 1 | Recall | 1 | C D F | C2 D3 F |
-| 5.2 | Lab 24 | Machine language 1 | Recall | 1 | C D F | F |
-| 5.3 | Lab 24 | Machine language 2 | Recall | 2 | C D F | C2 D3 F |
-| 5.4 | Lab 24 | Machine language 1 | Predicting | 2 | C D F | C2 D3 |
-| 5.5 | Lab 24 | Machine language 2 | Recall | 2 | C D F | C2 D3 |
-| 5.6 | Lab 25 | Machine language 2 | Recall | 2 | C D F | D3 |
-| 5.7 | Labs 24, 25 | Machine language 3 | Explaining | 3 | C D F | C2 D3 F |
-| 5.8 | Labs 25, 26 | Machine language 3 and 4 | Recall | 2 | C D F | |
-| 5.9 | Lab 26, with its extras | Machine language 5 | Recall | 3 | C D F | C2 D3 |
-| 5.10 | Lab 26 | Machine language 5 | Explaining | 3 | C D F | C2 D3 |
-| 6.1 | Unit 1 | Building 1 | Recall | 3 | D | D1 E |
-| 6.2 | Unit 1 | Building 1 | Recall | 2 | D | D1 E |
-| 6.3 | Unit 1 | Building 2 | Recall | 1 | D | D1 E |
-| 6.4 | Unit 1 | Building 2 | Recall | 1 | D | D1 |
-| 6.5 | Unit 1 | Building 5 | Recall | 3 | D | D1 |
-| 6.6 | Unit 1 | Building 3 | Recall | 2 | D | D1 |
-| 6.7 | Unit 3 | Building 6 | Explaining | 2 | D | D2 |
-| 6.8 | Unit 5 | | Recall | 3 | D | D2 |
-| 6.9 | Unit 5 | Building 7 | Recall | 3 | D | D2 |
-| 6.10 | Unit 5 | Building 7 | Explaining | 3 | D | D2 |
-| 7.1 | Lab 3 | Using 2 | Reading a transcript | 3 | A B C D | A D1 E |
-| 7.2 | Lab 4 | Using 11 | Reading a transcript | 3 | A B C D F | B C1 D1 F |
-| 7.3 | Lab 4; Unit 4, or section 4.7 | Understanding 6 | Reading a transcript | 3 | B C D F | C1 D2 |
-| 7.4 | Lab 5 | Using 9 | Reading a transcript | 2 | A B C D | A B C1 D1 |
-| 7.5 | Lab 10 | Devices 1 | Reading a transcript | 3 | B C D F | B C1 |
-| 7.6 | Lab 11 | Devices 2 | Reading a transcript | 3 | C D | C1 D2 |
-| 7.7 | Lab 16 | Programming 3 | Reading a transcript | 3 | C D, by language | C2 D2 |
-| 7.8 | Lab 18 | Programming 4 | Reading a transcript | 3 | C D, by language | C2 D2 |
-| 7.9 | Lab 20 | Programming 2 | Reading a transcript | 3 | A B, and C D by language | A B C2 D2 |
-| 7.10 | Lab 26 | Machine language 4 | Reading a transcript | 4 | C D F | C2 D3 |
+| 1.1 | Lab 1 | Understanding 1 | Recall | 1 | Y A B C E | Y1 A B C0 C1 D |
+| 1.2 | Lab 1 | Programming 1 | Recall | 2 | Y A B C E | Y1 B C0 C1 |
+| 1.3 | Labs 1, 15 | Programming 1 | Recall | 2 | Y A B C E | Y1 A B C1 D |
+| 1.4 | Lab 1 | Understanding 1 | Recall | 2 | Y A B C E | Y1 B C0 C1 |
+| 1.5 | Labs 1, 4 | Understanding 2 | Recall | 2 | Y A B C E | Y1 B C1 E |
+| 1.6 | Lab 1 | Understanding 1 | Recall | 2 | Y A B C E | |
+| 1.7 | Lab 4; 7.2 | Understanding 1 | Explaining | 3 | Y B C E | Y1 C1 E |
+| 1.8 | Labs 1, 4 | Understanding 3 | Recall | 2 | Y A B C E | |
+| 1.9 | Lab 4; 7.5 | Understanding 6 | Recall | 2 | Y B C E | Y1 C1 |
+| 1.10 | Lab 4; 7.3 | Understanding 2 | Explaining | 3 | Y B C E | Y1 C1 |
+| 2.1 | Lab 3 | Using 3 | Reading a transcript | 2 | Y A B C | Y1 A B C0 C1 |
+| 2.2 | Lab 3 | Using 3 | Recall | 2 | Y A B C | Y1 A B C1 D |
+| 2.3 | Labs 2, 3 | Using 6 | Explaining | 2 | Y A B C | Y1 A B C1 D |
+| 2.4 | Labs 3, 5 | Using 9 | Recall | 2 | Y A B C | |
+| 2.5 | Lab 5 | Using 9 | Predicting | 2 | Y A B C | Y1 A B C1 |
+| 2.6 | Lab 5 | | Predicting | 2 | Y A B C | Y1 C1 |
+| 2.7 | Lab 5 | | Recall | 2 | Y A B C | Y1 |
+| 2.8 | Lab 7 | Using 4 | Recall | 3 | Y A B C E | Y1 A B C1 |
+| 2.9 | Lab 4 | Using 11 | Recall | 2 | Y A B C E | |
+| 2.10 | Lab 6's extras, or Project 4 | Using 10 | Recall | 3 | Y B C, and A with Project 4 | Y1 A B C1 |
+| 3.1 | Lab 10 | Devices 1 | Recall | 2 | Y B C E | Y2 B C1 |
+| 3.2 | Lab 10 | Devices 1 | Recall | 2 | Y B C E | B C1 |
+| 3.3 | Lab 10 | Devices 1 | Reading a transcript | 1 | Y B C E | |
+| 3.4 | Lab 11 | Devices 2 | Recall | 3 | Y C | Y2 C1 |
+| 3.5 | Lab 11 | Devices 2 | Recall | 2 | Y C | |
+| 3.6 | Lab 12 | Devices 3 | Recall | 2 | Y A C | Y2 A C1 D |
+| 3.7 | Lab 12 | Devices 3 | Recall | 3 | Y A C | A C1 |
+| 3.8 | Lab 13 | Devices 4 | Recall | 2 | Y A C | Y2 A C1 D |
+| 3.9 | Lab 14 | Devices 5 | Explaining | 3 | Y C E | Y2 C1 |
+| 3.10 | Labs 10, 14 | Understanding 4 | Explaining | 3 | Y B C E | Y2 C1 |
+| 4.1 | Lab 15 | | Predicting | 2 | Y B C | Y2 B C2 |
+| 4.2 | Labs 1, 15 | Programming 1 | Recall | 2 | Y A B C E | B C0 C2 |
+| 4.3 | Lab 16 | Programming 3 | Predicting | 1 | Y, and C by language | Y2 C2 D |
+| 4.4 | Lab 16 | Programming 3 | Recall | 3 | Y, and C by language | Y2 C2 |
+| 4.5 | Lab 18 | Programming 4 | Predicting | 1 | C, by language | C2 D |
+| 4.6 | Lab 19 | Programming 4 | Explaining | 3 | C, by language | C2 |
+| 4.7 | Lab 20 | Programming 2 | Explaining | 2 | Y A B, and C by language | Y2 A B C2 D |
+| 4.8 | Lab 21 | Programming 2 | Recall | 2 | Y A B, and C by language | Y2 B C2 |
+| 4.9 | Lab 17, 19 or 21 | Programming 5 | Writing | 3 | Y A B C | Y2 C2 |
+| 4.10 | Lab 23's extras; 25.6 | Understanding 5 | Explaining | 3 | Y C | Y2 C2 |
+| 4.11 | Lab 22's extras, or Project 10; 20.10, 22.9 or 24.9 | Programming 7 | Explaining | 3 | Y, and C with Project 10 | |
+| 5.1 | Lab 24 | Machine language 1 | Recall | 1 | Y C E | Y3 C2 E |
+| 5.2 | Lab 24 | Machine language 1 | Recall | 1 | Y C E | E |
+| 5.3 | Lab 24 | Machine language 2 | Recall | 2 | Y C E | Y3 C2 E |
+| 5.4 | Lab 24 | Machine language 1 | Predicting | 2 | Y C E | Y3 C2 |
+| 5.5 | Lab 24 | Machine language 2 | Recall | 2 | Y C E | Y3 C2 |
+| 5.6 | Lab 25 | Machine language 2 | Recall | 2 | Y C E | Y3 |
+| 5.7 | Labs 24, 25 | Machine language 3 | Explaining | 3 | Y C E | Y3 C2 E |
+| 5.8 | Labs 25, 26 | Machine language 3 and 4 | Recall | 2 | Y C E | |
+| 5.9 | Lab 26, with its extras | Machine language 5 | Recall | 3 | Y C E | Y3 C2 |
+| 5.10 | Lab 26 | Machine language 5 | Explaining | 3 | Y C E | Y3 C2 |
+| 6.1 | Unit 1 | Building 1 | Recall | 3 | Y | Y1 D |
+| 6.2 | Unit 1 | Building 1 | Recall | 2 | Y | Y1 D |
+| 6.3 | Unit 1 | Building 2 | Recall | 1 | Y | Y1 D |
+| 6.4 | Unit 1 | Building 2 | Recall | 1 | Y | Y1 |
+| 6.5 | Unit 1 | Building 5 | Recall | 3 | Y | Y1 |
+| 6.6 | Unit 1 | Building 3 | Recall | 2 | Y | Y1 |
+| 6.7 | Unit 4 | Building 6 | Explaining | 2 | Y | Y2 |
+| 6.8 | Unit 6 | | Recall | 3 | Y | Y2 |
+| 6.9 | Unit 6 | Building 7 | Recall | 3 | Y | Y2 |
+| 6.10 | Unit 6 | Building 7 | Explaining | 3 | Y | Y2 |
+| 7.1 | Lab 3 | Using 2 | Reading a transcript | 3 | Y A B C | Y1 A D |
+| 7.2 | Lab 4 | Using 11 | Reading a transcript | 3 | Y A B C E | Y1 B C1 E |
+| 7.3 | Lab 4; Unit 5, or section 5.7 | Understanding 6 | Reading a transcript | 3 | Y B C E | Y2 C1 |
+| 7.4 | Lab 5 | Using 9 | Reading a transcript | 2 | Y A B C | Y1 A B C1 |
+| 7.5 | Lab 10 | Devices 1 | Reading a transcript | 3 | Y B C E | B C1 |
+| 7.6 | Lab 11 | Devices 2 | Reading a transcript | 3 | Y C | Y2 C1 |
+| 7.7 | Lab 16 | Programming 3 | Reading a transcript | 3 | Y, and C by language | Y2 C2 |
+| 7.8 | Lab 18 | Programming 4 | Reading a transcript | 3 | C, by language | C2 |
+| 7.9 | Lab 20 | Programming 2 | Reading a transcript | 3 | Y A B, and C by language | Y2 A B C2 |
+| 7.10 | Lab 26 | Machine language 4 | Reading a transcript | 4 | Y C E | Y3 C2 |
 
 Sets 1 to 6 lean on recall. Of the bank's 71 questions, 39 are recall. Twelve ask what something the Hydra printed
 means: Set 7's ten, and 2.1 and 3.3. Four of Set 7's, 7.2, 7.4, 7.9 and 7.10, show the output alone, and also ask
-what was typed. Thirteen more ask for an explanation, 6 for a prediction and 1 for code. Each shape's paper in Topic 2
+what was typed. Thirteen more ask for an explanation, 6 for a prediction and 1 for code. Each paper in Topics 2 and 18
 takes a few of Set 7's questions in place of recall ones. The lab questions that Topic 7 samples, and the exit
 tickets, ask for more explaining. 

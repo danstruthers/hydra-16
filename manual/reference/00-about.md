@@ -36,7 +36,7 @@ Syntax
   of one; `...` means the last item can repeat.
 
 Stack
-: For a HyForth word, in place of Syntax: its stack picture, in the standard's notation, which Chapter 4
+: For a HyForth word, in place of Syntax: its stack picture, in the standard's notation, which Chapter 5
   explains.
 
 Arguments
@@ -67,5 +67,5 @@ Each entry was written from the interpreter's, the program's or the kernel's sou
 behaviour in it was then tried on the system. Where the source and the trial disagreed with what one would expect
 of the language elsewhere (QuickBASIC, the Forth standard), the entry says what the Hydra does.
 
-Section and chapter numbers such as "section 13.2" and "Appendix G" are the *User's and Builder's Manual*'s. A
+Section and chapter numbers such as "section 15.2" and "Appendix G" are the *User's and Builder's Manual*'s. A
 chapter of this book is always called that: "Chapter 3 of this book".

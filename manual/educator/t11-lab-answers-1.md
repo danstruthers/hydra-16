@@ -166,7 +166,7 @@ cat: /ram/nothing: not found
 | `3+ ?` | Without a space, `3+` is one word, and Forth doesn't know it |
 | `cat: /ram/nothing: not found` | The program `cat` ran, and couldn't find that file |
 
-`LS` is the fourth line back, the furthest that <kbd>↑</kbd> reaches (section 6.3). When it's fixed to `ls`, it
+`LS` is the fourth line back, the furthest that <kbd>↑</kbd> reaches (section 8.3). When it's fixed to `ls`, it
 lists the directory the student is in. At the `/>` prompt, that's `/`.
 
 **3.** <kbd>CTRL</kbd>-<kbd>C</kbd>.
@@ -202,7 +202,7 @@ lines come out whole and in order.
    no card reader.
 4. Any of these: the name is misspelled; there's a capital letter where a small one should be; the file is in
    another directory, so it needs its path; or the first word was meant as Forth and isn't a Forth word.
-5. In Chapter 11 of the manual, under W. The commands are in alphabetical order.
+5. In Chapter 13 of the manual, under W. The commands are in alphabetical order.
 
 **Challenge.** For example:
 
@@ -251,15 +251,15 @@ drivers' numbers, on a Hydra with other cards.
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         17.9     0  kernel
+   0  ready   -         17.8     0  kernel
    1  ready   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.0    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.5    15  storage
+  15  idle    -          1.6    15  storage
 ```
 
 | Task | Name | State | What it's for |
@@ -277,7 +277,7 @@ screen it's task 2. The other seat's shell is in `event`, waiting for a key, unl
 something.
 
 `ps` didn't need a task of its own. Like most commands, it runs inside the shell's task, task 1. That's
-why `forth` is `ready`. It was running `ps` (the manual's section 7.5).
+why `forth` is `ready`. It was running `ps` (the manual's section 9.5).
 
 **4.**
 
@@ -292,9 +292,9 @@ ps
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.5     0  kernel
+   0  ready   -         18.4     0  kernel
    1  ready   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
    3  sleep    1         0.0     3  sleep
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
@@ -305,9 +305,9 @@ task  state   parent     cpu group  name
 /> kill 3
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         20.3     0  kernel
+   0  ready   -         20.2     0  kernel
    1  ready   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
@@ -640,7 +640,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      11 KB       ROM
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -693,7 +693,7 @@ one seat isn't there at the other.
 4. Any two of the four in step 7. The one that comes first in the union runs, because the directories are
    searched in order.
 5. Each seat's shell is a task with a namespace of its own. `bind` changed only the names that this shell sees. The
-   other shell's names stayed as they were, so its `/mnt` was still empty. Section 9.5's experiment shows the same
+   other shell's names stayed as they were, so its `/mnt` was still empty. Section 11.5's experiment shows the same
    thing at one seat: a `bind` made inside an `rc` isn't there after `exit`.
 
 **Challenge.** Yes. `-a` adds the new directory *after* the ones already in the union, so it's searched last.
@@ -751,7 +751,7 @@ becomes the new shell. Window 0 never goes away.
 
 **Challenge.** Once it's set up, a round trip takes about seven keys.
 
-1. <kbd>CTRL</kbd>-<kbd>S</kbd> in the editor saves without asking for the name (the manual's Chapter 11, under
+1. <kbd>CTRL</kbd>-<kbd>S</kbd> in the editor saves without asking for the name (the manual's Chapter 13, under
    `edit`). <kbd>CTRL</kbd>-<kbd>O</kbd> and <kbd>RETURN</kbd> do the same in two.
 2. <kbd>CTRL</kbd>-<kbd>]</kbd> and an arrow move the keyboard to the shell.
 3. <kbd>↑</kbd> and <kbd>RETURN</kbd> run the last command again.
@@ -849,4 +849,4 @@ t 6
 ```
 
 The `^` matters. Without it, rc reads `$l*` as a variable called `l*`, which is empty, and says `null list`. `$l^*` joins
-the letter to the `*` (section 8.5).
+the letter to the `*` (section 10.5).

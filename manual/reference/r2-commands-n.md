@@ -15,7 +15,7 @@ new-window [-g] [command [argument ...]]
 
 `-g`
 : Put the new window in a group of its own. Without it, the window joins the group of the window the command
-  was typed in (Chapter 10).
+  was typed in (Chapter 12).
 
 #### Description
 
@@ -32,7 +32,7 @@ programs of another.
 
 #### See also
 
-Chapter 10; section 13.5.
+Chapter 12; section 15.5.
 
 ## ns
 
@@ -52,7 +52,7 @@ ns [task]
 #### Description
 
 The namespace is printed as the `bind` and `mount` commands that would build it, in the order they were made
-(section 9.8). It is read from the task's file in `/proc`. Arguments after the first are ignored.
+(section 11.8). It is read from the task's file in `/proc`. Arguments after the first are ignored.
 
 A number from 0 to 15 that no task has is reported as the file that isn't there: `ns: #p/9/ns: not found`.
 
@@ -63,7 +63,7 @@ from 0 to 15.
 
 #### See also
 
-`bind`, `mount`, `newns`; Chapter 9.
+`bind`, `mount`, `newns`; Chapter 11.
 
 #### Example
 
@@ -113,7 +113,7 @@ play [-lx] -c channel note ...
 #### Description
 
 `play` reads the music and sends the sound driver its notes at the times they fall due, and ends when the song
-does. It is the program HyBASIC's `PLAY` statement runs. Chapter 15 describes the sound channels and MML.
+does. It is the program HyBASIC's `PLAY` statement runs. Chapter 17 describes the sound channels and MML.
 
 #### Exit status
 
@@ -122,7 +122,7 @@ Empty when the song has been played. `1` if the file can't be read. Otherwise th
 
 #### See also
 
-Chapter 15.
+Chapter 17.
 
 ## ps
 
@@ -164,7 +164,7 @@ Empty. `usage` for an option other than `-a`.
 
 #### See also
 
-`top`, `kill`, `slay`, `ns`; section 17.8.
+`top`, `kill`, `slay`, `ns`; section 19.8.
 
 ## pwd
 
@@ -228,7 +228,7 @@ rc -C commands
 With no file and no `-c`, rc reads commands from standard input, printing its prompt before each (from a pipe or a file
 too). It ends at the end of its input (<kbd>CTRL</kbd>-<kbd>D</kbd> at the keyboard) or at `exit`.
 
-rc's language is described in Chapter 8, and its own commands at the end of this chapter.
+rc's language is described in Chapter 10, and its own commands at the end of this chapter.
 
 #### Exit status
 
@@ -236,7 +236,7 @@ The status of the last command it ran, or the status given to `exit`. `1` if the
 
 #### See also
 
-`forth`, `hylang`, `basic`; Chapter 8.
+`forth`, `hylang`, `basic`; Chapter 10.
 
 #### Example
 
@@ -360,7 +360,7 @@ scom [-l | n]
 
 `scom` is an rc script (`cat /bin/scom` shows it), which runs `play` on the ROM's song, `/rom/songs/scom.zsm`: the
 first tune the Hydra ever played. With no argument it plays the song once. The script is two commands long, and an
-example of a script that is run by its name (section 8.13).
+example of a script that is run by its name (section 10.13).
 
 #### Exit status
 
@@ -368,7 +368,7 @@ example of a script that is run by its name (section 8.13).
 
 #### See also
 
-`play`, `rc`; Chapter 15.
+`play`, `rc`; Chapter 17.
 
 ## sed
 
@@ -691,7 +691,7 @@ The driver is started in the highest free task, with no parent and a note group 
 is ready: its device names can be used at once. They appear in `/dev` when a namespace is next built (a new shell's),
 or by a `bind`.
 
-The boot script, `/lib/boot`, starts the system's drivers this way (section 7.4). A card's `/lib/boot` is run in
+The boot script, `/lib/boot`, starts the system's drivers this way (section 9.4). A card's `/lib/boot` is run in
 place of the ROM disk's.
 
 #### Exit status
@@ -710,7 +710,7 @@ Empty when the driver has started. `1` otherwise, after a message that ends with
 
 #### See also
 
-`mods`; section 7.4.
+`mods`; section 9.4.
 
 #### Example
 
@@ -770,7 +770,7 @@ There is no `-`: `textsurf` is the one for scripts. A handler for `:mouse` in `s
 
 #### See also
 
-`textsurf`, `play`; Chapter 6 of this book; section 26.7.
+`textsurf`, `play`; Chapter 6 of this book; section 28.7.
 
 #### Example
 
@@ -845,7 +845,7 @@ A `-` in front of the letters makes no difference.
 #### Description
 
 One file is easier to send and to keep than many. A tar file made here can be opened on any PC, and `tar` reads those
-that a PC's own `tar` makes: `xmodem` and `/pc` need to carry only the one file (section 9.7).
+that a PC's own `tar` makes: `xmodem` and `/pc` need to carry only the one file (section 11.7).
 
 The directories that files are taken out into are made if they aren't there. A file that is already there is replaced. A `/`
 at the start of a name is left off, both ways, so everything comes out in the current directory. A name with `..` in
@@ -977,9 +977,9 @@ Each part of the expression is a word of its own, with spaces around it. rc has 
 therefore need quotes: `'('`. So does an `=` right after a word that could be a variable's name: `test $a '=' b` is always
 safe. Numbers are whole, from -2,147,483,648 to 2,147,483,647.
 
-rc leaves an empty word out of a program's arguments. So when `x` is empty, `test -z $x` is only `test -z`, which is true;
-any other question about nothing is false, and `test $x = y` makes no sense. rc's own `~ $x y` (section 8.9) works then
-too. It is also quicker, and compares with a pattern.
+rc leaves an empty word out of a program's arguments. So when `x` is empty, `test -z $x` is only `test -z`, which is
+true; any other question about nothing is false, and `test $x = y` makes no sense. rc's own `~ $x y` (section 10.9)
+works then too. It is also quicker, and compares with a pattern.
 
 #### Exit status
 
@@ -988,7 +988,7 @@ expression that makes no sense.
 
 #### See also
 
-`seq`; `if` and `~` in section 8.9 of the manual.
+`seq`; `if` and `~` in section 10.9 of the manual.
 
 #### Example
 
@@ -1030,10 +1030,10 @@ textsurf [surf] - [file]
 
 #### Description
 
-A page is a file in IDML (Chapter 6 of this book). A file of text is shown too, and so is a directory: its `index.idml`,
-or a list of its files. A directory's path with `/.` after it is always the list: `grid!host/.`. The list has each file's name, a
-link to it, its size and its date, and a link `../` to the files of the directory above. A directory's link in it leads to its
-files too.
+A page is a file in IDML (Chapter 6 of this book). A file of text is shown too, and so is a directory: its
+`index.idml`, or a list of its files. A directory's path with `/.` after it is always the list: `grid!host/.`. The list
+has each file's name, a link to it, its size and its date, and a link `../` to the files of the directory above. A
+directory's link in it leads to its files too.
 
 A file that is none of these is not shown. A BMX picture's size is said.
 
@@ -1393,7 +1393,7 @@ A command that fails doesn't stop the others.
 
 #### See also
 
-`walk`, `grep`; `for` in section 8.9 of the manual.
+`walk`, `grep`; `for` in section 10.9 of the manual.
 
 #### Example
 
@@ -1489,12 +1489,12 @@ bad arguments.
 
 #### Notes
 
-`/pc` (section 9.9) is a far easier way to move files to and from a PC that runs the Hydra's own PC tool.
+`/pc` (section 11.9) is a far easier way to move files to and from a PC that runs the Hydra's own PC tool.
 `xmodem` is for when there is only an ordinary terminal program.
 
 #### See also
 
-Sections 9.9 and 14.7.
+Sections 11.9 and 16.7.
 
 ## The system's own programs
 
@@ -1509,7 +1509,7 @@ One program is started by the system itself, and is not meant to be typed.
   its own place, as `exec` does, so that no task is left behind only to wait for the shell. The shell is the one
   `/lib/shell` names (`/bin/forth -l` in the ROM's), or `rc -l` with no such file. The first time, as the system
   starts, it also starts the RAM disks, runs the boot script `/lib/boot`, which starts the drivers that the kernel
-  hasn't, sets the windows up from `/lib/windows`, lists the tasks and runs `hello` (section 7.4). With a Vera X and
+  hasn't, sets the windows up from `/lib/windows`, lists the tasks and runs `hello` (section 9.4). With a Vera X and
   its keyboard controller, the shell it becomes is the screen's; the serial port's waits for <kbd>RETURN</kbd>.
 
 Because no task waits for a shell, a task whose parent has ended is simply let go by the kernel when it ends
@@ -1568,7 +1568,7 @@ Status: that of the file's last command; `not found` if there is no such file.
 bind [-a | -b] [-c] new old
 ```
 
-Makes the directory or file *new* appear at the name *old* in this shell's namespace (Chapter 9). With no
+Makes the directory or file *new* appear at the name *old* in this shell's namespace (Chapter 11). With no
 option *new* replaces what was at *old*; `-a` adds it after what is there, making a union directory, and `-b`
 before. `-c` lets files be created in it through the union. Each of the two paths can be at most 63 characters long; a
 path that goes through *old* can still have 127.
