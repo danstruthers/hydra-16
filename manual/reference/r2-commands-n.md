@@ -1375,8 +1375,9 @@ xargs [-n N] command [argument ...]
 
 #### Description
 
-A command can take some 5,000 characters of arguments, or 4,096 in a pipeline, and `rm *.txt` in a very full directory can be more. `xargs` runs the command as often as it takes, with
-as many of the lines each time as there is room for: `ls | grep '\.txt$' | xargs rm`.
+A command can take some 5,000 characters of arguments, or 4,096 in a pipeline, and `rm *.txt` in a very full directory can
+be more. `xargs` runs the command as often as it takes, with up to 1,024 characters of the lines each time:
+`ls | grep '\.txt$' | xargs rm`.
 
 Each line is one argument, its spaces included. Empty lines are left out. If there are no lines, the command isn't run.
 
@@ -1548,7 +1549,7 @@ what it was reading is dropped: the line at the prompt, or the whole of a script
 | `args too long` | A program in a task of its own (in a pipeline or the background, or one written in C, such as `grep`) given arguments longer than 4,096 bytes in all, counting one more for each, and one at the end. `hylang`'s most is 176 |
 | `command too long` | One command, with all in its `{ }`, longer than 2,048 characters |
 | `too deep` | Functions, `.` and `eval` more than 8 deep in one another |
-| `out of memory` | rc's variables, functions and lists have filled its memory |
+| `out of memory` | rc's variables, functions and lists have filled its memory, or a command run at the prompt was given more arguments than there's room for (about 5,000 characters) |
 
 ### . (dot)
 

@@ -64,8 +64,8 @@ address would be $FFFFF, or 1,048,575. That's one less than a megabyte.
 
 ## Lab 2. A Hydra on Your PC
 
-**1.** `press Enter for a shell`. (Once they do, HyForth says `HyForth (Forth 2012), bye to end`, and the prompt, `/>`,
-comes. On the Vera X's screen, that has happened already.)
+**1.** `press Enter for a shell`. (Once they do, HyBASIC says `HyBASIC (QuickBASIC's kind), BYE to
+end`, and the prompt, `/>`, comes. On the Vera X's screen, that has happened already.)
 
 **2.** `5`, and then the twelve names at the top of the file tree, from `bin/` to `tmp/`, each with a `/`.
 
@@ -96,7 +96,7 @@ surprise is that a reset empties `/ram`, just as switching off does.
 a clock chip and three RAM modules. The sample SD card is in reader 0, and there's no card in the Vera X's own slot.
 
 **6.** With the Vera X, `ps` has three more lines: `vid`, the screen's driver; a second `cons`, the screen's console;
-and a second `forth`, the shell on the screen. The other drivers' numbers move, to make room. Without a Vera X, the
+and a second `basic`, the shell on the screen. The other drivers' numbers move, to make room. Without a Vera X, the
 two drivers start, find nothing to look after, and end.
 
 **7.** As it comes, the file is `hydra-sd0.img`, in the browser's downloads. A card that was loaded from a file
@@ -121,23 +121,23 @@ registers at that instant, and `c` lets it carry on.
 
 ## Lab 3. First Steps
 
-**1.** Many students guess `echo` and `2 3 + .` right, and have no idea about `free`. That's fine. The guess is
+**1.** Many students guess `echo` and `PRINT 2 + 3` right, and have no idea about `free`. That's fine. The guess is
 there to make them look hard at what comes back. The date is the Hydra's own, so a student's is today's. On a Hydra
 whose clock has never been set, it starts at 2000-01-01 when the Hydra does.
 
 ```session
 /> date
-2026-10-12 09:41:21
+2026-10-12 09:41:20
 /> echo Hello, Hydra!
 Hello, Hydra!
 /> ls /sd/0
 bench/
-games/
 pages/
 sample/
 songs/
-/> 2 3 + .
-5
+lib/
+/> PRINT 2 + 3
+ 5
 /> free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
@@ -150,10 +150,10 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 rc: dat: not found
 /> LS
 rc: LS: not found
-/> 2 3 plus .
-plus ?
-/> 2 3+ .
-3+ ?
+/> PRNT 2 + 3
+rc: PRNT: not found
+/> PRINT 2 plus 3
+ 2  0  3
 /> cat /ram/nothing
 cat: /ram/nothing: not found
 ```
@@ -162,8 +162,8 @@ cat: /ram/nothing: not found
 |---|---|
 | `rc: dat: not found` | There's no program called `dat` |
 | `rc: LS: not found` | Capitals count. The program is `ls` |
-| `plus ?` | The line began with a number, so it's Forth, and Forth has no word `plus` |
-| `3+ ?` | Without a space, `3+` is one word, and Forth doesn't know it |
+| `rc: PRNT: not found` | HyBASIC has no word `PRNT`, so the line went to rc, which looked for a program of that name |
+| `2  0  3` | No message at all. HyBASIC took `plus` for a variable that has never been given a value, which is 0. So it printed three numbers. A wrong answer with no message is the worst kind of mistake |
 | `cat: /ram/nothing: not found` | The program `cat` ran, and couldn't find that file |
 
 `LS` is the fourth line back, the furthest that <kbd>↑</kbd> reaches (section 8.3). When it's fixed to `ls`, it
@@ -178,10 +178,10 @@ of a line ends it.
 
 | To start it | Its prompt | To leave it |
 |---|---|---|
-| `rc` | `%` | `exit` |
 | `basic` | `>` | `SYSTEM` |
-| `hylang` | `hylang>` | `(exit)` |
-| `: test` | A tab: no `/>`, and the line starts further in | `;` |
+| `rc` | `%` | `exit` |
+| `cat` | None. It just waits | <kbd>CTRL</kbd>-<kbd>D</kbd>, or <kbd>CTRL</kbd>-<kbd>C</kbd> |
+| `man ls` | `--more--` | <kbd>Q</kbd> |
 
 **6.** <kbd>CTRL</kbd>-<kbd>O</kbd> and then <kbd>RETURN</kbd> saved it. <kbd>CTRL</kbd>-<kbd>X</kbd> left.
 
@@ -201,34 +201,12 @@ lines come out whole and in order.
 3. It's made of memory, and is emptied at every reset and power-off. Use `/sd/0`, the SD card, or `/pc` if there's
    no card reader.
 4. Any of these: the name is misspelled; there's a capital letter where a small one should be; the file is in
-   another directory, so it needs its path; or the first word was meant as Forth and isn't a Forth word.
+   another directory, so it needs its path; or the first word was meant for HyBASIC, and it's spelled wrongly.
 5. In Chapter 13 of the manual, under W. The commands are in alphabetical order.
 
-**Challenge.** For example:
-
-```session
-/> : me ." My name is Sam" cr ;
-/> me
-My name is Sam
-```
-
-```session
-> 10 FOR I = 1 TO 5
-> 20 PRINT "Sam"
-> 30 NEXT I
-> RUN
-Sam
-Sam
-Sam
-Sam
-Sam
-```
-
-```session
-hylang> (print "Sam")
-Sam
-=> NIL
-```
+**Challenge.** The program prints the name for ever, because line 20 always goes back to line 10.
+<kbd>CTRL</kbd>-<kbd>C</kbd> stops it, and HyBASIC says `Break in line 10`. The number is the line it was at, so it may
+say 20. With a `;` at the end of line 10, there's no new line after each name, so they fill the screen.
 
 ## Lab 4. From Power to Prompt
 
@@ -244,40 +222,42 @@ POST ok
 RAM modules: 03
 ```
 
-**2.** Students often guess one, or sixteen. On the manual's Hydra it's nine. A Hydra with no Vera X has six,
-because it has no `vid`, no second `cons` and no second shell (Lab 2, step 6). The cpu times may differ. So may the
-drivers' numbers, on a Hydra with other cards.
+**2.** Students often guess one, or sixteen. On the manual's Hydra it's ten, with `ps` itself. A Hydra with no Vera X
+has seven, because it has no `vid`, no second `cons` and no second shell (Lab 2, step 6). The cpu times may differ. So
+may the drivers' numbers, on a Hydra with other cards.
 
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         17.8     0  kernel
-   1  ready   -          0.2     1  forth
-   2  event   -          0.2     2  forth
+   0  ready   -         18.2     0  kernel
+   1  wait    -          0.1     1  basic
+   2  event   -          0.1     2  basic
+   3  ready    1         0.0     1  ps
   10  sleep   -          0.3    10  cons
   11  event   -          0.0    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.6    15  storage
+  15  idle    -          1.2    15  storage
 ```
 
 | Task | Name | State | What it's for |
 |---|---|---|---|
 | 0 | `kernel` | `ready` | The kernel's own task. It also runs when nothing else can |
-| 1 | `forth` | `ready` | The shell you're typing at. `init` set the system up in this task, then became the shell, so no task is kept only to wait |
-| 2 | `forth` | `event` | The shell on the Vera X's screen, waiting for a key |
+| 1 | `basic` | `wait` | The shell you're typing at, waiting for `ps` to end. `init` set the system up in this task, and then became the shell |
+| 2 | `basic` | `event` | The shell on the Vera X's screen, waiting for a key |
+| 3 | `ps` | `ready` | The command itself, which is running now. It's gone as soon as it has printed the list |
 | 10, 11 | `cons` | `sleep`, `event` | The drivers of the two consoles: the screen's, and the serial port's |
 | 12 to 15 | `vid`, `snd`, `kdev`, `storage` | `idle`, and `sleep` for `kdev` | The other drivers. They look after the Vera X's screen, the sound, the kernel's devices and the pins, and the disks |
 
 The states come and go. A driver that's `sleep` in one list may be `idle` in the next, so either is right.
 
-**3.** Yours is the `forth` that's `ready`, because it's the one running `ps`. At the PC that's task 1, and at the
+**3.** Yours is the `basic` that's in `wait`, because it's waiting for `ps`. At the PC that's task 1, and at the
 screen it's task 2. The other seat's shell is in `event`, waiting for a key, unless somebody there is running
 something.
 
-`ps` didn't need a task of its own. Like most commands, it runs inside the shell's task, task 1. That's
-why `forth` is `ready`. It was running `ps` (the manual's section 9.5).
+The "parent" column says so too. The parent of `ps` is the shell that started it. By the
+time you read the list, `ps` has ended, and its number is free for the next command.
 
 **4.**
 
@@ -292,28 +272,30 @@ ps
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.4     0  kernel
-   1  ready   -          0.2     1  forth
-   2  event   -          0.2     2  forth
+   0  ready   -         18.8     0  kernel
+   1  wait    -          0.1     1  basic
+   2  event   -          0.1     2  basic
    3  sleep    1         0.0     3  sleep
+   4  ready    1         0.0     1  ps
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.6    15  storage
+  15  idle    -          1.2    15  storage
 /> kill 3
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         20.2     0  kernel
-   1  ready   -          0.2     1  forth
-   2  event   -          0.2     2  forth
+   0  ready   -         20.6     0  kernel
+   1  wait    -          0.1     1  basic
+   2  event   -          0.1     2  basic
+   4  ready    1         0.0     1  ps
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.7    15  storage
+  15  idle    -          1.3    15  storage
 ```
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. If both seats started one, the screen's has
@@ -358,21 +340,22 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 
 ## Lab 5. Talking to the Shell
 
-**1.** The guesses that go wrong are usually `$#pets`, which counts the words, and the last line. There, the
-single quotes stop rc from looking inside, so the `$` is printed as it is.
+**1.** `date`, `echo` and `pets` are commands. The rest is HyBASIC. The guess that goes wrong is usually the last one.
+`pets` alone isn't a statement of HyBASIC, so it went to rc, and rc says there's no such program. The two `pets + 1`
+lines show the difference best. `PRINT` works out a sum. `echo` only repeats the words it's given.
 
 ```session
-% pets=(cat dog fish)
-% echo $pets
-cat dog fish
-% echo $#pets
-3
-% echo $pets(2)
-dog
-% echo I have a $pets(1)
-I have a cat
-% echo 'I have a $pets(1)'
-I have a $pets(1)
+/> date
+2026-10-12 09:41:20
+/> PRINT DATE$
+2026-10-12
+/> pets = 3
+/> PRINT pets + 1
+ 4
+/> echo pets + 1
+pets + 1
+/> pets
+rc: pets: not found
 ```
 
 **2.** `3`. The `<` makes `wc` read the file as its input, as if it had been typed.
@@ -384,15 +367,15 @@ echo three >>/ram/n.txt
 -->
 
 ```session
-% cat /ram/n.txt
+/> cat /ram/n.txt
 one
 two
 three
-% wc -l </ram/n.txt
+/> wc -l </ram/n.txt
       3
 ```
 
-**3.** The first line says 63, the number of programs on the ROM disk. The second says 7, the number of names in
+**3.** The first line says 63, the number of programs on the ROM disk. The second says 9, the number of names in
 `/sd/0/sample`. The third prints the three words in alphabetical order.
 
 <!-- session
@@ -402,47 +385,59 @@ echo three >>/ram/n.txt
 -->
 
 ```session
-% ls /rom/bin | wc -l
+/> ls /rom/bin | wc -l
      63
-% ls /sd/0/sample | wc -l
+/> ls /sd/0/sample | wc -l
       9
-% cat /ram/n.txt | sort
+/> cat /ram/n.txt | sort
 one
 three
 two
 ```
 
-**4.** Two words, the date and the time.
+**4.** The first shows the names in alphabetical order, a screenful at a time. The second shows only the names with a
+`k` in them. The third puts the six lines in order, so that `uniq` can drop the second of each pair.
+
+<!-- session
+echo one >/ram/n.txt
+echo two >>/ram/n.txt
+echo three >>/ram/n.txt
+-->
 
 ```session
-% echo today is `{date}
-today is 2026-10-12 09:41:21
-% now=`{date}
-% echo $#now
-2
+/> ls /rom/bin | grep k
+bankrun
+fsck
+kill
+mkdir
+mkfs
+walk
+/> cat /ram/n.txt /ram/n.txt | sort | uniq
+one
+three
+two
 ```
 
-**5.** `$status` is empty after the `ls` that worked, and `1` after the one that failed. `||` runs the second
-command only if the first failed. `&&` runs it only if the first worked.
+**5.** `&&` runs the second command only if the first worked. `||` runs it only if the first failed. So the first line
+prints `there`, and the last two print `not there`. The last line also hides the error message.
 
 ```session
-% ls /rom >/dev/null
-% echo $status
-
-% ls /nowhere
-ls: /nowhere: not found
-% echo $status
-1
-% ls /nowhere >[2]/dev/null || echo not there
-not there
-% ls /rom >/dev/null && echo there
+/> ls /rom >/dev/null && echo there
 there
+/> ls /nowhere >/dev/null && echo there
+ls: /nowhere: not found
+/> ls /rom >/dev/null || echo not there
+/> ls /nowhere >/dev/null || echo not there
+ls: /nowhere: not found
+not there
+/> ls /nowhere >[2]/dev/null || echo not there
+not there
 ```
 
 **6.**
 
 ```session
-% ls /rom/bin/s*
+/> ls /rom/bin/s*
 /rom/bin/scom
 /rom/bin/sed
 /rom/bin/seq
@@ -450,22 +445,28 @@ there
 /rom/bin/sleep
 /rom/bin/sort
 /rom/bin/start
-% ls /rom/bin/[x-z]*
+/> ls /rom/bin/[x-z]*
 /rom/bin/xargs
 /rom/bin/xd
 /rom/bin/xmodem
+/> echo /rom/*
+/rom/README /rom/bin /rom/doc /rom/lib /rom/songs
+/> echo '/rom/*'
+/rom/*
 ```
 
-`/rom/bin/??` lists the thirteen programs with two-letter names: `as`, `cp`, `db`, `df`, `du`, `ed`, `ls`, `mv`,
-`ns`, `ps`, `rm`, `wc` and `xd`.
+`/rom/bin/??` lists the thirteen programs with two-letter names: `as`, `cp`, `db`, `df`, `du`, `ed`, `ls`, `mv`, `ns`,
+`ps`, `rm`, `wc` and `xd`. The last two lines show who works a pattern out. rc does, before `echo` ever sees it, and
+quotes tell rc to leave it alone.
 
 **Questions.**
 
-1. By the line's first word. If it's a number, or a Forth word that HyForth knows, the line is Forth. Otherwise
-   it's rc's. A `%` and a space at the start sends a line to rc, whatever it begins with. Or type `rc` and work
-   there.
-2. The first prints the variable's words. The second prints the six characters `$pets`. Quotes are for a word
-   with spaces or special characters in it that the shell should leave alone.
+1. By how the line begins. It's HyBASIC if it starts with a line number, a `?`, one of HyBASIC's own words, or a name
+   and an `=`. Otherwise it's a command, and goes to rc. A `%` at the start sends a line to rc, whatever comes next. A
+   few words belong to both, such as `mkdir` and `play`. HyBASIC takes those only when what follows them is HyBASIC,
+   such as a string in double quotes.
+2. `>` starts the file afresh each time, so only the last line is there. `>>` adds to the end. Use `>` for a new
+   result, and `>>` for a list or a log that grows.
 3. To `/dev/null`, a file that throws away whatever is written to it. `2` is the number of the **standard
    error** file. Programs write their error messages there, and their results to file 1, so that the two can be
    sent to different places.
@@ -476,76 +477,67 @@ there
 **Challenge.**
 
 ```session
-% ls /rom/bin | sort -r | head -3
+/> ls /rom/bin | sort -r | head -3
 xmodem
 xd
 xargs
-% ls /rom/bin | grep e | wc -l
+/> ls /rom/bin | grep e | wc -l
      22
 ```
 
 What sets the limit? Each program in a pipeline is a task, and the Hydra has sixteen. So count the lines that `ps`
-shows at rc's prompt, and take them from sixteen. On the manual's Hydra, ten are in use: the kernel, six drivers, a
-HyForth at each console, and rc. That leaves six. With no Vera X, seven are in use, and that leaves nine. For
+shows, and take them from sixteen. On the manual's Hydra, ten are in use: the kernel, six drivers, a HyBASIC at each
+console, and `ps` itself. A pipeline needs an rc to look after it, which takes the place of `ps`. That leaves six. With
+no Vera X, seven are in use, and that leaves nine. For
 a job that needs one program more, send the half-way result to a file in `/ram`, and start a second pipeline from that
 file.
 
 ## Lab 6. Scripts
 
-**1.**
+**1.** Three lines: `number 1`, `number 2` and `number 3`. `+` can join two strings, or add two numbers, but it can't
+join a string to a number. So `STR$` makes the number a string first. Without it, HyBASIC says `type mismatch`. `STR$`
+puts a space in front of the number, so the line needs none.
 
 ```session
-% for(i in 1 2 3) echo number $i
+/> SHELL "echo number 1"
+number 1
+/> FOR I = 1 TO 3 : SHELL "echo number" + STR$(I) : NEXT I
 number 1
 number 2
 number 3
-% for(f in /sd/0/sample/*) echo I found $f
-I found /sd/0/sample/as
-I found /sd/0/sample/c
-I found /sd/0/sample/either
-I found /sd/0/sample/events
-I found /sd/0/sample/hi
-I found /sd/0/sample/hylang
-I found /sd/0/sample/nsum
-I found /sd/0/sample/tick
-I found /sd/0/sample/upper
 ```
 
-**2.** The first, the second and the fourth. `Sam` matches `Sam`, and it matches `S*`. It doesn't match `Ann`, so
-that `if` prints nothing, and the `if not` that follows it does. The guesses that go wrong are usually the second
-line and the last. Students expect `~` to want an exact match. And `if not` has no test of its own. It runs when
-the `if` just before it didn't.
+**2.** `0`, `1` and `no`. Students often expect 1 to mean "yes, it worked". It helps to say that there's only one way to
+succeed, but many ways to fail, so the numbers above 0 are kept for the failures.
 
 ```session
-% name=Sam
-% if(~ $name Sam) echo hello Sam
-hello Sam
-% if(~ $name S*) echo starts with S
-starts with S
-% if(~ $name Ann) echo hello Ann
-% if not echo you are not Ann
-you are not Ann
+/> SHELL "ls /rom" : PRINT STATUS
+README
+bin/
+doc/
+lib/
+songs/
+ 0
+/> SHELL "ls /nowhere" : PRINT STATUS
+ls: /nowhere: not found
+ 1
+/> SHELL "ls /nowhere >[2]/dev/null" : IF STATUS = 0 THEN PRINT "yes" ELSE PRINT "no"
+no
 ```
 
-**3.**
+**3.** The time is the one when `date` ran. `D$` keeps what was printed then, and nothing changes it.
 
-```session
-% fn shout { for(w in $*) echo $w! }
-% shout one two three
-one!
-two!
-three!
-```
-
-**4.** `#!/bin/rc` says which program should run the file, which is rc. The `#` line is a comment, for people.
+**4.** The program is HyBASIC, `/bin/basic`. The second line is a comment, for people. HyBASIC skips it, and the line
+above it.
 
 <!-- session
-cd /ram
-!file samples/tour
+mkdir /sd/0/bob
+cd /sd/0/bob
+!file samples/basic/tour
 -->
 
 ```session
-/ram> rc /ram/tour
+0:/bob> tour
 In /rom there are:
 README
 bin/
@@ -555,56 +547,58 @@ songs/
 In /ram there are:
 bin/
 lib/
-tour
 In /sd/0 there are:
 bench/
-games/
 pages/
 sample/
 songs/
+lib/
+bob/
 ```
 
 **5.** Into `/ram/bin`. `/bin` is a union. A new file made in a union goes into the first of its directories that
-allows it, and that's the RAM disk's `bin`. `ls /sd/0/bin` says `not found`, because the sample card has no `bin`
-directory.
+allows it, and that's the RAM disk's `bin`. The first `tour` in `/rom` fails, with `rc: tour: not found`. The shell
+looks in the current directory, and then in `/bin`, and the script was in neither.
 
-**6.** One way:
+**6.** One way is to add these two lines after the comment:
 
 ```text
-#!/bin/rc
-# tour - say what's on each disk, or in each directory named
-dirs=$*
-if(~ $#dirs 0) dirs=(/rom /ram /sd/0)
-for(d in $dirs) {
-	echo In $d there are:
-	ls $d
-}
+IF ARG$(1) <> "" THEN SHELL "ls " + ARG$(1)
+IF ARG$(1) <> "" THEN END
 ```
+
+A block `IF` with `END` inside it is neater, for those who did Lab 20's extra steps. Someone may go further, and make
+a loop over `ARG$(1)`, `ARG$(2)` and so on, until one is empty.
 
 **Questions.**
 
-1. A function lives in the shell's memory, and is gone when that shell ends. A script is a file. It's there
-   tomorrow, and any shell can run it. Use a function for something you want for the next ten minutes, and a
-   script for anything you want to keep.
-2. The shell. It replaces the pattern with the list of matching names *before* `for` or any command sees it.
+1. A line typed at the prompt runs once, and is gone. A script is a file. It's there tomorrow, and anyone can run it.
+   Use the prompt for something you want once, and a script for anything you'll want again.
+2. `"ls" + "/rom"` is `ls/rom`, with no space, so rc looks for a program of that name, and says `not found`.
 3. It's lost, with the rest of the RAM disk. A script to keep goes in `/sd/0/bin`. Make the directory, and it
    joins `/bin` the next time the namespace is built, after a reset or the command `newns`.
-4. It means "while it is not true that `$i` matches `0`". `~` tests a match, and `!` turns success into failure
-   and back. So the loop carries on until `$i` is 0.
+4. `SHELL` lets the command print on the screen. `SHELL$` catches what it prints, and gives it to the program as a
+   string. So use `SHELL` to print a list, and `SHELL$`, with `LEN`, to count its letters.
 
 **Challenge.** One way:
 
 ```text
-#!/bin/rc
-# countdown - count down from a number, a second at a time
-i=$1
-while(! ~ $i 0) {
-	echo $i
-	sleep 1
-	i=`{calc $i - 1}
-}
-echo Lift off!
+#!/bin/basic
+' countdown - count down from a number, a second at a time
+N = VAL(ARG$(1))
+IF N < 1 THEN
+  PRINT "usage: countdown number"
+  END 1
+END IF
+FOR I = N TO 1 STEP -1
+  PRINT I
+  SLEEP 1
+NEXT I
+PRINT "Lift off!"
 ```
+
+`VAL("")` is 0, so one test catches a missing number and a silly one. `END 1` ends the script with a status of 1, so
+that `&&` and `STATUS` can tell that it failed.
 
 ## Lab 7. The Tree of Files
 
@@ -639,7 +633,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
+0     sdhc   16380 KB    14472 KB    HYDRA-16
 x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -724,7 +718,7 @@ window list (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd>) marks it with a `>`.
 
 **4.** Yes. `ps`, typed in the second window, lists `sleep`. A window isn't a program. It's a screen and a
 keyboard for one. The programs in the windows you aren't looking at carry on. Students who guess that `sleep`
-stops are thinking of a phone, where an app you can't see is often paused. There are three tasks called `forth`: one
+stops are thinking of a phone, where an app you can't see is often paused. There are three tasks called `basic`: one
 for each of this seat's two windows, and one for the other seat. If the other pair has opened a window too, there are
 four.
 
@@ -837,16 +831,16 @@ be given.
 | `s` | `scom`, `sed`, `seq`, `slay`, `sleep`, `sort`, `start` |
 | `t` | `tail`, `tar`, `tee`, `test`, `top`, `touch` |
 
-Here is one way to find out, trying the likely letters:
+Here is one way to find out, trying the likely letters one at a time. `ls /rom/bin/s* | wc -l` says 7. To try every
+letter, let a loop do it. This finishes with the winners, since only the best so far is printed:
 
-```session
-% for(l in c d m s t) echo $l `{ls /rom/bin/$l^* | wc -l}
-c 5
-d 6
-m 7
-s 7
-t 6
+```text
+' letters.bas - which letter do the most programs in /rom/bin start with?
+MOST = 0
+FOR C = 97 TO 122
+  N = VAL(SHELL$("ls /rom/bin/" + CHR$(C) + "* >[2]/dev/null | wc -l"))
+  IF N >= MOST AND N > 0 THEN MOST = N : PRINT CHR$(C); N
+NEXT C
 ```
 
-The `^` matters. Without it, rc reads `$l*` as a variable called `l*`, which is empty, and says `null list`. `$l^*` joins
-the letter to the `*` (section 10.5).
+The `>[2]/dev/null` throws away the message from `ls` when no name begins with that letter.

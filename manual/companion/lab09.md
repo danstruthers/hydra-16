@@ -116,7 +116,7 @@
 | ☐ | read a usage line | 5 |
 
 > **CHALLENGE:** ★ Which letter do the most programs in `/rom/bin` start with? Work it out with the Hydra, not
-> by counting on your fingers. Patterns from Lab 5 will help: `ls /rom/bin/s* | wc -l`. Can a `for` loop from
-> Lab 6 try every letter for you? To join a variable to a `*`, rc needs a `^` between them: `$l^*`.
+> by counting on your fingers. Patterns from Lab 5 will help: `ls /rom/bin/s* | wc -l`. If you've done Lab 6, make a
+> `FOR` loop try every letter for you, with `SHELL$`. `CHR$(97)` is `a`, and `CHR$(122)` is `z`.
 
 </div>

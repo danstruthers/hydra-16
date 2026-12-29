@@ -1,0 +1,9 @@
+#!/bin/basic
+' tour - say what's on each disk
+FOR I = 1 TO 3
+  IF I = 1 THEN D$ = "/rom"
+  IF I = 2 THEN D$ = "/ram"
+  IF I = 3 THEN D$ = "/sd/0"
+  PRINT "In "; D$; " there are:"
+  SHELL "ls " + D$
+NEXT I

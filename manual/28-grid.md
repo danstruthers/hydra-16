@@ -8,7 +8,7 @@ chapter you'll read the grid's pages, and then write your own.
 > **IN THIS CHAPTER:** You'll make a page and give it links, colours and boxes; write a program that lives in a page;
 > and look at pages that are on another computer. **You need:** Chapter 11 (files) and an editor (`edit`, Chapter 13).
 > Sections 28.5, 28.6 and 28.9 to 28.11 also need Chapter 23 (hylang), and section 28.10 leans on Chapter 24. Section
-> 26.7 needs a Vera X. Only sections 28.8 and 28.9 need a second computer.
+> 28.7 needs a Vera X. Only sections 28.8 and 28.9 need a second computer.
 
 ## 28.1 Pages, hosts and links
 

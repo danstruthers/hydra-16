@@ -765,7 +765,7 @@ rc
 ```session
 % {echo one; sleep 1; echo two} | /sd/0/sample/c/stamp
    0.0  one
-   1.1  two
+   1.0  two
 2 lines in 1.1 seconds
 ```
 
@@ -995,11 +995,11 @@ made with `c,` right in the dictionary, a byte at a time, and `disasm` (Chapter 
 Hi48 0 0 105
 /> lib disasm
 /> hi 5 disasm
- 4AF5  A9 48     lda #$48
- 4AF7  20 50 F9  jsr $F950
- 4AFA  A9 69     lda #$69
- 4AFC  20 50 F9  jsr $F950
- 4AFF  60        rts
+ 4B01  A9 48     lda #$48
+ 4B03  20 50 F9  jsr $F950
+ 4B06  A9 69     lda #$69
+ 4B08  20 50 F9  jsr $F950
+ 4B0B  60        rts
 ```
 
 The bytes are `lda #'H'`, `jsr PUTC`, `lda #'i'`, `jsr PUTC` and `rts`. After the code ran, `.` printed the flags

@@ -13,12 +13,12 @@ home computers of the 1980s. It's simple enough for one person to learn every in
 In it, your child will:
 
 * type commands, and find their way round the computer's files;
-* write programs in its version of BASIC, and meet two more languages;
+* write programs in its version of BASIC, and in the processor's own language;
 * make it play music, and draw pictures;
 * build one, in a team of four, by soldering its parts to a circuit board. The team keeps it all year, and learns on
   it.
 
-**Nothing to buy.** The Hydra also runs in a web browser, as an *emulator*. It's one file, `hydra-16.html`. There's
+**Nothing to buy.** The Hydra also runs in a web browser, as an *emulator*. It's one file, `hydra-16-hybasic.html`. There's
 nothing to install, and it needs no account and no internet. Your child can bring it home on a memory stick, and carry
 their work between school and home with the emulator's **Save card** and **Load…** buttons.
 

@@ -1,7 +1,7 @@
 # Lab 4. From Power to Prompt
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 9, sections 9.1 to 9.3 and
-> 7.5 (dip into 7.4 for the messages). You need a Hydra at its prompt.
+> 9.5 (dip into 9.4 for the messages). You need a Hydra at its prompt.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -49,9 +49,9 @@
 | | | | |
 | | | | |
 
-3. If there are two tasks called `forth`, one is your shell, and the other belongs to the other seat. ✎ Which one is
-   yours? How can you tell from its state? And `ps` was running when it made its list, so why isn't it in your table?
-   Section 9.5 has the answers.
+3. If there are two tasks called `basic`, one is your shell, and the other belongs to the other seat. ✎ Which one is
+   yours? How can you tell from its state? `ps` is in its own list too. Which task is its parent? Is `ps` still running
+   now? Section 9.5 will help.
 
 <div class="write l2"></div>
 

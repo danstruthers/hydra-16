@@ -32,10 +32,11 @@
 
 | The prompt | Who's listening | To get back |
 |---|---|---|
-| `/>` | HyForth, the shell | |
-| A tab, and no `/>` | HyForth, in a definition | `;` |
+| `/>`, `/ram>`, `0:/bob>` | HyBASIC, the shell. This is home | |
+| `>` | HyBASIC, started with `basic` | `SYSTEM` |
+| `?` | An `INPUT` in your program | <kbd>CTRL</kbd>-<kbd>C</kbd> |
+| `--more--` | `more`, or `man` | <kbd>Q</kbd> |
 | `%` | rc | `exit` |
-| `>` | HyBASIC | `SYSTEM` |
 | `hylang>` | hylang | `(exit)` |
 | `*` | `ed` | `q` |
 | `db>` | The debugger | `q` |

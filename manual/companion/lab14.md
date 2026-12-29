@@ -51,13 +51,17 @@
 
 <div class="write l2"></div>
 
-5. Make it blink. Type `rc` first, and then:
+5. Make it blink. Type this program at the prompt:
 
 ```text
-% while(~ 1 1) { echo 0 >/dev/gpio/2; sleep 1; echo 1 >/dev/gpio/2; sleep 1 }
+/> NEW
+/> 10 SHELL "echo 0 >/dev/gpio/2" : SLEEP 1
+/> 20 SHELL "echo 1 >/dev/gpio/2" : SLEEP 1
+/> 30 GOTO 10
+/> RUN
 ```
 
-   `~ 1 1` is a test that's always true, so the loop goes round for ever. ✎ How do you stop it? How would you
+   `GOTO 10` goes back to line 10, so the program goes round for ever. ✎ How do you stop it? How would you
    make it blink faster?
 
 <div class="write"></div>
@@ -65,7 +69,8 @@
 ### Do: Part B, the system as files
 
 6. The kernel shows each task as files. Type `ls /proc`. Then look at your own shell. Use the task number that
-   `ps` shows for `forth`. If there are two, yours is the one whose state is `ready`, because it's running `ps` for you:
+   `ps` shows for `basic`. If there are two, yours is the one whose state is `wait`,
+   because it's waiting for `ps` to end:
 
 ```text
 /> ps
@@ -141,8 +146,8 @@
 | ☐ | set the clock, and read it | 8 |
 
 > **CHALLENGE:** ★ Wire a push button from PA3 to ground. An input with nothing connected reads 1 (section 19.2).
-> So PA3 reads 1 until you press the button, and 0 while you hold it down. Write a loop that lights the LED only
-> while the button is down. No real Hydra? Then write a script that prints the name of every task, by reading
-> `/proc`.
+> So PA3 reads 1 until you press the button, and 0 while you hold it down. Write a program that lights the LED only
+> while the button is down. `SHELL$` can read a pin's file. No real Hydra? Then write a program that prints the name of
+> every task, by reading `/proc`.
 
 </div>

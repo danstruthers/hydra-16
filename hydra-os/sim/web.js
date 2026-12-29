@@ -8,7 +8,11 @@
 // Safari), or serve it.  The serial console is a terminal in the page; the Vera X's screen, keyboard and mouse, the
 // sound, the board, the clock chip, the RAM modules and SD cards (kept in the browser) are the page's Setup.
 //
-// Usage: node sim/web.js [--out FILE] [--serve [PORT]] [--check]
+//   A class's page (bin/hydra-16-hybasic.html) has the class's card (tools/sdcard.js's EDITIONS) in place of it, and keeps
+// its setup and cards apart from the other page's in the browser.
+//
+// Usage: node sim/web.js [--class EDITION] [--out FILE] [--serve [PORT]] [--check]
+//   --class EDITION a class's page: hybasic (its card is made first)
 //   --out FILE      the page (default bin/hydra-16.html, as build.js makes it)
 //   --serve [PORT]  then serve it at http://localhost:PORT (8017), till Ctrl-C
 //   --check         then run the page's worker (the bundle, as the page starts it) in Node: boot HydraOS in it, type at
@@ -24,6 +28,7 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const romimages = require('../../base/tools/images.js');
+const sdcard = require('../tools/sdcard.js');
 
 const SIM = __dirname, ROOT = path.join(SIM, '..'), REPO = path.join(ROOT, '..');
 
@@ -61,9 +66,9 @@ load(${JSON.stringify(entry)});
 }
 
 // The ROM images: the BIOS ROM's (a 1.8D board's, a 2.0A's), then the paged ROM's chips' (as run.js boots them)
-function images() {
+function images(edition) {
   const [bios, bios20] = ['1.8D', '2.0A'].map(b => romimages.bios(ROOT, 'rockwell', b)), proms = romimages.chipList(ROOT, 'rockwell');   // (The page's machine's chip)
-  const card = path.join(ROOT, 'bin', 'sdcard.img');            // (HydraOS's SD card: the samples, the songs, the benchmarks)
+  const card = path.join(ROOT, 'bin', sdcard.cardFile(edition));   // (HydraOS's SD card: the samples, the songs, the benchmarks)
   return { bios, bios20, prom: Buffer.concat(proms), card: fs.existsSync(card) ? romimages.retry(() => fs.readFileSync(card)) : null };   // (Held a
 }                                                               //   moment, by a reader or a scanner: read again)
 
@@ -78,8 +83,8 @@ function buildInfo(img) {
 const inScript = s => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 const attr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-function build(out) {
-  const img = images(), worker = bundle('hydra-os/sim/web/worker.js'), page = bundle('hydra-os/sim/web/page.js');
+function build(out, edition) {
+  const img = images(edition), language = edition && sdcard.EDITIONS[edition].language, worker = bundle('hydra-os/sim/web/worker.js'), page = bundle('hydra-os/sim/web/page.js');
   const roms = zlib.gzipSync(Buffer.concat([img.bios, img.bios20, img.prom]), { level: 9 }).toString('base64');
   let html = fs.readFileSync(path.join(SIM, 'web', 'page.html'), 'utf8').replace(/\r\n/g, '\n');
   const put = (mark, text) => { if (!html.includes(mark)) throw new Error('page.html: no ' + mark); html = html.replace(mark, () => text); };
@@ -87,6 +92,13 @@ function build(out) {
   put('<!--ROMS-->', '<script id="roms" type="text/plain" data-bios="' + img.bios.length + '" data-bios20="' + img.bios20.length + '" data-build="' + attr(buildInfo(img)) + '">\n' + roms + '\n</script>' +
     (img.card ? '\n<script id="sdcard" type="text/plain" data-sum="' + crypto.createHash('sha1').update(img.card).digest('hex').slice(0, 12) +
       '">\n' + zlib.gzipSync(img.card, { level: 9 }).toString('base64') + '\n</script>' : ''));   // (Its sum: a card kept from an older page is known)
+  if (edition) {                                              // (A class's: page.js keeps its things by data-edition)
+    put('<html lang="en">', '<html lang="en" data-edition="' + edition + '" data-card="The ' + language + ' class\'s card">');
+    put('<title>Hydra-16 emulator</title>', '<title>Hydra-16 emulator: ' + language + '</title>');
+    put('<h1>Hydra-16</h1>', '<h1>Hydra-16 <small>' + language + '</small></h1>');
+    put('HyForth is the login shell;', language + ' is the shell, from this page\'s SD card;');
+    put('the samples, games, songs and benchmarks (', 'the samples, songs and benchmarks (');
+  }
   put('<!--PAGE-->', '<script>\n' + inScript(page.code) + '</script>');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   romimages.retry(() => fs.writeFileSync(out, html));
@@ -97,12 +109,14 @@ function build(out) {
 // typed at the serial console and its answer; then one at the Vera X's keyboard, a directory made, seen from the serial console;
 // then the mouse, put somewhere on the Vera X's screen: the Hydra's pointer drawn there; and a file of the PC's asked for, which
 // there's no PC tool to give: what the Hydra asks it isn't shown at the serial console
-function check(out, board) {
+function check(out, board, edition) {
   const vm = require('vm');
   const html = fs.readFileSync(out, 'utf8');
   const code = html.match(/<script id="worker-src" type="text\/plain">\n([\s\S]*?)<\/script>/)[1].replace(/<\\\/(script)/gi, '</$1').replace(/<\\!--/g, '<!--');
   const b64 = html.match(/<script id="roms"[^>]*data-bios="(\d+)" data-bios20="(\d+)"[^>]*>\n([^<]*)\n<\/script>/);
   const all = zlib.gunzipSync(Buffer.from(b64[3], 'base64')), n = +b64[1], k = n + +b64[2];
+  const kept = edition && html.match(/<script id="sdcard"[^>]*>\n([^<]*)\n<\/script>/), card = kept && zlib.gunzipSync(Buffer.from(kept[1], 'base64'));   // (A class's card: its shell)
+  const three = edition ? sdcard.EDITIONS[edition].three : '1 2 + .';
   const { KEYNUM } = require('../../base/sim/lib/keynum.js'), setup = vm.runInNewContext('(' + html.match(/\nconst DEFAULTS = (\{.*?\});/)[1] + ')');
   let text = '', fail = '', frame = null;
   // The first dot drawn in the screen's lower half, where there's no text: the pointer's tip, x and y
@@ -111,7 +125,7 @@ function check(out, board) {
   const ctx = vm.createContext({ self, performance, setTimeout, clearTimeout, console, Math, Date });
   vm.runInContext(code, ctx);
   const ab = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
-  self.onmessage({ data: { type: 'boot', bios: ab(board === '2.0A' ? all.subarray(n, k) : all.subarray(0, n)), prom: ab(all.subarray(k)), opt: { board, vera: setup.vera, smc: setup.smc, rtc: setup.rtc, modules: setup.modules }, cards: {} } });
+  self.onmessage({ data: { type: 'boot', bios: ab(board === '2.0A' ? all.subarray(n, k) : all.subarray(0, n)), prom: ab(all.subarray(k)), opt: { board, vera: setup.vera, smc: setup.smc, rtc: setup.rtc, modules: setup.modules }, cards: card ? { sd0: ab(card) } : {} } });
   self.onmessage({ data: { type: 'speed', x: 0 } });
   const t0 = Date.now();
   return new Promise(done => {
@@ -119,8 +133,8 @@ function check(out, board) {
     const keys = ['KeyM', 'KeyK', 'KeyD', 'KeyI', 'KeyR', 'Space', 'Slash', 'KeyS', 'KeyR', 'KeyA', 'KeyM', 'Slash', 'KeyS', 'KeyE', 'KeyE', 'KeyN', 'Enter'];   // (mkdir /sram/seen: each console's shell has a /ram of its own)
     const poll = () => {
       if (!entered && text.includes('press Enter for a shell')) { entered = true; self.onmessage({ data: { type: 'keys', s: '\r' } }); }   // (The serial port's shell: CONSOLES.md)
-      if (!typed && /> ?$|% ?$/.test(text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').trimEnd() + ' ')) { typed = true; self.onmessage({ data: { type: 'keys', s: '1 2 + .\r' } }); }
-      const sum = typed && /\b3 +ok|\b3\s/.test(text.split('1 2 + .').slice(1).join(''));
+      if (!typed && /> ?$|% ?$/.test(text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').trimEnd() + ' ')) { typed = true; self.onmessage({ data: { type: 'keys', s: three + '\r' } }); }
+      const sum = typed && /\b3 +ok|\b3\s/.test(text.split(three).slice(1).join(''));
       if (sum && keys.length) { const n = KEYNUM[keys.shift()]; for (const down of [true, false]) self.onmessage({ data: { type: 'key', n, down } }); }   // (Let go at once: one held repeats)
       else if (sum && ++looked % 10 === 0) self.onmessage({ data: { type: 'keys', s: 'ls /sram\r' } });
       const seen = sum && /\bseen\//.test(text);
@@ -233,15 +247,18 @@ function serve(out, port) {
 }
 
 async function main(argv) {
-  let out = path.join(ROOT, 'bin', 'hydra-16.html'), port = 0, doCheck = false;
+  let out, edition, port = 0, doCheck = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--out') out = path.resolve(argv[++i]);
+    else if (a === '--class') edition = argv[++i] || '?';
     else if (a === '--serve') port = /^\d+$/.test(argv[i + 1] || '') ? +argv[++i] : 8017;
     else if (a === '--check') doCheck = true;
     else { console.error('web.js: ' + a + '?  (see the top of sim/web.js)'); process.exit(2); }
   }
-  const r = build(out);
+  if (edition) sdcard.build(ROOT, undefined, edition);
+  out = out || path.join(ROOT, 'bin', sdcard.pageFile(edition));
+  const r = build(out, edition);
   console.log(path.relative(process.cwd(), out) + ': ' + (r.size / 1048576).toFixed(1) + ' MB (the worker: ' + r.worker.mods.join(', ') + '; the page: ' + r.page.mods.join(', ') + ')');
   if (doCheck) {
     const mk = checkMkfs();
@@ -252,9 +269,9 @@ async function main(argv) {
     console.log('web/keys.js: ' + (kb.length ? 'WRONG:\n  ' + kb.join('\n  ') : 'every key as it should be'));
     let ok = mk && !tm && !kb.length;
     for (const board of ['1.8D', '2.0A']) {
-      const c = await check(out, board);
+      const c = await check(out, board, edition);
       ok = ok && c.ok;
-      console.log('the worker, a ' + board + ' board: ' + (c.ok ? 'booted HydraOS, 1 2 + . gave 3, the Vera X\'s keyboard types, its pointer is where the mouse is, and what it asks of a PC tool isn\'t shown' : 'FAILED' + (c.fail ? ' (' + c.fail + ')' : '') + '; its console:\n' + c.text));
+      console.log('the worker, a ' + board + ' board: ' + (c.ok ? 'booted HydraOS, ' + (edition ? sdcard.EDITIONS[edition].three : '1 2 + .') + ' gave 3, the Vera X\'s keyboard types, its pointer is where the mouse is, and what it asks of a PC tool isn\'t shown' : 'FAILED' + (c.fail ? ' (' + c.fail + ')' : '') + '; its console:\n' + c.text));
     }
     if (!ok) process.exit(1);
   }

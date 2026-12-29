@@ -1,8 +1,8 @@
 # Project 4. Your Own Command
 
-> **THIS PROJECT:** Two lessons, after Labs 5 and 6. Manual: sections 10.11 to 10.13, 11.7 and 16.2. You need a Hydra
-> with an SD card. In rc, the shell's language, you'll write a script with arguments, keep it where the shell finds
-> it, and so add a command to your Hydra.
+> **THIS PROJECT:** Two lessons, after Labs 5 and 6. Manual: sections 11.7, 16.2, 26.1 and 26.3. You need a Hydra with
+> an SD card. In HyBASIC, you'll write a script with arguments, which keeps its lines in a file. Then you'll put it where
+> the Hydra finds its commands, and so add a command of your own.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
@@ -18,8 +18,8 @@ Question 3 is about that.
 
 ### Who does what
 
-One option each. Write yours as an rc function in a file of your own. The team's `jot` reads the four files, looks at
-`$1`, and calls the right function. Everybody uses a notebook of their own while testing.
+One option each. Write yours as a `SUB` in a file of your own. The team's `jot` includes the four files, looks at
+`ARG$(1)`, and calls the right one. Everybody uses a notebook of their own while testing.
 
 | The part | Owner | Tester | Works on |
 |---|---|---|---|
@@ -32,35 +32,37 @@ One option each. Write yours as an rc function in a file of your own. The team's
 
 `jot` is a notebook. Type `jot` and some words, and it adds a line, with the date and time in front. Type `jot`
 by itself, and it shows the notebook, which it keeps in your own directory. Go there with `cd`, and type
-this into `jot` with `edit`. Put your own name in the line that starts with `book=`.
+this into `jot` with `edit`. Put your own name in the line that starts with `BOOK$ =`.
 
-<!-- listing samples/jot -->
+<!-- listing samples/basic/jot -->
 
 ```text
-#!/bin/rc
-# jot - a notebook.  jot words ... adds a line, with the date; jot alone shows them all
-book=/sd/0/bob/notebook
-if(~ $#* 0) {
-	cat $book
-	exit
-}
-echo `{date} $* >>$book
+#!/bin/basic
+' jot - a notebook.  jot words ... adds a line, with the date; jot alone shows them all
+BOOK$ = "/sd/0/bob/notebook"
+IF COMMAND$ = "" THEN
+  SHELL "cat " + BOOK$
+ELSE
+  OPEN BOOK$ FOR APPEND AS #1
+  PRINT #1, DATE$; " "; TIME$; " "; COMMAND$
+  CLOSE #1
+END IF
 ```
 
-Try it as a script:
+Try it in its own directory:
 
 <!-- session
 mkdir /sd/0/bob
 cd /sd/0/bob
-!file samples/jot
+!file samples/basic/jot
 -->
 
 ```session
-0:/bob> rc jot Feed the cat
-0:/bob> rc jot Solder step 4
-0:/bob> rc jot
-2026-10-12 09:41:51 Feed the cat
-2026-10-12 09:41:52 Solder step 4
+0:/bob> jot Feed the cat
+0:/bob> jot Solder step 4
+0:/bob> jot
+2026-10-12 09:41:57 Feed the cat
+2026-10-12 09:41:58 Solder step 4
 ```
 
 Then make it a command, by copying it into `/bin`. Now it runs by its name, from any directory:
@@ -74,11 +76,12 @@ Then make it a command, by copying it into `/bin`. Now it runs by its name, from
 
 ### Understand it first
 
-1. ✎ What do `$*` and `$#*` stand for? What's `$#*` when you type just `jot`?
+1. ✎ What does `COMMAND$` hold when you type `jot Feed the cat`? What does it hold when you type just `jot`? How does
+   the program use that?
 
 <div class="write l2"></div>
 
-2. ✎ What does `` `{date} `` do in the last line? What does `>>` do, and why not `>`?
+2. ✎ Why does the program open the notebook `FOR APPEND`, and not `FOR OUTPUT`? What does `#1` mean?
 
 <div class="write l2"></div>
 
@@ -95,9 +98,9 @@ works, and write its owner's initials beside it.
 | ☐ | Change |
 |---|---|
 | ☐ | Keep the command for good. Put it where it will still be after the power's been off |
-| ☐ | Say something sensible when there's no notebook yet, in place of the error from `cat` |
-| ☐ | `jot -n` shows how many entries there are. Use `wc -l` |
-| ☐ | `jot -f word` shows only the entries with that word in them. Use `grep` |
+| ☐ | Say something sensible when there's no notebook yet, in place of the error from `cat`. `STATUS` helps |
+| ☐ | `jot -n` shows how many entries there are. Count them in a loop, or use `wc -l` |
+| ☐ | `jot -f word` shows only the entries with that word in them. Use `INSTR`, or `grep` |
 | ☐ | `jot -l` shows only the last five. Use `tail` |
 | ☐ | `jot -x` empties the notebook, but only after asking "Are you sure?" |
 | ☐ | A wrong option prints a usage line, as the Hydra's own commands do |
@@ -134,6 +137,6 @@ you think fits.
 
 > **CHALLENGE:** ★ Invent a second command of your own, and write it. Here are some ideas:
 >
-> * `backup` copies everything in your own directory into a directory named after today's date.
-> * `where` says which directory holds the program for a command.
+> * `backup` copies everything in your own directory into a directory named after today's date, which `DATE$` gives you.
+> * `today` shows the date, the time, and today's lines in your notebook.
 > * `count` counts the files in each directory it's given.

@@ -1,44 +1,43 @@
-# Lab 22. Your Language Meets the Hydra
+# Lab 22. HyBASIC Meets the Hydra
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 12, and Lab 17, 19 or 21 for your language.
-> Manual: the second chapter of your language: Chapter 22 (HyForth), Chapter 24 (hylang) or Chapter 26 (HyBASIC). You
-> need a Hydra, with sound for the extra steps, and a Vera X for step 8. Choose **one** language for the whole lab.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Labs 6, 12 and 21. Manual: Chapter 26. You need a
+> Hydra, with sound for the extra steps, and a Vera X for step 8.
 
-<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My language <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
 > **YOUR TEAM:** One job each. Share out steps 1 to 4, and find out how to do yours from the manual. Whoever has step
-> 3 can make a file to read with `echo`. Then show the others the line that worked, and write down all four. If your
-> team knows two languages, use one at each seat, and compare the lines.
+> 3 can make a file to read with `echo`. Then show the others the line that worked, and write down all four.
 
-> **BY THE END** of this lab, you can do these things from your language:
+> **BY THE END** of this lab, you can do these things in a HyBASIC program:
 >
-> * run another program, and use what it prints;
+> * run another program, and work with what it prints;
 > * write a file, and read it back;
 > * clear the screen, and print where you choose, in colour.
 >
-> **Words to know:** A **library** is a set of extra words that a language loads only when you ask for it. The
-> **shell** is the program that runs commands, like rc.
+> **Words to know:** A **file number**, such as `#1`, is the number that a program calls an open file by. An **event** is
+> something that can happen at any moment, such as a key or the end of a wait, which a program can ask to be told about.
 
-Each step is a job to do *from your language*. The manual's chapter has what you need. Your job is to find it, try
-it, and write down the line or lines that worked. Start with the chapter's headings, because most jobs have a
-section of their own. If you're still stuck, ask your teacher for a hint.
+Each step is a job to do in HyBASIC. Chapter 26 has what you need. Your job is to find it, try it, and write down the
+line or lines that worked. Start with the chapter's headings, because most jobs have a section of their own. If you're
+still stuck, ask your teacher for a hint.
 
 ### Do
 
-1. **Run a command.** Make your language run the shell command `date`, and show what it printed.
+1. **Run a command.** Print `There are 63 programs.` The 63 mustn't be in your line. Make the Hydra count the names in
+   `/rom/bin`, and use what it prints. `VAL` turns a string into a number.
 
 <div class="write l2"></div>
 
-2. **Write a file.** Write three lines of text into `/ram/log.txt`. Leave your language, and check with `cat`.
+2. **Write a file.** Write three lines of text into `/ram/log.txt`, without `echo` or `SHELL`. Check with `cat`.
 
 <div class="write l3"></div>
 
-3. **Read it back.** Read `/ram/log.txt` from your language, and print each line with its line number in front.
+3. **Read it back.** Read `/ram/log.txt` in a program, and print each line with its line number in front.
 
 <div class="write l4"></div>
 
-4. **The screen.** ✎ First, guess: will your language need a library for this, or are the words built in? Then
-   clear the screen, and print your name near the middle of it, in a colour. Were you right?
+4. **The screen.** ✎ First, guess: which three statements will you need, to clear the screen, move the cursor and
+   choose a colour? Then print your name near the middle of the screen, in a colour. Were you right?
 
 <div class="write l3"></div>
 
@@ -59,8 +58,8 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 <div class="write l3"></div>
 
 8. **A picture.** You need a Vera X for this one. Turn on a bitmap, and draw a box with a circle inside it. If the
-   screen's own text is in the way, `echo text off >/dev/vid/ctl` hides it, and `text on` brings it back. Don't hide it from
-   anyone who's typing at the screen.
+   screen's own text is in the way, `echo text off >/dev/vid/ctl` hides it, and `text on` brings it back. Don't hide
+   it from anyone who's typing at the screen.
 
 <div class="write l4"></div>
 
@@ -71,17 +70,17 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 
 ### Questions
 
-1. ✎ Which job was easiest in your language? Which was hardest? Why do you think that was?
+1. ✎ Which job was easiest? Which was hardest? Why do you think that was?
 
 <div class="write l3"></div>
 
-2. ✎ Did your language need a library for any of these? Which, and how did you load it?
+2. ✎ Reading a file needs a loop. How does the program know when to stop? What would happen without that?
 
 <div class="write l2"></div>
 
 3. ✎ **Alone.** In Lab 12 you played notes by writing to `/dev/sndctl`. In Lab 13 you drew by writing to
-   `/dev/vid/draw`. Could your language have done these jobs *that* way, with nothing but its file words? What does
-   that tell you about how the libraries work?
+   `/dev/vid/draw`. Could HyBASIC have done these jobs *that* way, with nothing but `OPEN` and `PRINT #`? What does
+   that tell you about how `PLAY` and `CIRCLE` work?
 
 <div class="write l3"></div>
 
@@ -90,7 +89,7 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 
 <div class="write l2"></div>
 
-> **BEFORE YOU GO:** Which of today's jobs did your language make easy? Write the line that did it.
+> **BEFORE YOU GO:** Which of today's jobs did HyBASIC make easy? Write the line that did it.
 
 <div class="write l2"></div>
 
@@ -98,9 +97,9 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 
 ### Check yourself
 
-| ☐ | In my language, I can | Step |
+| ☐ | In a HyBASIC program, I can | Step |
 |---|---|---|
-| ☐ | run another program, and use what it prints | 1 |
+| ☐ | run another program, and work with what it prints | 1 |
 | ☐ | write a file, and read it back | 2, 3 |
 | ☐ | control the screen: clear it, move the cursor, change colour | 4 |
 | | **Extra steps** | |
@@ -110,8 +109,8 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 | ☐ | draw a picture | 8 |
 | ☐ | put three jobs together in a program, in a file | 9 |
 
-> **CHALLENGE:** ★ Do steps 1, 2 and 5 again in one of the *other* two languages. Then make a table of your own,
-> with a row for each job and a column for each language. Which language's line would you rather explain to a
-> friend?
+> **CHALLENGE:** ★ Do steps 5 and 8 again *without* `PLAY`, `SOUND`, `SCREEN`, `LINE` or `CIRCLE`. Write lines of text to
+> `/dev/sndctl` and `/dev/vid/draw` instead, as you did in Labs 12 and 13. Put each way of writing a line in a `SUB`, so
+> that your program is still easy to read. Which way would you rather explain to a friend?
 
 </div>

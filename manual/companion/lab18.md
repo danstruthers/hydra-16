@@ -1,7 +1,8 @@
 # Lab 18. hylang: Expressions and Functions
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 23, sections 23.1 to 23.5.
-> You need a Hydra. Type `hylang` to start it, and `(exit)` to leave.
+> **THIS LAB:** An extra, for anyone who wants a second language. One lesson, and a second for the extra steps, after
+> Lab 3. Manual: Chapter 23, sections 23.1 to 23.5. You need a Hydra. Type `hylang` to start hylang, and `(exit)` to
+> go back to HyBASIC.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 

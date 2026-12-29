@@ -280,7 +280,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
+0     sdhc   16380 KB    13016 KB    HYDRA-16
 x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -814,7 +814,7 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
+0     sdhc   16380 KB    13016 KB    HYDRA-16
 x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
@@ -1490,16 +1490,19 @@ deep:
 
 ```session
 /> walk /rom/lib/forth | grep '\.fs$' | xargs wc -l | tail -1
-    217 total
+    986 total
 ```
 
 | Option | What it does |
 |---|---|
 | `-n` *N* | Give the command at most *N* things at a time |
 
-If the list is too long for one command line, `xargs` runs the command more than once. The things go at the end of the
-command, unless one of its arguments is `'{}'`: then they go there. This copies every song in the current directory to
-`/sram`: `ls | grep '\.mml$' | xargs cp '{}' /sram`.
+A command has room for about 5,000 characters of arguments when you type it at the prompt, and 4,096 in a pipeline. So
+`rm *.txt` works with hundreds of files. `xargs` has no limit: it gives the command up to 1,024 characters of the list
+at a time, and runs it again for the rest. (Then `wc` prints a total for each run.)
+
+The things go at the end of the command, unless one of its arguments is `'{}'`: then they go there. This copies every
+song in the current directory to `/sram`: `ls | grep '\.mml$' | xargs cp '{}' /sram`.
 
 ## xd: hex dump
 

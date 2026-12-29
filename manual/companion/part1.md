@@ -3,7 +3,11 @@
 There are twenty-six labs. Each has a core that takes one lesson of about 50 minutes. Only Lab 3's core takes two. Many
 labs also have extra steps, for a second lesson if your class has one. A box marked **Extra steps** shows where the
 core ends. Questions for the second lesson are marked **Extra**. Read the sections of the manual that the lab names
-first. Then do the lab at a Hydra or an emulator.
+first.
+
+**One language.** This book teaches **HyBASIC**. It's the Hydra's shell too, so you type it at the same prompt as the
+commands. Labs 20 to 22 teach most of it. The others lean on them, so Lab 20 comes soon after Lab 3. Each sheet says
+which labs come before it. Labs 16 to 19 and Lab 23 are **extras**, about HyForth and hylang. Nothing else needs them.
 
 Each lab starts with what you'll be able to do by the end, and the words to know. Then come things to **do**, and
 **questions**, with places to write. **Before you go** has one last question. A **check yourself** list says which step
@@ -19,5 +23,5 @@ Everybody fills in a sheet of their own. When a step says **guess**, write your 
 questions in each lab are marked **Alone**. Answer those by yourself, in your own words, without talking. Share out the
 rest of the questions, one each. Then explain your answer to the team, and let them ask you why.
 
-The web emulator has only one keyboard. So one person types there, one reads the steps, one writes, and one looks
-things up in the manual. If you're working alone, do every job yourself.
+The web emulator has one keyboard. There, one person types, and the others read, write and look things up. If you're
+working alone, do every job yourself.

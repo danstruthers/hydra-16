@@ -54,7 +54,7 @@ DATA 4
 DATA "What chip is the Hydra's processor?", "65C02"
 DATA "How many tasks can a Hydra run at once?", "16"
 DATA "CTRL and which key stops a program?", "C"
-DATA "What is the Hydra's shell called?", "HyForth"
+DATA "What is your Hydra's shell called?", "HyBASIC"
 ```
 
 A run looks like this:
@@ -75,8 +75,8 @@ cd /ram
  3 CTRL and which key stops a program?
    Your answer: c
    Right!
- 4 What is the Hydra's shell called?
-   Your answer: hyforth
+ 4 What is your Hydra's shell called?
+   Your answer: hybasic
    Right!
 
 You scored 3 out of 4

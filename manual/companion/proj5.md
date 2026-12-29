@@ -1,7 +1,7 @@
 # Project 5. A Program in the Background
 
 > **THIS PROJECT:** Two lessons, after Labs 4 and 6. Manual: sections 9.5 and 10.3, and Lab 8 for the windows. You
-> need a Hydra with an SD card. You'll start an rc script that keeps running while you do other things. Running many
+> need a Hydra with an SD card. You'll start a HyBASIC script that keeps running while you do other things. Running many
 > things at once is what the Hydra-16 is named for.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
@@ -33,34 +33,39 @@ room for all four. Say which seat started each one, because a `kill` with the wr
 `ticker` writes the time into a file every five seconds, for ever. Go to your own directory, and
 type it into `ticker` with `edit`.
 
-<!-- listing samples/ticker -->
+<!-- listing samples/basic/ticker -->
 
 ```text
-#!/bin/rc
-# ticker - write the time into a file every five seconds, until it's stopped
-while(~ 1 1) {
-	date >>/ram/ticker.log
-	sleep 5
-}
+#!/bin/basic
+' ticker - write the time into a file every five seconds, until it's stopped
+DO
+  OPEN "/ram/ticker.log" FOR APPEND AS #1
+  PRINT #1, TIME$
+  CLOSE #1
+  SLEEP 5
+LOOP
 ```
 
 A `&` after a command starts it **in the background**. The shell doesn't wait for it, and you get your prompt
 back at once.
 
 ```text
-0:/bob> rc ticker &
+0:/bob> ticker &
 0:/bob> ps
 0:/bob> cat /ram/ticker.log
 0:/bob> ls -l /ram
 0:/bob> cat /ram/ticker.log
 ```
 
-✎ Copy the line of `ps` that belongs to your ticker. What state is it in? The script runs `date` and `sleep`. So
-why is there no task for either of them? Section 9.5 tells you.
+✎ Copy the line of `ps` that belongs to your ticker. What name does it have, and why? What state is it in? What is it
+waiting for?
 
 <div class="write l3"></div>
 
 Stop it with `kill` and its task number, and check with `ps` that its line has gone.
+
+> **CAUTION:** Don't stop it with `slay basic`. That stops *every* HyBASIC on the Hydra, and your shell is one of them.
+> So is the shell at the other seat.
 
 ### Understand it first
 
@@ -84,12 +89,12 @@ works, and write its owner's initials beside it.
 
 | ☐ | Change |
 |---|---|
-| ☐ | Take the delay as an argument, so that `ticker 2` ticks every two seconds |
+| ☐ | Take the delay as an argument, so that `ticker 2` ticks every two seconds. Use `VAL(ARG$(1))` |
 | ☐ | Make it stop by itself after a number of ticks |
 | ☐ | Watch it from a second window, as in Lab 8, with `tail /ram/ticker.log` |
-| ☐ | Make it record something more interesting each time, like the free space from `df`, or how many tasks are running |
+| ☐ | Make it record something more interesting each time, like the free space from `df`, or how many tasks are running. Use `SHELL$` |
 | ☐ | Run two tickers at once, writing to the same file. Do their lines ever get mixed up? |
-| ☐ | Write an alarm: `alarm 60 Tea is ready` waits that many seconds, then rings the bell and prints the message |
+| ☐ | Write an alarm: `alarm 60 Tea is ready` waits that many seconds, then rings the bell with `BEEP`, and prints the message |
 | ☐ | My own idea: |
 
 ✎ What did you find when two tasks wrote to one file? The sample program `chorus`, from section 8.8, is about

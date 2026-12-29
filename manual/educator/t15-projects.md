@@ -24,11 +24,11 @@ show. These are the places where a team most often goes wrong:
 | Project | Watch for |
 |---|---|
 | 1 A Quiz | Four sets of questions, and nobody on the scoring. Questions are a good start, but not a whole part |
-| 2 Turtle Pictures | A word that leaves the turtle somewhere else. It moves the next person's drawing. Each word should end where it began |
+| 2 Turtle Pictures | A `SUB` that leaves the turtle somewhere else. It moves the next person's drawing. Each one should end where it began |
 | 3 A Round for Two Voices | Voices in different tempos or keys. Agree on both before anybody writes a note |
-| 4 Your Own Command | Two functions with one name. The last one read wins, and rc doesn't say so |
-| 5 A Program in the Background | A program that somebody left running. Have the team type `ps` at the end of each lesson |
-| 6 A Traffic Light | The pair at the script never touching a wire. They must swap at lesson 2 |
+| 4 Your Own Command | Two parts that both open the notebook as `#1`, with one of them never closing it. Each `SUB` should close what it opens |
+| 5 A Program in the Background | A program that somebody left running. Have the team type `ps` at the end of each lesson. And `slay basic`, which stops everybody's shell |
+| 6 A Traffic Light | The pair at the program never touching a wire. They must swap at lesson 2 |
 | 7 Faster, with Machine Code | A crash at the Hydra that stops all four. New routines are tried on the emulator first |
 | 8 A Game: Catch the Stars | Four changes to one loop. Give each its own `SUB`, and one line in the loop that calls it |
 | 9 Secret Codes | The breakers seeing the makers' key. Keep it off the SD card |
@@ -129,43 +129,43 @@ no harm. The count is no longer needed, because the file's end is the end of the
 **Understand it first.**
 
 1. 120 degrees for a triangle, and 60 for a hexagon. On its way round any closed shape, the turtle turns through a
-   full circle, 360 degrees. So each corner is 360 divided by the number of sides. In `polygon`, that's
-   `360 over /`.
-2. For `60 4 polygon`:
-
-| The word | The stack afterwards |
-|---|---|
-| To begin with | 60 4 |
-| `360` | 60 4 360 |
-| `over` | 60 4 360 4 |
-| `/` | 60 4 90 |
-| `swap` | 60 90 4 |
-| `0` | 60 90 4 0 |
-| `do` | 60 90, because the loop has taken the 4 and the 0 |
-
-3. It chooses the pen's colour from the loop's count. `i 15 mod` runs from 0 to 14 and round again, and `1+` makes
-   that 1 to 15. Without the `1+`, one square in fifteen would be drawn in colour 0, which is black, and wouldn't be
-   seen.
+   full circle, 360 degrees. So each corner is 360 divided by the number of sides. In `POLYGON`, that's
+   `RT 360 / SIDES`.
+2. `SIZE` is 60, and `SIDES` is 4. The turtle turns 90 degrees each time round the loop, so `HEADING` is 90, 180, 270
+   and then 0. It ends where it began, and facing the way it began.
+3. `SHARED` makes them the whole program's variables. A variable inside a `SUB` is normally the `SUB`'s own, and
+   begins at 0 on every call. Without the line, `FD` would start each line from the corner of the screen, with a
+   `HEADING` of 0, and in colour 0, which is black. So there'd be nothing to see at all.
 
 **Against the rubric.**
 
-* *It works:* each word leaves the stack as its diagram says, so a picture can be drawn twice in a row.
+* *It works:* each `SUB` leaves the turtle facing the way it found it, so a picture can be drawn twice in a row.
 * *The student's own part:* the student planned the picture, rather than stumbled on it.
-* *It can be read:* words are built on words, each with a stack diagram. For example, `flower` uses `square`, which
-  uses `polygon`.
-* *It can be explained:* ask for the stack, a word at a time, through one of the student's own words.
+* *It can be read:* `SUB`s are built on `SUB`s, each with a comment. For example, `FLOWER` uses `POLYGON`, which uses
+  `FD` and `RT`.
+* *It can be explained:* ask where the turtle is, and which way it's facing, after each line of one of the student's own
+  `SUB`s. Have them walk it on the floor.
 
-**Expect** stack trouble inside loops. A word that leaves a number behind each time round overflows the stack by
-the end of a flower. The cure is the stack diagram, checked against the word a step at a time, as in the table
-above.
+**Expect** a turtle that has lost its way. Something left `HEADING` or `X` changed, and the next shape is in the wrong
+place. The cure is to print them: `PRINT X; Y; HEADING`, before and after the `SUB`. Expect `HEADING` to be a fraction,
+too, when `SIDES` doesn't divide 360. HyBASIC keeps it exactly, so seven turns of 360/7 still come back to 0.
 
-**Worked changes.**
+**Worked changes.** Call them with `STAR 80` and `SPIRAL 91`, in place of `FLOWER`.
 
 ```text
-: star ( size -- ) 5 0 do dup fd 144 rt loop drop ;
-: spiral ( turn -- ) 100 1 do i 2 * fd dup rt loop drop ;
-cs 80 star
-cs 91 spiral
+SUB STAR (SIZE)
+  FOR I = 1 TO 5
+    FD SIZE
+    RT 144
+  NEXT I
+END SUB
+
+SUB SPIRAL (TURN)
+  FOR I = 1 TO 100
+    FD I * 2
+    RT TURN
+  NEXT I
+END SUB
 ```
 
 **The challenge.** With sides of one length, the turtle is back where it started when its turns add up to a whole
@@ -269,9 +269,10 @@ it, change the `SLEEP`.
 
 **Understand it first.**
 
-1. `$*` is the list of the script's arguments, and `$#*` is how many there are. It's 0 when `jot` is typed alone.
-2. It runs `date`, and puts its output into the line as words, the date and the time. `>>` adds the line to the
-   end of the notebook. `>` would empty the notebook first, every time.
+1. `COMMAND$` holds everything typed after the script's name: `Feed the cat`. It's `""` when `jot` is typed alone. The
+   program tests for that, and shows the notebook instead of adding a line.
+2. `APPEND` writes on to the end of the file. `OUTPUT` would empty the notebook first, every time. `#1` is the number
+   the program calls the open file by, in `PRINT #1` and `CLOSE #1`.
 3. Into `/ram/bin`. New files in `/bin` go to the RAM disk, and are gone at the next reset. To keep the command,
    make the directory `/sd/0/bin` and put the script there. It joins `/bin` when the namespace is next built. That
    happens at a reset, or straight away with the command `newns`.
@@ -282,97 +283,111 @@ it, change the `SLEEP`.
 * *The student's own part:* the student chose the options, or wrote a second command of their own for the
   challenge.
 * *It can be read:* a first comment says how to use the command, and there's a usage message.
-* *It can be explained:* ask what `$#*` is, and why the command is still there tomorrow.
+* *It can be explained:* ask what `COMMAND$` is, and why the command is still there tomorrow.
 
-**Expect** the usage message to want quotes. In rc, `[` and `]` make a pattern, and `[-n]` would be replaced by the
-name of any file in the current directory that it matched. When nothing matches, rc leaves the word alone, so the
-mistake hides until it bites. Keep the message in quotes. It's a good moment to ask what else rc has been doing to
-their words all along.
+**Expect** trouble with an apostrophe, as in `jot it's raining`. The words pass through rc, where a `'` starts a
+quotation, so rc says `eof in quotes`. `jot 'it''s raining'` is the way (section 10.3). Expect a script that runs with
+`basic jot` but not with `jot`. Its first line isn't exactly `#!/bin/basic`, or something comes before it.
 
-**A worked change** adds three options and a usage line:
+**A worked change** adds three options and a usage line, with a `SUB` for each of the longer jobs:
 
-<!-- listing samples/jot2 -->
+<!-- listing samples/basic/jot2 -->
 
 ```text
-#!/bin/rc
-# jot - a notebook.  jot words ... adds a line; jot alone shows them all;
-# jot -n counts them; jot -l shows the last five; jot -f word finds the ones with a word in
-book=/sd/0/bob/notebook
-if(~ $#* 0) {
-	cat $book
-	exit
-}
-switch($1){
-case -n
-	wc -l <$book
-case -l
-	tail -5 $book
-case -f
-	grep $2 $book
-case -*
-	echo 'usage: jot [-n] [-l] [-f word] [words ...]'
-case *
-	echo `{date} $* >>$book
-}
+#!/bin/basic
+' jot - a notebook.  jot words ... adds a line; jot alone shows them all;
+' jot -n counts them; jot -l shows the last five; jot -f word finds the ones with a word in
+DIM SHARED BOOK$
+BOOK$ = "/sd/0/bob/notebook"
+SELECT CASE ARG$(1)
+  CASE ""
+    SHELL "cat " + BOOK$
+  CASE "-n"
+    SHELL "wc -l <" + BOOK$
+  CASE "-l"
+    SHELL "tail -5 " + BOOK$
+  CASE "-f"
+    FIND ARG$(2)
+  CASE ELSE
+    IF LEFT$(ARG$(1), 1) = "-" THEN USAGE ELSE ADDLINE COMMAND$
+END SELECT
+END
+
+SUB ADDLINE (TEXT$)
+  OPEN BOOK$ FOR APPEND AS #1
+  PRINT #1, DATE$; " "; TIME$; " "; TEXT$
+  CLOSE #1
+END SUB
+
+SUB FIND (WORD$)
+  OPEN BOOK$ FOR INPUT AS #1
+  DO UNTIL EOF(1)
+    LINE INPUT #1, L$
+    IF INSTR(UCASE$(L$), UCASE$(WORD$)) > 0 THEN PRINT L$
+  LOOP
+  CLOSE #1
+END SUB
+
+SUB USAGE
+  PRINT "usage: jot [-n] [-l] [-f word] [words ...]"
+END SUB
 ```
 
 <!-- session
 mkdir /sd/0/bob
 cd /ram
-!file samples/jot2
-rc jot2 Feed the cat
-rc jot2 Buy solder
+!file samples/basic/jot2
+jot2 Feed the cat
+jot2 Buy solder
 -->
 
 ```session
-/ram> rc jot2 -n
+/ram> jot2 -n
       2
-/ram> rc jot2 -f solder
-2026-10-12 09:42:28 Buy solder
-/ram> rc jot2 -z
+/ram> jot2 -f solder
+2026-10-12 09:43:17 Buy solder
+/ram> jot2 -z
 usage: jot [-n] [-l] [-f word] [words ...]
 ```
 
-**The challenge** here is `backup`, one of the sheet's ideas. `` `{date} `` gives two words, the date and the
-time, and `$today(1)` is the first of them. `>[2]/dev/null` hides `mkdir`'s complaint when a directory is already
-there.
+**The challenge** here is `backup`, one of the sheet's ideas. `mkdir -p` makes every directory in the path, and doesn't
+complain about one that's there already.
 
-<!-- listing samples/backup -->
+<!-- listing samples/basic/backup -->
 
 ```text
-#!/bin/rc
-# backup - copy everything in /sd/0/bob into a directory named after today's date
-today=`{date}
-dir=/sd/0/backup/$today(1)
-mkdir /sd/0/backup $dir >[2]/dev/null
-cp /sd/0/bob/* $dir
-echo copied to $dir
+#!/bin/basic
+' backup - copy everything in /sd/0/bob into a directory named after today's date
+D$ = "/sd/0/backup/" + DATE$
+SHELL "mkdir -p " + D$
+SHELL "cp /sd/0/bob/* " + D$
+IF STATUS = 0 THEN PRINT "copied to "; D$ ELSE PRINT "not all copied"
 ```
 
 <!-- session
 mkdir /sd/0/bob
 cd /ram
-!file samples/backup
+!file samples/basic/backup
 echo hello >/sd/0/bob/a.txt
 echo there >/sd/0/bob/b.txt
 -->
 
 ```session
-/ram> rc backup
+/ram> backup
 copied to /sd/0/backup/2026-10-12
 /ram> ls /sd/0/backup/2026-10-12
 a.txt
 b.txt
 ```
 
-`mkdir` complains when the directory is there already, so the script hides its errors. A student may ask first instead,
-with `test`: `if(test ! -d $dir) mkdir -p $dir`. That's as good, and it doesn't hide other errors.
+`STATUS` says whether the copy worked. A backup that says "copied" when it wasn't is worse than none. That's worth
+asking about.
 
 ## Project 5. A Program in the Background
 
-**Understand it first.** The ticker is one line of `ps`. It's an `rc`, running the script, in the state `sleep`.
-There's no task for `date` or `sleep`. They're bank programs, which `rc` runs inside its own task, as the shell
-runs `ps` (section 9.5). So the script's task spends nearly all its time asleep, in `sleep`'s five seconds.
+**Understand it first.** The ticker is one line of `ps`, named `basic`, because that's the program that is running the
+script. Its state is `sleep`: it's waiting for its five seconds to end. The other tasks called `basic` are the shells.
+`ps` shows the ticker's parent too, which is the shell that started it.
 
 1. Two hundred times a second, the kernel gives each task that's ready a short turn at the processor, and takes it
    away again at the next tick. The shell gets turns between the ticker's.
@@ -391,11 +406,12 @@ runs `ps` (section 9.5). So the script's task spends nearly all its time asleep,
 * *It can be explained:* ask what `&` does, and what a task is. The written answer about two tasks and one file is
   the heart of it.
 
-**Expect** forgotten tickers. A week later, three of them may still be running in a student's long-lived
-emulator. `ps` at the start of each lesson is a good habit. Expect "which number do I kill?" as well. It's the
-`rc` task's number, the one on the ticker's line.
+**Expect** forgotten tickers. A week later, three of them may still be running in a student's long-lived emulator.
+`ps` at the start of each lesson is a good habit. Expect "which number do I kill?" as well. It's the `basic` whose
+state is `sleep`. A student who kills the wrong one ends a shell. A new one starts, but whatever was in its memory has
+gone. `slay basic` ends them all, at both seats.
 
-**Two tickers, one file.** In practice their lines don't get mixed. Each `date` writes its whole line in one go,
+**Two tickers, one file.** In practice their lines don't get mixed. Each `PRINT #1` writes its whole line in one go,
 and the file is opened for adding to its end. That's the contrast with `chorus`, where each task writes a *letter*
 at a time. Whether tasks tread on each other depends on how big a step each one takes with the thing they share.
 That's the whole idea of a lock.
@@ -421,8 +437,8 @@ be on either side of its LED, as long as each LED has its own.
 
 **Understand it first.**
 
-1. `on 2` writes a 0 to `/dev/gpio/2`. The LEDs are wired from +5 V to the pins. So current flows, and an LED
-   lights, when its pin is *low*.
+1. `LIGHTON 2` calls `TELL "2", "0"`. That opens `/dev/gpio/2`, and writes a 0 to it. The LEDs are wired from +5 V to
+   the pins. So current flows, and an LED lights, when its pin is *low*.
 2. It makes pins 2, 3 and 4 outputs, and switches all three LEDs off. Then the lights start from a known state,
    whatever was there before.
 3. Red for 4 seconds, then red and amber together for 1, green for 4, amber for 1, and round again.
@@ -435,67 +451,75 @@ resistor for every LED, nothing on the header's pins 3 and 4, and no stray wire 
 * *It works:* it runs for five minutes without a mistake in the order, and there's a `lightsoff` for when it's
   stopped.
 * *The student's own part:* the student copied the lights where they live, or added a button, or a crossroads.
-* *It can be read:* a drawing matches the wiring, and the script's order can be seen at a glance.
+* *It can be read:* a drawing matches the wiring, and the program's order can be seen at a glance.
 * *It can be explained:* ask why each LED needs a resistor, and why it lights on a 0. In the crossroads version,
   look for a student who has *argued* that the two roads can never both be green, and not just watched it for a
   while.
 
 **Expect** an LED in backwards. It simply doesn't light, so turn it round. Expect lights left on, too, when the
-script is stopped with <kbd>CTRL</kbd>-<kbd>C</kbd> half way through.
+program is stopped with <kbd>CTRL</kbd>-<kbd>C</kbd> half way through.
 
-**A worked change** is `lightsoff`.
+Expect `invalid argument` from a `PRINT #1, P`. A number brings spaces with it, and the driver
+doesn't want them. That's why the program uses `LTRIM$(STR$(P))` for a pin's name, and strings for the 0 and the 1.
 
-```text
-#!/bin/rc
-# lightsoff - put the traffic light out
-for(p in 2 3 4) echo 1 >/dev/gpio/$p
-```
-
-**The challenge** puts the order in a list. Each item is a quoted string of the seconds, then the pins to light.
-`` `{echo $s} `` splits an item into words. `step` takes the first word as the seconds and `shift`s it away, which
-leaves the pins.
-
-<!-- listing samples/lights2 -->
+**A worked change** is `lightsoff.bas`.
 
 ```text
-#!/bin/rc
-# lights2 - a traffic light whose order is a list at the top.  Each item is the
-# seconds to wait, then the pins to light: 2 is red, 3 amber, 4 green
-seq=('4 2' '1 2 3' '4 4' '1 3')
-fn on { echo 0 >/dev/gpio/$1 }
-fn off { echo 1 >/dev/gpio/$1 }
-fn step {
-	secs=$1
-	shift
-	for(p in 2 3 4) off $p
-	for(p in $*) on $p
-	sleep $secs
-}
-for(p in 2 3 4) { echo out $p >/dev/gpio/ctl; off $p }
-while(~ 1 1) for(s in $seq) step `{echo $s}
+' lightsoff.bas - put the traffic light out
+FOR P = 2 TO 4
+  SHELL "echo 1 >/dev/gpio/" + LTRIM$(STR$(P))
+NEXT P
 ```
 
-A new sequence is a new `seq` line, and nothing else changes. It runs in the emulator too, where `/dev/gpio` is
+**The challenge** puts the order in `DATA` lines. Each has the seconds, and a string with the pins to light. The last
+line, with 0 seconds, marks the end, and `RESTORE` goes back to the first.
+
+<!-- listing samples/lights2.bas -->
+
+```text
+' lights2.bas - a traffic light whose order is in the DATA lines.  Each one has
+' the seconds to wait, and the pins to light: 2 is red, 3 amber, 4 green
+FOR P = 2 TO 4
+  TELL "ctl", "out" + STR$(P)
+NEXT P
+DO
+  READ SECS, PINS$
+  IF SECS = 0 THEN RESTORE : READ SECS, PINS$
+  FOR P = 2 TO 4
+    PIN$ = LTRIM$(STR$(P))
+    IF INSTR(PINS$, PIN$) > 0 THEN TELL PIN$, "0" ELSE TELL PIN$, "1"
+  NEXT P
+  SLEEP SECS
+LOOP
+DATA 4, "2"
+DATA 1, "23"
+DATA 4, "4"
+DATA 1, "3"
+DATA 0, ""
+
+' Write a line of text into one of the pins' files
+SUB TELL (FILE$, TEXT$)
+  OPEN "/dev/gpio/" + FILE$ FOR OUTPUT AS #1
+  PRINT #1, TEXT$
+  CLOSE #1
+END SUB
+```
+
+A new sequence is a few new `DATA` lines, and nothing else changes. It runs in the emulator too, where `/dev/gpio` is
 there to read back. Two seconds after it starts, `cat /dev/gpio/2` shows 0, for red.
 
 ## Project 7. Faster, with Machine Code
 
-The sheet has two routes in, HyBASIC and HyForth. Both race the same routine, so the questions are the same.
-
 **Understand it first.**
 
-1. On the manual's Hydra, the HyBASIC route shows about twenty-seven times, with 0.7 seconds against a fortieth of a
-   second. The HyForth route shows about five or six times, with 19 or 20 ticks against 3 or 4. HyForth's own loop is about
-   seven times faster than HyBASIC's to begin with.
+1. On the manual's Hydra, about twenty-seven times, with 0.7 seconds against a fortieth of a second.
 2. By using two registers together. X is the low byte of a 16-bit count, and Y the high byte.
 3. `inx` adds 1 to X every time round. `iny` happens only when X goes round from $FF to $00. That's first on the
    256th time round.
 4. 10,000 is $2710. The count has reached it when the low byte is $10 and the high byte is $27. X is $10 once in
    every 256 counts, so the routine must also check that Y is $27. Only then is it the right $10.
-5. In HyBASIC, `RREG` copies the registers, as the routine left them, into four HyBASIC variables. `Y * 256 + X`
-   puts the two bytes back together, because the high byte is worth 256 times as much. In HyForth, after `sys` the
-   stack holds A, X, Y and the flags, with the flags on top. `drop` takes the flags away, `256 * +` does the same
-   sum as HyBASIC's, and `nip` drops A from under the count.
+5. `RREG` copies the registers, as the routine left them, into four HyBASIC variables. `Y * 256 + X`
+   puts the two bytes back together, because the high byte is worth 256 times as much.
 
 **Against the rubric.**
 
@@ -506,14 +530,12 @@ The sheet has two routes in, HyBASIC and HyForth. Both race the same routine, so
   what each register is for.
 
 **Expect** crashes. A machine-code routine that never reaches its `rts`, or that writes where it shouldn't, can
-take HyBASIC or HyForth down with it, and sometimes needs a reset. That's normal at this level, and it's why the
+take HyBASIC down with it, and sometimes needs a reset. That's normal at this level, and it's why the
 work should be saved before every run. <kbd>CTRL</kbd>-<kbd>C</kbd> stops a HyBASIC loop, but it doesn't stop a
 machine-code routine that never ends. <kbd>CTRL</kbd>-<kbd>\\</kbd> does. It ends HyBASIC and the shell too, and a new
-shell starts. On the HyForth route, a routine that jumps to its own labels fails when it's loaded. That's because
-`as -b` assembles it for $0800, and it runs wherever `code` is. Routines made of relative branches, like
-`count.s`, are safe.
+shell starts.
 
-**A worked change**, in HyBASIC, passes in the number to count to. The registers arrive already loaded, so the
+**A worked change** passes in the number to count to. The registers arrive already loaded, so the
 routine keeps the target in two bytes of a HyBASIC variable, and counts until it gets there.
 
 ```text
@@ -536,14 +558,11 @@ END ASM
 CALL ASM count, 0, LIMIT MOD 256, LIMIT \ 256
 ```
 
-**The same, in HyForth.** There's no variable to keep the target in, so the routine counts *down* from it to 0.
-That takes the same number of steps.
-
-<!-- listing samples/down.s -->
+**Counting down** needs no variable to keep the target in. The number arrives in X and Y, and the routine counts from it
+to 0. That takes the same number of steps.
 
 ```text
-; down.s - count down to 0 from the number in X (the low byte) and Y (the high
-; byte): as many steps as counting up to it.  as -b down.s makes down
+ASM
 down:   cpx #0          ; Is the low byte 0?
         bne low
         cpy #0          ; ... and the high byte too? Then the count is done
@@ -552,30 +571,9 @@ down:   cpx #0          ; Is the low byte 0?
 low:    dex
         bra down
 done:   rts
+END ASM
+CALL ASM down, 0, 10000 MOD 256, 10000 \ 256
 ```
-
-<!-- session
-mkdir /sd/0/bob
-cd /sd/0/bob
-!file samples/down.s
--->
-
-```session
-0:/bob> as -b down.s
-0:/bob> lib hydra
-0:/bob> create code 32 allot
-0:/bob> s" down" r/o open-file throw value fd
-0:/bob> code 32 fd read-file throw .
-13
-0:/bob> fd close-file throw
-0:/bob> : timed ( n -- ) sys-ticks swap  code 0 rot 256 /mod sys  2drop 2drop  sys-ticks swap - . ." ticks" cr ;
-0:/bob> 10000 timed
-3 ticks
-0:/bob> 30000 timed
-10 ticks
-```
-
-`256 /mod` splits the number into its low byte, for X, and its high byte, for Y.
 
 **The biggest X.** A routine that adds 1 to *X* in A gets 22 right, with 253. At 23 the sum is 276, which doesn't
 fit in 8 bits. The carry flag, C, tells you, because an `adc` that goes past 255 sets it. This routine stops as
@@ -677,19 +675,18 @@ each thing drawn. That meets the challenge just as well.
 
 **Understand it first.**
 
-1. `Z` is a capital, so `a` is 65, the code of A. `n` is 90 − 65, which is 25, Z's place. Adding the key makes 26.
-   `mod` gives the remainder after dividing by 26, which is 0, and `code-char` of 65 + 0 is `\A`. Without `mod`, a
-   letter moved past Z would become a character that isn't a letter at all. `mod` also works for a negative key.
-   `(mod -1 26)` is 25, so a letter moved back past A goes round to Z.
-2. It goes through unchanged. In `encode`, the function given to `map` tests `(alpha? c)`, and anything that isn't
-   a letter is given back as it is.
-3. A value can be used again. It can be put into code a second time, compared with another string, written to a
-   file, or tried at the prompt. Printing can only be read. It's the same advice as section 23.16's times table:
-   functions give values, and the caller prints.
+1. `Z` is a capital, so `A` is 65, the code of A. `N` is 90 − 65, which is 25, Z's place. Adding the key makes 26.
+   `MOD` gives the remainder after dividing by 26, which is 0, and `CHR$(65 + 0)` is `A`. Without `MOD`, a letter moved
+   past Z would become a character that isn't a letter at all.
+2. It goes through unchanged. `ENCODE$` calls `SHIFT$` only for a character between A and Z, once it's a capital.
+3. A value can be used again. It can be put into code a second time, compared with another string, or written to a file.
+   Printing can only be read. To put a whole file into code, a program calls `ENCODE$` for each line, and prints the
+   answer to another file.
 4. The key 3 moves each letter 3 places on, and -3 moves it the same 3 places back. The key 26 moves every letter
-   all the way round to itself, so the "code" is the message. 29 is the same as 3, because 29 `mod` 26 is 3.
-5. `{"codes.hl" "3" "Hi there"}`. That's the file's name as it was typed, then each argument as a string. The key
-   arrives as the string `"3"`, and `val` turns it into the number 3, which `+` and `mod` need.
+   all the way round to itself, so the "code" is the message. 29 is the same as 3, because 29 `MOD` 26 is 3. `N` is less
+   than 0 when a letter moves back past A. HyBASIC's `MOD` leaves a negative number negative, so the program adds 26.
+5. `3` and `Hi there`. Without the quotes, `ARG$(2)` is just `Hi`, and `there` is `ARG$(3)`. An argument is always a
+   string. `VAL` turns `"3"` into the number 3, which `+` and `MOD` need.
 
 **Against the rubric.**
 
@@ -697,174 +694,161 @@ each thing drawn. That meets the challenge just as well.
   line, not an error.
 * *The student's own part:* the student chose a decoder, a code breaker, five-letter groups or a keyword code.
 * *It can be read:* the functions are small, each gives a value, and each has a comment saying what it gives.
-* *It can be explained:* ask the student to work one letter through `shift` aloud, with a key of their choice.
+* *It can be explained:* ask the student to work one letter through `SHIFT$` aloud, with a key of their choice.
 
-**Expect** these, which every hylang beginner meets here:
+**Expect** these:
 
-* `t` can't be a name, because hylang reads it as `T`, true. `=(t ...)` says `'set' cannot define non-symbols`.
-* A character can't be a hash's key. hylang says `Unsupported key type Character`. Turn it into a string first,
-  with `(+ "" c)`.
-* A key that isn't a number gives `Error: 'val': "x" isn't a number`. Catching it with `try` (section 23.13) is a
+* `type mismatch`, from a function whose name has lost its `$`. A function that gives a string has a name that ends in
+  one.
+* A function that always gives `""`. Its answer has to be put in its own name, as in `ENCODE$ = OUT$`, before
+  `END FUNCTION`.
+* A key that isn't a number. `VAL("x")` is 0, so the message comes out unchanged, with no error. Testing for it is a
   good change.
-* An apostrophe inside rc's quotes must be doubled: `'it''s here'` (section 10.3).
-* A long function typed at the prompt is cut short at 127 characters (section 15.2). Put it in the file instead.
+* An apostrophe inside the quotes. It must be doubled: `'it''s here'` (section 10.3).
 
-**A worked change** is a code breaker that tries every key. The message is moved back by each key in turn, and the
-student reads down the list for the English.
+**A worked change** is a code breaker that tries every key. With the program loaded, and run once, a line at the prompt
+does it. The student reads down the list for the English.
 
 <!-- session
 mkdir /sd/0/bob
 cd /sd/0/bob
-!file samples/codes.hl
-hylang
-(load "codes.hl")
+!file samples/codes.bas
+LOAD "codes.bas"
+RUN
 -->
 
 ```session
-hylang> (fun {crack text} {each {k (range 1 26)} (print k (encode text (- 0 k)))})
-=> NIL
-hylang> (crack "Wkh hdjoh odqgv")
-1 Vjg gcing ncpfu
-2 Uif fbhmf mboet
-3 The eagle lands
-4 Sgd dzfkd kzmcr
-5 Rfc cyejc jylbq
-6 Qeb bxdib ixkap
-7 Pda awcha hwjzo
-8 Ocz zvbgz gviyn
-9 Nby yuafy fuhxm
-10 Max xtzex etgwl
-11 Lzw wsydw dsfvk
-12 Kyv vrxcv creuj
-13 Jxu uqwbu bqdti
-14 Iwt tpvat apcsh
-15 Hvs souzs zobrg
-16 Gur rntyr ynaqf
-17 Ftq qmsxq xmzpe
-18 Esp plrwp wlyod
-19 Dro okqvo vkxnc
-20 Cqn njpun ujwmb
-21 Bpm miotm tivla
-22 Aol lhnsl shukz
-23 Znk kgmrk rgtjy
-24 Ymj jflqj qfsix
-25 Xli iekpi perhw
-=> NIL
+0:/bob> FOR K = 1 TO 25 : PRINT K; ENCODE$("Wkh hdjoh odqgv", -K) : NEXT K
+ 1 Vjg gcing ncpfu
+ 2 Uif fbhmf mboet
+ 3 The eagle lands
+ 4 Sgd dzfkd kzmcr
+ 5 Rfc cyejc jylbq
+ 6 Qeb bxdib ixkap
+ 7 Pda awcha hwjzo
+ 8 Ocz zvbgz gviyn
+ 9 Nby yuafy fuhxm
+ 10 Max xtzex etgwl
+ 11 Lzw wsydw dsfvk
+ 12 Kyv vrxcv creuj
+ 13 Jxu uqwbu bqdti
+ 14 Iwt tpvat apcsh
+ 15 Hvs souzs zobrg
+ 16 Gur rntyr ynaqf
+ 17 Ftq qmsxq xmzpe
+ 18 Esp plrwp wlyod
+ 19 Dro okqvo vkxnc
+ 20 Cqn njpun ujwmb
+ 21 Bpm miotm tivla
+ 22 Aol lhnsl shukz
+ 23 Znk kgmrk rgtjy
+ 24 Ymj jflqj qfsix
+ 25 Xli iekpi perhw
 ```
 
-**The challenge** is breaking a code with no key. `tally` counts each letter in a hash, with the letters as
-strings. `commonest` finds the letter with the biggest count, and `guess-key` measures how far it is from E.
+**The challenge** is breaking a code with no key. The program counts each letter in an array, finds the biggest count,
+and works out how far that letter is from E.
 
-<!-- listing samples/crack.hl -->
+<!-- listing samples/crack.bas -->
 
 ```text
-; crack.hl - break a Caesar code without its key.  The commonest letter in
-; English is e, so the commonest letter in a long secret is probably e, moved
-; on by the key.  It needs codes.hl's encode: (load "codes.hl") first
-
-(fun {tally text} {do                       ; A hash: each letter, and how many
-  =(h (hash-create))
-  (each {c (str-chars (str-lower text))}
-    (if (alpha? c)
-      (do =(k (+ "" c))
-          (hash-put h [k (+ 1 (?? (h k) 0))]))))
-  h})
-
-(fun {commonest h} {do                      ; The letter with the biggest count
-  =(ks (hash-keys h))
-  =(most .(max (map (fn {k} {h k}) ks)))
-  (find (fn {k} {== (h k) most}) ks)})
-
-(fun {guess-key text} {do                   ; How far e has moved
-  =(c (fst (str-chars (commonest (tally text)))))
-  (mod (- (char-code c) (char-code \e)) 26)})
+' crack.bas - guess the key of a message in Caesar's code.  The commonest letter
+' in English is E, so the commonest in a long secret is probably E, moved on
+DIM TALLY(25)                           ' How many of each letter: 0 for A ... 25 for Z
+TEXT$ = UCASE$(ARG$(1))
+FOR I = 1 TO LEN(TEXT$)
+  N = ASC(MID$(TEXT$, I, 1)) - ASC("A")
+  IF N >= 0 AND N <= 25 THEN TALLY(N) = TALLY(N) + 1
+NEXT I
+BEST = 0
+FOR N = 1 TO 25
+  IF TALLY(N) > TALLY(BEST) THEN BEST = N
+NEXT N
+PRINT "The commonest letter is "; CHR$(ASC("A") + BEST)
+PRINT "So the key is probably"; (BEST - 4 + 26) MOD 26
 ```
 
 <!-- session
 mkdir /sd/0/bob
 cd /sd/0/bob
-!file samples/codes.hl
-!file samples/crack.hl
-hylang
-(load "codes.hl")
-(load "crack.hl")
+!file samples/codes.bas
+!file samples/crack.bas
 -->
 
 ```session
-hylang> (tally "Hello there")
-=> <hash>{{"h" 2} {"e" 3} {"l" 2} {"o" 1} {"t" 1} {"r" 1}}
-hylang> (def {secret} (encode "Meet me by the tree when the sun sets" 11))
-=> NIL
-hylang> secret
-=> "Xppe xp mj esp ecpp hspy esp dfy dped"
-hylang> (guess-key secret)
-=> 11
-hylang> (encode secret (- 0 (guess-key secret)))
-=> "Meet me by the tree when the sun sets"
+0:/bob> basic codes.bas 11 'Meet me by the tree when the sun sets'
+Xppe xp mj esp ecpp hspy esp dfy dped
+0:/bob> basic crack.bas 'Xppe xp mj esp ecpp hspy esp dfy dped'
+The commonest letter is P
+So the key is probably 11
+0:/bob> basic codes.bas -11 'Xppe xp mj esp ecpp hspy esp dfy dped'
+Meet me by the tree when the sun sets
 ```
 
-The sheet's last question has no single answer. A sentence or two is usually enough, but a short message can have
-another letter as its commonest, and then the guess is wrong. That's why real code breakers want long messages. A
-student who tries the breaker on a whole file will find it slow. hylang takes many seconds over a file as long as
-`/rom/README`.
+E is letter 4, counting from 0, so the program takes 4 away. It adds 26 before the `MOD`, for the same reason as
+`SHIFT$` does. The sheet's last question has no single answer. A sentence or two is usually enough, but a short
+message can have another letter as its commonest, and then the guess is wrong. That's why real code breakers want long
+messages.
 
 ## Project 10. A Game for Two: Who's Quickest?
 
 **Understand it first.**
 
-1. `=(dots (every 0.5 ...))` asks for them. It makes a timer, whose function prints one dot. `run-events` calls that
-   function. It can, because `await-any`, in `first-key`, stops only the game, not the program. With `(sleep secs)`,
-   nothing else would get a turn. There'd be no dots, and no look at the keys until the time was up. Then `(key)` would
-   wait for ever if nobody pressed.
-2. The first time, `NIL` is good. Nobody was too early, so it's time for `GO!`. The second time, it means that nobody
+1. `ON TIMER(0.5) GOSUB DOT` says what to do every half second, and `TIMER ON` starts it. HyBASIC looks for the event
+   between one statement and the next, so the dots come while `FIRSTKEY$` goes round its loop. `SLEEP SECS` would look
+   at no keys at all until it ended. And with a timer on, it ends at the first event (section 26.9), so `GO!` would
+   always come after one dot.
+2. The first time, `""` is good. Nobody was too early, so it's time for `GO!`. The second time, it means that nobody
    has pressed in three seconds.
 3. The slower player's key is still waiting to be read. The next round finds it at once, and says "Too soon". The line
    reads what's left over, and throws it away.
-4. `(clock)` is the time in seconds since hylang started. The program notes it at `GO!`, and takes that from the time
-   when the key came.
-5. `(start {game})` runs the game until it first waits, which is the `nap` before round 1. `(run-events)` does the
-   waiting, and goes on with the game each time. Without it, the program prints its first line and comes to its end,
-   and the prompt is back.
+4. `TIMER` is the number of seconds since midnight. The program keeps it at `GO!`, and takes that from the time when the
+   key came.
+5. `TIMER ON` starts the dots, and `TIMER OFF` stops them. Without `TIMER OFF`, they go on through `GO!` and the
+   score, and the pause of two seconds between rounds ends at the first of them.
 
 **Against the rubric.**
 
 * *It works:* the game is fair, so the quicker player always wins the point, and the wrong key does no harm.
 * *The student's own part:* the student added names, a sound, a `STOP!`, a third player or a best time.
-* *It can be read:* every function has a comment that says what it's for.
+* *It can be read:* every `SUB` and `FUNCTION` has a comment that says what it's for.
 * *It can be explained:* the student can say which parts of the program are going on at the same time, and what each
   one is waiting for.
 
-**Expect** `'pause': there's no prompt round it`. It means that `nap` or `await-any` was called outside the `start`.
-Often that's in a handler, or at the prompt, when a function was being tried by itself. `(start {round 1})` and then
-`(run-events)` tries one round. Expect a `sleep` where a `nap` was meant, too. It works, but the dots stop.
+**Expect** a score that's always 0. `APOINTS` is changed inside a `SUB`, so it must be in the `DIM SHARED` line at the
+top. The same goes for a new variable, such as the best time. Expect a `SLEEP` inside `FIRSTKEY$`, put there to save
+the processor's time. It makes the game miss keys, or time them badly.
 
-**A worked change** mends the wrong keys. In the starting listing, `await-any` ends at *any* key, so an <kbd>X</kbd> in
-the middle of the dots brings `GO!` at once. This `first-key` goes on waiting, for whatever is left of the time:
+**A worked change** says so when a wrong key is pressed. In `FIRSTKEY$`, the test for a key grows two lines:
 
 ```text
-(fun {first-key secs} {do               ; Who presses first?  NIL: nobody, in that time
-  =(end (+ (clock) secs))
-  =(who NIL)
-  (while (and (not who) (< (clock) end)) (do
-    =(event (await-any {{:keys :press}} (max 0 (- end (clock)))))
-    (if event (set! {who} (player (thd event))))))
-  who})
+    IF K$ = "A" OR K$ = "L" THEN
+      FIRSTKEY$ = K$
+      EXIT FUNCTION
+    ELSEIF K$ <> "" THEN
+      PRINT " Wrong key! ";
+    END IF
 ```
 
-**The challenge.** The points are a hash, and `freeze` writes a hash as text. The two lines below that use `freeze` and
-`thaw` are the heart of it. The rest is asking `(exists? "/sd/0/bob/match")` when the game starts, and removing the
-file when somebody has won.
+**The challenge.** Three numbers are enough to go on with a match: the round, and each player's points. This writes them
+to a file, and reads them back. The commas let `INPUT #` tell one number from the next.
 
 ```session
-hylang> (def {points} #({{"A" 1} {"L" 2}}))
-=> NIL
-hylang> (write-file "/ram/match" (freeze points))
-=> NIL
-hylang> (def {points} (thaw (read-file "/ram/match")))
-=> NIL
-hylang> (points "L")
-=> 2
+/> N = 4 : APOINTS = 1 : LPOINTS = 2
+/> OPEN "/ram/match" FOR OUTPUT AS #1
+/> PRINT #1, N; ","; APOINTS; ","; LPOINTS
+/> CLOSE #1
+/> OPEN "/ram/match" FOR INPUT AS #1
+/> INPUT #1, A, B, C
+/> CLOSE #1
+/> PRINT A; B; C
+ 4  1  2
+/> SHELL "test -f /ram/match" : PRINT STATUS
+ 0
 ```
+
+The last line shows how the game finds out whether there's an old match. `STATUS` is 0 when the file is there. When
+somebody wins, the file should be removed, with `KILL`. Otherwise tomorrow's game starts with a match that's over.
 
 ## Project 11. Your Own
 
@@ -882,11 +866,11 @@ with three rooms and a lamp is a good project. The plan's rows should name what 
 * *It works:* the things the student listed under "What could go wrong" are handled.
 * *The student's own part:* this row is easy here. Look instead at whether the student carried out the four
   changes they planned, or replaced them on the way, and why.
-* *It can be read:* hold it to the same standard as the other projects, in the language the student chose.
+* *It can be read:* hold it to the same standard as the other projects, in the language the team chose.
 * *It can be explained:* ask what they'd do differently, now that it's done. That question means most here.
 
 **Expect** a plan that changes. That's fine, as long as the student writes down the new plan, and the reason. A
-student who gets stuck can fall back on a listing project in the same language, with their own idea as its "My
+student who gets stuck can fall back on a listing project, with their own idea as its "My
 own idea" row.
 
 **The challenge** asks the student to write a sheet for someone else. If it works, keep it. A club's best sheets

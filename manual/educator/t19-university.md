@@ -51,11 +51,11 @@ half of the question to divide the class. It's the most important thing this ses
 ```session
 /> sleep 60 &
 /> cat /proc/3/status
-sleep sleep 1 2 3
+sleep sleep 1 4 3
 /> cat /proc/3/regs
 PC=F672 A=06 X=3F Y=03 S=F9 P=34 W=01 U=00 RAM=00 ROM=00
 /> xd /proc/3/mem | head -3
-0000000  00 00 00 3c e0 2e 00 00 00 00 ce da 38 d8 bd 9b  ...<........8...
+0000000  00 00 00 3c e0 2e 00 00 50 03 ce da 38 d8 bd 9b  ...<....P...8...
 0000010  03 d8 3e 86 e0 c7 b1 8f a3 0d e3 8f fe bc 2a fe  ..>...........*.
 0000020  ef ee 50 03 00 00 00 00 00 00 00 00 00 00 00 00  ..P.............
 ```
@@ -91,14 +91,14 @@ say so, and suggest a protection bit for a later Hydra.
 
 **The task.** Measure how long the scheduler lets a task run before it gives another task a turn.
 
-**Notes.** Section 9.3 says there are 200 ticks a second, and that the scheduler decides at each one. The task is
-to show it by experiment. One way is a loop in HyForth that reads the tick count over and over, and counts the
-times it jumps by more than one. A jump means another task ran in between. Run it alone, then with one and then two
-busy programs beside it.
+**Notes.** Section 9.3 says there are 200 ticks a second, and that the scheduler decides at each one. The task is to
+show it by experiment. One way is a loop that reads the tick count over and over, and counts the times it jumps by
+more than one. A jump means another task ran in between. Run it alone, then with one and then two busy programs beside
+it.
 
 **The answer.** For example:
 
-<!-- session --cycles 12000
+<!-- session --cycles 12000 --class none
 -->
 
 ```session
@@ -191,7 +191,7 @@ mount '#P' /grid grid
 
 `sleep`, in task 3, started with a copy of the shell's namespace. The `bind` after it changed only the shell's copy,
 so task 3 doesn't have `/mnt`. To give a program a namespace of its own, change the namespace of the task that
-starts it. Type `rc`, bind in rc, and run the program from there. The program gets rc's copy, and HyForth's is
+starts it. Type `rc`, bind in rc, and run the program from there. The program gets rc's copy, and the shell's is
 untouched, as section 11.5 shows. A program started with `SPAWN_NEWNS` (Appendix K) gets the standard namespace
 instead of a copy.
 

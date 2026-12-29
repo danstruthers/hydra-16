@@ -65,3 +65,12 @@ t13-lab-answers-3.md Lab 23 5 0.7  the manual's section 27.6
 t15-projects.md Project 7 intro 0.7  the Companion's Project 7, and the manual's section 27.6
 t15-projects.md Project 7 intro 19  the Companion's Project 7
 t15-projects.md Project 10 intro 0.5  the program's own (every 0.5 ...)
+t13-lab-answers-3.md Lab 22 1 26.3  a section of the manual
+t13-lab-answers-3.md Lab 22 1 26.1  a section of the manual
+t13-lab-answers-3.md Lab 22 1 26.2  a section of the manual
+t13-lab-answers-3.md Lab 22 1 26.5  a section of the manual
+t13-lab-answers-3.md Lab 22 1 26.9  a section of the manual
+t13-lab-answers-3.md Lab 22 1 26.6  a section of the manual
+t15-projects.md Project 7 intro 10000  $2710
+t15-projects.md Project 7 intro 256  a byte's values
+t15-projects.md Project 9 intro 26  the alphabet's letters

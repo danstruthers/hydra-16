@@ -1,7 +1,8 @@
 # Lab 23. Three Languages
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 17, 19 or 21. Manual: Chapter 27. You need a
-> Hydra, and the Learning chapter of at least one language behind you.
+> **THIS LAB:** An extra, for anyone who wants to compare HyBASIC with the Hydra's other two languages. One lesson,
+> and a second for the extra steps, after Lab 21. Manual: Chapter 27. You need a Hydra. Lab 16 or 18 first makes it
+> easier.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -20,8 +21,8 @@
 
 ### Do
 
-1. Type in the guessing game in your language, as a file in your own directory, and run it. It's in section 27.2, 25.3
-   or 25.4. ✎ Before you play, guess: if you play as well as you can, what's the most guesses a game will ever need?
+1. Type in the guessing game in your language, as a file in your own directory, and run it. It's in section 27.2, 27.3
+   or 27.4. ✎ Before you play, guess: if you play as well as you can, what's the most guesses a game will ever need?
 
 <div class="write"></div>
 
@@ -59,7 +60,8 @@
 
 <div class="write l6"></div>
 
-5. Section 27.6 has a counting race. Run it in all three languages on *your* Hydra. ✎ Write the times.
+5. Section 27.6 has a counting race. Run it in all three languages on *your* Hydra. Type `forth -l` before the
+   HyForth lines, and `hylang` before the hylang ones. ✎ Write the times.
 
 | Language | Time to count to 10,000 | Times slower than the fastest |
 |---|---|---|

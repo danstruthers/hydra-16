@@ -1,7 +1,7 @@
 # Card 4. HyForth
 
-Chapter 21 teaches it, and Appendix A lists every word. The stack diagrams read ( *before* -- *after* ), with the
-top of the stack on the right.
+Chapter 21 teaches it, and Appendix A lists every word. Start it with `forth -l`, and leave with `exit`. The
+stack diagrams read ( *before* -- *after* ), with the top of the stack on the right.
 
 ### The stack
 
