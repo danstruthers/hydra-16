@@ -119,7 +119,7 @@ The **Setup…** button opens the setup panel, where you choose the Hydra's hard
 <figcaption>Figure 2-2. The Setup panel.</figcaption>
 </figure>
 
-* **The board** is a 2.0A, as in this book, or an older 1.8D.
+* **The board** is a 2.0A, as in this book. Leave it so, unless you have an older board (Appendix L).
 * **A Vera X card in slot 0** adds the video card, with its screen, its sound chips and its own SD card.
 * **The Vera X's keyboard and mouse** adds the card's input controller, so the screen takes keys and the mouse.
   The `kdev` driver reads them, between its other jobs.
@@ -250,7 +250,6 @@ The most useful options are:
 | `--view` | Shows the Vera X's screen in a web browser, at http://localhost:8016 |
 | `--sound` | Plays the Hydra's sound through a web browser page |
 | `--modules N` | Fits N RAM modules, from 1 to 15. The emulator fits 3 unless you say, as on one memory card |
-| `--board 1.8D` | Runs an older 1.8D board, at 3.58 MHz, instead of a 2.0A board, at 7.16 MHz |
 | `--rtc unset` | Starts with the time chip not set yet, as on a new board |
 | `--sd FILE` | Puts an SD card image file in the next SD reader |
 | `--pc-dir FOLDER` | Lets the Hydra see a folder on your PC, or an SD card image file, as `/pc` (section 2.5) |
@@ -371,7 +370,7 @@ In about twenty seconds, it builds the kernel and every driver, shell, language 
 images to `hydra-os/bin`:
 
 * `bios_rockwell.bin` and `bios_wdc.bin` are for the kernel ROM. There's one for each kind of serial chip a Hydra
-  can have (section 4.4). The two `bios18` files are for the older boards, 1.8C and 1.8D.
+  can have (section 4.4). The two `bios18` files are for older boards (Appendix L).
 * `prom0.bin`, `prom1.bin` and `prom2.bin` are for the paged ROM chips.
 * `gamerom.bin` is for the game ROM chip, the paged ROM chip that holds the game's code.
 

@@ -1277,8 +1277,6 @@ Setting `SPEED$` changes the speed of HyBASIC's own task, and so of the commands
 tasks keep theirs. The clock, `TIMER` and `SLEEP` keep the same time at both speeds. The speed stays as it was set after
 the program ends, until it's set again or HyBASIC ends.
 
-A 1.8D board has the one speed, 3.58 MHz: there `SPEED$` is always `"slow"`, and setting it changes nothing.
-
 #### Errors
 
 | `ERR` | Message | Cause |

@@ -377,11 +377,3 @@ with HydraOS has more songs, in `/sd/0/songs`.
 A Vera X can play **samples**: recorded sound, as numbers. `play` plays a WAV file of 8 or 16 bits, in mono or
 stereo, at up to 48,828 samples a second. Programs can play samples themselves, through the Vera X's `pcm` and
 `pcmctl` files (Chapter 16).
-
-## 15.9 Audio In, on a 1.8D board
-
-Revision 2.0A of the board has no Audio In, but the 1.8D board has. The **Audio In** header, J29, mixes sound from
-another device in with the Hydra's own. Pin 1 takes one channel, and pin 2 the other. Each goes into the mixer
-through a 10K resistor, as the YM2151's and slot 0's sound do. You must also connect the other device's ground to
-the Hydra's ground. Pin 1 of the I/O header, J27, is one place to do it. Keep the sound at line level, like a PC's
-line output. Never connect a speaker output.

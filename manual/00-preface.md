@@ -131,8 +131,7 @@ Here's what to expect:
 | **A Hydra with no Vera X** | The serial terminal's prompt comes by itself. `ps` lists three fewer tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. So a program you start is task 2 where the book has 3. |
 | **A real Hydra** with more memory cards | Each card adds four RAM modules. With two cards, `free` shows 896 KB for each task. |
 | **A real Hydra** whose clock isn't set | Its clock starts at midnight on January 1, 2000 each time it's switched on. Chapter 11 shows how to set it, under `date`. |
-| **A 1.8D board** | It runs at 3.58 MHz, so the times that programs measure are about twice as long. It has no time chip, so its clock starts at midnight on January 1, 2000 each time. The hardware test's lines for the kernel ROM, the clock and the I²C bus are a little different. |
-| **A 1.8C board** | The same as a 1.8D board. Appendix I.6 lists what to know about it. |
+| **A 1.8C or 1.8D board** | These are earlier revisions of the board. Appendix L has everything that's different on them. |
 | **A real Hydra** with no SD card reader | There's no `/sd/0`. Read section 6.7 before you save anything. |
 | Any Hydra | The numbers that count time are never quite the same twice. These are the `CPU` column of `ps`, and the seconds of `date`. |
 
@@ -162,8 +161,7 @@ matter!
 
 ## About the Hydra-16
 
-The Hydra-16 was designed by Daniel Struthers. His name is on the circuit board, next to the board's revision
-number, **2.0A**. This book describes revision 2.0A of the board and version 2.0 of its operating system,
-**HydraOS**. The same software also runs on two earlier revisions, 1.8C and 1.8D. A 1.8C is the real board it has been
-tried on so far: on a 2.0A it has been tested only in the emulator. Where a 1.8D is different in something you'd do or
-see, a short note says so.
+The Hydra-16 was designed by Daniel Struthers. His name is on the circuit board, next to the board's revision number,
+**2.0A**. This book describes revision 2.0A of the board and version 2.0 of its operating system, **HydraOS**. So far,
+the real board that the software has been tried on is an earlier revision, 1.8C. On a 2.0A it has been tested only in
+the emulator. Appendix L is for anyone with an earlier board.

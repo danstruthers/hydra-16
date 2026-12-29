@@ -16,8 +16,8 @@ node hydra-os/sim/run.js [options]
 |---|---|
 | `-i`, `--interactive` | The terminal is the Hydra's serial console, in real time. Without it, the emulator runs for a while, then prints a report (section 2.4) |
 | `--speed N` | With `-i`, run N times faster than real time. 0 runs as fast as it can |
-| `--cycles N` | Stop at cycle N. Without `-i`, the emulator stops at cycle 30,000,000 if you don't give N. That's about 4.2 seconds of the Hydra's time, or 8.4 on a 1.8D board |
-| `--input TEXT` | Keys to type: `\r` or `\n` is <kbd>RETURN</kbd>, `\t` is <kbd>TAB</kbd>, `\w` waits 4 million cycles. It types one key every 40,000 cycles, from cycle 400,000. On a 1.8D board, all three numbers are half as many. Put three `\w` before the first key, or five on a 1.8D board, so that HydraOS's console is running. The emulator's terminal obeys the Hydra's XON and XOFF, so a long input arrives whole. `manual/tools/capture.js` types a script a line at a time, waiting for each prompt |
+| `--cycles N` | Stop at cycle N. Without `-i`, the emulator stops at cycle 30,000,000 if you don't give N. That's about 4.2 seconds of the Hydra's time |
+| `--input TEXT` | Keys to type: `\r` or `\n` is <kbd>RETURN</kbd>, `\t` is <kbd>TAB</kbd>, `\w` waits 4 million cycles. It types one key every 40,000 cycles, from cycle 400,000. Put three `\w` before the first key, so that HydraOS's console is running. The emulator's terminal obeys the Hydra's XON and XOFF, so a long input arrives whole. `manual/tools/capture.js` types a script a line at a time, waiting for each prompt |
 | `--paste` | Type `--input`'s keys as fast as the serial line takes them. A key that arrives before the last one is read is lost, as on a real Hydra |
 | `--flow none` | The emulator's terminal ignores the Hydra's XON and XOFF (section 13.6). Without this it obeys them, as a terminal set to XON/XOFF does |
 | `--win32-input` | With `-i` in Windows Terminal, let <kbd>CTRL</kbd>-<kbd>TAB</kbd> and <kbd>CTRL</kbd>-<kbd>SHIFT</kbd>-<kbd>TAB</kbd> reach the Hydra. First remove Windows Terminal's own use of those keys from its settings |
@@ -27,11 +27,11 @@ node hydra-os/sim/run.js [options]
 | Option | What it does |
 |---|---|
 | `--modules N` | How many RAM modules are on the memory cards, 1 to 15. If you don't give N, it's the number in the environment variable `HYDRA_MODULES`, or 3 if that isn't set. Three is one card, as on this book's Hydra |
-| `--board B` | The board: `2.0A` or `1.8D`. You get a 2.0A if you don't say. It runs at 7.16 MHz, or 3.58 in slow mode. The older 1.8D runs at 3.58 MHz all the time, and has no time chip |
+| `--board B` | The board: `2.0A`, unless you say `1.8D`, an older one (Appendix L) |
 | `--rtc unset` | The time chip isn't set yet, as a new board's isn't. Without this option, it has your computer's date and time |
 | `--clock MHz` | Another clock than the board's own, to see what a Hydra does at the wrong speed |
-| `--switches BB` | On a 2.0A board, what the switches on J8 make at $FFF4, as a byte in hex. It's `00`, all off, if you don't give it |
-| `--no-j5` | On a 2.0A board, no jumper on J5, so slot 0 works at 3.58 MHz |
+| `--switches BB` | What the switches on J8 make at $FFF4, as a byte in hex. It's `00`, all off, if you don't give it |
+| `--no-j5` | No jumper on J5, so slot 0 works at 3.58 MHz |
 | `--acia wdc` | A WDC W65C51N chip for the serial port, instead of a Rockwell one, and the kernel ROM for it |
 | `--seed N` | The random values that RAM and the registers have at power-up: the same N gives the same values every time |
 | `--bios FILE`, `--prom FILE` | Use other ROM images than HydraOS's own. `--prom`'s FILE is the whole paged ROM, its chips' images one after another |
@@ -129,8 +129,7 @@ itself.
 
 The web emulator (section 2.1) has its choices on its page. It has the buttons **Power cycle**, **Reset**, **Pause**
 and **Sound**, and a choice of speed: **Real time**, **2×**, **4×** or **As fast as it goes**. Its **Setup…** panel
-chooses the board (2.0A or 1.8D), a Vera X, its keyboard and mouse, the clock chip, 1 to 15 RAM modules, and the SD
-cards.
+chooses the board, a Vera X, its keyboard and mouse, the clock chip, 1 to 15 RAM modules, and the SD cards.
 
 ## H.5 The PC tools
 
