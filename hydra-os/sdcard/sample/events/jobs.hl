@@ -1,0 +1,21 @@
+; jobs.hl - several command lines at once, each one's output as it comes, and how they ended
+;   0:/> hylang /sd/0/sample/events/jobs.hl "ls /rom/bin | wc -l" "sleep 1; echo rested" date
+; Each command's output is a stream (sh-open's), and a stream is a source of events: :ready, when there's something to read
+(use "events")
+(def {lines} (if (tail args) (tail args) {"sleep 2; echo slow" "echo quick" "sleep 1; echo between; sleep 2; echo last"}))
+(def {began left} (ticks) (len lines))
+
+(fun {secs} {to-fixed (/ (bit-and (- (ticks) began) 65535) 200) 1})
+(fun {job n line} {on (sh-open line) :ready (fn {s d} {do
+  =(text (read-line s))                         ; NIL: the end
+  (if text
+    (print (format "{} s  {}: {}" (secs) n text))
+    (do
+      (off s :ready)
+      =(status (close s))
+      (set! {left} (1- left))
+      (print (format "{} s  {} ended: {}; {} left" (secs) n (if (error? status) (error-message status) "ok") left))))})})
+
+(dotimes {i (len lines)} (job (1+ i) (nth i lines)))
+(run-events)                                    ; till no stream's left to wait for
+(print "all done")

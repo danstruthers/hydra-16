@@ -17,6 +17,9 @@
 ;   clear-events ( -- )               all undone
 ; Sources that signal themselves, while they're asked for:
 ;   keys ev-press                     a key: its data what key gives
+;   a file's id, ev-ready             something to read there (a pipe, a device, sh-open's), read into ev-buf already: its
+;                                     data how many bytes, 128 at most; 0 at its end (or at an error), the last time.
+;                                     ev-buf is the next one's as soon as another event's word runs
 ;   a note's number, ev-note          the note (1 Ctrl-C, 3 hangup, 16-31 a program's own; true: any).  One nobody's
 ;                                     asked for does what it always does (on-note's word, the program's, has it).  Ctrl-C
 ;                                     is an event only while the program waits: during a word it's THROW -28, and so is a
@@ -24,12 +27,16 @@
 ; A word's THROW is signalled as its source's ev-error (a timer's: the timer), its data the code, if that's asked for
 ; (error-event: the event it was called for, ev-time a timer's); if not, or if it's -28, it's run-events' own.  What a
 ; word leaves on the stack is dropped.  One that's no longer in the dictionary (a MARKER's) isn't called.
+;   Everything has its turn: what's signalled goes in rounds (what's in the queue now, in order), and between two, at a new
+; tick, a timer whose time has come, a key or a file has one; of these, a timer and one of the others in turn.  So a word
+; that signals its own event again (work done a little at a time) keeps nothing else out, nor does a key held down.
 ;   Times are kept as what's left of each, less the ticks gone since they were last looked at, a 16-bit count: a
 ; program that doesn't look for 327 seconds finds its timers late, by their own time at most.
 
 .include "forthlib.inc"
 
-EV_PRESS    = 1                                             ; The events' numbers (2: ev-ready, to come) ...
+EV_PRESS    = 1                                             ; The events' numbers ...
+EV_READY    = 2
 EV_NOTE     = 3
 EV_ERROR    = 4
 EV_TIME     = 5
@@ -56,13 +63,18 @@ TT_PER      = 2                                             ;   its period (0: o
 TT_XT       = 4                                             ;   and as tb's
 TT_ID       = 6
 TT_MAX      = 16 * 8
+RD_MAX      = 15                                            ; What's read, at most: the keys and files (FD_WAIT's 16)
+RD_KEYS     = $FF                                           ; (rd_id's, the keys')
+RD_DRY      = $80                                           ; Its state: nothing there when its count was taken ...
+RD_END      = $40                                           ;   its end's come (or an error)
+BUF_SIZE    = 128
 NAP         = TICK_HZ                                       ; The most ticks to sleep at once
 STACK_MIN   = $60                                           ; The 6502's stack pointer a run may begin at, at least
 
 .assert tmp2 = tmp + 2 && tmp3 = tmp + 4, error, "events.s: tmp, tmp2 and tmp3 aren't together"
 
 .data
-heard:      .byte       1, 0, 0                             ; FD_WAIT's list: one file, KEY?'s, and its server's count
+rd_n:       .byte       0                                   ; What's read: how many ...
 tb_n:       .byte       0                                   ; The words' end in tb ...
 rn:         .byte       TB_RUNS                             ;   and the runs'
 last_n:     .word       $00FF                               ; The last number given (a word's, a timer's: $0100 on)
@@ -85,7 +97,18 @@ stopped:    .res        1                                   ; <> 0: stop-events
 broke:      .res        1                                   ; <> 0: a Ctrl-C is in the queue
 hooked:     .res        1                                   ; <> 0: a note's asked for, note_xt ours ...
 note_old:   .res        2                                   ;   and what it was
-no_keys:    .res        1                                   ; Bit 7: no key's asked for
+rd_id:      .res        RD_MAX                              ; What's read, as tb asks for it (src_list): each one's fileid,
+rd_st:      .res        RD_MAX                              ;   its state, its server's count
+rd_cnt:     .res        RD_MAX
+rd_keep:    .res        RD_MAX                              ; (src_list's: still asked for)
+rd_last:    .res        1                                   ; The one that had its turn last, and how many are left to try
+rd_c:       .res        1
+heard:      .res        1 + 2 * RD_MAX                      ; FD_WAIT's list
+blind:      .res        1                                   ; (hear's: <> 0, one that can't be waited for)
+round:      .res        1                                   ; The queue's end as this round began
+busy:       .res        1                                   ; Bit 7: there's more in the queue (no waiting)
+timer_was:  .res        1                                   ; <> 0: a timer had the last turn of the timers, keys, files
+ev_buf:     .res        BUF_SIZE
 .code
 
 ; ---- The names
@@ -108,6 +131,14 @@ keys:                                                       ; ( -- source ): the
             HEADER      "ev-press", 0
 evpress:
             CONSTCODE   EV_PRESS
+
+            HEADER      "ev-ready", 0
+evready:
+            CONSTCODE   EV_READY
+
+            HEADER      "ev-buf", 0
+evbuf:                                                      ; ( -- c-addr ): where a file's bytes are, in its word
+            CONSTCODE   ev_buf
 
             HEADER      "ev-note", 0
 evnote:
@@ -150,7 +181,21 @@ onevent:                                                    ; ( xt source event 
             clc
             adc         #8
             sta         tb_n
-            jmp         hook
+            jsr         hook
+            lda         tmp                                 ; (A file that had ended: read again)
+            cmp         #EV_READY
+            bne         @done
+            ldy         rd_n
+@file:
+            dey
+            bmi         @done
+            lda         rd_id,y
+            cmp         tmp2
+            bne         @file
+            lda         #0
+            sta         rd_st,y
+@done:
+            rts
 
 full:
             lda         #E_NOMEM
@@ -307,8 +352,9 @@ asked:
 ; ---- Notes: while one's asked for, on-note's word is ours (note_xt), and the program's own (note_old) has those that
 ; aren't.  The core calls it at the next word interpreted or loop step; a run's loop does, too
 
-; As what's asked for has changed.  Keeps .X
+; As what's asked for has changed.  Keeps .X, tmp, tmp2
 hook:
+            jsr         src_list
             ldy         #0
 @word:
             cpy         tb_n
@@ -907,6 +953,9 @@ run_begin:
             sec
             sbc         #8
             sta         rn
+            phy
+            jsr         hook                                ; (It might have waited for a note, a file)
+            ply
             bra         @old
 @first:
             stz         stopped
@@ -926,7 +975,12 @@ run_begin:
             clc
             adc         #8
             sta         rn
+            lda         tb + TB_FLAGS,y                     ; (Only a wait asks for something)
+            and         #RUN_WAIT
+            beq         :+
             jmp         hook
+:
+            rts
 @deep:
             ldx         xsave
 @deep_x:
@@ -943,17 +997,26 @@ run:
             sec
             sbc         #8
             sta         rn
+            tay
+            lda         tb + TB_FLAGS,y
+            and         #RUN_WAIT | RUN_GOT
+            beq         :+
             jsr         hook
+:
             jmp         throw
 
 ; ( -- ): one event after another, till it's over
 steps:
             lda         stopped
-            bne         @over
+            beq         :+
+            rts
+:
             ldy         rn
             lda         tb + TB_FLAGS - 8,y
             and         #RUN_GOT
-            bne         @over
+            beq         :+
+            rts
+:
             bit         intr                                ; A note?
             bpl         @queue
             bvs         @break
@@ -980,7 +1043,27 @@ steps:
 @queue:
             ldy         qh
             cpy         qn
-            beq         @idle
+            bne         :+
+            jmp         @idle
+:
+            cpy         round                               ; (The round over, and a new tick: the others' turn)
+            bne         @take
+            lda         qn
+            sta         round
+            stx         xsave
+            jsr         TICKS
+            ldx         xsave
+            cmp         last
+            beq         @again
+            lda         #$80
+            sta         busy
+            jsr         look
+            stz         cnt
+            jsr         hear
+            bra         @others
+@again:
+            ldy         qh
+@take:
             phx
             ldx         #0
 :
@@ -1004,69 +1087,67 @@ steps:
 @given:                                                     ; Its time over?
             ldy         rn
             lda         tb + TB_FLAGS - 8,y
-            bpl         steps
+            bpl         :+
             jsr         look
             jsr         left
-            bcs         steps
+            bcc         @over
+:
+            jmp         steps
 @over:
             rts
 
-@idle:                                                      ; Nothing signalled: a key?
-            lda         #EV_PRESS
-            sta         tmp
-            stz         tmp + 1
-            lda         #<tb
-            sta         tmp2
-            lda         #>tb
-            sta         tmp2 + 1
-            jsr         asked
-            ror         no_keys
-            bmi         @time
-            jsr         keyq
-            lda         dlo,x
-            inx
-            tay
-            beq         @time
-            jsr         key
-            lda         dlo,x
-            sta         g + 4
-            stz         g + 5
-            inx
-            lda         #EV_PRESS
-            sta         g
-            stz         g + 1
-            lda         #<tb
-            sta         g + 2
-            lda         #>tb
-            sta         g + 3
-            stz         g + 6
-            stz         g + 7
-            bra         @give
-
-@time:                                                      ; A timer's time?
+@idle:                                                      ; Nothing signalled
+            stz         busy
+            sty         round
+@others:                                                    ; A timer's turn, or a key's, a file's
+            lda         timer_was
+            bne         @read
+            lda         tt_n
+            beq         @read
+            jsr         look
+            jsr         due
+            bcs         @timer
+@read:
+            stz         timer_was
+            jsr         read_one
+            bcc         :+
+            jmp         @give
+:
             jsr         flush
             jsr         look
             lda         #NAP
             sta         cnt
             lda         tt_n
             beq         @none
+            jsr         due
+            bcs         @timer
+            bit         busy
+            bmi         @more
             lda         tt + TT_LEFT + 1
-            bmi         @timer
             bne         @wait
             lda         tt + TT_LEFT
-            beq         @timer
             cmp         #NAP
             bcs         @wait
             sta         cnt
             bra         @wait
 @timer:
+            inc         timer_was
             jsr         timed
-            bra         @given
+            jmp         @given
+@more:
+            jmp         @again
 @none:                                                      ; No timer: can anything come?
-            bit         no_keys
-            bpl         @wait
+            bit         busy
+            bmi         @more
             lda         hooked
-            beq         @over
+            bne         @wait
+            ldy         rd_n
+:
+            dey
+            bmi         @end
+            lda         rd_st,y
+            cmp         #RD_END
+            beq         :-
 @wait:                                                      ; Asleep (cnt ticks at most) till something may have
             ldy         rn
             lda         tb + TB_FLAGS - 8,y
@@ -1081,31 +1162,296 @@ steps:
             sta         cnt
 :
             bit         intr                                ; (One that's just come: not slept over)
-            bmi         @awake
-            stx         xsave
-            bit         no_keys
-            bmi         @sleep
-            lda         kq_fd                               ; A key's asked for: or till something has happened at
-            bmi         @blind                              ;   the console since this last looked (FD_WAIT: its
-            sta         heard + 1                           ;   count is from before the look above, so a key since
-            LDR         r0, heard                           ;   then isn't missed; and what's happened may be
-            lda         cnt                                 ;   another's: the next look says)
-            ldx         #0
-            jsr         FD_WAIT
-            bra         @woken
-@blind:                                                     ; (No console to be had: a look each tick)
-            lda         #1
-            bra         :+
-@sleep:
-            lda         cnt
+            bmi         :+
+            jsr         hear
 :
-            ldx         #0
-            jsr         SLEEP
-@woken:
-            ldx         xsave
-@awake:
             jmp         steps
 @end:
+            rts
+
+; Has the first timer's time come?  OUT: C = 1 yes.  (There is one)
+due:
+            lda         tt + TT_LEFT + 1
+            bmi         @yes
+            ora         tt + TT_LEFT
+            beq         @yes
+            clc
+            rts
+@yes:
+            sec
+            rts
+
+; ---- What's read: the keys and the files.  Each is read (READ_NOW) till there's nothing there, then waited for with
+; FD_WAIT, whose counts are from before the reads: what comes since ends the wait
+
+; rd's list as tb asks for it now: those there already as they were, the new ones to be read.  Keeps .X, tmp, tmp2
+src_list:
+            phx
+            ldx         rd_n
+@clear:
+            dex
+            bmi         :+
+            stz         rd_keep,x
+            bra         @clear
+:
+            ldy         #0
+@word:
+            cpy         tb_n
+            bcs         @runs
+            jsr         @want
+            jsr         y_8
+            bra         @word
+@runs:
+            ldy         #TB_RUNS
+@run:
+            cpy         rn
+            bcs         @cut
+            lda         tb + TB_FLAGS,y
+            and         #RUN_WAIT
+            beq         :+
+            jsr         @want
+:
+            jsr         y_8
+            bra         @run
+@cut:
+            ldx         #0                                  ; (The rest moved down)
+            ldy         #0
+@each:
+            cpx         rd_n
+            bcs         @end
+            lda         rd_keep,x
+            beq         :+
+            lda         rd_id,x
+            sta         rd_id,y
+            lda         rd_st,x
+            sta         rd_st,y
+            lda         rd_cnt,x
+            sta         rd_cnt,y
+            iny
+:
+            inx
+            bra         @each
+@end:
+            sty         rd_n
+            plx
+@no:
+            rts
+@want:                                                      ; (tb's at .Y: one that's read?  Keeps .Y)
+            lda         tb + TB_EV + 1,y
+            bne         @no
+            lda         tb + TB_EV,y
+            cmp         #EV_PRESS
+            beq         @press
+            cmp         #EV_READY
+            bne         @no
+            lda         tb + TB_SRC + 1,y                   ; (Any file's: those there are)
+            bne         @no
+            lda         tb + TB_SRC,y
+            bra         @have
+@press:
+            lda         tb + TB_SRC,y
+            and         tb + TB_SRC + 1,y
+            cmp         #$FF
+            beq         @have
+            lda         tb + TB_SRC,y
+            cmp         #<tb
+            bne         @no
+            lda         tb + TB_SRC + 1,y
+            cmp         #>tb
+            bne         @no
+            lda         #RD_KEYS
+@have:
+            ldx         rd_n
+:
+            dex
+            bmi         @new
+            cmp         rd_id,x
+            bne         :-
+            inc         rd_keep,x
+            rts
+@new:
+            ldx         rd_n
+            cpx         #RD_MAX
+            bcs         @no
+            sta         rd_id,x
+            stz         rd_st,x
+            stz         rd_cnt,x
+            lda         #1
+            sta         rd_keep,x
+            inc         rd_n
+            rts
+
+; Something read, the next after the last one's first: its event g.  OUT: C = 1 yes.  Keeps .X
+read_one:
+            ldy         rd_n
+            sty         rd_c
+@each:
+            dec         rd_c
+            bmi         @none
+            ldy         rd_last
+            iny
+            cpy         rd_n
+            bcc         :+
+            ldy         #0
+:
+            sty         rd_last
+            lda         rd_st,y
+            bne         @each
+            lda         rd_id,y
+            cmp         #RD_KEYS
+            beq         @keys
+            LDR         r0, ev_buf
+            LDR         r1, BUF_SIZE
+            lda         rd_id,y
+            stx         xsave
+            jsr         READ_NOW
+            ldx         xsave
+            bcs         @error
+            cmp         #0
+            beq         @end
+@file:
+            sta         g + 4
+            stz         g + 5
+            ldy         rd_last
+            lda         rd_id,y
+            sta         g + 2
+            stz         g + 3
+            lda         #EV_READY
+            bra         @have
+@error:
+            cmp         #E_INTR                             ; (A note: read again, when it's been seen to)
+            beq         @none
+            cmp         #E_AGAIN
+            beq         @dry
+@end:
+            ldy         rd_last
+            lda         #RD_END
+            sta         rd_st,y
+            lda         #0
+            bra         @file
+@dry:
+            ldy         rd_last
+            lda         #RD_DRY
+            sta         rd_st,y
+            bra         @each
+@none:
+            clc
+            rts
+@keys:
+            jsr         keyq
+            lda         dlo,x
+            inx
+            tay
+            beq         @dry
+            jsr         key
+            lda         dlo,x
+            sta         g + 4
+            stz         g + 5
+            inx
+            lda         #<tb
+            sta         g + 2
+            lda         #>tb
+            sta         g + 3
+            lda         #EV_PRESS
+@have:
+            sta         g
+            stz         g + 1
+            stz         g + 6
+            stz         g + 7
+            sec
+            rts
+
+; cnt ticks at most (0: only a look), till something has happened where any of rd's are: they're to be read again (what's
+; happened may be another's: the read says).  Keeps .X
+hear:
+            stx         xsave
+            stz         blind
+            ldy         #0
+            ldx         #0
+@put:
+            cpy         rd_n
+            bcs         @go
+            lda         rd_st,y
+            cmp         #RD_END
+            beq         @next
+            lda         rd_id,y
+            cmp         #RD_KEYS
+            bne         :+
+            lda         kq_fd
+            bpl         :+
+            inc         blind                               ; (No console to be had: a look each tick)
+            bra         @next
+:
+            sta         heard + 1,x
+            lda         rd_cnt,y
+            sta         heard + 2,x
+            inx
+            inx
+@next:
+            iny
+            bra         @put
+@go:
+            lda         blind
+            beq         :+
+            lda         cnt
+            beq         :+
+            lda         #1
+            sta         cnt
+:
+            txa
+            lsr
+            sta         heard
+            beq         @sleep
+            LDR         r0, heard
+            lda         cnt
+            ldx         #0
+            jsr         FD_WAIT
+            bcc         @woken
+            cmp         #E_INTR
+            beq         @done
+            inc         blind                               ; (More servers than it can wait for: the same)
+            lda         cnt
+            beq         @fresh
+            lda         #1
+            sta         cnt
+@sleep:
+            lda         cnt
+            beq         @slept
+            ldx         #0
+            jsr         SLEEP
+@slept:
+            lda         blind
+            beq         @done
+            bra         @fresh
+@woken:
+            ora         blind
+            beq         @done
+@fresh:                                                     ; Their counts, and nobody dry
+            ldy         #0
+            ldx         #0
+@each:
+            cpy         rd_n
+            bcs         @done
+            lda         rd_st,y
+            cmp         #RD_END
+            beq         @skip
+            lda         #0
+            sta         rd_st,y
+            lda         rd_id,y
+            cmp         #RD_KEYS
+            bne         :+
+            lda         kq_fd
+            bmi         @skip
+:
+            lda         heard + 2,x
+            sta         rd_cnt,y
+            inx
+            inx
+@skip:
+            iny
+            bra         @each
+@done:
+            ldx         xsave
             rts
 
 ; Has the run any of its time left?  OUT: C = 1 yes; .Y = rn

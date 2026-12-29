@@ -13,8 +13,9 @@ standard C (stdio, files, `malloc`, `printf`, `system`, `signal`, conio) works o
 4. [Building it](#building-it)
 5. [Which C library](#which-c-library): a copy of its own, or the one in the ROM
 6. [Running it](#running-it)
-7. [The multitasking demos](#the-multitasking-demos)
-8. [How C reaches the system](#how-c-reaches-the-system)
+7. [Events](#events)
+8. [The multitasking demos](#the-multitasking-demos)
+9. [How C reaches the system](#how-c-reaches-the-system)
 
 ---
 
@@ -33,6 +34,7 @@ to take anywhere.  In the table, (base) marks what's in `base/sdk/c`; a program 
 | `include/hydracalls.h` (base) | Every system call's address, error code and constant, each with `HY_` before its name.  Made from `base/spec/` by the build, kept in Git: never edit it |
 | `include/snd.h` | Sound: the YM2151 and the Vera X's PSG through the sound driver: claims, patches, notes, volumes, bends, drums, waveforms, MML, songs |
 | `include/vera.h` | The Vera X: the bitmap and drawing on it, VRAM, the palette, sprites, frames, the mouse; the chip claimed and its registers; `hydra_tgi`, cc65's TGI's driver |
+| `include/event.h` | [Events](#events): keys, files, times and the program's own signals, each its function, waited for all at once |
 | `include/num.h`, `numdefs.h` | The Hydra's numbers ([below](#numbers)) |
 | `include/asm.h`, `asmdefs.h` | The asm library: `dis_insn` (an instruction disassembled), symbol files (`lbl_load` ...) |
 | `include/dice.h` | Dice for games: a die and dice summed, with a modifier, open-ended dice, the best (or worst) of several rolls, and the random numbers they're rolled with (xorshift32, as hylang's and HyForth's; `rseed` seeds them): danlang's `lib/dice.dl` in C |
@@ -41,8 +43,8 @@ to take anywhere.  In the table, (base) marks what's in `base/sdk/c`; a program 
 | `hydra.cfg` (base) | The link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
 | `hydra-rom.cfg`, `lib/hydra-rom.lib` | The link, and the library, for a program that uses the C library in the paged ROM ([below](#which-c-library)).  The build makes both, from `clib.def`: they're in `bin/sdk/c`, not in the sources |
 | `clib.def` | What of the library is in the paged ROM, and at which addresses |
-| `lib/` | The library's sources, in both folders, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c`, `hyspawn.c` and `hyspeed.c` the rest, and `hyregs.c` the registers they share |
-| `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `ctest`, `ntest`, `harn` (a character made and a blow struck at it: `harn.h`), and the multitasking demos |
+| `lib/` | The library's sources, in both folders, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c`, `hyspawn.c`, `hyspeed.c` and `hywait.c` the rest, and `hyregs.c` the registers they share |
+| `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `ctest`, `ntest`, `harn` (a character made and a blow struck at it: `harn.h`), `stamp` ([events](#events)), and the multitasking demos |
 
 ---
 
@@ -264,6 +266,58 @@ As an assembly program is run ([assembly](assembly.md#running-it)): copy it to a
 name if it's in `.` or a `bin`.  The samples are on the SD card (`bin/sdcard.img`): `/sd/0/sample/c/hello you`,
 `echo hi | /sd/0/sample/c/upper`, `/sd/0/sample/c/keys`, `/sd/0/sample/c/tones`; `cd /ram; /sd/0/sample/c/ctest a 'b c'` runs the
 library's test.
+
+---
+
+## Events
+
+`event.h` is for a program that waits for several things at once, as [hylang's](../06-languages/hylang.md#events) and
+[HyForth's](../06-languages/hyforth.md#events) events do.  It says which function has what, then `ev_run` calls each as its event
+comes, one at a time, and sleeps in between, using no CPU.  This is a clock, till `q`:
+
+```
+#include <stdio.h>
+#include <event.h>
+
+static unsigned seconds;
+
+#pragma warn (unused-param, off)
+static void tick (int timer)
+{
+    printf ("%u ", ++seconds);
+}
+
+static void typed (int key)
+{
+    if (key == 'q') {
+        ev_stop ();
+    }
+}
+
+int main (void)
+{
+    ev_every (HY_TICK_HZ, tick);
+    ev_keys (typed);
+    ev_run (EV_FOREVER);
+    return 0;
+}
+```
+
+| Function | Does |
+| :--- | :--- |
+| `ev_keys (f)` | `f (key)` at each key, raw; `ev_keys (0)`: no more |
+| `ev_file (fd, f)` | `f (fd, buf, n)` when there's something to read from `fd` (a pipe, a device's file): `n` bytes in `buf`, 128 at most.  The last time, `n` is 0 (its end) or -1 (an error), and `fd` is `f`'s to close.  `f` 0: no more |
+| `ev_after (ticks, f)`, `ev_every (ticks, f)` | `f (timer)` once, that long from now, or again and again, never later for a slow one: the timer, or -1 |
+| `ev_cancel (timer)` | That timer, no more |
+| `ev_signal (f, data)` | `f (data)`, after what's been signalled before |
+| `ev_run (ticks)` | They're called as they come, for `ticks` at most (`EV_FOREVER`; 0: what's there now): 1 when `ev_stop` ended it; 0 when the time's over, or nothing more can come |
+
+There's room for 8 files, 8 timers and 16 signals; one more gives -1, and `errno` is `ENOMEM`.  A function that signals itself
+again, to do its work a little at a time, keeps nothing else out.  What's been printed is seen before each wait.  The sample
+`stamp` puts the time before each line of a pipe: `{echo one; sleep 1; echo two} | /sd/0/sample/c/stamp`.
+
+Under it are the kernel's two calls, in `hydra.h` for any program on the base: `hy_fd_wait` (`FD_WAIT`) and `hy_read_now`
+(`READ_NOW`); [files](../03-base/files.md#waiting-for-several-files) has how they go together.
 
 ---
 

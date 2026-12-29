@@ -56,6 +56,24 @@ int __fastcall__ hy_sleep_ticks (unsigned ticks);           /* Up to 32767 ticks
 int __fastcall__ hy_sleep_until (unsigned tick);            /* Till the tick count is tick (at most 32767 ahead;
                                                             **   one passed: at once), for steady timing */
 void hy_yield (void);                                       /* Let the other tasks run */
+
+/* Waiting for several files at once, and a time (docs/03-base/files.md; HydraOS's event.h is made on these) */
+
+struct hy_waitlist {
+    unsigned char   n;                  /* How many files, 0-16 ... */
+    struct {
+        unsigned char   fd;             /*   and for each its fd, and its server's event count as last seen */
+        unsigned char   count;
+    } f[16];
+};
+
+int __fastcall__ hy_fd_wait (struct hy_waitlist* list, unsigned ticks);     /* Wait till something has happened at one
+                                                            **   of their servers since those counts: 1, the new
+                                                            **   ones in list; 0: ticks went by (0: only look;
+                                                            **   0xFFFF: no limit); -1 (EINTR: a note).  Look (for
+                                                            **   the counts), read each till it's EAGAIN, wait */
+int __fastcall__ hy_read_now (int fd, void* buf, unsigned n);  /* read(), of what's there now: -1, EAGAIN, if there's
+                                                            **   nothing yet; 0: the end */
 unsigned char __fastcall__ hy_speed (unsigned char speed);  /* This task's speed, HY_SPEED_FAST or HY_SPEED_SLOW (or
                                                             **   HY_SPEED_ASK: unchanged): what it was, to put back.
                                                             **   What it starts has its speed.  A 1.8D board's is

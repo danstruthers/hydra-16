@@ -1,0 +1,47 @@
+; events.hl - hylang's side of the events' benchmarks (events.fs is HyForth's, events.bas BASIC's: the same story in each).
+; hylang events.hl [name...]: each of them (all, if none's named), a line for each,
+;   ev hylang NAME COUNT TICKS
+; how many events it gave, and the ticks they took (200 a second).  load: the library's loading; round: one signalled and
+; run, a time; burst: 20 signalled, then run; unasked: 20 that nobody asked for; fan: one event's 8 handlers; wide: one of
+; 24 sources; chain: each signalled by the one before; timed: timers, 8 at a time; pending: round's, 8 timers waiting
+; meanwhile; waits: an await for each; lines: a file's lines by :ready; pipe: a command's.
+; sim/measure/evbench.js runs them and compares them (and measures what a program can't: the keys, the CPU asleep).
+
+(def {ev.only} (tail args))
+(fun {ev.want name} {or (nil? ev.only) (elem? name ev.only)})
+(fun {ev.say name n t0} {print (format "ev hylang {} {} {}" name n (bit-and (- (ticks) t0) 32767))})
+(def {ev.t0} (ticks))
+(use "events")
+(if (ev.want "load") (ev.say "load" 1 ev.t0))
+
+(def {ev.n} 0)
+(fun {ev.nop s d} {NIL})
+(fun {ev.count s d} {set! {ev.n} (1+ ev.n)})
+; What's to be there first (not timed), then what's timed, given how many
+(fun {ev.bench name n before f} {if (ev.want name)
+  (do (before) (f 1) =(t0 (ticks)) (f n) (ev.say name n t0) (clear-events)) NIL})
+(fun {ev.rounds n} {dotimes {i n} (signal :a :x i) (run-events)})
+(fun {ev.bursts n} {dotimes {i (div n 20)} (dotimes {j 20} (signal :a :x j)) (run-events)})
+(fun {ev.on-a} {on :a :x ev.nop})
+
+(ev.bench "round" 400 ev.on-a ev.rounds)
+(ev.bench "burst" 800 ev.on-a ev.bursts)
+(ev.bench "unasked" 800 (fn {} {NIL}) ev.bursts)
+(ev.bench "fan" 200 (fn {} {dotimes {i 8} (on :a :x (fn {s d} {NIL}))}) ev.rounds)
+(ev.bench "wide" 300 (fn {} {do (dotimes {i 23} (on i :x ev.nop)) (ev.on-a)}) ev.rounds)
+(ev.bench "chain" 400 (fn {} {on :a :x (fn {s d} {if (> d 1) (signal :a :x (1- d)) NIL})})
+  (fn {n} {do (signal :a :x n) (run-events)}))
+(ev.bench "timed" 160 (fn {} {NIL}) (fn {n} {dotimes {i (div n 8)} (dotimes {j 8} (after 0 (fn {} {NIL}))) (run-events)}))
+(ev.bench "pending" 400 (fn {} {do (ev.on-a) (dotimes {i 8} (after (+ 100 i) (fn {} {NIL})))})
+  (fn {n} {dotimes {i n} (signal :a :x i) (run-events 0)}))
+(ev.bench "waits" 150 (fn {} {start {while T (await :a :x)}}) ev.rounds)
+
+(fun {ev.lines} {do
+  (write-file "/ram/ev.txt" (str-join (map (fn {i} {format "line {} of the file, long enough to be one\n" i}) (range 50)) ""))
+  (set! {ev.n} 0)})
+(fun {ev.read s} {do
+  (on s :ready (fn {s d} {if (read-line s) (set! {ev.n} (1+ ev.n)) (do (off s :ready) (close s))}))
+  (run-events)})
+(if (ev.want "lines") (do (ev.lines) =(t0 (ticks)) (ev.read (open "/ram/ev.txt" :read)) (ev.say "lines" ev.n t0)))
+(if (ev.want "pipe") (do (ev.lines) =(t0 (ticks)) (ev.read (sh-open "cat /ram/ev.txt")) (ev.say "pipe" ev.n t0)))
+(print "ev hylang done")

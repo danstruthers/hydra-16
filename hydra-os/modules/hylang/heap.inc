@@ -424,9 +424,10 @@ cell_alloc:
             sec
             rts
 
-; After a collection, banks more while fewer of the cell heap's pages are free than are used: a collection's work
-; is what's live, so with as much free again it costs each cell made about the same, however much is live (the
-; library's, as hylang starts, half its first two banks; a big program's, many banks).  Its failure doesn't matter
+; After a collection, banks more while the cell heap's free pages are fewer than three times those used: a collection's
+; work is what's live, so with that much free it costs each cell made a third of what as much free again would, and the
+; same however much is live (the library's, as hylang starts, half its first two banks; a big program's, many banks).
+; The banks are the task's own, and nobody else's while they're spare.  Its failure doesn't matter
 maybe_grow:
             lda         cell_banks
             cmp         #16
@@ -438,9 +439,15 @@ maybe_grow:
             sec
             sbc         #IMM_PAGES
             sec
-            sbc         free_pages                          ; (The pages used)
+            sbc         free_pages                          ; (The pages used, three times)
+            sta         ht
+            asl
+            bcs         :+
+            adc         ht
+            bcs         :+
             cmp         free_pages
             bcc         @rts
+:
             jsr         spare_cell_bank
             bcc         maybe_grow
 @rts:

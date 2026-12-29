@@ -343,6 +343,10 @@ result is the same, and prints a table of their times by kind ([how fast](06-lan
 `--quick` uses the small sizes; `--only NAME,...` and `--kind KIND,...` pick some.  On the board:
 `forth /sd/0/bench/bench.fs`, `hylang /sd/0/bench/bench.hl`, `basic /sd/0/bench/bench.bas`.
 
+`node sim/measure/evbench.js` does the same for the languages' events: the cycles of a signal and its handler, a timer, a line of
+a command's, a key from the serial port to its handler, and what a program that only waits takes of the CPU.  `--json FILE` keeps
+the numbers, `--vs FILE` compares with them, and `--tree DIR` runs another checkout's build.
+
 ### Tools for development
 
 | Tool | What it does |

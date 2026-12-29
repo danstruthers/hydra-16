@@ -35,6 +35,8 @@ hydra-os/tests/forth/** -text
 hydra-os/tests/hylang/** -text
 # hylang's own checks (hydra-os/tests/hyhydra): LF, as the suite's files beside them on the card
 hydra-os/tests/hyhydra/** -text
+# The events' tests' programs (hydra-os/tests/events), in each language: LF, as the card has them
+hydra-os/tests/events/** -text
 # BASIC's suite (hydra-os/tests/basic): LF, its programs and scripts as BASIC reads them from the card, its outputs as
 # BASIC writes them (trailing spaces and all)
 hydra-os/tests/basic/** -text
