@@ -369,6 +369,7 @@ In `hydra-os/pc/`, but the two for cards, which are the base's, in `base/tools/`
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
 | `hysong.js` | The score language into a ZSM song (and a VGM, to hear on the PC) |
 | `png2bmx.js` | A PNG into a BMX picture, for the grid's pages: `node pc/png2bmx.js in.png out.bmx --bpp 2 --width 320` (1, 2, 4 or 8 bits a pixel; `--dither` for photographs) |
+| `hybase.js` | **A HyBase database on the PC**: made, filled from text, read by the names the Hydra will have for it, and checked ([below](#hybasejs-databases)).  The Hydra's own driver is still to come ([the plan](design/plans/HYBASE.md)) |
 | `lib/` | What they share, and the emulator uses too: `pcfs.js`, `/pc`'s file server; `gridfs.js`, `/grid`'s; `ninep.js`, 9P; `p9bridge.js`; `pcproto.js`, the frames on the line |
 
 ### hydrapc.js: the terminal and /pc
@@ -446,6 +447,31 @@ again before writing; it **refuses** the disk the system is on, one smaller than
 unmounted), an administrator on macOS (`/dev/disk4`).  `--dry-run` shows what it would do.  On Windows it takes the card
 offline for the write; where Windows can't do that, it locks the card's drive letter instead, so close any window that
 shows the card first.
+
+### hybase.js: databases
+
+```
+$ node pc/hybase.js make school.hdb school.txt                   # a new database, from text; or empty, with no text
+$ node pc/hybase.js load school.hdb students more.txt name,grade # records from a file: a line each, a tab between columns
+$ node pc/hybase.js ls school.hdb students/grade=90..:name,grade # what a name says
+$ node pc/hybase.js dump school.hdb                              # all of it, as text: what make takes
+$ node pc/hybase.js check school.hdb                             # whether it's sound
+```
+
+The text `make` takes is commands, then each table's records (a tab between columns):
+
+```
+table students name:text grade:number year:number
+index students grade
+
+load students
+ann	95	2
+bob	72.5	1
+```
+
+A name is what it will be under `/db/school` on the Hydra ([the plan](design/plans/HYBASE.md#names) has them all):
+`students/ann` is a record, `students/grade=90..` the keys of those at 90 or above, `students/:` the whole table.  Put quotes
+round a name with a `*` in it.  The key `half/day` is `half%2Fday` in a name.
 
 ---
 

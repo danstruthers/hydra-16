@@ -40,6 +40,7 @@ const rules = [
   ['hydra-os/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['hydra-os/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
   ['hydra-os/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
+  ['hydra-os/tests/hybase.js', ['word:hybaseChanges', 'word:hybaseRest']],
   ['hydra-os/tests/numtest.js', ['word:numtest']],
   ['hydra-os/tests/gridhost.js', ['word:gridOf']],
   ['hydra-os/tests/fatimg.js', ['word:fatImage']],
@@ -105,6 +106,7 @@ const rules = [
   ['hydra-os/pc/hydra9p.js', ['word:p9Tool']],                 // (9P's client for Windows: its test's steps)
   ['hydra-os/pc/hysong.js', ['sound', 'word:hysong']],
   ['hydra-os/pc/png2bmx.js', ['word:toolChecks']],
+  ['hydra-os/pc/hybase.js', ['word:hybaseChanges', 'word:hybaseRest']],
   ['hydra-os/pc/gridhost.js', ['word:gridhostcheck', 'word:gridOf']],
   [/^hydra-os\/pc\/package.*\.json$/, ['none']],
   ['hydra-os/pc/', ['pc', 'word:pcHost', 'word:p9Host']],
@@ -186,6 +188,8 @@ const CASES = [
   ['hydra-os/tests/hylang/x.hl', { has: ['hysuite1'], not: [] }],
   ['hydra-os/tests/bmx.js', { has: ['png2bmx', 'surf-pic', 'surf-pic-bad', 'surf-pic-stop', 'surf-pic-more'], not: ['boot', 'surf-code'] }],
   ['hydra-os/pc/png2bmx.js', { has: ['png2bmx'], not: ['boot', 'surf'] }],
+  ['hydra-os/tests/hybase.js', { has: ['hybase-pc', 'hybase-check'], not: ['boot', 'pc'] }],
+  ['hydra-os/pc/hybase.js', { has: ['hybase-pc', 'hybase-check'], not: ['boot', 'pc'] }],
   ['hydra-os/tests/numtest.js', { has: ['numbers'], not: ['boot'] }],
   ['hydra-os/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['basic'] }],
   ['hydra-os/sdk/idml/text.idml', { has: ['textsurf-tour', 'textsurf-tour-code', 'surf-gallery'], not: ['boot', 'surf'] }],

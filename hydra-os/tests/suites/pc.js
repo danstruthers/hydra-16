@@ -8,6 +8,7 @@ const hydrafs = require('../../../base/tools/hydrafs.js');
 const { createXmodemPeer } = require('../../sim/lib/xmpeer.js');
 const { gridOf } = require('../gridhost.js');               // (/grid's hosts, no network)
 const { bmxOf, read: readBmx, toolChecks } = require('../bmx.js');         // (surf's pictures, and the PC tool that makes them)
+const { hybaseChanges, hybaseRest } = require('../hybase.js');                 // (HyBase's databases on the PC)
 const { VT } = require('../../../base/sim/lib/vt.js');
 const { typed, expected, inTurn, pcReport, ROM_BIN, SDCARD, clockOf, shellCard, hylangCard, CARD_DIR, imageCard } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
@@ -1966,6 +1967,16 @@ module.exports = {
       name: 'png2bmx', what: 'pc/png2bmx.js, a PNG as a BMX picture: every kind of PNG, interlaced or not; the colours chosen; its size; what it refuses (tests/bmx.js)',
       init: 'init', cycles: 3e6, expect: ['POST ok'],
       check() { return toolChecks(); },
+    },
+    {
+      name: 'hybase-pc', what: 'pc/hybase.js, a HyBase database on the PC: 10,000 random changes and 500 questions against a plain list, sound after each hundred, and what isn\'t saved never in the file (tests/hybase.js)',
+      init: 'init', cycles: 3e6, expect: ['POST ok'],
+      check() { return hybaseChanges(); },
+    },
+    {
+      name: 'hybase-check', what: 'pc/hybase.js: each kind of damage found by its check, which never fails itself; its names, what it refuses, a full database, its command line (tests/hybase.js)',
+      init: 'init', cycles: 3e6, expect: ['POST ok'],
+      check() { return hybaseRest(); },
     },
     {
       name: 'surf-files', what: 'a host\'s folders in surf: a folder\'s files, their sizes and dates, in 80 columns and in 40; a picture opened from the list by a click, and back; u, to the host\'s top; a copy kept of one that can\'t be shown, and of a picture that\'s chosen',

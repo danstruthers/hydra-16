@@ -1,8 +1,8 @@
 ## **HyBase: a database that is a folder tree**
 
-*A plan* (28 December 2026): approved, and [its questions](#decide) decided; step 1 begun.  Times marked *measured* are the emulator's, with C
-programs; the emulator adds no write delay of the card's own, so a real card is slower.  The rest are estimates, and
-the steps check them.  2.0A is the board at 7.16 MHz; 1.8 is a 1.8C or 1.8D.
+*A plan* (28 December 2026): approved, and [its questions](#decide) decided; step 1 done.  Times marked *measured* are
+the emulator's, with C programs; the emulator adds no write delay of the card's own, so a real card is slower.  The rest
+are estimates, and the steps check them.  2.0A is the board at 7.16 MHz; 1.8 is a 1.8C or 1.8D.
 
 **In short:**
 
@@ -68,7 +68,8 @@ several writers at the same moment (one at a time).
 ```
 
 * A table's name starts with a letter and isn't `ctl`, `log`, `new` or `ask`, so it can't be taken for a transaction or
-  for one of the files.  `/db`'s databases follow the same rule.
+  for one of the files.  `/db`'s databases follow the same rule.  After the letter come letters, digits, `_` and `-`, 15
+  characters in all; so with a column's name.  A table has 32 columns at most.
 * **A table's folder lists its records and nothing else**, each once, in the order of their keys.  Questions can be
   opened but aren't listed, so `ls`, `tar` and `walk` see each record once.
 * `mount '#h' /n/x school` puts one database alone anywhere: the mount's spec is the database's name, so that name is 8
@@ -121,7 +122,8 @@ students/:                                the whole table, every column
 | `name=an*` | Text that starts with `an` |
 | `grade=` | Every record that has a grade |
 
-* **The comma is "and".**  "Or" is two questions.
+* **The comma is "and".**  "Or" is two questions.  A question in a question's folder is "and" too: `grade=90../year=2` is
+  `grade=90..,year=2`.  So a view answers questions, as a table does.
 * **The first condition gives the order**, when its column is the key or has an index.  Without an index the answer is
   the same records in the key's order, found by looking at all of them.  So an index changes speed and order, never which
   records come.
@@ -260,7 +262,12 @@ is searched where it lies.  Page numbers are 16 bits: 65,536 pages, 32 MB.
 | 144 | 364 | Free (0) |
 | 508 | 4 | A checksum of the rest (CRC-32) |
 
-The roots are in the header, so a save doesn't rewrite the design to say where a table's root went.
+The roots are in the header, so a save doesn't rewrite the design to say where a table's root went.  A generation's header
+is in page 0 if it's even, in page 1 if it's odd.  A root of 0 is a tree with nothing in it, so there's never an empty leaf.
+
+**The design is a table like the others** (tree 0), a record for each column, by `students/00`, `students/01` and so on.  Its
+columns are that key, the column's name, its kind (0 text, 1 number), and a tree: the table's own for column `00`, for another
+its index's, or nothing.
 
 **Every other page is a node of a B+tree:**
 
@@ -279,7 +286,11 @@ The roots are in the header, so a save doesn't rewrite the design to say where a
   Nothing is `$FF`.  Columns missing at the end are nothing, so adding a column rewrites no record.
 * **An index's cell**: the column's value, then the record's key.
 * **A branch's cell**: the shortest start of a key that tells the two sides apart (text; a number whole), and a page.
-* **A record is 240 bytes at most**, so two always fit a page, and every page but a branch is a leaf.
+* **A record is 240 bytes at most**, so two always fit a page, and every page but a branch is a leaf.  A leaf cell's length
+  counts all of it, the length byte too.
+* **A value in a column with an index is 63 bytes at most**, as a key is: an index's cell has both, and so has a branch's.
+* **Text with nothing in it is nothing**, so there's one way to say it: a line `town=` takes the town away.
+* **Two numbers that are equal are one key.**  The record of `0.5` is found by `1/2`, and keeps the form it was first written in.
 
 **There's no list of free pages in the file.**  The driver makes a map of the pages in use (8K, a bit each: one RAM bank) as it
 opens a database, by reading the branches alone, since they name every leaf.  5,000 records of 50 bytes are some 800 pages
@@ -394,6 +405,9 @@ Each is a commit of its own, with its tests; "done" is what must be so before th
 checks the Hydra's files against.
 *Done:* 10,000 random changes against a plain list in memory, `check` clean after each hundred; a file with each kind of
 damage (a page used twice, keys out of order, a bad header) found by `check`.
+*It is* (28 December 2026; tests `hybase-pc` and `hybase-check`), and more: 500 random questions answered as the list answers them,
+and, before each save, the file still the database as it was last saved.  What it settled is in sections [2](#tree),
+[3](#names) and [9](#file).  A dump is `ctl`'s commands and then each table's records, so `make` takes one.
 
 **Step 2: a driver that reads.**  `hybase` with `/db`, `ctl` (`open`, `close`), tables' folders, records, and values by key.
 The page cache, the trees' search, the map of pages in use.  Two things are proved first, before the rest is written:
@@ -477,4 +491,4 @@ The user's answers (28 December 2026):
    inside and outside its own would wait for itself for good.
 2. **Each record keeps its time and version**, 6 bytes: `ls -l` has its dates, and a program can see that a record has
    changed.
-3. **Step 1 is started.**
+3. **Step 1 is started** (and since done).
