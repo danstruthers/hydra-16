@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 250" font-family="Arial, Helvetica, sans-serif" font-size="13">
+  <rect width="720" height="250" fill="#fff"/>
+  <rect x="150" y="14" width="410" height="222" rx="6" fill="#f7f6f0" stroke="#111" stroke-width="1.5"/>
+  <text x="355" y="34" text-anchor="middle" font-weight="bold">Inside U27, a GAL</text>
+  <g stroke="#111" stroke-width="1.6" fill="none">
+    <path d="M130 65 H330 V104 H400"/><path d="M130 100 H310 V116 H400"/><path d="M130 135 H400 V128"/>
+    <path d="M130 170 H220 M253 170 H350 V141 H400"/><path d="M130 205 H220 M253 205 H370 V154 H400"/>
+    <path d="M462 129 H490 M523 129 H590"/>
+  </g>
+  <!-- NOT gates -->
+  <g stroke="#111" stroke-width="1.6" fill="#cfe0f7"><path d="M220 157 L246 170 L220 183 Z"/><circle cx="250" cy="170" r="4"/><path d="M220 192 L246 205 L220 218 Z"/><circle cx="250" cy="205" r="4"/>
+    <path d="M490 116 L516 129 L490 142 Z"/><circle cx="520" cy="129" r="4"/>
+    <!-- AND -->
+    <path d="M400 92 H425 A37 37 0 0 1 425 166 H400 Z" fill="#f7dfa8"/></g>
+  <text x="422" y="134" text-anchor="middle" font-weight="bold">AND</text>
+  <text x="233" y="152" text-anchor="middle" font-size="11">NOT</text><text x="503" y="110" text-anchor="middle" font-size="11">NOT</text>
+  <g text-anchor="end" font-weight="bold"><text x="124" y="69">PHI2</text><text x="124" y="104">RWB</text><text x="124" y="139">A15</text><text x="124" y="174">A14</text><text x="124" y="209">A13</text></g>
+  <g fill="#b8321f" font-weight="bold"><text x="162" y="60">1</text><text x="162" y="95">1</text><text x="162" y="130">1</text><text x="162" y="165">0</text><text x="162" y="200">0</text>
+    <text x="290" y="165">1</text><text x="290" y="200">1</text><text x="470" y="122">1</text><text x="542" y="122">0</text></g>
+  <text x="596" y="126" font-weight="bold">pin 16, nWOE</text><text x="596" y="142">to the memory</text><text x="596" y="158">cards</text>
+</svg>

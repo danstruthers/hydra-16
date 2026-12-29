@@ -31,6 +31,7 @@ These sources make their own events, while they have a handler:
 | Source and event | Comes | Data |
 |---|---|---|
 | `keys ev-press` | At a key | The key, as `key` gives it |
+| *fileid* `ev-ready` | When there's something to read there: a pipe, a device's file, the output of `sh-open`'s command | How many bytes have been read, into `ev-buf`; 0 at the end or at an error, the last time |
 | *n* `ev-note` | When the task gets note *n*: 1 is <kbd>CTRL</kbd>-<kbd>C</kbd>, 3 a hangup, 4 an alarm, 16 to 31 programs' own | 0 |
 | *source* `ev-error` | When a handler of *source*'s has failed; a timer's source is the timer | The throw code |
 
@@ -38,7 +39,7 @@ These sources make their own events, while they have a handler:
 
 | Message | Cause |
 |---|---|
-| `out of memory` | There are 24 handlers already |
+| `out of memory` | There are 24 handlers already; or 14 files, besides the keys |
 
 #### Notes
 
@@ -49,7 +50,7 @@ A word that has been forgotten, with a `marker`, isn't called.
 
 #### See also
 
-`run-events`, `signal`, `every`, `keys`, `on-note`; section 20.10.
+`run-events`, `signal`, `every`, `keys`, `on-note`; section 22.10.
 
 #### Example
 
@@ -84,6 +85,10 @@ signal   ( data source event -- )
 
 `signal` puts an event at the end of the queue. It doesn't call the handlers: `run-events` and `await-event` do, when they come to
 it. An event that nobody has asked for is dropped then.
+
+The queue is taken in **rounds**: what is waiting now, in order, and then what those events' handlers have signalled. Between two
+rounds, at each new tick (5 ms), a timer whose time has come, a key or a file has its turn. So a handler that signals its own event
+again, to do a long job a piece at a time, keeps nothing else waiting.
 
 #### Errors
 
@@ -161,8 +166,8 @@ clear-events     ( -- )
 #### Description
 
 `run-events` takes the events from the queue, in order, and calls each one's handlers. When the queue is empty it waits for the next
-key, note or timer. While it waits, it uses no processor time. It ends when a handler has said `stop-events`, or by itself, when
-nothing more can come: nothing is in the queue, and there's no timer and no handler for a key or a note.
+key, file, note or timer. While it waits, it uses no processor time. It ends when a handler has said `stop-events`, or by itself, when
+nothing more can come: nothing is in the queue, there's no timer, and no handler for a key, a note or a file that hasn't ended.
 
 `run-events-for` does the same for *ms* milliseconds at most. With *ms* `true` (-1), there's no limit.
 
@@ -181,7 +186,7 @@ A handler's error is `run-events`' own, unless its source has a handler for `ev-
 
 #### See also
 
-`on-event`, `every`, `await-event`; section 20.10.
+`on-event`, `every`, `await-event`; section 22.10.
 
 ## await-event
 
@@ -219,6 +224,43 @@ One used inside another's handler ends first: the outer one goes on when the inn
 /> ' say-ready 200 after drop
 /> true 1 ready await-event . .
 -1 42
+```
+
+## ev-ready, ev-buf
+
+Events; in the `events` library (`lib events`).
+
+#### Stack
+
+```text
+ev-ready   ( -- event )
+ev-buf     ( -- c-addr )
+```
+
+#### Description
+
+`ev-ready` is the event of an open file that has something to read; the source is its *fileid*. It's for files that a program waits
+for: a pipe, a device's file, or the output of a command that `sh-open` started.
+
+What has come is read before the handler is called. The event's data is the number of bytes, 128 at most, and they're at `ev-buf`.
+A piece can begin and end in the middle of a line. The next file's bytes go in the same place, so a handler uses them, or copies them,
+before it ends.
+
+At the end of the file, or if reading it fails, the data is 0. That's the last time. The file is still open, and is the program's to
+close.
+
+#### See also
+
+`sh-open`, `on-event`, `await-event`; section 22.10.
+
+#### Example
+
+```session
+/> lib events
+/> : got ( file n -- ) dup . if drop ev-buf 3 type else close-file drop then ;
+/> s" echo one; sleep 1; echo two" sh-open  ' got over ev-ready on-event  drop constant job
+/> run-events  job wait
+4 one4 two0
 ```
 
 ## keys, ev-press, ev-note, ev-error, ev-time, error-event

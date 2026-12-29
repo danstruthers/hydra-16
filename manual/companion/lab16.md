@@ -1,7 +1,8 @@
 # Lab 16. HyForth: The Stack
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 19, sections 19.1 to 19.6.
-> You need a Hydra at its `/>` prompt. That prompt *is* HyForth.
+> **THIS LAB:** An extra, for anyone who wants a second language. One lesson, and a second for the extra steps, after
+> Lab 3. Manual: Chapter 21, sections 21.1 to 21.6. You need a Hydra. HyForth is a language and a shell, like your
+> HyBASIC. Type `forth -l` to start it. The prompt is `/>` there too. Type `exit` to go back to HyBASIC.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 

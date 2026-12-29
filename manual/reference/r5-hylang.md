@@ -38,7 +38,8 @@ Function.` The entries do not repeat these for every function.
 argument does not run: the error is its result. So an error travels outward through every expression that
 contains it until `try` catches it or it reaches the prompt. `(error "text")` makes one.
 
-**Numbers** are those of Chapter 18: integers of up to 255 bytes (614 digits), exact fractions, decimals, complex numbers.
+**Numbers** are those of Chapter 20: integers of up to 255 bytes (614 digits), exact fractions, decimals, complex
+numbers.
 
 Each entry says what kind of thing it describes: a special form, a function, a function of the library,
 which is written in hylang itself and loaded as hylang starts, or one of the Hydra's libraries, which a
@@ -74,7 +75,7 @@ reciprocal, 1 over it. `(+)` is 0.
 
 #### Description
 
-The arithmetic is exact (Chapter 18). An integer has as many digits as it needs. A division that does not come
+The arithmetic is exact (Chapter 20). An integer has as many digits as it needs. A division that does not come
 out whole gives a fraction in its lowest terms, never a rounded decimal, and decimals add and multiply without
 error: `(+ 0.1 0.2)` is exactly 0.3. A result is given in the simplest kind that holds it: a fraction and a
 decimal make a fraction, and a result with no fractional part is an integer, so `(* 1.5 2)` is 3.
@@ -597,7 +598,7 @@ A question or an answer can have 8,184 characters.
 
 #### See also
 
-`on`, `grid-talk`; sections 17.11 and 22.10.
+`on`, `grid-talk`; sections 19.11 and 24.10.
 
 ## any?, all?
 
@@ -751,7 +752,7 @@ A function: the base that numbers are read and written in.
 #### Arguments
 
 *b*
-: A base, as a string: one of Chapter 18's base names, such as `"d"` (decimal), `"x"` (hex), `"b"` (binary) or
+: A base, as a string: one of Chapter 20's base names, such as `"d"` (decimal), `"x"` (hex), `"b"` (binary) or
   `"o"` (octal), or a radix such as `"#16r"`.
 
 #### Result
@@ -777,7 +778,7 @@ A number written with a prefix (`#xFF`, `#b101`) is read in its own base whateve
 
 #### See also
 
-`hex`, `bin`, `to-str`, `val`; sections 18.3 to 18.9.
+`hex`, `bin`, `to-str`, `val`; sections 20.3 to 20.9.
 
 #### Example
 
@@ -893,7 +894,7 @@ takes creates.
 #### Description
 
 These are the system's `BIND`, `MOUNT` and `UNMOUNT` calls, and work as rc's `bind`, `mount` and `unmount`
-commands do (Chapter 9 of the manual explains namespaces, and Chapter 2 of this book has the commands'
+commands do (Chapter 11 of the manual explains namespaces, and Chapter 2 of this book has the commands'
 entries).
 
 The namespace is this task's. Programs that hylang starts afterward see the same tree; the shell that
@@ -977,7 +978,7 @@ for ever: -1 is all ones. That is why `(bit-not 0)` is -1 and `(bit-not 5)` is -
 
 #### See also
 
-`shl`, `shr`, `bit?`, `lo`, `hi`, `hex`, `bin`; section 18.10.
+`shl`, `shr`, `bit?`, `lo`, `hi`, `hex`, `bin`; section 20.10.
 
 #### Example
 
@@ -1460,7 +1461,7 @@ A library, loaded with `(use "clock")`: setting the clock, and the clock chip.
 #### Description
 
 Reading the clock needs no library: `time`, `date` and `date-parts` are always there. This one writes
-`/dev/time` and reads `/dev/rtc` (section 17.5).
+`/dev/time` and reads `/dev/rtc` (section 19.5).
 
 #### Errors
 
@@ -1470,7 +1471,7 @@ Reading the clock needs no library: `time`, `date` and `date-parts` are always t
 
 #### See also
 
-`time`, `date`, `seconds-of`; section 17.5.
+`time`, `date`, `seconds-of`; section 19.5.
 
 #### Example
 
@@ -1712,7 +1713,7 @@ A library, loaded with `(use "cons")`: the console's windows.
 
 #### Description
 
-The library works through the console's files in `/dev` (Chapters 10 and 13). The cut buffer is shared by
+The library works through the console's files in `/dev` (Chapters 12 and 15). The cut buffer is shared by
 all the windows: what one program puts there, <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>Y</kbd> pastes into another.
 
 `raw-on` lasts until `raw-off`: while it is on, the prompt's own line editing is off too, so a program must
@@ -1720,7 +1721,7 @@ turn it off before it ends. For single keys, `key` is simpler, and looks after t
 
 #### See also
 
-`key`, the `screen` library; the command `new-window` (Chapter 2 of this book); Chapter 10.
+`key`, the `screen` library; the command `new-window` (Chapter 2 of this book); Chapter 12.
 
 #### Example
 
@@ -1844,7 +1845,7 @@ These are the pieces to use for a device that has no library of its own, and the
 
 #### See also
 
-`sys`, `read-file`, `write-file`; Chapter 12.
+`sys`, `read-file`, `write-file`; Chapter 14.
 
 #### Example
 
@@ -1979,7 +1980,7 @@ A library, loaded with `(use "disk")`: the disks.
 
 #### Description
 
-The library works through the files of `/dev/sd` (Chapter 14). `df` gives a program the numbers that the `df`
+The library works through the files of `/dev/sd` (Chapter 16). `df` gives a program the numbers that the `df`
 command prints.
 
 #### Errors
@@ -1990,7 +1991,7 @@ command prints.
 
 #### See also
 
-Chapter 14; the commands `df`, `fsck`, `mkfs` and `label` (Chapter 2 of this book).
+Chapter 16; the commands `df`, `fsck`, `mkfs` and `label` (Chapter 2 of this book).
 
 #### Example
 
@@ -2284,7 +2285,7 @@ $name
 
 #### Description
 
-The environment is this task's own set of variables (section 17.7). hylang starts with a copy of the
+The environment is this task's own set of variables (section 19.7). hylang starts with a copy of the
 environment of the shell that started it, and the programs it starts get a copy of its own: so `setenv` is
 how a setting is passed down to a program run with `run` or `sh`. Nothing set here goes back up to the
 shell.
@@ -3015,7 +3016,7 @@ number in the current base.
 #### Description
 
 A pair of braces with a base name between them, such as `{x}` or `{b}`, is a place for a number, which is
-written in that base whatever the base setting is. The names are Chapter 18's, and a radix such as `{#16r}`
+written in that base whatever the base setting is. The names are Chapter 20's, and a radix such as `{#16r}`
 is one too. The braces cannot hold anything else: there are no widths and no positions. To set a value to a
 width, pad it first with `str-pad-left`.
 
@@ -3111,7 +3112,7 @@ A text from someone else can do no more than its scope allows. If it matters tha
 
 #### See also
 
-`seal`, `new-scope`, `pause`, `read`, `repr`; section 22.14.
+`seal`, `new-scope`, `pause`, `read`, `repr`; section 24.14.
 
 #### Example
 
@@ -3337,7 +3338,7 @@ A library, loaded with `(use "gpio")`: the eight pins of the I/O header J27, and
 
 #### Description
 
-The library works through the files of `/dev/gpio` (section 17.2 has the pins, the cautions about what may
+The library works through the files of `/dev/gpio` (section 19.2 has the pins, the cautions about what may
 be connected to them, and the files themselves). Every pin is an input when the Hydra starts, and an input
 with nothing connected reads 1.
 
@@ -3360,7 +3361,7 @@ its level, or `:in`.
 
 #### See also
 
-Section 17.2; the `dev` library; `sleep`.
+Section 19.2; the `dev` library; `sleep`.
 
 #### Example
 
@@ -3445,7 +3446,7 @@ A page with no form in it can't be answered.
 
 #### See also
 
-`answer`, `seal`, `freeze`, `new-scope`; section 26.10.
+`answer`, `seal`, `freeze`, `new-scope`; section 28.10.
 
 #### Example
 
@@ -4219,7 +4220,7 @@ A library, loaded with `(use "i2c")`: the I²C bus on the I/O header.
 
 #### Description
 
-The library works through the files of `/dev/i2c` (section 17.3). Each read or write is one transaction on
+The library works through the files of `/dev/i2c` (section 19.3). Each read or write is one transaction on
 the bus. With a register size set, the register's number is sent first, and a read follows it with a
 repeated start, which is what most chips with registers expect.
 
@@ -4234,7 +4235,7 @@ The settings are the bus's, not the program's: they stay as they are left.
 
 #### See also
 
-Section 17.3; the `gpio` and `dev` libraries.
+Section 19.3; the `gpio` and `dev` libraries.
 
 #### Example
 
@@ -5253,7 +5254,7 @@ scope, they are a way out of it.
 
 #### See also
 
-`thaw`, `prompt`, `load`, `read`; section 22.13.
+`thaw`, `prompt`, `load`, `read`; section 24.13.
 
 #### Example
 
@@ -5595,6 +5596,10 @@ several, which are called in the order they were given.
 `signal` puts an event at the end of the queue; it calls nothing itself. If *default* is given, it's called after the handlers when there are
 none, or when one of them gave `T`. That lets a library do something by itself unless the program says no.
 
+The queue is taken in **rounds**: what is waiting now, in order, and then what those events' handlers have signalled. Between two
+rounds, every 4 ticks (20 ms), a timer whose time has come, a key or a stream has its turn. So a handler that signals its own event
+again, to do a long job a piece at a time, keeps nothing else waiting.
+
 These make their own events, while they have a handler:
 
 | Source and event | Comes | Data |
@@ -5621,7 +5626,7 @@ A second <kbd>CTRL</kbd>-<kbd>C</kbd>, while the first still waits to be handled
 
 #### See also
 
-`run-events`, `every`, `start`, `on-note`; section 22.9.
+`run-events`, `every`, `start`, `on-note`; section 24.9.
 
 #### Example
 
@@ -5764,12 +5769,12 @@ A library, loaded with `(use "pc")`: is the PC's file server there?
 #### Description
 
 `/pc` is a folder, or a disk image, on the PC at the other end of the serial cable, served by the PC tool
-(section 9.9). Its files are ordinary files: `read-file`, `ls`, `open` and the rest work on them, and need no
+(section 11.9). Its files are ordinary files: `read-file`, `ls`, `open` and the rest work on them, and need no
 library. This one function lets a program find out, before it tries, whether the tool is running.
 
 #### See also
 
-`exists?`, `ls`; section 9.9.
+`exists?`, `ls`; section 11.9.
 
 ## peek, poke, peek-word, poke-word
 
@@ -6018,7 +6023,7 @@ A library, loaded with `(use "proc")`: a look inside any task, and this task's o
 
 #### Description
 
-The library reads the files of `/proc` (section 17.8). With `ps` and `task-info`, which are always there, it
+The library reads the files of `/proc` (section 19.8). With `ps` and `task-info`, which are always there, it
 is what a program needs to watch another: the debugger `db` reads the same files.
 
 The registers and the memory of the kernel's task and of the drivers can't be read.
@@ -6033,7 +6038,7 @@ The registers and the memory of the kernel's task and of the drivers can't be re
 
 #### See also
 
-`ps`, `task-info`, `pid`, `peek`; section 17.8.
+`ps`, `task-info`, `pid`, `peek`; section 19.8.
 
 #### Example
 
@@ -6103,7 +6108,7 @@ are no quicker for it: they are called from evaluated code, and evaluated too.
 
 #### See also
 
-`start`, `await`, `freeze`, `new-scope`; section 22.12.
+`start`, `await`, `freeze`, `new-scope`; section 24.12.
 
 #### Example
 
@@ -6992,7 +6997,7 @@ A handler that fails ends it, and the error is its value, unless there's a handl
 
 #### See also
 
-`on`, `every`, `start`; section 22.9.
+`on`, `every`, `start`; section 24.9.
 
 ## save
 
@@ -7078,7 +7083,7 @@ A library, loaded with `(use "screen")`: the terminal's cursor, colours and clea
 
 #### Description
 
-Each writes one of the terminal's control sequences to standard output (section 13.7 lists them), so they
+Each writes one of the terminal's control sequences to standard output (section 15.7 lists them), so they
 work on the Hydra's console, in any of its windows, and on a PC's terminal alike. They act on the window
 hylang is writing to.
 
@@ -7087,7 +7092,7 @@ should finish with `(plain)` and `(cursor-on)`.
 
 #### See also
 
-`write`, `key`, the `cons` library; section 13.7.
+`write`, `key`, the `cons` library; section 15.7.
 
 #### Example
 
@@ -7152,7 +7157,7 @@ file.
 
 #### See also
 
-`freeze`, `thaw`, `grid-talk`; section 22.15.
+`freeze`, `thaw`, `grid-talk`; section 24.15.
 
 #### Example
 
@@ -7279,7 +7284,7 @@ or a write must stay inside one bank.
 
 #### Description
 
-A **segment** is a piece of the Hydra's shared RAM (section 17.9). Unlike a task's own banks, a segment can
+A **segment** is a piece of the Hydra's shared RAM (section 19.9). Unlike a task's own banks, a segment can
 be attached by any task that knows its number, so it is how two programs share a large amount of data
 without copying it through a pipe: one creates the segment and passes its number, as an argument or in a
 file, and both attach it. A segment lasts while any task has it attached, or while it has a name in
@@ -7299,7 +7304,7 @@ already; any other attaches it with `seg-attach`.
 
 #### See also
 
-`bank-alloc`, `free`; section 17.9.
+`bank-alloc`, `free`; section 19.9.
 
 #### Example
 
@@ -7656,7 +7661,7 @@ A library, loaded with `(use "snd")`: notes and sounds from the YM2151 and, with
 
 #### Description
 
-The library works through the sound driver's files, `/dev/snd` and `/dev/sndctl` (Chapter 15 describes the
+The library works through the sound driver's files, `/dev/snd` and `/dev/sndctl` (Chapter 17 describes the
 driver, its channels, the patches and MML). Each function gives `NIL` unless the table says otherwise.
 
 A note sounds until it is ended: `snd-note`, a `sleep`, and `snd-off` make one note of a chosen length.
@@ -7675,7 +7680,7 @@ A channel a program has claimed is its own until it is released or the program e
 
 #### See also
 
-Chapter 15; section 22.6; the command `play` (Chapter 2 of this book).
+Chapter 17; section 24.6; the command `play` (Chapter 2 of this book).
 
 #### Example
 
@@ -7774,7 +7779,7 @@ A library, loaded with `(use "spi")`: the sixteen SPI devices.
 
 #### Description
 
-The library works through the files of `/dev/spi` (section 17.4). A device with nothing connected sends back
+The library works through the files of `/dev/spi` (section 19.4). A device with nothing connected sends back
 `$FF`, 255, for every byte.
 
 One program at a time can use a device, and a device that is an SD card the system has started can't be used
@@ -7790,7 +7795,7 @@ this way at all: the error is `busy`.
 
 #### See also
 
-Section 17.4; section 14.2; the `dev` library.
+Section 19.4; section 16.2; the `dev` library.
 
 #### Example
 
@@ -8061,7 +8066,7 @@ A handler can't wait, but it can hold a `start` that does.
 
 #### See also
 
-`on`, `run-events`, `pause`, `sleep`; section 22.11.
+`on`, `run-events`, `pause`, `sleep`; section 24.11.
 
 #### Example
 
@@ -8884,7 +8889,7 @@ A time is a plain number, so times are compared with `<` and subtracted with `-`
 seconds. A file's `:mtime`, from `stat`, is a time of the same kind.
 
 The Hydra's clock starts at the beginning of 2000 each time it is switched on, unless it has a clock chip or
-its time has been set (section 17.5): so on a board without one, `(time)` is the number of seconds since it
+its time has been set (section 19.5): so on a board without one, `(time)` is the number of seconds since it
 was started.
 
 #### Errors
@@ -9380,7 +9385,7 @@ sprites and mouse.
 
 #### Description
 
-The library works through the video driver's files in `/dev/vid` (Chapter 16), and needs a Vera X card; the
+The library works through the video driver's files in `/dev/vid` (Chapter 18), and needs a Vera X card; the
 emulator has one when it is started with `--vera`. Each function gives `NIL` unless it says otherwise.
 
 The bitmap lies under the console's text, so the prompt, and whatever a program prints, stay on the screen
@@ -9401,7 +9406,7 @@ drawing.
 
 #### See also
 
-Chapter 16; section 22.7; the `screen` and `cons` libraries.
+Chapter 18; section 24.7; the `screen` and `cons` libraries.
 
 #### Example
 
@@ -9526,7 +9531,7 @@ empty file.
 #### Description
 
 The file is opened, written and closed in the one call. Devices are files, so this is also how a command is
-sent to a device's control file (Chapter 12 of the manual).
+sent to a device's control file (Chapter 14 of the manual).
 
 The values' text can be 8,184 bytes at most in one call, as any string can. With more, nothing is written, and a file
 that is there stays as it was. Write a long list in parts, with `append-file`, or to an open stream with `print-to`.

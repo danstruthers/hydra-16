@@ -203,14 +203,14 @@ Wait for a child to end, and take its exit status.  A child that has ended alrea
 
 | | |
 | :-- | :-- |
-| **In** | r0 = the program's path (through the namespace: /bin/NAME; or #m/NAME, a module in the paged ROM); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0; .A = flags (SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_FDMAP, SPAWN_NOENV, SPAWN_STOPPED, SPAWN_RUN, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP) |
+| **In** | r0 = the program's path (through the namespace: /bin/NAME; or #m/NAME, a module in the paged ROM); r1 = its arguments (zero-terminated strings, an empty one after the last: ARGS_LONG bytes at most), or 0; .A = flags (SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_FDMAP, SPAWN_NOENV, SPAWN_STOPPED, SPAWN_RUN, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP) |
 | **Out** | .A = the new task (SPAWN_RUN: this one, if the program ran in it) |
-| **Errors** | E_NOENT (no such file), E_NOEXEC (not a program this kernel runs), E_NOTASK (no free task), E_TOOBIG (the arguments), E_INVAL (the map), E_MFILE, E_INTR (and what else OPEN and READ give) |
+| **Errors** | E_NOENT (no such file), E_NOEXEC (not a program this kernel runs), E_NOTASK (no free task), E_TOOBIG (the arguments: past ARGS_LONG, or more than the program has room for), E_INVAL (the map), E_MFILE, E_INTR (and what else OPEN and READ give) |
 | **Waits** | yes |
 | **HyForth** | `sys-spawn ( r0 r1 .A r2 -- .A ior )` |
 | **hylang** | `sys-spawn r0=s r1=args? .A=n? r2=map? -> .A` |
 
-Start a program in a task of its own.  SPAWN opens the file and reads its HYX2 header (HX_*): a module of the paged ROM (HF_INPLACE: #m's files) runs in place, in its bank (the module directory's of its name); any other program is read into the new task's RAM at its load address ($0800), by the task itself as it starts, and its BSS cleared (one that can't be read ends at once, with the error as its exit code).  It starts at its entry point with r0 pointing to its arguments (at TASK_ARGS: the list), its name the header's.  Its fds: the caller's 0, 1 and 2; or with SPAWN_FDMAP, the map's: a count (SPAWN_FDS at most), then for each of the child's fds from 0 the caller's fd that becomes it ($FF, or a closed one: closed).  Each shares the caller's channel and offset; the rest are closed.  Its parent is the caller, which can WAIT for it.  It's in the caller's note group unless SPAWN_NEWGROUP starts one (its number: the child's), and it shares the caller's namespace unless SPAWN_NEWNS gives it an empty one.  Its environment is a copy of the caller's (SPAWN_NOENV: empty).  SPAWN_STOPPED: it's stopped at its entry point, for the debugger (TASKSTEP; /proc/N/ctl's step, or start).  A bank program (HF_BANK) is loaded into a RAM bank of its task's own and runs there.  SPAWN_RUN, for a caller that waits for the program at once: a bank program that may run in place (not HF_TASK) runs in this task (RUN, with the map and RUN_LEND as given) before SPAWN returns, and the task given back is this one, whose WAIT gives the program's exit status; any other program, or with SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_NOENV or SPAWN_STOPPED, starts in a task of its own as ever.  rc runs a simple command this way.
+Start a program in a task of its own.  SPAWN opens the file and reads its HYX2 header (HX_*): a module of the paged ROM (HF_INPLACE: #m's files) runs in place, in its bank (the module directory's of its name); any other program is read into the new task's RAM at its load address ($0800), by the task itself as it starts, and its BSS cleared (one that can't be read ends at once, with the error as its exit code).  It starts at its entry point with r0 pointing to its arguments: at TASK_ARGS, a list of ARGS_MAX bytes or fewer; a longer one in its own memory, past its data (its break then starts after them; a C program's, above its stack; a bank program's, at $0800).  So a program reads them from r0.  Its name is the header's.  Its fds: the caller's 0, 1 and 2; or with SPAWN_FDMAP, the map's: a count (SPAWN_FDS at most), then for each of the child's fds from 0 the caller's fd that becomes it ($FF, or a closed one: closed).  Each shares the caller's channel and offset; the rest are closed.  Its parent is the caller, which can WAIT for it.  It's in the caller's note group unless SPAWN_NEWGROUP starts one (its number: the child's), and it shares the caller's namespace unless SPAWN_NEWNS gives it an empty one.  Its environment is a copy of the caller's (SPAWN_NOENV: empty).  SPAWN_STOPPED: it's stopped at its entry point, for the debugger (TASKSTEP; /proc/N/ctl's step, or start).  A bank program (HF_BANK) is loaded into a RAM bank of its task's own and runs there.  SPAWN_RUN, for a caller that waits for the program at once: a bank program that may run in place (not HF_TASK) runs in this task (RUN, with the map and RUN_LEND as given) before SPAWN returns, and the task given back is this one, whose WAIT gives the program's exit status; any other program, or with SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_NOENV or SPAWN_STOPPED, starts in a task of its own as ever.  rc runs a simple command this way.
 
 ### GETPID
 
@@ -441,7 +441,7 @@ The variables of an environment, one at a time, in the order they were made.
 
 | | |
 | :-- | :-- |
-| **In** | .A = a task ($FF: this one); .X = what: TR_ARGS (its arguments: ARGS_MAX bytes), TR_CWD (its current directory: PATH_MAX + 1 bytes), TR_ENV (its environment's first variables, whole, and a 0: ENV_SIZE bytes at most), TR_FRAME (its state and the frame it left as it was switched out: TF_SIZE bytes, TF_*) or TR_ENVAT (part of its environment), or TR_FD (its fd r2: FI_SIZE bytes, FI_*); r0 = a buffer that big; r1 = TR_ENVAT's count (the most it copies); r2 = TR_ENVAT's offset, or TR_FD's fd |
+| **In** | .A = a task ($FF: this one); .X = what: TR_ARGS (its arguments, a long list's first: ARGS_MAX bytes), TR_CWD (its current directory: PATH_MAX + 1 bytes), TR_ENV (its environment's first variables, whole, and a 0: ENV_SIZE bytes at most), TR_FRAME (its state and the frame it left as it was switched out: TF_SIZE bytes, TF_*) or TR_ENVAT (part of its environment), or TR_FD (its fd r2: FI_SIZE bytes, FI_*); r0 = a buffer that big; r1 = TR_ENVAT's count (the most it copies); r2 = TR_ENVAT's offset, or TR_FD's fd |
 | **Out** | the bytes in the buffer; .A/.X = TR_ENVAT's: the environment's bytes in use (its 0 too: it copied as many as there are from r2, r1 at most) |
 | **Errors** | E_SRCH, E_INVAL (another what), E_BADF (TR_FD: not an open fd) |
 | **Waits** | no |
@@ -546,7 +546,7 @@ Free a semaphore (any task may): its number can be made again, and the tasks wai
 
 | | |
 | :-- | :-- |
-| **In** | r0 = the program's path (as SPAWN's); r1 = its arguments (as SPAWN's: 176 bytes at most), or 0 |
+| **In** | r0 = the program's path (as SPAWN's); r1 = its arguments (as SPAWN's: ARGS_LONG bytes at most), or 0 |
 | **Out** | (doesn't return, once the program is found: it runs in this task's place) |
 | **Errors** | E_NOENT (no such file), E_NOEXEC (not a program this kernel runs), E_TOOBIG (the arguments), E_PERM (a driver), E_INTR (and what else OPEN and READ give) |
 | **Waits** | yes |
@@ -1781,8 +1781,9 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `BL_IMPORT` | `6` | BANK_LOAD's why (.X): an import the caller hasn't (its name in TA_SCRATCH) |
 | `BL_BANK` | `7` | BANK_LOAD's why (.X): no bank, or no room in one |
 | `TA_SCRATCH` | `$0280` | A task's call scratch (32 bytes): an exit message, BANK_LOAD's missing import |
-| `TASK_ARGS` | `$0350` | A task's arguments: zero-terminated strings, an empty one after the last (176 bytes at most) |
-| `ARGS_MAX` | `176` | SPAWN's arguments: their bytes at most (each string's 0, and the empty one that ends them) |
+| `TASK_ARGS` | `$0350` | A task's arguments, if they're ARGS_MAX bytes or fewer (a program's given their address: r0): zero-terminated strings, an empty one after the last |
+| `ARGS_MAX` | `176` | The arguments TASK_ARGS has room for, in bytes (each string's 0, and the empty one that ends them): DRIVER_START's at most, and TASKREAD's |
+| `ARGS_LONG` | `4096` | The arguments SPAWN and EXEC take, in bytes, at most (each string's 0, and the empty one that ends them) |
 | `TASK_NAME` | `$0230` | A task's name, zero-terminated |
 | `IRQ_RESCHED` | `$80` | An irq entry's answer: a task switch, please |
 | `LINE_VIA_T2` | `16` | IRQ_OWN's line for VIA timer 2 (the hardware's lines: hw.inc) |
@@ -1812,6 +1813,7 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `HX_SERVE` | `26` | HYX2: entry: serve (a driver) |
 | `HX_IRQ` | `28` | HYX2: entry: irq (a driver) |
 | `HX_STOP` | `30` | HYX2: entry: stop (a driver) |
+| `HX_ARGTOP` | `30` | HYX2: where a long argument list ends (a RAM program's, 2; 0: it starts at HX_TOP): a C program's stack's top |
 | `HX_DEVICE` | `32` | HYX2: its device letter (a driver) |
 | `HX_BANKS` | `33` | HYX2: the banks it spans (in place) |
 | `HX_VERSION` | `34` | HYX2: its version (2) |

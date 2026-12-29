@@ -15,7 +15,7 @@ in the kit. Then it shows you how to make a good solder joint, and how to fix a 
 parts, checking your work and cleaning up take about as long again. So plan on **fifteen to twenty hours**, in
 sessions of an hour or two. Don't hurry. A joint made in a rush is the one you'll be hunting for later.
 
-| Stage (Chapter 4) | Parts | Joints |
+| Stage (Chapter 5) | Parts | Joints |
 |---|---|---|
 | Step 1: the resistors and resistor networks | 36 | 107 |
 | Step 2: the ceramic capacitors | 82 | 164 |
@@ -25,7 +25,7 @@ sessions of an hour or two. Don't hurry. A joint made in a rush is the one you'l
 | Step 6: the connectors, the memory slots and the battery holder | 14 | 574 |
 | **The main board** | **220** | **2,133** |
 
-The memory card comes ready-made, with nothing to solder (section 4.7).
+The memory card comes ready-made, with nothing to solder (section 5.7).
 
 > **FOR TEACHERS:** A Hydra is a term's project for a small group, not a lesson's. Before students touch the Hydra's
 > board, have each one practise on a scrap circuit board or an inexpensive "learn to solder" kit. They're ready when
@@ -215,7 +215,7 @@ the chip into it at the end. That way the soldering iron never hurts a chip, and
 sockets have notches too. Match them to the board, so that later you'll know which way the chip goes.
 
 Six of the 24-pin chips, U8, U9, U10, U27, U29 and U47, are **GALs**: chips full of logic gates whose wiring is set by
-programming them. They come blank, and like the ROM chips, they must be programmed before they go in (section 4.4).
+programming them. They come blank, and like the ROM chips, they must be programmed before they go in (Chapter 4).
 
 Two other kinds of chip packages are on the main board:
 
@@ -226,7 +226,7 @@ Two other kinds of chip packages are on the main board:
 
 The memory card's RAM chips are **surface-mount** chips: flat chips with short legs that solder directly to pads on
 the card's surface, with no holes. They're far too small to solder by hand, so the card comes with them already
-fitted (section 4.7).
+fitted (section 5.7).
 
 ### The oscillators and the crystal
 
@@ -245,7 +245,7 @@ either way round, lying flat on the board.
 ### The battery holder
 
 **BT1** holds a coin-shaped **CR2032** battery, which keeps the time chip counting while the Hydra is switched off.
-The holder fits its holes only one way. The battery goes in at the very end (section 4.5).
+The holder fits its holes only one way. The battery goes in at the very end (section 5.5).
 
 ### Fuses
 
@@ -253,7 +253,7 @@ The holder fits its holes only one way. The battery goes in at the very end (sec
 capacitor, with their type printed on them. A fuse protects the power that leaves the board, for the slots and the
 headers. If something on a card or a cable shorts the power to ground, its fuse warms up and cuts the current off.
 When the fault is gone and the fuse has cooled, it lets the power through again. Fuses go in either way round. But
-each of the three is a different size, so check each one's type before you solder it (section 4.2, step 5).
+each of the three is a different size, so check each one's type before you solder it (section 5.2, step 5).
 
 ### Connectors
 
@@ -343,13 +343,13 @@ Hydra's files (section 2.3):
 
 * `hydra-16.kicad_pro` is the main board.
 * `MemoryModuleCard` is the memory card.
-* `HydraBusBreakoutCard` is the breakout card for a slot.
-* `vera-x` is the Vera X's glue board. The Vera X plugs into the glue board's socket, J1, and the glue board is
-  wired to the breakout card. The glue board has only a schematic, with no board design, because you build it by hand
-  on a prototyping board.
+* `HydraVeraXCard` is the Vera X's carrier card, which you build in Chapter 7. The files to send to a board maker are
+  ready in its `Gerber` folder.
+* `HydraBusBreakoutCard` is a breakout card. It brings a slot's wires out to pins, for experiments of your own.
 
 Boards are made to order from those designs. Open a project in KiCad, plot its **Gerber** files, and send them to
-any circuit-board maker.
+any circuit-board maker. Many makers can also solder the chip sockets in for you. They're more than half of the main
+board's joints, so ask for a price (section 5.1).
 
 **The memory card** is made the same way, but order it **assembled**. Makers such as JLCPCB fit the parts to a board
 as they make it, from the design's parts list and a file that says where each part goes. The card's four RAM chips
@@ -366,16 +366,21 @@ buying, so read it before you order. A few parts need care:
 | The VIA and the serial chip, U2 and U3 | WDC's W65C22N6TPG-14 and W65C51N6TPG-14, both current. The VIA must be WDC's -14, which is fast enough for the Hydra's clock. The W65C51N needs the kernel ROM made for it (section 4.4). The Hydra was first designed for Rockwell's R65C22 and R65C51, which are long out of production |
 | The task RAM, U7 | Hitachi's HM628512BLP-5 is surplus now. It must be the B kind, 55 ns. Alliance's AS6C4008-55 is current, and fits the same socket |
 | The memory card | Order it assembled (above), with its four CY7C1069G RAM chips fitted. You need one, in memory slot 0 |
-| The GALs, U8, U9, U10, U27, U29 and U47 | Microchip's ATF22V10C. U8, U9, U27 and U29 must be the fast ATF22V10C-7, so buy six ATF22V10C-7PX, one kind for all six places. You also need a programmer that takes them (section 4.4) |
+| The GALs, U8, U9, U10, U27, U29 and U47 | Microchip's ATF22V10C. U8, U9, U27 and U29 must be the fast ATF22V10C-7, so buy six ATF22V10C-7PX, one kind for all six places. You also need a programmer that takes them (section 4.3) |
 | The mirror RAMs, U16, U39 and U46 | The CY7C199C-15PXC, a memory chip in a narrow (0.3 inch) 28-pin package. Check that it's the narrow kind |
 | The oscillators, Y1 and Y2 | 5-volt oscillators in half-size, 8-pin metal cans. Y1 is 14.31818 MHz, four times the frequency of an American colour TV's colour signal. Y2 is 1.8432 MHz, a common speed for serial ports. Both are common |
 | The time chip, U22, and its crystal, Y3 | Microchip's MCP7940N-I/P, in an 8-pin DIP package, and a 32.768 kHz crystal made for a 6 pF load, Abracon's AB26T-32.768KHZ-6. With a crystal made for a different load, the clock runs a little fast or slow |
 | The battery, BT1 | A CR2032 coin cell, and Keystone's 103 holder |
-| The sound chips, U38 and U41 | Fake YM2151s are common. Buy from a seller with a good record, and let the hardware test check them (section 5.7). Or fit an **OPM2151**, a modern pin-compatible replacement, with its own DAC board in U41's socket |
+| The sound chips, U38 and U41 | Fake YM2151s are common. Buy from a seller with a good record, and let the hardware test check them (section 6.7). Or fit an **OPM2151**, a modern pin-compatible replacement, with its own DAC board in U41's socket |
 | The logic chips | Buy the families Appendix I names (74F, 74LS, 74ACT). Don't use 74HC or 74HCT parts instead, because they are slower |
-| The ROM chips | Five SST39SF040, all current: four in DIP packages, and one in a PLCC package. The fourth DIP one is the game ROM chip, which only the game needs. You also need a programmer with a PLCC-32 adapter (section 4.4) |
+| The ROM chips | Five SST39SF040, all current: four in DIP packages, and one in a PLCC package. The fourth DIP one is the game ROM chip, which only the game needs. You also need a programmer with a PLCC-32 adapter (section 4.3) |
+
+**The Vera X.** The module on the carrier card is a **VERA X 6.1**, made for the Commander X16's community. Buy it
+ready-made, with its *extended* header: a socket of 2 rows of 13 holes on its underside. You also need a VGA monitor,
+and a PS/2 keyboard and mouse. Buy real PS/2 ones. Many USB keyboards don't work through a USB-to-PS/2 adapter.
 
 The Hydra works without its sound chips, without an SD card reader and without a Vera X. If a part is hard to find,
 build without it and add it later.
 
-Now you know your tools and your parts, and where to get them. In the next chapter you'll put them all together.
+Now you know your tools and your parts, and where to get them. Some of the chips are still blank, though. In the next
+chapter you'll fill them.

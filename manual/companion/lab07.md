@@ -1,6 +1,6 @@
 # Lab 7. The Tree of Files
 
-> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 9. You need a Hydra at its `/>` prompt.
+> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 11. You need a Hydra at its `/>` prompt.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -95,7 +95,7 @@
 <div class="write l2"></div>
 
 5. ✎ **Alone.** Each task has a **namespace** of its own. Use that to explain what you saw at the two seats in step 6.
-   With only one seat, try the experiment in section 9.5 instead.
+   With only one seat, try the experiment in section 11.5 instead.
 
 <div class="write l2"></div>
 

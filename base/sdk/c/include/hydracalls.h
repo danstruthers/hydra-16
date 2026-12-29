@@ -189,8 +189,9 @@
 #define HY_BL_IMPORT            6         /* BANK_LOAD's why (.X): an import the caller hasn't (its name in TA_SCRATCH) */
 #define HY_BL_BANK              7         /* BANK_LOAD's why (.X): no bank, or no room in one */
 #define HY_TA_SCRATCH           0x0280    /* A task's call scratch (32 bytes): an exit message, BANK_LOAD's missing import */
-#define HY_TASK_ARGS            0x0350    /* A task's arguments: zero-terminated strings, an empty one after the last (176 bytes at most) */
-#define HY_ARGS_MAX             176       /* SPAWN's arguments: their bytes at most (each string's 0, and the empty one that ends them) */
+#define HY_TASK_ARGS            0x0350    /* A task's arguments, if they're ARGS_MAX bytes or fewer (a program's given their address: r0): zero-terminated strings, an empty one after the last */
+#define HY_ARGS_MAX             176       /* The arguments TASK_ARGS has room for, in bytes (each string's 0, and the empty one that ends them): DRIVER_START's at most, and TASKREAD's */
+#define HY_ARGS_LONG            4096      /* The arguments SPAWN and EXEC take, in bytes, at most (each string's 0, and the empty one that ends them) */
 #define HY_TASK_NAME            0x0230    /* A task's name, zero-terminated */
 #define HY_IRQ_RESCHED          0x80      /* An irq entry's answer: a task switch, please */
 #define HY_LINE_VIA_T2          16        /* IRQ_OWN's line for VIA timer 2 (the hardware's lines: hw.inc) */
@@ -220,6 +221,7 @@
 #define HY_HX_SERVE             26        /* HYX2: entry: serve (a driver) */
 #define HY_HX_IRQ               28        /* HYX2: entry: irq (a driver) */
 #define HY_HX_STOP              30        /* HYX2: entry: stop (a driver) */
+#define HY_HX_ARGTOP            30        /* HYX2: where a long argument list ends (a RAM program's, 2; 0: it starts at HX_TOP): a C program's stack's top */
 #define HY_HX_DEVICE            32        /* HYX2: its device letter (a driver) */
 #define HY_HX_BANKS             33        /* HYX2: the banks it spans (in place) */
 #define HY_HX_VERSION           34        /* HYX2: its version (2) */

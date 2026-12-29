@@ -18,13 +18,13 @@ ed [file]
 
 `ed` holds the file's lines in memory and changes them by commands typed at its `*` prompt, each naming the
 lines it is about by their numbers. It needs nothing of the terminal but lines in and lines out, so it works
-over any connection, in a script, and with its input from a pipe. Its commands are in Chapter 11.
+over any connection, in a script, and with its input from a pipe. Its commands are in Chapter 13.
 
 Nothing is written to the file until a `w` command.
 
 #### See also
 
-`edit`; Chapter 11, under `ed`.
+`edit`; Chapter 13, under `ed`.
 
 ## edit
 
@@ -49,7 +49,7 @@ edit [[+n] file ...]
 
 `edit` shows the text on the whole screen and the cursor moves through it; what is typed goes in where the
 cursor is. Its commands are control keys, listed along the bottom of its screen, in the manner of `nano`
-(Chapter 11). It needs a terminal that understands the cursor's escape sequences (section 13.7), which HydraOS's
+(Chapter 13). It needs a terminal that understands the cursor's escape sequences (section 15.7), which HydraOS's
 own screen and any terminal emulator do.
 
 The text is kept in the task's RAM banks, so a file's size is limited by those, not by the 32K of ordinary
@@ -59,7 +59,7 @@ HyBASIC's `EDIT` command runs this program on the program in memory.
 
 #### See also
 
-`ed`, `more`; Chapter 11, under `edit`.
+`ed`, `more`; Chapter 13, under `edit`.
 
 ## exportfs
 
@@ -89,7 +89,7 @@ exportfs -n settings [file]
 
 `exportfs` reads a 9P2000 T-message from *file*, does it with the file calls in its own namespace, and writes the
 R-message back, one message at a time, until it is killed. The PC tool (`--9p`) and the emulator (`--9p`) give the
-serial line's messages a TCP port, so that any 9P client on the PC can mount the Hydra's tree (section 9.10).
+serial line's messages a TCP port, so that any 9P client on the PC can mount the Hydra's tree (section 11.10).
 
 It speaks 9P2000, not 9P2000.u or 9P2000.L (it answers a client that asks for those with `9P2000`), with an
 `msize` of 512 at most (on the serial line, 240) and 240 at least; it needs no authentication. Every file's owner,
@@ -121,7 +121,7 @@ bad arguments.
 
 #### See also
 
-`textsurf`; `docs/design/plans/9P.md`; sections 9.10 and 26.8.
+`textsurf`; `docs/design/plans/9P.md`; sections 11.10 and 28.8.
 
 ## fat
 
@@ -207,16 +207,16 @@ forth [-l] [file [argument ...]]
 
 *file*
 : A file of Forth to run. When it has been read to its end, HyForth ends. The arguments after it are the
-  script's own (`argc` and `arg`, section 20.9).
+  script's own (`argc` and `arg`, section 22.9).
 
 `-l`
 : Start as a login shell: build the namespace and run the profile, `/lib/forth/profile.fs`, first (section
-  8.16).
+  10.16).
 
 #### Description
 
 With no file, HyForth starts at its prompt, which shows the current directory. It is the shell a Hydra starts
-with: besides Forth's words it runs programs by name (section 8.15). `bye` leaves it.
+with: besides Forth's words it runs programs by name (section 10.15). `bye` leaves it.
 
 #### Exit status
 
@@ -224,7 +224,7 @@ with: besides Forth's words it runs programs by name (section 8.15). `bye` leave
 
 #### See also
 
-Chapter 4 of this book; Chapters 19 and 20.
+Chapter 4 of this book; Chapters 21 and 22.
 
 ## free
 
@@ -243,7 +243,7 @@ fitted. The second is the shared RAM: its size, how much of it is in shared segm
 there are, and how much is free.
 
 The figures are for the machine, not for one program. To see what a task is using, look in `/proc` (section
-17.8).
+19.8).
 
 `free` takes no options: one (a word starting with `-`) prints the usage line, `usage: free`. Other arguments are
 ignored.
@@ -300,7 +300,7 @@ All three are 0 on a sound disk. `-f` puts the free map right, which cures the f
 
 #### See also
 
-`df`, `mkfs`, `label`; section 14.6.
+`df`, `mkfs`, `label`; section 16.6.
 
 #### Example
 
@@ -459,12 +459,12 @@ hwtest
 
 #### Description
 
-The machine is reset and the hardware test, which is in the ROM, runs in place of HydraOS (section 5.7).
+The machine is reset and the hardware test, which is in the ROM, runs in place of HydraOS (section 6.7).
 Everything that was running stops, as at any reset.
 
 #### See also
 
-Section 5.7.
+Section 6.7.
 
 ## hylang
 
@@ -480,11 +480,11 @@ hylang [-l] [file [argument ...]]
 
 *file*
 : A file of hylang to run. When it has been read to its end, hylang ends. The arguments after it are the
-  program's own: in it, `args` is a list of the file's name and its arguments (section 21.14).
+  program's own: in it, `args` is a list of the file's name and its arguments (section 23.14).
 
 `-l`
 : Start as a login shell: build the namespace and run the profile, `/lib/hylang/profile.hl`, first (section
-  8.16).
+  10.16).
 
 #### Description
 
@@ -497,7 +497,7 @@ printed after `=>`. `exit` leaves it.
 
 #### See also
 
-Chapter 5 of this book; Chapters 21 and 22.
+Chapter 5 of this book; Chapters 23 and 24.
 
 ## kill
 
@@ -777,7 +777,7 @@ Empty on success. `1` if there is no such disk, or it can't be done. `usage` wit
 
 #### See also
 
-`fsck`, `label`, `df`; Chapter 14.
+`fsck`, `label`, `df`; Chapter 16.
 
 ## mods
 
@@ -806,7 +806,7 @@ Empty.
 
 #### See also
 
-`ps`; section 17.10.
+`ps`; section 19.10.
 
 ## more
 

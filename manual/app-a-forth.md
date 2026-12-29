@@ -402,7 +402,7 @@ forth coreext exception file tools shell
 | `ekey>char`, `ekey>fkey` | ( *u* -- *u* false \| *char* true ), ( *u* -- *u* false \| *x* true ) | Is it a character? A special key? |
 | `k-up` `k-down` `k-left` `k-right` `k-home` `k-end` `k-prior` `k-next` `k-insert` `k-delete` `k-f1` ... `k-f12` | ( -- *x* ) | The special keys, as `ekey>fkey` gives them |
 | `k-resize`, `k-focus` | ( -- *x* ) | Not keys. They say the window was resized, or another window of its group was chosen |
-| `k-shift-mask`, `k-ctrl-mask`, `k-alt-mask` | ( -- *x* ) | Added to a special key's code when Shift, Ctrl or Alt is held, once the console is told `keys mods` (section 13.4) |
+| `k-shift-mask`, `k-ctrl-mask`, `k-alt-mask` | ( -- *x* ) | Added to a special key's code when Shift, Ctrl or Alt is held, once the console is told `keys mods` (section 15.4) |
 | `emit?` | ( -- *flag* ) | Can `emit` go on? Always true |
 | `ms` | ( *u* -- ) | Wait *u* milliseconds |
 | `time&date` | ( -- *sec min hour day month year* ) | The date and time |
@@ -533,7 +533,7 @@ For example:
 |---|---|---|
 | `%` | ( "line" -- ) | Run the rest of the line with rc |
 | `cd` | ( "dir" -- ) | Change directory |
-| `bind`, `mount`, `unmount` | ( "args" -- ) | Change the namespace, as rc's commands do (section 8.14) |
+| `bind`, `mount`, `unmount` | ( "args" -- ) | Change the namespace, as rc's commands do (section 10.14) |
 | `newns` | ( -- ) | Put the namespace back as it was when the shell started |
 | `prompt`, `prompt2` | ( *c-addr u* -- ) | The prompt's format; the second prompt's |
 | `status` | ( -- *n* ) | The last command's status |
@@ -543,6 +543,7 @@ For example:
 | `getenv`, `setenv`, `unsetenv` | ( *c-addr u* -- *c-addr2 u2* ), ( *c-addr1 u1 c-addr2 u2* -- ), ( *c-addr u* -- ) | Environment variables |
 | `spawn` | ( *c-addr u* -- *task* ) | Start a program and its arguments (as `run`), not waiting |
 | `sh-out` | ( *c-addr u* -- *c-addr2 u2* ) | A command's output |
+| `sh-open` | ( *c-addr u* -- *task fileid* ) | Start a command line, not waiting: its output is read from the file as it comes |
 | `output-of` | ( *xt* -- *c-addr u* ) | What a word prints |
 | `|` | ( *xt* "line" -- ) | Send what a word prints into a command |
 | `piped` | ( *xt c-addr u* -- ) | The same, with the command in a string |
@@ -646,7 +647,7 @@ the number stack.
 | `n>str` | ( -- *c-addr u* ) N: ( *x* -- ) | As a string |
 | `n.s` | ( -- ) | Show the number stack |
 | `>n` | ( *c-addr u* -- *flag* ) N: ( -- *x* \| ) | Read a number from a string |
-| `set-base`, `get-base` | ( *c-addr u* -- ), ( -- *c-addr u* ) | The base (any of Chapter 18's) |
+| `set-base`, `get-base` | ( *c-addr u* -- ), ( -- *c-addr u* ) | The base (any of Chapter 20's) |
 | `nformat` | ( *c-addr u* -- ) N: ( *x1 ... xn* -- ) | Print a format, each `{}` a number |
 | `nsqrt` `nexp` `nlog` `nsin` `ncos` `ntan` `natan` `npi` | N: | The math functions |
 | `digits` | ( -- *addr* ) | The variable that holds their precision (12) |
@@ -673,11 +674,11 @@ FF
 ```
 
 Once the library is loaded, a line typed at the shell's prompt can start with any of its numbers. The lines with
-`1000000` and `2/3` above do that (section 20.8).
+`1000000` and `2/3` above do that (section 22.8).
 
 ## A.15 Sound (`sound`)
 
-These words are described in section 20.6:
+These words are described in section 22.6:
 
 `snd-reset`, `snd-volume` ( *v* -- ), `snd-claim` `snd-release` `snd-claim-psg` `snd-release-psg` ( *mask* -- ),
 `snd-reg` ( *reg val* -- ), `snd-patch` ( *ch p* -- ), `snd-note` ( *ch n* -- ), `snd-off` ( *ch* -- ), `snd-level`
@@ -695,7 +696,7 @@ These words are described in section 20.6:
 | `rand`, `rand32` | ( -- *u* ), ( -- *ud* ) | A random number (`random`) |
 | `random` | ( *u1* -- *u2* ) | One from 0 to *u1* - 1 |
 | `rseed` | ( *ud* -- ) | Start the random numbers |
-| `disasm` | ( *addr u* -- ) | Disassemble *u* instructions from *addr* (`disasm`: Chapter 29) |
+| `disasm` | ( *addr u* -- ) | Disassemble *u* instructions from *addr* (`disasm`: Chapter 31) |
 
 For example:
 
@@ -714,7 +715,7 @@ For example:
 
 ## A.17 The device libraries
 
-These are Forth source files, in `/lib/forth`. Their words are described in Chapter 20:
+These are Forth source files, in `/lib/forth`. Their words are described in Chapter 22:
 
 | Library | Words |
 |---|---|
@@ -730,7 +731,7 @@ These are Forth source files, in `/lib/forth`. Their words are described in Chap
 
 ## A.18 Events (`events`)
 
-Waiting for several things at once: section 20.10.
+Waiting for several things at once: section 22.10.
 
 | Word | Stack | Does |
 |---|---|---|
@@ -745,6 +746,8 @@ Waiting for several things at once: section 20.10.
 | `await-event` | ( *ms source event* -- *data flag* ) | The same, until that event has come (`true`: it has; `false`: it hasn't in time) |
 | `stop-events`, `clear-events` | ( -- ) | End `run-events`; forget everything |
 | `keys`, `ev-press` | ( -- *source* ), ( -- *event* ) | A key's press: its data is what `key` gives |
+| `ev-ready` | ( -- *event* ) | There's something to read from a file, the source: its data is how many bytes (0 at the end) |
+| `ev-buf` | ( -- *c-addr* ) | Those bytes, 128 at most, already read |
 | `ev-note` | ( -- *event* ) | A note's: the source is its number (1: <kbd>CTRL</kbd>-<kbd>C</kbd>) |
 | `ev-error`, `error-event` | ( -- *event* ) | An error in a source's word: its data is the throw code; which event the word was called for |
 | `ev-time` | ( -- *event* ) | What `error-event` gives for a timer's word |

@@ -6,7 +6,8 @@ There are two slips to a page. Fill one in for each student, and cut the page in
 
 | ☐ | To do | By |
 |---|---|---|
-| ☐ | Load your card: **Setup…**, **Load…**, your card file, **Power cycle with these**. Then `cd` to your own directory, as in Lab 3, step 7. If it isn't there, make it with `mkdir` | |
+| ☐ | Sit down at your team's Hydra, and `cd` to your own directory, `/sd/0/`*your name*. On the emulator, load the team's card first: **Setup…**, **Load…**, **Power cycle with these** | |
+| ☐ | Ask a teammate to show you what changed: <span class="blank"></span> | |
 | ☐ | Read the manual: section <span class="blank"></span> | |
 | ☐ | **Lab** <span class="blank short"></span>: the steps up to the EXTRA STEPS box, and the Questions not marked **Extra** | |
 | ☐ | **Project** <span class="blank short"></span>: carry on from the first milestone you haven't ticked | |
@@ -23,7 +24,8 @@ There are two slips to a page. Fill one in for each student, and cut the page in
 
 | ☐ | To do | By |
 |---|---|---|
-| ☐ | Load your card: **Setup…**, **Load…**, your card file, **Power cycle with these**. Then `cd` to your own directory, as in Lab 3, step 7. If it isn't there, make it with `mkdir` | |
+| ☐ | Sit down at your team's Hydra, and `cd` to your own directory, `/sd/0/`*your name*. On the emulator, load the team's card first: **Setup…**, **Load…**, **Power cycle with these** | |
+| ☐ | Ask a teammate to show you what changed: <span class="blank"></span> | |
 | ☐ | Read the manual: section <span class="blank"></span> | |
 | ☐ | **Lab** <span class="blank short"></span>: the steps up to the EXTRA STEPS box, and the Questions not marked **Extra** | |
 | ☐ | **Project** <span class="blank short"></span>: carry on from the first milestone you haven't ticked | |

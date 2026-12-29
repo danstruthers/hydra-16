@@ -5,7 +5,7 @@ describes each one's command line: what it takes, what it does with it, what it 
 status it ends with. The languages and the larger tools have chapters of their own in the manual, to which their
 entries here point.
 
-**The exit status.** Every program ends with a status, which rc keeps in `$status` (section 8.9). It is empty
+**The exit status.** Every program ends with a status, which rc keeps in `$status` (section 10.9). It is empty
 for success. For failure it is a short text: most often `1`, and `usage` when the arguments made no sense, in
 which case the program has printed its usage line. A few programs have statuses of their own, and their entries
 say so.
@@ -67,7 +67,7 @@ as [-bl] {file.s | -} [out | -]
 
 #### Description
 
-The source is in ca65's assembly language (Chapter 28). Without `-b` the output is a program in the form the
+The source is in ca65's assembly language (Chapter 30). Without `-b` the output is a program in the form the
 system loads and runs: `as hi.s` makes `hi`, which `./hi` runs. The assembler is the same code that assembles
 the `ASM` blocks of a HyBASIC program.
 
@@ -78,7 +78,7 @@ message`, or if its name doesn't end `.s` and there is no *out*. `usage` for bad
 
 #### See also
 
-`dis`, `db`; Chapter 28.
+`dis`, `db`; Chapter 30.
 
 #### Example
 
@@ -133,7 +133,7 @@ usage line, and the status is `1`.
 
 #### See also
 
-`BANK_LOAD` and `RUN` (Chapter 3 of this book); section 29.6.
+`BANK_LOAD` and `RUN` (Chapter 3 of this book); section 31.6.
 
 #### Example
 
@@ -205,7 +205,7 @@ basic [-l] [file [argument ...]]
   reads with `ARG$` and `COMMAND$`.
 
 `-l`
-: Start as a login shell would: make the default namespace and run the profile first (section 8.16).
+: Start as a login shell would: make the default namespace and run the profile first (section 10.16).
 
 #### Description
 
@@ -221,7 +221,7 @@ which is printed as `file:line: message`.
 
 #### See also
 
-Chapter 1 of this book; Chapters 23 and 24.
+Chapter 1 of this book; Chapters 25 and 26.
 
 ## calc
 
@@ -240,14 +240,14 @@ calc [-b base] [-d digits] [expression ...]
   each line, until the end of the input.
 
 `-b` *base*
-: Print answers in this base: a base string (section 18.4).
+: Print answers in this base: a base string (section 20.4).
 
 `-d` *digits*
 : The number of significant digits for results that can't be exact, 1 to 100. 12 if it is not given.
 
 #### Description
 
-The numbers are those of Chapter 18: integers of up to 255 bytes, exact fractions, decimals and complex numbers. The
+The numbers are those of Chapter 20: integers of up to 255 bytes, exact fractions, decimals and complex numbers. The
 operators are `+`, `-`, `*`, `/`, `%` (the remainder of dividing integers) and `^` (a power), with parentheses.
 The functions, each applied to what follows it, are `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `atan`, `abs`,
 `floor`, `round`, `truncate`, `fib`, `numerator`, `denominator`, `re`, `im`, `rational` and `random`; and with
@@ -268,7 +268,7 @@ for a bad option.
 
 #### See also
 
-Chapter 18.
+Chapter 20.
 
 #### Example
 
@@ -354,8 +354,8 @@ clear [-x]
 
 `clear` writes `ESC [H`, `ESC [2J` and, without `-x`, `ESC [3J` to standard output, as Unix's `clear` does: the
 cursor goes to the top left, the screen is erased, and the window's scrollback and history are emptied (section
-13.7). A terminal on the serial port gets the same bytes; one that doesn't know `ESC [3J` ignores it. The Vera X's
-bitmap isn't the terminal's: `echo clear >/dev/vid/draw` clears that (section 16.4).
+15.7). A terminal on the serial port gets the same bytes; one that doesn't know `ESC [3J` ignores it. The Vera X's
+bitmap isn't the terminal's: `echo clear >/dev/vid/draw` clears that (section 18.4).
 
 At HyForth's prompt, `lib video`'s word `clear` (the bitmap's) is found before the program, and in HyBASIC's
 shell `clear` is BASIC's `CLEAR`: `% clear` runs the program at either.
@@ -552,7 +552,7 @@ Empty on success. `usage` for any other arguments. Not empty if there's no time 
 
 #### See also
 
-`sleep`; section 17.5.
+`sleep`; section 19.5.
 
 ## db
 
@@ -578,7 +578,7 @@ db -p task
 #### Description
 
 `db` shows a program's registers and memory, runs it an instruction or a call at a time, and stops it at
-breakpoints. Its own commands are typed at its `db>` prompt (Chapter 30).
+breakpoints. Its own commands are typed at its `db>` prompt (Chapter 32).
 
 #### Exit status
 
@@ -588,7 +588,7 @@ number; `not stopped` if a running task couldn't be stopped.
 
 #### See also
 
-`as`, `dis`, `ps`; Chapter 30.
+`as`, `dis`, `ps`; Chapter 32.
 
 ## df
 
@@ -615,15 +615,15 @@ Empty. `usage` for an option.
 
 #### See also
 
-`du`, `fsck`, `label`, `mkfs`; Chapter 14.
+`du`, `fsck`, `label`, `mkfs`; Chapter 16.
 
 #### Example
 
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      11 KB       ROM
+0     sdhc   16380 KB    13016 KB    HYDRA-16
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -719,7 +719,7 @@ dis [-cnw] [-l labels] [-o addr] file
 
 *file*
 : A program, as `as` makes one; a bank program, like most of those in `/rom/bin`, which is shown as it runs, at
-  $8000 (section 29.6); or with `-o` a file of raw bytes. Any other file is refused, as `not a HYX2 RAM program
+  $8000 (section 31.6); or with `-o` a file of raw bytes. Any other file is refused, as `not a HYX2 RAM program
   nor a bank program`.
 
 `-l` *labels*
@@ -741,8 +741,8 @@ dis [-cnw] [-l labels] [-o addr] file
 #### Description
 
 The program is written to standard output as assembly language that `as` accepts: `dis prog | as - copy` makes
-a copy that is byte for byte the same (Chapter 29). That isn't so of a bank program, as most of those in `/bin` are:
-`dis` shows it as it is at $8000, to be read and not assembled again (section 29.6).
+a copy that is byte for byte the same (Chapter 31). That isn't so of a bank program, as most of those in `/bin` are:
+`dis` shows it as it is at $8000, to be read and not assembled again (section 31.6).
 
 #### Exit status
 
@@ -750,7 +750,7 @@ Empty on success. `1` if the file can't be read, and for bad arguments, after th
 
 #### See also
 
-`as`, `db`, `xd`; Chapter 29.
+`as`, `db`, `xd`; Chapter 31.
 
 ## du
 
@@ -836,7 +836,7 @@ Empty on success. `write error` if the output can't be written.
 
 #### See also
 
-`cat`; section 8.3.
+`cat`; section 10.3.
 
 #### Example
 

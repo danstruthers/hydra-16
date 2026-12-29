@@ -1,0 +1,8 @@
+#!/bin/basic
+' ticker - write the time into a file every five seconds, until it's stopped
+DO
+  OPEN "/ram/ticker.log" FOR APPEND AS #1
+  PRINT #1, TIME$
+  CLOSE #1
+  SLEEP 5
+LOOP

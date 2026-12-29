@@ -1,7 +1,7 @@
 # Lab 12. Sound
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 15,
-> sections 15.1, 15.2, 15.4, 15.6 and 15.7. You need a Hydra with headphones or a speaker. In the web emulator, press
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 17,
+> sections 17.1, 17.2, 17.4, 17.6 and 17.7. You need a Hydra with headphones or a speaker. In the web emulator, press
 > **Sound** first, and set the speed to **Real time**.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
@@ -34,7 +34,7 @@
 <div class="write l2"></div>
 
 2. Note 60 is middle C. First, guess the number of each of these notes. Then work out the real numbers with the
-   table in section 15.2.
+   table in section 17.2.
 
 | Note | My guess | Its number |
 |---|---|---|
@@ -43,7 +43,7 @@
 | The C an octave above middle C | | |
 | The C an octave below | | |
 
-3. Change the instrument. `patch 0 40` is a violin. ✎ Try five more patch numbers from the list in section 15.4.
+3. Change the instrument. `patch 0 40` is a violin. ✎ Try five more patch numbers from the list in section 17.4.
    Write down which you tried and what you heard.
 
 <div class="write l3"></div>
@@ -141,8 +141,8 @@ B I40 o3 l2 c g | c g | c g | c g
 | ☐ | play a round, with one part at each seat | 7 |
 | ☐ | play a ZSM file, and stop it | 8 |
 
-> **CHALLENGE:** ★ Add a third line to the score, for a drum. In MML, `x` plays a General MIDI drum (section 15.6),
-> and section 15.4 lists the drums. Then turn your score into a ZSM file with `play -o`, and play that. Which file is
+> **CHALLENGE:** ★ Add a third line to the score, for a drum. In MML, `x` plays a General MIDI drum (section 17.6),
+> and section 17.4 lists the drums. Then turn your score into a ZSM file with `play -o`, and play that. Which file is
 > bigger?
 
 </div>

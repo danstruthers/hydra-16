@@ -14,16 +14,16 @@ the same places:
 * **Show it** has a list to check, a question about your hardest bug, and a line for the person who saw it run. A
   project isn't done until someone else has seen it working.
 
-The projects, and their languages:
+Every project uses HyBASIC, except where the list says something else:
 
-* Project 1. A Quiz: HyBASIC
-* Project 2. Turtle Pictures: HyForth
-* Project 3. A Round for Two Voices: MML, the language of music
-* Project 4. Your Own Command: rc
-* Project 5. A Program in the Background: rc
-* Project 6. A Traffic Light: rc, on a real Hydra
-* Project 7. Faster, with Machine Code: HyBASIC or HyForth, with assembly language
-* Project 8. A Game: Catch the Stars: HyBASIC
-* Project 9. Secret Codes: hylang
-* Project 10. A Game for Two: Who's Quickest?: hylang
-* Project 11. Your Own: any language you like
+* Project 1. A Quiz
+* Project 2. Turtle Pictures, on the Vera X's screen
+* Project 3. A Round for Two Voices, in MML, the language of music
+* Project 4. Your Own Command
+* Project 5. A Program in the Background
+* Project 6. A Traffic Light, on a real Hydra
+* Project 7. Faster, with Machine Code, in HyBASIC and assembly language
+* Project 8. A Game: Catch the Stars
+* Project 9. Secret Codes
+* Project 10. A Game for Two: Who's Quickest?
+* Project 11. Your Own

@@ -6,18 +6,18 @@ language. The second shows you how to use it to work the Hydra's devices, files 
 one program in all three languages, side by side. The last chapter is about the grid: pages with links between them,
 and programs of hylang inside them. Appendices A, B and C are the complete reference for each language.
 
-**Which language first?** If you've never programmed, start with **HyBASIC** (Chapter 23). It reads almost like
-English. **HyForth** (Chapter 19) is the Hydra's shell, so it's the one you'll use every day. It's also the best
-way to feel how a small computer works. **hylang** (Chapter 21) has the most powerful ideas, and suits people who
+**Which language first?** If you've never programmed, start with **HyBASIC** (Chapter 25). It reads almost like
+English. **HyForth** (Chapter 21) is the Hydra's shell, so it's the one you'll use every day. It's also the best
+way to feel how a small computer works. **hylang** (Chapter 23) has the most powerful ideas, and suits people who
 like mathematics and lists. You don't have to learn all three, and you can read one language's two chapters without
-the others. Whichever you choose, read sections 18.1 to 18.3 first, because all three languages count the same way.
+the others. Whichever you choose, read sections 20.1 to 20.3 first, because all three languages count the same way.
 
-* Chapter 18. Numbers and Bases
-* Chapter 19. Learning HyForth
-* Chapter 20. Programming the Hydra in HyForth
-* Chapter 21. Learning hylang
-* Chapter 22. Programming the Hydra in hylang
-* Chapter 23. Learning HyBASIC
-* Chapter 24. Programming the Hydra in HyBASIC
-* Chapter 25. One Program, Three Languages
-* Chapter 26. The Grid
+* Chapter 20. Numbers and Bases
+* Chapter 21. Learning HyForth
+* Chapter 22. Programming the Hydra in HyForth
+* Chapter 23. Learning hylang
+* Chapter 24. Programming the Hydra in hylang
+* Chapter 25. Learning HyBASIC
+* Chapter 26. Programming the Hydra in HyBASIC
+* Chapter 27. One Program, Three Languages
+* Chapter 28. The Grid

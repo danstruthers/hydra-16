@@ -491,7 +491,11 @@ program was, or with `RETURN line`.
 
 Only one handler runs at a time. What happens meanwhile waits for its `RETURN`. Events also wait while an `ON ERROR` handler runs,
 and in the middle of a `PRINT #` or a `PRINT USING`. When several are waiting, signals are handled first, in order, and then the
-others in turn.
+others in turn. But at each new tick (5 ms), one of the others has its turn between two signals. So a handler that signals its own
+event again, to do a long job a piece at a time, keeps nothing else waiting.
+
+`SIGNAL(name$) ON` can come before the `ON SIGNAL` that names the handler. The signals made meanwhile are kept, 16 at most, until
+there is one.
 
 A handler sees the main program's variables, even when it has interrupted a `SUB`.
 
@@ -525,7 +529,7 @@ While any event is on, each jump costs about 150 cycles more.
 
 #### See also
 
-`SIGNAL`, `EVENT$`, `SLEEP`, `RETURN`, `ON`; section 24.9.
+`SIGNAL`, `EVENT$`, `SLEEP`, `RETURN`, `ON`; section 26.9.
 
 #### Example
 
@@ -853,7 +857,7 @@ write and takes it away again, so the window is of no use to a program between t
 
 `POKE` does no checking beyond the two ranges. Writing into HyBASIC's own memory, which is most of what is
 below $8000, will usually stop it working; and a write to an address that is ROM does nothing. The hardware's
-registers are reached through the drivers' files (Chapter 12), not through `POKE`.
+registers are reached through the drivers' files (Chapter 14), not through `POKE`.
 
 #### Errors
 
@@ -918,17 +922,17 @@ PLAY file$
 #### Arguments
 
 *score$*
-: A string expression: a line of the score language, MML (section 15.6).
+: A string expression: a line of the score language, MML (section 17.6).
 
 *channel*
-: A numeric expression: the sound channel to play it on (section 15.1). Channel 0 if it is left out.
+: A numeric expression: the sound channel to play it on (section 17.1). Channel 0 if it is left out.
 
 *file$*
 : A string expression ending in `.zsm` or `.mml`: the name of a song file, or of a file of score lines.
 
 #### Description
 
-HyBASIC does not make the sound itself. It runs the `play` program (section 15.7) with the string, and waits
+HyBASIC does not make the sound itself. It runs the `play` program (section 17.7) with the string, and waits
 for it to end: `play -m channel score` for a line of score, and `play file` for a file. Whatever `play` can
 play, `PLAY` can. The program stops while the music lasts.
 
@@ -946,7 +950,7 @@ A string is taken as a file's name if it ends in `.zsm` or `.mml`, and as a scor
 #### Notes
 
 This is not QuickBASIC's `PLAY` language, though simple tunes look alike in both: the letters `c` to `b` are
-notes, `o` sets the octave and `l` the length. Section 15.6 has the whole language.
+notes, `o` sets the octave and `l` the length. Section 17.6 has the whole language.
 
 For a single tone, `SOUND` is simpler.
 
@@ -1176,7 +1180,7 @@ Two more things can be in a format:
 | In the format | Means |
 |---|---|
 | `{}` | The item as `PRINT` would write it, a number or a string, with no spaces added |
-| `{`*base*`}` | A number in that base: `{x}` in hex, `{b}` in binary (a base string, section 18.4) |
+| `{`*base*`}` | A number in that base: `{x}` in hex, `{b}` in binary (a base string, section 20.4) |
 | `_` | The next character is text, not part of a field: `_#` writes a `#` |
 
 A semicolon or a comma between the items of `PRINT USING` makes no difference: the format decides the spacing.

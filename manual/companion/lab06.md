@@ -1,7 +1,7 @@
 # Lab 6. Scripts
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 5. Manual: Chapter 8, sections 8.11 to 8.14, and
-> section 9.7. You need a Hydra. Type `rc` first, because this lab is typed at rc's `%` prompt.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Labs 5 and 20. Manual: sections 26.3 and 11.7. You
+> need a Hydra at its `/>` prompt.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -10,84 +10,89 @@
 
 > **BY THE END** of this lab, you can:
 >
-> * make rc repeat a command, and choose whether to run one;
-> * keep commands in a function, or in a script that you can run again tomorrow.
+> * run commands from a HyBASIC program, and find out whether they worked;
+> * keep a program in a file, and run it by its name, like the Hydra's own commands.
 >
-> **Words to know:** A **loop** runs the same commands again and again. A **function** is a new command made of
-> others. rc keeps it until rc ends. A **script** is a file of commands.
+> **Words to know:** A **script** is a program in a file, which you run by typing the file's name. A command's
+> **status** is a number that says whether it worked: 0 if it did.
 
 ### Do
 
-1. A `for` loop does something for each word in a list. ✎ What does each of these print?
+1. `SHELL` runs a command from HyBASIC. So a loop can run one again and again.
 
 ```text
-% for(i in 1 2 3) echo number $i
-% for(f in /sd/0/sample/*) echo I found $f
+/> SHELL "echo number 1"
+/> FOR I = 1 TO 3 : SHELL "echo number" + STR$(I) : NEXT I
 ```
 
-<div class="write l3"></div>
-
-2. `if` runs a command when another succeeds. `~` is the command that tests whether a word matches a pattern.
-
-```text
-% name=Sam
-% if(~ $name Sam) echo hello Sam
-% if(~ $name S*) echo starts with S
-% if(~ $name Ann) echo hello Ann
-% if not echo you are not Ann
-```
-
-   ✎ First, guess. Which of the lines will print something? Write your guess. Then type them all. Which really
-   printed something?
+   ✎ What did the second line print? `STR$` turns a number into a string. Why is it needed here?
 
 <div class="write l2"></div>
 
-3. A function is a new command, made of others. `$1` is its first argument, and `$*` is all of them.
+2. A program can find out whether a command worked. `STATUS` is the status of the last command that `SHELL` ran.
 
 ```text
-% fn greet { echo Hello, $1! }
-% greet Sam
-% fn shout { for(w in $*) echo $w! }
-% shout one two three
+/> SHELL "ls /rom" : PRINT STATUS
+/> SHELL "ls /nowhere" : PRINT STATUS
+/> SHELL "ls /nowhere >[2]/dev/null" : IF STATUS = 0 THEN PRINT "yes" ELSE PRINT "no"
 ```
 
-   ✎ What did `shout` print?
+   ✎ First, guess the last thing that each line will print. Then type them. What did each one really print?
 
 <div class="write l2"></div>
 
-4. A script is a file of commands. Make this one with `edit /ram/tour`:
+3. `SHELL$` runs a command too. It gives your program what the command printed, as a string.
 
 ```text
-#!/bin/rc
-# tour - say what's on each disk
-for(d in /rom /ram /sd/0) {
-	echo In $d there are:
-	ls $d
-}
+/> D$ = SHELL$("date")
+/> PRINT "It was "; D$
+/> PRINT LEFT$(D$, 10)
 ```
 
-   Run it with `rc /ram/tour`. ✎ What does the first line of the script do? What's the `#` line for?
+   ✎ Wait a minute, and type the second line again. Is the time right? Why not?
 
 <div class="write l2"></div>
 
-> **SAVE YOUR WORK:** `/ram` forgets, so keep your script. Copy it to your own directory with
-> `cp /ram/tour /sd/0/bob`, but with your name. Next time, `cp /sd/0/bob/tour /ram` brings it back. End the lesson
-> with Card 10's five steps. On the web emulator, that means **Save card**, and next time **Load…** and **Power cycle
-> with these** (section 2.1).
+4. Now write a script. Go to your own directory, and make this one with `edit tour`. Its name has no `.bas` at the end,
+   because you're going to type the name as a command:
+
+<!-- listing samples/basic/tour -->
+
+```text
+#!/bin/basic
+' tour - say what's on each disk
+FOR I = 1 TO 3
+  IF I = 1 THEN D$ = "/rom"
+  IF I = 2 THEN D$ = "/ram"
+  IF I = 3 THEN D$ = "/sd/0"
+  PRINT "In "; D$; " there are:"
+  SHELL "ls " + D$
+NEXT I
+```
+
+   Run it by typing its name, `tour`. The first line of the file says which program should run the rest. ✎ Which
+   program is that? What's the second line for?
+
+<div class="write l2"></div>
+
+> **SAVE YOUR WORK:** Your script is on the SD card, in your own directory, so it's kept. End the lesson with Card 10's
+> five steps. On the web emulator, that means **Save card**, and next time **Load…** and **Power cycle with these**
+> (section 2.1).
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
-> The steps below are for a second lesson, if you have one. In it, type `rc` first, copy `tour` back, and start
-> at step 5.
+> The steps below are for a second lesson, if you have one. In it, start at step 5.
 
-5. Copy your script into `/bin`, to make it a command of its own. Then run it by its name, from anywhere:
+5. Your script runs only while you're in its directory. Try it from somewhere else. Then copy it into `/bin`, where the
+   Hydra keeps its commands, and try again:
 
 ```text
-% cp /ram/tour /bin/tour
-% cd /rom
-% tour
+0:/bob> cd /rom
+/rom> tour
+/rom> cp /sd/0/bob/tour /bin/tour
+/rom> tour
 ```
 
-   ✎ `/bin` is a union of several directories (section 9.7). Which real directory did your script go into? Look
+   ✎ `/bin` is a union of several directories (section 11.7). Which real directory did your script go into? Look
    with `ls /ram/bin`.
 
    The sample card has no `bin` directory yet. `mkdir /sd/0/bin` makes one. It joins `/bin` the next time the
@@ -95,18 +100,20 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write"></div>
 
-6. Scripts take arguments too. Change `tour` so that it tours the directories you name, and all three if you name
-   none. `$#*` is the number of arguments, and `$*` is the list of them. ✎ Write your new script here.
+6. Commands take arguments, and so can your script. In it, `ARG$(1)` is the first word after its name, `ARG$(2)` is the
+   second, and so on. With no word there, it's `""`. Change `tour` so that `tour /rom/lib` lists only the directory you
+   name, and `tour` alone does all three disks. ✎ Write the lines you added.
 
-<div class="write l6"></div>
+<div class="write l4"></div>
 
 ### Questions
 
-1. ✎ **Alone.** What's the difference between a function and a script? When would you choose each?
+1. ✎ **Alone.** What's the difference between typing a line at the prompt, and putting it in a script? When would you
+   choose each?
 
 <div class="write l2"></div>
 
-2. ✎ In `for(f in /sd/0/sample/*)`, who turned the `*` into a list of names: `for`, `echo`, or the shell?
+2. ✎ The script has `"ls " + D$`, with a space after the `ls`. What would go wrong without it? Try it.
 
 <div class="write"></div>
 
@@ -115,11 +122,12 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write l2"></div>
 
-4. ✎ **Alone.** What does `while(! ~ $i 0)` mean, word by word? Section 8.11 explains it.
+4. ✎ **Alone.** What's the difference between `SHELL` and `SHELL$`? Which one would you use to print a list of files, and
+   which to count the letters in one?
 
 <div class="write l2"></div>
 
-> **BEFORE YOU GO:** When is a script better than a function?
+> **BEFORE YOU GO:** What does the line `#!/bin/basic` do, at the top of a file?
 
 <div class="write"></div>
 
@@ -129,16 +137,16 @@ for(d in /rom /ram /sd/0) {
 
 | ☐ | I can | Step |
 |---|---|---|
-| ☐ | write a `for` loop over a list, and over files | 1 |
-| ☐ | test a word with `~`, and act on the answer with `if` | 2 |
-| ☐ | write a function with arguments | 3 |
-| ☐ | write a script in a file, and run it | 4 |
+| ☐ | run a command from a loop, with `SHELL` | 1 |
+| ☐ | find out whether a command worked, with `STATUS` | 2 |
+| ☐ | keep what a command printed, with `SHELL$` | 3 |
+| ☐ | write a script in a file, and run it by its name | 4 |
 | | **Extra steps** | |
-| ☐ | make a script a command of my own, in `/bin` | 5 |
-| ☐ | give a script arguments, with `$*` and `$#*` | 6 |
+| ☐ | make a script a command that works from anywhere, in `/bin` | 5 |
+| ☐ | give a script arguments, with `ARG$` | 6 |
 
-> **CHALLENGE:** ★ Write a script `countdown` that counts down from the number it's given to 1, and then prints
-> "Lift off!". You'll need `while`. To take 1 away, use `calc`: `` i=`{calc $i - 1} ``. Then make it wait a second
-> between numbers.
+> **CHALLENGE:** ★ Write a script `countdown` that counts down from the number it's given to 1, a second at a time, and
+> then prints "Lift off!". So `countdown 5` takes five seconds. `VAL` turns the string from `ARG$` into a number, and
+> `SLEEP 1` waits for a second. What does your script do if nobody gives it a number? Make it say how to use it.
 
 </div>

@@ -184,11 +184,11 @@ function blocks(lines, ctx) {
         const cells = []; let cur = '';
         for (let k = 0; k < s.length; k++) {
           if (s[k] === '\\' && s[k + 1] === '|') { cur += '|'; k++; continue; }
-          if (s[k] === '`') {                                   // (A code span, its | not a cell's end: `` ` `` too)
+          if (s[k] === '`') {                                   // (A code span, its | not a cell's end: `` ` `` too; \| is |, as in GitHub's)
             let n = 0; while (s[k + n] === '`') n++;
             const end = s.indexOf('`'.repeat(n), k + n);
             const to = end > 0 ? end + n : k + n;
-            cur += s.slice(k, to); k = to - 1; continue;
+            cur += s.slice(k, to).split('\\|').join('|'); k = to - 1; continue;
           }
           if (s[k] === '|') { cells.push(cur.trim()); cur = ''; } else cur += s[k];
         }

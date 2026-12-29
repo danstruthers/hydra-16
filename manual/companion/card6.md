@@ -1,7 +1,7 @@
 # Card 6. HyBASIC
 
-Chapter 23 teaches it, and Appendix C lists every keyword. `basic` starts it, `SYSTEM` leaves it, and
-`basic file.bas` runs a file.
+Chapter 25 teaches it, and Appendix C lists every keyword. It's your Hydra's shell, so type it at the `/>` prompt.
+`basic file.bas` runs a file. `basic` alone starts a second HyBASIC, with the prompt `>`, and `SYSTEM` leaves it.
 
 ### At the prompt
 
@@ -107,10 +107,10 @@ FUNCTION SQUARE (N)        ' a function: PRINT SQUARE(7)
 END FUNCTION
 ```
 
-The variables in a `SUB` or a `FUNCTION` are its own (section 23.12). `SHARED` names the main program's variables
+The variables in a `SUB` or a `FUNCTION` are its own (section 25.12). `SHARED` names the main program's variables
 that it uses.
 
-### The screen, the keys and the time (section 24.2)
+### The screen, the keys and the time (section 26.2)
 
 | Written | What it does |
 |---|---|
@@ -118,7 +118,7 @@ that it uses.
 | `K$ = INKEY$` | The key being pressed, or `""` if none. It doesn't wait |
 | `TIMER`, `SLEEP 2`, `BEEP` | Seconds since midnight, wait 2 seconds, and ring the bell |
 
-### Waiting for several things at once (section 24.9)
+### Waiting for several things at once (section 26.9)
 
 ```text
 ON TIMER(1) GOSUB TICK : TIMER ON
@@ -126,7 +126,7 @@ ON KEY(11) GOSUB UP : KEY(11) ON   ' 11 up, 12 left, 13 right, 14 down; 1 to 10:
 DO UNTIL DONE : SLEEP : LOOP       ' TICK: and UP: are subroutines
 ```
 
-### Files, programs and machine code (sections 24.1, 24.3 and 28.20)
+### Files, programs and machine code (sections 26.1, 26.3 and 30.20)
 
 ```text
 OPEN "a.txt" FOR OUTPUT AS #1   ' or FOR INPUT, or FOR APPEND
@@ -142,7 +142,7 @@ SHELL "ls /rom"                            ' run a command line with rc
 | `CALL ASM count, A, X, Y` | Call the code at the label `count`, with A, X and Y set. All three can be left out |
 | `RREG A, X, Y, P` | Copy the registers into four variables, as they were when the code returned |
 
-### When it goes wrong (section 23.13)
+### When it goes wrong (section 25.13)
 
 | You see | It means | You see | It means |
 |---|---|---|---|

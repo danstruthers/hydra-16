@@ -4,10 +4,10 @@
 // transcripts (its ```session blocks).  A number that the prose gives and the transcripts beside it don't show is
 // reported.  Most often it's a figure from an older run: "47 programs" over a transcript that shows 46.
 //
-// Usage: node manual/tools/numcheck.js [FILE.md ...]      (no files: the guide's answers, educator/t10 to t19)
+// Usage: node manual/tools/numcheck.js [FILE.md ...]      (no files: the guide's answers, educator/t10 to t17, and t19)
 //   Only an answer with a transcript of its own is checked, and only its numbers of two digits or more (or with a
 //   decimal point): a single digit is too often a count of words, not a result.  A place's number is left out
-//   ("section 12.3", "Labs 16 and 17", "step 2", "pin 5").  So is a number listed in numcheck-ok.txt, beside this
+//   ("section 14.3", "Labs 16 and 17", "step 2", "pin 5").  So is a number listed in numcheck-ok.txt, beside this
 //   file: a line "FILE ANSWER NUMBER  why" for a number that's right though no transcript shows it (a sum, or a fact
 //   from the manual).  Numbers match without their leading zeros, so $0830 is the 000830 of a labels file.
 //   Exit status 1 if anything is reported.
@@ -18,7 +18,7 @@ const path = require('path');
 const BOOK = path.join(__dirname, '..');
 const OK = path.join(__dirname, 'numcheck-ok.txt');
 
-// A place or a name, not a result: the word and its numbers ("sections 7.1 to 7.3", "Labs 16, 17 and 18", "pin 5")
+// A place or a name, not a result: the word and its numbers ("sections 9.1 to 9.3", "Labs 16, 17 and 18", "pin 5")
 const PLACE = /\b(?:sections?|chapters?|ch|labs?|steps?|figures?|appendix|units?|projects?|topics?|questions?|cards?|pins?|sets?|weeks?|lessons?|sessions?|tables?)\s+[\d.]+(?:-\d+)?(?:(?:\s*,\s*|\s+(?:and|to|or)\s+)[\d.]+(?:-\d+)?)*/gi;
 // An answer's own number at the start of its line: "**3.**", "**5 and 6.**", "**1. The parts.**", "2."
 const LABEL = /^(\s*)(\*\*\d+(?: and \d+)?\.[^*]*\*\*|\d+\.)(?=\s|$)/;
@@ -70,7 +70,7 @@ function numbers(s) {
 
 function main() {
   const args = process.argv.slice(2);
-  const files = args.length ? args : fs.readdirSync(path.join(BOOK, 'educator')).filter(f => /^t1\d-.*\.md$/.test(f)).map(f => path.join(BOOK, 'educator', f));
+  const files = args.length ? args : fs.readdirSync(path.join(BOOK, 'educator')).filter(f => /^t(1[0-7]|19)-.*\.md$/.test(f)).map(f => path.join(BOOK, 'educator', f));
   const ok = new Set();
   if (fs.existsSync(OK)) for (const l of fs.readFileSync(OK, 'utf8').split(/\r?\n/)) {
     const m = /^(\S+)\s+(.+?)\s+(\S+)(?:\s{2,}.*)?$/.exec(l.trim());

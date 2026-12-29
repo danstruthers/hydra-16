@@ -11,18 +11,19 @@ The same shape works for nearly all of them, in a 50-minute lesson:
 |---|---|---|
 | 5 | **Open** with a demonstration or a question, at the front. Each lab's notes suggest one | To give the lab a reason |
 | 5 | **Predict.** Students read the first table of the lab, and fill in the "guess" column, in pencil, before touching a key | The guess is where the learning is. A wrong guess, corrected by the machine, sticks |
-| 25 | **Do.** Students work through the steps. You circulate | |
+| 25 | **Do.** Students work through the steps. You circulate, and call a change of jobs at about 12 minutes | So that nobody watches for a whole lesson |
 | 10 | **Questions**, in writing. Two are marked **Alone**, for each student in silence. The team shares out the rest, one each, and explains them to each other | To find out who understood, and who only typed |
 | 5 | **Close.** One student shows one thing, you ask the closing question, and students write the exit ticket | To hear it said aloud, and to see who has it |
 
 Each sheet has a **Your team** box, for four students at one Hydra. It says who does what, and which steps to share
 out. Topic 3 says what to look for in each job. For students with a computer each, or in twos, leave the box out.
 
-Every lab's core fits this shape, in one lesson. A sheet's core is its steps up to an **EXTRA STEPS** box, or all
-its steps if it has none. Students who reach the box go on to the Questions, and leave out any marked **Extra**.
-Where a course has a second lesson for the lab, it opens with a two-minute recap, and then has the extra steps,
-the Extra questions and the ★ challenge. The extras are optional. Lab 3's core is the one that takes two lessons,
-and an **END OF LESSON ONE** box marks where the first ends. Each note below starts with its lab's lessons, and which steps are core.
+Every lab's core fits this shape, in one lesson. A sheet's core is its steps up to an **EXTRA STEPS** box, or all its
+steps if it has none. Students who reach the box go on to the Questions, and leave out any marked **Extra**. Where a
+course has a second lesson for the lab, it opens with a two-minute recap, and then has the extra steps, the Extra
+questions and the ★ challenge. The extras are optional. Lab 3's core is the one that takes two lessons, and an **END
+OF LESSON ONE** box marks where the first ends. Each note below starts with its lab's lessons, and which steps are
+core.
 
 Every sheet's core has a prediction and an exit ticket, and some have a box for saving work:
 
@@ -35,8 +36,8 @@ Every sheet's core has a prediction and an exit ticket, and some have a box for 
   On the web emulator, it also says to press **Save card**, and next time **Load…**. The words are the same on
   every sheet.
 
-**At a shared Hydra**, four students have a job each, and the last five minutes include the end-of-lesson routine. So ask
-for the exit ticket while the Recorder is running it. Topic 3 has the jobs and the routine.
+**At a shared Hydra**, four students have a job each, and the last five minutes include the end-of-lesson routine. So
+ask for the exit ticket while the Recorder is running it. Topic 3 has the jobs and the routine.
 
 Two habits make the difference between a class that learns from labs and a class that types them:
 
@@ -102,10 +103,11 @@ Establish at once that an error message is information, not a telling-off.
 **Watch for:**
 
 * Capitals. Students arriving from phones type `Ls` and `Date`. The Hydra says `not found`, and they conclude that
-  the Hydra is broken.
-* The unfinished definition in step 5. A student who types `: test` and then anything else is inside HyForth's
-  compiler, with a tab for a prompt and no `/>`. Every command they try "does nothing". Teach the whole class the
-  cure, which is `;`, because half of them will meet this by accident within the week.
+  the Hydra is broken. HyBASIC's own words, such as `PRINT`, work in capitals or small letters. Commands are always in
+  small letters.
+* A line that starts with a number. A student who types `2 + 3` gets no answer at all. HyBASIC has kept it, as line 2 of
+  a program. Teach the whole class `LIST`, to see what's been kept, and `NEW`, to throw it away. Half of them will meet
+  this by accident within the week.
 * `edit`. Some terminals and browsers grab <kbd>CTRL</kbd>-<kbd>O</kbd> or <kbd>CTRL</kbd>-<kbd>W</kbd> for
   themselves. Try the editor on the students' own computers beforehand. In the web emulator, click in the console
   first.
@@ -118,8 +120,8 @@ Establish at once that an error message is information, not a telling-off.
 
 **Exit ticket:** the same question, at the end of lesson two. The answer: <kbd>CTRL</kbd>-<kbd>C</kbd>, to stop the
 program; <kbd>CTRL</kbd>-<kbd>D</kbd>, to end the typing a program like `cat` is waiting for; and a look at the
-prompt, to see which program is listening. No prompt at all means an unfinished HyForth definition, and `;` ends
-it.
+prompt, to see which program is listening. A student who adds that the line started with a number, so HyBASIC kept it,
+has thought about it well.
 
 **Lesson one's ticket** is the sheet's question 4, which the END OF LESSON ONE box asks for: "You type a command,
 and the Hydra says `not found`. Give three things that might be wrong." Topic 11 has the answer. A student who
@@ -137,41 +139,42 @@ names only spelling has the idea. One who also names capitals, or a missing path
 what it's doing, live. Or with `top` on any Hydra.
 
 **Watch for** the task numbers in step 4. The number to kill is whatever *their* `ps` shows for `sleep`. It's 3 on the
-manual's Hydra, where tasks 1 and 2 are the two consoles' shells. With two pairs at work, there are two `sleep`s, 3 and
-4, and only the "parent" column says whose is whose. Killing the other console's shell does no lasting harm: the kernel
-starts `init` again, and `init` becomes a new shell. But whoever was typing there loses the words they'd defined. Show
-it once at the front, on your own Hydra, and ask why another shell came.
+manual's Hydra, where tasks 1 and 2 are the two consoles' shells. With two pairs at work, there are two `sleep`s, 3
+and 4, and only the "parent" column says whose is whose. Killing the other console's shell does no lasting harm: the
+kernel starts `init` again, and `init` becomes a new shell. But whoever was typing there loses the program they hadn't
+saved. Show it once at the front, on your own Hydra, and ask why another shell came.
 
-The reading, Chapter 7, is the hardest in Part Two. Don't set section 7.4 for everyone. The lab and its questions
-need only 7.1 to 7.3 and 7.5.
+The reading, Chapter 9, is the hardest in Part Two. Don't set section 9.4 for everyone. The lab and its questions
+need only 9.1 to 9.3 and 9.5.
 
 **Close with** "is the Hydra really doing sixteen things at once?" (No. It does one thing at a time, with two
 hundred turns a second.)
 
 **Exit ticket:** "Is the Hydra really doing sixteen things at once? How do you know?" The answer: no. It has one
 processor, which runs one task at a time, and the kernel can give another task its turn on every tick, 200 times a
-second (section 7.3). And `ps` listed only a few tasks, not sixteen, most of them idle.
+second (section 9.3). And `ps` listed only a few tasks, not sixteen, most of them idle.
 
 ### Lab 5. Talking to the Shell
 
 **Lessons:** one, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
 
-**It's for** variables, redirection and pipes: the grammar of a command line.
+**It's for** the two kinds of line that the shell takes, and then redirection and pipes: the grammar of a command line.
 
 **Open with** a question: "how many programs does the Hydra have?" Take guesses, then type
 `ls /rom/bin | wc -l`, and let the answer raise the next question: what was that `|`?
 
 **Watch for:**
 
-* The two prompts. This lab is typed at rc's `%`. A student who forgets to type `rc` first gets no error from
-  `pets=(cat dog fish)`, but `echo $pets` then prints an empty line: HyForth starts a new rc for each line, and the
-  variable goes when that rc ends.
-* Spaces around `=`. `pets = (cat dog)` isn't an assignment.
-* The backquote in `` `{date} ``. It's the key at the top left of most keyboards, and half the class will type
-  an apostrophe.
-* **The limit on pipes,** in the manual's section 8.7. Each program in a pipeline is a task, and there are sixteen
-  tasks for everything. That leaves six on the manual's Hydra, with a shell at each console, and nine on one with
-  no Vera X. One program more gets `no free task`. Nothing breaks: the rest of the line runs without it, and the answer is wrong or missing. It's a good moment to run `ps` and count.
+* Which of the two is listening. `PRINT pets + 1` prints 4, because it's HyBASIC, which knows about `pets`. `echo pets
+  + 1` prints the words back, because it's a command. A command knows nothing of HyBASIC's variables. It's worth
+  asking the whole class to explain that pair.
+* A misspelt `PRINT`. The line isn't HyBASIC's any more, so rc gets it, and says `not found`. The message looks as if a
+  file is missing.
+* Quotes. HyBASIC's strings go in double quotes, and a command's in single ones.
+* **The limit on pipes,** in the manual's section 10.7. Each program in a pipeline is a task, and there are sixteen
+  tasks for everything. That leaves six on the manual's Hydra, with a shell at each console, and nine on one with no
+  Vera X. One program more gets `no free task`. Nothing breaks: the rest of the line runs without it, and the answer
+  is wrong or missing. It's a good moment to run `ps` and count.
 
 **Close with** "what's the difference between `>` and `|`?"
 
@@ -182,23 +185,26 @@ another program.
 
 **Lessons:** one, for the core, steps 1 to 4. Steps 5 and 6 are extra, for a second lesson.
 
-**It's for** the step from typing commands to keeping them: the first real programming of the course, for many.
+**It's for** joining the two halves of what they know: a HyBASIC program that runs commands, and then becomes a command
+itself. It comes after Lab 20, because it needs a `FOR` loop, `IF` and strings.
 
 **Open with** "what do you type most often? Wouldn't you rather type one word?"
 
 **Watch for:**
 
-* Tabs and braces in the script. The manual's scripts put the `{` on the `for`'s line, and the `}` on a line of its
-  own. rc accepts other layouts, but keep to that one, and the shape stays easy to see. The editor's auto-indent
-  helps.
+* The first line. `#!/bin/basic` must be the very first line of the file, with nothing before it, not even a space.
+  Without it, the Hydra gives the script to rc, which makes no sense of it.
+* The space in `"ls " + D$`. Without it, the command is `ls/rom`, and there's no such thing. Question 2 asks about it.
+* The name. `tour` works as a command. `tour.bas` would too, but only with its whole name.
 * Step 5's question has a sting. The script copied to `/bin` is really in `/ram/bin`, so it's gone at the next
   reset. Let them find that out, and then teach `/sd/0/bin`. A directory made there joins `/bin` the next time the
   namespace is built, which is after a reset or a `newns`.
 
-**Close with** "when is a script better than a function?"
+**Close with** "when is a script better than a line typed at the prompt?" (When you'll want it tomorrow, or when it's
+too long to type twice.)
 
-**Exit ticket:** the same question. The answer: when you want it tomorrow. A script is a file, so it lasts, and any
-shell can run it. A function is gone when its shell ends.
+**Exit ticket:** "What does the line `#!/bin/basic` do, at the top of a file?" The answer: it says which program runs
+the rest of the file. So the file can be run by its name, like any command.
 
 ### Lab 7. The Tree of Files
 
@@ -235,7 +241,7 @@ other.
 
 **Watch for** the window key, too. <kbd>CTRL</kbd>-<kbd>]</kbd> is awkward on some keyboard layouts. On many European
 layouts, `]` needs another modifier key. A few terminal programs also take the key for themselves, so try it on the
-students' machines first. Pressing it twice sends one through to the program (section 10.3).
+students' machines first. Pressing it twice sends one through to the program (section 12.3).
 
 Students with small browser windows can't see tiled windows properly. Set the console's size to at least 80
 columns first.
@@ -243,8 +249,8 @@ columns first.
 **Close with** "you have two windows. How many shells are running? How many tasks?"
 
 **Exit ticket:** "You have two windows. How many shells are running? How could you check?" The answer: two, one in
-each window. `ps` shows a `forth` task for each. On the manual's Hydra it shows a third, for the Vera X's screen, which
-has a window and a shell of its own. That makes ten tasks:
+each window. `ps` shows a `basic` task for each. On the manual's Hydra it shows a third, for the Vera X's screen, which
+has a window and a shell of its own. With `ps` itself, that makes eleven tasks:
 
 <!-- session
 new-window
@@ -253,16 +259,17 @@ new-window
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.8     0  kernel
-   1  event   -          0.2     1  forth
-   2  event   -          0.1     2  forth
-   4  ready   -          0.1     4  forth
+   0  ready   -         19.1     0  kernel
+   1  event   -          0.1     1  basic
+   2  event   -          0.1     2  basic
+   3  ready    4         0.0     4  ps
+   4  wait    -          0.1     4  basic
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          2.0    15  storage
+  15  idle    -          1.4    15  storage
 ```
 
 ### Lab 9. A Command Hunt
@@ -299,8 +306,9 @@ file.
 **Watch for** the shared pins in step 4. The pair that only reads sees the other pair's 1 and 0, from another shell.
 Ask how the news got there. (One driver looks after the pins, for the whole Hydra.)
 
-**Watch for** step 5, the escape sequences. This is the first HyForth that students type, and they must type it
-*exactly*. The space after `."` is the usual casualty. Tell them it's a spell for now. Lab 16 explains it.
+**Watch for** step 5, the escape sequences. They must be typed *exactly*. The usual casualties are the `[`, and the
+`m` at the end of each number. If a colour won't go away, `PRINT E$; "[0m"` puts it right. If `E$` has gone, the line
+prints the codes as text, so type the step's first line again.
 
 **Close with** "what would you have to know to control a device nobody's told you about?"
 
@@ -357,7 +365,7 @@ file: a description, and a list of events.)
 **Exit ticket:** "What's the difference between writing a tune down and recording it?" The answer: writing it
 down, in MML or a score, describes the music: which notes, how long, and on which instrument. A recording keeps
 what happened, moment by moment. The Hydra's kind is a ZSM file, which holds every value written to the sound
-chips, and when (section 15.7).
+chips, and when (section 17.7).
 
 ### Lab 13. Pictures
 
@@ -398,7 +406,7 @@ system through its own files.
   In the next lesson they swap, so that everybody has wired the LED once.
 * The wiring. Keep the power *off* while wiring. Check each circuit before its power goes on, for an LED straight
   across a pin and ground with no resistor, or a wire that shorts +5 V to ground. The manual's caution in section
-  17.1 is not decoration.
+  19.1 is not decoration.
 * "It lights when I write 0." Yes. The LED is wired from +5 V to the pin, so the pin has to go *low* to light it.
   The manual explains why: a pin can sink more current than it can supply. It's worth five minutes at the board.
 * On an emulator, Part A stops at step 2. Those students go straight to Part B, and do all of it in the core.
@@ -414,21 +422,25 @@ answer: any two. For example: the clock, `/dev/time`, and the count of ticks, `/
 serial port's settings, `/dev/serctl` (Lab 10); and the sound driver, `/dev/sndctl` (Lab 12). A student on an
 emulator, who did Part B, can name `/proc` and `/env`.
 
-## Labs 15 to 23: numbers and programming languages
+## Labs 15 to 23: numbers and programming
 
-### Choosing the languages
+### One language, and two extras
 
-Few courses have time for all three. Some advice:
+This edition of the guide has one language, **HyBASIC**. It's the shell as well, so nobody has to learn a second
+language to run a program. It's a gentle start, with readable programs, and exact fractions that delight mathematics
+teachers. Labs 20, 21 and 22 teach it, and Lab 6 uses it for scripts. The numbers on the sheets aren't the order to do
+them in. Lab 20 comes before Labs 6 and 10, and Topic 2 has the whole order.
 
-* **One language, for everybody: HyBASIC.** It's the gentlest start, with readable programs, and exact fractions
-  that delight mathematics teachers. Labs 20 and 21.
-* **A second, for contrast: HyForth.** It's the shell, so it costs no extra set-up, and nothing else shows so
-  plainly that a language is a *way of thinking*. Labs 16 and 17.
-* **hylang** for a class that already programs, or one with a mathematical bent. Its ideas, such as functions as
-  values, lists and recursion, are the ones a later computer science course will build on. Labs 18 and 19.
+**Labs 16 to 19 and Lab 23 are extras.** They're for a student who has finished, or for a class with weeks in hand, and
+nothing else in the course needs them.
 
-If you let students choose, do it after a taster of each. The manual's section 6.9 takes ten minutes, and Chapter
-25 sets the three side by side.
+* **HyForth**, in Labs 16 and 17, shows most plainly that a language is a *way of thinking*. It has a shell of its own,
+  which the sheets start with `forth -l`.
+* **hylang**, in Labs 18 and 19, is for a student with a mathematical bent. Its ideas, such as functions as values,
+  lists and recursion, are the ones a later computer science course will build on.
+* **Lab 23** sets all three side by side.
+
+Topic 13 has the answers to them all.
 
 ### Lab 15. Numbers and Bases
 
@@ -450,7 +462,7 @@ is exactly 1. The square root of two, no. Its decimals never end, so `sqrt 2` is
 
 ### Lab 16. HyForth: The Stack
 
-**Lessons:** one, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
+**Lessons:** an extra lab. One, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
 
 **It's for** the stack: a simple idea that takes an hour to believe.
 
@@ -473,7 +485,7 @@ nothing needs grouping, and no rule says which sum comes first.
 
 ### Lab 17. HyForth: Decisions, Loops and Programs
 
-**Lessons:** one, for the core, steps 1 to 5. Steps 6 and 7 are extra, for a second lesson.
+**Lessons:** an extra lab. One, for the core, steps 1 to 5. Steps 6 and 7 are extra, for a second lesson.
 
 **It's for** building a program out of small tested words: the most transferable habit in programming.
 
@@ -493,7 +505,7 @@ any fault in `triangle` must be in the new part. That's the habit the lab is for
 
 ### Lab 18. hylang: Expressions and Functions
 
-**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
+**Lessons:** an extra lab. One, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
 
 **It's for** the idea of a *value*: everything you type is worth something.
 
@@ -515,7 +527,7 @@ Afterwards, `x` is worth 5.
 
 ### Lab 19. hylang: Lists, Decisions and Programs
 
-**Lessons:** one, for the core, steps 1 to 5. Steps 6 and 7 are extra, for a second lesson.
+**Lessons:** an extra lab. One, for the core, steps 1 to 5. Steps 6 and 7 are extra, for a second lesson.
 
 **It's for** working on a whole collection at once, and for recursion.
 
@@ -563,7 +575,7 @@ never been given one. `PRINT "A"` prints the letter A.
 **Open with** the question "how many times do you have to double 1 to pass a million?" Take guesses. (Twenty.)
 
 **Watch for** whose variable it is. The variables of a `SUB` or a `FUNCTION` are its own (the manual's section
-23.12). So a student who adds to `TOTAL` inside a `SUB` finds the main program's `TOTAL` unchanged, and decides
+25.12). So a student who adds to `TOTAL` inside a `SUB` finds the main program's `TOTAL` unchanged, and decides
 that HyBASIC is broken. `SHARED TOTAL` in the `SUB` is one cure. The better one is to pass the value in, and give
 the answer back with a `FUNCTION`.
 
@@ -579,7 +591,7 @@ The core is the three programs in files: a `DO` loop, an array filled from `DATA
 functions and the `FUNCTION` are extra. Students who type slowly can be given the three files on a card image
 (Topic 3), and spend the lesson changing them.
 
-### Lab 22. Your Language Meets the Hydra
+### Lab 22. HyBASIC Meets the Hydra
 
 **Lessons:** one, for the core, steps 1 to 4. Steps 5 to 9 are extra, for a second lesson.
 
@@ -589,36 +601,32 @@ functions and the `FUNCTION` are extra. Students who type slowly can be given th
 help beyond "start with the chapter's headings".
 
 **Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
-chapter's headings, not at the line. A student who is still stuck after ten minutes gets the hand-out below. It
-says which section has each job, and nothing more. Copy it, cut it into its three columns, and give each student
-only the column for their own language.
+chapter's headings, not at the line. A student who is still stuck after ten minutes gets this list. It says which
+section has each job, and nothing more. Put it on the board, or copy it and cut it up.
 
-| Step | HyForth | hylang | HyBASIC |
-|---|---|---|---|
-| 1. Run a command | 20.2 | 22.3 | 24.3 |
-| 2 and 3. A file | 20.3 | 22.2 | 24.1 |
-| 4. The screen | 20.4 | 22.5 | 24.2 |
-| 5. Sound | 20.6 | 22.6 | 24.5 |
-| 6. Time | 20.4 | 22.4 | 24.2 |
-| 7. Two things at once | 20.10 | 22.9 | 24.9 |
-| 8. A picture | 20.7 | 22.7 | 24.6 |
+| Step | The section |
+|---|---|
+| 1. Run a command | 26.3 |
+| 2 and 3. A file | 26.1 |
+| 4. The screen | 26.2 |
+| 5. Sound | 26.5 |
+| 6. Time | 26.2 |
+| 7. Two things at once | 26.9 |
+| 8. A picture | 26.6 |
 
-**The seventh job**, two things at once, is the hardest for most. The chapters answer it with events. A student who
+**The seventh job**, two things at once, is the hardest for most. The chapter answers it with events. A student who
 writes a loop that looks for a key, and then sleeps half a second, has a right answer too. Ask how soon it notices the
 key, and what they'd do if there were three things to wait for.
 
-Mixed-language classes can compare their answers to each job. The lesson then becomes Lab 23 by itself.
+**Close with** "which job did HyBASIC make easy? Which did it make you work for?"
 
-**Close with** "which job did your language make easy? Which did it make you work for?"
-
-**Exit ticket:** "Which of today's jobs did your language make easy? Write the line that did it." The answer: the
-student's own choice, with a real line from steps 1 to 4. For example: `CLS` in HyBASIC,
-`(read-lines "/ram/log.txt")` in hylang, or `s" date" sh-out type` in HyForth. Topic 13's table for this lab has
-a line for each job.
+**Exit ticket:** "Which of today's jobs did HyBASIC make easy? Write the line that did it." The answer: the student's
+own choice, with a real line from steps 1 to 4. For example, `CLS`, or `PRINT SHELL$("date")`. Topic 13 has lines for
+each job.
 
 ### Lab 23. Three Languages
 
-**Lessons:** one, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
+**Lessons:** an extra lab. One, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
 
 **It's for** reading code you didn't write, in a language you don't know: what programmers actually do all day.
 
@@ -707,3 +715,55 @@ one *is* the program?"
 and obeys. The source and `dis`'s listing are ways of writing those bytes for people, and running is what the
 bytes do. A student who answers "all of them, seen in different ways" has a good answer too, if they say which
 one the processor uses.
+
+## A workshop with no lab sheet: the mouse and sprites
+
+**Lessons:** one 90-minute workshop, after Lab 20. The year's plan has it in week 20. Manual: sections 18.8, 18.9 and
+26.6. Each team needs its own Hydra, with its mouse.
+
+**It's for** the idea that a mouse is only numbers. The picture that moves is something a program does with them.
+
+**A pair at each seat, for 30 minutes.** At the screen, one pair types `cat /dev/vid/mouse` and moves the mouse. They
+work out what each of the five numbers means, and what the buttons do to the fourth. At the PC, the other pair shows a
+sprite. This makes a square, 16 dots each way, and puts it at 100 across and 80 down. They change
+its place, its colour and its number:
+
+```text
+SPRITE 2, 100, 80, STRING$(256, CHR$(2))
+```
+
+**Then swap, and explain** for 10 minutes. Each pair shows the other what it found.
+
+**Then join the two, for 30 minutes.** Everybody types this in, or you give it out on the card. The square follows the
+mouse, until somebody presses the left button:
+
+<!-- listing educator/samples/follow.bas -->
+
+```text
+' follow.bas - a square that follows the mouse; press the left button to stop
+SPRITE 2, 0, 0, STRING$(256, CHR$(2))
+OPEN "/dev/vid/mouse" FOR BINARY AS #1
+M$ = SPACE$(49)
+DO
+  GET #1, , M$
+  X = VAL(MID$(M$, 2, 12)) : Y = VAL(MID$(M$, 14, 12)) : B = VAL(MID$(M$, 26, 12))
+  SPRITE 2, X + 8, Y + 8
+LOOP UNTIL B = 1
+SPRITE 2 OFF
+CLOSE #1
+PRINT "Clicked at"; X; Y
+```
+
+Ask the team to explain the line with three `VAL`s. Each number is 11 characters wide, with a space after it, and
+`MID$` cuts one out. Then let them change something: a sprite of their own design, a square that stays a long way from
+the mouse, or one that jumps to where they click.
+
+**Watch for** three things:
+
+* **Sprite 1 is the pointer.** A team that uses number 1 loses its mouse pointer. That's why these use 2.
+* **The program waits for the mouse.** `GET` doesn't come back until the mouse moves, or a button changes. So a game
+  that has to keep moving by itself can't read the mouse like this.
+* **`FOR BINARY`, not `FOR INPUT`.** A file opened for `INPUT` is read in large pieces. The program would sit there
+  until the mouse had moved many times.
+
+**Close with** "where is the mouse pointer kept?" It's in the video driver, and any program can ask, by reading a file.

@@ -28,7 +28,7 @@ reciprocal, 1 over it. `(+)` is 0.
 
 #### Description
 
-The arithmetic is exact (Chapter 18). An integer has as many digits as it needs. A division that does not come
+The arithmetic is exact (Chapter 20). An integer has as many digits as it needs. A division that does not come
 out whole gives a fraction in its lowest terms, never a rounded decimal, and decimals add and multiply without
 error: `(+ 0.1 0.2)` is exactly 0.3. A result is given in the simplest kind that holds it: a fraction and a
 decimal make a fraction, and a result with no fractional part is an integer, so `(* 1.5 2)` is 3.
@@ -571,7 +571,7 @@ A function: the base that numbers are read and written in.
 #### Arguments
 
 *b*
-: A base, as a string: one of Chapter 18's base names, such as `"d"` (decimal), `"x"` (hex), `"b"` (binary) or
+: A base, as a string: one of Chapter 20's base names, such as `"d"` (decimal), `"x"` (hex), `"b"` (binary) or
   `"o"` (octal), or a radix such as `"#16r"`.
 
 #### Result
@@ -597,7 +597,7 @@ A number written with a prefix (`#xFF`, `#b101`) is read in its own base whateve
 
 #### See also
 
-`hex`, `bin`, `to-str`, `val`; sections 18.3 to 18.9.
+`hex`, `bin`, `to-str`, `val`; sections 20.3 to 20.9.
 
 #### Example
 
@@ -1032,7 +1032,7 @@ for ever: -1 is all ones. That is why `(bit-not 0)` is -1 and `(bit-not 5)` is -
 
 #### See also
 
-`shl`, `shr`, `bit?`, `lo`, `hi`, `hex`, `bin`; section 18.10.
+`shl`, `shr`, `bit?`, `lo`, `hi`, `hex`, `bin`; section 20.10.
 
 #### Example
 

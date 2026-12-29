@@ -1,6 +1,6 @@
 # Card 10. Sharing One Hydra
 
-Section 6.12 has the whole story. Cut round the edge, and fold the card twice, with the print outside. Then it fits a
+Section 8.12 has the whole story. Cut round the edge, and fold the card twice, with the print outside. Then it fits a
 pocket.
 
 <div class="pocket">
@@ -36,7 +36,7 @@ every step.
 * A change in `/sd/0/lib`
 * `kill` or `slay`: it might be the other seat's
 
-**Never `kill` a task until you've read its name aloud from `ps`.** The two called `forth` are your shells.
+**Never `kill` a task until you've read its name aloud from `ps`.** The two called `basic` are your shells.
 
 </div>
 <div>

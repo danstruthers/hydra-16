@@ -23,6 +23,8 @@
 //               set yet (--vera, --smc and --rtc: as it is anyway)
 //   --modules N RAM modules (3: the book's machine)
 //   --grid      the PC's /grid, with one host: localhost, whose files are manual/samples/grid/host's (no network)
+//   --class E   a class's SD card (bin/sdcard-E.img: hybasic), which has the class's language for the shell; none: the
+//               system's own card (check.js gives a book with a class its card)
 //   --no-sd     no SD card (the default: the system's own card, bin/sdcard.img, its writes kept in memory)
 //   --cycles M  at most M million cycles in all (default 4000; as !wait's, a 1.8D's)
 //   --raw       the output as it came, escape sequences and all
@@ -40,7 +42,7 @@ const { encodePng } = require(path.join(HYDRAOS, '..', 'base', 'sim', 'lib', 'pn
 const RTC_TIME = Date.UTC(2026, 9, 12, 9, 41, 0) / 1000;
 
 function parseArgs(argv) {
-  const o = { board: '2.0A', boot: false, vera: true, smc: true, rtc: true, grid: false, modules: 3, sd: true, cycles: 4000, raw: false, figs: path.join(__dirname, '..', 'figures'), file: null };
+  const o = { board: '2.0A', boot: false, vera: true, smc: true, rtc: true, grid: false, modules: 3, sd: true, edition: '', cycles: 4000, raw: false, figs: path.join(__dirname, '..', 'figures'), file: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--boot') o.boot = true;
@@ -53,6 +55,7 @@ function parseArgs(argv) {
     else if (a === '--no-rtc') o.rtc = false;
     else if (a === '--grid') o.grid = true;
     else if (a === '--no-sd') o.sd = false;
+    else if (a === '--class') o.edition = argv[++i];
     else if (a === '--raw') o.raw = true;
     else if (a === '--modules') o.modules = +argv[++i];
     else if (a === '--cycles') o.cycles = +argv[++i];
@@ -224,7 +227,7 @@ function capture(script, o) {
   if (o.vera) opt.vera = true;
   if (o.smc) opt.smc = true;
   if (o.rtc && board !== '1.8D') opt.rtc = RTC_TIME;
-  opt.sd = o.sd ? [cardCopy(0, path.join(HYDRAOS, 'bin', 'sdcard.img'))] : [];
+  opt.sd = o.sd ? [cardCopy(0, path.join(HYDRAOS, 'bin', o.edition && o.edition !== 'none' ? 'sdcard-' + o.edition + '.img' : 'sdcard.img'))] : [];
   if (o.grid) opt.pcHost = gridPc(board);
   const m = run.boot(opt);
   const limit = o.cycles * 1e6 * mult;
@@ -286,7 +289,7 @@ function capture(script, o) {
 
 if (require.main === module) {
   const o = parseArgs(process.argv.slice(2));
-  if (!o.file) { console.error('usage: node manual/tools/capture.js [--board B] [--boot] [--no-vera] [--no-smc] [--no-rtc] [--grid] [--modules N] [--no-sd] [--cycles M] [--raw] SCRIPT|-'); process.exit(2); }
+  if (!o.file) { console.error('usage: node manual/tools/capture.js [--board B] [--boot] [--no-vera] [--no-smc] [--no-rtc] [--grid] [--modules N] [--no-sd] [--class E] [--cycles M] [--raw] SCRIPT|-'); process.exit(2); }
   const script = o.file === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(o.file, 'utf8');
   process.stdout.write(capture(script, o) + '\n');
 }

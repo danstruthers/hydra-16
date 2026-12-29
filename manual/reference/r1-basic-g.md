@@ -565,7 +565,7 @@ INPUT #f, v [, v] ...
 
 #### Description
 
-**From the console.** The prompt is written and one line is read, with the console's line editing (section 13.2).
+**From the console.** The prompt is written and one line is read, with the console's line editing (section 15.2).
 Only its first 255 bytes are used. The line is split into fields at its commas, and each variable takes a field,
 in order:
 
@@ -1162,7 +1162,7 @@ One line is read and assigned to *v$* as it stands: commas, quotes and spaces at
 `INPUT` would split the line at its commas and trim it. The line's end is not part of the string. A line
 longer than 255 bytes is cut to 255.
 
-From the console the line is typed with the console's line editing (section 13.2). From a file, the next line
+From the console the line is typed with the console's line editing (section 15.2). From a file, the next line
 of the file is read, and the file's position moves past its line end.
 
 The semicolon after `INPUT` has the meaning it has for `INPUT`: it matters only when input is not a console.
@@ -1365,7 +1365,7 @@ LOCATE [row] [, [column] [, cursor]]
 
 #### Description
 
-The cursor is moved by writing an escape sequence to standard output (section 13.7), and the next thing printed
+The cursor is moved by writing an escape sequence to standard output (section 15.7), and the next thing printed
 starts there. `POS(0)` follows the move.
 
 #### Errors

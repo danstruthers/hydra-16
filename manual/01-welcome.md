@@ -161,7 +161,7 @@ processor sees, which part of the shared memory, which interrupt, and which page
 sets the processor's speed too. An **interrupt** is a chip's signal that it needs attention now. Other chips, the
 **mirror RAMs**, remember which bank of memory each task has chosen. A **bank** is one piece of a memory that is too
 big for the processor to see all at once. The processor looks at one bank at a time, and can switch to another.
-Chapter 7 tells you how all these chips work together.
+Chapter 9 tells you how all these chips work together.
 
 **The logic.** Most of the other chips are the glue that joins the parts together. Six of them, U8, U9, U10, U27,
 U29 and U47, are **GALs**. A GAL is a chip full of logic gates, and programming it wires them up, much as
@@ -390,7 +390,7 @@ C8
 > decimal? What is $7F in binary? Then check your answers with `calc` when your Hydra is running. The answers are
 > 42, `01100100`, 32 and `01111111`.
 
-Chapter 18 has much more about the Hydra's numbers: other bases, fractions, and numbers too big for any
+Chapter 20 has much more about the Hydra's numbers: other bases, fractions, and numbers too big for any
 calculator.
 
 ## 1.7 What you need
@@ -408,14 +408,16 @@ comes from, and how to use it.
 * A **power switch**, the kind of toggle switch that stays on. If you like, add a reset button and a power light.
 * A PC (Windows, Mac or Linux) and a **USB-to-serial adapter** with a DE-9 plug. It must be an "RS-232" adapter,
   the kind with a 9-pin connector, not a bare "TTL" cable.
-* A programmer for flash ROM chips and GALs, such as a TL866II Plus or a T48. It puts HydraOS into the ROM chips and
-  the logic into the GALs. You won't need one if your kit's chips come already programmed.
+* A chip programmer, such as a T48 or a TL866II Plus, with a PLCC-32 adapter. You use it to put HydraOS into the ROM
+  chips and the logic into the GALs (Chapter 4).
 * An **SD card reader module** for the SPI headers, and an SD card. A Hydra works without one, but the card is
   where your files are kept. Without it, you can only save your work on your PC, through the serial cable.
-* Optional: headphones or speakers, and the Vera X video card.
+* Optional: headphones or speakers.
+* Optional: the **Vera X** and its carrier card, a VGA monitor, and a PS/2 keyboard and mouse. With them the Hydra is a
+  whole computer, and doesn't need the PC. Chapter 7 shows how to build the card.
 
 ## 1.8 Where to go next
 
 * If you want to try the Hydra right away, turn to **Chapter 2** and run it on your PC.
-* If you are building a Hydra, read **Chapters 3, 4 and 5** in order, carefully, before you start.
+* If you are building a Hydra, read **Chapters 3, 5 and 6** in order, carefully, before you start.
 * If your Hydra is already built and working, skip ahead to **Part Two** and learn your way around HydraOS.

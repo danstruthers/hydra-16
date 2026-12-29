@@ -30,7 +30,7 @@ const WHAT = {
   PREEMPT_OFF: 'Keep the processor: no other task runs until `PREEMPT_ON`. Use it only for a moment.',
   PREEMPT_ON: 'Let the other tasks run again, after `PREEMPT_OFF`.',
   TASKINFO: 'What the kernel knows about a task: its state, parent, time used, name (as `ps` shows).',
-  NOTIFY: 'Set this task\'s note handler (section 28.16), or take it away.',
+  NOTIFY: 'Set this task\'s note handler (section 30.16), or take it away.',
   NOTE: 'Send a note to a task, or to a note group.',
   MODINFO: 'An entry of the paged ROM\'s module directory. It gives a module\'s banks, its type, its name, and its page in its first bank. A small module may share its bank with others, and its page says where its header is.',
   ENV_GET: 'Read an environment variable, of this task or another.',
@@ -84,7 +84,7 @@ const WHAT = {
   GETCWD: 'The current directory.',
   PIPE: 'Make a **pipe**: two fds, and what\'s written to one is read from the other.',
   FD2PATH: 'The name an open file was opened by.',
-  BIND: 'Bind a name to another place in the namespace (section 9.5).',
+  BIND: 'Bind a name to another place in the namespace (section 11.5).',
   MOUNT: 'Mount a device\'s files in the namespace.',
   UNMOUNT: 'Undo a bind or a mount; or, with no old, all of them: an empty namespace of the task\x27s own.',
   NSINFO: 'An entry of a task\'s namespace: what\'s bound or mounted where (as `ns` shows).',
@@ -118,7 +118,7 @@ const WHAT = {
   DBG_PS: 'For testing: print a line for each task.',
 };
 
-const reg = s => s.replace(/\.([AXY])\b/g, '$1');
+const reg = s => s.replace(/\.([AXY])\b/g, '$1').replace(/_\*/g, '_\\*');   // (R_*: a star, not italics)
 const calls = [];
 let cur = null;
 for (const l of src.split('\n')) {

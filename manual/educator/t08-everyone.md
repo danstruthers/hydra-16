@@ -8,13 +8,13 @@ a chapter that can wait. This topic is about using that.
 
 Don't give them more of the same. Give them something deeper.
 
-* **Every lab's challenge**, in its ★ box, is written to be genuinely harder, not just longer. Some, such as primes
-  in HyForth or the Hydra guessing *your* number, will hold a strong student for a lesson.
-* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 27, and do Lab 24. The quick student in a
+* **Every lab's challenge**, in its ★ box, is written to be genuinely harder, not just longer. Some, such as Lab 5's
+  long pipelines or Lab 14's list of tasks, will hold a strong student for a lesson.
+* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 29, and do Lab 24. The quick student in a
   HyBASIC class who turns up with a working `ASM` block has learned more than six extra BASIC exercises would
   teach.
-* **Send them sideways.** A second language is real stretch, and it can't be done by typing faster. Lab 22's
-  challenge is to do some of the lab again in another language.
+* **Send them sideways.** A second language is real stretch, and it can't be done by typing faster. Labs 16
+  to 19 are written for it. Start with Lab 16, because HyForth is the least like HyBASIC. Then do Lab 23.
 * **Make them the expert.** Make one student the expert on `db`, or the window keys, or MML, so that the others
   must ask them. Explaining is the best test of understanding there is, and it frees you.
 * **The source.** For the rare student who wants it: HydraOS's whole source is in the repository, with comments,
@@ -33,31 +33,21 @@ Find out which kind of struggle it is. They need different help.
 | **Typing** | Everything takes three times as long, with many errors that are slips, not misunderstandings | Pair with a typist, swapping roles. Teach <kbd>↑</kbd> to recall and repair a line. For long listings, allow the editor and pasting, or give out a card image with the starting files (Topic 3) |
 | **Reading** | Can do it when shown, not from the sheet | Read the step aloud together. The labs' steps are short on purpose. For the manual's reading, set less: each lab's notes in Topic 5 say which sections are essential |
 | **Precision** | "It doesn't work" twenty times a lesson, because of capitals, spaces or the wrong quote | The read-it-aloud habit: "What did you type, exactly? What did it say, exactly?" And Card 1 beside the keyboard |
-| **The idea itself** | Types correctly, can't predict | Go back to the physical model: cards for the stack (Lab 16), a drawn tree for files (Lab 7), students acting the registers (Lab 24) |
-| **Confidence** | Won't press <kbd>RETURN</kbd> without checking with you | Say, and show, that nothing typed can break it. Break things at the projector, on purpose, and reset. The manual's section 6.1 says the same |
+| **The idea itself** | Types correctly, can't predict | Go back to the physical model: boxes with names on for variables (Lab 20), a drawn tree for files (Lab 7), students acting the registers (Lab 24) |
+| **Confidence** | Won't press <kbd>RETURN</kbd> without checking with you | Say, and show, that nothing typed can break it. Break things at the projector, on purpose, and reset. The manual's section 8.1 says the same |
 
 For a student well behind, cut the course rather than rush it. Labs 1, 2, 3, 5, 7, 20 and 21, and Project 1, are
 a complete and honourable course on their own.
 
-## Younger students (12 and 13)
-
-* **HyBASIC**, and only HyBASIC. It reads like English, and its error messages are words.
-* **Less at the keyboard in each lesson.** Do a lab's core, and leave its extra steps for those who finish early.
-  If the core runs over, start the next lesson with its questions.
-* **The emulator**, with the Vera X on: sound and pictures (Labs 12 and 13) are the hooks at this age.
-* **In a build**, work in threes, with an adult for every six. Every part is through-hole, so they can solder them all.
-  The adult does the alcohol and the first power-up. Younger students solder as well as sixteen-year-olds after the
-  first evening. They need more help *reading* the parts.
-* **Leave out** Chapter 7's detail, the namespaces in the second half of Chapter 9, and Part Five, unless a
-  student asks for them. Some will.
-
 ## Older students and adults
 
-* **Skip nothing in Chapters 7 and 9.** These are the chapters that an older student finds genuinely new. Most
+For students of 12 and 13, see the end of Topic 18.
+
+* **Skip nothing in Chapters 9 and 11.** These are the chapters that an older student finds genuinely new. Most
   have programmed, but few have ever seen how an operating system starts, or what a namespace is.
-* **Two languages, at least**, and Lab 23.
+* **A second language**, from Labs 16 to 19, and then Lab 23.
 * **Part Five for everyone.**
-* **The design questions.** Why sixteen tasks? Why are devices files? What would you change? Topic 2's Shape F
+* **The design questions.** Why sixteen tasks? Why are devices files? What would you change? Topic 18's Shape E
   has more.
 
 ## Students who can't solder
@@ -65,7 +55,7 @@ a complete and honourable course on their own.
 Some students can't solder, or shouldn't. They may have a tremor, a visual impairment or a respiratory condition.
 Or they may simply refuse, and you've decided to respect that. A build has plenty of real work away from the iron:
 
-* **Reader and checker**: reading each step and each part's value aloud, and ticking the Companion. It's the job
+* **Reader and checker**: reading each step and each part's value aloud, and ticking the Team Build Log. It's the job
   that decides whether the board works (Topic 6).
 * **Inspector**: the magnifier, and the final say on whether a joint passes.
 * **Kit manager**: sorting, counting, identifying parts, and handing over the right one.
@@ -105,7 +95,7 @@ it first appears, and again in Appendix J. For students working in a second lang
 
 A few habits make a room where everyone stays, and none of them cost anything:
 
-* **Pairs, by your choice, not theirs**, and changed often.
+* **Teams and pairs by your choice, not theirs** (Topic 3), with the pairs changed every few weeks.
 * **Rotate the iron and the keyboard on a timer**, so that nobody is ever "the one who watches".
 * **Projects with a choice of subject.** A quiz about anything, a tune of their own, or a picture of their own. The
   starting listings were chosen so that the subject is open.

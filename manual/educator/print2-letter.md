@@ -4,7 +4,7 @@
 
 Dear parent or carer,
 
-This term, your child's class is finding out how a computer works, from the inside. We'll use the **Hydra-16**, a
+This year, your child's class is finding out how a computer works, from the inside. We'll use the **Hydra-16**, a
 small computer made to be understood. Its processor is a modern version of the 6502, the chip inside many famous
 home computers of the 1980s. It's simple enough for one person to learn every instruction it knows.
 
@@ -13,11 +13,12 @@ home computers of the 1980s. It's simple enough for one person to learn every in
 In it, your child will:
 
 * type commands, and find their way round the computer's files;
-* write programs in one or more of its three programming languages;
+* write programs in its version of BASIC, and in the processor's own language;
 * make it play music, and draw pictures;
-* build one, in a small group, by soldering its parts to a circuit board.
+* build one, in a team of four, by soldering its parts to a circuit board. The team keeps it all year, and learns on
+  it.
 
-**Nothing to buy.** The Hydra also runs in a web browser, as an *emulator*. It's one file, `hydra-16.html`. There's
+**Nothing to buy.** The Hydra also runs in a web browser, as an *emulator*. It's one file, `hydra-16-hybasic.html`. There's
 nothing to install, and it needs no account and no internet. Your child can bring it home on a memory stick, and carry
 their work between school and home with the emulator's **Save card** and **Load…** buttons.
 

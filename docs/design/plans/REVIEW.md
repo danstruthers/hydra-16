@@ -340,6 +340,9 @@ trying it on real boards.
   pipelines: the kernel puts a long list in the new program's own memory, below what it may ask for.  No program
   changes, since they're given the address.
 * **Risk:** small for 1; medium for 3 (`SPAWN`, `EXEC` and `/proc` each need it).
+* **Built** (December 2026): all three.  `ARGS_LONG`, 4,096 bytes, for a task of its own (`base/kernel/load.s`:
+  `l_place`); rc's memory, some 5,000, for a program run in place.  `/proc` has a long list's first 174 bytes.  hylang's
+  memory is full, so it still takes 176; `HX_ARGTOP` is 0 in a game with swapped parts, so it does too.
 
 <a id="l2"></a>
 #### **3.2 `ls` in a folder of about 100 files: "out of memory"**

@@ -1,0 +1,10 @@
+#!/bin/basic
+' jot - a notebook.  jot words ... adds a line, with the date; jot alone shows them all
+BOOK$ = "/sd/0/bob/notebook"
+IF COMMAND$ = "" THEN
+  SHELL "cat " + BOOK$
+ELSE
+  OPEN BOOK$ FOR APPEND AS #1
+  PRINT #1, DATE$; " "; TIME$; " "; COMMAND$
+  CLOSE #1
+END IF

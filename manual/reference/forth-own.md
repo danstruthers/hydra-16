@@ -628,7 +628,7 @@ snd-reg     ( reg val -- )
 
 #### Description
 
-The sound driver's less common commands (section 15.3), each the driver's command of the same name with its
+The sound driver's less common commands (section 17.3), each the driver's command of the same name with its
 numbers in the same order. `snd-sens` sets how strongly the low-frequency oscillator bends a channel's pitch
 (*pms*) and its loudness (*ams*). `snd-lfo` sets the oscillator: its rate, how deeply it works on pitch and on
 loudness, and its wave. `snd-noise` sets the noise generator's pitch. `snd-reg` writes a value straight to one

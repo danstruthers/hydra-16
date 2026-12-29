@@ -1,14 +1,14 @@
-// quiztags.js [--fix] - Topic 16's tag table held against Topic 2's quiz papers, and each paper's marks against
-// the totals Topic 2 and Topic 18's markbooks give.  --fix rewrites the table's Papers column from Topic 2's lists.
-// A paper's total counts a "by language" question once for each of two languages: one pair from Set 4 and one
-// question from Set 7 for each.
+// quiztags.js [--fix] - Topic 16's tag table held against the quiz papers (Topic 2's for the year, Topic 18's for the
+// other courses), and each paper's marks against the totals that Topics 2 and 18 and Topic 17's markbook give.  --fix
+// rewrites the table's Papers column from the lists.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..'), fix = process.argv.includes('--fix');
 const ed = f => path.join(root, 'manual', 'educator', f);
-const t02 = fs.readFileSync(ed('t02-shapes.md'), 'utf8').replace(/\r\n/g, '\n');
+const year = fs.readFileSync(ed('t02-year.md'), 'utf8').replace(/\r\n/g, '\n');
+const t02 = fs.readFileSync(ed('t18-other-courses.md'), 'utf8').replace(/\r\n/g, '\n');   // the other courses
 const t16raw = fs.readFileSync(ed('t16-quiz.md'), 'utf8'), crlf = t16raw.includes('\r\n');
 const t16 = t16raw.replace(/\r\n/g, '\n');
-const t18 = fs.readFileSync(ed('t18-kit.md'), 'utf8').replace(/\r\n/g, '\n');
+const t18 = fs.readFileSync(ed('t17-kit.md'), 'utf8').replace(/\r\n/g, '\n');
 let bad = 0; const say = s => { console.log(s); bad++; };
 
 // Every question's marks, from the sets' tables, and from Set 7's "*(N marks)*"
@@ -49,10 +49,8 @@ function expand(text) {
   }
   return out;
 }
-const LANG = { HyForth: ['4.3', '4.4', '7.7'], hylang: ['4.5', '4.6', '7.8'], HyBASIC: ['4.7', '4.8', '7.9'] };
-const papers = {};   // name -> { qs, lang (true if it takes the student's two languages) }
-const grab = (re, what) => { const m = re.exec(t02); if (!m) { say('not found: ' + what); return ''; } return m[1].replace(/\n/g, ' '); };
-const strip = s => s.replace(/\([^)]*\)/g, '');
+const papers = {};   // name -> { qs }
+const grab = (re, what, from = t02) => { const m = re.exec(from); if (!m) { say('not found: ' + what); return ''; } return m[1].replace(/\n/g, ' '); };
 papers.A = { qs: expand(grab(/\*\*The quiz paper:\*\* ([\s\S]*?)\. That's 15/, 'A')) };
 papers.B = { qs: expand(grab(/## Shape B[\s\S]*?\*\*The quiz paper:\*\* ([\s\S]*?)\. That's/, 'B')) };
 papers.C0 = { qs: expand(grab(/questions ([\d., and]+?), before anything is/, 'C0')) };
@@ -60,47 +58,32 @@ papers.C0 = { qs: expand(grab(/questions ([\d., and]+?), before anything is/, 'C
   const c = grab(/## Shape C[\s\S]*?\*\*The quiz papers\.\*\* The first, after Lab 15: ([\s\S]*?)\. For Set 1/, 'C');
   const [first, second] = c.split(/\. The second: /);
   papers.C1 = { qs: expand(first) };
-  const sec = strip(second).replace(/three questions for each of\s+the student's languages\s*/, '');
-  papers.C2 = { qs: expand(sec), lang: true };
+  papers.C2 = { qs: expand(second) };
 }
-{
-  const d = grab(/## Shape D[\s\S]*?\*\*The quiz papers\.\*\* Term 1: ([\s\S]*?)\. They\s+have/, 'D');
-  const [a, rest] = d.split(/\. Term 2: /); const [b, c] = rest.split(/\. Term 3: /);
-  papers.D1 = { qs: expand(a) };
-  papers.D2 = { qs: expand(b.replace(/,? and the three questions for each of the\s+student's languages, as in Shape C/, '')), lang: true };
-  papers.D3 = { qs: expand(c) };
-}
-papers.E = { qs: expand(grab(/\*\*The quiz night's paper:\*\* ([\s\S]*?)\. That's/, 'E')) };
-papers.F = { qs: expand(grab(/A pre-lab check, 15 minutes \| Topic 16's ([^|]*?), to see/, 'F').replace(/, and 7/, ', 7')) };
-for (const p of ['C2', 'D2']) for (const l of Object.values(LANG)) papers[p].qs.push(...l);
+['first', 'second', 'third'].forEach((n, i) => { papers['Y' + (i + 1)] = { qs: expand(grab(new RegExp('\\*\\*The ' + n + ', week \\d+:\\*\\* ([\\s\\S]*?)\\.\\s+It\\s+has'), 'Y' + (i + 1), year)) }; });
+papers.D = { qs: expand(grab(/\*\*The quiz night's paper:\*\* ([\s\S]*?)\. That's/, 'D')) };
+papers.E = { qs: expand(grab(/A pre-lab check, 15 minutes \| Topic 16's ([^|]*?), to see/, 'E').replace(/, and 7/, ', 7')) };
 
 // Totals
-const total = p => {
-  const P = papers[p]; let n = 0;
-  const langQs = new Set(Object.values(LANG).flat());
-  for (const q of P.qs) if (!(P.lang && langQs.has(q))) n += marks[q];
-  if (P.lang) n += 2 * (marks['4.3'] + marks['4.4'] + marks['7.7']);
-  for (const l of Object.values(LANG)) if (P.lang && l.reduce((s, q) => s + marks[q], 0) !== marks['4.3'] + marks['4.4'] + marks['7.7']) say(p + ': the languages differ in marks');
-  return n;
-};
+const total = p => papers[p].qs.reduce((n, q) => n + marks[q], 0);
 const T = {}; for (const p of Object.keys(papers)) { T[p] = total(p); console.log(p.padEnd(3) + T[p] + ' marks, ' + papers[p].qs.length + ' questions: ' + papers[p].qs.join(' ')); }
 const want = (p, n, where) => { if (T[p] !== n) say(p + ': ' + where + ' says ' + n + ', the paper adds to ' + T[p]); };
 let m;
-if ((m = /That's 15\s+questions and (\d+) marks/.exec(t02))) want('A', +m[1], 'Topic 2');
-if ((m = /## Shape B[\s\S]*?That's (\d+) questions and (\d+) marks/.exec(t02))) { want('B', +m[2], 'Topic 2'); if (+m[1] !== papers.B.qs.length) say('B: says ' + m[1] + ' questions, has ' + papers.B.qs.length); }
-if ((m = /It has (\d+) marks\. Ask the same five/.exec(t02))) want('C0', +m[1], 'Topic 2');
-if ((m = /The quiz papers, of (\d+) and (\d+) marks/.exec(t02))) { want('C1', +m[1], 'Topic 2'); want('C2', +m[2], 'Topic 2'); }
-if ((m = /They\s+have (\d+), (\d+) and (\d+) marks/.exec(t02))) { want('D1', +m[1], 'Topic 2'); want('D2', +m[2], 'Topic 2'); want('D3', +m[3], 'Topic 2'); }
-if ((m = /That's (\d+) marks\. Every/.exec(t02))) want('E', +m[1], 'Topic 2');
-const head = (re, p) => { const k = re.exec(t18); if (!k) say('Topic 18: no heading for ' + p); else want(p, +k[1], 'Topic 18'); };
-head(/Team quiz \((\d+)\)/, 'A'); head(/>Quiz \((\d+)\)/, 'B'); head(/Start check \((\d+)\)/, 'C0'); head(/End check \((\d+)\)/, 'C0');
-head(/Paper 1 \((\d+)\)/, 'C1'); head(/Paper 2 \((\d+)\)/, 'C2'); head(/Term 1 quiz \((\d+)\)/, 'D1'); head(/Term 2 quiz \((\d+)\)/, 'D2');
-head(/Term 3 quiz \((\d+)\)/, 'D3'); head(/Pre-lab check \((\d+)\)/, 'F');
+if ((m = /That's 15\s+questions and (\d+) marks/.exec(t02))) want('A', +m[1], 'Topic 18');
+if ((m = /## Shape B[\s\S]*?That's (\d+) questions and (\d+) marks/.exec(t02))) { want('B', +m[2], 'Topic 18'); if (+m[1] !== papers.B.qs.length) say('B: says ' + m[1] + ' questions, has ' + papers.B.qs.length); }
+if ((m = /It has (\d+) marks\. Ask the same five/.exec(t02))) want('C0', +m[1], 'Topic 18');
+if ((m = /The quiz papers, of (\d+) and (\d+) marks/.exec(t02))) { want('C1', +m[1], 'Topic 18'); want('C2', +m[2], 'Topic 18'); }
+['first', 'second', 'third'].forEach((n, i) => { const k = new RegExp('\\*\\*The ' + n + ', week[\\s\\S]*?It\\s+has\\s+(\\d+)\\s+marks').exec(year); if (!k) say('Topic 2: no marks for its ' + n + ' paper'); else want('Y' + (i + 1), +k[1], 'Topic 2'); });
+if ((m = /That's (\d+) marks\. Every/.exec(t02))) want('D', +m[1], 'Topic 18');
+const head = (re, p, g = 1) => { const k = re.exec(t18); if (!k) say('Topic 17: no heading for ' + p); else want(p, +k[g], 'Topic 17'); };
+head(/Paper 1 \((\d+)\)/, 'Y1'); head(/Paper 2 \((\d+)\)/, 'Y2'); head(/Paper 3 \((\d+)\)/, 'Y3');
+head(/the team quiz \((\d+)\)/, 'A'); head(/and the quiz \((\d+)\)/, 'B'); head(/the first check \((\d+)\)/, 'C0');
+head(/two quiz papers \((\d+), (\d+)\)/, 'C1'); head(/two quiz papers \((\d+), (\d+)\)/, 'C2', 2); head(/pre-lab check \((\d+)\)/, 'E');
 
 // The tag table's Papers column
 const uses = {};
 for (const [p, P] of Object.entries(papers)) for (const q of P.qs) (uses[q] = uses[q] || []).push(p);
-const ORDER = ['A', 'B', 'C0', 'C1', 'C2', 'D1', 'D2', 'D3', 'E', 'F'];
+const ORDER = ['Y1', 'Y2', 'Y3', 'A', 'B', 'C0', 'C1', 'C2', 'D', 'E'];
 const lines = t16.split('\n'); let seen = 0;
 for (let i = 0; i < lines.length; i++) {
   const r = /^\| (\d+\.\d+) \| (.*) \|([^|]*)\|$/.exec(lines[i]);

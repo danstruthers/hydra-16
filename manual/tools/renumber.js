@@ -23,15 +23,17 @@ const move = n => (n >= FROM ? n + BY : n);
 const moved = num => num.replace(/^\d+/, d => String(move(+d)));
 const pad = n => String(n).padStart(2, '0');
 
-// Every place a number is written in a text: the references and the definitions, once each
-function places(text, glossary) {
-  const all = x.refs(text, glossary).concat(x.defs(text).map(d => ({ kind: d.kind, num: d.num, at: d.at })));
+// Every place a number is written in a text: the references, and the manual's definitions, once each.  (Another book's
+// "# Chapter 6.", the Technical Reference's, is that book's own number: it stays)
+function places(text, glossary, foreign) {
+  const all = x.refs(text, glossary)
+    .concat(foreign ? [] : x.defs(text).map(d => ({ kind: d.kind, num: d.num, at: d.at })));
   all.sort((a, b) => a.at - b.at);
   return all.filter((p, i) => i === 0 || p.at !== all[i - 1].at);
 }
-function rewrite(text, glossary) {
+function rewrite(text, glossary, foreign) {
   let out = text, n = 0;
-  for (const p of places(text, glossary).reverse()) {
+  for (const p of places(text, glossary, foreign).reverse()) {
     if (text.substr(p.at, p.num.length) !== p.num) throw new Error('lost my place at ' + p.at + ': ' + p.num);
     const to = moved(p.num);
     if (to !== p.num) { out = out.slice(0, p.at) + to + out.slice(p.at + p.num.length); n++; }
@@ -66,7 +68,7 @@ const rename = f => {
   return m && path.dirname(f) === x.MANUAL ? path.join(x.MANUAL, pad(move(+m[1])) + m[2]) : f;
 };
 let changes = 0;
-const after = bookFiles.map((f, i) => { const r = rewrite(before[i], x.isGlossary(f)); changes += r.n; if (r.n) console.log(path.basename(f) + ': ' + r.n); return r.out; });
+const after = bookFiles.map((f, i) => { const r = rewrite(before[i], x.isGlossary(f), !manualFiles.includes(f)); changes += r.n; if (r.n) console.log(path.basename(f) + ': ' + r.n); return r.out; });
 const newNames = bookFiles.map(rename);
 const titlesAfter = resolved(newNames, after, defMap(manualFiles.map(rename), manualFiles.map(f => after[bookFiles.indexOf(f)])));
 let wrong = 0;
@@ -93,10 +95,16 @@ if (fs.existsSync(indexFile)) {
     return m ? m[1] + m[2].replace(/\d+(\.\d+)?/g, moved) + m[3] : line;
   }).join('\n'));
 }
+// What the reference's generated files are made from (reference/*-own*.md, which no book.txt lists)
+const REF = path.join(x.MANUAL, 'reference');
+for (const f of fs.readdirSync(REF).filter(f => /\.md$/.test(f)).map(f => path.join(REF, f)).filter(f => !bookFiles.includes(f))) {
+  const r = rewrite(fs.readFileSync(f, 'utf8'), false, true);
+  if (r.n) { fs.writeFileSync(f, r.out); console.log(path.relative(x.MANUAL, f) + ': ' + r.n); }
+}
 // The tools' comments and strings
 for (const f of others) {
   const text = fs.readFileSync(f, 'utf8');
   const r = rewrite(text, false);
   if (r.n) { fs.writeFileSync(f, r.out); console.log(path.relative(x.MANUAL, f) + ': ' + r.n); }
 }
-console.log('done: now look at the tables of bare chapter numbers (grep "| [0-9, ]* |$")');
+console.log('done: now make r4-forth.md and r5-hylang.md again (wordref.js, formref.js), and look at the tables of bare chapter numbers (grep "| [0-9, ]* |$")');

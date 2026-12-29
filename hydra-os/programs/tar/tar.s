@@ -35,7 +35,7 @@ H_MAGIC         = 257           ;   "ustar", 0, "00" ...
 H_PREFIX        = 345           ;   and what's before the name and a / (155)
 NAME_MAX        = 100
 TO_1970         = 946684800     ; Seconds from 1970 to 2000
-NAMES_MAX       = 90            ; Names given (their arguments are 176 bytes at most)
+NAMES_MAX       = 254           ; Names given to x and t, at most
 
 .zeropage
 np:         .res        2                                   ; A name given
@@ -577,11 +577,16 @@ read:
             sta         seeks
 @names:
             MOVR        names, tl_arg
-            ldx         #NAMES_MAX - 1
+            jsr         tl_count
+            cmp         #NAMES_MAX + 1
+            bcc         :+
+            jmp         many
 :
-            stz         found,X
+            ldx         #NAMES_MAX
+:
+            stz         found - 1,X
             dex
-            bpl         :-
+            bne         :-
 
 entry:
             lda         afd
@@ -705,6 +710,17 @@ notar:
             jsr         tl_puts2
             lda         #1
             sta         tl_code
+            bra         done
+
+; Too many names: said, and the end
+many:
+            MOVR        r0, arc
+            jsr         tl_prefix
+            LDR         r0, s_many
+            jsr         tl_puts2
+            lda         #1
+            sta         tl_code
+            jmp         tl_end
 
 ; The end: the names there wasn't one of said
 done:
@@ -1339,6 +1355,7 @@ s_dash:     .byte       "-", 0
 s_path:     .byte       " path=", 0
 s_shorter:  .byte       "a file got shorter as it was read", 0
 s_notar:    .byte       ": not a tar file", LF, 0
+s_many:     .byte       ": too many names (254 at most)", LF, 0
 s_ends:     .byte       ": ends too soon", LF, 0
 s_notfile:  .byte       ": not a file or a directory", LF, 0
 s_up:       .byte       ": not in the current directory", LF, 0

@@ -1,4 +1,5 @@
 # The Hydra-16 Student Companion: its files, in order (node manual/build.js companion)
+# class: hybasic
 #! title: The Hydra-16 Student Companion
 #! running: STUDENT COMPANION
 #! out: hydra-16-companion

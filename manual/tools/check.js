@@ -17,6 +17,8 @@
 //     ---
 //     line ...                        and what's typed that the block shows, from its first line on
 //     -->
+//   A book whose book.txt has a line "# class: E" is a class's: its blocks run with the class's SD card, so their shell is
+//   the class's language (the Companion's and the Course Guide's: hybasic).  A block with --class none runs without it.
 //   A line "!end TEXT" in the comment ends the block at the line with TEXT in it (the rest isn't the book's).
 //   A block must get back to a prompt, though the book leaves its last one out: a program that never ends, or waits for
 //   something, prints all it should and looks right otherwise.  One that doesn't is "NO PROMPT" (--fix can't mend it);
@@ -122,9 +124,16 @@ function parts(lines, prompts) {
   return out;
 }
 
+// The class of a file's book (its book.txt's "# class: E"), or ''
+function classOf(file) {
+  const book = path.join(path.dirname(file), 'book.txt');
+  const m = fs.existsSync(book) && /^#\s*class:\s*(\w+)/m.exec(fs.readFileSync(book, 'utf8'));
+  return m ? m[1] : '';
+}
+
 // Run a block.  OUT: { got: its lines, stuck: undefined, or the last line of one that didn't get back to a prompt }
 function run(b) {
-  const o = { boot: false, vera: true, smc: true, rtc: true, modules: 3, sd: true, cycles: 4000, raw: false, file: '-' };
+  const o = { boot: false, vera: true, smc: true, rtc: true, modules: 3, sd: true, edition: b.edition, cycles: 4000, raw: false, file: '-' };
   // A block typed at rc's prompt starts rc first (unless its setup does)
   if (!b.script && b.lines.length && b.lines[0].startsWith('% ') && !b.setup.some(l => /^rc\b/.test(l))) b.setup = ['rc'].concat(b.setup);
   // (and one typed at hylang's, hylang)
@@ -197,7 +206,7 @@ async function main() {
     for (const spec of files) {
       const [f, at] = split(spec), file = fileOf(f);
       blocks(fs.readFileSync(file, 'utf8')).forEach((b, k) => {
-        if (!at || b.start + 1 <= +at && +at <= b.end + 1) jobs.push(Object.assign({}, b, { key: file + ':' + k, prompts: b.prompts.map(r => r.source) }));
+        if (!at || b.start + 1 <= +at && +at <= b.end + 1) jobs.push(Object.assign({}, b, { key: file + ':' + k, edition: classOf(file), prompts: b.prompts.map(r => r.source) }));
       });
     }
     ran = await runAll(jobs, J);
@@ -206,7 +215,7 @@ async function main() {
     const [f, at] = split(spec);
     const file = fileOf(f);
     let text = fs.readFileSync(file, 'utf8');
-    const all = text => blocks(text).map((b, k) => Object.assign(b, { key: file + ':' + k }));
+    const all = text => blocks(text).map((b, k) => Object.assign(b, { key: file + ':' + k, edition: classOf(file) }));
     const bs = all(text).filter(b => !at || b.start + 1 <= +at && +at <= b.end + 1);
     const fixes = [];
     // Each listing held against its file (--fix: made it), the last first (so a fix leaves the others' lines where

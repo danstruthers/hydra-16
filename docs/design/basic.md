@@ -191,7 +191,9 @@ other is compiled and run at once, with the program's procedures and variables t
 reads it again.  Ctrl-C while a line is typed gives a new prompt (BASIC's end, if stdin is a pipe); one from before
 the line came is forgotten, so it doesn't stop what the line runs.  `basic -l` (`shell.inc`) is a login shell: its
 namespace made (`newns`), `/lib/basic/profile.bas` run, then a line is BASIC's if it's a program line, `?`, a
-statement's keyword first, an assignment or a call of the program's `SUB`, else rc's (`rc -c`, waited for); `cd`,
+statement's keyword first, an assignment or a call of the program's `SUB`, else rc's (`rc -c`, waited for).  A keyword
+that's a command's name too is rc's when what follows can't be the statement's (`kw_cmd`: `mkdir /ram/a`, `kill 3`,
+`new-window`; [the rule](../06-languages/hybasic.md#the-shell)); `cd`,
 `bind`, `mount`, `unmount` and `newns` are its own.
 
 ## The Hydra's
@@ -211,8 +213,8 @@ statement's keyword first, an assignment or a call of the program's `SUB`, else 
 the number functions, logic, strings, arrays, control, procedures, records, data, errors, files, the Hydra's, inline
 assembly, events, the joined ops) and five scripts piped into it, checked against their output (the errors' messages,
 `PRINT`'s layout, the prompt, `INPUT`, `ASM`'s errors).  The basic test is BASIC at the console and as a shell; bevents
-the events with keys typed; bintr Ctrl-C at the prompt; bplay `PLAY`; bawin `basic -l`
-in the windows; bench `sdcard/bench/bench.bas` against hylang's and HyForth's.  Writing the suite found bugs of BASIC's,
+the events with keys typed; bintr Ctrl-C at the prompt; bplay `PLAY`; bacmds the shell's words that are commands too; bawin
+`basic -l` in the windows; bench `sdcard/bench/bench.bas` against hylang's and HyForth's.  Writing the suite found bugs of BASIC's,
 among them: `GOTO` a label never defined ran on (`ca_rd`'s flags), a `SUB` that called another `SUB` took its entry, a
 `FUNCTION`'s call among a call's arguments, an exit's status always 0, an array's lowest index below 0.
 

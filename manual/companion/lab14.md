@@ -1,7 +1,7 @@
 # Lab 14. Pins, and the System's Own Files
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 10. Manual: Chapter 17,
-> sections 17.1, 17.2, 17.5, 17.7 and 17.8. You need a real Hydra, an LED, a 2.2K resistor and three wires for Part A.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 10. Manual: Chapter 19,
+> sections 19.1, 19.2, 19.5, 19.7 and 19.8. You need a real Hydra, an LED, a 2.2K resistor and three wires for Part A.
 > On an emulator, do only steps 1 and 2 of Part A. Part B works anywhere.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
@@ -22,7 +22,7 @@
 
 ### Do: Part A, a light on a pin
 
-1. ⚠ First read the caution in section 17.1. Then make pin PA2 an output, and switch it on and off:
+1. ⚠ First read the caution in section 19.1. Then make pin PA2 an output, and switch it on and off:
 
 ```text
 /> echo out 2 >/dev/gpio/ctl
@@ -36,12 +36,12 @@
 
 <div class="write l2"></div>
 
-2. ✎ On the header J27, which pin number is PA2? Which is +5 V, and which is ground? The table in section 17.1
+2. ✎ On the header J27, which pin number is PA2? Which is +5 V, and which is ground? The table in section 19.1
    tells you.
 
 <div class="write"></div>
 
-3. With the power **off**, wire the LED the way section 17.1 shows. It goes from +5 V, through the 2.2K resistor,
+3. With the power **off**, wire the LED the way section 19.1 shows. It goes from +5 V, through the 2.2K resistor,
    through the LED, to PA2. ✎ Draw your circuit. Which leg of the LED goes towards +5 V?
 
 <div class="space s2"></div>
@@ -51,13 +51,17 @@
 
 <div class="write l2"></div>
 
-5. Make it blink. Type `rc` first, and then:
+5. Make it blink. Type this program at the prompt:
 
 ```text
-% while(~ 1 1) { echo 0 >/dev/gpio/2; sleep 1; echo 1 >/dev/gpio/2; sleep 1 }
+/> NEW
+/> 10 SHELL "echo 0 >/dev/gpio/2" : SLEEP 1
+/> 20 SHELL "echo 1 >/dev/gpio/2" : SLEEP 1
+/> 30 GOTO 10
+/> RUN
 ```
 
-   `~ 1 1` is a test that's always true, so the loop goes round for ever. ✎ How do you stop it? How would you
+   `GOTO 10` goes back to line 10, so the program goes round for ever. ✎ How do you stop it? How would you
    make it blink faster?
 
 <div class="write"></div>
@@ -65,7 +69,8 @@
 ### Do: Part B, the system as files
 
 6. The kernel shows each task as files. Type `ls /proc`. Then look at your own shell. Use the task number that
-   `ps` shows for `forth`. If there are two, yours is the one whose state is `ready`, because it's running `ps` for you:
+   `ps` shows for `basic`. If there are two, yours is the one whose state is `wait`,
+   because it's waiting for `ps` to end:
 
 ```text
 /> ps
@@ -140,9 +145,9 @@
 | ☐ | read the environment's variables in `/env` | 7 |
 | ☐ | set the clock, and read it | 8 |
 
-> **CHALLENGE:** ★ Wire a push button from PA3 to ground. An input with nothing connected reads 1 (section 17.2).
-> So PA3 reads 1 until you press the button, and 0 while you hold it down. Write a loop that lights the LED only
-> while the button is down. No real Hydra? Then write a script that prints the name of every task, by reading
-> `/proc`.
+> **CHALLENGE:** ★ Wire a push button from PA3 to ground. An input with nothing connected reads 1 (section 19.2).
+> So PA3 reads 1 until you press the button, and 0 while you hold it down. Write a program that lights the LED only
+> while the button is down. `SHELL$` can read a pin's file. No real Hydra? Then write a program that prints the name of
+> every task, by reading `/proc`.
 
 </div>

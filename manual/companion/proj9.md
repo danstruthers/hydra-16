@@ -1,8 +1,8 @@
 # Project 9. Secret Codes
 
-> **THIS PROJECT:** Two lessons, after Labs 18 and 19, and one more for the challenge. Manual: Chapter 21, and
-> section 22.2. You need a Hydra. In hylang, you'll use characters and strings, `map` over a list, functions that
-> give values instead of printing them, and a program's arguments.
+> **THIS PROJECT:** Two lessons, after Labs 6 and 21, and one more for the challenge. Manual: sections 25.9, 25.12, 26.1
+> and 26.3. You need a Hydra. In HyBASIC, you'll use strings a letter at a time, functions that give values instead of
+> printing them, and a program's arguments.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
@@ -10,7 +10,7 @@
 
 | Lesson | By the end of it | ☐ |
 |---|---|---|
-| 1 | `codes.hl` is typed in and works. You've answered "Understand it first" | ☐ |
+| 1 | `codes.bas` is typed in and works. You've answered "Understand it first" | ☐ |
 | 2 | Four of your changes work, and your program has read a message someone else put into code | ☐ |
 
 ### Who does what
@@ -20,7 +20,7 @@ code, and leave them in `/sd/0/team`. The breakers try to read them, without the
 
 | The part | Owner | Tester | Works on |
 |---|---|---|---|
-| Makers: `decode`, and `-d` | | | |
+| Makers: `DECODE$`, and `-d` | | | |
 | Makers: whole files, or the five-letter groups | | | |
 | Breakers: every key from 1 to 25 | | | |
 | Breakers: the commonest letter, or the keyword code | | | |
@@ -31,65 +31,79 @@ Julius Caesar is said to have sent his letters in a simple code. Each letter mov
 so A becomes D, B becomes E, and Z goes round to C. The number of places is the **key**. To read the message, you
 move each letter back again.
 
-In your own directory, type this into `codes.hl` with `edit`. Then run it with a key and a message. Put
-the message in single quotes, so that the shell gives it to the program as one word, spaces and all.
+In your own directory, type this into `codes.bas` with `edit`. Then run it with a key and a message. Put
+the message in single quotes, so that the program gets it as one word, spaces and all.
 
-<!-- listing samples/codes.hl -->
+<!-- listing samples/codes.bas -->
 
 ```text
-; codes.hl - secret messages in Caesar's code: each letter moves along the
-; alphabet by the key.  hylang codes.hl 3 'Meet me at noon' puts a message
-; into code, and the key -3 takes it out again
+' codes.bas - secret messages in Caesar's code: each letter moves along the
+' alphabet by the key.  basic codes.bas 3 'Meet me at noon' puts a message
+' into code, and the key -3 takes it out again
+IF ARG$(2) = "" THEN
+  PRINT "usage: basic codes.bas key 'message'"
+  END 1
+END IF
+PRINT ENCODE$(ARG$(2), VAL(ARG$(1)))
+END
 
-(fun {shift c key} {do
-  =(a (if (upper? c) 65 97))               ; The code of A, or of a
-  =(n (- (char-code c) a))                 ; The letter's place: 0 for A ... 25 for Z
-  (code-char (+ a (mod (+ n key) 26)))})   ; Moved on by the key, and round past Z
+' A letter, moved along the alphabet, and round past Z
+FUNCTION SHIFT$ (C$, PLACES)
+  A = ASC("a")                          ' The code of a, or of A
+  IF C$ = UCASE$(C$) THEN A = ASC("A")
+  N = ASC(C$) - A                       ' The letter's place: 0 for A ... 25 for Z
+  N = (N + PLACES) MOD 26
+  IF N < 0 THEN N = N + 26
+  SHIFT$ = CHR$(A + N)
+END FUNCTION
 
-(fun {encode text key} {str-join
-  (map (fn {c} {if (alpha? c) (shift c key) c}) (str-chars text)) ""})
-
-(if (== (len args) 3)
-  (print (encode (thd args) (val (snd args))))
-  (print "usage: hylang codes.hl key 'message'"))
+' A whole message, a character at a time
+FUNCTION ENCODE$ (TEXT$, PLACES)
+  OUT$ = ""
+  FOR I = 1 TO LEN(TEXT$)
+    C$ = MID$(TEXT$, I, 1)
+    IF UCASE$(C$) >= "A" AND UCASE$(C$) <= "Z" THEN C$ = SHIFT$(C$, PLACES)
+    OUT$ = OUT$ + C$
+  NEXT I
+  ENCODE$ = OUT$
+END FUNCTION
 ```
 
 <!-- session
 mkdir /sd/0/bob
 cd /sd/0/bob
-!file samples/codes.hl
+!file samples/codes.bas
 -->
 
 ```session
-0:/bob> hylang codes.hl 3 'Meet me at noon, by the old oak.'
+0:/bob> basic codes.bas 3 'Meet me at noon, by the old oak.'
 Phhw ph dw qrrq, eb wkh rog rdn.
-0:/bob> hylang codes.hl -3 'Phhw ph dw qrrq, eb wkh rog rdn.'
+0:/bob> basic codes.bas -3 'Phhw ph dw qrrq, eb wkh rog rdn.'
 Meet me at noon, by the old oak.
 ```
 
-To try the functions one at a time, start `hylang` and load the file. It prints its usage line first, because at
-the prompt there's no key. Then the functions are yours to call:
+To try the functions one at a time, load the program and run it. It prints its usage line, because at the prompt
+there's no message. Then the functions are yours to call:
 
 <!-- session
 mkdir /sd/0/bob
 cd /sd/0/bob
-!file samples/codes.hl
-hylang
+!file samples/codes.bas
 -->
 
 ```session
-hylang> (load "codes.hl")
-usage: hylang codes.hl key 'message'
-=> NIL
-hylang> (shift \Z 1)
-=> \A
-hylang> (encode "Zebra" 1)
-=> "Afcsb"
+0:/bob> LOAD "codes.bas"
+0:/bob> RUN
+usage: basic codes.bas key 'message'
+0:/bob> PRINT SHIFT$("Z", 1)
+A
+0:/bob> PRINT ENCODE$("Zebra", 1)
+Afcsb
 ```
 
 ### Understand it first
 
-1. ✎ Work out `(shift \Z 1)` by hand, a line at a time. What are `a` and `n`? What does `mod` do, and why is it
+1. ✎ Work out `SHIFT$("Z", 1)` by hand, a line at a time. What are `A` and `N`? What does `MOD` do, and why is it
    needed?
 
 <div class="write l3"></div>
@@ -99,17 +113,18 @@ hylang> (encode "Zebra" 1)
 
 <div class="write l2"></div>
 
-3. ✎ `encode` doesn't print anything. It gives back a string, and the last lines print it. Why is that more useful?
-   The times table in section 21.16 has a hint.
+3. ✎ `ENCODE$` doesn't print anything. It gives back a string, and the main program prints it. Why is that more useful?
+   Think about putting a whole file into code.
 
 <div class="write l2"></div>
 
-4. ✎ Why does the key -3 undo the key 3? What does the key 26 do? And 29?
+4. ✎ Why does the key -3 undo the key 3? What does the key 26 do? And 29? When is `N` less than 0, and what does the
+   program do about it?
 
 <div class="write l2"></div>
 
-5. ✎ What's in `args` when you type `hylang codes.hl 3 'Hi there'`? Why does the program use `(val (snd args))`,
-   and not just `(snd args)`? Section 21.14 tells you.
+5. ✎ What are `ARG$(1)` and `ARG$(2)` when you type `basic codes.bas 3 'Hi there'`? And without the quotes? Why does the
+   program use `VAL(ARG$(1))`, and not just `ARG$(1)`?
 
 <div class="write l2"></div>
 
@@ -120,9 +135,9 @@ works, and write its owner's initials beside it.
 
 | ☐ | Change |
 |---|---|
-| ☐ | Add a function `decode`, so that you never need a minus sign: `hylang codes.hl -d 3 'Phhw'` |
-| ☐ | With no message, ask for the key and the message. Use `read-line`, from section 22.2 |
-| ☐ | Put a whole file into code, and write the code into another file. Use `read-file` and `write-file`, from section 22.2 |
+| ☐ | Add a function `DECODE$`, so that you never need a minus sign: `basic codes.bas -d 3 'Phhw'` |
+| ☐ | With no message, ask for the key and the message. Use `INPUT` and `LINE INPUT` |
+| ☐ | Put a whole file into code, and write the code into another file. Use `OPEN` and `LINE INPUT #`, from section 26.1 |
 | ☐ | Make a code breaker. Print the message moved back by every key from 1 to 25, and spot the one that's English |
 | ☐ | Write the code the way code clerks did. Use capitals in groups of five, and leave out the spaces and commas: `PHHWP HDWQR` |
 | ☐ | The key 13 is its own undo. The same key puts a message into code and takes it out again. Show it, and say why |
@@ -160,6 +175,6 @@ you think fits.
 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
 > **CHALLENGE:** ★ Break a code without trying every key. The commonest letter in English is E. Count how often
-> each letter comes in a long secret message. A hash will help, as in section 21.12. Find the commonest letter, and
+> each letter comes in a long secret message. An array of 26 numbers will help, as in section 25.10. Find the commonest letter, and
 > work out how far it is from E. That's probably the key. How short can a message be before your breaker gets it
 > wrong?

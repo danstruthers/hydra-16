@@ -3,7 +3,8 @@
 ; shell").  A line is BASIC's if it's a line of the program (a number first), ?, a keyword first, an assignment (a
 ; name, then = or a subscript's '('), or a call of one of the program's SUBs; any other is an rc command line, run
 ; whole by rc (rc -c) and waited for ($status its status), or, ending in &, not waited for ($apid its task, in a note
-; group of its own).  So pipes, redirections, globbing, quoting and $x are rc's.  % first makes a line rc's at any of
+; group of its own).  A keyword that's a command's name too (mkdir, rmdir, kill, play, sleep, edit, as) is rc's when what
+; follows can't be the statement's (kw_cmd): mkdir /sd/0/bob is the command, MKDIR "/sd/0/bob" BASIC's.  So pipes, redirections, globbing, quoting and $x are rc's.  % first makes a line rc's at any of
 ; BASIC's prompts.  What an rc line can't do to BASIC (it runs in a task of its own) the shell does itself, its
 ; arguments rc's way ('...' quoted, '' a quote; $name the environment's variable, its first word): cd, bind, mount,
 ; unmount, newns; and exit ends BASIC (its status the last rc line's).  The prompt: the current directory and "> "
@@ -175,7 +176,11 @@ sh_line:
             jsr         builtin                             ; The shell's own?
             bcs         @done
             FARN        2, kw_find                          ; A keyword?
-            bcc         @basic
+            bcs         :+
+            jsr         kw_cmd                              ; (But a command's line, all the same?)
+            bcs         @rc
+            bra         @basic
+:
             ldx         sw_len                              ; An assignment (= or a subscript after the name)?
             jsr         sw_skipx
             lda         lbuf,x
@@ -195,6 +200,152 @@ sh_line:
 @done:
             sec
             rts
+
+; The line starts with keyword .A (sw_len past it): is it a command's all the same, as BASIC's statement of that name
+; couldn't be written so?  Any but print, with - and a letter straight after it: a command's name (new-window, and not
+; NEW, which would take the program away; print-x prints -x).  as: always (no statement starts with it), but not
+; as = 5, an error BASIC says.  mkdir, rmdir, kill, play, sleep and edit: with an rc sign outside quotes (; | < >, or &
+; after a blank at the end), up to a : or a comment's '; else by what follows: sleep's is BASIC's.  edit's, if there's
+; more than a label (a . / - ~ $ in the word: edit /ram/x, edit jot.bas).  The others', if it can't be a string's
+; expression: that starts with ", ( or a name with $, ( or (play's channel) , after it.  OUT: C = 1 rc's; C = 0 BASIC's
+kw_cmd:
+            ldx         sw_len                              ; new-window?
+            ldy         lbuf,x
+            cpy         #'-'
+            bne         @name
+            cmp         #K_PRINT
+            beq         @name
+            pha
+            lda         lbuf + 1,x
+            and         #$DF
+            cmp         #'A'
+            bcc         :+
+            cmp         #'Z' + 1
+            bcs         :+
+            pla
+            sec
+            rts
+:
+            pla
+@name:
+            ldy         #KC_N - 1
+:
+            cmp         kc_kws,y
+            beq         @one
+            dey
+            bpl         :-
+@basic:
+            clc
+            rts
+@one:
+            sta         sh_flg
+            ldx         sw_len                              ; (Not sw_i: rc_line's, the line's start)
+            jsr         sw_skipx
+            lda         lbuf,x
+            cmp         #'='
+            beq         @basic
+            lda         sh_flg
+            cmp         #K_AS
+            beq         @rc
+            stz         sw_n                                ; An rc sign?  (sw_n: <> 0 in "...")
+@scan:
+            lda         lbuf,x
+            beq         @scanned
+            cmp         #'"'
+            bne         :+
+            eor         sw_n
+            sta         sw_n
+            bra         @char
+:
+            ldy         sw_n
+            bne         @char
+            cmp         #':'
+            beq         @scanned
+            cmp         #$27                                ; (')
+            beq         @scanned
+            cmp         #';'
+            beq         @rc
+            cmp         #'|'
+            beq         @rc
+            cmp         #'<'
+            beq         @rc
+            cmp         #'>'
+            beq         @rc
+            cmp         #'&'
+            bne         @char
+            lda         lbuf - 1,x                          ; (A blank before it, and nothing after: not 5& or &H10)
+            cmp         #' ' + 1
+            bcs         @char
+            phx
+            inx
+            jsr         sw_skipx
+            lda         lbuf,x
+            beq         @bg
+            plx
+@char:
+            inx
+            bra         @scan
+@bg:
+            plx
+@rc:
+            sec
+            rts
+@scanned:
+            ldx         sw_len
+            jsr         sw_skipx
+            lda         sh_flg
+            cmp         #K_SLEEP
+            beq         @basic
+            cmp         #K_EDIT
+            bne         @string
+@label:                                                     ; edit: a label, a number or nothing: BASIC's
+            lda         lbuf,x
+            cmp         #'.'
+            beq         @rc
+            jsr         name_charu
+            bcs         :+
+            inx
+            bra         @label
+:
+            lda         lbuf,x
+            cmp         #'/'
+            beq         @rc
+            cmp         #'-'
+            beq         @rc
+            cmp         #'~'
+            beq         @rc
+            cmp         #'$'
+            beq         @rc
+            clc
+            rts
+@string:
+            lda         lbuf,x                              ; A string's start?
+            beq         @rc
+            cmp         #'"'
+            beq         @no
+            cmp         #'('
+            beq         @no
+            jsr         name_charu
+            bcs         @rc
+:
+            inx
+            lda         lbuf,x
+            jsr         name_charu
+            bcc         :-
+            jsr         sw_skipx
+            lda         lbuf,x
+            cmp         #'$'
+            beq         @no
+            cmp         #'('
+            beq         @no
+            cmp         #','
+            bne         @rc
+@no:
+            clc
+            rts
+
+KC_N        = 7
+kc_kws:     .byte       K_AS, K_MKDIR, K_RMDIR, K_KILL, K_PLAY, K_SLEEP, K_EDIT
 
 ; .X past blanks in lbuf
 sw_skipx:

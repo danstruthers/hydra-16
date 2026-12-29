@@ -38,7 +38,8 @@ Function.` The entries do not repeat these for every function.
 argument does not run: the error is its result. So an error travels outward through every expression that
 contains it until `try` catches it or it reaches the prompt. `(error "text")` makes one.
 
-**Numbers** are those of Chapter 18: integers of up to 255 bytes (614 digits), exact fractions, decimals, complex numbers.
+**Numbers** are those of Chapter 20: integers of up to 255 bytes (614 digits), exact fractions, decimals, complex
+numbers.
 
 Each entry says what kind of thing it describes: a special form, a function, a function of the library,
 which is written in hylang itself and loaded as hylang starts, or one of the Hydra's libraries, which a

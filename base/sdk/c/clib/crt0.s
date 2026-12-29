@@ -36,11 +36,20 @@ start:
             pha
             lda         r0 + 1
             pha
-            lda         #<__RAMTOP__                        ; The C stack, down from the top of its RAM; and ENTRY,
-            sta         sp                                  ;   the same address, MODINFO's buffer
+            ldy         #<__RAMTOP__                        ; The C stack, down from the top of its RAM; or from its
+            ldx         #>__RAMTOP__                        ;   arguments, a long list of them there (the kernel's
+            cmp         #>TASK_ARGS                         ;   load.s: l_place)
+            beq         :+
+            cmp         #>__RAMTOP__ + 1                    ; (Above it: at __HXTOP__, a program's that has no room
+            bcs         :+                                  ;   for them under its stack)
+            ldy         r0
+            tax
+:
+            sty         sp
+            stx         sp + 1
+            lda         #<ENTRY                             ; (MODINFO's buffer)
             sta         r0
-            lda         #>__RAMTOP__
-            sta         sp + 1
+            lda         #>ENTRY
             sta         r0 + 1
             stz         tmp1
 @find:                                                      ; The library: the module of its name
