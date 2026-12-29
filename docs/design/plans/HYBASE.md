@@ -1,6 +1,6 @@
 ## **HyBase: a database that is a folder tree**
 
-*A plan* (28 December 2026): approved, and [its questions](#decide) decided; step 1 done.  Times marked *measured* are
+*A plan* (28 December 2026): approved, and [its questions](#decide) decided; [steps 1 to 4](#steps) done.  Times marked *measured* are
 the emulator's, with C programs; the emulator adds no write delay of the card's own, so a real card is slower.  The rest
 are estimates, and the steps check them.  2.0A is the board at 7.16 MHz; 1.8 is a 1.8C or 1.8D.
 
@@ -89,6 +89,8 @@ index students grade
 | `index TABLE COLUMN` | An index made (and filled) |
 | `drop TABLE`, `drop TABLE COLUMN` | A table, or a column's index, taken away |
 | `save` | In a transaction's `ctl`: its changes made the database |
+
+Each line is done, and saved, as it ends; one that's refused is its write's error, with those before it done.
 
 ---
 
@@ -208,6 +210,12 @@ In `:` files the columns have tabs between them and no names; a column with noth
 * **Each line is checked as it's written** (`E_INVAL`: no such column, or not a number), and **the change is saved at the
   close**, so the close can fail too (a full disk).  The languages and the tools already report a close's error.
 * **What isn't a whole line at the close** counts as one.
+* **After a line that's wrong** the file changes nothing: its later writes give the same error, and its close does nothing and
+  succeeds, since the error has been said.
+* **What's written is kept in a draft** until the close: the values by column, a kilobyte a file, four files at once
+  (`E_NFILE`).  The columns not written are taken from the record as it is *then*, so two programs with a column each both have theirs.
+* **Made in a question's folder**, a record that's there but isn't an answer is `E_EXIST`, not made over; one that isn't there
+  is made, whatever the question.
 * **A program killed half way through writing a record** has its files closed by the kernel, and what it wrote is saved: a
   close looks the same to a driver however it came.  Where that matters, use a transaction, which needs `save`.
 * **While a transaction is open**, a change outside it is refused at the open, `E_BUSY`.  It isn't made to wait: a
@@ -306,19 +314,22 @@ to write, and a crash can't lose a page or leave it in use twice.  A file of 32 
 ### **10. Saving safely**
 
 1. A changed page is written to a page that's free, never over the old one.  So are the branches above it, up to its root.
-2. Then the other header page is written, with the new roots and the next generation.
-3. Then `sync`, to the disk's `ctl`.
+2. Then `sync`, to the disk's `ctl`: the last of them is on the card, or it's known that it isn't.
+3. Then the other header page is written, with the new roots and the next generation, and `sync` again.
 
 **Why the order holds:** the storage driver keeps back one changed block at a time, and writes it when another is wanted.  So
-blocks reach the card in the order they were written, and the header last.
+blocks reach the card in the order they were written, and the header last.  The first `sync` is for a card that *refuses* a block: the
+last page's refusal would otherwise come to light in the header's write, which itself succeeds (*found* in step 4, by a card
+in the emulator that refuses writes now and then: a saved database with a page missing).
 
 **If the power goes** before the header is whole, its checksum is wrong and the other one is the database, as it was.
 
 **Pages the last save let go of** can be used by the next.  The header that still names them is the one the next save
 writes over, and if that's cut short the newer one stands.
 
-**When the file must grow** it grows 32 pages at once, with `FWSTAT` after.  This matters: HydraFS keeps a growing file's
-length in RAM until its last close.  *Tried*: with the power cut after 1,124 bytes and a `sync`, the file's length on the card
+**When the file must grow** it grows 32 pages at once, with an `FWSTAT` of its new length *before* anything is written there, so a full
+disk is known before the change has begun to be.  This matters: HydraFS keeps a growing file's
+length in RAM until its last close, unless it's told.  *Tried*: with the power cut after 1,124 bytes and a `sync`, the file's length on the card
 was 0; after an `FWSTAT` that changes nothing it was 1,124, with every byte right.  (In that record the name's first byte
 must be 0, not `$FF`, or the file is renamed.)
 
@@ -332,7 +343,10 @@ must be 0, not `$FF`, or the file is renamed.)
 | The file grown by 32 pages | 290 ms | 1.6 s |
 
 One value changed in a table of 5,000 is 3 pages: some 42 ms, and 222 on a 1.8.  If its column has an index, some 8
-pages: 95 ms and 515.  A hundred changes in a transaction share their branches and the one header.
+pages: 95 ms and 515.  (*As built*, with the opening, the reading and the close: 60 ms and 235; 113 and 540.)  A hundred changes in a transaction share their branches and the one header.
+
+**If the header's write fails**, or the `sync`, which of the two the card has isn't known.  Nothing more is written to
+that database (`E_IO`) until it's closed and opened again, which reads what's there.
 
 ---
 
@@ -352,7 +366,10 @@ pages: 95 ms and 515.  A hundred changes in a transaction share their branches a
   lately given up.  A changed page given up is written to its new place, which is safe at any time.
 * **Limits at once**: 4 databases, 16 open files.  A folder or a `:` file being read keeps the last key it gave, not a
   page, so a change meanwhile does no harm: it goes on from that key.
-* **The pages in use** are mapped at a database's first change, not as it's opened, so one that's only read opens at once.
+* **The pages in use** are mapped at a database's first change, not as it's opened, so one that's only read opens at once.  The
+  second map, those the change took or let go of, is what a save clears and what an undo turns the first over by.  Making them reads
+  the trees' branches, and finds a page that's in two places (`E_IO`: nothing is written to such a file).
+* **A page isn't copied to be changed**: it's given a new number where it lies in the cache, and written there later.
 * **A text is made as it's read**, 512 bytes of it held, so it can be any length: a number alone can have 554 digits.
 * **Its own namespace** has the disks (`/sd`, `/rom`, `/sram`), mounted as it starts, so `open school /sd/0/school.hdb`
   means the same for every program.  `/ram` is each shell's own: such a file is named by its device (`#fr/2/x.hdb`).
@@ -441,6 +458,16 @@ A question has 16 conditions at most.  Used: 10K of the module's 32K.
 joined; saves.
 *Done:* the same random changes on the Hydra and in the PC's tool give the same `dump`, and `check` is clean; the save's
 budgets met; a full disk leaves the database as it was.
+*It is* (29 December 2026; tests `hybase-write`, `hybase-changes1` and `2`, `hybase-full`, `hybase-refused` and `hybase-saves`), with `make` in `/db/ctl`, which no
+step had.  Some 11,500 random changes from eight seeds, a save each, some of them wrong ones, gave the errors, the records and the versions
+that the PC's tool gives, with a cache of 8 banks and of 1; two of the seeds on both boards.  On a card with room for some of them, 137 of 1,650
+were refused as `disk full` and changed nothing, and the rest were done.  Damaged files take changes, or refuse them, and the driver goes on.
+On a card that refuses some of its writes (test `hybase-refused`, and 13 seeds more), a change that couldn't be saved wasn't done, and the
+database opened again was as it was before it.
+In 5,000 records: a value 61 ms (235 on a 1.8), one with an index 113 (537), a record removed 85 (403), made 91 (416).  More than half of
+that is the storage driver's.
+*Found:* an index made of 5,000 texts takes 49 s (206), as each goes to a page of its own, and nobody else is answered meanwhile: step 6's
+writing in bulk should do it in the index's order.  Used: 17.3K of the module's 32K.
 
 **Step 5: the power cut.**  The emulator notes each block written to the card, in order.  For a run of some 200 saves, the
 card as it was after **every** block is checked on the PC: the database must be exactly the one before that save or the one
@@ -448,8 +475,8 @@ after.  Also with a header half written.  It's done on the PC from one run's not
 starts.
 *Done:* every point passes.  **Writing is trusted from here.**
 
-**Step 6: transactions, and `log`.**  `new`, the private tree, `save`, the undo at a close or a crash, writing in bulk; the log and
-its waits.
+**Step 6: transactions, and `log`.**  `new`, the private tree, `save`, the undo at a close or a crash, writing in bulk (and an index
+made in its own order, others being answered as it is); the log and its waits.
 *Done:* the power-cut test again, with transactions; a program killed in one leaves no trace; a program run inside one by a
 bind; each language's event on `log`.
 

@@ -215,11 +215,14 @@ a_order:
 a_tree:
             lda         a_ix
             beq         table_tree
+            ldx         c_col
+; The search's tree: column .X's index.  Keeps .X
+col_tree:
+            lda         tb_tree,X
             sta         tree
             stz         trec
             lda         #2
             sta         parts
-            ldx         c_col
             lda         tb_kind,X
             sta         kinds
             lda         tb_kind
@@ -255,8 +258,12 @@ ix_keep:
             bne         :-
             rts
 
-; ... and back, with its tree
+; ... and back (ix_back: with its tree)
 ix_back:
+            jsr         ix_rest
+            bra         a_tree
+
+ix_rest:
             ldx         ix_depth
             stx         depth
 :
@@ -268,7 +275,7 @@ ix_back:
             sta         cu_i - 1,X
             dex
             bne         :-
-            bra         a_tree
+            rts
 
 ; ****************************************************************************
 ; Conditions

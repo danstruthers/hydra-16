@@ -14,7 +14,8 @@
 ;                           in it is as one in the table's, and in another's is "and"
 ;       COLUMN=VALUE:COLUMN,...   those records' values, a line each (:COLUMN,... alone, all the table's)
 ;     ask                   questions on a file kept open: a name from the table on written, its answer read
-; For now it only reads: every change is E_ROFS.
+; Written to (change.s, write.s): NAME/ctl, a command a line (table, column, index, drop); a record, a line a column; its
+; values, a line of them; a record made (CREATE), renamed (WSTAT) or removed.  Each is saved as the file closes, or not at all.
 ;
 ; It isn't on srvlib, as its tree isn't a fixed one: it takes every request itself (serve).  An open file (a fid) is
 ; its name (f_path), taken apart again (parse) when a request is about another than the last was, or something has
@@ -33,22 +34,9 @@
 
             HYX2_DRIVER "hybase", init, serve, 0, 0, 0, 2
 
-PATH_SIZE       = PATH_MAX + 1
 NBUF_SIZE       = 640                                       ; A number's text (one of 230 bytes has 554 digits)
 SHORT_CUT       = 22                                        ; A long name in a folder: so much of it, ~ and its hash
 ENAME_SIZE      = 48
-
-; What a name is (q_kind, e_kind)
-Q_ROOT          = 0                                         ; /
-Q_DBCTL         = 1                                         ; /ctl
-Q_DB            = 2                                         ; /NAME
-Q_CTL           = 3                                         ; /NAME/ctl
-Q_ASK           = 4                                         ; /NAME/ask, before its first question
-Q_TABLE         = 5                                         ; /NAME/TABLE, and /NAME/TABLE/COLUMN=VALUE
-Q_RECORD        = 6                                         ; /NAME/TABLE/KEY
-Q_VALUES        = 7                                         ; /NAME/TABLE/KEY:COLUMN,...
-Q_ROWS          = 8                                         ; /NAME/TABLE/COLUMN=VALUE:COLUMN,...: many records' values
-Q_KEYS          = 9                                         ; (A folder asked for on ask: its keys, a line each)
 
 .zeropage
 db:         .res        1                                   ; The database a routine's about ...
@@ -100,17 +88,22 @@ f_base:     .res        FIDS * 4                            ; A text: the offset
                                                             ;   the file's place was as it was first read) ...
 f_end:      .res        FIDS * 4                            ;   and the one after the last read (or question)
 f_ask:      .res        FIDS                                ; <> 0: ask
+f_draft:    .res        FIDS                                ; Its draft's number, from 1 (0: it isn't open for writing)
 f_fresh:    .res        FIDS                                ; <> 0: a question not read of yet
 f_path:     .res        FIDS * PATH_SIZE
 f_last:     .res        FIDS * PATH_SIZE                    ; (LAST_SIZE)
 .assert     LAST_SIZE <= PATH_SIZE, error, "f_last is too small"
-NONE            = $FF
 ; ---- A name taken apart
 path:       .res        PATH_SIZE                           ; The name
 path_at:    .res        1                                   ;   and where in it its last part starts
 word:       .res        PATH_SIZE                           ; A part of it ...
 wlen:       .res        1                                   ;   and its length
 q_kind:     .res        1                                   ; What it is ...
+q_new:      .res        1                                   ;   <> 0: a record that isn't there yet ...
+p_make:     .res        1                                   ;   which it may be, <> 0
+o_flags:    .res        1                                   ; (r_open: its draft's flags ...
+o_draft:    .res        1                                   ;   and its number)
+making:     .res        1                                   ; (c_open: <> 0, its file's to be made)
 q_db:       .res        1                                   ;   its database ...
 q_ncols:    .res        1                                   ;   and a : name's columns
 q_cols:     .res        COLS_MAX
@@ -318,11 +311,6 @@ r_ok:
             clc
             rts
 
-r_rofs:
-            lda         #E_ROFS
-            sec
-            rts
-
 ; R_DUP: one more fd on the same file
 r_dup:
             jsr         f_ready
@@ -336,24 +324,48 @@ r_dup:
 :
             rts
 
-; R_CLUNK: one fewer
+; R_CLUNK: one fewer.  The last: what was written is done, and an error in that is this one's, though it's closed
 r_clunk:
             jsr         fid_good
             bcs         @done
-            dec         f_refs,X
-            bne         r_ok
-            cpx         cur_fid                             ; The last: another may have its number
+            lda         f_refs,X
+            dec
+            bne         @kept
+            jsr         d_fid
+            bcs         @none
+            jsr         d_close
+            php
+            pha
+            jsr         d_fid
+            lda         #0
+            sta         (dp)
+            ldx         fid
+            jsr         @forget
+            pla
+            plp
+@done:
+            rts
+
+@kept:
+            sta         f_refs,X
+            bra         r_ok
+
+@none:
+            jsr         @forget
+            bra         r_ok
+
+@forget:
+            stz         f_refs,X
+            stz         f_draft,X
+            lda         #NONE                               ; (Another may have its number)
+            cpx         cur_fid
             bne         :+
-            lda         #NONE
             sta         cur_fid
 :
             cpx         w_fid
-            bne         r_ok
-            lda         #NONE
+            bne         :+
             sta         w_fid
-            bra         r_ok
-
-@done:
+:
             rts
 
 ; Is fid open?  OUT: C = 0, .X = it; or C = 1, .A = E_BADF
@@ -371,8 +383,29 @@ fid_good:
             sec
             rts
 
+; R_CREATE: a record, or values of one, that needn't be there; one that is, is replaced.  Anything else as R_OPEN has it
+r_create:
+            lda         TASK_INBOX + RQ_PERM
+            bpl         :+
+            jmp         no_perm                             ; (DM_DIR: a table's made by its database's ctl)
+:
+            lda         #DR_ON | DR_MAKE | DR_WHOLE
+            sta         p_make
+            bra         r_opens
+.assert     DM_DIR = $80, error, "r_create: DM_DIR"
+
 ; R_OPEN
 r_open:
+            stz         p_make
+            lda         TASK_INBOX + RQ_MODE
+            and         #O_TRUNC
+            beq         :+
+            lda         #DR_MAKE | DR_WHOLE
+:
+            ora         #DR_ON
+r_opens:                                                    ; (Its draft's flags, if it has one: .A)
+            sta         o_flags
+            stz         o_draft
             lda         #NONE                               ; (path is about to be another's)
             sta         cur_fid
             jsr         path_take
@@ -381,6 +414,7 @@ r_open:
             bcs         @done
             lda         TASK_INBOX + RQ_MODE
             and         #O_RW_MASK | O_TRUNC
+            ora         p_make
             beq         @mode
             jsr         q_type
             bne         @isdir
@@ -388,15 +422,18 @@ r_open:
             cmp         #Q_DBCTL
             beq         @mode
             cmp         #Q_ASK
-            bne         r_rofs
+            beq         @mode
+            jsr         @drafted
+            bcs         @done
 @mode:
             ldx         #0                                  ; A free one
 :
             lda         f_refs,X
-            beq         :+
+            beq         @free
             inx
             cpx         #FIDS
             bne         :-
+            jsr         @undraft
             lda         #E_NFILE
             sec
 @done:
@@ -406,9 +443,40 @@ r_open:
             lda         #E_ISDIR
             sec
             rts
+
+@drafted:                                                   ; To be written: a draft for it
+            ldx         q_db
+            lda         db_ro,X
+            beq         :+
+            jmp         ro_err
 :
+            ldx         q_kind
+            lda         #DR_ON | DR_CTL
+            cpx         #Q_CTL
+            beq         :+
+            lda         o_flags
+            cpx         #Q_ROWS                             ; (Many records' values are only read)
+            bne         :+
+            jmp         no_perm
+:
+            jsr         d_new
+            sta         o_draft
+            rts
+
+@undraft:                                                   ; (No room for it)
+            lda         o_draft
+            beq         :+
+            jsr         d_number
+            lda         #0
+            sta         (dp)
+:
+            rts
+
+@free:
             inc         f_refs,X
             stz         f_has,X
+            lda         o_draft
+            sta         f_draft,X
             lda         q_db
             sta         f_db,X
             stx         fid
@@ -494,6 +562,7 @@ f_ready:
             lda         #<f_path
             ldy         #>f_path
             jsr         f_at
+            ldx         fid
             ldy         #0
 :
             lda         (d),Y
@@ -501,6 +570,14 @@ f_ready:
             beq         :+
             iny
             bra         :-
+:
+            stz         p_make                              ; (One being made needn't be there)
+            lda         f_draft,X
+            beq         :+
+            jsr         d_number
+            lda         (dp)
+            and         #DR_MAKE
+            sta         p_make
 :
             jsr         parse
             bcs         @done
@@ -2126,19 +2203,22 @@ mk_stat:
             lda         #>$124
             sta         st + SR_MODE + 1
             ldx         e_kind
-            cpx         #Q_DBCTL
+            lda         kind_mode,X                         ; What can be written: some always, some if its database can
+            beq         @mode
+            dec
             beq         @write
-            cpx         #Q_ASK
-            bne         :+
+            ldy         db
+            lda         db_ro,Y
+            bne         @mode
 @write:
             lda         #<$1B6                              ; (rw-rw-rw-)
             sta         st + SR_MODE
-:
+@mode:
             lda         kind_type,X
             sta         st + SR_QTYPE
             beq         :+
-            lda         #DM_DIR | >$124
-            sta         st + SR_MODE + 1
+            lda         #DM_DIR
+            tsb         st + SR_MODE + 1
 :
             lda         epoch
             sta         st + SR_QVERS
@@ -2345,13 +2425,15 @@ no_ent:
             sec
             rts
 
-; The name in path taken apart: q_kind and what goes with it; a record's is in rec.  OUT: C = 0; or C = 1, .A =
+; The name in path taken apart: q_kind and what goes with it; a record's is in rec.  With p_make <> 0 its record needn't be
+; there: then q_new <> 0, and rec has its key.  OUT: C = 0; or C = 1, .A =
 ; E_NOENT (nothing's called that), E_INVAL (a column there isn't, an escape that isn't one), or a disk's
 parse:
             stz         at
             stz         path_at
             stz         q_kind                              ; (Q_ROOT)
             stz         q_nc
+            stz         q_new
             stz         b_n
             stz         b_n + 1
             lda         #NONE
@@ -2422,7 +2504,7 @@ parse:
             cmp         #Q_VALUES
             bne         @part
             inc         q_kind                              ; (Q_ROWS)
-            bra         @end
+            jmp         @end
 
 @key:
             lda         q_kind
@@ -2445,12 +2527,29 @@ parse:
 
 @short:
             jsr         short_find
-            bcs         @done
+            bcc         @found
+            cmp         #E_NOENT
+            bne         @error
+            ldx         p_make
+            beq         @error
+            jsr         key_read                            ; None's there: one's to be made
+            bcs         @error
+            jsr         rec_new
+            inc         q_new
+            bra         @end
+
 @found:
             FAR2        a_right                             ; It's in the question's folder?
             bcc         @end
             tax
-            bne         @done
+            bne         @error
+            lda         p_make                              ; (It's there, but not here: not to be made over)
+            beq         @none
+            lda         #E_EXIST
+@error:
+            sec
+            rts
+
 @none:
             jmp         no_ent
 
@@ -2988,7 +3087,35 @@ short_find:
 :
             rts
 
-; Skey = the key word says, of the table's kind.  OUT: C = 1: no key is that
+; Rec = a record with a key and nothing more: skey's
+rec_new:
+            ldx         #RC_VALUES - 1
+:
+            stz         rec,X
+            dex
+            bpl         :-
+            ldx         #COLS_MAX - 1
+:
+            stz         rc_off,X
+            dex
+            bpl         :-
+            LDR         vp, skey
+            ldx         tb_kind
+            FAR2        val_size
+            tay
+            clc
+            adc         #RC_VALUES
+            sta         rec
+:
+            lda         skey - 1,Y
+            sta         rec + RC_VALUES - 1,Y
+            dey
+            bne         :-
+            lda         #RC_VALUES
+            sta         rc_off
+            rts
+
+; Skey = the key word says, of the table's kind.  OUT: C = 1: no key is that, .A = why (E_INVAL, E_TOOBIG)
 key_read:
             lda         tb_kind
             cmp         #KIND_NUMBER
@@ -2996,7 +3123,7 @@ key_read:
             ldy         wlen
             beq         @no
             cpy         #KEY_MAX + 1
-            bcs         @no
+            bcs         @big
             sty         skey
 :
             lda         word - 1,Y
@@ -3017,9 +3144,17 @@ key_read:
             stz         r4 + 1
             ldy         #NPARSE_WHOLE
             NUMCALL     NUM_PARSE
+            bcc         @done
+            cmp         #NE_NOTNUM
+            bne         @big
+@no:
+            lda         #E_INVAL
+            sec
+@done:
             rts
 
-@no:
+@big:
+            lda         #E_TOOBIG
             sec
             rts
 
@@ -3214,7 +3349,7 @@ table_after:
             rts
 
 ; ****************************************************************************
-; /ctl: a line a command
+; Writes: /ctl, a line a command; ask's question; a draft's (change.s)
 
 r_write:
             jsr         f_ready
@@ -3225,7 +3360,7 @@ r_write:
             ldx         fid
             lda         f_ask,X
             bne         :+
-            jmp         r_rofs
+            jmp         d_write
 :
             lda         TASK_INBOX + RQ_COUNT + 1
             beq         :+
@@ -3245,11 +3380,10 @@ r_write:
             lda         q_kind
             cmp         #Q_DBCTL
             bne         ask
-            stz         at
+            LDR         lp, cbuf
 @line:
-            lda         at
-            cmp         c_n
-            bcs         @end
+            lda         (lp)
+            beq         @end
             jsr         command
             bcs         @done
             bra         @line
@@ -3375,7 +3509,7 @@ f_name:
             iny
             rts
 
-; The line at cbuf + at done, and at past it
+; The line at lp done, and lp past it
 command:
             jsr         cword                               ; (An empty line: nothing)
             bcs         @ok
@@ -3383,6 +3517,10 @@ command:
             ldx         #>s_open
             jsr         is_word
             beq         c_open
+            lda         #<s_make
+            ldx         #>s_make
+            jsr         is_word
+            beq         c_make
             lda         #<s_close
             ldx         #>s_close
             jsr         is_word
@@ -3407,8 +3545,16 @@ c_bad:
             sec
             rts
 
+; make NAME FILE: a new one, with nothing in it, opened
+c_make:
+            lda         #1
+            bra         :+
+
 ; open NAME FILE
 c_open:
+            lda         #0
+:
+            sta         making
             jsr         cword
             bcs         c_bad
             jsr         db_find
@@ -3429,6 +3575,7 @@ c_open:
             rts
 :
             stx         db
+            lda         #DB_NAME_MAX
             jsr         good_name
             bcs         c_bad
             lda         db                                  ; Its name
@@ -3441,7 +3588,11 @@ c_open:
             jsr         @keep
             jsr         cword
             bcc         c_bad
+            lda         making
+            bne         :+
             jmp         db_open
+:
+            jmp         db_make
 
 @keep:                                                      ; Word at .A/.X
             sta         d
@@ -3456,40 +3607,10 @@ c_open:
 :
             rts
 
-; Word: may a database be called it?  A letter, then letters, digits, _ and -, DB_NAME_MAX at most, and none of the names
-; a folder here has.  OUT: C = 1: no
+; Word: may a database, or a table, be called it?  As plain_name, and none of the names a folder here has.  OUT: C = 1: no
 good_name:
-            ldy         wlen
-            cpy         #DB_NAME_MAX + 1
+            jsr         plain_name
             bcs         @no
-            ldy         #0
-            lda         word
-            and         #$DF
-            cmp         #'A'
-            bcc         @bad
-            cmp         #'Z' + 1
-            bcs         @no
-@char:
-            iny
-            lda         word,Y
-            beq         @words
-            cmp         #'_'
-            beq         @char
-            cmp         #'-'
-            beq         @char
-            cmp         #'0'
-            bcc         @bad
-            cmp         #'9' + 1
-            bcc         @char
-            and         #$DF
-            cmp         #'A'
-            bcc         @bad
-            cmp         #'Z' + 1
-            bcc         @char
-@no:
-            rts                                             ; (C = 1)
-
-@words:
             ldx         #0
 @word:
             phx
@@ -3509,51 +3630,92 @@ good_name:
             cpx         #N_KEPT * 2
             bcc         @word
             clc
+@no:
             rts
 
 @bad:
             sec
             rts
 
-; The line's next word: word, wlen.  OUT: C = 1: there are no more, and at is past the line's end
+; Is word a letter, then letters, digits, _ and -, .A characters at most?  OUT: C = 1: no.  Modifies .A, .Y
+plain_name:
+            cmp         wlen
+            bcc         @bad
+            ldy         #0
+            lda         word
+            and         #$DF
+            cmp         #'A'
+            bcc         @bad
+            cmp         #'Z' + 1
+            bcs         @no
+@char:
+            iny
+            lda         word,Y
+            beq         @yes
+            cmp         #'_'
+            beq         @char
+            cmp         #'-'
+            beq         @char
+            cmp         #'0'
+            bcc         @bad
+            cmp         #'9' + 1
+            bcc         @char
+            and         #$DF
+            cmp         #'A'
+            bcc         @bad
+            cmp         #'Z' + 1
+            bcc         @char
+@no:
+            rts                                             ; (C = 1)
+
+@yes:
+            clc
+            rts
+
+@bad:
+            sec
+            rts
+
+; The next word of the line at lp (which ends with a new line or a 0): word, wlen, and lp after it.  OUT: C = 1: there are no
+; more, and lp is past the line's end (at its 0)
 cword:
-            ldx         at
-:
-            lda         cbuf,X
-            cpx         c_n
-            bcs         @none
-            inx
-            cmp         #LF
+            lda         (lp)
             beq         @none
-            cmp         #' '
-            beq         :-
-            cmp         #TAB
-            beq         :-
-            dex
+            cmp         #' ' + 1
+            bcs         @word
+            inc         lp
+            bne         :+
+            inc         lp + 1
+:
+            cmp         #LF
+            bne         cword
+@none:
+            sec
+            rts
+
+@word:
             ldy         #0
 :
-            lda         cbuf,X
-            cpx         c_n
-            bcs         :+
+            lda         (lp),Y
             cmp         #' ' + 1
             bcc         :+
             cpy         #PATH_MAX
             bcs         :+                                  ; (Too long for any: the rest isn't wanted, and is an error)
             sta         word,Y
-            inx
             iny
             bra         :-
 :
-            stx         at
             lda         #0
             sta         word,Y
             sty         wlen
+            tya
             clc
-            rts
-
-@none:
-            stx         at
-            sec
+            adc         lp
+            sta         lp
+            bcc         :+
+            inc         lp + 1
+            clc
+:
             rts
 
 ; ---- Opening and closing
@@ -3572,6 +3734,7 @@ changed:
 db_open:
             ldx         db
             stz         db_ro,X
+            stz         db_map,X
             lda         #O_RDWR
             jsr         @open
             bcc         @opened
@@ -3614,12 +3777,58 @@ db_open:
 
 @open:
             pha
+            jsr         db_file_r0
+            pla
+            jmp         OPEN
+
+; Its file made, where there's none: two headers, no trees; then db_open's
+db_make:
+            jsr         db_file_r0
+            LDR         r1, st
+            jsr         STAT
+            lda         #E_EXIST
+            bcc         @no
+            jsr         db_file_r0
+            lda         #O_WRITE
+            ldx         #0
+            jsr         CREATE
+            bcs         @no
+            ldx         db
+            sta         db_fd,X
+            lda         #NONE                               ; (win is used)
+            sta         w_fid
+            FAR2        db_new
+            php
+            pha
+            ldx         db
+            lda         db_fd,X
+            jsr         CLOSE
+            bcc         :+                                  ; (What the card refused can be said as late as this)
+            plx
+            plx
+            bra         @undo
+:
+            pla
+            plp
+            bcs         @undo
+            jmp         db_open
+
+@undo:                                                      ; (No room, or no writing there: no file)
+            pha
+            jsr         db_file_r0
+            jsr         REMOVE
+            pla
+@no:
+            sec
+            rts
+
+; r0 = database db's file's name
+db_file_r0:
             lda         db
             jsr         db_file_at
             sta         r0
             stx         r0 + 1
-            pla
-            jmp         OPEN
+            rts
 
 ; What its file is: db_stat.  OUT: C = 0; or C = 1: .A = E_BUSY, it's open already by another name
 db_known:
@@ -3743,6 +3952,8 @@ db_close:
             bpl         :--
             ldx         i
             stz         db_used,X
+            stx         db
+            jsr         map_free
             jsr         changed
             FAR2        pg_reset
             ldx         i
@@ -3758,8 +3969,9 @@ db_close:
 .rodata
 reqs:       .byte       R_OPEN, R_CREATE, R_READ, R_WRITE, R_CLUNK, R_STAT, R_WSTAT, R_REMOVE, R_FLUSH, R_DUP
 N_REQS      = * - reqs
-reqvec:     .word       r_open, r_rofs, r_read, r_write, r_clunk, r_stat, r_rofs, r_rofs, r_ok, r_dup
+reqvec:     .word       r_open, r_create, r_read, r_write, r_clunk, r_stat, r_wstat, r_remove, r_ok, r_dup
 kind_type:  .byte       QT_DIR, 0, QT_DIR, 0, 0, QT_DIR, 0, 0, 0, 0 ; (By Q_*)
+kind_mode:  .byte       0, 1, 0, 2, 1, 2, 2, 2, 0, 0        ; (Can it be written?  1 yes, 2 if its database can)
 textvec:    .word       no_text, text_dbctl, no_text, text_ctl, no_text, no_text, text_record, text_values, text_rows, text_rows
 n_spec:     .word       0, s_x, s_s                         ; Its namespace's mounts of #f: the spec, and where
 n_at:       .word       s_sd, s_rom, s_sram
@@ -3777,6 +3989,7 @@ s_new:      .byte       "new", 0
 s_ask:      .byte       "ask", 0
 s_open:     .byte       "open", 0
 s_close:    .byte       "close", 0
+s_make:     .byte       "make", 0
 s_table:    .byte       "table", 0
 s_index:    .byte       "index", 0
 s_text:     .byte       "text", 0

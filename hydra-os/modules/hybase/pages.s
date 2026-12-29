@@ -16,6 +16,23 @@
 .include "numbers.inc"
 .include "hybase.inc"
 
+; Byte .A added to cr (crc_add; in line where a save waits for it).  Modifies .A, .X
+.macro CRC_ADD
+            eor         cr
+            tax
+            lda         crc_0,X
+            eor         cr + 1
+            sta         cr
+            lda         crc_1,X
+            eor         cr + 2
+            sta         cr + 1
+            lda         crc_2,X
+            eor         cr + 3
+            sta         cr + 2
+            lda         crc_3,X
+            sta         cr + 3
+.endmacro
+
 HEADS           = 64                                        ; The hash's chains
 SLOTS_MAX       = CACHE_MAX * 16
 FREE            = $FF
@@ -35,7 +52,8 @@ ps_db:      .res        SLOTS_MAX                           ; Each place in the 
 ps_lo:      .res        SLOTS_MAX                           ;   its number ...
 ps_hi:      .res        SLOTS_MAX
 ps_next:    .res        SLOTS_MAX                           ;   the next in its chain (FREE: the last) ...
-ps_ref:     .res        SLOTS_MAX                           ;   and <> 0: used since the hand came by
+ps_ref:     .res        SLOTS_MAX                           ;   <> 0: used since the hand came by ...
+ps_dirty:   .res        SLOTS_MAX                           ;   and <> 0: changed, and not written yet
 hs_head:    .res        HEADS                               ; Each chain's first
 hand:       .res        1
 cu_lo:      .res        DEPTH_MAX                           ; The cursor: each level's page ...
@@ -70,26 +88,8 @@ pg_reset:
 ; Page pn of database db at pg, its bank at $8000, and its cells' places at sl: from the cache, or the file.
 ; OUT: C = 0; or C = 1, .A = the error (E_IO: a damaged file)
 pg_get:
-            jsr         pg_hash
-            ldy         hs_head,X
-@look:
-            cpy         #FREE
-            beq         pg_miss
-            lda         ps_lo,Y
-            cmp         pn
-            bne         @next
-            lda         ps_hi,Y
-            cmp         pn + 1
-            bne         @next
-            lda         ps_db,Y
-            cmp         db
-            beq         @here
-@next:
-            lda         ps_next,Y
-            tay
-            bra         @look
-
-@here:
+            jsr         pg_look
+            bcs         pg_miss
             lda         #1
             sta         ps_ref,Y
             sty         slot
@@ -114,6 +114,31 @@ pg_map:
             sta         sl
             clc
             rts
+
+; Page pn of database db in the cache?  OUT: C = 0, .Y = its place; or C = 1: it isn't
+pg_look:
+            jsr         pg_hash
+            ldy         hs_head,X
+@look:
+            cpy         #FREE
+            bcs         @done                               ; (C = 1)
+            lda         ps_lo,Y
+            cmp         pn
+            bne         @next
+            lda         ps_hi,Y
+            cmp         pn + 1
+            bne         @next
+            lda         ps_db,Y
+            cmp         db
+            bne         @next
+            clc
+@done:
+            rts
+
+@next:
+            lda         ps_next,Y
+            tay
+            bra         @look
 
 ; .X = the chain of page pn of database db
 pg_hash:
@@ -150,6 +175,7 @@ pg_miss:
 @bad:
             lda         #E_IO
             sec
+@done:
             rts
 
 @take:
@@ -160,6 +186,96 @@ pg_miss:
             lda         #0
 :
             sta         looks
+            jsr         pg_slot
+            bcs         @done
+            ldy         db                                  ; The page, from the file
+            lda         pn
+            ldx         pn + 1
+            jsr         pg_seek
+            bcs         @done
+            MOVR        r0, pg
+            LDR         r1, PAGE_SIZE
+            ldy         db
+            lda         db_fd,Y
+            jsr         READ
+            bcs         @done
+            cpx         #>PAGE_SIZE                         ; (All of it)
+            bne         @bad
+            jsr         pg_check
+            bcs         @done
+; The cache's place slot is page pn of database db: in its chain, just used.  OUT: C = 0
+pg_link:
+            jsr         pg_hash
+            ldy         slot
+            lda         hs_head,X
+            sta         ps_next,Y
+            tya
+            sta         hs_head,X
+            lda         pn
+            sta         ps_lo,Y
+            lda         pn + 1
+            sta         ps_hi,Y
+            lda         #0
+            sta         ps_dirty,Y
+            inc
+            sta         ps_ref,Y
+            lda         db
+            sta         ps_db,Y
+            clc
+            rts
+
+; The file of database .Y at its page .A/.X: SEEK.  OUT: C = 0; or C = 1, .A = the error.  Modifies r0, r1
+pg_seek:
+            asl                                             ; (Its number * 512)
+            sta         r0 + 1
+            txa
+            rol
+            sta         r1
+            lda         #0
+            rol
+            sta         r1 + 1
+            stz         r0
+            lda         db_fd,Y
+            ldx         #0
+            jmp         SEEK
+
+; The cache's place slot written to its page's in the file.  OUT: C = 0; or C = 1, .A = the error.  Modifies pg, sl, r0, r1
+pg_write:
+            ldy         slot
+            lda         ps_hi,Y
+            tax
+            lda         ps_lo,Y
+            pha
+            lda         ps_db,Y
+            tay
+            pla
+            jsr         pg_seek
+            bcs         @done
+            jsr         pg_map
+            MOVR        r0, pg
+            LDR         r1, PAGE_SIZE
+            ldx         slot
+            ldy         ps_db,X
+            lda         db_fd,Y
+            jsr         WRITE
+            bcs         @done
+            cpx         #>PAGE_SIZE
+            bne         @short
+            ldy         slot
+            lda         #0
+            sta         ps_dirty,Y
+            clc
+@done:
+            rts
+
+@short:
+            lda         #E_IO
+            sec
+            rts
+
+; A place in the cache given up for another page: slot, its bank at $8000, pg; what it had written first, if that's been
+; changed.  It's in no chain.  OUT: C = 0; or C = 1, .A = the error
+pg_slot:
 @hand:
             ldy         hand                                ; The hand on, to a place not used since it came by
             iny
@@ -178,50 +294,18 @@ pg_miss:
             bra         @hand
 
 @drop:
+            sty         slot
+            lda         ps_dirty,Y
+            beq         :+
+            jsr         pg_write
+            bcs         @done
+            ldy         slot
+:
             jsr         pg_drop
 @mine:
             sty         slot
-            jsr         pg_map
-            lda         pn                                  ; The page's place in the file: its number * 512
-            asl
-            sta         r0 + 1
-            lda         pn + 1
-            rol
-            sta         r1
-            lda         #0
-            rol
-            sta         r1 + 1
-            stz         r0
-            ldy         db
-            lda         db_fd,Y
-            ldx         #0
-            jsr         SEEK
-            bcs         @done
-            MOVR        r0, pg
-            LDR         r1, PAGE_SIZE
-            ldy         db
-            lda         db_fd,Y
-            jsr         READ
-            bcs         @done
-            cpx         #>PAGE_SIZE                         ; (All of it)
-            bne         @bad
-            jsr         pg_check
-            bcs         @done
-            jsr         pg_hash                             ; Its place, in its chain
-            ldy         slot
-            lda         hs_head,X
-            sta         ps_next,Y
-            tya
-            sta         hs_head,X
-            lda         pn
-            sta         ps_lo,Y
-            lda         pn + 1
-            sta         ps_hi,Y
-            lda         #1
-            sta         ps_ref,Y
-            lda         db
-            sta         ps_db,Y
-            clc
+            jmp         pg_map
+
 @done:
             rts
 
@@ -254,6 +338,8 @@ pg_drop:
 @free:
             lda         #FREE
             sta         ps_db,Y
+            lda         #0
+            sta         ps_dirty,Y
             rts
 
 ; The page at pg: a leaf or a branch, its cells where its header says.  OUT: C = 0; or C = 1, .A = E_IO
@@ -376,23 +462,10 @@ hdr_good:
             bne         @no
             dex
             bpl         :-
-            jsr         crc_start
-            ldy         #0
-:
-            lda         win,Y
-            jsr         crc_add
-            iny
-            bne         :-
-:
-            lda         win + 256,Y
-            jsr         crc_add
-            iny
-            cpy         #<PH_SUM
-            bne         :-
+            jsr         hdr_sum
             ldx         #3
 :
             lda         cr,X
-            eor         #$FF
             cmp         win + PH_SUM,X
             bne         @no
             dex
@@ -404,8 +477,32 @@ hdr_good:
             sec
             rts
 
+; cr = the checksum of the header in win: of all before its own.  Modifies .A, .X, .Y
+hdr_sum:
+            jsr         crc_start
+            ldy         #0
+:
+            lda         win,Y
+            CRC_ADD
+            iny
+            bne         :-
+:
+            lda         win + 256,Y
+            CRC_ADD
+            iny
+            cpy         #<PH_SUM
+            bne         :-
+            ldx         #3
+:
+            lda         cr,X
+            eor         #$FF
+            sta         cr,X
+            dex
+            bpl         :-
+            rts
+
 hdr_magic:  .byte       "HYBASE", 1, 0
-HDR_MAGIC_N = * - hdr_magic
+            .assert     * - hdr_magic = HDR_MAGIC_N, error, "HDR_MAGIC_N"
 
 ; win's header the database's, if it's the first good one or its generation is higher
 hdr_take:
@@ -582,20 +679,9 @@ t_level:
 t_down:
             sta         cu_i,X
             inc         depth
-; pn = a branch's page .A
+; pn = the number of a branch's page .A.  OUT: C = 0
 pg_child:
-            dec
-            bmi         @first
-            jsr         cell_at
-            MOVR        vp, cp
-            ldx         kinds
-            jsr         val_past
-            lda         parts
-            lsr
-            bcs         :+
-            ldx         kinds + 1
-            jsr         val_past
-:
+            jsr         child_at
             lda         (vp)
             sta         pn
             ldy         #1
@@ -604,14 +690,26 @@ pg_child:
             clc
             rts
 
+; vp = where a branch, at pg, has the number of its page .A (0 the one before its first key)
+child_at:
+            dec
+            bmi         @first
+            jsr         cell_at
+            MOVR        vp, cp
+            ldx         kinds
+            jsr         val_past
+            lda         parts
+            lsr
+            bcs         @done
+            ldx         kinds + 1
+            jmp         val_past
+
 @first:
-            ldy         #PN_LEFT
-            lda         (pg),Y
-            sta         pn
-            iny
-            lda         (pg),Y
-            sta         pn + 1
-            clc
+            lda         #PN_LEFT
+            sta         vp                                  ; (A page starts on a 256's edge)
+            lda         pg + 1
+            sta         vp + 1
+@done:
             rts
 
 ; The cursor's cell at cp (on to the next leaf's first, if it's past its leaf's last).  OUT: C = 0; or C = 1: .A = 0,
@@ -1112,19 +1210,7 @@ crc_start:
 
 ; Byte .A added.  Modifies .A, .X
 crc_add:
-            eor         cr
-            tax
-            lda         crc_0,X
-            eor         cr + 1
-            sta         cr
-            lda         crc_1,X
-            eor         cr + 2
-            sta         cr + 1
-            lda         crc_2,X
-            eor         cr + 3
-            sta         cr + 2
-            lda         crc_3,X
-            sta         cr + 3
+            CRC_ADD
             rts
 
 .segment "RODATA2"

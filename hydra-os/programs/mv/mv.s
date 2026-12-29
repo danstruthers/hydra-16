@@ -131,6 +131,9 @@ one:
             ldy         #$FF
 :
             iny
+            cpy         #SR_QTYPE - SR_NAME                 ; (Longer than a record's room for it?)
+            lda         #E_NAMETOOLONG
+            bcs         @to
             lda         (r0),Y
             sta         st2 + SR_NAME,Y
             bne         :-

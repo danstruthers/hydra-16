@@ -1,0 +1,1527 @@
+; ****************************************************************************
+; change.s - HyBase's first bank, its changes' part: what's written to a record, to its values, or to a database's ctl, and
+; what's made, renamed and removed (docs/design/plans/HYBASE.md, section 6).  write.s, in the second bank, does it to the file.
+;
+; A file open for writing has a draft (DRAFTS of them): the line it's in, and the values of the lines before it, each looked
+; at as it came.  The record is changed as the file closes, whole, and saved.  So a record's never seen half written, and two
+; programs that each write other columns of one both have theirs.  A line that's wrong is its write's error, and then the
+; close changes nothing.  A database's ctl does each line as it comes, a save each.
+;
+; What's done to the file is between chg_begin and chg_end, which saves it, or puts it back as it was.
+
+.include "hydra.inc"
+.include "hyx2.inc"
+.include "macros.inc"
+.include "numbers.inc"
+.include "hybase.inc"
+
+.zeropage
+dp:         .res        2                                   ; A draft (0: none)
+lp:         .res        2                                   ; A line: what's still to look at
+            .assert     * <= $70, error, "HyBase's zero page runs into the numbers library's"
+
+.bss
+drafts:     .res        DRAFTS * D_SIZE
+d_left:     .res        2                                   ; A write's bytes still to come ...
+d_i:        .res        1                                   ;   and the place in the piece here
+d_len:      .res        2                                   ; A value's text's length
+vbuf:       .res        256                                 ; A value
+vsize:      .res        1
+v_next:     .res        2                                   ; The next value's text ...
+v_last:     .res        1                                   ;   (<> 0: there's none) ...
+v_k:        .res        1                                   ;   and which it is
+v_old:      .res        1                                   ; (d_put: the bytes of the one that was there)
+wat:        .res        1                                   ; A place in word
+cmd:        .res        1
+
+.code
+; ****************************************************************************
+; A change
+
+; Database db is to be changed: its maps made, if this is the first.  OUT: C = 0, .A <> 0 (and Z): they were, so what parse and
+; f_ready found is gone (ask them again); or C = 1, .A = the error (E_ROFS, E_IO)
+chg_begin:
+            ldx         db
+            lda         db_ro,X
+            beq         :+
+            jmp         ro_err
+:
+            lda         db_map,X
+            beq         @first
+            FAR2        chg_start
+            bcs         @done
+            lda         #0
+            rts
+
+@first:
+            jsr         map_make
+            bcs         @done
+            FAR2        chg_start
+            bcs         @done
+            lda         #1
+@done:
+            rts
+
+; The error of a database whose db_ro is .A.  OUT: C = 1
+ro_err:
+            cmp         #RO_DISK
+            beq         :+
+            lda         #E_IO
+            sec
+            rts
+:
+            lda         #E_ROFS
+            sec
+            rts
+
+; The change is done: saved.  Or (C = 1, .A = the error) it isn't, or can't be saved: as it was.  OUT: C, .A
+chg_end:
+            bcs         @undo
+            FAR2        db_save
+            bcs         @undo
+            jsr         TIME                                ; Its file's time
+            lda         db
+            asl
+            asl
+            asl
+            asl
+            tay
+            ldx         #0
+:
+            lda         r0,X
+            sta         db_stat,Y
+            iny
+            inx
+            cpx         #4
+            bne         :-
+            jsr         changed
+            clc
+            rts
+
+@undo:
+            pha
+            FAR2        db_undo
+            jsr         changed
+            pla
+            sec
+            rts
+.assert     r1 = r0 + 2, error, "chg_end: TIME's r0 and r1"
+
+; Database db's maps: every page of its trees.  OUT: C = 0; or C = 1, .A = the error (E_NOMEM; E_IO: it's damaged)
+map_make:
+            jsr         changed                             ; (The tables are gone through)
+            lda         #2
+            jsr         BANKS_ALLOC
+            bcc         :+
+            lda         #E_NOMEM
+            sec
+            rts
+:
+            ldx         db
+            sta         db_map,X
+            FAR2        map_clear
+            stz         t_act
+            jsr         design_tree
+            FAR2        t_pages
+            bcs         @bad
+            stz         tname
+@table:
+            jsr         table_after
+            bcs         @end
+            jsr         table_pages
+            bcc         @table
+@bad:
+            pha
+            jsr         map_free
+            jsr         changed
+            pla
+            sec
+            rts
+
+@end:
+            cmp         #0
+            bne         @bad
+            jsr         changed
+            clc
+            rts
+
+; Database db's maps' banks given back.  Modifies .A, .X, .Y
+map_free:
+            ldy         db
+            lda         db_map,Y
+            beq         :+
+            ldx         #0
+            pha
+            txa
+            sta         db_map,Y
+            pla
+            ldx         #2
+            jmp         BANKS_FREE
+:
+            rts
+
+; All the pages of the table in tb_*, and its indexes': t_pages.  OUT: C = 0; or C = 1, .A = the error
+table_pages:
+            FAR2        table_tree
+            FAR2        t_pages
+            bcs         @done
+            ldx         #1
+@column:
+            cpx         tb_n
+            bcs         @ok
+            lda         tb_tree,X
+            beq         @next
+            stx         col
+            FAR2        col_tree
+            FAR2        t_pages
+            bcs         @done
+            ldx         col
+@next:
+            inx
+            bra         @column
+
+@ok:
+            clc
+@done:
+            rts
+
+; ****************************************************************************
+; Drafts
+
+; dp = draft .X.  Modifies .A
+d_at:
+            lda         d_lo,X
+            sta         dp
+            lda         d_hi,X
+            sta         dp + 1
+            rts
+
+; A new draft, its flags .A.  OUT: C = 0, .A = its number, from 1; or C = 1, .A = E_NFILE: they're all in use
+d_new:
+            pha
+            ldx         #0
+:
+            jsr         d_at
+            lda         (dp)
+            beq         @free
+            inx
+            cpx         #DRAFTS
+            bne         :-
+            pla
+            lda         #E_NFILE
+            sec
+            rts
+
+@free:
+            ldy         #D_VALS - 1
+            lda         #0
+:
+            sta         (dp),Y
+            dey
+            bne         :-
+            pla
+            sta         (dp)
+            txa
+            inc
+            clc
+            rts
+
+; dp = the fid's draft.  OUT: C = 1: it has none
+d_fid:
+            ldx         fid
+            lda         f_draft,X
+            beq         :+
+            jsr         d_number
+            clc
+            rts
+:
+            sec
+            rts
+
+; dp = draft .A, from 1.  Modifies .A, .X
+d_number:
+            tax
+            dex
+            jmp         d_at
+
+; R_WRITE to a file with a draft: its lines, each as it ends.  OUT: C = 0; or C = 1, .A = the error
+d_write:
+            jsr         d_fid
+            bcc         :+
+            lda         #E_BADF
+            rts
+:
+            lda         (dp)                                ; (Wrong already: it stays so)
+            and         #DR_BAD
+            beq         :+
+            ldy         #D_ERR
+            lda         (dp),Y
+            sec
+            rts
+:
+            MOVR        d_left, TASK_INBOX + RQ_COUNT
+@piece:
+            lda         d_left
+            ldx         d_left + 1
+            beq         :+
+            lda         #$FF
+:
+            tax
+            beq         @ok
+            sta         c_n
+            sta         r2
+            stz         r2 + 1
+            LDR         r0, cbuf
+            clc
+            lda         TASK_INBOX + RQ_BUF
+            adc         TASK_INBOX + RQ_DONE
+            sta         r1
+            lda         TASK_INBOX + RQ_BUF + 1
+            adc         TASK_INBOX + RQ_DONE + 1
+            sta         r1 + 1
+            jsr         CLIENT_READ
+            clc
+            lda         TASK_INBOX + RQ_DONE
+            adc         c_n
+            sta         TASK_INBOX + RQ_DONE
+            bcc         :+
+            inc         TASK_INBOX + RQ_DONE + 1
+:
+            sec
+            lda         d_left
+            sbc         c_n
+            sta         d_left
+            bcs         :+
+            dec         d_left + 1
+:
+            stz         d_i
+@byte:
+            ldx         d_i
+            cpx         c_n
+            beq         @piece
+            inc         d_i
+            lda         cbuf,X
+            cmp         #LF
+            beq         @line
+            jsr         d_char
+            bcc         @byte
+@bad:
+            jmp         d_wrong
+
+@line:
+            jsr         d_line
+            bcc         @byte
+            bra         @bad
+
+@ok:
+            clc
+            rts
+
+; The draft at dp is wrong: error .A.  A ctl's isn't: that line, or what there's of it, is all that's lost.  OUT: C = 1, .A
+d_wrong:
+            pha
+            lda         (dp)
+            and         #DR_CTL
+            bne         @ctl
+            lda         #DR_BAD
+            ora         (dp)
+            sta         (dp)
+            ldy         #D_ERR
+            pla
+            sta         (dp),Y
+            sec
+            rts
+
+@ctl:
+            lda         #0
+            ldy         #D_N
+            sta         (dp),Y
+            iny
+            sta         (dp),Y
+            pla
+            sec
+            rts
+
+; Byte .A at the draft's line's end.  OUT: C = 0; or C = 1, .A = E_TOOBIG
+d_char:
+            pha
+            ldy         #D_N + 1
+            lda         (dp),Y
+            cmp         #>LINE_MAX
+            bcs         @big
+            jsr         d_end
+            pla
+            sta         (lp)
+            ldy         #D_N
+            lda         (dp),Y
+            inc
+            sta         (dp),Y
+            bne         :+
+            iny
+            lda         (dp),Y
+            inc
+            sta         (dp),Y
+:
+            clc
+            rts
+
+@big:
+            pla
+            lda         #E_TOOBIG
+            sec
+            rts
+.assert     <LINE_MAX = 0, error, "d_char: LINE_MAX's high byte tells it's full"
+
+; lp = the draft's line's end (d_start: its start).  Modifies .A, .Y
+d_end:
+            jsr         d_start
+            ldy         #D_N
+            clc
+            lda         (dp),Y
+            adc         lp
+            sta         lp
+            iny
+            lda         (dp),Y
+            adc         lp + 1
+            sta         lp + 1
+            rts
+
+d_start:
+            clc
+            lda         dp
+            adc         #<D_LINE
+            sta         lp
+            lda         dp + 1
+            adc         #>D_LINE
+            sta         lp + 1
+            rts
+
+; The draft's line has ended: a ctl's is done; a record's COLUMN=VALUE, or its values, are looked at and kept.  The next starts.
+; OUT: C = 0; or C = 1, .A = the error
+d_line:
+            jsr         d_end                               ; A 0 after it; a CR at its end isn't its
+            lda         #0
+            sta         (lp)
+            ldy         #D_N
+            lda         (dp),Y
+            sta         d_len
+            iny
+            lda         (dp),Y
+            sta         d_len + 1
+            ora         d_len
+            beq         :+
+            jsr         len_less
+            lda         lp
+            bne         @before
+            dec         lp + 1
+@before:
+            dec         lp
+            lda         (lp)
+            cmp         #CR
+            bne         @whole
+            lda         #0
+            sta         (lp)
+            bra         :+
+
+@whole:
+            inc         d_len
+            bne         :+
+            inc         d_len + 1
+:
+            lda         #0                                  ; (The next: from its start)
+            ldy         #D_N
+            sta         (dp),Y
+            iny
+            sta         (dp),Y
+            jsr         d_start
+            lda         (dp)
+            and         #DR_CTL
+            beq         :+
+            ldx         fid
+            lda         f_db,X
+            sta         db
+            jmp         ctl_line
+:
+            jsr         f_ready
+            bcs         @done
+            lda         q_kind
+            cmp         #Q_VALUES
+            beq         d_values
+            lda         d_len                               ; (An empty line: nothing)
+            ora         d_len + 1
+            beq         @ok
+            ldy         #0                                  ; A column's name, to the =
+@name:
+            lda         (lp),Y
+            beq         @bad
+            cmp         #'='
+            beq         @is
+            cpy         #NAME_MAX
+            bcs         @bad
+            sta         word,Y
+            iny
+            bra         @name
+
+@bad:
+            lda         #E_INVAL
+            sec
+@done:
+            rts
+
+@ok:
+            clc
+            rts
+
+@is:
+            lda         #0
+            sta         word,Y
+            sty         wlen
+            jsr         col_word
+            bcs         @done
+            sec                                             ; (C = 1: the = too)
+            lda         lp
+            adc         wlen
+            sta         lp
+            bcc         :+
+            inc         lp + 1
+:
+            clc
+            lda         d_len
+            sbc         wlen
+            sta         d_len
+            bcs         :+
+            dec         d_len + 1
+:
+; The value at lp, d_len of it, is column col's: in the draft
+d_value:
+            jsr         v_take
+            bcs         :+
+            jsr         d_put
+:
+            php
+            pha
+            lda         #DR_LINE
+            ora         (dp)
+            sta         (dp)
+            pla
+            plp
+            rts
+
+len_less:
+            lda         d_len
+            bne         :+
+            dec         d_len + 1
+:
+            dec         d_len
+            rts
+
+; A : name's line: a value for each of its columns, a tab between them; those missing at the end are nothing.  There's one line
+d_values:
+            lda         (dp)
+            and         #DR_LINE
+            beq         @one
+            lda         d_len
+            ora         d_len + 1
+            beq         @ok
+@bad:
+            lda         #E_INVAL
+            sec
+@done:
+            rts
+
+@ok:
+            clc
+            rts
+
+@one:
+            stz         v_k
+@value:                                                     ; Its text: to a tab, or the end
+            MOVR        d, lp
+            stz         d_len
+            stz         d_len + 1
+            stz         v_last
+@char:
+            lda         (d)
+            beq         @end
+            cmp         #TAB
+            beq         @tab
+            inc         d
+            bne         :+
+            inc         d + 1
+:
+            inc         d_len
+            bne         @char
+            inc         d_len + 1
+            bra         @char
+
+@tab:
+            inc         d
+            bne         :+
+            inc         d + 1
+:
+            inc         v_last
+@end:
+            MOVR        v_next, d
+            ldy         v_k
+            lda         q_cols,Y
+            sta         col
+            jsr         d_value
+            bcs         @done
+            MOVR        lp, v_next
+            inc         v_k
+            lda         v_k
+            cmp         q_ncols
+            bcc         @value
+            lda         v_last                              ; (More of them than columns?)
+            bne         @bad
+            bra         @ok
+
+; Vbuf, vsize = the value that the text at lp, d_len long, is for column col; no text is nothing.  The key's must be the
+; record's own.  OUT: C = 0; or C = 1, .A = E_INVAL, E_TOOBIG
+v_take:
+            lda         d_len
+            ora         d_len + 1
+            bne         :+
+            lda         #V_NONE
+            sta         vbuf
+            lda         #1
+            jmp         @sized
+:
+            ldx         col
+            lda         tb_kind,X
+            cmp         #KIND_NUMBER
+            bne         :+
+            jmp         @number
+:
+            ldx         #0                                  ; Text: its escapes taken for what they are
+@byte:
+            lda         d_len
+            ora         d_len + 1
+            beq         @end
+            jsr         @next
+            beq         @nul                                ; (No 0 in it)
+            cmp         #'\'
+            bne         @put
+            lda         d_len
+            ora         d_len + 1
+            beq         @nul
+            jsr         @next
+            cmp         #'\'
+            beq         @put
+            cmp         #'n'
+            beq         @lf
+            cmp         #'t'
+            bne         @nul
+            lda         #TAB
+            bra         @put
+
+@nul:
+            jmp         @bad
+
+@large:
+            jmp         @big
+
+@lf:
+            lda         #LF
+@put:
+            cpx         #REC_MAX - RC_VALUES - 1
+            bcs         @large
+            inx
+            sta         vbuf,X
+            bra         @byte
+
+@next:                                                      ; (.A = its next byte, and Z)
+            jsr         len_less
+            lda         (lp)
+            inc         lp
+            bne         :+
+            inc         lp + 1
+:
+            cmp         #0
+            rts
+
+@end:
+            stx         vbuf
+            txa
+            inc
+            bra         @sized
+
+@number:
+            MOVR        r0, lp
+            MOVR        r1, d_len
+            LDR         r2, vbuf
+            LDR         r3, REC_MAX - RC_VALUES
+            stz         r4
+            stz         r4 + 1
+            ldy         #NPARSE_WHOLE
+            NUMCALL     NUM_PARSE
+            bcc         @sized
+            cmp         #NE_NOTNUM
+            bne         @big
+@bad:
+            lda         #E_INVAL
+            sec
+            rts
+
+@big:
+            lda         #E_TOOBIG
+            sec
+            rts
+
+@sized:
+            sta         vsize
+            ldx         col
+            beq         @key
+            lda         tb_tree,X                           ; With an index it's a key's length at most
+            beq         @ok
+            lda         tb_kind,X
+            cmp         #KIND_NUMBER
+            lda         #KEY_MAX + 2                        ; (The first too many: a text's length is one more)
+            bcc         :+
+            dec
+:
+            cmp         vsize
+            beq         @big
+            bcc         @big
+@ok:
+            clc
+            rts
+
+@key:
+            LDR         cp, vbuf
+            LDR         kp, rec + RC_VALUES
+            lda         tb_kind
+            FAR2        val_cmp
+            bne         @bad
+            clc
+            rts
+
+; Column col's value in vbuf, of vsize bytes, in the draft: instead of the one it had.  OUT: C = 0; or C = 1, .A = E_TOOBIG
+d_put:
+            lda         col                                 ; (The key's was only looked at)
+            beq         @ok
+            clc
+            adc         #D_OFF
+            tay
+            sta         t2
+            lda         (dp),Y
+            beq         @new
+            cmp         #V_NONE
+            beq         @new
+            jsr         @out
+@new:
+            ldy         t2
+            lda         vbuf
+            cmp         #V_NONE
+            beq         @set
+            ldy         #D_VN
+            lda         (dp),Y
+            pha
+            clc
+            adc         vsize
+            bcs         @big
+            cmp         #REC_MAX + 1
+            bcs         @big
+            sta         (dp),Y
+            pla
+            jsr         @value                              ; (d: where it goes)
+            ldy         #0
+:
+            lda         vbuf,Y
+            sta         (d),Y
+            iny
+            cpy         vsize
+            bne         :-
+            ldy         #D_VN
+            lda         (dp),Y
+            sec
+            sbc         vsize
+            inc                                             ; (From 1)
+            ldy         t2
+@set:
+            sta         (dp),Y
+@ok:
+            clc
+            rts
+
+@big:
+            pla
+            lda         #E_TOOBIG
+            sec
+            rts
+
+@value:                                                     ; d = D_VALS + .A
+            clc
+            adc         #<D_VALS
+            bcc         :+
+            clc
+            adc         dp
+            sta         d
+            lda         dp + 1
+            adc         #1
+            sta         d + 1
+            rts
+:
+            adc         dp
+            sta         d
+            lda         dp + 1
+            adc         #0
+            sta         d + 1
+            rts
+
+; The value at place .A (from 1) out of the draft's: those after it come down
+@out:
+            sta         t1
+            dec
+            jsr         @value
+            MOVR        vp, d
+            ldx         col
+            lda         tb_kind,X
+            tax
+            lda         t1
+            pha
+            FAR2        val_size
+            sta         v_old
+            pla
+            sta         t1
+            clc                                             ; (s: what comes after it)
+            lda         d
+            adc         v_old
+            sta         s
+            lda         d + 1
+            adc         #0
+            sta         s + 1
+            ldy         #D_VN
+            lda         (dp),Y
+            sec
+            sbc         v_old
+            sta         (dp),Y
+            sec                                             ; So many come after
+            sbc         t1
+            inc
+            tax
+            beq         :++
+            ldy         #0
+:
+            lda         (s),Y
+            sta         (d),Y
+            iny
+            dex
+            bne         :-
+:
+            ldy         #D_OFF + COLS_MAX - 1               ; Their places
+@place:
+            lda         (dp),Y
+            cmp         #V_NONE
+            beq         :+
+            cmp         t1
+            bcc         :+
+            beq         :+
+            sec
+            sbc         v_old
+            sta         (dp),Y
+:
+            dey
+            cpy         #D_OFF
+            bcs         @place
+            rts
+
+; The fid's last fd closes: what's in its draft is done.  OUT: C = 0; or C = 1, .A = the error
+d_close:
+            lda         (dp)
+            and         #DR_BAD
+            bne         @ok                                 ; (That's been said: nothing's changed)
+            ldy         #D_N                                ; What isn't a whole line is one
+            lda         (dp),Y
+            iny
+            ora         (dp),Y
+            beq         :+
+            jsr         d_line
+            bcs         @done
+:
+            lda         (dp)
+            and         #DR_CTL
+            bne         @ok
+            lda         (dp)
+            and         #DR_LINE | DR_WHOLE
+            beq         @ok                                 ; (Nothing written: as it was)
+            jsr         f_ready
+            bcs         @done
+            lda         q_kind
+            cmp         #Q_VALUES
+            bne         @save
+            lda         (dp)
+            and         #DR_LINE
+            bne         :+
+            jsr         d_line                              ; (Values made empty: a line with nothing in it)
+            bcs         @done
+:
+            lda         (dp)                                ; (The other columns stay)
+            and         #<~DR_WHOLE
+            sta         (dp)
+@save:
+            jsr         chg_begin
+            bcs         @done
+            beq         :+
+            jsr         f_ready
+            bcs         @end
+:
+            stz         n_key
+            lda         q_new
+            eor         #1
+            sta         a_old
+            jsr         rec_put
+@end:
+            jmp         chg_end
+
+@ok:
+            clc
+@done:
+            rts
+
+; Rec's record, with the draft at dp's columns, put in its table.  OUT: C = 0; or C = 1, .A = the error
+rec_put:
+            FAR2        nrec_make
+            bcs         :+
+            lda         #1
+            sta         a_new
+            FAR2        rec_apply
+:
+            rts
+
+; ****************************************************************************
+; Records removed and renamed
+
+; R_REMOVE: a record (nothing else: a table's a drop)
+r_remove:
+            lda         #NONE
+            sta         cur_fid
+            stz         p_make
+            jsr         path_take
+            bcs         @done
+            jsr         parse
+            bcs         @done
+            lda         q_kind
+            cmp         #Q_RECORD
+            bne         no_perm
+            jsr         chg_begin
+            bcs         @done
+            beq         :+
+            jsr         parse
+            bcs         @end
+:
+            lda         #1
+            sta         a_old
+            stz         a_new
+            FAR2        rec_apply
+@end:
+            jsr         chg_end
+@done:
+            rts
+
+no_perm:
+            lda         #E_PERM
+            sec
+            rts
+
+; R_WSTAT: a record's new name, its key; with none, its time is now
+r_wstat:
+            jsr         f_ready
+            bcc         :+
+            rts
+:
+            lda         q_kind
+            cmp         #Q_RECORD
+            bne         no_perm
+            lda         q_new                               ; (Being made: there's none yet)
+            beq         :+
+            jmp         no_ent
+:
+            LDR         r0, st
+            MOVR        r1, TASK_INBOX + RQ_BUF
+            LDR         r2, SR_SIZE
+            jsr         CLIENT_READ
+            lda         st + SR_LENGTH                      ; (Its length is what's in it)
+            and         st + SR_LENGTH + 1
+            and         st + SR_LENGTH + 2
+            and         st + SR_LENGTH + 3
+            cmp         #$FF
+            bne         no_perm
+            jsr         chg_begin
+            bcs         @done
+            beq         :+
+            jsr         f_ready
+            bcs         @end
+:
+            stz         n_key
+            stz         dp + 1                              ; (No draft)
+            lda         #1
+            sta         a_old
+            lda         st
+            beq         @put
+            jsr         new_key
+            bcs         @end
+            inc         n_key
+@put:
+            jsr         rec_put
+@end:
+            jsr         chg_end
+            bcs         @done
+            lda         st                                  ; The fid's name: the new one
+            beq         @ok
+            lda         #<f_path
+            ldy         #>f_path
+            jsr         f_at
+            ldy         path_at
+            ldx         #0
+:
+            lda         st,X
+            sta         (d),Y
+            beq         @ok
+            inx
+            iny
+            bra         :-
+
+@ok:
+            clc
+@done:
+            rts
+
+; Skey = the key that the name in st is, for rec's record: nobody else's.  OUT: C = 0; or C = 1, .A = E_INVAL, E_EXIST ...
+new_key:
+            stz         st + SR_QTYPE                       ; (31 characters at most)
+            ldx         #0
+:
+            lda         st,X
+            sta         word,X
+            beq         :+
+            cmp         #'/'                                ; (What would be another kind of name)
+            beq         @bad
+            cmp         #':'
+            beq         @bad
+            cmp         #'='
+            beq         @bad
+            inx
+            bra         :-
+:
+            txa
+            clc
+            adc         path_at
+            cmp         #PATH_SIZE
+            lda         #E_NAMETOOLONG
+            bcs         @done
+            jsr         unescape
+            bcs         @done
+            jsr         key_read
+            bcs         @done
+            FAR2        table_tree
+            FAR2        t_find
+            bcs         @done
+            lda         eq
+            beq         @ok
+            LDR         cp, skey                            ; (Its own, said another way: 1/2 for 0.5)
+            LDR         kp, rec + RC_VALUES
+            lda         tb_kind
+            FAR2        val_cmp
+            beq         @ok
+            lda         #E_EXIST
+            sec
+@done:
+            rts
+
+@bad:
+            lda         #E_INVAL
+            sec
+            rts
+
+@ok:
+            clc
+            rts
+
+; ****************************************************************************
+; A database's ctl
+
+; The line at lp, a command to database db.  OUT: C = 0; or C = 1, .A = the error, and nothing's changed
+ctl_line:
+            jsr         cword                               ; (An empty line: nothing)
+            bcc         :+
+            clc
+            rts
+:
+            ldx         #0
+@which:
+            stx         cmd
+            lda         s_cmds,X
+            pha
+            lda         s_cmds + 1,X
+            tax
+            pla
+            jsr         is_word
+            beq         @is
+            ldx         cmd
+            inx
+            inx
+            cpx         #N_CMDS * 2
+            bcc         @which
+            lda         #E_INVAL
+            rts                                             ; (C = 1)
+
+@is:
+            jsr         chg_begin
+            bcs         :+
+            ldx         cmd
+            jsr         @go
+            jmp         chg_end
+:
+            rts
+
+@go:
+            jmp         (cmdvec,X)
+
+ctl_bad:
+            lda         #E_INVAL
+            sec
+            rts
+
+; Nothing more in the line?  OUT: C = 0; or C = 1, .A = E_INVAL
+ctl_done:
+            jsr         cword
+            bcc         ctl_bad
+            clc
+            rts
+
+; The line's next word's table, in tb_*.  OUT: C = 0; or C = 1, .A = the error
+ctl_table:
+            jsr         cword
+            bcs         ctl_bad
+            jmp         table_load
+
+; table NAME COLUMN:KIND ...
+k_table:
+            jsr         cword
+            bcs         ctl_bad
+            lda         #NAME_MAX
+            jsr         good_name
+            bcs         ctl_bad
+            jsr         table_load
+            bcc         @there
+            cmp         #E_NOENT
+            bne         @lost                               ; (C = 1)
+            ldy         #0
+:
+            lda         word,Y
+            sta         tb_name,Y
+            beq         @column
+            iny
+            bra         :-
+
+@there:
+            lda         #E_EXIST
+@lost:
+            sec
+            rts
+
+@column:
+            jsr         cword
+            bcs         :+
+            jsr         col_spec
+            bcc         @column
+            rts
+:
+            lda         tb_n
+            beq         ctl_bad
+            jsr         tree_free
+            bcs         @done
+            sta         tb_tree
+            stz         col
+@put:
+            jsr         design_put
+            bcs         @done
+            inc         col
+            lda         col
+            cmp         tb_n
+            bcc         @put
+            clc
+@done:
+            rts
+
+; column TABLE COLUMN:KIND
+k_column:
+            jsr         ctl_table
+            bcs         @done
+            jsr         cword
+            bcs         ctl_bad
+            jsr         col_spec
+            bcs         @done
+            jsr         ctl_done
+            bcs         @done
+            ldx         tb_n
+            dex
+            stx         col
+            jmp         design_put
+
+@done:
+            rts
+
+; index TABLE COLUMN
+k_index:
+            jsr         ctl_table
+            bcs         @done
+            jsr         cword
+            bcs         k_bad
+            jsr         col_word
+            bcs         @done
+            jsr         ctl_done
+            bcs         @done
+            ldx         col                                 ; (By its key, or it has one)
+            beq         @there
+            lda         tb_tree,X
+            bne         @there
+            phx
+            jsr         tree_free
+            plx
+            bcs         @done
+            stx         col
+            sta         tb_tree,X
+            jsr         design_put
+            bcs         @done
+            FAR2        ix_fill
+@done:
+            rts
+
+@there:
+            lda         #E_EXIST
+            sec
+            rts
+
+k_bad:
+            jmp         ctl_bad
+
+; drop TABLE, drop TABLE COLUMN (its index)
+k_drop:
+            lda         #1
+            sta         t_act
+            jsr         ctl_table
+            bcs         @done
+            jsr         cword
+            bcs         @table
+            jsr         col_word
+            bcs         @done
+            jsr         ctl_done
+            bcs         @done
+            ldx         col
+            beq         @none
+            lda         tb_tree,X
+            beq         @none
+            FAR2        col_tree
+            FAR2        t_pages
+            bcs         @done
+            ldx         col
+            stz         tb_tree,X
+            jmp         design_put
+
+@none:
+            jmp         no_ent
+
+@done:
+            rts
+
+@table:
+            ldx         #FIDS - 1                           ; (Not with a record of its database's being written: it might
+:                                                           ;   be one of its, and another table have its name by then)
+            lda         f_db,X
+            cmp         db
+            bne         @next
+            lda         f_refs,X
+            beq         @next
+            lda         f_draft,X
+            beq         @next
+            phx
+            dec
+            tax
+            lda         dp
+            pha
+            lda         dp + 1
+            pha
+            jsr         d_at
+            lda         (dp)
+            tay
+            pla
+            sta         dp + 1
+            pla
+            sta         dp
+            plx
+            tya
+            and         #DR_CTL
+            beq         @busy
+@next:
+            dex
+            bpl         :-
+            jsr         table_pages
+            bcs         @done
+            stz         col
+@column:
+            jsr         design_key
+            jsr         design_tree
+            FAR2        t_del
+            bcs         @done
+            inc         col
+            lda         col
+            cmp         tb_n
+            bcc         @column
+            clc
+            rts
+
+@busy:
+            lda         #E_BUSY
+            sec
+            rts
+
+; Word, a COLUMN:KIND, the table's next column.  OUT: C = 0; or C = 1, .A = E_INVAL, E_EXIST, E_TOOBIG
+col_spec:
+            ldx         #0                                  ; Its kind, after the :
+:
+            lda         word,X
+            beq         @bad
+            cmp         #':'
+            beq         :+
+            inx
+            bra         :-
+:
+            stz         word,X
+            stx         wlen
+            inx
+            stx         wat
+            lda         #<s_text
+            ldx         #>s_text
+            jsr         is_at
+            beq         :+                                  ; (.A = 0: KIND_TEXT)
+            lda         #<s_number
+            ldx         #>s_number
+            jsr         is_at
+            bne         @bad
+            lda         #KIND_NUMBER
+:
+            pha
+            lda         #NAME_MAX
+            jsr         plain_name
+            bcs         @badp
+            jsr         col_word                            ; (There's one called that?)
+            bcc         @there
+            ldx         tb_n
+            cpx         #COLS_MAX
+            bcs         @big
+            pla
+            sta         tb_kind,X
+            stz         tb_tree,X
+            jsr         col_name
+            sta         d
+            stx         d + 1
+            ldy         #0
+:
+            lda         word,Y
+            sta         (d),Y
+            beq         :+
+            iny
+            bra         :-
+:
+            inc         tb_n
+            clc
+            rts
+
+@badp:
+            pla
+@bad:
+            lda         #E_INVAL
+            sec
+            rts
+
+@there:
+            pla
+            lda         #E_EXIST
+            sec
+            rts
+
+@big:
+            pla
+            lda         #E_TOOBIG
+            sec
+            rts
+.assert     KIND_TEXT = 0, error, "col_spec: is_at's 0 is KIND_TEXT"
+
+; Is word, from wat on, the string at .A/.X?  OUT: Z = 1 yes (.A = 0).  Modifies .X, .Y, s
+is_at:
+            sta         s
+            stx         s + 1
+            ldx         wat
+            ldy         #0
+:
+            lda         word,X
+            cmp         (s),Y
+            bne         :+
+            inx
+            iny
+            cmp         #0
+            bne         :-
+:
+            rts
+
+; col = the column called word.  OUT: C = 1, .A = E_INVAL: there's none
+col_word:
+            stz         i
+            jsr         col_find
+            bcs         :+
+            lda         word,X                              ; (To its end)
+            beq         :+
+            lda         #E_INVAL
+            sec
+:
+            rts
+
+; A tree that no table and no index has.  OUT: C = 0, .A = it; or C = 1, .A = E_NOSPC (or a disk's error).  Modifies nbuf, rec
+tree_free:
+            ldx         #TREES - 1
+:
+            stz         nbuf,X
+            dex
+            bpl         :-
+            jsr         design_tree
+            FAR2        t_first
+@column:
+            bcs         @done
+            FAR2        rec_load
+            bcs         @end
+            ldx         rc_off + 3
+            beq         :+
+            lda         rec,X
+            cmp         #TREES
+            bcs         @bad
+            tax
+            inc         nbuf,X
+:
+            FAR2        t_next
+            bra         @column
+
+@bad:
+            lda         #E_IO
+@done:
+            rts
+
+@end:
+            cmp         #0
+            bne         @done
+            ldx         #1
+:
+            lda         nbuf,X
+            beq         @free
+            inx
+            cpx         #TREES
+            bne         :-
+            lda         #E_NOSPC
+            rts                                             ; (C = 1)
+
+@free:
+            txa
+            clc
+            rts
+
+; Skey = the key of the design's record of the table's column col: NAME/00.  OUT: .Y = its length, with the byte that says it
+design_key:
+            ldy         #0
+:
+            lda         tb_name,Y
+            beq         :+
+            sta         skey + 1,Y
+            iny
+            bra         :-
+:
+            lda         #'/'
+            sta         skey + 1,Y
+            lda         col
+            ldx         #'0'
+:
+            cmp         #10
+            bcc         :+
+            sbc         #10
+            inx
+            bra         :-
+:
+            ora         #'0'
+            sta         skey + 3,Y
+            txa
+            sta         skey + 2,Y
+            iny
+            iny
+            iny
+            sty         skey
+            iny
+            rts
+
+; The design's record of the table's column col made, or made again, as tb_* has it.  OUT: C = 0; or C = 1, .A = the error
+design_put:
+            jsr         design_key
+            ldx         #RC_VALUES - 1
+:
+            stz         nrec,X
+            dex
+            bpl         :-
+            inc         nrec + RC_VERSION                   ; (Its version's 1, and it has no time)
+            sty         t1
+            ldy         #0
+:
+            lda         skey,Y                              ; Its key ...
+            sta         nrec + RC_VALUES,Y
+            iny
+            cpy         t1
+            bne         :-
+            tya
+            clc
+            adc         #RC_VALUES
+            pha
+            ldx         col
+            jsr         col_name
+            sta         s
+            stx         s + 1
+            plx
+            stx         t1
+            ldy         #0
+:
+            lda         (s),Y                               ;   the column's name ...
+            beq         :+
+            inx
+            sta         nrec,X
+            iny
+            bra         :-
+:
+            tya
+            ldy         t1
+            sta         nrec,Y
+            inx
+            ldy         col                                 ;   its kind ...
+            lda         tb_kind,Y
+            sta         nrec,X
+            inx
+            lda         tb_tree,Y                           ;   and its tree
+            beq         :+
+            sta         nrec,X
+            inx
+:
+            stx         nrec
+            stx         nc_n
+            LDR         nc, nrec
+            jsr         design_tree
+            FAR2        t_put
+            rts
+
+.rodata
+d_lo:       .repeat     DRAFTS, I
+            .byte       <(drafts + I * D_SIZE)
+            .endrepeat
+d_hi:       .repeat     DRAFTS, I
+            .byte       >(drafts + I * D_SIZE)
+            .endrepeat
+s_cmds:     .word       s_table, s_column, s_index, s_drop
+N_CMDS      = (* - s_cmds) / 2
+cmdvec:     .word       k_table, k_column, k_index, k_drop
+s_column:   .byte       "column", 0
+s_drop:     .byte       "drop", 0

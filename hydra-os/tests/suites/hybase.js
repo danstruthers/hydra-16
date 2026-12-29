@@ -12,14 +12,15 @@ const TICK = 5;                                               // (ms: the kernel
 const hydrafs = require('../../../base/tools/hydrafs.js');
 const { typed, expected, clockOf, imageCard, CARD_DIR } = require('../lib/common.js');
 
-// A card of 8 MB in SD device dev, its image obj/cards/NAME.img, its files { name: a Buffer }
-function cardOf(dev, name, files) {
+// A card of 8 MB in SD device dev, its image obj/cards/NAME.img, its files { name: a Buffer }; left: so many bytes of it free
+function cardOf(dev, name, files, left) {
   fs.mkdirSync(CARD_DIR, { recursive: true });
   hydrafs.setNow(0x1000);
   const f = path.join(CARD_DIR, name + '.img');
   hydrafs.mkfs(f, 8, name.toUpperCase(), undefined, true);
   const v = new hydrafs.Volume(f);
   for (const [n, data] of Object.entries(files)) v.put(n, data);
+  if (left) v.put('fill', Buffer.alloc((v.freeCount * v.cluster - left) >> 9 << 9));
   v.close();
   return imageCard(dev, f, 16384);
 }
@@ -62,7 +63,7 @@ const FIRST = [
   ['cat /db/school/marks/-3 /db/school/marks/1', (DB.answer('marks/-3') + DB.answer('marks/1')).trimEnd()],
   ['cat /db/school/marks/10.0:mark,id /db/school/students/kate:', DB.answer('marks/10:mark,id') + DB.answer('students/kate:').slice(0, -1)],
   ['ls -l /db/school /db/school/students',
-    '--r--r--r-- h-      119 2000-01-01 01:08 ctl\n--rw-rw-rw- h-        0 2000-01-01 01:08 ask\nd-r--r--r-- h-        0 2000-01-01 01:08 marks\nd-r--r--r-- h-        0 2000-01-01 01:08 students\n--r--r--r-- h-       35 2000-01-01 05:41 ada\n--r--r--r-- h-       34 2000-01-01 05:41 alan\n--r--r--r-- h-       35 2000-01-01 05:41 grace\n--r--r--r-- h-       10 2000-01-01 05:41 kate'],
+    '--rw-rw-rw- h-      119 2000-01-01 01:08 ctl\n--rw-rw-rw- h-        0 2000-01-01 01:08 ask\nd-rw-rw-rw- h-        0 2000-01-01 01:08 marks\nd-rw-rw-rw- h-        0 2000-01-01 01:08 students\n--rw-rw-rw- h-       35 2000-01-01 05:41 ada\n--rw-rw-rw- h-       34 2000-01-01 05:41 alan\n--rw-rw-rw- h-       35 2000-01-01 05:41 grace\n--rw-rw-rw- h-       10 2000-01-01 05:41 kate'],
   ['cat /db/school/students/nobody', 'cat: /db/school/students/nobody: not found'],
   ['cat /db/school/students/ada:age', 'cat: /db/school/students/ada:age: invalid argument'],
   ['cat /db/school/students/ada%2 /db/school/students/%00',
@@ -70,11 +71,7 @@ const FIRST = [
   ['cat /db/school/students/ada/x /db/school/ctl/x /db/none /db/school/none /db/school/marks/ada',
     'cat: /db/school/students/ada/x: not found\ncat: /db/school/ctl/x: not found\ncat: /db/none: not found\ncat: /db/school/none: not found\ncat: /db/school/marks/ada: not found'],
   ['cat /db/school/students/%61da:grade /db/school/marks/20%2F2:mark', '11\n10'],
-  // Nothing can be changed yet
-  ['echo x=1 >/db/school/students/ada; echo x >/db/school/students/new; rm /db/school/students/ada; mkdir /db/school/x',
-    'rc: /db/school/students/ada: read-only\nrc: /db/school/students/new: read-only\nrm: /db/school/students/ada: read-only\nmkdir: /db/school/x: read-only'],
-  ['mv /db/school/students/ada /db/school/students/eve; echo table t a:text >/db/school/ctl; echo >/db/school',
-    'mv: /db/school/students/ada: read-only\nrc: /db/school/ctl: read-only\nrc: /db/school: is a directory'],
+  ['mkdir /db/school/x; echo >/db/school; echo >/db/none', 'mkdir: /db/school/x: not allowed\nrc: /db/school: is a directory\nrc: /db/none: not found'],
   // Opening and closing: what's refused
   ['fn o {echo $* >/db/ctl}; o open school /sd/0/school.hdb; o open two /sd/0/school.hdb; o open two /sd/0/none',
     'echo: write error: already exists\necho: write error: busy\necho: write error: not found'],
@@ -146,7 +143,10 @@ function damaged() {
 }
 const DAMAGE_LINES = [
   ['start hybase 1; mount \'#h\' /db; for(i in good d0) {echo open $i /sd/0/$i >/db/ctl}; tar cf /ram/a /db/good/words', null],
-  ['fn t {echo open x /sd/0/$1 >/db/ctl && {tar c /db/x >/dev/null; echo close x >/db/ctl}}', null],
+  // (Each changed too: a record made in each table and one removed, an index made, a table dropped: done, or an error)
+  ['fn w {for(i in $*) {echo >/db/x/$i/zz; echo >/db/x/$i/7; rm /db/x/$i/zz; echo column $i zz:text >/db/x/ctl}}', null],
+  ['fn v {w words sums deep; echo index words size >/db/x/ctl; echo drop sums >/db/x/ctl; tar c /db/x >/dev/null}', null],
+  ['fn t {echo open x /sd/0/$1 >/db/ctl && {tar c /db/x >/dev/null; v; echo close x >/db/ctl}}', null],
   ['for(i in `{seq 1 ' + (DAMAGED - 1) + '}) t d$i >[2]/dev/null; echo close d0 >/db/ctl; ls /db', 'ctl\ngood/'],
   ['tar cf /ram/b /db/good/words; cmp /ram/a /ram/b; echo same $status', 'same'],
 ];
@@ -241,9 +241,9 @@ const S = '/db/school/students/';
 const NAME_LINES = [
   ['start hybase; mount \'#h\' /db; echo open school /sd/0/school.hdb >/db/ctl', null],
   ['ls ' + S + 'grade=11..', 'ada\ngrace\nalan'],
-  ['ls -l ' + S + 'grade=11', '--r--r--r-- h-       35 2000-01-01 05:41 ada\n--r--r--r-- h-       35 2000-01-01 05:41 grace'],
+  ['ls -l ' + S + 'grade=11', '--rw-rw-rw- h-       35 2000-01-01 05:41 ada\n--rw-rw-rw- h-       35 2000-01-01 05:41 grace'],
   ['ls -ld ' + S + 'grade=11 ' + S + 'grade=11: ' + S + 'grade=11/ada',
-    'd-r--r--r-- h-        0 2000-01-01 01:08 ' + S + 'grade=11\n--r--r--r-- h-       32 2000-01-01 01:08 ' + S + 'grade=11:\n--r--r--r-- h-       35 2000-01-01 05:41 ' + S + 'grade=11/ada'],
+    'd-rw-rw-rw- h-        0 2000-01-01 01:08 ' + S + 'grade=11\n--r--r--r-- h-       32 2000-01-01 01:08 ' + S + 'grade=11:\n--rw-rw-rw- h-       35 2000-01-01 05:41 ' + S + 'grade=11/ada'],
   ['ls ' + S + 'grade=99; echo $status', ''],
   ['ls ' + S + 'grade=11../surname=L*', 'ada'],
   ['cat ' + S + 'grade=11../ada ' + S + 'grade=11../ada:grade', 'name=ada\nsurname=Lovelace\ngrade=11\n11'],
@@ -311,6 +311,7 @@ const TWO_LINES = [
 const MANY_MOST = [['100 values on ask', 1500, 5000], ['100 values by name', 2000, 6000], ['5,000 records read through', 10000, 40000]];   // (ms: a 2.0A's, a 1.8's)
 
 module.exports = {
+  cardOf, school, many, MANY, TICK,
   tests: [
     {
       name: 'hybase-many', what: 'HyBase: 5,000 records, and the plan\'s budgets (docs/design/plans/HYBASE.md, section 13): values on ask and by name, the table read through; what comes, as the PC\'s tool gives it',

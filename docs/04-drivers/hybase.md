@@ -4,8 +4,9 @@
 record, and `/db/school/students/ann:grade` her grade.  So every program that reads a file can ask a database, and
 no language needs a library for it.  It's a driver, `#h` (`hydra-os/modules/hybase`).
 
-**For now it only reads.**  A database is made on the PC, with [`hybase.js`](../08-emulator.md#hybasejs-databases), and read
-and asked here; changes come next.  [Its plan](../design/plans/HYBASE.md) has the whole design, and the file's format.
+A database is made here, or on the PC with [`hybase.js`](../08-emulator.md#hybasejs-databases): the file is the same.  Each
+change is saved as it's made; changing many things in one save comes next.  [Its plan](../design/plans/HYBASE.md) has
+the whole design, and the file's format.
 
 ## Contents
 
@@ -14,13 +15,16 @@ and asked here; changes come next.  [Its plan](../design/plans/HYBASE.md) has th
 3. [Names](#names)
 4. [Questions](#questions)
 5. [`ask`: many questions](#ask-many-questions)
-6. [How it works](#how-it-works)
+6. [Changing things](#changing-things)
+7. [Tables, columns and indexes](#tables-columns-and-indexes)
+8. [How it works](#how-it-works)
 
 ---
 
 ## Starting it, and opening a database
 
-It isn't started at boot: it's for those who want it, and it takes a task and nine RAM banks.  Two lines start it and
+It isn't started at boot: it's for those who want it, and it takes a task and nine RAM banks (two more for each database
+that's changed).  Two lines start it and
 bind it (in [the boot script](../03-base/boot.md#hydraoss-boot-script) of your card, to have it always), and a line
 to `/db/ctl` opens a database:
 
@@ -48,6 +52,8 @@ grade=11
   whatever your shell has bound.  A file on your own `/ram` is named by its device: `'#fr/'$task/school.hdb`, in rc.
 * **What `open` refuses:** a name that's taken (`already exists`), a file that's open by another name (`busy`), one that isn't
   a database (`invalid argument`), and one that's shorter than it says it is (`i/o error`).
+* **`make NAME FILE`** makes the file, a database with no tables, and opens it.  A file that's there already is left alone
+  (`already exists`).
 * **`close NAME`** closes it, unless a file in it is still open (`busy`).
 
 ---
@@ -56,8 +62,8 @@ grade=11
 
 | File | Read |
 | :--- | :--- |
-| `/db/ctl` | The databases open, as the commands that open them (`open school /sd/0/school.hdb`); written, `open NAME FILE` and `close NAME` |
-| `/db/NAME/ctl` | Its design, as the commands that would make its tables (`table students name:text grade:number`, `index students grade`) |
+| `/db/ctl` | The databases open, as the commands that open them (`open school /sd/0/school.hdb`); written, `open NAME FILE`, `make NAME FILE` and `close NAME` |
+| `/db/NAME/ctl` | Its design, as the commands that would make its tables (`table students name:text grade:number`, `index students grade`); written, [the same commands](#tables-columns-and-indexes) |
 | `/db/NAME/ask` | [The answer](#ask-many-questions) to the question written to it |
 | `/db/NAME/TABLE/` | A folder: the table's records, each once, in the order of their keys (numbers in the numbers' order) |
 | `/db/NAME/TABLE/KEY` | A record: `column=value`, a line each, for the columns that have something |
@@ -66,8 +72,7 @@ grade=11
 | `/db/NAME/TABLE/CONDITIONS:COLUMN,COLUMN` | Those records' values, a line each; `TABLE/:` is the whole table |
 
 In a value, a new line, a tab and a backslash are `\n`, `\t` and `\\`, so a record's line is always one line.  A record's
-time (`ls -l`) is when it was last changed.  Nothing in a database can be
-changed for now.
+time (`ls -l`) is when it was last changed.  A record and its values can be [written](#changing-things) too.
 
 `mount '#h' /n/x school` puts one database alone anywhere.
 
@@ -145,6 +150,69 @@ By name, with no `ask`, each reads `/db/school/students/grade=11..:name` as any 
 
 ---
 
+## Changing things
+
+A record is written as the file it is, by anything that writes files:
+
+```
+% echo grade=12 >>/db/school/students/ada
+% echo 12.5 >/db/school/students/ada:grade
+% {echo surname=Perlman; echo grade=9} >/db/school/students/radia
+% mv /db/school/students/radia /db/school/students/eva
+% rm /db/school/students/eva
+```
+
+| To | Do |
+| :-- | :-- |
+| Add a record, or replace one | Write its lines to the key's name (`>`, `CREATE`, "open to write").  A column with no line has nothing |
+| Change some columns, and keep the others | Open it to write *without* emptying it (`>>`, hylang's `:append`, HyForth's `w/o open-file`), and write those lines |
+| Change a value, or a few | Write `KEY:COLUMN,...`: one line, a tab between them.  The other columns stay, and a record that isn't there is made |
+| Change its key | `mv`, a rename.  `mv` takes away a record that has the new name already; the rename alone is `already exists` |
+| Remove it | `rm` |
+
+* **It's all done at the close, or none of it is.**  Till then everyone sees the record as it was, and one being made isn't there.
+  Two programs that each write other columns of one record both have theirs.
+* **Each line is looked at as it's written**, and one that's wrong is that write's error: `invalid argument` (no column called that, not
+  a number, another record's key) or `too big`.  After one the file changes nothing at its close.
+* **The close can fail** too: `disk full`, or `too big` for a record that's too long with the columns it keeps.  Then the
+  database is as it was.
+* **A record is 240 bytes** at most, and a key 63, as is a value in a column with an index.  A record's own key can be among its lines
+  (it is, in one read and written back), so a copy under another key is refused: leave the key's line out.
+* **A question's folder** shows records, so those can be written, removed and renamed in it.  A new one can be made there whatever the
+  question is; one that's there but isn't an answer is `already exists`.  A folder, and a file of many records' values, can't be written or
+  removed (`not allowed`).
+* **Four files being written** at once, in all the databases (`too many open files` for a fifth).
+* **A database on the ROM disk**, or whose file can't be written, says `read-only`.
+
+---
+
+## Tables, columns and indexes
+
+A database's `ctl` takes a command a line, each done, and saved, as its line ends:
+
+```
+% echo make school /sd/0/school.hdb >/db/ctl
+% echo 'table students name:text grade:number' >/db/school/ctl
+% echo index students grade >/db/school/ctl
+```
+
+| Command | What it does |
+| :-- | :-- |
+| `table NAME KEY:KIND COLUMN:KIND ...` | A table; its first column is the key.  KIND is `text` or `number`, and there are 32 columns at most |
+| `column TABLE NAME:KIND` | A column more, at the end, with nothing in it |
+| `index TABLE COLUMN` | An index of a column, made from the records there |
+| `drop TABLE` | The table, its records and its indexes, gone |
+| `drop TABLE COLUMN` | A column's index, gone (the column stays) |
+
+* **What `ctl` reads as is what it takes**, so `cat /db/school/ctl >/db/other/ctl` makes the same tables in another database.  A command that's
+  refused is its write's error, with those before it done and those after it not.
+* **A name** of a table or a column is a letter, then letters, digits, `_` and `-`, 15 in all; a table's isn't `ctl`, `ask`, `log` or `new`.
+* **`drop TABLE` is `busy`** while a record of that database is being written.
+* **Make an index before the records**, if you can: an index of a big table takes a while (5,000 records, 50 s; 200 on a 1.8), and
+  HyBase answers nobody meanwhile.
+
+---
+
 ## How it works
 
 * **A file is read through a cache**, found by a hash of the page's number; the page given up is one that hasn't been
@@ -154,6 +222,12 @@ By name, with no `ask`, each reads `/db/school/students/grade=11..:name` as any 
   they lie, others by the [numbers library](../09-programming/libraries.md).
 * **A text is never kept whole.**  It's made as it's read, 512 bytes of it held, so a record or a design can be any length.
   A folder being read keeps the last key it gave, and goes on after it.
+* **Nothing that's been saved is written over.**  A page that changes goes to a free place in the file, and so do the branches above it.
+  Then one block, the file's header, names the new pages, and the old ones are free for the next change.  So a save is whole, or the
+  database is what it was.  After a write the card has refused (`medium error`), the database takes no more changes until it's closed and opened again; then
+  it's as it was before the change that couldn't be saved.
+* **Two maps** of a bit a page, a RAM bank each, have the pages in use, and those a change has taken.  They're made at a database's first
+  change, from its trees' branches.
 * **It asks the storage driver for pages while it's being asked itself.**  While it waits for the card its other
   clients wait too.  A search gives way after 128 records, or 16 pages read, and goes on from there once whoever was waiting has
   been answered: a value asked for as another program searches a whole table waited 125 ms at the worst (570 on a 1.8).
@@ -163,6 +237,12 @@ By name, with no `ask`, each reads `/db/school/students/grade=11..:name` as any 
 | A value by its key, on `ask` | 11 ms | 41 ms |
 | The same, opened by its name, read and closed | 15 ms | 49 ms |
 | The whole table read through (`people/:`) | 9 s | 26 s |
+
+| A change in the same, opened, written, closed and saved | 2.0A | 1.8 |
+| :--- | --: | --: |
+| A value | 61 ms | 235 ms |
+| A value in a column with an index | 113 ms | 540 ms |
+| A record removed; made (one index) | 85 ms; 91 ms | 405 ms; 415 ms |
 
 By an index, each record is a page of its own to read: 550 of them took 4.8 s (19.6).  So an index is for finding a few among
 many; for a tenth of the table, its order costs about half of reading everything.
