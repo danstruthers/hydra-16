@@ -26,9 +26,11 @@ HFS_NAMES:  .byte   "0123456789abcdefxrsv"                   ; (A disk's name, b
 
 ; A request for #f (storage.s's h_fs, through FAR2).  IN: .A = the request (R_*), and TASK_INBOX, TASK_PATH.
 ; OUT: C = 0; or C = 1, .A = the error.  What it changed goes to the disk first (HFS_FINISH); one that can change a
-; directory (a create, a remove, a wstat: a rename) forgets its disk's names in the walk cache, whether it did or not
+; directory (a create, a remove, a wstat: a rename) forgets its disk's names in the walk cache, whether it did or not;
+; one that failed on its way (HFS_IXCHG), the names' indexes too (names.s)
 hfs_serve:
             sta         HFS_RQ
+            stz         HFS_IXCHG
             lda         TASK_INBOX + RQ_FID
             sta         SD_FID
             lda         TASK_INBOX + RQ_MODE
@@ -46,11 +48,23 @@ hfs_serve:
             bne         :++
 :
             lda         HFS_CARD                            ; (Its disk's names forgotten: the walk cache)
-            jsr         HFS_WC_FORGET
+            jsr         HFS_NAMES_CHANGED
 :
             pla
             plp
-            jmp         HFS_FINISH
+            jsr         HFS_FINISH
+            bcs         :+
+            rts
+:
+            ldx         HFS_IXCHG
+            beq         :+
+            pha
+            lda         HFS_CARD
+            jsr         HFS_IX_FORGET
+            pla
+:
+            sec
+            rts
 
 HFS_REQUEST:
             ldx         #HFS_NREQ - 1
@@ -543,32 +557,48 @@ HFS_ADVANCE:
             rts
 
 ; ****************************************************************************
-; Reading a directory: its entries' stat records, whole ones from a record's start (as srvlib's are), made again
-; from the start at every read, the records before the offset skipped, so a read at any offset gives the same and
-; nothing has to be remembered between reads.  Directories are small.
+; Reading a directory: its entries' stat records, whole ones from a record's start (as srvlib's are), those before the
+; offset skipped, so a read at any offset gives the same.  An open directory keeps the record its last read stopped
+; before, and the entry that is (HFS_H_LREC*, HFS_H_LENT*), so the next read goes on from there; it's forgotten when
+; a directory of the disk changes (HFS_NAMES_CHANGED), and the next read starts at the first entry again.
 
 HFS_DIR_READ:
             jsr         HFS_DIR_SKIP                        ; HFS_SKIP: the records before the offset
-            bcs         HFS_DIR_RET
-            stz         SD_POS                              ; Back to the directory's first entry
-            stz         SD_POS + 1
-            stz         SD_POS + 2
-            stz         SD_POS + 3
+            bcc         :+
+            rts
+:
+            lda         HFS_SKIP
+            sta         HFS_LREC
+            lda         HFS_SKIP + 1
+            sta         HFS_LREC + 1
+            stz         HFS_IXI
+            stz         HFS_IXI + 1
+            ldx         HFS_FID                             ; Its last read's end, if that's before it ...
+            lda         HFS_H_LRECL,X
+            ora         HFS_H_LRECH,X
+            beq         @from
+            lda         HFS_SKIP
+            cmp         HFS_H_LRECL,X
+            lda         HFS_SKIP + 1
+            sbc         HFS_H_LRECH,X
+            bcc         @from
+            lda         HFS_SKIP                            ;   ... those before it skipped already
+            sbc         HFS_H_LRECL,X
+            sta         HFS_SKIP
+            lda         HFS_SKIP + 1
+            sbc         HFS_H_LRECH,X
+            sta         HFS_SKIP + 1
+            lda         HFS_H_LENTL,X
+            sta         HFS_IXI
+            lda         HFS_H_LENTH,X
+            sta         HFS_IXI + 1
+@from:
+            jsr         HFS_IX_POS                          ; (SD_POS: the entry it starts at)
+            jsr         HFS_DIR_ROOM                        ; Room for a record?
+            bcs         @end
+            jsr         HFS_DIR_AT
+            bcs         @last
 @entry:
-            jsr         HFS_DIR_ROOM                        ; Room for another record?
-            bcs         HFS_DIR_END
-            jsr         HFS_AT_END                          ; The last entry: stop
-            bcs         HFS_DIR_END
-            jsr         HFS_FILE_BLOCK                      ; The block this entry is in
-            bcs         HFS_DIR_ERR
-            jsr         HFS_LOAD
-            bcs         HFS_DIR_ERR
-            lda         SD_POS                              ; HFS_PTR = the entry, in the block buffer
-            sta         HFS_OFS
-            lda         SD_POS + 1
-            and         #1
-            sta         HFS_OFS + 1
-            jsr         HFS_AT
             lda         (HFS_PTR)
             beq         @next                               ; A free entry: nothing for it
             jsr         HFS_DIR_SKIPPED                     ; (Before the offset: skipped)
@@ -576,23 +606,46 @@ HFS_DIR_READ:
             jsr         HFS_REC                             ; Its stat record, to the client
             jsr         HFS_REC_OUT
 @next:
-            lda         SD_POS                              ; On to the next entry
-            clc
-            adc         #HFS_ENTRY_SIZE
-            sta         SD_POS
+            jsr         HFS_DIR_UP                          ; On to the next entry, if there's room for it
+            jsr         HFS_DIR_ROOM
+            bcs         @end
+            jsr         HFS_DIR_ON
             bcc         @entry
-            inc         SD_POS + 1
-            bne         @entry
-            inc         SD_POS + 2
-            bne         @entry
-            inc         SD_POS + 3
-            bra         @entry
+@last:
+            cmp         #E_NOENT                            ; (The last entry: stop)
+            beq         @end
+            jmp         HFS_READ_ERR
 
+@end:
+            lda         HFS_SKIP                            ; The next read's start: the record after these
+            ora         HFS_SKIP + 1
+            bne         HFS_DIR_END                         ; (It started past the end)
+            jsr         HFS_IX_AT
+            ldx         HFS_FID
+            lda         SD_DONE + 1                         ; (SD_DONE / 64 records: 8 at most)
+            sta         SD_TMP
+            lda         SD_DONE
+            asl
+            rol         SD_TMP
+            asl
+            rol         SD_TMP
+            lda         SD_TMP
+            clc
+            adc         HFS_LREC
+            sta         HFS_H_LRECL,X
+            lda         HFS_LREC + 1
+            adc         #0
+            sta         HFS_H_LRECH,X
+            lda         HFS_IXI
+            sta         HFS_H_LENTL,X
+            lda         HFS_IXI + 1
+            sta         HFS_H_LENTH,X
+            inc         a                                   ; (Further than an index reaches: not kept)
+            bne         HFS_DIR_END
+            stz         HFS_H_LRECL,X
+            stz         HFS_H_LRECH,X
 HFS_DIR_END:
             jmp         HFS_READ_DONE
-
-HFS_DIR_ERR:
-            jmp         HFS_READ_ERR
 
 HFS_DIR_RET:
             rts
@@ -1304,114 +1357,6 @@ HFS_WC_FORGET:
 @done:
             rts
 
-HFS_SCAN_FREE       = 0         ; HFS_DIR_SCAN: a free entry
-HFS_SCAN_USED       = 1         ;   an entry in use
-HFS_SCAN_NAME       = $80       ;   the entry named by the path element at HFS_ELEM
-
-; Look through the directory whose entry is at HFS_FP for an entry: HFS_SCAN says which.  For a name,
-; HFS_LEN = its length, and HFS_ELEM moves past it.
-; OUT: C = 0: HFS_NLOC = where it is, SD_POS = its offset in the directory, HFS_PTR -> it (in the cache);
-;      or C = 1, .A = E_NOENT (none), E_NAMETOOLONG (too long a name) or a card error
-HFS_DIR_SCAN:
-            bit         HFS_SCAN
-            bpl         @entries
-            ldy         HFS_ELEM                            ; How long the element is
-            ldx         #0
-:
-            lda         (HFS_NM),Y
-            beq         :+
-            cmp         #'/'
-            beq         :+
-            iny
-            inx
-            cpx         #HFS_NAME_MAX + 1
-            bne         :-
-            lda         #E_NAMETOOLONG                      ; Longer than a name can be
-            sec
-            rts
-:
-            stx         HFS_LEN
-            sty         HFS_ELEM                            ; (Past it: HFS_NAME_EQ works back from here)
-
-@entries:
-            stz         SD_POS                              ; Over the directory's entries
-            stz         SD_POS + 1
-            stz         SD_POS + 2
-            stz         SD_POS + 3
-
-@entry:
-            jsr         HFS_AT_END
-            bcs         @not_found
-            jsr         HFS_FILE_BLOCK
-            bcs         @done
-            jsr         HFS_LOAD
-            bcs         @done
-            lda         SD_POS                              ; HFS_PTR = the entry, in the cache
-            sta         HFS_OFS
-            lda         SD_POS + 1
-            and         #1
-            sta         HFS_OFS + 1
-            jsr         HFS_AT
-            bit         HFS_SCAN                            ; This one?
-            bmi         @name
-            lda         (HFS_PTR)                           ; (Free: a 0 first byte)
-            beq         @free
-            lda         HFS_SCAN
-            bne         @found                              ; (HFS_SCAN_USED)
-            bra         @next
-
-@free:
-            lda         HFS_SCAN
-            beq         @found                              ; (HFS_SCAN_FREE)
-            bra         @next
-
-@name:
-            jsr         HFS_NAME_EQ
-            bcc         @found
-
-@next:
-            lda         SD_POS                              ; On to the next entry
-            clc
-            adc         #HFS_ENTRY_SIZE
-            sta         SD_POS
-            bcc         @entry
-            inc         SD_POS + 1
-            bne         @entry
-            inc         SD_POS + 2
-            bne         @entry
-            inc         SD_POS + 3
-            bra         @entry
-
-@found:
-            ldx         #3                                  ; HFS_NLOC = the block it's in (SD_CACHE_LOAD
-:                                                           ;   leaves SD_LBA alone) ...
-            lda         SD_LBA,X
-            sta         HFS_NLOC,X
-            dex
-            bpl         :-
-            lda         HFS_OFS + 1                         ; ... and its index in it: the offset / 64
-            asl
-            asl
-            sta         SD_TMP
-            lda         HFS_OFS
-            lsr
-            lsr
-            lsr
-            lsr
-            lsr
-            lsr
-            ora         SD_TMP
-            sta         HFS_NLOC + 4
-            clc
-            rts
-
-@not_found:
-            lda         #E_NOENT
-            sec
-
-@done:
-            rts
-
 ; Is the entry at HFS_PTR the path element (the HFS_LEN characters before HFS_ELEM)?  A free entry isn't.
 ; OUT: C = 0: it is.  Modifies: .A, .X, .Y
 HFS_NAME_EQ:
@@ -1739,11 +1684,11 @@ HFS_BASE_X:
 
 ; Disk SD_DEV is being started again (a different card may be in the socket now), or stopped: its superblock must
 ; be read afresh, any HydraFS file open on it is let go of (those fids give E_BADF from here on, and are clunked as
-; usual, an error if they were written to), a check of it is forgotten, and its names in the walk cache.  (storage.s:
+; usual, an error if they were written to), a check of it is forgotten, and its names (the walk cache, the indexes).  (storage.s:
 ; FAR2.)  OUT: C = 0.  Modifies: .A, .X
 hfs_forget:
             lda         SD_DEV
-            jsr         HFS_WC_FORGET
+            jsr         HFS_NAMES_FORGET
             ldx         SD_DEV
             stz         HFS_V_STATE,X
             ldx         #HFS_MAX_OPEN - 1
@@ -2264,6 +2209,8 @@ HFS_FID_NEW:
             rts
 
 @free:
+            stz         HFS_H_LRECL,X                       ; (Not listed yet)
+            stz         HFS_H_LRECH,X
             stx         HFS_FID
             clc
             rts

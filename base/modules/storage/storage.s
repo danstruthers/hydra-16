@@ -2665,7 +2665,9 @@ c_init:
 
 c_start:
             jsr         ram_disk                            ; A RAM disk, not started
-            bcs         @done
+            bcc         :+
+            rts
+:
             ldx         dk
             lda         d_state,X
             bne         @busy
@@ -2674,6 +2676,7 @@ c_start:
             ldx         dk
             cpx         #DISK_S
             beq         @shared
+            FAR2        hfs_ix_free                         ; (Those HydraFS keeps its names' index in: free)
             lda         num + 2                             ; This task's banks, on modules FROM-TO ($m0-$mF)
             asl
             asl

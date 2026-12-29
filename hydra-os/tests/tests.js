@@ -33,6 +33,7 @@ const SUITES = [
   'suites/system.js',
   'suites/files.js',
   'suites/holes.js',
+  'suites/folders.js',
   'suites/utils.js',
   'suites/clib.js',
   'suites/shells.js',
