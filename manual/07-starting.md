@@ -63,16 +63,15 @@ The four registers at $FFF0 to $FFF3 are the Hydra's own:
 | W | $FFF3 | The **kernel ROM page** at $E000-$EFFF, and the processor's speed |
 
 W's lower seven bits, W0 to W6, choose one of the kernel ROM's 127 other pages, 1 to 127, for $E000-$EFFF. Its top
-bit, **W7**, chooses the processor's speed: 0 for 7.16 MHz, and 1 for 3.58 MHz, called **slow mode**. (On a 1.8D
-board, W chooses one of 16 pages of 8K, which fill all of $E000-$FEFF, and the speed is set by a jumper.)
+bit, **W7**, chooses the processor's speed: 0 for 7.16 MHz, and 1 for 3.58 MHz, called **slow mode**.
 
 Each task has a speed of its own, so one program can run in slow mode while the others run at full speed. In rc,
 `speed slow` and a command run that command in slow mode (Chapter 11).
 
-Two more registers belong to each task. They are the **RAM bank register**, written at address $00, and the **ROM
-bank register**, written at $01. Each task has its own pair, so each task can look at a different bank. On the
-board, two memory chips keep every task's bank registers. U16 has the RAM bank registers, and U39 the ROM bank
-registers. A third chip, U46, is the vector RAM. On a 1.8D board, eight 74LS219 chips, IC1 to IC8, do these jobs.
+Two more registers belong to each task. They are the **RAM bank register**, written at address $00, and the **ROM bank
+register**, written at $01. Each task has its own pair, so each task can look at a different bank. On the board, two
+memory chips keep every task's bank registers. U16 has the RAM bank registers, and U39 the ROM bank registers. A third
+chip, U46, is the vector RAM.
 
 > **HOW IT WORKS:** Addresses $00 and $01 are also the first two bytes of each task's zero page. Writing them sets
 > both the bank register and the RAM behind it. So a program can read back the bank it chose from the same address.
@@ -130,9 +129,6 @@ Here is everything the Hydra does, from the reset to the prompt.
 The reset vector points into page 0 of the kernel ROM, at $F000-$FFFF, which is always there, whatever W holds. But
 a reset doesn't clear the W register, so it could hold anything. Any page could be at $E000, and the processor could
 be at either speed. So the kernel sets W first, to choose its speed and its page.
-
-> **NOTE:** On a 1.8D board, W chooses the page for all of $E000-$FFFF, reset vector and all. So every page has a
-> copy of page 0 in its top half, at $F000-$FFFF. Whatever W holds, the start is the same.
 
 The kernel turns off interrupts, chooses task 0 by storing 0 in T, and sets up its stack.
 

@@ -130,8 +130,7 @@ name (like `COM3`) and the speed. Then set *Connection → Serial → Flow contr
 
 > **HOW IT WORKS:** The Hydra's serial chip sends only while its *CTS* ("clear to send") line is on. That line
 > comes from the PC's *RTS* ("request to send"). The PC tool and most terminal programs turn RTS on as they open the
-> port. If yours doesn't, move the jumper on J4 to pins 2 and 3, which turns CTS on for good. (On a 1.8D board,
-> the jumper is J30. A 1.8C board has none: use a cable that has the wire for pin 7, and a program that turns RTS on.)
+> port. If yours doesn't, move the jumper on J4 to pins 2 and 3, which turns CTS on for good.
 
 ## 5.3 Switching on
 
@@ -244,8 +243,7 @@ Type `date` and press <kbd>RETURN</kbd>. If the Hydra answers, its keyboard side
 
 The Hydra keeps the time, but it doesn't know the date until you tell it. So its clock starts at midnight on
 January 1, 2000. Chapter 11 shows how to set it. Once it's set, the time chip (section 4.5) keeps the date and time
-on its battery, even while the Hydra is switched off. A 1.8D board has no time chip, so there the clock starts at
-midnight on January 1, 2000 each time you switch on.
+on its battery, even while the Hydra is switched off.
 
 Now ask it how much memory it found. `free` shows the memory each task can have, and the memory they share. This
 Hydra has three RAM modules, on its memory card:
@@ -282,10 +280,6 @@ each time you switch on. Chapter 13 shows the other speeds.
 
 > **HOW IT WORKS:** The serial chip's speeds come from a clock of its own, the oscillator Y2, which beats 1,843,200
 > times a second. That number divides exactly into every standard speed, so "9600" is exactly 9,600 bits a second.
->
-> On a 1.8D board, the serial chip's clock is 1.79 MHz, and its speeds are about 3% slower than their names. "9600"
-> is really 9,322 bits a second. That's close enough for a PC's serial port, which allows for small differences like
-> this.
 
 ## 5.6 Switching off
 
@@ -310,13 +304,11 @@ the fun, and you'll learn a lot about how the Hydra works. **Always switch off b
 2. Is the terminal program using the right **port**, at **9600** baud? Unplug the adapter and plug it in again, and
    check which port appears.
 3. Was U6 programmed with the kernel ROM for your serial chip, U3 (section 4.4)? A W65C51N needs `bios_wdc.bin`,
-   and an R65C51 needs `bios_rockwell.bin`. A 1.8C or 1.8D board needs `bios18_wdc.bin` or `bios18_rockwell.bin`.
+   and an R65C51 needs `bios_rockwell.bin`.
 4. Is the cable a straight-through one, not a null-modem cable?
 5. Press the **reset button**. The messages should appear again.
-6. Try the jumper on **J4** on pins 2 and 3 (section 5.2). On a 1.8D board, that's J30. On a 1.8C board, check that
-   J4 has its jumper, and that the cable isn't a three-wire one.
-7. Is the memory card in memory slot 0, the right way round and pushed fully down? On a 1.8C or 1.8D board, is there
-   exactly one **clock jumper**, on J7?
+6. Try the jumper on **J4** on pins 2 and 3 (section 5.2).
+7. Is the memory card in memory slot 0, the right way round and pushed fully down?
 8. Check the chips the Hydra needs to start: U1 (the processor), U6 (the kernel ROM) and U27 (its pages), U3, U5
    and Y2 (the serial port), Y1 and U29 (the clock) and U43 (the reset chip). Are they in the right sockets, the
    right way round, with no legs bent under? Are Y1 and Y2 each in its own place?
@@ -331,8 +323,7 @@ the fun, and you'll learn a lot about how the Hydra works. **Always switch off b
 ### Letters appear, but they're nonsense
 
 The terminal's speed doesn't match the Hydra's. Set it to 9600 baud, 8N1, and press reset. If that doesn't help,
-check Y2, the serial chip's oscillator. It must be the one marked 1.8432MHz, and the right way round. On a 1.8D
-board, check the clock jumper. On J5 or J6 the Hydra runs slower, and so does its serial port.
+check Y2, the serial chip's oscillator. It must be the one marked 1.8432MHz, and the right way round.
 
 ### POST finds faults
 
@@ -356,15 +347,12 @@ numbers on the `POST` and `RAM` lines point to it. Each one that isn't `0` is a 
 
 The memory card's chips are soldered on by machine, so a fault in a card is rare. First take the card out, check
 that its gold contacts are clean, and push it in again, fully down. If you have a second card, try it in memory
-slot 0. (On a 1.8D board, the shared RAM is the four chips U25, U27, U28 and U29, and the RAM modules are on its
-memory daughter cards.)
+slot 0.
 
 ### `RAM modules: 00`
 
 The Hydra didn't find any RAM modules. Is there a card in memory slot 0, the right way round, and pushed all the way
-down? (Without it there's no shared RAM either, and the POST line's `SH` and `F0:` ... show faults too.) On a 1.8D
-board: is the card pushed all the way into J1 and J2? Is there a jumper on its J3? Are its RAM chips in their
-sockets the right way round?
+down? (Without it there's no shared RAM either, and the POST line's `SH` and `F0:` ... show faults too.)
 
 ### The hardware test
 
@@ -425,9 +413,8 @@ hwtest: all passed
 ```
 
 The `BIOS ROM` line shows how many pages its chip has. The `CPU clock` line shows the processor's two speeds, and
-expansion slot 0's. The `I2C bus` line finds the time chip, U22. There, `stopped` means its clock hasn't been set
-yet, and that isn't a fault. On a 1.8D board, the `CPU clock` line shows 3.58 MHz alone, and there's no time chip to
-find.
+expansion slot 0's. The `I2C bus` line finds the time chip, U22. There, `stopped` means its clock hasn't been set yet,
+and that isn't a fault.
 
 With a Vera X and its keyboard, two lines are different, and they're right too. The `I2C bus` line finds the keyboard's
 chip as well, at 42. The `slot cards` line says `cards at 0A 0B`. Once you've set the clock, `stopped` becomes `running`.

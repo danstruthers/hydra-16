@@ -267,10 +267,9 @@ HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks**. T
 ```
 
 HyForth takes about a tenth of a second. hylang takes more than four times as long, and HyBASIC some seven times as
-long. On a 1.8D board, which runs at 3.58 MHz, or in slow mode, every one takes about twice as long. That's the price of
-their numbers. Each time HyBASIC or hylang adds 1, it's working with a number that could have a hundred digits, or
-be a fraction, and it has to check. HyForth just adds two 16-bit cells, which the 65C02 can do in a few
-instructions.
+long. That's the price of their numbers. (In slow mode, section 7.2, all three take about twice as long.) Each time
+HyBASIC or hylang adds 1, it's working with a number that could have a hundred digits, or be a fraction, and it has to
+check. HyForth just adds two 16-bit cells, which the 65C02 can do in a few instructions.
 
 Counting is also the race that suits HyForth best, because there's so little to do at each step. HydraOS has twenty
 benchmark programs on the SD card, in `/sd/0/bench`. They do more varied work: sorting, text, arrays and calls. Over

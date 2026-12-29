@@ -1,8 +1,7 @@
 # Appendix I. Parts and Board Diagrams
 
 This appendix lists every part of the Hydra-16 (board revision 2.0A) and its memory card, in the order Chapter 4
-fits them, with a box to tick as each one goes in. Then it says what each chip does, shows where every part is, and
-lists the parts of a 1.8D board that differ.
+fits them, with a box to tick as each one goes in. Then it says what each chip does, and shows where every part is.
 
 ## I.1 The main board's parts
 
@@ -169,70 +168,3 @@ card's four chips are four more modules.
 
 Figure 1-1 shows the board by what its parts do, Figures 4-1 to 4-6 each step of building it, and Figure 4-7 the
 memory card.
-
-## I.5 A 1.8D board's parts that differ
-
-A board of the earlier revision, 1.8D, is built in much the same steps. Its ROM chips, VIA, serial chip, sound chips,
-resistor networks RN1 to RN4, task RAM and big connectors are in the same places as 2.0A's. The rest differs, and
-many of its references name other parts than 2.0A's do, so for a 1.8D board, use this table in place of the lists
-above. A 1.8D board has 216 parts and 2,234 joints.
-
-| Where | On a 1.8D board |
-|---|---|
-| First, before step 1 | The shared RAM: U25, U27, U28 and U29, HM628512BLP-5 or AS6C4008-55 RAM chips, surface-mount (SOP-32), soldered straight to the board. |
-| Step 1: resistors | R23 to R27: 22 Ω (220). R30, R31: 33 Ω (330). R3: 100 Ω (101). R22: 330 Ω (331). R2: 470 Ω (471). R4 to R7, R13, R19 to R21, R28, R32, R33: 10 kΩ (103). R1: 1 MΩ (105). R29: 0 Ω (a link). No RN5. |
-| Step 2: ceramic capacitors | C47, C48: 33 pF (330), beside the crystal. C50, C52: 3.3 nF (332). C1 to C3, C5, C6, C12 to C46, C57 to C64, C66 to C85: 100 nF (104). C4, C7 to C10: 1 µF (105). C49: 4.7 µF (475). 78 in all. |
-| Step 3: sockets | 8 pins: IC9. 14 pins: U8 to U16, U39, U42, U44, U56, U57, U61. 16 pins: IC1 to IC8, U4, U5, U17, U18, U20, U24, U26, U40, U41, U45, J28. 20 pins: U21, U22, U48 to U55, U58 to U60. 24 pins, wide: U19, U23, U38. 28 pins, wide: U3. 32 pins, wide: U7, U30 to U37. 40 pins, wide: U1, U2. PLCC-32: U6. 64 in all. |
-| Step 4 | Y1 is a 14.31818 MHz crystal, which goes either way round; there's no Y2 or Y3. The headers: J5 to J8 (2 pins each, the clock jumpers), J29 (2 pins, *Audio In*) and J30 (3 pins, the serial port's CTS); no J4, and no switch header (2.0A's J8). J1 and J2 are pin sockets of 32 and 24 holes, for the memory daughter cards. |
-| Step 5 | C90, C91: 10 µF (106). C86 to C89: 47 µF (476). C51, C53 to C56: 100 µF (107). C92, C93: 220 µF NP (227 NP). No fuses. |
-| Step 6 | J3, J26, J12 to J17 and J11 only: no memory slots and no battery holder. |
-| The chips (section 4.5) | 74F138: U4, U20, U24. 74LS260: U8, U9. 74F20: U10. 74ACT08: U11. 74F86: U12. 74F32: U13, U16, U56. 74F30: U14. 74F00: U15, U44. 74LS148: U17, U18. 74LS154: U19, U23. 74F541: U21, U49, U51, U53, U55, U58, U60. 74ACT240: U22. 74F139: U26. 74ACT14: U39. 74F191: U40. 74F157: U45. 74F573: U48, U50, U52, U54. 74F02: U57. 74ACT245: U59. 74F125: U61. 74LS219: IC1 to IC8 (not the 74LS189, which looks the same). NJM4556A: IC9. U6 is an SST39SF010A. No time chip and no GALs. 59 chips in all. |
-| Jumpers | One on J7 (3.58 MHz), and J30 on pins 1 and 2, in place of J4. No jumper on J29. |
-| The slots | Pin 9 is the supply's −5 V, not +3.3 V. |
-| The memory | Memory daughter cards, stacked on J1 and J2, in place of the memory card. |
-
-**1.8D's memory daughter cards.** A through-hole card is one RAM module:
-
-| ☐ | Parts | What |
-|---|---|---|
-| ☐ | C1 to C5 | 100 nF ceramic capacitors (104) |
-| ☐ | U1 | 74F139 (soldered straight to the card, or in a 16-pin socket if you have one) |
-| ☐ | IC1 to IC4 | HM628512BLP-5 or AS6C4008-55 RAM chips (55 ns), in 32-pin wide sockets |
-| ☐ | J1, J2 | 32-pin and 24-pin headers, under the card: they plug into the main board |
-| ☐ | J3 | 2 × 15 header: the module number's jumper |
-
-A surface-mount card is two RAM modules:
-
-| ☐ | Parts | What |
-|---|---|---|
-| ☐ | C1 to C5 | 100 nF ceramic capacitors (104) |
-| ☐ | U1 | 74F139 |
-| ☐ | IC1 to IC8 | 512K RAM chips, surface-mount, 55 ns (HM628512B or AS6C4008) |
-| ☐ | J1, J2 | 32-pin and 24-pin headers, under the card |
-| ☐ | J3 | 2 × 15 header: the first module's number (IC1 to IC4) |
-| ☐ | J4 | 15-pin header: with J3, the second module's number (IC5 to IC8) |
-
-Every module needs its own number, from 0 to 14, set by its card's jumper. The design documents' page about the
-cards, `docs/02-hardware/cards.md`, shows how.
-
-## I.6 A 1.8C board
-
-The revision before 1.8D, 1.8C, is almost the same board. Its memory, its chips' addresses and its connections are the
-same, so it runs the same HydraOS as a 1.8D board, from the same ROM files. Wherever this book has a note for a 1.8D
-board, follow it for a 1.8C board too, except for these differences:
-
-| What | On a 1.8C board |
-|---|---|
-| The kernel ROM, U6 | `bios18_wdc.bin` or `bios18_rockwell.bin`, for your serial chip, as on a 1.8D board (section 4.4). |
-| Jumpers | One on J7 (3.58 MHz), and one on J4, which keeps the processor's RDY line on. Without J4's jumper, the processor may never start. |
-| The serial cable | It must have the wire for pin 7. There's no CTS jumper (1.8D's J30), so with a three-wire cable the terminal stays blank. |
-| The sound | The headphones' left and right are the wrong way round. That's how the board is wired, so nothing is broken. All six slots' sound reaches the jack, not only slot 0's. |
-| The power light | It's lit by a signal from the power supply. So with some supplies it's dim, or doesn't light at all, though the Hydra works. |
-| Parts it doesn't have | R22 to R33, RN4, C80 to C93 and J30. |
-| Parts of its own | J4, and R8 to R12 and R14 to R18 (10 kΩ, 103), for the other slots' sound. |
-| Chips of another kind | U11 is a 74F08, U22 a 74F240, U59 a 74F245, and IC9 an LF353. |
-| The hardware test | For a RAM module that isn't there, its `M` may say that all eight data lines are wrong, not that nothing answers. |
-
-> **TIP:** If a 1.8C board starts only now and then, try 1.8D's chips in the same sockets: a 74ACT08 in U11, a 74ACT240
-> in U22 and a 74ACT245 in U59. They give the processor a stronger clock. An NJM4556A in IC9 makes headphones sound
-> clearer.

@@ -57,6 +57,7 @@ troubleshooting: 5.7
 
 buying the parts: 3.8
 circuit boards, having them made: 3.8
+older boards, 1.8C and 1.8D: L.1
 OPM2151 (a YM2151 replacement): 3.8
 reference book (the `docs` folder): 2.3
 C, programs in: 28.16

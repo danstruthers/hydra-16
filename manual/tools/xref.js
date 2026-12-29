@@ -26,12 +26,12 @@ const list = item => '(' + item + '(?:' + SEP + item + ')*)';
 const KINDS = [
   { kind: 'chapter', re: new RegExp('\\b([Cc]hapters)\\s+' + list('\\d+(?![\\d-]|\\.\\d|\\s*(?:MHz|K\\b|MB\\b))'), 'g'), item: /\d+/g },
   { kind: 'chapter', re: /\b([Cc]hapter)\s+(\d+)(?![\d-]|\.\d)/g, item: /\d+/g },
-  { kind: 'section', re: new RegExp('\\b([Ss]ections)\\s+' + list('(?:\\d+|[A-K])\\.\\d+'), 'g'), item: /(?:\d+|[A-K])\.\d+/g },
-  { kind: 'section', re: /\b([Ss]ection)\s+((?:\d+|[A-K])\.\d+)/g, item: /(?:\d+|[A-K])\.\d+/g },
-  { kind: 'figure', re: new RegExp('\\b(Figures)\\s+' + list('(?:\\d+|[A-K])-\\d+'), 'g'), item: /(?:\d+|[A-K])-\d+/g },
-  { kind: 'figure', re: /\b(Figure)\s+((?:\d+|[A-K])-\d+)/g, item: /(?:\d+|[A-K])-\d+/g },
-  { kind: 'appendix', re: new RegExp('\\b(Appendices)\\s+' + list('[A-K]\\b'), 'g'), item: /\b[A-K]\b/g },
-  { kind: 'appendix', re: /\b(Appendix)\s+([A-K])\b/g, item: /[A-K]/g },
+  { kind: 'section', re: new RegExp('\\b([Ss]ections)\\s+' + list('(?:\\d+|[A-L])\\.\\d+'), 'g'), item: /(?:\d+|[A-L])\.\d+/g },
+  { kind: 'section', re: /\b([Ss]ection)\s+((?:\d+|[A-L])\.\d+)/g, item: /(?:\d+|[A-L])\.\d+/g },
+  { kind: 'figure', re: new RegExp('\\b(Figures)\\s+' + list('(?:\\d+|[A-L])-\\d+'), 'g'), item: /(?:\d+|[A-L])-\d+/g },
+  { kind: 'figure', re: /\b(Figure)\s+((?:\d+|[A-L])-\d+)/g, item: /(?:\d+|[A-L])-\d+/g },
+  { kind: 'appendix', re: new RegExp('\\b(Appendices)\\s+' + list('[A-L]\\b'), 'g'), item: /\b[A-L]\b/g },
+  { kind: 'appendix', re: /\b(Appendix)\s+([A-L])\b/g, item: /[A-L]/g },
 ];
 const GLOSSARY = /\((\d+\.\d+(?:,\s+\d+\.\d+)*)\)/g;
 
@@ -65,11 +65,11 @@ function refs(text, glossary) {
 function defs(text) {
   const out = [];
   let m;
-  const head = /^# (Chapter|Appendix) (\d+|[A-K])\. (.*)$/m.exec(text);
+  const head = /^# (Chapter|Appendix) (\d+|[A-L])\. (.*)$/m.exec(text);
   if (head) out.push({ kind: head[1] === 'Chapter' ? 'chapter' : 'appendix', num: head[2], title: head[3].trim(), at: head.index + 2 + head[1].length + 1 });
-  const sec = /^## ((?:\d+|[A-K])\.\d+) (.*)$/gm;
+  const sec = /^## ((?:\d+|[A-L])\.\d+) (.*)$/gm;
   while ((m = sec.exec(text))) out.push({ kind: 'section', num: m[1], title: m[2].trim(), at: m.index + 3 });
-  const fig = /<figcaption>Figure ((?:\d+|[A-K])-\d+)\. ([^<]*)/g;
+  const fig = /<figcaption>Figure ((?:\d+|[A-L])-\d+)\. ([^<]*)/g;
   while ((m = fig.exec(text))) out.push({ kind: 'figure', num: m[1], title: m[2].trim().slice(0, 60), at: m.index + '<figcaption>Figure '.length });
   return out;
 }

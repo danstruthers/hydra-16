@@ -97,8 +97,7 @@ them, so `mods` doesn't show them. A new version of the game changes that chip a
 | $FF12 | Command |
 | $FF13 | Control: the speed, and the bits of each byte |
 
-The ACIA's speeds come from its own oscillator, Y2, at 1.8432 MHz, so every speed is exact. (On a 1.8D board, its
-clock is 1.790 MHz, and every speed is 2.9% slow: section 13.6.)
+The ACIA's speeds come from its own oscillator, Y2, at 1.8432 MHz, so every speed is exact.
 
 **The YM2151** (port 4):
 
@@ -131,14 +130,12 @@ The Vera X's keyboard and mouse controller isn't on these ports. It's on the I²
 | $FFF3 | W | W0-W6: the kernel ROM page at $E000-$EFFF (1 to 127). W7: slow mode (1: the processor at 3.58 MHz) |
 | $FFF4 | The switch register | J8's eight switches (read only): a switch that's on reads as 1 |
 
-T, U, V and W can be written and read back. Only HydraOS writes them. (On a 1.8D board, W chooses one of 16 pages of
-8K, for all of $E000-$FEFF, and there's no switch register.)
+T, U, V and W can be written and read back. Only HydraOS writes them.
 
 ## F.6 The interrupt lines
 
 The lines go to the priority encoder (U10). When several are active, the lowest number wins. The vector RAM (U46)
-holds the address of a handler for each line, and the 65C02 reads it at $FFFE. On a 1.8D board, the priority encoder is
-U17 and U18, and the vector RAM is IC5 to IC8.
+holds the address of a handler for each line, and the 65C02 reads it at $FFFE.
 
 Each slot has two interrupt lines of its own, IRQ A (its pin 55) and IRQ B (its pin 53), which a card pulls low to ask
 for attention.
@@ -168,10 +165,6 @@ Page 0 has the kernel's common code too: the interrupts' entry and exit, and its
 hold the rest of the kernel, which is its tasks and memory, its files, its namespaces and the power-on test. One of
 them has the loader for bank programs, which `RUN` and `BANK_LOAD` use to read one into a task's RAM banks. Each page
 holds its own number, which the power-on test reads to check the W lines.
-
-> **NOTE:** On a 1.8D board, U6 is 16 pages of 8K, and W chooses which one is at $E000-$FFFF. The lower half of each is
-> one of these pages. Its upper half, at $F000-$FFFF, is a copy of page 0. A program sees the same addresses on both
-> boards.
 
 In the paged ROM, the header of a module or a library is its first 48 bytes. It's at $A000 in the module's first
 bank. A small module that shares a bank has its header at $A000 plus 256 times its **page**. For example, `mods`

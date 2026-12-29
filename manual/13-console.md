@@ -173,20 +173,18 @@ use the port itself, and a third carries your PC's requests for the Hydra's file
 * `ser9p` carries the requests of a PC that's using the Hydra's files (section 9.10). `exportfs` reads each one
   there, and writes its answer back. Only one program at a time can have it open.
 
-| Command | Speed | On a 1.8D board, really |
-|---|---|---|
-| `b300` | 300 baud | 291 |
-| `b600` | 600 baud | 583 |
-| `b1200` | 1200 baud | 1,165 |
-| `b2400` | 2400 baud | 2,330 |
-| `b4800` | 4800 baud | 4,661 |
-| `b9600` | 9600 baud (as the Hydra starts) | 9,322 |
-| `b19200` | 19200 baud | 18,644 |
-| `b115200` | 115200 baud | 111,861 |
+| Command | Speed |
+|---|---|
+| `b300` | 300 baud |
+| `b600` | 600 baud |
+| `b1200` | 1200 baud |
+| `b2400` | 2400 baud |
+| `b4800` | 4800 baud |
+| `b9600` | 9600 baud (as the Hydra starts) |
+| `b19200` | 19200 baud |
+| `b115200` | 115200 baud |
 
-On a 2.0A board every speed is exact. On a 1.8D board, the real speeds are a little slower than their names, because
-the serial chip's clock is a little slower than the names assume (section 5.5). The port always sends 8 data bits, no
-parity and 1 stop bit.
+Every speed is exact (section 5.5). The port always sends 8 data bits, no parity and 1 stop bit.
 
 **Flow control** keeps a fast sender from getting ahead of the Hydra. The console can hold about 300 keys that no
 program has read yet. Its receive buffer holds 255 of them, and each window keeps 64 more of its own. With `x1`,

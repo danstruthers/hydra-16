@@ -72,11 +72,10 @@ chip's address plays a note. Reading the serial chip's address gives you the key
 
 ### The clock
 
-Inside every computer is a **clock**. It isn't the kind that tells the time of day. It's a steady beat, like a
-drummer keeping time for a band, and on each beat the processor does one small step of its work. The Hydra's clock
-beats 7,159,090 times every second. That's written **7.16 MHz**, where MHz, or megahertz, means millions of beats a
-second. When a program needs it, HydraOS can make the clock beat at half that speed, 3.58 MHz. That was the speed of
-the earlier Hydra boards.
+Inside every computer is a **clock**. It isn't the kind that tells the time of day. It's a steady beat, like a drummer
+keeping time for a band, and on each beat the processor does one small step of its work. The Hydra's clock beats
+7,159,090 times every second. That's written **7.16 MHz**, where MHz, or megahertz, means millions of beats a second.
+When a program needs it, HydraOS can make the clock beat at half that speed, 3.58 MHz.
 
 ### The bus
 
