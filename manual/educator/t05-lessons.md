@@ -142,7 +142,7 @@ manual's Hydra, where tasks 1 and 2 are the two consoles' shells. With two pairs
 starts `init` again, and `init` becomes a new shell. But whoever was typing there loses the words they'd defined. Show
 it once at the front, on your own Hydra, and ask why another shell came.
 
-The reading, Chapter 7, is the hardest in Part Two. Don't set section 7.4 for everyone. The lab and its questions
+The reading, Chapter 9, is the hardest in Part Two. Don't set section 9.4 for everyone. The lab and its questions
 need only 7.1 to 7.3 and 7.5.
 
 **Close with** "is the Hydra really doing sixteen things at once?" (No. It does one thing at a time, with two
@@ -150,7 +150,7 @@ hundred turns a second.)
 
 **Exit ticket:** "Is the Hydra really doing sixteen things at once? How do you know?" The answer: no. It has one
 processor, which runs one task at a time, and the kernel can give another task its turn on every tick, 200 times a
-second (section 7.3). And `ps` listed only a few tasks, not sixteen, most of them idle.
+second (section 9.3). And `ps` listed only a few tasks, not sixteen, most of them idle.
 
 ### Lab 5. Talking to the Shell
 
@@ -169,7 +169,7 @@ second (section 7.3). And `ps` listed only a few tasks, not sixteen, most of the
 * Spaces around `=`. `pets = (cat dog)` isn't an assignment.
 * The backquote in `` `{date} ``. It's the key at the top left of most keyboards, and half the class will type
   an apostrophe.
-* **The limit on pipes,** in the manual's section 8.7. Each program in a pipeline is a task, and there are sixteen
+* **The limit on pipes,** in the manual's section 10.7. Each program in a pipeline is a task, and there are sixteen
   tasks for everything. That leaves six on the manual's Hydra, with a shell at each console, and nine on one with
   no Vera X. One program more gets `no free task`. Nothing breaks: the rest of the line runs without it, and the answer is wrong or missing. It's a good moment to run `ps` and count.
 
@@ -235,7 +235,7 @@ other.
 
 **Watch for** the window key, too. <kbd>CTRL</kbd>-<kbd>]</kbd> is awkward on some keyboard layouts. On many European
 layouts, `]` needs another modifier key. A few terminal programs also take the key for themselves, so try it on the
-students' machines first. Pressing it twice sends one through to the program (section 10.3).
+students' machines first. Pressing it twice sends one through to the program (section 12.3).
 
 Students with small browser windows can't see tiled windows properly. Set the console's size to at least 80
 columns first.
@@ -357,7 +357,7 @@ file: a description, and a list of events.)
 **Exit ticket:** "What's the difference between writing a tune down and recording it?" The answer: writing it
 down, in MML or a score, describes the music: which notes, how long, and on which instrument. A recording keeps
 what happened, moment by moment. The Hydra's kind is a ZSM file, which holds every value written to the sound
-chips, and when (section 15.7).
+chips, and when (section 17.7).
 
 ### Lab 13. Pictures
 
@@ -398,7 +398,7 @@ system through its own files.
   In the next lesson they swap, so that everybody has wired the LED once.
 * The wiring. Keep the power *off* while wiring. Check each circuit before its power goes on, for an LED straight
   across a pin and ground with no resistor, or a wire that shorts +5 V to ground. The manual's caution in section
-  17.1 is not decoration.
+  19.1 is not decoration.
 * "It lights when I write 0." Yes. The LED is wired from +5 V to the pin, so the pin has to go *low* to light it.
   The manual explains why: a pin can sink more current than it can supply. It's worth five minutes at the board.
 * On an emulator, Part A stops at step 2. Those students go straight to Part B, and do all of it in the core.
@@ -428,8 +428,8 @@ for choosing your own:
 * **hylang** for a class that already programs, or one with a mathematical bent. Its ideas, such as functions as
   values, lists and recursion, are the ones a later computer science course will build on. Labs 18 and 19.
 
-If you let students choose, do it after a taster of each. The manual's section 6.9 takes ten minutes, and Chapter
-25 sets the three side by side.
+If you let students choose, do it after a taster of each. The manual's section 8.9 takes ten minutes, and Chapter
+27 sets the three side by side.
 
 ### Lab 15. Numbers and Bases
 
@@ -564,7 +564,7 @@ never been given one. `PRINT "A"` prints the letter A.
 **Open with** the question "how many times do you have to double 1 to pass a million?" Take guesses. (Twenty.)
 
 **Watch for** whose variable it is. The variables of a `SUB` or a `FUNCTION` are its own (the manual's section
-23.12). So a student who adds to `TOTAL` inside a `SUB` finds the main program's `TOTAL` unchanged, and decides
+25.12). So a student who adds to `TOTAL` inside a `SUB` finds the main program's `TOTAL` unchanged, and decides
 that HyBASIC is broken. `SHARED TOTAL` in the `SUB` is one cure. The better one is to pass the value in, and give
 the answer back with a `FUNCTION`.
 
@@ -711,8 +711,8 @@ one the processor uses.
 
 ## A workshop with no lab sheet: the mouse and sprites
 
-**Lessons:** one 90-minute workshop, after Lab 20. The year's plan has it in week 20. Manual: sections 16.8, 16.9 and
-24.6. Each team needs its own Hydra, with its mouse.
+**Lessons:** one 90-minute workshop, after Lab 20. The year's plan has it in week 20. Manual: sections 18.8, 18.9 and
+26.6. Each team needs its own Hydra, with its mouse.
 
 **It's for** the idea that a mouse is only numbers. The picture that moves is something a program does with them.
 

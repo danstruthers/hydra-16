@@ -73,7 +73,7 @@ In the program, that's one changed line:
 `IF INSTR(UCASE$(REPLY$), UCASE$(ANSWER$)) > 0 THEN`.
 
 **The challenge** puts the questions in a file. Each line holds a question, a `|` and its answer. The program
-takes the file's name as its argument, `ARG$(1)` (section 24.3).
+takes the file's name as its argument, `ARG$(1)` (section 26.3).
 
 <!-- listing samples/quizf.bas -->
 
@@ -203,7 +203,7 @@ and a turn just past a neat one makes the pattern rotate.
 | `r1` | A rest for a whole note, four beats |
 
 3. Four eighths are two beats, and two quarters are two more. That's four beats, a whole bar.
-4. 73 is the flute and 71 the clarinet. These are General MIDI's numbers, counted from 0 (section 15.4).
+4. 73 is the flute and 71 the clarinet. These are General MIDI's numbers, counted from 0 (section 17.4).
 
 **Against the rubric.**
 
@@ -225,7 +225,7 @@ C p c I0 o3 l4 r1 r1 r1 r1 [c d e c]2 [e f g2]2 [g8 a8 g8 f8 e c]2 [c <g> c2]2
 ```
 
 **The challenge** is done here in HyBASIC. `play -o` makes the song file. `SHELL` starts `play` in the
-background, with `&`, so the program goes on at once (section 24.3). At `#tempo 120`, a four-beat bar takes 2
+background, with `&`, so the program goes on at once (section 26.3). At `#tempo 120`, a four-beat bar takes 2
 seconds. So once a bar, the program prints a line of words and sleeps for 2 seconds. Line `A` is eight bars long.
 
 <!-- listing samples/sing.bas -->
@@ -372,7 +372,7 @@ with `test`: `if(test ! -d $dir) mkdir -p $dir`. That's as good, and it doesn't 
 
 **Understand it first.** The ticker is one line of `ps`. It's an `rc`, running the script, in the state `sleep`.
 There's no task for `date` or `sleep`. They're bank programs, which `rc` runs inside its own task, as the shell
-runs `ps` (section 7.5). So the script's task spends nearly all its time asleep, in `sleep`'s five seconds.
+runs `ps` (section 9.5). So the script's task spends nearly all its time asleep, in `sleep`'s five seconds.
 
 1. Two hundred times a second, the kernel gives each task that's ready a short turn at the processor, and takes it
    away again at the next tick. The shell gets turns between the ticker's.
@@ -632,7 +632,7 @@ run once and throw away, use HyBASIC, every time. The time that matters is the p
 2. It waits `SPEED` seconds for the star's next step. While it waits, it reads the keys and moves the basket. A
    smaller `SPEED` is a shorter wait between steps, so the star falls faster. Each star's `SPEED` is 9/10 of the
    last one's.
-3. A SUB's variables are its own (section 23.12). Without `SHARED`, `X`, `H` and `W` inside `BASKET` are new
+3. A SUB's variables are its own (section 25.12). Without `SHARED`, `X`, `H` and `W` inside `BASKET` are new
    variables, all 0. Then `LOCATE 0, ...` stops the program with `illegal function call`.
 4. The basket's middle is column `X`, and it covers `X - 1` to `X + 1`. A star in any of those three columns is
    caught.
@@ -666,7 +666,7 @@ IF SCORE = 1 THEN S$ = "star." ELSE S$ = "stars."
 LOCATE H + 4, 1 : PRINT "Game over! You caught"; SCORE; S$
 ```
 
-**The challenge.** On the bitmap (section 24.6), a star is a `CIRCLE` and the basket a `LINE` or a box. Each is
+**The challenge.** On the bitmap (section 26.6), a star is a `CIRCLE` and the basket a `LINE` or a box. Each is
 drawn at a position in dots, not in rows and columns. The game's shape stays the same. The one new idea is rubbing
 out. The student draws the old star again in the background colour, colour 0, before drawing the new one, just as
 the text version prints a space. Look for a SUB for each thing that's drawn, with its rubbing out inside it. A
@@ -684,7 +684,7 @@ each thing drawn. That meets the challenge just as well.
 2. It goes through unchanged. In `encode`, the function given to `map` tests `(alpha? c)`, and anything that isn't
    a letter is given back as it is.
 3. A value can be used again. It can be put into code a second time, compared with another string, written to a
-   file, or tried at the prompt. Printing can only be read. It's the same advice as section 21.16's times table:
+   file, or tried at the prompt. Printing can only be read. It's the same advice as section 23.16's times table:
    functions give values, and the caller prints.
 4. The key 3 moves each letter 3 places on, and -3 moves it the same 3 places back. The key 26 moves every letter
    all the way round to itself, so the "code" is the message. 29 is the same as 3, because 29 `mod` 26 is 3.
@@ -704,10 +704,10 @@ each thing drawn. That meets the challenge just as well.
 * `t` can't be a name, because hylang reads it as `T`, true. `=(t ...)` says `'set' cannot define non-symbols`.
 * A character can't be a hash's key. hylang says `Unsupported key type Character`. Turn it into a string first,
   with `(+ "" c)`.
-* A key that isn't a number gives `Error: 'val': "x" isn't a number`. Catching it with `try` (section 21.13) is a
+* A key that isn't a number gives `Error: 'val': "x" isn't a number`. Catching it with `try` (section 23.13) is a
   good change.
-* An apostrophe inside rc's quotes must be doubled: `'it''s here'` (section 8.3).
-* A long function typed at the prompt is cut short at 127 characters (section 13.2). Put it in the file instead.
+* An apostrophe inside rc's quotes must be doubled: `'it''s here'` (section 10.3).
+* A long function typed at the prompt is cut short at 127 characters (section 15.2). Put it in the file instead.
 
 **A worked change** is a code breaker that tries every key. The message is moved back by each key in turn, and the
 student reads down the list for the English.

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 311 146" font-family="Arial, Helvetica, sans-serif" font-size="4.6">
+  <rect width="311" height="146" fill="#fff"/>
+  <text x="155" y="6" text-anchor="middle" font-weight="bold">The back panel: the edge with the serial port and the audio jack</text>
+  <!-- the board, 1 unit a millimetre, its top left at (3, 9) -->
+  <path d="M 3 141 V 9 H 308 V 141" fill="#f7f6f0" stroke="#111" stroke-width="0.6"/>
+  <g transform="translate(307.8,-16.4)">
+    <g fill="#d8d6ce" stroke="#8a887f" stroke-width="0.4">
+      <rect x="-302.5" y="46" width="8" height="86"/><rect x="-282.2" y="46" width="8" height="86"/>
+      <rect x="-261.9" y="46" width="8" height="86"/><rect x="-241.5" y="46" width="8" height="86"/>
+      <rect x="-221.2" y="46" width="8" height="86"/>
+      <rect x="-110" y="25.4" width="30" height="12"/><rect x="-29" y="25.4" width="13" height="10"/>
+    </g>
+    <rect x="-200.9" y="46" width="8" height="86" fill="#7fa3dc" stroke="#111" stroke-width="0.5"/>
+    <!-- the card, its PS/2 sockets, the module, its VGA socket -->
+    <rect x="-196.1" y="30.6" width="13" height="28" fill="#6b4f2a" fill-opacity="0.75" stroke="#111" stroke-width="0.4"/>
+    <rect x="-197.7" y="30.4" width="1.6" height="109" fill="#2f7d3b" stroke="#164d1e" stroke-width="0.3"/>
+    <rect x="-177" y="31" width="2" height="55" fill="#b8321f" stroke="#6d1a0e" stroke-width="0.3"/>
+    <rect x="-175" y="24" width="12" height="16" fill="#cfd3da" stroke="#111" stroke-width="0.4"/>
+    <!-- the processor -->
+    <rect x="-165.5" y="44" width="16" height="50" fill="#3a3a3a" stroke="#111" stroke-width="0.4"/>
+    <g text-anchor="middle">
+      <text x="-298.5" y="138">slot 5</text><text x="-278.2" y="138">slot 4</text><text x="-257.9" y="138">slot 3</text>
+      <text x="-237.5" y="138">slot 2</text><text x="-217.2" y="138">slot 1</text>
+      <text x="-197" y="146.5" font-weight="bold">slot 0 (J12)</text>
+      <text x="-95" y="32.8" font-size="4">serial</text><text x="-22.5" y="32" font-size="4">audio</text>
+      <text x="-157.5" y="70" fill="#fff" font-weight="bold" transform="rotate(-90 -157.5 70)" dominant-baseline="middle">processor, U1</text>
+      <text x="-169" y="33.6" font-size="3.6">VGA</text>
+      <text x="-189.6" y="45" fill="#fff" font-size="3.6" transform="rotate(-90 -189.6 45)" dominant-baseline="middle">PS/2</text>
+    </g>
+    <g stroke="#111" stroke-width="0.4" fill="none">
+      <path d="M -196 104 L -146 104"/><path d="M -175.5 82 L -168 98 L -146 98" stroke="#b8321f"/>
+    </g>
+    <text x="-144" y="99.4" fill="#b8321f">the VERA X module, standing off the card</text>
+    <text x="-144" y="105.6" fill="#2f7d3b">the carrier card. Its parts face the processor</text>
+  </g>
+</svg>

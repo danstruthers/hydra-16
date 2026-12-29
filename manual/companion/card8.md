@@ -30,7 +30,7 @@ A byte is two hex digits: `$A5` is `1010 0101`, which is 10 × 16 + 5 = 165.
 | 2^16 | 65,536 | $10000 | 64K: all the 65C02 can see at once |
 | 2^20 | 1,048,576 | $100000 | 1 MB |
 
-### Writing a number in a base (Chapter 18)
+### Writing a number in a base (Chapter 20)
 
 | Written | Where | Means |
 |---|---|---|
@@ -49,7 +49,7 @@ A byte is two hex digits: `$A5` is `1010 0101`, which is 10 × 16 + 5 = 165.
 
 A small letter's code is its capital's plus 32. A digit's code is the digit plus 48.
 
-### The Hydra's memory, as the 65C02 sees it (section 7.2)
+### The Hydra's memory, as the 65C02 sees it (section 9.2)
 
 | Addresses | What's there | Chosen by |
 |---|---|---|

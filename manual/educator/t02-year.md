@@ -72,7 +72,7 @@ different", below.
 | 6 | The electrolytic capacitors and the fuses. The memory slots begun | Lab 5 | Lab 5 extras |
 | 7 | The memory slots, and the serial and audio sockets. The six slots begun | Lab 7 | Lab 7's challenge. Reading for Lab 6 |
 | 8 | The slots, the power connector and the battery holder finished. Inspect, and clean | Lab 6 | Lab 6 extras |
-| 9 | The carrier card soldered | Lab 9 | The chips programmed, team by team (section 4.4). Reading for Lab 10 |
+| 9 | The carrier card soldered | Lab 9 | The chips programmed, team by team (Unit 2; Chapter 4). Reading for Lab 10 |
 | 10 | **The first power test**, with you there. The chips begun | Lab 10 | Lab 10 extras |
 | 11 | The chips finished, the battery and the memory card. A spare shift | Lab 15 | Project 4, lesson 1 |
 | 12 | **The first switch-on**, with you there | Lab 12 | Project 4, lesson 2. The first quiz paper |
@@ -80,11 +80,12 @@ different", below.
 
 * **The order of the labs** follows what each one needs, not its number. Lab 8 waits until the team has two seats, and
   Lab 11 until it has a real SD card.
-* **The Vera X's carrier card** has its own guide, in the project's files: `board/HydraVeraXCard/BUILD.md`. Print one
-  for each team. Solder the card in week 9, but don't put it in the Hydra until the Hydra works without it.
-* **Programming the chips** needs no iron, so it's a job for a pair at the PC. One programmer serves two teams. Check
-  the settings on the screen yourself before anyone presses the button on the carrier card's ATtiny861. A wrong setting
-  there can leave the chip dead to an ordinary programmer.
+* **The Vera X's carrier card** is the manual's Chapter 7, and the Build Log's Unit 7. Solder the card in week 9, but
+  don't put it in the Hydra until the Hydra works without it.
+* **Programming the chips** needs no iron and no board, so it's a job for a pair at the PC, and a team that's ahead can
+  do it in any week before. One programmer serves two teams. Each pair needs about a shift. Check the settings on the
+  screen yourself before anyone presses the button on the carrier card's ATtiny861. A wrong setting there can leave the
+  chip dead to an ordinary programmer.
 * **The teams drift apart.** That's normal, and Topic 6 says what to do about it. Don't hold lesson 1 back for a slow
   board, because lesson 1 doesn't need one.
 
@@ -97,7 +98,7 @@ again. A workshop counts as two lessons.
 
 | Week | Workshop | Lesson 1 | Lesson 2 |
 |---|---|---|---|
-| 14 | The SD card module on J18 (section 14.2). The keyboard and the mouse. `hwtest`, on every Hydra | Lab 8. Read section 6.12 first | **Moving in** (below) |
+| 14 | The SD card module on J18 (section 16.2). The keyboard and the mouse. `hwtest`, on every Hydra | Lab 8. Read section 8.12 first | **Moving in** (below) |
 | 15 | Faults. If your Hydra works: Project 4 finished on it | Lab 11, and the first weekly copy | Faults, and catch-up |
 | 16 | Faults. If your Hydra works: Project 3 | Lab 13 | Lab 13 extras. Faults |
 | 17 | Lab 14 and its extras, with a real LED | Lab 20 | Lab 20 extras |
@@ -126,7 +127,7 @@ one across. Then put up the sheet for the wall, and do the end-of-lesson routine
 closes for snow. These weeks are for that. If you don't need them, let each team choose:
 
 * **a second language**: Lab 17 and Project 2 for HyForth, or Labs 18 and 19 and then Project 9 or 10 for hylang;
-* **the grid**: two teams make pages, and read each other's (Chapter 26). It makes a fine showcase;
+* **the grid**: two teams make pages, and read each other's (Chapter 28). It makes a fine showcase;
 * **an early start on Project 11.**
 
 **A team whose Hydra doesn't work yet** does the same lessons on its PC, with the emulator, or on the class's spare
@@ -217,7 +218,7 @@ Topic 3 has the full kit list for a Hydra, and Part Four has it as a form to tic
 * for each team, a small powered speaker, or two pairs of headphones and a splitter;
 * for each team: four LEDs (one for Lab 14, and a red, an amber and a green), four 2.2K resistors, and wire;
 * a Student Companion for each student (223 pages), or each part as it's needed;
-* one *Team Build Log* (37 pages) and one carrier card guide for each team, kept with the Hydra;
+* one *Team Build Log* (45 pages) for each team, kept with the Hydra;
 * one manual for each team at least, on paper, because the Navigator reads from it.
 
 <div class="pagebreak"></div>
@@ -241,30 +242,30 @@ this table always give the same lessons and reading.
 |---|---|---|---|---|---|
 | 1 Meet the Computer | 1 | 1 | Ch 1 | The manual's Figure 1-1 or a real board to look at, and a Hydra or an emulator for the last part |  |
 | 2 A Hydra on Your PC | 1 | 1 | 2.1, 2.2 | A PC with a web browser, and the emulator's page, `hydra-16.html` |  |
-| 3 First Steps | 2 | 2 | Ch 6 | A Hydra at its `/>` prompt | 2 |
-| 4 From Power to Prompt | 1 | 2 | 7.1-7.3, 7.5 (dip into 7.4 for the messages) | A Hydra at its prompt | 3 |
-| 5 Talking to the Shell | 1 | 2 | 8.1-8.10 | A Hydra at its prompt | 3 |
-| 6 Scripts | 1 | 2 | 8.11-8.14, 9.7 | A Hydra | 5 |
-| 7 The Tree of Files | 1 | 1 | Ch 9 | A Hydra at its `/>` prompt | 3 |
-| 8 Two Consoles, and Windows | 1 | 1 | 16.2, 10.1-10.4, 10.7, 10.8 | A Hydra with a Vera X, on a terminal at least 80 columns wide | 4 |
-| 9 A Command Hunt | 1 | 1 | Ch 11 | A Hydra, and the manual open at Chapter 11 | 5 |
-| 10 Devices Are Files | 1 | 2 | Ch 12; 13.4, 13.6, 13.7 | A Hydra at its `/>` prompt | 7 |
-| 11 Disks | 1 | 1 | Ch 14 | A Hydra with an SD card (the emulator has one), and the PC tool with a folder for step 7 (section 5.2) | 7 |
-| 12 Sound | 1 | 2 | 15.1, 15.2, 15.4, 15.6, 15.7 | A Hydra with headphones or a speaker | 3 |
-| 13 Pictures | 1 | 2 | 16.1-16.4 | A Hydra with a Vera X | 3 |
-| 14 Pins, and the System's Own Files | 1 | 2 | 17.1, 17.2, 17.5, 17.7, 17.8 | A real Hydra, an LED, a 2.2K resistor and three wires for Part A | 10 |
-| 15 Numbers and Bases | 1 | 1 | 18.1-18.4, 18.7 | A Hydra | 1 and 3 |
-| 16 HyForth: The Stack | 1 | 2 | 19.1-19.6 | A Hydra at its `/>` prompt | 3 |
-| 17 HyForth: Decisions, Loops and Programs | 1 | 2 | 19.7-19.17 | A Hydra | 16 |
-| 18 hylang: Expressions and Functions | 1 | 2 | 21.1-21.5 | A Hydra | 3 |
-| 19 hylang: Lists, Decisions and Programs | 1 | 2 | 21.6-21.16 | A Hydra | 18 |
-| 20 HyBASIC: First Programs | 1 | 2 | 23.1-23.8 | A Hydra | 3 |
-| 21 HyBASIC: Bigger Programs | 1 | 2 | 23.8-23.14 | A Hydra | 20 |
-| 22 Your Language Meets the Hydra | 1 | 2 | Ch 20, 22 or 24 | A Hydra, with sound for the extra steps, and a Vera X for step 8 | 12, and 17, 19 or 21 for your language |
-| 23 Three Languages | 1 | 2 | Ch 25 | A Hydra, and the Learning chapter of at least one language behind you | 17, 19 or 21 |
-| 24 The 65C02, on Paper | 1 | 2 | Ch 27 | A pencil, the manual, and Appendix D | 1 and 15 |
-| 25 Your First Machine Code | 1 | 2 | 28.1-28.9, 28.18 | A Hydra | 24 |
-| 26 Taking Programs Apart | 1 | 2 | 29.1-29.3; 30.1-30.7 | A Hydra, and `stars.s` from Lab 25 | 25 |
+| 3 First Steps | 2 | 2 | Ch 8 | A Hydra at its `/>` prompt | 2 |
+| 4 From Power to Prompt | 1 | 2 | 9.1-9.3, 7.5 (dip into 7.4 for the messages) | A Hydra at its prompt | 3 |
+| 5 Talking to the Shell | 1 | 2 | 10.1-10.10 | A Hydra at its prompt | 3 |
+| 6 Scripts | 1 | 2 | 10.11-10.14, 11.7 | A Hydra | 5 |
+| 7 The Tree of Files | 1 | 1 | Ch 11 | A Hydra at its `/>` prompt | 3 |
+| 8 Two Consoles, and Windows | 1 | 1 | 18.2, 12.1-12.4, 12.7, 12.8 | A Hydra with a Vera X, on a terminal at least 80 columns wide | 4 |
+| 9 A Command Hunt | 1 | 1 | Ch 13 | A Hydra, and the manual open at Chapter 13 | 5 |
+| 10 Devices Are Files | 1 | 2 | Ch 14; 15.4, 15.6, 13.7 | A Hydra at its `/>` prompt | 7 |
+| 11 Disks | 1 | 1 | Ch 16 | A Hydra with an SD card (the emulator has one), and the PC tool with a folder for step 7 (section 6.2) | 7 |
+| 12 Sound | 1 | 2 | 17.1, 17.2, 17.4, 17.6, 17.7 | A Hydra with headphones or a speaker | 3 |
+| 13 Pictures | 1 | 2 | 18.1-18.4 | A Hydra with a Vera X | 3 |
+| 14 Pins, and the System's Own Files | 1 | 2 | 19.1, 19.2, 19.5, 19.7, 19.8 | A real Hydra, an LED, a 2.2K resistor and three wires for Part A | 10 |
+| 15 Numbers and Bases | 1 | 1 | 20.1-20.4, 20.7 | A Hydra | 1 and 3 |
+| 16 HyForth: The Stack | 1 | 2 | 21.1-21.6 | A Hydra at its `/>` prompt | 3 |
+| 17 HyForth: Decisions, Loops and Programs | 1 | 2 | 21.7-21.17 | A Hydra | 16 |
+| 18 hylang: Expressions and Functions | 1 | 2 | 23.1-23.5 | A Hydra | 3 |
+| 19 hylang: Lists, Decisions and Programs | 1 | 2 | 23.6-23.16 | A Hydra | 18 |
+| 20 HyBASIC: First Programs | 1 | 2 | 25.1-25.8 | A Hydra | 3 |
+| 21 HyBASIC: Bigger Programs | 1 | 2 | 25.8-25.14 | A Hydra | 20 |
+| 22 Your Language Meets the Hydra | 1 | 2 | Ch 22, 24 or 26 | A Hydra, with sound for the extra steps, and a Vera X for step 8 | 12, and 17, 19 or 21 for your language |
+| 23 Three Languages | 1 | 2 | Ch 27 | A Hydra, and the Learning chapter of at least one language behind you | 17, 19 or 21 |
+| 24 The 65C02, on Paper | 1 | 2 | Ch 29 | A pencil, the manual, and Appendix D | 1 and 15 |
+| 25 Your First Machine Code | 1 | 2 | 30.1-30.9, 28.18 | A Hydra | 24 |
+| 26 Taking Programs Apart | 1 | 2 | 31.1-31.3; 32.1-32.7 | A Hydra, and `stars.s` from Lab 25 | 25 |
 | **Total** | **27** | **45** | | | |
 
 Every lab's core is one lesson, except Lab 3's, which is two, so the cores come to 27 lessons. Of the 26 labs, 18 have extra steps, for a second lesson where a course has time. With all of them, the labs come to 45 lessons.
@@ -308,13 +309,13 @@ from the first joint to a picture on the screen. Topic 6 has the sums.
 
 | Section | Each skill, and where it's earned |
 |---|---|
-| Building | 1 Working safely: Unit 1, and every bench session. 2 Reading values: Unit 1. 3 Good joints: Unit 1's practice, and Unit 2. 4 Repairing a bridge: Unit 1's practice. 5 Fitting a chip: Unit 3. 6 Measuring: Unit 3's power test. 7 Finding a fault: Unit 5 |
+| Building | 1 Working safely: Unit 1, and every bench session. 2 Reading values: Unit 1. 3 Good joints: Unit 1's practice, and Unit 3. 4 Repairing a bridge: Unit 1's practice. 5 Fitting a chip: Unit 4. 6 Measuring: Unit 4's power test. 7 Finding a fault: Unit 6 |
 | Using the Hydra | 1 Starting it: Lab 2. 2 Typing and fixing, 3 stopping and getting out, and 5 making and removing files: Lab 3. 4 Finding my way: Lab 7. 6 Keeping work safe: Labs 3 and 11. 7 Windows: Lab 8. 8 Looking a command up: Lab 9. 9 Pipes and output to a file: Lab 5. 10 A script as a command: Lab 6's extra steps, or Project 4. 11 Background programs: Lab 4, or Project 5 |
 | Devices | 1 A control file, and 6 colours by escape sequence: Lab 10. 2 Checking a disk: Lab 11. 3 A tune: Lab 12's extra steps, or Project 3. 4 A picture: Lab 13. 5 A pin and an LED: Lab 14's Part A, or Project 6 |
 | Programming | 1 Binary and hex: Labs 1 and 15. 2 HyBASIC: Lab 20, or Projects 1 and 8. 3 HyForth: Labs 16 and 17, or Project 2. 4 hylang: Labs 18 and 19, or Projects 9 and 10. 5 A loop, a decision and a variable, and 6 a program in a file: Lab 17, 19 or 21. 7 Waiting for a key and a time at once: Lab 22's extra steps, or Project 10. 8 Reading another language: Lab 23. 9 Testing small parts: Lab 17, or any project. 10 Explaining my program: any project's interview (Topic 7) |
 | Machine language | 1 Registers and flags, and 2 following a program by hand: Lab 24. 3 Writing and assembling: Lab 25, or Project 7. 4 A disassembly, and 5 the debugger: Lab 26 |
-| Understanding | 1 The processor, memory and bus: Lab 1. 2 Several programs at once: Labs 4 and 8. 3 What an operating system is for: Labs 4 and 10, and Chapter 7's opening. 4 Everything is a file: Labs 10 and 14. 5 Why languages differ: Lab 23. 6 From switch-on to prompt: Lab 4 |
-| Finished | I built a Hydra-16: Unit 5's signed first switch-on. I finished the labs of my course: the labs in your plan, which you tell the class. I finished a project of my own: any project with its "Seen running by" line signed, or Project 11 |
+| Understanding | 1 The processor, memory and bus: Lab 1. 2 Several programs at once: Labs 4 and 8. 3 What an operating system is for: Labs 4 and 10, and Chapter 9's opening. 4 Everything is a file: Labs 10 and 14. 5 Why languages differ: Lab 23. 6 From switch-on to prompt: Lab 4 |
+| Finished | I built a Hydra-16: Unit 6's signed first switch-on. I finished the labs of my course: the labs in your plan, which you tell the class. I finished a project of my own: any project with its "Seen running by" line signed, or Project 11 |
 
 Three skills, Using 10, Devices 3 and Programming 7, are in a lab's extra steps. A class that does only the cores earns
 them through Project 4, Project 3 and Project 10. The Companion's Passport shows each student the same places, beside

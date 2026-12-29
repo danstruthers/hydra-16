@@ -32,7 +32,7 @@ Hydra to time it. While you time it, nobody at the other seat runs anything.
 There are two ways in. Take the HyBASIC route if you've done Lab 21, or the HyForth route if you've done Lab 17.
 Both race the same routine, and the questions after them fit both.
 
-**The HyBASIC route.** A HyBASIC program can hold assembly language between `ASM` and `END ASM`, as section 28.20
+**The HyBASIC route.** A HyBASIC program can hold assembly language between `ASM` and `END ASM`, as section 30.20
 shows. This program counts to ten thousand twice, once in HyBASIC and once in machine code. Type it into
 `fast.bas`, in your own directory.
 
@@ -76,7 +76,7 @@ Machine code counted to 10000 in 0.025 seconds
 ```
 
 **The HyForth route.** HyForth can't hold assembly language. But it can load machine code from a file, and call it
-with `sys`, as section 28.21 shows. So the routine goes in a file of its own. Type it into `count.s`:
+with `sys`, as section 30.21 shows. So the routine goes in a file of its own. Type it into `count.s`:
 
 <!-- listing samples/count.s -->
 
@@ -125,7 +125,7 @@ load-code  forth-race  code-race
 ```
 
 Stay in your own directory, because `fast.fs` looks for `count` in the directory you're in. `as -b` makes `count`. It
-holds only the routine's bytes, with no header, as section 28.17 explains. HyForth measures time in **ticks**, and
+holds only the routine's bytes, with no header, as section 30.17 explains. HyForth measures time in **ticks**, and
 there are 200 in a second.
 
 <!-- session
@@ -176,9 +176,9 @@ works, and write its owner's initials beside it.
 
 | ☐ | Change |
 |---|---|
-| ☐ | Count to 30,000 in both. Predict both times first. Why not 50,000 in HyForth? Section 19.3 has a clue |
+| ☐ | Count to 30,000 in both. Predict both times first. Why not 50,000 in HyForth? Section 21.3 has a clue |
 | ☐ | Pass the number to count to *into* the routine. `CALL ASM count, 0, LOW, HIGH` puts values in X and Y, and so does `code 0 low high sys`. In HyForth the routine has nowhere to keep the number, so count *down* from it to 0 instead |
-| ☐ | Write a routine that prints a row of *X* stars, and use it to draw a triangle. Section 28.20 has one |
+| ☐ | Write a routine that prints a row of *X* stars, and use it to draw a triangle. Section 30.20 has one |
 | ☐ | Write a routine that adds up the numbers 1 to *X* in A, and check it against HyBASIC or HyForth for X = 10 |
 | ☐ | Find the biggest X that routine gets right. What goes wrong after that, and which flag would tell you? |
 | ☐ | My own idea: |
@@ -187,7 +187,7 @@ works, and write its owner's initials beside it.
 
 <div class="write l8"></div>
 
-> **CHALLENGE:** ★ In the race in section 25.6, HyForth took about a tenth of a second for this job, and machine
+> **CHALLENGE:** ★ In the race in section 27.6, HyForth took about a tenth of a second for this job, and machine
 > code is faster still. But the HyBASIC loop took seconds to *write*, and the routine took much longer. For each of
 > these, say which you'd use, and why:
 >

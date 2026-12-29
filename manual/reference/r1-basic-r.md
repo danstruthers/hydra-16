@@ -578,7 +578,7 @@ SCREEN n
 
 #### Description
 
-Graphics need a Vera X card (Chapter 16). In a graphics mode the screen has a **bitmap**, a grid of pixels
+Graphics need a Vera X card (Chapter 18). In a graphics mode the screen has a **bitmap**, a grid of pixels
 each holding a colour number, with the console's text shown over it. The drawing statements change the bitmap,
 and `PRINT` goes on writing text as before.
 
@@ -607,7 +607,7 @@ The mode numbers are QuickBASIC's for the nearest thing each mode is.
 
 #### Notes
 
-The drawing is done by the screen's driver, to which HyBASIC writes commands (`/dev/vid/draw`, section 16.4).
+The drawing is done by the screen's driver, to which HyBASIC writes commands (`/dev/vid/draw`, section 18.4).
 A program in another language, or the shell, can draw on the same bitmap by the same route.
 
 #### See also
@@ -848,7 +848,7 @@ SHELL [line$]
 #### Arguments
 
 *line$*
-: A string expression: a line as it would be typed at rc's prompt (Chapter 8). It can be anything rc accepts:
+: A string expression: a line as it would be typed at rc's prompt (Chapter 10). It can be anything rc accepts:
   a program and its arguments, a pipeline, several commands.
 
 #### Description
@@ -1015,7 +1015,7 @@ It lets a `SUB` say what it has done, or how far it is, without knowing what the
 
 #### See also
 
-`ON SIGNAL`, `EVENT$`, `SUB`; section 24.9.
+`ON SIGNAL`, `EVENT$`, `SUB`; section 26.9.
 
 #### Example
 
@@ -1052,7 +1052,8 @@ SIN(x)
 The sine of *x*, from −1 to 1. `SIN(0)` is the integer 0. Any other result is a decimal, correct to the number
 of significant digits that `DIGITS` has set (12 unless it has been changed).
 
-For a complex *x*, the principal value, as mathematics defines it (Chapter 18 of the manual): `SIN(a + bi)` is sin *a* cosh *b* + i cos *a* sinh *b*, each part correctly rounded.
+For a complex *x*, the principal value, as mathematics defines it (Chapter 20 of the manual): `SIN(a + bi)` is sin *a*
+cosh *b* + i cos *a* sinh *b*, each part correctly rounded.
 
 #### Errors
 
@@ -1153,20 +1154,20 @@ SOUND command$
 #### Arguments
 
 *channel*
-: A numeric expression: one of the sound driver's channels (section 15.1).
+: A numeric expression: one of the sound driver's channels (section 17.1).
 
 *note*
 : A numeric expression: the note's number. 60 is middle C and each step is a semitone, so 69 is the A above it
-  (section 15.2). If it is left out, the channel's note is turned off.
+  (section 17.2). If it is left out, the channel's note is turned off.
 
 *patch*
-: A numeric expression: the instrument to give the channel first (section 15.4).
+: A numeric expression: the instrument to give the channel first (section 17.4).
 
 *volume*
 : A numeric expression: the channel's volume, set before the note starts. It can be given only after a patch.
 
 *command$*
-: A string expression: a line for the sound driver, as it would be written to `/dev/sndctl` (section 15.3):
+: A string expression: a line for the sound driver, as it would be written to `/dev/sndctl` (section 17.3):
   `"volume 150"`, `"pan 0 left"`.
 
 #### Description
@@ -1504,7 +1505,7 @@ STR$(x [, base$])
 : A numeric expression of any kind.
 
 *base$*
-: A string expression: a base string (section 18.4), `"x"` for hex, `"b"` for binary.
+: A string expression: a base string (section 20.4), `"x"` for hex, `"b"` for binary.
 
 #### Result
 
@@ -1773,7 +1774,7 @@ BYE [n]
 HyBASIC ends, from a program or from the prompt, and control returns to whatever started it, usually a shell.
 Open files are closed. The program in memory is lost unless it has been saved; there is no question first.
 
-The exit code is what the shell sees as the command's status (section 8.9): 0 is success, and anything else a
+The exit code is what the shell sees as the command's status (section 10.9): 0 is success, and anything else a
 failure of the program's own choosing. That's for a program run by its name, as `basic prog.bas`: leaving HyBASIC's
 prompt always gives 0, whatever *n* is.
 
@@ -1821,7 +1822,8 @@ TAN(x)
 The tangent of *x*. `TAN(0)` is the integer 0. Any other result is a decimal, correct to the number of
 significant digits that `DIGITS` has set (12 unless it has been changed).
 
-For a complex *x*, the principal value, as mathematics defines it (Chapter 18 of the manual): `SIN(x) / COS(x)`, each part correctly rounded.
+For a complex *x*, the principal value, as mathematics defines it (Chapter 20 of the manual): `SIN(x) / COS(x)`, each
+part correctly rounded.
 
 #### Errors
 

@@ -10,7 +10,7 @@ Each lab starts with what you'll be able to do by the end, and the words to know
 each skill comes from. A **challenge** is for when the rest was easy.
 
 **How a team does a lab.** Every sheet has a **Your team** box, which says how to share the lab out. Most labs use one
-of two ways. Section 6.12 and Card 10 explain both:
+of two ways. Section 8.12 and Card 10 explain both:
 
 * **Four jobs**: Screen, PC, Navigator and Recorder. Change jobs at every numbered step.
 * **A pair at each seat**: one types. The other reads, checks and writes. Swap at every step.

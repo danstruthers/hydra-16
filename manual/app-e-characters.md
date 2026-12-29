@@ -13,7 +13,7 @@ same, and in HyBASIC, `ASC("A")` and `CHR$(65)`.
 The codes from 0 to 31, and 127, aren't printed. They're **control characters**, which tell a terminal to do
 something. You type one by holding <kbd>CTRL</kbd> and pressing the key in the Key column, so
 <kbd>CTRL</kbd>-<kbd>C</kbd> is code 3. The last column says what the Hydra's console does when a program prints
-each one (Chapter 13). Where it says "Typed", it's what the console does when you type the key.
+each one (Chapter 15). Where it says "Typed", it's what the console does when you type the key.
 
 | Dec | Hex | Name | Key | What the console does |
 |---|---|---|---|---|
@@ -44,14 +44,14 @@ each one (Chapter 13). Where it says "Typed", it's what the console does when yo
 | 24 | $18 | CAN | <kbd>CTRL</kbd>-<kbd>X</kbd> | Cancels an escape sequence |
 | 25 | $19 | EM | <kbd>CTRL</kbd>-<kbd>Y</kbd> | |
 | 26 | $1A | SUB | <kbd>CTRL</kbd>-<kbd>Z</kbd> | Cancels an escape sequence |
-| 27 | $1B | ESC | <kbd>CTRL</kbd>-<kbd>[</kbd>, <kbd>ESC</kbd> | Starts an escape sequence (section 13.7) |
+| 27 | $1B | ESC | <kbd>CTRL</kbd>-<kbd>[</kbd>, <kbd>ESC</kbd> | Starts an escape sequence (section 15.7) |
 | 28 | $1C | FS | <kbd>CTRL</kbd>-<kbd>\\</kbd> | Typed: the `kill` note, to the programs in the window |
-| 29 | $1D | GS | <kbd>CTRL</kbd>-<kbd>]</kbd> | Typed: the windows' key (Chapter 10) |
+| 29 | $1D | GS | <kbd>CTRL</kbd>-<kbd>]</kbd> | Typed: the windows' key (Chapter 12) |
 | 30 | $1E | RS | <kbd>CTRL</kbd>-<kbd>^</kbd> | |
 | 31 | $1F | US | <kbd>CTRL</kbd>-<kbd>_</kbd> | |
 | 127 | $7F | DEL | <kbd>BACKSPACE</kbd> (on some keyboards) | Typed: rubs out the character before the cursor |
 
-Programs that read keys one at a time (in raw mode, section 13.3) get every code as it's typed, and decide for
+Programs that read keys one at a time (in raw mode, section 15.3) get every code as it's typed, and decide for
 themselves what to do with it. `edit`, for one, uses many of them.
 
 ## E.2 ASCII
@@ -132,7 +132,7 @@ for it. ISO-8859-15 differs from the older ISO-8859-1 (Latin-1) in eight codes: 
 
 ## E.4 The DEC Special Graphics
 
-`ESC (0` switches the console to the **DEC Special Graphics** (section 13.7), and `ESC (B` switches it back to ASCII.
+`ESC (0` switches the console to the **DEC Special Graphics** (section 15.7), and `ESC (B` switches it back to ASCII.
 While it's on, the codes from 95 to 126 draw these instead:
 
 | Code | Typed | Draws | Code | Typed | Draws | Code | Typed | Draws | Code | Typed | Draws |
@@ -160,7 +160,7 @@ from 128 to 159:
 </figure>
 
 The ROM disk has a second font, **CP437**, with the IBM PC's characters. It has more lines and blocks for drawing,
-and Greek letters and math signs. `cat /lib/font/cp437 >/dev/vid/font` loads it (section 16.5), and
+and Greek letters and math signs. `cat /lib/font/cp437 >/dev/vid/font` loads it (section 18.5), and
 `cat /lib/font/iso8859-15 >/dev/vid/font` puts the console's back.
 
 <figure>

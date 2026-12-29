@@ -15,7 +15,7 @@ takes, what goes wrong, how to keep a room safe, and how to tell whether anyone 
 | **The Team Build Log** | One for each Hydra that's being built | A record of who fitted and checked each part, the measurements, the fault diary and the shifts. |
 | **The Educator's Course Guide** | You | Course plans, notes on each lesson, safety, assessment, and the answers. |
 
-When this guide says "Chapter 6" or "section 6.4", it means the manual's. Labs, projects and cards, such as Lab 3 or
+When this guide says "Chapter 8" or "section 8.4", it means the manual's. Labs, projects and cards, such as Lab 3 or
 Card 5, are the Companion's. Units are the Team Build Log's. This guide's own chapters are called **Topics**. Part
 Four, Pages to Copy, lists every page in the workbooks and this guide that is meant for copying, and says how to print
 any one of them on its own.
@@ -27,7 +27,7 @@ a chapter ahead of a class. But do these three things before the first lesson:
 
 1. **Do Labs 1 to 3 yourself**, on the same computers the students will use. They take four lessons in class, and
    less time alone. You'll meet every snag the students will.
-2. **Read the manual's Chapter 6** properly. Everything else stands on it.
+2. **Read the manual's Chapter 8** properly. Everything else stands on it.
 3. **Decide how the Hydra will be in the room**: emulated, built already, or built by the class. That decision
    shapes everything else, and Topic 3 compares the three.
 

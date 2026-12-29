@@ -26,7 +26,7 @@ can be made from each language:
   arguments. A call that fails is an error carrying the system's message.
 * **HyForth**, after `lib hydra`, has a word of the same name. It takes the call's inputs from the stack in the
   order the entry lists them, the first deepest, and leaves the results, with an *ior* on top if the call can
-  fail. A path is passed as the address of a zero-terminated string, which `>z` makes (section 20.9).
+  fail. A path is passed as the address of a zero-terminated string, which `>z` makes (section 22.9).
 * **HyBASIC** has `SYS "NAME" [, a [, x [, y]]]`, which sets A, X and Y. Arguments that go in the call
   registers must be put there with `POKE` first (r0 is at addresses 2 and 3, r1 at 4 and 5, and so on), and the
   results are read with `RREG` and `PEEK`.
@@ -1822,9 +1822,9 @@ C = 0, and A = the file descriptor: a number from 0 to 15, the lowest one the ta
 1. The path is made absolute and clean. One that doesn't start with `/` (or with `#`, a device's own name) has
    the task's current directory put before it; then `.` elements and doubled slashes are removed, and each `..`
    removes the element before it. The result may be at most 127 bytes (`PATH_MAX`).
-2. The path is looked up in the task's namespace (section 9.5). Where a directory is a union of several (section 9.7), each
-   member is tried in turn, and the first that has the name is the one opened. A member whose device has gone is
-   passed over as if it didn't have the name.
+2. The path is looked up in the task's namespace (section 11.5). Where a directory is a union of several (section
+   11.7), each member is tried in turn, and the first that has the name is the one opened. A member whose device has
+   gone is passed over as if it didn't have the name.
 3. The device's driver is asked to open the file in the mode given. If it refuses, its error is the call's.
 4. The descriptor is set to the file, at offset 0.
 

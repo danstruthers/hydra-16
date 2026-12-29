@@ -1,11 +1,12 @@
 # Appendix I. Parts and Board Diagrams
 
-This appendix lists every part of the Hydra-16 (board revision 2.0A) and its memory card, in the order Chapter 4
-fits them, with a box to tick as each one goes in. Then it says what each chip does, and shows where every part is.
+This appendix lists every part of the Hydra-16 (board revision 2.0A), its memory card and its Vera X card, in the order
+Chapter 5 fits them, with a box to tick as each one goes in. Then it says what each chip does, and shows where every
+part is.
 
 ## I.1 The main board's parts
 
-**Resistors** (Chapter 4, step 1):
+**Resistors** (Chapter 5, step 1):
 
 | ☐ | Parts | Value | Code |
 |---|---|---|---|
@@ -34,7 +35,7 @@ fits them, with a box to tick as each one goes in. Then it says what each chip d
 | ☐ | C4, C7, C8, C9, C10 | 1 µF | 105 |
 | ☐ | C49 | 4.7 µF | 475 |
 
-**Sockets** (step 3), and the chips that go in them (section 4.5):
+**Sockets** (step 3), and the chips that go in them (section 5.5):
 
 | ☐ | Place | Socket | Chip |
 |---|---|---|---|
@@ -103,7 +104,7 @@ one of 28 (wide), nine of 32 (wide), two of 40 (wide), and one PLCC-32.
 The electrolytic capacitors must be rated for 16 V or more, and the six on the 12-volt supplies, C53, C56, C79, C80,
 C95 and C97, for 25 V.
 
-**Jumpers** (section 4.6): fit one on J4 across pins 1 and 2, and one on J5. J8 and J9 get none.
+**Jumpers** (section 5.6): fit one on J4 across pins 1 and 2, and one on J5. J8 and J9 get none.
 
 In all, the main board has 220 parts and 2,133 soldered joints. Every one of them goes through a hole, so there's
 nothing surface-mount on it.
@@ -112,7 +113,7 @@ nothing surface-mount on it.
 
 | Chips | Part | Its job |
 |---|---|---|
-| U1 | W65C02S | The processor (Chapter 27) |
+| U1 | W65C02S | The processor (Chapter 29) |
 | U2 | 65C22 VIA | The tick (its timer), the SPI bus, the I2C bus, and the I/O header J27 |
 | U3 | 65C51 ACIA | The serial port |
 | U4 | 74F138 | Chooses one of the eight SPI devices, on J18 to J25 |
@@ -146,7 +147,7 @@ nothing surface-mount on it.
 
 ## I.3 The memory card
 
-The memory card (Figure 4-7) comes ready-made, so there's nothing on it to solder: tick it off when it arrives.
+The memory card (Figure 5-7) comes ready-made, so there's nothing on it to solder: tick it off when it arrives.
 
 | ☐ | Parts | What |
 |---|---|---|
@@ -159,12 +160,45 @@ The memory card (Figure 4-7) comes ready-made, so there's nothing on it to solde
 In memory slot 0, U1 is the shared RAM, and U2, U3 and U4 are RAM modules 0, 1 and 2. In memory slots 1 to 3, a
 card's four chips are four more modules.
 
-## I.4 The board
+## I.4 The Vera X's carrier card
+
+These are the parts of the card you build in Chapter 7, in the order of its steps. Tick each one as it goes in.
+
+| ☐ | Parts | What | Which way round |
+|---|---|---|---|
+| ☐ | R1, R2 | 10 kΩ resistors (103) | Either |
+| ☐ | R3 | 22 kΩ resistor (223) | Either |
+| ☐ | R4, R5 | 1 kΩ resistors (102) | Either |
+| ☐ | R6, R7 | 0 Ω links | Either |
+| ☐ | D1, D2, D3 | BAT85 diodes | The band to the square pad, **K** |
+| ☐ | RN1 | 2.2 kΩ network (222), 5 pins | The dot to the square pad |
+| ☐ | U1, U2, U3 | Sockets with 16, 14 and 20 pins | The notch to the left |
+| ☐ | C2 to C6, C11 | 100 nF ceramic capacitors (104) | Either |
+| ☐ | C7 | 1 µF ceramic capacitor (105), with its leads 2.5 mm apart | Either |
+| ☐ | D8, D9 | 3 mm LEDs, green and yellow | The short leg to the square pad |
+| ☐ | J5, J6 | Pin headers, 2 rows of 3 | Either |
+| ☐ | JP1 to JP4 | Pin headers, 2 pins | Either |
+| ☐ | J2 | Pin header, 2 rows of 13 | Either, but perfectly straight |
+| ☐ | C1 | 100 µF, 16 V electrolytic capacitor (107) | Plus to the square pad |
+| ☐ | C10 | 10 µF, 16 V electrolytic capacitor (106) | Plus to the square pad |
+| ☐ | C8, C9 | 10 µF non-polarized capacitors (106 NP) | Either |
+| ☐ | F1 | MF-RHT050 resettable fuse (0.5 A) | Either |
+| ☐ | J3, J4 | PS/2 sockets (6-pin mini-DIN, MD-60S) | They fit one way |
+
+**Its chips:** a 74AHCT138 (U1), a 74ACT00 (U2), and an ATtiny861A-PU or ATtiny861-20PU, programmed (U3, section 4.7).
+**One jumper** goes on J5, on the pair marked PWR. The places marked D4 to D7, J7, J8, R8 and R9 stay empty.
+
+In all, the card has 163 soldered joints.
+
+**For the module:** a VERA X 6.1 with its extended 2 by 13 socket, four M3 brass standoffs, 18 mm long and threaded at
+both ends, four M3 nylon washers, 1 mm thick, and eight M3 screws, 5 mm long, or 6 mm for the four under the card.
+
+## I.5 The board
 
 <figure>
 <img src="figures/board-parts.svg" alt="The Hydra-16's circuit board, every part named, coloured by kind">
 <figcaption>Figure I-1. Every part of the main board, by kind.</figcaption>
 </figure>
 
-Figure 1-1 shows the board by what its parts do, Figures 4-1 to 4-6 each step of building it, and Figure 4-7 the
+Figure 1-1 shows the board by what its parts do, Figures 5-1 to 5-6 each step of building it, and Figure 5-7 the
 memory card.

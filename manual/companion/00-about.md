@@ -3,7 +3,7 @@
 This is a book to write in. It goes with the *Hydra-16 User's and Builder's Manual*. The manual explains things,
 and this companion is where you do them and keep a record of what you did. Keep the two side by side.
 
-When this companion says "Chapter 6" or "section 6.4", it means that chapter or section of the manual. Read it
+When this companion says "Chapter 8" or "section 8.4", it means that chapter or section of the manual. Read it
 first, because the companion doesn't repeat what the manual says.
 
 ## What's in it

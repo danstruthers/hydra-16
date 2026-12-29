@@ -63,18 +63,18 @@ of computer words, and every system call. The index, at the very end, finds the 
 You can read this book from the first page to the last. Each chapter uses only what the chapters before it have
 explained. When it mentions something that a later chapter covers, it tells you enough to go on without it.
 
-But you don't have to read the parts in order. After Chapter 6, you know enough to go where you like:
+But you don't have to read the parts in order. After Chapter 8, you know enough to go where you like:
 
 | If you want to | Read |
 |---|---|
-| Try a Hydra today, on a PC | Chapters 1 and 2, then Chapter 6 |
-| Build one | Chapters 1 to 5, in order and carefully, then Chapter 6 |
-| Start programming as soon as you can | Chapters 2 and 6, then Part Four: Chapter 18, and the language you like |
+| Try a Hydra today, on a PC | Chapters 1 and 2, then Chapter 8 |
+| Build one | Chapters 1 to 7, in order and carefully, then Chapter 8 |
+| Start programming as soon as you can | Chapters 2 and 8, then Part Four: Chapter 20, and the language you like |
 | Understand how the machine and its system work | Parts Two and Three, in order |
-| Make sounds and pictures | Chapter 6, then Chapters 15 and 16, and the second chapter of your language in Part Four |
-| Program the processor itself | Chapter 6, a language from Part Four, then Part Five |
-| Share one Hydra with a team | Section 4.1's jobs for building it, and section 6.12's for using it, before your first lesson at the keyboard |
-| Learn it all, as a course | Every chapter in order. Chapter 11 and the long tables of Part Three are for looking things up. Read their openings, and come back when you need them |
+| Make sounds and pictures | Chapter 8, then Chapters 17 and 18, and the second chapter of your language in Part Four |
+| Program the processor itself | Chapter 8, a language from Part Four, then Part Five |
+| Share one Hydra with a team | Section 5.1's jobs for building it, and section 8.12's for using it, before your first lesson at the keyboard |
+| Learn it all, as a course | Every chapter in order. Chapter 13 and the long tables of Part Three are for looking things up. Read their openings, and come back when you need them |
 
 Each chapter opens with a box called **IN THIS CHAPTER**. It says what you'll be able to do by the end of the
 chapter, and what you need to know already.
@@ -120,7 +120,7 @@ It was always the same Hydra:
 | Vera X video card | One, in slot 0, with its keyboard and mouse |
 | Board | Revision 2.0A, at its full speed, 7.16 MHz |
 
-The examples were typed at the serial terminal, unless one says that it was typed at the Vera X's own screen. Chapter 5
+The examples were typed at the serial terminal, unless one says that it was typed at the Vera X's own screen. Chapter 6
 is different, because it's about switching on a new Hydra. There, the Vera X isn't in yet, and the clock isn't set.
 
 Your Hydra may not be the same, and then a few of its answers won't be the same either. That's not a mistake.
@@ -133,13 +133,13 @@ Here's what to expect:
 | **The terminal emulator**, as it comes | It has no Vera X (see the next row), and `date` shows today's date. |
 | **A Hydra with no Vera X** | The serial terminal's prompt comes by itself. `ps` lists three fewer tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. So a program you start is task 2 where the book has 3. |
 | **A real Hydra** with more memory cards | Each card adds four RAM modules. With two cards, `free` shows 896 KB for each task. |
-| **A real Hydra** whose clock isn't set | Its clock starts at midnight on January 1, 2000 each time it's switched on. Chapter 11 shows how to set it, under `date`. |
+| **A real Hydra** whose clock isn't set | Its clock starts at midnight on January 1, 2000 each time it's switched on. Chapter 13 shows how to set it, under `date`. |
 | **A 1.8C or 1.8D board** | These are earlier revisions of the board. Appendix L has everything that's different on them. |
-| **A real Hydra** with no SD card reader | There's no `/sd/0`. Read section 6.7 before you save anything. |
+| **A real Hydra** with no SD card reader | There's no `/sd/0`. Read section 8.7 before you save anything. |
 | Any Hydra | The numbers that count time are never quite the same twice. These are the `CPU` column of `ps`, and the seconds of `date`. |
 
 You can make an emulator into this book's Hydra. The web emulator is one already. Start the terminal emulator with
-`--vera --smc --view` (section 2.4). You don't have to do this, though. Only Chapter 16, and the parts of others that
+`--vera --smc --view` (section 2.4). You don't have to do this, though. Only Chapter 18, and the parts of others that
 draw pictures, need the Vera X.
 
 If your Hydra's answer is different in some other way, check that you typed exactly what the book shows. Spaces

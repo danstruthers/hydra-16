@@ -32,4 +32,4 @@ Change them for your class. Tick each line when it's ordered or booked, and agai
 | ☐ | ☐ | Practice kits | 24, and 2 | |
 | ☐ | ☐ | LEDs, 2.2K resistors, wire and push buttons (Lab 14 and Project 6) | 4, 4 and 1 a team | |
 | ☐ | ☐ | Squared paper (Lab 13); numbered cards (Lab 16); slips of paper (Lab 24) | A pack | |
-| ☐ | ☐ | Printed: a Companion each; for each team, a manual, a Team Build Log and the carrier card's guide | 24, and 6 of each | |
+| ☐ | ☐ | Printed: a Companion each; for each team, a manual and a Team Build Log | 24, and 6 of each | |

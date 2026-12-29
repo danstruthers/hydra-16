@@ -261,11 +261,11 @@ The evidence for each row is in the Team Build Log and the student's own logbook
 
 | Row | The evidence |
 |---|---|
-| Care and safety | Your own observation, the signed rules, and the signed power test in Unit 3 |
+| Care and safety | Your own observation, the signed rules, and the signed power test in Unit 4 |
 | Following the manual | The student's own practice board, their column in Unit 1's practice and parts tables, and the rows they initialled under "Fitted by" and "Checked by" in Units 2 and 3. A question at the bench, such as "What is this part for?" or "What would happen if it were in backwards?" |
-| Checking with the meter | The readings with their initials under "Measured by" in Unit 3. A question at the bench, such as "What did that test rule out?" |
-| Finding and fixing faults | The fault diary in Unit 5, whose "Who" column names them, and the student's logbook |
-| Keeping the log | The initials all through Units 1 to 5, the shift log, the student's own logbook, and your initials in its "Seen" column |
+| Checking with the meter | The readings with their initials under "Measured by" in Unit 4. A question at the bench, such as "What did that test rule out?" |
+| Finding and fixing faults | The fault diary in Unit 6, whose "Who" column names them, and the student's logbook |
+| Keeping the log | The initials all through Units 1 to 7, the shift log, the student's own logbook, and your initials in its "Seen" column |
 
 A board that starts the first time leaves no faults to find. Then mark that row from the repairs on the student's
 practice board in Unit 1, such as a bridge mended or a part taken out. Never mark a student down because the

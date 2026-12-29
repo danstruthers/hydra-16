@@ -394,7 +394,7 @@ Don't rewrite these:
 | 5 | Write "Sharing one Hydra", the pocket card and the end-of-lesson routine. **Done**, 28 December 2026: the manual's section 6.12 (and 4.1 for the bench), the Companion's Card 10, and the Guide's Topic 3 and its sheet for the wall. The sheets' steps still say `/sd/0/work`, which section 6.12 explains; step 6 changes them | No |
 | 6 | Split the Companion; redesign the labs and projects marked in section 7. **Done**, 28 December 2026: a fifth book, the Team Build Log (`manual/buildlog`), one for each Hydra, and every lab and project sheet written for a team of four. Left out: the log's units for the carrier card and for programming chips, and the lab on programming a GAL, which wait for step 8's chapter; and a new lab on the mouse, keyboard and sprites | No |
 | 7 | Redo the Guide's year, kit list, assessment and markbooks. **Done**, 29 December 2026: Topic 2 is one course, the year, for six teams of four, and the shorter courses are in a new Part Five. The kit list is one table for each team's Hydra. There's one markbook, by team, and new pages for the teams and for the school's IT staff. The mouse and sprites are a workshop in Topic 5. **The bench times are estimates**, for the pilot to correct. Left out: the shifts' sheets for the carrier card and the chips, which wait for step 8 | Timings |
-| 8 | Write the carrier card chapter, Route A and Route B, and chip programming | Draft first, then correct |
+| 8 | Write the carrier card chapter, Route A and Route B, and chip programming. **Drafted**, 29 December 2026: the manual's new Chapters 4 (Programming the Chips) and 7 (Building the Vera X Card), the two routes in section 5.1 and step 3, the Build Log's Units 2 and 7, and Appendix I's list of the carrier card's parts. The chapters after them moved on by one or two, so section numbers in this critique, and in the rows above, are the old ones. The bring-up starts with an empty card, which shows a backwards card before a chip can be hurt. Nothing in either chapter has been tried by a class or on a 2.0A board | Draft first, then correct |
 | 9 | Photographs, measured voltages, fault rows | Yes |
 | 10 | Try the books on four students who haven't seen a Hydra, then print | Yes |
 
@@ -408,7 +408,11 @@ Steps 2 to 6 can start now.
   2.0A, so your 1.8C can't answer it.
 * The voltage at every point that students will measure, with and without chips, on the supply you'll buy.
 * Real times for each step, on both routes if you can.
-* The programmer's exact screens and settings for all three kinds of chip.
+* The programmer's exact screens and settings for all three kinds of chip, for section 4.3 to 4.7. Above all, whether yours sets the
+  ATtiny861's extended fuse: the SMC firmware's authors say that some TL866 programmers don't.
+* The two resistances in Chapter 7: J2's pins 3 and 4 on the bare card, and U1's pins 16 and 8 on the finished one.
+* What a card in backwards really does in stage 1, on the spare board, with no chips on the card.
+* Whether the release of the SMC firmware that you use still has a file called `firmware_with_bootloader.hex`.
 * Whether a card can be keyed, and where the bracket goes.
 * Which PS/2 keyboards and mice work. Buy the class's from that list.
 * Speaker level, and whether two seats' sound is bearable in a room of six.

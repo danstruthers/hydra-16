@@ -42,6 +42,8 @@ function refs(text, glossary) {
     k.re.lastIndex = 0;
     let m;
     while ((m = k.re.exec(text))) {
+      // Not a reference to the manual: "Chapter 4 of this book", the Technical Reference's own, and a chapter's heading
+      if (/^\s+of\s+this\s+book/.test(text.slice(m.index + m[0].length)) || /(^|\n)# $/.test(text.slice(Math.max(0, m.index - 3), m.index))) continue;
       const start = m.index + m[0].length - m[2].length;
       k.item.lastIndex = 0;
       let im;

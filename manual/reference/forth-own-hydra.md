@@ -129,7 +129,7 @@ command.
 
 #### See also
 
-`write-file`, `sh`; Chapter 12.
+`write-file`, `sh`; Chapter 14.
 
 #### Example
 
@@ -252,7 +252,7 @@ Like `bank!`, it can't be used in a definition compiled into the code banks: see
 
 #### See also
 
-`bank!`, `bank-window`, `code-banks`; section 17.9.
+`bank!`, `bank-window`, `code-banks`; section 19.9.
 
 ## argc, arg
 
@@ -499,7 +499,7 @@ keep clear of it. (The system's calls are easier to make with the `sys-` words.)
 
 #### See also
 
-`sys-`, `c,`, `disasm`; section 28.21.
+`sys-`, `c,`, `disasm`; section 30.21.
 
 #### Example
 
@@ -535,7 +535,7 @@ The command's exit code is then in `status`. A line that ends in `&` is not wait
 
 #### See also
 
-`sh`, `status`, `wait`; sections 8.1 and 8.15.
+`sh`, `status`, `wait`; sections 10.1 and 10.15.
 
 #### Example
 
@@ -756,7 +756,7 @@ unsetenv   ( c-addr u -- )
 
 #### Description
 
-The environment's variables, which HyForth shares with the commands it runs (section 17.7).
+The environment's variables, which HyForth shares with the commands it runs (section 19.7).
 
 `getenv` leaves the value of the variable named, as a string. A variable that is a list of several words
 comes with a space between them. If there is no such variable, the length is 0.
@@ -854,7 +854,7 @@ another shell shares that shell's `/ram` until its first `newns`, which gives it
 
 #### See also
 
-`cd`; Chapter 9; `ns`, the command.
+`cd`; Chapter 11; `ns`, the command.
 
 #### Example
 
@@ -934,4 +934,4 @@ apart.
 
 #### See also
 
-`spawn`; Chapter 10; the command `new-window`.
+`spawn`; Chapter 12; the command `new-window`.

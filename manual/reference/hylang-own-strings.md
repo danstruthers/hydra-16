@@ -356,7 +356,7 @@ number in the current base.
 #### Description
 
 A pair of braces with a base name between them, such as `{x}` or `{b}`, is a place for a number, which is
-written in that base whatever the base setting is. The names are Chapter 18's, and a radix such as `{#16r}`
+written in that base whatever the base setting is. The names are Chapter 20's, and a radix such as `{#16r}`
 is one too. The braces cannot hold anything else: there are no widths and no positions. To set a value to a
 width, pad it first with `str-pad-left`.
 

@@ -61,7 +61,7 @@ The command's exit code is then in `status`. A line that ends in `&` is not wait
 
 #### See also
 
-`sh`, `status`, `wait`; sections 8.1 and 8.15.
+`sh`, `status`, `wait`; sections 10.1 and 10.15.
 
 #### Example
 
@@ -1541,7 +1541,7 @@ another shell shares that shell's `/ram` until its first `newns`, which gives it
 
 #### See also
 
-`cd`; Chapter 9; `ns`, the command.
+`cd`; Chapter 11; `ns`, the command.
 
 #### Example
 
@@ -1577,7 +1577,7 @@ The library needs a Vera X card (the emulator has one with `--vera`). Without on
 
 #### See also
 
-`pen`, `plot`, `clear`; Chapter 16.
+`pen`, `plot`, `clear`; Chapter 18.
 
 #### Example
 
@@ -2536,7 +2536,7 @@ command.
 
 #### See also
 
-`write-file`, `sh`; Chapter 12.
+`write-file`, `sh`; Chapter 14.
 
 #### Example
 
@@ -2909,7 +2909,7 @@ code bank, the token's address holds only the call that leads there.
 
 #### See also
 
-`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 29.
+`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 31.
 
 #### Example
 
@@ -2942,11 +2942,11 @@ cards        ( -- mask )
 
 #### Description
 
-The disks (Chapter 14). A disk is named by its letter, as a character: `char 0` to `char f` for the card on
+The disks (Chapter 16). A disk is named by its letter, as a character: `char 0` to `char f` for the card on
 that SPI device, `char x` for the ROM disk, `char r` for the RAM disk and `char s` for the shared one.
 
 `disk-ctl` leaves the text of the disk's control file: what it is and its size, and its file system's label
-and free space. `disk-cmd` sends that file a command, any of those Chapter 14 lists (`check`, `label` ...).
+and free space. `disk-cmd` sends that file a command, any of those Chapter 16 lists (`check`, `label` ...).
 `disk-start` starts a card again, as is needed after one is changed, and `disk-stop` stops a RAM disk and
 gives its memory back.
 
@@ -2954,7 +2954,7 @@ gives its memory back.
 
 #### See also
 
-The commands `df`, `fsck` and `label`; Chapter 14.
+The commands `df`, `fsck` and `label`; Chapter 16.
 
 #### Example
 
@@ -3391,7 +3391,7 @@ close.
 
 #### See also
 
-`sh-open`, `on-event`, `await-event`; section 20.10.
+`sh-open`, `on-event`, `await-event`; section 22.10.
 
 #### Example
 
@@ -3975,7 +3975,7 @@ unsetenv   ( c-addr u -- )
 
 #### Description
 
-The environment's variables, which HyForth shares with the commands it runs (section 17.7).
+The environment's variables, which HyForth shares with the commands it runs (section 19.7).
 
 `getenv` leaves the value of the variable named, as a string. A variable that is a list of several words
 comes with a space between them. If there is no such variable, the length is 0.
@@ -4016,7 +4016,7 @@ gpio!   ( pin level -- )
 
 #### Description
 
-The eight pins of the I/O header J27, numbered 0 to 7 (section 17.2). `gpio` leaves a pin's level now, 0 or
+The eight pins of the I/O header J27, numbered 0 to 7 (section 19.2). `gpio` leaves a pin's level now, 0 or
 1. `gpio!` makes the pin an output and sets it: low for a *level* of 0, high for anything else.
 
 Every pin is an input when the Hydra starts, and an input with nothing connected reads 1.
@@ -4061,7 +4061,7 @@ the number counted so far: this is how a program waits for a button without watc
 
 #### See also
 
-`gpio-state`, `key?`; section 17.2.
+`gpio-state`, `key?`; section 19.2.
 
 ## gpio-in, gpio-out, gpio-ddr!
 
@@ -4262,7 +4262,7 @@ i2c-reg-size   ( n -- )
 
 #### Description
 
-The I²C bus on the I/O header (section 17.3). *addr* is a chip's address on the bus, `$08` to `$77`.
+The I²C bus on the I/O header (section 19.3). *addr* is a chip's address on the bus, `$08` to `$77`.
 
 `i2c-read` reads *u* bytes, 64 at most, from the chip into memory at *c-addr*, and `i2c-write` sends *u*
 bytes from there. *reg* is the register inside the chip to start from; it is used only when a register size
@@ -4622,7 +4622,7 @@ Constants, one bit each: 256, 512 and 1024. When a special key is pressed with <
 number has the matching bit set as well as the key's own value. `and` with a mask tests for the modifier, and
 `255 and` leaves the key.
 
-The console is asked with `keys mods` (section 13.4): `s" /dev/consctl" s" keys mods" ctl`, with `ctl` from the
+The console is asked with `keys mods` (section 15.4): `s" /dev/consctl" s" keys mods" ctl`, with `ctl` from the
 `hydra` library. Do it after a first `key?` or `ekey`, which opens HyForth's own `consctl`: the setting lasts only
 while the file is open somewhere. Without it, <kbd>CTRL</kbd>-<kbd>↑</kbd> is just `k-up`.
 
@@ -5191,7 +5191,7 @@ a button changes, and then leaves the same three.
 
 #### See also
 
-`ekey`, `vsync`; section 16.8.
+`ekey`, `vsync`; section 18.8.
 
 ## move
 
@@ -5347,7 +5347,7 @@ n.base   ( c-addr u -- ) ( N: x -- )
 #### Description
 
 Print the top number of the number stack, with a space after it, and remove it. `n.` prints in the current
-base. `n.base` prints in the base named by the string, any of Chapter 18's: `s" x"` hex, `s" b"` binary,
+base. `n.base` prints in the base named by the string, any of Chapter 20's: `s" x"` hex, `s" b"` binary,
 `s" o"` octal, a radix such as `s" 16r"`; with a `#` before the radix, the number is printed with that
 prefix.
 
@@ -5750,7 +5750,7 @@ ndepth   ( -- u )
 
 Leaves, on the data stack, how many numbers are on the number stack.
 
-The **number stack** is the numbers library's own: it holds the Hydra's numbers (Chapter 18), which can be
+The **number stack** is the numbers library's own: it holds the Hydra's numbers (Chapter 20), which can be
 255 bytes long and so can't be cells. With the library loaded, a number typed that a cell can't hold goes there
 by itself: `2/3`, `1.25`, `#xFF`, `2i`, `100000000000000000000`. A number that fits a cell, such as `42`,
 still goes on the data stack, and `s>n` moves it across.
@@ -6323,7 +6323,7 @@ A word that has been forgotten, with a `marker`, isn't called.
 
 #### See also
 
-`run-events`, `signal`, `every`, `keys`, `on-note`; section 20.10.
+`run-events`, `signal`, `every`, `keys`, `on-note`; section 22.10.
 
 #### Example
 
@@ -6710,7 +6710,7 @@ of a second, if nothing answers. `/pc`'s files themselves are ordinary files, fo
 
 #### See also
 
-`open-file`, `file-status`; section 9.9.
+`open-file`, `file-status`; section 11.9.
 
 ## pen, border
 
@@ -7445,7 +7445,7 @@ A handler's error is `run-events`' own, unless its source has a handler for `ev-
 
 #### See also
 
-`on-event`, `every`, `await-event`; section 20.10.
+`on-event`, `every`, `await-event`; section 22.10.
 
 ## .s
 
@@ -7784,7 +7784,7 @@ Like `bank!`, it can't be used in a definition compiled into the code banks: see
 
 #### See also
 
-`bank!`, `bank-window`, `code-banks`; section 17.9.
+`bank!`, `bank-window`, `code-banks`; section 19.9.
 
 ## send
 
@@ -7807,7 +7807,7 @@ apart.
 
 #### See also
 
-`spawn`; Chapter 10; the command `new-window`.
+`spawn`; Chapter 12; the command `new-window`.
 
 ## set-base, get-base
 
@@ -7822,7 +7822,7 @@ get-base   ( -- c-addr u )
 
 #### Description
 
-The base in which numbers are read and printed, by name. `set-base` takes any of Chapter 18's base strings,
+The base in which numbers are read and printed, by name. `set-base` takes any of Chapter 20's base strings,
 which go far beyond what the variable `base` can say: `s" x"` and `s" b"`, but also bases with digits of
 their own, and balanced ones. `get-base` leaves the name of the base in force, `d` for decimal.
 
@@ -7837,7 +7837,7 @@ sets it for both.
 
 #### See also
 
-`base`, `n.base`, `hex`; sections 18.3 to 18.9.
+`base`, `n.base`, `hex`; sections 20.3 to 20.9.
 
 #### Example
 
@@ -7872,7 +7872,7 @@ Reading the clock needs no library: `time&date`, in the Facility library, gives 
 
 #### See also
 
-`time&date`; section 17.5.
+`time&date`; section 19.5.
 
 #### Example
 
@@ -7897,7 +7897,7 @@ sgr   ( n -- )
 #### Description
 
 Sends the terminal any one of its text attributes by number: the sequence `ESC [` *n* `m`. The words for the
-styles and the colours are built on it; `sgr` reaches the attributes that have no word (section 13.7 lists
+styles and the colours are built on it; `sgr` reaches the attributes that have no word (section 15.7 lists
 the ones the Hydra's console knows).
 
 #### See also
@@ -8098,7 +8098,7 @@ use it: `snd-mml`, `snd-chord` and `snd-play` want it released first.
 
 #### See also
 
-`snd-note`, `snd-reset`; Chapter 15.
+`snd-note`, `snd-reset`; Chapter 17.
 
 ## snd-drum
 
@@ -8154,7 +8154,7 @@ snd-pan      ( ch pan -- )
 `snd-level` sets one channel's volume, 0 to 127. `snd-volume` sets the master volume for all sound, 0 to
 200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both. (The
 board crosses the YM2151's left and right; the sound driver crosses them back, its `fmswap` on: the manual's
-section 15.1.)
+section 17.1.)
 
 `snd-vol` is `snd-level`'s old name, and still works.
 
@@ -8178,7 +8178,7 @@ snd-play    ( c-addr u times -- status )
 
 Play music with the `play` program, and leave its exit status: 0 if all went well.
 
-`snd-mml` plays a line of MML, the score language of section 15.6, on a channel. `snd-chord` plays the
+`snd-mml` plays a line of MML, the score language of section 17.6, on a channel. `snd-chord` plays the
 notes of such a line together, as a chord, on that channel and the ones after it. `snd-play` plays a song
 file, a ZSM, the number of times given; 0 plays its loop until <kbd>CTRL</kbd>-<kbd>C</kbd>.
 
@@ -8244,7 +8244,7 @@ snd-patch   ( ch p -- )
 #### Description
 
 Loads an instrument into a channel: patch *p*, one of the 163 that the sound driver holds, 0 to 162
-(Chapter 15). The notes played on the channel afterward have that instrument's sound.
+(Chapter 17). The notes played on the channel afterward have that instrument's sound.
 
 A channel is 0 to 7 for the YM2151's voices, and 8 to 23 for the PSG's, with a Vera X.
 
@@ -8314,7 +8314,7 @@ snd-reg     ( reg val -- )
 
 #### Description
 
-The sound driver's less common commands (section 15.3), each the driver's command of the same name with its
+The sound driver's less common commands (section 17.3), each the driver's command of the same name with its
 numbers in the same order. `snd-sens` sets how strongly the low-frequency oscillator bends a channel's pitch
 (*pms*) and its loudness (*ams*). `snd-lfo` sets the oscillator: its rate, how deeply it works on pitch and on
 loudness, and its wave. `snd-noise` sets the noise generator's pitch. `snd-reg` writes a value straight to one
@@ -8382,7 +8382,7 @@ spi-mode   ( dev mode -- )
 
 #### Description
 
-The SPI devices, 0 to 15 (section 17.4): 0 to 7 are the board's headers, and 8 to 15 the slots' cards.
+The SPI devices, 0 to 15 (section 19.4): 0 to 7 are the board's headers, and 8 to 15 the slots' cards.
 
 `spi` is one transaction: the device is selected, the *u* bytes at *c-addr* are sent, and the bytes the
 device sent back meanwhile are put in their place, in the same memory. `spi-read` clocks *u* bytes in,
@@ -8582,7 +8582,7 @@ keep clear of it. (The system's calls are easier to make with the `sys-` words.)
 
 #### See also
 
-`sys-`, `c,`, `disasm`; section 28.21.
+`sys-`, `c,`, `disasm`; section 30.21.
 
 #### Example
 
@@ -8639,7 +8639,7 @@ task-ram    ( task bank offset c-addr u -- )
 
 #### Description
 
-A look inside any task, through its files in `/proc` (section 17.8). The first five leave text, in a buffer
+A look inside any task, through its files in `/proc` (section 19.8). The first five leave text, in a buffer
 of the library's, 512 characters at most: the task's arguments; its current directory; its environment, a
 line for each variable; its namespace, as the `bind` and `mount` lines that made it; and the processor's
 registers as they were when it last stopped running.
@@ -8736,7 +8736,7 @@ text comes back. The cursor is hidden with it. `bitmap-off`, a new text mode (`m
 
 #### See also
 
-`bitmap`, `clear`; Chapter 16.
+`bitmap`, `clear`; Chapter 18.
 
 #### Example
 
@@ -8838,7 +8838,7 @@ Leaves the date and time now, as six numbers: the seconds (0 to 59), the minutes
 day of the month, the month (1 to 12) and, on top, the year in full.
 
 On a Hydra with no clock chip, whose clock has not been set, the time counts from the start of 1 January
-2000 when it is switched on (section 17.5).
+2000 when it is switched on (section 19.5).
 
 #### See also
 
@@ -9338,7 +9338,7 @@ The VERA's own memory, the video RAM: 128K, so an address is 17 bits, given as a
 1. `vpeek` leaves the byte there and `vpoke` stores one. `vram@` reads *u* bytes from it into memory at
 *c-addr*, and `vram!` writes *u* bytes to it.
 
-This is the chip's raw memory: the bitmap, the tiles and the sprites' pictures are all in it (Chapter 16
+This is the chip's raw memory: the bitmap, the tiles and the sprites' pictures are all in it (Chapter 18
 gives the layout).
 
 #### See also
@@ -9415,7 +9415,7 @@ window-ctl      ( c-addr u -- )
 
 #### Description
 
-The console's windows (Chapter 10). `window` leaves the number of the window HyForth is in. `windows` leaves
+The console's windows (Chapter 12). `window` leaves the number of the window HyForth is in. `windows` leaves
 the text that lists them all, a line each, with a `*` on the one that is shown. `show-window` shows window
 *n*.
 

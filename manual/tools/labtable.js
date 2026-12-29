@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // labtable.js - the course guide's table of labs, from the lab sheets themselves.  Each lab's core fits one lesson,
 // except where a sheet says it takes two.  A sheet's box gives that, the labs before it, its reading and what it
-// needs: "> **THIS LAB:** One lesson, after Lab 4. Manual: Chapter 7. You need a Hydra. ...", or, for a lab with
+// needs: "> **THIS LAB:** One lesson, after Lab 4. Manual: Chapter 9. You need a Hydra. ...", or, for a lab with
 // extra steps for a second lesson, "One lesson, and a second for the extra steps, after Lab 5. Manual: ...".  Such
 // a sheet's "> **EXTRA STEPS:**" box comes after its last core step, and says "start at step N".  A core of two
 // lessons (Lab 3's) has a box that starts "Two lessons, after ...", and an "> **END OF LESSON ONE:**" box after the
@@ -78,9 +78,9 @@ function sheet(file) {
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
-// A sheet's reading, the table's short way: "Chapter 8, sections 8.11 to 8.14, and section 9.7" is "8.11-8.14, 9.7"
+// A sheet's reading, the table's short way: "Chapter 10, sections 10.11 to 10.14, and section 11.7" is "8.11-8.14, 9.7"
 function compact(r) {
-  // (A choice, "the second chapter of your language: Chapter 20 (HyForth), ...": the chapters alone)
+  // (A choice, "the second chapter of your language: Chapter 22 (HyForth), ...": the chapters alone)
   let s = r.includes(': ') ? r.slice(r.indexOf(': ') + 2).replace(/ \([^)]*\)/g, '') : r;
   return s.replace(/\bsections? ([\d.]+) to ([\d.]+)/g, '$1-$2').replace(/\bsections? /g, '')
     .replace(/\bChapter (\d+), (?=\1\.)/g, '')                  // (Its sections name the chapter)

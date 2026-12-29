@@ -1,7 +1,7 @@
 # Project 1. A Quiz
 
-> **THIS PROJECT:** Three lessons, after Labs 20 and 21, and one more for the challenge. Manual: Chapter 23, and
-> section 24.1. You need a Hydra. In HyBASIC, you'll use `DATA` and `READ`, `LINE INPUT`, `IF` blocks, strings and a
+> **THIS PROJECT:** Three lessons, after Labs 20 and 21, and one more for the challenge. Manual: Chapter 25, and
+> section 26.1. You need a Hydra. In HyBASIC, you'll use `DATA` and `READ`, `LINE INPUT`, `IF` blocks, strings and a
 > score.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
@@ -109,7 +109,7 @@ works, and write its owner's initials beside it.
 | ☐ | Say something different at the end, depending on the score |
 | ☐ | Let an answer be right if it's *in* the reply, so that "the 65C02" counts. Use `INSTR` |
 | ☐ | Ask the questions in a different order each time. Use `RND`, and an array |
-| ☐ | Keep the best score in a file, and say when it's been beaten. Section 24.1 shows how |
+| ☐ | Keep the best score in a file, and say when it's been beaten. Section 26.1 shows how |
 | ☐ | Say how many seconds the player took. Use `TIMER` |
 | ☐ | My own idea: |
 
@@ -141,4 +141,4 @@ you think fits.
 
 > **CHALLENGE:** ★ Take the questions out of the program altogether. Keep them in a text file, with one question
 > and its answer on each line, so that a new quiz needs no programming. You'll need `OPEN`, `LINE INPUT #` and
-> `EOF`, from section 24.1.
+> `EOF`, from section 26.1.

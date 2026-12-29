@@ -35,7 +35,7 @@ what's different on a 1.8C.
 You can follow Parts Two to Five just as they are. A few answers will be different from the book's.
 
 **Speed.** The processor runs at 3.58 MHz all the time, which is a 2.0A's slow mode. So programs take about twice as
-long as the times in this book. That goes for the races in section 25.6, for example. A page of the grid whose program
+long as the times in this book. That goes for the races in section 27.6, for example. A page of the grid whose program
 is the first to use hylang takes about twice as long to start, too.
 
 You can still set a speed, in rc, HyForth, hylang and HyBASIC, but it changes nothing. The answer is always `slow`:
@@ -55,7 +55,7 @@ slow
 HyForth's `slow?` is always true, hylang's `(speed)` is always `:slow`, and HyBASIC's `SPEED$` is always `"slow"`.
 
 **The date.** There's no time chip, so the Hydra forgets the date when it's switched off. Its clock starts at midnight
-on January 1, 2000 each time you switch it on. You can set it by writing to `/dev/time`, as section 17.5 shows, and it
+on January 1, 2000 each time you switch it on. You can set it by writing to `/dev/time`, as section 19.5 shows, and it
 stays right until you switch off. `date trim` has no chip to trim.
 
 <!-- session --board 1.8D --no-vera
@@ -86,7 +86,7 @@ small differences like this.
 **SD cards.** The processor sends and receives every card's bytes itself, one bit at a time. So the Hydra reads a file
 at under 20 kilobytes a second, and writes one at about half that. (A card in a Vera X is as fast as on a 2.0A.)
 
-**A button on CA1** (section 17.2). Add a 10K resistor from CA1 (pin 11 of J27) to +5 V (pin 2). A 2.0A has one on the
+**A button on CA1** (section 19.2). Add a 10K resistor from CA1 (pin 11 of J27) to +5 V (pin 2). A 2.0A has one on the
 board already.
 
 **Audio In.** The **Audio In** header, J29, mixes sound from another device in with the Hydra's own. Pin 1 takes one
@@ -101,8 +101,8 @@ from cycle 200,000, and `\w` waits 2 million. Put five `\w` before the first key
 
 ## L.3 Building a 1.8D board
 
-The steps are much the same as Chapter 4's, but many parts are different, and many of the references name other parts
-than a 2.0A's do. So follow the references printed on your board, and use this table in place of Chapter 4's lists and
+The steps are much the same as Chapter 5's, but many parts are different, and many of the references name other parts
+than a 2.0A's do. So follow the references printed on your board, and use this table in place of Chapter 5's lists and
 Appendix I's. The ROM chips, VIA, serial chip, sound chips, resistor networks RN1 to RN4, task RAM and big connectors
 are in the same places as a 2.0A's.
 
@@ -115,7 +115,7 @@ are in the same places as a 2.0A's.
 | Step 4 | Y1 is a 14.31818 MHz crystal, which goes either way round; there's no Y2 or Y3. The headers: J5 to J8 (2 pins each, the clock jumpers), J29 (2 pins, *Audio In*) and J30 (3 pins, the serial port's CTS); no J4, and no switch header (2.0A's J8). J1 and J2 are pin sockets of 32 and 24 holes, for the memory daughter cards. |
 | Step 5 | C90, C91: 10 µF (106). C86 to C89: 47 µF (476). C51, C53 to C56: 100 µF (107). C92, C93: 220 µF NP (227 NP). No fuses. |
 | Step 6 | J3, J26, J12 to J17 and J11 only: no memory slots and no battery holder. |
-| The chips (section 4.5) | 74F138: U4, U20, U24. 74LS260: U8, U9. 74F20: U10. 74ACT08: U11. 74F86: U12. 74F32: U13, U16, U56. 74F30: U14. 74F00: U15, U44. 74LS148: U17, U18. 74LS154: U19, U23. 74F541: U21, U49, U51, U53, U55, U58, U60. 74ACT240: U22. 74F139: U26. 74ACT14: U39. 74F191: U40. 74F157: U45. 74F573: U48, U50, U52, U54. 74F02: U57. 74ACT245: U59. 74F125: U61. 74LS219: IC1 to IC8 (not the 74LS189, which looks the same). NJM4556A: IC9. U6 is an SST39SF010A. No time chip and no GALs. 59 chips in all. |
+| The chips (section 5.5) | 74F138: U4, U20, U24. 74LS260: U8, U9. 74F20: U10. 74ACT08: U11. 74F86: U12. 74F32: U13, U16, U56. 74F30: U14. 74F00: U15, U44. 74LS148: U17, U18. 74LS154: U19, U23. 74F541: U21, U49, U51, U53, U55, U58, U60. 74ACT240: U22. 74F139: U26. 74ACT14: U39. 74F191: U40. 74F157: U45. 74F573: U48, U50, U52, U54. 74F02: U57. 74ACT245: U59. 74F125: U61. 74LS219: IC1 to IC8 (not the 74LS189, which looks the same). NJM4556A: IC9. U6 is an SST39SF010A. No time chip and no GALs. 59 chips in all. |
 | Jumpers | One on J7 (3.58 MHz), and J30 on pins 1 and 2, in place of J4. No jumper on J29. |
 | The slots | Pin 9 is the supply's −5 V, not +3.3 V. Only old ATX supplies have a −5 V. |
 | The memory | Memory daughter cards, stacked on J1 and J2, in place of the memory card. |
@@ -177,7 +177,7 @@ they work.
 
 ## L.5 When a 1.8D board doesn't work
 
-Follow section 5.7, but its chip numbers are a 2.0A's. These are the checks that differ:
+Follow section 6.7, but its chip numbers are a 2.0A's. These are the checks that differ:
 
 | What you see | Check |
 |---|---|
@@ -190,7 +190,7 @@ Follow section 5.7, but its chip numbers are a 2.0A's. These are the checks that
 | POST finds a fault in `00:`, `10:` ... | The daughter card with that module, and its RAM chips |
 | `RAM modules: 00` | Is the card pushed all the way into J1 and J2? Is there a jumper on its J3? Are its RAM chips in their sockets the right way round? |
 
-In the hardware test (section 5.7), three lines are different, and they're right. The numbers in brackets change a
+In the hardware test (section 6.7), three lines are different, and they're right. The numbers in brackets change a
 little from run to run. With a Vera X's keyboard, the last line says `devices 42`:
 
 ```text
@@ -207,7 +207,7 @@ same HydraOS, from the same `bios18` files. These are the differences:
 | What | On a 1.8C board |
 |---|---|
 | Jumpers | One on J7 (3.58 MHz), as on a 1.8D. And one on J4, which has two pins and isn't for the serial port. It keeps the processor's RDY line on. Without J4's jumper, the processor may never start. |
-| The serial cable | It must have the wire for pin 7. There's no CTS jumper (1.8D's J30), so with a three-wire cable the terminal stays blank. Use a terminal program that turns RTS on (section 5.2). |
+| The serial cable | It must have the wire for pin 7. There's no CTS jumper (1.8D's J30), so with a three-wire cable the terminal stays blank. Use a terminal program that turns RTS on (section 6.2). |
 | The sound | The headphones' left and right are the wrong way round. That's how the board is wired, so nothing is broken. All six slots' sound reaches the jack, not only slot 0's. |
 | The power light | It's lit by a signal from the power supply. So with some supplies it's dim, or doesn't light at all, though the Hydra works. |
 | Parts it doesn't have | R22 to R33, RN4, C80 to C93 and J30. |
@@ -222,7 +222,7 @@ same HydraOS, from the same `bios18` files. These are the differences:
 ## L.7 For programmers
 
 A program sees the same memory and the same addresses on every board. These are the differences behind them, for
-Chapter 7, Chapter 27 and Appendix F.
+Chapter 9, Chapter 29 and Appendix F.
 
 * **The kernel ROM.** U6 is 16 pages of 8K, not 128 of 4K. W chooses which page is at $E000-$FFFF, reset vector and
   all, so only W0 to W3 matter. The lower half of each page is one of the kernel's pages. The upper half, at

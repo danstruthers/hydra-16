@@ -1,4 +1,4 @@
-## Chapter 6's pictures: a first file in the screen editor (node manual/tools/capture.js manual/tools/cap-first.txt)
+## Chapter 8's pictures: a first file in the screen editor (node manual/tools/capture.js manual/tools/cap-first.txt)
 edit /ram/poem.txt
 !snap first-edit1
 !raw Roses are red,\r

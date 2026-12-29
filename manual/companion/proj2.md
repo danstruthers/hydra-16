@@ -1,7 +1,7 @@
 # Project 2. Turtle Pictures
 
-> **THIS PROJECT:** Two lessons, after Labs 16 and 17, and one more for the challenge. Manual: Chapter 19, and
-> section 20.7. You need a Vera X, and the emulator has one. In HyForth, you'll use `do` loops, words built from
+> **THIS PROJECT:** Two lessons, after Labs 16 and 17, and one more for the challenge. Manual: Chapter 21, and
+> section 22.7. You need a Vera X, and the emulator has one. In HyForth, you'll use `do` loops, words built from
 > words, and the turtle.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>

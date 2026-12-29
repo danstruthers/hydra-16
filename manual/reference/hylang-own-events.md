@@ -49,7 +49,7 @@ are no quicker for it: they are called from evaluated code, and evaluated too.
 
 #### See also
 
-`start`, `await`, `freeze`, `new-scope`; section 22.12.
+`start`, `await`, `freeze`, `new-scope`; section 24.12.
 
 #### Example
 
@@ -136,7 +136,7 @@ scope, they are a way out of it.
 
 #### See also
 
-`thaw`, `prompt`, `load`, `read`; section 22.13.
+`thaw`, `prompt`, `load`, `read`; section 24.13.
 
 #### Example
 
@@ -220,7 +220,7 @@ A text from someone else can do no more than its scope allows. If it matters tha
 
 #### See also
 
-`seal`, `new-scope`, `pause`, `read`, `repr`; section 22.14.
+`seal`, `new-scope`, `pause`, `read`, `repr`; section 24.14.
 
 #### Example
 
@@ -293,7 +293,7 @@ file.
 
 #### See also
 
-`freeze`, `thaw`, `grid-talk`; section 22.15.
+`freeze`, `thaw`, `grid-talk`; section 24.15.
 
 #### Example
 
@@ -489,7 +489,7 @@ A second <kbd>CTRL</kbd>-<kbd>C</kbd>, while the first still waits to be handled
 
 #### See also
 
-`run-events`, `every`, `start`, `on-note`; section 22.9.
+`run-events`, `every`, `start`, `on-note`; section 24.9.
 
 #### Example
 
@@ -584,7 +584,7 @@ A handler that fails ends it, and the error is its value, unless there's a handl
 
 #### See also
 
-`on`, `every`, `start`; section 22.9.
+`on`, `every`, `start`; section 24.9.
 
 ## start, await, await-any, nap
 
@@ -630,7 +630,7 @@ A handler can't wait, but it can hold a `start` that does.
 
 #### See also
 
-`on`, `run-events`, `pause`, `sleep`; section 22.11.
+`on`, `run-events`, `pause`, `sleep`; section 24.11.
 
 #### Example
 
@@ -691,7 +691,7 @@ A question or an answer can have 8,184 characters.
 
 #### See also
 
-`on`, `grid-talk`; sections 17.11 and 22.10.
+`on`, `grid-talk`; sections 19.11 and 24.10.
 
 ## grid-talk, ask
 
@@ -755,7 +755,7 @@ A page with no form in it can't be answered.
 
 #### See also
 
-`answer`, `seal`, `freeze`, `new-scope`; section 26.10.
+`answer`, `seal`, `freeze`, `new-scope`; section 28.10.
 
 #### Example
 

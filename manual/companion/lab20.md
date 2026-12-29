@@ -1,6 +1,6 @@
 # Lab 20. HyBASIC: First Programs
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 23, sections 23.1 to 23.8.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 25, sections 25.1 to 25.8.
 > You need a Hydra. `cd` to your own directory first, so that your programs are saved there. Then type `basic` to
 > start HyBASIC, and `SYSTEM` to leave.
 
@@ -98,7 +98,7 @@
 > The step below is for a second lesson, if you have one. In it, type `basic`, type step 6's program again, and
 > start at step 7.
 
-7. ✎ Change line 30 into a block `IF` ... `ELSEIF` ... `ELSE` ... `END IF`, as in section 23.7. Give it three
+7. ✎ Change line 30 into a block `IF` ... `ELSEIF` ... `ELSE` ... `END IF`, as in section 25.7. Give it three
    prices: $6 for under 18, $9 for 18 to 64, and $7 for 65 and over. Write your lines here.
 
 <div class="write l6"></div>
@@ -146,7 +146,7 @@
 | ☐ | write a block `IF` with three cases | 7 |
 
 > **CHALLENGE:** ★ Write a program that asks for a number, and prints its times table from 1 to 12. Line the
-> table up neatly with `PRINT USING`, which section 23.14 explains. Then make it ask "Another?" at the end, and go
+> table up neatly with `PRINT USING`, which section 25.14 explains. Then make it ask "Another?" at the end, and go
 > round again if the answer is yes.
 
 </div>

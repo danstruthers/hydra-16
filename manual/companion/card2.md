@@ -1,6 +1,6 @@
 # Card 2. Everyday Commands
 
-Chapter 11 has every command, with its options. These are the ones you'll use most.
+Chapter 13 has every command, with its options. These are the ones you'll use most.
 
 ### Looking
 
@@ -34,7 +34,7 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 | `sort` [`-r`] *file* | Show its lines in order. `-r` sorts them backwards |
 | `cmp` *file1 file2* | Say whether two files are the same |
 | `df`, `du` *dir* | Show how full the disks are, or how much a directory holds |
-| `fsck` *disk* | Check a disk for faults. `fsck 0` checks the SD card (section 14.6) |
+| `fsck` *disk* | Check a disk for faults. `fsck 0` checks the SD card (section 16.6) |
 | `date` | Show the date and time |
 | `free` | Show how much memory there is |
 | `mods` | List the pieces of HydraOS that live in the paged ROM |
@@ -58,10 +58,10 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 | `basic` [*file*], `hylang` [*file*], `forth` [*file*] | Start a language, or run a program in it |
 | `rc` [*file*] | Start rc, or run a script |
 | `play` *song*, `play -m 0 '`*mml*`'` | Play a song file, or a line of music |
-| `textsurf` *page* | Show a page of the grid (Chapter 26) |
+| `textsurf` *page* | Show a page of the grid (Chapter 28) |
 | `as` *file*`.s`, `dis` *program*, `db` *program* | Assemble, disassemble or debug a program |
 
-### Joining commands (Chapter 8)
+### Joining commands (Chapter 10)
 
 | Written | Means |
 |---|---|
@@ -71,7 +71,7 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 | *command* `&&` *command* | Do the second only if the first worked |
 | *command* `\|\|` *command* | Do the second only if the first failed |
 
-### Where things are (section 6.5)
+### Where things are (section 8.5)
 
 | Directory | What's there |
 |---|---|
@@ -81,4 +81,4 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 | `/bin` | Every command |
 | `/dev`, `/proc`, `/env` | The devices, the tasks and the variables, as files. See Card 9 |
 
-`ns` shows how your tree of files was put together (section 9.8).
+`ns` shows how your tree of files was put together (section 11.8).

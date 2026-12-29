@@ -25,7 +25,7 @@ the same understanding is right, in the student's own words.
 The table at the end of this topic tags every question. It gives the lab or chapter the question needs, its
 Passport skill, its kind, and the courses that teach it and use it.
 
-## Set 1. The machine (Chapters 1 and 7; Labs 1 and 4)
+## Set 1. The machine (Chapters 1 and 9; Labs 1 and 4)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Passport skill, its kind, and the courses that teach it and use it.
 
 The set has 21 marks.
 
-## Set 2. Using HydraOS (Chapters 6 and 8 to 11; Labs 3 and 5 to 9)
+## Set 2. Using HydraOS (Chapters 8 and 10 to 13; Labs 3 and 5 to 9)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -59,7 +59,7 @@ The set has 21 marks.
 
 The set has 22 marks.
 
-## Set 3. Devices (Chapters 12 to 17; Labs 10 to 14)
+## Set 3. Devices (Chapters 14 to 19; Labs 10 to 14)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -76,7 +76,7 @@ The set has 22 marks.
 
 The set has 23 marks.
 
-## Set 4. Numbers and programming (Chapters 18 to 25; Labs 15 to 23)
+## Set 4. Numbers and programming (Chapters 20 to 27; Labs 15 to 23)
 
 Questions 3 to 8 come in pairs, one pair for each language. A student who learned two languages answers their two
 pairs, and each pair has 4 marks.
@@ -92,12 +92,12 @@ pairs, and each pair has 4 marks.
 | 7 | In HyBASIC, what does `A = A + 1` mean? | 2 | Work out `A + 1` (1), and put the answer back in `A` (1). "Add one to `A`" gets both. "A equals A plus one", read as algebra, gets nothing. That's the point of the question. |
 | 8 | What's the difference between a `FOR` loop and a `DO` loop? | 2 | `FOR` counts a known number of times (1). `DO` goes on while, or until, a test is true (1). |
 | 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | 3 | One mark for each line that would really run. For example, in HyBASIC, `N = 5`, then `FOR I = 1 TO 10 : PRINT I : NEXT`, then `IF N > 3 THEN PRINT "big"`. |
-| 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. HyBASIC's numbers can be any size, or fractions, so every sum has to check what it has (section 25.6). The cost is that HyForth has no big numbers or fractions without extra work. A 3 needs both the reason and the cost. |
+| 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. HyBASIC's numbers can be any size, or fractions, so every sum has to check what it has (section 27.6). The cost is that HyForth has no big numbers or fractions without extra work. A 3 needs both the reason and the cost. |
 | 11 | An egg timer has to count the seconds and watch the keys. Why can't it just wait for a key? What does it do instead? | 3 | While it waits for the key, it can't count (1). It asks for both as events, and waits for whichever comes first (1). Then it calls that one's handler (1). |
 
 The set has 25 marks.
 
-## Set 5. Machine language (Chapters 27 to 30; Labs 24 to 26)
+## Set 5. Machine language (Chapters 29 to 32; Labs 24 to 26)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -114,7 +114,7 @@ The set has 25 marks.
 
 The set has 21 marks.
 
-## Set 6. Building (Chapters 3 to 5; the Team Build Log)
+## Set 6. Building (Chapters 3 to 6; the Team Build Log)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -156,7 +156,7 @@ rc: dat: not found
 cat: /ram/notes.txt: not found
 ```
 
-*Answer.* One mark for each line (section 6.4):
+*Answer.* One mark for each line (section 8.4):
 
 * There's no program called `dat`. It's `date`, mistyped.
 * HyForth doesn't know a word `3+`. The space between `3` and `+` is missing, so it read them as one word.
@@ -188,7 +188,7 @@ task  state   parent     cpu group  name
 *Answer.* `ps`, which lists the tasks (1). Task 3, and `kill 3` stops it (1). Both halves are needed for the mark.
 <kbd>CTRL</kbd>-<kbd>C</kbd> goes only to the group of the window you're typing in. That's the group of the shell,
 task 1, `forth`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 3 (1). "Because it's
-in the background" gets the mark. Section 7.5 explains groups.
+in the background" gets the mark. Section 9.5 explains groups.
 
 **3.** A group has just built its Hydra. Its one memory card has three RAM modules, and its Vera X isn't in
 yet. When they switched it on, it printed this, and then they typed `free`. Did the power-on self test find a fault?
@@ -225,7 +225,7 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 
 *Answer.* There's no fault. It says `POST ok`, and every number on the `POST` and `RAM` lines is 0 (1). It found
 two modules, as `RAM modules: 02` and `free` both show (1). So one module isn't being found. Take the
-card out, check that its gold contacts are clean, and push it in again, fully down (section 5.7). Any one of those
+card out, check that its gold contacts are clean, and push it in again, fully down (section 6.7). Any one of those
 checks gets the mark (1). A student who hasn't built a Hydra gets it for saying that one module isn't working, or
 that the card isn't fully in.
 
@@ -270,7 +270,7 @@ ca2 in
 
 *Answer.* The pins' driver refused both, and `echo` only reported that its write had failed (1). The driver doesn't
 know a command `fly`, and a pin can only be set to 0 or 1, so 9 is out of range. Both reasons are needed for the
-mark (1). Pin 2 is an output, and it's on, because its line says `2 out 1` (1). Sections 12.5 and 17.2 have more.
+mark (1). Pin 2 is an output, and it's on, because its line says `2 out 1` (1). Sections 14.5 and 19.2 have more.
 
 **6.** A student made a tiny file on the SD card, and looked at the free space before and after. How long is the
 file? How much less free space is there on the card? Why aren't the two the same? *(3 marks)*
@@ -293,9 +293,9 @@ r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
-*Answer.* Two bytes, the `x` and the end of the line (1). There's 4 KB less: the free columns of the two `df`
-lines differ by 4 KB (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 14.5). "The
-disk gives out space in whole pieces" gets the mark (1).
+*Answer.* Two bytes, the `x` and the end of the line (1). There's 4 KB less: the free columns of the two `df` lines
+differ by 4 KB (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 16.5).
+"The disk gives out space in whole pieces" gets the mark (1).
 
 **7.** *HyForth.* What does `<3>` mean? What did `*` do? Why did the last line say `stack underflow`? *(3 marks)*
 
@@ -384,7 +384,7 @@ db> d main 9
 ```
 
 *Answer.* `d main 9`, which disassembles nine instructions from `main`. `d 0830 9` gets the mark too. `d main` alone
-doesn't: it lists twelve, as section 30.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
+doesn't: it lists twelve, as section 32.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
 when `row` is 6, from `cmp #$06`. `row` starts at 1, so `line` is called five times, for rows 1 to 5 (1). `jsr line`
 is three bytes, `20 42 08`, because the next instruction starts three bytes on, at 0839 (1).
 
@@ -460,13 +460,13 @@ The table's columns are these.
 | 6.4 | Unit 1 | Building 2 | Recall | 1 | Y | Y1 |
 | 6.5 | Unit 1 | Building 5 | Recall | 3 | Y | Y1 |
 | 6.6 | Unit 1 | Building 3 | Recall | 2 | Y | Y1 |
-| 6.7 | Unit 3 | Building 6 | Explaining | 2 | Y | Y2 |
-| 6.8 | Unit 5 | | Recall | 3 | Y | Y2 |
-| 6.9 | Unit 5 | Building 7 | Recall | 3 | Y | Y2 |
-| 6.10 | Unit 5 | Building 7 | Explaining | 3 | Y | Y2 |
+| 6.7 | Unit 4 | Building 6 | Explaining | 2 | Y | Y2 |
+| 6.8 | Unit 6 | | Recall | 3 | Y | Y2 |
+| 6.9 | Unit 6 | Building 7 | Recall | 3 | Y | Y2 |
+| 6.10 | Unit 6 | Building 7 | Explaining | 3 | Y | Y2 |
 | 7.1 | Lab 3 | Using 2 | Reading a transcript | 3 | Y A B C | Y1 A D |
 | 7.2 | Lab 4 | Using 11 | Reading a transcript | 3 | Y A B C E | Y1 B C1 E |
-| 7.3 | Lab 4; Unit 4, or section 4.7 | Understanding 6 | Reading a transcript | 3 | Y B C E | Y2 C1 |
+| 7.3 | Lab 4; Unit 5, or section 5.7 | Understanding 6 | Reading a transcript | 3 | Y B C E | Y2 C1 |
 | 7.4 | Lab 5 | Using 9 | Reading a transcript | 2 | Y A B C | Y1 A B C1 |
 | 7.5 | Lab 10 | Devices 1 | Reading a transcript | 3 | Y B C E | B C1 |
 | 7.6 | Lab 11 | Devices 2 | Reading a transcript | 3 | Y C | Y2 C1 |

@@ -68,8 +68,8 @@ your own editor and have them appear on the Hydra as `/pc`. The second is <kbd>C
 ## The kit
 
 A ready-packed kit is planned. Until there is one, you'll put each one together from these lists. To price it, use the
-manual's Appendix I, which has every part of the main board, and section 3.8, which says where they come from. The
-carrier card's parts are in its own guide, `board/HydraVeraXCard/BUILD.md`.
+manual's Appendix I, which has every part of the main board and of the carrier card, and section 3.8, which says where
+they come from.
 
 **For each team, the Hydra itself:**
 
@@ -83,7 +83,7 @@ carrier card's parts are in its own guide, `board/HydraVeraXCard/BUILD.md`.
 | The Vera X's carrier card | 1 | The board, and about 40 through-hole parts. Students solder all of it |
 | A VERA X 6.1 module | 1 | Bought ready-made, the kind with the long 26-pin socket underneath. Order it early |
 | The module's fixings | 1 set | Four M3 brass standoffs, 18 mm long; four 1 mm nylon washers; eight M3 screws |
-| An SD card module | 1 | A 5-volt module that can share an SPI bus (section 14.2) |
+| An SD card module | 1 | A 5-volt module that can share an SPI bus (section 16.2) |
 | Small SD cards | 2 | One to use, and one ready as a spare |
 | A power switch, a reset button, an LED | 1 each | The switch must be one that stays on |
 
@@ -93,7 +93,7 @@ carrier card's parts are in its own guide, `board/HydraVeraXCard/BUILD.md`.
 |---|---|---|
 | A PC | 1 | It stays with the team all year. It runs the emulator, the serial terminal and the chip programmer. Part Four has a page to give the school's IT staff |
 | An ATX power supply | 1 | Buy new ones, all of one model, with a −12 V output. Second-hand ones save little, and each has to be inspected. Try the first one on your own Hydra |
-| A USB to RS-232 adapter | 1 | With a 9-pin plug. It must *not* be a "TTL" adapter (section 5.1) |
+| A USB to RS-232 adapter | 1 | With a 9-pin plug. It must *not* be a "TTL" adapter (section 6.1) |
 | A **PS/2** keyboard and mouse | 1 each | With the round 6-pin plug. An ordinary USB keyboard doesn't work, even with a plug adapter, unless it was made for both. Try one of each before you buy the rest |
 | A monitor with a VGA socket, and a cable | 1 | The card has no bracket yet, so a stiff cable can lever it out of its slot. Tie the cable to the case or the bench |
 | Sound | 1 | A small powered speaker, or two pairs of headphones and a splitter |
@@ -104,7 +104,8 @@ carrier card's parts are in its own guide, `board/HydraVeraXCard/BUILD.md`.
 
 | What | How many | Notes |
 |---|---|---|
-| A chip programmer | 1 for two teams | It must take SST39SF040, ATF22V10C and ATtiny861 chips. The XGecu T48 and TL866II Plus do. Each needs a **PLCC-32 adapter** (section 4.4) |
+| A chip programmer | 1 for two teams | It must take SST39SF040, ATF22V10C and ATtiny861 chips. The XGecu T48 and TL866II Plus do. Each needs a **PLCC-32 adapter** (section 4.3) |
+| An AVR ISP programmer, such as a USBasp | 1 | For the carrier card's ATtiny861, if your chip programmer doesn't set its extended fuse properly (section 7.5). It costs very little |
 | A PLCC extraction tool | 1 or 2 | U6 can't be levered out of its socket safely with anything else |
 | **A spare Hydra that works** | 1 | The one you build yourself, first (Topic 6). It's the one at the front of the class. It's also where you try a doubtful chip, and what a team uses while its own board has a fault |
 | A copy of the class's SD card | 1 | As an image file on your own PC. `sdwrite.js` writes it to a card (section 2.6) |
@@ -173,7 +174,7 @@ Have a first-aid kit that someone knows how to use, and running cold water withi
 
 A Hydra with a Vera X and its keyboard has two **seats**: the Vera X's own screen, and the PC. Each has a shell of its
 own, so two students can type at once. The other two aren't watching, because all four have a job. The manual's section
-6.12 explains the seats, the jobs and the rules to the students. Read it first, because this is only your side of it.
+8.12 explains the seats, the jobs and the rules to the students. Read it first, because this is only your side of it.
 
 | Job | What to look for |
 |---|---|
@@ -190,7 +191,7 @@ minutes and again at 24. Without a rule, the fastest typist types all year.
 **Before the first lesson at a shared Hydra:**
 
 1. Put up the sheet for the wall (Part Four), and give each student Card 10. They cut it out and fold it.
-2. Make a folder for the team on its PC, and start the PC tool with it (the manual's section 5.2). The Hydra sees the
+2. Make a folder for the team on its PC, and start the PC tool with it (the manual's section 6.2). The Hydra sees the
    folder as `/pc`, and that's where the weekly copy goes.
 3. Have each student make a directory with their own name on the SD card, and the team make `team` (Lab 3, step 7). The
    books' examples use `bob`, and each student types their own name instead.
@@ -273,6 +274,6 @@ Beyond the Hydra, or a computer with the emulator, these are the things to have 
 | Project 6 | A real Hydra; three LEDs (red, amber and green), three 2.2K resistors, and wire | |
 
 **Printing.** The whole Companion is 223 pages: the labs 115 at four to six pages each, the projects 53, the cards 20,
-and the logbook, the Passport and pages for notes the rest. Each Hydra also needs one *Team Build Log*, of 37 pages. If
+and the logbook, the Passport and pages for notes the rest. Each Hydra also needs one *Team Build Log*, of 45 pages. If
 you can't print a Companion each, print each sheet
 the lesson before it's needed, and keep a box of spares.

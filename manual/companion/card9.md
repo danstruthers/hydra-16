@@ -1,10 +1,10 @@
 # Card 9. Devices as Files
 
-On the Hydra, every device is a file (Chapter 12). Read a device's control file to see its settings. Write a line of
+On the Hydra, every device is a file (Chapter 14). Read a device's control file to see its settings. Write a line of
 text to it to give it an order: `echo note 0 60 >/dev/sndctl`. If the driver doesn't know the order, `echo` says
 `invalid argument`.
 
-### Where they are (section 12.3)
+### Where they are (section 14.3)
 
 | File | What it is |
 |---|---|
@@ -18,25 +18,25 @@ text to it to give it an order: `echo note 0 60 >/dev/sndctl`. If the driver doe
 | `/proc/1/` ... | A directory for each task, by its number |
 | `/env/` | A file for each of your variables, as in `cat /env/prompt` |
 
-### Sound: `/dev/sndctl` (section 15.3)
+### Sound: `/dev/sndctl` (section 17.3)
 
 | Order | What it does |
 |---|---|
-| `patch` *ch p* | Give channel *ch* an instrument. Patch 0 is a piano, and 40 a violin (section 15.4) |
+| `patch` *ch p* | Give channel *ch* an instrument. Patch 0 is a piano, and 40 a violin (section 17.4) |
 | `note` *ch n*, `off` *ch* | Play note *n*, or let the note go. 60 is middle C, and 69 the A above it |
 | `drum` *ch n* | Play a drum. 35 is a bass drum, 38 a snare and 42 a closed hi-hat |
 | `level` *ch v*, `volume` *n* | Set a channel's volume, 0 to 127, or the volume of everything, 0 to 200. 100 is normal |
 | `pan` *ch* `left`, `right` or `both` | Which speakers the channel plays in |
 | `reset` | Silence the chips, and clear their settings |
 
-| Typed | What it plays (section 15.7) |
+| Typed | What it plays (section 17.7) |
 |---|---|
 | `play` *song* | A score, which is a `.mml` file, or a ZSM file. `play -l` plays it over and over |
 | `play -m 0 'o4 l8 c d e'` | A line of MML, on channel 0 |
 | `play -c 0 c e g` | A chord: one note on each channel, from channel 0 on |
 | `play -o tune.mml tune.zsm` | Turn a score into a ZSM file, instead of playing it |
 
-### MML: music as text (section 15.6)
+### MML: music as text (section 17.6)
 
 | MML | Means | MML | Means |
 |---|---|---|---|
@@ -59,7 +59,7 @@ B @bass o2 l4 c c f c g g c2
 C x35 4 x38 4 x35 4 x38 4
 ```
 
-### The screen: `/dev/vid/ctl` and `/dev/vid/draw` (sections 16.3 and 16.4)
+### The screen: `/dev/vid/ctl` and `/dev/vid/draw` (sections 18.3 and 18.4)
 
 | Order to `ctl` | What it does |
 |---|---|
@@ -80,7 +80,7 @@ C x35 4 x38 4 x35 4 x38 4
 The colours: 0 black, 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white. Then 8 is grey, 9 to 14 are
 the bright versions of 1 to 6, and 15 is white. Colours 16 to 255 are the VERA's own.
 
-### The pins: `/dev/gpio` (section 17.2)
+### The pins: `/dev/gpio` (section 19.2)
 
 | Typed | What it does |
 |---|---|
@@ -95,12 +95,12 @@ An input with nothing connected reads 1.
 
 | Typed | What it does |
 |---|---|
-| `echo layout columns >/dev/wctl` | Show the group's windows side by side. The other layouts are `tabs`, `rows` and `grid` (section 13.5) |
+| `echo layout columns >/dev/wctl` | Show the group's windows side by side. The other layouts are `tabs`, `rows` and `grid` (section 15.5) |
 | `echo my window >/dev/label` | Give your window a name |
-| `cat /dev/consctl` | Your window's settings, its number and its size (section 13.4) |
-| `echo 2026-10-12 09:41:00 >/dev/time` | Set the date and time (section 17.5) |
-| `ls /proc`, `cat /proc/1/status` | List the tasks, or show task 1's name, state, parent, time and note group (section 17.8) |
+| `cat /dev/consctl` | Your window's settings, its number and its size (section 15.4) |
+| `echo 2026-10-12 09:41:00 >/dev/time` | Set the date and time (section 19.5) |
+| `ls /proc`, `cat /proc/1/status` | List the tasks, or show task 1's name, state, parent, time and note group (section 19.8) |
 | `cat /proc/1/fd` | Task 1's current directory, then the files it has open |
 | `echo stop >/proc/12/ctl` | Stop task 12 until `start`. `kill` ends it |
-| `ls /env` | Your variables (section 17.7) |
+| `ls /env` | Your variables (section 19.7) |
 | `cat /dev/kmesg` | The kernel's messages since the Hydra started |
