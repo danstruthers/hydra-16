@@ -434,7 +434,7 @@ if (require.main === module) {
   const dir = path.join(GAMES, task), objdir = path.join(OS, 'obj', 'games', task);
   const cfgf = fs.existsSync(path.join(objdir, task + '.cfg')) ? path.join(objdir, task + '.cfg') : path.join(dir, task + '.cfg');
   const cc65 = path.resolve(path.dirname(require('../../../base/build.js').tool('ca65')), '..');
-  const include = [path.join(OS, 'sdk', 'c', 'include'), path.join(GAMES, 'lib', 'c', 'include'), path.join(cc65, 'include'), path.join(OS, 'obj', 'gen')];
+  const include = [path.join(OS, 'sdk', 'c', 'include'), path.join(GAMES, 'lib', 'c', 'include'), path.join(OS, '..', 'base', 'sdk', 'c', 'include'), path.join(cc65, 'include'), path.join(OS, 'obj', 'gen')];
   const t0 = Date.now(), r = check(dir, objdir, fs.readFileSync(cfgf, 'latin1'), include);
   console.log(task + ': ' + r.calls + ' calls followed, ' + r.unknown.length + ' not (' + [...new Set(r.unknown.map(c => c.name))].slice(0, 30).join(' ') + '), ' +
     r.hostile.size + ' hostile functions, ' + r.given.length + ' window addresses given, ' + r.faults.length + ' faults; ' + (Date.now() - t0) + ' ms');

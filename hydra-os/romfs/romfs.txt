@@ -2,8 +2,8 @@
 ; romfs.txt - the ROM disk's files (../base/tools/romfs.js): a line a file, its path on the ROM disk (/rom), then its source,
 ; relative to this folder; ';' starts a comment.  The build makes a read-only HydraFS volume of them in the paged ROM,
 ; in the banks after the modules (the disk x: mount '#f' /rom x), and reads every file back from the image to check
-; it.  The directories are made for the paths.  "bare" after the source: without the comments in its code (its header
-; stays), for room; the SDK's own has them.
+; it.  The directories are made for the paths.  "bare" and a directory after the source: without its comments, for room;
+; the directory has it whole (the SD card's: sdcard/sdcard.txt).
 
 README              README
 lib/namespace       lib/namespace       ; The default namespace (the plan's appendix E): init runs it
@@ -14,20 +14,22 @@ lib/windows         lib/windows         ; The windows' chrome (W4): init writes 
 lib/edit/help       lib/edit/help       ; edit's keys (its ^G)
 lib/textsurf/help.idml ../lib/surfer/textsurf.idml ; textsurf's keys (its ?)
 lib/surf/help.idml  ../lib/surfer/surf.idml ; ... and surf's
-lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc ; as's include files (/lib/as: .include finds them there): the SDK's ...
-lib/as/hyx2.inc     ../../base/sdk/asm/hyx2.inc
-lib/as/macros.inc   ../../base/sdk/asm/macros.inc
-lib/as/toollib.inc  ../../base/sdk/asm/toollib.inc
-lib/as/toollib.s    ../../base/sdk/asm/toollib.s bare
-lib/as/srvlib.inc   ../../base/sdk/asm/srvlib.inc
-lib/as/srvlib.s     ../../base/sdk/asm/srvlib.s bare
-lib/as/nslib.s      ../sdk/asm/nslib.s bare
-lib/as/numbers.inc  ../sdk/asm/numbers.inc ;   the number libraries' (numbers.inc, numlib.s)
-lib/as/numlib.s     ../sdk/asm/numlib.s
-lib/as/idmllib.inc  ../sdk/asm/idmllib.inc ;   the IDML libraries' (idmllib.inc, idmllib.s: a document read and laid out)
-lib/as/idmllib.s    ../sdk/asm/idmllib.s
-lib/as/asmlib.inc   ../sdk/asm/asmlib.inc ;   the asm library's (asmlib.inc: its instructions as as writes them); the samples'
-                                         ;   sources are on the SD card (sdcard/sdcard.txt: /sd/0/sample/as)
+; as's include files (/lib/as: .include finds them there): the SDK's ...
+lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc bare /sd/0/sample/as/lib
+lib/as/hyx2.inc     ../../base/sdk/asm/hyx2.inc bare /sd/0/sample/as/lib
+lib/as/macros.inc   ../../base/sdk/asm/macros.inc bare /sd/0/sample/as/lib
+lib/as/toollib.inc  ../../base/sdk/asm/toollib.inc bare /sd/0/sample/as/lib
+lib/as/toollib.s    ../../base/sdk/asm/toollib.s bare /sd/0/sample/as/lib
+lib/as/srvlib.inc   ../../base/sdk/asm/srvlib.inc bare /sd/0/sample/as/lib
+lib/as/srvlib.s     ../../base/sdk/asm/srvlib.s bare /sd/0/sample/as/lib
+lib/as/nslib.s      ../sdk/asm/nslib.s bare /sd/0/sample/as/lib
+lib/as/numbers.inc  ../sdk/asm/numbers.inc bare /sd/0/sample/as/lib ;   the number libraries' (numbers.inc, numlib.s)
+lib/as/numlib.s     ../sdk/asm/numlib.s bare /sd/0/sample/as/lib
+lib/as/idmllib.inc  ../sdk/asm/idmllib.inc bare /sd/0/sample/as/lib ;   the IDML libraries' (idmllib.inc, idmllib.s: a document read and laid out)
+lib/as/idmllib.s    ../sdk/asm/idmllib.s bare /sd/0/sample/as/lib
+lib/as/asmlib.inc   ../sdk/asm/asmlib.inc bare /sd/0/sample/as/lib ;   the asm library's (asmlib.inc: its instructions as as writes them)
+                                         ; The samples' sources are on the SD card (sdcard/sdcard.txt: /sd/0/sample/as)
+lib/man/commands    ../obj/gen/commands ; What man shows: the Technical Reference's entries (tools/mantext.js makes it too)
 doc/api.md          ../obj/gen/api.md   ; The system calls' reference (tools/apigen.js makes it at the build)
 lib/forth/hydra.fs  ../obj/gen/hydra.fs ; HyForth's constants and error codes (tools/apigen.js makes it too)
 lib/forth/startup.fs lib/forth/startup.fs ; What HyForth loads as it starts
@@ -65,9 +67,9 @@ lib/forth/pc.fs     lib/forth/pc.fs
 lib/hylang/globals.hl lib/hylang/globals.hl ; hylang's library: danlang's (lib/ there), globals loaded as hylang starts
 lib/hylang/hylib.hl lib/hylang/hylib.hl     ;   (hylib.hl loads it, then hylang's own: clock ...)
 lib/hylang/dice.hl  lib/hylang/dice.hl      ;   (from its snapshot, the module hysnap) and the others by (load "dice")
-lib/hylang/events.hl lib/hylang/events.hl  ; What happens, and what's to be done then (use "events")
-lib/hylang/page.hl   lib/hylang/page.hl    ; A grid page's code, run beside textsurf (docs/design/plans/GRID.md)
-lib/hylang/talk.hl lib/hylang/talk.hl      ; Conversations with a page's reader (use "talk")
+lib/hylang/events.hl lib/hylang/events.hl bare /sd/0/sample/hylang/lib ; What happens, and what's to be done then (use "events")
+lib/hylang/page.hl   lib/hylang/page.hl bare /sd/0/sample/hylang/lib ; A grid page's code, run beside textsurf (docs/design/plans/GRID.md)
+lib/hylang/talk.hl lib/hylang/talk.hl bare /sd/0/sample/hylang/lib ; Conversations with a page's reader (use "talk")
 lib/hylang/screen.hl lib/hylang/screen.hl
 lib/hylang/video.hl lib/hylang/video.hl
 lib/hylang/newns.hl lib/hylang/newns.hl     ; (newns): the default namespace built again, in hylang's own
@@ -127,14 +129,24 @@ bin/ed              ../obj/programs/ed.hyx
 bin/as              ../obj/programs/as.hyx
 bin/xmodem          ../obj/programs/xmodem.hyx
 bin/exportfs        ../obj/programs/exportfs.hyx ; The namespace served as 9P (the PC mounts it: docs/design/plans/9P.md)
+bin/xargs           ../obj/programs/xargs.hyx   ; A shell script's: what goes through names, and what asks
+bin/walk            ../obj/programs/walk.hyx
+bin/test            ../obj/programs/test.hyx
+bin/seq             ../obj/programs/seq.hyx
+bin/basename        ../obj/programs/basename.hyx
+bin/man             ../obj/programs/man.hyx     ; A command's entry in the Technical Reference (lib/man/commands)
+bin/tar             ../obj/programs/tar.hyx
 bin/hello           ../obj/programs/hello.hyx   ; init runs it as it starts (hello, from init)
 bin/new-window      ../obj/programs/new-window.hyx
 bin/hwtest          ../obj/programs/hwtest.hyx  ; (The hardware test itself is paged ROM bank 1's)
 bin/mkfs            ../obj/programs/mkfs.hyx    ; The disk tools: RAM programs (programs/), loaded from here
 bin/fsck            ../obj/programs/fsck.hyx
 bin/label           ../obj/programs/label.hyx
-bin/grep            ../obj/programs/grep.hyx    ; The tools in C (programs/grep, programs/sort)
+bin/grep            ../obj/programs/grep.hyx    ; The tools in C (programs/grep ...)
 bin/sort            ../obj/programs/sort.hyx
+bin/sed             ../obj/programs/sed.hyx
+bin/diff            ../obj/programs/diff.hyx
+bin/fat             ../obj/programs/fat.hyx     ; A PC's card read
 bin/db              ../obj/programs/db.hyx      ; The debugger (C: programs/db)
 bin/dis             ../obj/programs/dis.hyx     ; The disassembler (C: programs/dis): as's inverse
 bin/edit            ../obj/programs/edit.hyx    ; The screen editor (C: programs/edit)

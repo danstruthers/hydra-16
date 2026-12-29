@@ -119,6 +119,7 @@ const TOOL_LINES = [
   ["mods", [
     "bank   type     name",
     "  8+1B program  init",
+    " 34    library  clib",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
     " 33    boot     kdev",
@@ -482,9 +483,15 @@ module.exports = {
       expect: ['SH:X', 'POST found faults: shared RAM RAM (left unused)'],
     },
     {
-      name: 'tiers', area: 'tiers', what: "the tests chosen by what changed (sim/test.js --changed, --near, --list: ../base/sim/select.js, tests/areas.js; TESTING.md's tiers): the tests files read as entries, sample paths to the tests they must run and mustn't (areas.js's CASES), tests.js's lines to their entries, their helpers' tests or every test, every area a rule names some test's, NEAR's names tests",
+      name: 'tiers', area: 'tiers', what: "the tests chosen by what changed (sim/test.js --changed, --near, --list: ../base/sim/select.js, tests/areas.js; TESTING.md's tiers): the tests files read as entries, sample paths to the tests they must run and mustn't (areas.js's CASES), tests.js's lines to their entries, their helpers' tests or every test, every area a rule names some test's, NEAR's names tests; and a name that's no test's refused, whatever's with it",
       init: 'init', cycles: 3e6, expect: ['POST ok'],
-      check() { const r = require('../areas.js').selfCheck(); this.notes = r.notes; return r.failures; },
+      check() {
+        const r = require('../areas.js').selfCheck();
+        this.notes = r.notes;
+        const p = require('child_process').spawnSync(process.execPath, [path.join(TESTS, '..', 'sim', 'test.js'), 'boot', 'nosuch', '--list'], { encoding: 'utf8' });
+        if (p.status !== 2 || !/^no such test: nosuch /.test(p.stderr)) r.failures.push('a name that\'s no test\'s, with one that is: status ' + p.status + ', ' + (p.stderr || p.stdout).slice(0, 200));
+        return r.failures;
+      },
     },
     {
       name: 'buildcache', what: "the build's cache of cc65's, ca65's and od65's runs (../base/tools/objcache.js, GAME-CRITIQUE.md's 7.2), on sources of its own (obj/buildcache): a run taken from it only when every file it read is the same and every place a name could be found has a file or none as it had (an .include's .include changed, an .include put in a folder searched first, an .incbin's file changed, a header changed: each run anew, and taken again once it's back); a run not kept when a source changed as it began, or a computed #include found its header where no name says; the same outputs taken as made; the tree moved with its cache, its runs found",

@@ -143,8 +143,8 @@ function depsOf(text) {
 
 function open(dir, opt = {}) {
   const say = opt.say || (s => console.log(s)), top = opt.repo || REPO;   // (opt.repo: the tree its records name from: selfCheck's)
-  const inObj = p => { const r = under(top, p), c = r === null ? [] : r.split(/[\\/]/); return c[0] === 'obj' || c[1] === 'obj'; };   // (The
-                                                                // build's own outputs: obj/, the base's and HydraOS's)
+  const inObj = p => { const r = under(top, p), c = r === null ? [] : r.split(/[\\/]/); return c.includes('obj'); };   // (The
+                                                                // build's own outputs: obj/, the base's, HydraOS's, a sample system's)
   const stats = { hits: 0, runs: 0, kept: 0, unkept: 0, plain: 0 };
   const M = k => path.join(dir, 'm', k.slice(0, 2), k + '.json'), B = h => path.join(dir, 'b', h.slice(0, 2), h);
   const put = (file, data) => {                   // (Written whole or not at all)

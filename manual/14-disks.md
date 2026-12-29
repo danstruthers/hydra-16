@@ -81,6 +81,9 @@ This erases everything that was on the card! A card that came from a PC usually 
 has partitions, `mkfs -p` puts HydraFS in a partition of its own after the others, and leaves the rest of the card
 alone.
 
+**A card from a PC or a camera.** You don't have to erase a card to get files from it. `fat` lists the files that a PC, a
+camera or a phone put on a card, and copies them to the Hydra's own disks (Chapter 11). `fat 1` lists what's on card 1.
+
 You can also prepare a card on your PC, with the tools in Chapter 2. `hydrafs.js` makes a card image with your
 files in it, and `sdwrite.js` writes an image onto a card.
 
@@ -125,7 +128,7 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13316 KB of 16380 KB
+free 13080 KB of 16380 KB
 ```
 
 A disk is read and written a **block** at a time, and a block is 512 bytes. Reading a disk's `ctl` gives:
@@ -217,11 +220,14 @@ could be given it and overwrite the old one. So fix it straight away.
 
 ## 14.7 Moving files to and from a PC
 
-There are four ways:
+There are five ways:
 
 | Way | How |
 |---|---|
 | `/pc` | With the PC tool running, copy files to and from `/pc` (section 9.9) |
 | `xmodem` | With a terminal program that speaks XMODEM (Chapter 11) |
 | A card image | On the PC, put files into a card image with `hydrafs.js`, and write it to a card with `sdwrite.js` (Chapter 2) |
+| A PC's own card | On the PC, copy files to an SD card, and read them on the Hydra with `fat` (Chapter 11). This way goes only from the PC to the Hydra |
 | The emulator | The emulator can use a card image, or a folder on the PC as `/pc` (Chapter 2) |
+
+To move many files at once, put them in one file first, with `tar` (Chapter 11). A PC can open it.

@@ -9,7 +9,7 @@ const { typed, clockOf } = require('../../../../hydra-os/tests/lib/common.js');
 const {
   CHUNK_SIZE, CK_TILE, CK_ROOM, caveReport, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec,
   dq0StatusRows, dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried,
-  dq0Here, DQ0_I, passings, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0OnWords, dq0Timer, dq0PortalAt, dq0Waits, dq0Held,
+  dq0Here, DQ0_I, passings, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0OnWords, dq0Timer, dq0Portal, dq0PortalAt, dq0Waits, dq0Held,
   DQ0_PLAYED, dq0Asks, dq0Intent
 } = require('../lib/dq0.js');
 const { trend, target, D17 } = require('../lib/trends.js');
@@ -27,6 +27,9 @@ const KF_PRE = ['echo b115200 >/dev/serctl', 'mkdir /ram/g', "echo 'faction | Br
 const KF_PACES = ['r', 'n', 'm'], KF_PACES_NAME = ['relaxed', 'normal', 'menacing'], KF_DIRS = [['/ram/g', '/ram/c.hm'], ['/ram/h', '/ram/c2.hm'], ['/ram/i', '/ram/c3.hm']];
 const KF_CELLS = ['melee', 'shot', 'search', 'dig', 'you'], KF_LINES = ['look', ...KF_CELLS.flatMap(() => ['wait 1 minute', 'inventory'])];   // (Each cell's wait before it: every
 //   denizen sent far off, the last cell's fights ended; the first's, the minds' bodies about the character entered)
+// (dq0waysoon's: its lines, those with a refusal it wants said first)
+const WS_WANT = { 'go back': 'A giant rat is in the way.', 'go left': 'A giant rat is in the way.', 'go right': 'The door is shut: open it first.' };
+const WS_LINES = ['look', 'step forward', 'step forward', 'wait 1 minute', 'wait', 'wait', 'go back', 'wait', 'wait', 'go left', 'inventory', 'go through the door', 'step left', 'turn left', 'go right'];
 const KF_HOLD = 80e6, KF_AFTER = 1500000, KF_DIGACT = 1000;   // (KF_DIGACT: a dig's den form (E_DIG) among a cell's acts)
 const KF_GAMES = KF_PACES.flatMap((p, i) => ['dq0 -p ' + p + ' -s 1 -c ' + KF_DIRS[i][1] + ' -T -d ' + KF_DIRS[i][0] + " -k 'sling,sling stones,pick'", ...KF_LINES, 'quit']);
 // (The item store's things, each (i, b, o); one held by an actor (did), or laid on a square)
@@ -1125,6 +1128,116 @@ module.exports = {
         if (/Keep sleeping\?/.test(sleep)) f.push('asleep, a denizen seen: asked');
         if (!/A bandit[^.]*\./.test(sleep)) f.push('woken, what\'s beside it not told: ' + JSON.stringify(sleep.slice(0, 500)));
         if (!/Keep (resting|waiting)\?/.test(rest)) f.push('at rest, awake, a denizen seen not asked: ' + JSON.stringify(rest.slice(0, 500)));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0waysoon', near: ['senses', 'denizens', 'map'], what: "Dingus Quest Zero's walk refused at once (the user's D17; dq0felled's find, 2026-12-27: \"> go left\" with a rat there answered 4,604,080 cycles after its Enter on a 2.0A): the character turned to face what stopped it and looked before the words, and the look slept half a second for the UI, which waited on the world, which waited on the look (dq0w.c's s_across and s_go, the words first now; dq0p.c's give_way, no sleep for a UI with nothing in hand), at each real pace, every other denizen far off: a rat behind the character, then one to its left, each \"A giant rat is in the way.\", and a locked door to its right, \"The door is shut: open it first.\": the refusal the answer's first words, its first letter within D17's",
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: dq0Typed(dq0Game({ lines: [...KF_PRE, ...KF_PACES.flatMap((p, i) => ['dq0 -p ' + p + ' -s 1 -c ' + KF_DIRS[i][1] + ' -T -d ' + KF_DIRS[i][0], ...WS_LINES, 'quit']), 'echo $status'] })) },
+      start(m) {
+        this.timer = dq0Timer(m);
+        const u16 = (h, o) => h[o] | h[o + 1] << 8, DX = [0, 1, 1, 1, 0, -1, -1, -1], DY = [-1, -1, 0, 1, 1, 1, 0, -1];
+        // (The first rat there on the square rel eighths round from the character's face, friendly, not free for ten minutes: at
+        // two waits, a step its mind had sent done in the first, the second's looks seeing it where it stays, a body the
+        // character knows of; and at the walk's own Enter)
+        const put = rel => (h, L, K, at, named) => {
+          const k = [...Array(L.nactors).keys()].findIndex(j => named(j) === 'giant rat' && h[at(j) + L.aState]);
+          dq0Alone(m, h, L, K, at, k);
+          if (k < 0) return;
+          const R = dq0Rec(m), o = R.at(h[at(k) + L.aDen]), t = (u16(h, L.now) | h[L.now + 2] << 16) + 6000, d = h[L.pcFace] + rel & 7;
+          const x = u16(h, L.pcX) + DX[d], y = u16(h, L.pcY) + DY[d];
+          h[at(k) + L.aX] = R.mem[o + R.X] = x & 255; h[at(k) + L.aX + 1] = R.mem[o + R.X + 1] = x >> 8;
+          h[at(k) + L.aY] = R.mem[o + R.Y] = y & 255; h[at(k) + L.aY + 1] = R.mem[o + R.Y + 1] = y >> 8;
+          h[at(k) + L.aSn] = R.mem[o + R.SN] = h[L.pcSn];
+          h[at(k) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_FRIENDLY; h[at(k) + L.aDoing] = K.DO_ROAM; h[at(k) + L.aPos] = K.POS_STANDING;
+          for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = t >>> (8 * i) & 255;
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        };
+        // (The rats sent off, the doors within three squares shut and locked: the cache's own bytes, a record's kind and its state)
+        const lock = (h, L, K, at) => {
+          dq0Alone(m, h, L, K, at, 99);
+          for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) {
+            const p = dq0Portal(m, h[L.pcSn], u16(h, L.pcX) + x, u16(h, L.pcY) + y);
+            if (p && p.kind === 0) p.b[p.state] = 2;
+          }
+        };
+        dq0Scene(m, [1, 2, 3].flatMap(g => [['wait', 1, put(4)], ['wait', 2, put(4)], ['go back', 1, put(4)], ['wait', 3, put(6)], ['wait', 4, put(6)], ['go left', 1, put(6)],
+          ['inventory', 1, lock]].map(([line, n, call]) => ({ g, line, n, call }))));
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], notes = this.notes = [], said = dq0Answers(m.out).filter(x => WS_WANT[x.cmd]);
+        KF_PACES_NAME.forEach((p, g) => {
+          const lines = this.timer.game(g, WS_LINES.map(l => ({ line: l, want: '*' }))).filter(r => WS_WANT[r.line]);
+          if (lines.length !== 3) f.push(p + ': ' + lines.length + ' of its three walks timed');
+          for (const r of lines) {
+            const a = said.shift(), id = r.line + ', ' + p;
+            notes.push(id + ': first letter ' + r.first + ' "' + (a ? a.text.slice(0, 60) : '') + '"');
+            if (!a || a.cmd !== r.line || !a.text.startsWith(WS_WANT[r.line])) f.push(id + ': not answered "' + WS_WANT[r.line] + '": ' + (a ? a.cmd + ': ' + a.text.slice(0, 160) : 'nothing'));
+            if (target(this, id + ': first letter', r.first, D17.first)) f.push(id + ': its first letter ' + r.first + ' cycles from Enter (the user\'s ' + D17.first + ')');
+          }
+        });
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0stironce', near: ['senses', 'denizens'], what: "Dingus Quest Zero's stir told as a look waits to be taken, once (the user's \"nothing told twice\"; dq0throwheld's find, 2026-12-27: \"> look\" answered \"Something stirs. (D) A giant rat is ahead to your left, 5 feet away, fighting you. The giant rat scrabbles, but can't get up.\", then the look, saying the first again: the stir kept while the line was typed, told as its Enter came before what's told at once, the told list begun again as the line was taken; main.c's ans): at the normal pace, every denizen far off but a rat before the character, held still; its doing changed at a look's first key, the line's other keys held till the world's stir is posted, then an event told at once (an E_TIME, \"Time passes.\") put in at its Enter: the stir told after the look's echo, before the look, whose words don't say the rat again",
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: dq0Typed(dq0Game({ lines: [...KF_PRE, 'dq0 -p n -s 1 -c ' + KF_DIRS[1][1] + ' -T -d ' + KF_DIRS[1][0], 'look', 'wait 1 minute', 'inventory', 'look', 'quit', 'echo $status'] })) },
+      start(m) {
+        const H = require('../../hubgen.js').load(), a = m.acia, HOLD = LS_HOLD * clockOf(m), AFTER = LS_AFTER * clockOf(m);
+        let typed = '', looks = 0, held = false, rat = -1;
+        // (The first rat there a square ahead of the character, doing what's given, friendly, not free for ten minutes)
+        const put = (h, L, K, at, doing) => {
+          const R = dq0Rec(m), o = R.at(h[at(rat) + L.aDen]), t = (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16) + 6000, d = h[L.pcFace] & 7;
+          const x = (h[L.pcX] | h[L.pcX + 1] << 8) + [0, 1, 1, 1, 0, -1, -1, -1][d], y = (h[L.pcY] | h[L.pcY + 1] << 8) + [-1, -1, 0, 1, 1, 1, 0, -1][d];
+          h[at(rat) + L.aX] = R.mem[o + R.X] = x & 255; h[at(rat) + L.aX + 1] = R.mem[o + R.X + 1] = x >> 8;
+          h[at(rat) + L.aY] = R.mem[o + R.Y] = y & 255; h[at(rat) + L.aY + 1] = R.mem[o + R.Y + 1] = y >> 8;
+          h[at(rat) + L.aSn] = R.mem[o + R.SN] = h[L.pcSn];
+          h[at(rat) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_FRIENDLY; h[at(rat) + L.aDoing] = doing; h[at(rat) + L.aPos] = K.POS_STANDING;
+          for (let i = 0; i < 4; i++) h[at(rat) + L.aReady + i] = t >>> (8 * i) & 255;
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        };
+        dq0Scene(m, [{ g: 1, line: 'inventory', n: 1, call: (h, L, K, at, named) => {
+          rat = [...Array(L.nactors).keys()].findIndex(k => named(k) === 'giant rat' && h[at(k) + L.aState]);
+          dq0Alone(m, h, L, K, at, rat);
+          if (rat >= 0) put(h, L, K, at, K.DO_ROAM);
+        } }, { g: 1, line: 'look', n: 2, call: (h, L, K, at, named, sc) => sc.event(H.C.E_TIME, { w1: 100 }) }]);
+        const read = a.read;
+        a.read = (r, t) => {
+          let hold = false;
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) typed = ''; else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+            if (typed === 'l' && m.dq0.games.length && ++looks === 2 && rat >= 0) {
+              dq0SceneNow(m, (h, L, K, at) => put(h, L, K, at, K.DO_WATCH), null, 'dq0stironce\'s stir', false);
+              hold = held = true;
+            }
+          }
+          const v = read(r, t);
+          if (hold) a.rxDelay = HOLD;
+          return v;
+        };
+        m.dq0Watch = (k, off, v) => {             // (The stir posted, the world's E_VIEW: the line's other keys, once the UI's kept it)
+          const h = m.dq0 && m.dq0.bank(0), { L } = m.dq0.layout();
+          if (!held || !h || m.sharedBanks()[k] !== h || off !== L.eqHead) return;
+          const o = L.eq + ((v - 1) & (L.eqSize - 1)) * L.msg;
+          if (h[o] !== H.C.E_VIEW || h[o + 1] || h[o + L.mW1] !== H.C.V_STIR) return;
+          held = false;
+          a.rxDelay = AFTER;
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], look = dq0Answers(m.out).filter(x => x.cmd === 'look').pop(), t = look ? look.text : '', at = t.indexOf('You are '), said = t.match(/A giant rat is /g) || [];
+        void out;
+        this.notes = [t.slice(0, 500)];
+        if (at < 0) f.push('the look not told: ' + t);
+        else if (!/Something stirs\.[^.]*A giant rat is .*Time passes/.test(t.slice(0, at))) f.push('no stir told as the look waited: the case not met: ' + t);
+        else if (said.length !== 1) f.push('the rat told ' + said.length + ' times in the look\'s answer: ' + t);
         return f;
       },
       sdcard: true

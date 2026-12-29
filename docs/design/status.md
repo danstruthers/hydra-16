@@ -1,6 +1,6 @@
 # Status
 
-Where HydraOS (the rebuild, released as 1.0 at parity) stands against the plan's phases
+Where HydraOS (the rebuild, released as 1.0 at parity, and as 2.0 in December 2026) stands against the plan's phases
 ([design/reimplementation-from-scratch.md](reimplementation-from-scratch.md), Part III), what the
 spikes measured, and what measuring changed.  HyForth's, from step 6.6 on: [forth-status.md](forth-status.md).
 The documentation (the plan's 19.4, written after the review of October 2026): [hydra-16.md](../README.md), the guide
@@ -11,7 +11,7 @@ BASIC's design: [basic.md](basic.md).
 
 ## In short
 
-HydraOS 2.0 is the version now (December 2026): a major one, since programs, ROMs and SD cards made for 1.0 (ABI 1) don't work with its ABI 2.  It was a preview until it had run on a board, and now it has: the user's 1.8C ([below](#the-board)).
+HydraOS 2.0 is the release now (December 2026; tag `hydraos-2.0`; [what it brought](../RELEASES.md)): a major one, since programs, ROMs and SD cards made for 1.0 (ABI 1) don't work with its ABI 2.  It was a preview until it had run on a board, and now it has: the user's 1.8C ([below](#the-board)).
 
 HydraOS 1.0 is the parity release (October 2026: the user's word, on the emulator's evidence), the old system frozen in `old/` beside it.  Phases 0 to 2 and 4 to 7 are done, and phase 9's three tools; phase 3 (storage) is done but for the progress a long format or check shows, and phase 8 (the Vera X) but for its rest (8.8); phase 10 (the X16 migration utility) waits for the end.  Phase 4 (programs) is its loader, rc, the core tools, the assembly SDK, the C target and `ed`;
 phase 5 (the remaining devices) is sound, the song player, GPIO and I2C, the clock, `/pc`, `xmodem`, and `/proc`'s files for a task's memory and state; phase 6 (HyForth) is `forth`, a Forth 2012 system (Core, Core Extension, Exception, Facility, File Access, Programming-Tools, Search-Order and String) that passes the Forth 2012 test suite's tests of them, with a `sys-` word for each system call a program makes (made from the specification), `SH`, `RUN`, banks and segments, Ctrl-C, libraries from `/lib/forth` and scripts (`forth file.fs`, `#!/bin/forth`); its ROM core is the Core word set, and the other word sets are pre-compiled libraries it loads into its dictionary (`/lib/forth/startup.fs` names those it starts with), and the login shell (`forth -l`: the ROM's `/lib/shell`).  Phase 7 (hylang) was done twice: the first hylang (7.1 to 7.4a, its library modules and its built-ins partially applied, to commit `a0973eb`) was deleted after a review of danlang and of it.  danlang, the reference, was fixed first (its 22 bugs, its quirks, one rule for each inconsistency, its shorthand made seven prefixes and `[...]`, callable hashes, text as bytes, one argument convention for its built-ins, and `reference.md`, its specification), and hylang was written again from scratch to the plan the review led to (`docs/hylang.md`): danlang's suite passes, the Hydra's layers are there (its built-ins, a `sys-` function for every call, the device libraries, hylang as a shell), and a bytecode machine and native code make it 1.9 times HyForth's time over twenty benchmarks.  Beyond the plan, BASIC: first EhyBASIC (Microsoft BASIC 2A) as a program, now a structured BASIC of the system's own in its place, in QuickBASIC's way on the Hydra's exact numbers (compiled whole into a stack machine's code; procedures, records, files, sound, graphics, system calls, a prompt that keeps a program, and a shell mode, `basic -l`).  The kernel boots in the emulator, runs POST (with the old
@@ -234,8 +234,8 @@ WDC W65C51N build and with a 7.16 MHz build pass but for a budget each, missed s
 the WDC build the load test's `SPAWN` of a module in place, 53,964 cycles (its budget 50,000), and on the 7.16 MHz
 build the console test's longest IRQs-off stretch, 201 cycles (200).  The hardware test, entered from POST in the
 emulator, passes its whole quick run, its BIOS and paged ROM checksums included.  In the danlang emulator
-(`sim/test.js --dl`) the sound test is skipped (it makes no sound: `jsOnly`), and the other 114 pass, the Vera X's
-among them (`sim/dl/vera.dl`), the text windows' screen tests too.
+(`sim/test.js --dl` then; in danlang's repository since December 2026) the sound test is skipped (it makes no sound:
+`jsOnly`), and the other 114 pass, the Vera X's among them (`vera.dl`), the text windows' screen tests too.
 
 ## The board
 
@@ -267,6 +267,9 @@ The user went through a list of things to try, and all of it worked:
 Not on that list, so shown in the emulator alone: a stopped hylang program gone on with after a restart, paths longer than
 63 characters, and Dingus Quest Zero on 2.0.  Newer than that try, and not yet on a board: a host's folders in `textsurf` and
 `surf`, with `gridhost.js` and `exportfs -n` ([BROWSE.md](plans/BROWSE.md)).
+
+**The release's own images** ran there too (28 December 2026), the C library in the paged ROM with them: the user's word
+before it was published.  `prom0.bin` and `prom1.bin` were made again that day, for `printf`'s `%#x` of 0, and those haven't.
 
 The 2.0A's GALs' fuse maps are checked over every input (`board/gal/verify.js`: the decode, the encoder and the SPI's glue
 against the 1.8D logic, U27 against the ROM's pages and the strobes, U29 tick by tick), and its schematic's ERC and
@@ -1141,6 +1144,9 @@ The system's own work since the parity release (the books brought up to date wit
 | The WebAssembly core | Done | 2026-10-29 (5722d040, 4493cc48).  The emulator's CPU and memory map in Rust (`base/sim/core65`), its bytes committed (`base/sim/lib/core65.js`, loaded by `lib/core.js`), so no Rust is needed to run it; the build makes it again when Rust is there and its source has changed.  `HYDRA_CORE=js` runs the JavaScript CPU alone |
 | Three RAM modules | Done | 2026-10-31 (aad42df1).  The emulator has three RAM modules by default, as the board has (48 banks, 384K a task): `HYDRA_MODULES=N`, or `--modules N` for a test suite |
 | The build's cache | Done | 2026-11-17 (25afc7c6).  The kernel built for each serial chip, the rest once; cc65's, ca65's and od65's runs kept in `obj/cache` (`base/tools/objcache.js`, a run taken only when everything it read is as it was), run side by side (`objjobs.js`); `--clean`, `--no-cache` |
+| The C library's core in the base | Done | 2026-12-27, the review's last step ([REVIEW.md](plans/REVIEW.md), Part 12).  The start-up, the links, files and stdio, the environment, `signal`, the time, bank programs and the Hydra's calls are `base/sdk/c`'s ([its README](../../base/sdk/c/README.md)), built by `base/tools/ctarget.js`; HydraOS keeps sound, the Vera X, the windows, conio, `system`, dice and the numbers (with the `printf` that writes them), laid over it.  `hydra.h` is `hydrabase.h` and the windows' calls.  Every program came out byte for byte the same.  On the base alone: `wc` in `samples/tinyos`, in C, and the test `cbase` |
+| Ten more tools | Done | 2026-12-27, the user's choice from the review ([REVIEW.md](plans/REVIEW.md), 7.2).  Bank programs: `xargs`, `walk`, `test`, `seq`, `basename`, `tar`, and `man`, whose text the build makes from the *Technical Reference* (`tools/mantext.js`: packed, 74K to 42K).  In C: `sed`, `diff`, `fat` (a PC's FAT12, 16 and 32 cards, read through `/dev/sd/N/data`).  `grep`'s expressions are `lib/regexp` now, `sed`'s too, and five times as fast on a word.  For the room, `/lib/as` and six large libraries in source are on the ROM disk without their comments (`romfs.txt`'s `bare`), and whole on the SD card |
+| The C library in the paged ROM | Done | 2026-12-28, [CLIB.md](plans/CLIB.md).  The module `clib` (346 entries, one bank): the C programs of `/rom/bin` and the samples call it with a plain `jsr` and have no copy of their own, so they have 4.9K to 10.8K more RAM, and the paged ROM four banks fewer.  Its addresses are fixed since HydraOS 2.0: `hydra-os/sdk/c/clib.def` has a sum of them, which the build holds to.  A program of your own chooses it with a file `clib` that says `rom`.  `printf` pads and counts as C's does, in the base too |
 | The test runner's selector and tiers | Done | 2026-10-29 (35f36e40).  `sim/test.js --changed [REF]` runs only the tests the files changed since REF can affect (`base/sim/select.js`, each system's `tests/areas.js`), `--near AREA`, `--list`; `--tier` runs a set of steps one after another with one summary; each test's time kept (`obj/testtimes.json`) |
 
 ## Next
@@ -1166,8 +1172,8 @@ The system's own work since the parity release (the books brought up to date wit
 5. Small things left: the progress a long full format or check shows (3.4: HydraFS's `HFS_PG_*` are empty);
    hylang's `screen.hl` with HyForth's terminal words; the two budgets the WDC and 7.16 MHz builds miss (above).
    Full banks, where more means a second bank: hylang's first (98%), `as` (93%); `play`'s first (full: its
-   second, PCM's, has room); `cons`'s first (28 bytes left, since 9P's hooks: its third, where 9P's line went, has 13K).  The ROM disk's volume is nearly full
-   too: 2,085 of its 2,112 blocks (it grows by banks itself).
+   second, PCM's, has room); `cons`'s first (28 bytes left, since 9P's hooks: its third, where 9P's line went, has 13K).  The ROM disk's volume has 56 blocks (28K)
+   left of the 1,664 there's room for in three chips.
    HyForth's Floating-Point is left out (the user's choice, October 2026).
 6. Later: networking (9.4) when a W5500 card exists; the X16 migration utility (phase 10) at the end.  And
    NEXT_STEPS.md's, outside the plan: releases with ROM and card images (a starter card), a web emulator,

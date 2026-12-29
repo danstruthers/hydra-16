@@ -12,7 +12,8 @@ say so.
 
 **Messages.** What a program has to say about a failure goes to standard error, not into a pipe's data, as
 `name: what: why`. The *why* is usually the system's own text for an error (Appendix G): `not found`,
-`read-only`, `is a directory`.
+`read-only`, `is a directory`. A program that writes into a pipe says nothing when the program after it has read all
+it wanted and ended, as `head` does: it ends too, with the status `write error`.
 
 **Options** are single letters after a `-`, and they come before the other arguments. In most programs letters
 can be joined, `-ld` being `-l -d`, and `--` ends the options, so that the argument after it can start with a `-`
@@ -31,8 +32,8 @@ they are used in a pipe.
 at rc's prompt or HyForth's, runs one in the shell's own task, from a RAM bank where it stays loaded for the next
 time; in a pipeline or in the background it has a task of its own. `as`, `new-window` and `tail` always have a
 task of their own. So do the programs that aren't bank programs, which are read into their task as they start:
-`bankrun`, `calc`, `db`, `dis`, `ed`, `edit`, `exportfs`, `grep`, `sort` and `start`. None of the programs that run in
-a shell's task changes its environment, namespace or current directory,
+`bankrun`, `calc`, `db`, `diff`, `dis`, `ed`, `edit`, `exportfs`, `fat`, `grep`, `sed`, `sort` and `start`. None of the
+programs that run in a shell's task changes its environment, namespace or current directory,
 but `bind`, `mount`, `unmount` and `newns`, whose purpose that is.
 
 ## as
@@ -139,6 +140,52 @@ usage line, and the status is `1`.
 ```session
 /> bankrun /rom/lib/bank/hello.bp
 hello from a bank program (/rom/lib/bank/hello.bp)
+```
+
+## basename
+
+A program: gives the last part of a path, or the directory before it.
+
+#### Syntax
+
+```text
+basename name [ending]
+basename -d name
+```
+
+#### Arguments
+
+*name*
+: A path. There needn't be such a file: only the name is looked at.
+
+*ending*
+: Taken off the end of the result, if the result has it and isn't only that.
+
+`-d`
+: Give the directory part instead: `.` if *name* has none.
+
+#### Description
+
+The result is everything after the last `/`. A `/` at the end of *name* isn't counted. It is for scripts, which use it
+between `` `{ `` and `}`: `` for(i in songs/*.mml) play -o /ram/`{basename $i .mml}.zsm $i ``.
+
+#### Exit status
+
+Empty. `usage` for bad arguments.
+
+#### See also
+
+`walk`, `pwd`.
+
+#### Example
+
+```session
+/> basename /ram/songs/tune.mml
+tune.mml
+/> basename /ram/songs/tune.mml .mml
+tune
+/> basename -d /ram/songs/tune.mml
+/ram/songs
 ```
 
 ## basic
@@ -575,10 +622,87 @@ Empty. `usage` for an option.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13316 KB    HYDRA-16
-x     rom    815 KB      1 KB        ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
+```
+
+## diff
+
+A program: shows what is different in two files, or in two directories.
+
+#### Syntax
+
+```text
+diff [-bqr] file1 file2
+```
+
+#### Arguments
+
+*file1*, *file2*
+: The files. If one of the two is a directory, the file in it with the other's name is meant.
+
+| Option | Effect |
+|---|---|
+| `-b` | Count any run of spaces and tabs as one space, and none at the end of a line |
+| `-q` | Only say that the files differ: *file1* *file2*` differ` |
+| `-r` | Compare two directories, file by file, and all the directories in them |
+
+#### Description
+
+Nothing is printed if the files are the same. Otherwise each change that would make *file2* out of *file1* is printed:
+a line with a letter in it, and then the lines themselves, *file1*'s with `<` before them and *file2*'s with `>`.
+
+| First line | Meaning |
+|---|---|
+| `5,6c5` | Lines 5 and 6 of *file1* were changed, into line 5 of *file2* |
+| `8a9,10` | After line 8 of *file1*, lines 9 and 10 of *file2* were added |
+| `3d2` | Line 3 of *file1* was deleted; it would be after line 2 of *file2* |
+
+`\ No newline at end of file` follows the last line of a file that doesn't end with a new line.
+
+With `-r`, `diff `*a*` `*b* comes before the changes of each file that differs, and `Only in `*dir*`: `*name* is
+printed for what is in only one of the two directories.
+
+Files that aren't text, those with a byte of 0 in them, are only said to differ. `cmp` finds where.
+
+#### Exit status
+
+Empty if there is no difference. `differ` if there is one. `1` if a file couldn't be read. `too big` for a file with more than
+16,384 lines from the first difference on. `usage` for bad arguments.
+
+#### Notes
+
+The changes shown are the fewest there can be, or nearly, for files that are much alike. When more than 4,096 lines, the
+two files' together, are between the first difference and the last, they are shown as one change.
+
+#### See also
+
+`cmp`, `uniq`.
+
+#### Example
+
+<!-- session-shown
+rc
+cd /ram
+---
+echo one >a; echo two >>a; echo three >>a
+sed 's/two/2/' a >b; echo four >>b
+diff a b; echo status $status
+-->
+
+```text
+% echo one >a; echo two >>a; echo three >>a
+% sed 's/two/2/' a >b; echo four >>b
+% diff a b; echo status $status
+2c2
+< two
+---
+> 2
+3a4
+> four
+status differ
 ```
 
 ## dis

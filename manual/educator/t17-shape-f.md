@@ -51,19 +51,17 @@ half of the question to divide the class. It's the most important thing this ses
 ```session
 /> sleep 60 &
 /> cat /proc/2/status
-sleep sleep 1 1 2
+sleep sleep 1 2 2
 /> cat /proc/2/regs
 PC=F670 A=06 X=31 Y=02 S=F9 P=34 W=01 U=00 RAM=00 ROM=00
 /> xd /proc/2/mem | head -3
 0000000  00 00 00 3c e0 2e 00 00 00 00 8d 2d 46 82 b4 a3  ...<.......-F...
 0000010  f0 20 f4 fe 04 31 cf 88 23 6e 4f e7 9e c4 a8 c9  . ...1..#nO.....
 0000020  e5 87 50 03 00 00 00 00 00 00 00 00 00 00 00 00  ..P.............
-xd: write error: broken pipe
 ```
 
 The first two bytes of `mem` are the task's bank registers, at $00 and $01. They agree with `regs`'s `RAM=00` and
-`ROM=00`. Bytes $02 to $21 are its call registers, r0 to r15. The broken pipe is `head` stopping after three
-lines. The map the report should reach is Appendix F's:
+`ROM=00`. Bytes $02 to $21 are its call registers, r0 to r15. The map the report should reach is Appendix F's:
 
 | Addresses | What's there |
 |---|---|
@@ -176,6 +174,7 @@ a program first, then changes the shell's namespace, and then looks at both.
 as/
 c/
 hi
+hylang/
 nsum
 tick
 upper

@@ -3,7 +3,7 @@
 // build.js - builds the base (docs/design/plans/BASE.md): the Hydra-16's kernel, the system calls
 // and the parts every system on it shares:
 //   1. tools/apigen.js     spec/api.def, errors.def -> the jump table, the error codes and texts, api.json (obj/gen),
-//                          and the assembly SDK's hydra.inc (sdk/asm: in Git)
+//                          and the SDKs' hydra.inc (sdk/asm), hydracalls.h and oserrmap.inc (sdk/c), in Git
 //   2. the kernel          kernel/*.s and the generated sources, built for each board (BOARD: the two differ in a few
 //                          values, not in any address) -> the BIOS ROM's images (tools/biosimg.js), bin/bios.bin (a 2.0A
 //                          board's, 512K) and bios18.bin (a 1.8D's, 128K), with the map, labels and debug information in
@@ -13,6 +13,8 @@
 //                          and HydraFS: for a system whose rom.txt names it); and the test modules,
 //                          tests/mod/NAME/*.s -> obj/tests/NAME.bin, and test programs, tests/ram/NAME/*.s ->
 //                          obj/tests/NAME.hyx (for a test's card)
+//                          and first the C library, sdk/c/lib with cc65's none.lib (tools/ctarget.js) ->
+//                          obj/sdk/c/hydra.lib, for those in C, and for a system's programs
 //   4. the paged ROM       modules/rom.txt -> bin/prom0.bin (tools/romimg.js): the module directory, the hardware
 //                          test in bank 1, the modules, the small ones packed (one 512K chip, as few banks as it
 //                          needs; the rest $FF)
@@ -35,7 +37,8 @@
 // first.
 // A system on the base (samples/tinyos/build.js, ../hydra-os/build.js) runs this first, and builds its modules, its
 // programs and its paged ROM with what this gives: buildModule (a module, or a RAM program, with the base's includes:
-// sdk/asm, include, obj/gen, lib), program (a program that's a file: a RAM program, or a bank program), readManifest (a
+// sdk/asm, include, obj/gen, lib), program (a program that's a file: in C, or in assembly a RAM program or a bank
+// program), cTarget (a C target with the system's own headers and library modules: tools/ctarget.js), readManifest (a
 // rom.txt), pack (the small modules put together in as few banks as they need), hwtest (the hardware test), assemble,
 // the cc65 tools.
 // The cc65 tools: $CC65_BIN, else $CC65_HOME/bin (as the repository's CI sets it), else CC65_DIR/bin (on Windows),
@@ -51,8 +54,9 @@
 //   --acia: the chip whose build is the last, its objects left in obj/ for the tests (rockwell unless it's wdc: a WDC
 //   W65C51N, with its TDRE bug's workaround)
 //        node build.js prog DIR
-//   a program from DIR/*.s (with the SDK: sdk/asm/README.md), DIR anywhere, into DIR/NAME.hyx, NAME the folder's: a RAM
-//   program, or a bank program if DIR has a file bank ("run", or "task" for a task of its own)
+//   a program from DIR, which can be anywhere, into DIR/NAME.hyx, NAME the folder's: in C, from its *.c and *.s (sdk/c/
+//   README.md); or in assembly, from its *.s (docs/09-programming/assembly.md): a RAM program, or a bank program if DIR
+//   has a file bank ("run", or "task" for a task of its own)
 // From Node: require('./build.js').buildBoth(opts) does the same, and gives what the last build made; build(opts)
 // builds for opts.acia alone, its images bin/bios.bin, bios18.bin, prom0.bin ... (buildBoth names them); kernels(opts)
 // the BIOS ROMs alone.
@@ -68,6 +72,7 @@ const romimg = require('./tools/romimg.js');
 const images = require('./tools/images.js');
 const biosimg = require('./tools/biosimg.js');
 const objcache = require('./tools/objcache.js');
+const ctarget = require('./tools/ctarget.js');
 
 const ROOT = __dirname;
 const at = (...p) => path.join(ROOT, ...p);
@@ -224,10 +229,18 @@ function bankProgram(dir, objdir, defines, includes = INCLUDES) {
   return out;
 }
 
-// A program in assembly that's a file (not a module in the paged ROM), built from dir/*.s into objdir/NAME.hyx: a bank
-// program if its folder has a file bank, else a RAM program.  OUT: its file's bytes
+// The C target (tools/ctarget.js): the base's own, its library obj/sdk/c/hydra.lib; and one for a system on the base, with
+// its places (its headers, its additions to the library)
+const TOOLS = { tool, run, runAll, o65Bare };
+const C = ctarget(TOOLS, { root: ROOT, gen: at('obj', 'gen'), out: at('obj', 'sdk', 'c') });
+const cTarget = places => ctarget(TOOLS, Object.assign({ core: C }, places));
+
+// A program that's a file (not a module in the paged ROM), built from dir into objdir/NAME.hyx: a C program if it has a
+// .c file (its .c and .s files, with the base's C library); else from its .s files, a bank program if the folder has a
+// file bank, or a RAM program.  OUT: its file's bytes
 function program(dir, objdir, defines = [], includes = INCLUDES) {
-  if (!sources(dir).length) throw new Error(dir + ': no .s files');
+  if (C.isC(dir)) return C.program(dir, path.join(objdir, path.basename(dir)), path.join(objdir, path.basename(dir) + '.hyx'));
+  if (!sources(dir).length) throw new Error(dir + ': no .c or .s files');
   return fs.existsSync(path.join(dir, 'bank')) ? bankProgram(dir, objdir, defines, includes) : buildModule(dir, objdir, defines, true, {}, includes);
 }
 
@@ -308,11 +321,15 @@ function build(opt = {}) {
   // The base's modules (modules/NAME/*.s: obj/modules/NAME.bin)
   const modules = {};
   for (const n of folders(at('modules'))) modules[n] = buildModule(at('modules', n), at('obj', 'modules'), [], false, modules);
-  // Its test modules (tests/mod/NAME: obj/tests/NAME.bin; testlib.inc theirs, and HydraOS's test modules'), and its test
-  // programs (tests/ram/NAME: obj/tests/NAME.hyx, on the tests' cards)
+  // The C library (sdk/c: obj/sdk/c/hydra.lib)
+  C.lib();
+  // Its test modules (tests/mod/NAME: obj/tests/NAME.bin; testlib.inc theirs, and HydraOS's test modules'), its test
+  // programs (tests/ram/NAME: obj/tests/NAME.hyx, on the tests' cards), and the bank programs of the C ones (tests/bank/
+  // NAME: obj/tests/NAME.bp)
   const tests = {}, progs = {};
   for (const n of folders(at('tests', 'mod'))) tests[n] = buildModule(at('tests', 'mod', n), at('obj', 'tests'), []);
   for (const n of folders(at('tests', 'ram'))) progs[n] = program(at('tests', 'ram', n), at('obj', 'tests'), [], [...INCLUDES, at('tests', 'mod')]);
+  for (const n of folders(at('tests', 'bank'))) C.child(at('tests', 'bank', n), at('obj', 'tests'));
 
   // The base's paged ROM: its rom.txt's modules, packed, and its init
   const manifest = readManifest(at('modules', 'rom.txt'));
@@ -404,8 +421,8 @@ function cacheDone(c) {
 }
 
 // (Before the command line: a sample's build.js requires this file while it runs)
-module.exports = { build, buildBoth, kernels, takeImages, IMAGE_NAMES, buildModule, program, bankProgram, prog, o65Bare, pack, packable, relinkModule, assemble,
-  run, tool, sources, folders, readManifest, hwtest, moduleCfg, useCache, cacheDone, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };
+module.exports = { build, buildBoth, kernels, takeImages, IMAGE_NAMES, buildModule, program, bankProgram, prog, C, cTarget, o65Bare, pack, packable, relinkModule, assemble,
+  run, runAll, tool, sources, folders, readManifest, hwtest, moduleCfg, useCache, cacheDone, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = {}, usage = 'usage: node build.js [--acia rockwell|wdc] [--both] [--no-cache | --clean] [--quiet]\n       node build.js prog DIR';

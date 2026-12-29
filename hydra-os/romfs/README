@@ -27,8 +27,10 @@ the modules (the disk x: mount '#f' /rom x).
                   hylang -l's; and harn.hl, HarnMaster's (use "harn")
   lib/basic       profile.bas, what basic -l runs as it starts
   lib/as          as's include files: the SDK's, the number libraries' and
-                  the asm library's (the samples' sources are on the card,
-                  in /sd/0/sample/as)
+                  the asm library's, without their comments (a card has
+                  them whole, in /sd/0/sample/as/lib, and the samples'
+                  sources, in /sd/0/sample/as)
+  lib/man         commands, what man shows, packed
   lib/edit        help, edit's keys (its ^G); lib/textsurf and lib/surf,
                   theirs (their ?)
   lib/font        the screen's fonts, for /dev/vid/font
@@ -36,9 +38,9 @@ the modules (the disk x: mount '#f' /rom x).
                   with it (bankrun /rom/lib/bank/hello.bp one two)
   doc/api.md      the system calls, their registers and their errors
   bin             the tools: bank programs, but for the RAM programs
-                  (bankrun, calc, db, dis, ed, edit, exportfs, grep, sort
-                  and start) and scom, a song (an rc script); bound at /bin
-                  after the RAM disks' and a card's
+                  (bankrun, calc, db, diff, dis, ed, edit, exportfs, fat,
+                  grep, sed, sort and start) and scom, a song (an rc
+                  script); bound at /bin after the RAM disks' and a card's
   songs           scom.zsm, scom's song (play /rom/songs/scom.zsm); the
                   others are on the card, in /sd/0/songs
 

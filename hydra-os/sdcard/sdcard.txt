@@ -11,6 +11,22 @@ sample/as/hi.s      ../sdk/asm/samples/hi/hi.s  ;   and their sources, for as (a
 sample/as/tick.s    ../sdk/asm/samples/tick/tick.s
 sample/as/upper.s   ../sdk/asm/samples/upper/upper.s
 sample/as/nsum.s    ../sdk/asm/samples/nsum/nsum.s
+sample/as/lib/hydra.inc     ../../base/sdk/asm/hydra.inc     ; as's include files, whole: the ROM's (/lib/as) have no comments
+sample/as/lib/hyx2.inc      ../../base/sdk/asm/hyx2.inc
+sample/as/lib/macros.inc    ../../base/sdk/asm/macros.inc
+sample/as/lib/toollib.inc   ../../base/sdk/asm/toollib.inc
+sample/as/lib/toollib.s     ../../base/sdk/asm/toollib.s
+sample/as/lib/srvlib.inc    ../../base/sdk/asm/srvlib.inc
+sample/as/lib/srvlib.s      ../../base/sdk/asm/srvlib.s
+sample/as/lib/nslib.s       ../sdk/asm/nslib.s
+sample/as/lib/numbers.inc   ../sdk/asm/numbers.inc
+sample/as/lib/numlib.s      ../sdk/asm/numlib.s
+sample/as/lib/idmllib.inc   ../sdk/asm/idmllib.inc
+sample/as/lib/idmllib.s     ../sdk/asm/idmllib.s
+sample/as/lib/asmlib.inc    ../sdk/asm/asmlib.inc
+sample/hylang/lib/events.hl ../romfs/lib/hylang/events.hl    ; hylang's larger libraries, whole: the ROM's (/lib/hylang) have no comments
+sample/hylang/lib/page.hl   ../romfs/lib/hylang/page.hl
+sample/hylang/lib/talk.hl   ../romfs/lib/hylang/talk.hl
 sample/c/hello      ../obj/samples/c/hello.hyx  ; The C SDK's samples, built (sdk/c/samples/)
 sample/c/upper      ../obj/samples/c/upper.hyx
 sample/c/code       ../obj/samples/c/code.hyx

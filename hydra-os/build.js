@@ -6,7 +6,10 @@
 //                          ../base/bin/bios.bin, copied to bin/bios.bin (the same BIOS ROM, byte for byte)
 //   2. tools/apigen.js     the languages' bindings to the calls, the reference, the libraries' (spec/numbers.def,
 //                          asm.def, idml.def, sha.def)
-//   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
+//   3. the modules         the C library in the ROM, sdk/c/clib.def -> obj/modules/clib.bin, and obj/sdk/c/hydra-rom.lib and
+//                          hydra-rom.cfg, a C program's link with it (../base/tools/romlib.js; docs/design/plans/CLIB.md:
+//                          the ROM disk's C programs and the C samples use it, clibTests has a program each way);
+//                          modules/NAME/*.s -> obj/modules/NAME.bin; tests/mod/NAME/*.s -> obj/tests/NAME.bin;
 //                          the test RAM programs, tests/ram/NAME/*.s -> obj/tests/NAME.hyx (sdk/asm/hyx2.cfg); the
 //                          ROM disk's programs (its bin), programs/NAME/*.s -> obj/programs/NAME.hyx; the SDK's
 //                          samples (its sample), sdk/asm/samples/NAME/*.s -> obj/samples/NAME.hyx; each checked:
@@ -28,7 +31,8 @@
 //   6. the SDK             bin/sdk/asm: the assembly SDK whole, to take away (sdk/asm, the generated hydra.inc and
 //                          numbers.inc, asmlib.inc, idmllib.inc, shalib.inc, the samples' sources); the C library, obj/sdk/c/hydra.lib (cc65's none.lib
 //                          with sdk/c/lib's modules), and bin/sdk/c: the C SDK whole (sdk/c, the generated
-//                          hydracalls.h, numdefs.h and asmdefs.h, the library, the samples' sources)
+//                          hydracalls.h, numdefs.h and asmdefs.h, the library, and the link with the one in the paged
+//                          ROM, the samples' sources)
 // What's in ../games is built with it if it's there (tools/addon.js: programs, bank programs, modules, a library for the
 // SDK, files for the ROM disk and the card); without that folder, HydraOS alone.
 // A program's folder (programs/, tests/ram/, a sample's) with a .c in it is a C program: its .c and .s files compiled
@@ -54,7 +58,8 @@
 //   build instead if there's none, or a module of the paged ROM changed (dq0lib is the game's)
 //        node build.js prog DIR
 //   a RAM program from DIR/*.s (with the SDK: sdk/asm/README.md), or DIR/*.c and *.s (a C program: sdk/c/README.md),
-//   into DIR/NAME.hyx, NAME the folder's
+//   into DIR/NAME.hyx, NAME the folder's; with a file clib in DIR that says rom, a C program that uses the C library in
+//   the paged ROM (docs/design/plans/CLIB.md: only on a ROM with this one or a later), not a copy of its own
 // The cc65 tools: the base's (../base/build.js's tool (): $CC65_BIN, else $CC65_HOME/bin, else its CC65_DIR's bin on
 // Windows, ../base/tools/cc65/win64_hydra/bin in the repository, else the PATH); cc65's own folders (include, asminc,
 // lib): $CC65_HOME, else the folder above its tools'.  The assembler's CPU is the W65C02 (WAI, STP), the compiler's the 65C02.
@@ -64,57 +69,27 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const base = require('../base/build.js');
 const { addon, ...addons } = require('./tools/addon.js');   // (The games, if they're there: ../games)
 const apigen = require('./tools/apigen.js');
+const mantext = require('./tools/mantext.js');
 const romimg = require('./tools/romimg.js');
 const sdcard = require('./tools/sdcard.js');
 const forthlib = require('./tools/forthlib.js');
 const hysnap = require('./tools/hysnap.js');
 const budget = require('../base/tools/budget.js');
-const check = require('../base/tools/check.js');
 const objcache = require('../base/tools/objcache.js');
 
 const ROOT = __dirname;
 const at = (...p) => path.join(ROOT, ...p);
 const atBase = (...p) => path.join(base.ROOT, ...p);
 
-const tool = base.tool;
-const CA65 = tool('ca65'), LD65 = tool('ld65'), CC65 = tool('cc65'), AR65 = tool('ar65'), OD65 = tool('od65');
+const { tool, folders, sources } = base;
+const CA65 = tool('ca65'), LD65 = tool('ld65');
 
-// cc65's home: $CC65_HOME, else the folder above the one its tools are in
-function cc65Home() {
-  if (process.env.CC65_HOME) return process.env.CC65_HOME;
-  let bin = path.dirname(CA65);
-  if (!path.isAbsolute(CA65))       // (On the PATH)
-    bin = (process.env.PATH || '').split(path.delimiter).find(d => d && (fs.existsSync(path.join(d, 'ca65.exe')) || fs.existsSync(path.join(d, 'ca65')))) || '.';
-  return path.dirname(bin);
-}
-
-// A tool run; its errors thrown.  cc65 and ca65 are given the repository's files by their names from here (so what
-// they make names them so: the same wherever the tree is), and run through the cache in use, if there's one
-// (../base/tools/objcache.js).  od65's output (its stdout), the cache's too
-function run(exe, args) {
-  const cache = objcache.current(), own = objcache.knows(exe), a = own ? objcache.relative(args, ROOT) : args;
-  try {
-    if (cache && own) cache.run(exe, a, ROOT);
-    else execFileSync(exe, a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (e) { throw new Error(path.basename(exe) + ' ' + args.filter(a => /\.(s|c|cfg)$/.test(a)).join(' ') + ':\n' + ((e.stderr || '') + (e.stdout || '') || e.message).toString().trim()); }
-}
-const od65 = args => objcache.current() ? objcache.current().output(OD65, args) : execFileSync(OD65, args, { encoding: 'latin1' });
-// A tool's runs (each its arguments), in turn; those the cache in use hasn't run first side by side (objcache.js's
-// ahead: the runs then taken from it)
-function runAll(exe, list) {
-  const cache = objcache.current();
-  if (cache && objcache.knows(exe) && list.length > 1)
-    try { cache.ahead(list.map(a => ({ exe, args: objcache.relative(a, ROOT), cwd: ROOT }))); } catch (e) { /* (Each run in turn, as ever) */ }
-  for (const a of list) run(exe, a);
-}
+// A tool run, or several (the base's), the repository's files named from here
+const run = (exe, args) => base.run(exe, args, ROOT), runAll = (exe, list) => base.runAll(exe, list, ROOT);
 const mkdir = d => fs.mkdirSync(d, { recursive: true });
-const sources = dir => fs.readdirSync(dir).filter(f => f.endsWith('.s')).sort().map(f => path.join(dir, f));
-const csources = dir => fs.readdirSync(dir).filter(f => /\.[cs]$/.test(f)).sort().map(f => path.join(dir, f));
-const isC = dir => fs.readdirSync(dir).some(f => f.endsWith('.c'));
 
 // Assemble files into objdir.  OUT: the objects
 function assemble(files, objdir, includes, defines) {
@@ -136,158 +111,32 @@ function buildModule(dir, objdir, defines, ram = false, libs = {}) {
   return base.buildModule(dir, objdir, defines, ram, libs, ram ? [...INCLUDES, at('tests', 'mod')] : INCLUDES);
 }
 
-// ---- The C target (sdk/c): cc65 -t none, and the library obj/sdk/c/hydra.lib (with the add-on's sources and headers)
+// ---- The C target (the base's: ../base/tools/ctarget.js, its library ../base/sdk/c/lib), with HydraOS's headers (sdk/c/
+// include: its hydra.h, conio's keys and the windows' calls with the base's) and its library modules (sdk/c/lib: conio,
+// sound, the Vera X, system, the numbers and a printf that writes them ...), the add-on's too: obj/sdk/c/hydra.lib
 const CLIB = addon.clib || {};
-function cflags() {
-  const home = cc65Home(), own = d => fs.existsSync(path.join(home, d)) ? ['-I', path.join(home, d)] : [];
-  return {
-    cc: ['-g', '-t', 'none', '--cpu', '65C02', '-O', '-I', at('sdk', 'c', 'include'), ...(CLIB.include ? ['-I', CLIB.include] : []), ...own('include'), '-I', at('obj', 'gen')],
-    as: ['-g', '--cpu', 'W65C02', '-I', at('sdk', 'asm'), '-I', atBase('sdk', 'asm'), '-I', at('sdk', 'c', 'lib'), '-I', at('sdk', 'c', 'include'), ...own('asminc'),
-      '-I', at('obj', 'gen')],
-  };
-}
+const C = base.cTarget({ root: ROOT, gen: at('obj', 'gen'), out: at('obj', 'sdk', 'c'), asm: [at('sdk', 'asm')],
+  include: [at('sdk', 'c', 'include'), CLIB.include].filter(Boolean), lib: [at('sdk', 'c', 'lib'), CLIB.lib].filter(Boolean),
+  def: at('sdk', 'c', 'clib.def'),
+  task: (dir, objdir, extra) => addon.build && ofAddon(dir) ? addon.build.task(KIT, dir, objdir, extra) : null });
+const { isC, csources, exportsOf, rooms: childRooms, CHILD_ROOM, program: cprog, child: buildChild, lib: clib } = C;
 
-// C and assembly sources into objdir (a .c: cc65 makes its .s there, then ca65).  OUT: the objects
-function compileC(files, objdir, extra = [], asExtra = []) {
-  mkdir(objdir);
-  const fl = cflags(), name = f => path.basename(f).replace(/\.[cs]$/, ''), s = f => f.endsWith('.c') ? path.join(objdir, name(f) + '.s') : f;
-  runAll(CC65, files.filter(f => f.endsWith('.c')).map(f => [...fl.cc, ...extra, '-o', s(f), f]));   // (The C, then all of it
-  runAll(CA65, files.map(f => [...fl.as, ...asExtra, '-l', path.join(objdir, name(f) + '.lst'), '-o', path.join(objdir, name(f) + '.o'), s(f)]));   //   assembled)
-  return files.map(f => path.join(objdir, name(f) + '.o'));
-}
-
-// obj/sdk/c/hydra.lib: cc65's none.lib, with sdk/c/lib's modules (and the add-on's) added (one named as one of cc65's, getenv say,
-// takes its place), less cc65's modules whose functions are in the library's under other names (stdio's:
-// sdk/c/lib/hyfile.h).  OUT: its file
-const CC65_DROPPED = ['fputc', 'fputs', 'puts', 'ftell', 'freopen'];
-function clib() {
-  const own = csources(at('sdk', 'c', 'lib')), more = CLIB.lib ? csources(CLIB.lib) : [], by = f => path.basename(f);
-  const objs = compileC([...own, ...more].sort((a, b) => by(a) < by(b) ? -1 : 1), at('obj', 'sdk', 'c', 'lib'));   // (By name, whosever they are)
-  const none = [path.join(cc65Home(), 'lib'), '/usr/share/cc65/lib', '/usr/local/share/cc65/lib'].map(d => path.join(d, 'none.lib')).find(fs.existsSync);
-  if (!none) throw new Error('cc65\'s none.lib not found: set CC65_HOME to cc65\'s folder');
-  const lib = at('obj', 'sdk', 'c', 'hydra.lib');
-  fs.copyFileSync(none, lib);
-  run(AR65, ['d', lib, ...CC65_DROPPED.map(m => m + '.o')]);
-  run(AR65, ['r', lib, ...objs]);
-  return lib;
+// The C library in the paged ROM (sdk/c/clib.def: ../base/tools/romlib.js), the module clib: into obj/modules, its map
+// and labels too, as any module's.  OUT: its image
+function clibRom(say) {
+  const r = C.rom(), dir = at('obj', 'modules', 'clib'), { data, bss } = r.ram;
+  mkdir(dir);
+  fs.writeFileSync(at('obj', 'modules', 'clib.bin'), r.data);
+  for (const [f, x] of [[r.map, '.map'], [r.lbl, '.lbl']]) fs.copyFileSync(f, path.join(dir, 'clib' + x));
+  say('The C library in the ROM (clib): ' + r.entries + ' entries, ' + r.parts.length + ' of the library\'s parts, ' + r.used + ' bytes (' + r.free +
+    ' of its bank free); its RAM ' + (data.used + bss.used) + ' bytes (free: ' + data.free + ' of its data\'s, ' + bss.free + ' of its BSS\'s)');
+  return r.data;
 }
 
 // What the add-on's steps use of this (tools/addon.js: build)
-const KIT = { at, run, runAll, od65, CC65, cc65Home, cflags, compileC, csources, isC, romGame: () => addons.manifest().game };
+const KIT = { at, atBase, run, runAll, od65: C.od65, CC65: C.CC65, cc65Home: C.cc65Home, cflags: C.cflags, compileC: C.compile, csources, isC,
+  romGame: () => addons.manifest().game };
 const ofAddon = dir => { const r = addons.folder && path.relative(addons.folder, path.resolve(dir)); return !!r && !r.startsWith('..') && !path.isAbsolute(r); };
-
-// A C program: dir's .c and .s files, linked with the C library and sdk/c/hydra.cfg into out (a RAM program; its
-// map and labels in objdir); or with the folder's own NAME.cfg, if it has one (its overlays, say: files beside out
-// that the cfg names).  An add-on's with one of its own is compiled and checked its way (its build's task), and
-// linked again if it says so.  OUT: its image
-function cprog(dir, objdir, out, extra = []) {
-  const name = path.basename(out).replace(/\.hyx$/, ''), own = path.join(dir, path.basename(dir) + '.cfg'), has = fs.existsSync(own);
-  const its = has && addon.build && ofAddon(dir) ? addon.build.task(KIT, dir, objdir, extra) : null;
-  const objs = its ? its.objs : compileC(csources(dir), objdir, extra), cfg = its ? its.cfg : has ? own : at('sdk', 'c', 'hydra.cfg');
-  const link = more => run(LD65, ['-C', cfg, '-o', out, '-m', path.join(objdir, name + '.map'),
-    '-Ln', path.join(objdir, name + '.lbl'), ...more, ...objs, at('obj', 'sdk', 'c', 'hydra.lib')]);
-  link([]);
-  const more = its && its.again(out);
-  if (more) link(more);
-  exportsOf.set(name, writeExports(path.join(objdir, name + '.map'), out.replace(/\.hyx$/, '') + '.exp'));
-  const data = fs.readFileSync(out);
-  check.checkModule(name, data, 0x0800);
-  return data;
-}
-
-// A C program's exports by name, for the bank programs it calls (bankprog.h: their imports found in them as they're
-// loaded): NAME.exp beside NAME.hyx, from its link's map: "BX", 1, then each its name's length, its name and its
-// address (two bytes), a 0 after the last.  OUT: the names (exportsOf keeps each program's, for buildChild's check)
-const exportsOf = new Map();
-function writeExports(map, out) {
-  const t = fs.readFileSync(map, 'latin1'), a = t.indexOf('Exports list by name:'), b = t.indexOf('Exports list by value:');
-  const parts = [Buffer.from([0x42, 0x58, 1])], names = new Set();
-  for (const [, n, v] of t.slice(a, b).matchAll(/([A-Za-z_.][\w.]*)\s+([0-9A-F]{6})\s+R\w*/g)) {
-    const x = parseInt(v, 16);
-    if (names.has(n) || n.length > 31 || x > 0xFFFF) continue;
-    names.add(n);
-    parts.push(Buffer.from([n.length]), Buffer.from(n, 'latin1'), Buffer.from([x & 255, x >> 8]));
-  }
-  parts.push(Buffer.from([0]));
-  fs.writeFileSync(out, Buffer.concat(parts));
-  return names;
-}
-
-// A child's o65 file as the o65 spec has it: an import's HIGH relocation entry given the low byte ld65 leaves out
-// (the spec has one after every HIGH entry, whatever its segment, and the loader reads one: without it the table's
-// misread from there on, and the child refused, BE_FORMAT); every other entry kept as it is, so a loader may put the
-// child anywhere.  OUT: the file's bytes
-function childRelocs(bp) {
-  const w = o => bp[o] | bp[o + 1] << 8;
-  let p = 26;
-  while (bp[p]) p += bp[p];
-  p += 1 + w(10) + w(14);                               // (Past its options, its text and data)
-  const nimp = w(p);
-  p += 2;
-  for (let i = 0; i < nimp; i++) { while (bp[p]) p++; p++; }   // (Past its imports' names)
-  const head = bp.subarray(0, p), tables = [];
-  for (let k = 0; k < 2; k++) {                         // (Its text's table, then its data's)
-    const out = [];
-    for (;;) {
-      let c = bp[p++];
-      out.push(c);
-      if (!c) break;
-      while (c === 255) { c = bp[p++]; out.push(c); }
-      const t = bp[p++], seg = t & 15, extra = (seg === 0 ? 2 : 0) + ((t & 0xE0) === 0x40 && seg !== 0 ? 1 : 0);
-      out.push(t, ...bp.subarray(p, p + extra));
-      p += extra;
-      if (seg === 0 && (t & 0xE0) === 0x40) out.push(0);     // (An import's HIGH: its low byte, 0, the guard's: an
-    }                                                   //   offset's low byte is 0, buildChild's check)
-    tables.push(Buffer.from(out));
-  }
-  return Buffer.concat([head, ...tables, bp.subarray(p)]);
-}
-
-// A bank program (a child: sdk/c/include/bankprog.h, sdk/c/child.cfg), dir's .c and .s files, into objdir/NAME.bp:
-// an o65 module at $8000, its imports what its objects use and don't have (od65's --dump-imports), its exports
-// their globals (--dump-exports); checked against each caller its parents file names (its exports: exportsOf), the
-// build failing if one hasn't something the child uses.  OUT: its file's bytes
-const CHILD_ROOM = 7680, childRooms = new Map();   // (buildChild's: each bank program's room left, roomChecked says it)
-function buildChild(dir, objdir) {
-  const name = path.basename(dir), od = path.join(objdir, name);
-  const objs = compileC(csources(dir), od);
-  const names = (opt, re) => [...new Set(objs.flatMap(o => [...od65([opt, o]).matchAll(re)].map(m => m[1])))];
-  const exps = names('--dump-exports', /Name:\s+"([^"]+)"/g), own = new Set(exps);
-  const imps = names('--dump-imports', /Name:\s+"([^"]+)"/g).filter(n => !own.has(n));
-  const hi = [];                                        // (The high byte of an import's address and an offset whose
-  for (const f of csources(dir)) {                      //   low byte isn't 0: ld65's o65 has no room for that low
-    const s = f.endsWith('.c') ? path.join(od, path.basename(f).replace(/\.c$/, '.s')) : f;   //   byte, so the loader
-    for (const [x, n, sg, v] of fs.readFileSync(s, 'latin1').matchAll(/>\(\s*([A-Za-z_.@][\w.@]*)\s*([+-])\s*(\$?[0-9A-Fa-f]+)\s*\)/g))
-      if (imps.includes(n) && (sg === '-' || parseInt(v.replace('$', ''), v.startsWith('$') ? 16 : 10) % 256)) hi.push(path.basename(s) + ': ' + x);
-  }                                                     //   can't carry from it: refused)
-  if (hi.length) throw new Error('bank program ' + name + ': the high byte of an import\'s address and an offset, which o65 can\'t carry: ' + [...new Set(hi)].join(', '));
-  const list = [...exps.map(n => 'export = ' + n), ...imps.map(n => 'import = ' + n)];
-  const cfg = fs.readFileSync(at('sdk', 'c', 'child.cfg'), 'latin1').replace(', IMPORTS_AND_EXPORTS;', list.length ? ', ' + list.join(', ') + ';' : ';');
-  fs.writeFileSync(path.join(od, name + '.cfg'), cfg);
-  const out = path.join(objdir, name + '.bp');
-  run(LD65, ['-C', path.join(od, name + '.cfg'), '-o', out, ...objs]);   // (No map: ld65's fails on an o65's imports)
-  const bp = base.o65Bare(fs.readFileSync(out));          // (ld65's options gone: its date of making and its own version,
-                                                        //   "V2.19" or "V2.19 - Git ..." as it was built, the images
-                                                        //   the same each build, on every machine)
-  // Its room: the kernel's for a child (base/include/layout.inc's RB_TOP - RB_MODS, 7,680 bytes, not child.cfg's bank)
-  // less its text, data and BSS (the o65 header's) and its exports' table (each its name, a 0, its address; a 0 after
-  // the last: run.s's RE_TABLE).  Past it BANK_LOAD refuses it as the game runs (BL_BANK, 7): histgen's at 7,774 bytes,
-  // 2026-11-21, the build none the wiser
-  const room = CHILD_ROOM - bp.readUInt16LE(10) - bp.readUInt16LE(14) - bp.readUInt16LE(18) - exps.reduce((n, e) => n + e.length + 3, 1);
-  if (room < 0) throw new Error('bank program ' + name + ': ' + -room + ' bytes past a child\'s room, ' + CHILD_ROOM + ' (its text, data, BSS and exports\' table)');
-  childRooms.set(name, room);
-  fs.writeFileSync(out, childRelocs(bp));
-  const parents = path.join(dir, 'parents');
-  if (fs.existsSync(parents)) {
-    for (const p of fs.readFileSync(parents, 'latin1').split(/\s+/).filter(Boolean)) {
-      const has = exportsOf.get(p);
-      if (!has) throw new Error('bank program ' + name + ': its caller ' + p + ' isn\'t built (or isn\'t a C program)');
-      const lack = imps.filter(n => !has.has(n));
-      if (lack.length) throw new Error('bank program ' + name + ': its caller ' + p + ' hasn\'t ' + lack.join(', '));
-    }
-  }
-  return fs.readFileSync(out);
-}
 
 // bin/sdk/asm: the assembly SDK, to take away: sdk/asm's files, the generated hydra.inc, the samples' sources
 function sdk() {
@@ -297,18 +146,21 @@ function sdk() {
   for (const d of [atBase('sdk', 'asm'), at('sdk', 'asm')])     // (The base's, hydra.inc with it, then HydraOS's)
     for (const f of fs.readdirSync(d).filter(f => /\.(inc|s|cfg|md)$/.test(f))) fs.copyFileSync(path.join(d, f), path.join(out, f));
   for (const f of ['module.cfg', 'module2.cfg', 'module3.cfg', 'module4.cfg']) fs.copyFileSync(atBase('modules', f), path.join(out, f));   // (A module's links)
-  for (const s of [...base.folders(at('sdk', 'asm', 'samples')).map(n => at('sdk', 'asm', 'samples', n)), atBase('samples', 'counter')]) {   // (And the base's driver)
+  for (const s of [...folders(at('sdk', 'asm', 'samples')).map(n => at('sdk', 'asm', 'samples', n)), atBase('samples', 'counter')]) {   // (And the base's driver)
     mkdir(path.join(out, 'samples', path.basename(s)));
     for (const f of sources(s)) fs.copyFileSync(f, path.join(out, 'samples', path.basename(s), path.basename(f)));
   }
-  // bin/sdk/c: the C SDK (its README, hydra.cfg, include with the generated hydracalls.h, numdefs.h and asmdefs.h,
-  // lib/hydra.lib, samples)
+  // bin/sdk/c: the C SDK (its README, the links, the headers, the base's and then HydraOS's (whose hydra.h takes the
+  // place of the base's), lib/hydra.lib, samples; hydra-rom.cfg and lib/hydra-rom.lib, the link with the C library in
+  // the paged ROM)
   const c = at('bin', 'sdk', 'c');
   fs.rmSync(c, { recursive: true, force: true });
   for (const d of ['include', 'lib', 'samples']) mkdir(path.join(c, d));
-  for (const f of ['README.md', 'hydra.cfg', 'child.cfg']) fs.copyFileSync(at('sdk', 'c', f), path.join(c, f));
-  for (const d of [at('sdk', 'c', 'include'), CLIB.include].filter(Boolean)) for (const f of fs.readdirSync(d)) fs.copyFileSync(path.join(d, f), path.join(c, 'include', f));
-  fs.copyFileSync(at('obj', 'sdk', 'c', 'hydra.lib'), path.join(c, 'lib', 'hydra.lib'));
+  fs.copyFileSync(at('sdk', 'c', 'README.md'), path.join(c, 'README.md'));
+  for (const f of ['hydra.cfg', 'child.cfg']) fs.copyFileSync(atBase('sdk', 'c', f), path.join(c, f));
+  for (const d of [atBase('sdk', 'c', 'include'), at('sdk', 'c', 'include'), CLIB.include].filter(Boolean)) for (const f of fs.readdirSync(d)) fs.copyFileSync(path.join(d, f), path.join(c, 'include', f));
+  for (const f of ['hydra.lib', 'hydra-rom.lib']) fs.copyFileSync(at('obj', 'sdk', 'c', f), path.join(c, 'lib', f));
+  fs.copyFileSync(at('obj', 'sdk', 'c', 'hydra-rom.cfg'), path.join(c, 'hydra-rom.cfg'));
   for (const s of csamples()) {
     mkdir(path.join(c, 'samples', path.basename(s)));
     for (const f of csources(s)) fs.copyFileSync(f, path.join(c, 'samples', path.basename(s), path.basename(f)));
@@ -316,7 +168,7 @@ function sdk() {
 }
 
 // The folders in one, whole; the C SDK's samples (the add-on's too)
-const inside = dir => dir ? base.folders(dir).map(n => path.join(dir, n)) : [];
+const inside = dir => dir ? folders(dir).map(n => path.join(dir, n)) : [];
 const csamples = () => [at('sdk', 'c', 'samples'), CLIB.samples].flatMap(inside);
 
 // A program anywhere (node build.js prog DIR), into dir/NAME.hyx: a C program (dir/*.c and *.s: HYC_CFLAGS, if set, go
@@ -327,7 +179,6 @@ function prog(dir) {
   generated();
   const name = path.basename(dir), od = at('obj', 'prog', name), bin = path.join(dir, name + '.hyx');
   if (isC(dir)) {
-    if (!fs.existsSync(at('obj', 'sdk', 'c', 'hydra.lib'))) clib();
     cprog(dir, od, bin, (process.env.HYC_CFLAGS || '').split(/\s+/).filter(Boolean));
     return bin;
   }
@@ -341,9 +192,10 @@ const generated = say => addon.build && addon.build.generate(KIT, say);
 const { hwtest, readManifest } = base;
 
 // A program's folder built into objdir: a C program, or one in assembly (the base's program: a RAM program, or a bank
-// program if its folder has a file bank).  OUT: its image
-function ramProgram(dir, objdir, defines) {
-  return isC(dir) ? cprog(dir, path.join(objdir, path.basename(dir)), path.join(objdir, path.basename(dir) + '.hyx'))
+// program if its folder has a file bank).  usual: the C library a C program has if its folder doesn't say (ctarget.js's
+// clibOf): "rom" for the ROM disk's and the samples, which are made with the ROM they run on.  OUT: its image
+function ramProgram(dir, objdir, defines, usual = 'own') {
+  return isC(dir) ? cprog(dir, path.join(objdir, path.basename(dir)), path.join(objdir, path.basename(dir) + '.hyx'), [], C.clibOf(dir, usual))
     : base.program(dir, objdir, defines, [...INCLUDES, at('tests', 'mod')]);
 }
 // The test RAM programs (tests/ram/NAME, the add-on's too: obj/tests/NAME.hyx).  OUT: { NAME: its image }
@@ -351,6 +203,16 @@ function testPrograms(defines) {
   const progs = {};
   for (const d of [at('tests', 'ram'), ...(addon.ram || [])].flatMap(inside)) progs[path.basename(d)] = ramProgram(d, at('obj', 'tests'), defines);
   return progs;
+}
+// The C library's tests' programs linked the other way too (tests/suites/clib.js runs both): t_clib, t_printf and t_bank
+// with the library in the paged ROM (obj/clib/rom/NAME.hyx), the samples ctest and ntest with a copy of their own (obj/clib/own)
+const CLIB_TESTS = [...['t_clib', 't_printf', 't_bank'].map(n => ['rom', at('tests', 'ram', n)]), ...['ctest', 'ntest'].map(n => ['own', at('sdk', 'c', 'samples', n)])];
+function clibTests() {
+  for (const [kind, d] of CLIB_TESTS) {
+    const n = path.basename(d), out = at('obj', 'clib', kind), had = exportsOf.get(n);
+    cprog(d, path.join(out, n), path.join(out, n + '.hyx'), [], kind);
+    if (had) exportsOf.set(n, new Set([...had].filter(x => exportsOf.get(n).has(x))));   // (Its children have to suit both)
+  }
 }
 // The games (the add-on's programs, ../games/NAME: on the SD card), each a C program, and its make.js's data files, if it has one; then each
 // make.js's after, if it has one: what wants another game built (dq0's themes, themec's).  bios: the 1.8D board's
@@ -393,14 +255,6 @@ function roomChecked(games, say) {
   if (room.faults.length) throw new Error('a game\'s task short of main RAM (below its floor): ' + room.faults.join('; '));
 }
 
-// A C program's exports as its NAME.exp has them (writeExports's file): its names
-function readExports(file) {
-  const b = fs.readFileSync(file), names = new Set();
-  if (b.toString('latin1', 0, 2) !== 'BX' || b[2] !== 1) throw new Error(file + ': not an exports file');
-  for (let p = 3; b[p]; p += 1 + b[p] + 2) names.add(b.toString('latin1', p + 1, p + 1 + b[p]));
-  return names;
-}
-
 // The paged ROM's modules (modules/NAME, the add-on's, and the base's) made again in place, as the whole build makes them (base.buildModule's
 // assemble: their objects from the cache, or made anew), and held to what that build left: the first whose objects
 // aren't the same byte for byte (an object made anew carries the time of its making), or null.  The games'
@@ -439,10 +293,13 @@ function buildGames(opt = {}) {
   const moved = moduleChanged(defines);
   if (moved) return whole('the paged ROM\'s ' + moved + ' isn\'t what the last whole build made it of');
   clib();
+  const rom = at('obj', 'modules', 'clib.bin'), had = fs.existsSync(rom) ? fs.readFileSync(rom) : null;
+  if (!had || !clibRom(() => {}).equals(had)) return whole('the C library in the paged ROM (clib) isn\'t what the last whole build made it of');
   testPrograms(defines);
+  clibTests();
   for (const dir of ['programs', 'games', 'tests'].map(d => at('obj', d)))   // (The callers the bank programs name:
     for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.exp')) : [])   //   the whole
-      if (!exportsOf.has(f.slice(0, -4))) exportsOf.set(f.slice(0, -4), readExports(path.join(dir, f)));   //   build's)
+      if (!exportsOf.has(f.slice(0, -4))) exportsOf.set(f.slice(0, -4), C.readExports(path.join(dir, f)));   //   build's)
   const games = gamesMade(say, images.bios(ROOT, was.acia, '1.8D'), defines);
   childrenMade();
   roomChecked(games, say);
@@ -499,13 +356,14 @@ function build(opt = {}) {
   // The base: the kernel, its BIOS ROM's images (../base/bin/bios.bin, bios18.bin) ours too
   const baseBuilt = base.build(Object.assign({}, opt, { noReport: true }));
   apigen.generate(ROOT);
+  mantext.generate(ROOT);
   generated(say);                                         // (The game's numbers, before the test RAM programs (its t_rules
   mkdir(at('bin'));                                       //   reads hub.h) and the games)
   for (const f of ['bios.bin', 'bios18.bin']) fs.copyFileSync(atBase('bin', f), at('bin', f));
 
   // The C library (the C programs need it), the modules, the test modules and the test RAM programs
   clib();
-  const ram = (dir, objdir) => ramProgram(dir, objdir, defines);
+  const ram = (dir, objdir) => ramProgram(dir, objdir, defines, 'rom');
   const modules = {}, tests = {}, programs = {}, samples = {};
   mkdir(at('obj', 'modules'));                          // The base's modules (storage, kdev, ser, wozmon) as HydraOS's too:
   for (const [n, data] of Object.entries(baseBuilt.modules)) {  //   in obj/modules with its own, for the tools that read them
@@ -515,6 +373,7 @@ function build(opt = {}) {
     mkdir(at('obj', 'modules', n));
     for (const x of ['.lbl', '.map', '.dbg']) fs.copyFileSync(atBase('obj', 'modules', n, n + x), at('obj', 'modules', n, n + x));
   }
+  modules.clib = clibRom(say);
   for (const d of [at('modules'), ...(addon.modules || [])].flatMap(inside)) modules[path.basename(d)] = buildModule(d, at('obj', 'modules'), defines, false, modules);
   if (fs.existsSync(at('tests', 'mod')))
     for (const d of fs.readdirSync(at('tests', 'mod'), { withFileTypes: true }).filter(d => d.isDirectory()))
@@ -527,6 +386,7 @@ function build(opt = {}) {
     samples[d.name] = ram(at('sdk', 'asm', 'samples', d.name), at('obj', 'samples'));
   }
   for (const s of csamples()) samples['c/' + path.basename(s)] = ram(s, at('obj', 'samples', 'c'));
+  clibTests();
   // What the ROM disk has of the build's (romfs/romfs.txt: HyForth's libraries, obj/forthlib; the bank programs whose
   // callers are built, tests/bank's hello) before the games: themec boots a ROM with it to compile their themes (a
   // clean tree's build failed there, 2026-11-19)
@@ -624,4 +484,4 @@ if (require.main === module) {
   failed(null);
 }
 
-module.exports = { build, buildBoth, buildGames, buildModule, readManifest, hwtest, prog, clib, cprog, lastBuildFailed };
+module.exports = { build, buildBoth, buildGames, buildModule, readManifest, hwtest, prog, clib, clibRom: C.rom, cprog, CC65: C.CC65, cc65Home: C.cc65Home, lastBuildFailed };

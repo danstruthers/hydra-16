@@ -123,6 +123,31 @@ function alarmCard() {
   return [imageCard(0, f, 16384)];
 }
 
+// The cbase test's: t_c, a C program (tests/ram), its exports, and its bank program (tests/bank/t_ckid); and t_printf
+function cCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'c0.img');
+  hydrafs.mkfs(f, 8, 'C', undefined, true);
+  const v = new hydrafs.Volume(f);
+  v.put('t_c', fs.readFileSync(path.join(ROOT, 'obj', 'tests', 't_c.hyx')));
+  v.put('t_printf', fs.readFileSync(path.join(ROOT, 'obj', 'tests', 't_printf.hyx')));
+  for (const n of ['t_c.exp', 't_ckid.bp']) v.put(n, fs.readFileSync(path.join(ROOT, 'obj', 'tests', n)));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+const C_CHECKS = 31;                                          // (t_c's)
+
+// The test runner (sim/test.js) run with args, its output slow to go (lib/slowout.js), and its tests' processes'.  OUT:
+// what's wrong: its status not 0, or its last line not `last`
+function runnerSaid(args, last) {
+  const slow = '--require "' + path.join(__dirname, 'lib', 'slowout.js').replace(/\\/g, '/') + '"';
+  const p = require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'sim', 'test.js'), ...args],
+    { encoding: 'utf8', env: Object.assign({}, process.env, { NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' ' + slow).trim() }) });
+  const end = p.stdout.trimEnd().split(/\r?\n/).pop();
+  return p.status === 0 && end.startsWith(last) ? [] : ['sim/test.js ' + args.join(' ') + ': status ' + p.status + ', its last line "' + end.slice(0, 200) + '", not "' + last + '"' + (p.stderr ? '; ' + p.stderr.slice(0, 300) : '')];
+}
+
 module.exports = {
   IRQ_OFF_MAX,
   tests: [
@@ -130,6 +155,12 @@ module.exports = {
       name: 'base', what: 'the base boots: POST, ser in task F, wozmon (the monitor) in task 1 as init, its prompt',
       init: 'wozmon', cycles: 20e6,
       expect: ['Hydra-16: kernel ABI 2', 'POST ok', 'task F: ser', 'task 1: wozmon', 'Hydra-16 monitor (Woz\'s)', '\nT1 00> '],
+    },
+    {
+      name: 'runout', what: 'the test runner\'s own end (sim/test.js\'s leave): with its output slow to go, as a full pipe\'s on Linux, all of it is out before its process ends (its last reports and the count were lost, 2026-12-28): a test in its process, two in processes of their own, and --list',
+      init: 'wozmon', cycles: 20e6, expect: ['POST ok'],
+      check: () => [...runnerSaid(['base', '-j', '1'], 'all 1 tests passed'), ...runnerSaid(['base', 'post-15', '-j', '2'], 'all 2 tests passed'),
+        ...runnerSaid(['base', 'post-15', '--list'], '2 of ')],
     },
     {
       name: 'post-15', what: 'POST and the kernel\'s count with fifteen RAM modules (a 2.0A board\'s four memory cards), each one\'s first bank tested',
@@ -285,7 +316,7 @@ module.exports = {
       init: 't_sem', cycles: 30e6,
     },
     {
-      name: 'speed', what: 'SPEED: this task\'s speed asked, set and put back, kept through far calls and switches; twice the work in the same ticks fast as slow; a slow task\'s children slow (SPAWN, EXEC), a child\'s own speed no other task\'s, a driver fast whoever started it (a 1.8D board: always slow)',
+      name: 'speed', jsOnly: 'its check reads the tasks\' RAM, which the danlang emulator doesn\'t give', what: 'SPEED: this task\'s speed asked, set and put back, kept through far calls and switches; twice the work in the same ticks fast as slow; a slow task\'s children slow (SPAWN, EXEC), a child\'s own speed no other task\'s, a driver fast whoever started it (a 1.8D board: always slow)',
       init: 't_speed', modules: ['t_late'], cycles: 30e6,
       // (Each task's W in its frame, FR_W past its stack pointer (TK_SP): layout.inc.  Init has ended)
       check(m) {
@@ -414,6 +445,18 @@ module.exports = {
           per: 1, max: o => o.clock === 2 ? 48000 : 45000 },
         { what: 'the same by /bin/t_child (the card\'s bin first, then #m/bin)', from: '<sp', to: 'sp>', minus: ['<b0', 'b0>'], per: 1,
           max: 80000 }];
+      },
+    },
+    {
+      name: 'cbase', area: 'cbase', what: 'the C library\'s core (sdk/c) on the base alone (tests/ram/t_c, from a card, on samples/tinyos): arguments, printf and ' +
+        'scanf, files, directories, errors, the heap, the time, the environment, tasks, semaphores, the namespace, a signal, RAM banks, a bank program, a segment; printf\'s width, precision and flags as C has them (tests/ram/t_printf)',
+      jsOnly: TINYOS_JS_ONLY, init: 'init', cycles: 160e6,
+      image: () => fs.readFileSync(path.join(ROOT, 'samples', 'tinyos', 'bin', 'prom0.bin')),
+      get machine() { return { prompts: ['$ '], sd: cCard(), input: '\u0101/sd/0/t_c a bc\r\u0101/sd/0/t_printf\r\u0101' }; },
+      expect: ['\nt_c: 0 failed\n$ ', '/t_printf\nt_printf: 0 wrong\n$ '],
+      check: (m, out) => {
+        const t = out.replace(/\r/g, ''), n = (t.match(/^ok - /gm) || []).length, bad = t.match(/^not ok - .*/gm) || [];
+        return [...bad, ...(n === C_CHECKS ? [] : [n + ' checks passed, not ' + C_CHECKS])];
       },
     },
     ...require('../samples/tinyos/test.js').tests.map(t => Object.assign(t, { jsOnly: TINYOS_JS_ONLY })),   // (The sample system: its own ROM, its test)

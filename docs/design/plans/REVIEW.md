@@ -307,7 +307,7 @@ Two more belong with it:
 | surf draws the whole page for a key that does nothing | `surfer.inc:3862-3876` | 0.5 s a key on a 1.8D | *Seen*; gain estimated |
 | hylang loads `events` and `page.hl` as text | `romfs/lib/hylang/` | 4.6 s and some 10 s on a 1.8D, to almost nothing, from a second snapshot | Estimate.  Do the next row first |
 | hylang's collector goes over its whole library each time | `modules/hylang/heap.inc:1066` | 0.34 s at the least to about half | Estimate; EVENTS.md suggests it too |
-| `grep` runs its whole machine for a plain word | `programs/grep/grep.c`, `match` | 8.5 s for a 21K file on a 2.0A; ten times less with a plain search first | *Seen*; gain estimated |
+| `grep` runs its whole machine for a plain word | `programs/grep/grep.c`, `match` | 8.5 s for a 21K file on a 2.0A; ten times less with a plain search first | *Seen*; gain estimated.  **Done** with `sed` ([7.2](#u2)): five times less |
 | `/pc` makes two calls for every byte that comes in | `modules/cons/cons.s:964-966` | Reading at 115200 takes 21% fewer cycles; 11 bytes | *Built*; `pc` and `9p` pass |
 | C's `putchar` | `sdk/c/lib/fwrite.c:12-26` | 1,523 to 483 cycles; 77 bytes | *Built* |
 | Every block from a card is copied once more than it need be | `modules/storage/storage.s:1905-2069` | About 14% of reading, up to 20% of writing | Measured cost; gain estimated |
@@ -409,7 +409,7 @@ trying it on real boards.
 | BIOS page 0 | 228 bytes | Boot code and `ROMREAD` to page 1 (*built*) | 504 |
 | HyBASIC's first bank | 573 bytes | Start-up and prompt to banks 4 and 5 | 1-1.7K (estimate) |
 | math's first and third banks | 79, 47 | Code only `numbers` uses goes to `numbers` (*built*) | 540, 508 |
-| The ROM disk | 37K before a fourth chip | **`/lib/as` without its comments: 192K to 48K** (*built*: `as` makes the same programs, a third faster); the full files on the SD card | some 175K |
+| The ROM disk | 37K before a fourth chip | **`/lib/as` without its comments: 192K to 48K** (*built*: `as` makes the same programs, a third faster); the full files on the SD card.  **Done**, with the new utilities, which took the room ([7.2](#u2)) | some 175K |
 
 "textsurf's RAM is nearly full" is no longer so: it has 16K since it became a module.  `docs/design/plans/GRID.md:434`
 still says 59 bytes.
@@ -586,12 +586,37 @@ the books, and nothing in the books is missing.
 | 7 | `tar` | Many files as one | 8K | One file over XMODEM; any PC opens it; how a program with its files is given out |
 | 8 | `fat` | List and read a PC's FAT card | 18K, C | Files from any PC, camera or phone, with no Node.js.  No driver changes: it reads the card's blocks as a file |
 
-All sizes are estimates, from tools of the same kind.  Together they're some 150K.  They fit the three chips once
+**All of them are built (27 December 2026):** `xargs` 4.2K, `walk` 3.4K, `man` 4.6K and its text 42K (packed: 74K as it's
+read), `test` 4.3K, `seq` 3.8K, `basename` 3.4K, `tar` 6.6K (bank programs, in assembly); `sed` 21K, `diff` 16K and
+`fat` 14K (in C).  A summary of what each does is in [the tools](../../07-tools.md).  Some things turned out otherwise than
+planned here:
+
+* **The room.**  With `/lib/as` stripped they were still 19K too much for three chips.  So `man`'s text is packed (its
+  commonest pairs of bytes, in one), and six large libraries in source (`events`, `page` and `talk`; HârnMaster's `harn.hl`,
+  `harn.fs` and `harntest.hl`) are on the ROM disk without their comments, and whole on the SD card.  28K is left, and a
+  test's ROM needs some of that.
+* **`grep`'s expressions** are a library of C sources, `lib/regexp`, which `sed` has too.  Before it starts on a line it looks
+  for a character that a match can begin with: a word in a 54K file takes 4 s on a 2.0A board, where it took 18.7; with `-i`, 6.
+* **`diff`** is Myers's, from both ends, each line a 16-bit sum in RAM banks (and compared in full when two sums are the same).
+  It shows a file with thousands of changes as one change: more would take minutes.
+* **`fat`** reads the first 2 GB of a card, not 4: `SEEK`'s offset has a sign.  exFAT it doesn't read.
+* **`tar`** and `fat` can't give a file its own date: there's no call that sets one.
+* **A pipe whose reader has gone** is no longer complained of: `walk / | head` ends quietly, for every tool.  With ten more
+  names in `/rom/bin`, `ls /rom/bin | sort -r | head -3` had begun to end in "broken pipe".
+* **rc gives no empty words** ([1.8](#f8)), so `test -z $x` with nothing in `x` is `test -z`; that's taken as so, and any
+  other question about nothing as not.
+
+The tests: `names`, `man`, `regexp`, `sed`, `diff`, `tar` and `fat`.  Where they can, they check against the PC: the
+expressions and `sed`'s `s` against JavaScript's on ones made up, `diff`'s output by making the second file from the first with it, and
+`tar`'s and `fat`'s against tar files and card images that the PC made.
+
+All sizes in the table are estimates, from tools of the same kind.  Together they're some 150K.  They fit the three chips once
 `/lib/as` is stripped of comments ([4.4](#r4)); without that, `man` alone takes a fourth.
 
 **Before any of them**, cheaper and worth more: the argument limit, `grep`'s speed, more history, `mv` for folders, `cp
 -u` (copy only what's newer or differs: that's a backup), `date` able to *set* the clock, and a tool that ends quietly
-when the pipe after it closes (`xd file | head -2` ends in "broken pipe" today).
+when the pipe after it closes (`xd file | head -2` ends in "broken pipe" today).  (Done:
+`grep`'s speed, and the pipe.)
 
 **Next after those:** `tr`; `time`; `sum` (a CRC as PCs show it, and SHA-256: the library is in ROM already); `mc`
 (columns: `/bin` is longer than a screen); `reboot`; `hylang -c '...'` from a script, which does `awk`'s work; `con` (a
@@ -636,7 +661,7 @@ the tiny system **unchanged**, and so did `ps`, `df`, `free`, `ns`, `pwd`, `mods
 | `nslib.s` (a new task's folders) | Three paths | **Move** once its caller gives the paths |
 | A pipe's length (`modules/kdev/kdevx.inc:36-57`) | None | **Move**: pipes are the base's, and it answers 0 without this |
 | The counter sample; a tiny system, whole, with its build and tests | - | **Add**, as `base/samples`, tested with the base, and have the book's chapter walk through it |
-| The C library's core (start-up, files, stdio, calls, notes, time) | None but a few words | **Beside it, later**: `base/sdk/c`.  HydraOS keeps sound, video, windows, conio, `system` and numbers.  `printf` needs [6.4](#c)'s hook first |
+| The C library's core (start-up, files, stdio, calls, notes, time) | None but a few words | **Beside it, later**: `base/sdk/c`.  HydraOS keeps sound, video, windows, conio, `system` and numbers.  (Built, 27 December 2026.  `printf` needed no hook: the base has cc65's own, and HydraOS's library its own in that one's place) |
 | `numbers` and `math` | None | Beside it, later, as an optional pair |
 | Common tools (`cat echo xd ps kill mods free`) | None | As source to copy from; each system has its own idea of its commands |
 | GPIO and I2C, `/dev/ask` | Little | Later, as options of the base's `kdev` |
@@ -717,8 +742,8 @@ can't catch a fault in them.  With the disk there, HydraOS's tests of them can m
 | Tests of the game that wrap the processor lose the fast core | 341 s of 5,094 | Not done: eight files there |
 | The two processor cores are never compared by a machine | `reborn/sim/tools/boardcheck.js`, 48 s; they agree today | Not done.  Add it to the checks on GitHub |
 | hylang's speed budgets are 6 to 26 times too loose: they'd pass with no compiled code at all | `reborn/tests/tests.js:18180` | Not done |
-| Two number checkers look for danlang's old build, and report false differences | `numxcheck.js:16`, `hyxcheck.js:32` | Not done |
-| The emulator in danlang is run by nobody | `reborn/sim/dl`, 2,590 lines | Yours to decide: keep it here, or move it to danlang as an example |
+| Two number checkers look for danlang's old build, and report false differences | `numxcheck.js:16`, `hyxcheck.js:32` | **Done** (28 December 2026): `tests/ref/danlang.js` finds danlang's newest build, and refuses one older than its source |
+| The emulator in danlang is run by nobody | `reborn/sim/dl`, 2,590 lines | Yours to decide: keep it here, or move it to danlang as an example.  **Moved** (27 December 2026): danlang's `hydra/` |
 
 HydraOS's own tests, without the game's, would take about 80 seconds.
 
@@ -748,7 +773,7 @@ base/                the kernel, and what any system on it needs; builds and tes
   kernel/  include/  spec/  lib/  hwtest/
   modules/           ser  kdev  wozmon  storage
   sdk/asm/           hyx2, macros, srvlib, toollib, later nslib
-  sdk/c/             (later) the C library's core
+  sdk/c/             the C library's core
   samples/           counter; tinyos, a whole small system
   sim/               the emulator, its test runner
   tools/             cc65, apigen, romimg, romfs, hydrafs, sdwrite ...
@@ -794,7 +819,7 @@ board/               the boards
 | `reborn/tools` | `hydra-os/tools`; `romfs.js` to `base/tools` | |
 | `reborn/sim/tools` | split: `pc/`, `sim/measure/`, `tests/ref/`, `base/tools` (`hydrafs`, `sdwrite`), `base/sim` (`boardcheck`), the game's own | Short files at the old names for `hydrapc`, `hydra9p` and `hydrafs`, which the books name |
 | `reborn/sim/lib` | the PC's half to `pc/lib`; `dq0meaning.js`, `hubown.js` to the game | |
-| `reborn/sim/dl` | `hydra-os/sim/dl`, or danlang's repository | Yours |
+| `reborn/sim/dl` | `hydra-os/sim/dl`, or danlang's repository | Yours: danlang's (done, 27 December 2026) |
 | `reborn/tests` | `hydra-os/tests`; the game's to `games/dq0/tests` | |
 | `docs`, `manual` | stay | Links in books already given out lead there.  `manual/REWORK.md` is finished and can go |
 | `docs/design/plans` | stays; the old system's five (`SHELL`, `IO_PLAN`, `MMU_PLAN`, `REORG_PLAN`, `CODE_REVIEW`) to `docs/design/old`.  HydraFS's format becomes a chapter in `docs/04-drivers` | `status.md` is 264K: keep what's open in it, move the history to a file of its own |
@@ -870,9 +895,9 @@ must come out byte for byte as before, which is the best check there is that a m
 | 10 | With the next real change to the ROMs: the signature, the kernel's version line, the ROM disk's `README` (it counts 46 programs; there are 53), and the comments that name where step 8's files were (`romfs/lib/forth/pc.fs`, `romfs/lib/hylang/pc.hl`, `sdcard/songs/stress.mml` and `vera.mml`, `sdcard/bench/bench.bas`, `bench.fs`, `bench.hl` and `benchasm.bas`) | The whole suite |
 | 11 | Later: the C library's core into `base/sdk/c` | Same programs |
 
-**How far it's got (27 December 2026):** 1 and 3 are done, and so is 4, but for the PDFs, which are made at the next
-release with `docpdf.js --tag`.  All 1,521 of the books' examples were run again on the merged system.  The
-whole suite passed on both boards with the folder renamed (the game's keyboard fix, merged after it, has had its own
+**How far it's got (27 December 2026):** 1 and 3 are done, and so is 4: its
+PDFs were made for the release 2.0, with `docpdf.js --tag`, and `reborn/`'s two-line note went with it.  All 1,521 of the
+books' examples were run again on the merged system.  The whole suite passed on both boards with the folder renamed (the game's keyboard fix, merged after it, has had its own
 tests only); 2 is done when GitHub's own checks have a green run.
 
 5 is done too: every ROM image and the card came out byte for byte the same, `base/` copied out on its own builds and
@@ -922,7 +947,19 @@ Two faults came to light and are mended:
   and `keptback`; `rcglob` and `lostwrites`), so one could take it away from another run at the same moment.  Each has its
   own now.
 
-11 is for later.
+11 is done too, though it was for later: every program, every ROM image and the card came out byte for byte the same.
+`base/sdk/c` has 48 of the SDK's files (the start-up, the links, files and stdio, the environment, `signal`, the time,
+bank programs, the Hydra's calls), and `base/tools/ctarget.js` the steps of the build that compile C.  HydraOS's `sdk/c`
+has what's its own (sound, the Vera X, the windows, conio, `system`, dice, the numbers and their `printf`), and its library is
+the base's with those laid over it, as cc65's is with the base's.  `hydra.h` is two files: the base's calls
+(`hydrabase.h`), and in HydraOS the windows' calls and conio's keys with them.
+
+The hook that [8.2](#b2) says `printf` needs first, it didn't: the base has cc65's own `printf`, without `%N`, and HydraOS's
+takes its place.  The 940 bytes that [6.4](#c) would save a program that prints no big number are still there to be saved.
+
+`tinyos` has a program in C now, `wc`, and `cbase`, a new test, tries each part of the library on the base alone, 31
+checks: with it the base has 41 tests.  The [chapter](../../09-programming/your-own-os.md#programs-in-c) says how a system
+has C, and adds to the library.
 
 **If step 1 can't come soon,** do step 2 and mend the faults, and move no files till it has: after the rename, that
 merge has 380 conflicts, or 34 with a Git setting that then leaves 19 files silently behind in `reborn/`.  The reviewer
@@ -978,9 +1015,9 @@ Asked and answered on 26 December 2026.
 | 8 | `path=(. /bin)` | **Kept**: the current folder first, as Plan 9 has it |
 | 9 | `bind`, `mount`, `unmount`, `newns` | Programs in `/rom/bin`, for the room rc needs |
 | 10 | `round` | **Halves away from zero everywhere**: the numbers library takes danlang's rule, and HyBASIC's `CINT` with it, though QuickBASIC's differs |
-| 11 | Utilities | All eight of [7.2](#u2), after the faults and the merge |
-| 12 | One C library in the ROM | A design to be written now, after the merge's plan; nothing built yet |
-| 13 | The emulator in danlang | To danlang's repository; new hardware isn't added to it here |
+| 11 | Utilities | All eight of [7.2](#u2), after the faults and the merge.  (Built, 27 December 2026) |
+| 12 | One C library in the ROM | A design to be written now, after the merge's plan; nothing built yet.  (Written: [CLIB.md](CLIB.md); tried on a copy of the tree, 27 December 2026; built 28 December, and its addresses fixed by HydraOS 2.0: the library is in the ROM, and the C programs of `/rom/bin` and the samples use it) |
+| 13 | The emulator in danlang | To danlang's repository; new hardware isn't added to it here.  (Done, 27 December 2026: its folder `hydra/`; the Hydra's tests still run in it, by `sim/test.js --emulator`) |
 
 The faults were fixed on a branch of their own from `reborn`, a commit for each group ([Part 15](#mended)).
 

@@ -1,7 +1,8 @@
 ; ****************************************************************************
 ; cat [files] - each file to fd 1 (none: fd 0's bytes), 512 bytes at a time.  A file that can't be opened, or
 ; read to its end, is said on fd 2 ("cat: name: why"; fd 0's name: fd 0), and cat goes on, to end with code 1.
-; A write that fails is said ("cat: write error: why"), and cat ends with "write error" (code 1).
+; A write that fails is said ("cat: write error: why"; not one to a pipe whose reader has gone), and cat ends with
+; "write error" (code 1).
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -110,10 +111,13 @@ copy:
             bne         @write
             lda         #E_IO                               ; (None of it, and no error)
 @werr:
-            pha                                             ; A failed write: said, and cat ends
+            cmp         #E_PIPE                             ; A failed write: said (but to a pipe with no reader
+            beq         @quiet                              ;   left), and cat ends
+            pha
             LDR         arg, s_werr
             pla
             jsr         say
+@quiet:
             LDR         r0, s_werr
             lda         #1
             jmp         EXITS

@@ -70,7 +70,7 @@ const LINES = 16;                                             // The IRQ lines (
 const romBank = b => (b & 0xF3) | ((b & 0x04) << 1) | ((b & 0x08) >> 1);
 // The RAM modules installed (16 banks, 128K, each), when opt.modules doesn't say: the board's three (48 banks, 384K a
 // task), or HYDRA_MODULES=N's in Node (so a whole test suite can run with 1, 2 or 3; a test's own machine.modules
-// still wins).  run.js's --modules, the test runners, the browser's worker and the danlang emulator (sim/dl) all
+// still wins).  run.js's --modules, the test runners, the browser's worker and danlang's emulator all
 // default to this
 const DEFAULT_MODULES = 3;
 function defaultModules() {

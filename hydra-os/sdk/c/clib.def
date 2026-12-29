@@ -1,0 +1,489 @@
+# ****************************************************************************
+# clib.def - the C library in the paged ROM (docs/design/plans/CLIB.md): what the module clib gives a C program, and
+# where.  A program linked with obj/sdk/c/hydra-rom.lib has these addresses in it, so none of them ever changes: HydraOS
+# 2.0 is the first release that says so.
+# base/tools/romlib.js makes the module, its table of entries and that library from this list.
+#
+# The names are the linker's: C's printf is _printf here, and its _errno is __errno.  The lines:
+#   entry ADDRESS NAME     a function: a jmp to it in the table, which starts at $A048, three bytes for each
+#   ram ADDRESS NAME       a variable of the library's, in the program's RAM ($7C00-$7EFF)
+#   zp ADDRESS NAME        the compiler's zero page
+#   rom ADDRESS NAME       read-only data at a set place, before the table
+#   name NAME              a name that a program's link has to find, and nothing uses
+#   own NAME ...           names the library's parts have for each other: a program that uses one doesn't link
+#   release VERSION SUM    a release came here: SUM is worked out from every line above but the "own" ones, their names,
+#                          kinds and addresses, in order, so a change to any of them stops the build
+# The parts of the library that have the names above "own" go in the ROM whole, and so does every part they use.  The
+# other parts stay in hydra-rom.lib, for the programs that use them.
+#
+# The rules:
+#   - A new name goes after the last "release" line, and an entry after the last entry, whatever its kind.  None is
+#     moved or taken away.
+#   - A ram, zp or rom name keeps its address.  The parts that have the ram names are linked first, in this order.
+#   - Every name of a part in the ROM is in this list, as something or as "own" (all but _exit: a program has its own).
+#   - A release that adds names gets a line of its own after them.  (Write any sum: the build says what it should be.)
+# The build fails if one is broken, if the bank (16K) or the library's RAM is full, or if a part outside the ROM uses
+# a name that's "own".
+
+# ---- The zero page: the compiler's
+
+zp    $22   c_sp
+zp    $22   sp
+zp    $24   sreg
+zp    $26   regsave
+zp    $2A   ptr1
+zp    $2C   ptr2
+zp    $2E   ptr3
+zp    $30   ptr4
+zp    $32   tmp1
+zp    $33   tmp2
+zp    $34   tmp3
+zp    $35   tmp4
+zp    $36   regbank
+
+# ---- The library's variables that a program or a part outside the ROM uses
+
+ram   $7C00 __clib_bank
+ram   $7C01 __argc
+ram   $7C03 __argv
+ram   $7C05 __hy_exitmsg
+ram   $7C0B jmpvec
+ram   $7C10 ___heapptr
+ram   $7C12 ___heapend
+ram   $7C14 ___heapfirst
+ram   $7C30 _stdin
+ram   $7C32 _stdout
+ram   $7C34 _stderr
+ram   $7C80 ___oserror
+ram   $7C81 ___errno
+ram   $7C83 __hy_r
+ram   $7C90 __hy_fbuf
+ram   $7D10 _num_error
+ram   $7D11 __num_entry
+ram   $7D13 __num_mmod
+
+# ---- The table read from outside, before the entries
+
+rom   $A038 __hextab
+
+# ---- A name the compiler asks for in every main with arguments: what it names is done by the library's start
+
+name  initmainargs
+
+# ---- Files
+
+entry $A048 _open
+entry $A04B _close
+entry $A04E _read
+entry $A051 _write
+entry $A054 _lseek
+entry $A057 _stat
+entry $A05A _fstat
+entry $A05D _mkdir
+entry $A060 _isatty
+
+# ---- stdio.h
+
+entry $A063 _fopen
+entry $A066 _freopen
+entry $A069 _fclose
+entry $A06C _fflush
+entry $A06F _fileno
+entry $A072 _feof
+entry $A075 _ferror
+entry $A078 _clearerr
+entry $A07B _fread
+entry $A07E _fwrite
+entry $A081 _fgetc
+entry $A084 _fgets
+entry $A087 _fputc
+entry $A08A _fputs
+entry $A08D _putchar
+entry $A090 _puts
+entry $A093 _printf
+entry $A096 _fprintf
+entry $A099 _sprintf
+entry $A09C _vfprintf
+entry $A09F _vsprintf
+entry $A0A2 _vsnprintf
+entry $A0A5 _perror
+
+# ---- string.h
+
+entry $A0A8 _strlen
+entry $A0AB _strcpy
+entry $A0AE _strncpy
+entry $A0B1 _strcat
+entry $A0B4 _strcmp
+entry $A0B7 _strncmp
+entry $A0BA _strchr
+entry $A0BD _strrchr
+entry $A0C0 _strdup
+entry $A0C3 _strlower
+entry $A0C6 _strlwr
+entry $A0C9 _strerror
+entry $A0CC ___stroserror
+entry $A0CF _memcpy
+entry $A0D2 _memmove
+entry $A0D5 _memset
+entry $A0D8 _bzero
+entry $A0DB ___bzero
+entry $A0DE _memcmp
+entry $A0E1 _memchr
+
+# ---- ctype.h
+
+entry $A0E4 _isalnum
+entry $A0E7 _isalpha
+entry $A0EA _isdigit
+entry $A0ED _islower
+entry $A0F0 _isspace
+entry $A0F3 _isupper
+entry $A0F6 _tolower
+
+# ---- stdlib.h: the heap, numbers and their text
+
+entry $A0F9 _malloc
+entry $A0FC _free
+entry $A0FF _realloc
+entry $A102 _atoi
+entry $A105 _atol
+entry $A108 _strtoul
+entry $A10B _itoa
+entry $A10E _utoa
+entry $A111 _ltoa
+entry $A114 _ultoa
+entry $A117 _abs
+entry $A11A _rand
+entry $A11D _srand
+
+# ---- A program's end, and jumps
+
+entry $A120 _atexit
+entry $A123 _hy_exits
+entry $A126 ___setjmp
+entry $A129 _longjmp
+
+# ---- hydra.h: tasks, notes, time
+
+entry $A12C _hy_task
+entry $A12F _hy_parent
+entry $A132 _hy_wait
+entry $A135 _hy_exec
+entry $A138 _hy_spawn
+entry $A13B _hy_yield
+entry $A13E _hy_note
+entry $A141 _hy_errstr
+entry $A144 _hy_ticks
+entry $A147 _hy_time
+entry $A14A _hy_sleep_ticks
+entry $A14D _hy_sleep_until
+entry $A150 _hy_call
+
+# ---- hydra.h: semaphores, RAM banks, shared segments
+
+entry $A153 _hy_sem_new
+entry $A156 _hy_sem_free
+entry $A159 _hy_sem_acquire
+entry $A15C _hy_sem_try
+entry $A15F _hy_sem_release
+entry $A162 _hy_banks_alloc
+entry $A165 _hy_seg_create
+entry $A168 _hy_seg_attach
+entry $A16B _hy_seg_detach
+entry $A16E _hy_seg_map
+
+# ---- num.h
+
+entry $A171 _num_init
+entry $A174 __num_ready
+entry $A177 __num_xcall
+
+# ---- What the parts outside the ROM call: errors, files, printf's core, the heap
+
+entry $A17A ___directerrno
+entry $A17D ___mappederrno
+entry $A180 ___seterrno
+entry $A183 __fdesc
+entry $A186 __sysremove
+entry $A189 __sysrmdir
+entry $A18C __hy_open
+entry $A18F __hy_stat
+entry $A192 __hy_fromrec
+entry $A195 __hy_flush
+entry $A198 __printf
+entry $A19B ___swap
+entry $A19E ctypemask
+entry $A1A1 ctypemaskdirect
+entry $A1A4 tolowerdirect
+entry $A1A7 heapadd
+entry $A1AA memcpy_upwards
+
+# ---- The compiler's: its stack
+
+entry $A1AD addysp
+entry $A1B0 addysp1
+entry $A1B3 decsp1
+entry $A1B6 decsp2
+entry $A1B9 decsp3
+entry $A1BC decsp4
+entry $A1BF decsp5
+entry $A1C2 decsp6
+entry $A1C5 decsp7
+entry $A1C8 decsp8
+entry $A1CB enter
+entry $A1CE getlop
+entry $A1D1 incsp1
+entry $A1D4 incsp2
+entry $A1D7 incsp3
+entry $A1DA incsp4
+entry $A1DD incsp5
+entry $A1E0 incsp6
+entry $A1E3 incsp7
+entry $A1E6 incsp8
+entry $A1E9 leave
+entry $A1EC leave0
+entry $A1EF leave00
+entry $A1F2 leavey
+entry $A1F5 leavey0
+entry $A1F8 leavey00
+entry $A1FB popa
+entry $A1FE popax
+entry $A201 popeax
+entry $A204 popptr1
+entry $A207 popsargsudiv16
+entry $A20A push0
+entry $A20D push0ax
+entry $A210 push1
+entry $A213 push2
+entry $A216 push3
+entry $A219 push4
+entry $A21C pusha
+entry $A21F pusha0
+entry $A222 pusha0sp
+entry $A225 pushax
+entry $A228 pushaysp
+entry $A22B pusheax
+entry $A22E pushl0
+entry $A231 pushptr1
+entry $A234 pushptr1idx
+entry $A237 pushw
+entry $A23A pushw0sp
+entry $A23D pushwidx
+entry $A240 pushwysp
+entry $A243 regswap2
+entry $A246 return0
+entry $A249 returnFFFF
+entry $A24C subysp
+
+# ---- The compiler's: loads, stores and addresses
+
+entry $A24F ldaidx
+entry $A252 ldax0sp
+entry $A255 ldaxi
+entry $A258 ldaxidx
+entry $A25B ldaxysp
+entry $A25E ldeax0sp
+entry $A261 ldeaxi
+entry $A264 ldeaxidx
+entry $A267 ldeaxysp
+entry $A26A ldptr10sp
+entry $A26D ldptr1ysp
+entry $A270 leaa0sp
+entry $A273 leaaxsp
+entry $A276 staspidx
+entry $A279 stax0sp
+entry $A27C staxspidx
+entry $A27F staxysp
+entry $A282 steax0sp
+entry $A285 steaxspidx
+entry $A288 steaxysp
+
+# ---- The compiler's: a register's sum, shift or test
+
+entry $A28B aslax1
+entry $A28E aslax2
+entry $A291 aslax3
+entry $A294 aslax4
+entry $A297 aslaxy
+entry $A29A asleax1
+entry $A29D asleax2
+entry $A2A0 asraxy
+entry $A2A3 axlong
+entry $A2A6 axulong
+entry $A2A9 bnega
+entry $A2AC bnegax
+entry $A2AF bnegeax
+entry $A2B2 booleq
+entry $A2B5 boolge
+entry $A2B8 boolgt
+entry $A2BB boolle
+entry $A2BE boollt
+entry $A2C1 boolne
+entry $A2C4 booluge
+entry $A2C7 boolugt
+entry $A2CA boolule
+entry $A2CD boolult
+entry $A2D0 complax
+entry $A2D3 decax1
+entry $A2D6 decax2
+entry $A2D9 decax4
+entry $A2DC decax5
+entry $A2DF decax6
+entry $A2E2 decax7
+entry $A2E5 decaxy
+entry $A2E8 deceaxy
+entry $A2EB incax1
+entry $A2EE incax2
+entry $A2F1 incax3
+entry $A2F4 incax4
+entry $A2F7 incax5
+entry $A2FA incax6
+entry $A2FD incax7
+entry $A300 incax8
+entry $A303 incaxy
+entry $A306 inceaxy
+entry $A309 negax
+entry $A30C negeax
+entry $A30F shlax1
+entry $A312 shlax2
+entry $A315 shlax3
+entry $A318 shlax4
+entry $A31B shlaxy
+entry $A31E shleax1
+entry $A321 shleax2
+entry $A324 shrax1
+entry $A327 shrax3
+entry $A32A shrax4
+entry $A32D shreax1
+entry $A330 shreax4
+entry $A333 tsteax
+entry $A336 utsteax
+
+# ---- The compiler's: the stack's value and .A/.X, or a long
+
+entry $A339 addeq0sp
+entry $A33C addeqysp
+entry $A33F laddeq
+entry $A342 laddeq0sp
+entry $A345 laddeq1
+entry $A348 laddeqa
+entry $A34B laddeqysp
+entry $A34E lsubeq
+entry $A351 lsubeq0sp
+entry $A354 lsubeq1
+entry $A357 lsubeqa
+entry $A35A lsubeqysp
+entry $A35D subeq0sp
+entry $A360 subeqysp
+entry $A363 tosadd0ax
+entry $A366 tosadda0
+entry $A369 tosaddax
+entry $A36C tosaddeax
+entry $A36F tosand0ax
+entry $A372 tosandeax
+entry $A375 tosaslax
+entry $A378 tosasrax
+entry $A37B tosdiva0
+entry $A37E tosdivax
+entry $A381 toseqeax
+entry $A384 tosgeeax
+entry $A387 tosgt00
+entry $A38A tosgta0
+entry $A38D tosgtax
+entry $A390 tosgteax
+entry $A393 tosicmp
+entry $A396 tosicmp0
+entry $A399 toslcmp
+entry $A39C tosle00
+entry $A39F toslea0
+entry $A3A2 tosleax
+entry $A3A5 toslong
+entry $A3A8 toslteax
+entry $A3AB tosmoda0
+entry $A3AE tosmodax
+entry $A3B1 tosmul0ax
+entry $A3B4 tosmula0
+entry $A3B7 tosmulax
+entry $A3BA tosmuleax
+entry $A3BD tosneeax
+entry $A3C0 tosor0ax
+entry $A3C3 tosora0
+entry $A3C6 tosorax
+entry $A3C9 tosoreax
+entry $A3CC tosshlax
+entry $A3CF tossub0ax
+entry $A3D2 tossuba0
+entry $A3D5 tossubax
+entry $A3D8 tossubeax
+entry $A3DB tosudiv0ax
+entry $A3DE tosudiva0
+entry $A3E1 tosudivax
+entry $A3E4 tosudiveax
+entry $A3E7 tosugeeax
+entry $A3EA tosugteax
+entry $A3ED tosulong
+entry $A3F0 tosulteax
+entry $A3F3 tosumod0ax
+entry $A3F6 tosumoda0
+entry $A3F9 tosumodax
+entry $A3FC tosumodeax
+entry $A3FF tosumul0ax
+entry $A402 tosumula0
+entry $A405 tosumulax
+entry $A408 tosumuleax
+entry $A40B tosxor0ax
+entry $A40E tosxoreax
+
+# ---- The compiler's: multiplying and dividing
+
+entry $A411 imul16x16r32
+entry $A414 mul8x16
+entry $A417 mul8x16a
+entry $A41A mulax10
+entry $A41D mulax3
+entry $A420 mulax5
+entry $A423 mulax6
+entry $A426 udiv16
+entry $A429 udiv32
+entry $A42C udiv32by16r16
+entry $A42F udiv32by16r16m
+entry $A432 umul16x16r16
+entry $A435 umul16x16r16m
+entry $A438 umul16x16r32
+entry $A43B umul16x16r32m
+entry $A43E umul8x16r16
+entry $A441 umul8x16r16m
+entry $A444 umul8x16r24
+entry $A447 umul8x16r24m
+
+# ---- The compiler's: calls through a pointer
+
+entry $A44A callax
+entry $A44D callptr4
+
+# ---- Files: an open FILE's flags, or 0 (for ungetc)
+
+entry $A450 __hy_fflags
+
+# ---- The start: a table of the program's own constructors or destructors run (crt0.s's)
+
+entry $A453 __clib_condes
+
+# ---- Everything above, fixed for good
+
+release 2.0 45C1AE72
+
+# ---- The library's own names, for nobody outside: its parts' for each other
+
+# The start and the end
+own   __hy_args initheap initlib donelib condes doatexit
+# The heap
+own   ___heaporg ___heaplast
+# Files and stdio
+own   __filetab __fopen __sysmkdir __hy_append __hy_fstat __hy_vec __hy_read __hy_write __hy_fill __hy_towrite
+own   __hy_flushall flush vsnprintf
+# Text and tables
+own   __ctype __ctypeidx __sys_errlist ___osmaperrno __longminstr _strlen_ptr4 memcpy_getparams
+# The numbers
+own   __num_tbank

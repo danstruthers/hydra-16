@@ -5,15 +5,15 @@
 // too); some 12,000 cases
 // from a fixed seed, run by danlang in one program.
 //
-// Usage: node tests/ref/numxcheck.js [DANLANG]     danlang's program (default: $DANLANG, or the Release build of
-//                                                 ../danlang); its branch with the numbers (feature/numbers on)
+// Usage: node tests/ref/numxcheck.js [DANLANG]     danlang's program (default: $DANLANG, or the newest build of
+//                                                 ../danlang: danlang.js); one with the numbers (feature/numbers on)
 'use strict';
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const R = require('./numref.js');
-const dl = process.argv[2] || process.env.DANLANG || path.join(__dirname, '..', '..', '..', '..', 'danlang', 'bin', 'Release', 'net6.0', process.platform === 'win32' ? 'danlang.exe' : 'danlang');
+const dl = require('./danlang.js').program(process.argv[2]);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'numx'));
 let seed = 4242;
 const rnd = n => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 16) % n; };

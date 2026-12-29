@@ -13,6 +13,7 @@
 'use strict';
 const path = require('path');
 const cp = require('child_process');
+const { leave } = require('../../base/sim/test.js');          // (Its end: all its output out first)
 
 const ROOT = path.join(__dirname, '..');
 const node = (...a) => [process.execPath, ...a];
@@ -66,7 +67,7 @@ async function main(tier, argv) {
       console.log('\n== ' + s.what + (s.skip ? '' : ': ' + shown(s)));
       if (s.suite) await run(Object.assign({}, s, { cmd: [...s.cmd, '--list'] }));
     }
-    process.exit(0);
+    await leave(0);
   }
   const t0 = Date.now(), done = [];
   for (const s of list) {
@@ -78,7 +79,7 @@ async function main(tier, argv) {
   console.log('\n== tier ' + tier + (tier === 'report' ? ' (since ' + o.ref + ')' : '') + ': ' + (bad.length ? bad.length + ' of ' + done.length + ' steps failed' : 'every step passed') + ', ' + mins(Date.now() - t0));
   for (const d of done)
     console.log('  ' + (d.skip ? 'SKIP' : d.code === 0 ? 'PASS' : 'FAIL') + '  ' + d.s.what + (d.skip ? '' : '  (' + mins(d.ms) + '): ' + d.last));
-  process.exit(bad.length ? 1 : 0);
+  await leave(bad.length ? 1 : 0);
 }
 
 module.exports = { main, steps };

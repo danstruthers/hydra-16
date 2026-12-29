@@ -14,7 +14,6 @@
 //                a line it touches outside both (the file's require lines, its exports) runs every test
 //   'word:NAME'  the tests whose entries (with their helpers) name NAME (a whole word): a test module, a tests/ram
 //                program, a helper module's own function.  None of them: every test (a name no test has, unknown)
-//   'dl'         the danlang emulator's: every test with --dl, else none
 //   AREA         the tests whose areas (the system's areasOf(t, text)) have AREA
 // A RegExp rule's areas can have $1, $2 ...: its groups (word:$1, mod:$1).
 //
@@ -255,8 +254,8 @@ function select(tests, ctx) {
   for (const file of ctx.files) {
     const { areas: as } = areasOfPath(ctx.rules, file), said = [];
     for (const a of as) {
-      if (a === 'none' || (a === 'dl' && !ctx.dl)) { said.push(a === 'dl' ? 'none (but with --dl)' : 'none'); continue; }
-      if (a === '*' || a === 'dl') { tests.forEach(t => add(t, file)); said.push('every test'); continue; }
+      if (a === 'none') { said.push('none'); continue; }
+      if (a === '*') { tests.forEach(t => add(t, file)); said.push('every test'); continue; }
       if (a === 'entries') {
         const e = ctx.entries(file);
         if (e.all) { tests.forEach(t => add(t, file + ' (' + e.all + ')')); said.push('every test (' + e.all + ')'); continue; }
@@ -306,12 +305,12 @@ function testTexts(top, files, helpers = []) {
 // A test's areas, the system's (areas: { rules, areasOf(t, text) }), its text the entry's (null: not read)
 const areasFn = (areas, tt) => t => areas.areasOf(t, tt.ok && tt.texts.has(t.name) ? tt.texts.get(t.name) : null);
 
-// What changed since ref, and the tests it affects.  o: { top, ref, tests, files and helpers (testTexts's), areas, dl }.  OUT:
+// What changed since ref, and the tests it affects.  o: { top, ref, tests, files and helpers (testTexts's), areas }.  OUT:
 // { ref, base, files, run, changed } (changedFiles's and select's)
 function forChanges(o) {
   const ch = changedFiles(o.top, o.ref), tt = testTexts(o.top, o.files, o.helpers);
   const sel = select(o.tests, { files: ch.files, rules: o.areas.rules, areasOf: areasFn(o.areas, tt), texts: tt.ok ? tt.texts : null,
-    dl: o.dl, entries: f => entriesChanged(o.top, ch.base, f, tt.parsed[f]) });
+    entries: f => entriesChanged(o.top, ch.base, f, tt.parsed[f]) });
   return Object.assign(ch, sel);
 }
 

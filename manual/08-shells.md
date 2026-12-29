@@ -224,8 +224,8 @@ them, sorts those backwards, and shows the first three:
 ```session
 % ls /rom/bin | grep e | sort -r | head -3
 xmodem
+test
 tee
-sleep
 ```
 
 And `|[2]` pipes standard error instead of standard output.

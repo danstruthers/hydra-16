@@ -11,30 +11,37 @@ standard C (stdio, files, `malloc`, `printf`, `system`, `signal`, conio) works o
 2. [A program](#a-program)
 3. [Numbers](#numbers)
 4. [Building it](#building-it)
-5. [Running it](#running-it)
-6. [The multitasking demos](#the-multitasking-demos)
-7. [How C reaches the system](#how-c-reaches-the-system)
+5. [Which C library](#which-c-library): a copy of its own, or the one in the ROM
+6. [Running it](#running-it)
+7. [The multitasking demos](#the-multitasking-demos)
+8. [How C reaches the system](#how-c-reaches-the-system)
 
 ---
 
 ## The SDK
 
-The C SDK is `hydra-os/sdk/c`; the build makes its library and copies it, with the generated headers and the samples, to
-`hydra-os/bin/sdk/c`, to take anywhere.
+The C SDK is two folders.  `base/sdk/c` ([its README](../../base/sdk/c/README.md)) has what a C program needs on any system
+on the base: the start-up, the links, the Hydra's calls, files and stdio.  `hydra-os/sdk/c` has what HydraOS adds.  The
+build makes one library of them, and puts the whole, with the generated headers and the samples, in `hydra-os/bin/sdk/c`,
+to take anywhere.  In the table, (base) marks what's in `base/sdk/c`; a program for a system of your own has only that
+([programs in C there](your-own-os.md#programs-in-c)).
 
 | File | What it is |
 | :--- | :--------- |
-| `include/hydra.h` | The Hydra's own calls (tasks and exit statuses, the namespace, the tick, RAM banks, semaphores, shared segments, the windows, any call by `hy_call`), and what cc65's headers leave to a target: `setenv`, `fstat`, `isatty`, conio's colours and keys |
-| `include/hydracalls.h` | Every system call's address, error code and constant, each with `HY_` before its name.  Made from `base/spec/` by the build, kept in Git: never edit it |
+| `include/hydra.h` | The one to include for the Hydra's own calls: the base's (`hydrabase.h`), and HydraOS's: the windows' (`hy_wnew` ...), conio's colours and keys |
+| `include/hydrabase.h` (base) | Tasks and exit statuses, the namespace, the tick, RAM banks, semaphores, shared segments, any call by `hy_call`, and what cc65's headers leave to a target: `setenv`, `fstat`, `isatty` |
+| `include/hydracalls.h` (base) | Every system call's address, error code and constant, each with `HY_` before its name.  Made from `base/spec/` by the build, kept in Git: never edit it |
 | `include/snd.h` | Sound: the YM2151 and the Vera X's PSG through the sound driver: claims, patches, notes, volumes, bends, drums, waveforms, MML, songs |
 | `include/vera.h` | The Vera X: the bitmap and drawing on it, VRAM, the palette, sprites, frames, the mouse; the chip claimed and its registers; `hydra_tgi`, cc65's TGI's driver |
 | `include/num.h`, `numdefs.h` | The Hydra's numbers ([below](#numbers)) |
 | `include/asm.h`, `asmdefs.h` | The asm library: `dis_insn` (an instruction disassembled), symbol files (`lbl_load` ...) |
 | `include/dice.h` | Dice for games: a die and dice summed, with a modifier, open-ended dice, the best (or worst) of several rolls, and the random numbers they're rolled with (xorshift32, as hylang's and HyForth's; `rseed` seeds them): danlang's `lib/dice.dl` in C |
 | `include/harn.h` | HârnMaster's rules for a character, on `dice.h`'s dice: a character made at random (or from a template), its skills and their tests, the combat tables, falling, healing: danlang's `lib/harn.dl` in C.  The card's `hmchar` is written on it.  (Its source is the games', `games/lib/c`: in the library when HydraOS is built with them) |
-| `include/bankprog.h`, `child.cfg` | A program's own bank programs, its **children** ([the kernel](../03-base/kernel.md#bank-programs)): `bank_fn` has one loaded and gives a handle to an entry, `bank_call` calls it; `child.cfg` is a child's link (an o65 module at `$8000`) |
-| `hydra.cfg` | The link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
-| `lib/` | The library's sources, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c`, `hyspawn.c` and `hyspeed.c` the rest, and `hyregs.c` the registers they share |
+| `include/bankprog.h`, `child.cfg` (base) | A program's own bank programs, its **children** ([the kernel](../03-base/kernel.md#bank-programs)): `bank_fn` has one loaded and gives a handle to an entry, `bank_call` calls it; `child.cfg` is a child's link (an o65 module at `$8000`) |
+| `hydra.cfg` (base) | The link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
+| `hydra-rom.cfg`, `lib/hydra-rom.lib` | The link, and the library, for a program that uses the C library in the paged ROM ([below](#which-c-library)).  The build makes both, from `clib.def`: they're in `bin/sdk/c`, not in the sources |
+| `clib.def` | What of the library is in the paged ROM, and at which addresses |
+| `lib/` | The library's sources, in both folders, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c`, `hyspawn.c` and `hyspeed.c` the rest, and `hyregs.c` the registers they share |
 | `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `ctest`, `ntest`, `harn` (a character made and a blow struck at it: `harn.h`), and the multitasking demos |
 
 ---
@@ -65,6 +72,7 @@ int main (int argc, char* argv[])
   directory: another directory is refused (`EINVAL`; `mv` copies the file, then removes it).  With `O_APPEND` (and
   `fopen`'s `"a"`) each write goes to the file's end first.  A `close` or `fclose` that fails has closed the file all
   the same: something written to it was lost.
+* `stdio` given the NULL of a failed `fopen` does nothing, and gives an error as for a closed file.
 * A failed call returns -1 (or NULL) and sets `errno` (cc65's: `ENOENT` ...) and `_oserror` (the kernel's own
   code, `HY_E_NOENT` ...; `_stroserror` and `hy_errstr` give its text, the kernel's).
 * Its environment is a copy of rc's variables: `getenv`, `setenv`, `putenv`, `unsetenv`.
@@ -100,9 +108,9 @@ int main (int argc, char* argv[])
   count (for steady timing: a time already passed returns at once).
 * `hy_speed (HY_SPEED_SLOW)` puts the program in slow mode, 3.58 MHz, and answers what its speed was, to put back;
   `HY_SPEED_ASK` only asks.  What it starts has its speed.  A 1.8D board's is always slow.
-* Its RAM: `$0800` to `$7F00`, for the program, its BSS, the heap (`malloc`) and the C stack (2K); its own RAM
-  banks at `$8000`-`$9FFF` (`hy_banks_alloc`, `hy_bank`).  The 6502's stack is 256 bytes: deep recursion runs
-  out of it.  cc65's runtime has the zero page from `$22` (26 bytes); the program's own goes after it, to `$7F`.
+* Its RAM: `$0800` to `$7F00` (`$7C00` [with the ROM's library](#a-programs-ram)), for the program, its BSS, the heap
+  (`malloc`) and the C stack (2K); its own RAM banks at `$8000`-`$9FFF` (`hy_banks_alloc`, `hy_bank`).  The 6502's
+  stack is 256 bytes: deep recursion runs out of it.  cc65's runtime has the zero page from `$22` (26 bytes); the program's own goes after it, to `$7F`.
 
 ---
 
@@ -141,8 +149,9 @@ int main (void)
 * `printf` (`fprintf`, `sprintf`, `snprintf` and their `v` forms) writes a number with `%N` (a `num_t*`), in the
   base; and with a base in braces right after the `%`, for `%N` and C's integers alike: `%{x}N`, `%{#b}d`
   (`#b101`), `%{c}ld`, `%{16r}u`; `%{}N` the base, and `%{*}N` the base from the arguments, a string (before a `*`
-  width's).  The width, `-` and `0` pad the whole text, a `+` or a space goes before a number not below 0, and a
-  precision is passed over: a number is written whole, however long (2^1000's 302 digits; its text 8K at most).
+  width's).  The width, `-` and `0` pad the whole text (`0`'s zeros go after a minus sign), a `+` or a space goes
+  before a number not below 0, and a precision is passed over: a number is written whole, however long (2^1000's 302
+  digits; its text 8K at most).
   Without braces, `%d` and `%x` are C's own.
 * `scanf` (`fscanf`, `sscanf`) reads them the same way: `%N` a number into a place and its room, two arguments
   (`scanf ("%N", n, sizeof n)`), and `%{x}d` an `int` in base x.  Such a conversion reads a word: up to white
@@ -167,6 +176,85 @@ cc65 -t none --cpu 65C02 -O -I sdk/c/include hello.c
 ca65 --cpu 65C02 hello.s
 ld65 -C sdk/c/hydra.cfg -o hello.hyx hello.o sdk/c/lib/hydra.lib
 ```
+
+`node build.js prog` and these lines give the program a copy of the library of its own.  It can use the one in the ROM
+instead, and be much smaller.  If the library's own sources have changed since it was built, `prog` builds it again first.
+
+---
+
+## Which C library
+
+There are two ways for a program to have the C library.  The source is the same for both; only the link differs.
+
+| | A copy of its own | The ROM's |
+| :- | :---------------- | :-------- |
+| What's in the program | Every part of the library it uses | A short start, and only the parts it uses that aren't in the ROM |
+| `hello`'s file | 6,239 bytes | 379 bytes |
+| `sed`'s file, and the RAM it has left | 21,891 bytes, 5.9K | 13,486 bytes, 13.6K |
+| `$A000-$DFFF` | The program's to use | The library's |
+| It runs on | Any HydraOS that has the system calls it makes | A HydraOS with this C library in its ROM, or a later one |
+
+The library in the ROM is the module `clib`, one bank.  A program that uses it keeps that bank at `$A000` for as long as
+it runs, and calls `printf` with a plain `jsr`, as it would its own.  What's there is what most programs use: files and
+`stdio`, the `printf`s, the usual string and character functions, `malloc`, `atoi`, `rand`, `atexit`, and the Hydra's
+calls for tasks, time, semaphores and shared segments, with the compiler's own routines.  The rest (`scanf`, `qsort`,
+`conio`, sound, graphics, numbers, directories, `signal` ...) is linked into the programs that use it, as before; you
+needn't know which is which.
+
+**Which to choose:**
+
+* **The ROM's**, for a program on a Hydra whose ROMs you look after.  It usually has 5K to 10K more RAM left, and starts
+  in half to three quarters of the time.  Each call of the library takes 3 cycles more, some 3% of a long job.  HydraOS's own C
+  programs in `/rom/bin` and the samples use it.
+* **A copy of its own**, for a program you'll give to someone whose ROMs may be older, and for one that needs `$A000` for
+  itself: code of its own in the paged ROM, say.  It's what a program gets if you don't choose, and what the games have.
+
+**The ROM's library keeps its place.**  Since HydraOS 2.0 its functions' addresses, and those of its variables in your
+program's RAM, are fixed: a later ROM can mend a function or add new ones, and moves none.  So a program linked with it
+runs on 2.0's ROMs and on later ones, for as long as the version of the [system calls](../03-base/calls.md) stays the same.  One
+that uses a function added later needs a ROM that has it, and says so if it doesn't.
+
+**To choose**, put a file named `clib` in the program's folder, with one word in it: `rom`, or `own`.  `node build.js
+prog` goes by it, and so does the whole build.  (A program with a link of its own, a `NAME.cfg` in its folder, can only
+have its own copy: the build says so.)  With `bin/sdk/c` alone, the choice is the last line:
+
+```
+ld65 -C sdk/c/hydra-rom.cfg -o hello.hyx hello.o sdk/c/lib/hydra-rom.lib
+```
+
+On a ROM with no C library, or an older one, such a program prints `needs a newer ROM's C library` and ends.  That's its
+`$status` too.
+
+### What to look out for
+
+With the library in the ROM:
+
+* **The bank at `$A000`** is the library's: don't write `$01`.  `XCALL` ([libraries](libraries.md#xcall)) is safe, since
+  it puts the bank back; the numbers and the asm library are called with it.  Your RAM banks, at `$8000`, are as they were.
+* **Note handlers in assembly.**  A note can come while another library's bank is at `$A000`.  `signal` sees to that, so
+  a handler in C needs nothing.  One you set yourself with `NOTIFY` has to, if it calls the library: it keeps `$01`,
+  puts the library's bank there (`__clib_bank` has it), and puts back what it kept at the end.
+* **A library function replaced by one of your own**, a `malloc` or a `putchar`.  Your program's calls go to yours, but
+  the library's own calls go on to the ROM's.  (With a copy of its own, they'd go to yours too.)  So the ROM's `malloc`
+  goes on using the heap, for the buffers of files among others, and yours needs memory of its own: an array, or a RAM
+  bank.
+* **Bank programs** need nothing: a child calls the library through its caller, which gives it all that's in the ROM, not
+  only what the caller uses itself.  The same `.bp` file works with a caller linked either way.
+
+### A program's RAM
+
+| Addresses | With a copy of its own | With the ROM's library |
+| :-------- | :--------------------- | :--------------------- |
+| `$22-$3B` | The compiler's 26 bytes of zero page | The same |
+| `$3C-$7F` | The program's zero page | The same |
+| from `$0800` | The header, the code (the library's parts with it), the constants, the data, then the BSS | The same, with little of the library |
+| after the BSS | The heap, up to the C stack's room | The same |
+| the C stack, 2K | `$7700-$7EFF` | `$7400-$7BFF` |
+| `$7C00-$7EFF` | (The C stack's) | **The library's variables**: `errno`, the open files, `printf`'s buffer ... |
+| `$7F00-$7FFF` | A page to spare, which `PAGES_ALLOC` can give | The same |
+
+The 768 bytes at `$7C00` are taken whatever the program uses, and it still comes out ahead: `code`, the smallest sample,
+by 234 bytes, and `bankrun` by 11,012.
 
 ---
 
@@ -204,8 +292,9 @@ lines whole and in turn, no fork ever in two hands and the deadlock seen, every 
 
 ## How C reaches the system
 
-* **The start-up** (`lib/crt0.s`) is the program's HYX2 header and its `main`: it sets up cc65's C stack and the heap,
-  turns the kernel's argument list into `argc` and `argv`, calls `main`, and ends with `EXITS` and `main`'s value.
+* **The start-up** (`lib/crt0.s`, or `clib/crt0.s` with the ROM's library) is the program's HYX2 header and its `main`:
+  it sets up cc65's C stack and the heap, turns the kernel's argument list into `argc` and `argv`, calls `main`, and ends
+  with `EXITS` and `main`'s value.
 * **The library** is cc65's `none.lib` with the Hydra's modules **in place of** cc65's: each module of `lib/` is named as
   the cc65 module it replaces (`open`, `read`, `write`, `fclose`, `getenv`, `conio` ...), so cc65's own code (stdio's
   formatting, `malloc`, the string functions) runs unchanged on top.

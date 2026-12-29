@@ -42,11 +42,13 @@ const rules = [
   ['hydra-os/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
   ['hydra-os/tests/numtest.js', ['word:numtest']],
   ['hydra-os/tests/gridhost.js', ['word:gridOf']],
+  ['hydra-os/tests/fatimg.js', ['word:fatImage']],
+  ['hydra-os/tests/tarfile.js', ['word:tarfile']],
   ['hydra-os/tests/gridhostcheck.js', ['word:gridhostcheck']],
   // The references the number system's checked against (numref.js makes the math library's constants too), and what checks by them
   [/^hydra-os\/tests\/ref\/(numref|numfmt)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
   ['hydra-os/tests/ref/fnumxcheck.js', ['word:FNUMQ']],
-  [/^hydra-os\/tests\/ref\/(callxcheck|hyxcheck|numxcheck)\.js$/, ['none']],   // (Run by hand)
+  [/^hydra-os\/tests\/ref\/(callxcheck|danlang|hyxcheck|numxcheck)\.js$/, ['none']],   // (Run by hand)
   ['hydra-os/tests/', ['*']],
   // HydraOS's ROM: the modules every boot runs (init, the shell, the drivers' tasks) every test's; the languages and
   // the libraries their tests', and the layout's
@@ -61,6 +63,7 @@ const rules = [
   ['hydra-os/modules/sha/', ['word:sha', 'hylang', 'layout']],    // (SHA-256: hylang's seal)
   ['hydra-os/modules/unpack/', ['layout']],                       // (The unpack library: packed banks, a game's overlays say)
   ['hydra-os/lib/diskctl.s', ['word:mkfs', 'word:fsck', 'layout']],         // (What programs share: the disk tools, mkfs, fsck and label ...)
+  ['hydra-os/lib/regexp/', ['word:grep', 'word:sed', 'layout']],            // (... the regular expressions, grep's and sed's ...)
   ['hydra-os/lib/nsctl.s', ['word:bind', 'word:mount', 'word:unmount', 'layout']],   // (... and the namespace's)
   ['hydra-os/lib/surfer/', ['word:textsurf', 'word:surf', 'layout']],   // (The grid's browsers' sources: modules textsurf, surf)
   ['hydra-os/modules/textsurf/', ['word:textsurf', 'layout']],
@@ -81,6 +84,7 @@ const rules = [
   ['hydra-os/romfs/README', ['none']],
   ['hydra-os/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)
   // The SDKs: the assembly one's includes every module's; the C one's library the C programs'
+  ['base/sdk/c/', ['c', 'cbase', 'tinyos']],                    // (Its core: the base's)
   ['hydra-os/sdk/c/', ['c']],
   ['hydra-os/sdk/idml/', ['word:tourSaid', 'word:GALLERY']],    // (The IDML tour's pages, its gallery's, and their host)
   ['hydra-os/sdk/', ['*']],
@@ -88,7 +92,7 @@ const rules = [
   // (the tests' ROM is made from obj/, their card is bin/sdcard.img, as the build made them)
   ['hydra-os/sdcard/', ['sdcard']],
   ['hydra-os/bin/', ['none']],
-  // The emulator and its tools: the PC tool's, the danlang emulator (--dl's)
+  // The emulator and its tools: the PC tool's
   ['base/sim/lib/pointer.js', ['word:createPointer']],
   ['hydra-os/sim/lib/pchost.js', ['pc', 'word:pcHost']],
   ['hydra-os/pc/lib/gridfs.js', ['word:gridOf']],
@@ -107,7 +111,6 @@ const rules = [
   ['hydra-os/sim/tools/', ['none']],                          // (Short files at the PC tools' old names)
   ['hydra-os/sim/measure/', ['none']],                        // (The benchmarks and the profilers)
   ['hydra-os/sim/tiers.js', ['none']],                         // (The tiers' steps: --tier's, no test's)
-  ['hydra-os/sim/dl/', ['dl']],                                 // (--dl's: every test then)
   [/^hydra-os\/sim\/(web\.js|web\/|run\.js)/, ['none']],   // (Not the tests')
   ['hydra-os/sim/', ['*']],
   ['hydra-os/tools/', ['*']],
@@ -117,6 +120,7 @@ const rules = [
   ...base.rules,
   ['old/', ['none']],
   ['docs/', ['none']],
+  [/^manual\/reference\/r2-commands[^/]*\.md$/, ['word:mantext', 'layout']],   // (man's text: tools/mantext.js)
   ['manual/', ['none']],
   ['board/', ['none']],
   ['README.md', ['none']],
@@ -185,7 +189,9 @@ const CASES = [
   ['hydra-os/tests/numtest.js', { has: ['numbers'], not: ['boot'] }],
   ['hydra-os/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['basic'] }],
   ['hydra-os/sdk/idml/text.idml', { has: ['textsurf-tour', 'textsurf-tour-code', 'surf-gallery'], not: ['boot', 'surf'] }],
-  ['hydra-os/sdk/c/lib/dice.c', { has: ['race', 'c'], not: ['boot', 'forth'] }],
+  ['hydra-os/sdk/c/lib/dice.c', { has: ['race', 'c'], not: ['boot', 'forth', 'cbase'] }],
+  ['base/sdk/c/lib/fileio.s', { has: ['race', 'c', 'cbase', 'tinyos'], not: ['boot', 'forth'] }],
+  ['base/tests/bank/t_ckid/t_ckid.c', { has: ['cbase'], not: ['boot', 'tinyos'] }],
   ['hydra-os/sdcard/songs/vera.mml', { has: ['race', 'tools'], not: ['boot', 'forth'] }],
   ['hydra-os/bin/sdcard.img', 'none'], ['hydra-os/bin/prom0.bin', 'none'], ['base/bin/bios_rockwell.bin', 'none'],
   ['hydra-os/sim/lib/pchost.js', { has: ['pc', 'pc-img'], not: ['boot'] }],
@@ -193,7 +199,7 @@ const CASES = [
   ['hydra-os/programs/exportfs/exportfs.s', { has: ['9p', '9p-damage'], not: ['pc'] }],
   ['hydra-os/pc/hydra9p.js', { has: ['9p-tool'], not: ['9p', '9p-two', 'pc', 'boot'] }],
   ['hydra-os/pc/lib/ninep.js', { has: ['9p', '9p-tool', '9p-none'], not: ['pc', 'boot'] }],
-  ['hydra-os/sim/dl/cpu.dl', 'none'], ['hydra-os/sim/tiers.js', 'none'], ['base/sim/boardcheck.js', 'none'], ['hydra-os/sim/measure/nprof.js', 'none'], ['hydra-os/tests/ref/hyxcheck.js', 'none'],
+  ['hydra-os/sim/tiers.js', 'none'], ['base/sim/boardcheck.js', 'none'], ['hydra-os/sim/measure/nprof.js', 'none'], ['hydra-os/tests/ref/hyxcheck.js', 'none'],
   ['hydra-os/tests/ref/numref.js', { has: ['numbers', 'cnum'], not: ['boot'] }],
   ['hydra-os/tests/ref/fnumxcheck.js', { has: ['fnumquick'], not: ['boot', 'numbers'] }],
   ['hydra-os/tests/gridhost.js', { has: ['gridhost'], not: ['boot', 'pc'] }],
@@ -244,7 +250,7 @@ function selfCheck() {
   one(/^      name: 'tiers'/, g => /\btiers\b/.test(g), 'tiers entry');
   if (its) its.lines(one);
   // Every area a rule names, some test's; NEAR's names, tests
-  const sets = tests.map(of), special = a => ['*', 'none', 'entries', 'dl'].includes(a) || /^word:|\$/.test(a);
+  const sets = tests.map(of), special = a => ['*', 'none', 'entries'].includes(a) || /^word:|\$/.test(a);
   for (const r of rules) for (const a of r[1]) if (!special(a) && !sets.some(s => s.has(a))) failures.push('rule ' + r[0] + ': no test of area ' + a);
   for (const [a, ns] of Object.entries(NEAR)) for (const n of ns) if (!tests.some(t => t.name === n)) failures.push('NEAR ' + a + ': no test ' + n);
   if (its) notes.push(...its.notes(rt, of));

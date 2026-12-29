@@ -294,7 +294,7 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | Command | What it does |
 | :------ | :----------- |
 | `node sim/test.js` | All of them |
-| `node sim/test.js irq -v` | One test, with its output (`-v`: each test's output, and its `ok` lines) |
+| `node sim/test.js irq -v` | One test, with its output (`-v`: each test's output, and its `ok` lines).  A name that's no test's stops the run before it starts |
 | `node sim/test.js --changed [REF]` | Only the tests what's changed since REF can affect (the files changed since REF's merge base with HEAD, committed or not, and the new ones, each mapped to its areas; a path no rule knows runs every test).  REF: `main`, else `HEAD~1` |
 | `node sim/test.js --near AREA,...` | The tests of these areas, or of these names, as well as any named |
 | `node sim/test.js --list` | What would run, and why, without running it |
@@ -303,8 +303,8 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | `node sim/test.js --build` | Build first |
 | `node sim/test.js -j 1` | One at a time |
 | `node sim/test.js --seed N` | The power-up's random RAM (1: the same each run) |
-| `node sim/test.js --dl` | In the danlang emulator ([below](#the-emulator-in-danlang)) |
-| `node ../base/sim/boardcheck.js` | Not a test of the Hydra's software but of the emulator's 2.0A board: its cycles against U29's fuse map (`board/gal`), its ROM pages, the time chip, and random programs run in its two cores, on both boards, with the same result.  `--dl`: in danlang's too |
+| `node sim/test.js --emulator FILE` | In another emulator, which the Node module FILE plugs in: danlang's ([below](#the-emulator-in-danlang)) |
+| `node ../base/sim/boardcheck.js` | Not a test of the Hydra's software but of the emulator's 2.0A board: its cycles against U29's fuse map (`board/gal`), its ROM pages, the time chip, and random programs run in its two cores, on both boards, with the same result.  `--emulator FILE`: in another emulator too |
 | `node sim/test.js --modules 2` | Every test's machine with two RAM modules, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
 
 The tests are in suites: `base/tests/tests.js`'s, HydraOS's `hydra-os/tests/suites/*.js`, with their helpers in
@@ -443,15 +443,28 @@ $ node ../base/tools/sdwrite.js bin/sdcard.img 3      # the image onto disk 3 (W
 It writes the image to the card's first blocks, raw, then reads them back and compares.  It asks for the disk's number
 again before writing; it **refuses** the disk the system is on, one smaller than the image, and one that isn't removable
 (without `--force`).  It needs an administrator's prompt on Windows, root on Linux (`/dev/sdb`, the card's partitions
-unmounted), an administrator on macOS (`/dev/disk4`).  `--dry-run` shows what it would do.
+unmounted), an administrator on macOS (`/dev/disk4`).  `--dry-run` shows what it would do.  On Windows it takes the card
+offline for the write; where Windows can't do that, it locks the card's drive letter instead, so close any window that
+shows the card first.
 
 ---
 
 ## The emulator in danlang
 
-`hydra-os/sim/dl/` is the whole emulator written again in **danlang** (the language hylang is), run by danlang's C#
-interpreter: the CPU, the memory map, the ACIA, the VIA, the YM2151, the SD cards, the I2C bus and the time chip, the Vera X and
-its input controller.  It runs every
-test (`node sim/test.js --dl`) and the serial console (`danlang sim/dl/run.dl -i`), about seven times slower than the
-JavaScript one on its JavaScript CPU (without the WebAssembly core).  It's a test of danlang, and of the emulator, by
-writing it twice.
+The whole emulator is written again in **danlang** (the language hylang is), run by danlang's C# interpreter: the CPU, the
+memory map, the ACIA, the VIA, the YM2151, the SD cards, the I2C bus and the time chip, the Vera X and its input controller.
+It's a test of danlang, and of the emulator, by writing it twice, and about seven times slower than the JavaScript one on its
+JavaScript CPU (without the WebAssembly core).
+
+It's in danlang's repository, <https://github.com/SNSTRUTHERS/danlang>, in `hydra/`, whose README says how to run it (it was
+`hydra-os/sim/dl` here till December 2026).  With the two repositories' folders side by side, the tests run in it from
+`hydra-os`:
+
+```
+node sim/test.js --emulator ../../danlang/hydra/bridge.js
+node ../base/sim/boardcheck.js --emulator ../../danlang/hydra/bridge.js
+```
+
+A test that needs what it hasn't got (sound, a card that goes wrong, the PC's `/grid`, the JavaScript machine's insides) is
+skipped, and it says why.  New hardware is added to this repository's emulator alone.  Another emulator can be plugged in
+the same way: the head of `base/sim/test.js` says what FILE gives.

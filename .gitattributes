@@ -25,10 +25,10 @@ hydra-os/sdk/asm/** text eol=crlf
 base/sdk/asm/** text eol=crlf
 # The C SDK's files the build makes from the specs (hydracalls.h, numdefs.h, asmdefs.h, oserrmap.inc): CR LF, as made,
 # so a checkout and a build agree
-hydra-os/sdk/c/include/hydracalls.h text eol=crlf
+base/sdk/c/include/hydracalls.h text eol=crlf
+base/sdk/c/lib/oserrmap.inc text eol=crlf
 hydra-os/sdk/c/include/numdefs.h text eol=crlf
 hydra-os/sdk/c/include/asmdefs.h text eol=crlf
-hydra-os/sdk/c/lib/oserrmap.inc text eol=crlf
 # The Forth 2012 test suite (hydra-os/tests/forth): as it came, byte for byte
 hydra-os/tests/forth/** -text
 # danlang's regression suite (hydra-os/tests/hylang): its files as danlang's master has them, byte for byte

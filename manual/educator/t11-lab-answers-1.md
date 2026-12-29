@@ -252,7 +252,7 @@ with other cards.
 task  state   parent     cpu group  name
    0  ready   -          1.2     0  kernel
    1  ready   -          0.3     1  forth
-  12  event   -          0.1    12  cons
+  12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
   14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
@@ -330,7 +330,7 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 6. A timer in the VIA interrupts the processor 200 times a second. On each tick, the kernel can stop the task
    that's running and give another its turn. It also counts the time.
 
-**Challenge.** `mods | wc -l` says 23, which is a heading and twenty-two modules. `forth` is in 1 bank (bank 36),
+**Challenge.** `mods | wc -l` says 24, which is a heading and twenty-three modules. `forth` is in 1 bank (bank 37),
 `basic` in 5 (banks 9 to 13), and `hylang` in 8 (banks 14 to 21). hylang is by far the biggest language to
 *implement*, and Forth the smallest. That's one reason Forth was so popular on small machines.
 
@@ -370,7 +370,7 @@ three
       3
 ```
 
-**3.** The first line says 53, the number of programs on the ROM disk. The second says 6, the number of names in
+**3.** The first line says 63, the number of programs on the ROM disk. The second says 7, the number of names in
 `/sd/0/sample`. The third prints the three words in alphabetical order.
 
 <!-- session
@@ -381,9 +381,9 @@ echo three >>/ram/n.txt
 
 ```session
 % ls /rom/bin | wc -l
-     53
+     63
 % ls /sd/0/sample | wc -l
-      6
+      7
 % cat /ram/n.txt | sort
 one
 three
@@ -422,11 +422,14 @@ there
 ```session
 % ls /rom/bin/s*
 /rom/bin/scom
+/rom/bin/sed
+/rom/bin/seq
 /rom/bin/slay
 /rom/bin/sleep
 /rom/bin/sort
 /rom/bin/start
 % ls /rom/bin/[x-z]*
+/rom/bin/xargs
 /rom/bin/xd
 /rom/bin/xmodem
 ```
@@ -446,7 +449,7 @@ there
    sent to different places.
 4. It looks in each directory in `$path`, in order. First comes `.`, the current directory, and then `/bin`.
    `whatis ls` says `/bin/ls`.
-5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 5.
+5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 7.
 
 **Challenge.**
 
@@ -454,9 +457,9 @@ there
 % ls /rom/bin | sort -r | head -3
 xmodem
 xd
-wc
+xargs
 % ls /rom/bin | grep e | wc -l
-     18
+     22
 ```
 
 Why nine? Each program in a pipeline is a task, and the Hydra has sixteen. At rc's
@@ -476,6 +479,7 @@ number 3
 I found /sd/0/sample/as
 I found /sd/0/sample/c
 I found /sd/0/sample/hi
+I found /sd/0/sample/hylang
 I found /sd/0/sample/nsum
 I found /sd/0/sample/tick
 I found /sd/0/sample/upper
@@ -592,12 +596,12 @@ is the `songs` beside `lib`, in `/rom`.
 **2.** `/` is at the top, with `rom` under it. `lib` and `songs` are side by side under `rom`, and `forth` is
 under `lib`.
 
-**3.** A directory's line starts with `d`. The only file there is `README`, of 2,833 bytes. The directories show a
+**3.** A directory's line starts with `d`. The only file there is `README`, of 2,977 bytes. The directories show a
 length of 0.
 
 ```session
 /> ls -l /rom
---r--r--r-- fx     2833 2000-01-01 00:00 README
+--r--r--r-- fx     2977 2000-01-01 00:00 README
 d-r--r--r-- fx        0 2000-01-01 00:00 bin
 d-r--r--r-- fx        0 2000-01-01 00:00 doc
 d-r--r--r-- fx        0 2000-01-01 00:00 lib
@@ -609,8 +613,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13316 KB    HYDRA-16
-x     rom    815 KB      1 KB        ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -781,24 +785,25 @@ be given.
 3. `kill` takes a task's number. `slay` takes a program's name, and stops every task running it.
 4. Any three, with reasons. Expect `ls`, `cat`, `edit`, `cp` and `ps`.
 
-**Challenge.** `m` has the most, six. `c`, `d` and `s` tie, with five each:
+**Challenge.** `m` and `s` tie for the most, with seven each. `d` and `t` have six, and `c` has five:
 
 | Letter | Its programs |
 |---|---|
 | `c` | `calc`, `cat`, `clear`, `cmp`, `cp` |
-| `d` | `date`, `db`, `df`, `dis`, `du` |
-| `m` | `mkdir`, `mkfs`, `mods`, `more`, `mount`, `mv` |
-| `s` | `scom`, `slay`, `sleep`, `sort`, `start` |
+| `d` | `date`, `db`, `df`, `diff`, `dis`, `du` |
+| `m` | `man`, `mkdir`, `mkfs`, `mods`, `more`, `mount`, `mv` |
+| `s` | `scom`, `sed`, `seq`, `slay`, `sleep`, `sort`, `start` |
+| `t` | `tail`, `tar`, `tee`, `test`, `top`, `touch` |
 
 Here is one way to find out, trying the likely letters:
 
 ```session
 % for(l in c d m s t) echo $l `{ls /rom/bin/$l^* | wc -l}
 c 5
-d 5
-m 6
-s 5
-t 4
+d 6
+m 7
+s 7
+t 6
 ```
 
 The `^` matters. Without it, rc reads `$l*` as a variable called `l*`, which is empty, and says `null list`. `$l^*` joins

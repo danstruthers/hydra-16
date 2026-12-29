@@ -137,7 +137,7 @@ mended, `include` it.  A `marker` made before a library takes it out with the re
 | `sound.fl` | [Sound](#sound) |
 | `numbers.fl` | [Numbers](#numbers): exact numbers of any size on a number stack |
 | `gpio.fs` `i2c.fs` `spi.fs` `cons.fs` `proc.fs` `clock.fs` `disk.fs` `pc.fs` `video.fs` | [Devices](#devices), in Forth source |
-| `harn.fs` | HârnMaster characters: made (`harn-create`), their attributes and skills, tested (`harn-test` ...), written and read (the words are listed at the start of the file) |
+| `harn.fs` | HârnMaster characters: made (`harn-create`), their attributes and skills, tested (`harn-test` ...), written and read (the words are listed at the start of the file: the card's, `/sd/0/games/lib/harn/harn.fs`, as the ROM disk's has no comments) |
 
 Your own libraries are `.fs` files: put them where `lib` looks, or in a card's `/lib/forth` (a card's `/lib` is bound
 before the ROM's, so a card's `startup.fs` or `profile.fs` takes the place of the ROM's too).

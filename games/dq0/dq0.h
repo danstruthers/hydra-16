@@ -39,7 +39,7 @@
 #ifndef _DQ0_H
 #define _DQ0_H
 
-#define VERSION     "0.1"
+#define VERSION     "2.0"
 extern char libdir[48];                         /* Its files' directory (the overlays, the world, the themes): its
                                                 **   own directory's lib/dq0, as main.c finds it */
 extern char gamedir[40];                        /* Its own directory (hmchar's too): /sd/0/games on the card */

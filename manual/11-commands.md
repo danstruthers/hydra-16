@@ -65,6 +65,31 @@ hundred to a second.
 hello from a bank program (/rom/lib/bank/hello.bp) Sam
 ```
 
+## basename: a path's last part
+
+```text
+basename name [ending]
+basename -d name
+```
+
+Prints the last part of a path, and takes *ending* off the end of it if you give one. It only looks at the name, so there
+doesn't have to be a file.
+
+| Option | What it does |
+|---|---|
+| `-d` | Print the directory part instead |
+
+```session
+/> basename /ram/songs/tune.mml
+tune.mml
+/> basename /ram/songs/tune.mml .mml
+tune
+/> basename -d /ram/songs/tune.mml
+/ram/songs
+```
+
+It's handy in a script, between `` `{ `` and `}`, to make one file's name from another's (section 8.8).
+
 ## basic: HyBASIC
 
 ```text
@@ -256,14 +281,56 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13316 KB    HYDRA-16
-x     rom    815 KB      1 KB        ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
 The kinds are `sdhc` and `sdsc` (big and small SD cards), `rom` (the ROM disk), `ram` and `sram` (the RAM
 disks).
+
+## diff: what's different
+
+```text
+diff [-bqr] file1 file2
+```
+
+Shows what's different in two text files, line by line. It prints nothing if they're the same.
+
+| Option | What it does |
+|---|---|
+| `-b` | Ignore how many spaces there are |
+| `-q` | Only say whether the files differ |
+| `-r` | Compare two directories, with everything in them |
+
+<!-- session-shown
+echo apple >/ram/fruits
+echo cherry >>/ram/fruits
+echo banana >>/ram/fruits
+echo apple >>/ram/fruits
+---
+sed 's/cherry/plum/' /ram/fruits >/ram/mine
+echo pear >>/ram/mine
+diff /ram/fruits /ram/mine
+-->
+
+```text
+/> sed 's/cherry/plum/' /ram/fruits >/ram/mine
+/> echo pear >>/ram/mine
+/> diff /ram/fruits /ram/mine
+2c2
+< cherry
+---
+> plum
+4a5
+> pear
+```
+
+Lines that start with `<` are in the first file only, and lines that start with `>` in the second only. The line above
+them says where: `2c2` means that line 2 was **c**hanged and is still line 2, and `4a5` that a line was **a**dded after
+line 4, as line 5. A `d` is for lines that were **d**eleted. It's a good way to see what you changed in a program, if you
+kept a copy of the one that worked.
 
 ## dis: the disassembler
 
@@ -288,16 +355,17 @@ the current directory.
 
 ```session
 /> du /rom/lib
-170     /rom/lib/as
-6       /rom/lib/bank
+54      /rom/lib/as
+7       /rom/lib/bank
 1       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-120     /rom/lib/forth
-137     /rom/lib/hylang
+113     /rom/lib/forth
+116     /rom/lib/hylang
+43      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-451     /rom/lib
+351     /rom/lib
 ```
 
 ## echo: print words
@@ -444,6 +512,34 @@ the background, with `&`: it keeps going until you kill it.
 It shares the tree that its shell sees, so a `bind` or a `mount` typed first is shared too. Only one `exportfs` at
 a time can use the serial port: a second says `exportfs: /dev/ser9p: busy`.
 
+## fat: read a PC's card
+
+```text
+fat [-l] disk [path ...]
+fat -c disk path ... to
+```
+
+Reads an SD card that a PC, a camera or a phone wrote. Those arrange their files in a way called **FAT**, not as HydraFS,
+so `ls` and `cp` can't see them. *disk* is the card's number, as in `/dev/sd` (section 14.2).
+
+| Option | What it does |
+|---|---|
+| `-l` | List with each file's length, date and time |
+| `-c` | Copy files or directories from the card to the directory *to* |
+
+Without `-c`, it lists a directory, or prints a file. `fat` never changes the card.
+
+```text
+/> fat -l 1
+      512 2026-12-25 13:45 notes.txt
+        0 2026-12-25 13:45 Photos/
+/> fat 1 notes.txt | more
+/> fat -c 1 notes.txt Photos /sram
+```
+
+If you put the card in while the Hydra was running, type `echo init >/dev/sd/1/ctl` first. A card of 64 GB or more is
+usually sold as **exFAT**, which `fat` can't read. Format it as FAT32 on the PC.
+
 ## forth: HyForth
 
 ```text
@@ -563,7 +659,7 @@ Prints the first 10 lines of each file, or of its standard input. `-`*N* prints 
 /> ls /rom/bin | head -3
 as
 bankrun
-bind
+basename
 ```
 
 ## hello: say hello
@@ -654,6 +750,30 @@ songs/
 --r--r--r-- fx       14 2000-01-01 00:00 /rom/lib/shell
 ```
 
+## man: a command's page in the reference
+
+```text
+man [name ...]
+man -k word
+```
+
+Shows a command's entry from Chapter 2 of the *Technical Reference*, so you can look up its options without the book.
+<kbd>RETURN</kbd> shows the next screenful, and <kbd>Q</kbd> then <kbd>RETURN</kbd> stops.
+
+| Option | What it does |
+|---|---|
+| `-k` *word* | List the commands with this word in their name or in the line about them |
+
+```session
+/> man -k disk
+df           lists the disks, with their sizes and the space free
+fsck         checks a disk's file system, and can repair it
+label        shows or sets a disk's label
+mkfs         makes a new, empty file system on a disk
+```
+
+With no name, it lists every command, with a line about each.
+
 ## mkdir: make directories
 
 ```text
@@ -690,8 +810,8 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13316 KB    HYDRA-16
-x     rom    815 KB      1 KB        ROM
+0     sdhc   16380 KB    13080 KB    HYDRA-16
+x     rom    735 KB      13 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -712,30 +832,32 @@ disk in `/rom/bin`.
 /> mods
 bank   type     name
   8+1B program  init
+ 34    library  clib
   2- 4 driver   cons
   5- 6 boot     storage
  33    boot     kdev
   4+10 driver   snd
   0+0A driver   vid
- 35    program  rc
+ 36    program  rc
   7- 8 program  play
- 36    program  forth
+ 37    program  forth
   9-13 program  basic
  14-21 program  hylang
  22-23 library  hysnap
- 38    library  hywire
+ 39    library  hywire
  24-25 library  numbers
  26-28 library  math
- 34    library  asm
- 39    library  idml
- 37    library  layout
+ 35    library  asm
+ 40    library  idml
+ 38    library  layout
  29-30 program  textsurf
  31-32 program  surf
- 40    library  sha
- 41    library  unpack
+ 41    library  sha
+ 42    library  unpack
 ```
 
-The last one is a library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
+`clib` is a library for programs written in the language C, as some of the tools and samples are. The last one is a
+library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
 program's RAM banks. A game's own code isn't listed. It's on the game ROM chip, in banks 96 and up (section 4.4), and
 that chip keeps its own list of it. This book doesn't cover it.
 
@@ -843,10 +965,10 @@ list.
 /> ps -a
 task  state   parent     cpu group  name
    0  ready   -          1.2     0  kernel
-   1  ready   -          0.3     1  forth -l
-  12  event   -          0.1    12  cons serial
+   1  ready   -          0.2     1  forth -l
+  12  event   -          0.2    12  cons serial
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
+  14  idle    -          0.1    14  kdev
   15  idle    -          0.9    15  storage
 ```
 
@@ -930,6 +1052,77 @@ scom [-l | n]
 
 Plays a short tune, the first song the Hydra ever played. With `-l` it plays until you press <kbd>CTRL</kbd>-<kbd>C</kbd>.
 It's a script: look at it with `cat /bin/scom`.
+
+## sed: edit text on its way past
+
+```text
+sed [-n] script [file ...]
+```
+
+Reads the files, or its standard input, a line at a time, changes each line as the *script* says, and prints it. The
+files themselves stay as they are.
+
+The command you'll use most is `s`, which **s**ubstitutes one thing for another. `s/cat/dog/` changes the first `cat` in
+each line to `dog`, and `s/cat/dog/g` changes all of them. What's between the first two slashes is a pattern, as
+`grep`'s are.
+
+<!-- session
+echo apple >/ram/fruits
+echo cherry >>/ram/fruits
+echo banana >>/ram/fruits
+echo apple >>/ram/fruits
+-->
+
+```session
+/> sed 's/an/AN/g' /ram/fruits
+apple
+cherry
+bANANa
+apple
+/> sed 's/^/a ripe /' /ram/fruits | head -2
+a ripe apple
+a ripe cherry
+/> sed '/apple/d' /ram/fruits
+cherry
+banana
+/> sed -n '2,3p' /ram/fruits
+cherry
+banana
+```
+
+| Command | What it does |
+|---|---|
+| `s/`*pattern*`/`*text*`/` | Change what matches to *text*. In *text*, `&` stands for what matched |
+| `d` | Drop the line |
+| `p` | Print the line. With the option `-n`, only these lines are printed |
+| `q` | Stop after this line |
+
+In front of a command you can say which lines it's for: a line number, `$` for the last line, a pattern between slashes,
+or two of those with a comma between them, for all the lines from one to the other. Put a `;` between two commands. There
+are more commands, for bigger jobs, and `man sed` has them all.
+
+## seq: count
+
+```text
+seq [-w] [first [step]] last
+```
+
+Prints the numbers from *first* to *last*, one to a line. It starts from 1 unless you say. *step* is how far apart they
+are.
+
+| Option | What it does |
+|---|---|
+| `-w` | Make them all the same width, with zeros in front |
+
+```session
+/> seq 0 5 15
+0
+5
+10
+15
+```
+
+In rc, it makes a loop that counts (section 8.11): `` for(i in `{seq 10}) echo $i ``.
 
 ## slay: stop a program by its name
 
@@ -1045,6 +1238,44 @@ banana
 apple
 ```
 
+## tar: many files in one
+
+```text
+tar c[v]f tarfile name ...
+tar x[v]f tarfile [name ...]
+tar t[v]f tarfile
+```
+
+Packs files and directories into one file, called a **tar file**, and takes them out again. It's the way to send a whole
+directory to a PC or to a friend with `xmodem`, or to keep a copy of your work. PCs can open tar files, and their own `tar`
+makes them.
+
+| Letter | What it does |
+|---|---|
+| `c` | **C**reate a tar file, with the files and directories named |
+| `x` | E**x**tract the files from one, into the current directory |
+| `t` | List what's in one |
+| `v` | Also print each name as it goes. With `t`, print each file's length and date |
+| `f` | The tar file's name comes next |
+
+```session
+/> cd /ram
+/ram> mkdir club
+/ram> echo tea >club/drinks
+/ram> echo cake >club/food
+/ram> tar cf club.tar club
+/ram> tar tf club.tar
+club/
+club/drinks
+club/food
+/ram> rm -r club
+/ram> tar xf club.tar
+/ram> cat club/food
+cake
+```
+
+The Hydra can't open a tar file that has been compressed. Those have names that end in `.tar.gz` or `.tgz`.
+
 ## tee: copy to a file too
 
 ```text
@@ -1060,11 +1291,43 @@ the middle of a pipeline, to keep a copy of what's passing through.
 
 ```session
 /> ls /rom/bin | tee /ram/progs | wc -l
-     53
+     63
 /> head -2 /ram/progs
 as
 bankrun
 ```
+
+## test: is it so?
+
+```text
+test expression
+```
+
+Finds out whether something is true. It prints nothing. Its status is the answer, so it goes in the parentheses of rc's
+`if` and `while` (section 8.11):
+
+```session
+% if(test -d /rom/lib) echo it is a directory
+it is a directory
+% n=3; while(test $n -gt 0) { echo $n; n=`{calc $n - 1} }
+3
+2
+1
+```
+
+| Expression | True if |
+|---|---|
+| `-e` *name* | There's a file or directory with this name |
+| `-f` *name*, `-d` *name* | It's a file; it's a directory |
+| `-s` *name* | It has something in it |
+| *a* `=` *b*, *a* `!=` *b* | The two words are the same; they're different |
+| *a* `-eq` *b*, *a* `-ne` *b* | The two numbers are equal; they're different |
+| *a* `-lt` *b*, *a* `-gt` *b* | *a* is less than *b*; *a* is greater than *b* |
+| *a* `-le` *b*, *a* `-ge` *b* | *a* is less than *b* or equal; *a* is greater than *b* or equal |
+| *a* `-nt` *b* | File *a* is newer than file *b* |
+| `!` *e* | *e* isn't true |
+
+`-a` between two expressions means that both must be true, and `-o` that one of them is enough. `man test` has the rest.
 
 ## textsurf: the grid's pages
 
@@ -1156,6 +1419,26 @@ echo apple >>/ram/fruits
       1 cherry
 ```
 
+## walk: every file in a directory
+
+```text
+walk [-df] [name ...]
+```
+
+Lists everything in a directory, and in the directories in it, however deep. With no name, it walks the current one.
+
+| Option | What it does |
+|---|---|
+| `-d` | List only the directories |
+| `-f` | List only the files |
+
+With `grep` after it, it finds a file when you've forgotten where you put it:
+
+```session
+/> walk /rom | grep '\.zsm$'
+/rom/songs/scom.zsm
+```
+
 ## wc: count lines, words and bytes
 
 ```text
@@ -1184,6 +1467,28 @@ echo apple >>/ram/fruits
 /> wc -l /ram/fruits
       4 /ram/fruits
 ```
+
+## xargs: run a command on a list
+
+```text
+xargs [-n N] command [argument ...]
+```
+
+Reads a list, one thing to a line, and runs the command with all those things as its arguments. So a list that one program
+prints can be what the next one works on. This counts the lines of every `.fs` file in a directory, however deep:
+
+```session
+/> walk /rom/lib/forth | grep '\.fs$' | xargs wc -l | tail -1
+    217 total
+```
+
+| Option | What it does |
+|---|---|
+| `-n` *N* | Give the command at most *N* things at a time |
+
+If the list is too long for one command line, `xargs` runs the command more than once. The things go at the end of the
+command, unless one of its arguments is `'{}'`: then they go there. This copies every song in the current directory to
+`/sram`: `ls | grep '\.mml$' | xargs cp '{}' /sram`.
 
 ## xd: hex dump
 

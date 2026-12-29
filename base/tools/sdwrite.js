@@ -18,13 +18,15 @@
 //   --dry-run     the checks, and what it would do, but nothing written
 // It refuses the disk the system is on, one smaller than the image, and (without --force) one that isn't removable.
 // It needs the right to write a disk: on Windows an administrator's prompt (it takes the disk offline for the write,
-// so Windows lets go of its volumes, and brings it back online after); on Linux root (sudo), the card's partitions
+// so Windows lets go of its volumes, and brings it back online after; or where Windows can't, as with some readers and
+// when its storage service has lost its list of disks, it locks the card's volumes till it's done, and nothing else can
+// use them); on Linux root (sudo), the card's partitions
 // unmounted first (umount); on macOS an administrator (sudo: it unmounts the disk itself, diskutil unmountDisk).
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 
 const CHUNK = 1 << 20;                                       // A write's bytes (whole blocks)
 const win = process.platform === 'win32', mac = process.platform === 'darwin';
@@ -101,19 +103,70 @@ function ask(q) {
 }
 
 function ps(cmd) {
-  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { stdio: ['ignore', 'pipe', 'pipe'] });
+  return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-// The disk let go of, for the write (Windows: offline; macOS: unmounted), and taken back after
-function release(d) {
+// Volumes (Windows: "H:" ...) locked and dismounted by a PowerShell of their own, which holds them till its input ends:
+// what a disk imager does before it writes a disk.  Windows refuses a lock while a program has a file or a folder open
+// there, so it's asked for ten times in five seconds.  OUT: a function that lets go of them
+const LOCK = `$ErrorActionPreference = 'Stop'
+Add-Type -Namespace SdWrite -Name Volume -MemberDefinition @'
+[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sec, uint how, uint flags, IntPtr like);
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle h, uint code, IntPtr i, uint ni, IntPtr o, uint no, out uint n, IntPtr ov);
+static string Why() { return new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message; }
+public static Microsoft.Win32.SafeHandles.SafeFileHandle Handle;
+public static string Open(string name) { Handle = CreateFileW(name, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero); return Handle.IsInvalid ? Why() : null; }
+public static string Control(uint code) { uint n; return DeviceIoControl(Handle, code, IntPtr.Zero, 0, IntPtr.Zero, 0, out n, IntPtr.Zero) ? null : Why(); }
+'@
+function Refused($v, $why) { [Console]::Out.WriteLine($v + ' ' + $why); exit 1 }
+$held = @()
+foreach ($v in $env:SDWRITE_VOLUMES -split ' ') {
+  $why = [SdWrite.Volume]::Open('\\\\.\\' + $v)
+  if ($why) { Refused $v $why }
+  for ($i = 0; $why = [SdWrite.Volume]::Control(0x90018); $i++) {      # FSCTL_LOCK_VOLUME
+    if ($i -ge 9) { Refused $v $why }
+    Start-Sleep -Milliseconds 500
+  }
+  $why = [SdWrite.Volume]::Control(0x90020)                            # FSCTL_DISMOUNT_VOLUME
+  if ($why) { Refused $v $why }
+  $held += [SdWrite.Volume]::Handle
+}
+[Console]::Out.WriteLine('locked')
+[void][Console]::In.ReadToEnd()
+foreach ($h in $held) { $h.Close() }`;
+function lockVolumes(letters) {
+  return new Promise((ok, no) => {
+    const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(LOCK, 'utf16le').toString('base64')],
+      { env: Object.assign({}, process.env, { SDWRITE_VOLUMES: letters.join(' ') }), stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '', err = '';
+    p.stdout.on('data', b => { out += b; if (/^locked\r?$/m.test(out)) ok(() => p.stdin.end()); });
+    p.stderr.on('data', b => { err += b; });
+    p.on('error', no);
+    p.on('close', () => no(new Error(out.trim() || err.trim().split('\n')[0] || 'PowerShell ended')));
+  });
+}
+
+// The disk let go of, for the write (Windows: offline, or its volumes locked; macOS: unmounted).  OUT: a function that
+// takes it back
+async function release(d) {
   if (win) {
-    try { ps('Set-Disk -Number ' + d.id + ' -IsOffline $true'); }
-    catch (e) { throw new Error('the disk can\'t be taken offline for the write: run this in an administrator\'s prompt (' + String(e.stderr || e.message).trim().split('\n')[0] + ')'); }
-  } else if (mac) execFileSync('diskutil', ['unmountDisk', d.id], { stdio: 'inherit' });
+    const admin = '([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)';
+    if (ps(admin).trim() !== 'True') throw new Error('to write a disk, run this in an administrator\'s prompt');
+    try { ps('Set-Disk -Number ' + d.id + ' -IsOffline $true -ErrorAction Stop'); return () => restore(d); }
+    catch (e) { if (!d.mounts.length) return () => {}; }      // (No volume of it in use: nothing to lock)
+    console.log('Windows can\'t take the disk offline, so ' + d.mounts.join(' ') + ' is locked for the write');
+    try { return await lockVolumes(d.mounts); }
+    catch (e) { throw new Error('a program is using the card (' + e.message + '): close its windows and files, or take it out and put it back, and try again'); }
+  }
+  if (mac) execFileSync('diskutil', ['unmountDisk', d.id], { stdio: 'inherit' });
   else if (d.mounts.length) throw new Error(d.dev + ' is mounted (' + d.mounts.join(' ') + '): unmount it first (sudo umount ' + d.dev + '*)');
+  return () => {};
 }
 function restore(d) {
-  if (win) { try { ps('Set-Disk -Number ' + d.id + ' -IsOffline $false'); } catch (e) { console.error('sdwrite: the disk is still offline: Set-Disk -Number ' + d.id + ' -IsOffline $false, or Disk Management'); } }
+  try { ps('Set-Disk -Number ' + d.id + ' -IsOffline $false'); }
+  catch (e) { console.error('sdwrite: the disk is still offline: Set-Disk -Number ' + d.id + ' -IsOffline $false, or Disk Management'); }
 }
 
 function writeAll(target, img, verify) {
@@ -180,13 +233,13 @@ async function main(argv) {
     const a = await ask('type the disk\'s ' + (win ? 'number' : 'name') + ' (' + d.id + ') to write it: ');
     if (a !== d.id) { console.log('not written'); return; }
   }
-  release(d);
+  const back = await release(d);
   try { writeAll(d.dev, img, opt.verify); }
-  finally { restore(d); }
+  finally { back(); }
   console.log('done: ' + d.id + (mac ? ' (diskutil eject ' + d.id + ' before you take it out)' : ' (eject it before you take it out)'));
 }
 
 // (hydra-os/sim/tools/sdwrite.js, where it was, runs this too)
 const cli = argv => main(argv).catch(e => { console.error('sdwrite: ' + e.message); process.exit(1); });
 if (require.main === module) cli(process.argv.slice(2));
-module.exports = { cli, disks, describe };
+module.exports = { cli, disks, describe, lockVolumes };

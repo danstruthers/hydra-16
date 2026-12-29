@@ -12,6 +12,8 @@ const rules = [
   ['base/tests/cards/', ['word:OLD_CARDS']],                  // (The fs test's old cards)
   [/^base\/tests\/mod\/([^/]+)\//, ['mod:$1']],
   [/^base\/tests\/ram\/([^/]+)\//, ['word:$1']],              // (tests/ram/t_big: load)
+  [/^base\/tests\/bank\/([^/]+)\//, ['word:$1']],             // (tests/bank/t_ckid: cbase)
+  ['base/sdk/c/', ['cbase', 'tinyos']],                       // (The C library: t_c, tinyos's wc)
   ['base/samples/tinyos/', ['tinyos']],
   ['base/samples/counter/', ['mod:counter', 'tinyos']],       // (HydraOS's tools test has it too)
   ['base/tools/sdwrite.js', ['none']],                        // (The card writer: a person's)

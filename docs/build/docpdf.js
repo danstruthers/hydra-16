@@ -22,6 +22,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const REPO = path.join(__dirname, '..', '..');
+const SYSTEM = path.join(REPO, 'hydra-os', 'modules', 'init', 'init.s');   // (What names HydraOS and its version, as it starts)
 const GITHUB = 'https://github.com/danstruthers/hydra-16/';
 let ref = 'main';                                             // What the links to it name: a release's tag (--tag), or main
 
@@ -271,7 +272,7 @@ img { max-width: 100%; height: auto; display: block; margin: 4pt auto 8pt; break
 
 function html() {
   const { chapters, titles } = book();
-  const date = new Date().toISOString().slice(0, 10);
+  const date = new Date().toISOString().slice(0, 10), [, version] = /"(HydraOS [\d.]+) for the Hydra-16"/.exec(fs.readFileSync(SYSTEM, 'latin1'));
   const contents = BOOK.map(([part, files]) => '<div class="part">' + esc(part) + '</div><ul>' +
     files.map(f => '<li><a href="#' + docId(f) + '">' + esc(titles.get(f) || f) + '</a></li>').join('') + '</ul>').join('\n');
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>The Hydra-16 book</title>\n' +
@@ -280,6 +281,7 @@ function html() {
     '<div class="sub">The Hydra-16 and HydraOS, from the board to the programs</div>' +
     '<div class="what">The machine, the hardware and building it, the kernel and its calls,<br>the drivers, the shell, ' +
     'the languages, the tools, the emulator,<br>and the programming guide</div>' +
+    '<div class="sub">' + version + '</div>' +
     '<div class="when">' + date + '<br>From the repository\'s book (docs/): node docs/build/docpdf.js</div></div>\n' +
     '<section class="contents"><h1>Contents</h1>\n' + contents + '</section>\n' + chapters.join('\n') + '\n</body></html>\n';
 }

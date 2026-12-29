@@ -104,7 +104,7 @@ function of(t, tm, prom, opt, bios, acia, board) {
   } : () => {};
   let from = null;
   const none = { watch() {}, restore: () => false, after() {}, end };
-  if (mode === '0' || !/^dq0/.test(t.name) || t.scene === false || opt.dl || t.pc || t.send || (t.budgets || []).length) return none;
+  if (mode === '0' || !/^dq0/.test(t.name) || t.scene === false || opt.emulator || t.pc || t.send || (t.budgets || []).length) return none;
   const input = tm.input;
   if (typeof input !== 'string' || Object.keys(tm).some(k => k !== 'input' && k !== 'sd')) return none;
   if ((tm.sd || []).some(c => !c.file || !c.state || !c.restore)) return none;

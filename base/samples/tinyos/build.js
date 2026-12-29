@@ -16,10 +16,11 @@ const base = require(path.join(BASE, 'build.js'));
 const romimg = require(path.join(BASE, 'tools', 'romimg.js'));
 const at = (...p) => path.join(__dirname, ...p);
 
-// Its modules' folders (rom.txt's others are the base's), and its programs (programs/NAME), in the ROM disk's /bin
+// Its modules' folders (rom.txt's others are the base's), and its programs (programs/NAME: wc in C), in the ROM disk's
+// /bin
 const OWN = { init: at('init'), counter: path.join(BASE, 'samples', 'counter') };
-const PROGRAMS = ['ls', 'cat', 'put'];
-const README = 'tinyos: init, a driver of its own and three programs, on the Hydra-16\'s base.\n';
+const PROGRAMS = ['ls', 'cat', 'put', 'wc'];
+const README = 'tinyos: init, a driver of its own and four programs, on the Hydra-16\'s base.\n';
 
 function build(made) {
   // Its modules, with the base's: put together in as few of the ROM's banks as they need

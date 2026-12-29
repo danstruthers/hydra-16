@@ -95,10 +95,10 @@ reads).  `#m/bin` lists the programs alone, and is bound into `/bin`, so `rc` ru
 /> ls /dev/mod | head -6
 bin/
 init
+clib
 cons
 storage
 kdev
-snd
 ```
 
 `mods` lists the modules with their banks and types.

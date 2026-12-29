@@ -358,6 +358,166 @@ example of a script that is run by its name (section 8.13).
 
 `play`, `rc`; Chapter 15.
 
+## sed
+
+A program: edits text as it goes past, by a script.
+
+#### Syntax
+
+```text
+sed [-n] script [file ...]
+sed [-n] [-e script] [-f file] ... [file ...]
+```
+
+#### Arguments
+
+*script*
+: What to do to each line: commands, with a `;` or a new line between them.
+
+*file*
+: The files to read, one after another. Standard input if there are none, or for `-`.
+
+| Option | Effect |
+|---|---|
+| `-n` | Don't write each line at the end of the script: only what a command writes |
+| `-e` | The next argument is a script, or a piece of one: several are put together, as lines |
+| `-f` | The next argument is a file with a script, or a piece of one, in it |
+
+#### Description
+
+Each line is read in turn, the script's commands are done to it, and what has become of it is written to standard
+output. The files themselves aren't changed.
+
+A command can have an address before it, which says which lines it is for. Without one it is for every line.
+
+| Address | Lines |
+|---|---|
+| *N* | Line *N*. The files' lines are counted as one long file's |
+| `$` | The last line |
+| `/`*pattern*`/` | Those that match the pattern, which is one of `grep`'s |
+| *a*`,`*b* | From a line that is *a* to the next one that is *b* |
+| *address*`!` | All the other lines |
+
+The commands:
+
+| Command | What it does |
+|---|---|
+| `s/`*pattern*`/`*text*`/`*flags* | Puts *text* in place of what matches. In *text*, `&` is what matched, `\1` to `\9` are what the pattern's groups matched, and `\n` is a new line. Any character can be used in place of the `/` |
+| `d` | Drops the line, and goes on with the next one |
+| `p` | Writes the line now |
+| `q` | Writes the line, and ends |
+| `y/`*abc*`/`*xyz*`/` | Changes each character *a* to *x*, *b* to *y* and *c* to *z* |
+| `=` | Writes the line's number |
+| `a` *text* | Writes *text* after the line |
+| `i` *text* | Writes *text* before the line |
+| `c` *text* | Writes *text* instead of the line, or of all the lines from *a* to *b* |
+| `n` | Writes the line, and goes on with the next one from here in the script |
+| `N` | Adds the next line to this one, with a new line between them |
+| `P`, `D` | Writes the first line of several; drops it, and starts the script again |
+| `h`, `H` | Keeps the line aside; adds it to what is kept |
+| `g`, `G` | Puts what is kept in the line's place; adds it to the line |
+| `x` | Exchanges the line and what is kept |
+| `{` *commands* `}` | Several commands for one address |
+| `:`*name* | A place in the script |
+| `b` *name* | Goes on from there, or from the script's end without a name |
+| `t` *name* | The same, if an `s` has changed the line since it was read, or since the last `t` |
+| `#` | The rest of the line is a remark |
+
+The *flags* of `s`: `g` for every match in the line and not only the first, a number for that match, `p` to write the
+line if there was one, and `i` to treat capitals and small letters as the same.
+
+A pattern with nothing in it, `//`, is the one that was used last. The *text* of `a`, `i` and `c` goes on to the end
+of the line, and any `;` is part of it.
+
+The shell reads the command line first, so a script with any of rc's own characters in it goes in quotes.
+
+#### Exit status
+
+Empty on success. `1` if a file couldn't be read. `bad script`, after a message saying what is wrong. `usage` for bad
+arguments.
+
+#### Notes
+
+A line, or several that `N` or `G` have put together, can have 2,047 characters. A longer line is taken in pieces.
+A script can have 64 commands and 2,046 characters.
+
+#### See also
+
+`grep`, `ed`.
+
+#### Example
+
+<!-- session
+rc
+cd /ram
+-->
+
+```session
+% echo one apple >a; echo two pears >>a; echo three plums >>a
+% sed 's/([a-z]+) ([a-z]+)/\2: \1/' a
+apple: one
+pears: two
+plums: three
+% sed -n '/pears/,$p' a
+two pears
+three plums
+% sed '2d;s/e/E/g' a
+onE applE
+thrEE plums
+```
+
+## seq
+
+A program: writes numbers in order.
+
+#### Syntax
+
+```text
+seq [-w] [first [step]] last
+```
+
+#### Arguments
+
+*first*, *last*
+: The first number and the last. *first* is 1 if it is not given.
+
+*step*
+: How far apart they are: 1 if it is not given. With a step below 0, they count down.
+
+`-w`
+: Make them all as wide as the widest, with zeros in front.
+
+#### Description
+
+The numbers are written one to a line. It is for loops in a script: `` for(i in `{seq 5}) ... ``. They are whole numbers,
+from -2,147,483,648 to 2,147,483,647. If *last* can't be reached from *first*, nothing is written.
+
+#### Exit status
+
+Empty on success. `usage` for bad arguments, or for something that isn't a number.
+
+#### Notes
+
+After an option, a *first* below 0 needs a `--` before it: `seq -w -- -5 5`.
+
+#### See also
+
+`test`, `calc`.
+
+#### Example
+
+<!-- session
+rc
+cd /ram
+-->
+
+```session
+% for(i in `{seq -w 8 10}) echo take $i
+take 08
+take 09
+take 10
+```
+
 ## slay
 
 A program: ends tasks, by the name of the program they are running.
@@ -642,6 +802,85 @@ number.
 
 `head`, `more`.
 
+## tar
+
+A program: puts files and directories into one file, and takes them out.
+
+#### Syntax
+
+```text
+tar c[v][f file] name ...
+tar x[v][f file] [name ...]
+tar t[v][f file] [name ...]
+```
+
+#### Arguments
+
+*name*
+: What to put in: files, or directories with all that is in them. With `x` and `t`, only these files, and what is in these
+  directories. Everything if there are none.
+
+| Letter | Effect |
+|---|---|
+| `c` | Make a tar file |
+| `x` | Take the files out of one, into the current directory |
+| `t` | List what is in one |
+| `f` | The next argument is the tar file. Without it, or if it is `-`, standard output for `c` and standard input for the others |
+| `v` | Print each name as it is done. With `t`, print each file's length, date and time too |
+
+A `-` in front of the letters makes no difference.
+
+#### Description
+
+One file is easier to send and to keep than many. A tar file made here can be opened on any PC, and `tar` reads those
+that a PC's own `tar` makes: `xmodem` and `/pc` need to carry only the one file (section 9.7).
+
+The directories that files are taken out into are made if they aren't there. A file that is already there is replaced. A `/`
+at the start of a name is left off, both ways, so everything comes out in the current directory. A name with `..` in
+it isn't taken out.
+
+#### Exit status
+
+Empty on success. `1` if anything couldn't be done, each reported as `tar: `*name*`: `*why*. `usage` for bad arguments.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `not a tar file` | |
+| `ends too soon` | The last part of it is missing |
+| `not a file or a directory` | A link, or something else that the Hydra has none of. It is left out |
+| `not in the current directory` | There is a `..` in the name |
+
+#### Notes
+
+A PC may compress a tar file (`.tar.gz`, `.tgz`). `tar` doesn't read those: use a plain `.tar`.
+
+The date and time of each file are kept in the tar file, but a file that is taken out gets the current ones. PCs keep them in
+universal time, so `tar tv` shows a PC's files some hours early or late.
+
+#### See also
+
+`cp`, `xmodem`, `fat`.
+
+#### Example
+
+<!-- session
+rc
+cd /ram
+-->
+
+```session
+% mkdir club; echo tea >club/drinks; echo cake >club/food
+% tar cf club.tar club; tar tf club.tar
+club/
+club/drinks
+club/food
+% rm -r club; tar xvf club.tar club/food; cat club/food
+club/food
+cake
+```
+
 ## tee
 
 A program: copies its input to files as well as to its output.
@@ -685,6 +924,72 @@ tee: /rom/no: read-only
 x
 status 1
 x
+```
+
+## test
+
+A program: finds out whether something is so, for a script.
+
+#### Syntax
+
+```text
+test expression
+```
+
+#### Arguments
+
+| Expression | True if |
+|---|---|
+| `-e` *name* | There is a file or directory called *name* |
+| `-f` *name* | It is there, and isn't a directory |
+| `-d` *name* | It is a directory |
+| `-s` *name* | It is there, and has something in it |
+| `-w` *name* | It is there, and can be written |
+| *word*, `-n` *word* | The word isn't empty |
+| `-z` *word* | The word is empty, or there is none |
+| *a* `=` *b*, *a* `!=` *b* | The two words are the same; aren't the same |
+| *a* `-eq` *b*, *a* `-ne` *b* | The two numbers are equal; aren't equal |
+| *a* `-lt` *b*, *a* `-le` *b* | *a* is less than *b*; less or equal |
+| *a* `-gt` *b*, *a* `-ge` *b* | *a* is greater than *b*; greater or equal |
+| *a* `-nt` *b*, *a* `-ot` *b* | File *a* was changed later than file *b*; earlier |
+| `!` *e* | *e* isn't true |
+| *e1* `-a` *e2*, *e1* `-o` *e2* | Both are true; at least one is |
+| `(` *e* `)` | *e*, before what is around it |
+
+#### Description
+
+`test` prints nothing. Its status is the answer, so it goes where rc wants a condition: `if(test -f notes) cat notes`,
+or `while(test $n -lt 10) ...`.
+
+Each part of the expression is a word of its own, with spaces around it. rc has uses of its own for `(` and `)`, which
+therefore need quotes: `'('`. So does an `=` right after a word that could be a variable's name: `test $a '=' b` is always
+safe. Numbers are whole, from -2,147,483,648 to 2,147,483,647.
+
+rc leaves an empty word out of a program's arguments. So when `x` is empty, `test -z $x` is only `test -z`, which is true;
+any other question about nothing is false, and `test $x = y` makes no sense. rc's own `~ $x y` (section 8.9) works then
+too. It is also quicker, and compares with a pattern.
+
+#### Exit status
+
+Empty if it is so. `false` if it isn't. `bad number`, after a message, for a number that isn't one. `usage` for an
+expression that makes no sense.
+
+#### See also
+
+`seq`; `if` and `~` in section 8.9 of the manual.
+
+#### Example
+
+<!-- session
+rc
+cd /ram
+-->
+
+```session
+% if(test -d /rom -a ! -e /nothing) echo yes
+yes
+% test 7 -gt 10; echo $status
+false
 ```
 
 ## textsurf
@@ -938,6 +1243,56 @@ cd /ram
       1 a
 ```
 
+## walk
+
+A program: lists every file under a directory, however deep.
+
+#### Syntax
+
+```text
+walk [-df] [name ...]
+```
+
+#### Arguments
+
+*name*
+: A directory. The current one if there is none. A file is listed as itself.
+
+`-d`
+: List only directories.
+
+`-f`
+: List only what isn't a directory.
+
+#### Description
+
+Each path is a line: a directory first, and then what is in it. The paths start with *name*, so they can be given to
+other programs. With `grep` it finds files, and with `xargs` it does something to them.
+
+#### Exit status
+
+Empty on success. `1` if a name isn't there or a directory couldn't be read.
+
+#### See also
+
+`ls`, `du`, `xargs`.
+
+#### Example
+
+<!-- session
+rc
+cd /ram
+-->
+
+```session
+% walk /rom/lib/edit /rom/lib/font
+/rom/lib/edit/help
+/rom/lib/font/cp437
+/rom/lib/font/iso8859-15
+% walk -f /rom | grep '\.zsm$'
+/rom/songs/scom.zsm
+```
+
 ## wc
 
 A program: counts lines, words and bytes.
@@ -985,6 +1340,64 @@ cd /ram
       1       5      24 total
 % wc -l <a
       1
+```
+
+## xargs
+
+A program: gives the lines of its input to a command, as arguments.
+
+#### Syntax
+
+```text
+xargs [-n N] command [argument ...]
+```
+
+#### Arguments
+
+*command*, *argument*
+: A program, and its first arguments. The lines come after them. An argument that is only `{}` is where they go instead;
+  it needs quotes, `'{}'`.
+
+`-n` *N*
+: Give the command at most *N* lines at a time.
+
+#### Description
+
+A command line can hold 176 bytes of arguments, which `rm *.txt` can be too long for. `xargs` runs the command as often as it takes, with
+as many of the lines each time as there is room for: `ls | grep '\.txt$' | xargs rm`.
+
+Each line is one argument, its spaces included. Empty lines are left out. If there are no lines, the command isn't run.
+
+The command is a program, not one of the shell's own. Its standard input is empty, since the lines are what `xargs` reads.
+
+#### Exit status
+
+Empty if every run of the command succeeded. Otherwise the status of the last one that didn't. `1` for a line too long to be an
+argument, or for a command that couldn't be run. `usage` for bad arguments.
+
+#### Notes
+
+A command that fails doesn't stop the others.
+
+#### See also
+
+`walk`, `grep`; `for` in section 8.9 of the manual.
+
+#### Example
+
+<!-- session
+rc
+cd /ram
+-->
+
+```session
+% seq 6 | xargs -n 4 echo take
+take 1 2 3 4
+take 5 6
+% echo one >a.txt; echo two >b.txt; mkdir old
+% ls | grep '\.txt$' | xargs cp '{}' old; ls old
+a.txt
+b.txt
 ```
 
 ## xd

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // ****************************************************************************
 // test.js - HydraOS's regression tests (tests/tests.js), and the base's before them: the base's runner
-// (../../base/sim/test.js: its options, -v, -j N, --seed, --build, --dl, --modules, are there) with HydraOS's images (its
+// (../../base/sim/test.js: its options, -v, -j N, --seed, --build, --emulator, --modules, are there) with HydraOS's images (its
 // modules/rom.txt's modules, less a test's without, and the test's own; the ROM disk), its PC folders (/pc: a test's
-// pc), the danlang emulator (sim/dl) and its build; and the games' tests, if they're there (tools/addon.js), with what
+// pc) and its build; and the games' tests, if they're there (tools/addon.js), with what
 // watches the machine in theirs, their options (RULES=NAME, SCREEN=1, HUBOWN, WINARGS ...), their scenes and their trends
 // (../../games/dq0/tests/runner.js's header).
 // The guards in every test (sim/lib/guards.js: an instruction fetched from the bank window with no code there, a write
@@ -17,7 +17,7 @@
 // tests/areas.js's table), and the tiers of checks (--tier report|lead: sim/tiers.js, tests/TESTING.md).
 //
 // Usage: [GUARDS=0|note] [HYDRA_BANKFILL=0xNN] [HYDRA_MODULES=N] node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...]
-//          [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N]
+//          [--list] [--build] [-v] [--seed N] [-j N] [--emulator FILE] [--modules N]
 //        node sim/test.js --tier report|lead [--changed REF] [-j N] [--seed N] [--list]
 'use strict';
 const fs = require('fs');
@@ -154,7 +154,8 @@ const GUARDS = process.env.GUARDS || '1';
 const guardDir = path.join(ROOT, 'obj', 'guards');
 function guardInstrument(t) {
   if (GUARDS === '0') return null;
-  const g = guards.createGuard({ mode: GUARDS === 'note' ? 'note' : 'stop', expect: t.guards });   // (t.guards: a test of them)
+  const g = guards.createGuard({ mode: GUARDS === 'note' ? 'note' : 'stop', expect: t.guards, clib: t.clib });   // (t.guards: a test of them;
+                                                              //   t.clib: which build of a program linked two ways it runs)
   const judge = m => {
     const r = g.judge(m);
     if (GUARDS === 'note') try { fs.mkdirSync(guardDir, { recursive: true }); fs.writeFileSync(path.join(guardDir, t.name + '.json'), JSON.stringify(g.hits())); } catch (e) { /* (No summary) */ }
@@ -186,11 +187,10 @@ function summary(list) {
 
 runner.setup({ root: ROOT, tests, IRQ_OFF_MAX, image, prompts: require('./lib/prompts.js'), pcFolder, self: __filename, instrument, summary, trend, scenes,
   build: () => require('../build.js').buildBoth({ quiet: true }),
-  runDl: (...a) => require('./dl/bridge.js').runDl(...a),
   areas: require('../tests/areas.js'), restrict,              // (--changed's REF: select.js's defaultRef)
   testFiles: Object.assign({ 'base/tests/tests.js': require('../../base/tests/tests.js').tests }, testFiles), testHelpers });
 
-module.exports = { runTest: runner.runTest, runTestDl: runner.runTestDl, image, tests, addInstrument: f => extra.push(f) };   // (First: a test may ask for them as it runs)
+module.exports = { runTest: runner.runTest, image, tests, addInstrument: f => extra.push(f) };   // (First: a test may ask for them as it runs)
 if (require.main === module) {
   const argv = process.argv.slice(2), k = argv.indexOf('--tier'), bad = require('../build.js').lastBuildFailed();
   if (bad && !argv.includes('--build')) {             // (The images the last good build's: none tested, 2026-11-06)

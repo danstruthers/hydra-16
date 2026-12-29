@@ -1,17 +1,14 @@
 #!/usr/bin/env node
 // ****************************************************************************
 // apigen.js - HydraOS's half of what the system calls' specification implies (../base/spec/api.def, errors.def: the
-// base's tools/apigen.js reads them, and makes the kernel's jump table, the error codes and texts, the assembly SDK's
-// hydra.inc and api.json in base/obj, which this runs first), and everything the number libraries' (spec/numbers.def),
+// base's tools/apigen.js reads them, and makes the kernel's jump table, the error codes and texts, the SDKs' hydra.inc,
+// hydracalls.h and oserrmap.inc, and api.json in base/obj, which this runs first), and everything the number libraries' (spec/numbers.def),
 // the asm library's (spec/asm.def), the IDML libraries' (spec/idml.def) and the sha library's (spec/sha.def) imply, so
 // the calls are written down once
 // (docs/design/reimplementation-from-scratch.md, principle P9):
 //   obj/gen/errnames.inc  the error codes' names, lower case without E_ (hylang's error codes: :noent ...), a table's macro
 // The SDK's files (sdk/asm, sdk/c: in Git, as the base's hydra.inc is, so a program can be built against them
 // without a build; made again by each, the same unless spec/ changed); the rest the build's own (obj/gen):
-//   sdk/c/include/hydracalls.h   the calls' addresses, the error codes and the constants, for C (HY_ before each name:
-//                         cc65's headers have some of them)
-//   sdk/c/lib/oserrmap.inc   the C library's map from the error codes to errno (errors.def's last column)
 //   obj/gen/api.md        the reference: every call, its registers, its errors (and its HyForth word)
 //   obj/gen/forthsys.inc  HyForth's sys- words, for its Hydra library (forthlib/hydra.s)
 //   obj/gen/hylsys.inc    hylang's sys- functions, the calls' records (modules/hylang/hysys.inc), from the hl: lines
@@ -177,27 +174,6 @@ function numbersJt(lib) {
   return s;
 }
 
-// C: the calls (their slots: hy_call), the error codes and the constants, each name with HY_ before it
-function cHeader(api, errors) {
-  const cx = v => '0x' + v.toString(16).toUpperCase();
-  const def = (name, value, doc) => ('#define ' + pad('HY_' + name, 24) + pad(value, 10) + (doc ? '/* ' + doc.replace(/\*\//g, '* /') + ' */' : '')).trimEnd() + CRLF;
-  let s = '/*' + CRLF + '** hydracalls.h - the Hydra-16\'s system calls, error codes and constants, for C (cc65).  Made by tools/apigen.js' + CRLF;
-  s += '** from spec/: don\'t edit.  hydra.h includes it.  A call\'s name is its slot in the jump table, for hy_call; the' + CRLF;
-  s += '** registers are in spec/api.def and the reference (/rom/doc/api.md).  Each name has HY_ before it (cc65\'s' + CRLF;
-  s += '** headers have some of them: O_RDWR, say).' + CRLF + '*/' + CRLF + CRLF + '#ifndef _HYDRACALLS_H' + CRLF + '#define _HYDRACALLS_H' + CRLF;
-  for (const g of api.groups) {
-    if (!g.calls.length) continue;
-    s += CRLF + '/* ---- ' + g.name + ': ' + g.doc + ' */' + CRLF;
-    for (const c of g.calls) s += def(c.name, cx(c.addr), '');
-  }
-  s += CRLF + '/* ---- error codes (_oserror) */' + CRLF;
-  for (const e of errors) s += def(e.name, cx(e.code), e.text);
-  s += CRLF + '/* ---- constants */' + CRLF;
-  for (const k of api.consts) s += def(k.name, k.text.startsWith('$') ? '0x' + k.text.slice(1) : k.text, k.doc);
-  s += CRLF + '#endif' + CRLF;
-  return s;
-}
-
 // A library of its own (asm, sha), for programs in assembly: its entries' addresses, its constants and its call macro.  ram:
 // it works in a RAM bank of the caller's (r13), another byte of the program's
 function libInc(lib, name, eg, ram) {
@@ -266,13 +242,6 @@ function cNumHeader(nums) {
   s += '** don\'t edit.  num.h includes it.' + CRLF + '*/' + CRLF + CRLF + '#ifndef _NUMDEFS_H' + CRLF + '#define _NUMDEFS_H' + CRLF + CRLF;
   for (const k of nums.consts) s += def(k.name, k.text.startsWith('$') ? '0x' + k.text.slice(1) : k.text, k.doc);
   s += CRLF + '#endif' + CRLF;
-  return s;
-}
-
-// The C library's errno for each error code (oserror.s includes it: .byte code, errno)
-function oserrMap(errors) {
-  let s = header(';', 'oserrmap.inc - the error codes\' errno, for the C library\'s __osmaperrno');
-  for (const e of errors) s += '            .byte       ' + pad(e.name + ',', 16) + e.errno + CRLF;
   return s;
 }
 
@@ -486,7 +455,7 @@ function apiMd(api, errors) {
 }
 
 function generate(root) {
-  base.generate(BASE);                                      // (The kernel's and the assembly SDK's: base/obj)
+  base.generate(BASE);                                      // (The kernel's: base/obj; and the base's SDKs')
   const api = readApi(path.join(BASE, 'spec', 'api.def'));
   const errors = readErrors(path.join(BASE, 'spec', 'errors.def'));
   const fc = forthCalls(api);
@@ -496,8 +465,6 @@ function generate(root) {
   }
   const gen = path.join(root, 'obj', 'gen');
   write(path.join(gen, 'errnames.inc'), errNames(errors));
-  write(path.join(root, 'sdk', 'c', 'include', 'hydracalls.h'), cHeader(api, errors));
-  write(path.join(root, 'sdk', 'c', 'lib', 'oserrmap.inc'), oserrMap(errors));
   write(path.join(gen, 'api.md'), apiMd(api, errors));
   write(path.join(gen, 'forthsys.inc'), forthSys(api));
   write(path.join(gen, 'hylsys.inc'), hylSys(api));

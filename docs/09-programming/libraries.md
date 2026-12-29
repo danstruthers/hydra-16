@@ -5,7 +5,8 @@ data, BSS or entries of its own.  The system has seven: **`numbers`** and **`mat
 shares), **`asm`** (the W65C02S's instructions: the assembler and the disassembler), **`sha`** (SHA-256, and a keyed hash
 made with it), **`unpack`** (packed banks read from a file and unpacked in place), and **`idml`** and **`layout`** (the
 grid's pages read, and laid out in rows).  (The game ROM chip has `dq0lib` too, a game's own library, in `games/`, which this book doesn't cover.)
-This page is how a library is called, and each of them.
+This page is how a library is called, and each of them.  An eighth, **`clib`**, is the C library, for C programs only, and
+they call it another way: its bank stays at `$A000`, and each call is a `jsr` ([C](c.md#which-c-library)).
 
 ## Contents
 

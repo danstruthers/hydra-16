@@ -660,11 +660,18 @@ static void dens_known (void)
 }
 
 /* Stopped by a denizen in its way before it's gone a square (told: the actor's, its name if it's seen; else
-** "Something", E_NOWAY's unseen: WORLD-MODEL.md's telling, only seen names are used) */
+** "Something", E_NOWAY's unseen: WORLD-MODEL.md's telling, only seen names are used).  Seen where it is now, by the one
+** rule (in_sight's), not by the last look's record: no look to wait for before it's told (2026-12-27) */
+static unsigned char __fastcall__ in_sight (unsigned char k);
 void den_way (void);
 void s_den_way (void)
 {
-    no_way (N_DEN | (unsigned) (blocked - 1) << 8 | (den_seen_k (blocked - 1) ? 0 : 0x8000));
+    unsigned char b = bk, s;
+
+    bk = 0xFF;                                  /* (No body in hand: the hub's own, the character's turn) */
+    s = in_sight (blocked - 1);
+    bk = b;
+    no_way (N_DEN | (unsigned) (blocked - 1) << 8 | (s ? 0 : 0x8000));
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -1237,10 +1244,11 @@ void __fastcall__ s_across (unsigned char h, unsigned char r)
         if (!blocked && feel_ && felt_stop (h)) {
             return;                             /* (In the dark: what its hands meet there, told) */
         }
-        if (HUB->pc.face != h && (blocked || k != FA_WALL)) {
-            HUB->pc.face = h;                   /* (It turns to face what's stopped it, the look with it; not a bare wall:
-                                                **   its left and right as they were) */
-            see (0);
+        if ((e = HUB->pc.face != h && (blocked || k != FA_WALL)) != 0) {
+            HUB->pc.face = h;                   /* (It turns to face what's stopped it, the look with it: told first, the
+                                                **   look after, as every other news (the look first was half a second and
+                                                **   more of nothing, 2026-12-27); not a bare wall: its left and right as
+                                                **   they were) */
         }
         if (blocked) {
             den_way ();
@@ -1251,6 +1259,9 @@ void __fastcall__ s_across (unsigned char h, unsigned char r)
             HUB->pc.ready = HUB->now;
         } else {
             no_way (N_NO_EXIT);
+        }
+        if (e) {
+            see (0);
         }
         return;
     }
@@ -2005,9 +2016,9 @@ void __fastcall__ s_go (unsigned char h)
                     }
                     return;
                 }
-                HUB->pc.face = H_OF (best);     /* (Faced, as it's told) */
-                see (0);
+                HUB->pc.face = H_OF (best);     /* (Faced, as it's told: the look after) */
                 no_way (k);
+                see (0);
                 return;
             }
             change (sn_, ox + bx, oy + by, k | PS_OPEN, d, PORTAL_STATE);
@@ -9106,7 +9117,14 @@ int main (int argc, char* argv[])
         }
         if ((was_busy || (act.fight & 1) || HUB->pc.doing) && !move.on && ready_now () && !HUB->pc_task.asking &&
             !pc_held ()) {
-            HUB->pc.doing = DO_ROAM;                    /* (Come round, if it was out: told as it's free, E_READY) */
+            if (HUB->pc.doing) {
+                HUB->pc.doing = DO_ROAM;        /* (Come round: told as it's free, E_READY, always, idle or not as it fell:
+                                                **   the UI's busy from the blow that felled it.  Felled at its prompt, a
+                                                **   hostile beside it (act.fight), and come round in shock, it was taken for
+                                                **   idle still (fight_on's 3) and never told: every line after held for good,
+                                                **   the quit too, dq0pcfelled's, 2026-12-27) */
+                was_busy = 1;
+            }
             if (pc_waited & 1) {
                 pc_waited = 2;                  /* (2: its body's time owed as it's free, below) */
                 tsense ();                      /* (Its time believed: woken, part time_believed's, before it's free) */

@@ -17,7 +17,7 @@ const HYSH_RC = RC_LINES.filter(([l]) => l[0] !== '{' &&
   !/^(echo \$"x|echo x\^|echo \$x\(2-\)|rc -c 'echo sub|whatis greet|whatis echo x|eval echo evaled|echo \$task)/.test(l));
 const HYSH_LINES = [
   ['(+ 1 2)', '=> 3'], ['(map (fn {x} {* x x}) {1 2 3})', '=> {1 4 9}'], ['cd /rom/lib', null, '/rom/lib'], ['pwd', '/rom/lib'],
-  ['ls | wc -l', '     14'], ['cmp namespace profile >/dev/null', null], ['(+ status 0)', '=> 1'], ['echo $status', '1'],
+  ['ls | wc -l', '     15'], ['cmp namespace profile >/dev/null', null], ['(+ status 0)', '=> 1'], ['echo $status', '1'],
   ['cd /none', '/none: not found'], ['bind -x a b', 'usage: bind [-abc] new old'], ["bind -a '#n' /mnt", null], ['ls /mnt', 'null\nzero\nkmesg'],
   ['unmount /mnt', null], ['ls /mnt', null], ['nosuch', 'rc: nosuch: not found'], ['sleep 1 &', null], ['echo $#apid', '1'],
   ['cd', null, '/'],
@@ -731,7 +731,7 @@ module.exports = {
     },
     {
       // (A program starts on a tick, whenever its line was typed: the clocks alone gave the same key again, 24 December 2026)
-      name: 'hynewkey', what: 'new-key\'s keys not to be guessed from the time they\'re made: they\'re of what\'s in RAM nobody has used since the power came on; the same machine again makes the same key, and with one bit of that RAM otherwise, another',
+      name: 'hynewkey', jsOnly: 'its check reads the machine\'s RAM, which the danlang emulator doesn\'t give', what: 'new-key\'s keys not to be guessed from the time they\'re made: they\'re of what\'s in RAM nobody has used since the power came on; the same machine again makes the same key, and with one bit of that RAM otherwise, another',
       init: 't_rc', cycles: 60e6,
       machine: { seed: 1, input: '\u0101echo \'(print (new-key))(exit 0)\' >/ram/k.hl; hylang /ram/k.hl; echo status $status\r' },
       expect: ['\nstatus\n%'],
