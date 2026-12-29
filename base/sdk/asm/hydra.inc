@@ -412,6 +412,7 @@ SR_INST         = 49          ; Stat: the device's instance (its spec's first ch
 SR_SIZE         = 64          
 QT_DIR          = $80         ; Qid types: a directory
 QT_COMPRESS     = $20         ; Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs)
+QT_EITHER       = $10         ; With QT_COMPRESS, in the qid type a server answers an open with: it takes plain READs and WRITEs too (/pc's)
 QT_FILE         = $00         
 DM_DIR          = $80         ; A mode's high byte: a directory
 DM_COMPRESS     = $20         ; A mode's high byte: a compressed file; a directory: the files and directories made in it are

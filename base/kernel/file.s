@@ -398,11 +398,21 @@ f_rw:
             lda         #CHZ_OUT
 :
             and         TA_REQ + RQ_MODE
-            beq         :+
+            beq         @plain
+            phx
             txa
             FARCALL     K_Z_RW
+            ply                                             ; (Not .X: it has the count's high byte)
+            bcs         :+
             rts
 :
+            cmp         #0                                  ; (0: no memory for its bank, and its server takes it plain:
+            beq         :+                                  ;   it's a file as any other from now on)
+            rts
+:
+            tya
+            tax                                             ; R_READ or R_WRITE again
+@plain:
             lda         r1                                  ; The count, the buffer
             sta         F_LEFT
             lda         r1 + 1

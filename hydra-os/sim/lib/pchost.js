@@ -6,12 +6,12 @@
 //
 // With grid ({ dial, or none: TCP }), /grid too: documents of other hosts (pc/lib/gridfs.js, pcserve.js).
 //
-// createPcHost({ dir, drives, readOnly, log, damage, now, ninep, grid, clock }) (dir: the folder, or a HydraFS image file, or none:
+// createPcHost({ dir, drives, readOnly, log, damage, now, ninep, grid, clock, plain }) (dir: the folder, or a HydraFS image file, or none:
 // no /pc; drives: in its place, the PC's drives at /pc by their letters (true), or a test's ({ letter: folder }); now: an image's stamps, a test's; ninep: the 9P bridge's options ({ log, wait, baud }), or none: no 9P;
-// clock: the CPU's MHz, for the bridge's time) gives { push(byte, cycle) -> the bytes that are the console's,
+// clock: the CPU's MHz, for the bridge's time; plain: as a PC tool that knows no files in pieces, COMPRESS.md) gives { push(byte, cycle) -> the bytes that are the console's,
 // flush() -> a frame cut short, as bytes, send (set by the machine: the PC's bytes to the serial port), tick(cycle)
 // (the machine's, after each run: the bridge's time looked at), cycle() (the last cycle it saw), report() -> a line,
-// listen(spec, opt) (Node.js's: the bridge's TCP port, [HOST:]PORT, p9bridge.js's listenTcp), attaches, requests, naks,
+// listen(spec, opt) (Node.js's: the bridge's TCP port, [HOST:]PORT, p9bridge.js's listenTcp), attaches, requests, bytes (/pc's, both ways), naks,
 // fsrv, bridge }.  damage: frames damaged on the line, to try the resends: 'qN', the Nth frame the Hydra sends (a byte of
 // its body has bit 6 flipped: the PC tool asks for it again, its NAK, or the bridge sends its 9P message again); 'rN',
 // the Nth reply (the Hydra asks again, and the PC tool answers from its last reply, not doing it twice); 'tN', the
@@ -26,15 +26,16 @@ const { createBridge, listenTcp, isNine, T_9P, T_9NAK, T_9WAIT } = require('../.
 // A byte damaged (bit 6 flipped; bit 0 if that makes a byte the console acts on as it comes in, or a frame's mark)
 const hurt = b => [0x03, 0x1C, 0x1D, 0x1E, 0x1F].includes(b ^ 0x40) ? b ^ 0x01 : b ^ 0x40;
 
-function createPcHost({ dir, drives, readOnly = false, log, damage = [], now, ninep, grid, clock = 3.579545 }) {
+function createPcHost({ dir, drives, readOnly = false, log, damage = [], now, ninep, grid, clock = 3.579545, plain }) {
   const fsrv = dir || drives ? createPcFs({ root: dir, drives, readOnly, log, now }) : null;
   const time = () => cycle / (clock * 1e6);
   const gsrv = grid ? createGrid({ dial: grid.dial, log: log && (t => log('grid: ' + t)), now: time }) : null;
-  const h = { requests: 0, attaches: 0, naks: 0, send: null, fsrv, bridge: null, grid: gsrv };
+  const h = { requests: 0, bytes: 0, attaches: 0, naks: 0, send: null, fsrv, bridge: null, grid: gsrv };
   const bad = new Set(damage);
   let sent = 0, replies = 0, nines = 0, at = -1, cycle = 0;  // (Frames from the Hydra, replies, 9P frames sent; a frame's byte count; the time)
   const reply = bytes => {
     if (bad.has('r' + ++replies)) { bytes = Uint8Array.from(bytes); bytes[6] = hurt(bytes[6]); }
+    h.bytes += bytes.length;
     h.send(bytes);
   };
   const server = createPcServer({ fsrv, grid: gsrv, now: time, send: (payload, tag) => reply(P.encode(P.T_REPLY, tag, payload)) });
@@ -47,8 +48,8 @@ function createPcHost({ dir, drives, readOnly = false, log, damage = [], now, ni
     onFrame: f => {
       if (isNine(f.type)) { if (h.bridge) h.bridge.frame(f); return; }
       if (!fsrv && !gsrv) return;                              // (No /pc: the Hydra's request goes unanswered)
-      if (f.type === P.T_ATTACH) { h.attaches++; h.attach = Array.from(f.payload); server.attach(f.tag, f.payload); }
-      else { h.requests++; server.request(f.tag, f.payload); }
+      if (f.type === P.T_ATTACH) { h.attaches++; h.attach = Array.from(f.payload); server.attach(f.tag, plain ? f.payload.slice(0, 1) : f.payload); }
+      else { h.requests++; h.bytes += f.payload.length + 7; server.request(f.tag, f.payload); }
     },
     onBad: f => {
       if (isNine(f.type)) { if (h.bridge) h.bridge.bad(f); return; }
