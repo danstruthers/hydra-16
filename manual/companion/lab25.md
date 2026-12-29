@@ -54,10 +54,10 @@
 | Leave out `.include "hydra.inc"` | | |
 
 > **SAVE YOUR WORK:** Keep `/ram/stars.s` for next time. Before you stop, copy it to the SD card with
-> `cp /ram/stars.s /sd/0/work/stars.s`. Next time, copy it back with `cp /sd/0/work/stars.s /ram/stars.s`. On the
-> web emulator, also open **Setup…** and press **Save card** before you close the page. At the start of the next
-> lesson, press **Load…** there, choose your card, and press **Power cycle with these**. Section 6.7 says how
-> other Hydras keep the card.
+> `cp /ram/stars.s /sd/0/work/stars.s`. Next time, copy it back with `cp /sd/0/work/stars.s /ram/stars.s`. On the web
+> emulator, also open **Setup…** and press **Save card** before you close the page. At the start of the next lesson,
+> press **Load…** there, choose your card, and press **Power cycle with these**. On a shared Hydra, keep it in your own
+> directory. Card 10 has the steps for the end of the lesson.
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The steps below are for a second lesson, if you have one. In it, copy `stars.s` back, as the box above says,

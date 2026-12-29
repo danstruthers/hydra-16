@@ -32,6 +32,9 @@ Every sheet's core has a prediction and an exit ticket, and some have a box for 
   On the web emulator, it also says to press **Save card**, and next time **Load…**. The words are the same on
   every sheet.
 
+**At a shared Hydra**, four students have a job each, and the last five minutes include the end-of-lesson routine. So ask
+for the exit ticket while the Recorder is running it. Topic 3 has the jobs and the routine.
+
 Two habits make the difference between a class that learns from labs and a class that types them:
 
 * **Pencils down, then keys.** Insist that the prediction is written first.
@@ -103,6 +106,8 @@ Establish at once that an error message is information, not a telling-off.
 * `edit`. Some terminals and browsers grab <kbd>CTRL</kbd>-<kbd>O</kbd> or <kbd>CTRL</kbd>-<kbd>W</kbd> for
   themselves. Try the editor on the students' own computers beforehand. In the web emulator, click in the console
   first.
+* Whose directory. On a shared Hydra, each student makes a directory with their own name in step 7, and the sheets'
+  `/sd/0/work` means that one from now on. Check that all four are there, with `ls /sd/0`.
 * Saving into `/ram`. They will. Let one student lose a file to a reset, in public, early. It's the cheapest
   lesson of the course.
 

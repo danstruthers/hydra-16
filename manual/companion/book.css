@@ -90,3 +90,15 @@ section.card:has(h1#card-6-hybasic) { page: card6 !important; }  @page card6 { m
 section.card:has(h1#card-7-the-65c02) { page: card7 !important; }  @page card7 { margin: 0.5in 0.6in; @top-left { content: "Card 7 \00B7  The 65C02"; } }
 section.card:has(h1#card-8-numbers-and-memory) { page: card8 !important; }  @page card8 { margin: 0.5in 0.6in; @top-left { content: "Card 8 \00B7  Numbers and Memory"; } }
 section.card:has(h1#card-9-devices-as-files) { page: card9 !important; }  @page card9 { margin: 0.5in 0.6in; @top-left { content: "Card 9 \00B7  Devices as Files"; } }
+/* Card 10 is for a pocket: one page, its four quarters the faces of a card that's cut out and folded twice */
+section.card:has(h1#card-10-sharing-one-hydra) { page: card10 !important; }  @page card10 { margin: 0.5in 0.6in; @top-left { content: "Card 10 \00B7  Sharing One Hydra"; } }
+div.pocket { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 4.05in 4.05in; border: 0.8pt dashed #555; font-size: 10.5pt; line-height: 1.28; break-inside: avoid; margin-top: 6pt; }
+div.pocket > div { padding: 7pt 9pt; overflow: hidden; }
+div.pocket > div:nth-child(odd) { border-right: 0.5pt dotted #888; }
+div.pocket > div:nth-child(-n+2) { border-bottom: 0.5pt dotted #888; }
+div.pocket h3 { margin: 0 0 5pt !important; font-size: 13.5pt; }
+div.pocket table { font-size: 10pt; }
+div.pocket :is(ul, ol) { margin: 2pt 0 5pt; padding-left: 14pt; }
+div.pocket li { margin-bottom: 2.5pt !important; }
+div.pocket p { margin-bottom: 6pt; }
+div.pocket td:first-child { white-space: nowrap; }

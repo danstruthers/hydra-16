@@ -71,6 +71,7 @@ But you don't have to read the parts in order. After Chapter 6, you know enough 
 | Understand how the machine and its system work | Parts Two and Three, in order |
 | Make sounds and pictures | Chapter 6, then Chapters 15 and 16, and the second chapter of your language in Part Four |
 | Program the processor itself | Chapter 6, a language from Part Four, then Part Five |
+| Share one Hydra with a team | Section 4.1's jobs for building it, and section 6.12's for using it, before your first lesson at the keyboard |
 | Learn it all, as a course | Every chapter in order. Chapter 11 and the long tables of Part Three are for looking things up. Read their openings, and come back when you need them |
 
 Each chapter opens with a box called **IN THIS CHAPTER**. It says what you'll be able to do by the end of the

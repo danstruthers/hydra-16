@@ -25,7 +25,8 @@ make the relay fair, and how to make the board come out working.
 
 **The team.** Two or three students to a board is ideal. With one board for a class, run it as shifts of three:
 one soldering, one placing parts and holding the board, one reading the manual aloud and ticking the Companion.
-Rotate the three jobs every fifteen minutes, on a timer.
+Rotate the three jobs every fifteen minutes, on a timer. A team of four adds an inspector, who checks every part
+before it's soldered and every joint after it. The manual's section 4.1 describes the four jobs.
 
 **The reader matters as much as the solderer.** The commonest cause of a dead Hydra isn't a bad joint: it's a
 wrong part in the right place. The student with the manual, checking each value against the table before it

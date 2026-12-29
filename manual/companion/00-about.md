@@ -39,10 +39,11 @@ tick off as you go.
   down. It's the most interesting thing that can happen in a lab. The manual's section "This book's Hydra" lists the
   differences that are normal.
 * **Date every entry.** A build takes weeks, and you will forget which evening you fitted the capacitors.
-* **Save your work where it's kept** (section 6.7). Keep it on the SD card, in `/sd/0/work`. Don't keep it in
-  `/ram`, which forgets everything at every reset. `mkdir /sd/0/work` makes the directory. The web emulator keeps its
-  card on one computer only. So at the end of every lesson, open **Setup…** and press **Save card**. At the start of
-  the next, open it again, press **Load…**, choose your card, and press **Power cycle with these**.
+* **Share the Hydra fairly.** Four people can use one Hydra, with a job each. See Card 10.
+* **Save your work where it's kept.** That's the SD card, in `/sd/0/work`, or in a directory with your own name if
+  you share a Hydra. Don't keep it in `/ram`, which forgets everything at every reset.
+* **End every lesson the same way**, with Card 10's five steps. On the web emulator, use **Save card**, and **Load…** next
+  time (section 2.1).
 * **When you're stuck, write the question down** before you ask for help. Half the time, writing it answers it.
 
 > **NOTE:** There are no answers in this book. Your teacher has them, in the *Educator's Course Guide*. If you're

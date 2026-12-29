@@ -44,8 +44,9 @@
 | Counts the guesses | | |
 
 > **SAVE YOUR WORK:** Your game is on the SD card, in `/sd/0/work`, so it's kept. On the web emulator, also open
-> **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…**
-> there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras keep the card.
+> **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…** there,
+> choose your card, and press **Power cycle with these**. On a shared Hydra, keep it in your own directory. Card 10 has
+> the steps for the end of the lesson.
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The steps below are for a second lesson, if you have one. In it, start at step 4.
