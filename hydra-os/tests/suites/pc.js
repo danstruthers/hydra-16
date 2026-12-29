@@ -11,6 +11,8 @@ const { bmxOf, read: readBmx, toolChecks } = require('../bmx.js');         // (s
 const { hybaseChanges, hybaseLinks, hybaseRest } = require('../hybase.js');                 // (HyBase's databases on the PC)
 const { VT } = require('../../../base/sim/lib/vt.js');
 const { typed, expected, inTurn, pcReport, ROM_BIN, SDCARD, clockOf, shellCard, hylangCard, CARD_DIR, imageCard } = require('../lib/common.js');
+const { PLAIN } = require('./utils.js');                    // (Files that pack well, and don't)
+const { pack, unpack } = require('../../../base/tools/pack.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 // The /pc tests' folder (the emulator as the PC tool: sim/lib/pchost.js), and the pc test's lines (as the tools
@@ -33,6 +35,44 @@ const PC_LINES = [
   ["rmdir /pc/d; rm /pc/sub/x; cat /pc/nope; rm /pc/nope","cat: /pc/nope: not found\nrm: /pc/nope: not found"],
   ["ls /pc /pc/sub","bin/\nhello.txt\nnew.txt\nrr\nsub/\ndeep/"],
 ];
+// The pc-z test's files and lines: /pc's files in pieces, packed on the line (docs/design/plans/COMPRESS.md).  Copied both ways; one added
+// to as it's read, and one read as it's written; one changed in its middle; streams; no memory for a bank; a writer stopped part-way
+const PC_Z_COPIED = Object.assign({ few: () => Buffer.from('few\n'), edge: () => PLAIN.text().subarray(0, 4096), over: () => PLAIN.text().subarray(0, 4097), none: () => Buffer.alloc(0) }, PLAIN);
+const PC_Z_UPD = `(def {in} (sys-open "/pc/upd" 0)) (sys-seek in 4) (def {was} (sys-read in 4))
+(def {fd} (sys-open "/pc/upd" 2)) (sys-seek fd 0) (sys-write fd "now\\nHERE") (sys-seek fd 0) (print (sys-read fd 8))
+(sys-seek in 0) (print (sys-read in 8))
+`;
+const PC_Z_COPIES = [
+  ['echo b115200 >/dev/serctl', null],
+  ['fn e {echo $status}; fn c {cp $i $i.b; cp $i /ram/x; cmp /ram/x $i; cmp $i $i.b; e}; cd /pc', null],
+  ['for(i in ' + Object.keys(PC_Z_COPIED).join(' ') + ') c', '\n'.repeat(Object.keys(PC_Z_COPIED).length - 1)],
+];
+const PC_Z_LINES = [
+  ...PC_Z_COPIES,
+  ['{cat >/dev/null; echo x >>grow; cat} <grow; echo end >>grow; tail -3 grow', 'x\nabcd\nx\nend'],
+  ['{echo one; cat two >/ram/x; echo three} >two; cat /ram/x two', 'one\none\nthree'],
+  ['echo 1 >log; {echo 2; ls -l log; echo 3} >>log; cat log; echo 4 >>log', null],
+  ['hylang upd.hl', 'now\nHERE\nnow\nHERE'],
+  ['compress <text >t.hz; e; compress -d <t.hz >/ram/x; e; cmp /ram/x text; e; compress -d <t.pc >/ram/x; cmp /ram/x text; e', '\n\n\n'],
+  ["compress text; e; compress -d text; e; ls -l text.b | grep -c '^--rw'", 'compress: text: this disk can\'t have compressed files\n1\n\n1'],
+  ['mkdir /ram/z; compress /ram/z; cat t.pc >/ram/z/s; compress -d </ram/z/s; e', 'compress: a stream, in a file that\'s compressed too: cat file | compress -d\n1'],
+  ['cat /ram/z/s | compress -d >/ram/x; cmp /ram/x text; e; rm -r /ram/z', ''],
+  ['cat text text text text >part &', null],
+  ['sleep 1; slay cat; cp text t3; cmp text t3; e', ''],
+  ['cat text text text text >part', null],
+];
+// The pc-z-full test's: all the shared RAM taken, so that no file gets a bank
+const PC_Z_HOG = '(each {n {64 32 16 8 4 2 1 1 1}} (try (seg-create n) NIL))(sleep 20000)\n';
+const PC_Z_FULL_LINES = [
+  ['echo b115200 >/dev/serctl', null],
+  ['cd /pc; cp text /ram/t; hylang hog.hl &', null],
+  ['sleep 3; compress </ram/t >t.hz; echo $status', 'compress: fd 1: out of memory\n1'],
+  ['cp text text.b; cmp text text.b; echo $status; cp noise n.b; cmp /ram/t text; echo $status', '\n'],
+  ['{echo one; cat two | wc -l; echo three} >two; cat two', 'one\n      1\nthree'],
+  ['slay hylang; sleep 1; cp text t.b; cmp text t.b; echo $status', ''],
+];
+const PC_Z_LAST = [['cp text t4; cmp text t4; e', '']];
+const pcBytes = (m, n) => { const f = path.join(m.pc.dir, n); return fs.existsSync(f) ? fs.readFileSync(f) : Buffer.from('(no such file)'); };
 // The pc-img test's lines: /pc a HydraFS image on the PC, not a folder (the card's own order in a directory, and
 // its stamps: the test's, for what's written too)
 const PC_IMG_LINES = [
@@ -1222,6 +1262,60 @@ module.exports = {
           this.notes = [v.freeCount + ' of ' + v.clusters + ' clusters free'];
         } finally { v.close(); }
         f.push(...hfsVolumeChecks(path.join(path.dirname(m.pc.image), 'pc-img-vol')));
+        return f;
+      },
+    },
+    {
+      name: 'pc-z', what: '/pc\'s files in pieces, packed on the line and ordinary on the PC (docs/design/plans/COMPRESS.md, step 4): text, code, noise, zeros, few bytes, none, a piece and a byte more, copied both ways; one grown as it\'s read, one read as it\'s written, one added to (on the PC at once), one changed as it\'s read; streams there; a stream in a compressed file; a writer ended, and one stopped by Ctrl-C, part-way; no file left open',
+      init: 't_rc', cycles: 1500e6,
+      pc: { files: () => Object.assign(Object.fromEntries(Object.entries(PC_Z_COPIED).map(([n, b]) => [n, b()])), { grow: Buffer.concat([PLAIN.text().subarray(0, 4089), Buffer.from('\nabcd\n')]), upd: PC_Z_COPIED.edge(), 't.pc': pack(PLAIN.text()),
+        'upd.hl': PC_Z_UPD }) },
+      get machine() { return { input: typed(PC_Z_LINES) + '\u0100\u0100\x03' + typed(PC_Z_LAST) }; },
+      get expect() { return expected([...PC_Z_LINES.filter(l => l[1] !== null), ...PC_Z_LAST]); },
+      check(m, out) {
+        const f = pcReport(m, 1, 0, 0), at = n => pcBytes(m, n);
+        if (!/\n1\n2\n--rw-rw-rw- P- +4 [-\d]+ [:\d]+ log\n3\n%/.test(out)) f.push('log, added to: what was added isn\'t on the PC at once');
+        for (const [n, b] of Object.entries(PC_Z_COPIED)) if (!at(n + '.b').equals(b())) f.push(n + '.b on the PC isn\'t ' + n);
+        for (const n of ['t3', 't4']) if (!at(n).equals(PLAIN.text())) f.push(n + ' on the PC isn\'t text');
+        try { if (!unpack(at('t.hz')).equals(PLAIN.text())) throw 0; } catch (e) { f.push('t.hz on the PC isn\'t a stream of text\'s'); }
+        if (m.pc.host.fsrv.open) f.push(m.pc.host.fsrv.open + ' files left open on the PC');
+        this.notes = [m.pc.host.requests + ' requests, ' + m.pc.host.bytes + ' bytes'];
+        return f;
+      },
+    },
+    {
+      name: 'pc-z-hurt', what: '/pc\'s files in pieces, their frames damaged on the line: a piece\'s parts sent again, none lost and none twice; what\'s asked for again answered again',
+      init: 't_rc', cycles: 400e6,
+      pc: { files: { text: PLAIN.text, noise: PLAIN.noise }, damage: ['q12', 'r13', 'r20', 'q40', 'r47', 'q90', 'r120', 'q122', 'r200', 'q260', 'r261', 'r300'] },
+      machine: { input: typed([['echo b115200 >/dev/serctl'], ['cd /pc; for(i in text noise) {cp $i $i.b; cmp $i $i.b; echo $status}']]) },
+      expect: ['% cd /pc; for(i in text noise) {cp $i $i.b; cmp $i $i.b; echo $status}\n\n\n%'],
+      check(m) {
+        const f = pcReport(m, 1, 5, 7);
+        for (const n of ['text', 'noise']) if (!pcBytes(m, n + '.b').equals(PLAIN[n]())) f.push(n + '.b on the PC isn\'t ' + n);
+        return f;
+      },
+    },
+    {
+      name: 'pc-z-full', what: '/pc\'s files with no memory left for their pieces: as they are',
+      init: 't_rc', cycles: 1500e6,
+      pc: { files: { text: PLAIN.text, noise: PLAIN.noise, 'hog.hl': PC_Z_HOG } },
+      get machine() { return { input: typed(PC_Z_FULL_LINES) }; },
+      get expect() { return expected(PC_Z_FULL_LINES.filter(l => l[1] !== null)); },
+      check(m) {
+        const f = pcReport(m, 1, 0, 0);
+        for (const [n, o] of [['text.b', 'text'], ['n.b', 'noise'], ['t.b', 'text']]) if (!pcBytes(m, n).equals(PLAIN[o]())) f.push(n + ' on the PC isn\'t ' + o);
+        return f;
+      },
+    },
+    {
+      name: 'pc-z-old', what: 'the same files copied with a PC tool that knows no files in pieces: as they are',
+      init: 't_rc', cycles: 1500e6, pc: { plain: true, files: () => Object.fromEntries(Object.entries(PC_Z_COPIED).map(([n, b]) => [n, b()])) },
+      get machine() { return { input: typed(PC_Z_COPIES) }; },
+      get expect() { return expected(PC_Z_COPIES.slice(1)); },
+      check(m) {
+        const f = pcReport(m, 1, 0, 0), at = n => pcBytes(m, n);
+        for (const [n, b] of Object.entries(PC_Z_COPIED)) if (!at(n + '.b').equals(b())) f.push(n + '.b on the PC isn\'t ' + n);
+        this.notes = [m.pc.host.requests + ' requests, ' + m.pc.host.bytes + ' bytes'];
         return f;
       },
     },

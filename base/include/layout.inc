@@ -440,6 +440,7 @@ SR_INST         = 49            ;   and instance (the spec's first character)
 SR_SIZE         = 64
 QT_DIR          = $80           ; Qid types
 QT_COMPRESS     = $20           ;   a compressed file, its server placing its pieces (RF_PACKED)
+QT_EITHER       = $10           ;   with QT_COMPRESS: its server takes plain READs and WRITEs too
 QT_FILE         = $00
 DM_DIR          = $80           ; The mode's high byte: a directory
 DM_APPEND       = $40           ;   a file written at its end only

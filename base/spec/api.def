@@ -780,7 +780,7 @@ call COMPRESS file impl=K_COMPRESS far
   doc:    when the program ends.  Its channel's fds are all so, in whatever task.  A WRITE's bytes are sent at once,
   doc:    packed; what a READ gives is what has come.  A stream that isn't one: READ's E_INVAL; damaged, or cut short:
   doc:    E_IO.  No SEEK in it (E_INVAL).  A compressed file (QT_COMPRESS) is let be, and can't be made plain so
-  doc:    (.X = 0: E_INVAL).
+  doc:    (.X = 0: E_INVAL); but one of /pc's, packed for the line alone, has the stream's bytes in it.
 
 # ---- name: the namespace (BIOS ROM page 6).  Its names are found here, Plan 9's way: the longest mount point a
 # name starts with (whole elements), then that union's members in order, each with the rest of the name.  A bind
@@ -1298,6 +1298,7 @@ const SR_INST         49       "Stat: the device's instance (its spec's first ch
 const SR_SIZE         64
 const QT_DIR          $80      "Qid types: a directory"
 const QT_COMPRESS     $20      "Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs)"
+const QT_EITHER       $10      "With QT_COMPRESS, in the qid type a server answers an open with: it takes plain READs and WRITEs too (/pc's)"
 const QT_FILE         $00
 const DM_DIR          $80      "A mode's high byte: a directory"
 const DM_COMPRESS     $20      "A mode's high byte: a compressed file; a directory: the files and directories made in it are"

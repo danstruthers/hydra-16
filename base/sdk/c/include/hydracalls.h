@@ -363,6 +363,7 @@
 #define HY_SR_SIZE              64
 #define HY_QT_DIR               0x80      /* Qid types: a directory */
 #define HY_QT_COMPRESS          0x20      /* Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs) */
+#define HY_QT_EITHER            0x10      /* With QT_COMPRESS, in the qid type a server answers an open with: it takes plain READs and WRITEs too (/pc's) */
 #define HY_QT_FILE              0x00
 #define HY_DM_DIR               0x80      /* A mode's high byte: a directory */
 #define HY_DM_COMPRESS          0x20      /* A mode's high byte: a compressed file; a directory: the files and directories made in it are */

@@ -1,7 +1,7 @@
 ## **Compression in the I/O system**
 
-*A plan* (29 December 2026), approved the same day.  **Step 1, the bit and streams, and step 2, reading from a disk, are built**
-(sections 4 to 6 say how); steps 3 to 6 aren't begun.  The codec's sizes and cycles are **measured**, on the project's CPU model; speeds over a line or a disk are
+*A plan* (29 December 2026), approved the same day.  **Steps 1 to 4 are built**: the bit and streams, reading from a disk
+and writing to one, and `/pc` (sections 4 to 7 say how); steps 5 and 6 aren't begun.  The codec's sizes and cycles are **measured**, on the project's CPU model; speeds over a line or a disk are
 **worked out** from those and from the rates in the docs, and each step checks its own.
 
 **In short:**
@@ -101,7 +101,7 @@ The ROM disk's files, packed by the PC (which can search longer), in its 1K clus
 | :-- | :-- | :-- |
 | A marked file, any mode | `QT_COMPRESS` | **In pieces**: seeks, overwrites and lengths all work |
 | `CREATE` with `O_COMPRESS`, or in a marked folder | `QT_COMPRESS` | The same, and marked |
-| `O_COMPRESS`, on `/pc` | `QT_COMPRESS` | In pieces on the line, an ordinary file on the PC |
+| On `/pc`: one read, or one written anew (section 5) | `QT_COMPRESS` and `QT_EITHER` | In pieces on the line, an ordinary file on the PC |
 | `O_COMPRESS`, on anything else (`/dev/ser`, a pipe, a file that isn't marked) | Nothing | **A stream**: read or written from start to end |
 
 A server that knows nothing of this never sees anything new, so no other driver changes.
@@ -112,7 +112,7 @@ A server that knows nothing of this never sees anything new, so no other driver 
 
 **Between the kernel and a server**, piece *n* is at offset *n* x 4096 of the file, however long it is packed: a `READ` with
 `RF_PACKED` from there on gives its packed bytes, at most 512 a request, and with them its form (`RQ_PERM`: packed or not, and
-its blocks of 512) and its length unpacked (`RQ_COUNT`).  `/pc`'s server on the PC needs no more than that.
+its blocks of 512) and its length unpacked (`RQ_COUNT`).  A server may do a part of a block (`RQ_DONE`): the rest is asked for next.
 
 A piece is written with `WRITE`s of `RF_PACKED`: 512 bytes each, in order, from offset *n* x 4096 on, each with the piece's form and
 its length.  The last one makes it the file's.  A piece of zeros is one request, with no bytes of its own.
@@ -153,6 +153,34 @@ bytes a piece, its first block and its form.  A piece of zeros has no block.  A 
 **Measured**: text read from a card, 512 bytes a `READ`, unpacking and all: 99 cycles a byte on a 1.8 board, 65 on a
 2.0A (36K/s and 109K/s).  A plain file's budget is 290 and 110: fewer blocks come from the card.
 Text written, 512 a `WRITE`: 259 cycles a byte on a 1.8 board, 159 on a 2.0A (14K/s and 45K/s).
+
+**On `/pc`** (step 4) the file on the PC is an ordinary one, and its pieces are packed for the line alone: by the PC tool
+(`hydra-os/pc/lib/pcfs.js`) as it's read, by the kernel as it's written.  The Hydra's attach says it can (a bit, `PACKS`), and the PC
+tool answers an open with `QT_COMPRESS`; so with an old PC tool, or an old Hydra, files go as they did.
+
+* **Which files**: one opened to be read, if it's longer than 256 bytes; one made or emptied by an open to write (`>`, `cp`).
+  **Not** one added to (`>>`) or changed in its middle (`O_RDWR`): a few bytes there would send 4K again, and would reach the PC
+  only at the close.  So a log's lines, and a database's pages, are on the PC as each `WRITE` ends.  While a file is open for writing,
+  all who open it go the way its writer does, so each sees what the others have written.
+* **`QT_EITHER` = `$10`** beside `QT_COMPRESS` says that the server takes plain `READ`s and `WRITE`s of the file too.  With no shared bank
+  free, the file goes plain, and nothing fails.  And `COMPRESS` on such a file makes it plain first, so `compress <big >/pc/big.hz`
+  leaves a stream there.
+* **The file may change on the PC**: at the end of what it knew, a `READ` asks how long the file is now, and one from its start gets
+  the first piece again.
+* **A frame** has 128 bytes of a piece, as any.  A read's answer has the piece's form where the qid type goes, and its length before
+  the bytes; zeros after the last of a piece's bytes aren't sent, and nor are the parts of its last block with nothing in them.
+* **A bank for each file read or written**, as a disk's: 8K of shared RAM.
+
+**Measured** (the emulator; 30,000 bytes of assembly, and 6,000 that don't pack), seconds, before and now:
+
+| | 1.8 board, 9600 | 1.8 board, 115200 | 2.0A, 115200 |
+| :-- | --: | --: | --: |
+| Text read | 49.5, **18.4** | 10.0, **4.5** | 5.4, **2.4** |
+| Text written | 54.9, **25.8** | 10.2, **6.3** | 7.1, **4.0** |
+| Noise read | 10.3, 10.7 | 2.1, 2.3 | 1.2, 1.3 |
+| Noise written | 11.3, 12.0 | 2.1, 2.6 | 1.5, 1.7 |
+
+(Written, text packs less: the kernel's packer looks at one place for a match, the PC's at all of them.)
 
 ---
 
@@ -197,6 +225,8 @@ As built (step 3): `compress NAME` copies the file to `compress.tmp` beside it, 
 left as it is, and nothing is said.  A **marked folder** marks each folder made in it.  A file made in it (`CREATE`) is compressed, and a
 plain one there written over by a `CREATE` becomes so, unless something has it open.  `O_TRUNC`, and a plain file renamed in the
 folder, change nothing: a file is what it is till it's made again.  So in a marked folder `compress -d` of one file is refused.
+A **stream kept in a compressed file** (one made elsewhere, copied to a marked folder) can't be unpacked by `compress -d <file`, as the
+file's bytes come unpacked already: `compress` says so, and `cat file | compress -d` does it.
 
 On the PC: `hydrapc.js` serves `/pc` so, `hydrafs.js` reads and writes marked files, and a new `compress.js` does a stream.
 
@@ -228,7 +258,7 @@ HyBase is being worked on in another session, on its branch; this step waits for
 3. **Writing to a disk**: pieces written again, folders, `compress` on names, power cuts tried as HyBase's are.  **Built, 29 December
    2026.**  `fsck` counts a compressed file's clusters as any other's, and doesn't look in its pieces: the PC's `hydrafs.js check` does, and
    a damaged one is `E_IO` as it's read.
-4. **`/pc`**, both ways.
+4. **`/pc`**, both ways.  **Built, 29 December 2026.**
 5. **`bind -z`**, and the languages' open words.
 6. **HyBase**, with its session.
 
