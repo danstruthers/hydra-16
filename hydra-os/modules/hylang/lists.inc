@@ -833,6 +833,121 @@ bl_cons:
 :
             rts
 
+; ---- The events' library's own (events.hl), what it does most with its lists
+
+; (events.for source l): the items of l, lists all, whose first is source, or T: an event's handlers, a source's
+bl_evfor:
+            jsr         lb_begin
+            jsr         l_arg1
+            jsr         l_list
+            bcs         @end                                ; (Not a list: none)
+@item:
+            lda         l_items
+            ldx         l_items + 1
+            bne         :+
+            tay
+            beq         @end
+:
+            jsr         l_car
+            sta         et
+            stx         et + 1
+            jsr         q_conses                            ; (One written in a function has its scope)
+            jsr         l_car
+            sta         q_b
+            stx         q_b + 1
+            cpx         #>T_VAL
+            bne         :+
+            cmp         #<T_VAL
+            beq         @take
+:
+            lda         (argp)
+            sta         q_a
+            ldy         #1
+            lda         (argp),y
+            sta         q_a + 1
+            jsr         q_equal
+            bcc         @next
+@take:
+            jsr         lb_add
+            bcs         @rts
+@next:
+            lda         l_items
+            ldx         l_items + 1
+            jsr         l_cdr
+            sta         l_items
+            stx         l_items + 1
+            bra         @item
+@end:
+            MOVW        ex, cf
+            clc
+            bit         intr                                ; (Ctrl-C while they were compared)
+            bpl         @rts
+            jmp         l_stop
+@rts:
+            rts
+
+; (events.put x l): l, in sort's order, with x put before the first item above it: a timer among them, {ticks number ...}
+bl_evput:
+            jsr         lb_begin
+            jsr         l_arg1
+            jsr         l_list
+@item:
+            lda         l_items
+            ora         l_items + 1
+            beq         @here
+            lda         l_items
+            ldx         l_items + 1
+            jsr         l_car
+            sta         q_b
+            stx         q_b + 1
+            pha
+            phx
+            jsr         l_arg0
+            MOVW        q_a, ex
+            jsr         q_order
+            plx
+            pla
+            ldy         q_r
+            bmi         @here
+            sta         et
+            stx         et + 1
+            jsr         lb_add
+            bcs         @rts
+            lda         l_items
+            ldx         l_items + 1
+            jsr         l_cdr
+            sta         l_items
+            stx         l_items + 1
+            bra         @item
+@here:                                                      ; (The rest shared)
+            bit         intr
+            bpl         :+
+            jmp         l_stop
+:
+            jsr         l_arg0
+            MOVW        et, ex
+            MOVW        eu, l_items
+            lda         #PK_QCONS
+            jsr         make2
+            bcs         @rts
+            lda         cf
+            ora         cf + 1
+            bne         :+
+            MOVW        ex, hv
+            rts
+:
+            lda         hv                                  ; (The new one after those before it)
+            ldx         hv + 1
+            pha
+            MOVW        hv, cr
+            pla
+            ldy         #1
+            jsr         cell_set
+            MOVW        ex, cf
+            clc
+@rts:
+            rts
+
 ; (fst l), (snd l), (thd l), (nth n l), (last l): the item, as it's written; past the list's end, an error
 bl_fst:
             LDAX        n_fst

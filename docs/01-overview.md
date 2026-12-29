@@ -393,6 +393,7 @@ race
 round
 shapes
 sketch
+stamp
 tones
 upper
 /> /sd/0/sample/c/hello world

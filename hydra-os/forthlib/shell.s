@@ -656,6 +656,39 @@ shout:                                                      ; ( c-addr u -- c-ad
             jsr         set_status
             jmp         cap_push
 
+            HEADER      "sh-open", 0
+shopen:                                                     ; ( c-addr u -- task fileid ): the command line started, not
+            jsr         prog_rc                             ;   waited for, its output read from fileid as it comes
+            jsr         make_pipe                           ;   (read-line, or events.fl's ev-ready); close-file, then
+            lda         #3                                  ;   wait, for its status
+            sta         prog_map
+            stz         prog_map + 1
+            lda         pfd_w
+            sta         prog_map + 2
+            lda         #2
+            sta         prog_map + 3
+            lda         #SPAWN_FDMAP
+            jsr         rc_spawn
+            php
+            pha
+            lda         pfd_w                               ; (forth's own writing end: the child has its)
+            jsr         close_fd
+            pla
+            plp
+            bcc         :+
+            pha
+            lda         pfd_r
+            jsr         close_fd
+            pla
+            jmp         throw_os
+:
+            ldy         #0
+            PUSHAY
+            lda         pfd_r
+            ldy         #0
+            PUSHAY
+            rts
+
             HEADER      "output-of", 0
 outputof:                                                   ; ( xt -- c-addr u ): what xt writes (forth's output, not
             jsr         flush                               ;   a program's), a string, as sh-out's (xt mustn't add to

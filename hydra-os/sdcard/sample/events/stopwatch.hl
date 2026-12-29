@@ -1,0 +1,23 @@
+; stopwatch.hl - a stopwatch: keys, and a timer that's there only while it runs
+;   0:/> hylang /sd/0/sample/events/stopwatch.hl
+; space starts and stops it, l a lap, r begins again, q ends.  Nothing runs while it's stopped: the program sleeps in
+; run-events till a key comes
+(use "events")
+(def {gone last clock laps} 0 0 NIL 0)         ; the ticks (200 a second) up to the count last; the timer, NIL: stopped
+
+(fun {count} {if clock                          ; the ticks since last added (the count goes back to 0 at 65536)
+  (do =(now (ticks)) (set! {gone last} (+ gone (bit-and (- now last) 65535)) now) NIL) NIL})
+(fun {shown} {do (count) (format "{}.{}" (div gone 200) (div (mod gone 200) 20))})
+
+(fun {go} {set! {last clock} (ticks) (every 1 (fn {} {write (shown) " "}))})
+(fun {halt} {do (print (+ "= " (shown))) (cancel clock) (set! {clock} NIL)})
+
+(fun {typed source key} {cond
+  {(eq key \space) (if clock (halt) (go))}
+  {(eq key \l) (do (set! {laps} (1+ laps)) (print (format "lap {}: {}" laps (shown))))}
+  {(eq key \r) (do (count) (set! {gone laps} 0 0) (print "0.0"))}
+  {(eq key \q) (stop-events)}})
+
+(print "space: start, stop; l: lap; r: again; q: the end")
+(on :keys :press typed)
+(run-events)

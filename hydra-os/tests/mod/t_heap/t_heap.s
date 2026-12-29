@@ -175,7 +175,7 @@ main:
             MARK        "gc1k>"
             jsr         check_1000
             EXPECT_A    0, "after a collection: the list as it was"
-            jsr         heap_free
+            jsr         heap_room
             MOVR        base, hn
 
 ; ---- Garbage: 5000 conses dropped, then taken back
@@ -195,7 +195,7 @@ main:
             jsr         gc_collect
             jsr         check_1000
             EXPECT_A    0, "the list kept"
-            jsr         heap_free
+            jsr         heap_room
             jsr         hn_is_base
             EXPECT_A    0, "the garbage taken back: the free room as it was"
 
@@ -242,7 +242,7 @@ main:
             stz         VR2 + 1
             jsr         clear_scratch
             jsr         gc_collect
-            jsr         heap_free
+            jsr         heap_room
             jsr         hn_is_base
             EXPECT_A    0, "dropped: the free room as it was"
 
@@ -264,7 +264,7 @@ main:
             MARK        "<gc300"
             jsr         gc_collect
             MARK        "gc300>"
-            jsr         heap_free                           ; (Its 900 cells kept, and no others)
+            jsr         heap_room                           ; (Its 900 cells kept, and no others)
             clc
             lda         hn
             adc         #<900
@@ -277,7 +277,7 @@ main:
             stz         VR2
             stz         VR2 + 1
             jsr         gc_collect
-            jsr         heap_free
+            jsr         heap_room
             jsr         hn_is_base
             EXPECT_A    0, "dropped: the free room as it was"
 
@@ -469,7 +469,7 @@ main:
             EXPECT_OK   "lists nested 600 deep, one between two others at each level"
             jsr         clear_scratch
             jsr         gc_collect                          ; (The lists of before dropped)
-            jsr         heap_free
+            jsr         heap_room
             MOVR        base, hn
             jsr         count_nest
             lda         tlen + 1
@@ -480,7 +480,7 @@ main:
             stz         VR2 + 1
             jsr         clear_scratch
             jsr         gc_collect
-            jsr         heap_free
+            jsr         heap_room
             sec                                             ; (Its 4200 cells were kept: that much more free now)
             lda         hn
             sbc         #<4200
@@ -498,7 +498,7 @@ main:
             stz         VR4 + 1
             jsr         clear_scratch
             jsr         gc_collect
-            jsr         heap_free
+            jsr         heap_room
             MOVR        base, hn
             LDR         tj, 1000
 @thousand:
@@ -534,7 +534,7 @@ main:
             stz         VR5 + 1
             jsr         clear_scratch
             jsr         gc_collect
-            jsr         heap_free
+            jsr         heap_room
             jsr         hn_is_base
             EXPECT_A    0, "none lost: the free room as it was"
 
@@ -761,6 +761,21 @@ length_tw:
             stx         tw + 1
             bra         @item
 @end:
+            rts
+
+; OUT: hn = the cell heap's free room (heap_free's), less the room of its banks: minus what's used, so the same before
+; and after the heap takes a bank more (after a collection it may, ahead of its need)
+heap_room:
+            jsr         heap_free
+            lda         cell_banks                          ; (A bank: 2048 units)
+            asl
+            asl
+            asl
+            sta         tw
+            sec
+            lda         hn + 1
+            sbc         tw
+            sta         hn + 1
             rts
 
 ; OUT: .A = 0 if hn is base (the free room as it was)

@@ -1,0 +1,12 @@
+ON SIGNAL("t") GOSUB h
+SIGNAL("s0") ON
+PRINT "a"
+SIGNAL "s0", "37"
+PRINT "b"
+SIGNAL "t", "38"
+PRINT "c"
+ON SIGNAL("s0") GOSUB h
+PRINT "d"
+END
+h: PRINT "h"; EVENT$
+RETURN

@@ -1,0 +1,29 @@
+; react.hl - how quick are you?  A game written as a story, though it waits for keys and times all the way
+;   0:/> hylang /sd/0/sample/events/react.hl [rounds]
+; start runs code that can wait in its middle: nap for a time, await-any for the first of several events.  Meanwhile
+; the rest goes on: here a clock, in its own start, and q, which ends it all
+(use "events")
+(def {rounds} (if (tail args) (val (snd args)) 3))
+(def {times} NIL)
+
+(fun {round n} {do
+  (print (format "{}: wait for it ..." n))
+  =(early (await-any {{:keys :press}} (+ 1 (/ (random 20) 10))))
+  (if early (print "too soon!")
+    (do
+      =(shown (ticks))
+      (print "NOW!")
+      =(hit (await-any {{:keys :press}} 3))
+      (if hit
+        (do
+          =(ms (* 5 (bit-and (- (ticks) shown) 65535)))
+          (set! {times} (cons ms times))
+          (print (format "{} ms" ms)))
+        (print "asleep?"))))})
+
+(on :keys :press (fn {s key} {if (eq key \q) (stop-events) NIL}))
+(start {do
+  (dotimes {i rounds} (do (round (1+ i)) (nap 1)))
+  (if times (print (format "the best of {}: {} ms" (len times) (foldl min 9999 times))) (print "none"))
+  (stop-events)})
+(run-events)
