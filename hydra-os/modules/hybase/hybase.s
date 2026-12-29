@@ -13,6 +13,9 @@
 ;       COLUMN=VALUE,...    a question: a folder of the records it's true of (=A..B, =A.., =..B, =START*, =: any).  A name
 ;                           in it is as one in the table's, and in another's is "and"
 ;       COLUMN=VALUE:COLUMN,...   those records' values, a line each (:COLUMN,... alone, all the table's)
+;     new                   (not listed) a transaction: read, it begins one, and is its number, N; closed, what wasn't saved is undone
+;     log                   (nor this) what's changed since it was opened, a line a record, and waits for the next (log.s)
+;     N/                    (nor this) the database as the transaction has it: a tree like NAME/.  A line, save, to its ctl saves
 ;     ask                   questions on a file kept open: a name from the table on written, its answer read
 ; Written to (change.s, write.s): NAME/ctl, a command a line (table, column, index, drop); a record, a line a column; its
 ; values, a line of them; a record made (CREATE), renamed (WSTAT) or removed.  Each is saved as the file closes, or not at all.
@@ -77,7 +80,12 @@ db_gen:     .res        DBS * 4
 db_name:    .res        DBS * 16
 db_file:    .res        DBS * PATH_SIZE                     ; The file, as open said it
 db_stat:    .res        DBS * 16                            ; Its time (4), and what it is: device, instance, qid (6)
-db_roots:   .res        DBS * TREES * 2
+db_roots:   .res        2 * DBS * TREES * 2                 ; As it was saved; and all four again, as a change has them
+view:       .res        1                                   ; <> 0: a routine's about the second
+t_own:      .res        DBS                                 ; The file whose change goes on, its fid + 1 (0: none's) ...
+t_num:      .res        DBS * 2                             ;   its number, a transaction's (0: it isn't one) ...
+t_chg:      .res        DBS                                 ;   <> 0: it's changed something ...
+t_bad:      .res        DBS                                 ;   and <> 0: an error that spoiled it
 ; ---- The open files
 f_refs:     .res        FIDS                                ; The fds on it (0: free)
 f_db:       .res        FIDS                                ; Its database (NONE: none)
@@ -88,6 +96,7 @@ f_base:     .res        FIDS * 4                            ; A text: the offset
                                                             ;   the file's place was as it was first read) ...
 f_end:      .res        FIDS * 4                            ;   and the one after the last read (or question)
 f_ask:      .res        FIDS                                ; <> 0: ask
+f_log:      .res        FIDS                                ; <> 0: a log
 f_draft:    .res        FIDS                                ; Its draft's number, from 1 (0: it isn't open for writing)
 f_fresh:    .res        FIDS                                ; <> 0: a question not read of yet
 f_path:     .res        FIDS * PATH_SIZE
@@ -105,6 +114,7 @@ o_flags:    .res        1                                   ; (r_open: its draft
 o_draft:    .res        1                                   ;   and its number)
 making:     .res        1                                   ; (c_open: <> 0, its file's to be made)
 q_db:       .res        1                                   ;   its database ...
+q_view:     .res        1                                   ;   <> 0: as the change going on has it ...
 q_ncols:    .res        1                                   ;   and a : name's columns
 q_cols:     .res        COLS_MAX
 q_nc:       .res        1                                   ;   its conditions ...
@@ -355,8 +365,29 @@ r_clunk:
             bra         r_ok
 
 @forget:
+            jsr         job_cancel
+            ldx         fid
+            ldy         f_db,X                              ; (What it was changing, and hasn't saved, is undone)
+            cpy         #DBS
+            bcs         :+
+            lda         t_own,Y
+            dec
+            cmp         fid
+            bne         :+
+            sty         db
+            jsr         t_end
+            ldx         fid
+:
             stz         f_refs,X
             stz         f_draft,X
+            lda         f_log,X
+            beq         :+
+            stz         f_log,X
+            lda         f_db,X
+            sta         db
+            jsr         log_close
+            ldx         fid
+:
             lda         #NONE                               ; (Another may have its number)
             cpx         cur_fid
             bne         :+
@@ -450,14 +481,28 @@ r_opens:                                                    ; (Its draft's flags
             beq         :+
             jmp         ro_err
 :
+            ldy         q_kind
+            cpy         #Q_LOG                              ; (Those are only read)
+            bcs         @noperm
+            lda         t_own,X                             ; (Another's changing it)
+            beq         :+
+            lda         q_view
+            bne         :+
+            jmp         t_busy
+
+@noperm:
+            jmp         no_perm
+:
             ldx         q_kind
             lda         #DR_ON | DR_CTL
             cpx         #Q_CTL
             beq         :+
             lda         o_flags
-            cpx         #Q_ROWS                             ; (Many records' values are only read)
+            cpx         #Q_ROWS                             ; (Many records' values are only read, but for a table's, with their keys)
             bne         :+
-            jmp         no_perm
+            jsr         rows_open
+            bne         @noperm
+            lda         #DR_ON
 :
             jsr         d_new
             sta         o_draft
@@ -486,10 +531,17 @@ r_opens:                                                    ; (Its draft's flags
             sta         cur_epoch
             stz         f_fresh,X
             stz         f_ask,X
+            stz         f_log,X
             lda         q_kind
             cmp         #Q_ASK
             bne         :+
             inc         f_ask,X
+:
+            cmp         #Q_LOG
+            bne         :+
+            inc         f_log,X
+            jsr         log_open
+            bcs         @nolog
 :
             jsr         f_pos_at
             ldx         #3
@@ -514,13 +566,54 @@ r_opens:                                                    ; (Its draft's flags
 :
             jsr         q_type
             sta         TASK_INBOX + RQ_PERM
+            lda         q_kind                              ; Many records to be written are a change from now till it's closed
+            cmp         #Q_ROWS
+            bne         :+
+            lda         o_draft
+            beq         :+
+            lda         q_view
+            bne         :+
+            jsr         t_begin
+            bcs         @nolog
+:
             clc
+            rts
+
+@nolog: ; (It's not to be opened after all: .A)
+            pha
+            jsr         @undraft
+            pla
+            ldx         fid
+            stz         f_refs,X
+            stz         f_log,X
+            stz         f_draft,X
+            ldy         #NONE
+            sty         cur_fid
+            sec
             rts
 
 ; .A = what the name is, as a qid type: QT_DIR, or 0 (and Z)
 q_type:
             ldx         q_kind
             lda         kind_type,X
+            rts
+
+; Can the name's many records be written?  OUT: Z = 1 yes: they're all of a table's, and their keys are among the values.  Modifies .A, .X
+rows_open:
+            lda         q_nc
+            bne         @done
+            tax
+:
+            cpx         q_ncols
+            beq         @no
+            lda         q_cols,X
+            beq         @done
+            inx
+            bra         :-
+
+@no:
+            lda         #1
+@done:
             rts
 
 ; .Y = 4 * fid
@@ -595,6 +688,8 @@ f_ready:
             lda         epoch
             sta         cur_epoch
 @here:
+            lda         q_view
+            sta         view
             lda         q_db
             sta         db
             lda         q_kind
@@ -606,7 +701,9 @@ f_ready:
 ; R_STAT
 r_stat:
             jsr         f_ready
-            bcs         @done
+            bcc         :+
+            rts
+:
             ldx         path_at                             ; Its name: the last part of the one it was opened by
             ldy         #0
 :
@@ -643,6 +740,11 @@ r_stat:
             beq         @ready
             cmp         #Q_ROWS
             beq         @ready
+            cmp         #Q_LOG
+            bne         :+
+            jsr         log_len
+            bra         @send
+:
             lda         fid                                 ; (The text was counted, and win has its start)
             sta         w_fid
             bra         @send
@@ -670,6 +772,22 @@ st_send:
 r_read:
             jsr         f_ready
             bcs         @done
+            lda         q_kind
+            cmp         #Q_LOG
+            bne         :+
+            jmp         log_read
+:
+            cmp         #Q_NEW                              ; (Its first read begins it)
+            bne         :+
+            ldx         q_db
+            ldy         t_own,X
+            dey
+            cpy         fid
+            beq         :+
+            jsr         t_new
+            bcs         @done
+            jsr         f_ready
+:
             jsr         q_type
             beq         read_text
             jmp         read_dir
@@ -1649,6 +1767,35 @@ db_file_at:
             pla
             rts
 
+; A transaction's number: four digits
+text_new:
+            lda         db
+            asl
+            tax
+            phx
+            lda         t_num + 1,X
+            jsr         @two
+            plx
+            lda         t_num,X
+            jsr         @two
+            lda         #LF
+            jsr         put
+            clc
+            rts
+
+@two:
+            pha
+            lsr
+            lsr
+            lsr
+            lsr
+            jsr         @digit
+            pla
+            and         #$0F
+@digit:
+            ora         #'0'
+            jmp         put
+
 ; A database's ctl: the commands that would make its tables
 text_ctl:
             stz         tname                               ; (Before the first)
@@ -1908,7 +2055,8 @@ dir_end:
             sec
             rts
 
-; A database: ctl, ask, then its tables
+; A database: ctl, ask, then its tables.  (new, log and a transaction's N aren't listed: whoever copies all there is would begin
+; a transaction, wait for a change that needn't come, and have every record twice)
 dir_db:
             ldx         fid
             ldy         f_has,X
@@ -2203,10 +2351,17 @@ mk_stat:
             lda         #>$124
             sta         st + SR_MODE + 1
             ldx         e_kind
+            cpx         #Q_ROWS
+            bne         :+
+            jsr         rows_open
+            beq         @if
+            ldx         e_kind
+:
             lda         kind_mode,X                         ; What can be written: some always, some if its database can
             beq         @mode
             dec
             beq         @write
+@if:
             ldy         db
             lda         db_ro,Y
             bne         @mode
@@ -2214,6 +2369,7 @@ mk_stat:
             lda         #<$1B6                              ; (rw-rw-rw-)
             sta         st + SR_MODE
 @mode:
+            ldx         e_kind
             lda         kind_type,X
             sta         st + SR_QTYPE
             beq         :+
@@ -2283,13 +2439,30 @@ path_hash:
             FAR2        crc_add
             lda         e_kind
             cmp         #Q_DB
-            bcc         @done
+            bcs         :+
+            rts
+:
             lda         db
             jsr         db_name_at
             jsr         @string
+            lda         view                                ; (A transaction's: its number)
+            beq         :+
+            lda         db
+            asl
+            tax
+            lda         t_num,X
+            FAR2        crc_add
+            lda         db
+            asl
+            tax
+            lda         t_num + 1,X
+            FAR2        crc_add
+:
             lda         e_kind
             cmp         #Q_TABLE
             bcc         @done
+            cmp         #Q_LOG
+            bcs         @done
             lda         #<tb_name
             ldx         #>tb_name
             jsr         @string
@@ -2429,6 +2602,8 @@ no_ent:
 ; there: then q_new <> 0, and rec has its key.  OUT: C = 0; or C = 1, .A =
 ; E_NOENT (nothing's called that), E_INVAL (a column there isn't, an escape that isn't one), or a disk's
 parse:
+            stz         view
+            stz         q_view
             stz         at
             stz         path_at
             stz         q_kind                              ; (Q_ROOT)
@@ -2468,19 +2643,51 @@ parse:
             clc
             rts
 :
+            lda         word
+            cmp         #'9' + 1
+            bcs         @base
+            jsr         t_part                              ; A transaction's number: then what's in its tree
+            bcs         @done
+            jsr         part
+            bcc         @tree
+            clc
+            rts
+
+@base:
+            ldy         #Q_NEW
+            lda         #<s_new
+            ldx         #>s_new
+            jsr         @is
+            beq         @last
+            ldy         #Q_LOG
+            lda         #<s_log
+            ldx         #>s_log
+            jsr         @is
+            beq         @last
+@tree:
+            ldy         #Q_CTL
             lda         #<s_ctl
             ldx         #>s_ctl
-            jsr         is_word
-            bne         :+
-            lda         #Q_CTL
-            bra         @last
-:
+            jsr         @is
+            beq         @last
+            ldy         #Q_ASK
             lda         #<s_ask
             ldx         #>s_ask
+            jsr         @is
+            beq         @last
+            bra         @table
+
+@is: ; (Is word the string at .A/.X?  Z = 1: yes, .A = what was in .Y)
+            phy
             jsr         is_word
-            bne         @table
-            lda         #Q_ASK
-            bra         @last
+            bne         :+
+            pla
+            ldy         #0
+            rts
+:
+            pla
+            lda         #1
+            rts
 
 @table:
             jsr         table_load
@@ -2559,6 +2766,52 @@ parse:
             clc
             rts
 .assert     Q_RECORD = Q_TABLE + 1 .and Q_ROWS = Q_VALUES + 1, error, "parse: the kinds' order"
+
+; Word is the number of database db's transaction?  OUT: C = 0: view, q_view; or C = 1, .A = E_NOENT
+t_part:
+            lda         word
+            cmp         #'0'
+            beq         @no
+            stz         t1                                  ; (Four digits, two to a byte, as t_num's)
+            stz         t2
+            ldy         #0
+@digit:
+            lda         word,Y
+            beq         @end
+            sec
+            sbc         #'0'
+            cmp         #10
+            bcs         @no
+            cpy         #4
+            bcs         @no
+            ldx         #4
+:
+            asl         t1
+            rol         t2
+            dex
+            bne         :-
+            ora         t1
+            sta         t1
+            iny
+            bra         @digit
+
+@end:
+            lda         db
+            asl
+            tax
+            lda         t1
+            cmp         t_num,X
+            bne         @no
+            lda         t2
+            cmp         t_num + 1,X
+            bne         @no
+            inc         view
+            inc         q_view
+            clc
+            rts
+
+@no:
+            jmp         no_ent
 
 ; Word's conditions, if it has an =: added to c_* and q_nc, and wlen = 0.  None: as it was.  OUT: C = 0; or C = 1, .A =
 ; E_INVAL (a column there isn't, a value that isn't one), or E_TOOBIG (too many, or too long)
@@ -3175,8 +3428,8 @@ design_tree:
 
 ; The table called word, of database db: its design in tb_*.  OUT: C = 0; or C = 1, .A = E_NOENT, or a disk's
 table_load:
-            lda         tb_db                               ; It's there already?
-            cmp         db
+            jsr         tb_whose                            ; It's there already?
+            cmp         tb_db
             bne         @load
             lda         tb_epoch
             cmp         epoch
@@ -3291,11 +3544,19 @@ table_load:
 :
             lda         tb_tree                             ; (A table has a tree)
             beq         @bad
-            lda         db
+            jsr         tb_whose
             sta         tb_db
             lda         epoch
             sta         tb_epoch
             clc
+            rts
+
+; .A = what tb_db is for database db's: with bit 7, as the change going on has it.  Modifies nothing else
+tb_whose:
+            lda         view
+            lsr
+            ror
+            ora         db
             rts
 
 ; The table after the one called tname ("" before the first): tname, its design in tb_*.  OUT: C = 0; or C = 1: .A = 0,
@@ -3462,9 +3723,14 @@ ask:
             jsr         f_ready
             bcs         @bad
             lda         q_kind                              ; (A table's, or something in one)
+            cmp         #Q_LOG
+            bcs         :+
             cmp         #Q_TABLE
+            bcs         :++
+:
             lda         #E_NOENT
-            bcc         @bad
+            bra         @bad
+:
             lda         c_n
             sta         TASK_INBOX + RQ_DONE
             clc
@@ -3489,7 +3755,7 @@ ask:
             sec
             rts
 
-; d = the fid's name, .Y = where in it its database's ends: after its /
+; d = the fid's name, .Y = where in it its database's ends (or its transaction's number): after its /
 f_name:
             lda         #<f_path
             ldy         #>f_path
@@ -3502,11 +3768,18 @@ f_name:
             iny
             bra         :-
 :
+@name:
             iny
             lda         (d),Y
             cmp         #'/'
-            bne         :-
+            bne         @name
             iny
+            lda         (d),Y
+            cmp         #'9' + 1
+            bcs         :+
+            cmp         #'0'
+            bcs         @name
+:
             rts
 
 ; The line at lp done, and lp past it
@@ -3732,8 +4005,10 @@ changed:
 
 ; Database db, its name and its file's in place: its file opened.  OUT: C = 0; or C = 1, .A = the error
 db_open:
+            stz         view
             ldx         db
             stz         db_ro,X
+            stz         t_own,X
             stz         db_map,X
             lda         #O_RDWR
             jsr         @open
@@ -3783,6 +4058,7 @@ db_open:
 
 ; Its file made, where there's none: two headers, no trees; then db_open's
 db_make:
+            stz         view
             jsr         db_file_r0
             LDR         r1, st
             jsr         STAT
@@ -3969,10 +4245,11 @@ db_close:
 .rodata
 reqs:       .byte       R_OPEN, R_CREATE, R_READ, R_WRITE, R_CLUNK, R_STAT, R_WSTAT, R_REMOVE, R_FLUSH, R_DUP
 N_REQS      = * - reqs
-reqvec:     .word       r_open, r_create, r_read, r_write, r_clunk, r_stat, r_wstat, r_remove, r_ok, r_dup
-kind_type:  .byte       QT_DIR, 0, QT_DIR, 0, 0, QT_DIR, 0, 0, 0, 0 ; (By Q_*)
-kind_mode:  .byte       0, 1, 0, 2, 1, 2, 2, 2, 0, 0        ; (Can it be written?  1 yes, 2 if its database can)
+reqvec:     .word       r_open, r_create, r_read, r_write, r_clunk, r_stat, r_wstat, r_remove, r_flush, r_dup
+kind_type:  .byte       QT_DIR, 0, QT_DIR, 0, 0, QT_DIR, 0, 0, 0, 0, 0, 0 ; (By Q_*)
+kind_mode:  .byte       0, 1, 0, 2, 1, 2, 2, 2, 0, 0, 0, 0  ; (Can it be written?  1 yes, 2 if its database can)
 textvec:    .word       no_text, text_dbctl, no_text, text_ctl, no_text, no_text, text_record, text_values, text_rows, text_rows
+            .word       no_text, text_new
 n_spec:     .word       0, s_x, s_s                         ; Its namespace's mounts of #f: the spec, and where
 n_at:       .word       s_sd, s_rom, s_sram
 N_NAMES     = (* - n_at) / 2

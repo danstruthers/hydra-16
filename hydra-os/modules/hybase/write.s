@@ -39,8 +39,7 @@ cl:         .res        1                                   ; A cell's length
 db_map:     .res        DBS                                 ; Each database's maps: the first's bank, the second's after it (0:
                                                             ;   not made yet: it's not been changed)
 db_next:    .res        DBS * 2                             ; Where in them to look for a free page from
-db_sroots:  .res        TREES * 2                           ; The database being changed as it was saved: its roots ...
-db_spages:  .res        2                                   ;   and its pages
+db_spages:  .res        DBS * 2                             ; Its file's pages as it was saved
 chg:        .res        1                                   ; <> 0: something has changed since
 mend:       .res        2                                   ; The end of its pages, in a map
 gpages:     .res        2                                   ; The file's pages, once it's grown
@@ -75,6 +74,11 @@ nrc_off:    .res        COLS_MAX                            ;   and its columns'
 n_key:      .res        1                                   ; <> 0: its key is skey's, not the old one's
 npos:       .res        1
 nend:       .res        1
+job_fit:    .res        1                                   ; An index being made (ix_slice; change.s's job)
+job_has:    .res        1
+job_key:    .res        KEY_MAX + 2
+job_n:      .res        1
+job_t:      .res        1
 a_old:      .res        1                                   ; rec_apply: <> 0, there's one now (rec) ...
 a_new:      .res        1                                   ;   and one there will be (nrec)
 ac:         .res        1                                   ;   a column
@@ -1692,24 +1696,16 @@ t_page:
 ; ****************************************************************************
 ; Saves
 
-; A change of database db begins: what it is now is kept, and the way to its disk's sync is there.  OUT: C = 0; or C = 1, .A =
-; the error
+; A change of database db begins: its roots are a second set from here on (view), as they were saved, and the way to its disk's
+; sync is there.  OUT: C = 0; or C = 1, .A = the error
 chg_start:
             stz         chg
+            stz         view
             jsr         roots_at
-            ldy         #TREES * 2 - 1
-:
-            lda         (vp),Y
-            sta         db_sroots,Y
-            dey
-            bpl         :-
-            lda         db
-            asl
-            tax
-            lda         db_pages,X
-            sta         db_spages
-            lda         db_pages + 1,X
-            sta         db_spages + 1
+            MOVR        fp, vp
+            inc         view
+            jsr         roots_copy
+            jsr         pages_kept
             lda         sync_fd
             cmp         #$FF
             bne         @ok
@@ -1724,6 +1720,28 @@ chg_start:
 @ok:
             clc
 @done:
+            rts
+
+; The roots at fp are those of database db as view has it.  Modifies .A, .Y, vp
+roots_copy:
+            jsr         roots_at
+            ldy         #TREES * 2 - 1
+:
+            lda         (fp),Y
+            sta         (vp),Y
+            dey
+            bpl         :-
+            rts
+
+; Database db's file has the pages it has now as it's saved.  Modifies .A, .X
+pages_kept:
+            lda         db
+            asl
+            tax
+            lda         db_pages,X
+            sta         db_spages,X
+            lda         db_pages + 1,X
+            sta         db_spages + 1,X
             rts
 
 ; Is database db on a card?  OUT: C = 0, .A = its disk's letter; C = 1: no (a RAM disk's writes go at once)
@@ -1746,7 +1764,8 @@ on_card:
             rts
 
 ; Database db saved: its changed pages, and sync; then the header that names its new roots, in the other's place, and sync: so it's
-; what it was, whole, until the header's whole.  OUT: C = 0; or C = 1, .A = the error (it's to be undone)
+; what it was, whole, until the header's whole.  Then the roots are everyone's.  OUT: C = 0; or C = 1, .A = the error (it's to be
+; undone)
 db_save:
             lda         chg
             bne         :+
@@ -1775,6 +1794,12 @@ db_save:
             jsr         db_sync
             bcs         @lost
             jsr         hdr_now
+            jsr         roots_at
+            MOVR        fp, vp
+            stz         view
+            jsr         roots_copy
+            inc         view
+            jsr         pages_kept
             jsr         map_first                           ; The pages it let go of are free
             jsr         map_end
             jsr         map_mine
@@ -1943,7 +1968,8 @@ hdr_make:
             bpl         :-
             rts
 
-; Database db as it was when this change began: as it was saved.  Modifies all but db
+; What's been done to database db since it was saved is undone: its pages are free, and its file has those it had.  (Its roots as they
+; were saved are there still.)  Modifies all but db
 db_undo:
             lda         chg
             bne         :+
@@ -1985,19 +2011,12 @@ db_undo:
 
 @roots:
             jsr         map_first
-            jsr         roots_at
-            ldy         #TREES * 2 - 1
-:
-            lda         db_sroots,Y
-            sta         (vp),Y
-            dey
-            bpl         :-
             lda         db
             asl
             tax
-            lda         db_spages
+            lda         db_spages,X
             sta         db_pages,X
-            lda         db_spages + 1
+            lda         db_spages + 1,X
             sta         db_pages + 1,X
             stz         chg
             rts
@@ -2300,15 +2319,40 @@ ix_cell:
             sta         vp + 1
             rts
 
-; The index of column col, just made, filled from the table's records.  OUT: C = 0; or C = 1, .A = the error (E_TOOBIG: a value
-; too long for one)
-ix_fill:
+; Some more of the work on column col's index, whose tree (tb_tree) isn't in the design yet: looked at, if each of the table's records'
+; value has room in one (job_fit <> 0), or put in it.  From the first, or (job_has <> 0) from the one whose key is job_key.  OUT: C = 0:
+; that was the last; or C = 1, .A = E_AGAIN: there are more; or the error (E_TOOBIG: a value too long for one)
+ix_slice:
+            stz         job_n
+            jsr         TICKS
+            sta         job_t
             jsr         table_tree
+            lda         job_has
+            bne         @on
             jsr         t_first
+            bra         @record
+
+@on:
+            ldy         #KEY_MAX + 1
+:
+            lda         job_key,Y
+            sta         skey,Y
+            dey
+            bpl         :-
+            jsr         t_find
 @record:
-            bcs         @done
+            bcs         @failed
             jsr         rec_load
             bcs         @end
+            lda         job_n                               ; (One at least)
+            beq         :+
+            jsr         TICKS
+            sec
+            sbc         job_t
+            cmp         #IX_TICKS
+            bcs         @part
+:
+            inc         job_n
             ldx         col
             ldy         rc_off,X
             beq         @next
@@ -2324,14 +2368,34 @@ ix_fill:
             jsr         key_most
             cmp         t2                                  ; (ix_cell's: the value's bytes)
             bcc         @big
+            lda         job_fit
+            bne         :+
             LDR         nc, skey
             jsr         t_put
-            bcs         @done
+            bcs         @failed
+:
             jsr         ix_rest
             jsr         table_tree
 @next:
             jsr         t_next
             bra         @record
+
+@failed:
+            rts
+
+@part: ; This one's the next to be done
+            LDR         vp, rec + RC_VALUES
+            jsr         key_cell
+:
+            lda         skey - 1,Y
+            sta         job_key - 1,Y
+            dey
+            bne         :-
+            lda         #1
+            sta         job_has
+            lda         #E_AGAIN
+            sec
+            rts
 
 @end:
             cmp         #1                                  ; (.A = 0: that was the last)

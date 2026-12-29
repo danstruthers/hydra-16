@@ -15,6 +15,7 @@ DEPTH_MAX       = 8                                         ; A tree's levels: m
 CONDS_MAX       = 16                                        ; A name's conditions ...
 BOUNDS          = 512                                       ;   and all their values' bytes
 LAST_SIZE       = 2 * (KEY_MAX + 1)                         ; An index's cell: a value and a key
+IX_TICKS        = 12                                        ; An index is made so long at a time (60 ms)
 LOOKS           = 128                                       ; What a request may look at: so many records ...
 PAGE_LOOKS      = 8                                         ;   a page read from the file being so many (16 pages)
 
@@ -32,6 +33,8 @@ Q_RECORD        = 6                                         ; /NAME/TABLE/KEY
 Q_VALUES        = 7                                         ; /NAME/TABLE/KEY:COLUMN,...
 Q_ROWS          = 8                                         ; /NAME/TABLE/COLUMN=VALUE:COLUMN,...: many records' values
 Q_KEYS          = 9                                         ; (A folder asked for on ask: its keys, a line each)
+Q_LOG           = 10                                        ; /NAME/log
+Q_NEW           = 11                                        ; /NAME/new
 
 RO_DISK         = 1                                         ; db_ro: its file can't be written ...
 RO_LOST         = 2                                         ;   or a header wasn't, for certain: not until it's opened again
@@ -94,7 +97,9 @@ KIND_NUMBER     = 1
 .global     db_fd, db_pages, db_gen, db_roots, db_ro, db_stat
 .global     kinds, skey, rec, rc_off, win
 .global     cache_bank, cache_n, looks
-.global     tb_n, tb_kind, tb_tree
+.global     tb_n, tb_kind, tb_tree, tb_name, f_log, f_has, f_pos, f_end, f_pos_at, win, w_fid, left, ename, elen, key_name
+.global     log_open, log_close, log_put, log_drop, log_table, log_saved, log_undone, log_read, log_len
+.global     view, t_own, t_num, t_bad, t_chg
 .global     q_nc, c_col, c_flags, c_llo, c_lhi, c_hlo, c_hhi
 .global     a_has, last, last_n
 .global     num_bank, num_mod, math_mod
@@ -106,7 +111,7 @@ KIND_NUMBER     = 1
 .global     s_table, s_index, s_text, s_number
 
 ; ---- change.s's, for hybase.s
-.global     d_new, d_number, d_fid, d_write, d_close, map_free, no_perm, ro_err, r_remove, r_wstat
+.global     rec_new, ix_slice, job_fit, job_has, job_cancel, r_flush, d_new, d_number, d_fid, d_write, d_close, map_free, no_perm, ro_err, r_remove, r_wstat, t_begin, t_new, t_end, t_busy
 
 ; ---- The second bank's routines (pages.s): FAR2's
 .global     pg_reset, hdr_load, t_find, t_first, t_next, t_cell, rec_load, val_size, crc_start, crc_add
@@ -119,4 +124,4 @@ KIND_NUMBER     = 1
 
 ; ---- write.s's
 .global     map_clear, chg_start, db_new, db_save, db_undo, t_pages, t_put, t_del, nrec_make, rec_apply, ix_fill
-.global     db_map, t_act, nc, nc_n, nrec, n_key, a_old, a_new
+.global     db_map, t_act, nc, nc_n, nrec, n_key, a_old, a_new, chg, db_spages

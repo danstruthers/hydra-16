@@ -7,7 +7,11 @@
 ; programs that each write other columns of one both have theirs.  A line that's wrong is its write's error, and then the
 ; close changes nothing.  A database's ctl does each line as it comes, a save each.
 ;
-; What's done to the file is between chg_begin and chg_end, which saves it, or puts it back as it was.
+; What's done to the file is between chg_begin and chg_end, which saves it, or puts it back as it was.  A database being changed has
+; two sets of roots: those it was saved with, which everyone reads by, and the change's (view).  So a change can go on from one
+; request to another.  It has a holder then (t_own: a file), and nobody else can change the database: a transaction's is the
+; file new, and its tree is NAME/N/.  What's changed there isn't saved until a line, save, to its ctl; and it's all undone as new is
+; closed.  A file of many records' values, written (d_row), is one too, which saves as it's closed.
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -33,24 +37,39 @@ v_k:        .res        1                                   ;   and which it is
 v_old:      .res        1                                   ; (d_put: the bytes of the one that was there)
 wat:        .res        1                                   ; A place in word
 cmd:        .res        1
+job_db:     .res        1                                   ; An index being made: its database + 1 (0: none is) ...
+job_fid:    .res        1                                   ;   the ctl's file ...
+job_client: .res        1                                   ;   whose write it is ...
+job_done:   .res        2                                   ;   how much of that was done with the line that began it ...
+job_name:   .res        16                                  ;   the table ...
+job_col:    .res        1
+job_tree:   .res        1                                   ;   and the index's tree
+t_last:     .res        2                                   ; The last transaction's number: four digits, two to a byte
 
 .code
 ; ****************************************************************************
 ; A change
 
 ; Database db is to be changed: its maps made, if this is the first.  OUT: C = 0, .A <> 0 (and Z): they were, so what parse and
-; f_ready found is gone (ask them again); or C = 1, .A = the error (E_ROFS, E_IO)
+; f_ready found is gone (ask them again); or C = 1, .A = the error (E_ROFS, E_IO, E_BUSY: another's changing it; or what spoiled the
+; transaction)
 chg_begin:
             ldx         db
             lda         db_ro,X
             beq         :+
             jmp         ro_err
 :
+            lda         t_own,X
+            bne         chg_held
+; As chg_begin, for a database nobody's changing
+chg_new:
+            ldx         db
             lda         db_map,X
             beq         @first
             FAR2        chg_start
             bcs         @done
             lda         #0
+@done:
             rts
 
 @first:
@@ -59,7 +78,24 @@ chg_begin:
             FAR2        chg_start
             bcs         @done
             lda         #1
-@done:
+            rts
+
+; (It has a holder: is it this one?)
+chg_held:
+            lda         view
+            beq         t_busy
+            jsr         job_on
+            beq         t_busy
+            lda         t_bad,X
+            cmp         #1
+            bcs         :+
+            stz         chg                                 ; (.A = 0)
+:
+            rts
+
+t_busy:
+            lda         #E_BUSY
+            sec
             rts
 
 ; The error of a database whose db_ro is .A.  OUT: C = 1
@@ -74,12 +110,68 @@ ro_err:
             sec
             rts
 
-; The change is done: saved.  Or (C = 1, .A = the error) it isn't, or can't be saved: as it was.  OUT: C, .A
+; The change is done: saved (its holder's isn't yet).  Or (C = 1, .A = the error) it isn't, or can't be saved: as it was; a holder's
+; can't be put back alone, so if it had begun, no more can be done to it.  OUT: C, .A
 chg_end:
+            php
+            ldx         db
+            ldy         t_own,X
+            beq         :+
+            plp
+            jsr         chg_kept
+            php
+            pha
+            jsr         changed
+            pla
+            plp
+            rts
+:
+            plp
             bcs         @undo
             FAR2        db_save
             bcs         @undo
-            jsr         TIME                                ; Its file's time
+            jsr         db_timed
+            jsr         log_saved
+            stz         view
+            jsr         changed
+            clc
+            rts
+
+@undo:
+            pha
+            FAR2        db_undo
+            jsr         log_undone
+            stz         view
+            jsr         changed
+            pla
+            sec
+            rts
+
+; As chg_end, for a holder's change that leaves the tables' designs as they were
+chg_kept:
+            jsr         chg_did
+            bcc         :+
+            ldy         chg
+            beq         :+
+            sta         t_bad,X
+:
+            rts
+
+; The holder of database db has changed something, if chg says so.  Keeps .A and C.  OUT: .X = db
+chg_did:
+            php
+            pha
+            ldx         db
+            lda         chg
+            ora         t_chg,X
+            sta         t_chg,X
+            pla
+            plp
+            rts
+
+; Database db's file's time is now.  Modifies all
+db_timed:
+            jsr         TIME
             lda         db
             asl
             asl
@@ -94,18 +186,303 @@ chg_end:
             inx
             cpx         #4
             bne         :-
+            rts
+.assert     r1 = r0 + 2, error, "db_timed: TIME's r0 and r1"
+
+; ****************************************************************************
+; Changes that go on: a transaction
+
+; The fid (new's) begins a transaction of database db: its number is the next.  OUT: C = 0; or C = 1, .A = the
+; error (E_BUSY: there's one, or a record's being written)
+t_new:
+            jsr         t_begin
+            bcs         @done
+            sed                                             ; (Four digits)
+            clc
+            lda         t_last
+            adc         #1
+            sta         t_last
+            lda         t_last + 1
+            adc         #0
+            sta         t_last + 1
+            cld
+            cmp         #$10                                ; (1000 to 9999: so new's length is always the same)
+            bcs         :+
+            lda         #$10
+            sta         t_last + 1
+:
+            lda         db
+            asl
+            tax
+            lda         t_last
+            sta         t_num,X
+            lda         t_last + 1
+            sta         t_num + 1,X
+            clc
+@done:
+            rts
+
+; The fid is the one that changes database db from now on.  OUT: C = 0; or C = 1, .A = the error.  What parse found is gone
+t_begin:
+            ldx         db
+            lda         db_ro,X
+            beq         :+
+            jmp         ro_err
+:
+            lda         t_own,X
+            bne         :+
+            jsr         db_writing
+            bcc         :++
+:
+            jmp         t_busy
+:
+            jsr         chg_new
+            bcs         @no
+            ldx         db
+            lda         fid
+            inc
+            sta         t_own,X
+            stz         t_bad,X
+            stz         t_chg,X
+            stz         view
             jsr         changed
             clc
             rts
 
-@undo:
-            pha
-            FAR2        db_undo
-            jsr         changed
-            pla
+@no:
+            stz         view
             sec
             rts
-.assert     r1 = r0 + 2, error, "chg_end: TIME's r0 and r1"
+
+; What the holder of database db has done and not saved is undone, and it's anybody's to change.  Modifies all but db
+t_end:
+            jsr         job_on                              ; (An index being made in it too)
+            bne         :+
+            stz         job_db
+:
+            ldx         db
+            lda         t_chg,X
+            ora         t_bad,X
+            beq         :+
+            sta         chg
+            FAR2        db_undo
+            jsr         log_undone
+:
+            ldx         db
+            stz         t_own,X
+            txa
+            asl
+            tax
+            stz         t_num,X
+            stz         t_num + 1,X
+            stz         view
+            jmp         changed
+
+; ---- An index being made: a slice at each asking of the write that began it (E_AGAIN: the kernel asks again), so others are answered
+; between two.  They see what was saved, and in its transaction, a table without it: it's in the design at the end
+
+; Is there one in database db?  OUT: Z = 1 yes.  Modifies .A
+job_on:
+            lda         job_db
+            dec
+            cmp         db
+            rts
+
+; A slice.  OUT: C = 0: it's made (and saved, if it wasn't in a transaction); or C = 1, .A = E_AGAIN: there's more to do; or the error,
+; and it won't be
+job_run:
+            ldx         job_db
+            dex
+            stx         db
+            lda         #1
+            sta         view
+            ldx         #$FF
+:
+            inx
+            lda         job_name,X
+            sta         word,X
+            bne         :-
+            stx         wlen
+            stz         chg
+            jsr         table_load
+            bcs         @bad
+            ldx         job_col
+            stx         col
+            lda         job_tree
+            sta         tb_tree,X
+            FAR2        ix_slice
+            jsr         chg_did
+            bcs         @part
+            lda         job_fit
+            bne         @fits
+            jsr         design_put
+            jsr         chg_did
+            bcs         @bad
+            stz         job_db
+            jsr         @alone
+            beq         :+
+            clc                                             ; (A transaction's: it isn't saved yet)
+            bra         @changed
+:
+            jsr         t_save
+@ended: ; (C, .A: what it came to)
+            php
+            pha
+            jsr         t_end
+            pla
+            plp
+            rts
+
+@fits: ; They all do: now it's made, from the first
+            stz         job_fit
+            stz         job_has
+            lda         #E_AGAIN
+            bra         @more
+
+@part:
+            cmp         #E_AGAIN
+            bne         @bad
+@more:
+            sec
+@changed:
+            php
+            pha
+            stz         view
+            jsr         changed
+            pla
+            plp
+            rts
+
+@bad:
+            pha
+            jsr         job_drop
+            jsr         @alone
+            beq         :+
+            pla
+            sec
+            bra         @changed
+:
+            pla
+            sec
+            bra         @ended
+
+@alone: ; (Z = 1: its ctl's file is the holder)
+            ldx         db
+            lda         t_own,X
+            dec
+            cmp         job_fid
+            rts
+
+; It's given up, error .A.  A transaction in which some of it's done is spoiled.  Modifies .A, .X
+job_drop:
+            ldx         job_db
+            stz         job_db
+            dex
+            ldy         job_fit
+            bne         :+
+            sta         t_bad,X
+:
+            rts
+
+; The fid's closed, or its write given up (r_flush): so's the index it was making.  Modifies .A, .X, .Y
+job_cancel:
+            lda         job_db
+            beq         :+
+            lda         job_fid
+            cmp         fid
+            bne         :+
+            lda         #E_INTR
+            jmp         job_drop
+:
+            rts
+
+; R_FLUSH: the client has given up waiting
+r_flush:
+            lda         job_db
+            beq         @ok
+            lda         job_client
+            cmp         TASK_INBOX + RQ_CLIENT
+            bne         @ok
+            lda         job_fid
+            cmp         fid
+            bne         @ok
+            ldx         job_db
+            dex
+            stx         db
+            jsr         job_cancel
+            ldx         db
+            lda         t_own,X
+            dec
+            cmp         fid
+            bne         @ok
+            jsr         t_end
+@ok:
+            lda         #0
+            clc
+            rts
+
+; What the holder of database db has done is saved.  OUT: C = 0; or C = 1, .A = the error
+t_save:
+            ldx         db
+            lda         t_bad,X
+            cmp         #1
+            bcs         @done
+            lda         t_chg,X
+            beq         @done                               ; (C = 0)
+            sta         chg
+            lda         #1
+            sta         view
+            FAR2        db_save
+            ldx         db
+            bcs         @bad
+            stz         t_chg,X
+            jsr         db_timed
+            jsr         log_saved
+            jsr         changed
+            clc
+@done:
+            rts
+
+@bad:
+            sta         t_bad,X
+            rts
+
+; Is a record of database db's being written, or many?  OUT: C = 1 yes.  Modifies .A, .X
+db_writing:
+            lda         dp
+            pha
+            lda         dp + 1
+            pha
+            ldx         #FIDS - 1
+@file:
+            cpx         fid                                 ; (Not the one that asks)
+            beq         @next
+            lda         f_db,X
+            cmp         db
+            bne         @next
+            lda         f_refs,X
+            beq         @next
+            lda         f_draft,X
+            beq         @next
+            phx
+            jsr         d_number
+            plx
+            lda         (dp)
+            and         #DR_CTL
+            beq         @yes                                ; (C = ?)
+@next:
+            dex
+            bpl         @file
+            clc
+            bra         :+
+@yes:
+            sec
+:
+            pla
+            sta         dp + 1
+            pla
+            sta         dp
+            rts
 
 ; Database db's maps: every page of its trees.  OUT: C = 0; or C = 1, .A = the error (E_NOMEM; E_IO: it's damaged)
 map_make:
@@ -260,6 +637,29 @@ d_write:
             rts
 :
             MOVR        d_left, TASK_INBOX + RQ_COUNT
+            lda         job_db                              ; An index that a line of it began?
+            beq         @piece
+            lda         job_fid
+            cmp         fid
+            bne         @piece
+            lda         job_client
+            cmp         TASK_INBOX + RQ_CLIENT
+            beq         :+
+            jmp         k_busy                              ; (Another's write)
+:
+            jsr         job_run
+            bcc         :+
+            jmp         @job
+:
+            jsr         d_fid
+            sec                                             ; Made: then what comes after that line
+            lda         TASK_INBOX + RQ_COUNT
+            sbc         job_done
+            sta         d_left
+            lda         TASK_INBOX + RQ_COUNT + 1
+            sbc         job_done + 1
+            sta         d_left + 1
+            MOVR        TASK_INBOX + RQ_DONE, job_done
 @piece:
             lda         d_left
             ldx         d_left + 1
@@ -267,7 +667,10 @@ d_write:
             lda         #$FF
 :
             tax
-            beq         @ok
+            bne         :+
+            clc
+            rts
+:
             sta         c_n
             sta         r2
             stz         r2 + 1
@@ -308,14 +711,41 @@ d_write:
 @bad:
             jmp         d_wrong
 
+@job: ; (.A: E_AGAIN, or the error)
+            cmp         #E_AGAIN
+            bne         @bad
+            inc         TASK_EVENT                          ; (It's asked again at once, after whoever else is waiting)
+            sec
+            rts
+
+@began: ; So much was done, with the line that began it: it's all there again when it's asked again
+            clc
+            lda         TASK_INBOX + RQ_DONE
+            adc         d_i
+            sta         job_done
+            lda         TASK_INBOX + RQ_DONE + 1
+            adc         #0
+            sta         job_done + 1
+            sec
+            lda         job_done
+            sbc         c_n
+            sta         job_done
+            bcs         :+
+            dec         job_done + 1
+:
+            stz         TASK_INBOX + RQ_DONE
+            stz         TASK_INBOX + RQ_DONE + 1
+            lda         TASK_INBOX + RQ_CLIENT
+            sta         job_client
+            lda         #E_AGAIN
+            bra         @job
+
 @line:
             jsr         d_line
             bcc         @byte
+            cmp         #E_AGAIN
+            beq         @began
             bra         @bad
-
-@ok:
-            clc
-            rts
 
 ; The draft at dp is wrong: error .A.  A ctl's isn't: that line, or what there's of it, is all that's lost.  OUT: C = 1, .A
 d_wrong:
@@ -437,16 +867,21 @@ d_line:
             lda         (dp)
             and         #DR_CTL
             beq         :+
-            ldx         fid
-            lda         f_db,X
-            sta         db
+            jsr         f_ready
+            bcs         @done
             jmp         ctl_line
 :
             jsr         f_ready
             bcs         @done
             lda         q_kind
             cmp         #Q_VALUES
-            beq         d_values
+            bne         :+
+            jmp         d_values
+:
+            cmp         #Q_ROWS
+            bne         :+
+            jmp         d_row
+:
             lda         d_len                               ; (An empty line: nothing)
             ora         d_len + 1
             beq         @ok
@@ -576,9 +1011,176 @@ d_values:
             bne         @bad
             bra         @ok
 
+; A line of TABLE/:COLUMN,...'s (d_values'): a record's values, its key's among them.  It's put in the table: made, if there's none of
+; that key; else its other columns stay.  It's not saved: it's a transaction's, or it is as the file closes, with all the others.
+; OUT: C = 0; or C = 1, .A = the error, and this line's not done
+d_row:
+            lda         d_len                               ; (An empty line: nothing)
+            ora         d_len + 1
+            bne         :+
+            clc
+            rts
+:
+            lda         #1                                  ; (Its holder's)
+            sta         view
+            ldx         db
+            lda         t_bad,X
+            beq         :+
+            sec
+            rts
+:
+            jsr         job_on
+            bne         :+
+            jmp         k_busy
+:
+            lda         lp
+            pha
+            lda         lp + 1
+            pha
+            lda         d_len
+            pha
+            lda         d_len + 1
+            pha
+            jsr         @key
+            plx
+            stx         d_len + 1
+            plx
+            stx         d_len
+            plx
+            stx         lp + 1
+            plx
+            stx         lp
+            bcs         @done
+            FAR2        table_tree
+            FAR2        t_find
+            bcs         @done
+            lda         eq
+            beq         @new
+            FAR2        rec_load
+            bcs         @done
+            lda         #1
+            bra         @has
+
+@new:
+            jsr         rec_new
+            lda         #0
+@has:
+            pha
+            lda         (dp)                                ; The draft without what the last line had
+            and         #<~DR_LINE
+            sta         (dp)
+            lda         #0
+            ldy         #D_VN
+            sta         (dp),Y
+            ldy         #D_OFF + COLS_MAX - 1
+:
+            sta         (dp),Y
+            dey
+            cpy         #D_OFF
+            bcs         :-
+            jsr         d_values
+            plx
+            bcs         @done
+            stx         a_old
+            stz         n_key
+            stz         chg
+            jsr         rec_put
+            bcs         :+
+            jsr         log_put
+            clc
+:
+            ldx         #NONE                               ; (What's been made of an answer isn't one any more)
+            stx         w_fid
+            jmp         chg_kept
+
+@done:
+            rts
+
+@bad:
+            lda         #E_INVAL
+            sec
+            rts
+
+; Skey = the key's value in the line
+@key:
+            ldx         #0
+:
+            lda         q_cols,X
+            beq         @skip
+            inx
+            bra         :-
+
+@tab:
+            lda         (lp)                                ; On to its place
+            beq         @bad
+            inc         lp
+            bne         :+
+            inc         lp + 1
+:
+            cmp         #TAB
+            bne         @tab
+            dex
+@skip:
+            txa
+            bne         @tab
+            MOVR        d, lp                               ; To its end
+            stz         d_len
+            stz         d_len + 1
+@char:
+            lda         (d)
+            beq         @end
+            cmp         #TAB
+            beq         @end
+            inc         d
+            bne         :+
+            inc         d + 1
+:
+            inc         d_len
+            bne         @char
+            inc         d_len + 1
+            bra         @char
+
+@end:
+            lda         d_len                               ; (There's no record without one)
+            ora         d_len + 1
+            beq         @bad
+            stz         col
+            jsr         v_read
+            bcs         @done
+            lda         tb_kind                             ; (KEY_MAX, and a text's length)
+            cmp         #KIND_NUMBER
+            lda         #KEY_MAX + 2
+            bcc         :+
+            dec
+:
+            cmp         vsize
+            beq         @big
+            bcc         @big
+            ldy         vsize
+:
+            lda         vbuf - 1,Y
+            sta         skey - 1,Y
+            dey
+            bne         :-
+            clc
+            rts
+
+@big:
+            lda         #E_TOOBIG
+            sec
+            rts
+
 ; Vbuf, vsize = the value that the text at lp, d_len long, is for column col; no text is nothing.  The key's must be the
 ; record's own.  OUT: C = 0; or C = 1, .A = E_INVAL, E_TOOBIG
 v_take:
+            jsr         v_read
+            bcs         :+
+            jmp         v_fits
+:
+            rts
+
+; Vbuf, vsize = it, whatever it's to be
+v_read:
             lda         d_len
             ora         d_len + 1
             bne         :+
@@ -670,6 +1272,11 @@ v_take:
 
 @sized:
             sta         vsize
+            clc
+            rts
+
+; Is it right for column col?
+v_fits:
             ldx         col
             beq         @key
             lda         tb_tree,X                           ; With an index it's a key's length at most
@@ -685,6 +1292,16 @@ v_take:
             bcc         @big
 @ok:
             clc
+            rts
+
+@big:
+            lda         #E_TOOBIG
+            sec
+            rts
+
+@bad:
+            lda         #E_INVAL
+            sec
             rts
 
 @key:
@@ -835,19 +1452,36 @@ d_close:
             lda         (dp),Y
             iny
             ora         (dp),Y
-            beq         :+
+            beq         :++
             jsr         d_line
-            bcs         @done
+            bcc         :++
+:
+            cmp         #E_AGAIN                            ; (An index: nobody asks again for a close, so it's made here and now)
+            bne         @done
+            jsr         job_run
+            bcs         :-
+            jsr         d_fid
 :
             lda         (dp)
             and         #DR_CTL
             bne         @ok
+            ldx         fid                                 ; Many records, not in a transaction: they're saved now
+            ldy         f_db,X
+            lda         t_own,Y
+            dec
+            cmp         fid
+            bne         :+
+            sty         db
+            jmp         t_save
+:
             lda         (dp)
             and         #DR_LINE | DR_WHOLE
             beq         @ok                                 ; (Nothing written: as it was)
             jsr         f_ready
             bcs         @done
             lda         q_kind
+            cmp         #Q_ROWS                             ; (A transaction's: each was done)
+            beq         @ok
             cmp         #Q_VALUES
             bne         @save
             lda         (dp)
@@ -871,6 +1505,9 @@ d_close:
             eor         #1
             sta         a_old
             jsr         rec_put
+            bcs         @end
+            jsr         log_put
+            clc
 @end:
             jmp         chg_end
 
@@ -914,6 +1551,9 @@ r_remove:
             sta         a_old
             stz         a_new
             FAR2        rec_apply
+            bcs         @end
+            jsr         log_drop
+            clc
 @end:
             jsr         chg_end
 @done:
@@ -964,6 +1604,19 @@ r_wstat:
             inc         n_key
 @put:
             jsr         rec_put
+            bcs         @end
+            lda         n_key
+            beq         :++
+            jsr         log_drop
+            ldx         #0                                  ; (The new name's the new record's)
+:
+            lda         nrec,X
+            sta         rec,X
+            inx
+            bne         :-
+:
+            jsr         log_put
+            clc
 @end:
             jsr         chg_end
             bcs         @done
@@ -1067,20 +1720,56 @@ ctl_line:
             rts                                             ; (C = 1)
 
 @is:
+            ldx         cmd
+            cpx         #C_SAVE
+            beq         ctl_save
             jsr         chg_begin
             bcs         :+
             ldx         cmd
             jsr         @go
-            jmp         chg_end
+            bcc         :++
+            cmp         #E_AGAIN
+            beq         @job
 :
+            sec
+:
+            jmp         chg_end
+
+; An index's to be made, a slice at a time (job_run).  Not in a transaction, its ctl's file is the change's holder till it's made
+@job:
+            ldx         db
+            lda         t_own,X
+            bne         :+
+            lda         fid
+            inc
+            sta         t_own,X
+            stz         t_bad,X
+            stz         t_chg,X
+:
+            jsr         changed
+            lda         #E_AGAIN
+            sec
             rts
 
 @go:
             jmp         (cmdvec,X)
 
+; save: a transaction's
+ctl_save:
+            jsr         ctl_done
+            bcs         ctl_no
+            lda         view
+            beq         ctl_bad
+            jsr         job_on
+            bne         :+
+            jmp         k_busy
+:
+            jmp         t_save
+
 ctl_bad:
             lda         #E_INVAL
             sec
+ctl_no:
             rts
 
 ; Nothing more in the line?  OUT: C = 0; or C = 1, .A = E_INVAL
@@ -1177,20 +1866,40 @@ k_index:
             beq         @there
             lda         tb_tree,X
             bne         @there
-            phx
-            jsr         tree_free
-            plx
-            bcs         @done
+            lda         job_db                              ; (One at a time, whosever they are)
+            bne         k_busy
             stx         col
-            sta         tb_tree,X
-            jsr         design_put
+            jsr         tree_free
             bcs         @done
-            FAR2        ix_fill
+            sta         job_tree
+            lda         col
+            sta         job_col
+            ldx         #NAME_MAX
+:
+            lda         tb_name,X
+            sta         job_name,X
+            dex
+            bpl         :-
+            ldx         db                                  ; In a transaction it's looked at first, if it can be: a value too long can't be found half way (there's no undoing that alone)
+            lda         t_own,X
+            sta         job_fit
+            stz         job_has
+            lda         fid
+            sta         job_fid
+            inx
+            stx         job_db
+            lda         #E_AGAIN
+            sec
 @done:
             rts
 
 @there:
             lda         #E_EXIST
+            sec
+            rts
+
+k_busy:
+            lda         #E_BUSY
             sec
             rts
 
@@ -1227,36 +1936,8 @@ k_drop:
             rts
 
 @table:
-            ldx         #FIDS - 1                           ; (Not with a record of its database's being written: it might
-:                                                           ;   be one of its, and another table have its name by then)
-            lda         f_db,X
-            cmp         db
-            bne         @next
-            lda         f_refs,X
-            beq         @next
-            lda         f_draft,X
-            beq         @next
-            phx
-            dec
-            tax
-            lda         dp
-            pha
-            lda         dp + 1
-            pha
-            jsr         d_at
-            lda         (dp)
-            tay
-            pla
-            sta         dp + 1
-            pla
-            sta         dp
-            plx
-            tya
-            and         #DR_CTL
-            beq         @busy
-@next:
-            dex
-            bpl         :-
+            jsr         db_writing                          ; (Not with a record of its database's being written: it might
+            bcs         @busy                               ;   be one of its, and another table have its name by then)
             jsr         table_pages
             bcs         @done
             stz         col
@@ -1269,6 +1950,7 @@ k_drop:
             lda         col
             cmp         tb_n
             bcc         @column
+            jsr         log_table
             clc
             rts
 
@@ -1520,8 +2202,10 @@ d_lo:       .repeat     DRAFTS, I
 d_hi:       .repeat     DRAFTS, I
             .byte       >(drafts + I * D_SIZE)
             .endrepeat
-s_cmds:     .word       s_table, s_column, s_index, s_drop
+s_cmds:     .word       s_table, s_column, s_index, s_drop, s_save
 N_CMDS      = (* - s_cmds) / 2
+C_SAVE      = 4 * 2                                         ; (Not a change: ctl_save's)
 cmdvec:     .word       k_table, k_column, k_index, k_drop
 s_column:   .byte       "column", 0
 s_drop:     .byte       "drop", 0
+s_save:     .byte       "save", 0

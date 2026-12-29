@@ -59,19 +59,20 @@ several writers at the same moment (one at a time).
     school/                          a database
         ctl                          reads as the commands that would make its tables; takes the same commands
         log                          each change, as it's saved
-        new                          a transaction begun: reads as its number
+        new                          a transaction begun: reads as its number (this and log aren't listed)
         ask                          questions on a file kept open
         students/                    a table
             ann                      a record
             bob
-        3/                           transaction 3, for as long as new is open: the whole tree again
+        1003/                        transaction 1003, for as long as new is open: the whole tree again
 ```
 
 * A table's name starts with a letter and isn't `ctl`, `log`, `new` or `ask`, so it can't be taken for a transaction or
   for one of the files.  `/db`'s databases follow the same rule.  After the letter come letters, digits, `_` and `-`, 15
   characters in all; so with a column's name.  A table has 32 columns at most.
 * **A table's folder lists its records and nothing else**, each once, in the order of their keys.  Questions can be
-  opened but aren't listed, so `ls`, `tar` and `walk` see each record once.
+  opened but aren't listed, so `ls`, `tar` and `walk` see each record once.  Nor (*as built*) are `new`, `log` and a transaction's
+  folder: `cp -r` or `grep -r` would begin a transaction, and wait for ever at the log.
 * `mount '#h' /n/x school` puts one database alone anywhere: the mount's spec is the database's name, so that name is 8
   characters at most.
 * **`ctl` reads as commands**, as `/proc/N/ns` does: `cat /db/school/ctl` is a copy of the design, and written to an
@@ -205,7 +206,7 @@ In `:` files the columns have tabs between them and no names; a column with noth
 | Change one value | Open `ann:grade` to write, write `97`, close | |
 | Change its key | Rename it (`WSTAT`) | One there already: `E_EXIST` |
 | Remove it | `REMOVE` | A question's folder can't be removed: `E_PERM` |
-| Add many | Open `students/:name,grade` to write, a line each, close | Best inside a transaction: one save |
+| Add many | Open `students/:name,grade` to write, a line each, close | One save, or none if a line's wrong: a transaction of its own |
 
 * **Each line is checked as it's written** (`E_INVAL`: no such column, or not a number), and **the change is saved at the
   close**, so the close can fail too (a full disk).  The languages and the tools already report a close's error.
@@ -226,30 +227,37 @@ In `:` files the columns have tabs between them and no names; a column with noth
 <a id="txn"></a>
 ### **7. Transactions**
 
-1. Open `/db/school/new` and read it: `3`.
-2. `/db/school/3/` is the tree as it was then, yours to change.  Others go on seeing `/db/school/` as it was.
-3. Write `save` to `/db/school/3/ctl`, and all of it is the database at once.
+1. Open `/db/school/new` and read it: `1003`.  (*As built*: reading it begins it, so a look at its stat record doesn't; the numbers have
+   four digits, 1000 to 9999, so its length is always 5.)
+2. `/db/school/1003/` is the tree as it was then, yours to change.  Others go on seeing `/db/school/` as it was.
+3. Write `save` to `/db/school/1003/ctl`, and all of it is the database at once.
 4. Close `new`.  Without a `save`, the changes are gone.
 
 * **A crash undoes it**: the kernel closes a dead program's files, `new` among them.  That needs no code in HyBase but the
   close's.
 * **One at a time**: another open of `new` is `E_BUSY`.  Readers are never held up.
 * **After a `save`** the transaction goes on, from what was saved.
-* **For a program that knows nothing of it**: bind `/db/school/3` over `/db/school`, and run it.  Its namespace has the
+* **For a program that knows nothing of it**: bind `/db/school/1003` over `/db/school`, and run it.  Its namespace has the
   private tree, and everyone else's has the real one (*tried*, with folders: the program saw 50, and the same program
   outside saw 97).  `save` is then written to `/db/school/ctl`, which is the transaction's there.
 * **Any size**: its new pages can go to the disk before the save, since nothing names them until then.
+* **How** (*as built*): each database has two sets of roots, the saved ones and those of the change that's going on, and a file that holds that
+  change.  `new` is such a file; so is `TABLE/:COLUMN,...` being written, which saves at its close, and a `ctl` whose `index` is being made.
+  The cache needs nothing more: a page's number means one thing for as long as somebody can see it.
+* **A change that fails in its middle spoils it** (a full disk, a card's error), since one change can't be undone alone: the rest of its
+  changes, and `save`, give that error.  A line that's wrong is known before anything changes, and spoils nothing.
 
 ---
 
 <a id="log"></a>
 ### **8. `log`: what changed**
 
-Each save adds a line for each record it changed, `put students ann` or `drop students bob`.  A read gives the lines since the
+Each save adds a line for each record it changed, `put students ann` or `drop students bob` (a rename is both; `drop students`, the table).  A read gives the lines since the
 file was opened, and waits for the next (`E_AGAIN` to the kernel, and the driver's event count goes up at a save).  So it
 works with what's there: `FD_WAIT`, HyBASIC's `ON INPUT(#n)`, hylang's `(on f :ready ...)`, HyForth's events.
 
-The lines are kept in a RAM bank, the last 8K.  A reader that falls further behind gets the line `lost`, and should read
+The lines are kept in a RAM bank, the last 8K, taken as the log is first opened.  What reads a line reads past its end and seeks back to
+it (HyForth's `read-line`), so a read from before the last one's end goes back, as far as the bank has it.  A reader that falls further behind gets the line `lost`, and should read
 again what it shows.  The log isn't in the file: it's news, not history.
 
 ---
@@ -362,7 +370,7 @@ that database (`E_IO`) until it's closed and opened again, which reads what's th
   and it doesn't pass `CREATE` on.  The driver takes each request itself, and is some 3K smaller for it.
 * **Started when it's wanted** (`start hybase`, or in a card's `/lib/boot`), not at boot.  A driver can't be stopped, so
   its task is its own until a restart.  `start hybase 12` gives the cache that many banks.
-* **RAM banks**: 8 for the cache (128 pages), one for the logs, one for the `numbers` library, and two for each database
+* **RAM banks**: 8 for the cache (128 pages), one for each database's log while it's open, one for the `numbers` library, and two for each database
   open (its pages in use, and those this change took): 12 with one open, 18 with four, of the 48 a task has with memory
   slot 0's card.  The cache is 15 at most, so a page's place in it is
   one byte.
@@ -493,6 +501,16 @@ of 5,000 texts 38 s (153).
 made in its own order, others being answered as it is); the log and its waits.
 *Done:* the power-cut test again, with transactions; a program killed in one leaves no trace; a program run inside one by a
 bind; each language's event on `log`.
+*It is* (29 December 2026; the tests in `hybase-trans.js`).  Random changes in transactions, some saved and some undone, gave what the PC's tool gives,
+with a cache of 8 banks and of 1, and `log` a line for each record saved and no other.  On a full disk, and a card that refuses writes, a spoiled
+transaction couldn't be saved and left nothing.  The power cut at 841 places in 33 saves left the database before the save or after it each time.
+Killed programs, a program run inside one by a bind, and an event on `log` in each language are tried too.  The driver broken on purpose in
+seventeen ways failed a test each time, but where two checks back each other up: then with both gone.
+5,000 records written at once take 38 s (106 on a 1.8), and with two indexes 140 s (547).  An index of 5,000 texts takes 44 s (183), others being
+answered meanwhile: the longest that a file opened, read and closed then took was 0.45 s (2 s).
+*Changed:* `new`, `log` and a transaction's folder aren't listed (section 2).  An index isn't made in its own order: sorting would save a fifth of
+the time at 5,000 records, as most of it is the card's, and take a bank or more to do.  Its values are all looked at first, so that one too long for it
+spoils no transaction.  Used: 20.1K of the module's 32K.
 
 **Step 7: the languages, and the small things round it.**  The three libraries; `hybase`, a tool that starts the driver, opens or
 makes a database and binds `/db` (`hybase /sd/0/school.hdb`); `/db` in the root's list; a sample in each language on the

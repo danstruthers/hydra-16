@@ -558,9 +558,12 @@ hdr_take:
 @done:
             rts
 
-; vp = database db's roots
+; vp = database db's roots: as it was saved, or (view) as the change going on has them
 roots_at:
-            lda         db
+            lda         view
+            asl
+            asl
+            ora         db
             lsr
             tax
             lda         #0

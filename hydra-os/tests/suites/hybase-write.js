@@ -209,7 +209,7 @@ const FAST_LINES = [
 ];
 
 module.exports = {
-  randomly, iors, CHANGE_FS, REFUSED_FS,
+  randomly, iors, sameAs, CHANGE_FS, REFUSED_FS,
   tests: [
     {
       name: 'hybase-saves', what: 'HyBase: how long a change takes, saved, in 5,000 records (docs/design/plans/HYBASE.md, section 13): a value, one with an index, a record removed and made; then an index made; and as the PC\'s tool has it all',

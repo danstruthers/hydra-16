@@ -5,7 +5,7 @@ record, and `/db/school/students/ann:grade` her grade.  So every program that re
 no language needs a library for it.  It's a driver, `#h` (`hydra-os/modules/hybase`).
 
 A database is made here, or on the PC with [`hybase.js`](../08-emulator.md#hybasejs-databases): the file is the same.  Each
-change is saved as it's made; changing many things in one save comes next.  [Its plan](../design/plans/HYBASE.md) has
+change is saved as it's made, or many of them together, in [a transaction](#transactions).  [Its plan](../design/plans/HYBASE.md) has
 the whole design, and the file's format.
 
 ## Contents
@@ -16,8 +16,11 @@ the whole design, and the file's format.
 4. [Questions](#questions)
 5. [`ask`: many questions](#ask-many-questions)
 6. [Changing things](#changing-things)
-7. [Tables, columns and indexes](#tables-columns-and-indexes)
-8. [How it works](#how-it-works)
+7. [Many records at once](#many-records-at-once)
+8. [Transactions](#transactions)
+9. [`log`: what's changed](#log-whats-changed)
+10. [Tables, columns and indexes](#tables-columns-and-indexes)
+11. [How it works](#how-it-works)
 
 ---
 
@@ -65,11 +68,17 @@ grade=11
 | `/db/ctl` | The databases open, as the commands that open them (`open school /sd/0/school.hdb`); written, `open NAME FILE`, `make NAME FILE` and `close NAME` |
 | `/db/NAME/ctl` | Its design, as the commands that would make its tables (`table students name:text grade:number`, `index students grade`); written, [the same commands](#tables-columns-and-indexes) |
 | `/db/NAME/ask` | [The answer](#ask-many-questions) to the question written to it |
+| `/db/NAME/new` | [A transaction](#transactions), begun as it's read: its number |
+| `/db/NAME/NUMBER/` | The database again, as that transaction has it |
+| `/db/NAME/log` | [What's changed](#log-whats-changed), a line a record, as it's saved |
 | `/db/NAME/TABLE/` | A folder: the table's records, each once, in the order of their keys (numbers in the numbers' order) |
 | `/db/NAME/TABLE/KEY` | A record: `column=value`, a line each, for the columns that have something |
 | `/db/NAME/TABLE/KEY:COLUMN,COLUMN` | Those columns' values, a tab between them; `KEY:` alone, all of them |
 | `/db/NAME/TABLE/CONDITIONS` | A folder: [the records they're true of](#questions) |
 | `/db/NAME/TABLE/CONDITIONS:COLUMN,COLUMN` | Those records' values, a line each; `TABLE/:` is the whole table |
+
+`new`, `log` and a transaction's folder aren't listed, as a question isn't: a program that copies or searches everything it finds
+would begin a transaction, wait for a change that needn't come, and have every record twice.
 
 In a value, a new line, a tab and a backslash are `\n`, `\t` and `\\`, so a record's line is always one line.  A record's
 time (`ls -l`) is when it was last changed.  A record and its values can be [written](#changing-things) too.
@@ -179,10 +188,76 @@ A record is written as the file it is, by anything that writes files:
 * **A record is 240 bytes** at most, and a key 63, as is a value in a column with an index.  A record's own key can be among its lines
   (it is, in one read and written back), so a copy under another key is refused: leave the key's line out.
 * **A question's folder** shows records, so those can be written, removed and renamed in it.  A new one can be made there whatever the
-  question is; one that's there but isn't an answer is `already exists`.  A folder, and a file of many records' values, can't be written or
+  question is; one that's there but isn't an answer is `already exists`.  A folder, and a question's file of many records' values, can't be written or
   removed (`not allowed`).
 * **Four files being written** at once, in all the databases (`too many open files` for a fifth).
 * **A database on the ROM disk**, or whose file can't be written, says `read-only`.
+
+---
+
+## Many records at once
+
+`TABLE/:COLUMN,...`, with the table's key among the columns, can be written: a line a record, a tab between its values.  So what's read
+from one table goes into another, or comes from a spreadsheet's tab-separated text:
+
+```
+% cat /sd/0/class.txt >/db/school/students/:name,grade
+% cp /db/school/students/: /sd/0/students.txt
+```
+
+* **A record of that key is changed**, its other columns staying; one that isn't there is made.  Writing with `>` empties nothing: the
+  table's other records stay too.
+* **They're all saved together** as the file closes.  A line that's wrong (`invalid argument`, `too big`), and none of them is.
+* **Nobody else can change the database** (`busy`) while the file is open, and they see it as it was.
+* **It's quicker** than a file a record, which saves each: 5,000 records take 38 s (106 on a 1.8), and 72 ms (295) each by themselves, six minutes (25).
+
+---
+
+## Transactions
+
+A transaction is a copy of the database's folders that's yours to change, till you save it.  `/db/school/new`, read, begins one, and what
+it says is its number; it lasts as long as that file is open.  In a script, a block that has it as its input:
+
+```
+{
+    n=`{cat}
+    echo grade=12 >>/db/school/$n/students/ada
+    rm /db/school/$n/students/alan
+    echo save >/db/school/$n/ctl
+} </db/school/new
+```
+
+* **`/db/school/1001/`** is the whole database again: its tables, its questions, `ask`, `ctl`.  What's changed there is seen there, and
+  `/db/school/` stays as it was for everyone, till the save.
+* **`save`**, written to the transaction's `ctl`, makes all of it the database at once.  With the power gone at any moment, it's all there
+  or none of it.  The transaction goes on after it, from what was saved.
+* **What isn't saved is undone** as `new` closes; also when the program ends some other way, as a program's files are closed for it.
+* **One at a time.**  Meanwhile any other change of that database, or another `new`, is `busy`.  A program that reads is never kept waiting.
+* **An error in the middle of a change**, a full disk or a card that refuses, spoils the transaction: every change after it, and `save`, gives the
+  same error, till it's closed.  A line that was only wrong spoils nothing.
+* **For a program that knows nothing of it**, bind the transaction's folder over the database's, and run it:
+  `bind /db/school/$n /db/school`, in a shell of its own (`rc -c`), as the bind is that shell's.  `/db/school/ctl` is then the
+  transaction's, so `save` goes there.
+
+---
+
+## `log`: what's changed
+
+`/db/school/log` gives a line for each record that's saved, and waits for the next, as the keyboard does:
+
+```
+% cat /db/school/log
+put students ada
+drop students alan
+```
+
+* **`put TABLE KEY`** is a record made or changed, `drop TABLE KEY` one removed (one renamed is both), `drop TABLE` a whole table.  The key is as
+  `ls` shows it.
+* **It starts from when it's opened**, and a transaction's lines come all together, at its save.
+* **An event**: `ON INPUT(#1)` in HyBASIC, `(on f :ready told)` in hylang, `' told f ev-ready on-event` in HyForth.  So a program can show what
+  another one writes.
+* **The last 8K** of lines are kept, in a RAM bank that's taken while somebody has the log open.  A program further behind than that is told
+  `lost`: it should read again what it shows, and go on.
 
 ---
 
@@ -208,8 +283,9 @@ A database's `ctl` takes a command a line, each done, and saved, as its line end
   refused is its write's error, with those before it done and those after it not.
 * **A name** of a table or a column is a letter, then letters, digits, `_` and `-`, 15 in all; a table's isn't `ctl`, `ask`, `log` or `new`.
 * **`drop TABLE` is `busy`** while a record of that database is being written.
-* **Make an index before the records**, if you can: an index of a big table takes a while (5,000 records, 40 s; 150 on a 1.8), and
-  HyBase answers nobody meanwhile.
+* **An index of a big table takes a while** (5,000 records, 44 s; 183 on a 1.8), a piece at a time: others are answered meanwhile, as if it weren't there
+  yet, and can't change the database (`busy`).  Interrupted (Ctrl-C), it's undone; in a transaction, that spoils it.  `echo -n` leaves the line
+  without its end, and then it's made at the file's close, all at once.
 
 ---
 
@@ -223,7 +299,8 @@ A database's `ctl` takes a command a line, each done, and saved, as its line end
 * **A text is never kept whole.**  It's made as it's read, 512 bytes of it held, so a record or a design can be any length.
   A folder being read keeps the last key it gave, and goes on after it.
 * **Nothing that's been saved is written over.**  A page that changes goes to a free place in the file, and so do the branches above it.
-  Then one block, the file's header, names the new pages, and the old ones are free for the next change.  So a save is whole, or the
+  Then one block, the file's header, names the new pages, and the old ones are free for the next change.  A transaction is the same with the
+  save left till later: two sets of trees' roots, the saved ones, which everyone reads by, and its own.  So a save is whole, or the
   database is what it was: the tests cut the power at every block of 626 saves.  After a write the card has refused (`medium error`), the database takes no more changes until it's closed and opened again; then
   it's as it was before the change that couldn't be saved.
 * **Two maps** of a bit a page, a RAM bank each, have the pages in use, and those a change has taken.  They're made at a database's first

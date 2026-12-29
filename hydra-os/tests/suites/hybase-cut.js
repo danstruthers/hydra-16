@@ -46,7 +46,7 @@ const torn = (was, is) => [Buffer.concat([is.subarray(0, HALF), was.subarray(HAL
 // ---- Every block of a run: the database is made, and changed; after each block that was written, and with that block half written, it's
 // what it was before the save that was going on, or what it was after it, and each change that's been said to be done is in it
 // (Said before its ior is written: that's to the other card, and would send on a block kept back)
-const CUT_FS = CHANGE_FS.replace(': done ( -- )', ': done ( -- ) [char] ' + ACK + ' emit');
+const cutFs = fs => fs.replace(': done ( -- )', ': done ( -- ) [char] ' + ACK + ' emit');
 const CUT_LINES = banks => [
   ['start hybase' + banks + '; mount \'#h\' /db; echo make w /sd/1/' + FILE + ' >/db/ctl; forth </sd/0/change.fs', null],
   ['echo changed $status', 'changed'],
@@ -57,7 +57,7 @@ function everyBlock(card, m, r, notes) {
   // What it says after each change: states, and the last state of the first n changes
   const states = [said(Database.create())], after = [0], db = Database.create({ now: () => 0x5000 });
   [...DESIGN.map(l => d => d.command(l)), ...r.acts].forEach((act, i) => {
-    if (!r.does(() => act(db)) && said(db) !== states[states.length - 1]) states.push(said(db));
+    if (!r.does(() => act(db)) && !act.within && said(db) !== states[states.length - 1]) states.push(said(db));   // (within: not saved yet)
     after.push(states.length - 1);
   });
   let is = -1, saves = 0, points = 0, acks = 0, out = 0, late = 0, meta = 0;
@@ -99,13 +99,14 @@ function everyBlock(card, m, r, notes) {
   notes.push(saves + ' saves, ' + card.log.length + ' blocks (' + meta + ' the file system\'s), ' + points + ' cuts; ' + end.bytes.length / BLOCK + ' pages; the most saves not yet said to be done: ' + late);
   return f;
 }
-const cutTest = (n, seed, changes, banks) => ({
-  name: 'hybase-cut' + n, jsOnly: 'it reads the emulated card\'s blocks as they\'re written',
-  what: 'HyBase and the power cut: a database made and changed ' + changes + ' times, looked at after every block written, and with that block half written: it\'s what it was before that save, or after it' + banks.replace(/ (.*)/, ' (a cache of $1 bank)'),
+// (also: another suite's name, random changes, and program that does them)
+const cutTest = (n, seed, changes, banks, also = {}) => ({
+  name: also.name || 'hybase-cut' + n, jsOnly: 'it reads the emulated card\'s blocks as they\'re written',
+  what: 'HyBase and the power cut: a database made and ' + (also.what || 'changed ' + changes + ' times') + ', looked at after every block written, and with that block half written: it\'s what it was before that save, or after it' + banks.replace(/ (.*)/, ' (a cache of $1 bank)'),
   init: 't_rc', cycles: 3000e6,
   get machine() {
-    const r = this.r = randomly(seed, changes), lines = [...DESIGN.map(l => 'c ' + l), ...r.lines];
-    this.data = cardOf(0, 'hybasec' + n, { changes: Buffer.from(lines.map(l => l + '\n').join(''), 'latin1'), 'change.fs': Buffer.from(CUT_FS) });
+    const r = this.r = (also.random || randomly)(seed, changes), lines = [...DESIGN.map(l => 'c ' + l), ...r.lines];
+    this.data = cardOf(0, 'hybasec' + n, { changes: Buffer.from(lines.map(l => l + '\n').join(''), 'latin1'), 'change.fs': Buffer.from(cutFs(also.fs || CHANGE_FS)) });
     const card = this.card = cardOf(1, 'hybased' + n, {}), write = card.write;
     card.log = [];
     card.write = (at, b) => { card.log.push({ n: at, b: Buffer.from(b), shown: this.m ? this.m.out.length : 0 }); write(at, b); };
@@ -114,7 +115,7 @@ const cutTest = (n, seed, changes, banks) => ({
   start(m) { this.m = m; },
   get expect() { return expected(CUT_LINES(banks)).slice(1); },
   check(m) {
-    const f = [], got = iors(this.data), i = this.r.want.findIndex((w, i) => w !== got[i + DESIGN.length]);
+    const f = [], got = iors(this.data), i = this.r.want.findIndex((w, i) => w !== got[i + DESIGN.length] && !(also.random && w && got[i + DESIGN.length]));
     if (i >= 0 || got.slice(0, DESIGN.length).some(e => e)) f.push('change ' + i + ' of ' + got.length + ' gives ' + got[i + DESIGN.length] + ', not ' + this.r.want[i]);
     this.notes = [];
     return f.length ? f : everyBlock(this.card, m, this.r, this.notes);
@@ -168,6 +169,7 @@ const AGAIN_LINES = [
 ];
 
 module.exports = {
+  cutTest,
   tests: [
     cutTest(1, 11, 420, ''),
     cutTest(2, 12, 420, ' 1'),
