@@ -1834,7 +1834,7 @@ HFS_CREATE_OLD:
             ora         HFS_PERM
             bmi         @exists                             ; (HFS_M_DIR, in either)
             lda         HFS_ENT + HFS_E_MODE
-            and         #HFS_M_RO
+            and         #HFS_M_RO | HFS_M_PACKED            ; (A compressed one: till they can be written)
             bne         @read_only
             jsr         HFS_TRUNCATE
             bcs         @done
@@ -2228,7 +2228,7 @@ HFS_WSTAT_MODE:
 :
             ldy         #HFS_E_MODE
             lda         (HFS_FP),Y
-            and         #HFS_M_DIR
+            and         #HFS_M_DIR | HFS_M_PACKED
             ora         HFS_T4
             sta         (HFS_FP),Y
 
@@ -2250,7 +2250,7 @@ HFS_WSTAT_LEN:
             lda         (HFS_FP),Y
             bit         #HFS_M_DIR
             bne         @dir
-            and         #HFS_M_RO
+            and         #HFS_M_RO | HFS_M_PACKED            ; (A compressed one: till they can be written)
             bne         @ro
             ldy         #HFS_E_SIZE                         ; Shorter than it is?
             ldx         #0

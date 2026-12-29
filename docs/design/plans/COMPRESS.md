@@ -1,7 +1,7 @@
 ## **Compression in the I/O system**
 
-*A plan* (29 December 2026), approved the same day.  **Step 1, the bit and streams, is built** (sections 4 and 6 say how); steps 2
-to 6 aren't begun.  The codec's sizes and cycles are **measured**, on the project's CPU model; speeds over a line or a disk are
+*A plan* (29 December 2026), approved the same day.  **Step 1, the bit and streams, and step 2, reading from a disk, are built**
+(sections 4 to 6 say how); steps 3 to 6 aren't begun.  The codec's sizes and cycles are **measured**, on the project's CPU model; speeds over a line or a disk are
 **worked out** from those and from the rates in the docs, and each step checks its own.
 
 **In short:**
@@ -110,27 +110,38 @@ A server that knows nothing of this never sees anything new, so no other driver 
 
 ### **5. Pieces**
 
-**Between the kernel and a server**, piece *n* is at offset *n* x 4096 of the file, however long it is packed: a request with
-`RF_PACKED` carries its length packed and unpacked, and at most 512 of its bytes.  `/pc`'s server on the PC needs no more than
-that.
+**Between the kernel and a server**, piece *n* is at offset *n* x 4096 of the file, however long it is packed: a `READ` with
+`RF_PACKED` from there on gives its packed bytes, at most 512 a request, and with them its form (`RQ_PERM`: packed or not, and
+its blocks of 512) and its length unpacked (`RQ_COUNT`).  `/pc`'s server on the PC needs no more than that.
 
-**In the kernel**: a shared bank for each compressed *file* open: the piece in hand (4K), the packer's table (2K), and room for
-a request.  Two opens of one file share its bank, so a reader sees what a writer has written, and two writers don't undo each
-other.  A write changes the piece in the bank; it's packed and written when another piece is wanted, or at the close.
+**In the kernel** (`kernel/pieces.s`, BIOS page 11): a shared bank for each compressed file being read, from its first `READ` to
+its close: the piece in hand (4K), and its packed bytes (3.5K: with eight blocks it isn't packed).  A `STAT`, which opens the
+file too, takes none.
+
+*Step 3's:* two opens of one file share its bank, so a reader sees what a writer has written, and two writers don't undo each
+other.  A write changes the piece in the bank; it's packed and written when another piece is wanted, or at the close.  (The piece,
+its packed bytes and the packer's 2K table don't fit in one bank: a second one while it packs.)
 
 * **So up to 4K is kept back until the close**, where a card now keeps back 512 bytes.
 * **A `WRITE` of 0 bytes writes it now.**  A program that has to know (HyBase) uses that.
 * A line added to a log, opened and closed each time, costs a piece unpacked and packed: about 0.2 s at 3.58 MHz.
 
-**On the disk**: the file's length in its entry is its real one, so `ls`, `EOF` and seeks from the end need nothing.  The packed
-pieces lie one after another in the file's clusters, each from a new 512-byte block, with a map: 4 bytes a piece, its block and
-its packed length.  A file of 4K or less has no map.
+**On the disk** (`hfs/packed.s`; `HYDRAFS.md` has the bytes): the file's length in its entry is its real one, so `ls`, `EOF` and
+seeks from the end need nothing.  The packed pieces lie in the file's clusters, each from a new 512-byte block, with a map: 4
+bytes a piece, its first block and its form.  A piece of zeros has no block.  A file of 4K or less has no map.
+
+* **The map is at places known beforehand**: blocks 0, 128, 256 ... of the file, a block for each 128 pieces.  So a piece is found
+  with no search, however long the file, and the map never moves as the file grows.  (A block kept so and not needed yet: one
+  in 128.)
 
 * **A piece written again goes to a free place, and then its map entry is changed**, one block.  So if the power goes, the old
   piece or the new one is there, whole.
 * **The free places** are worked out from the map when a file is first overwritten; nothing more is kept on the disk.
 * **A disk with a marked file is version 3**, which an older HydraOS refuses, rather than showing packed bytes as the file.
-* **A limit**: 32 MB packed.
+* **No limit but HydraFS's own**, 4 GB.  (A map with byte lengths would have made it 32 MB.)
+
+**Measured** (step 2): text read from a card, 512 bytes a `READ`, unpacking and all: 99 cycles a byte on a 1.8 board, 65 on a
+2.0A (36K/s and 109K/s).  A plain file's budget is 290 and 110: fewer blocks come from the card.
 
 ---
 
@@ -192,7 +203,12 @@ HyBase is being worked on in another session, on its branch; this step waits for
 
 1. **The bit and streams**: the codec on a BIOS page, `O_COMPRESS`, `COMPRESS`, `FD_WAIT`, the `compress` filter, `compress.js`.
    **Built, 29 December 2026.**
-2. **Reading from a disk**: the mark, the map, `hydrafs.js`; the ROM disk's text compressed, `man`'s with it.
+2. **Reading from a disk**: the mark, the map, `hydrafs.js`; the ROM disk's text compressed, `man`'s with it.  **Built, 29
+   December 2026.**  Till step 3 a compressed file can be read, renamed and removed, and not written (`E_PERM`); the PC's
+   `hydrafs.js` writes them (`put -z`, `import -z`, `compress`).
+   Of the ROM disk's, the documents, the manual pages, the help and the assembler's include files are compressed (52K saved,
+   of the 113K that all of /lib would).  The languages' libraries and what a shell reads as it starts aren't: HyForth's `hydra.fs` took more than its budget
+   of 300 ticks on a 1.8 board.
 3. **Writing to a disk**: pieces written again, folders, `compress` on names, `fsck`, power cuts tried as HyBase's are.
 4. **`/pc`**, both ways.
 5. **`bind -z`**, and the languages' open words.
@@ -206,5 +222,5 @@ Each is tested on both emulated boards before the next.  The books are the other
 
 * **Step 3 is the hard one**: HydraFS's writing is where a mistake loses files.  It has the most tests, and only marked files use
   the new code.
-* **HydraFS's bank** has some 3.2K free for the map's code.  The driver's first bank has 8K, if that isn't enough.
+* **HydraFS's bank** has some 2.6K free for step 3's code.  The driver's first bank has 8K, if that isn't enough.
 * **An older HydraOS** can't read a disk once it has a marked file.

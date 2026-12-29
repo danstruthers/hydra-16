@@ -32,7 +32,7 @@ Blocks are the card's 512-byte sectors, counted from the HydraFS's first (block 
 | Offset | Size | Field |
 | :----- | :--- | :---- |
 | 0 | 8 | Magic: `HYDRAFS1` |
-| 8 | 1 | Version: 1 (the whole free map written), or 2 (written as it's used: offset 44) |
+| 8 | 1 | Version: 1 (the whole free map written), or 2 (written as it's used: offset 44); 3: as 2, and it has [compressed files](#compressed-files), or has had |
 | 9 | 1 | Cluster size, as a shift: 3 (8 blocks) |
 | 10 | 2 | Reserved (0) |
 | 12 | 4 | Clusters in the data area |
@@ -43,7 +43,7 @@ Blocks are the card's 512-byte sectors, counted from the HydraFS's first (block 
 | 32 | 4 | Where to look for free clusters next (a hint) |
 | 36 | 4 | The next qid id to give out |
 | 40 | 4 | The latest modification stamp given (the clock's time; before the clock, this was a counter's next) |
-| 44 | 4 | Version 2: the free map's blocks written so far, from its first; the rest read as all free.  (Version 1: all of them are written; the Hydra keeps the map's size here, and it's ignored) |
+| 44 | 4 | Versions 2 and 3: the free map's blocks written so far, from its first; the rest read as all free.  (Version 1: all of them are written; the Hydra keeps the map's size here, and it's ignored) |
 | 48 | 16 | Reserved (0) |
 | 64 | 64 | The root directory's entry (below) |
 | 128 | 32 | The volume label, zero-terminated (31 characters at most) |
@@ -55,8 +55,8 @@ A directory is a file whose data is an array of 64-byte entries (8 per block).  
 | Offset | Size | Field |
 | :----- | :--- | :---- |
 | 0 | 32 | Name, zero-terminated (0 first byte: a free entry) |
-| 32 | 1 | Mode: bit 7 = directory, bit 6 = append-only, bit 0 = read-only |
-| 33 | 1 | Reserved (0) |
+| 32 | 1 | Mode: bit 7 = directory, bit 6 = append-only, bit 5 = compressed ([below](#compressed-files)), bit 0 = read-only |
+| 33 | 1 | A compressed file's form (else 0) |
 | 34 | 2 | Qid version: goes up by 1 at every change (write, truncate, rename) |
 | 36 | 4 | Qid id: unique on the card, never reused, the same across renames |
 | 40 | 4 | Size in bytes (up to 4 GB) |
@@ -68,6 +68,16 @@ A directory is a file whose data is an array of 64-byte entries (8 per block).  
 * An **extent** is a run of contiguous clusters: up to 65535 clusters (256 MB).  A file's data is its extents in order.  Most files need one or two; a fragmented file's further extents go in a chain of extent blocks.
 * A **hole** is an extent whose first cluster is `$FFFFFFFF`: that many clusters of zeros, with nothing on the card ([sparse files](#sparse-files)).
 * The allocator tries to grow a file's last extent (the next cluster free?) before starting a new one, so files stay contiguous.
+
+#### **Compressed files**
+*(Since 29 December 2026: `COMPRESS.md`, `base/modules/storage/hfs/packed.s`, `base/kernel/pieces.s`.)*  The size in the entry is the file's own, unpacked; its extents are its clusters'.  Its bytes are in **pieces** of 4,096, the last with fewer, each packed on its own, or as it is if packing saves no block.
+
+A piece's **form** is a byte: bit 7: packed; bits 0 to 3: its blocks (0: none, its bytes are all zeros; 8 at most, 7 packed).  Bytes past its end in its last block mean nothing.
+
+* **4,096 bytes at most**: the one piece is from the file's first block on, and byte 33 of the entry is its form.
+* **More**: byte 33 is `$40`, and the file's blocks 0, 128, 256 ... are its **map**: block 128 *k* has the entries of pieces 128 *k* to 128 *k* + 127, 4 bytes each: the piece's first block in the file (3), then its form.  A piece's blocks are in a row, and none of them is one of the map's.
+
+A packed piece is a byte of flags for each eight items, the first item's bit 7.  1: a plain byte.  0: a match, 2 bytes or 3: its place in the piece (12 bits: the low byte, then the high 4 in the next byte's low 4), its length less 3 in the high 4; 15 there: a third byte, the length less 18.
 
 #### **Extent blocks** (512 bytes)
 | Offset | Size | Field |

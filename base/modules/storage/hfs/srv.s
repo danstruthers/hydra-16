@@ -158,12 +158,13 @@ HFS_DISKS_OPENED:
             clc
             rts
 
-; An open's answer: fid .A, and its qid type (the entry at HFS_FP's: QT_DIR for a directory).  OUT: C = 0
+; An open's answer: fid .A, and its qid type (the entry at HFS_FP's: QT_DIR for a directory, QT_COMPRESS for a
+; compressed file: its reads come with RF_PACKED).  OUT: C = 0
 HFS_OPENED:
             sta         TASK_INBOX + RQ_FID
             ldy         #HFS_E_MODE
             lda         (HFS_FP),Y
-            and         #HFS_M_DIR                          ; (QT_DIR)
+            and         #HFS_M_DIR | HFS_M_PACKED           ; (QT_DIR, QT_COMPRESS)
             sta         TASK_INBOX + RQ_PERM
             clc
             rts
@@ -273,8 +274,8 @@ HFS_TAKE_SLOT:
             bcs         @done
             lda         HFS_ENT + HFS_E_MODE                ;   not a directory ...
             bmi         @isdir
-            and         #HFS_M_RO                           ;   nor a read-only file
-            bne         @perm
+            and         #HFS_M_RO | HFS_M_PACKED            ;   nor a read-only file, nor (till they can be written:
+            bne         @perm                               ;   COMPRESS.md, step 3) a compressed one
             lda         SD_OP
             and         #O_TRUNC
             beq         HFS_TAKE_NEW
@@ -301,6 +302,8 @@ HFS_TAKE_SLOT:
 HFS_TAKE_NEW:
             jsr         HFS_FID_NEW                         ; A free slot: HFS_FID, .X = it
             bcs         @done
+            lda         #$FF                                ; (No map of its pieces yet)
+            sta         HFS_PFID
             lda         HFS_CARD
             sta         HFS_H_CARD,X
             lda         SD_OP
@@ -380,8 +383,14 @@ HFS_READ_REQ:
 :
             ldy         #HFS_E_MODE
             lda         (HFS_FP),Y
-            bpl         HFS_FILE_READ                       ; (HFS_M_DIR: its stat records instead)
-            jmp         HFS_DIR_READ
+            bit         #HFS_M_DIR | HFS_M_PACKED
+            beq         HFS_FILE_READ
+            bpl         :+
+            jmp         HFS_DIR_READ                        ; (HFS_M_DIR: its stat records instead)
+:
+            and         #HFS_M_DIR
+            bne         :-
+            jmp         HFS_PIECE_READ                      ; (HFS_M_PACKED: a piece of it: packed.s)
 
 ; The request's offset (SD_POS) and count (SD_LEFT: 512 at most); SD_DONE = 0.  Modifies: .A, .X
 HFS_REQ_ARGS:
@@ -736,7 +745,7 @@ HFS_REC:
             ldy         #HFS_E_MODE
             lda         (HFS_PTR),Y
             pha
-            and         #HFS_M_DIR | HFS_M_APPEND           ; Its qid's type, and its mode's high byte
+            and         #HFS_M_DIR | HFS_M_APPEND | HFS_M_PACKED ; Its qid's type, and its mode's high byte
             sta         HFS_STAT + SR_QTYPE
             sta         HFS_STAT + SR_MODE + 1
             ldy         #HFS_E_QVER
@@ -1642,7 +1651,7 @@ HFS_SB_LOAD:
             stz         SD_LBA + 3
             jmp         HFS_LOAD
 
-; Is the block in the cache a HydraFS superblock this can read: "HYDRAFS1", version 1 or 2, clusters of 1 to 4 KB
+; Is the block in the cache a HydraFS superblock this can read: "HYDRAFS1", version 1 to 3, clusters of 1 to 4 KB
 ; (shifts 1 to HFS_CSHIFT_MAX)?  OUT: C = 0: it is.  Modifies: .A, .Y
 HFS_SB_OK:
             ldy         #7
@@ -1652,10 +1661,10 @@ HFS_SB_OK:
             bne         @no
             dey
             bpl         :-
-            ldy         #HFS_SB_VERSION                     ; (Versions 1 and 2)
+            ldy         #HFS_SB_VERSION                     ; (Versions 1 to 3)
             lda         (SD_CACHE),Y
             beq         @no
-            cmp         #HFS_VERSION + 1
+            cmp         #HFS_VERSION_PACKED + 1
             bcs         @no
             iny
             lda         (SD_CACHE),Y
@@ -1744,6 +1753,8 @@ HFS_BASE_X:
 hfs_forget:
             lda         SD_DEV
             jsr         HFS_WC_FORGET
+            lda         #$FF                                ; (And the map of a compressed file's pieces)
+            sta         HFS_PFID
             ldx         SD_DEV
             stz         HFS_V_STATE,X
             ldx         #HFS_MAX_OPEN - 1

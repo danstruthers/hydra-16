@@ -92,6 +92,30 @@ function fsCards() {
     imageCard(4, f4, 16384), imageCard(5, f5, 131072), imageCard(6, f6, 2097152)];
 }
 
+// The pieces test's: a card with files twice, plain and compressed (.z), among the holes left by others removed, so their
+// clusters aren't in a row; one with a damaged piece (its matches run past its end); the ROM disk's, a compressed text
+const lines = n => Buffer.from(Array.from({ length: n }, (_, i) => 'Line ' + i + ': the piece that holds it is ' + (i * 37 % 101) + ', or ' + (i * i % 997) + '.\n').join(''));
+const noise = n => { let s = 12345; return Buffer.from(Array.from({ length: n }, () => (s = (s * 1103515245 + 12345) % 0x80000000) >> 16)); };
+const PIECES_ROM = [...ROM_FILES, { path: '/doc/text', src: 'tests.js', data: lines(400), packed: true }];
+function piecesCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'pieces0.img');
+  hydrafs.mkfs(f, 8, 'PIECES', undefined, true);
+  const v = new hydrafs.Volume(f), text = lines(800), code = fs.readFileSync(path.join(ROOT, 'obj', 'tests', 't_big.hyx'));
+  for (let i = 0; i < 60; i++) v.put('gap' + i, Buffer.alloc(4096 * (1 + i % 3), i));
+  for (let i = 0; i < 60; i += 2) v.remove('gap' + i);
+  const mix = Buffer.concat([text, noise(9000), Buffer.alloc(9000), code, text], 97000), k4 = text.subarray(0, 4097);
+  const files = { mix, k4: k4.subarray(0, 4096), k4b: k4, zeros: Buffer.alloc(20000), noise: noise(20000), one: text.subarray(0, 1), empty: Buffer.alloc(0),
+    far: Buffer.concat(Array.from({ length: 200 }, (_, i) => Buffer.concat([Buffer.from('Part ' + i + '\n'), i % 9 ? mix.subarray(i * 300, i * 300 + 3900) : noise(3900)], 4000))),
+    code: Buffer.concat([text, text], 24000), romtext: PIECES_ROM[1].data };
+  for (const [n, b] of Object.entries(files)) { v.put(n, b); v.put(n + '.z', b, undefined, true); }
+  const bad = v.put('bad.z', text.subarray(0, 12000), undefined, true), { block, form } = v.piece(bad, 1);
+  v.writeRaw(bad, block * 512, Buffer.alloc((form & 15) * 512));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+
 // The load test's card: hello.txt, and in bin the test RAM programs as built (tests/ram: obj/tests/NAME.hyx): t_ram,
 // t_big, t_short (t_ram cut short: its header whole) and t_low (t_ram, its header saying it loads at $0400)
 function loadCard() {
@@ -437,6 +461,22 @@ module.exports = {
           if (v.label !== 'BIG' || v.version !== 2) f.push('card 6: label "' + v.label + '", version ' + v.version + ' (BIG, 2)');
           if (text(v, 'big.txt') !== 'on a big card') f.push('card 6: big.txt isn\'t "on a big card"');
         });
+        return f;
+      },
+    },
+    {
+      name: 'pieces', what: 'compressed files (docs/design/plans/COMPRESS.md, step 2): read from start to end, in pieces of all sizes, from anywhere, against the same files plain; a buffer in the window; none, 1, 4,096, 4,097 bytes, zeros, noise; a map in two parts; the ROM disk\'s; its stat, its bank, no memory; what can\'t be done to it yet; a damaged piece; the time it takes',
+      init: 't_pieces', modules: ['storage'], romfs: PIECES_ROM, cycles: 900e6,
+      get machine() { this.cards = piecesCard(); return { sd: this.cards }; },
+      budgets: [{ what: 'a compressed file, 16K of text read from a card (512 a READ), a byte', from: '<pz', to: 'pz>', minus: ['<b0', 'b0>'],
+        per: 16384, max: o => o.clock === 2 ? 130 : 200 }],
+      check() {
+        this.cards[0].save();
+        const v = new hydrafs.Volume(this.cards[0].file), f = v.check().filter(p => !/^\/bad\.z: piece 1 is damaged/.test(p));
+        if (v.version !== 3) f.push('the card is version ' + v.version);
+        if (v.tryWalk('zeros.z')) f.push('zeros.z is still there');
+        if (!v.walk('k4.z').packed) f.push('k4.z isn\'t compressed any more');
+        v.close();
         return f;
       },
     },

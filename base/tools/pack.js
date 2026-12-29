@@ -1,12 +1,15 @@
 // ****************************************************************************
-// pack.js - compressed streams on the PC (docs/design/plans/COMPRESS.md; the Hydra's: kernel/pack.s, whose head has the
-// form of a stream).  packer() makes one, unpacker() reads one, each a piece at a time; pack(bytes) and unpack(bytes)
-// do a whole one.
+// pack.js - compressed streams, and a compressed file's pieces, on the PC (docs/design/plans/COMPRESS.md; the Hydra's:
+// kernel/pack.s, whose head has the form of a stream).  packer() makes a stream, unpacker() reads one, each a piece at a
+// time; pack(bytes) and unpack(bytes) do a whole one.
 //
 //   const p = packer(); out(p.write(bytes)); ...; out(p.end());     each write's records at once: nothing's kept back
 //   const u = unpacker(); out(u.write(bytes)); ...; u.end();        throws an Error (its .code 'EINVAL': not a compressed
 //                                                                   stream; 'EIO': damaged, or cut short); u.over: its end
 //                                                                   has come, u.rest the bytes after it
+//   packPiece(bytes)            1 to 4,096 bytes, on their own (nothing before them to go back to): what a file's piece is
+//                               on a disk (hydrafs.js).  As few as this form can: every way to cut them up is weighed
+//   unpackPiece(bytes, n)       the n they were (bytes past their end are let be: a piece fills whole blocks)
 // The packer looks harder for matches than the Hydra's: its streams are a little shorter, and quicker to unpack.
 // ****************************************************************************
 'use strict';
@@ -20,6 +23,67 @@ const CRC = new Uint16Array(256).map((_, i) => {
 });
 const crc16 = (crc, bytes) => { for (const b of bytes) crc = ((crc << 8) & 0xffff) ^ CRC[(crc >> 8) ^ b]; return crc; };
 const fail = (code, msg) => { throw Object.assign(new Error(msg), { code }); };
+
+// The packed bytes at `bytes`, unpacked into ring from op to end.  OUT: how many there were
+function decode(ring, op, end, bytes) {
+  let ip = 0, flags = 0;
+  for (let items = 0; op < end; items++) {
+    if (items % 8 === 0) flags = bytes[ip++];
+    if (flags & (0x80 >> (items % 8))) {
+      ring[op++] = bytes[ip++];
+      continue;
+    }
+    const mp = bytes[ip] | ((bytes[ip + 1] & 0x0f) << 8);
+    let n = (bytes[ip + 1] >> 4) + MATCH_MIN;
+    ip += 2;
+    if (n === 18) n += bytes[ip++];
+    if (!(ip <= bytes.length) || op + n > end) fail('EIO', 'the bytes are damaged');
+    for (let k = 0; k < n; k++) ring[op++] = ring[mp + k];
+  }
+  if (ip > bytes.length) fail('EIO', 'the bytes are damaged');
+  return ip;
+}
+
+function packPiece(b) {
+  const len = b.length, last = new Map(), prev = new Int32Array(len).fill(-1);
+  const most = new Uint16Array(len), from = new Uint16Array(len);   // The longest match at each place, and where it is
+  if (!len || len > RING) throw new Error('a piece is 1 to ' + RING + ' bytes');
+  for (let i = 0; i + MATCH_MIN <= len; i++) {
+    const k = b.readUIntLE(i, 3), max = Math.min(MATCH_MAX, len - i);
+    let q = last.has(k) ? last.get(k) : -1;
+    prev[i] = q;
+    last.set(k, i);
+    for (; q >= 0 && most[i] < max; q = prev[q]) {
+      let n = MATCH_MIN;
+      while (n < max && b[q + n] === b[i + n]) n++;
+      if (n > most[i]) { most[i] = n; from[i] = q; }
+    }
+  }
+  // The fewest bits from each place on: a plain byte 9, a match 17, a long one 25 (any length up to the longest will do)
+  const cost = new Uint32Array(len + 1), take = new Uint16Array(len);
+  for (let i = len - 1; i >= 0; i--) {
+    cost[i] = 9 + cost[i + 1]; take[i] = 1;
+    for (let n = MATCH_MIN; n <= most[i]; n++) {
+      const c = (n < 18 ? 17 : 25) + cost[i + n];
+      if (c < cost[i]) { cost[i] = c; take[i] = n; }
+    }
+  }
+  const out = [];
+  for (let i = 0, items = 0, flagAt = 0; i < len; i += take[i], items++) {
+    if (items % 8 === 0) { flagAt = out.length; out.push(0); }
+    if (take[i] === 1) { out[flagAt] |= 0x80 >> (items % 8); out.push(b[i]); continue; }
+    const n = Math.min(take[i] - MATCH_MIN, 15);
+    out.push(from[i] & 0xff, (from[i] >> 8) | (n << 4));
+    if (n === 15) out.push(take[i] - 18);
+  }
+  return Buffer.from(out);
+}
+
+function unpackPiece(bytes, n) {
+  const ring = Buffer.alloc(RING + 512);
+  decode(ring, 0, n, bytes);
+  return Buffer.from(ring.subarray(0, n));
+}
 
 function packer() {
   const ring = Buffer.alloc(RING), prev = new Float64Array(RING).fill(-1), last = new Map();
@@ -106,22 +170,7 @@ function unpacker() {
   let have = Buffer.alloc(0), at = 0, crc = 0xffff, begun = false;
 
   function record(plain, bytes) {
-    const start = at % RING, end = start + plain;
-    let op = start, ip = 0, flags = 0;
-    for (let items = 0; op < end; items++) {
-      if (items % 8 === 0) flags = bytes[ip++];
-      if (flags & (0x80 >> (items % 8))) {
-        ring[op++] = bytes[ip++];
-        continue;
-      }
-      const mp = bytes[ip] | ((bytes[ip + 1] & 0x0f) << 8);
-      let n = (bytes[ip + 1] >> 4) + MATCH_MIN;
-      ip += 2;
-      if (n === 18) n += bytes[ip++];
-      if (!(ip <= bytes.length) || op + n > end) fail('EIO', 'the stream is damaged');
-      for (let k = 0; k < n; k++) ring[op++] = ring[mp + k];
-    }
-    if (ip !== bytes.length) fail('EIO', 'the stream is damaged');
+    if (decode(ring, at % RING, at % RING + plain, bytes) !== bytes.length) fail('EIO', 'the stream is damaged');
   }
 
   const u = {
@@ -159,4 +208,4 @@ function unpacker() {
 function pack(bytes) { const p = packer(); return Buffer.concat([p.write(bytes), p.end()]); }
 function unpack(bytes) { const u = unpacker(), out = u.write(bytes); u.end(); return out; }
 
-module.exports = { packer, unpacker, pack, unpack, crc16, PIECE, RING };
+module.exports = { packer, unpacker, pack, unpack, packPiece, unpackPiece, crc16, PIECE, RING };

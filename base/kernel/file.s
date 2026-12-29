@@ -65,7 +65,9 @@ f_open:
 :
             txa
             jsr         f_cand
-            bcs         @undo
+            bcc         :+
+            jmp         @undo
+:
             jsr         f_zero
             jsr         f_send
             bcc         @opened
@@ -74,6 +76,13 @@ f_open:
             bra         @undo
 
 @opened:
+            lda         TA_REQ + RQ_PERM                    ; A compressed file, in pieces: its READs are pack.s's
+            bmi         :+
+            and         #QT_COMPRESS
+            beq         :+
+            lda         #CHZ_IN
+            tsb         TA_REQ + RQ_MODE
+:
             jsr         f_chset                             ; The channel: what the server answered
             lda         F_EXACT                             ; A mount point with more members than one: a union
             beq         :+                                  ;   directory, its members read in turn
@@ -86,11 +95,12 @@ f_open:
             ldx         F_FD
             lda         F_CH
             sta         TA_FD,X
-            lda         TA_REQ + RQ_FLAGS                   ; O_COMPRESS: its bytes packed (pack.s), but a directory's
-            and         #RF_COMPRESS
+            lda         TA_REQ + RQ_FLAGS                   ; O_COMPRESS: its bytes packed (pack.s), but a directory's,
+            and         #RF_COMPRESS                        ;   and a file's that are already
             beq         :+
             lda         TA_REQ + RQ_PERM
-            bmi         :+
+            and         #QT_DIR | QT_COMPRESS
+            bne         :+
             lda         TA_REQ + RQ_MODE
             and         #O_RW_MASK
             inc         a                                   ; (O_READ, O_WRITE, O_RDWR: Z_READS, Z_WRITES, both)
@@ -560,9 +570,12 @@ K_SEEK:
             jsr         f_fd
             bcs         @done
             jsr         f_chload
-            lda         TA_REQ + RQ_MODE                    ; (Not in a compressed stream)
+            lda         TA_REQ + RQ_MODE                    ; (Not in a compressed stream; in a compressed file, yes)
             and         #CHZ_IN | CHZ_OUT
-            bne         @inval
+            beq         :+
+            jsr         f_pieces
+            beq         @inval
+:
             ldx         F_CHUNK
             beq         @set
             dex
@@ -1249,6 +1262,17 @@ f_chload:
             plp
             jmp         f_flags
 
+; Is channel F_CH a compressed file's (QT_COMPRESS)?  OUT: Z = 0: it is.  Modifies .A, .X, .Y
+f_pieces:
+            ldx         F_CH
+            ldy         T_REGISTER
+            php
+            sei
+            K0_GET      {K_CH_QTYPE,X}
+            plp
+            and         #QT_COMPRESS
+            rts
+
 ; The request's offset into channel F_CH
 f_setoff:
             ldx         F_CH
@@ -1592,8 +1616,8 @@ K_SRV_TAKE:
             clc
             rts
 
-; SRV_REPLY: what the request returns (RQ_FID, RQ_DONE, RQ_PERM in TA_INBOX), and RQ_EVENT, back in the client's
-; TA_REQ.  At the end of the serve entry.  Keeps .A and C
+; SRV_REPLY: what the request returns (RQ_FID, RQ_DONE, RQ_PERM in TA_INBOX; RQ_COUNT too, RF_PACKED's), and RQ_EVENT,
+; back in the client's TA_REQ.  At the end of the serve entry.  Keeps .A and C
 K_SRV_REPLY:
             php
             pha
@@ -1610,6 +1634,14 @@ K_SRV_REPLY:
             QL_PUT      TA_REQ + RQ_PERM
             lda         TA_INBOX + RQ_EVENT
             QL_PUT      TA_REQ + RQ_EVENT
+            lda         TA_INBOX + RQ_FLAGS
+            and         #RF_PACKED
+            beq         :+
+            lda         TA_INBOX + RQ_COUNT
+            QL_PUT      TA_REQ + RQ_COUNT
+            lda         TA_INBOX + RQ_COUNT + 1
+            QL_PUT      TA_REQ + RQ_COUNT + 1
+:
             pla
             plp
             rts

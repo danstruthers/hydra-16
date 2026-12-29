@@ -405,7 +405,14 @@ R_REMOVE        = 8
 R_FLUSH         = 9
 R_DUP           = 10
 RF_NONBLOCK     = $01           ; RQ_FLAGS: answer E_AGAIN rather than wait ...
-RF_COMPRESS     = $02           ;   an open: with O_COMPRESS (its mode hasn't the bit)
+RF_COMPRESS     = $02           ;   an open: with O_COMPRESS (its mode hasn't the bit) ...
+RF_PACKED       = $04           ;   a read of a file in pieces (QT_COMPRESS): of piece n's packed bytes, from offset n * PIECE_SIZE
+                                ;   (at most IO_UNIT, from a block's start).  Out: RQ_PERM its form (PF_*), RQ_COUNT its
+                                ;   length unpacked (0: past the file's end)
+PIECE_SIZE      = 4096
+PF_PACKED       = $80           ; A piece's form: packed (else as it is) ...
+PF_MAP          = $40           ;   (HydraFS's, in a file's entry: it has a map of its pieces) ...
+PF_BLOCKS       = $0F           ;   and its blocks of 512 bytes (0: none, all zeros)
 SPEED_FAST      = 0             ; SPEED: 7.16 MHz ...
 SPEED_SLOW      = 1             ;   slow mode, 3.58 MHz ...
 SPEED_ASK       = 2             ;   or what it is, unchanged
@@ -431,8 +438,10 @@ SR_DEV          = 48            ;   its device letter ...
 SR_INST         = 49            ;   and instance (the spec's first character)
 SR_SIZE         = 64
 QT_DIR          = $80           ; Qid types
+QT_COMPRESS     = $20           ;   a compressed file, its server placing its pieces (RF_PACKED)
 QT_FILE         = $00
 DM_DIR          = $80           ; The mode's high byte: a directory
+DM_COMPRESS     = $20           ;   a compressed file
 IO_UNIT         = 512           ; The most a READ or WRITE asks of a server in one request
 
 ; Notes (numbers, as Plan 9's are strings): what they are, and the exit code of a task a note ends

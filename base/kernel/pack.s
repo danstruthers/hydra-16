@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; pack.s - compressed streams (BIOS ROM page 10: far calls; docs/design/plans/COMPRESS.md).
+; pack.s - compressed streams, and the codec (BIOS ROM page 10: far calls; docs/design/plans/COMPRESS.md).  (Files: pieces.s)
 ;
 ; A channel can have its bytes packed as they're written and unpacked as they're read: OPEN's and CREATE's
 ; O_COMPRESS, or COMPRESS on an fd that's open.  K_CH_MODE has a bit for each way (CHZ_IN, CHZ_OUT), and file.s sends
@@ -20,49 +20,14 @@
 ;
 ; A read that has some of a record waits for the rest in the bank, so READ_NOW and a note lose nothing.  The packer's
 ; table has the last place each of 1,024 hashes of three bytes was seen.
+;
+; A compressed file (QT_COMPRESS in what its server answered the open with: HydraFS's) is in pieces of 4K instead, each
+; packed on its own, so its READs go anywhere in it (pieces.s).  It has a bank from its first READ on (not its open: a STAT
+; opens it too).
 ;   Its zero page: r2-r13, kept in the bank as it packs and unpacks (the kernel's own callers of READ have some in use).
 
 .include "kdefs.inc"
-
-RING            = BANK_WINDOW                               ; (4K) The last plain bytes
-RING_END        = RING + $1000
-Z_LOWS          = RING_END                                  ; (4 pages) The packer's table: places' low bytes ...
-Z_HIGHS         = Z_LOWS + $400                             ; (4 pages)   and high ones (0: none)
-Z_BUF           = Z_HIGHS + $400                            ; (to ZS) The packed bytes, coming or going
-Z_PIECE         = 1024                                      ; A record's plain bytes at most
-Z_HEADER        = 6
-Z_MAGICS        = 4
-Z_OUTH          = Z_BUF + Z_MAGICS                          ; Going: the magic (the first record's), the header ...
-Z_OUTP          = Z_OUTH + Z_HEADER                         ;   and the bytes
-Z_WORST         = Z_PIECE + Z_PIECE / 8 + 4                 ; (All plain bytes, and the flags)
-Z_REGS          = 24                                        ; r2-r13
-Z_RAW           = $80                                       ; The packed length's high byte: plain bytes
-Z_END           = $FF                                       ; ZS_ERR: the stream has ended
-
-ZS              = $9D00                                     ; ---- What's known of it
-ZS_LOCK         = ZS + 0                                    ; The task in a call on it, + 1 (0: none)
-ZS_PHASE        = ZS + 1                                    ; Coming: 0 the magic's wanted, 1 a header, 2 its bytes
-ZS_ERR          = ZS + 2                                    ; Coming: what every read gives from here (0: nothing yet)
-ZS_POS          = ZS + 3                                    ; (2) The next record's place in the ring
-ZS_HAVE         = ZS + 5                                    ; (2) Coming: plain bytes not yet read ...
-ZS_AT           = ZS + 7                                    ; (2)   and where they are
-ZS_GOT          = ZS + 9                                    ; (2) Coming: the bytes there of what's wanted ...
-ZS_WANT         = ZS + 11                                   ; (2)   and how many are
-ZS_CRC          = ZS + 13                                   ; (2) The CRC so far
-ZS_PEND         = ZS + 15                                   ; (2) Going: packed bytes not yet sent ...
-ZS_NEXT         = ZS + 17                                   ; (2)   and where they are
-ZS_FIRST        = ZS + 19                                   ; Going: <> 0, nothing's been sent (the magic's to go)
-ZS_BUF          = ZS + 20                                   ; (2) The call's: the caller's buffer ...
-ZS_LEFT         = ZS + 22                                   ; (2)   the bytes still to do ...
-ZS_TOTAL        = ZS + 24                                   ; (2)   those done ...
-ZS_N            = ZS + 26                                   ; (2)   this piece's ...
-ZS_UBANK        = ZS + 28                                   ;   and its own bank at $8000 ...
-ZS_UU           = ZS + 29                                   ;   and U
-ZS_HDR          = ZS + 30                                   ; (6) The record's header, coming
-ZS_LAST         = ZS + 36                                   ; (2) An unpacked record's end
-ZS_KEEP         = ZS + 40                                   ; (Z_REGS) r2-r13
-ZS_CLEAR        = 40                                        ; (Cleared as it starts)
-.assert     Z_OUTP + Z_WORST <= ZS .and Z_BUF + Z_WORST <= ZS, error, "pack.s: the packed bytes run into ZS"
+.include "pack.inc"
 
 ip              = r2                                        ; The packer's and the unpacker's: in ...
 op              = r3                                        ;   out ...
@@ -86,6 +51,12 @@ tmp             = r11 + 1
 ; caller's.  OUT: READ's and WRITE's
 K_Z_RW:
             pha
+            cmp         #R_READ
+            bne         :+
+            jsr         z_first
+            bcs         @fail
+            lda         #R_READ
+:
             jsr         z_enter
             bcs         @fail
             lda         r0
@@ -101,7 +72,18 @@ K_Z_RW:
             pla
             cmp         #R_WRITE
             beq         @write
+            lda         ZS_FILE
+            bne         @pieces
             jsr         z_read
+            jmp         z_leave
+
+@pieces:
+            FARCALL     z_pread
+            bcs         :+
+            jsr         z_done
+            jmp         z_leave
+:
+            jsr         z_error
             jmp         z_leave
 
 @write:
@@ -111,6 +93,42 @@ K_Z_RW:
 @fail:
             plx
             sec
+            rts
+
+; Channel F_CH's first READ, if it's a compressed file's: a bank for it (none was needed till now).  OUT: C = 0; or C = 1,
+; .A = E_NOMEM
+z_first:
+            jsr         z_bank
+            bne         @ok
+            FARCALL     f_pieces
+            cmp         #0
+            beq         @ok                                 ; (A stream's that has ended: z_enter says so)
+            KCALL_FAR   K_SHB_NEW_K
+            bcs         @done
+            pha
+            lda         #2
+            jsr         z_start
+            pla
+            sta         K_TMP
+            ldx         F_CH
+            ldy         T_REGISTER
+            php
+            sei
+            K0_GET      {K_CH_ZIN,X}
+            bne         @lost
+            lda         K_TMP
+            K0_PUT      {K_CH_ZIN,X}
+            plp
+@ok:
+            clc
+@done:
+            rts
+
+@lost:                                                      ; (Another task's first READ of it: the bank's that one's)
+            plp
+            lda         K_TMP
+            KCALL_FAR   K_SHB_FREE_K
+            clc
             rts
 
 ; Channel F_CH's bank for a READ (.A = R_READ) or a WRITE at $8000, and locked, once no other task has it.  OUT: C = 0;
@@ -334,6 +352,15 @@ z_read:
             beq         z_done
             sec
             rts
+
+; For a file's READ (pieces.s): ZS_N bytes at K_PTR to the caller's, and all that goes on with them
+z_given:
+            lda         ZS_BUF
+            sta         K_PTR2
+            lda         ZS_BUF + 1
+            sta         K_PTR2 + 1
+            jsr         z_give
+            jmp         z_moved
 
 ; An error .A: but what was moved, if anything was
 z_error:
@@ -805,7 +832,9 @@ z_send:
 ; E_INVAL, E_NOMEM, or the end's WRITE's error
 K_COMPRESS:
             cpx         #Z_READS + Z_WRITES + 1
-            bcs         @inval
+            bcc         :+
+            jmp         @inval
+:
             stx         F_CHUNK
             FARCALL     f_fd
             bcs         @done
@@ -818,6 +847,10 @@ K_COMPRESS:
             lda         F_CHUNK
             and         z_not,X
             bne         @badf
+            FARCALL     f_pieces                            ; (A compressed file: it's unpacked already)
+            cmp         #0
+            clc
+            bne         @done
             lda         F_CHUNK
             jsr         K_Z_ON
             bcs         @done
@@ -835,6 +868,9 @@ K_COMPRESS:
             rts
 
 @off:
+            FARCALL     f_pieces
+            cmp         #0
+            bne         @inval
             jsr         K_Z_OFF
 @done:
             rts
@@ -935,7 +971,7 @@ z_mode:
             plp
             rts
 
-; A stream's bank made new.  IN: its ID on the stack (the caller's pha); .A = 0: coming, 1: going
+; A stream's bank made new, or a file's.  IN: its ID on the stack (the caller's pha); .A = 0: coming, 1: going, 2: a file's
 z_start:
             sta         K_TMP
             tsx                                             ; (Its ID: the caller's pha)
@@ -958,6 +994,11 @@ z_start:
             sta         ZS_WANT
             lda         K_TMP
             beq         @done
+            cmp         #2
+            bne         :+
+            sta         ZS_FILE
+            bra         @done
+:
             sta         ZS_FIRST
             ldx         #Z_MAGICS - 1
 :
@@ -1522,6 +1563,34 @@ z_pack:
             sta         op + 1
             rts
 
+; A file's piece (pieces.s): its packed bytes at ZP_BUF unpacked into the ring, RQ_COUNT bytes.  OUT: C = 0; or C = 1: they
+; don't make just so many
+z_unpiece:
+            jsr         z_keep
+            lda         #>RING
+            sta         ZS_POS + 1
+            stz         ZS_POS
+            clc
+            adc         TA_REQ + RQ_COUNT + 1
+            sta         ZS_LAST + 1
+            lda         TA_REQ + RQ_COUNT
+            sta         ZS_LAST
+            stz         ip
+            lda         #>ZP_BUF
+            sta         ip + 1
+            jsr         z_unpackat
+            lda         op
+            eor         ZS_LAST
+            sta         K_TMP
+            lda         op + 1
+            eor         ZS_LAST + 1
+            ora         K_TMP
+            cmp         #1                                  ; (C = 1: not 0)
+            php
+            jsr         z_unkeep
+            plp
+            rts
+
 ; The packed bytes at Z_BUF unpacked into the ring from ZS_POS to ZS_LAST.  OUT: ip, op past them.  Whatever they are, it
 ; stops, and writes nothing past Z_LOWS + 272 (in a stream coming, there's nothing there)
 z_unpack:
@@ -1529,6 +1598,7 @@ z_unpack:
             sta         ip
             lda         #>Z_BUF
             sta         ip + 1
+z_unpackat:                                                 ; (Or those at ip)
             lda         ZS_POS
             sta         op
             lda         ZS_POS + 1

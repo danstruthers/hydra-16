@@ -14,7 +14,9 @@
 // The disk is the paged ROM in socket order (romimg.js: socketBank).  Only the blocks the volume uses are in the
 // image: the rest of it reads as erased ($FF), and nothing reads it.
 //
-// From Node: manifest(file) gives the files ([{ path, data, src }]); volume(files, blocks) the volume's blocks up to
+// Files can be compressed (a manifest's ".compress" line), read by HydraOS as any other: each that takes fewer clusters so.
+//
+// From Node: manifest(file) gives the files ([{ path, data, src, packed }]); volume(files, blocks) the volume's blocks up to
 // its last used one (a Buffer); table(start, blocks) block 0's partition table; readBack(read, blocks, files) checks
 // each file.
 'use strict';
@@ -63,13 +65,15 @@ function bareLines(text, whole) {
   return out.join('\n') + '\n';
 }
 
-// The manifest: [{ path, data, src }], from its "path source" lines (the source relative to the manifest's folder); "path
-// source bare WHERE": the source without its comments, WHERE the directory that has the whole of it (as the Hydra names it)
+// The manifest: [{ path, data, src, packed }], from its "path source" lines (the source relative to the manifest's folder);
+// "path source bare WHERE": the source without its comments, WHERE the directory that has the whole of it (as the Hydra
+// names it).  ".compress PATH ...", before them: the files at these paths, and those in the directories, packed: compressed
 function manifest(file) {
-  const base = path.dirname(file), files = [], seen = new Set();
+  const base = path.dirname(file), files = [], seen = new Set(), packed = [];
   fs.readFileSync(file, 'latin1').split(/\r?\n/).forEach((raw, n) => {
     const line = raw.replace(/;.*/, '').trim();
     if (!line) return;
+    if (/^\.compress\s/.test(line)) { packed.push(...line.split(/\s+/).slice(1).map(p => '/' + p)); return; }
     const [where, src, how, whole] = line.split(/\s+/);
     if (!src) throw new Error(file + ':' + (n + 1) + ': a path on the ROM disk, then its source');
     if (how && (how !== 'bare' || !whole)) throw new Error(file + ':' + (n + 1) + ': ' + how + ': bare and a directory, or nothing');
@@ -78,7 +82,7 @@ function manifest(file) {
     if (seen.has(p)) throw new Error(where + ': twice');
     seen.add(p);
     const data = fs.readFileSync(path.join(base, src));
-    files.push({ path: p, src, data: how ? Buffer.from(bare(data.toString('latin1'), whole + '/' + names[names.length - 1]), 'latin1') : data });
+    files.push({ path: p, src, packed: packed.some(x => p === x || p.startsWith(x + '/')), data: how ? Buffer.from(bare(data.toString('latin1'), whole + '/' + names[names.length - 1]), 'latin1') : data });
   });
   return files;
 }
@@ -98,7 +102,10 @@ function volume(files, blocks) {
       if (dir) v.mkdir(dir);                                  //   pieces, with an extent block, made ls /bin a
       v.put(f.path, Buffer.alloc(0));                         //   third slower); then the files' data
     }
-    for (const f of sorted) v.put(f.path, f.data);
+    for (const f of sorted) {
+      const size = n => Math.ceil(n / v.cluster);             // (No clusters saved: plain, which is quicker)
+      v.put(f.path, f.data, undefined, f.packed && size(hydrafs.pieces(f.data).raw.length) < size(f.data.length));
+    }
     v.close();
     const img = fs.readFileSync(tmp);
     let used = img.length / BLOCK;
@@ -126,8 +133,8 @@ function readBack(read, blocks, files) {
       const e = v.walk(f.path), got = v.read(e);
       if (!got.equals(f.data)) throw new Error('the ROM disk\'s ' + f.path + ' doesn\'t read back as ' + f.src);
       const banks = new Set();
-      for (let p = 0; p < f.data.length; p += BLOCK) banks.add(Math.floor((v.base + v.fileBlock(e, p)) / 32));
-      out.push({ path: f.path, size: f.data.length, src: f.src, banks: [...banks].sort((a, b) => a - b) });
+      for (const x of v.extents(e)) for (let c = x.start; c < x.start + x.len; c++) banks.add(Math.floor((v.base + v.clusterBlock(c)) / 32));
+      out.push({ path: f.path, size: f.data.length, packed: e.packed, src: f.src, banks: [...banks].sort((a, b) => a - b) });
     }
     v.close();
     return out;
