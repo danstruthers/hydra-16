@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14472 KB of 16380 KB
+free 14476 KB of 16380 KB
 /> cat /dev/time
 2026-10-12 09:41:23
 ```
@@ -120,12 +120,12 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14472 KB of 16380 KB
+free 14476 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1376
-free 10 KB of 735 KB
+free 14 KB of 735 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -159,8 +159,8 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14472 KB    HYDRA-16
-x     rom    735 KB      10 KB       ROM
+0     sdhc   16380 KB    14476 KB    HYDRA-16
+x     rom    735 KB      14 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -168,8 +168,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14468 KB    HYDRA-16
-x     rom    735 KB      10 KB       ROM
+0     sdhc   16380 KB    14472 KB    HYDRA-16
+x     rom    735 KB      14 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -192,9 +192,9 @@ segment 15
 217     /sd/0/sample/as
 78      /sd/0/sample/c
 16      /sd/0/sample/events
-51      /sd/0/sample/hylang/lib
-51      /sd/0/sample/hylang
-369     /sd/0/sample
+46      /sd/0/sample/hylang/lib
+46      /sd/0/sample/hylang
+364     /sd/0/sample
 /> du /rom/bin
 293     /rom/bin
 ```
@@ -229,8 +229,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> echo start 16 >/dev/sd/s/ctl
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14472 KB    HYDRA-16
-x     rom    735 KB      10 KB       ROM
+0     sdhc   16380 KB    14476 KB    HYDRA-16
+x     rom    735 KB      14 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -410,7 +410,7 @@ can give out.
 
 ```session
 /> cat /proc/1/status
-basic wait - 27 1
+basic wait - 24 1
 /> cat /proc/1/fd
 /
 0 rw #c 98 #c/cons
@@ -447,7 +447,7 @@ tomorrow.
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time
 /> date
-2026-10-12 09:41:00
+2026-10-12 09:41:01
 /> cat /dev/rtc
 running
 ```
@@ -483,16 +483,16 @@ message is thrown away:
 
 ```session
 /> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
-kernel ready - 3720 0
-basic wait - 32 1
-basic event - 21 2
-rc call 1 4 1
-cons sleep - 75 10
-cons event - 65 11
-vid idle - 43 12
+kernel ready - 3722 0
+basic wait - 30 1
+basic event - 19 2
+rc call 1 3 1
+cons sleep - 84 10
+cons event - 66 11
+vid idle - 36 12
 snd idle - 4 13
-kdev ready - 48 14
-storage idle - 369 15
+kdev ready - 47 14
+storage idle - 367 15
 ```
 
 ## Lab 15. Numbers and Bases

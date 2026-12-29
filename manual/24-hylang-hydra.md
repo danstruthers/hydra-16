@@ -334,7 +334,7 @@ cd /ram
 !file samples/egg.hl
 ---
 hylang egg.hl
-!wait 22
+!wait 18
 !raw +
 !wait 75
 -->
