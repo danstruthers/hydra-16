@@ -1,14 +1,20 @@
 # Lab 11. Disks
 
-> **THIS LAB:** One lesson, after Lab 7. Manual: Chapter 14. You need a Hydra with an SD card (the emulator has one).
+> **THIS LAB:** One lesson, after Lab 7. Manual: Chapter 14. You need a Hydra with an SD card (the emulator has one),
+> and the PC tool with a folder for step 7 (section 5.2).
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** Fill in step 1's table together. There are four disks, so take one each, and tell the team what you
+> found. Step 3 measures the SD card's free space. While one seat measures, nobody at the other seat may save
+> anything. Then swap seats, and measure again.
 
 > **BY THE END** of this lab, you can:
 >
 > * list the Hydra's disks, and say what each one is good for;
 > * find out how much room a file really takes;
-> * check a disk for faults.
+> * check a disk for faults;
+> * copy your work to the PC, and say how to get it back.
 >
 > **Words to know:** A **disk** is anywhere the Hydra keeps files. It can be a card, memory or ROM. A **KB**, or
 > kilobyte, is 1,024 bytes. A disk's **label** is a name of its own.
@@ -72,9 +78,23 @@
 
 <div class="write"></div>
 
+7. A card can be lost or broken. So make the week's copy, as in section 6.12. The PC's folder is `/pc`. Use today's
+   date in place of this one, and your own name in place of `bob`. Each person copies their own directory:
+
+```text
+/> mkdir /pc/2026-10-12
+/> cp -r /sd/0/bob /pc/2026-10-12
+/> ls /pc/2026-10-12/bob
+```
+
+   In the web emulator, press **Save card** instead. ✎ Bob breaks the SD card. What do you type to get Bob's work back
+   from the PC, onto a new card? What will still be missing?
+
+<div class="write l2"></div>
+
 ### Questions
 
-1. ✎ The Hydra has three kinds of disk. What are they, and what's each one good for?
+1. ✎ **Alone.** The Hydra has three kinds of disk. What are they, and what's each one good for?
 
 <div class="write l3"></div>
 
@@ -86,8 +106,8 @@
 
 <div class="write"></div>
 
-4. ✎ Why does the Hydra need its own file system, HydraFS? What must be done to a new card before the Hydra can
-   use it?
+4. ✎ **Alone.** Why does the Hydra need its own file system, HydraFS? What must be done to a new card before the Hydra
+   can use it?
 
 <div class="write l2"></div>
 
@@ -111,6 +131,7 @@
 | ☐ | check a disk for faults | 4 |
 | ☐ | find out how much a directory uses | 5 |
 | ☐ | find a disk's label | 6 |
+| ☐ | copy my work to the PC, and get it back | 7 |
 
 > **CHALLENGE:** ★ The storage driver can make another RAM disk while the Hydra is running. Read the `start` and
 > `stop` commands in section 14.4, and work out how. How big a disk can you make? Where does its memory come

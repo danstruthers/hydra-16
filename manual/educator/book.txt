@@ -4,11 +4,11 @@
 #! out: hydra-16-course-guide
 #! index: no
 #! split: print*
-#! one-page: print1* print2* print3* print4* print5* print6*
+#! one-page: print1* print2* print3* print4* print5* print6* print7* print8* print9*
 00-about.md
 part1.md
 t01-teaches.md
-t02-shapes.md
+t02-year.md
 t03-room.md
 t04-safety.md
 part2.md
@@ -25,8 +25,7 @@ t13-lab-answers-3.md
 t14-lab-answers-4.md
 t15-projects.md
 t16-quiz.md
-t17-shape-f.md
-t18-kit.md
+t17-kit.md
 part4.md
 print0-pages.md
 print1-plan.md
@@ -35,3 +34,9 @@ print3-consent.md
 print4-materials.md
 print5-cover.md
 print6-catch-up.md
+print7-sharing.md
+print8-teams.md
+print9-school-it.md
+part5.md
+t18-other-courses.md
+t19-university.md

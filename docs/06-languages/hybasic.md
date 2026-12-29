@@ -348,7 +348,9 @@ names the handler, a routine of the main program's that ends with `RETURN`; then
   the next line.
 * **One at a time.**  What happens while a handler runs waits for its `RETURN`, and so does everything in `ON ERROR`'s
   handler, or in the middle of a `PRINT #` or a `PRINT USING`.  Signals are handled first, in their order, and the
-  others in turn.
+  others in turn; at each new tick (1/200 s) one of the others has its turn between two signals, so a handler that
+  signals itself again, to do a long job a piece at a time, keeps nothing else waiting.
+* **A signal that's `ON` with no handler yet** is kept, one of the 16, till `ON SIGNAL` names one; those after it aren't held up.
 * **A handler has the main program's variables**, whatever `SUB` it interrupted; that `SUB` finds its own as they
   were.  `RETURN label` goes to a label of the main program's instead, and out of the `SUB`.
 * **A file's handler** reads some of it, or it runs again at once; a line that has only begun to come is waited for.
@@ -517,7 +519,8 @@ profile.bas
 ```
 
 A name in both is BASIC's (`sleep`, `clear`, `if`, `for`): `%` before a line makes it rc's whatever it is.  `cd`, `bind`,
-`mount`, `unmount` and `newns` are the shell's own, as an rc line can't change BASIC's directory or namespace;
+`mount`, `unmount` and `newns` are the shell's own, as an rc line can't change BASIC's directory or namespace (but a `cd`
+in a longer one, `cd /ram; ls`, is BASIC's too, once the line's done);
 `exit` ends it; a line ending in `&` runs in the background.  The prompt is the current directory.  `basic -l`
 runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk's in the ROM's place).
 

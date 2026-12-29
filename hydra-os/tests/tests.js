@@ -43,7 +43,8 @@ const SUITES = [
   'suites/pc.js',
   'suites/hybase.js',
   'suites/hybase-write.js',
-  'suites/screen.js'
+  'suites/screen.js',
+  'suites/events.js'
 ];
 const files = {}, tests = [];
 for (const f of SUITES) { const list = require('./' + f).tests; files['hydra-os/tests/' + f] = list; tests.push(...list); }

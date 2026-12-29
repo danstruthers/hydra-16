@@ -4,7 +4,11 @@
 > You need a Hydra. The programs in this lab have no line numbers. Write each one in a file with `edit`. Run it from
 > the shell by typing `basic` and the file's name.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat**: one types, and one checks. To save typing, one pair makes `double.bas`
+> while the other makes `marks.bas`. Then copy each other's file into your own directory with `cp`. Everybody does
+> step 3.
 
 > **BY THE END** of this lab, you can:
 >
@@ -18,7 +22,7 @@
 
 ### Do
 
-1. This loop doesn't know how long it will go on. Make `/sd/0/work/double.bas`:
+1. This loop doesn't know how long it will go on. Go to your own directory, and make `double.bas` with `edit`:
 
 ```text
 ' double.bas - how many doublings to a million?
@@ -32,11 +36,11 @@ PRINT COUNT; "doublings make"; N
 ```
 
    ✎ First, guess: how many doublings will it take to pass a million? Then run it with
-   `basic /sd/0/work/double.bas`. What did it print? Why is a `DO` loop better here than a `FOR`?
+   `basic double.bas`. What did it print? Why is a `DO` loop better here than a `FOR`?
 
 <div class="write l2"></div>
 
-2. This program fills an array from its data. Make `/sd/0/work/marks.bas`:
+2. This program fills an array from its data. Make `marks.bas`:
 
 ```text
 ' marks.bas - the average of some marks
@@ -55,7 +59,7 @@ DATA 7, 9, 4, 8, 10
 
 <div class="write l2"></div>
 
-3. Now make a procedure of your own. Make `/sd/0/work/box.bas`:
+3. Now make a procedure of your own. Make `box.bas`:
 
 ```text
 ' box.bas - boxes of stars
@@ -75,10 +79,9 @@ END SUB
 
 <div class="write l2"></div>
 
-> **SAVE YOUR WORK:** Your programs are on the SD card, in `/sd/0/work`, so they're kept. On the web emulator, also
-> open **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press
-> **Load…** there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras keep
-> the card.
+> **SAVE YOUR WORK:** Your programs are on the SD card, in your own directory, so they're kept. End the lesson with
+> Card 10's five steps. On the web emulator, that means **Save card**, and next time **Load…** and **Power cycle with
+> these** (section 2.1).
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The steps below are for a second lesson, if you have one. In it, start at step 4.
@@ -110,7 +113,7 @@ END SUB
 
 ### Questions
 
-1. ✎ When would you choose a `FOR` loop? When would you choose `DO WHILE`, and when `DO` ... `LOOP UNTIL`?
+1. ✎ **Alone.** When would you choose a `FOR` loop? When would you choose `DO WHILE`, and when `DO` ... `LOOP UNTIL`?
 
 <div class="write l3"></div>
 
@@ -122,7 +125,7 @@ END SUB
 
 <div class="write l2"></div>
 
-4. ✎ A variable inside a `SUB` is the `SUB`'s own. Why is that a good thing in a big program?
+4. ✎ **Alone.** A variable inside a `SUB` is the `SUB`'s own. Why is that a good thing in a big program?
 
 <div class="write l2"></div>
 

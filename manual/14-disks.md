@@ -97,11 +97,11 @@ files in it, and `sdwrite.js` writes an image onto a card.
 sure no program is writing to a card before you take it out. You can change a card while the Hydra runs. After you
 put the new one in, write `init` to the card's control file (section 14.4).
 
-**Speed.** The VIA sends and receives a card's bytes with its *shift register*, a part that moves the eight bits of
-a byte by itself. It reads a file at nearly 70 kilobytes a second, and writes one at nearly 40. HydraOS tries each
-card with it as the card starts. If a card won't take it, the processor works the bus itself, one bit at a time. It
-does that for every card on a 1.8D board too. Then it reads under 20 kilobytes a second, and writes about half that.
-A card in a Vera X uses the Vera X's own SPI hardware.
+**Speed.** The VIA sends and receives a card's bytes with its *shift register*, a part that moves the eight bits of a
+byte by itself. It reads a file at nearly 70 kilobytes a second, and writes one at nearly 40. HydraOS tries each card
+with it as the card starts. If a card won't take it, the processor works the bus itself, one bit at a time. Then the
+Hydra reads under 20 kilobytes a second, and writes about half that. A card in a Vera X uses the Vera X's own SPI
+hardware.
 
 ## 14.3 The RAM disks and the ROM disk
 
@@ -134,7 +134,7 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13080 KB of 16380 KB
+free 13020 KB of 16380 KB
 ```
 
 A disk is read and written a **block** at a time, and a block is 512 bytes. Reading a disk's `ctl` gives:

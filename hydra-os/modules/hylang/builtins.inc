@@ -53,7 +53,8 @@ BIN_DO          = BI_N
             BI          "do", 0, ANY, BF_SPECIAL, sf_do
 BIN_FEXPR       = BI_N
             BI          "fexpr", 2, 2, B3, bi_fexpr
-            BI          "gensym", 0, 1, B2, bo_gensym
+            BI          "events.for", 2, 2, B2, bl_evfor    ; (The events' library's own, /lib/hylang/events.hl: lists.inc)
+            BI          "events.put", 2, 2, B2, bl_evput
 BIN_LIST        = BI_N
             BI          "list", 0, ANY, B2, bl_list
             BI          "head", 1, 1, B2, bl_head
@@ -306,7 +307,6 @@ BIN_BRIDGEE     = BI_N
             BI          "poke", 2, 2, B5, bi_poke
             BI          "peek-word", 1, 1, B5, bi_peek_word
             BI          "poke-word", 2, 2, B5, bi_poke_word
-            BI          "banks", 0, 0, B5, bi_banks
             BI          "bank-alloc", 1, 1, B5, bi_bank_alloc
             BI          "bank-free", 2, 2, B5, bi_bank_free
             BI          "bank-read", 3, 3, B5, bi_bank_read
@@ -366,6 +366,8 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "free", 0, 0, B5, bi_free           ; (Moved from the first table: quot, rem, div, mod)
             BI          "mods", 0, 0, B5, bi_mods
             BI          "ps", 0, 0, B5, bi_ps
+            BI          "gensym", 0, 1, B2, bo_gensym           ; (Moved from the first table, for the events')
+            BI          "banks", 0, 0, B5, bi_banks
             BI          "freeze", 1, 1, B8, bi_freeze           ; (Values as text, and back: freeze.inc)
             BI          "thaw", 1, 2, B8, bi_thaw
             BI          "seal", 2, 2, B8, bi_seal               ; (Text sealed with a key: seal.inc)

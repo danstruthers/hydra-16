@@ -4461,7 +4461,11 @@ void __fastcall__ s_bg_words (unsigned char what)
 ** minds' (scene_d), so its command's carried out in the scene; the world, the maker and the minds rung to it, a nap a
 ** at most (the harness tells it not in place: a chunk being made ahead finished first, 13M cycles).  Nothing in hand
 ** meanwhile (its keys' hold let go, ui_keys; its command not yet, ui_cmd), so the maker comes round to it; the minds give
-** way to the scene itself, their pass broken off (held's), and the world carries out their intents posted (den_held's) */
+** way to the scene itself, their pass broken off (held's), and the world carries out their intents posted (den_held's).
+** At the real paces only the one whose part's to do is rung, the world, the maker, then the minds, and each eighth
+** nap (it may have been busy as it was): a ring each tick to all three was a pile of hundreds, which each let go one
+** at a time, some 1,200 cycles each, inside the next line's window (the maker's 80,000 of dq0fightcmd's "wait",
+** one14's; the world's and the minds' 280,000 of its "attack the rat").  At the turns pace each every tick, as before */
 #pragma code-name (push, "SW_scene_CODE")
 #pragma rodata-name (push, "SW_scene_RODATA")
 void s_scene_wait (void)
@@ -4471,16 +4475,13 @@ void s_scene_wait (void)
     hub_map (0);
     HUB->ui_keys = 0;
     while (hub_map (0), HUB->scene != HUB->scene_d && !HUB->quit && ++n) {
-        hub_ring (T_WORLD);
-        if (!HUB->tpr || (HUB->scene_w == HUB->scene && HUB->scene_m != HUB->scene)) {
-            hub_ring (T_MAKER);                 /* (At the real paces only while its part's to do, the world's done:
-                                                **   a ring each tick as the world did its part, or after a scene with
-                                                **   none of the maker's, was a pile of hundreds the maker let go one at
-                                                **   a time as it next napped, some 1,200 cycles each, in background
-                                                **   ticks inside the next lines' windows: 80,000 of dq0fightcmd's
-                                                **   "wait", one14's.  At the turns pace as before) */
+        if (!HUB->tpr) {
+            hub_ring (T_WORLD);
+            hub_ring (T_MAKER);
+            hub_ring (T_DENIZENS);
+        } else if ((n & 7) == 1) {
+            hub_ring (HUB->scene_w != HUB->scene ? T_WORLD : HUB->scene_m != HUB->scene ? T_MAKER : T_DENIZENS);
         }
-        hub_ring (T_DENIZENS);
         hub_nap (1);
     }
 }

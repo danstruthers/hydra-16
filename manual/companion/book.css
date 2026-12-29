@@ -38,6 +38,9 @@ blockquote.this-lab, blockquote.this-project, blockquote.this-stage { border: 0;
   background: #fff; padding: 6pt 2pt; margin: 4pt 0 12pt; }
 blockquote.this-lab > p:first-child > strong:first-child, blockquote.this-project > p:first-child > strong:first-child,
 blockquote.this-stage > p:first-child > strong:first-child { color: #111; }
+/* How a team shares out a sheet: > **YOUR TEAM:** ... */
+blockquote.your-team { border: 0; border-left: 4pt solid #3d6b8c; background: #eef4f8; }
+blockquote.your-team > p:first-child > strong:first-child { color: #24506e; }
 /* A challenge, and a signature box */
 blockquote.challenge { border-color: #b8860b; background: #fffbea; }
 blockquote.challenge > p:first-child > strong:first-child { color: #8a6500; }
@@ -54,7 +57,6 @@ section.front:has(h1#the-skills-passport) td:empty { height: 15pt; }
 figure.narrow img { width: 70%; }
 /* The page of notes that build.js puts after a sheet that would leave the next one on a left-hand page (#! recto) */
 div.filler.notes h3.notes-title { margin: 0 0 6pt; }
-div.write.notes-lines { height: 8.5in; }             /* (The page's 9.25in, less the heading) */
 /* The reference cards: each is one sheet, printed on both sides, so they're set a little tighter */
 section.card header.opener { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12pt; margin: 0 0 10pt;
   border-bottom: 3pt solid #1d1d1d; padding-bottom: 5pt; }            /* (The label and the title on one line) */
@@ -90,3 +92,18 @@ section.card:has(h1#card-6-hybasic) { page: card6 !important; }  @page card6 { m
 section.card:has(h1#card-7-the-65c02) { page: card7 !important; }  @page card7 { margin: 0.5in 0.6in; @top-left { content: "Card 7 \00B7  The 65C02"; } }
 section.card:has(h1#card-8-numbers-and-memory) { page: card8 !important; }  @page card8 { margin: 0.5in 0.6in; @top-left { content: "Card 8 \00B7  Numbers and Memory"; } }
 section.card:has(h1#card-9-devices-as-files) { page: card9 !important; }  @page card9 { margin: 0.5in 0.6in; @top-left { content: "Card 9 \00B7  Devices as Files"; } }
+/* Card 10 is for a pocket: one page, its four quarters the faces of a card that's cut out and folded twice */
+section.card:has(h1#card-10-sharing-one-hydra) { page: card10 !important; }  @page card10 { margin: 0.5in 0.6in; @top-left { content: "Card 10 \00B7  Sharing One Hydra"; } }
+div.pocket { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 4.05in 4.05in; border: 0.8pt dashed #555; font-size: 10.5pt; line-height: 1.28; break-inside: avoid; margin-top: 6pt; }
+div.pocket > div { padding: 7pt 9pt; overflow: hidden; }
+div.pocket > div:nth-child(odd) { border-right: 0.5pt dotted #888; }
+div.pocket > div:nth-child(-n+2) { border-bottom: 0.5pt dotted #888; }
+div.pocket h3 { margin: 0 0 5pt !important; font-size: 13.5pt; }
+div.pocket table { font-size: 10pt; }
+div.pocket :is(ul, ol) { margin: 2pt 0 5pt; padding-left: 14pt; }
+div.pocket li { margin-bottom: 2.5pt !important; }
+div.pocket p { margin-bottom: 6pt; }
+div.pocket td:first-child { white-space: nowrap; }
+/* The title page's foot: the owner's line under the words, not beside them */
+section.title-page .bottom { display: block; }
+section.title-page .bottom .os { margin-top: 10pt; }

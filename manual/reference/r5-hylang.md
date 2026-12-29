@@ -5595,6 +5595,10 @@ several, which are called in the order they were given.
 `signal` puts an event at the end of the queue; it calls nothing itself. If *default* is given, it's called after the handlers when there are
 none, or when one of them gave `T`. That lets a library do something by itself unless the program says no.
 
+The queue is taken in **rounds**: what is waiting now, in order, and then what those events' handlers have signalled. Between two
+rounds, every 4 ticks (20 ms), a timer whose time has come, a key or a stream has its turn. So a handler that signals its own event
+again, to do a long job a piece at a time, keeps nothing else waiting.
+
 These make their own events, while they have a handler:
 
 | Source and event | Comes | Data |
@@ -6022,8 +6026,6 @@ The library reads the files of `/proc` (section 17.8). With `ps` and `task-info`
 is what a program needs to watch another: the debugger `db` reads the same files.
 
 The registers and the memory of the kernel's task and of the drivers can't be read.
-
-A 1.8D board has the one speed, 3.58 MHz: there `speed` always returns `:slow`, and setting it changes nothing.
 
 #### Errors
 

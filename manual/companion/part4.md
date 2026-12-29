@@ -1,14 +1,9 @@
-# Part Four. Reference Cards
+# Part Four. Your Record
 
-These are single sheets to keep open beside the keyboard. Each one is a short version of part of the manual. It's
-enough to jog your memory, and it names the section to turn to when it isn't.
+This part has three pieces. One page shows what you knew at the start and what you know at the end. A logbook keeps
+what you did and what you found out. And a list of skills is there to tick off as you gain them. Engineers and
+scientists keep logbooks all their lives. Start now.
 
-* Card 1. Keys
-* Card 2. Everyday Commands
-* Card 3. rc
-* Card 4. HyForth
-* Card 5. hylang
-* Card 6. HyBASIC
-* Card 7. The 65C02
-* Card 8. Numbers and Memory
-* Card 9. Devices as Files
+* What I Know Now
+* The Logbook
+* The Skills Passport

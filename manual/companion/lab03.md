@@ -3,7 +3,11 @@
 > **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 6. You need a Hydra at its `/>` prompt. If the terminal says `press
 > Enter for a shell`, press <kbd>RETURN</kbd> first.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** In the first lesson, use Card 10's four jobs, and change at every step. In the second, work as **a
+> pair at each seat**. Everybody needs a file and a directory of their own, so do steps 6 and 7 once for each person.
+> Do step 8 at one seat only, with everybody watching.
 
 > **BY THE END** of this lab, you can:
 >
@@ -65,21 +69,26 @@
 
 <div class="write"></div>
 
-7. Show your file with `cat`. Then keep it. Make a directory for your work, and copy the file there.
+7. Show your file with `cat`. Then keep it. Make a directory of your own on the SD card, with your name in small
+   letters. Copy the file there, and go there with `cd`. This is how Bob does it. Type your own name in place of
+   `bob`, here and in every sheet after this (section 6.12).
 
 ```text
-/> mkdir /sd/0/work
-/> cp /ram/me.txt /sd/0/work/me.txt
-/> ls -l /sd/0/work
+/> mkdir /sd/0/bob
+/> cp /ram/me.txt /sd/0/bob
+/> cd /sd/0/bob
+0:/bob> ls -l
 ```
 
+   The prompt shows whose directory you're in. From now on, start every lesson with `cd` to your own directory. If
+   you're in a team, make one directory more, `/sd/0/team`, for the work you do together.
    ✎ What does `ls -l` tell you about your file?
 
 <div class="write l2"></div>
 
-> **SAVE YOUR WORK:** Your file is on the SD card, in `/sd/0/work`, so it's kept. On the web emulator, also open
-> **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…**
-> there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras keep the card.
+> **SAVE YOUR WORK:** Your file is on the SD card, in your own directory, so it's kept. End the lesson with Card 10's
+> five steps. On the web emulator, that means **Save card**, and next time **Load…** and **Power cycle with these**
+> (section 2.1).
 
 8. Run `/sd/0/sample/c/chorus`. ✎ What goes wrong the first time, and what puts it right?
 
@@ -91,12 +100,12 @@
 
 <div class="write l2"></div>
 
-2. ✎ You type `echo one >/ram/f`, and then `echo two >/ram/f`. What's in the file? What if the second line had used
-   `>>`?
+2. ✎ **Alone.** You type `echo one >/ram/f`, and then `echo two >/ram/f`. What's in the file? What if the second line
+   had used `>>`?
 
 <div class="write l2"></div>
 
-3. ✎ Why is `/ram` a bad place to keep your work? Where's a good place, on your Hydra?
+3. ✎ **Alone.** Why is `/ram` a bad place to keep your work? Where's a good place, on your Hydra?
 
 <div class="write l2"></div>
 
@@ -124,7 +133,7 @@
 | ☐ | stop a program, and end my typing | 3, 4 |
 | ☐ | tell from the prompt which program is listening, and leave it | 5 |
 | ☐ | make a file with `edit`, save it, and leave the editor | 6 |
-| ☐ | look at a file, copy it, and keep it on the SD card | 7 |
+| ☐ | look at a file, copy it, and keep it on the SD card, in a directory of my own | 7 |
 | ☐ | run a program that has several tasks, and say why its output was mixed up | 8 |
 
 > **CHALLENGE:** ★ In HyForth, define a word that prints your name: `: me ." ..." ;`. In HyBASIC, write a

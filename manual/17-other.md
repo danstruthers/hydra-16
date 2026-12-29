@@ -79,9 +79,8 @@ Reading `ctl` gives a line for each pin, with its number, its direction and its 
 many it has counted, and then CA2's setting. An input with nothing connected reads 1.
 
 **Waiting for a button.** CA1 is an input that the VIA watches for you. Connect a push button from CA1 (pin 11) to
-ground (pin 1); on a 1.8D board, add a 10K resistor from CA1 to +5 V (pin 2), which a 2.0A board has on it already
-(RN1). Then each press makes CA1 fall, and a read of
-`/dev/gpio/ca1` waits for the next press:
+ground (pin 1). A resistor on the board, in RN1, holds CA1 high until you press. Then each press makes CA1 fall, and a
+read of `/dev/gpio/ca1` waits for the next press:
 
 ```text
 /> cat /dev/gpio/ca1
@@ -154,8 +153,7 @@ The kernel counts **ticks**, 200 a second, and keeps the time. Three files, from
 | `/dev/rtc` | Whether there's a time chip: `running`, `stopped` or `none`. `stopped` means it needs setting |
 
 The **time chip**, U22 (section 4.5), keeps the clock running on its battery while the Hydra is off. The Hydra sets
-its clock from the chip as it starts, and setting `/dev/time` sets the chip too. A 1.8D board has no time chip, so its
-clock starts at 2000-01-01 each time it's switched on.
+its clock from the chip as it starts, and setting `/dev/time` sets the chip too.
 
 ## 17.6 null, zero and kmesg
 
@@ -228,7 +226,7 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 45 1
+forth call - 46 1
 /> cat /proc/1/fd
 /
 0 rw #c 91 #c/cons

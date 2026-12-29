@@ -146,6 +146,8 @@ list:       .byte       2, 0, 0, 0, 0                       ; Two files: an fd a
   child that shares the fd would find its own reads no longer wait.  With `READ_NOW` only this read doesn't.
 * **An ordinary file is always ready.**  One of `/pc`'s isn't: `READ_NOW` asks the PC for it and answers `E_AGAIN` till
   what was asked for has come.  Ask again for the same bytes, or the PC is asked afresh.
+* C has both, `hy_fd_wait` and `hy_read_now`, and [`event.h`](../09-programming/c.md#events) on them; `sdk/asm/samples/either` is a
+  whole program in assembly.
 * It takes 450 cycles (63 µs) to look at one file and about 180 more for each other, and no CPU while it waits.
 
 ---

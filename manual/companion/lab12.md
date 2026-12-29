@@ -4,7 +4,11 @@
 > sections 15.1, 15.2, 15.4, 15.6 and 15.7. You need a Hydra with headphones or a speaker. In the web emulator, press
 > **Sound** first, and set the speed to **Real time**.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat.** The sound chip has eight channels, 0 to 7, and you share it. The pair at
+> the screen uses channels 0 to 3. The pair at the PC uses 4 to 7, so wherever this sheet says channel 0, type 4. If
+> `play` says `channels busy`, you've used the other pair's.
 
 > **BY THE END** of this lab, you can:
 >
@@ -78,7 +82,21 @@ B I40 o3 l2 c g | c g | c g | c g
 
 <div class="write l2"></div>
 
-7. Play the song that comes with HydraOS: `play /rom/songs/scom.zsm`. Press <kbd>CTRL</kbd>-<kbd>C</kbd> to stop it.
+7. Play a round, with one part at each seat. The pair at the PC types the first line, and the pair at the screen types
+   the second. The PC presses <kbd>RETURN</kbd>. The screen counts two bars, "one, two, three, four, one, two, three,
+   four", and then presses <kbd>RETURN</kbd>. In a team with one seat, end the first line with `&`.
+
+```text
+/> play -m 4 'o4 l4 c d e c c d e c e f g2 e f g2'
+/> play -m 0 'o4 l4 c d e c c d e c e f g2 e f g2'
+```
+
+   ✎ Did the two parts stay together? What does the score in step 6 do for you, that you had to do here?
+
+<div class="write l2"></div>
+
+8. Play the song that comes with HydraOS: `play /rom/songs/scom.zsm`. It uses channels 0 and 1, so at the PC, ask the
+   other pair first. Press <kbd>CTRL</kbd>-<kbd>C</kbd> to stop it.
 
 ### Questions
 
@@ -86,11 +104,11 @@ B I40 o3 l2 c g | c g | c g | c g
 
 <div class="write l2"></div>
 
-2. ✎ What's a patch? What's a channel?
+2. ✎ **Alone.** What's a patch? What's a channel?
 
 <div class="write l2"></div>
 
-3. ✎ Note 69 sounds at 440 Hz. What does "440 Hz" mean? What note would sound at 880 Hz?
+3. ✎ **Alone.** Note 69 sounds at 440 Hz. What does "440 Hz" mean? What note would sound at 880 Hz?
 
 <div class="write l2"></div>
 
@@ -120,7 +138,8 @@ B I40 o3 l2 c g | c g | c g | c g
 | | **Extra steps** | |
 | ☐ | write a tune of my own in MML, with two lengths and a rest | 5 |
 | ☐ | write a score for two channels, and play it | 6 |
-| ☐ | play a ZSM file, and stop it | 7 |
+| ☐ | play a round, with one part at each seat | 7 |
+| ☐ | play a ZSM file, and stop it | 8 |
 
 > **CHALLENGE:** ★ Add a third line to the score, for a drum. In MML, `x` plays a General MIDI drum (section 15.6),
 > and section 15.4 lists the drums. Then turn your score into a ZSM file with `play -o`, and play that. Which file is

@@ -136,7 +136,7 @@ one and a half
 ```
 
 Remember from section 6.7 that `/ram` forgets. Save the programs you want to keep on the SD card, as
-`"/sd/0/work/count.bas"`. Program files usually have names ending in `.bas`.
+`"/sd/0/bob/count.bas"`. Program files usually have names ending in `.bas`.
 
 **Programs without line numbers.** You only need line numbers to type a program in at the `>` prompt. A program in a
 file doesn't need them, and is easier to read without them. Write it with the screen editor, and run it from the

@@ -4,16 +4,10 @@
 #! out: hydra-16-companion
 #! index: no
 #! recto: yes
-#! split: u0* lab* proj* card* z*
+#! split: lab* proj* card* z*
 #! one-page: 00-about* z0*
 00-about.md
 part1.md
-u01-ready.md
-u02-board.md
-u03-chips.md
-u04-memory.md
-u05-switch-on.md
-part2.md
 lab01.md
 lab02.md
 lab03.md
@@ -40,7 +34,8 @@ lab23.md
 lab24.md
 lab25.md
 lab26.md
-part3.md
+part2.md
+proj0-how.md
 proj1.md
 proj2.md
 proj3.md
@@ -52,7 +47,7 @@ proj8.md
 proj9.md
 proj10.md
 proj11.md
-part4.md
+part3.md
 card1.md
 card2.md
 card3.md
@@ -62,7 +57,8 @@ card6.md
 card7.md
 card8.md
 card9.md
-part5.md
+card10.md
+part4.md
 z0-know-now.md
 z1-logbook.md
 z2-passport.md

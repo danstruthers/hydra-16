@@ -1,20 +1,29 @@
-# Part Two. Lab Sheets
+# Part Two. Projects
 
-There are twenty-six labs. Each lab has a core that takes one lesson of about 50 minutes. Only Lab 3's core takes
-two. Many labs also have extra steps after the core, for a second lesson if your class has one. A box marked
-**Extra steps** shows where the core ends. Questions that need the extra steps are marked **Extra**. Every lab goes
-with a chapter of the manual. Read the chapter, or the sections the lab names, first. Then do the lab at a Hydra or
-an emulator.
+A project is bigger than a lab. It's a program to type in and get going, and then to make your own. Projects 1 to
+10 each start with a listing that works. What you turn it into is up to you. Project 11 starts with an idea of
+your own.
 
-Each lab starts with what you'll be able to do by the end, and the words to know. Then come things to **do**, with
-places to write down what you saw. One step asks you to guess before you type. After the steps come **questions**,
-and a last question to answer **before you go**. A **check yourself** list says which step each skill comes from.
-A **challenge** is for when the rest was easy. Where your work must last until next time, a **Save your work** box
-says how to keep it.
+Take a project when you've done the labs it names. **How Projects Work** comes first. It says how a team shares a
+project out, how to put the parts together, and how your teacher marks it. Every project sheet has the same parts, in
+the same places:
 
-* Labs 1 to 3: meeting the Hydra
-* Labs 4 to 9: inside HydraOS
-* Labs 10 to 14: devices
-* Lab 15: numbers
-* Labs 16 to 23: programming languages
-* Labs 24 to 26: machine language
+* **Your plan** says what should work by the end of each lesson. Tick each row as you reach it.
+* **Who does what** gives every part an owner and a tester.
+* **Make it yours** has a list of changes to choose from.
+* **Show it** has a list to check, a question about your hardest bug, and a line for the person who saw it run. A
+  project isn't done until someone else has seen it working.
+
+The projects, and their languages:
+
+* Project 1. A Quiz: HyBASIC
+* Project 2. Turtle Pictures: HyForth
+* Project 3. A Round for Two Voices: MML, the language of music
+* Project 4. Your Own Command: rc
+* Project 5. A Program in the Background: rc
+* Project 6. A Traffic Light: rc, on a real Hydra
+* Project 7. Faster, with Machine Code: HyBASIC or HyForth, with assembly language
+* Project 8. A Game: Catch the Stars: HyBASIC
+* Project 9. Secret Codes: hylang
+* Project 10. A Game for Two: Who's Quickest?: hylang
+* Project 11. Your Own: any language you like

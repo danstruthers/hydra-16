@@ -30,8 +30,7 @@ The memory card comes ready-made, with nothing to solder (section 4.7).
 > **FOR TEACHERS:** A Hydra is a term's project for a small group, not a lesson's. Before students touch the Hydra's
 > board, have each one practise on a scrap circuit board or an inexpensive "learn to solder" kit. They're ready when
 > their joints look like the good one in Figure 3-3. The *Educator's Course Guide* has a plan for sharing the build
-> among a group, and a safety policy to adapt. The *Student Companion* has a build log with a box to tick for every
-> part.
+> among a group, and a safety policy to adapt. The *Team Build Log* has a place for initials beside every part.
 
 ## 3.1 Safety first
 
@@ -344,7 +343,6 @@ Hydra's files (section 2.3):
 
 * `hydra-16.kicad_pro` is the main board.
 * `MemoryModuleCard` is the memory card.
-* `MemoryDaughterCard` holds a 1.8D board's memory cards.
 * `HydraBusBreakoutCard` is the breakout card for a slot.
 * `vera-x` is the Vera X's glue board. The Vera X plugs into the glue board's socket, J1, and the glue board is
   wired to the breakout card. The glue board has only a schematic, with no board design, because you build it by hand
@@ -379,8 +377,5 @@ buying, so read it before you order. A few parts need care:
 
 The Hydra works without its sound chips, without an SD card reader and without a Vera X. If a part is hard to find,
 build without it and add it later.
-
-> **NOTE:** For a 1.8D board, Appendix I.5 lists the parts that differ. Its eight 74LS219s, IC1 to IC8, are out of
-> production, but easy to find as surplus; the 74LS189 looks the same and **won't** do.
 
 Now you know your tools and your parts, and where to get them. In the next chapter you'll put them all together.

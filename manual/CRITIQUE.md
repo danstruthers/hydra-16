@@ -390,10 +390,10 @@ Don't rewrite these:
 | 1 | Commit the carrier card's guide, drawings, parts list and Gerbers. **Done**, 28 December 2026 | No |
 | 2 | Fix the plain errors: B3, B6 to B11, the `test` answer, the pipeline limit, `/sd/0/lib`. **Done**, 28 December 2026, but for the class's SD card without the games (section 13) | No |
 | 3 | Change the standard Hydra, and record every transcript again. **Done**, 28 December 2026: Chapter 5 and Quiz 7.3 stay on a Hydra with no Vera X, as they're about its first switch-on | No |
-| 4 | Move the 1.8C and 1.8D notes to an appendix | No |
-| 5 | Write "Sharing one Hydra", the pocket card and the end-of-lesson routine | No |
-| 6 | Split the Companion; redesign the labs and projects marked in section 7 | No |
-| 7 | Redo the Guide's year, kit list, assessment and markbooks | Timings |
+| 4 | Move the 1.8C and 1.8D notes to an appendix. **Done**, 28 December 2026: the manual's Appendix L | No |
+| 5 | Write "Sharing one Hydra", the pocket card and the end-of-lesson routine. **Done**, 28 December 2026: the manual's section 6.12 (and 4.1 for the bench), the Companion's Card 10, and the Guide's Topic 3 and its sheet for the wall. The sheets' steps still say `/sd/0/work`, which section 6.12 explains; step 6 changes them | No |
+| 6 | Split the Companion; redesign the labs and projects marked in section 7. **Done**, 28 December 2026: a fifth book, the Team Build Log (`manual/buildlog`), one for each Hydra, and every lab and project sheet written for a team of four. Left out: the log's units for the carrier card and for programming chips, and the lab on programming a GAL, which wait for step 8's chapter; and a new lab on the mouse, keyboard and sprites | No |
+| 7 | Redo the Guide's year, kit list, assessment and markbooks. **Done**, 29 December 2026: Topic 2 is one course, the year, for six teams of four, and the shorter courses are in a new Part Five. The kit list is one table for each team's Hydra. There's one markbook, by team, and new pages for the teams and for the school's IT staff. The mouse and sprites are a workshop in Topic 5. **The bench times are estimates**, for the pilot to correct. Left out: the shifts' sheets for the carrier card and the chips, which wait for step 8 | Timings |
 | 8 | Write the carrier card chapter, Route A and Route B, and chip programming | Draft first, then correct |
 | 9 | Photographs, measured voltages, fault rows | Yes |
 | 10 | Try the books on four students who haven't seen a Hydra, then print | Yes |

@@ -4,18 +4,26 @@
 > section 22.2. You need a Hydra. In hylang, you'll use characters and strings, `map` over a list, functions that
 > give values instead of printing them, and a program's arguments.
 
-<p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
 ### Your plan
 
 | Lesson | By the end of it | ☐ |
 |---|---|---|
-| 1 | `codes.hl` is typed in and works. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
+| 1 | `codes.hl` is typed in and works. You've answered "Understand it first" | ☐ |
 | 2 | Four of your changes work, and your program has read a message someone else put into code | ☐ |
 
-Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
-on from the first milestone you haven't ticked.
+### Who does what
+
+Work as two pairs, the **code makers** and the **code breakers**, one pair at each seat. The makers put messages into
+code, and leave them in `/sd/0/team`. The breakers try to read them, without the key.
+
+| The part | Owner | Tester | Works on |
+|---|---|---|---|
+| Makers: `decode`, and `-d` | | | |
+| Makers: whole files, or the five-letter groups | | | |
+| Breakers: every key from 1 to 25 | | | |
+| Breakers: the commonest letter, or the keyword code | | | |
 
 ### The starting point
 
@@ -23,7 +31,7 @@ Julius Caesar is said to have sent his letters in a simple code. Each letter mov
 so A becomes D, B becomes E, and Z goes round to C. The number of places is the **key**. To read the message, you
 move each letter back again.
 
-Type this into `/sd/0/work/codes.hl` with `edit`. Then `cd /sd/0/work`, and run it with a key and a message. Put
+In your own directory, type this into `codes.hl` with `edit`. Then run it with a key and a message. Put
 the message in single quotes, so that the shell gives it to the program as one word, spaces and all.
 
 <!-- listing samples/codes.hl -->
@@ -47,15 +55,15 @@ the message in single quotes, so that the shell gives it to the program as one w
 ```
 
 <!-- session
-mkdir /sd/0/work
-cd /sd/0/work
+mkdir /sd/0/bob
+cd /sd/0/bob
 !file samples/codes.hl
 -->
 
 ```session
-0:/work> hylang codes.hl 3 'Meet me at noon, by the old oak.'
+0:/bob> hylang codes.hl 3 'Meet me at noon, by the old oak.'
 Phhw ph dw qrrq, eb wkh rog rdn.
-0:/work> hylang codes.hl -3 'Phhw ph dw qrrq, eb wkh rog rdn.'
+0:/bob> hylang codes.hl -3 'Phhw ph dw qrrq, eb wkh rog rdn.'
 Meet me at noon, by the old oak.
 ```
 
@@ -63,8 +71,8 @@ To try the functions one at a time, start `hylang` and load the file. It prints 
 the prompt there's no key. Then the functions are yours to call:
 
 <!-- session
-mkdir /sd/0/work
-cd /sd/0/work
+mkdir /sd/0/bob
+cd /sd/0/bob
 !file samples/codes.hl
 hylang
 -->
@@ -107,8 +115,8 @@ hylang> (encode "Zebra" 1)
 
 ### Make it yours
 
-Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own. Write it in the last row.
+Between you, make at least four of these, and at least one each. One should be your own idea. Tick each one when it
+works, and write its owner's initials beside it.
 
 | ☐ | Change |
 |---|---|
@@ -134,7 +142,7 @@ an idea of your own. Write it in the last row.
 | ☐ | Someone else has given you a message in code, with its key, and your program read it |
 | ☐ | It copes with no arguments at all, and says how to use it |
 | ☐ | Each function has a comment that says what it gives back |
-| ☐ | It's saved in `/sd/0/work` |
+| ☐ | The team's copy is in `/sd/0/team`, and each part is in its owner's directory |
 
 ✎ What was the hardest bug, and how did you find it?
 
@@ -144,14 +152,12 @@ an idea of your own. Write it in the last row.
 
 ### How it's marked
 
-Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+"How Projects Work", at the start of the projects, has the four rows in full. In each column, circle the number that
+you think fits.
 
-| | 4 | 3 | 2 | 1 |
-|---|---|---|---|---|
-| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
-| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
-| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
-| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
+| It works (the team) | Your own part | It can be read | You can explain it |
+|---|---|---|---|
+| 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
 > **CHALLENGE:** ★ Break a code without trying every key. The commonest letter in English is E. Count how often
 > each letter comes in a long secret message. A hash will help, as in section 21.12. Find the commonest letter, and

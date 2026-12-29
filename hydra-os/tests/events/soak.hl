@@ -1,0 +1,29 @@
+; soak.hl - the test evsoak's: thousands of events, and the memory as it was; keys typed in a burst, none lost; many timers at once
+(use "events")
+(def {n sum} 0 0)
+(on :a :go (fn {s d} {do (set! {n sum} (1+ n) (+ sum d)) (if (> d 0) (signal :a :go (1- d)))}))
+
+(fun {pass k} {do (dotimes {i 10} (signal :a :go k)) (run-events)})
+(fun {settled} {do (dotimes {i 3} (range 0 3000)) (banks)})   ; (Garbage enough for a collection first)
+(dotimes {i 4} (pass 24))
+(def {was} (settled))
+(dotimes {i 12} (pass 24))
+(print "signals:" n sum (- was (settled)))
+
+; Forty timers, made in no order, one in four cancelled
+(def {got} NIL)
+(def {ids} (map (fn {i} {after (1+ (mod (* i 17) 40)) (fn {} {set! {got} (cons (mod (* i 17) 40) got)})}) (range 0 40)))
+(dotimes {i 40} (if (zero? (mod i 4)) (cancel (nth i ids))))
+(run-events)
+(print "timers:" (len got) (eq got (reverse (sort got))))
+
+; Its own handlers made and dropped, over and over
+(dotimes {i 300} (do (on :b i (fn {s d} {off :b i})) (signal :b i)))
+(run-events)
+(print "handlers:" (run-events 0))
+
+(def {keys} NIL)
+(on :keys :press (fn {s k} {if (eq k \.) (stop-events) (set! {keys} (cons k keys))}))
+(print "type")
+(run-events)
+(print "keys:" (len keys) (foldl (fn {a k} {format "{}{}" a k}) "" (reverse keys)))

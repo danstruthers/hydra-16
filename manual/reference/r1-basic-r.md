@@ -1001,7 +1001,8 @@ SIGNAL name$ [, data$]
 #### Description
 
 If there is an `ON SIGNAL(name$) GOSUB` for that name, its handler is called at once, before the next statement; or, if another
-handler is running, or the event is at `STOP`, later, in the order the signals were made. If there is none, nothing happens.
+handler is running, or the event is at `STOP`, later, in the order the signals were made. If there is none, nothing happens, unless the program has said `SIGNAL(name$) ON`: then
+the signal is kept until there is one.
 
 It lets a `SUB` say what it has done, or how far it is, without knowing what the main program will make of it.
 
@@ -1276,8 +1277,6 @@ SPEED$ = s$
 Setting `SPEED$` changes the speed of HyBASIC's own task, and so of the commands it starts with `SHELL`. The other
 tasks keep theirs. The clock, `TIMER` and `SLEEP` keep the same time at both speeds. The speed stays as it was set after
 the program ends, until it's set again or HyBASIC ends.
-
-A 1.8D board has the one speed, 3.58 MHz: there `SPEED$` is always `"slow"`, and setting it changes nothing.
 
 #### Errors
 

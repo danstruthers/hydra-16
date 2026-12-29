@@ -274,6 +274,11 @@ A handler runs to its end before the next is called.  Its error ends `run-events
 source's `:error`.  A note nobody asked for does what it always does; so does a second Ctrl-C while the first still waits to be
 handled, so a program stuck in a loop can be stopped.
 
+**Everything has its turn.**  What's signalled goes in rounds, those waiting now, in their order; between two rounds, every 4 ticks
+(20 ms), a timer whose time has come, a key and the streams have theirs.  So a long job can be done a piece at a time, by a handler
+that signals its own event again (`/sd/0/sample/events/primes.hl`), and nothing else is kept waiting.  The other examples there:
+`stopwatch.hl`, `jobs.hl` (commands side by side), `react.hl` (a game, with `start` and `await-any`).
+
 **Streams.**  `(sh-open line)` is a command line's output as a stream, read while the command runs; a device's file is a stream too
 (`/dev/gpio/ca1`: an edge on that pin).  `:ready` comes again till what's there has been read, and at the end till the handler is
 taken off:
@@ -549,7 +554,8 @@ character right against `(` or `{`: `?(`, `=(`, `#(`) is hylang's; any other is 
 of its own (`rc -c`).  So `ls -l | wc` works as in rc, and `(map print (ls "/bin"))` as lisp.
 
 * `cd`, `bind`, `mount`, `unmount` and `newns`, as a line's one command, are done by hylang itself (with rc's quoting), so
-  they change the shell's own directory and namespace; `exit` ends it.
+  they change the shell's own directory and namespace; `exit` ends it.  A `cd` in a longer line (`mkdir /ram/new; cd
+  /ram/new`) is hylang's too, once the line's done; the other four, there, change only that line's rc.
 * A line ending in `&` isn't waited for: its task is `$apid`.
 * The prompt is the directory and `> ` (`/rom/lib> `; on a card, its number and the path there, `0:/games> `); a function of yours bound to `shell-prompt` replaces it.
 * `hylang -l` runs `/lib/hylang/login.hl` first (its namespace made), then `/lib/hylang/profile.hl` (a card's in the ROM's

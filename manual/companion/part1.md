@@ -1,14 +1,23 @@
-# Part One. The Build Log
+# Part One. Lab Sheets
 
-This is where you plan the build. As each part goes in, you sign it off with your initials, and a checker adds
-theirs. You write down what you measured, and you track down whatever doesn't work the first time. The log follows
-the manual's Chapters 3, 4 and 5, step by step, for board revision 2.0A.
+There are twenty-six labs. Each has a core that takes one lesson of about 50 minutes. Only Lab 3's core takes two. Many
+labs also have extra steps, for a second lesson if your class has one. A box marked **Extra steps** shows where the
+core ends. Questions for the second lesson are marked **Extra**. Read the sections of the manual that the lab names
+first. Then do the lab at a Hydra or an emulator.
 
-A build log isn't busywork. When a Hydra doesn't start, the first question is always "What changed since it last
-worked?" Builders who can answer it find their fault in minutes.
+Each lab starts with what you'll be able to do by the end, and the words to know. Then come things to **do**, and
+**questions**, with places to write. **Before you go** has one last question. A **check yourself** list says which step
+each skill comes from. A **challenge** is for when the rest was easy.
 
-* Unit 1. Before You Build
-* Unit 2. Soldering the Main Board
-* Unit 3. Power, ROMs and Chips
-* Unit 4. The Memory Card
-* Unit 5. First Switch-On
+**How a team does a lab.** Every sheet has a **Your team** box, which says how to share the lab out. Most labs use one
+of two ways. Section 6.12 and Card 10 explain both:
+
+* **Four jobs**: Screen, PC, Navigator and Recorder. Change jobs at every numbered step.
+* **A pair at each seat**: one types. The other reads, checks and writes. Swap at every step.
+
+Everybody fills in a sheet of their own. When a step says **guess**, write your guess before anybody types. Two
+questions in each lab are marked **Alone**. Answer those by yourself, in your own words, without talking. Share out the
+rest of the questions, one each. Then explain your answer to the team, and let them ask you why.
+
+The web emulator has only one keyboard. So one person types there, one reads the steps, one writes, and one looks
+things up in the manual. If you're working alone, do every job yourself.

@@ -3,7 +3,10 @@
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 5. Manual: Chapter 8, sections 8.11 to 8.14, and
 > section 9.7. You need a Hydra. Type `rc` first, because this lab is typed at rc's `%` prompt.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat.** In step 4, each person writes a script of their own. Then someone from the
+> other pair reads it, and says what it will do before you run it.
 
 > **BY THE END** of this lab, you can:
 >
@@ -67,11 +70,10 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write l2"></div>
 
-> **SAVE YOUR WORK:** Keep `/ram/tour` for next time. Before you stop, copy it to the SD card with
-> `cp /ram/tour /sd/0/work/tour`. Next time, copy it back with `cp /sd/0/work/tour /ram/tour`. On the web
-> emulator, also open **Setup…** and press **Save card** before you close the page. At the start of the next lesson,
-> press **Load…** there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras
-> keep the card.
+> **SAVE YOUR WORK:** `/ram` forgets, so keep your script. Copy it to your own directory with
+> `cp /ram/tour /sd/0/bob`, but with your name. Next time, `cp /sd/0/bob/tour /ram` brings it back. End the lesson
+> with Card 10's five steps. On the web emulator, that means **Save card**, and next time **Load…** and **Power cycle
+> with these** (section 2.1).
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The steps below are for a second lesson, if you have one. In it, type `rc` first, copy `tour` back, and start
@@ -100,7 +102,7 @@ for(d in /rom /ram /sd/0) {
 
 ### Questions
 
-1. ✎ What's the difference between a function and a script? When would you choose each?
+1. ✎ **Alone.** What's the difference between a function and a script? When would you choose each?
 
 <div class="write l2"></div>
 
@@ -113,7 +115,7 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write l2"></div>
 
-4. ✎ What does `while(! ~ $i 0)` mean, word by word? Section 8.11 explains it.
+4. ✎ **Alone.** What does `while(! ~ $i 0)` mean, word by word? Section 8.11 explains it.
 
 <div class="write l2"></div>
 

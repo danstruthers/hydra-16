@@ -1,15 +1,17 @@
 # Topic 10. The Build Log
 
-Most of the build log is a record, not a test. It holds ticks, initials, readings and dates. This topic answers
-the questions the log does ask, and says what to look for in the rest.
+There's one *Team Build Log* for each Hydra. Most of it is a record, not a test. It holds ticks, initials, readings and
+dates. This topic answers the questions the log does ask, and says what to look for in the rest.
 
 **The initials.** Each row of parts has a "Fitted by" and a "Checked by" column. The builders write their initials
-there, not ticks. The kit count, the fault diary and the first switch-on's checklist have columns for initials too.
-Each stage ends with a line for an adult's initials. The stages are the kit count, each of Unit 2's seven steps,
-the power test, the end of Unit 3, the memory card and the first switch-on. Initial a stage only after you've
-looked at the work. Topic 7 assesses each student's part from these columns. If one student's initials are on
-every row, you know who did the soldering, and who didn't. The logbook's "Seen" column is for your initials when
-you've read it.
+there, not ticks, and never the same person's in both. The kit count, the power test, the fault diary and the first
+switch-on's checklist have columns for initials too. In Unit 1, the columns numbered 1 to 4 are the four builders. In
+its practice and parts tables, the initials in a student's column are those of whoever checked them. Each stage ends
+with a line for an adult's initials. The stages are the kit count, each of Unit 2's seven steps, the power test, the
+end of Unit 3, the memory card and the first switch-on. Initial a stage only after you've looked at the work. Topic 7
+assesses each student's part from these columns. If one student's initials are on every row, you know who did the
+soldering, and who didn't. The shift log says the same, week by week, so look at it early enough to put it right. The
+"Seen" column in each student's own logbook, in the Companion, is for your initials when you've read it.
 
 ## Unit 1. Before You Build
 
@@ -29,7 +31,8 @@ the lead, and wets both. The bad ones are these:
 - a blob joining two pads, which is a bridge;
 - a hole round the lead, from too little solder.
 
-Look for a side view, and for an answer that mentions *both* the pad and the lead.
+Look for a side view, and for answers that mention *both* the pad and the lead. Each student adds one way to tell the
+two apart, so there should be four sets of initials.
 
 **Brown, black, orange, gold.** That's 1, 0, then three zeros: 10,000 ohms, or 10 kΩ. Gold is the tolerance, 5%.
 
@@ -54,20 +57,28 @@ board.
 
 Resistors, ceramic capacitors, the fuses and the crystal, Y3, go either way.
 
+**The four questions on parts** are one each. Ask a student about one that somebody else answered. They explained the
+answers to each other, so they should know it.
+
 **The kit count** has no right answer except the kit's own. What matters is that it's done before the iron is on,
 and that anything missing is written down.
 
 **The plan.** The table has twelve sessions, which follow Topic 6's order of work, and two more for faults. Look
 for sessions short enough to be real, of one or two hours each. The total should be somewhere near twenty hours,
-with Step 3 spread over several sessions. Come back to this table at the end. Comparing "planned" with "took" is
+with Step 3 spread over several sessions. If the sockets came fitted, there are fewer sessions, and a shorter total.
+Come back to this table at the end. Comparing "planned" with "took" is
 one of the more useful things the build teaches.
 
 ## Unit 2. Soldering the Main Board
 
-The ticks are the record. These are the questions.
+The initials are the record. This is what to look at besides.
 
-**Where I stopped (Step 3).** Any note is right if someone else could carry on from it: "sockets done to U24; U26
-has one corner tacked".
+**Where they stopped (the shift log).** Any note is right if someone else could carry on from it: "sockets done to U14;
+U15 has one corner tacked".
+
+**Sockets that came fitted (Step 3).** "Factory" goes under Fitted by, and two students' initials under Checked by. A
+socket the wrong way round can stay, if a note on the board and in the log says so. The chip must follow the outline on
+the board, not the socket. Pins without solder, and bridges, must be put right before Step 1.
 
 **What did the inspection find?** It always finds something. An empty answer means the inspection wasn't done. On
 a first board, these are the typical finds:
@@ -77,9 +88,12 @@ a first board, these are the typical finds:
 - a few dull joints to reflow;
 - now and then, a socket the wrong way round.
 
-A student who lists what they found, and what they did about each, has done this page properly.
+A team that lists what it found, and what it did about each, has done this page properly.
 
 ## Unit 3. Power, ROMs and Chips
+
+**The four measurements** are one for each student, with their initials under "Measured by". They're the evidence for
+the meter row of Topic 7's rubric.
 
 **The resistance from +5 V to ground.** It should be more than about 100 ohms, usually a few hundred to a few
 thousand. It climbs as the meter charges the capacitors. A reading near zero is a short. That's almost always a
@@ -136,7 +150,7 @@ Once it has been set (Lab 14), it prints the date and time. The CR2032 keeps the
 with 15, give 1,920 KB. The shared line is `shared  1024 KB, 512 KB in segments (1), 512 KB free`.
 
 **First joint to first prompt, against the plan.** Nearly every build takes longer than planned, mostly in Step 3
-and in fault-finding. The good answers say *where* the plan was wrong.
+and in fault-finding. The good answers say *where* the plan was wrong. The shift log's hours show it.
 
 **When it finally worked: what was the fault, and how could you have caught it sooner?** This is the most
 valuable answer in the build log. Hope for something like "A chip in backwards; I'd have caught it if I'd checked

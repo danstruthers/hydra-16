@@ -179,7 +179,8 @@ alone leaves the variable's *address* on the stack. That's a number saying where
 30
 ```
 
-**7.** Yes. The file is on the SD card, and `include` reads it as if it were typed again.
+**7.** Yes. The file is on the SD card, and `include` reads it as if it were typed again. A student who gets an error
+from `include` is probably still at `/`. The new shell doesn't know where the old one was.
 
 **Questions.**
 
@@ -523,21 +524,39 @@ Sam            12
 tens leaves room for nine new lines between any two.
 
 **5.** The first `LIST` shows nothing, because `NEW` threw the program away. The second shows it all, back from
-the file.
+the file. The file is in the directory where the student typed `basic`. That should be their own.
 
-**6.** HyBASIC says `?Redo from start`, and asks again. `A` is a number variable, and a word isn't a number.
+**6.** Try 17 and 18, on each side of the line where the price changes. A mistake such as `A <= 18` or `A > 18` shows
+up there, and nowhere else. HyBASIC answers a word with `?Redo from start`, and asks again. `A` is a number variable,
+and a word isn't a number.
+
+```session What's_your_name?_ How_old_are_you?_
+> 10 INPUT "What's your name"; N$
+> 20 INPUT "How old are you"; A
+> 30 IF A < 18 THEN P = 6 ELSE P = 9
+> 40 PRINT N$; ", that's"; P; "dollars, please."
+> RUN
+What's your name? Sam
+How old are you? 17
+Sam, that's 6 dollars, please.
+> RUN
+What's your name? Ann
+How old are you? old
+?Redo from start
+How old are you? 18
+Ann, that's 9 dollars, please.
+```
 
 **7.** For example:
 
 ```text
-30 IF A < 13 THEN
-32   PRINT "Hello, young "; N$
-34 ELSEIF A < 20 THEN
-36   PRINT "Hello, "; N$
-38 ELSE
-39   PRINT "Good day, "; N$
-40 END IF
-45 PRINT "Next year you'll be"; A + 1
+30 IF A < 18 THEN
+32   P = 6
+34 ELSEIF A < 65 THEN
+35   P = 9
+36 ELSE
+37   P = 7
+38 END IF
 ```
 
 **Questions.**
@@ -876,23 +895,23 @@ PLAY "o4 l4 c e g"
 SCREEN 13 : LINE (60, 40)-(260, 200), 12, B : CIRCLE (160, 120), 60, 14
 ```
 
-**9.** Any small program will do if it joins three of the jobs and runs from a file in `/sd/0/work`. Ask the
+**9.** Any small program will do if it joins three of the jobs and runs from a file in `/sd/0/bob`. Ask the
 student to run it for you, and to say what it does. This one, in HyBASIC, uses time, sound and a file. It counts
 down to a start, plays three notes, and writes a line in a log:
 
 <!-- session
-mkdir /sd/0/work
-echo 'PRINT "Ready..."' >/sd/0/work/go.bas
-echo 'SLEEP 2' >>/sd/0/work/go.bas
-echo 'PLAY "o4 l4 c e g"' >>/sd/0/work/go.bas
-echo 'PRINT "Go!"' >>/sd/0/work/go.bas
-echo 'OPEN "/ram/log.txt" FOR OUTPUT AS #1' >>/sd/0/work/go.bas
-echo 'PRINT #1, "We started."' >>/sd/0/work/go.bas
-echo 'CLOSE #1' >>/sd/0/work/go.bas
+mkdir /sd/0/bob
+echo 'PRINT "Ready..."' >/sd/0/bob/go.bas
+echo 'SLEEP 2' >>/sd/0/bob/go.bas
+echo 'PLAY "o4 l4 c e g"' >>/sd/0/bob/go.bas
+echo 'PRINT "Go!"' >>/sd/0/bob/go.bas
+echo 'OPEN "/ram/log.txt" FOR OUTPUT AS #1' >>/sd/0/bob/go.bas
+echo 'PRINT #1, "We started."' >>/sd/0/bob/go.bas
+echo 'CLOSE #1' >>/sd/0/bob/go.bas
 -->
 
 ```session
-/> cat /sd/0/work/go.bas
+/> cat /sd/0/bob/go.bas
 PRINT "Ready..."
 SLEEP 2
 PLAY "o4 l4 c e g"
@@ -900,7 +919,7 @@ PRINT "Go!"
 OPEN "/ram/log.txt" FOR OUTPUT AS #1
 PRINT #1, "We started."
 CLOSE #1
-/> basic /sd/0/work/go.bas
+/> basic /sd/0/bob/go.bas
 Ready...
 Go!
 /> cat /ram/log.txt

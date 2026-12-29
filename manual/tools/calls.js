@@ -118,7 +118,7 @@ const WHAT = {
   DBG_PS: 'For testing: print a line for each task.',
 };
 
-const reg = s => s.replace(/\.([AXY])\b/g, '$1');
+const reg = s => s.replace(/\.([AXY])\b/g, '$1').replace(/_\*/g, '_\\*');   // (R_*: a star, not italics)
 const calls = [];
 let cur = null;
 for (const l of src.split('\n')) {

@@ -185,7 +185,7 @@ stopped for good, and the bottom row says why: `Out of time: more than 10000 ms.
 `Out of memory: more than 40 KB. The page's code has been stopped`.
 
 hylang starts in a task of its own for the first page that has code, so that page's program begins some seconds after
-the page is shown: 8 or so in `textsurf` and 15 in `surf`, and about twice that on a 1.8D board. Later pages' begin in a
+the page is shown: 8 or so in `textsurf` and 15 in `surf`. Later pages' begin in a
 second or two.
 
 #### See also

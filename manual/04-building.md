@@ -13,17 +13,8 @@ by step.
 > every time.
 
 > **NOTE:** This chapter builds the board's revision **2.0A**, which is printed on the board beside the designer's
-> name. If yours says **1.8D**, the earlier revision, most of the work is the same, but its parts and their numbers
-> differ, so follow the references printed on your board and the lists in Appendix I.5. A 1.8D board has four
-> surface-mount shared RAM chips, U25, U27, U28 and U29, to solder first (they often come already soldered); a
-> crystal (either way round) with two 33 pF capacitors, C47 and C48, in place of the oscillators; no fuses, no
-> battery and no time chip; no GALs to program, but more chips and sockets, among them eight 74LS219s, IC1 to IC8;
-> four clock jumpers, J5 to J8 (section 4.6); pin sockets J1 and J2 for its memory cards, in place of the memory
-> slots (section 4.7); its CTS jumper is J30, not J4; and it has one more header, J29, *Audio In*, which gets no
-> jumper. Its slots' pin 9 is −5 V, where 2.0A has +3.3 V.
->
-> If yours says **1.8C**, the revision before that, follow the notes for a 1.8D board, and read Appendix I.6 too: its
-> jumper J4 has a different job.
+> name. If yours says **1.8C** or **1.8D**, stop and read Appendix L first. Many of its parts, their numbers and its
+> jumpers are different.
 
 ## 4.1 Getting ready
 
@@ -40,13 +31,17 @@ piece of foam, so the parts are held against it.
 melt that one joint and push the part into place. Only when it's right, solder the opposite corner, and then all
 the rest.
 
-**Tick them off.** Appendix I has a complete parts list with a box beside each part, and the *Student Companion*'s
-build log has a box for every step. Tick each box as you fit the part. It's the best way to make sure nothing is
-forgotten.
+**Tick them off.** Appendix I has a complete parts list with a box beside each part, and the *Team Build Log*
+has a row for every step. Fill it in as you fit each part. It's the best way to make sure nothing is forgotten.
 
 **Check the kit.** Before you start, sort the parts into groups: resistors, ceramic capacitors, electrolytic
 capacitors, sockets, chips and connectors. Check them against the parts list. Leave the chips in their anti-static
 foam until section 4.5.
+
+**Building as a team.** Only one person at a time can solder, but there's a job for four. The **Solderer** holds the
+iron. The **Reader** finds each part, reads its value and its place aloud, and puts it in. The **Inspector** checks the
+part before it's soldered, then every joint, and uses the meter. The **Log keeper** ticks the lists, adds initials, and
+watches the time. Change jobs every fifteen minutes. The iron goes back in its stand first.
 
 ## 4.2 Soldering the main board
 
@@ -280,9 +275,8 @@ game ROM chip holds only the game's code. The game in `/sd/0/games` needs it, an
 > Hydra starts, but its serial port sends nothing, or sends nonsense. If you change the serial chip later, reprogram
 > U6 alone.
 
-> **CAUTION:** A 1.8C or 1.8D board needs its own kernel ROM: `bios18_wdc.bin` for a W65C51N, or
-> `bios18_rockwell.bin` for an R65C51. Its U6 is an SST39SF010A (128K). It won't start with a 2.0A board's file, and
-> a 2.0A board won't start with its file. The paged ROM files are the same for every board.
+> **CAUTION:** Don't use the files whose names start with `bios18`. They're for older boards, and a 2.0A board won't
+> start with one.
 
 For each chip:
 
@@ -382,7 +376,7 @@ That's 44 chips in 48 sockets, with the game ROM chip. The four paged ROM socket
 
 > **NOTE:** U3, the serial chip, can be WDC's **W65C51N** or a Rockwell **R65C51**, as long as U6 was programmed
 > with the kernel ROM for it (section 4.4). U2, the VIA, must be WDC's **W65C22N**, which is fast enough for the
-> clock it runs on. On a 1.8D board, Rockwell's **R65C22** works too, with no change to HydraOS.
+> clock it runs on.
 
 > **CAUTION:** Read each chip's markings carefully: some chips look alike. A 74F08 isn't a 74ACT08, a 74F541 isn't
 > a 74ACT541, a 74F157 isn't a 74ACT157, and a 74LS139 isn't a 74F139, even though they have the same number of
@@ -394,35 +388,22 @@ the Hydra is switched off, it runs from a coin-shaped battery, a **CR2032**, in 
 side is the side with the writing. Slide the battery into the holder with that side facing up, away from the board.
 A CR2032 keeps the clock going for years.
 
-> **NOTE:** On a 1.8D board there's no time chip or battery holder, so the Hydra's clock starts at midnight on
-> January 1, 2000 every time you switch on.
-
 ## 4.6 Setting the jumpers
 
 A **jumper** is a tiny plastic cap with a metal clip inside. Pushed onto two pins of a header, it connects them.
 
-**The processor's speed** needs no jumper. The processor runs at 7.16 MHz. HydraOS can slow it to half that,
-3.58 MHz, whenever a program needs it. That's the speed of the earlier boards. The GAL U29 makes the processor's
-clock, and the VIA's and the serial chip's, from Y1's beat.
+**The processor's speed** needs no jumper. The processor runs at 7.16 MHz. HydraOS can slow it to half that, 3.58 MHz,
+whenever a program needs it. The GAL U29 makes the processor's clock, and the VIA's and the serial chip's, from Y1's
+beat.
 
 **J5, slot 0 fast.** Fit a jumper on **J5** (the normal setting). Then a card in expansion slot 0, such as the Vera X,
 works at the processor's full speed, 7.16 MHz. The Vera X is made for a bus as fast as that. The other slots always
 work at 3.58 MHz. If you ever have a card in slot 0 that can't keep up, take the jumper off, and slot 0 works at
 3.58 MHz too.
 
-> **NOTE:** On a 1.8D board, four **clock jumpers**, J5 to J8, choose the processor's speed. Fit **one** jumper, on
-> **J7**, for the normal speed, 3.58 MHz. J5 (0.89 MHz) and J6 (1.79 MHz) are for testing, and the clock and the
-> serial port then run slow (section 5.7). J8's 7.16 MHz is too fast for that board's memory chips and bank
-> registers, and the self test then fails nearly every RAM test. Never fit two clock jumpers, because they would
-> connect two different clocks together. A 1.8C board has the same four.
-
 **J4, the serial port's CTS.** Fit a jumper on pins **1 and 2** (the normal setting). If your serial cable has only
 three wires (send, receive and ground), move the jumper to pins 2 and 3. (With no jumper at all, a resistor holds CTS
 on, as pins 2 and 3 do.)
-
-> **NOTE:** On a 1.8D board, this jumper is J30. A 1.8C board has no CTS jumper, so its cable must have the CTS wire (pin
-> 7). It does have a J4, with two pins, for something else: it keeps the processor's *RDY* ("ready") line on. **Fit a
-> jumper on it**, or the processor may never start.
 
 **J9: no jumper.** J9 brings out two spare outputs of the sound chip, called CT1 and CT2, for your own experiments.
 Never put a jumper on it.
@@ -476,13 +457,6 @@ RAM modules: 03
 
 The count is in hex (section 1.6), so with two cards it prints `07`, and with all four, `0F`.
 
-> **NOTE:** On a 1.8D board, the shared RAM is four chips on the main board, and the RAM modules are on **memory
-> daughter cards**, which plug into its pin sockets J1 and J2 and stack one on another. A through-hole card has one
-> module, four 512K chips in sockets; a surface-mount card has two. Each module's number, from 0 to 14, is set by a
-> jumper on its card, and every module needs a different one. The design documents' page about the cards that plug
-> into the board, `docs/02-hardware/cards.md`, shows how to build and set them. With one module, a 1.8D board
-> prints `RAM modules: 01`.
-
 ## 4.8 Power, switch, reset and light
 
 ### The power supply
@@ -516,8 +490,8 @@ pins are in the other:
 
 > **CAUTION:** An ATX power supply has dangerous voltages inside. Never open its case.
 
-> **CAUTION:** A card made for the 1.8D board that uses its slots' −5 V (pin 9) mustn't go in a 2.0A board's slot,
-> which has +3.3 V on that pin.
+> **CAUTION:** Put only cards made for this board in its expansion slots. Pin 9 of each slot is +3.3 V. On older boards
+> it was −5 V, and a card that needs that mustn't go in.
 
 ### In a case
 

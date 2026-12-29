@@ -1,0 +1,13 @@
+; A handler that signals itself, a timer and a key: each has its turn
+(use "events")
+(def {n tk keyed} 0 0 0)
+(on T :work (fn {s d} {do
+  (set! {n} (+ n 1))
+  (if (> n 3000) (do (print "starved" tk keyed) (stop-events))
+    (if (or (< tk 5) (zero? keyed)) (signal :me :work) (stop-events)))}))
+(every 0.1 (fn {} {set! {tk} (+ tk 1)}))
+(on :keys :press (fn {s d} {set! {keyed} 1}))
+(print "go")
+(signal :me :work)
+(run-events)
+(print "over" (>= tk 5) (> n 5) keyed)

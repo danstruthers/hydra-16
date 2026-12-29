@@ -200,6 +200,7 @@ A program: the shell.
 ```text
 rc [-l] [-i] [file [argument ...]]
 rc [-l] -c commands
+rc -C commands
 ```
 
 #### Arguments
@@ -210,6 +211,10 @@ rc [-l] -c commands
 
 `-c` *commands*
 : Run the commands in this one argument, then end.
+
+`-C` *commands*
+: The same, for a shell that hands its command lines to rc, as HyForth, hylang and HyBASIC do. If a `cd` in them
+  worked, rc writes its directory to file descriptor 3 as it ends, and the shell goes there.
 
 `-l`
 : A login shell: build the default namespace and run the profile, `/rom/lib/profile`, before anything else.
@@ -265,11 +270,16 @@ in it is removed first, from the bottom up.
 
 There is no question first and nothing can be brought back.
 
+`-r` keeps to the disk it starts on. A disk's own directory (`/ram`, `/sram`, `/sd/0`) or a directory that something
+is mounted or bound on is not removed, and nor is anything in it, whether it is named or found on the way. So
+`rm -r *` in `/` doesn't empty the disks. To empty one, name what is in it: `rm -r /sd/0/*`.
+
 A file that is open, in any task, is not removed: the system refuses.
 
 #### Exit status
 
-Empty on success. `1` if anything could not be removed and `-f` was not given. `usage` for an unknown option.
+Empty on success. `1` if anything could not be removed and `-f` was not given, or if `-r` met another disk or a mount
+point. `usage` for an unknown option.
 
 #### Errors
 
@@ -277,6 +287,8 @@ Each is printed as `rm: name: reason`.
 
 | Reason | Cause |
 |---|---|
+| `another disk, or a mount point: not removed` | `-r` keeps to its own tree. Said with `-f` too |
+| `invalid argument` | `-r` of `.` or `..` |
 | `not found` | There is no such name |
 | `directory not empty` | A directory with something in it, and no `-r` |
 | `read-only` | The file's disk can't be written |
@@ -1662,8 +1674,7 @@ or `slow`, sets it, for the shell and what it starts from then on. With a comman
 built-in), runs that command at that speed and then puts the shell's back, also after Ctrl-C; the status is the
 command's. The other tasks' speeds don't change.
 
-Any other word prints `rc: speed: invalid argument`, and the status is `invalid argument`. A 1.8D board has the one
-speed, 3.58 MHz: every form works there, and the speed is always `slow`.
+Any other word prints `rc: speed: invalid argument`, and the status is `invalid argument`.
 
 ### unmount
 

@@ -3,7 +3,11 @@
 > **THIS LAB:** One lesson. Manual: Chapter 1. You need the manual's Figure 1-1 or a real board to look at, and a Hydra
 > or an emulator for the last part.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** This lab is mostly on paper. Share out step 1's parts, two or three each, and tell the team what you
+> found. Do step 2 by yourself. Then compare your table with someone else's, and settle any row where you differ. In
+> step 3, each of you types one line.
 
 > **BY THE END** of this lab, you can:
 >
@@ -72,11 +76,12 @@
 
 <div class="write l2"></div>
 
-5. ✎ What's the difference between RAM and ROM? Which one holds HydraOS, and why?
+5. ✎ **Alone.** What's the difference between RAM and ROM? Which one holds HydraOS, and why?
 
 <div class="write l2"></div>
 
-6. ✎ One hex digit stands for how many bits? So how many hex digits does it take to write a byte? An address?
+6. ✎ **Alone.** One hex digit stands for how many bits? So how many hex digits does it take to write a byte? An
+   address?
 
 <div class="write l2"></div>
 

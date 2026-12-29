@@ -491,7 +491,11 @@ program was, or with `RETURN line`.
 
 Only one handler runs at a time. What happens meanwhile waits for its `RETURN`. Events also wait while an `ON ERROR` handler runs,
 and in the middle of a `PRINT #` or a `PRINT USING`. When several are waiting, signals are handled first, in order, and then the
-others in turn.
+others in turn. But at each new tick (5 ms), one of the others has its turn between two signals. So a handler that signals its own
+event again, to do a long job a piece at a time, keeps nothing else waiting.
+
+`SIGNAL(name$) ON` can come before the `ON SIGNAL` that names the handler. The signals made meanwhile are kept, 16 at most, until
+there is one.
 
 A handler sees the main program's variables, even when it has interrupted a `SUB`.
 

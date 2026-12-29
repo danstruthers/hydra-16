@@ -435,6 +435,49 @@ str_order:
             MOVW        ca, sfa
             lda         sfa + 2
             sta         cal
+            cmp         cbl                                 ; (Both short, in one bank, neither near its end, as most
+            bne         @far                                ;   are: compared where they are)
+            lda         sla + 1
+            ora         slb + 1
+            bne         @far
+            lda         sla                                 ; ("": no bank)
+            beq         @far
+            lda         slb
+            beq         @far
+            lda         #WIN_END - 2
+            cmp         ca + 1
+            bcc         @far
+            cmp         cb + 1
+            bcc         @far
+            jsr         ca_sel
+            ldy         #0
+@near:
+            lda         (ca),y
+            cmp         (cb),y
+            bne         @differ
+            iny
+            cpy         sla
+            beq         @aends
+            cpy         slb
+            bne         @near
+            lda         #1                                  ; (b's the other's start)
+            bra         @ordered
+@aends:
+            cpy         slb
+            beq         @same0
+@less:
+            lda         #$FF
+            bra         @ordered
+@differ:
+            bcc         @less
+            lda         #1
+            bra         @ordered
+@same0:
+            lda         #0
+@ordered:
+            sta         t4
+            jmp         code_sel
+@far:
             MOVW        t0, sla                             ; (t0: the bytes left of a, t0 + 2: of b)
             MOVW        t0 + 2, slb
 @byte:
@@ -479,6 +522,41 @@ str_order:
             lda         #0
 @have:
             sta         t4
+            jmp         code_sel
+
+; .A = t4 = a hash of the string at (vu): the same for equal ones
+str_hash:
+            jsr         str_get_b
+            stz         t4
+            lda         slb                                 ; (Of 256 or more: its length's low byte's worth)
+            beq         @done
+            MOVW        ca, sfb
+            lda         sfb + 2
+            sta         cal
+            jsr         ca_sel
+            ldy         #0
+            lda         ca + 1
+            cmp         #WIN_END - 2
+            bcs         @far
+@near:
+            lda         (ca),y
+            asl         t4
+            adc         t4
+            sta         t4
+            iny
+            cpy         slb
+            bne         @near
+            bra         @done
+@far:                                                       ; (Perhaps past the bank's end)
+            jsr         ca_rd
+            asl         t4
+            adc         t4
+            sta         t4
+            iny
+            cpy         slb
+            bne         @far
+@done:
+            lda         t4
             jmp         code_sel
 
 ; FIXLEN n16: the top string padded with spaces, or cut, to n characters

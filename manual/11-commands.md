@@ -253,9 +253,8 @@ To set the clock, write the date and time to `/dev/time`, in the same form:
 /> echo 2026-10-12 09:41:00 >/dev/time
 ```
 
-This sets the time chip's clock too (section 4.5), and the Hydra remembers the time when it's switched off. (A
-1.8D board has no time chip, so it forgets.) `cat /dev/rtc` says whether there's a time chip: `running`,
-`stopped` (its clock needs setting), or `none`.
+This sets the time chip's clock too (section 4.5), and the Hydra remembers the time when it's switched off. `cat
+/dev/rtc` says how the time chip is: `running`, `stopped` (its clock needs setting), or `none`, if there isn't one.
 
 No crystal is perfect, so after a week the time chip may be a few seconds out. `date trim` followed by a number
 corrects its speed, and the chip remembers the number. Each step is about a tenth of a second a day: more than 0
@@ -281,8 +280,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13080 KB    HYDRA-16
-x     rom    735 KB      13 KB       ROM
+0     sdhc   16380 KB    13020 KB    HYDRA-16
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -360,12 +359,12 @@ the current directory.
 1       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-113     /rom/lib/forth
-116     /rom/lib/hylang
+115     /rom/lib/forth
+117     /rom/lib/hylang
 43      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-351     /rom/lib
+354     /rom/lib
 ```
 
 ## echo: print words
@@ -710,6 +709,9 @@ this way (`not allowed`).
 kill: 99: no such task
 ```
 
+> **CAUTION:** Look at the task's name in `ps` before you stop it. If you share the Hydra, it might be a program at the
+> other seat, or the other seat's shell (section 6.12).
+
 ## label: a disk's name
 
 ```text
@@ -812,8 +814,8 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13080 KB    HYDRA-16
-x     rom    735 KB      13 KB       ROM
+0     sdhc   16380 KB    13020 KB    HYDRA-16
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -968,7 +970,7 @@ list.
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth -l
-   2  event   -          0.1     2  forth -l
+   2  event   -          0.2     2  forth -l
   10  sleep   -          0.3    10  cons screen
   11  event   -          0.0    11  cons serial
   12  idle    -          0.2    12  vid
@@ -1135,7 +1137,8 @@ In rc, it makes a loop that counts (section 8.11): `` for(i in `{seq 10}) echo $
 slay [-i] name ...
 ```
 
-Like `kill`, but stops every task running a program of that name.
+Like `kill`, but stops every task running a program of that name. If you share the Hydra, that means the other seat's
+too (section 6.12).
 
 ```session
 /> sleep 30 &
@@ -1654,8 +1657,7 @@ fast
 fast
 ```
 
-The other tasks keep their own speeds. A 1.8D board has only the one speed, 3.58 MHz, so there `speed` always says
-`slow`.
+The other tasks keep their own speeds.
 
 ### whatis: what is this name?
 

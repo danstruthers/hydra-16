@@ -53,7 +53,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | `cat [file ...]` | Each file to fd 1 (none: fd 0) |
 | `cp [-r] from to`, `cp [-r] from ... dir` | Each file copied to a file made (one there already is emptied first), or into a directory by its own name.  `-r`: a directory's whole tree.  A file isn't copied onto itself, nor a directory into itself |
 | `mv from to`, `mv from ... dir` | Moved, or renamed: in its own directory a rename (a file there by the new name goes first); to another, a file is copied then removed, and a directory can't be moved |
-| `rm [-rf] name ...` | Each file removed, or empty directory.  `-r`: a directory's tree too, the deepest first; `-f`: quiet about what can't be |
+| `rm [-rf] name ...` | Each file removed, or empty directory.  `-r`: a directory's tree too, the deepest first; `-f`: quiet about what can't be.  `-r` keeps to its tree: a disk's root (`/ram`, `/sd/0`), or anything mounted or bound, given or inside the tree, is said and kept, with `-f` too |
 | `mkdir [-p] dir ...` | Each directory made.  `-p`: the directories it's in too, as needed, and no complaint about one there (each looked for first, so a mount point, as `/sram` or a card's `/sd/0`, counts as there) |
 | `rmdir dir ...` | Each empty directory removed |
 | `touch name ...` | Each file made empty if it isn't there, or its time changed if it is |
@@ -250,7 +250,7 @@ The SDK's files are in `/lib/as`: `hydra.inc`, `hyx2.inc`, `macros.inc`, `toolli
 `srvlib.inc` and `srvlib.s`, `nslib.s`, `numbers.inc` and `numlib.s`, `idmllib.inc` and `idmllib.s`, and `asmlib.inc`.
 They're there without their comments, for room (`as` reads them a third sooner so); the whole of each is on the card,
 in `/sd/0/sample/as/lib`.
-Its samples' sources are on the card, in `/sd/0/sample/as`: `hi.s`, `tick.s`, `upper.s` and `nsum.s`.  `.include`
+Its samples' sources are on the card, in `/sd/0/sample/as`: `hi.s`, `tick.s`, `either.s`, `upper.s` and `nsum.s`.  `.include`
 and `.incbin` find a file as it's named, then beside the file that names it, then in `/lib/as`.  A program made
 from the same source by ca65 and ld65 (`sdk/asm/hyx2.cfg`) is the same, byte for byte.
 

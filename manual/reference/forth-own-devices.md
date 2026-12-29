@@ -303,7 +303,7 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1376
-free 13 KB of 735 KB
+free 10 KB of 735 KB
 /> cards .
 1
 ```
@@ -410,8 +410,6 @@ slow?   ( -- flag )
 
 HyForth's own speed. `slow` puts its task in slow mode, 3.58 MHz; `fast` puts it at 7.16 MHz; and `slow?` is true in slow
 mode. A program HyForth starts has its speed; the other tasks keep theirs. The tick and the clock don't change.
-
-A 1.8D board has the one speed, 3.58 MHz: there `slow?` is always true, and `fast` changes nothing.
 
 #### See also
 

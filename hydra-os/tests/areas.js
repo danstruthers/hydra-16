@@ -43,6 +43,8 @@ const rules = [
   ['hydra-os/tests/hybase.js', ['word:hybaseChanges', 'word:hybaseRest', 'word:hybase']],
   ['hydra-os/tests/numtest.js', ['word:numtest']],
   ['hydra-os/tests/gridhost.js', ['word:gridOf']],
+  ['hydra-os/tests/evfuzz.js', ['word:evfuzz']],
+  [/^hydra-os\/tests\/events\/([^/.]+)\./, ['word:$1']],       // (The events' programs: suites/events.js's entries name them)
   ['hydra-os/tests/fatimg.js', ['word:fatImage']],
   ['hydra-os/tests/tarfile.js', ['word:tarfile']],
   ['hydra-os/tests/gridhostcheck.js', ['word:gridhostcheck']],

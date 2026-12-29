@@ -297,8 +297,6 @@ is what a program needs to watch another: the debugger `db` reads the same files
 
 The registers and the memory of the kernel's task and of the drivers can't be read.
 
-A 1.8D board has the one speed, 3.58 MHz: there `speed` always returns `:slow`, and setting it changes nothing.
-
 #### Errors
 
 | Message | Cause |

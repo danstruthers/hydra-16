@@ -4,24 +4,33 @@
 > section 20.7. You need a Vera X, and the emulator has one. In HyForth, you'll use `do` loops, words built from
 > words, and the turtle.
 
-<p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
 ### Your plan
 
 | Lesson | By the end of it | ☐ |
 |---|---|---|
-| 1 | `shapes.fs` is typed in and draws the flower. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
-| 2 | Four of your changes draw what you meant them to. Your best picture is sketched, and "Show it" is ticked | ☐ |
+| 1 | `shapes.fs` is typed in and draws the flower. You've answered "Understand it first", and planned the team's picture | ☐ |
+| 2 | Everybody's word draws what they meant it to. The team's program draws the whole picture, and "Show it" is ticked | ☐ |
 
-Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
-on from the first milestone you haven't ticked.
+### Who does what
+
+Plan one picture together, such as a street, a garden or a night sky. Sketch it on squared paper. Then each of you
+draws one thing in it, as a file of HyForth words. The team's program includes all four files, moves the turtle to
+each place, and draws. There's one Vera X screen, so take turns to draw, and clear it with `cs` when you start.
+
+| The thing I draw, and its word | Owner | Tester | Works on |
+|---|---|---|---|
+| | | | |
+| | | | |
+| | | | |
+| | | | |
 
 ### The starting point
 
 Imagine a turtle on the screen, with a pen tied to its tail. Wherever it walks, it draws. `fd` walks it forward.
-`rt` and `lt` turn it right and left, by a number of degrees. Type this into `/sd/0/work/shapes.fs`, and run it
-with `forth /sd/0/work/shapes.fs`.
+`rt` and `lt` turn it right and left, by a number of degrees. In your own directory, type this into
+`shapes.fs`, and run it with `forth shapes.fs`.
 
 <!-- listing samples/shapes.fs -->
 
@@ -48,7 +57,7 @@ flower
 <figcaption>Thirty-six squares make a flower.</figcaption>
 </figure>
 
-To try words one at a time, start `forth` by itself, and type `include /sd/0/work/shapes.fs`. Then type things
+To try words one at a time, start `forth` by itself, and type `include shapes.fs`. Then type things
 like `cs 80 triangle` at its prompt. `cs` clears the picture, and puts the turtle back in the middle. At the serial
 terminal, type `text-off` too, to hide the screen's own text, unless someone's typing there. `text-on` shows it again.
 
@@ -69,8 +78,8 @@ terminal, type `text-off` too, to hide the screen's own text, unless someone's t
 
 ### Make it yours
 
-Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own. Write it in the last row.
+Between you, make at least four of these, and at least one each. One should be your own idea. Tick each one when it
+works, and write its owner's initials beside it.
 
 | ☐ | Draw |
 |---|---|
@@ -83,7 +92,7 @@ an idea of your own. Write it in the last row.
 | ☐ | A picture of your own, built from at least three words you've defined |
 | ☐ | My own idea: |
 
-✎ Sketch your best picture, and write the words that drew it.
+✎ Sketch the team's picture. Then write the words that draw *your* part of it.
 
 <div class="space s2"></div>
 
@@ -98,7 +107,7 @@ an idea of your own. Write it in the last row.
 | ☐ | Each word has a stack diagram, and leaves the stack as its diagram says |
 | ☐ | The picture is drawn by one word, built from smaller ones |
 | ☐ | Someone else has changed a number in your file, and guessed what would happen |
-| ☐ | It's saved in `/sd/0/work` |
+| ☐ | The team's copy is in `/sd/0/team`, and each part is in its owner's directory |
 
 ✎ What was the hardest bug, and how did you find it?
 
@@ -108,14 +117,12 @@ an idea of your own. Write it in the last row.
 
 ### How it's marked
 
-Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+"How Projects Work", at the start of the projects, has the four rows in full. In each column, circle the number that
+you think fits.
 
-| | 4 | 3 | 2 | 1 |
-|---|---|---|---|---|
-| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
-| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
-| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
-| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
+| It works (the team) | Your own part | It can be read | You can explain it |
+|---|---|---|---|
+| 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
 > **CHALLENGE:** ★ A spiral with a turn of 90 degrees makes a square spiral. What about 91? Or 120, 121, 144 and
 > 170? Write `spiral` ( *turn* -- ), and explore. Which turns make stars, and why?

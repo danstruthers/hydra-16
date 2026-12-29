@@ -21,7 +21,7 @@ everything committed since the merge base, everything staged or not, and the new
   documents (`*.md` in games/, docs/, manual/) run nothing.
 - A path that no rule names runs **every** test. A `word:NAME` rule that matches no test runs every test too.
 - The tests are in suites, by area: `tests/suites/*.js` (the system's, BASIC's, HyForth's, hylang's, the sound's, the
-  PC tool's, the screen's, the numbers') and `games/dq0/tests/suites/*.js` (the game's and hmchar's, by subject: map, parser,
+  PC tool's, the screen's, the numbers', the events') and `games/dq0/tests/suites/*.js` (the game's and hmchar's, by subject: map, parser,
   gear, fight, denizens, senses, body, time, save, theme, screen). Their shared helpers are in `tests/lib/common.js`
   and `games/dq0/tests/lib/dq0.js` (dq0Typed, dq0Turns, dq0Ev, dq0Poke, dq0Check ...); a suite's own helpers are at its top.
   `tests/tests.js` is the index: the suites in their order, the games' after the system's (`games/dq0/tests/tests.js`,

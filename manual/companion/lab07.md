@@ -2,7 +2,10 @@
 
 > **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 9. You need a Hydra at its `/>` prompt.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat.** You can both `cd` where you like, because each seat has a place of its own
+> in the tree. Steps 6 and 7 need both seats at once, so wait for each other before you start step 6.
 
 > **BY THE END** of this lab, you can:
 >
@@ -61,18 +64,20 @@
 /> ls /mnt
 ```
 
-   ✎ What was in `/mnt` before, during and after? Were any files copied?
+   ✎ What was in `/mnt` before, during and after? Were any files copied? While yours showed the songs, what did
+   `ls /mnt` show at the other seat?
 
 <div class="write l2"></div>
 
 7. Type `ns`. It prints the recipe that built your whole tree. ✎ Copy the lines that end in `/bin`. How many
-   directories is `/bin` made of?
+   directories is `/bin` made of? Then compare your first line with the other seat's. What's different, and what does
+   that tell you about `/ram`?
 
 <div class="write l4"></div>
 
 ### Questions
 
-1. ✎ What's a path? What's the difference between `/ram/notes` and `notes`?
+1. ✎ **Alone.** What's a path? What's the difference between `/ram/notes` and `notes`?
 
 <div class="write l2"></div>
 
@@ -89,8 +94,8 @@
 
 <div class="write l2"></div>
 
-5. ✎ Each task has a **namespace** of its own. You typed `bind` at one prompt. Would a program in another window
-   see `/mnt` change? Section 9.5 has the experiment.
+5. ✎ **Alone.** Each task has a **namespace** of its own. Use that to explain what you saw at the two seats in step 6.
+   With only one seat, try the experiment in section 9.5 instead.
 
 <div class="write l2"></div>
 
