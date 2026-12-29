@@ -32,6 +32,7 @@ const { addon } = require('../tools/addon.js');
 const SUITES = [
   'suites/system.js',
   'suites/files.js',
+  'suites/holes.js',
   'suites/utils.js',
   'suites/clib.js',
   'suites/shells.js',

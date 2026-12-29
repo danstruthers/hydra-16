@@ -342,8 +342,9 @@ gets those.
 * The `FWSTAT` matters: HydraFS keeps a growing file's length in RAM until its last close, unless it's told.  *Tried*: with the power
   cut after 1,124 bytes and a `sync`, the file's length on the card was 0; after an `FWSTAT` that changes nothing it was 1,124, with
   every byte right.  (In that record the name's first byte must be 0, not `$FF`, or the file is renamed.)
-* So do the zeros.  Step 4 grew it by the `FWSTAT` alone, which leaves a hole, and [HydraFS fills one](HYDRAFS.md#sparse-files) in more
-  than one write: a cut between them moved or lost what's after it (*found* in step 5).
+* So do the zeros.  Step 4 grew it by the `FWSTAT` alone, which leaves a hole, and [HydraFS filled one](HYDRAFS.md#sparse-files) in more
+  than one write: a cut between them moved or lost what's after it (*found* in step 5; HydraFS was mended later that day, and the zeros
+  stay, since they find a full disk before the change begins).
 
 *Measured*: pages written at random places, then the header and a `sync`:
 
