@@ -62,6 +62,7 @@ card6.md
 card7.md
 card8.md
 card9.md
+card10.md
 part5.md
 z0-know-now.md
 z1-logbook.md

@@ -709,6 +709,9 @@ this way (`not allowed`).
 kill: 99: no such task
 ```
 
+> **CAUTION:** Look at the task's name in `ps` before you stop it. If you share the Hydra, it might be a program at the
+> other seat, or the other seat's shell (section 6.12).
+
 ## label: a disk's name
 
 ```text
@@ -1134,7 +1137,8 @@ In rc, it makes a loop that counts (section 8.11): `` for(i in `{seq 10}) echo $
 slay [-i] name ...
 ```
 
-Like `kill`, but stops every task running a program of that name.
+Like `kill`, but stops every task running a program of that name. If you share the Hydra, that means the other seat's
+too (section 6.12).
 
 ```session
 /> sleep 30 &

@@ -14,9 +14,9 @@
 | 2 | You've run the routine by hand, on paper, and answered questions 3 to 5. Two changes work | ☐ |
 | 3 | Four changes work, each routine has been run by hand, and "Show it" is ticked | ☐ |
 
-Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
-on from the first milestone you haven't ticked.
+Keep your work in `/sd/0/work`, or in your own directory if you share a Hydra. End each lesson with Card 10's steps. On
+the web emulator, that's **Save card**, and **Load…** next time (section 2.1). Missed a lesson? Your files are where
+you left them. Carry on from the first milestone you haven't ticked.
 
 ### The starting point
 

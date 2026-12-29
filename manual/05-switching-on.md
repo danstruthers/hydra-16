@@ -229,6 +229,9 @@ There are two more drivers: `vid`, for the screen, and a second `cons`, because 
 <kbd>RETURN</kbd> at the terminal, and you have a prompt there as well. If the Vera X has no keyboard, the terminal
 shows its prompt without waiting (section 16.2).
 
+So two people can use this Hydra at once, one at the Vera X's keyboard and one at the PC. Section 6.12 shows how to
+share it, and what to agree on first.
+
 ## 5.4 Is it all there?
 
 Type `date` and press <kbd>RETURN</kbd>. If the Hydra answers, its keyboard side works too:
@@ -292,6 +295,9 @@ You can switch the Hydra off at any time, but first:
 
 The **reset button** starts the Hydra again without switching it off. It's the button to press when a program has
 gone wrong and won't stop. A reset empties the RAM disks too.
+
+If someone else is using the Hydra as well, ask them before you switch off or reset it. Both stop everything (section
+6.12).
 
 ## 5.7 When something goes wrong
 

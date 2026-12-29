@@ -13,10 +13,10 @@
 | 1 | `ticker` runs in the background, and you can find it and stop it. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
 | 2 | Four changes work, you've tried two tickers at once, and "Show it" is ticked | ☐ |
 
-Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
-on from the first milestone you haven't ticked. Your script is safe in `/sd/0/work`. Its log, `/ram/ticker.log`,
-goes at a reset. That's meant, because the log is only a test.
+Keep your work in `/sd/0/work`, or in your own directory if you share a Hydra. End each lesson with Card 10's steps. On
+the web emulator, that's **Save card**, and **Load…** next time (section 2.1). Missed a lesson? Your files are where
+you left them. Carry on from the first milestone you haven't ticked. Your script is safe in `/sd/0/work`. Its log,
+`/ram/ticker.log`, goes at a reset. That's meant, because the log is only a test.
 
 ### The starting point
 

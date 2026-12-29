@@ -111,7 +111,7 @@ within a few steps.
 
 ## The room for keyboard lessons
 
-* **One computer each.** Pairs work for labs if they swap the keyboard at every numbered step. They don't work
+* **With the emulator, one computer each.** Pairs work for labs if they swap the keyboard at every numbered step. They don't work
   for projects.
 * **Headphones** for Labs 12 and 22, and Project 3. Thirty Hydras playing "Frère Jacques" out of step is a round
   nobody wants.
@@ -120,6 +120,46 @@ within a few steps.
   each, print the lab sheets as you need them.
 * **The manual within reach**, on paper if you can. A student with the manual open beside the keyboard looks
   things up. A student who must switch windows to find it doesn't.
+
+## Four students, one Hydra
+
+A Hydra with a Vera X and its keyboard has two **seats**: the Vera X's own screen, and the PC. Each has a shell of its
+own, so two students can type at once. The other two aren't watching, because all four have a job. The manual's section
+6.12 explains the seats, the jobs and the rules to the students. Read it first, because this is only your side of it.
+
+| Job | What to look for |
+|---|---|
+| **Screen** and **PC** | They say what they're about to type. In most labs, both seats do the same step, each in its own directory. In some, one seat watches what the other does |
+| **Navigator** | The book is open at the right page. They stop a wrong line *before* <kbd>RETURN</kbd>, and don't reach for the keyboard |
+| **Recorder** | The guess is on paper before the answer is on the screen |
+
+**Changing jobs.** The rule is every numbered step. If a lab's steps are short, call a change yourself, at about 12
+minutes and again at 24. Without a rule, the fastest typist types all year.
+
+**Before the first lesson at a shared Hydra:**
+
+1. Put up the sheet for the wall (Part Four), and give each student Card 10. They cut it out and fold it.
+2. Make a folder for the team on its PC, and start the PC tool with it (the manual's section 5.2). The Hydra sees the
+   folder as `/pc`, and that's where the weekly copy goes.
+3. Have each student make a directory with their own name on the SD card, and the team make `team`. The lab sheets say
+   `/sd/0/work`. On a shared Hydra, that means the student's own directory.
+4. Say that `mkfs` is your job, not theirs. It erases a whole card without asking.
+
+**The end of the lesson** is five minutes, and the same five steps every time: save, say "saved", log, copy, switch off.
+The team's Recorder runs it. Step 4, the copy, is once a week. Choose the day, write it on the wall sheet, and look in
+the PC's folder now and then to see that it's being done. Each copy has the date as its name, so an old file is never
+lost under a newer one.
+
+**The classic accidents**, to warn them about:
+
+* **Two seats open one file in `team`.** The last to save wins, and the Hydra doesn't say so.
+* **Work left in `/ram` at the other seat.** `/ram` belongs to the seat, not to the student. It isn't lost until the Hydra
+  is reset or that seat's shell ends. Go back to that seat, and copy it.
+* **`kill 2`**, copied from somebody's notes. Task numbers change, and task 2 is usually the shell at the screen. That
+  seat gets a new shell, but what was in the old one is gone.
+
+> **NOTE:** During the build, there's only one seat, the PC, until the Vera X is in. The emulator has both, but one
+> keyboard serves them, so one student types at a time.
 
 ## What each lab and project needs
 
@@ -141,6 +181,6 @@ Topic 2 lists them for a class of 24.
 | Project 2 | The Vera X | |
 | Project 6 | A real Hydra; three LEDs (red, amber and green), three 2.2K resistors, and wire | |
 
-**Printing.** The whole Companion is 235 pages: the build log 25, the labs 109 at four or five pages each, the
-projects 48, the cards 18, and the logbook and Passport the rest. If you can't print a copy each, print each sheet
+**Printing.** The whole Companion is 237 pages: the build log 25, the labs 109 at four or five pages each, the
+projects 48, the cards 20, and the logbook and Passport the rest. If you can't print a copy each, print each sheet
 the lesson before it's needed, and keep a box of spares.

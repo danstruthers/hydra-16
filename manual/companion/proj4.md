@@ -13,10 +13,10 @@
 | 1 | `jot` works as a script, and then as a command. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
 | 2 | Four changes work, the command is kept for good, and "Show it" is ticked | ☐ |
 
-Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
-on from the first milestone you haven't ticked. Your script is safe in `/sd/0/work`. The copy you put in `/bin`
-isn't, because it goes when the power does. Question 3 is about that.
+Keep your work in `/sd/0/work`, or in your own directory if you share a Hydra. End each lesson with Card 10's steps. On
+the web emulator, that's **Save card**, and **Load…** next time (section 2.1). Missed a lesson? Your files are where
+you left them. Carry on from the first milestone you haven't ticked. Your script is safe in `/sd/0/work`. The copy you
+put in `/bin` isn't, because it goes when the power does. Question 3 is about that.
 
 ### The starting point
 

@@ -39,6 +39,11 @@ forgotten.
 capacitors, sockets, chips and connectors. Check them against the parts list. Leave the chips in their anti-static
 foam until section 4.5.
 
+**Building as a team.** Only one person at a time can solder, but there's a job for four. The **Solderer** holds the
+iron. The **Reader** finds each part, reads its value and its place aloud, and puts it in. The **Inspector** checks the
+part before it's soldered, then every joint, and uses the meter. The **Log keeper** ticks the lists, adds initials, and
+watches the time. Change jobs every fifteen minutes. The iron goes back in its stand first.
+
 ## 4.2 Soldering the main board
 
 Each step below has a drawing of the board with the step's parts coloured, so you can find their places. Every

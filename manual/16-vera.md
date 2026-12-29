@@ -46,6 +46,7 @@ chrome: the bar at the top, with the groups and the time, and the window's heade
 
 The two consoles share nothing. What you type at one never shows at the other. Each keeps its own scrollback and
 snarf buffer, and <kbd>CTRL</kbd>-<kbd>C</kbd> stops only its own program. So two people can use one Hydra at once.
+Section 6.12 says what they still share, and how a team can take turns.
 
 **Which one starts?** It depends on whether the Vera X has its keyboard controller:
 

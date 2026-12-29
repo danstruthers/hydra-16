@@ -4,7 +4,7 @@
 
 # Using the Hydra
 arguments: 6.2, 8.2
-backing up your work: 6.7, 14.7
+backing up your work: 6.7, 6.12, 14.7
 capital letters in names: 6.4, 9.1
 clearing the screen: 11, 20.4
 copying a file: 6.6
@@ -22,7 +22,7 @@ editing a line: 6.3
 errors, when you type: 6.4
 files, making: 6.6
 help: 6.10
-keeping your work: 6.7
+keeping your work: 6.7, 6.12
 leaving a program: 6.4
 mistakes, typing: 6.4
 moving a file: 6.6
@@ -34,7 +34,10 @@ rc's own commands: 8.14, 11
 reset button: 5.6, 6.4
 sample programs: 6.8
 saving a file: 6.6, 6.7
+sharing one Hydra: 6.12
 switching off: 5.6, 6.11
+team, building as a: 4.1
+team, using the Hydra as a: 6.12
 stopping a program: 6.3, 6.4
 typing a line: 6.3
 web emulator: 2.1

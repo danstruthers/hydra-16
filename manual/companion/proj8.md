@@ -14,9 +14,9 @@
 | 1 | `catch.bas` is typed in and plays. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
 | 2 | Four changes work, and someone else has played it without your help. "1 star" is a good first change | ☐ |
 
-Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
-on from the first milestone you haven't ticked.
+Keep your work in `/sd/0/work`, or in your own directory if you share a Hydra. End each lesson with Card 10's steps. On
+the web emulator, that's **Save card**, and **Load…** next time (section 2.1). Missed a lesson? Your files are where
+you left them. Carry on from the first milestone you haven't ticked.
 
 ### The starting point
 
