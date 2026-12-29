@@ -154,6 +154,7 @@ the line editor ([text](#text)), for scripts and a terminal without a screen.
 | `kill [-i] task ...` | Each task (its number) ended with the kill note, which nothing catches; `-i`: interrupted instead (Ctrl-C's note), which a program may catch |
 | `slay [-i] name ...` | Each task running a program of that name, as `kill` |
 | `start driver [argument ...]` | A driver of the paged ROM started in a task of its own (`mods` lists them), its devices there as `start` ends.  What can't be started is said (`start: vid: no such device`: no Vera X), and its status is 1, for `if(start vid) ...` |
+| `hybase [-m] [file [name]]` | [HyBase](04-drivers/hybase.md) started, if it isn't running, and at `/db`; the file's database opened there (`-m`: made first), and its folder said.  With no file, the databases open |
 | `sleep seconds` | Nothing for that long; Ctrl-C ends it |
 | `ns [task]` | A task's namespace (none: this one's) as the binds and mounts that make it |
 | `bind`, `mount`, `unmount`, `newns` | The shell's namespace changed ([rc](05-rc.md#namespaces-from-the-shell)) |

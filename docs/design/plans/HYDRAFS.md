@@ -121,9 +121,10 @@ The filesystem's requests are numbered from `H9_CREATE` (8) on, and every other 
 * **Qid versions and stamps** change once per open for writing (at the first write), and at a truncate, create, remove (the directory's) or wstat.
 
 **What reaches the card when**, in an order that's safe without a journal:
-* A file's data goes to the card at once, a block at a time (a 256-byte write is a whole block write: about 1,000 CPU cycles a byte, 3.5 KB/s).  A block that's entirely past the end of the file isn't read first.
+* A file's data goes to the card at once, a block at a time (a 256-byte write is a whole block write: about 1,000 CPU cycles a byte, 3.5 KB/s).  A block that's entirely past the end of the file, or all of it written, isn't read first.
 * When a file gets a cluster: the free map (the cluster marked in use), then the extent block if the new extent goes in one, then the entry (with the file's size so far).
 * Its size otherwise changes in RAM, in every open fd's copy of the entry, and goes to the card when the last fd on it is closed.  So after a crash, a file being written can be shorter than what was written, but its clusters are never lost or in use twice.
+* **A hole being filled isn't safe** in a file whose extents have gone on into an extent block: the extents after the hole move along, in two or three writes, and a crash between them leaves what's after the hole lost, or in the wrong place (found December 2026, by HyBase's power-cut test).  A file only ever written at its end has no holes.
 * Emptying or removing a file writes its entry first (no extents), then frees its clusters: a crash between leaves lost clusters (`check` will find them), never a cluster in use twice.
 * A new entry is written before its directory's entry (the directory's size, when the entry is at its end), so a crash never leaves a half-made entry in a directory.
 * The superblock's counters (free clusters, the hint, the next qid and stamp) are kept in RAM and written at the end of each request that changes them; the next qid before the entry that uses it.

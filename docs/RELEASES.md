@@ -18,6 +18,10 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **HyBASIC as the shell** (`basic -l`) gives rc the commands that start with one of BASIC's words, when they can't be its
   statement: `mkdir /ram/a`, `rmdir`, `kill 3`, `play tune.mml`, `sleep 60 &`, `edit notes.txt`, `as hi.s` and `new-window`.
   Before, most were errors, `new-window` was taken for `NEW`, which emptied the program, and each needed a `%` before it.
+* **HyBase**, a database that's a folder tree: `/db/school/students/ada:grade` is Ada's grade, and
+  `/db/school/students/grade=11..` a folder of those in grade 11 and up.  `hybase FILE` starts it.  Any program that reads and writes
+  files can use it, and HyBASIC, hylang and HyForth have a small library each.  Changes are saved whole or not at all, whatever
+  moment the power goes ([HyBase](04-drivers/hybase.md)).
 * **A class's card and page**, for a class whose language is HyBASIC: `sdcard-hybasic.img`, HydraOS's card with HyBASIC for
   the shell and no games, and `hydra-16-hybasic.html`, the emulator's page with that card in it.
 

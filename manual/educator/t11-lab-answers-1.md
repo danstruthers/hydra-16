@@ -231,11 +231,11 @@ may the drivers' numbers, on a Hydra with other cards.
 task  state   parent     cpu group  name
    0  ready   -         18.2     0  kernel
    1  wait    -          0.1     1  basic
-   2  event   -          0.0     2  basic
+   2  event   -          0.1     2  basic
    3  ready    1         0.0     1  ps
-  10  sleep   -          0.4    10  cons
+  10  sleep   -          0.3    10  cons
   11  event   -          0.0    11  cons
-  12  idle    -          0.1    12  vid
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.0    14  kdev
   15  idle    -          1.2    15  storage
@@ -274,28 +274,28 @@ ps
 task  state   parent     cpu group  name
    0  ready   -         18.8     0  kernel
    1  wait    -          0.1     1  basic
-   2  event   -          0.0     2  basic
+   2  event   -          0.1     2  basic
    3  sleep    1         0.0     3  sleep
    4  ready    1         0.0     1  ps
-  10  sleep   -          0.4    10  cons
+  10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
-  12  idle    -          0.1    12  vid
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.0    14  kdev
-  15  idle    -          1.2    15  storage
+  15  idle    -          1.3    15  storage
 /> kill 3
 /> ps
 task  state   parent     cpu group  name
    0  ready   -         20.6     0  kernel
    1  wait    -          0.1     1  basic
-   2  event   -          0.0     2  basic
+   2  event   -          0.1     2  basic
    4  ready    1         0.0     1  ps
-  10  sleep   -          0.4    10  cons
+  10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
-  12  idle    -          0.1    12  vid
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.3    15  storage
+  15  idle    -          1.4    15  storage
 ```
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. If both seats started one, the screen's has
@@ -375,7 +375,7 @@ three
       3
 ```
 
-**3.** The first line says 63, the number of programs on the ROM disk. The second says 9, the number of names in
+**3.** The first line says 64, the number of programs on the ROM disk. The second says 10, the number of names in
 `/sd/0/sample`. The third prints the three words in alphabetical order.
 
 <!-- session
@@ -386,9 +386,9 @@ echo three >>/ram/n.txt
 
 ```session
 /> ls /rom/bin | wc -l
-     63
+     64
 /> ls /sd/0/sample | wc -l
-      9
+     10
 /> cat /ram/n.txt | sort
 one
 three
@@ -482,7 +482,7 @@ xmodem
 xd
 xargs
 /> ls /rom/bin | grep e | wc -l
-     22
+     23
 ```
 
 What sets the limit? Each program in a pipeline is a task, and the Hydra has sixteen. So count the lines that `ps`
@@ -633,8 +633,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14476 KB    HYDRA-16
-x     rom    735 KB      14 KB       ROM
+0     sdhc   16380 KB    14444 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

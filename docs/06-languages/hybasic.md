@@ -83,7 +83,7 @@ END FUNCTION
   (`primes.bas:4: NEXT without FOR`).  The lines outside procedures are the main program; it ends at its last line,
   or `END`.
 * `INCLUDE "lib.bas"` reads another file's lines there (QuickBASIC's `'$INCLUDE: 'lib.bas'` too), from the program's
-  directory or `/lib/basic`.
+  directory or `/lib/basic`.  The ROM has one there, `hybase.bas`, for [HyBase's databases](../04-drivers/hybase.md#in-a-program-the-libraries).
 
 ---
 
@@ -514,6 +514,7 @@ any other is an rc command line, run by rc and waited for.
 /> print 2 ^ 70
  1180591620717411303424
 /> ls /rom/lib/basic
+hybase.bas
 profile.bas
 /> cd /ram
 ```

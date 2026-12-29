@@ -7,7 +7,8 @@
 // 512 bytes, write(n, bytes) } (a file, in hydrasim.js; anything, elsewhere); one with mode0 set takes SPI mode 0 only
 // (selected with SCLK high, it doesn't answer).  One with a fault(op, n) is asked at each command to read ('r') or
 // write ('w') a block: 'refuse', the block isn't given or taken (an error token, a data response that says so); 'gone',
-// the card doesn't answer; N, it's busy for N ms after the write; else, no fault.  createCard(d) is one card alone, a
+// the card doesn't answer; N, it's busy for N ms after the write; else, no fault.  One with a reset() is told as it's reset
+// (CMD0: the system coming up, or init on its ctl).  createCard(d) is one card alone, a
 // byte at a time (the VERA's SPI controller's: vera.js): xfer(b) gives the byte the card sends while b goes in (its
 // answer to the byte before), deselect() as its select goes.  now: the time, in ms (for busy)
 'use strict';
@@ -25,7 +26,7 @@ function command(sd, c) {                                   // One 6-byte comman
     return [0x04 | idle];
   }
   switch (idx) {
-    case 0: sd.idle = true; sd.acmd41 = 0; return [0x01];
+    case 0: sd.idle = true; sd.acmd41 = 0; if (sd.store.reset) sd.store.reset(); return [0x01];
     case 8: return [idle, 0x00, 0x00, c[3] & 0x0F, c[4]];      // R7: voltage accepted, the pattern back
     case 55: sd.app = true; return [idle];
     case 58: return [idle, sd.sdsc ? 0x80 : 0xC0, 0xFF, 0x80, 0x00];   // OCR: powered up, CCS (SDHC)

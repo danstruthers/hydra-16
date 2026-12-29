@@ -1,8 +1,8 @@
 ## **HyBase: a database that is a folder tree**
 
-*A plan* (28 December 2026): approved, and [its questions](#decide) decided; step 1 begun.  Times marked *measured* are the emulator's, with C
-programs; the emulator adds no write delay of the card's own, so a real card is slower.  The rest are estimates, and
-the steps check them.  2.0A is the board at 7.16 MHz; 1.8 is a 1.8C or 1.8D.
+*Built* (28 and 29 December 2026): [its questions](#decide) decided, and [all eight steps](#steps) done but the trial on a real board.  Times marked *measured* are
+the emulator's, with C programs; the emulator adds no write delay of the card's own, so a real card is slower.  The rest
+are estimates, and the steps check them.  2.0A is the board at 7.16 MHz; 1.8 is a 1.8C or 1.8D.
 
 **In short:**
 
@@ -59,18 +59,20 @@ several writers at the same moment (one at a time).
     school/                          a database
         ctl                          reads as the commands that would make its tables; takes the same commands
         log                          each change, as it's saved
-        new                          a transaction begun: reads as its number
+        new                          a transaction begun: reads as its number (this and log aren't listed)
         ask                          questions on a file kept open
         students/                    a table
             ann                      a record
             bob
-        3/                           transaction 3, for as long as new is open: the whole tree again
+        1003/                        transaction 1003, for as long as new is open: the whole tree again
 ```
 
 * A table's name starts with a letter and isn't `ctl`, `log`, `new` or `ask`, so it can't be taken for a transaction or
-  for one of the files.  `/db`'s databases follow the same rule.
+  for one of the files.  `/db`'s databases follow the same rule.  After the letter come letters, digits, `_` and `-`, 15
+  characters in all; so with a column's name.  A table has 32 columns at most.
 * **A table's folder lists its records and nothing else**, each once, in the order of their keys.  Questions can be
-  opened but aren't listed, so `ls`, `tar` and `walk` see each record once.
+  opened but aren't listed, so `ls`, `tar` and `walk` see each record once.  Nor (*as built*) are `new`, `log` and a transaction's
+  folder: `cp -r` or `grep -r` would begin a transaction, and wait for ever at the log.
 * `mount '#h' /n/x school` puts one database alone anywhere: the mount's spec is the database's name, so that name is 8
   characters at most.
 * **`ctl` reads as commands**, as `/proc/N/ns` does: `cat /db/school/ctl` is a copy of the design, and written to an
@@ -88,6 +90,8 @@ index students grade
 | `index TABLE COLUMN` | An index made (and filled) |
 | `drop TABLE`, `drop TABLE COLUMN` | A table, or a column's index, taken away |
 | `save` | In a transaction's `ctl`: its changes made the database |
+
+Each line is done, and saved, as it ends; one that's refused is its write's error, with those before it done.
 
 ---
 
@@ -121,7 +125,8 @@ students/:                                the whole table, every column
 | `name=an*` | Text that starts with `an` |
 | `grade=` | Every record that has a grade |
 
-* **The comma is "and".**  "Or" is two questions.
+* **The comma is "and".**  "Or" is two questions.  A question in a question's folder is "and" too: `grade=90../year=2` is
+  `grade=90..,year=2`.  So a view answers questions, as a table does.
 * **The first condition gives the order**, when its column is the key or has an index.  Without an index the answer is
   the same records in the key's order, found by looking at all of them.  So an index changes speed and order, never which
   records come.
@@ -130,7 +135,8 @@ students/:                                the whole table, every column
 * **Escapes:** `%` and two hex digits, as in a web address, for `/ = : , %`, a `*` at the end, `..` and control
   characters in a value (`half%2Fday`).  A listing shows keys escaped the same way.
 * **Lengths:** a path is 127 characters and a bound one 63, the kernel's limits.  A listing's names are 31: a longer key is
-  shown by a short name that opens it (its start, `~`, a hash), as `/pc` does it.  A key is 63 bytes at most.
+  shown by a short name that opens it, as `/pc` does it: its first 22 characters (not cut in the middle of an escape), `~`,
+  and 8 hex digits, the CRC-32 of the key as it's stored.  A key is 63 bytes at most.
 * **Bad names are said at the open:** an unknown column, or a bound that isn't a number for a number's column, is `E_INVAL`;
   a key not there is `E_NOENT`.  A question true of nothing is an empty folder or file, not an error.
 
@@ -158,7 +164,8 @@ keeps `ask` open:
 * **The names are the same ones**, so there's nothing more to learn.  A name with no `:` is answered as text too: a record,
   or, for a folder, its keys, a line each.
 * **The first read after a write starts the answer**, wherever the file's place is.  So a program may go back to the start
-  (`SEEK`) or not.
+  (`SEEK`) or not.  One that will go back to a place *in* the answer goes to 0 before it reads any of it, for its places to be
+  the answer's.
 * **A bad question** fails the write with its error, and a key not there gives `E_NOENT` there too.
 * **The length `FSTAT` gives is the end of what's ready**: past the file's place while there's more, and at it when there's
   none.  HyBASIC's `EOF` on a file open `FOR BINARY` compares the two, and is true at once for a file whose length reads as
@@ -199,11 +206,17 @@ In `:` files the columns have tabs between them and no names; a column with noth
 | Change one value | Open `ann:grade` to write, write `97`, close | |
 | Change its key | Rename it (`WSTAT`) | One there already: `E_EXIST` |
 | Remove it | `REMOVE` | A question's folder can't be removed: `E_PERM` |
-| Add many | Open `students/:name,grade` to write, a line each, close | Best inside a transaction: one save |
+| Add many | Open `students/:name,grade` to write, a line each, close | One save, or none if a line's wrong: a transaction of its own |
 
 * **Each line is checked as it's written** (`E_INVAL`: no such column, or not a number), and **the change is saved at the
   close**, so the close can fail too (a full disk).  The languages and the tools already report a close's error.
 * **What isn't a whole line at the close** counts as one.
+* **After a line that's wrong** the file changes nothing: its later writes give the same error, and its close does nothing and
+  succeeds, since the error has been said.
+* **What's written is kept in a draft** until the close: the values by column, a kilobyte a file, four files at once
+  (`E_NFILE`).  The columns not written are taken from the record as it is *then*, so two programs with a column each both have theirs.
+* **Made in a question's folder**, a record that's there but isn't an answer is `E_EXIST`, not made over; one that isn't there
+  is made, whatever the question.
 * **A program killed half way through writing a record** has its files closed by the kernel, and what it wrote is saved: a
   close looks the same to a driver however it came.  Where that matters, use a transaction, which needs `save`.
 * **While a transaction is open**, a change outside it is refused at the open, `E_BUSY`.  It isn't made to wait: a
@@ -214,30 +227,37 @@ In `:` files the columns have tabs between them and no names; a column with noth
 <a id="txn"></a>
 ### **7. Transactions**
 
-1. Open `/db/school/new` and read it: `3`.
-2. `/db/school/3/` is the tree as it was then, yours to change.  Others go on seeing `/db/school/` as it was.
-3. Write `save` to `/db/school/3/ctl`, and all of it is the database at once.
+1. Open `/db/school/new` and read it: `1003`.  (*As built*: reading it begins it, so a look at its stat record doesn't; the numbers have
+   four digits, 1000 to 9999, so its length is always 5.)
+2. `/db/school/1003/` is the tree as it was then, yours to change.  Others go on seeing `/db/school/` as it was.
+3. Write `save` to `/db/school/1003/ctl`, and all of it is the database at once.
 4. Close `new`.  Without a `save`, the changes are gone.
 
 * **A crash undoes it**: the kernel closes a dead program's files, `new` among them.  That needs no code in HyBase but the
   close's.
 * **One at a time**: another open of `new` is `E_BUSY`.  Readers are never held up.
 * **After a `save`** the transaction goes on, from what was saved.
-* **For a program that knows nothing of it**: bind `/db/school/3` over `/db/school`, and run it.  Its namespace has the
+* **For a program that knows nothing of it**: bind `/db/school/1003` over `/db/school`, and run it.  Its namespace has the
   private tree, and everyone else's has the real one (*tried*, with folders: the program saw 50, and the same program
   outside saw 97).  `save` is then written to `/db/school/ctl`, which is the transaction's there.
 * **Any size**: its new pages can go to the disk before the save, since nothing names them until then.
+* **How** (*as built*): each database has two sets of roots, the saved ones and those of the change that's going on, and a file that holds that
+  change.  `new` is such a file; so is `TABLE/:COLUMN,...` being written, which saves at its close, and a `ctl` whose `index` is being made.
+  The cache needs nothing more: a page's number means one thing for as long as somebody can see it.
+* **A change that fails in its middle spoils it** (a full disk, a card's error), since one change can't be undone alone: the rest of its
+  changes, and `save`, give that error.  A line that's wrong is known before anything changes, and spoils nothing.
 
 ---
 
 <a id="log"></a>
 ### **8. `log`: what changed**
 
-Each save adds a line for each record it changed, `put students ann` or `drop students bob`.  A read gives the lines since the
+Each save adds a line for each record it changed, `put students ann` or `drop students bob` (a rename is both; `drop students`, the table).  A read gives the lines since the
 file was opened, and waits for the next (`E_AGAIN` to the kernel, and the driver's event count goes up at a save).  So it
 works with what's there: `FD_WAIT`, HyBASIC's `ON INPUT(#n)`, hylang's `(on f :ready ...)`, HyForth's events.
 
-The lines are kept in a RAM bank, the last 8K.  A reader that falls further behind gets the line `lost`, and should read
+The lines are kept in a RAM bank, the last 8K, taken as the log is first opened.  What reads a line reads past its end and seeks back to
+it (HyForth's `read-line`), so a read from before the last one's end goes back, as far as the bank has it.  A reader that falls further behind gets the line `lost`, and should read
 again what it shows.  The log isn't in the file: it's news, not history.
 
 ---
@@ -260,7 +280,12 @@ is searched where it lies.  Page numbers are 16 bits: 65,536 pages, 32 MB.
 | 144 | 364 | Free (0) |
 | 508 | 4 | A checksum of the rest (CRC-32) |
 
-The roots are in the header, so a save doesn't rewrite the design to say where a table's root went.
+The roots are in the header, so a save doesn't rewrite the design to say where a table's root went.  A generation's header
+is in page 0 if it's even, in page 1 if it's odd.  A root of 0 is a tree with nothing in it, so there's never an empty leaf.
+
+**The design is a table like the others** (tree 0), a record for each column, by `students/00`, `students/01` and so on.  Its
+columns are that key, the column's name, its kind (0 text, 1 number), and a tree: the table's own for column `00`, for another
+its index's, or nothing.
 
 **Every other page is a node of a B+tree:**
 
@@ -279,7 +304,11 @@ The roots are in the header, so a save doesn't rewrite the design to say where a
   Nothing is `$FF`.  Columns missing at the end are nothing, so adding a column rewrites no record.
 * **An index's cell**: the column's value, then the record's key.
 * **A branch's cell**: the shortest start of a key that tells the two sides apart (text; a number whole), and a page.
-* **A record is 240 bytes at most**, so two always fit a page, and every page but a branch is a leaf.
+* **A record is 240 bytes at most**, so two always fit a page, and every page but a branch is a leaf.  A leaf cell's length
+  counts all of it, the length byte too.
+* **A value in a column with an index is 63 bytes at most**, as a key is: an index's cell has both, and so has a branch's.
+* **Text with nothing in it is nothing**, so there's one way to say it: a line `town=` takes the town away.
+* **Two numbers that are equal are one key.**  The record of `0.5` is found by `1/2`, and keeps the form it was first written in.
 
 **There's no list of free pages in the file.**  The driver makes a map of the pages in use (8K, a bit each: one RAM bank) as it
 opens a database, by reading the branches alone, since they name every leaf.  5,000 records of 50 bytes are some 800 pages
@@ -293,21 +322,28 @@ to write, and a crash can't lose a page or leave it in use twice.  A file of 32 
 ### **10. Saving safely**
 
 1. A changed page is written to a page that's free, never over the old one.  So are the branches above it, up to its root.
-2. Then the other header page is written, with the new roots and the next generation.
-3. Then `sync`, to the disk's `ctl`.
+2. Then `sync`, to the disk's `ctl`: the last of them is on the card, or it's known that it isn't.
+3. Then the other header page is written, with the new roots and the next generation, and `sync` again.
 
 **Why the order holds:** the storage driver keeps back one changed block at a time, and writes it when another is wanted.  So
-blocks reach the card in the order they were written, and the header last.
+blocks reach the card in the order they were written, and the header last.  The first `sync` is for a card that *refuses* a block: the
+last page's refusal would otherwise come to light in the header's write, which itself succeeds (*found* in step 4, by a card
+in the emulator that refuses writes now and then: a saved database with a page missing).
 
-**If the power goes** before the header is whole, its checksum is wrong and the other one is the database, as it was.
+**If the power goes** before the header is whole, its checksum is wrong and the other one is the database, as it was.  So
+it is if the card won't read the block it was writing.
 
 **Pages the last save let go of** can be used by the next.  The header that still names them is the one the next save
 writes over, and if that's cut short the newer one stands.
 
-**When the file must grow** it grows 32 pages at once, with `FWSTAT` after.  This matters: HydraFS keeps a growing file's
-length in RAM until its last close.  *Tried*: with the power cut after 1,124 bytes and a `sync`, the file's length on the card
-was 0; after an `FWSTAT` that changes nothing it was 1,124, with every byte right.  (In that record the name's first byte
-must be 0, not `$FF`, or the file is renamed.)
+**When the file must grow** it grows 32 pages at once, written with zeros at its end, and then an `FWSTAT` of its new length,
+*before* the change writes anything there, so a full disk is known before the change has begun to be.  With room for fewer pages it
+gets those.
+* The `FWSTAT` matters: HydraFS keeps a growing file's length in RAM until its last close, unless it's told.  *Tried*: with the power
+  cut after 1,124 bytes and a `sync`, the file's length on the card was 0; after an `FWSTAT` that changes nothing it was 1,124, with
+  every byte right.  (In that record the name's first byte must be 0, not `$FF`, or the file is renamed.)
+* So do the zeros.  Step 4 grew it by the `FWSTAT` alone, which leaves a hole, and [HydraFS fills one](HYDRAFS.md#sparse-files) in more
+  than one write: a cut between them moved or lost what's after it (*found* in step 5).
 
 *Measured*: pages written at random places, then the header and a `sync`:
 
@@ -319,18 +355,22 @@ must be 0, not `$FF`, or the file is renamed.)
 | The file grown by 32 pages | 290 ms | 1.6 s |
 
 One value changed in a table of 5,000 is 3 pages: some 42 ms, and 222 on a 1.8.  If its column has an index, some 8
-pages: 95 ms and 515.  A hundred changes in a transaction share their branches and the one header.
+pages: 95 ms and 515.  (*As built*, with the opening, the reading and the close: 54 ms and 212; 90 and 380.)  A hundred changes in a transaction share their branches and the one header.
+
+**If the header's write fails**, or the `sync`, which of the two the card has isn't known.  Nothing more is written to
+that database (`E_IO`) until it's closed and opened again, which reads what's there.
 
 ---
 
 <a id="driver"></a>
 ### **11. The driver**
 
-* **The module `hybase`**, two banks, on `srvlib`, its tree one `SK_RAW` entry as HydraFS's is.  Bank 1: the requests, the
-  names, the text.  Bank 2: the pages, the trees, the saves.
+* **The module `hybase`**, two banks.  Bank 1: the requests, the names, the text.  Bank 2: the pages, the trees, the saves.
+  It isn't on `srvlib`, as was planned: that's made for a tree known beforehand, its tables would all have been empty here,
+  and it doesn't pass `CREATE` on.  The driver takes each request itself, and is some 3K smaller for it.
 * **Started when it's wanted** (`start hybase`, or in a card's `/lib/boot`), not at boot.  A driver can't be stopped, so
   its task is its own until a restart.  `start hybase 12` gives the cache that many banks.
-* **RAM banks**: 8 for the cache (128 pages), one for the logs, one for the `numbers` library, and two for each database
+* **RAM banks**: 8 for the cache (128 pages), one for each database's log while it's open, one for the `numbers` library, and two for each database
   open (its pages in use, and those this change took): 12 with one open, 18 with four, of the 48 a task has with memory
   slot 0's card.  The cache is 15 at most, so a page's place in it is
   one byte.
@@ -338,6 +378,12 @@ pages: 95 ms and 515.  A hundred changes in a transaction share their branches a
   lately given up.  A changed page given up is written to its new place, which is safe at any time.
 * **Limits at once**: 4 databases, 16 open files.  A folder or a `:` file being read keeps the last key it gave, not a
   page, so a change meanwhile does no harm: it goes on from that key.
+* **The pages in use** are mapped at a database's first change, not as it's opened, so one that's only read opens at once.  The
+  second map, those the change took or let go of, is what a save clears and what an undo turns the first over by.  Making them reads
+  the trees' branches, and finds a page that's in two places (`E_IO`: nothing is written to such a file).
+* **A page isn't copied to be changed**: it's given a new number where it lies in the cache, and written there later.
+* **A text is made as it's read**, 512 bytes at a time, so it can be any length: a number alone can have 554 digits.  The last seven pieces are
+  kept, for programs that read a line at a time (step 8).
 * **Its own namespace** has the disks (`/sd`, `/rom`, `/sram`), mounted as it starts, so `open school /sd/0/school.hdb`
   means the same for every program.  `/ram` is each shell's own: such a file is named by its device (`#fr/2/x.hdb`).
 * **Read-only databases**: one on `/rom`, or whose file can't be opened to write, answers every change with `E_ROFS`.
@@ -358,7 +404,7 @@ which are nearly full.
 | :-- | :-- | :-- | :-- |
 | `(db-open "school")` | `s" school" db-open` | `DBOPEN "school"` | `ask` kept open |
 | `(db-get "students/ann:grade")` | `s" students/ann:grade" db-get` | `DBGET$("students/ann:grade")` | One answer |
-| `(db-rows "students/grade=90..:name,grade")` | `xt s" ..." db-each` | `DBASK "..."`, then `DBNEXT` | A list of lists; a word run for each; a row at a time |
+| `(db-rows "students/grade=90..:name,grade")`, `(db-each f "...")` | `xt s" ..." db-each` | `DBASK "..."`, then `DBNEXT`, `DBCOL$(n)` | A list of lists, or a function run for each; a word run for each; a row at a time |
 | `(db-put "students/ann" #({{:grade 97}}))` | `db-put` | `DBPUT "students/ann", "grade=97"` | |
 | `(db-save (fn {} {...}))` | `xt db-save` | `DBBEGIN`, `DBSAVE`, `DBUNDO` | A transaction; an error undoes it |
 
@@ -394,43 +440,102 @@ Each is a commit of its own, with its tests; "done" is what must be so before th
 checks the Hydra's files against.
 *Done:* 10,000 random changes against a plain list in memory, `check` clean after each hundred; a file with each kind of
 damage (a page used twice, keys out of order, a bad header) found by `check`.
+*It is* (28 December 2026; tests `hybase-pc` and `hybase-check`), and more: 500 random questions answered as the list answers them,
+and, before each save, the file still the database as it was last saved.  What it settled is in sections [2](#tree),
+[3](#names) and [9](#file).  A dump is `ctl`'s commands and then each table's records, so `make` takes one.
 
 **Step 2: a driver that reads.**  `hybase` with `/db`, `ctl` (`open`, `close`), tables' folders, records, and values by key.
-The page cache, the trees' search, the map of pages in use.  Two things are proved first, before the rest is written:
+The page cache, the trees' search.  Two things are proved first, before the rest is written:
 a driver that uses the disk while it serves two programs at once, and that has a namespace of its own.
 *Done:* a database made on the PC reads the same on the Hydra, record by record, from a card, `/sram` and `/rom`; two
 programs at once; `ls`, `tar` and `edit`'s reading.
+*It is* (28 December 2026; tests `hybase`, `hybase-whole`, `hybase-big` and `hybase-damage`).  Both proofs held at the first try: the
+shell's `/sd` can be another's while HyBase opens a file on its own, and two `tar`s and a copy from the same card go on at
+once.  Three databases, one on each disk, came out of `tar` byte for byte as the PC's tool reads them.  A value opened by its
+name, read and closed, among 700 records: 9 ms on a 2.0A, 19 on a 1.8.  Damaged files end in `E_IO`, and the driver goes on.  Short names for
+long keys were brought forward from step 3, as `tar` needs them; the map of pages in use put off to step 4.  Used: 7.6K
+of the module's 32K.
 
-**Step 3: questions, and `ask`.**  Conditions, ranges, indexes, `:` files, short names for long keys, `ask` and its length
+**Step 3: questions, and `ask`.**  Conditions, ranges, indexes, `:` files, `ask` and its length
 for `EOF`.
 *Done:* 500 random questions answered as the PC's tool answers them; each language reads by name and by `ask`; the first
 budgets met.  **HyBase is useful from here**: databases made on the PC, read on the Hydra.
+*It is* (28 December 2026; tests `hybase-ask`, `hybase-names`, `hybase-langs`, `hybase-turns` and `hybase-many`).  The 500 questions, wrong
+ones among them, were answered as the PC's tool answers them, on both boards.  With 5,000 records of 40 bytes: a value by its key on
+`ask` 11 ms (41 on a 1.8), by its name 15 (49), the table read through 9 s (26).  That last took 12.5 s at first: whole numbers up to
+65,535 are now made text here, not by the library, and a text's bytes go in a run, not one by one.  By an index each record is a page
+of its own: 550 of them, 4.8 s (20).  A value asked for as another program searches the whole table waits 125 ms at the worst (570).
+A question has 16 conditions at most.  Used: 10K of the module's 32K.
 
-**Step 4: writing.**  Records made, changed, renamed, removed; tables, columns and indexes through `ctl`; pages split and
+**Step 4: writing.**  The map of pages in use.  Records made, changed, renamed, removed; tables, columns and indexes through `ctl`; pages split and
 joined; saves.
 *Done:* the same random changes on the Hydra and in the PC's tool give the same `dump`, and `check` is clean; the save's
 budgets met; a full disk leaves the database as it was.
+*It is* (29 December 2026; tests `hybase-write`, `hybase-changes1` and `2`, `hybase-full`, `hybase-refused` and `hybase-saves`), with `make` in `/db/ctl`, which no
+step had.  Some 11,500 random changes from eight seeds, a save each, some of them wrong ones, gave the errors, the records and the versions
+that the PC's tool gives, with a cache of 8 banks and of 1; two of the seeds on both boards.  On a card with room for some of them, 137 of 1,650
+were refused as `disk full` and changed nothing, and the rest were done.  Damaged files take changes, or refuse them, and the driver goes on.
+On a card that refuses some of its writes (test `hybase-refused`, and 13 seeds more), a change that couldn't be saved wasn't done, and the
+database opened again was as it was before it.
+In 5,000 records: a value 61 ms (235 on a 1.8), one with an index 113 (537), a record removed 85 (403), made 91 (416).  More than half of
+that is the storage driver's.
+*Found:* an index made of 5,000 texts takes 49 s (206), as each goes to a page of its own, and nobody else is answered meanwhile: step 6's
+writing in bulk should do it in the index's order.  Used: 17.3K of the module's 32K.
 
 **Step 5: the power cut.**  The emulator notes each block written to the card, in order.  For a run of some 200 saves, the
 card as it was after **every** block is checked on the PC: the database must be exactly the one before that save or the one
 after.  Also with a header half written.  It's done on the PC from one run's notes, so it takes seconds, not thousands of
 starts.
 *Done:* every point passes.  **Writing is trusted from here.**
+*It is* (29 December 2026; tests `hybase-cut1`, `hybase-cut2` and `hybase-cut-again`).  Two runs from an empty card, with caches of 8 banks
+and 1, made a database and changed it 420 times each: 626 saves, 2,602 blocks.  The card was looked at after each block, and with that block's first half
+written, its second half, and (the database's own) nonsense in it: 10,196 cuts, and each had the database as it was before that save or after it, with every
+change in it that had been said to be done, and a sound file system but for clusters lost.  In the third the Hydra itself goes on: 205 times the card is cut short and
+started again, some of the headers half written or not to be read, and HyBase opens what's there and makes the next changes on it.  The driver
+broken on purpose in seven ways failed them each time.
+*Found:* the hole, above; a header the card couldn't read stopped the database opening, though the other was good; and the next
+save couldn't write over that block, as HydraFS read it first.  It no longer reads a block that's all to be written, which made every
+save quicker: in 5,000 records, a value 54 ms (212 on a 1.8), one with an index 90 (380), a record removed 67 (284), made 72 (296); an index
+of 5,000 texts 38 s (153).
 
-**Step 6: transactions, and `log`.**  `new`, the private tree, `save`, the undo at a close or a crash, writing in bulk; the log and
-its waits.
+**Step 6: transactions, and `log`.**  `new`, the private tree, `save`, the undo at a close or a crash, writing in bulk (and an index
+made in its own order, others being answered as it is); the log and its waits.
 *Done:* the power-cut test again, with transactions; a program killed in one leaves no trace; a program run inside one by a
 bind; each language's event on `log`.
+*It is* (29 December 2026; the tests in `hybase-trans.js`).  Random changes in transactions, some saved and some undone, gave what the PC's tool gives,
+with a cache of 8 banks and of 1, and `log` a line for each record saved and no other.  On a full disk, and a card that refuses writes, a spoiled
+transaction couldn't be saved and left nothing.  The power cut at 841 places in 33 saves left the database before the save or after it each time.
+Killed programs, a program run inside one by a bind, and an event on `log` in each language are tried too.  The driver broken on purpose in
+seventeen ways failed a test each time, but where two checks back each other up: then with both gone.
+5,000 records written at once take 38 s (106 on a 1.8), and with two indexes 140 s (547).  An index of 5,000 texts takes 44 s (183), others being
+answered meanwhile: the longest that a file opened, read and closed then took was 0.45 s (2 s).
+*Changed:* `new`, `log` and a transaction's folder aren't listed (section 2).  An index isn't made in its own order: sorting would save a fifth of
+the time at 5,000 records, as most of it is the card's, and take a bank or more to do.  Its values are all looked at first, so that one too long for it
+spoils no transaction.  Used: 20.1K of the module's 32K.
 
 **Step 7: the languages, and the small things round it.**  The three libraries; `hybase`, a tool that starts the driver, opens or
 makes a database and binds `/db` (`hybase /sd/0/school.hdb`); `/db` in the root's list; a sample in each language on the
 card (a class's grades, and a sensor's readings shown as they come); views, layers over a ROM database, and `/db` from the PC
 through `exportfs`.
 *Done:* the samples run in the tests on both boards; the whole suite is green.
+*It is* (29 December 2026; the tests in `hybase-tools.js`).  The libraries do the same things to a database in each language, with the same answers and errors.
+`hybase FILE` opens a database, `hybase -m FILE` makes one, by any of a file's names.  `/lib/namespace` mounts `/db`, which comes to nothing till the driver
+runs.  The samples: `grades.bas`, `readings.fs` and `watch.hl`, the last two at work together.  A view, a layer, and a transaction from the PC by 9P are tried.
+*Changed:* `/db` isn't in the root's list, as `/grid` isn't: it would be an empty folder for all who don't use it.  hylang's and HyBASIC's
+shells run `hybase` in a task of rc's, so `/db` isn't mounted in their own namespace; their libraries go to `#h` then.
+*Found:* the last line of a record, without its line end and wrong, was given up in silence at the close (step 6's); a layer answers a question from its
+first database alone; and `log` read through `exportfs` would hold up all its other requests.
 
 **Step 8: the documents, and the board.**  `docs/04-drivers/hybase.md`, the lists of devices, modules and tools, and the
 entries `man` shows.  A chapter in the books is a job of its own, after the changes under way there.  Then your board: the budgets with
 a real card, and the power really cut, a few times, in the middle of a load.
+*It is* (29 December 2026): the documents, and two programs for a real board (`bench/hybase.fs` and `bench/hycut.fs` on the SD card;
+[how](../../04-drivers/hybase.md#on-your-board-how-fast-and-the-power-cut)), tried in the emulator: the first is within every budget, and the second, its
+card cut short under it, found the last turn it had saved each time.  **Not done: the board itself.**
+*Found* (by the second program, whose 500 short rows took 31 s to read back): an answer read a line at a time was made again and again.  A
+program that reads past a line's end and goes back to it (HyForth's `read-line`) made it all from its first record each time, as the driver held
+the last 512 bytes alone; and a question about its length (HyBASIC's `EOF`) threw those away.  It holds the last seven pieces now, a read takes two
+of them at most, and the length throws none away: 500 rows take HyForth 0.3 s and HyBASIC 1.1 (47 before).
 
 ---
 
@@ -477,4 +582,4 @@ The user's answers (28 December 2026):
    inside and outside its own would wait for itself for good.
 2. **Each record keeps its time and version**, 6 bytes: `ls -l` has its dates, and a program can see that a record has
    changed.
-3. **Step 1 is started.**
+3. **Step 1 is started** (and since done).

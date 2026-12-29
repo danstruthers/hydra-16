@@ -207,6 +207,7 @@ mount '#f' /sd              # the cards: /sd/0 ... /sd/f
 mount '#f' /rom x           # the ROM disk
 mount '#f' /sram s          # the shared RAM disk
 mount -c '#f' /ram r/$task  # this shell's own area of the RAM disk
+mount '#h' /db              # databases (start hybase)
 bind -c /ram/bin /bin
 bind -a /sram/bin /bin
 bind -a /sd/0/bin /bin      # (added only if the card has one)
@@ -303,3 +304,4 @@ The base's devices are kdev's and the console's.  HydraOS adds the rest ([chapte
 | `#q` | Files whose questions a program answers | `kdev` (HydraOS's) | `/dev/ask` |
 | `#a` | Sound | `snd` | `/dev` |
 | `#v` | The Vera X | `vid` | `/dev/vid` |
+| `#h` | HyBase's databases | `hybase` (not at boot: `start hybase`) | (`/db`, by you) |

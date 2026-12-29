@@ -280,8 +280,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      14 KB       ROM
+0     sdhc   16380 KB    12988 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -356,15 +356,15 @@ the current directory.
 /> du /rom/lib
 54      /rom/lib/as
 7       /rom/lib/bank
-1       /rom/lib/basic
+5       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-115     /rom/lib/forth
-113     /rom/lib/hylang
-43      /rom/lib/man
+121     /rom/lib/forth
+118     /rom/lib/hylang
+44      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-350     /rom/lib
+366     /rom/lib
 ```
 
 ## echo: print words
@@ -814,8 +814,8 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      14 KB       ROM
+0     sdhc   16380 KB    12988 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -836,33 +836,35 @@ disk in `/rom/bin`.
 /> mods
 bank   type     name
   8+1B program  init
- 34    library  clib
+ 36    library  clib
   2- 4 driver   cons
   5- 6 boot     storage
- 33    boot     kdev
+ 35    boot     kdev
   4+10 driver   snd
   0+0A driver   vid
- 36    program  rc
+ 38    program  rc
   7- 8 program  play
- 37    program  forth
+ 39    program  forth
   9-13 program  basic
  14-21 program  hylang
  22-23 library  hysnap
- 39    library  hywire
+ 41    library  hywire
  24-25 library  numbers
  26-28 library  math
- 35    library  asm
- 40    library  idml
- 38    library  layout
+ 37    library  asm
+ 42    library  idml
+ 40    library  layout
  29-30 program  textsurf
  31-32 program  surf
- 41    library  sha
- 42    library  unpack
+ 43    library  sha
+ 33-34 driver   hybase
+ 44    library  unpack
 ```
 
 `clib` is a library for programs written in the language C, as some of the tools and samples are. The last one is a
 library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
-program's RAM banks. A game's own code isn't listed. It's on the game ROM chip, in banks 96 and up (section 4.4), and
+program's RAM banks. `hybase` is a driver for databases. It isn't started until you ask for it, with `hybase` or
+`start hybase`, and this book doesn't cover it. A game's own code isn't listed. It's on the game ROM chip, in banks 96 and up (section 4.4), and
 that chip keeps its own list of it. This book doesn't cover it.
 
 ## more: a screen at a time
@@ -971,12 +973,12 @@ task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth -l
    2  event   -          0.2     2  forth -l
-  10  sleep   -          0.4    10  cons screen
+  10  sleep   -          0.3    10  cons screen
   11  event   -          0.0    11  cons serial
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  sleep   -          0.1    14  kdev
-  15  idle    -          1.5    15  storage
+  14  sleep   -          0.0    14  kdev
+  15  idle    -          1.6    15  storage
 ```
 
 | State | Means |
@@ -1300,7 +1302,7 @@ the middle of a pipeline, to keep a copy of what's passing through.
 
 ```session
 /> ls /rom/bin | tee /ram/progs | wc -l
-     63
+     64
 /> head -2 /ram/progs
 as
 bankrun
@@ -1490,7 +1492,7 @@ deep:
 
 ```session
 /> walk /rom/lib/forth | grep '\.fs$' | xargs wc -l | tail -1
-    986 total
+   1067 total
 ```
 
 | Option | What it does |

@@ -132,24 +132,26 @@ function mkfs(file, mb, label = '', blocks = Math.floor(mb * 1024 * 1024 / BLOCK
 
 class Volume {
   // readOnly: the image opened for reading only (nothing's written to it: no flush as it's closed).  now: this
-  // volume's stamps (seconds since 2000), whatever setNow says: a test's /pc image, built before the ROM disk is
+  // volume's stamps (seconds since 2000), whatever setNow says: a test's /pc image, built before the ROM disk is.  file: an
+  // image's name, or a card, { read(n) -> 512 bytes, write(n, bytes) }, such as the emulator's (sim/lib/sd.js)
   constructor(file, { readOnly = false, now } = {}) {
     this.readOnly = readOnly;
     this.now = now;
-    this.fd = fs.openSync(file, readOnly ? 'r' : 'r+');
+    this.card = typeof file === 'string' ? null : file;
+    this.fd = this.card ? -1 : fs.openSync(file, readOnly ? 'r' : 'r+');
     this.base = 0;                                                   // (Its first block: its partition's)
     this.sb = this.readBlock(0);
     const part = this.sb.toString('latin1', 0, 8) !== MAGIC && (mbrParts(this.sb) || []).find(p => p.type === PART_TYPE);
     if (part) { this.base = part.start; this.sb = this.readBlock(0); }
-    if (this.sb.toString('latin1', 0, 8) !== MAGIC) throw new Error(file + ' isn\'t a HydraFS image');
+    if (this.sb.toString('latin1', 0, 8) !== MAGIC) throw new Error((this.card ? 'the card' : file) + ' isn\'t a HydraFS image');
     if (this.sb[8] < VERSION_FULL || this.sb[8] > VERSION || this.sb[9] < 1 || this.sb[9] > 3) throw new Error('HydraFS version ' + this.sb[8] + ' isn\'t supported');
     this.cblocks = 1 << this.sb[9]; this.cluster = BLOCK * this.cblocks;   // (Its clusters: blocks, bytes)
     this.map = new Map();                                            // Free map blocks read so far
   }
-  close() { if (!this.readOnly) this.flush(); fs.closeSync(this.fd); }
+  close() { if (!this.readOnly) this.flush(); if (!this.card) fs.closeSync(this.fd); }
 
-  readBlock(b) { const buf = Buffer.alloc(BLOCK); fs.readSync(this.fd, buf, 0, BLOCK, (this.base + b) * BLOCK); return buf; }
-  writeBlock(b, buf) { fs.writeSync(this.fd, buf, 0, BLOCK, (this.base + b) * BLOCK); }
+  readBlock(b) { if (this.card) return Buffer.from(this.card.read(this.base + b)); const buf = Buffer.alloc(BLOCK); fs.readSync(this.fd, buf, 0, BLOCK, (this.base + b) * BLOCK); return buf; }
+  writeBlock(b, buf) { if (this.card) this.card.write(this.base + b, Buffer.from(buf)); else fs.writeSync(this.fd, buf, 0, BLOCK, (this.base + b) * BLOCK); }
 
   // The superblock's numbers
   get clusters() { return this.sb.readUInt32LE(12); }

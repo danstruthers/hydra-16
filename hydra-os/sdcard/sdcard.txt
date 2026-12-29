@@ -53,6 +53,9 @@ sample/events/metro.fs      sample/events/metro.fs
 sample/events/stamp.fs      sample/events/stamp.fs
 sample/events/lights.bas    sample/events/lights.bas
 sample/events/snake.bas     sample/events/snake.bas
+sample/hybase/grades.bas    sample/hybase/grades.bas       ; HyBase in each language: a class's marks; a sensor's readings kept,
+sample/hybase/readings.fs   sample/hybase/readings.fs      ;   and shown as they come
+sample/hybase/watch.hl      sample/hybase/watch.hl
 songs/test.zsm      songs/test.zsm              ; Songs (play /sd/0/songs/test.zsm): the old system's test song
 songs/vera.mml      songs/vera.mml              ;   (tests/scores/test.mml), and a score for both chips (the PSG's
                                                 ;   with a Vera X); scom.zsm stays in the ROM (/rom/songs)
@@ -65,6 +68,8 @@ bench/benchasm.bas  bench/benchasm.bas  ; BASIC's inline assembly's: bench.bas's
 bench/events.hl     bench/events.hl     ; The events' (sim/measure/evbench.js compares them)
 bench/events.fs     bench/events.fs
 bench/events.bas    bench/events.bas
+bench/hybase.fs     bench/hybase.fs     ; HyBase's, on a real card too; and one to pull the plug on, that sees what's left
+bench/hycut.fs      bench/hycut.fs
 bench/hl/calls.hl   bench/hl/calls.hl
 bench/hl/fib.hl     bench/hl/fib.hl
 bench/hl/tak.hl     bench/hl/tak.hl

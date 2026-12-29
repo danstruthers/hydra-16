@@ -64,6 +64,9 @@ lib/forth/video.fs  lib/forth/video.fs          ;   the Vera X's screen: drawing
 lib/font/iso8859-15 ../modules/vid/iso8859-15.fnt ; The screen's fonts, 8 x 8, for /dev/vid/font: vid's own ...
 lib/font/cp437      lib/font/cp437              ;   and the PC's (both the X16 ROM's charsets, public domain)
 lib/forth/pc.fs     lib/forth/pc.fs
+lib/forth/hybase.fs lib/forth/hybase.fs         ; HyBase's databases in each language
+lib/hylang/hybase.hl lib/hylang/hybase.hl
+lib/basic/hybase.bas lib/basic/hybase.bas
 lib/hylang/globals.hl lib/hylang/globals.hl ; hylang's library: danlang's (lib/ there), globals loaded as hylang starts
 lib/hylang/hylib.hl lib/hylang/hylib.hl     ;   (hylib.hl loads it, then hylang's own: clock ...)
 lib/hylang/dice.hl  lib/hylang/dice.hl      ;   (from its snapshot, the module hysnap) and the others by (load "dice")
@@ -108,6 +111,7 @@ bin/kill            ../obj/programs/kill.hyx
 bin/slay            ../obj/programs/slay.hyx
 bin/sleep           ../obj/programs/sleep.hyx
 bin/start           ../obj/programs/start.hyx
+bin/hybase          ../obj/programs/hybase.hyx  ; HyBase started, a database opened
 bin/mods            ../obj/programs/mods.hyx
 bin/free            ../obj/programs/free.hyx
 bin/date            ../obj/programs/date.hyx

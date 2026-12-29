@@ -515,7 +515,7 @@ hylang> ((task-info 0) :name)
 hylang> (map (fn {p} {p :name}) (ps))
 => {"kernel" "forth" "forth" "hylang" "cons" "cons" "vid" "snd" "kdev" "storage"}
 hylang> (map (fn {m} {m :name}) (filter (fn {m} {== (m :type) :driver}) (mods)))
-=> {"cons" "storage" "kdev" "snd" "vid"}
+=> {"cons" "storage" "kdev" "snd" "vid" "hybase"}
 hylang> (free)
 => <hash>{{:ram 384} {:shared 1024} {:used 512} {:free 512} {:segments 1}}
 ```

@@ -1609,13 +1609,17 @@ HFS_W_RANGE:
             lda         SD_LEFT + 1
             sta         HFS_CL + 1
             jsr         HFS_N_MIN
-            lda         SD_POS                              ; A block all past the end of the file isn't read
-            bne         @load                               ;   first: none of its bytes are the file's
-            lda         SD_POS + 1
-            and         #1
+            lda         SD_POS                              ; A block all written, or all past the end of the file,
+            bne         @load                               ;   isn't read first: none of what it had is wanted
+            lda         SD_POS + 1                          ;   (and a card may not be able to read it: one it was
+            and         #1                                  ;   writing as the power went)
             bne         @load
+            lda         SD_N + 1
+            cmp         #>HFS_BLOCK
+            beq         @fresh
             jsr         HFS_AT_END
             bcc         @load
+@fresh:
             FAR1        blk_flush                           ; (The block buffer is about to hold it: a block kept
             stz         SD_CVALID                           ;   back there written first)
             bra         @copy

@@ -155,7 +155,7 @@ and 6 taught.
 2. A command that counts the lines, such as `grep -c SLEEP /sd/0/sample/as/tick.s`, or `grep` piped into `wc -l`
    (1), and the answer, 3 (1).
 3. The task number, found with `ps` (1); `kill` with that number, and `ps` to show it's gone (1).
-4. A script that starts `#!/bin/basic` and runs (1), and prints the date and then 63, the programs in `/rom/bin` (1).
+4. A script that starts `#!/bin/basic` and runs (1), and prints the date and then 64, the programs in `/rom/bin` (1).
    On a Hydra that differs from the manual's, the count may differ: run it on yours first.
 5. A loop (1) that prints the table correctly (1). For example:
 

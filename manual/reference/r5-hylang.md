@@ -2001,7 +2001,7 @@ hylang> (use "disk")
 hylang> (map (fn {d} {d :disk}) (disks))
 => {"0" "r" "s" "x"}
 hylang> (map (fn {d} {list (d :label) (d :size)}) (df))
-=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 735}}
+=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 751}}
 hylang> (cards)
 => {0}
 ```
@@ -8702,7 +8702,7 @@ hylang> ((task-info 0) :name)
 hylang> (map (fn {p} {p :name}) (ps))
 => {"kernel" "forth" "forth" "hylang" "cons" "cons" "vid" "snd" "kdev" "storage"}
 hylang> (map (fn {m} {m :name}) (filter (fn {m} {== (m :type) :driver}) (mods)))
-=> {"cons" "storage" "kdev" "snd" "vid"}
+=> {"cons" "storage" "kdev" "snd" "vid" "hybase"}
 hylang> (free)
 => <hash>{{:ram 384} {:shared 1024} {:used 512} {:free 512} {:segments 1}}
 ```

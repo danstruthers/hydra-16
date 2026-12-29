@@ -618,6 +618,8 @@ function dq0Alone(m, h, L, K, at, keep) {
     h[at(k) + L.aY] = R.mem[o + R.Y] = y & 255; h[at(k) + L.aY + 1] = R.mem[o + R.Y + 1] = y >> 8;
     h[at(k) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_FRIENDLY;
     h[at(k) + L.aDoing] = K.DO_ROAM;
+    for (const [c, q, n] of [[h, at(k) + L.aX, 2], [h, at(k) + L.aY, 2], [h, at(k) + L.aAttitude], [h, at(k) + L.aDoing], [R.mem, o + R.X, 2], [R.mem, o + R.Y, 2],
+      [R.mem, o + R.ATTITUDE]]) sceneWhole(c, q, n);
     for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = far >>> (8 * i) & 255;
   }
   h[L.denSeq] = h[L.denSeq] + 1 & 255;
@@ -649,11 +651,21 @@ function dq0NullAt(name) {
   return dq0NullAts[name];
 }
 
+// Bytes o to o + n - 1 of a scene's copy c, its ops whatever they hold as it's built: what must be so as the scene lands, some
+// 100,000 to 1,300,000 cycles on.  Its ops are the bytes changed, so a rat a step from its new place, in its column already,
+// had its row alone set, and a step of its own meanwhile left it on the character's square, no fight to be had there
+// (dq0fightmid's and dq0pcfelled's, 2026-12-28)
+function sceneWhole(c, o, n = 1) {
+  if (!SCTX) return;
+  if (!SCTX.whole.has(c)) SCTX.whole.set(c, new Set());
+  for (let i = 0; i < n; i++) SCTX.whole.get(c).add(o + i);
+}
+
 // A scene built (fn (sc): the test's own code, its writes to the copies; sc its ops by name) and its ops: [[kind, ...payload]]
 function sceneBuild(m, fn) {
   const S = sceneLayout(), C = S.C, rbank = m.dq0.bank, rshared = m.sharedBanks, live = rshared(), copies = new Map();
   const made = new Set(), cp = b => { if (!b || !(b instanceof Uint8Array) || made.has(b)) return b; let c = copies.get(b); if (!c) { copies.set(b, c = Uint8Array.from(b)); made.add(c); } return c; };
-  const ctx = SCTX = { ops: [], rec: null };
+  const ctx = SCTX = { ops: [], rec: null, whole: new Map() };
   const rs = (k, what, o = {}) => ctx.ops.push([C.SO_RS, k, what, o.level || 0, o.which || 0, (o.ex || 0) & 255, (o.ex || 0) >> 8 & 255,
     ...[0, 8, 16, 24].map(i => (o.till || 0) >>> i & 255)]);
   // (The referee's ops by name, by the actor's entry, k (0 on; -1 the character): rs.h's SCN_*)
@@ -692,15 +704,16 @@ function sceneBuild(m, fn) {
   } });
   m.sharedBanks = () => new Proxy(live, { get: (t, p) => typeof p === 'string' && /^\d+$/.test(p) ? cp(t[p]) : t[p] });
   try { fn(sc); } finally { m.dq0.bank = rbank; m.sharedBanks = rshared; m.taskRam = rram; SCTX = null; }
-  // (The bytes changed, in runs of one owner each, 64 bytes at most)
+  // (The bytes changed, in runs of one owner each, 64 bytes at most; and those sceneWhole names, changed or not)
   const hub = new Map(), w = [], d = [];
   for (let i = 0; i < C.HUB_BANKS; i++) { const b = rbank.call(m.dq0, i); if (b) hub.set(b, i); }
   const refRun = (what, o, run) => { for (let i = 0; i < run.length; i += 4) { const x = run.slice(i, i + 4); rs(0, what, { which: x.length, ex: o + i }); ctx.ops[ctx.ops.length - 1].splice(7, x.length, ...x); } };
   const runs = (a, c, route, put) => {
+    const all = ctx.whole.get(c), same = o => a[o] === c[o] && !(all && all.has(o));
     for (let o = 0; o < a.length;) {
-      if (a[o] === c[o]) { o++; continue; }
+      if (same(o)) { o++; continue; }
       const r = route(o), run = [], o0 = o;
-      while (o < a.length && a[o] !== c[o] && run.length < 64 && route(o) === r) run.push(c[o++]);
+      while (o < a.length && !same(o) && run.length < 64 && route(o) === r) run.push(c[o++]);
       put(r, o0, run);
     }
   };
@@ -908,7 +921,10 @@ function scenePoke(m, p, h, L, K, at, named, sc) {
   if (p.rig) sc.rig(p.rig);                     // (Its dice rigged: sceneRig's, dice2)
   const k = p.name === undefined ? p.k : [...Array(L.nactors).keys()].find(j => named(j) === p.name);   // (By its name: the first)
   if (k === undefined) return;
-  for (const [f, v] of Object.entries(p.set || {})) if (f === 'x' || f === 'y') w16(at(k) + off(f), v); else h[at(k) + off(f)] = v;
+  for (const [f, v] of Object.entries(p.set || {})) {
+    if (f === 'x' || f === 'y') w16(at(k) + off(f), v); else h[at(k) + off(f)] = v;
+    sceneWhole(h, at(k) + off(f), f === 'x' || f === 'y' ? 2 : 1);
+  }
   if (p.beside !== undefined || p.engage) {     // (Put beside the character, engaged: the hub's and its record's)
     const R = dq0Rec(m), o = R.at(h[at(k) + L.aDen]), r16 = (q, v) => { R.mem[o + q] = v & 255; R.mem[o + q + 1] = v >> 8 & 255; };
     if (p.beside !== undefined) {
@@ -921,10 +937,13 @@ function scenePoke(m, p, h, L, K, at, named, sc) {
       r16(R.X, x);
       r16(R.Y, y);
       R.mem[o + R.SN] = h[L.pcSn];
+      for (const [c, q, n] of [[h, at(k) + L.aX, 2], [h, at(k) + L.aY, 2], [h, at(k) + L.aSn], [h, at(k) + L.aPos], [R.mem, o + R.X, 2], [R.mem, o + R.Y, 2],
+        [R.mem, o + R.SN]]) sceneWhole(c, q, n);
     }
     if (p.engage) {
       h[at(k) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_HOSTILE;
       h[at(k) + L.aDoing] = K.DO_FIGHT;
+      for (const [c, q] of [[h, at(k) + L.aAttitude], [h, at(k) + L.aDoing], [R.mem, o + R.ATTITUDE]]) sceneWhole(c, q);
     }
     h[L.denSeq] = h[L.denSeq] + 1 & 255;
   }
