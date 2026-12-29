@@ -410,9 +410,10 @@ Here are the samples that are fun to watch. <kbd>CTRL</kbd>-<kbd>C</kbd> stops a
 | `c/shapes -w` | Draws shapes on the Vera X's screen. It needs a Vera X. |
 | `c/sketch` | A drawing program for the Vera X's mouse. It needs the Vera X's keyboard and mouse. |
 
-The first four were written in assembly language. Their sources are there to read, in `/sd/0/sample/as` (Chapter
+The first five were written in assembly language. Their sources are there to read, in `/sd/0/sample/as` (Chapter
 28). The others were written in C, on a PC. The ones with four or five programs at once show off what the Hydra is
-named for, **multitasking** (Chapter 7).
+named for, **multitasking** (Chapter 7). Programs in the Hydra's three languages are in `events`: Chapters 20, 22 and 24
+say what they do.
 
 And there's music. `play` plays a song file. In the emulator, press the **Sound** button first:
 

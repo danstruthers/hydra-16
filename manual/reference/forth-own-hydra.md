@@ -619,7 +619,7 @@ only until something is added to the dictionary: use it, or copy it, before defi
 
 #### See also
 
-`sh`, `output-of`, `piped`, `status`.
+`sh`, `sh-open`, `output-of`, `piped`, `status`.
 
 #### Example
 
@@ -628,6 +628,38 @@ only until something is added to the dictionary: use it, or copy it, before defi
 hi
 /> s" ls /rom/lib/shell" sh-out nip .
 15
+```
+
+## sh-open
+
+The shell; in the `shell` library, which is loaded when HyForth starts as a shell.
+
+#### Stack
+
+```text
+sh-open   ( c-addr u -- task fileid )
+```
+
+#### Description
+
+Starts a command line with rc, and doesn't wait for it. What it writes to standard output is read from *fileid*, as it comes, with
+`read-line` or `read-file`. At its end, close the file with `close-file`, and then use `wait` with *task*, which puts the command
+line's exit code in `status`. What it writes to standard error goes to the screen.
+
+`read-line` waits for a line. To wait for other things as well, use the event `ev-ready`.
+
+#### See also
+
+`sh-out`, `ev-ready`, `read-line`, `wait`.
+
+#### Example
+
+```session
+/> s" echo one; echo two" sh-open constant f constant job
+/> pad 80 f read-line throw . pad swap type
+-1 one
+/> f close-file drop  job wait  status .
+0
 ```
 
 ## output-of

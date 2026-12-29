@@ -743,12 +743,31 @@ sqrt 1.68325082306
 with a **note handler**, which it sets with the `NOTIFY` call. The `tick` sample prints a dot a second until you
 press <kbd>CTRL</kbd>-<kbd>C</kbd>. Then, instead of just stopping, it says how many seconds it ran.
 
+**Waiting for several things.** The `FD_WAIT` call waits for the first of several files to have something to read, or for a time
+to pass. `READ_NOW` then reads what's there, and never waits. The `either` sample waits for a key and a second at once. It
+shows each key you press, and prints a dot for each second without one. <kbd>Q</kbd> ends it.
+
 **Programs in C.** The SDK has a C side too. With the cc65 compiler on your PC (section 2.7), `hydra-os/sdk/c` builds C
 programs for the Hydra. The samples in `/sd/0/sample/c`, such as `chorus`, `race` and `jukebox`, were made that way.
 Its `README.md` says how. The samples, and the tools in `/rom/bin` that are written in C, share one **C library**, which
 is in the paged ROM. It's a set of ready-made functions, like the one that prints. That keeps the programs small. But it
 means that a sample needs the ROMs it was made with, or newer ones. With older ROMs, it prints `needs a newer ROM's C
 library` and stops, so use an SD card and ROMs from the same release.
+
+C programs have events too, like the languages' (sections 20.10, 22.9 and 24.9). They're in `event.h`. A program says which
+function has the keys, a file or a timer, and `ev_run` calls each one as its event comes. The `stamp` sample puts the time
+before each line of a pipe. Here it's run from rc:
+
+<!-- session
+rc
+-->
+
+```session
+% {echo one; sleep 1; echo two} | /sd/0/sample/c/stamp
+   0.0  one
+   1.1  two
+2 lines in 1.1 seconds
+```
 
 ## 28.17 as's options and the labels file
 
@@ -976,11 +995,11 @@ made with `c,` right in the dictionary, a byte at a time, and `disasm` (Chapter 
 Hi48 0 0 105
 /> lib disasm
 /> hi 5 disasm
- 4A24  A9 48     lda #$48
- 4A26  20 50 F9  jsr $F950
- 4A29  A9 69     lda #$69
- 4A2B  20 50 F9  jsr $F950
- 4A2E  60        rts
+ 4AF5  A9 48     lda #$48
+ 4AF7  20 50 F9  jsr $F950
+ 4AFA  A9 69     lda #$69
+ 4AFC  20 50 F9  jsr $F950
+ 4AFF  60        rts
 ```
 
 The bytes are `lda #'H'`, `jsr PUTC`, `lda #'i'`, `jsr PUTC` and `rts`. After the code ran, `.` printed the flags

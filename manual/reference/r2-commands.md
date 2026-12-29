@@ -623,7 +623,7 @@ Empty. `usage` for an option.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      11 KB       ROM
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

@@ -410,11 +410,17 @@ All done.
 That's most useful with a `SUB`. A `SUB` that does the work needn't know what the program wants to show, and a program needn't
 know how the `SUB` works. A handler always sees the main program's variables, even when it has interrupted a `SUB`.
 
+A handler can `SIGNAL` its own event again. So it can do a little of a long job each time it's called, and timers and keys still
+have their turns in between.
+
 **Ctrl-C.** `ON NOTE(1)` lets a program put things in order before it stops. A second <kbd>CTRL</kbd>-<kbd>C</kbd>, before the
 handler has had its turn, stops the program as usual, so you can always get out.
 
 `RETURN label` ends a handler too, but goes on from the label, wherever the program was. `ON TIMER(1) GOSUB 0` takes a handler
 away for good.
+
+**More to read.** Two bigger programs are on the SD card, in `/sd/0/sample/events`. `lights.bas` is a set of traffic lights, with a
+button for people on foot. `snake.bas` is a game. Run one with `basic` and its path.
 
 > **TRY THIS:** Make the egg timer pause at the left arrow, and go on at the right arrow. (Which is better for that, `TIMER OFF`
 > or `TIMER STOP`? Try both.)

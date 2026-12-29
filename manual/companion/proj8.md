@@ -166,4 +166,5 @@ you think fits.
 
 > **CHALLENGE:** ★ With a Vera X, move the game to the bitmap, as in section 24.6. Draw the stars with `CIRCLE` and
 > the basket with `LINE`, in colour. Or make a different game of your own with the same parts. It needs a key read
-> without waiting, a timer, a score, and a SUB for each thing that's drawn.
+> without waiting, a timer, a score, and a SUB for each thing that's drawn. For ideas, play and read
+> `/sd/0/sample/events/snake.bas`.

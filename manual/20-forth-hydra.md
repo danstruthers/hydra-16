@@ -74,6 +74,7 @@ diagrams:
 | `wait` | ( *task* -- ) | Waits for it to end |
 | `status` | ( -- *n* ) | The status of the last command (0 for success) |
 | `exits` | ( *n* -- ) | Leaves HyForth with status *n* |
+| `sh-open` | ( *c-addr u* -- *task fileid* ) | Starts a command line, and doesn't wait. Its output is read from *fileid* as it comes (section 20.10) |
 | `output-of` | ( *xt* -- *c-addr u* ) | Runs a Forth word, and gives what it printed as a string |
 | `piped` | ( *xt c-addr u* -- ) | Sends what a word prints into a command line's input |
 | *xt* `|` *command* | ( *xt* -- ) | The same, typed at the prompt. The rest of the line is the command |
@@ -559,13 +560,40 @@ Who's there?
 ```
 
 `signal` doesn't call the handlers itself. It puts the event in a line, and `run-events` takes them from there in order.
-When the line is empty and there's no timer, key or note to wait for, nothing more can come, and `run-events` ends by
+When the line is empty and there's no timer, key, file or note to wait for, nothing more can come, and `run-events` ends by
 itself.
+
+**A long job, a piece at a time.** Events of your own go in **rounds**. First come the ones that are waiting now, in order,
+and then the ones that their handlers have signalled. Between two rounds, a timer, a key or a file gets its turn. So a
+handler can do a little of a long job, and then signal its own event again to do some more. Nothing else is kept waiting.
+
+**Files and commands.** An open file is a source too, if it's a pipe or a device's. Its event `ev-ready` says that something
+has come. What came has been read already. It's at `ev-buf`, and the event's data says how many bytes there are, 128 at most.
+At the end of the file the data is 0, and that's the last time. It goes well with `sh-open` (section 20.2), which starts a
+command line and gives you a file to read its output from, while the command is still running. (`sh-out` makes you wait until
+it's all there.)
+
+```session
+/> lib events
+/> variable job
+/> : ended ( file -- ) close-file drop  job @ wait  stop-events ;
+/> : got ( file n -- ) ?dup if nip ev-buf swap type else ended then ;
+/> s" echo one; sleep 1; echo two" sh-open  ' got over ev-ready on-event  drop job !
+/> run-events
+one
+two
+```
+
+`sh-open` leaves the command's task and the file. When the output has ended, `ended` closes the file and waits for the task,
+as you do after `spawn`.
 
 **When something goes wrong.** An error in a handler ends `run-events`, as it would end any word. If you'd rather deal with
 it, ask for the event `ev-error` of the same source: its data is the error's number. <kbd>CTRL</kbd>-<kbd>C</kbd> stops the
 program as usual, unless you ask for that too. It's a note (section 7.5), and notes are events: the source is the note's
 number, 1 for <kbd>CTRL</kbd>-<kbd>C</kbd>, and the event is `ev-note`.
+
+**More to read.** Two bigger programs are on the SD card, in `/sd/0/sample/events`. `metro.fs` is a metronome with keys to
+change its speed, and `stamp.fs` puts the time before each line of a command's output. Run one with `forth` and its path.
 
 > **TRY THIS:** Make the egg timer pause when you press the space bar, and go on when you press it again. (Keep the
 > timer's number in a variable. To pause, `cancel` it.)
