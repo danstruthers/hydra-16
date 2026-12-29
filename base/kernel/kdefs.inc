@@ -70,6 +70,7 @@ TICK_LATCH      = (VIA_CPS + TICK_HZ / 2) / TICK_HZ - 2
 .global     f_fd, f_chload, f_raw, f_send, f_setoff, f_pieces ; (pack.s's, pieces.s's)
 ; ---- pack.s: compressed streams (page 10)
 .global     K_COMPRESS, K_Z_RW, K_Z_READY, K_Z_ON, K_Z_OFF, K_Z_DROP
+.global     K_Z_LEN, K_Z_CUT, K_Z_SIZE, K_Z_STAT            ; (pieces.s's)
 .global     K_READ_NOW
 .global     K_STAT, K_WSTAT, K_REMOVE, K_SRV_REGISTER, K_SRV_TAKE, K_SRV_REPLY, K_CLIENT_READ, K_CLIENT_WRITE
 .global     K_FILE_EXIT, K_FD_INHERIT, K_CHDIR, K_GETCWD, K_PIPE, K_BIND, K_MOUNT, K_UNMOUNT, K_DEV_FIND_K

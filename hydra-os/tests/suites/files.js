@@ -35,8 +35,8 @@ function card(dev, name, files, fault) {
 
 // The zfiles test's card: compressed files made by the PC tool, among them programs (one that runs in its shell's task, one
 // loaded in a task's RAM) and scripts
-function zCard() {
-  const c = card(0, 'zfiles', {}), v = new hydrafs.Volume(c.file), obj = (...p) => fs.readFileSync(path.join(__dirname, '..', '..', 'obj', ...p));
+function zCard(name) {
+  const c = card(0, name, {}), v = new hydrafs.Volume(c.file), obj = (...p) => fs.readFileSync(path.join(__dirname, '..', '..', 'obj', ...p));
   const text = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'base', 'kernel', 'file.s')).subarray(0, 50000);
   const z = { 'text.z': text, ls: obj('programs', 'ls.hyx'), as: obj('programs', 'as.hyx'), 'hi.s': Buffer.from(' .org $400\n .byte "hi, from as", 10\n'),
     script: Buffer.from('#!/bin/rc\n' + '# a comment that makes it longer\n'.repeat(300) + '\necho the script, $*\n') };
@@ -53,8 +53,35 @@ const Z_LINES = [
   ['./as -b hi.s /ram/hi && cat /ram/hi', 'hi, from as'],
   ['./script one two; rc script three', 'the script, one two\nthe script, three'],
   ['tail -1 text >/ram/a; tail -1 text.z >/ram/b; cmp /ram/a /ram/b && echo same; wc -c <text.z', 'same\n  50000'],
-  ['mv text.z t2 && cmp t2 text && echo moved; echo x >t2', 'moved\nrc: t2: not allowed'],
+  ['mv text.z t2 && cmp t2 text && echo moved; echo x >t2; cat t2', 'moved\nx'],
   ['rm t2; fsck 0 | tail -1', 'check: lost 0, unmarked 0, twice 0'],
+];
+
+// The zwritten test's: compress NAME, marked directories, and what programs write in them.  Card 1 has little room
+function fullCard() {
+  const c = card(1, 'zfull', { big: noise(60000) }), v = new hydrafs.Volume(c.file);
+  v.put('fill', Buffer.alloc((v.freeCount - 4) * v.cluster));
+  v.close();
+  return imageCard(1, c.file, 16384);
+}
+const noise = n => { let s = 99; return Buffer.from(Array.from({ length: n }, () => (s = (s * 1103515245 + 12345) % 0x80000000) >> 16)); };
+const MODES = 'fn m {ls -l $* | sed \'s/ .* / /\'}; fn e {echo $status}';
+const ZW_LINES = [
+  ['cd /sd/0; ' + MODES + '; compress text; e; m text; cmp text text.z; e', '\n-zrw-rw-rw- text\n'],
+  ['compress text; e; compress -d text.z; e; m text.z; cmp text text.z; e', '\n\n--rw-rw-rw- text.z\n'],
+  ['mkdir box; echo old >box/old; compress box; ls -ld box | sed \'s/ .* / /\'; echo hi >box/a; cp text.z box/b', 'dzrw-rw-rw- box'],
+  ['mkdir box/c; echo in >box/c/d; m box; m box/c; echo there >>box/a; cat box/a; cmp box/b text; e', '-zrw-rw-rw- a\n-zrw-rw-rw- old\n-zrw-rw-rw- b\ndzrw-rw-rw- c\n-zrw-rw-rw- d\nhi\nthere\n'],
+  ['compress -d box/a; e; compress box; e; m box/old; cat box/old', 'compress: box/a: its folder\'s files are all compressed\n1\n\n-zrw-rw-rw- box/old\nold'],
+  ['./as -b hi.s box/hi && cat box/hi; tar -cf box/t box/a box/b && tar -tf box/t; cp ls box/ls; cd box; ./ls c; cd ..', 'hi, from as\nbox/a\nbox/b\nd'],
+  ['mv box/b out; m out; mv out box/b; echo x | tee box/x | cat', '--rw-rw-rw- out\nx'],
+  ['{cat text; echo; echo end} >box/long; tail -1 box/long; wc -c <box/long', 'end\n  50005'],
+  ['compress -d box; e; m box | sort; cmp box/b text; e', '\n--rw-rw-rw- a\n--rw-rw-rw- b\n--rw-rw-rw- hi\n--rw-rw-rw- long\n--rw-rw-rw- ls\n--rw-rw-rw- old\n--rw-rw-rw- t\n--rw-rw-rw- x\nd-rw-rw-rw- c\n'],
+  ['compress nosuch; e; v=1; compress /env/v; e; echo $v; ls /env | grep tmp', 'compress: nosuch: not found\n1\ncompress: /env/v: this disk can\'t have compressed files\n1\n1'],
+  ['echo r >/ram/r; compress /ram/r; m /ram/r; cat /ram/r; compress /rom/README; e', '-zrw-rw-rw- /ram/r\nr\ncompress: /rom/README: read-only\n1'],
+  ['cd /sd/1; compress big; e; ls; echo small >s; compress s; e; cat s', 'compress: big: disk full\n1\nbig\nfill\n\nsmall'],
+  ['cp big /sd/0/b1; compress /sd/0/b1; cp /sd/0/b1 b1; e; rm b1; compress .; e', 'cp: b1: disk full\n1\ncompress: ./big: disk full\ncompress: ./fill: disk full\n1'],
+  ['cp /sd/0/b1 b1; e; rm b1; cp s s2; m s2; cmp s s2; e', 'cp: b1: disk full\n1\n-zrw-rw-rw- s2\n'],
+  ['fsck 0 | tail -1; fsck 1 | tail -1', 'check: lost 0, unmarked 0, twice 0\ncheck: lost 0, unmarked 0, twice 0'],
 ];
 
 // The closelost test's: files of 600 bytes and more, written to a card that refuses each one's second block
@@ -153,6 +180,33 @@ const LOST_9P = [
   nine('Tclunk', { fid: 1 }, 'Rerror', r => /I\/O|medium/i.test(r.ename)),
   nine('Tclunk', { fid: 1 }, 'Rerror', r => !/I\/O|medium/i.test(r.ename)),
 ];
+// The z9p test's: a marked directory by 9P, which knows nothing of the mark: files made in it, written here and there, their lengths set;
+// and the directory's mode set, its mark kept
+const noStat = more => Object.assign(N9.dontTouch(), more);
+const Z9P_TEXT = Buffer.from('A line of text, and one more.\n'.repeat(200));
+const Z_9P = [
+  nine('Tversion', { msize: 8192, version: '9P2000' }, 'Rversion'),
+  nine('Tattach', { fid: 0, afid: N9.NOFID, uname: 'dan', aname: '' }, 'Rattach'),
+  nine('Twalk', { fid: 0, newfid: 1, names: ['sd', '0', 'box'] }, 'Rwalk'),
+  nine('Twstat', { fid: 1, stat: noStat({ mode: (0x80000000 | 0o755) >>> 0 }) }, 'Rwstat'),
+  nine('Tcreate', { fid: 1, name: 'f', perm: 0o644, mode: N9.ORDWR }, 'Rcreate'),
+  nine('Twrite', { fid: 1, offset: 0, data: Z9P_TEXT.subarray(0, 400) }, 'Rwrite', r => r.count === 400),
+  nine('Twrite', { fid: 1, offset: 5000, data: Buffer.from('far') }, 'Rwrite', r => r.count === 3),
+  nine('Twrite', { fid: 1, offset: 400, data: Z9P_TEXT.subarray(400, 800) }, 'Rwrite', r => r.count === 400),
+  nine('Tread', { fid: 1, offset: 4998, count: 100 }, 'Rread', r => Buffer.from(r.data).equals(Buffer.from('\0\0far'))),
+  nine('Tstat', { fid: 1 }, 'Rstat', r => Number(r.stat.length) === 5003),
+  nine('Twstat', { fid: 1, stat: noStat({ length: 700 }) }, 'Rwstat'),
+  nine('Twstat', { fid: 1, stat: noStat({ length: 9000 }) }, 'Rwstat'),
+  nine('Tread', { fid: 1, offset: 690, count: 20 }, 'Rread', r => Buffer.from(r.data).equals(Buffer.concat([Z9P_TEXT.subarray(690, 700), Buffer.alloc(10)]))),
+  nine('Tclunk', { fid: 1 }, 'Rclunk'),
+];
+function boxCard() {
+  const c = card(0, 'z9p', {}), v = new hydrafs.Volume(c.file);
+  v.mkdir('box');
+  v.setPacked(v.walk('box'), true);
+  v.close();
+  return imageCard(0, c.file, 16384);
+}
 function nineHost(steps) {
   const host = createPcHost({ ninep: {} }), n = { host, results: null }, push = host.push, tick = host.tick;
   let text = '', at = -1;
@@ -183,10 +237,24 @@ module.exports = {
       expect: ['\nsize 100 50\n'],
     },
     {
-      name: 'zfiles', what: 'compressed files on a card (docs/design/plans/COMPRESS.md, step 2), as anything reads them: programs run from them, as, scripts, cp, cmp, tail, wc; the ROM disk\'s documents; one renamed, not written yet, removed; the disk\'s check',
+      name: 'zfiles', what: 'compressed files on a card (docs/design/plans/COMPRESS.md, step 2), as anything reads them: programs run from them, as, scripts, cp, cmp, tail, wc; the ROM disk\'s documents; one renamed, written over, removed; the disk\'s check',
       init: 't_rc', cycles: 400e6,
-      get machine() { return { sd: [zCard()], input: typed(Z_LINES) }; },
+      get machine() { return { sd: [zCard('zfiles')], input: typed(Z_LINES) }; },
       get expect() { return expected(Z_LINES); },
+    },
+    {
+      name: 'zwritten', what: 'compress NAME and compress -d NAME; directories marked, all in them done, their new files made compressed, by the shell, cp, as, tar, tee, mv; ls -l\'s z; what can\'t be; a disk with no room: said, the file as it was; the disk\'s check, and the PC\'s',
+      init: 't_rc', cycles: 2000e6,
+      get machine() { return { sd: this.cards = [zCard('zwritten'), fullCard()], input: typed(ZW_LINES) }; },
+      get expect() { return expected(ZW_LINES); },
+      check() {
+        return this.cards.flatMap(c => {
+          c.save();
+          const v = new hydrafs.Volume(c.file), f = v.check().map(p => 'card ' + c.dev + ': ' + p);
+          v.close();
+          return f;
+        });
+      },
     },
     {
       name: 'closelost', jsOnly: FAULTS_JS, what: 'a write the disk loses after the program\'s last WRITE (a file\'s last block, kept back till it\'s closed) is its CLOSE\'s error: cp says it and ends with 1, mv leaves the source, tee, ed, as, BASIC (SAVE, CLOSE, a program\'s end) and hylang (close, save) say it',
@@ -202,6 +270,24 @@ module.exports = {
       get machine() { this.nine = nineHost(LOST_9P); return { sd: [lostCard('closelost9p')], pcHost: this.nine.host, input: '\u0101exportfs &\r' }; },
       expect: ['\n9p-done\n'],
       check() { return this.nine.results ? this.nine.results.filter(x => x.fault).map(x => x.what + ': ' + x.fault) : ['the 9P messages didn\'t end']; },
+    },
+    {
+      name: 'z9p', what: 'a marked directory and exportfs: files a 9P client makes in it are compressed, written and read anywhere, their lengths set; the directory keeps its mark when its mode is set',
+      init: 't_rc', cycles: 200e6,
+      get machine() { this.nine = nineHost(Z_9P); return { sd: [this.card = boxCard()], pcHost: this.nine.host, input: '\u0101exportfs &\r' }; },
+      expect: ['\n9p-done\n'],
+      check() {
+        if (!this.nine.results) return ['the 9P messages didn\'t end'];
+        const f = this.nine.results.filter(x => x.fault).map(x => x.what + ': ' + x.fault);
+        this.card.save();
+        const v = new hydrafs.Volume(this.card.file), e = v.tryWalk('box/f');
+        f.push(...v.check());
+        if (!(v.walk('box').mode & hydrafs.MODE_PACKED)) f.push('the directory has lost its mark');
+        if (!e || !e.packed) f.push('box/f isn\'t compressed');
+        else if (!v.read(e).equals(Buffer.concat([Z9P_TEXT.subarray(0, 700)], 9000))) f.push('box/f isn\'t what was written');
+        v.close();
+        return f;
+      },
     },
     {
       name: 'closelostc', jsOnly: FAULTS_JS, what: 'the same in a C program (tests/ram/t_clib): close and fclose give -1 and errno, and the fd and the FILE are free',

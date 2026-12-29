@@ -37,9 +37,13 @@ K_OPEN:
             bra         f_open
 
 ; CREATE: make a file, or a directory, and open it.  IN: r0 = its path; .A = the mode; .X = its mode's high byte
-; (DM_DIR: a directory).  OUT: as OPEN's
+; (DM_DIR: a directory; DM_COMPRESS: O_COMPRESS in .A makes it so too).  OUT: as OPEN's
 K_CREATE:
             stx         TA_REQ + RQ_PERM
+            tax                                             ; (A disk that can have it makes a compressed file; any
+            and         #O_COMPRESS                         ;   other's is a stream)
+            tsb         TA_REQ + RQ_PERM
+            txa
             ldx         #R_CREATE
 f_open:
             stx         TA_REQ + RQ_TYPE
@@ -73,14 +77,14 @@ f_open:
             bcc         @opened
             jsr         f_pass                              ; (Not in that member, or its device gone: the next)
             bcc         @cand
-            bra         @undo
+            jmp         @undo
 
 @opened:
-            lda         TA_REQ + RQ_PERM                    ; A compressed file, in pieces: its READs are pack.s's
-            bmi         :+
+            lda         TA_REQ + RQ_PERM                    ; A compressed file, in pieces: its READs and WRITEs are
+            bmi         :+                                  ;   pack.s's
             and         #QT_COMPRESS
             beq         :+
-            lda         #CHZ_IN
+            lda         #CHZ_IN | CHZ_OUT
             tsb         TA_REQ + RQ_MODE
 :
             jsr         f_chset                             ; The channel: what the server answered
@@ -95,18 +99,31 @@ f_open:
             ldx         F_FD
             lda         F_CH
             sta         TA_FD,X
+            lda         TA_REQ + RQ_PERM
+            bmi         @open
+            and         #QT_COMPRESS
+            bne         @pieces
             lda         TA_REQ + RQ_FLAGS                   ; O_COMPRESS: its bytes packed (pack.s), but a directory's,
             and         #RF_COMPRESS                        ;   and a file's that are already
-            beq         :+
-            lda         TA_REQ + RQ_PERM
-            and         #QT_DIR | QT_COMPRESS
-            bne         :+
+            beq         @open
             lda         TA_REQ + RQ_MODE
             and         #O_RW_MASK
             inc         a                                   ; (O_READ, O_WRITE, O_RDWR: Z_READS, Z_WRITES, both)
             FARCALL     K_Z_ON
             bcs         @unpacked
+            bra         @open
+
+@pieces:                                                    ; A compressed file: emptied?  What others have of it isn't so
+            lda         TA_REQ + RQ_TYPE
+            cmp         #R_CREATE
+            beq         :+
+            lda         TA_REQ + RQ_MODE
+            and         #O_TRUNC
+            beq         @open
 :
+            FARCALL     K_Z_CUT
+            bcs         @unpacked
+@open:
             lda         F_FD
             clc
 @done:
@@ -120,6 +137,7 @@ f_open:
             sec
             rts
 
+.assert     DM_COMPRESS = O_COMPRESS, error, "K_CREATE: O_COMPRESS is DM_COMPRESS"
 .assert     Z_READS = O_READ + 1 .and Z_WRITES = O_WRITE + 1 .and (Z_READS | Z_WRITES) = O_RDWR + 1, error, "f_open: K_Z_ON's .A"
 .assert     QT_DIR = $80, error, "f_open: a directory's bit"
 
@@ -565,16 +583,27 @@ f_moved:
 ; 0 the start, 1 the offset now, 2 the end.  OUT: r0, r1 = the new offset; or C = 1, .A = E_BADF, E_INVAL
 K_SEEK:
             cpx         #3
-            bcs         @inval
+            bcc         :+
+            jmp         @inval
+:
             stx         F_CHUNK
             jsr         f_fd
-            bcs         @done
+            bcc         :+
+            jmp         @done
+:
             jsr         f_chload
             lda         TA_REQ + RQ_MODE                    ; (Not in a compressed stream; in a compressed file, yes)
             and         #CHZ_IN | CHZ_OUT
-            beq         :+
+            beq         :++
             jsr         f_pieces
-            beq         @inval
+            bne         :+
+            jmp         @inval
+:
+            lda         F_CHUNK                             ; (From its end: the kernel knows it, if it can have a bank)
+            cmp         #2
+            bne         :+
+            FARCALL     K_Z_SIZE
+            bcc         @add
 :
             ldx         F_CHUNK
             beq         @set
@@ -833,6 +862,9 @@ f_fstat:
             stx         F_CHUNK
             jsr         f_fd
             bcs         @done
+            jsr         f_pieces
+            bne         @pieces
+@send:
             jsr         f_chload
             lda         F_CHUNK
             sta         TA_REQ + RQ_TYPE
@@ -847,11 +879,41 @@ f_fstat:
 @done:
             rts
 
+@pieces:                                                    ; A compressed file: its length as written so far ...
+            lda         F_CHUNK
+            cmp         #R_WSTAT
+            beq         :+
+            jsr         @send
+            bcs         @done
+            FARCALL     K_Z_STAT
+            rts
+:
+            ldy         #SR_LENGTH                          ;   or a new one, if the record has one (not $FFFFFFFF)
+            lda         #$FF
+            sta         K_TMP
+:
+            lda         (r0),Y
+            sta         TA_PATH,Y
+            and         K_TMP
+            sta         K_TMP
+            iny
+            cpy         #SR_LENGTH + 4
+            bcc         :-
+            inc         K_TMP
+            beq         @send
+            jsr         f_chload
+            FARCALL     K_Z_LEN
+            bcs         @done
+            jsr         @send
+            bcs         @done
+            FARCALL     K_Z_CUT
+            rts
+
 ; FWSTAT: change an fd's file (its name, its mode) from a stat record.  IN: .A = the fd; r0 = the record.
 ; OUT: as FSTAT's
 K_FWSTAT:
             ldx         #R_WSTAT
-            bra         f_fstat
+            jmp         f_fstat
 
 ; STAT: a file's stat record, by name.  IN: r0 = the path; r1 = a buffer (SR_SIZE bytes).  OUT: as OPEN's errors,
 ; or FSTAT's

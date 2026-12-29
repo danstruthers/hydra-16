@@ -1,4 +1,8 @@
 ; ****************************************************************************
+; compress [-d] name ... - each file made a compressed one, which every program reads and writes as it did (HydraFS's:
+; docs/design/plans/COMPRESS.md); each directory, all that's in it, and it's marked, so what's made in it from now on is too.  -d: plain files, and directories without the mark.  One that's so already is left as it is.  A file is
+; copied to compress.tmp beside it, which then takes its name and its mode; what can't be is said, and the file's as it was.
+;
 ; compress [-d] - fd 0 to fd 1, packed: a compressed stream (docs/design/plans/COMPRESS.md), which compress -d, an fd
 ; opened with O_COMPRESS and the PC's compress.js unpack.  Packing, what comes on fd 0 is gathered a moment (GAP ticks
 ; for more, TURN in all: a file read in little pieces, as /pc's is, packs better in big ones) and then sent, so a slow
@@ -18,6 +22,14 @@ GAP             = 8
 TURN            = 40
 
 .bss
+path:       .res        PATH_MAX + 1                        ; The name being done
+tpath:      .res        PATH_MAX + 1                        ;   and its compress.tmp
+st:         .res        SR_SIZE
+st2:        .res        SR_SIZE
+want:       .res        1                                   ; DM_COMPRESS, or 0 (-d)
+top:        .res        2                                   ; The disk of a directory's tree (its device, instance)
+fdin:       .res        1
+fdout:      .res        1
 list:       .res        3                                   ; FD_WAIT's: fd 0
 n:          .res        2                                   ; The bytes gathered
 began:      .res        1                                   ; The tick count's low byte at the first
@@ -29,7 +41,7 @@ main:
             jsr         tl_start
             lda         (tl_arg)                            ; (No names: it's a filter)
             beq         :+
-            jmp         tl_badusage
+            jmp         names
 :
             lda         tl_flags
             and         #F_D
@@ -60,6 +72,307 @@ main:
 @bad:
             jsr         in
             jmp         tl_end
+
+; ----------------------------------------------------------------------------
+; Names
+
+names:
+            stz         want
+            lda         tl_flags
+            and         #F_D
+            bne         :+
+            lda         #DM_COMPRESS
+            sta         want
+:
+            LDR         tl_vdir, dir
+            LDR         tl_vpost, nothing
+            LDR         tl_vfile, file
+@arg:
+            stz         path
+            LDR         tl_pp, path
+            MOVR        r0, tl_arg
+            jsr         tl_pcat
+            bcs         @long
+            LDR         r0, path
+            LDR         r1, st
+            jsr         STAT
+            bcs         @failed
+            MOVR        top, st + SR_DEV
+            lda         st + SR_QTYPE
+            and         #QT_DIR
+            beq         @file
+            jsr         mark
+            bcs         @next
+            stz         tl_depth
+            jsr         tl_walk
+            bra         @next
+
+@file:
+            jsr         change
+            bra         @next
+
+@long:
+            pha
+            MOVR        r0, tl_arg
+            pla
+            jsr         tl_err
+            bra         @next
+
+@failed:
+            jsr         say
+@next:
+            jsr         tl_next
+            bne         @arg
+            jmp         tl_end
+
+; tl_walk's: r0 = the record of path.  Another disk's, or a device's, there by a bind: left alone
+dir:
+            jsr         ours
+            bcs         nothing
+            jmp         mark
+
+file:
+            jsr         ours
+            bcs         nothing
+            jmp         change
+
+ours:
+            LDR         r1, st
+            ldy         #SR_SIZE - 1
+:
+            lda         (r0),Y
+            sta         (r1),Y
+            dey
+            bpl         :-
+            lda         st + SR_DEV
+            cmp         top
+            bne         @no
+            lda         st + SR_INST
+            cmp         top + 1
+            bne         @no
+            clc
+            rts
+
+@no:
+            sec
+nothing:
+            rts
+
+; The directory path (its record st) marked, or not.  OUT: C = 1: it couldn't be (said)
+mark:
+            lda         st + SR_MODE + 1
+            and         #DM_COMPRESS
+            cmp         want
+            beq         @done
+            jsr         blank
+            lda         st + SR_MODE
+            sta         st2 + SR_MODE
+            lda         st + SR_MODE + 1
+            and         #<~DM_COMPRESS
+            ora         want
+            sta         st2 + SR_MODE + 1
+            LDR         r0, path
+            LDR         r1, st2
+            jsr         WSTAT
+            bcs         say
+            lda         want                                ; (A disk that has no such thing: it says nothing)
+            beq         @done
+            LDR         r0, path
+            LDR         r1, st2
+            jsr         STAT
+            bcs         say
+            lda         st2 + SR_MODE + 1
+            and         #DM_COMPRESS
+            beq         cannot
+@done:
+            clc
+            rts
+
+cannot:
+            LDR         r0, s_cannot
+; ": why" (r0) about path, said.  OUT: C = 1
+saytext:
+            MOVR        r2, r0
+            LDR         r0, path
+            jsr         tl_prefix
+            MOVR        r0, r2
+            jsr         tl_puts2
+            lda         #1
+            sta         tl_code
+            sec
+            rts
+
+; Error .A about path, or tpath, said.  OUT: C = 1
+say:
+            pha
+            LDR         r0, path
+            bra         :+
+sayt:
+            pha
+            LDR         r0, tpath
+:
+            pla
+            jsr         tl_err
+            sec
+            rts
+
+; st2: a WSTAT's record that changes nothing
+blank:
+            ldx         #SR_SIZE - 1
+            lda         #$FF
+:
+            sta         st2,X
+            dex
+            bpl         :-
+            stz         st2 + SR_NAME
+            rts
+
+; The file path (its record st) made what's wanted, by way of compress.tmp beside it.  What stops it is said
+change:
+            ldx         #0                                  ; (What it is: QT_COMPRESS, or not)
+            lda         st + SR_QTYPE
+            and         #QT_COMPRESS
+            beq         :+
+            ldx         #DM_COMPRESS
+:
+            cpx         want
+            bne         :+
+            rts
+:
+            ldx         #$FF                                ; tpath
+:
+            inx
+            lda         path,X
+            sta         tpath,X
+            bne         :-
+            LDR         r0, tpath
+            jsr         tl_base
+            lda         #0
+            sta         (r0)
+            LDR         tl_pp, tpath
+            LDR         r0, s_tmp
+            jsr         tl_pcat
+            php
+            pha
+            LDR         tl_pp, path
+            pla
+            plp
+            bcs         say
+            LDR         r0, tpath                           ; One there is somebody's, or all there is of a file whose
+            LDR         r1, st2                             ;   name it was about to take
+            jsr         STAT
+            bcs         :+
+            lda         #E_EXIST
+            jmp         sayt
+:
+            LDR         r0, path
+            lda         #O_READ
+            jsr         OPEN
+            bcc         :+
+            jmp         say
+:
+            sta         fdin
+            LDR         r0, tpath
+            lda         #O_WRITE
+            ldx         want
+            jsr         CREATE
+            bcc         :+
+            pha
+            lda         fdin
+            jsr         CLOSE
+            pla
+            jmp         say
+:
+            sta         fdout
+            LDR         r0, st2                             ; Is it?
+            lda         fdout
+            jsr         FSTAT
+            bcs         @lost
+            lda         st2 + SR_QTYPE
+            and         #QT_COMPRESS
+            beq         :+
+            lda         #DM_COMPRESS
+:
+            cmp         want
+            bne         @other
+@copy:
+            LDR         r0, buf
+            LDR         r1, BUF_SIZE
+            lda         fdin
+            jsr         READ
+            bcs         @lost
+            sta         r1
+            stx         r1 + 1
+            ora         r1 + 1
+            beq         @copied
+            LDR         r0, buf
+            lda         fdout
+            jsr         tl_wrall
+            bcc         @copy
+@lost:
+            pha
+            jsr         shut
+            jsr         drop
+            pla
+            jmp         say
+
+@other:                                                     ; A disk that has none, or a directory that has no others
+            jsr         shut
+            jsr         drop
+            lda         want
+            beq         :+
+            jmp         cannot
+:
+            LDR         r0, s_folder
+            jmp         saytext
+
+@copied:
+            jsr         shut                                ; (Its last bytes can fail as late as this)
+            bcc         :+
+            pha
+            jsr         drop
+            pla
+            jmp         say
+:
+            LDR         r0, path
+            jsr         REMOVE
+            bcc         :+
+            pha
+            jsr         drop
+            pla
+            jmp         say
+:
+            jsr         blank
+            LDR         r0, path
+            jsr         tl_base
+            ldy         #$FF
+:
+            iny
+            lda         (r0),Y
+            sta         st2 + SR_NAME,Y
+            bne         :-
+            MOVR        st2 + SR_MODE, st + SR_MODE
+            LDR         r0, tpath
+            LDR         r1, st2
+            jsr         WSTAT
+            bcc         :+
+            jmp         sayt
+:
+            rts
+
+; Both files closed.  OUT: C, .A: fdout's CLOSE's
+shut:
+            lda         fdin
+            jsr         CLOSE
+            lda         fdout
+            jmp         CLOSE
+
+drop:
+            LDR         r0, tpath
+            jmp         REMOVE
+
+; ----------------------------------------------------------------------------
+; Streams
 
 ; fd 0 to fd 1, gathered, to its end.  What stops it is said
 gather:
@@ -212,12 +525,15 @@ out:
             jmp         EXITS
 
 .rodata
+s_tmp:      .byte       "compress.tmp", 0
+s_cannot:   .byte       ": this disk can't have compressed files", LF, 0
+s_folder:   .byte       ": its folder's files are all compressed", LF, 0
 s_in:       .byte       "fd 0", 0
 s_out:      .byte       "fd 1", 0
 s_not:      .byte       "not a compressed stream", 0
 s_bad:      .byte       "the stream is damaged, or its end is missing", 0
 tl_name:    .byte       "compress", 0
 tl_flagset: .byte       "d", 0
-tl_usage:   .byte       "compress [-d] <in >out", 0
+tl_usage:   .byte       "compress [-d] <in >out, or compress [-d] name ...", 0
 
 .include "toollib.s"

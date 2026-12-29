@@ -135,6 +135,7 @@ hmode:      .res        1                                   ; An open's mode, th
 perm3:      .res        1                                   ; A create's permissions' high byte (DMDIR)
 wmode:      .res        4                                   ; A wstat's mode ...
 wlen:       .res        8                                   ;   length
+wmark:      .res        1                                   ;   and the file's DM_COMPRESS
 chg:        .res        1                                   ;   <> 0: something to change
 tmp:        .res        2
 err:        .res        1                                   ; An error, for fatal
@@ -1248,6 +1249,26 @@ t_wstat:
             bne         :-
             jsr         i_str                               ; name[s]
             MOVR        nptr, np
+            ldx         slot                                ; (A directory's mark is in its mode, and 9P hasn't it: kept)
+            lda         f_fd,X
+            cmp         #$FF
+            beq         :+
+            pha
+            LDR         r0, sr
+            pla
+            jsr         FSTAT
+            bra         :++
+:
+            MOVR        r0, fp
+            LDR         r1, sr
+            jsr         STAT
+:
+            lda         #0
+            bcs         :+
+            lda         sr + SR_MODE + 1
+            and         #DM_COMPRESS
+:
+            sta         wmark
             ldx         #SR_SIZE - 1                        ; The record: all $FF, the name empty (all left as
             lda         #$FF                                ;   they are) ...
 :
@@ -1270,6 +1291,7 @@ t_wstat:
             lda         wmode + 3
             and         #DM_DIR | DM_APPEND
             ora         tmp
+            ora         wmark
             sta         sr + SR_MODE + 1
             inc         chg
 @len:

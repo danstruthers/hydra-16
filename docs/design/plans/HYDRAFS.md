@@ -72,10 +72,14 @@ A directory is a file whose data is an array of 64-byte entries (8 per block).  
 #### **Compressed files**
 *(Since 29 December 2026: `COMPRESS.md`, `base/modules/storage/hfs/packed.s`, `base/kernel/pieces.s`.)*  The size in the entry is the file's own, unpacked; its extents are its clusters'.  Its bytes are in **pieces** of 4,096, the last with fewer, each packed on its own, or as it is if packing saves no block.
 
-A piece's **form** is a byte: bit 7: packed; bits 0 to 3: its blocks (0: none, its bytes are all zeros; 8 at most, 7 packed).  Bytes past its end in its last block mean nothing.
+A piece's **form** is a byte: bit 7: packed; bits 0 to 3: its blocks (0: none, its bytes are all zeros; 8 at most, 7 packed).  In an entry, bit 4 says where it is (below).  Bytes past its end in its last block mean nothing.
 
-* **4,096 bytes at most**: the one piece is from the file's first block on, and byte 33 of the entry is its form.
-* **More**: byte 33 is `$40`, and the file's blocks 0, 128, 256 ... are its **map**: block 128 *k* has the entries of pieces 128 *k* to 128 *k* + 127, 4 bytes each: the piece's first block in the file (3), then its form.  A piece's blocks are in a row, and none of them is one of the map's.
+* **4,096 bytes at most**: the one piece is from the file's first block on, or from its block 8 (bit 4 of its form), and byte 33 of the entry is its form.
+* **More**: byte 33 is `$40`, and the file's blocks 0, 128, 256 ... are its **map**: block 128 *k* has the entries of pieces 128 *k* to 128 *k* + 127, 4 bytes each: the piece's first block in the file (3), then its form.  A piece's blocks are in a row, in one region (128 blocks from a multiple of 128), and none of them is the region's first, the map's or not.  A map block in a hole is all zeros: 128 pieces of zeros.
+
+What's past the file's end means nothing: a last piece's bytes after it, the map's entries after its last piece's.  A file cut short keeps both, so a file made longer again has them made zeros.  A piece written again goes to blocks no piece has, then its entry in the map (or the file's own entry) is changed, in one block.
+
+**A directory** with the mark (`$20` in its mode) marks what's made in it.  A disk gets version 3 with its first mark, written before it.
 
 A packed piece is a byte of flags for each eight items, the first item's bit 7.  1: a plain byte.  0: a match, 2 bytes or 3: its place in the piece (12 bits: the low byte, then the high 4 in the next byte's low 4), its length less 3 in the high 4; 15 there: a third byte, the length less 18.
 

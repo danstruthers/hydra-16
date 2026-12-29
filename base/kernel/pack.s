@@ -22,25 +22,13 @@
 ; table has the last place each of 1,024 hashes of three bytes was seen.
 ;
 ; A compressed file (QT_COMPRESS in what its server answered the open with: HydraFS's) is in pieces of 4K instead, each
-; packed on its own, so its READs go anywhere in it (pieces.s).  It has a bank from its first READ on (not its open: a STAT
-; opens it too).
+; packed on its own, so its READs and WRITEs go anywhere in it (pieces.s).  It has one bank, for both ways, from its first
+; READ or WRITE on (not its open: a STAT opens it too).
 ;   Its zero page: r2-r13, kept in the bank as it packs and unpacks (the kernel's own callers of READ have some in use).
 
 .include "kdefs.inc"
 .include "pack.inc"
-
-ip              = r2                                        ; The packer's and the unpacker's: in ...
-op              = r3                                        ;   out ...
-mp              = r4                                        ;   a match ...
-hl              = r5                                        ;   the table's low bytes, a page of them ...
-hh              = r6                                        ;   and its high ...
-fp              = r7                                        ;   the flags' place ...
-end             = r8                                        ;   the end ...
-lim             = r9                                        ;   the last place three bytes start, + 1 ...
-flags           = r10                                       ;   the flags ...
-len             = r10 + 1                                   ;   a length ...
-max             = r11                                       ;   the most it can be ...
-tmp             = r11 + 1
+.include "packer.inc"
 
 .segment "KCODE_P10"
 
@@ -51,11 +39,15 @@ tmp             = r11 + 1
 ; caller's.  OUT: READ's and WRITE's
 K_Z_RW:
             pha
-            cmp         #R_READ
-            bne         :+
-            jsr         z_first
+            FARCALL     p_first
             bcs         @fail
-            lda         #R_READ
+            cmp         #0
+            beq         :+
+            lda         #R_READ                             ; (A file's bank: one, for both ways)
+            bra         :++
+:
+            pla
+            pha
 :
             jsr         z_enter
             bcs         @fail
@@ -79,6 +71,7 @@ K_Z_RW:
 
 @pieces:
             FARCALL     z_pread
+@moved:
             bcs         :+
             jsr         z_done
             jmp         z_leave
@@ -87,48 +80,17 @@ K_Z_RW:
             jmp         z_leave
 
 @write:
+            lda         ZS_FILE
+            bne         :+
             jsr         z_write
             jmp         z_leave
+:
+            FARCALL     z_pwrite
+            bra         @moved
 
 @fail:
             plx
             sec
-            rts
-
-; Channel F_CH's first READ, if it's a compressed file's: a bank for it (none was needed till now).  OUT: C = 0; or C = 1,
-; .A = E_NOMEM
-z_first:
-            jsr         z_bank
-            bne         @ok
-            FARCALL     f_pieces
-            cmp         #0
-            beq         @ok                                 ; (A stream's that has ended: z_enter says so)
-            KCALL_FAR   K_SHB_NEW_K
-            bcs         @done
-            pha
-            lda         #2
-            jsr         z_start
-            pla
-            sta         K_TMP
-            ldx         F_CH
-            ldy         T_REGISTER
-            php
-            sei
-            K0_GET      {K_CH_ZIN,X}
-            bne         @lost
-            lda         K_TMP
-            K0_PUT      {K_CH_ZIN,X}
-            plp
-@ok:
-            clc
-@done:
-            rts
-
-@lost:                                                      ; (Another task's first READ of it: the bank's that one's)
-            plp
-            lda         K_TMP
-            KCALL_FAR   K_SHB_FREE_K
-            clc
             rts
 
 ; Channel F_CH's bank for a READ (.A = R_READ) or a WRITE at $8000, and locked, once no other task has it.  OUT: C = 0;
@@ -971,7 +933,7 @@ z_mode:
             plp
             rts
 
-; A stream's bank made new, or a file's.  IN: its ID on the stack (the caller's pha); .A = 0: coming, 1: going, 2: a file's
+; A stream's bank made new.  IN: its ID on the stack (the caller's pha); .A = 0: coming, 1: going
 z_start:
             sta         K_TMP
             tsx                                             ; (Its ID: the caller's pha)
@@ -994,11 +956,6 @@ z_start:
             sta         ZS_WANT
             lda         K_TMP
             beq         @done
-            cmp         #2
-            bne         :+
-            sta         ZS_FILE
-            bra         @done
-:
             sta         ZS_FIRST
             ldx         #Z_MAGICS - 1
 :
@@ -1021,7 +978,7 @@ z_start:
             rts
 
 ; Channel F_CH packed no more, its request loaded (f_chload): a stream going ended (what's kept, then the end record), the
-; banks given back.  OUT: C = 0; or C = 1, .A = the error (its end isn't there: a reader says so)
+; banks given back; a file's: what's changed written (p_close).  OUT: C = 0; or C = 1, .A = the error (its end isn't there: a reader says so)
 K_Z_OFF:
             lda         #RF_NONBLOCK                        ; (It waits, whatever the fd does)
             trb         TA_REQ + RQ_FLAGS
@@ -1056,6 +1013,11 @@ K_Z_OFF:
             lda         #R_READ
             jsr         z_enter
             bcs         @done
+            lda         ZS_FILE
+            beq         :+
+            FARCALL     p_close
+            rts
+:
             lda         #R_READ
             jmp         z_quit
 
@@ -1340,231 +1302,12 @@ z_crcok:
 ; ****************************************************************************
 ; The codec
 
-; The ring's bytes from ip to end packed at Z_OUTP.  OUT: op past them.  A match's bytes aren't put in the table: quicker,
-; and little lost
+; The ring's bytes from ip to end packed at Z_OUTP.  OUT: op past them
 z_pack:
-            lda         #<Z_OUTP
-            sta         op
-            lda         #>Z_OUTP
-            sta         op + 1
-            stz         hl
-            stz         hh
-            sec
-            lda         end
-            sbc         #2
-            sta         lim
-            lda         end + 1
-            sbc         #0
-            sta         lim + 1
-@group:                                                     ; Eight items: their flags' place
-            lda         op
-            sta         fp
-            lda         op + 1
-            sta         fp + 1
-            inc         op
-            bne         :+
-            inc         op + 1
-:
-            lda         #1                                  ; (Falls out after eight)
-            sta         flags
-@item:
-            lda         ip
-            cmp         lim
-            lda         ip + 1
-            sbc         lim + 1
-            bcc         :+
-            jmp         @tail
-:
-            ldy         #1                                  ; A hash of the next three bytes: 8 bits in .Y, 2 the page
-            lda         (ip),Y
-            asl
-            asl
-            asl
-            eor         (ip)
-            sta         tmp
-            iny
-            lda         (ip),Y
-            tax
-            lda         z_scramble,X
-            eor         tmp
-            tay
-            lda         (ip)
-            lsr
-            lsr
-            eor         tmp
-            and         #3
-            ora         #>Z_LOWS
-            sta         hl + 1
-            eor         #>Z_LOWS ^ >Z_HIGHS
-            sta         hh + 1
-            lda         (hl),Y                              ; The last place like it, and this one there
-            sta         mp
-            lda         ip
-            sta         (hl),Y
-            lda         (hh),Y
-            sta         mp + 1
-            lda         ip + 1
-            sta         (hh),Y
-            lda         mp + 1
-            beq         @plain
-            lda         (mp)                                ; The same three?
-            cmp         (ip)
-            bne         @plain
-            ldy         #1
-            lda         (mp),Y
-            cmp         (ip),Y
-            bne         @plain
-            iny
-            lda         (mp),Y
-            cmp         (ip),Y
-            beq         @match
-@plain:
-            lda         (ip)
-            sta         (op)
-            inc         op
-            bne         :+
-            inc         op + 1
-:
-            inc         ip
-            bne         :+
-            inc         ip + 1
-:
-            sec
-            rol         flags
-            bcs         @full
-            jmp         @item
-
-@full:
-            lda         flags
-            sta         (fp)
-            jmp         @group
-
-@match:                                                     ; As long as what's left, 255 at most
-            sec
-            lda         end
-            sbc         ip
-            tax
-            lda         end + 1
-            sbc         ip + 1
-            beq         :+
-            ldx         #255
-:
-            stx         max
-            lda         mp                                  ; Before here: good.  After it, it's from the last time
-            cmp         ip                                  ;   round: not in the bytes still to come (the other end
-            lda         mp + 1                              ;   hasn't them), nor past the ring's end
-            sbc         ip + 1
-            bcc         @before
-            lda         mp
-            cmp         end
-            lda         mp + 1
-            sbc         end + 1
-            bcc         @plain
-            lda         mp + 1
-            cmp         #>RING_END - 1
-            bne         @before
-            lda         mp                                  ; (In its last page: 256 - it, at most)
-            beq         @before
-            eor         #$FF
-            inc         a
-            cmp         #3
-            bcc         @plain
-            cmp         max
-            bcs         @before
-            sta         max
-@before:
-            ldy         #3
-@more:
-            cpy         max
-            beq         @end
-            lda         (mp),Y
-            cmp         (ip),Y
-            bne         @end
-            iny
-            cpy         max
-            beq         @end
-            lda         (mp),Y
-            cmp         (ip),Y
-            bne         @end
-            iny
-            bra         @more
-
-@end:
-            sty         len
-            lda         mp
-            sta         (op)
-            lda         mp + 1
-            and         #$0F
-            sta         tmp
-            tya
-            ldy         #1
-            cmp         #18
-            bcs         @long
-            sbc         #2                                  ; (C = 0: less 3)
-            asl
-            asl
-            asl
-            asl
-            ora         tmp
-            sta         (op),Y
-            lda         #2
-            bra         @out
-
-@long:
-            sbc         #18
-            iny
-            sta         (op),Y
-            dey
-            lda         tmp
-            ora         #$F0
-            sta         (op),Y
-            lda         #3
-@out:
-            clc
-            adc         op
-            sta         op
-            bcc         :+
-            inc         op + 1
-:
-            clc
-            lda         ip
-            adc         len
-            sta         ip
-            bcc         :+
-            inc         ip + 1
-:
-            asl         flags
-            bcs         :+
-            jmp         @item
-:
-            jmp         @full
-
-@tail:                                                      ; The last two at most: plain
-            lda         ip
-            cmp         end
-            lda         ip + 1
-            sbc         end + 1
-            bcs         :+
-            jmp         @plain
-:
-            lda         flags                               ; The last flags, at the top of their byte
-            cmp         #1
-            beq         @none
-:
-            asl
-            bcc         :-
-            sta         (fp)
-            rts
-
-@none:                                                      ; (No item: no flags)
-            lda         fp
-            sta         op
-            lda         fp + 1
-            sta         op + 1
-            rts
+            PACKER      0
 
 ; A file's piece (pieces.s): its packed bytes at ZP_BUF unpacked into the ring, RQ_COUNT bytes.  OUT: C = 0; or C = 1: they
-; don't make just so many
+; don't make just so many (a full one's; a shorter one may have been longer: the file was cut short)
 z_unpiece:
             jsr         z_keep
             lda         #>RING
@@ -1579,6 +1322,9 @@ z_unpiece:
             lda         #>ZP_BUF
             sta         ip + 1
             jsr         z_unpackat
+            lda         TA_REQ + RQ_COUNT + 1
+            cmp         #>PIECE_SIZE
+            bcc         :+
             lda         op
             eor         ZS_LAST
             sta         K_TMP
@@ -1586,6 +1332,7 @@ z_unpiece:
             eor         ZS_LAST + 1
             ora         K_TMP
             cmp         #1                                  ; (C = 1: not 0)
+:
             php
             jsr         z_unkeep
             plp
@@ -1705,10 +1452,7 @@ z_places:   .byte       <ZS_HDR, <ZS_HDR, <Z_BUF            ; Where what comes g
 z_placesh:  .byte       >ZS_HDR, >ZS_HDR, >Z_BUF
 z_not:      .byte       Z_WRITES, Z_READS, 0, 3             ; What an open mode can't do
 
-z_scramble:
-.repeat     256, i
-            .byte       <((i * 157) ^ (i / 4))
-.endrepeat
+            SCRAMBLE
 
 ; The CRC's tables: x^16 + x^12 + x^5 + 1, the top bit first
 .macro CRC_ENTRY i, high
