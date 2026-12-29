@@ -16,7 +16,7 @@ faults in a board you've built are in the manual's section 5.7 and in Topic 6. T
 | No sound | The **Sound** button hasn't been pressed, the speed isn't **Real time**, or the computer is muted | In that order |
 | Music plays too fast | The speed is 2×, 4× or **As fast as it goes** | Set it to **Real time** |
 | It's very slow | An old computer running at **Real time** can't keep up. The page shows how close to real time it's running | Close other tabs. Turn off the Vera X in Setup if the lab doesn't need it |
-| The start-up messages don't match the book | The Vera X and the time chip's clock (the manual's "This book's Hydra") | Nothing. Tell them it's expected |
+| The start-up messages don't match the book | There's no Vera X, or the clock isn't set (the manual's "This book's Hydra") | Nothing. Tell them it's expected |
 | A student pressed **New** on their SD card | It's empty now | **Samples** brings the sample card back, and loses what was there. **Load…** brings back a saved card |
 
 ## At the prompt
@@ -30,7 +30,7 @@ faults in a board you've built are in the manual's section 5.7 and in Topic 6. T
 | "My program has gone" | It was in `/ram` when the Hydra was reset, or only in HyBASIC's memory and never saved | Sympathy, and then the rule: `/sd/0/work` |
 | "`edit` won't let me out" | <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't leave the editor, on purpose | <kbd>CTRL</kbd>-<kbd>X</kbd>, then <kbd>Y</kbd> or <kbd>N</kbd> |
 | "The screen is a mess" | A program printed binary, or two tasks wrote at once | <kbd>CTRL</kbd>-<kbd>L</kbd> redraws the editor. Otherwise open a new window (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>), or reset. A reset cures everything |
-| "It says `no free task`" | All sixteen tasks are in use, by a pipeline of ten programs (section 8.7) or by programs left running in other windows | `ps` shows them. Use fewer programs in the line, or end what's still running with `kill` |
+| "It says `no free task`" | All sixteen tasks are in use, by a pipeline of seven programs or more (section 8.7) or by programs left running in other windows | `ps` shows them. Use fewer programs in the line, or end what's still running with `kill` |
 | "It says `duplicate definition`" | A HyBASIC program with two `SUB`s or `FUNCTION`s of one name (section 23.13) | `LIST`, find the two, and rename one |
 | "It says `needs a newer ROM's C library`" | The SD card is newer than the Hydra's ROM chips. Some of its sample programs use code that's in the ROMs (section 28.16) | Use the card that came with those ROMs, or program the ROMs that came with the card |
 | "I pasted my program and bits of it are missing" | The terminal program's flow control isn't XON/XOFF, so it didn't wait when the Hydra asked (sections 5.2 and 13.6) | Set it to XON/XOFF. Or paste a screenful at a time, or bring the file over with `/pc` |

@@ -61,7 +61,7 @@
 ### Do: Part B, the system as files
 
 6. The kernel shows each task as files. Type `ls /proc`. Then look at your own shell. Use the task number that
-   `ps` shows for `forth`:
+   `ps` shows for `forth`. If there are two, yours is the one whose state is `ready`, because it's running `ps` for you:
 
 ```text
 /> ps

@@ -251,7 +251,7 @@ The most useful options are:
 | `--sound` | Plays the Hydra's sound through a web browser page |
 | `--modules N` | Fits N RAM modules, from 1 to 15. The emulator fits 3 unless you say, as on one memory card |
 | `--board 1.8D` | Runs an older 1.8D board, at 3.58 MHz, instead of a 2.0A board, at 7.16 MHz |
-| `--rtc unset` | Starts with the time chip not set yet, as on this book's Hydra |
+| `--rtc unset` | Starts with the time chip not set yet, as on a new board |
 | `--sd FILE` | Puts an SD card image file in the next SD reader |
 | `--pc-dir FOLDER` | Lets the Hydra see a folder on your PC, or an SD card image file, as `/pc` (section 2.5) |
 | `--grid` | Lets the Hydra fetch the grid's pages from other computers, through your PC (section 26.8) |

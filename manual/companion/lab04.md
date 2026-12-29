@@ -51,14 +51,15 @@
 <div class="write l2"></div>
 
 4. Start a program that takes a while, and put `&` after it. That leaves it running "in the background". Then look
-   for it, and stop it. Use the task number that *your* `ps` shows for `sleep`.
+   for it, and stop it. Type:
 
 ```text
 /> sleep 60 &
 /> ps
-/> kill 2
-/> ps
 ```
+
+   Find the line that says `sleep`, and read its task number aloud, and its name. Type `kill`, a space, and that
+   number. Then type `ps` again. Take care: with the wrong number, you could stop somebody else's shell.
 
    ✎ What state was `sleep` in? Which task was its parent? What happened to it after `kill`?
 

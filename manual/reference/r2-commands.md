@@ -624,7 +624,7 @@ Empty. `usage` for an option.
 disk  kind   size        free        label
 0     sdhc   16380 KB    13080 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 

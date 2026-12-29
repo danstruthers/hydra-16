@@ -52,7 +52,8 @@ forth coreext exception file tools shell hydra
 
 `-lib` *name* hides a library's words again. Its code stays, for the words that use it. `require` *file* loads any
 file of Forth just once. To have a library loaded every time HyForth starts, put your own `startup.fs` in
-`/sd/0/lib/forth`. Make it a copy of the ROM disk's, with more `require` lines.
+`/sd/0/lib/forth` (`mkdir -p /sd/0/lib/forth` makes the directory). Make it a copy of the ROM disk's, with more
+`require` lines.
 
 ## 20.2 Running commands
 
@@ -92,7 +93,7 @@ ls: /nothing: not found
 /> s" /bin/echo hi there" run drop
 hi there
 /> s" date" sh-out type
-2000-01-01 00:00:05
+2026-10-12 09:41:23
 /> : hi ." Hello" cr ." there" cr ;
 /> ' hi | wc -l
       2
@@ -317,7 +318,8 @@ clearing the screen. `fd` ( *n* -- ) walks it forward *n* dots, drawing a line, 
 *degrees* ) reads the way it faces, and `seth` ( *degrees* -- ) sets it.
 
 The console's text stays on top of the picture. At the serial terminal, `text-off` hides the screen's, so the picture
-is seen alone:
+is seen alone, and `text-on` brings the text back. At the screen itself, leave `text-off` out, and type `page` first
+instead. With its text off, you can't see what you type there:
 
 ```text
 lib video

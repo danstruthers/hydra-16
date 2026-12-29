@@ -66,6 +66,9 @@ function inline(s, ctx) {
       if (hm) { out += hm[0]; i += hm[0].length; continue; }
       out += '&lt;'; i++; continue;
     }
+    // four underscores or more: a line to write on (__ __ was an empty strong, and the line was lost)
+    const line = c === '_' && /^_{4,}/.exec(s.slice(i));
+    if (line) { out += line[0]; i += line[0].length; continue; }
     // emphasis: ** or __ strong, * or _ em (an _ inside a word is just an underscore)
     if (c === '*' || c === '_') {
       const two = s[i + 1] === c;

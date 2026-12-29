@@ -50,14 +50,14 @@ half of the question to divide the class. It's the most important thing this ses
 
 ```session
 /> sleep 60 &
-/> cat /proc/2/status
-sleep sleep 1 2 2
-/> cat /proc/2/regs
-PC=F670 A=06 X=31 Y=02 S=F9 P=34 W=01 U=00 RAM=00 ROM=00
-/> xd /proc/2/mem | head -3
-0000000  00 00 00 3c e0 2e 00 00 00 00 8d 2d 46 82 b4 a3  ...<.......-F...
-0000010  f0 20 f4 fe 04 31 cf 88 23 6e 4f e7 9e c4 a8 c9  . ...1..#nO.....
-0000020  e5 87 50 03 00 00 00 00 00 00 00 00 00 00 00 00  ..P.............
+/> cat /proc/3/status
+sleep sleep 1 2 3
+/> cat /proc/3/regs
+PC=F672 A=06 X=3F Y=03 S=F9 P=34 W=01 U=00 RAM=00 ROM=00
+/> xd /proc/3/mem | head -3
+0000000  00 00 00 3c e0 2e 00 00 00 00 ce da 38 d8 bd 9b  ...<........8...
+0000010  03 d8 3e 86 e0 c7 b1 8f a3 0d e3 8f fe bc 2a fe  ..>...........*.
+0000020  ef ee 50 03 00 00 00 00 00 00 00 00 00 00 00 00  ..P.............
 ```
 
 The first two bytes of `mem` are the task's bank registers, at $00 and $01. They agree with `regs`'s `RAM=00` and
@@ -107,19 +107,19 @@ busy programs beside it.
 /> : look  sys-ticks dup last @ - 1 > if 1 gaps +! then last ! ;
 /> : probe  0 gaps ! sys-ticks last ! sys-ticks  5000 0 do look loop  sys-ticks swap - . gaps @ . ;
 /> probe
-109 0
+111 0
 /> echo 'DO : LOOP' >/ram/spin.bas
 /> basic /ram/spin.bas &
 /> probe
-218 109
+226 113
 /> basic /ram/spin.bas &
 /> probe
-327 109
+339 113
 ```
 
-Alone, the probe takes 109 ticks and is never interrupted. With one busy program, it takes twice as long, and loses
-the processor 109 times, which is once a tick. With two, it takes three times as long. It still loses the
-processor once a tick, but for two ticks each time. So a task runs for one tick, 5 milliseconds, and then the next
+Alone, the probe takes 111 ticks and is never interrupted. With one busy program, it takes twice as long, and loses
+the processor 113 times. That's once for each tick it runs. With two, it takes three times as long. It still loses the
+processor after every tick it runs, but for two ticks each time. So a task runs for one tick, 5 milliseconds, and then the next
 ready task runs. That's a round robin with a slice of one tick.
 
 The source agrees. In `base/kernel/irq.s`, the tick asks for a switch every time. In `base/kernel/sched.s`, the
@@ -181,14 +181,14 @@ upper
 /> ns | tail -2
 mount '#P' /grid grid
 bind '#f/0/sample' /mnt
-/> ns 2 | tail -2
+/> ns 3 | tail -2
 bind '#P' /pc
 mount '#P' /grid grid
 /> unmount /mnt
 ```
 
-`sleep`, in task 2, started with a copy of the shell's namespace. The `bind` after it changed only the shell's copy,
-so task 2 doesn't have `/mnt`. To give a program a namespace of its own, change the namespace of the task that
+`sleep`, in task 3, started with a copy of the shell's namespace. The `bind` after it changed only the shell's copy,
+so task 3 doesn't have `/mnt`. To give a program a namespace of its own, change the namespace of the task that
 starts it. Type `rc`, bind in rc, and run the program from there. The program gets rc's copy, and HyForth's is
 untouched, as section 9.5 shows. A program started with `SPAWN_NEWNS` (Appendix K) gets the standard namespace
 instead of a copy.

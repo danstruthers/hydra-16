@@ -118,7 +118,7 @@ is on, and which channels are claimed:
 ```session
 /> cat /dev/sndctl
 volume 100
-channels 8
+channels 24
 fmswap on
 claimed
 ```
@@ -126,16 +126,18 @@ claimed
 **A board wired straight.** A later Hydra-16 board might wire the YM2151's left to the left speaker. The driver's
 swap would cross them again, so turn it off with `echo fmswap off >/dev/sndctl`. Like every setting written to
 `sndctl`, it lasts until the Hydra is reset or switched off. To have it each time, put it in your shell's profile
-(section 8.16). For HyForth, copy `/rom/lib/forth/profile.fs` to `/sd/0/lib/forth/profile.fs` and add this line:
+(section 8.16). For HyForth, copy `/rom/lib/forth/profile.fs` to `/sd/0/lib/forth/profile.fs` and add this line
+(`mkdir -p /sd/0/lib/forth` makes the directory first, if it isn't there):
 
 ```text
 s" /dev/sndctl" w/o open-file throw  dup s" fmswap off" rot write-file throw  close-file throw
 ```
 
 **Claims.** Any program can play on any channel, which is fine until two of them play on the same one. So a program
-that's playing a song **claims** the channels it uses. While they're claimed, the driver ignores other programs'
-commands for them. A claim belongs to the program that made it. It ends when the program releases the channels, or
-closes its last sound file. So a claim made with `echo` ends straight away, when `echo` ends!
+that's playing a song **claims** the channels it uses. While they're claimed, the driver won't let other programs use
+them. A command written to `sndctl` gets the error `busy`, and `play` says `channels busy`. But what's written to
+`/dev/snd` is dropped, with no error. A claim belongs to the program that made it. It ends when the program releases
+the channels, or closes its last sound file. So a claim made with `echo` ends straight away, when `echo` ends!
 
 ## 15.4 Patches and drums
 
@@ -361,7 +363,7 @@ echo 'C x35 4 x38 4 x35 4 x38 4 x35 4 x38 4 x35 4 x38 4' >>/ram/tune.mml
 ```session
 /> play -o /ram/tune.mml /ram/tune.zsm
 /> ls -l /ram/tune.zsm
---rw-rw-rw- fr      703 2000-01-01 00:00 /ram/tune.zsm
+--rw-rw-rw- fr      703 2026-10-12 09:41 /ram/tune.zsm
 ```
 
 While a song plays, `play` claims the channels it uses, so other programs can't spoil it. The SD card that comes

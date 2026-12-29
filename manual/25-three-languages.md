@@ -57,18 +57,18 @@ cd /ram
 /ram> basic guess.bas
 I'm thinking of a number from 1 to 100.
 Your guess? 50
-Too small.
-Your guess? 76
-Too small.
-Your guess? 89
 Too big.
-Your guess? 83
+Your guess? 25
 Too big.
-Your guess? 80
+Your guess? 12
+Too big.
+Your guess? 6
+Too big.
+Your guess? 3
 Too small.
-Your guess? 82
-Too big.
-Your guess? 81
+Your guess? 4
+Too small.
+Your guess? 5
 Right! You took 7 guesses.
 ```
 
@@ -117,16 +117,16 @@ I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too big.
 Your guess? 25
-Too big.
-Your guess? 13
-Too big.
-Your guess? 7
-Too big.
-Your guess? 4
-Too big.
-Your guess? 2
 Too small.
-Your guess? 3
+Your guess? 37
+Too small.
+Your guess? 43
+Too small.
+Your guess? 46
+Too big.
+Your guess? 44
+Too small.
+Your guess? 45
 Right! You took 7 guesses.
 ```
 
@@ -177,14 +177,18 @@ cd /ram
 I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too small.
-Your guess? 76
+Your guess? 75
+Too small.
+Your guess? 88
 Too big.
-Your guess? 63
+Your guess? 81
 Too small.
-Your guess? 70
+Your guess? 84
 Too small.
-Your guess? 73
-Right! You took 5 guesses.
+Your guess? 86
+Too big.
+Your guess? 85
+Right! You took 7 guesses.
 ```
 
 HyForth's version is made of small **words**. Each is built on the ones before, and each passes its values to the
@@ -236,7 +240,7 @@ HyBASIC's `TIMER` is the number of seconds since midnight:
 > 40 NEXT I
 > 50 PRINT C; "in"; TIMER - T; "seconds"
 > RUN
- 10000 in 0.675 seconds
+ 10000 in 0.69 seconds
 ```
 
 hylang's `(clock)` is the number of seconds since hylang started. `timed` reads it before the count and after, and gives
@@ -249,7 +253,7 @@ hylang> (fun {timed n} {do =(t0 (clock)) (print (count-up n)) (- (clock) t0)})
 => NIL
 hylang> (timed 10000)
 10000
-=> 0.44
+=> 0.445
 ```
 
 HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks**. There are 200 in a second.

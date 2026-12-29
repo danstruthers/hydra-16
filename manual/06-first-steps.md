@@ -7,6 +7,9 @@ PC (Chapter 2). Either way, it's showing you this, and waiting:
 />
 ```
 
+If you see `press Enter for a shell` instead, press <kbd>RETURN</kbd>, and the `/>` comes. A Hydra with a Vera X and its
+keyboard does that, because its main console is the Vera X's screen.
+
 This chapter is your first hour with it. There's almost no theory here, just things to type. The chapters after
 this one explain *why* it all works. This one makes sure you can find your way around, fix a mistake, save your work
 and get out of trouble.
@@ -34,14 +37,14 @@ Type `date` and press <kbd>RETURN</kbd>:
 
 ```session
 /> date
-2000-01-01 00:00:03
+2026-10-12 09:41:21
 ```
 
 `date` is a **command**, which is the name of a program. The Hydra found the program and ran it, and the program
 printed the date and the time.
 
-A Hydra whose time chip hasn't been set, or that has none, starts its clock at midnight on January 1, 2000. If yours
-shows today's date, its time chip has been set, or it's the web emulator's Hydra.
+If yours says it's the year 2000, its clock hasn't been set yet. Chapter 11 shows how to set it. It doesn't matter for
+anything in this chapter.
 
 Most commands take more words after their name, to tell them what to work on. These words are called
 **arguments**, and there's a space between each one. `echo` prints its arguments back to you:
@@ -370,11 +373,11 @@ directory of sample programs:
 ```session
 /> /sd/0/sample/hi
 Hello, you!
-I'm task 2, in /.
+I'm task 3, in /, in window 0.
 /> /sd/0/sample/hi Ann Bob
 Hello, Ann!
 Hello, Bob!
-I'm task 2, in /.
+I'm task 3, in /, in window 0.
 ```
 
 Or go to the program's directory first. The shell looks for a program where you are, and then in `/bin`:
@@ -423,42 +426,6 @@ and press <kbd>Q</kbd> to leave (Chapter 26 has the rest):
 > **TRY THIS:** Run `/sd/0/sample/c/chorus` and watch what happens to the song when four programs print at once with
 > nothing to keep them apart. Then watch the same four take turns. Chapter 7 explains what a task is, and why
 > sharing takes care.
-
-**A character for a game.** In `/sd/0/games`, `hmchar` makes a character for a **role-playing game** of the
-HarnMaster kind. In such a game, each player plays one person in an imagined world, and that person's strengths and
-skills are numbers. `hmchar` rolls the character's **attributes**, such as Strength, Eyesight and Intelligence, as
-dice would, and shows them. Then it asks you, in turn:
-
-1. Keep this character, or roll again? A human's culture (feudal, imperial, viking or tribal) is rolled with it.
-2. Which deity? Choose any of the ten it lists, using the Morality each one favours as a guide. Or press
-   <kbd>RETURN</kbd> alone for none.
-3. Which occupation? Choose one that the character's class and sex allow. A serf can be a ratter, but only a noble
-   can be a knight. Or make your own, by spending 11 points on its skills.
-4. Spend five more points on skills, and give a name.
-
-Last of all, it rolls the family's wealth, the tongues the character speaks and the scripts it writes. Then it
-writes the character to a text file, *name*`.hm`, with a line for each fact, for a game to read. `att str 5` is a
-Strength of 5, `ml cli 30` is the Climbing skill at 30, and lines such as `name`, `occupation` and `wealth` say the
-rest.
-
-```text
-hmchar [-s seed] [-o file] [-q] [-p species] [-c occupation] [-u culture]
-```
-
-| Option | What it does |
-|---|---|
-| `-s` *seed* | Rolls from the number *seed*, so the same seed makes the same character every time |
-| `-o` *file* | Writes the character to *file*, instead of to *name*`.hm` in the current directory |
-| `-q` | Asks nothing. It keeps the first roll, takes no deity, chooses an occupation and spends the points at random, and makes up a name. |
-| `-p` *species* | Sets the species instead of rolling it: `human`, `elf` or `dwarf`. The first letter is enough. |
-| `-c` *occupation* | Sets this occupation, by its name or the start of it, whatever the character's class or sex |
-| `-u` *culture* | Sets a human's culture instead of rolling it: `feudal`, `imperial`, `viking` or `tribal` |
-
-The same program is there in HyForth and in hylang, as `hmchar.fs` and `hmchar.hl`, with the same questions,
-options and file. Go to the directory and run whichever you like: `cd /sd/0/games`, then `hmchar -q`, `hmchar.fs
--q` or `hmchar.hl -q`. From the same seed, `hmchar.fs` makes the same character as `hmchar`, but `hmchar.hl` rolls
-its own. What they share is in `/sd/0/games/lib/hmchar`, including the list of occupations, `occupations.txt`,
-which you can read. The other files in `/sd/0/games` belong to a game that this book doesn't cover.
 
 **Races.** `/sd/0/bench` holds **benchmarks**. These are programs that do the same work in each language and time
 it, to see which language is quickest. `mandel.bas`, `mandel.fs` and `mandel.hl` draw the same picture, a

@@ -13,10 +13,14 @@
 //               with cat.  A prompt is what a program waiting for a line shows: output stopped part-way
 //               along a line, and still a while.  In a line, \e is ESC, \r Return, \t Tab, \xHH a byte, ^X a control
 //               key (^] is Ctrl-]), \\ a backslash, \^ a caret.
-//   --board B   the board: 2.0A (the book's, its time chip not set yet), or 1.8D
+//   The machine is the books' standard Hydra: a 2.0A board with a Vera X card in slot 0, its keyboard and mouse, the
+//   time chip set to 2026-10-12 09:41:00 (so dates in the examples don't change), three RAM modules, and the system's
+//   SD card.  The script is typed at the serial terminal: Return first, as it says "press Enter for a shell" (not with
+//   --boot, where the script types its own)
+//   --board B   the board: 2.0A, or 1.8D
 //   --boot      the boot's messages too (otherwise the transcript starts at the first prompt)
-//   --vera      a Vera X card in slot 0; --smc its keyboard and mouse; --rtc the time chip, set to 2026-10-12
-//               09:41:00 (so dates in the examples don't change)
+//   --no-vera   no Vera X card (so no keyboard or mouse); --no-smc the card without them; --no-rtc the time chip not
+//               set yet (--vera, --smc and --rtc: as it is anyway)
 //   --modules N RAM modules (3: the book's machine)
 //   --grid      the PC's /grid, with one host: localhost, whose files are manual/samples/grid/host's (no network)
 //   --no-sd     no SD card (the default: the system's own card, bin/sdcard.img, its writes kept in memory)
@@ -36,7 +40,7 @@ const { encodePng } = require(path.join(HYDRAOS, '..', 'base', 'sim', 'lib', 'pn
 const RTC_TIME = Date.UTC(2026, 9, 12, 9, 41, 0) / 1000;
 
 function parseArgs(argv) {
-  const o = { board: '2.0A', boot: false, vera: false, smc: false, rtc: false, grid: false, modules: 3, sd: true, cycles: 4000, raw: false, figs: path.join(__dirname, '..', 'figures'), file: null };
+  const o = { board: '2.0A', boot: false, vera: true, smc: true, rtc: true, grid: false, modules: 3, sd: true, cycles: 4000, raw: false, figs: path.join(__dirname, '..', 'figures'), file: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--boot') o.boot = true;
@@ -44,6 +48,9 @@ function parseArgs(argv) {
     else if (a === '--vera') o.vera = true;
     else if (a === '--smc') o.smc = true;
     else if (a === '--rtc') o.rtc = true;
+    else if (a === '--no-vera') o.vera = o.smc = false;
+    else if (a === '--no-smc') o.smc = false;
+    else if (a === '--no-rtc') o.rtc = false;
     else if (a === '--grid') o.grid = true;
     else if (a === '--no-sd') o.sd = false;
     else if (a === '--raw') o.raw = true;
@@ -216,7 +223,7 @@ function capture(script, o) {
   const opt = { input: '', board, modules: o.modules, seed: 1, log: () => {} };
   if (o.vera) opt.vera = true;
   if (o.smc) opt.smc = true;
-  if (o.rtc) opt.rtc = RTC_TIME;
+  if (o.rtc && board !== '1.8D') opt.rtc = RTC_TIME;
   opt.sd = o.sd ? [cardCopy(0, path.join(HYDRAOS, 'bin', 'sdcard.img'))] : [];
   if (o.grid) opt.pcHost = gridPc(board);
   const m = run.boot(opt);
@@ -239,6 +246,7 @@ function capture(script, o) {
       if (still >= STUCK) return;
     }
   };
+  if (o.vera && o.smc && !o.boot) { settle(true); type('\r'); }   // (The terminal's shell, started)
   const vt = new VT({ cols: 80, rows: 24 });
   let fed = 0, snaps = 0;
   for (const it of items) {
@@ -278,7 +286,7 @@ function capture(script, o) {
 
 if (require.main === module) {
   const o = parseArgs(process.argv.slice(2));
-  if (!o.file) { console.error('usage: node manual/tools/capture.js [--board B] [--boot] [--vera] [--smc] [--rtc] [--grid] [--modules N] [--no-sd] [--cycles M] [--raw] SCRIPT|-'); process.exit(2); }
+  if (!o.file) { console.error('usage: node manual/tools/capture.js [--board B] [--boot] [--no-vera] [--no-smc] [--no-rtc] [--grid] [--modules N] [--no-sd] [--cycles M] [--raw] SCRIPT|-'); process.exit(2); }
   const script = o.file === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(o.file, 'utf8');
   process.stdout.write(capture(script, o) + '\n');
 }

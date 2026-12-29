@@ -71,7 +71,7 @@ from 0 to 15.
 /> ns | head -3
 bind '#/' /
 bind '#/dev' /dev
-bind -a '#n' /dev
+bind -a '#c' /dev
 ```
 
 ## play
@@ -706,7 +706,7 @@ Empty when the driver has started. `1` otherwise, after a message that ends with
 /> start snd
 start: snd: already exists
 /> start cons screen
-start: cons: no such device
+start: cons: already exists
 /> start rc
 start: rc: not a driver
 ```

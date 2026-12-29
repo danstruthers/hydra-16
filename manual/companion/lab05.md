@@ -132,7 +132,7 @@
 
 > **CHALLENGE:** ★ Write one line that lists the names in `/rom/bin`, sorts them backwards with `sort -r`, and shows
 > the first three with `head -3`. What are they? Then write another line that counts the names with an `e` in them.
-> Use `grep e`. A pipeline can join nine programs at most (section 8.7). Why nine? And how would you do a job that
-> needs ten?
+> Use `grep e`. A pipeline can join only so many programs (section 8.7). What sets the limit? Use `ps` to work out
+> yours. And how would you do a job that needs one program more?
 
 </div>

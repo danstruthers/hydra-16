@@ -132,7 +132,8 @@ The dots are numbered from 0, with *x* across from the left and *y* down from th
 from 0 to 319 and *y* from 0 to 239. Anything off the edge isn't drawn. Reading `draw` shows the pen's colour.
 
 The screen's own text stays on top of the picture. If you're typing at the serial terminal, hide it first with
-`echo text off >/dev/vid/ctl`, and you'll see the picture alone (`echo text on >/dev/vid/ctl` brings it back). If
+`echo text off >/dev/vid/ctl`, and you'll see the picture alone (`echo text on >/dev/vid/ctl` brings it back). While
+the text is off, nobody can see what they type at the screen. So if someone else is using it, ask them first. If
 you're typing at the screen itself, `clear` tidies the text away instead.
 
 ```text

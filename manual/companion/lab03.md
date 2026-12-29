@@ -1,6 +1,7 @@
 # Lab 3. First Steps
 
-> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 6. You need a Hydra at its `/>` prompt.
+> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 6. You need a Hydra at its `/>` prompt. If the terminal says `press
+> Enter for a shell`, press <kbd>RETURN</kbd> first.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

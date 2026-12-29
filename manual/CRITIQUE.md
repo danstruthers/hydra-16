@@ -388,8 +388,8 @@ Don't rewrite these:
 | | Work | Needs the pilot? |
 |---|---|---|
 | 1 | Commit the carrier card's guide, drawings, parts list and Gerbers. **Done**, 28 December 2026 | No |
-| 2 | Fix the plain errors: B3, B6 to B11, the `test` answer, the pipeline limit, `/sd/0/lib` | No |
-| 3 | Change the standard Hydra, and record every transcript again | No |
+| 2 | Fix the plain errors: B3, B6 to B11, the `test` answer, the pipeline limit, `/sd/0/lib`. **Done**, 28 December 2026, but for the class's SD card without the games (section 13) | No |
+| 3 | Change the standard Hydra, and record every transcript again. **Done**, 28 December 2026: Chapter 5 and Quiz 7.3 stay on a Hydra with no Vera X, as they're about its first switch-on | No |
 | 4 | Move the 1.8C and 1.8D notes to an appendix | No |
 | 5 | Write "Sharing one Hydra", the pocket card and the end-of-lesson routine | No |
 | 6 | Split the Companion; redesign the labs and projects marked in section 7 | No |

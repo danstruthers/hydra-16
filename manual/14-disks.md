@@ -65,21 +65,27 @@ chip. To test a module, plug it in with no card in it while a working card is on
 card stops working, the module can't share the bus.
 
 The card in device 0 is special. The namespace looks there for programs, in `/sd/0/bin`, and for libraries and
-settings, in `/sd/0/lib`. So it's the best place for your own.
+settings, in `/sd/0/lib`. So it's the best place for your own. The sample card has neither directory.
+`mkdir -p /sd/0/bin /sd/0/lib` makes them.
 
 **Card types.** SD cards up to 2 GB are **SDSC** cards. Bigger ones are **SDHC**, up to 32 GB, or **SDXC**, and the
 Hydra shows both as `sdhc`. A card of any size works, and HydraFS can use all of it. But a small one is plenty,
 because the Hydra's files are small. A card has to have a HydraFS on it before the Hydra can keep files there.
 
-**A new card.** To use a new card, put it in the module, and make an empty HydraFS on it:
+**A new card.** A new card needs an empty HydraFS, once. A card that already has the Hydra's files on it doesn't, and
+neither does one that you made on a PC with the tools in Chapter 2.
+
+> **CAUTION:** `mkfs` erases everything on the card, and it doesn't ask you first. Before you type it, look at what's
+> there with `ls /sd/0`. If you share the Hydra, ask the others too.
+
+Put the card in the module, and type:
 
 ```text
 /> mkfs 0 MYCARD
 ```
 
-This erases everything that was on the card! A card that came from a PC usually has a partition on it. If the card
-has partitions, `mkfs -p` puts HydraFS in a partition of its own after the others, and leaves the rest of the card
-alone.
+A card that came from a PC usually has a partition on it. If the card has partitions, `mkfs -p` puts HydraFS in a
+partition of its own after the others, and leaves the rest of the card alone.
 
 **A card from a PC or a camera.** You don't have to erase a card to get files from it. `fat` lists the files that a PC, a
 camera or a phone put on a card, and copies them to the Hydra's own disks (Chapter 11). `fat 1` lists what's on card 1.

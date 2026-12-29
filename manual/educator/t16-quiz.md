@@ -172,25 +172,28 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.8     0  kernel
-   1  ready   -          0.3     1  forth
-   2  sleep    1         0.0     2  sleep
-  12  event   -          0.2    12  cons
+   0  ready   -         18.5     0  kernel
+   1  ready   -          0.2     1  forth
+   2  event   -          0.1     2  forth
+   3  sleep    1         0.0     3  sleep
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.0    11  cons
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  idle    -          0.1    14  kdev
-  15  idle    -          1.0    15  storage
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.6    15  storage
 ```
 
-*Answer.* `ps`, which lists the tasks (1). Task 2, and `kill 2` stops it (1). Both halves are needed for the mark.
+*Answer.* `ps`, which lists the tasks (1). Task 3, and `kill 3` stops it (1). Both halves are needed for the mark.
 <kbd>CTRL</kbd>-<kbd>C</kbd> goes only to the group of the window you're typing in. That's the group of the shell,
-task 1, `forth`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 2 (1). "Because it's
+task 1, `forth`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 3 (1). "Because it's
 in the background" gets the mark. Section 7.5 explains groups.
 
-**3.** A group has just built its Hydra. Its one memory card has three RAM modules. When they switched it on, it
-printed this, and then they typed `free`. Did the power-on self test find a fault? How many RAM modules did the
-Hydra find? What should the group check? *(3 marks)*
+**3.** A group has just built its Hydra. Its one memory card has three RAM modules, and its Vera X isn't in
+yet. When they switched it on, it printed this, and then they typed `free`. Did the power-on self test find a fault?
+How many RAM modules did the Hydra find? What should the group check? *(3 marks)*
 
-<!-- session --boot --modules 2
+<!-- session --boot --modules 2 --no-vera --no-rtc
 -->
 
 ```session
@@ -205,12 +208,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000049 kernel
-1 01 00 FF 00001D init
-C 08 01 FF 000016 cons
+0 01 00 FF 00004B kernel
+1 01 00 FF 000012 init
+C 08 01 FF 000019 cons
 D 04 01 FF 000003 snd
-E 06 01 FF 000010 kdev
-F 04 01 FF 000068 storage
+E 06 01 FF 000011 kdev
+F 04 01 FF 00006B storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -276,16 +279,16 @@ file? How much less free space is there on the card? Why aren't the two the same
 disk  kind   size        free        label
 0     sdhc   16380 KB    13080 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
 /> ls -l /sd/0/tiny
---rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
+--rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13076 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 

@@ -356,13 +356,13 @@ Bob is at the door
 
 ```session
 > PRINT DATE$; " "; TIME$
-2000-01-01 00:00:04
+2026-10-12 09:41:21
 > SHELL "echo hello from the shell"
 hello from the shell
 > PRINT STATUS
  0
 > A$ = SHELL$("date") : PRINT LEFT$(A$, 10)
-2000-01-01
+2026-10-12
 > ENVIRON "colour=blue" : PRINT ENV$("colour")
 blue
 > PRINT HEX$(PEEK(65533)); FRE(0) > 0

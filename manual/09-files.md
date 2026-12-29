@@ -66,7 +66,7 @@ Each line has five parts:
 | The mode | `d-r--r--r--` | The first letter is `d` for a directory, `a` for an append-only file, whose writes always go on its end, or `-` for any other file. Then comes a `-`. Then come the letters for who may read (`r`), write (`w`) and run (`x`) the file. |
 | The device | `fx` | Which driver keeps the file (`f` is HydraFS), and which disk (`x` is the ROM disk) |
 | The length | `2977` | How many bytes it holds |
-| The time | `2000-01-01 00:00` | When it was last changed |
+| The time | `2000-01-01 00:00` | When it was last changed. The ROM disk's files all have this one |
 | The name | `README` | |
 
 > **NOTE:** The mode's `r`, `w` and `x` come in three groups, for the file's owner, its group and everyone else, as
@@ -81,7 +81,7 @@ file as hex. Chapter 11 has all the commands for files. For example, `cp` copies
 /> cd /ram/notes
 /ram/notes> echo remember the milk >list
 /ram/notes> ls -l
---rw-rw-rw- fr       18 2000-01-01 00:00 list
+--rw-rw-rw- fr       18 2026-10-12 09:41 list
 ```
 
 ## 9.3 The disks
@@ -105,7 +105,7 @@ isn't round! Each disk is part of the tree:
 disk  kind   size        free        label
 0     sdhc   16380 KB    13080 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
@@ -123,7 +123,7 @@ tasks each have a directory of files. You use the device by reading and writing 
 
 ```session
 /> cat /dev/time
-2000-01-01 00:00:03
+2026-10-12 09:41:21
 ```
 
 Every driver gives its files a **device name** that starts with `#`, such as `#c` for the console and `#f` for
@@ -303,12 +303,13 @@ one, type `newns`. And `ns` shows your shell's namespace, as the binds and mount
 /> ns
 bind '#/' /
 bind '#/dev' /dev
+bind -a '#c' /dev
 bind -a '#n' /dev
 bind -a '#t' /dev
 bind -a '#a' /dev
-bind -a '#c' /dev
 bind '#g' /dev/gpio
 bind '#i' /dev/i2c
+bind '#v' /dev/vid
 bind '#d' /dev/sd
 bind '#S' /dev/spi
 bind '#m' /dev/mod
@@ -338,9 +339,9 @@ subdirectories: `ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
 
 `ns 5` shows the namespace of task 5.
 
-To change every shell's namespace, write your own namespace file, and put it on your SD card as
-`/sd/0/lib/namespace`. Each shell reads it after the ROM's, and does its lines too. For example, a card with this
-file:
+To change every shell's namespace, write your own namespace file, and put it on your SD card as `/sd/0/lib/namespace`.
+(If the card has no `lib` directory, `mkdir -p /sd/0/lib` makes it.) Each shell reads it after the ROM's, and does its
+lines too. For example, a card with this file:
 
 ```text
 bind -a /sd/0/games /bin

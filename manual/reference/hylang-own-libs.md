@@ -113,13 +113,13 @@ Section 17.3; the `gpio` and `dev` libraries.
 
 #### Example
 
-With nothing on the bus:
+With nothing added to the bus. The two that answer are the Vera X's keyboard and mouse, 66, and the time chip, 111:
 
 ```session
 hylang> (use "i2c")
 => NIL
 hylang> (i2c-devices)
-=> {111}
+=> {66 111}
 hylang> (i2c-read #x50 2)
 => Error: i/o error
 hylang> (i2c-speed 40)
@@ -210,7 +210,7 @@ Reading the clock needs no library: `time`, `date` and `date-parts` are always t
 hylang> (use "clock")
 => NIL
 hylang> (rtc)
-=> {:stopped}
+=> {:running}
 hylang> (set-date "2026-10-13 09:41:00")
 => NIL
 hylang> (substring (date) 0 16)
@@ -325,7 +325,7 @@ hylang> ((task-env (pid)) "prog")
 hylang> (fst (task-ns (pid)))
 => "bind '#/' /"
 hylang> (hex ((task-regs 1) :pc) 4)
-=> "F5BE"
+=> "F5C0"
 ```
 
 ## pc library
@@ -386,7 +386,7 @@ These are the pieces to use for a device that has no library of its own, and the
 hylang> (use "dev")
 => NIL
 hylang> (dev.read "/dev/rtc")
-=> "stopped\n"
+=> "running\n"
 hylang> (dev.lines "/dev/serctl")
 => {"b9600" "x1" "pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone" "line 0 overruns, 0 framing errors, 0 dropped"}
 hylang> (dev.write "/dev/gpio/ctl" "out 2")

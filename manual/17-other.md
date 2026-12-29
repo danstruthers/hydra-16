@@ -173,6 +173,7 @@ shows the environment of the task that's looking, with a file for each variable:
 
 ```session
 /> ls /env
+window
 console
 task
 path
@@ -180,7 +181,8 @@ prompt
 prog
 ```
 
-`prog` is the path of the program that's looking, which is `/bin/ls` here. The shell gives it to each program it
+`window` is the number of the window you're in, and `console` is its console's device, `#c` or `#k`. `prog` is the path
+of the program that's looking, which is `/bin/ls` here. The shell gives it to each program it
 starts (section 8.4). A variable is a list of words, with a zero byte after each one:
 
 ```session
@@ -199,6 +201,9 @@ program that sets a variable doesn't change its parent's.
 /> ls /proc
 0/
 1/
+2/
+10/
+11/
 12/
 13/
 14/
@@ -223,12 +228,12 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 59 1
+forth call - 45 1
 /> cat /proc/1/fd
 /
-0 rw #c 367 #c/cons
-1 rw #c 367 #c/cons
-2 rw #c 367 #c/cons
+0 rw #c 91 #c/cons
+1 rw #c 91 #c/cons
+2 rw #c 91 #c/cons
 3 r #p 0 /proc/1/fd
 /> cat /proc/1/regs
 PC=CEE2 A=E5 X=D5 Y=FE S=D9 P=49 W=04 U=CE RAM=00 ROM=25

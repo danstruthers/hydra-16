@@ -170,8 +170,8 @@ as stars.s
 
 ```session
 /ram> ls -l stars stars.s
---rw-rw-rw- fr       83 2000-01-01 00:01 stars
---rw-rw-rw- fr      873 2000-01-01 00:00 stars.s
+--rw-rw-rw- fr       83 2026-10-12 09:43 stars
+--rw-rw-rw- fr      873 2026-10-12 09:41 stars.s
 ```
 
 **7.** One way is to start `row` at `ROWS`, count down, and stop at 0.
@@ -300,7 +300,7 @@ as -l stars.s
 
 ```session
 /ram> db ./stars
-task 3
+task 4
 PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A9 01     lda #$01
 db> l /lib/as/hydra.inc
@@ -374,7 +374,7 @@ s
 
 ```session
 db> m row 2
-0022  01 03                    ..
+0022  01 AE                    ..
 db> s
 PC=0836 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0836  20 42 08  jsr line                 ; main+6
@@ -444,7 +444,7 @@ db> c
 ###
 ####
 #####
-task 3 ended: code 0
+task 4 ended: code 0
 ```
 
 **Questions.**

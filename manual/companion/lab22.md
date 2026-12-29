@@ -55,7 +55,8 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 <div class="write l3"></div>
 
 8. **A picture.** You need a Vera X for this one. Turn on a bitmap, and draw a box with a circle inside it. If the
-   screen's own text is in the way, `echo text off >/dev/vid/ctl` hides it.
+   screen's own text is in the way, `echo text off >/dev/vid/ctl` hides it, and `text on` brings it back. Don't hide it from
+   anyone who's typing at the screen.
 
 <div class="write l4"></div>
 

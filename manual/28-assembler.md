@@ -122,10 +122,10 @@ it, and run it:
 /ram> ./hi Ann Bob
 Hello, Ann!
 Hello, Bob!
-I'm task 2, in /ram.
+I'm task 3, in /ram, in window 0.
 /ram> ./hi
 Hello, you!
-I'm task 2, in /ram.
+I'm task 3, in /ram, in window 0.
 ```
 
 Given names, `hi` greets each one. Given none, it greets you. Then it says which task it's running in, and its

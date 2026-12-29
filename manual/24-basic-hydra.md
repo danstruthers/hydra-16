@@ -99,7 +99,7 @@ Total:  $1,234.50
 
 ```session
 > PRINT SHELL$("date")
-2000-01-01 00:00:04
+2026-10-12 09:41:21
 > PRINT ENV$("path")
 . /bin
 ```
@@ -197,7 +197,8 @@ square. The moves are:
 * `A n` turns *n* quarter turns, and `TA n` turns *n* degrees.
 
 The screen's own text stays on top of the picture. If you're typing at the serial terminal, hide it before you start
-BASIC, with `echo text off >/dev/vid/ctl`, and the picture is seen alone.
+BASIC, with `echo text off >/dev/vid/ctl`, and the picture is seen alone. `echo text on >/dev/vid/ctl` brings the text
+back. Don't do it at the screen itself, where you couldn't see what you type.
 
 ```text
 SCREEN 13
@@ -423,4 +424,5 @@ away for good.
 `basic -l` makes HyBASIC a login shell (section 8.16). A line is BASIC's if it starts with a line number, `?`, a
 keyword, an assignment, or the name of one of the program's SUBs. Any other line is a command for rc, and a `%` at
 the start makes any line rc's. The prompt shows where you are. To make HyBASIC your shell, put `/bin/basic -l` in
-`/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/basic/profile.bas`.
+`/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/basic/profile.bas`. (`mkdir -p /sd/0/lib/basic` makes both
+directories, if the card hasn't got them.)

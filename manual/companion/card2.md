@@ -67,7 +67,7 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 |---|---|
 | *command* `>`*file* | Send its output to a file |
 | *command* `<`*file* | Take its input from a file |
-| *command* `\|` *command* | Send the output of the first into the second. The book's Hydra allows nine at most |
+| *command* `\|` *command* | Send the output of the first into the second. Each one needs a free task |
 | *command* `&&` *command* | Do the second only if the first worked |
 | *command* `\|\|` *command* | Do the second only if the first failed |
 

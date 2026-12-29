@@ -33,7 +33,7 @@ hydrafs label=HYDRA-16
 partition at block 2048
 free 13080 KB of 16380 KB
 /> cat /dev/time
-2000-01-01 00:00:05
+2026-10-12 09:41:23
 ```
 
 **3.** `echo` said it, because it was `echo` whose write failed. But the *reason*, `invalid argument`, came back
@@ -123,7 +123,7 @@ free 13 KB of 735 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
-free 253 KB of 255 KB
+free 252 KB of 255 KB
 banks $00-$1f
 /> cat /dev/sd/s/ctl
 sram 512 KB 1024 blocks
@@ -155,16 +155,16 @@ file takes one, and a file of 4,097 bytes takes two.
 disk  kind   size        free        label
 0     sdhc   16380 KB    13080 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
 /> ls -l /sd/0/tiny
---rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
+--rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13076 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
@@ -221,7 +221,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 disk  kind   size        free        label
 0     sdhc   16380 KB    13080 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
 ram     384 KB a task (3 modules)
@@ -394,12 +394,12 @@ can give out.
 
 ```session
 /> cat /proc/1/status
-forth call - 59 1
+forth call - 45 1
 /> cat /proc/1/fd
 /
-0 rw #c 367 #c/cons
-1 rw #c 367 #c/cons
-2 rw #c 367 #c/cons
+0 rw #c 91 #c/cons
+1 rw #c 91 #c/cons
+2 rw #c 91 #c/cons
 3 r #p 0 /proc/1/fd
 ```
 
@@ -413,6 +413,7 @@ because `cat` is asking a driver for that file at that moment.
 
 ```session
 /> ls /env
+window
 console
 task
 path
@@ -433,7 +434,7 @@ tomorrow.
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time
 /> date
-2026-10-12 09:41:01
+2026-10-12 09:41:00
 /> cat /dev/rtc
 running
 ```
@@ -462,13 +463,16 @@ Without a real Hydra, do the task names instead:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 398 0
-forth wait - 59 1
-cons event - 62 12
+kernel ready - 3746 0
+forth wait - 45 1
+cons sleep - 77 10
+cons event - 27 11
+vid idle - 44 12
 snd idle - 3 13
-kdev ready - 34 14
-storage idle - 196 15
-rc call 1 12 1
+kdev ready - 42 14
+storage idle - 327 15
+forth event - 39 2
+rc call 1 21 1
 ```
 
 ## Lab 15. Numbers and Bases

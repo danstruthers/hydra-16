@@ -131,7 +131,7 @@ END SUB
 
 <div class="write l2"></div>
 
-> **BEFORE YOU GO:** What does a `SUB` give you that a `GOSUB` doesn't?
+> **BEFORE YOU GO:** What does a `SUB` give you that copying out the same lines each time doesn't?
 
 <div class="write"></div>
 

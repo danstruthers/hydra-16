@@ -45,6 +45,9 @@ Switch on, and copy down what the Hydra says. The lines below are the ones that 
 | `HydraOS 2.0 for the Hydra-16` | |
 | The prompt, `/>` | |
 
+With a Vera X and its keyboard, the last two are on the Vera X's screen. The terminal ends with `press Enter for a
+shell`. That isn't a fault: press <kbd>RETURN</kbd>, and it has a prompt too.
+
 Then two commands (section 5.4):
 
 | Command | What mine said |
@@ -84,7 +87,7 @@ changed in the fault diary on the next page. Section 5.7 has the details of ever
 | **`POST found faults`** | Write down the whole `POST` and `RAM` lines. Each number that isn't 0 points at a chip. The table in section 5.7 says which | ☐ |
 | **`RAM modules: 00`** | Is the card in memory slot 0 (J1), and not in another memory slot? Is it the right way round, and pushed fully down? | ☐ |
 | **The date is lost when it's switched off** | The CR2032 cell in BT1, with its + side up. Then set the clock again, by writing the date and time to `/dev/time` (Lab 14) | ☐ |
-| **It starts, but something doesn't work** | Run the hardware test. Hold <kbd>T</kbd> and press reset, or type `hwtest`. Then press <kbd>A</kbd> for all the tests | ☐ |
+| **It starts, but something doesn't work** | Run the hardware test. At the terminal, hold <kbd>T</kbd> and press reset, or type `hwtest`. (Its menu never comes to a Vera X's screen.) Then press <kbd>A</kbd> for all the tests | ☐ |
 
 ## The fault diary
 

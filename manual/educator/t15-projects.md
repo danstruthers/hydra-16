@@ -309,7 +309,7 @@ rc jot2 Buy solder
 /ram> rc jot2 -n
       2
 /ram> rc jot2 -f solder
-2000-01-01 00:01:10 Buy solder
+2026-10-12 09:42:28 Buy solder
 /ram> rc jot2 -z
 usage: jot [-n] [-l] [-f word] [words ...]
 ```
@@ -340,13 +340,14 @@ echo there >/sd/0/work/b.txt
 
 ```session
 /ram> rc backup
-copied to /sd/0/backup/2000-01-01
-/ram> ls /sd/0/backup/2000-01-01
+copied to /sd/0/backup/2026-10-12
+/ram> ls /sd/0/backup/2026-10-12
 a.txt
 b.txt
 ```
 
-The Hydra has no `test` command, so "is it there already?" is answered by trying, and hiding the error.
+`mkdir` complains when the directory is there already, so the script hides its errors. A student may ask first instead,
+with `test`: `if(test ! -d $dir) mkdir -p $dir`. That's as good, and it doesn't hide other errors.
 
 ## Project 5. A Program in the Background
 
@@ -465,7 +466,7 @@ The sheet has two routes in, HyBASIC and HyForth. Both race the same routine, so
 **Understand it first.**
 
 1. On the manual's Hydra, the HyBASIC route shows about twenty-seven times, with 0.7 seconds against a fortieth of a
-   second. The HyForth route shows about five or six times, with 19 ticks against 3 or 4. HyForth's own loop is about
+   second. The HyForth route shows about five or six times, with 19 or 20 ticks against 3 or 4. HyForth's own loop is about
    seven times faster than HyBASIC's to begin with.
 2. By using two registers together. X is the low byte of a 16-bit count, and Y the high byte.
 3. `inx` adds 1 to X every time round. `iny` happens only when X goes round from $FF to $00. That's first on the

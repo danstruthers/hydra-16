@@ -46,8 +46,8 @@ teaches, grouped the way most computing curricula group things.
 ## How the answers were made
 
 Every transcript in this guide's answers was typed into a Hydra, and what's printed is what it said. It was the
-same Hydra the manual used: a 2.0A board with three RAM modules and the sample SD card, with no Vera X, and with its
-time chip not set yet. If your students' Hydras differ from it, their answers will differ in the small ways that the
+same Hydra the manual used: a 2.0A board with three RAM modules and the sample SD card, a Vera X with
+its keyboard and mouse, and its clock set. If your students' Hydras differ from it, their answers will differ in the small ways that the
 manual's section "This book's Hydra" lists. A different answer isn't always a wrong one, so check the *reasoning*.
 
 > **NOTE:** Keep this guide out of the students' hands, and not only because of the answers. Half of what a lab
