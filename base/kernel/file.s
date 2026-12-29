@@ -43,6 +43,7 @@ K_CREATE:
             ldx         #R_CREATE
 f_open:
             stx         TA_REQ + RQ_TYPE
+            and         #<~(CHZ_IN | CHZ_OUT)               ; (The kernel's own)
             sta         TA_REQ + RQ_MODE
             jsr         f_flags
             jsr         f_name                              ; Its candidates
@@ -85,10 +86,32 @@ f_open:
             ldx         F_FD
             lda         F_CH
             sta         TA_FD,X
+            lda         TA_REQ + RQ_FLAGS                   ; O_COMPRESS: its bytes packed (pack.s), but a directory's
+            and         #RF_COMPRESS
+            beq         :+
+            lda         TA_REQ + RQ_PERM
+            bmi         :+
+            lda         TA_REQ + RQ_MODE
+            and         #O_RW_MASK
+            inc         a                                   ; (O_READ, O_WRITE, O_RDWR: Z_READS, Z_WRITES, both)
+            FARCALL     K_Z_ON
+            bcs         @unpacked
+:
             lda         F_FD
             clc
 @done:
             rts
+
+@unpacked:                                                  ; (No bank for it: closed again)
+            pha
+            lda         F_FD
+            jsr         K_CLOSE
+            pla
+            sec
+            rts
+
+.assert     Z_READS = O_READ + 1 .and Z_WRITES = O_WRITE + 1 .and (Z_READS | Z_WRITES) = O_RDWR + 1, error, "f_open: K_Z_ON's .A"
+.assert     QT_DIR = $80, error, "f_open: a directory's bit"
 
 @undo:                                                      ; (The channel back: no fd names it)
             jsr         f_chfree
@@ -181,6 +204,14 @@ f_release:                                                  ; (Channel F_CH: one
             cmp         #0
             bne         @kept
             jsr         f_chload                            ; The last: the server forgets the fid
+            lda         TA_REQ + RQ_MODE                    ; A compressed stream's end first
+            and         #CHZ_IN | CHZ_OUT
+            beq         :+
+            FARCALL     K_Z_OFF
+            bcs         :+
+            lda         #0
+:
+            sta         F_CHUNK                             ; (Its error, or 0)
             lda         #R_CLUNK
             sta         TA_REQ + RQ_TYPE
             lda         F_SRV
@@ -202,6 +233,12 @@ f_release:                                                  ; (Channel F_CH: one
                                                             ;   never sent, a pipe's reader waiting for ever)
             plp
             pla                                             ; (C kept)
+            bcs         :+
+            ldx         F_CHUNK
+            beq         :+
+            txa
+            sec
+:
             rts
 
 @kept:
@@ -210,13 +247,30 @@ f_release:                                                  ; (Channel F_CH: one
 
 ; Every fd closed (a task's end: K_EXITS)
 K_CLOSE_ALL:
-            lda         #FD_MAX - 1
-            sta         F_LEFT
+            ldx         #FD_MAX - 1
+@fd:
+            phx
+            txa
+            jsr         f_fd
+            bcs         @next
+            ldx         F_CH                                ; A compressed stream: ended, if this task began it
+            ldy         T_REGISTER
+            php
+            sei
+            K0_GET      {K_CH_MODE,X}
+            plp
+            and         #CHZ_IN | CHZ_OUT
+            beq         :+
+            FARCALL     K_Z_DROP
 :
-            lda         F_LEFT
+            plx
+            phx
+            txa
             jsr         K_CLOSE
-            dec         F_LEFT
-            bpl         :-
+@next:
+            plx
+            dex
+            bpl         @fd
             rts
 
 ; DUP: another fd for the same channel (the same offset).  IN: .A = an fd.  OUT: .A = the new fd (the lowest
@@ -310,6 +364,17 @@ f_rw:
             rts
 
 @open:
+            lda         #CHZ_IN                             ; A compressed stream's?  (pack.s)
+            cpx         #R_READ
+            beq         :+
+            lda         #CHZ_OUT
+:
+            and         TA_REQ + RQ_MODE
+            beq         :+
+            txa
+            FARCALL     K_Z_RW
+            rts
+:
             lda         r1                                  ; The count, the buffer
             sta         F_LEFT
             lda         r1 + 1
@@ -318,9 +383,13 @@ f_rw:
             sta         TA_REQ + RQ_BUF
             lda         r0 + 1
             sta         TA_REQ + RQ_BUF + 1
+            txa
+; The bytes themselves, whatever the channel's mode (pack.s calls it too): F_LEFT of them, at RQ_BUF.  IN: .A = R_READ or
+; R_WRITE, the rest of the request loaded.  OUT: as READ's and WRITE's
+f_raw:
+            sta         TA_REQ + RQ_TYPE
             stz         F_TOTAL
             stz         F_TOTAL + 1
-            stx         TA_REQ + RQ_TYPE
 @chunk:
             lda         F_LEFT                              ; At most IO_UNIT at a time
             ora         F_LEFT + 1
@@ -491,6 +560,9 @@ K_SEEK:
             jsr         f_fd
             bcs         @done
             jsr         f_chload
+            lda         TA_REQ + RQ_MODE                    ; (Not in a compressed stream)
+            and         #CHZ_IN | CHZ_OUT
+            bne         @inval
             ldx         F_CHUNK
             beq         @set
             dex
@@ -645,7 +717,9 @@ fw_look:
             ldy         #1
 @file:
             lda         FW_LEFT
-            beq         @end
+            bne         :+
+            jmp         @end
+:
             dec         FW_LEFT
             lda         (r0),Y                              ; Its channel, in .X
             iny
@@ -661,6 +735,9 @@ fw_look:
             php
             sei
             stz         T_REGISTER                          ; ---- The kernel task's: its server, in .X ...
+            lda         K_CH_ZIN,X                          ; (A compressed stream's may have some unpacked)
+            bne         @packed
+@srv:
             lda         K_CH_SRV,X
             cmp         #TASKS
             bcs         @gone
@@ -690,6 +767,12 @@ fw_look:
             inx
             bra         @have
 
+@badf:
+            FAIL        E_BADF
+
+@inval:
+            FAIL        E_INVAL
+
 @add:
             cpx         #TW_MAX
             bcs         @inval
@@ -699,6 +782,19 @@ fw_look:
             inc         FW_N
             bra         @file
 
+@packed:                                                    ; (.A: its bank)
+            sty         T_REGISTER                          ; ---- Back
+            plp
+            phx
+            FARCALL     K_Z_READY
+            tsb         FW_NEW                              ; (Ready, whatever the server's count)
+            plx
+            ldy         T_REGISTER
+            php
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's
+            bra         @srv
+
 @gone:                                                      ; (Its server has ended: a read of it says so)
             sty         T_REGISTER                          ; ---- Back
             plp
@@ -706,18 +802,12 @@ fw_look:
             iny
             lda         #1
             sta         FW_NEW
-            bra         @file
+            jmp         @file
 
 @end:
             lda         FW_NEW
             clc
             rts
-
-@badf:
-            FAIL        E_BADF
-
-@inval:
-            FAIL        E_INVAL
 
 ; ****************************************************************************
 ; Stat
@@ -880,6 +970,12 @@ f_flags:
             beq         :+
             lda         #RF_NONBLOCK
             sta         TA_REQ + RQ_FLAGS
+:
+            lda         #O_COMPRESS                         ; (The kernel's work: no server sees it as a mode)
+            trb         TA_REQ + RQ_MODE
+            beq         :+
+            lda         #RF_COMPRESS
+            tsb         TA_REQ + RQ_FLAGS
 :
             rts
 
@@ -1565,6 +1661,7 @@ K_CH_NEW_K:
             lda         #$FF
             sta         K_CH_SRV,X
             sta         K_CH_UFROM,X                        ; (Not a union directory)
+            sta         K_CH_ZOWN,X
             txa                                             ; Its name: the caller's being resolved (K_RES: the
             jsr         f_chname                            ;   name OPEN or CREATE was given, whole and clean)
             stz         K_PTR2                              ; (<K_RES = 0)

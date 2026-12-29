@@ -265,7 +265,8 @@ int main (void)
     a_pipe (0);
     ev_file (rd[0], got);
     seen = 0;
-    ev_every (1, feed);
+    ev_every (2, feed);                                     /* (Every tick was as fast as a 1.8D board reads them:
+                                                            ** a little behind, and the pipe fills, its writer the reader) */
     r = ev_run (EV_FOREVER);
     ok (r == 0 && total == 1200 && was ("."), "1200 bytes through a pipe, a timer's 100 at a time, and its end");
     for (i = 0; i < 3; ++i) {

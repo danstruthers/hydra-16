@@ -381,7 +381,8 @@ K_SEG_MAP:
             KCALL_FAR   K_SEG_MAP_K
             rts
 
-; SEGINFO: the shared RAM.  OUT: .A = the banks segments can have (the good chips'); .X = those segments have; r0 =
+; SEGINFO: the shared RAM.  OUT: .A = the banks segments can have (the good chips'); .X = those segments have, and the
+; compressed streams (pack.s); r0 =
 ; the segments in use (bit = segment).  Quick looks at the kernel task's tables; its scratch, TA_SCRATCH
 K_SEGINFO:
             stz         r0
@@ -415,6 +416,18 @@ K_SEGINFO:
 @next:
             dex
             bpl         @seg
+            ldx         #2 * CH_MAX - 1                     ; The streams' (K_CH_ZIN, K_CH_ZOUT)
+@stream:
+            php
+            sei
+            K0_GET      {K_CH_ZIN,X}
+            plp
+            cmp         #0
+            beq         :+
+            inc         TA_SCRATCH
+:
+            dex
+            bpl         @stream
             php                                             ; The good chips' banks: SEG_IDS / 4 each
             sei
             K0_GET      K0_BADSHARED
@@ -601,6 +614,51 @@ K_SEG_MAP_K:
 
 @range:
             FAIL        E_RANGE
+
+; A shared bank for the kernel's own use (a compressed stream's: pack.s), in no segment: the highest free, so that the
+; segments' runs, from the lowest, aren't cut up.  OUT: .A = its ID; or C = 1, .A = E_NOMEM
+K_SHB_NEW_K:
+            jsr         m_shmap
+            lda         #$FF
+            sta         K_PTR
+@id:
+            lda         K_PTR                               ; Its chip good?
+            lsr
+            lsr
+            and         #3
+            tax
+            lda         M_BIT8,X
+            and         K0_BADSHARED
+            bne         @next
+            lda         K_PTR
+            sec
+            sbc         #SEG_IDS
+            jsr         m_bit
+            beq         @found
+@next:
+            dec         K_PTR
+            lda         K_PTR
+            cmp         #SEG_IDS
+            bcs         @id
+            FAIL        E_NOMEM
+
+@found:
+            lda         K_PTR
+            sec
+            sbc         #SEG_IDS
+            jsr         m_set
+            lda         K_PTR
+            clc
+            rts
+
+; Shared bank .A (K_SHB_NEW_K's) free again
+K_SHB_FREE_K:
+            sec
+            sbc         #SEG_IDS
+            jsr         m_shmap
+            jsr         m_clr
+            clc
+            rts
 
 ; A task's end (K_EXIT_K, FARCALL): task .Y detached from every segment it had
 K_SEG_EXIT:

@@ -84,7 +84,7 @@ SEG_DETACH      = $F8A8       ; .A = a segment
 SEG_MAP         = $F8AB       ; .A = a segment; .X = one of its banks (0 on)
                               ; -> .A = the value for U; .X = the value for $00
 SEGINFO         = $F8AE       ; -
-                              ; -> .A = the shared banks segments can have (8K each: the good chips'); .X = those segments have now; r0 = the segments in use (bit = segment)
+                              ; -> .A = the shared banks segments can have (8K each: the good chips'); .X = those in use now, segments' and compressed streams'; r0 = the segments in use (bit = segment)
 BANKS_ALLOC_IN  = $F8B1       ; .A = how many; .X = the lowest bank it may take; .Y = the highest (module m's are $m0-$mF)
                               ; -> .A = the first
 SEG_CREATE_IN   = $F8B4       ; .A = how many banks (1-128); .X = the lowest shared bank ID it may take; .Y = the highest (U << 4 | the bank's low nibble; segments have $80-$FF)
@@ -94,7 +94,7 @@ BANK_LOAD       = $F8B7       ; r0 = a child's path (an o65 module, linked at $8
 BANK_FLUSH      = $F8BA       ; .A = the banks the code cache may have from now on (RC_BANKS to start with), or 0 (as it was)
 
 ; ---- file: Files (phase 2)
-OPEN            = $F8C0       ; r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK)
+OPEN            = $F8C0       ; r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK, O_COMPRESS)
                               ; -> .A = an fd
 CREATE          = $F8C3       ; r0 = a path; .A = the mode; .X = the new file's mode, high byte (DM_DIR: a directory)
                               ; -> .A = an fd
@@ -126,6 +126,7 @@ FD_WAIT         = $F8F3       ; r0 = a list: how many files (0-16), then for eac
                               ; -> .A = 1: something has happened at one of their servers since those counts, and the list has the new ones (0: the time came)
 READ_NOW        = $F8F6       ; .A = an fd; r0 = a buffer; r1 = a count
                               ; -> .A/.X = the count read (0: the end of the file)
+COMPRESS        = $F8F9       ; .A = an open fd; .X = what's compressed from now on: Z_READS, Z_WRITES, both; 0: no more
 
 ; ---- name: Namespaces (phase 2)
 BIND            = $F920       ; r0 = new (a path); r1 = old (a path: absolute); .A = MREPL, MBEFORE or MAFTER, and MCREATE
@@ -330,7 +331,7 @@ TR_FRAME        = 3           ; TASKREAD: a task's state and frame (TF_SIZE byte
 TR_ENVAT        = 4           ; TASKREAD: part of a task's environment (r1 bytes at most, from offset r2; .A/.X its bytes in use)
 TR_FD           = 5           ; TASKREAD: a task's fd r2 (FI_SIZE bytes)
 FI_NAME         = 0           ; TR_FD's: the name its file was opened by (PATH_MAX + 1 bytes, zero-terminated) ...
-FI_MODE         = 128         ; TR_FD's: its open mode (O_*) ...
+FI_MODE         = 128         ; TR_FD's: its open mode (O_*; $04, $08: its reads unpacked, its writes packed, COMPRESS's) ...
 FI_DEV          = 129         ; TR_FD's: its server's device letter ...
 FI_QTYPE        = 130         ; TR_FD's: its qid type (QT_DIR ...) ...
 FI_OFFSET       = 131         ; TR_FD's: and its offset (4 bytes, low first)
@@ -392,6 +393,9 @@ O_RDWR          = 2
 O_RW_MASK       = 3           
 O_TRUNC         = $10         ; Open modes: empty the file first
 O_NONBLOCK      = $40         ; Open modes: E_AGAIN rather than wait
+O_COMPRESS      = $20         ; Open modes: a compressed stream, unpacked as it's read, packed as it's written
+Z_READS         = 1           ; COMPRESS: what's read unpacked
+Z_WRITES        = 2           ; COMPRESS: what's written packed
 FD_MAX          = 16          ; Fds a task has (0 stdin, 1 stdout, 2 stderr)
 PATH_MAX        = 127         ; A path's length at most
 MOUNT_MAX       = 63          ; A mount point's length at most, and that of the path (in its device) bound there

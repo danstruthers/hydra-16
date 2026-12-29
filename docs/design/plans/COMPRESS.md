@@ -1,0 +1,210 @@
+## **Compression in the I/O system**
+
+*A plan* (29 December 2026), approved the same day.  **Step 1, the bit and streams, is built** (sections 4 and 6 say how); steps 2
+to 6 aren't begun.  The codec's sizes and cycles are **measured**, on the project's CPU model; speeds over a line or a disk are
+**worked out** from those and from the rates in the docs, and each step checks its own.
+
+**In short:**
+
+* **An open file has a compressed bit.**  With it set, `READ` gives the bytes unpacked and `WRITE` packs them.  The program
+  sees ordinary bytes, an ordinary length and ordinary seeks.
+* **The bit is set in one of three ways**: the program asks (`O_COMPRESS`, a new mode bit of `OPEN` and `CREATE`), the file's
+  server says so (a file marked compressed on a disk; `/pc`), or the name was bound that way (`bind -z`).
+* **The kernel packs, and the server places.**  The codec is in the kernel, once.  Where a packed piece goes on a disk is
+  HydraFS's work, which already owns the disk's space.
+* **The rest follows**: compressed folders, `man`'s text, programs, logs, HyBase's files, `/pc`, the raw serial port, pipes.
+* **It needs a new BIOS ROM and paged ROM together**, and a disk with a compressed file on it can't be read by an older HydraOS.
+
+---
+
+### **1. Can it be in the I/O system?**
+
+Yes.  Five things had to be true, and they are:
+
+| Question | Answer |
+| :-- | :-- |
+| Is there one place every read and write goes through? | Yes: `f_rw` in `file.s`.  The program loaders (`load.s`, `run.s`) call the same `K_READ`, so programs load from compressed files with no change |
+| Is there room for the code? | The codec is 740 bytes.  BIOS pages 10 to 15 are empty on a 1.8 board, 10 to 127 on a 2.0A.  Page 4 (files) has 809 bytes free for the hooks.  Pages 0 and 1 aren't touched |
+| Is there memory that every task sharing a file can reach? | Yes: a shared RAM bank for each compressed file open.  Segments can have 128, and the shared RAM disk takes 64 as it starts |
+| Can a task be killed half way through? | No: a note is taken as a call ends, never inside the kernel.  So a file's bank can be locked safely |
+| Can a program seek and overwrite? | On a disk, yes: a file is packed in pieces of 4K, each on its own.  On a stream, no |
+
+A driver in between was the other way to do it.  It would cost a task (there are 16), a second copy of every byte, and a
+server that has to wait for another server, which the kernel's rules forbid.
+
+---
+
+### **2. The codec**
+
+LZSS over a 4K buffer: a byte of eight flags, then for each either a byte as it is, or a match of two bytes, 12 bits of place
+and 4 of length (3 to 17; 18 to 273 takes a byte more).  **The place is where it is in the buffer, not how far back**, so
+neither side subtracts: the unpacker makes the address with an `and` and an `ora`.  A piece that doesn't get smaller is kept
+as it is.
+
+| | Ratio | Packing, cycles a byte | Unpacking | At 3.58 MHz: packs, unpacks |
+| :-- | --: | --: | --: | --: |
+| Prose | 1.41 | 107 | 42.5 | 33K/s, 84K/s |
+| C | 2.01 | 81 | 34.7 | 44K/s, 103K/s |
+| Assembly | 2.76 | 64 | 29.6 | 56K/s, 121K/s |
+| The paged ROM's code | 1.73 | 95 | 35.0 | 37K/s, 102K/s |
+
+(A 2.0A at 7.16 MHz: twice that.)  The same buffer does both forms: a disk's piece starts with it empty, a stream goes round it.
+
+**Why not `.lz4`**, which a PC's tools read: with the same one look at each place it was worse on nearly everything (prose
+1.37 against 1.49, assembly 2.36 against 2.60, on a wider set of files), and slower to write out.  The PC gets a small tool
+of ours instead.  **Why not gzip's**: it packs better (prose 2.13), but wants bit-by-bit Huffman codes, several times the
+work, and speed was the request.
+
+---
+
+### **3. What it gains**
+
+Worked out; one after the other, packing then sending, so a line that sends while the CPU packs does better.
+
+| | Now | Prose | Assembly |
+| :-- | --: | --: | --: |
+| Serial, 9600 | 900/s | 1,220/s | 2,380/s |
+| Serial, 115200, a 1.8 board | 6,750/s | 7,400/s | 14,000/s |
+| Serial, 115200, a 2.0A | 7,000/s | 8,600/s | 16,500/s |
+| SD card, reading, a 1.8 board | 15K/s | 17K/s | 31K/s |
+| SD card, reading, a 2.0A | 70K/s | **62K/s** | 107K/s |
+| SD card, writing, a 2.0A | 40K/s | **31K/s** | 56K/s |
+
+* **On a slow line it always pays**, most at 9600.
+* **On a 2.0A's SD card, prose gets slower**, and a card has gigabytes to spare.  There it's a choice, not a default.
+* **On the RAM disks and the ROM disk it's about room**: 256K, 512K, and a ROM disk with 13K free.
+
+The ROM disk's files, packed by the PC (which can search longer), in its 1K clusters:
+
+| | Files | Now | Compressed | Saved |
+| :-- | --: | --: | --: | --: |
+| `/lib` but `man`'s, and the documents | 85 | 369K | 243K | 126K |
+| Programs | 63 | 293K | 233K | 60K |
+| `man`'s text | 1 | 43K | 37K | 6K |
+
+* **`man`'s text gains least**: it's already packed two letters to one (78.7K in 43.7K).  Taking that out and using this alone
+  would make it bigger (49K), so `man` keeps its own packing and the file is compressed as well.
+* **Programs** stay as they are: unpacking 2.4K costs some 24 ms at 3.58 MHz, on a start of 50.
+
+---
+
+### **4. The bit**
+
+* **`O_COMPRESS` = `$20`** in `OPEN`'s and `CREATE`'s mode.
+* **`COMPRESS`**, a call, does the same to an fd that's open already, and undoes it: a filter's input and output are opened by
+  the shell, so `O_COMPRESS` alone can't make them streams.  (Found as step 1 was built.)
+* **`QT_COMPRESS` = `$20`** in the qid type a server answers an open with: *I place pieces*.
+* **`DM_COMPRESS` = `$20`** in the mode's high byte (`STAT`, `WSTAT`, `CREATE`): the file's mark on a disk, and a folder's.
+* The channel's qid type keeps the bit; `FSTAT` and `/proc/N/fd` show it.
+
+| Opened | The server answers | So the file is |
+| :-- | :-- | :-- |
+| A marked file, any mode | `QT_COMPRESS` | **In pieces**: seeks, overwrites and lengths all work |
+| `CREATE` with `O_COMPRESS`, or in a marked folder | `QT_COMPRESS` | The same, and marked |
+| `O_COMPRESS`, on `/pc` | `QT_COMPRESS` | In pieces on the line, an ordinary file on the PC |
+| `O_COMPRESS`, on anything else (`/dev/ser`, a pipe, a file that isn't marked) | Nothing | **A stream**: read or written from start to end |
+
+A server that knows nothing of this never sees anything new, so no other driver changes.
+
+---
+
+### **5. Pieces**
+
+**Between the kernel and a server**, piece *n* is at offset *n* x 4096 of the file, however long it is packed: a request with
+`RF_PACKED` carries its length packed and unpacked, and at most 512 of its bytes.  `/pc`'s server on the PC needs no more than
+that.
+
+**In the kernel**: a shared bank for each compressed *file* open: the piece in hand (4K), the packer's table (2K), and room for
+a request.  Two opens of one file share its bank, so a reader sees what a writer has written, and two writers don't undo each
+other.  A write changes the piece in the bank; it's packed and written when another piece is wanted, or at the close.
+
+* **So up to 4K is kept back until the close**, where a card now keeps back 512 bytes.
+* **A `WRITE` of 0 bytes writes it now.**  A program that has to know (HyBase) uses that.
+* A line added to a log, opened and closed each time, costs a piece unpacked and packed: about 0.2 s at 3.58 MHz.
+
+**On the disk**: the file's length in its entry is its real one, so `ls`, `EOF` and seeks from the end need nothing.  The packed
+pieces lie one after another in the file's clusters, each from a new 512-byte block, with a map: 4 bytes a piece, its block and
+its packed length.  A file of 4K or less has no map.
+
+* **A piece written again goes to a free place, and then its map entry is changed**, one block.  So if the power goes, the old
+  piece or the new one is there, whole.
+* **The free places** are worked out from the map when a file is first overwritten; nothing more is kept on the disk.
+* **A disk with a marked file is version 3**, which an older HydraOS refuses, rather than showing packed bytes as the file.
+* **A limit**: 32 MB packed.
+
+---
+
+### **6. Streams**
+
+As built (`kernel/pack.s` on BIOS page 10; `base/tools/pack.js` and `hydra-os/pc/compress.js` on the PC):
+
+| | |
+| :-- | :-- |
+| The head | `HZP` and a 1 |
+| A record's head, 6 bytes | Its plain length (1 to 1,024); its packed length (bit 15: the bytes are plain); a CRC-16 of the whole stream so far |
+| Its bytes | Section 2's codec, in a 4K ring that goes round; a record never runs over the ring's end |
+| The end | A record of no bytes |
+
+Matches reach back through earlier records, so small ones pack nearly as well (256 bytes at a time lost 4 to 9% when measured, with
+LZ4); each still costs its 6 bytes, so `compress` gathers what comes for a moment (0.2 s at most) before it writes.
+
+* **Every `WRITE` is sent at once.**  Nothing is held back, so it suits a conversation as well as a file.
+* **The end is in the stream**, so a reader on the serial port, which has no end of file, knows it's done.
+* **A bad check is `E_IO`** at that record: the raw serial line has no check of its own.
+* `FD_WAIT` looks in the bank too: bytes already unpacked are ready, though the server has nothing new.
+* **The channel is what's compressed**, so every fd that shares it is.  A program that turned it on with `COMPRESS` and ends, or
+  is killed, has its stream ended for it.
+* **Nothing past the end mark is read**, so plain bytes, or another stream, can follow.
+* **Its cost**, a write or read call with the CRC and the copies: 133 cycles a byte to pack code, 285 to write it to a pipe and read
+  it back; that is 27K/s and 54K/s packing on the two boards.  One byte written and read: 18,000 cycles, 5 ms on a 1.8 board.
+
+---
+
+### **7. What people type**
+
+| | |
+| :-- | :-- |
+| `compress notes.txt` | The file marked and packed; `compress -d` undoes it |
+| `compress /sd/0/old` | A folder: all that's in it, and all that's put there later |
+| `compress <big >/dev/ser` | With no names, a filter: a stream out; `compress -d` a stream in |
+| `bind -z /dev/ser /dev/zser` | Whatever's opened by that name is compressed, for programs that know nothing of it |
+| `cp big /pc` | Packed on the line, by itself; the PC has an ordinary file |
+| `ls -l` | A `z` by a compressed file; its real length |
+
+On the PC: `hydrapc.js` serves `/pc` so, `hydrafs.js` reads and writes marked files, and a new `compress.js` does a stream.
+
+---
+
+### **8. HyBase**
+
+A database in a compressed folder works as it is, but two things matter:
+
+* **Its saves rely on the order its pages reach the card.**  A `sync` to the disk doesn't reach a piece the kernel keeps
+  back, so it must first write 0 bytes to the file.  That's a few lines, and without them a power cut could lose a save.
+* **A save costs more**: each 512-byte page changed means a 4K piece packed again, some 55 ms on a 2.0A and 110 on a 1.8.
+  So it's for a database that's mostly read.
+
+HyBase is being worked on in another session, on its branch; this step waits for it.
+
+---
+
+### **9. Steps**
+
+1. **The bit and streams**: the codec on a BIOS page, `O_COMPRESS`, `COMPRESS`, `FD_WAIT`, the `compress` filter, `compress.js`.
+   **Built, 29 December 2026.**
+2. **Reading from a disk**: the mark, the map, `hydrafs.js`; the ROM disk's text compressed, `man`'s with it.
+3. **Writing to a disk**: pieces written again, folders, `compress` on names, `fsck`, power cuts tried as HyBase's are.
+4. **`/pc`**, both ways.
+5. **`bind -z`**, and the languages' open words.
+6. **HyBase**, with its session.
+
+Each is tested on both emulated boards before the next.  The books are the other session's: it's told what each step changes.
+
+---
+
+### **10. Risks**
+
+* **Step 3 is the hard one**: HydraFS's writing is where a mistake loses files.  It has the most tests, and only marked files use
+  the new code.
+* **HydraFS's bank** has some 3.2K free for the map's code.  The driver's first bank has 8K, if that isn't enough.
+* **An older HydraOS** can't read a disk once it has a marked file.

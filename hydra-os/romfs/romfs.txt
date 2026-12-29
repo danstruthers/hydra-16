@@ -124,6 +124,7 @@ bin/tee             ../obj/programs/tee.hyx
 bin/uniq            ../obj/programs/uniq.hyx
 bin/xd              ../obj/programs/xd.hyx
 bin/cmp             ../obj/programs/cmp.hyx
+bin/compress        ../obj/programs/compress.hyx
 bin/more            ../obj/programs/more.hyx
 bin/ed              ../obj/programs/ed.hyx
 bin/as              ../obj/programs/as.hyx

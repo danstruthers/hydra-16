@@ -13,6 +13,7 @@ const BIOS_JS_ONLY = 'its BIOS ROM is bytes made here, and the danlang emulator 
 const TINYOS_JS_ONLY = 'its prompt is its own, and the danlang emulator waits for HydraOS\'s';
 const hydrafs = require('../tools/hydrafs.js');
 const { card, imageCard } = require('./lib/cards.js');
+const { unpack } = require('../tools/pack.js');
 const images = require('../tools/images.js'), ROOT = require('path').join(__dirname, '..');
 const bios20 = () => images.bios(ROOT, images.built(ROOT), '2.0A');   // (A 2.0A board's BIOS ROM, for the chip the tests' machines have)
 const IRQ_OFF_MAX = 200;                                      // The longest IRQs-off stretch after the boot, in cycles
@@ -280,6 +281,21 @@ module.exports = {
     {
       name: 'readnow', what: 'READ_NOW: a read of what\'s there now, of a fd opened to wait (E_AGAIN, at once), a pipe\'s end among them; the fd still waits in a READ; a pipe and a server waited for at once; each error; a thousand bytes from a busy child, in order',
       init: 't_readnow', modules: ['t_srv'], cycles: 60e6,
+    },
+    {
+      name: 'pack', what: 'compressed streams (docs/design/plans/COMPRESS.md, step 1): COMPRESS and O_COMPRESS, a pipe packed at one end and unpacked at the other; READ_NOW and FD_WAIT; its end, and the bytes after it; the PC\'s streams read, and the PC reading its; not a stream, cut short, damaged; a note as it waits; buffers in the window; the errors, no memory; 28,000 bytes from children in pieces of all sizes; two tasks at one stream; the time it takes',
+      init: 't_pack', modules: ['t_srv'], cycles: 200e6,
+      budgets: [
+        { what: 'a compressed stream written, 4096 bytes of code (1024 a WRITE), a byte', from: '<pack', to: 'pack>', minus: ['<b0', 'b0>'], per: 4096, max: 145 },
+        { what: 'through a pipe, 4096 bytes of code (512 at a time), packed and unpacked, a byte', from: '<pipe', to: 'pipe>', minus: ['<b0', 'b0>'], per: 4096, max: 340 },
+        { what: 'a byte written to one and read from it', from: '<small', to: 'small>', minus: ['<b0', 'b0>'], per: 64, max: 21500 },
+      ],
+      check(_, out) {
+        const m = /stream: ([0-9A-F]+)/.exec(out), want = 'One fish, two fish, red fish, blue fish. This one has a little star, this one has a little car.\n';
+        if (!m) return ['no stream for the PC'];
+        try { const got = unpack(Buffer.from(m[1], 'hex')).toString('latin1'); return got === want ? [] : ['the PC reads the Hydra\'s stream as ' + JSON.stringify(got)]; }
+        catch (e) { return ['the PC can\'t read the Hydra\'s stream: ' + e.message]; }
+      },
     },
     {
       name: 'ns', what: 'namespaces: BIND, MOUNT, UNMOUNT, unions and union directories, CHDIR, clean names, inheritance',

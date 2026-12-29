@@ -59,6 +59,7 @@ TICK_LATCH      = (VIA_CPS + TICK_HZ / 2) / TICK_HZ - 2
 ; ---- mem.s: memory (page 3)
 .global     K_MEM_START, K_SEG_EXIT, K_BRK, K_PAGES_ALLOC, K_PAGES_FREE, K_BANKS, K_BANKS_ALLOC, K_BANKS_FREE
 .global     K_SEG_CREATE, K_SEG_ATTACH, K_SEG_DETACH, K_SEG_MAP, K_SEGINFO, K_BANKS_ALLOC_IN, K_SEG_CREATE_IN
+.global     K_SHB_NEW_K, K_SHB_FREE_K
 ; ---- sem.s: semaphores (page 2)
 .global     K_SEM_NEW, K_SEM_ACQUIRE, K_SEM_TRY, K_SEM_RELEASE, K_SEM_FREE, K_SEM_WAIT, K_SEM_EXIT
 ; ---- notes.s: notes (signals)
@@ -66,6 +67,9 @@ TICK_LATCH      = (VIA_CPS + TICK_HZ / 2) / TICK_HZ - 2
 ; ---- file.s: files (page 4)
 .global     K_OPEN, K_CREATE, K_CLOSE, K_CLOSE_ALL, K_DUP, K_DUP2, K_READ, K_WRITE, K_SEEK, K_FSTAT, K_FWSTAT
 .global     K_FD_WAIT
+.global     f_fd, f_chload, f_raw                               ; (pack.s's)
+; ---- pack.s: compressed streams (page 10)
+.global     K_COMPRESS, K_Z_RW, K_Z_READY, K_Z_ON, K_Z_OFF, K_Z_DROP
 .global     K_READ_NOW
 .global     K_STAT, K_WSTAT, K_REMOVE, K_SRV_REGISTER, K_SRV_TAKE, K_SRV_REPLY, K_CLIENT_READ, K_CLIENT_WRITE
 .global     K_FILE_EXIT, K_FD_INHERIT, K_CHDIR, K_GETCWD, K_PIPE, K_BIND, K_MOUNT, K_UNMOUNT, K_DEV_FIND_K
