@@ -290,8 +290,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 /> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 /> msg 9 dump
-3BEA: 48 79 64 72 61 00 01 FF  Hydra...
-3BF2: 10                       .
+3D0C: 48 79 64 72 61 00 01 FF  Hydra...
+3D14: 10                       .
 ```
 
 ## see

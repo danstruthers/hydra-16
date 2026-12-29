@@ -3,10 +3,13 @@
 > **THIS STAGE:** Manual: section 4.2, with Chapter 3 open beside it. There are six steps of soldering and one of
 > checking. Together they put in 220 parts and 2,133 joints, in about ten sessions.
 
-Each row has two columns for initials. Write yours under **Fitted by** when all the row's parts are soldered in.
-Write them under **Checked by** when you've looked at all its joints with a magnifier (section 3.6). At the end of
-each step, get someone else to look too. A second pair of eyes finds what yours have stopped seeing. Then an adult
-initials the step.
+Each row has two columns for initials. The Solderer writes theirs under **Fitted by** when all the row's parts are
+soldered in. The Inspector writes theirs under **Checked by** after looking at every joint with a magnifier (section
+3.6). They're never the same person, because a second pair of eyes finds what the first has stopped seeing. At the end
+of each step, an adult looks it over and initials it.
+
+> **YOUR TEAM:** Change jobs every fifteen minutes, or at the end of a row, whichever comes first. If somebody has no
+> initials under Fitted by at the end of a step, they have the iron first in the next one.
 
 ## Step 1: The resistors and resistor networks
 
@@ -67,6 +70,17 @@ easy to tell apart.
 the socket's outline on the board. Solder one corner pin first. Check that the socket is flat and the right way
 round. Then solder the opposite corner, and then the rest.
 
+**If your sockets came fitted,** there's nothing to solder here, but everything to check. Do this step *before* Step 1.
+Write "factory" under Fitted by. Then two of you look at each socket, and write your initials under Checked by. Look
+for these:
+
+* its notch matches the notch in the outline;
+* it sits flat on the board;
+* on the back of the board, every pin has solder, and no two pins are joined.
+
+Show your teacher anything that's wrong, before you solder anything else. In Steps 1, 2, 4 and 5, the sockets will hold
+the board up off the bench. So bend each part's leads outward to hold it in, before you turn the board over.
+
 <!-- generated: Step 3/1 -->
 
 | Fitted by | Checked by | Socket | How many | Places |
@@ -85,9 +99,7 @@ round. Then solder the opposite corner, and then the rest.
 
 <!-- end generated: Step 3/1 -->
 
-✎ This step takes several sessions. Keep a note of where you stopped each time.
-
-<div class="write l3"></div>
+This step takes several sessions. Write where you stopped in the shift log each time, down to the last pin.
 
 <p class="fields">Step 3 finished on <span class="short"></span> Hours <span class="short"></span> Looked over by <span class="short"></span> Adult's initials <span class="short"></span></p>
 
@@ -170,22 +182,27 @@ The fuses go either way round, but each one is a different size. Read the type p
 
 ## Step 7: Inspect and clean
 
-Go over the whole back of the board slowly, with a magnifier and a good light. Work in strips, and tick each strip
-when it's done. That way, no part of the board is missed.
+Go over the whole back of the board slowly, with a magnifier and a good light. Take a quarter of the board each. Then
+move round, so that a second person looks at every quarter. That way, no part of the board is missed.
 
-| ☐ | Strip of the board | Joints I repaired |
-|---|---|---|
-| ☐ | The top quarter | |
-| ☐ | The second quarter | |
-| ☐ | The third quarter | |
-| ☐ | The bottom quarter | |
-| ☐ | Every electrolytic capacitor's polarity, from the front | |
-| ☐ | Every socket's notch, from the front | |
-| ☐ | The flux cleaned off, and the board dry | |
+| Part of the board | Looked at by | And again by | Joints we repaired |
+|---|---|---|---|
+| The top quarter | | | |
+| The second quarter | | | |
+| The third quarter | | | |
+| The bottom quarter | | | |
+| Every electrolytic capacitor's polarity, from the front | | | |
+| Every socket's notch, from the front | | | |
+| The flux cleaned off, and the board dry | | | |
 
 ✎ What did the inspection find? (Everybody finds something.)
 
 <div class="write l4"></div>
 
-> **SIGNED:** The board has been inspected, front and back, by its builder and one other person. &nbsp; Builder:
-> ____________ &nbsp; Second pair of eyes: ____________ &nbsp; Adult: ____________ &nbsp; Date: ________
+> **SIGNED:** We've inspected the whole board, front and back.
+>
+> <p class="fields">1 <span></span> 2 <span></span></p>
+>
+> <p class="fields">3 <span></span> 4 <span></span></p>
+>
+> <p class="fields">Adult <span></span> Date <span class="short"></span></p>

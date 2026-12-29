@@ -1,0 +1,15 @@
+# The Hydra-16 Team Build Log: its files, in order (node manual/build.js buildlog)
+#! title: The Hydra-16 Team Build Log
+#! running: TEAM BUILD LOG
+#! out: hydra-16-build-log
+#! index: no
+#! recto: yes
+#! split: u0* z1*
+#! one-page: 00-about*
+00-about.md
+u01-ready.md
+u02-board.md
+u03-chips.md
+u04-memory.md
+u05-switch-on.md
+z1-shifts.md

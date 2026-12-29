@@ -183,7 +183,7 @@ async function main() {
   if (j >= 0) J = +argv.splice(j, 2)[1] || 1;
   const fix = argv.includes('--fix'), list = argv.includes('--list');
   let files = argv.filter(a => !a.startsWith('--'));
-  // A book's files, from its book.txt: the manual's ("."), or another book's folder ("companion", "educator")
+  // A book's files, from its book.txt: the manual's ("."), or another book's folder ("companion", "buildlog", "educator")
   const bookOf = dir => fs.readFileSync(path.join(BOOK, dir, 'book.txt'), 'utf8').split('\n')
     .map(l => l.trim().replace(/^\+\s+/, '')).filter(l => l && !l.startsWith('#') && l.endsWith('.md')).map(f => (dir === '.' ? f : dir + '/' + f));   // ("+ file": more of the chapter before)
   if (!files.length) files = bookOf('.');

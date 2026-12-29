@@ -1,7 +1,7 @@
 #!/bin/rc
 # jot - a notebook.  jot words ... adds a line; jot alone shows them all;
 # jot -n counts them; jot -l shows the last five; jot -f word finds the ones with a word in
-book=/sd/0/work/notebook
+book=/sd/0/bob/notebook
 if(~ $#* 0) {
 	cat $book
 	exit

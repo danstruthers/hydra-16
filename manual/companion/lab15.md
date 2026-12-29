@@ -3,7 +3,10 @@
 > **THIS LAB:** One lesson, after Labs 1 and 3. Manual: Chapter 18, sections 18.1 to 18.4, and 18.7. You need a Hydra.
 > `calc` does the sums. Put each sum in single quotes, so that the shell leaves its signs alone.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** Do the guesses on paper first, each of you alone. Then work as **a pair at each seat**. Where two
+> people's guesses differ, each says why before anybody types.
 
 > **BY THE END** of this lab, you can:
 >
@@ -70,7 +73,7 @@
 
 <div class="write l3"></div>
 
-2. ✎ On many calculators, 1/3 × 3 comes to 0.9999999. Why does it come to exactly 1 on the Hydra?
+2. ✎ **Alone.** On many calculators, 1/3 × 3 comes to 0.9999999. Why does it come to exactly 1 on the Hydra?
 
 <div class="write l2"></div>
 
@@ -79,7 +82,8 @@
 
 <div class="write"></div>
 
-4. ✎ Programmers like hex because it lines up with binary. Show how: write $A5 in binary, one hex digit at a time.
+4. ✎ **Alone.** Programmers like hex because it lines up with binary. Show how: write $A5 in binary, one hex digit at a
+   time.
 
 <div class="write"></div>
 

@@ -3,7 +3,10 @@
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 19, sections 19.1 to 19.6.
 > You need a Hydra at its `/>` prompt. That prompt *is* HyForth.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** Fill in step 1's guesses alone, before anybody types. Then work as **a pair at each seat**. Each
+> seat has a stack of its own. When a new person sits down, start by typing `.s`, to see what's been left on it.
 
 > **BY THE END** of this lab, you can:
 >
@@ -78,7 +81,7 @@
 
 <div class="write l2"></div>
 
-2. ✎ School writes 2 + 3, and Forth writes `2 3 +`. What's the advantage of putting the `+` last?
+2. ✎ **Alone.** School writes 2 + 3, and Forth writes `2 3 +`. What's the advantage of putting the `+` last?
 
 <div class="write l2"></div>
 
@@ -90,7 +93,7 @@
 
 <div class="write"></div>
 
-5. ✎ A number on Forth's stack is a 16-bit cell. What's the biggest number it holds? What does `32767 1 + .`
+5. ✎ **Alone.** A number on Forth's stack is a 16-bit cell. What's the biggest number it holds? What does `32767 1 + .`
    print, and why?
 
 <div class="write l2"></div>

@@ -19,13 +19,13 @@ school workshops every day. But it has to be managed on purpose.
 | **Lead**, in tin-lead solder | A poison if swallowed, by way of fingers and food | **Use lead-free solder.** With any solder, allow no food or drink at the bench, and have hands washed before leaving the room |
 | **Isopropyl alcohol** | It's flammable, and it irritates | You hold the bottle. Use small amounts, on a brush, with every iron off and cool. Never use it near a hot tip |
 | **The power supply** | Mains voltage inside its case | Never open a case. Inspect supplies before use, for cracked cases and damaged leads. Unplug the supply, not just switch it off, whenever hands are on the board |
-| **A capacitor fitted backwards** | It can burst when the power goes on | The Companion's Unit 2 has every one double-checked. Glasses on for every first power-up, and faces back |
+| **A capacitor fitted backwards** | It can burst when the power goes on | The Team Build Log's Unit 2 has every one double-checked. Glasses on for every first power-up, and faces back |
 | **Sharp ends** under the board | Scratches | Clip leads flush. Carry boards by their edges |
-| **Static**, to the chips rather than the people | Dead chips, found a week later | A wrist strap for whoever fits chips. Chips stay in their foam until Unit 3 |
+| **Static**, to the chips rather than the people | Dead chips, found a week later | A wrist strap for whoever fits chips. Chips stay in their foam until the Build Log's Unit 3 |
 
 ## The rules, for the wall
 
-The Companion's Unit 1 has the students tick and sign these. Put them on the wall as well.
+The Team Build Log's Unit 1 has each student initial and sign these. Put them on the wall as well.
 
 1. Glasses on before the iron is on.
 2. The iron lives in its stand.
@@ -59,10 +59,9 @@ student off the bench until it's put right. That's a 0, and a fail.
 Soldering needs closer supervision than a keyboard lesson. A workable rule: **one adult who can solder for every
 eight students at benches**, and no student at a bench out of an adult's sight. With a full class and one teacher,
 that means a rotation. Eight students are at the benches and the rest are at keyboards doing a lab, and they change
-over at half time. Shape D, the year plan in Topic 2, is built on that rotation, and Topic 6 has the details.
+over at half time. The year in Topic 2 is built on that rotation, and Topic 6 has the details.
 
-Younger students, aged 12 and 13, can solder well, and do. Every part on the board is through-hole, so give
-them the resistors, capacitors and sockets. An adult does the first power test, and anything involving the alcohol.
+For students of 12 and 13, allow one adult for every six at the benches (Topic 18).
 
 ## When something happens
 
@@ -82,5 +81,6 @@ A near miss that's been discussed is worth ten rules on the wall.
 * **Hurry.** Almost every burn, bridge and backwards capacitor happens in the last ten minutes of a session. Stop
   soldering fifteen minutes before the end, every time, and use the time for inspection and the build log.
 * **Pride.** A student who makes a mistake may hide it. Celebrate finding faults.
-  The Companion's inspection pages ask "what did the inspection find? (Everybody finds something.)" Mean it.
+  The Team Build Log asks what each inspection found. Everybody finds something, so an empty box means that nobody
+  looked.
 * **One expert.** In every group, one student soon does all the soldering. Rotate the iron on a timer.

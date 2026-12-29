@@ -2964,7 +2964,7 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1376
-free 13 KB of 735 KB
+free 10 KB of 735 KB
 /> cards .
 1
 ```
@@ -3131,8 +3131,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 /> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 /> msg 9 dump
-3BEA: 48 79 64 72 61 00 01 FF  Hydra...
-3BF2: 10                       .
+3D0C: 48 79 64 72 61 00 01 FF  Hydra...
+3D14: 10                       .
 ```
 
 ## ?dup
@@ -3366,6 +3366,43 @@ table that must start as zeros is erased first.
 0 0 65
 ```
 
+## ev-ready, ev-buf
+
+Events; in the `events` library (`lib events`).
+
+#### Stack
+
+```text
+ev-ready   ( -- event )
+ev-buf     ( -- c-addr )
+```
+
+#### Description
+
+`ev-ready` is the event of an open file that has something to read; the source is its *fileid*. It's for files that a program waits
+for: a pipe, a device's file, or the output of a command that `sh-open` started.
+
+What has come is read before the handler is called. The event's data is the number of bytes, 128 at most, and they're at `ev-buf`.
+A piece can begin and end in the middle of a line. The next file's bytes go in the same place, so a handler uses them, or copies them,
+before it ends.
+
+At the end of the file, or if reading it fails, the data is 0. That's the last time. The file is still open, and is the program's to
+close.
+
+#### See also
+
+`sh-open`, `on-event`, `await-event`; section 20.10.
+
+#### Example
+
+```session
+/> lib events
+/> : got ( file n -- ) dup . if drop ev-buf 3 type else close-file drop then ;
+/> s" echo one; sleep 1; echo two" sh-open  ' got over ev-ready on-event  drop constant job
+/> run-events  job wait
+4 one4 two0
+```
+
 ## evaluate
 
 Core word set; in the ROM core, always there.
@@ -3418,6 +3455,10 @@ signal   ( data source event -- )
 
 `signal` puts an event at the end of the queue. It doesn't call the handlers: `run-events` and `await-event` do, when they come to
 it. An event that nobody has asked for is dropped then.
+
+The queue is taken in **rounds**: what is waiting now, in order, and then what those events' handlers have signalled. Between two
+rounds, at each new tick (5 ms), a timer whose time has come, a key or a file has its turn. So a handler that signals its own event
+again, to do a long job a piece at a time, keeps nothing else waiting.
 
 #### Errors
 
@@ -6263,6 +6304,7 @@ These sources make their own events, while they have a handler:
 | Source and event | Comes | Data |
 |---|---|---|
 | `keys ev-press` | At a key | The key, as `key` gives it |
+| *fileid* `ev-ready` | When there's something to read there: a pipe, a device's file, the output of `sh-open`'s command | How many bytes have been read, into `ev-buf`; 0 at the end or at an error, the last time |
 | *n* `ev-note` | When the task gets note *n*: 1 is <kbd>CTRL</kbd>-<kbd>C</kbd>, 3 a hangup, 4 an alarm, 16 to 31 programs' own | 0 |
 | *source* `ev-error` | When a handler of *source*'s has failed; a timer's source is the timer | The throw code |
 
@@ -6270,7 +6312,7 @@ These sources make their own events, while they have a handler:
 
 | Message | Cause |
 |---|---|
-| `out of memory` | There are 24 handlers already |
+| `out of memory` | There are 24 handlers already; or 14 files, besides the keys |
 
 #### Notes
 
@@ -7383,8 +7425,8 @@ clear-events     ( -- )
 #### Description
 
 `run-events` takes the events from the queue, in order, and calls each one's handlers. When the queue is empty it waits for the next
-key, note or timer. While it waits, it uses no processor time. It ends when a handler has said `stop-events`, or by itself, when
-nothing more can come: nothing is in the queue, and there's no timer and no handler for a key or a note.
+key, file, note or timer. While it waits, it uses no processor time. It ends when a handler has said `stop-events`, or by itself, when
+nothing more can come: nothing is in the queue, there's no timer, and no handler for a key, a note or a file that hasn't ended.
 
 `run-events-for` does the same for *ms* milliseconds at most. With *ms* `true` (-1), there's no limit.
 
@@ -7897,6 +7939,38 @@ ls: /nothere: not found
 1
 ```
 
+## sh-open
+
+The shell; in the `shell` library, which is loaded when HyForth starts as a shell.
+
+#### Stack
+
+```text
+sh-open   ( c-addr u -- task fileid )
+```
+
+#### Description
+
+Starts a command line with rc, and doesn't wait for it. What it writes to standard output is read from *fileid*, as it comes, with
+`read-line` or `read-file`. At its end, close the file with `close-file`, and then use `wait` with *task*, which puts the command
+line's exit code in `status`. What it writes to standard error goes to the screen.
+
+`read-line` waits for a line. To wait for other things as well, use the event `ev-ready`.
+
+#### See also
+
+`sh-out`, `ev-ready`, `read-line`, `wait`.
+
+#### Example
+
+```session
+/> s" echo one; echo two" sh-open constant f constant job
+/> pad 80 f read-line throw . pad swap type
+-1 one
+/> f close-file drop  job wait  status .
+0
+```
+
 ## sh-out
 
 The shell; in the `shell` library, which is loaded when HyForth starts as a shell.
@@ -7917,7 +7991,7 @@ only until something is added to the dictionary: use it, or copy it, before defi
 
 #### See also
 
-`sh`, `output-of`, `piped`, `status`.
+`sh`, `sh-open`, `output-of`, `piped`, `status`.
 
 #### Example
 

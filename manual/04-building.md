@@ -31,9 +31,8 @@ piece of foam, so the parts are held against it.
 melt that one joint and push the part into place. Only when it's right, solder the opposite corner, and then all
 the rest.
 
-**Tick them off.** Appendix I has a complete parts list with a box beside each part, and the *Student Companion*'s
-build log has a box for every step. Tick each box as you fit the part. It's the best way to make sure nothing is
-forgotten.
+**Tick them off.** Appendix I has a complete parts list with a box beside each part, and the *Team Build Log*
+has a row for every step. Fill it in as you fit each part. It's the best way to make sure nothing is forgotten.
 
 **Check the kit.** Before you start, sort the parts into groups: resistors, ceramic capacitors, electrolytic
 capacitors, sockets, chips and connectors. Check them against the parts list. Leave the chips in their anti-static

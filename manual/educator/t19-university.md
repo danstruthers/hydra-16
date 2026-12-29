@@ -1,6 +1,6 @@
-# Topic 17. The University Laboratory's Own Tasks
+# Topic 19. The University Laboratory's Own Tasks
 
-Shape F (Topic 2) sets tasks that the Companion's lab sheets don't have. This topic gives each one as a short task
+Shape E (Topic 18) sets tasks that the Companion's lab sheets don't have. This topic gives each one as a short task
 to hand out, with notes for you, a model answer, and the rubric to mark the reports by. The labs it uses have their
 answers in Topics 11 to 14. The students are second-year programmers, so the answers go further than the school
 answers do. Where they disagree with a school answer, it's noted.
@@ -117,10 +117,10 @@ busy programs beside it.
 339 113
 ```
 
-Alone, the probe takes 111 ticks and is never interrupted. With one busy program, it takes twice as long, and loses
-the processor 113 times. That's once for each tick it runs. With two, it takes three times as long. It still loses the
-processor after every tick it runs, but for two ticks each time. So a task runs for one tick, 5 milliseconds, and then the next
-ready task runs. That's a round robin with a slice of one tick.
+Alone, the probe takes 111 ticks and is never interrupted. With one busy program, it takes twice as long, and loses the
+processor 113 times. That's once for each tick it runs. With two, it takes three times as long. It still loses the
+processor after every tick it runs, but for two ticks each time. So a task runs for one tick, 5 milliseconds, and then
+the next ready task runs. That's a round robin with a slice of one tick.
 
 The source agrees. In `base/kernel/irq.s`, the tick asks for a switch every time. In `base/kernel/sched.s`, the
 scheduler takes tasks 1 to 15 in turn, and runs the kernel's task 0 only when nothing else can run. A good report
@@ -173,6 +173,8 @@ a program first, then changes the shell's namespace, and then looks at both.
 /> ls /mnt
 as/
 c/
+either
+events/
 hi
 hylang/
 nsum

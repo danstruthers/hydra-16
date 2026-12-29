@@ -20,10 +20,12 @@ chapters works the same way on both.
 > watch for, and how long an activity takes. A whole class can use the emulator (Chapter 2) at the same time, and
 > build one or two real Hydras as a group project.
 
-Three more books go with this one:
+Four more books go with this one:
 
-* The **Student Companion** is a workbook. It has a build log with a box to tick for every part, lab sheets and
-  exercises for each chapter, projects, and quick-reference cards.
+* The **Student Companion** is a workbook for each student. It has lab sheets and exercises for each chapter, projects,
+  and quick-reference cards.
+* The **Team Build Log** is a workbook for each Hydra. Its builders write in it who fitted and checked every part, what
+  they measured, and what they tried when something didn't work.
 * The **Educator's Course Guide** is for whoever runs a class or a club. It has course plans, lesson by lesson, a
   safety policy, advice on equipping a room and marking the work, and the answers.
 * The **Technical Reference** is for looking things up in full. It gives a page or so to every HyBASIC keyword,

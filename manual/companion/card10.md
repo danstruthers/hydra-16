@@ -15,7 +15,8 @@ pocket.
 | **Navigator** | Read each step aloud. Check the line before <kbd>RETURN</kbd> |
 | **Recorder** | Write the guess, then what happened. Keep the log |
 
-Change jobs at every numbered step.
+Change jobs at every numbered step. **Or a pair at each seat:** one types, and one reads, checks and writes. Swap at
+every step.
 
 **When you sit down:** `cd` to your own directory. The prompt shows it, like `0:/bob>`.
 
@@ -29,7 +30,7 @@ Change jobs at every numbered step.
 * Power, reset or `hwtest`: they stop both seats
 * Taking the SD card out
 * `mkfs`: it erases the whole card
-* Sound: one song at a time
+* Sound: it's one chip, with eight channels to share
 * The serial line's speed
 * <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>X</kbd>: it closes a group of windows
 * A change in `/sd/0/lib`
@@ -42,8 +43,8 @@ Change jobs at every numbered step.
 
 ### Files, and the end of the lesson
 
-Your own work goes in `/sd/0/`*your name*, and the team's in `/sd/0/team`. Where a sheet says `/sd/0/work`, use
-your own directory. One person at a time changes a file in `team`.
+Your own work goes in `/sd/0/`*your name*, and the team's in `/sd/0/team`. Where a sheet says `bob`, type your own
+name. One person at a time changes a file in `team`.
 
 1. **Save** at both seats, and look with `ls`.
 2. **Say "saved"**, each seat, aloud.

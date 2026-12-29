@@ -4,15 +4,19 @@
 > is in it. Then you program the ROM chips and the GALs, put every chip into its socket, and put the battery in its
 > holder.
 
+> **YOUR TEAM:** The power test has four measurements, so take one each. Before the power goes on, somebody else counts
+> the pins too, and says whether the probe is on the right one. At the programmer and the sockets, one of you does the
+> job, and one reads the numbers aloud and checks. Swap at every row.
+
 ## The power test
 
 ⚠ No chips in the sockets yet. If something is wrong with the power, this is when you want to find out.
 
 **Before you connect the power supply** (section 4.3):
 
-| ☐ | Check | What I measured |
+| Check | What we measured | Measured by |
 |---|---|---|
-| ☐ | The resistance from pin 8 to pin 21 of U1's socket. It should be *more* than about 100 ohms. | |
+| The resistance from pin 8 to pin 21 of U1's socket. It should be *more* than about 100 ohms. | | |
 
 ✎ If the reading was close to zero, what did you find?
 
@@ -22,20 +26,25 @@
 and 9. As you connect them, tick their two rows in "The power, the switch, the reset button and the light", at the
 end of this unit. Then switch on:
 
-| ☐ | Red probe on | Should read | What I measured |
+| Red probe on | Should read | What we measured | Measured by |
 |---|---|---|---|
-| ☐ | U1 socket, pin 8 | +4.75 to +5.25 V | |
-| ☐ | U42 socket, pin 4 | about +12 V | |
-| ☐ | U42 socket, pin 11 | about −12 V | |
+| U1 socket, pin 8 | +4.75 to +5.25 V | | |
+| U42 socket, pin 4 | about +12 V | | |
+| U42 socket, pin 11 | about −12 V | | |
 
 | ☐ | And |
 |---|---|
 | ☐ | Nothing got hot, and nothing smells of burning. |
 | ☐ | The power light lights, if you've wired one. |
-| ☐ | The power is switched off again, **and unplugged**, before I go on. |
+| ☐ | The power is switched off again, **and unplugged**, before we go on. |
 
 > **SIGNED:** The power test was done with safety glasses on, faces back from the board, and an adult there.
-> &nbsp; Builder: ________________ &nbsp; Adult: ________________ &nbsp; Date: __________
+>
+> <p class="fields">1 <span></span> 2 <span></span></p>
+>
+> <p class="fields">3 <span></span> 4 <span></span></p>
+>
+> <p class="fields">Adult <span></span> Date <span class="short"></span></p>
 
 ## The ROM chips and the GALs
 
@@ -115,7 +124,7 @@ socket.
 
 | ☐ | Afterwards |
 |---|---|
-| ☐ | I looked along every chip from the side. No leg is bent under, or outside its socket. |
+| ☐ | We looked along every chip from the side. No leg is bent under, or outside its socket. |
 | ☐ | The four empty sockets are U30, U33, U35 and U37, and nothing else is empty. |
 | ☐ | The CR2032 cell is in BT1, with its + side up. |
 

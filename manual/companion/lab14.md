@@ -4,7 +4,11 @@
 > sections 17.1, 17.2, 17.5, 17.7 and 17.8. You need a real Hydra, an LED, a 2.2K resistor and three wires for Part A.
 > On an emulator, do only steps 1 and 2 of Part A. Part B works anywhere.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** Do steps 1 and 2 together. Then split up. One pair wires the LED in step 3, with the Hydra's power
+> off. The other pair checks the wiring against the manual before the power goes on. While the power is off, the PC
+> is free. So the pair that isn't wiring can do step 6 on the web emulator. Swap in the next lesson.
 
 > **BY THE END** of this lab, you can:
 >
@@ -95,7 +99,7 @@
 
 ### Questions
 
-1. ✎ A pin can be an input or an output. What's the difference? Give one thing you could connect to each.
+1. ✎ **Alone.** A pin can be an input or an output. What's the difference? Give one thing you could connect to each.
 
 <div class="write l2"></div>
 
@@ -107,8 +111,8 @@
 
 <div class="write l2"></div>
 
-4. ✎ `/proc` isn't on any disk. Where do its "files" come from? What reads them, besides you?
-   Section 30.11 has a surprise.
+4. ✎ **Alone.** `/proc` isn't on any disk. Where do its "files" come from? You used a program in step 6 that reads them
+   too. Which one?
 
 <div class="write l2"></div>
 

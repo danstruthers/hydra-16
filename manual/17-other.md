@@ -226,7 +226,7 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 45 1
+forth call - 46 1
 /> cat /proc/1/fd
 /
 0 rw #c 91 #c/cons

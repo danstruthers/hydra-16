@@ -3,7 +3,10 @@
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 16. Manual: Chapter 19, sections 19.7 to 19.17.
 > You need a Hydra.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat**: one types, and one checks. Swap after every word you define. In step 3, the
+> two pairs write `big?` without talking to each other. Then read each other's.
 
 > **BY THE END** of this lab, you can:
 >
@@ -70,9 +73,9 @@
 
 <div class="write l2"></div>
 
-7. Use `edit` to put your words from this lab in a file, `/sd/0/work/lab17.fs`. Then leave them behind. Type
-   `bye` in window 0, and a new shell starts. Bring your words back with `include /sd/0/work/lab17.fs`. ✎ Did
-   they come back?
+7. Go to your own directory. Use `edit lab17.fs` to put your words from this lab in a file there. Then leave them
+   behind. Type `bye` in window 0, and a new shell starts. It starts at `/`, so `cd` to your directory again. Then
+   bring your words back with `include lab17.fs`. ✎ Did they come back?
 
 <div class="write"></div>
 
@@ -83,7 +86,7 @@
 
 <div class="write"></div>
 
-2. ✎ `10 0 do` counts from 0 to 9. Why not to 10? What would `0 0 do` do? What's the cure?
+2. ✎ **Alone.** `10 0 do` counts from 0 to 9. Why not to 10? What would `0 0 do` do? What's the cure?
 
 <div class="write l2"></div>
 
@@ -95,7 +98,7 @@
 
 <div class="write l2"></div>
 
-5. ✎ The FizzBuzz program in section 19.17 is built from three small words and one loop. Why is that better
+5. ✎ **Alone.** The FizzBuzz program in section 19.17 is built from three small words and one loop. Why is that better
    than one long definition?
 
 <div class="write l2"></div>

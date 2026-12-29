@@ -9,7 +9,7 @@
 | ☐ | Check |
 |---|---|
 | ☐ | It's the memory card for board revision 2.0A, with four RAM chips on it. |
-| ☐ | I hold it by its edges. Its gold contacts are clean, with no marks, flux or scratches. |
+| ☐ | We hold it by its edges. Its gold contacts are clean, with no marks, flux or scratches. |
 
 ✎ The main board has four memory slots. Which one must the first card go in, and why that one?
 
@@ -19,12 +19,12 @@
 
 | ☐ | Check |
 |---|---|
-| ☐ | The power is off and unplugged, and my wrist strap is on. |
+| ☐ | The power is off and unplugged, and whoever holds the card has a wrist strap on. |
 | ☐ | The card is going into J1, **memory slot 0**, the memory slot nearest the chips. |
 | ☐ | It's the right way round: the card's back, with U3 and U4, faces the pen mark at the slot's contact 1 (section 4.7). |
 | ☐ | It's pushed straight down, evenly, all the way, and stands straight up out of the slot. |
 
-✎ When the Hydra starts, it prints `RAM modules:` and a number, in hex. What do you expect yours to print? What
+✎ When the Hydra starts, it prints `RAM modules:` and a number, in hex. What do you all expect yours to print? What
 would it print with a second card, in memory slot 1?
 
 <div class="write"></div>

@@ -4,6 +4,10 @@
 > If it doesn't, you're in good company. Most home-built computers don't work the first time, and finding out why
 > is where builders learn the most.
 
+> **YOUR TEAM:** One reads the checklist aloud. Another looks at the board and answers. The other two set up the PC.
+> When you switch on, one watches the board for smoke or smells, with a hand by the switch. One reads out what the
+> terminal says, one writes it down, and one follows in section 5.3.
+
 ## Before the switch
 
 | ☐ | Check (section 4.9) | Checked by |
@@ -23,9 +27,9 @@
 | ☐ | Check (sections 5.1 and 5.2) |
 |---|---|
 | ☐ | The adapter says RS-232, and has a 9-pin plug. It isn't a "TTL" adapter, and there's no null-modem cable. |
-| ☐ | I know the port's name on my PC. |
+| ☐ | We know the port's name on our PC. |
 | ☐ | The terminal program is set to 9600 baud, 8 data bits, no parity and 1 stop bit, with XON/XOFF flow control. |
-| ☐ | The terminal program is running *before* I switch on. |
+| ☐ | The terminal program is running *before* we switch on. |
 
 ✎ The port's name, and the terminal program you're using:
 
@@ -35,7 +39,7 @@
 
 Switch on, and copy down what the Hydra says. The lines below are the ones that matter (section 5.3).
 
-| What the Hydra printed | Mine said |
+| What the Hydra printed | Ours said |
 |---|---|
 | `Hydra-16: kernel` ... | |
 | `POST ZP:` ... | |
@@ -50,22 +54,28 @@ shell`. That isn't a fault: press <kbd>RETURN</kbd>, and it has a prompt too.
 
 Then two commands (section 5.4):
 
-| Command | What mine said |
+| Command | What ours said |
 |---|---|
 | `date` | |
 | `free` | |
 
-✎ How long was it from your first joint to your first prompt? How does that compare with your plan in Unit 1?
+✎ How long was it from your first joint to your first prompt? How does that compare with your plan in Unit 1? The shift
+log has the hours.
 
 <div class="write l2"></div>
 
-> **SIGNED:** This Hydra started on &nbsp; __________ &nbsp; Builder: ________________ &nbsp; Adult who was there:
-> ________________
+> **SIGNED:** This Hydra started, and we built it.
+>
+> <p class="fields">1 <span></span> 2 <span></span></p>
+>
+> <p class="fields">3 <span></span> 4 <span></span></p>
+>
+> <p class="fields">Adult <span></span> Date <span class="short"></span></p>
 
 ## If it doesn't start: the fault-finding chart
 
 Always switch off and unplug before you touch the board. Change **one thing at a time**. Write down what you
-changed in the fault diary on the next page. Section 5.7 has the details of every step here.
+changed in the fault diary, after the chart. Section 5.7 has the details of every step here.
 
 | What you see | Check, in this order | Tick |
 |---|---|---|
@@ -86,13 +96,14 @@ changed in the fault diary on the next page. Section 5.7 has the details of ever
 | | Are Y1 and Y2 each in their own place? The serial port's speed comes from Y2, the 1.8432 MHz one | ☐ |
 | **`POST found faults`** | Write down the whole `POST` and `RAM` lines. Each number that isn't 0 points at a chip. The table in section 5.7 says which | ☐ |
 | **`RAM modules: 00`** | Is the card in memory slot 0 (J1), and not in another memory slot? Is it the right way round, and pushed fully down? | ☐ |
-| **The date is lost when it's switched off** | The CR2032 cell in BT1, with its + side up. Then set the clock again, by writing the date and time to `/dev/time` (Lab 14) | ☐ |
+| **The date is lost when it's switched off** | The CR2032 cell in BT1, with its + side up. Then set the clock again, by writing the date and time to `/dev/time` (the Companion's Lab 14) | ☐ |
 | **It starts, but something doesn't work** | Run the hardware test. At the terminal, hold <kbd>T</kbd> and press reset, or type `hwtest`. (Its menu never comes to a Vera X's screen.) Then press <kbd>A</kbd> for all the tests | ☐ |
 
 ## The fault diary
 
-Write one line for each thing you try. Yes, even the ones that didn't help. They're how you know what the fault
-*isn't*.
+The Log keeper writes a line *before* anybody touches the board: who will do what, and what they expect. Then add what
+happened. Write one line for each thing you try. Yes, even the ones that didn't help. They're how you know what the
+fault *isn't*. Take turns to choose the next check, and say why it's the best one.
 
 | Date | Who | What was wrong | What I checked or changed | What happened |
 |---|---|---|---|---|
@@ -130,3 +141,10 @@ you'll know what "good" looked like (section 5.7).
 | I2C bus | | Slot cards | |
 
 </div>
+
+## What's next
+
+* **The SD card.** Wire the SD card module to J18, if it isn't on yet (section 14.2). Then the Hydra can keep your
+  work.
+* **The Vera X.** It gives the Hydra a screen, a keyboard and a mouse. Its carrier card is a second soldering job, with
+  a guide of its own: `board/HydraVeraXCard/BUILD.md`. Write those shifts in the shift log as well.

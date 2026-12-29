@@ -416,9 +416,18 @@ Without the library, `(ready streams secs)` waits for the first of several strea
 something to read. Any device's file can be one: `/dev/gpio/ca1` (section 17.2), for example, is ready when its pin has
 changed.
 
+**A long job, a piece at a time.** Events of your own go in **rounds**. First come the ones that are waiting now, in order, and then
+the ones that their handlers have signalled. Between two rounds, a timer, a key or a stream gets its turn. So a handler can
+do a little of a long job, and then signal its own event again to do some more. Nothing else is kept waiting. The sample
+`primes.hl` works like that.
+
 **When something goes wrong.** An error in a handler ends `run-events`, and is its value. If you'd rather deal with it, ask for
 the event `:error` of the same source: its data is a hash with the error's `:message`. <kbd>CTRL</kbd>-<kbd>C</kbd> stops the
 program as usual, unless you ask for that too. It's a note (section 7.5), and notes are events: `(on :notes :interrupt f)`.
+
+**More to read.** Four bigger programs are on the SD card, in `/sd/0/sample/events`. Run one with `hylang` and its path.
+`stopwatch.hl` is a stopwatch, and `react.hl` tests how quick you are. `jobs.hl` runs several commands at once, and shows each
+one's output as it comes. `primes.hl` looks for prime numbers, and still answers your keys.
 
 > **TRY THIS:** Make the egg timer pause when you press the space bar (`\space`), and go on when you press it again.
 > (`every` gives the timer's number. To pause, `cancel` it.)
@@ -605,7 +614,7 @@ A `pause` with no `prompt` round it is an error, and so is one inside a function
 
 ## 22.13 Code you don't trust
 
-A friend sends you a program. If you `load` it, it can do whatever you can: `(remove "/sd/0/work/diary.txt")`, for
+A friend sends you a program. If you `load` it, it can do whatever you can: `(remove "/sd/0/bob/diary.txt")`, for
 example. You could read all of it first. Or you could run it in a **closed scope**, a room with the door shut, where it has the
 names you give it and no others.
 
@@ -616,7 +625,7 @@ hylang> (def {room} (new-scope {+ - * print def fun}))
 => NIL
 hylang> (room {(* 6 7)})
 => 42
-hylang> (room {(remove "/sd/0/work/diary.txt")})
+hylang> (room {(remove "/sd/0/bob/diary.txt")})
 => Error: Unbound Symbol 'remove'
 ```
 
@@ -693,11 +702,11 @@ hylang> ((thaw (read-file "/ram/ann.txt")) :age)
 ```
 
 You could do nearly the same with `repr` and `eval`, but `eval` *runs* what it reads. `thaw` never does. If somebody has written
-`(remove "/sd/0/work")` in the file, `eval` would do it, and `thaw` says this:
+`(remove "/sd/0/bob")` in the file, `eval` would do it, and `thaw` says this:
 
 ```session
-hylang> (thaw "(remove \"/sd/0/work\")")
-=> Error: 'thaw': there's code in it, and no scope to put it in: (remove "/sd/0/work")
+hylang> (thaw "(remove \"/sd/0/bob\")")
+=> Error: 'thaw': there's code in it, and no scope to put it in: (remove "/sd/0/bob")
 ```
 
 Functions can be frozen too, with the names they use. A function is code, so to thaw it you have to say which closed scope it

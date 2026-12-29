@@ -2,9 +2,13 @@
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 25. Manual: Chapter 29, sections 29.1 to 29.3;
 > and Chapter 30, sections 30.1 to 30.7. You need a Hydra, and `stars.s` from Lab 25. If it isn't in `/ram`, copy it
-> back from the SD card with `cp /sd/0/work/stars.s /ram/stars.s`. Work in `/ram`, so type `cd /ram` first.
+> back from your own directory, with `cp /sd/0/bob/stars.s /ram` and your name. Work in `/ram`, so type `cd /ram`
+> first.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat.** In step 5, one of you types `s`. Before each one, the other says what PC
+> and A will be. Swap after every two steps. The debugger is the seat's own, so the other pair's `stars` runs on.
 
 > **BY THE END** of this lab, you can:
 >
@@ -114,7 +118,7 @@ db> c
 
 ### Questions
 
-1. ✎ What's a disassembler for, if you already have an assembler?
+1. ✎ **Alone.** What's a disassembler for, if you already have an assembler?
 
 <div class="write l2"></div>
 
@@ -122,7 +126,7 @@ db> c
 
 <div class="write l2"></div>
 
-3. ✎ What's the difference between `s` and `n` when the next instruction is a `jsr`?
+3. ✎ **Alone.** What's the difference between `s` and `n` when the next instruction is a `jsr`?
 
 <div class="write l2"></div>
 

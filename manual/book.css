@@ -166,15 +166,9 @@ h1.index-title { font: 30pt "Arial Black", Arial, sans-serif; border-bottom: 3pt
 .filler { break-before: page; }                                 /* (build.js: a page before a file that starts on a right-hand page) */
 
 /* ---- Pages to write on, in the Companion and the guide's pages to copy */
-/* Lines to write on: <div class="write l3"></div> is three lines */
-div.write { height: 24pt; margin: 2pt 0 8pt; break-inside: avoid;
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent 23.2pt, #999 23.2pt, #999 24pt); }
-div.write.l2 { height: 48pt; }
-div.write.l3 { height: 72pt; }
-div.write.l4 { height: 96pt; }
-div.write.l5 { height: 120pt; }
-div.write.l6 { height: 144pt; }
-div.write.l8 { height: 192pt; }
+/* Lines to write on: <div class="write l3"></div> is three lines.  build.js puts an <i> in it for each line */
+div.write { margin: 2pt 0 8pt; break-inside: avoid; }
+div.write i { display: block; box-sizing: border-box; height: 24pt; border-bottom: 0.8pt solid #888; }
 /* A box to draw or stick something in: <div class="space s2"></div> */
 div.space { height: 1in; margin: 4pt 0 10pt; border: 0.8pt solid #999; break-inside: avoid; }
 div.space.s2 { height: 2in; }

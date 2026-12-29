@@ -1,7 +1,7 @@
 #!/bin/rc
-# backup - copy everything in /sd/0/work into a directory named after today's date
+# backup - copy everything in /sd/0/bob into a directory named after today's date
 today=`{date}
 dir=/sd/0/backup/$today(1)
 mkdir /sd/0/backup $dir >[2]/dev/null
-cp /sd/0/work/* $dir
+cp /sd/0/bob/* $dir
 echo copied to $dir

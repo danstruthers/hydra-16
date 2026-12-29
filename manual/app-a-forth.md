@@ -543,6 +543,7 @@ For example:
 | `getenv`, `setenv`, `unsetenv` | ( *c-addr u* -- *c-addr2 u2* ), ( *c-addr1 u1 c-addr2 u2* -- ), ( *c-addr u* -- ) | Environment variables |
 | `spawn` | ( *c-addr u* -- *task* ) | Start a program and its arguments (as `run`), not waiting |
 | `sh-out` | ( *c-addr u* -- *c-addr2 u2* ) | A command's output |
+| `sh-open` | ( *c-addr u* -- *task fileid* ) | Start a command line, not waiting: its output is read from the file as it comes |
 | `output-of` | ( *xt* -- *c-addr u* ) | What a word prints |
 | `|` | ( *xt* "line" -- ) | Send what a word prints into a command |
 | `piped` | ( *xt c-addr u* -- ) | The same, with the command in a string |
@@ -745,6 +746,8 @@ Waiting for several things at once: section 20.10.
 | `await-event` | ( *ms source event* -- *data flag* ) | The same, until that event has come (`true`: it has; `false`: it hasn't in time) |
 | `stop-events`, `clear-events` | ( -- ) | End `run-events`; forget everything |
 | `keys`, `ev-press` | ( -- *source* ), ( -- *event* ) | A key's press: its data is what `key` gives |
+| `ev-ready` | ( -- *event* ) | There's something to read from a file, the source: its data is how many bytes (0 at the end) |
+| `ev-buf` | ( -- *c-addr* ) | Those bytes, 128 at most, already read |
 | `ev-note` | ( -- *event* ) | A note's: the source is its number (1: <kbd>CTRL</kbd>-<kbd>C</kbd>) |
 | `ev-error`, `error-event` | ( -- *event* ) | An error in a source's word: its data is the throw code; which event the word was called for |
 | `ev-time` | ( -- *event* ) | What `error-event` gives for a timer's word |

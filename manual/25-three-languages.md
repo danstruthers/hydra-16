@@ -123,11 +123,7 @@ Too small.
 Your guess? 43
 Too small.
 Your guess? 46
-Too big.
-Your guess? 44
-Too small.
-Your guess? 45
-Right! You took 7 guesses.
+Right! You took 5 guesses.
 ```
 
 hylang's version is made of **functions**. `ask` prints the question, reads a line, and gives back its value as a
@@ -180,15 +176,13 @@ Too small.
 Your guess? 75
 Too small.
 Your guess? 88
-Too big.
-Your guess? 81
 Too small.
-Your guess? 84
+Your guess? 95
 Too small.
-Your guess? 86
+Your guess? 98
 Too big.
-Your guess? 85
-Right! You took 7 guesses.
+Your guess? 97
+Right! You took 6 guesses.
 ```
 
 HyForth's version is made of small **words**. Each is built on the ones before, and each passes its values to the

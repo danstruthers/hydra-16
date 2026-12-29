@@ -9,7 +9,8 @@
 //   --split  a PDF of each piece that book.txt's "#! split:" names, in the book's folder split/, instead of the book.
 //            Names after it choose some of them: node manual/build.js companion --split lab05 card*
 //   BOOK   none: the User's and Builder's Manual (manual/, hydra-16-manual.pdf); or a folder of manual/ with a
-//          book.txt of its own: companion (the Student Companion), educator (the Educator's Course Guide)
+//          book.txt of its own: companion (the Student Companion), buildlog (the Team Build Log), educator
+//          (the Educator's Course Guide), reference (the Technical Reference)
 // A book has its own book.txt, title.html and (if it likes) index.txt and book.css (added to manual/book.css); the
 // figures, the samples and the tools are the manual's.  Lines of book.txt that start "#!" set the book up:
 //   #! title: The Hydra-16 Student Companion     (the HTML's title)
@@ -69,6 +70,11 @@ function kindOf(h) {
   if (m) return { kind: 'appendix', num: m[1], title: m[2] };
   return { kind: 'front', num: '', title: h };
 }
+
+// A place to write, <div class="write l3"></div>: a line for each answer line, with a border under it.  (Lines drawn as
+// a background don't print from every program)
+const answerLines = html => html.replace(/<div class="write([^"]*)"><\/div>/g, (m0, c) =>
+  '<div class="write' + c + '">' + '<i></i>'.repeat(/notes-lines/.test(c) ? 25 : +(/\bl(\d+)\b/.exec(c) || [0, 1])[1]) + '</div>');
 
 const MARK = n => '<span class="mk">QQM' + n + 'QQ</span>';
 
@@ -161,7 +167,7 @@ function book(pages, opts = {}) {
     const first = /^#\s+(.*)$/m.exec(src);
     const k = kindOf(first ? first[1].replace(/\s*\{#[^}]*\}\s*$/, '') : f);
     const r = md.render(src, { ids, link: l => /^[a-z0-9-]+\.md(#.*)?$/.test(l) ? l.replace(/^[^#]*\.md/, '') || '#' : l });
-    let html = r.html;
+    let html = answerLines(r.html);
     const name = 'p' + sections.length;
     // The contents: a part, a chapter or appendix and its sections (## headings), each with a mark
     const entry = h => { const n = mark++; html = html.replace('<h' + h.level + ' id="' + h.id + '">', '<h' + h.level + ' id="' + h.id + '">' + (pages ? '' : MARK(n))); return n; };
@@ -225,7 +231,7 @@ function book(pages, opts = {}) {
   for (const s of opts.fill || []) {
     const prev = info[s - 1];
     const filler = prev.kind === 'part' || prev.kind === 'front' ? '<div class="filler"></div>' :
-      '<div class="filler notes"><h3 class="notes-title">Notes</h3><div class="write notes-lines"></div></div>';
+      answerLines('<div class="filler notes"><h3 class="notes-title">Notes</h3><div class="write notes-lines"></div></div>');
     if (s === info.findIndex(x => x.kind === 'part' || x.kind === 'chapter')) afterContents = filler;
     else sections[s - 1] = sections[s - 1].replace(/<\/section>$/, filler + '</section>');
   }

@@ -62,9 +62,9 @@ except those marked *Not in the languages*:
 
 **`NOTIFY`** ($F851). Set this task's note handler (section 28.16), or take it away. *In:* r0 = the note handler, or 0 for none. *(Not in the languages.)*
 
-**`NOTE`** ($F854). Send a note to a task, or to a note group. *In:* A = a task, or NOTE_GROUP | a note group; X = the note (1-31: NOTE_*). *Errors:* E_INVAL, E_SRCH, E_PERM.
+**`NOTE`** ($F854). Send a note to a task, or to a note group. *In:* A = a task, or NOTE_GROUP | a note group; X = the note (1-31: NOTE_\*). *Errors:* E_INVAL, E_SRCH, E_PERM.
 
-**`MODINFO`** ($F857). An entry of the paged ROM's module directory. It gives a module's banks, its type, its name, and its page in its first bank. A small module may share its bank with others, and its page says where its header is. *In:* A = an entry of the module directory (0 on); r0 = a buffer (ME_SIZE bytes). *Out:* the buffer: ME_BANK, ME_BANKS, ME_TYPE (HT_*), ME_FLAGS (HF_*), ME_NAME (11, zero-padded), ME_PAGE. *Errors:* E_NOENT.
+**`MODINFO`** ($F857). An entry of the paged ROM's module directory. It gives a module's banks, its type, its name, and its page in its first bank. A small module may share its bank with others, and its page says where its header is. *In:* A = an entry of the module directory (0 on); r0 = a buffer (ME_SIZE bytes). *Out:* the buffer: ME_BANK, ME_BANKS, ME_TYPE (HT_\*), ME_FLAGS (HF_\*), ME_NAME (11, zero-padded), ME_PAGE. *Errors:* E_NOENT.
 
 **`ENV_GET`** ($F85A). Read an environment variable, of this task or another. *In:* A = a task ($FF: this one); r0 = a variable's name; r1 = a buffer; r2 = its size; r3 = an offset in the value. *Out:* A/X = the value's length from the offset (0 at its end or past it); as much of it as fits, in the buffer. *Errors:* E_NOENT, E_SRCH, E_INVAL, E_NAMETOOLONG.
 
@@ -74,7 +74,7 @@ except those marked *Not in the languages*:
 
 **`ENV_NAME`** ($F863). The name of an environment's variable number X: for listing them all. *In:* A = a task ($FF: this one); X = which variable (0 on); r0 = a buffer (ENV_NAME_MAX + 1 bytes). *Out:* its name in the buffer, zero-terminated; A/X = its value's length. *Errors:* E_NOENT, E_SRCH.
 
-**`TASKREAD`** ($F866). Read another task's arguments, current directory, environment, registers or open files (as `/proc` does). *In:* A = a task ($FF: this one); X = what: TR_ARGS (its arguments: ARGS_MAX bytes), TR_CWD (its current directory: PATH_MAX + 1 bytes), TR_ENV (its environment's first variables, whole, and a 0: ENV_SIZE bytes at most), TR_FRAME (its state and the frame it left as it was switched out: TF_SIZE bytes, TF_*) or TR_ENVAT (part of its environment), or TR_FD (its fd r2: FI_SIZE bytes, FI_*); r0 = a buffer that big; r1 = TR_ENVAT's count (the most it copies); r2 = TR_ENVAT's offset, or TR_FD's fd. *Out:* the bytes in the buffer; A/X = TR_ENVAT's: the environment's bytes in use (its 0 too: it copied as many as there are from r2, r1 at most). *Errors:* E_SRCH, E_INVAL, E_BADF.
+**`TASKREAD`** ($F866). Read another task's arguments, current directory, environment, registers or open files (as `/proc` does). *In:* A = a task ($FF: this one); X = what: TR_ARGS (its arguments: ARGS_MAX bytes), TR_CWD (its current directory: PATH_MAX + 1 bytes), TR_ENV (its environment's first variables, whole, and a 0: ENV_SIZE bytes at most), TR_FRAME (its state and the frame it left as it was switched out: TF_SIZE bytes, TF_\*) or TR_ENVAT (part of its environment), or TR_FD (its fd r2: FI_SIZE bytes, FI_\*); r0 = a buffer that big; r1 = TR_ENVAT's count (the most it copies); r2 = TR_ENVAT's offset, or TR_FD's fd. *Out:* the bytes in the buffer; A/X = TR_ENVAT's: the environment's bytes in use (its 0 too: it copied as many as there are from r2, r1 at most). *Errors:* E_SRCH, E_INVAL, E_BADF.
 
 **`GETPPID`** ($F869). The task that started this one. *Out:* A = this task's parent ($FF: none).
 
@@ -148,7 +148,7 @@ except those marked *Not in the languages*:
 
 **`SEEK`** ($F8CF). Move the place in a file where the next read or write happens. *In:* A = an fd; r0, r1 = an offset (low word, high word: signed); X = from: 0 the start, 1 the offset, 2 the end. *Out:* r0, r1 = the new offset. *Errors:* E_BADF, E_INVAL. *It can wait.*
 
-**`STAT`** ($F8D2). A file's **stat record**: its name, type, length, time and more. *In:* r0 = a path; r1 = a buffer (SR_SIZE bytes). *Out:* the file's stat record in the buffer (SR_*). *Errors:* E_NOENT, E_NODEV, E_NAMETOOLONG, E_MFILE, E_NFILE. *It can wait.*
+**`STAT`** ($F8D2). A file's **stat record**: its name, type, length, time and more. *In:* r0 = a path; r1 = a buffer (SR_SIZE bytes). *Out:* the file's stat record in the buffer (SR_\*). *Errors:* E_NOENT, E_NODEV, E_NAMETOOLONG, E_MFILE, E_NFILE. *It can wait.*
 
 **`FSTAT`** ($F8D5). An open file's stat record. *In:* A = an fd; r0 = a buffer (SR_SIZE bytes). *Out:* the stat record in the buffer. *Errors:* E_BADF. *It can wait.*
 
@@ -183,7 +183,7 @@ except those marked *Not in the languages*:
 
 **`UNMOUNT`** ($F926). Undo a bind or a mount; or, with no old, all of them: an empty namespace of the task's own. *In:* r0 = new, or 0; r1 = old, or 0. *Errors:* E_NOENT, E_INVAL, E_NSFULL, E_NAMETOOLONG. *It can wait.*
 
-**`NSINFO`** ($F929). An entry of a task's namespace: what's bound or mounted where (as `ns` shows). *In:* A = a task ($FF: this one); X = which entry of its namespace (0 on); r0 = a buffer (NI_SIZE bytes). *Out:* the entry in the buffer (NI_*): its mount point, its device letter and spec, the path in that device, its flags (MCREATE) and its place among the union's members. *Errors:* E_RANGE, E_SRCH.
+**`NSINFO`** ($F929). An entry of a task's namespace: what's bound or mounted where (as `ns` shows). *In:* A = a task ($FF: this one); X = which entry of its namespace (0 on); r0 = a buffer (NI_SIZE bytes). *Out:* the entry in the buffer (NI_\*): its mount point, its device letter and spec, the path in that device, its flags (MCREATE) and its place among the union's members. *Errors:* E_RANGE, E_SRCH.
 
 
 ## K.6 The console
@@ -220,7 +220,7 @@ except those marked *Not in the languages*:
 
 **`SRV_REGISTER`** ($F9BF). A driver: serve a device letter, so the requests for its files come to this task. *In:* A = a device letter (printable; not #). *Errors:* E_INVAL, E_EXIST, E_NOMEM. *(Not in the languages.)*
 
-**`SRV_TAKE`** ($F9C2). A driver: take the request being served. *Out:* A = the request (R_*); Y = the client; the request block in TASK_INBOX, and (R_OPEN, R_CREATE, R_REMOVE) the name in TASK_PATH. *(Not in the languages.)*
+**`SRV_TAKE`** ($F9C2). A driver: take the request being served. *Out:* A = the request (R_\*); Y = the client; the request block in TASK_INBOX, and (R_OPEN, R_CREATE, R_REMOVE) the name in TASK_PATH. *(Not in the languages.)*
 
 **`SRV_REPLY`** ($F9C5). A driver: answer the request being served. *In:* TASK_INBOX's RQ_FID, RQ_DONE, RQ_PERM, RQ_EVENT: what the request returns; A, C: the answer. *Out:* A and C kept. *(Not in the languages.)*
 

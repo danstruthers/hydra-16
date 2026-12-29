@@ -3,7 +3,10 @@
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 8, sections 8.1 to 8.10. You
 > need a Hydra at its prompt. Type `rc` first, because this lab is typed at rc's `%` prompt. Type `exit` to go back.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat.** Each seat has its own shell, its own variables and its own `/ram`. So both
+> pairs can use the same names, and neither can spoil the other's work.
 
 > **BY THE END** of this lab, you can:
 >
@@ -91,12 +94,12 @@
 
 ### Questions
 
-1. ✎ The Hydra has two shells in one. How does it decide whether a line is for HyForth or for rc? How can you make
-   sure a line goes to rc?
+1. ✎ **Alone.** The Hydra has two shells in one. How does it decide whether a line is for HyForth or for rc? How can
+   you make sure a line goes to rc?
 
 <div class="write l2"></div>
 
-2. ✎ What's the difference between `echo $pets` and `echo '$pets'`? When would you want quotes?
+2. ✎ **Alone.** What's the difference between `echo $pets` and `echo '$pets'`? When would you want quotes?
 
 <div class="write l2"></div>
 

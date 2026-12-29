@@ -3,7 +3,11 @@
 > **THIS LAB:** One lesson, and a second for the extra steps, after Labs 1 and 15. Manual: Chapter 27. You need a
 > pencil, the manual, and Appendix D. You don't need a Hydra. In this lab, *you* are the processor.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** This lab is on paper. In step 3, *be* the processor. One of you is A, one is X, and one is the flag
+> Z. Each holds a slip of paper with a number on it. The fourth is the PC, and reads out each instruction. Change
+> places for step 4. In a team of three, the PC looks after Z too.
 
 > **BY THE END** of this lab, you can:
 >
@@ -98,11 +102,11 @@ loop:   clc
 
 <div class="write l2"></div>
 
-2. ✎ What does the program counter do? What changes it, besides just going on to the next instruction?
+2. ✎ **Alone.** What does the program counter do? What changes it, besides just going on to the next instruction?
 
 <div class="write l2"></div>
 
-3. ✎ `lda #$41` and `lda $41` differ by one character. What's the difference in what they do?
+3. ✎ **Alone.** `lda #$41` and `lda $41` differ by one character. What's the difference in what they do?
 
 <div class="write l2"></div>
 
@@ -110,7 +114,7 @@ loop:   clc
 
 <div class="write l2"></div>
 
-5. ✎ What's the zero page? Why do programs like to keep their variables there?
+5. ✎ **Extra.** What's the zero page? Why do programs like to keep their variables there?
 
 <div class="write l2"></div>
 

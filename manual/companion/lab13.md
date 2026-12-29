@@ -4,7 +4,11 @@
 > You need a Hydra with a Vera X. The web emulator has one unless it's been turned off in Setup. For the terminal
 > emulator, start it with `--vera --view`.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** There's one Vera X screen, so only one seat draws at a time. One pair types at the PC. The other
+> pair watches the screen, and sketches what each line will draw *before* it's typed. Swap pairs at step 4. In the
+> second lesson, each pair plans a house, and the pairs take turns to draw.
 
 > **BY THE END** of this lab, you can:
 >
@@ -29,7 +33,7 @@
    screen's `draw` file.
 
    The screen has a shell of its own, and its text would be in front of your picture, so the first line hides it.
-   Nobody can see what they type there while it's hidden, so tell whoever is using the screen. When you've finished,
+   Nobody can see what they type there while it's hidden, so tell whoever is sitting there. When you've finished,
    `echo text on >/dev/vid/ctl` brings the text back. (If you're typing at the screen's own keyboard, leave the first
    line out, and type `clear` first.)
 
@@ -98,8 +102,8 @@ d pen 14
 
 <div class="write"></div>
 
-3. ✎ `bitmap 320 8` means 320 dots across, and 8 bits for each dot. How many colours can 8 bits choose between?
-   How many could 4 bits?
+3. ✎ **Alone.** `bitmap 320 8` means 320 dots across, and 8 bits for each dot. How many colours can 8 bits choose
+   between? How many could 4 bits?
 
 <div class="write l2"></div>
 
@@ -107,7 +111,7 @@ d pen 14
 
 <div class="write"></div>
 
-5. ✎ The picture is drawn by writing text to a file. What does that make easy that a special drawing program
+5. ✎ **Alone.** The picture is drawn by writing text to a file. What does that make easy that a special drawing program
    wouldn't?
 
 <div class="write l2"></div>

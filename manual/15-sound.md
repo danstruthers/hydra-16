@@ -139,8 +139,8 @@ them. A command written to `sndctl` gets the error `busy`, and `play` says `chan
 `/dev/snd` is dropped, with no error. A claim belongs to the program that made it. It ends when the program releases
 the channels, or closes its last sound file. So a claim made with `echo` ends straight away, when `echo` ends!
 
-The two seats of a shared Hydra have the same chip between them. While a song plays at one, the other can't play its own.
-So say so before you play something, and take turns (section 6.12).
+The two seats of a shared Hydra have the same chip between them. If both use the same channels, one of them gets
+`busy`. So share the channels out, say 0 to 3 for the screen and 4 to 7 for the PC, or take turns (section 6.12).
 
 ## 15.4 Patches and drums
 

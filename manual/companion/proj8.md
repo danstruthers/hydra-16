@@ -5,25 +5,34 @@
 > `INKEY$`, which reads a key without waiting for one. You'll use `LOCATE`, which puts the cursor anywhere on the
 > screen, and `TIMER` and `RND`. And you'll write a SUB that shares the main program's variables.
 
-<p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
 ### Your plan
 
 | Lesson | By the end of it | ☐ |
 |---|---|---|
-| 1 | `catch.bas` is typed in and plays. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
+| 1 | `catch.bas` is typed in and plays. You've answered "Understand it first" | ☐ |
 | 2 | Four changes work, and someone else has played it without your help. "1 star" is a good first change | ☐ |
 
-Keep your work in `/sd/0/work`, or in your own directory if you share a Hydra. End each lesson with Card 10's steps. On
-the web emulator, that's **Save card**, and **Load…** next time (section 2.1). Missed a lesson? Your files are where
-you left them. Carry on from the first milestone you haven't ticked.
+### Who does what
+
+Four parts, and each is a `SUB` or two. The main loop calls them. Agree which variables the parts share, because
+every `SUB` that uses them needs the same `SHARED` line. Two people play and test while the other two write. Then
+swap.
+
+| The part | Owner | Tester | Works on |
+|---|---|---|---|
+| The player: the basket, and the keys that move it | | | |
+| What falls: the stars, and the `+` | | | |
+| The score: the lives, the levels and the best score | | | |
+| The look and the sound: colours, notes and messages | | | |
 
 ### The starting point
 
 Stars fall from the top of the screen, one at a time. Move your basket, `\_/`, under each one. <kbd>J</kbd> moves it
 left and <kbd>L</kbd> moves it right. Catch a star and you score. Miss three, and the game's over. Each star falls a
-little faster than the one before. Type this into `/sd/0/work/catch.bas` with `edit`, and play it with
-`basic /sd/0/work/catch.bas`.
+little faster than the one before. In your own directory, type this into `catch.bas` with `edit`, and play it
+with `basic catch.bas`.
 
 <!-- listing samples/catch.bas -->
 
@@ -114,8 +123,8 @@ Score: 4    Lives: 2
 
 ### Make it yours
 
-Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own. Write it in the last row.
+Between you, make at least four of these, and at least one each. One should be your own idea. Tick each one when it
+works, and write its owner's initials beside it.
 
 | ☐ | Change |
 |---|---|
@@ -138,7 +147,7 @@ an idea of your own. Write it in the last row.
 | ☐ | Someone else has played it, without your help, and found the keys from the screen |
 | ☐ | Nothing is left on the screen that shouldn't be there, such as trails of stars or bits of old baskets |
 | ☐ | The program has comments, and its loops and SUB are indented |
-| ☐ | It's saved in `/sd/0/work` |
+| ☐ | The team's copy is in `/sd/0/team`, and each part is in its owner's directory |
 
 ✎ What was the hardest bug, and how did you find it?
 
@@ -148,15 +157,14 @@ an idea of your own. Write it in the last row.
 
 ### How it's marked
 
-Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+"How Projects Work", at the start of the projects, has the four rows in full. In each column, circle the number that
+you think fits.
 
-| | 4 | 3 | 2 | 1 |
-|---|---|---|---|---|
-| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
-| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
-| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
-| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
+| It works (the team) | Your own part | It can be read | You can explain it |
+|---|---|---|---|
+| 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
 > **CHALLENGE:** ★ With a Vera X, move the game to the bitmap, as in section 24.6. Draw the stars with `CIRCLE` and
 > the basket with `LINE`, in colour. Or make a different game of your own with the same parts. It needs a key read
-> without waiting, a timer, a score, and a SUB for each thing that's drawn.
+> without waiting, a timer, a score, and a SUB for each thing that's drawn. For ideas, play and read
+> `/sd/0/sample/events/snake.bas`.
