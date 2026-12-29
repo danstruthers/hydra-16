@@ -504,7 +504,7 @@ hylang> (setenv "colour" "blue")
 hylang> (env "colour")
 => "blue"
 hylang> (date)
-=> "2000-01-01 00:00:08"
+=> "2026-10-12 09:41:25"
 hylang> (tick-rate)
 => 200
 hylang> (platform)
@@ -512,7 +512,7 @@ hylang> (platform)
 hylang> (hex (peek-word 65532) 4)
 => "F000"
 hylang> (sys-getpid)
-=> 2
+=> 3
 ```
 
 ## B.12 Stopped runs, closed scopes, and values as text

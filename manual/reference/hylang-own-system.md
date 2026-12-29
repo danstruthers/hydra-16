@@ -171,7 +171,7 @@ its directory in `/proc`.
 
 ```session
 hylang> (pid)
-=> 2
+=> 3
 hylang> ((task-info (pid)) :name)
 => "hylang"
 ```
@@ -513,7 +513,7 @@ hylang> (errstr 32)
 hylang> ((task-info 0) :name)
 => "kernel"
 hylang> (map (fn {p} {p :name}) (ps))
-=> {"kernel" "forth" "hylang" "cons" "snd" "kdev" "storage"}
+=> {"kernel" "forth" "forth" "hylang" "cons" "cons" "vid" "snd" "kdev" "storage"}
 hylang> (map (fn {m} {m :name}) (filter (fn {m} {== (m :type) :driver}) (mods)))
 => {"cons" "storage" "kdev" "snd" "vid"}
 hylang> (free)
@@ -982,7 +982,7 @@ Chapter 3 of this book; `error-code`, `errstr`.
 
 ```session
 hylang> (sys-getpid)
-=> 2
+=> 3
 hylang> (sys :getppid)
 => 1
 hylang> (def {fd} (sys-open "/rom/lib/shell" 0))

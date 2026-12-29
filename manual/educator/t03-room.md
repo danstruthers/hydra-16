@@ -39,12 +39,16 @@ account and no plug-in. Any browser of the last few years will run it straight f
 
 ### Making the students' Hydras match the book
 
-As it comes, the web emulator's Hydra has a Vera X video card, and its time chip is set to the computer's time. The
-manual's Hydra has no Vera X, and its time chip isn't set, as the manual's section "This book's Hydra" says. The
-differences are small. The serial console shows fewer start-up lines, because the rest are on the Vera X's screen, and
-its prompt comes only when you press <kbd>RETURN</kbd> there. The date is today's, and `ps` lists three more tasks.
-For Labs 12 and 13 you want the Vera X. For the rest it doesn't matter. Either tell the class to expect the
-differences, or have them clear the two boxes in **Setup…** once.
+As it comes, the web emulator is the manual's Hydra: a 2.0A board, three RAM modules, a Vera X with its keyboard and
+mouse, and a clock that's set. Only the date is different, because it's today's. So leave **Setup…** alone, except where
+a lab uses it.
+
+Tell the class one thing at the start. The Vera X's screen is the main console, and the serial console says `press Enter
+for a shell` and waits. The labs are typed at the serial console, so click in it, and press <kbd>RETURN</kbd>. When
+a lab wants something typed on the Vera X's screen, it says so.
+
+A real Hydra whose Vera X isn't in yet is a little different. Its prompt comes by itself, and `ps` lists three fewer
+tasks. The manual's section "This book's Hydra" lists what else changes.
 
 ### Giving every student the same starting card
 

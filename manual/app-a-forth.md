@@ -428,7 +428,7 @@ For example:
 /> form . .
 80 24
 /> time&date . . . . . .
-2000 1 1 0 0 4
+2026 10 12 9 41 22
 /> : colours ( -- ) red color ." red " green bright color ." bright green " plain cr ;
 /> colours
 red bright green
@@ -552,7 +552,7 @@ For example:
 
 ```session
 /> s" date" sh-out type
-2000-01-01 00:00:03
+2026-10-12 09:41:21
 /> s" colour" s" blue" setenv
 /> s" colour" getenv type cr
 blue
@@ -707,9 +707,9 @@ For example:
 8
 /> lib random
 /> 6 random 1+ .
-5
-/> 6 random 1+ .
 6
+/> 6 random 1+ .
+1
 ```
 
 ## A.17 The device libraries

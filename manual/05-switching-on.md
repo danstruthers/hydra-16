@@ -139,7 +139,7 @@ Start the terminal program first, and then switch on the Hydra. The power light 
 the Hydra starts to talk. This is a Hydra with no Vera X. If yours has one, the terminal shows less, and that isn't a
 fault: "With a Vera X", below, has both of its screens.
 
-<!-- session --boot
+<!-- session --boot --no-vera --no-rtc
 -->
 
 ```session
@@ -233,6 +233,9 @@ shows its prompt without waiting (section 16.2).
 ## 5.4 Is it all there?
 
 Type `date` and press <kbd>RETURN</kbd>. If the Hydra answers, its keyboard side works too:
+
+<!-- session --no-vera --no-rtc
+-->
 
 ```session
 /> date
@@ -374,7 +377,7 @@ HydraOS has a **hardware test** that checks each part of the Hydra in turn. Ther
 
 The test shows a menu. Press <kbd>A</kbd> to run all its quick tests:
 
-<!-- session-script --cycles 1500
+<!-- session-script --no-vera --no-rtc --cycles 1500
 hwtest
 !quiet
 !raw A
@@ -425,6 +428,9 @@ The `BIOS ROM` line shows how many pages its chip has. The `CPU clock` line show
 expansion slot 0's. The `I2C bus` line finds the time chip, U22. There, `stopped` means its clock hasn't been set
 yet, and that isn't a fault. On a 1.8D board, the `CPU clock` line shows 3.58 MHz alone, and there's no time chip to
 find.
+
+With a Vera X and its keyboard, two lines are different, and they're right too. The `I2C bus` line finds the keyboard's
+chip as well, at 42. The `slot cards` line says `cards at 0A 0B`. Once you've set the clock, `stopped` becomes `running`.
 
 A test that fails says what it found, and that tells you where to look. To leave the hardware test, press
 <kbd>R</kbd>, and the Hydra starts again. The test uses all of the Hydra's memory, so anything in memory is lost.

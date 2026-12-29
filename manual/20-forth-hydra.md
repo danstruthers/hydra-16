@@ -93,7 +93,7 @@ ls: /nothing: not found
 /> s" /bin/echo hi there" run drop
 hi there
 /> s" date" sh-out type
-2000-01-01 00:00:05
+2026-10-12 09:41:23
 /> : hi ." Hello" cr ." there" cr ;
 /> ' hi | wc -l
       2

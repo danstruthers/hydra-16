@@ -113,27 +113,32 @@ It was always the same Hydra:
 |---|---|
 | Memory | Three RAM modules, as on one memory card, so `free` shows 384 KB for each task |
 | SD card | HydraOS's sample card, in the first reader: `/sd/0` |
-| Time chip | Not set yet, so its clock starts at midnight on January 1, 2000 each time it's switched on |
-| Vera X video card | None, except in Chapter 16 and where an example says it has one |
+| Time chip | Set, so `date` shows the right date. The examples were made at 9:41 on October 12, 2026 |
+| Vera X video card | One, in slot 0, with its keyboard and mouse |
 | Board | Revision 2.0A, at its full speed, 7.16 MHz |
+
+The examples were typed at the serial terminal, unless one says that it was typed at the Vera X's own screen. Chapter 5
+is different, because it's about switching on a new Hydra. There, the Vera X isn't in yet, and the clock isn't set.
 
 Your Hydra may not be the same, and then a few of its answers won't be the same either. That's not a mistake.
 Here's what to expect:
 
 | Your Hydra | What's different from the book |
 |---|---|
-| **The web emulator**, as it comes | It has a Vera X with a keyboard and mouse, and its time chip is set to your computer's time. Most of the start-up messages are on the Vera X's screen. The serial console shows only the first few, and then `press Enter for a shell`. Press <kbd>RETURN</kbd> there for its prompt. `date` shows today's date. `ps` lists three more tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. |
-| **The terminal emulator**, as it comes | Its time chip is set to your computer's time, so `date` shows today's date. |
+| Any Hydra with a Vera X and its keyboard | The serial terminal shows only the first few start-up messages, and then `press Enter for a shell`. Press <kbd>RETURN</kbd> there for its prompt. The rest of the messages are on the Vera X's screen. |
+| **The web emulator**, as it comes | Nothing but the date. Its time chip is set to your computer's time, so `date` shows today's. |
+| **The terminal emulator**, as it comes | It has no Vera X (see the next row), and `date` shows today's date. |
+| **A Hydra with no Vera X** | The serial terminal's prompt comes by itself. `ps` lists three fewer tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. So a program you start is task 2 where the book has 3. |
 | **A real Hydra** with more memory cards | Each card adds four RAM modules. With two cards, `free` shows 896 KB for each task. |
-| **A real Hydra** whose clock is set | Its time chip keeps the date and time, even while it's switched off, so `date` shows today's date. |
+| **A real Hydra** whose clock isn't set | Its clock starts at midnight on January 1, 2000 each time it's switched on. Chapter 11 shows how to set it, under `date`. |
 | **A 1.8D board** | It runs at 3.58 MHz, so the times that programs measure are about twice as long. It has no time chip, so its clock starts at midnight on January 1, 2000 each time. The hardware test's lines for the kernel ROM, the clock and the I²C bus are a little different. |
 | **A 1.8C board** | The same as a 1.8D board. Appendix I.6 lists what to know about it. |
 | **A real Hydra** with no SD card reader | There's no `/sd/0`. Read section 6.7 before you save anything. |
 | Any Hydra | The numbers that count time are never quite the same twice. These are the `CPU` column of `ps`, and the seconds of `date`. |
 
-You can make an emulator into this book's Hydra exactly. In the web emulator, press **Setup…**, clear the boxes for
-the Vera X card and the clock chip, and press **Power cycle with these**. Start the terminal emulator with
-`--rtc unset` (section 2.4). You don't have to do this, though. Nothing in this book depends on it.
+You can make an emulator into this book's Hydra. The web emulator is one already. Start the terminal emulator with
+`--vera --smc --view` (section 2.4). You don't have to do this, though. Only Chapter 16, and the parts of others that
+draw pictures, need the Vera X.
 
 If your Hydra's answer is different in some other way, check that you typed exactly what the book shows. Spaces
 matter!

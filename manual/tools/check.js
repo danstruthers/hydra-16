@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // check.js - the book's examples held against the Hydra: each ```session block run again in the emulator
-// (capture.js) and compared with what the book says; --fix puts what the Hydra printed in the book's place.
+// (capture.js, on the books' standard Hydra) and compared with what the book says; --fix puts what the Hydra printed in the book's place.
 //
 // Usage: node manual/tools/check.js [--fix] [--list] [-j N] [FILE.md[:LINE] ...]   (no files: book.txt's chapters)
 //   -j N: N blocks at a time, each process a machine of its own (default: the PC's threads but two; 1: here)
 //   A block's lines after a prompt are typed, one by one; the rest is what the Hydra printed.  An HTML comment just
 //   before the block (no blank line in it) can say more:
-//     <!-- session OPTIONS            capture.js's options for it (--board 1.8D --boot --modules 1 --rtc ...); and its lines
+//     <!-- session OPTIONS            capture.js's options for it (--board 1.8D --boot --modules 1 --no-vera ...); and its lines
 //     setup line ...                  typed first, unseen: their part of the transcript isn't the block's
 //     -->
 //     <!-- session-script OPTIONS     the whole of what's typed (capture.js's script: !raw, !wait ...), the block
@@ -124,7 +124,7 @@ function parts(lines, prompts) {
 
 // Run a block.  OUT: { got: its lines, stuck: undefined, or the last line of one that didn't get back to a prompt }
 function run(b) {
-  const o = { boot: false, vera: false, smc: false, rtc: false, modules: 3, sd: true, cycles: 4000, raw: false, file: '-' };
+  const o = { boot: false, vera: true, smc: true, rtc: true, modules: 3, sd: true, cycles: 4000, raw: false, file: '-' };
   // A block typed at rc's prompt starts rc first (unless its setup does)
   if (!b.script && b.lines.length && b.lines[0].startsWith('% ') && !b.setup.some(l => /^rc\b/.test(l))) b.setup = ['rc'].concat(b.setup);
   // (and one typed at hylang's, hylang)

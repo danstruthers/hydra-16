@@ -128,10 +128,10 @@ names only spelling has the idea. One who also names capitals, or a missing path
 **Open with** the terminal emulator at the projector, and <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd>: every task and
 what it's doing, live. Or with `top` on any Hydra.
 
-**Watch for** the task numbers in step 4. The number to kill is whatever *their* `ps` shows for `sleep`. It's 2 on the
-manual's Hydra. On one with a Vera X, task 2 may be the other console's shell. Killing that does no lasting harm: the
-kernel starts `init` again, and `init` becomes a new shell. But whoever was typing there loses the words they'd
-defined. If you have a Vera X, show it once at the front, on your own Hydra, and ask why another shell came.
+**Watch for** the task numbers in step 4. The number to kill is whatever *their* `ps` shows for `sleep`. It's 3 on the
+manual's Hydra, where tasks 1 and 2 are the two consoles' shells. Killing the other console's shell does no lasting harm:
+the kernel starts `init` again, and `init` becomes a new shell. But whoever was typing there loses the words they'd
+defined. Show it once at the front, on your own Hydra, and ask why another shell came.
 
 The reading, Chapter 7, is the hardest in Part Two. Don't set section 7.4 for everyone. The lab and its questions
 need only 7.1 to 7.3 and 7.5.
@@ -161,9 +161,8 @@ second (step 6). And `ps` listed only a few tasks, not sixteen, most of them idl
 * The backquote in `` `{date} ``. It's the key at the top left of most keyboards, and half the class will type
   an apostrophe.
 * **The limit on pipes,** in the manual's section 8.7. Each program in a pipeline is a task, and there are sixteen
-  tasks for everything. That leaves nine on the manual's Hydra, and six on one with a Vera X and a shell at each
-  console. One program more gets `no free task`. Nothing breaks: the rest of the
-  line runs without it, and the answer is wrong or missing. It's a good moment to run `ps` and count.
+  tasks for everything. That leaves six on the manual's Hydra, with a shell at each console, and nine on one with
+  no Vera X. One program more gets `no free task`. Nothing breaks: the rest of the line runs without it, and the answer is wrong or missing. It's a good moment to run `ps` and count.
 
 **Close with** "what's the difference between `>` and `|`?"
 
@@ -231,7 +230,8 @@ columns first.
 **Close with** "you have two windows. How many shells are running? How many tasks?"
 
 **Exit ticket:** "You have two windows. How many shells are running? How could you check?" The answer: two, one in
-each window. `ps` shows a `forth` task for each. On the manual's Hydra that makes seven tasks:
+each window. `ps` shows a `forth` task for each. On the manual's Hydra it shows a third, for the Vera X's screen, which
+has a window and a shell of its own. That makes ten tasks:
 
 <!-- session
 new-window
@@ -240,13 +240,16 @@ new-window
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.1     0  kernel
+   0  ready   -         18.8     0  kernel
    1  event   -          0.2     1  forth
-   3  ready   -          0.1     3  forth
-  12  event   -          0.2    12  cons
+   2  event   -          0.1     2  forth
+   4  ready   -          0.1     4  forth
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.1    11  cons
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  idle    -          0.1    14  kdev
-  15  idle    -          1.3    15  storage
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          2.0    15  storage
 ```
 
 ### Lab 9. A Command Hunt

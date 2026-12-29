@@ -99,7 +99,7 @@ Total:  $1,234.50
 
 ```session
 > PRINT SHELL$("date")
-2000-01-01 00:00:04
+2026-10-12 09:41:21
 > PRINT ENV$("path")
 . /bin
 ```

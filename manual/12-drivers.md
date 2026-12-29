@@ -32,7 +32,7 @@ any language. You can even use a device from the shell, with nothing but `cat` a
 
 ```session
 /> cat /dev/time
-2000-01-01 00:00:03
+2026-10-12 09:41:21
 ```
 
 ## 12.2 Drivers are servers

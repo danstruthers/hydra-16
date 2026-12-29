@@ -118,7 +118,7 @@ is on, and which channels are claimed:
 ```session
 /> cat /dev/sndctl
 volume 100
-channels 8
+channels 24
 fmswap on
 claimed
 ```
@@ -363,7 +363,7 @@ echo 'C x35 4 x38 4 x35 4 x38 4 x35 4 x38 4 x35 4 x38 4' >>/ram/tune.mml
 ```session
 /> play -o /ram/tune.mml /ram/tune.zsm
 /> ls -l /ram/tune.zsm
---rw-rw-rw- fr      703 2000-01-01 00:00 /ram/tune.zsm
+--rw-rw-rw- fr      703 2026-10-12 09:41 /ram/tune.zsm
 ```
 
 While a song plays, `play` claims the channels it uses, so other programs can't spoil it. The SD card that comes

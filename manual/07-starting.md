@@ -288,10 +288,12 @@ init does everything needed to make the Hydra ready for you:
 | Task | Driver | What it looks after |
 |---|---|---|
 | D | `snd` | The sound chips: the YM2151, and the Vera X's |
-| C | `cons` | The serial port's **console**: the serial port, its windows, and `/pc` |
+| C | `vid` | The Vera X's screen: its text and pictures |
+| B | `cons` | The serial port's **console**: the serial port, its windows, and `/pc` |
+| A | `cons` | The Vera X's console: its windows, and what's typed on its keyboard |
 
-   With a Vera X there are two more. `vid`, the screen's driver, takes task C. A second `cons`, for the screen, is in
-   task A, and the serial port's is then in B. With no Vera X, those two find nothing to look after, and end.
+   With no Vera X, `vid` and the second `cons` find nothing to look after, and end. The serial port's `cons` is then in
+   task C.
 
 4. It opens window 0 of the console. Its output now goes there.
 5. It sets up the console's **windows** from `/lib/windows` (Chapter 10).
@@ -300,12 +302,14 @@ init does everything needed to make the Hydra ready for you:
 ```text
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 0000BC kernel
-1 01 00 FF 00001C init
-C 08 01 FF 000030 cons
-D 04 01 FF 000005 snd
-E 04 01 FF 000023 kdev
-F 04 01 FF 0000EF storage
+0 01 00 FF 000050 kernel
+1 01 00 FF 000015 init
+A 06 01 FF 00002E cons
+B 08 01 FF 00000E cons
+C 04 01 FF 000014 vid
+D 04 01 FF 000002 snd
+E 06 03 FF 00000E kdev
+F 04 01 FF 00006F storage
 ```
 
 The columns are all in hex:
@@ -319,7 +323,9 @@ The columns are all in hex:
 | `CPU` | How much of the processor's time it has had, in ticks (200 a second) |
 | `NAME` | The program running in it |
 
-`cons` is waiting for news of its own, which is a key from you. The other drivers are waiting for work.
+The serial port's `cons`, in task B, is waiting for news of its own, which is a key from you. The screen's `cons` and
+`kdev` are asleep, but only for a moment. They wake many times a second. One looks at the time, for the clock at the
+top of the screen, and the other looks at the Vera X's keyboard and mouse. The other drivers are waiting for work.
 
 7. It runs a small program, **hello**, and waits for it to end. hello greets its arguments, `from init`, and ends
    with the code 7 and the message `bye`. It's a quick check that programs can start, run and end:
@@ -375,20 +381,25 @@ The `ps` command lists the tasks. It's friendlier than init's table, and shows t
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.2     0  kernel
+   0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth
-  12  event   -          0.2    12  cons
+   2  event   -          0.1     2  forth
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.0    11  cons
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
-  15  idle    -          0.9    15  storage
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.5    15  storage
 ```
 
-You can see the kernel (task 0), the shell, and the four drivers in tasks 12 to 15 (C to F). The shell is `forth`,
-in task 1, where init was. `ps` itself isn't there, because it didn't need a task of its own. A command like this
-one runs inside the shell's own task. That's why `forth` is `ready`: it was running `ps`.
+You can see the kernel (task 0), two shells, and the six drivers in tasks 10 to 15 (A to F). Each shell is a `forth`.
+Task 1, where init was, is the terminal's. Task 2 is the shell on the Vera X's screen, which is waiting for somebody
+to type there. `ps` itself isn't there, because it didn't need a task of its own. A command like this one runs inside
+the shell's own task. That's why task 1's `forth` is `ready`: it was running `ps`. Type `ps` on the Vera X's screen,
+and it's task 2 that's `ready`.
 
 Most of the commands work that way. Each one stays loaded in the shell's memory, so it starts at once the next time
-you type it. That leaves ten tasks free for your programs and for more windows. The `cpu` column is in seconds.
+you type it. That leaves seven tasks free for your programs and for more windows. The `cpu` column is in seconds.
 
 The `group` column is each task's **note group**. A **note** is a short message that HydraOS, or another task,
 sends to a task. <kbd>CTRL</kbd>-<kbd>C</kbd> is one. It sends the note `interrupt` to every task in the group of

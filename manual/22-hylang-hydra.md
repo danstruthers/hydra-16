@@ -100,7 +100,7 @@ one that does (section 22.9).
 
 ```session
 hylang> (sh-out "date")
-=> "2000-01-01 00:00:04\n"
+=> "2026-10-12 09:41:22\n"
 hylang> (run "echo" "hi" "there")
 hi there
 => 0
@@ -131,7 +131,7 @@ hylang> (env "path")
 
 ```session
 hylang> (date-parts)
-=> <hash>{{:year 2000} {:month 1} {:day 1} {:hour 0} {:minute 0} {:second 4} {:weekday 6}}
+=> <hash>{{:year 2026} {:month 10} {:day 12} {:hour 9} {:minute 41} {:second 21} {:weekday 1}}
 hylang> (free)
 => <hash>{{:ram 384} {:shared 1024} {:used 512} {:free 512} {:segments 1}}
 ```
@@ -142,9 +142,9 @@ list. `(sys :name ...)` does the same.
 
 ```session
 hylang> (sys-getpid)
-=> 2
+=> 3
 hylang> (sys :ticks)
-=> 967
+=> 4515
 ```
 
 ## 22.5 The devices
@@ -457,9 +457,9 @@ cat /dev/ask/time
 new
 time
 /ram> cat /dev/ask/time
-It is 2000-01-01 00:00:16
+It is 2026-10-12 09:41:34
 /ram> cat /dev/ask/time
-It is 2000-01-01 00:00:22
+It is 2026-10-12 09:41:40
 ```
 
 (Give hylang a few seconds to start before you look.) Your function gets a string, the question. `cat` only reads, so its

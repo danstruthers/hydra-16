@@ -242,9 +242,9 @@ Shows the date and time. With `-n`, it shows the time as the number of seconds s
 
 ```session
 /> date
-2000-01-01 00:00:03
+2026-10-12 09:41:21
 /> date -n
-3
+845113281
 ```
 
 To set the clock, write the date and time to `/dev/time`, in the same form:
@@ -283,7 +283,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 disk  kind   size        free        label
 0     sdhc   16380 KB    13080 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
@@ -814,7 +814,7 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 disk  kind   size        free        label
 0     sdhc   16380 KB    13080 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
 
@@ -966,12 +966,15 @@ list.
 ```session
 /> ps -a
 task  state   parent     cpu group  name
-   0  ready   -          1.3     0  kernel
+   0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth -l
-  12  event   -          0.2    12  cons serial
+   2  event   -          0.1     2  forth -l
+  10  sleep   -          0.3    10  cons screen
+  11  event   -          0.0    11  cons serial
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
-  15  idle    -          0.9    15  storage
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.5    15  storage
 ```
 
 | State | Means |
@@ -1197,10 +1200,10 @@ If the driver can't be started, `start` says why:
 /> start snd
 start: snd: already exists
 /> start vid
-start: vid: no such device
+start: vid: busy
 ```
 
-The sound driver is running already, and this Hydra has no Vera X for `vid` to look after.
+Both drivers are running already. On a Hydra with no Vera X, `start vid` says `no such device`.
 
 ## surf: the grid's pages, with pictures
 
@@ -1212,11 +1215,11 @@ Shows the grid's pages on the Vera X's screen, with their pictures, and lets you
 same as `textsurf`, below. The `m` key changes to big letters, and back. Chapter 26 is about the grid.
 `surf /sd/0/pages/gallery` shows a gallery of pictures.
 
-It needs a Vera X, and it must be started on the Vera X's own screen. Without one, it says so:
+It needs a Vera X, and it must be started on the Vera X's own screen. If you type it at the serial terminal, it says so:
 
 ```session
 /> surf
-surf: there's no Vera X: textsurf shows the grid on any terminal
+surf: this isn't the Vera X's screen: run it there, or textsurf here
 ```
 
 ## tail: the last lines
@@ -1391,7 +1394,7 @@ Makes each file, empty, if it isn't there. If it is there, `touch` sets its time
 ```session
 /> touch /ram/empty
 /> ls -l /ram/empty
---rw-rw-rw- fr        0 2000-01-01 00:00 /ram/empty
+--rw-rw-rw- fr        0 2026-10-12 09:41 /ram/empty
 ```
 
 ## uniq: remove repeats

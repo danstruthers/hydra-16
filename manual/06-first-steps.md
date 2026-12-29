@@ -7,6 +7,9 @@ PC (Chapter 2). Either way, it's showing you this, and waiting:
 />
 ```
 
+If you see `press Enter for a shell` instead, press <kbd>RETURN</kbd>, and the `/>` comes. A Hydra with a Vera X and its
+keyboard does that, because its main console is the Vera X's screen.
+
 This chapter is your first hour with it. There's almost no theory here, just things to type. The chapters after
 this one explain *why* it all works. This one makes sure you can find your way around, fix a mistake, save your work
 and get out of trouble.
@@ -34,14 +37,14 @@ Type `date` and press <kbd>RETURN</kbd>:
 
 ```session
 /> date
-2000-01-01 00:00:03
+2026-10-12 09:41:21
 ```
 
 `date` is a **command**, which is the name of a program. The Hydra found the program and ran it, and the program
 printed the date and the time.
 
-A Hydra whose time chip hasn't been set, or that has none, starts its clock at midnight on January 1, 2000. If yours
-shows today's date, its time chip has been set, or it's the web emulator's Hydra.
+If yours says it's the year 2000, its clock hasn't been set yet. Chapter 11 shows how to set it. It doesn't matter for
+anything in this chapter.
 
 Most commands take more words after their name, to tell them what to work on. These words are called
 **arguments**, and there's a space between each one. `echo` prints its arguments back to you:
@@ -370,11 +373,11 @@ directory of sample programs:
 ```session
 /> /sd/0/sample/hi
 Hello, you!
-I'm task 2, in /.
+I'm task 3, in /, in window 0.
 /> /sd/0/sample/hi Ann Bob
 Hello, Ann!
 Hello, Bob!
-I'm task 2, in /.
+I'm task 3, in /, in window 0.
 ```
 
 Or go to the program's directory first. The shell looks for a program where you are, and then in `/bin`:

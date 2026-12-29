@@ -122,12 +122,12 @@ registers at that instant, and `c` lets it carry on.
 ## Lab 3. First Steps
 
 **1.** Many students guess `echo` and `2 3 + .` right, and have no idea about `free`. That's fine. The guess is
-there to make them look hard at what comes back. The date is the Hydra's own. On a Hydra whose clock has never been
-set, it starts at 2000-01-01 when the Hydra does.
+there to make them look hard at what comes back. The date is the Hydra's own, so a student's is today's. On a Hydra
+whose clock has never been set, it starts at 2000-01-01 when the Hydra does.
 
 ```session
 /> date
-2000-01-01 00:00:03
+2026-10-12 09:41:21
 /> echo Hello, Hydra!
 Hello, Hydra!
 /> ls /sd/0
@@ -243,26 +243,33 @@ POST ok
 RAM modules: 03
 ```
 
-**2.** Students often guess one, or sixteen. On the manual's Hydra it's six. The web emulator as it comes has three
-more, for its Vera X's screen (Lab 2, step 6). The cpu times may differ. So may the drivers' numbers, on a Hydra
-with other cards.
+**2.** Students often guess one, or sixteen. On the manual's Hydra it's nine. A Hydra with no Vera X has six,
+because it has no `vid`, no second `cons` and no second shell (Lab 2, step 6). The cpu times may differ. So may the
+drivers' numbers, on a Hydra with other cards.
 
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.2     0  kernel
+   0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth
-  12  event   -          0.2    12  cons
+   2  event   -          0.1     2  forth
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.0    11  cons
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
-  15  idle    -          0.9    15  storage
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.5    15  storage
 ```
 
 | Task | Name | State | What it's for |
 |---|---|---|---|
 | 0 | `kernel` | `ready` | The kernel's own task. It also runs when nothing else can |
 | 1 | `forth` | `ready` | The shell you're typing at. `init` set the system up in this task, then became the shell, so no task is kept only to wait |
-| 12 to 15 | `cons`, `snd`, `kdev`, `storage` | `idle`, and `event` for `cons` | The drivers. They look after the console, the sound, the kernel's devices and the pins, and the disks |
+| 2 | `forth` | `event` | The shell on the Vera X's screen, waiting for a key |
+| 10, 11 | `cons` | `sleep`, `event` | The drivers of the two consoles: the screen's, and the serial port's |
+| 12 to 15 | `vid`, `snd`, `kdev`, `storage` | `idle`, and `sleep` for `kdev` | The other drivers. They look after the Vera X's screen, the sound, the kernel's devices and the pins, and the disks |
+
+The states come and go. A driver that's `sleep` in one list may be `idle` in the next, so either is right.
 
 **3.** `ps` didn't need a task of its own. Like most commands, it runs inside the shell's task, task 1. That's
 why `forth` is `ready`. It was running `ps` (the manual's section 7.5).
@@ -272,7 +279,7 @@ why `forth` is `ready`. It was running `ps` (the manual's section 7.5).
 <!-- session-script
 sleep 60 &
 ps
-kill 2
+kill 3
 ps
 -->
 
@@ -280,28 +287,34 @@ ps
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.8     0  kernel
+   0  ready   -         18.5     0  kernel
    1  ready   -          0.2     1  forth
-   2  sleep    1         0.0     2  sleep
-  12  event   -          0.2    12  cons
+   2  event   -          0.1     2  forth
+   3  sleep    1         0.0     3  sleep
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.0    11  cons
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  idle    -          0.1    14  kdev
-  15  idle    -          0.9    15  storage
-/> kill 2
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.6    15  storage
+/> kill 3
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          3.4     0  kernel
-   1  ready   -          0.3     1  forth
-  12  event   -          0.2    12  cons
+   0  ready   -         20.2     0  kernel
+   1  ready   -          0.2     1  forth
+   2  event   -          0.1     2  forth
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.1    11  cons
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  idle    -          0.1    14  kdev
-  15  idle    -          1.0    15  storage
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.7    15  storage
 ```
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. After `kill`, it's gone from the list.
 
-The number is 2 on the manual's Hydra. With a Vera X, and a shell at each console, `sleep` is task 3, and task 2 is the
-other console's shell. A student who typed `kill 2` there stopped that shell, and `sleep` is still in the list.
+The number is 3 on the manual's Hydra, because task 2 is the other console's shell. A student who typed `kill 2` stopped
+that shell, and a new one took its place. `sleep` is still in the list. With no Vera X, `sleep` is task 2.
 
 **5.** On the manual's Hydra, each task has 384 KB. That's three RAM modules, at 128 KB each.
 
@@ -397,7 +410,7 @@ two
 
 ```session
 % echo today is `{date}
-today is 2000-01-01 00:00:04
+today is 2026-10-12 09:41:21
 % now=`{date}
 % echo $#now
 2
@@ -466,8 +479,8 @@ xargs
 ```
 
 What sets the limit? Each program in a pipeline is a task, and the Hydra has sixteen. So count the lines that `ps`
-shows at rc's prompt, and take them from sixteen. On the manual's Hydra, seven are in use: the kernel, four drivers,
-HyForth and rc. That leaves nine. With a Vera X, and a shell at each console, ten are in use, and that leaves six. For
+shows at rc's prompt, and take them from sixteen. On the manual's Hydra, ten are in use: the kernel, six drivers, a
+HyForth at each console, and rc. That leaves six. With no Vera X, seven are in use, and that leaves nine. For
 a job that needs one program more, send the half-way result to a file in `/ram`, and start a second pipeline from that
 file.
 
@@ -620,7 +633,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 disk  kind   size        free        label
 0     sdhc   16380 KB    13080 KB    HYDRA-16
 x     rom    735 KB      13 KB       ROM
-r     ram    255 KB      253 KB      RAM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 

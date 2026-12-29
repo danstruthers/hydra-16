@@ -707,7 +707,7 @@ section 20.4, a hylang student to section 22.5, and a HyBASIC student to section
 
 ```session
 /> s" date" sh-out type
-2000-01-01 00:00:03
+2026-10-12 09:41:21
 /> s" /ram/log.txt" w/o create-file throw constant f
 /> s" one" f write-line throw s" two" f write-line throw s" three" f write-line throw
 /> f close-file throw
@@ -759,7 +759,7 @@ lib video
 
 ```session
 hylang> (sh-out "date")
-=> "2000-01-01 00:00:04\n"
+=> "2026-10-12 09:41:22\n"
 hylang> (write-file "/ram/log.txt" "one\ntwo\nthree")
 => NIL
 hylang> (def {n} 0)
@@ -817,7 +817,7 @@ hylang> (do (every 0.5 (fn {} {write "."})) (run-events))
 
 ```session
 > SHELL "date"
-2000-01-01 00:00:04
+2026-10-12 09:41:21
 > OPEN "/ram/log.txt" FOR OUTPUT AS #1
 > PRINT #1, "one" : PRINT #1, "two" : PRINT #1, "three"
 > CLOSE #1
@@ -950,7 +950,7 @@ END IF
 ```
 
 
-**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks, which is a tenth of a second. hylang
+**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks, about a tenth of a second. hylang
 takes about 0.4 seconds, and HyBASIC about 0.7 (the manual's section 25.6). So hylang is about 4 times slower than
 HyForth, and HyBASIC about 7 times. A student's own times may differ a little. Counting to 40,000 takes each language
 about four times as long. hylang does it as four counts of 10,000, as the sheet says. The surprise is HyForth's answer:

@@ -81,7 +81,7 @@ the levels of the pins that are outputs; those that are inputs stay inputs, and 
 /> lib gpio
 /> 15 gpio-ddr!  5 gpio-port!
 /> gpio-port .
-245
+247
 /> 0 gpio-ddr!
 ```
 
@@ -260,7 +260,7 @@ Reading the clock needs no library: `time&date`, in the Facility library, gives 
 ```session
 /> lib clock
 /> rtc type
-stopped
+running
 /> s" nonsense" set-date
 set-date: invalid argument
 ```

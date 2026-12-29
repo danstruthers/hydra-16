@@ -56,7 +56,7 @@ cd /ram
 ```session
 /ram> as -l stars.s
 /ram> db ./stars
-task 3
+task 4
 PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A9 01     lda #$01
 db> l /lib/as/hydra.inc
@@ -65,7 +65,7 @@ db> l stars.lbl
 4 symbols
 ```
 
-`stars` is running in task 3, stopped before its first instruction. The line of registers shows:
+`stars` is running in task 4, stopped before its first instruction. The line of registers shows:
 
 | Part | What it is |
 |---|---|
@@ -113,12 +113,12 @@ db> d main 19
 084D  A9 0A     lda #$0A                 ; line+B
 084F  20 50 F9  jsr PUTC                 ; line+D
 0852  60        rts                      ; line+10
-0853  85 05     sta r1+1                 ; line+11
-0855  20 E3 F9  jsr DRIVER_START         ; line+13
+0853  EE 9D 4E  inc $4E9D                ; line+11
+0856  EB        .byte $EB                ; line+14
 ```
 
 After each instruction, `db` says where it is, by the nearest label before it. The last two lines aren't code. `d`
-doesn't know where the program ends, and the bytes after the last `rts` make nonsense instructions.
+doesn't know where the program ends, and the bytes after the last `rts` are whatever was in memory.
 
 ## 30.4 Stepping
 
@@ -141,7 +141,7 @@ db> s
 PC=0834 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0834  A5 22     lda row                  ; main+4
 db> m row 2
-0022  01 03                    ..
+0022  01 AE                    ..
 db> s 3
 0836  20 42 08  jsr line                 ; main+6
 0842  85 23     sta count                ; line
@@ -269,7 +269,7 @@ db> w 0845 23
 db> c
 ####
 #####
-task 3 ended: code 0
+task 4 ended: code 0
 ```
 
 The last two rows are made of `#`. The program ended, and so did `db`. The change was only in memory, so the file
@@ -303,7 +303,7 @@ as -l show1.s
 
 ```session
 /ram> db ./show1 nothing
-task 3
+task 4
 PC=0830 A=30 X=FF Y=20 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  B2 02     lda ($02)
 db> l /lib/as/hydra.inc
@@ -317,13 +317,13 @@ db> d main+29 3
 db> b main+68
 db> c
 breakpoint 1
-PC=0898 A=20 X=2F Y=03 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
+PC=0898 A=20 X=27 Y=04 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
 0898  A9 D1     lda #$D1                 ; main+68
 db> s 4
 089A  85 02     sta r0                   ; main+6A
 089C  A9 09     lda #$09                 ; main+6C
 089E  85 03     sta r0+1                 ; main+6E
-PC=08A0 A=09 X=2F Y=03 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
+PC=08A0 A=09 X=27 Y=04 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
 08A0  20 03 F8  jsr ERRSTR               ; main+70
 db> q
 ```
@@ -356,11 +356,11 @@ is. The `tick` sample prints a dot a second, for ever:
 
 ```session
 /> db /sd/0/sample/tick
-task 3
+task 4
 PC=0830 A=30 X=FF Y=02 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  9C 95 08  stz $0895
 db> c
-........PC=F672 A=06 X=0D Y=03 S=FA P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
+........PC=F672 A=06 X=1B Y=04 S=FA P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
 F672  24 A2     bit $A2
 db> q
 
@@ -368,7 +368,7 @@ db> q
 ```
 
 After eight dots, <kbd>CTRL</kbd>-<kbd>C</kbd> stopped it. `(in a call: its state 6)` means it was inside a system
-call, `SLEEP`, and state 6 is sleeping. The PC, $F670, is in HydraOS's kernel. You can't step there, but `c` runs
+call, `SLEEP`, and state 6 is sleeping. The PC, $F672, is in HydraOS's kernel. You can't step there, but `c` runs
 the program on, and `q` ends it.
 
 <kbd>CTRL</kbd>-<kbd>C</kbd> also stops an `n` or a `u` that's taking too long. So does a breakpoint inside a
@@ -379,7 +379,7 @@ and stops after it, and `c` runs on.
 ## 30.10 Debugging a running task
 
 `db -p` stops a task that's already running, so you can look at it. Here a `sleep` runs in the background, and
-`ps` gives its task number, 2:
+`ps` gives its task number, 3:
 
 <!-- session
 -->
@@ -388,24 +388,27 @@ and stops after it, and `c` runs on.
 /> sleep 100 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.8     0  kernel
-   1  ready   -          0.3     1  forth
-   2  sleep    1         0.0     2  sleep
-  12  event   -          0.2    12  cons
+   0  ready   -         18.5     0  kernel
+   1  ready   -          0.2     1  forth
+   2  event   -          0.1     2  forth
+   3  sleep    1         0.0     3  sleep
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.1    11  cons
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  idle    -          0.0    14  kdev
-  15  idle    -          0.9    15  storage
-/> db -p 2
-task 2
-PC=F672 A=06 X=50 Y=02 S=F9 P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.6    15  storage
+/> db -p 3
+task 3
+PC=F672 A=06 X=5E Y=03 S=F9 P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
 F672  24 A2     bit $A2
 db> q
 ```
 
 `q` lets a task that `db` stopped run on, as if nothing had happened.
 
-> **CAUTION:** Use the number that your own `ps` shows for `sleep`. On a Hydra with a Vera X, task 2 may be the other
-> console's shell. Then `db -p 2` stops that shell, and nobody can type there until you type `q`.
+> **CAUTION:** Use the number that your own `ps` shows for `sleep`. Here, task 2 is the shell on the Vera X's screen.
+> `db -p 2` would stop that shell, and nobody could type there until you typed `q`.
 
 ## 30.11 How db works
 

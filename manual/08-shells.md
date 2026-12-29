@@ -231,9 +231,9 @@ tee
 And `|[2]` pipes standard error instead of standard output.
 
 > **NOTE:** Each program in a pipeline is a task, and the Hydra has sixteen tasks for everything. `ps` shows them. So a
-> pipeline can have only as many programs as there are free tasks. On the book's Hydra that's nine. With a Vera X and
-> its keyboard, it's six once both consoles have a shell, because the second console needs tasks too. One program more
-> isn't started. rc says `no free task` for it, and the others run without it. For a longer job, put the half-way
+> pipeline can have only as many programs as there are free tasks. On the book's Hydra that's six: its drivers, rc and
+> the two consoles' shells need the rest. With no Vera X there's only one console, and it's nine. One program more isn't
+> started. rc says `no free task` for it, and the others run without it. For a longer job, put the half-way
 > result in a file in `/ram`, and carry on from there.
 
 ## 8.8 A command's output as words
@@ -242,7 +242,7 @@ And `|[2]` pipes standard error instead of standard output.
 
 ```session
 % echo today is `{date}
-today is 2000-01-01 00:00:04
+today is 2026-10-12 09:41:21
 ```
 
 ## 8.9 Success and failure
