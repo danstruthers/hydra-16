@@ -1205,6 +1205,15 @@ ev_count:
             lda         #$80
             tsb         look
 :
+; The keys and the files read again at the next look, whatever their servers' counts say: a count's a byte, so one taken
+; before a time with no looks (another program's; the keys', with none asked for) can have gone right round since, the
+; same again with a key typed there: SLEEP missed it, till another came
+ev_undry:
+            ldx         #FMAX
+:
+            stz         ev_dry,x
+            dex
+            bpl         :-
             rts
 
 ; No events: a run's start and its end (the keys not taken yet are still there, for the prompt after it).  Its output
@@ -1282,6 +1291,7 @@ ev_sleep:
             bcc         @cons
             stz         sl_key
 @start:
+            jsr         ev_undry
             jsr         TICKS
             sta         sl_last
             stx         sl_last + 1

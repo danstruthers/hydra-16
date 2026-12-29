@@ -1005,6 +1005,7 @@ exec_r:
             pha
             lda         r1 + 1
             pha
+            jsr         tell_cwd
             lda         #CHILD_FDS
 :
             pha
@@ -2100,6 +2101,7 @@ wait_bg:
 
 ; rc ended: its $status as its exit (code 0 if it's true; else 1, and it as the message)
 rc_exits:
+            jsr         tell_cwd
             jsr         rc_true
             bcs         :+
             stz         r0

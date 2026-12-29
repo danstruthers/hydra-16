@@ -286,7 +286,7 @@ async function main(argv) {
   const r1 = await T.runTest(t, ro);                  // (The lines: each Enter, each first letter)
   if (!t.timer) { console.error('lineprof: ' + name + ' times no lines (no dq0Timer)'); process.exit(2); }
   const strip = s => s.replace(/^[^\x20-\x7e]+/, '');
-  const lines = t.timer.enters.map((e, i) => Object.assign({ i, line: strip(e.line), t: e.t }, { first: t.timer.at(i).first }));
+  const lines = t.timer.enters.map((e, i) => Object.assign({ i, line: strip(e.line) }, (({ first, t }) => ({ first, t }))(t.timer.at(i))));   // (t: its Enter, or its scene in place)
   if (opt.list) {
     for (const l of lines) console.log(String(l.i).padStart(4) + ' ' + (l.first === null ? '-' : l.first.toLocaleString('en-US')).padStart(9) + '  ' + l.line);
     process.exit(r1.failures.length ? 1 : 0);

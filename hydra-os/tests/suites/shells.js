@@ -118,8 +118,65 @@ const LOST = [
   ['echo zz >/sd/0/c'], ['status .', '1 '], ['bye'],
 ];
 
+// ---- rm -r's own tree, and no other: a disk's root, or what's mounted or bound (given, or met on the way), kept and said
+
+const KEPT = n => 'rm: ' + n + ': another disk, or a mount point: not removed';
+const RM_DISK = [                               // (/pc left out of the ones in /: a look at it calls a PC, on the console's line)
+  ['mkdir -p /ram/t/a/b /ram/u; echo hi >/ram/t/a/f; echo k >/sram/k', ''],
+  ['rm -r /ram; echo $status; cat /ram/t/a/f', KEPT('/ram') + '\n1\nhi'],
+  ['rm -rf /ram/ /sram /sd/0 /sd/0// /sd /rom /bin /; echo $status; cat /sram/k; ls /sd/0',
+    ['/ram', '/sram', '/sd/0', '/sd/0', '/sd', '/rom', '/bin', '/'].map(KEPT).join('\n') + '\n1\nk\nmany/\nlong/\ntree/'],
+  ['cd /; rm -rf [a-oq-z]* proc >[2]/ram/said; grep -v dev/ /ram/said; ls -d /ram/t/a/f /sram/k /sd/0/tree/file /bin/rm',
+    ['bin', 'env', 'lib', 'ram', 'rom', 'sd', 'sram', 'proc'].map(KEPT).join('\n') + '\n/ram/t/a/f\n/sram/k\n/sd/0/tree/file\n/bin/rm'],
+  ['cd /ram; rm -r . .. t/. t/a/..; echo $status; ls t', ['.', '..', 't/.', 't/a/..'].map(n => 'rm: ' + n + ': invalid argument').join('\n') + '\n1\na/'],
+  // Bound inside the tree: a card, a directory of the same disk, a file
+  ['mkdir t/m; bind /sd/0/tree t/m; rm -r t; echo $status; ls t t/m; unmount t/m',
+    KEPT('t/m') + '\nrm: t: directory not empty\n1\nm/\na/\nb/\nc/\nfile'],
+  ['echo u >u/f; bind u t/m; rm -rf t; echo $status; unmount t/m; cat u/f; ls t', KEPT('t/m') + '\n1\nu\nm/'],
+  ['echo own >t/g; bind /sd/0/tree/file t/g; rm -rf t; echo $status; unmount t/g; cat t/g; wc -c /sd/0/tree/file', KEPT('t/g') + '\n1\nown\n   2000 /sd/0/tree/file'],
+  // And trees that are what they're called: every form of a name, in a big directory, a union's, on each disk
+  ['rm -r t; echo $status; mkdir -p t/a t2/a; rm -r t/ ../ram/t2//; echo $status; ls -d t t2', '\n\nls: t: not found\nls: t2: not found'],
+  ['mkdir -p /ram/lib/x/y; rm -r /lib/x; echo $status; ls -d /ram/lib/x', '\nls: /ram/lib/x: not found'],
+  ['mkdir -p /sram/d/e /sd/0/many/zz/y; rm -r /sram/d /sd/0/many/zz /sd/0/tree; echo $status; ls /sram /sd/0', '\nbin/\nlib/\nk\nmany/\nlong/'],
+  ['rm -r none; rm -rf none; echo $status', 'rm: none: not found\n'],
+];
+
+// ---- A cd in a line of more than one command: the login shell's too, whichever shell it is (rc -C)
+
+// [typed, said, the directory after it (left out: as it was), keys typed while it runs]
+const CD_LINES = [
+  ['cd /ram; mkdir cc; cd cc', '', '/ram/cc'], ['pwd', '/ram/cc'], ['cd /rom/lib; pwd', '/rom/lib', '/rom/lib'], ['cd /ram && pwd', '/ram', '/ram'],
+  ['cd /none; echo on', 'rc: cd: not found\non'], ['cd /none || cd /rom', 'rc: cd: not found', '/rom'],
+  ['cd /ram | cat', ''], ['cd /ram &', ''], ['echo $#apid; {cd /ram} | cat', '1'], ['cd /ra*', '', '/ram'],   // (A child's cd: its own)
+  ['cd /rom; ls -d lib', 'lib/', '/rom'], ['fn up {cd ..}; cd /rom/lib/forth; up; up', '', '/rom'],
+  ["echo 'cd /ram/cc' >/ram/go; . /ram/go", '', '/ram/cc'], ['cd ..; exit 3', '', '/ram'], ['echo $status', '3'],
+  ['cd /rom; nosuch', 'rc: nosuch: not found', '/rom'], ['cd /ram/cc; {echo b >[1=3]} >[3]/ram/y; cat /ram/y', 'b', '/ram/cc'],
+  ['cd /ram; cat', '', '/ram', '\x03'], ['echo $status', 'interrupt'], ['cd /; bind /ram /mnt; cd /mnt/cc; pwd', '/mnt/cc'],   // (/mnt/cc: rc's alone)
+  ["/bin/mkdir '/ram/a;b'", ''], ["cd '/ram/a;b'", '', '/ram/a;b'], ['echo x | cat | cat | cat', 'x'], ['cd /', '', '/'], ['cd /ram/cc', '', '/ram/cc'],
+];
+function cdShell(name, cmd, banner) {
+  return {
+    name, what: 'a cd in a line of more than one command, at ' + cmd + '\'s prompt: its own directory too (after ;, &&, ||, a function, a file read with ., an exit, an error, Ctrl-C, and a program last), not a pipeline\'s nor the background\'s; and one that isn\'t there for the shell leaves it where it was',
+    init: 't_rc', cycles: 500e6,
+    machine: { input: '\u0101' + cmd + '\r' + CD_LINES.map(l => '\u0101' + l[0] + '\r' + (l[3] ? '\u0100' + l[3] : '')).join('') + '\u0101exit\r' },
+    get expect() {
+      let at = '/';
+      return [banner + '/> ', ...CD_LINES.map(l => { const p = at + '> '; at = l[2] || at; return p + l[0] + '\n' + (l[1] || l[3] ? l[1] + '\n' : '') + at + '> '; })];
+    },
+  };
+}
+
 module.exports = {
   tests: [
+    {
+      name: 'rmdisk', what: 'rm -r keeps to its tree: a disk\'s root, a mount point, and what\'s bound inside the tree are said and kept, with -f too (rm -rf of all in / empties nothing); . and .. refused; trees by any form of their name removed as before',
+      init: 't_rc', cycles: 600e6,
+      get machine() { return { sd: globCard('rmdisk'), input: typed(RM_DISK) }; },
+      expect: said(RM_DISK),
+    },
+    cdShell('fthcd', 'forth -l', ''),
+    cdShell('hycd', 'hylang -l', ''),
+    cdShell('bascd', 'basic -l', ''),
     {
       name: 'rcfaults', what: 'rc\'s faults of the review: errors in functions, any number, and functions still run; a pipeline whose last stage can\'t start is a failure; an empty argument for a program refused; rc -i file goes on from the line after an error',
       init: 't_rc', cycles: 300e6,

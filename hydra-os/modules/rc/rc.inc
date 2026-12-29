@@ -121,7 +121,7 @@ VF_GONE         = $04           ; Removed: to go from the environment too
 ; ---- What each object gives
 ; rc.s (and the strings every object says: s_colon ...)
 .globalzp   ap, ctop, src_at, p0, p1, p2, p3
-.global     src, t0, t1, num
+.global     src, t0, t1, num, cwd_fd
 .global     rc_error, rc_error_ax, s_colon, s_deep, s_path, s_status, s_star, s_wlong, rc_say, rc_say2, say_error, rc_abort, rc_true, rc_number, out2, out2s, interrupted, s_rc_colon
 .global     src_getc, run_text, run_file
 ; mem.s
@@ -147,4 +147,4 @@ VF_GONE         = $04           ; Removed: to go from the environment too
 .global     var_find, var_fn, var_get, var_set, var_set_word, fn_set, fn_del, var_export, var_import
 .global     var_local_mark, var_local_save, var_local_set, var_local_restore
 ; builtin.s
-.global     builtin_find, builtin_run, rc_speed
+.global     builtin_find, builtin_run, rc_speed, cd_done, tell_cwd
