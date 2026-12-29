@@ -21,18 +21,19 @@ const { latin9, KeyInput } = require('./keys.js');
 const $ = id => document.getElementById(id);
 const CLOCKS = { '1.8D': 3.579545e6, '2.0A': 7.15909e6 };     // (Each board's: sim/lib/machine.js's BOARDS)
 
-// ---- The setup, kept
+// ---- The setup, kept (a class's page's, sim/web.js's --class, under a name of its own: its card isn't the other page's)
 
+const KEPT = 'hydra16' + (document.documentElement.dataset.edition ? '-' + document.documentElement.dataset.edition : '');
 const DEFAULTS = { v: 2, board: '2.0A', vera: true, smc: true, rtc: true, modules: 3, fmStraight: false, size: '80x24', speed: '1' };   // (modules: sim/lib/machine.js's DEFAULT_MODULES, the board's)
 const store = {
   get: () => {
     try {
-      const s = JSON.parse(localStorage.getItem('hydra16.setup') || '{}');
+      const s = JSON.parse(localStorage.getItem(KEPT + '.setup') || '{}');
       if (!s.v) delete s.smc;                                 // (Kept by a page whose keyboard was off to begin with: it wasn't chosen)
       return Object.assign({}, DEFAULTS, s, { v: DEFAULTS.v });
     } catch (e) { return Object.assign({}, DEFAULTS); }
   },
-  set: s => { try { localStorage.setItem('hydra16.setup', JSON.stringify(s)); } catch (e) { /* (Not kept: a private window) */ } },
+  set: s => { try { localStorage.setItem(KEPT + '.setup', JSON.stringify(s)); } catch (e) { /* (Not kept: a private window) */ } },
 };
 let setup = store.get();
 if (!CLOCKS[setup.board]) setup.board = DEFAULTS.board;
@@ -44,7 +45,7 @@ const SLOTS = { sd0: 'SD card 0 (/sd/0)', verasd: 'The Vera X\'s SD card (/sd/v)
 const idb = (() => {
   let db = null;
   const open = () => db || (db = new Promise((ok, fail) => {
-    const r = indexedDB.open('hydra16', 1);
+    const r = indexedDB.open(KEPT, 1);
     r.onupgradeneeded = () => r.result.createObjectStore('cards');
     r.onsuccess = () => ok(r.result);
     r.onerror = () => fail(r.error);
@@ -71,7 +72,7 @@ const written = new Set();
 
 // HydraOS's SD card (bin/sdcard.img: the samples, the games, the songs, the pages, the benchmarks), gzipped in the page; kept in
 // the browser with its sum (the page's data-sum), so that one kept from an older page is known for what it is
-const SAMPLES = 'HydraOS\'s samples card';
+const SAMPLES = document.documentElement.dataset.card || 'HydraOS\'s samples card';
 async function samplesCard() {
   const raw = Uint8Array.from(atob($('sdcard').textContent.trim()), c => c.charCodeAt(0));
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

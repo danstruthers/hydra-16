@@ -74,7 +74,8 @@ HydraOS's own card (`hydra-os/bin/sdcard.img`) has the SDK's samples (`/sd/0/sam
 the assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among
 them the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers), the IDML
 tour (`/sd/0/pages`) and the games, programs that aren't the system's (`/sd/0/games`: with them `hmchar`, a HarnMaster character made, in C,
-HyForth and hylang, its files in `/sd/0/games/lib`).
+HyForth and hylang, its files in `/sd/0/games/lib`).  A class's card (`bin/sdcard-hybasic.img`, `node tools/sdcard.js --class hybasic`) is the
+same with the class's language in `/lib/shell` and no games.
 
 ---
 

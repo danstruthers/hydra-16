@@ -9,4 +9,6 @@
 !/bin/prom*.bin
 !/bin/gamerom*.bin
 !/bin/sdcard.img
+!/bin/sdcard-hybasic.img
 !/bin/hydra-16.html
+!/bin/hydra-16-hybasic.html
