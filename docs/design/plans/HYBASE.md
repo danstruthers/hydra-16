@@ -132,7 +132,8 @@ students/:                                the whole table, every column
 * **Escapes:** `%` and two hex digits, as in a web address, for `/ = : , %`, a `*` at the end, `..` and control
   characters in a value (`half%2Fday`).  A listing shows keys escaped the same way.
 * **Lengths:** a path is 127 characters and a bound one 63, the kernel's limits.  A listing's names are 31: a longer key is
-  shown by a short name that opens it (its start, `~`, a hash), as `/pc` does it.  A key is 63 bytes at most.
+  shown by a short name that opens it, as `/pc` does it: its first 22 characters (not cut in the middle of an escape), `~`,
+  and 8 hex digits, the CRC-32 of the key as it's stored.  A key is 63 bytes at most.
 * **Bad names are said at the open:** an unknown column, or a bound that isn't a number for a number's column, is `E_INVAL`;
   a key not there is `E_NOENT`.  A question true of nothing is an empty folder or file, not an error.
 
@@ -337,8 +338,9 @@ pages: 95 ms and 515.  A hundred changes in a transaction share their branches a
 <a id="driver"></a>
 ### **11. The driver**
 
-* **The module `hybase`**, two banks, on `srvlib`, its tree one `SK_RAW` entry as HydraFS's is.  Bank 1: the requests, the
-  names, the text.  Bank 2: the pages, the trees, the saves.
+* **The module `hybase`**, two banks.  Bank 1: the requests, the names, the text.  Bank 2: the pages, the trees, the saves.
+  It isn't on `srvlib`, as was planned: that's made for a tree known beforehand, its tables would all have been empty here,
+  and it doesn't pass `CREATE` on.  The driver takes each request itself, and is some 3K smaller for it.
 * **Started when it's wanted** (`start hybase`, or in a card's `/lib/boot`), not at boot.  A driver can't be stopped, so
   its task is its own until a restart.  `start hybase 12` gives the cache that many banks.
 * **RAM banks**: 8 for the cache (128 pages), one for the logs, one for the `numbers` library, and two for each database
@@ -349,6 +351,8 @@ pages: 95 ms and 515.  A hundred changes in a transaction share their branches a
   lately given up.  A changed page given up is written to its new place, which is safe at any time.
 * **Limits at once**: 4 databases, 16 open files.  A folder or a `:` file being read keeps the last key it gave, not a
   page, so a change meanwhile does no harm: it goes on from that key.
+* **The pages in use** are mapped at a database's first change, not as it's opened, so one that's only read opens at once.
+* **A text is made as it's read**, 512 bytes of it held, so it can be any length: a number alone can have 554 digits.
 * **Its own namespace** has the disks (`/sd`, `/rom`, `/sram`), mounted as it starts, so `open school /sd/0/school.hdb`
   means the same for every program.  `/ram` is each shell's own: such a file is named by its device (`#fr/2/x.hdb`).
 * **Read-only databases**: one on `/rom`, or whose file can't be opened to write, answers every change with `E_ROFS`.
@@ -410,17 +414,23 @@ and, before each save, the file still the database as it was last saved.  What i
 [3](#names) and [9](#file).  A dump is `ctl`'s commands and then each table's records, so `make` takes one.
 
 **Step 2: a driver that reads.**  `hybase` with `/db`, `ctl` (`open`, `close`), tables' folders, records, and values by key.
-The page cache, the trees' search, the map of pages in use.  Two things are proved first, before the rest is written:
+The page cache, the trees' search.  Two things are proved first, before the rest is written:
 a driver that uses the disk while it serves two programs at once, and that has a namespace of its own.
 *Done:* a database made on the PC reads the same on the Hydra, record by record, from a card, `/sram` and `/rom`; two
 programs at once; `ls`, `tar` and `edit`'s reading.
+*It is* (28 December 2026; tests `hybase`, `hybase-whole`, `hybase-big` and `hybase-damage`).  Both proofs held at the first try: the
+shell's `/sd` can be another's while HyBase opens a file on its own, and two `tar`s and a copy from the same card go on at
+once.  Three databases, one on each disk, came out of `tar` byte for byte as the PC's tool reads them.  A value opened by its
+name, read and closed, among 700 records: 9 ms on a 2.0A, 19 on a 1.8.  Damaged files end in `E_IO`, and the driver goes on.  Short names for
+long keys were brought forward from step 3, as `tar` needs them; the map of pages in use put off to step 4.  Used: 7.6K
+of the module's 32K.
 
-**Step 3: questions, and `ask`.**  Conditions, ranges, indexes, `:` files, short names for long keys, `ask` and its length
+**Step 3: questions, and `ask`.**  Conditions, ranges, indexes, `:` files, `ask` and its length
 for `EOF`.
 *Done:* 500 random questions answered as the PC's tool answers them; each language reads by name and by `ask`; the first
 budgets met.  **HyBase is useful from here**: databases made on the PC, read on the Hydra.
 
-**Step 4: writing.**  Records made, changed, renamed, removed; tables, columns and indexes through `ctl`; pages split and
+**Step 4: writing.**  The map of pages in use.  Records made, changed, renamed, removed; tables, columns and indexes through `ctl`; pages split and
 joined; saves.
 *Done:* the same random changes on the Hydra and in the PC's tool give the same `dump`, and `check` is clean; the save's
 budgets met; a full disk leaves the database as it was.

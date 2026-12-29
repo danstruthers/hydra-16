@@ -707,4 +707,4 @@ function main(args, out = b => process.stdout.write(b), err = b => process.stder
 }
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { Database, HyError, escapeName, headers, crc32, main };
+module.exports = { Database, HyError, escapeName, valueBytes, headers, crc32, main };

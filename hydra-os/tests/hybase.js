@@ -257,4 +257,19 @@ if (require.main === module) {
   f.forEach(x => console.log(x)); console.log(f.length ? f.length + ' wrong' : 'ok'); process.exitCode = f.length ? 1 : 0;
 }
 
-module.exports = { hybaseChanges, hybaseRest };
+// A database with something of all there is: words (text keys, those a name has to escape among them), sums (numbers of
+// every kind) and deep (long keys alike for most of their length: a tree of three levels).  OUT: it, saved
+function mixed(seed, n) {
+  const { next, upTo, word, number } = dice(seed), db = Database.create({ now: () => 0x1000 + upTo(100000000) });
+  const maybe = v => next() < 0.2 ? null : v();
+  for (const l of ['table words word:text what:text size:number', 'table sums n:number why:text', 'table deep key:text n:number text:text', 'index words size', 'index deep n']) db.command(l);
+  for (let i = 0; i < n; i++) {
+    db.put('words', word(next() < 0.3 ? 40 : 8), { what: maybe(() => word(60)), size: maybe(number) });
+    db.put('sums', number(), { why: maybe(() => word(20)) });
+    db.put('deep', 'the same start of a key, forty or so: ' + String(upTo(1000000)).padStart(6, '0'), { n: parse(upTo(50) + ''), text: maybe(() => word(90)) });
+  }
+  db.save();
+  return db;
+}
+
+module.exports = { hybaseChanges, hybaseRest, mixed, dice };

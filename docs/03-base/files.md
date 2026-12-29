@@ -301,3 +301,4 @@ The base's devices are kdev's and the console's.  HydraOS adds the rest ([chapte
 | `#q` | Files whose questions a program answers | `kdev` (HydraOS's) | `/dev/ask` |
 | `#a` | Sound | `snd` | `/dev` |
 | `#v` | The Vera X | `vid` | `/dev/vid` |
+| `#h` | HyBase's databases | `hybase` (not at boot: `start hybase`) | (`/db`, by you) |

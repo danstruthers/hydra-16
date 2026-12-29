@@ -27,4 +27,5 @@ module      layout      ; (it laid out in rows: the same RAM of its caller's as 
 module      textsurf    ; (the grid's browser on a terminal: too big for a RAM program, as surf is; their sources in hydra-os/lib/surfer)
 module      surf        ; (... and on the Vera X's screen, with a mouse)
 module      sha         ; (SHA-256, and HMAC-SHA256: spec/sha.def; hylang's seal is made with it)
+module      hybase      ; (HyBase, the database driver #h: start hybase; docs/design/plans/HYBASE.md)
 module      unpack      ; (Packed banks unpacked in place: dq0's overlays, games/dq0/ovlpack.js)

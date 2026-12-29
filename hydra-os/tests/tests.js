@@ -41,6 +41,7 @@ const SUITES = [
   'suites/numbers.js',
   'suites/sound.js',
   'suites/pc.js',
+  'suites/hybase.js',
   'suites/screen.js'
 ];
 const files = {}, tests = [];
