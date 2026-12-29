@@ -125,12 +125,12 @@ const cutTest = (n, seed, changes, banks, also = {}) => ({
 // ---- The Hydra goes on from a card that was cut.  The power goes at some block (cut: how many are written first), which is left half
 // written; the card takes no more, though the Hydra, which would be dead, goes on with a few changes.  Then the card's started again
 // (init on its ctl), and it's what it was at the cut; the database is opened, and there are more changes, on what's there
-function cutCard(dev, name, files, seed) {
+function cutCard(dev, name, files, seed, far) {
   const card = cardOf(dev, name, files), { next, upTo, one } = dice(seed), base = fs.readFileSync(card.file), read = card.read;
   const e = fileOn(read), header = [0, 1].map(p => e.v.fileBlock(e.e, p * BLOCK));
   let live = new Map(), cut = null, left, heads, lost = -1;   // (left, heads: the blocks, or the headers, written before the cut;
-                                                            //   lost: the block that can't be read since)
-  const aim = () => { left = heads = 1e9; if (next() < 0.5) heads = upTo(3) >> 1; else left = upTo(one([3, 9, 20])); };
+                                                           //   lost: the block that can't be read since; far: [a, b], the cuts from a to a + b blocks on)
+  const aim = () => { left = heads = 1e9; if (far) left = far[0] + upTo(far[1]); else if (next() < 0.5) heads = upTo(3) >> 1; else left = upTo(one([3, 9, 20])); };
   aim();
   const get = n => live.get(n) || read(n);
   card.cuts = []; card.starts = 0; card.refused = 0;
@@ -138,7 +138,7 @@ function cutCard(dev, name, files, seed) {
   card.write = (n, b) => {
     b = Buffer.from(b);
     if (!cut && (--left < 0 || header.includes(n) && --heads < 0)) {
-      cut = { blocks: new Map(live), n, lost: -1, how: 'before' };
+      cut = { blocks: new Map(live), n, lost: -1, how: 'before', shown: card.m ? card.m.out.length : 0 };
       if (next() < 0.8) {
         const own = header.includes(n), i = upTo(pageOf(get, n) < 0 ? 2 : 3);
         cut.how = ['first half', 'second half', 'nonsense'][i] + (own ? ' of a header' : ''); cut.blocks.set(n, torn(Buffer.from(get(n)), b)[i]);
@@ -151,9 +151,9 @@ function cutCard(dev, name, files, seed) {
   card.reset = () => {
     card.starts++;
     if (!live.size) return;                                 // (The system coming up)
-    const c = cut || { blocks: new Map(live), lost: -1, how: 'after' };
+    const c = cut || { blocks: new Map(live), lost: -1, how: 'after', shown: card.m ? card.m.out.length : 0 };
     live = new Map(c.blocks); lost = c.lost; cut = null; aim();
-    card.cuts.push({ how: c.how, blocks: new Map(c.blocks) });
+    card.cuts.push({ how: c.how, shown: c.shown, blocks: new Map(c.blocks) });
   };
   card.at = blocks => n => blocks.get(n) || read(n);
   card.last = () => new Map(live);
@@ -167,6 +167,12 @@ const AGAIN_LINES = [
   ['start hybase; mount \'#h\' /db; echo open w /sd/1/' + FILE + ' >/db/ctl; forth </sd/0/change.fs', null],
   ['echo changed $status', 'changed'],
 ];
+
+// ---- The program for a real card (sdcard/bench/hycut.fs): it's run, the card cut short under it, and run again; and what it says of a
+// database that isn't right.  (A wait is 2M cycles)
+const HYCUT = 'forth /sd/0/hycut.fs /sd/1/' + FILE, HYCUT_RUNS = 6;
+const hycutRun = '\u0101' + HYCUT + '\r' + '\u0104'.repeat(90) + 'q\u0101echo close cut >\'#h/ctl\'; echo init >/dev/sd/1/ctl\r';
+const HYCUT_END = '\u0101mount \'#h\' /db; hybase /sd/1/' + FILE + ' cut; echo money=7 >>/db/cut/accounts/3; echo turn=1 >>/db/cut/rows/77; rm /db/cut/turns/2\r\u0101' + HYCUT + '\r\u0101echo end\r';
 
 module.exports = {
   cutTest,
@@ -206,6 +212,28 @@ module.exports = {
         const last = doing(got.length).pop(), on = fileOn(this.card.at(this.card.last())), x = look(on.bytes);
         if (x.wrong || x.says !== last) f.push('at the end: ' + (x.wrong || 'it isn\'t what the changes make'));
         this.notes = [cuts.length + ' cuts, ' + undone + ' with changes undone, ' + this.card.refused + ' reads refused: ' + JSON.stringify(hows)];
+        return f;
+      },
+    },
+    {
+      name: 'hybase-hycut', jsOnly: 'its card is cut short as it\'s written',
+      what: 'HyBase and the power cut, by the program that\'s for a real card (bench/hycut.fs): run, the card cut short under it, and run again; each time it finds the last turn it had said was saved, or the next, whole; and it sees what isn\'t right',
+      init: 't_rc', cycles: 4000e6,
+      get machine() {
+        const data = cardOf(0, 'hybasee2', { 'hycut.fs': fs.readFileSync(require('path').join(__dirname, '../../sdcard/bench/hycut.fs')) });
+        this.card = cutCard(1, 'hybasee3', { [FILE]: Database.create().file() }, 16, [30, 200]);
+        return { sd: [data, this.card], input: hycutRun.repeat(HYCUT_RUNS) + HYCUT_END };
+      },
+      start(m) { this.card.m = m; },
+      expect: ['\nWRONG: the accounts\' sum\nWRONG: the accounts\' sum, by their index\nWRONG: how many turns there are\nWRONG: the rows aren\'t all the last fifth turn\'s\nit isn\'t as it should be', '\nend\n'],
+      check(m, out) {
+        const f = [], { cuts } = this.card, found = [...out.matchAll(/^it's as it should be, after turn (\d+)/gm)].map(x => +x[1]);
+        if (cuts.length !== HYCUT_RUNS) f.push(cuts.length + ' cuts, not ' + HYCUT_RUNS);
+        const saved = cuts.map(c => +([...m.out.slice(0, c.shown).toString().matchAll(/turn (\d+) saved/g)].pop() || [0, 0])[1]);
+        this.notes = ['said to be saved, and found: ' + saved.map((s, i) => s + ' ' + found[i + 1]).join(', ') + ': ' + cuts.map(c => c.how).join(', ')];
+        saved.forEach((s, i) => { if (i + 1 < HYCUT_RUNS && !(found[i + 1] === s || found[i + 1] === s + 1)) f.push('after cut ' + i + ' it finds turn ' + found[i + 1] + '; ' + s + ' was saved'); });
+        if (cuts.filter(c => c.how !== 'after').length < HYCUT_RUNS - 1) f.push('too few of them in the middle of something');
+        if ((out.match(/WRONG/g) || []).length !== 4) f.push('it isn\'t right, or it says so when it is');
         return f;
       },
     },

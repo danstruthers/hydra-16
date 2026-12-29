@@ -22,7 +22,8 @@ the whole design, and the file's format.
 10. [Tables, columns and indexes](#tables-columns-and-indexes)
 11. [In a program: the libraries](#in-a-program-the-libraries)
 12. [Views, layers, and the PC](#views-layers-and-the-pc)
-13. [How it works](#how-it-works)
+13. [On your board: how fast, and the power cut](#on-your-board-how-fast-and-the-power-cut)
+14. [How it works](#how-it-works)
 
 ---
 
@@ -357,6 +358,54 @@ alan
 
 ---
 
+## On your board: how fast, and the power cut
+
+A real SD card has times of its own, and only a real plug is really pulled.  Two programs on the SD card try both:
+
+```
+% forth /sd/0/bench/hybase.fs
+```
+
+makes a database of 5,000 records on the card, times what's done to it, and removes it: some five minutes, or a quarter of an hour
+on a 1.8.  Beside each time are the most it should be, on a 2.0A and on a 1.8.  These are the emulator's (its card has no delay of
+its own):
+
+```
+5000 records                                most:  2.0A    1.8
+all of them loaded                      48 s        60    240
+all of them read through                 9 s        10     40
+a value, on ask                          9 ms       15     50
+a value, opened by its name             12 ms       20     60
+a value changed                         53 ms       60    300
+a value changed, with an index          98 ms      120    650
+a record removed                        81 ms      200    900
+an index of the towns made              39 s        60    240
+```
+
+`forth /sd/0/bench/hybase.fs /sd/1` uses another card, and `... /sd/1 500` makes 500 records.  The second is for pulling the plug on:
+
+```
+% forth /sd/0/bench/hycut.fs
+/db/cut
+it's made
+it's as it should be, after turn 0
+turn 1 saved
+turn 2 saved
+```
+
+It looks its database over (`/sd/0/cut.hdb`, made the first time), then changes it turn after turn, each turn one transaction, and
+every fifth one with 500 records in it.  Turn the power off at any moment, on again, and run it again:
+
+* **It must say `it's as it should be`**, after the last turn that it had said was saved, or the one after that.
+* **If it says `WRONG`**, it stops there and changes nothing.  Keep the file: `cp /sd/0/cut.hdb /pc` with [the PC tool](serial.md#pc-a-folder-on-the-pc), then
+  `node pc/hybase.js check cut.hdb`.
+* **`fsck 0`** says whether the card itself is right, and `fsck -f 0` gives back the room an interrupted write leaves marked as used.
+* **A key** ends it, once the turn is saved.  Remove `/sd/0/cut.hdb` when you've done.
+* **Use a card you can spare**, or have a copy of: the power is cut in the middle of the card's own work too, and a card can
+  be worse for it, whatever the program does.
+
+---
+
 ## How it works
 
 * **A file is read through a cache**, found by a hash of the page's number; the page given up is one that hasn't been
@@ -364,7 +413,8 @@ alan
   driver gone wrong.
 * **A search** goes down a tree of pages, two to four deep in a table of 700, by halves in each.  Whole numbers are compared where
   they lie, others by the [numbers library](../09-programming/libraries.md).
-* **A text is never kept whole.**  It's made as it's read, 512 bytes of it held, so a record or a design can be any length.
+* **A text is never kept whole.**  It's made as it's read, 512 bytes at a time, so a record or a design can be any length.  The last seven
+  such pieces are kept, for a program that reads a line at a time: it reads past the line's end and goes back to it.
   A folder being read keeps the last key it gave, and goes on after it.
 * **Nothing that's been saved is written over.**  A page that changes goes to a free place in the file, and so do the branches above it.
   Then one block, the file's header, names the new pages, and the old ones are free for the next change.  A transaction is the same with the

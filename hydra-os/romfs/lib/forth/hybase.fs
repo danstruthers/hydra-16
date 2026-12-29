@@ -19,7 +19,8 @@ create db-buf 128 allot  variable db-n            \ A name being made
 create db-out db-max allot                        \ db-get's
 create db-root 128 allot  variable db-rn          \ The database's folder
 variable db-fid                                   \ its ask (0: none's open)
-variable db-at  0 db-at !                         \ db-each's: where its own are
+variable db-at  0 db-at !                         \ db-each's: where its own are (the one round it, its file, its xt,
+create db-lf 10 c,                                \   what's left of what was read; and that)
 
 : db< ( -- ) 0 db-n ! ;
 : db> ( -- c-addr u ) db-buf db-n @ ;
@@ -45,11 +46,20 @@ variable db-at  0 db-at !                         \ db-each's: where its own are
 
 : db-get ( c-addr u -- c-addr2 u2 )
   db-fid @ write-file throw  db-out dup db-max 2 - db-fid @ read-line throw drop ;
-: db-rows ( i*x -- j*x )                          \ db-at: the one round it, its file, xt, the line
-  begin db-at @ 3 cells + dup db-max 2 - db-at @ cell+ @ read-line throw while db-at @ 2 cells + @ execute repeat 2drop ;
+: db-left ( -- c-addr u ) db-at @ 3 cells + dup @ swap cell+ @ ;
+: db-left! ( c-addr u -- ) db-at @ 3 cells + tuck cell+ ! ! ;
+: db-more ( -- flag )                             \ 512 bytes more after what's left (read-line would go back, and
+  db-left dup db-max > if -18 throw then          \   have the driver make them again for each line)
+  db-at @ 5 cells + swap 2dup 2>r move  2r> 2dup + 512 db-at @ cell+ @ read-file throw
+  dup >r + db-left!  r> 0<> ;
+: db-line ( -- c-addr u true | false )
+  begin db-left 2dup db-lf 1 search if over 1+ over 1- db-left!  drop nip over - true exit then
+    2drop 2drop  db-more 0= until
+  db-left dup if over 0 db-left! true else nip then ;
+: db-rows ( i*x -- j*x ) begin db-line while db-at @ 2 cells + @ execute repeat ;
 : db-each ( i*x xt c-addr u -- j*x )              \ (A file of its own, and room at here while it runs)
   db-ask >r  r@ write-file ?dup if r> close-file drop throw then
-  here db-at @ , r> , swap , db-at !  db-max allot
+  here db-at @ , r> , swap , db-at !  0 , 0 ,  db-max 512 + allot
   ['] db-rows catch
   db-at @ dup cell+ @ close-file drop  dup @ db-at !  here - allot  throw ;
 : db-tab ( c-addr u -- c-addr u2 )                \ Up to its first tab

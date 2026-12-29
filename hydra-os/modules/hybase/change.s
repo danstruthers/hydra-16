@@ -1089,8 +1089,7 @@ d_row:
             jsr         log_put
             clc
 :
-            ldx         #NONE                               ; (What's been made of an answer isn't one any more)
-            stx         w_fid
+            jsr         text_none                           ; (What's been made of an answer isn't one any more)
             jmp         chg_kept
 
 @done:

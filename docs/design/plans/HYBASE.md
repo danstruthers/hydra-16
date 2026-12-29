@@ -1,6 +1,6 @@
 ## **HyBase: a database that is a folder tree**
 
-*A plan* (28 December 2026): approved, and [its questions](#decide) decided; [steps 1 to 5](#steps) done.  Times marked *measured* are
+*Built* (28 and 29 December 2026): [its questions](#decide) decided, and [all eight steps](#steps) done but the trial on a real board.  Times marked *measured* are
 the emulator's, with C programs; the emulator adds no write delay of the card's own, so a real card is slower.  The rest
 are estimates, and the steps check them.  2.0A is the board at 7.16 MHz; 1.8 is a 1.8C or 1.8D.
 
@@ -382,7 +382,8 @@ that database (`E_IO`) until it's closed and opened again, which reads what's th
   second map, those the change took or let go of, is what a save clears and what an undo turns the first over by.  Making them reads
   the trees' branches, and finds a page that's in two places (`E_IO`: nothing is written to such a file).
 * **A page isn't copied to be changed**: it's given a new number where it lies in the cache, and written there later.
-* **A text is made as it's read**, 512 bytes of it held, so it can be any length: a number alone can have 554 digits.
+* **A text is made as it's read**, 512 bytes at a time, so it can be any length: a number alone can have 554 digits.  The last seven pieces are
+  kept, for programs that read a line at a time (step 8).
 * **Its own namespace** has the disks (`/sd`, `/rom`, `/sram`), mounted as it starts, so `open school /sd/0/school.hdb`
   means the same for every program.  `/ram` is each shell's own: such a file is named by its device (`#fr/2/x.hdb`).
 * **Read-only databases**: one on `/rom`, or whose file can't be opened to write, answers every change with `E_ROFS`.
@@ -528,6 +529,13 @@ first database alone; and `log` read through `exportfs` would hold up all its ot
 **Step 8: the documents, and the board.**  `docs/04-drivers/hybase.md`, the lists of devices, modules and tools, and the
 entries `man` shows.  A chapter in the books is a job of its own, after the changes under way there.  Then your board: the budgets with
 a real card, and the power really cut, a few times, in the middle of a load.
+*It is* (29 December 2026): the documents, and two programs for a real board (`bench/hybase.fs` and `bench/hycut.fs` on the SD card;
+[how](../../04-drivers/hybase.md#on-your-board-how-fast-and-the-power-cut)), tried in the emulator: the first is within every budget, and the second, its
+card cut short under it, found the last turn it had saved each time.  **Not done: the board itself.**
+*Found* (by the second program, whose 500 short rows took 31 s to read back): an answer read a line at a time was made again and again.  A
+program that reads past a line's end and goes back to it (HyForth's `read-line`) made it all from its first record each time, as the driver held
+the last 512 bytes alone; and a question about its length (HyBASIC's `EOF`) threw those away.  It holds the last seven pieces now, a read takes two
+of them at most, and the length throws none away: 500 rows take HyForth 0.3 s and HyBASIC 1.1 (47 before).
 
 ---
 

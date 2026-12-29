@@ -2,9 +2,12 @@
 // hybase-tools.js - the tests of what's round HyBase (docs/design/plans/HYBASE.md, step 7): the tool hybase, the libraries in hylang,
 // HyForth and HyBASIC, the samples, views and layers, and /db from the PC (../tests.js: the index)
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const { Database } = require('../../pc/hybase.js');
-const { cardOf, school } = require('./hybase.js');
-const { typed, expected } = require('../lib/common.js');
+const { cardOf, school, TICK } = require('./hybase.js');
+const hydrafs = require('../../../base/tools/hydrafs.js');
+const { typed, expected, clockOf } = require('../lib/common.js');
 const { p9Host, P9_HELLO, p9Walk, p9Clunk, p9Text, p9List, p9Want, N9 } = require('./pc.js');
 
 // ---- The libraries: the same things done in each, on a database of its own
@@ -148,6 +151,33 @@ const SAMPLE_LINES = [
 ];
 const SAMPLE_END = [['cat /db/lab/readings/:', null], ['echo end', 'end']];
 
+// ---- An answer read a line at a time, as each language does: 500 short lines, in ticks; and two answers of long and short lines, their lines by
+// turns, by HyForth's read-line, which reads past the line's end and goes back to it (the driver keeps what it made: have_text)
+function lines() {
+  const db = Database.create({ now: () => 0x7000 }), long = i => ('back\\slash ' + i + ' ').repeat(12).slice(0, i * 53 % 105);
+  for (const l of ['table rows id:number turn:number', 'table texts id:number a:text b:text', 'index texts b']) db.command(l);
+  db.load('rows', Array.from({ length: 500 }, (_, i) => i + '\t5\n').join(''));
+  for (let i = 0; i < 300; i++) db.put('texts', BigInt(i), { ...(long(i) && { a: long(i) }), b: 'b' + i * 7 % 50 }, true);
+  db.save();
+  return db;
+}
+const LINE_ASKS = ['texts/:', 'texts/b=..:b,a'], LINE_ROOMS = [300, 638], LINE_MOST = [4, 15];     // (Seconds: a 2.0A's, a 1.8's)
+const LINE_FILES = {
+  'a.bas': 'INCLUDE "hybase.bas"\nDBOPEN "l"\nw = TIMER\nDBASK "rows/:turn"\nDO WHILE DBNEXT: n = n + 1: s = s + VAL(DBCOL$(1)): LOOP\nPRINT "sum"; s; n; "secs"; TIMER - w\nDBCLOSE\n'
+    + 'w = TIMER: n = 0\nOPEN "/db/l/rows/:id" FOR INPUT AS #6\nDO UNTIL EOF(6): LINE INPUT #6, a$: n = n + 1: LOOP\nPRINT "last "; a$; n; "secs"; TIMER - w\n',
+  'a.hl': '(use "hybase")\n(db-open "l")\n(def {n} 0)\n(def {s} 0)\n(def {t0} (ticks))\n(db-each (fn {r} {do (set! n (+ n 1)) (set! s (+ s (val (last r))))}) "rows/:turn")\n(print "sum" s n "secs" (/ (- (ticks) t0) 200))\n(db-close)\n',
+  'a.fs': ['lib hydra lib hybase', 'variable n variable s', ': one evaluate s +! 1 n +! ;', 's" l" db-open', ": go sys-ticks ['] one s\" rows/:turn\" db-each sys-ticks swap - .\" sum \" s @ . n @ . .\" ticks \" u. cr ; go",
+    'variable fa variable fb variable ga variable gb create buf 640 allot  variable room',
+    ': line ( from to -- flag ) >r buf room @ rot read-line throw if buf swap r> write-line throw true else drop r> drop false then ;',
+    ': both ( -- ) begin fa @ ga @ line fb @ gb @ line or 0= until ;',
+    ': made ( c-addr u -- fid ) w/o create-file throw ;', ': asked ( c-addr u -- fid ) db-ask >r r@ write-file throw r> ;',
+    ...LINE_ROOMS.map(n => LINE_ASKS.map((q, i) => 's" ' + q + '" asked f' + 'ab'[i] + ' ! s" /sd/0/' + 'ab'[i] + n + '" made g' + 'ab'[i] + ' !').join('\n') + '\n' + n + ' room ! sys-ticks both sys-ticks swap - .( by turns ticks ) u. cr'
+      + '\n' + ['fa', 'fb', 'ga', 'gb'].map(v => ' ' + v + ' @ close-file throw').join('')),
+    'db-close bye'].map(l => l + '\n').join(''),
+};
+const LINE_LINES = [['hybase /sd/0/l.hdb', '/db/l'], ['basic /sd/0/a.bas', null], ['hylang /sd/0/a.hl', null], ['forth /sd/0/a.fs', null], ['echo end', 'end']];
+const BENCH_LINES = [['forth /sd/0/hybase.fs /sd/0 400', null], ['ls /sd/0', 'hybase.fs']];
+
 const files = f => ({ 'school.hdb': school().file(), ...Object.fromEntries(Object.entries(f).map(([n, t]) => [n, Buffer.from(t)])) });
 module.exports = {
   tests: [
@@ -156,6 +186,34 @@ module.exports = {
       init: 't_rc', cycles: 2000e6,
       get machine() { return { sd: [cardOf(0, 'hybasel0', files(LIB))], input: typed(LIB_LINES) }; },
       get expect() { return expected(LIB_LINES); },
+    },
+    {
+      name: 'hybase-lines', what: 'HyBase: an answer read a line at a time by each language, in no more time than it should take; and two answers\' lines by turns, long and short, by a reader that goes back to each line\'s end',
+      init: 't_rc', cycles: 2000e6,
+      get machine() { const db = this.db = lines(); this.card = cardOf(0, 'hybasen0', { 'l.hdb': db.file(), ...Object.fromEntries(Object.entries(LINE_FILES).map(([n, t]) => [n, Buffer.from(t)])) }); return { sd: [this.card], input: typed(LINE_LINES) }; },
+      expect: ['\n/db/l\n', '\nend\n'],
+      check(m, out) {
+        const f = [], said = out.replace(/\r/g, ''), most = LINE_MOST[clockOf(m) === 2 ? 0 : 1];
+        const took = [...said.matchAll(/ (secs|ticks) +(\d+(?:\.\d+)?(?:\/\d+)?|\.\d+) *$/gm)].map(x => { const [a, b] = x[2].split('/'); return a / (b || 1) * (x[1] === 'ticks' ? TICK / 1000 : 1); });
+        this.notes = ['in s: HyBASIC ' + took.slice(0, 2).join(', ') + '; hylang ' + took[2] + '; HyForth ' + took[3] + '; two by turns ' + took.slice(4).join(', ')];
+        if (took.length !== 6 || (said.match(/sum +2500 +500 /g) || []).length !== 3 || !/^last 499 500 /m.test(said)) f.push('the sums, the last, or the times');
+        took.slice(0, 4).forEach((s, i) => { if (!(s <= most)) f.push('reading ' + i + ' took ' + s + ' s, more than ' + most); });
+        this.card.save();
+        const v = new hydrafs.Volume(this.card.file);
+        for (const n of LINE_ROOMS) LINE_ASKS.forEach((q, i) => { const e = v.tryWalk('ab'[i] + n); if (!e || v.read(e).toString('latin1') !== this.db.answer(q)) f.push(q + ', ' + n + ' at a time, isn\'t what it should be'); });
+        return f;
+      },
+    },
+    {
+      name: 'hybase-bench', what: 'HyBase\'s benchmark for a real card (bench/hybase.fs), with 400 records: each of its times, and nothing left behind',
+      init: 't_rc', cycles: 2000e6,
+      get machine() { return { sd: [cardOf(0, 'hybasen1', { 'hybase.fs': fs.readFileSync(path.join(__dirname, '../../sdcard/bench/hybase.fs')) })], input: typed(BENCH_LINES) }; },
+      get expect() { return expected([BENCH_LINES[1]]); },
+      check(m, out) {
+        const got = [...out.matchAll(/^(\S.*?) +(\d+) (?:s |ms) +(\d+) +(\d+) *\r?$/gm)].map(x => [x[1], ...x.slice(2).map(Number)]), at = clockOf(m) === 2 ? 2 : 3;
+        this.notes = [got.map(g => g[0] + ' ' + g[1]).join('; ')];
+        return got.length !== 8 ? [got.length + ' times, not 8'] : got.filter(g => g[1] > g[at]).map(g => g[0] + ': ' + g[1] + ', more than ' + g[at]);
+      },
     },
     {
       name: 'hybase-tool', what: 'hybase: HyBase started and at /db, a database opened or made, by any of its file\'s names; what it refuses; /db in a new namespace',

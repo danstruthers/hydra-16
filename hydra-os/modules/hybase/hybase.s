@@ -150,7 +150,11 @@ last:       .res        LAST_SIZE                           ;   the last cell it
 last_n:     .res        1                                   ;   and its bytes
 looks:      .res        1                                   ; What this request may look at still
 ; ---- Text
+O_SIZE      = 8
+OLDS        = 6                                             ; (Two readers by turns, each in three at once: a read of 640 bytes is
+                                                            ;   two requests)
 win:        .res        PAGE_SIZE                           ; What a text has from w_at on ...
+olds:       .res        PAGE_SIZE * OLDS                    ; (What it had before that: right after win)
 w_fid:      .res        1                                   ;   whose (NONE: nobody's) ...
 w_epoch:    .res        1                                   ;   when ...
 w_at:       .res        4
@@ -160,6 +164,10 @@ w_whole:    .res        1                                   ;   if <> 0 (else as
 w_skip:     .res        4                                   ; (While it's made: those before w_at still to come ...
 w_skips:    .res        1                                   ;   <> 0: there are some ...
 w_err:      .res        1                                   ;   and an error)
+o_fid:      .res        O_SIZE * OLDS                       ; Whose each of olds is, when, where and how many bytes: as w_fid to w_n
+o_next:     .res        1                                   ;   and the one win goes to next
+pieces:     .res        1                                   ; How many of them this read has had something of ...
+w_most:     .res        1                                   ;   and the last one's bytes, high byte
 nbuf:       .res        NBUF_SIZE                           ; A number's text
 v_end:      .res        1                                   ; put_value's: a text's last byte, in rec
 nlen:       .res        2
@@ -200,11 +208,12 @@ init:
             asl
             asl
             sta         cache_n
+            stz         o_next
             FAR2        pg_reset
             lda         #NONE
             sta         cur_fid
             sta         tb_db
-            sta         w_fid
+            jsr         text_none
             jsr         names_init
             bcs         @done
             lda         #'h'
@@ -397,6 +406,20 @@ r_clunk:
             bne         :+
             sta         w_fid
 :
+            ldy         #0
+@old:
+            txa
+            cmp         o_fid,Y
+            bne         :+
+            lda         #NONE
+            sta         o_fid,Y
+:
+            tya
+            clc
+            adc         #O_SIZE
+            tay
+            cpy         #O_SIZE * OLDS
+            bcc         @old
             rts
 
 ; Is fid open?  OUT: C = 0, .X = it; or C = 1, .A = E_BADF
@@ -841,10 +864,13 @@ read_text:
             bne         :-
             plp
             MOVR        left, TASK_INBOX + RQ_COUNT
+            stz         pieces
 @piece:
-            lda         left
-            ora         left + 1
-            beq         @ok
+            jsr         one_more
+            bcc         :+
+            jmp         @ok
+
+:
             jsr         have_text
             bcs         @end
             cpx         left                                ; (.X/.Y: those there are; no more than are wanted)
@@ -856,6 +882,7 @@ read_text:
 :
             stx         r2
             sty         r2 + 1
+            inc         pieces
             clc
             lda         TASK_INBOX + RQ_BUF
             adc         TASK_INBOX + RQ_DONE
@@ -893,8 +920,13 @@ read_text:
             bra         @piece
 
 @end:                                                       ; (.A = 0: the text's end.  An error is the next read's, if
-            tax                                             ;   this one has something)
-            beq         @ok
+            tax                                             ;   this one has something; but not E_AGAIN: half a line
+            beq         @ok                                 ;   would look like the last.  All of it's asked again)
+            cmp         #E_AGAIN
+            bne         :+
+            stz         TASK_INBOX + RQ_DONE
+            stz         TASK_INBOX + RQ_DONE + 1
+:
             lda         TASK_INBOX + RQ_DONE
             ora         TASK_INBOX + RQ_DONE + 1
             bne         @ok
@@ -919,6 +951,36 @@ read_text:
             clc
             rts
 
+; May this read have one more piece?  Not if there's no room left.  Many records': two at most, and the second only if the first was cut short of a line's
+; end by its room.  So it has a whole line, and the piece it began in is kept for a reader that goes back to the line's end.
+; OUT: C = 0 yes; C = 1 no.  Modifies .A, .X
+one_more:
+            lda         left
+            ora         left + 1
+            beq         @no
+            lda         q_kind
+            cmp         #Q_ROWS
+            bcc         @yes
+            ldx         pieces
+            beq         @yes
+            dex
+            bne         @no
+            lda         w_most
+            cmp         #>PAGE_SIZE
+            bne         @no
+            lda         looks                               ; (It may look for the rest of that line)
+            cmp         #LOOKS / 4
+            bcs         @yes
+            lda         #LOOKS / 4
+            sta         looks
+@yes:
+            clc
+            rts
+
+@no:
+            sec
+            rts
+
 ; Error .A given; E_AGAIN: it's asked again at once, after whoever else is waiting
 again:
             cmp         #E_AGAIN
@@ -928,19 +990,21 @@ again:
             sec
             rts
 
-; The text at offset want: in win, or made from there on.  OUT: C = 0, r0 = where, .X/.Y = how many bytes there; or
-; C = 1: .A = 0, it's the text's end; <> 0, the error
+; The text at offset want: in win, or in what win had before (a program that reads a line at a time reads past its end and
+; goes back), or made from there on.  OUT: C = 0, r0 = where, .X/.Y = how many bytes there; or C = 1: .A = 0, it's the
+; text's end; <> 0, the error
 have_text:
-            lda         w_fid
+            ldx         #0
+            jsr         @in
+            bcc         @done
+            lda         w_fid                               ; Past it all?
             cmp         fid
-            bne         @make
+            bne         @old
             lda         w_epoch
             cmp         epoch
-            bne         @make
-            jsr         @inwin
-            bcc         @done
-            lda         w_whole                             ; Past it all?
-            beq         @make
+            bne         @old
+            lda         w_whole
+            beq         @old
             lda         want
             cmp         w_len
             lda         want + 1
@@ -950,14 +1014,25 @@ have_text:
             lda         want + 3
             sbc         w_len + 3
             bcs         @none
-@make:
+@old:
+            ldx         #o_fid - w_fid
+:
+            jsr         @in
+            bcc         @done
+            txa
+            adc         #O_SIZE - 1                         ; (C = 1)
+            tax
+            cpx         #o_fid - w_fid + O_SIZE * OLDS
+            bcc         :-
+            jsr         keep_win
             MOVR        w_at, want
             MOVR        w_at + 2, want + 2
             jsr         make_text
             bcs         @done
             lda         fid
             sta         w_fid
-            jsr         @inwin
+            ldx         #0
+            jsr         @in
             bcc         @done
 @none:
             lda         #0
@@ -965,47 +1040,119 @@ have_text:
 @done:
             rts
 
-@inwin:
+@in: ; Has it win (.X = 0), or one of olds?
+            lda         w_fid,X
+            cmp         fid
+            bne         @not
+            lda         w_epoch,X
+            cmp         epoch
+            bne         @not
             sec
             lda         want
-            sbc         w_at
+            sbc         w_at,X
             sta         r0
             lda         want + 1
-            sbc         w_at + 1
+            sbc         w_at + 1,X
             sta         r0 + 1
             lda         want + 2
-            sbc         w_at + 2
-            tax
+            sbc         w_at + 2,X
+            sta         r1
             lda         want + 3
-            sbc         w_at + 3
+            sbc         w_at + 3,X
             bcc         @not
-            bne         @not
-            txa
+            ora         r1
             bne         @not
             sec                                             ; How many from there on
-            lda         w_n
+            lda         w_n,X
             sbc         r0
-            tax
-            lda         w_n + 1
+            sta         r1
+            lda         w_n + 1,X
             sbc         r0 + 1
+            sta         r1 + 1
             bcc         @not
-            tay
-            bne         :+
-            txa
+            ora         r1
             beq         @not
+            lda         w_n + 1,X
+            sta         w_most
+            lda         #>win                               ; (olds are right after win)
+            cpx         #0
+            beq         :+
+            txa                                             ; (The Nth of them: O_SIZE * N on, and 512 * N)
+            sbc         #o_fid - w_fid
+            lsr
+            lsr
+            clc
+            adc         #>olds
 :
+            tax
             clc
             lda         r0
             adc         #<win
             sta         r0
-            lda         r0 + 1
-            adc         #>win
+            txa
+            adc         r0 + 1
             sta         r0 + 1
+            ldx         r1
+            ldy         r1 + 1
             clc
             rts
 
 @not:
             sec
+            rts
+
+; What win has kept in olds, as it's to be another's: over the oldest of them.  Modifies .A, .X, .Y, r0, r1
+keep_win:
+            lda         w_fid
+            cmp         #NONE
+            beq         @done
+            ldy         o_next
+            tya
+            lsr
+            lsr
+            clc
+            adc         #>olds
+            sta         r0 + 1
+            inc
+            sta         r1 + 1
+            lda         #<olds
+            sta         r0
+            sta         r1
+            ldx         #0
+:
+            lda         w_fid,X
+            sta         o_fid,Y
+            iny
+            inx
+            cpx         #O_SIZE
+            bne         :-
+            cpy         #O_SIZE * OLDS
+            bcc         :+
+            ldy         #0
+:
+            sty         o_next
+            ldy         #0
+:
+            lda         win,Y
+            sta         (r0),Y
+            lda         win + 256,Y
+            sta         (r1),Y
+            iny
+            bne         :-
+@done:
+            rts
+
+; What's been made of a text is nobody's, in win or in olds.  Modifies .A
+text_none:
+            phx
+            ldx         #O_SIZE * OLDS - 1
+            lda         #NONE
+            sta         w_fid
+:
+            sta         o_fid,X
+            dex
+            bpl         :-
+            plx
             rts
 
 ; The length st gives for a text that's never made whole (ask's, many records'): the end of what's ready.  So it's past
@@ -2418,7 +2565,15 @@ mk_stat:
             bpl         :-
             lda         st + SR_QTYPE
             bne         @ok
-            stz         w_at                                ; A file's length: its text made (and win has its start)
+            lda         e_kind                              ; (Many records', and ask's: ready_len's)
+            cmp         #Q_ROWS
+            beq         @ok
+            cmp         #Q_ASK
+            beq         @ok
+            cmp         #Q_LOG
+            beq         @ok
+            jsr         keep_win                            ; A file's length: its text made (and win has its start)
+            stz         w_at
             stz         w_at + 1
             stz         w_at + 2
             stz         w_at + 3
@@ -2765,6 +2920,7 @@ parse:
             bcc         @none
             clc
             rts
+.assert     O_SIZE = 8 .and olds = win + PAGE_SIZE .and w_n + 2 = w_fid + O_SIZE .and Q_KEYS = Q_ROWS + 1, error, "have_text"
 .assert     Q_RECORD = Q_TABLE + 1 .and Q_ROWS = Q_VALUES + 1, error, "parse: the kinds' order"
 
 ; Word is the number of database db's transaction?  OUT: C = 0: view, q_view; or C = 1, .A = E_NOENT
@@ -3696,7 +3852,7 @@ ask:
 :
             lda         #NONE
             sta         cur_fid
-            sta         w_fid
+            jsr         text_none
             ldx         fid
             stz         f_has,X
             jsr         f_pos_at
@@ -3750,7 +3906,7 @@ ask:
 :
             lda         #NONE
             sta         cur_fid
-            sta         w_fid
+            jsr         text_none
             pla
             sec
             rts
@@ -4000,7 +4156,7 @@ changed:
             lda         #NONE
             sta         cur_fid
             sta         tb_db
-            sta         w_fid
+            jsr         text_none
             rts
 
 ; Database db, its name and its file's in place: its file opened.  OUT: C = 0; or C = 1, .A = the error

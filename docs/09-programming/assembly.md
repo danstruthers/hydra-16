@@ -270,7 +270,7 @@ A module bigger than a bank (16K) spans two to eight, one after another:
   A comment `bankcheck: far NAME` names a macro of the module's own that only takes an address or calls far, and
   `bankcheck: copied` marks a file whose code is copied to RAM and run with another bank in place.
 
-`play`, `surf`, `textsurf` and the storage driver are two banks each, the console driver three, HyBASIC five and
+`play`, `surf`, `textsurf`, `hybase` and the storage driver are two banks each, the console driver three, HyBASIC five and
 hylang eight (rc was
 two, its lexer and parser the second, till they fit in one).
 

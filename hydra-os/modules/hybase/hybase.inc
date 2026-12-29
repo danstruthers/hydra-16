@@ -97,7 +97,7 @@ KIND_NUMBER     = 1
 .global     db_fd, db_pages, db_gen, db_roots, db_ro, db_stat
 .global     kinds, skey, rec, rc_off, win
 .global     cache_bank, cache_n, looks
-.global     tb_n, tb_kind, tb_tree, tb_name, f_log, f_has, f_pos, f_end, f_pos_at, win, w_fid, left, ename, elen, key_name
+.global     tb_n, tb_kind, tb_tree, tb_name, f_log, f_has, f_pos, f_end, f_pos_at, win, w_fid, text_none, left, ename, elen, key_name
 .global     log_open, log_close, log_put, log_drop, log_table, log_saved, log_undone, log_read, log_len
 .global     view, t_own, t_num, t_bad, t_chg
 .global     q_nc, c_col, c_flags, c_llo, c_lhi, c_hlo, c_hhi

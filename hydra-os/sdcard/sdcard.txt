@@ -68,6 +68,8 @@ bench/benchasm.bas  bench/benchasm.bas  ; BASIC's inline assembly's: bench.bas's
 bench/events.hl     bench/events.hl     ; The events' (sim/measure/evbench.js compares them)
 bench/events.fs     bench/events.fs
 bench/events.bas    bench/events.bas
+bench/hybase.fs     bench/hybase.fs     ; HyBase's, on a real card too; and one to pull the plug on, that sees what's left
+bench/hycut.fs      bench/hycut.fs
 bench/hl/calls.hl   bench/hl/calls.hl
 bench/hl/fib.hl     bench/hl/fib.hl
 bench/hl/tak.hl     bench/hl/tak.hl
