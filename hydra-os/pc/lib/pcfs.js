@@ -12,6 +12,9 @@
 //      or an empty directory; R_WSTAT renames in the directory (a name whose first byte isn't 0), sets a file's
 //      length ($FFFFFFFF keeps it) and the mode (no w bits: read-only; $FFFF keeps it); R_DUP is the same fid again; the errors are HydraOS's
 //      (base/spec/errors.def).
+//      A Hydra whose attach says its kernel packs (PACKS) reads and writes some files in pieces (docs/design/plans/COMPRESS.md):
+//      4,096 of a file's bytes at a time, packed here for the line and unpacked there, or the other way (piece, putPiece).  The
+//      file on the PC is an ordinary one.  Which: inPieces.
 // What's served is a store (below): the requests are done the same way on either kind.
 //   A folder: nothing outside it is reached (a name's elements may not be "." or "..", or hold a '\' or a ':').  A
 //     file's id is its inode number, its stamp the PC's time for it, read-only its having no write permission.  A
@@ -26,7 +29,7 @@
 //     the same image to an emulator as a card (--sd) while it's served: each would write over the other's work.
 //
 // createPcFs({ root, drives, readOnly, log, now }) gives { request(tag, payload) -> reply payload, attach(payload) -> reply
-// payload, forget() (requests of another server's came between: the next isn't a repeat), close(), stats: { requests, repeats, attaches }, kind: 'folder' or 'image', what: a line about it, readOnly }.  root: the
+// payload, forget() (requests of another server's came between: the next isn't a repeat), close(), stats: { requests, repeats, attaches }, open (the files open), kind: 'folder' or 'image', what: a line about it, readOnly }.  root: the
 // folder, or the image file.  drives, in root's place: true, the PC's drives (Windows': each X:\ there as it's looked
 // for; elsewhere, root /), or a test's ({ letter: folder }).  now: an image's stamps for what's written (seconds
 // since 2000: a test's; else the PC's time).  A request repeated with the tag just answered (its reply was lost: the
@@ -34,7 +37,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { REQ_HDR, REQ_HDR2 } = require('./pcproto.js');
+const { REQ_HDR, REQ_HDR2, PACKS } = require('./pcproto.js');
+const { packPiece, unpackPiece } = require('../../../base/tools/pack.js');
 const { Volume, MODE_DIR, MODE_RO } = require('../../../base/tools/hydrafs.js');
 
 const H9_OPEN = 1, H9_READ = 2, H9_WRITE = 3, H9_CLUNK = 4, H9_STAT = 5, H9_CTL = 6, H9_DUP = 7;
@@ -51,7 +55,9 @@ const STAT_SIZE = 48, NAME_MAX = 31, DISK_PC = 11;           // (The stat record
 const EPOCH_2000 = 946684800;
 // Version 2's requests and their fields (base/spec/api.def)
 const R_OPEN = 1, R_CREATE = 2, R_READ = 3, R_WRITE = 4, R_CLUNK = 5, R_STAT = 6, R_WSTAT = 7, R_REMOVE = 8, R_DUP = 10;
-const O_RW_MASK = 3, O_READ = 0, O_TRUNC = 0x10;
+const O_RW_MASK = 3, O_READ = 0, O_WRITE = 1, O_TRUNC = 0x10;
+const QT_COMPRESS = 0x20, QT_EITHER = 0x10, RF_COMPRESS = 0x02, RF_PACKED = 0x04, PF_PACKED = 0x80, PF_BLOCKS = 0x0F;
+const PIECE = 4096, BLOCK = 512, PART = 128, FEW = 256;      // (A piece, its blocks, a frame's bytes of it; a file too small to be packed)
 const SR_SIZE = 64, QT_DIR = 0x80, DM_DIR = 0x80, DEV_PC = 0x50;  // (The stat record's device letter: P)
 
 // A Node.js error as the Hydra's (by name); version 1 has no "not a directory" for a name that walks through a file
@@ -141,9 +147,19 @@ function folderStore(root, drives) {
   };
   // A file's id (its inode number, or a hash of its name), and its stamp (seconds since 2000, local time: the
   // Hydra's clock keeps local time)
+  // (Two files never have one id: the Hydra's kernel knows an open file by it.  An inode number's low 32 bits, unless another
+  // file, or one on another drive, had them first)
+  const ids = new Map(), taken = new Set();
   function fileId(file, st) {
-    let id = Number(BigInt.asUintN(32, BigInt(st.ino || 0)));
+    const ino = Number.isSafeInteger(st.ino) ? BigInt(st.ino) : fs.statSync(file, { bigint: true }).ino;
+    const key = ino ? st.dev + ':' + ino : rel(file);
+    let id = ids.get(key);
+    if (id !== undefined) return id;
+    id = Number(BigInt.asUintN(32, ino));
     if (!id) for (const c of Buffer.from(rel(file))) id = (Math.imul(id, 31) + c) >>> 0;   // (No inode numbers here)
+    while (taken.has(id)) id = (id + 0x9E3779B1) >>> 0;
+    ids.set(key, id);
+    taken.add(id);
     return id;
   }
   function stamp(st) {
@@ -297,7 +313,7 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
     store = imageStore(root, readOnly, now);
   } else throw new Error(root + ' is neither a folder nor an image file');
   const fids = new Map();                                      // fid -> { file, fd, dir, stat, refs } (version 2's: below 128, /grid's from there, lib/gridfs.js)
-  let lastTag = -1, lastReply = null, version = 1;
+  let lastTag = -1, lastReply = null, version = 1, packs = false;
   const stats = { requests: 0, repeats: 0, attaches: 0 };     // (Requests served; asked again, answered from lastReply; attaches)
 
   // The Hydra's name (the rest after /pc: "" or "/a/b") as the store's key
@@ -357,8 +373,63 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
     return newFid({ file, fd, dir: false, write });
   }
   const openFile = (file, mode, created) => openAs(file, !!(mode & MODE_WRITE), !!(mode & MODE_TRUNC), created, !!(mode & MODE_STAT));
-  const openFile2 = (file, mode, created) => openAs(file, (mode & O_RW_MASK) !== O_READ || (created && !store.stat(file).dir),
-    !!(mode & O_TRUNC), created, true);
+  function openFile2(file, mode, created, asked) {
+    const st = store.stat(file), write = (mode & O_RW_MASK) !== O_READ || (created && !st.dir);
+    const packed = !st.dir && inPieces(st, mode, write, created, asked);
+    const fid = openAs(file, write, !!(mode & O_TRUNC), created, true);
+    Object.assign(fids.get(fid), { packed, id: st.id });
+    return fid;
+  }
+  // Is a file to go in pieces?  One read, unless it's small, or one written anew: what's read or written from its start to its
+  // end, that the line's the slow part of.  Not one written here and there or added to: a few bytes would send 4K again, and wait
+  // for it, or the close, before they're on the PC.  But a file open for writing goes one way for all who open it, so that each sees what
+  // the others have written.  asked: O_COMPRESS
+  function inPieces(st, mode, write, created, asked) {
+    if (!packs) return false;
+    for (const f of fids.values()) if (!f.dir && f.write && f.id === st.id) return f.packed;
+    if (asked) return true;
+    return write ? (mode & O_RW_MASK) === O_WRITE && !!(created || mode & O_TRUNC) : st.size > FEW;
+  }
+  // A piece as it goes to the Hydra: its form (its blocks, 0: all zeros; PF_PACKED), its length unpacked, its bytes.  Made as its
+  // first part's asked for, and kept for the rest
+  function piece(f, at, first) {
+    if (!first && f.piece && f.piece.at === at) return f.piece;
+    const parts = [];
+    let len = 0;
+    for (let b; len < PIECE && (b = store.read(f.file, f.fd, PIECE - len, at + len)).length; len += b.length) parts.push(Buffer.from(b));
+    let bytes = Buffer.concat(parts), form = Math.ceil(len / BLOCK);
+    if (!bytes.some(x => x)) { bytes = Buffer.alloc(0); form = 0; }
+    else {
+      const p = packPiece(bytes), n = Math.ceil(p.length / BLOCK);
+      if (p.length < len && n < PIECE / BLOCK) { bytes = p; form = PF_PACKED | n; }
+    }
+    return f.piece = { at, len, form, bytes };
+  }
+  // A part of a piece from the Hydra: PART bytes at ofs (fewer: the rest are zeros), of one of the form's blocks, len bytes unpacked.
+  // Its last part puts it in the file: the one that has the last of its bytes, what's left of the block being nothing.  OUT: the bytes done
+  function putPiece(f, ofs, form, len, data) {
+    const at = ofs - ofs % PIECE, k = ofs % PIECE, all = (form & PF_BLOCKS) * BLOCK;
+    if (len > PIECE || all > PIECE || k % PART || k > all) throw 'BAD_REQ';
+    if (!k) f.put = { at, form, len, next: 0, bytes: Buffer.alloc(all) };
+    const p = f.put;
+    if (!p || p.at !== at || p.form !== form || p.len !== len || p.next !== k) throw 'BAD_REQ';
+    if (all) { data.copy(p.bytes, k, 0, PART); p.next += PART; }
+    let out = !all ? Buffer.alloc(len) : p.bytes.subarray(0, len);
+    if (form & PF_PACKED) {
+      out = null;
+      if (p.next > all - BLOCK) try { out = unpackPiece(p.bytes.subarray(0, p.next), len); } catch (e) { out = null; }   // (Not all of it yet?)
+      if (!out && p.next >= all) throw 'DEVICE';
+    } else if (p.next < Math.min(len, all)) out = null;
+    if (!out) return PART;
+    f.put = null;
+    if (out.length !== len) throw 'DEVICE';
+    for (let n = 0; n < len;) {
+      const w = store.write(f.file, f.fd, out.subarray(n), at + n);
+      if (!w) throw 'FULL';
+      n += w;
+    }
+    return all && all - k;
+  }
   function fidOf(n) { const f = fids.get(n); if (!f) throw 'BAD_FD'; return f; }
   function closeFid(n, f) { if (!f.dir) store.close(f.fd); fids.delete(n); }
   const nameIn = data => { const z = data.indexOf(0); return Buffer.from(z < 0 ? data : data.subarray(0, z)).toString(store.enc); };
@@ -454,19 +525,19 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
   // R_DUP's; the request's for the rest), the count done, the qid type, then data (a read's, a stat record)
   function serve2(p) {
     const type = p[0], fidN = p[1], mode = p[2], ofs = (p[6] | p[7] << 8 | p[8] << 16 | p[9] << 24) >>> 0;
-    const count = p[10] | p[11] << 8, perm = p[16], data = Buffer.from(p.subarray(REQ_HDR2));
-    let fid = fidN, n = 0, out = Buffer.alloc(0);
+    const count = p[10] | p[11] << 8, perm = p[16], flags = p[5], data = Buffer.from(p.subarray(REQ_HDR2));
+    let fid = fidN, n = 0, out = Buffer.alloc(0), kind = 0;
     switch (type) {
       case R_OPEN: {
         const name = nameIn(data);
-        fid = openFile2(where(name), mode, false);
+        fid = openFile2(where(name), mode, false, flags & RF_COMPRESS);
         log('open ' + (name || '/') + ' -> ' + fid);
         break;
       }
       case R_CREATE: {
         const name = nameIn(data), file = where(name);
         make(file, perm & DM_DIR);
-        fid = openFile2(file, mode, true);
+        fid = openFile2(file, mode, true, flags & RF_COMPRESS);
         log('create ' + name + ' -> ' + fid);
         break;
       }
@@ -476,6 +547,12 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
         if (f.dir) {                                           // (Whole records, from a record's start)
           const l = listing(f), at = Math.floor(ofs / SR_SIZE) * SR_SIZE;
           out = l.subarray(Math.min(at, l.length), Math.min(at + Math.floor(count / SR_SIZE) * SR_SIZE, l.length));
+        } else if (flags & RF_PACKED) {                        // (Its form, its length, then its bytes from there on, the zeros after them left out)
+          const p = piece(f, ofs - ofs % PIECE, !(ofs % PIECE)), k = ofs % PIECE, some = p.bytes.subarray(k, Math.min(k + count, k - k % BLOCK + BLOCK));
+          n = k >= (p.form & PF_BLOCKS) * BLOCK ? 0 : k + some.length >= p.bytes.length ? BLOCK - k % BLOCK : some.length;
+          kind = p.form;
+          out = Buffer.concat([Buffer.from([p.len & 0xFF, p.len >> 8]), some]);
+          break;
         } else out = store.read(f.file, f.fd, count, ofs);
         n = out.length;
         break;
@@ -483,6 +560,12 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
       case R_WRITE: {
         const f = fidOf(fidN);
         if (f.dir) throw 'IS_DIR';
+        if (flags & RF_PACKED) {                               // (A piece written on one fid may come on another that only reads it)
+          const w = f.write ? f : [...fids.values()].find(g => !g.dir && g.write && g.id === f.id) || f;
+          writable(w);
+          n = putPiece(w, ofs, perm, count, data);
+          break;
+        }
         writable(f);
         n = store.write(f.file, f.fd, data.subarray(0, Math.min(count, data.length)), ofs);
         break;
@@ -507,8 +590,8 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
       case R_DUP: fidOf(fidN).refs++; fid = fidN; break;
       default: throw 'BAD_REQ';
     }
-    const f = fids.get(fid);
-    return [0, fid, n & 0xFF, n >> 8, (type === R_OPEN || type === R_CREATE || type === R_DUP) && f && f.dir ? QT_DIR : 0, ...out];
+    if (type === R_OPEN || type === R_CREATE || type === R_DUP) { const f = fids.get(fid); kind = f.dir ? QT_DIR : f.packed ? QT_COMPRESS | QT_EITHER : 0; }
+    return [0, fid, n & 0xFF, n >> 8, kind, ...out];
   }
 
   return {
@@ -532,11 +615,13 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
       for (const [n, f] of fids) closeFid(n, f);
       lastTag = -1; lastReply = null; stats.attaches++;
       version = payload && payload.length && payload[0] === 2 ? 2 : 1;
+      packs = version === 2 && !!(payload[1] & PACKS);
       log('attach (protocol ' + version + ')');
       return version === 2 ? [0, readOnly ? 1 : 0, 0, 0, 2] : [0, readOnly ? 1 : 0, 0, 0];
     },
     forget() { lastTag = -1; },
     close() { for (const [n, f] of fids) closeFid(n, f); store.done(); },
+    get open() { return fids.size; },
     stats, kind: store.kind, what: store.what, readOnly,
   };
 }

@@ -11,7 +11,11 @@
 ; a channel closes, and at a WRITE of no bytes (p_flush).  So a file written in small bytes is packed once in 4K; and what
 ; was written since is lost if the power goes, as a card's last block is.  Nothing more is needed then (no bank: the piece
 ; is packed in this one), so only the disk can refuse it.  If it does, that piece is lost: every WRITE says so from then on,
-; and a writer's CLOSE (ZS_WERR).
+; and a writer's CLOSE (ZS_WERR).  A note that comes as it goes to a slow server (/pc) loses nothing: it's still to be written.
+;   A server that takes plain READs and WRITEs too (QT_EITHER: /pc's, whose files are ordinary ones, their pieces packed for the
+; line alone) is read and written so if there's no memory for a bank, or if the program wants a stream there (COMPRESS).  Its files
+; may change under it: at the end of one a READ asks how long it is now, and one from its start gets that piece again (a program
+; that looks at a file over and over).
 
 .include "kdefs.inc"
 .include "pack.inc"
@@ -28,7 +32,7 @@ PIECE_LOW       = >(PIECE_SIZE - 1)                         ; An offset's second
 
 ; Channel F_CH's first READ or WRITE, if it's a compressed file's: its bank: the one the file has already (another
 ; channel's), or a new one.  The request loaded, and still so after.  OUT: C = 0, .A <> 0: it's a compressed file's; or C = 1,
-; .A = E_NOMEM, or its server's error
+; .A = E_NOMEM, or its server's error, or 0: there's no memory, and it's a plain file's from now on
 p_first:
             FARCALL     f_pieces
             cmp         #0
@@ -51,7 +55,7 @@ p_first:
             pha
             KCALL_FAR   K_SHB_NEW_K
             bcc         :+
-            jmp         @none
+            jmp         @nomem
 :
             ldx         RAM_BANK
             phx
@@ -105,6 +109,83 @@ p_first:
             sec
             rts
 
+@nomem:
+            pha
+            jsr         p_either
+            beq         :+
+            pla
+            jsr         p_plain
+            pla
+            sta         TA_REQ + RQ_FLAGS
+            lda         #0
+            sec
+            rts
+:
+            pla
+            bra         @none
+
+; Does channel F_CH's server take plain READs and WRITEs too (QT_EITHER)?  OUT: Z = 0: it does.  Modifies .A, .X, .Y
+p_either:
+            ldx         F_CH
+            ldy         T_REGISTER
+            php
+            sei
+            K0_GET      {K_CH_QTYPE,X}
+            plp
+            and         #QT_EITHER
+            rts
+
+; Channel F_CH's file is a plain one from now on
+p_plain:
+            ldx         F_CH
+            ldy         T_REGISTER
+            php
+            sei
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         K_CH_QTYPE,X
+            and         #<~(QT_COMPRESS | QT_EITHER)
+            sta         K_CH_QTYPE,X
+            lda         K_CH_MODE,X
+            and         #<~(CHZ_IN | CHZ_OUT)
+            sta         K_CH_MODE,X
+            sty         T_REGISTER                          ; ---- Back
+            plp
+            rts
+
+; For COMPRESS (pack.s): is channel F_CH, its request loaded, a compressed file's, whose bytes are unpacked already?  One whose
+; server takes them plain too is a plain one from now on, what was written gone to it: the stream's on that.  OUT: C = 0,
+; .A <> 0, Z = 0: it is; or C = 1, .A = the error
+K_Z_ASIS:
+            FARCALL     f_pieces
+            cmp         #0
+            beq         @no
+            jsr         p_either
+            bne         :+
+            lda         #1
+            clc
+            rts
+:
+            ldx         F_CH                                ; (A bank it has given up)
+            ldy         T_REGISTER
+            php
+            sei
+            K0_GET      {K_CH_ZIN,X}
+            plp
+            cmp         #0
+            beq         :+
+            jsr         p_enter
+            bcs         @done
+            jsr         p_close
+            bcs         @done
+:
+            jsr         p_plain
+            FARCALL     f_chload
+@no:
+            lda         #0
+            clc
+@done:
+            rts
+
 ; Shared bank .A at $8000.  Keeps .A, .X, .Y
 p_map:
             pha
@@ -124,7 +205,7 @@ p_map:
 ; What channel F_CH's file is, from its server (its bank mapped): ZS_ID, ZS_SIZE, ZS_APPEND.  OUT: C = 0; or C = 1, .A = the
 ; error
 p_stat:
-            lda         #RF_PACKED
+            lda         #RF_PACKED | RF_NONBLOCK
             trb         TA_REQ + RQ_FLAGS
             lda         #R_STAT
             sta         TA_REQ + RQ_TYPE
@@ -303,6 +384,8 @@ p_close:
             beq         :+
             lda         ZS_WERR
             stz         ZS_WERR
+            bne         :+
+            lda         ZS_DIRTY                            ; (E_INTR: a note came as it went)
 :
             pha
             ldx         F_CH
@@ -325,7 +408,19 @@ p_close:
 ; request's offset to ZS_BUF, and the channel's offset on.  OUT: C = 0; or C = 1, .A = the error (ZS_TOTAL: what was read
 ; before it)
 z_pread:
+            lda         #RF_NONBLOCK                        ; (It waits, whatever the fd does: a piece takes many requests)
+            trb         TA_REQ + RQ_FLAGS
             jsr         p_offset
+            lda         ZS_OFS
+            ora         ZS_OFS + 1
+            ora         ZS_OFS + 2
+            ora         ZS_OFS + 3
+            ora         ZS_DIRTY
+            bne         @more
+            jsr         p_either                            ; From the start again: as it is now
+            beq         @more
+            stz         ZS_PLEN
+            stz         ZS_PLEN + 1
 @more:
             lda         ZS_LEFT
             ora         ZS_LEFT + 1
@@ -336,18 +431,24 @@ z_pread:
             jsr         p_get
             bcs         p_over
 @have:
-            jsr         p_at                                ; ZS_N = the piece's from here on (none: the file's end) ...
-            sec
-            lda         ZS_PLEN
-            sbc         ZS_AT
-            sta         ZS_N
-            tax
-            lda         ZS_PLEN + 1
-            sbc         ZS_AT + 1
-            sta         ZS_N + 1
-            bcc         p_end
-            ora         ZS_N
+            jsr         p_left                              ; The piece's from here on (none: the file's end) ...
+            bcs         @some
+            lda         ZS_TOTAL                            ; Its end: unless its server's may have grown since
+            ora         ZS_TOTAL + 1
+            ora         ZS_DIRTY
+            bne         p_end
+            jsr         p_either
             beq         p_end
+            jsr         p_stat
+            bcs         p_over
+            jsr         p_past
+            bcs         p_end
+            jsr         p_get
+            bcs         p_over
+            jsr         p_left
+            bcc         p_end
+@some:
+            ldx         ZS_N
             jsr         p_most                              ;   as many as are wanted
             lda         ZS_AT
             sta         K_PTR
@@ -377,6 +478,8 @@ p_over:                                                     ; The channel's offs
 ; A WRITE of the file on channel F_CH, its bank mapped and locked, its request loaded: ZS_LEFT bytes from ZS_BUF at the
 ; request's offset (an append-only file's end); none: what's changed goes to the server now.  OUT: as z_pread's
 z_pwrite:
+            lda         #RF_NONBLOCK
+            trb         TA_REQ + RQ_FLAGS
             lda         ZS_WERR                             ; (A piece was lost: said till a writer closes)
             beq         :+
             sec
@@ -484,6 +587,22 @@ p_at:
             lda         ZS_OFS + 1
             and         #PIECE_LOW
             sta         ZS_AT + 1
+            rts
+
+; ZS_N = the bytes of the piece in the ring from byte ZS_OFS on.  OUT: C = 1: there are some
+p_left:
+            jsr         p_at
+            sec
+            lda         ZS_PLEN
+            sbc         ZS_AT
+            sta         ZS_N
+            lda         ZS_PLEN + 1
+            sbc         ZS_AT + 1
+            sta         ZS_N + 1
+            bcc         :+
+            ora         ZS_N
+            cmp         #1
+:
             rts
 
 ; ZS_OFS on by ZS_N
@@ -815,23 +934,37 @@ p_flush:
             stz         TA_REQ + RQ_DONE + 1
             FARCALL     f_send
             bcs         @lost
+            lda         ZS_WANT                             ; (A piece of zeros: that was it)
+            beq         @sent
+            lda         TA_REQ + RQ_DONE                    ; (0: the block, whole)
+            ora         TA_REQ + RQ_DONE + 1
+            bne         :+
             lda         #>512
-            clc
-            adc         TA_REQ + RQ_BUF + 1
-            sta         TA_REQ + RQ_BUF + 1
-            inc         TA_REQ + RQ_OFFSET + 1
-            inc         TA_REQ + RQ_OFFSET + 1
+            sta         TA_REQ + RQ_DONE + 1
+:
+            jsr         p_step
+            bcc         @block
             inc         ZS_GOT
             inc         ZS_GOT
             lda         ZS_GOT
             cmp         ZS_WANT
             bcc         @block
+@sent:
             lda         #RF_PACKED
             trb         TA_REQ + RQ_FLAGS
             clc
             rts
 
 @lost:
+            cmp         #E_INTR                             ; A note: it's as it was, to go again
+            bne         :+
+            sta         ZS_DIRTY
+            lda         #RF_PACKED
+            trb         TA_REQ + RQ_FLAGS
+            lda         #E_INTR
+            sec
+            rts
+:
             sta         ZS_WERR
             stz         ZS_PLEN
             stz         ZS_PLEN + 1
@@ -841,6 +974,28 @@ p_flush:
             rts
 
 .assert     <ZP_MOST = 0 .and (>ZP_BUF & 1) = 0, error, "p_flush: the packed bytes' pages"
+
+; The request's buffer and offset on by the bytes it did (RQ_DONE).  OUT: C = 1: to a block's end
+p_step:
+            clc
+            lda         TA_REQ + RQ_OFFSET
+            adc         TA_REQ + RQ_DONE
+            sta         TA_REQ + RQ_OFFSET
+            lda         TA_REQ + RQ_OFFSET + 1
+            adc         TA_REQ + RQ_DONE + 1
+            sta         TA_REQ + RQ_OFFSET + 1
+            clc
+            lda         TA_REQ + RQ_BUF
+            adc         TA_REQ + RQ_DONE
+            sta         TA_REQ + RQ_BUF
+            lda         TA_REQ + RQ_BUF + 1
+            adc         TA_REQ + RQ_DONE + 1
+            sta         TA_REQ + RQ_BUF + 1
+            and         #>(512 - 1)
+            ora         TA_REQ + RQ_BUF
+            eor         #$FF                                ; (0: C = 1)
+            cmp         #$FF
+            rts
 
 ; The piece byte ZS_OFS is in, at RING: its blocks from the server, one at a time, and unpacked; or as they are; or zeros.
 ; OUT: C = 0: ZS_PLACE, ZS_PLEN (0: it's past the file's end); or C = 1, .A = the error (E_IO: it's damaged)
@@ -864,8 +1019,14 @@ p_get:
             sta         TA_REQ + RQ_BUF + 1
             stz         ZS_GOT                              ; (The pages that have come)
 @block:
-            stz         TA_REQ + RQ_COUNT
-            lda         #>512
+            sec                                             ; (The block's bytes still to come)
+            lda         #<512
+            sbc         TA_REQ + RQ_BUF
+            sta         TA_REQ + RQ_COUNT
+            lda         TA_REQ + RQ_BUF + 1
+            and         #>(512 - 1)
+            eor         #$FF
+            adc         #>512
             sta         TA_REQ + RQ_COUNT + 1
             stz         TA_REQ + RQ_DONE
             stz         TA_REQ + RQ_DONE + 1
@@ -897,16 +1058,16 @@ p_get:
             cpx         ZS_WANT
             bcc         @bad
             beq         @bad
-            lda         TA_REQ + RQ_DONE                    ; (A whole block came)
-            bne         @bad
-            lda         TA_REQ + RQ_DONE + 1
-            cmp         #>512
-            bne         @bad
+            lda         TA_REQ + RQ_DONE                    ; (Some of a block, or all of it)
+            ora         TA_REQ + RQ_DONE + 1
+            beq         @bad
+            jsr         p_step
+            bcc         @block
             lda         ZS_GOT                              ; The first, and not packed: to RING, and the rest there
             bne         @next
             bit         TA_REQ + RQ_PERM
             bmi         @next
-            lda         #>RING
+            lda         #>(RING + 512)
             sta         TA_REQ + RQ_BUF + 1
             ldy         #0
 :
@@ -917,12 +1078,6 @@ p_get:
             iny
             bne         :-
 @next:
-            lda         #>512
-            clc
-            adc         TA_REQ + RQ_BUF + 1
-            sta         TA_REQ + RQ_BUF + 1
-            inc         TA_REQ + RQ_OFFSET + 1
-            inc         TA_REQ + RQ_OFFSET + 1
             inc         ZS_GOT
             inc         ZS_GOT
             lda         ZS_GOT
@@ -981,7 +1136,7 @@ p_get:
 ; server has at least that; or C = 1, .A = the error
 K_Z_LEN:
             jsr         p_enter
-            bcs         @done
+            bcs         @none
             jsr         p_flush
             bcs         @leave
             lda         ZS_SIZE
@@ -1024,7 +1179,10 @@ K_Z_LEN:
             clc
 @leave:
             FARCALL     z_leave
-@done:
+            rts
+
+@none:
+            cmp         #1                                  ; (0: a plain file's now, its server's to do)
             rts
 
 ; For a file just cut short, or emptied (R_WSTAT, O_TRUNC, CREATE: file.s), its request loaded: what the bank has of it isn't
@@ -1037,7 +1195,9 @@ K_Z_CUT:
             stz         ZS_PLEN + 1
             jsr         p_stat
             FARCALL     z_leave
+            rts
 @done:
+            cmp         #1                                  ; (0: a plain file's now)
             rts
 
 ; For SEEK from the end (file.s): the request's offset = the file's length, what's still in the bank too.  OUT: C = 0; or

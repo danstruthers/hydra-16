@@ -186,9 +186,10 @@ PC_VERSION      = 2             ; (The old system's: 1)
 PC_STUFFS       = 1             ; The attach's second byte: this console stuffs XON and XOFF in its frames (so a
                                 ;   bare one inside a frame is its flow control's, to take out: a PC tool that knows
                                 ;   of it does, for a Hydra that says so; one that doesn't asks for the frame again)
+PC_PACKS        = 2             ;   and this: the kernel packs files in pieces (QT_COMPRESS), so the PC tool may ask for that
 PC_REPLY_HDR    = 5
 PC_DATA         = 128           ; A frame's data at most (a read's, a write's)
-PC_RX_MAX       = PC_REPLY_HDR + PC_DATA ; A reply's payload at most (a longer frame isn't one of ours)
+PC_RX_MAX       = PC_REPLY_HDR + 2 + PC_DATA ; A reply's payload at most (a longer frame isn't one of ours)
 PC_TX_SIZE      = 4 + RQ_SIZE + PC_DATA + 2 ; The frames: header, payload, CRC
 PC_RX_SIZE      = 4 + PC_RX_MAX + 2
 PC_TRIES        = 3             ; A request's tries (damaged, or no answer in time); then the PC is gone
@@ -8122,7 +8123,7 @@ pc_serve:
             sta         pc_txbuf
             lda         #PC_VERSION
             sta         pc_txbuf + 4
-            lda         #PC_STUFFS
+            lda         #PC_STUFFS | PC_PACKS
             sta         pc_txbuf + 5
             lda         #2
             jsr         pc_frame
@@ -8241,14 +8242,17 @@ pc_gone:
             ldx         #4                                  ; (Counted: gone)
             jsr         pc_count
             lda         #E_IO
-            bra         pc_error
+            jmp         pc_error
 
 ; The reply: its status; its count, and an open's fid and qid type, into the request block (only an open's: the
 ; block goes back to the client, and the rest of a short write goes in it); its data (a read's, a stat record) to the
-; client's buffer, no more than the client has room for
+; client's buffer, no more than the client has room for.  A piece's bytes (RF_PACKED): its form where the qid type goes, and its
+; length, 2 bytes, before the data; the count done may be more than the data (what's after it in the block is nothing)
 pc_answer:
             lda         pc_rxbuf + 4                        ; (Its status: 0, or the error)
-            bne         pc_error
+            beq         :+
+            jmp         pc_error
+:
             lda         pc_rxbuf + 6
             sta         TASK_INBOX + RQ_DONE
             lda         pc_rxbuf + 7
@@ -8271,12 +8275,16 @@ pc_answer:
             sbc         #PC_REPLY_HDR
             beq         @done
             sta         r2
+            LDR         r0, pc_rxbuf + 4 + PC_REPLY_HDR
             ldx         TASK_INBOX + RQ_TYPE                ; The room: a stat record, or the count asked for
             lda         #SR_SIZE
             cpx         #R_STAT
             beq         @room
             cpx         #R_READ
             bne         @done
+            lda         TASK_INBOX + RQ_FLAGS
+            and         #RF_PACKED
+            bne         @piece
             lda         TASK_INBOX + RQ_COUNT + 1
             bne         @copy
             lda         TASK_INBOX + RQ_COUNT
@@ -8286,13 +8294,40 @@ pc_answer:
             sta         r2
 @copy:
             stz         r2 + 1
-            LDR         r0, pc_rxbuf + 4 + PC_REPLY_HDR
             MOVR        r1, TASK_INBOX + RQ_BUF
             jsr         CLIENT_WRITE
 @done:
             jsr         pc_release
             clc
             rts
+
+@piece:
+            sec                                             ; (Its length first; no more done than was asked)
+            lda         TASK_INBOX + RQ_COUNT
+            sbc         TASK_INBOX + RQ_DONE
+            lda         TASK_INBOX + RQ_COUNT + 1
+            sbc         TASK_INBOX + RQ_DONE + 1
+            bcc         @bad
+            lda         pc_rxbuf + 8
+            sta         TASK_INBOX + RQ_PERM
+            lda         pc_rxbuf + 9
+            sta         TASK_INBOX + RQ_COUNT
+            lda         pc_rxbuf + 10
+            sta         TASK_INBOX + RQ_COUNT + 1
+            LDR         r0, pc_rxbuf + 4 + PC_REPLY_HDR + 2
+            sec
+            lda         r2
+            sbc         #2
+            sta         r2
+            beq         @done
+            bcc         @bad
+            ldx         TASK_INBOX + RQ_DONE + 1            ; (Nor more data than was done)
+            bne         @copy
+            ldx         TASK_INBOX + RQ_DONE
+            cpx         r2
+            bcs         @copy
+@bad:
+            lda         #E_IO
 
 ; Done, with an error.  IN: .A = the error
 pc_error:
@@ -8373,7 +8408,8 @@ pc_namelen:
             rts
 
 ; The request's frame: PC_T_REQ, the request block, then its data: a name (with its 0), a write's bytes, or a stat
-; record (R_WSTAT).  A read's or a write's count is PC_DATA at most (the frame's block says so)
+; record (R_WSTAT).  A read's or a write's count is PC_DATA at most (the frame's block says so).  A piece's bytes written
+; (RF_PACKED): PC_DATA of its block, less the zeros at their end (its count's the piece's length), or none if it has no blocks
 pc_build:
             ldx         #RQ_SIZE - 1                        ; The block (and its client's fields: pc_same)
 @block:
@@ -8411,19 +8447,33 @@ pc_build:
             bra         @frame
 
 @write:
+            lda         TASK_INBOX + RQ_FLAGS
+            and         #RF_PACKED
+            bne         :+
             jsr         pc_cap
             bra         @client
+:
+            lda         TASK_INBOX + RQ_PERM
+            and         #PF_BLOCKS
+            beq         @frame
+            lda         #PC_DATA
+            sta         pc_n
+            jsr         pc_bytes
+            ldx         pc_n
+:
+            lda         pc_txbuf + 4 + RQ_SIZE - 1,X
+            bne         :+
+            dex
+            bne         :-
+:
+            stx         pc_n
+            bra         @frame
 
 @stat:
             lda         #SR_SIZE
             sta         pc_n
 @client:
-            lda         pc_n                                ; The client's bytes
-            sta         r2
-            stz         r2 + 1
-            LDR         r0, pc_txbuf + 4 + RQ_SIZE
-            MOVR        r1, TASK_INBOX + RQ_BUF
-            jsr         CLIENT_READ
+            jsr         pc_bytes
 @frame:
             lda         #PC_T_REQ
             sta         pc_txbuf
@@ -8474,6 +8524,15 @@ pc_cap:
             stz         pc_txbuf + 4 + RQ_COUNT + 1
             sta         pc_n
             rts
+
+; The client's bytes, pc_n of them, into the frame
+pc_bytes:
+            lda         pc_n
+            sta         r2
+            stz         r2 + 1
+            LDR         r0, pc_txbuf + 4 + RQ_SIZE
+            MOVR        r1, TASK_INBOX + RQ_BUF
+            jmp         CLIENT_READ
 
 ; pump's: the frame going out (pc_txbuf, pc_len bytes, from pc_txi), into the send ring as it has room: PC_MARK
 ; first, then its bytes, PC_MARK, PC_ESC, XON and XOFF stuffed (PC_ESC, then the byte ^ $20).  OUT: C = 1: not all
@@ -8584,6 +8643,9 @@ pc_rx:
             ldx         pc_rxs                              ; It's whole
             stz         pc_rxs
             bmi         @more                               ; (Skipped)
+            lda         pc_rxbuf + 1                        ; (One to a request given up: dropped, or this one's would be
+            cmp         pc_tag                              ;   skipped)
+            bne         @more
             lda         pc_step                             ; (No request out: dropped)
             sta         pc_rxf
 @more:

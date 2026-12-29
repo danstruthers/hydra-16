@@ -1145,7 +1145,7 @@ module.exports = {
       check(m) {
         const f = [];
         if (m.acia.xoffs < 5 || m.acia.xons < 5) f.push('the console told the terminal to stop ' + m.acia.xoffs + ' times, and to go on ' + m.acia.xons + ' (5 each at least, for 3,400 keys)');
-        if (String(m.pc.host.attach) !== '2,1') f.push('/pc\'s attach: ' + m.pc.host.attach + ' (2, the version, and 1: its frames stuff XON and XOFF)');
+        if (String(m.pc.host.attach) !== '2,3') f.push('/pc\'s attach: ' + m.pc.host.attach + ' (2, the version, and 1 + 2: its frames stuff XON and XOFF, and its kernel packs)');
         if (m.acia.rxLost) f.push(m.acia.rxLost + ' bytes came while the last was unread');
         this.notes = ['XOFF ' + m.acia.xoffs + ' times, XON ' + m.acia.xons];
         return f;

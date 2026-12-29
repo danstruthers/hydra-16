@@ -24,6 +24,7 @@
 const MARK = 0x1E, ESC = 0x1F;
 const XON = 0x11, XOFF = 0x13;                             // (The Hydra's flow control: go on, and stop)
 const STUFFS = 1;                                          // (An attach's second byte: its frames stuff XON and XOFF)
+const PACKS = 2;                                           // (And: its kernel packs and unpacks files in pieces, COMPRESS.md)
 const STUFFED = new Set([MARK, ESC, 0x03, 0x1C, 0x1D]);    // (Ctrl-C, Ctrl-\, Ctrl-]: the PC's frames only)
 const T_ATTACH = 0x41, T_REQ = 0x51;                       // 'A', 'Q': the Hydra's
 const T_REPLY = 0x52, T_NAK = 0x4E;                        // 'R', 'N': the PC's
@@ -91,5 +92,5 @@ function createReader({ types, max = MAX_PAYLOAD, onFrame, onBad = () => {}, onF
   return r;
 }
 
-module.exports = { MARK, ESC, XON, XOFF, STUFFS, RESET, T_ATTACH, T_REQ, T_REPLY, T_NAK, REQ_HDR, REPLY_HDR, REQ_HDR2, REPLY_HDR2, MAX_PAYLOAD, MAX_REPLY, crc16, encode,
+module.exports = { MARK, ESC, XON, XOFF, STUFFS, PACKS, RESET, T_ATTACH, T_REQ, T_REPLY, T_NAK, REQ_HDR, REPLY_HDR, REQ_HDR2, REPLY_HDR2, MAX_PAYLOAD, MAX_REPLY, crc16, encode,
   createReader };

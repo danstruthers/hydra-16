@@ -34,6 +34,7 @@ list:       .res        3                                   ; FD_WAIT's: fd 0
 n:          .res        2                                   ; The bytes gathered
 began:      .res        1                                   ; The tick count's low byte at the first
 over:       .res        1                                   ; <> 0: fd 0's end came
+asis:       .res        1                                   ; <> 0: fd 0 is a compressed file, its first bytes still to come
 buf:        .res        BUF_SIZE
 
 .code
@@ -62,6 +63,15 @@ main:
             ldx         #Z_READS
             jsr         COMPRESS
             bcs         @bad
+            stz         asis
+            LDR         r0, st
+            lda         #0
+            jsr         FSTAT
+            bcs         :+
+            lda         st + SR_QTYPE
+            and         #QT_COMPRESS
+            sta         asis
+:
             jsr         copy
             jmp         tl_end
 
@@ -474,7 +484,8 @@ some:
             ora         r0 + 1
             rts
 
-; fd 0, unpacked, to fd 1, to its end.  What stops it is said
+; fd 0, unpacked, to fd 1, to its end.  What stops it is said.  (A compressed file's bytes come unpacked, and COMPRESS leaves it at
+; that: a stream kept in one is still packed, which is said)
 copy:
             LDR         r0, buf
             LDR         r1, BUF_SIZE
@@ -485,6 +496,20 @@ copy:
             stx         r1 + 1
             ora         r1 + 1
             beq         @done
+            lda         asis
+            beq         @plain
+            stz         asis
+            ldx         #3
+:
+            lda         buf,X
+            cmp         s_magic,X
+            bne         @plain
+            dex
+            bpl         :-
+            LDR         r0, s_twice
+            jmp         tl_warn
+
+@plain:
             LDR         r0, buf
             lda         #1
             jsr         tl_wrall
@@ -531,6 +556,8 @@ s_folder:   .byte       ": its folder's files are all compressed", LF, 0
 s_in:       .byte       "fd 0", 0
 s_out:      .byte       "fd 1", 0
 s_not:      .byte       "not a compressed stream", 0
+s_magic:    .byte       "HZP", 1                            ; (A stream's first bytes: pack.s)
+s_twice:    .byte       "a stream, in a file that's compressed too: cat file | compress -d", 0
 s_bad:      .byte       "the stream is damaged, or its end is missing", 0
 tl_name:    .byte       "compress", 0
 tl_flagset: .byte       "d", 0
