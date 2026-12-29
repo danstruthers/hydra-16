@@ -250,6 +250,7 @@ c/
 either
 events/
 hi
+hybase/
 hylang/
 nsum
 tick

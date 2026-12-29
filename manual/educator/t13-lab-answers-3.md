@@ -762,7 +762,7 @@ There are many right answers to each job. Here's one for each.
 
 ```session
 /> PRINT "There are"; VAL(SHELL$("ls /rom/bin | wc -l")); "programs."
-There are 63 programs.
+There are 64 programs.
 /> OPEN "/ram/log.txt" FOR OUTPUT AS #1
 /> PRINT #1, "one" : PRINT #1, "two" : PRINT #1, "three"
 /> CLOSE #1

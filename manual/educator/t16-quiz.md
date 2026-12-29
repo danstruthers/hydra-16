@@ -172,15 +172,15 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 task  state   parent     cpu group  name
    0  ready   -         18.8     0  kernel
    1  wait    -          0.1     1  basic
-   2  event   -          0.0     2  basic
+   2  event   -          0.1     2  basic
    3  sleep    1         0.0     3  sleep
    4  ready    1         0.0     1  ps
-  10  sleep   -          0.4    10  cons
+  10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
-  12  idle    -          0.1    12  vid
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.0    14  kdev
-  15  idle    -          1.2    15  storage
+  15  idle    -          1.3    15  storage
 ```
 
 *Answer.* `ps`, which lists the tasks (1). Task 3, and `kill 3` stops it (1). Both halves are needed for the mark.
@@ -207,12 +207,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000048 kernel
-1 01 00 FF 000016 init
-C 08 01 FF 000017 cons
-D 04 01 FF 000003 snd
-E 06 01 FF 000011 kdev
-F 04 01 FF 000075 storage
+0 01 00 FF 000046 kernel
+1 01 00 FF 000018 init
+C 08 01 FF 000018 cons
+D 04 01 FF 000002 snd
+E 06 01 FF 000010 kdev
+F 04 01 FF 000074 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyBASIC (QuickBASIC's kind), BYE to end
@@ -276,8 +276,8 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14476 KB    HYDRA-16
-x     rom    735 KB      14 KB       ROM
+0     sdhc   16380 KB    14444 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -285,8 +285,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14472 KB    HYDRA-16
-x     rom    735 KB      14 KB       ROM
+0     sdhc   16380 KB    14440 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

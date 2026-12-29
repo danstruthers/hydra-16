@@ -512,7 +512,7 @@ this one, or put `start hybase` in the card's boot script.
 % echo table students name:text grade:number >/db/school/ctl
 % echo grade=11 >/db/school/students/ada
 % cat /db/school/students/:
-ada	11
+ada     11
 ```
 
 #### See also
