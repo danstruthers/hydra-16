@@ -53,6 +53,9 @@ sample/events/metro.fs      sample/events/metro.fs
 sample/events/stamp.fs      sample/events/stamp.fs
 sample/events/lights.bas    sample/events/lights.bas
 sample/events/snake.bas     sample/events/snake.bas
+sample/hybase/grades.bas    sample/hybase/grades.bas       ; HyBase in each language: a class's marks; a sensor's readings kept,
+sample/hybase/readings.fs   sample/hybase/readings.fs      ;   and shown as they come
+sample/hybase/watch.hl      sample/hybase/watch.hl
 songs/test.zsm      songs/test.zsm              ; Songs (play /sd/0/songs/test.zsm): the old system's test song
 songs/vera.mml      songs/vera.mml              ;   (tests/scores/test.mml), and a score for both chips (the PSG's
                                                 ;   with a Vera X); scom.zsm stays in the ROM (/rom/songs)

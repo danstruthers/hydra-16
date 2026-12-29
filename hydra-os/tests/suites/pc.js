@@ -1185,6 +1185,7 @@ const P9_SETTINGS = [
 ];
 
 module.exports = {
+  p9Host, P9_HELLO, p9Walk, p9Clunk, p9Text, p9List, p9Want, N9,
   tests: [
     {
       name: 'pc', what: '/pc (#P, the console driver\'s): a folder on the PC through the serial port, its frames between the console\'s bytes; files read, made, copied, renamed, removed; a program run from it',

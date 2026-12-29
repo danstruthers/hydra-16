@@ -161,7 +161,7 @@ module.exports = {
         '> PRINT FRE() > 10000\n-1 \n',
         'PRINT x(10000)\n 7 \n',
         'PRINT s$(300)\n 300abcdefghijklmnopqrstuvwxyz\n> BYE\n',
-        '% basic -l\nHyBASIC (QuickBASIC\'s kind), BYE to end\n/ram> print 1 + 1\n 2 \n/ram> echo hello from rc\nhello from rc\n/ram> x = 5\n/ram> ? x * 2\n 10 \n/ram> ls /rom/lib/basic\nprofile.bas\n/ram> cd /rom\n/rom> ',
+        '% basic -l\nHyBASIC (QuickBASIC\'s kind), BYE to end\n/ram> print 1 + 1\n 2 \n/ram> echo hello from rc\nhello from rc\n/ram> x = 5\n/ram> ? x * 2\n 10 \n/ram> ls /rom/lib/basic\nhybase.bas\nprofile.bas\n/ram> cd /rom\n/rom> ',
         '/rom> echo $status\n0\n/rom> cd /none\n/none: not found\n/rom> echo s=$status\ns=not found\n/rom> %echo forced\nforced\n',
         '/rom> bind\nusage: bind [-a|-b] [-c] new old\n/rom> ? ENV$("window") = "0"\n-1 \n/rom> 10 print "prog"\n/rom> run\nprog\n/rom> exit\n% echo $status\n1\n%'],
       check(m) {

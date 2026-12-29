@@ -39,7 +39,7 @@ boot script](../03-base/boot.md#hydraoss-boot-script) starts the rest; these are
 which `kdev` looks at between its calls (`SRV_NAP`), where once a program, `input`, did.  `init` doesn't stay either:
 it becomes the shell.
 
-One more is started only when it's wanted, `start hybase`: `#h`, [databases](hybase.md), for binding at `/db`.
+One more is started only when it's wanted, `start hybase` (or `hybase FILE`, which does it): `#h`, [databases](hybase.md), at `/db`.
 
 `ps` shows them (the tasks in decimal; this is the emulator without a Vera X, so `vid` and the screen's `cons` have ended):
 

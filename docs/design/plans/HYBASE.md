@@ -403,7 +403,7 @@ which are nearly full.
 | :-- | :-- | :-- | :-- |
 | `(db-open "school")` | `s" school" db-open` | `DBOPEN "school"` | `ask` kept open |
 | `(db-get "students/ann:grade")` | `s" students/ann:grade" db-get` | `DBGET$("students/ann:grade")` | One answer |
-| `(db-rows "students/grade=90..:name,grade")` | `xt s" ..." db-each` | `DBASK "..."`, then `DBNEXT` | A list of lists; a word run for each; a row at a time |
+| `(db-rows "students/grade=90..:name,grade")`, `(db-each f "...")` | `xt s" ..." db-each` | `DBASK "..."`, then `DBNEXT`, `DBCOL$(n)` | A list of lists, or a function run for each; a word run for each; a row at a time |
 | `(db-put "students/ann" #({{:grade 97}}))` | `db-put` | `DBPUT "students/ann", "grade=97"` | |
 | `(db-save (fn {} {...}))` | `xt db-save` | `DBBEGIN`, `DBSAVE`, `DBUNDO` | A transaction; an error undoes it |
 
@@ -517,6 +517,13 @@ makes a database and binds `/db` (`hybase /sd/0/school.hdb`); `/db` in the root'
 card (a class's grades, and a sensor's readings shown as they come); views, layers over a ROM database, and `/db` from the PC
 through `exportfs`.
 *Done:* the samples run in the tests on both boards; the whole suite is green.
+*It is* (29 December 2026; the tests in `hybase-tools.js`).  The libraries do the same things to a database in each language, with the same answers and errors.
+`hybase FILE` opens a database, `hybase -m FILE` makes one, by any of a file's names.  `/lib/namespace` mounts `/db`, which comes to nothing till the driver
+runs.  The samples: `grades.bas`, `readings.fs` and `watch.hl`, the last two at work together.  A view, a layer, and a transaction from the PC by 9P are tried.
+*Changed:* `/db` isn't in the root's list, as `/grid` isn't: it would be an empty folder for all who don't use it.  hylang's and HyBASIC's
+shells run `hybase` in a task of rc's, so `/db` isn't mounted in their own namespace; their libraries go to `#h` then.
+*Found:* the last line of a record, without its line end and wrong, was given up in silence at the close (step 6's); a layer answers a question from its
+first database alone; and `log` read through `exportfs` would hold up all its other requests.
 
 **Step 8: the documents, and the board.**  `docs/04-drivers/hybase.md`, the lists of devices, modules and tools, and the
 entries `man` shows.  A chapter in the books is a job of its own, after the changes under way there.  Then your board: the budgets with

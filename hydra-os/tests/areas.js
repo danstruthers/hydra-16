@@ -196,6 +196,8 @@ const CASES = [
   ['hydra-os/modules/hybase/change.s', { has: ['hybase-write', 'hybase-changes1', 'hybase-full', 'hybase-saves', 'hybase-new', 'hybase-bulk', 'hybase-index', 'hybase-trans1'], not: ['pc', 'sha'] }],
   ['hydra-os/modules/hybase/log.s', { has: ['hybase-log', 'hybase-log1'], not: ['pc', 'sha'] }],
   ['hydra-os/modules/hybase/write.s', { has: ['hybase-write', 'hybase-changes2', 'hybase-full', 'hybase-saves', 'hybase-cut1', 'hybase-cut2', 'hybase-cut-trans', 'hybase-index'], not: ['pc', 'sha'] }],
+  ['hydra-os/programs/hybase/hybase.s', { has: ['hybase-tool', 'hybase-libs', 'hybase-samples'], not: ['pc', 'sha'] }],
+  ['hydra-os/sdcard/sample/hybase/watch.hl', { has: ['hybase-samples'], not: ['boot', 'hybase-pc'] }],
   ['hydra-os/tests/hybase.js', { has: ['hybase-pc', 'hybase-check', 'hybase-whole'], not: ['boot', 'pc'] }],
   ['hydra-os/pc/hybase.js', { has: ['hybase-pc', 'hybase-check', 'hybase'], not: ['boot', 'pc'] }],
   ['hydra-os/tests/numtest.js', { has: ['numbers'], not: ['boot'] }],

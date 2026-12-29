@@ -20,21 +20,20 @@ the whole design, and the file's format.
 8. [Transactions](#transactions)
 9. [`log`: what's changed](#log-whats-changed)
 10. [Tables, columns and indexes](#tables-columns-and-indexes)
-11. [How it works](#how-it-works)
+11. [In a program: the libraries](#in-a-program-the-libraries)
+12. [Views, layers, and the PC](#views-layers-and-the-pc)
+13. [How it works](#how-it-works)
 
 ---
 
 ## Starting it, and opening a database
 
 It isn't started at boot: it's for those who want it, and it takes a task and nine RAM banks (two more for each database
-that's changed).  Two lines start it and
-bind it (in [the boot script](../03-base/boot.md#hydraoss-boot-script) of your card, to have it always), and a line
-to `/db/ctl` opens a database:
+that's changed).  `hybase` and a database's file start it, and open that:
 
 ```
-% start hybase
-% mount '#h' /db
-% echo open school /sd/0/school.hdb >/db/ctl
+% hybase /sd/0/school.hdb
+/db/school
 % ls /db/school
 ctl
 ask
@@ -48,11 +47,26 @@ grade=11
 11
 ```
 
+* **`hybase FILE`** opens the database as its file's name, up to the first `.`; `hybase FILE NAME` as another.  One that's open already is left so.
+* **`hybase -m FILE`** makes a new one, with no tables, and opens it.  A file that's there is left alone (`already exists`).
+* **`hybase`** alone starts the driver, if it isn't running, and says what's open.
+* **To have it always**, put `start hybase` in [the boot script](../03-base/boot.md#hydraoss-boot-script) of your card: every shell's namespace has
+  `/db` once the driver runs.
+* **In HyBASIC's and hylang's shells** a command runs in a task of rc's, so `hybase` opens the database, but can't put `/db` in the shell's own
+  namespace.  Type `mount '#h' /db` after it, or start the driver at boot.  The [libraries](#in-a-program-the-libraries) find it either way.
+
+What `hybase` does can be done by hand, with `start hybase`, `mount '#h' /db`, and lines written to `/db/ctl`:
+
+```
+% echo open school /sd/0/school.hdb >/db/ctl
+% echo close school >/db/ctl
+```
+
 * **`start hybase N`** gives its cache N RAM banks, 1 to 15 (8, if you don't say): 16 pages of 512 bytes a bank, shared
   by all the databases open.
 * **Four databases** at once, and 16 files open in them.  The file can be on a card, in `/sram`, or on the ROM disk.
   HyBase has a namespace of its own with those three where they always are, so a file's name means the same to it
-  whatever your shell has bound.  A file on your own `/ram` is named by its device: `'#fr/'$task/school.hdb`, in rc.
+  whatever your shell has bound.  To `/db/ctl`, a file on your own `/ram` is named by its device: `'#fr/'$task/school.hdb`, in rc (`hybase` does that itself).
 * **What `open` refuses:** a name that's taken (`already exists`), a file that's open by another name (`busy`), one that isn't
   a database (`invalid argument`), and one that's shorter than it says it is (`i/o error`).
 * **`make NAME FILE`** makes the file, a database with no tables, and opens it.  A file that's there already is left alone
@@ -286,6 +300,60 @@ A database's `ctl` takes a command a line, each done, and saved, as its line end
 * **An index of a big table takes a while** (5,000 records, 44 s; 183 on a 1.8), a piece at a time: others are answered meanwhile, as if it weren't there
   yet, and can't change the database (`busy`).  Interrupted (Ctrl-C), it's undone; in a transaction, that spoils it.  `echo -n` leaves the line
   without its end, and then it's made at the file's close, all at once.
+
+---
+
+## In a program: the libraries
+
+The file words are enough, and each language has a small library over them that makes them short.  A name in it is one of the database's own, from
+the table on.
+
+| | HyBASIC: `INCLUDE "hybase.bas"` | hylang: `(use "hybase")` | HyForth: `lib hybase` |
+| :-- | :-- | :-- | :-- |
+| The database from now on | `DBOPEN "school"` | `(db-open "school")` | `s" school" db-open` |
+| One answer | `DBGET$("students/ada:grade")` | `(db-get "students/ada:grade")` | `s" students/ada:grade" db-get` |
+| Many | `DBASK "students/:name,grade"`, then `DO WHILE DBNEXT`, `DBCOL$(2)`, `LOOP` | `(db-rows "students/:name,grade")`, a list of lists; `(db-each f "...")`, a function for each | `' xt s" students/:name,grade" db-each`, a word for each line; `2 db-field` its second column |
+| Changed, or made | `DBPUT "students/ada", "grade=12"` | `(db-put "students/ada" #({{:grade 12}}))` | `s" students/ada" s" grade=12" db-put` |
+| Removed | `DBDROP "students/ada"` | `(db-drop "students/ada")` | `s" students/ada" db-drop` |
+| A transaction | `DBBEGIN`, then `DBSAVE` or `DBUNDO` | `(db-save (fn {} {...}))` | `' xt db-save` |
+| A line to its `ctl` | `DBDO "index students grade"` | `(db-do "index students grade")` | `s" index students grade" db-do` |
+| A key as a name has it | `DBKEY$(k$)` | `(db-key k)` | `db< s" students/" db+ key db+key db>` |
+| The file a name is | `DBPATH$("log")` | `(db-path "log")` | `s" log" db-path` |
+| Done with it | `DBCLOSE` | `(db-close)` | `db-close` |
+
+* **Answers are text.**  hylang's `db-get` gives a string for one column and a list for more, a hash for a whole record (`(db-get "students/ada")`), and `NIL`
+  for nothing; the others `""`.
+* **A failure** is an error as any file's is: `ON ERROR`, `try`, `catch`.  In `db-save` one undoes the transaction, and goes on as the error it was.
+* **`db-each`'s function can ask too**, and so can what's between two `DBNEXT`s, by `DBGET$` (a second `DBASK` ends the first).
+* **In HyBASIC `DBBEGIN`, `DBSAVE`, `DBUNDO` and `DBCLOSE` can't be followed by a `:`** at a line's start: that's a label.  Give each a line,
+  or say `CALL DBBEGIN`.
+* **They look for the database** at `/db/NAME`, then at `#h/NAME`; or give a path (`DBOPEN "/n/school"`).
+
+Three samples are on the SD card, in `/sd/0/sample/hybase`: `grades.bas`, a class's marks and averages; `readings.fs`, a sensor's readings kept, one
+a second; and `watch.hl`, which shows them as they come, by the log.
+
+---
+
+## Views, layers, and the PC
+
+A database is files, so what the system does with files it does with them:
+
+* **A view** is a question's folder bound somewhere.  It's asked afresh each time it's read:
+
+```
+% bind '/db/school/students/grade=11..' /mnt
+% ls /mnt
+ada
+grace
+alan
+```
+
+* **A layer** is one database's table over another's of the same design (one on the ROM disk, say, that can't be changed):
+  `bind -b -c /db/mine/students /db/school/students`.  A record is looked for in `mine`, then in `school`, and a new one is made in `mine`.  To
+  change one of `school`'s, write a whole copy of it in `mine`.  `ls` has a name twice if both have it, and a question is answered by the
+  first alone.
+* **From the PC**, `exportfs` has `/db` as it has every folder: records read and written with the PC's programs, questions as folders, and transactions.
+  Leave `log` to the Hydra's own programs: `exportfs` answers one request at a time, so a read that waits holds up all the others.
 
 ---
 

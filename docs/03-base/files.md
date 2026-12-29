@@ -207,6 +207,7 @@ mount '#f' /sd              # the cards: /sd/0 ... /sd/f
 mount '#f' /rom x           # the ROM disk
 mount '#f' /sram s          # the shared RAM disk
 mount -c '#f' /ram r/$task  # this shell's own area of the RAM disk
+mount '#h' /db              # databases (start hybase)
 bind -c /ram/bin /bin
 bind -a /sram/bin /bin
 bind -a /sd/0/bin /bin      # (added only if the card has one)

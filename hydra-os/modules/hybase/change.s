@@ -1457,6 +1457,7 @@ d_close:
             bcc         :++
 :
             cmp         #E_AGAIN                            ; (An index: nobody asks again for a close, so it's made here and now)
+            sec
             bne         @done
             jsr         job_run
             bcs         :-
