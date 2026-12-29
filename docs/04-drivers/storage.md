@@ -205,7 +205,8 @@ HydraFS is the Hydra's own file system, designed for the 65C02 and Plan 9's file
   blocks.  A hole (a sparse file's zeros) takes no space.
 * **Partitions**: a card can have a partition table (a PC's MBR), HydraFS in its partition of type `$7F`, so a card can
   hold a HydraFS next to a FAT partition a PC reads.
-* No journal: writes go in a safe order instead, and `fsck` finds and fixes what an interrupted write leaves.
+* No journal: writes go in a safe order instead (a change to a file's extents takes effect with one block's write), and
+  `fsck` finds and fixes what an interrupted write leaves: at worst, clusters marked in use that nothing uses.
 
 ---
 

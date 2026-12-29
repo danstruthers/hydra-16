@@ -36,6 +36,7 @@ are estimates, and the steps check them.  2.0A is the board at 7.16 MHz; 1.8 is 
 15. [Risks](#risks)
 16. [Left for later, and not chosen](#later)
 17. [Decided](#decide)
+18. [Links between tables](#links) (agreed, not built)
 
 ---
 
@@ -342,8 +343,9 @@ gets those.
 * The `FWSTAT` matters: HydraFS keeps a growing file's length in RAM until its last close, unless it's told.  *Tried*: with the power
   cut after 1,124 bytes and a `sync`, the file's length on the card was 0; after an `FWSTAT` that changes nothing it was 1,124, with
   every byte right.  (In that record the name's first byte must be 0, not `$FF`, or the file is renamed.)
-* So do the zeros.  Step 4 grew it by the `FWSTAT` alone, which leaves a hole, and [HydraFS fills one](HYDRAFS.md#sparse-files) in more
-  than one write: a cut between them moved or lost what's after it (*found* in step 5).
+* So do the zeros.  Step 4 grew it by the `FWSTAT` alone, which leaves a hole, and [HydraFS filled one](HYDRAFS.md#sparse-files) in more
+  than one write: a cut between them moved or lost what's after it (*found* in step 5; HydraFS was mended later that day, and the zeros
+  stay, since they find a full disk before the change begins).
 
 *Measured*: pages written at random places, then the header and a `sync`:
 
@@ -583,3 +585,128 @@ The user's answers (28 December 2026):
 2. **Each record keeps its time and version**, 6 bytes: `ls -l` has its dates, and a program can see that a record has
    changed.
 3. **Step 1 is started** (and since done).
+
+---
+
+<a id="links"></a>
+### **18. Links between tables** (agreed 29 December 2026, not built)
+
+Foreign keys as relative links: each reads as the path of the record it's to, with that record's key.
+
+```
+% cat /db/school/marks/7
+id=7
+student=../students/ada
+mark=9.5
+% cd /db/school/marks
+% cat `{cat 7:student}
+name=ada
+surname=Lovelace
+grade=11
+```
+
+**In short:** a column can be declared a link to another table.  Its value then reads as the path of the record it's to, from the
+folder it's read in, and that path opens it.  What's kept in the file is the record's **row ID**, a number that never changes, so when Ada's
+record is renamed every link to it reads `../students/adah` from then on, and nothing in `marks` is written.  A link is only ever to a record
+that's there.
+
+#### **Declaring one**
+
+```
+table students name:text surname:text grade:number
+table marks id:number student:text mark:number
+link marks student ../students cascade
+```
+
+* **`link TABLE COLUMN ../TARGET`** is a command of its own, as `index` is, so it works on a table that has records already.  The column has to be of
+  the same kind as the target's key: its values are the keys now there, and become row IDs.  `drop marks student` takes it away again: the column
+  has the keys, as before.
+* **`cascade`** is an attribute of the link's column: what removing a record that it links to does ([below](#links-true)).  Without it, that's refused.  So each link
+  to a table has its own: Ada's marks can go with her, while a prize she has won keeps her there.  The command given again for a column that's a link already
+  sets or takes away `cascade` alone, at once.
+* **Every record's link is looked at first**: with one to a record that isn't there, the command is refused (`E_NOENT`), and nothing changes.
+* **A link's column has an index**, made with it if there's none: it's how what links to a record is found.
+* **`ctl` reads with all its tables first**, then its indexes and links, so what it says still makes the same database, whichever way the links go
+  (a table can link to itself, and two to each other).
+
+#### **Reading and writing it**
+
+| | |
+| :-- | :-- |
+| `marks/7`, `marks/7:student`, `marks/:id,student` | `../students/ada`, wherever the value is shown |
+| In a question's folder, `marks/mark=9../7` | `../../students/ada`: as many `../` as that folder is deep, so the path is right where it's read |
+| Written `../students/ada`, or `../../students/ada` | The same link: any number of `../`, then the target and the key.  Another table's name is `E_INVAL` |
+| Written `ada` | The same: a value that doesn't begin `../` is the key itself |
+| `marks/student=ada` | Ada's marks, by the index.  In a condition it's the key, as a path's `/` can't be in a name.  Only `=` and one key: for a range, `student.name=a*` |
+| `students/ada:#` | Ada's row ID: `17` |
+| `students/#=17` | The folder of the record with that row ID, so `students/#=17:name` is its key now.  For a program that keeps a reference of its own through renames |
+| `ask`, given `../students/ada:grade` | The answer: it takes a link as it was read |
+
+* **The key in the path is escaped** as in any name (`../students/half%2Fday`), so it opens as it is.
+* **The kernel does the following.**  It takes the `..` out of a name before a driver sees it, so `/db/school/marks/../students/ada` is a name HyBase
+  answers now.  In a transaction's folder the path stays in the transaction.
+* **A copy keeps its links**: `cp -r /db/school /sd/0/backup` gives folders of text files whose links are right in the copy too.
+* **It isn't right in a view**: with a question's folder bound at `/honours`, `..` is the folder `/honours` is in.  `ask`, or the key after the
+  last `/`, does there.
+
+<a id="links-true"></a>
+#### **Keeping them true**
+
+* **A link to nobody is refused** as it's written: `E_NOENT`.  A link with nothing in it is allowed (`student=`).
+* **Renaming a record that's linked to** changes that record, and no other.  So does changing any of its columns.
+* **Writing over a record** (`>`, `cp`) keeps its row ID, as it's the same record.  Removed and made again, it's another one.
+* **Removing a record that's linked to:**
+  * without `cascade`, refused: `E_NOTEMPTY`, what `rm` says of a folder with something in it;
+  * with it, the records that link to it are removed too, and those that link to them by a cascading link, all in one save.  If any of them has a link to it
+    that doesn't cascade, all of it is refused, and nothing is removed.  `log` has a line for each.
+* **Dropping a table that's linked to** is refused either way.
+* **In a transaction** each change is checked as it's made, so what's linked to is made first.  Two records that link to each other are made with one link empty,
+  which is then written.
+* **`check`** on the PC finds a link to a record that isn't there, a row ID used twice, and a record without one.
+
+#### **Following one in a question**
+
+`student.surname` is a column of the record the link is to:
+
+```
+marks/7:student.surname                          Lovelace
+marks/student=ada:mark,student.surname           a line each: 9.5 <tab> Lovelace
+marks/:student.surname,student.team.name,mark    two links along
+marks/student.grade=11..,mark=9..                a folder: the marks of 9 and more in grade 11 and up
+```
+
+This is the join that [section 16](#later) left for later, for the case that's nearly always wanted, with no new language: a `.` can't be in a
+column's name.  Each record's link is two searches, by the ID and then the key, mostly in the cache (*estimated*: 2 to 4 ms a line on a 2.0A, 8 to 16 on a 1.8, and a page
+read more, 7 and 31 ms, for each that isn't).  A followed column can be read and asked about, four links along at most, not written; a condition on one looks
+at every record the others leave.
+
+#### **The file**
+
+* **A table that's linked to gets a column more, `#`**, the row ID: a number, 1 and up, with an index.  A column's name can't be `#`, so it's nobody's own.  It isn't shown
+  with the others, nor written.  Its index has each ID and its record's key, which is what turns a link into a path.  Nothing new is needed in the trees.
+* **IDs aren't used again**: the design's record for `#` keeps the next one.
+* **Only tables that are linked to have it.**  In every table, making a record would cost an index's writing (72 ms for some 90), for IDs that nobody asks for.
+  `link` gives the records there theirs, a piece at a time, as an index is made.
+* **The design's records** (tree 0) get a fifth column: the target's name, and whether the link cascades.  The link's own values are numbers, the IDs.
+* **A database with no links is the same file**, byte for byte.  A driver from before would show IDs for links, and not keep them true; none has been released.
+
+#### **Costs** (estimates)
+
+Some 3K of code, of the 11.9K left in the module's two banks, and 1K of its RAM.  A link read: one search, in the `#` index, for the key.  Followed to another column: a second
+one.  A link written: a search in the target's table, and its index's cell, as any index's (a value 90 ms, not 54).  A record made in a table that's linked to: some 90 ms, not 72.
+Removing one: a search for each column that links to its table.
+
+#### **The steps**
+
+1. **The PC's tool**: `link` and `cascade`, row IDs, both ways of writing a link, the checks, following, `check`; the 10,000 random changes again, with links.
+2. **The driver**: declaring, reading, writing, keeping true.  The same random changes on both; the power-cut and full-disk tests again.
+3. **Following**, in values and in conditions; random questions as the PC's tool answers them.
+4. **The libraries, samples and documents**: `grades.bas` with two tables; the books' chapter, if it's written by then.
+
+#### **Decided**
+
+The user's answers (29 December 2026):
+
+1. **A link is to something that never changes, the row ID**, so that changing a field never means linking again.  (The plan had stored the key, and asked whether a
+   rename should be refused or change every link.)
+2. **Removing a record that's linked to is refused, or cascades**, by an attribute of the link's column.

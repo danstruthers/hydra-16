@@ -48,7 +48,7 @@ HFS_PIECE_READ:
             sta         TASK_INBOX + RQ_COUNT
             lda         SD_N + 1
             sta         TASK_INBOX + RQ_COUNT + 1
-            jsr         HFS_PIECE                           ; Its form, and its first block (HFS_CL)
+            jsr         HFS_PIECE_AT                        ; Its form, and its first block (HFS_CL)
             bcc         :+
             jmp         HFS_PIECE_RET
 :
@@ -137,7 +137,7 @@ HFS_PIECE_BLOCK:
 
 ; The piece at SD_POS (its start) of open file HFS_FID, whose entry is at HFS_FP.  OUT: C = 0: .A = its form, HFS_CL (3
 ; bytes) = its first block in the file; or C = 1, .A = E_IO, or a disk error.  Keeps SD_POS
-HFS_PIECE:
+HFS_PIECE_AT:
             ldy         #HFS_E_PACK
             lda         (HFS_FP),Y
             bit         #PF_MAP
@@ -230,4 +230,4 @@ HFS_PIECE:
             clc
             rts
 
-.assert     PIECE_SIZE = 4096 .and HFS_PMAP_SIZE = 64 .and HFS_BLOCK = 512, error, "HFS_PIECE: the map's places"
+.assert     PIECE_SIZE = 4096 .and HFS_PMAP_SIZE = 64 .and HFS_BLOCK = 512, error, "HFS_PIECE_AT: the map's places"

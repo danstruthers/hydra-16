@@ -912,7 +912,9 @@ HFS_GROW:
 
 @new:
             jsr         HFS_XNEW_C
-            jmp         HFS_APPEND_EXT
+            jsr         HFS_APPEND_EXT
+            bcc         @done
+            jmp         HFS_UNUSED
 
 @done:
             rts
@@ -1042,17 +1044,8 @@ HFS_XNEW_C:
 ; OUT: C = 0: SD_LBA = the block (in the metadata buffer, to be written); or C = 1, .A = error.
 ; Modifies: .A, .X, .Y
 HFS_EXT_BLOCK_NEW:
-            ldx         #3                                  ; HFS_D = the data cluster, while another is
-:                                                           ;   allocated for the block
-            lda         HFS_C,X
-            sta         HFS_D,X
-            lda         #$FF
-            sta         HFS_C,X
-            dex
-            bpl         :-
-            jsr         HFS_ALLOC
+            jsr         HFS_ALLOC_XBLK                      ; (HFS_D = the data cluster, for now)
             bcs         @done
-            jsr         HFS_C_LBA
             jsr         HFS_META_NEW                        ; (All zeros: no next block)
             bcs         @done
             ldx         #3
@@ -2581,8 +2574,11 @@ HFS_EXT_DROP:
 
 @free:
             jsr         HFS_FREE_EXT                        ; Its extent's clusters (it was the last in it)
-            bcs         @done
-            jsr         HFS_CARD_X                          ; Then the block's own: (it - the data area) / 8
+            bcs         HFS_LASTB_DONE
+
+; Free the extent block HFS_LASTB's own cluster.  OUT: C = 0; or C = 1, .A = a card error.  Modifies: .A, .X, .Y
+HFS_LASTB_FREE:
+            jsr         HFS_CARD_X                          ; (It - the data area) / a cluster's blocks
             sec
             lda         HFS_LASTB
             sbc         HFS_V_DATA,X
@@ -2609,7 +2605,7 @@ HFS_EXT_DROP:
             stz         HFS_XLEN + 1
             jmp         HFS_FREE_RUN
 
-@done:
+HFS_LASTB_DONE:
             rts
 
 ; Is the link at (HFS_PTR),Y (4 bytes) to block HFS_LASTB?  OUT: Z = 1: it is.  Modifies: .A, .X, .Y
