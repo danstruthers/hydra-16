@@ -256,7 +256,7 @@ its data.
 | `(on source event f)` | `f` called, `(f source data)`, when that source's event comes; source `T`: any source's |
 | `(off source event [f])` | `f` no longer; without it, none of that event's handlers |
 | `(signal source event [data [default]])` | It has happened: its handlers are called when `run-events` gets to it.  `default`, a function like a handler, is called after them when there are none, or one's value is `T` |
-| `(after secs f)`, `(every secs f)` | `(f)` called once, that long from now, or again and again (once for the turns a slow one missed); the timer, a number.  To the tick, 5 ms |
+| `(after secs f)`, `(every secs f)` | `(f)` called once, that long from now, or again and again (once for the turns a slow one missed); the timer, a number.  To the tick, 5 ms; 15 days off at most |
 | `(cancel timer)` | That timer, not any more |
 | `(run-events [secs])` | Wait and call them, till `stop-events`, or nothing more can come, or the time's over |
 | `(stop-events)`, `(clear-events)` | The run ended, after this handler; every handler, timer and waiting event gone |
@@ -302,6 +302,7 @@ itself: those of the streams with something to read (`:keys` may be one), or `NI
 **Tables of their own.**  `(new-events)` makes a table of events apart from the program's, for a page's or a library's:
 `events-on`, `events-signal`, `events-run` and so on take it first, and all their other arguments.  The library's source,
 [/lib/hylang/events.hl](../../hydra-os/romfs/lib/hylang/events.hl), lists them.
+A [closed scope](#closed-scopes) gets a copy of a table, as of any hash, and an empty one: give it a function that signals in yours.
 
 ---
 

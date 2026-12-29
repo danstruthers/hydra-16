@@ -202,7 +202,7 @@ cap_end:
             lda         cap_over
             beq         @string
             jsr         @drop
-            FARN        2, cap_long
+            FARN        7, cap_long
             rts
 @string:
             lda         cap_len                             ; (Its bytes, then the string)
@@ -350,11 +350,11 @@ msg_err:
 q_on:       .byte       0                                   ; (eqcmp.inc's q_printed's: 1 a byte out is kept, $80 compared,
                                                             ;   0 neither: no printed forms are being compared)
 
-.segment "RODATA2"
+.segment "RODATA7"
 s_caplong:  .byte       "Too long: a string of more than 8184 bytes"
 s_caplong_n = * - s_caplong
 
-.segment "CODE2"
+.segment "CODE7"
 ; hv = the error of a capture that ran out of room (cap_end's).  OUT: as error_make's
 cap_long:
             LDR         hq, s_caplong

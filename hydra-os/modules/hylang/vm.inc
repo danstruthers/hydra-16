@@ -3925,6 +3925,40 @@ vm_cother:
             beq         @lb846
             jmp         vm_cout
 @lb846:
+            lda         cf                                      ; (A built-in with one value of its own: put under these, and it called here)
+            ldx         cf + 1
+            ldy         #1
+            jsr         cell_get
+            sta         vm_u
+            stx         vm_u + 1
+            txa
+            beq         @more
+            lda         vm_u
+            ldy         #1
+            jsr         cell_get
+            cpx         #0
+            bne         @more
+            lda         vm_m
+            ldx         #1
+            jsr         vm_up
+            jsr         vm_below
+            lda         vm_u
+            ldx         vm_u + 1
+            ldy         #0
+            jsr         cell_get
+            sta         (ht)
+            txa
+            ldy         #1
+            sta         (ht),y
+            inc         vm_m
+            lda         cf
+            ldx         cf + 1
+            ldy         #0
+            jsr         cell_get
+            sta         cf
+            stx         cf + 1
+            bra         vm_cbuiltin
+@more:
             LDAX        ev_apply_values
             jmp         vm_cout2
 
@@ -3933,8 +3967,9 @@ vm_cother:
 vm_cbuiltin:
             cpx         #>BUILTIN0
             bcc         :+
-            cpx         #>BUILTIN2                          ; (The second table's: the evaluator's)
+            cpx         #>BUILTIN2
             bcc         @lb845
+            jmp         vm_cbuilt2
 :
             jmp         vm_cout
 @lb845:
@@ -3979,6 +4014,27 @@ vm_bcode:
             jsr         vm_scope
             ldx         bi_n
 :
+            jsr         vm_bargs
+            lda         vb_lo,x
+            sta         hyx2_to
+            lda         vb_hi,x
+            sta         hyx2_to + 1
+            lda         vb_flags,x
+; Its code, hyx2_to, in the bank its flags .A say
+vm_bgo:
+            and         #BF_BANK
+            tax
+            lda         hyx2_bank1,x
+            sta         hyx2_n
+            jsr         hyx2_farn
+            bcc         :+
+            MOVW        ex, nomem_err
+:
+            lda         vm_m
+            jmp         drop
+
+; A call's vm_m values, those on top, a built-in's: cn, argp.  Keeps .X
+vm_bargs:
             lda         vm_m
             sta         cn
             stz         cn + 1
@@ -3991,21 +4047,33 @@ vm_bcode:
             lda         sp + 1
             sbc         #0
             sta         argp + 1
-            lda         vb_lo,x
-            sta         hyx2_to
-            lda         vb_hi,x
-            sta         hyx2_to + 1
-            lda         vb_flags,x
-            and         #BF_BANK
+            rts
+
+; cf (its high byte .X), one of the second table: here, if it's given as many as it takes, as they're all ordinary ones in another
+; bank and none looks at its caller's scope
+vm_cbuilt2:
+            txa
+            lsr
+            lda         cf
+            ror
             tax
-            lda         hyx2_bank1,x
-            sta         hyx2_n
-            jsr         hyx2_farn
-            bcc         :+
-            MOVW        ex, nomem_err
-:
+            FARN        8, bi_xinfo
             lda         vm_m
-            jmp         drop
+            cmp         bx_min
+            bcc         @out
+            cmp         bx_max
+            beq         :+
+            bcs         @out
+:
+            jsr         vm_bargs
+            MOVW        hyx2_to, bx_lo
+            lda         bx_flags
+            jsr         vm_bgo
+            lda         #1                                      ; (Its word too)
+            jsr         drop
+            jmp         vm_cvalue
+@out:
+            jmp         vm_cout
 
 op_bcall:
             ldy         #1                                  ; (* of two: here, if it's fixnums' and their product one)
