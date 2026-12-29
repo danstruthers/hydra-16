@@ -1,4 +1,4 @@
-at the libraries in one program don't use the same banks: a program may use its banks without it.
+KS_ALLOC`**: A run of the task's banks, from the lowest.  Only bookkeeping, so that the libraries in one program don't use the same banks: a program may use its banks without it.
 * **`BANKS_FREE`**: Give banks back.
 * **`SEG_CREATE`**: A shared segment: shared RAM banks any task can attach to, with the calling task attached.  It stays while a task is attached (SEG_DETACH, or the task's end).
 * **`SEG_ATTACH`**: Attach the calling task to a segment (attaching twice is once).
@@ -49,11 +49,9 @@ Files (phase 2).
 * **`REMOVE`**: Remove a file, or an empty directory.
 * **`DUP`**: Another fd for an open file.
 * **`DUP2`**: Make fd .X name the same channel as fd .A, closing what it named first.
-* **`CHDIR`**: Change the current directory: the name a relative path starts from.  It's kept whole and clean (GETCWD).
-* **`GETCWD`**: The current directory.
-* **`PIPE`*the console releases it as keys come).
+* **`CHDIR`**: Change the current directory: the name a relative path starts from.  It's kethe console releases it as keys come).
 * **`RUN`**: Run a bank program in this task, as a subroutine, and wait for it.  A bank program (HF_BANK, not HF_TASK) is kept in this task's code cache: RAM banks of its own (eight at most, BANKS_ALLOC's), several programs to a bank, one above the other, each loaded the first time it's run (its file's o65 module, relocated where it's put) and kept for the next; when there's no room the one run least lately is given up.  The program is known by its file (STAT's), so a changed file is loaded again.  It runs with its bank at $8000 and its zero page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2 (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's closed), note handler, alarm, zero page, banks at $8000 and $A000 and break; a note that ended the program (but a kill, or its own alarm) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in place can RUN another.
-* **`TASKFORE`**: Put a task in the foreground, or take it out.  The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and after it, whenever it can run, till a foreground task calls another (the work it left the driver: a console's words out as they're written, not behind the background's).  For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while it's in.  It goes with the task: gone when the task ends, or EXECs another program.
+* **`TASKFORE`**: Put a task in the foreground, or take it out.  The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and after it, whenever it can run, till a foreground task calls another (the work it left the driver: a console's words out as they're written, not behind the background's); and so does a driver that one calls in its turn (the screen's, for the console).  For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while it's in.  It goes with the task: gone when the task ends, or EXECs another program.
 * **`ALARM`**: Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed: a limit on the time of work that makes no calls.  A task has one alarm, so another takes its place, and 0 only takes it back. The task's handler (NOTIFY) gets the note as it does any other; with none, the task ends (142, "alarm"). Unlike a note from another task it wakes nobody: a call that waits goes on till what it waits for has come, and the note is taken as it ends (a wait with a limit is FD_WAIT's, SEM_WAIT's, SLEEP's).  In its own code the task has it within a tick or so of the time (later, if others are busy too).  EXEC takes it back.  A program that RUN runs has an alarm of its own: its caller's is looked at again once it has ended.
 * **`SPEED`**: This task's speed: the CPU at 7.16 MHz, or in slow mode at 3.58 (W7), while the task runs; the other tasks keep theirs.  A program it starts (SPAWN, EXEC, RUN) starts at its speed, and a driver serving its call runs at it meanwhile; a driver itself starts fast.  A program run in place (RUN) leaves its caller's speed as it was.  The timers, the tick and the serial port don't change with it.  Give the answer to SPEED again to put the speed back.  A 1.8D board has the one speed, 3.58 MHz: nothing changes there, and it's always SPEED_SLOW.
 
@@ -83,7 +81,7 @@ Memory: the break, pages, banks, shared segments (phase 1.8).
 * **`PAGES_ALLOC`**: A run of pages of the task's RAM, above the break, taken from the top down: for a language runtime's heap, or a buffer.
 * **`PAGES_FREE`**: Give pages back.
 * **`BANKS`**: The task's own RAM banks: module m's are $m0-$mF, selected by writing $00 (the X16's way).  Modules POST found bad aren't counted.
-* **`BANKS_ALLOC`**: A run of the task's banks, from the lowest.  Only bookkeeping, so th | no | - | - |
+* **`BANB` | r0 = here (the data); r1 = there, in the client's view; r2 = a count | - | - | no | - | - |
 | `NOTE_QUEUE` | `$F9CE` | IRQs off; .X = a note group (0-15); .A = the note's bit: 1 << (note - 1), for a note 1-8 | .A = 0; .X kept | - | no | - | - |
 | `ROMREAD` | `$F9D1` | .A = a paged ROM bank; r0 = where in it ($A000-$DFFF); r1 = a buffer (not at $A000-$DFFF); r2 = a count | the bytes in the buffer | E_PERM (the task owns an IRQ line: its irq entry would find the wrong bank at $A000) | no | - | - |
 | `TASKMEM` | `$F9D4` | .A = a task; .X = TM_READ or TM_WRITE, \| TM_BANK; r0 = a buffer; r1 = an address in the task's view, $0000-$DFFF (with TM_BANK: $8000-$9FFF, in its RAM bank r3); r2 = a count (the range ends at $E000, or with TM_BANK at $A000, at most) | - | E_PERM (the caller isn't a driver), E_SRCH (not a task), E_INVAL (past the range) | no | - | - |
@@ -116,8 +114,9 @@ Memory: the break, pages, banks, shared segments (phase 1.8).
 
 Debugging and tests: unstable, may change in any version.
 
-| Call | Address | In | Out | Errors | Waits | HyForth | hylang |
-| :--- | :------ | :- | :*: A pipe (#|): what's written to one end is read from the other, 512 bytes held between them.  A read waits for something to read, and is the end (0) once no writer is left; a write waits for room, and is E_PIPE once no reader is left.
+| Call | Adpt whole and clean (GETCWD).
+* **`GETCWD`**: The current directory.
+* **`PIPE`**: A pipe (#|): what's written to one end is read from the other, 512 bytes held between them.  A read waits for something to read, and is the end (0) once no writer is left; a write waits for room, and is E_PIPE once no reader is left.
 * **`FD2PATH`**: The name an fd's file was opened by (Plan 9's fd2path), whole and clean, as OPEN or CREATE made it (an fd SPAWN or DUP gave shares its channel, and its name): the namespace's, or a # name; a pipe's #|/pipe.
 * **`FD_WAIT`**: Wait for whichever of several files is ready first, or a time, or a note.  A count is the file's server's event count (TASK_EVENT: one more whenever something its clients may be waiting for has happened), as the list last had it.  So: a look first (0 ticks), for the counts; then each file read, opened with O_NONBLOCK, till it's E_AGAIN; then the wait, and round again.  What comes between the look and the wait ends the wait at once.  A count that's changed may be for another client, or another file of that server's: the read says (E_AGAIN: wait again).  A file whose server has ended is always ready: its read is E_NODEV.
 * **`READ_NOW`**: READ, of what's there now: E_AGAIN rather than a wait, however the file was opened (O_NONBLOCK is for all the reads and writes of an fd, and of those that share its channel; this is for the one read).  With FD_WAIT, for a program with more to wait for than one file: a pipe's end among them.
@@ -183,7 +182,7 @@ Servers and drivers.
 | `SRV_TAKE` | `$F9C2` | - | .A = the request (R_*); .Y = the client; the request block in TASK_INBOX, and (R_OPEN, R_CREATE, R_REMOVE) the name in TASK_PATH | - | no | - | - |
 | `SRV_REPLY` | `$F9C5` | TASK_INBOX's RQ_FID, RQ_DONE, RQ_PERM, RQ_EVENT: what the request returns; .A, C: the answer | .A and C kept | - | no | - | - |
 | `CLIENT_READ` | `$F9C8` | r0 = here; r1 = there, in the client's view; r2 = a count | - | - | no | - | - |
-| `CLIENT_WRITE` | `$F9CB` | r0 = here (the data); r1 = there, in the client's view; r2 = a count | - | -= 3
+| `CLIENT_WRITE` | `$F9C= 3
 NI_FROM = 0
 NI_PATH = 64
 NI_DEV = 128
@@ -601,7 +600,8 @@ IDML_SHORT = $6E0A
 IDML_SEEN = $6E0B
 IDML_IDS = $6E0D
 IDML_X = $6E11
-IDML_LEN = $6E12-- | :----- | :---- | :------ | :----- |
+IDML_LEN = $6E12dress | In | Out | Errors | Waits | HyForth | hylang |
+| :--- | :------ | :- | :-- | :----- | :---- | :------ | :----- |
 | `DBG_SCALL` | `$FA10` | .Y = a driver task; .A, .X = what its serve entry gets | .A, .X and C from its serve entry | E_SRCH (not a task), E_NODEV (it's free or ended, or has no serve entry: a program) | yes | - | - |
 | `DBG_KCOPY` | `$FA13` | .A = another task; r0 = an address in this task; r1 = an address in that task; r2 = a byte count; C = 0 to copy from this task to that one, C = 1 the other way | - | E_SRCH (not a task) | no | - | - |
 | `DBG_PS` | `$FA16` | - | - | - | yes | - | - |
@@ -647,7 +647,7 @@ IDML_LEN = $6E12-- | :----- | :---- | :------ | :----- |
 | `$42` | `E_CHILD` | no such child |
 | `$50` | `E_NSFULL` | namespace full |
 | `$51` | `E_NSLOOP` | too many binds |
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ; Without its comments: /sd/0/sample/as/lib/asmlib.inc has them
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           ; Without its comments: /sd/0/sample/as/lib/asmlib.inc has them
 .macro ASMCALL entry
  pha
  lda #<(entry)
