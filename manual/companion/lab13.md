@@ -73,17 +73,17 @@
 
 <div class="write l8"></div>
 
-6. Typing `echo ... >/dev/vid/draw` every time is slow. Put the commands for your house in a script instead, one to
-   a line. A function called `d` does the `echo` for you. Make the script with `edit /ram/house`. It begins like
-   this:
+6. Typing `echo ... >/dev/vid/draw` every time is slow. Put the commands for your house in a program instead, one to
+   a line. A HyBASIC program can open the file once, and print each command to it. Make `house.bas` with `edit`, in your
+   own directory. It begins like this:
 
 ```text
-fn d { echo $* >/dev/vid/draw }
-d clear 0
-d pen 14
+OPEN "/dev/vid/draw" FOR OUTPUT AS #1
+PRINT #1, "clear 0"
+PRINT #1, "pen 14"
 ```
 
-   Then `rc /ram/house` draws the whole house at once.
+   The last line is `CLOSE #1`. Then `basic house.bas` draws the whole house at once.
 
    ✎ Why does that work?
 
@@ -136,8 +136,8 @@ d pen 14
 | ☐ | keep a drawing as a file of commands, and draw it again | 6 |
 | ☐ | write on the picture, and turn the bitmap off | 7 |
 
-> **CHALLENGE:** ★ Write an rc script that draws ten circles, each bigger than the last, each in a different
-> colour. You'll need a `for` loop, and `calc` to work out each radius. Then make them all share a centre... or
+> **CHALLENGE:** ★ Write a program that draws ten circles, each bigger than the last, each in a different colour. You'll
+> need a `FOR` loop, and `STR$` to put each number into its command. Then make them all share a centre... or
 > not.
 
 </div>

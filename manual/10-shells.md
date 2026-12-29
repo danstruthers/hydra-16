@@ -50,6 +50,10 @@ hello
 The rest of this chapter's rc examples are typed at rc's `%` prompt, but they work just the same at HyForth's `/>`
 prompt.
 
+If your Hydra starts in HyBASIC or hylang instead, that language and rc share the keyboard in the same way (section
+10.16). Most commands can be typed at its prompt too. But `for`, `if` and an assignment such as `x=5` are HyBASIC's
+own there, so type `rc` before you try those examples.
+
 ## 10.2 Commands
 
 A command is a **program's name**, then its **arguments**, which are words that tell it what to do. The words are
@@ -488,7 +492,7 @@ A line in the language belongs to the language, and any other line is rc's.
 |---|---|---|
 | HyForth | `forth -l` | Lines starting with a Forth word or a number |
 | hylang | `hylang -l` | Lines starting with `(`, `{` or `[` |
-| HyBASIC | `basic -l` | BASIC's statements |
+| HyBASIC | `basic -l` | BASIC's statements, and lines starting with a number (section 26.10) |
 | rc | `rc -l` | Everything |
 
 The `-l` makes each one a **login shell**. It builds its namespace, and runs its **profile**, a file of commands
@@ -516,3 +520,6 @@ that whenever the file's program won't start.
 The card's file is found first because `/lib` is a **union**. A union is several directories seen as one, here with
 the card's before the ROM disk's. Chapter 11 shows how it's made. init reads the file again each time it starts a
 shell, so the simplest way to make the change is to reset the Hydra.
+
+A class's SD card has this file on it already. The card `sdcard-hybasic.img` says `/bin/basic -l`, so a Hydra with
+that card in it starts HyBASIC at every console and in every window.

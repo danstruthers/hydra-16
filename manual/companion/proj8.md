@@ -1,7 +1,7 @@
 # Project 8. A Game: Catch the Stars
 
 > **THIS PROJECT:** Two lessons, after Labs 10, 20 and 21, and one more for the challenge. Manual: sections 25.12,
-> 24.1 and 24.2. You need a Hydra. Any terminal will do, and you don't need a Vera X. In HyBASIC, you'll use
+> 26.1 and 26.2. You need a Hydra. Any terminal will do, and you don't need a Vera X. In HyBASIC, you'll use
 > `INKEY$`, which reads a key without waiting for one. You'll use `LOCATE`, which puts the cursor anywhere on the
 > screen, and `TIMER` and `RND`. And you'll write a SUB that shares the main program's variables.
 

@@ -57,7 +57,7 @@ cd /ram
 /ram> as -l stars.s
 /ram> db ./stars
 task 4
-PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0830 A=30 X=03 Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A9 01     lda #$01
 db> l /lib/as/hydra.inc
 119 symbols
@@ -70,7 +70,7 @@ db> l stars.lbl
 | Part | What it is |
 |---|---|
 | `PC=0830` | The program counter. The next instruction is at $0830 |
-| `A=30 X=FF Y=00` | The registers A, X and Y |
+| `A=30 X=03 Y=00` | The registers A, X and Y |
 | `S=FD` | The stack pointer |
 | `P=nv--dizc` | The flags. A capital letter is a flag that's 1, and a small one a flag that's 0 (section 29.3) |
 | `W=1 U=0` | The Hydra's W and U registers, as the task sees them. W is 1 while a program's own code runs (section 9.2) |
@@ -135,17 +135,17 @@ l stars.lbl
 
 ```session
 db> s
-PC=0832 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0832 A=01 X=03 Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0832  85 22     sta row                  ; main+2
 db> s
-PC=0834 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0834 A=01 X=03 Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0834  A5 22     lda row                  ; main+4
 db> m row 2
 0022  01 AE                    ..
 db> s 3
 0836  20 42 08  jsr line                 ; main+6
 0842  85 23     sta count                ; line
-PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0844 A=01 X=03 Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0844  A9 2A     lda #$2A                 ; line+2
 ```
 
@@ -178,7 +178,7 @@ db> b
 db> c
 *
 breakpoint 1
-PC=0842 A=02 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0842 A=02 X=03 Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0842  85 23     sta count                ; line
 ```
 
@@ -211,19 +211,19 @@ c
 ```session
 db> u main+9
 **
-PC=0839 A=0A X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0839 A=0A X=03 Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0839  E6 22     inc row                  ; main+9
 db> x
 db> n 4
 083B  A5 22     lda row                  ; main+B
 083D  C9 06     cmp #$06                 ; main+D
 083F  D0 F3     bne main+4               ; main+F
-PC=0834 A=03 X=FF Y=00 S=FD P=Nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0834 A=03 X=03 Y=00 S=FD P=Nv--dizc W=1 U=0 RAM=00 ROM=00
 0834  A5 22     lda row                  ; main+4
 db> n 2
 0836  20 42 08  jsr line                 ; main+6
 ***
-PC=0839 A=0A X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0839 A=0A X=03 Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0839  E6 22     inc row                  ; main+9
 ```
 
@@ -304,7 +304,7 @@ as -l show1.s
 ```session
 /ram> db ./show1 nothing
 task 4
-PC=0830 A=30 X=FF Y=20 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0830 A=30 X=03 Y=20 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  B2 02     lda ($02)
 db> l /lib/as/hydra.inc
 119 symbols
@@ -357,7 +357,7 @@ is. The `tick` sample prints a dot a second, for ever:
 ```session
 /> db /sd/0/sample/tick
 task 4
-PC=0830 A=30 X=FF Y=02 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
+PC=0830 A=30 X=03 Y=02 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  9C 95 08  stz $0895
 db> c
 ........PC=F672 A=06 X=1B Y=04 S=FA P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
@@ -388,12 +388,12 @@ and stops after it, and `c` runs on.
 /> sleep 100 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.4     0  kernel
+   0  ready   -         18.5     0  kernel
    1  ready   -          0.2     1  forth
    2  event   -          0.2     2  forth
    3  sleep    1         0.0     3  sleep
   10  sleep   -          0.3    10  cons
-  11  event   -          0.1    11  cons
+  11  event   -          0.0    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev

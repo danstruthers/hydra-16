@@ -1,8 +1,8 @@
 # Lab 21. HyBASIC: Bigger Programs
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 20. Manual: Chapter 25, sections 25.8 to 25.14.
-> You need a Hydra. The programs in this lab have no line numbers. Write each one in a file with `edit`. Run it from
-> the shell by typing `basic` and the file's name.
+> You need a Hydra. The programs in this lab have no line numbers. Write each one in a file with `edit`. Run it by
+> typing `basic` and the file's name.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -86,7 +86,7 @@ END SUB
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The steps below are for a second lesson, if you have one. In it, start at step 4.
 
-4. Now take some strings apart. Start `basic`, and try these. ✎ What does each print?
+4. Now take some strings apart. Try these at the prompt. ✎ What does each print?
 
 | I typed | It printed |
 |---|---|

@@ -33,7 +33,7 @@ beside it teaches it too.
 | ☐ | open and use more than one window | Lab 8 | |
 | ☐ | look a command up in the manual, and use it | Lab 9 | |
 | ☐ | join commands with pipes, and send output to a file | Lab 5 | |
-| ☐ | write an rc script, and make it a command | Lab 6's extra steps, or Project 4 | |
+| ☐ | write a script, and make it a command | Lab 6's extra steps, or Project 4 | |
 | ☐ | start a program in the background, find it and stop it | Lab 4, or Project 5 | |
 
 ## Devices
@@ -53,13 +53,12 @@ beside it teaches it too.
 |---|---|---|---|
 | ☐ | count in binary and hex | Labs 1 and 15 | |
 | ☐ | write and run a program in HyBASIC | Lab 20, or Projects 1 and 8 | |
-| ☐ | write and use my own words in HyForth | Labs 16 and 17, or Project 2 | |
-| ☐ | write and use my own functions in hylang | Labs 18 and 19, or Projects 9 and 10 | |
-| ☐ | use a loop, a decision and a variable in at least one language | Lab 17, 19 or 21 | |
-| ☐ | keep a program in a file, and run it from the shell | Lab 17, 19 or 21 | |
+| ☐ | use a loop, a decision and a variable | Lab 20 | |
+| ☐ | write and use a `SUB` and a `FUNCTION` of my own | Lab 21's extra steps, or Project 2 | |
+| ☐ | keep a program in a file, and run it from the shell | Labs 6 and 21 | |
+| ☐ | run commands from a program, and use files in one | Labs 6 and 22, or Project 4 | |
 | ☐ | write a program that waits for a key and for a time at once | Lab 22's extra steps, or Project 10 | |
-| ☐ | read a program in a language I don't know well, and say what it does | Lab 23 | |
-| ☐ | find a mistake in a program by testing its small parts | Lab 17, or any project | |
+| ☐ | find a mistake in a program by testing its small parts | Lab 21, or any project | |
 | ☐ | explain a program of mine to someone else | Any project's interview | |
 
 ## Machine language
@@ -80,8 +79,16 @@ beside it teaches it too.
 | ☐ | how a Hydra runs several programs at once | Labs 4 and 8 | |
 | ☐ | what an operating system is for | Labs 4 and 10 | |
 | ☐ | what "everything is a file" means on the Hydra | Labs 10 and 14 | |
-| ☐ | why there are different programming languages | Lab 23 | |
 | ☐ | what happens between switching on and the prompt | Lab 4 | |
+
+## Extras: the other two languages
+
+| ☐ | I can | Where | Signed |
+|---|---|---|---|
+| ☐ | write and use my own words in HyForth | Labs 16 and 17 | |
+| ☐ | write and use my own functions in hylang | Labs 18 and 19 | |
+| ☐ | read a program in a language I don't know well, and say what it does | Lab 23 | |
+| ☐ | explain why there are different programming languages | Lab 23 | |
 
 ## Finished
 

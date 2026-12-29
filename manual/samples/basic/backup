@@ -1,0 +1,6 @@
+#!/bin/basic
+' backup - copy everything in /sd/0/bob into a directory named after today's date
+D$ = "/sd/0/backup/" + DATE$
+SHELL "mkdir -p " + D$
+SHELL "cp /sd/0/bob/* " + D$
+IF STATUS = 0 THEN PRINT "copied to "; D$ ELSE PRINT "not all copied"

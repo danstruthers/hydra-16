@@ -6,7 +6,7 @@ write the same program in all three, and put them side by side. That's what this
 
 > **IN THIS CHAPTER:** You'll read one small game written three times, compare how each language does the same seven
 > jobs, measure how fast each one runs, and get some help in choosing between them. **You need:** the "Learning"
-> chapter of at least one of the languages (Chapter 21, 21 or 23). You'll follow your own language's version closely,
+> chapter of at least one of the languages (Chapter 21, 23 or 25). You'll follow your own language's version closely,
 > and the other two well enough.
 
 ## 27.1 The game

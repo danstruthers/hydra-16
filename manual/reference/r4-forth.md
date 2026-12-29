@@ -2917,12 +2917,12 @@ code bank, the token's address holds only the call that leads there.
 /> lib disasm
 /> see dup
 code dup
- A29D  CA        dex
- A29E  B5 23     lda $23,x
- A2A0  95 22     sta $22,x
- A2A2  B5 43     lda $43,x
- A2A4  95 42     sta $42,x
- A2A6  60        rts
+ A2A4  CA        dex
+ A2A5  B5 23     lda $23,x
+ A2A7  95 22     sta $22,x
+ A2A9  B5 43     lda $43,x
+ A2AB  95 42     sta $42,x
+ A2AD  60        rts
 end-code
 ```
 

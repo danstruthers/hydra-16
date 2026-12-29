@@ -28,17 +28,18 @@
 | `date` | | |
 | `echo Hello, Hydra!` | | |
 | `ls /sd/0` | | |
-| `2 3 + .` | | |
+| `PRINT 2 + 3` | | |
 | `free` | | |
 
-2. Now make these mistakes on purpose. Write down each message, and what it's telling you.
+2. Now make these mistakes on purpose. Write down each message, and what it's telling you. One of them gives no message
+   at all. What does it do instead?
 
 | I typed | The Hydra said | Which means |
 |---|---|---|
 | `dat` | | |
 | `LS` | | |
-| `2 3 plus .` | | |
-| `2 3+ .` | | |
+| `PRNT 2 + 3` | | |
+| `PRINT 2 plus 3` | | |
 | `cat /ram/nothing` | | |
 
    Then bring back a line and fix it. Press <kbd>↑</kbd> until `LS` comes back, change it to `ls`, and press
@@ -59,10 +60,10 @@
 
 | To start it | Its prompt | To leave it |
 |---|---|---|
-| `rc` | | |
 | `basic` | | |
-| `hylang` | | |
-| `: test` (don't finish it!) | | |
+| `rc` | | |
+| `cat` | | |
+| `man ls` | | |
 
 6. Make a file of your own with the screen editor: `edit /ram/me.txt`. Type three lines about yourself. Save it,
    and leave the editor. ✎ Which keys saved it? Which left the editor?
@@ -136,8 +137,8 @@
 | ☐ | look at a file, copy it, and keep it on the SD card, in a directory of my own | 7 |
 | ☐ | run a program that has several tasks, and say why its output was mixed up | 8 |
 
-> **CHALLENGE:** ★ In HyForth, define a word that prints your name: `: me ." ..." ;`. In HyBASIC, write a
-> two-line program that prints your name five times. In hylang, make it print your name with `(print ...)`.
-> Which felt most natural?
+> **CHALLENGE:** ★ A line that starts with a number is kept, as part of a program. Type `10 PRINT "Sam"`, but with your
+> own name, and then `20 GOTO 10`. First, guess what `RUN` will do. Then type `RUN`. How do you stop it? What does the
+> Hydra say when you do, and what does the number in it mean? Last, put a `;` at the end of line 10, and run it again.
 
 </div>

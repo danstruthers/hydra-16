@@ -18,13 +18,13 @@ changes how a class sees thirty emulators. They stop being a web page, and becom
 
 ### Getting it onto every computer
 
-The web emulator is one file, `hydra-16.html`, of about 3.6 megabytes. It needs no installation, no network, no
-account and no plug-in. Any browser of the last few years will run it straight from a disk.
+The class's web emulator is one file, `hydra-16-hybasic.html`, of about 2.4 megabytes. It needs no installation, no
+network, no account and no plug-in. Any browser of the last few years will run it straight from a disk.
 
-1. Take it from the project's `hydra-os/bin` folder. On the project's GitHub page, open `hydra-os/bin/hydra-16.html`,
-   and then choose *Download raw file*. It's made with every build of HydraOS, so it always matches the ROM images
-   beside it.
-2. Copy `hydra-16.html` to a shared drive, or onto each computer, or onto a memory stick for each student.
+1. Take it from the project's `hydra-os/bin` folder. On the project's GitHub page, open that folder, then
+   `hydra-16-hybasic.html`, and then choose *Download raw file*. It's made with every build of HydraOS, so it always
+   matches the ROM images beside it.
+2. Copy it to a shared drive, or onto each computer, or onto a memory stick for each student.
 3. Open it once on a student computer, with the student's login, *before* the first lesson. School filters and
    locked-down browsers are the commonest reason for a lost first lesson. Find out a week early.
 
@@ -37,6 +37,10 @@ account and no plug-in. Any browser of the last few years will run it straight f
 >   robust way. Make it part of packing up, and it becomes a habit.
 > * Fixed seats, on computers that keep their browser storage. Simplest, when it's true.
 > * A memory stick each, with the emulator and the card file on it.
+
+> **WATCH FOR:** There's another page in the same folder, `hydra-16.html`. It's the same emulator, but its Hydra
+> starts in another language, HyForth. The Companion's examples won't work there as they're printed. Its class
+> edition, `hydra-16-hybasic.html`, starts in HyBASIC, and its SD card has no games on it.
 
 ### Making the students' Hydras match the book
 
@@ -119,20 +123,15 @@ the students can fit the sockets themselves, and the year still works (Topic 2, 
 capacitor value, one of each of the common logic chips, two GALs, a second set of ROM chips, an ATtiny861 and some
 fuses. A whole lesson lost to one bent pin costs more than the spare.
 
-**The class's SD card.** Write the sample card for each team before the first switch-on, and try it in your own Hydra.
-The sample card has a folder of games, and they weren't written for a classroom: one of them has adult occupations in
-it. To take the games off, type this at your Hydra, with the card in it:
+**The class's SD card.** The class has a card of its own, `sdcard-hybasic.img`, in the same folder as the emulator's
+page. Write it to a card for each team before the first switch-on, with `sdwrite.js` (the manual's section 2.6), and
+try it in your own Hydra. Two things make it the class's card:
 
-```session
-/> rm -r /sd/0/games
-/> ls /sd/0
-bench/
-pages/
-sample/
-songs/
-```
-
-Then copy that card for the others. Nothing else in the course uses the games.
+* **It starts HyBASIC.** The file `/lib/shell` on the card says which shell the Hydra starts. A real Hydra with no
+  card in it, or with some other card, starts HyForth, so its prompt looks right and `PRINT` doesn't work. Type `basic
+  -l` there, or put the class's card in and press reset.
+* **It has no games.** The project's other sample card, `sdcard.img`, has some, and they weren't written for a
+  classroom.
 
 ## A bench for soldering
 
@@ -205,8 +204,8 @@ lost under a newer one.
 **The classic accidents**, to warn them about:
 
 * **Two seats open one file in `team`.** The last to save wins, and the Hydra doesn't say so.
-* **Work left in `/ram` at the other seat.** `/ram` belongs to the seat, not to the student. It isn't lost until the Hydra
-  is reset or that seat's shell ends. Go back to that seat, and copy it.
+* **Work left in `/ram` at the other seat.** `/ram` belongs to the seat, not to the student. It isn't lost until the
+  Hydra is reset or that seat's shell ends. Go back to that seat, and copy it.
 * **`kill 2`**, copied from somebody's notes. Task numbers change, and task 2 is usually the shell at the screen. That
   seat gets a new shell, but what was in the old one is gone.
 
@@ -266,14 +265,14 @@ Beyond the Hydra, or a computer with the emulator, these are the things to have 
 | Lab 11 | The PC tool, started with the team's folder, for the weekly copy in step 7 | `/pc`, from the Hydra |
 | Lab 13 | Squared paper | The Vera X, on in **Setup…** |
 | Lab 14, Part A | A real Hydra; an LED, a 2.2K resistor and three wires | The LED on your own Hydra |
-| Lab 16 | Five numbered cards or paper plates, for the stack | |
+| Lab 16, if you do it | Five numbered cards or paper plates, for the stack | |
 | Lab 24 | Pencils; slips of paper for the registers A and X and the flag Z, for each team | |
 | Lab 25 | A card image with `stars.s` on it, for students who type slowly (above) | |
 | Lab 26 | Each student's `stars.s`, from Lab 25, kept in their own directory | |
 | Project 2 | The Vera X | |
 | Project 6 | A real Hydra; three LEDs (red, amber and green), three 2.2K resistors, and wire | |
 
-**Printing.** The whole Companion is 223 pages: the labs 115 at four to six pages each, the projects 53, the cards 20,
+**Printing.** The whole Companion is 227 pages: the labs 117 at four to six pages each, the projects 52, the cards 20,
 and the logbook, the Passport and pages for notes the rest. Each Hydra also needs one *Team Build Log*, of 45 pages. If
 you can't print a Companion each, print each sheet
 the lesson before it's needed, and keep a box of spares.

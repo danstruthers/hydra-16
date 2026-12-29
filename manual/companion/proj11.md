@@ -36,20 +36,21 @@ takes and gives. Everybody signs it. If you change the plan later, change the co
 
 Every project in this book starts with a small program that works, and grows from there. Yours does too. Choose
 something that the whole team would like to exist, and that you could finish in your lessons. If you're stuck for an
-idea, here are some, with the languages that suit them:
+idea, here are some:
 
-* a times-table tester that remembers which tables you get wrong, in HyBASIC or hylang;
-* a dice game for two players, with the score kept on the screen, in any language;
-* a drawing made from words you define, like the flower in Project 2, in HyForth or hylang, with a Vera X;
-* a little keyboard that plays a note for each key you press, in any language, with sound;
-* a command that tidies a directory, or makes a report of what's in it, in rc;
-* a light show on the I/O header, in any language, with a real Hydra.
+* a times-table tester that remembers which tables you get wrong, with a file to keep them in;
+* a dice game for two players, with the score kept on the screen;
+* a drawing made from `SUB`s of your own, like the flower in Project 2, with a Vera X;
+* a little keyboard that plays a note for each key you press;
+* a command that tidies a directory, or makes a report of what's in it;
+* a light show on the I/O header, with a real Hydra.
 
 1. ✎ What will your program do? Write it in two or three sentences, as you'd tell a friend.
 
 <div class="write l3"></div>
 
-2. ✎ Which language will you use, and why? Which labs and which sections of the manual will you need?
+2. ✎ Which labs, and which sections of the manual, will you need? Does any part of it have to be faster than HyBASIC,
+   or need a device you haven't used yet?
 
 <div class="write l2"></div>
 

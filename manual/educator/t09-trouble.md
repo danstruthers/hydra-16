@@ -23,10 +23,11 @@ faults in a board you've built are in the manual's section 6.7 and in Topic 6. T
 
 | What a student says | What's happened | What to do |
 |---|---|---|
-| "Nothing I type does anything" | A program is running and waiting. Or they're inside a quote, or a HyForth definition, with a tab for a prompt and no `/>` | Try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, then `;`, and last a reset |
+| "Nothing I type does anything" | A program is running and waiting. Or their line started with a number, so HyBASIC kept it as part of a program | Try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, and last a reset. If there's a prompt, type `LIST`, and then `NEW` |
 | "It says not found" | A misspelling or a capital, or the file is in another directory | "Read me what you typed." Then `ls`, to see what *is* there |
-| "My prompt looks different" | They're in rc (`%`), HyBASIC (`>`), hylang, `ed` (`*`) or `db` | Card 1's table: each prompt, and how to leave |
-| "It printed a question mark" | HyForth doesn't know a word: usually a missing space | Look for two things run together: `3+`, `."Hello` |
+| "My prompt looks different" | They're in rc (`%`), a second HyBASIC (`>`), `ed` (`*`) or `db` | Card 1's table: each prompt, and how to leave |
+| "`PRINT` doesn't work", and it printed a question mark | The shell is HyForth, not HyBASIC. The Hydra started without the class's card, or the wrong emulator page is open | Type `basic -l`. Then put the class's card in and reset, or open `hydra-16-hybasic.html` (Topic 3) |
+| "`PRINT` says not found" | It's misspelled, so the shell took the line for a command | Read the first word aloud, letter by letter |
 | "My file has gone back to an old version" | On a shared Hydra, both seats had it open, and the other one saved last. Or the weekly copy was put back over it | Look in last week's copy, on the PC. Then the rule: change files in your own directory, and one person at a time in `team` |
 | "My file isn't in `/ram`" | On a shared Hydra, it was made at the other seat, which has a `/ram` of its own | Go back to that seat, and copy it to the student's own directory |
 | "It stopped by itself" | On a shared Hydra, the other seat used `kill` or `slay`, or pressed reset | The rule: say it before you do it |

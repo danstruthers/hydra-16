@@ -77,8 +77,8 @@ as well, if it suits your class better.
 | 2 | 2: where to keep work, and why | 15 | 2: why 1/3 × 3 is exactly 1 |
 | 3 | 3: why `/ram` is a bad place for work | 16 | 2: why the `+` goes last |
 | 4 | 2: what keeps the tasks apart | 17 | 5: why FizzBuzz is built from small words |
-| 5 | 1: how the shell chooses HyForth or rc | 18 | 3: `{* n n}` and `(* n n)` |
-| 6 | 1: a function or a script | 19 | 3: why `fact` stops |
+| 5 | 1: how the shell tells HyBASIC from a command | 18 | 3: `{* n n}` and `(* n n)` |
+| 6 | 1: a line at the prompt, or a script | 19 | 3: why `fact` stops |
 | 7 | 1: a path, and `/ram/notes` against `notes` | 20 | 3: a variable with no value |
 | 8 | 1: how windows share one screen | 21 | 4: why a `SUB`'s variables are its own |
 | 9 | 1: why `cd` can't be a program | 22 | 3: could the file words do it alone? |
@@ -120,13 +120,14 @@ model an answer can be and still earn each mark.
 | 1 | "A task is a window. Each window has its own memory so they don't clash." | The memory idea is right, but a task isn't a window |
 | 0 | "The tasks take turns." | True, but it answers a different question |
 
-**Lab 6, question 1.** What's the difference between a function and a script? When would you choose each?
+**Lab 6, question 1.** What's the difference between typing a line at the prompt, and putting it in a script? When
+would you choose each?
 
 | Level | A student wrote | Why it's that level |
 |---|---|---|
-| 3 | "A function only lives in the shell, so it's gone when the shell ends. A script is a file, so it's still there tomorrow and any shell can run it. Function for something quick now, script for something I want to keep." | The difference, why it matters, and a choice from it |
-| 2 | "A function is in the shell and a script is in a file." | Right, but no choice and no reason |
-| 1 | "A script is a long function that you save. Functions have to be short." | Saving is right, but length isn't the difference |
+| 3 | "A line you type runs once, and then it's gone. A script is a file, so it's still there tomorrow, and you can run it again by its name. I'd type something I only need now, and write a script for something long, or that I'll want again." | The difference, why it matters, and a choice from it |
+| 2 | "A line runs straight away and a script is in a file." | Right, but no choice and no reason |
+| 1 | "A script is faster, because the Hydra already has it." | Saving is right, but speed isn't the difference |
 | 0 | "They're the same thing." | No idea |
 
 **Lab 10, question 1.** What does a driver do? Why don't programs just talk to the chips themselves?
@@ -138,7 +139,8 @@ model an answer can be and still earn each mark.
 | 1 | "A driver runs a device, like `snd` for sound. Programs don't talk to the chips because the chips are too slow." | Right about the driver, wrong about the reason |
 | 0 | "A driver is what drives the Hydra." | No idea |
 
-**Lab 14, question 4.** `/proc` isn't on any disk. Where do its "files" come from? What reads them, besides you?
+**Lab 14, question 4.** `/proc` isn't on any disk. Where do its "files" come from? Which program in step 6 reads them
+too?
 
 | Level | A student wrote | Why it's that level |
 |---|---|---|
@@ -195,8 +197,8 @@ model an answer can be and still earn each mark.
 
 ## The Skills Passport
 
-The Companion's last pages list 45 skills, each with a place for a signature. Use it as a practical assessment
-that runs all course long:
+The Companion's last pages list 43 skills, each with a place for a signature, and four more for the extra languages.
+Use it as a practical assessment that runs all course long:
 
 * A skill is signed when the student **does it in front of someone**, without notes. That someone is you, or a
   student who already holds that signature.

@@ -2,7 +2,7 @@
 
 > **THIS PROJECT:** Three lessons, after Lab 14. Manual: sections 19.1 and 19.2. You need a real Hydra, three LEDs,
 > three 2.2K resistors, and wire. The LEDs are red, amber and green. ⚠ Read the caution in section 19.1, and wire
-> with the power off. You'll run a traffic light from an rc script.
+> with the power off. You'll run a traffic light from a HyBASIC program.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
@@ -50,37 +50,55 @@ each LED's legs go.
 
 ### The starting point
 
-Go to your own directory. Type this into `lights` with `edit`, and run it with `rc lights`.
+Go to your own directory. Type this into `lights.bas` with `edit`, and run it with `basic lights.bas`.
 <kbd>CTRL</kbd>-<kbd>C</kbd> stops it.
 
-<!-- listing samples/lights -->
+<!-- listing samples/lights.bas -->
 
 ```text
-#!/bin/rc
-# lights - a traffic light on pins 2 (red), 3 (amber) and 4 (green).  An LED lights when its pin is 0
-fn on { echo 0 >/dev/gpio/$1 }
-fn off { echo 1 >/dev/gpio/$1 }
-for(p in 2 3 4) { echo out $p >/dev/gpio/ctl; off $p }
-while(~ 1 1) {
-	on 2; sleep 4
-	on 3; sleep 1
-	off 2; off 3; on 4; sleep 4
-	off 4; on 3; sleep 1
-	off 3
-}
+' lights.bas - a traffic light on pins 2 (red), 3 (amber) and 4 (green).
+' An LED lights when its pin is 0
+RED = 2 : AMBER = 3 : GREEN = 4
+FOR P = RED TO GREEN
+  TELL "ctl", "out" + STR$(P)
+  LIGHTOFF P
+NEXT P
+DO
+  LIGHTON RED : SLEEP 4
+  LIGHTON AMBER : SLEEP 1
+  LIGHTOFF RED : LIGHTOFF AMBER : LIGHTON GREEN : SLEEP 4
+  LIGHTOFF GREEN : LIGHTON AMBER : SLEEP 1
+  LIGHTOFF AMBER
+LOOP
+
+SUB LIGHTON (P)
+  TELL LTRIM$(STR$(P)), "0"
+END SUB
+
+SUB LIGHTOFF (P)
+  TELL LTRIM$(STR$(P)), "1"
+END SUB
+
+' Write a line of text into one of the pins' files
+SUB TELL (FILE$, TEXT$)
+  OPEN "/dev/gpio/" + FILE$ FOR OUTPUT AS #1
+  PRINT #1, TEXT$
+  CLOSE #1
+END SUB
 ```
 
 ### Understand it first
 
-1. ✎ `on` and `off` are functions. What does `on 2` do? Why does `on` write a 0?
+1. ✎ What does `LIGHTON 2` do? Follow it into `TELL`, and write down the file it opens and the text it writes. Why is
+   the text a 0?
 
 <div class="write l2"></div>
 
-2. ✎ What does the `for` line do, before the lights start? Why is it needed?
+2. ✎ What does the `FOR` loop do, before the lights start? Why is it needed?
 
 <div class="write l2"></div>
 
-3. ✎ Read the `while` loop. Write out the order of the lights, and how long each one lasts.
+3. ✎ Read the `DO` loop. Write out the order of the lights, and how long each one lasts.
 
 <div class="write l3"></div>
 
@@ -92,14 +110,14 @@ works, and write its owner's initials beside it.
 | ☐ | Change |
 |---|---|
 | ☐ | Use the timings and the order of the traffic lights where you live |
-| ☐ | When the script is stopped, some lights stay on. Write `lightsoff`, to put them all out |
+| ☐ | When the program is stopped, some lights stay on. Write `lightsoff.bas`, to put them all out |
 | ☐ | Add a push button on CA1, as in section 19.2. The lights stay green until it's pressed, then go through red |
 | ☐ | Add a second set of lights, on PA5, PA6 and PA7, for the road that crosses |
-| ☐ | Run the lights in the background, and control them from the prompt |
-| ☐ | Rewrite it in HyForth or hylang, with that language's pin words. Sections 22.5 and 24.5 have them. Or rewrite it in HyBASIC. It has no pin words, but it can write the pin files with `OPEN` and `PRINT #` |
+| ☐ | Run the lights in the background, and control them from the prompt. The program can look for a file, such as `/ram/stop` |
+| ☐ | Draw the lights on the Vera X's screen too, so that the picture and the LEDs always agree |
 | ☐ | My own idea: |
 
-✎ Write your finished script here.
+✎ Write your finished program here.
 
 <div class="write l8"></div>
 
@@ -128,6 +146,6 @@ you think fits.
 |---|---|---|---|
 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
-> **CHALLENGE:** ★ The order and timing of the lights are buried in the `while` loop. Rewrite the script so that
-> the order comes from a list at the top. Each item in the list is a set of pins to light, and a number of seconds.
-> Then a new sequence needs no new code.
+> **CHALLENGE:** ★ The order and timing of the lights are buried in the `DO` loop. Rewrite the program so that
+> the order comes from `DATA` lines. Each one has a number of seconds, and the pins to light. `RESTORE` goes back to the
+> first. Then a new sequence needs no new code.

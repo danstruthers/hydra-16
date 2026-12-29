@@ -377,7 +377,7 @@ The `ps` command lists the tasks. It's friendlier than init's table, and shows t
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         17.8     0  kernel
+   0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth
    2  event   -          0.2     2  forth
   10  sleep   -          0.3    10  cons
@@ -385,7 +385,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.6    15  storage
+  15  idle    -          1.5    15  storage
 ```
 
 You can see the kernel (task 0), two shells, and the six drivers in tasks 10 to 15 (A to F). Each shell is a `forth`.
@@ -393,6 +393,10 @@ Task 1, where init was, is the terminal's. Task 2 is the shell on the Vera X's s
 to type there. `ps` itself isn't there, because it didn't need a task of its own. A command like this one runs inside
 the shell's own task. That's why task 1's `forth` is `ready`: it was running `ps`. Type `ps` on the Vera X's screen,
 and it's task 2 that's `ready`.
+
+> **NOTE:** On a Hydra whose shell is HyBASIC (section 10.16), the two shells are called `basic`. HyBASIC gives each
+> command a task of its own. So `ps` is in its own list, usually as task 3, and the shell that's waiting for it is in
+> the state `wait`.
 
 Most of the commands work that way. Each one stays loaded in the shell's memory, so it starts at once the next time
 you type it. That leaves seven tasks free for your programs and for more windows. The `cpu` column is in seconds.

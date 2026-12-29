@@ -36,8 +36,8 @@ By the end of the whole course, students can do all of this. Few courses do it a
   and find and fix a fault methodically.
 * **Operate**: use a command line fluently, manage files, run several programs at once, and automate a job with a
   script.
-* **Program**: write, test and debug programs of 20 to 50 lines in at least one of three languages, read simple
-  programs in the other two, and choose a language for a job, with reasons.
+* **Program**: write, test and debug HyBASIC programs of 20 to 50 lines, built from procedures, which use files,
+  commands and events.
 * **Explain**: how a processor runs a program, how memory is addressed and how one processor runs many tasks, and
   what an operating system, a driver, a file system and a shell are for.
 * **Go below**: follow machine code by hand, and write, assemble, disassemble and single-step a program.
@@ -50,7 +50,7 @@ For mapping to a curriculum, here's what the Hydra covers under the headings mos
 |---|---|---|
 | **Computing systems**: hardware, and how hardware and software work together | Its strongest suit: every component named and handled, from memory, the bus and the processor to drivers and fault finding | Chapters 1, 3 to 9, 14 to 19, 29 |
 | **Data and its representation** | Binary and hex, character codes, exact and inexact numbers, and files as bytes | Sections 1.6, 29.2; Chapter 20; Appendix E; Lab 9's hex dump |
-| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, events, decomposition, testing and debugging, in three contrasting languages and in machine code | Chapters 21 to 32 |
+| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, events, decomposition, testing and debugging, in HyBASIC and in machine code. Two contrasting languages are there as extras | Chapters 25, 26 and 29 to 32; 21 to 24 for the extras |
 | **Operating systems**, which are often missing below university | Tasks and scheduling, memory protection, file systems, namespaces, devices as files, and shared resources and locks | Chapters 9, 11, 12, 14, 16, 19; the `race`, `chorus` and `philo` samples |
 | **Networks and the Internet** | A little. The Hydra has no network of its own, but its PC can fetch for it. The grid has hosts, addresses, pages and links. One computer can use another's files, with 9P. There's also serial communication, baud rates and a protocol, XMODEM. No lab uses the grid yet | Chapter 28; sections 6.1, 6.2, 11.10, 15.6, 16.7 |
 | **Impacts and history of computing** | The 1980s home computer, and why its design still matters. Open designs, and making versus buying | Chapters 1, 21, 23, 25, 29 (their openings) |

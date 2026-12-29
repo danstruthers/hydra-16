@@ -25,6 +25,10 @@ The web emulator is one file called **hydra-16.html**. Your teacher may give it 
 project. It's in the `hydra-os/bin` folder, beside the ROM images, ready to use. On the project's GitHub page, open
 `hydra-os/bin/hydra-16.html` and use the *Download raw file* button.
 
+> **NOTE:** A class may have an emulator page of its own, such as **hydra-16-hybasic.html**. It's the same emulator,
+> but its Hydra starts in the class's language, and its SD card has the class's settings on it. If your class has one,
+> use it wherever this book says `hydra-16.html`. Section 8.2 says what's different.
+
 Nothing needs to be installed. To start the emulator, open the file in a web browser. Chrome, Edge, Firefox and
 Safari all work, and double-clicking the file is usually enough.
 
@@ -58,7 +62,8 @@ sram/
 tmp/
 ```
 
-The first command added two and three. Chapter 21 explains why the `+` comes after the numbers. The second command
+The first command added two and three. Chapter 21 explains why the `+` comes after the numbers. (On a class's page that
+starts in HyBASIC, type `PRINT 2 + 3` instead.) The second command
 listed the folders at the top of the Hydra's file tree. Congratulations: you are using a Hydra.
 
 ### The buttons
@@ -320,8 +325,9 @@ The Hydra keeps files on SD cards. The emulator's SD cards are **image files** o
 file that holds everything that would be on a card, block by block.
 
 When you start the terminal emulator without any `--sd` option, it uses HydraOS's own sample card,
-`hydra-os/bin/sdcard.img`. It keeps any changes you make only in memory, so the sample card itself never changes. For
-a card of your own that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
+`hydra-os/bin/sdcard.img`. Beside it there's a card for a class whose language is HyBASIC, `sdcard-hybasic.img`, which
+has no games on it. The emulator keeps any changes you make only in memory, so the sample card itself never changes.
+For a card of your own that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
 
 ```text
 node base/tools/hydrafs.js mkfs mycard.img 32 MYCARD

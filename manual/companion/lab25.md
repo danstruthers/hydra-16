@@ -1,7 +1,7 @@
 # Lab 25. Your First Machine Code
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 24. Manual: Chapter 30, sections 30.1 to 30.9,
-> and 28.18. You need a Hydra. Work in `/ram` while you experiment, and copy what you want to keep to your
+> and 30.18. You need a Hydra. Work in `/ram` while you experiment, and copy what you want to keep to your
 > own directory.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>

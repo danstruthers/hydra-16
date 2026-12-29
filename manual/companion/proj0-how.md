@@ -20,15 +20,24 @@ owns two.
 ## Putting the parts together
 
 Keep the team's finished program in `/sd/0/team`. One person at a time puts the parts together, and says so first.
-Never mend the team's copy. Mend the part in its owner's directory, and put the program together again.
+Mend a part only in its owner's directory, and never in the team's.
 
-| Language | How to join the parts |
-|---|---|
-| HyBASIC | Each part is a `SUB` or two, in a file of its own. The main program ends with `END`. Then `cat /sd/0/ann/main.bas /sd/0/bob/score.bas >/sd/0/team/quiz.bas` makes one program |
-| HyForth | The team's program has a line for each part, like `include /sd/0/bob/house.fs` |
-| hylang | The team's program has a line for each part, like `(load "/sd/0/bob/codes2.hl")` |
-| rc | Each part is a file of functions. The team's script has a line for each, like `. /sd/0/bob/count.rc` |
-| MML | Each voice is a file. `cat` joins them, with the `#` lines first |
+**In HyBASIC**, each part is a `SUB` or two, in a file of its own. The team's program calls them, and ends with `END`.
+After that comes a line for each part. `INCLUDE` puts another file's lines into the program, each time it runs:
+
+```text
+' quiz.bas - the team's quiz
+WELCOME
+QUESTIONS
+END
+INCLUDE "/sd/0/ann/welcome.bas"
+INCLUDE "/sd/0/bob/questions.bas"
+```
+
+So when Bob mends his part, the team's program has the mended one the next time it runs. A `SUB`'s variables are its own.
+If two parts need the same variable, such as the score, the team's program starts with `DIM SHARED SCORE`.
+
+**In MML**, each voice is a file. `cat` joins them, with the `#` lines first.
 
 If you're working alone, or in twos with a Hydra each, you own every part. Ask someone else to be your tester.
 

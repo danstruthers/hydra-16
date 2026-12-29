@@ -431,6 +431,21 @@ lights, with a button for people on foot. `snake.bas` is a game. Run one with `b
 
 `basic -l` makes HyBASIC a login shell (section 10.16). A line is BASIC's if it starts with a line number, `?`, a
 keyword, an assignment, or the name of one of the program's SUBs. Any other line is a command for rc, and a `%` at
-the start makes any line rc's. The prompt shows where you are. To make HyBASIC your shell, put `/bin/basic -l` in
+the start makes any line rc's. The prompt shows where you are.
+
+A few words are both a statement of HyBASIC's and a command: `MKDIR`, `RMDIR`, `KILL`, `PLAY`, `SLEEP` and `EDIT`. At
+this prompt, HyBASIC looks at what comes next. If it couldn't be a statement, the line is a command:
+
+| HyBASIC's | A command |
+|---|---|
+| `MKDIR "/ram/a"` | `mkdir /ram/a` |
+| `KILL "old.txt"`, `KILL F$` | `kill 3` |
+| `PLAY "c d e"`, `PLAY 2, T$` | `play tune.mml` |
+| `SLEEP 2` | `sleep 60 &`, `sleep 2; date` |
+| `EDIT`, `EDIT 100` | `edit notes.txt`, `edit /ram/x` |
+
+A line with a `|`, `;`, `<` or `>` after one of these words is a command too. So is a name with a `-` in it, such as
+`new-window`, although `NEW` is HyBASIC's. If a line goes the wrong way, put a `%` in front of it.
+ To make HyBASIC your shell, put `/bin/basic -l` in
 `/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/basic/profile.bas`. (`mkdir -p /sd/0/lib/basic` makes both
 directories, if the card hasn't got them.)

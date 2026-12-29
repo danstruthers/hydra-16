@@ -1,4 +1,5 @@
 # The Hydra-16 Educator's Course Guide: its files, in order (node manual/build.js educator)
+# class: hybasic
 #! title: The Hydra-16 Educator's Course Guide
 #! running: COURSE GUIDE
 #! out: hydra-16-course-guide

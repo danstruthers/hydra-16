@@ -1,7 +1,7 @@
 # Card 6. HyBASIC
 
-Chapter 25 teaches it, and Appendix C lists every keyword. `basic` starts it, `SYSTEM` leaves it, and
-`basic file.bas` runs a file.
+Chapter 25 teaches it, and Appendix C lists every keyword. It's your Hydra's shell, so type it at the `/>` prompt.
+`basic file.bas` runs a file. `basic` alone starts a second HyBASIC, with the prompt `>`, and `SYSTEM` leaves it.
 
 ### At the prompt
 

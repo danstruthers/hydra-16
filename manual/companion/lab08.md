@@ -51,7 +51,7 @@
 
 4. In window 0, start something slow: `sleep 30`. ✎ First, guess. Will `sleep` go on running while you're in
    another window? Then go to the other window and type `ps`. Is `sleep` still running? How many tasks are called
-   `forth` now, and where is each one?
+   `basic` now, and where is each one?
 
 <div class="write l2"></div>
 
@@ -128,7 +128,7 @@
 | ☐ | close a window | 7 |
 
 > **CHALLENGE:** ★ Set up a "workbench", with `edit` in one window and a shell in another, side by side. Write a
-> three-line rc script in the first, save it without leaving the editor, and run it in the second. Change it,
+> three-line HyBASIC program in the first, save it without leaving the editor, and run it in the second. Change it,
 > save it, run it again. How many keys does one round trip take?
 
 </div>
