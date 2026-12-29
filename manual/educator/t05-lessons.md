@@ -11,7 +11,7 @@ The same shape works for nearly all of them, in a 50-minute lesson:
 |---|---|---|
 | 5 | **Open** with a demonstration or a question, at the front. Each lab's notes suggest one | To give the lab a reason |
 | 5 | **Predict.** Students read the first table of the lab, and fill in the "guess" column, in pencil, before touching a key | The guess is where the learning is. A wrong guess, corrected by the machine, sticks |
-| 25 | **Do.** Students work through the steps. You circulate | |
+| 25 | **Do.** Students work through the steps. You circulate, and call a change of jobs at about 12 minutes | So that nobody watches for a whole lesson |
 | 10 | **Questions**, in writing. Two are marked **Alone**, for each student in silence. The team shares out the rest, one each, and explains them to each other | To find out who understood, and who only typed |
 | 5 | **Close.** One student shows one thing, you ask the closing question, and students write the exit ticket | To hear it said aloud, and to see who has it |
 
@@ -253,16 +253,16 @@ new-window
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.8     0  kernel
+   0  ready   -         18.7     0  kernel
    1  event   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
    4  ready   -          0.1     4  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          2.0    15  storage
+  15  idle    -          2.1    15  storage
 ```
 
 ### Lab 9. A Command Hunt
@@ -418,7 +418,8 @@ emulator, who did Part B, can name `/proc` and `/env`.
 
 ### Choosing the languages
 
-Few courses have time for all three. Some advice:
+Few courses have time for all three. The year in Topic 2 is in HyBASIC, with Lab 16 for a taste of HyForth. Some advice
+for choosing your own:
 
 * **One language, for everybody: HyBASIC.** It's the gentlest start, with readable programs, and exact fractions
   that delight mathematics teachers. Labs 20 and 21.
@@ -707,3 +708,55 @@ one *is* the program?"
 and obeys. The source and `dis`'s listing are ways of writing those bytes for people, and running is what the
 bytes do. A student who answers "all of them, seen in different ways" has a good answer too, if they say which
 one the processor uses.
+
+## A workshop with no lab sheet: the mouse and sprites
+
+**Lessons:** one 90-minute workshop, after Lab 20. The year's plan has it in week 20. Manual: sections 16.8, 16.9 and
+24.6. Each team needs its own Hydra, with its mouse.
+
+**It's for** the idea that a mouse is only numbers. The picture that moves is something a program does with them.
+
+**A pair at each seat, for 30 minutes.** At the screen, one pair types `cat /dev/vid/mouse` and moves the mouse. They
+work out what each of the five numbers means, and what the buttons do to the fourth. At the PC, the other pair starts
+HyBASIC, and shows a sprite. This makes a square, 16 dots each way, and puts it at 100 across and 80 down. They change
+its place, its colour and its number:
+
+```text
+SPRITE 2, 100, 80, STRING$(256, CHR$(2))
+```
+
+**Then swap, and explain** for 10 minutes. Each pair shows the other what it found.
+
+**Then join the two, for 30 minutes.** Everybody types this in, or you give it out on the card. The square follows the
+mouse, until somebody presses the left button:
+
+<!-- listing educator/samples/follow.bas -->
+
+```text
+' follow.bas - a square that follows the mouse; press the left button to stop
+SPRITE 2, 0, 0, STRING$(256, CHR$(2))
+OPEN "/dev/vid/mouse" FOR BINARY AS #1
+M$ = SPACE$(49)
+DO
+  GET #1, , M$
+  X = VAL(MID$(M$, 2, 12)) : Y = VAL(MID$(M$, 14, 12)) : B = VAL(MID$(M$, 26, 12))
+  SPRITE 2, X + 8, Y + 8
+LOOP UNTIL B = 1
+SPRITE 2 OFF
+CLOSE #1
+PRINT "Clicked at"; X; Y
+```
+
+Ask the team to explain the line with three `VAL`s. Each number is 11 characters wide, with a space after it, and
+`MID$` cuts one out. Then let them change something: a sprite of their own design, a square that stays a long way from
+the mouse, or one that jumps to where they click.
+
+**Watch for** three things:
+
+* **Sprite 1 is the pointer.** A team that uses number 1 loses its mouse pointer. That's why these use 2.
+* **The program waits for the mouse.** `GET` doesn't come back until the mouse moves, or a button changes. So a game
+  that has to keep moving by itself can't read the mouse like this.
+* **`FOR BINARY`, not `FOR INPUT`.** A file opened for `INPUT` is read in large pieces. The program would sit there
+  until the mouse had moved many times.
+
+**Close with** "where is the mouse pointer kept?" It's in the video driver, and any program can ask, by reading a file.

@@ -65,9 +65,9 @@ you don't trust, and on seals. The Hydra complements a mainstream course. It doe
 
 | Students | What works |
 |---|---|
-| **Ages 12 to 14** | The emulator, with HyBASIC as the language. Labs 1 to 9, 12, 13, 15, 20 and 21, and Projects 1, 3, 4 and 8. A group build, with the adults doing the first power test. |
-| **Ages 14 to 18** | Everything. A build in pairs or threes. Two languages, and Part Five for those who want it. |
-| **University, first or second year** | A lab companion to a course in computer organisation or operating systems. It uses Chapters 7, 9, 12, 17 and 27 to 30, with the system's source code as the further reading. Topic 2 has an outline. |
+| **Ages 14 to 18** | Everything. The year in Topic 2 is for them: teams of four, a build, HyBASIC as the main language, and a taste of the others. |
+| **Ages 12 and 13** | A shorter course on the emulator, with HyBASIC. Topic 18 has the plans, and some advice. |
+| **University, first or second year** | A lab companion to a course in computer organisation or operating systems. It uses Chapters 7, 9, 12, 17 and 27 to 30, with the system's source code as the further reading. Topic 18 has a plan, and Topic 19 its tasks. |
 | **Adults and hobbyists** | The manual on its own. The Team Build Log is worth having, even for a team of one. |
 
 ## What students need first

@@ -119,7 +119,7 @@ free 13020 KB of 16380 KB
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1376
-free 11 KB of 735 KB
+free 10 KB of 735 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -154,7 +154,7 @@ file takes one, and a file of 4,097 bytes takes two.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      11 KB       ROM
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -163,7 +163,7 @@ s     sram   511 KB      510 KB      SRAM
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13016 KB    HYDRA-16
-x     rom    735 KB      11 KB       ROM
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -224,7 +224,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      11 KB       ROM
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -402,7 +402,7 @@ can give out.
 
 ```session
 /> cat /proc/1/status
-forth call - 43 1
+forth call - 46 1
 /> cat /proc/1/fd
 /
 0 rw #c 91 #c/cons
@@ -471,16 +471,16 @@ Without a real Hydra, do the task names instead:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 3749 0
-forth wait - 43 1
-cons sleep - 77 10
-cons event - 28 11
+kernel ready - 3729 0
+forth wait - 45 1
+cons sleep - 76 10
+cons event - 30 11
 vid idle - 44 12
-snd idle - 3 13
+snd idle - 4 13
 kdev ready - 42 14
-storage idle - 327 15
-forth event - 37 2
-rc call 1 21 1
+storage idle - 331 15
+forth event - 45 2
+rc call 1 22 1
 ```
 
 ## Lab 15. Numbers and Bases

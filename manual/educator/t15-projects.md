@@ -35,8 +35,8 @@ show. These are the places where a team most often goes wrong:
 | 10 Who's Quickest? | Only two of the four playing. Swap after each game |
 | 11 Your Own | One keen student with the whole program in their head. The contract on the sheet gives each student a part before anybody types |
 
-Each sheet's box gives one figure of lessons, the same as Topic 2's table. Where Topic 2 gives a range, the sheet
-plans for the lower figure and says "one more for the challenge". The milestones in each sheet's plan add up to the
+Each sheet's box gives one figure of lessons, the same as Topic 2's table. Where there's a challenge to add, the
+sheet says "one more for the challenge". The milestones in each sheet's plan add up to the
 lower figure.
 
 ## Project 1. A Quiz
@@ -572,7 +572,7 @@ cd /sd/0/bob
 0:/bob> 10000 timed
 3 ticks
 0:/bob> 30000 timed
-8 ticks
+10 ticks
 ```
 
 `256 /mod` splits the number into its low byte, for X, and its high byte, for Y.
@@ -868,8 +868,8 @@ hylang> (points "L")
 
 ## Project 11. Your Own
 
-This sheet is for Shape D's term 3, a club's project wall, or any student who has finished a project and wants
-their own. It has the same parts as the others, with the student writing what the others print.
+This sheet is for the last weeks of the year, a club's project wall, or any student who has finished a project and
+wants their own. It has the same parts as the others, with the student writing what the others print.
 
 **Agreeing the idea.** The sheet has an "Idea agreed by" line. Use it. Agree a starting point that's small enough
 to work in the first lesson, of ten or twenty lines. Then agree four changes that grow it, each one testable on its

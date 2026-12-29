@@ -251,15 +251,15 @@ drivers' numbers, on a Hydra with other cards.
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         17.9     0  kernel
+   0  ready   -         17.8     0  kernel
    1  ready   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.0    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.5    15  storage
+  15  idle    -          1.6    15  storage
 ```
 
 | Task | Name | State | What it's for |
@@ -292,9 +292,9 @@ ps
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.5     0  kernel
+   0  ready   -         18.4     0  kernel
    1  ready   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
    3  sleep    1         0.0     3  sleep
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
@@ -305,9 +305,9 @@ task  state   parent     cpu group  name
 /> kill 3
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         20.3     0  kernel
+   0  ready   -         20.2     0  kernel
    1  ready   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
@@ -640,7 +640,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      11 KB       ROM
+x     rom    735 KB      10 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

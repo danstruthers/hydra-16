@@ -1,137 +1,36 @@
-# Topic 2. Course Shapes
+# Topic 18. Other Course Shapes
 
-Nobody teaches all of it. The manual is a year's reading. The cores of the Companion's labs take 27 lessons at a
-keyboard, or 45 with every extra step. Its eleven projects take about 27 more, and that's before any soldering. This
-topic gives you the pieces and their sizes. Then it gives six ready-made plans, from a single week to a full year,
-and shows how to fit any of them to your own timetable.
+The year in Topic 2 is the course this guide is built around. But not everybody has a year, a workshop or a budget.
+Here are five other plans, from a week to a semester, with a club and a university laboratory. Only the club builds a
+Hydra. The others use the emulator, or one that's built already. After the plans comes a way to fit any of them to your
+own timetable, and some advice for students of 12 and 13.
 
-## The pieces
-
-A **lesson** means 50 minutes at the keyboard, in this guide and in the Companion. Topic 5 shows how a lab fills
-one. The lessons in the tables are for most students aged 14 and up. For younger students or slow typists, allow
-half as long again.
-
-Every lab's **core** fits one lesson, except Lab 3's, which takes two. Eighteen labs also have **extra steps**, which
-fill a second lesson. The table counts them in its "With extras" column. A plan counts each lab's core, and adds
-the extras where it has room. Topic 5's note for each lab says which steps are its core.
-
-"Reads" is the reading to set *before* the lab. The table is made from the lab sheets' own boxes, so a sheet and
-this table always give the same lessons and reading.
-
-<!-- generated: tools/labtable.js -->
-
-| Lab | Core | With extras | Reads | Needs | After labs |
-|---|---|---|---|---|---|
-| 1 Meet the Computer | 1 | 1 | Ch 1 | The manual's Figure 1-1 or a real board to look at, and a Hydra or an emulator for the last part |  |
-| 2 A Hydra on Your PC | 1 | 1 | 2.1, 2.2 | A PC with a web browser, and the emulator's page, `hydra-16.html` |  |
-| 3 First Steps | 2 | 2 | Ch 6 | A Hydra at its `/>` prompt | 2 |
-| 4 From Power to Prompt | 1 | 2 | 7.1-7.3, 7.5 (dip into 7.4 for the messages) | A Hydra at its prompt | 3 |
-| 5 Talking to the Shell | 1 | 2 | 8.1-8.10 | A Hydra at its prompt | 3 |
-| 6 Scripts | 1 | 2 | 8.11-8.14, 9.7 | A Hydra | 5 |
-| 7 The Tree of Files | 1 | 1 | Ch 9 | A Hydra at its `/>` prompt | 3 |
-| 8 Two Consoles, and Windows | 1 | 1 | 16.2, 10.1-10.4, 10.7, 10.8 | A Hydra with a Vera X, on a terminal at least 80 columns wide | 4 |
-| 9 A Command Hunt | 1 | 1 | Ch 11 | A Hydra, and the manual open at Chapter 11 | 5 |
-| 10 Devices Are Files | 1 | 2 | Ch 12; 13.4, 13.6, 13.7 | A Hydra at its `/>` prompt | 7 |
-| 11 Disks | 1 | 1 | Ch 14 | A Hydra with an SD card (the emulator has one), and the PC tool with a folder for step 7 (section 5.2) | 7 |
-| 12 Sound | 1 | 2 | 15.1, 15.2, 15.4, 15.6, 15.7 | A Hydra with headphones or a speaker | 3 |
-| 13 Pictures | 1 | 2 | 16.1-16.4 | A Hydra with a Vera X | 3 |
-| 14 Pins, and the System's Own Files | 1 | 2 | 17.1, 17.2, 17.5, 17.7, 17.8 | A real Hydra, an LED, a 2.2K resistor and three wires for Part A | 10 |
-| 15 Numbers and Bases | 1 | 1 | 18.1-18.4, 18.7 | A Hydra | 1 and 3 |
-| 16 HyForth: The Stack | 1 | 2 | 19.1-19.6 | A Hydra at its `/>` prompt | 3 |
-| 17 HyForth: Decisions, Loops and Programs | 1 | 2 | 19.7-19.17 | A Hydra | 16 |
-| 18 hylang: Expressions and Functions | 1 | 2 | 21.1-21.5 | A Hydra | 3 |
-| 19 hylang: Lists, Decisions and Programs | 1 | 2 | 21.6-21.16 | A Hydra | 18 |
-| 20 HyBASIC: First Programs | 1 | 2 | 23.1-23.8 | A Hydra | 3 |
-| 21 HyBASIC: Bigger Programs | 1 | 2 | 23.8-23.14 | A Hydra | 20 |
-| 22 Your Language Meets the Hydra | 1 | 2 | Ch 20, 22 or 24 | A Hydra, with sound for the extra steps, and a Vera X for step 8 | 12, and 17, 19 or 21 for your language |
-| 23 Three Languages | 1 | 2 | Ch 25 | A Hydra, and the Learning chapter of at least one language behind you | 17, 19 or 21 |
-| 24 The 65C02, on Paper | 1 | 2 | Ch 27 | A pencil, the manual, and Appendix D | 1 and 15 |
-| 25 Your First Machine Code | 1 | 2 | 28.1-28.9, 28.18 | A Hydra | 24 |
-| 26 Taking Programs Apart | 1 | 2 | 29.1-29.3; 30.1-30.7 | A Hydra, and `stars.s` from Lab 25 | 25 |
-| **Total** | **27** | **45** | | | |
-
-Every lab's core is one lesson, except Lab 3's, which is two, so the cores come to 27 lessons. Of the 26 labs, 18 have extra steps, for a second lesson where a course has time. With all of them, the labs come to 45 lessons.
-
-<!-- end generated: tools/labtable.js -->
-
-The projects' lessons come from their sheets too. Six of them have one more lesson for their challenge, where a
-plan has room.
-
-| Project | Lessons | Language | Needs | After |
-|---|---|---|---|---|
-| 1 A Quiz | 3, and 1 for the challenge | HyBASIC | Any Hydra | Labs 20, 21 |
-| 2 Turtle Pictures | 2, and 1 for the challenge | HyForth | A Vera X | Labs 16, 17 |
-| 3 A Round for Two Voices | 2, and 1 for the challenge | MML | Sound | Lab 12 |
-| 4 Your Own Command | 2 | rc | A Hydra with an SD card | Labs 5, 6 |
-| 5 A Program in the Background | 2 | rc | A Hydra with an SD card | Labs 4, 6 |
-| 6 A Traffic Light | 3 | rc | A real Hydra, three LEDs | Lab 14 |
-| 7 Faster, with Machine Code | 3 | HyBASIC or HyForth, and assembly | Any Hydra | Labs 24, 25, and 21 or 17 |
-| 8 A Game: Catch the Stars | 2, and 1 for the challenge | HyBASIC | Any Hydra | Labs 10, 20, 21 |
-| 9 Secret Codes | 2, and 1 for the challenge | hylang | Any Hydra | Labs 18, 19 |
-| 10 A Game for Two: Who's Quickest? | 2, and 1 for the challenge | hylang | Any Hydra | Labs 18, 19, 22 |
-| 11 Your Own | 4 | Any | A Hydra, and an idea | Another project |
-
-The projects come to 27 lessons, or 33 with every challenge. A project builds on its labs' extra steps as well as
-their cores. Where a class did only a lab's core, give the project's first lesson to the extra steps it needs.
-
-**The build** has a book of its own, the *Team Build Log*, with one copy for each board. One board takes 15 to 20 hours
-of bench time, however many hands share it. The memory card comes ready-made. Topic 6 says how to share the work, with
-one board or a board for each group.
-
-## Choosing a shape
-
-Each shape below has its own plan: a grid that adds up, what students can do at the end, the Passport skills they
-earn, an assessment calendar, a quiz paper and a materials list. Each starts on a new page, so you can copy it.
+These plans were written for **a computer each**. That's the simplest way to use the emulator, because one keyboard
+serves its whole page. If your students share computers, or share real Hydras, use Topic 3's jobs and the **Your team**
+box on each sheet. The plans' lessons don't change.
 
 | Shape | Time | Ages | The Hydra | Labs | Projects | Does it fit? |
 |---|---|---|---|---|---|---|
 | **A**, a week | 5 days of four 75-minute sessions | 12 and up | Emulator only | 12 cores, 2 labs' extras | One, of three | Yes |
 | **B**, a quarter | 9 weeks, 2 lessons a week: 18 lessons | 12 to 15 | Emulator; a real one at the front if you have it | 12 cores, 1 lab's extras | Project 4 | Yes, with no lesson spare. Project 1 instead needs two more |
 | **C**, a semester | 18 weeks, 2 or 3 lessons a week: 36 or 54 | 14 to 18 | Emulators, and one or more real Hydras | 24 cores; most extras at 3 a week | 3, or 4 at 3 a week | Yes, with no lesson spare at 2 a week |
-| **D**, a year with a build | 36 weeks: a 90-minute workshop and 2 lessons a week | 14 to 18 | A board for each group of three | 24 cores, all their extras | 6, ending with Project 11 | Yes. With one adult the build runs into term 2 |
-| **E**, a club | A 90-minute meeting a week, with no end | Mixed | One build at a time | Routes of 8 to 15 | Always one on the go | There's no end to fit |
-| **F**, a university lab | 6 three-hour sessions, and 2 more if you like | University | Emulators; a real Hydra helps | 7 | None: lab reports and an essay | Yes, over 6 to 12 weeks |
+| **D**, a club | A 90-minute meeting a week, with no end | Mixed | One build at a time | Routes of 8 to 15 | Always one on the go | There's no end to fit |
+| **E**, a university lab | 6 three-hour sessions, and 2 more if you like | University | Emulators; a real Hydra helps | 7 | None: lab reports and an essay | Yes, over 6 to 12 weeks |
 
 | If you have | Take |
 |---|---|
 | A week, and no hardware | Shape A |
 | A quarter or a half-term, and a syllabus to cover | Shape B (a half-term: see "Fitting your timetable") |
 | A semester, and freedom | Shape C |
-| A year, a workshop, and a budget | Shape D |
-| No timetable at all | Shape E |
-| Students who can already program | Shape F, or Shape C at double speed |
+| No timetable at all | Shape D |
+| Students who can already program | Shape E, or Shape C at double speed |
 
 Whatever the shape, keep three things. Do **Lab 3 early**, because nothing works without it. Give **every student a
 project**, because it's what they'll remember. And end with **a showcase**, because it's why they'll finish.
 
-### Reading the plans
-
-* "Lab 5" in a grid means the lab's core, which is one lesson. "Lab 5 extras" means its extra steps, which take a
-  second lesson. Lab 3's core is two lessons, and the grids give it two slots.
-* The reading goes before each lab, as the table of labs gives it. Shapes A and E can't set homework, so their
-  plans do the reading in the session.
-* The quiz papers are lists of questions from Topic 16's bank. "2.4" means Set 2, question 4. Topic 16 gives each
-  question its marks, and allows about two minutes for every three. On the paper, four of Set 7's questions show the
-  Hydra's output alone, with a typed line left blank. Topic 16 says which line.
-* The Passport skills are counted down each section of the Companion's Skills Passport. "Using 3" is the third
-  skill under "Using the Hydra". The table below says where each one is earned.
-* Topic 18 has a markbook for each shape, with a column for each thing its assessment calendar marks.
-
-### Where the Passport's skills are earned
-
-| Section | Each skill, and where it's earned |
-|---|---|
-| Building | 1 Working safely: Unit 1, and every bench session. 2 Reading values: Unit 1. 3 Good joints: Unit 1's practice, and Unit 2. 4 Repairing a bridge: Unit 1's practice. 5 Fitting a chip: Unit 3. 6 Measuring: Unit 3's power test. 7 Finding a fault: Unit 5 |
-| Using the Hydra | 1 Starting it: Lab 2. 2 Typing and fixing, 3 stopping and getting out, and 5 making and removing files: Lab 3. 4 Finding my way: Lab 7. 6 Keeping work safe: Labs 3 and 11. 7 Windows: Lab 8. 8 Looking a command up: Lab 9. 9 Pipes and output to a file: Lab 5. 10 A script as a command: Lab 6's extra steps, or Project 4. 11 Background programs: Lab 4, or Project 5 |
-| Devices | 1 A control file, and 6 colours by escape sequence: Lab 10. 2 Checking a disk: Lab 11. 3 A tune: Lab 12's extra steps, or Project 3. 4 A picture: Lab 13. 5 A pin and an LED: Lab 14's Part A, or Project 6 |
-| Programming | 1 Binary and hex: Labs 1 and 15. 2 HyBASIC: Lab 20, or Projects 1 and 8. 3 HyForth: Labs 16 and 17, or Project 2. 4 hylang: Labs 18 and 19, or Projects 9 and 10. 5 A loop, a decision and a variable, and 6 a program in a file: Lab 17, 19 or 21. 7 Waiting for a key and a time at once: Lab 22's extra steps, or Project 10. 8 Reading another language: Lab 23. 9 Testing small parts: Lab 17, or any project. 10 Explaining my program: any project's interview (Topic 7) |
-| Machine language | 1 Registers and flags, and 2 following a program by hand: Lab 24. 3 Writing and assembling: Lab 25, or Project 7. 4 A disassembly, and 5 the debugger: Lab 26 |
-| Understanding | 1 The processor, memory and bus: Lab 1. 2 Several programs at once: Labs 4 and 8. 3 What an operating system is for: Labs 4 and 10, and Chapter 7's opening. 4 Everything is a file: Labs 10 and 14. 5 Why languages differ: Lab 23. 6 From switch-on to prompt: Lab 4 |
-| Finished | I built a Hydra-16: Unit 5's signed first switch-on. I finished the labs of my course: the labs of your shape, which you tell the class. I finished a project of my own: any project with its "Seen running by" line signed, or Project 11 |
-
-Three skills, Using 10, Devices 3 and Programming 7, are in a lab's extra steps. A class that does only the cores earns
-them through Project 4, Project 3 and Project 10. The Companion's Passport shows each student the same places, beside
-each skill.
+Topic 2 has the sizes of the labs and projects, and says how to read a plan and its quiz papers. Two things are
+different here. Shapes A and D can't set homework, so their plans do the reading in the session. And the marks for all
+five shapes go in Topic 17's **blank markbook**, whose columns you name yourself.
 
 <div class="pagebreak"></div>
 
@@ -198,8 +97,8 @@ questions and 34 marks. The three from Set 7 ask the teams to read what the Hydr
 * 24 pairs of headphones, for Lab 12 and Project 3;
 * a projector, with the terminal emulator ready for Lab 4;
 * squared paper, for Lab 13;
-* printing, per student: the 11 lab sheets, not Lab 4, which you show (45 pages), the sheet of the chosen project, Cards 1, 2 and 6, and
-  the Skills Passport. That's about 58 pages each, or 1,400 for the class;
+* printing, per student: the 11 lab sheets, not Lab 4, which you show (45 pages), the sheet of the chosen project,
+  Cards 1, 2 and 6, and the Skills Passport. That's about 58 pages each, or 1,400 for the class;
 * a memory stick each for the saved cards, if students can't keep the same seat all week;
 * a room and an audience for the showcase.
 
@@ -365,7 +264,7 @@ Project 4, and Devices 3 needs Lab 12's extras or Project 3. Programming 7 needs
 **The quiz papers.** The first, after Lab 15: 1.1 to 1.5, 1.7, 1.9 and 1.10; 2.1 to 2.3, 2.5, 2.6, 2.8 and 2.10;
 3.1, 3.2, 3.4 and 3.6 to 3.10; 7.2 to 7.6. The second: 4.1, 4.2, 4.9 and 4.10; three questions for each of
 the student's languages (4.3, 4.4 and 7.7 for HyForth; 4.5, 4.6 and 7.8 for hylang; 4.7, 4.8 and 7.9 for HyBASIC);
-5.1, 5.3 to 5.5, 5.7, 5.9 and 5.10; and 7.10. For Set 1's question 10, Topic 17 has more.
+5.1, 5.3 to 5.5, 5.7, 5.9 and 5.10; and 7.10. For Set 1's question 10, Topic 19 has more.
 
 **Materials, for 24 students:**
 
@@ -377,95 +276,7 @@ the student's languages (4.3, 4.4 and 7.7 for HyForth; 4.5, 4.6 and 7.8 for hyla
 
 <div class="pagebreak"></div>
 
-## Shape D: a year, with a build
-
-This is the full course, for ages 14 to 18. Each group of three builds a Hydra, and then uses it for everything. It
-runs for thirty-six weeks, in three terms of twelve. Each week has one 90-minute **workshop**, at the benches and
-keyboards in one room, and two 50-minute lessons. The plan is for 24 students in eight groups, with one adult.
-
-**The rotation.** Topic 4 lets one adult supervise eight students soldering. So in the workshop, four boards are at
-the bench in each half, with two of each group at them. During the build, lesson 2 is a **bench lesson** for four
-of the boards, in turn. Everyone not at a bench does their **own work** at a keyboard: the week's extra steps, the
-reading, the build log, or a project. Lesson 1 is always taught to the whole class. Topic 6 has the details.
-
-| Weeks | Workshop | Lesson 1 (taught) | Lesson 2, and own work |
-|---|---|---|---|
-| 1-2 | Practice kits and the safety rules (Unit 1), eight at a time | Lab 1; Lab 2 | Bench lesson: practice. Own work: Unit 1's parts and kit count |
-| 3-6 | Build sessions 1 to 3: resistors, ceramic capacitors, sockets begun | Lab 3's two lessons; Labs 4, 5 | Bench lesson. Own work: Labs 4 and 5 extras |
-| 7-10 | Build sessions 4 to 6: the sockets | Labs 8, 7, 6, 9 | Bench lesson. Own work: Lab 6 extras; the rc project, 4 or 5 |
-| 11-14 | Build sessions 7 to 9: oscillators and headers, electrolytics and fuses, memory slots, slots | Labs 10, 11, 12, 13 | Bench lesson. Own work: Labs 10, 12 and 13 extras; Project 3 |
-| 15-19 | Build sessions 10 to 12: the power test, the chips and the memory card, the first switch-on | Lab 15; the taster lesson; the main language's two labs; the second language's first lab | Bench lesson. Own work: the main language's extras |
-| 20-22 | Faults. A board that starts moves on to its SD card reader | The second language's second lab; Labs 22 and 23 | Bench lesson for boards with faults. Own work: the language project (1, 2, 8, 9 or 10); Lab 22 extras |
-| 23 | Whole class: an SD card reader on each board (section 14.2) | Lab 14, Part A on your own board | Lab 14 extras; catch-up |
-| 24-25 | Whole class: Project 6, at the boards | Lab 24; Lab 25 | Lab 24 extras; Lab 25 extras |
-| 26 | Free bench (below), and catch-up | Lab 26 | Lab 26 extras |
-| 27 | Free bench | Project 7, lesson 1 | Project 7, lesson 2 |
-| 28 | Free bench | Project 7, lesson 3 | Lab 23 extras |
-| 29-35 | Project 11, a major project of each student's choice. The workshop is its bench and keyboard time | Project 11 | Project 11 |
-| 36 | The showcase | Reports and the Passport | |
-
-Terms 1, 2 and 3 are weeks 1 to 12, 13 to 24 and 25 to 36. Whatever the benches do, lesson 1 brings a new lab core
-each week, and Lab 3's core takes two. Lesson 1 has no catch-up week before Project 11. A lost lesson moves the rest
-of the taught column on a week, and Project 11's seven weeks take up the slack.
-
-**The build doesn't fit in term 1.** With one adult, each board gets one and a half shifts of 45 minutes a week, and
-it needs about 26 shifts. So the build runs to about week 19, and the faults to week 22. You can:
-
-* **accept it**, as the grid does: the emulator carries the keyboard work, and the boards start in term 2;
-* **find a second adult who can solder** for the workshop. Every board is then at the bench for the whole
-  workshop, and the build ends in week 13. Move the rows from week 23 up to week 16, and give Project 11 the spare
-  weeks;
-* **have fewer boards**, one for each four or six students. They finish sooner, but each student solders less.
-
-Topic 6 has the sums. If you have only one lesson a week as well as the workshop, there's no bench lesson. Then one
-adult's build takes until about week 30, so find the second adult.
-
-**The free bench** is weeks 26 to 28. The books have no instructions for a case or a front panel, so a group that
-wants one makes it its Project 11. A second memory card needs no soldering. It
-plugs into memory slot 1, and gives every task more memory (section 4.7). A board with faults keeps its fault diary
-going, which is real work (Topic 6).
-
-<div class="pagebreak"></div>
-
-**By the end, students can:**
-
-* build a computer of 2,133 joints to a standard, find its faults by method, and drive its pins and SD card;
-* use HydraOS fluently, and explain how it starts, shares the processor, and names everything as a file;
-* write and debug programs of 20 to 50 lines in their main language, and read a second;
-* write, assemble and single-step machine code, and use it to speed up a program;
-* plan, build and show a project of their own.
-
-**Passport:** every skill except one of Programming 2, 3 and 4, the language they didn't learn.
-
-| Week | What | How |
-|---|---|---|
-| 2 | Care and safety | Pass or fail, before anyone solders the Hydra. A 0 on Topic 7's build rubric is a fail |
-| 3 to 22 | The build log | Rows initialled every shift; you look at each board's log every fortnight |
-| 22 | The build | Topic 7's build rubric, from the log, the fault diary, and a question at each student's bench |
-| 10, 14, 22, 25 and 28 | The rc project, Project 3, the language project, Project 6 and Project 7 | Topic 7's rubric; one interview a term |
-| 12, 24 and 35 | The quiz papers, one a term (below) | As homework, or in a lesson: 40, 35 and 15 minutes |
-| 36 | Project 11 | Topic 7's rubric, and its showcase |
-
-**The quiz papers.** Term 1: 1.1 to 1.5, 1.7, 1.9 and 1.10; 2.1 to 2.3, 2.5 to 2.8 and 2.10; 6.1 to 6.6; 7.1, 7.2
-and 7.4. Term 2: 3.1, 3.4, 3.6 and 3.8 to 3.10; 4.1, 4.9 and 4.10, and the three questions for each of the
-student's languages, as in Shape C; 6.7 to 6.10; 7.3 and 7.6. Term 3: 5.1, 5.3 to 5.7, 5.9 and 5.10; 7.10. They
-have 55, 54 and 22 marks.
-
-**Materials, for 24 students in 8 groups:**
-
-* 8 kits (Topic 3), and spares for 8 boards;
-* 4 soldering stations (Topic 3), one for each board at the bench, and a fifth for practice and repairs;
-* glasses for everyone and for visitors, 2 or more multimeters, and the extraction Topic 4 asks for;
-* 24 practice kits;
-* for each board: an ATX power supply, a USB to RS-232 adapter, an SD card module and card, and a PC as its terminal;
-* for each group: four LEDs (one for Lab 14, and a red, an amber and a green), four 2.2K resistors, and wire;
-* 24 computers with the emulator, and 24 pairs of headphones;
-* printing: the whole Companion for each student (223 pages), or each part as it's needed; and one
-  *Team Build Log* for each board, kept with it (Topic 6).
-
-<div class="pagebreak"></div>
-
-## Shape E: a club
+## Shape D: a club
 
 A club meets for 90 minutes a week, with no end date. Its members are of mixed ages, and they come and go. Don't run
 a course. Run a workshop.
@@ -499,7 +310,7 @@ Unit 1's practice first, and then takes the reader's job at the board (Topic 6),
 one placing parts and one reading (Topic 6). The rest of the club carries on at the keyboards.
 
 **Staffing.** You need one adult who can solder for every eight members at the bench, or for every six if they're
-12 or 13 (Topics 4 and 8). With one board, that's one adult at the table and one in the room. Volunteers who can't
+12 or 13 (Topic 4). With one board, that's one adult at the table and one in the room. Volunteers who can't
 solder can still sign badges and run the keyboards.
 
 **A project wall.** Everyone always has a project on the go, and shows it when it's done. Project 11's sheet is for
@@ -530,11 +341,11 @@ route can answer some of it, and the teams share the rest.
 
 <div class="pagebreak"></div>
 
-## Shape F: a university laboratory
+## Shape E: a university laboratory
 
 This shape is six three-hour laboratory sessions, beside a second-year course in computer organisation or
 operating systems. The students can program already. The Hydra's value to them is that the *whole* system is small
-enough to read. After the labs, the kernel's source is the further reading. Topic 17 has the notes, the answers and
+enough to read. After the labs, the kernel's source is the further reading. Topic 19 has the notes, the answers and
 the rubric for the tasks that are this shape's own.
 
 | Session | Theme | Read | Do |
@@ -573,9 +384,9 @@ each a decision with a cost. The source is short enough to find them in.
 
 | Session | What | How |
 |---|---|---|
-| 1 to 7 | A lab report for each session | Topic 17's rubric. Due a week after the session |
+| 1 to 7 | A lab report for each session | Topic 19's rubric. Due a week after the session |
 | 1 | A pre-lab check, 15 minutes | Topic 16's 1.5, 1.7; 5.1, 5.2, 5.3 and 5.7; and 7.2, to see what the class knows |
-| 12th week, or session 8 | The essay | Topic 17's rubric for it |
+| 12th week, or session 8 | The essay | Topic 19's rubric for it |
 
 A fair weighting: the lab reports 60%, the essay 40%.
 
@@ -585,15 +396,15 @@ A fair weighting: the lab reports 60%, the essay 40%.
   `--pc-dir` and its task display;
 * the repository, for the source: `base/kernel` for the kernel, and `hydra-os/sdk` for the samples' sources;
 * a real Hydra at the front, if you have one;
-* the lab sheets for Labs 4, 7, 10, 14, 24, 25 and 26, and Topic 17's task sheets, printed or as files.
+* the lab sheets for Labs 4, 7, 10, 14, 24, 25 and 26, and Topic 19's task sheets, printed or as files.
 
 <div class="pagebreak"></div>
 
 ## Fitting your timetable
 
-Each plan assumes its own length of session. Shape A's sessions are 75 minutes, B's and C's are 50, and E's are 90.
-Shape D has a 90-minute workshop and 50-minute lessons, and Shape F has three-hour sessions. Here's how to turn any
-of them into your own periods and terms.
+Each plan assumes its own length of session. Shape A's sessions are 75 minutes, B's and C's are 50, and D's are 90.
+Shape E has three-hour sessions. Here's how to turn any of them into your own periods and terms. Topic 2 does the same
+for the year course.
 
 ### The lesson, at other lengths
 
@@ -603,7 +414,7 @@ of them into your own periods and terms.
 | 50 minutes | Topic 5's shape, as it is | |
 | 60 minutes | Topic 5's shape, and 10 minutes for the reading check or the ★ challenge | Five periods hold six lessons of work |
 | 90 minutes | A core and its extras: open 5, predict 5, do 60, questions 15, close 5. Or two one-lesson cores | Count a block as two lessons: one open and one close are saved |
-| Three hours | Three or four lessons | Shape F's sessions |
+| Three hours | Three or four lessons | Shape E's sessions |
 
 Some pairs of labs fit well in one 90-minute block: Labs 1 and 2, 4 and 7, 5 and 9, 10 and 11, and 15 and 24. Lab 3,
 and every lab with extras, fills a block by itself. Split a block at the end of a lab, never in the middle of its
@@ -627,12 +438,9 @@ At three lessons a week, six weeks are Shape B's 18 lessons exactly. At two less
 lessons, four short. Cut Labs 9, 10 and 15, and the practical. Project 4 still fits, and the Passport and the
 project give the marks.
 
-### A 36-week school year
+### A 36-week school year with no build
 
-**Shape D as two semesters.** Weeks 1 to 18 are the first semester, and weeks 19 to 36 the second. The build
-crosses the line, so at week 18 report on its log, not on the board.
-
-**A year without a build: Shape C at two lessons a week for 36 weeks.** That's 72 lessons. Run both of Shape C's
+Take Shape C at two lessons a week for 36 weeks. That's 72 lessons. Run both of Shape C's
 columns, which come to 54. Then add the second language's extras (2), Lab 22 and 23 extras (2), the third
 language's two labs (2), Project 11 (4), and the projects' challenges (up to 5). That's 69, with three lessons
 spare for what goes wrong.
@@ -642,10 +450,7 @@ spare for what goes wrong.
 **Shape C in a college term of 12 weeks** at three lessons a week is 36 lessons: exactly the two-a-week column,
 taken a week and a half at a time. At four a week it's 48, and gains most of the third column.
 
-**A UK term of 12 or 13 weeks** is a third of Shape D. Each of the grid's terms is twelve weeks, so a thirteenth is
-a spare one.
-
-**Shape F** in a 12-week term is one session a fortnight, or weekly with sessions 7 and 8 and four weeks for the
+**Shape E** in a 12-week term is one session a fortnight, or weekly with sessions 7 and 8 and four weeks for the
 essay.
 
 <div class="pagebreak"></div>
@@ -679,3 +484,20 @@ On alternating A and B days, count each class's blocks the same way.
 3. If yours is short, cut extras first, then a project, and never Lab 3.
 4. If yours is long, add extras, then projects' challenges, then Project 11.
 5. Leave one lesson in ten spare. Something always goes wrong.
+
+<div class="pagebreak"></div>
+
+## Younger students (12 and 13)
+
+Shapes A, B and D suit them. The year course doesn't: it's for ages 14 to 18.
+
+* **HyBASIC**, and only HyBASIC. It reads like English, and its error messages are words.
+* **Less at the keyboard in each lesson.** Do a lab's core, and leave its extra steps for those who finish early.
+  If the core runs over, start the next lesson with its questions.
+* **The emulator**, with the Vera X on: sound and pictures (Labs 12 and 13) are the hooks at this age.
+* **In a build**, work in threes, with an adult for every six at the benches, not every eight. Every part is
+  through-hole, so they can solder them all. The adult does the alcohol and the first power-up, so change the
+  permission letter in Part Four to say so. Younger students solder as well as sixteen-year-olds after the first
+  evening. They need more help *reading* the parts.
+* **Leave out** Chapter 7's detail, the namespaces in the second half of Chapter 9, and the manual's Part Five, unless
+  a student asks for them. Some will.

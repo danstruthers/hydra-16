@@ -33,14 +33,18 @@ a chapter ahead of a class. But do these three things before the first lesson:
 
 If you're going to build, solder something yourself too, and read Topics 4 and 6 before you order anything.
 
-**To plan a course, start at Topic 2.** It has six ready-made plans, from a week to a year. Each fits on a page or
-two that you can copy, with a grid of lessons, the outcomes, the assessment, a quiz paper and the materials. Its
-last section fits any of them to your own periods and terms.
+**To plan a course, start at Topic 2.** It's a whole school year for teams of four, who build a Hydra-16 and then use
+it. It has the grid of lessons, the bench time, the assessment and the materials. This guide is written around that
+course. If you have less time, no workshop, or older or younger students, Part Five has five other plans, from a week
+to a semester.
 
 ## What this guide won't tell you
 
 **What a kit costs, and where to get one.** That changes, and it isn't in the Hydra's repository. Topic 3 lists
-what a kit is made of, so that you can price it. The manual's Appendix I is the full parts list.
+what a kit is made of, so that you can price it. The manual's Appendix I has every part of the main board.
+
+**How long it really takes.** Nobody has taught this year yet. The labs' lengths come from their steps, and the bench
+times from counting joints. Keep your own times, and trust them over ours.
 
 **Which standards your course meets.** Those are yours to map. To make it quick, Topic 1 lists what the Hydra
 teaches, grouped the way most computing curricula group things.
