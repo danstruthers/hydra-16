@@ -433,7 +433,8 @@ As it starts, HyForth's shell puts three of rc's variables (section 8.4) into th
 its own task number. It sets `$path` and `$prompt` as rc would have them, unless they're set already. So a program
 that HyForth runs finds what it would find under rc.
 
-Anything rc runs is in a task of its own, so it can't change HyForth's own directory or namespace. So HyForth has
+Anything rc runs is in a task of its own, so it can't change HyForth's own namespace. (Its directory is different.
+After a line like `mkdir new; cd new`, rc tells HyForth where it ended, and HyForth goes there.) So HyForth has
 its own words for those jobs, and a few more. You type them as you'd type commands:
 
 | Typed | What it does |

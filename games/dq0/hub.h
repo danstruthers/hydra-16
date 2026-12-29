@@ -1286,13 +1286,14 @@ struct dkey {
 ** plus 1: RIG_ANY any), while its uses last (RIG_ANY every time; used, the referee's count, 0 as the test sets it),
 ** its faces (0 none more; none at all, the dice as they fall: an entry that keeps a request from those after it).
 ** In no game but a test's */
-#define RIG_N           8
+#define RIG_N           7
+#define RIG_FACES       5                       /* (A blow's two tests, its impact, its place, then the shock's) */
 #define RIG_ANY         0xFF
 #define RIG_WORLD       0xFE                    /* (An entry's kind: the world's own rolls, dq0w/wdice.c's wroll: a its WD_*'s top
                                                 **   four bits, its faces the rolls' values plus 1, every time) */
 struct rig_e {
     unsigned char   kind, a, actor, uses, used;
-    unsigned char   face[4];
+    unsigned char   face[RIG_FACES];
 };
 struct rig {
     struct rig_e    e[RIG_N];

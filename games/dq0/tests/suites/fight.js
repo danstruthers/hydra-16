@@ -2419,8 +2419,8 @@ module.exports = {
         'dq0 -p m -s 5 -c /ram/c.hm -k sword -T', 'd', 'wait', 'go right', 'inventory'] })) },
       start(m) {
         dq0Scene(m, [{ g: 1, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0),   // (A rat before it, the others
-          rig: [{ kind: 'ATTACK', actor: -1, faces: [99, 1] }, { kind: 'ATTACK', uses: 1, faces: [1, 99, 3, 60] }, { kind: 'ATTACK', faces: [99, 99] },   //   far off: its first bite a minor
-            { kind: 'ROUSE', actor: -1, faces: [1, 6] }] }]);   //   wound, every other a miss; come round at its first shock roll, in shock by the next)
+          rig: [{ kind: 'ATTACK', actor: -1, faces: [99, 1] }, { kind: 'ATTACK', uses: 1, faces: [1, 99, 3, 60, 6] }, { kind: 'ATTACK', faces: [99, 99] },   //   far off: its first bite a minor
+            { kind: 'ROUSE', actor: -1, faces: [1, 6] }] }]);   //   wound, its shock's die a 6 (the wound alone felled it five times in six), every other a miss; come round at its first shock roll, in shock by the next)
         dq0OnWords(m, [{ g: 1, line: 'inventory', n: 1, words: 'Everything goes black.', call: () => m.acia.type(dq0Typed(['look', 'quit', 'echo $status'])) }]);   // (Each at a prompt from then on)
       },
       expect: ['% echo $status'],

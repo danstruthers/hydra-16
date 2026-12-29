@@ -1999,8 +1999,10 @@ cd   ( "dir" -- )
 
 #### Description
 
-Changes HyForth's current directory to the one named on the rest of the line. It is a Forth word because it
-has to be: a `cd` run by rc as a command would change only that command's own directory.
+Changes HyForth's current directory to the one named on the rest of the line. It is a Forth word, so it needs no rc.
+
+If there is more on the line than a directory (`cd /ram; ls`, `cd /sd/0/g*`), the whole line is rc's, and HyForth
+goes where rc ended. The same is true of a `cd` later in any line of rc's.
 
 The name is written as for rc's `cd`: `'`...`'` quotes one with spaces in it, and `$name` is a variable's
 value. With no name, the directory is the one in `$home`, if that is set.

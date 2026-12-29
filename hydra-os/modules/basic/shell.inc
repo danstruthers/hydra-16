@@ -232,7 +232,8 @@ name_charu:
 
 ; ---- rc's lines
 
-; The line from lbuf,sw_i run by rc (rc -c), waited for: $status its status (its message, or its code); ending in &
+; The line from lbuf,sw_i run by rc (rc -c), waited for: $status its status (its message, or its code), and the
+; directory a cd in it left it in the shell's (rc_cd); ending in &
 ; (not &&) not waited for ($apid its task, in a note group of its own).  Ctrl-C ends it (rc's), and the shell goes
 ; on, on a new line.  OUT: C = 1
 rc_line:
@@ -293,17 +294,13 @@ rc_line:
             jsr         out_flush
             FARN        3, con_cooked
             LDW         sh_args, sh_argb
-            lda         #0
-            ldx         sh_bg
-            beq         :+
+            lda         sh_bg
+            beq         @wait
             lda         #SPAWN_NEWGROUP
-:
             FARN        5, rc_spawn
             bcc         :+
             jmp         sh_fail0
 :
-            ldx         sh_bg
-            beq         @wait
             jsr         sh_numtx                            ; ($apid: its task; status 0)
             LDR         r0, s_apid
             jsr         env_put_num
@@ -311,6 +308,10 @@ rc_line:
             stz         esbuf
             jmp         set_status
 @wait:
+            FARN        5, rc_cd
+            bcc         :+
+            jmp         sh_fail0
+:
             stz         esbuf
             FARN        5, rc_wait
             lda         sh_status
@@ -508,8 +509,25 @@ sh_cmds:
             shcmd       "EXIT", sh_exit
             .byte       0
 
-; cd [dir]: BASIC's current directory (none: $home's)
+; cd [dir]: BASIC's current directory (none: $home's); with more than a directory after it (cd /ram; ls, cd g*), the
+; line rc's
 sh_cd:
+            ldx         sw_i
+@char:
+            lda         lbuf,x
+            beq         @own
+            ldy         #CD_RC - 1
+:
+            cmp         s_cdrc,y
+            beq         @rc
+            dey
+            bpl         :-
+            inx
+            bra         @char
+@rc:
+            stz         sw_i
+            jmp         rc_line
+@own:
             LDW         t4, pword
             jsr         sh_word
             bcc         :+
@@ -524,6 +542,9 @@ sh_cd:
             jmp         sh_fail                             ; (t4: pword, sh_word's)
 @done:
             jmp         sh_ok
+
+s_cdrc:     .byte       ";&|^`{}()<>*?[]"
+CD_RC       = * - s_cdrc
 
 ; bind [-a|-b] [-c] new old: new at old (BIND), as rc's
 sh_bind:
