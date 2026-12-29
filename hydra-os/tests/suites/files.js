@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
+const { imageCard } = require('../../../base/tests/lib/cards.js');
 const N9 = require('../../pc/lib/ninep.js');
 const { createPcHost } = require('../../sim/lib/pchost.js');
 
@@ -31,6 +32,30 @@ function card(dev, name, files, fault) {
   if (fault) c.fault = (op, n) => fault(op, n, c);
   return c;
 }
+
+// The zfiles test's card: compressed files made by the PC tool, among them programs (one that runs in its shell's task, one
+// loaded in a task's RAM) and scripts
+function zCard() {
+  const c = card(0, 'zfiles', {}), v = new hydrafs.Volume(c.file), obj = (...p) => fs.readFileSync(path.join(__dirname, '..', '..', 'obj', ...p));
+  const text = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'base', 'kernel', 'file.s')).subarray(0, 50000);
+  const z = { 'text.z': text, ls: obj('programs', 'ls.hyx'), as: obj('programs', 'as.hyx'), 'hi.s': Buffer.from(' .org $400\n .byte "hi, from as", 10\n'),
+    script: Buffer.from('#!/bin/rc\n' + '# a comment that makes it longer\n'.repeat(300) + '\necho the script, $*\n') };
+  v.put('text', text);
+  v.put('api.md', obj('gen', 'api.md'));
+  for (const [n, b] of Object.entries(z)) v.put(n, b, undefined, true);
+  v.close();
+  return imageCard(0, c.file, 16384);
+}
+const Z_LINES = [
+  ['cd /sd/0; ./ls | sort', 'api.md\nas\nhi.s\nls\nscript\ntext\ntext.z'],
+  ['cmp text text.z && cmp /rom/doc/api.md api.md && echo same', 'same'],
+  ['cp text.z /ram/t && cmp /ram/t text && echo same', 'same'],
+  ['./as -b hi.s /ram/hi && cat /ram/hi', 'hi, from as'],
+  ['./script one two; rc script three', 'the script, one two\nthe script, three'],
+  ['tail -1 text >/ram/a; tail -1 text.z >/ram/b; cmp /ram/a /ram/b && echo same; wc -c <text.z', 'same\n  50000'],
+  ['mv text.z t2 && cmp t2 text && echo moved; echo x >t2', 'moved\nrc: t2: not allowed'],
+  ['rm t2; fsck 0 | tail -1', 'check: lost 0, unmarked 0, twice 0'],
+];
 
 // The closelost test's: files of 600 bytes and more, written to a card that refuses each one's second block
 const LOST_LINES = [
@@ -156,6 +181,12 @@ module.exports = {
       // (As run.js's tellSize types it; then a line at the prompt)
       start(m) { m.acia.type('\x1b[8;50;100t'); m.acia.type('ācat /dev/consctl\r'); },
       expect: ['\nsize 100 50\n'],
+    },
+    {
+      name: 'zfiles', what: 'compressed files on a card (docs/design/plans/COMPRESS.md, step 2), as anything reads them: programs run from them, as, scripts, cp, cmp, tail, wc; the ROM disk\'s documents; one renamed, not written yet, removed; the disk\'s check',
+      init: 't_rc', cycles: 400e6,
+      get machine() { return { sd: [zCard()], input: typed(Z_LINES) }; },
+      get expect() { return expected(Z_LINES); },
     },
     {
       name: 'closelost', jsOnly: FAULTS_JS, what: 'a write the disk loses after the program\'s last WRITE (a file\'s last block, kept back till it\'s closed) is its CLOSE\'s error: cp says it and ends with 1, mv leaves the source, tee, ed, as, BASIC (SAVE, CLOSE, a program\'s end) and hylang (close, save) say it',

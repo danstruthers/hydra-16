@@ -2588,10 +2588,8 @@ rx_byte:
             phy
             lda         #<LB_XBUF
             sta         r0
-            sta         K_PTR2
             lda         #>LB_XBUF
             sta         r0 + 1
-            sta         K_PTR2 + 1
             lda         #<LB_BUFLEN
             sta         r1
             lda         #>LB_BUFLEN
@@ -2601,6 +2599,10 @@ rx_byte:
             bcs         @end
             sta         K_CNT
             stx         K_CNT + 1
+            lda         #<LB_XBUF                           ; (After the READ: a compressed file's has it)
+            sta         K_PTR2
+            lda         #>LB_XBUF
+            sta         K_PTR2 + 1
             ply
             plx
             lda         K_CNT

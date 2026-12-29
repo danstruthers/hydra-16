@@ -13,6 +13,7 @@ const BIOS_JS_ONLY = 'its BIOS ROM is bytes made here, and the danlang emulator 
 const TINYOS_JS_ONLY = 'its prompt is its own, and the danlang emulator waits for HydraOS\'s';
 const hydrafs = require('../tools/hydrafs.js');
 const { card, imageCard } = require('./lib/cards.js');
+const { unpack } = require('../tools/pack.js');
 const images = require('../tools/images.js'), ROOT = require('path').join(__dirname, '..');
 const bios20 = () => images.bios(ROOT, images.built(ROOT), '2.0A');   // (A 2.0A board's BIOS ROM, for the chip the tests' machines have)
 const IRQ_OFF_MAX = 200;                                      // The longest IRQs-off stretch after the boot, in cycles
@@ -89,6 +90,30 @@ function fsCards() {
   fs.writeFileSync(f6, Buffer.alloc(512));
   return [imageCard(0, f0, 16384), imageCard(1, f1, 8192), imageCard(2, f2, 131072), imageCard(3, f3, 131072),
     imageCard(4, f4, 16384), imageCard(5, f5, 131072), imageCard(6, f6, 2097152)];
+}
+
+// The pieces test's: a card with files twice, plain and compressed (.z), among the holes left by others removed, so their
+// clusters aren't in a row; one with a damaged piece (its matches run past its end); the ROM disk's, a compressed text
+const lines = n => Buffer.from(Array.from({ length: n }, (_, i) => 'Line ' + i + ': the piece that holds it is ' + (i * 37 % 101) + ', or ' + (i * i % 997) + '.\n').join(''));
+const noise = n => { let s = 12345; return Buffer.from(Array.from({ length: n }, () => (s = (s * 1103515245 + 12345) % 0x80000000) >> 16)); };
+const PIECES_ROM = [...ROM_FILES, { path: '/doc/text', src: 'tests.js', data: lines(400), packed: true }];
+function piecesCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'pieces0.img');
+  hydrafs.mkfs(f, 8, 'PIECES', undefined, true);
+  const v = new hydrafs.Volume(f), text = lines(800), code = fs.readFileSync(path.join(ROOT, 'obj', 'tests', 't_big.hyx'));
+  for (let i = 0; i < 60; i++) v.put('gap' + i, Buffer.alloc(4096 * (1 + i % 3), i));
+  for (let i = 0; i < 60; i += 2) v.remove('gap' + i);
+  const mix = Buffer.concat([text, noise(9000), Buffer.alloc(9000), code, text], 97000), k4 = text.subarray(0, 4097);
+  const files = { mix, k4: k4.subarray(0, 4096), k4b: k4, zeros: Buffer.alloc(20000), noise: noise(20000), one: text.subarray(0, 1), empty: Buffer.alloc(0),
+    far: Buffer.concat(Array.from({ length: 200 }, (_, i) => Buffer.concat([Buffer.from('Part ' + i + '\n'), i % 9 ? mix.subarray(i * 300, i * 300 + 3900) : noise(3900)], 4000))),
+    code: Buffer.concat([text, text], 24000), romtext: PIECES_ROM[1].data };
+  for (const [n, b] of Object.entries(files)) { v.put(n, b); v.put(n + '.z', b, undefined, true); }
+  const bad = v.put('bad.z', text.subarray(0, 12000), undefined, true), { block, form } = v.piece(bad, 1);
+  v.writeRaw(bad, block * 512, Buffer.alloc((form & 15) * 512));
+  v.close();
+  return [imageCard(0, f, 16384)];
 }
 
 // The load test's card: hello.txt, and in bin the test RAM programs as built (tests/ram: obj/tests/NAME.hyx): t_ram,
@@ -282,6 +307,21 @@ module.exports = {
       init: 't_readnow', modules: ['t_srv'], cycles: 60e6,
     },
     {
+      name: 'pack', what: 'compressed streams (docs/design/plans/COMPRESS.md, step 1): COMPRESS and O_COMPRESS, a pipe packed at one end and unpacked at the other; READ_NOW and FD_WAIT; its end, and the bytes after it; the PC\'s streams read, and the PC reading its; not a stream, cut short, damaged; a note as it waits; buffers in the window; the errors, no memory; 28,000 bytes from children in pieces of all sizes; two tasks at one stream; the time it takes',
+      init: 't_pack', modules: ['t_srv'], cycles: 200e6,
+      budgets: [
+        { what: 'a compressed stream written, 4096 bytes of code (1024 a WRITE), a byte', from: '<pack', to: 'pack>', minus: ['<b0', 'b0>'], per: 4096, max: 145 },
+        { what: 'through a pipe, 4096 bytes of code (512 at a time), packed and unpacked, a byte', from: '<pipe', to: 'pipe>', minus: ['<b0', 'b0>'], per: 4096, max: 340 },
+        { what: 'a byte written to one and read from it', from: '<small', to: 'small>', minus: ['<b0', 'b0>'], per: 64, max: 21500 },
+      ],
+      check(_, out) {
+        const m = /stream: ([0-9A-F]+)/.exec(out), want = 'One fish, two fish, red fish, blue fish. This one has a little star, this one has a little car.\n';
+        if (!m) return ['no stream for the PC'];
+        try { const got = unpack(Buffer.from(m[1], 'hex')).toString('latin1'); return got === want ? [] : ['the PC reads the Hydra\'s stream as ' + JSON.stringify(got)]; }
+        catch (e) { return ['the PC can\'t read the Hydra\'s stream: ' + e.message]; }
+      },
+    },
+    {
       name: 'ns', what: 'namespaces: BIND, MOUNT, UNMOUNT, unions and union directories, CHDIR, clean names, inheritance',
       init: 't_ns', modules: ['t_child', 't_srv'], cycles: 40e6,
     },
@@ -421,6 +461,22 @@ module.exports = {
           if (v.label !== 'BIG' || v.version !== 2) f.push('card 6: label "' + v.label + '", version ' + v.version + ' (BIG, 2)');
           if (text(v, 'big.txt') !== 'on a big card') f.push('card 6: big.txt isn\'t "on a big card"');
         });
+        return f;
+      },
+    },
+    {
+      name: 'pieces', what: 'compressed files (docs/design/plans/COMPRESS.md, step 2): read from start to end, in pieces of all sizes, from anywhere, against the same files plain; a buffer in the window; none, 1, 4,096, 4,097 bytes, zeros, noise; a map in two parts; the ROM disk\'s; its stat, its bank, no memory; what can\'t be done to it yet; a damaged piece; the time it takes',
+      init: 't_pieces', modules: ['storage'], romfs: PIECES_ROM, cycles: 900e6,
+      get machine() { this.cards = piecesCard(); return { sd: this.cards }; },
+      budgets: [{ what: 'a compressed file, 16K of text read from a card (512 a READ), a byte', from: '<pz', to: 'pz>', minus: ['<b0', 'b0>'],
+        per: 16384, max: o => o.clock === 2 ? 130 : 200 }],
+      check() {
+        this.cards[0].save();
+        const v = new hydrafs.Volume(this.cards[0].file), f = v.check().filter(p => !/^\/bad\.z: piece 1 is damaged/.test(p));
+        if (v.version !== 3) f.push('the card is version ' + v.version);
+        if (v.tryWalk('zeros.z')) f.push('zeros.z is still there');
+        if (!v.walk('k4.z').packed) f.push('k4.z isn\'t compressed any more');
+        v.close();
         return f;
       },
     },

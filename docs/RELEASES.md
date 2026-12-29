@@ -18,6 +18,12 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **HyBASIC as the shell** (`basic -l`) gives rc the commands that start with one of BASIC's words, when they can't be its
   statement: `mkdir /ram/a`, `rmdir`, `kill 3`, `play tune.mml`, `sleep 60 &`, `edit notes.txt`, `as hi.s` and `new-window`.
   Before, most were errors, `new-window` was taken for `NEW`, which emptied the program, and each needed a `%` before it.
+* **A write into the middle of a sparse file** (one with a gap that was never written) is safe from a power cut: the file is as
+  it was, or has the write.  Before, a cut at the wrong moment could lose what came after the gap, or put it in the wrong place.
+  And on a full card, a write that's refused no longer leaves a cluster marked in use that nothing uses.
+* **Folders of many files** are as quick as small ones.  In a folder of 1,000 on an SD card, a 2.0A board makes a file in
+  0.06 seconds (it took 6), finds one in 0.02 (it took 1), and lists them all in 1.4 (it took nearly three minutes); a 1.8D
+  board, in 0.3, 0.07 and 5.  The first search of such a folder still reads all its names: 0.6 seconds, or 3.4 on a 1.8D.
 * **HyBase**, a database that's a folder tree: `/db/school/students/ada:grade` is Ada's grade, and
   `/db/school/students/grade=11..` a folder of those in grade 11 and up.  `hybase FILE` starts it.  Any program that reads and writes
   files can use it, and HyBASIC, hylang and HyForth have a small library each.  Changes are saved whole or not at all, whatever

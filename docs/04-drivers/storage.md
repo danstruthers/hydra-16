@@ -205,7 +205,8 @@ HydraFS is the Hydra's own file system, designed for the 65C02 and Plan 9's file
   blocks.  A hole (a sparse file's zeros) takes no space.
 * **Partitions**: a card can have a partition table (a PC's MBR), HydraFS in its partition of type `$7F`, so a card can
   hold a HydraFS next to a FAT partition a PC reads.
-* No journal: writes go in a safe order instead, and `fsck` finds and fixes what an interrupted write leaves.
+* No journal: writes go in a safe order instead (a change to a file's extents takes effect with one block's write), and
+  `fsck` finds and fixes what an interrupted write leaves: at worst, clusters marked in use that nothing uses.
 
 ---
 
@@ -243,5 +244,12 @@ library are words over these files ([GPIO, I2C and SPI](gpio.md)).
   a byte either way, so on a 1.8D board it's much the faster card: songs that keep every channel busy play from it as
   from `/ram`.
 * **A cache**: a card's blocks are cached, besides the block buffer, so a file read again doesn't go to the card.
+* **Folders of many files**: a folder of 32 entries or more gets an **index** as it's first looked through: two bytes
+  for each entry, made from its name, in one of this task's RAM banks.  A name is then found by reading the one block
+  it's in, or found not to be there by reading none, whatever the folder's size.  A create, a remove and a rename keep
+  the index right.  The four folders used last have one, of 4,096 entries at most: what's past that is looked through.
+  The banks are taken as they're wanted, and given back when a RAM disk is started, so its size isn't less for them;
+  with no bank free, everything works the same, more slowly.  A folder's listing goes on from where its last read
+  stopped.
 * **The ROM disk** is read through the kernel's `ROMREAD`: block n is in bank n / 32 of the paged ROM's disk area.
   **A RAM disk**'s block n is in bank n / 16 of its banks.

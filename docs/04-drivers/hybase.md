@@ -137,6 +137,7 @@ alan	12
 | `name=a*` | Text that starts with `a` |
 | `grade=` | Every record that has a grade |
 
+* **A dot at an end of a range** is written `%2E`: names from `Jr.` on are `name=Jr%2E..`.
 * **A comma is "and"**: `grade=11..,name=a*`.  So is a question in a question's folder: `grade=11../name=a*`.  "Or" is two
   questions.
 * **The first condition gives the order**, if its column is the key or has an index, and only the records it's true of are looked
@@ -425,7 +426,7 @@ every fifth one with 500 records in it.  Turn the power off at any moment, on ag
   change, from its trees' branches.
 * **It asks the storage driver for pages while it's being asked itself.**  While it waits for the card its other
   clients wait too.  A search gives way after 128 records, or 16 pages read, and goes on from there once whoever was waiting has
-  been answered: a value asked for as another program searches a whole table waited 125 ms at the worst (570 on a 1.8).
+  been answered: a value asked for as another program searches a whole table waited 65 ms at the worst (425 on a 1.8).
 
 | With 5,000 records of 40 bytes, the page not in the cache | 2.0A | 1.8 |
 | :--- | --: | --: |

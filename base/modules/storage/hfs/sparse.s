@@ -10,8 +10,8 @@
 ; the write's cluster to where it starts.  So a file's bytes before its end always read as they were
 ; written, or as zeros.
 ;   A write into a hole (HFS_FILL) gives its cluster a cluster of the card, written with zeros first, and
-; the hole's extent is split round it: {hole, k clusters}, {the cluster, 1}, {hole, the rest}, the extents
-; after it moving along the list to make room (HFS_EXT_INSERT).
+; the hole's extent is split round it: {hole, k clusters}, {the cluster, 1}, {hole, the rest}, by one block's
+; writing (HFS_REPLACE).
 
 .segment "CODE2"
 
@@ -307,30 +307,17 @@ HFS_FILL:
             bne         :--
             jsr         HFS_META_FLUSH                      ; (The last)
             bcs         @done
-            stz         HFS_ENTCHG
-            jsr         HFS_XNEW_C                          ; The extents in the hole's place: the cluster,
-            lda         HFS_HK                              ;   with {hole, k} before it (k > 0), and {hole,
-            ora         HFS_HK + 1                          ;   n - k - 1} after it (if that's > 0)
-            beq         @first
-            jsr         HFS_XREP_XNEW                       ; (The cluster's goes after the first hole)
+            stz         HFS_PCN                             ; What goes in the hole's place: {hole, k} (if k > 0),
             lda         HFS_HK
-            sta         HFS_XNEW + 4
-            lda         HFS_HK + 1
-            sta         HFS_XNEW + 5
-            jsr         HFS_XNEW_HOLE
-            jsr         HFS_POS_SWAP                        ; {hole, k} in the hole's place
-            bcs         @done
-            jsr         HFS_XREP_XNEW                       ; The cluster's after it
-            jsr         HFS_EXT_INSERT
-            bcs         @done
-            bra         @rest
+            ora         HFS_HK + 1
+            beq         @cluster
+            MOVR        HFS_XNEW + 4, HFS_HK
+            jsr         HFS_PIECE_HOLE
 
-@first:
-            jsr         HFS_POS_SWAP                        ; The cluster's in the hole's place
-            bcs         @done
-
-@rest:
-            clc                                             ; The rest of the hole: n - k - 1 clusters
+@cluster:
+            jsr         HFS_XNEW_C                          ;   the cluster,
+            jsr         HFS_PIECE
+            clc                                             ;   and {hole, n - k - 1} (if that's > 0)
             lda         HFS_HK
             adc         #1
             sta         HFS_XNEW + 4
@@ -345,21 +332,34 @@ HFS_FILL:
             sbc         HFS_XNEW + 5
             sta         HFS_XNEW + 5
             ora         HFS_XNEW + 4
-            beq         @entry
-            jsr         HFS_XNEW_HOLE
-            jsr         HFS_EXT_INSERT                      ; (After the cluster's)
-            bcs         @done
-
-@entry:
-            lda         HFS_ENTCHG                          ; The entry, if its extents changed
-            beq         @ok
-            jsr         HFS_ENT_PUT
-            bcs         @done
-
-@ok:
-            clc
+            beq         HFS_REPLACE
+            jsr         HFS_PIECE_HOLE
+            jmp         HFS_REPLACE
 
 @done:
+            rts
+
+; HFS_XNEW, or a hole of HFS_XNEW + 4 clusters (HFS_PIECE_HOLE), after the pieces there are (HFS_PCS, HFS_PCN of
+; them).  Modifies: .A, .X, .Y
+HFS_PIECE_HOLE:
+            jsr         HFS_XNEW_HOLE
+
+HFS_PIECE:
+            lda         HFS_PCN
+            inc         HFS_PCN
+            asl                                             ; (* 6)
+            sta         SD_TMP
+            asl
+            adc         SD_TMP                              ; (C = 0)
+            tax
+            ldy         #0
+:
+            lda         HFS_XNEW,Y
+            sta         HFS_PCS,X
+            inx
+            iny
+            cpy         #HFS_EXT_SIZE
+            bne         :-
             rts
 
 ; HFS_XNEW's first cluster = HFS_HOLE: a hole.  Modifies: .A, .X
@@ -372,115 +372,418 @@ HFS_XNEW_HOLE:
             bpl         :-
             rts
 
-; Swap HFS_XNEW and HFS_XREP (the extent put by for later).  Modifies: .A, .X, .Y
-HFS_XREP_XNEW:
-            ldx         #HFS_EXT_SIZE - 1
-:
-            lda         HFS_XNEW,X
-            ldy         HFS_XREP,X
-            sta         HFS_XREP,X
-            tya
-            sta         HFS_XNEW,X
-            dex
-            bpl         :-
-            rts
-
 ; ****************************************************************************
 ; The file's extent list, a place at a time: a place is HFS_POSB (the extent block: 0 for the entry, at
-; HFS_FP) and HFS_POSO (the extent's offset there)
+; HFS_FP) and HFS_POSO (the extent's offset there).
+;   The list is in blocks of extents, and the entry is one as an extent block is: some extents (2 at most; 84), then
+; which block goes on from there.  Each is as full as it is: the next one's extents follow its last
 
-; Put the extent HFS_XNEW right after the one at the place HFS_POSB/HFS_POSO, the ones after that each moving
-; a place on (the last to a new place at the end: HFS_APPEND_EXT).  The place becomes the new extent's.
-; OUT: C = 0; or C = 1, .A = error.  Modifies: .A, .X, .Y
-HFS_EXT_INSERT:
-            jsr         HFS_POS_NEXT
-            bcc         :+
-            cmp         #0                                  ; (C = 1)
-            bne         @done                               ; (A card error)
-            bra         @end                                ; (It was the last: HFS_XNEW goes at the end)
+; The pieces (HFS_PCS, HFS_PCN of them) in the place of the extent at HFS_POSB/HFS_POSO, all of it by one block's
+; writing, so that the power can go at any moment and the file's list is as it was or as it will be.  Where they fit in
+; their block (or the entry), the extents after them there move along, and only that is written.  Where they don't, the
+; end of it goes in a new block, which is written first, with a link to the block after; then the block they're in,
+; shorter, with its link to the new one.  (The new one takes the next one's extents too if there's room, so that the
+; blocks don't come to hold a few each, and that one's cluster is freed last.)
+;   So a cut can leave a cluster lost, never an extent.
+; OUT: C = 0; or C = 1, .A = error: with E_NOSPC, the list is as it was, and the cluster HFS_C free again.
+; Modifies: .A, .X, .Y
+HFS_REPLACE:
+            jsr         HFS_POS_IN_ENTRY                    ; The block it's in: HFS_XI = the extent's index in it,
+            bne         @block                              ;   HFS_XT = its extents, .X = how many it can have,
+            stz         HFS_XI                              ;   HFS_XNX = the one after it
+            lda         HFS_POSO
+            cmp         #HFS_E_EXT1
+            beq         :+
+            inc         HFS_XI
 :
-            ldx         #HFS_POS_SIZE - 1                   ; (The new extent's place: this one)
+            ldx         #1                                  ; (The entry: its second extent, if that's used)
+            ldy         #HFS_E_EXT2 + 4
+            lda         (HFS_FP),Y
+            iny
+            ora         (HFS_FP),Y
+            beq         :+
+            inx
 :
-            lda         HFS_POSB,X
-            sta         HFS_POSK,X
-            dex
-            bpl         :-
+            stx         HFS_XT
+            MOVR        HFS_PTR, HFS_FP
+            ldy         #HFS_E_EXTBLK
+            jsr         HFS_XNX_GET
+            ldx         #2
+            bra         @have
 
-@move:
-            jsr         HFS_POS_SWAP                        ; HFS_XNEW here, and what was here in it
-            bcs         @done
-            jsr         HFS_POS_NEXT
-            bcc         @move
-            cmp         #0
-            bne         @done
-            jsr         HFS_END_APPEND                      ; The last one, at the end
-            bcs         @done
-            ldx         #HFS_POS_SIZE - 1
-:
-            lda         HFS_POSK,X
-            sta         HFS_POSB,X
-            dex
-            bpl         :-
-            clc
+@block:
+            jsr         HFS_POS_BLOCK
+            bcs         @fail
+            jsr         HFS_POS_INDEX                       ; (HFS_PTR -> the block)
+            sta         HFS_XI
+            ldy         #HFS_X_COUNT
+            lda         (HFS_PTR),Y
+            sta         HFS_XT
+            ldy         #HFS_X_NEXT
+            jsr         HFS_XNX_GET
+            ldx         #HFS_X_MAX
 
-@done:
+@have:
+            stz         HFS_XNX_OLD
+            lda         HFS_XT                              ; HFS_XT = the extents there will be: the pieces less the
+            clc                                             ;   one they're for more
+            adc         HFS_PCN
+            dec
+            sta         HFS_XT
+            stx         HFS_XH                              ; HFS_XH = those that stay: all, if there's room; else as
+            cmp         HFS_XH                              ;   many as it holds
+            beq         @fits
+            bcs         @split
+
+@fits:
+            sta         HFS_XH
+            jmp         HFS_REPLACE_HERE
+
+@fail:
             rts
 
-@end:
-            jsr         HFS_END_APPEND
-            bcs         @done
-            jsr         HFS_LAST_EXT                        ; (Its place: the last)
-            bcs         @done
+@split:
+            cpx         #HFS_X_MAX                          ; Or half of them, if it's a block's and more come after
+            bne         :+                                  ;   the pieces (writes at random would fill each half
+            lda         HFS_XI                              ;   again; those in order, from the last on, a whole one)
+            clc
+            adc         HFS_PCN
+            cmp         HFS_XT
+            bcs         :+
+            lda         #(HFS_X_MAX + 2) / 2
+            sta         HFS_XH
+:
+            jsr         HFS_ALLOC_XBLK                      ; The new block, in a cluster of its own: HFS_XN
+            bcc         @got
+            jmp         HFS_UNUSED
+
+@got:
             ldx         #3
 :
-            lda         HFS_LASTB,X
-            sta         HFS_POSB,X
+            lda         SD_LBA,X
+            sta         HFS_XN,X
             dex
             bpl         :-
-            lda         HFS_LASTO
-            sta         HFS_POSO
-            lda         HFS_LASTO + 1
-            sta         HFS_POSO + 1
-            clc
-            rts
-
-; HFS_XNEW, after the file's last extent.  OUT: C = 0; or C = 1, .A = error.  Modifies: .A, .X, .Y
-HFS_END_APPEND:
-            jsr         HFS_LAST_EXT
-            bcs         @done
-            jsr         HFS_APPEND_EXT
-            bcs         @done
-            lda         #1                                  ; (It may be in the entry: HFS_APPEND_EXT has
-            sta         HFS_ENTCHG                          ;   written it then, but the entry changes again)
-
-@done:
-            rts
-
-; Swap HFS_XNEW and the extent at the place.  OUT: C = 0; or C = 1, .A = a card error.  Modifies: .A, .X, .Y
-HFS_POS_SWAP:
-            jsr         HFS_POS_PTR
-            bcs         @done
-            ldy         #HFS_EXT_SIZE - 1
+            jsr         HFS_META_NEW                        ; (Zeros, to be written; the free map first)
+            bcs         @fail
+            jsr         HFS_POS_IN_ENTRY                    ; The extents it takes, from the entry; or from the block,
+            bne         :+                                  ;   in the cache (the new one's in the metadata buffer)
+            jsr         HFS_XBAS_ENTRY
+            bra         @take
 :
-            lda         (HFS_PTR),Y
-            tax
-            lda         HFS_XNEW,Y
-            sta         (HFS_PTR),Y
-            txa
-            sta         HFS_XNEW,Y
-            dey
+            ldx         #3
+:
+            lda         HFS_POSB,X
+            sta         SD_LBA,X
+            dex
             bpl         :-
+            jsr         HFS_LOAD
+            bcs         @fail
+            jsr         HFS_XBAS_CACHE
+
+@take:
+            lda         HFS_XH
+            sta         HFS_XJ
+:
+            lda         HFS_XJ
+            jsr         HFS_ITEM
+            lda         HFS_XJ
+            sec
+            sbc         HFS_XH
+            jsr         HFS_TO_META
+            inc         HFS_XJ
+            lda         HFS_XJ
+            cmp         HFS_XT
+            bne         :-
+            sec                                             ; HFS_XT = how many it has
+            sbc         HFS_XH
+            sta         HFS_XT
+            lda         HFS_XNX                             ; The one after: its extents too, if they fit
+            ora         HFS_XNX + 1
+            ora         HFS_XNX + 2
+            ora         HFS_XNX + 3
+            beq         @new
+            ldx         #3
+:
+            lda         HFS_XNX,X
+            sta         SD_LBA,X
+            dex
+            bpl         :-
+            jsr         HFS_LOAD
+            bcc         @next
+            rts
+
+@next:
+            ldy         #HFS_X_COUNT
+            lda         (SD_CACHE),Y
+            sta         HFS_XJ
+            clc
+            adc         HFS_XT
+            cmp         #HFS_X_MAX + 1
+            bcs         @new                                ; (They don't: the new one's link is to it)
+            ldx         #3                                  ; They do: the link is to the one after it, and its own
+:
+            lda         HFS_XNX,X
+            sta         HFS_LASTB,X                         ;   cluster is freed at the end
+            dex
+            bpl         :-
+            inc         HFS_XNX_OLD
+            ldy         #HFS_X_NEXT
+            MOVR        HFS_PTR, SD_CACHE
+            jsr         HFS_XNX_GET
+            jsr         HFS_XBAS_CACHE
+            stz         HFS_XK
+:
+            lda         HFS_XK
+            cmp         HFS_XJ
+            beq         @new
+            jsr         HFS_ITEM_AT
+            lda         HFS_XT
+            jsr         HFS_TO_META
+            inc         HFS_XT
+            inc         HFS_XK
+            bra         :-
+
+@new:
+            stz         HFS_OFS                             ; Its count and its link
+            stz         HFS_OFS + 1
+            jsr         HFS_META_AT
+            ldy         #HFS_X_COUNT
+            lda         HFS_XT
+            sta         (HFS_PTR),Y
+            ldy         #HFS_X_NEXT
+            jsr         HFS_XNX_PUT
+            ldx         #3                                  ; It's what the pieces' block goes on to
+:
+            lda         HFS_XN,X
+            sta         HFS_XNX,X
+            dex
+            bpl         :-
+
+; The pieces in the place of the extent HFS_XI in their block (or the entry), which then has HFS_XH extents and goes on
+; to HFS_XNX: that's the write that does it.  Then the block that isn't in the list any more is freed (HFS_XNX_OLD)
+HFS_REPLACE_HERE:
+            jsr         HFS_POS_IN_ENTRY
+            bne         @block
+            jsr         HFS_XBAS_ENTRY
+            MOVR        HFS_PTR, HFS_FP
+            ldy         #HFS_E_EXTBLK
+            jsr         HFS_XNX_PUT
+            bra         @move
+
+@block:
+            jsr         HFS_POS_BLOCK                       ; (The new block's written first)
+            bcs         @done
+            stz         HFS_OFS
+            stz         HFS_OFS + 1
+            jsr         HFS_META_AT
+            ldy         #HFS_X_COUNT
+            lda         HFS_XH
+            sta         (HFS_PTR),Y
+            ldy         #HFS_X_NEXT
+            jsr         HFS_XNX_PUT
+            clc
+            lda         HFS_META
+            adc         #HFS_X_FIRST
+            sta         HFS_XBAS
+            lda         HFS_META + 1
+            adc         #0
+            sta         HFS_XBAS + 1
+
+@move:
+            lda         HFS_XH                              ; From its last back to the first piece: each to its place
+            sta         HFS_XJ
+            dec                                             ; (None, if the pieces are all in the new block)
+            cmp         HFS_XI
+            bcc         @moved
+:
+            dec         HFS_XJ
+            lda         HFS_XJ
+            jsr         HFS_ITEM
+            lda         HFS_XJ
+            jsr         HFS_ITEM_PTR
+            jsr         HFS_ITEM_COPY
+            lda         HFS_XJ
+            cmp         HFS_XI
+            bne         :-
+
+@moved:
             jsr         HFS_POS_IN_ENTRY
             bne         :+
-            lda         #1                                  ; (The entry: it's written at the end)
-            sta         HFS_ENTCHG
-            clc
-            rts
+            jsr         HFS_ENT_PUT
+            bcs         @done
+            bra         @old
 :
             jsr         HFS_META_CHANGED
+
+@old:
+            lda         HFS_XNX_OLD
+            beq         @ok
+            jmp         HFS_LASTB_FREE                      ; (The map takes the buffer: what's in it is written first)
+
+@ok:
             clc
 
 @done:
+            rts
+
+; A block for extents: a cluster, HFS_C (the one that was there, a file's new one, is kept in HFS_D).
+; OUT: C = 0: SD_LBA = its first block; or C = 1, .A = error.  Modifies: .A, .X, .Y
+HFS_ALLOC_XBLK:
+            ldx         #3
+:
+            lda         HFS_C,X
+            sta         HFS_D,X
+            lda         #$FF
+            sta         HFS_C,X
+            dex
+            bpl         :-
+            jsr         HFS_ALLOC
+            bcs         :+
+            jsr         HFS_C_LBA
+            clc
+:
+            rts
+
+; The error .A, for a file's new cluster that got no place in its list (HFS_D: HFS_ALLOC_XBLK kept it): if it's that
+; the disk is full, the cluster is free again.  OUT: C = 1, .A = the error.  Modifies: .X, .Y
+HFS_UNUSED:
+            cmp         #E_NOSPC
+            bne         @done
+            ldx         #3
+:
+            lda         HFS_D,X
+            sta         HFS_C,X
+            dex
+            bpl         :-
+            jsr         HFS_MAP_CLR
+            bcs         @done
+            lda         #E_NOSPC
+
+@done:
+            sec
+            rts
+
+; HFS_XBAS -> the entry's extents, or those of the block in the cache.  Modifies: .A
+HFS_XBAS_ENTRY:
+            clc
+            lda         HFS_FP
+            adc         #HFS_E_EXT1
+            sta         HFS_XBAS
+            lda         HFS_FP + 1
+            bra         HFS_XBAS_HI
+
+HFS_XBAS_CACHE:
+            clc
+            lda         SD_CACHE
+            adc         #HFS_X_FIRST
+            sta         HFS_XBAS
+            lda         SD_CACHE + 1
+
+HFS_XBAS_HI:
+            adc         #0
+            sta         HFS_XBAS + 1
+            rts
+
+; HFS_XNX = the link at (HFS_PTR),Y; or the link there = HFS_XNX.  Modifies: .A, .X, .Y
+HFS_XNX_GET:
+            ldx         #0
+:
+            lda         (HFS_PTR),Y
+            sta         HFS_XNX,X
+            iny
+            inx
+            cpx         #4
+            bne         :-
+            rts
+
+HFS_XNX_PUT:
+            ldx         #0
+:
+            lda         HFS_XNX,X
+            sta         (HFS_PTR),Y
+            iny
+            inx
+            cpx         #4
+            bne         :-
+            rts
+
+; HFS_XP -> extent .A of the block's list as it will be: one of HFS_XBAS's as it is, one of the pieces, or one of
+; HFS_XBAS's after them.  (HFS_ITEM_AT: HFS_XBAS's extent .A as it is.)  Modifies: .A
+HFS_ITEM:
+            cmp         HFS_XI
+            bcc         HFS_ITEM_AT
+            sbc         HFS_XI                              ; (C = 1)
+            cmp         HFS_PCN
+            bcs         @after
+            jsr         HFS_TIMES6
+            clc
+            lda         #<HFS_PCS
+            adc         HFS_OFS
+            sta         HFS_XP
+            lda         #>HFS_PCS
+            adc         #0
+            sta         HFS_XP + 1
+            rts
+
+@after:
+            adc         HFS_XI                              ; (C = 1: + 1, for the one that was there)
+            sec
+            sbc         HFS_PCN
+
+HFS_ITEM_AT:
+            jsr         HFS_TIMES6
+            clc
+            lda         HFS_XBAS
+            adc         HFS_OFS
+            sta         HFS_XP
+            lda         HFS_XBAS + 1
+            adc         HFS_OFS + 1
+            sta         HFS_XP + 1
+            rts
+
+; HFS_PTR -> HFS_XBAS's extent .A.  Modifies: .A
+HFS_ITEM_PTR:
+            jsr         HFS_TIMES6
+            clc
+            lda         HFS_XBAS
+            adc         HFS_OFS
+            sta         HFS_PTR
+            lda         HFS_XBAS + 1
+            adc         HFS_OFS + 1
+            sta         HFS_PTR + 1
+            rts
+
+; The extent at HFS_XP to extent .A of the block in the metadata buffer; or (HFS_ITEM_COPY) to HFS_PTR.  Modifies: .A, .Y
+HFS_TO_META:
+            jsr         HFS_TIMES6
+            clc
+            lda         HFS_OFS
+            adc         #HFS_X_FIRST
+            sta         HFS_OFS
+            bcc         :+
+            inc         HFS_OFS + 1
+:
+            jsr         HFS_META_AT
+
+HFS_ITEM_COPY:
+            ldy         #HFS_EXT_SIZE - 1
+:
+            lda         (HFS_XP),Y
+            sta         (HFS_PTR),Y
+            dey
+            bpl         :-
+            rts
+
+; HFS_OFS = .A * 6 (.A: 85 at most).  Modifies: .A
+HFS_TIMES6:
+            stz         HFS_OFS + 1
+            sta         HFS_OFS
+            asl
+            adc         HFS_OFS                             ; (* 3: 255 at most; C = 0)
+            asl
+            rol         HFS_OFS + 1
+            sta         HFS_OFS
             rts
 
 ; HFS_PTR -> the extent at the place (an extent block's in the metadata buffer).

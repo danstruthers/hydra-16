@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { CARD_DIR, imageCard } = require('../lib/common.js');
+const { pack, unpack } = require('../../../base/tools/pack.js');
 const OBJ = path.join(__dirname, '..', '..', 'obj');
 
 // Lines typed at rc, each at its prompt, and what each prints (null: nothing; a third element true: how it starts)
@@ -47,6 +48,26 @@ const NAME_LINES = [
   ['seq 5000 | head -2; walk /rom | head -1; cat /rom/doc/api.md | head -1 | wc -l; ls -l /rom/bin | sort | head -1 | wc -l', '1\n2\n/rom/README\n      1\n      1'],
   ['sed p /rom/doc/api.md | head -1 | wc -l; grep . /rom/doc/api.md | head -1 | wc -l; xd /rom/README | head -1 | wc -l', '      1\n      1\n      1'],
   ['echo nope | xargs cat; echo $status; echo x | xargs nosuch; echo $status; xargs; echo $status', 'cat: nope: not found\n1\nxargs: nosuch: not found\n1\nusage: xargs [-n N] command [argument ...]\nusage'],
+];
+
+// ---- compress: streams made here and unpacked on the PC, and the other way (the kernel's own test: the base's pack)
+const PLAIN = {
+  text: () => fs.readFileSync(path.join(__dirname, '..', '..', '..', 'base', 'kernel', 'file.s')).subarray(0, 30000),
+  code: () => fs.readFileSync(path.join(OBJ, 'programs', 'ls.hyx')),
+  noise: () => { const r = dice(5); return Buffer.from(Array.from({ length: 6000 }, () => r(256))); },
+  zeros: () => Buffer.alloc(9000),
+};
+const COMPRESS_LINES = [
+  ['fn e {echo $status}; cd /pc; for(i in text code noise zeros) {compress <$i >$i.hz; e; compress -d <$i.pc >$i.out; e}', '\n\n\n\n\n\n\n'],
+  ['cat /rom/bin/ls | compress | compress -d >/ram/ls; cmp /ram/ls /rom/bin/ls; e', ''],
+  ['compress </dev/null | wc -c; compress </dev/null | compress -d | wc -c; compress -d </dev/null | wc -c', '     10\n      0\n      0'],
+  ['{echo one | compress; echo two} | {compress -d; cat}', 'one\ntwo'],
+  ['r=/rom/README; cd /ram; {compress <$r; compress <$r} >z; {compress -d; compress -d >b} <z >a; cmp a $r; cmp b $r; e; cd /pc', ''],
+  ['echo hello | compress -d; e; compress -d <cut >/dev/null; e; compress -d <bad >/dev/null; e',
+    'compress: not a compressed stream\n1\ncompress: the stream is damaged, or its end is missing\n1\ncompress: the stream is damaged, or its end is missing\n1'],
+  ['compress x; e; compress -x; e; compress <text | head -1 >/dev/null; e', 'usage: compress [-d] <in >out\nusage\nusage: compress [-d] <in >out\nusage\n'],
+  ['{sleep 100 | compress >/ram/k}&', null],
+  ['sleep 1; slay compress sleep; sleep 1; compress -d </ram/k; e; ls -l /ram/k | wc -l', '\n      1'],
 ];
 
 // ---- The regular expressions: patterns made up, each tried on lines made up, on both sides
@@ -232,6 +253,29 @@ module.exports = {
         }
         this.notes = [all.length + ' entries'];
         return f.slice(0, 5);
+      },
+    },
+    {
+      name: 'compress', what: 'compress: text, code, noise and zeros packed on the Hydra and unpacked on the PC (base/tools/pack.js, compress.js\'s), and the other way; through a pipe and back; nothing; what comes after a stream, two streams in one file; not a stream, damaged, cut short; its reader gone; ended as it works, its stream with its end',
+      init: 't_rc', cycles: 900e6,
+      pc: {
+        files: () => {
+          const files = Object.fromEntries(Object.entries(PLAIN).flatMap(([n, b]) => [[n, b()], [n + '.pc', pack(b())]])), bad = Buffer.from(files['text.pc']);
+          bad[5000] ^= 4;
+          return Object.assign(files, { bad, cut: files['text.pc'].subarray(0, 5000) });
+        },
+      },
+      get machine() { return { input: input(COMPRESS_LINES) }; },
+      get expect() { return printed(COMPRESS_LINES); },
+      check(m) {
+        const f = [], at = n => fs.readFileSync(path.join(m.pc.dir, n));
+        this.notes = [];
+        for (const [n, b] of Object.entries(PLAIN)) {
+          if (!at(n + '.out').equals(b())) f.push(n + '.pc: the Hydra unpacks it wrong');
+          try { if (!unpack(at(n + '.hz')).equals(b())) f.push(n + ".hz: the PC unpacks it wrong"); } catch (e) { f.push(n + '.hz: ' + e.message); }
+          this.notes.push(n + ' ' + b().length + ' to ' + at(n + '.hz').length + ' (the PC: ' + at(n + '.pc').length + ')');
+        }
+        return f;
       },
     },
     {

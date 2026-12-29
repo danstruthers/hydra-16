@@ -541,7 +541,7 @@ call SEG_MAP memory impl=K_SEG_MAP far
 
 call SEGINFO memory impl=K_SEGINFO far
   in:     -
-  out:    .A = the shared banks segments can have (8K each: the good chips'); .X = those segments have now; r0 =
+  out:    .A = the shared banks segments can have (8K each: the good chips'); .X = those in use now, segments' and compressed streams'; r0 =
   out:    the segments in use (bit = segment)
   errors: -
   blocks: no
@@ -595,13 +595,15 @@ call BANK_FLUSH memory impl=K_BANK_FLUSH far
 # ---- file (BIOS ROM page 4)
 
 call OPEN file impl=K_OPEN far
-  in:     r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK)
+  in:     r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK, O_COMPRESS)
   out:    .A = an fd
   errors: E_NOENT, E_NODEV (no such device), E_NAMETOOLONG, E_MFILE (no fd free), E_NFILE (no channel free)
   blocks: yes
   hl:     r0=s .A=n? -> .A
   doc:    Open a file.  Its server may answer other errors.  (Until namespaces, a path names a device: "#x",
-  doc:    then "/" and the path in it.)
+  doc:    then "/" and the path in it.)  With O_COMPRESS its bytes are a compressed stream, unpacked as they're
+  doc:    read and packed as they're written (COMPRESS); a compressed file (QT_COMPRESS) needs no O_COMPRESS, and
+  doc:    reads, and seeks, as any other.
 
 call CREATE file impl=K_CREATE far
   in:     r0 = a path; .A = the mode; .X = the new file's mode, high byte (DM_DIR: a directory)
@@ -763,6 +765,19 @@ call READ_NOW file impl=K_READ_NOW far
   doc:    READ, of what's there now: E_AGAIN rather than a wait, however the file was opened (O_NONBLOCK is for all
   doc:    the reads and writes of an fd, and of those that share its channel; this is for the one read).  With
   doc:    FD_WAIT, for a program with more to wait for than one file: a pipe's end among them.
+
+call COMPRESS file impl=K_COMPRESS far
+  in:     .A = an open fd; .X = what's compressed from now on: Z_READS, Z_WRITES, both; 0: no more
+  out:    -
+  errors: E_BADF (not open, or not for that), E_INVAL (.X), E_ISDIR, E_NOMEM (no shared bank free) (and WRITE's errors)
+  blocks: yes
+  hl:     .A=n .X=n ->
+  doc:    An open file's bytes a compressed stream from here on (what O_COMPRESS does at its OPEN), for a file opened by
+  doc:    another: a filter's input or output.  With 0 the stream's end is written, and the fd's as it was; so it is
+  doc:    when the program ends.  Its channel's fds are all so, in whatever task.  A WRITE's bytes are sent at once,
+  doc:    packed; what a READ gives is what has come.  A stream that isn't one: READ's E_INVAL; damaged, or cut short:
+  doc:    E_IO.  No SEEK in it (E_INVAL).  A compressed file (QT_COMPRESS) is let be, and can't be made plain so
+  doc:    (.X = 0: E_INVAL).
 
 # ---- name: the namespace (BIOS ROM page 6).  Its names are found here, Plan 9's way: the longest mount point a
 # name starts with (whole elements), then that union's members in order, each with the rest of the name.  A bind
@@ -1199,7 +1214,7 @@ const TR_FRAME        3        "TASKREAD: a task's state and frame (TF_SIZE byte
 const TR_ENVAT        4        "TASKREAD: part of a task's environment (r1 bytes at most, from offset r2; .A/.X its bytes in use)"
 const TR_FD           5        "TASKREAD: a task's fd r2 (FI_SIZE bytes)"
 const FI_NAME         0        "TR_FD's: the name its file was opened by (PATH_MAX + 1 bytes, zero-terminated) ..."
-const FI_MODE         128      "TR_FD's: its open mode (O_*) ..."
+const FI_MODE         128      "TR_FD's: its open mode (O_*; $04, $08: its reads unpacked, its writes packed, COMPRESS's) ..."
 const FI_DEV          129      "TR_FD's: its server's device letter ..."
 const FI_QTYPE        130      "TR_FD's: its qid type (QT_DIR ...) ..."
 const FI_OFFSET       131      "TR_FD's: and its offset (4 bytes, low first)"
@@ -1261,6 +1276,9 @@ const O_RDWR          2
 const O_RW_MASK       3
 const O_TRUNC         $10      "Open modes: empty the file first"
 const O_NONBLOCK      $40      "Open modes: E_AGAIN rather than wait"
+const O_COMPRESS      $20      "Open modes: a compressed stream, unpacked as it's read, packed as it's written"
+const Z_READS         1        "COMPRESS: what's read unpacked"
+const Z_WRITES        2        "COMPRESS: what's written packed"
 const FD_MAX          16       "Fds a task has (0 stdin, 1 stdout, 2 stderr)"
 const PATH_MAX        127      "A path's length at most"
 const MOUNT_MAX       63       "A mount point's length at most, and that of the path (in its device) bound there"
@@ -1276,8 +1294,10 @@ const SR_DEV          48       "Stat: the device letter"
 const SR_INST         49       "Stat: the device's instance (its spec's first character)"
 const SR_SIZE         64
 const QT_DIR          $80      "Qid types: a directory"
+const QT_COMPRESS     $20      "Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs)"
 const QT_FILE         $00
 const DM_DIR          $80      "A mode's high byte: a directory"
+const DM_COMPRESS     $20      "A mode's high byte: a compressed file"
 const DM_APPEND       $40      "A mode's high byte: append-only (writes go to the end)"
 const TASK_INBOX      $0200    "A server's copy of the request it's serving (RQ_*)"
 const TASK_PATH       $02C0    "A server's copy of the name a request names (PATH_MAX + 1 bytes)"
@@ -1299,6 +1319,11 @@ const RQ_SPEC         20       "Request: the mount's spec (8, zero-padded)"
 const RQ_EVENT        28       "Request: the server's event count as it took it (after E_AGAIN, the client waits for a change)"
 const RQ_SIZE         32
 const RF_NONBLOCK     $01      "Request flags: answer E_AGAIN rather than wait"
+const RF_PACKED       $04      "Request flags: a compressed file's packed bytes (its server answered the open with QT_COMPRESS): piece n's from offset n * PIECE_SIZE; out: RQ_PERM its form (PF_*), RQ_COUNT its length unpacked"
+const PIECE_SIZE      4096     "A compressed file's piece, unpacked"
+const PF_PACKED       $80      "A piece's form: packed (else as it is)"
+const PF_MAP          $40      "HydraFS's, in a file's entry: it has a map of its pieces"
+const PF_BLOCKS       $0F      "A piece's form: its blocks of 512 bytes (0: none, its bytes all zeros)"
 const R_OPEN          1        "Requests"
 const R_CREATE        2
 const R_READ          3

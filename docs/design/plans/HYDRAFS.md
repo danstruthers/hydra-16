@@ -32,7 +32,7 @@ Blocks are the card's 512-byte sectors, counted from the HydraFS's first (block 
 | Offset | Size | Field |
 | :----- | :--- | :---- |
 | 0 | 8 | Magic: `HYDRAFS1` |
-| 8 | 1 | Version: 1 (the whole free map written), or 2 (written as it's used: offset 44) |
+| 8 | 1 | Version: 1 (the whole free map written), or 2 (written as it's used: offset 44); 3: as 2, and it has [compressed files](#compressed-files), or has had |
 | 9 | 1 | Cluster size, as a shift: 3 (8 blocks) |
 | 10 | 2 | Reserved (0) |
 | 12 | 4 | Clusters in the data area |
@@ -43,7 +43,7 @@ Blocks are the card's 512-byte sectors, counted from the HydraFS's first (block 
 | 32 | 4 | Where to look for free clusters next (a hint) |
 | 36 | 4 | The next qid id to give out |
 | 40 | 4 | The latest modification stamp given (the clock's time; before the clock, this was a counter's next) |
-| 44 | 4 | Version 2: the free map's blocks written so far, from its first; the rest read as all free.  (Version 1: all of them are written; the Hydra keeps the map's size here, and it's ignored) |
+| 44 | 4 | Versions 2 and 3: the free map's blocks written so far, from its first; the rest read as all free.  (Version 1: all of them are written; the Hydra keeps the map's size here, and it's ignored) |
 | 48 | 16 | Reserved (0) |
 | 64 | 64 | The root directory's entry (below) |
 | 128 | 32 | The volume label, zero-terminated (31 characters at most) |
@@ -55,8 +55,8 @@ A directory is a file whose data is an array of 64-byte entries (8 per block).  
 | Offset | Size | Field |
 | :----- | :--- | :---- |
 | 0 | 32 | Name, zero-terminated (0 first byte: a free entry) |
-| 32 | 1 | Mode: bit 7 = directory, bit 6 = append-only, bit 0 = read-only |
-| 33 | 1 | Reserved (0) |
+| 32 | 1 | Mode: bit 7 = directory, bit 6 = append-only, bit 5 = compressed ([below](#compressed-files)), bit 0 = read-only |
+| 33 | 1 | A compressed file's form (else 0) |
 | 34 | 2 | Qid version: goes up by 1 at every change (write, truncate, rename) |
 | 36 | 4 | Qid id: unique on the card, never reused, the same across renames |
 | 40 | 4 | Size in bytes (up to 4 GB) |
@@ -68,6 +68,16 @@ A directory is a file whose data is an array of 64-byte entries (8 per block).  
 * An **extent** is a run of contiguous clusters: up to 65535 clusters (256 MB).  A file's data is its extents in order.  Most files need one or two; a fragmented file's further extents go in a chain of extent blocks.
 * A **hole** is an extent whose first cluster is `$FFFFFFFF`: that many clusters of zeros, with nothing on the card ([sparse files](#sparse-files)).
 * The allocator tries to grow a file's last extent (the next cluster free?) before starting a new one, so files stay contiguous.
+
+#### **Compressed files**
+*(Since 29 December 2026: `COMPRESS.md`, `base/modules/storage/hfs/packed.s`, `base/kernel/pieces.s`.)*  The size in the entry is the file's own, unpacked; its extents are its clusters'.  Its bytes are in **pieces** of 4,096, the last with fewer, each packed on its own, or as it is if packing saves no block.
+
+A piece's **form** is a byte: bit 7: packed; bits 0 to 3: its blocks (0: none, its bytes are all zeros; 8 at most, 7 packed).  Bytes past its end in its last block mean nothing.
+
+* **4,096 bytes at most**: the one piece is from the file's first block on, and byte 33 of the entry is its form.
+* **More**: byte 33 is `$40`, and the file's blocks 0, 128, 256 ... are its **map**: block 128 *k* has the entries of pieces 128 *k* to 128 *k* + 127, 4 bytes each: the piece's first block in the file (3), then its form.  A piece's blocks are in a row, and none of them is one of the map's.
+
+A packed piece is a byte of flags for each eight items, the first item's bit 7.  1: a plain byte.  0: a match, 2 bytes or 3: its place in the piece (12 bits: the low byte, then the high 4 in the next byte's low 4), its length less 3 in the high 4; 15 there: a third byte, the length less 18.
 
 #### **Extent blocks** (512 bytes)
 | Offset | Size | Field |
@@ -124,7 +134,8 @@ The filesystem's requests are numbered from `H9_CREATE` (8) on, and every other 
 * A file's data goes to the card at once, a block at a time (a 256-byte write is a whole block write: about 1,000 CPU cycles a byte, 3.5 KB/s).  A block that's entirely past the end of the file, or all of it written, isn't read first.
 * When a file gets a cluster: the free map (the cluster marked in use), then the extent block if the new extent goes in one, then the entry (with the file's size so far).
 * Its size otherwise changes in RAM, in every open fd's copy of the entry, and goes to the card when the last fd on it is closed.  So after a crash, a file being written can be shorter than what was written, but its clusters are never lost or in use twice.
-* **A hole being filled isn't safe** in a file whose extents have gone on into an extent block: the extents after the hole move along, in two or three writes, and a crash between them leaves what's after the hole lost, or in the wrong place (found December 2026, by HyBase's power-cut test).  A file only ever written at its end has no holes.
+* **A hole being filled** takes effect with one block's write: the entry's, or the extent block's the hole is in.  Whatever goes in a new extent block, or a new cluster, is on the card before that ([sparse files](#sparse-files)).  So a crash leaves the file as it was, or with the cluster filled in (zeros, or what's written), and at worst a lost cluster or two.  (Until 29 December 2026 the extents after the hole moved along through all the blocks, a write each, and a crash between two of them lost what was after the hole, or left it in the wrong place: found by HyBase's power-cut test.)
+* All of this takes a card to write a block whole or not at all, as cards say they do.  An extent block or an entry that a card left half written, or can't read again, isn't mended.
 * Emptying or removing a file writes its entry first (no extents), then frees its clusters: a crash between leaves lost clusters (`check` will find them), never a cluster in use twice.
 * A new entry is written before its directory's entry (the directory's size, when the entry is at its end), so a crash never leaves a half-made entry in a directory.
 * The superblock's counters (free clusters, the hint, the next qid and stamp) are kept in RAM and written at the end of each request that changes them; the next qid before the entry that uses it.
@@ -133,6 +144,8 @@ The filesystem's requests are numbered from `H9_CREATE` (8) on, and every other 
 * The one-block cache (512 bytes, shared with `/dev/sd`), for files' data and for reading directories.  A second, the **metadata buffer** (512 bytes), for the free map, extent blocks, entries being written and the superblock, so a file's data and its allocation don't evict each other.  A block is changed there and written back when another block is wanted, and at the end of every request, which also forgets it: nothing is kept in it between requests, so a raw `/dev/sd` write or a changed card can't leave it stale.  A file's data goes to a RAM disk at each write (only the part the write changed: `blk_part` and `blk_plen`, October 2026: a 16-byte write to `/ram` went from 24,200 cycles to 15,400).  A card's is **kept back** in the cache, changed (`c_dirty`: the data writes ask for it, `blk_keep`), and written (`blk_flush`) when the cache is wanted for another block, as a file closes, before any metadata is written (so a file's data still reaches the card before an entry that points at it), before `format`, `label` and `check`, and at `sync` on a disk's ctl; `init` drops it (the card may be another).  A read of it has it as kept; a write of it from another buffer takes its place.  So a 16-byte write to a card costs some 28,000 cycles (225,000 when each wrote its block), and a card taken out before a file's closed can lose that file's last block's writes.
 * Per card (8): its state, and the superblock's numbers and counters (`HFS_V_*`, 37 bytes each, as parallel arrays).  The server's scratch variables are in a page (`$0800`) the storage task keeps out of its MMU's reach by raising its page floor.  `init` on a card's ctl file forgets them, and lets go of any HydraFS file open on it.
 * Open files: 8, shared by every task.  Each keeps a 16-byte header (the card, the open mode, how many fds share it, where its directory entry is, and where its directory's entry is, for a rename) and a **copy of the entry itself** (64 bytes), so a read finds the file's extents without an extra block read.  Every copy of one entry is kept the same, and a walk takes an open file's copy over the card's (its size may not be on the card yet).  Reads walk the extent list from the start each time: that's arithmetic alone for the two extents in the entry, and costs a block read per chunk only for a file fragmented into three or more.
+* **Looking through a directory** (`hfs/names.s`, 2026-12-29) goes a block of entries at a time, and from a cluster's block to the next with no look at the extents.  A directory of 32 entries or more gets an **index** as it's looked through: a hash of two bytes for each entry, in their order (0 0: a free one), in a RAM bank of the storage task's, low bytes from `$8000` and high ones from `$9000`; the four directories used last have one each, for 4,096 entries at most (past them the directory is looked through).  A name is looked for among the hashes, and each entry whose hash is alike is read and compared, so a search reads one block or two; a create takes the first free entry from it, with no second look.  A create, a remove and a rename put the entry's new hash in; if one fails on its way (`HFS_IXCHG`), or the disk is formatted, started again or stopped, the disk's indexes are forgotten.  `hfs_ix_free` gives the banks back as a RAM disk is started.  Nothing on the disk is different.
+* **Listing a directory**: an open one keeps the record its last read stopped before, and its entry's number, so the next read goes on from there.  (Each read used to start at the first entry again.)  A change to any directory of the disk forgets it, and the next read counts from the first again, as a read at any other offset does.
 * The allocator takes the cluster after a file's last if it's free (so files stay in one piece), else scans the free map from the hint, a byte (8 clusters) at a time past full ones.
 * A walk keeps the entry it's on (`HFS_ENT`, 64 bytes) and a stack of the directories above it (`HFS_STK`, 8 levels of 5 bytes), so `..` needs no stored path.  A path deeper than that gives `ERR_IO_NAME`.
 
@@ -187,7 +200,10 @@ A file's modification stamp is the Hydra's clock at the change: seconds since 20
 ### **Sparse files**
 A file can have **holes**: runs of clusters that read as zeros and have nothing on the card.  A hole is an extent whose first cluster is `$FFFFFFFF`, with its clusters, in the extent list with the others (`os_rom/fs/hfs_sparse.s`).
 * **A write past the end** of a file (after a seek) makes the file that long first, with zeros (`HFS_EXTEND`): the rest of its last cluster is written with zeros, the whole clusters after it become a hole (65535 clusters an extent), and zeros are written from the start of the write's cluster to where it starts.  So every byte before a file's end reads as written, or as zero, and a 64 MB file with 4 bytes at its end takes one cluster.
-* **A write into a hole** (`HFS_FILL`) gives its cluster a cluster of the card, written with zeros first, and splits the hole's extent round it: `{hole, k}`, `{the cluster, 1}`, `{hole, the rest}` (the empty ones left out).  The extents after it move along the list a place for each new one, through the extent blocks, the last into a new place at the end (`HFS_EXT_INSERT`).
+* **A write into a hole** (`HFS_FILL`) gives its cluster a cluster of the card, written with zeros first, and splits the hole's extent round it: `{hole, k}`, `{the cluster, 1}`, `{hole, the rest}` (the empty ones left out).
+  * **Where they fit** in the hole's own block (or the entry, which holds two), the extents after it there move along, and that block's written: one write.
+  * **Where they don't** (`HFS_REPLACE`), a new extent block takes the end of it: the last one or two of the entry's or, if the hole was the last in its block, the block's; else the block's second half.  If the next block's extents fit in the new one as well, it takes those, and that block is freed at the end.  The new block is written first, then the one the hole was in, shorter and linked to the new one.
+  * So an extent block may be partly full anywhere in the chain, not only the last: each block's count says how many it has, and what reads them has always gone by that.
 * **Reading** a hole gives zeros.  Freeing a file, and the check, pass holes by: they have no clusters.  The size, the stat record and `ls` count a file's holes as bytes.
 * The PC tool reads holes as zeros, and checks them; it doesn't make them (it writes zeros instead), nor write into them.
 

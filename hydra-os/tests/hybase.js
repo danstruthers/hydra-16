@@ -1,6 +1,6 @@
 // hybase.js: the checks of pc/hybase.js, HyBase's databases on the PC (docs/design/plans/HYBASE.md, step 1): random changes and
-// questions against a plain list, the saved database whole at every moment, each kind of damage found, what's refused, and its
-// command line.  hybaseChanges() and hybaseRest() return what's wrong, as a test's check does.
+// questions against a plain list (the same with links between the tables, a link in the list being the record itself), the saved database whole at every moment, each kind of damage found, what's refused, and its
+// command line.  hybaseChanges(), hybaseLinks() and hybaseRest() return what's wrong, as a test's check does.
 //
 // Usage: node hybase.js [SEED [CHANGES]]
 'use strict';
@@ -14,6 +14,9 @@ const PAGE = 512, TOOL = path.join(__dirname, '..', 'pc', 'hybase.js');
 const text = v => v === null ? '' : typeof v === 'string' ? v : show(v);
 const order = (a, b) => typeof a === 'string' ? Buffer.compare(Buffer.from(a, 'latin1'), Buffer.from(b, 'latin1')) : cmp(a, b);
 const slashed = s => s.split('\\').join('\\\\').split('\n').join('\\n').split('\t').join('\\t');
+
+// A value as an end of a range: a dot beside the range's own is %2E
+const rangeEnd = s => escapeName(s).replace(/^\.|\.$/g, '%2E');
 
 // Random things from a seed (mulberry32)
 function dice(seed) {
@@ -55,8 +58,8 @@ function randomChanges(f, seed, changes) {
       let a = pick(), b = pick(); if (order(a, b) > 0) [a, b] = [b, a];
       const start = kind === 'text' ? a.slice(0, 1 + upTo(2)) : '';
       conds.push({ i, ...one([
-        () => ({ s: say(a), ok: v => order(v, a) === 0 }), () => ({ s: say(a) + '..', ok: v => order(v, a) >= 0 }), () => ({ s: '..' + say(b), ok: v => order(v, b) <= 0 }),
-        () => ({ s: say(a) + '..' + say(b), ok: v => order(v, a) >= 0 && order(v, b) <= 0 }), () => ({ s: '', ok: () => true }),
+        () => ({ s: say(a), ok: v => order(v, a) === 0 }), () => ({ s: rangeEnd(text(a)) + '..', ok: v => order(v, a) >= 0 }), () => ({ s: '..' + rangeEnd(text(b)), ok: v => order(v, b) <= 0 }),
+        () => ({ s: rangeEnd(text(a)) + '..' + rangeEnd(text(b)), ok: v => order(v, a) >= 0 && order(v, b) <= 0 }), () => ({ s: '', ok: () => true }),
         kind === 'text' ? () => ({ s: say(start) + '*', ok: v => v.startsWith(start) }) : () => ({ s: say(a), ok: v => order(v, a) === 0 })])() });
     }
     const first = conds[0].i, by = first === 0 || indexes.has(n + ' ' + t.columns[first][0]) ? first : 0, cols = one([null, [0], [first, 0], t.columns.map((_, i) => i)]);
@@ -118,6 +121,129 @@ function randomChanges(f, seed, changes) {
 }
 function firstDifference(a, b) { let i = 0; while (a[i] === b[i]) i++; return i + ': ' + a.slice(Math.max(0, i - 40), i + 40) + ' | ' + b.slice(Math.max(0, i - 40), i + 40); }
 
+// ---- Links: the same with four tables that link to each other, one of them to itself.  A link in the list is the record it's to
+
+function randomLinks(f, seed, changes) {
+  const { next, upTo, one, word, number } = dice(seed), db = Database.create({ now: () => 5 }), was = f.length, counts = { links: 0, removed: 0, cascaded: 0, refused: 0 };
+  const plain = (name, kind) => ({ name, kind, to: null, cascade: false });
+  const list = {
+    marks: { columns: [plain('id', 'number'), plain('student', 'text'), plain('mark', 'number'), plain('day', 'number')], records: [] },
+    students: { columns: [plain('name', 'text'), plain('team', 'text'), plain('friend', 'text'), plain('grade', 'number')], records: [] },
+    days: { columns: [plain('at', 'number'), plain('what', 'text')], records: [] },
+    teams: { columns: [plain('name', 'text'), plain('motto', 'text'), plain('captain', 'text')], records: [] },
+  };
+  const CAN = [['marks', 'student', 'students'], ['marks', 'day', 'days'], ['students', 'team', 'teams'], ['students', 'friend', 'students'], ['teams', 'captain', 'students']];
+  const names = Object.keys(list), indexed = new Set(), said = work => { try { work(); return ''; } catch (e) { return e.code || e.stack; } };
+  const wrong = (k, what) => { if (f.length < was + 5) f.push('seed ' + seed + ', change ' + k + ': ' + what); };
+  const some = kind => kind === 'number' ? number() : word(4), find = (n, key) => list[n].records.find(r => order(r.values[0], key) === 0);
+  const sorted = n => list[n].records.slice().sort((a, b) => order(a.values[0], b.values[0]));
+  for (const n of names) db.command('table ' + n + ' ' + list[n].columns.map(c => c.name + ':' + c.kind).join(' '));
+
+  // A link declared, or its cascade set or not; or taken away
+  const link = (k, [n, name, to], cascade) => {
+    const c = list[n].columns.find(x => x.name === name), i = list[n].columns.indexOf(c), all = list[n].records;
+    const want = !c.to && all.some(r => r.values[i] !== null && !find(to, r.values[i])) ? 'E_NOENT' : '', got = said(() => db.command('link ' + n + ' ' + name + ' ../' + to + (cascade ? ' cascade' : '')));
+    if (got !== want) wrong(k, 'link ' + n + ' ' + name + ' says ' + (got || 'nothing') + ', not ' + (want || 'nothing'));
+    if (want) return;
+    if (!c.to) { indexed.delete(n + ' ' + name); for (const r of all) if (r.values[i] !== null) r.values[i] = find(to, r.values[i]); }
+    Object.assign(c, { to, cascade }); counts.links++;
+  };
+  const unlink = ([n, name]) => { const c = list[n].columns.find(x => x.name === name), i = list[n].columns.indexOf(c); db.command('drop ' + n + ' ' + name); for (const r of list[n].records) if (r.values[i] !== null) r.values[i] = r.values[i].values[0]; Object.assign(c, { to: null, cascade: false }); };
+  CAN.forEach(l => link(0, l, l[1] === 'student'));
+
+  const shown = (v, c, deep) => v === null ? '' : c.to ? '../'.repeat(deep) + c.to + '/' + escapeName(text(v.values[0])).split('\\').join('%5C') : slashed(text(v));
+  // A column by its name, some links along: { name, column, of: a record's value there }
+  const along = (n, most) => {
+    const c = one(list[n].columns), i = list[n].columns.indexOf(c);
+    if (!c.to || !most || next() < 0.3) return { name: c.name, column: c, near: i, of: r => r.values[i] };
+    const rest = along(c.to, most - 1);
+    return { name: c.name + '.' + rest.name, column: rest.column, near: -1, of: r => r.values[i] && rest.of(r.values[i]) };
+  };
+  const ask = k => {
+    const n = one(names), conds = [];
+    for (let j = upTo(3); j > 0; j--) {
+      const c = along(n, 4), has = list[n].records.map(c.of).filter(v => v !== null), v = has.length && next() < 0.8 ? one(has) : null;
+      if (c.column.to) { const to = v || (list[c.column.to].records.length ? one(list[c.column.to].records) : null); conds.push(next() < 0.2 || !to ? { ...c, s: '', ok: () => true } : { ...c, s: escapeName(text(to.values[0])), ok: x => x === to }); }
+      else { const a = v === null ? some(c.column.kind) : v; conds.push({ ...c, ...one([() => ({ s: escapeName(text(a)), ok: x => order(x, a) === 0 }), () => ({ s: rangeEnd(text(a)) + '..', ok: x => order(x, a) >= 0 }), () => ({ s: '..' + rangeEnd(text(a)), ok: x => order(x, a) <= 0 })])() }); }
+    }
+    const cols = Array.from({ length: 1 + upTo(3) }, () => along(n, 4)), whole = next() < 0.2, sep = one([',', '/']), last = next() < 0.5 ? '/' : '';
+    let found = sorted(n).filter(r => conds.every(c => { const v = c.of(r); return v !== null && c.ok(v); }));
+    const first = conds[0], place = new Map(found.map((r, i) => [r, i]));
+    if (first && first.near > 0 && (first.column.to || indexed.has(n + ' ' + first.name))) found.sort((a, b) => (first.column.to ? first.of(a).id - first.of(b).id : order(first.of(a), first.of(b))) || place.get(a) - place.get(b));
+    const at = n + '/' + conds.map(c => c.name + '=' + c.s).join(sep), folder = at + (conds.length ? '/' : ''), deepIn = folder.split('/').length - 1;
+    let name, want;
+    if (whole && found.length) { const r = one(found); name = folder + escapeName(text(r.values[0])); want = list[n].columns.map((c, i) => r.values[i] === null ? '' : c.name + '=' + shown(r.values[i], c, deepIn) + '\n').join(''); }
+    else { name = (last ? folder : at) + ':' + cols.map(c => c.name).join(','); const deep = last || !conds.length ? deepIn : deepIn - 1; want = found.map(r => cols.map(c => shown(c.of(r), c.column, deep)).join('\t') + '\n').join(''); }
+    let got; try { got = db.answer(name); } catch (e) { got = e.stack; }
+    if (got !== want) wrong(k, JSON.stringify(name) + ' gives ' + JSON.stringify(got.slice(0, 300)) + ', not ' + JSON.stringify(want.slice(0, 300)));
+  };
+  // All of it, as the list has it; and each record's row ID the one it's always had, no other's ever
+  const ids = new Map(), rows = n => sorted(n).map(r => r.values.map((v, i) => shown(v, list[n].columns[i], 1)).join('\t') + '\n').join('');
+  const look = (k, d) => {
+    for (const n of names) {
+      const got = d.answer(n + '/:'), want = rows(n);
+      if (got !== want) { wrong(k, n + ' isn\'t the list: ' + firstDifference(got, want)); return; }
+      if (!CAN.some(l => l[2] === n)) continue;
+      const has = d.answer(n + '/:#').split('\n');
+      sorted(n).forEach((r, i) => { const id = Number(has[i]); if (r.id === undefined) { if (ids.has(id)) wrong(k, 'the row ID ' + id + ' is given again'); ids.set(id, r); r.id = id; } else if (r.id !== id) wrong(k, n + '/' + text(r.values[0]) + ' had the row ID ' + r.id + ', and has ' + id); });
+    }
+  };
+
+  for (let k = 1; k <= changes && f.length < was + 5; k++) {
+    const n = one(names), t = list[n], growing = k % 1200 < 800, what = next(), key = t.records.length && next() < (growing ? 0.3 : 0.95) ? one(t.records).values[0] : some(t.columns[0].kind), old = find(n, key);
+    if (what < (growing ? 0.8 : 0.35)) {
+      const given = {}, to = old ? old.values.slice() : t.columns.map(() => null), keep = next() < 0.5; let want = '';
+      if (!keep) to.fill(null, 1);
+      t.columns.forEach((c, i) => {
+        if (!i || next() < 0.3) return;
+        if (!c.to) { given[c.name] = to[i] = next() < 0.1 ? null : some(c.kind); return; }
+        const all = list[c.to].records, r = all.length && next() < 0.85 ? one(all) : null, k2 = r ? r.values[0] : next() < 0.9 ? null : some(list[c.to].columns[0].kind), is = k2 === null ? null : find(c.to, k2);
+        // (The key as it is, its text, or a path to it; a text that starts as a path does isn't a key)
+        given[c.name] = k2 === null ? null : one([() => typeof k2 === 'string' && k2.startsWith('../') ? '../' + c.to + '/' + escapeName(k2) : k2, () => '../'.repeat(1 + upTo(3)) + c.to + '/' + escapeName(text(k2))])();
+        if (k2 !== null && !is) want = 'E_NOENT'; else to[i] = is || null;
+      });
+      const got = said(() => db.put(n, key, given, keep));
+      if (got !== want) wrong(k, 'a change of ' + n + ' says ' + (got || 'nothing') + ', not ' + (want || 'nothing'));
+      if (want) continue;
+      if (old) old.values = [old.values[0], ...to.slice(1)]; else t.records.push({ values: [key, ...to.slice(1)] });
+    } else if (what < 0.9) {
+      if (!old) continue;
+      // What goes: it, and as long as there are more, those with a cascading link to one that does
+      const goes = new Set([old]), links = work => names.forEach(m => list[m].columns.forEach((c, i) => { if (c.to) for (const r of list[m].records) if (r.values[i]) work(r, r.values[i], c); }));
+      for (let had = 0; had < goes.size;) { had = goes.size; links((r, to, c) => { if (c.cascade && goes.has(to)) goes.add(r); }); }
+      let want = ''; links((r, to) => { if (goes.has(to) && !goes.has(r)) want = 'E_NOTEMPTY'; });
+      let n2 = 0; const got = said(() => { n2 = db.remove(n, key); });
+      if (got !== want || !want && n2 !== goes.size) wrong(k, 'removing ' + n + '/' + text(key) + ' says ' + (got || n2) + ', not ' + (want || goes.size));
+      if (want) { counts.refused++; continue; }
+      counts.removed++; counts.cascaded += goes.size - 1;
+      for (const m of names) list[m].records = list[m].records.filter(r => !goes.has(r));
+    } else if (what < 0.97) {
+      const to = some(t.columns[0].kind), there = find(n, to), want = !old ? 'E_NOENT' : there && there !== old ? 'E_EXIST' : '', got = said(() => db.rename(n, key, to));
+      if (got !== want) wrong(k, 'a rename says ' + (got || 'nothing') + ', not ' + (want || 'nothing'));
+      if (!want) old.values[0] = to;
+    } else if (what < 0.99) {
+      const l = one(CAN), c = list[l[0]].columns.find(x => x.name === l[1]);
+      // (Mostly with the values that are nobody's key now taken out first)
+      if (!c.to && next() < 0.8) { const i = list[l[0]].columns.indexOf(c); for (const r of list[l[0]].records) if (r.values[i] !== null && !find(l[2], r.values[i])) { db.put(l[0], r.values[0], { [c.name]: null }, true); r.values[i] = null; } }
+      if (c.to && next() < 0.3) unlink(l); else link(k, l, next() < 0.5);
+    } else { const c = ['mark', 'grade', 'motto'][upTo(3)], m = names.find(x => list[x].columns.some(y => y.name === c)), i = m + ' ' + c; db.command((indexed.has(i) ? 'drop ' : 'index ') + i); if (!indexed.delete(i)) indexed.add(i); }
+    if (k % 5 === 0) { if (k % 50 === 0 || list[n].records.some(r => r.id === undefined)) look(k, db); ask(k); }
+    if (k % 100) continue;
+    db.save(); look(k, db);
+    const c = Database.check(db.file()); if (c.problems.length) wrong(k, c.problems.slice(0, 3).join('; '));
+    if (k % 500 === 0) {
+      const again = Database.open(db.file()), all = db.dump(); look(k, again);
+      const m = one(names); if (list[m].records.length) said(() => db.remove(m, one(list[m].records).values[0])); said(() => db.put('days', number(), { what: 'x' })); said(() => db.command('drop marks')); db.undo();
+      if (db.dump() !== all) wrong(k, 'undo doesn\'t give it back');
+      const fresh = Database.create(); fresh.restore(all); fresh.save();
+      if (fresh.dump() !== all) wrong(k, 'its dump makes another: ' + firstDifference(fresh.dump(), all));
+      const c = Database.check(fresh.file()); if (c.problems.length) wrong(k, 'its dump\'s: ' + c.problems.slice(0, 3).join('; '));
+      for (const x of names) if (fresh.answer(x + '/:') !== rows(x)) wrong(k, 'its dump\'s ' + x + ' isn\'t the list');
+    }
+  }
+  return counts;
+}
+
 // ---- Damage
 
 // A database of a few hundred records and an index, and where its pages are
@@ -141,7 +267,7 @@ function damage(f) {
     ['both headers', /checksum/, b => { b[20] ^= 1; b[PAGE + 20] ^= 1; }],
     ['no headers', /HYBASE/, b => b.fill(0, 0, 2 * PAGE)],
     ['a header in the other\'s place', /belongs in the other/, b => b.copy(b, PAGE - head, head, head + PAGE)],
-    ['another format', /format is 2/, b => { b[6] = b[PAGE + 6] = 2; for (const h of [0, PAGE]) b.writeUInt32LE(crc32(b.subarray(h, h + 508)), h + 508); }],
+    ['another format', /format is 3/, b => { b[6] = b[PAGE + 6] = 3; for (const h of [0, PAGE]) b.writeUInt32LE(crc32(b.subarray(h, h + 508)), h + 508); }],
     ['a page past the end', /isn't one of the file's/, b => b.writeUInt16LE(60000, branch + 6)],
     ['a page that\'s a header', /isn't one of the file's/, b => b.writeUInt16LE(1, branch + 6)],
     ['a file cut short', /bytes, not the/, null],
@@ -225,6 +351,61 @@ function small(f) {
   const c = Database.check(inOrder.file()); if (c.problems.length || c.records !== 2000 || c.used > 250) f.push('2000 records in order take ' + c.used + ' pages: ' + c.problems.slice(0, 2).join('; '));
 }
 
+// ---- Links: the plan's examples, what's refused, and the damage check finds
+
+const SCHOOL = 'table marks id:number student:text mark:number\ntable students name:text surname:text grade:number team:text\ntable teams name:text motto:text\n';
+const SCHOOL_IN = '\nload marks\n7\tada\t9.5\n8\tbob\t4\n9\tada\t3\n\nload students\nada\tLovelace\t11\tred\nbob\tBrown\t9\t\nhalf/day\t\t10\tred\n\nload teams\nred\tgo\n';
+const SCHOOL_LINKS = '\nlink marks student ../students cascade\nlink students team ../teams\n';
+function links(f) {
+  const same = (name, got, want) => { if (got !== want) f.push('links, ' + name + ': ' + JSON.stringify(got) + ', not ' + JSON.stringify(want)); }, sound = (name, db, want = '') => { db.save(); same(name, Database.check(db.file()).problems.join('; '), want); };
+  const db = Database.create({ now: () => 9 }), wrong = (name, code, work) => { let said = 'taken'; const was = db.dump(), given = db.given; try { work(); } catch (e) { said = e.code || e.stack; } same(name, said, code); same(name + ' (after it)', db.dump() + db.given, was + given); };
+  // With no link in it, a file is what it was before there were any
+  db.restore(SCHOOL + SCHOOL_IN); db.save(); same('a file without one', db.file().subarray((db.generation & 1) * PAGE + 144, (db.generation & 1) * PAGE + 508).some(x => x) + ' ' + db.tables.get('students').columns.length, 'false 4'); same('its format', headers(db.file()).good.format, 1);
+  db.command('link marks student ../students cascade'); db.command('link students team ../teams');
+  same('its dump', db.dump(), SCHOOL + SCHOOL_IN + SCHOOL_LINKS); sound('made', db); same('its format with links', headers(db.file()).good.format, 2);
+  const again = Database.create(); again.restore(db.dump()); same('from its dump', again.dump(), db.dump()); sound('from its dump, sound', again);
+  for (const [name, want] of [
+    ['marks/7', 'id=7\nstudent=../students/ada\nmark=9.5\n'], ['marks/7:student', '../students/ada\n'], ['marks/mark=9../7', 'id=7\nstudent=../../students/ada\nmark=9.5\n'], ['marks/student=ada/mark=9..:student', '../../students/ada\n'],
+    ['marks/student=ada/mark=9../:student', '../../../students/ada\n'], ['marks/student=ada', '7\n9\n'], ['marks/student=zed', ''], ['marks/student=:id', '7\n9\n8\n'], ['marks/7:student.surname', 'Lovelace\n'],
+    ['marks/student=ada:mark,student.surname', '9.5\tLovelace\n3\tLovelace\n'], ['marks/:student.team.motto,student.team,id', 'go\t../teams/red\t7\n\t\t8\ngo\t../teams/red\t9\n'], ['marks/student.grade=11..,mark=9..', '7\n'], ['marks/student.team=red', '7\n9\n'],
+    ['students/ada:#', '1\n'], ['students/#=2:name', 'bob\n'], ['students/#=2..', 'bob\nhalf%2Fday\n'], ['marks/7:student.#', '1\n'], ['students/bob', 'name=bob\nsurname=Brown\ngrade=9\n'], ['students/bob:', 'bob\tBrown\t9\t\n'],
+  ]) { let got; try { got = db.answer(name); } catch (e) { got = e.stack; } same(name, got, want); }
+  // Written: a path from anywhere, or the key; what isn't one
+  for (const v of ['../students/bob', '../../../students/bob', 'bob']) { db.put('marks', 7n, { student: v }, true); same('written ' + v, db.answer('marks/7:student'), '../students/bob\n'); }
+  db.put('students', 'a\\b ..', {}); db.put('marks', 7n, { student: '../students/a%5Cb %2E%2E' }, true); same('a key to escape', db.answer('marks/7:') + db.answer('marks/7:student'), '7\t../students/a%5Cb %2E%2E\t9.5\n../students/a%5Cb %2E%2E\n');
+  db.load('marks', '7\t../students/half%2Fday\n8\tada\n', ['id', 'student']); same('loaded', db.answer('marks/:student'), '../students/half%2Fday\n../students/ada\n../students/ada\n');
+  for (const v of ['zed', '../students/zed']) wrong('a link to ' + v, 'E_NOENT', () => db.put('marks', 7n, { student: v }));
+  for (const v of ['../teams/red', '../students', '../students/', '../students/ada/x', '..//ada', '../students/%4']) wrong('a link to ' + v, 'E_INVAL', () => db.put('marks', 7n, { student: v }));
+  wrong('to itself, before it\'s there', 'E_NOENT', () => db.put('marks', 12n, { student: 'nobody' }));
+  for (const [name, code] of [['marks/student=a*', 'E_INVAL'], ['marks/student=a..b', 'E_INVAL'], ['marks/mark.x=3', 'E_INVAL'], ['marks/:student.x', 'E_INVAL'], ['marks/7:#', 'E_INVAL'], ['marks/student.team.name.x.y.z=1', 'E_INVAL'], ['marks/:student.', 'E_INVAL']]) wrong(name, code, () => db.answer(name));
+  for (const [line, code] of [['link marks mark ../students', 'E_INVAL'], ['link marks student ../teams', 'E_EXIST'], ['link marks student ../nobody', 'E_NOENT'], ['link nobody a ../teams', 'E_NOENT'], ['link marks age ../teams', 'E_INVAL'], ['link teams name ../students', 'E_INVAL'],
+    ['link teams motto ../students', 'E_NOENT'], ['link teams motto students', 'E_INVAL'], ['link teams motto ../students never', 'E_INVAL'], ['link teams motto', 'E_INVAL'], ['index marks student', 'E_EXIST'], ['index students #', 'E_INVAL'], ['drop students #', 'E_INVAL'], ['link students # ../teams', 'E_INVAL'],
+    ['drop teams', 'E_NOTEMPTY'], ['drop students', 'E_NOTEMPTY']]) wrong(line, code, () => db.command(line));
+  wrong('a row ID written', 'E_INVAL', () => db.put('students', 'ada', { '#': 5n })); wrong('a row ID loaded', 'E_INVAL', () => db.load('students', 'ada\t5\n', ['name', '#']));
+  // Kept true: a rename; its ID kept through a record written over, and a new one for one made again; removals refused and cascading
+  db.rename('students', 'ada', 'adah'); same('a rename', db.answer('marks/8:student'), '../students/adah\n'); same('what links to it isn\'t written', db.get('marks', 9n).version, 1);
+  db.put('students', 'adah', { grade: 12n }); same('written over', db.answer('students/adah:#,grade,team'), '1\t12\t\n');
+  wrong('red removed', 'E_NOTEMPTY', () => db.remove('teams', 'red'));
+  same('adah removed', db.remove('students', 'adah') + ' ' + db.answer('marks'), '3 7\n'); db.put('students', 'adah', {}); same('made again', db.answer('students/adah:#'), '6\n');
+  db.command('link marks student ../students'); wrong('half/day removed', 'E_NOTEMPTY', () => db.remove('students', 'half/day')); same('cascade taken away', db.design()[3], 'link marks student ../students');
+  db.command('drop marks student'); same('a link dropped', db.answer('marks/:') + db.design()[3], '7\thalf/day\t9.5\nlink students team ../teams'); same('then removed', db.remove('students', 'half/day'), 1); same('and red', db.remove('teams', 'red'), 1); sound('after all that', db);
+  // Round in a ring, and to itself: one link empty first; all of it goes at once, what stays linking to it refuses it
+  const ring = Database.create(); ring.restore('table t k:number to:number\n\nload t\n1\t2\n2\t3\n3\t1\n4\t4\n\nlink t to ../t cascade\n'); same('a ring', ring.answer('t/:'), '1\t../t/2\n2\t../t/3\n3\t../t/1\n4\t../t/4\n');
+  same('two links on', ring.answer('t/1:to.to.to.to.k'), '2\n'); same('a ring removed', ring.remove('t', 2n) + ' ' + ring.answer('t'), '3 4\n'); ring.command('link t to ../t'); same('one that\'s to itself', ring.remove('t', 4n), 1); sound('a ring, sound', ring);
+  // A table with no column to spare, a record with no room for its ID, and an index there before the link
+  const tight = Database.create(); tight.command('table t ' + Array.from({ length: 32 }, (_, i) => 'c' + i + ':text').join(' ')); tight.command('table u k:text v:text'); tight.command('table w k:text u:text'); tight.command('index w u'); tight.put('u', 'a', { v: 'v'.repeat(230) }); tight.put('w', 'x', { u: 'a' });
+  const was = tight.dump(); for (const l of ['link w u ../t', 'link w u ../u']) { let said = ''; try { tight.command(l); } catch (e) { said = e.code; } same(l, said + (tight.dump() === was), 'E_TOOBIGtrue'); }
+  tight.put('u', 'a', { v: 'b' }); tight.command('link w u ../u'); same('its index', tight.design().slice(3).join(), 'link w u ../u'); sound('tight', tight);
+
+  // Damage: the file is sound, and what's in it isn't
+  const spoilt = (name, want, work) => { const d = Database.create(); d.restore(SCHOOL + SCHOOL_IN + SCHOOL_LINKS); d.changing(() => work(d)); d.save(); const p = Database.check(d.file()).problems; if (!p.some(x => want.test(x))) f.push('links, damage, ' + name + ': check says ' + (p.slice(0, 2).join('; ') || 'it\'s sound')); };
+  spoilt('a link to nobody', /marks\/7's student is a link to the row ID 1, which nothing in students has/, d => { const t = d.table('students'); d.reindex(t, d.get('students', 'ada'), null); d.delete(t.tree, ['ada']); });
+  spoilt('a row ID twice', /students\/bob and students\/ada have the row ID 1/, d => d.change('students', r => { if (r.values[0] === 'bob') r.values[4] = 1n; }));
+  spoilt('a record without one', /students\/bob has no row ID/, d => d.change('students', r => { if (r.values[0] === 'bob') r.values[4] = null; }));
+  spoilt('one not given yet', /students\/half%2Fday's row ID is 3, and the last one given 2/, d => { d.given = 2; });
+  spoilt('a link to no table', /marks's student is a link to teachers, and there's no such table/, d => { const t = d.table('marks'); t.columns[1].link = 'teachers'; d.designPut(t, 1); });
+}
+
 // ---- Its command line
 
 function commandLine(f) {
@@ -250,10 +431,14 @@ function hybaseChanges(seed = 1, changes = 10000) {
   const f = [];
   return caught(f, 'seed ' + seed, () => { const { most } = randomChanges(f, seed, changes); if (!f.length && changes >= 10000 && most < 500) f.push('the list never had more than ' + most + ' records'); });
 }
-function hybaseRest() { const f = []; for (const part of [small, damage, commandLine]) caught(f, part.name, () => part(f)); return f; }
+function hybaseLinks(seed = 1, changes = 10000) {
+  const f = [];
+  return caught(f, 'links, seed ' + seed, () => { const c = randomLinks(f, seed, changes); if (!f.length && changes >= 10000 && (c.cascaded < 200 || c.refused < 100 || c.removed < 500 || c.links < 50)) f.push('too little of something: ' + JSON.stringify(c)); });
+}
+function hybaseRest() { const f = []; for (const part of [small, links, damage, commandLine]) caught(f, part.name, () => part(f)); return f; }
 
 if (require.main === module) {
-  const f = [...hybaseRest(), ...hybaseChanges(Number(process.argv[2]) || 1, Number(process.argv[3]) || 10000)];
+  const f = [...hybaseRest(), ...hybaseChanges(Number(process.argv[2]) || 1, Number(process.argv[3]) || 10000), ...hybaseLinks(Number(process.argv[2]) || 1, Number(process.argv[3]) || 10000)];
   f.forEach(x => console.log(x)); console.log(f.length ? f.length + ' wrong' : 'ok'); process.exitCode = f.length ? 1 : 0;
 }
 
@@ -272,4 +457,4 @@ function mixed(seed, n) {
   return db;
 }
 
-module.exports = { hybaseChanges, hybaseRest, mixed, dice };
+module.exports = { hybaseChanges, hybaseLinks, hybaseRest, mixed, dice };
