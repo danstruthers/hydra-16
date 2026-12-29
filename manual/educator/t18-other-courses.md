@@ -13,7 +13,7 @@ box on each sheet. The plans' lessons don't change.
 |---|---|---|---|---|---|---|
 | **A**, a week | 5 days of four 75-minute sessions | 12 and up | Emulator only | 12 cores, 2 labs' extras | One, of three | Yes |
 | **B**, a quarter | 9 weeks, 2 lessons a week: 18 lessons | 12 to 15 | Emulator; a real one at the front if you have it | 12 cores, 1 lab's extras | Project 4 | Yes, with no lesson spare. Project 1 instead needs two more |
-| **C**, a semester | 18 weeks, 2 or 3 lessons a week: 36 or 54 | 14 to 18 | Emulators, and one or more real Hydras | 24 cores; most extras at 3 a week | 3, or 4 at 3 a week | Yes, with no lesson spare at 2 a week |
+| **C**, a semester | 18 weeks, 2 or 3 lessons a week: 36 or 54 | 14 to 18 | Emulators, and one or more real Hydras | 21 cores, and 3 labs' extras; most of the other extras at 3 a week | 3, or 4 at 3 a week | Yes, with one lesson spare at 2 a week |
 | **D**, a club | A 90-minute meeting a week, with no end | Mixed | One build at a time | Routes of 8 to 15 | Always one on the go | There's no end to fit |
 | **E**, a university lab | 6 three-hour sessions, and 2 more if you like | University | Emulators; a real Hydra helps | 7 | None: lab reports and an essay | Yes, over 6 to 12 weeks |
 
@@ -47,12 +47,12 @@ for the ★ challenge or a break. An extras session starts with a 5-minute recap
 | Day | Session 1 | Session 2 | Session 3 | Session 4 |
 |---|---|---|---|---|
 | 1. Meet it | Lab 1 | Lab 2 | Lab 3, lesson 1 | Lab 3, lesson 2 |
-| 2. Command it | Lab 5 | Lab 7 | Lab 6 | Lab 9 |
-| 3. Program it | Lab 20 | Lab 20 extras, and catch-up | Lab 21 | Lab 21 extras |
+| 2. Command it | Lab 5 | Lab 7 | Lab 9 | Lab 20 |
+| 3. Program it | Lab 20 extras, and catch-up | Lab 6 | Lab 21 | Lab 21 extras |
 | 4. Make it sing and draw | Lab 12 | Lab 13 | Project, session 1 | Project, session 2 |
 | 5. Show it | Project, session 3 | Lab 4, as a demonstration; the team quiz | Rehearsal; Passport signing | The showcase, for visitors |
 
-**Day 3, session 2.** Lab 20's extras are one step, the block `IF`, which Project 1 uses. Give the rest of the
+**Day 3, session 1.** Lab 20's extras are one step, the block `IF`, which Project 1 uses. Give the rest of the
 session to anyone still finishing Lab 20's core, and to its ★ challenge for the others.
 
 **The project.** Each student chooses one on day 4: Project 1 (a quiz), Project 3 (a round) or Project 4 (a
@@ -74,13 +74,13 @@ Each step is the lab's own, and the class answers its questions aloud:
 **By the end of the week, students can:**
 
 * start the emulator, and keep their work safe on its SD card;
-* manage files, join commands with pipes, and write a loop and a function in rc;
-* write and run a HyBASIC program with a variable, a loop, a decision and input;
+* manage files, and join commands with pipes;
+* write and run a HyBASIC program with a variable, a loop, a decision and input, and one that runs commands;
 * play a tune and draw a picture by writing to a device;
 * show a project of their own, and say how it works.
 
 **Passport:** Using 1 to 6, 8 and 9, and 10 for those who choose Project 4; Devices 4, and 3 for those who choose
-Project 3; Programming 1, 2, 5, 6 and 10; Understanding 1 and 6.
+Project 3; Programming 1 to 6, 8 and 9; Understanding 1 and 5.
 
 | When | What | How |
 |---|---|---|
@@ -93,12 +93,12 @@ questions and 34 marks. The three from Set 7 ask the teams to read what the Hydr
 
 **Materials, for 24 students:**
 
-* 24 computers with a browser and `hydra-16.html` (Topic 3), one each, tried with the students' logins first;
+* 24 computers with a browser and `hydra-16-hybasic.html` (Topic 3), one each, tried with the students' logins first;
 * 24 pairs of headphones, for Lab 12 and Project 3;
 * a projector, with the terminal emulator ready for Lab 4;
 * squared paper, for Lab 13;
-* printing, per student: the 11 lab sheets, not Lab 4, which you show (45 pages), the sheet of the chosen project,
-  Cards 1, 2 and 6, and the Skills Passport. That's about 58 pages each, or 1,400 for the class;
+* printing, per student: the 11 lab sheets, not Lab 4, which you show (50 pages), the sheet of the chosen project,
+  Cards 1, 2 and 6, and the Skills Passport. That's about 63 pages each, or 1,500 for the class;
 * a memory stick each for the saved cards, if students can't keep the same seat all week;
 * a room and an audience for the showcase.
 
@@ -113,13 +113,13 @@ US quarter. For a UK half-term, see "Fitting your timetable".
 | Week | Lesson 1 | Lesson 2 | Read before |
 |---|---|---|---|
 | 1 | Lab 1 | Lab 2 | Ch 1; 2.1, 2.2 |
-| 2 | Lab 3, lesson 1 | Lab 3, lesson 2 | Ch 6 |
-| 3 | Lab 4 | Lab 7 | 7.1-7.3, 7.5; Ch 9 |
-| 4 | Lab 5 | Lab 9 | 8.1-8.10; Ch 11 |
-| 5 | Lab 6 | Lab 6 extras | 8.11-8.14, 9.7 |
-| 6 | Lab 10 | Lab 15 | Ch 12; 13.4, 13.6, 13.7; 18.1-18.4, 18.7 |
-| 7 | Lab 20 | Lab 21 | 23.1-23.8; 23.8-23.14 |
-| 8 | Project 4, lesson 1 | Project 4, lesson 2 | 8.11-8.13, 9.7, 14.2 |
+| 2 | Lab 3, lesson 1 | Lab 3, lesson 2 | Ch 8 |
+| 3 | Lab 4 | Lab 7 | 9.1-9.3, 9.5; Ch 11 |
+| 4 | Lab 5 | Lab 9 | 10.2, 10.6, 10.7, 10.9, 10.10; Ch 13 |
+| 5 | Lab 20 | Lab 6 | 25.1-25.8; 26.3, 11.7 |
+| 6 | Lab 6 extras | Lab 10 | Ch 14; 15.4, 15.6, 15.7 |
+| 7 | Lab 15 | Lab 21 | 20.1-20.4, 20.7; 25.8-25.14 |
+| 8 | Project 4, lesson 1 | Project 4, lesson 2 | 11.7, 16.2, 26.1, 26.3 |
 | 9 | The practical; catch-up | The showcase | |
 
 The plan has no lesson spare. If one is lost, the practical can go, and the Passport and the project still give a
@@ -127,19 +127,19 @@ mark.
 
 **Project 1 instead of Project 4** needs two more lessons. One is its third lesson. The other is for two extra steps
 that it builds on: the block `IF` of Lab 20's step 7, and the strings of Lab 21's step 4. Take the two lessons from
-Lab 9 and Lab 6's extras, or run the unit over ten weeks. Project 4 is the better fit, because it uses what weeks 4
-and 5 taught.
+Lab 9 and Lab 6's extras, or run the unit over ten weeks. Project 4 is the better fit, because it uses what weeks 5
+and 6 taught.
 
 **By the end, students can:**
 
 * use a command line with confidence: files, paths, pipes and redirection;
-* write an rc script with a loop and a decision, and make it a command;
+* write a script in HyBASIC with a loop and a decision, and make it a command;
 * explain what a task is, and how one processor runs many;
 * read and write a device's files, and count in binary and hex;
 * write a short HyBASIC program with a loop and a decision.
 
-**Passport:** Using 1 to 6 and 8 to 11; Devices 1 and 6; Programming 1, 2, 5, 6 and 10; Understanding 1, 2, 3, 4
-and 6.
+**Passport:** Using 1 to 6 and 8 to 11; Devices 1 and 6; Programming 1 to 3, 5, 6, 8 and 9; Understanding
+1 to 5.
 
 | Week | What | How |
 |---|---|---|
@@ -155,16 +155,12 @@ and 6.
 2. A command that counts the lines, such as `grep -c SLEEP /sd/0/sample/as/tick.s`, or `grep` piped into `wc -l`
    (1), and the answer, 3 (1).
 3. The task number, found with `ps` (1); `kill` with that number, and `ps` to show it's gone (1).
-4. A script that starts `#!/bin/rc` and runs (1), and prints the date and then 63, the programs in `/rom/bin` (1).
+4. A script that starts `#!/bin/basic` and runs (1), and prints the date and then 63, the programs in `/rom/bin` (1).
    On a Hydra that differs from the manual's, the count may differ: run it on yours first.
 5. A loop (1) that prints the table correctly (1). For example:
 
-<!-- session
-basic
--->
-
 ```session
-> FOR I = 1 TO 12 : PRINT I; "x 9 ="; I * 9 : NEXT
+/> FOR I = 1 TO 12 : PRINT I; "x 9 ="; I * 9 : NEXT
  1 x 9 = 9
  2 x 9 = 18
  3 x 9 = 27
@@ -186,8 +182,8 @@ and 7.9. That's 21 questions and 46 marks.
 
 * 24 computers with the emulator, one each, since pairs can share for the labs but not for the project;
 * a projector, and a built Hydra at the front if you have one;
-* printing, per student: the 12 lab sheets (49 pages), Project 4's sheet, Cards 1 to 3 and 6, and the
-  Passport. About 64 pages each, or 1,550 for the class;
+* printing, per student: the 12 lab sheets (54 pages), Project 4's sheet, Cards 1 to 3 and 6, and the
+  Passport. About 69 pages each, or 1,650 for the class;
 * the practical's five tasks on a card, one per student;
 * the quiz paper, one per student.
 
@@ -196,83 +192,79 @@ and 7.9. That's 21 questions and 46 marks.
 ## Shape C: a semester, "From Chips to Programs"
 
 This shape runs for eighteen weeks, with two or three lessons a week, for ages 14 to 18. Everyone has an emulator,
-and the class has one or more real Hydras. Students learn two languages, and choose one of them as their **main
-language**, for their projects.
+and the class has one or more real Hydras. Everything is in one language, HyBASIC, which is the shell as
+well.
 
 At two lessons a week, the plan is the middle column. It has all the cores the shape uses, and three projects, with
-no lesson spare. If a lesson is lost, cut the rc project, since Lab 6 already teaches scripts. A third lesson each
-week adds the right-hand column, which holds most of the extras and a fourth project.
+one lesson spare, in week 14. If more are lost, cut the command project, since Lab 6 already teaches scripts. A third
+lesson each week adds the right-hand column, which holds most of the other extras and a fourth project.
 
 | Week | Two lessons a week | A third lesson, if you have it |
 |---|---|---|
 | 1 | Lab 1; Lab 2 | The start-of-course check (below); the Passport |
 | 2 | Lab 3, lessons 1 and 2 | Catch-up; Labs 1 to 3's challenges |
 | 3 | Lab 4; Lab 5 | Lab 5 extras |
-| 4 | Lab 6; Lab 7 | Lab 6 extras |
-| 5 | Lab 8; Lab 9 | Catch-up; Labs 4 to 9's challenges |
-| 6 | The rc project (4 or 5), lessons 1 and 2 | The rc project's extensions |
-| 7 | Lab 10; Lab 12 | Lab 12 extras |
-| 8 | Lab 11; Lab 13 | Lab 13 extras |
-| 9 | Lab 14; Lab 15 | Lab 14 extras; catch-up, or challenges |
-| 10 | The taster lesson; main language, first lab | The devices project (3 or 6), lesson 1 |
-| 11 | Main language, second lab; second language, first lab | Main language, first lab's extras |
-| 12 | Second language, second lab; Lab 22 | Main language, second lab's extras |
-| 13 | Lab 23; the language project, lesson 1 | The devices project, lesson 2 |
-| 14 | The language project, lessons 2 and 3 | The devices project, lesson 3 |
+| 4 | Lab 20, and its extras | Lab 4 extras |
+| 5 | Lab 6; Lab 7 | Lab 6 extras |
+| 6 | Lab 8; Lab 9 | Catch-up; Labs 4 to 9's challenges |
+| 7 | The command project (4 or 5), lessons 1 and 2 | The command project's extensions |
+| 8 | Lab 10; Lab 12 | Lab 12 extras |
+| 9 | Lab 11; Lab 13 | Lab 13 extras |
+| 10 | Lab 14; Lab 15 | Lab 14 extras; catch-up, or challenges |
+| 11 | Lab 21, and its extras | The devices project (3 or 6), lesson 1 |
+| 12 | Lab 22, and its extras | The devices project, lesson 2 |
+| 13 | The language project, lessons 1 and 2 | The devices project, lesson 3 |
+| 14 | The language project, lesson 3; catch-up | Lab 10 extras |
 | 15 | Lab 24; Lab 25 | Lab 24 extras |
 | 16 | Lab 26; Project 7, lesson 1 | Lab 25 extras |
 | 17 | Project 7, lessons 2 and 3 | Lab 26 extras |
 | 18 | The showcase; the second quiz paper | The Passport; catch-up |
 
-The middle column comes to 36 lessons, and the two together to 54. Lab 12 comes before Lab 11 so that its extras
-can follow it in week 7.
+The middle column comes to 36 lessons, and the two together to 54. Lab 20 comes early, because
+Labs 6 and 10 need it.
 
-**The languages.** Each language is a pair of labs: 16 and 17 (HyForth), 18 and 19 (hylang), or 20 and 21
-(HyBASIC). Lab 22 and the language project are in the main language: Project 1 or 8 (HyBASIC), 2 (HyForth), or 9
-or 10 (hylang). Project 10 uses events, so a student who chooses it does step 7 of Lab 22 first. Project 7 has a
-HyBASIC route and a HyForth route, and any two languages include one of them.
+**The language project** is one of Projects 1, 2, 8, 9 and 10. Let each student choose. Project 1 takes three lessons.
+The others take two, and one more for the challenge.
 
-**The taster lesson** is in week 10. Spend five minutes on why there are three languages, from Chapter 25's
-opening. Spend thirty on section 6.9's taste of each, typed by everyone, and ten on section 25.5, the game side by
-side, at the projector. In the last five, each student writes down a main language and a second, with a reason.
+**A second language** can take the third lessons of weeks 5 to 9, in place of extras. Labs 16 and 17 teach HyForth, and
+Labs 18 and 19 hylang. Lab 23 then compares all three.
 
 **The start-of-course check**, in week 1, is Topic 16's questions 1.1, 1.2, 1.4, 2.1 and 4.2, before anything is
 taught. It has 9 marks. Ask the same five again in week 18.
 
-**Turns at one real Hydra.** Lab 14's Part A and Project 6 need a real board. In weeks 7 to 9, put it on a side
+**Turns at one real Hydra.** Lab 14's Part A and Project 6 need a real board. In weeks 8 to 10, put it on a side
 bench. Give each pair about 20 minutes at it, from a list, while the rest work at their emulators. Twelve pairs
 take six lessons. Students on an emulator do Part A's steps 1 and 2, and then Part B.
 
 **By the end, students can:**
 
 * use HydraOS fluently, and explain how it starts, shares the processor and names everything in one tree;
-* write and debug programs of 20 to 50 lines in their main language, and read programs in a second;
-* say why the languages differ, with evidence from a race and a game;
+* write and debug HyBASIC programs of 20 to 50 lines, which use the Hydra's files, commands and devices;
+* say why machine code is faster than HyBASIC, with their own measurements, and what it costs;
 * follow, write, assemble and single-step a small machine-code program.
 
-**Passport:** Using 1 to 11; Devices 1 to 4 and 6, and 5 with a real Hydra; Programming 1, the two of 2, 3 and 4 for
-their languages, 5, 6, and 8 to 10; Machine language 1 to 5; Understanding 1 to 6. At two a week, Using 10 needs
-Project 4, and Devices 3 needs Lab 12's extras or Project 3. Programming 7 needs Lab 22's extras or Project 10.
+**Passport:** Using 1 to 11; Devices 1 to 4 and 6, and 5 with a real Hydra; Programming 1 to 9; Machine
+language 1 to 5; Understanding 1 to 5. At two a week, Using 10 needs Project 4, and Devices 3 needs Lab 12's extras or
+Project 3.
 
 | Week | What | How |
 |---|---|---|
 | Every week | The lab sheets | A glance in the lesson; one question each lab marked on Topic 7's scale |
 | 1 to 18 | The Passport | Signed as skills are shown |
-| 6, 14 and 17 | The projects, and the devices project in week 14 | Topic 7's rubric, with one interview each |
+| 7, 14 and 17 | The projects, and the devices project in week 13 | Topic 7's rubric, with one interview each |
 | 10 and 18 | The quiz papers, of 67 and 44 marks | 45 and 30 minutes, in class or as homework |
 
 **The quiz papers.** The first, after Lab 15: 1.1 to 1.5, 1.7, 1.9 and 1.10; 2.1 to 2.3, 2.5, 2.6, 2.8 and 2.10;
-3.1, 3.2, 3.4 and 3.6 to 3.10; 7.2 to 7.6. The second: 4.1, 4.2, 4.9 and 4.10; three questions for each of
-the student's languages (4.3, 4.4 and 7.7 for HyForth; 4.5, 4.6 and 7.8 for hylang; 4.7, 4.8 and 7.9 for HyBASIC);
-5.1, 5.3 to 5.5, 5.7, 5.9 and 5.10; and 7.10. For Set 1's question 10, Topic 19 has more.
+3.1, 3.2, 3.4 and 3.6 to 3.10; 7.2 to 7.6. The second: 4.1 to 4.3 and 4.7 to 4.11; 5.1, 5.3 to 5.5, 5.7, 5.9 and
+5.10; 7.7, 7.9 and 7.10. For Set 1's question 10, Topic 19 has more.
 
 **Materials, for 24 students:**
 
 * 24 computers with the emulator, and 24 pairs of headphones;
 * a real Hydra with an SD card reader, and the LEDs, 2.2K resistors and wire of Topic 3's checklist;
-* squared paper (Lab 13), and cards or paper plates for the stack (Lab 16) and the registers (Lab 24);
-* printing, per student: the 24 lab sheets they'll do (about 100 pages), three or four project sheets, the cards for
-  their languages and Card 7, and the Passport. About 125 pages each.
+* squared paper (Lab 13), and slips of paper for the registers (Lab 24);
+* printing, per student: the 21 lab sheets they'll do (about 95 pages), three or four project sheets, the cards, and the
+  Passport. About 130 pages each.
 
 <div class="pagebreak"></div>
 
@@ -297,11 +289,11 @@ own speed, along a route:
 |---|---|---|---|---|
 | First steps | Everyone, first | 3 | Labs 1 and 2; Lab 3, both lessons; Lab 7 and Lab 5 | |
 | Makers | 12 and up | 10 | Labs 12, 13, 20 and 21, with their extras | Projects 3, then 1 or 8, then 11 |
-| Systems | 14 and up | 9 | Lab 5's extras and Lab 9; Lab 6; Labs 4 and 8; Labs 10 and 11; Lab 14, on a real Hydra | Projects 4 or 5, then 6 |
-| Programmers | 14 and up | 11 | One language's two labs; Labs 22 and 23; Labs 24, 25 and 26 | Project 2, 9 or 10, then 7 |
+| Systems | 14 and up | 10 | Lab 5's extras and Lab 9; Lab 20; Lab 6; Labs 4 and 8; Labs 10 and 11; Lab 14, on a real Hydra | Projects 4 or 5, then 6 |
+| Programmers | 14 and up | 11 | Labs 20 and 21; Lab 22; Labs 24, 25 and 26. Then Labs 16 to 19 and Lab 23, for anyone who wants another language | Project 2, 9 or 10, then 7 |
 
-A member who does all four routes has had about a year of meetings. Younger members can take the Systems route too,
-with an older member beside them.
+A member who has done a lab on one route doesn't do it again on the next. A member who does all four routes has had
+about a year of meetings. Younger members can take the Systems route too, with an older member beside them.
 
 **A newcomer** gets a buddy, an older member who does First steps with them. If a build is on, the newcomer does
 Unit 1's practice first, and then takes the reader's job at the board (Topic 6), before they solder it.
@@ -350,13 +342,13 @@ the rubric for the tasks that are this shape's own.
 
 | Session | Theme | Read | Do |
 |---|---|---|---|
-| 1 | A small machine, whole | Ch 1, 7, 27 | Labs 4 and 24, with Lab 24's extras. Then trace the reset sequence in section 7.4 against the boot log |
-| 2 | Banked memory, and what protects a task | Sections 7.2 and 7.3; Appendix F; section 17.8 | Map a task's address space by experiment, through `/proc`'s `mem` and `regs`. Explain what keeps one task out of another's RAM, and what doesn't |
-| 3 | Tasks, scheduling and shared state | Ch 7; sections 17.9 and K.2 | Run the samples `race`, `chorus`, `philo` and `prodcons`, and measure the scheduler's time slice. Read `race`'s source, and explain the lost adds and the mutex that stops them |
-| 4 | Names: everything is a file | Ch 9, 12, 17 | Labs 7, 10 and 14 Part B. Build a private namespace, and compare it with Unix mount tables and with Plan 9 |
-| 5 | The machine interface | Ch 28; Appendix K | Lab 25, with its extras. Then write a filter, like the sample `upper`, directly against the system calls |
-| 6 | Seeing inside | Ch 29, 30 | Lab 26, with its extras, and the bug hunt of section 30.8. Then read how `db` is itself only a user of `/proc` (30.11) |
-| 7, if you like | Shared state in assembly | Sections 17.9, K.2 and K.3 | The race of session 3, and its fix, written in assembly |
+| 1 | A small machine, whole | Ch 1, 9, 29 | Labs 4 and 24, with Lab 24's extras. Then trace the reset sequence in section 9.4 against the boot log |
+| 2 | Banked memory, and what protects a task | Sections 9.2 and 9.3; Appendix F; section 19.8 | Map a task's address space by experiment, through `/proc`'s `mem` and `regs`. Explain what keeps one task out of another's RAM, and what doesn't |
+| 3 | Tasks, scheduling and shared state | Ch 9; sections 19.9 and K.2 | Run the samples `race`, `chorus`, `philo` and `prodcons`, and measure the scheduler's time slice. Read `race`'s source, and explain the lost adds and the mutex that stops them |
+| 4 | Names: everything is a file | Ch 11, 14, 19 | Labs 7, 10 and 14 Part B. Build a private namespace, and compare it with Unix mount tables and with Plan 9 |
+| 5 | The machine interface | Ch 30; Appendix K | Lab 25, with its extras. Then write a filter, like the sample `upper`, directly against the system calls |
+| 6 | Seeing inside | Ch 31, 32 | Lab 26, with its extras, and the bug hunt of section 32.8. Then read how `db` is itself only a user of `/proc` (32.11) |
+| 7, if you like | Shared state in assembly | Sections 19.9, K.2 and K.3 | The race of session 3, and its fix, written in assembly |
 | 8, if you like | The essay | | Each student argues their essay's case in five minutes, and answers questions |
 
 **The order.** Session 3 studies the race in `race`'s source, which is C. Writing it in assembly waits for session
@@ -379,8 +371,7 @@ each a decision with a cost. The source is short enough to find them in.
 * write a program against an operating system's calls, and debug it at the machine level;
 * argue for or against a design decision, from the source.
 
-**Passport:** optional at this level. If you use it: Using 4 and 11; Machine language 1 to 5; Understanding 2, 3,
-4 and 6.
+**Passport:** optional at this level. If you use it: Using 4 and 11; Machine language 1 to 5; Understanding 2 to 5.
 
 | Session | What | How |
 |---|---|---|
@@ -392,8 +383,8 @@ A fair weighting: the lab reports 60%, the essay 40%.
 
 **Materials, for a section of 24:**
 
-* 24 computers with the emulators: the web page, and the terminal emulator (`node hydra-os/sim/run.js`) for its
-  `--pc-dir` and its task display;
+* 24 computers with the emulators: the class's web page (Topic 3), and the terminal emulator (`node
+  hydra-os/sim/run.js`) for its `--pc-dir` and its task display;
 * the repository, for the source: `base/kernel` for the kernel, and `hydra-os/sdk` for the samples' sources;
 * a real Hydra at the front, if you have one;
 * the lab sheets for Labs 4, 7, 10, 14, 24, 25 and 26, and Topic 19's task sheets, printed or as files.
@@ -441,8 +432,8 @@ project give the marks.
 ### A 36-week school year with no build
 
 Take Shape C at two lessons a week for 36 weeks. That's 72 lessons. Run both of Shape C's
-columns, which come to 54. Then add the second language's extras (2), Lab 22 and 23 extras (2), the third
-language's two labs (2), Project 11 (4), and the projects' challenges (up to 5). That's 69, with three lessons
+columns, which come to 54. Then add a second language's two labs, with their extras (4), Lab 23 and its extras (2),
+Project 11 (4), and the projects' challenges (up to 5). That's 69, with three lessons
 spare for what goes wrong.
 
 ### A 12- or 13-week term
@@ -467,11 +458,11 @@ B and its extras, two more projects and four more labs:
 | 3 | Labs 4 and 7 | 14 | Project 1, lesson 3, and its challenge |
 | 4 | Lab 5 and its extras | 15 | Lab 12 and its extras |
 | 5 | Lab 9, and catch-up | 16 | Lab 13 and its extras |
-| 6 | Lab 6 and its extras | 17 | Project 3 |
-| 7 | Project 4 | 18 | Project 3's challenge, or Lab 8 |
-| 8 | Labs 10 and 11 | 19 | Lab 23, in HyBASIC only |
-| 9 | Lab 15, and catch-up | 20 | Catch-up, and the Passport |
-| 10 | Lab 20 and its extras | 21 | The practical, and the quiz |
+| 6 | Lab 20 and its extras | 17 | Project 3 |
+| 7 | Lab 6 and its extras | 18 | Project 3's challenge, or Lab 8 |
+| 8 | Project 4 | 19 | Lab 22 and its extras |
+| 9 | Labs 10 and 11 | 20 | Catch-up, and the Passport |
+| 10 | Lab 15, and catch-up | 21 | The practical, and the quiz |
 | 11 | Lab 20's challenge, and the reading for Lab 21 | 22 | The showcase |
 
 On alternating A and B days, count each class's blocks the same way.
@@ -499,5 +490,5 @@ Shapes A, B and D suit them. The year course doesn't: it's for ages 14 to 18.
   through-hole, so they can solder them all. The adult does the alcohol and the first power-up, so change the
   permission letter in Part Four to say so. Younger students solder as well as sixteen-year-olds after the first
   evening. They need more help *reading* the parts.
-* **Leave out** Chapter 7's detail, the namespaces in the second half of Chapter 9, and the manual's Part Five, unless
+* **Leave out** Chapter 9's detail, the namespaces in the second half of Chapter 11, and the manual's Part Five, unless
   a student asks for them. Some will.

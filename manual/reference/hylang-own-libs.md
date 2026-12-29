@@ -24,7 +24,7 @@ A library, loaded with `(use "gpio")`: the eight pins of the I/O header J27, and
 
 #### Description
 
-The library works through the files of `/dev/gpio` (section 17.2 has the pins, the cautions about what may
+The library works through the files of `/dev/gpio` (section 19.2 has the pins, the cautions about what may
 be connected to them, and the files themselves). Every pin is an input when the Hydra starts, and an input
 with nothing connected reads 1.
 
@@ -47,7 +47,7 @@ its level, or `:in`.
 
 #### See also
 
-Section 17.2; the `dev` library; `sleep`.
+Section 19.2; the `dev` library; `sleep`.
 
 #### Example
 
@@ -94,7 +94,7 @@ A library, loaded with `(use "i2c")`: the I²C bus on the I/O header.
 
 #### Description
 
-The library works through the files of `/dev/i2c` (section 17.3). Each read or write is one transaction on
+The library works through the files of `/dev/i2c` (section 19.3). Each read or write is one transaction on
 the bus. With a register size set, the register's number is sent first, and a read follows it with a
 repeated start, which is what most chips with registers expect.
 
@@ -109,7 +109,7 @@ The settings are the bus's, not the program's: they stay as they are left.
 
 #### See also
 
-Section 17.3; the `gpio` and `dev` libraries.
+Section 19.3; the `gpio` and `dev` libraries.
 
 #### Example
 
@@ -145,7 +145,7 @@ A library, loaded with `(use "spi")`: the sixteen SPI devices.
 
 #### Description
 
-The library works through the files of `/dev/spi` (section 17.4). A device with nothing connected sends back
+The library works through the files of `/dev/spi` (section 19.4). A device with nothing connected sends back
 `$FF`, 255, for every byte.
 
 One program at a time can use a device, and a device that is an SD card the system has started can't be used
@@ -161,7 +161,7 @@ this way at all: the error is `busy`.
 
 #### See also
 
-Section 17.4; section 14.2; the `dev` library.
+Section 19.4; section 16.2; the `dev` library.
 
 #### Example
 
@@ -192,7 +192,7 @@ A library, loaded with `(use "clock")`: setting the clock, and the clock chip.
 #### Description
 
 Reading the clock needs no library: `time`, `date` and `date-parts` are always there. This one writes
-`/dev/time` and reads `/dev/rtc` (section 17.5).
+`/dev/time` and reads `/dev/rtc` (section 19.5).
 
 #### Errors
 
@@ -202,7 +202,7 @@ Reading the clock needs no library: `time`, `date` and `date-parts` are always t
 
 #### See also
 
-`time`, `date`, `seconds-of`; section 17.5.
+`time`, `date`, `seconds-of`; section 19.5.
 
 #### Example
 
@@ -241,7 +241,7 @@ A library, loaded with `(use "disk")`: the disks.
 
 #### Description
 
-The library works through the files of `/dev/sd` (Chapter 14). `df` gives a program the numbers that the `df`
+The library works through the files of `/dev/sd` (Chapter 16). `df` gives a program the numbers that the `df`
 command prints.
 
 #### Errors
@@ -252,7 +252,7 @@ command prints.
 
 #### See also
 
-Chapter 14; the commands `df`, `fsck`, `mkfs` and `label` (Chapter 2 of this book).
+Chapter 16; the commands `df`, `fsck`, `mkfs` and `label` (Chapter 2 of this book).
 
 #### Example
 
@@ -292,7 +292,7 @@ A library, loaded with `(use "proc")`: a look inside any task, and this task's o
 
 #### Description
 
-The library reads the files of `/proc` (section 17.8). With `ps` and `task-info`, which are always there, it
+The library reads the files of `/proc` (section 19.8). With `ps` and `task-info`, which are always there, it
 is what a program needs to watch another: the debugger `db` reads the same files.
 
 The registers and the memory of the kernel's task and of the drivers can't be read.
@@ -307,7 +307,7 @@ The registers and the memory of the kernel's task and of the drivers can't be re
 
 #### See also
 
-`ps`, `task-info`, `pid`, `peek`; section 17.8.
+`ps`, `task-info`, `pid`, `peek`; section 19.8.
 
 #### Example
 
@@ -339,12 +339,12 @@ A library, loaded with `(use "pc")`: is the PC's file server there?
 #### Description
 
 `/pc` is a folder, or a disk image, on the PC at the other end of the serial cable, served by the PC tool
-(section 9.9). Its files are ordinary files: `read-file`, `ls`, `open` and the rest work on them, and need no
+(section 11.9). Its files are ordinary files: `read-file`, `ls`, `open` and the rest work on them, and need no
 library. This one function lets a program find out, before it tries, whether the tool is running.
 
 #### See also
 
-`exists?`, `ls`; section 9.9.
+`exists?`, `ls`; section 11.9.
 
 ## dev library
 
@@ -376,7 +376,7 @@ These are the pieces to use for a device that has no library of its own, and the
 
 #### See also
 
-`sys`, `read-file`, `write-file`; Chapter 12.
+`sys`, `read-file`, `write-file`; Chapter 14.
 
 #### Example
 
@@ -419,7 +419,7 @@ A library, loaded with `(use "cons")`: the console's windows.
 
 #### Description
 
-The library works through the console's files in `/dev` (Chapters 10 and 13). The cut buffer is shared by
+The library works through the console's files in `/dev` (Chapters 12 and 15). The cut buffer is shared by
 all the windows: what one program puts there, <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>Y</kbd> pastes into another.
 
 `raw-on` lasts until `raw-off`: while it is on, the prompt's own line editing is off too, so a program must
@@ -427,7 +427,7 @@ turn it off before it ends. For single keys, `key` is simpler, and looks after t
 
 #### See also
 
-`key`, the `screen` library; the command `new-window` (Chapter 2 of this book); Chapter 10.
+`key`, the `screen` library; the command `new-window` (Chapter 2 of this book); Chapter 12.
 
 #### Example
 
@@ -463,7 +463,7 @@ A library, loaded with `(use "screen")`: the terminal's cursor, colours and clea
 
 #### Description
 
-Each writes one of the terminal's control sequences to standard output (section 13.7 lists them), so they
+Each writes one of the terminal's control sequences to standard output (section 15.7 lists them), so they
 work on the Hydra's console, in any of its windows, and on a PC's terminal alike. They act on the window
 hylang is writing to.
 
@@ -472,7 +472,7 @@ should finish with `(plain)` and `(cursor-on)`.
 
 #### See also
 
-`write`, `key`, the `cons` library; section 13.7.
+`write`, `key`, the `cons` library; section 15.7.
 
 #### Example
 
@@ -526,7 +526,7 @@ A library, loaded with `(use "snd")`: notes and sounds from the YM2151 and, with
 
 #### Description
 
-The library works through the sound driver's files, `/dev/snd` and `/dev/sndctl` (Chapter 15 describes the
+The library works through the sound driver's files, `/dev/snd` and `/dev/sndctl` (Chapter 17 describes the
 driver, its channels, the patches and MML). Each function gives `NIL` unless the table says otherwise.
 
 A note sounds until it is ended: `snd-note`, a `sleep`, and `snd-off` make one note of a chosen length.
@@ -545,7 +545,7 @@ A channel a program has claimed is its own until it is released or the program e
 
 #### See also
 
-Chapter 15; section 22.6; the command `play` (Chapter 2 of this book).
+Chapter 17; section 24.6; the command `play` (Chapter 2 of this book).
 
 #### Example
 
@@ -613,7 +613,7 @@ sprites and mouse.
 
 #### Description
 
-The library works through the video driver's files in `/dev/vid` (Chapter 16), and needs a Vera X card; the
+The library works through the video driver's files in `/dev/vid` (Chapter 18), and needs a Vera X card; the
 emulator has one when it is started with `--vera`. Each function gives `NIL` unless it says otherwise.
 
 The bitmap lies under the console's text, so the prompt, and whatever a program prints, stay on the screen
@@ -634,7 +634,7 @@ drawing.
 
 #### See also
 
-Chapter 16; section 22.7; the `screen` and `cons` libraries.
+Chapter 18; section 24.7; the `screen` and `cons` libraries.
 
 #### Example
 

@@ -1,7 +1,7 @@
 # Lab 19. hylang: Lists, Decisions and Programs
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 18. Manual: Chapter 21, sections 21.6 to 21.16.
-> You need a Hydra.
+> **THIS LAB:** An extra, for anyone who wants a second language. One lesson, and a second for the extra steps, after
+> Lab 18. Manual: Chapter 23, sections 23.6 to 23.16. You need a Hydra.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -109,7 +109,7 @@ hylang> (hash-keys pet)
 
 <div class="write"></div>
 
-5. ✎ **Extra.** In the FizzBuzz program in section 21.16, the function `fizz` *gives* a value, and doesn't print
+5. ✎ **Extra.** In the FizzBuzz program in section 23.16, the function `fizz` *gives* a value, and doesn't print
    anything. Why is that the better way?
 
 <div class="write l2"></div>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // wordref.js - the Technical Reference's chapter of HyForth's words: an entry for every word the manual's tables list
-// (Appendix A, and Chapter 20's: each row a word or a family of words, its stack picture and what it does), in
+// (Appendix A, and Chapter 22's: each row a word or a family of words, its stack picture and what it does), in
 // alphabetical order, each with the word set or library it belongs to.  An entry written by hand
 // (manual/reference/forth-own.md: "## words" and what follows, to the next "## ") takes the place of the one made
 // here for the same first word, or adds one; the chapter's own start is that file's text before its first "## ".
@@ -45,9 +45,9 @@ function tables(file, libOf) {
 }
 tables('manual/app-a-forth.md', h => { const m = /\(`([^`]+)`\)/.exec(h); return m ? m[1] : /^The core/.test(h.replace(/^A\.\d+ /, '')) ? '' : null; });
 const CH20 = { 'Running commands': 'hydra', 'Waiting for several things': 'events', 'Files': 'file', 'The terminal': 'facility', 'The devices': null, 'Sound': 'sound', 'The screen': 'video', 'Numbers': 'numbers' };
-tables('manual/20-forth-hydra.md', h => { const k = Object.keys(CH20).find(k => h.startsWith(k)); return k ? CH20[k] : null; });
+tables('manual/22-forth-hydra.md', h => { const k = Object.keys(CH20).find(k => h.startsWith(k)); return k ? CH20[k] : null; });
 
-// One entry a first word: Appendix A's row, or Chapter 20's if it says more (a stack picture where the other has none)
+// One entry a first word: Appendix A's row, or Chapter 22's if it says more (a stack picture where the other has none)
 const by = new Map();
 for (const r of rows) {
   const k = r.words[0];

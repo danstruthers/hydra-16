@@ -287,7 +287,7 @@ const HYHYDRA_G = [
 // Ctrl-C as one, asked for: while the program waits, and during a loop, where the first waits for run-events and a second is the ordinary
 // error; not asked for, the ordinary error; the program's own note.  Then the tick count's turns: past what (ticks) can say (15 bits) and
 // past the count's own low 16, a sleep-until and timers over each; and a timer due while nothing looked, 200 s on (its two lines 100 s
-// each: a sleeper's wake time is within 16 bits)
+// each: a sleeper's wake time is within 16 bits), and one 500 s on, more than the 16 bits' turn: neither sooner nor later
 const HYEVENTS_LINES = [
   ['(use "events")', '', 'NIL'],
   ['(fun {hy-loop n} {if (zero? n) :done (hy-loop (- n 1))})', '', 'NIL'],
@@ -334,6 +334,14 @@ const HYEVENTS_LINES = [
   ['(after 200 (fn {} {print :long}))', '', null],
   ['(list 1)', '', '{1}', '', 118800],
   ['(run-events 1)', ':long\n', 'NIL', '', 138900],
+  ['(do (after 500 (fn {} {print :far})) (after 700 (fn {} {print :further})) NIL)', '', 'NIL', '', 139500],
+  ['(list 2)', '', '{2}', '', 169500],
+  ['(list 3)', '', '{3}', '', 199500],
+  ['(list 4)', '', '{4}', '', 229500],
+  ['(run-events 0.5)', '', 'NIL', '', 237500],
+  ['(list 5)', '', '{5}', '', 238000],
+  ['(run-events 1 )', ':far\n', 'NIL', '', 240100],
+  ['(run-events  1)', '', 'NIL', '', 260000],
 ];
 // hyscopes' lines at the prompt, after its script (docs/design/plans/SCOPES.md): [what's typed, its value, 1: Ctrl-C while it
 // runs].  What's typed is the program's, whatever a scope's code came to: an error deep in one, Ctrl-C
@@ -635,6 +643,12 @@ module.exports = {
       start(m) { ticksAt(m, HYEVENTS_LINES.filter(l => l[4]).map(l => [l[0], l[4]])); },
       expect: ['54 checks, 0 failed\nstatus\n%',
         ...HYEVENTS_LINES.filter(l => l[2] !== null).map(l => 'hylang> ' + l[0] + '\n' + l[1] + '=> ' + l[2] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hycalls', what: 'compiled hylang calling what it calls itself since the events went native (docs/design/plans/EVENTNATIVE.md), not through the evaluator: built-ins with values of their own already, and those of the second table; as many values as they take, fewer, more, an error among them, in tail position, 200 deep, each compiled and not: what the evaluator\'s calls gave, line for line (hycalls.txt), and the errors\' texts too',
+      init: 't_rc', cycles: 600e6,
+      get machine() { return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hycalls.hl\r\u0101echo end\r' }; },
+      get expect() { return [fs.readFileSync(path.join(__dirname, '..', 'hyhydra', 'hycalls.txt'), 'utf8')]; },
     },
     {
       name: 'hyprompt', what: 'a run stopped part-way in hylang, and gone on with (docs/design/plans/EVENTS.md, step 6): hyprompt.hl as a script (danlang\'s checks of prompt and pause: a rest called, again, never, in every form; map\'s and filter\'s lists made twice, a run deep in the banks, compiled functions round a prompt, what can\'t be stopped in), hywait.hl (start, await, await-any, nap: danlang\'s checks, a command\'s output, notes, tables), and at the prompt: a rest kept from line to line, keys and Ctrl-C waited for, Ctrl-C in a prompt',

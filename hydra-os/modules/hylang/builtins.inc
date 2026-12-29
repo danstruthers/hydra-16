@@ -53,8 +53,8 @@ BIN_DO          = BI_N
             BI          "do", 0, ANY, BF_SPECIAL, sf_do
 BIN_FEXPR       = BI_N
             BI          "fexpr", 2, 2, B3, bi_fexpr
-            BI          "events.for", 2, 2, B2, bl_evfor    ; (The events' library's own, /lib/hylang/events.hl: lists.inc)
-            BI          "events.put", 2, 2, B2, bl_evput
+            BI          "events.next", 2, 2, B2, bl_ennext  ; (The events' library's own, /lib/hylang/events.hl: events.inc;
+            BI          "events.signal", 3, 5, B2, bl_ensignal      ;   the others are in the second table)
 BIN_LIST        = BI_N
             BI          "list", 0, ANY, B2, bl_list
             BI          "head", 1, 1, B2, bl_head
@@ -151,8 +151,8 @@ BIN_CHARCODE    = BI_N
             BI          "complex", 2, 2, B3, bi_complex
             BI          "to-str", 1, 2, B2, bo_to_str
             BI          "repr", 1, 1, BF_ERRORS | B2, bo_repr
-            BI          "to-sym", 1, 1, B2, bo_to_sym
-            BI          "to-atom", 1, 1, B2, bo_to_atom
+            BI          "to-sym", 1, 1, B8, bo_to_sym
+            BI          "to-atom", 1, 1, B8, bo_to_atom
             BI          "fib", 1, 1, B3, bi_fib
             BI          "defined?", 0, 1, BF_SPECIAL, sf_defined
             BI          "type-of", 1, 1, BF_ERRORS | B3, bi_type_of
@@ -366,8 +366,14 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "free", 0, 0, B5, bi_free           ; (Moved from the first table: quot, rem, div, mod)
             BI          "mods", 0, 0, B5, bi_mods
             BI          "ps", 0, 0, B5, bi_ps
-            BI          "gensym", 0, 1, B2, bo_gensym           ; (Moved from the first table, for the events')
+            BI          "gensym", 0, 1, B8, bo_gensym           ; (Moved from the first table, for the events')
             BI          "banks", 0, 0, B5, bi_banks
+            BI          "events.run", 2, 4, B2, bl_enrun    ; (The events' library's own, too)
+            BI          "events.with", 4, 4, B2, bl_enwith
+            BI          "events.without", 4, 4, B2, bl_enwithout
+            BI          "events.time", 5, 7, B2, bl_entime
+            BI          "events.get", 2, 2, B2, bl_enget
+            BI          "events.set", 3, 3, B2, bl_enset
             BI          "freeze", 1, 1, B8, bi_freeze           ; (Values as text, and back: freeze.inc)
             BI          "thaw", 1, 2, B8, bi_thaw
             BI          "seal", 2, 2, B8, bi_seal               ; (Text sealed with a key: seal.inc)

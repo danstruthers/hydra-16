@@ -19,14 +19,14 @@ Hydra said, and what that shows. Mark it on four rows:
 
 ## Session 1: the reset sequence
 
-**The task.** Section 7.4 describes the start in eight steps. Read the boot log (`cat /dev/kmesg`, or the terminal
+**The task.** Section 9.4 describes the start in eight steps. Read the boot log (`cat /dev/kmesg`, or the terminal
 emulator started with `--boot`). Match each line of the log to its step, and find the code that does each step.
 
-**Notes.** This session is for seeing a whole system start, in one session. The log is in section 7.4 already, so
+**Notes.** This session is for seeing a whole system start, in one session. The log is in section 9.4 already, so
 the work is in the matching, and in the source. The kernel's start is in `base/kernel/reset.s`, and `init`'s is in
 `hydra-os/modules/init/init.s`.
 
-**The answer.** A good report has a table of the eight steps of section 7.4. Each step has its lines from the log
+**The answer.** A good report has a table of the eight steps of section 9.4. Each step has its lines from the log
 and the file that does it.
 
 - Steps 1 to 6 are the kernel's. They are the reset, every task made ready, the self test (the `POST` and `RAM`
@@ -42,8 +42,8 @@ The best reports notice which steps print nothing, and say how they know the ste
 64K it sees, showing which parts are its own, which are windows onto banks, and which are the system's. Then
 explain what keeps one task out of another's RAM, and what doesn't.
 
-**Notes.** The reading is sections 7.2, 7.3 and 17.8, and Appendix F. `xd` has no offset. So a student who wants
-one address reads the whole of `mem` into a file and looks there, or uses `db` (Chapter 30). Expect the second
+**Notes.** The reading is sections 9.2, 9.3 and 19.8, and Appendix F. `xd` has no offset. So a student who wants
+one address reads the whole of `mem` into a file and looks there, or uses `db` (Chapter 32). Expect the second
 half of the question to divide the class. It's the most important thing this session teaches.
 
 **The answer.** For example:
@@ -51,11 +51,11 @@ half of the question to divide the class. It's the most important thing this ses
 ```session
 /> sleep 60 &
 /> cat /proc/3/status
-sleep sleep 1 2 3
+sleep sleep 1 5 3
 /> cat /proc/3/regs
 PC=F672 A=06 X=3F Y=03 S=F9 P=34 W=01 U=00 RAM=00 ROM=00
 /> xd /proc/3/mem | head -3
-0000000  00 00 00 3c e0 2e 00 00 00 00 ce da 38 d8 bd 9b  ...<........8...
+0000000  00 00 00 3c e0 2e 00 00 50 03 ce da 38 d8 bd 9b  ...<....P...8...
 0000010  03 d8 3e 86 e0 c7 b1 8f a3 0d e3 8f fe bc 2a fe  ..>...........*.
 0000020  ef ee 50 03 00 00 00 00 00 00 00 00 00 00 00 00  ..P.............
 ```
@@ -91,14 +91,14 @@ say so, and suggest a protection bit for a later Hydra.
 
 **The task.** Measure how long the scheduler lets a task run before it gives another task a turn.
 
-**Notes.** Section 7.3 says there are 200 ticks a second, and that the scheduler decides at each one. The task is
-to show it by experiment. One way is a loop in HyForth that reads the tick count over and over, and counts the
-times it jumps by more than one. A jump means another task ran in between. Run it alone, then with one and then two
-busy programs beside it.
+**Notes.** Section 9.3 says there are 200 ticks a second, and that the scheduler decides at each one. The task is to
+show it by experiment. One way is a loop that reads the tick count over and over, and counts the times it jumps by
+more than one. A jump means another task ran in between. Run it alone, then with one and then two busy programs beside
+it.
 
 **The answer.** For example:
 
-<!-- session --cycles 12000
+<!-- session --cycles 12000 --class none
 -->
 
 ```session
@@ -162,7 +162,7 @@ comparison.
 **The task.** Show that each task has a namespace of its own. Give a program a namespace that no other task sees.
 Compare HydraOS's way with a Unix system's mount table, and with Plan 9's.
 
-**Notes.** Sections 9.5 and 9.8 are the reading. Lab 7's step with `bind` is the start. The neat experiment starts
+**Notes.** Sections 11.5 and 11.8 are the reading. Lab 7's step with `bind` is the start. The neat experiment starts
 a program first, then changes the shell's namespace, and then looks at both.
 
 **The answer.** For example:
@@ -191,8 +191,8 @@ mount '#P' /grid grid
 
 `sleep`, in task 3, started with a copy of the shell's namespace. The `bind` after it changed only the shell's copy,
 so task 3 doesn't have `/mnt`. To give a program a namespace of its own, change the namespace of the task that
-starts it. Type `rc`, bind in rc, and run the program from there. The program gets rc's copy, and HyForth's is
-untouched, as section 9.5 shows. A program started with `SPAWN_NEWNS` (Appendix K) gets the standard namespace
+starts it. Type `rc`, bind in rc, and run the program from there. The program gets rc's copy, and the shell's is
+untouched, as section 11.5 shows. A program started with `SPAWN_NEWNS` (Appendix K) gets the standard namespace
 instead of a copy.
 
 For the comparison, a traditional Unix system has one mount table, which every process shares, and changing it
@@ -204,10 +204,10 @@ that disagree about what a name means.
 ## Session 5: a filter, by the system calls alone
 
 **The task.** Write a filter in assembly. A filter is a program that reads its standard input, changes it, and
-writes its standard output. Use the system calls directly (section 28.13), not the SDK's `toollib` that the sample
+writes its standard output. Use the system calls directly (section 30.13), not the SDK's `toollib` that the sample
 `upper` uses.
 
-**Notes.** `show.s` (section 28.14) is nearly there. It reads a file in pieces of 256 bytes. A filter reads fd 0
+**Notes.** `show.s` (section 30.14) is nearly there. It reads a file in pieces of 256 bytes. A filter reads fd 0
 instead of a file it opened. Watch for the piece of exactly 256 bytes. Its count's low byte is 0, and a loop that
 counts with Y must allow for that.
 
@@ -288,13 +288,13 @@ The top band also says what happens on an error. Here the program ends with code
 
 ## Session 6: seeing inside
 
-**The task.** Do Lab 26, and the bug hunt of section 30.8. Then explain how `db` stops, steps and changes another
+**The task.** Do Lab 26, and the bug hunt of section 32.8. Then explain how `db` stops, steps and changes another
 program, using only files.
 
-**Notes.** Lab 26's answers are in Topic 14. The bug hunt's answer is in section 30.8 itself, so mark the method.
+**Notes.** Lab 26's answers are in Topic 14. The bug hunt's answer is in section 32.8 itself, so mark the method.
 Look at where the student looked, and why.
 
-**The answer.** Section 30.11 has it. `db` writes `stop`, `start`, `step`, `next`, `break` and `nobreak` to the
+**The answer.** Section 32.11 has it. `db` writes `stop`, `start`, `step`, `next`, `break` and `nobreak` to the
 task's `/proc/N/ctl`, and reads and writes its memory through `/proc/N/mem`. A task being debugged stops at a `BRK`
 instead of ending, which is how breakpoints work. So `db` has no special powers, and any program could do what it
 does. A good report notices what that means for safety, after session 2. The same files would let any program
@@ -313,7 +313,7 @@ call for call. The calls are in Appendix K:
 - `SPAWN` and `WAIT` for the workers.
 
 The hardest part is telling each worker the segment's and the lock's numbers. The simplest way is as arguments, as
-`race.c` does. Section 28.15 shows how to reach a RAM bank at $8000.
+`race.c` does. Section 30.15 shows how to reach a RAM bank at $8000.
 
 **The answer.** There's no single listing to compare with, so mark it against `race.c`. A working answer has:
 

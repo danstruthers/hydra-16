@@ -519,8 +519,19 @@ profile.bas
 /> cd /ram
 ```
 
-A name in both is BASIC's (`sleep`, `clear`, `if`, `for`): `%` before a line makes it rc's whatever it is.  `cd`, `bind`,
-`mount`, `unmount` and `newns` are the shell's own, as an rc line can't change BASIC's directory or namespace (but a `cd`
+A name in both is BASIC's (`clear`, `if`, `for`), but for seven, which are rc's when what follows can't be the statement's:
+
+| The word | rc's |
+| :--- | :--- |
+| `as` | Always (but `as = 5`) |
+| `mkdir`, `rmdir`, `kill`, `play` | Unless a string's expression follows: `"`, `(`, or a name with `$`, `(` or (`play`'s channel) `,` after it |
+| `edit` | With a `.`, `/`, `-`, `~` or `$` in its word: more than a label |
+| All but `as`, so `sleep` too | With an rc sign outside quotes (a pipe, `;`, `<` or `>`), or ` &` at the end, before any `:` or `'` |
+
+A keyword with `-` and a letter straight after it is a command's name (`new-window`; but `print-x` prints -x).  `%` before a
+line makes it rc's whatever it is.
+
+`cd`, `bind`, `mount`, `unmount` and `newns` are the shell's own, as an rc line can't change BASIC's directory or namespace (but a `cd`
 in a longer one, `cd /ram; ls`, is BASIC's too, once the line's done);
 `exit` ends it; a line ending in `&` runs in the background.  The prompt is the current directory.  `basic -l`
 runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk's in the ROM's place).

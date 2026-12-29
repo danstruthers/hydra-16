@@ -19,4 +19,4 @@ DATA 4
 DATA "What chip is the Hydra's processor?", "65C02"
 DATA "How many tasks can a Hydra run at once?", "16"
 DATA "CTRL and which key stops a program?", "C"
-DATA "What is the Hydra's shell called?", "HyForth"
+DATA "What is your Hydra's shell called?", "HyBASIC"

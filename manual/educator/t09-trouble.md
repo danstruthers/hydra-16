@@ -1,7 +1,7 @@
 # Topic 9. When Things Go Wrong in Class
 
 Things that will happen with thirty students and thirty Hydras, and what to do about each, quickly. Hardware
-faults in a board you've built are in the manual's section 5.7 and in Topic 6. This topic is about the lesson.
+faults in a board you've built are in the manual's section 6.7 and in Topic 6. This topic is about the lesson.
 
 ## The emulator
 
@@ -23,20 +23,21 @@ faults in a board you've built are in the manual's section 5.7 and in Topic 6. T
 
 | What a student says | What's happened | What to do |
 |---|---|---|
-| "Nothing I type does anything" | A program is running and waiting. Or they're inside a quote, or a HyForth definition, with a tab for a prompt and no `/>` | Try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, then `;`, and last a reset |
+| "Nothing I type does anything" | A program is running and waiting. Or their line started with a number, so HyBASIC kept it as part of a program | Try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, and last a reset. If there's a prompt, type `LIST`, and then `NEW` |
 | "It says not found" | A misspelling or a capital, or the file is in another directory | "Read me what you typed." Then `ls`, to see what *is* there |
-| "My prompt looks different" | They're in rc (`%`), HyBASIC (`>`), hylang, `ed` (`*`) or `db` | Card 1's table: each prompt, and how to leave |
-| "It printed a question mark" | HyForth doesn't know a word: usually a missing space | Look for two things run together: `3+`, `."Hello` |
+| "My prompt looks different" | They're in rc (`%`), a second HyBASIC (`>`), `ed` (`*`) or `db` | Card 1's table: each prompt, and how to leave |
+| "`PRINT` doesn't work", and it printed a question mark | The shell is HyForth, not HyBASIC. The Hydra started without the class's card, or the wrong emulator page is open | Type `basic -l`. Then put the class's card in and reset, or open `hydra-16-hybasic.html` (Topic 3) |
+| "`PRINT` says not found" | It's misspelled, so the shell took the line for a command | Read the first word aloud, letter by letter |
 | "My file has gone back to an old version" | On a shared Hydra, both seats had it open, and the other one saved last. Or the weekly copy was put back over it | Look in last week's copy, on the PC. Then the rule: change files in your own directory, and one person at a time in `team` |
 | "My file isn't in `/ram`" | On a shared Hydra, it was made at the other seat, which has a `/ram` of its own | Go back to that seat, and copy it to the student's own directory |
 | "It stopped by itself" | On a shared Hydra, the other seat used `kill` or `slay`, or pressed reset | The rule: say it before you do it |
 | "My program has gone" | It was in `/ram` when the Hydra was reset, or only in HyBASIC's memory and never saved | Sympathy, and then the rule: their own directory, on the SD card |
 | "`edit` won't let me out" | <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't leave the editor, on purpose | <kbd>CTRL</kbd>-<kbd>X</kbd>, then <kbd>Y</kbd> or <kbd>N</kbd> |
 | "The screen is a mess" | A program printed binary, or two tasks wrote at once | <kbd>CTRL</kbd>-<kbd>L</kbd> redraws the editor. Otherwise open a new window (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>), or reset. A reset cures everything |
-| "It says `no free task`" | All sixteen tasks are in use, by a pipeline of seven programs or more (section 8.7) or by programs left running in other windows | `ps` shows them. Use fewer programs in the line, or end what's still running with `kill` |
-| "It says `duplicate definition`" | A HyBASIC program with two `SUB`s or `FUNCTION`s of one name (section 23.13) | `LIST`, find the two, and rename one |
-| "It says `needs a newer ROM's C library`" | The SD card is newer than the Hydra's ROM chips. Some of its sample programs use code that's in the ROMs (section 28.16) | Use the card that came with those ROMs, or program the ROMs that came with the card |
-| "I pasted my program and bits of it are missing" | The terminal program's flow control isn't XON/XOFF, so it didn't wait when the Hydra asked (sections 5.2 and 13.6) | Set it to XON/XOFF. Or paste a screenful at a time, or bring the file over with `/pc` |
+| "It says `no free task`" | All sixteen tasks are in use, by a pipeline of seven programs or more (section 10.7) or by programs left running in other windows | `ps` shows them. Use fewer programs in the line, or end what's still running with `kill` |
+| "It says `duplicate definition`" | A HyBASIC program with two `SUB`s or `FUNCTION`s of one name (section 25.13) | `LIST`, find the two, and rename one |
+| "It says `needs a newer ROM's C library`" | The SD card is newer than the Hydra's ROM chips. Some of its sample programs use code that's in the ROMs (section 30.16) | Use the card that came with those ROMs, or program the ROMs that came with the card |
+| "I pasted my program and bits of it are missing" | The terminal program's flow control isn't XON/XOFF, so it didn't wait when the Hydra asked (sections 6.2 and 15.6) | Set it to XON/XOFF. Or paste a screenful at a time, or bring the file over with `/pc` |
 | "The date is wrong" | The Hydra's clock was never set, so it's the year 2000 | `echo` the date into `/dev/time` (Lab 14), or ignore it |
 | "It's stuck for ever" | A loop that doesn't end | <kbd>CTRL</kbd>-<kbd>C</kbd>. Then ask them which line was supposed to stop it |
 
@@ -44,12 +45,12 @@ faults in a board you've built are in the manual's section 5.7 and in Topic 6. T
 
 | What happens | What to do |
 |---|---|
-| Nothing on the terminal after the power goes on | Check the port, and 9600 baud. Then press reset. Then follow the manual's section 5.7 from the top |
+| Nothing on the terminal after the power goes on | Check the port, and 9600 baud. Then press reset. Then follow the manual's section 6.7 from the top |
 | Nonsense on the terminal | The baud rate. Someone changed `/dev/serctl` last lesson, and the terminal program remembers the old speed. The Hydra always starts at 9600 |
 | The date goes back to 2000 at every switch-on | The CR2032 cell in BT1 is missing, flat, or upside down. Its + side goes up. Then set the clock again (Lab 14) |
 | It was working, and now it resets by itself | Something on the I/O header is shorting the supply, or a chip has worked loose. Unplug whatever was added last |
-| `/sd/0` isn't there | The card isn't pushed in, or the module's wires have come off J18. Or it's a new card with no HydraFS (section 14.2) |
-| The SD card "lost" a file | The power went off while a program was writing. Run `fsck 0` to check, and `fsck -f 0` to repair (section 14.6). Teach the class to leave the editor before switching off |
+| `/sd/0` isn't there | The card isn't pushed in, or the module's wires have come off J18. Or it's a new card with no HydraFS (section 16.2) |
+| The SD card "lost" a file | The power went off while a program was writing. Run `fsck 0` to check, and `fsck -f 0` to repair (section 16.6). Teach the class to leave the editor before switching off |
 | A student has changed something and now it won't start | The settings live on the SD card, in `/sd/0/lib`. Take the card out, and the Hydra starts from its ROM. Then fix the file from another Hydra, or from the PC with `hydrafs.js` |
 
 ## The lesson itself

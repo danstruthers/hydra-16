@@ -2,7 +2,7 @@
 
 ## Lab 10. Devices Are Files
 
-**1.** Any four, matched to their drivers by the table in section 12.3. For example:
+**1.** Any four, matched to their drivers by the table in section 14.3. For example:
 
 | Names in `/dev` | Whose they are |
 |---|---|
@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13020 KB of 16380 KB
+free 14476 KB of 16380 KB
 /> cat /dev/time
 2026-10-12 09:41:23
 ```
@@ -69,11 +69,16 @@ normal. Without it, everything printed afterwards stays blue, including the prom
 | Bright green text | `ESC [92m` |
 | Reversed text | `ESC [7m` |
 
-**7.** Here it is, with the `esc` from step 5. The middle of an 80 by 24 screen is near row 12, column 34:
+**7.** Here's one, for an 80 by 24 screen, whose middle is near row 12, column 34:
 
 ```text
-: banner ( -- ) esc ." [2J" esc ." [12;34H" esc ." [1;33;44m  Sam  " esc ." [0m" cr ;
+' banner.bas - my name, in yellow on blue
+E$ = CHR$(27)
+PRINT E$; "[2J"; E$; "[12;34H";
+PRINT E$; "[1;33;44m  Sam  "; E$; "[0m"
 ```
+
+HyBASIC has statements that send the same sequences: `CLS`, `LOCATE` and `COLOR`. Lab 22 uses them.
 
 **Questions.**
 
@@ -93,11 +98,12 @@ line-drawing characters and `ESC (B` switches back. In between, `l` `q` `k` draw
 (│), and `m` `q` `j` draw the bottom (└─┘):
 
 ```text
-: line ( n -- ) 0 do [char] q emit loop ;
-: boxed ( -- ) esc ." [2J" esc ." (0"
-  esc ." [11;32H" [char] l emit 7 line [char] k emit
-  esc ." [12;32H" [char] x emit esc ." (B" esc ." [5;1;33;44m  Sam  " esc ." [0m" esc ." (0" [char] x emit
-  esc ." [13;32H" [char] m emit 7 line [char] j emit esc ." (B" cr ;
+E$ = CHR$(27)
+BAR$ = STRING$(7, "q")
+PRINT E$; "[2J"; E$; "(0";
+PRINT E$; "[11;32H"; "l"; BAR$; "k";
+PRINT E$; "[12;32H"; "x"; E$; "(B"; E$; "[5;1;33;44m  Sam  "; E$; "[0m"; E$; "(0"; "x";
+PRINT E$; "[13;32H"; "m"; BAR$; "j"; E$; "(B"
 ```
 
 ## Lab 11. Disks
@@ -114,12 +120,12 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13020 KB of 16380 KB
+free 14476 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1376
-free 10 KB of 735 KB
+free 14 KB of 735 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -153,8 +159,8 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      10 KB       ROM
+0     sdhc   16380 KB    14476 KB    HYDRA-16
+x     rom    735 KB      14 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -162,8 +168,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13016 KB    HYDRA-16
-x     rom    735 KB      10 KB       ROM
+0     sdhc   16380 KB    14472 KB    HYDRA-16
+x     rom    735 KB      14 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -182,13 +188,13 @@ segment 15
 
 ```session
 /> du /sd/0/sample
-199     /sd/0/sample/as/lib
-216     /sd/0/sample/as
-98      /sd/0/sample/c
+200     /sd/0/sample/as/lib
+217     /sd/0/sample/as
+78      /sd/0/sample/c
 16      /sd/0/sample/events
-51      /sd/0/sample/hylang/lib
-51      /sd/0/sample/hylang
-388     /sd/0/sample
+46      /sd/0/sample/hylang/lib
+46      /sd/0/sample/hylang
+364     /sd/0/sample
 /> du /rom/bin
 293     /rom/bin
 ```
@@ -223,8 +229,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> echo start 16 >/dev/sd/s/ctl
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      10 KB       ROM
+0     sdhc   16380 KB    14476 KB    HYDRA-16
+x     rom    735 KB      14 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -249,7 +255,7 @@ shared  1024 KB, 128 KB in segments (1), 896 KB free
 Students who count only the white keys guess 61 for the D and 67 for the C above. The numbers go up a semitone at
 a time, black keys too, so an octave is twelve.
 
-**3.** Any five. Section 15.4 has the list. The numbers are General MIDI's, counted from 0.
+**3.** Any five. Section 17.4 has the list. The numbers are General MIDI's, counted from 0.
 
 **4.** `o4` chooses octave 4, where `c` is middle C. `l8` makes notes eighth notes unless they say otherwise. `>`
 goes up an octave, so the last `c` is the C above. The third line played three notes together, C, E and G, one on
@@ -315,7 +321,7 @@ For example, `mode 80x60` is the size of the text, and `bitmap off` says there's
 
 **3.** A blue circle in the middle of the screen, inside a green box, with a yellow line across the box from its
 top left corner to its bottom right. The line passes through the circle's centre, (160, 110). Pen 12 is bright
-blue, 10 bright green and 11 bright yellow. The manual's section 16.4 has the colours, and its Figure 16-2 shows
+blue, 10 bright green and 11 bright yellow. The manual's section 18.4 has the colours, and its Figure 18-2 shows
 the same shapes and a few more. Look for labels on the sketch: `circle`, `box` and `line`, each by its shape.
 
 The line starts at the box's top left. Students who know graphs from mathematics guess the bottom left, because
@@ -337,9 +343,8 @@ pen 11
 disc 190 145 10
 ```
 
-**6.** `d` is a function, and `$*` is all the words after it. So each line of the script sends its own command to `draw`,
-exactly as the `echo`s did when they were typed one at a time. `draw` takes one command each time it's written to. So
-sending it a whole file with `cat` doesn't work. It says `too big`, or does only the first line.
+**6.** Each `PRINT #1` writes one line of text to `draw`, exactly as the `echo`s did when they were typed one at a time.
+The driver can't tell the difference. The file is opened once and stays open, so it's quicker than nine `echo`s too.
 
 **Questions.**
 
@@ -351,16 +356,18 @@ sending it a whole file with `cat` doesn't work. It says `too big`, or does only
 5. A drawing that's text can be kept in a file, changed with the editor, made by a script or by a program in
    any language, and sent from somewhere else. None of that needs a drawing program to exist.
 
-**Challenge.** Here is one way. `calc`'s sum is quoted, to keep the `*` from the shell.
+**Challenge.** Here is one way. `STR$` puts a space in front of each number, which is just what the commands need.
 
 ```text
-#!/bin/rc
-echo bitmap 320 8 >/dev/vid/ctl
-echo clear 0 >/dev/vid/draw
-for(i in 1 2 3 4 5 6 7 8 9 10) {
-	echo pen $i >/dev/vid/draw
-	echo circle 160 120 `{calc $i '*' 10} >/dev/vid/draw
-}
+' rings.bas - ten circles, each bigger than the last
+SHELL "echo bitmap 320 8 >/dev/vid/ctl"
+OPEN "/dev/vid/draw" FOR OUTPUT AS #1
+PRINT #1, "clear 0"
+FOR I = 1 TO 10
+  PRINT #1, "pen" + STR$(I)
+  PRINT #1, "circle 160 120" + STR$(I * 10)
+NEXT I
+CLOSE #1
 ```
 
 ## Lab 14. Pins, and the System's Own Files
@@ -396,26 +403,24 @@ shorter leg, and goes to pin 5 (PA2).
 pin, so the pin has to be low. It's wired this way round because a VIA pin can take in much more current than it
 can give out.
 
-**5.** <kbd>CTRL</kbd>-<kbd>C</kbd> stops it. A smaller number after each `sleep` makes it faster.
+**5.** <kbd>CTRL</kbd>-<kbd>C</kbd> stops it. A smaller number after each `SLEEP` makes it faster. It can be less than
+1, such as `SLEEP 0.2`.
 
 **6.** On the manual's Hydra:
 
 ```session
 /> cat /proc/1/status
-forth call - 46 1
+basic wait - 24 1
 /> cat /proc/1/fd
 /
-0 rw #c 91 #c/cons
-1 rw #c 91 #c/cons
-2 rw #c 91 #c/cons
-3 r #p 0 /proc/1/fd
+0 rw #c 98 #c/cons
+1 rw #c 98 #c/cons
+2 rw #c 98 #c/cons
 ```
 
 `status` gives the task's name, its state, its parent, the processor time it's had in ticks, and its note group.
 `fd` starts with the task's current directory, and then lists its open files. For a shell, files 0, 1 and 2 are
-the window's keyboard and screen. File 3 is `/proc/1/fd` itself. That's because `cat` runs inside the shell's own
-task (the manual's section 7.5), so the file it's reading is open there while it reads. The state is `call`
-because `cat` is asking a driver for that file at that moment.
+the window's keyboard and screen. The state is `wait`, because the shell is waiting for `cat` to end.
 
 **7.**
 
@@ -423,9 +428,9 @@ because `cat` is asking a driver for that file at that moment.
 /> ls /env
 window
 console
-task
-path
 prompt
+path
+task
 prog
 /> cat /env/path
 ./bin/>
@@ -442,7 +447,7 @@ tomorrow.
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time
 /> date
-2026-10-12 09:41:00
+2026-10-12 09:41:01
 /> cat /dev/rtc
 running
 ```
@@ -463,24 +468,31 @@ running
 **Challenge.** Here is one way:
 
 ```text
-% echo out 2 >/dev/gpio/ctl; echo in 3 >/dev/gpio/ctl
-% while(~ 1 1) { if(~ `{cat /dev/gpio/3} 0) echo 0 >/dev/gpio/2; if not echo 1 >/dev/gpio/2 }
+SHELL "echo out 2 >/dev/gpio/ctl; echo in 3 >/dev/gpio/ctl"
+DO
+  IF SHELL$("cat /dev/gpio/3") = "0" THEN L$ = "0" ELSE L$ = "1"
+  SHELL "echo " + L$ + " >/dev/gpio/2"
+LOOP
 ```
 
-Without a real Hydra, do the task names instead:
+It starts two commands for each look at the button, so it takes a moment to notice. Writing the pins' files with
+`OPEN` and `PRINT #`, as Project 6 does, is quicker.
+
+Without a real Hydra, do the task names instead. A task number that isn't in use has no directory, so its error
+message is thrown away:
 
 ```session
-% for(t in /proc/*) cat $t/status
-kernel ready - 3729 0
-forth wait - 45 1
-cons sleep - 76 10
-cons event - 30 11
-vid idle - 44 12
+/> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
+kernel ready - 3722 0
+basic wait - 30 1
+basic event - 19 2
+rc call 1 3 1
+cons sleep - 84 10
+cons event - 66 11
+vid idle - 36 12
 snd idle - 4 13
-kdev ready - 42 14
-storage idle - 331 15
-forth event - 45 2
-rc call 1 22 1
+kdev ready - 47 14
+storage idle - 367 15
 ```
 
 ## Lab 15. Numbers and Bases
@@ -559,8 +571,8 @@ LFLS
 
 **Questions.**
 
-1. Whole numbers of hundreds of digits, such as `2^64`, fractions such as `1/3`, decimals such as `0.1`, and complex numbers
-   such as `2i`.
+1. Whole numbers of hundreds of digits, such as `2^64`, fractions such as `1/3`, decimals such as `0.1`, and complex
+   numbers such as `2i`.
 2. The Hydra keeps the third as the fraction 1/3, and three of those are exactly 1. A calculator keeps
    0.33333333, which is a little less than a third, and three of those are 0.99999999.
 3. Eight digits, 0 to 7. The biggest is 7.

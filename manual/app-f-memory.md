@@ -1,7 +1,7 @@
 # Appendix F. The Memory and I/O Map
 
 This appendix collects the Hydra's addresses in one place: what the 65C02 sees, what's behind its windows, and the
-registers of each chip. Chapter 7 explains how it all fits together.
+registers of each chip. Chapter 9 explains how it all fits together.
 
 ## F.1 The 64K the 65C02 sees
 
@@ -31,7 +31,7 @@ registers of each chip. Chapter 7 explains how it all fits together.
 | $0200-$03FF | HydraOS's area for the task: its open files, its name, its arguments ... |
 | $0400-$7FFF | The program's memory. A program from a file is loaded at $0800: its header (48 bytes), code, data, BSS, then free memory up to its break. A program in the paged ROM runs there, in place, and has its data and BSS here from $0400 |
 
-The tools and samples that are written in C use the C library in the paged ROM (section 28.16). In such a program,
+The tools and samples that are written in C use the C library in the paged ROM (section 30.16). In such a program,
 $7C00-$7EFF holds the library's own variables, and the library's bank stays at $A000 while the program runs.
 
 ## F.3 The RAM banks
@@ -55,7 +55,7 @@ A program doesn't just take banks. It asks HydraOS for them with `BANKS_ALLOC`. 
 The ROM bank register chooses one of 256 banks of 16K. That's 4 MB, in eight sockets, U30 to U37, of 512K (32 banks)
 each. HydraOS comes on three chips, in U31, U32 and U34 (section 4.4). They hold its modules, which are the drivers,
 the shells, the languages and the libraries, and then the ROM disk. A big module has banks of its own. A small one
-shares a bank with others, each in its own part of it. `mods` lists the modules and their banks (Chapter 11). The
+shares a bank with others, each in its own part of it. `mods` lists the modules and their banks (Chapter 13). The
 game's modules are in a chip of their own, the game ROM chip in U36: banks 96 to 127. That chip keeps its own list of
 them, so `mods` doesn't show them. A new version of the game changes that chip alone, even if it adds a module.
 
@@ -118,7 +118,7 @@ same order as on the Commander X16, where they're at $9F20, so the X16's documen
 | $FF28 | IRQLINE_L, SCANLINE_L | $FF3D | AUDIO_DATA |
 | $FF29-$FF2C | DC_VIDEO ... (chosen by CTRL's DCSEL) | $FF3E, $FF3F | SPI_DATA, SPI_CTRL: the SD card |
 
-The Vera X's keyboard and mouse controller isn't on these ports. It's on the I²C bus, at address $42 (section 16.9).
+The Vera X's keyboard and mouse controller isn't on these ports. It's on the I²C bus, at address $42 (section 18.9).
 
 **The Hydra's registers:**
 

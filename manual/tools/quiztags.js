@@ -1,7 +1,6 @@
 // quiztags.js [--fix] - Topic 16's tag table held against the quiz papers (Topic 2's for the year, Topic 18's for the
 // other courses), and each paper's marks against the totals that Topics 2 and 18 and Topic 17's markbook give.  --fix
-// rewrites the table's Papers column from the lists.  Shape C's second paper counts a "by language" question once for
-// each of two languages: one pair from Set 4 and one question from Set 7 for each.
+// rewrites the table's Papers column from the lists.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..'), fix = process.argv.includes('--fix');
 const ed = f => path.join(root, 'manual', 'educator', f);
@@ -50,10 +49,8 @@ function expand(text) {
   }
   return out;
 }
-const LANG = { HyForth: ['4.3', '4.4', '7.7'], hylang: ['4.5', '4.6', '7.8'], HyBASIC: ['4.7', '4.8', '7.9'] };
-const papers = {};   // name -> { qs, lang (true if it takes the student's two languages) }
+const papers = {};   // name -> { qs }
 const grab = (re, what, from = t02) => { const m = re.exec(from); if (!m) { say('not found: ' + what); return ''; } return m[1].replace(/\n/g, ' '); };
-const strip = s => s.replace(/\([^)]*\)/g, '');
 papers.A = { qs: expand(grab(/\*\*The quiz paper:\*\* ([\s\S]*?)\. That's 15/, 'A')) };
 papers.B = { qs: expand(grab(/## Shape B[\s\S]*?\*\*The quiz paper:\*\* ([\s\S]*?)\. That's/, 'B')) };
 papers.C0 = { qs: expand(grab(/questions ([\d., and]+?), before anything is/, 'C0')) };
@@ -61,23 +58,14 @@ papers.C0 = { qs: expand(grab(/questions ([\d., and]+?), before anything is/, 'C
   const c = grab(/## Shape C[\s\S]*?\*\*The quiz papers\.\*\* The first, after Lab 15: ([\s\S]*?)\. For Set 1/, 'C');
   const [first, second] = c.split(/\. The second: /);
   papers.C1 = { qs: expand(first) };
-  const sec = strip(second).replace(/three questions for each of\s+the student's languages\s*/, '');
-  papers.C2 = { qs: expand(sec), lang: true };
+  papers.C2 = { qs: expand(second) };
 }
 ['first', 'second', 'third'].forEach((n, i) => { papers['Y' + (i + 1)] = { qs: expand(grab(new RegExp('\\*\\*The ' + n + ', week \\d+:\\*\\* ([\\s\\S]*?)\\.\\s+It\\s+has'), 'Y' + (i + 1), year)) }; });
 papers.D = { qs: expand(grab(/\*\*The quiz night's paper:\*\* ([\s\S]*?)\. That's/, 'D')) };
 papers.E = { qs: expand(grab(/A pre-lab check, 15 minutes \| Topic 16's ([^|]*?), to see/, 'E').replace(/, and 7/, ', 7')) };
-for (const p of ['C2']) for (const l of Object.values(LANG)) papers[p].qs.push(...l);
 
 // Totals
-const total = p => {
-  const P = papers[p]; let n = 0;
-  const langQs = new Set(Object.values(LANG).flat());
-  for (const q of P.qs) if (!(P.lang && langQs.has(q))) n += marks[q];
-  if (P.lang) n += 2 * (marks['4.3'] + marks['4.4'] + marks['7.7']);
-  for (const l of Object.values(LANG)) if (P.lang && l.reduce((s, q) => s + marks[q], 0) !== marks['4.3'] + marks['4.4'] + marks['7.7']) say(p + ': the languages differ in marks');
-  return n;
-};
+const total = p => papers[p].qs.reduce((n, q) => n + marks[q], 0);
 const T = {}; for (const p of Object.keys(papers)) { T[p] = total(p); console.log(p.padEnd(3) + T[p] + ' marks, ' + papers[p].qs.length + ' questions: ' + papers[p].qs.join(' ')); }
 const want = (p, n, where) => { if (T[p] !== n) say(p + ': ' + where + ' says ' + n + ', the paper adds to ' + T[p]); };
 let m;

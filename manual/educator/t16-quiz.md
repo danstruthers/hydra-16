@@ -25,7 +25,7 @@ the same understanding is right, in the student's own words.
 The table at the end of this topic tags every question. It gives the lab or chapter the question needs, its
 Passport skill, its kind, and the courses that teach it and use it.
 
-## Set 1. The machine (Chapters 1 and 7; Labs 1 and 4)
+## Set 1. The machine (Chapters 1 and 9; Labs 1 and 4)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -42,24 +42,24 @@ Passport skill, its kind, and the courses that teach it and use it.
 
 The set has 21 marks.
 
-## Set 2. Using HydraOS (Chapters 6 and 8 to 11; Labs 3 and 5 to 9)
+## Set 2. Using HydraOS (Chapters 8 and 10 to 13; Labs 3 and 5 to 9)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
-| 1 | What does the prompt `/>` tell you? | 2 | HyForth, the shell, is ready for a line (1). The current directory is `/` (1). |
+| 1 | What does the prompt `/>` tell you? | 2 | HyBASIC, the shell, is ready for a line (1). The current directory is `/` (1). |
 | 2 | Which key stops a running program? Which says "my typing has ended"? | 2 | <kbd>CTRL</kbd>-<kbd>C</kbd> (1). <kbd>CTRL</kbd>-<kbd>D</kbd> (1). |
 | 3 | Why is `/ram` a poor place to keep work? Where is a good one? | 2 | It's memory, emptied at every reset and power-off (1). The SD card, `/sd/0` (1). On a Hydra with no card, `/pc` gets the mark. |
 | 4 | What's the difference between `>` and `>>`? | 2 | `>` sends output to a file, replacing what was there (1). `>>` adds it to the file's end (1). |
 | 5 | What does `ls /rom/bin | wc -l` do? | 2 | It counts the names in `/rom/bin` (1). `ls`'s output goes through the pipe into `wc -l`, which counts lines (1). |
-| 6 | In rc, `x=(a b c)`. What are `$#x` and `$x(2)`? | 2 | 3 (1). `b` (1). |
-| 7 | How does the shell decide whether a line is HyForth's or rc's? | 2 | By the line's first word (1). A Forth word or a number makes it Forth, and anything else goes to rc (1). |
+| 6 | You type `pets = 3`, and then `echo pets`. What does the Hydra print, and why isn't it 3? | 2 | `pets` (1). `echo` is a command, and commands know nothing of HyBASIC's variables, so it only prints the word (1). `PRINT pets` would print 3. |
+| 7 | How does the shell decide whether a line is HyBASIC's or a command? | 2 | By how the line starts (1). A number, one of HyBASIC's own words, or a name with an `=` after it makes it HyBASIC's, and anything else is a command, which goes to rc (1). |
 | 8 | What's a path? Give a full one and a relative one. | 3 | The directories that lead to a file (1). A full one starts from the root, like `/sd/0/bob/a.txt` (1). A relative one starts from the current directory, like `work/a.txt` (1). |
 | 9 | What does `sleep 60 &` do, and how would you stop it? | 2 | It starts `sleep` in the background, so the prompt comes straight back (1). Find its task with `ps`, and `kill` that number (1). |
-| 10 | What's a script, and how do you make one into a command? | 3 | A file of commands (1). Start it with `#!/bin/rc` (1). Put it in a directory that's part of `/bin`, and in `/sd/0/bin` to keep it (1). `/bin` alone gets the third mark. |
+| 10 | What's a script, and how do you make one into a command? | 3 | A file of commands (1). Start it with `#!/bin/basic` (1). `#!/bin/rc` gets the mark too, for a script of commands alone. Put it in a directory that's part of `/bin`, and in `/sd/0/bin` to keep it (1). `/bin` alone gets the third mark. |
 
 The set has 22 marks.
 
-## Set 3. Devices (Chapters 12 to 17; Labs 10 to 14)
+## Set 3. Devices (Chapters 14 to 19; Labs 10 to 14)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -76,28 +76,25 @@ The set has 22 marks.
 
 The set has 23 marks.
 
-## Set 4. Numbers and programming (Chapters 18 to 25; Labs 15 to 23)
-
-Questions 3 to 8 come in pairs, one pair for each language. A student who learned two languages answers their two
-pairs, and each pair has 4 marks.
+## Set 4. Numbers and programming (Chapters 20, 25 and 26; Labs 6, 15 and 20 to 22; Project 7)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
 | 1 | What does `calc '10 / 4'` print, and why isn't it 2.5? | 2 | `5/2` (1). The Hydra keeps fractions exactly, as fractions (1). |
 | 2 | Write 10 in binary and in hex. | 2 | 1010 (1). A, or $A (1). |
-| 3 | In HyForth, what does `2 3 + 4 * .` print? | 1 | 20. |
-| 4 | What do `dup`, `swap` and `drop` do? | 3 | Copy the top of the stack (1). Exchange the top two (1). Throw the top away (1). |
-| 5 | In hylang, what's the value of `(* 2 (+ 3 4))`? | 1 | 14. |
-| 6 | In hylang, what's the difference between `{+ 1 2}` and `(+ 1 2)`? | 3 | The first is a list, left as it is (1). The second is a call, which is worked out (1), to 3 (1). |
+| 3 | In HyBASIC, what does `PRINT 2 + 3 * 4` print? | 1 | 14. The `*` is done first. 20 gets nothing. |
+| 4 | `A$` is `"Hydra"`. What do `LEN(A$)`, `UCASE$(A$)` and `MID$(A$, 2, 3)` give? | 3 | 5 (1). `HYDRA` (1). `ydr`: three letters, starting at the second (1). |
+| 5 | What does `PRINT X` print, if nothing has been put in `X`? | 1 | 0. |
+| 6 | What's the difference between `SHELL "date"` and `SHELL$("date")`? When would you want the second? | 3 | The first runs the command, and its output goes to the screen (1). The second gives the program the output, as a string (1). It's for when the program needs to use the answer: to keep it, cut it up or count it. Any one use gets the mark (1). |
 | 7 | In HyBASIC, what does `A = A + 1` mean? | 2 | Work out `A + 1` (1), and put the answer back in `A` (1). "Add one to `A`" gets both. "A equals A plus one", read as algebra, gets nothing. That's the point of the question. |
 | 8 | What's the difference between a `FOR` loop and a `DO` loop? | 2 | `FOR` counts a known number of times (1). `DO` goes on while, or until, a test is true (1). |
-| 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | 3 | One mark for each line that would really run. For example, in HyBASIC, `N = 5`, then `FOR I = 1 TO 10 : PRINT I : NEXT`, then `IF N > 3 THEN PRINT "big"`. |
-| 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. HyBASIC's numbers can be any size, or fractions, so every sum has to check what it has (section 25.6). The cost is that HyForth has no big numbers or fractions without extra work. A 3 needs both the reason and the cost. |
+| 9 | A variable, a loop and a decision: write one line of each, in HyBASIC. | 3 | One mark for each line that would really run. For example, `N = 5`, then `FOR I = 1 TO 10 : PRINT I : NEXT`, then `IF N > 3 THEN PRINT "big"`. |
+| 10 | Machine code counts to ten thousand about twenty-seven times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. The processor runs machine code directly. HyBASIC is a program itself, which has to read each statement and see what kind of number it has, because its numbers can be any size, or fractions. The cost is that machine code is longer, harder to write and easier to get wrong, and its numbers are only one or two bytes unless the program does more. A 3 needs both the reason and the cost. |
 | 11 | An egg timer has to count the seconds and watch the keys. Why can't it just wait for a key? What does it do instead? | 3 | While it waits for the key, it can't count (1). It asks for both as events, and waits for whichever comes first (1). Then it calls that one's handler (1). |
 
 The set has 25 marks.
 
-## Set 5. Machine language (Chapters 27 to 30; Labs 24 to 26)
+## Set 5. Machine language (Chapters 29 to 32; Labs 24 to 26)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -114,7 +111,7 @@ The set has 25 marks.
 
 The set has 21 marks.
 
-## Set 6. Building (Chapters 3 to 5; the Team Build Log)
+## Set 6. Building (Chapters 3 to 6; the Team Build Log)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -142,24 +139,24 @@ test working out what was typed from what the Hydra printed. For these, **the pa
 says which typed line to blank, and what the paper prints in its place, and the student writes the line in. The
 transcript here stays whole, so that you can check the answer.
 
-Questions 7, 8 and 9 are one for each language, and a student answers the ones for the languages they learned. The
-set has 30 marks. That's 27 for a student of two languages, and 24 for a student of one.
+The set has 30 marks.
 
 **1.** A student typed three lines, and the Hydra answered each one. What went wrong in each line? *(3 marks)*
 
 ```session
 /> dat
 rc: dat: not found
-/> 2 3+ .
-3+ ?
+/> PRNT 2 + 3
+rc: PRNT: not found
 /> cat /ram/notes.txt
 cat: /ram/notes.txt: not found
 ```
 
-*Answer.* One mark for each line (section 6.4):
+*Answer.* One mark for each line (section 8.4):
 
 * There's no program called `dat`. It's `date`, mistyped.
-* HyForth doesn't know a word `3+`. The space between `3` and `+` is missing, so it read them as one word.
+* `PRNT` is `PRINT`, mistyped. HyBASIC has no such word, so the line went to rc, which looked for a program of that
+  name.
 * There's no file `/ram/notes.txt`. Either the name is wrong, or the file has gone, because `/ram` is emptied at
   every reset. Either reason gets the mark.
 
@@ -173,22 +170,23 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.4     0  kernel
-   1  ready   -          0.2     1  forth
-   2  event   -          0.2     2  forth
+   0  ready   -         18.8     0  kernel
+   1  wait    -          0.1     1  basic
+   2  event   -          0.0     2  basic
    3  sleep    1         0.0     3  sleep
-  10  sleep   -          0.3    10  cons
+   4  ready    1         0.0     1  ps
+  10  sleep   -          0.4    10  cons
   11  event   -          0.1    11  cons
-  12  idle    -          0.2    12  vid
+  12  idle    -          0.1    12  vid
   13  idle    -          0.0    13  snd
-  14  sleep   -          0.1    14  kdev
-  15  idle    -          1.6    15  storage
+  14  sleep   -          0.0    14  kdev
+  15  idle    -          1.2    15  storage
 ```
 
 *Answer.* `ps`, which lists the tasks (1). Task 3, and `kill 3` stops it (1). Both halves are needed for the mark.
 <kbd>CTRL</kbd>-<kbd>C</kbd> goes only to the group of the window you're typing in. That's the group of the shell,
-task 1, `forth`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 3 (1). "Because it's
-in the background" gets the mark. Section 7.5 explains groups.
+task 1, `basic`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 3 (1). "Because it's
+in the background" gets the mark. Section 9.5 explains groups.
 
 **3.** A group has just built its Hydra. Its one memory card has three RAM modules, and its Vera X isn't in
 yet. When they switched it on, it printed this, and then they typed `free`. Did the power-on self test find a fault?
@@ -209,15 +207,15 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000049 kernel
-1 01 00 FF 000017 init
-C 08 01 FF 000019 cons
+0 01 00 FF 000048 kernel
+1 01 00 FF 000016 init
+C 08 01 FF 000017 cons
 D 04 01 FF 000003 snd
 E 06 01 FF 000011 kdev
-F 04 01 FF 000068 storage
+F 04 01 FF 000075 storage
 hello, from init
 init: hello ended: code $07 (bye)
-HyForth (Forth 2012), bye to end
+HyBASIC (QuickBASIC's kind), BYE to end
 /> free
 ram     256 KB a task (2 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
@@ -225,7 +223,7 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 
 *Answer.* There's no fault. It says `POST ok`, and every number on the `POST` and `RAM` lines is 0 (1). It found
 two modules, as `RAM modules: 02` and `free` both show (1). So one module isn't being found. Take the
-card out, check that its gold contacts are clean, and push it in again, fully down (section 5.7). Any one of those
+card out, check that its gold contacts are clean, and push it in again, fully down (section 6.7). Any one of those
 checks gets the mark (1). A student who hasn't built a Hydra gets it for saying that one module isn't working, or
 that the card isn't fully in.
 
@@ -270,7 +268,7 @@ ca2 in
 
 *Answer.* The pins' driver refused both, and `echo` only reported that its write had failed (1). The driver doesn't
 know a command `fly`, and a pin can only be set to 0 or 1, so 9 is out of range. Both reasons are needed for the
-mark (1). Pin 2 is an output, and it's on, because its line says `2 out 1` (1). Sections 12.5 and 17.2 have more.
+mark (1). Pin 2 is an output, and it's on, because its line says `2 out 1` (1). Sections 14.5 and 19.2 have more.
 
 **6.** A student made a tiny file on the SD card, and looked at the free space before and after. How long is the
 file? How much less free space is there on the card? Why aren't the two the same? *(3 marks)*
@@ -278,8 +276,8 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      10 KB       ROM
+0     sdhc   16380 KB    14476 KB    HYDRA-16
+x     rom    735 KB      14 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -287,66 +285,68 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13016 KB    HYDRA-16
-x     rom    735 KB      10 KB       ROM
+0     sdhc   16380 KB    14472 KB    HYDRA-16
+x     rom    735 KB      14 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
-*Answer.* Two bytes, the `x` and the end of the line (1). There's 4 KB less: the free columns of the two `df`
-lines differ by 4 KB (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 14.5). "The
-disk gives out space in whole pieces" gets the mark (1).
+*Answer.* Two bytes, the `x` and the end of the line (1). There's 4 KB less: the free columns of the two `df` lines
+differ by 4 KB (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 16.5).
+"The disk gives out space in whole pieces" gets the mark (1).
 
-**7.** *HyForth.* What does `<3>` mean? What did `*` do? Why did the last line say `stack underflow`? *(3 marks)*
-
-```session
-/> 2 3 4
-/> .s
-<3> 2 3 4
-/> * .s
-<2> 2 12
-/> + .
-14
-/> .
-stack underflow
-```
-
-*Answer.* There are three numbers on the stack, shown with the top on the right (1). `*` took the top two, 3 and
-4, and left 12 in their place, on top of the 2 (1). `+` added 2 and 12, and `.` printed 14 and took it away. The
-stack was empty, so the last `.` had nothing to print (1).
-
-**8.** *hylang.* Why did `{* 2 3}` come back as it was, when `(* 2 3)` gave 6? What does the error on the last
-line mean, and how would you put it right? *(3 marks)*
+**7.** What does `type mismatch` mean? The student then put the line right in two ways. How does each one work?
+*(3 marks)*
 
 ```session
-hylang> {* 2 3}
-=> {* 2 3}
-hylang> (* 2 3)
-=> 6
-hylang> (fun {square n} {* n n})
-=> NIL
-hylang> (sqare 9)
-=> Error: Unbound Symbol 'sqare'
+/> N = 3
+/> PRINT "I have " + N
+type mismatch
+/> PRINT "I have"; N
+I have 3
+/> PRINT "I have" + STR$(N)
+I have 3
 ```
 
-*Answer.* Braces make a list, which hylang leaves as it is. Round brackets make a call, which hylang works out (1).
-Nothing has the name `sqare` (1). It's `square`, mistyped, so type `(square 9)` (1).
+*Answer.* The line tried to add a number to a string, and HyBASIC won't (1). A `;` prints one thing after another, of
+any kind, so nothing has to be added (1). `STR$` turns the number into a string, and two strings can be joined with `+`
+(1).
 
-**9.** *HyBASIC.* What went wrong at the first `RUN`? What did the student type at the blank to put it right, and
+**8.** This program printed three names, and then stopped with an error. What does the message mean? Give two different
+ways to put the program right. *(3 marks)*
+
+```session
+/> 10 FOR I = 1 TO 4
+/> 20 READ N$
+/> 30 PRINT N$
+/> 40 NEXT
+/> 50 DATA Ana, Bob, Cy
+/> RUN
+Ana
+Bob
+Cy
+line 20: out of DATA
+```
+
+*Answer.* The `READ` in line 20 wanted another name, and there were none left (1). There are only three names, but the
+loop goes round four times. So make line 10 `FOR I = 1 TO 3` (1), or add a fourth name to line 50 (1). A loop that ends
+at a special last name, such as `end`, gets a mark too.
+
+**9.** What went wrong at the first `RUN`? What did the student type at the blank to put it right, and
 why does that work? Why does the program print 10? *(3 marks)*
 
-*The paper shows the output alone.* It prints `> ______` in place of `> 50 PRINT T`.
+*The paper shows the output alone.* It prints `/> ______` in place of `/> 50 PRINT T`.
 
 ```session
-> 10 T = 0
-> 20 FOR I = 1 TO 4
-> 30 T = T + I
-> 40 NEXT
-> 50 PRNT T
-> RUN
+/> 10 T = 0
+/> 20 FOR I = 1 TO 4
+/> 30 T = T + I
+/> 40 NEXT
+/> 50 PRNT T
+/> RUN
 line 50: syntax error
-> 50 PRINT T
-> RUN
+/> 50 PRINT T
+/> RUN
  10
 ```
 
@@ -384,7 +384,7 @@ db> d main 9
 ```
 
 *Answer.* `d main 9`, which disassembles nine instructions from `main`. `d 0830 9` gets the mark too. `d main` alone
-doesn't: it lists twelve, as section 30.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
+doesn't: it lists twelve, as section 32.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
 when `row` is 6, from `cmp #$06`. `row` starts at 1, so `line` is called five times, for rows 1 to 5 (1). `jsr line`
 is three bytes, `20 42 08`, because the next instruction starts three bytes on, at 0839 (1).
 
@@ -396,7 +396,7 @@ The table's columns are these.
 - **Kind** is recall, reading a transcript, predicting, explaining, or writing. Reading a transcript means saying
   what something the Hydra shows means. Predicting means saying what a line will do.
 - **Taught in** is the courses whose plans teach what the question needs. "Y" is the year in Topic 2. A, B, C and E are
-  the shapes in Topic 18. "By language" means only for students who learned that language. Shape D, the club, isn't in
+  the shapes in Topic 18. Shape D, the club, isn't in
   that column, because its routes between them reach every lab.
 - **Papers** is the papers that use the question. "Y1", "Y2" and "Y3" are the year's three. "C0" is Shape C's
   start-of-course check, and "C1" its first paper.
@@ -409,10 +409,10 @@ The table's columns are these.
 | 1.4 | Lab 1 | Understanding 1 | Recall | 2 | Y A B C E | Y1 B C0 C1 |
 | 1.5 | Labs 1, 4 | Understanding 2 | Recall | 2 | Y A B C E | Y1 B C1 E |
 | 1.6 | Lab 1 | Understanding 1 | Recall | 2 | Y A B C E | |
-| 1.7 | Lab 4; 7.2 | Understanding 1 | Explaining | 3 | Y B C E | Y1 C1 E |
+| 1.7 | Lab 4; 9.2 | Understanding 1 | Explaining | 3 | Y B C E | Y1 C1 E |
 | 1.8 | Labs 1, 4 | Understanding 3 | Recall | 2 | Y A B C E | |
-| 1.9 | Lab 4; 7.5 | Understanding 6 | Recall | 2 | Y B C E | Y1 C1 |
-| 1.10 | Lab 4; 7.3 | Understanding 2 | Explaining | 3 | Y B C E | Y1 C1 |
+| 1.9 | Lab 4; 9.5 | Understanding 5 | Recall | 2 | Y B C E | Y1 C1 |
+| 1.10 | Lab 4; 9.3 | Understanding 2 | Explaining | 3 | Y B C E | Y1 C1 |
 | 2.1 | Lab 3 | Using 3 | Reading a transcript | 2 | Y A B C | Y1 A B C0 C1 |
 | 2.2 | Lab 3 | Using 3 | Recall | 2 | Y A B C | Y1 A B C1 D |
 | 2.3 | Labs 2, 3 | Using 6 | Explaining | 2 | Y A B C | Y1 A B C1 D |
@@ -435,15 +435,15 @@ The table's columns are these.
 | 3.10 | Labs 10, 14 | Understanding 4 | Explaining | 3 | Y B C E | Y2 C1 |
 | 4.1 | Lab 15 | | Predicting | 2 | Y B C | Y2 B C2 |
 | 4.2 | Labs 1, 15 | Programming 1 | Recall | 2 | Y A B C E | B C0 C2 |
-| 4.3 | Lab 16 | Programming 3 | Predicting | 1 | Y, and C by language | Y2 C2 D |
-| 4.4 | Lab 16 | Programming 3 | Recall | 3 | Y, and C by language | Y2 C2 |
-| 4.5 | Lab 18 | Programming 4 | Predicting | 1 | C, by language | C2 D |
-| 4.6 | Lab 19 | Programming 4 | Explaining | 3 | C, by language | C2 |
-| 4.7 | Lab 20 | Programming 2 | Explaining | 2 | Y A B, and C by language | Y2 A B C2 D |
-| 4.8 | Lab 21 | Programming 2 | Recall | 2 | Y A B, and C by language | Y2 B C2 |
-| 4.9 | Lab 17, 19 or 21 | Programming 5 | Writing | 3 | Y A B C | Y2 C2 |
-| 4.10 | Lab 23's extras; 25.6 | Understanding 5 | Explaining | 3 | Y C | Y2 C2 |
-| 4.11 | Lab 22's extras, or Project 10; 20.10, 22.9 or 24.9 | Programming 7 | Explaining | 3 | Y, and C with Project 10 | |
+| 4.3 | Lab 20 | Programming 2 | Predicting | 1 | Y A B C | Y2 C2 D |
+| 4.4 | Lab 21's extras | Programming 2 | Recall | 3 | Y A C | Y2 |
+| 4.5 | Lab 20 | Programming 3 | Predicting | 1 | Y A B C | D |
+| 4.6 | Lab 6 | Programming 6 | Explaining | 3 | Y A B C | |
+| 4.7 | Lab 20 | Programming 3 | Explaining | 2 | Y A B C | Y2 A B C2 D |
+| 4.8 | Lab 21 | Programming 3 | Recall | 2 | Y A B C | Y2 B C2 |
+| 4.9 | Lab 20 | Programming 3 | Writing | 3 | Y A B C | Y2 C2 |
+| 4.10 | Project 7; 27.6 | Machine language 3 | Explaining | 3 | Y C | Y3 C2 |
+| 4.11 | Lab 22's extras, or Project 10; 26.9 | Programming 7 | Explaining | 3 | Y C | Y2 C2 |
 | 5.1 | Lab 24 | Machine language 1 | Recall | 1 | Y C E | Y3 C2 E |
 | 5.2 | Lab 24 | Machine language 1 | Recall | 1 | Y C E | E |
 | 5.3 | Lab 24 | Machine language 2 | Recall | 2 | Y C E | Y3 C2 E |
@@ -460,19 +460,19 @@ The table's columns are these.
 | 6.4 | Unit 1 | Building 2 | Recall | 1 | Y | Y1 |
 | 6.5 | Unit 1 | Building 5 | Recall | 3 | Y | Y1 |
 | 6.6 | Unit 1 | Building 3 | Recall | 2 | Y | Y1 |
-| 6.7 | Unit 3 | Building 6 | Explaining | 2 | Y | Y2 |
-| 6.8 | Unit 5 | | Recall | 3 | Y | Y2 |
-| 6.9 | Unit 5 | Building 7 | Recall | 3 | Y | Y2 |
-| 6.10 | Unit 5 | Building 7 | Explaining | 3 | Y | Y2 |
+| 6.7 | Unit 4 | Building 6 | Explaining | 2 | Y | Y2 |
+| 6.8 | Unit 6 | | Recall | 3 | Y | Y2 |
+| 6.9 | Unit 6 | Building 7 | Recall | 3 | Y | Y2 |
+| 6.10 | Unit 6 | Building 7 | Explaining | 3 | Y | Y2 |
 | 7.1 | Lab 3 | Using 2 | Reading a transcript | 3 | Y A B C | Y1 A D |
 | 7.2 | Lab 4 | Using 11 | Reading a transcript | 3 | Y A B C E | Y1 B C1 E |
-| 7.3 | Lab 4; Unit 4, or section 4.7 | Understanding 6 | Reading a transcript | 3 | Y B C E | Y2 C1 |
+| 7.3 | Lab 4; Unit 5, or section 5.7 | Understanding 5 | Reading a transcript | 3 | Y B C E | Y2 C1 |
 | 7.4 | Lab 5 | Using 9 | Reading a transcript | 2 | Y A B C | Y1 A B C1 |
 | 7.5 | Lab 10 | Devices 1 | Reading a transcript | 3 | Y B C E | B C1 |
 | 7.6 | Lab 11 | Devices 2 | Reading a transcript | 3 | Y C | Y2 C1 |
-| 7.7 | Lab 16 | Programming 3 | Reading a transcript | 3 | Y, and C by language | Y2 C2 |
-| 7.8 | Lab 18 | Programming 4 | Reading a transcript | 3 | C, by language | C2 |
-| 7.9 | Lab 20 | Programming 2 | Reading a transcript | 3 | Y A B, and C by language | Y2 A B C2 |
+| 7.7 | Labs 6, 20 | Programming 8 | Reading a transcript | 3 | Y A B C | Y2 C2 |
+| 7.8 | Lab 21 | Programming 8 | Reading a transcript | 3 | Y A B C | |
+| 7.9 | Lab 20 | Programming 8 | Reading a transcript | 3 | Y A B C | Y2 A B C2 |
 | 7.10 | Lab 26 | Machine language 4 | Reading a transcript | 4 | Y C E | Y3 C2 |
 
 Sets 1 to 6 lean on recall. Of the bank's 71 questions, 39 are recall. Twelve ask what something the Hydra printed

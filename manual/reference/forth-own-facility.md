@@ -484,7 +484,7 @@ sgr   ( n -- )
 #### Description
 
 Sends the terminal any one of its text attributes by number: the sequence `ESC [` *n* `m`. The words for the
-styles and the colours are built on it; `sgr` reaches the attributes that have no word (section 13.7 lists
+styles and the colours are built on it; `sgr` reaches the attributes that have no word (section 15.7 lists
 the ones the Hydra's console knows).
 
 #### See also
@@ -659,7 +659,7 @@ Constants, one bit each: 256, 512 and 1024. When a special key is pressed with <
 number has the matching bit set as well as the key's own value. `and` with a mask tests for the modifier, and
 `255 and` leaves the key.
 
-The console is asked with `keys mods` (section 13.4): `s" /dev/consctl" s" keys mods" ctl`, with `ctl` from the
+The console is asked with `keys mods` (section 15.4): `s" /dev/consctl" s" keys mods" ctl`, with `ctl` from the
 `hydra` library. Do it after a first `key?` or `ekey`, which opens HyForth's own `consctl`: the setting lasts only
 while the file is open somewhere. Without it, <kbd>CTRL</kbd>-<kbd>↑</kbd> is just `k-up`.
 
@@ -753,7 +753,7 @@ Leaves the date and time now, as six numbers: the seconds (0 to 59), the minutes
 day of the month, the month (1 to 12) and, on top, the year in full.
 
 On a Hydra with no clock chip, whose clock has not been set, the time counts from the start of 1 January
-2000 when it is switched on (section 17.5).
+2000 when it is switched on (section 19.5).
 
 #### See also
 

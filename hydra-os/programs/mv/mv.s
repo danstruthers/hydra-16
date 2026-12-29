@@ -23,7 +23,7 @@ st2:        .res        SR_SIZE                             ;   to's ...
 sd:         .res        SR_SIZE                             ;   from's directory's ...
 td:         .res        SR_SIZE                             ;   and to's
 todir:      .res        1                                   ; <> 0: the last name is a directory
-left:       .res        1                                   ; The names still to move
+several:    .res        1                                   ; The names given, the last too
 fdin:       .res        1
 fdout:      .res        1
 buf:        .res        512
@@ -37,20 +37,19 @@ main:
             jmp         tl_badusage
 
 :
-            dec         a
-            sta         left
-            MOVR        dst, tl_arg                         ; The last name: a directory?
-            ldx         left
-@past:
-            lda         (dst)                               ; (Past the others)
-            inc         dst
-            bne         :+
-            inc         dst + 1
-:
-            cmp         #0
+            sta         several                             ; (255 for any number past it)
+            lda         tl_arg
+            pha
+            lda         tl_arg + 1
+            pha
+@past:                                                      ; dst: the last name.  A directory?
+            MOVR        dst, tl_arg
+            jsr         tl_next
             bne         @past
-            dex
-            bne         @past
+            pla
+            sta         tl_arg + 1
+            pla
+            sta         tl_arg
             stz         todir
             MOVR        r0, dst
             LDR         r1, st2
@@ -60,8 +59,8 @@ main:
             and         #QT_DIR
             sta         todir
 :
-            lda         left                                ; Several: into a directory only
-            cmp         #2
+            lda         several                             ; Several: into a directory only
+            cmp         #3
             bcc         @arg
             lda         todir
             bne         @arg
@@ -70,9 +69,14 @@ main:
             jsr         tl_err
             jmp         tl_end
 
-@arg:
-            lda         left
+@arg:                                                       ; Each, up to the last
+            lda         tl_arg
+            cmp         dst
+            bne         :+
+            lda         tl_arg + 1
+            cmp         dst + 1
             beq         @end
+:
             jsr         one
             bcc         :+
             tax                                             ; (0: said already)
@@ -83,7 +87,6 @@ main:
             jsr         tl_err
 :
             jsr         tl_next
-            dec         left
             bra         @arg
 
 @end:

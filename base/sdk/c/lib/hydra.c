@@ -1,7 +1,7 @@
 /*
 ** hydra.c - hydra.h's calls of the Hydra's own (on hy_call) that nearly every program makes: the tick, its task,
 ** semaphores, RAM banks taken, a shared segment attached.  The rest are in modules of their own (hytime.c, hytask.c,
-** hyns.c, hybanks.c, hyseg.c, hyerrstr.c; spawning, exec and waiting hyspawn.c's), so a program takes in only those
+** hyns.c, hybanks.c, hyseg.c, hyerrstr.c; spawning and exec hyspawn.s's, waiting hychild.c's), so a program takes in only those
 ** it calls (the game's tasks' room, 2026-10-27).  A failed call returns -1 (errno and _oserror set: hy_call).
 */
 

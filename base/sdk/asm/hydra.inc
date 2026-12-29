@@ -22,7 +22,7 @@ EXITS           = $F830       ; .A = the exit code (0: success); r0 = a message 
                               ; -> (doesn't return)
 WAIT            = $F833       ; .A = a task this one started, or $FF for any; r0 = a buffer for the message (32 bytes), or 0
                               ; -> .A = the task that ended; .X = its exit code; its message in r0's buffer ("" for none)
-SPAWN           = $F836       ; r0 = the program's path (through the namespace: /bin/NAME; or #m/NAME, a module in the paged ROM); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0; .A = flags (SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_FDMAP, SPAWN_NOENV, SPAWN_STOPPED, SPAWN_RUN, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP)
+SPAWN           = $F836       ; r0 = the program's path (through the namespace: /bin/NAME; or #m/NAME, a module in the paged ROM); r1 = its arguments (zero-terminated strings, an empty one after the last: ARGS_LONG bytes at most), or 0; .A = flags (SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_FDMAP, SPAWN_NOENV, SPAWN_STOPPED, SPAWN_RUN, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP)
                               ; -> .A = the new task (SPAWN_RUN: this one, if the program ran in it)
 GETPID          = $F839       ; -
                               ; -> .A = this task's number
@@ -45,7 +45,7 @@ ENV_PUT         = $F85D       ; .A = a task ($FF: this one); r0 = a variable's n
 ENV_DEL         = $F860       ; .A = a task ($FF: this one); r0 = a variable's name
 ENV_NAME        = $F863       ; .A = a task ($FF: this one); .X = which variable (0 on); r0 = a buffer (ENV_NAME_MAX + 1 bytes)
                               ; -> its name in the buffer, zero-terminated; .A/.X = its value's length
-TASKREAD        = $F866       ; .A = a task ($FF: this one); .X = what: TR_ARGS (its arguments: ARGS_MAX bytes), TR_CWD (its current directory: PATH_MAX + 1 bytes), TR_ENV (its environment's first variables, whole, and a 0: ENV_SIZE bytes at most), TR_FRAME (its state and the frame it left as it was switched out: TF_SIZE bytes, TF_*) or TR_ENVAT (part of its environment), or TR_FD (its fd r2: FI_SIZE bytes, FI_*); r0 = a buffer that big; r1 = TR_ENVAT's count (the most it copies); r2 = TR_ENVAT's offset, or TR_FD's fd
+TASKREAD        = $F866       ; .A = a task ($FF: this one); .X = what: TR_ARGS (its arguments, a long list's first: ARGS_MAX bytes), TR_CWD (its current directory: PATH_MAX + 1 bytes), TR_ENV (its environment's first variables, whole, and a 0: ENV_SIZE bytes at most), TR_FRAME (its state and the frame it left as it was switched out: TF_SIZE bytes, TF_*) or TR_ENVAT (part of its environment), or TR_FD (its fd r2: FI_SIZE bytes, FI_*); r0 = a buffer that big; r1 = TR_ENVAT's count (the most it copies); r2 = TR_ENVAT's offset, or TR_FD's fd
                               ; -> the bytes in the buffer; .A/.X = TR_ENVAT's: the environment's bytes in use (its 0 too: it copied as many as there are from r2, r1 at most)
 GETPPID         = $F869       ; -
                               ; -> .A = this task's parent ($FF: none)
@@ -55,7 +55,7 @@ SEM_ACQUIRE     = $F86F       ; .A = a semaphore
 SEM_TRY         = $F872       ; .A = a semaphore
 SEM_RELEASE     = $F875       ; .A = a semaphore
 SEM_FREE        = $F878       ; .A = a semaphore
-EXEC            = $F87B       ; r0 = the program's path (as SPAWN's); r1 = its arguments (as SPAWN's: 176 bytes at most), or 0
+EXEC            = $F87B       ; r0 = the program's path (as SPAWN's); r1 = its arguments (as SPAWN's: ARGS_LONG bytes at most), or 0
                               ; -> (doesn't return, once the program is found: it runs in this task's place)
 SEM_WAIT        = $F87E       ; .A = a semaphore; .X = the most ticks to wait (TICK_HZ a second; 0: none, as SEM_TRY)
 RUN             = $F881       ; r0 = a bank program's path (as SPAWN's); r1 = its arguments (as SPAWN's), or 0; .A = flags (SPAWN_FDMAP, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP, as SPAWN's).  None of them in the window ($8000-$9FFF)
@@ -238,8 +238,9 @@ BL_EXPORTS      = 5           ; BANK_LOAD's why (.X): the caller's exports' file
 BL_IMPORT       = 6           ; BANK_LOAD's why (.X): an import the caller hasn't (its name in TA_SCRATCH)
 BL_BANK         = 7           ; BANK_LOAD's why (.X): no bank, or no room in one
 TA_SCRATCH      = $0280       ; A task's call scratch (32 bytes): an exit message, BANK_LOAD's missing import
-TASK_ARGS       = $0350       ; A task's arguments: zero-terminated strings, an empty one after the last (176 bytes at most)
-ARGS_MAX        = 176         ; SPAWN's arguments: their bytes at most (each string's 0, and the empty one that ends them)
+TASK_ARGS       = $0350       ; A task's arguments, if they're ARGS_MAX bytes or fewer (a program's given their address: r0): zero-terminated strings, an empty one after the last
+ARGS_MAX        = 176         ; The arguments TASK_ARGS has room for, in bytes (each string's 0, and the empty one that ends them): DRIVER_START's at most, and TASKREAD's
+ARGS_LONG       = 4096        ; The arguments SPAWN and EXEC take, in bytes, at most (each string's 0, and the empty one that ends them)
 TASK_NAME       = $0230       ; A task's name, zero-terminated
 IRQ_RESCHED     = $80         ; An irq entry's answer: a task switch, please
 LINE_VIA_T2     = 16          ; IRQ_OWN's line for VIA timer 2 (the hardware's lines: hw.inc)
@@ -269,6 +270,7 @@ HX_MAIN         = 24          ; HYX2: entry: main (a program), init (a driver)
 HX_SERVE        = 26          ; HYX2: entry: serve (a driver)
 HX_IRQ          = 28          ; HYX2: entry: irq (a driver)
 HX_STOP         = 30          ; HYX2: entry: stop (a driver)
+HX_ARGTOP       = 30          ; HYX2: where a long argument list ends (a RAM program's, 2; 0: it starts at HX_TOP): a C program's stack's top
 HX_DEVICE       = 32          ; HYX2: its device letter (a driver)
 HX_BANKS        = 33          ; HYX2: the banks it spans (in place)
 HX_VERSION      = 34          ; HYX2: its version (2)

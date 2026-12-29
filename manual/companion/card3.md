@@ -1,7 +1,8 @@
 # Card 3. rc
 
-rc is the command language (Chapter 8). At the `/>` prompt, a line that doesn't start with a Forth word goes to rc.
-Put `%` and a space in front of a line to make sure it does. `rc` starts rc itself, with the prompt `%`.
+rc is the command language (Chapter 10). At the `/>` prompt, a line that isn't HyBASIC goes to rc. Put `%` in
+front of a line to make sure it does. `rc` starts rc itself, with the prompt `%`, and `exit` leaves it. Its loops, `if`
+and functions work only there, because HyBASIC has its own.
 
 ### Words and quotes
 
@@ -70,7 +71,7 @@ fn greet { echo Hello, $1! }     # a new command, until rc ends
 echo I was given $#* words: $*   # Run it with rc file, or copy it to /bin
 ```
 
-### Built in (section 8.14)
+### Built in (section 10.14)
 
 | Command | What it does |
 |---|---|
@@ -79,6 +80,6 @@ echo I was given $#* words: $*   # Run it with rc file, or copy it to /bin
 | `speed slow` *command* | Run a command in slow mode, at 3.58 MHz. `speed` alone says how fast rc runs |
 | `whatis` *name* | Say whether a name is a program, a function or a variable |
 | `.` *file* | Run a file's commands in this rc, keeping what they set |
-| `bind`, `mount`, `unmount` | Change the namespace (Chapter 9) |
+| `bind`, `mount`, `unmount` | Change the namespace (Chapter 11) |
 | `newns` | Build the namespace again, as it was when rc started |
 | `wait` | Wait for background commands to end |

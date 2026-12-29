@@ -178,7 +178,7 @@ argbuf:     .res        ARGS_MAX                            ; A program's argume
 prog_map:   .res        5                                   ;   and its fds (SPAWN_FDMAP's: 3, then fds 0-2; or 4)
 libs_n:     .res        1                                   ; The libraries loaded, oldest first: how many records ...
 libtab:     .res        LR_SIZE * LIB_MAX                   ;   and they (LR_*)
-dict:                                                       ; The dictionary, from here
+dict:                                                       ; The dictionary, from here (or past forth's arguments: main)
 
 .segment "DATA"
 ; The note handler, in RAM (either bank may be at $A000 when a note comes): Ctrl-C (NOTE_INTERRUPT) noted in intr
@@ -236,6 +236,13 @@ main:
             stz         script
             inc         login
 :
+            stz         r0                                  ; The dictionary starts at its break: past its BSS, and
+            stz         r0 + 1                              ;   past its arguments, if a long list of them is there
+            jsr         BREAK
+            lda         r0
+            sta         here
+            lda         r0 + 1
+            sta         here + 1
             LDR         r0, DICT_END
             jsr         BREAK
             LDR         r0, notes
@@ -287,10 +294,6 @@ main:
             sta         idx_bank
 @nobank:
             ldx         #DS_N
-            lda         #<dict
-            sta         here
-            lda         #>dict
-            sta         here + 1
             lda         #<forth_last                        ; FORTH: the ROM's words, and the order and
             sta         forth_wl                            ;   definitions in it alone
             lda         #>forth_last

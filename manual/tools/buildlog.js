@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-// buildlog.js - the Team Build Log (manual/buildlog), kept in step with the manual: each of Chapter 4's tables of
-// parts (04-building.md) as a checklist, with a column for the initials of whoever fitted a row's parts and one for
+// buildlog.js - the Team Build Log (manual/buildlog), kept in step with the manual: each of Chapter 5's tables of
+// parts (05-building.md) as a checklist, with a column for the initials of whoever fitted a row's parts and one for
 // whoever checked them, and how many parts the row has.  (Initials, not ticks, so the record says who did each row:
 // Topic 6 and Topic 7 of the course guide assess each builder's part from them.)
 //
 // Usage: node manual/tools/buildlog.js --update FILE.md
 //   FILE.md has places marked  <!-- generated: TABLE -->  ...  <!-- end generated: TABLE -->  where TABLE names one
-//   of Chapter 4's tables by the heading it's under and its number there: "Step 2/1" (the first table under
+//   of Chapter 5's tables by the heading it's under and its number there: "Step 2/1" (the first table under
 //   "### Step 2 ..."), "4.5/1" (the first under "## 4.5 ...").
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const MANUAL = path.join(__dirname, '..');
-const SOURCE = path.join(MANUAL, '04-building.md');
+const SOURCE = path.join(MANUAL, '05-building.md');
 
-// Chapter 4's tables: "Step 2/1" -> its rows (each a list of cells), the header first
+// Chapter 5's tables: "Step 2/1" -> its rows (each a list of cells), the header first
 function tables() {
   const out = new Map();
   let under = '', n = 0, rows = null;
@@ -56,7 +56,7 @@ function main() {
   let n = 0;
   const raw = fs.readFileSync(file, 'utf8');
   const text = raw.replace(/\r\n/g, '\n').replace(/(<!-- generated: ([^>]*?) -->\n)[\s\S]*?(<!-- end generated: \2 -->)/g, (m0, a, tag, b) => {
-    if (!T.has(tag)) throw new Error('buildlog.js: Chapter 4 has no table "' + tag + '" (it has ' + [...T.keys()].join(', ') + ')');
+    if (!T.has(tag)) throw new Error('buildlog.js: Chapter 5 has no table "' + tag + '" (it has ' + [...T.keys()].join(', ') + ')');
     n++;
     return a + '\n' + checklist(T.get(tag)) + '\n\n' + b;
   });

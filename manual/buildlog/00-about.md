@@ -1,7 +1,7 @@
 # How to Keep This Log
 
 There's one of these logs for each Hydra. It lives with the board, and the whole team writes in it. Your own notes go
-in your *Student Companion*'s logbook. "Section 4.2" means the *User's and Builder's Manual*'s section 4.2. Labs are
+in your *Student Companion*'s logbook. "Section 5.2" means the *User's and Builder's Manual*'s section 5.2. Labs are
 the Companion's.
 
 When a Hydra doesn't start, the first question is always "What changed since it last worked?" Builders who can answer

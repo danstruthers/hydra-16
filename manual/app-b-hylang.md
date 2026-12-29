@@ -10,7 +10,7 @@ leave out an argument in square brackets, and `...` means as many as you like.
 | `(f a b ...)` | An **S-expression**: a call of *f* with the values of *a*, *b* ... |
 | `{a b ...}` | A **Q-expression**: a list, not worked out (code to run later, or names) |
 | `[a b ...]` | `(list a b ...)`: a list of the values |
-| `42`, `-3`, `2/3`, `1.25`, `2i`, `1+2i`, `1_000`, `#xFF` ... | Numbers, in any of Chapter 18's forms; read in the current base |
+| `42`, `-3`, `2/3`, `1.25`, `2i`, `1+2i`, `1_000`, `#xFF` ... | Numbers, in any of Chapter 20's forms; read in the current base |
 | `"text"` | A string; escapes `\n` `\t` `\r` `\0` `\a` `\b` `\f` `\v` `\e` `\\` `\"` and `\x`*HH* |
 | `"""text"""` | A here string: the text as it is (as many quotes close it as opened it) |
 | `\a`, `\space`, `\newline`, `\tab` | A character, written as itself or by its name |
@@ -519,12 +519,12 @@ hylang> (sys-getpid)
 
 | Function | What it does |
 |---|---|
-| `(prompt code ...)` | Run the code. If it comes to a `pause`, the value is the value of `pause`'s function (section 22.12) |
+| `(prompt code ...)` | Run the code. If it comes to a `pause`, the value is the value of `pause`'s function (section 24.12) |
 | `(pause f)` | Stop, and call `f` with a function: the rest of the run, as far as the `prompt` |
-| `(new-scope names [options])` | A closed scope: a function that runs code with those names and no others (section 22.13). Options: `:library`, `:ms`, `:kb`, `:mb` |
-| `(freeze x)` | *x* as text (section 22.14) |
+| `(new-scope names [options])` | A closed scope: a function that runs code with those names and no others (section 24.13). Options: `:library`, `:ms`, `:kb`, `:mb` |
+| `(freeze x)` | *x* as text (section 24.14) |
 | `(thaw text [scope])` | The value again. Code in it needs a closed scope to live in |
-| `(seal text key)`, `(unseal sealed key)` | The text with a seal; the text, if the seal is right (section 22.15) |
+| `(seal text key)`, `(unseal sealed key)` | The text with a seal; the text, if the seal is right (section 24.15) |
 | `(new-key)` | A key, 64 characters by chance |
 
 For example:
@@ -598,14 +598,14 @@ hylang> (?? NIL NIL 7)
 => 7
 ```
 
-The other libraries are loaded with `(use "name")` (Chapter 22). The device libraries are `gpio`, `i2c`, `spi`,
+The other libraries are loaded with `(use "name")` (Chapter 24). The device libraries are `gpio`, `i2c`, `spi`,
 `clock`, `disk`, `cons`, `proc`, `pc`, `screen`, `snd` and `video`, and `dev` has what they share. Their functions
-are in sections 22.5 to 22.7. `dice` has dice for games: `(d6)`, `(d20)`, `(dice n sides)` and more. The functions of
+are in sections 24.5 to 24.7. `dice` has dice for games: `(d6)`, `(d20)`, `(dice n sides)` and more. The functions of
 `events` and `talk` are in section B.14.
 
 ## B.14 Events and conversations (`events`, `talk`)
 
-After `(use "events")` (sections 22.9 and 22.11):
+After `(use "events")` (sections 24.9 and 24.11):
 
 | Function | What it does |
 |---|---|
@@ -626,7 +626,7 @@ After `(use "events")` (sections 22.9 and 22.11):
 | `:notes` | `:interrupt`, `:hangup`, `:alarm`, `:brk`, 16 to 31 | `NIL` |
 | Any | `:error`: a handler's error | A hash: `:event`, `:message`, `:code` |
 
-After `(use "talk")` (sections 22.10 and 26.10), these as well:
+After `(use "talk")` (sections 24.10 and 28.10), these as well:
 
 | Function | What it does |
 |---|---|

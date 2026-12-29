@@ -1,6 +1,6 @@
 # Project 3. A Round for Two Voices
 
-> **THIS PROJECT:** Two lessons, after Lab 12, and one more for the challenge. Manual: sections 15.4, 15.6 and 15.7.
+> **THIS PROJECT:** Two lessons, after Lab 12, and one more for the challenge. Manual: sections 17.4, 17.6 and 17.7.
 > You need sound. Use headphones, or the emulator's **Sound** button and **Real time** speed. You'll write music as
 > text, in MML, in a score file.
 
@@ -54,7 +54,7 @@ B I71 o4 l4 r1 r1 [c d e c]2 [e f g2]2 [g8 a8 g8 f8 e c]2 [c <g> c2]2
 
 <div class="write"></div>
 
-4. ✎ `I73` and `I71` choose the instruments. Which are they? Section 15.4 has the list. Try two others.
+4. ✎ `I73` and `I71` choose the instruments. Which are they? Section 17.4 has the list. Try two others.
 
 <div class="write l2"></div>
 
@@ -69,7 +69,7 @@ works, and write its owner's initials beside it.
 | ☐ | Make it faster, then slower, with `#tempo` |
 | ☐ | Put one voice in the left speaker and one in the right, with `p l` and `p r` |
 | ☐ | Make the second voice quieter, with `v` |
-| ☐ | Add a drum on every beat, on another line. Use `x`, and the list of drums in section 15.4 |
+| ☐ | Add a drum on every beat, on another line. Use `x`, and the list of drums in section 17.4 |
 | ☐ | Write out a different round: "Row, Row, Row Your Boat", or "London's Burning" |
 | ☐ | Write a tune of your own, at least eight bars, for two voices |
 | ☐ | My own idea: |
@@ -104,6 +104,6 @@ you think fits.
 |---|---|---|---|
 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
-> **CHALLENGE:** ★ Turn your score into a song file with `play -o`. Then write a HyBASIC or hylang program that
-> plays it in the background, and prints the words a line at a time, in step with the music. Chapter 24 or 22 has
+> **CHALLENGE:** ★ Turn your score into a song file with `play -o`. Then write a HyBASIC program that
+> plays it in the background, and prints the words a line at a time, in step with the music. Chapter 26 or 24 has
 > what you need. The sample program `jukebox` on the SD card does something like it, in C.

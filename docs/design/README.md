@@ -77,4 +77,5 @@ chapters.
   transactions private copies of the tree.
 * [EVENTLIB.md](plans/EVENTLIB.md): the review of the events (December 2026): its two faults, what was made quicker, events in
   C, the tests and the samples.
+* [EVENTNATIVE.md](plans/EVENTNATIVE.md): hylang's event core in native code, built: an event in less than half the time.
 * [IDEAS.md](plans/IDEAS.md): ideas for later (wait states for board V2, ...).

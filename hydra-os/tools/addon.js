@@ -63,8 +63,9 @@ function files(own, more) {
 const ROMFS = path.join(ROOT, 'romfs', 'romfs.txt');
 const romDisk = () => files(ROMFS, addon.romfs);
 const card = (root = ROOT) => files(path.join(root, 'sdcard', 'sdcard.txt'), addon.card);
+const ownCard = (root = ROOT) => files(path.join(root, 'sdcard', 'sdcard.txt'));   // (HydraOS's alone: a class's card, tools/sdcard.js)
 
 const romBin = () => [ROMFS, addon.romfs].filter(Boolean).flatMap(f => fs.readFileSync(f, 'latin1').split(/\r?\n/))
   .filter(l => /^bin\//.test(l)).map(l => l.split(/\s+/)[0].slice(4)).sort();
 
-module.exports = { addon, folder: addon.programs ? FOLDER : null, programs, manifest, romDisk, card, romBin };
+module.exports = { addon, folder: addon.programs ? FOLDER : null, programs, manifest, romDisk, card, ownCard, romBin };

@@ -439,6 +439,11 @@ function buildBoth(opt = {}) {
   const r = base.buildBoth(opt, build, [[at('bin'), IMAGE_NAMES], [atBase('bin'), base.IMAGE_NAMES]]);
   const page = require('./sim/web.js').build(at('bin', 'hydra-16.html'));   // (The emulator in one page, from them)
   if (!opt.quiet) console.log('The emulator in a browser: bin/hydra-16.html, ' + (page.size / 1048576).toFixed(1) + ' MB (sim/web.js)');
+  for (const edition of Object.keys(sdcard.EDITIONS)) {       // (Each class's card, and its page: no games, and the class's language the shell)
+    sdcard.build(ROOT, undefined, edition);
+    require('./sim/web.js').build(at('bin', sdcard.pageFile(edition)), edition);
+    if (!opt.quiet) console.log('For a ' + sdcard.EDITIONS[edition].language + ' class: bin/' + sdcard.cardFile(edition) + ' and bin/' + sdcard.pageFile(edition));
+  }
   const said = base.cacheDone(c);
   if (said && !opt.quiet) console.log(said);
   return r;

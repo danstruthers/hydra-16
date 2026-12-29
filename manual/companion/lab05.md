@@ -1,7 +1,8 @@
 # Lab 5. Talking to the Shell
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 8, sections 8.1 to 8.10. You
-> need a Hydra at its prompt. Type `rc` first, because this lab is typed at rc's `%` prompt. Type `exit` to go back.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: sections 10.2, 10.6, 10.7, 10.9 and
+> 10.10. You need a Hydra at its prompt. The manual shows its examples at a `%` prompt. Type them at your Hydra's own
+> prompt, `/>`.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -10,35 +11,40 @@
 
 > **BY THE END** of this lab, you can:
 >
-> * keep a list of words in a variable, and use it;
+> * tell a command from a line of HyBASIC;
 > * send a command's output to a file, or straight into another command.
 >
-> **Words to know:** A **variable** is a name that holds a list of words. **Redirection** (`>`, `>>` and `<`)
-> sends a program's output to a file, or takes its input from one. A **pipe** (`|`) sends one program's output
-> straight into another program.
+> **Words to know:** The **shell** is the program that reads each line you type, and does what it says.
+> **Redirection** (`>`, `>>` and `<`) sends a program's output to a file, or takes its input from one. A **pipe** (`|`)
+> sends one program's output straight into another program.
 
 ### Do
 
-1. A variable holds a list of words. First, guess what each line prints. Then type it, and write what it really
-   printed.
+1. Your Hydra's shell is **HyBASIC**. It's a programming language too, so there are two kinds of line. HyBASIC does a
+   line of its own language itself. Any other line is a **command**: its first word names a program, and a helper called
+   **rc** runs that program. First, guess which kind each line is. Then type them all, in order.
 
-| I typed | My guess | It printed |
+| I typed | My guess: HyBASIC, or a command? | It printed |
 |---|---|---|
-| `pets=(cat dog fish)` | (nothing) | (nothing) |
-| `echo $pets` | | |
-| `echo $#pets` | | |
-| `echo $pets(2)` | | |
-| `echo I have a $pets(1)` | | |
-| `echo 'I have a $pets(1)'` | | |
+| `date` | | |
+| `PRINT DATE$` | | |
+| `pets = 3` | | (nothing) |
+| `PRINT pets + 1` | | |
+| `echo pets + 1` | | |
+| `pets` | | |
+
+   ✎ What did the last line say? Who said it?
+
+<div class="write"></div>
 
 2. Send output to a file, add to it, and count its lines:
 
 ```text
-% echo one >/ram/n.txt
-% echo two >>/ram/n.txt
-% echo three >>/ram/n.txt
-% cat /ram/n.txt
-% wc -l </ram/n.txt
+/> echo one >/ram/n.txt
+/> echo two >>/ram/n.txt
+/> echo three >>/ram/n.txt
+/> cat /ram/n.txt
+/> wc -l </ram/n.txt
 ```
 
    ✎ What did `wc -l` say? What does the `<` do?
@@ -54,32 +60,30 @@
 | `cat /ram/n.txt` \| `sort` | | |
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
-> The steps below are for a second lesson, if you have one. In it, type `rc` first, and start at step 4.
+> The steps below are for a second lesson, if you have one. In it, make `/ram/n.txt` again if it's gone,
+> and start at step 4.
 
-4. A command's output can become words in another command. Try it:
+4. One pipe can lead into another. ✎ What does each line show you, that `ls /rom/bin` alone doesn't?
 
-```text
-% echo today is `{date}
-% now=`{date}
-% echo $#now
-```
+| I typed | What it shows |
+|---|---|
+| `ls /rom/bin` \| `sort` \| `more` | |
+| `ls /rom/bin` \| `grep k` | |
+| `cat /ram/n.txt /ram/n.txt` \| `sort` \| `uniq` | |
 
-   ✎ How many words is `date`'s output? What are they?
-
-<div class="write"></div>
-
-5. Every command ends with a **status**. It's empty for success, and something else for failure.
+5. Every command ends by saying whether it worked. That's its **status**. `&&` and `||` look at the status of the
+   command before them.
 
 ```text
-% ls /rom
-% echo $status
-% ls /nowhere
-% echo $status
-% ls /nowhere >[2]/dev/null || echo not there
-% ls /rom >/dev/null && echo there
+/> ls /rom >/dev/null && echo there
+/> ls /nowhere >/dev/null && echo there
+/> ls /rom >/dev/null || echo not there
+/> ls /nowhere >/dev/null || echo not there
+/> ls /nowhere >[2]/dev/null || echo not there
 ```
 
-   ✎ What was `$status` after each `ls`? What do `||` and `&&` do?
+   ✎ First, guess which lines will print `there` or `not there`. Then type them. What do `&&` and `||` do? What's
+   different about the last line?
 
 <div class="write l3"></div>
 
@@ -91,15 +95,17 @@
 | `ls /rom/bin/s*` | |
 | `ls /rom/bin/??` | |
 | `ls /rom/bin/[x-z]*` | |
+| `echo /rom/*` | |
+| `echo '/rom/*'` | |
 
 ### Questions
 
-1. ✎ **Alone.** The Hydra has two shells in one. How does it decide whether a line is for HyForth or for rc? How can
-   you make sure a line goes to rc?
+1. ✎ **Alone.** How does the Hydra decide whether a line is HyBASIC or a command? How can you make sure that a line goes
+   to rc? The manual's section 26.10 tells you.
 
 <div class="write l2"></div>
 
-2. ✎ **Alone.** What's the difference between `echo $pets` and `echo '$pets'`? When would you want quotes?
+2. ✎ **Alone.** What's the difference between `echo hello >/ram/f` and `echo hello >>/ram/f`? When would you want each?
 
 <div class="write l2"></div>
 
@@ -107,7 +113,8 @@
 
 <div class="write l2"></div>
 
-4. ✎ When you type `ls`, how does the shell find the program? Try `echo $path` and `whatis ls`.
+4. ✎ When you type `ls`, how does rc find the program? Try `echo $path` and `whatis ls`. In a command, `$` and a name
+   stand for what's kept under that name.
 
 <div class="write l2"></div>
 
@@ -125,17 +132,17 @@
 
 | ☐ | I can | Step |
 |---|---|---|
-| ☐ | set a variable, and use all of it, one word of it, and its length | 1 |
+| ☐ | tell a command from a line of HyBASIC | 1 |
 | ☐ | send a command's output to a file, add to the file, and read a file as a command's input | 2 |
 | ☐ | join commands with a pipe | 3 |
 | | **Extra steps** | |
-| ☐ | use one command's output as the words of another | 4 |
+| ☐ | join three commands with two pipes | 4 |
 | ☐ | test whether a command worked, and run another only if it did, or only if it didn't | 5 |
-| ☐ | use `*`, `?` and `[ ]` to name many files at once | 6 |
+| ☐ | use `*`, `?` and `[ ]` to name many files at once, and quotes to stop them | 6 |
 
 > **CHALLENGE:** ★ Write one line that lists the names in `/rom/bin`, sorts them backwards with `sort -r`, and shows
 > the first three with `head -3`. What are they? Then write another line that counts the names with an `e` in them.
-> Use `grep e`. A pipeline can join only so many programs (section 8.7). What sets the limit? Use `ps` to work out
+> Use `grep e`. A pipeline can join only so many programs (section 10.7). What sets the limit? Use `ps` to work out
 > yours. And how would you do a job that needs one program more?
 
 </div>

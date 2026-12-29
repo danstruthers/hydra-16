@@ -469,9 +469,43 @@ bo_substring:
             jsr         out_text
             jmp         l_end
 
+; The built-ins of names, in the eighth bank (the second has no room for them): the argument 0, ex; an error of the text .A, .X, ex; and the second
+; bank's print_val, and q_strat
+.segment "CODE8"
+o8_arg0:
+            lda         (argp)
+            sta         ex
+            ldy         #1
+            lda         (argp),y
+            sta         ex + 1
+            rts
+o8_error:
+            sta         hq
+            stx         hq + 1
+            ldy         #0
+:
+            lda         (hq),y
+            beq         :+
+            iny
+            bne         :-
+:
+            sty         hn
+            stz         hn + 1
+            jsr         error_make
+            bcs         :+
+            MOVW        ex, hv
+:
+            rts
+o8_print:
+            FARN        2, print_val
+            rts
+o8_strat:
+            FARN        2, q_strat
+            rts
+
 ; (to-sym x): a symbol: x itself; an atom's name, or a string's (in lower case), as a symbol
 bo_to_sym:
-            jsr         l_arg0
+            jsr         o8_arg0
             lda         ex
             ldx         ex + 1
             jsr         kind_of
@@ -485,15 +519,11 @@ bo_to_sym:
             cmp         #PK_STRING
             beq         @string
             LDAX        s_otosym
-            jmp         l_error
+            jmp         o8_error
 @atom:
             lda         ex                                  ; (Its name: T, NIL and exit are theirs, as the reader's)
             ldx         ex + 1
-            lda         #1
-            sta         q_isname
-            lda         ex
-            jsr         q_strat
-            stz         q_isname
+            jsr         c8_name
             jsr         o_name
             bcs         @long
             jsr         o_special
@@ -502,7 +532,7 @@ bo_to_sym:
 @string:
             lda         ex
             ldx         ex + 1
-            jsr         q_strat
+            jsr         o8_strat
             jsr         o_name
             bcs         @long
 @intern:
@@ -519,11 +549,11 @@ bo_to_sym:
             rts
 @long:
             LDAX        s_otoolong
-            jmp         l_error
+            jmp         o8_error
 
 ; (to-atom x): an atom: of an atom, a symbol, a string or a number (its text as print shows it, in lower case)
 bo_to_atom:
-            jsr         l_arg0
+            jsr         o8_arg0
             lda         ex
             ldx         ex + 1
             jsr         kind_of
@@ -544,7 +574,7 @@ bo_to_atom:
             beq         @text
 @not:
             LDAX        s_otoatom
-            jmp         l_error
+            jmp         o8_error
 @text:
             jsr         cap_begin
             sta         o_start
@@ -552,7 +582,7 @@ bo_to_atom:
             lda         ex
             ldx         ex + 1
             ldy         #1
-            jsr         print_val
+            jsr         o8_print
             lda         #PK_ATOM
             bra         o_intern
 
@@ -560,7 +590,7 @@ bo_to_atom:
 bo_gensym:
             lda         cn
             beq         :+
-            jsr         l_arg0                              ; (The prefix: a string or a character)
+            jsr         o8_arg0                              ; (The prefix: a string or a character)
             lda         ex
             ldx         ex + 1
             jsr         kind_of
@@ -571,7 +601,7 @@ bo_gensym:
             cmp         #>CHAR0
             beq         :+
             LDAX        s_ogensym
-            jmp         l_error
+            jmp         o8_error
 :
             inc         o_gensym
             bne         :+
@@ -589,7 +619,7 @@ bo_gensym:
             lda         ex
             ldx         ex + 1
             ldy         #1
-            jsr         print_val
+            jsr         o8_print
 @count:
             lda         #'_'
             jsr         out_byte
@@ -614,7 +644,7 @@ o_intern:
             beq         @done                               ; ("Too long")
             lda         ex
             ldx         ex + 1
-            jsr         q_strat
+            jsr         o8_strat
             jsr         o_name
             bcs         @long
             LDHQ        scratch, 0
@@ -630,7 +660,7 @@ o_intern:
             rts
 @long:
             LDAX        s_otoolong
-            jmp         l_error
+            jmp         o8_error
 
 ; hp, hn: a name's bytes: copied to scratch, in lower case; o_len its length.  OUT: C = 1 if it's past 255 bytes
 o_name:
@@ -687,7 +717,7 @@ o_special:
             ldx         #3
 :
             lda         scratch,x
-            cmp         s_exit,x
+            cmp         o_exitname,x
             bne         @no
             dex
             bpl         :-
@@ -716,7 +746,6 @@ PSTATE_SEG
 o_gensym:   .res        2                                   ; gensym's count
 .segment "RODATA2"
 n_substring: .byte      "substring", 0
-o_nilname:  .byte       "nil"
 s_oformat:  .byte       "'format' expects a String", 0
 s_ofew:     .byte       "'format' has too few arguments for its {}s", 0
 s_omany:    .byte       "'format' has more arguments than {}s", 0
@@ -724,7 +753,11 @@ s_osubstr:  .byte       "First 'substring' parameter must be a String", 0
 s_osubneg:  .byte       "'substring': a count can't be negative", 0
 s_osubout:  .byte       "'substring': index ", 0
 s_osubout2: .byte       " is outside the string", 0
+
+.segment "RODATA8"
 s_otosym:   .byte       "Only atoms and strings can be converted into symbols", 0
-s_otoolong  = m_long                                        ; (The reader's: read.inc)
 s_otoatom:  .byte       "Only symbols, strings and numbers can be converted to atoms", 0
 s_ogensym:  .byte       "'gensym' expects a String", 0
+o_nilname:  .byte       "nil"
+o_exitname: .byte       "exit"
+s_otoolong: .byte       "Too long: a name of more than 255 bytes", 0             ; (The reader's m_long)

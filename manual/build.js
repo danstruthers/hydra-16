@@ -79,7 +79,7 @@ const answerLines = html => html.replace(/<div class="write([^"]*)"><\/div>/g, (
 const MARK = n => '<span class="mk">QQM' + n + 'QQ</span>';
 
 /// ---- The index: index.txt's everyday words, by section; each term a chapter or appendix defines in bold (**term**, in its text: not in a table, a heading,
-// a code block or a caption; not a run-in heading, which ends with a stop), and each command of Chapter 11, with the
+// a code block or a caption; not a run-in heading, which ends with a stop), and each command of Chapter 13, with the
 // pages it's on (each place a mark, as the contents' entries have)
 const plain = s => s.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 // (Words in bold that aren't terms: buttons, steps' names, run-in phrases, rc's keywords)
@@ -95,7 +95,7 @@ const NOT_TERMS = new Set(['*', 'about fifty commands', 'and', 'both', 'chapter 
   'windows', 'shells', 'programs', 'the appendices', 'appendices', 'the tasks', 'the pc', 'the disks', 'the clock', 'the pins',
   'the windows', 'the terminal', 'the i²c bus', 'the pin headers', 'the pin sockets', 'the ram disks', 'the rom disk', 'odd',
   'cold joint', 'bridge', 'lifted pad', 'functions', 'variables', 'teachers', 'students aged 12 and up', 'part one, meet the hydra',
-  'chapter 7', 'chapter 8', 'part four', 'fifteen to twenty hours', 'if you burn yourself', 'ram disk forgets', 'the ram disk forgets']);
+  'chapter 9', 'chapter 10', 'part four', 'fifteen to twenty hours', 'if you burn yourself', 'ram disk forgets', 'the ram disk forgets']);
 function indexTerm(t) {
   t = t.replace(/\s+/g, ' ');
   const p = plain(t).trim();

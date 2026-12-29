@@ -8,7 +8,7 @@ and the other way round.
 > **IN THIS CHAPTER:** You'll run a Hydra on a PC, in a web browser and in a terminal window. You'll choose its
 > hardware, share files with your PC, and make SD card images. **You need:** a PC with a web browser. Sections 2.3
 > to 2.7 also need permission to install Node.js. Sections 2.1 and 2.2 are all you need to start. Come back to the
-> rest when you build a Hydra (Chapters 4 and 5 use it), or when you want to share files with your PC.
+> rest when you build a Hydra (Chapters 5 and 6 use it), or when you want to share files with your PC.
 
 This chapter shows you two ways to run the emulator. The easiest is in a **web browser**, with nothing to install.
 The other is in a **terminal window** on your PC, which gives you extra tools for exploring. At the end you'll see
@@ -24,6 +24,10 @@ how to share files between your PC and the Hydra.
 The web emulator is one file called **hydra-16.html**. Your teacher may give it to you, or you can take it from the
 project. It's in the `hydra-os/bin` folder, beside the ROM images, ready to use. On the project's GitHub page, open
 `hydra-os/bin/hydra-16.html` and use the *Download raw file* button.
+
+> **NOTE:** A class may have an emulator page of its own, such as **hydra-16-hybasic.html**. It's the same emulator,
+> but its Hydra starts in the class's language, and its SD card has the class's settings on it. If your class has one,
+> use it wherever this book says `hydra-16.html`. Section 8.2 says what's different.
 
 Nothing needs to be installed. To start the emulator, open the file in a web browser. Chrome, Edge, Firefox and
 Safari all work, and double-clicking the file is usually enough.
@@ -58,7 +62,8 @@ sram/
 tmp/
 ```
 
-The first command added two and three. Chapter 19 explains why the `+` comes after the numbers. The second command
+The first command added two and three. Chapter 21 explains why the `+` comes after the numbers. (On a class's page that
+starts in HyBASIC, type `PRINT 2 + 3` instead.) The second command
 listed the folders at the top of the Hydra's file tree. Congratulations: you are using a Hydra.
 
 ### The buttons
@@ -104,7 +109,7 @@ Below the console is the screen of the **Vera X**, the Hydra's optional video ca
 plugged in unless you turn it off. While it's there, this screen is the Hydra's main console, and its shell starts by
 itself. Click on the screen, and you can type and use the mouse there, just as on a real Hydra with a keyboard and
 mouse plugged in. Click somewhere else on the page to give them back to your PC. Programs can also draw pictures, move
-sprites and play sounds through the Vera X. Chapter 16 shows you how.
+sprites and play sounds through the Vera X. Chapter 18 shows you how.
 
 So you have two consoles, each with a shell of its own. What you type in one doesn't show in the other. That's why the
 serial console waits for you to press <kbd>RETURN</kbd>: you may not want a second shell. If you turn off the Vera X in
@@ -127,7 +132,7 @@ The **Setup…** button opens the setup panel, where you choose the Hydra's hard
 * **RAM modules** chooses how many RAM modules are plugged in, from 1 to 15. It starts at three. A real Hydra's
   memory card in memory slot 0 has three, and each card in the other memory slots has four more.
 * **The YM2151's speakers wired the right way round** imitates a board that wires the YM2151's left to the left
-  speaker. The Hydra's board crosses them (section 15.1). With this box ticked, turn the sound driver's `fmswap` off.
+  speaker. The Hydra's board crosses them (section 17.1). With this box ticked, turn the sound driver's `fmswap` off.
 * **SD cards**: **SD card 0** appears to the Hydra as `/sd/0`. Each button does one job:
   * **New** puts in a new, empty card, of the size you pick.
   * **Samples** puts back HydraOS's sample card, with its programs, songs, pages and examples.
@@ -156,8 +161,8 @@ A few things are different from a real board:
   play too fast. Use **Real time** for sound.
 * The time chip has your computer's date and time each time the emulator starts, whatever you set it to before.
 * The web emulator's `/pc` is always empty, because there's no PC tool behind it to share your PC's files. The
-  terminal emulator has one (section 2.5), and so does a real Hydra (Chapter 5). For the same reason, the web
-  emulator can't fetch the grid's pages from other computers (section 26.8). The Hydra still asks for a PC tool now and
+  terminal emulator has one (section 2.5), and so does a real Hydra (Chapter 6). For the same reason, the web
+  emulator can't fetch the grid's pages from other computers (section 28.8). The Hydra still asks for a PC tool now and
   then. The page leaves those requests out of the serial console, where they'd look like stray characters.
 
 ## 2.3 Getting the Hydra's files
@@ -253,7 +258,7 @@ The most useful options are:
 | `--rtc unset` | Starts with the time chip not set yet, as on a new board |
 | `--sd FILE` | Puts an SD card image file in the next SD reader |
 | `--pc-dir FOLDER` | Lets the Hydra see a folder on your PC, or an SD card image file, as `/pc` (section 2.5) |
-| `--grid` | Lets the Hydra fetch the grid's pages from other computers, through your PC (section 26.8) |
+| `--grid` | Lets the Hydra fetch the grid's pages from other computers, through your PC (section 28.8) |
 | `--speed N` | Runs N times faster than real time. 0 runs as fast as possible |
 
 Appendix H lists every option the emulator has.
@@ -312,7 +317,7 @@ folder but not change it.
 `--pc-dir` also takes an SD card image file (section 2.6) in place of a folder. Then `/pc` is the card in that
 image, and what the Hydra writes there goes into the image.
 
-A real Hydra can do the same through its serial cable, with the PC tool. Chapter 5 shows you how.
+A real Hydra can do the same through its serial cable, with the PC tool. Chapter 6 shows you how.
 
 ## 2.6 SD card images
 
@@ -320,8 +325,9 @@ The Hydra keeps files on SD cards. The emulator's SD cards are **image files** o
 file that holds everything that would be on a card, block by block.
 
 When you start the terminal emulator without any `--sd` option, it uses HydraOS's own sample card,
-`hydra-os/bin/sdcard.img`. It keeps any changes you make only in memory, so the sample card itself never changes. For
-a card of your own that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
+`hydra-os/bin/sdcard.img`. Beside it there's a card for a class whose language is HyBASIC, `sdcard-hybasic.img`, which
+has no games on it. The emulator keeps any changes you make only in memory, so the sample card itself never changes.
+For a card of your own that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
 
 ```text
 node base/tools/hydrafs.js mkfs mycard.img 32 MYCARD

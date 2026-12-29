@@ -1,7 +1,7 @@
 # Lab 2. A Hydra on Your PC
 
-> **THIS LAB:** One lesson. Manual: Chapter 2, sections 2.1 and 2.2. You need a PC with a web browser, and the
-> emulator's page, `hydra-16.html`.
+> **THIS LAB:** One lesson. Manual: Chapter 2, sections 2.1 and 2.2. You need a PC with a web browser, and your
+> class's page for the emulator, `hydra-16-hybasic.html`.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -21,14 +21,14 @@
 
 ### Do
 
-1. Open `hydra-16.html`. Watch the Hydra start. ✎ What's the last line it prints before it waits for you?
+1. Open `hydra-16-hybasic.html`. Watch the Hydra start. ✎ What's the last line it prints before it waits for you?
 
 <div class="write"></div>
 
 2. Click in the serial console and press <kbd>RETURN</kbd>. Then type these two lines. ✎ What does each print?
 
 ```text
-/> 2 3 + .
+/> PRINT 2 + 3
 /> ls /
 ```
 

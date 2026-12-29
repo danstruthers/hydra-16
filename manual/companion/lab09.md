@@ -1,6 +1,6 @@
 # Lab 9. A Command Hunt
 
-> **THIS LAB:** One lesson, after Lab 5. Manual: Chapter 11. You need a Hydra, and the manual open at Chapter 11. This
+> **THIS LAB:** One lesson, after Lab 5. Manual: Chapter 13. You need a Hydra, and the manual open at Chapter 13. This
 > lab is a hunt. The manual has the answers, and the Hydra will tell you whether you read them right.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
@@ -11,7 +11,7 @@
 
 > **BY THE END** of this lab, you can:
 >
-> * find the command for a job in Chapter 11, and read how to type it;
+> * find the command for a job in Chapter 13, and read how to type it;
 > * answer questions about a file with small commands, alone or joined by pipes;
 > * read a file's bytes in hex.
 >
@@ -23,7 +23,7 @@
 
 1. Each job in the table has a command of its own, which is one of the Hydra's programs. First, guess each
    command's name.
-   Then find the real one in Chapter 11, and write it down.
+   Then find the real one in Chapter 13, and write it down.
 
 | The job | My guess | The command |
 |---|---|---|
@@ -82,7 +82,7 @@
 ### Questions
 
 1. ✎ **Alone.** `ls` is a program in `/bin`, but `cd` isn't a program at all. What is it, and why can't it be a
-   program? The end of Chapter 11, and section 8.14, explain it.
+   program? The end of Chapter 13, and section 10.14, explain it.
 
 <div class="write l2"></div>
 
@@ -95,7 +95,7 @@
 
 <div class="write"></div>
 
-4. ✎ Which three commands in Chapter 11 do you think you'll use most? Why?
+4. ✎ Which three commands in Chapter 13 do you think you'll use most? Why?
 
 <div class="write l2"></div>
 
@@ -109,14 +109,14 @@
 
 | ☐ | I can | Step |
 |---|---|---|
-| ☐ | find the command for a job in Chapter 11 | 1 |
+| ☐ | find the command for a job in Chapter 13 | 1 |
 | ☐ | use `wc`, `head`, `tail` and `grep` to find things out about a file | 2 |
 | ☐ | put lines in order with `sort`, and count a file's bytes | 3 |
 | ☐ | read a hex dump | 3, 4 |
 | ☐ | read a usage line | 5 |
 
 > **CHALLENGE:** ★ Which letter do the most programs in `/rom/bin` start with? Work it out with the Hydra, not
-> by counting on your fingers. Patterns from Lab 5 will help: `ls /rom/bin/s* | wc -l`. Can a `for` loop from
-> Lab 6 try every letter for you? To join a variable to a `*`, rc needs a `^` between them: `$l^*`.
+> by counting on your fingers. Patterns from Lab 5 will help: `ls /rom/bin/s* | wc -l`. If you've done Lab 6, make a
+> `FOR` loop try every letter for you, with `SHELL$`. `CHR$(97)` is `a`, and `CHR$(122)` is `z`.
 
 </div>

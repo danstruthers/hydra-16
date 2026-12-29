@@ -620,6 +620,9 @@ expand_raw_list:
 xlist:
             sta         sub_lo                              ; (The list, a moment)
             stx         sub_hi
+            jsr         arena_mark                          ; (Where the arena is now: arena_keep's.  C kept)
+            pha
+            phx
             php                                             ; (C: glob)
             PUSHW       wc
             PUSHW       wd
@@ -677,8 +680,37 @@ xlist:
             PULLW       wd
             PULLW       wc
             plp
+            PULLW       p0
+            lda         xjoined                             ; Lists joined: what they were made from isn't needed, so
+            beq         :+                                  ;   the one list goes in its place (room for the program's
+            MOVR        we, wa                              ;   arguments, a copy of it: args_block's)
+            MOVR        wa, p0
+            jsr         arena_keep
+:
             lda         wa
             ldx         wa + 1
+            rts
+
+; The arena's last bytes, from we up to its top, moved down to p0, and the arena's top to their end.  Modifies .A, we, p0
+arena_keep:
+            lda         we
+            cmp         ap
+            lda         we + 1
+            sbc         ap + 1
+            bcs         @moved
+            lda         (we)
+            sta         (p0)
+            inc         we
+            bne         :+
+            inc         we + 1
+:
+            inc         p0
+            bne         arena_keep
+            inc         p0 + 1
+            bra         arena_keep
+
+@moved:
+            MOVR        ap, p0
             rts
 
 ; A list wa added to the chain wc ... wd (a cell: +0 the next, +2 the list)
@@ -715,8 +747,9 @@ chain_add:
             MOVR        wd, p0
             rts
 
-; The chain wc's lists, one list (a lone one: itself).  OUT: .A/.X
+; The chain wc's lists, one list, the arena's last (a lone one: itself, and xjoined = 0).  OUT: .A/.X
 chain_join:
+            stz         xjoined
             lda         wc
             ora         wc + 1
             beq         :+
@@ -767,6 +800,7 @@ chain_join:
 
 @end:
             jsr         list_end
+            inc         xjoined
             plx
             pla
             rts
@@ -998,25 +1032,7 @@ glob_word:
             sta         we
             stx         we + 1
             MOVR        p0, gstart
-@move:
-            lda         we
-            cmp         ap
-            lda         we + 1
-            sbc         ap + 1
-            bcs         @moved
-            lda         (we)
-            sta         (p0)
-            inc         we
-            bne         :+
-            inc         we + 1
-:
-            inc         p0
-            bne         @move
-            inc         p0 + 1
-            bra         @move
-
-@moved:
-            MOVR        ap, p0
+            jsr         arena_keep
             lda         gstart
             ldx         gstart + 1
             jmp         @wa
@@ -1474,6 +1490,7 @@ ifs:
 .bss
 sub_lo:     .res        1                                   ; (A word's pointer, or a length, a moment)
 sub_hi:     .res        1
+xjoined:    .res        1                                   ; chain_join's: <> 0: it made a list
 GBUF_SIZE   = 512           ; A directory's records read at a time (8)
 gbuf:       .res        GBUF_SIZE                           ;   (and a stat record, and an error's text)
 gn:         .res        1                                   ; Those left

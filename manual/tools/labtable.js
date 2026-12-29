@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // labtable.js - the course guide's table of labs, from the lab sheets themselves.  Each lab's core fits one lesson,
 // except where a sheet says it takes two.  A sheet's box gives that, the labs before it, its reading and what it
-// needs: "> **THIS LAB:** One lesson, after Lab 4. Manual: Chapter 7. You need a Hydra. ...", or, for a lab with
+// needs: "> **THIS LAB:** One lesson, after Lab 4. Manual: Chapter 9. You need a Hydra. ...", or, for a lab with
 // extra steps for a second lesson, "One lesson, and a second for the extra steps, after Lab 5. Manual: ...".  Such
 // a sheet's "> **EXTRA STEPS:**" box comes after its last core step, and says "start at step N".  A core of two
 // lessons (Lab 3's) has a box that starts "Two lessons, after ...", and an "> **END OF LESSON ONE:**" box after the
-// first lesson's last step, which says "start at step N".  It has no extra steps.  From them:
+// first lesson's last step, which says "start at step N".  It has no extra steps.  An extra lab, which a course can leave
+// out (another language's), starts its box with a sentence of its own: "An extra, for ... . One lesson, ...".  From them:
 //   - Topic 2's table of labs (educator/t02-year.md, between its markers): each lab's core lessons, its lessons
 //     with the extra steps, and the totals;
 //   - each lab's "**Lessons:**" line in Topic 5 (educator/t05-lessons.md), just after the lab's heading, which says
@@ -34,7 +35,9 @@ function sheet(file) {
   const fail = why => { throw new Error(path.basename(file) + ': ' + why); };
   const h = /^# Lab (\d+)\. (.+)$/m.exec(text) || fail('no "# Lab N. Title" heading');
   const box = /^> \*\*THIS LAB:\*\*([\s\S]*?)\n(?!>)/m.exec(text) || fail('no THIS LAB box');
-  const facts = box[1].replace(/\n> ?/g, ' ').replace(/\s+/g, ' ').trim();
+  let facts = box[1].replace(/\n> ?/g, ' ').replace(/\s+/g, ' ').trim();
+  const spare = /^An extra, for [^.]*\. /.exec(facts);
+  if (spare) facts = facts.slice(spare[0].length);
   const m = /^(One lesson|Two lessons)(, and a second for the extra steps)?(?:, after (.+?))?\. Manual: (.+?)\.(?= [A-Z]) /.exec(facts) ||
     fail('its box must start "One lesson[, and a second for the extra steps][, after Lab N]. Manual: ...", or "Two lessons[, after Lab N]. Manual: ...": ' + facts.slice(0, 80));
   const core = m[1] === 'Two lessons' ? 2 : 1;
@@ -72,15 +75,15 @@ function sheet(file) {
   const two = line('END OF LESSON ONE');
   if (core === 1 && two) fail('an END OF LESSON ONE box, and its box says "One lesson": the line before extra steps is EXTRA STEPS, and only a core of "Two lessons" is split');
   if (core === 2 && !two) fail('its box says "Two lessons", and it has no END OF LESSON ONE box to say where the first ends');
-  return { num: +h[1], title: h[2].trim(), core, extra: !!m[2], after: m[3] ? m[3].replace(/\bLabs? /g, '') : '',
+  return { num: +h[1], title: h[2].trim(), core, extra: !!m[2], spare: !!spare, after: m[3] ? m[3].replace(/\bLabs? /g, '') : '',
     reads: compact(m[4]), needs: cap(need[1].split(/: /)[0]), steps, coreEnd, firstEnd: two ? two - 1 : 0 };
 }
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
-// A sheet's reading, the table's short way: "Chapter 8, sections 8.11 to 8.14, and section 9.7" is "8.11-8.14, 9.7"
+// A sheet's reading, the table's short way: "Chapter 10, sections 10.11 to 10.14, and section 11.7" is "8.11-8.14, 9.7"
 function compact(r) {
-  // (A choice, "the second chapter of your language: Chapter 20 (HyForth), ...": the chapters alone)
+  // (A choice, "the second chapter of your language: Chapter 22 (HyForth), ...": the chapters alone)
   let s = r.includes(': ') ? r.slice(r.indexOf(': ') + 2).replace(/ \([^)]*\)/g, '') : r;
   return s.replace(/\bsections? ([\d.]+) to ([\d.]+)/g, '$1-$2').replace(/\bsections? /g, '')
     .replace(/\bChapter (\d+), (?=\1\.)/g, '')                  // (Its sections name the chapter)
@@ -98,17 +101,20 @@ const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and '
 
 // Topic 2's table: a core is one lesson, or two where its sheet says so; a lab with extra steps has one more, with them
 function table(labs) {
-  const rows = labs.map(l => '| ' + l.num + ' ' + l.title + ' | ' + l.core + ' | ' + (l.core + (l.extra ? 1 : 0)) + ' | ' +
+  const rows = labs.map(l => '| ' + l.num + ' ' + l.title + (l.spare ? ' (an extra)' : '') + ' | ' + l.core + ' | ' + (l.core + (l.extra ? 1 : 0)) + ' | ' +
     l.reads + ' | ' + l.needs + ' | ' + l.after + ' |');
-  const ex = labs.filter(l => l.extra).length;
-  const cores = labs.reduce((s, l) => s + l.core, 0);
+  const spares = labs.filter(l => l.spare), course = labs.filter(l => !l.spare);
+  const ex = course.filter(l => l.extra).length;
+  const cores = course.reduce((s, l) => s + l.core, 0);
+  const more = spares.reduce((s, l) => s + l.core + (l.extra ? 1 : 0), 0);
   const twos = labs.filter(l => l.core === 2).map(l => l.num);
   const cored = twos.length ? 'Every lab\'s core is one lesson, except ' + (twos.length === 1 ? 'Lab ' + twos[0] + '\'s, which is two'
     : 'those of Labs ' + and(twos) + ', which are two each') + ', so the cores come to ' + cores + ' lessons.'
     : 'Every lab\'s core is one lesson, so the cores come to ' + cores + ' lessons.';
   return '| Lab | Core | With extras | Reads | Needs | After labs |\n|---|---|---|---|---|---|\n' + rows.join('\n') +
-    '\n| **Total** | **' + cores + '** | **' + (cores + ex) + '** | | | |\n\n' +
-    cored + ' Of the ' + labs.length + ' labs, ' + ex + ' have extra steps, for a second lesson where a course has time. ' +
+    '\n| **Total' + (spares.length ? ', without the extras' : '') + '** | **' + cores + '** | **' + (cores + ex) + '** | | | |\n\n' +
+    (spares.length ? 'Labs ' + and(spares.map(l => l.num)) + ' are extras, which a course can leave out. They come to ' + more + ' lessons, and the totals ' +
+    'leave them out. For the other ' + course.length + ' labs, every' : 'Every') + cored.slice(5) + ' Of the ' + course.length + ' labs, ' + ex + ' have extra steps, for a second lesson where a course has time. ' +
     'With all of them, the labs come to ' + (cores + ex) + ' lessons.\n';
 }
 
@@ -117,7 +123,7 @@ function lessons(l) {
   if (l.core === 2) return '**Lessons:** two, for the core. The first ends after step ' + l.firstEnd + ', where the sheet says so. Every step is core.\n\n';
   if (!l.extra) return '**Lessons:** one. Every step is core.\n\n';
   const a = l.coreEnd + 1, rest = a === l.steps ? 'Step ' + a + ' is' : 'Steps ' + a + (a + 1 === l.steps ? ' and ' : ' to ') + l.steps + ' are';
-  return '**Lessons:** one, for the core, steps 1 to ' + l.coreEnd + '. ' + rest + ' extra, for a second lesson.\n\n';
+  return '**Lessons:** ' + (l.spare ? 'an extra lab. One' : 'one') + ', for the core, steps 1 to ' + l.coreEnd + '. ' + rest + ' extra, for a second lesson.\n\n';
 }
 
 // A file's text with its line ends kept (CRLF or LF)
@@ -153,7 +159,7 @@ function update(check) {
   return changed;
 }
 
-// Topic 2's table of projects is written by hand: its Language and Needs columns aren't in the project sheets' boxes
+// Topic 2's table of projects is written by hand: its "Written in" and Needs columns aren't in the project sheets' boxes
 // in a form a tool can read.  But each row's title, lessons and labs must agree with the project's own box
 // ("> **THIS PROJECT:** Three lessons, after Labs 20 and 21, and one more for the challenge. Manual: ..."), and so
 // must the total under the table.  A disagreement is an error.

@@ -4,6 +4,9 @@
 
 **1.** Here, each line after the first starts with enough `drop`s to clear the stack.
 
+<!-- session --class none
+-->
+
 ```session
 /> 1 2 3 .s
 <3> 1 2 3
@@ -23,6 +26,9 @@
 
 **2.**
 
+<!-- session --class none
+-->
+
 ```session
 /> 4 5 + .
 9
@@ -39,6 +45,9 @@
 **3.** It's a comment, called a **stack diagram**. It says that `square` takes one number and leaves one. HyForth
 skips everything between `(` and `)`, so the diagram is only for the reader.
 
+<!-- session --class none
+-->
+
 ```session
 /> : square ( n -- n*n ) dup * ;
 /> 9 square .
@@ -48,6 +57,9 @@ skips everything between `(` and `)`, so the diagram is only for the reader.
 ```
 
 **4.** For example:
+
+<!-- session --class none
+-->
 
 ```session
 /> : double ( n -- 2n ) 2 * ;
@@ -64,6 +76,9 @@ Hello from Sam
 `;` ends it.
 
 **6.**
+
+<!-- session --class none
+-->
 
 ```session
 /> drop
@@ -82,6 +97,9 @@ division by zero
 4. There's no space before the `;`. Forth reads `2*;` as one word, doesn't know it, and gives up on the
    definition:
 
+<!-- session --class none
+-->
+
 ```session
 /> : double 2*;
 2*; ?
@@ -91,6 +109,9 @@ division by zero
    positive number a 16-bit cell can hold, and wrapped round to the most negative.
 
 **Challenge.**
+
+<!-- session --class none
+-->
 
 ```session
 /> : f>c ( f -- c ) 32 - 5 * 9 / ;
@@ -108,6 +129,9 @@ by 5, and read the answer 366 as 36.6.
 
 **1.** `-1`, `0`, `-1`, `-1`. True is -1, with every bit a 1, and false is 0.
 
+<!-- session --class none
+-->
+
 ```session
 /> 5 3 > . 5 3 < . 7 7 = . 0 0= .
 -1 0 -1 -1
@@ -116,6 +140,9 @@ by 5, and read the answer 366 as 36.6.
 **2.** `0<` uses up the number it tests, so `dup` makes a copy for it. That leaves the original on the stack. The
 `drop` at the end throws it away, to keep the promise of the diagram, ( *n* -- ). Without the `drop`, every call
 would leave a number behind.
+
+<!-- session --class none
+-->
 
 ```session
 /> : sign ( n -- ) dup 0< if ." negative" else ." not negative" then drop cr ;
@@ -129,6 +156,9 @@ not negative
 
 **3.**
 
+<!-- session --class none
+-->
+
 ```session
 /> : big? ( n -- ) 100 > if ." big" else ." small" then cr ;
 /> 500 big?
@@ -139,6 +169,9 @@ small
 
 **4.** The guesses that go wrong are usually `a` and `b`, which stop one short of their limits, and `c`, which
 counts in twos.
+
+<!-- session --class none
+-->
 
 ```session
 /> : a 5 0 do i . loop ;
@@ -157,6 +190,9 @@ Hip! Hip! Hip! Hooray!
 
 **5.**
 
+<!-- session --class none
+-->
+
 ```session
 /> : stars ( n -- ) 0 ?do [char] * emit loop cr ;
 /> : triangle ( n -- ) 1+ 1 do i stars loop ;
@@ -169,6 +205,9 @@ Hip! Hip! Hip! Hooray!
 
 **6.** `!` stores a number at an address, `@` fetches the number that's there, and `+!` adds to it. Typing `score`
 alone leaves the variable's *address* on the stack. That's a number saying where in memory the variable is.
+
+<!-- session --class none
+-->
 
 ```session
 /> variable score
@@ -195,6 +234,9 @@ from `include` is probably still at `/`. The new shell doesn't know where the ol
    suspect. And each has a name that says what it does, so the last word reads almost like a sentence.
 
 **Challenge.** Here is one way:
+
+<!-- session --class none
+-->
 
 ```session
 /> : divides? ( a b -- flag ) mod 0= ;
@@ -466,26 +508,26 @@ hylang> (primes 30)
 ```
 
 It's short, and it's slow. `(primes 100)` takes a good while, much longer than HyForth's. hylang's numbers can be
-any size, and that costs time on every sum (the manual's section 25.6).
+any size, and that costs time on every sum (the manual's section 27.6).
 
 ## Lab 20. HyBASIC: First Programs
 
 **1.**
 
 ```session
-> PRINT 2 + 3 * 4
+/> PRINT 2 + 3 * 4
  14
-> PRINT (2 + 3) * 4
+/> PRINT (2 + 3) * 4
  20
-> PRINT 10 / 4
+/> PRINT 10 / 4
  5/2
-> PRINT 10 \ 4
+/> PRINT 10 \ 4
  2
-> PRINT 10 MOD 4
+/> PRINT 10 MOD 4
  2
-> PRINT 2 ^ 10
+/> PRINT 2 ^ 10
  1024
-> PRINT "Hy" + "dra"
+/> PRINT "Hy" + "dra"
 Hydra
 ```
 
@@ -494,26 +536,26 @@ column, 14 characters on. `AGE = AGE + 1` means "work out `AGE + 1`, and put the
 command, "becomes", not a statement that two things are equal.
 
 ```session
-> AGE = 12
-> NAME$ = "Sam"
-> PRINT NAME$; " is"; AGE
+/> AGE = 12
+/> NAME$ = "Sam"
+/> PRINT NAME$; " is"; AGE
 Sam is 12
-> PRINT NAME$, AGE
+/> PRINT NAME$, AGE
 Sam            12
-> AGE = AGE + 1
-> PRINT AGE
+/> AGE = AGE + 1
+/> PRINT AGE
  13
 ```
 
 **3.** Typing a line again replaces it, and a new number adds a line:
 
 ```session
-> 10 FOR I = 1 TO 5
-> 20 PRINT I; "times 7 is"; I * 7
-> 30 NEXT I
-> 10 FOR I = 1 TO 12
-> 5 PRINT "The seven times table"
-> LIST
+/> 10 FOR I = 1 TO 5
+/> 20 PRINT I; "times 7 is"; I * 7
+/> 30 NEXT I
+/> 10 FOR I = 1 TO 12
+/> 5 PRINT "The seven times table"
+/> LIST
 5 PRINT "The seven times table"
 10 FOR I = 1 TO 12
 20 PRINT I; "times 7 is"; I * 7
@@ -524,22 +566,22 @@ Sam            12
 tens leaves room for nine new lines between any two.
 
 **5.** The first `LIST` shows nothing, because `NEW` threw the program away. The second shows it all, back from
-the file. The file is in the directory where the student typed `basic`. That should be their own.
+the file. The file is in the directory that the prompt shows. That should be the student's own.
 
 **6.** Try 17 and 18, on each side of the line where the price changes. A mistake such as `A <= 18` or `A > 18` shows
 up there, and nowhere else. HyBASIC answers a word with `?Redo from start`, and asks again. `A` is a number variable,
 and a word isn't a number.
 
 ```session What's_your_name?_ How_old_are_you?_
-> 10 INPUT "What's your name"; N$
-> 20 INPUT "How old are you"; A
-> 30 IF A < 18 THEN P = 6 ELSE P = 9
-> 40 PRINT N$; ", that's"; P; "dollars, please."
-> RUN
+/> 10 INPUT "What's your name"; N$
+/> 20 INPUT "How old are you"; A
+/> 30 IF A < 18 THEN P = 6 ELSE P = 9
+/> 40 PRINT N$; ", that's"; P; "dollars, please."
+/> RUN
 What's your name? Sam
 How old are you? 17
 Sam, that's 6 dollars, please.
-> RUN
+/> RUN
 What's your name? Ann
 How old are you? old
 ?Redo from start
@@ -635,30 +677,30 @@ cd /ram
 **4.**
 
 ```session
-> A$ = "Hydra-16"
-> PRINT LEN(A$)
+/> A$ = "Hydra-16"
+/> PRINT LEN(A$)
  8
-> PRINT LEFT$(A$, 5)
+/> PRINT LEFT$(A$, 5)
 Hydra
-> PRINT RIGHT$(A$, 2)
+/> PRINT RIGHT$(A$, 2)
 16
-> PRINT MID$(A$, 2, 3)
+/> PRINT MID$(A$, 2, 3)
 ydr
-> PRINT UCASE$(A$)
+/> PRINT UCASE$(A$)
 HYDRA-16
-> PRINT INSTR(A$, "-")
+/> PRINT INSTR(A$, "-")
  6
 ```
 
 **5.** One way:
 
 ```session Word?_
-> 10 INPUT "Word"; W$
-> 20 FOR I = LEN(W$) TO 1 STEP -1
-> 30   PRINT MID$(W$, I, 1);
-> 40 NEXT I
-> 50 PRINT
-> RUN
+/> 10 INPUT "Word"; W$
+/> 20 FOR I = LEN(W$) TO 1 STEP -1
+/> 30   PRINT MID$(W$, I, 1);
+/> 40 NEXT I
+/> 50 PRINT
+/> RUN
 Word? Hydra
 ardyH
 ```
@@ -699,157 +741,41 @@ END FUNCTION
 
 **Challenge.** Project 1 is this challenge, grown up. Its answers are in Topic 15.
 
-## Lab 22. Your Language Meets the Hydra
+## Lab 22. HyBASIC Meets the Hydra
 
-There are many right answers to each job. Here's one for each language. The table gives the words each step
-needs, and the blocks after it show them at work. Steps 1, 2, 3, 6 and 7 are shown as the Hydra ran
-them.
+There are many right answers to each job. Here's one for each.
 
 **1 to 8.**
 
-| Step | HyForth | hylang | HyBASIC |
-|---|---|---|---|
-| 1. Run a command | `sh-out` | `sh-out` | `SHELL` |
-| 2. Write a file | `create-file`, `write-line` | `write-file` | `OPEN ... FOR OUTPUT`, `PRINT #` |
-| 3. Read it back | `open-file`, `read-line`, in a loop | `read-lines`, with `each` | `OPEN ... FOR INPUT`, `LINE INPUT #`, `EOF` |
-| 4. The screen | `page`, `at-xy`, `color` (`lib facility`) | `cls`, `at`, `color` (`(use "screen")`) | `CLS`, `LOCATE`, `COLOR` |
-| 5. Sound | `snd-patch`, `snd-note`, `snd-off` (`lib sound`) | `tune` (`(use "snd")`) | `PLAY` |
-| 6. Time | `ms` (`lib facility`) | `sleep` | `SLEEP` |
-| 7. Two things at once | `every`, `on-event`, `run-events` (`lib events`) | `every`, `on`, `run-events` (`(use "events")`) | `ON TIMER`, `ON KEY`, `SLEEP` |
-| 8. A picture | `bitmap`, `pen`, `box`, `circle` (`lib video`) | the same names (`(use "video")`) | `SCREEN 13`, `LINE ... B`, `CIRCLE` |
+| Step | What it needs | In the manual |
+|---|---|---|
+| 1. Run a command | `SHELL$`, and `VAL` | 26.3 |
+| 2. Write a file | `OPEN ... FOR OUTPUT`, `PRINT #`, `CLOSE` | 26.1 |
+| 3. Read it back | `OPEN ... FOR INPUT`, `LINE INPUT #`, `EOF` | 26.1 |
+| 4. The screen | `CLS`, `LOCATE`, `COLOR` | 26.2 |
+| 5. Sound | `PLAY`, or `SOUND` | 26.5 |
+| 6. Time | `SLEEP` | 26.2 |
+| 7. Two things at once | `ON TIMER`, `ON KEY`, `SLEEP` | 26.9 |
+| 8. A picture | `SCREEN 13`, `LINE ... B`, `CIRCLE` | 26.6 |
 
-**The guess in step 4.** HyForth needs a library for the screen, `lib facility`, and so does hylang,
-`(use "screen")`. HyBASIC has the words built in. Topic 5's hand-out for this lab sends a HyForth student to
-section 20.4, a hylang student to section 22.5, and a HyBASIC student to section 24.2.
-
-**In HyForth.**
+**Steps 1 to 3, and 6.**
 
 ```session
-/> s" date" sh-out type
-2026-10-12 09:41:21
-/> s" /ram/log.txt" w/o create-file throw constant f
-/> s" one" f write-line throw s" two" f write-line throw s" three" f write-line throw
-/> f close-file throw
-/> variable g
-/> : show ( -- ) 1 begin pad 80 g @ read-line throw while over . pad swap type cr 1+ repeat 2drop ;
-/> s" /ram/log.txt" r/o open-file throw g !
-/> show
-1 one
-2 two
-3 three
-/> g @ close-file throw
-/> lib facility
-/> : ready ( -- ) ." Ready..." cr 2000 ms ." Go!" cr ;
-/> ready
-Ready...
-Go!
-```
-
-<!-- session-shown
----
-lib events
-: dot ( -- ) ." ." ;
-: pressed ( source key -- ) 2drop  ." a key!" cr  stop-events ;
-' dot 500 every drop  ' pressed keys ev-press on-event  run-events
-!wait 12
-!raw k
--->
-
-```text
-/> lib events
-/> : dot ( -- ) ." ." ;
-/> : pressed ( source key -- ) 2drop  ." a key!" cr  stop-events ;
-/> ' dot 500 every drop  ' pressed keys ev-press on-event  run-events
-.....a key!
-```
-
-```text
-lib facility
-: name ( -- ) page 34 12 at-xy yellow color ." Sam" plain cr ;
-
-lib sound
-: ceg ( -- ) 0 0 snd-patch  0 60 snd-note 400 ms  0 64 snd-note 400 ms  0 67 snd-note 400 ms  0 snd-off ;
-
-lib video
-320 8 bitmap  clear  12 pen  60 40 260 200 box  160 120 60 circle
-```
-
-**In hylang.**
-
-```session
-hylang> (sh-out "date")
-=> "2026-10-12 09:41:22\n"
-hylang> (write-file "/ram/log.txt" "one\ntwo\nthree")
-=> NIL
-hylang> (def {n} 0)
-=> NIL
-hylang> (each {l (read-lines "/ram/log.txt")} (do (set! {n} (+ n 1)) (print n l)))
-1 one
-2 two
-3 three
-=> NIL
-hylang> (do (print "Ready...") (sleep 2) (print "Go!"))
-Ready...
-Go!
-=> NIL
-```
-
-<!-- session-shown
-hylang
----
-(use "events")
-(fun {pressed source key} {do (print "a key!") (stop-events)})
-(on :keys :press pressed)
-(do (every 0.5 (fn {} {write "."})) (run-events))
-!wait 12
-!raw k
--->
-
-```text
-/> hylang
-hylang (danlang on the Hydra-16)
-Type 'exit' to Exit
-
-hylang> (use "events")
-=> NIL
-hylang> (fun {pressed source key} {do (print "a key!") (stop-events)})
-=> NIL
-hylang> (on :keys :press pressed)
-=> NIL
-hylang> (do (every 0.5 (fn {} {write "."})) (run-events))
-......a key!
-=> NIL
-```
-
-```text
-(use "screen")
-(do (cls) (at 34 12) (color :yellow) (print "Sam") (plain))
-
-(use "snd")
-(tune {{"C4" 1} {"E4" 1} {"G4" 1}})
-
-(use "video")
-(do (bitmap 320 8) (clear) (pen 12) (box 60 40 260 200) (circle 160 120 60))
-```
-
-**In HyBASIC.**
-
-```session
-> SHELL "date"
-2026-10-12 09:41:21
-> OPEN "/ram/log.txt" FOR OUTPUT AS #1
-> PRINT #1, "one" : PRINT #1, "two" : PRINT #1, "three"
-> CLOSE #1
-> 10 OPEN "/ram/log.txt" FOR INPUT AS #1
-> 20 N = 0
-> 30 DO UNTIL EOF(1)
-> 40   LINE INPUT #1, L$
-> 50   N = N + 1
-> 60   PRINT N; L$
-> 70 LOOP
-> 80 CLOSE #1
-> 90 PRINT "Ready..." : SLEEP 2 : PRINT "Go!"
-> RUN
+/> PRINT "There are"; VAL(SHELL$("ls /rom/bin | wc -l")); "programs."
+There are 63 programs.
+/> OPEN "/ram/log.txt" FOR OUTPUT AS #1
+/> PRINT #1, "one" : PRINT #1, "two" : PRINT #1, "three"
+/> CLOSE #1
+/> 10 OPEN "/ram/log.txt" FOR INPUT AS #1
+/> 20 N = 0
+/> 30 DO UNTIL EOF(1)
+/> 40   LINE INPUT #1, L$
+/> 50   N = N + 1
+/> 60   PRINT N; L$
+/> 70 LOOP
+/> 80 CLOSE #1
+/> 90 PRINT "Ready..." : SLEEP 2 : PRINT "Go!"
+/> RUN
  1 one
  2 two
  3 three
@@ -857,8 +783,18 @@ Ready...
 Go!
 ```
 
+**Step 4.** The three statements are `CLS`, `LOCATE` and `COLOR`. The guess that goes wrong is usually the names, and
+not the number of them. `LOCATE` takes the row first, and then the column.
+
+```text
+CLS : LOCATE 12, 34 : COLOR 14 : PRINT "Sam"
+```
+
+**Step 5.** `PLAY "o4 l4 c e g"`. The `l4` makes each note a quarter note.
+
+**Step 7.**
+
 <!-- session-shown
-basic
 ---
 10 ON TIMER(0.5) GOSUB 100 : TIMER ON
 20 ON KEY(11) GOSUB 200 : KEY(11) ON
@@ -872,42 +808,39 @@ RUN
 -->
 
 ```text
-/> basic
-HyBASIC (QuickBASIC's kind), BYE to end
-> 10 ON TIMER(0.5) GOSUB 100 : TIMER ON
-> 20 ON KEY(11) GOSUB 200 : KEY(11) ON
-> 30 DO UNTIL DONE : SLEEP : LOOP
-> 40 END
-> 100 PRINT "."; : RETURN
-> 200 PRINT "a key!" : DONE = -1 : RETURN
-> RUN
+/> 10 ON TIMER(0.5) GOSUB 100 : TIMER ON
+/> 20 ON KEY(11) GOSUB 200 : KEY(11) ON
+/> 30 DO UNTIL DONE : SLEEP : LOOP
+/> 40 END
+/> 100 PRINT "."; : RETURN
+/> 200 PRINT "a key!" : DONE = -1 : RETURN
+/> RUN
 ......a key!
 ```
 
-HyBASIC's events are for keys that don't type anything. Here it's the up arrow. For *any* key, a loop does it:
-`DO : PRINT "."; : SLEEP 0.5 : LOOP WHILE INKEY$ = ""`.
+HyBASIC's key events are for keys that don't type anything. Here it's the up arrow. For *any* key, a loop does it: `DO
+: PRINT "."; : SLEEP 0.5 : LOOP WHILE INKEY$ = ""`. That's a good answer too. It's worth asking what each one does if
+the key is pressed just after a dot.
+
+**Step 8.**
 
 ```text
-CLS : LOCATE 12, 34 : COLOR 14 : PRINT "Sam"
-
-PLAY "o4 l4 c e g"
-
 SCREEN 13 : LINE (60, 40)-(260, 200), 12, B : CIRCLE (160, 120), 60, 14
 ```
 
 **9.** Any small program will do if it joins three of the jobs and runs from a file in `/sd/0/bob`. Ask the
-student to run it for you, and to say what it does. This one, in HyBASIC, uses time, sound and a file. It counts
+student to run it for you, and to say what it does. This one uses time, sound and a file. It counts
 down to a start, plays three notes, and writes a line in a log:
 
 <!-- session
 mkdir /sd/0/bob
-echo 'PRINT "Ready..."' >/sd/0/bob/go.bas
-echo 'SLEEP 2' >>/sd/0/bob/go.bas
-echo 'PLAY "o4 l4 c e g"' >>/sd/0/bob/go.bas
-echo 'PRINT "Go!"' >>/sd/0/bob/go.bas
-echo 'OPEN "/ram/log.txt" FOR OUTPUT AS #1' >>/sd/0/bob/go.bas
-echo 'PRINT #1, "We started."' >>/sd/0/bob/go.bas
-echo 'CLOSE #1' >>/sd/0/bob/go.bas
+%echo 'PRINT "Ready..."' >/sd/0/bob/go.bas
+%echo 'SLEEP 2' >>/sd/0/bob/go.bas
+%echo 'PLAY "o4 l4 c e g"' >>/sd/0/bob/go.bas
+%echo 'PRINT "Go!"' >>/sd/0/bob/go.bas
+%echo 'OPEN "/ram/log.txt" FOR OUTPUT AS #1' >>/sd/0/bob/go.bas
+%echo 'PRINT #1, "We started."' >>/sd/0/bob/go.bas
+%echo 'CLOSE #1' >>/sd/0/bob/go.bas
 -->
 
 ```session
@@ -928,21 +861,34 @@ We started.
 
 **Questions.**
 
-1. The student's own view, with a reason. A typical answer is that HyBASIC has a statement for nearly
-   everything, hylang has the shortest lines for files and lists, and HyForth makes you build the most yourself.
-2. HyForth needs a library for nearly everything here: `facility`, `sound`, `events` and `video`, loaded with
-   `lib`. hylang needs one for the screen, the sound, the events and the video, loaded with `use`. HyBASIC needs none, because it's all
-   built in.
-3. Yes. All three can open `/dev/sndctl` or `/dev/vid/draw` and write the same lines of text that `echo` sent.
-   The libraries are a convenience. Underneath, they do exactly that.
-4. Each language reports it in its own way, and each lets a program catch it.
-   - HyForth's file words leave an error code, and `throw` and `catch` deal with it.
-   - hylang gives an error value, and `try` catches it.
-   - HyBASIC stops with a message, unless `ON ERROR GOTO` is set.
+1. The student's own view, with a reason. Most find sound the easiest, since it's one line, and step 7 the hardest,
+   because two things happen in an order that nobody has written down.
+2. `EOF(1)` is true when there's nothing more to read from file 1. Without the test, the program reads past the end, and
+   HyBASIC stops it with an error.
+3. Yes. `OPEN` can open `/dev/sndctl` or `/dev/vid/draw`, and `PRINT #` can write the same lines of text that `echo`
+   sent. Underneath, `PLAY` and `CIRCLE` do just that.
+4. HyBASIC stops with a message, unless the program has an `ON ERROR GOTO` (section 25.13). Then it goes to that line,
+   and can say something sensible, or try something else.
 
-**Challenge.** The table under "1 to 8" is the challenge's table. Steps 1, 2 and 5 are its first, second and
-fifth rows. The student should have tried each line, not only copied it. Which line they would rather explain
-is their own view, but it needs a reason.
+**Challenge.** Here's the picture, done with text:
+
+```text
+SHELL "echo bitmap 320 8 >/dev/vid/ctl"
+DRAWLINE "clear 0"
+DRAWLINE "pen 12"
+DRAWLINE "box 60 40 260 200"
+DRAWLINE "circle 160 120 60"
+END
+
+SUB DRAWLINE (TEXT$)
+  OPEN "/dev/vid/draw" FOR OUTPUT AS #1
+  PRINT #1, TEXT$
+  CLOSE #1
+END SUB
+```
+
+A second `SUB` like it writes to `/dev/sndctl`. The student's preference needs a reason. The statements are shorter. The
+text shows what the Hydra is really being told, and works in any language that can write a file.
 
 ## Lab 23. Three Languages
 
@@ -955,7 +901,7 @@ found that way before step 2 asked for it.
 possibilities, and 100 halved seven times is less than 1. That's because 2 to the power 7 is 128, which is more
 than 100. So seven guesses are always enough.
 
-**3.** The lines come from the manual's section 25.5, in the two languages the student didn't type.
+**3.** The lines come from the manual's section 27.5, in the two languages the student didn't type.
 
 **4.** In HyBASIC, for example, change the loop's last line, and add these lines after it:
 
@@ -970,9 +916,12 @@ END IF
 
 
 **5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks, about a tenth of a second. hylang
-takes about 0.4 seconds, and HyBASIC about 0.7 (the manual's section 25.6). So hylang is about 4 times slower than
+takes about 0.4 seconds, and HyBASIC about 0.7 (the manual's section 27.6). So hylang is about 4 times slower than
 HyForth, and HyBASIC about 7 times. A student's own times may differ a little. Counting to 40,000 takes each language
 about four times as long. hylang does it as four counts of 10,000, as the sheet says. The surprise is HyForth's answer:
+
+<!-- session --class none
+-->
 
 ```session
 /> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;
@@ -1005,16 +954,16 @@ about four times as long. hylang does it as four counts of 10,000, as the sheet 
 **Challenge.** Here is one way, in HyBASIC:
 
 ```session s,_b_or_r?_
-> 10 LO = 1 : HI = 100
-> 20 DO
-> 30   G = (LO + HI) \ 2
-> 40   PRINT "Is it"; G
-> 50   INPUT "s, b or r"; A$
-> 60   IF A$ = "s" THEN LO = G + 1
-> 70   IF A$ = "b" THEN HI = G - 1
-> 80 LOOP UNTIL A$ = "r"
-> 90 PRINT "I knew it."
-> RUN
+/> 10 LO = 1 : HI = 100
+/> 20 DO
+/> 30   G = (LO + HI) \ 2
+/> 40   PRINT "Is it"; G
+/> 50   INPUT "s, b or r"; A$
+/> 60   IF A$ = "s" THEN LO = G + 1
+/> 70   IF A$ = "b" THEN HI = G - 1
+/> 80 LOOP UNTIL A$ = "r"
+/> 90 PRINT "I knew it."
+/> RUN
 Is it 50
 s, b or r? s
 Is it 75

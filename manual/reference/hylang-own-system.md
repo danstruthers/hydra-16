@@ -208,7 +208,7 @@ $name
 
 #### Description
 
-The environment is this task's own set of variables (section 17.7). hylang starts with a copy of the
+The environment is this task's own set of variables (section 19.7). hylang starts with a copy of the
 environment of the shell that started it, and the programs it starts get a copy of its own: so `setenv` is
 how a setting is passed down to a program run with `run` or `sh`. Nothing set here goes back up to the
 shell.
@@ -283,7 +283,7 @@ A time is a plain number, so times are compared with `<` and subtracted with `-`
 seconds. A file's `:mtime`, from `stat`, is a time of the same kind.
 
 The Hydra's clock starts at the beginning of 2000 each time it is switched on, unless it has a clock chip or
-its time has been set (section 17.5): so on a board without one, `(time)` is the number of seconds since it
+its time has been set (section 19.5): so on a board without one, `(time)` is the number of seconds since it
 was started.
 
 #### Errors
@@ -711,7 +711,7 @@ or a write must stay inside one bank.
 
 #### Description
 
-A **segment** is a piece of the Hydra's shared RAM (section 17.9). Unlike a task's own banks, a segment can
+A **segment** is a piece of the Hydra's shared RAM (section 19.9). Unlike a task's own banks, a segment can
 be attached by any task that knows its number, so it is how two programs share a large amount of data
 without copying it through a pipe: one creates the segment and passes its number, as an argument or in a
 file, and both attach it. A segment lasts while any task has it attached, or while it has a name in
@@ -731,7 +731,7 @@ already; any other attaches it with `seg-attach`.
 
 #### See also
 
-`bank-alloc`, `free`; section 17.9.
+`bank-alloc`, `free`; section 19.9.
 
 #### Example
 
@@ -797,7 +797,7 @@ takes creates.
 #### Description
 
 These are the system's `BIND`, `MOUNT` and `UNMOUNT` calls, and work as rc's `bind`, `mount` and `unmount`
-commands do (Chapter 9 of the manual explains namespaces, and Chapter 2 of this book has the commands'
+commands do (Chapter 11 of the manual explains namespaces, and Chapter 2 of this book has the commands'
 entries).
 
 The namespace is this task's. Programs that hylang starts afterward see the same tree; the shell that

@@ -45,6 +45,11 @@ l_error:
 :
             rts
 
+; The same, its text in the third bank (this one's nearly full)
+l_error3:
+            FARN        3, n_error
+            rts
+
 ; An error's message begun (capture), and ended: ex = the error.  OUT: C = 1 if there's no room
 l_begin:
             jsr         cap_begin
@@ -440,7 +445,7 @@ bl_join:
             jsr         l_list
             bcc         :+
             LDAX        s_ljoin
-            jmp         l_error
+            jmp         l_error3
 :
             lda         l_scope2                            ; (Its scope, if none's been found)
             ora         l_scope2 + 1
@@ -549,7 +554,7 @@ bl_len:
             rts
 :
             LDAX        s_llen
-            jmp         l_error
+            jmp         l_error3
 
 ; ex = the number .A, .X (0 to 16383), a fixnum; C = 0
 l_fix:
@@ -567,7 +572,7 @@ bl_item_at:
             jsr         l_list
             bcc         :+
             LDAX        s_litemat
-            jmp         l_error
+            jmp         l_error3
 :
             jsr         l_arg1
             LDAX        s_lindex
@@ -831,121 +836,6 @@ bl_cons:
             bcs         :+
             MOVW        ex, hv
 :
-            rts
-
-; ---- The events' library's own (events.hl), what it does most with its lists
-
-; (events.for source l): the items of l, lists all, whose first is source, or T: an event's handlers, a source's
-bl_evfor:
-            jsr         lb_begin
-            jsr         l_arg1
-            jsr         l_list
-            bcs         @end                                ; (Not a list: none)
-@item:
-            lda         l_items
-            ldx         l_items + 1
-            bne         :+
-            tay
-            beq         @end
-:
-            jsr         l_car
-            sta         et
-            stx         et + 1
-            jsr         q_conses                            ; (One written in a function has its scope)
-            jsr         l_car
-            sta         q_b
-            stx         q_b + 1
-            cpx         #>T_VAL
-            bne         :+
-            cmp         #<T_VAL
-            beq         @take
-:
-            lda         (argp)
-            sta         q_a
-            ldy         #1
-            lda         (argp),y
-            sta         q_a + 1
-            jsr         q_equal
-            bcc         @next
-@take:
-            jsr         lb_add
-            bcs         @rts
-@next:
-            lda         l_items
-            ldx         l_items + 1
-            jsr         l_cdr
-            sta         l_items
-            stx         l_items + 1
-            bra         @item
-@end:
-            MOVW        ex, cf
-            clc
-            bit         intr                                ; (Ctrl-C while they were compared)
-            bpl         @rts
-            jmp         l_stop
-@rts:
-            rts
-
-; (events.put x l): l, in sort's order, with x put before the first item above it: a timer among them, {ticks number ...}
-bl_evput:
-            jsr         lb_begin
-            jsr         l_arg1
-            jsr         l_list
-@item:
-            lda         l_items
-            ora         l_items + 1
-            beq         @here
-            lda         l_items
-            ldx         l_items + 1
-            jsr         l_car
-            sta         q_b
-            stx         q_b + 1
-            pha
-            phx
-            jsr         l_arg0
-            MOVW        q_a, ex
-            jsr         q_order
-            plx
-            pla
-            ldy         q_r
-            bmi         @here
-            sta         et
-            stx         et + 1
-            jsr         lb_add
-            bcs         @rts
-            lda         l_items
-            ldx         l_items + 1
-            jsr         l_cdr
-            sta         l_items
-            stx         l_items + 1
-            bra         @item
-@here:                                                      ; (The rest shared)
-            bit         intr
-            bpl         :+
-            jmp         l_stop
-:
-            jsr         l_arg0
-            MOVW        et, ex
-            MOVW        eu, l_items
-            lda         #PK_QCONS
-            jsr         make2
-            bcs         @rts
-            lda         cf
-            ora         cf + 1
-            bne         :+
-            MOVW        ex, hv
-            rts
-:
-            lda         hv                                  ; (The new one after those before it)
-            ldx         hv + 1
-            pha
-            MOVW        hv, cr
-            pla
-            ldy         #1
-            jsr         cell_set
-            MOVW        ex, cf
-            clc
-@rts:
             rts
 
 ; (fst l), (snd l), (thd l), (nth n l), (last l): the item, as it's written; past the list's end, an error
@@ -1921,9 +1811,6 @@ n_last_index_of: .byte  "last-index-of", 0
 n_sort:     .byte       "sort", 0
 s_lexpects: .byte       " expects a QExpr", 0
 s_lempty:   .byte       " passed an empty list", 0
-s_ljoin:    .byte       "Invalid parameter passed to 'join'.  Expected QExpr.", 0
-s_llen:     .byte       "'len' requires parameter of type string, list, hash or buffer", 0
-s_litemat:  .byte       "First 'item-at' parameter must be a QExpr", 0
 s_lindex:   .byte       "an index", 0
 s_lcount:   .byte       "a count", 0
 s_lwhole:   .byte       "': ", 0
@@ -1939,3 +1826,8 @@ s_lexpects2 = s_lalist
 s_lsubset:  .byte       "First 'subset' parameter must be a QExpr", 0
 s_lstrstr:  .byte       " expects a String and a String", 0
 s_lsortfn:  .byte       "Second 'sort' parameter must be a function", 0
+
+.segment "RODATA3"
+s_ljoin:    .byte       "Invalid parameter passed to 'join'.  Expected QExpr.", 0
+s_llen:     .byte       "'len' requires parameter of type string, list, hash or buffer", 0
+s_litemat:  .byte       "First 'item-at' parameter must be a QExpr", 0

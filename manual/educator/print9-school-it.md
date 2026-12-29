@@ -8,7 +8,7 @@ student's login**.
 
 | ☐ | What | Why, and what to check |
 |---|---|---|
-| ☐ | A browser that opens the file `hydra-16.html` from the PC's own disk | It's an emulator: one page, with no network and no account. It has to be able to save a file to the PC, and open one |
+| ☐ | A browser that opens the file `hydra-16-hybasic.html` from the PC's own disk | It's an emulator: one page, with no network and no account. It has to be able to save a file to the PC, and open one |
 | ☐ | A folder for the team, such as `C:\hydra-files` | The Hydra copies its work there. It must still be there tomorrow, so leave it out of any overnight clean-up. Please back it up each week |
 | ☐ | The Hydra-16's files, in a folder that students can read | A ZIP file from github.com/danstruthers/hydra-16 (*Code*, *Download ZIP*) |
 | ☐ | **Node.js**, the LTS version, from nodejs.org | It runs the project's own PC tool and emulator. Then, once, with a network: `npm install` in the folder `hydra-os/pc` |

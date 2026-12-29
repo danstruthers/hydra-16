@@ -18,13 +18,13 @@ changes how a class sees thirty emulators. They stop being a web page, and becom
 
 ### Getting it onto every computer
 
-The web emulator is one file, `hydra-16.html`, of about 3.6 megabytes. It needs no installation, no network, no
-account and no plug-in. Any browser of the last few years will run it straight from a disk.
+The class's web emulator is one file, `hydra-16-hybasic.html`, of about 2.4 megabytes. It needs no installation, no
+network, no account and no plug-in. Any browser of the last few years will run it straight from a disk.
 
-1. Take it from the project's `hydra-os/bin` folder. On the project's GitHub page, open `hydra-os/bin/hydra-16.html`,
-   and then choose *Download raw file*. It's made with every build of HydraOS, so it always matches the ROM images
-   beside it.
-2. Copy `hydra-16.html` to a shared drive, or onto each computer, or onto a memory stick for each student.
+1. Take it from the project's `hydra-os/bin` folder. On the project's GitHub page, open that folder, then
+   `hydra-16-hybasic.html`, and then choose *Download raw file*. It's made with every build of HydraOS, so it always
+   matches the ROM images beside it.
+2. Copy it to a shared drive, or onto each computer, or onto a memory stick for each student.
 3. Open it once on a student computer, with the student's login, *before* the first lesson. School filters and
    locked-down browsers are the commonest reason for a lost first lesson. Find out a week early.
 
@@ -37,6 +37,10 @@ account and no plug-in. Any browser of the last few years will run it straight f
 >   robust way. Make it part of packing up, and it becomes a habit.
 > * Fixed seats, on computers that keep their browser storage. Simplest, when it's true.
 > * A memory stick each, with the emulator and the card file on it.
+
+> **WATCH FOR:** There's another page in the same folder, `hydra-16.html`. It's the same emulator, but its Hydra
+> starts in another language, HyForth. The Companion's examples won't work there as they're printed. Its class
+> edition, `hydra-16-hybasic.html`, starts in HyBASIC, and its SD card has no games on it.
 
 ### Making the students' Hydras match the book
 
@@ -68,8 +72,8 @@ your own editor and have them appear on the Hydra as `/pc`. The second is <kbd>C
 ## The kit
 
 A ready-packed kit is planned. Until there is one, you'll put each one together from these lists. To price it, use the
-manual's Appendix I, which has every part of the main board, and section 3.8, which says where they come from. The
-carrier card's parts are in its own guide, `board/HydraVeraXCard/BUILD.md`.
+manual's Appendix I, which has every part of the main board and of the carrier card, and section 3.8, which says where
+they come from.
 
 **For each team, the Hydra itself:**
 
@@ -83,7 +87,7 @@ carrier card's parts are in its own guide, `board/HydraVeraXCard/BUILD.md`.
 | The Vera X's carrier card | 1 | The board, and about 40 through-hole parts. Students solder all of it |
 | A VERA X 6.1 module | 1 | Bought ready-made, the kind with the long 26-pin socket underneath. Order it early |
 | The module's fixings | 1 set | Four M3 brass standoffs, 18 mm long; four 1 mm nylon washers; eight M3 screws |
-| An SD card module | 1 | A 5-volt module that can share an SPI bus (section 14.2) |
+| An SD card module | 1 | A 5-volt module that can share an SPI bus (section 16.2) |
 | Small SD cards | 2 | One to use, and one ready as a spare |
 | A power switch, a reset button, an LED | 1 each | The switch must be one that stays on |
 
@@ -93,7 +97,7 @@ carrier card's parts are in its own guide, `board/HydraVeraXCard/BUILD.md`.
 |---|---|---|
 | A PC | 1 | It stays with the team all year. It runs the emulator, the serial terminal and the chip programmer. Part Four has a page to give the school's IT staff |
 | An ATX power supply | 1 | Buy new ones, all of one model, with a −12 V output. Second-hand ones save little, and each has to be inspected. Try the first one on your own Hydra |
-| A USB to RS-232 adapter | 1 | With a 9-pin plug. It must *not* be a "TTL" adapter (section 5.1) |
+| A USB to RS-232 adapter | 1 | With a 9-pin plug. It must *not* be a "TTL" adapter (section 6.1) |
 | A **PS/2** keyboard and mouse | 1 each | With the round 6-pin plug. An ordinary USB keyboard doesn't work, even with a plug adapter, unless it was made for both. Try one of each before you buy the rest |
 | A monitor with a VGA socket, and a cable | 1 | The card has no bracket yet, so a stiff cable can lever it out of its slot. Tie the cable to the case or the bench |
 | Sound | 1 | A small powered speaker, or two pairs of headphones and a splitter |
@@ -104,7 +108,8 @@ carrier card's parts are in its own guide, `board/HydraVeraXCard/BUILD.md`.
 
 | What | How many | Notes |
 |---|---|---|
-| A chip programmer | 1 for two teams | It must take SST39SF040, ATF22V10C and ATtiny861 chips. The XGecu T48 and TL866II Plus do. Each needs a **PLCC-32 adapter** (section 4.4) |
+| A chip programmer | 1 for two teams | It must take SST39SF040, ATF22V10C and ATtiny861 chips. The XGecu T48 and TL866II Plus do. Each needs a **PLCC-32 adapter** (section 4.3) |
+| An AVR ISP programmer, such as a USBasp | 1 | For the carrier card's ATtiny861, if your chip programmer doesn't set its extended fuse properly (section 7.5). It costs very little |
 | A PLCC extraction tool | 1 or 2 | U6 can't be levered out of its socket safely with anything else |
 | **A spare Hydra that works** | 1 | The one you build yourself, first (Topic 6). It's the one at the front of the class. It's also where you try a doubtful chip, and what a team uses while its own board has a fault |
 | A copy of the class's SD card | 1 | As an image file on your own PC. `sdwrite.js` writes it to a card (section 2.6) |
@@ -118,20 +123,15 @@ the students can fit the sockets themselves, and the year still works (Topic 2, 
 capacitor value, one of each of the common logic chips, two GALs, a second set of ROM chips, an ATtiny861 and some
 fuses. A whole lesson lost to one bent pin costs more than the spare.
 
-**The class's SD card.** Write the sample card for each team before the first switch-on, and try it in your own Hydra.
-The sample card has a folder of games, and they weren't written for a classroom: one of them has adult occupations in
-it. To take the games off, type this at your Hydra, with the card in it:
+**The class's SD card.** The class has a card of its own, `sdcard-hybasic.img`, in the same folder as the emulator's
+page. Write it to a card for each team before the first switch-on, with `sdwrite.js` (the manual's section 2.6), and
+try it in your own Hydra. Two things make it the class's card:
 
-```session
-/> rm -r /sd/0/games
-/> ls /sd/0
-bench/
-pages/
-sample/
-songs/
-```
-
-Then copy that card for the others. Nothing else in the course uses the games.
+* **It starts HyBASIC.** The file `/lib/shell` on the card says which shell the Hydra starts. A real Hydra with no
+  card in it, or with some other card, starts HyForth, so its prompt looks right and `PRINT` doesn't work. Type `basic
+  -l` there, or put the class's card in and press reset.
+* **It has no games.** The project's other sample card, `sdcard.img`, has some, and they weren't written for a
+  classroom.
 
 ## A bench for soldering
 
@@ -173,7 +173,7 @@ Have a first-aid kit that someone knows how to use, and running cold water withi
 
 A Hydra with a Vera X and its keyboard has two **seats**: the Vera X's own screen, and the PC. Each has a shell of its
 own, so two students can type at once. The other two aren't watching, because all four have a job. The manual's section
-6.12 explains the seats, the jobs and the rules to the students. Read it first, because this is only your side of it.
+8.12 explains the seats, the jobs and the rules to the students. Read it first, because this is only your side of it.
 
 | Job | What to look for |
 |---|---|
@@ -190,7 +190,7 @@ minutes and again at 24. Without a rule, the fastest typist types all year.
 **Before the first lesson at a shared Hydra:**
 
 1. Put up the sheet for the wall (Part Four), and give each student Card 10. They cut it out and fold it.
-2. Make a folder for the team on its PC, and start the PC tool with it (the manual's section 5.2). The Hydra sees the
+2. Make a folder for the team on its PC, and start the PC tool with it (the manual's section 6.2). The Hydra sees the
    folder as `/pc`, and that's where the weekly copy goes.
 3. Have each student make a directory with their own name on the SD card, and the team make `team` (Lab 3, step 7). The
    books' examples use `bob`, and each student types their own name instead.
@@ -204,8 +204,8 @@ lost under a newer one.
 **The classic accidents**, to warn them about:
 
 * **Two seats open one file in `team`.** The last to save wins, and the Hydra doesn't say so.
-* **Work left in `/ram` at the other seat.** `/ram` belongs to the seat, not to the student. It isn't lost until the Hydra
-  is reset or that seat's shell ends. Go back to that seat, and copy it.
+* **Work left in `/ram` at the other seat.** `/ram` belongs to the seat, not to the student. It isn't lost until the
+  Hydra is reset or that seat's shell ends. Go back to that seat, and copy it.
 * **`kill 2`**, copied from somebody's notes. Task numbers change, and task 2 is usually the shell at the screen. That
   seat gets a new shell, but what was in the old one is gone.
 
@@ -265,14 +265,14 @@ Beyond the Hydra, or a computer with the emulator, these are the things to have 
 | Lab 11 | The PC tool, started with the team's folder, for the weekly copy in step 7 | `/pc`, from the Hydra |
 | Lab 13 | Squared paper | The Vera X, on in **Setup…** |
 | Lab 14, Part A | A real Hydra; an LED, a 2.2K resistor and three wires | The LED on your own Hydra |
-| Lab 16 | Five numbered cards or paper plates, for the stack | |
+| Lab 16, if you do it | Five numbered cards or paper plates, for the stack | |
 | Lab 24 | Pencils; slips of paper for the registers A and X and the flag Z, for each team | |
 | Lab 25 | A card image with `stars.s` on it, for students who type slowly (above) | |
 | Lab 26 | Each student's `stars.s`, from Lab 25, kept in their own directory | |
 | Project 2 | The Vera X | |
 | Project 6 | A real Hydra; three LEDs (red, amber and green), three 2.2K resistors, and wire | |
 
-**Printing.** The whole Companion is 223 pages: the labs 115 at four to six pages each, the projects 53, the cards 20,
-and the logbook, the Passport and pages for notes the rest. Each Hydra also needs one *Team Build Log*, of 37 pages. If
+**Printing.** The whole Companion is 227 pages: the labs 117 at four to six pages each, the projects 52, the cards 20,
+and the logbook, the Passport and pages for notes the rest. Each Hydra also needs one *Team Build Log*, of 45 pages. If
 you can't print a Companion each, print each sheet
 the lesson before it's needed, and keep a box of spares.

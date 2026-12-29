@@ -22,7 +22,7 @@ cat: nothing: not found
 | 8 | $08 | `E_RANGE` | out of range | A number outside the range allowed |
 | 9 | $09 | `E_FAULT` | bad address | An address a call can't use |
 | 10 | $0A | `E_NAMETOOLONG` | name too long | A path longer than 127 characters, a name longer than 31, or a place to `bind` or `mount` at longer than 63 |
-| 11 | $0B | `E_TOOBIG` | too big | Too big: a program's arguments longer than 176 bytes in all, or a program too big for its task's memory |
+| 11 | $0B | `E_TOOBIG` | too big | Too big: a program's arguments longer than 4,096 bytes in all, or a program too big for its task's memory |
 | 32 | $20 | `E_NOENT` | not found | There's no file, directory, program or variable of that name. Check the spelling, and use `ls` |
 | 33 | $21 | `E_EXIST` | already exists | Something of that name is there already |
 | 34 | $22 | `E_NOTDIR` | not a directory | A part of the path isn't a directory |
@@ -52,8 +52,8 @@ Each language shows these errors in its own way:
 
 | Where | How an error shows |
 |---|---|
-| rc | The program prints the message, and `$status` is usually just `1`. When one of rc's own commands failed, `$status` is the message itself (section 8.9) |
-| Assembly language | C = 1 after the call, with the code in A. `ERRSTR` gives the message (section 28.13) |
+| rc | The program prints the message, and `$status` is usually just `1`. When one of rc's own commands failed, `$status` is the message itself (section 10.9) |
+| Assembly language | C = 1 after the call, with the code in A. `ERRSTR` gives the message (section 30.13) |
 | HyForth | An **ior** of -512 minus the code, so `not found` ($20) is -544. `throw` reports it with its message, and `ior>text` gives the message |
 | hylang | An error with the message "*name*: *message*". Its code, which `&code` and `(error-code e)` give, is the name in small letters without its `E_`, such as `:noent` |
 | HyBASIC | QuickBASIC's number, if it has one: a file not found is 53, already there 58, disk full 61, not allowed or read-only 70, and not a directory 76. Any other error's number is 256 plus the code, so `directory not empty` is 292. `ERR`, `ERR$` and `ERL` give the number, the message and the line |
@@ -64,7 +64,7 @@ hylang's (Appendix B).
 
 ## G.3 The numbers library's errors
 
-The numbers library (Chapter 18) has its own codes, which the languages show as their own errors:
+The numbers library (Chapter 20) has its own codes, which the languages show as their own errors:
 
 | Code | What it means |
 |---|---|
@@ -73,7 +73,7 @@ The numbers library (Chapter 18) has its own codes, which the languages show as 
 | 3 | Not a number |
 | 4 | No room for the result |
 | 5 | Outside the function's domain (like the logarithm of 0) |
-| 6 | Not a base: a base string that doesn't name one (section 18.3) |
+| 6 | Not a base: a base string that doesn't name one (section 20.3) |
 | 7 | An integer is needed |
 | 8 | A real number is needed, not a complex one |
 | 9 | The library wasn't set up. In assembly language, call `NUM_INIT` first |

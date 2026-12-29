@@ -37,6 +37,7 @@ PROG_ZP         = $22           ; The program's zero page: $22-$7F, never touche
 PROG_ZP_END     = $80
 PROG_RAM        = $0400         ; A task's RAM for its program: from here (below: its stack and OS area) ...
 PROG_LOAD       = $0800         ;   and a RAM program's image from here at the lowest
+PROG_RAM_TOP    = $8000         ;   (its end)
 
 ; ---- A task's OS zero page ($80-$FF): the kernel's, in every task.  TK_*: the task's own state (the
 ; scheduler reads other tasks' by quick looks: kdefs.inc); KC_*: kcopy's; K_*: the call stubs' scratch, in the
@@ -109,11 +110,11 @@ F_EXACT         = $C1           ;   <> 0: the name is the mount point itself (a 
 F_ROOT          = $C2           ;   and its root's length, as it's cleaned (1: /, 2: #x); then the clean name's
 L_FD            = $C3           ; SPAWN's scratch (load.s), in the caller: the program's fd ...
 L_FLAGS         = $C4           ;   its flags ...
-L_ARGS          = $C5           ; (2)   the arguments ...
-L_ARGLEN        = $C7           ;   their length with the 0 (0: none) ...
+L_ARGS          = $C5           ; (2)   the arguments (in the child, till it starts: where its own are) ...
+L_ARGLEN        = $C7           ;   (EXEC's: its module's header's page; BANK_LOAD's: its zero page's room) ...
 L_TASK          = $C8           ;   and the child.  The loader's, in the child: ...
-L_AT            = $C9           ; (2)   where the next bytes go ...
-L_LEFT          = $CB           ; (2)   and how many are still to come
+L_AT            = $C9           ; (2)   where the next bytes go (SPAWN's: the arguments) ...
+L_LEFT          = $CB           ; (2)   and how many are still to come (SPAWN's: the arguments' length, 0 for none)
 L_PATH          = $CD           ; (2) SPAWN's, in the caller: the program's path (a name for one whose header has none)
 TM_PTR          = $CF           ; (2) TASKMEM's, as kcopy's KC_PTR: this task's end of the copy ...
 TM_PARTNER      = $D1           ;   the other task ...
@@ -207,8 +208,11 @@ TA_REQ          = $02A0         ; (32) A request it's making (RQ_*: the server t
 TA_PATH         = $02C0         ; (128) The path a request names: the rest after its device (a server's copy too)
 TA_FD           = $0340         ; (16) Its fds: a channel number each ($FF: closed)
 TA_ARGS         = $0350         ; (176) Its arguments: zero-terminated strings, an empty one after the last (SPAWN
-                                ;   copies them here; r0 at the start)
+                                ;   copies them here; r0 at the start).  A longer list is in the program's own memory
+                                ;   (load.s: l_place), and its first bytes here, for TASKREAD
 TA_ARGS_MAX     = 175
+ARGS_LONG       = 4096          ; The longest list SPAWN and EXEC take
+ARGS_STACK      = $0800         ; (A C program's stack's room under one, and as much again as the list, for argv)
 PATH_MAX        = 127           ; (A path: 127 characters and the 0; 127 is as long as the kernel's one-byte sums and a
                                 ;   frame on the serial line allow)
 MOUNT_MAX       = 63            ; (A mount point, and the path bound there: 63, and the 0: the namespaces' strings, K_SP)
@@ -581,6 +585,7 @@ HX_MAIN         = 24            ; (2) Entry: main (a program), init (a driver)
 HX_SERVE        = 26            ; (2) Entry: serve (a driver)
 HX_IRQ          = 28            ; (2) Entry: irq (a driver)
 HX_STOP         = 30            ; (2) Entry: stop (a driver)
+HX_ARGTOP       = HX_STOP       ;   or a RAM program's: where a long argument list ends (0: it starts at HX_TOP)
 HX_DEVICE       = 32            ; Its device letter (a driver)
 HX_BANKS        = 33            ; Banks it spans (in place)
 HX_VERSION      = 34            ; (2) Its version

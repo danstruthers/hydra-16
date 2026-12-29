@@ -2,7 +2,7 @@
 
 A **system call** asks HydraOS to do something for a program. This appendix lists all of them, group by group.
 
-**From assembly language** (section 28.13), you make a call with a `jsr` to its address. Its inputs go in A, X, Y
+**From assembly language** (section 30.13), you make a call with a `jsr` to its address. Its inputs go in A, X, Y
 and the call registers r0 to r15, and its answers come back in the same places. A 16-bit answer comes back with its
 low byte in A and its high byte in X. C = 0 means the call worked. C = 1 means it failed, and A holds the error code
 (Appendix G). A call may change A, X, Y, r0 to r15 and the flags, but never the program's zero page, $22 to $7F.
@@ -42,7 +42,7 @@ except those marked *Not in the languages*:
 
 **`WAIT`** ($F833). Wait for a program this one started to end, and get its exit code and message. *In:* A = a task this one started, or $FF for any; r0 = a buffer for the message (32 bytes), or 0. *Out:* A = the task that ended; X = its exit code; its message in r0's buffer ("" for none). *Errors:* E_CHILD, E_INTR. *It can wait.*
 
-**`SPAWN`** ($F836). Start a program, in a task of its own. *In:* r0 = the program's path (through the namespace: /bin/NAME; or #m/NAME, a module in the paged ROM); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0; A = flags (SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_FDMAP, SPAWN_NOENV, SPAWN_STOPPED, SPAWN_RUN, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP). *Out:* A = the new task (SPAWN_RUN: this one, if the program ran in it). *Errors:* E_NOENT, E_NOEXEC, E_NOTASK, E_TOOBIG, E_INVAL, E_MFILE, E_INTR. *It can wait.*
+**`SPAWN`** ($F836). Start a program, in a task of its own. *In:* r0 = the program's path (through the namespace: /bin/NAME; or #m/NAME, a module in the paged ROM); r1 = its arguments (zero-terminated strings, an empty one after the last: ARGS_LONG bytes at most), or 0; A = flags (SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_FDMAP, SPAWN_NOENV, SPAWN_STOPPED, SPAWN_RUN, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP). *Out:* A = the new task (SPAWN_RUN: this one, if the program ran in it). *Errors:* E_NOENT, E_NOEXEC, E_NOTASK, E_TOOBIG, E_INVAL, E_MFILE, E_INTR. *It can wait.*
 
 **`GETPID`** ($F839). This task's number (0 to 15). *Out:* A = this task's number.
 
@@ -60,7 +60,7 @@ except those marked *Not in the languages*:
 
 **`TASKINFO`** ($F84E). What the kernel knows about a task: its state, parent, time used, name (as `ps` shows). *In:* A = a task (0-15); r0 = a buffer (TI_SIZE bytes). *Out:* the buffer: TI_STATE, TI_FLAGS, TI_PARENT, TI_CPU (3 bytes: ticks), TI_BANK, TI_TYPE, TI_NAME (16). *Errors:* E_SRCH.
 
-**`NOTIFY`** ($F851). Set this task's note handler (section 28.16), or take it away. *In:* r0 = the note handler, or 0 for none. *(Not in the languages.)*
+**`NOTIFY`** ($F851). Set this task's note handler (section 30.16), or take it away. *In:* r0 = the note handler, or 0 for none. *(Not in the languages.)*
 
 **`NOTE`** ($F854). Send a note to a task, or to a note group. *In:* A = a task, or NOTE_GROUP | a note group; X = the note (1-31: NOTE_\*). *Errors:* E_INVAL, E_SRCH, E_PERM.
 
@@ -74,7 +74,7 @@ except those marked *Not in the languages*:
 
 **`ENV_NAME`** ($F863). The name of an environment's variable number X: for listing them all. *In:* A = a task ($FF: this one); X = which variable (0 on); r0 = a buffer (ENV_NAME_MAX + 1 bytes). *Out:* its name in the buffer, zero-terminated; A/X = its value's length. *Errors:* E_NOENT, E_SRCH.
 
-**`TASKREAD`** ($F866). Read another task's arguments, current directory, environment, registers or open files (as `/proc` does). *In:* A = a task ($FF: this one); X = what: TR_ARGS (its arguments: ARGS_MAX bytes), TR_CWD (its current directory: PATH_MAX + 1 bytes), TR_ENV (its environment's first variables, whole, and a 0: ENV_SIZE bytes at most), TR_FRAME (its state and the frame it left as it was switched out: TF_SIZE bytes, TF_\*) or TR_ENVAT (part of its environment), or TR_FD (its fd r2: FI_SIZE bytes, FI_\*); r0 = a buffer that big; r1 = TR_ENVAT's count (the most it copies); r2 = TR_ENVAT's offset, or TR_FD's fd. *Out:* the bytes in the buffer; A/X = TR_ENVAT's: the environment's bytes in use (its 0 too: it copied as many as there are from r2, r1 at most). *Errors:* E_SRCH, E_INVAL, E_BADF.
+**`TASKREAD`** ($F866). Read another task's arguments, current directory, environment, registers or open files (as `/proc` does). *In:* A = a task ($FF: this one); X = what: TR_ARGS (its arguments, a long list's first: ARGS_MAX bytes), TR_CWD (its current directory: PATH_MAX + 1 bytes), TR_ENV (its environment's first variables, whole, and a 0: ENV_SIZE bytes at most), TR_FRAME (its state and the frame it left as it was switched out: TF_SIZE bytes, TF_\*) or TR_ENVAT (part of its environment), or TR_FD (its fd r2: FI_SIZE bytes, FI_\*); r0 = a buffer that big; r1 = TR_ENVAT's count (the most it copies); r2 = TR_ENVAT's offset, or TR_FD's fd. *Out:* the bytes in the buffer; A/X = TR_ENVAT's: the environment's bytes in use (its 0 too: it copied as many as there are from r2, r1 at most). *Errors:* E_SRCH, E_INVAL, E_BADF.
 
 **`GETPPID`** ($F869). The task that started this one. *Out:* A = this task's parent ($FF: none).
 
@@ -88,7 +88,7 @@ except those marked *Not in the languages*:
 
 **`SEM_FREE`** ($F878). Free a semaphore. *In:* A = a semaphore. *Errors:* E_INVAL.
 
-**`EXEC`** ($F87B). Run another program in this task, in this one's place. *In:* r0 = the program's path (as SPAWN's); r1 = its arguments (as SPAWN's: 176 bytes at most), or 0. *Out:* (doesn't return, once the program is found: it runs in this task's place). *Errors:* E_NOENT, E_NOEXEC, E_TOOBIG, E_PERM, E_INTR. *It can wait.*
+**`EXEC`** ($F87B). Run another program in this task, in this one's place. *In:* r0 = the program's path (as SPAWN's); r1 = its arguments (as SPAWN's: ARGS_LONG bytes at most), or 0. *Out:* (doesn't return, once the program is found: it runs in this task's place). *Errors:* E_NOENT, E_NOEXEC, E_TOOBIG, E_PERM, E_INTR. *It can wait.*
 
 **`SEM_WAIT`** ($F87E). Take one from a semaphore, waiting a given number of ticks at most for it. *In:* A = a semaphore; X = the most ticks to wait (TICK_HZ a second; 0: none, as SEM_TRY). *Errors:* E_AGAIN, E_INVAL, E_BUSY, E_INTR. *It can wait.*
 
@@ -177,7 +177,7 @@ except those marked *Not in the languages*:
 
 ## K.5 Namespaces
 
-**`BIND`** ($F920). Bind a name to another place in the namespace (section 9.5). *In:* r0 = new (a path); r1 = old (a path: absolute); A = MREPL, MBEFORE or MAFTER, and MCREATE. *Errors:* E_NOENT, E_INVAL, E_NSFULL, E_NODEV, E_NAMETOOLONG. *It can wait.*
+**`BIND`** ($F920). Bind a name to another place in the namespace (section 11.5). *In:* r0 = new (a path); r1 = old (a path: absolute); A = MREPL, MBEFORE or MAFTER, and MCREATE. *Errors:* E_NOENT, E_INVAL, E_NSFULL, E_NODEV, E_NAMETOOLONG. *It can wait.*
 
 **`MOUNT`** ($F923). Mount a device's files in the namespace. *In:* X = a device letter; r0 = its spec (a string, 8 characters at most), or 0; r1 = old; A = BIND's flags. *Errors:* E_NODEV, E_NOENT, E_INVAL, E_NSFULL, E_NAMETOOLONG. *It can wait.*
 

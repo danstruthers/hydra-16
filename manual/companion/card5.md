@@ -1,6 +1,6 @@
 # Card 5. hylang
 
-Chapter 21 teaches it, and Appendix B lists every function. Start it with `hylang`, and leave with `(exit)`. Run a
+Chapter 23 teaches it, and Appendix B lists every function. Start it with `hylang`, and leave with `(exit)`. Run a
 file with `hylang file.hl`.
 
 ### The shapes of things
@@ -78,7 +78,7 @@ file with `hylang file.hl`.
 | `(print a b)`, `(write a b)` | Print with a new line, and without one |
 | `(read-line)` | A line typed at the keyboard, as a string |
 
-### Characters (section 21.11)
+### Characters (section 23.11)
 
 | Functions | What they give |
 |---|---|
@@ -97,9 +97,9 @@ file with `hylang file.hl`.
 | `(write-file p x)`, `(append-file p x)` | Write a file, made or emptied first, and add to a file's end |
 | `(sh "ls /rom")`, `(sh-out "date")` | Run a command line with rc, and the same, giving back what it printed |
 
-Chapter 22 has the rest of the Hydra: the time, the screen, sound and drawing.
+Chapter 24 has the rest of the Hydra: the time, the screen, sound and drawing.
 
-### Waiting for several things at once (sections 22.9 and 22.11)
+### Waiting for several things at once (sections 24.9 and 24.11)
 
 ```text
 (use "events")
@@ -109,7 +109,7 @@ Chapter 22 has the rest of the Hydra: the time, the screen, sound and drawing.
 (run-events)                                      ; until one says (stop-events)
 ```
 
-### When it goes wrong (section 21.13)
+### When it goes wrong (section 23.13)
 
 | You see | It means |
 |---|---|

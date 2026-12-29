@@ -26,7 +26,7 @@ can be made from each language:
   arguments. A call that fails is an error carrying the system's message.
 * **HyForth**, after `lib hydra`, has a word of the same name. It takes the call's inputs from the stack in the
   order the entry lists them, the first deepest, and leaves the results, with an *ior* on top if the call can
-  fail. A path is passed as the address of a zero-terminated string, which `>z` makes (section 20.9).
+  fail. A path is passed as the address of a zero-terminated string, which `>z` makes (section 22.9).
 * **HyBASIC** has `SYS "NAME" [, a [, x [, y]]]`, which sets A, X and Y. Arguments that go in the call
   registers must be put there with `POKE` first (r0 is at addresses 2 and 3, r1 at 4 and 5, and so on), and the
   results are read with `RREG` and `PEEK`.
@@ -1015,7 +1015,7 @@ r0
 : The program's path (as `SPAWN`'s)
 
 r1
-: Its arguments (as `SPAWN`'s: 176 bytes at most), or 0.
+: Its arguments (as `SPAWN`'s: `ARGS_LONG` bytes at most), or 0.
 
 #### Result
 
@@ -1822,9 +1822,9 @@ C = 0, and A = the file descriptor: a number from 0 to 15, the lowest one the ta
 1. The path is made absolute and clean. One that doesn't start with `/` (or with `#`, a device's own name) has
    the task's current directory put before it; then `.` elements and doubled slashes are removed, and each `..`
    removes the element before it. The result may be at most 127 bytes (`PATH_MAX`).
-2. The path is looked up in the task's namespace (section 9.5). Where a directory is a union of several (section 9.7), each
-   member is tried in turn, and the first that has the name is the one opened. A member whose device has gone is
-   passed over as if it didn't have the name.
+2. The path is looked up in the task's namespace (section 11.5). Where a directory is a union of several (section
+   11.7), each member is tried in turn, and the first that has the name is the one opened. A member whose device has
+   gone is passed over as if it didn't have the name.
 3. The device's driver is asked to open the file in the mode given. If it refuses, its error is the call's.
 4. The descriptor is set to the file, at offset 0.
 
@@ -3072,7 +3072,7 @@ r0
 : The program's path (through the namespace: `/bin/NAME`; or `#m/NAME`, a module in the paged ROM)
 
 r1
-: Its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0.
+: Its arguments (zero-terminated strings, an empty one after the last: `ARGS_LONG` bytes at most), or 0.
 
 A
 : Flags (`SPAWN_NEWGROUP`, `SPAWN_NEWNS`, `SPAWN_FDMAP`, `SPAWN_NOENV`, `SPAWN_STOPPED`, `SPAWN_RUN`, `RUN_LEND`)
@@ -3087,7 +3087,7 @@ A
 
 #### Description
 
-Start a program in a task of its own. `SPAWN` opens the file and reads its HYX2 header (`HX_*`): a module of the paged ROM (`HF_INPLACE`: `#m`'s files) runs in place, in its bank (the module directory's of its name); any other program is read into the new task's RAM at its load address ($0800), by the task itself as it starts, and its BSS cleared (one that can't be read ends at once, with the error as its exit code). It starts at its entry point with r0 pointing to its arguments (at `TASK_ARGS`: the list), its name the header's. Its fds: the caller's 0, 1 and 2; or with `SPAWN_FDMAP`, the map's: a count (`SPAWN_FDS` at most), then for each of the child's fds from 0 the caller's fd that becomes it ($FF, or a closed one: closed). Each shares the caller's channel and offset; the rest are closed. Its parent is the caller, which can `WAIT` for it. It's in the caller's note group unless `SPAWN_NEWGROUP` starts one (its number: the child's), and it shares the caller's namespace unless `SPAWN_NEWNS` gives it an empty one. Its environment is a copy of the caller's (`SPAWN_NOENV`: empty). `SPAWN_STOPPED`: it's stopped at its entry point, for the debugger (`TASKSTEP`; `/proc/N/ctl`'s step, or start). A bank program (`HF_BANK`) is loaded into a RAM bank of its task's own and runs there. `SPAWN_RUN`, for a caller that waits for the program at once: a bank program that may run in place (not `HF_TASK`) runs in this task (`RUN`, with the map and `RUN_LEND` as given) before `SPAWN` returns, and the task given back is this one, whose `WAIT` gives the program's exit status; any other program, or with `SPAWN_NEWGROUP`, `SPAWN_NEWNS`, `SPAWN_NOENV` or `SPAWN_STOPPED`, starts in a task of its own as ever. rc runs a simple command this way.
+Start a program in a task of its own. `SPAWN` opens the file and reads its HYX2 header (`HX_*`): a module of the paged ROM (`HF_INPLACE`: `#m`'s files) runs in place, in its bank (the module directory's of its name); any other program is read into the new task's RAM at its load address ($0800), by the task itself as it starts, and its BSS cleared (one that can't be read ends at once, with the error as its exit code). It starts at its entry point with r0 pointing to its arguments: at `TASK_ARGS`, a list of `ARGS_MAX` bytes or fewer; a longer one in its own memory, past its data (its break then starts after them; a C program's, above its stack; a bank program's, at $0800). So a program reads them from r0. Its name is the header's. Its fds: the caller's 0, 1 and 2; or with `SPAWN_FDMAP`, the map's: a count (`SPAWN_FDS` at most), then for each of the child's fds from 0 the caller's fd that becomes it ($FF, or a closed one: closed). Each shares the caller's channel and offset; the rest are closed. Its parent is the caller, which can `WAIT` for it. It's in the caller's note group unless `SPAWN_NEWGROUP` starts one (its number: the child's), and it shares the caller's namespace unless `SPAWN_NEWNS` gives it an empty one. Its environment is a copy of the caller's (`SPAWN_NOENV`: empty). `SPAWN_STOPPED`: it's stopped at its entry point, for the debugger (`TASKSTEP`; `/proc/N/ctl`'s step, or start). A bank program (`HF_BANK`) is loaded into a RAM bank of its task's own and runs there. `SPAWN_RUN`, for a caller that waits for the program at once: a bank program that may run in place (not `HF_TASK`) runs in this task (`RUN`, with the map and `RUN_LEND` as given) before `SPAWN` returns, and the task given back is this one, whose `WAIT` gives the program's exit status; any other program, or with `SPAWN_NEWGROUP`, `SPAWN_NEWNS`, `SPAWN_NOENV` or `SPAWN_STOPPED`, starts in a task of its own as ever. rc runs a simple command this way.
 
 #### Errors
 
@@ -3096,7 +3096,7 @@ Start a program in a task of its own. `SPAWN` opens the file and reads its HYX2 
 | $20 | `E_NOENT` | not found | No such file |
 | $2D | `E_NOEXEC` | not a program | Not a program this kernel runs |
 | $40 | `E_NOTASK` | no free task | No free task |
-| $0B | `E_TOOBIG` | too big | The arguments |
+| $0B | `E_TOOBIG` | too big | The arguments: past `ARGS_LONG`, or more than the program has room for |
 | $02 | `E_INVAL` | invalid argument | The map |
 | $26 | `E_MFILE` | no free file descriptor |  |
 | $05 | `E_INTR` | interrupted |  |
@@ -3478,7 +3478,7 @@ A
 : A task ($FF: this one)
 
 X
-: What: `TR_ARGS` (its arguments: `ARGS_MAX` bytes), `TR_CWD` (its current directory: `PATH_MAX` + 1 bytes), `TR_ENV` (its environment's first variables, whole, and a 0: `ENV_SIZE` bytes at most), `TR_FRAME` (its state and the frame it left as it was switched out: `TF_SIZE` bytes, `TF_*`) or `TR_ENVAT` (part of its environment), or `TR_FD` (its fd r2: `FI_SIZE` bytes, `FI_*`)
+: What: `TR_ARGS` (its arguments, a long list's first: `ARGS_MAX` bytes), `TR_CWD` (its current directory: `PATH_MAX` + 1 bytes), `TR_ENV` (its environment's first variables, whole, and a 0: `ENV_SIZE` bytes at most), `TR_FRAME` (its state and the frame it left as it was switched out: `TF_SIZE` bytes, `TF_*`) or `TR_ENVAT` (part of its environment), or `TR_FD` (its fd r2: `FI_SIZE` bytes, `FI_*`)
 
 r0
 : A buffer that big.
@@ -3973,12 +3973,13 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `BL_IMPORT` | 6 | `BANK_LOAD`'s why (X): an import the caller hasn't (its name in `TA_SCRATCH`) |
 | `BL_BANK` | 7 | `BANK_LOAD`'s why (X): no bank, or no room in one |
 | `TA_SCRATCH` | $0280 | A task's call scratch (32 bytes): an exit message, `BANK_LOAD`'s missing import |
-| `TASK_ARGS` | $0350 | A task's arguments: zero-terminated strings, an empty one after the last (176 bytes at most) |
+| `TASK_ARGS` | $0350 | A task's arguments, if they're `ARGS_MAX` bytes or fewer (a program's given their address: r0): zero-terminated strings, an empty one after the last |
 | `TASK_NAME` | $0230 | A task's name, zero-terminated |
 | `TASK_EVENT` | $BD | A task's event count: a server adds 1 (inc `TASK_EVENT`) when what its clients wait for has happened |
 | `TASK_INBOX` | $0200 | A server's copy of the request it's serving (`RQ_*`) |
 | `TASK_PATH` | $02C0 | A server's copy of the name a request names (`PATH_MAX` + 1 bytes) |
-| `ARGS_MAX` | 176 | `SPAWN`'s arguments: their bytes at most (each string's 0, and the empty one that ends them) |
+| `ARGS_MAX` | 176 | The arguments `TASK_ARGS` has room for, in bytes (each string's 0, and the empty one that ends them): `DRIVER_START`'s at most, and `TASKREAD`'s |
+| `ARGS_LONG` | 4096 | The arguments `SPAWN` and `EXEC` take, in bytes, at most (each string's 0, and the empty one that ends them) |
 | `IRQ_RESCHED` | $80 | An irq entry's answer: a task switch, please |
 | `LINE_VIA_T2` | 16 | `IRQ_OWN`'s line for VIA timer 2 (the hardware's lines: hw.inc) |
 | `LINE_VIA_CA1` | 17 | `IRQ_OWN`'s line for VIA CA1 (J27's pin 11): owning it turns CA1's interrupt on; the owner clears its flag |
@@ -4006,6 +4007,7 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `HX_SERVE` | 26 | HYX2: entry: serve (a driver) |
 | `HX_IRQ` | 28 | HYX2: entry: irq (a driver) |
 | `HX_STOP` | 30 | HYX2: entry: stop (a driver) |
+| `HX_ARGTOP` | 30 | HYX2: where a long argument list ends (a RAM program's, 2; 0: it starts at `HX_TOP`): a C program's stack's top |
 | `HX_DEVICE` | 32 | HYX2: its device letter (a driver) |
 | `HX_BANKS` | 33 | HYX2: the banks it spans (in place) |
 | `HX_VERSION` | 34 | HYX2: its version (2) |

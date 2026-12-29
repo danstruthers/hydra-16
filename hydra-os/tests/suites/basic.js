@@ -223,6 +223,19 @@ module.exports = {
         '> SYS "GETPID": RREG me: SYS "NOTE", me, 1\n> RUN\nran 301 \n> ', '> RUN\nA? 7\nBreak in line 10\n> PRINT "still"\nstill\n> ', '% basic -l\nHyBASIC (QuickBASIC\'s kind), BYE to end\n/ram> \n/ram> ech\n/ram> echo shell\nshell\n/ram> exit\n\n% ', '% echo last\nlast\n% '],
     },
     {
+      name: 'bacmds', what: 'The shell (basic -l) and the words that are both a keyword and a command (shell.inc\'s kw_cmd): MKDIR, RMDIR, KILL, PLAY, SLEEP, EDIT and AS as commands, by what follows them (a path, an option, a number, ; & |), and as BASIC\'s with a string, a variable, an expression or a comment; a name such as new-window, which isn\'t NEW; a program\'s line; and basic without -l, where they\'re BASIC\'s alone',
+      init: 't_rc', cycles: 300e6,
+      machine: { input: '\u0101basic -l\r' + '\u0101cd /ram\r' + '\u0101mkdir /ram/a b 2026-10-12\r' + '\u0101mkdir "q d"\r' + '\u0101n$ = "v" : mkdir n$\r' +
+        '\u0101mkdir "s" + "t"\r' + '\u0101mkdir chr$(65)\r' + '\u0101ls\r' + '\u0101rmdir a b\r' + '\u0101rmdir "q d" : rmdir n$\r' +
+        '\u0101ls\r' + '\u0101sleep 1 &\r' + '\u0101sleep 0; echo slept\r' + '\u0101sleep .1 : print "woke"\r' + '\u0101echo x >f; echo x >g\r' +
+        '\u0101kill "f" : f$ = "g" : kill f$ : print "gone"\r' + '\u0101kill 99\r' + '\u0101play none.mml\r' + '\u0101play "l64 c" \' not a pipe | or > a file\r' + '\u0101c = 1 : play c, "l64 c" : print "played"\r' +
+        '\u0101as none.s\r' + '\u010110 mkdir /x\r' + '\u0101list\r' + '\u0101new-nothing\r' + '\u0101n = 5 : print n\r' + '\u0101list\r' + '\u0101print-n\r' + '\u0101exit\r' +
+        '\u0101basic\r' + '\u0101mkdir /ram/z\r' + '\u0101kill 99\r' + '\u0101BYE\r' },
+      expect: ['> ls\nbin/\nlib/\na/\nb/\n2026-10-12/\nq d/\nv/\nst/\nA/\n', '> ls\nbin/\nlib/\n2026-10-12/\nst/\nA/\n', '; echo slept\nslept\n', 'print "woke"\nwoke\n', 'print "gone"\ngone\n',
+        'kill: 99: no such task\n', 'play: none.mml: not found\n', 'or > a file\n/ram> ', 'print "played"\nplayed\n', 'as: not found: none.s\n', '> list\n10 mkdir /x\n/ram> new-nothing\nrc: new-nothing: not found\n', 'print n\n 5 \n/ram> list\n10 mkdir /x\n', '> print-n\n-5 \n/ram> exit\n',
+        '> mkdir /ram/z\nsyntax error\n> kill 99\ntype mismatch\n> BYE\n'],
+    },
+    {
       name: 'bgfx', what: 'BASIC\'s graphics on a Vera X (tests/basic/gfx.bas, from a card: it checks itself, by POINT): SCREEN 13, PSET, LINE (a line, B a box, BF a filled one), CIRCLE (and F a disc); the same through a WINDOW, which kept none of their kinds (every LINE a filled box, every CIRCLE a disc: the scale\'s slot took the statement\'s scratch), and GPRINT\'s whole text through one (4 characters of it)',
       init: 't_rc', cycles: 400e6,
       get machine() { return { vera: true, sd: basicCard('bgfx'), input: 'ācd /sd/0\r' + 'ābasic gfx.bas\r' }; },

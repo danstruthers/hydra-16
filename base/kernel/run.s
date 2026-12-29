@@ -177,9 +177,9 @@ K_SPAWN0:
 K_BANK_START:
             FARCALL     K_BANK_TASKLOAD
             bcs         @failed
-            lda         #<TA_ARGS
+            lda         L_ARGS                              ; (As its task was given them: mem.s, K_MEM_START)
             sta         r0
-            lda         #>TA_ARGS
+            lda         L_ARGS + 1
             sta         r0 + 1
             jmp         (R_ENTRY)
 

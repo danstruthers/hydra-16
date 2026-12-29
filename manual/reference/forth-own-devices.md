@@ -11,7 +11,7 @@ gpio!   ( pin level -- )
 
 #### Description
 
-The eight pins of the I/O header J27, numbered 0 to 7 (section 17.2). `gpio` leaves a pin's level now, 0 or
+The eight pins of the I/O header J27, numbered 0 to 7 (section 19.2). `gpio` leaves a pin's level now, 0 or
 1. `gpio!` makes the pin an output and sets it: low for a *level* of 0, high for anything else.
 
 Every pin is an input when the Hydra starts, and an input with nothing connected reads 1.
@@ -107,7 +107,7 @@ the number counted so far: this is how a program waits for a button without watc
 
 #### See also
 
-`gpio-state`, `key?`; section 17.2.
+`gpio-state`, `key?`; section 19.2.
 
 ## gpio-state
 
@@ -163,7 +163,7 @@ i2c-reg-size   ( n -- )
 
 #### Description
 
-The I²C bus on the I/O header (section 17.3). *addr* is a chip's address on the bus, `$08` to `$77`.
+The I²C bus on the I/O header (section 19.3). *addr* is a chip's address on the bus, `$08` to `$77`.
 
 `i2c-read` reads *u* bytes, 64 at most, from the chip into memory at *c-addr*, and `i2c-write` sends *u*
 bytes from there. *reg* is the register inside the chip to start from; it is used only when a register size
@@ -207,7 +207,7 @@ spi-mode   ( dev mode -- )
 
 #### Description
 
-The SPI devices, 0 to 15 (section 17.4): 0 to 7 are the board's headers, and 8 to 15 the slots' cards.
+The SPI devices, 0 to 15 (section 19.4): 0 to 7 are the board's headers, and 8 to 15 the slots' cards.
 
 `spi` is one transaction: the device is selected, the *u* bytes at *c-addr* are sent, and the bytes the
 device sent back meanwhile are put in their place, in the same memory. `spi-read` clocks *u* bytes in,
@@ -253,7 +253,7 @@ Reading the clock needs no library: `time&date`, in the Facility library, gives 
 
 #### See also
 
-`time&date`; section 17.5.
+`time&date`; section 19.5.
 
 #### Example
 
@@ -281,11 +281,11 @@ cards        ( -- mask )
 
 #### Description
 
-The disks (Chapter 14). A disk is named by its letter, as a character: `char 0` to `char f` for the card on
+The disks (Chapter 16). A disk is named by its letter, as a character: `char 0` to `char f` for the card on
 that SPI device, `char x` for the ROM disk, `char r` for the RAM disk and `char s` for the shared one.
 
 `disk-ctl` leaves the text of the disk's control file: what it is and its size, and its file system's label
-and free space. `disk-cmd` sends that file a command, any of those Chapter 14 lists (`check`, `label` ...).
+and free space. `disk-cmd` sends that file a command, any of those Chapter 16 lists (`check`, `label` ...).
 `disk-start` starts a card again, as is needed after one is changed, and `disk-stop` stops a RAM disk and
 gives its memory back.
 
@@ -293,7 +293,7 @@ gives its memory back.
 
 #### See also
 
-The commands `df`, `fsck` and `label`; Chapter 14.
+The commands `df`, `fsck` and `label`; Chapter 16.
 
 #### Example
 
@@ -303,7 +303,7 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1376
-free 10 KB of 735 KB
+free 14 KB of 735 KB
 /> cards .
 1
 ```
@@ -327,7 +327,7 @@ window-ctl      ( c-addr u -- )
 
 #### Description
 
-The console's windows (Chapter 10). `window` leaves the number of the window HyForth is in. `windows` leaves
+The console's windows (Chapter 12). `window` leaves the number of the window HyForth is in. `windows` leaves
 the text that lists them all, a line each, with a `*` on the one that is shown. `show-window` shows window
 *n*.
 
@@ -369,7 +369,7 @@ task-ram    ( task bank offset c-addr u -- )
 
 #### Description
 
-A look inside any task, through its files in `/proc` (section 17.8). The first five leave text, in a buffer
+A look inside any task, through its files in `/proc` (section 19.8). The first five leave text, in a buffer
 of the library's, 512 characters at most: the task's arguments; its current directory; its environment, a
 line for each variable; its namespace, as the `bind` and `mount` lines that made it; and the processor's
 registers as they were when it last stopped running.
@@ -432,7 +432,7 @@ of a second, if nothing answers. `/pc`'s files themselves are ordinary files, fo
 
 #### See also
 
-`open-file`, `file-status`; section 9.9.
+`open-file`, `file-status`; section 11.9.
 
 ## snd-claim, snd-release, snd-claim-psg, snd-release-psg
 
@@ -458,7 +458,7 @@ use it: `snd-mml`, `snd-chord` and `snd-play` want it released first.
 
 #### See also
 
-`snd-note`, `snd-reset`; Chapter 15.
+`snd-note`, `snd-reset`; Chapter 17.
 
 ## snd-patch
 
@@ -473,7 +473,7 @@ snd-patch   ( ch p -- )
 #### Description
 
 Loads an instrument into a channel: patch *p*, one of the 163 that the sound driver holds, 0 to 162
-(Chapter 15). The notes played on the channel afterward have that instrument's sound.
+(Chapter 17). The notes played on the channel afterward have that instrument's sound.
 
 A channel is 0 to 7 for the YM2151's voices, and 8 to 23 for the PSG's, with a Vera X.
 
@@ -529,7 +529,7 @@ snd-pan      ( ch pan -- )
 `snd-level` sets one channel's volume, 0 to 127. `snd-volume` sets the master volume for all sound, 0 to
 200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both. (The
 board crosses the YM2151's left and right; the sound driver crosses them back, its `fmswap` on: the manual's
-section 15.1.)
+section 17.1.)
 
 `snd-vol` is `snd-level`'s old name, and still works.
 
@@ -742,7 +742,7 @@ snd-play    ( c-addr u times -- status )
 
 Play music with the `play` program, and leave its exit status: 0 if all went well.
 
-`snd-mml` plays a line of MML, the score language of section 15.6, on a channel. `snd-chord` plays the
+`snd-mml` plays a line of MML, the score language of section 17.6, on a channel. `snd-chord` plays the
 notes of such a line together, as a chord, on that channel and the ones after it. `snd-play` plays a song
 file, a ZSM, the number of times given; 0 plays its loop until <kbd>CTRL</kbd>-<kbd>C</kbd>.
 
@@ -786,7 +786,7 @@ The library needs a Vera X card (the emulator has one with `--vera`). Without on
 
 #### See also
 
-`pen`, `plot`, `clear`; Chapter 16.
+`pen`, `plot`, `clear`; Chapter 18.
 
 #### Example
 
@@ -820,7 +820,7 @@ text comes back. The cursor is hidden with it. `bitmap-off`, a new text mode (`m
 
 #### See also
 
-`bitmap`, `clear`; Chapter 16.
+`bitmap`, `clear`; Chapter 18.
 
 #### Example
 
@@ -1001,7 +1001,7 @@ The VERA's own memory, the video RAM: 128K, so an address is 17 bits, given as a
 1. `vpeek` leaves the byte there and `vpoke` stores one. `vram@` reads *u* bytes from it into memory at
 *c-addr*, and `vram!` writes *u* bytes to it.
 
-This is the chip's raw memory: the bitmap, the tiles and the sprites' pictures are all in it (Chapter 16
+This is the chip's raw memory: the bitmap, the tiles and the sprites' pictures are all in it (Chapter 18
 gives the layout).
 
 #### See also
@@ -1054,7 +1054,7 @@ a button changes, and then leaves the same three.
 
 #### See also
 
-`ekey`, `vsync`; section 16.8.
+`ekey`, `vsync`; section 18.8.
 
 ## rand, rand32
 
@@ -1219,7 +1219,7 @@ code bank, the token's address holds only the call that leads there.
 
 #### See also
 
-`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 29.
+`see`, `dump`, `sys`; the commands `dis` and `db`; Chapter 31.
 
 #### Example
 
@@ -1227,11 +1227,11 @@ code bank, the token's address holds only the call that leads there.
 /> lib disasm
 /> see dup
 code dup
- A29D  CA        dex
- A29E  B5 23     lda $23,x
- A2A0  95 22     sta $22,x
- A2A2  B5 43     lda $43,x
- A2A4  95 42     sta $42,x
- A2A6  60        rts
+ A2A4  CA        dex
+ A2A5  B5 23     lda $23,x
+ A2A7  95 22     sta $22,x
+ A2A9  B5 43     lda $43,x
+ A2AB  95 42     sta $42,x
+ A2AD  60        rts
 end-code
 ```

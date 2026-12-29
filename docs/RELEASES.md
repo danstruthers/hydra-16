@@ -9,8 +9,17 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
   Before, the shell stayed where it was.
 * **`rm -r` keeps to its own tree**: it says and keeps a disk's root and anything mounted or bound, named or met on the
   way.  Before, `rm -r *` in `/` emptied the SD card and the RAM disks.
+* **Long lists of arguments**: `rm *.txt`, `cp` or `grep` with hundreds of names.  A command run at the prompt takes
+  about 5,000 characters of them, and one with a task of its own (in a pipeline or the background, a C program) 4,096.
+  Before, a program's arguments could be 175 characters in all, and more was `args too long`.  (`hylang`, which has no
+  memory to spare, still takes 175.)  This is in the BIOS ROM as well as the paged ROM.
 * **HyBASIC's `SLEEP` with an event on** always sees a key typed before it.  Before, about one time in 256 it waited for
   another, or for the event.
+* **HyBASIC as the shell** (`basic -l`) gives rc the commands that start with one of BASIC's words, when they can't be its
+  statement: `mkdir /ram/a`, `rmdir`, `kill 3`, `play tune.mml`, `sleep 60 &`, `edit notes.txt`, `as hi.s` and `new-window`.
+  Before, most were errors, `new-window` was taken for `NEW`, which emptied the program, and each needed a `%` before it.
+* **A class's card and page**, for a class whose language is HyBASIC: `sdcard-hybasic.img`, HydraOS's card with HyBASIC for
+  the shell and no games, and `hydra-16-hybasic.html`, the emulator's page with that card in it.
 
 ## HydraOS 2.0 (December 2026)
 

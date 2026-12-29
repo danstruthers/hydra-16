@@ -17,7 +17,7 @@
 * Closing windows, with <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>X</kbd>
 * Changing the line's speed, or `/sd/0/lib`
 
-**Never `kill` a task until you've read its name aloud.**
+**Never `kill` a task until you've read its name aloud.** The ones called `basic` are your shells.
 
 ## Whose file is it?
 

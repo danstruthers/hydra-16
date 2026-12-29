@@ -10,6 +10,7 @@ const rules = [
   ['base/tests/areas.js', ['*']],
   ['base/tests/lib/', ['entries', 'tiers']],
   ['base/tests/cards/', ['word:OLD_CARDS']],                  // (The fs test's old cards)
+  ['base/tests/mod/argsum.inc', ['mod:t_args']],
   [/^base\/tests\/mod\/([^/]+)\//, ['mod:$1']],
   [/^base\/tests\/ram\/([^/]+)\//, ['word:$1']],              // (tests/ram/t_big: load)
   [/^base\/tests\/bank\/([^/]+)\//, ['word:$1']],             // (tests/bank/t_ckid: cbase)

@@ -10,7 +10,7 @@ web browser, the emulator.
 
 | ☐ | The lesson |
 |---|---|
-| ☐ | **Lab 9, A Command Hunt.** The students find commands in the manual's Chapter 11. They may use the manual, but not ask the teacher |
+| ☐ | **Lab 9, A Command Hunt.** The students find commands in the manual's Chapter 13. They may use the manual, but not ask the teacher |
 | ☐ | **Lab** <span class="blank short"></span>, the steps up to the box marked EXTRA STEPS, and then the Questions |
 | ☐ | **Catching up.** Each student finishes the last lab they started, or the next step of their project |
 
@@ -18,7 +18,7 @@ web browser, the emulator.
 
 ### At the start (5 minutes)
 
-1. Each team goes to its own Hydra. If theirs isn't working yet, they open the emulator on their PC, `hydra-16.html`,
+1. Each team goes to its own Hydra. If theirs isn't working yet, they open the emulator on their PC, `hydra-16-hybasic.html`,
    and load their card: **Setup…**, **Load…**, the card file, **Power cycle with these**.
 2. Give out the sheets. Two students type. One reads the steps aloud, and one writes. They know these jobs.
 

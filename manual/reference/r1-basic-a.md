@@ -240,7 +240,7 @@ CALL ASM label [, a [, x [, y]]]
 #### Description
 
 `ASM` alone on a line starts a block and `END ASM` alone on a line ends it. The lines between are not HyBASIC:
-they are in the language of the `as` assembler (Chapter 28), with its labels, directives and expressions. A
+they are in the language of the `as` assembler (Chapter 30), with its labels, directives and expressions. A
 program can have several blocks; they are assembled together, as one source, in the order they appear, so a
 label in one can be used in another.
 
@@ -317,7 +317,8 @@ The angle, in radians, whose tangent is *x*: more than −π/2 and less than π/
 other result is a decimal, correct to the number of significant digits that `DIGITS` has set (12 unless it has
 been changed), whatever kind of number *x* is.
 
-For a complex *x*, the principal value, as mathematics defines it (Chapter 18 of the manual): each part correctly rounded, and `ATN(-x)` always `-ATN(x)`. `ATN(2i)` is π/2 + 0.549...i.
+For a complex *x*, the principal value, as mathematics defines it (Chapter 20 of the manual): each part correctly
+rounded, and `ATN(-x)` always `-ATN(x)`. `ATN(2i)` is π/2 + 0.549...i.
 
 #### Errors
 
@@ -417,7 +418,7 @@ BASE b$
 #### Arguments
 
 *b$*
-: A string expression: a base string (sections 18.4 to 18.6). `"d"` is decimal, `"x"` hexadecimal, `"b"`
+: A string expression: a base string (sections 20.4 to 20.6). `"d"` is decimal, `"x"` hexadecimal, `"b"`
   binary, `"o"` octal; `"7r"` is base 7.
 
 #### Description
@@ -756,7 +757,7 @@ anywhere: `LEN(CHR$(0))` is 1.
 
 What the console shows for a byte depends on the byte and on the character set (Appendix E). The codes below 32
 are controls to a terminal: `CHR$(7)` rings its bell, `CHR$(10)` starts a new line, and `CHR$(27)` begins an
-escape sequence (section 13.7).
+escape sequence (section 15.7).
 
 #### See also
 
@@ -963,7 +964,7 @@ CLS
 Clears the console's text and puts the cursor at the top left. In a graphics mode (`SCREEN` 1 or more) the
 bitmap is cleared to colour 0 as well. The last point referenced stays where it was.
 
-If output is not a console, the bytes that would clear one (an escape sequence, section 13.7) go where output
+If output is not a console, the bytes that would clear one (an escape sequence, section 15.7) go where output
 goes.
 
 #### See also
@@ -993,7 +994,7 @@ COLOR [fg] [, bg]
 **With no graphics mode** (`SCREEN 0`), `COLOR` sets the colours of the text written from then on. Each is 0 to
 15: 0 to 7 are the terminal's eight colours (black, red, green, yellow, blue, magenta, cyan, white), and 8 to
 15 are their bright forms. One that is left out is not changed. The colours are set by writing an escape
-sequence (section 13.7), so what they look like is the terminal's choice.
+sequence (section 15.7), so what they look like is the terminal's choice.
 
 **In a graphics mode** (`SCREEN` 1 or more), *fg* sets the pen: the colour used by the drawing statements when
 they are given none. *bg* is accepted and ignored.
@@ -1211,7 +1212,8 @@ COS(x)
 The cosine of *x*, from −1 to 1. `COS(0)` is the integer 1. Any other result is a decimal, correct to the number
 of significant digits that `DIGITS` has set (12 unless it has been changed).
 
-For a complex *x*, the principal value, as mathematics defines it (Chapter 18 of the manual): `COS(a + bi)` is cos *a* cosh *b* − i sin *a* sinh *b*, each part correctly rounded.
+For a complex *x*, the principal value, as mathematics defines it (Chapter 20 of the manual): `COS(a + bi)` is cos *a*
+cosh *b* − i sin *a* sinh *b*, each part correctly rounded.
 
 #### Errors
 
@@ -1257,7 +1259,7 @@ a file or a pipe).
 #### Description
 
 HyBASIC does not keep track of the row. It asks the terminal each time, by writing a cursor position request
-(section 13.7) and reading the terminal's reply, so the answer is right whatever has been written to the screen,
+(section 15.7) and reading the terminal's reply, so the answer is right whatever has been written to the screen,
 by this program or another.
 
 #### Notes

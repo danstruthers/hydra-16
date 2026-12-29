@@ -1,6 +1,6 @@
 # Card 1. Keys
 
-### Typing a line (section 6.3)
+### Typing a line (section 8.3)
 
 | Keys | What they do |
 |---|---|
@@ -19,7 +19,7 @@
 | <kbd>CTRL</kbd>-<kbd>D</kbd> | At the start of a line, it says "that's the end of my typing" |
 | <kbd>CTRL</kbd>-<kbd>]</kbd> | The window key. Press one of the keys below after it |
 
-### The window key, <kbd>CTRL</kbd>-<kbd>]</kbd>, and then (section 10.3)
+### The window key, <kbd>CTRL</kbd>-<kbd>]</kbd>, and then (section 12.3)
 
 | Key | What it does | Key | What it does |
 |---|---|---|---|
@@ -28,19 +28,20 @@
 | <kbd>TAB</kbd> | Go to the next window in the group | <kbd>N</kbd>, <kbd>P</kbd> | Show the next group, or the one before |
 | An arrow | Go to the window that way | <kbd>X</kbd> | Close the group you see |
 
-### Where am I? (section 6.4)
+### Where am I? (section 8.4)
 
 | The prompt | Who's listening | To get back |
 |---|---|---|
-| `/>` | HyForth, the shell | |
-| A tab, and no `/>` | HyForth, in a definition | `;` |
+| `/>`, `/ram>`, `0:/bob>` | HyBASIC, the shell. This is home | |
+| `>` | HyBASIC, started with `basic` | `SYSTEM` |
+| `?` | An `INPUT` in your program | <kbd>CTRL</kbd>-<kbd>C</kbd> |
+| `--more--` | `more`, or `man` | <kbd>Q</kbd> |
 | `%` | rc | `exit` |
-| `>` | HyBASIC | `SYSTEM` |
 | `hylang>` | hylang | `(exit)` |
 | `*` | `ed` | `q` |
 | `db>` | The debugger | `q` |
 
-### In the screen editor, `edit` (Chapter 11)
+### In the screen editor, `edit` (Chapter 13)
 
 | Keys | What they do | Keys | What they do |
 |---|---|---|---|

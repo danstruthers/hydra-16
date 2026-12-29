@@ -1,0 +1,37 @@
+#!/bin/basic
+' jot - a notebook.  jot words ... adds a line; jot alone shows them all;
+' jot -n counts them; jot -l shows the last five; jot -f word finds the ones with a word in
+DIM SHARED BOOK$
+BOOK$ = "/sd/0/bob/notebook"
+SELECT CASE ARG$(1)
+  CASE ""
+    SHELL "cat " + BOOK$
+  CASE "-n"
+    SHELL "wc -l <" + BOOK$
+  CASE "-l"
+    SHELL "tail -5 " + BOOK$
+  CASE "-f"
+    FIND ARG$(2)
+  CASE ELSE
+    IF LEFT$(ARG$(1), 1) = "-" THEN USAGE ELSE ADDLINE COMMAND$
+END SELECT
+END
+
+SUB ADDLINE (TEXT$)
+  OPEN BOOK$ FOR APPEND AS #1
+  PRINT #1, DATE$; " "; TIME$; " "; TEXT$
+  CLOSE #1
+END SUB
+
+SUB FIND (WORD$)
+  OPEN BOOK$ FOR INPUT AS #1
+  DO UNTIL EOF(1)
+    LINE INPUT #1, L$
+    IF INSTR(UCASE$(L$), UCASE$(WORD$)) > 0 THEN PRINT L$
+  LOOP
+  CLOSE #1
+END SUB
+
+SUB USAGE
+  PRINT "usage: jot [-n] [-l] [-f word] [words ...]"
+END SUB
