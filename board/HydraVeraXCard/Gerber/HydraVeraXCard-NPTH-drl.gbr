@@ -1,0 +1,28 @@
+%TF.GenerationSoftware,KiCad,Pcbnew,9.0.3*%
+%TF.CreationDate,2026-12-01T07:00:49-08:00*%
+%TF.ProjectId,HydraVeraXCard,48796472-6156-4657-9261-58436172642e,rev?*%
+%TF.SameCoordinates,Original*%
+%TF.FileFunction,NonPlated,1,2,NPTH,Drill*%
+%TF.FilePolarity,Positive*%
+%FSLAX46Y46*%
+G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
+G04 Created by KiCad (PCBNEW 9.0.3) date 2026-12-01 07:00:49*
+%MOMM*%
+%LPD*%
+G01*
+G04 APERTURE LIST*
+%TA.AperFunction,ComponentDrill*%
+%ADD10C,3.200000*%
+%TD*%
+G04 APERTURE END LIST*
+D10*
+%TO.C,J2*%
+X118257000Y-51280000D03*
+X118257000Y-140780000D03*
+X139757000Y-51280000D03*
+X149757000Y-140780000D03*
+%TO.C,H1*%
+X165227000Y-88900000D03*
+%TO.C,H2*%
+X165227000Y-104140000D03*
+M02*
