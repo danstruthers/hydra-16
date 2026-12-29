@@ -1,6 +1,6 @@
 ; ****************************************************************************
 ; pages.s - HyBase's second bank (hybase.s is its first): the file's pages, through a cache in RAM banks; its two
-; headers; and the search in its trees.  The format is docs/design/plans/HYBASE.md's, section 9.
+; headers; and the search in its trees (ask.s, beside it, is the questions).  The format is docs/design/plans/HYBASE.md's, section 9.
 ;
 ; The cache: cache_n places of 512 bytes, 16 to a RAM bank from cache_bank on, a page searched where it lies, at
 ; $8000-$9FFF.  A page is found by a hash of its number and its database (hs_head, ps_next: a chain for each).  The
@@ -153,6 +153,14 @@ pg_miss:
             rts
 
 @take:
+            sec                                             ; (It's some of what a request may look at)
+            lda         looks
+            sbc         #PAGE_LOOKS
+            bcs         :+
+            lda         #0
+:
+            sta         looks
+@hand:
             ldy         hand                                ; The hand on, to a place not used since it came by
             iny
             cpy         cache_n
@@ -167,7 +175,7 @@ pg_miss:
             beq         @drop
             lda         #0
             sta         ps_ref,Y
-            bra         @take
+            bra         @hand
 
 @drop:
             jsr         pg_drop

@@ -161,7 +161,8 @@ keeps `ask` open:
 * **The names are the same ones**, so there's nothing more to learn.  A name with no `:` is answered as text too: a record,
   or, for a folder, its keys, a line each.
 * **The first read after a write starts the answer**, wherever the file's place is.  So a program may go back to the start
-  (`SEEK`) or not.
+  (`SEEK`) or not.  One that will go back to a place *in* the answer goes to 0 before it reads any of it, for its places to be
+  the answer's.
 * **A bad question** fails the write with its error, and a key not there gives `E_NOENT` there too.
 * **The length `FSTAT` gives is the end of what's ready**: past the file's place while there's more, and at it when there's
   none.  HyBASIC's `EOF` on a file open `FOR BINARY` compares the two, and is true at once for a file whose length reads as
@@ -429,6 +430,12 @@ of the module's 32K.
 for `EOF`.
 *Done:* 500 random questions answered as the PC's tool answers them; each language reads by name and by `ask`; the first
 budgets met.  **HyBase is useful from here**: databases made on the PC, read on the Hydra.
+*It is* (28 December 2026; tests `hybase-ask`, `hybase-names`, `hybase-langs`, `hybase-turns` and `hybase-many`).  The 500 questions, wrong
+ones among them, were answered as the PC's tool answers them, on both boards.  With 5,000 records of 40 bytes: a value by its key on
+`ask` 11 ms (41 on a 1.8), by its name 15 (49), the table read through 9 s (26).  That last took 12.5 s at first: whole numbers up to
+65,535 are now made text here, not by the library, and a text's bytes go in a run, not one by one.  By an index each record is a page
+of its own: 550 of them, 4.8 s (20).  A value asked for as another program searches the whole table waits 125 ms at the worst (570).
+A question has 16 conditions at most.  Used: 10K of the module's 32K.
 
 **Step 4: writing.**  The map of pages in use.  Records made, changed, renamed, removed; tables, columns and indexes through `ctl`; pages split and
 joined; saves.

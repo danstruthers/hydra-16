@@ -54,7 +54,7 @@ const FIRST = [
   ['echo open school /sd/0/school.hdb >/db/ctl; echo status $status', 'status'],
   ['cat /db/ctl; ls /sd', 'open school /sd/0/school.hdb\nnull\nzero\nkmesg'],
   ['ls /db', 'ctl\nschool/'],
-  ['ls /db/school', 'ctl\nmarks/\nstudents/'],
+  ['ls /db/school', 'ctl\nask\nmarks/\nstudents/'],
   ['cat /db/school/ctl', DB.design().join('\n')],
   ['ls /db/school/students', DB.answer('students').trimEnd()],
   ['ls /db/school/marks', DB.answer('marks').trimEnd()],
@@ -62,7 +62,7 @@ const FIRST = [
   ['cat /db/school/marks/-3 /db/school/marks/1', (DB.answer('marks/-3') + DB.answer('marks/1')).trimEnd()],
   ['cat /db/school/marks/10.0:mark,id /db/school/students/kate:', DB.answer('marks/10:mark,id') + DB.answer('students/kate:').slice(0, -1)],
   ['ls -l /db/school /db/school/students',
-    '--r--r--r-- h-      119 2000-01-01 01:08 ctl\nd-r--r--r-- h-        0 2000-01-01 01:08 marks\nd-r--r--r-- h-        0 2000-01-01 01:08 students\n--r--r--r-- h-       35 2000-01-01 05:41 ada\n--r--r--r-- h-       34 2000-01-01 05:41 alan\n--r--r--r-- h-       35 2000-01-01 05:41 grace\n--r--r--r-- h-       10 2000-01-01 05:41 kate'],
+    '--r--r--r-- h-      119 2000-01-01 01:08 ctl\n--rw-rw-rw- h-        0 2000-01-01 01:08 ask\nd-r--r--r-- h-        0 2000-01-01 01:08 marks\nd-r--r--r-- h-        0 2000-01-01 01:08 students\n--r--r--r-- h-       35 2000-01-01 05:41 ada\n--r--r--r-- h-       34 2000-01-01 05:41 alan\n--r--r--r-- h-       35 2000-01-01 05:41 grace\n--r--r--r-- h-       10 2000-01-01 05:41 kate'],
   ['cat /db/school/students/nobody', 'cat: /db/school/students/nobody: not found'],
   ['cat /db/school/students/ada:age', 'cat: /db/school/students/ada:age: invalid argument'],
   ['cat /db/school/students/ada%2 /db/school/students/%00',
@@ -92,7 +92,7 @@ const FIRST = [
   ['cat /db/e/t3/k /db/e/t3/k:n; cat /db/d/ctl', 'k=k\nn=' + DIGITS + '\n' + DIGITS + '\n' + OTHER_CTL.trimEnd()],
   ['mount \'#f\' /sd; forth </sd/0/seek.fs; echo', PLACES.map(n => '<' + OTHER_CTL.substr(n, 9) + '>').join('')],
   ['mount \'#h\' /mnt school; ls /mnt; cat /mnt/students/ada:grade; ls -ld /mnt; mount \'#h\' /mnt none; ls /mnt; unmount /mnt',
-    'ctl\nmarks/\nstudents/\n11\nd-r--r--r-- h-        0 2000-01-01 01:08 /mnt\nls: /mnt: not found'],
+    'ctl\nask\nmarks/\nstudents/\n11\nd-r--r--r-- h-        0 2000-01-01 01:08 /mnt\nls: /mnt: not found'],
   ['start hybase; start hybase 16; start hybase 0; start hybase x',
     'start: hybase: already exists\nstart: hybase: invalid argument\nstart: hybase: invalid argument\nstart: hybase: invalid argument'],
   ['cd /db/school/students; echo *; for(i in *) cat $i:surname; cd',
@@ -125,6 +125,7 @@ function shown(name, key) {
 function wholeOf(name, db) {
   const want = {};
   want[name + '/ctl'] = db.design().map(l => l + '\n').join('');
+  want[name + '/ask'] = '';                                 // (Nothing asked)
   for (const t of db.tables.keys()) { const keys = db.answer(t).split('\n'); let i = 0; for (const { values } of db.records(t)) { const k = keys[i++]; want[name + '/' + t + '/' + shown(k, values[0])] = db.answer(t + '/' + k); } }
   return want;
 }
@@ -168,8 +169,199 @@ const BIG_LINES = [
   ...BIG_TABLES.map(t => ['cat /db/big/' + t + ' >/sd/0/' + t + '; echo $status', '']),
 ];
 
+// Questions: 500 of every kind there is, and wrong ones, on ask; each answer, or its error, as the PC's tool gives it.  Forth
+// asks: each line of /sd/0/questions written to ask, its answer added to /sd/0/answers, then a byte 1, the ior, a new line
+const CODES = { 2: 'E_INVAL', 10: 'E_NAMETOOLONG', 11: 'E_TOOBIG', 32: 'E_NOENT' };                // (base/spec/errors.def's; an ior is -512 less it)
+const ASKING = mixed(104, 60);
+function questions(db, seed, n) {
+  const { next, upTo, one, word, number } = dice(seed), out = [], tables = [...db.tables.values()], rows = {};
+  for (const t of tables) rows[t.name] = [...db.records(t.name)].map(r => r.values);
+  const text = v => typeof v === 'string' ? v : numref.show(v);
+  const value = (t, i) => { const v = one(rows[t.name])[i]; return v === null || next() < 0.2 ? t.columns[i].kind ? text(number()) : word(6) : text(v); };
+  const start = v => { const n = 1 + upTo(Math.min(4, v.length)); return v.slice(0, n); };
+  const condition = t => {
+    const i = upTo(t.columns.length), v = () => escapeName(value(t, i)).slice(0, 40).replace(/%.?$/, '');
+    if (next() < 0.03) return one(['none=1', 'n', t.columns[i].name + '=a=b', t.columns[i].name + '=%zz', t.columns[i].name + '=x..1']);
+    return t.columns[i].name + '=' + one([v, v, () => v() + '..', () => '..' + v(), () => v() + '..' + v(), () => t.columns[i].kind ? v() : escapeName(start(value(t, i))).replace(/%.?$/, '') + '*', () => '', () => '..'])();
+  };
+  const conditions = t => Array.from({ length: one([1, 1, 1, 2, 2, 3]) }, () => condition(t)).join(next() < 0.7 ? ',' : '/');
+  const columns = t => ':' + one(['', () => t.columns[0].name, () => Array.from({ length: 1 + upTo(3) }, () => one(t.columns).name).join(','), () => next() < 0.1 ? 'none' : t.columns[1].name].map(f => typeof f === 'string' ? () => f : f))();
+  const key = t => { const v = value(t, 0); return next() < 0.1 ? 'none/x' : escapeName(v); };
+  while (out.length < n) {
+    const t = one(tables), q = (next() < 0.02 ? 'none' : t.name) + one([
+      () => '/' + conditions(t), () => '/' + conditions(t) + columns(t), () => '/' + conditions(t) + '/' + columns(t), () => '/' + conditions(t) + '/' + key(t),
+      () => '/' + conditions(t) + '/' + key(t) + columns(t), () => '/' + key(t), () => '/' + key(t) + columns(t), () => '/' + columns(t), () => ''])();
+    if (q.length <= 115) out.push(q);
+  }
+  return out;
+}
+const LIMITS = [                                            // (What the driver holds, which the PC's tool needn't)
+  ['sums/' + 'n=,'.repeat(15) + 'n=:n', 0], ['sums/' + 'n=,'.repeat(16) + 'n=:n', 'E_TOOBIG'],   // (16 conditions; 17)
+  ['words/word=' + 'a'.repeat(114), 0], ['words/word=' + 'a'.repeat(115), 'E_NAMETOOLONG'],   // (127 characters with its database's, q/; 128)
+];
+const QUESTIONS = [...questions(ASKING, 11, 500), ...LIMITS.map(l => l[0])];
+const ASK_FS = ['lib hydra lib file', 'create qb 130 allot  create ab 700 allot',
+  's" /db/q/ask" r/w open-file throw constant af', 's" /sd/0/questions" r/o open-file throw constant qf', 's" /sd/0/answers" w/o create-file throw constant of',
+  ': say ( a u -- ) of write-file throw ;', ': mark ( ior -- ) 1 pad c! pad 1 say dup abs s>d <# #s rot sign #> say 10 pad c! pad 1 say ;',
+  // (How much a read asks for goes round: 512, 1, 700, 60 ...)
+  'variable size  create sizes 512 , 1 , 700 , 60 , 100 , 513 ,', ': many ( -- n ) size @ 1+ 6 mod dup size ! cells sizes + @ ;',
+  ': answer ( -- ) begin ab many af read-file throw dup while ab swap say repeat drop ;',
+  ': ask ( a u -- ) af write-file dup 0= if answer then mark ;',
+  ': all ( -- ) begin qb 128 qf read-line throw while qb swap ask repeat drop ; all', 'of close-file throw bye'].map(l => l + '\n').join('');
+const ASK_LINES = [
+  ['start hybase; mount \'#h\' /db; echo open q /sd/0/q.hdb >/db/ctl; forth </sd/0/ask.fs', null],
+  ['echo asked $status', 'asked'],
+];
+// The answers file taken apart, against the PC's
+function answersWrong(db, asked, b) {
+  const f = [], got = b.toString('latin1').split(/\x01(-?\d+)\n/);
+  asked.forEach((q, i) => {
+    let want, code = (LIMITS.find(l => l[0] === q) || [])[1] || 0;
+    if (code) want = ''; else try { want = db.answer(q); } catch (e) { if (!e.code) throw e; want = ''; code = e.code; }
+    const said = got[2 * i], ior = +got[2 * i + 1], is = ior ? CODES[-512 - ior] || 'ior ' + ior : 0;
+    if (f.length < 12 && (said !== want || is !== code)) f.push(q + ': ' + JSON.stringify(said) + ' ' + is + ', not ' + JSON.stringify(want) + ' ' + code);
+  });
+  return f;
+}
+
+// Each language, by name and on ask: a value, many records' values a line at a time, a question that's wrong
+const LANG_FILES = {
+  'ask.bas': ['10 OPEN "/db/school/ask" FOR BINARY AS #1', '20 q$ = "students/ada:surname": GOSUB 100', '30 q$ = "students/grade=11..:name,grade": GOSUB 100',
+    '40 q$ = "students/grade=99": GOSUB 100', '50 CLOSE #1: OPEN "/db/school/students/grade=11:name" FOR INPUT AS #1', '60 DO UNTIL EOF(1): LINE INPUT #1, a$: PRINT "by name "; a$: LOOP: SYSTEM',
+    '100 PRINT #1, q$: PRINT q$: DO UNTIL EOF(1): LINE INPUT #1, a$: PRINT "  "; a$: LOOP: RETURN', 'RUN'],
+  'ask.hl': ['(def {f} (open "/db/school/ask" :update))', '(def {rows} (fn {} {do =(l (read-line f)) (if l (do (print " " l) (rows)) NIL)}))', '(def {ask} (fn {q} {do (write-to f q) (print q) (rows)}))',
+    '(ask "students/ada:surname")', '(ask "students/grade=11..:name,grade")', '(ask "students/grade=99")', '(print (try (ask "students/none") "refused"))',
+    '(each (fn {l} {print "by name" l}) (read-lines "/db/school/students/grade=11:name"))'],
+  'ask.fs': ['lib file', 's" /db/school/ask" r/w open-file throw constant f', ': rows ( fid -- ) >r begin pad 80 r@ read-line throw while pad swap ."   " type cr repeat drop r> drop ;',
+    ': ask ( a u -- ) 2dup f write-file throw type cr f rows ;', 's" students/ada:surname" ask', 's" students/grade=11..:name,grade" ask', 's" students/grade=99" ask',
+    's" /db/school/students/grade=11:name" r/o open-file throw rows bye'],
+};
+const ASKED = 'students/ada:surname\n  Lovelace\nstudents/grade=11..:name,grade\n  ada\t11\n  grace\t11\n  alan\t12\nstudents/grade=99\n';
+const S = '/db/school/students/';
+const NAME_LINES = [
+  ['start hybase; mount \'#h\' /db; echo open school /sd/0/school.hdb >/db/ctl', null],
+  ['ls ' + S + 'grade=11..', 'ada\ngrace\nalan'],
+  ['ls -l ' + S + 'grade=11', '--r--r--r-- h-       35 2000-01-01 05:41 ada\n--r--r--r-- h-       35 2000-01-01 05:41 grace'],
+  ['ls -ld ' + S + 'grade=11 ' + S + 'grade=11: ' + S + 'grade=11/ada',
+    'd-r--r--r-- h-        0 2000-01-01 01:08 ' + S + 'grade=11\n--r--r--r-- h-       32 2000-01-01 01:08 ' + S + 'grade=11:\n--r--r--r-- h-       35 2000-01-01 05:41 ' + S + 'grade=11/ada'],
+  ['ls ' + S + 'grade=99; echo $status', ''],
+  ['ls ' + S + 'grade=11../surname=L*', 'ada'],
+  ['cat ' + S + 'grade=11../ada ' + S + 'grade=11../ada:grade', 'name=ada\nsurname=Lovelace\ngrade=11\n11'],
+  ['cat ' + S + 'grade=12/ada', 'cat: ' + S + 'grade=12/ada: not found'],
+  ['cat ' + S + ': ' + S + 'grade=..11:name', 'ada\tLovelace\t11\nalan\tTuring\t12\ngrace\tHopper\t11\nkate\t\t\nada\ngrace'],
+  ['ls ' + S + 'age=1; ls ' + S + 'grade=eleven', 'ls: ' + S + 'age=1: invalid argument\nls: ' + S + 'grade=eleven: invalid argument'],
+  ['bind ' + S + 'grade=11 /mnt; ls /mnt; cat /mnt/grace:surname; cd /mnt; cat ada; cd /', 'ada\ngrace\nHopper\nname=ada\nsurname=Lovelace\ngrade=11'],
+  ['bind ' + S + 'grade=11 /mnt; cd /mnt; tar cf /ram/v.tar ada grace; cd /; tar tf /ram/v.tar', 'ada\ngrace'],
+];
+const LANG_LINES = [
+  ['start hybase; mount \'#h\' /db; echo open school /sd/0/school.hdb >/db/ctl', null],
+  ['basic </sd/0/ask.bas', ASKED + 'by name ada\nby name grace'],
+  ['hylang /sd/0/ask.hl', ASKED + 'refused\nby name ada\nby name grace'],
+  ['forth </sd/0/ask.fs', ASKED + '  ada\n  grace'],
+];
+
+// 5,000 records of some 50 bytes, for the plan's budgets (section 13): 100 values asked for, each in another leaf than the last, on
+// ask and by name; and the table read through
+const MANY = 5000;
+const EDGES = [0, 1, 9, 10, 63, 64, 65, 99, 100, 101, 127, 128, 255, 256, 999, 1000, 1001, 9999, 10000, 10010, 32767, 32768, 60000, 65535, 65536, 65537, 16777216,
+  '99999999999999999999', '0.5', '1.50'].flatMap(n => +n ? [n, '-' + n] : [n]);
+function many() {
+  const db = Database.create({ now: () => 0x7000 }), rows = [];
+  for (const l of ['table people id:number name:text town:text grade:number', 'index people grade']) db.command(l);
+  for (let i = 0; i < MANY; i++) rows.push([i, 'person-' + (i * 7919 % MANY), 'a town called ' + (i * 31 % 97), i * 37 % 101].join('\t'));
+  db.load('people', rows.join('\n') + '\n');
+  db.command('table edges n:number');                          // (Where a number's bytes, or its digits, are one more)
+  db.load('edges', EDGES.join('\n') + '\n');
+  db.save();
+  return db;
+}
+const FAR_KEYS = Array.from({ length: 100 }, (_, i) => (i * 1777 + 40) % MANY);
+const fours = (name, line) => [0, 1, 2, 3].map(n => ': ' + name + n + '\n' + FAR_KEYS.slice(n * 25, n * 25 + 25).map(line).join('\n') + ' ;');
+const MANY_FS = ['lib hydra lib file', 's" /db/m/ask" r/w open-file throw constant af', 'create ab 512 allot',
+  ': ask ( a u -- ) af write-file throw ab 100 af read-file throw drop ;',
+  ': name ( a u -- ) r/o open-file throw >r ab 100 r@ read-file throw drop r> close-file throw ;',
+  ': through ( a u -- ) r/o open-file throw >r begin ab 512 r@ read-file throw 0= until r> close-file throw ;',
+  ...fours('a', k => 's" people/' + k + ':name" ask'), ...fours('n', k => 's" /db/m/people/' + (k + 900) % MANY + ':name" name'),   // (Other leaves)
+ 
+  ': ticks ( xt -- ) sys-ticks >r execute sys-ticks r> - ." ticks " . cr ;',
+  ': asks a0 a1 a2 a3 ; \' asks ticks', ': names n0 n1 n2 n3 ; \' names ticks',
+  ': all s" /db/m/people/:" through ; \' all ticks', ': some s" /db/m/people/grade=90..:name,grade" through ; \' some ticks', 'bye'].map(l => l + '\n').join('');
+const MANY_LINES = [
+  ['start hybase; mount \'#h\' /db; echo open m /sd/0/m >/db/ctl; forth </sd/0/many.fs', null],
+  ['cat /db/m/people/: >/sd/0/all; cat /db/m/people/grade=90..:id,grade >/sd/0/some; echo $status', ''],
+  ['cat /db/m/edges/: >/sd/0/edges; echo $status', ''],
+  ['cat /db/m/people/town=none/: >/sd/0/none; echo $status; wc -l /sd/0/none', '\n      0 /sd/0/none'],
+];
+// Two asks open, their answers read by turns, 100 bytes of each at a time, and the first's start read again halfway; as another
+// program's search goes through all the table for nothing, a page here and a page there: the worst wait of a value by its name
+const TURNS = ['people/grade=90..:id,grade', 'people/town=a%20town%20called%209*:name'];
+const TWO_FS = ['lib hydra lib file', 's" /db/m/ask" 2dup r/w open-file throw constant a r/w open-file throw constant b', 'create ab 512 allot  variable worst',
+  's" /sd/0/a" w/o create-file throw constant fa  s" /sd/0/b" w/o create-file throw constant fb',
+  ': piece ( from to -- n ) >r ab 100 rot read-file throw ab over r> write-file throw ;',
+  ...TURNS.map((q, i) => 's" ' + q + '" ' + 'ab'[i] + ' write-file throw'),
+  ': turns ( n -- ) 0 do a fa piece b fb piece or 0= if leave then loop ;', '0. a reposition-file throw  10 turns  a file-position throw', '0. a reposition-file throw  ab 20 a read-file throw ab swap type',
+  'a reposition-file throw', '1000 turns  fa close-file throw  fb close-file throw',
+  ': one s" /db/m/people/77:name" r/o open-file throw >r ab 100 r@ read-file throw drop r> close-file throw ;',
+  ': waits 0 worst ! 40 0 do sys-ticks one sys-ticks swap - worst @ max worst ! loop ." worst " worst @ . cr ; waits', 'bye'].map(l => l + '\n').join('');
+const TWO_LINES = [
+  ['start hybase; mount \'#h\' /db; echo open m /sd/0/m >/db/ctl', null],
+  ['while (test ! -f /ram/stop) {cat /db/m/people/town=none/: >/ram/none} &', null],
+  ['forth </sd/0/two.fs; echo >/ram/stop; wait; echo done $status', null],
+];
+const MANY_MOST = [['100 values on ask', 1500, 5000], ['100 values by name', 2000, 6000], ['5,000 records read through', 10000, 40000]];   // (ms: a 2.0A's, a 1.8's)
+
 module.exports = {
   tests: [
+    {
+      name: 'hybase-many', what: 'HyBase: 5,000 records, and the plan\'s budgets (docs/design/plans/HYBASE.md, section 13): values on ask and by name, the table read through; what comes, as the PC\'s tool gives it',
+      init: 't_rc', cycles: 2000e6,
+      get machine() { const db = this.db = many(); this.card = cardOf(0, 'hybase5', { m: db.file(), 'many.fs': Buffer.from(MANY_FS) }); return { sd: [this.card], input: typed(MANY_LINES) }; },
+      get expect() { return expected(MANY_LINES).slice(1); },
+      check(m, out) {
+        const f = [], ticks = [...out.matchAll(/^ticks (\d+)/gm)].map(x => +x[1]);
+        MANY_MOST.forEach(([what, ...ms], i) => { const most = ms[clockOf(m) === 2 ? 0 : 1]; if (!(ticks[i] * TICK <= most)) f.push(what + ': ' + ticks[i] * TICK + ' ms, more than ' + most); });
+        this.notes = ['in ms: ' + ticks.map(t => t * TICK).join(', ')];
+        this.card.save();
+        const v = new hydrafs.Volume(this.card.file);
+        for (const [n, q] of [['all', 'people/:'], ['some', 'people/grade=90..:id,grade'], ['edges', 'edges/:']]) if (v.read(v.walk(n)).toString('latin1') !== this.db.answer(q)) f.push(q + ' isn\'t what it should be');
+        return f;
+      },
+    },
+    {
+      name: 'hybase-turns', what: 'HyBase: two asks open and read by turns, one read again from its start, as another program searches all of a table for nothing; and how long a value waits for that',
+      init: 't_rc', cycles: 2000e6,
+      get machine() { const db = this.db = many(); this.card = cardOf(0, 'hybase7', { m: db.file(), 'two.fs': Buffer.from(TWO_FS) }); return { sd: [this.card], input: typed(TWO_LINES) }; },
+      expect: ['\ndone\n'],
+      check(m, out) {
+        const f = [], worst = +(/^worst (\d+)/m.exec(out) || [])[1] * TICK, most = clockOf(m) === 2 ? 200 : 700;
+        this.notes = ['the worst wait: ' + worst + ' ms'];
+        if (!(worst <= most)) f.push('a value waited ' + worst + ' ms, more than ' + most);
+        this.card.save();
+        const v = new hydrafs.Volume(this.card.file);
+        TURNS.forEach((q, i) => { const got = v.read(v.walk('ab'[i])).toString('latin1'), want = this.db.answer(q); if (got !== want) f.push(q + ': ' + got.length + ' bytes, not the ' + want.length + ' they should be'); });
+        if (!out.replace(/\r/g, '').includes(this.db.answer(TURNS[0]).slice(0, 20))) f.push('its start read again isn\'t its start');
+        return f;
+      },
+    },
+    {
+      name: 'hybase-names', what: 'HyBase: names that are questions, as folders and files: ls, cat, a folder in a folder, a view bound, a tar of one, and wrong ones',
+      init: 't_rc', cycles: 600e6,
+      get machine() { return { sd: [cardOf(0, 'hybase8', { 'school.hdb': DB.file() })], input: typed(NAME_LINES) }; },
+      get expect() { return expected(NAME_LINES); },
+    },
+    {
+      name: 'hybase-langs', what: 'HyBase in HyBASIC, hylang and HyForth: questions on ask, and by a file\'s name',
+      init: 't_rc', cycles: 600e6,
+      get machine() { return { sd: [cardOf(0, 'hybase6', { 'school.hdb': DB.file(), ...Object.fromEntries(Object.entries(LANG_FILES).map(([n, l]) => [n, Buffer.from(l.join('\n') + '\n')])) })], input: typed(LANG_LINES) }; },
+      get expect() { return expected(LANG_LINES); },
+    },
+    {
+      name: 'hybase-ask', what: 'HyBase: 500 random questions on ask (conditions, ranges, starts, indexes, keys, values, and wrong ones), each answered, or refused, as the PC\'s tool does',
+      init: 't_rc', cycles: 3000e6,
+      get machine() { this.card = cardOf(0, 'hybase4', { 'q.hdb': ASKING.file(), 'ask.fs': Buffer.from(ASK_FS), questions: Buffer.from(QUESTIONS.join('\n') + '\n', 'latin1') }); return { sd: [this.card], input: typed(ASK_LINES) }; },
+      get expect() { return expected(ASK_LINES).slice(1); },
+      check() { this.card.save(); const v = new hydrafs.Volume(this.card.file); return answersWrong(ASKING, QUESTIONS, v.read(v.walk('answers'))); },
+    },
     {
       name: 'hybase', what: 'HyBase (start hybase, #h): a database made on the PC opened, its tables listed, records and values read by name (cat, ls -l, edit, HyForth, at any place in a long one), and what\'s refused; its namespace is its own (the shell\'s /sd is another\'s)',
       init: 't_rc', cycles: 200e6,

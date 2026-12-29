@@ -12,6 +12,16 @@ COLS_MAX        = 32                                        ; A table's columns
 KEY_MAX         = 63                                        ; A key's bytes (a text's without its length)
 REC_MAX         = 240                                       ; A record's cell, all of it
 DEPTH_MAX       = 8                                         ; A tree's levels: more is a damaged file
+CONDS_MAX       = 16                                        ; A name's conditions ...
+BOUNDS          = 512                                       ;   and all their values' bytes
+LAST_SIZE       = 2 * (KEY_MAX + 1)                         ; An index's cell: a value and a key
+LOOKS           = 128                                       ; What a request may look at: so many records ...
+PAGE_LOOKS      = 8                                         ;   a page read from the file being so many (16 pages)
+
+; ---- A condition's flags (c_flags): what it has
+C_LOW           = 1                                         ; A least value ...
+C_HIGH          = 2                                         ;   a greatest ...
+C_START         = 4                                         ;   its least is how the text starts
 
 ; ---- The file's pages
 PAGE_SIZE       = 512
@@ -42,8 +52,15 @@ KIND_NUMBER     = 1
 ; ---- RAM (hybase.s's)
 .global     db_fd, db_pages, db_gen, db_roots
 .global     kinds, skey, rec, rc_off, win
-.global     cache_bank, cache_n
+.global     cache_bank, cache_n, looks
+.global     tb_n, tb_kind, tb_tree
+.global     q_nc, c_col, c_flags, c_llo, c_lhi, c_hlo, c_hhi
+.global     a_has, last, last_n
 .global     num_bank, num_mod, math_mod
 
 ; ---- The second bank's routines (pages.s): FAR2's
 .global     pg_reset, hdr_load, t_find, t_first, t_next, t_cell, rec_load, val_size, crc_start, crc_add
+.global     cu_lo, cu_hi, cu_i, t_err, val_cmp                  ; (... and what ask.s uses of its)
+
+; ---- And ask.s's
+.global     a_start, a_next, a_right, table_tree

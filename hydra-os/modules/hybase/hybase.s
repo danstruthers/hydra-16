@@ -10,6 +10,10 @@
 ;     TABLE/                a table: its records, each once, in the order of their keys
 ;       KEY                 a record: column=value, a line each, for what isn't nothing
 ;       KEY:COLUMN,...      values, a tab between them (KEY: alone, all its columns)
+;       COLUMN=VALUE,...    a question: a folder of the records it's true of (=A..B, =A.., =..B, =START*, =: any).  A name
+;                           in it is as one in the table's, and in another's is "and"
+;       COLUMN=VALUE:COLUMN,...   those records' values, a line each (:COLUMN,... alone, all the table's)
+;     ask                   questions on a file kept open: a name from the table on written, its answer read
 ; For now it only reads: every change is E_ROFS.
 ;
 ; It isn't on srvlib, as its tree isn't a fixed one: it takes every request itself (serve).  An open file (a fid) is
@@ -39,9 +43,12 @@ Q_ROOT          = 0                                         ; /
 Q_DBCTL         = 1                                         ; /ctl
 Q_DB            = 2                                         ; /NAME
 Q_CTL           = 3                                         ; /NAME/ctl
-Q_TABLE         = 4                                         ; /NAME/TABLE
-Q_RECORD        = 5                                         ; /NAME/TABLE/KEY
-Q_VALUES        = 6                                         ; /NAME/TABLE/KEY:COLUMN,...
+Q_ASK           = 4                                         ; /NAME/ask, before its first question
+Q_TABLE         = 5                                         ; /NAME/TABLE, and /NAME/TABLE/COLUMN=VALUE
+Q_RECORD        = 6                                         ; /NAME/TABLE/KEY
+Q_VALUES        = 7                                         ; /NAME/TABLE/KEY:COLUMN,...
+Q_ROWS          = 8                                         ; /NAME/TABLE/COLUMN=VALUE:COLUMN,...: many records' values
+Q_KEYS          = 9                                         ; (A folder asked for on ask: its keys, a line each)
 
 .zeropage
 db:         .res        1                                   ; The database a routine's about ...
@@ -88,9 +95,15 @@ f_refs:     .res        FIDS                                ; The fds on it (0: 
 f_db:       .res        FIDS                                ; Its database (NONE: none)
 f_has:      .res        FIDS                                ; A folder: <> 0, f_last is the last it gave (the root: 1 +
                                                             ;   the number of the last)
-f_pos:      .res        FIDS * 4                            ;   and the offset after it
+f_pos:      .res        FIDS * 4                            ;   and the offset after it (many records' text: so too)
+f_base:     .res        FIDS * 4                            ; A text: the offset it starts at (ask: its answer, wherever
+                                                            ;   the file's place was as it was first read) ...
+f_end:      .res        FIDS * 4                            ;   and the one after the last read (or question)
+f_ask:      .res        FIDS                                ; <> 0: ask
+f_fresh:    .res        FIDS                                ; <> 0: a question not read of yet
 f_path:     .res        FIDS * PATH_SIZE
-f_last:     .res        FIDS * PATH_SIZE
+f_last:     .res        FIDS * PATH_SIZE                    ; (LAST_SIZE)
+.assert     LAST_SIZE <= PATH_SIZE, error, "f_last is too small"
 NONE            = $FF
 ; ---- A name taken apart
 path:       .res        PATH_SIZE                           ; The name
@@ -101,7 +114,18 @@ q_kind:     .res        1                                   ; What it is ...
 q_db:       .res        1                                   ;   its database ...
 q_ncols:    .res        1                                   ;   and a : name's columns
 q_cols:     .res        COLS_MAX
-q_colon:    .res        1                                   ; (parse's: where the : was)
+q_nc:       .res        1                                   ;   its conditions ...
+c_col:      .res        CONDS_MAX                           ;     each one's column ...
+c_flags:    .res        CONDS_MAX                           ;     what it has ...
+c_llo:      .res        CONDS_MAX                           ;     its least value's place ...
+c_lhi:      .res        CONDS_MAX
+c_hlo:      .res        CONDS_MAX                           ;     and its greatest's ...
+c_hhi:      .res        CONDS_MAX
+bounds:     .res        BOUNDS                              ;     in here ...
+b_n:        .res        2                                   ;     so far
+b_at:       .res        1                                   ; (conds's: a value's start in word, its end ...
+b_end:      .res        1
+b_dots:     .res        1                                   ;   and its ..'s place, or 0)
 cur_fid:    .res        1                                   ; Whose name it is (NONE: nobody's) ...
 cur_epoch:  .res        1                                   ;   when
 epoch:      .res        1                                   ; One more at each change
@@ -118,16 +142,23 @@ kinds:      .res        2                                   ; A tree's keys' par
 skey:       .res        2 * (KEY_MAX + 1) + 4               ; The key looked for
 rec:        .res        256                                 ; The record's cell
 rc_off:     .res        COLS_MAX                            ;   and its columns' places in it
+a_has:      .res        1                                   ; A walk (ask.s): <> 0, it goes on after last ...
+last:       .res        LAST_SIZE                           ;   the last cell it looked at: a key, or an index's ...
+last_n:     .res        1                                   ;   and its bytes
+looks:      .res        1                                   ; What this request may look at still
 ; ---- Text
 win:        .res        PAGE_SIZE                           ; What a text has from w_at on ...
 w_fid:      .res        1                                   ;   whose (NONE: nobody's) ...
 w_epoch:    .res        1                                   ;   when ...
-w_at:       .res        2
+w_at:       .res        4
 w_n:        .res        2                                   ;   so many bytes ...
-w_len:      .res        2                                   ;   and all the text's
-w_skip:     .res        2                                   ; (While it's made: those before w_at still to come ...
+w_len:      .res        4                                   ;   and all the text's ...
+w_whole:    .res        1                                   ;   if <> 0 (else as far as it was made)
+w_skip:     .res        4                                   ; (While it's made: those before w_at still to come ...
+w_skips:    .res        1                                   ;   <> 0: there are some ...
 w_err:      .res        1                                   ;   and an error)
 nbuf:       .res        NBUF_SIZE                           ; A number's text
+v_end:      .res        1                                   ; put_value's: a text's last byte, in rec
 nlen:       .res        2
 ename:      .res        ENAME_SIZE                          ; A name in a folder
 elen:       .res        1
@@ -136,9 +167,10 @@ st:         .res        SR_SIZE                             ; The stat record
 tname:      .res        16                                  ; A table's name, on the way through a database's
 cu_ok:      .res        1                                   ; <> 0: the cursor is at the folder's last record
 left:       .res        2                                   ; A folder read: the room left ...
-want:       .res        4                                   ;   and the offset asked for (short_find: the hash)
+want:       .res        4                                   ;   and the offset asked for, in the text (short_find: the hash)
 cbuf:       .res        256                                 ; A ctl's line
-c_n:        .res        1
+ask_n:                                                      ; (... its length, as four bytes)
+c_n:        .res        4
 cache_bank: .res        1
 cache_n:    .res        1                                   ; The cache's places
 args:       .res        2
@@ -354,6 +386,8 @@ r_open:
             bne         @isdir
             lda         q_kind
             cmp         #Q_DBCTL
+            beq         @mode
+            cmp         #Q_ASK
             bne         r_rofs
 @mode:
             ldx         #0                                  ; A free one
@@ -382,12 +416,23 @@ r_open:
             stx         TASK_INBOX + RQ_FID
             lda         epoch
             sta         cur_epoch
+            stz         f_fresh,X
+            stz         f_ask,X
+            lda         q_kind
+            cmp         #Q_ASK
+            bne         :+
+            inc         f_ask,X
+:
             jsr         f_pos_at
+            ldx         #3
             lda         #0
+:
             sta         f_pos,Y
-            sta         f_pos + 1,Y
-            sta         f_pos + 2,Y
-            sta         f_pos + 3,Y
+            sta         f_base,Y
+            sta         f_end,Y
+            iny
+            dex
+            bpl         :-
             lda         #<f_path
             ldy         #>f_path
             jsr         f_at                                ; d = its name's place
@@ -459,6 +504,15 @@ f_ready:
 :
             jsr         parse
             bcs         @done
+            ldx         fid                                 ; (A folder, on ask, is its keys as text)
+            lda         f_ask,X
+            beq         :+
+            lda         q_kind
+            cmp         #Q_TABLE
+            bne         :+
+            lda         #Q_KEYS
+            sta         q_kind
+:
             lda         fid
             sta         cur_fid
             lda         epoch
@@ -497,10 +551,31 @@ r_stat:
             lda         #1
             sta         elen
 :
+            ldx         fid
+            lda         f_ask,X
+            beq         @named
+            LDR         s, s_ask
+            jsr         dir_named
+            lda         #Q_ASK
+            sta         e_kind
+@named:
             jsr         mk_stat
             bcs         @done
+            lda         e_kind
+            cmp         #Q_ASK
+            beq         @ready
+            cmp         #Q_ROWS
+            beq         @ready
             lda         fid                                 ; (The text was counted, and win has its start)
             sta         w_fid
+            bra         @send
+
+@ready:
+            lda         q_kind
+            sta         e_kind
+            jsr         ready_len
+            bcs         @done
+@send:
             MOVR        r1, TASK_INBOX + RQ_BUF
             jsr         st_send
             LDR         TASK_INBOX + RQ_DONE, SR_SIZE
@@ -527,113 +602,288 @@ r_read:
 
 ; ---- A text
 
-; The bytes asked for, from win: made from the offset on if they aren't there
+; The bytes asked for, from win: made again from where it ends, as long as more's wanted and there's more
 read_text:
+            lda         #LOOKS
+            sta         looks
+            jsr         f_pos_at                            ; A new answer starts wherever its first read is ...
+            ldx         fid
+            lda         f_fresh,X
+            bne         @base
+            lda         TASK_INBOX + RQ_OFFSET              ;   and so does an old one, read again from before it
+            cmp         f_base,Y
+            lda         TASK_INBOX + RQ_OFFSET + 1
+            sbc         f_base + 1,Y
             lda         TASK_INBOX + RQ_OFFSET + 2
-            ora         TASK_INBOX + RQ_OFFSET + 3
-            bne         @none                               ; (Past 64K: no text here is so long)
+            sbc         f_base + 2,Y
+            lda         TASK_INBOX + RQ_OFFSET + 3
+            sbc         f_base + 3,Y
+            bcs         @want
+@base:
+            stz         f_fresh,X
+            ldx         #0
+:
+            lda         TASK_INBOX + RQ_OFFSET,X
+            sta         f_base,Y
+            iny
+            inx
+            cpx         #4
+            bne         :-
+            jsr         f_pos_at
+@want:
+            ldx         #0                                  ; Want: the offset in the text
+            sec
+            php
+:
+            plp
+            lda         TASK_INBOX + RQ_OFFSET,X
+            sbc         f_base,Y
+            sta         want,X
+            php
+            iny
+            inx
+            cpx         #4
+            bne         :-
+            plp
+            MOVR        left, TASK_INBOX + RQ_COUNT
+@piece:
+            lda         left
+            ora         left + 1
+            beq         @ok
+            jsr         have_text
+            bcs         @end
+            cpx         left                                ; (.X/.Y: those there are; no more than are wanted)
+            tya
+            sbc         left + 1
+            bcc         :+
+            ldx         left
+            ldy         left + 1
+:
+            stx         r2
+            sty         r2 + 1
+            clc
+            lda         TASK_INBOX + RQ_BUF
+            adc         TASK_INBOX + RQ_DONE
+            sta         r1
+            lda         TASK_INBOX + RQ_BUF + 1
+            adc         TASK_INBOX + RQ_DONE + 1
+            sta         r1 + 1
+            clc
+            txa
+            adc         TASK_INBOX + RQ_DONE
+            sta         TASK_INBOX + RQ_DONE
+            tya
+            adc         TASK_INBOX + RQ_DONE + 1
+            sta         TASK_INBOX + RQ_DONE + 1
+            clc
+            txa
+            adc         want
+            sta         want
+            tya
+            adc         want + 1
+            sta         want + 1
+            bcc         :+
+            inc         want + 2
+            bne         :+
+            inc         want + 3
+:
+            sec
+            lda         left
+            sbc         r2
+            sta         left
+            lda         left + 1
+            sbc         r2 + 1
+            sta         left + 1
+            jsr         CLIENT_WRITE
+            bra         @piece
+
+@end:                                                       ; (.A = 0: the text's end.  An error is the next read's, if
+            tax                                             ;   this one has something)
+            beq         @ok
+            lda         TASK_INBOX + RQ_DONE
+            ora         TASK_INBOX + RQ_DONE + 1
+            bne         @ok
+            txa
+            jmp         again
+
+@ok:
+            jsr         f_pos_at                            ; Where its next read will likely be
+            clc
+            lda         TASK_INBOX + RQ_OFFSET
+            adc         TASK_INBOX + RQ_DONE
+            sta         f_end,Y
+            lda         TASK_INBOX + RQ_OFFSET + 1
+            adc         TASK_INBOX + RQ_DONE + 1
+            sta         f_end + 1,Y
+            lda         TASK_INBOX + RQ_OFFSET + 2
+            adc         #0
+            sta         f_end + 2,Y
+            lda         TASK_INBOX + RQ_OFFSET + 3
+            adc         #0
+            sta         f_end + 3,Y
+            clc
+            rts
+
+; Error .A given; E_AGAIN: it's asked again at once, after whoever else is waiting
+again:
+            cmp         #E_AGAIN
+            bne         :+
+            inc         TASK_EVENT
+:
+            sec
+            rts
+
+; The text at offset want: in win, or made from there on.  OUT: C = 0, r0 = where, .X/.Y = how many bytes there; or
+; C = 1: .A = 0, it's the text's end; <> 0, the error
+have_text:
             lda         w_fid
             cmp         fid
             bne         @make
             lda         w_epoch
             cmp         epoch
             bne         @make
-            jsr         @past                               ; The end?
+            jsr         @inwin
+            bcc         @done
+            lda         w_whole                             ; Past it all?
+            beq         @make
+            lda         want
+            cmp         w_len
+            lda         want + 1
+            sbc         w_len + 1
+            lda         want + 2
+            sbc         w_len + 2
+            lda         want + 3
+            sbc         w_len + 3
             bcs         @none
-            jsr         @inwin                              ; Its first byte in win, and all the rest it may have?
-            bcs         @make
-            jsr         @enough
-            bcs         @send
 @make:
-            MOVR        w_at, TASK_INBOX + RQ_OFFSET
+            MOVR        w_at, want
+            MOVR        w_at + 2, want + 2
             jsr         make_text
             bcs         @done
             lda         fid
             sta         w_fid
-            jsr         @past
-            bcs         @none
             jsr         @inwin
-            bcs         @none
-@send:                                                      ; r0 = where (its place in win is r2), r2 = how many
-            clc
-            lda         r2
-            adc         #<win
-            sta         r0
-            lda         r2 + 1
-            adc         #>win
-            sta         r0 + 1
-            sec
-            lda         w_n
-            sbc         r2
-            tax
-            lda         w_n + 1
-            sbc         r2 + 1
-            tay                                             ; (.X/.Y: those from there on)
-            cpx         TASK_INBOX + RQ_COUNT
-            sbc         TASK_INBOX + RQ_COUNT + 1
-            bcc         :+
-            ldx         TASK_INBOX + RQ_COUNT
-            ldy         TASK_INBOX + RQ_COUNT + 1
-:
-            stx         r2
-            sty         r2 + 1
-            stx         TASK_INBOX + RQ_DONE
-            sty         TASK_INBOX + RQ_DONE + 1
-            MOVR        r1, TASK_INBOX + RQ_BUF
-            jsr         CLIENT_WRITE
+            bcc         @done
 @none:
-            clc
+            lda         #0
+            sec
 @done:
             rts
 
-@past:                                                      ; C = 1: the offset is at the text's end, or past it
-            lda         TASK_INBOX + RQ_OFFSET
-            cmp         w_len
-            lda         TASK_INBOX + RQ_OFFSET + 1
-            sbc         w_len + 1
-            rts
-
-@enough:                                                    ; C = 1: win has all that's asked for, from r2 on, or
-            sec                                             ;   goes to the text's end
+@inwin:
+            sec
+            lda         want
+            sbc         w_at
+            sta         r0
+            lda         want + 1
+            sbc         w_at + 1
+            sta         r0 + 1
+            lda         want + 2
+            sbc         w_at + 2
+            tax
+            lda         want + 3
+            sbc         w_at + 3
+            bcc         @not
+            bne         @not
+            txa
+            bne         @not
+            sec                                             ; How many from there on
             lda         w_n
-            sbc         r2
+            sbc         r0
             tax
             lda         w_n + 1
-            sbc         r2 + 1
-            cpx         TASK_INBOX + RQ_COUNT
-            sbc         TASK_INBOX + RQ_COUNT + 1
-            bcs         :+
-            clc
-            lda         w_at
-            adc         w_n
-            tax
-            lda         w_at + 1
-            adc         w_n + 1
-            cpx         w_len
-            sbc         w_len + 1
+            sbc         r0 + 1
+            bcc         @not
+            tay
+            bne         :+
+            txa
+            beq         @not
 :
+            clc
+            lda         r0
+            adc         #<win
+            sta         r0
+            lda         r0 + 1
+            adc         #>win
+            sta         r0 + 1
+            clc
             rts
 
-@inwin:                                                     ; C = 0: the offset is in win, at r2
+@not:
             sec
-            lda         TASK_INBOX + RQ_OFFSET
-            sbc         w_at
-            sta         r2
-            lda         TASK_INBOX + RQ_OFFSET + 1
-            sbc         w_at + 1
-            sta         r2 + 1
-            bcc         :+
-            lda         r2
-            cmp         w_n
-            lda         r2 + 1
-            sbc         w_n + 1
             rts
-:
+
+; The length st gives for a text that's never made whole (ask's, many records'): the end of what's ready.  So it's past
+; the file's place (where its last read ended) as long as there's more, and at it once there's none: BASIC's EOF.
+; OUT: C = 0; or C = 1, .A = the error
+ready_len:
+            lda         #LOOKS
+            sta         looks
+            jsr         f_pos_at
+            ldx         #0
+            lda         q_kind                              ; (Nothing asked: nothing's ready)
+            cmp         #Q_ASK
+            beq         @ok
+            ldx         fid
+            lda         f_fresh,X
+            bne         @fresh
+            ldx         #0
             sec
+            php
+:
+            plp
+            lda         f_end,Y
+            sbc         f_base,Y
+            sta         want,X
+            php
+            iny
+            inx
+            cpx         #4
+            bne         :-
+            plp
+            bra         @look
+
+@fresh:
+            stz         want
+            stz         want + 1
+            stz         want + 2
+            stz         want + 3
+@look:
+            jsr         have_text
+            bcc         @more
+            tax
+            beq         :+
+            jmp         again
+:
+            ldx         fid                                 ; There's no more: its place, or 0 if it's not been read of
+            lda         f_fresh,X                           ;   (which its place can't be before)
+            bne         @ok
+            ldx         #0
+            ldy         #0
+@more:                                                      ; Its place, and .X/.Y more
+            sty         t1
+            txa
+            pha
+            jsr         f_pos_at
+            pla
+            clc
+            adc         f_end,Y
+            sta         st + SR_LENGTH
+            lda         t1
+            adc         f_end + 1,Y
+            sta         st + SR_LENGTH + 1
+            lda         f_end + 2,Y
+            adc         #0
+            sta         st + SR_LENGTH + 2
+            lda         f_end + 3,Y
+            adc         #0
+            sta         st + SR_LENGTH + 3
+@ok:
+            clc
             rts
 
 ; The text of what e_kind says (the name's, or a folder's record's in rec) made: win its bytes from w_at on, w_n of
-; them; w_len, all of it.  OUT: C = 0; or C = 1, .A = the error.  Nobody's until the caller says whose (w_fid)
+; them; w_len, all of it (w_whole).  OUT: C = 0; or C = 1, .A = the error.  Nobody's until the caller says whose (w_fid)
 make_text:
             lda         #NONE
             sta         w_fid
@@ -641,10 +891,17 @@ make_text:
             sta         w_epoch
             stz         w_n
             stz         w_n + 1
-            stz         w_len
-            stz         w_len + 1
             stz         w_err
-            MOVR        w_skip, w_at
+            ldx         #3
+:
+            stz         w_len,X
+            lda         w_at,X
+            sta         w_skip,X
+            dex
+            bpl         :-
+            jsr         skips
+            lda         #1
+            sta         w_whole
             LDR         wp, win
             lda         e_kind
             asl
@@ -663,18 +920,22 @@ no_text:
             clc
             rts
 
+; w_skips: is there any of w_skip?  Modifies .A
+skips:
+            lda         w_skip
+            ora         w_skip + 1
+            ora         w_skip + 2
+            ora         w_skip + 3
+            sta         w_skips
+            rts
+
 ; A byte .A of a text.  Keeps .A, .X, .Y
 put:
             pha
             inc         w_len
-            bne         :+
-            inc         w_len + 1
-            bne         :+
-            lda         #E_TOOBIG                           ; (Past 64K)
-            sta         w_err
-:
-            lda         w_skip
-            ora         w_skip + 1
+            beq         @carry
+@counted:
+            lda         w_skips
             bne         @skip
             lda         w_n + 1
             cmp         #>PAGE_SIZE
@@ -693,12 +954,29 @@ put:
             pla
             rts
 
+@carry:
+            inc         w_len + 1
+            bne         @counted
+            inc         w_len + 2
+            bne         @counted
+            inc         w_len + 3
+            bra         @counted
+
 @skip:
             lda         w_skip
+            bne         @low
+            lda         w_skip + 1
+            bne         :++
+            lda         w_skip + 2
             bne         :+
-            dec         w_skip + 1
+            dec         w_skip + 3
 :
+            dec         w_skip + 2
+:
+            dec         w_skip + 1
+@low:
             dec         w_skip
+            jsr         skips
             pla
             rts
 
@@ -747,8 +1025,13 @@ put_value:
             cpy         #KIND_NUMBER
             beq         @number
             tax
-            ldy         rec,X                               ; (Its length)
+            clc                                             ; Its last byte's place (a record's 240 at most)
+            adc         rec,X
+            sta         v_end
+            jsr         put_plain                           ; What can be put all at once
 @byte:
+            cpx         v_end
+            beq         @done
             inx
             lda         rec,X
             cmp         #'\'
@@ -759,8 +1042,8 @@ put_value:
             beq         @lf
 @put:
             jsr         put
-            dey
-            bne         @byte
+            bra         @byte
+
 @done:
             rts
 
@@ -803,8 +1086,167 @@ put_value:
             sta         w_err
             rts
 
-; The number at rec + .A as text: nbuf, nlen.  OUT: C = 0; or C = 1, .A = the error.  Modifies .X, .Y, r0-r4
+; The bytes after rec + .X, to rec + v_end, straight into win: all, if none of a text comes before it (w_skips) and there's
+; room, or as far as the first to escape.  OUT: .X = the last put.  Modifies .A, .Y
+put_plain:
+            lda         w_skips
+            bne         @none
+            sec                                             ; Room for them all?
+            stx         t2
+            lda         v_end
+            sbc         t2
+            clc
+            adc         w_n
+            tay
+            lda         w_n + 1
+            adc         #0
+            cmp         #>PAGE_SIZE
+            bcs         @none                               ; (Just full too: put sees to it)
+            ldy         #0
+@byte:
+            cpx         v_end
+            beq         @end
+            inx
+            lda         rec,X
+            cmp         #'\'
+            beq         @stop
+            cmp         #LF + 1
+            bcc         @low
+@plain:
+            sta         (wp),Y
+            iny
+            bra         @byte
+
+@low:
+            cmp         #TAB
+            bcc         @plain
+@stop:
+            dex
+@end:
+            clc                                             ; .Y more
+            tya
+            adc         wp
+            sta         wp
+            bcc         :+
+            inc         wp + 1
+            clc
+:
+            tya
+            adc         w_n
+            sta         w_n
+            bcc         :+
+            inc         w_n + 1
+            clc
+:
+            tya
+            adc         w_len
+            sta         w_len
+            bcc         @none
+            inc         w_len + 1
+            bne         @none
+            inc         w_len + 2
+            bne         @none
+            inc         w_len + 3
+@none:
+            rts
+
+; An integer of two bytes at most, at rec + .A, as text: nbuf, nlen, as the library writes it in tens (two numbers in a
+; record were a third of a table's reading).  OUT: C = 0; or C = 1: it's another number.  Modifies .X, .Y, .A, t1, t2
+int_text:
+            tax
+            stz         t2
+            ldy         #0
+            lda         rec,X
+            bmi         @long
+            cmp         #$40                                ; (0 to 63, and -64 to -1)
+            bcc         @have
+            lda         #'-'
+            sta         nbuf
+            iny
+            sec
+            lda         #$80
+            sbc         rec,X
+            bra         @have
+
+@long:
+            and         #$EE                                ; ($80, $81, $90, $91)
+            cmp         #$80
+            bne         @other
+            lda         rec,X
+            and         #$10
+            beq         :+
+            lda         #'-'
+            sta         nbuf
+            iny
+:
+            lda         rec,X
+            lsr
+            bcc         :+
+            lda         rec + 2,X
+            sta         t2
+:
+            lda         rec + 1,X
+@have:
+            sta         t1
+            stz         nlen + 1                            ; (No digit yet)
+            ldx         #0
+@ten:
+            lda         #'0' - 1
+            sta         nlen
+@less:
+            inc         nlen
+            sec
+            lda         t1
+            sbc         tens_lo,X
+            pha
+            lda         t2
+            sbc         tens_hi,X
+            bcc         @digit
+            sta         t2
+            pla
+            sta         t1
+            bra         @less
+
+@digit:
+            pla
+            lda         nlen
+            cmp         #'0'
+            bne         :+
+            bit         nlen + 1                            ; (A nought before the first digit)
+            bpl         @next
+:
+            sta         nbuf,Y
+            iny
+            lda         #$80
+            sta         nlen + 1
+@next:
+            inx
+            cpx         #4
+            bne         @ten
+            lda         t1
+            ora         #'0'
+            sta         nbuf,Y
+            iny
+            sty         nlen
+            stz         nlen + 1
+            clc
+            rts
+
+@other:
+            sec
+            rts
+
+tens_lo:    .byte       <10000, <1000, <100, <10
+tens_hi:    .byte       >10000, >1000, >100, >10
+
+; The number at rec + .A as text: nbuf, nlen.  OUT: C = 0; or C = 1, .A = the error.  Modifies .X, .Y, r0-r4, t1, t2
 num_text:
+            pha
+            jsr         int_text
+            pla
+            bcs         :+
+            rts
+:
             clc
             adc         #<rec
             sta         r0
@@ -878,6 +1320,198 @@ text_values:
             lda         #LF
             jsr         put
             clc
+            rts
+
+; Many records': their values, or (Q_KEYS) their keys, a line each.  Made from the line that the last one read of begins
+; (f_pos, f_last), so it never goes through more than that; as far as win holds, or as long as it may look
+text_rows:
+            jsr         f_pos_at                            ; Before that line: from the first
+            lda         w_at
+            cmp         f_pos,Y
+            lda         w_at + 1
+            sbc         f_pos + 1,Y
+            lda         w_at + 2
+            sbc         f_pos + 2,Y
+            lda         w_at + 3
+            sbc         f_pos + 3,Y
+            bcs         @from
+            ldx         fid
+            stz         f_has,X
+            lda         #0
+            sta         f_pos,Y
+            sta         f_pos + 1,Y
+            sta         f_pos + 2,Y
+            sta         f_pos + 3,Y
+@from:
+            ldx         #0                                  ; Its offset, and what comes before w_at after it
+            sec
+            php
+:
+            lda         f_pos,Y
+            sta         w_len,X
+            plp
+            lda         w_at,X
+            sbc         f_pos,Y
+            sta         w_skip,X
+            php
+            iny
+            inx
+            cpx         #4
+            bne         :-
+            plp
+            jsr         skips
+            jsr         walk_at
+@row:
+            FAR2        a_next
+            bcs         @end
+            lda         e_kind
+            cmp         #Q_KEYS
+            beq         @key
+            jsr         text_values
+            bra         @put
+
+@key:
+            jsr         put_key
+            lda         #LF
+            jsr         put
+@put:
+            lda         w_err
+            bne         @bad
+            lda         w_n + 1                             ; Full?  (The next goes on from this line, all of it or not)
+            cmp         #>PAGE_SIZE
+            bcs         @part
+            jsr         @here
+            bra         @row
+
+@bad:
+            sec
+            rts
+
+@end:
+            tax
+            beq         @ok                                 ; (There are no more: it's whole)
+            cmp         #E_AGAIN
+            bne         @bad
+            jsr         @here                               ; It's looked for long enough: what there is, if there's any
+            lda         w_n
+            ora         w_n + 1
+            bne         @part
+            lda         #E_AGAIN
+            sec
+            rts
+
+@part:
+            stz         w_whole
+@ok:
+            clc
+            rts
+
+@here:                                                      ; The next line starts here, after last
+            jsr         f_pos_at
+            ldx         #0
+:
+            lda         w_len,X
+            sta         f_pos,Y
+            iny
+            inx
+            cpx         #4
+            bne         :-
+; The fid's walk: as far as last
+walk_keep:
+            jsr         f_last_at
+            ldy         last_n
+            beq         :++
+:
+            dey
+            lda         last,Y
+            sta         (d),Y
+            cpy         #0
+            bne         :-
+            ldx         fid
+            lda         #1
+            sta         f_has,X
+:
+            rts
+
+; A walk through what the name picks, from after the fid's last
+walk_at:
+            ldx         fid
+            lda         f_has,X
+            sta         a_has
+            stz         last_n                              ; (Nothing looked at yet)
+            beq         :++
+            jsr         f_last_at
+            ldy         #LAST_SIZE - 1
+:
+            lda         (d),Y
+            sta         last,Y
+            dey
+            bpl         :-
+:
+            FAR2        a_start
+            rts
+
+; Rec's key, as a name has it: escaped, all of it
+put_key:
+            jsr         key_text
+            bcs         @bad
+            ldy         #0
+@byte:
+            cpy         t1
+            beq         @done
+            lda         (s),Y
+            jsr         must_escape
+            bcc         @put
+            pha
+            lda         #'%'
+            jsr         put
+            pla
+            pha
+            lsr
+            lsr
+            lsr
+            lsr
+            jsr         hex
+            jsr         put
+            pla
+            jsr         hex
+@put:
+            jsr         put
+            iny
+            bra         @byte
+
+@bad:
+            sta         w_err
+@done:
+            rts
+
+; Rec's key as text: s, t1 bytes (a number's no longer than 255 digits).  OUT: C = 0; or C = 1, .A = the error
+key_text:
+            lda         tb_kind
+            cmp         #KIND_NUMBER
+            beq         @number
+            LDR         s, rec + RC_VALUES + 1
+            lda         rec + RC_VALUES
+            sta         t1
+            clc
+            rts
+
+@number:
+            lda         #RC_VALUES
+            jsr         num_text
+            bcs         @done
+            LDR         s, nbuf
+            lda         nlen
+            sta         t1
+            lda         nlen + 1
+            beq         @ok
+            lda         #E_TOOBIG
+            sec
+            rts
+
+@ok:
+            clc
+@done:
             rts
 
 ; The databases' ctl: open NAME FILE, a line each
@@ -1028,6 +1662,8 @@ read_dir:
 :
             MOVR        left, TASK_INBOX + RQ_COUNT
             stz         cu_ok
+            lda         #LOOKS
+            sta         looks
             jsr         f_pos_at                            ; Is it where the last one ended?
             lda         want
             cmp         f_pos,Y
@@ -1104,11 +1740,14 @@ read_dir:
             clc
             rts
 
-@end:                                                       ; (.A = 0: no more)
-            cmp         #0
+@end:                                                       ; (.A = 0: no more.  An error is the next read's, if this
+            tax                                             ;   one has some)
             beq         @done
-            sec
-            rts
+            lda         TASK_INBOX + RQ_DONE
+            ora         TASK_INBOX + RQ_DONE + 1
+            bne         @done
+            txa
+            jmp         again
 
 ; The fid's place in its folder one record on
 dir_on:
@@ -1170,10 +1809,11 @@ dir_one:
 dir_ctl:
             lda         #<s_ctl
             ldx         #>s_ctl
-; Its name: the string at .A/.X
+; Its name: the string at .A/.X (dir_named: at s)
 dir_name:
             sta         s
             stx         s + 1
+dir_named:
             ldy         #0
 :
             lda         (s),Y
@@ -1191,12 +1831,19 @@ dir_end:
             sec
             rts
 
-; A database: ctl, then its tables
+; A database: ctl, ask, then its tables
 dir_db:
             ldx         fid
-            lda         f_has,X
-            bne         @table
+            ldy         f_has,X
+            cpy         #2
+            bcs         @table
             inc         f_has,X
+            lda         #Q_ASK
+            sta         e_kind
+            lda         #<s_ask
+            ldx         #>s_ask
+            cpy         #1
+            beq         dir_name
             lda         #Q_CTL
             sta         e_kind
             jsr         f_last_at
@@ -1230,53 +1877,25 @@ dir_db:
 @done:
             rts
 
-; A table: its records.  f_last has the last one's key
+; A table's records, or a question's.  f_last has the last one looked at
 dir_table:
-            jsr         table_tree
             lda         cu_ok
-            bne         @next
-            ldx         fid
-            lda         f_has,X
-            bne         @after
-            FAR2        t_first
-            bra         @found
-
-@after:                                                     ; After the last one given, there or not
-            jsr         f_last_at
-            ldy         #KEY_MAX
+            bne         :+
+            inc         cu_ok
+            jsr         walk_at
 :
-            lda         (d),Y
-            sta         skey,Y
-            dey
-            bpl         :-
-            FAR2        t_find
-            bcs         @done
-            lda         eq
-            beq         @here
-@next:
-            FAR2        t_next
-@found:
-            bcs         @done
-@here:
-            lda         #1
-            sta         cu_ok
-            FAR2        rec_load
-            bcs         @done
-            jsr         f_last_at                           ; Its key: the next read's start
-            ldy         #KEY_MAX                            ; (All it may have, whatever its kind)
-:
-            lda         rec + RC_VALUES,Y
-            sta         (d),Y
-            dey
-            bpl         :-
-            ldx         fid
-            lda         #1
-            sta         f_has,X
+            FAR2        a_next
+            bcs         @end
+            jsr         walk_keep
             lda         #Q_RECORD
             sta         e_kind
             jmp         key_name
 
-@done:
+@end:
+            pha                                             ; (It's looked for long enough: it goes on from there)
+            jsr         walk_keep
+            pla
+            sec
             rts
 
 ; d = the fid's f_last
@@ -1289,27 +1908,9 @@ f_last_at:
 ; hash (short_find finds it by them).  OUT: C = 0
 key_name:
             stz         elen
-            lda         tb_kind
-            cmp         #KIND_NUMBER
-            beq         @number
-            LDR         s, rec + RC_VALUES + 1
-            lda         rec + RC_VALUES
-            sta         t1
-            bra         @start
-
-@number:
-            lda         #RC_VALUES
-            jsr         num_text
-            LDR         s, nbuf
-            bcs         @long                               ; (No text of it, or one of 256 digits and more: its hash
-            lda         nlen + 1                            ;   alone)
-            bne         @long
-            lda         nlen
-            bra         :+
-@long:
-            lda         #0
-:
-            sta         t1
+            jsr         key_text
+            bcc         @start
+            stz         t1                                  ; (No text of it, or one of 256 digits and more: its hash alone)
 @start:
             ldy         #0
             ldx         #0
@@ -1389,14 +1990,19 @@ key_name:
 
 ; Hex digit .A (its low 4 bits) at ename,X
 hex_put:
+            jsr         hex
+            sta         ename,X
+            inx
+            rts
+
+; .A = the hex digit of its low 4 bits
+hex:
             and         #$0F
             cmp         #10
             bcc         :+
             adc         #'A' - '9' - 2                      ; (C = 1)
 :
             adc         #'0'
-            sta         ename,X
-            inx
             rts
 
 ; Must the key's byte .A, at (s),Y of t1, be escaped?  OUT: C = 1 yes.  Keeps .A, .X, .Y
@@ -1521,7 +2127,10 @@ mk_stat:
             sta         st + SR_MODE + 1
             ldx         e_kind
             cpx         #Q_DBCTL
+            beq         @write
+            cpx         #Q_ASK
             bne         :+
+@write:
             lda         #<$1B6                              ; (rw-rw-rw-)
             sta         st + SR_MODE
 :
@@ -1551,7 +2160,10 @@ mk_stat:
             bne         :-
             lda         e_kind
             cmp         #Q_RECORD
-            bcc         @path
+            beq         @record
+            cmp         #Q_VALUES
+            bne         @path
+@record:
             lda         rec + RC_VERSION
             sta         st + SR_QVERS
             ldx         #3
@@ -1572,9 +2184,12 @@ mk_stat:
             bne         @ok
             stz         w_at                                ; A file's length: its text made (and win has its start)
             stz         w_at + 1
+            stz         w_at + 2
+            stz         w_at + 3
             jsr         make_text
             bcs         @done
             MOVR        st + SR_LENGTH, w_len
+            MOVR        st + SR_LENGTH + 2, w_len + 2
 @ok:
             clc
 @done:
@@ -1595,10 +2210,16 @@ path_hash:
             lda         e_kind
             cmp         #Q_TABLE
             bcc         @done
-            beq         @named
             lda         #<tb_name
             ldx         #>tb_name
             jsr         @string
+            lda         e_kind
+            cmp         #Q_TABLE
+            beq         @question
+            cmp         #Q_ROWS
+            beq         @named
+            cmp         #Q_KEYS
+            beq         @done
             jsr         key_crc
             lda         e_kind
             cmp         #Q_VALUES
@@ -1612,9 +2233,14 @@ path_hash:
             iny
             bra         :-
 
-@named:                                                     ; (In a folder it's tname, and tb_name is it too)
-            lda         #<tb_name
-            ldx         #>tb_name
+@question:                                                  ; (A folder that's a question: the name's own, not one in a
+            cmp         q_kind                              ;   database's folder)
+            bne         @done
+            lda         q_nc
+            beq         @done
+@named:                                                     ; A question: its name is what it is
+            lda         #<path
+            ldx         #>path
 @string:
             sta         s
             stx         s + 1
@@ -1725,6 +2351,9 @@ parse:
             stz         at
             stz         path_at
             stz         q_kind                              ; (Q_ROOT)
+            stz         q_nc
+            stz         b_n
+            stz         b_n + 1
             lda         #NONE
             sta         q_db
             jsr         part
@@ -1760,13 +2389,21 @@ parse:
             lda         #<s_ctl
             ldx         #>s_ctl
             jsr         is_word
-            bne         @table
+            bne         :+
             lda         #Q_CTL
+            bra         @last
+:
+            lda         #<s_ask
+            ldx         #>s_ask
+            jsr         is_word
+            bne         @table
+            lda         #Q_ASK
             bra         @last
 
 @table:
             jsr         table_load
             bcs         @done
+@part:                                                      ; Each part after it
             lda         #Q_TABLE
             sta         q_kind
             jsr         part
@@ -1775,15 +2412,27 @@ parse:
 @done:
             rts
 :
-            lda         #Q_RECORD
-            sta         q_kind
             jsr         columns                             ; A : and columns after it?  (Off it, if so)
             bcs         @done
-            lda         wlen                                ; (All the table's, and questions: step 3)
-            beq         no_ent
+            jsr         conds                               ; Conditions?
+            bcs         @done
+            lda         wlen
+            bne         @key
+            lda         q_kind                              ; (They were)
+            cmp         #Q_VALUES
+            bne         @part
+            inc         q_kind                              ; (Q_ROWS)
+            bra         @end
+
+@key:
+            lda         q_kind
+            cmp         #Q_VALUES
+            beq         :+
+            inc         q_kind                              ; (Q_RECORD)
+:
             jsr         unescape
             bcs         @done
-            jsr         table_tree
+            FAR2        table_tree
             jsr         key_read
             bcs         @short
             FAR2        t_find
@@ -1792,19 +2441,264 @@ parse:
             beq         @short
             FAR2        rec_load
             bcs         @done
-            bra         @end
+            bra         @found
 
 @short:
             jsr         short_find
             bcs         @done
+@found:
+            FAR2        a_right                             ; It's in the question's folder?
+            bcc         @end
+            tax
+            bne         @done
+@none:
+            jmp         no_ent
+
 @end:
-            jsr         part                                ; (Nothing's in a record)
+            jsr         part                                ; (Nothing's in a file)
             bcc         @none
             clc
             rts
+.assert     Q_RECORD = Q_TABLE + 1 .and Q_ROWS = Q_VALUES + 1, error, "parse: the kinds' order"
+
+; Word's conditions, if it has an =: added to c_* and q_nc, and wlen = 0.  None: as it was.  OUT: C = 0; or C = 1, .A =
+; E_INVAL (a column there isn't, a value that isn't one), or E_TOOBIG (too many, or too long)
+conds:
+            ldy         #0
+:
+            lda         word,Y
+            beq         @none
+            cmp         #'='
+            beq         :+
+            iny
+            bra         :-
 
 @none:
-            jmp         no_ent
+            clc
+            rts
+:
+            stz         i
+@one:                                                       ; The one that starts at i
+            lda         q_nc
+            cmp         #CONDS_MAX
+            bcs         @big
+            jsr         col_find
+            bcs         @done
+            lda         word,X
+            cmp         #'='
+            bne         @bad
+            inx
+            stx         b_at
+            stz         b_dots
+@char:                                                      ; Its value: to a , or the end.  Its first ..
+            lda         word,X
+            beq         @value
+            cmp         #','
+            beq         @value
+            cmp         #'='
+            beq         @bad
+            cmp         #'.'
+            bne         :+
+            cmp         word + 1,X
+            bne         :+
+            lda         b_dots
+            bne         :+
+            stx         b_dots
+:
+            inx
+            bra         @char
+
+@big:
+            lda         #E_TOOBIG
+            sec
+@done:
+            rts
+
+@bad:
+            lda         #E_INVAL
+            sec
+            rts
+
+@value:
+            stx         b_end
+            ldy         q_nc
+            lda         col
+            sta         c_col,Y
+            lda         #0
+            sta         c_flags,Y
+            ldx         b_dots
+            beq         @single
+            stx         j                                   ; A..B: from A ...
+            jsr         c_low
+            bcs         @done
+            ldx         b_dots                              ;   to B
+            inx
+            inx
+            stx         b_at
+            ldx         b_end
+            stx         j
+            jsr         c_high
+            bcs         @done
+            bra         @next
+
+@single:
+            ldx         b_end
+            stx         j
+            cpx         b_at
+            beq         @next                               ; (Nothing: any value)
+            lda         word - 1,X
+            cmp         #'*'
+            bne         @equal
+            ldx         col                                 ; START*: a text's
+            lda         tb_kind,X
+            cmp         #KIND_NUMBER
+            beq         @bad
+            dec         j
+            jsr         c_low
+            bcs         @done
+            ldy         q_nc
+            lda         c_flags,Y
+            beq         @next                               ; (* alone: any)
+            ora         #C_START
+            sta         c_flags,Y
+            bra         @next
+
+@equal:
+            jsr         c_low                               ; One value: the least and the greatest
+            bcs         @done
+            ldy         q_nc
+            lda         c_llo,Y
+            sta         c_hlo,Y
+            lda         c_lhi,Y
+            sta         c_hhi,Y
+            lda         #C_LOW | C_HIGH
+            sta         c_flags,Y
+@next:
+            inc         q_nc
+            ldx         b_end
+            lda         word,X
+            beq         :+
+            inx
+            stx         i
+            jmp         @one
+:
+            stz         wlen
+            clc
+            rts
+
+; Condition q_nc's greatest value, or its least: the text in word from b_at to j (none: it has none).  OUT: C = 0; or
+; C = 1, .A = the error
+c_high:
+            jsr         c_place
+            sta         c_hhi,Y
+            txa
+            sta         c_hlo,Y
+            lda         #C_HIGH
+            bra         c_value
+
+c_low:
+            jsr         c_place
+            sta         c_lhi,Y
+            txa
+            sta         c_llo,Y
+            lda         #C_LOW
+c_value:
+            sta         t2
+            ldx         b_at
+            cpx         j
+            beq         @none
+            ldy         q_nc
+            ora         c_flags,Y
+            sta         c_flags,Y
+            jsr         c_place                             ; d = its place
+            stx         d
+            sta         d + 1
+            ldx         b_at                                ; Its text, its escapes put back: nbuf
+            ldy         #0
+@byte:
+            cpx         j
+            beq         @end
+            lda         word,X
+            inx
+            cmp         #'%'
+            bne         @put
+            jsr         hexbyte
+            bcs         @bad
+@put:
+            sta         nbuf,Y
+            iny
+            bra         @byte
+
+@none:
+            clc
+            rts
+
+@bad:
+            lda         #E_INVAL
+            sec
+            rts
+
+@big:
+            lda         #E_TOOBIG
+            sec
+            rts
+
+@end:
+            lda         b_n + 1                             ; (There's always room for the longest: a text's 128, a
+            cmp         #>(BOUNDS - $80)                    ;   number's 127)
+            bcc         @room
+            bne         @big
+            lda         b_n
+            cmp         #<(BOUNDS - $80) + 1
+            bcs         @big
+@room:
+            ldx         col
+            lda         tb_kind,X
+            cmp         #KIND_NUMBER
+            beq         @number
+            tya                                             ; Text: its length, and its bytes
+            sta         (d)
+:
+            lda         nbuf - 1,Y
+            sta         (d),Y
+            dey
+            bne         :-
+            lda         (d)
+            inc
+@add:
+            clc
+            adc         b_n
+            sta         b_n
+            bcc         @none
+            inc         b_n + 1
+            clc
+            rts
+
+@number:
+            sty         r1
+            stz         r1 + 1
+            LDR         r0, nbuf
+            MOVR        r2, d
+            LDR         r3, 127
+            stz         r4
+            stz         r4 + 1
+            ldy         #NPARSE_WHOLE
+            NUMCALL     NUM_PARSE
+            bcc         @add
+            cmp         #NE_NOTNUM
+            beq         @bad
+            bra         @big
+
+; .X/.A = the place the next value goes, .Y = q_nc
+c_place:
+            clc
+            lda         b_n
+            adc         #<bounds
+            tax
+            lda         b_n + 1
+            adc         #>bounds
+            ldy         q_nc
+            rts
 
 ; i = the database called word.  OUT: C = 0; or C = 1: none is
 db_find:
@@ -1864,6 +2758,32 @@ columns:
 
 @column:
             sty         i                                   ; The one that starts here: which is it?
+            jsr         col_find
+            bcs         @done
+            lda         word,X
+            cmp         #'='
+            beq         @bad
+            ldy         q_ncols
+            cpy         #COLS_MAX
+            bcs         @bad
+            lda         col
+            sta         q_cols,Y
+            inc         q_ncols
+            lda         word,X
+            beq         @none
+            txa
+            tay
+            iny
+            bra         @column
+
+@bad:
+            lda         #E_INVAL
+            sec
+@done:
+            rts
+
+; col = the column whose name starts at word + i, to its end, a , or an = (word + .X).  OUT: C = 1, .A = E_INVAL: none
+col_find:
             stz         col
 @try:
             ldx         col
@@ -1888,23 +2808,15 @@ columns:
             beq         @is
             cmp         #','
             beq         @is
+            cmp         #'='
+            beq         @is
 @not:
             inc         col
             bra         @try
 
 @is:
-            ldy         q_ncols
-            cpy         #COLS_MAX
-            bcs         @bad
-            lda         col
-            sta         q_cols,Y
-            inc         q_ncols
-            lda         word,X
-            beq         @none
-            txa
-            tay
-            iny
-            bra         @column
+            clc
+            rts
 
 @bad:
             lda         #E_INVAL
@@ -1921,17 +2833,8 @@ unescape:
             inx
             cmp         #'%'
             bne         @put
-            jsr         @digit
+            jsr         hexbyte
             bcs         @bad
-            asl
-            asl
-            asl
-            asl
-            sta         t1
-            jsr         @digit
-            bcs         @bad
-            ora         t1
-            beq         @bad                                ; (%00)
 @put:
             sta         word,Y
             iny
@@ -1948,7 +2851,27 @@ unescape:
             sec
             rts
 
-@digit:                                                     ; .A = the digit at word,X; C = 1: it isn't one
+; .A = the byte the two hex digits at word,X say.  OUT: C = 1: they aren't, or it's 0.  Modifies .X (past them), t1
+hexbyte:
+            jsr         @digit
+            bcs         @no
+            asl
+            asl
+            asl
+            asl
+            sta         t1
+            jsr         @digit
+            bcs         @no
+            ora         t1
+            beq         @no
+            clc
+            rts
+
+@no:
+            sec
+            rts
+
+@digit:                                                     ; .A = the digit there; C = 1: it isn't one
             lda         word,X
             inx
             sec
@@ -2102,20 +3025,6 @@ key_read:
 
 ; ****************************************************************************
 ; Tables
-
-; The search's tree: the table's (tb_*)
-table_tree:
-            lda         tb_tree
-            sta         tree
-            lda         #1
-            sta         trec
-            sta         parts
-            lda         tb_kind
-            sta         kinds
-            LDR         rk, tb_kind
-            lda         tb_n
-            sta         rkn
-            rts
 
 ; The search's tree: the design's
 design_tree:
@@ -2313,6 +3222,9 @@ r_write:
             lda         q_kind
             cmp         #Q_DBCTL
             beq         :+
+            ldx         fid
+            lda         f_ask,X
+            bne         :+
             jmp         r_rofs
 :
             lda         TASK_INBOX + RQ_COUNT + 1
@@ -2330,6 +3242,9 @@ r_write:
             jsr         CLIENT_READ
             ldx         c_n
             stz         cbuf,X
+            lda         q_kind
+            cmp         #Q_DBCTL
+            bne         ask
             stz         at
 @line:
             lda         at
@@ -2344,6 +3259,120 @@ r_write:
             sta         TASK_INBOX + RQ_DONE
             clc
 @done:
+            rts
+
+; A question for ask: the fid's name is it, after its database's; so it's answered as an open of that name would be, at
+; each read.  One that's wrong is this write's error, and there's nothing to read
+ask:
+            jsr         f_name                              ; d, .Y: after its database's name and the /
+            ldx         #0
+@byte:
+            lda         cbuf,X
+            beq         @end
+            cmp         #CR
+            beq         @end
+            cmp         #LF
+            beq         @end
+            cpy         #PATH_MAX
+            bcs         @long
+            sta         (d),Y
+            iny
+            inx
+            bra         @byte
+
+@long:
+            lda         #E_NAMETOOLONG
+            bra         @bad
+
+@end:
+            lda         #0
+            sta         (d),Y
+:                                                           ; (Nothing after the line's end but its end)
+            cpx         c_n
+            bcs         :+
+            lda         cbuf,X
+            inx
+            cmp         #CR
+            beq         :-
+            cmp         #LF
+            beq         :-
+            lda         #E_INVAL
+            bra         @bad
+:
+            lda         #NONE
+            sta         cur_fid
+            sta         w_fid
+            ldx         fid
+            stz         f_has,X
+            jsr         f_pos_at
+            ldx         #0
+            clc
+            php
+:
+            lda         #0
+            sta         f_pos,Y
+            sta         f_base,Y
+            plp
+            lda         TASK_INBOX + RQ_OFFSET,X
+            adc         ask_n,X
+            sta         f_end,Y
+            php
+            iny
+            inx
+            cpx         #4
+            bne         :-
+            plp
+            ldx         fid
+            lda         #1
+            sta         f_fresh,X
+            jsr         f_ready
+            bcs         @bad
+            lda         q_kind                              ; (A table's, or something in one)
+            cmp         #Q_TABLE
+            lda         #E_NOENT
+            bcc         @bad
+            lda         c_n
+            sta         TASK_INBOX + RQ_DONE
+            clc
+            rts
+
+@bad:
+            pha
+            jsr         f_name                              ; No question
+            ldx         #0
+:
+            lda         s_ask,X
+            sta         (d),Y
+            beq         :+
+            iny
+            inx
+            bra         :-
+:
+            lda         #NONE
+            sta         cur_fid
+            sta         w_fid
+            pla
+            sec
+            rts
+
+; d = the fid's name, .Y = where in it its database's ends: after its /
+f_name:
+            lda         #<f_path
+            ldy         #>f_path
+            jsr         f_at
+            ldy         #0
+:
+            lda         (d),Y                               ; (One before it isn't it)
+            cmp         #'/'
+            bne         :+
+            iny
+            bra         :-
+:
+            iny
+            lda         (d),Y
+            cmp         #'/'
+            bne         :-
+            iny
             rts
 
 ; The line at cbuf + at done, and at past it
@@ -2730,8 +3759,8 @@ db_close:
 reqs:       .byte       R_OPEN, R_CREATE, R_READ, R_WRITE, R_CLUNK, R_STAT, R_WSTAT, R_REMOVE, R_FLUSH, R_DUP
 N_REQS      = * - reqs
 reqvec:     .word       r_open, r_rofs, r_read, r_write, r_clunk, r_stat, r_rofs, r_rofs, r_ok, r_dup
-kind_type:  .byte       QT_DIR, 0, QT_DIR, 0, QT_DIR, 0, 0  ; (By Q_*)
-textvec:    .word       no_text, text_dbctl, no_text, text_ctl, no_text, text_record, text_values
+kind_type:  .byte       QT_DIR, 0, QT_DIR, 0, 0, QT_DIR, 0, 0, 0, 0 ; (By Q_*)
+textvec:    .word       no_text, text_dbctl, no_text, text_ctl, no_text, no_text, text_record, text_values, text_rows, text_rows
 n_spec:     .word       0, s_x, s_s                         ; Its namespace's mounts of #f: the spec, and where
 n_at:       .word       s_sd, s_rom, s_sram
 N_NAMES     = (* - n_at) / 2

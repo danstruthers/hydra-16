@@ -190,6 +190,7 @@ const CASES = [
   ['hydra-os/tests/bmx.js', { has: ['png2bmx', 'surf-pic', 'surf-pic-bad', 'surf-pic-stop', 'surf-pic-more'], not: ['boot', 'surf-code'] }],
   ['hydra-os/pc/png2bmx.js', { has: ['png2bmx'], not: ['boot', 'surf'] }],
   ['hydra-os/modules/hybase/pages.s', { has: ['hybase', 'hybase-whole', 'hybase-big', 'hybase-damage'], not: ['pc', 'sha'] }],
+  ['hydra-os/modules/hybase/ask.s', { has: ['hybase-ask', 'hybase-names', 'hybase-langs', 'hybase-turns', 'hybase-many'], not: ['pc', 'sha'] }],
   ['hydra-os/tests/hybase.js', { has: ['hybase-pc', 'hybase-check', 'hybase-whole'], not: ['boot', 'pc'] }],
   ['hydra-os/pc/hybase.js', { has: ['hybase-pc', 'hybase-check', 'hybase'], not: ['boot', 'pc'] }],
   ['hydra-os/tests/numtest.js', { has: ['numbers'], not: ['boot'] }],
